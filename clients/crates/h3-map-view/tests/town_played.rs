@@ -15,6 +15,7 @@ use h3_map::{Limits, MAP_IMPORT_VERSION};
 use h3_map_view::art::MapArt;
 use h3_map_view::creature::{self, At, Whose};
 use h3_map_view::engine::Creatures;
+use h3_map_view::garrison::Picture;
 use h3_map_view::situation::Situation;
 use h3_map_view::tables::{self, ViewArt};
 use h3_map_view::town::Table;
@@ -24,8 +25,8 @@ use h3_map_view::town::sequence::Book;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
-    Amount, ArmyRef, ArmySlot, GameCommand, GameObservation, GarrisonStack, HeroQuickView,
-    MapIdentity, TownArmy, TownCommand, TownOffer, TownScreen, UpgradeOffer,
+    Amount, ArmyRef, ArmySlot, GameCommand, GameObservation, GarrisonStack, HeroLook, HeroQuickView,
+    MapIdentity, OwnLook, TownArmy, TownCommand, TownOffer, TownScreen, UpgradeOffer,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
@@ -390,6 +391,28 @@ fn a_garrison_hero_a_visitor_an_upgrade_a_portal_a_pond_and_a_silo() {
     assert_eq!(town.visitor.as_deref(), Some("Rion"));
     assert!(!town.visitor_ally);
     assert_eq!(town.lower.as_ref().unwrap()[..2], [[0, 15], [139, 5]]);
+    // The bars' portraits: each hero's own as the view's looks give it (E24 M7 T9: a map's
+    // repainted one), else its type's.
+    let portraits = &art().status.portraits;
+    let of_type = |id: u16| {
+        let hero = o.heroes.iter().find(|h| h.id == id).unwrap();
+        Picture::Portrait(portraits[usize::from(hero.hero_type)].clone())
+    };
+    assert_eq!(town.panel.facts().garrison.picture, of_type(first.id));
+    assert_eq!(town.panel.facts().visitor.picture, of_type(visitor));
+    o.hero_looks.heroes.push(OwnLook {
+        hero: visitor,
+        look: HeroLook {
+            name: None,
+            portrait: Some(3),
+        },
+    });
+    let town = played::of(&o, (&list, 0, 0), &sources).unwrap();
+    assert_eq!(town.panel.facts().garrison.picture, of_type(first.id));
+    assert_eq!(
+        town.panel.facts().visitor.picture,
+        Picture::Portrait(portraits[3].clone())
+    );
     // The Dungeon's Portal of Summoning (22) standing with a creature: a cell of its own, "+0".
     let dungeon = &mut o.towns[1];
     let faction = dungeon.faction;

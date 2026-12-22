@@ -831,7 +831,7 @@ moves, Space's second press).
   fort's icons, the income, the pictures, the Pond, the available creatures, the garrison (the
   garrison hero's army, else the town's under the owner's crest), the visitor (the viewer's hero
   on the entrance), the heroes' names (the map's for their type, else the type's) and portraits
-  (the type's, *provisional*), each town's quick view. `h3-map-view` depends on `h3-towns` (pure,
+  (the type's; since T9 the hero's own, §7.92), each town's quick view. `h3-map-view` depends on `h3-towns` (pure,
   the purity allowlist).
 - **The model** (`town::sequence`): `Screen::switch_place` (the place a switch by an input shows)
   and `Screen::give` (play gives that town's facts first, by place; the recordings' queue as it
@@ -854,8 +854,8 @@ moves, Space's second press).
   clock the host's milliseconds since the opening; the inputs before 250 and during a switch or
   the closing dropped (the original's load holds the procedure and flushes the input); the window's
   left press on an arrow, a slot or the resource bar the model's press, any other press taken at
-  its release as a click (Exit, Split, a bar's slot); a press over an OK box its OK (Enter); the
-  keys Up, Down, Space, Enter, Escape. The window has no right button (`h3_sdl::Event`): the held
+  its release as a click (Exit, Split, a bar's slot); a press over an OK box its OK (Enter): since T9 each press
+  and release as it comes, §7.90; the keys Up, Down, Space, Enter, Escape. The window has no right button (`h3_sdl::Event`): the held
   boxes are not reached in play. A left click on a building of the view: its window's notice over
   the screen (`Notice::TownWindow`, `map.stub.town-window`; MCL-STUB-7 narrowed); any other input
   the model refuses told in the report. A switch: the target's facts given by place (each town of
@@ -3601,9 +3601,9 @@ section); the fixes by one agent at a time on `map-client/e24-m7-t8b`.
   Transformer's Convert the last converted stack's death sound (one channel, 0x566CE9); every
   level-up over the town screen `nwherolv` before its dialog (0x4DAA2B). The spell book's purchase
   plays only its box's press (the original's). *Provisional:* the samples at the effects' volume
-  (no volume in `Cue::Effect`; the original's press at 64); no press sample at the re-entry of a
-  town screen's held button (the model keeps none); the show's wait for `buildtwn`'s end not built
-  (the recordings ran silent); the Transformer's sound not cut at its close.
+  (no volume in `Cue::Effect`; the original's press at 64). Built at T9 (§7.89 to §7.91): the press
+  sample at the re-entry of a town screen's held button, the show's wait for `buildtwn`'s end, the
+  Transformer's sound cut at its close.
 - **The music at the close** (the user: a cut, silence, the town's track again, then the map's):
   the original asks for no music at the town screen's close (`town_screen_done`); the town's track
   plays on until `hero_select` of a hero on another terrain (0x418117), a click's walk's end
@@ -4513,3 +4513,104 @@ or recorded (no network game under Wine: TRAPS).
   a purchase and a sale take in one's own turn send nothing; dropped by a kept message) and
   `the_merchants_not_told_open_no_window_on_another_players_turn`.
 - **Sounds:** the market window's own (§7.75); nothing more.
+
+### 7.89 The buttons the mouse holds and what a press does at once, read and recorded (M7 T9, items 2 and 3, 2026-12-22)
+
+T9 (the user, 2026-12-22): the review list's known differences made the original's. This part: the
+town screen's buttons, boxes, portraits and shows (the queue's items 2 to 6 and 8).
+
+- **A DEF button** (`def_button_message` 0x456190, its loop 0x456338 to 0x456451): the left press on
+  it runs a loop of its own until either button is up (messages 0x10, 0x40): `button_press`
+  0x456860 (down, its sample, message 0x200/12), a move (4) off it draws it up, back on it presses
+  it again with its sample (0x4563A2), everything else is dropped after the mouse manager took it
+  (the cursor moves); up while down is its command (0x200/13, or 10 where it closes its dialog),
+  else nothing. The dialog's procedure sees none of it: no hover, no frame step, no key.
+- **Anything else acts at the press.** `town_screen_proc`'s switch on the 0x200 messages (0x5D3476,
+  its table 0x5D4AAC): 12 and 14 (the left press, the right one) the buildings of the view, the
+  bars' slots and portraits, the list's slots, the resource bar (0x5D347D); 13 the arrows (0x5D47A9,
+  0x5D47DF) and Split (0x5D480E); 10 and 13 with 0x7800 Exit. The hall's slots and the Transformer's
+  the same (0x461AB0, `transformer_slot_notify`). Ours took every press but the arrows', the
+  slots' and the bar's at its release, which no list named.
+- **A box** (`message_box`): its OK, Yes and No are such buttons; a press beside them nothing.
+- **After every button up a mouse's move** (`input_mouse_message` 0x4EC290: `SetCapture` at each
+  down, `ReleaseCapture` 0x4EC359 at each up, after which the window gets a move at the point): the
+  topmost's hover runs at the release's point. Nothing within the item last found (§7.80), so it
+  shows after a release away from the pressed item alone.
+- **What comes while the loop is held** (a switch's load and fades, a build's show with its wait) is
+  queued (64 messages) and taken as it ends: `input_flush` 0x4EC570's callers are the modal loops'
+  starts (0x6025E0, 0x60287D), the town screen's opening (0x5C63E4, 0x5C65C0) and none of a
+  switch's or a show's. A dialog opened by the queue's first input drops the rest.
+- **Recorded** (`clients/map/town/sequences.toml`, `town-frames --only <id>`): `hold-list`
+  (`list-five`: an arrow, a box's OK and Exit held off, on, off, released off, clicked), `hold-hall`
+  (`castle-hall`: the hall and a slot's dialog at the press, Cancel, Build and the hall's Exit),
+  `hold-split` (`castle-heroes`), `hold-smith` and `hold-fort` (a clocked window's Buy, Cancel and
+  Exit held over its steps), `hold-transformer`. Seen: the button's state 7 at the press, 6 at the
+  move off, 7 at the move on, each in its own millisecond; the town's step due during the hold at the
+  release (`hold-list`'s 600: due 750); the status text emptied at a release away (1 450), at the
+  hall's too (900, 1 050), HallInfo 9 at the release of the press that opened the hall (450); the
+  box gone at its OK's click with the hover where the mouse is (1 150).
+
+### 7.90 The buttons and the boxes built (M7 T9, items 2 and 3, 2026-12-22)
+
+- **The model** (`h3_map_view::town::sequence::held`): `Screen::held` (the item, the mouse over it)
+  for the topmost's DEF buttons: a box's, the hall's or its building's dialog's, a window's, the
+  panel's (Split, Exit, the list's arrows); `hold` takes the press that puts one down and every
+  input until the release; its click is the model's old click (`Input::Click`, still one
+  millisecond's press and release, now with its sample). `Input::Press` elsewhere acts at once,
+  `Input::Release` elsewhere nothing but the move after it (`Screen::mouse_at`). Held: the frame
+  steps, the fort's and the Blacksmith's clocks, `next_due` and the switches wait.
+  `Screen::ask` asks at the press or at the button's click; `Screen::let_go` lifts a button whose
+  click the engine refused (Buy, Build), a key's too.
+- **A box's buttons** are where its pictures' sizes put them, so the host lays them out:
+  `Screen::box_asked`, `Screen::give_box` (`Kit::popup_buttons`), for play and the replay.
+- **The queue:** `Screen::holds`, `frees_at`, `covered`, `late`; play keeps the events
+  (`Hosted::queued`, each with the mouse then), the replay the inputs, given at the end up to the
+  next one that holds the loop.
+- **Play:** the window's left button's press and release passed as they come; `Hosted`'s own press,
+  its question's keys, `Screen::down`, `hall_bar_at` and `offer_released` gone. A hall's click
+  waiting for a server's offer survives its release.
+- **Tests:** `town/sequence/tests.rs` `a_button_the_mouse_holds_follows_it_and_clicks_at_a_release_over_it`,
+  `the_mouse_takes_an_ok_box_by_its_ok_alone`, `what_comes_during_a_switch_waits_for_its_end`;
+  `hall/tests.rs` `the_hall_s_buttons_follow_the_mouse_that_holds_them`; `services/tests.rs`
+  `a_window_s_button_the_mouse_holds_holds_its_clock`; `windows/tests.rs`
+  `the_books_offer_released_away_from_its_button_does_nothing`; play's
+  `what_comes_during_a_switch_is_taken_at_its_end`,
+  `a_press_on_the_halls_resource_bar_shows_its_box`.
+- **Sounds:** `button_press` 0x4568B8 (built; its volume the queue's item 1, another branch's).
+
+### 7.91 A show's wait for its sample, the Transformer's sound cut (M7 T9, items 5 and 6, 2026-12-22)
+
+- **Read:** `wait_for_sample` 0x59A4C0 with -1: until Miles says the sample is done, at most 4 000 ms
+  of the game clock from its call, then the sample ended; at once without a handle, with the sound
+  off (0x699290) or without a driver (+0x3C). A volume setting of 0 starts the sample silent
+  (0x59A372) and waits all the same. Its callers here: `town_screen_show_build` after the flash
+  (0x5D6E6A; the ship's show is the same function), `town_tavern_click` after the dissolve
+  (0x5D843C), before the hired hero's visit. The flash's own end draws first (0x5D6A00 to 0x5D6A70:
+  the outline's colour back, the building still hovered), so that is what stands during the wait;
+  the hover's end, the panel and the list follow it (0x5D6E79).
+- **Read:** the Transformer's conversions each keep their WAV (+0x15C's vector); its destructor
+  (`transformer_dialog_destroy` 0x565F60) stops each (`stop_sample` 0x599E80, 0x565FB7). Their
+  category 0 has one handle, so a conversion's sound also ends the one before.
+- **Built:** `Screen::sample_lasts` (play: the decoded WAV's length, `Library::lasts`; 0 without
+  sound, as the recordings run), the show's end at its sample's end (`Show::steps`, `waited`,
+  `show_ended`; the hire's too). `buildtwn` lasts 2.4 s, so a build's show ends about 1.2 s later
+  than before, its input queued meanwhile (§7.89). `Screen::ended`, `Dialog::ended`,
+  `Cue::EffectEnd`: the conversions' sound cut at the next Convert, at the dialog's end and at the
+  screen's.
+- **Not compared with sound:** the recordings run silent; the wait is the code's.
+- **Tests:** `hall/tests.rs` `a_build_s_show_waits_for_its_sample_s_end`,
+  `a_tavern_s_hire_waits_for_its_sample_s_end`; `services/tests.rs`
+  `convert_plays_the_last_changed_stack_s_death_sound`.
+- **Sounds:** `town_screen_show_build` 0x5D6D35, 0x5D6E19, `town_tavern_click` 0x5D83D1 and
+  `transformer_convert` 0x566CE9, their ends now the original's.
+
+### 7.92 The bars' portraits, the split mode's item, what T9's press leaves (M7 T9, items 4 and 8, 2026-12-22)
+
+- **The bars' portraits** (item 4): the original's bars take the hero's own portrait (the record's
+  +0x34, `garrison_interface_create` 0x5A9D20 from 0x5D8398), a map's repainted one too;
+  `town::played::hero` now the view's looks' (`GameObservation::hero_looks`), as every other window
+  (MCL-Q61 (a)).
+- **The split mode after a switch** (item 8): gone. The list's item was a select after a switch in
+  the mode drawing the frame of its place alone (0x5D4C79) where ours drew the split frames; since
+  MCL-Q321 (a) (§7.78) the mode ends at every load, so no select runs in it (the original ends the
+  game there).

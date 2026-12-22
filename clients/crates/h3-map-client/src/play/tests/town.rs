@@ -636,7 +636,10 @@ fn what_comes_during_a_switch_is_taken_at_its_end() {
         town.tick(860);
         assert!(town.screen().switching() && town.screen().closed.is_none());
         town.tick(1_100);
-        assert_eq!((town.screen().taken(), town.screen().list().1), (2, Some(0)));
+        assert_eq!(
+            (town.screen().taken(), town.screen().list().1),
+            (2, Some(0))
+        );
         town.tick(1_140);
         assert!(town.screen().closed.is_some());
         let lines = town.report();
