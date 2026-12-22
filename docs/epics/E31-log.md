@@ -5591,6 +5591,8 @@ In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policie
 - **On `b1dcfe04c`** (every task to T7e, `master` 52abbe834): 5 706 tests, clippy over the workspace,
   coverage, determinism, `ffi-smoke`, `check-packaging`, `clients-lock` and the document checks pass.
   Not run here: `deny` (CI's) and the original-data step (no LOD archives in the sandbox).
+- **After `master` 1563941** (E24 M8's fixes, protocol 160): the tests of `h3-protocol`, `h3-server`,
+  `h3-cli` and `h3-ffi`, clippy over the workspace and over every client crate pass.
 - **Three baselines set anew**, every other workload inside its threshold, the lane-only ones too:
 
   | workload | before | now | why |

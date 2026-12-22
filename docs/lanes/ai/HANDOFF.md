@@ -66,7 +66,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
 
 ### 2026-12-22 — E31 T7c and T7d: the fair player mended, made fast and measured
 
-- A cloud clone at `master` 8a3bfd0, `master` merged in five times (the last at protocol 158); the
+- A cloud clone at `master` 8a3bfd0, `master` merged in often (the last at protocol 160); the
   executable, the maps and the text tables staged, no LODs (the original-data step cannot run here).
   Up to eight workers at once, one worktree each, one integration branch (`wip/e31-int`). The user: AI-Q96
   and AI-Q99 to AI-Q102. The fair variant's lost games gave four faults, an ablation one bad guess:
