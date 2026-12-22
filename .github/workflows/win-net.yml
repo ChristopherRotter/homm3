@@ -1,0 +1,24 @@
+name: win-net (scratch)
+on:
+  push:
+    branches: [map-client/scratch-win-net]
+permissions:
+  contents: read
+jobs:
+  net:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [old, new]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { fetch-depth: 0 }
+      - name: the old connection under the new test
+        if: matrix.code == 'old'
+        shell: bash
+        run: git show origin/master:clients/crates/h3-battle-client/src/net.rs > clients/crates/h3-battle-client/src/net.rs
+      - name: test
+        shell: bash
+        run: cd clients && cargo test --locked -p h3-battle-client --lib net:: -- --nocapture
