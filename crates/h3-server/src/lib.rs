@@ -67,6 +67,7 @@ mod registry;
 mod setup;
 pub mod shipped;
 mod upload;
+mod version;
 pub mod whole;
 
 #[cfg(test)]
@@ -76,6 +77,7 @@ pub use config::{BotSeat, Config, Limits};
 pub use journal::JOURNAL_FORMAT_VERSION;
 pub use lists::{list_key, sign_list};
 use registry::Registry;
+pub use version::{commit, version};
 
 /// Why the server does not start.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -172,7 +174,7 @@ impl Running {
     }
 }
 
-/// The server program's name in the welcome.
+/// The server program's name in the welcome: its version alone, no commit ([`version()`] names it).
 pub fn server_name() -> String {
     format!("h3-server {}", env!("CARGO_PKG_VERSION"))
 }
