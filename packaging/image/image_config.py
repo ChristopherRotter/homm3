@@ -11,8 +11,9 @@ network. A setting that is not there exactly once is an error, so that the two f
 import sys
 from pathlib import Path
 
-# The network of compose.yaml (image_config's test compares them).
-NETWORK = "172.31.78.0/24"
+# The network of compose.yaml (packaging/tests/test_image.py compares them): its IPv4 range, and the
+# IPv6 one an operator may switch on there. A range nobody uses may be trusted.
+NETWORKS = ["172.31.78.0/24", "fdb9:325b:eb35::/64"]
 
 SETTINGS = {
     "bind": """\
@@ -23,8 +24,9 @@ bind = "0.0.0.0:7878"
 """,
     "trusted_proxies": f"""\
 # The proxy's network (compose.yaml, `networks`): whoever connects from it names each player's own
-# address, which the limits count. So nothing but the proxy may be in it.
-trusted_proxies = ["{NETWORK}"]
+# address, which the limits count. So nothing but the proxy may be in it. The second range is for
+# the network's IPv6, which compose.yaml leaves off.
+trusted_proxies = [{", ".join(f'"{network}"' for network in NETWORKS)}]
 """,
 }
 
