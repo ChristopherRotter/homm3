@@ -232,7 +232,10 @@ fn a_network_game_s_chat_names_its_players_by_their_own_names() {
     )
     .unwrap();
     let chat = scene.draws.iter().find_map(|d| match d {
-        Draw::Dialog(ui::Draw::Label { item, text, .. }) if item.id == 37 => Some(text.as_str()),
+        // (The dialog's own item first, empty.)
+        Draw::Dialog(ui::Draw::Label { item, text, .. }) if item.id == 37 && !text.is_empty() => {
+            Some(text.as_str())
+        }
         _ => None,
     });
     assert_eq!(chat, Some("Ann\nBlue\nTan"));
