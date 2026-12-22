@@ -630,6 +630,7 @@ id = "view-luck"
 situation = "meeting-pair"
 step = "right"
 inputs = ["click:85,147", "click:85,147", "rpress:217,228"]
+differing = 0
 why = "The right button held on luck in the modal creature dialog: its description with luck's picture, a popup centred over both."
 
 [[screen]]

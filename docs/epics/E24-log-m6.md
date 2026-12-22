@@ -2220,7 +2220,13 @@ change: the engine asks nothing at a gain by design (`E08-rewards.md` §8.3) and
   the machine's load, its third as the first), three army recordings, one of the hero screen, one
   of the meeting. **Not recorded:** a beaten hero's artifacts, two combinations in one gift, an
   event's reward, a new game's bonus.
-- **Played:** @PLAYED@
+- **Played:** `gain.window.txt` (new; 9 commands, final hash 0x05ebf5965ae238da): a pickup's question
+  answered no and another's yes (assembled), the Black Market's yes assembled after the leave,
+  Pandora's no; and a held description in the three games that open a creature dialog,
+  `garrison-exchange`, `hero-screen` and `meeting` (4 commands each, hashes 0x1dfc1aa9abfe6066,
+  0x72507a9d6e83459d, 0xadfad4d138d88c85); all four with `--drawn-cursor`, every frame read back
+  exact (162, 48, 59, 49), every frame made afresh the same (187, 57, 70, 56), every change the
+  headless loop's.
 - **Told:** (in the task's report) the adventure and AI lanes: the original's computer heroes build
   a completed combination at every gift with the flag, the engine's never; the client lane:
   `MCL-STUB-125`; `sub2`: the town merchants have the question with the window they lend, and what

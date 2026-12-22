@@ -4014,6 +4014,10 @@ button's release, a left press or a left release, each taken.
   morale's or luck's picture of the creature dialog a stack's second click opened: `h3map.py army`
   (`army-guards`) `described-morale`, `described-luck`, and `described-released` (the dialog as
   before, still open); `h3map.py hero` `army-view-morale`; `h3map.py meeting` `view-luck`.
+- **Played:** `clients/map/games/garrison-exchange.window.txt`, `hero-screen.window.txt` and
+  `meeting.window.txt` (each now opens a stack's creature dialog, holds the right button on its
+  morale or luck and closes it by Enter): every frame read back exact, no cursor under the
+  description.
 - **Left:** the recruit dialog's, the Hill Fort's and the town bars' creature dialogs route no
   right press (`MCL-STUB-126`): the model is there, each host's step missing.
 - **Sounds:** none (`message_box` 0x4F6570 and `popup_run_held` play none; no button).

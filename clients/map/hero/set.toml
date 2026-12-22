@@ -780,6 +780,7 @@ id = "army-view-morale"
 situation = "hero-army"
 hero = 1
 inputs = ["click:44,517", "click:44,517", "rpress:99,221"]
+differing = 0
 why = "The right button held on morale in the modal creature dialog: its description with morale's picture, a popup centred over both."
 
 [[screen]]
