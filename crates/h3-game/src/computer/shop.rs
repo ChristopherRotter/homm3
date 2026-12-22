@@ -328,28 +328,35 @@ fn black_market(buyer: Buyer<'_>, visit: &MarketVisit) -> Option<(u8, ResourceId
         player,
         ..
     } = buyer;
-    let adventure = state.adventure();
     let (count, trader) = state
         .market_window(rules, player, visit)
         .map_or((0, Trader::Human), |window| (window.count, window.trader));
-    black_index(rules, visit)
+    black_market_entries(state, rules, visit)
         .filter(|_| room(state, rules, visit))
-        .and_then(|index| {
-            let stock = adventure
-                .object(index)
-                .map_or(&[][..], |object| object.resolved.stock());
-            let entries: Vec<(u8, Option<ArtifactTypeId>)> = (0..=u8::MAX)
-                .zip(stock)
-                .map(|(entry, &artifact)| {
-                    (
-                        entry,
-                        (!adventure.is_sold(index, entry)).then_some(artifact),
-                    )
-                })
-                .collect();
+        .and_then(|entries| {
             // stub: AI-STUB-37
             visit::chosen(buyer, (&entries, count, trader))
         })
+}
+
+/// The entries of the stock of the Black Market `visit` opened, each its place and its artifact,
+/// none for a sold one; none for another market.
+pub(super) fn black_market_entries(
+    state: &GameState,
+    rules: &GameRuleset,
+    visit: &MarketVisit,
+) -> Option<Vec<(u8, Option<ArtifactTypeId>)>> {
+    let adventure = state.adventure();
+    black_index(rules, visit).map(|index| {
+        let stock = adventure
+            .object(index)
+            .map_or(&[][..], |object| object.resolved.stock());
+        let entries = (0..=u8::MAX).zip(stock).map(|(entry, &artifact)| {
+            let left = !adventure.is_sold(index, entry);
+            (entry, left.then_some(artifact))
+        });
+        entries.collect()
+    })
 }
 
 /// The object index of the Black Market `visit` opened, none for another market.

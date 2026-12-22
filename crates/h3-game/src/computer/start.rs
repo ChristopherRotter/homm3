@@ -33,6 +33,7 @@ use super::grail::{self, Grail};
 use super::order::library_sort;
 use super::plan::{Gates, Threat};
 use super::spells::{self, SpellGains};
+use super::stock::Seen;
 use super::trace::Dropped;
 use super::turn::towns_of;
 use super::vision;
@@ -98,6 +99,10 @@ pub(super) struct Record {
     /// The heroes' draws of their fight factors (+0x47A, CPU-SIM-014): the first turn's start
     /// draws them (`super::turn::start`), every later record keeps them.
     pub(super) factors: Factors,
+    /// What the player saw in the windows of the Black Markets and the Artifact Merchants
+    /// (CPU-OBJ-017, CPU-TWN-029; E31 T7d): the policy's own,
+    /// kept from start to start; the fair variant's alone, always empty in the faithful one's.
+    pub(super) seen: Seen,
     /// The errands dropped since the census was last taken (E31 T5e1): no part of its value.
     pub(super) dropped: Dropped,
 }

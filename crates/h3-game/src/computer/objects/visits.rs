@@ -8,6 +8,7 @@ use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, SignedX87, X87};
 
 use super::super::artifacts;
 use super::super::skills;
+use super::super::stock::guess;
 use super::super::towns::{Asked, GRAIL};
 use super::super::vision;
 use super::{
@@ -682,16 +683,18 @@ fn treasure_chest(asked: Asked<'_, '_>) -> i32 {
 /// else the sum over its stock's unsold entries of their values (`ai_black_market_artifact_value`
 /// 0x529750: the price the computer would pay, [`market_price`], 0 when the player cannot; else
 /// the artifact's value to the player less the price at its resource's weight, truncated, at
-/// least 0).
-// rule: CPU-OBJ-011
+/// least 0). A stock the state does not hold (the fair variant's world, the window closed;
+/// CPU-OBJ-017): what the player saw left in its window, else the stock's mean
+/// ([`guess`]).
+// rule: CPU-OBJ-011, CPU-OBJ-017
 fn black_market(asked: Asked<'_, '_>, (index, kind): (usize, &ObjectKind)) -> i32 {
     let fighter = asked.fighter();
     if fighter.details.backpack.len() == BACKPACK {
         return 0;
     }
-    let count = match kind {
-        ObjectKind::Market(market) => market.count,
-        _ => 0,
+    let (count, classes) = match kind {
+        ObjectKind::Market(market) => (market.count, &market.stock[..]),
+        _ => (0, &[][..]),
     };
     let adventure = asked.state().adventure();
     let heroes = artifacts::players_heroes(
@@ -700,25 +703,33 @@ fn black_market(asked: Asked<'_, '_>, (index, kind): (usize, &ObjectKind)) -> i3
         (asked.record, asked.hero.weights),
         (asked.player(), &[]),
     );
-    let entries = adventure
-        .object(index)
-        .map_or(&[][..], |object| object.resolved.stock());
+    let value = |artifact: h3_content::ArtifactTypeId| {
+        market_price(asked, artifact, count).map_or(0, |(price, resource)| {
+            if price > stock(asked, resource) {
+                return 0;
+            }
+            let worth = artifacts::value_to_player(&heroes, ArtifactInstance::from(artifact));
+            int(worth)
+                .minus(int(price).times(resource_weight(asked, resource)))
+                .ftol()
+                .max(0)
+        })
+    };
+    let summed = |sum: i32, &artifact| sum.wrapping_add(value(artifact));
+    let object = adventure.object(index);
+    let entries = object.map_or(&[][..], |object| object.resolved.stock());
+    if entries.is_empty() {
+        let seen = object.and_then(|object| asked.record.seen.at(object.anchor));
+        return seen.map_or_else(
+            || guess(asked.state(), asked.hero.rules, classes, value),
+            |left| left.iter().fold(0, summed),
+        );
+    }
     (0..=u8::MAX)
         .zip(entries)
         .filter(|&(entry, _)| !adventure.is_sold(index, entry))
-        .fold(0_i32, |sum, (_, &artifact)| {
-            let value = market_price(asked, artifact, count).map_or(0, |(price, resource)| {
-                if price > stock(asked, resource) {
-                    return 0;
-                }
-                let worth = artifacts::value_to_player(&heroes, ArtifactInstance::from(artifact));
-                int(worth)
-                    .minus(int(price).times(resource_weight(asked, resource)))
-                    .ftol()
-                    .max(0)
-            });
-            sum.wrapping_add(value)
-        })
+        .map(|(_, artifact)| artifact)
+        .fold(0, summed)
 }
 
 /// The price the computer would pay for `artifact` at a market of `count` Marketplaces

@@ -342,12 +342,14 @@ fn fold(
     }
     if turn.pass == Pass::Start {
         // The census of the errands dropped so far goes on with the new record (E31 T5e1), as do
-        // the heroes' fight factors (CPU-SIM-014).
-        let dropped = turn.record.dropped;
+        // the heroes' fight factors (CPU-SIM-014) and what the player saw in the markets
+        // (CPU-OBJ-017).
         let factors = core::mem::take(&mut turn.record.factors);
+        let seen = core::mem::take(&mut turn.record.seen);
         turn.record = Record {
             factors,
-            dropped,
+            seen,
+            dropped: turn.record.dropped,
             ..start::recorded(state, rules, player, &fold.reaches, turn.flag)
         };
         turn.pass = Pass::First;

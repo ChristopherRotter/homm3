@@ -45,7 +45,9 @@
 //! (`shop`, CPU-ANS-006 to -009: a dwelling's and a camp's hire, the War Machine Factory, the Hill
 //! Fort, the Black Market, the map's University; the other windows left), the exchanges at a
 //! meeting and a map garrison (`meeting`, CPU-ANS-010, with the two heroes' artifact exchange,
-//! `equip`, CPU-ART-014) and the level-up's choice (`skills`, CPU-SKL-004).
+//! `equip`, CPU-ART-014) and the level-up's choice (`skills`, CPU-SKL-004). Since T7d the stocks
+//! a player's world does not hold (`stock`, CPU-TWN-029, CPU-OBJ-017: the fair variant's guess, its
+//! memory of the Black Markets and the merchants' window opened before the purchases).
 //!
 //! [`GameCommand`]: crate::GameCommand
 
@@ -72,6 +74,7 @@ mod shop;
 mod skills;
 mod spells;
 mod start;
+mod stock;
 mod towns;
 mod trace;
 mod trades;
@@ -250,6 +253,9 @@ pub fn choose_fair(
         return None;
     }
     let world = state.world(rules, player, rng.clone().next_u64());
+    if let Some(turn) = memory.today(world.day()) {
+        stock::look(&world, rules, player, &mut turn.record.seen);
+    }
     play(&world, rules, player, memory, (rng, SearchFog::Human))
         .map(|command| in_game(command, state, &world))
 }

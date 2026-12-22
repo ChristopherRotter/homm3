@@ -28,6 +28,7 @@ use super::grail::Grail;
 use super::memory::{Marks, Pass, Plan, Selection, Turn};
 use super::spells::SpellGains;
 use super::start::{self, HeroValues, Record};
+use super::stock::Seen;
 use super::turn::{Pick, counted, next_hero};
 use super::*;
 use crate::town::tests::{rules_with_adventure, town_pack, towns_core_pack, towns_setup};
@@ -726,11 +727,25 @@ fn record_strategy() -> impl Strategy<Value = Record> {
     let grail = (proptest::option::of(tile), any::<u8>())
         .prop_map(|(target, visited)| Grail { target, visited });
     let record = (any::<i32>(), arrays, 1_u8..=10, factors);
-    let start = (means, grail, lists);
+    let left = proptest::collection::vec(any::<u16>(), 0..3);
+    let seen = proptest::collection::vec((any::<(u16, u16, u8)>(), left), 0..3);
+    let merchants = proptest::option::of(proptest::collection::vec(any::<u16>(), 0..3));
+    let seen = (seen, merchants).prop_map(|(markets, merchants)| {
+        let mut seen = Seen::default();
+        let ids = |left: Vec<u16>| left.into_iter().map(ArtifactTypeId::from_raw).collect();
+        merchants
+            .into_iter()
+            .for_each(|it| seen.see_merchants(ids(it)));
+        for ((x, y, level), left) in markets {
+            seen.see(Pos::new(x, y, level), ids(left));
+        }
+        seen
+    });
+    let start = (means, grail, lists, seen);
     (record, start).prop_map(
         |(
             (eyes, (reserve, means, demand), markets, factors),
-            ((mean, artifacts), grail, (heroes, threats, towns)),
+            ((mean, artifacts), grail, (heroes, threats, towns), seen),
         )| {
             Record {
                 eyes,
@@ -765,6 +780,7 @@ fn record_strategy() -> impl Strategy<Value = Record> {
                     .map(|(t, c)| (TownId::new(t), c))
                     .collect(),
                 factors: Factors(factors),
+                seen,
                 ..Record::default()
             }
         },
@@ -836,8 +852,21 @@ fn sample_record() -> Record {
         threats: vec![(HeroId::new(9), 2_500_000)],
         towns: vec![(TownId::new(0), 2)],
         factors: Factors(vec![[75, 125], [100, 101]]),
+        seen: sample_seen(),
         ..Record::default()
     }
+}
+
+/// A Black Market and the Artifact Merchants seen with one artifact left each (CPU-OBJ-017,
+/// CPU-TWN-029).
+fn sample_seen() -> Seen {
+    let mut seen = Seen::default();
+    seen.see(
+        Pos::new(0x0102, 3, 1),
+        vec![ArtifactTypeId::from_raw(0x0405)],
+    );
+    seen.see_merchants(vec![ArtifactTypeId::from_raw(0x0607)]);
+    seen
 }
 
 /// The two kept plans of [`the_memory_has_one_encoding_and_refuses_any_other_bytes`].
@@ -920,14 +949,14 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         21, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
     ];
     // ... the artifacts' mean, the Grail target (its tag, column, row and level) and the Obelisk
-    // count it was computed at (CPU-STA-009), the heroes' values ... last their fight factors'
-    // draws (CPU-SIM-014).
-    let record: [u8; 103] = [
+    // count it was computed at (CPU-STA-009), the heroes' values ..., their fight factors' draws
+    // (CPU-SIM-014), the Black Market and the merchants seen (CPU-OBJ-017, CPU-TWN-029).
+    let record: [u8; 125] = [
         0xFE, 0xFF, 0xFF, 0xFF, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0xFF, 0xFF, 0xFF,
         0xFF, 0, 1, 0, 0, 4, 0, 0, 0, 3, 7, 0, 0, 0, 0, 0, 0x20, 0x41, 1, 2, 1, 3, 0, 1, 4, 1, 0,
         0, 0, 1, 0, 0, 0, 0x80, 0x3F, 10, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 12, 0, 0, 0, 3, 0, 0, 0,
         4, 3, 2, 1, 1, 0, 0, 0, 9, 0, 0xA0, 0x25, 0x26, 0, 1, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 75,
-        125, 100, 101,
+        125, 100, 101, 1, 0, 0, 0, 2, 1, 3, 0, 1, 1, 0, 0, 0, 5, 4, 1, 1, 0, 0, 0, 7, 6,
     ];
     // No selection, no overlay, no walk, no errand, no fold (CPU-WLK-001, -010, -011; CPU-TRN-006;
     // CPU-TWN-006); the kept marks, today's and the next day's (CPU-TWN-011); the towns a hero
@@ -980,12 +1009,12 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         (126, &[126]),
         (127, &[101]),
         (128, &[99]),
-        (149, &[1, 0]),
-        (161, &[0, 0]),
-        (175, &[0]),
-        (181, &[2]),
-        (195, &[2]),
-        (196, &[1, 0]),
+        (171, &[1, 0]),
+        (183, &[0, 0]),
+        (197, &[0]),
+        (203, &[2]),
+        (217, &[2]),
+        (218, &[1, 0]),
     ];
     for (at, values) in edits {
         let mut edited = bytes.clone();

@@ -496,10 +496,4 @@ where  = "crates/h3-game/src/computer/turn.rs::step"
 reason = "The original's computer player (E31 T5h; the selection and its lift ported since, CPU-WLK-015): when the player's selected hero is lost in its own attack, battle_aftermath 0x4AC930's hero_leave_game clears the selection (0x4DA149, 0x4DA17C) and the battle's end (0x4AD62E: mobilize_hero 0x4175E0) selects and lifts the player's next hero that can move and is awake (next_hero_find 0x4BAA40) without clearing the turn's tile buffer, so that hero, picked next, plans with the lost hero's danger map and loses its alone flag (0x526320). The port selects it anew, its own map built. A slip for AI-QUIRK-1's flag (survey section 5.5 number 90), built after the blind re-read that rule asks for"
 epic   = "E31"
 
-[[stub]]
-id     = "AI-STUB-44"
-where  = "crates/h3-adventure/src/state/world/contents.rs::world_resolved"
-reason = "The original's computer player's fair variant (E31 T6e2, AI-Q84; ADR-0030 point 14, survey §5.2 rows 22 and 35): the player's world holds the Artifact Merchants' and a Black Market's stock only while their window is open to the player (`WorldShown::merchants`, `WorldShown::window`), each entry empty otherwise; the port values a Black Market and buys at the merchants before any window opens (CPU-OBJ-011's market value, CPU-TWN-022), so a fair computer never buys there. Lifted when the fair variant opens the window before it decides (the window's stock then in its world), or closed if the measurement (E31 T6g, increment 7's head-to-head) keeps the guess"
-epic   = "E31"
-
 # --- rmg (RMG-STUB-<n>) ---

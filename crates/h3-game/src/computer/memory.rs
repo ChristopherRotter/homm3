@@ -44,6 +44,7 @@ use super::grail::Grail;
 use super::plan::Danger;
 use super::spells::SpellGains;
 use super::start::{HeroValues, Record};
+use super::stock::Seen;
 use super::trace::{Census, Dropped, Trace, TraceEvent};
 use super::walk::Walk;
 
@@ -503,11 +504,15 @@ impl Memory {
     /// Power, one round, a Knowledge point, the mana doubled, the mana refilled), the threats (the
     /// hero's id u16, the threat i32, not 0) and the towns' counts (the town's id u16, the count
     /// u8, not 0); then the heroes' fight factors' draws, their number (u32) and by hero type the
-    /// two (u8 each: 75 to 100, 100 to 125); then the selection (u8 0 none, else 1 with the hero
-    /// lifted off its tile or 2 with it shown there (CPU-WLK-015), the hero's id u16 and its danger map:
-    /// its width and height u16 each, its number of tiles u32, then the tiles not 0, their number
-    /// u32 and each its index u32, in ascending order, and its danger i32), the overlay (its length
-    /// u32, each in ascending hero order the hero's id u16 and the points u32, not 0), the walk
+    /// two (u8 each: 75 to 100, 100 to 125); then the Black Markets seen (CPU-OBJ-017, the fair
+    /// variant's: their number u32, each in ascending order its anchor's column and row u16 each and
+    /// its level u8, then what it held unsold: its length u32 and the artifacts' ids u16) and the
+    /// Artifact Merchants (CPU-TWN-029: u8 0 never seen, else 1 and what they held unsold, as a
+    /// market's); then the selection (u8 0 none, else 1 with the hero lifted off its tile or 2 with
+    /// it shown there (CPU-WLK-015), the hero's id u16 and its danger map: its width and height u16
+    /// each, its number of tiles u32, then the tiles not 0, their number u32 and each its index u32,
+    /// in ascending order, and its danger i32), the overlay (its length u32, each in ascending hero
+    /// order the hero's id u16 and the points u32, not 0), the walk
     /// (u8 0 none, else 1 and the walk, `Walk::encode`), the errand (u8 0 none, else 1 and the
     /// errand, `Errand::encode`), the reach fold (u8 0 none, else 1 and the fold,
     /// `Fold::encode`) and the kept marks (CPU-TWN-011: today's, then the next day's, each its
@@ -854,6 +859,7 @@ impl Reader<'_> {
             threats,
             towns,
             factors: Factors(factors),
+            seen: Seen::decode(self)?,
             dropped: Dropped(0),
         })
     }
@@ -901,6 +907,7 @@ fn encode_record(out: &mut Vec<u8>, record: &Record) {
     for pair in &record.factors.0 {
         out.extend_from_slice(pair);
     }
+    record.seen.encode(out);
 }
 
 /// A tile as the encoding writes it: its column and row (u16 each), its level (u8).
