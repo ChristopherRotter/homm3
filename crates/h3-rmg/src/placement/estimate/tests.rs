@@ -9,6 +9,7 @@ const NOTHING: Objectives = Objectives {
     weights: [0; AIMS],
     bounds: [None; AIMS],
     sea: SEA_TARGETS,
+    gate_room: 0,
     work: 0,
     tries: 1,
 };

@@ -81,6 +81,8 @@ impl Probe for StepTwo<'_> {
             tables: self.input.tables,
             zones: &self.zones,
             polygons: &drawn.polygons,
+            // Nor are its maps repaired: that is for the layout chosen.
+            repair: None,
         };
         match shapes(&mut stream, &terrain, &mut self.gens, &mut self.cells) {
             None => Some(Drawn {

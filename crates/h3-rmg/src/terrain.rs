@@ -10,6 +10,7 @@ use crate::generate::{GenerateError, Stream, Trace};
 use crate::layout::{ZoneGenerator, trunc_sqrt};
 use crate::painter::{PaintFault, Painter, Pictures, ROCK, WATER};
 use crate::part::{GeneratorTables, Zone};
+use crate::repair::Repair;
 use crate::settings::Water;
 
 /// `rmg_coast_line_draw` 0x53CD30's jitter: `rand() % min(size / 2, L / 2)`, less half.
@@ -38,6 +39,8 @@ pub(crate) struct TerrainInput<'a> {
     pub zones: &'a [Zone],
     /// Step 2's polygons, per zone generator.
     pub polygons: &'a [Vec<[i32; 2]>],
+    /// An objective map's repair, of the islands' coasts here; none on the original's maps.
+    pub repair: Option<&'a Repair>,
 }
 
 /// The zone byte of a cell as the signed index it is.
@@ -238,6 +241,12 @@ pub(crate) fn paint<T: Trace>(
     cells: &mut Cells,
 ) -> Result<(), GenerateError> {
     let mut fault = shapes(stream, input, gens, cells);
+    if input.water == Water::Islands
+        && let Some(repair) = input.repair
+    {
+        stream.trace.before_repair(3, cells, gens);
+        repair.coasts(input.zones, gens, cells);
+    }
     let pictures = Pictures::new(input.tables);
     let (w, h, levels) = cells.size();
     let mut levels_painted = alloc::vec![(0, WATER)];
