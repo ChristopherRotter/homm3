@@ -12,7 +12,8 @@
 //!   them.
 //!
 //! - `plain+tight`: as it is, but no way over the cells left to chance leads round a passage's guard
-//!   ([`gaps::bypasses`]): what would is marked for obstacles before step 13.
+//!   ([`gaps::bypasses`]): what would is marked for obstacles before step 13; and what only chance leads
+//!   to stays reached ([`gaps::lifelines`]).
 //! - `plain+free`: as it is, but the plan's ways lead past the guards of piles and mines
 //!   ([`gaps::detours`]): the shortest way round each is kept free.
 //! - `plain+holes`: for each such guard the search [`gaps::holes`] settles which, set by `--gaps`.
@@ -33,10 +34,12 @@ use h3_rmg::{
 };
 
 use crate::borders::Borders;
+use crate::canvas::Canvas;
 use crate::cases::{Case, mix, shared_out};
 use crate::gaps::{self, Did, Marks};
 use crate::judge::Judged;
 use crate::model::{Layout, Problem, Rng};
+use crate::picture;
 use crate::shape::Grid;
 use crate::turing;
 use crate::{Laid, Plan, Style, Variant, run};
@@ -547,6 +550,8 @@ pub struct Ask {
     pub draws: u64,
     pub gaps: gaps::Options,
     pub rd: turing::Options,
+    /// Where the ways' first maps go as pictures, a sheet per case.
+    pub pictures: Option<String>,
 }
 
 impl Ask {
@@ -567,6 +572,7 @@ impl Ask {
             draws,
             gaps,
             rd,
+            pictures: None,
         })
     }
 }
@@ -625,6 +631,27 @@ fn row(head: &str, way: &str, k: u64, made: Result<Made, String>) {
     }
 }
 
+/// The map's picture; where obstacles stand or are gone against `plain`, framed.
+fn drawing(plain: &GeneratedMap, map: &GeneratedMap, framed: bool) -> picture::Picture {
+    const FRAME: u8 = 30;
+    let canvas = Canvas::generated(map);
+    let scale = [14, 9, 7, 5][(canvas.side as usize / 36 - 1).min(3)];
+    let mut drawn = picture::draw(&canvas, scale);
+    let side = canvas.side as usize;
+    let [a, b] = [plain, map].map(|m| m.cells.cells());
+    let moved = |i: &usize| (a[*i].tile_data ^ b[*i].tile_data) & FREE != 0;
+    for i in (0..a.len()).filter(moved).filter(|_| framed) {
+        let (z, y, x) = (i / (side * side), i / side % side, i % side);
+        let left = z * (side * scale + 6) + x * scale;
+        for (v, u) in (0..scale).flat_map(|v| (0..scale).map(move |u| (v, u))) {
+            if [u, v].iter().any(|&e| e == 0 || e == scale - 1) {
+                drawn.pixels[(y * scale + v) * drawn.width + left + u] = FRAME;
+            }
+        }
+    }
+    drawn
+}
+
 /// Every way's maps of every case, a line each.
 pub fn report(
     (core, part): (&Ruleset, &RmgRuleset),
@@ -658,6 +685,7 @@ pub fn report(
             }
         };
         let [_, held] = guarded(&plain, &first.marks);
+        let mut drawn: Vec<picture::Picture> = Vec::new();
         for &(way, mend) in &ask.ways {
             for k in 0..if way.once() { 1 } else { ask.draws } {
                 let layout = layout.clone().filter(|_| way != Way::Original);
@@ -712,6 +740,10 @@ pub fn report(
                         if mend.tight {
                             let frame = frame.passages(&map);
                             maker.closed = gaps::bypasses(&map, &frame, &open.marks);
+                            maker
+                                .freed
+                                .extend(gaps::lifelines(&map, &frame, &open.marks));
+                            maker.closed.retain(|i| !maker.freed.contains(i));
                         }
                         if mend.holes {
                             let settled = gaps::holes(
@@ -729,6 +761,9 @@ pub fn report(
                     }
                 }
                 let made = make(&mut maker).map(|map| {
+                    if k == 0 && ask.pictures.is_some() {
+                        drawn.push(drawing(&plain, &map, way != Way::Original));
+                    }
                     let guards = guards(same.then_some(&held), &map, &maker);
                     let did = maker.search.as_ref().map(|s| s.did).or(maker.settled);
                     (judge.judge(case, &map), guards, did)
@@ -736,6 +771,11 @@ pub fn report(
                 let name = format!("{way:?}{}", mend.name());
                 row(&head, &name, k, made);
             }
+        }
+        if let Some(dir) = &ask.pictures {
+            let path = format!("{dir}/{number}.png");
+            let sheet = picture::sheet(&drawn, drawn.len().max(1));
+            sheet.save(&path).expect("written");
         }
     });
 }

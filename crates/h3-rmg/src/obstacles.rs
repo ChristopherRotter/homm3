@@ -186,7 +186,7 @@ impl<'a> ObstacleFill<'a> {
         let o = self.fill.objects.placed()[object];
         let shape = self.fill.objects.prototypes()[o.prototype].shape;
         let lifted = self.fill.cells.lift(object as u32, &shape, o.position);
-        lifted.expect("placed once");
+        self.note(lifted);
         self.gone.push(object);
         self.log.push(Done::Lifted(object));
         let [x, y, z] = o.position;
@@ -196,6 +196,14 @@ impl<'a> ObstacleFill<'a> {
             {
                 self.set(i, KEPT);
             }
+        }
+    }
+
+    /// An object placed once is lifted and one lifted placed again without a fault; were there one, the
+    /// generation ends with it ([`Objects::fail`]).
+    fn note(&mut self, done: Result<(), ObjectFault>) {
+        if let Err(fault) = done {
+            self.fill.objects.fail(fault);
         }
     }
 
@@ -246,7 +254,7 @@ impl<'a> ObstacleFill<'a> {
                     let o = self.fill.objects.placed()[last];
                     let shape = self.fill.objects.prototypes()[o.prototype].shape;
                     let lifted = self.fill.cells.lift(last as u32, &shape, o.position);
-                    lifted.expect("placed once");
+                    self.note(lifted);
                     self.fill.objects.drop_last();
                     // An object lifted after it was added goes with it.
                     self.gone.retain(|&g| g != last);
@@ -255,7 +263,7 @@ impl<'a> ObstacleFill<'a> {
                     let o = self.fill.objects.placed()[object];
                     let shape = self.fill.objects.prototypes()[o.prototype].shape;
                     let placed = self.fill.cells.place(object as u32, &shape, o.position);
-                    placed.expect("placed before");
+                    self.note(placed);
                     self.gone.retain(|&g| g != object);
                 }
                 Done::Marked(i, old) => {

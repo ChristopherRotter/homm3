@@ -228,6 +228,58 @@ pub fn bypasses(map: &GeneratedMap, frame: &TravelFrame, marks: &Marks) -> Vec<u
     [all, dry].into_iter().find(keeps).unwrap_or_default()
 }
 
+/// The cells to keep free so that chance cuts nothing off: the plan alone leads nowhere near some sites, a
+/// start reaches them over cells left to chance, and another fill may close those. The shortest way over
+/// what is free on `map`, from what the plan reaches.
+pub fn lifelines(map: &GeneratedMap, frame: &TravelFrame, marks: &Marks) -> Vec<usize> {
+    let pace = guarded_pace();
+    let seen = frame.flood(&map.cells, &map.objects, &pace);
+    let shut = frame.flood(&loose(&map.cells, marks, true), &map.objects, &pace);
+    let (grid, n) = (Grid(marks.side), (marks.side * marks.side) as usize);
+    let cells = map.cells.cells();
+    let near = |i: usize| {
+        let steps = (-1..=1).flat_map(|b| (-1..=1).map(move |a| [a, b]));
+        let base = i / n * n;
+        steps.filter_map(move |d| grid.step(i - base, d).map(|j| base + j))
+    };
+    let mut out = Vec::new();
+    for (s, known) in shut.times.iter().enumerate() {
+        let lost = seen.sites.iter().zip(&shut.sites);
+        let lost: Vec<usize> = lost
+            .filter(|(a, b)| a.times[s] != NEVER && b.times[s] == NEVER)
+            .map(|(a, _)| a.cell)
+            .collect();
+        if lost.is_empty() {
+            continue;
+        }
+        let mut from: Vec<Option<usize>> = (0..cells.len())
+            .map(|i| (known[i] != NEVER).then_some(i))
+            .collect();
+        let mut queue: std::collections::VecDeque<usize> =
+            (0..cells.len()).filter(|&i| from[i].is_some()).collect();
+        while let Some(i) = queue.pop_front() {
+            for j in near(i).filter(|&j| cells[j].tile_data & obstacles::FREE != 0) {
+                if from[j].is_none() && cells[j].land() != obstacles::ROCK {
+                    from[j] = Some(i);
+                    queue.push_back(j);
+                }
+            }
+        }
+        for site in lost {
+            let mut at = near(site).find(|&i| from[i].is_some());
+            while let Some(i) = at {
+                if marks.mark[i] == Some(PlanMark::Loose) {
+                    out.push(i);
+                }
+                at = from[i].filter(|&back| back != i);
+            }
+        }
+    }
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
 /// Union-find by the least index.
 fn root(of: &mut [usize], mut i: usize) -> usize {
     while of[i] != i {
