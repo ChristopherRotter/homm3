@@ -94,6 +94,7 @@ The server lane's survey lives with its epic (`docs/epics/E16*` is the lane's pa
 |---|---|
 | [E30-baseline.md](E30-baseline.md) | the original generator's layouts measured against E30's phase 1 objectives (RMG-AIM-001 to -012) over every template, size, level count and water, two players first; the ways of the connections against whether their zones meet; the original's time per map size; what the numbers say |
 | [E30-look.md](E30-look.md) | how far a finished map is from the original generator's look, as one number (E30 T4a): the statistics, the distance, how well it tells damaged maps and phase 1's layouts, the critics, the integer form proposed for `h3-rmg` and what increment 4 has to decide |
+| [E30-balance.md](E30-balance.md) | phase 2's strategic objectives (RMG-AIM-020 to -028, proposals) on the original's finished maps: by players, size, water and template; what is the template's nature and what the seed's luck; what moves together; the best of several maps, phase 2's bar; other judges, water, allies; the travel model against the game's pathfinding; what increment 4's refinement decides |
 
 ## E35 (E35 T1a, 2026-11-30; wog lane)
 

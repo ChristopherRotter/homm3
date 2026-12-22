@@ -57,6 +57,7 @@
 
 extern crate alloc;
 
+mod balance;
 mod cells;
 mod choose;
 mod generate;
@@ -92,6 +93,10 @@ mod treasures;
 mod triangulation;
 mod tries;
 
+pub use balance::{
+    BalanceMeasure, BalanceObjective, Fairness, NEVER, Pace, Prize, Site, Start, StartMeasure,
+    Travels,
+};
 pub use cells::{Cell, Cells};
 pub use choose::SITE_OBJECT_WEIGHT;
 pub use generate::{
