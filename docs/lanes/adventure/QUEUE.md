@@ -8,6 +8,10 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T8; **one line of your survey, when you are next in it**):
+  `docs/rules/surveys/E08-army.md`'s Scholar paragraph leaves its message's texts (GENRLTXT 140 to 143, 148
+  and 149) to "batch E6"; `meeting_scholar` 0x4A2940 is read to its end now, the box with them:
+  `docs/epics/E24-design-m6.md` §6.54.
 - 2026-12-22 (`map-client-sub2`, found by E24 M7 R6's scoped verify; **a latent gap of `h3-map`'s
   oracle, to fix**): `every_step_keeps_the_commands_invariants` (`tests/play.rs`, the hire's
   `held(rest)`) failed on a new random seed: a dwelling's purchase of creature #144, which closes
