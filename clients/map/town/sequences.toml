@@ -16,8 +16,8 @@
 # "the harness's written treasury" (Red's `resources` no difficulty's start: the engine begins at
 # its own), "the visitor's random starting army" (a visitor given no army carries the game's random
 # one: the original's draw is not the engine's), "MCL-Q38's list order" (play's list is not the
-# original's: the kept place opens another town), "MCL-STUB-207's build visit" (the replay gives
-# no build's visit with `--engine`). The played run fails on a sequence not exact without the key,
+# original's: the kept place opens another town), "the engine's level draws" (a level-up's skills the
+# heroes' level seeds give, the original's new game's others). The played run fails on a sequence not exact without the key,
 # and on one exact with it.
 
 [[sequence]]

@@ -4205,7 +4205,7 @@ TOWN_ENGINE_REASONS = (
     "the harness's written treasury",
     "the visitor's random starting army",
     "MCL-Q38's list order",
-    "MCL-STUB-207's build visit",
+    "the engine's level draws",
 )
 
 

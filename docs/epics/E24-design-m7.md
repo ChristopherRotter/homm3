@@ -1460,7 +1460,7 @@ the original's in effect then, and every number its timeline holds), no `drawn =
   still only), the kingdom bar's boxes, the dialog's keys. *Since T8 (R2-2):* the popup (held until
   the right button's release, the hall's hover at the mouse then, no cursor) and the dialog's keys
   (Enter presses an enabled Build, Escape Cancel, each acting at the release, as the Blacksmith's)
-  are modelled and played, provisional (M7's review list); the kingdom bar's boxes `MCL-STUB-206`.
+  are modelled and played, provisional (M7's review list); the kingdom bar's boxes since §7.82.
 
 ### 7.29 The hall in play (M7 T4d1, 2026-12-08)
 
@@ -2084,8 +2084,8 @@ targets, Convert's and Cancel's work) are E09's (`E09-trades.md` §4, §7; E09 d
 **The Skeleton Transformer's dialog** (a Necropolis's 22)
 
 - **The way in** (`town_skeleton_transformer_open` 0x5D2F90, E09 T52): the visitor's army, else the
-  upper bar's (the garrison hero's, else the town's); a stack selected in the upper bar gives the
-  upper bar's even with a visitor. Run modally; at its end the screen's selections cleared, both
+  upper bar's (the garrison hero's, else the town's); the upper bar's selection (a stack or the
+  portrait: §7.84's T6E-1) gives the upper bar's even with a visitor. Run modally; at its end the screen's selections cleared, both
   bars redrawn, `town_screen_refresh`. No hero or owner test.
 - **The dialog** at (100, 67), 600 × 485, flags 0x12, `SkTrnBk.pcx` in the viewing player's
   colours; `smalfont.fnt` colour 7 centred GENRLTXT 486 "Holding Area" at (25, 21) and 487
@@ -3655,7 +3655,7 @@ section); the fixes by one agent at a time on `map-client/e24-m7-t8b`.
   asked); the start sends no Stables mark for a town's visitor, so a day-1 Stables gives no box
   (the town lane asked). Judgement Day's window file takes Red's day-1 box with one Enter
   (0xc41d50f53810521c unchanged).
-- **Open (R8 (a), minor):** at an opening the original gives the Vortex's box to the town's owner
+- **Open (R8 (a), minor; built at §7.84):** at an opening the original gives the Vortex's box to the town's owner
   and the other visit boxes to the hero's owner, each when that player is "human here" (every
   human in a hot seat); ours the viewer's own hero's alone (§7.21): they differ with an ally's
   hero only. A computer's turn out of sight shows none in both.
@@ -3973,3 +3973,106 @@ DirectPlay); checked by the unit and play tests instead.
   `play_s_town_screen_hosts_the_shipyard_and_the_university` (Blue's turn: the dialog opened,
   Water's page with Buy disabled, OK closing it, no command).
 - **Sounds:** the University's own (§7.65); nothing more.
+
+### 7.82 The hall's kingdom resource bar's boxes (M7's leftovers, `MCL-STUB-206` lifted, 2026-12-22)
+
+- **Read** (`hall_dialog_proc` 0x461AB0's press, 0x461FF6 to 0x462186): the message's item less
+  1001 through the table 0x462208: the amounts and the date (1001 to 1008) and the areas (1009 to
+  1015), each its pair's long text (`adventure_hints`' second field by `resource_bar_hint_pairs`
+  0x642E70, §7.8's) through `message_buffer` into `message_box` 0x4F6570 at (−1, −1) with no
+  picture: style 4 for the right button (the message's +0xC bit 0x200), else 1. Nothing after it:
+  the procedure returns, no refresh and no hover.
+- **Recorded** (`hall-bar` on `rampart-few`, a town the engine begins as the original's; twice, the
+  second `ok`): the mercury pressed at 550 (the hover first: its name in the hall's status bar; the
+  box's cursor at the press's point), its release the box's, Enter pressed at 800 (the OK's
+  pressed frame) and released at 850: the hall the topmost again, the arrow at the mouse. The
+  wood's area pressed at 1 000, the mouse moved over the Tavern's slot under the box (its cursor
+  follows, the status bar does not), Enter's release at 1 350: **no hover at the close**, the
+  status bar keeps "Wood" until the next move. The gold's area held by the right button at 1 500,
+  the mouse moved onto the date, the release at 1 800: the same, "Gold" kept; the date held at
+  2 000. A town screen's own OK box hovers at its close (§7.17): its host's loop, not the hall's.
+- **The model** (`town::sequence::hall`): `Input::Press` (or a click) on the bar's items shows
+  `Screen::popup`, over the hall now too, by `resource_box`; `hall_box` takes every input while it
+  shows (Enter the OK, the right button's release the held one, the rest dropped, Escape too: an
+  OK alone takes Enter), `hall_box_gone` gives the hall back without a hover. `Kit::compose_hall`
+  draws the box over the bar and a building's dialog's place; the cursor hides under the held one
+  as under the town's.
+- **In play** (`town_play::Hosted::input_of`): the left button over the bar is given at its press
+  (`Screen::hall_bar_at`), as the town screen's bar, every other press over the hall at its release.
+- **Checked:** `hall-bar` drawn exact and, with `--engine`, exact with play's facts; the hall's
+  other sequences the same. `town-build.window.txt` presses the bar twice (an OK box, a held one).
+  Tests: the model's `a_press_on_the_hall_s_kingdom_bar_shows_its_help_box`, play's
+  `a_press_on_the_halls_resource_bar_shows_its_box`.
+- **Sounds:** the box's OK's press (`button.wav`, the ledger's `button_press` row, `h3_ui::press`);
+  the bar's press itself none (areas and texts, no button); no other site in `hall_dialog_proc`
+  (`exe.py sounds`).
+
+### 7.83 A build's visit and the harness's heroes with `--engine` (M7's leftovers, `MCL-STUB-207` lifted, 2026-12-22)
+
+The replay with play's facts (`town-frames <id> --engine`) began the situation's engine game
+without the garrison hero, a write of the harness into the original's town record no map holds.
+
+- **The heroes staged** (`town_frames::heroes::Staged`): for each town of Red's with a garrison
+  hero (the harness's `garrison_hero`, or a hero its walk's `enter` puts in) the engine game's
+  setup holds that hero on the town's entrance and the visitor on the tile below it; Red's own
+  commands bring them in, `TownHeroChange::Enter`, then the visitor's one step. No engine change:
+  a setup has no place for a garrison hero. A visitor on the entrance from the map's start has not
+  visited the town in the original when the screen opens, so its step in is the opening's visit
+  (a hero's entry's, no `Open` after it); one the harness walked in took its boxes then, its step's
+  events are dropped and `Open` follows. In these games alone the heroes' armies and experience
+  are the kept part's, as without `--engine` (`kept_setup`: the original's random starting armies).
+- **The build's visit** (`Ask::Build`): the build's events give it as play's host does
+  (`town_play::levels::visiting` with `Bars::of` the view after it), its level-ups the engine's,
+  answered at each OK.
+- **Results** (`h3map.played_town_sequences`): RESULTS783
+- **Tests:** `town_frames::heroes`' `a_situations_garrison_hero_and_its_visitor`; the played
+  sequences themselves.
+- **Sounds:** none (the replay plays none).
+
+### 7.84 The visit's boxes by "human here", and the review of T6e1 and T6e2 (M7's leftovers, 2026-12-22)
+
+**R8 (a)** (§7.63's "Open"). Read again: `town_visit_buildings` 0x5BD8E0 asks
+`player_id_is_human_here` 0x4CE970 (both human flags of a player's record: every human of a single
+or a hot seat game, this machine's own in a network game) of the **town's owner** for the Mana
+Vortex's box (0x5BD952) and of the **hero's owner** for every other (0x5BD9FD, 0x5BDAB1 and the
+four after it); no test of the screen's player.
+
+- **Built** (`h3_map_view::town::visit`: `boxes` with a `VisitedTown`): the Vortex's box shows when
+  the town's owner sits here (`town_play::levels::here`: a hot seat's humans, else the viewer
+  alone), whoever's hero took the points. An own hero's in an ally's town: none where the ally is a
+  computer or another machine's (ours showed it), shown where it is a hot seat's human. An ally's
+  hero's in the viewer's own town: the engine tells the points to the hero's owner alone, but the
+  town's owner its own flag cleared (`TownChanged`'s `buildings.vortex`, TWN-VEW-004), so the box
+  shows from that (ours showed none). An `Open` changes nothing else of a town's view; a build's
+  flag is compared with the view before it.
+- **What the view cannot tell:** an ally's hero's other boxes and its level-up, the original's in a
+  hot seat with a human ally: **MCL-Q325** (none shown, as before).
+- **The town events' visits** (`town::fired`, a turn's start) by the same rule.
+- **Tests:** `tests/town_visit.rs` on the engine's own events (both allied cases), the unit
+  tests of `boxes`, play's `an_ally_s_hero_s_vortex_shows_its_box_in_the_viewer_s_town`.
+
+**The review's findings** (T6e1 with T8c, #1741, and T6e2, #1762; each checked against the code and
+the original, all confirmed):
+
+- **T6E-1:** the University's student and the Transformer's army read the upper bar's selection by
+  the bar alone, a portrait's too (`Screen::upper_chosen`); §7.65's and §7.37's sentences and
+  `map.toml`'s two entries corrected.
+- **T6E-2:** a tavern's hire ends the split mode (+0x1C4, 0x5D83DE), the selection kept.
+- **T6E-3:** the Tavern's Thieves' Guild on another player's turn: the engine answers none, a
+  security rule: **MCL-Q326**, **`MCL-STUB-215`**; §7.69 and design-m8 §8.25 corrected.
+- **T6E-4** (*provisional*): the student is a hero of the viewer's own (the engine refuses an
+  ally's, E10 decision 24, where the original teaches it); with none left the description's box.
+- **T6E-5:** the host notes the mouse for every window it hosts in one place
+  (`Hosted::given`), so a right press after a window's close is where the mouse is; the
+  University's dialog starts with the click's point (`University::mouse_at`).
+- **T6E-6, T6E-7:** the boat's price waits for the ship's show's end though a server's answer comes
+  in it (`poll_screen` waits as for a box); a hire's price shows at the close, its panel from the
+  dissolve's first step.
+- **T6E-8** (*provisional*, not recorded): the hired hero's visit's end runs the case's refresh and
+  the overdue steps; no hover, as a build's visit's recorded end (§7.59).
+- **T6E-9:** Blue's turn in the Tavern's and the Shipyard's play tests is a game of its own (no
+  hired visitor, no ship over the dock); the prices' moments tested by the bar's pixels.
+- **T6E-10:** the town's boat's price is the rules' (`shipyard::town_price`, `TownParams`'
+  `boat_price`); the map's Shipyard's was the engine's offer's already.
+- **T6E-11:** the log's line of T6e2 corrected (an empty line).
+- **Sounds:** none new (the ledger's rows unchanged).
