@@ -43,6 +43,7 @@ use crate::part::{GeneratorTables, RmgRuleset};
 use crate::partition::{
     MemoryZone, Partition, PartitionFault, PartitionInput, ZoneMemory, partition,
 };
+use crate::placement::{Placement, Probe};
 use crate::plan::{Connected, PlanInput, plan, rejoin};
 use crate::rivers::{RiverFault, RiverInput, rivers};
 use crate::roads::{RoadFault, RoadInput, roads};
@@ -132,10 +133,11 @@ pub trait Trace {
     /// level, no other zone's.
     #[cfg(feature = "lab")]
     fn lay_out(&mut self, _input: crate::LabInput<'_>, _zones: &mut [ZoneGenerator]) {}
-    /// The objective generator's try `number` (from 0) begins (ADR-0032 point 3): the draws and
-    /// the ends of steps 1 to 6 up to the next try or [`Trace::try_kept`] are its own. The
-    /// original's generator has none.
-    fn try_begins(&mut self, _number: u8) {}
+    /// The objective generator's try `number` (from 0) begins with its `layout`, a placement per
+    /// zone (ADR-0032 point 3): the draws and the ends of steps 1 to 6 up to the next try or
+    /// [`Trace::try_kept`] are its own. `probe` draws any layout's map without the run noticing.
+    /// The original's generator has no tries.
+    fn try_begins(&mut self, _number: u8, _layout: &[Placement], _probe: &mut dyn Probe) {}
     /// The try the run goes on from, once every one was made: steps 7 to 15 are its own.
     fn try_kept(&mut self, _report: &LayoutReport) {}
     /// The step after whose end the run stops with [`GenerateError::Stopped`]: none in play (every
@@ -379,6 +381,11 @@ impl<'t, T: Trace> Stream<'t, T> {
         self.trace
     }
 
+    /// A stream going on from `rand`, reporting to `trace` (the probe).
+    pub(crate) const fn from(rand: CrtRand, trace: &'t mut T) -> Self {
+        Self { rand, trace }
+    }
+
     /// `step`'s end reported with what it left; the run stops here if the trace asks.
     fn end(&mut self, step: u8, state: StepState<'_>) -> Result<(), GenerateError> {
         self.trace.step_end(step, state);
@@ -459,6 +466,20 @@ impl Frame<'_> {
         }
     }
 
+    /// Step 2's input.
+    pub(crate) fn partition_input(&self) -> PartitionInput<'_> {
+        let quirks = self.quirks;
+        PartitionInput {
+            levels: 1 + i32::from(self.run.two_levels),
+            water: self.run.water,
+            tables: self.tables,
+            memory_model: quirks.is_enabled(RMG_ZONE_MEMORY_MODEL),
+            partition_units: quirks.is_enabled(RMG_PARTITION_UNITS),
+            fill_start_on_border: quirks.is_enabled(RMG_FILL_START_ON_BORDER),
+            edge_walk_chord: quirks.is_enabled(RMG_EDGE_WALK_CHORD),
+        }
+    }
+
     /// From step 1's end to step 6's: `zones` laid out for `template` on the empty map `cells`,
     /// through the ported steps 2 to 6. Both generators' path; the caller asks the trace whether
     /// the run stops after step 6 ([`Stream::stop`]), since one try of several does not end it.
@@ -473,15 +494,7 @@ impl Frame<'_> {
         stream.end(1, StepState::new(&template, &cells, &zones, &[], None))?;
         let partition = partition(
             stream,
-            &PartitionInput {
-                levels: 1 + i32::from(run.two_levels),
-                water: run.water,
-                tables,
-                memory_model: quirks.is_enabled(RMG_ZONE_MEMORY_MODEL),
-                partition_units: quirks.is_enabled(RMG_PARTITION_UNITS),
-                fill_start_on_border: quirks.is_enabled(RMG_FILL_START_ON_BORDER),
-                edge_walk_chord: quirks.is_enabled(RMG_EDGE_WALK_CHORD),
-            },
+            &self.partition_input(),
             &mut template.zones,
             &mut template.connections,
             &mut zones,

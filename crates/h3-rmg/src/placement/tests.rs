@@ -16,6 +16,15 @@ const OBJECTIVES: Objectives = Objectives {
     tries: 1,
 };
 
+/// A probe that draws no layout.
+struct Refusing;
+
+impl Probe for Refusing {
+    fn draw(&mut self, _layout: &[Placement]) -> Option<Drawn<'_>> {
+        None
+    }
+}
+
 fn placed(zones: &[Zone], town_types: &[i32], side: i32, levels: i32, seed: u64) -> Vec<Placement> {
     let input = PlacementInput {
         zones,
@@ -25,7 +34,13 @@ fn placed(zones: &[Zone], town_types: &[i32], side: i32, levels: i32, seed: u64)
         levels,
         water: Water::Normal,
     };
-    place(&input, &OBJECTIVES, 0, &mut Rng::from_seed(seed))
+    place(
+        &input,
+        &OBJECTIVES,
+        0,
+        &mut Refusing,
+        &mut Rng::from_seed(seed),
+    )
 }
 
 // covers: RMG-ZON-004

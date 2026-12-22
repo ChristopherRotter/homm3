@@ -76,6 +76,7 @@ mod partition;
 mod pile;
 mod placement;
 mod plan;
+mod probe;
 mod rivers;
 mod roads;
 mod rock;
@@ -144,6 +145,7 @@ pub use partition::{
     MemoryZone, Partition, PartitionFault, SITE_BORDER_JITTER, UNREACHED, ZoneMemory,
 };
 pub use pile::{SITE_PILE_OBJECT_CELL, SITE_PILE_TARGET};
+pub use placement::{Drawn, Placement, Probe};
 pub use plan::{
     Connected, SITE_GATE_PROTOTYPE, SITE_GATE_SITE, SITE_ISLET_CENTRE, SITE_ISLET_HEIGHTS,
     SITE_ISLET_RADIUS, SITE_ISLET_TERRAIN, SITE_LANE_JITTER, SITE_LANE_ORIENTATION,

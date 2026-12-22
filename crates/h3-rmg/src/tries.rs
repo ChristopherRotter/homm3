@@ -10,10 +10,11 @@ use h3_kernel::{Rng, StreamId};
 
 use crate::cells::Cells;
 use crate::generate::{Frame, GenerateError, Laid, Stream, Trace};
-use crate::layout::{placed_at, unplaced};
+use crate::layout::{place_at, unplaced};
 use crate::objective::LayoutMeasure;
 use crate::objectives::{LayoutReport, Objectives};
 use crate::placement::{PlacementInput, place};
+use crate::probe::StepTwo;
 use crate::settings::SettingsError;
 use crate::template::KeptTemplate;
 
@@ -54,6 +55,7 @@ pub(crate) fn best_of_tries<T: Trace>(
         water: input.water,
     };
     let start = stream.rand;
+    let mut probe = StepTwo::new(&input, frame.partition_input(), &zones, start);
     let mut layouts = Rng::for_stream(frame.seed.into(), StreamId::MAP_LAYOUT);
     let work = objectives.work / u64::from(objectives.tries.max(1));
     let mut kept: Option<Kept> = None;
@@ -62,10 +64,11 @@ pub(crate) fn best_of_tries<T: Trace>(
     let mut lost = 0;
     for number in 0..objectives.tries {
         stream.rand = start;
-        stream.trace.try_begins(number);
         let mut rng = Rng::from_seed(layouts.next_u64());
-        let placements = place(&placement, objectives, work, &mut rng);
-        let gens = placed_at(stream, &input, &zones, &placements);
+        let layout = place(&placement, objectives, work, &mut probe, &mut rng);
+        stream.trace.try_begins(number, &layout, &mut probe);
+        let mut gens = Vec::new();
+        place_at(stream, &input, &zones, &layout, &mut gens);
         match frame.to_step_6(stream, template.clone(), gens, cells.clone()) {
             Ok(laid) => {
                 // Never without a measure: step 6 has made its connections.

@@ -473,23 +473,24 @@ pub(crate) fn unplaced<T: Trace>(
         .collect()
 }
 
-/// The objective generator's step 1 with a layout: the `unplaced` zone generators at their
-/// `placements`, then their terrains and second town types as the original draws them.
-pub(crate) fn placed_at<T: Trace>(
+/// The objective generator's step 1 with a layout: `gens` made the `unplaced` zone generators at
+/// their `placements`, then their terrains and second town types drawn as the original draws them.
+pub(crate) fn place_at<T: Trace>(
     stream: &mut Stream<'_, T>,
     input: &LayoutInput<'_>,
     unplaced: &[ZoneGenerator],
     placements: &[Placement],
-) -> Vec<ZoneGenerator> {
-    let mut gens: Vec<ZoneGenerator> = (unplaced.iter().zip(placements))
-        .map(|(&g, p)| ZoneGenerator {
+    gens: &mut Vec<ZoneGenerator>,
+) {
+    gens.clear();
+    gens.extend(
+        (unplaced.iter().zip(placements)).map(|(&g, p)| ZoneGenerator {
             position: p.position,
             size: p.size,
             ..g
-        })
-        .collect();
-    terrains(stream, input, &mut gens);
-    gens
+        }),
+    );
+    terrains(stream, input, gens);
 }
 
 /// Step 1 (`rmg_zones_lay_out` 0x53BCB0): the zone generators laid out.

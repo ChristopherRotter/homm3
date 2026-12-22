@@ -3,10 +3,10 @@
 //! lost ones; the refusals; arbitrary configurations.
 
 use h3_rmg::{
-    AIMS, COST_WHOLE, CrtRand, GenerateError, GeneratedMap, Generator, LayoutMeasure,
-    LayoutObjective, LayoutReport, MAX_TRIES, MapSize, NoTrace, Objectives, Preset, SITE_TEMPLATE,
-    SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, Water, ZoneGenerator, generate,
-    resolve_random,
+    AIMS, COST_WHOLE, Cells, CrtRand, GenerateError, GeneratedMap, Generator, LayoutMeasure,
+    LayoutObjective, LayoutReport, MAX_TRIES, MapSize, NoTrace, Objectives, Placement, Preset,
+    Probe, SITE_TEMPLATE, SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, Water,
+    ZoneGenerator, generate, resolve_random,
 };
 use proptest::prelude::*;
 
@@ -42,7 +42,7 @@ impl Trace for Tries {
         self.draws.push((site, value));
     }
 
-    fn try_begins(&mut self, number: u8) {
+    fn try_begins(&mut self, number: u8, _layout: &[Placement], _probe: &mut dyn Probe) {
         self.tries.push(Try {
             number,
             from: self.draws.len(),
@@ -316,6 +316,107 @@ fn the_best_of_independent_tries_is_kept() {
         assert_eq!(all.after, [0, 7]);
     }
     assert!(kept.len() > 1, "{kept:?}");
+}
+
+/// Asks the probe for each try's map before its steps, then holds the steps to it.
+#[derive(Default)]
+struct Probed {
+    draws: Vec<(u32, u32)>,
+    map: Option<(Cells, Vec<ZoneGenerator>)>,
+    islands: bool,
+    /// The tries, those whose map the probe drew, and those whose step 3 ended.
+    seen: [usize; 3],
+}
+
+impl Trace for Probed {
+    fn draw(&mut self, site: u32, value: u32) {
+        self.draws.push((site, value));
+    }
+
+    fn try_begins(&mut self, _number: u8, layout: &[Placement], probe: &mut dyn Probe) {
+        let mut draw = |layout: &[Placement]| {
+            let drawn = probe.draw(layout)?;
+            Some((drawn.cells.clone(), drawn.zones.to_vec()))
+        };
+        self.map = draw(layout);
+        // Another layout between, its zones' places exchanged: nothing of it stays.
+        let mut other = layout.to_vec();
+        other.reverse();
+        draw(&other);
+        assert_eq!(draw(layout), self.map);
+        self.seen[0] += 1;
+        self.seen[1] += usize::from(self.map.is_some());
+    }
+
+    fn step_end(&mut self, step: u8, state: StepState<'_>) {
+        // Step 1's end comes after the try began; a later step's only where the probe drew.
+        let Some((cells, zones)) = self.map.as_ref().filter(|_| matches!(step, 2 | 3)) else {
+            return;
+        };
+        let theirs = state.cells;
+        if step == 2 && !self.islands {
+            assert_eq!(cells, theirs);
+        }
+        let zone = |c: &Cells| {
+            c.cells()
+                .iter()
+                .map(h3_rmg::Cell::zone_byte)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(zone(cells), zone(theirs));
+        if step == 3 {
+            let land = |c: &Cells| {
+                c.cells()
+                    .iter()
+                    .map(h3_rmg::Cell::is_land)
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(land(cells), land(theirs));
+            assert_eq!(zones, state.zones);
+            self.seen[2] += 1;
+        }
+    }
+
+    fn stop_after(&self) -> Option<u8> {
+        Some(6)
+    }
+}
+
+/// The probe shows the map the run then draws: step 2's cells and the zones' shapes of step 3, on
+/// both levels, with every water and in both profiles; and the run never notices it.
+#[test]
+fn the_probe_draws_the_map_the_layout_gets() {
+    let mut seen = [0; 3];
+    for profile in ["base:faithful", "base:strict-fixed"] {
+        let packs = original(profile);
+        for (size, seeds) in [(MapSize::Small, 3), (MapSize::Medium, 1)] {
+            for (two_levels, water) in [false, true]
+                .into_iter()
+                .flat_map(|l| [Water::None, Water::Normal, Water::Islands].map(|w| (l, w)))
+            {
+                for seed in 0..seeds {
+                    let mut base = settings(&choices(size, 2, 0));
+                    (base.two_levels, base.water) = (two_levels, water);
+                    let (mut objectives, _) = by_default(base);
+                    objectives.tries = 2;
+                    let s = with(objectives, base);
+                    let mut trace = Probed {
+                        islands: water == Water::Islands,
+                        ..Probed::default()
+                    };
+                    let probed = generate(&packs.0, &packs.1, &s, seed, &mut trace);
+                    let (plain, tries) = traced(packs, &s, seed, Some(6));
+                    assert_eq!((probed, &trace.draws), (plain, &tries.draws));
+                    let passed = tries.tries.iter().filter(|t| t.steps.contains(&3)).count();
+                    assert_eq!(trace.seen[2], passed);
+                    for (sum, n) in seen.iter_mut().zip(trace.seen) {
+                        *sum += n;
+                    }
+                }
+            }
+        }
+    }
+    assert!(seen[0] == 96 && seen[2] > 70, "{seen:?}");
 }
 
 /// A bound outweighs the cost and a missed one is reported, not refused.

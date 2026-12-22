@@ -7,7 +7,8 @@ use alloc::vec::Vec;
 
 use h3_kernel::Rng;
 
-use crate::layout::{UNDERGROUND_TOWNS, trunc_sqrt};
+use crate::cells::Cells;
+use crate::layout::{UNDERGROUND_TOWNS, ZoneGenerator, trunc_sqrt};
 use crate::objectives::Objectives;
 use crate::part::{Zone, ZoneKind};
 use crate::settings::Water;
@@ -33,27 +34,48 @@ pub(crate) struct PlacementInput<'a> {
 
 /// Where a zone stands: what the layout writes into its zone generator.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Placement {
+pub struct Placement {
     /// x and y on the map, the level; no two zones of a level on one cell.
     pub position: [i32; 3],
     /// The size word, in cells: how far step 2's added points stand off and its borders jag.
     pub size: i32,
 }
 
+/// The map a layout gets, as far as it decides the objectives: after step 2, with the zones'
+/// shapes as step 3 finds them before it paints.
+#[derive(Debug, Clone, Copy)]
+pub struct Drawn<'a> {
+    /// The map: each cell's zone byte and its land bit ([`crate::Cell::is_land`]), with islands
+    /// after their coasts are drawn. No terrain is painted.
+    pub cells: &'a Cells,
+    /// The template's zone generators, then step 2's water zones: each with its box, its position
+    /// moved to its cells' centroid.
+    pub zones: &'a [ZoneGenerator],
+}
+
+/// Step 2 tried on a layout, as often as the search likes: the same layout always gives the same
+/// map, the one the run gives it too.
+pub trait Probe {
+    /// The map of `layout`, a placement per zone of the template, in the probe's own buffer until
+    /// the next call; none where step 2 or an island's shape is refused, as the run would.
+    fn draw(&mut self, layout: &[Placement]) -> Option<Drawn<'_>>;
+}
+
 /// The cells the stub keeps free between its positions and the map's edge: step 2 leaves a zone
 /// empty whose centre lies on a drawn border, the map's edge included (RMG-QUIRK-25).
 const ROOM: u32 = 4;
 
-/// The zones laid out within `work` site pairs, one placement per zone in order. Total: never
-/// panics, always ends.
+/// The zones laid out within `work` site pairs, one placement per zone in order; `probe` draws a
+/// candidate's map. Total: never panics, always ends.
 pub(crate) fn place(
     input: &PlacementInput<'_>,
     objectives: &Objectives,
     work: u64,
+    probe: &mut dyn Probe,
     rng: &mut Rng,
 ) -> Vec<Placement> {
     // stub: RMG-STUB-5 (uniform positions, whatever the objectives, until E30 T2d's search)
-    let _ = (input.connections, input.water, objectives, work);
+    let _ = (input.connections, input.water, objectives, work, probe);
     let side = input.side.unsigned_abs().min(1 << 15);
     let inner = side.saturating_sub(2 * ROOM).max(1);
     let mut out: Vec<Placement> = Vec::with_capacity(input.zones.len());
