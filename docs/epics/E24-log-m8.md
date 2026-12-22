@@ -2202,5 +2202,10 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   `a_battle_without_a_limit_holds_the_turn_and_both_talk_in_its_chat` (Blue's chat behind a dialog); `h3-client`'s
   `a_join_refused_on_a_server_search_found_says_why_in_a_second_box` and
   `a_game_begun_is_open_to_its_seat_s_holder_and_join_takes_the_seat_again`.
-- **Checks:** CHECKS
+- **Checks:** CI's `clients.yml` by hand on the branch's head (run 51191940717: fmt, clippy, every test, the coverage
+  100 %): passed. Locally on the installation: the tests above; `h3shell.py drawn` of `net-host`, `net-search`,
+  `net-stages`, `mp-tcp`, `mp-new` and `hotseat-names`: 171 of 171 shots exact, as recorded.
+  `begin.online.window.sh` whole, its second round now with Blue's seat taken again from the main menu (the begun
+  game's row open, Join, the map on day 2, his turn): both records the server's, every frame exact.
+  `duel.online.window.sh` whole: the chat's lines, warnings and run-out as before, both records the server's.
 - **Left:** MCL-Q196, MCL-Q197; a refused Host says nothing (MCL-Q127).
