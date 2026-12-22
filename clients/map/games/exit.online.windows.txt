@@ -23,7 +23,7 @@ red wait 2
 red shot red-day1
 blue shot blue-day1-waits
 red key e
-red wait 2
+red await 446 341 ffefb5 30
 red key Return
 blue wait 5
 blue shot blue-day1
@@ -32,7 +32,7 @@ red journal 1 2 end-turn"
 red wait 6
 red shot red-day2
 red key e
-red wait 2
+red await 446 341 ffefb5 30
 red key Return
 blue wait 5
 blue shot blue-day2
@@ -41,7 +41,7 @@ red journal 2 2 end-turn"
 red wait 6
 red shot red-day3
 red key e
-red wait 2
+red await 446 341 ffefb5 30
 red key Return
 blue wait 5
 blue shot blue-day3
@@ -50,7 +50,7 @@ red journal 3 2 end-turn"
 red wait 6
 red shot red-day4
 red key e
-red wait 2
+red await 446 341 ffefb5 30
 red key Return
 blue wait 5
 blue shot blue-day4
@@ -59,7 +59,7 @@ red journal 4 2 end-turn"
 red wait 6
 red shot red-day5
 red key e
-red wait 2
+red await 446 341 ffefb5 30
 red key Return
 blue wait 5
 blue shot blue-day5
@@ -68,7 +68,7 @@ red journal 5 2 end-turn"
 red wait 6
 red shot red-day6
 red key e
-red wait 2
+red await 446 341 ffefb5 30
 red key Return
 blue wait 5
 blue shot blue-day6
@@ -77,7 +77,7 @@ red journal 6 2 end-turn"
 red wait 6
 red shot red-day7
 red key e
-red wait 2
+red await 446 341 ffefb5 30
 red key Return
 blue wait 5
 blue shot blue-day7

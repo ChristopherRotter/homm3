@@ -1986,14 +1986,30 @@ fn sod_map(s: &dyn Session) -> bool {
     s.sod()
 }
 
-/// Opens the window and plays the map until a quit, a close, or the unattended run's end.
-#[allow(clippy::too_many_lines)]
+/// Opens the window and plays the map until a quit, a close, or the unattended run's end: its
+/// report, whether its check held and how play ended.
 pub(crate) fn window(
     options: &Options,
     source: Source<'_>,
     host: Host<'_>,
 ) -> Result<(Vec<String>, bool, End), String> {
     let mut lines = Vec::new();
+    let (ok, end) = reported(options, source, host, &mut lines)?;
+    Ok((lines, ok, end))
+}
+
+/// [`window`], its report's lines in `lines`: those told so far where it fails too (E24 M8 T8b: a
+/// server's seat gone ends its view so).
+///
+/// # Errors
+/// As [`window`]'s.
+#[allow(clippy::too_many_lines)]
+pub(crate) fn reported(
+    options: &Options,
+    source: Source<'_>,
+    host: Host<'_>,
+    lines: &mut Vec<String>,
+) -> Result<(bool, End), String> {
     let (keys, keys_from) = load_keys(options.keys.as_deref())?;
     let mut tables = files::load_tables(&options.map)?;
     let layout = files::load_layout(&options.map)?;
@@ -2260,7 +2276,7 @@ pub(crate) fn window(
     if let Some(list) = &battles {
         for n in start.fights() {
             if let Some(k) = list.began(n)
-                && let Some(screen) = battles::first_frame(list, k, &mut lines)?
+                && let Some(screen) = battles::first_frame(list, k, &mut *lines)?
             {
                 painter.battle_frame(n, false, screen);
             }
@@ -2291,7 +2307,7 @@ pub(crate) fn window(
         rules
     });
     audio.audio = match (&town_rules, options.mute) {
-        (Some(rules), false) => match Library::load(&options.install, rules, &mut lines)
+        (Some(rules), false) => match Library::load(&options.install, rules, &mut *lines)
             .and_then(|library| Ok((library, audio.player(options.bugs)?)))
         {
             Ok(audio) => Some(audio),
@@ -2312,7 +2328,7 @@ pub(crate) fn window(
     if let Some((library, player)) = &mut *audio {
         first_cues = replay.take_cues(0).map_err(unplayable)?;
         first_cues.extend(first_day.map(|name| (0, sound::Cue::Effect(name))));
-        library.prepare(&first_cues, player, &mut lines);
+        library.prepare(&first_cues, player, &mut *lines);
     }
     // The map is live after a sequence's last input (from the start without one).
     let live_after = actions.keys().next_back().copied();
@@ -2561,7 +2577,7 @@ pub(crate) fn window(
             let ms = clock.ms(now);
             let t = ms.max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
             let view = (&mut painter, &mut replay, &mut start);
-            match leaving::pass(s, view, (t, ms), &mut ending, &mut lines)? {
+            match leaving::pass(s, view, (t, ms), &mut ending, &mut *lines)? {
                 leaving::Pass::On => {}
                 leaving::Pass::Said => renew = true,
                 leaving::Pass::Ends => polls = true,
@@ -2589,7 +2605,7 @@ pub(crate) fn window(
         if loading.as_ref().is_some_and(battles::Loading::done)
             && let Some(load) = loading.take()
         {
-            ahead = loaded(load, clock.ms(now), &mut painter, &mut lines)?;
+            ahead = loaded(load, clock.ms(now), &mut painter, &mut *lines)?;
             renew = true;
         }
         let mut input: Vec<Action> = Vec::new();
@@ -2817,7 +2833,7 @@ pub(crate) fn window(
                 input.push(Action::Pointer(OFF));
             }
             if let Some((library, player)) = &mut *audio {
-                player.focus(library, has_focus, &mut lines);
+                player.focus(library, has_focus, &mut *lines);
                 lines.push(format!(
                     "{} the focus: the sound {}",
                     if has_focus { "regained" } else { "lost" },
@@ -2903,12 +2919,12 @@ pub(crate) fn window(
             let mut cues = std::mem::take(&mut first_cues);
             cues.extend(replay.take_cues(ms).map_err(unplayable)?);
             for (t, cue) in cues {
-                player.cue(library, t, &cue, &mut lines);
+                player.cue(library, t, &cue, &mut *lines);
                 if options.cues.is_some() {
                     cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
                 }
             }
-            player.service(library, &mut lines);
+            player.service(library, &mut *lines);
             if options.cues.is_some() && player.playing() != heard.as_deref() {
                 heard = player.playing().map(str::to_owned);
                 cue_lines.push(format!("{ms} heard {}", heard.as_deref().unwrap_or("-")));
@@ -2988,7 +3004,7 @@ pub(crate) fn window(
         {
             let ended = s.end_turn(host_ms(win))?;
             let view = (&mut painter, &mut replay, &mut start);
-            let warned = leaving::warned(s, view, t, &mut ending, &mut lines)?;
+            let warned = leaving::warned(s, view, t, &mut ending, &mut *lines)?;
             renew |= warned;
             if warned && ended == Ended::Left {
                 // Asked again at the warning's close (E24 M8 T8b).
@@ -3229,7 +3245,7 @@ pub(crate) fn window(
                  -> Result<(), String> {
                     dialogs::follow_focus(focus, &mut focused, |on| {
                         if let Some((library, player)) = &mut *audio {
-                            player.focus(library, on, &mut lines);
+                            player.focus(library, on, &mut *lines);
                             lines.push(format!(
                                 "{} the focus: the sound {}",
                                 if on { "regained" } else { "lost" },
@@ -3241,15 +3257,15 @@ pub(crate) fn window(
                         return Ok(());
                     };
                     for cue in first {
-                        player.cue(library, ms, &cue, &mut lines);
+                        player.cue(library, ms, &cue, &mut *lines);
                     }
                     for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
-                        player.cue(library, t, &cue, &mut lines);
+                        player.cue(library, t, &cue, &mut *lines);
                         if options.cues.is_some() {
                             cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
                         }
                     }
-                    player.service(library, &mut lines);
+                    player.service(library, &mut *lines);
                     Ok(())
                 };
                 let stop = stop_ns.map(|s| started.saturating_add(s));
@@ -3286,7 +3302,7 @@ pub(crate) fn window(
             if has_focus != focused
                 && let Some((library, player)) = &mut *audio
             {
-                player.focus(library, has_focus, &mut lines);
+                player.focus(library, has_focus, &mut *lines);
             }
             focused = has_focus;
             // The close at the map's millisecond now, the mouse where it is (E27 M5 T2b1,
@@ -3521,19 +3537,19 @@ pub(crate) fn window(
                              -> Result<(), String> {
                                 dialogs::follow_focus(focus, &mut focused, |on| {
                                     if let Some((library, player)) = &mut *audio {
-                                        player.focus(library, on, &mut lines);
+                                        player.focus(library, on, &mut *lines);
                                     }
                                 });
                                 let Some((library, player)) = &mut *audio else {
                                     return Ok(());
                                 };
                                 for cue in first {
-                                    player.cue(library, ms, &cue, &mut lines);
+                                    player.cue(library, ms, &cue, &mut *lines);
                                 }
                                 for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
-                                    player.cue(library, t, &cue, &mut lines);
+                                    player.cue(library, t, &cue, &mut *lines);
                                 }
-                                player.service(library, &mut lines);
+                                player.service(library, &mut *lines);
                                 Ok(())
                             };
                             let stop = stop_ns.map(|s| started.saturating_add(s));
@@ -3629,7 +3645,7 @@ pub(crate) fn window(
                             // screen asked (one it could not lay out) the engine's default at the
                             // close.
                             if !asked.waiting {
-                                close_levels(s, t, &mut lines)?;
+                                close_levels(s, t, &mut *lines)?;
                             }
                             // The map faded in (`manager_run` 0x4B0C70's `window_manager_state`
                             // 0, 4, 0: the screen left faded).
@@ -3658,7 +3674,7 @@ pub(crate) fn window(
                             replay.close_town(t, None);
                             // Its visit's level-ups no dialog asks (E24 M7 T6d4 part b).
                             if !asked.waiting {
-                                close_levels(s, t, &mut lines)?;
+                                close_levels(s, t, &mut *lines)?;
                             }
                         }
                     }
@@ -3668,7 +3684,7 @@ pub(crate) fn window(
                     hosted(&mut start).closed.push(t);
                     replay.close_town(t, None);
                     if !asked.waiting {
-                        close_levels(s, t, &mut lines)?;
+                        close_levels(s, t, &mut *lines)?;
                     }
                 }
             }
@@ -3743,22 +3759,22 @@ pub(crate) fn window(
                      -> Result<(), String> {
                         dialogs::follow_focus(focus, &mut focused, |on| {
                             if let Some((library, player)) = &mut *audio {
-                                player.focus(library, on, &mut lines);
+                                player.focus(library, on, &mut *lines);
                             }
                         });
                         let Some((library, player)) = &mut *audio else {
                             return Ok(());
                         };
                         for cue in first {
-                            player.cue(library, ms, &cue, &mut lines);
+                            player.cue(library, ms, &cue, &mut *lines);
                         }
                         for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
-                            player.cue(library, t, &cue, &mut lines);
+                            player.cue(library, t, &cue, &mut *lines);
                             if options.cues.is_some() {
                                 cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
                             }
                         }
-                        player.service(library, &mut lines);
+                        player.service(library, &mut *lines);
                         Ok(())
                     };
                     let stop = stop_ns.map(|s| started.saturating_add(s));
@@ -3877,22 +3893,22 @@ pub(crate) fn window(
                      -> Result<(), String> {
                         dialogs::follow_focus(focus, &mut focused, |on| {
                             if let Some((library, player)) = &mut *audio {
-                                player.focus(library, on, &mut lines);
+                                player.focus(library, on, &mut *lines);
                             }
                         });
                         let Some((library, player)) = &mut *audio else {
                             return Ok(());
                         };
                         for cue in first {
-                            player.cue(library, ms, &cue, &mut lines);
+                            player.cue(library, ms, &cue, &mut *lines);
                         }
                         for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
-                            player.cue(library, t, &cue, &mut lines);
+                            player.cue(library, t, &cue, &mut *lines);
                             if options.cues.is_some() {
                                 cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
                             }
                         }
-                        player.service(library, &mut lines);
+                        player.service(library, &mut *lines);
                         Ok(())
                     };
                     let stop = stop_ns.map(|s| started.saturating_add(s));
@@ -4087,22 +4103,22 @@ pub(crate) fn window(
                      -> Result<(), String> {
                         dialogs::follow_focus(focus, &mut focused, |on| {
                             if let Some((library, player)) = &mut *audio {
-                                player.focus(library, on, &mut lines);
+                                player.focus(library, on, &mut *lines);
                             }
                         });
                         let Some((library, player)) = &mut *audio else {
                             return Ok(());
                         };
                         for cue in first {
-                            player.cue(library, ms, &cue, &mut lines);
+                            player.cue(library, ms, &cue, &mut *lines);
                         }
                         for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
-                            player.cue(library, t, &cue, &mut lines);
+                            player.cue(library, t, &cue, &mut *lines);
                             if options.cues.is_some() {
                                 cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
                             }
                         }
-                        player.service(library, &mut lines);
+                        player.service(library, &mut *lines);
                         Ok(())
                     };
                     let stop = stop_ns.map(|s| started.saturating_add(s));
@@ -4498,22 +4514,22 @@ pub(crate) fn window(
                              -> Result<(), String> {
                                 dialogs::follow_focus(focus, &mut focused, |on| {
                                     if let Some((library, player)) = &mut *audio {
-                                        player.focus(library, on, &mut lines);
+                                        player.focus(library, on, &mut *lines);
                                     }
                                 });
                                 let Some((library, player)) = &mut *audio else {
                                     return Ok(());
                                 };
                                 for cue in first {
-                                    player.cue(library, ms, &cue, &mut lines);
+                                    player.cue(library, ms, &cue, &mut *lines);
                                 }
                                 for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
-                                    player.cue(library, t, &cue, &mut lines);
+                                    player.cue(library, t, &cue, &mut *lines);
                                     if options.cues.is_some() {
                                         cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
                                     }
                                 }
-                                player.service(library, &mut lines);
+                                player.service(library, &mut *lines);
                                 Ok(())
                             };
                             let stop = stop_ns.map(|s| started.saturating_add(s));
@@ -4860,7 +4876,7 @@ pub(crate) fn window(
                     }
                     replay.add_rest(battle, &answer);
                 }
-                close_unasked(s, asks_next, (t, host_ms(win)), &mut lines)?;
+                close_unasked(s, asks_next, (t, host_ms(win)), &mut *lines)?;
             }
             // The hero's status after the answer as the engine's facts give it (E24 M6 T3a,
             // MCL-Q65: a Leadership's morale, a Luck's luck), shown at the last level-up's close.
@@ -5035,7 +5051,7 @@ pub(crate) fn window(
                     (&mut start, &mut replay),
                     asked,
                     ms,
-                    &mut lines,
+                    &mut *lines,
                 )?;
                 let after = (
                     replay.hidden_asked(),
@@ -5097,7 +5113,7 @@ pub(crate) fn window(
                     if paused {
                         player.pause(false);
                     }
-                    player.lend(library, &mut lines)
+                    player.lend(library, &mut *lines)
                 });
                 let run = battles::Run {
                     unattended,
@@ -5124,7 +5140,7 @@ pub(crate) fn window(
                 // What its first frame loaded (E24 M5 T12b), if it is this battle's; a load not done
                 // yet waited for (M5's follow-up, design §5.56).
                 if let Some(load) = loading.take() {
-                    ahead = loaded(load, t, &mut painter, &mut lines)?;
+                    ahead = loaded(load, t, &mut painter, &mut *lines)?;
                 }
                 let loaded = ahead
                     .take()
@@ -5137,7 +5153,7 @@ pub(crate) fn window(
                     &mut serve,
                     (sound, run),
                     warning.as_ref(),
-                    &mut lines,
+                    &mut *lines,
                 )?
             };
             // A plain cut's return (a battle no find tells) plays the loops and the map's track
@@ -5146,7 +5162,7 @@ pub(crate) fn window(
                 if asked.switch {
                     player.take_back(sound);
                 } else {
-                    for cue in player.take_back_cut(sound, library, &mut lines) {
+                    for cue in player.take_back_cut(sound, library, &mut *lines) {
                         if options.cues.is_some() {
                             cue_lines.push(format!("{t} {}", sound::line(t, &cue)));
                         }
@@ -5345,13 +5361,13 @@ pub(crate) fn window(
                 // A plain cut's (no find of the battle): its level-ups no box asks (F6); a
                 // defended battle's the view asks (E24 M8 T6b1).
                 if fought.is_none() && !defended {
-                    close_levels(s, t, &mut lines)?;
+                    close_levels(s, t, &mut *lines)?;
                 }
                 let asks_next = fought
                     .as_ref()
                     .and_then(|f| f.answer.as_ref())
                     .is_some_and(|a| a.then.is_some());
-                close_unasked(s, asks_next, (t, host_ms(win)), &mut lines)?;
+                close_unasked(s, asks_next, (t, host_ms(win)), &mut *lines)?;
             }
             // Its army as the seat's frames told it (since E24 M8 T3d its `GameArmies`), a find's
             // fight's and since E24 M5 T8 (F5, R5-2) a plain cut's.
@@ -5397,7 +5413,7 @@ pub(crate) fn window(
             if has_focus != focused
                 && let Some((library, player)) = &mut *audio
             {
-                player.focus(library, has_focus, &mut lines);
+                player.focus(library, has_focus, &mut *lines);
             }
             focused = has_focus;
             // A hidden battle's mouse the map's still (E24 M8 T6c).
@@ -5487,7 +5503,7 @@ pub(crate) fn window(
                 if paused {
                     player.pause(false);
                 }
-                player.lend(library, &mut lines)
+                player.lend(library, &mut *lines)
             });
             let run = battles::Run {
                 unattended,
@@ -5497,7 +5513,7 @@ pub(crate) fn window(
             };
             let viewing = start.viewing(n);
             let (sound, shown) =
-                battles::host(&mut *win, list, (k, viewing), sound, run, &mut lines)?;
+                battles::host(&mut *win, list, (k, viewing), sound, run, &mut *lines)?;
             // A plain cut's return (an answer's battle, a walk's no switch handed over) plays the
             // loops and the map's track again (E24 M5 T6a, design §5.24, §5.33); a switch's the
             // map's return does.
@@ -5505,7 +5521,7 @@ pub(crate) fn window(
                 if walked && replay.switched(n) {
                     player.take_back(sound);
                 } else {
-                    for cue in player.take_back_cut(sound, library, &mut lines) {
+                    for cue in player.take_back_cut(sound, library, &mut *lines) {
                         if options.cues.is_some() {
                             cue_lines.push(format!("{t} {}", sound::line(t, &cue)));
                         }
@@ -5529,7 +5545,7 @@ pub(crate) fn window(
             if has_focus != focused
                 && let Some((library, player)) = &mut *audio
             {
-                player.focus(library, has_focus, &mut lines);
+                player.focus(library, has_focus, &mut *lines);
             }
             focused = has_focus;
             mouse = Some(mouse_after(shown.pointer, look.frame));
@@ -5758,7 +5774,7 @@ pub(crate) fn window(
                 .unwrap_or_default()
         ));
     }
-    Ok((lines, ok, end))
+    Ok((ok, end))
 }
 
 /// The map's mouse after a hosted battle (E24 M4 T6, the reviewer's R5-5): where the battle's

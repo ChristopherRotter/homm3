@@ -2589,17 +2589,18 @@ pub(crate) fn online_viewed(
         // with its time left (SRV-Q32), each side's chess clock's warnings and run-out in its own
         // battle's log (`window::SideClock`); since E24 M8 T6b3 (design-m8 §8.38) a level-up's own
         // time and the attacker's wait for the defender's (the wait's box).
-        let played = window::window(&options, Source::Session(&mut viewed), host);
+        let mut view = Vec::new();
+        let played = window::reported(&options, Source::Session(&mut viewed), host, &mut view);
         let left = viewed.left.take();
-        let (view, view_ok, end) = match played {
+        lines.push(format!("colour {colour}'s view:"));
+        lines.extend(view.into_iter().map(|line| format!("  {line}")));
+        let (view_ok, end) = match played {
             Ok(played) => played,
             Err(why) => {
                 let end = gone_told(online, window, (&options, colour), why, &mut lines)?;
                 return Ok((lines, ok, end));
             }
         };
-        lines.push(format!("colour {colour}'s view:"));
-        lines.extend(view.into_iter().map(|line| format!("  {line}")));
         ok &= view_ok;
         let Some(left) = left else {
             return Ok((lines, ok, end));

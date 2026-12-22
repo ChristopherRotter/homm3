@@ -4,42 +4,46 @@
 # grace. The runner opens Blue's window again (`blue joins`): Red reads that it is back. Red gives
 # its seat up: Blue reads who left, and that it hosts the game now; Blue ends the turn that comes
 # to it and quits.
+#
+# What is awaited: as in `leave.online.windows.txt`.
 
 red await 5 5 ad9252 300
 blue await 5 5 ad9252 300
+red await 712 377 c6beb5 60
 red wait 3
 red shot red-07-again
 blue shot blue-07-again
 blue key Escape
 blue report ^main-menu
-blue wait 2
+blue await 548 190 ffffb5 60
 red shot red-08-away
 blue click 643 520
 blue wait 1
 blue key Return
-blue wait 3
-blue joins
 blue wait 2
+blue joins
 blue await 5 5 ad9252 300
 blue wait 2
 red shot red-09-back
 red click 727 308
-red wait 2
+red await 638 58 f7df7b 30
 red click 566 437
-red wait 1
+red await 446 341 ffefb5 30
 red key Return
 red report ^main-menu
-blue wait 2
+# The turn that comes to Blue once the computer played Red's
+blue await 712 377 c6beb5 60
+blue wait 1
 blue shot blue-08-hosts
-blue wait 8
-blue shot blue-09-turn
 blue key e
-blue wait 2
+blue await 446 341 ffefb5 30
 blue key Return
-blue wait 6
-blue shot blue-10-waits
+blue wait 5
+blue shot blue-09-day3
 blue key Escape
 blue report ^main-menu
+red await 548 190 ffffb5 60
+blue await 548 190 ffffb5 60
 red click 643 520
 blue click 643 520
 red wait 1
