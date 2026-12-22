@@ -1904,14 +1904,8 @@ fn a_right_press_and_the_plain_view_of_the_world_over_a_server_show_the_seat_s_o
             creature,
             count,
         };
-        let visions = u16::from(
-            drawn
-                .rules
-                .core()
-                .spell_by_key("base:visions")
-                .unwrap()
-                .raw(),
-        );
+        let core = drawn.rules.core();
+        let visions = core.spell_by_key("base:visions").unwrap().raw();
         // Red's hero that knows Visions, and Blue's, by their records' indices.
         let view = served.view().unwrap();
         let index = |known: &dyn Fn(&HeroInfo) -> bool| {
