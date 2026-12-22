@@ -51,6 +51,7 @@ project=h3-compose-trial-$$
 image=$project:image
 work=$(mktemp -d)
 tar -xzf "${files[1]}" -C "$work" --strip-components=1
+[ -f "$work/README.md" ] || fail "the example lacks the README.md its compose.yaml refers to"
 compose() {
     docker compose --project-name "$project" --project-directory "$work" \
         --file "$work/compose.yaml" --file "$work/override.yaml" "$@"

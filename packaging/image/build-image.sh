@@ -9,7 +9,8 @@
 # default target/package/homm3-server-<version>-image.tar, puts nothing into docker's own store and
 # pushes nothing, and prints the file's path and the image's digest, one line each, on standard
 # output. Beside it goes what an operator needs to run it, homm3-server-<version>-compose.tar.gz:
-# compose.yaml with this version and digest, Caddyfile and server.toml.
+# compose.yaml with this version and digest, Caddyfile, server.toml, and the server's README.md, which
+# compose.yaml refers to.
 #
 # It needs docker with buildx and a builder that writes OCI archives: docker's own where it keeps
 # its images in containerd (Docker 29's default), else one of the `docker-container` driver. No
@@ -116,6 +117,9 @@ digest=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["conta
 bundle=homm3-server-$version-compose
 mkdir "$work/$bundle"
 cp "$here/Caddyfile" "$work/server.toml" "$root/LICENSE" "$work/$bundle/"
+# The archives' own page, the same in each.
+page=("$context"/*/README.md)
+cp "${page[0]}" "$work/$bundle/README.md"
 sed -E "s#^( *image: ghcr\.io/[^/]+/homm3-server):[^ ]+\$#\1:$version@$digest#" \
     "$here/compose.yaml" > "$work/$bundle/compose.yaml"
 grep -q "homm3-server:$version@$digest\$" "$work/$bundle/compose.yaml" ||

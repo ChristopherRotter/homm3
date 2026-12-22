@@ -8,8 +8,8 @@
 # since the last release (versions.py). What is only a warning without --publish, since a trial may
 # come before it: the commit is master's and unchanged, CI has verified this very code
 # (ci-green.sh), the changelog's entry has its date, SECURITY.md no longer says that there are no
-# releases, the names a client leaves on a player's machine are decided, and the environment
-# `release` asks a person first (environment.sh).
+# releases, the names a client leaves on a player's machine are decided (names.sh), and the
+# environment `release` asks a person first (environment.sh).
 #
 # It names every problem, not only the first, exits with 1 if there is one, and writes into DIR
 # (default target/release-plan) versions.json, this release's for the next one's check, and
@@ -115,13 +115,13 @@ else
     good "SECURITY.md speaks of releases"
 fi
 
-# E22's decision 4: before a client is published. A later name strands its players' folders and links.
-names=$(grep -oE '^#{3,4} (Q2|CLT-Q190) ' docs/OPEN-QUESTIONS.md | grep -oE '[A-Z][A-Z0-9-]*' | paste -sd ' ' || true)
-if [ -n "$names" ]; then
-    before_publishing "docs/OPEN-QUESTIONS.md: the names a published client keeps are not decided ($names)"
-else
-    good "the names are decided"
-fi
+decided=0
+names=$("$here/names.sh") || decided=$?
+case $decided in
+    0) good "the names a client keeps are decided" ;;
+    1) before_publishing "$names" ;;
+    *) problem "${names:-names.sh failed}" ;;
+esac
 
 # The last release: the highest version among the published ones.
 last=$(grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' <<< "$releases" | sort -V | tail -n 1 || true)
@@ -137,12 +137,14 @@ if [ -n "$last" ]; then
     fi
 fi
 if [ "${against[*]}" != --none ]; then
-    if "$here/versions.py" check "${against[@]}" > "$out/upgrade.txt" 2> "$out/refused.txt"; then
+    # Its standard error: why not; or, in full, what the page only counts.
+    if "$here/versions.py" check "${against[@]}" > "$out/upgrade.txt" 2> "$out/said.txt"; then
         good "$(head -n 1 "$out/upgrade.txt")"
+        cat "$out/said.txt"
     else
-        problem "$(cat "$out/refused.txt")"
+        problem "$(cat "$out/said.txt")"
     fi
-    rm -f "$out/refused.txt"
+    rm -f "$out/said.txt"
 fi
 
 if [ "${GITHUB_REF:-}" = refs/heads/master ]; then
