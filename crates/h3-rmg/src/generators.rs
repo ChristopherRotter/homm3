@@ -400,7 +400,9 @@ impl ObjectGenerators {
     /// `count` creatures of id `creature` by their AI value (E30, RMG-AIM-020); 0 without one.
     pub(crate) fn worth(&self, creature: u32, count: i32) -> u32 {
         let value = self.creature(creature.cast_signed()).ai_value.max(0);
-        value.cast_unsigned().saturating_mul(count.max(0).cast_unsigned())
+        value
+            .cast_unsigned()
+            .saturating_mul(count.max(0).cast_unsigned())
     }
 
     /// A class 17 dwelling's week by its subtype (E30, RMG-AIM-020): its creature's AI value times

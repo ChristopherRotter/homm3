@@ -2595,3 +2595,133 @@ numeric  = "integer"
   kind       = "design"
   ref        = "E30 decision 2 (RMG-Q4) and T1a: docs/epics/E30-custom-map-generator.md; the log's T1a (docs/epics/E30-log.md)"
   confidence = "high"
+
+# E30 increment 4: phase 2's strategic balance, measured on the finished map (h3-rmg's `balance`).
+# Proxies for who wins, every number a preset's (`Fairness`). Proposed: the user confirms the
+# measures, their weights, the allies' and the water's part at increment 4's refinement.
+
+[[rule]]
+id       = "RMG-AIM-020"
+title    = "Balance: the travel times"
+context  = "rmg"
+status   = "implemented"
+summary  = "The time a start's heroes first stand on each cell, in movement points since the first day, 1 560 a day: one least-time flood per start from its main town. A step costs what ADV-MOV-001 to -005 ask (its source cell's terrain, the home terrain of the start's town at 100, a road's price from a road onto a road, the diagonal's square root of two), entrances as ADV-OBJ-004, an object picked up on the way two steps, objects neither entered nor removed never crossed, teleporters to every exit (ADV-TEL-001, -002) with no guard asked at the arrival, a Border Guard once its colour's tent has been visited. A monster's 3 x 3 (ADV-MON-005) opens when an army beats it: a guard of strength (count times AI value) 1 500 on the first day, 6 000, 15 000, 30 000 and 50 000 after one to four weeks, evenly between, then as in the fourth week. A shipyard's boat (ADV-SHY-001) sails from the next morning and lands with the day's rest gone. A place's time is its entrance's, or the step's toward it where it is visited from beside. The best case, the same for every start: days' lost rests, one hero's many errands and fog are left out."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
+  confidence = "medium"
+
+[[rule]]
+id       = "RMG-AIM-021"
+title    = "Balance: treasure"
+context  = "rmg"
+status   = "implemented"
+summary  = "The treasures' values as each start gets to them, compared. A place is the first start's; one less than a day behind shares it, each by how much of the day is left to it. It counts its value times the part of four weeks left at that time. Values: the object generator's (RMG-OBJ-002 to -008); creatures in Pandora's Box and a dwelling's week their AI value, a Seer's creatures two thirds of it, a Keymaster's Tent none. The score is 1 - the least side's / the greatest side's."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
+  confidence = "medium"
+
+[[rule]]
+id       = "RMG-AIM-022"
+title    = "Balance: mines"
+context  = "rmg"
+status   = "implemented"
+summary  = "As RMG-AIM-021 for the mines, each worth its day's income in gold: 500, a gold mine 1 000."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
+  confidence = "medium"
+
+[[rule]]
+id       = "RMG-AIM-023"
+title    = "Balance: towns"
+context  = "rmg"
+status   = "implemented"
+summary  = "As RMG-AIM-021 for the towns, each worth one; an owned town is its owner's from the first day, so a start's own is always in its sum."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
+  confidence = "medium"
+
+[[rule]]
+id       = "RMG-AIM-024"
+title    = "Balance: wood and ore"
+context  = "rmg"
+status   = "implemented"
+summary  = "How soon each start visits a wood mine and an ore mine, whoever else does: each counts the part of the first week left at that time, half the whole each. The score is 1 - the least side's / the greatest side's."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
+  confidence = "medium"
+
+[[rule]]
+id       = "RMG-AIM-025"
+title    = "Balance: rush"
+context  = "rmg"
+status   = "implemented"
+summary  = "When the first enemy's hero can stand at each start's main town, at most four weeks. The score is 1 - the least side's / the greatest side's: a start whose enemy is at the door long before the others'."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
+  confidence = "medium"
+
+[[rule]]
+id       = "RMG-AIM-026"
+title    = "Balance: starts too close"
+context  = "rmg"
+status   = "implemented"
+summary  = "How much less than a week the nearest enemy needs to a start's main town, of a week: absolute, not compared."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
+  confidence = "medium"
+
+[[rule]]
+id       = "RMG-AIM-027"
+title    = "Balance: starts shut in"
+context  = "rmg"
+status   = "implemented"
+summary  = "The starts that no enemy reaches within four weeks and that reach none, of all starts: absolute, not compared."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
+  confidence = "medium"
+
+[[rule]]
+id       = "RMG-AIM-028"
+title    = "Balance: sides and total"
+context  = "rmg"
+status   = "implemented"
+summary  = "Allies are one side: a side's amount in RMG-AIM-021 to -025 is its members' mean, and an ally is no enemy in RMG-AIM-025 to -027; without teams every start is a side, and one side has nothing to compare (0). The total is the scores' weighted mean, half up; the weights proposed: treasure 3, mines, towns, wood and ore and rush 2 each, too close 1, shut in 4."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
+  confidence = "medium"

@@ -106,21 +106,21 @@ impl Pace {
     /// stop growing before.
     // rule: RMG-AIM-020
     pub fn beaten(&self, strength: u32) -> u32 {
-        let [first, .., before, last] = self.beats;
+        let [first, _, _, third, last] = self.beats;
         if strength <= first {
             return 0;
         }
-        let weeks = self.beats.windows(2).zip(0u64..);
-        let (from, to, week) = weeks
-            .map(|(w, week)| (w[0], w[1], week))
-            .find(|&(_, to, _)| strength <= to)
-            .unwrap_or((last, last.saturating_add(last.saturating_sub(before)), 4));
-        let length = u64::from(self.days(WEEK));
+        let spans = self.beats.windows(2).map(|w| (w[0], w[1])).zip(0u64..);
+        let after = (last, last.saturating_add(last.saturating_sub(third)));
+        let ((from, to), weeks) = spans
+            .into_iter()
+            .find(|&((_, to), _)| strength <= to)
+            .unwrap_or((after, 4));
+        let week = u64::from(self.days(WEEK));
         let grown = u64::from(strength.saturating_sub(from));
-        u64::from(to.saturating_sub(from))
-            .checked_sub(1)
-            .map(|less| week * length + grown * length / (less + 1))
-            .and_then(|time| u32::try_from(time).ok())
+        (grown * week)
+            .checked_div(u64::from(to.saturating_sub(from)))
+            .and_then(|time| u32::try_from(weeks * week + time).ok())
             .unwrap_or(NEVER)
     }
 
@@ -146,8 +146,6 @@ const NARROW: u8 = 1 << 2;
 const TWICE: u8 = 1 << 3;
 /// An object is visited from it: no boat lands on it (ADV-SEA-003).
 const HELD: u8 = 1 << 4;
-/// It has a [`Door`].
-const DOOR: u8 = 1 << 5;
 
 /// What a cell's object does to a hero besides being visited.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -306,7 +304,6 @@ impl<'a> Land<'a> {
                 BORDER_GUARDS => Door::Guard(colour),
                 _ => continue,
             };
-            self.marks[cell] |= DOOR;
             self.doors.insert(cell, door);
         }
         self.exits = exits.into_iter().map(|e| e.0).collect();
@@ -347,7 +344,8 @@ impl<'a> Land<'a> {
         let (a, b) = (&self.cells.cells()[i], &self.cells.cells()[to]);
         let straight = if from & SEA != 0 {
             let wet = |i: Option<usize>| i.is_some_and(|i| self.marks[i] & SEA != 0);
-            let corner = !wet(self.cells.index(x + dx, y, z)) || !wet(self.cells.index(x, y + dy, z));
+            let corner =
+                !wet(self.cells.index(x + dx, y, z)) || !wet(self.cells.index(x, y + dy, z));
             if into & SEA != 0 && corner {
                 return None;
             }
@@ -377,30 +375,28 @@ impl<'a> Land<'a> {
             queue: BinaryHeap::new(),
         };
         flood.reach(start, 0);
-        let mut keys = [None; COLOURS];
+        let mut keys = [false; COLOURS];
         let mut waiting: [Vec<(usize, u32)>; COLOURS] = Default::default();
         while let Some(Reverse((time, node))) = flood.queue.pop() {
             if flood.times[node] != time {
                 continue;
             }
             let at = node.checked_sub(n).map_or(node, |e| self.exits[e]);
-            if node < n && self.marks[at] & DOOR != 0 {
-                match &self.doors[&at] {
-                    Door::Jump(to) if !to.is_empty() => {
-                        for &e in to {
-                            flood.reach(n + e, time);
-                        }
-                        continue;
+            match self.doors.get(&at).filter(|_| node < n) {
+                Some(Door::Jump(to)) if !to.is_empty() => {
+                    for &e in to {
+                        flood.reach(n + e, time);
                     }
-                    &Door::Boat(boat) => flood.reach(boat, self.pace.morning(time)),
-                    &Door::Tent(colour) if keys[colour].is_none() => {
-                        keys[colour] = Some(time);
-                        for (guard, came) in core::mem::take(&mut waiting[colour]) {
-                            flood.reach(guard, came.max(time));
-                        }
-                    }
-                    _ => {}
+                    continue;
                 }
+                Some(&Door::Boat(boat)) => flood.reach(boat, self.pace.morning(time)),
+                Some(&Door::Tent(colour)) => {
+                    keys[colour] = true;
+                    for (guard, came) in core::mem::take(&mut waiting[colour]) {
+                        flood.reach(guard, came.max(time));
+                    }
+                }
+                _ => {}
             }
             for k in 0..NEIGHBOURS.len() {
                 let Some((to, price)) = self.step(at, k, home) else {
@@ -410,7 +406,11 @@ impl<'a> Land<'a> {
                 if into & WALK == 0 {
                     continue;
                 }
-                let steps = if into & TWICE != 0 { self.pace.pickup } else { 1 };
+                let steps = if into & TWICE != 0 {
+                    self.pace.pickup
+                } else {
+                    1
+                };
                 let mut came = time.saturating_add(price.saturating_mul(steps));
                 if (from ^ into) & SEA != 0 {
                     // A boat lands on a free shore; none is boarded but a shipyard's.
@@ -420,11 +420,10 @@ impl<'a> Land<'a> {
                     came = self.pace.morning(came);
                 }
                 let came = came.max(self.opens[to]);
-                match self.doors.get(&to).filter(|_| into & DOOR != 0) {
-                    Some(&Door::Guard(colour)) => match keys[colour] {
-                        Some(key) => flood.reach(to, came.max(key)),
-                        None => waiting[colour].push((to, came)),
-                    },
+                match self.doors.get(&to) {
+                    Some(&Door::Guard(colour)) if !keys[colour] => {
+                        waiting[colour].push((to, came));
+                    }
                     _ => flood.reach(to, came),
                 }
             }
@@ -454,17 +453,15 @@ impl<'a> Land<'a> {
             (times[near] != NEVER && (self.marks[near] ^ marks) & SEA == 0)
                 .then(|| times[near].saturating_add(price))
         };
-        (0..NEIGHBOURS.len()).filter_map(from).min().unwrap_or(NEVER)
+        (0..NEIGHBOURS.len())
+            .filter_map(from)
+            .min()
+            .unwrap_or(NEVER)
     }
 
     /// The cell of `object`'s entrance.
     pub(super) fn entrance(&self, objects: &Objects, object: usize) -> Option<usize> {
         entrance(self.cells, objects, object)
-    }
-
-    /// Whether cell `i` is land a hero may stand on.
-    pub(super) fn walked(&self, i: usize) -> bool {
-        self.marks[i] & (WALK | SEA) == WALK
     }
 }
 

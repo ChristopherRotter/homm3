@@ -23,6 +23,7 @@ fn main() -> ExitCode {
     let all: Vec<_> = cases(&part, seeds, (players > 0).then_some(players as u8)).into_iter().enumerate().filter(|(k, _)| (k / seeds as usize) % every == 0).collect();
     let mut pace = Pace::default();
     for b in &mut pace.beats { *b = *b * scale / 100; }
+    eprintln!("{} cases", all.len());
     let out = shared_out(&all, |(id, case)| {
         let map = match generate(&core, &part, &case.settings(), case.seed, &mut NoTrace) { Ok(m) => m, Err(e) => return format!("{{\"id\":{id},\"err\":\"{e}\"}}") };
         let t = Travels::new(&map, &pace);
