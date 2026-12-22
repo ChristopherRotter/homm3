@@ -254,7 +254,8 @@ impl AdventureLayout {
         layout.hero_quick_view = layout.hero_quick_view.expanded();
         layout.book = layout.book.checked()?;
         layout.check()?;
-        let table: toml::Table = toml::from_str(text).map_err(|e| e.to_string())?;
+        // The text parsed above: it is a table.
+        let table = text.parse::<toml::Table>().unwrap_or_default();
         for (key, value) in &table {
             files(key, value, &mut layout.files)?;
         }

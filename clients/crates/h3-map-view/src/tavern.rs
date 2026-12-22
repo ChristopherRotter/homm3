@@ -187,7 +187,8 @@ pub fn offer(
 fn counted(sources: &Sources<'_>, artifact: u16) -> bool {
     let core = sources.rules.core();
     core.artifact(Handle::from_raw(artifact))
-        .and_then(|a| core.artifact_slot(a.slot?))
+        .and_then(|a| a.slot)
+        .and_then(|slot| core.artifact_slot(slot))
         .is_none_or(|slot| slot.backpack)
 }
 

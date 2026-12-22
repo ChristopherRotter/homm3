@@ -1115,8 +1115,10 @@ fn became(
     if !RANDOM_MONSTERS.contains(&class) {
         return None;
     }
-    let monster = object.monster.as_ref()?;
-    last((MONSTER, u32::from(creatures.number(monster.creature))))
+    let creature = |monster: &h3_protocol::wire::game::Monster| {
+        last((MONSTER, u32::from(creatures.number(monster.creature))))
+    };
+    object.monster.as_ref().and_then(creature)
 }
 
 /// Whether the import's object `entry`, when the view does not show it though it covers a tile
