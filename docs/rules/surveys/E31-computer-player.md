@@ -1982,6 +1982,8 @@ replacement in the player's world: `docs/epics/E31-design.md` §5 and the world'
 its memory (`h3_game::computer::left`, E31 T7c), not the world. Of rows 9, 10, 11, 17, 27 and 36 the
 player knows a count by its word, or its creature alone: the world takes the word's middle count,
 and a week's growth of a creature named without a word (E31 T7c; the word's least and one before).
+A map garrison nobody owns (row 10) it mans as maps do: three weeks' growth of a creature named
+without a word, and where nothing is shown three such stacks of level 3 (E31 T7c; empty before).
 
 | # | What the computer reads | Where | Phase | What its player can see instead |
 |---|---|---|---|---|
