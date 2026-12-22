@@ -1212,7 +1212,7 @@ the five kept messages):
 | Mage Guild (`mage_guild_open` 0x5CE5E6) | no spell book offered, the guild's window; `town_heroes_learn_spells` after it untested (nothing new to learn without a bought book) |
 | Blacksmith (`blacksmith_dialog_create` 0x5D18DB, `town_blacksmith_buy` 0x5D1E04) | Buy disabled, no purchase |
 | Shipyard (`shipyard_dialog_create` 0x5D2433) | Build disabled |
-| Tavern (`tavern_dialog` 0x5D7F7F, 0x5D824A; `tavern_dialog_hint` 0x5D79D2) | no rumour; Recruit disabled; its hint the selected offer's name and class (no refusal texts) |
+| Tavern (`tavern_dialog` 0x5D7F7F, 0x5D824A; `tavern_dialog_hint` 0x5D79D2) | no rumour; Recruit disabled; its hint not written (E24 M7 T6e2, read again: the status line the shared message buffer's last text, not the offer's name and class; ours an empty line, MCL-Q313 answered (c)) |
 | Hire (`recruit_dialog_show` 0x550294, `recruit_dialog_select` 0x550605) | Recruit and Max disabled at the opening, Recruit, Max and the bar at each selection (both in a network game) |
 | Castle Gate's list (`town_gate_dialog_proc` 0x5C28F3) | a row selected, OK never enabled |
 | Artifact Merchants 17, Freelancer's Guild 21, University 21 (Conflux), Skeleton Transformer 22 (Necropolis) | **no test of the turn** in their opening or set-up; the trades take `current_player_record` (the other player's on that turn); their buttons not read (MCL-Q103) |
