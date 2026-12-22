@@ -26,11 +26,16 @@ lane HANDOFF's (three sessions).
   adventure and server lanes), `-121` the puzzle map's button; design §6.46, §6.47). **MCL-Q245
   to Q247 (b) and Q248 (a) answered** by the user 2026-12-22: as built; **MCL-Q249 (b)** (an
   explored hero's tile under `strict-fixed`) queued ("The profiles' next pass").
+- **T6f done** 2026-12-22 (the Altar of Sacrifice with its level-ups over it: `h3_map_view::altar`,
+  `crate::altar_play`; no engine change; `MCL-STUB-7` narrowed, `MCL-STUB-115` the Spell Book pressed
+  at the Altar; design §6.43 to §6.45). **MCL-Q235 to Q239 answered** by the user 2026-12-22 and
+  built: (a) the bar's most, (b) everything's button by the worn ones too, (b) Escape is Done, (a)
+  the moves after the leave, (a) the arrow at the creatures' screen.
 - **In progress in parallel** (the user's instruction of 2026-12-21; a builder a branch, one
-  integrator; the queue's T6 and T8): **T6f** the Altar of Sacrifice (`map-client/e24-m6-t6f`),
-  **T6h** the gain's combination question and the army dialog's right presses (`-t6h`), **the
-  closure's fixes** (`-t8-host`, `-t8-map`). **Next:** their pull requests as they finish, then T7
-  (the whole game) and T8 (the closure).
+  integrator; the queue's T6 to T8): **T6h** the gain's combination question and the army dialog's
+  right presses (`map-client/e24-m6-t6h`), **T7** the whole game (`-t7`), **the closure's fixes**
+  (`-t8-host`, `-t8-map`). **Next:** their pull requests as they finish, then T8's rest (the
+  closure).
 - **Left for M7** (told in sub2's inbox): a Conflux's Marketplace has no button 18 in the original,
   ours shows it.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
@@ -43,21 +48,25 @@ lane HANDOFF's (three sessions).
   `QUEUE-ARCHIVE.md`.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6g's **#1779** (`map-client/e24-m6-t6g`, not `cross-lane`): watch it until
-  it merges, then correct this line (T6e's #1777 merged 2026-12-22).
+- **Open pull requests:** T6g's **#1779** (`map-client/e24-m6-t6g`) and, stacked on it, T6f's
+  **#NNNN** (`map-client/e24-m6-t6f`, contains #1779), neither `cross-lane`: watch them until they
+  merge, then correct this line (T6e's #1777 merged 2026-12-22).
 
 ## Recent sessions
 
-- **2026-12-21 night to 12-22, M6 T6e and T6g** (in parallel with T6f, T6h and the closure's fixes,
-  by the user's instruction; one VM, a worktree and a Wine instance each). **T6e:** one builder
-  made T6e whole (the log's "M6 T6e"): 39 recordings exact twice, `hill-fort.window.txt` 36 of 36
-  frames exact, three questions, no stub, no engine change. The integrator: their answers built
-  (each (b)), `master` merged (#1763 to #1773; its one break: the Hill Fort's viewer writes through
-  `h3_battle_client::writes`, E22 M4's gate), five traps, this file and the queue trimmed into
-  `QUEUE-ARCHIVE.md`, the lane inbox's M6 entry taken, the pull request. **T6g:** one builder (the
-  log's "M6 T6g"): 35 recordings, 32 exact, three off by the level button's 1 024 pixels
+- **2026-12-21 night to 12-22, M6 T6e, T6g and T6f** (in parallel with T6h, T7 and the closure's
+  fixes, by the user's instruction; one VM, a worktree and a Wine instance each). **T6e:** one
+  builder made T6e whole (the log's "M6 T6e"): 39 recordings exact twice, `hill-fort.window.txt` 36
+  of 36 frames exact, three questions, no stub, no engine change. The integrator: their answers
+  built (each (b)), `master` merged (#1763 to #1773; its one break: the Hill Fort's viewer writes
+  through `h3_battle_client::writes`, E22 M4's gate), five traps, this file and the queue trimmed
+  into `QUEUE-ARCHIVE.md`, the lane inbox's M6 entry taken, the pull request. **T6g:** one builder
+  (the log's "M6 T6g"): 35 recordings, 32 exact, three off by the level button's 1 024 pixels
   (MCL-Q248), `world.window.txt` 102 of 102; the integrator: T6e and `master` merged, four traps,
-  `MCL-STUB-120`'s need told, the pull request.
+  `MCL-STUB-120`'s need told, the pull request. **T6f:** one builder (the log's "M6 T6f"): 32
+  recordings of 201 shots exact twice; the integrator: T6g merged, MCL-Q236 (b) and MCL-Q237 (b)
+  built, `altar.window.txt` extended and exact, four traps, the pull request. The VM restarted once
+  (13:42; nothing lost).
 
 - **2026-12-21 evening, M6 T6d3b** (17:42 to ~23:00). The PC's originals staged first (the usual
   list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`); #1736 found merged

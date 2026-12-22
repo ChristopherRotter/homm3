@@ -2170,7 +2170,8 @@ by the user: the queue's T6 entry). One worker agent read, built, recorded, play
 the lead opens the pull request and writes the closing docs. No engine change: the view's
 `AltarWindow` and the hero model's `gained_experience` give every fact; what the player moves in
 the window the client holds itself and sends as `Manage::Artifact` after the leave (MCL-Q238).
-Five questions opened (MCL-Q235 to MCL-Q239), none blocks.
+Five questions opened (MCL-Q235 to MCL-Q239), all answered by the user 2026-12-22 ("The answers"
+below).
 
 - **Read** (design-m6 §6.43 to §6.45; `docs/exe/map.toml`: 22 new entries, 13 told in full;
   `structs.toml`: `altar_dialog`'s six more fields): every function of the Altar, 0x55FC30 to
@@ -2215,8 +2216,16 @@ Five questions opened (MCL-Q235 to MCL-Q239), none blocks.
   51036570336`; `exe.py check`, `cited` (12 256 addresses, 0 not covered), `exe.py sounds --check`
   (156 sites). `drawn` in full, the scoped verify and check-lane run by the lead on the merged
   branches.
-- **Left:** the Spell Book over the window (`MCL-STUB-115`), the turn's time's close, the answers
-  of MCL-Q235 to MCL-Q239.
+- **The answers** (2026-12-22, the integrator, on the merge with T6g and `master` e17d9bb):
+  MCL-Q235 (a), MCL-Q238 (a) and MCL-Q239 (a) as built; **MCL-Q236 (b)** and **MCL-Q237 (b)** built
+  behind the same profile: in play (`Bugs::Fixed`) everything's button is enabled with anything it
+  lays, the worn artifacts too (`Stage::wears`), it and the backpack's tested after each move
+  (`Open::layable`), and Escape is Done's; the recordings' viewer keeps the original's. Tested in
+  both profiles (`tests/altar.rs` 12); `h3map.py altar --drawn` 32 of 32 the same;
+  `altar.window.txt` extended by both (three visits) and played: 90 of 90 frames read back exact,
+  113 of 113 made afresh the same, 90 of 90 changes the headless loop's (13 commands, final hash
+  0xa26d410f5950048b). GitHub's Clients run 51061933442 on dab0f46b5: green, coverage 100 %.
+- **Left:** the Spell Book over the window (`MCL-STUB-115`), the turn's time's close.
 
 ### M6 T6g — the view of the world: View Earth and View Air cast in play, read, drawn, recorded and played (2026-12-22)
 

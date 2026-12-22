@@ -3787,7 +3787,9 @@ model's `gained_experience` (Learning over an amount) give every fact. No engine
   machines go, worth 0); the creatures' screen.
 - **The two buttons' enabling is the backpack's alone** (0x562C26: `hero_worn_count` 0x4D9070 asked
   with 1 counts nothing): a hero that wears artifacts and carries none cannot lay them all at once
-  (recorded: `worn-only`; **MCL-Q236**). Tested only as the screen shows, never after a move.
+  (recorded: `worn-only`; **MCL-Q236**). Tested only as the screen shows, never after a move. In
+  the client's profile the button is enabled with anything it lays, worn or carried, and both are
+  tested after each move (answered (b), 2026-12-22).
 - **The total** (`altar_update` 0x562500): what the altar's places and the cursor hold, each with
   the hero's Learning already in it, with a comma every three digits; **Sacrifice enabled while it
   is above 0** (a Ballista alone: disabled); the experience lacking for the next level.
@@ -3800,7 +3802,8 @@ model's `gained_experience` (Learning over an amount) give every fact. No engine
   is given back but its picture stays under the mouse until one is next moved (recorded:
   `screens-held`; MCL-Q239: the arrow in the client's profile). The client's window holds the hero's artifacts itself
   (`altar::stage::Stage`) and sends the moves after the leave (§6.45).
-- **Keys:** Enter Done's; **Escape nothing** (recorded: `escape`; MCL-Q237). None else.
+- **Keys:** Enter Done's; **Escape nothing** (recorded: `escape`; MCL-Q237: in the client's profile
+  Done's too). None else.
 - **The hover** (`altar_dialog_hint` 0x5653F0, the items' own type 4): on entering another item its
   hint, the window drawn whole; off every item the line kept; a disabled button passes the mouse to
   what is under it. A worn artifact's, a carried one's and an altar's place's its name, an empty
@@ -3927,15 +3930,17 @@ the bar's `altar_slider_moved` 0x565380, the three buttons).
   dialog over the window (an offer by a click, the other by the key 1, Enter: `LevelUp`), the
   Altar again, an artifact's box held, the creatures' screen, a Wolf Rider by the bar, its type's
   dialog, Max, Sacrifice (`Creatures`), Titan's Gladius on the cursor and Done (`Leave`, then the
-  two `Manage::Artifact`), the hero's status on the panel; the window again, Escape nothing,
-  Enter.
+  two `Manage::Artifact`), the hero's status on the panel; the window again, everything laid by
+  its button (then dead with the backpack's), the Helmet worn again (the button alive by it alone),
+  Escape (Done's, everything given back); the window once more, Enter.
 - **Not recorded:** the Spell Book opened at the Altar (`MCL-STUB-115`), the 18 positions of a map
   before SoD (`AltarArt.pcx`; the harness' maps are SoD's), a Spell Scroll's box, a full backpack's
   refusal (GENRLTXT 153: the same box as 154's, `machine`), a thumb dragged, the turn's time
   expiring with the window open (`altar_time_expired` 0x565430: A-48), a level with one offer or
   none (§5's dialogs, recorded there).
-- **Left:** the book over the window (`MCL-STUB-115`); the turn's time's close; the answers of
-  MCL-Q235 to MCL-Q239.
+- **Answered** by the user (2026-12-22): MCL-Q235 (a), MCL-Q238 (a) and MCL-Q239 (a) as built;
+  MCL-Q236 (b) and MCL-Q237 (b), §6.43, in play's profile alone.
+- **Left:** the book over the window (`MCL-STUB-115`); the turn's time's close.
 
 ## 6.46 The view of the world (M6 T6g, read 2026-12-21)
 

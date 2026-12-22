@@ -62,7 +62,9 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   recorded from a Dungeon for M7; design §6.40, the log's "M6 T6d3b"; MCL-Q228 answered (a)):
   **T6d done**; **T6e done** 2026-12-22 (the Hill Fort; design §6.41, the log's "M6 T6e"; MCL-Q229
   to MCL-Q231 answered (b)); **T6g done** 2026-12-22 (the view of the world; MCL-Q245 to MCL-Q248
-  answered as built, MCL-Q249 (b) queued below); **T6f, T6h in progress** on their branches.
+  answered as built, MCL-Q249 (b) queued below); **T6f done** 2026-12-22 (the Altar; design §6.43
+  to §6.45, the log's "M6 T6f"; MCL-Q235 to MCL-Q239 answered and built; `MCL-STUB-115` new);
+  **T6h in progress** on its branch.
 
 ### The profiles' next pass — MCL-Q249 (b)
 
