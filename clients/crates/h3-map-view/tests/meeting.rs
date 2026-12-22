@@ -1356,7 +1356,7 @@ fn every_army_move_is_the_original_s() {
             })
         );
         opened(&mut open, kit, &view, answer);
-        let dismiss = over(&open, h3_ui::stats::DISMISS);
+        let dismiss = over(&open, stats::DISMISS);
         assert_eq!(click_at(&mut open, dismiss), Answer::Changed);
         let yes = over(&open, message::YES);
         assert!(matches!(
