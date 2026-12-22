@@ -2466,7 +2466,8 @@ again at every later visit; now it is made at the first.
 **Replays:** no golden moves: `h3 adventure verify` passes all 186, so none meets one of the
 three rules.
 
-**Verify (phase A):** `h3-adventure`'s, `h3-game`'s, `h3-map`'s, `h3-protocol`'s and `h3-files`'
-tests, clippy of the two crates (`-D warnings`, all targets), `cargo check --workspace
---all-targets`, `check-docs`, `check-lane --cross-lane`. Not yet: the scoped verify with coverage
-and the original data, the bots' records (phase B, on the stack).
+**On the stack** (after T38, before T39): rebased, `POLICY_VERSION` 34. **Verify:** CI's full verify
+dispatched on the branch (9e76777b6) passes, coverage and `bench-check` included; `h3 adventure
+verify` passes all 186 again; both bots' records regenerated and the same (`h3 ai eval`, report-v1
+and neutral-v1). The bench and the sweep above were measured before T38's rules. The scoped verify
+with the original data runs once at the stack's tip.
