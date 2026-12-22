@@ -1721,3 +1721,8 @@ built whole (design §7.85, §7.86); protocol **v157**.
   included) but two steps: `check-lane`, which reads the branch as the town lane's, and `h3-map`'s
   `every_step_keeps_the_commands_invariants`, a new random seed that fails on `master`'s code the
   same (the adventure lane's inbox); without it `h3-map`'s 327 passed.
+- **`master` e17d9bbdd merged after it** (E12 T46's `Manage::Upgrade` in the same file: its
+  `pay_and_turn` and the offers now take one `priced`; the protocol number moved to v157): the unit
+  tests of `h3-towns`, `h3-game`, `h3-protocol`, `h3-map`, `h3-map-view` and `h3-map-client`,
+  clippy over both workspaces and the light gates again; the replays, the play games, `h3-server`'s
+  and `h3-sim`'s tests and the scoped verify not run again.
