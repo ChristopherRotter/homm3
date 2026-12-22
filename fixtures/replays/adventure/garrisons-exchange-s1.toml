@@ -1,14 +1,14 @@
 commands = [
     "0 move 0 5,17,0",
-    "0 army move 0:2 m0:2",
-    "0 army split m0:0 0:3 4",
-    "0 army move m0:1 0:1",
-    "0 army move 0:0 m0:0",
-    "0 army move m0:2 0:2",
-    "0 army dismiss m0:0",
+    "0 army move 0:2 m:2",
+    "0 army split m:0 0:3 4",
+    "0 army move m:1 0:1",
+    "0 army move 0:0 m:0",
+    "0 army move m:2 0:2",
+    "0 army dismiss m:0",
     "0 answer close",
     "0 move 3 18,8,0",
-    "0 army split 3:0 m4:1 2",
+    "0 army split 3:0 m:1 2",
     "0 answer close",
     "0 revisit 3",
     "0 answer close",
@@ -22,7 +22,7 @@ checkpoints = [
 ]
 
 [replay]
-format = 42
+format = 43
 engine = "0.1.0"
 seed = "1"
 difficulty = 1

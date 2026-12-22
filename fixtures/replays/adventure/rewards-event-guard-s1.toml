@@ -11,7 +11,7 @@ commands = [
 checkpoints = ["0xa99e5122f922c3d3"]
 
 [replay]
-format = 42
+format = 43
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
