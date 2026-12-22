@@ -92,11 +92,11 @@ pub fn of(view: &GameObservation, events: &[GameEvent], rules: &GameRuleset) -> 
         GameEvent::MeetingOpened { heroes, .. } => Some((at, *heroes)),
         _ => None,
     })?;
-    let skill = core.skill_by_key("base:scholar")?.raw();
+    let skill = core.skill_by_key("base:scholar").map(|s| s.raw());
     let named = |hero: u16| {
         let info = view.heroes.iter().find(|h| h.id == hero)?;
         let details = info.details.as_ref()?;
-        let held = details.skills.iter().find(|s| s.skill == skill);
+        let held = details.skills.iter().find(|s| Some(s.skill) == skill);
         let named = Named {
             name: view.hero_looks.of(hero, info.hero_type).name,
             hero_type: info.hero_type,

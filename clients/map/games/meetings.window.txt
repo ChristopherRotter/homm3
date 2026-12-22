@@ -3,7 +3,7 @@
 # `h3-map-view situation map/games/meetings.toml --out <m>.h3m`, gzip it (`gzip -c`), then
 # `h3play.py run clients/map/games/meetings.window.txt --map <m>.gz --humans 0 --drawn-cursor` (a
 # single game of Red's). East onto Red's Ranger: the Scholar's box (each learned the other's
-# spell), Enter its OK, then the exchange screen. The Knight's portrait, its kingdom's third row:
+# spell), Enter its OK, then the exchange screen. The Knight's portrait, its kingdom's second row:
 # the Cleric's screen, which the meeting does not hold, its buttons disabled, a click on its stack
 # selecting nothing; Exit. The Knight's Pikemen clicked twice: the creature dialog, two shots a
 # while apart (its creature steps, the default cursor over it), Enter. OK. West onto Blue's Ranger,
@@ -25,12 +25,12 @@ shot meeting
 # the Cleric's screen from the Knight's: nothing of it changes
 click 286 45
 wait 1.5
-click 699 218
+click 699 164
 wait 1
-shot third
+shot cleric
 click 108 524
 wait 0.5
-shot third-pressed
+shot cleric-pressed
 click 700 541
 wait 1
 # the Pikemen's creature dialog: its creature steps
@@ -70,7 +70,7 @@ quit
 # What play's report says of it (h3play.py's `expect`), in order
 expect the meeting of hero 0 with hero 1 opened
 expect the hero screen of hero 0 opened
-expect the hero screen shows hero
+expect the hero screen shows hero 3
 expect the hero screen closed
 expect the meeting opened View
 expect the meeting closed

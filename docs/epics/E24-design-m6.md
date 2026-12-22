@@ -3989,4 +3989,11 @@ nothing`, `a_creature_dialog_over_a_window_steps_…`, `a_creature_dialog_counts
 `play::tests::a_turn_run_out_with_one_human_…`, `h3-map-view`'s `tests/meeting.rs`, `hero.rs` and
 `university.rs`. The first two files need the installation: GitHub skips them.
 
+**Played** (`h3play.py`, `--humans 0 --drawn-cursor`, one run each, every `expect` met; the shots looked at):
+`meetings.window.txt` on `meetings.toml` (the Scholar's box, a hero the meeting does not hold, the creature
+dialog stepping, an ally's hero with its backpack turned and a gift onto its third place): 75 of 75 of the
+map's frames read back exact, 83 of 83 afresh, 75 of 75 the headless loop's; `turn-ends.window.txt`
+(`--duration 0`): 170 of 170, 195 of 195, 170 of 170, day 3's gold under the expiry's box after the hero
+screen.
+
 **Sounds:** none of its own (the box's OK is the standard button).

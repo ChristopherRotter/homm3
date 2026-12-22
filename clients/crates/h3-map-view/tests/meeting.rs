@@ -35,7 +35,7 @@ use h3_protocol::map::game::{command_to_engine, events, manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     AdventureCommand, ArmyCommand, ArtifactAt, ArtifactPlace, Decision, GameCommand, GameEvent,
-    GameManifest, GameObservation, Manage, MapIdentity, Pos,
+    GameManifest, GameObservation, HeroChange, Manage, MapIdentity, Pos,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -1993,6 +1993,14 @@ fn an_ally_s_backpack_turns_in_the_window_alone_and_takes_a_gift_where_it_shows(
         shown
     };
     assert_eq!(shown(&open), bag[..5]);
+    // Not turned, a gift's place is the engine's.
+    let mut still = open.clone().with_artifact_moves();
+    assert_eq!(press(&mut still, BACKPACK, false), Answer::Refresh);
+    let place = |index| ArtifactPlace::Backpack { index };
+    assert_eq!(
+        press(&mut still, BACKPACK + 5 + 2, false),
+        artifact_move((knight, place(0)), (ranger, place(2)))
+    );
     // The first last twice, the last first three times: round the end either way.
     assert_eq!(click(&mut open, RIGHT + 1), Answer::Changed);
     assert_eq!(shown(&open), [8, 13, 19, 25, 31]);
@@ -2007,8 +2015,8 @@ fn an_ally_s_backpack_turns_in_the_window_alone_and_takes_a_gift_where_it_shows(
         assert_eq!(shown(&open), five);
     }
     // The hover names what shows; the view as it is keeps the turn, the hero screen's return too.
-    let place = spot(&open, BACKPACK + 5 + 1);
-    open.moved(place, &texts);
+    let second = spot(&open, BACKPACK + 5 + 1);
+    open.moved(second, &texts);
     assert_eq!(open.status(), "artifact artifact 20");
     open.update(laid(&first), first.clone());
     assert_eq!(shown(&open), [46, 20, 8, 13, 19]);
@@ -2018,7 +2026,6 @@ fn an_ally_s_backpack_turns_in_the_window_alone_and_takes_a_gift_where_it_shows(
     let mut open = open.with_artifact_moves();
     let mut give = |open: &mut Open, k: u16, index: u16| {
         assert_eq!(press(open, BACKPACK, false), Answer::Refresh);
-        let place = |index| ArtifactPlace::Backpack { index };
         let answer = press(open, BACKPACK + 5 + k, false);
         let there = artifact_move((knight, place(0)), (ranger, place(index)));
         assert_eq!(answer, there);
@@ -2100,10 +2107,24 @@ fn what_scholar_taught_is_the_original_s_box() {
     assert_eq!(scholar::of(&view, &bare, rules()), None);
     let unmet: Vec<GameEvent> = told.iter().filter(|e| !opened(e)).cloned().collect();
     assert_eq!(scholar::of(&view, &unmet, rules()), None);
-    // A hero whose details the view lacks: none.
+    // A hero whose details the view lacks, or a hero it lacks: none. A spell the rules lack: left
+    // out.
     let mut hidden = view.clone();
+    hidden.heroes.iter_mut().for_each(|h| h.details = None);
+    assert_eq!(scholar::of(&hidden, &told, rules()), None);
     hidden.heroes.clear();
     assert_eq!(scholar::of(&hidden, &told, rules()), None);
+    let mut strange = told.clone();
+    for event in &mut strange {
+        if let GameEvent::HeroChanged {
+            change: HeroChange::LearnSpell { spell },
+            ..
+        } = event
+        {
+            *spell = u16::MAX;
+        }
+    }
+    assert_eq!(scholar::of(&view, &strange, rules()), None);
 }
 
 #[test]
