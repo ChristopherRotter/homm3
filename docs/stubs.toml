@@ -343,6 +343,13 @@ epic   = "E16"
 # reason = "A Black Market's purchase in play asks no combination's question (E24 M6 T6d3a, design-m6 sections 6.39 and 6.13): the original's `market_buy_artifact_proc` 0x5ED9E0 gives the artifact through `hero_give_artifact` 0x4E3070 with its question's flag, which in SoD, for an equipped part that completes its combination, asks the viewing player GENRLTXT 733 with the combination's name and picture in a centred yes/no box once per player and combination (its yes the assembly); the engine's purchase (`HeroChange::AddArtifact`) asks nothing and builds nothing, and play shows no such question after a purchase (nor after a pickup's or a reward's gain, the same `hero_give_artifact` question: none built). Not recorded. Lifted with the question asked after a gain that completes a combination, from the session's combinations' memory (`Session::combinations`, design section 6.13) and the engine's `Assemble` at its yes"
 # epic   = "E24"
 
+# MCL-STUB-128, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-128` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-128"
+# where  = "clients/crates/h3-map-client/src/window.rs::close_left_open"
+# reason = "A decision of the viewer's open as its view begins (E24 M6 T8, R7-5, design-m6 section 6.50: a server's seat whose client was closed or lost with a visit's window or question open, re-taken by its token by a client that kept nothing) is asked nowhere by the view, whose start lays out no walk of the turns before it, and the engine refuses every walk and End Turn while it is open: the window closes it with the engine's default (`notice::closing`; a level-up's `close_levels`) and a line in play's report, so the player loses what it offered (a group's creatures with no room, a hire) with nothing shown. One whose default begins a battle (a monster's join declined) leaves the seat in that battle (MCL-STUB-32). Lifted by the view asking it at its start, its window hosted as at a visit's (E24 M8 T8, drops and leaving seats)"
+# epic   = "E24"
+
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-200.
 

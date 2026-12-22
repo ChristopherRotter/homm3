@@ -899,6 +899,44 @@ pub(crate) fn close_levels(
         ));
     }
     while let Some((_, colour)) = s.held_level()
+/// Whether the decision `was` a hosted window opened on is closed, `open` the viewer's now (E24 M6
+/// T8, design-m6 §6.50): none, or one of another kind (the next of its visit's).
+pub(crate) fn settled(was: Option<&Decision>, open: Option<&Decision>) -> bool {
+    use core::mem::discriminant;
+    was.map(discriminant) != open.map(discriminant)
+}
+
+/// The viewer's decisions open as its view begins closed through the session `s` at the host's
+/// `now`, a line in play's report each (E24 M6 T8, design-m6 §6.50): a server's seat re-taken with
+/// a window or a question of its open, whose walk the view does not lay out, so that nothing of
+/// the view would ask it, and the engine refuses every walk and End Turn while it is open. A
+/// stopgap: the player loses what the window offered, by the engine's default ([`unasked`], a
+/// level-up's [`close_levels`]).
+///
+/// # Errors
+/// The session's.
+// stub: MCL-STUB-128 (a decision open as the view begins asked in it)
+pub(crate) fn close_left_open(
+    s: &mut dyn Session,
+    now: u64,
+    lines: &mut Vec<String>,
+) -> Result<(), String> {
+    close_levels(s, 0, lines)?;
+    while let Some(answer) = unasked(s.decision().as_ref(), false) {
+        let line = match s.answer(now, answer)? {
+            None => "closed with the engine's default (the view does not ask it)".to_owned(),
+            Some(why) => {
+                lines.push(format!(
+                    "0 ms: the decision open as the view begins: its default refused: {why}"
+                ));
+                break;
+            }
+        };
+        lines.push(format!("0 ms: the decision open as the view begins {line}"));
+    }
+    Ok(())
+}
+
         && s.answer_default()?
     {
         lines.push(format!(
@@ -1923,6 +1961,10 @@ pub(crate) fn window(
                         .ok()
                 })
             } else {
+            // A decision open as the view begins (E24 M6 T8): closed before its record is read.
+            if let Host::Lent { window, .. } = &host {
+                close_left_open(&mut *s, host_ms(window), &mut lines)?;
+            }
                 None
             };
             // A hot seat's hand-over (E24 M5 T5): the view's turn covered first.
