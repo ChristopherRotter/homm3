@@ -90,6 +90,7 @@
 
 use std::collections::{BTreeSet, VecDeque};
 
+use h3_battle_client::battle::Remote as _;
 use h3_battle_client::game_seat::{GameSeat, ToHost};
 use h3_battle_client::live::Question;
 use h3_contracts::PlayerId;
