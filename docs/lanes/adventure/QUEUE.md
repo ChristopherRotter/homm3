@@ -59,3 +59,14 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
   `WorldSight` of `SightKind::Mine`, `AbandonedMine` and `Town` with the object's **blocked and
   visitable masks and its anchor**, as `FlatObject` has them (nothing for a pile, an artifact or a
   hero). Then the client colours them and lifts the stub. Read: design-m6 §6.46.
+
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-facts`, `cross-lane` with the user's
+  consent of 2026-12-22; **changed in your paths, for your review; nothing to do**): whether a hero can
+  still move, **ADV-MOV-017** (the original's `hero_can_move` 0x4E5F30): `movement::can_move`, the drop's
+  own price (ADV-MOV-006, `ADV-QUIRK-17`) without a `Pricing`, held to `Pricing::left_by` by a test over
+  every kind of tile; `OwnHeroView::can_move` and `MovementChanged::can_move`, the event told too when
+  it alone changed. So `AdventureState::observe`, `own_heroes` and `OwnHeroes::tell` take the game's
+  store of details (`&[]` in your tests). `h3-game`: `PlayerView::faction` (the viewer's own alone,
+  TWN-SET-001: the hygiene property leaves it out, a Random choice being a draw of the seed) and
+  `HeroFacts::alliance` (GAM-HER-004, -005). `h3-map`'s `play.rs` checks `can_move` against each reach.
+  No state, hash or replay changed.

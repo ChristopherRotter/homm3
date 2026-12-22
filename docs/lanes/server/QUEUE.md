@@ -17,6 +17,14 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-facts`, `cross-lane` with the user's
+  consent of 2026-12-22; **changed in your paths, for your review; nothing to do**): protocol **v163**, no
+  new message: `OwnMapHero::can_move` and `AdventureEvent::MovementChanged::can_move` (ADV-MOV-017,
+  folded with the points, in the fold gate's part "movement"), `Player::faction` (the viewer's own
+  alone, TWN-SET-001; no event changes it) and `HeroFacts::alliance` (told with the facts: its owner,
+  and an open meeting's player for its ally's hero, GAM-TEM-003). `docs/06-security.md` on
+  `shared/e24-m6-t9-facts`.
+
 - 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **what the client needs from the
   server, the user's answers of the day: "as the original's"**; each decision in
   `docs/lanes/map-client/QUESTIONS-ANSWERED.md`). For E24 M8 T10, best in one protocol version: a turn's time from the
