@@ -41,8 +41,8 @@ use std::time::Instant;
 use h3_content::Ruleset;
 use h3_pack_rmg::{ORIGINAL_PACKS, compile_with_core};
 use h3_rmg::{
-    GenerateError, LabCell, LabInput, LabPartition, LabSite, LayoutMeasure, LayoutObjective,
-    RmgRuleset, StepState, Trace, WORST, Water, Way, ZoneGenerator, generate,
+    GenerateError, GeneratedMap, LabCell, LabInput, LabPartition, LabSite, LayoutMeasure,
+    LayoutObjective, RmgRuleset, StepState, Trace, WORST, Water, Way, ZoneGenerator, generate,
 };
 
 mod aimed;
@@ -420,6 +420,16 @@ struct Whole {
     objects: usize,
 }
 
+impl Whole {
+    fn of(map: &GeneratedMap) -> Self {
+        Self {
+            towns: map.placed.towns.len(),
+            mines: map.mined.mines.len(),
+            objects: map.objects.placed().len(),
+        }
+    }
+}
+
 /// How a variant works.
 #[derive(Clone, Copy)]
 struct Plan {
@@ -451,10 +461,7 @@ fn run(
 ) -> Result<Outcome, String> {
     let mut work = plan.work * ORIGINAL_MS[case.size][case.levels] * PAIRS_PER_MS;
     if variant == Variant::Port {
-        if style != Style::default() {
-            return Err("the engine has no such borders".to_owned());
-        }
-        return port::run(core, part, case, plan, work as u64);
+        return port::run(core, part, case, style, plan, work as u64);
     }
     if plan.charged {
         let steps = 1e6 * STEPS_PAIRS[case.water][case.size][case.levels];
@@ -550,11 +557,7 @@ fn run(
     let whole = if plan.whole {
         let map = generate(core, part, &case.settings(), seed(k), &mut lab(k, None))
             .map_err(|e| e.to_string())?;
-        Some(Whole {
-            towns: map.placed.towns.len(),
-            mines: map.mined.mines.len(),
-            objects: map.objects.placed().len(),
-        })
+        Some(Whole::of(&map))
     } else {
         None
     };

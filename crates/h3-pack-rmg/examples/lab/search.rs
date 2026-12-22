@@ -38,6 +38,8 @@ pub struct Options {
     /// maps already repaired, and what a cell's repair costs beside its draw, in site pairs.
     pub seen: f64,
     pub mend: f64,
+    /// The layouts that reach the repaired maps where others are drawn before.
+    pub finalists: f64,
     /// The part of their weight the sizes keep in what is judged unrepaired.
     pub sized: f64,
     /// The refinement on cells kept from move to move ([`crate::fast`]; 1: on), a connection's lack
@@ -78,6 +80,7 @@ impl Default for Options {
             fair: 0.0,
             seen: 0.0,
             mend: 15.0,
+            finalists: 1.0,
             sized: 1.0,
             kept_cells: 1.0,
             soft: 1.0,
@@ -113,6 +116,7 @@ impl Options {
             "fair" => &mut self.fair,
             "seen" => &mut self.seen,
             "mend" => &mut self.mend,
+            "finalists" => &mut self.finalists,
             "sized" => &mut self.sized,
             "keep" => &mut self.kept_cells,
             "soft" => &mut self.soft,
@@ -319,15 +323,16 @@ impl Run<'_> {
 
 impl Run<'_> {
     /// Halving over `draws` maps: a round's share of them over the layouts left, the better half
-    /// kept, down to one.
-    fn halve(&mut self, pool: &mut Vec<Start>, draws: usize) {
+    /// kept, down to `to`.
+    fn halve(&mut self, pool: &mut Vec<Start>, draws: usize, to: usize) {
         for s in &mut *pool {
             s.cost = self.draw(&s.layout);
         }
         let mut left = draws.saturating_sub(pool.len());
         loop {
-            let last = pool.len() == 1;
-            let each = if last { left } else { left / 2 / pool.len() };
+            let last = pool.len() <= to.max(1);
+            let share = if last { left } else { left / 2 };
+            let each = share / pool.len();
             left -= each * pool.len();
             for s in &mut *pool {
                 let start = (s.layout.clone(), s.cost);
@@ -447,14 +452,13 @@ pub fn lay_out(
     let seen = if borders.style.repair { o.seen } else { 0.0 };
     if seen < 1.0 {
         let draws = (all * (1.0 - seen) / (cells * o.cell * islands * halves)) as usize;
-        run.halve(&mut pool, draws);
+        let to = if seen > 0.0 { o.finalists as usize } else { 1 };
+        run.halve(&mut pool, draws, to);
     }
     if seen > 0.0 {
         run.seen = true;
-        run.halve(
-            &mut pool,
-            (all * seen / (cells * (o.cell * islands + o.mend))) as usize,
-        );
+        let draws = (all * seen / (cells * (o.cell * islands + o.mend))) as usize;
+        run.halve(&mut pool, draws, 1);
     }
     let s = pool.swap_remove(0);
     (s.layout, s.symmetry)

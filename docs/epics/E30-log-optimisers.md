@@ -220,6 +220,156 @@
     A symmetry gives the ways between the zones, and maps that look mirrored.
   - Two levels pay most for it (7.0 against 5.6, two players): pairs of zones balance the levels worse.
 
+## The search and the borders' repair together (2026-12-22, increment 3's research)
+
+- **The question:** `drawn` (5.3) and the borders' repair `all` (`E30-log-borders.md`; `hybrid+all` 3.3 with four
+  tries) had only been measured apart.
+- **The answer:** the engine's search of today has 6.1. With the repair on its result alone it has 3.8, with the
+  new search on top 3.3, and 3.2 where that search sees the repair. All with one try.
+- **The gains do not add up:** the repair is worth 2.2, the new search after it 0.5 (0.8 before it), and most
+  of that on two levels.
+- **Merged:** 628f59912 (T2a to T2d) and `e30/borders` 6d2e26226. Compared map by map with the rows their
+  authors left: `original`, `hybrid`, `hybrid+repair` and `hybrid+all` 148 of 148, `power+power+all` 37 of 37 (look
+  and whole maps too), `original`, `drawn` and `symmetric` of T3a 384 of 384. `port` has the means of T2d's
+  record. `input`, `warm`, `aimed`, `power` and `--integer` run; they were not compared. The lab did not compile
+  at 628f59912 (`port.rs` against T2a's last `Sea`); it does here.
+- **New: `port` takes a style** (`port+all`) and `--whole`. Its search is the engine's and sees no repair; the
+  repair is the lab's, in floats. The engine is that of 628f59912, before the review's fixes to its search.
+- **`LabProbe` and `LabHalf` stay:** the engine's `Probe` has no state between the levels, no input for the
+  lab's `lay_out`, and does not ask the trace for borders.
+
+Two players, 592 cases, `--work 0.5`, one try, after step 6; steps 7 to 15 run too (`--whole`), but not for
+plain `port`:
+
+| variant | maps | refused | cost | without the sea | with teleports % | teleports | size | worst_size | spread | levels | no_zone | sea |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| the original | 591 | 1 (step 6) | 15.0 | 13.1 | 64 | 11.3 | 21.2 | 44.1 | 18.1 | 33.0 | 10.1 | 53.5 |
+| the engine today (`port`) | 592 | 0 | 6.1 | 5.5 | 22 | 2.5 | 8.8 | 19.2 | 12.9 | 11.8 | 8.8 | 17.9 |
+| `port+all`, the result repaired | 592 | 0 | 3.8 | 3.2 | 23 | 2.5 | 1.6 | 4.2 | 14.8 | 15.7 | 4.1 | 16.7 |
+| `drawn` | 592 | 0 | 5.3 | 4.8 | 13 | 1.3 | 8.1 | 17.3 | 12.9 | 9.0 | 9.4 | 14.8 |
+| `hybrid+all` | 592 | 0 | 4.2 | 3.5 | 25 | 2.8 | 1.8 | 5.0 | 15.4 | 16.5 | 4.2 | 18.9 |
+| `drawn+all`, the result repaired | 592 | 0 | 3.3 | 2.8 | 14 | 1.4 | 1.6 | 4.1 | 14.7 | 13.0 | 4.6 | 13.6 |
+| **`drawn+all`, every drawn map repaired** | 591 | 1 (step 15) | **3.2** | 2.7 | 13 | 1.5 | 1.5 | 3.8 | 13.5 | 10.9 | 4.8 | 13.6 |
+
+Every player count, each third case (215):
+
+| variant | maps | refused | cost | without the sea | with teleports % | teleports | size | worst_size | spread | levels | no_zone | sea |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| the original | 214 | 1 (step 6) | 15.2 | 13.3 | 66 | 10.9 | 22.5 | 45.4 | 18.2 | 32.8 | 10.4 | 53.6 |
+| the engine today (`port`) | 215 | 0 | 6.0 | 5.5 | 19 | 1.8 | 9.2 | 20.6 | 12.7 | 11.9 | 9.4 | 16.9 |
+| `port+all`, the result repaired | 215 | 0 | 3.6 | 3.0 | 20 | 1.7 | 1.5 | 4.2 | 14.7 | 15.4 | 4.5 | 16.7 |
+| `drawn` | 215 | 0 | 5.4 | 5.0 | 13 | 1.3 | 8.5 | 18.5 | 13.0 | 9.1 | 9.7 | 14.2 |
+| `hybrid+all` | 215 | 0 | 4.0 | 3.3 | 21 | 2.0 | 1.8 | 5.1 | 15.4 | 16.5 | 4.7 | 18.9 |
+| `drawn+all`, the result repaired | 215 | 0 | 3.2 | 2.8 | 12 | 1.0 | 1.5 | 3.8 | 15.0 | 14.0 | 4.9 | 13.2 |
+| **`drawn+all`, every drawn map repaired** | 215 | 0 | **3.1** | 2.6 | 14 | 1.3 | 1.4 | 3.6 | 13.5 | 11.7 | 5.1 | 13.1 |
+
+`lab --players 2 --templates --work 0.5 --tries 1 --whole --rows --variants
+original,drawn,drawn+all,hybrid+all,port`; on their own `--variants port+all`, and the last row `--variants
+drawn+all --tune seen=1,mend=18`; all with `--every 3` in place of `--players 2 --templates`.
+
+Map by map, the mean difference and its standard error, two players:
+
+| | all | one level | two levels | maps losing, gaining a teleport |
+|---|---:|---:|---:|---:|
+| the repair on `port` | −2.22 ± 0.10 | −2.15 ± 0.15 | −2.31 ± 0.14 | 21, 28 |
+| the repair on `drawn` | −1.97 ± 0.09 | −2.07 ± 0.14 | −1.86 ± 0.12 | 12, 18 |
+| **`drawn+all` less `port+all`** | −0.52 ± 0.08 | −0.24 ± 0.10 | −0.84 ± 0.11 | 70, 16 |
+| the same, every drawn map repaired | −0.66 ± 0.08 | −0.31 ± 0.10 | −1.06 ± 0.12 | 69, 12 |
+| `drawn+all` less `hybrid+all`, one try each | −0.89 ± 0.09 | −0.71 ± 0.12 | −1.09 ± 0.12 | 80, 14 |
+| `drawn+all`, one try, less `hybrid+all`, four | −0.01 ± 0.06 | +0.14 ± 0.09 | −0.18 ± 0.06 | |
+
+On all player counts (215) the repair on `port` gives −2.39 ± 0.17, the new search on top −0.38 ± 0.12, with every
+drawn map repaired −0.51 ± 0.12.
+
+- **What the new search still gives** is fewer teleports (maps with one 23 → 14 %) and closer levels. The sizes
+  are the repair's. On one level without water nothing is left of it (−0.10 ± 0.11, and +0.32 ± 0.11 on all
+  player counts).
+- **Much of it can be had by tries:** `hybrid+all` with four is even with `drawn+all` with one. Those three tries
+  run steps 3 to 6 again (11 to 83 % of the search's budget each), which that comparison does not count.
+  `port+all` with more than one try was not measured.
+- **By settings,** cost and the maps with a teleport in %:
+
+  | | `port` | `port+all` | `drawn` | `hybrid+all` | `drawn+all` | every map repaired |
+  |---|---:|---:|---:|---:|---:|---:|
+  | none, 1 | 1.9 (17) | 4.6 (14) | 4.6 (14) | 2.0 (18) | 1.8 (13) | 1.7 (15) |
+  | none, 2 | 2.9 (20) | 5.7 (19) | 4.6 (6) | 2.9 (18) | 2.5 (9) | 2.2 (8) |
+  | normal, 1 | 3.8 (18) | 7.3 (19) | 6.6 (19) | 4.4 (21) | 3.6 (20) | 3.1 (16) |
+  | normal, 2 | 4.4 (19) | 7.3 (27) | 5.7 (11) | 4.7 (20) | 3.5 (10) | 3.2 (6) |
+  | islands, 1 | 3.6 (22) | 4.3 (20) | 4.0 (15) | 4.4 (31) | 3.3 (18) | 3.6 (20) |
+  | islands, 2 | 6.4 (41) | 7.6 (33) | 6.4 (12) | 6.8 (40) | 5.2 (13) | 5.1 (14) |
+  | S, 1 | 4.4 (21) | 6.9 (21) | 5.9 (16) | 5.7 (25) | 3.9 (17) | 4.2 (19) |
+  | S, 2 | 4.7 (17) | 7.0 (26) | 5.4 (4) | 5.3 (13) | 4.0 (1) | 3.9 (3) |
+  | M, 1 | 2.3 (9) | 4.0 (8) | 3.9 (8) | 2.8 (13) | 2.2 (8) | 1.9 (7) |
+  | M, 2 | 4.4 (20) | 5.9 (18) | 4.7 (2) | 4.4 (17) | 3.5 (3) | 3.2 (3) |
+  | L, 1 | 3.2 (25) | 5.3 (20) | 5.3 (16) | 3.4 (28) | 3.0 (20) | 2.9 (22) |
+  | L, 2 | 4.8 (42) | 7.9 (35) | 6.7 (25) | 5.0 (42) | 3.9 (27) | 3.6 (22) |
+  | XL, 1 | 3.1 (26) | 5.6 (26) | 5.3 (26) | 3.3 (32) | 3.0 (26) | 2.8 (23) |
+  | XL, 2 | 4.6 (45) | 8.0 (38) | 6.8 (20) | 4.8 (55) | 3.7 (25) | 3.4 (22) |
+
+- **The dense templates,** `port+all` → `drawn+all`: Dragons 7.3 → 5.7, 6LM10 8.0 → 7.0, 8XM8 6.9 → 5.9, 8MM6 5.5
+  → 4.3, 8SM0c 6.8 → 5.2. 46 to 90 % of their maps keep a teleport, with `port+all` 69 to 100 %.
+
+### Where the repair sits
+
+- **On the result alone** it costs once per try what the borders' record says (2.0 to 2.5 % of a run).
+- **In every drawn map** (`--tune seen=1`) a draw is charged eight times as much: 18 site pairs a cell for the
+  repair (`mend`) beside 2.5. At the same work a search has 17 to 30 draws for its four starts instead of 140
+  to 250. On two levels it draws both at once, since the repair looks at both.
+- **The gain at equal work is small and not certain:** −0.11 ± 0.08 on the 295 cases it was not chosen on,
+  −0.17 ± 0.08 on the 296 it was, out of eleven settings; −0.13 ± 0.08 on all player counts, which share cases
+  with both. It is `spread` and `levels`, which a repair makes worse where nobody looks; teleports stay as
+  many. One-level S (+0.4 ± 0.4) and one-level islands (+0.3 ± 0.2) show none.
+- **The price is met:** with `mend=18` the search takes 155, 953, 1 855 and 4 164 million instructions on the cases
+  40, 312, 420 and 576, against 167, 1 010, 1 887 and 4 057 with the repair on the result alone.
+- **Tried on the 296 even cases,** less the repair on the result alone: half of the draws repaired −0.14 ± 0.05;
+  the same with two finalists −0.13 ± 0.07, with 70 % −0.14 ± 0.07; every draw repaired, from two starts −0.04 ±
+  0.09, with 75 % of the work −0.11 ± 0.09. The sizes at a quarter of their weight in the search, as the repair
+  mends them: +0.07 ± 0.08 (−0.06 ± 0.08 with half of the draws repaired, −0.19 ± 0.09 with all); at none,
+  3.9 for 3.4.
+- **A repair five times cheaper** (`mend=3`: more draws, not equal work) would give −0.26 ± 0.08. The
+  prototype copies and scans whole levels, so part of that is there to be had.
+- **Recommendation:** the repair on the result first. It has nearly all of the gain, and the search does not
+  change. The repair in every drawn map after it, when the ported repair is measured: it is a switch of the
+  probe, and the descent a level at a time then falls away.
+
+### Whole maps
+
+- **Refused at step 15:** 2 of the 4 412 repaired maps run to the end here. None with the result repaired, of
+  `port+all`, `hybrid+all` and `drawn+all` (807 each), and none of `drawn` without it (807). One with every
+  drawn map repaired (case 387), of 807. With `fair=1` one of 592 with the result repaired (case 449), none of
+  592 with every map repaired. Too few to tell the ways apart.
+- Both are the rivers' `Outside { at: [-1, -1, -1] }` of the borders' record, whose question 1 stands.
+- Towns, mines and objects are as before (7.3, 28.8, 1 939 a map; `hybrid+all` 1 955).
+
+### Fairness on both
+
+The spread between the two players after step 2 and the repair; the weight 1 on the drawn maps (`fair=1`):
+
+| variant | `fair` | cost | start zone's land | with its neighbours' | the way to them |
+|---|---:|---:|---:|---:|---:|
+| the original | | 15.0 | 26.8 % | 18.6 % | 21.2 % |
+| `drawn` | 0 | 5.3 | 11.1 % | 9.4 % | 15.3 % |
+| `drawn+all`, the result repaired | 0 | 3.3 | 4.2 % | 6.5 % | 15.6 % |
+| the same | 1 | 3.3 | 3.9 % | 6.4 % | 13.4 % |
+| `drawn+all`, every drawn map repaired | 0 | 3.2 | 3.5 % | 6.5 % | 16.4 % |
+| **the same** | 1 | 3.2 | 3.1 % | 6.2 % | 10.8 % |
+
+The repair alone makes the start zones alike. The weight is left with the ways to the neighbours, a third
+shorter apart where the search sees the repair, for +0.03 ± 0.03 of cost.
+
+### The outer tries on both
+
+At equal whole cost (`--charge`, the result repaired, 592 cases): one try 3.3, two 3.2 (−0.09 ± 0.06), four 7.1.
+Without the repair two tries lost 0.27 ± 0.06; with it one and two are even. Four lose on islands, where
+steps 3 to 6 eat the budget (+12.1 on one level, +7.2 on two), and gain nowhere for certain (without water +0.2
+to +0.3, normal water −0.4 ± 0.2 and +0.7 ± 0.3).
+
+### The look
+
+T4a's statistics as the lab prints them, distance to the original's in its standard deviations: with normal water
+the coasts of `drawn` turn less (−1.8) and run straighter (+2.1); with the repair −1.2 and +1.5. Everything else
+lies within 1.3. No picture was looked at for this section.
+
 ### For the port
 
 The search as `drawn` does it, `work` site pairs in all. `left` is the share of a part's work or draws
@@ -287,9 +437,13 @@ run beside them, not across: the lab changed in between.
 
 **In which order.** Each step stands alone and is judged on the census within the budget (ADR-0032 point 4):
 
+0. The borders' repair on the result, as `E30-log-borders.md` orders it. It is worth more than all of the
+   below (−2.2 on the engine's search of today), and what follows is worth 0.5 to 0.7 after it, on two levels
+   0.8 to 1.1. The gains named in the steps below were measured without the repair.
 1. `embed` for `connected` (point 1): two levels 6.2 to 5.6, one level nothing. The least code, as `anneal`
    and the descent stay; `connected` goes.
-2. A level at a time (points 4 and 5): two levels 5.6 to 5.3. Needs `LabHalf`'s state in `h3-rmg`; steps 1
+2. A level at a time (points 4 and 5): two levels 5.6 to 5.3. Not if the repair goes into every drawn map: then
+   both levels are drawn at once. Needs `LabHalf`'s state in `h3-rmg`; steps 1
    and 2 of the original's path do not change.
 3. Out with the factor's moves in the drawn descent (point 6), with 2: less code, nothing lost.
 4. The weight for fairness on the drawn maps, if the user wants it (question 2): `fair.rs` in integers, a
@@ -318,6 +472,8 @@ run beside them, not across: the lab changed in between.
 - **`fast.rs` and the full model** differ in 34 of some 24 000 scores of `symmetric`, where two zones fall
   on one point or a corner on a bisector; for `drawn` all 12 774 compared are the same.
 - `LabHalf` and `LabProbe` stand beside T2d's own `Probe` and `Drawn`; one of the two goes with the port.
+- **The order of a sum of floats** changes maps: a weight of 1 multiplied into another place of the score moved
+  5 of 111. After a merge compare map by map (`--dump`, `--rows`), not the means.
 
 ### Open
 
@@ -329,27 +485,35 @@ run beside them, not across: the lab changed in between.
 - The instructions of the original's path after the calls moved (`partition_level`, `terrains`, `shapes`) were
   not compared with `master`; its oracle digests are unchanged.
 - Fairness was measured on step 2's cells, not on contents or guards, and not judged by a player.
-- `e30/sea` went on after f1f530647 (a920856f0: the rim traced, two kinds of normal maps); no table here
-  ran on that.
+- The tables above "The search and the borders' repair together" ran on `e30/sea` f1f530647. On the merged
+  lab the maps are the same (384 of 384 compared).
 
 ### Questions for the user
 
 1. **The outer tries** (ADR-0032 point 3: several whole maps, the best kept). The search now draws the real
-   map itself, so a try more takes work from it.
-   - **A, one try as the default at every size,** the setting `tries` kept: 5.3 against 5.6 with two and
-     10.7 with four at the same whole cost. No map was lost in the 807 made with one try. Who gives more
-     work can still ask for more tries.
-   - **B, four tries as today:** either twice the cost and more on the worst maps (steps 3 to 6 are up to 83
-     % of the search's budget a time), or the 10.7.
-   - **C, the tries out of the generator:** less code, but no second chance if steps 3 to 6 lose a map or
-     miss a bound that a layout cannot see.
+   map itself, so a try more takes work from it. At the same whole cost, without and with the repair:
+   - **A, one try as the default at every size,** the setting `tries` kept: 5.3, 3.3. No map was lost before
+     step 15 in the 807 made with one try. Who gives more work can still ask for more tries.
+   - **B, two tries:** 5.6, 3.2 (even with A). A second chance for what a layout cannot see.
+   - **C, four tries as today:** either twice the cost and more on the worst maps (steps 3 to 6 are up to 83 %
+     of the search's budget a time), or 10.7, 7.1.
+   - **D, the tries out of the generator:** less code, but no second chance at all.
    - **Recommendation:** A.
-2. **Shall maps be fair to the players by their layout?** Start zones differ by 10 % in land, the ways to
-   the neighbour zones by 15 % (the original: 27 and 21 %).
-   - **A, not asked for:** as now.
-   - **B, a weight of 1 on the drawn maps' spread:** 7 and 12 %, no cost that shows; every template.
-   - **C, a weight of 4:** 4 and 8 %, the cost up by 0.4: teleports, sizes and the sea a little worse.
-   - **D, symmetric layouts:** 10 and 9 %, the cost up by 0.7 to 0.9, 34 of 48 templates with two players
-     and none with an odd number; maps look mirrored. With C's weight 4 and 6 %.
-   - **Recommendation:** B as the default, C's weight as a preset for duels. D only if mirrored maps are
-     wanted for their look.
+2. **Shall maps be fair to the players by their layout?** The original's start zones differ by 27 % in land, the
+   ways to the neighbour zones by 21 %; `drawn` 11 and 15 %. The borders' repair alone brings the land to 4 %.
+   With the repair:
+   - **A, no weight:** 4 and 16 %.
+   - **B, a weight of 1 on the drawn maps' spread:** 4 and 13 %; 3 and 11 % where every drawn map is repaired. No
+     cost that shows; every template, any number of players.
+   - **C, a weight of 4:** measured without the repair alone: 4 and 8 %, the cost up by 0.4.
+   - **D, symmetric layouts:** measured without the repair alone: 10 and 9 %, the cost up by 0.7 to 0.9; 34 of 48
+     templates with two players and none with an odd number; maps look mirrored.
+   - **Recommendation:** B. It is now about the ways alone, so it can wait until the repair is ported. D only
+     if mirrored maps are wanted for their look.
+3. **The search and the repair, in which order?** Both within the budget, one try, against the engine's 6.1:
+   - **A, the repair first,** then the search's steps, each measured on top of it: 3.8, then 3.3 to 3.2.
+   - **B, the repair alone:** 3.8. Two levels stay at 4.6 (3.7 with the search), and 23 % of the maps keep a
+     teleport (14 %).
+   - **C, the search alone:** 5.3; the zones' sizes stay 8 % off, the worst zone 17 %.
+   - **Recommendation:** A. After the repair the search is worth its port for two levels; whoever stops after
+     the repair has four fifths of the gain.
