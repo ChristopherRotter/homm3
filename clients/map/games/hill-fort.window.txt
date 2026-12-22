@@ -1,0 +1,77 @@
+# E24 M6 T6e (design-m6 §6.41): a Hill Fort's window in play, on its set's `fort-mixed` situation
+# (Red's Ranger below a Hill Fort anchored at (11, 9), Normal's start: Pikemen x 20, Archers x 10,
+# Wood Elves x 3, Pegasi x 3, an Angel, Rogues x 5): write its map with `h3-map-view situation
+# map/hill-fort/fort-mixed.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/hill-fort.window.txt --map <m>.gz --drawn-cursor`. Up onto the Hill Fort: the
+# engine's `Decision::HillFort` hosted over the map in place of its notice; the hints of a
+# creature, a button and All; the Rogues' button: GENRLTXT 314's box, closed by Enter; the hero's
+# popup held by the right button; the Angel's own dialog by the left button, closed by Enter, the
+# Pegasi's held by the right one; the Angel upgraded (the engine's `HillFortAnswer::Upgrade`: 2 000
+# gold and 2 gems, its gems' amount gone with its picture, MCL-Q229), the Archers by the key 2; All
+# (`All`: the rest, 93 gold), then again: 316's box, closed by its OK; OK: the engine's `Leave`,
+# the treasury on the resource bar. Points at scale 1 (the window at (74, 126)): slot i's portrait
+# (210 + 76i, 206) and button (210 + 76i, 311), the hero's (133, 218), All (133, 372), OK (400, 416).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+shot start
+# Up onto the Hill Fort: its window
+key Up
+wait 1.5
+shot window
+move 210 206
+wait 1
+shot hint-creature
+move 514 311
+wait 1
+shot hint-row
+move 133 372
+wait 1
+shot hint-all
+# The Rogues' button: no upgrade, its box closed by Enter
+click 590 311
+wait 1.5
+shot none
+key Return
+wait 1
+shot none-closed
+# The hero's popup held
+rdown 133 218
+wait 1.5
+shot hero
+rup
+wait 1
+# The Angel's dialog, modal, closed by Enter; the Pegasi's held
+click 514 206
+wait 1.5
+shot creature
+key Return
+wait 1
+rdown 438 206
+wait 1.5
+shot creature-held
+rup
+wait 1
+# The Angel upgraded, then the Archers by their key
+click 514 311
+wait 1.5
+shot angel
+key 2
+wait 1.5
+shot archers
+# All: the rest; again: nothing to upgrade
+click 133 372
+wait 1.5
+shot all
+click 133 372
+wait 1.5
+shot all-none
+key Return
+wait 1
+# OK: left, the treasury on the resource bar
+click 400 416
+wait 1.5
+shot left
+quit

@@ -35,82 +35,19 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   play by one worker agent; each shared one's entry told in `sub2/QUEUE.md`'s inbox as it merges.
   **T6a and T6b taken together** by the user for the session of 2026-12-16 (one branch,
   `map-client/e24-m6-t6ab`, two parts: the Shipyard first).
-- **T6c cut at its start with the user (2026-12-17, MCL-Q222):** **T6c1** the tavern dialog read,
-  drawn in `h3-ui` (the town's too) and recorded exact, with the week's rumour **modelled in the
-  engine first** (the user's choice of three: the dialog draws the rumour it is given with play
-  showing none under a stub, the engine's model now, the rumour left out and masked): **T6c1a**
-  the engine's rumours (`new_day_week_events`' roll at 0x4C8D48: `rumour_pick_text` 0x4CCF20,
-  0x4CCFB0 and 0x4CD170 read, the new game's draw; the rumour and the text rows' used flags in
-  the state, told in the player's own view; `TWN-STUB-25` lifted; `cross-lane` adventure and
-  server), **T6c1b** the dialog (0x5D7EC0 with `TAVERN.BIK`, the two offers, the selection, the
-  hints, Recruit's disabled cases, the right-click hero popup) on that rumour; **the skewed text
-  pick fixed in both rulesets** (the user's choice of three: faithful keeps it, fixed in both,
-  kept in both): the marked flag's row, no quirk flag; the crash at 256 unused fixed. **T6c2**
-  play (the hire through the engine, the Thieves' Guild button at level 0, a window game, sub2
-  told). **T6c1a and T6c1b taken together** for the session of 2026-12-17 (one branch,
-  `map-client/e24-m6-t6c1`, the engine first). **T6c1 done** 2026-12-17 (design §6.33, §6.34;
-  the log's "M6 T6c1a", "M6 T6c1b"; MCL-Q223 answered: the leaders' shifted statistic and the
-  Grail's column-only direction fixed in both, the Grail's terrain told).
-- **T6c2 (next):** the map Tavern in play in place of its notice: the dialog hosted on
-  `Decision::Tavern` (`Recruit(slot)` → `TavernAnswer::Hire`, Cancel → `Close`), the rumour asked
-  by `GameQuery::Rumour` as it opens (protocol v149), the clip decoded (`h3_view::clip::Video`,
-  frames named by `clip_picture`) and paused around the held hero screen and the guild window,
-  the Thieves' Guild button (`Thieves` → `GameQuery::ThievesGuild` at level 0, sub2's window
-  hosted over the map), the press samples from `Open::sounds`; **play shows the fixed profile for
-  MCL-Q224 and MCL-Q225** (the user, 2026-12-17: each hint shown at once; the second offer's
-  portrait drawn after a missing first; the recordings keep `Bugs::Original`); a window game;
-  `MCL-STUB-7` narrowed; sub2 told of the hosting. The design: §6.34 ("What T6c2 needs").
-  **Cut at its start with the user (2026-12-17, the Thieves' Guild button the seam):**
-  **T6c2a** (branch `map-client/e24-m6-t6c2a`, **done** 2026-12-17: design §6.35, the log's
-  "M6 T6c2a", `tavern.window.txt` exact) the dialog in play
-  on `Decision::Tavern`: the rumour by `GameQuery::Rumour`, the clip running and paused around
-  the held view-only hero screen, Recruit → `TavernAnswer::Hire`, Cancel → `Close`, the press
-  samples, the fixed profile for MCL-Q224 and MCL-Q225, a window game, `MCL-STUB-7` narrowed,
-  sub2 told; **the guild's button a tracked stub** (`MCL-STUB-110`: pressed, nothing opens).
-  **T6c2b** (branch `map-client/e24-m6-t6c2b`, **done** 2026-12-17: design §6.36, the log's
-  "M6 T6c2b", the level-0 still exact twice, `tavern.window.txt` exact; with the inbox's
-  2026-12-16 reading, MCL-Q226 (a): the original's right press with an artifact held kept) the
-  guild's button at level 0: a `Session` query for `GameQuery::ThievesGuild`
-  asked as `Session::offer` is, sub2's `thieves_play::Hosted` over the dialog with the clip
-  paused (`videos_pause`, `videos_resume`), the level-0 still recorded from a map Tavern
-  (`h3map.py thieves`, the inbox's 2026-12-10 entry), the window game extended, `MCL-STUB-110`
-  lifted.
-- **T6d (the market) cut at its start with the user (2026-12-17), by map object** (four offered:
-  by map object, by layer (all five screens read, drawn and recorded, then play), screen by
-  screen, whole): the window (`market_window_run` 0x5EA130, one dialog a screen, its globals
-  E08's `E08-trades.md` §3) built in `h3-ui` so that the town's Marketplace hosts it (M7), each
-  piece read, drawn, recorded exact and put in play on `Decision::Market` in place of its notice:
-  **T6d1** the Trading Post (kind 1, five Marketplaces, no hero): the window's frame and screens 0
-  (resources for resources, `market_resources_create` 0x5DF5F0, `_redraw` 0x5EA6E0, `_proc`
-  0x5ECFE0; `MarketAnswer::Trade`) and 1 (the transfer, `market_transfer_create` 0x5E16C0,
-  `_redraw` 0x5EAF50, `_proc` 0x5ED550; `MarketAnswer::Transfer` to the window's recipients), the
-  buttons between them, Leave; **T6d2** the Freelancer's Guild (kind 3, screen 4, creatures sold,
-  `market_sell_creatures_create` 0x5E7C80; `MarketAnswer::Sell`); **T6d3** the Black Market (kind
-  2, screen 2, an artifact bought, `market_buy_artifact_create` 0x5E3730; `MarketAnswer::Buy`) in
-  play, and screen 3 (an artifact sold, the town's alone through the Artifact Merchants: the
-  inbox's E09 T58b note, `MarketAnswer::SellArtifact`) recorded from a town for M7 to host.
-  **T6d1 taken alone** for the session of 2026-12-17 (branch `map-client/e24-m6-t6d1`); done
-  2026-12-18. **T6d2 taken whole** by the user for the session of 2026-12-20 (three offered:
-  whole, read-drawn-recorded first with play after, whole with T6d3's reading; branch
-  `map-client/e24-m6-t6d2`); done 2026-12-21. **T6d3 cut by the user at its start (2026-12-21),
-  by screen** (three offered: the Black Market now, whole, the Black Market with screen 3's
-  reading): **T6d3a** the Black Market (screen 2 read, drawn, recorded exact and in play: the last
-  map market off `Notice::Market`), taken for the session of 2026-12-21 (branch
-  `map-client/e24-m6-t6d3a`); **T6d3b** screen 3 (a town's artifact sale, never read yet: the
-  hero's artifacts and their prices) read, drawn and recorded from a town for M7 to host.
-  **T6d3b taken whole by the user (2026-12-21 evening)** (three offered: whole, drawn first with
-  the town's recordings next, whole with kind 0's screens 0 and 2 recorded on the way; branch
-  `map-client/e24-m6-t6d3b`): screen 3 read to the end (E09 T52's survey §2.4 has most of it:
-  `market_sell_artifact_create` 0x5E5730's items, `_redraw` 0x5EBE80, `_slot` 0x5EA5D0, `_proc`
-  0x5EDF60, `market_artifact_sale_rate` 0x5ECDC0; its hint and right press new), drawn in
-  `h3_ui::market` (`Screen::SellArtifact`, the hero's 18 worn positions and five backpack places
-  with the arrows), laid out by `h3_map_view::market` from `MarketWindow::artifact_sales` and the
-  hero's artifacts, recorded exact twice from a town (a Marketplace with the Artifact Merchants,
-  the harness's market opened from the town screen). **MCL-Q228 answered (a):** SoD's fifth misc
-  position is not shown (the original's 18 frames; `TWN-QUIRK-20`'s sale reached after a move in
-  the hero screen, as the original). T-20 (`TWN-QUIRK-18`, the price of the place shown) as
-  MCL-Q217 (b): the engine's prices in play, the original's labels after a scroll under
-  `Bugs::Original` for the comparisons.
+- **T6c** (the map Tavern) and **T6d** (the market): their cuts and pieces in full in
+  `QUEUE-ARCHIVE.md` ("Tasks (moved at M6 T6e, 2026-12-22)").
+- **From T6e on in parallel** (the user's instruction of 2026-12-21): one builder and one branch a
+  task, each with its own ids (the HANDOFF), an integrator merging them one after another. **T6e**
+  the Hill Fort (`map-client/e24-m6-t6e`); **T6f** the Altar of Sacrifice with its level-ups
+  (`map-client/e24-m6-t6f`). Two tasks added:
+  - **T6g** (`map-client/e24-m6-t6g`) the view of the world: View Earth and View Air cast from
+    play's book (`AdventureEvent::WorldViewed`, protocol v147; the inbox's entries of 2026-12-17
+    and 2026-12-21), the original's screen read, drawn, recorded and played in place of
+    `Notice::World`; lifts `MCL-STUB-109`.
+  - **T6h** (`map-client/e24-m6-t6h`) the combination's question after a gain (a purchase, a
+    pickup, a reward: `MCL-STUB-111`) and the right presses over the army dialog's creature dialog
+    (`MCL-STUB-101`).
 - **Acceptance:** each in play in place of its notice (`MCL-STUB-7` lifted when none is left of
   M6's); their recordings exact; each shared one's entry told in `sub2/QUEUE.md`'s inbox.
 - **Depends on:** T1, T2 (done). **Status:** **T6a and T6b done** 2026-12-16 (design §6.31,
@@ -123,7 +60,8 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   MCL-Q227 answered (a), `MCL-STUB-111` the purchase's combination question); **T6d3b done**
   2026-12-21 (`map-client/e24-m6-t6d3b`: the town's screen 3, an artifact sale, read, drawn and
   recorded from a Dungeon for M7; design §6.40, the log's "M6 T6d3b"; MCL-Q228 answered (a)):
-  **T6d done**. **Next: T6e** the Hill Fort.
+  **T6d done**; **T6e done** 2026-12-22 (the Hill Fort; design §6.41, the log's "M6 T6e"; MCL-Q229
+  to MCL-Q231 answered (b)); **T6f, T6g, T6h in progress** on their branches.
 
 ### E24 M6 T7 — a whole game
 
@@ -140,11 +78,22 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   cut with the user, M6 archived (`E24-archive.md`), the README's E24 row (a `shared/` pull
   request).
 - **Acceptance:** the exit; the user's checkpoint.
-- **Depends on:** T7. **Status:** waiting.
+- **Depends on:** T7. **Status:** the reviewers' findings on what is merged being fixed ahead, in
+  parallel (the user, 2026-12-21): `map-client/e24-m6-t8-host` (the dialogs' host; closes M8's
+  R4-4, the inbox's 2026-12-22 entry), `map-client/e24-m6-t8-map` (the map); the rest waits on T7.
 
 ## Inbox
 
 Moved verbatim from the lane's inbox at T0 (2026-12-04).
+
+- 2026-12-22 (this lane, E24 M8 T9 fm2, **#1770**; **for `map-client-sub1`, with M6's closure**): the
+  review's R4-4 (what is open as the viewer's own time runs out) is not fixed on M8's side: your
+  `f8b1e8bba` (`map-client/e24-m6-t8-host`) fixes it whole (`dialogs::Attended`), the town screen, the
+  hero screen and the host's dialogs too; it closes M8's finding when it merges. A trial merge of
+  that branch with B conflicts in five files: `play.rs` (keep both mod lines), `play/tests/town.rs`
+  (`with_drawn` as the base, `with_game` on it), `town_play.rs`'s `tick` (yours, with its tavern pass
+  and fm2's `list_moved` check kept), `h3-map-view`'s `timeline/tests.rs` and `docs/stubs.toml`.
+  *(Taken verbatim from the lane's inbox at T6e, 2026-12-22.)*
 
 - 2026-12-21 (the adventure lane, E12 T35, `adventure/e12-t35`, `cross-lane` with the user's
   consent (E12 decision 79); **for you when you build the view of the world (`MCL-STUB-109`);
