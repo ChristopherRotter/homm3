@@ -1577,7 +1577,8 @@ stays as built.
   whatever the way to move. Not the second check alone: the reachable tiles offer a flight over
   hidden tiles as `ADV-QUIRK-15` passes them (down onto an object not visited from above too, which
   an explored tile refuses), and a listed move must be taken as listed (met by the plans' garrison
-  test). `Fog::Revealed` went into the side: `Fog` is a flight's alone, a water walk and a boat carry
+  test). So a flight that only crosses hidden tiles (3 of the sweep's 56) passes an event on one
+  without firing it, where the original's would fire. `Fog::Revealed` went into the side: `Fog` is a flight's alone, a water walk and a boat carry
   none. `Walk::stretch` ends the walk before a hidden tile no more, but where what lies there refuses
   the hero (water an object is visited from, D-46) and in the fair variant, whose world holds only
   a guess of such a tile.

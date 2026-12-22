@@ -621,7 +621,9 @@ impl Walk {
     /// the kept plan dropped and the end; else each node's step goes on: the destination's cost less the step's (at least
     /// 0), the hero no longer at its first step, the node's cost the one it stands on; the last
     /// step ends the walk; at a place with 100 points or more left and no must-go the destination
-    /// again ([`Self::replan`]).
+    /// again ([`Self::replan`]). An event on the way ends the engine's move short of the stretch's
+    /// end; the original's step fires it and the walk goes on from its tile (0x4816A5..0x481746: no
+    /// out flag), so the walk goes on from the node the hero stands on.
     fn moved(
         &mut self,
         ctx: &mut Ctx<'_>,
@@ -658,6 +660,8 @@ impl Walk {
         if last {
             return Next::End;
         }
+        let stands = (self.next..=end).find(|&at| self.path[at].pos == hero.pos);
+        let end = stands.unwrap_or(end);
         for node in &self.path[self.next..=end] {
             let lowered = self
                 .destination

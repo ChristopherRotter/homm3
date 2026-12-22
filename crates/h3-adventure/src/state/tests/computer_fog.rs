@@ -9,8 +9,9 @@ use h3_heroes::HeroDetails;
 
 use super::*;
 use crate::command::{AdventureCommand, AdventureCommandError};
+use crate::setup::ObjectSetup;
 use crate::testing::{
-    FLYING, PEASANT, WATER_WALKING, hero_at, hero_details, hero_rules, hero_skills,
+    FLYING, PEASANT, WATER_WALKING, coasted, hero_at, hero_details, hero_rules, hero_skills,
     movement_rules_with, stream, walks_as_it_moved, world,
 };
 
@@ -194,6 +195,75 @@ fn what_lies_in_the_fog_is_met_as_on_an_explored_tile() {
     let attacked = moved(&mut guarded, &rules, &walker, &row(7)).unwrap();
     assert_ne!(attacked, AdventureOutcome::default());
     assert_eq!(guarded.hero(HERO).unwrap().pos, p(7, 0));
+}
+
+// covers: ADV-MOV-015, ADV-MOV-011, ADV-SEA-002, ADV-SEA-003, GAM-BAT-004
+#[test]
+fn boats_landings_events_and_heroes_in_the_fog_are_met_as_in_sight() {
+    // On hidden tiles, a computer's hero as on explored ones, a human's refused before the first:
+    // an empty boat boarded, a landing (none onto a coastal tile an event lies on), an event that
+    // fires and ends the walk on its tile, another player's hero met in a battle from the tile
+    // before.
+    let rules = rewards::rules(true);
+    let walker = store(None);
+    let event = |x: u16| {
+        let record = crate::RewardRecord {
+            resources: vec![(rewards::GOLD, 100)],
+            ..Default::default()
+        };
+        let holds = crate::Holds::Event(alloc::boxed::Box::new(EventSetup {
+            record,
+            colours: 1,
+            computer: true,
+            remove: true,
+        }));
+        draws::object(&rules, x, "t:event", holds)
+    };
+    let on = |row_of: &str, event: Option<ObjectSetup>, blue: u16, human: bool| {
+        let heroes = vec![
+            hero_at(1, 0, p(0, 0), &[PEASANT]),
+            hero_at(2, 1, p(blue, 0), &[PEASANT]),
+        ];
+        let mut setup = coasted(&[row_of], heroes);
+        setup.map.objects.extend(event);
+        setup.seats[0].human = human;
+        crate::testing::started(&rules, &setup).unwrap()
+    };
+    let unexplored = |step| Err(AdventureCommandError::Unexplored { step });
+    for human in [false, true] {
+        let mut shore = on("gggggggb~~~~~~~g", None, 15, human);
+        let boarded = moved(&mut shore, &rules, &walker, &row(7));
+        let sea = "gb~~~~~~gggggggg";
+        let mut sailor = on(sea, None, 15, human);
+        sailor.put_aboard(HERO, 0);
+        let landed = moved(&mut sailor, &rules, &walker, &row(8)[1..]);
+        let mut barred = on(sea, Some(event(8)), 15, human);
+        barred.put_aboard(HERO, 0);
+        let refused = moved(&mut barred, &rules, &walker, &row(8)[1..]);
+        assert_eq!(refused, unexplored(4));
+        let mut finder = on("gggggggggggggggg", Some(event(7)), 15, human);
+        let fired = moved(&mut finder, &rules, &walker, &row(9));
+        let mut foe = on("gggggggggggggggg", None, 8, human);
+        assert!(!foe.is_explored(RED, p(8, 0)));
+        let fought = moved(&mut foe, &rules, &walker, &row(8));
+        if human {
+            assert_eq!((boarded, landed), (unexplored(5), unexplored(4)));
+            assert_eq!((fired, fought), (unexplored(5), unexplored(5)));
+            continue;
+        }
+        let at = |state: &AdventureState| {
+            let hero = state.hero(HERO).unwrap();
+            (hero.pos, hero.boat)
+        };
+        assert!(boarded.is_ok() && landed.is_ok());
+        assert_eq!(at(&shore), (p(7, 0), Some(0)));
+        assert_eq!(at(&sailor), (p(8, 0), None));
+        let fired = fired.unwrap();
+        assert_eq!(fired.gains, vec![(rewards::GOLD, 100)]);
+        assert_eq!((fired.dropped, at(&finder)), (2, (p(7, 0), None)));
+        assert!(fought.unwrap().battle.is_some());
+        assert_eq!(at(&foe), (p(7, 0), None));
+    }
 }
 
 // covers: ADV-MOV-015, ADV-MOV-009, ADV-OBJ-004
