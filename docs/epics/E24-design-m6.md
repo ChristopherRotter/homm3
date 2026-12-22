@@ -4831,3 +4831,67 @@ dialog's and the town's bars 0x5D4EBF, the meeting's portraits 0x5B00DB). Only D
   as_it_waits_over_a_server`. Not recorded (no network game under Wine).
 
 **Sounds:** none of their own.
+
+## 6.61 The network meeting (M6 T9, read 2026-12-22)
+
+The review list's item 19 (the user, 2026-12-22: "build as the original"; 19:11: each player moves and
+gives **his own** hero's things only, on his own machine; no exploit). Read whole for it:
+`meeting_exchange_screen` 0x4AADF0, `swap_manager_create` 0x5AE500, `swap_manager_open` 0x5AE750's end
+(0x5AEA86), `swap_network_message` 0x5AEB00, `swap_network_sync` 0x5AFBF0, `swap_trade_show` 0x5AE430,
+`swap_button_click` 0x5B10D0, `swap_manager_proc` 0x5AFDF0's head and end (0x5AFE05 to 0x5AFFC8, 0x5B06C1
+to 0x5B0748), `swap_manager_close` 0x5AED20, `network_message`'s 1064 (0x4062A0), the four owner tests
+again, the chat edit's vtable 0x642350 with `swap_chat_send` 0x5AE370, `turn_timer_expired` 0x557AA0.
+Nothing recorded (no network game runs under Wine).
+
+### What the original does
+
+- **When:** a network game, the player in turn this machine's human (both flags), the visited hero's
+  owner another human (either flag: `player_id_is_human`), another colour. Then the visitor's machine
+  sends **1064** with both heroes' whole records to the visited's owner and opens its own exchange screen.
+  A **computer's hero**, or a dropped player's (the computer's at once, design-m8 §8.49): no message, the
+  screen of §6.19 on the one machine.
+- **The other machine:** its map or town listener copies both records into its game and opens the same
+  screen (the visitor on the left on both), or keeps the message while a dialog or the town screen runs,
+  which closes that (design-m8 §8.25, §8.28), and opens it then. So the visited hero's owner needs do
+  nothing: the screen comes up in the visitor's turn. `adventure_full_update` after its close.
+- **Who acts** (the manager's +0x5D, "this machine acts"; +0x5C "a trade of two humans"): **the visitor's
+  player at the opening**. The two big arrows between the armies show who, on both screens:
+  `trarrowr.pcx` (from the visitor to the visited) while the visitor's player acts, `trarrowl.pcx` while
+  the visited's does. **The button 302** (`trrecb.def` at (351, 189), 98 × 48, no hotkey, no hint, no
+  right-press text) is enabled on the acting machine alone: its click takes the action from this machine
+  and gives it to the other (message **1070**), which may give it back the same way, any number of times.
+  **It is a turn within the meeting, no consent**: neither player lets the other touch his hero, and
+  nothing waits for a yes; every move counts at once.
+- **What the acting player may do:** the owner tests of §6.19 with +0x5D before them (0x5AF374, 0x5AF529,
+  0x5AF763, 0x5AF8F8, 0x5AFA40, 0x5B0E94): only his own hero's stacks are selected and only its artifacts
+  picked up, so he gives and never takes, as with a computer ally. But an army's second click also asks
+  that the selected hero's owner is the player **in turn** (0x5AF46C, `current_player`): **the visited
+  hero's player, given the action, gives artifacts and cannot move a stack at all**, not even within his
+  own army (selected, nothing happens; the selected stack's dialog opens with Upgrade and Dismiss
+  disabled, `creature_dialog_run`): MCL-Q256. A portrait opens the own hero's screen for the acting player
+  alone (0x5B00C4); the visited's shows as on another player's turn (design-m8 §8.25).
+- **What the other may do meanwhile:** look (the boxes, the held dialogs, his worn combinations' question:
+  its yes changes his machine's copy alone), turn either backpack by its arrows (his own copy), chat, OK.
+- **What each sees:** after **every press** of the acting machine (a portrait's hero screen at its close,
+  each backpack arrow) `swap_network_sync` sends both whole records (**1066**); the other copies them over
+  its own and draws the backpacks and the screen again. So each move shows at once, an artifact on the
+  acting player's cursor as gone from where it was, and a backpack turned by the acting player turns on
+  the other's screen and in the ally's hero itself.
+- **The chat** in every game (the edit 300 and the text 301 exist always): Tab opens the edit over the
+  status line as on the map, the same keys and whispers (design-m8 §8.29) without the single game's
+  codes (0x5AE370: `chat_send` alone); the screen chat's lines show in the text (325, 250, 148 × 306),
+  bottom up, up to 20, 20 s each, between the two armies; the hover writes nothing while the edit is open.
+- **OK** (30720, Enter): the visitor's player's sends **1065** and closes; the other's screen then ends
+  by it (kept while a dialog of its own is open, which it closes). **The other player's OK closes his own
+  screen alone, nothing sent** (0x5B12E1: the player in turn is not this machine's): the visitor's stays
+  open and, had the other the action, without it for good: only OK is left there (MCL-Q257).
+- **An artifact on the cursor at the close** goes to the visitor on the machine it is on (§6.18). The other
+  machine's copy never gets it: held by the visited's player as the visitor's OK comes, or passed over
+  with the button while held, it is lost from the game or doubled (the records of one machine written
+  over the other's). A slip that corrupts the state.
+- **The turn's time** is the visitor's player's and runs on whoever acts; at its end his machine (the
+  player in turn's alone, 0x557AAE) sends 1065 and leaves, no box over it but the expiry's after.
+- **A lost connection** (1014): the other hero's owner dropped, the screen ends on this machine as by OK
+  (the visitor's machine sends 1065 first); another player's drop only its chat line.
+- **Bugs besides:** 1070 handled under an open dialog draws the whole screen over it; a combination
+  assembled by the player who does not act stays on his machine.
