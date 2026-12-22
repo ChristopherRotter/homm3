@@ -198,10 +198,21 @@ pub struct Remote {
 /// Where and how a seat was dialed (E24 M8 T5c2, *provisional*): the address, the hello's name
 /// and the pins file, owned for a later re-join.
 #[derive(Debug, Clone)]
-struct Redial {
-    address: String,
-    name: String,
-    pins: PathBuf,
+pub(crate) struct Redial {
+    pub(crate) address: String,
+    pub(crate) name: String,
+    pub(crate) pins: PathBuf,
+}
+
+impl Redial {
+    /// Dialed at `address`, the hello's name `name`, the servers' keys in `pins`.
+    pub(crate) fn of(address: &str, name: &str, pins: &Path) -> Self {
+        Self {
+            address: address.to_owned(),
+            name: name.to_owned(),
+            pins: pins.to_owned(),
+        }
+    }
 }
 
 /// The adapter's clock at a ping's send (MCL-Q106 (b): the round trip is the adapter's, never the
@@ -210,7 +221,7 @@ struct Redial {
     clippy::disallowed_types,
     reason = "an adapter's measurement: a ping's round trip (clippy.toml forbids a clock in logic)"
 )]
-type Sent = std::time::Instant;
+pub(crate) type Sent = std::time::Instant;
 
 impl Remote {
     /// Dials `dial`'s address, checks the welcome (pinning the server's key at a first contact),
@@ -223,18 +234,31 @@ impl Remote {
     /// goodbye or went silent for [`SILENCE`]; a `GameJoined` of another seat; the record does not
     /// read.
     pub fn join(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<Self, String> {
-        let (connection, joined) = open(dial, lines)?;
+        let (connection, mut joined) = open(dial, lines)?;
         let last = joined.last.unwrap_or(0);
         let missed = fetch(&connection, last.saturating_add(1), 0)?;
-        let token = joined.token.or_else(|| dial.token.map(str::to_owned));
-        Ok(Self {
+        joined.token = joined.token.or_else(|| dial.token.map(str::to_owned));
+        let redial = Redial::of(dial.address, dial.name, dial.pins);
+        Ok(Self::begun(connection, joined, missed, redial))
+    }
+
+    /// The seat `joined` over `connection`, which has told it what follows its `GameJoined`; what it
+    /// `missed` before is told first. A game begun from its setup (E24 M8 T7b3, [`crate::setup`])
+    /// starts with its `GameJoined`: nothing was missed.
+    pub(crate) fn begun(
+        connection: Connection,
+        joined: Joined,
+        missed: Vec<ServerMessage>,
+        redial: Redial,
+    ) -> Self {
+        Self {
             connection: Some(connection),
             game: joined.game,
             player: PlayerId::new(joined.player),
-            token,
+            token: joined.token,
             manifest: joined.manifest,
             clock: joined.clock,
-            seq: Cell::new(last),
+            seq: Cell::new(joined.last.unwrap_or(0)),
             told: Cell::new(0),
             pending: RefCell::new(missed.into()),
             battle: RefCell::new(Vec::new()),
@@ -246,14 +270,10 @@ impl Remote {
             pinged: RefCell::new(Vec::new()),
             quiet: Cell::new(Sent::now()),
             keep_alive: Cell::new(KEEP_ALIVE),
-            redial: Redial {
-                address: dial.address.to_owned(),
-                name: dial.name.to_owned(),
-                pins: dial.pins.to_owned(),
-            },
+            redial,
             drop: None,
             quick: None,
-        })
+        }
     }
 
     /// The connection planned to drop once the seat's view shows `day` (E24 M8 T4c; in a window
@@ -876,13 +896,77 @@ impl Host for Remote {
 }
 
 /// What a join gave the seat (`GameJoined`), and its game's clock as the lobby listed it.
-struct Joined {
-    game: u32,
-    player: u8,
-    token: Option<String>,
-    manifest: GameManifest,
-    last: Option<u32>,
-    clock: Option<OfferClock>,
+pub(crate) struct Joined {
+    pub(crate) game: u32,
+    pub(crate) player: u8,
+    pub(crate) token: Option<String>,
+    pub(crate) manifest: GameManifest,
+    pub(crate) last: Option<u32>,
+    pub(crate) clock: Option<OfferClock>,
+}
+
+/// A dial until the server's welcome held (E24 M8 T4a; apart since T7b3, the setup's link dials so
+/// too: [`crate::setup`]).
+#[derive(Debug)]
+pub(crate) struct Greeting {
+    client: Client,
+    address: String,
+    pins: PathBuf,
+}
+
+impl Greeting {
+    /// Dials `redial`'s address on the connection's own thread, the hello queued: the greeting and
+    /// the connection. Nothing is waited for.
+    ///
+    /// # Errors
+    /// The pins file does not read; the OS gives no nonce.
+    pub(crate) fn dial(redial: &Redial) -> Result<(Self, Connection), String> {
+        let Redial {
+            address,
+            name,
+            pins,
+        } = redial;
+        let known = read_pins(pins)?;
+        let client = Client::new(address, net::nonce()?, known.key(address));
+        let connection = Connection::open(address, net::os_roots);
+        connection.send(client.hello(PROGRAM, name));
+        let greeting = Self {
+            client,
+            address: address.clone(),
+            pins: pins.clone(),
+        };
+        Ok((greeting, connection))
+    }
+
+    /// `message`, come before the welcome held: whether it was the welcome, its checks passed and
+    /// the server's key pinned at a first contact. What happened goes to `lines`.
+    ///
+    /// # Errors
+    /// The welcome's checks failed or its key does not pin; a goodbye or a refusal in its place.
+    pub(crate) fn hear(
+        &mut self,
+        message: ServerMessage,
+        lines: &mut Vec<String>,
+    ) -> Result<bool, String> {
+        let notes = (self.client.receive(message, net::verify)).map_err(|f| f.to_string())?;
+        let mut welcomed = false;
+        for note in notes {
+            match note {
+                Note::Pinned(key) => {
+                    pin(&self.pins, &self.address, key)?;
+                    lines.push(format!("pinned the server's key {}", hex(&key)));
+                }
+                Note::Welcomed(server) => {
+                    lines.push(format!("welcomed by {}", printable(&server)));
+                    welcomed = true;
+                }
+                Note::Goodbye(reason) => return Err(format!("goodbye: {reason:?}")),
+                Note::Refused(reason) => return Err(format!("refused: {reason:?}")),
+                _ => {}
+            }
+        }
+        Ok(welcomed)
+    }
 }
 
 /// Dials `dial`'s address, checks the welcome (pinning the server's key at a first contact),
@@ -892,10 +976,8 @@ struct Joined {
 /// # Errors
 /// As [`Remote::join`]'s, the record's apart.
 fn open(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(Connection, Joined), String> {
-    let pins = read_pins(dial.pins)?;
-    let mut client = Client::new(dial.address, net::nonce()?, pins.key(dial.address));
-    let connection = Connection::open(dial.address, net::os_roots);
-    connection.send(client.hello(PROGRAM, dial.name));
+    let redial = Redial::of(dial.address, dial.name, dial.pins);
+    let (mut greeting, connection) = Greeting::dial(&redial)?;
     let mut welcomed = false;
     // The lobby's list's and its ask's sequence numbers, which their answers echo.
     let (list, seq) = (1, 2);
@@ -908,22 +990,9 @@ fn open(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(Connection, Joined)
             Some(Incoming::Message(message)) => *message,
         };
         if !welcomed {
-            let notes = (client.receive(message, net::verify)).map_err(|f| f.to_string())?;
-            for note in notes {
-                match note {
-                    Note::Pinned(key) => {
-                        pin(dial.pins, dial.address, key)?;
-                        lines.push(format!("pinned the server's key {}", hex(&key)));
-                    }
-                    Note::Welcomed(server) => {
-                        lines.push(format!("welcomed by {}", printable(&server)));
-                        connection.send(ClientMessage::ListGames { seq: list });
-                        welcomed = true;
-                    }
-                    Note::Goodbye(reason) => return Err(format!("goodbye: {reason:?}")),
-                    Note::Refused(reason) => return Err(format!("refused: {reason:?}")),
-                    _ => {}
-                }
+            welcomed = greeting.hear(message, lines)?;
+            if welcomed {
+                connection.send(ClientMessage::ListGames { seq: list });
             }
             continue;
         }
@@ -1008,7 +1077,7 @@ fn listed(
 }
 
 /// A game's turns as the report names them (E24 M8 T5c1).
-fn turns(clock: Option<OfferClock>) -> String {
+pub(crate) fn turns(clock: Option<OfferClock>) -> String {
     match clock.map(|c| c.turn_ms) {
         None => "not listed".to_owned(),
         Some(None) => "unlimited".to_owned(),

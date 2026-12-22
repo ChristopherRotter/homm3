@@ -3026,7 +3026,8 @@ class here, so checked: §8.40's table, "not validated").
 file checked at Begin), MCL-Q114 (a) (the host's role passed on), T7b cut in three (T7b1 this,
 T7b2 Begin, T7b3 the headless client), built now as `cross-lane` server with the user's consent,
 the server lane reviewing the pull request. Names and bounds below are *provisional* (the agent's,
-for the server lane's review); the original's look is T7c's and T7d's.
+for the server lane's review); the original's look is T7c's and T7d's. **Changed at T9** (v152:
+the records by slot, the colours, the heroes, the reset): §8.51, "fs2".
 
 - **The game in setup.** An id from the lobby's one space, counted in `games` and
   `games_per_origin` as a whole game's creation is; listed in `ServerMessage::Games`' new
@@ -3216,3 +3217,186 @@ given for T7b, the server lane reviewing the pull request). Names and bounds are
   wait in its inbox.
 - **Left:** the random map's choices and its wait (1082, GENRLTXT 731) with E14's generator in the
   shell; the headless client, T7b3.
+
+### 8.45 The client's setup link and the headless client (M8 T7b3, 2026-12-22)
+
+The client's side of §8.42 to §8.44, on protocol v152 (§8.51): one connection from the dial to the
+begun game's seat, on which the shell's stage 2 (T7c), its network scenario screen (T7d), Begin into
+play (T7e) and `h3-map-view connect`'s new ways stand. Names, paces and flags are *provisional*.
+
+- **The link** (`h3_map_client::setup::Link`): **polled, never waited for** (`poll` each frame; `wait`
+  is a headless caller's). It asks (the lobby's list, a setup opened or joined, the host's list,
+  selection, colours, look, options and panel, a record's change, a line, Begin, leaving) and tells
+  what came as `Event`s in order; what it knows is read whenever drawn (`lobby`, `view`, `list`,
+  `listed`, `heroes`, `slot`, `colour`, `is_host`, `uploaded`). The dial, the welcome's checks and the
+  pins are the seat's (`remote::Greeting`, shared with `Remote::join`).
+- **A refusal is told with its request.** The wire's `Refused` names none, so the link keeps what it
+  sent: the server answers in order, an accepted request by a state. A state that shows nothing new
+  was told this client alone (v152) and answers its first request; one that does answers the first
+  whose change it is the first to show; a refusal is the first request's that may be refused so
+  (`setup::ask`). Begin's answer comes on another way inside the server, so Begin waits until every
+  request before it is answered. A list or selection in several messages is refused once.
+  `NoUpload` is dropped: it answers a piece under way when the server ended the upload.
+- **The pace.** The server closes a connection past 20 messages a second; the link sends six at
+  once, then ten a second, a keep-alive after a minute's quiet. The host's list goes behind its
+  other requests, a selection as soon as its own entry went. The 159 shipped maps are 69 messages,
+  so **about seven seconds** until a guest has the whole list (`listed`; the original's guests wait
+  for theirs too, 1025).
+- **Pieces** fit `DEFAULT_MAX_CLIENT_FRAME`: the welcome does not say the server's own `max_frame`, so
+  one set below 4 KiB would close a host's connection.
+- **The file** goes up sixteen pieces ahead of the socket (`net::Connection::sent`, new, counts the
+  messages written), so `uploaded` is what left, and an upload the server ends stops there.
+- **The seat:** at `GameJoined` the connection becomes a `Remote` (`Remote::begun`: nothing missed, the
+  frames after it told as after a join; the clock the setup's duration with the rules' other times),
+  which a drop re-takes by its token as any.
+- **A connection that ends:** leaving a setup, or the lobby's time over, dials again for the lobby by
+  itself; any other goodbye, a loss or a minute's silence is the link's end until `again`.
+- **The conversions** (`setup::convert`) between `h3-view`'s rows and the wire's. `scenario::Entry` has
+  its `levels` now, which the wire tells and no screen shows. Begin refuses a map whose summary the
+  server reads otherwise (§8.43), and the two workspaces share no reading: each checks its own
+  against `crates/h3-server/shipped-summaries.txt` (a hash per shipped map of its summary, texts to
+  200 characters) where the original data are staged, the server in its `original_data` example, the
+  client in its tests. All 159 agree. A change of `MapSummary`'s shape needs the file printed again
+  (`original_data --print-summaries`).
+- **`connect --host <name> --map <file>`** (`setup::headless`; `--rules`, else the server's first;
+  `--colour`, `--difficulty`, `--duration <minutes>|unlimited`, `--begin-when <n>`, 2 by default) and
+  **`connect --join <id or name>`**, both with `--name`, `--town`, `--hero <type>`, `--bonus` and
+  `--say <line>`; every arrival, leaving, choice, line and refusal a line of the report, then the
+  seat plays on by the command's other flags. The host shows the advanced options, so that the
+  server gives a guest the first colour free and moves nobody else, and begins once enough slots
+  hold a colour and nothing came for a second. A refused choice is reported and the setup goes on; a
+  guest left as the host has no map and ends. With `--host`, `--map` is the map's file, not the
+  window's folder.
+- **The runner** `clients/map/games/setup.online.sh`: Ann hosts Judgement Day on a local server under
+  its own limits, Bob joins by the name, sets the one town the map gives and a bonus, a line each way,
+  Begin, both play to day 2; the journal holds the setup's choices, and both records are `h3-server
+  record`'s of the journal's commands, byte for byte (a game without a clock: a timed one's record
+  holds `GameClock`s that no replay has).
+- **For T7c and T7d:** a guest's `Heroes` may come one poll before the state with their selection; the
+  server does not echo a line to its sender.
+- **Left:** the list's pieces outside the message rate, as an upload's are, would show a guest the
+  whole list at once (the server lane's to weigh); an account's login on the link (E28).
+- **Sounds:** none (no screen).
+
+### 8.51 The closure's fixes (M8 T9, 2026-12-22)
+
+#### fs1: a host's map on the server (review R2)
+
+- **A stored map is named by its SHA-256** (R2-1; `whole::host::Key`, `sha2`, which `ed25519-dalek`
+  already takes). The content hash that named it (`map_content_hash`) is FNV-1a over 64 bits: 24
+  chosen bytes in a gzip header's extra field give one map file another's hash, computed in half a
+  second by a lattice's reduction (the test holds such a pair), and an upload of it replaced the
+  file a live game's journal named. The journal's first line now names the map as `sha256:` and 64
+  hex digits, the file is `<data>/maps/<digits>.h3m`: **the whole journal's format 3**. A journal
+  of format 2 still reads, its map by the content hash under its old name, where no upload writes
+  any more. The wire, the replays and `MapRef` keep the content hash (no protocol change).
+- **A restore checks the start** (R2-1): the rebuilt game's state hash against the one the journal's
+  first line holds, before the re-run, for every whole game: a journal short of its first checkpoint
+  (250 commands) went on as another game before.
+- **A map is judged as the game it then is** (R2-8): its seeds are drawn at the acceptance and kept
+  in the offer, which is that one game's; its computers' colours are set for the judging too. A
+  stored map is read without starting a game of its own: the re-run starts the journal's. An
+  operator's `[[map]]` is still checked at the seed 0 alone; a game of it that does not start at its
+  own seed is told in the log now.
+- **The import's cost** (R2-2): before the import, a map with more heroes and prisoners than the
+  ruleset has hero types (no game starts with one type twice) or with more than 256 towns (the
+  original holds 48) is `MapCannotStart`. Bounded on the server, the import unchanged (the
+  product's own cost read, not measured). The other kinds measured, 40 000 objects of one kind each
+  on a tile of its own, the whole acceptance in a debug build: under 2 s, but the random dwellings
+  (15 s, growing with their count) and the Subterranean Gates (8 s, growing with its square); two
+  typed objects on one tile are refused early.
+- **Texts** (R2-3): a game keeps each text as far as it is ever told (`cut_text`, 4 KiB), once: the
+  session's `Teller` reads the offer's `Arc<MapPictures>` in place of a clone. `host_map_bytes`'
+  default is 4 MiB (was 16; the largest shipped map inflates to 525 124 bytes).
+- **An upload's pace** (R2-4): each piece costs a whole `max_frame` at `host_map_upload_rate`,
+  whatever it holds, so a file in one-byte pieces reads no faster than full frames. The
+  configuration's check that the largest file fits `host_map_upload_ms` counts so (346 frames of 4
+  KiB for 1 MiB: 1.4 s at the default rate).
+- **Idle uploads** (R2-5): `[limits] host_map_piece_ms` (10 s): an upload that brings no piece within
+  it ends (`UploadExpired`). An upload's end without a game leaves the lobby's deadline as it was
+  (as a refused join). An address with an upload still judged keeps its entry, so its next
+  connection has no second place.
+- **Only what is known to be unnamed goes** (R2-6): a directory or a journal that does not read, or
+  that names its map as no version of this server does, keeps every stored map until a start at
+  which all read. A first line that is no journal's names none.
+- **Leftovers** (R2-7): a failed `replace_bytes` removes its `.part`; the start's sweep removes a
+  crash's in `maps/`; a new `maps/` is synced into the data directory.
+- **The archive's bytes** (R2-9): `[limits] replay_maps_bytes` (1 GiB, the listed and the closed
+  each): beyond, the oldest replays lose the map beside them and stay. `void/` has no bound: the
+  operator's.
+- *Provisional:* 256 towns, 4 MiB, 10 s, 1 GiB.
+- Sounds: none (no screen).
+
+#### fs2: the setup phase and the session, server side
+
+`cross-lane` server by the user's consent of 2026-12-22, **protocol v152** (one version for all of
+it). The original's parts read again in the exe for this: `scenario_players_init` 0x584C40 (its
+network branch 0x584D9A), `scenario_new_player` 0x589FA0 (from 0x58A0E9), `scenario_select` 0x585500
+(0x585774 to 0x58579B). Names and bounds *provisional*.
+
+- **A slot's own record** (R7-3): the original's 1039 holds eight human records and eight computer
+  ones, so `SetupSlot::record` is the player's and goes with it when its colour changes, and
+  `SetupView::computers` holds the computers' by colour, each a colour's while no slot has it
+  (`SetupView::record(colour)` is what a row shows; until v151 one record a colour, so a taker
+  inherited what was chosen for the colour, and a leaver's choices stayed the computer's). A
+  leaving slot takes its record with it.
+- **Every colour in one request** (R7-6 (3)): `SetupColours { colours }`, the eight slots' in their
+  order, judged whole (an empty slot's, a colour no human may play, one twice: `BadChoice`), in
+  place of `SetupColour`: the flag's press passes a colour on or exchanges two at once
+  (`hot_seat_colour_cycle` 0x577AE0, the client's to work out). A slot whose colour changes has its
+  town and hero Random; its bonus and handicap stay. A joiner the host's request did not know of
+  yet loses its colour by it (the request says none for its slot): the host sees it and asks again.
+- **The server gives the colours** as the original's host does: at a selection, each colour a human
+  may play, in colour order, to the next held slot (`Setup::seat`); at a join the same while the
+  advanced options are hidden, and while the host shows them (`setup::ADVANCED`, the panel 2) the
+  first such colour nobody holds to the new slot alone. *Ours:* a join that seats everyone anew
+  takes the town and hero of those it moves back to Random (the original leaves them: a town its new
+  colour may not take would reach Begin).
+- **What a selection resets:** every record's town and hero, all sixteen; the bonuses and handicaps
+  stay (until v151 they went too, a guess). Without a selection (a new list, the host's leaving,
+  `SetupSelect { entry: None }`: a filter no map fits) no slot has a colour.
+- **The heroes out of the state** (R7-7): `ServerMessage::SetupHeroes { first, heroes }`, to the
+  other slots at a selection and at each further piece, to a joiner whole after the list; and **a
+  request that changes nothing of the state is answered to its sender alone** (`Setup::handle`
+  compares the state before and after: so a list's or the heroes' later piece too, whose content the
+  others had). A state is then under 3 KB with every slot held and its name at its bound (tested),
+  at most eight a request; with the largest heroes it was about 110 KB each (the review's
+  arithmetic).
+- **The list** (R7-6 (1)): `last` in `SetupMaps` and `SetupList` (the original's 1025, which ends
+  the guest's wait, GENRLTXT 510: the host's word); `SetupLook` (the sort's `key` 0 to 5 and
+  direction, 1031; the one size shown, 1032; the top row, 1027), the host's request and
+  `SetupView::look`. The list stays as it was sent and a selection an index into it: each client
+  sorts and filters its own copy. A new list sets the top row to 0.
+- **A begun game's row** (R7-6 (2)): `MapGameInfo::setup` (`BegunSetup`: the setup's name, its host's
+  name, the slots seated at Begin), as the original's list keeps a closed session; in the journal's
+  first line too (additive: its format unchanged by it), so a restart lists it. The count stays as at Begin.
+- **Not carried: a network game from a save** (R7-6 (4); 1024's load mode): the server restores its
+  games from its own journals, and their seats are re-taken.
+- **A join behind the judged file** (R7-1): the whole game's session answers `JoinSetup` with
+  `NoSuchGame`, so its connection leaves the game's binding at that refusal, as after any refused
+  join.
+- **Begin's refusals** (R7-4) all come from the setup first, in the original's order; what its upload
+  says of the file (`UploadOpen`, no byte, too large, no place left) is told last
+  (`ToGame::Begin::file`). A second `SetupBegin` while it begins is `SetupBeginning`.
+- **Stage 2's minute** (R7-5): a connection in no game is still closed after `lobby_timeout_ms`
+  (60 s), but each `ListGames` puts that off, to at most `[limits] lobby_listing_ms` (an hour) since
+  its welcome or since it left its last game. It holds a place of its address's connections
+  meanwhile, as one that dials again would. A refused join puts nothing off, as before.
+- **The first duration** (R7-10) is the rules' (`turn_minutes`, unlimited without), as the first
+  difficulty is; the host may choose any of the server's.
+- **A chat's bound** (R5-5): `[limits] lines_per_second` (3) a connection, kept by its task, in setup
+  and in play: one beyond is `Refused { TooManyLines }` and the game never has it.
+- **In play:** a Quick Combat setting sent during a level-up no longer gives the level-up its time
+  again (R6-3: `Timers::sync`); a turn that ran out tells no `GameTurn` for what is left of it, after
+  its battle too, since the system answers it in the same step (R6-6); what the host plays for a side
+  in a hidden battle gives that side's chess clock no increment (R6-8: a journal written before
+  restores with a few seconds less on an open battle's clocks); of two special grounds on one
+  anchor each is told with its own picture, in a view, a reveal and Expert View Earth, by the tiles
+  it lies on (R3-4: the client's `sighted_told` must then count both as in view).
+- **The test client's `begin_setup`** (R7-2) reads past the setup's other messages to the server's
+  answer and hands them back.
+- **For the review list:** in a setup a name is its player's word, an account's too, and a host
+  cannot empty a slot (R7-9: an address may hold as many slots as it has connections, 8; a bound
+  below would refuse a household); a game begun from a setup takes no spectators and its replay
+  is never listed (R7-10); the turn's duration has no ceiling from the operator but
+  `setup_durations`.

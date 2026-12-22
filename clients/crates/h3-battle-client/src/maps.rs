@@ -121,6 +121,7 @@ pub fn entry(file: String, map: &RawMap, rules: &GameRuleset) -> Entry {
         name: decode_1252(header.name.as_bytes()),
         description: decode_1252(header.description.as_bytes()),
         size: header.size,
+        levels: if header.two_levels { 2 } else { 1 },
         difficulty: header.difficulty,
         victory,
         standard,
