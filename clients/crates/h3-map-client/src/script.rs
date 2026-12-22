@@ -184,6 +184,9 @@ pub fn play<H: Host>(hot: &mut Seats<H>, lines: &[Line]) -> Result<Played, Strin
 pub struct Run {
     played: Played,
     seat: Option<GameSeat>,
+    /// How often the host's messages had begun anew when the seat was made ([`Seats::renewed`],
+    /// E24 M8 T8a): one made before the last is of no battle held.
+    renewed: u32,
 }
 
 impl Run {
@@ -222,11 +225,11 @@ impl Run {
         // command or the server's computer begins it.
         if line.step.battle() && self.seat.is_none() && hot.fighting().is_none() {
             waited(hot, |hot| hot.fighting().is_some()).map_err(&at)?;
-            held(hot, &mut self.seat, &mut self.played)?;
+            self.held(hot)?;
         }
-        let played = &mut self.played;
+        let (played, renewed) = (&mut self.played, &mut self.renewed);
         let outcome = match (&line.step, self.seat.as_mut()) {
-            (Step::Auto(_), Some(seat)) => auto(hot, seat, player, played),
+            (Step::Auto(_), Some(seat)) => auto(hot, (seat, renewed), player, played),
             (Step::Command(_, EngineCommand::Battle(command)), Some(seat)) => {
                 let command = h3_protocol::map::command(*command);
                 fought(hot, seat, player, command, played)
@@ -239,7 +242,7 @@ impl Run {
         }
         .map_err(&at)?;
         self.played.lines.push(at(outcome));
-        held(hot, &mut self.seat, &mut self.played)
+        self.held(hot)
     }
 
     /// `player`'s battle held fought to its end by the plain player (E24 M8 T4b, *provisional*:
@@ -254,7 +257,7 @@ impl Run {
     pub fn fight<H: Host>(&mut self, hot: &mut Seats<H>, player: PlayerId) -> Result<(), String> {
         let colour = hot.seat(player).map_or(player.raw(), |s| s.colour);
         for _ in 0..PASSES {
-            held(hot, &mut self.seat, &mut self.played)?;
+            self.held(hot)?;
             let Some(seat) = self.seat.as_mut() else {
                 return Ok(());
             };
@@ -394,25 +397,33 @@ fn waited<H: Host>(hot: &mut Seats<H>, until: impl Fn(&Seats<H>) -> bool) -> Res
     Err(format!("still waiting after {PASSES} frames"))
 }
 
-/// The battle's seat after a line: made for a battle the host began holding, brought to its
-/// human's next turn (its question, or its end); at its end the battle handed back and a line for
-/// it.
-///
-/// # Errors
-/// [`Seats::serve`]'s; the battle waits past [`PASSES`] passes.
-fn held<H: Host>(
-    hot: &mut Seats<H>,
-    seat: &mut Option<GameSeat>,
-    played: &mut Played,
-) -> Result<(), String> {
-    if seat.is_none() && hot.fighting().is_some() {
-        *seat = hot.battle();
-    }
-    let Some(battle) = seat.as_mut() else {
-        return Ok(());
-    };
-    ready(hot, battle, played)?;
-    if battle.over() {
+impl Run {
+    /// The battle's seat after a line: made for a battle the host began holding, brought to its
+    /// human's next turn (its question, or its end); at its end the battle handed back and a line
+    /// for it. Since E24 M8 T8a made again where the host's messages began anew under it (a
+    /// server's restart, a record cut while the seat was away), of the battle open then.
+    ///
+    /// # Errors
+    /// [`Seats::serve`]'s; the battle waits past [`PASSES`] passes.
+    fn held<H: Host>(&mut self, hot: &mut Seats<H>) -> Result<(), String> {
+        loop {
+            if self.renewed != hot.renewed() {
+                (self.renewed, self.seat) = (hot.renewed(), None);
+            }
+            if self.seat.is_none() && hot.fighting().is_some() {
+                self.seat = hot.battle();
+            }
+            let Some(battle) = self.seat.as_mut() else {
+                return Ok(());
+            };
+            ready(hot, battle, &mut self.played)?;
+            if self.renewed == hot.renewed() {
+                break;
+            }
+        }
+        let Some(battle) = self.seat.as_ref().filter(|b| b.over()) else {
+            return Ok(());
+        };
         let result = battle
             .record()
             .and_then(|r| {
@@ -422,7 +433,7 @@ fn held<H: Host>(
                 })
             })
             .map_or_else(|| "no result".into(), outcome);
-        played.battles += 1;
+        self.played.battles += 1;
         let next = hot.returned();
         // Over the wire whose turn runs next depends on what came by now (E24 M8 T4b): untold.
         let next = match next {
@@ -430,12 +441,10 @@ fn held<H: Host>(
             None => "; no human's turn runs".into(),
             Some(_) => format!("; {}", crate::play::in_turn(hot)),
         };
-        played
-            .lines
-            .push(format!("the battle ends: {result}{next}"));
-        *seat = None;
+        (self.played.lines).push(format!("the battle ends: {result}{next}"));
+        self.seat = None;
+        Ok(())
     }
-    Ok(())
 }
 
 /// A battle's result in words.
@@ -455,8 +464,9 @@ fn outcome(result: Outcome) -> String {
     }
 }
 
-/// Host passes until the battle's `seat` has its human's turn, a question, or its end; the
-/// engine's refusals among them counted.
+/// Host passes until the battle's `seat` has its human's turn, a question, or its end, or the
+/// host's messages began anew under it (E24 M8 T8a); the engine's refusals among them counted. A
+/// drop planned inside a battle is made here ([`Seats::battle_dropped`]).
 ///
 /// # Errors
 /// [`Seats::serve`]'s; past [`PASSES`] passes.
@@ -465,10 +475,13 @@ fn ready<H: Host>(
     seat: &mut GameSeat,
     played: &mut Played,
 ) -> Result<(), String> {
+    let renewed = hot.renewed();
     for _ in 0..PASSES {
+        hot.battle_dropped(&mut played.lines)?;
         played.refused += hot.serve(seat)?.len();
         let grew = seat.poll(0)?;
-        if seat.over() || seat.question().is_some() || seat.turn().is_some() {
+        let shows = seat.over() || seat.question().is_some() || seat.turn().is_some();
+        if shows || hot.renewed() != renewed {
             return Ok(());
         }
         // Over the wire the other side's turns come of their own accord (E24 M8 T4b); a pass that
@@ -643,7 +656,7 @@ fn fought<H: Host>(
 /// host's errors; the battle still runs after [`PASSES`] passes.
 fn auto<H: Host>(
     hot: &mut Seats<H>,
-    seat: &mut GameSeat,
+    (seat, renewed): (&mut GameSeat, &mut u32),
     player: PlayerId,
     played: &mut Played,
 ) -> Result<String, String> {
@@ -652,7 +665,18 @@ fn auto<H: Host>(
     }
     let mut turns = 0_usize;
     for _ in 0..PASSES {
+        hot.battle_dropped(&mut played.lines)?;
         played.refused += hot.serve(seat)?.len();
+        // Told anew (E24 M8 T8a, [`Run::held`]): the seat of the battle open now, none once it is
+        // over.
+        if *renewed != hot.renewed() {
+            let open = (hot.fighting() == Some(player)).then(|| hot.battle());
+            let Some(next) = open.flatten() else {
+                played.accepted += turns;
+                return Ok(format!("Auto Combat: {turns} turns, the battle over since"));
+            };
+            (*renewed, *seat) = (hot.renewed(), next);
+        }
         let grew = seat.poll(0)?;
         if seat.over() {
             played.accepted += turns;

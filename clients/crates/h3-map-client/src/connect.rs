@@ -28,6 +28,8 @@
 //! Since E24 M8 T8a (design-m8 §8.50) a connection lost by itself is dialed again until the seat is
 //! back, whatever plays it, what happened told in the report; a session without a window gives up
 //! after five minutes. `--lose <day>` closes it at a day (the ordinary loss, a runner's).
+//! `--drop-battle <day>` drops and re-takes the seat inside its first battle from that day on, once a
+//! command of its own was answered there.
 //!
 //! *Provisional* (T4a to T5a, agent decisions): the flags, the plain player (a test's player), the
 //! day limit (the session ends once its view's day is past it, its turn or not), the drop's moment
@@ -95,6 +97,8 @@ pub struct Options {
     /// The day its view reaches when it drops its connection and re-takes the seat by its token
     /// (E24 M8 T4c).
     pub drop: Option<u32>,
+    /// The day from which the same is done inside a battle of its (E24 M8 T8a, `--drop-battle`).
+    pub drop_battle: Option<u32>,
     /// The day its view reaches when its connection is closed under it (E24 M8 T8a, `--lose`): the
     /// ordinary loss, dialed again.
     pub lose: Option<u32>,
@@ -110,7 +114,7 @@ pub struct Options {
 impl Options {
     /// Parses `<ws://… | wss://…> (--upload <map.h3m> --rules <id> | --offer <id> | --game <id>)
     /// --player <index> [--computer <index>]… [--token <t>] [--name <display>] [--pins <file>]
-    /// [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>] [--lose <day>]
+    /// [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>] [--drop-battle <day>] [--lose <day>]
     /// [--record <file>] [--quick-combat <day>] [--window [--install <dir>] [--map <dir>] [--keys <file>] [--scale <n>] [--mute] [--bugs
     /// fixed|original] [--check <s> | --measure <s>] [--drawn-cursor] [--pressed]]`.
     ///
@@ -122,7 +126,7 @@ impl Options {
             (false, None, None, None, None);
         let (mut mute, mut bugs, mut run, mut drawn_cursor, mut windowed) =
             (false, Bugs::Fixed, None, false, false);
-        let (mut pressed, mut quick_combat, mut lose) = (false, None, None);
+        let (mut pressed, mut quick_combat, mut lose, mut drop_battle) = (false, None, None, None);
         let (mut address, mut upload, mut rules, mut offer, mut game) =
             (None, None, None, None, None);
         let (mut player, mut token, mut name, mut pins, mut packs, mut days) =
@@ -161,6 +165,7 @@ impl Options {
                 "--packs" => packs = Some(PathBuf::from(value()?)),
                 "--days" => days = Some(number(value()?)?),
                 "--drop" => drop = Some(number(value()?)?),
+                "--drop-battle" => drop_battle = Some(number(value()?)?),
                 "--lose" => lose = Some(number(value()?)?),
                 "--record" => record = Some(PathBuf::from(value()?)),
                 "--quick-combat" => quick_combat = Some(number(value()?)?),
@@ -235,6 +240,7 @@ impl Options {
             days,
             script,
             drop,
+            drop_battle,
             lose,
             record,
             quick_combat,
@@ -337,6 +343,7 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
     let mut remote = Remote::join(&dial, lines)?;
     // The drop (E24 M8 T4c; the window's since T5c2), once.
     remote.plan_drop(options.drop);
+    remote.plan_battle_drop(options.drop_battle);
     // Its connection closed under it (E24 M8 T8a), once; without a window nobody ends a wait for
     // a server that does not come back.
     remote.plan_loss(options.lose);

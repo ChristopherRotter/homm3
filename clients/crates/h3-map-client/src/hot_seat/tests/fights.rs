@@ -290,3 +290,101 @@ fn a_lone_weak_stack_s_siege_is_over_before_its_first_command() {
     assert!(seat.over() && seat.turn().is_none());
     assert_eq!(hot.returned(), Some(RED));
 }
+
+/// Red's snapshot numbered `n` told, holding the battle of `snapshot` where one is given.
+fn snapshot_of(hot: &mut Seats<Frames>, n: u32, battle: Option<&ServerMessage>) {
+    let mut observation = hot.seat(RED).unwrap().view.clone().unwrap();
+    observation.battle = battle.map(|m| match m {
+        ServerMessage::Snapshot { observation, .. } => observation.clone(),
+        _ => unreachable!(),
+    });
+    tell(hot, ServerMessage::GameSnapshot { n, observation });
+}
+
+#[test]
+fn a_battle_known_from_the_game_s_snapshot_alone_is_held() {
+    // E24 M8 T8a step 3: a client that never had the battle's start (it kept nothing, or the server
+    // cut its record): the game's snapshot holds the battle, the fresh one of a later re-join is the
+    // same battle's. Past a gap the battles held are those of the record before: the seat in hand is
+    // of none held now.
+    let (mut hot, snapshot) = seated("unstarted");
+    snapshot_of(&mut hot, 2, Some(&snapshot));
+    assert!(hot.fights_on(RED) && !hot.unseen(RED));
+    assert_eq!(hot.began(RED), Some(2));
+    let mut seat = hot.battle_at(RED, 2).unwrap();
+    snapshot_of(&mut hot, 3, Some(&snapshot));
+    assert_eq!((hot.fights.len(), hot.renewed()), (1, 0));
+    assert_eq!(hot.serve(&mut seat), Ok(Vec::new()));
+    seat.poll(0).unwrap();
+    assert!(!seat.over());
+    // Its own question, told by a frame.
+    let ask = |hot: &mut Seats<Frames>, seq| {
+        let n = hot.seat(RED).unwrap().told() + 1;
+        let question = GameQuestion::Retreat {};
+        tell(hot, ServerMessage::GameAsked { n, seq, question });
+    };
+    ask(&mut hot, Some(7));
+    assert_eq!(hot.battle().unwrap().question(), Some(Question::Retreat));
+    // Answered since, as the battle's next events tell: a seat made then is asked nothing.
+    let event = GameEvent::Battle {
+        event: h3_protocol::wire::Event::RoundStarted { round: 2 },
+    };
+    events(&mut hot, vec![event]);
+    assert_eq!(hot.battle().unwrap().question(), None);
+    snapshot_of(&mut hot, 20, Some(&snapshot));
+    assert_eq!((hot.began(RED), hot.renewed()), (Some(20), 1));
+    ask(&mut hot, None);
+    assert!(hot.unseen(RED));
+    // Over while the seat was away: none is held, a pass of the seat in hand told so.
+    snapshot_of(&mut hot, 30, None);
+    assert_eq!((hot.fighting(), hot.renewed()), (None, 2));
+    assert!(hot.serve(&mut seat).is_err());
+}
+
+#[test]
+fn the_battles_of_a_record_told_whole_that_are_over_are_nobody_s() {
+    // A record told afresh, or to a client that kept nothing: its battles over are the past's, the one
+    // open is held.
+    let (mut hot, snapshot) = seated("past");
+    events(&mut hot, vec![start(0)]);
+    opened(&mut hot, &snapshot);
+    let view = hot.seat(RED).unwrap().view.clone().unwrap();
+    let ServerMessage::Snapshot { observation, .. } = snapshot else {
+        unreachable!()
+    };
+    let battle = |n| ServerMessage::Snapshot {
+        n,
+        observation: observation.clone(),
+    };
+    let told = [
+        ServerMessage::GameSnapshot {
+            n: 1,
+            observation: view,
+        },
+        ServerMessage::GameEvents {
+            n: 2,
+            events: vec![start(2)],
+        },
+        battle(3),
+        ServerMessage::GameEvents {
+            n: 4,
+            events: vec![end(2)],
+        },
+        battle(5),
+        ServerMessage::GameEvents {
+            n: 6,
+            events: vec![start(6)],
+        },
+        battle(7),
+    ];
+    let frames = told.map(|m| Told::Frame(RED, m));
+    let afresh = core::iter::once(Told::Afresh(RED)).chain(frames).collect();
+    hot.deliver(afresh).unwrap();
+    assert_eq!((hot.fights.len(), hot.began(RED)), (1, Some(6)));
+    assert_eq!(hot.renewed(), 1);
+    // Over since: held for its seat until a view begins after it.
+    events(&mut hot, vec![end(6)]);
+    assert!(hot.fight_over(RED));
+    hot.past(RED);
+    assert_eq!(hot.fighting(), None);
+}

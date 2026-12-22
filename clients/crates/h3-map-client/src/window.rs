@@ -96,6 +96,8 @@ use crate::town_play;
 use crate::town_screen::Kit;
 use crate::university_play;
 
+pub(crate) mod before;
+
 /// How far past a change the window looks for the next one before it waits for input only.
 const LOOK_AHEAD_MS: u32 = 600_000;
 
@@ -663,6 +665,27 @@ pub(crate) trait Session {
     fn link_said(&mut self) -> Vec<clock::Linked> {
         Vec::new()
     }
+    /// What the report has to tell of the connection since the last call (E24 M8 T8a), as
+    /// [`Session::dropped`] gives it on the map: a battle's host pass reads it between.
+    fn notes(&mut self) -> Vec<String> {
+        Vec::new()
+    }
+    /// Whether the view must be left to open again ([`Session::anew`]).
+    fn reopens(&self) -> bool {
+        false
+    }
+    /// Why the view must be left to open again (E24 M8 T8a, design-m8 §8.50 step 4), taken: over a
+    /// server the seat re-joined and its messages do not follow those the view laid out. The host
+    /// leaves the view as it stands and opens the next from there.
+    fn anew(&mut self) -> Option<String> {
+        None
+    }
+    /// The viewer's battle open as its view opens (E24 M8 T8a, [`before`]): the record's number of
+    /// the message that told it, as [`Session::battle`] takes it, and whether it is hidden; none
+    /// without one.
+    fn open_battle(&self) -> Option<(u32, bool)> {
+        None
+    }
     /// A host pass for the viewer's battle `seat` (E24 M5 T6a), between the battle's passes (as
     /// the battle client's own test host serves its seat): what it sent played as the viewer's
     /// and answered, the other side's turns played (the original's battle AI), the viewer's
@@ -832,6 +855,9 @@ pub(crate) enum KeptMessage {
     /// The player in turn handed over to the computer (1014, the drop of the player in turn: a
     /// server tells no absence, only the hand-over its grace or a resignation ends in).
     Drop,
+    /// The seat re-joined and its view opens again (E24 M8 T8a, [`Session::anew`]; the original
+    /// has none).
+    Anew,
 }
 
 impl KeptMessage {
@@ -842,8 +868,56 @@ impl KeptMessage {
             Self::Battle => "a battle of the viewer's",
             Self::End => "the game ended",
             Self::Drop => "the player in turn handed over",
+            Self::Anew => "the view opens again",
         }
     }
+}
+
+/// The view of the session `s` left at the map's `t` and the host's `now` where it must open again
+/// (E24 M8 T8a, [`Session::anew`]): its chat and its heroes' facings kept for the next, a line in
+/// play's report; none where it goes on.
+fn left_anew(
+    s: &mut dyn Session,
+    (replay, ids): (&Replay, &[(u16, usize)]),
+    t: u32,
+    now: u64,
+) -> Option<String> {
+    let why = s.anew()?;
+    s.keep_chat(replay.chat(), t, now);
+    s.leave(facings(replay, ids));
+    Some(format!("{t} ms: the view opens again: {why}"))
+}
+
+/// A host pass of the viewer's battle `seat` at the host's `now` (E24 M8 T8a: the map's hand-over's
+/// and one fought before its view, [`before`]): the session's ([`Session::serve`]), then what its log
+/// is told of its side's chess clock (`duel`, made at the first reading) and of the connection.
+///
+/// # Errors
+/// The session's.
+fn serving(
+    s: &mut dyn Session,
+    texts: &h3_ui::text::Catalogue,
+    duel: &mut Option<clock::DuelWarnings>,
+    (seat, now): (&mut GameSeat, u64),
+) -> Result<battles::Served, String> {
+    let refused = s.serve(seat)?;
+    let attacker = seat.seat() == h3_protocol::wire::Seat::Attacker;
+    let mut said = Vec::new();
+    if let Some(side) = s.side_clock(now, attacker) {
+        let warnings = duel.get_or_insert_with(|| clock::DuelWarnings::new(side.base));
+        if let Some(line) = warnings.poll(side.left, side.running) {
+            said.push(clock::duel_text(texts, line));
+        }
+    }
+    // The connection lost or back.
+    let link = s.link_said().into_iter();
+    said.extend(link.map(|l| clock::link_text(texts, l)));
+    Ok(battles::Served {
+        refused,
+        said,
+        notes: s.notes(),
+        left: s.reopens(),
+    })
 }
 
 /// Whether a battle winner's level-ups, each by whether the host asks it (`LevelBox::hosted`),
@@ -2285,6 +2359,14 @@ pub(crate) fn window(
             Some(s) => s.tick(host_ms(win))?,
             None => true,
         };
+        // The view opened again (E24 M8 T8a, design-m8 §8.50 step 4), before anything reads the
+        // record told anew.
+        if let Some(s) = session.as_deref_mut()
+            && let Some(line) = left_anew(s, (&replay, &ids), clock.ms(now), host_ms(win))
+        {
+            lines.push(line);
+            break 'run;
+        }
         expired &= !runs;
         if let Some(s) = session.as_deref_mut()
             && !expired
@@ -4775,15 +4857,16 @@ pub(crate) fn window(
             // A hidden battle (E24 M8 T6c): nothing hosted, its end come.
             let (sound, shown) = if asked.hidden {
                 let shown = battles::Shown {
-                    frames: 0,
                     outcome: Some("hidden".to_owned()),
-                    quit: false,
-                    last: None,
-                    pointer: None,
+                    ..battles::Shown::default()
                 };
                 (None, shown)
             } else {
                 let Some(seat) = s.battle(host_ms(win), asked.battle) else {
+                    // Its record told anew since this pass's start (E24 M8 T8a): left at the next.
+                    if s.reopens() {
+                        continue 'run;
+                    }
                     return Err(format!(
                         "{t} ms: the map handed over a battle the session does not hold (the record's \
                      events {})",
@@ -4807,22 +4890,7 @@ pub(crate) fn window(
                     .and_then(|(library, _)| library.sample(&tables.map.clock.sound).cloned());
                 let texts = &tables.texts;
                 let mut serve =
-                    |seat: &mut GameSeat, now: u64| -> Result<battles::Served, String> {
-                        let refused = s.serve(seat)?;
-                        let attacker = seat.seat() == h3_protocol::wire::Seat::Attacker;
-                        let mut said = Vec::new();
-                        if let Some(side) = s.side_clock(now, attacker) {
-                            let warnings =
-                                duel.get_or_insert_with(|| clock::DuelWarnings::new(side.base));
-                            if let Some(line) = warnings.poll(side.left, side.running) {
-                                said.push(clock::duel_text(texts, line));
-                            }
-                        }
-                        // The connection lost or back (E24 M8 T8a).
-                        let link = s.link_said().into_iter();
-                        said.extend(link.map(|l| clock::link_text(texts, l)));
-                        Ok(battles::Served { refused, said })
-                    };
+                    |seat: &mut GameSeat, now: u64| serving(s, texts, &mut duel, (seat, now));
                 // The frames shown since its load began, and the latest of them (M5's follow-up,
                 // design §5.56: no freeze for loading content).
                 if let Some(from) = load_began.take() {
@@ -4910,10 +4978,15 @@ pub(crate) fn window(
                 end = End::Quit;
                 break 'run;
             }
-            if shown.outcome.is_none() {
+            if shown.outcome.is_none() && !shown.left {
                 break 'run;
             }
-            let runs = s.returned(host_ms(win))?;
+            let runs = !shown.left && s.returned(host_ms(win))?;
+            // The view opened again (E24 M8 T8a): the battle, still open, is fought before it.
+            if let Some(line) = left_anew(s, (&replay, &ids), t, host_ms(win)) {
+                lines.push(line);
+                break 'run;
+            }
             // A hidden battle's result window over the map (E24 M8 T6c, design-m8 §8.39): laid out
             // from its first and last snapshot in the record, shown from now.
             let hidden = match (&army_sources, &result_layout, &hidden_texts, asked.hidden) {

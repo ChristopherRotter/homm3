@@ -277,6 +277,16 @@ pub trait Host {
         false
     }
 
+    /// The connection dropped and the seat re-taken at once where a drop inside a battle is planned
+    /// and due with the seat's view at `day` (H; E24 M8 T8a, `connect --drop-battle`): whether it
+    /// did, what happened to `lines`; never in-process.
+    ///
+    /// # Errors
+    /// The re-join's.
+    fn drop_in_battle(&mut self, _day: u32, _lines: &mut Vec<String>) -> Result<bool, String> {
+        Ok(false)
+    }
+
     /// Auto Combat's request `auto` for `player`'s side, numbered `seq` (a battle seat's own,
     /// E24 M5 T6d; none: by the host, a hidden battle's answer, E24 M8 T6c): its command played
     /// as the player's with that number, its frames to `told`, or a question to ask. Over the

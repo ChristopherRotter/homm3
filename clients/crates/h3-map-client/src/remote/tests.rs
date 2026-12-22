@@ -659,6 +659,7 @@ fn options(address: &str, game: Game, player: u8, dir: &Path, days: u32) -> Opti
         computers: Vec::new(),
         script: None,
         drop: None,
+        drop_battle: None,
         lose: None,
         record: None,
         quick_combat: None,

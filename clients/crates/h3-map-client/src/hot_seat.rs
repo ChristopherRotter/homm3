@@ -382,8 +382,8 @@ type Key = ([Option<u16>; 2], Pos);
 /// What a player's message does to its battles (E24 M8 T8a), in the order of its events.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Turned {
-    /// `BattleStarted` of the battle.
-    Started(Key),
+    /// `BattleStarted` of the battle, and whether it is hidden.
+    Started(Key, bool),
     /// `BattleEnded`: the battle open.
     Ended,
 }
@@ -398,9 +398,11 @@ fn turned(message: &ServerMessage) -> Vec<Turned> {
     events
         .iter()
         .filter_map(|e| match e {
-            GameEvent::BattleStarted { heroes, tile, .. } => {
-                Some(Turned::Started((*heroes, *tile)))
-            }
+            GameEvent::BattleStarted {
+                heroes,
+                tile,
+                hidden,
+            } => Some(Turned::Started((*heroes, *tile), *hidden)),
             GameEvent::BattleEnded { .. } => Some(Turned::Ended),
             _ => None,
         })
@@ -413,6 +415,7 @@ fn turned(message: &ServerMessage) -> Vec<Turned> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Opening {
     key: Key,
+    hidden: bool,
     messages: Vec<ServerMessage>,
     /// The message that started it ended it too (E24 M8 T8a: over before its first command): its
     /// `Snapshot`, the battle as it ended, comes right after it or not at all.
@@ -429,6 +432,8 @@ struct Fight {
     key: Option<Key>,
     humans: [Option<PlayerId>; 2],
     open: bool,
+    /// Quick Combat's: the host plays its human sides.
+    hidden: bool,
     messages: Vec<(PlayerId, ServerMessage)>,
     handed: usize,
     /// Auto Combat's question may be asked (E24 M5 T6d: the original's +0x1402F, set as the
@@ -436,6 +441,9 @@ struct Fight {
     /// waiting for the human's answer.
     may_ask: bool,
     asked: Option<Question>,
+    /// The number of the request that question answers where a frame alone told it (E24 M8 T8a: told
+    /// again after a re-join): put to the battle's seat at its next pass.
+    retold: Option<u32>,
     /// The battle seat's queries a server answers later (E24 M8 T6a, design-m8 §8.35: sent
     /// without waiting, as the window's other queries since E24 M8 T5a), each by the seat's own
     /// number and its side's player, in the order asked.
@@ -443,6 +451,22 @@ struct Fight {
 }
 
 impl Fight {
+    /// A battle no message told yet, `open` or over already; its start `key` where one told it.
+    const fn new(key: Option<Key>, (open, hidden): (bool, bool)) -> Self {
+        Self {
+            key,
+            humans: [None, None],
+            open,
+            hidden,
+            messages: Vec::new(),
+            handed: 0,
+            may_ask: true,
+            asked: None,
+            retold: None,
+            queries: Vec::new(),
+        }
+    }
+
     /// The human whose battle it is: its attacker's, the human whose turn runs (in a battle of
     /// two humans the other is the defender), else its defender's.
     fn player(&self) -> Option<PlayerId> {
@@ -521,6 +545,8 @@ pub struct Seats<H> {
     fights: VecDeque<Fight>,
     /// Each human's battle start not yet known as its own (E24 M8 T1b), by player.
     opening: Vec<Option<Opening>>,
+    /// How many times a player's messages began anew (E24 M8 T8a, [`Seats::renew`]).
+    renewed: u32,
     /// The queries sent and not answered yet (E24 M8 T5a, [`Seats::ask`]), in the order sent (the
     /// host's answers come in it), each by its player and whether it is still wanted (not when
     /// its player commanded since: its answer would tell the state before the command).
@@ -568,6 +594,7 @@ impl<'r> HotSeat<'r> {
             picks: game.seed ^ PICKS,
             told: vec![Vec::new(); seats.len()],
             opening: vec![None; seats.len()],
+            renewed: 0,
             seats,
             fights: VecDeque::new(),
             asked: VecDeque::new(),
@@ -930,6 +957,11 @@ impl<H: Host> Seats<H> {
             self.host.seat_number(seq)
         });
         fight.handed = fight.messages.len();
+        // Auto Combat's question a client that kept nothing finds open (E24 M8 T8a): the new seat's
+        // to answer.
+        if let Some(question) = fight.asked.filter(|_| fight.retold.is_some()) {
+            seat.ask_again(question);
+        }
         seat.opened().then_some(seat)
     }
 
@@ -948,14 +980,19 @@ impl<H: Host> Seats<H> {
     pub fn serve(&mut self, seat: &mut GameSeat) -> Result<Vec<GameReject>, String> {
         // Over the wire what came first (E24 M8 T8a): a battle over meanwhile, the next one perhaps
         // begun, takes nothing more of its seat's.
+        let renewed = self.renewed;
         if !self.host.whole() {
             self.settle()?;
+        }
+        // The battles told anew after a re-join (E24 M8 T8a): the seat is of none of them.
+        if self.renewed != renewed {
+            return Ok(Vec::new());
         }
         let fight = self.fights.front().ok_or("no human's battle is held")?;
         let (first, sides) = (fight.player(), fight.humans);
         let mut refused = Vec::new();
         for sent in seat.take_outgoing() {
-            if !self.fights.front().is_some_and(|f| f.open) {
+            if self.renewed != renewed || !self.fights.front().is_some_and(|f| f.open) {
                 continue;
             }
             // The side's player (E24 M5 T6c: either human of a battle of two), else the first.
@@ -1010,6 +1047,9 @@ impl<H: Host> Seats<H> {
         }
         self.settle()?;
         self.targets(seat)?;
+        if self.renewed != renewed {
+            return Ok(refused);
+        }
         if let Some(fight) = self.fights.front_mut()
             && let Some(player) = fight.player()
         {
@@ -1021,6 +1061,14 @@ impl<H: Host> Seats<H> {
                 &|seq| host.seat_number(seq),
             );
             fight.handed = fight.messages.len();
+            // A question told by its frame alone (E24 M8 T8a: the request's answer lost with the
+            // connection, told again after the re-join); one the seat shows already stays.
+            if let Some(n) = fight.retold.take()
+                && let Some(question) = fight.asked
+                && seat.question().is_none()
+            {
+                seat.ask(host.seat_number(n), question);
+            }
         }
         Ok(refused)
     }
@@ -1036,6 +1084,47 @@ impl<H: Host> Seats<H> {
             Err(_) if self.host.down() => Ok(None),
             played => played.map(Some),
         }
+    }
+
+    /// The connection dropped inside the battle shown and the seat re-taken, once the drop planned
+    /// for one is due (E24 M8 T8a, [`Host::drop_in_battle`]): a command of its player's was answered
+    /// there. Whether it did, what happened to `lines`; what the seat missed is folded at the next
+    /// call.
+    ///
+    /// # Errors
+    /// The re-join's.
+    pub fn battle_dropped(&mut self, lines: &mut Vec<String>) -> Result<bool, String> {
+        let Some(fight) = self.fights.front().filter(|f| f.open) else {
+            return Ok(false);
+        };
+        let command = |m: &ServerMessage| {
+            let battle = |c: &GameCommand| matches!(c, GameCommand::Battle { .. });
+            matches!(m, ServerMessage::GameAccepted { command, .. } if battle(command))
+        };
+        if self.host.whole() || !fight.messages.iter().any(|(_, m)| command(m)) {
+            return Ok(false);
+        }
+        let seat = fight.player().and_then(|p| self.seat(p));
+        let day = seat.and_then(|s| s.view.as_ref()).map_or(0, |v| v.day);
+        self.host.drop_in_battle(day, lines)
+    }
+
+    /// Whether the human `player`'s battle shown is open (E24 M8 T8a: a view about to open has it
+    /// fought first).
+    #[must_use]
+    pub fn fights_on(&self, player: PlayerId) -> bool {
+        self.fights
+            .front()
+            .is_some_and(|f| f.holds(player) && f.open)
+    }
+
+    /// Whether the human `player`'s battle shown is hidden (E24 M8 T8a: Quick Combat's, as its start
+    /// told it or, that one never told, its question).
+    #[must_use]
+    pub fn unseen(&self, player: PlayerId) -> bool {
+        self.fights
+            .front()
+            .is_some_and(|f| f.holds(player) && f.hidden)
     }
 
     /// Whether the host is away ([`Host::down`], E24 M8 T8a).
@@ -1109,7 +1198,7 @@ impl<H: Host> Seats<H> {
             AutoPlayed::Nothing => Ok(Vec::new()),
             AutoPlayed::Asked(question) => {
                 if let Some(fight) = self.fights.front_mut() {
-                    fight.asked = Some(question);
+                    (fight.asked, fight.retold) = (Some(question), None);
                 }
                 seat.ask(seq, question);
                 Ok(Vec::new())
@@ -1126,7 +1215,34 @@ impl<H: Host> Seats<H> {
         // The battle open: the front may be over and not returned yet (E24 M8 T8a).
         let open = |f: &&mut Fight| f.open && f.holds(player);
         if let Some(fight) = self.fights.iter_mut().find(open) {
-            fight.asked = Some(question);
+            (fight.asked, fight.hidden) = (Some(question), true);
+        }
+    }
+
+    /// `question` told the human `player` in its battle by its frame, for the request numbered `n`
+    /// (E24 M8 T8a: `GameAsked`, told again after a re-join; the one a request brought is its
+    /// answer's, [`Seats::auto_played`]): kept for the battle's seat, unless it was asked already.
+    fn asked_again(&mut self, player: PlayerId, n: u32, question: Question) {
+        let open = |f: &&mut Fight| f.open && f.holds(player);
+        if let Some(fight) = self.fights.iter_mut().find(open)
+            && fight.asked.is_none()
+        {
+            (fight.asked, fight.retold) = (Some(question), Some(n));
+        }
+    }
+
+    /// The question told `player` by its frame ([`Seats::asked_again`]) forgotten once its battle went
+    /// on after it, as `message` tells: it was answered.
+    fn went_on(&mut self, player: PlayerId, message: &ServerMessage) {
+        let ServerMessage::GameEvents { events, .. } = message else {
+            return;
+        };
+        if !events.iter().any(|e| matches!(e, GameEvent::Battle { .. })) {
+            return;
+        }
+        let told = |f: &&mut Fight| f.open && f.retold.is_some() && f.holds(player);
+        for fight in self.fights.iter_mut().filter(told) {
+            (fight.asked, fight.retold) = (None, None);
         }
     }
 
@@ -1533,6 +1649,8 @@ impl<H: Host> Seats<H> {
     /// # Errors
     /// A frame is not a player of the game's; it does not fold.
     fn deliver(&mut self, told: Vec<Told>) -> Result<(), String> {
+        // The players whose record began in these.
+        let mut begun = Vec::new();
         for told in told {
             let (to, message) = match told {
                 Told::Frame(to, message) => (to, message),
@@ -1548,35 +1666,45 @@ impl<H: Host> Seats<H> {
                     if let Some(seat) = self.seats.get_mut(player.index()) {
                         seat.n = 0;
                         self.told[player.index()].clear();
+                        self.renew(player);
                     }
                     continue;
                 }
             };
             // A server's own question in a hidden battle (E24 M8 T6c, `GameAsked` with no
-            // number; told again after a join): the same.
-            if let ServerMessage::GameAsked {
-                seq: None,
-                question,
-                ..
-            } = &message
-            {
-                self.hidden_asked(to, question_of(*question));
+            // number; told again after a join): the same. One with a number is a battle seat's.
+            if let ServerMessage::GameAsked { seq, question, .. } = &message {
+                let question = question_of(*question);
+                match seq {
+                    None => self.hidden_asked(to, question),
+                    Some(n) => self.asked_again(to, *n, question),
+                }
             }
             let seat = self.seats.get(to.index());
             let seat = seat.ok_or_else(|| format!("a frame for player {}, no seat", to.index()))?;
-            if seat.human {
-                self.keep(to, &message);
+            let (human, last) = (seat.human, seat.n);
+            let snapshot = matches!(message, ServerMessage::GameSnapshot { .. });
+            if snapshot && last == 0 {
+                begun.push(to);
             }
             // A snapshot after a gap begins the record anew (E24 M8 T4c), as the server's was cut
-            // there.
-            let told = &mut self.told[to.index()];
-            if matches!(message, ServerMessage::GameSnapshot { .. })
-                && number(&message) > Some(self.seats[to.index()].n.saturating_add(1))
-            {
-                told.clear();
+            // there: its battles too, one open in the snapshot (E24 M8 T8a).
+            if snapshot && number(&message) > Some(last.saturating_add(1)) {
+                self.told[to.index()].clear();
+                self.renew(to);
+                begun.push(to);
             }
-            told.push(message.clone());
+            if human {
+                self.went_on(to, &message);
+                self.keep(to, &message);
+            }
+            self.told[to.index()].push(message.clone());
             self.seats[to.index()].fold(message)?;
+        }
+        // The battles of a record told whole that are over in it (E24 M8 T8a: a seat re-taken by a
+        // client that kept nothing, or told afresh): nobody's to show.
+        for player in begun {
+            self.past(player);
         }
         // A battle's start no snapshot of the seat's followed: one it only sees. A host that tells
         // its frames piecemeal (E24 M8 T4b, a server's connection) keeps it until the seat's next
@@ -1587,6 +1715,28 @@ impl<H: Host> Seats<H> {
             }
         }
         Ok(())
+    }
+
+    /// The human `player`'s messages begin anew (E24 M8 T8a: a record cut or told afresh while its
+    /// seat was away): the battles held for it dropped, those of its new messages kept as they come.
+    fn renew(&mut self, player: PlayerId) {
+        self.opening[player.index()] = None;
+        self.seats[player.index()].legal = None;
+        self.fights.retain(|f| !f.holds(player));
+        self.renewed = self.renewed.wrapping_add(1);
+    }
+
+    /// How many times a player's messages began anew (E24 M8 T8a): a battle's seat made before the
+    /// last is of no battle held now.
+    #[must_use]
+    pub const fn renewed(&self) -> u32 {
+        self.renewed
+    }
+
+    /// The human `player`'s battles held that are over dropped (E24 M8 T8a): a view begins after
+    /// them.
+    pub fn past(&mut self, player: PlayerId) {
+        self.fights.retain(|f| f.open || !f.holds(player));
     }
 
     /// The human `player`'s `message` kept for its battle's seat (E24 M5 T6a): from the
@@ -1632,6 +1782,18 @@ impl<H: Host> Seats<H> {
                 _ => self.flush(index),
             }
         }
+        // The game's snapshot holds its battle (E24 M8 T8a): a later one of the battle held open,
+        // else a battle whose start its client never had.
+        if let ServerMessage::GameSnapshot { observation, .. } = message
+            && let Some(battle) = observation.battle.as_ref().filter(|b| !b.spectator)
+            && !self.fights.iter().any(|f| f.open && f.holds(player))
+        {
+            let mut fight = Fight::new(None, (true, false));
+            fight.humans[usize::from(battle.viewer == Side::Defender)] = Some(player);
+            fight.messages.push((player, message.clone()));
+            self.fights.push_back(fight);
+            return;
+        }
         self.add(player, message);
     }
 
@@ -1646,9 +1808,10 @@ impl<H: Host> Seats<H> {
         let mut kept = false;
         for what in turned {
             match (*what, self.opening[index].as_mut()) {
-                (Turned::Started(key), _) => {
+                (Turned::Started(key, hidden), _) => {
                     self.opening[index] = Some(Opening {
                         key,
+                        hidden,
                         messages: vec![message.clone()],
                         over: false,
                     });
@@ -1684,21 +1847,14 @@ impl<H: Host> Seats<H> {
         let at = usize::from(side == Side::Defender);
         let Opening {
             key,
+            hidden,
             messages,
             over,
         } = opening;
         let joins = |f: &Fight| f.key == Some(key) && f.humans[at].is_none() && !f.holds(player);
         if !self.fights.iter().any(joins) {
-            self.fights.push_back(Fight {
-                key: Some(key),
-                humans: [None, None],
-                open: !over,
-                messages: Vec::new(),
-                handed: 0,
-                may_ask: true,
-                asked: None,
-                queries: Vec::new(),
-            });
+            self.fights
+                .push_back(Fight::new(Some(key), (!over, hidden)));
         }
         if let Some(fight) = self.fights.iter_mut().rfind(|f| joins(f)) {
             fight.humans[at] = Some(player);
@@ -1728,6 +1884,7 @@ impl<H: Host> Seats<H> {
             picks,
             told: vec![Vec::new(); seats.len()],
             opening: vec![None; seats.len()],
+            renewed: 0,
             seats,
             fights: VecDeque::new(),
             asked: VecDeque::new(),

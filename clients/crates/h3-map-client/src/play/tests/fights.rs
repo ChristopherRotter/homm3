@@ -210,7 +210,7 @@ fn a_view_whose_connection_is_lost_lives_on_and_says_so() {
 #[test]
 fn a_command_lost_with_its_connection_is_refused_and_the_view_told_once_it_is_known() {
     // The connection goes under Red's walk and does not come back in time: the walk is refused in
-    // the view. The server had it: the view laid nothing out for it, which it does not follow yet.
+    // the view. The server had it: the view, which laid nothing out for it, opens again.
     let file = MapFile::with("fights-left", TWICE, &[CASTLE]);
     let (mut online, host) = uploaded_alone("fights-left", &file.0);
     let rules = host_rules();
@@ -229,12 +229,17 @@ fn a_command_lost_with_its_connection_is_refused_and_the_view_told_once_it_is_kn
     assert_eq!(viewed.walk(1_300, ours, vec![west]).unwrap(), refused);
     viewed.dropped(1_400).unwrap();
     host.faults(|f| f.deaf = false);
-    // stub: MCL-STUB-38 (the view opened again)
     let why = (0..600).find_map(|_| {
         std::thread::sleep(Duration::from_millis(5));
-        viewed.tick(2_000).err()
+        assert!(viewed.tick(2_000).unwrap());
+        viewed.anew()
     });
-    assert!(why.is_some_and(|w| w.contains("MCL-STUB-38")));
+    let taken = "the server took a command given up at the connection's loss";
+    assert_eq!(why.as_deref(), Some(taken));
+    viewed.leave(Vec::new());
+    let left = viewed.left.take().unwrap();
+    let moved = (left.view.adventure.heroes.iter()).any(|h| h.id == ours && h.pos == west);
+    assert!(moved, "{:?}", left.view.adventure.heroes);
     whole(&mut online);
 }
 

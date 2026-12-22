@@ -3,6 +3,11 @@
 //! scrolls, its screens, Quit), each command of its refused meanwhile where it is given, the player
 //! told in the chat (in a battle: its log) that the connection is lost and that it is back, the
 //! report what happened ([`crate::remote::News`]).
+//!
+//! **Opened again** (step 4): where the seat's messages do not follow those the view laid out
+//! ([`crate::remote::Anew`]), the window leaves the view as it stands
+//! ([`crate::window::Session::anew`]) and play opens the next one from there
+//! (`super::online_viewed`); until then its commands are refused and nothing more is laid out.
 
 use h3_map_view::clock::Linked;
 use h3_protocol::wire::game::{GameCommand, GameReject};
@@ -15,6 +20,9 @@ use crate::remote::{Anew, News};
 /// Why the view's command is refused while its connection is lost.
 pub(super) const AWAY: &str = "the connection is lost";
 
+/// Why it is refused once the view does not follow the seat's messages.
+pub(super) const ANEW: &str = "the view opens again";
+
 /// Why a command of the view's was not played.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Refused {
@@ -22,6 +30,8 @@ pub(super) enum Refused {
     Game(GameReject),
     /// The connection was lost under it ([`AWAY`]): what became of it is known at the re-join.
     Away,
+    /// The view opens again ([`ANEW`]): what the game made of it shows there.
+    Anew,
 }
 
 impl Refused {
@@ -30,6 +40,7 @@ impl Refused {
         match self {
             Self::Game(why) => format!("{why:?}"),
             Self::Away => AWAY.to_owned(),
+            Self::Anew => ANEW.to_owned(),
         }
     }
 }
@@ -55,11 +66,16 @@ where
     /// # Errors
     /// The session's, the connection not merely lost.
     pub(super) fn given(&mut self, command: GameCommand) -> Result<Option<Refused>, String> {
-        match self.hot.play(self.player, command) {
-            Ok(refused) => Ok(refused.map(Refused::Game)),
-            Err(_) if self.hot.down() => Ok(Some(Refused::Away)),
-            Err(why) => Err(why),
-        }
+        let refused = match self.hot.play(self.player, command) {
+            Ok(refused) => refused.map(Refused::Game),
+            Err(_) if self.hot.down() => Some(Refused::Away),
+            Err(why) => return Err(why),
+        };
+        Ok(if self.follows() {
+            refused
+        } else {
+            Some(Refused::Anew)
+        })
     }
 
     /// The machine's Quick Combat setting `on` sent where the seat's view holds the other
@@ -85,27 +101,18 @@ where
         Ok(())
     }
 
-    /// The view still follows the seat's messages ([`Hosting::anew`]).
-    ///
-    /// # Errors
-    /// It does not (`MCL-STUB-38`).
-    pub(super) fn follows(&mut self) -> Result<(), String> {
-        // stub: MCL-STUB-38 (a re-join after which the view opens again)
+    /// Whether the view still follows the seat's messages ([`Hosting::anew`]); where it does not, why
+    /// is kept until the view is left ([`crate::window::Session::anew`]).
+    pub(super) fn follows(&mut self) -> bool {
         let anew = self.hot.anew();
         self.linked();
-        let why = match anew {
-            None => return Ok(()),
-            Some(Anew::Cut) => {
-                "the seat's record begun anew at the re-join (the server cut it while it was away)"
-            }
-            Some(Anew::Afresh) => "the game told afresh at the re-join (the server restarted)",
-            Some(Anew::Taken) => {
-                "the server took a command the view had given up at the connection's loss"
-            }
-        };
-        Err(format!(
-            "{}: {why}: the window's view does not follow it yet (MCL-STUB-38)",
-            self.kept.notes.join("; ")
-        ))
+        if let Some(anew) = anew {
+            self.kept.anew.get_or_insert(match anew {
+                Anew::Cut => "the server cut the seat's record while it was away",
+                Anew::Afresh => "the server restarted and told the game afresh",
+                Anew::Taken => "the server took a command given up at the connection's loss",
+            });
+        }
+        self.kept.anew.is_none()
     }
 }
