@@ -3734,9 +3734,10 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
   with the flag (purchases, pickups, spoils), the bit not tested; the engine builds none for them:
   the adventure's and the computer's lanes' to weigh (told in the task's report).
 
-## 6.49 The descriptions held over the army dialog's creature dialog (M6 T6h, 2026-12-22)
+## 6.49 The descriptions held over the creature dialog's hosts (M6 T6h, 2026-12-22)
 
-`MCL-STUB-101`. No new reading: the creature dialog the army dialog runs (`creature_dialog`
+`MCL-STUB-101`, and the reviews' R2-5 (the hero screen and the meeting lacked them too). No new
+reading: the creature dialog the army dialog runs (`creature_dialog`
 0x4C6C50 at (119, 20), mode 1 of `town_garrison_click`, §6.3) is the battle's and the hero
 screen's one (`creature_dialog_run` 0x5F47F0 over `creature_dialog_proc` 0x5F4850), whose right
 press is read (E17 design §12.3, §12.4; §6.1): 0x200/0xE with the right button's flag on the item
@@ -3750,17 +3751,18 @@ button's release, a left press or a left release, each taken.
   text and the picture of the item at a point, none while its question is asked; `hold` with the
   box its host laid out; `describes`, `right_release`; its press, release, moves and keys then the
   popup's: dropped, or its end), its `boxes` the dialog's, its question's and the description's.
-  `h3_map_view::army`: `Open::right_press` over its creature dialog gives `Answer::Described`, the
-  host lays it out (`crate::creature::popup`, the recordings' `h3-map-view creature --press
-  morale`'s own) and gives it back (`Open::describe`); the draws and the boxes in their order.
-- **The hosts:** both that open the army dialog: play's (`crate::army_play`, the three decisions:
-  a group without room, a mine's guards, a garrison's exchange; no cursor under the description)
-  and the recordings' `h3-map-view army` (the spots `morale` and `luck`).
-- **Recorded** (`h3map.py army`, `clients/map/army/`, `army-guards`, each twice, both boxes and
-  the description's exact): `described-morale`, `described-luck` (the right button held on each
-  picture of the creature dialog the selected Pikemen's second click opened), `described-released`
-  (the dialog as before, still open).
-- **Left:** the hero screen's, the meeting's, the recruit dialog's and the town bars' creature
-  dialogs route no right press either (`MCL-STUB-126`): the model is there, each host's step
-  missing.
+  A right press over the creature dialog of the army dialog (`h3_map_view::army`), of the hero
+  screen (`hero::Open`) and of the meeting (`meeting::Open`) gives `Answer::Described`, the host
+  lays it out (`crate::creature::popup`, the recordings' `h3-map-view creature --press morale`'s
+  own) and gives it back (`describe`); the draws and the boxes in their order.
+- **The hosts:** play's army dialog (`crate::army_play`, the three decisions: a group without room,
+  a mine's guards, a garrison's exchange), hero screen (`hero_play`, over the map, the town, the
+  market and the meeting) and meeting (`meeting_play`), no cursor under the description; the
+  recordings' `h3-map-view army`, `hero` and `meeting`.
+- **Recorded** (each twice, every box and the description's exact), the right button held on
+  morale's or luck's picture of the creature dialog a stack's second click opened: `h3map.py army`
+  (`army-guards`) `described-morale`, `described-luck`, and `described-released` (the dialog as
+  before, still open); `h3map.py hero` `army-view-morale`; `h3map.py meeting` `view-luck`.
+- **Left:** the recruit dialog's and the town bars' creature dialogs route no right press
+  (`MCL-STUB-126`, the town screen's): the model is there, each host's step missing.
 - **Sounds:** none (`message_box` 0x4F6570 and `popup_run_held` play none; no button).

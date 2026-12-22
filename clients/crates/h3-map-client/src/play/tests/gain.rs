@@ -17,12 +17,12 @@ use crate::window::Session as _;
 
 const GAIN: &str = include_str!("../../../../../map/games/gain.toml");
 
-/// The Black Market, the Ring of Vitality, the Angel Feather Arrows and Pandora's Box: one tile
-/// each, written here.
+/// The Black Market, the Skull Helmet, the Angel Feather Arrows and Pandora's Box: one tile each,
+/// written here.
 fn templates() -> Vec<String> {
     [
         ("AVXmktb0", 7, 0),
-        ("AVA0094", 5, 94),
+        ("AVA0020", 5, 20),
         ("AVA0062", 5, 62),
         ("AVA0128", 6, 0),
     ]
@@ -45,13 +45,13 @@ fn a_gain_s_combination_is_asked_once_and_assembled_when_the_engine_takes_it() {
         .chain([CASTLE])
         .collect();
     let file = MapFile::with("gain", GAIN, &lines);
-    // A seed whose Black Market offers the Skull Helmet (20), the part
-    // missing of the Armor of the Damned (132).
-    let helmet = |hot: &HotSeat<'_>| {
+    // A seed whose Black Market offers the Ring of Life (95), the part missing of the Elixir of
+    // Life (131).
+    let ring = |hot: &HotSeat<'_>| {
         let view = hot.seat(h3_contracts::PlayerId::new(0)).unwrap();
         match &view.view.as_ref().unwrap().decision {
             Some(Decision::Market { market }) => {
-                (market.stock.iter()).position(|e| e.artifact == Some(20))
+                (market.stock.iter()).position(|e| e.artifact == Some(95))
             }
             _ => None,
         }
@@ -81,10 +81,10 @@ fn a_gain_s_combination_is_asked_once_and_assembled_when_the_engine_takes_it() {
             assert_eq!(before.asked(&mut viewed), []);
             drop(viewed);
             assert_eq!(hot.play(red, step(hero, 11, 9)).unwrap(), None);
-            let entry = helmet(&hot)?;
+            let entry = ring(&hot)?;
             Some((hot, hero, entry))
         })
-        .expect("a seed that offers the Skull Helmet");
+        .expect("a seed that offers the Ring of Life");
     let mut kept = Kept::default();
     let mut viewed = red_view(&mut hot, (&file.0, &rules), &mut kept);
     let mut before = Before::of(&viewed, Some(hero));
@@ -97,7 +97,7 @@ fn a_gain_s_combination_is_asked_once_and_assembled_when_the_engine_takes_it() {
     let done = before.asked(&mut viewed);
     assert_eq!(
         done.iter().map(|c| (c.whole, c.part)).collect::<Vec<_>>(),
-        [(132, 20)]
+        [(131, 95)]
     );
     // Its yes waits for the market's leave, then the engine assembles it.
     let worn = |viewed: &dyn crate::window::Session| {
@@ -107,22 +107,22 @@ fn a_gain_s_combination_is_asked_once_and_assembled_when_the_engine_takes_it() {
     };
     let mut waiting = Assemblies::default();
     let mut lines = Vec::new();
-    waiting.add(hero, 132);
+    waiting.add(hero, 131);
     waiting.play(&mut viewed, 0, &mut lines).unwrap();
-    assert!(lines.is_empty() && !worn(&viewed).contains(&132));
+    assert!(lines.is_empty() && !worn(&viewed).contains(&131));
     assert_eq!(
         viewed.answer(0, market(MarketAnswer::Leave {})).unwrap(),
         None
     );
     waiting.play(&mut viewed, 0, &mut lines).unwrap();
-    assert_eq!(lines, ["the combination 132 assembled"]);
+    assert_eq!(lines, ["the combination 131 assembled"]);
     let now = worn(&viewed);
-    assert!(now.contains(&132) && !now.contains(&20) && !now.contains(&26));
+    assert!(now.contains(&131) && !now.contains(&95) && !now.contains(&94));
     // One whose parts are gone is told refused.
-    waiting.add(hero, 132);
+    waiting.add(hero, 131);
     waiting.play(&mut viewed, 0, &mut lines).unwrap();
     assert_eq!(
         lines.pop().unwrap(),
-        "the combination 132's assembly refused: no part of it worn"
+        "the combination 131's assembly refused: no part of it worn"
     );
 }

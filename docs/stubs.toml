@@ -339,8 +339,8 @@ epic   = "E16"
 # MCL-STUB-126, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-126` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-126"
-# where  = "clients/crates/h3-map-view/src/hero/open.rs::Open::press"
-# reason = "A right press over the creature dialog run modally by the hero screen, the meeting, the recruit dialog or the town screen's bars shows nothing (E24 M6 T6h, design-m6 section 6.49; MCL-STUB-101's other hosts): the original's dialog is one procedure (`creature_dialog_proc` 0x5F4850), so each holds the description of the item under the mouse over it, as the army dialog's does since T6h (`h3_map_view::creature::Open::describe`, `hold`, `right_release`, the box laid out by `h3-map-client`'s `creature::popup`). Lifted when each of these hosts passes the press on and lays the description out (`h3_map_view::hero::Open::press`, `meeting::Open::press`, `recruit::Open::right_press`, the town screen's `Over::step`)"
+# where  = "clients/crates/h3-map-view/src/recruit.rs::Open::right_press"
+# reason = "A right press over the creature dialog run modally by the recruit dialog or the town screen's bars shows nothing (E24 M6 T6h, design-m6 section 6.49; MCL-STUB-101's other hosts, the town's): the original's dialog is one procedure (`creature_dialog_proc` 0x5F4850), so each holds the description of the item under the mouse over it, as the army dialog, the hero screen and the meeting do since T6h (`h3_map_view::creature::Open::describe`, `hold`, `right_release`, the box laid out by `h3-map-client`'s `creature::popup`). Lifted when both pass the press on and lay the description out (`recruit::Open::right_press`, `h3-map-client`'s `town_play::Over::step`)"
 # epic   = "E24"
 
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---

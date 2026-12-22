@@ -1870,6 +1870,11 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     let no = centre(&over(&open), message::NO);
     assert!(!open.moved(no, &texts));
     assert_eq!(open.press(no, (true, false), &texts), Answer::Nothing);
+    // A description over a question: nothing (the creature dialog's alone).
+    let question = over(&open);
+    assert_eq!(open.describe(question), Answer::Changed);
+    assert_eq!(open.boxes().len(), 2);
+    assert!(!open.child().unwrap().holds());
     assert_eq!(open.key(Scan::plain(0x2C), "z", &texts), Answer::Nothing);
     assert_eq!(open.right_release(), Answer::Nothing);
     assert_eq!(click_on(&mut open, no), Answer::Changed);
@@ -1887,7 +1892,7 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     // A right press's box held: drawn until the right release, every other input nothing.
     let held = open.press(skill, (true, false), &texts);
     opening(&mut open, held);
-    assert!(matches!(open.child(), Some(Child::Held(_))));
+    assert!(open.child().is_some_and(Child::holds));
     assert_eq!(open.boxes().len(), 2);
     assert!(open.draws("PLAYERS.PAL").len() > 1);
     assert!(!open.moved(skill, &texts));
@@ -1931,6 +1936,24 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     let _ = open.memory();
     assert_eq!(open.boxes().len(), 2);
     assert!(open.draws("PLAYERS.PAL").len() > 1);
+    // E24 M6 T6h (design §6.49): the right button held on its morale: the description, given back
+    // laid out, over it until the button's release; none beside the items.
+    let dialog = over(&open);
+    let morale = centre(&dialog, stats::MORALE);
+    let described = open.press(morale, (true, false), &texts);
+    let Answer::Described(text, Some(picture)) = described else {
+        panic!("{described:?}");
+    };
+    assert!(!text.is_empty());
+    assert_eq!(picture.def, "imrl82.def");
+    assert!(!open.child().unwrap().holds());
+    assert_eq!(open.describe(dialog), Answer::Changed);
+    assert!(open.child().unwrap().holds());
+    assert_eq!(open.boxes().len(), 3);
+    assert!(!open.moved(first, &texts));
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.boxes().len(), 2);
+    assert_eq!(open.press([0, 0], (true, false), &texts), Answer::Nothing);
     let dismiss = centre(&over(&open), stats::DISMISS);
     assert!(open.moved(dismiss, &texts));
     assert_eq!(open.press(dismiss, (false, false), &texts), Answer::Changed);

@@ -626,6 +626,13 @@ differing = 0
 why = "The mouse moved off the modal creature dialog: the meeting takes no move, its line still covered."
 
 [[screen]]
+id = "view-luck"
+situation = "meeting-pair"
+step = "right"
+inputs = ["click:85,147", "click:85,147", "rpress:217,228"]
+why = "The right button held on luck in the modal creature dialog: its description with luck's picture, a popup centred over both."
+
+[[screen]]
 id = "dismiss-ask"
 situation = "meeting-pair"
 step = "right"

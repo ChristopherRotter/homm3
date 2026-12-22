@@ -7406,6 +7406,12 @@ def hero_held(entry):
     return bool(inputs) and inputs[-1].startswith("rpress:")
 
 
+def held_over(boxes):
+    """Whether the last of `boxes` shows over the modal creature dialog (E24 M6 T6h: the
+    description a right press holds over it)."""
+    return any(b[:2] == list(HERO_CREATURE_AT) for b in boxes[:-1])
+
+
 def hero_parks(entry):
     """Whether the pointer is parked off the screen after `entry`'s inputs: the default after
     moves alone or a click (its box's cursor then off the boxes); never while a right press
@@ -7521,7 +7527,8 @@ def hero_capture(entry, out):
             game.move(*HERO_PARK)
             creature_settle(game)
         creature = None
-        if picture is not None and not hero_held(entry):
+        # A right press's own box drew it once; one held over the modal dialog (T6h) leaves it shown.
+        if picture is not None and (not hero_held(entry) or held_over(boxes)):
             creature = [mem.i32(picture + CREATURE_GROUP), mem.i32(picture + CREATURE_FRAME)]
         hero = mem.hero(index)
         # Since T3c2a the hero's artifacts (by worn position in the original's order, then the
@@ -7915,7 +7922,7 @@ def meeting_capture(entry, out):
             game.move(*CREATURE_PARK)
             creature_settle(game)
         creature = None
-        if picture is not None and not meeting_held(entry):
+        if picture is not None and (not meeting_held(entry) or held_over(boxes)):
             creature = [mem.i32(picture + CREATURE_GROUP), mem.i32(picture + CREATURE_FRAME)]
         after = meeting_after(mem, (index, visited), shown=True)
         cap = game.settled()

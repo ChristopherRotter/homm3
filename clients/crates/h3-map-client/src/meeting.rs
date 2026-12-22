@@ -319,6 +319,10 @@ impl Host<'_, '_> {
                 let child = meeting::child(open, &self.run.kit, &self.run.begun.view, opening);
                 open.give(child);
             }
+            Answer::Described(text, picture) => {
+                let popup = self.run.popup((text, picture))?;
+                open.describe(popup);
+            }
             Answer::Hero(side) => {
                 let id = open.meeting.heroes[side].hero;
                 self.run.lines.push(format!("shown hero {id}"));
@@ -510,7 +514,8 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         (&sources, kit),
         (&layout.hero, portraits),
         (visitor, true),
-    );
+    )
+    .with_popups(&batch, &layout.message);
     let mut host = Host {
         run,
         hero: None,

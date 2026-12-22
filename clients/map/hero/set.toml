@@ -776,6 +776,13 @@ differing = 0
 why = "The selected stack pressed again: its creature dialog at (119, 20), modal, its Dismiss offered (four stacks)."
 
 [[screen]]
+id = "army-view-morale"
+situation = "hero-army"
+hero = 1
+inputs = ["click:44,517", "click:44,517", "rpress:99,221"]
+why = "The right button held on morale in the modal creature dialog: its description with morale's picture, a popup centred over both."
+
+[[screen]]
 id = "army-view-dismiss"
 situation = "hero-army"
 hero = 1

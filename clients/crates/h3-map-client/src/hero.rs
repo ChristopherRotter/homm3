@@ -316,6 +316,7 @@ pub(crate) struct Run<'a> {
     hero: u16,
     no_dismiss: bool,
     book: Option<&'a h3_ui::book::BookLayout>,
+    popups: Option<(&'a Batch, &'a message::MessageLayout)>,
     pub(crate) lines: Vec<String>,
 }
 
@@ -337,6 +338,7 @@ impl<'a> Run<'a> {
             hero,
             no_dismiss,
             book: None,
+            popups: None,
             lines: Vec::new(),
         }
     }
@@ -351,6 +353,28 @@ impl<'a> Run<'a> {
     pub(crate) const fn with_book(mut self, layout: &'a h3_ui::book::BookLayout) -> Self {
         self.book = Some(layout);
         self
+    }
+
+    /// The run whose creature dialogs' descriptions are held (E24 M6 T6h, design §6.49), laid out
+    /// by `layout` with its fonts decoded in `batch`.
+    pub(crate) const fn with_popups(
+        mut self,
+        batch: &'a Batch,
+        layout: &'a message::MessageLayout,
+    ) -> Self {
+        self.popups = Some((batch, layout));
+        self
+    }
+
+    /// The creature dialog's description `described` (its text and picture) laid out as the popup
+    /// a right press holds over it.
+    pub(crate) fn popup(
+        &mut self,
+        described: (String, Option<Picture>),
+    ) -> Result<MessageBox, String> {
+        let (batch, layout) = self.popups.ok_or("no fonts for a held description")?;
+        self.lines.push("described".into());
+        crate::creature::popup(batch, layout, described, (self.kit.player, Bugs::Original))
     }
 
     /// Hero `hero`'s screen as it opens (`hero_screen_show` 0x4E1800), artifacts' moves and all
@@ -444,6 +468,7 @@ impl<'a> Run<'a> {
                     let child = hero::child(open, &self.kit, &self.begun.view, opening);
                     open.give(child, texts)
                 }
+                Answer::Described(text, picture) => open.describe(self.popup((text, picture))?),
                 Answer::Command(command) => {
                     self.commands(open, vec![command])?;
                     return Ok(false);
@@ -745,7 +770,8 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         (&layout.hero, portraits),
         (hero_id, false),
     )
-    .with_book(&layout.book);
+    .with_book(&layout.book)
+    .with_popups(&batch, &layout.message);
     let (screen, window) = run.screen(hero_id, None)?;
     let positions = screen.positions;
     let mut lines = facts(&screen);
