@@ -73,7 +73,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   0.242 to parity on generated maps. Its turns broke the budget, so the world and the planning were
   cut by instruction counts (the wall clock of the shared machine was no measure). Records:
   `E31-log.md` T7c1 to T7f2.
-  **In progress:** T7f, with the user: AI-Q97, AI-Q98, the open stubs. Open pull requests: `shared/`
+  **In progress:** T7f, with the user: AI-Q98, the open stubs. Open pull requests: `shared/`
   #1804 (merges first), then this branch's (`claude/inspiring-bohr-cio9ld`, `cross-lane`).
 
 ### 2026-12-21 (night) — E31 T7b2: the head-to-head harness

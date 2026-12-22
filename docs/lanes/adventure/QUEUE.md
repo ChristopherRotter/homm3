@@ -56,7 +56,7 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
     `end_battle` is a thin caller of the new `apply_outcome` (`state/battle.rs`): a new effect of a
     battle's end goes into `apply_outcome`, so both kinds get it. Helpers of
     `tests/{aftermath,banks,battles,events,garrisons,monsters}.rs` are `pub(super)`; new
-    `tests/quick_battles.rs`. The spoils' direction is open (AI-Q97).
+    `tests/quick_battles.rs`. The winner takes the spoils (AI-Q97).
   - **A hero a jump's exit shows** (T7d6's fix): `BattleStart::newly`, the players that see the
     defending hero only since the jump that met it (`state/jumps.rs`; none in every other battle).
     The quick battle tells them `HeroSighted` first (`AdventureState::tell_seen`), since the hero

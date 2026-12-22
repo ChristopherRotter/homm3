@@ -4812,7 +4812,7 @@ human gains two comparisons).
 
 **Decisions to review** (reversible, each marked in the code or the ledger)
 
-1. **The spoils' direction (#91), the user's call, not decided here: AI-Q97.** Where the beaten hero
+1. **The spoils' direction (#91), the user's call: AI-Q97** (answered 2026-12-22: the winner takes them, as built). Where the beaten hero
    does not retreat (four of ten) the original gives the *winner's* artifacts to the *beaten* hero,
    who then leaves the game with them. One reading, no other source; HotA 1.8.1 patches both
    routines. Meanwhile the winner takes the loser's (GAM-BAT-004). Options: (a) keep that in every

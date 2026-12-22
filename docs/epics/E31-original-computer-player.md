@@ -181,7 +181,7 @@ a pilot) a draw, half a point each.
   row 8). `E31-log.md` T7d5.
 - **T7d6** (2026-12-22, `cross-lane`, AI-Q96): the quick battle: in `faithful` a battle with no
   human side is decided at its start by the simulation (GAM-BAT-018, AI-QUIRK-7, survey §3.6 row 1);
-  the spoils' direction is AI-Q97. `E31-log.md` T7d6 (its fix after the merge there too).
+  the winner takes the spoils (AI-Q97). `E31-log.md` T7d6 (its fix after the merge there too).
 - **T7d7** (2026-12-22): AI-STUB-27 lifted: the env's town map test in scripts, one a feature, and
   one random game, resting on no rare seed (tests only). `E31-log.md` T7d7.
 - **T7d8** (2026-12-22, `cross-lane`): the batch merged: `POLICY_VERSION` 39, `Memory` v23, the
