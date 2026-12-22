@@ -54,7 +54,7 @@ use h3_ui::ui::{Draw as UiDraw, Shown};
 use h3_view::tables::Tables;
 
 use crate::army_play::decode;
-use crate::dialogs::{Closed, Dialog, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Input};
 use crate::window::Session;
 
 /// What the hosted window is laid out and drawn with: the map client's layout (the boxes', the
@@ -212,7 +212,7 @@ pub(crate) struct Guild<'a> {
 
 /// The window open over the map: the session it reads the view of and the window ([`Guild`]).
 pub(crate) struct Hosted<'s, 'a> {
-    s: &'s dyn Session,
+    s: &'s mut dyn Session,
     guild: Guild<'a>,
 }
 
@@ -222,11 +222,11 @@ impl<'s, 'a> Hosted<'s, 'a> {
     /// # Errors
     /// As [`Guild::open`].
     pub(crate) fn open(
-        s: &'s dyn Session,
+        s: &'s mut dyn Session,
         fixed: Fixed<'a>,
         guild: &ThievesGuild,
     ) -> Result<Self, String> {
-        let guild = Guild::open(s, fixed, guild)?;
+        let guild = Guild::open(&*s, fixed, guild)?;
         Ok(Self { s, guild })
     }
 }
@@ -471,10 +471,16 @@ impl<'a> Guild<'a> {
             return;
         }
         if let Err(why) = self.take(s, input) {
-            self.lines.push(format!("the Thieves' Guild closed: {why}"));
-            self.closed = true;
-            self.changed = true;
+            self.shut(&why);
         }
+    }
+
+    /// Closed by an error or what the session told (E24 M6 T8, [`Attended::shut`]), `why` (a
+    /// line), what a right press holds over it with it.
+    pub(crate) fn shut(&mut self, why: &str) {
+        self.lines.push(format!("the Thieves' Guild closed: {why}"));
+        self.closed = true;
+        self.changed = true;
     }
 
     /// Whether its drawing changed since it was last drawn.
@@ -515,9 +521,19 @@ impl<'a> Guild<'a> {
     }
 }
 
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.guild.shut(why);
+    }
+}
+
 impl Dialog for Hosted<'_, '_> {
     fn input(&mut self, input: &Input, _now: u64) {
-        self.guild.input(self.s, input);
+        self.guild.input(&*self.s, input);
     }
 
     fn changed(&self) -> bool {

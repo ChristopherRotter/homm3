@@ -82,7 +82,7 @@ use crate::audio::{Library, Player};
 use crate::battles::{self, Battles};
 use crate::book_play;
 use crate::cast_play;
-use crate::dialogs::{self, Closed, Dialog, Graphics, Settings};
+use crate::dialogs::{self, Attended, Closed, Dialog as _, Graphics, Settings};
 use crate::files;
 use crate::hero_play;
 use crate::market_play;
@@ -111,6 +111,10 @@ const KEYS_FILE: &str = "keys.toml";
 
 /// The pointer's point once it left the window: off the frame, where no edge scrolls.
 const OFF: [i32; 2] = [-1, -1];
+
+/// Why a dialog hosted on the viewer's own turn closes once the turn is over ([`Session::passed`],
+/// in play's report).
+pub(crate) const TURN_OVER: &str = "the turn is over";
 
 /// How long the window shows each draw a millisecond of the map's clock holds before its last
 /// (E24 M4 T1b2, *provisional*, a review item: a computer's steps at speed 4, which the original
@@ -359,6 +363,21 @@ pub(crate) trait Session {
     /// # Errors
     /// The session's.
     fn tick(&mut self, now: u64) -> Result<bool, String>;
+    /// The session read on under a dialog hosted over the view at the host's `now` (E24 M6 T8,
+    /// design-m6 §6.50, `crate::dialogs::attend`): why the dialog closes now, a message kept on
+    /// another player's turn ([`Session::kept`]) or the turn it was opened in over
+    /// ([`Session::tick`]: its time ran out, the game ended, the viewer's next turn begun; a
+    /// battle of the viewer's or the next turn then waits for the view); none while it stays.
+    /// Reading a server's session sends its seat's keep-alive too.
+    ///
+    /// # Errors
+    /// The session's.
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        if let Some(kept) = self.kept(now)? {
+            return Ok(Some(kept.told()));
+        }
+        Ok((!self.tick(now)?).then_some(TURN_OVER))
+    }
     /// The view left with its heroes' facings (by hero id), the turn passed from it.
     fn leave(&mut self, facings: Vec<(u16, u8)>);
     /// The viewer's hero `hero`'s moves now (`GameQuery::Moves`, E24 M5 T4a): none outside its
@@ -745,7 +764,7 @@ pub(crate) trait Session {
     ///
     /// # Errors
     /// None lent, or the host's dialog does not open.
-    fn system_options(&mut self, _now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+    fn system_options(&mut self, _now: u64) -> Result<Box<dyn Attended + '_>, String> {
         Err("no dialogs are lent".into())
     }
     /// The host's Save screen opened over the map at the host's `now` (ms; E27 M5 T1b, after the
@@ -753,7 +772,7 @@ pub(crate) trait Session {
     ///
     /// # Errors
     /// None lent, the session keeps no commands, or the host's screen does not open.
-    fn save(&mut self, _now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+    fn save(&mut self, _now: u64) -> Result<Box<dyn Attended + '_>, String> {
         Err("no dialogs are lent".into())
     }
     /// The question or offer the viewer's hidden battle waits on (E24 M8 T6c, design-m8 §8.39:
@@ -880,25 +899,6 @@ fn close_unasked(
     Ok(())
 }
 
-/// The viewer's level-ups a battle that no find tells left holding the game (a plain cut's:
-/// another player's garrison attacked; the view lays out no level box for it) answered through
-/// the session `s` with the engine's default, at the view's `t`, a line in play's report each
-/// (E24 M5 T8, F6, F5's leftover: else every walk and End Turn stay refused); since E24 M5 T9b
-/// another human's held after it the same (a defending human's, [`Session::held_level`], whose
-/// box rides on a find's fight). A stopgap.
-// stub: MCL-STUB-21 (a plain cut's level-up dialogs)
-pub(crate) fn close_levels(
-    s: &mut dyn Session,
-    t: u32,
-    lines: &mut Vec<String>,
-) -> Result<(), String> {
-    while matches!(s.decision(), Some(Decision::LevelUp { .. })) && s.answer_default()? {
-        lines.push(format!(
-            "{t} ms: the viewer's level-up after a battle no find tells: the engine's default \
-             answer given (no box of the view asks it)"
-        ));
-    }
-    while let Some((_, colour)) = s.held_level()
 /// Whether the decision `was` a hosted window opened on is closed, `open` the viewer's now (E24 M6
 /// T8, design-m6 §6.50): none, or one of another kind (the next of its visit's).
 pub(crate) fn settled(was: Option<&Decision>, open: Option<&Decision>) -> bool {
@@ -937,6 +937,25 @@ pub(crate) fn close_left_open(
     Ok(())
 }
 
+/// The viewer's level-ups a battle that no find tells left holding the game (a plain cut's:
+/// another player's garrison attacked; the view lays out no level box for it) answered through
+/// the session `s` with the engine's default, at the view's `t`, a line in play's report each
+/// (E24 M5 T8, F6, F5's leftover: else every walk and End Turn stay refused); since E24 M5 T9b
+/// another human's held after it the same (a defending human's, [`Session::held_level`], whose
+/// box rides on a find's fight). A stopgap.
+// stub: MCL-STUB-21 (a plain cut's level-up dialogs)
+pub(crate) fn close_levels(
+    s: &mut dyn Session,
+    t: u32,
+    lines: &mut Vec<String>,
+) -> Result<(), String> {
+    while matches!(s.decision(), Some(Decision::LevelUp { .. })) && s.answer_default()? {
+        lines.push(format!(
+            "{t} ms: the viewer's level-up after a battle no find tells: the engine's default \
+             answer given (no box of the view asks it)"
+        ));
+    }
+    while let Some((_, colour)) = s.held_level()
         && s.answer_default()?
     {
         lines.push(format!(
@@ -1942,6 +1961,10 @@ pub(crate) fn window(
                 reason = "an adapter's measurement: how long the loop stood (clippy.toml forbids a clock in logic)"
             )]
             let setting = std::time::Instant::now();
+            // A decision open as the view begins (E24 M6 T8): closed before its record is read.
+            if let Host::Lent { window, .. } = &host {
+                close_left_open(&mut *s, host_ms(window), &mut lines)?;
+            }
             let (record, live) = s.record()?;
             picks = live.picks;
             // The game's manifest as its record names it (E24 M8 T2b3b2: no map file read).
@@ -1961,10 +1984,6 @@ pub(crate) fn window(
                         .ok()
                 })
             } else {
-            // A decision open as the view begins (E24 M6 T8): closed before its record is read.
-            if let Host::Lent { window, .. } = &host {
-                close_left_open(&mut *s, host_ms(window), &mut lines)?;
-            }
                 None
             };
             // A hot seat's hand-over (E24 M5 T5): the view's turn covered first.
@@ -3823,7 +3842,7 @@ pub(crate) fn window(
                 player: s.colour(),
                 bugs: options.bugs,
             };
-            match thieves_play::Hosted::open(&*s, fixed, &asked.guild) {
+            match thieves_play::Hosted::open(&mut *s, fixed, &asked.guild) {
                 Ok(mut dialog) => {
                     let map = dialogs::Map {
                         painter: &mut painter,
@@ -4093,6 +4112,9 @@ pub(crate) fn window(
                 }
                 _ => None,
             };
+            // One that did not open (E24 M6 T8): its notice's answer now, asked at the box's OK.
+            let unopened = |h: &Hosted| h.unopened.contains(&(key.find, key.nth));
+            let window = window.filter(|_| !start.host.as_ref().is_some_and(unopened));
             let army_hero = window.map(HostedWindow::hero);
             let treasury_before = s.view().map(|v| v.treasury);
             // The view before a map Tavern's dialog (E24 M6 T6c2a): a hire's hero told to the map
@@ -4115,7 +4137,7 @@ pub(crate) fn window(
                 // Hosted in a block of its own: the dialog's borrow of the session ends with it
                 // (E24 M6 T6c2a: the tavern's close reads the view after it).
                 let ran = {
-                    let opened: Result<Box<dyn Dialog + '_>, String> = match window {
+                    let opened: Result<Box<dyn Attended + '_>, String> = match window {
                         HostedWindow::Army(_) => {
                             // The portrait's hero screen, without Dismiss (E24 M6 T3c1b).
                             let screen = hero_play::Fixed {
@@ -4146,7 +4168,7 @@ pub(crate) fn window(
                                 screen: Some(screen),
                             };
                             army_play::Hosted::open(&mut *s, fixed)
-                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                                .map(|d| Box::new(d) as Box<dyn Attended + '_>)
                         }
                         HostedWindow::Recruit(_) => {
                             let fixed = recruit_play::Fixed {
@@ -4154,15 +4176,12 @@ pub(crate) fn window(
                                 archives: &archives,
                                 tables: battle_tables,
                                 catalogue: &tables.texts,
-            // One that did not open (E24 M6 T8): its notice's answer now, asked at the box's OK.
-            let unopened = |h: &Hosted| h.unopened.contains(&(key.find, key.nth));
-            let window = window.filter(|_| !start.host.as_ref().is_some_and(unopened));
                                 manifest,
                                 player,
                                 bugs: options.bugs,
                             };
                             recruit_play::Hosted::open(&mut *s, fixed, host_ms(win))
-                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                                .map(|d| Box::new(d) as Box<dyn Attended + '_>)
                         }
                         // The meeting, its portraits' hero screens without Dismiss (E24 M6 T4b4).
                         HostedWindow::Meeting(_) => {
@@ -4182,7 +4201,7 @@ pub(crate) fn window(
                                 keys: &keys,
                             };
                             meeting_play::Hosted::open(&mut *s, fixed)
-                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                                .map(|d| Box::new(d) as Box<dyn Attended + '_>)
                         }
                         // A University's dialog (E24 M6 T6b).
                         HostedWindow::University(_) => {
@@ -4194,7 +4213,7 @@ pub(crate) fn window(
                                 bugs: options.bugs,
                             };
                             university_play::Hosted::open(&mut *s, fixed)
-                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                                .map(|d| Box::new(d) as Box<dyn Attended + '_>)
                         }
                         // A Trading Post's market window (E24 M6 T6d1); since T6d2 a
                         // Freelancer's Guild's; since T6d3a a Black Market's.
@@ -4210,7 +4229,7 @@ pub(crate) fn window(
                                 bugs: options.bugs,
                             };
                             market_play::Hosted::open(&mut *s, fixed)
-                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                                .map(|d| Box::new(d) as Box<dyn Attended + '_>)
                         }
                         // A map Tavern's dialog (E24 M6 T6c2a), its clip from the installation's
                         // videos or the repository's stand-in; since E24 M6 T6c2b the Thieves'
@@ -4231,7 +4250,7 @@ pub(crate) fn window(
                                     bugs: options.bugs,
                                 };
                                 tavern_play::Hosted::open(&mut *s, fixed, host_ms(win))
-                                    .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                                    .map(|d| Box::new(d) as Box<dyn Attended + '_>)
                             }
                             None => Err("no town tables for the tavern's Thieves' Guild".into()),
                         },
@@ -4296,6 +4315,14 @@ pub(crate) fn window(
                         }
                     }
                 };
+                // Not opened (E24 M6 T8, design-m6 §6.50): the question's box, its window's
+                // notice, in its place; the decision closed at its OK.
+                if ran.is_none() {
+                    hosted(&mut start).unopened.push((key.find, key.nth));
+                    replay.window_failed(asked);
+                    renew = true;
+                    continue;
+                }
                 if let Some(run) = ran {
                     answered = true;
                     lines.push(format!(
@@ -4357,42 +4384,16 @@ pub(crate) fn window(
                     host.closes.push((t, closing.clone()));
                     replay.close_dialog(t, Some(closing));
                     mouse_again = true;
-                // Not opened (E24 M6 T8, design-m6 §6.50): the question's box, its window's
-                // notice, in its place; the decision closed at its OK.
-                if ran.is_none() {
-                    hosted(&mut start).unopened.push((key.find, key.nth));
-                    replay.window_failed(asked);
-                    renew = true;
-                    continue;
-                }
                     maker.recycle(next.take());
                     texture.held = None;
                     hw = None;
                     after_battle = true;
                 }
             }
-            // The recruit dialog's own answers closed the hire (its Cancel's close, a single
-            // creature's purchase): no closing answer after it; so did the University's OK (E24
-            // M6 T6b: `UniversityAnswer::Leave`).
-            answered = answered
-                && match window {
-                    Some(HostedWindow::Recruit(_)) => {
-                        !matches!(s.decision(), Some(Decision::Hire { .. }))
-                    }
-                    Some(HostedWindow::University(_)) => {
-                        !matches!(s.decision(), Some(Decision::University { .. }))
-                    }
-                    // A map Tavern's Recruit and Cancel (E24 M6 T6c2a: `TavernAnswer::Hire`,
-                    // `Close`).
-                    Some(HostedWindow::Tavern(_)) => {
-                        !matches!(s.decision(), Some(Decision::Tavern { .. }))
-                    }
-                    // A Trading Post's OK (E24 M6 T6d1: `MarketAnswer::Leave`).
-                    Some(HostedWindow::Market(_)) => {
-                        !matches!(s.decision(), Some(Decision::Market { .. }))
-                    }
-                    _ => false,
-                };
+            // A window that closed its decision itself (the recruit dialog's purchase or Cancel,
+            // the University's, the map Tavern's and the market's OK), or whose turn's end did:
+            // no closing answer after it; else (the army dialog's, the meeting's) the notice's.
+            answered = answered && settled(decision.map(|(_, d)| d), s.decision().as_ref());
             // Shown as a notice (E24 M5 T8, F3, R3-1): asked where the visit's find is told.
             let at = start.finds.get(key.find).map(|f| f.at);
             let noticed = |d: &Decision| {

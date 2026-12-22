@@ -55,7 +55,7 @@ use h3_ui::stats::Memory;
 use h3_ui::text::Catalogue;
 use h3_view::tables::Tables;
 
-use crate::dialogs::{Closed, Dialog, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Input};
 use crate::files;
 use crate::window::Session;
 
@@ -364,6 +364,13 @@ impl<'a> Market<'a> {
         self.play(s, answer, now)
     }
 
+    /// Closed by the session's error or what it told (E24 M6 T8, [`Attended::shut`]), `why` (a
+    /// line), whatever is over it with it, nothing answered.
+    pub(crate) fn shut(&mut self, why: &str) {
+        self.lines.push(format!("the market window closed: {why}"));
+        self.closed = Some(Closed::Return);
+    }
+
     /// `input` at the host's `now`, its answers through the session `s` (an error told, the
     /// window closed); nothing once closed.
     pub(crate) fn input(&mut self, s: &mut dyn Session, input: &Input, now: u64) {
@@ -371,8 +378,7 @@ impl<'a> Market<'a> {
             return;
         }
         if let Err(why) = self.take(s, input, now) {
-            self.lines.push(format!("the market window closed: {why}"));
-            self.closed = Some(Closed::Return);
+            self.shut(&why);
         }
         self.heard.extend(self.open.sounds());
     }
@@ -428,12 +434,20 @@ impl<'s, 'a> Hosted<'s, 'a> {
     }
 }
 
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.market.shut(why);
+    }
+}
+
 impl Dialog for Hosted<'_, '_> {
     fn input(&mut self, input: &Input, now: u64) {
         self.market.input(&mut *self.s, input, now);
     }
-
-    fn tick(&mut self, _now: u64) {}
 
     fn changed(&self) -> bool {
         self.market.changed()

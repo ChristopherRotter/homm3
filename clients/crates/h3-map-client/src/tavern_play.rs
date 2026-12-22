@@ -78,7 +78,7 @@ use h3_ui::text::Catalogue;
 use h3_view::clip::Video;
 use h3_view::tables::Tables;
 
-use crate::dialogs::{Closed, Dialog, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Input};
 use crate::files;
 use crate::thieves_play::{self, Guild};
 use crate::window::Session;
@@ -553,6 +553,13 @@ impl<'a> Tavern<'a> {
         self.play(s, answer, now)
     }
 
+    /// Closed by the session's error or what it told (E24 M6 T8, [`Attended::shut`]), `why` (a
+    /// line), whatever is over it with it, nothing answered.
+    pub(crate) fn shut(&mut self, why: &str) {
+        self.lines.push(format!("the tavern dialog closed: {why}"));
+        self.closed = Some(Closed::Return);
+    }
+
     /// `input` at the host's `now`, its answers through the session `s` (an error told, the dialog
     /// closed); nothing once closed.
     pub(crate) fn input(&mut self, s: &mut dyn Session, input: &Input, now: u64) {
@@ -561,8 +568,7 @@ impl<'a> Tavern<'a> {
         }
         self.now = now;
         if let Err(why) = self.take(s, input, now) {
-            self.lines.push(format!("the tavern dialog closed: {why}"));
-            self.closed = Some(Closed::Return);
+            self.shut(&why);
         }
         if let Some(shown) = &mut self.shown {
             self.heard.extend(shown.open.sounds());
@@ -578,8 +584,7 @@ impl<'a> Tavern<'a> {
         }
         self.now = now;
         if let Err(why) = self.ask(s, now).and_then(|()| self.ask_guild(s, now)) {
-            self.lines.push(format!("the tavern dialog closed: {why}"));
-            self.closed = Some(Closed::Return);
+            self.shut(&why);
             return;
         }
         let since = self.since(now);
@@ -675,6 +680,16 @@ impl<'s, 'a> Hosted<'s, 'a> {
         tavern.now = now;
         tavern.ask(&mut *s, now)?;
         Ok(Self { s, tavern })
+    }
+}
+
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.tavern.shut(why);
     }
 }
 

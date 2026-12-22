@@ -55,7 +55,7 @@ use h3_ui::message::{MessageBox, Style};
 use h3_ui::stats::Memory;
 
 use crate::army_play::decode;
-use crate::dialogs::{Closed, Dialog, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Input};
 use crate::hero_play::{Fixed, HeroScreen};
 use crate::window::Session;
 
@@ -475,26 +475,44 @@ impl<'s, 'a> Hosted<'s, 'a> {
     }
 }
 
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    /// A portrait's hero screen with it (its memories kept). An artifact held on the cursor stays
+    /// with its hero, the engine never told of the pick-up (*provisional*, design-m6 §6.50: the
+    /// original's close gives it to the visitor; no command is taken any more).
+    fn shut(&mut self, why: &str, _now: u64) {
+        match self.hero.take() {
+            Some(mut screen) => {
+                screen.shut(&mut *self.s, why);
+                self.lines.extend(screen.report());
+                self.heard.extend(screen.sounds());
+            }
+            None => self.s.remember(self.open.combinations().clone()),
+        }
+        self.lines.push(format!("the meeting closed: {why}"));
+        self.closed = Some(Closed::Return);
+        self.changed = true;
+    }
+}
+
 impl Dialog for Hosted<'_, '_> {
     fn input(&mut self, input: &Input, now: u64) {
         if self.closed.is_some() {
             return;
         }
         if let Err(why) = self.take(input, now) {
-            if self.hero.is_none() {
-                self.s.remember(self.open.combinations().clone());
-            }
-            self.lines.push(format!("the meeting closed: {why}"));
-            self.closed = Some(Closed::Return);
-            self.changed = true;
+            self.shut(&why, now);
         }
         self.heard.extend(self.open.sounds());
     }
 
     /// A portrait's hero screen's pass (E24 M6 T5c2: its spell book's facts asked again).
-    fn tick(&mut self, now: u64) {
+    fn tick(&mut self, _now: u64) {
         if let Some(screen) = &mut self.hero {
-            screen.tick(&mut *self.s, now);
+            screen.tick(&mut *self.s);
             self.lines.extend(screen.report());
         }
     }

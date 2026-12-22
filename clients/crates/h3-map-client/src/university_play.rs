@@ -39,7 +39,7 @@ use h3_sdl::{Event, Key};
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::text::Catalogue;
 
-use crate::dialogs::{Closed, Dialog, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Input};
 use crate::files;
 use crate::window::Session;
 
@@ -286,6 +286,14 @@ impl<'a> University<'a> {
         self.play(s, answer, now)
     }
 
+    /// Closed by the session's error or what it told (E24 M6 T8, [`Attended::shut`]), `why` (a
+    /// line), whatever is over it with it, nothing answered.
+    pub(crate) fn shut(&mut self, why: &str) {
+        self.lines
+            .push(format!("the University dialog closed: {why}"));
+        self.closed = Some(Closed::Return);
+    }
+
     /// `input` at the host's `now`, its answers through the session `s` (an error told, the dialog
     /// closed); nothing once closed.
     pub(crate) fn input<A: Answers + ?Sized>(&mut self, s: &mut A, input: &Input, now: u64) {
@@ -293,9 +301,7 @@ impl<'a> University<'a> {
             return;
         }
         if let Err(why) = self.take(s, input, now) {
-            self.lines
-                .push(format!("the University dialog closed: {why}"));
-            self.closed = Some(Closed::Return);
+            self.shut(&why);
         }
         self.heard.extend(self.open.sounds());
     }
@@ -374,12 +380,20 @@ impl<'s, 'a> Hosted<'s, 'a> {
     }
 }
 
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.university.shut(why);
+    }
+}
+
 impl Dialog for Hosted<'_, '_> {
     fn input(&mut self, input: &Input, now: u64) {
         self.university.input(&mut *self.s, input, now);
     }
-
-    fn tick(&mut self, _now: u64) {}
 
     fn changed(&self) -> bool {
         self.university.changed()

@@ -69,7 +69,7 @@ use h3_ui::text::Catalogue;
 use h3_view::tables::Tables;
 
 use crate::army_play::decode;
-use crate::dialogs::{Closed, Dialog, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Input};
 use crate::window::Session;
 
 /// The keys the screen takes by the original's scan codes: Enter, Escape (Exit's), Backspace (the
@@ -451,27 +451,14 @@ impl<'a> HeroScreen<'a> {
         Ok(())
     }
 
-    /// The host's pass at `now` through the session `s`: on another player's turn the session read
-    /// on, a message it kept closing the screen and whatever is over it with their cancel (E24 M8
-    /// T5b2c3c, design-m8 §8.28; MCL-Q104 (b): no command is open then, every change disabled);
-    /// the spell book's facts asked again while they have not come (a server's); the session's
-    /// error closes the screen (told).
-    pub(crate) fn tick(&mut self, s: &mut dyn Session, now: u64) {
-        if self.closed {
-            return;
-        }
-        if self.fixed.waiting {
-            match s.kept(now) {
-                Ok(None) => {}
-                Ok(Some(kept)) => return self.failed(s, kept.told()),
-                Err(why) => return self.failed(s, &why),
-            }
-        }
-        if !self.book_asked {
+    /// The host's pass through the session `s`: the spell book's facts asked again while they have
+    /// not come (a server's); the session's error closes the screen (told).
+    pub(crate) fn tick(&mut self, s: &mut dyn Session) {
+        if self.closed || !self.book_asked {
             return;
         }
         if let Err(why) = self.ask_book(s) {
-            self.failed(s, &why);
+            self.shut(s, &why);
         }
     }
 
@@ -480,9 +467,13 @@ impl<'a> HeroScreen<'a> {
         self.book_asked
     }
 
-    /// Closed by the session's error or the message it kept, `why` (told): the memories kept by
-    /// the session.
-    fn failed(&mut self, s: &mut dyn Session, why: &str) {
+    /// Closed by the session's error or what it told ([`Attended::shut`]: a message kept on
+    /// another player's turn, E24 M8 T5b2c3c, design-m8 §8.28, MCL-Q104 (b); since E24 M6 T8 the
+    /// end of the viewer's own turn), `why` (a line), whatever is over it with it: the memories
+    /// kept by the session. An artifact held on the cursor is where it was, the engine never told
+    /// of the pick-up (*provisional*, design-m6 §6.50: the original's close gives it to the hero's
+    /// first free position; no command is taken any more).
+    pub(crate) fn shut(&mut self, s: &mut dyn Session, why: &str) {
         s.remember(self.open.combinations().clone());
         s.keep_book(self.open.book_memory());
         self.lines.push(format!("the hero screen closed: {why}"));
@@ -631,7 +622,7 @@ impl<'a> HeroScreen<'a> {
             return;
         }
         if let Err(why) = self.take(s, input, now) {
-            self.failed(s, &why);
+            self.shut(s, &why);
         }
         self.heard.extend(self.open.sounds());
     }
@@ -755,13 +746,23 @@ impl<'s, 'a> Hosted<'s, 'a> {
     }
 }
 
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.screen.shut(&mut *self.s, why);
+    }
+}
+
 impl Dialog for Hosted<'_, '_> {
     fn input(&mut self, input: &Input, now: u64) {
         self.screen.input(&mut *self.s, input, now);
     }
 
-    fn tick(&mut self, now: u64) {
-        self.screen.tick(&mut *self.s, now);
+    fn tick(&mut self, _now: u64) {
+        self.screen.tick(&mut *self.s);
     }
 
     fn waits(&self) -> bool {

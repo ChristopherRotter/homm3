@@ -32,9 +32,14 @@
 //!   (`h3_map_view::sound::Cue::Effect`). The hardware cursor follows the drawn one (E27 M5 T3a,
 //!   the user's consent): the default cursor's arrow under a box ([`Dialog::boxed`]: the system
 //!   options' questions and no-sound box), hidden under a help popup.
-//! - *Provisional* (the agent's, M5's review list): a timed turn's clock runs on under the dialog
-//!   and its expiry is seen once the dialog closed (the original's not read; the map's own box
-//!   waits for the close since E27 M5 T7, decision 116); the map's key
+//! - **The session under it** (E24 M6 T8, design-m6 §6.50): each pass, after the dialog's own, the
+//!   session is read on ([`attend`]: a server's frames and the seat's keep-alive, the turn's
+//!   clock), and what it tells closes the dialog with its cancel, as every dialog of the original
+//!   closes itself (`dialog_proc_base` 0x41B1C0: once the turn's time expired, or on a message
+//!   kept from the network; `docs/epics/E16-timer-survey.md` §4, design-m8 §8.25). What [`host`]
+//!   takes is an [`Attended`], so no dialog can be hosted without saying what it reads and how
+//!   it shuts. The expiry's box is the map's, once the dialog closed.
+//! - *Provisional* (the agent's, M5's review list): the map's key
 //!   repeats stay on (the dialogs' own keys see repeats); the composite drawn whole at each change
 //!   (no partial upload).
 
@@ -119,8 +124,8 @@ impl Default for Settings {
 pub struct Graphics {
     /// `animated_map_under_dialogs`: under the host's dialogs (the system options, Save's screen,
     /// the boxes over them) the map's objects step and its idle redraws run; off, the map stands
-    /// still as the original's (`adventure_tick` alone). The edge scroll and the turn's expiry
-    /// wait for the dialog's close either way.
+    /// still as the original's (`adventure_tick` alone). The edge scroll and the turn's expiry's
+    /// box wait for the dialog's close either way (the turn's end closes it: [`attend`]).
     pub animated_map_under_dialogs: bool,
 }
 
@@ -305,6 +310,38 @@ pub trait Dialog {
 
     /// How it closed; none while it shows.
     fn closed(&self) -> Option<Closed>;
+}
+
+/// A dialog as [`host`] takes it (E24 M6 T8, design-m6 §6.50): over play's session, which goes on
+/// under it. A window over the map implements both parts beside its [`Dialog`]; the host's own
+/// dialogs are wrapped (`crate::play`'s `Watched`).
+pub(crate) trait Attended: Dialog {
+    /// The session read at the host's `now` (`crate::window::Session::passed`): why the dialog
+    /// closes now, none while it stays.
+    ///
+    /// # Errors
+    /// The session's (the connection dropped, a frame that does not fold).
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String>;
+
+    /// Closed with its cancel at the host's `now` by what the session told, `why` (a line of its
+    /// report): whatever is over it gone too, nothing sent (the turn is over: no command of the
+    /// viewer's is taken), what play keeps of it kept (the hero screen's combinations, the
+    /// book's memory).
+    fn shut(&mut self, why: &str, now: u64);
+}
+
+/// The session's part of a pass at the host's `now` (E24 M6 T8): read under `dialog`, which it
+/// shuts where the session tells why, its error too (play then ends on it at the main loop's next
+/// read). Nothing once the dialog closed: its own close first when both come in a pass.
+pub(crate) fn attend(dialog: &mut dyn Attended, now: u64) {
+    if dialog.closed().is_some() {
+        return;
+    }
+    match dialog.passed(now) {
+        Ok(None) => {}
+        Ok(Some(why)) => dialog.shut(why, now),
+        Err(why) => dialog.shut(&why, now),
+    }
 }
 
 /// The host's dialogs lent to play (E27 M5 T1b, decision 79: the shell's): each opened over the
@@ -546,8 +583,8 @@ pub(crate) struct Map<'m, 'p> {
     pub bugs: Bugs,
 }
 
-/// `dialog` hosted over the running map in `win` (E27 M5 T1b) until it closes, the window is
-/// closed, or the window's clock reaches `stop_ns` (an unattended run's end): each pass the map
+/// `dialog` hosted over the running map in `win` (E27 M5 T1b) until it closes, by itself or by
+/// what the session under it tells ([`attend`]), the window is closed, or the window's clock reaches `stop_ns` (an unattended run's end): each pass the map
 /// run to its clock (`sound` given the replay, the map's millisecond, the cues to play first and
 /// the focus's changes of the wait before: the cues up to it played, the streams kept going, the
 /// focus followed), the composite presented whole when the map's change, the dialog or the drawn
@@ -560,7 +597,7 @@ pub(crate) struct Map<'m, 'p> {
 /// The map cannot be played on, a drawing fails, or `sound` fails.
 pub(crate) fn host(
     win: &mut Window,
-    dialog: &mut dyn Dialog,
+    dialog: &mut dyn Attended,
     map: Map<'_, '_>,
     mut mouse: Option<[i32; 2]>,
     stop_ns: Option<u64>,
@@ -642,6 +679,7 @@ pub(crate) fn host(
         }
         again |= taken.redraw || (taken.moved && !hardware_on);
         dialog.tick(host_ms);
+        attend(dialog, host_ms);
         if let Some(closed) = dialog.closed() {
             run.closed = Some(closed);
             break;

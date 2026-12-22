@@ -58,7 +58,7 @@ use h3_ui::stats::{Memory, STEP_MS, Steps};
 use h3_ui::text::Catalogue;
 use h3_view::tables::Tables;
 
-use crate::dialogs::{Closed, Dialog, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Input};
 use crate::files;
 use crate::window::Session;
 
@@ -407,6 +407,13 @@ impl<'a> Recruit<'a> {
         self.play(s, answer, now)
     }
 
+    /// Closed by the session's error or what it told (E24 M6 T8, [`Attended::shut`]), `why` (a
+    /// line), whatever is over it with it, nothing answered.
+    pub(crate) fn shut(&mut self, why: &str) {
+        self.lines.push(format!("the recruit dialog closed: {why}"));
+        self.closed = Some(Closed::Return);
+    }
+
     /// `input` at the host's `now`, its answers through the session `s` (an error told, the dialog
     /// closed); nothing once closed.
     pub(crate) fn input(&mut self, s: &mut dyn Session, input: &Input, now: u64) {
@@ -414,8 +421,7 @@ impl<'a> Recruit<'a> {
             return;
         }
         if let Err(why) = self.take(s, input, now) {
-            self.lines.push(format!("the recruit dialog closed: {why}"));
-            self.closed = Some(Closed::Return);
+            self.shut(&why);
         }
         self.heard.extend(self.open.sounds());
     }
@@ -537,6 +543,16 @@ impl<'s, 'a> Hosted<'s, 'a> {
         let mut recruit = Recruit::open(&*s, fixed, now)?;
         recruit.deadline = Some(now.saturating_add(u64::from(STEP_MS)));
         Ok(Self { s, recruit })
+    }
+}
+
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.recruit.shut(why);
     }
 }
 

@@ -114,7 +114,7 @@ fn found(id: &str) -> Found {
 }
 
 /// A Shipyard sequence's start, its actions, its end and its timeline.
-fn sailing(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn sailing(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
     let entry = SHIPYARDS.iter().find(|(s, ..)| *s == id).unwrap();
     let (mut start, actions, ms, timeline) = started_by(sequences.get(id).unwrap(), entry);
