@@ -2019,12 +2019,13 @@ class Mem:
 
     def popup(self):
         """The popup a right press on the map holds (E24 M6 T9, design-m6 §6.58), None for none: whose
-        (`of`: `monster` or `hero`), the view's `cell` under the mouse, its box, its texts in item
-        order, its items' ids and the stacks' creatures it shows (a hero's, in order)."""
+        (`of`: `monster` or `hero`), the view's `cell` under the mouse, its box, its texts from the
+        top down, its items' ids and the stacks' creatures it shows (a hero's, in order)."""
         shown = self.dialog()
         if shown is None or shown["vtable"] not in POPUP_VTABLES:
             return None
-        items = self.dialog_items(shown)
+        # The dialog's list has them last added first: from the top down, the stacks' places' order.
+        items = sorted(self.dialog_items(shown), key=lambda i: (i["box"][1], i["box"][0]))
         stacks = [i["frame"] - POPUP_FIRST_FRAME for i in items
                   if i["vtable"] == PICTURE_VTABLE and i["def"]
                   and self.c_string(i["def"] + DEF_NAME, 13).lower() == POPUP_STACK]

@@ -153,10 +153,12 @@ impl Loop {
         }
     }
 
-    /// The popup gone: the mouse shown again where it is (`mouse_show` 0x50D5B0).
+    /// The popup gone: the mouse shown again where it is (`mouse_show` 0x50D5B0), what lies under
+    /// it looked at when it left its tile meanwhile (recorded: `popup-map` at 700).
     pub(super) fn popup_gone(&mut self) {
         self.popup_asked = None;
         self.cursor.shown = true;
         self.cursor.at = self.rules.drawn_at(self.pointer);
+        self.moved();
     }
 }

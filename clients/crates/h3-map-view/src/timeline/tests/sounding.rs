@@ -126,10 +126,10 @@ fn the_focus_lost_stops_the_sound_and_with_it_the_wait() {
 fn a_sound_held_before_the_wait_plays_on_as_much_later() {
     // Scuttle Boat's sound at 600, its dissolve to 864: the focus away from 700 to 800, so the
     // sound's end at 2018 comes at 2118; away still at 864 the wait is none.
-    let to = |changes: &[(u32, bool)], until: u32| {
+    let to = |changes: &[(u32, bool)], spent: u32, until: u32| {
         let change = |start: &mut Start| {
             start.casts[0].sample = Some(1418);
-            start.casts[0].spent = Some(if changes.is_empty() { 2018 } else { 2118 });
+            start.casts[0].spent = Some(spent);
             start.host = Some(Hosted {
                 focus: changes.to_vec(),
                 ..Hosted::default()
@@ -137,10 +137,10 @@ fn a_sound_held_before_the_wait_plays_on_as_much_later() {
         };
         run_with("cast-scuttle", until, Bugs::Original, change)
     };
-    assert!(!to(&[], 2017).idle() && to(&[], 2018).idle());
+    assert!(!to(&[], 2018, 2017).idle() && to(&[], 2018, 2018).idle());
     let held = [(700, false), (800, true)];
-    assert!(!to(&held, 2117).idle() && to(&held, 2118).idle());
-    assert!(to(&[(700, false)], 864).sounding.is_none());
+    assert!(!to(&held, 2118, 2117).idle() && to(&held, 2118, 2118).idle());
+    assert!(to(&[(700, false)], 864, 864).sounding.is_none());
 }
 
 #[test]

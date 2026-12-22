@@ -1158,8 +1158,11 @@ def look_over_view(game, mem, sit, points):
         if cost is not None:
             reach[tile] = cost
     mem.reach = reach
-    game.move(690, 212)
-    game.move(*h3adv.PARK)
+    for point in ((690, 212), h3adv.PARK):
+        game.move(*point)
+        # Each looked at before the next (E24 M6 T9: a busy machine lost the second).
+        if points:
+            game.clock("step 0", settle_reads=500)
     try:
         h3adv.wait_for(lambda: status_bar_text(mem) == before,
                        lambda: f"the status bar's hint as before the look ({before!r}, now "
