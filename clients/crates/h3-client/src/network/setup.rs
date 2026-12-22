@@ -219,7 +219,7 @@ fn send(ask: Ask, wire: &mut impl Wire) -> Result<(), String> {
         Ask::List(entries) => wire.send_list(entries.iter().map(link::summary).collect()),
         Ask::Select(entry, heroes) => wire.select(entry, link::heroes(&heroes)),
         Ask::View(view) => wire.show_list(SetupLook {
-            sort: view.key,
+            key: view.key,
             descending: view.descending,
             size: view.filter,
             top: view.top,
@@ -366,7 +366,7 @@ fn setup(view: &SetupView, listed: bool) -> Setup {
         listed,
         selection: view.selection,
         view: ListView {
-            key: view.look.sort,
+            key: view.look.key,
             descending: view.look.descending,
             filter: view.look.size,
             top: view.look.top,

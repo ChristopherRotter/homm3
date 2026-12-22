@@ -154,7 +154,7 @@ fn view(you: u8) -> SetupView {
         duration: 3,
         selection: Some(1),
         look: SetupLook {
-            sort: 0,
+            key: 0,
             descending: true,
             size: 36,
             top: 0,

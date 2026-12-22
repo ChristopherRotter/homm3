@@ -476,6 +476,12 @@ fn a_network_game_opens_as_its_host_or_as_a_guest() {
     let original = base(maps(), Bugs::Original);
     let host = original.opened_network(hovers, opened("Ann")).unwrap();
     assert_eq!(host.hovers().arrow, Arrow::Adventure);
+    // Without the options' texts there are no options, the rest as ever.
+    let mut plain = single.clone();
+    plain.texts.advanced = None;
+    let mut host = plain.opened_network(hovers, opened("Ann")).unwrap();
+    click(&mut host, ADVANCED);
+    assert_eq!(host.panel(), Panel::None);
     // None without the chat's texts; the single screen has none of it.
     let mut bare = single.clone();
     bare.texts.chat = None;

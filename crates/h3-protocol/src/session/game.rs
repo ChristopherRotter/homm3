@@ -234,7 +234,7 @@ pub use bounds::CommandBounds;
 pub use clock::{Allowance, Clock, ELAPSED_EVERY_MS};
 use pictures::Painter;
 pub use pictures::{MapPictures, PicturesError};
-pub use texts::{MESSAGE_TEXT_BYTES, MapTexts, ObjectText, TEXT_BYTES, TextKind};
+pub use texts::{MESSAGE_TEXT_BYTES, MapTexts, ObjectText, TEXT_BYTES, TextKind, cut_text};
 
 /// A frame for a player: the host delivers it to the player's client.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2506,9 +2506,7 @@ impl<'r> GameSession<'r> {
         // The side a battle command commands, for its chess clock's increment (E16 M5 T16): one
         // played for it took no time of its own (T9, R6-8).
         let commander = match (&command, actor) {
-            (h3_game::GameCommand::Battle(_), Actor::Player(player)) => {
-                Some(player).filter(|_| !played)
-            }
+            (h3_game::GameCommand::Battle(_), Actor::Player(player)) => (!played).then_some(player),
             (h3_game::GameCommand::System(SystemCommand::Battle { player, .. }), _) => {
                 Some(*player)
             }

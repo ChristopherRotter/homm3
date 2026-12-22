@@ -234,6 +234,10 @@ fn a_guest_follows_the_host_s_panels_and_list() {
     click(table.screen(0), ADVANCED);
     table.pass();
     assert_eq!(table.screen(1).panel(), Panel::None);
+    // A random map's panel (no host of ours shows it yet: MCL-STUB-50) shows none here.
+    table.setup.panel = Panel::Random;
+    table.tell(&Cause::Changed);
+    assert_eq!(table.screen(1).panel(), Panel::None);
     let _ = BAR;
 }
 
@@ -252,6 +256,18 @@ fn the_rows_follow_another_map_under_the_open_options() {
     s.set_up(Cause::Changed, setup, true);
     assert_eq!(s.entry().unwrap().name, "Two");
     assert_eq!(label(s, 348), None);
+}
+
+#[test]
+fn an_arrow_held_as_the_host_begins_asks_nothing() {
+    let mut table = with_options();
+    let arrow = middle(table.screen(1), advanced::TOWN_LEFT + 1);
+    assert!(table.screen(1).press(arrow).sample);
+    table.setup.beginning = true;
+    table.tell(&Cause::Changed);
+    let s = table.screen(1);
+    s.release();
+    assert!(s.take_asks().is_empty());
 }
 
 #[test]

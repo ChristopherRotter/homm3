@@ -761,7 +761,7 @@ impl Setup {
     fn show_list(&mut self, conn: ConnId, look: SetupLook) -> Result<(), Refusal> {
         self.hosted(conn)?;
         let row = usize::try_from(look.top).is_ok_and(|top| top < self.bounds.list_entries);
-        if look.sort > SORT_KEYS || !FILTER_SIZES.contains(&look.size) || !row {
+        if look.key > SORT_KEYS || !FILTER_SIZES.contains(&look.size) || !row {
             return Err(Refusal::BadChoice);
         }
         self.look = look;
