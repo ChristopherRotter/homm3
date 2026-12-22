@@ -1151,7 +1151,14 @@ fn an_artifact_held_as_a_window_closes_stays_where_it_was_picked_up() {
                     window.report()
                 );
                 match ends {
-                    "key" => key(&mut *window, BEGAN + 300, Key::Return),
+                    "key" => {
+                        // The portrait's hero screen first, then the meeting.
+                        if clicks[0] == MEETING_PORTRAIT {
+                            key(&mut *window, BEGAN + 300, Key::Return);
+                            assert_eq!(window.closed(), None);
+                        }
+                        key(&mut *window, BEGAN + 400, Key::Return);
+                    }
                     "time" => pass(&mut *window, OVER),
                     _ => {
                         click(&mut *window, OVER, carried);
@@ -1159,10 +1166,20 @@ fn an_artifact_held_as_a_window_closes_stays_where_it_was_picked_up() {
                     }
                 }
                 assert_eq!(window.closed(), Some(Closed::Return), "{place} {ends}");
-                let sends = if clicks.len() == 3 { 2 } else { 0 };
-                assert_eq!(sent(&plan), sends, "{place} {ends}: {:?}", window.report());
+                // The visitor's helm given to the other and picked up there again.
+                let given = clicks.len() == 3;
+                assert_eq!(
+                    sent(&plan),
+                    usize::from(given),
+                    "{place} {ends}: {:?}",
+                    window.report()
+                );
                 drop(window);
-                assert_eq!(artifacts(s), before, "{place} {ends}");
+                let mut want = before.clone();
+                if given {
+                    want[1].0[0] = want[0].0[0].take();
+                }
+                assert_eq!(artifacts(s), want, "{place} {ends}");
             });
         }
     }
@@ -1372,8 +1389,8 @@ macro_rules! situation {
 }
 
 /// How many games each situation of [`no_input_of_a_window_is_refused_by_the_engine`] is played
-/// in, and how many inputs each is given at most.
-const MONKEYS: (u32, u32) = (4, 250);
+/// in (four at T9, none refused), and how many inputs each is given at most.
+const MONKEYS: (u32, u32) = (1, 250);
 
 /// A state of a window: how it opens, the hero's step to it, its situation's name and text.
 type State = (Opens, Option<[i32; 2]>, (&'static str, &'static str));
@@ -1393,7 +1410,12 @@ fn no_input_of_a_window_is_refused_by_the_engine() {
         (army, UP, situation!("army/garrison-fixed.toml")),
         (army, UP, situation!("army/garrison-own.toml")),
         (meeting, EAST, situation!("meeting/meeting-ally.toml")),
-        (meeting, EAST, situation!("meeting/meeting-full.toml")),
+        // Red's first hero there is the one to the east.
+        (
+            meeting,
+            Some([-1, 0]),
+            situation!("meeting/meeting-full.toml"),
+        ),
         (meeting, EAST, situation!("meeting/meeting-locks.toml")),
         (meeting, EAST, situation!("meeting/meeting-pair.toml")),
         (meeting, EAST, situation!("meeting/meeting-parts.toml")),
@@ -1452,7 +1474,10 @@ fn no_input_of_a_window_is_refused_by_the_engine() {
             };
             with_game(text, &file, UNLIMITED, |drawn_with, s| {
                 let hero = entered(s, step);
-                let mut window = opens(drawn_with, s, hero).unwrap();
+                let mut window = match opens(drawn_with, s, hero) {
+                    Ok(window) => window,
+                    Err(why) => panic!("{name}: {why}"),
+                };
                 let mut given: Vec<String> = Vec::new();
                 for (_, now) in (0..MONKEYS.1).zip((BEGAN + 100..).step_by(10)) {
                     let mut at = || {

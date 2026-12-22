@@ -234,7 +234,7 @@ whole at T1c1: the constructors, `garrison_dialog_hover` 0x5D05F0, `garrison_dia
   (the group above by slot, the hero's army below, the hero's owner, its type's large portrait:
   a map's own portrait is MCL-Q61's, T3; the title by the decision's mine); the hit test the
   topmost item whose area holds the point, hidden or disabled ones too. The status line over the
-  portrait and the OK as the original's (MCL-Q201). `h3-map-view army` (the engine's `MoveHero`
+  portrait and the OK as the original's (MCL-Q201; since T9 play's portrait has its own text, §6.57). `h3-map-view army` (the engine's `MoveHero`
   one tile onto the mine or the event, then the inputs). *Not built (T1c2):* the clicks' modes 1
   to 5, the right press's creature dialog, the OK's `Close`, the dialog in play.
 - **The clicks (`town_garrison_click` 0x5D4C10 modes 1 to 5, read whole at T1c2; the dialog's
@@ -1039,7 +1039,8 @@ first, the cursor and the window's run after). Read: `mouse_set_cursor` 0x50CCA0
   combination when the part completes it where it goes (`hero_give_artifact` with its question's
   flag clear: no question, no build).
 - **The close:** Exit's (Enter, Escape), and Dismiss's yes before the dismissal: a held artifact
-  given back to the first worn position that takes it, else the backpack's end (§6.12).
+  given back to the first worn position that takes it, else the backpack's end (§6.12); in play it
+  stays where it was picked up since T9 (§6.57).
 - **Ours** (*provisional*, the agent's):
   - **The reads** through the `Host` seam (G, `MCL-STUB-106`: no query asks them over the wire):
     `Host::artifact_held` (`crate::held::Read`: the view as if the artifact were off the hero, the
@@ -1320,7 +1321,7 @@ Read whole: `swap_army_click` 0x5AF2B0, `swap_army_move` 0x5B0DA0, `swap_worn_cl
   selection; out of the split mode the selected slot's; in it every other slot of both armies that
   is empty or holds the selected creature. Called at a left press's end and at Split's click only:
   a whole redraw without it (an arrow's click, a right press's question's yes) leaves the stack
-  selected with no frame (MCL-Q209); under a modal dialog the frames stay as drawn (the split
+  selected with no frame (MCL-Q209; play draws it again since T9, §6.57); under a modal dialog the frames stay as drawn (the split
   dialog over the split mode's).
 - **The artifacts** (the left button): a worn position's press with nothing held: an empty or
   locked position nothing; **positions 16 and 17** (the Catapult's, the book's) "This item can't be
@@ -1347,12 +1348,12 @@ Read whole: `swap_army_click` 0x5AF2B0, `swap_army_move` 0x5B0DA0, `swap_worn_cl
   its Enter) the close.
 - **The close** (`swap_manager_close`): a held artifact given to **the visitor**, whichever hero it
   is off (`hero_give_artifact` with its question's and goal test's flags clear: the hero screen's
-  give-back, §6.13; MCL-Q211).
+  give-back, §6.13; MCL-Q211: in play it stays where it was picked up since T9, §6.57).
 - **Observed** (the recordings): every left press's end draws the window whole, and the chat's edit
   300 (the last item, the status line's picture over it) covers the status line's text until a
   mouse move over another item draws items 122 and 123 again; the modal creature dialog's run draws
   the screen under it whole too, the split dialog's and a box's not (MCL-Q210). So after a press
-  the line shows empty while the mouse stays on the pressed item.
+  the line shows empty while the mouse stays on the pressed item (play keeps the text since T9, §6.57).
 - **Ours** (*provisional*, the agent's): the hero screen's parts made shared and called, not
   copied: what shows over a screen takes its inputs by `hero::Child`'s own methods (`press`,
   `release`, `key`, `key_up`, `typed`, `moved`, each a `hero::Done`); `hero::Held::worn`,
@@ -1406,7 +1407,7 @@ to 0x5AE7E9) with `viewing_player` 0x4CEA20, `dialog_send_to_items` 0x5FEDE0 and
     the same for an own hero); a worn artifact's its box (no owner test); a carried one's nothing
     (0x5AFBCE); its portrait nothing by either button; its morale's, luck's, skills' and
     primary skills' boxes as an own hero's, from its facts (T4b3a);
-  - OK's close gives a held artifact to the visitor: only an own one can be held (MCL-Q211 moot);
+  - OK's close gives a held artifact to the visitor: only an own one can be held (play: §6.57);
   - its backpack's arrows turn it (`swap_button_click` 0x5B10D0 has no owner test): in play in the
     window alone (§6.54).
 - **The background's colours** (a harmless display quirk, built): the viewing player's colours go
@@ -1497,7 +1498,8 @@ plays it (`crate::meeting`'s host), through the session. No engine change.
     back at its close. OK's close gives a held artifact to the visitor by the engine's move to
     the place the visitor's read gives (`held::give_back_to`) and remembers the combination it
     completes there (`hero::given_back`: the same `hero_give_artifact` as the hero screen's
-    close, §6.14; not recorded); then the session keeps the memory.
+    close, §6.14; not recorded), in the original's profile alone since T9 (§6.57); then the session
+    keeps the memory.
 - **Played:** `clients/map/games/meeting.window.txt` on `meeting-pair`'s map with
   `--drawn-cursor`: the Knight's walk east onto the Ranger, the meeting hosted over the map, the
   Pikemen moved into the Ranger's empty fourth slot, the helm picked up (on the cursor, both
@@ -3804,7 +3806,8 @@ model's `gained_experience` (Learning over an amount) give every fact. No engine
   them, else the backpack's end; a carried one the backpack's end (`altar_done` 0x564A80,
   `altar_to_creatures` 0x564910). **What was moved elsewhere stays**:
   Titan's Gladius taken from the backpack and worn is worn after Done, the backpack stays turned
-  (recorded: `done-moved`). **The creatures' button leaves the cursor as it is**: an artifact held
+  (recorded: `done-moved`; play puts one still on the cursor back at the place it was picked up from
+  first since T9, §6.57). **The creatures' button leaves the cursor as it is**: an artifact held
   is given back but its picture stays under the mouse until one is next moved (recorded:
   `screens-held`; MCL-Q239: the arrow in the client's profile). The client's window holds the hero's artifacts itself
   (`altar::stage::Stage`) and sends the moves after the leave (§6.45).
@@ -4278,10 +4281,10 @@ left it, "the original's not read").
 - **Nothing is sent at such a close.** The turn is over: the session answered an open decision with
   the engine's default as the turn ended, and takes no command of the viewer's. The window's closing
   answer is sent only while the decision it opened on is open (`window::settled`, for every window).
-- **An artifact held on the cursor** at that moment stayed where the engine has it, where it was picked
+- **An artifact held on the cursor** at that moment stays where the engine has it, where it was picked
   up: the pick-up was never told. The original gives it to the hero's first free position or the
-  backpack's end (the hero screen), to the visitor (the meeting): play does too since T9, by a command
-  before the turn is let go (§6.57); after a lost connection it stays. The combinations asked of are kept.
+  backpack's end (the hero screen), to the visitor (the meeting); the user kept ours, at every other close
+  too (§6.57). The combinations asked of are kept.
 - **The spell book** closes on no spell, one whose targets were still asked too.
 
 **The loop's own dialogs** (`Loop::dialog_timeout`): the host's expiry closes a cast's target dialog
@@ -4776,9 +4779,11 @@ answers it now. The `expect` lines (§6.52) end eighteen of the twenty-one (not 
 
 The user accepted M6's review list only where a choice is the original's (2026-12-22 17:51), then restated
 the policy (18:40): a known difference is built as the original's, or a stub, or an `MCL-Q` for a slip of
-the original's own. This section holds the items 1, 2, 4, 6, 17, 18 (its second half), 23 and 26. Each is
-built in play and in the recordings' profile alike; `h3-map-client` and `h3-map-view`, no engine crate, no
-wire. Names and shapes *provisional*.
+the original's own; at 19:11 he answered the milestone's questions, MCL-Q201 to Q211 among them. This
+section holds the items 1, 2, 4, 6, 17, 18 (its second half), 23 and 26, built in play and in the
+recordings' profile alike, and the answers that change play, where the recordings keep the original's
+(`Bugs::Original`). `h3-map-client` and `h3-map-view`, no engine crate, no wire. Names and shapes
+*provisional*.
 
 - **A card's creature dialog steps its creature** (item 4). The hire dialog's press on its selected card runs
   the creature type's dialog by `creature_dialog_run` 0x5F47F0, whose procedure steps the creature at every
@@ -4801,15 +4806,27 @@ wire. Names and shapes *provisional*.
   0x20: `garrison_dialog_create`'s `def_button_create` at 0x5CFF32); the meeting's Splits have none
   (`swap_screen_create`: only its OK has a key). The button goes down with the key and clicks at its release;
   disabled it takes none.
-- **An artifact on the cursor as the turn's time runs out** (item 1): the original's hero screen gives it to
-  the hero's first free position, else the backpack's end (`hero_screen_destroy` 0x4E1550), the meeting to the
-  visitor (`swap_manager_close` 0x5AED20). The engine takes no command once the turn is over, so play sends it
-  **before** it reads the session's clock: `Session::last_moment` is the last host millisecond of a turn whose
-  time has run out and was not read yet, and the screen's own close's move (`give_back`) goes at it, before a
-  late input too, which is then not the screen's. A drop whose combination's question shows is made first (its
-  box closed with its No: the original equips before it asks, §6.13). In a hot seat and a single game, over
-  the army dialog, the meeting and the town screen too. **Over a server** no artifact is on the cursor
-  (`MCL-STUB-106`, which says what the turn's end needs there).
+- **A held artifact changes nothing until it is dropped** (item 1, MCL-Q211 (b); the user, 2026-12-22: as
+  the other behaviours that apply nothing until a held item is dropped). At **every** close with an artifact on
+  the cursor it is where it was picked up, on the same hero, and nothing is sent: OK and Enter at the meeting,
+  Exit and Dismiss's yes on the hero screen, the turn's time run out, a lost connection. The original's give it
+  away: the hero screen's to the hero's first free position, else the backpack's end (`hero_screen_destroy`
+  0x4E1550), the meeting's to the visitor, whoever wore it (`swap_manager_close` 0x5AED20); both stay so in
+  the recordings' profile (`close-held`, the hero set's exits). Item 1 therefore stands as T8 built it (§6.50).
+  Two closes did not agree and do now: the hero screen's own Exit gave it to the first free position, and the
+  **Altar**'s Done and creatures' button put one taken from the backpack at its end (`Stage::put_back`: at its
+  own place; a worn one went back already). The market and the Hill Fort hold nothing on the cursor. A drop
+  whose combination is still asked as the time runs out is not made either. **After a swap** the displaced
+  artifact is on the cursor and, for the game, in the place the dropped one came from, where the close leaves it
+  (`MCL-Q286`).
+- **The army dialog's portrait** (MCL-Q201 (b)) writes "View Hero" (TCOMMAND 13, the town screen's text) into
+  the status line. **Its OK has none**, as the original shows: the text its code holds ready there is the town
+  screen's Exit's (0x5D07D6 for id 0x7800: TCOMMAND 8, "Exit town"), untrue over this OK (0x7802) even were
+  the id right. No text stays from the item before in play.
+- **The meeting's frame, selection and line** (MCL-Q209 (b), Q210 (b)): in play the selection's frames are
+  drawn again after a backpack arrow's click and a right press's yes, a carried artifact's pick-up resets the
+  selection as a worn one's does, and the status line keeps its text after a press (the chat's empty edit not
+  drawn over it). MCL-Q202, Q205 and Q208 stay as built, (a).
 - **A worn artifact onto a combination the giver cannot take back** (item 17): `swap_worn_click` 0x5AF7E3 asks
   only whether the held artifact goes on (`hero_can_replace_artifact` 0x4E2840), then the position's artifact
   is on the cursor (0x5AF91C to 0x5AF951). The engine's one move sends that one back to the held one's
@@ -4842,5 +4859,22 @@ wire. Names and shapes *provisional*.
 **What the game refuses in M6's windows** (item 2). The list's example does not exist: a hero on a Tavern's
 entrance hides the Tavern, a step there meets or fights that hero, and its own revisit visits nothing, in the
 original (`visit_object`'s case 95 skips a visitor on that tile) and in the engine (ADV-OBJ, GAM-DEC-010).
-@AUDIT@
+Gone through window by window against the original's code, **no press a player can make ends in a refusal of the
+engine's that the original answers and ours does not**:
+
+| Window | What cannot be done | The original's, and ours |
+|---|---|---|
+| Army dialog, garrison, meeting | the hero's last stack given away, a stack onto another's | no mode at the hover, the press nothing |
+| Split dialogs | an amount past a bound | the bar and the edit stop at it (MCL-Q202 (a)) |
+| Creature dialog | dismissing the hero's last stack | no Dismiss button |
+| Hero screen, meeting | an artifact where it does not go; a full backpack; a war machine carried | the position dark, the press nothing; GENRLTXT 153, 154 in a box |
+| Hire | no slot free; too little money; none left | its box; the most 0 and Recruit disabled |
+| University, Hill Fort, Altar, markets | what is known, too dear or not for sale | the item's box or its button disabled |
+| Tavern | no money, eight heroes | Recruit disabled, its hint |
+
+`play/tests/hosted.rs`'s `no_input_of_a_window_is_refused_by_the_engine` holds it: 43 states of the windows'
+recordings, each given 1 000 inputs drawn by a seed (clicks, right presses, Shift's clicks, keys), none refused.
+Two presses the engine answers otherwise are the user's own answers: a **Black Market's purchase without room**
+leaves the window as it was (MCL-Q227 (a): the original takes the price and loses the artifact), a **war machine
+with 64 artifacts carried** is bought (MCL-Q203 (a)). Another pack's pair without a price trades nothing.
 
