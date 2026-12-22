@@ -16,6 +16,9 @@ use crate::settings::Water;
 use crate::template::KeptConnection;
 use crate::triangulation::{Edge, Triangulation, Vertex};
 
+#[cfg(feature = "lab")]
+pub(crate) mod lab;
+
 /// The call site of a jagged border's displacement draw (`rmg_jagged_line_draw`,
 /// `rmg_border_jitter_draw`).
 pub const SITE_BORDER_JITTER: u32 = 0x0053_C0F2;
@@ -405,6 +408,7 @@ impl<T: Trace> Level<'_, '_, '_, T> {
     /// and the end and the midpoint are pushed. The last end is not marked. A limit of 0 is
     /// `rand() % 0` (RMG-QUIRK-3: a fault).
     // rule: RMG-ZON-012
+    #[cfg_attr(feature = "lab", allow(dead_code))] // The lab's own ([`Level::bent`]).
     fn jagged(&mut self, a: [i32; 2], b: [i32; 2], index: u8, limit: i32) {
         let (w, h, _) = self.cells.size();
         let land = self.land();
@@ -510,6 +514,9 @@ impl<T: Trace> Level<'_, '_, '_, T> {
             if neighbour.is_none_or(|o| self.id(o) > id) {
                 let limit = neighbour.map_or(size, |o| self.gens[o].size.min(size));
                 if jagged {
+                    #[cfg(feature = "lab")]
+                    self.bent((g, neighbour), [a, b], index, limit);
+                    #[cfg(not(feature = "lab"))]
                     self.jagged(a, b, index, limit);
                 } else {
                     self.line(a, b, index);
@@ -571,6 +578,10 @@ impl<T: Trace> Level<'_, '_, '_, T> {
     /// the map).
     // rule: RMG-ZON-013
     fn start(&self, g: usize, r: Edge) -> Option<[i32; 2]> {
+        #[cfg(feature = "lab")]
+        if self.tri.has_weights() {
+            return self.middle(g);
+        }
         let (w, h, _) = self.cells.size();
         let [x, y, _] = self.gens[g].position;
         if (0..w).contains(&x) && (0..h).contains(&y) {
@@ -852,60 +863,94 @@ pub(crate) fn partition<T: Trace>(
     let mut out = Partition::default();
     let mut waters = 0;
     for z in 0..input.levels {
-        let mut level = Level {
-            stream: &mut *stream,
+        partition_level(
+            stream,
             input,
-            zones: &mut *zones,
-            connections: &mut *connections,
-            gens: &mut *gens,
-            cells: &mut *cells,
-            out: &mut out,
+            zones,
+            connections,
+            gens,
+            cells,
+            &mut out,
+            &mut waters,
             z,
-            tri: Triangulation::new(),
-            regions: None,
-            fault: None,
-        };
-        let on_level = |level: &Level<'_, '_, '_, T>| -> Vec<(usize, [i32; 2])> {
-            (level.gens.iter().enumerate())
-                .filter(|(_, g)| g.position[2] == z)
-                .map(|(k, g)| (k, [g.position[0], g.position[1]]))
-                .collect()
-        };
-        for (k, [x, y]) in on_level(&level) {
-            level.tri.insert(Vertex {
-                x,
-                y,
-                data: Some(k),
-            });
-        }
-        let n = level.gens.len();
-        if z == 1 || input.water != Water::None {
-            level.points(n, &mut waters);
-        }
-        if level.gens.len() > usize::from(Cell::NO_ZONE) {
-            let fault = PartitionFault::Crowded;
-            return Err(GenerateError::Partition { level: z, fault });
-        }
-        level.tri.finish();
-        level.out.polygons.resize(level.gens.len(), Vec::new());
-        let zones_here = on_level(&level);
-        for &(k, p) in &zones_here {
-            let r = level.tri.find(p);
-            let jagged = k < n && (input.water != Water::Islands || z == 1);
-            level.borders(r, k, jagged);
-        }
-        for (i, &(k, p)) in zones_here.iter().enumerate() {
-            let r = level.tri.find(p);
-            level.fill(k, r, &zones_here[i + 1..]);
-        }
-        if input.connects_water {
-            level.connect_water(n);
-        }
-        if let Some(fault) = level.fault {
-            return Err(GenerateError::Partition { level: z, fault });
-        }
+        )?;
     }
+    #[cfg(feature = "lab")]
+    lab::redraw(stream, (zones, connections, gens), input.water, 2, cells);
     Ok(out)
+}
+
+/// Step 2 on level `z`: `out` and `waters` (the zones of its own made so far) go from level to
+/// level.
+// rule: RMG-ZON-009, RMG-ZON-010, RMG-ZON-012, RMG-ZON-013
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn partition_level<T: Trace>(
+    stream: &mut Stream<'_, T>,
+    input: &PartitionInput<'_>,
+    zones: &mut Vec<Zone>,
+    connections: &mut Vec<KeptConnection>,
+    gens: &mut Vec<ZoneGenerator>,
+    cells: &mut Cells,
+    out: &mut Partition,
+    waters: &mut usize,
+    z: i32,
+) -> Result<(), GenerateError> {
+    let mut level = Level {
+        stream,
+        input,
+        zones,
+        connections,
+        gens,
+        cells,
+        out,
+        z,
+        tri: Triangulation::new(),
+        regions: None,
+        fault: None,
+    };
+    let on_level = |level: &Level<'_, '_, '_, T>| -> Vec<(usize, [i32; 2])> {
+        (level.gens.iter().enumerate())
+            .filter(|(_, g)| g.position[2] == z)
+            .map(|(k, g)| (k, [g.position[0], g.position[1]]))
+            .collect()
+    };
+    for (k, [x, y]) in on_level(&level) {
+        level.tri.insert(Vertex {
+            x,
+            y,
+            data: Some(k),
+        });
+    }
+    let n = level.gens.len();
+    if z == 1 || input.water != Water::None {
+        level.points(n, waters);
+    }
+    if level.gens.len() > usize::from(Cell::NO_ZONE) {
+        let fault = PartitionFault::Crowded;
+        return Err(GenerateError::Partition { level: z, fault });
+    }
+    #[cfg(feature = "lab")]
+    level.weigh();
+    #[cfg(not(feature = "lab"))]
+    level.tri.finish();
+    level.out.polygons.resize(level.gens.len(), Vec::new());
+    let zones_here = on_level(&level);
+    for &(k, p) in &zones_here {
+        let r = level.tri.find(p);
+        let jagged = k < n && (input.water != Water::Islands || z == 1);
+        level.borders(r, k, jagged);
+    }
+    for (i, &(k, p)) in zones_here.iter().enumerate() {
+        let r = level.tri.find(p);
+        level.fill(k, r, &zones_here[i + 1..]);
+    }
+    if input.connects_water {
+        level.connect_water(n);
+    }
+    if let Some(fault) = level.fault {
+        return Err(GenerateError::Partition { level: z, fault });
+    }
+    Ok(())
 }
 
 #[cfg(test)]
