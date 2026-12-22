@@ -1,0 +1,378 @@
+//! A trade over connections (GAM-TEM-005, v161; E24 M6 T9, `docs/epics/E24-design-m6.md` §6.61):
+//! allied humans' heroes meet, both seats are told it and what either moves, the seat that acts
+//! alone moves, whosever turn it is; the commands of the seat out of its turn are numbered,
+//! journaled, counted and re-run as any.
+
+use std::vec;
+use std::vec::Vec;
+
+use h3_contracts::{ArmyStack, HeroId, PlayerId};
+use h3_game::{GameHeroSetup, GameSetup, HeroArmy, HeroArtifactsSetup, PlayerSetup};
+use h3_heroes::{ArtifactInstance, wearing};
+use h3_kernel::handle::Handle;
+
+use super::game_seats::{MAP, OPTIONS, join, send, to, token};
+use super::game_session::duel;
+use crate::map::game::manifest;
+use crate::session::ConnId;
+use crate::session::game::{CommandBounds, GameEntry, GameOptions, GameSession};
+use crate::wire::game::{
+    AdventureCommand, Answer, ArmyCommand, ArmyRef, ArmyReject, ArmySlot, ArtifactAt,
+    ArtifactPlace, GameCommand, GameEvent, GameReject, HeroChange, Manage, ManageReject, Pos,
+    Trade,
+};
+use crate::wire::{ClientMessage, ServerMessage};
+
+const RED: ConnId = ConnId(1);
+const BLUE: ConnId = ConnId(2);
+const PASS: GameCommand = GameCommand::Manage {
+    manage: Manage::Pass {},
+};
+
+const fn stack(slot: u8, creature: u16, count: u32) -> ArmyStack {
+    ArmyStack {
+        slot,
+        creature: Handle::from_raw(creature),
+        count,
+    }
+}
+
+const fn pikemen(slot: u8, count: u32) -> ArmyStack {
+    stack(slot, 0, count)
+}
+
+const fn archers(slot: u8, count: u32) -> ArmyStack {
+    stack(slot, 2, count)
+}
+
+/// The duel's two on one team, blue's hero, two artifacts in its backpack and three Pikemen and two
+/// Archers in its army, beside red's, of seven Archers, at `by`, and a computer's far hero, so that
+/// the game goes on.
+fn allies(setup: &GameSetup, by: (i32, i32)) -> GameSetup {
+    let mut setup = setup.clone();
+    let at = setup.heroes[0].pos;
+    let near = |v: u16, d: i32| u16::try_from(i32::from(v) + d).unwrap();
+    let far = setup.heroes[1].clone();
+    setup.players[1].team = setup.players[0].team;
+    setup.players.push(PlayerSetup {
+        colour: 7,
+        team: setup.players[0].team + 1,
+        human: false,
+        ..setup.players[0]
+    });
+    let carried = [7, 37].map(|artifact| ArtifactInstance::from(Handle::from_raw(artifact)));
+    setup.heroes[1].details.artifacts = Some(HeroArtifactsSetup {
+        worn: wearing(duel().0.core(), &[]),
+        backpack: carried.to_vec(),
+    });
+    setup.heroes[0].army = HeroArmy::Custom(vec![archers(0, 7)]);
+    setup.heroes[1].army = HeroArmy::Custom(vec![pikemen(0, 3), archers(1, 2)]);
+    setup.heroes[1].pos = h3_adventure::Pos::new(near(at.x, by.0), near(at.y, by.1), at.level);
+    setup.heroes.push(GameHeroSetup {
+        hero_type: None,
+        owner: PlayerId::new(2),
+        army: HeroArmy::Starting,
+        ..far
+    });
+    setup
+}
+
+/// A game of `options` on [`allies`]' setup, both seats held, and the tile of blue's hero.
+fn seated(options: GameOptions) -> (GameSession<'static>, GameSetup) {
+    let (rules, setup) = duel();
+    let around = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1)];
+    let (mut session, setup) = around
+        .into_iter()
+        .find_map(|by| {
+            let setup = allies(&setup, by);
+            GameSession::new(rules, &setup, 3, manifest(rules, MAP), options, token)
+                .ok()
+                .map(|session| (session, setup))
+        })
+        .unwrap();
+    send(&mut session, RED, join(0, None));
+    send(&mut session, BLUE, join(1, None));
+    assert!(session.started() && session.state().is_networked());
+    (session, setup)
+}
+
+const fn command(seq: u32, command: GameCommand) -> ClientMessage {
+    ClientMessage::GameCommand { seq, command }
+}
+
+/// Red's hero steps onto blue's.
+fn step(setup: &GameSetup) -> GameCommand {
+    let at = setup.heroes[1].pos;
+    GameCommand::Adventure {
+        command: AdventureCommand::MoveHero {
+            hero: 0,
+            path: vec![Pos {
+                x: at.x,
+                y: at.y,
+                level: at.level,
+            }],
+        },
+    }
+}
+
+/// The events `conn` is told in `out`.
+fn events(out: &[crate::session::Outbound], conn: ConnId) -> Vec<GameEvent> {
+    to(out, conn)
+        .into_iter()
+        .filter_map(|message| match message {
+            ServerMessage::GameEvents { events, .. } => Some(events),
+            _ => None,
+        })
+        .flatten()
+        .collect()
+}
+
+/// How many slots changed of the two heroes' armies `conn` is told in `out`.
+fn stacks(out: &[crate::session::Outbound], conn: ConnId) -> usize {
+    let told = events(out, conn).into_iter();
+    told.filter(|event| matches!(event, GameEvent::StackChanged { .. }))
+        .count()
+}
+
+/// Blue's hero's first carried artifact to its backpack's end.
+const fn moved() -> GameCommand {
+    const fn at(index: u16) -> ArtifactAt {
+        ArtifactAt {
+            hero: 1,
+            place: ArtifactPlace::Backpack { index },
+        }
+    }
+    GameCommand::Manage {
+        manage: Manage::Artifact {
+            from: at(0),
+            to: at(1),
+        },
+    }
+}
+
+#[test]
+fn a_trade_is_told_both_seats_and_moved_by_the_one_that_acts() {
+    let (mut s, setup) = seated(OPTIONS);
+    let not_acting = GameReject::Manage {
+        error: ManageReject::NotActing {},
+    };
+    let out = send(&mut s, RED, command(1, step(&setup)));
+    let trade = |visited| Trade {
+        heroes: [0, 1],
+        players: [0, 1],
+        visited,
+    };
+    let opened = |player| GameEvent::TradeOpened {
+        player,
+        trade: trade(false),
+    };
+    for (conn, player, other) in [(RED, 0, 1), (BLUE, 1, 0)] {
+        let told = events(&out, conn);
+        assert!(told.contains(&opened(player)), "{told:?}");
+        assert!(told.iter().any(|event| matches!(event,
+            GameEvent::MeetingPartSeen { hero, .. } if *hero == other)));
+        // The other's hero's facts follow.
+        assert!(to(&out, conn).iter().any(|message| matches!(message,
+            ServerMessage::GameFacts { facts, .. } if facts.iter().any(|f| f.hero == other))));
+    }
+    // Blue, whose turn it is not, waits; the action passed, it moves its own and red waits.
+    let out = send(&mut s, BLUE, command(1, PASS));
+    assert_eq!(refusal(&out, BLUE), Some(not_acting));
+    let out = send(&mut s, RED, command(2, PASS));
+    for (conn, player) in [(RED, 0), (BLUE, 1)] {
+        let passed = GameEvent::TradePassed {
+            player,
+            visited: true,
+        };
+        assert_eq!(events(&out, conn), [passed]);
+    }
+    let out = send(&mut s, RED, command(3, PASS));
+    assert_eq!(refusal(&out, RED), Some(not_acting));
+    let out = send(&mut s, BLUE, command(1, moved()));
+    assert_eq!(refusal(&out, BLUE), None);
+    let changes = |conn| -> Vec<(u16, HeroChange)> {
+        (events(&out, conn).into_iter())
+            .filter_map(|event| match event {
+                GameEvent::HeroChanged { hero, change, .. } => Some((hero, change)),
+                _ => None,
+            })
+            .collect()
+    };
+    assert!(!changes(BLUE).is_empty());
+    assert_eq!(changes(RED), changes(BLUE));
+    // Red closes it: both told.
+    let close = GameCommand::Answer {
+        answer: Answer::Close {},
+    };
+    let out = send(&mut s, RED, command(3, close));
+    for (conn, player) in [(RED, 0), (BLUE, 1)] {
+        assert!(events(&out, conn).contains(&GameEvent::TradeClosed { player }));
+    }
+    // Restored from its journal: the same game, blue's numbered commands among red's.
+    let entries: Vec<GameEntry> = s.drain_entries().collect();
+    let blues = entries.iter().filter(
+        |entry| matches!(entry, GameEntry::Numbered(player, 1, _) if *player == PlayerId::new(1)),
+    );
+    assert_eq!(blues.count(), 1);
+    let (rules, _) = duel();
+    let back = GameSession::reopen(
+        rules,
+        &setup,
+        3,
+        manifest(rules, MAP),
+        OPTIONS,
+        token,
+        &entries,
+    )
+    .unwrap();
+    assert_eq!(back.state().state_hash(), s.state().state_hash());
+}
+
+/// The refusal `conn` is told in `out`, if any.
+fn refusal(out: &[crate::session::Outbound], conn: ConnId) -> Option<GameReject> {
+    to(out, conn).into_iter().find_map(|message| match message {
+        ServerMessage::GameRejected { code, .. } => Some(code),
+        _ => None,
+    })
+}
+
+const fn slot((hero, slot): (u16, u8)) -> ArmySlot {
+    ArmySlot {
+        army: ArmyRef::Hero { hero },
+        slot,
+    }
+}
+
+/// A stack moved from a hero's slot to a hero's slot.
+const fn moves(from: (u16, u8), to: (u16, u8)) -> GameCommand {
+    GameCommand::Manage {
+        manage: Manage::Army {
+            command: ArmyCommand::Move {
+                from: slot(from),
+                to: slot(to),
+            },
+        },
+    }
+}
+
+/// `count` of a stack split from a hero's slot onto another's.
+const fn split(from: (u16, u8), to: (u16, u8), count: u32) -> GameCommand {
+    GameCommand::Manage {
+        manage: Manage::Army {
+            command: ArmyCommand::Split {
+                from: slot(from),
+                to: slot(to),
+                count,
+            },
+        },
+    }
+}
+
+#[test]
+fn the_visited_seat_gives_its_stacks_and_hands_the_action_back() {
+    let (mut s, setup) = seated(OPTIONS);
+    let army = |s: &GameSession<'_>, hero| {
+        let hero = s.state().adventure().hero(HeroId::new(hero)).unwrap();
+        hero.army.to_vec()
+    };
+    // `command` by `conn`, refused, the state untouched and the other seat told nothing.
+    let refused = |s: &mut GameSession<'_>, (conn, seq): (ConnId, u32), given: GameCommand| {
+        let before = s.state().state_hash();
+        let out = send(s, conn, command(seq, given));
+        let other = if conn == RED { BLUE } else { RED };
+        assert_eq!((events(&out, other), events(&out, conn)), (vec![], vec![]));
+        assert_eq!(s.state().state_hash(), before);
+        refusal(&out, conn).unwrap()
+    };
+    let taken = |s: &mut GameSession<'_>, (conn, seq): (ConnId, u32), given: GameCommand| {
+        let out = send(s, conn, command(seq, given));
+        assert_eq!(refusal(&out, conn), None);
+        out
+    };
+    let (red, blue) = (0, 1);
+    let not_acting = GameReject::Manage {
+        error: ManageReject::NotActing {},
+    };
+    let ally = GameReject::AllyHero { hero: red };
+    taken(&mut s, (RED, 1), step(&setup));
+    // Blue without the action.
+    let merge = moves((blue, 1), (red, 0));
+    let why = refused(&mut s, (BLUE, 1), merge.clone());
+    assert_eq!(why, not_acting);
+    // With it: its Archers onto red's, its Pikemen in part, never its last stack, nothing taken.
+    taken(&mut s, (RED, 2), PASS);
+    let out = taken(&mut s, (BLUE, 1), merge);
+    assert_eq!([RED, BLUE].map(|conn| stacks(&out, conn)), [2, 2]);
+    assert_eq!(army(&s, red), [archers(0, 9)]);
+    assert_eq!(army(&s, blue), [pikemen(0, 3)]);
+    let why = refused(&mut s, (BLUE, 2), moves((blue, 0), (red, 5)));
+    let last = GameReject::Manage {
+        error: ManageReject::Army {
+            error: ArmyReject::LastStack {},
+        },
+    };
+    assert_eq!(why, last);
+    let why = refused(&mut s, (BLUE, 2), moves((red, 0), (blue, 4)));
+    assert_eq!(why, ally);
+    taken(&mut s, (BLUE, 2), split((blue, 0), (red, 6), 1));
+    assert_eq!(army(&s, red), [archers(0, 9), pikemen(6, 1)]);
+    // Handed back, red fills its army; blue finds no room in it.
+    taken(&mut s, (BLUE, 3), PASS);
+    for at in 1..=5 {
+        taken(
+            &mut s,
+            (RED, 2 + u32::from(at)),
+            split((red, 0), (red, at), 1),
+        );
+    }
+    taken(&mut s, (RED, 8), PASS);
+    for at in 0..=5 {
+        let why = refused(&mut s, (BLUE, 4), split((blue, 0), (red, at), 1));
+        assert_eq!(why, ally);
+    }
+    // Blue's OK: its client hands the action back first (MCL-Q257); red moves on, its meeting open.
+    taken(&mut s, (BLUE, 4), PASS);
+    let trade = s.state().trade(PlayerId::new(0)).unwrap();
+    assert_eq!(trade.acts(), PlayerId::new(0));
+    let why = refused(&mut s, (BLUE, 5), moves((blue, 0), (blue, 3)));
+    assert_eq!(why, not_acting);
+    let out = taken(&mut s, (RED, 9), moves((red, 1), (blue, 5)));
+    assert_eq!(stacks(&out, BLUE), 2);
+    // Red's OK closes it for both.
+    let close = GameCommand::Answer {
+        answer: Answer::Close {},
+    };
+    let out = taken(&mut s, (RED, 10), close);
+    for (conn, player) in [(RED, 0), (BLUE, 1)] {
+        assert!(events(&out, conn).contains(&GameEvent::TradeClosed { player }));
+        assert_eq!(s.state().trade(PlayerId::new(player)), None);
+    }
+}
+
+#[test]
+fn a_seat_out_of_its_turn_gives_a_bounded_number_of_commands_in_a_trade() {
+    let commands = CommandBounds {
+        per_turn: 3,
+        ..CommandBounds::NONE
+    };
+    let (mut s, setup) = seated(GameOptions {
+        commands,
+        ..OPTIONS
+    });
+    send(&mut s, RED, command(1, step(&setup)));
+    send(&mut s, RED, command(2, PASS));
+    for seq in 1..=3 {
+        send(&mut s, BLUE, command(seq, moved()));
+    }
+    let out = send(&mut s, BLUE, command(4, PASS));
+    let limited = to(&out, BLUE).into_iter().any(|message| {
+        matches!(
+            message,
+            ServerMessage::GameRejected {
+                code: GameReject::TurnLimit {},
+                ..
+            }
+        )
+    });
+    assert!(limited, "{out:?}");
+}

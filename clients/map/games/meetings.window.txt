@@ -4,8 +4,8 @@
 # `h3play.py run clients/map/games/meetings.window.txt --map <m>.gz --humans 0 --drawn-cursor` (a
 # single game of Red's). East onto Red's Ranger: the Scholar's box (each learned the other's
 # spell), Enter its OK, then the exchange screen. The Knight's portrait, its kingdom's second row:
-# the Cleric's screen, which the meeting does not hold, its buttons disabled, a click on its stack
-# selecting nothing; Exit. The Knight's Pikemen clicked twice: the creature dialog, two shots a
+# the Cleric's screen, which the meeting does not hold (since E24 M6 T9 it takes its changes as
+# without one: a click on its stack selects it); Exit. The Knight's Pikemen clicked twice: the creature dialog, two shots a
 # while apart (its creature steps, the default cursor over it), Enter. OK. West onto Blue's Ranger,
 # an ally's: no box (Blue's hero has no Spell Book), the background in Red's colours; its
 # backpack's right arrow twice (nothing sent), the Knight's first carried artifact picked up and
@@ -22,7 +22,7 @@ shot scholar
 key Return
 wait 1.5
 shot meeting
-# the Cleric's screen from the Knight's: nothing of it changes
+# the Cleric's screen from the Knight's
 click 286 45
 wait 1.5
 click 699 164

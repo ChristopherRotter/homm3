@@ -304,9 +304,18 @@ fn a_transfer_gives_another_player_the_amount_one_to_one() {
         resource: GOLD,
         amount: 500,
     };
-    assert_eq!(events, [paid, received]);
-    // The recipient alone sees its gain; nothing names the giver.
-    assert_eq!(project(&received, Viewer::Player(RED)), None);
+    let sent = GameEvent::ResourceSent {
+        player: BLUE,
+        from: RED,
+        resource: GOLD,
+        amount: 500,
+    };
+    assert_eq!(events, [paid, received, sent]);
+    // The recipient alone sees its gain and who sent it.
+    for event in [received, sent] {
+        assert_eq!(project(&event, Viewer::Player(RED)), None);
+        assert_eq!(project(&event, Viewer::Player(BLUE)), Some(event));
+    }
     assert_eq!(project(&paid, Viewer::Player(BLUE)), None);
     assert_eq!(held(&state, GOLD), 1500);
     assert_eq!(state.treasury(BLUE).unwrap()[0], blue + 500);

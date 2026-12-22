@@ -1411,6 +1411,15 @@ pub(super) fn inverse_week(week: Week) -> WeekKind {
     }
 }
 
+/// A trade back in the engine's types (v161).
+pub(super) fn trade_back(t: Trade) -> h3_game::Trade {
+    h3_game::Trade {
+        heroes: t.heroes.map(HeroId::new),
+        players: t.players.map(PlayerId::new),
+        visited: t.visited,
+    }
+}
+
 /// The wire's observation back in the engine's types, with `battle` for the battle's part.
 fn inverse_game(
     g: &GameObservation,
@@ -1457,6 +1466,7 @@ fn inverse_game(
         treasury: g.treasury.clone(),
         events_today: g.events_today.clone(),
         decision: g.decision.as_ref().map(decision_back),
+        trade: g.trade.map(trade_back),
         heroes: g.heroes.iter().map(info_back).collect(),
         hero_looks: Arc::new(looks_back(&g.hero_looks)),
         hero_list: g.hero_list.iter().copied().map(HeroId::new).collect(),
@@ -2315,6 +2325,7 @@ pub(super) fn every_game_part(
         treasury: vec![20, 5, 10, 5, 5, 5, 7500],
         events_today: vec![0, 2],
         decision,
+        trade: None,
         heroes: vec![
             h3_game::HeroInfo {
                 id: HeroId::new(4),
@@ -2469,9 +2480,14 @@ fn every_part_of_the_game_maps_back_and_round_trips() {
         assert_eq!(inverse_game(&wire, o.battle.clone()), o);
         round_trips(&wire);
     }
-    // Without a battle.
+    // Without a battle, in a trade (v161).
     let mut o = h3_game::GameObservation {
         battle: None,
+        trade: Some(h3_game::Trade {
+            heroes: [HeroId::new(4), HeroId::new(9)],
+            players: [PlayerId::new(1), PlayerId::new(0)],
+            visited: true,
+        }),
         ..every_game_part(None, MonthKind::Normal)
     };
     let wire = observation(&o);

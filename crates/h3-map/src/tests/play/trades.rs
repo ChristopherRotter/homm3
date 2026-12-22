@@ -799,6 +799,20 @@ pub(super) fn check_trade_answer(
                 MarketAnswer::Leave => unreachable!(),
             }
             expected.extend(gain_events(&gains));
+            // E24 M6 T9 (ADV-MKT-004): the recipient told who sent it, and how much.
+            if let MarketAnswer::Transfer {
+                resource,
+                amount,
+                to,
+            } = market
+            {
+                expected.push(GameEvent::ResourceSent {
+                    player: to,
+                    from: actor,
+                    resource,
+                    amount,
+                });
+            }
             // E09 T58b: a garrison hero's sale then tells its town's viewers the town's view
             // (TWN-VEW-002: the hero's army is the upper bar), which `view.rs` checks.
             let garrisoned = open

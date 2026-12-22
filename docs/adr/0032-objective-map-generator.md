@@ -53,7 +53,8 @@ enters, what configures it and what its maps depend on. The original's maps must
    a worse move is taken when its loss is at most the temperature times an entry of a constant table of
    1 024 values −ln((k + ½) / 1 024), and the temperature falls in 64 steps of a fixed ratio.
 7. **Configuration.** `Objectives` holds, resolved: per objective (RMG-AIM-001 to -012) a weight (0:
-   off) and an optional bound, the greatest score accepted; the sea's target share for normal water and
+   off) and an optional bound, the greatest score accepted; from increment 3 on also RMG-AIM-013, equal land
+   around the starts, with a small weight (RMG-Q6, E30 decision 16); the sea's target share for normal water and
    for islands; the work; the tries. The cost is the weighted mean of the scores that have something to
    measure. With normal water a map first draws from its own stream whether it has a sea, else it is meant
    dry (RMG-Q6, E30 decision 15; built in increment 3).
