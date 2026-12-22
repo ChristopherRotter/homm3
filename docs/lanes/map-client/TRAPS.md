@@ -1029,6 +1029,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `paint::running` compares the running map with its folded view after every turn.
 - **A live record is laid on `Painter::at_0`** (E24 M8 T9 fm2), never on the live part as last drawn:
   the draws moved its objects and facings since.
+- **A socket's option set on a handle's copy holds on Linux alone** (E24 M8, the kit `m8a`): on Windows
+  a `try_clone` keeps its own timeouts, so a "5 ms" read waited for the server's next frame, up to
+  15 s. Symptom: everything over the wire slow on Windows, fine on Linux and under Wine. Set it on the
+  stream that reads, and never make a send wait for a read.
 - **Over the wire an answer is something that came** (M8 T6a): the battle seat's targets are
   asked without waiting, and a loop that waits for "something" between passes (`script::ready`)
   must wake at their answer: `Remote::wait` ends at one (`Remote::arrived`); a new read path

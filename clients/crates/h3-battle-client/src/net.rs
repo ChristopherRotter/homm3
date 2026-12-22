@@ -181,11 +181,16 @@ fn dial(address: &str, roots: fn() -> RootCertStore, wait: Duration) -> Result<S
     let bounds = WebSocketConfig::default()
         .max_message_size(Some(MAX_MESSAGE))
         .max_frame_size(Some(MAX_MESSAGE));
+    let silent = || failed(&format!("no answer to the handshake within {wait:?}"));
     let (socket, _) =
         tungstenite::client_tls_with_config(address, stream, Some(bounds), Some(connector))
             .map_err(|e| match e {
-                HandshakeError::Interrupted(_) => {
-                    failed(&format!("no answer to the handshake within {wait:?}"))
+                HandshakeError::Interrupted(_) => silent(),
+                // Windows' own kind of a read's timeout.
+                HandshakeError::Failure(tungstenite::Error::Io(e))
+                    if e.kind() == ErrorKind::TimedOut =>
+                {
+                    silent()
                 }
                 HandshakeError::Failure(e) => failed(&e),
             })?;

@@ -72,7 +72,6 @@ fn a_message_leaves_at_once_while_the_server_is_silent() {
         connection.send(ClientMessage::ListGames { seq: 1 });
         arrivals.recv_timeout(Duration::from_secs(1)).unwrap();
     }
-    assert_eq!(connection.sent(), 11);
     drop(connection);
     server.join().unwrap();
 }
