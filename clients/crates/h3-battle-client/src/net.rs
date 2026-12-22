@@ -28,8 +28,11 @@ use tungstenite::{Connector, HandshakeError, Message, WebSocket};
 /// viewer's record at 512 KiB by default (`record_bytes`, up to 256 MiB).
 pub const MAX_MESSAGE: usize = 64 << 20;
 
-/// How long the I/O thread's read waits before it looks at the queue again.
+/// How long the I/O thread waits for a message to send before it looks at the socket again.
 const POLL: Duration = Duration::from_millis(5);
+
+/// The most frames read before the queue is looked at again: a flood never holds what is queued.
+const READS: usize = 64;
 
 /// The longest a dial waits for the TCP connection, and then for each read of the TLS and
 /// WebSocket handshakes (E17 M5 review R1-3, *provisional*): a silent server fails the dial.
@@ -139,7 +142,7 @@ fn ended() -> Incoming {
 
 /// The WebSocket at `address`: the name's lookup, TCP, then TLS for `wss://`, then the handshake,
 /// each step waiting at most `wait` for the connection or for a read (E17 M5 review R1-3; the
-/// lookup's since T8b2: [`lookup`]); the socket's reads wait at most [`POLL`] from then on.
+/// lookup's since T8b2: [`lookup`]).
 fn dial(address: &str, roots: fn() -> RootCertStore, wait: Duration) -> Result<Socket, String> {
     let failed = |e: &dyn std::fmt::Display| format!("{address}: {e}");
     let uri: Uri = address.parse().map_err(|e| failed(&e))?;
@@ -165,10 +168,9 @@ fn dial(address: &str, roots: fn() -> RootCertStore, wait: Duration) -> Result<S
     }
     let stream = connected.ok_or_else(|| failed(&why))?;
     stream.set_nodelay(true).map_err(|e| failed(&e))?;
-    // The socket's options are shared by its handles: the handshake's reads wait at most `wait`
-    // (a timeout interrupts it: it fails), the I/O thread's at most `POLL`, set through this one.
-    let handle = stream.try_clone().map_err(|e| failed(&e))?;
-    handle
+    // The handshake's reads wait at most `wait` (a timeout interrupts it: it fails). Set on the
+    // stream that reads: on Windows a handle's copy (`try_clone`) keeps timeouts of its own.
+    stream
         .set_read_timeout(Some(wait))
         .map_err(|e| failed(&e))?;
     let connector = if secure {
@@ -179,18 +181,29 @@ fn dial(address: &str, roots: fn() -> RootCertStore, wait: Duration) -> Result<S
     let bounds = WebSocketConfig::default()
         .max_message_size(Some(MAX_MESSAGE))
         .max_frame_size(Some(MAX_MESSAGE));
+    let silent = || failed(&format!("no answer to the handshake within {wait:?}"));
     let (socket, _) =
         tungstenite::client_tls_with_config(address, stream, Some(bounds), Some(connector))
             .map_err(|e| match e {
-                HandshakeError::Interrupted(_) => {
-                    failed(&format!("no answer to the handshake within {wait:?}"))
+                HandshakeError::Interrupted(_) => silent(),
+                // Windows' own kind of a read's timeout.
+                HandshakeError::Failure(tungstenite::Error::Io(e))
+                    if e.kind() == ErrorKind::TimedOut =>
+                {
+                    silent()
                 }
                 HandshakeError::Failure(e) => failed(&e),
             })?;
-    handle
-        .set_read_timeout(Some(POLL))
-        .map_err(|e| failed(&e))?;
     Ok(socket)
+}
+
+/// The TCP stream under `socket`.
+fn tcp(socket: &Socket) -> io::Result<&TcpStream> {
+    match socket.get_ref() {
+        MaybeTlsStream::Plain(stream) => Ok(stream),
+        MaybeTlsStream::Rustls(stream) => Ok(&stream.sock),
+        _ => Err(io::Error::other("neither a plain nor a TLS connection")),
+    }
 }
 
 /// The addresses of `host` at `port` (E17 M5 T8b2, review R1's rest): an address as it is, a
@@ -253,8 +266,11 @@ pub fn os_roots() -> RootCertStore {
     roots
 }
 
-/// The I/O thread's loop: what was queued sent, what the server sends passed on, until either
-/// side closes; why it ended.
+/// The I/O thread's loop: what the server sent passed on, what is queued sent as soon as it is,
+/// until either side closes; why it ended. It waits on the queue, [`POLL`] at most, and never on
+/// the socket (E24 M8, the kit `m8a`'s find): a read's timeout is the system's to round, and
+/// Windows kept none here, so that a message left only once the server had sent something, its
+/// ping after 15 s at the latest.
 fn serve(
     mut socket: Socket,
     queued: &Receiver<ClientMessage>,
@@ -262,8 +278,12 @@ fn serve(
     sent: &AtomicUsize,
 ) -> String {
     loop {
+        if let Err(why) = take(&mut socket, incoming) {
+            return why;
+        }
+        let mut next = queued.recv_timeout(POLL);
         loop {
-            match queued.try_recv() {
+            match next {
                 Ok(message) => {
                     let text = Message::text(codec::encode_text(&message));
                     if let Err(e) = socket.send(text) {
@@ -271,34 +291,51 @@ fn serve(
                     }
                     sent.fetch_add(1, Ordering::Relaxed);
                 }
-                Err(TryRecvError::Empty) => break,
-                Err(TryRecvError::Disconnected) => {
+                Err(RecvTimeoutError::Timeout) => break,
+                Err(RecvTimeoutError::Disconnected) => {
                     let _ = socket.close(None);
                     let _ = socket.flush();
                     return "closed by the client".to_owned();
                 }
             }
+            next = queued.try_recv().map_err(|e| match e {
+                TryRecvError::Empty => RecvTimeoutError::Timeout,
+                TryRecvError::Disconnected => RecvTimeoutError::Disconnected,
+            });
         }
+    }
+}
+
+/// Passes on what the server sent, [`READS`] frames at most, without waiting for any (the socket
+/// blocks again after it: a write waits for the server's pace); why the connection ended.
+fn take(socket: &mut Socket, incoming: &Sender<Incoming>) -> Result<(), String> {
+    let blocking = |socket: &Socket, on: bool| {
+        tcp(socket)
+            .and_then(|stream| stream.set_nonblocking(!on))
+            .map_err(|e| format!("the socket: {e}"))
+    };
+    blocking(socket, false)?;
+    for _ in 0..READS {
         match socket.read() {
             Ok(Message::Text(text)) => match codec::decode_server(text.as_bytes(), MAX_MESSAGE) {
                 Ok(message) => {
                     let _ = incoming.send(Incoming::Message(Box::new(message)));
                 }
-                Err(e) => return format!("a malformed message from the server: {e:?}"),
+                Err(e) => return Err(format!("a malformed message from the server: {e:?}")),
             },
             // A ping is answered by tungstenite at the next read or write; a close is answered
             // too, and the next read ends. Either says the server is there (E17 M5 review R1-3).
             Ok(_) => {
                 let _ = incoming.send(Incoming::Heard);
             }
-            Err(tungstenite::Error::Io(e))
-                if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
+            Err(tungstenite::Error::Io(e)) if e.kind() == ErrorKind::WouldBlock => break,
             Err(tungstenite::Error::ConnectionClosed) => {
-                return "the server closed the connection".to_owned();
+                return Err("the server closed the connection".to_owned());
             }
-            Err(e) => return format!("read: {e}"),
+            Err(e) => return Err(format!("read: {e}")),
         }
     }
+    blocking(socket, true)
 }
 
 /// A fresh nonce for the hello, from the operating system.

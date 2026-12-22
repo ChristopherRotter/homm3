@@ -2052,3 +2052,23 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   nothing changed, passed.
 - **Next:** the client's half (T8b's chat lines `map.seat.away`, `map.seat.back` and GENRLTXT 471);
   `docs/06-security.md`'s lines, a `shared/` change.
+
+### M8 T9 — the first hand test (kit `m8a`): each message waited for the server on Windows (2026-12-22)
+
+- **The user's run** (kit from 8ea39a587, Windows 10): the lobby took seconds a press, over ten at
+  times, and Begin was refused, `UploadExpired`; on Linux the same steps take milliseconds.
+- **The cause:** `h3-battle-client`'s `net::dial` set the I/O thread's 5 ms read timeout (and the
+  handshake's) on a copy of the socket's handle (`TcpStream::try_clone`). Linux shares the option
+  between the copies; Windows keeps it to the handle it was set on. So each read waited until the
+  server sent something, its ping (`ping_every_ms`, 15 s) at the latest, and what was queued waited
+  with it; an upload idle for `host_map_piece_ms` (10 s) ended. A dial to a silent server never
+  ended either.
+- **The fix:** the thread waits on its queue (5 ms at most) and reads without blocking; a message
+  leaves when it is queued. The handshake's timeout is set on the stream that reads, and Windows'
+  own kind of a timeout fails the dial by the same words.
+- **Proven on Windows** (GitHub's `windows-2025`, a scratch branch, run 51106266326):
+  `a_message_leaves_at_once_while_the_server_is_silent` and `a_silent_server_fails_the_dial_within_
+  its_wait` fail with the old `net.rs` and pass with the new one. Wine does not show it: its sockets
+  are Linux'.
+- **Left:** nothing in CI runs the clients' tests on Windows (the client lane's inbox). The user's
+  other notes on the lobby: `map-client/e24-m8-lobby`, design-m8 §8.52.
