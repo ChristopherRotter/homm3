@@ -26,6 +26,7 @@ mod card;
 mod clock;
 mod host_map;
 mod host_map_kept;
+mod host_map_store;
 mod identity;
 mod ladders;
 mod lists;

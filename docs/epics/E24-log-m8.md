@@ -1694,6 +1694,31 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   kept) is a `cross-lane` pull request of its own.
 - **Not run:** cargo, Wine (the two CPUs were the builders').
 
+### M8 T9, fs1 — a host's map on the server: the review's fixes (2026-12-22)
+
+- **The start:** `master` b86ddf6; the findings R2-1 to R2-9 of the closure's review, each confirmed
+  by reading its path; `cross-lane` server by the user's consent.
+- **Built** (no wire change, protocol v151; **the whole journal's format 3**; design-m8 §8.51):
+  `whole::host::Key` (the store by SHA-256; `sha2` a direct dependency of `h3-server`), a restore's
+  check of the start's state hash, `MapOffer::starts` and `host::judged` (the game's own seeds and
+  seats), `host::crowded`, `cut_text` and the `Teller` on the host's copy, `upload::paced` by whole
+  frames, `Upload::awaits` and `due`, `Address::idle`, `host::named` with its errors, the store's
+  leftovers, the archive's bytes; `[limits] host_map_piece_ms`, `replay_maps_bytes`,
+  `host_map_bytes`' default.
+- **Found:** a second file of a given content hash takes half a second to compute
+  (`tests::host_map_store`'s `COLLIDING`); two older tests re-seeded a journal without its start's
+  hash, which a restore now refuses.
+- **Tests:** `h3-server`'s `tests::host_map_store` (the colliding upload; a journal and a store of
+  format 2 restored; a start that is another's; an unreadable journal; crowded maps; texts; the
+  seeds), `tests::upload` (one-byte pieces, an idle upload, the lobby's deadline), `net`'s places,
+  `archive`'s bytes, `journal`'s failed replacement; `h3-protocol`'s `texts`.
+- **Checks:** after merging `master` b500055: `verify --scope server --with-original-data` (every step
+  run passed, coverage 100 %, the bench inside its gate) but `check-lane`, by design; `check-lane
+  --cross-lane`; `cargo check --workspace --all-targets`. `deny` is CI's (`sha2` was in the lockfile
+  already). The clients' workspace is untouched.
+- **Left:** docs/06-security.md's and ADR-0018's lines (the lead's, in the report); `void/`
+  unbounded and the archive's count a client can fill (the review list).
+
 ### M8 T9 fs2 — the setup phase and the session, server side (2026-12-22)
 
 - **The start:** `master` b86ddf6 (#1758, T7b2b). The review's R7 whole, R6-3, R6-6 (the server's
