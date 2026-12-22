@@ -7,6 +7,9 @@ closed-garrison-give c21988f218257639 125,102 -
 closed-garrison-take 00b81de6e66340f1 125,102 -
 closed-guards 117f3a16570d3d85 125,102 -
 closed-room 83faa52946f5e8fb 125,102 -
+described-luck b1f776ba15ef118d 125,102 217,228 2,2
+described-morale e42f0995e1c10f36 125,102 163,228 2,2
+described-released bf1bcfa7a95acf40 125,102 - 20,0
 garrison 5587681176aa70f3 125,102 -
 garrison-ally aa1eab26c17febc2 125,102 -
 garrison-ally-held e2d63446b820348a 125,102 308,260

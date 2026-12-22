@@ -1351,6 +1351,17 @@ tile then both too; (c) the engine tells every tile's symbols, explored or not (
 **Recommended (b)**, at the lane's next pass over the profiles: two rules on one screen read as a
 slip, and `faithful`, the default, is not touched. Blocks nothing.
 
+#### MCL-Q255 — A reward's combination question comes before the box that shows its part (E24 M6 T6h, a reading and a recording)
+
+`grant_rewards` 0x49FA90 (Pandora's Box, an event) gives each artifact as it lists it for the box
+it is still gathering, and `hero_give_artifact` 0x4E3070 asks SoD's assembly (GENRLTXT 733) inside
+the gift: the player is asked to assemble a combination before the box says which artifact the
+reward gave (recorded, `game-gain-box`; design-m6 §6.48). Every other visit asks after its box.
+Options: (a) the original's order; (b) the question after the reward's artifacts' box, as at every
+other visit, the original's for the comparisons only. **Recommended (a)**, as built: the box
+names the combination, nothing is lost by either answer, the hero screen's right press assembles
+later, and the order is what players of the original know. Blocks nothing.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

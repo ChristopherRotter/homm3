@@ -70,6 +70,7 @@ pub mod director;
 pub mod draw;
 pub mod engine;
 pub mod finds;
+pub mod gained;
 pub mod garrison;
 pub mod hero;
 pub mod hill_fort;

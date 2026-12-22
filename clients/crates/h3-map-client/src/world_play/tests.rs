@@ -131,7 +131,8 @@ fn the_window_over_a_map() {
     let wide = zoom(&mut hosted, key(Key::Digit1));
     assert_eq!(wide.len(), 1, "{wide:?}");
     assert!(wide[0].starts_with("the view of the world shows 72 x 72 tiles from (0, 0, 0)"));
-    assert!(hosted.sounds().is_empty());
+    // A button's sample at its down, by the key as by the mouse.
+    assert_eq!(hosted.sounds().len(), 1);
     let near = zoom(&mut hosted, click([740, 223]));
     assert_eq!(near.len(), 1, "{near:?}");
     assert!(near[0].starts_with("the view of the world shows 38 x 34 tiles from ("));
@@ -155,8 +156,9 @@ fn the_window_over_a_map() {
     assert_eq!(hosted.report(), ["the view of the world closed"]);
     hosted.input(&down, 1520);
     assert!(hosted.report().is_empty());
-    // A picture off its map is refused.
+    // A ground whose object's template was not told is refused.
     let mut wrong = cast.clone();
+    wrong.view.pictures.tiles = vec![0];
     wrong.view.pictures.objects = vec![h3_protocol::wire::game::WorldObject(0, 0, 0, 9)];
     let fixed = Fixed {
         layout: &layout,

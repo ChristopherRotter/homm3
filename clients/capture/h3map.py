@@ -5383,10 +5383,11 @@ ARMY_BOX = [125, 102, 549, 392]
 # Its items by the inputs' names: the slots' selection frames (the hover's ids), the lower bar's
 # portrait, the crest, Split, OK, the background.
 # Since E24 M6 T1c2 the topmost box's too (a window over the dialog: the creature dialog's
-# Dismiss, its question's yes and no, the split dialog's Cancel and edits; `ok` any box's OK).
+# Dismiss, its question's yes and no, the split dialog's Cancel and edits; `ok` any box's OK;
+# since T6h the creature dialog's morale and luck, whose descriptions a right press holds).
 ARMY_ITEMS = {"portrait": 0x7C, "crest": 0x64, "split": 0x9A, "ok": 0x7802, "background": 0x94,
               "dismiss": 0x7803, "yes": 0x7805, "no": 0x7806, "cancel": 0x7801, "source": 4,
-              "target": 5}
+              "target": 5, "morale": 219, "luck": 220}
 ARMY_BARS = {"upper": 0x73, "lower": 0x8C}
 ARMY_STEPS = {"up": "Up", "down": "Down", "left": "Left", "right": "Right"}
 ARMY_HELD = {"shift": "Shift_L"}
@@ -7467,6 +7468,12 @@ def hero_held(entry):
     return bool(inputs) and inputs[-1].startswith("rpress:")
 
 
+def held_over(boxes):
+    """Whether the last of `boxes` shows over the modal creature dialog (E24 M6 T6h: the
+    description a right press holds over it)."""
+    return any(b[:2] == list(HERO_CREATURE_AT) for b in boxes[:-1])
+
+
 def hero_parks(entry):
     """Whether the pointer is parked off the screen after `entry`'s inputs: the default after
     moves alone or a click (its box's cursor then off the boxes); never while a right press
@@ -7582,7 +7589,8 @@ def hero_capture(entry, out):
             game.move(*HERO_PARK)
             creature_settle(game)
         creature = None
-        if picture is not None and not hero_held(entry):
+        # A right press's own box drew it once; one held over the modal dialog (T6h) leaves it shown.
+        if picture is not None and (not hero_held(entry) or held_over(boxes)):
             creature = [mem.i32(picture + CREATURE_GROUP), mem.i32(picture + CREATURE_FRAME)]
         hero = mem.hero(index)
         # Since T3c2a the hero's artifacts (by worn position in the original's order, then the
@@ -7976,7 +7984,7 @@ def meeting_capture(entry, out):
             game.move(*CREATURE_PARK)
             creature_settle(game)
         creature = None
-        if picture is not None and not meeting_held(entry):
+        if picture is not None and (not meeting_held(entry) or held_over(boxes)):
             creature = [mem.i32(picture + CREATURE_GROUP), mem.i32(picture + CREATURE_FRAME)]
         after = meeting_after(mem, (index, visited), shown=True)
         cap = game.settled()
