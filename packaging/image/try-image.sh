@@ -88,7 +88,7 @@ esac
 # Nothing in it but the archive's folder and the certificates; docker's own mount points aside.
 docker create --name "$name" --platform "$platform" "$image" > /dev/null
 docker export "$name" | tar -tvf - > "$work/files"
-docker rm "$name" > /dev/null
+docker rm --volumes "$name" > /dev/null
 strange=$(awk '$1 !~ /^d/ { print $6 }' "$work/files" |
     grep -vE '^(opt/h3-server/.*|etc/ssl/certs/ca-certificates\.crt|usr/share/doc/ca-certificates/copyright|\.dockerenv|dev/console|etc/(hostname|hosts|resolv\.conf|mtab))$' || true)
 [ -z "$strange" ] || fail "files nobody expects:"$'\n'"$strange"
