@@ -6,40 +6,48 @@ use std::fmt::Write as _;
 use std::time::Instant;
 
 use h3_content::Ruleset;
-use h3_rmg::{
-    CrtRand, GenerateError, GeneratedMap, NoTrace, RmgRuleset, Settings, generate, resolve_random,
-};
+use h3_rmg::{COST_WHOLE, GenerateError, GeneratedMap, NoTrace, RmgRuleset, Settings, generate};
 
-use super::{GenerateOptions, compile};
+use super::objective::ObjectiveOptions;
+use super::{GenerateOptions, compile, resolved};
 
 /// Generates `maps` maps of `options`' choices, the k-th (from 0) with the seed plus k and its
-/// Random choices drawn from the choices seed plus k: one line per map (its seed, template and
-/// time) and the total.
+/// Random choices drawn from the choices seed plus k, by the objective generator where `objective`
+/// asks for it: one line per map (its seed, template and time, an objective map's cost) and the
+/// total.
 ///
 /// # Errors
 ///
-/// [`compile`]'s errors, a choice's refusal, a generation's error (with its seed).
-pub fn run(options: &GenerateOptions, maps: u32) -> Result<String, String> {
+/// [`compile`]'s errors, a choice's refusal, an unknown preset or template, a generation's error
+/// (with its seed).
+pub fn run(
+    options: &GenerateOptions,
+    objective: Option<&ObjectiveOptions>,
+    maps: u32,
+) -> Result<String, String> {
     let (core, part) = compile(options)?;
     let mut text = String::new();
     let mut seconds = 0.0;
     for k in 0..maps {
         let seed = options.seed.wrapping_add(k);
-        let mut choices = CrtRand::new(options.choices_seed.wrapping_add(k));
-        let settings = resolve_random(&options.choices, &mut choices)
-            .map_err(|e| format!("the choices: {e}"))?;
+        let settings = resolved(options, objective, &part, k)?;
         let start = Instant::now();
         let map = generation(&core, &part, &settings, seed)
             .map_err(|e| format!("the generation of seed {seed}: {e}"))?;
         let elapsed = start.elapsed().as_secs_f64();
         seconds += elapsed;
-        let _ = writeln!(
+        let _ = write!(
             text,
             "seed {seed}: {} ({} players), {:.1} ms",
             map.template_name,
             map.settings.players,
             elapsed * 1e3
         );
+        if let Some(report) = &map.report {
+            let cost = 100.0 * f64::from(report.cost) / f64::from(COST_WHOLE);
+            let _ = write!(text, ", cost {cost:.2} %");
+        }
+        text.push('\n');
     }
     let _ = writeln!(text, "maps: {maps}, generation {:.1} ms", seconds * 1e3);
     Ok(text)

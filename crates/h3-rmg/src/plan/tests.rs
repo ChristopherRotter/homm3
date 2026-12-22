@@ -43,7 +43,7 @@ pub(super) fn land(side: i32, levels: i32) -> Cells {
 }
 
 /// The map of `rows` per level: `.` dirt of no zone, `~` water of no zone, `r` rock of no zone,
-/// a digit dirt of that zone, `w` water of zone 0; each passable, without bits 26 and 27.
+/// a digit dirt of that zone, `w` water of zone 0, `W` water of zone 200; each passable, without bits 26 and 27.
 pub(crate) fn drawn(levels: &[&[&str]]) -> Cells {
     let side = levels[0].len() as i32;
     let mut cells = land(side, levels.len() as i32);
@@ -56,6 +56,7 @@ pub(crate) fn drawn(levels: &[&[&str]]) -> Cells {
                     '~' => (u32::from(WATER), 0xFF),
                     'r' => (u32::from(ROCK), 0xFF),
                     'w' => (u32::from(WATER), 0),
+                    'W' => (u32::from(WATER), 200),
                     d => (DIRT, d.to_digit(10).unwrap()),
                 };
                 c.tile = tile;
