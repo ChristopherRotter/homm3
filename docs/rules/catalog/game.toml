@@ -1764,7 +1764,9 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "vcmi"
-  ref        = "VCMI 1.7.5 CPathfinder.cpp initializePatrol: the map's radius for a hero of a non-human owner, columns plus rows, 0 locked in place; it bounds the path, not the destination, and takes no teleporter"
+  ref        = "lib/pathfinder/CPathfinder.cpp initializePatrol: the map's radius for a hero of a non-human owner, columns plus rows, 0 locked in place; it bounds the path, not the destination, and takes no teleporter"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/pathfinder/CPathfinder.cpp"
+  retrieved  = "2026-12-21"
   confidence = "medium"
   note       = "The original's reading holds: its path is free, and it keeps to the patrol on its destinations alone. The wiki does not describe it."
 
