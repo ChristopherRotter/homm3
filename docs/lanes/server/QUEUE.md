@@ -4,16 +4,17 @@ Pre-refined tasks of the server lane, in order, then the inbox of discovered wor
 
 ## Tasks
 
-Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoints SRV-Q12 to SRV-Q41; the done tasks in `E16-log.md`, the closed scopes and review lists in `E16-archive.md`, the milestone chronicle in `QUEUE-ARCHIVE.md`). The inbox's notes wait for their triggers (the client lanes' wire requests, MCL questions the user has not answered, SRV-Q19, a random-map game settled by SRV-Q40), the epic's "Later" for its deferred work. **Next** (refined 2026-12-21; the user names which first): E22 M1 and E21 M1 T4, below. Work under the autonomy contract (`HANDOFF.md`). Wire changes bump `PROTOCOL_VERSION`, journal changes `JOURNAL_FORMAT_VERSION` or `GAME_JOURNAL_FORMAT_VERSION` (current values: `HANDOFF.md`).
+Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built, what is open, the review lists) and `docs/epics/E16-server.md` (**its milestones M0 to M7 closed**, SRV-Q12 to SRV-Q41; the milestone chronicle in `QUEUE-ARCHIVE.md`; its "Later" holds the deferred work). The inbox's notes wait for their triggers (the client lanes' wire requests, MCL questions the user has not answered, SRV-Q19, a random-map game settled by SRV-Q40). Work under the autonomy contract (`HANDOFF.md`). Wire changes bump `PROTOCOL_VERSION`, journal changes `JOURNAL_FORMAT_VERSION` or `GAME_JOURNAL_FORMAT_VERSION`, a log's line its log's (current values: `HANDOFF.md`).
 
-**E22 M1 — A server from an archive** (`docs/epics/E22-packaging-hosting.md`, "M1": each task's scope in full; the exit after T6). Synthetic packs suffice but for T6's Windows look:
+**E22 — what remains of the server lane's milestones.** Synthetic packs suffice; no agent publishes, tags or starts `release.yml` with `publish` on:
 
-- **T1 — The build** (`packaging/` in `lanes.toml` first, a `shared/` pull request; one script, three targets, musl tried and measured, `--version`; the ADR draft of the releases). Status: `ready`.
-- **T2 — The operator's commands** (`check`, the engine's identity compared at a journal's restore, a prompt stop). Depends on: T1. Status: `ready` after it.
-- **T3 — The archive's content.** Depends on: T1, T2.
-- **T4 — The licence duties** (the notices, the source of the commit). Depends on: T1.
-- **T5 — The service unit and the trial** (a CI job on demand and weekly, a `shared/` pull request; the golden replays on aarch64). Depends on: T3, T4.
-- **T6 — The closure** (a reviewer agent, the user starts the Windows archive once, the checkpoint, M2 refined). Depends on: T5.
+- **M1 T5's rest — the trial green on GitHub**: `package.yml`'s run of the branch looked at, whatever fails fixed; then commit 962a226 (its temporary `push` trigger) reverted **before the merge**. Status: `in progress`.
+- **M1 T6 — The closure**: the server review's findings, a fresh agent that follows the README from the archive alone, the user's Windows start, the checkpoint (SRV-Q45). Depends on: T5; the user.
+- **M2 — The checkpoint** (SRV-Q46). Status: waits for the user.
+- **After SRV-Q43**: the key exchanges in `peers.rs` and the client's `net.rs`, or ADR-0009's amendment; the `open` entry in `packaging/notices.toml`. Status: waits for the user; blocks M3 T5.
+- **M3 T4 — The dry run on GitHub** (`release.yml`, `publish` off; then the refusal without the environment). With it: `versions.py` records M2's two log formats. Depends on: the merge.
+- **M3 T5, T6 — The first release and the closure**: an agent prepares the pull request (`docs/08-work-process.md`, "Releases"), the user does the epic's ten steps; then the published page followed by a fresh reviewer, and the release's data directory as M2's next fixture. Depends on: T4, SRV-Q43, SRV-Q44.
+- **M4 T7 — The release's client jobs** (the client lane's queue has it; in your `packaging/release/` and `package.yml`). Depends on: M3 T5, the names (CLT-Q190).
 
 **E21 M1 T4 — The web portal's part** (`docs/epics/E21-web-portal.md`, "M1"): `ReplayInfo` with the end's time, the ladder, the seats' display names and the result; an optional web address on `ServerCard`; a bound on connections without a login or a game, so that visitors never take the players' places. One protocol step. Depends on: nothing. Status: `ready`; the web lane's T5 waits for it.
 
@@ -29,7 +30,6 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   `registry::begin_setup`, `ToGame::Begin` and `File` (a battle and a whole game answer
   `NoSuchGame`). `docs/06-security.md`'s lines in #1757.
 - 2026-12-21 (E28's refinement, CLT-Q188; **with E28 M2 or E21 M2, whichever comes first, once for both**): one protocol step: a ladder's terms (the accept time, the grace, the pauses, the bot's wait, the ruleset, the scenarios), the opponent's name and rating after both accepted, the opponent's absence and the grace left, a paused game's due time, giving up a ranked battle; an example ladder on the `base` pack (today's is on the synthetic one, which no client can draw). Later, E28 M4: the mDNS announcement (ADR-0021 point 6 amended, the crate the user's).
-- 2026-12-21 (E22's refinement, found while reading; **docs**): `h3-server`'s `drain` notes and `E16-design.md` §7 say whole games never end before E10; they end since E16 M7, and the drain still does not wait for them, which the README does not say. The README calls `server.key` the data directory's one secret; open games' journals hold seeds and seat tokens too.
 
 - 2026-12-21 (the map-client lane, E24 M8 T7b2a, `map-client/e24-m8-t7b2a`, **#1747**, `cross-lane`
   with the user's consent; **changed in your crate, for your review; nothing to build**): a game

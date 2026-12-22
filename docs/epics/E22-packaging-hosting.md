@@ -1,9 +1,18 @@
 # E22 — Packaging and hosting
 
-Status: **refined** (2026-12-21, with the user, SRV-Q42); M1 refined, M2 to M4 sketched; not
-started. Lanes: **server** (M1 to M3), **client** (M4), with small `shared/` pull requests for
-`.github/` and `lanes.toml`. Builds on E16 (done). Neighbours: E21 (the web portal), E28 (ranked
-play in the native client).
+Status: **in progress** (refined 2026-12-21 with the user, SRV-Q42; built 2026-12-21/22 in one night,
+in parallel). M1 and M4 are built but for what needs the user's machine, M2 is built, M3 is ready to
+be tried on GitHub. **No milestone is closed, nothing is published**: the checkpoints and the first
+release are the user's (SRV-Q43 to SRV-Q46, CLT-Q190). Full record, measurements and reasons:
+`E22-log.md`. Lanes: **server** (M1 to M3), **client** (M4). Builds on E16 (done). Neighbours: E21
+(the web portal), E28 (ranked play in the native client).
+
+| Milestone | Built | Open |
+|---|---|---|
+| M1 — a server from an archive | T1 to T5 | the trial green on GitHub; T6: the Windows start, the checkpoint |
+| M2 — backup, restore, upgrade | T1 to T4 | the checkpoint |
+| M3 — the image and the first release | T1 to T3 | T4 the dry run, T5 the user's release, T6 the closure |
+| M4 — the clients | T1 to T5 | T6 the user's Windows machine, T7 the release's client jobs, `open`'s work (E21 M2, E28 M3) |
 
 ## Goal
 
@@ -46,127 +55,209 @@ Defaults (an agent's, open to change):
    do not play together. Versions are `0.x.y`, `x` raised whenever protocol, journals or rules
    changed.
 10. **Linux binaries are static (musl)**, so one file runs on any distribution and in a small
-    image. If T1's trial fails, glibc of an old distribution instead.
+    image (the server's; the client needs glibc, M4). M1 T1's trial kept it: about 1.3 times glibc's
+    processor time per command over a socket. The fallback stays glibc of an old distribution.
 11. **On Windows the server is a console program.** No Windows service: that needs code for the
     service manager and a tester. Who needs one runs the image.
 12. **`packaging/`** at the root holds the units, the container file, the examples and the scripts;
     the server lane's, but for `packaging/client/`.
 
-## What is known (read in the code, 2026-12-21, protocol v150)
+## What is known (2026-12-22, protocol v151)
 
-**There is:**
+**There is** (each with its docs; the older parts were read in the code at the refinement):
 
-- `h3-server <config.toml>`, and `rebind`, `card`, `list-key`, `sign-list`, `record` (`main.rs`).
-  Relative paths count from the configuration's directory (`config.rs`), so a package can be moved.
-- **At run time** the server reads its configuration, the packs directory, and the scenarios and
-  maps the configuration names. The shipped maps' hashes are compiled in (`shipped.rs`). All of
-  `packs/` is about 1.7 MB of TOML. No original file is needed, unless a `[[map]]` names one.
+- `h3-server <config.toml>`, `check`, `backup`, `restore`, `rebind`, `card`, `list-key`, `sign-list`,
+  `record`, `--version` (`main.rs`). Relative paths count from the configuration's directory, so a
+  package can be moved. The operator's page is `crates/h3-server/README.md`, shipped as it is.
+- **At run time** the server reads its configuration, the packs directory, and the scenarios and maps
+  the configuration names; the shipped maps' hashes are compiled in. All of `packs/` is about 1.7 MB.
+  No original file is needed, unless a `[[map]]` names one.
 - **The data directory**: `server.key`, `players.log`, `ladders/<id>.log`, `games/` and `whole/`
-  (journals), `maps/` (hosts' maps), `replays/`, `void/`, `lists/`, `next-game`, `lock`. Owner-only
-  on Unix; on Windows it has the folder's own rights. Each journal and log line is synced before it
-  counts, so a kill loses nothing accepted.
-- **Signals**: the first SIGINT or SIGTERM drains, the second stops. The drain waits for battles,
-  not for whole games (`Running::drained`). Windows knows Ctrl-C only.
-- **CI** builds and tests on `ubuntu-24.04` alone; a Windows job passed once (2026-10-06) and is
-  off for its time. No tag, no release, no aarch64 build exists. Clients are cross-compiled to
-  Windows by hand (`clients/README.md`), SDL 3 linked statically (ADR-0024).
+  (journals), `maps/` (hosts' maps), `replays/`, `void/`, `lists/`, `next-game`, `lock`. Each journal and
+  log line is synced before it counts, so a kill loses nothing accepted. All of it is secret, the key
+  as well as the open games' seeds and seat tokens.
+- **Signals**: SIGTERM stops at once, SIGINT drains (battles, not whole games) and a second one stops;
+  on Windows Ctrl-C drains, Ctrl-Break, closing and shutdown stop.
+- **`packaging/`**: the build, the archive, the notices, the unit, the image, the release, the client;
+  `cargo xtask check-packaging` in every verify, `package.yml` weekly, `release.yml` by hand
+  (`docs/05-testing.md`, "CI"; `docs/08-work-process.md`, "Releases").
 
-**It lacks:**
+**It lacked** at the refinement, and has since: a version one can tell, a start without a checkout, a
+prompt stop and the notices (M1); a backup, a safe upgrade with its warning and a logs' format (M1 T2,
+M2); networks in `trusted_proxies` and the root certificates in an image (M3).
 
-- **A version one can tell.** Every build says `0.1.0`; no `--version` (it would be read as a
-  configuration's path); no commit anywhere.
-- **A start without a checkout.** `server.example.toml` points into the repository; there is no
-  configuration for a real host, and no check of one without starting.
-- **A prompt stop.** `systemctl stop` and `docker stop` send one SIGTERM, which drains: with a
-  battle running they wait (90 s and 10 s by default) and then kill, and no player hears `Goodbye`.
-- **A backup.** Nothing copies a running server's data in a safe order. The README calls the key the
-  directory's one secret, but the open games' journals hold seeds and seat tokens too.
-- **A safe upgrade.** A journal is void when a format, state-hash version or content hash differs;
-  the engine's version is written but not compared (`ReplayHeader::check`, "informational"),
-  although ADR-0018 point 12 says a changed engine voids. So a build with a changed rule and no
-  bump re-runs an old game by new rules; only the state hashes (every 25 commands, 250 in a whole
-  game) may notice. Nothing tells the operator beforehand which games a new build would void.
-- **A way back.** `players.log` and the ladders' logs carry no format version, and a line an older
-  build does not know stops its start.
-- **What a container needs**: `trusted_proxies` takes single addresses, no network, while a proxy
-  beside the server gets a changing one; the operator's listener on a container's own loopback is
-  out of reach from the host; the peers' TLS client needs the system's root certificates.
-- **Notices.** Nothing collects the dependencies' licence texts, the Rust library's and musl's.
+**It lacks still:**
 
-## M1 — A server from an archive (refined)
+- **A release**: no tag, no published file, no image; what `release.yml` does was never run (M3 T4, T5).
+- **A person's look on Windows**, at the server (M1 T6) and at the client (M4 T6), and on a Linux desktop.
+- **A decision on one licence** (SRV-Q43): until then `--release` refuses the x86_64 programs, the
+  client's too.
+- **The operator's listener** for a container (E21 M3; "Dependencies" below) and the portal's files.
+- **The clients in the release** (M4 T7) and what an `h3://` link does (E21 M2, E28 M3).
 
-Scope: the Linux and Windows archives, built by a script and tried in CI, not yet published. All of
-it runs on synthetic packs in the sandbox, but for T5's Windows look.
+## M1 — A server from an archive (built; its checkpoint open)
 
-- **T1 — The build** (first a `shared/` pull request: `packaging/` in `lanes.toml`): one script
-  that builds the server for a target from a clean checkout: x86_64 and aarch64 Linux (musl), x86_64
-  Windows. Tried and measured: the static build against today's (the bench workload; musl's
-  allocator is slow with many threads), a peer's `wss://` fetch in it. `h3-server --version` and the
-  start's log line name the version, the commit, the protocol and the journal formats.
-- **T2 — The operator's commands** (`h3-server`): `check <config>` reads the configuration, packs,
-  offers and data directory without changing anything, and lists each open game as kept or void,
-  with the reason; **the engine's identity compared** when a journal is restored, as ADR-0018 point
-  12 asks: another `0.x` voids, another `y` does not (decision 9); one signal that stops promptly
-  with `Goodbye`, the drain staying for who asks (the signals are provisional: settle them here and
-  in the README).
-- **T3 — The archive's content**: the binary, the packs (decision 5), a commented `server.toml` for
-  a real host on relative paths, the synthetic example, the README's operator part, `LICENSE`, the
-  notices, and where the source of this very commit is. `web/dist/` with the operator's page once
-  E21's M1 is there; the script skips it until then, saying so. A test lists the archive and fails
-  on anything unexpected (no `original-data/`, no `.h3m`).
-- **T4 — The licence duties** (GPL version 2, section 3): the notices generated from the
-  dependencies a target really links, the source beside each binary, the lockfile with it. The tool
-  is one for the build only, reviewed by hand (ADR-0009 point 3).
-- **T5 — The service unit and the trial**: a systemd unit (own user, only the data directory
-  writable, restart on failure, the stop of T2); a CI job (a `shared/` pull request, on demand and
-  weekly, not per push) that builds the three archives on GitHub's x86_64, aarch64 and Windows
-  runners, unpacks each elsewhere, starts the server and plays a battle with the headless client;
-  the golden replays once on aarch64.
-- **T6 — The closure**: a fresh reviewer agent follows the README on a clean machine; the user
-  starts the Windows archive once on their computer (no game files needed); the checkpoint, M2
-  refined.
+Scope: the Linux and Windows archives, built by a script and tried in CI, not yet published. All of it
+runs on synthetic packs in the sandbox, but for T6's Windows look.
 
-Exit: from a clean checkout one command makes each archive; unpacked in an empty directory with no
-toolchain it serves a battle; `check` names a game a changed build would void, by a test; every
-linked dependency has its notice.
+- **T1 — The build**: done 2026-12-22 (`packaging/build-server.sh` for three targets, `h3-server
+  --version`; static musl measured and kept; the ADR draft `releases-and-engine-identity.md`).
+- **T2 — The operator's commands**: done 2026-12-22 (`engine.rs`: the identity compared, ADR-0018 point
+  12; `h3-server check`, exit 0, 1 or 3; SIGTERM prompt, SIGINT drains).
+- **T3 — The archive's content**: done 2026-12-22 (`packaging/archive-server.sh`, a real host's
+  `server.toml`, the allow-list `test-archive.py`; BAT-GEO-004 fixed on the way).
+- **T4 — The licence duties**: done 2026-12-22 (`packaging/notices.py`, `source.py`) but for the user's
+  decision (SRV-Q43).
+- **T5 — The service unit and the trial**: built 2026-12-22 (`h3-server.service`, `try-archive.sh`,
+  `.github/workflows/package.yml`, `check-packaging`). Seen on GitHub: the golden replays on aarch64 and
+  Windows, the source archive. **Open**: the archives' and the image's trials green there; then the
+  temporary `push` trigger (commit 962a226) reverted **before the merge**; the weekly run starts after it.
+- **T6 — The closure** (open): the server review's findings fixed; a fresh agent follows the README from
+  the archive alone, on a machine without the checkout; the user starts the Windows archive once on
+  their computer (no game files needed: the README's "On Windows", then Ctrl-C, then closing the
+  window); the checkpoint (SRV-Q45).
 
-## M2 — Backup, restore, upgrade (sketched)
+Exit: from a clean checkout one command makes each archive (done); unpacked in an empty directory with no
+toolchain it serves a battle (done on x86_64 Linux, on aarch64 under qemu, on Windows under Wine alone);
+`check` names a game a changed build would void, by a test (done); every linked dependency has its notice
+(done).
 
-- `h3-server backup <config> <directory>`, on a running server: files in an order that is safe to
-  restore (journals, replays, ladders, accounts, `next-game` last), owner-only, with the key, the
-  configuration and a manifest of versions and hashes. `restore` into an empty directory only,
-  checked. A directory, not an archive format: packing, encrypting and sending it away are the
-  operator's tools'. Written down: two servers must never run on one key, and a restored older copy
-  takes back ratings and accounts made since.
-- The upgrade as a page and a test: `check` with the new build, drain, stop, backup, start; back
-  again only by restoring the backup. A format version for the player and ladder logs, and the rule
-  that a newer server always reads an older one's.
-- Exit: CI upgrades a data directory written by the last release, and restores a backup taken while
-  battles run; the ratings, accounts and key are the same.
+**Review list for the checkpoint** (the choices with options: SRV-Q45):
 
-## M3 — The image and the first release (sketched)
+1. What the stop's signals mean, and `check`'s exit code 3; `check` always re-runs the journals, no quick
+   mode; a pre-release has its release's identity.
+2. The shipped `server.toml`: `[[host_rules]]` on, three offers, the ladder `arena` on `strict-fixed` with a
+   bot; the four invented scenarios.
+3. The service: a static user, `/opt/h3-server`, `/var/lib/h3-server`, no `check` before a start.
+4. The static build's cost, nothing added; symbol names kept in the program (8 MB on disk, 1 MB of the
+   download).
+5. The ADR draft; accepted, it gets its number.
+6. A paused game past a lowered `commands_per_game` is void at the start, no longer at its resume.
+7. The weekly trial (about an hour of runners), nobody waiting for it.
 
-- **The image**: the static binary, root certificates, no shell, a user of its own, data on a
-  volume, for both Linux architectures; a compose example with Caddy, the portal and a fixed proxy
-  address (or networks in `trusted_proxies`). The operator's listener binds inside the container by
-  an explicit setting and is published on the host's loopback only (`127.0.0.1:…`).
-- **The release workflow** (decision 7), `SECURITY.md`'s "no releases yet", the changelog, a dry
-  run first.
-- **The user's steps**: approve the first release, protect the release environment and the tags,
-  make the image public. No agent publishes.
-- Exit: a stranger's machine runs the published archive and image, its origin verified by a command
-  in the README; an upgrade from it to the next release passes M2's test.
+## M2 — Backup, restore, upgrade (built; its checkpoint open)
 
-## M4 — The clients (sketched; the client lane's)
+Scope: one operator's data directory, kept, brought back and carried to the next release (`backup.rs`,
+`backup/`, `logs.rs`); no client, no wire change. Everything runs on synthetic packs.
 
-- The package of decision 8 with the client, its asset tables, layouts, texts and packs. To build
-  before it: a client that finds the installation without `H3_INSTALL` (asked once, remembered);
-  saves, scores, keys and accounts in the user's own folder, not the working directory (today
-  `scores.toml`, `games/`, `accounts.txt`); no build path in the binary (`assets.rs`).
-- **The `h3://` link**: registered for the user on request, and removed again; the name is Q2's.
-  It starts the client's `open <link>` (E21 M2, E28), the address passed as one argument.
-- Exit: on the user's Windows machine, with their installation, the unpacked client starts, plays a
-  hot-seat battle and opens a portal's link.
+- **T1 — `backup <config> <directory>`**: done 2026-12-22 (a plain directory with a manifest, of a running
+  or a stopped server; each game in it once, whenever it ends).
+- **T2 — `restore <config> <directory>`**: done 2026-12-22 (every hash first, into an empty data directory,
+  the key last; ends with `check`'s look).
+- **T3 — The logs' format**: done 2026-12-22 (`PLAYER_LOG_FORMAT_VERSION`, `LADDER_LOG_FORMAT_VERSION`; a
+  newer build reads every older form, an older one stops at a newer log).
+- **T4 — The upgrade**: done 2026-12-22 (the README's page; the end-to-end tests; the fixture
+  `src/tests/release-0.1.0/`).
+
+Exit: `cargo test -p h3-server backup` green; CI upgrades the committed data directory of the build before
+and restores backups taken while battles run: ratings, accounts, key, archive and open games the same
+(done; "the last release's" begins with the first release).
+
+**After each release** its data directory (a few games on the synthetic packs), written by the released
+binary, becomes the next fixture, `crates/h3-server/src/tests/release-<version>/`; the older ones stay.
+
+**Review list for the checkpoint** (SRV-Q46):
+
+1. The backup's form: a plain directory, neither packed nor encrypted; the configuration and what it names
+   outside the packs in it, the packs not.
+2. `restore` into an empty directory only; one cut short leaves a directory no build starts on.
+3. Back to an older version only by the backup: the logs' format line stops an older build.
+4. The manifest's SHA-256: our own 70 lines, or `sha2`.
+5. Windows: compiled, linted, never run; a backup there has the rights of the folder it is put in.
+
+## M3 — The image and the first release (prepared; nothing published)
+
+Scope: the static binary as an image for both Linux architectures, a compose example with Caddy, and the
+release by a workflow the user approves (decision 7). No agent publishes.
+
+- **T1 — Networks in `trusted_proxies`**: done 2026-12-22 (private ranges only).
+- **T2 — The image and the compose example**: done 2026-12-22 (`packaging/image/`; stop, backup, restore and
+  upgrade tried in docker on x86_64; arm64's image is T4's).
+- **T3 — The release workflow, the version guard, the source archive, the changelog**: done 2026-12-22 as far
+  as it can be without GitHub, and reviewed (`release.yml`, `packaging/release/`).
+- **T4 — The dry run on GitHub** (open; after the merge): `release.yml` with `publish` off, its artifact
+  `release` looked at; whatever fails, fixed. Then once with `publish` on while the environment `release` does
+  not exist: `plan` must stop it. What only GitHub can show: the log, "M3 — What only a run on GitHub can show".
+- **T5 — The first release** (open; the user's steps, below).
+- **T6 — The closure** (open): a fresh reviewer with a clean machine follows the README from the published page
+  (`gh attestation verify` for an archive and the image, a battle from each); M2's next fixture; the checkpoint.
+
+Open, small: the version guard's table (`versions.py`) lacks M2's two log formats, which end no game but bar
+the way back (proposed: recorded, not refused); IPv6 behind compose was never tried on a machine with IPv6.
+
+Exit: a stranger's machine runs the published archive and image, its origin verified by a command in the
+README; an upgrade from it to the next release passes M2's test.
+
+### The user's steps (T5; why each: the log, "M3 — The user's steps, and what each protects")
+
+1. **Settings → Environments → New environment `release`**: "Required reviewers": you; "Prevent self-review" off;
+   "Deployment branches and tags": selected, `master` only. No secrets.
+2. **Settings → Rules → Rulesets → New tag ruleset**, `v*`: restrict creations, updates and deletions; bypass:
+   repository admin.
+3. **Settings → General → Releases → "Enable release immutability"** (SRV-Q44).
+4. **Who can push**: Settings → Collaborators, and the apps and tokens with write access: only those you trust with a
+   release.
+5. **A dry run**: Actions → Release → Run workflow, `master`, version `0.1.0`, `publish` off. Look at the summary and the
+   artifact `release`.
+6. **The release's pull request** (an agent prepares it: `docs/08-work-process.md`, "Releases"): the day in
+   `CHANGELOG.md`, the pins, `SECURITY.md`'s words (below). CI green on `master`, then run it with `publish` on.
+7. **Approve `publish`** ("Review deployments"): before it, all is built and tried. Look at the **draft** (Releases). To
+   drop it: delete the draft, reject `image-version`, delete the version without a name in the package's settings.
+8. The first time: your profile → Packages → `homm3-server` → Package settings: **Change visibility → Public**; "Manage
+   Actions access": this repository's role from Admin to **Write**.
+9. **Publish the draft** (it creates the tag), then **approve `image-version`** (it gives the image its version).
+10. Verify a download with the README's commands ("Verifying a download").
+
+`SECURITY.md`, the last sentence ("There are no releases yet …") becomes, if SRV-Q44's point 1 is (a):
+
+> Fixes go to `master` and into a new release; only the newest release gets them, and until 1.0 a fix may come in a
+> release that ends the games in progress (`CHANGELOG.md` says which do). A release's files and image can be verified
+> (`crates/h3-server/README.md`, "Verifying a download"); one that fails the check is a security issue: report it.
+
+**Review list for the checkpoint:**
+
+1. `trusted_proxies` takes a network only when it is wholly private; another stops the start.
+2. The image: `FROM scratch`, user 65532, no shell, the health check by `h3-server card`, no `latest`.
+3. The compose example with Caddy; players over IPv6 count as one address unless the operator switches IPv6 on.
+4. The release in two approvals (the draft, then the image's version), a draft and not a finished release.
+5. The version guard: what a new `y` may not move; what it cannot see, a person reads in the changelog.
+6. The pins renewed by hand with each release; the Windows archive cross-built on Linux.
+
+## M4 — The clients (built; the user's machine and the release's jobs open; the client lane's)
+
+Scope: the package of decision 8 with the player's program, its asset tables, layouts, texts and packs; the
+installation found and remembered; the player's files in the user's own folder; the `h3://` link registered on
+request. How it works today: `clients/README.md`, "The player's program, its folders and its package".
+
+- **T1 — The player's folder** (E28 M1 T1, built here): done 2026-12-22.
+- **T2 — The program's own files**, found beside it or in the checkout, no build path in the binary: done 2026-12-22.
+- **T3 — The installation**, found, asked once, remembered, only read: done 2026-12-22.
+- **T4 — The `h3://` links**, registered for the user and taken back: done 2026-12-22; `open` answers "not yet" until
+  E21 M2 and E28 M3.
+- **T5 — The package** for Windows and Linux, its allow-list and its notices: done 2026-12-22 (seen under Wine 9 only).
+- **T6 — The user's Windows machine** (open; the exit), with the game installed:
+  1. Unpack the `.zip`, start `h3-client.exe` by a double click: the warning's words as in `README.txt`, the console, the
+     game's window.
+  2. The installation found without a word (GOG's key or folder); if not, `h3-client install "<folder>"`, and once more.
+  3. A hot-seat battle played to its end, a save, a new start: the save in `%APPDATA%\homm3\games`, no file changed in
+     the installation.
+  4. `h3-client register-link`, a link clicked in a browser ("not yet" in a console), `unregister-link`.
+  5. On a Linux desktop, if there is one: the window, the sound, a link from a browser (GNOME, KDE).
+- **T7 — The release's client jobs** (open; `shared/` and the server lane's paths): a build and an archive job per target
+  in `package.yml`, the files in `collect.sh`'s list, the clients' `Cargo.lock` crates **and SDL's source** in
+  `source-archive.sh` (GPL section 3: without them no client is released); the player's `README.txt` names a `.sha256`,
+  the page has `SHA256SUMS`; the changelog's "no packaged client yet".
+
+Exit: on the user's Windows machine, with their installation, the unpacked client starts, plays a hot-seat battle and
+opens a portal's link (the last with E21 M2).
+
+**Review list for the checkpoint** (the names: CLT-Q190):
+
+1. A file in the working directory wins, for reading *and* writing, each name by itself; `games` only with a save of the
+   client's in it; never in an installation.
+2. The first start asks for the installation in the console, not in a window of its own.
+3. `h3-client` alone in the package, the viewers left out; Linux from glibc 2.31 on, Wayland through Xwayland.
+4. Windows warns of an unknown publisher (decision 8).
 
 ## Non-goals
 
@@ -177,21 +268,27 @@ linked dependency has its notice.
 
 ## Dependencies: where E22 ends
 
-- **E21** gives `web/dist/`, the operator's page and the proxy examples; M1 and M2 do not wait for
-  it. Its M3 must let the operator's listener bind elsewhere than loopback by an explicit setting
-  (the image); its operator keys' list is in the configuration, which `backup` copies.
-- **E28** gives `open <link>` and the login; M4 only registers the program.
-- **ADRs**: T2 brings the code to ADR-0018 point 12. A short ADR draft in the server lane, at T1:
-  the releases (decisions 4 to 9) and what "engine identity" means (`0.x`).
+- **E21** gives `web/dist/`, the operator's page and the proxy examples. `archive-server.sh` packs `web/dist/` as `web/`
+  once it is there; the portal's place in the compose example is a comment in `compose.yaml` and `Caddyfile`.
+  **Its M3 must let the operator's listener bind elsewhere than loopback by an explicit setting**, since a container's own
+  loopback is out of the host's reach: in the container it binds every address, and compose publishes it as
+  `127.0.0.1:<port>:<port>`, nothing else. Two things follow: it must not take "comes from loopback" for a proof (through
+  docker's port the peer is the network's gateway), its operator keys are the only one; and it should not listen in the
+  proxy's network, where Caddy could reach it: a second network for `h3-server` alone, and best a refusal of any peer in
+  `trusted_proxies`. Nothing is built for it. Its operator keys' list is in the configuration, which `backup` copies.
+- **E28** gives `open <link>` its work and the login; M4 only registers the program. Its M1 T1 is built (M4 T1).
+- **ADRs**: the draft `docs/lanes/server/adr-drafts/releases-and-engine-identity.md` (decisions 4 to 10, the engine's
+  identity); ADR-0018 point 12 is what the code does since M1 T2.
 
 ## Risks
 
 - **Every release before 1.0 ends the whole games in progress** when rules moved: decision 6.
 - **A leaked key cannot be revoked** (`docs/06-security.md`): a backup is as secret as the server.
-- **A release workflow is a target**: actions pinned by commit, the least rights, no long-lived
-  secret, a person's approval.
-- **aarch64 is untried**: determinism (golden replays) must pass there before it is offered.
+- **A release workflow is a target**: actions pinned by commit, the least rights, no long-lived secret, a person's
+  approval; what these cannot guard: `docs/06-security.md`, "What is published".
+- **aarch64**: the golden replays pass there (2026-12-22); no speed was measured, the image not run yet.
 - **The harvested packs** hold facts and names of a trademarked game (ADR-0009, amendment 2).
+- **A name chosen after the first release** strands the players' folders and registered links (CLT-Q190).
 
 ## Later (other epics)
 
