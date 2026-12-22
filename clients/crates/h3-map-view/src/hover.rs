@@ -41,6 +41,7 @@ use crate::objects::{self, DrawLists, Entry};
 use crate::panels::{self, id};
 use crate::record::{Record, Records};
 use crate::status::{hero_key, town_key};
+use crate::timeline::{Added, Boats};
 pub use contents::{BankMark, Content, Guards, Quest, SEVERAL, Teach};
 
 /// The terrain code of water (8).
@@ -719,11 +720,35 @@ pub struct Hover {
     owners: Vec<Option<u8>>,
     /// The objects taken off the map since the view's start (E24 M5 T8, [`Hover::take`]).
     gone: Vec<usize>,
+    /// The objects added in play told by now ([`Hover::expect`]).
+    expected: Vec<Added>,
 }
 
 /// The objects classes the cursor finds the owner of by the entrance tile: a garrison (33), a
 /// shipyard (87), a town (98).
 const OWNED_BY_ENTRANCE: [u32; 3] = [33, 87, 98];
+
+/// A wandering monster's class.
+const MONSTER_CLASS: u32 = 54;
+
+/// The tile `tile` recording the object `added` as the map's objects' tiles are recorded
+/// (`crate::record`; E24 M8 T9, R3-7): a monster its tile's entrance, a Hole (the records' last)
+/// where nothing else lies; none where it does not, or records it already.
+fn over(added: &Added, tile: &Tile) -> Option<Tile> {
+    let monster = added.class == MONSTER_CLASS;
+    let free = tile.object.is_none() && !tile.blocked;
+    let new = tile.object != Some(added.object) && (monster || free);
+    new.then_some(Tile {
+        class: added.class,
+        subclass: added.subclass,
+        object: Some(added.object),
+        entrance: monster,
+        blocked: false,
+        word: None,
+        owner: None,
+        ..*tile
+    })
+}
 
 impl Hover {
     /// The mouse-over of `art` with `live`'s facts (none without them), the tiles as `records`
@@ -802,6 +827,7 @@ impl Hover {
             viewer: live.viewer,
             owners: live.objects.iter().map(|o| o.owner).collect(),
             gone: Vec::new(),
+            expected: Vec::new(),
             facts,
         }))
     }
@@ -842,6 +868,7 @@ impl Hover {
             };
         }
         self.under = Arc::new(under);
+        self.expected.clone_from(&grown.expected);
     }
 
     /// The game's facts.
@@ -856,6 +883,52 @@ impl Hover {
         for p in tiles {
             self.explored.set(i32::from(p.x), i32::from(p.y), p.z, true);
         }
+    }
+
+    /// The tiles `tiles` hidden again (E24 M8 T9, R3-1: a Cover of Darkness's).
+    pub fn hide(&mut self, tiles: &[Pos]) {
+        for p in tiles {
+            self.explored
+                .set(i32::from(p.x), i32::from(p.y), p.z, false);
+        }
+    }
+
+    /// The object `added` come onto the map (E24 M8 T9, R3-7): its tile records it, what the tile
+    /// recorded under it. Not again for one that came already.
+    pub fn come(&mut self, added: &Added) {
+        let i = self.index(added.at);
+        let Some(tile) = self.tiles.get_mut(i) else {
+            return;
+        };
+        if let Some(over) = over(added, tile) {
+            let under = Tile {
+                hero: None,
+                ..core::mem::replace(tile, over)
+            };
+            Arc::make_mut(&mut self.under).insert(i, under);
+        }
+    }
+
+    /// The objects added in play the view was told by now (E24 M8 T9, R3-7), whether they came
+    /// yet or not: what [`Hover::laid`] looks them up by.
+    pub fn expect(&mut self, added: &[Added]) {
+        self.expected = added.to_vec();
+    }
+
+    /// The tile `at` as [`Hover::base`] gives it, an object added in play on it, come yet or not
+    /// (E24 M8 T9, R3-7): what a visit is laid out over, told before the view shows it.
+    #[must_use]
+    pub fn laid(&self, at: [i32; 3]) -> Option<Tile> {
+        let base = self.base(at)?;
+        let here = |p: Pos| [i32::from(p.x), i32::from(p.y), i32::from(p.z)] == at;
+        let last =
+            (self.expected.iter().rev()).find(|a| here(a.at) && !self.gone.contains(&a.object));
+        Some(last.and_then(|a| over(a, &base)).unwrap_or(base))
+    }
+
+    /// The place of the tile `at` among the tiles.
+    fn index(&self, at: Pos) -> usize {
+        (usize::from(at.z) * self.size + usize::from(at.y)) * self.size + usize::from(at.x)
     }
 
     /// The objects `taken` off the map (E24 M5 T8, R2-2: taken or beaten in the view, gone in a
@@ -889,14 +962,15 @@ impl Hover {
     }
 
     /// Object `object`'s owner now the player of `colour` (E24 M5 T8, R2-2: a flag raised in the
-    /// view, an owner a reveal names), its tiles' owner where the cursor reads it there.
-    pub fn own(&mut self, object: usize, colour: u8) {
+    /// view, an owner a reveal names; since E24 M8 T9, R3-2, none: freed), its tiles' owner where
+    /// the cursor reads it there.
+    pub fn own(&mut self, object: usize, colour: Option<u8>) {
         if let Some(owner) = self.owners.get_mut(object) {
-            *owner = Some(colour);
+            *owner = colour;
         }
         for tile in &mut self.tiles {
             if tile.object == Some(object) && OWNED_BY_ENTRANCE.contains(&tile.class) {
-                tile.owner = Some(colour);
+                tile.owner = colour;
             }
         }
     }
@@ -972,6 +1046,25 @@ impl Hover {
     #[must_use]
     pub fn placed(&self, at: impl IntoIterator<Item = Pos>) -> bool {
         self.heroes.iter().zip(at).all(|(h, at)| h.at == at)
+    }
+
+    /// Whether the mouse-over has the empty boats and each map hero in its boat or none as `boats`
+    /// does (E24 M8 T9, R3-6: [`Hover::moor`]).
+    #[must_use]
+    pub fn moored(&self, boats: &Boats) -> bool {
+        self.boats
+            .iter()
+            .copied()
+            .eq(boats.empty.iter().map(|b| b.at))
+            && (self.heroes.iter().zip(&boats.sailed)).all(|(h, b)| h.boat == b.is_some())
+    }
+
+    /// The empty boats and each map hero's own as `boats` has them now.
+    pub fn moor(&mut self, boats: &Boats) {
+        self.boats = boats.empty.iter().map(|b| b.at).collect();
+        for (hero, boat) in self.heroes.iter_mut().zip(&boats.sailed) {
+            hero.boat = boat.is_some();
+        }
     }
 
     /// `hero` added after the map's heroes (E24 M5 T12a, MCL-Q94 (a): one a reveal brings into

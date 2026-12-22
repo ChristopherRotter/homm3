@@ -32,6 +32,8 @@ use tungstenite::Message;
 use super::*;
 
 mod auto;
+pub(crate) mod faults;
+mod lost;
 mod setups;
 use crate::connect::{self, Done, Game, Options};
 use crate::host::map_pictures;
@@ -97,6 +99,8 @@ struct Shared {
     /// Whether that computer asks Auto Combat's question of a human's side (E24 M8 T6c,
     /// [`Asker`]).
     asking: bool,
+    /// What it does to its connections besides (E24 M8 T8a).
+    faults: faults::Faults,
     /// The games in setup (E24 M8 T7b3: [`setups`]).
     setups: setups::Setups,
 }
@@ -202,6 +206,7 @@ fn host() -> (String, Arc<Mutex<Shared>>) {
         pings: BTreeMap::new(),
         computer: false,
         asking: false,
+        faults: faults::Faults::default(),
         setups: setups::Setups::default(),
     }));
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -223,6 +228,15 @@ fn host() -> (String, Arc<Mutex<Shared>>) {
 
 /// One connection numbered `n`, until either side closes it.
 fn connection(stream: TcpStream, n: u64, shared: &Mutex<Shared>, (key, id): (&Key, &str)) {
+    // Deaf (E24 M8 T8a): the stream dropped, no handshake.
+    {
+        let faults = &mut lock(shared).faults;
+        if faults.deaf {
+            return;
+        }
+        faults.dials += 1;
+    }
+    let mut times = faults::Times::new();
     let handle = stream.try_clone().unwrap();
     let Ok(mut socket) = tungstenite::accept(stream) else {
         return;
@@ -240,8 +254,33 @@ fn connection(stream: TcpStream, n: u64, shared: &Mutex<Shared>, (key, id): (&Ke
         addresses: &[],
         signer: key,
     };
+    // The faults (E24 M8 T8a): whether the connection goes on.
+    let cut = || {
+        let _ = handle.shutdown(std::net::Shutdown::Both);
+        gone(shared, n);
+    };
     loop {
+        let act = times.look(&mut lock(shared).faults, n);
+        match act {
+            faults::Act::Nothing => {}
+            faults::Act::Ping => {
+                let _ = socket.send(Message::Ping(Vec::new().into()));
+            }
+            faults::Act::Hush => {
+                std::thread::sleep(Duration::from_millis(2));
+                continue;
+            }
+            faults::Act::Cut => return cut(),
+            faults::Act::Goodbye(reason) => {
+                let _ = socket.send(faults::goodbye(reason));
+                let _ = socket.close(None);
+                let _ = socket.flush();
+                return gone(shared, n);
+            }
+        }
         while let Ok((frame, close)) = queued.try_recv() {
+            let late = faults::late(&lock(shared).faults, &frame);
+            late.into_iter().for_each(std::thread::sleep);
             if socket.send(Message::text(frame)).is_err() {
                 return gone(shared, n);
             }
@@ -252,7 +291,29 @@ fn connection(stream: TcpStream, n: u64, shared: &Mutex<Shared>, (key, id): (&Ke
             }
         }
         match socket.read() {
-            Ok(Message::Text(text)) => receive(&mut lock(shared), n, text.as_bytes(), &welcome),
+            Ok(Message::Text(text)) => {
+                let act = times.message(&mut lock(shared).faults, n, text.as_str());
+                match act {
+                    faults::Act::Cut => return cut(),
+                    faults::Act::Goodbye(reason) => {
+                        let _ = socket.send(faults::goodbye(reason));
+                        let _ = socket.close(None);
+                        let _ = socket.flush();
+                        return gone(shared, n);
+                    }
+                    _ => {}
+                }
+                receive(&mut lock(shared), n, text.as_bytes(), &welcome);
+                let after = faults::cut_after(&mut lock(shared).faults, n, text.as_str());
+                if after == Some(faults::Cut::Restart) {
+                    let mut shared = lock(shared);
+                    let game = shared.seated[&n];
+                    faults::restarted(&mut shared, game);
+                }
+                if after.is_some() {
+                    return cut();
+                }
+            }
             Ok(_) => {}
             Err(tungstenite::Error::Io(e))
                 if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
@@ -364,6 +425,15 @@ fn lobby(shared: &mut Shared, n: u64, message: ClientMessage, out: &mut Vec<(u64
             }
             shared.seated.insert(n, game);
             play(shared, (n, game), message, out);
+            // A line of player 0's right behind the join (E24 M8 T8a).
+            if let Some(text) = shared.faults.greets.clone() {
+                let said = ServerMessage::Said {
+                    from: 0,
+                    whisper: false,
+                    text,
+                };
+                out.push(reply(n, &said));
+            }
         }
         message => {
             if let Some(&game) = shared.seated.get(&n) {
@@ -401,44 +471,17 @@ fn create(
     (player, computers): (u8, &[u8]),
     out: &mut Vec<(u64, String, bool)>,
 ) {
-    let rules = shared.rules;
     let game = u32::try_from(shared.games.len() + shared.setups.open()).unwrap() + 1;
     let raw = h3_map::read(bytes, &h3_map::Limits::default()).unwrap();
-    let mut setup = h3_map::import(&raw, rules).unwrap();
+    let mut setup = h3_map::import(&raw, shared.rules).unwrap();
     for player in &mut setup.players {
         player.human = true;
     }
     for &computer in computers {
         setup.players[usize::from(computer)].human = false;
     }
-    let identity = MapIdentity {
-        content_hash: WireU64(h3_sim::adventure::replay::map_content_hash(bytes)),
-        import_version: h3_map::MAP_IMPORT_VERSION,
-    };
-    let options = GameOptions {
-        game,
-        checkpoint_every: 0,
-        record_bytes: shared.record_bytes,
-        clock: shared.clock,
-        commands: CommandBounds::NONE,
-        spectators: Spectators::NONE,
-    };
-    let token = |p: PlayerId| format!("token-{game}-{}", p.raw());
-    let mut session = GameSession::new(rules, &setup, 7, manifest(rules, identity), options, token)
-        .unwrap()
-        .pictured(Arc::new(map_pictures(&raw).unwrap()))
-        .unwrap();
-    if shared.computer {
-        let rng = h3_kernel::Rng::for_stream(7, h3_kernel::StreamId::AGENT);
-        // The handed-over colours' computer player the faithful one, as before E31 T6f2.
-        let faithful = h3_game::computer::Variant::Faithful;
-        let bot: Box<dyn h3_protocol::session::Bot + Send> = if shared.asking {
-            Box::new(Asker(BattleAi(rng)))
-        } else {
-            Box::new(BattleAi(rng))
-        };
-        session.computer(bot, 7, faithful, &mut Vec::new());
-    }
+    let mut session = hosted(shared, game, (bytes, &setup));
+    computer_of(shared, &mut session);
     shared.games.insert(game, session);
     (shared.played).insert(game, (bytes.to_vec(), setup, Vec::new()));
     out.push(reply(n, &ServerMessage::GameCreated { seq, game }));
@@ -449,6 +492,45 @@ fn create(
         token: None,
     };
     play(shared, (n, game), join, out);
+}
+
+/// Game `game` of the map file `.0` and its setup `.1` as the host hosts it, nothing of it run.
+fn hosted(shared: &Shared, game: u32, (bytes, setup): (&[u8], &GameSetup)) -> GameSession<'static> {
+    let rules = shared.rules;
+    let raw = h3_map::read(bytes, &h3_map::Limits::default()).unwrap();
+    let identity = MapIdentity {
+        content_hash: WireU64(h3_sim::adventure::replay::map_content_hash(bytes)),
+        import_version: h3_map::MAP_IMPORT_VERSION,
+    };
+    let options = GameOptions {
+        game,
+        checkpoint_every: 0,
+        record_bytes: shared.record_bytes,
+        clock: shared.clock,
+        commands: shared.faults.bounds.unwrap_or(CommandBounds::NONE),
+        spectators: Spectators::NONE,
+    };
+    let token = |p: PlayerId| format!("token-{game}-{}", p.raw());
+    GameSession::new(rules, setup, 7, manifest(rules, identity), options, token)
+        .unwrap()
+        .pictured(Arc::new(map_pictures(&raw).unwrap()))
+        .unwrap()
+}
+
+/// `session` given the host's computer where a test asks for it.
+fn computer_of(shared: &Shared, session: &mut GameSession<'static>) {
+    if !shared.computer {
+        return;
+    }
+    let rng = h3_kernel::Rng::for_stream(7, h3_kernel::StreamId::AGENT);
+    // The handed-over colours' computer player the faithful one, as before E31 T6f2.
+    let faithful = h3_game::computer::Variant::Faithful;
+    let bot: Box<dyn h3_protocol::session::Bot + Send> = if shared.asking {
+        Box::new(Asker(BattleAi(rng)))
+    } else {
+        Box::new(BattleAi(rng))
+    };
+    session.computer(bot, 7, faithful, &mut Vec::new());
 }
 
 /// The lobby's list numbered `seq` (E24 M8 T5c1): the offer, the rules for hosts' maps and each
@@ -586,6 +668,8 @@ fn options(address: &str, game: Game, player: u8, dir: &Path, days: u32) -> Opti
         computers: Vec::new(),
         script: None,
         drop: None,
+        drop_battle: None,
+        lose: None,
         record: None,
         quick_combat: None,
         window: None,
@@ -1289,6 +1373,15 @@ fn paired(
     lock(&shared).clock = clock;
     lock(&shared).computer = computer;
     lock(&shared).asking = asking;
+    paired_on(name, (address, shared), ask)
+}
+
+/// [`paired`]'s on the host `(address, shared)`, set as its test needs.
+fn paired_on(
+    name: &str,
+    (address, shared): (String, Arc<Mutex<Shared>>),
+    ask: &Ask,
+) -> (Online, Remote, Arc<Mutex<Shared>>) {
     let dir = scratch(name);
     let pins = dir.join("pins.txt");
     let dial = |ask: &Ask, player| {
@@ -1620,6 +1713,9 @@ fn the_options_parse_one_game_and_a_player() {
         (parsed.drop, parsed.record),
         (Some(4), Some(PathBuf::from("r.jsonl")))
     );
+    // E24 M8 T8a: the day its connection is closed under it.
+    let parsed = Options::parse(&args("ws://h:1 --game 1 --player 1 --lose 3"));
+    assert_eq!(parsed.unwrap().lose, Some(3));
     // E24 M8 T5a: the window and its flags.
     let parsed = Options::parse(&args(
         "ws://h:1 --game 1 --player 1 --window --install i --map m --keys k --scale 2 --mute \

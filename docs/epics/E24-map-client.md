@@ -529,9 +529,13 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   (`cross-lane`: the client's setup link, `connect --host` and `--join`, a runner of two headless
   seats through the setup to day 2; §8.45): **T7b done**. **The rest of M8 in parallel, whole** (the
   user, 2026-12-22; the queue): T7c stage 2, T7d the network scenario screen, T7e Begin into play,
-  T8 and T9; of **T9** the review and the **server's fixes done** 2026-12-22 (`cross-lane`: a host's
-  map stored by its SHA-256, the whole journal's format 3, the setup phase and the session's
-  findings; protocol v152; §8.51).
+  T8 and T9. **T8** cut in two: **T8a done** 2026-12-22 (the session under play: battles in a row, a
+  lost connection dialed again, a re-join inside a battle, the view opened again; `cross-lane`;
+  `MCL-STUB-32`, `-38`, `-39` lifted; §8.50; the original read, §8.49), T8b (leaving and the end) next.
+  **T9**: the review and its **fixes done** 2026-12-22 (`cross-lane`: a host's map stored by its
+  SHA-256, the whole journal's format 3, the setup phase and the session's findings, protocol v152;
+  the running map's told facts, the others' turns and the view's clock; R4-4 with M6's closure;
+  §8.51); left the kit `m8a`, the hand test and the closure.
 
 ### The parallel plan (the user, 2026-12-04)
 

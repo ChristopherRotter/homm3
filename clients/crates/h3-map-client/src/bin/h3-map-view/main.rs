@@ -319,7 +319,7 @@ commands:
           [--duration <minutes>|unlimited] [--begin-when <n>] | --join <id|name>)
           [--town <t>] [--hero <type>] [--bonus <b>] [--say <line>]…) [--name <display>]
           [--pins <file>] [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>]
-          [--record <file>] [--window [--install <dir>] [--map <dir>] [--keys <file>]
+          [--drop-battle <day>] [--lose <day>] [--record <file>] [--window [--install <dir>] [--map <dir>] [--keys <file>]
           [--scale <n>] [--mute] [--bugs fixed|original] [--check <s> | --measure <s>]
           [--drawn-cursor] [--pressed]]
           a seat of a server's whole game, headless (E24 M8 T4a): dials the server, checks its
@@ -334,7 +334,10 @@ commands:
           (its open decision's first answer, else End Turn) until the game ends or its view's day
           is past --days; a line per step. Once its view shows day --drop (outside a battle) it
           drops its connection and re-takes the seat by its token, what it missed from the seat's
-          record (E24 M8 T4c). At the end it checks the seat's record against the server's (the
+          record (E24 M8 T4c); --drop-battle does so inside its first battle from that day on, once
+          a command of its own was answered there. A connection lost by itself is dialed again until
+          the seat is back (E24 M8 T8a: five minutes at most without --window); --lose closes it so
+          at a day, for two seconds. At the end it checks the seat's record against the server's (the
           part the server keeps, byte for byte), writes it to --record and tells the other
           players' chat lines it heard (E24 M8 T5c3: `heard from player <k>: <line>`, a whisper
           `whispered by …`). With --window (E24 M8 T5a) the seat is played by hand in a window

@@ -25,6 +25,12 @@
 //! (`--quick-combat`, at the drop's moment: [`remote::Online::quick_combat_due`]), as the system
 //! options' close sends a change (a seat's window lends none).
 //!
+//! Since E24 M8 T8a (design-m8 §8.50) a connection lost by itself is dialed again until the seat is
+//! back, whatever plays it, what happened told in the report; a session without a window gives up
+//! after five minutes. `--lose <day>` closes it at a day (the ordinary loss, a runner's).
+//! `--drop-battle <day>` drops and re-takes the seat inside its first battle from that day on, once a
+//! command of its own was answered there.
+//!
 //! Since E24 M8 T7b3 (design-m8 §8.45) a seat may be taken through a game in setup, the original's
 //! network scenario screen by flags: `--host <name> --map <file>` opens one and begins it,
 //! `--join <id or name>` joins one ([`crate::setup::headless`]); the seat then plays on as any.
@@ -99,6 +105,11 @@ pub struct Options {
     /// The day its view reaches when it drops its connection and re-takes the seat by its token
     /// (E24 M8 T4c).
     pub drop: Option<u32>,
+    /// The day from which the same is done inside a battle of its (E24 M8 T8a, `--drop-battle`).
+    pub drop_battle: Option<u32>,
+    /// The day its view reaches when its connection is closed under it (E24 M8 T8a, `--lose`): the
+    /// ordinary loss, dialed again.
+    pub lose: Option<u32>,
     /// Where the seat's record is written at the end (E24 M8 T4c).
     pub record: Option<PathBuf>,
     /// The day its view reaches when the machine's Quick Combat is turned on (E24 M8 T6c,
@@ -114,7 +125,8 @@ impl Options {
     /// T7b3) (--host <name> --map <map.h3m> [--rules <id>] [--colour <c>] [--difficulty <d>]
     /// [--duration <minutes>|unlimited] [--begin-when <n>] | --join <id|name>) [--town <t>] [--hero
     /// <type>] [--bonus <b>] [--say <line>]…; then [--name <display>] [--pins <file>]
-    /// [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>] [--record <file>]
+    /// [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>]
+    /// [--drop-battle <day>] [--lose <day>] [--record <file>]
     /// [--quick-combat <day>] [--window [--install <dir>] [--map <dir>] [--keys <file>] [--scale <n>] [--mute] [--bugs
     /// fixed|original] [--check <s> | --measure <s>] [--drawn-cursor] [--pressed]]`.
     ///
@@ -127,7 +139,7 @@ impl Options {
             (false, None, None, None, None);
         let (mut mute, mut bugs, mut run, mut drawn_cursor, mut windowed) =
             (false, Bugs::Fixed, None, false, false);
-        let (mut pressed, mut quick_combat) = (false, None);
+        let (mut pressed, mut quick_combat, mut lose, mut drop_battle) = (false, None, None, None);
         let (mut address, mut upload, mut rules, mut offer, mut game) =
             (None, None, None, None, None);
         let (mut player, mut token, mut name, mut pins, mut packs, mut days) =
@@ -171,6 +183,8 @@ impl Options {
                 "--packs" => packs = Some(PathBuf::from(value()?)),
                 "--days" => days = Some(number(value()?)?),
                 "--drop" => drop = Some(number(value()?)?),
+                "--drop-battle" => drop_battle = Some(number(value()?)?),
+                "--lose" => lose = Some(number(value()?)?),
                 "--record" => record = Some(PathBuf::from(value()?)),
                 "--quick-combat" => quick_combat = Some(number(value()?)?),
                 "--window" => window = true,
@@ -263,6 +277,8 @@ impl Options {
             days,
             script,
             drop,
+            drop_battle,
+            lose,
             record,
             quick_combat,
             window,
@@ -347,6 +363,13 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
     });
     // The drop (E24 M8 T4c; the window's since T5c2), once.
     remote.plan_drop(options.drop);
+    remote.plan_battle_drop(options.drop_battle);
+    // Its connection closed under it (E24 M8 T8a), once; without a window nobody ends a wait for
+    // a server that does not come back.
+    remote.plan_loss(options.lose);
+    if options.window.is_none() {
+        remote.unattended();
+    }
     // The machine's Quick Combat turned on at its day (E24 M8 T6c), as the drop's moment.
     remote.plan_quick_combat(options.quick_combat);
     let token = remote.token().map(str::to_owned);
@@ -412,13 +435,25 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
                 if online.fighting() == Some(player) && !line.step.battle() {
                     let fought = run.fight(&mut online, player);
                     report(&run, &mut told, lines);
+                    tell_news(&online, lines);
                     fought?;
                 }
                 if !line.step.battle() {
                     online.dropped(lines)?;
                 }
+                // A line in the chat, in the seat's turn (E24 M8 T9, R5-7).
+                if let script::Step::Say(_, text) = &line.step {
+                    while online.turn() != Some(player) {
+                        online.host().wait(SILENCE)?;
+                        online.listen()?;
+                    }
+                    online.host().say(None, text)?;
+                    lines.push(format!("day {}: said: {text}", day(&online)));
+                    continue;
+                }
                 let stepped = run.step(&mut online, line);
                 report(&run, &mut told, lines);
+                tell_news(&online, lines);
                 stepped?;
             }
             let played = run.finish(&online, script.len());
@@ -429,7 +464,9 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         None => None,
     };
     loop {
-        online.listen()?;
+        let listened = online.listen();
+        tell_news(&online, lines);
+        listened?;
         // Its battle (E24 M8 T4b): the plain player's to fight.
         if online.fighting() == Some(player) {
             let fought = run.fight(&mut online, player);
@@ -445,7 +482,9 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
             lines.push(format!("day {}: past the day limit {days}", day(&online)));
             break;
         }
-        if online.dropped(lines)? {
+        let dropped = online.dropped(lines);
+        tell_news(&online, lines);
+        if dropped? {
             continue;
         }
         if online.turn() != Some(player) {
@@ -458,7 +497,9 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         let seat = online.seat(player).ok_or("the seat")?;
         let command = plain(seat).ok_or("a turn without an End Turn or an answer")?;
         let (end, today) = (matches!(command, GameCommand::EndTurn {}), day(&online));
-        if let Some(code) = online.play(player, command)? {
+        let played = online.play(player, command);
+        tell_news(&online, lines);
+        if let Some(code) = played? {
             return Err(format!(
                 "the game rejects the plain player's command: {code:?}"
             ));
@@ -488,6 +529,13 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         record,
         window: None,
     })
+}
+
+/// What happened to the connection of `online` since (E24 M8 T8a: [`remote::Remote::news`]) told in
+/// a headless seat's report.
+fn tell_news(online: &remote::Online, lines: &mut Vec<String>) {
+    let news = online.host().news();
+    lines.extend(news.into_iter().flat_map(remote::News::lines));
 }
 
 /// The seat `options` names taken: a game created or joined, or begun from its setup.
