@@ -68,6 +68,7 @@ mod junctions;
 #[cfg(feature = "lab")]
 mod lab;
 mod layout;
+mod look;
 mod mines;
 mod objective;
 mod objectives;
@@ -122,6 +123,12 @@ pub use lab::{LabHalf, LabInput, LabProbe};
 pub use layout::{
     SITE_ZONE_POSITION, SITE_ZONE_TERRAIN, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE,
     ZoneGenerator,
+};
+#[cfg(feature = "lab")]
+pub use look::scene;
+pub use look::{
+    LOOK_BLOCKS, LOOK_STATISTICS, LOOK_VERSION, LookColumn, LookFamily, LookFault, LookMeasure,
+    LookPlace, LookRow, LookScale, LookScales, LookScore, LookStatistic, LookTable, LookValues,
 };
 pub use mines::{
     Mined, RESOURCE_KINDS, SITE_MINE_PROTOTYPE, SITE_MINE_RESOURCE_CELL, SITE_MINE_SITE,

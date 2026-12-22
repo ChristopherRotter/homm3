@@ -12,7 +12,8 @@
 //! mark string has its length and only `0` and `1`); the compiler checks the references.
 //!
 //! The objective generator's presets (E30) are a file of their own, `rmg-presets.toml`
-//! ([`presets()`]).
+//! ([`presets()`]), and so is the table the look of its maps is judged by, `rmg-look.toml`
+//! ([`parse_look`]).
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
@@ -23,15 +24,17 @@ use h3_content::{PackManifest, Ruleset};
 use h3_pack::PackError;
 use h3_rmg::{
     CREATURE_LEVELS, Connection, ConnectionOverride, GUARD_STRENGTHS, GeneratorKind,
-    GeneratorTables, GuardTables, MAX_PICTURES, OBJECT_TYPES, ObjectGenerator,
+    GeneratorTables, GuardTables, LookFault, MAX_PICTURES, OBJECT_TYPES, ObjectGenerator,
     ObjectGeneratorTables, ObjectSettings, ObjectTemplate, ObjectTemplateLine,
     ObjectTemplateOverride, Obstacle, PictureSet, RmgCompileError, RmgPack, RmgRuleset,
     RockPicture, SettingsError, Strength, Template, WriterTexts, Zone, ZoneKind,
 };
 use serde::Deserialize;
 
+mod look;
 mod presets;
 
+pub use look::{PackLook, SOD_LOOK, SYNTHETIC_LOOK, parse_look};
 pub use presets::{
     DEFAULT_PRESET, ORIGINAL_PRESETS, SOD_PRESETS, SYNTHETIC_PRESETS, parse_presets, presets,
 };
@@ -66,6 +69,8 @@ pub enum RmgPackError {
         /// Why.
         error: SettingsError,
     },
+    /// The look's table is refused.
+    Look(LookFault),
     /// A core pack does not parse, or the core packs do not compile.
     Core(PackError),
     /// The rmg packs do not compile into the rmg part.
@@ -78,6 +83,7 @@ impl fmt::Display for RmgPackError {
             Self::Syntax(e) => write!(f, "syntax: {e}"),
             Self::Invalid(e) => write!(f, "{e}"),
             Self::Preset { key, error } => write!(f, "the preset `{key}`: {error}"),
+            Self::Look(e) => write!(f, "the look's table: {e}"),
             Self::Core(e) => write!(f, "core packs: {e}"),
             Self::Compile(e) => write!(f, "{e}"),
         }
