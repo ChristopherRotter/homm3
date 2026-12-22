@@ -78,6 +78,8 @@ pub(super) struct Viewer<'a> {
     pub(super) player: PlayerId,
     /// What the game shows it.
     pub(super) shown: &'a WorldShown<'a>,
+    /// The object its open offer names ([`WorldShown::offer`]), looked up once.
+    pub(super) asked: Option<usize>,
 }
 
 impl AdventureState {
@@ -135,7 +137,7 @@ impl AdventureState {
             }
             _ => {}
         }
-        let asked = (viewer.shown.offer).filter(|offer| self.offer_object(offer) == Some(index));
+        let asked = (viewer.shown.offer).filter(|_| viewer.asked == Some(index));
         if let Some(offer) = asked {
             self.world_question(viewer, offer, &mut world);
         }

@@ -167,6 +167,7 @@ impl AdventureState {
             part,
             player: viewer,
             shown,
+            asked: shown.offer.and_then(|offer| self.offer_object(offer)),
         };
         let (map, old_of, army_left) = self.world_map(&seer, &sight);
         let (heroes, boats) = self.world_heroes(core, part, (viewer, &sight), shown);
@@ -255,9 +256,15 @@ impl AdventureState {
     /// alone; no tile off the map.
     pub fn ground_known(&self, viewer: PlayerId) -> impl Fn(Pos) -> bool + '_ {
         let map = &*self.map;
-        let dimensions = (map.width, map.height, map.levels);
-        let sight = Sight::new(self.explored(viewer), dimensions, true);
-        move |pos| map.index(pos).is_some() && sight.shows(pos)
+        let none = || fog::Sight::none(map.width, map.height, map.levels);
+        let planes = self.explored(viewer).map_or_else(none, fog::Sight::of);
+        let height = usize::from(map.height);
+        move |pos| {
+            let row = usize::from(pos.level) * height + usize::from(pos.y);
+            let word = row * planes.stride + usize::from(pos.x / 64);
+            map.index(pos).is_some()
+                && (planes.explored[word] | planes.fringe[word]) >> (pos.x % 64) & 1 == 1
+        }
     }
 
     /// The world's static map for `sight` (the module's documentation), with the old object
@@ -630,15 +637,17 @@ impl Sight {
         (usize::from(level) * usize::from(self.height) + usize::from(y)) * self.stride
     }
 
-    /// Whether `pos`, a tile of the map, is set in `plane`.
-    fn has(&self, plane: &[u64], pos: Pos) -> bool {
-        plane[self.row(pos.y, pos.level) + usize::from(pos.x / 64)] >> (pos.x % 64) & 1 == 1
+    /// The word of a plane and the bit in it of `pos`, a tile of the map.
+    fn bit(&self, pos: Pos) -> (usize, u32) {
+        let word = self.row(pos.y, pos.level) + usize::from(pos.x / 64);
+        (word, u32::from(pos.x % 64))
     }
 
     /// Whether the viewer sees `pos`, a tile of the map, whole: its blocked and visitable marks,
     /// the heroes and boats there.
     pub(in crate::state) fn shows(&self, pos: Pos) -> bool {
-        self.has(&self.shown().tiles, pos)
+        let (word, bit) = self.bit(pos);
+        self.shown().tiles[word] >> bit & 1 == 1
     }
 
     /// Gives `each` the runs of the tiles near the viewer, explored or on its fringe (their ground
@@ -672,10 +681,11 @@ impl Sight {
         let anchor = object.anchor;
         // An anchor past the map's edge has no bit of its own.
         if anchor.x < self.width && anchor.y < self.height {
-            if !self.has(&plane.any, anchor) {
+            let (word, bit) = self.bit(anchor);
+            if plane.any[word] >> bit & 1 == 0 {
                 return 0;
             }
-            if self.has(&plane.all, anchor) {
+            if plane.all[word] >> bit & 1 == 1 {
                 return footprint;
             }
         }
