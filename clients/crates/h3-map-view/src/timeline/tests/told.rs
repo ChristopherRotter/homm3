@@ -12,7 +12,6 @@ use super::turns::{WEEK, ended, laid, turn_on};
 use super::waiting::{waiting, waiting_start};
 use crate::reach::Hosted;
 use crate::replay::Replay;
-use crate::timeline::HostBox;
 use crate::timeline::notices::told;
 
 /// The box "`text`." told at `at` after `after` parts of the turns, closing by itself after `ms`.
@@ -44,10 +43,10 @@ const ENTER: [Action; 2] = [Action::BoxKey(Key::Ok), Action::BoxKeyUp(Key::Ok)];
 fn a_box_of_the_host_s_waits_its_turn_and_closes_by_its_ok_or_its_time() {
     // The viewer's own turn, a server's view without a clock.
     let mut l = ended(false, Vec::new(), true);
-    assert!(l.idle(0) && !l.box_told());
+    assert!(l.settled(0) && !l.box_told());
     l.say_box(said("One", (5, 0), None));
     l.say_box(said("Two", (6, 0), Some(100)));
-    assert!(!l.idle(1));
+    assert!(!l.settled(1));
     run(&mut l, 0, 4);
     assert_eq!(shown(&l), None);
     run(&mut l, 4, 60);
@@ -59,11 +58,11 @@ fn a_box_of_the_host_s_waits_its_turn_and_closes_by_its_ok_or_its_time() {
     run(&mut l, 61, 62);
     assert_eq!(shown(&l).as_deref(), Some("Two"));
     run(&mut l, 62, 161);
-    assert!(l.box_told() && !l.idle(161));
+    assert!(l.box_told() && !l.settled(161));
     run(&mut l, 161, 162);
     assert_eq!(shown(&l), None);
     assert_eq!(l.boxes_closed()[1..], [(1, 162, boxes::OK)]);
-    assert!(l.idle(162));
+    assert!(l.settled(162));
 }
 
 #[test]
@@ -72,7 +71,7 @@ fn a_box_of_the_host_s_stays_through_a_message_kept_on_another_s_turn() {
     let mut l = waiting(&start);
     let after = l.told_turns();
     assert_eq!(after, told(&start.turns));
-    assert!(l.idle(2));
+    assert!(l.settled(2));
     l.say_box(said("Out", (3, after), None));
     run(&mut l, 2, 3);
     assert_eq!(shown(&l).as_deref(), Some("Out"));
@@ -82,11 +81,11 @@ fn a_box_of_the_host_s_stays_through_a_message_kept_on_another_s_turn() {
     assert_eq!(shown(&l).as_deref(), Some("Out"));
     l.run(21, &ENTER).unwrap();
     assert_eq!(shown(&l), None);
-    assert!(l.idle(21));
+    assert!(l.settled(21));
     // Under a dialog of the host's nothing is told over the map.
     l.say_box(said("Late", (22, after), None));
     l.dialog_asked = Some(22);
-    assert!(!l.idle(22));
+    assert!(!l.settled(22));
     run(&mut l, 21, 40);
     assert_eq!(shown(&l), None);
 }
@@ -117,11 +116,11 @@ fn a_box_told_after_a_walk_waits_until_the_walk_was_shown() {
             }
             if l.box_told() && opened.is_none() {
                 opened = Some(t);
-                assert!(!l.idle(t));
+                assert!(!l.settled(t));
             }
         }
         assert!(stepped > 0 && opened.is_some_and(|t| t > stepped));
-        assert!(l.idle(6_000), "{others}");
+        assert!(l.settled(6_000), "{others}");
         assert_eq!(l.boxes_closed().len(), 1);
     }
 }
@@ -139,7 +138,7 @@ fn the_last_town_s_warning_opens_before_the_turn_s_change() {
         ];
         l.run(1, &end).unwrap();
         assert_eq!(l.turns_asked(), Some(1));
-        assert!(!l.idle(1));
+        assert!(!l.settled(1));
         let mut l = ended(false, Vec::new(), true);
         l.warn_turns(1, laid("No town", Style::Ok));
         assert_eq!(l.turns_asked(), None);
@@ -184,12 +183,12 @@ fn the_replay_tells_the_host_s_boxes_and_a_start_that_holds_them_plays_them_alik
     (start.turns, start.live) = (Vec::new(), true);
     let rules = || rules(Bugs::Original);
     let mut replay = Replay::new(rules(), &start, BTreeMap::new()).unwrap();
-    assert_eq!(replay.idle(40), Ok(true));
+    assert_eq!(replay.settled(40), Ok(true));
     // Told at a millisecond the loop ran past: it runs again from before it.
     let one = replay.say_box(20, laid("One", Style::Ok), None);
     let two = replay.say_box(20, laid("Two", Style::OkCancel), Some(80));
     assert_eq!((one.at, one.after, one.ms), (20, 0, None));
-    assert_eq!(replay.idle(40), Ok(false));
+    assert_eq!(replay.settled(40), Ok(false));
     assert!(replay.box_told());
     assert_eq!(replay.box_closed(0, 40), None);
     for action in ENTER {
@@ -204,7 +203,7 @@ fn the_replay_tells_the_host_s_boxes_and_a_start_that_holds_them_plays_them_alik
     let (at, id) = replay.box_closed(1, 4_000).unwrap();
     assert!(at > 100 && id == boxes::OK, "{at}, {id}");
     assert_eq!(replay.box_closed(1, at - 1), None);
-    assert_eq!(replay.idle(4_000), Ok(true));
+    assert_eq!(replay.settled(4_000), Ok(true));
     let change = replay.at(4_000).unwrap();
     // The headless check's: the same start holding them, the same inputs.
     start.host = Some(Hosted {

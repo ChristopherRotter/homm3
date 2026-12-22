@@ -120,7 +120,7 @@ impl Loop {
     /// Whether the map stands idle at `t` with everything the host told shown: its turns' starts
     /// and walks, its boxes (the window's: the view may end).
     #[must_use]
-    pub fn idle(&self, t: u32) -> bool {
+    pub fn settled(&self, t: u32) -> bool {
         let boxes = self.host.as_ref().map_or(0, |h| h.boxes.len());
         self.free(t) && self.boxes_next >= boxes && self.begun_turns() >= self.told_turns()
     }

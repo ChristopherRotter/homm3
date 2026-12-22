@@ -355,7 +355,7 @@ fn played(
     }
     // What a loaded game's players were told before (E24 M8 T8b).
     for seat in hot.seats().iter().filter(|s| s.human) {
-        (kept.standing).begin(seat.player, seat.told(), seat.view.as_ref());
+        (kept.standing).begin(seat.player.raw(), seat.told(), seat.view.as_ref());
     }
     let mut views = 0_usize;
     loop {
@@ -2366,7 +2366,7 @@ pub(crate) fn online_viewed(
     };
     kept.asked = told;
     // What was told before the view is its past (E24 M8 T8b).
-    (kept.standing).begin(player, told, online.seat(player).and_then(|s| s.view.as_ref()));
+    (kept.standing).begin(player.raw(), told, online.seat(player).and_then(|s| s.view.as_ref()));
     // The machine's Quick Combat for the seat's player at its view's first snapshot (E24 M8 T6c,
     // design-m8 §8.39: `game_main` 0x4EFE03 sends it at a network game's start), where it differs.
     if let Some(settings) = kept.settings {

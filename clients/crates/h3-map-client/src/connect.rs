@@ -485,7 +485,7 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         }
         if online.result().is_some() {
             let view = online.seat(player).and_then(|s| s.view.as_ref());
-            lines.extend(view.and_then(|v| h3_map_view::ending::report(v, player)));
+            lines.extend(view.and_then(|v| h3_map_view::ending::report(v, player.raw())));
             break;
         }
         if let Some(days) = options.days.filter(|&days| day(&online) > days) {

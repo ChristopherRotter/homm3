@@ -135,7 +135,7 @@ fn told<T>(
     let words = Words {
         texts: &texts,
         view,
-        viewer: PlayerId::new(viewer),
+        viewer,
         online,
         name: &name,
         creature: &|handle| creatures.number(handle),
@@ -182,7 +182,7 @@ fn met(view: &GameObservation, goal: GoalKind, player: u8) -> GameResult {
 #[test]
 fn a_defeat_is_told_once_and_the_last_town_only_in_the_viewer_s_own_turn() {
     let view = game();
-    let me = PlayerId::new(0);
+    let me = 0;
     let mut standing = Standing::default();
     assert_eq!(standing.looked(me), 0);
     // Before a view nothing is known: an event of the days alone is told nobody.
@@ -219,7 +219,7 @@ fn a_defeat_is_told_once_and_the_last_town_only_in_the_viewer_s_own_turn() {
     assert_eq!(facts, [town(false), out(2), town(true), town(false)]);
     assert_eq!(standing.looked(me), 9);
     // Another seat of the machine is told no defeat again; its own turn's by its own events.
-    let blue = PlayerId::new(1);
+    let blue = 1;
     standing.begin(blue, 0, Some(&view));
     assert_eq!(standing.tell(blue, 4, &[defeated(2), defeated(0)], None), [out(0)]);
     // A defeat only a snapshot tells (the seat was away).
@@ -233,8 +233,8 @@ fn a_defeat_is_told_once_and_the_last_town_only_in_the_viewer_s_own_turn() {
     standing.turned(blue, Some(&view));
     let own = GameEvent::LastTownLost { player: 1 };
     assert_eq!(standing.tell(blue, 2, &[own], None), [Fact::TownLost { ended: false }]);
-    standing.turned(PlayerId::new(7), Some(&view));
-    assert_eq!(standing.looked(PlayerId::new(7)), 0);
+    standing.turned(7, Some(&view));
+    assert_eq!(standing.looked(7), 0);
     // Known at the start, none is told.
     let mut standing = Standing::default();
     standing.begin(blue, 5, Some(&view));
@@ -532,7 +532,7 @@ fn a_team_s_names_as_the_original_joins_them() {
 #[test]
 fn a_report_names_the_end() {
     let mut view = game();
-    let me = PlayerId::new(0);
+    let me = 0;
     assert_eq!(report(&view, me), None);
     let why = EndReason::Conquest;
     let winner = Some(view.players[0].team);
@@ -543,9 +543,9 @@ fn a_report_names_the_end() {
     assert_eq!(report(&view, me).as_deref(), Some(won));
     view.score = None;
     let lost = "the game ended: lost, Conquest";
-    assert_eq!(report(&view, PlayerId::new(1)).as_deref(), Some(lost));
+    assert_eq!(report(&view, 1).as_deref(), Some(lost));
     let why = EndReason::TimeOut;
     view.result = Some(GameResult { winner: None, why });
     let lost = "the game ended: lost, TimeOut";
-    assert_eq!(report(&view, PlayerId::new(9)).as_deref(), Some(lost));
+    assert_eq!(report(&view, 9).as_deref(), Some(lost));
 }

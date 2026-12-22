@@ -58,7 +58,7 @@ where
         } else {
             std::mem::take(&mut self.kept.facts)
         };
-        let after = self.kept.standing.looked(self.player);
+        let after = self.kept.standing.looked(self.player.raw());
         if upto == after {
             return facts;
         }
@@ -68,12 +68,12 @@ where
         // Told afresh, from number 1 (a restarted server's): the past told again, its defeats known
         // to the machine already; what the view alone tells, below.
         let events = if upto < after {
-            standing.turned(self.player, view);
+            standing.turned(self.player.raw(), view);
             Vec::new()
         } else {
             self.hot.events_since(self.player, after, upto)
         };
-        for fact in standing.tell(self.player, upto, &events, view) {
+        for fact in standing.tell(self.player.raw(), upto, &events, view) {
             if passed && fact != (Fact::TownLost { ended: true }) {
                 self.kept.facts.push(fact);
             } else {

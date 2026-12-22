@@ -3875,7 +3875,7 @@ restart from the journal, bounded records and commands.
   time, never by a message the session kept.
 - **The view's end** (`leaving/view.rs`, one call a pass of the window's loop): the facts laid out;
   then, once `Session::leaving` says why (`Over`, `Eliminated`, `Out`) and the map stands idle with
-  everything told shown (`Replay::idle`), the end's box, then the view left. No `Ended::Over` from
+  everything told shown (`Replay::settled`), the end's box, then the view left. No `Ended::Over` from
   `waited` as designed: the waiting view just waits on; `end_turn` alone answers it. The timer
   holds, `tick` answers `true`, every command is refused.
 - **A hot seat** gains all of it: an elimination, the conquest's 660, the goals' and losses' local

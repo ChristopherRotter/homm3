@@ -426,11 +426,11 @@ impl Replay {
     }
 
     /// Whether the map stands idle at `t` with everything the host told shown (E24 M8 T8b,
-    /// [`Loop::idle`]), as of the latest change at or before `t`.
+    /// [`Loop::settled`]), as of the latest change at or before `t`.
     ///
     /// # Errors
     /// As [`Replay::at`].
-    pub fn idle(&mut self, t: u32) -> Result<bool, (u32, Unplayable)> {
+    pub fn settled(&mut self, t: u32) -> Result<bool, (u32, Unplayable)> {
         self.run_to(t)?;
         let mut found = &self.now;
         let mut earlier = self.kept.iter().rev();
@@ -440,7 +440,7 @@ impl Replay {
                 None => break,
             }
         }
-        Ok(found.1.idle(t))
+        Ok(found.1.settled(t))
     }
 
     /// The millisecond the System Options button asked the host for its dialog as far as the loop

@@ -66,7 +66,7 @@ fn kept(seat: &Online) -> Kept {
     let me = seat.host().player();
     let own = seat.seat(me).unwrap();
     let mut kept = Kept::default();
-    kept.standing.begin(me, own.told(), own.view.as_ref());
+    kept.standing.begin(me.raw(), own.told(), own.view.as_ref());
     kept
 }
 
@@ -246,7 +246,7 @@ fn seat_fought(
     let (ours, at) = hero(&hot, red_p);
     let mut kept = Kept::default();
     for seat in hot.seats() {
-        let own = (seat.player, seat.told(), seat.view.as_ref());
+        let own = (seat.player.raw(), seat.told(), seat.view.as_ref());
         kept.standing.begin(own.0, own.1, own.2);
     }
     let mut viewed = super::viewed(&mut hot, (&game, &rules), red_p, None, &mut kept);
@@ -329,7 +329,7 @@ fn a_last_town_s_loss_is_told_at_the_viewer_s_own_end_turn() {
     let mut hot = HotSeat::start(&game, &rules).unwrap();
     let mut kept = Kept::default();
     for seat in hot.seats() {
-        let own = (seat.player, seat.told(), seat.view.as_ref());
+        let own = (seat.player.raw(), seat.told(), seat.view.as_ref());
         kept.standing.begin(own.0, own.1, own.2);
     }
     let mut facts = Vec::new();

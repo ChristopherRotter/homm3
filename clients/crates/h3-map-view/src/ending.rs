@@ -22,7 +22,6 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use h3_contracts::PlayerId;
 use h3_protocol::wire::game::{
     DefeatReason, EndReason, GameEvent, GameObservation, GameResult, Goal, Loss, Town, Victory,
 };
@@ -134,32 +133,32 @@ pub struct Standing {
 impl Standing {
     /// The standing known from a seat's first look: every player out of the game in `view`, and
     /// nothing of the seat of `player` before its message `n` told again.
-    pub fn begin(&mut self, player: PlayerId, n: u32, view: Option<&GameObservation>) {
+    pub fn begin(&mut self, player: u8, n: u32, view: Option<&GameObservation>) {
         self.out.extend(view.into_iter().flat_map(out).map(|(p, _)| p));
-        self.seats.insert(player.raw(), (n, None));
+        self.seats.insert(player, (n, None));
         self.turned(player, view);
     }
 
     /// Whose turn runs for the seat of `player` read from `view` (its messages told afresh, no
     /// event followed); unknown without a view.
-    pub fn turned(&mut self, player: PlayerId, view: Option<&GameObservation>) {
+    pub fn turned(&mut self, player: u8, view: Option<&GameObservation>) {
         let turn = view.map(|view| {
-            let own = view.players.get(player.index());
+            let own = view.players.get(usize::from(player));
             if own.is_some_and(|p| p.acting) {
                 Turn::Own
             } else {
                 Turn::Other
             }
         });
-        if let Some((_, of)) = self.seats.get_mut(&player.raw()) {
+        if let Some((_, of)) = self.seats.get_mut(&player) {
             *of = turn;
         }
     }
 
     /// The number of the last message of `player`'s seat looked at (none looked at yet: 0).
     #[must_use]
-    pub fn looked(&self, player: PlayerId) -> u32 {
-        self.seats.get(&player.raw()).map_or(0, |&(n, _)| n)
+    pub fn looked(&self, player: u8) -> u32 {
+        self.seats.get(&player).map_or(0, |&(n, _)| n)
     }
 
     /// What `events`, told the seat of `player` up to its message `n` since the last look, give its
@@ -167,12 +166,12 @@ impl Standing {
     /// snapshot's: the seat was away; none looked for without a view).
     pub fn tell(
         &mut self,
-        player: PlayerId,
+        player: u8,
         n: u32,
         events: &[GameEvent],
         view: Option<&GameObservation>,
     ) -> Vec<Fact> {
-        let me = player.raw();
+        let me = player;
         let mut turn = self.seats.get(&me).and_then(|&(_, turn)| turn);
         let mut facts = Vec::new();
         for event in events {
@@ -225,8 +224,8 @@ pub struct Words<'a> {
     pub texts: &'a Catalogue,
     /// The viewer's view.
     pub view: &'a GameObservation,
-    /// The viewer.
-    pub viewer: PlayerId,
+    /// The viewer, by its place among the map's players.
+    pub viewer: u8,
     /// Whether the game is a server's, each player on a machine of its own.
     pub online: bool,
     /// The name of the player at a place (a hot seat's typed name, else its colour's).
@@ -252,9 +251,9 @@ impl Words<'_> {
                     .collect(),
             }
         };
-        let own = |player: u8| player == self.viewer.raw();
+        let own = |player: u8| player == self.viewer;
         let (told, ms) = match fact {
-            Fact::TownLost { .. } => (named("map.turn.town-lost", self.viewer.raw()), None),
+            Fact::TownLost { .. } => (named("map.turn.town-lost", self.viewer), None),
             Fact::Defeated { player, why } => {
                 let banished = why == DefeatReason::DaysOut;
                 if own(player) && (self.online || !banished) {
@@ -277,14 +276,14 @@ impl Words<'_> {
     /// whether the viewer won, its team the winner.
     #[must_use]
     pub fn end(&self, result: GameResult) -> (Option<Told>, bool) {
-        let team = self.team_of(self.viewer.raw());
+        let team = self.team_of(self.viewer);
         let won = team.is_some() && result.winner == team;
         let none = Args::new();
         let told = match result.why {
             EndReason::Conquest if won => Some(self.plain("map.end.conquest", &none)),
             // Beaten: told its defeat before, else the original's 661 (§8.49: nobody in practice).
             EndReason::Conquest => {
-                let me = self.view.players.get(self.viewer.index());
+                let me = self.view.players.get(usize::from(self.viewer));
                 (me.is_none_or(|p| p.defeated.is_none()))
                     .then(|| self.plain("map.end.beaten", &none))
             }
@@ -343,7 +342,7 @@ impl Words<'_> {
             Goal::Mines {} => ("mines", args, false, true),
             Goal::Transport { .. } => ("transport", args, true, true),
         };
-        let local = !self.online || met == self.viewer.raw();
+        let local = !self.online || met == self.viewer;
         let (form, args) = if won && ally && !local {
             ("ally", args.text("player", &(self.name)(met)))
         } else if won {
@@ -370,7 +369,7 @@ impl Words<'_> {
             }
             Loss::Hero { hero_type } => {
                 let args = args.text("hero", &self.hero(hero_type));
-                Some(if met == self.viewer.raw() {
+                Some(if met == self.viewer {
                     self.plain("map.end.hero-lost", &args)
                 } else {
                     let args = args.text("player", &(self.name)(met));
@@ -456,9 +455,9 @@ fn town_named(texts: &Catalogue, town: &Town) -> String {
 /// The end in a report's words, as the seat of `player` sees it in `view`: won or lost, why, its
 /// score; none while the game runs.
 #[must_use]
-pub fn report(view: &GameObservation, player: PlayerId) -> Option<String> {
+pub fn report(view: &GameObservation, player: u8) -> Option<String> {
     let result = view.result?;
-    let team = view.players.get(player.index()).map(|p| p.team);
+    let team = view.players.get(usize::from(player)).map(|p| p.team);
     let how = if result.winner.is_some() && result.winner == team {
         "won"
     } else {
@@ -469,6 +468,3 @@ pub fn report(view: &GameObservation, player: PlayerId) -> Option<String> {
     });
     Some(format!("the game ended: {how}, {:?}{score}", result.why))
 }
-
-#[cfg(test)]
-mod tests;

@@ -85,7 +85,7 @@ fn words<T>(
     let words = Words {
         texts: &painter.assets().tables.texts,
         view: &view,
-        viewer: s.player(),
+        viewer: s.player().raw(),
         online: s.online(),
         name: &|k| painter.named(colour(k)),
         creature: &|handle| creatures.number(handle),
@@ -144,7 +144,7 @@ pub(crate) fn pass(
         return Ok(did);
     }
     let unplayable = |(t, why): (u32, Unplayable)| format!("at {t} ms: {why}");
-    if !replay.idle(now).map_err(unplayable)? {
+    if !replay.settled(now).map_err(unplayable)? {
         return Ok(Pass::Ends);
     }
     if std::mem::replace(&mut ending.told, true) {
