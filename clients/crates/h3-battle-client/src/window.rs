@@ -2165,10 +2165,12 @@ impl<'g> Hosted<'g> {
         }
     }
 
-    /// Whether a line is being typed in the chat's edit: the host's window gives its text input
-    /// ([`Hosted::typed`]).
+    /// Whether a line is being typed in the chat's edit, nothing open over it: the host's window
+    /// gives its text input ([`Hosted::typed`]).
     pub fn typing(&self) -> bool {
-        self.battle.chat.edit.open().is_some()
+        let b = &self.battle;
+        let covered = b.message_open() || b.stats_open() || b.options_open() || b.book_open();
+        b.chat.edit.open().is_some() && !covered && !b.aiming()
     }
 
     /// The window's text input gave `c`, before the event after it.
@@ -4566,6 +4568,53 @@ pub(crate) mod tests {
         pass(&mut hosted, &ticks, &[Event::KeyUp(Key::RightButton)]);
         assert!(hosted.held.is_none() && hosted.battle().pressed.is_none());
         assert!(hosted.inputs.iter().any(|i| matches!(i, Input::Act { .. })));
+    }
+
+    #[test]
+    fn a_line_typed_in_the_battle_takes_the_keys_and_goes_to_the_host() {
+        // E24 M8 (design-m8 §8.55): without the host's chat Tab does nothing. With it, it opens the
+        // edit over the log on the human's turn; D and Space give no Defend and T no stats dialog
+        // while a line is typed, Enter hands it to the host. The host's lines make a frame. A
+        // dialog over the battle takes the keys, the edit waiting under it.
+        let Some(source) = crate::battle::tests::staged("seq-melee.toml", [false, true]) else {
+            return;
+        };
+        let ground = Ground::load(&source).unwrap();
+        let clock = std::cell::Cell::new(0_u64);
+        let ticks = || clock.get();
+        let mut hosted = attended(&ground, &source, &ticks);
+        passes(&mut hosted, &clock, 50, |h| {
+            !h.battle().takes(h.ms(clock.get()))
+        });
+        let stroke = |key| [Event::Key(key), Event::KeyUp(key)];
+        pass(&mut hosted, &ticks, &stroke(Key::Tab));
+        assert!(!hosted.typing());
+        hosted.chat(vec!["Bob: hi".to_owned()]);
+        assert!(pass(&mut hosted, &ticks, &[]).1, "its lines shown at once");
+        pass(&mut hosted, &ticks, &stroke(Key::Tab));
+        assert!(hosted.typing());
+        for (key, c) in [(Key::D, 'd'), (Key::Space, ' '), (Key::T, 't')] {
+            hosted.typed(c);
+            assert!(pass(&mut hosted, &ticks, &stroke(key)).1, "{c:?} drawn");
+        }
+        assert!(hosted.battle().waiting() && !hosted.battle().stats_open());
+        assert!(hosted.held.is_none());
+        pass(&mut hosted, &ticks, &stroke(Key::Return));
+        assert!(!hosted.typing());
+        let sent = Sent {
+            to: None,
+            text: "d t".to_owned(),
+        };
+        assert_eq!(hosted.take_sent(), [sent]);
+        assert_eq!(hosted.take_sent(), []);
+        // T again the battle's: the stats dialog; a line put aside waits under it.
+        pass(&mut hosted, &ticks, &stroke(Key::Tab));
+        hosted.typed('x');
+        pass(&mut hosted, &ticks, &stroke(Key::Escape));
+        pass(&mut hosted, &ticks, &stroke(Key::T));
+        assert!(hosted.battle().stats_open() && !hosted.typing());
+        pass(&mut hosted, &ticks, &stroke(Key::Tab));
+        assert!(hosted.battle().chat.edit.open().is_none());
     }
 
     #[test]
