@@ -299,6 +299,9 @@ pub struct Objects {
     seers_blocked: bool,
     quests: Vec<bool>,
     fault: Option<ObjectFault>,
+    /// The guard monsters' serials and the values they were made for (feature `lab`).
+    #[cfg(feature = "lab")]
+    values: Vec<(i32, i32)>,
 }
 
 impl Objects {
@@ -359,6 +362,8 @@ impl Objects {
             seers_blocked: false,
             quests: alloc::vec![false; ARTIFACT_IDS],
             fault: None,
+            #[cfg(feature = "lab")]
+            values: Vec::new(),
         };
         objects.keymasters = alloc::vec![false; objects.groups[TENTS].len()];
         let mut monsters = core::mem::take(&mut objects.groups[MONSTERS]);
@@ -447,6 +452,19 @@ impl Objects {
         let serial = self.serial;
         self.serial = serial.wrapping_add(1);
         serial
+    }
+
+    /// The guard monster `serial` made for `value` (feature `lab`).
+    #[cfg(feature = "lab")]
+    pub(crate) fn guards_value(&mut self, serial: i32, value: i32) {
+        self.values.push((serial, value));
+    }
+
+    /// The value the guard monster `serial` was made for (feature `lab`).
+    #[cfg(feature = "lab")]
+    pub(crate) fn guard_value(&self, serial: i32) -> Option<i32> {
+        let made = self.values.iter().rev();
+        made.copied().find(|v| v.0 == serial).map(|v| v.1)
     }
 
     /// The generator's +0xF5C, the Keymaster colour the next Border Guard takes (step 6's

@@ -421,6 +421,8 @@ pub(crate) fn create<T: Trace>(
         count = n.wrapping_add(plus.wrapping_sub(minus));
     }
     let serial = objects.take_serial();
+    #[cfg(feature = "lab")]
+    objects.guards_value(serial, value);
     objects.created(prototype);
     Some(NewMonster {
         prototype,

@@ -67,6 +67,7 @@ mod input;
 mod integer;
 mod judge;
 mod model;
+mod objects;
 mod options;
 mod outline;
 mod port;
@@ -253,6 +254,50 @@ struct Lab<'a> {
 /// The layouts a case has so far, with their symmetries, by variant, try and what of the borders
 /// the search saw.
 type Laid = RefCell<BTreeMap<(u8, u64, Style), (Layout, Option<String>)>>;
+
+impl<'a> Lab<'a> {
+    /// The trace for a case's try `k` by a variant, which may look at `work` site pairs.
+    fn new(
+        case: &Case,
+        (variant, style): (Variant, Style),
+        plan: Plan,
+        (k, work): (u64, u64),
+        stop: Option<u8>,
+        title: Option<&'a str>,
+        laid: &'a Laid,
+    ) -> Self {
+        Lab {
+            variant,
+            tuning: plan.tuning,
+            work,
+            seed: mix(plan.salt << 48 | k << 40 | u64::from(case.seed) << 8 | variant.stream()),
+            title,
+            target: target(case, &plan.tuning),
+            ms: 0.0,
+            expected: Default::default(),
+            drawn: None,
+            dumped: plan.dumped,
+            symmetry: None,
+            fair: None,
+            layout: None,
+            water: 0.0,
+            rim: 0.0,
+            factor: 1.0,
+            picture: None,
+            stop,
+            borders: Borders::new(
+                style,
+                plan.borders,
+                mix(plan.salt << 48 | k << 40 | u64::from(case.seed)),
+            ),
+            aim: plan.aim,
+            strays: 0,
+            look: Vec::new(),
+            of_try: k,
+            laid,
+        }
+    }
+}
 
 impl Lab<'_> {
     /// The zones laid out by the variant.
@@ -495,35 +540,9 @@ fn run(
         (Variant::Original, 1..) => case.again(part, k),
         _ => case.seed,
     };
-    let lab = |k: u64, stop| Lab {
-        variant,
-        tuning: plan.tuning,
-        work: (work / plan.tries as f64) as u64,
-        seed: mix(plan.salt << 48 | k << 40 | u64::from(case.seed) << 8 | variant.stream()),
-        title,
-        target: target(case, &plan.tuning),
-        ms: 0.0,
-        expected: Default::default(),
-        drawn: None,
-        dumped: plan.dumped,
-        symmetry: None,
-        fair: None,
-        layout: None,
-        water: 0.0,
-        rim: 0.0,
-        factor: 1.0,
-        picture: None,
-        stop,
-        borders: Borders::new(
-            style,
-            plan.borders,
-            mix(plan.salt << 48 | k << 40 | u64::from(case.seed)),
-        ),
-        aim: plan.aim,
-        strays: 0,
-        look: Vec::new(),
-        of_try: k,
-        laid,
+    let lab = |k: u64, stop| {
+        let work = (work / plan.tries as f64) as u64;
+        Lab::new(case, (variant, style), plan, (k, work), stop, title, laid)
     };
     let value = |o: &Outcome| o.cost(&plan.tuning);
     for k in 0..plan.tries {
@@ -842,6 +861,7 @@ struct Args {
     dump: Option<String>,
     integer: bool,
     integer_moves: Option<u32>,
+    objects: Option<objects::Plan>,
 }
 
 fn args() -> Option<Args> {
@@ -875,6 +895,7 @@ fn args() -> Option<Args> {
         dump: None,
         integer: false,
         integer_moves: None,
+        objects: None,
     };
     let (mut dir, mut case) = (None, None);
     let mut args = std::env::args().skip(1);
@@ -913,6 +934,7 @@ fn args() -> Option<Args> {
         }
         let value = args.next()?;
         match arg.as_str() {
+            "--objects" => out.objects = Some(objects::Plan::new(&value)?),
             "--seeds" => out.seeds = value.parse().ok()?,
             "--players" => out.players = Some(value.parse().ok().filter(|p| (2..=8).contains(p))?),
             "--every" => out.every = value.parse().ok().filter(|&n| n > 0)?,
@@ -1064,6 +1086,10 @@ fn main() -> ExitCode {
         .collect();
     if args.integer {
         integer::report(&core, &part, &taken, args.plan.work);
+        return ExitCode::SUCCESS;
+    }
+    if let Some(objects) = &args.objects {
+        objects::report(&core, &part, &taken, &args.variants, args.plan, objects);
         return ExitCode::SUCCESS;
     }
     if let Some(moves) = args.integer_moves {

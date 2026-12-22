@@ -12,7 +12,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::cmp::Reverse;
 
-use crate::cells::{Cell, Cells, ENTRANCE, FREE};
+use crate::cells::{Cell, Cells, ENTRANCE};
 use crate::objects::{BORDER_GUARDS, MONSTERS, NEIGHBOURS, Objects, TENTS};
 use crate::painter::{ROCK, WATER};
 use crate::plan::around;
@@ -192,12 +192,13 @@ fn entrance(cells: &Cells, objects: &Objects, object: usize) -> Option<usize> {
 
 impl<'a> Land<'a> {
     /// The map of `cells` and `objects` with the guards `guards`, each its object and its
-    /// strength.
+    /// strength. A cell is walked that has all of `open`: [`FREE`] on a finished map.
     pub(super) fn new(
         cells: &'a Cells,
         objects: &Objects,
         guards: &[(usize, u32)],
         pace: &'a Pace,
+        open: u32,
     ) -> Self {
         let marks: Vec<u8> = cells
             .cells()
@@ -209,7 +210,7 @@ impl<'a> Land<'a> {
                 let object = first.and_then(|o| objects.placed().get(o)).filter(|_| held);
                 let settings = object.and_then(|o| objects.settings_of(o.class as usize));
                 let mut mark = 0;
-                if c.tile_data & FREE != 0 && c.land() != u32::from(ROCK) {
+                if c.tile_data & open == open && c.land() != u32::from(ROCK) {
                     mark |= WALK;
                 }
                 if c.land() == u32::from(WATER) {

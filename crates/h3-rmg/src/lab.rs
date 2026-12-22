@@ -8,6 +8,10 @@ use alloc::vec::Vec;
 
 use h3_kernel::rng::CrtRand;
 
+mod made;
+
+pub use made::{LabMap, LabPainted};
+
 use crate::cells::Cells;
 use crate::generate::{NoTrace, Stream, Trace};
 use crate::layout::{LayoutInput, ZoneGenerator, terrains};

@@ -10,6 +10,7 @@
 
 use alloc::vec::Vec;
 
+use crate::cells::FREE;
 use crate::generate::GeneratedMap;
 use crate::generators::{Content, Reward};
 use crate::objective::{WORST, error, share};
@@ -227,8 +228,20 @@ impl Travels {
     /// Floods `map` from every start at `pace`.
     // rule: RMG-AIM-020
     pub fn new(map: &GeneratedMap, pace: &Pace) -> Self {
+        Self::on(map, pace, FREE)
+    }
+
+    /// Floods a map whose obstacles are planned, not yet built (feature `lab`): what the plan keeps
+    /// free is walked, nothing else.
+    #[cfg(feature = "lab")]
+    pub fn planned(map: &GeneratedMap, pace: &Pace) -> Self {
+        Self::on(map, pace, FREE | crate::cells::KEPT)
+    }
+
+    /// Floods `map` over the cells that have all of `open`.
+    fn on(map: &GeneratedMap, pace: &Pace, open: u32) -> Self {
         let objects = &map.objects;
-        let land = Land::new(&map.cells, objects, &guards(map), pace);
+        let land = Land::new(&map.cells, objects, &guards(map), pace, open);
         let starts = starts(map, pace);
         let times: Vec<Vec<u32>> = starts.iter().map(|s| land.flood(s.cell, s.home)).collect();
         let class = |object: usize| objects.placed().get(object).map_or(0, |o| o.subclass);

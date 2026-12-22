@@ -128,7 +128,7 @@ impl World {
     /// The flood from (`x`, `y`, 0) at `pace` for heroes at home on snow, which no map here has:
     /// one row of times per row, [`NEVER`] as -1.
     fn flood(&self, [x, y]: [i32; 2], pace: &Pace) -> Vec<Vec<i64>> {
-        let land = Land::new(&self.cells, &self.objects, &self.guards, pace);
+        let land = Land::new(&self.cells, &self.objects, &self.guards, pace, FREE);
         let start = self.cells.index(x, y, 0).unwrap();
         let (w, _, _) = self.cells.size();
         let shown = |&t: &u32| if t == NEVER { -1 } else { i64::from(t) };
@@ -140,7 +140,7 @@ impl World {
 
     /// When a hero from (`x`, `y`, 0) visits `object`.
     fn visit(&self, [x, y]: [i32; 2], object: usize, pace: &Pace) -> u32 {
-        let land = Land::new(&self.cells, &self.objects, &self.guards, pace);
+        let land = Land::new(&self.cells, &self.objects, &self.guards, pace, FREE);
         let times = land.flood(self.cells.index(x, y, 0).unwrap(), 3);
         let cell = land.entrance(&self.objects, object).unwrap();
         land.visited(&times, cell, 3)
@@ -201,7 +201,7 @@ fn a_step_costs_what_the_game_asks() {
         ]
     );
     // At home on the swamp its heroes pay the native price there.
-    let land = Land::new(&world.cells, &world.objects, &[], &NATIVE);
+    let land = Land::new(&world.cells, &world.objects, &[], &NATIVE, FREE);
     let start = world.cells.index(0, 1, 0).unwrap();
     assert_eq!(land.flood(start, 4)[8], 90);
 }

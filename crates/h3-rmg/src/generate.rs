@@ -169,6 +169,16 @@ pub trait Trace {
     /// left them. Nothing checks what it leaves: the objects may be cut off.
     #[cfg(feature = "lab")]
     fn plan_obstacles(&mut self, _plan: &mut crate::ObstaclePlan<'_>) {}
+    /// The seed of the draws after `step`'s end (feature `lab`): the steps after it get other
+    /// draws, everything before stays. None goes on.
+    #[cfg(feature = "lab")]
+    fn reseed(&mut self, _step: u8) -> Option<u32> {
+        None
+    }
+    /// The map at step 3's end (feature `lab`), from which steps 4 to 15 can be made as often as
+    /// asked, each from draws of its own ([`crate::LabMap`]): towns to rivers on one layout.
+    #[cfg(feature = "lab")]
+    fn painted(&mut self, _map: &crate::LabPainted<'_>) {}
     /// The step after whose end the run stops with [`GenerateError::Stopped`]: none in play (every
     /// step runs); a test stops where its check ends (the corpus tests' time, E14 T6c's inbox).
     /// The objective generator stops in its first try for a step before 6, and for step 6 once a
@@ -430,6 +440,10 @@ impl<'t, T: Trace> Stream<'t, T> {
     /// `step`'s end reported with what it left; the run stops here if the trace asks.
     fn end(&mut self, step: u8, state: StepState<'_>) -> Result<(), GenerateError> {
         self.trace.step_end(step, state);
+        #[cfg(feature = "lab")]
+        if let Some(seed) = self.trace.reseed(step) {
+            self.rand = CrtRand::new(seed);
+        }
         self.stop(step)
     }
 
@@ -453,15 +467,17 @@ impl<'t, T: Trace> Stream<'t, T> {
 
 /// What the steps read besides the stream and what the steps before them left.
 pub(crate) struct Frame<'a> {
-    part: &'a RmgRuleset,
-    tables: &'a GeneratorTables,
-    quirks: Quirks,
+    pub(crate) part: &'a RmgRuleset,
+    pub(crate) tables: &'a GeneratorTables,
+    pub(crate) quirks: Quirks,
     pub(crate) run: &'a Settings,
     pub(crate) seed: u32,
-    positions: &'a [Option<u8>; COLOURS],
-    spells: &'a [GeneratorSpell],
-    pictures: &'a Pictures,
-    guards: GuardInput<'a>,
+    pub(crate) positions: &'a [Option<u8>; COLOURS],
+    pub(crate) spells: &'a [GeneratorSpell],
+    pub(crate) pictures: &'a Pictures,
+    pub(crate) guards: GuardInput<'a>,
+    #[cfg(feature = "lab")]
+    pub(crate) core: &'a Ruleset,
 }
 
 /// What steps 1 to 6 leave: the state a run goes on from, one per try of the objective generator.
@@ -557,6 +573,18 @@ impl Frame<'_> {
             &mut zones,
             &mut cells,
         )?;
+        #[cfg(feature = "lab")]
+        {
+            let rand = stream.rand();
+            stream.lab().painted(&crate::LabPainted {
+                frame: self,
+                rand,
+                template: &template,
+                zones: &zones,
+                cells: &cells,
+                partition: &partition,
+            });
+        }
         stream.end(3, StepState::new(&template, &cells, &zones, &[], None))?;
         let mut objects = Objects::new(
             part.object_templates(),
@@ -781,6 +809,8 @@ pub fn generate<T: Trace>(
         spells: &spells,
         pictures: &pictures,
         guards,
+        #[cfg(feature = "lab")]
+        core,
     };
     // Steps 1 to 6, by either generator; from here on both run the same steps on what they left.
     let (laid, report) = match &run.generator {
