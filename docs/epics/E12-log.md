@@ -2611,7 +2611,6 @@ set in the model read back and written by the tests' encoder, as `taverns_map.rs
 
 **Traps:** a fact of a hero its owner's view shows has three ways to a client: the observation, a
 reveal, and the events of a hero that joins it (`HiredPart`, or the fold lacks it); in `TRAPS.md`.
-### T44, the exchange without an object index (2026-12-22, `adventure/e12-t44`, `cross-lane` ai, server, map-client; phase A)
 ### T44, the exchange without an object index (2026-12-22, `adventure/e12-t44`, `cross-lane` ai, server, map-client)
 
 Decision 88; design note §66 (its *As built*) and §69's last line; exit criterion 4. Built beside
@@ -2669,7 +2668,12 @@ measured in the same sandbox): `manage-army-12` 411 800 344 Ir for 415 495 621 (
 `plan_army` and `split_range` on the smaller slot; −1.15 % on its baseline),
 `computer-turns-towns-36` 23 570 983 792 for 23 571 213 300 (−0.001 %). Clippy, the workspace's
 check and the tests of the eight crates pass, `h3-map-view`'s too; the crates on SDL do not build
-in this sandbox (its build packages are missing; they match `Decision::Exchange` by `..`).
+in this sandbox (its build packages are missing), CI's clients run builds and tests them.
+
+**On the stack** (after T37, T38, T41, T39, T40): the index is `Beside`'s fourth variant, next to
+T41's `Ally`; `turn::meet` builds its `Meeting` with the index-free `Met`. The goldens converted
+from format 42, the same nine lines, T39's and T40's new ones with them. CI's full verify and the
+clients' run green on the branch at T41's head (24278b740), coverage whole.
 
 **The review** (a second agent, by reading): the security doc's old sentence on "the one exception"
 gone, the two open exchanges' test, the texts that still named the index. An older leak met there
