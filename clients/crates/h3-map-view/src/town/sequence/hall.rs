@@ -20,7 +20,9 @@ use core::ops::RangeInclusive;
 use h3_assets::fnt::Font;
 use h3_ui::ui::{Dialog, Draw, Item};
 
-use super::{Ask, Input, Key, Screen, Town, Unmodelled, id};
+use super::{
+    ADVENTURE, ARROW, Ask, Cursor, Input, Key, Popup, Screen, Town, Unmodelled, drawn_at, id,
+};
 use crate::town::build::{self, Build, BuildLayout, Entry, Record, Shows};
 use crate::town::hall::{self, Hall, HallArt, HallLayout};
 
@@ -234,6 +236,19 @@ fn enabled(build: &Build) -> bool {
         .is_some_and(|s| s.disabled)
 }
 
+/// Whether the hall's `item` is one of its kingdom resource bar's (an amount, the date or an
+/// area).
+fn resource_item(item: u16) -> bool {
+    (hall::id::AMOUNTS..=hall::id::LAST_AREA).contains(&item)
+}
+
+/// The kingdom bar's item at `point` a press over the hall `open` shows a box of; none elsewhere
+/// or under a building's dialog.
+fn resource_at(open: &Open<'_>, point: [i32; 2]) -> Option<u16> {
+    let free = open.build.is_none();
+    (open.hall.under(open.kit.kingdom, point)).filter(|&item| free && resource_item(item))
+}
+
 /// Whether `point` is on the item `id` of `dialog`.
 fn on(dialog: &Dialog, id: u16, point: [i32; 2]) -> bool {
     let [x, y] = [point[0] - dialog.place[0], point[1] - dialog.place[1]];
@@ -377,8 +392,10 @@ impl<'a> Screen<'a> {
     /// the moves its hover, a click on Build (enabled) the build, on Cancel the hall again with its
     /// hover at the mouse; Enter presses Build (enabled), Escape Cancel, each acting at its key's
     /// release (E24 M7 T8, R2-2: the popup's and the keys' timing *provisional*, not recorded).
-    /// The kingdom bar's boxes are not modelled (`MCL-STUB-206`), nor the rest. The hall stays
-    /// open unless the input ends it.
+    /// The kingdom bar's items show their box at the press (E24 M7's leftovers, design-m7 §7.82):
+    /// the hover first, then the item's Help.txt long text, left an OK box, right a held one
+    /// ([`Self::hall_box`] while it shows). The rest is not modelled. The hall stays open unless
+    /// the input ends it.
     pub(super) fn hall_input(
         &mut self,
         t: u32,
@@ -391,6 +408,12 @@ impl<'a> Screen<'a> {
             what: String::from(what),
             window: None,
         };
+        // The kingdom bar's box over the hall takes every input (its own loop).
+        if self.popup.is_some() {
+            self.hall_box(t, input);
+            self.hall = Some(open);
+            return Ok(());
+        }
         // A slot's popup held by the right button (`popup_run_held`): its release the hall again,
         // every other input dropped (the held loop), the mouse's point kept.
         if open.popup {
@@ -426,11 +449,7 @@ impl<'a> Screen<'a> {
                         self.end_hall(t);
                         return Ok(());
                     }
-                    Some(item) if (hall::id::AMOUNTS..=hall::id::LAST_AREA).contains(&item) => {
-                        self.hall = Some(open);
-                        // stub: MCL-STUB-206 (the hall's kingdom bar's boxes)
-                        return Err(refused("a left click on the hall's resource bar"));
-                    }
+                    Some(item) if resource_item(item) => self.resource_box(t, item, false),
                     item => {
                         if let Some(building) = item.and_then(|i| open.hall.building(i)) {
                             self.build_dialog(t, &mut open, building, false);
@@ -438,15 +457,21 @@ impl<'a> Screen<'a> {
                     }
                 }
             }
+            // The button down over the kingdom bar (its release the box's, [`Self::hall_box`]).
+            Input::Press(point) => {
+                let Some(item) = resource_at(&open, point) else {
+                    self.hall = Some(open);
+                    return Err(refused("a left press over the hall"));
+                };
+                self.pointer = point;
+                self.hall_hover(t, &mut open, point);
+                self.resource_box(t, item, false);
+            }
             Input::RightPress(point) if open.build.is_none() => {
                 self.pointer = point;
                 self.hall_hover(t, &mut open, point);
                 match open.hall.under(kit.kingdom, point) {
-                    Some(item) if (hall::id::AMOUNTS..=hall::id::LAST_AREA).contains(&item) => {
-                        self.hall = Some(open);
-                        // stub: MCL-STUB-206 (the hall's kingdom bar's boxes)
-                        return Err(refused("a right press on the hall's resource bar"));
-                    }
+                    Some(item) if resource_item(item) => self.resource_box(t, item, true),
                     item => {
                         if let Some(building) = item.and_then(|i| open.hall.building(i)) {
                             self.build_dialog(t, &mut open, building, true);
@@ -505,6 +530,66 @@ impl<'a> Screen<'a> {
         }
         self.hall = Some(open);
         Ok(())
+    }
+
+    /// Whether a left press at `point` is one of the hall's kingdom bar's (play's host passes it
+    /// on at the press, [`Input::Press`]: the box shows then, not at the release); not under a
+    /// box, a building's dialog or a build's show.
+    #[must_use]
+    pub fn hall_bar_at(&self, point: [i32; 2]) -> bool {
+        self.popup.is_none()
+            && (self.hall.as_ref()).is_some_and(|open| resource_at(open, point).is_some())
+    }
+
+    /// The box of the kingdom bar's `item` at `t` (`hall_dialog_proc` 0x4620D5 to 0x462186: the
+    /// Help.txt long text, `message_box` centred without a picture), `held` by the right button
+    /// (style 4) or an OK box (style 1).
+    fn resource_box(&mut self, t: u32, item: u16, held: bool) {
+        let text = self.resource_help(item);
+        self.show(t, Popup::centred(held, text));
+    }
+
+    /// An input at `t` while the kingdom bar's box shows over the hall: the OK box's OK
+    /// pressed by Enter and gone at its release, the held one gone at the right button's release;
+    /// every other input the box's (the release of the press that showed it, a press elsewhere,
+    /// Escape: an OK alone takes Enter), the mouse's point kept.
+    fn hall_box(&mut self, t: u32, input: Input) {
+        let (held, ok) = (self.popup.as_ref()).map_or((false, false), |p| (p.held, p.ok));
+        match input {
+            Input::KeyDown(Key::Return) if !held => {
+                if !ok {
+                    self.samples.press();
+                }
+                self.popup = self.popup.take().map(|p| Popup { ok: true, ..p });
+                self.changed(t);
+            }
+            Input::KeyUp(Key::Return) if ok => self.hall_box_gone(t),
+            Input::RightRelease(point) if held => {
+                self.pointer = point;
+                self.hall_box_gone(t);
+            }
+            Input::Pointer(point)
+            | Input::Click(point)
+            | Input::Press(point)
+            | Input::Release(point)
+            | Input::RightPress(point)
+            | Input::RightRelease(point) => self.pointer = point,
+            Input::KeyDown(_) | Input::KeyUp(_) => {}
+        }
+    }
+
+    /// The kingdom bar's box gone at `t`: the hall the topmost again, the map's arrow at the
+    /// mouse; no hover (recorded, `hall-bar`: the status bar keeps the pressed item's text where
+    /// the mouse moved under the box, until its next move).
+    fn hall_box_gone(&mut self, t: u32) {
+        self.popup = None;
+        self.line("top", String::from("hall"));
+        self.cursor = Cursor {
+            kind: ADVENTURE,
+            frame: ARROW,
+            at: drawn_at(self.opening.bugs, self.pointer),
+        };
+        self.cursor_line(t);
     }
 
     /// The hover at `point` at `t` over the hall `open` (its building's dialog's over it): the

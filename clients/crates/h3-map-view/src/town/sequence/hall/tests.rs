@@ -10,7 +10,7 @@ use h3_ui::text::pack::Pack;
 use crate::town::dwelling::TownCreatures;
 use crate::town::hover::ClickMap;
 use crate::town::panel::TownLayout;
-use crate::town::sequence::{Opening, Picture, Timed, Town, Visit, Window, WindowKit};
+use crate::town::sequence::{Opening, Picture, Shows, Timed, Town, Visit, Window, WindowKit};
 use crate::town::{Buildings, Faction, PieceArt, Table, View, flashed};
 
 /// The Castle's hall's points (`hall-cancel`'s): the Tavern's slot, the Village Hall's, Build,
@@ -221,10 +221,9 @@ fn a_click_on_the_hall_s_building_opens_the_hall_and_its_keys_close_it() {
         assert!(play(&mut s, t, input).is_err());
         assert!(s.hall_open().is_some());
     }
-    // A click on the background does nothing; on the kingdom bar not modelled.
+    // A click on the background does nothing.
     play(&mut s, 520, Input::Click(BACKGROUND)).unwrap();
-    assert!(play(&mut s, 530, Input::Click(AMOUNT)).is_err());
-    assert!(s.hall_open().is_some());
+    assert!(s.hall_open().is_some() && s.popup.is_none());
     // Escape presses Exit, its release ends the hall: the screen refreshed twice, the frame steps
     // due at once; the mouse moved since the click: the town's hover there.
     play(&mut s, 600, Input::KeyDown(Key::Escape)).unwrap();
@@ -500,16 +499,96 @@ fn a_right_press_on_a_slot_holds_its_building_s_popup_until_the_release() {
     assert!(s.hall_open().is_some_and(|(_, build)| build.is_none()));
     assert!(at(&s, 400).contains(&"top hall".to_string()));
     assert_eq!(s.changes().last(), Some(&400));
-    // A right press on the background shows nothing, its release nothing either; on the kingdom
-    // bar not modelled (MCL-STUB-206), nor over a modal dialog.
+    // A right press on the background shows nothing, its release nothing either; over a modal
+    // dialog not modelled.
     play(&mut s, 410, Input::RightPress(BACKGROUND)).unwrap();
     play(&mut s, 420, Input::RightRelease(BACKGROUND)).unwrap();
     assert!(s.hall_open().is_some_and(|(_, build)| build.is_none()));
-    let refused = play(&mut s, 430, Input::RightPress(AMOUNT)).unwrap_err();
-    assert_eq!(refused.what, "a right press on the hall's resource bar");
     play(&mut s, 440, Input::Click(TAVERN)).unwrap();
     assert!(play(&mut s, 450, Input::RightPress(TAVERN)).is_err());
     assert!(!s.hall_held());
+}
+
+#[test]
+fn a_press_on_the_hall_s_kingdom_bar_shows_its_help_box() {
+    // E24 M7's leftovers (`MCL-STUB-206` lifted; design-m7 §7.82, recorded `hall-bar`): the hover
+    // at the press, then the box: left an OK box closed by Enter's release, right a held one; no
+    // hover at its close.
+    let f = Fixture::new();
+    let mut s = screen(
+        &f,
+        (town_of(0, &[12, 5], &[12]), Vec::new()),
+        Some(f.kit(0)),
+    );
+    assert!(!s.hall_bar_at(AMOUNT));
+    s.give_hall(facts(0, &[5], true));
+    play(&mut s, 300, Input::Click(FIRST)).unwrap();
+    assert!(s.hall_bar_at(AMOUNT) && !s.hall_bar_at(BACKGROUND));
+    // A left press: the amount's hover and its OK box, the default cursor at the mouse.
+    play(&mut s, 310, Input::Press(AMOUNT)).unwrap();
+    let hovered = status(&s);
+    assert!(!hovered.is_empty());
+    let popup = s.popup.clone().unwrap();
+    assert!(!popup.held && !popup.ok);
+    assert!(matches!(popup.shows, Shows::Message { picture: None, at: [-1, -1], .. }));
+    assert_eq!(
+        at(&s, 310),
+        ["top message".to_string(), "cursor 0 0 40 586".to_string()]
+    );
+    assert!(!s.hall_bar_at(AMOUNT));
+    // The press's release, a press, a right press and its release, Escape and the keys' other
+    // edges are the box's: nothing changes.
+    for (t, input) in [
+        (320, Input::Release(AMOUNT)),
+        (321, Input::Press(TAVERN)),
+        (322, Input::Click(EXIT)),
+        (323, Input::RightPress(AMOUNT)),
+        (324, Input::RightRelease(AMOUNT)),
+        (325, Input::KeyDown(Key::Escape)),
+        (326, Input::KeyUp(Key::Escape)),
+        (327, Input::KeyUp(Key::Return)),
+        (328, Input::Pointer(TAVERN)),
+    ] {
+        play(&mut s, t, input).unwrap();
+        assert_eq!(s.popup.as_ref(), Some(&popup));
+        assert!(!s.changes().contains(&t));
+    }
+    // Enter: OK pressed (its sample once, a repeat none), its release the hall again with the
+    // arrow at the mouse; the status bar keeps the amount's text though the mouse is over a slot.
+    s.sounds();
+    play(&mut s, 340, Input::KeyDown(Key::Return)).unwrap();
+    assert!(s.popup.as_ref().is_some_and(|p| p.ok));
+    assert_eq!(s.sounds().len(), 1);
+    play(&mut s, 341, Input::KeyDown(Key::Return)).unwrap();
+    assert!(s.sounds().is_empty());
+    play(&mut s, 350, Input::KeyUp(Key::Return)).unwrap();
+    assert!(s.popup.is_none() && s.hall_open().is_some_and(|(_, build)| build.is_none()));
+    assert_eq!(
+        at(&s, 350),
+        ["top hall".to_string(), "cursor 1 0 496 72".to_string()]
+    );
+    assert_eq!(status(&s), hovered);
+    // A click is the press's box.
+    play(&mut s, 360, Input::Click(AMOUNT)).unwrap();
+    assert!(s.popup.as_ref().is_some_and(|p| !p.held));
+    play(&mut s, 361, Input::KeyDown(Key::Return)).unwrap();
+    play(&mut s, 362, Input::KeyUp(Key::Return)).unwrap();
+    // A right press: held (Enter nothing), gone at the button's release wherever the mouse is.
+    play(&mut s, 370, Input::RightPress(AMOUNT)).unwrap();
+    assert!(s.popup.as_ref().is_some_and(|p| p.held));
+    play(&mut s, 371, Input::KeyDown(Key::Return)).unwrap();
+    assert!(s.popup.as_ref().is_some_and(|p| p.held && !p.ok));
+    play(&mut s, 380, Input::RightRelease(TAVERN)).unwrap();
+    assert!(s.popup.is_none());
+    assert_eq!(at(&s, 380).first(), Some(&"top hall".to_string()));
+    assert_eq!(status(&s), hovered);
+    // A left press elsewhere is not the model's (play gives a click at the release), nor one on
+    // the bar under a building's dialog.
+    assert!(play(&mut s, 390, Input::Press(BACKGROUND)).is_err());
+    play(&mut s, 400, Input::Click(TAVERN)).unwrap();
+    assert!(!s.hall_bar_at(AMOUNT));
+    assert!(play(&mut s, 410, Input::Press(AMOUNT)).is_err());
+    assert!(s.popup.is_none() && s.hall_open().is_some_and(|(_, build)| build.is_some()));
 }
 
 #[test]

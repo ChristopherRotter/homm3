@@ -9,7 +9,10 @@
 //!
 //! *Provisional* (the agent's): the kept facts written into the engine's setup, as the guild's
 //! spells and the book's gold are taken from kept parts (`super::windows`); with `--engine` none
-//! (play's).
+//! (play's) but where the situation puts a hero into a town's garrison ([`Staged`], E24 M7's
+//! leftovers, design-m7 §7.83): those heroes' armies and experience the original's game held are
+//! kept facts too, and the engine's own commands put the heroes where the harness's write has
+//! them.
 
 use h3_contracts::{ArmyStack, PlayerId};
 use h3_formats::lod::LodArchive;
@@ -18,10 +21,14 @@ use h3_map_view::creature::Sources;
 use h3_map_view::garrison::Bar;
 use h3_map_view::hero::{self, Kit as HeroKit, Portraits};
 use h3_map_view::layout::AdventureLayout;
+use h3_map_view::situation::{HeroSpec, Situation};
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::sequence::Input;
 use h3_map_view::town::still::Still;
-use h3_protocol::wire::game::{GameManifest, GameObservation};
+use h3_protocol::wire::game::{
+    AdventureCommand, GameCommand, GameManifest, GameObservation, Pos, TownCommand,
+    TownHeroChange,
+};
 use h3_render::Bugs;
 use h3_ui::message::{MessageBox, Style};
 use h3_ui::stats::Memory;
@@ -42,6 +49,109 @@ pub(super) struct Fixed<'a> {
     pub battle: &'a h3_view::tables::Tables,
     pub texts: &'a Catalogue,
     pub archives: &'a [LodArchive<'a>],
+}
+
+/// A town of Red's whose garrison hero a situation gives (E24 M7's leftovers, `MCL-STUB-207`
+/// lifted, design-m7 §7.83), for play's facts with `--engine`: the harness writes the hero into
+/// the original's town record (`garrison_hero`, from anywhere on the map) or moves it in by play
+/// (`enter`), which no map's start holds. The engine's game begins with that hero on the town's
+/// entrance and its visitor on the tile below ([`Staged::place`]), then Red's own commands bring
+/// them in ([`Staged::commands`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Staged {
+    /// The town's anchor.
+    pub town: [u8; 2],
+    /// The garrison hero's tile in the map.
+    garrison: [u8; 2],
+    /// The visitor's tile in the map, none without one.
+    visitor: Option<[u8; 2]>,
+    /// The visitor stands on the entrance from the map's start: it has not visited the town when
+    /// the original's screen opens, so its walk in is the opening's visit; one the harness walks
+    /// in took its boxes then.
+    pub visits: bool,
+}
+
+/// The towns of `situation` with a garrison hero, in its order.
+pub(super) fn staged(situation: &Situation) -> Vec<Staged> {
+    let mut out = Vec::new();
+    for town in &situation.towns {
+        let entrance = [town.at[0].saturating_sub(2), town.at[1]];
+        let red = || situation.heroes.iter().filter(|h| h.owner == 0);
+        let ends = |h: &HeroSpec| h.walk.last().copied().unwrap_or(h.at);
+        let garrison = match town.garrison_hero {
+            Some(at) => red().find(|h| ends(h) == at),
+            None => red().find(|h| h.enter && ends(h) == entrance),
+        };
+        let Some(garrison) = garrison else {
+            continue;
+        };
+        let visitor = red().find(|h| !h.enter && ends(h) == entrance);
+        out.push(Staged {
+            town: town.at,
+            garrison: garrison.at,
+            visitor: visitor.map(|h| h.at),
+            visits: visitor.is_some_and(|h| h.walk.is_empty()),
+        });
+    }
+    out
+}
+
+impl Staged {
+    /// The town's entrance, two columns left of its anchor.
+    fn entrance(self) -> Pos {
+        Pos {
+            x: u16::from(self.town[0].saturating_sub(2)),
+            y: u16::from(self.town[1]),
+            level: 0,
+        }
+    }
+
+    /// The tile the visitor walks in from: the one below the entrance.
+    fn below(self) -> Pos {
+        let entrance = self.entrance();
+        Pos {
+            y: entrance.y + 1,
+            ..entrance
+        }
+    }
+
+    /// Its heroes placed in an engine game's `setup`: the garrison hero on the entrance, the
+    /// visitor below it.
+    pub(super) fn place(self, setup: &mut GameSetup) {
+        for hero in setup.heroes.iter_mut().filter(|h| h.pos.level == 0) {
+            let on = |[x, y]: [u8; 2]| {
+                (hero.pos.x, hero.pos.y) == (u16::from(x), u16::from(y))
+            };
+            let to = if on(self.garrison) {
+                self.entrance()
+            } else if self.visitor.is_some_and(on) {
+                self.below()
+            } else {
+                continue;
+            };
+            (hero.pos.x, hero.pos.y) = (to.x, to.y);
+        }
+    }
+
+    /// Red's commands that bring them in, `view` the game's as placed, `town` the town's id: the
+    /// hero on the entrance into the garrison (TWN-ROW-002), then the visitor's step onto it.
+    pub(super) fn commands(self, view: &GameObservation, town: u16) -> Vec<GameCommand> {
+        let enter = GameCommand::Town {
+            command: TownCommand::Heroes {
+                town,
+                change: TownHeroChange::Enter {},
+            },
+        };
+        let below = self.visitor.map(|_| self.below());
+        let visitor = (view.adventure.heroes.iter()).find(|h| Some(h.pos) == below);
+        let walk = visitor.map(|hero| GameCommand::Adventure {
+            command: AdventureCommand::MoveHero {
+                hero: hero.id,
+                path: vec![self.entrance()],
+            },
+        });
+        core::iter::once(enter).chain(walk).collect()
+    }
 }
 
 /// The hero screen over the town screen: M6's screen, the hero shown and whether a command was
@@ -302,5 +412,44 @@ mod tests {
         assert_eq!(kept_experience(named), []);
         assert_eq!(of_bar([Some(1), None], Bar::Upper), Some(1));
         assert_eq!(of_bar([Some(1), None], Bar::Lower), None);
+    }
+
+    /// The staged towns of the town set's situation `name`.
+    fn staged_in(name: &str) -> Vec<Staged> {
+        let path = format!(
+            "{}/../../map/town/situations/{name}.toml",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        staged(&Situation::parse(&std::fs::read_to_string(path).unwrap()).unwrap())
+    }
+
+    #[test]
+    fn a_situations_garrison_hero_and_its_visitor() {
+        // A garrison hero written from elsewhere, the visitor on the entrance from the start.
+        let town = |garrison, visitor, visits| Staged {
+            town: [20, 20],
+            garrison,
+            visitor,
+            visits,
+        };
+        let stables = town([5, 5], Some([18, 20]), true);
+        assert_eq!(staged_in("hall-build-stables"), [stables]);
+        // The visitor walked in by the harness.
+        assert_eq!(
+            staged_in("castle-heroes"),
+            [town([5, 5], Some([18, 23]), false)]
+        );
+        // Both by play: the first into the garrison.
+        assert_eq!(
+            staged_in("castle-pair"),
+            [town([18, 23], Some([18, 24]), false)]
+        );
+        // A visitor alone, no garrison hero.
+        assert_eq!(staged_in("dungeon-visit"), []);
+        let pos = |x, y| Pos { x, y, level: 0 };
+        assert_eq!(
+            (stables.entrance(), stables.below()),
+            (pos(18, 20), pos(18, 21))
+        );
     }
 }

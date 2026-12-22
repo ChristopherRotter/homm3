@@ -3669,7 +3669,7 @@ impl<'f, 's> Hosted<'f, 's> {
                 .unwrap_or_default(),
         };
         let kingdom = &self.facts.kingdom;
-        let pixels = match self.kit.compose_hall(&self.screen, kingdom, &mut kept)? {
+        let pixels = match self.kit.compose_hall(&self.screen, (shown, kingdom), &mut kept)? {
             Some(pixels) => pixels,
             None => {
                 match self
@@ -3759,6 +3759,12 @@ impl<'f, 's> Hosted<'f, 's> {
             }
             Event::Click { down: true, .. } if boxed => Some(Input::KeyDown(Key::Return)),
             Event::Click { down: false, .. } if boxed => Some(Input::KeyUp(Key::Return)),
+            // The hall's kingdom bar's box shows at the press (E24 M7's leftovers, design-m7
+            // §7.82), its release the box's.
+            Event::Click {
+                down: true,
+                at: (x, y),
+            } if self.screen.hall_bar_at([x, y]) => Some(Input::Press([x, y])),
             // The hall, a build's show (E24 M7 T4d1), the fort's window and the guild (T5d1) take
             // every press at its release.
             Event::Click {

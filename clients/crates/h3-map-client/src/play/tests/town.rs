@@ -739,6 +739,58 @@ fn the_town_screens_own_right_presses_hold_their_boxes() {
 }
 
 #[test]
+fn a_press_on_the_halls_resource_bar_shows_its_box() {
+    // E24 M7's leftovers (`MCL-STUB-206` lifted, design-m7 §7.82): `build-visit-play`'s Fenhollow's
+    // hall: the button down on the kingdom bar's mercury shows its box at the press, the release
+    // the box's; a press and release anywhere its OK (as play's boxes over the town); the gold's
+    // area's right press a held box, no cursor; the hall under them all along.
+    with_town(BUILD_VISIT_PLAY, "hall-bar", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        click(&mut town, 500, (89, 266));
+        assert!(town.screen().hall_open().is_some());
+        let mut frame =
+            h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+        town.draw(&mut frame).unwrap();
+        let hall = frame.clone();
+        town.report();
+        town.sounds();
+        let left = |town: &mut dyn Dialog, now: u64, down: bool| {
+            let at = (130, 587);
+            town.input(&Input::Event(Event::Click { down, at }, None), now);
+        };
+        town.input(&point((130, 587)), 600);
+        left(&mut town, 600, true);
+        assert!(town.screen().popup.as_ref().is_some_and(|p| !p.held));
+        assert!(town.sounds().is_empty(), "the bar is no button");
+        town.draw(&mut frame).unwrap();
+        assert_ne!(frame.pixels, hall.pixels);
+        left(&mut town, 650, false);
+        assert!(town.screen().popup.as_ref().is_some_and(|p| !p.ok));
+        left(&mut town, 700, true);
+        assert!(town.screen().popup.as_ref().is_some_and(|p| p.ok));
+        assert_eq!(town.sounds().len(), 1);
+        left(&mut town, 750, false);
+        assert!(town.screen().popup.is_none() && town.screen().hall_open().is_some());
+        town.input(&point((480, 587)), 800);
+        town.input(&Input::Event(Event::Key(Key::RightButton), None), 800);
+        assert!(town.screen().popup.as_ref().is_some_and(|p| p.held));
+        assert!(town.hides_cursor());
+        town.input(&Input::Event(Event::KeyUp(Key::RightButton), None), 900);
+        assert!(town.screen().popup.is_none() && town.screen().hall_open().is_some());
+        assert!(!town.hides_cursor());
+        let lines = town.report();
+        assert!(!told(&lines, "not modelled"), "{lines:?}");
+        // The hall goes on: Exit's click ends it.
+        click(&mut town, 1_000, (772, 576));
+        assert!(town.screen().hall_open().is_none());
+    });
+}
+
+#[test]
 fn the_garrison_heros_portrait_opens_its_hero_screen_and_holds_its_quick_view() {
     // E24 M7 T8 (R3-1): `build-visit-play`'s Fenhollow, its visitor put into the garrison by the
     // bars' command (`TownHeroChange::Enter`): the upper portrait selected and clicked again opens
