@@ -1254,12 +1254,14 @@ impl<'r> GameSession<'r> {
                 out.push(goodbye(conn, GoodbyeReason::Left));
             }
             // A battle's: a whole game is none, nor a seat of one; nor a game in setup's (E24 M8
-            // T7b1).
+            // T7b1), a join too: one that waited behind the file its setup began with (T9, R7-1).
             ClientMessage::Join { .. }
+            | ClientMessage::JoinSetup { .. }
             | ClientMessage::SetupMaps { .. }
             | ClientMessage::SetupSelect { .. }
             | ClientMessage::SetupHeroes { .. }
-            | ClientMessage::SetupColour { .. }
+            | ClientMessage::SetupColours { .. }
+            | ClientMessage::SetupLook { .. }
             | ClientMessage::SetupSet { .. }
             | ClientMessage::SetupOptions { .. }
             | ClientMessage::SetupPanel { .. }
@@ -1292,8 +1294,7 @@ impl<'r> GameSession<'r> {
             | ClientMessage::Query { .. }
             | ClientMessage::ProposePause { .. }
             | ClientMessage::AnswerPause { .. }
-            | ClientMessage::OpenSetup { .. }
-            | ClientMessage::JoinSetup { .. } => {}
+            | ClientMessage::OpenSetup { .. } => {}
         }
     }
 

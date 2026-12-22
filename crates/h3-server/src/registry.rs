@@ -977,8 +977,8 @@ pub(crate) fn begin_setup(
         Refusal::MapCannotStart
     })?;
     let begun = (&map.offer.info, computers);
-    lock(shared).lobby.begin_setup(game, begun)?;
-    Ok(prepared.of_host(map).computers(computers))
+    let begun = lock(shared).lobby.begin_setup(game, begun)?;
+    Ok(prepared.of_host(map).computers(computers).of_setup(begun))
 }
 
 /// Binds a connection that joins the game in setup `game` (E24 M8 T7b1; its opening's message the
