@@ -675,7 +675,13 @@ pub mod wire;
 /// v156 (E12 T46, the adventure lane's, `cross-lane`; GAM-MAN-004): a specialist's upgrade away
 /// from a town, `wire::game::Manage::Upgrade` (the hero, the slot of its army, the creature the
 /// stack becomes) with its refusal `ManageReject::NoUpgrade`; its events are the town upgrade's.
-/// v157 (E24 M7 R6, the map client lane's sub-lane 2, `cross-lane`; TWN-UPG-001, TWN-VEW-008,
+/// v157 (E24 M8 T8b, the map client lane, `cross-lane` server; design-m8 §8.50, MCL-Q150 (a)): what
+/// a running game's other seats are told of a seat, all unnumbered and unrecorded as `Said`:
+/// `ServerMessage::SeatAway` (it lost its connection, the grace left before the server's computer
+/// takes its player over) and `SeatBack` (it is held again), a joiner told those away; and
+/// `ServerMessage::GameHost`, the player the host's role passed on to when the host's own was
+/// handed over or defeated.
+/// v158 (E24 M7 R6, the map client lane's sub-lane 2, `cross-lane`; TWN-UPG-001, TWN-VEW-008,
 /// TWN-EVT-004): `wire::game::TownScreen::upgrades`, the upgrades of the bars' stacks the asking
 /// player may give (`wire::game::UpgradeOffer`: exactly those `TownCommand::Upgrade` takes in its
 /// turn, each with its price and whether its treasury holds it; `h3_game::UpgradeOffer`);
@@ -683,7 +689,7 @@ pub mod wire;
 /// town's view, the owner's alone; and last in `ServerMessage::GameStartEvents` the movement and
 /// marks day 1's events' visits gave a viewer's own heroes (`AdventureEvent::MovementChanged`,
 /// `TimedMarkChanged`: the Stables'), as after a command.
-pub const PROTOCOL_VERSION: u32 = 157;
+pub const PROTOCOL_VERSION: u32 = 158;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

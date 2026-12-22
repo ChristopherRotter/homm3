@@ -3984,7 +3984,7 @@ the engine's own offer. `cross-lane` with the user's consent (2026-12-22): town,
   payable }`; no refusal, event or state changed.
 - **Where it is asked** (*the agent's call*: the town screen's facts, no query of its own):
   `town_screen` gives them as `TownScreenView::upgrades`, on the wire `TownScreen::upgrades`
-  (`wire::game::UpgradeOffer`, **protocol v157**), so play asks nothing more: the answer is asked at
+  (`wire::game::UpgradeOffer`, **protocol v158**), so play asks nothing more: the answer is asked at
   each load and after each command the screen sends (§7.56), the only things that change a bar's
   army or the treasury while it is open. The upper bar's (own town) first, then the visitor's, by
   slot, a specialist's target before the town's.
@@ -4015,7 +4015,7 @@ ai lanes' paths): what the first day's boxes needed of the counts and the marks 
 
 - **A town event's creatures** (TWN-EVT-004): `GameEvent::TownCreaturesAdded { player, town, event,
   creature, count }`, one per line, the owner's alone, after the event's builds and before the
-  view with the new counts, at every turn start and in the game's start's events (protocol v157;
+  view with the new counts, at every turn start and in the game's start's events (protocol v158;
   a fold of it changes nothing). The count is the dwelling's rise (at the bound of 32 767 what it
   left; the original's box names the event's number: they differ there alone).
 - **A day-1 Stables' mark** (TWN-STB-001): the build's turn start keeps, last, what its events'

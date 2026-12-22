@@ -354,7 +354,7 @@ pub enum GameEvent {
         event: u16,
         text: Option<String>,
     },
-    // E24 M7 R6 (v157): the creatures a town event added, one per line, before its town's view.
+    // E24 M7 R6 (v158): the creatures a town event added, one per line, before its town's view.
     TownCreaturesAdded {
         player: u8,
         town: u16,

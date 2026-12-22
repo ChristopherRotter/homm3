@@ -1,0 +1,429 @@
+//! The network scenario screen on its connection (E24 M8 T7d, `docs/epics/E24-design-m8.md` §8.47,
+//! *provisional*): the pure screen (`h3_view::shell::scenario`, a network game's) over the game in
+//! setup the Multiplayer dialog's stage 2 entered ([`Entered`]).
+//!
+//! **A pass** ([`Room::pass`], each turn of the window's loop, never waiting): what the screen asks
+//! goes to the link, what came of the server goes to the screen, and what the screen then asks (a
+//! new host's own list) goes too. The screen shows the server's state; the link paces the requests
+//! and says which are still unanswered ([`Link::settled`]).
+//!
+//! - **The host's list** is the single screen's (its maps read at the shell's start), sent as
+//!   summaries; the selected map's heroes go with the selection; its file is read as Begin sends it.
+//! - **Begin** ([`Passed::begun`]): the server seated this player, the link's seat goes to play
+//!   with the setup's names and the lines of the wait ([`Room::seat`], `super::begin`: T7e). While
+//!   the host's file goes up ([`Room::sending`]) the shell shows its loading screen.
+//! - **The end:** Back drops the room, and the connection with it; the session lost shows the
+//!   original's box, then the main menu (MCL-Q115 (b)); the game begun without this player's colour
+//!   its box, then New Game's menu.
+
+use std::fs;
+use std::path::Path;
+
+use h3_map_client::connect::Taken;
+use h3_map_client::leaving::Seats;
+use h3_map_client::setup::{
+    self as link, Event, GoodbyeReason, Link, MapSummary, Refusal, Request, SetupCause,
+    SetupChoice, SetupHeroes, SetupLook, SetupView,
+};
+use h3_ui::text::{Args, Catalogue};
+use h3_view::message::MessageBox;
+use h3_view::shell::menu::Hovers;
+use h3_view::shell::scenario::{
+    Ask, Cause, Change, ChatLook, ChatSound, ChatTexts, ListView, NAMED, NotBegun, Panel, SAID,
+    Scenario, Setup, Slot,
+};
+
+use super::Entered;
+
+/// What a pass left the window to do.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Passed {
+    /// The screen shows something new.
+    pub changed: bool,
+    /// The chat's samples to play, each unless the chat's last still plays.
+    pub sounds: Vec<ChatSound>,
+    /// The game began and this player is seated: the link holds the seat.
+    pub begun: bool,
+    /// Lines for standard error.
+    pub notes: Vec<String>,
+}
+
+/// What the screen asks, taken by the connection (a test's stand-in beside [`Link`]).
+trait Wire {
+    fn send_list(&mut self, entries: Vec<MapSummary>);
+    fn select(&mut self, entry: Option<u32>, heroes: SetupHeroes);
+    fn show_list(&mut self, look: SetupLook);
+    fn show_panel(&mut self, panel: u8);
+    fn give_colours(&mut self, colours: [Option<u8>; 8]);
+    fn set(&mut self, colour: u8, choice: SetupChoice);
+    fn set_options(&mut self, difficulty: u8, duration: u8);
+    fn say(&mut self, text: &str) -> Result<(), String>;
+    fn ping(&mut self);
+    fn begin(&mut self, file: Vec<u8>);
+}
+
+impl Wire for Link {
+    fn send_list(&mut self, entries: Vec<MapSummary>) {
+        Self::send_list(self, entries);
+    }
+    fn select(&mut self, entry: Option<u32>, heroes: SetupHeroes) {
+        Self::select(self, entry, heroes);
+    }
+    fn show_list(&mut self, look: SetupLook) {
+        Self::show_list(self, look);
+    }
+    fn show_panel(&mut self, panel: u8) {
+        Self::show_panel(self, panel);
+    }
+    fn give_colours(&mut self, colours: [Option<u8>; 8]) {
+        Self::give_colours(self, colours);
+    }
+    fn set(&mut self, colour: u8, choice: SetupChoice) {
+        Self::set(self, colour, choice);
+    }
+    fn set_options(&mut self, difficulty: u8, duration: u8) {
+        Self::set_options(self, difficulty, duration);
+    }
+    fn say(&mut self, text: &str) -> Result<(), String> {
+        Self::say(self, text)
+    }
+    fn ping(&mut self) {
+        Self::ping(self);
+    }
+    fn begin(&mut self, file: Vec<u8>) {
+        Self::begin(self, file);
+    }
+}
+
+/// What the link knows of the game in setup (a test's beside [`Link`]'s).
+#[derive(Clone, Copy)]
+struct Told<'a> {
+    view: Option<&'a SetupView>,
+    list: &'a [MapSummary],
+    listed: bool,
+    heroes: &'a SetupHeroes,
+    settled: bool,
+}
+
+impl<'a> Told<'a> {
+    fn of(link: &'a Link) -> Self {
+        Self {
+            view: link.view(),
+            list: link.list(),
+            listed: link.listed(),
+            heroes: link.heroes(),
+            settled: link.settled(),
+        }
+    }
+}
+
+/// The game in setup the network scenario screen shows, on its connection.
+#[derive(Debug)]
+pub struct Room {
+    entered: Entered,
+    /// The link is over, or its seat waits: nothing more comes.
+    over: bool,
+    /// The other slots' lines that came during the wait at Begin (MCL-Q117 (a)): play's chat opens
+    /// with them if the game begins, else the screen shows them.
+    said: Vec<(u8, String)>,
+}
+
+impl Room {
+    /// The room of the game `entered`.
+    #[must_use]
+    pub const fn new(entered: Entered) -> Self {
+        Self {
+            entered,
+            over: false,
+            said: Vec::new(),
+        }
+    }
+
+    /// The screen of the game as it is now, opened from `single` (the shell's, its maps in it);
+    /// none without the server's state or the screen's texts.
+    #[must_use]
+    pub fn open(&self, single: &Scenario, hovers: Hovers) -> Option<Scenario> {
+        let link = &self.entered.link;
+        // (The list comes as events: a guest waits until its last piece is taken.)
+        single.opened_network(hovers, setup(link.view()?, link.is_host() && link.listed()))
+    }
+
+    /// The bytes of the host's file gone and its size while the game begins (E24 M8 T7e: the
+    /// loading screen's corner window), none for a guest or outside Begin.
+    #[must_use]
+    pub fn sending(&self) -> Option<(usize, usize)> {
+        let link = &self.entered.link;
+        let begins = !self.over && link.is_host() && link.view().is_some_and(|v| v.beginning);
+        // (The file whole up: the server reads it.)
+        begins.then(|| link.uploaded().unwrap_or((1, 1)))
+    }
+
+    /// The seat of the game begun, for play, its rules compiled of `packs`, its token kept beside
+    /// the file `pins` (E24 M8 T8b); whether this machine was the setup's host.
+    #[must_use]
+    pub fn seat(mut self, packs: &Path, pins: &Path) -> Option<(Taken, bool)> {
+        let link = &mut self.entered.link;
+        let hosts = link.is_host();
+        let seats = Seats::beside(pins);
+        let seat = Taken::begun(link, &self.said, (packs, seats, &self.entered.player));
+        seat.map(|seat| (seat, hosts))
+    }
+
+    /// A turn of the window's loop: the module's docs. `install` holds the maps' files.
+    pub fn pass(&mut self, screen: &mut Scenario, install: &Path) -> Passed {
+        let mut passed = Passed::default();
+        if self.over {
+            return passed;
+        }
+        let maps = |file: &str| {
+            let path = crate::begin::map_path(install, file);
+            fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
+        };
+        asked(screen, &mut self.entered.link, &maps, &mut passed);
+        for event in self.entered.poll() {
+            let link = Told::of(&self.entered.link);
+            waited(&event, link.view, screen, &mut self.said);
+            self.over |= heard(&event, link, screen, &mut passed);
+        }
+        if !self.over {
+            asked(screen, &mut self.entered.link, &maps, &mut passed);
+        }
+        passed.sounds = screen.take_sounds();
+        passed
+    }
+}
+
+/// What `screen` asks sent on `wire`, Begin with the file `maps` reads.
+fn asked(
+    screen: &mut Scenario,
+    wire: &mut impl Wire,
+    maps: &dyn Fn(&str) -> Result<Vec<u8>, String>,
+    passed: &mut Passed,
+) {
+    for ask in screen.take_asks() {
+        if let Ask::Begin(file) = &ask {
+            match maps(file) {
+                Ok(bytes) => wire.begin(bytes),
+                Err(why) => {
+                    passed.notes.push(why);
+                    screen.not_begun(NotBegun::Other);
+                    passed.changed = true;
+                }
+            }
+        } else {
+            passed.notes.extend(send(ask, wire).err());
+        }
+    }
+}
+
+/// `ask` on `wire`, but for Begin, which goes with its file ([`asked`]).
+fn send(ask: Ask, wire: &mut impl Wire) -> Result<(), String> {
+    match ask {
+        Ask::List(entries) => wire.send_list(entries.iter().map(link::summary).collect()),
+        Ask::Select(entry, heroes) => wire.select(entry, link::heroes(&heroes)),
+        Ask::View(view) => wire.show_list(SetupLook {
+            key: view.key,
+            descending: view.descending,
+            size: view.filter,
+            top: view.top,
+        }),
+        Ask::Panel(panel) => wire.show_panel(match panel {
+            Panel::None => 0,
+            Panel::List => 1,
+            Panel::Options => 2,
+            Panel::Random => 3,
+        }),
+        Ask::Colours(colours) => wire.give_colours(colours),
+        Ask::Set(colour, change) => wire.set(
+            colour,
+            match change {
+                Change::Town(town) => SetupChoice::Town(town),
+                Change::Hero(hero) => SetupChoice::Hero(hero),
+                Change::Bonus(bonus) => SetupChoice::Bonus(link::bonus(bonus)),
+                Change::Handicap(handicap) => SetupChoice::Handicap(handicap),
+            },
+        ),
+        Ask::Options(difficulty, duration) => wire.set_options(difficulty, duration),
+        Ask::Say(line) => return wire.say(&line),
+        Ask::Ping => wire.ping(),
+        Ask::Begin(_) => {}
+    }
+    Ok(())
+}
+
+/// The lines `said` of the wait at Begin as `event` leaves them, `screen` before it and `view` the
+/// setup now: another line kept while the game begins, none once the setup goes on (the screen
+/// shows them then).
+fn waited(
+    event: &Event,
+    view: Option<&SetupView>,
+    screen: &Scenario,
+    said: &mut Vec<(u8, String)>,
+) {
+    let waits = screen.setup().is_some_and(|setup| setup.beginning);
+    match event {
+        Event::Said { slot, text, .. } if waits => said.push((*slot, text.clone())),
+        Event::State { .. } if view.is_some_and(|view| !view.beginning) => said.clear(),
+        _ => {}
+    }
+}
+
+/// `event` shown on `screen` as the link knows the game (`known`); whether nothing more comes after it.
+fn heard(event: &Event, known: Told<'_>, screen: &mut Scenario, passed: &mut Passed) -> bool {
+    let told = |cause, screen: &mut Scenario| {
+        known.view.is_some_and(|view| {
+            let setup = setup(view, known.listed);
+            screen.set_up(cause, setup, known.settled).changed
+        })
+    };
+    passed.changed |= match event {
+        // The dial and the lobby's, over before the room.
+        Event::Welcomed(_) | Event::Listed | Event::Left => false,
+        Event::Opened(_) | Event::Joined(_) | Event::Beginning => told(Cause::Changed, screen),
+        Event::State { cause, name } => {
+            let name = name.clone().unwrap_or_default();
+            let cause = match cause {
+                SetupCause::Joined { .. } => Cause::Joined(name),
+                SetupCause::Left { .. } => Cause::Left(name),
+                SetupCause::HostLeft { .. } => Cause::HostLeft(name),
+                SetupCause::Opened {} | SetupCause::Changed {} | SetupCause::Beginning {} => {
+                    Cause::Changed
+                }
+            };
+            told(cause, screen)
+        }
+        Event::List(from) => {
+            let pieces = known.list.get(*from..).unwrap_or_default();
+            let entries = pieces.iter().map(link::entry).collect();
+            screen.listing(*from, entries, known.listed).changed
+        }
+        Event::Heroes => {
+            screen.offered(link::shown_heroes(known.heroes));
+            false
+        }
+        Event::Said { name, text, .. } => screen.said(name, text).changed,
+        Event::Pinged(ms) => screen.pinged(*ms).changed,
+        Event::Refused { request, reason } => {
+            let what = request.map_or_else(|| "a request".to_owned(), |r| format!("{r:?}"));
+            passed.notes.push(format!("{what} refused: {reason:?}"));
+            match request {
+                Some(Request::Say) => false,
+                Some(Request::Begin) => screen.not_begun(not_begun(*reason)).changed,
+                _ => screen.not_taken().changed,
+            }
+        }
+        Event::Seated { game, player, .. } => {
+            let line = format!("game {game} began, seated as player {player}");
+            passed.notes.push(line);
+            passed.begun = true;
+            return true;
+        }
+        Event::Goodbye(GoodbyeReason::NoColour) => {
+            screen.late();
+            passed.changed = true;
+            return true;
+        }
+        Event::Goodbye(reason) => {
+            passed
+                .notes
+                .push(format!("the server's goodbye: {reason:?}"));
+            screen.lost();
+            passed.changed = true;
+            return true;
+        }
+        Event::Lost(why) => {
+            passed.notes.push(why.clone());
+            screen.lost();
+            passed.changed = true;
+            return true;
+        }
+    };
+    false
+}
+
+/// The server's refusal of Begin as the original's box says it.
+const fn not_begun(reason: Refusal) -> NotBegun {
+    match reason {
+        Refusal::NoSelection => NotBegun::NoMap,
+        Refusal::NoColour => NotBegun::NoColour,
+        Refusal::TooFewPlayers => NotBegun::TooFew,
+        _ => NotBegun::Other,
+    }
+}
+
+/// The server's `view` as the screen's setup, its list whole or not (`listed`).
+fn setup(view: &SetupView, listed: bool) -> Setup {
+    let slot = |slot: &Option<link::SetupSlot>| {
+        slot.as_ref().map(|s| Slot {
+            name: s.name.clone(),
+            record: link::shown_record(&s.record, s.colour),
+        })
+    };
+    Setup {
+        slots: view.slots.each_ref().map(slot),
+        host: view.host,
+        you: view.you,
+        computers: (view.computers.each_ref()).map(|record| link::shown_record(record, None)),
+        difficulty: view.difficulty,
+        duration: view.duration,
+        listed,
+        selection: view.selection,
+        view: ListView {
+            key: view.look.key,
+            descending: view.look.descending,
+            filter: view.look.size,
+            top: view.look.top,
+        },
+        panel: match view.panel {
+            1 => Panel::List,
+            2 => Panel::Options,
+            3 => Panel::Random,
+            _ => Panel::None,
+        },
+        beginning: view.beginning,
+    }
+}
+
+/// The chat's texts of `look` from the user's tables: its lines' places the screen's to fill, its
+/// boxes laid out by `boxed` (a key's text in an OK box).
+pub(crate) fn chat_texts(
+    look: &ChatLook,
+    catalogue: &Catalogue,
+    boxed: &dyn Fn(&str) -> MessageBox,
+) -> ChatTexts {
+    let text = |key: &str| catalogue.text(key, &Args::new());
+    let named = |key: &str| {
+        let line = catalogue.text(key, &Args::new().text("name", &NAMED.to_string()));
+        format!("{}{line}", text("map.clock.system"))
+    };
+    ChatTexts {
+        look: look.clone(),
+        switch: ["show", "hide"].map(|name| text(&format!("shell.scenario.chat.{name}"))),
+        waiting: text("shell.scenario.network.waiting"),
+        rereading: text("shell.scenario.network.rereading"),
+        line: catalogue.text(
+            "map.chat.line",
+            &Args::new()
+                .text("name", &NAMED.to_string())
+                .text("text", &SAID.to_string()),
+        ),
+        joined: named("shell.scenario.network.joined"),
+        left: named("shell.scenario.network.left"),
+        new_host: named("shell.scenario.network.new-host"),
+        now_host: named("shell.scenario.network.now-host"),
+        ping_word: text("map.chat.ping-word"),
+        // (Its number the screen's to fill.)
+        ping: catalogue
+            .text("map.chat.ping", &Args::new().number("ms", PLACE))
+            .replace(&PLACE.to_string(), &SAID.to_string()),
+        lost: Some(boxed("shell.scenario.network.lost")),
+        late: Some(boxed("shell.scenario.network.late")),
+        refused: Some(boxed("shell.stub.play-refused")),
+    }
+}
+
+/// A number no text of a ping holds, in its milliseconds' place.
+const PLACE: i64 = 987_654_321;
+
+#[cfg(test)]
+mod tests;

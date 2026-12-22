@@ -47,6 +47,9 @@ pub(crate) struct Plan<'p> {
     pub(crate) steps: Vec<(u32, Node)>,
     /// What its end does.
     pub(crate) end: PlanEnd<'p>,
+    /// Whether only the original computer's own rules take it
+    /// ([`AdventureState::plan_of_a_computer`]).
+    pub(crate) computers: bool,
 }
 
 /// What a move's end does (F5): decided by the plan, applied by [`AdventureState::end_move`].
@@ -372,6 +375,8 @@ pub struct MovePoints {
     steps: Vec<(u32, bool)>,
     /// Whether an event that fires or the compromise's cut ends it, on its last step's tile.
     short: bool,
+    /// Whether every other player is refused it.
+    computers: bool,
 }
 
 impl MovePoints {
@@ -401,6 +406,13 @@ impl MovePoints {
     /// Whether an event that fires on its last step's tile, or the compromise's cut, ends it there.
     pub const fn cut_short(&self) -> bool {
         self.short
+    }
+
+    /// Whether the rules every player moves by refuse it, and only what they give the original's
+    /// computer takes it (E12 T38, T47): into the fog (ADV-MOV-015) or over the water an object is
+    /// entered from or a monster stands on (ADV-MOV-009).
+    pub const fn is_a_computer_s_alone(&self) -> bool {
+        self.computers
     }
 }
 
@@ -473,6 +485,7 @@ impl AdventureState {
                 .map(|&(left, node)| (left, node == Node::Stop))
                 .collect(),
             short: matches!(plan.end, PlanEnd::Event(_) | PlanEnd::Cut(_)),
+            computers: plan.computers,
         })
     }
 

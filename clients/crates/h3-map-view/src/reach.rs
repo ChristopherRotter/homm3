@@ -128,6 +128,7 @@ impl Reach {
             let cost = moves.points.saturating_sub(left - 1);
             reach.costs.insert((i32::from(to.x), i32::from(to.y)), cost);
         }
+        // stub: MCL-STUB-55 (a monster's own tile, reached through a tile it guards)
         let guarded = moves.guarded_tiles().into_iter();
         reach.guarded = guarded.map(|t| (i32::from(t.x), i32::from(t.y))).collect();
         Some(reach)
@@ -242,6 +243,12 @@ pub struct Hosted {
     /// The answers to them the host played (E24 M8 T6c: [`crate::timeline::Loop::add_hidden_answer`]),
     /// each by its battle and the question's place among its battle's.
     pub hidden_answers: Vec<(u32, usize)>,
+    /// The boxes the host told over the map, in order (E24 M8 T8b, design-m8 §8.50:
+    /// [`crate::timeline::Loop::say_box`]).
+    pub boxes: Vec<timeline::HostBox>,
+    /// The last town's warnings of the viewer's End Turns, each by the millisecond the turn's
+    /// change asked the host at (E24 M8 T8b: [`crate::timeline::Loop::warn_turns`]).
+    pub warnings: Vec<(u32, Arc<MessageBox>)>,
     /// What the host told of the map in the viewer's own turns that no walk, answer or cast shows
     /// (E24 M8 T9, the review's R3-1: [`crate::timeline::Loop::learn`]), each at its millisecond.
     pub learnt: Vec<(u32, timeline::Sighted)>,

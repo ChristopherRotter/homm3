@@ -808,7 +808,7 @@ impl Upgrade {
 
 /// The Upgrade the creature dialog of stack `at` on a town's bar offers (E24 M7 T6d3, design-m7
 /// §7.53; since R6, §7.85, the engine's own offer): of `offers`, the town screen's
-/// (`GameQuery::TownScreen`'s `upgrades`, protocol v157: every upgrade of the bars' stacks that
+/// (`GameQuery::TownScreen`'s `upgrades`, protocol v158: every upgrade of the bars' stacks that
 /// `TownCommand::Upgrade` takes, with its price and whether the viewer's treasury holds it), the
 /// first of the stack in `army` (the upper bar's or the visitor's): a specialist's target (Gelu's,
 /// Dracon's) before the town's, as the original's town screen, which passes the row's hero

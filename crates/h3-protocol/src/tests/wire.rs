@@ -1278,7 +1278,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     event: 0,
                     text: Some("A gift".into()),
                 },
-                // E24 M7 R6 (v157): its creatures.
+                // E24 M7 R6 (v158): its creatures.
                 game::GameEvent::TownCreaturesAdded {
                     player: 0,
                     town: 1,
@@ -1466,7 +1466,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     share_bp: 5_000,
                     legion: vec![5, 0, 0, 0, 0, 0, 0],
                     dwellings: vec![1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-                    // E24 M7 R6 (v157): an upgrade of each bar, one past the treasury.
+                    // E24 M7 R6 (v158): an upgrade of each bar, one past the treasury.
                     upgrades: vec![
                         game::UpgradeOffer {
                             army: game::TownArmy::Garrison {},
@@ -1639,6 +1639,18 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             whisper: true,
             text: "Ally?".to_string(),
         },
+        // E24 M8 T8b (v157): a seat away with its grace left and without one, one back, the
+        // host's role passed on.
+        ServerMessage::SeatAway {
+            player: 1,
+            grace_ms: Some(300_000),
+        },
+        ServerMessage::SeatAway {
+            player: 2,
+            grace_ms: None,
+        },
+        ServerMessage::SeatBack { player: 1 },
+        ServerMessage::GameHost { player: 1 },
         // E24 M8 T6c (v148): Auto Combat's question in reply to a request, a hidden battle's
         // own, and the offer.
         ServerMessage::GameAsked {
@@ -1813,6 +1825,29 @@ fn the_json_is_serdes_default_enum_form() {
         })
         .unwrap(),
         r#"{"Said":{"from":1,"whisper":true,"text":"hi"}}"#
+    );
+    // E24 M8 T8b (v157): the seats' presence and the host's role.
+    let told = [
+        ServerMessage::SeatAway {
+            player: 1,
+            grace_ms: Some(300_000),
+        },
+        ServerMessage::SeatAway {
+            player: 1,
+            grace_ms: None,
+        },
+        ServerMessage::SeatBack { player: 1 },
+        ServerMessage::GameHost { player: 2 },
+    ]
+    .map(|message| serde_json::to_string(&message).unwrap());
+    assert_eq!(
+        told,
+        [
+            r#"{"SeatAway":{"player":1,"grace_ms":300000}}"#,
+            r#"{"SeatAway":{"player":1,"grace_ms":null}}"#,
+            r#"{"SeatBack":{"player":1}}"#,
+            r#"{"GameHost":{"player":2}}"#,
+        ]
     );
     // E24 M8 T6c (v148): Auto Combat over the wire.
     assert_eq!(

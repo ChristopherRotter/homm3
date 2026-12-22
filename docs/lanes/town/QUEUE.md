@@ -51,7 +51,7 @@ where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.
 
 - 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
   consent; **the ask of 2026-12-16 here answered; built in your paths, for your review, nothing to
-  do**): design-m7 §7.85, §7.86, **protocol v157**. In your paths: `h3-game`'s `town/upgrade.rs`
+  do**): design-m7 §7.85, §7.86, **protocol v158**. In your paths: `h3-game`'s `town/upgrade.rs`
   (the command and the town screen's offers one derivation: `row`, `offers`, `offered`, the public
   `UpgradeOffer`), `town/screen.rs` (`TownScreenView::upgrades`, no longer `Copy`),
   `town/events.rs` (each line's creatures told, `GameEvent::TownCreaturesAdded`, before the town's
