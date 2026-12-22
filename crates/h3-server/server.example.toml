@@ -116,8 +116,9 @@ bots = ["defender"]            # the server's random bot plays the defender
 # computer = "fair"                  # optional: who plays its unowned armies: or "all-seeing"
 # turn_minutes = 4                   # optional: 1 2 4 6 8 10 15 20 25 30; unlimited by default
 # level_up_ms = 60000                # optional: a level-up holds the game this long (0: no end)
-# battle_ms = 180000                 # optional: each side's time in a battle between two players,
-# battle_increment_ms = 10000        # and what it gains after each command there
+# battle_ms = 180000                 # optional, for ranked games: each side's time in a battle
+#                                    # between two players under a limited turn; no limit without
+# battle_increment_ms = 10000        # and what it gains after each command there (10 s by default)
 
 # A ranked game configuration: its pool on one ruleset, Glicko-2 ratings in
 # <data>/ladders/arena.log, a new season when its content changes. Logged-in players queue for it

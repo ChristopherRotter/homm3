@@ -4,7 +4,7 @@
 //! none of it: its lost machine never comes back.
 //!
 //! - **A battle open** ([`Session::open_battle`]): the map has no walk of its to hand it over at, so
-//!   it is hosted first, as the map's hand-over hosts one (`super::serving`), and the view opens
+//!   it is hosted first, as the map's hand-over hosts one ([`super::talk`]), and the view opens
 //!   after it. A hidden one (Quick Combat) shows nothing: its question is answered with its Cancel,
 //!   and its end waited for, the window pumped meanwhile.
 //! - **A decision open** (stub: `MCL-STUB-58`): no box asks one the view did not see open, and
@@ -13,17 +13,17 @@
 
 use std::path::Path;
 
-use h3_assets::wav::Pcm;
 use h3_battle_client::audio::HostSound;
 use h3_battle_client::folder;
 use h3_battle_client::game_seat::GameSeat;
-use h3_map_view::clock::DuelWarnings;
+use h3_map_view::clock::ClockArt;
 use h3_map_view::notice;
 use h3_protocol::wire::game::Decision;
 use h3_sdl::{Event, Window};
 
-use super::{Options, POLL_MS, Session, host_ms, serving};
-use crate::battles::{self, Battles};
+use super::talk::{self, Talk};
+use super::{Options, POLL_MS, Session, host_ms};
+use crate::battles::{self, Battles, Samples};
 use crate::play::End;
 use crate::sounds;
 
@@ -97,12 +97,13 @@ fn fought(
     let archive_bytes = crate::files::read_archives(&options.install)?;
     let archives = crate::files::parse_archives(&archive_bytes)?;
     let texts = crate::texts::catalogue(&options.install, &options.map, &archives)?;
-    // The warnings' sample, as the map's library decodes it.
-    let warning = match sound {
-        Some(_) => sample(&options.install, &tables.map.clock.sound)
+    // The chat's sounds, as the map's library decodes them.
+    let art = &tables.map.clock;
+    let samples = match sound {
+        Some(_) => samples(&options.install, art, lines)
             .map_err(|why| lines.push(format!("sound: {why}; not played")))
-            .ok(),
-        None => None,
+            .unwrap_or_default(),
+        None => Samples::new(),
     };
     let seat = s.battle(host_ms(win), battle).ok_or_else(|| {
         format!("the battle open as the view opens is not held (the record's events {battle})")
@@ -113,18 +114,24 @@ fn fought(
         drawn_cursor: options.drawn_cursor,
         stop_ns,
     };
-    let mut duel: Option<DuelWarnings> = None;
-    let mut serve = |seat: &mut GameSeat, now: u64| serving(s, &texts, &mut duel, (seat, now));
+    // The chat the view before left, over the battlefield (E24 M8, design-m8 §8.55), and back to
+    // the view that opens after it.
+    let began = host_ms(win);
+    let kept = s.chat(began);
+    let mut talk = Talk::new(s, (&texts, art, &samples), (&kept, 0), began);
+    let mut serve = |seat: &mut GameSeat, now: u64, sent| talk.pass(s, (seat, now), sent);
     let (lent, shown) = battles::host_game(
         win,
         &mut list,
         (seat, None),
         &mut serve,
         (sound.take(), run),
-        warning.as_ref(),
+        &samples,
         lines,
     )?;
     *sound = lent;
+    let now = host_ms(win);
+    s.keep_chat(talk.left(now), 0, now);
     let closed = shown.outcome.as_ref();
     lines.push(format!(
         "the battle hosted before the view, {} frames shown, {}",
@@ -137,12 +144,17 @@ fn fought(
     Ok((shown.outcome.is_none() && !shown.left).then_some(End::MainMenu))
 }
 
-/// The sample `name` of the installation at `install`, decoded.
-fn sample(install: &Path, name: &str) -> Result<Pcm, String> {
+/// The chat's sounds (`art`'s) of the installation at `install`, decoded; one it lacks a line in
+/// `lines`.
+fn samples(install: &Path, art: &ClockArt, lines: &mut Vec<String>) -> Result<Samples, String> {
     let bytes = sounds::read_archives(install)?;
     let archives = sounds::parse_archives(&bytes)?;
-    sounds::decode(&archives, &sounds::stem(name))
-        .ok_or_else(|| format!("{name}: not in the sound archives"))?
+    Ok(talk::samples(art, |name| {
+        sounds::decode(&archives, &sounds::stem(name))
+            .unwrap_or_else(|| Err(format!("{name}: not in the sound archives")))
+            .map_err(|why| lines.push(format!("sound: {why}; not played")))
+            .ok()
+    }))
 }
 
 /// The hidden battle waited for until its end, its question answered with its Cancel; how play

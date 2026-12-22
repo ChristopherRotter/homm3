@@ -1,6 +1,7 @@
 use alloc::string::ToString;
 use alloc::vec::Vec;
 
+use h3_ui::edit::Caret;
 use h3_ui::keys::{Command as _, Window};
 
 use super::*;

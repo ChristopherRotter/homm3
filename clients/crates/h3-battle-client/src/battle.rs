@@ -925,8 +925,9 @@ pub struct Battle<'g> {
     boxes_open: Option<[bool; 5]>,
     /// The log scrolled (each at a time, by entries).
     scrolls: Vec<(u32, i64)>,
-    /// The lines the host wrote into the log, each at its time (E24 M8 T6b2: [`Battle::host_line`]).
-    host_lines: Vec<(u32, String)>,
+    /// The host's chat over the battlefield, as it stands now whatever the battle's time (E24 M8,
+    /// design-m8 §8.55; none of a host without one: nothing drawn).
+    pub chat: h3_view::battle_chat::Shown,
     /// The panel's button pressed (the mouse's or a hotkey's).
     pub pressed: Option<u16>,
     /// The hero's spell book open over the battle, when it opened and its hero's player's colour
@@ -1296,7 +1297,7 @@ impl<'g> Battle<'g> {
             boxes: Vec::new(),
             boxes_open: None,
             scrolls: Vec::new(),
-            host_lines: Vec::new(),
+            chat: h3_view::battle_chat::Shown::default(),
             pressed: None,
             book: None,
             book_memory: h3_view::book::Memory::default(),
@@ -2354,39 +2355,17 @@ impl<'g> Battle<'g> {
                 Bugs::Fixed,
             );
         };
-        if self.inputs.is_empty() && self.scrolls.is_empty() && self.host_lines.is_empty() {
+        if self.inputs.is_empty() && self.scrolls.is_empty() {
             let timeline = self.played.timeline();
             return writer.panels(&self.record, (&timeline.log, &timeline.controllers));
         }
-        // The scrolls after the log's entries at their time, then the host's lines (E24 M8
-        // T6b2).
-        let mut logged = if self.inputs.is_empty() && self.scrolls.is_empty() {
-            self.played.timeline().log.clone()
-        } else {
-            self.shown.log.clone()
-        };
+        // The scrolls after the log's entries at their time.
+        let mut logged = self.shown.log.clone();
         for &(at, by) in &self.scrolls {
             let i = logged.partition_point(|(t, _)| *t <= at);
             logged.insert(i, (at, Logged::Scroll(by)));
         }
-        for (at, line) in &self.host_lines {
-            let i = logged.partition_point(|(t, _)| t <= at);
-            logged.insert(i, (*at, Logged::Line(line.clone())));
-        }
         writer.panels(&self.record, (&logged, &self.played.timeline().controllers))
-    }
-
-    /// A line the host writes into the log at `at` (E24 M8 T6b2, the map client lane's request,
-    /// *provisional*: a network battle's chess clock's warnings; the original's battle writes
-    /// none): an entry from then on, as the battle's own lines are, the panel made again.
-    ///
-    /// # Errors
-    /// The panel's.
-    pub fn host_line(&mut self, at: u32, line: &str) -> Result<(), String> {
-        let i = self.host_lines.partition_point(|(t, _)| *t <= at);
-        self.host_lines.insert(i, (at, line.to_owned()));
-        self.panels = self.panel()?;
-        Ok(())
     }
 
     /// The cursor at `t`: the stats dialog's or the spell book's once it set one (E17 M5 T3a, M6
@@ -3835,6 +3814,10 @@ impl<'g> Battle<'g> {
                 self.pressed,
             ));
         }
+        // The host's chat (E24 M8, design-m8 §8.55): the edit over the log while a line is typed,
+        // the lines over the battlefield (0x494AAC, before the army info windows).
+        list.extend(self.chat.edit(&layout.chat));
+        list.extend(self.chat.lines(&layout.chat));
         // The army info windows the mouse shows (E17 M6 T4b2b1, design §12.15): each
         // `battle_redraw` draws the shown ones again while Creature Info's level is not 0, each
         // filled by the battle of the turn that showed it (the stacks' since T4b2b2).
@@ -4739,26 +4722,31 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_host_s_line_enters_the_log_at_its_time() {
-        // E24 M8 T6b2 (the map client lane's request): a line the host writes (a network battle's
-        // clock warning) is an entry of the log's item from its time on, after the battle's own
-        // lines then; none before.
+    fn the_chat_s_lines_lie_over_the_field_under_the_army_windows() {
+        // E24 M8 (design-m8 §8.55): the host's chat lines after the panel's draws, whatever the
+        // battle's time and the log; the edit over the log while a line is typed.
         let Some(source) = staged("book.toml", [true, false]) else {
             return;
         };
         let ground = Ground::load(&source).unwrap();
         let mut battle = Battle::new(&ground).unwrap();
-        battle.grow(0).unwrap();
-        let at = battle.played.timeline().end;
-        let before = battle.panels.text(at + 100).to_owned();
-        battle.host_line(at + 100, "<SYS>: 9 left").unwrap();
-        battle.host_line(at + 50, "<SYS>: 10 left").unwrap();
-        assert_eq!(battle.panels.text(at + 49), before);
-        assert!(battle.panels.text(at + 50).ends_with("<SYS>: 10 left"));
-        assert_eq!(
-            battle.panels.text(at + 100),
-            "<SYS>: 10 left\n<SYS>: 9 left"
+        let bare = battle.list_at(0).unwrap();
+        battle.chat.lines = vec!["<SYS>: 9 left".into(), "Bob: hi".into()];
+        let chat = &ground.layout.chat;
+        let lines = battle.chat.lines(chat).unwrap();
+        let shown = battle.list_at(0).unwrap();
+        assert_eq!(shown.len(), bare.len() + 1);
+        assert_eq!(shown[..bare.len()], bare);
+        assert_eq!(shown.last(), Some(&lines));
+        battle.chat.edit.key(h3_ui::chat::ChatKey::Open);
+        let typing = battle.list_at(0).unwrap();
+        assert_eq!(typing[bare.len()..bare.len() + 2], battle.chat.edit(chat));
+        // It draws: the frame differs from the bare one's over the lines' box and the log.
+        let (with, without) = (
+            battle.compose(0, &typing).unwrap(),
+            battle.compose(0, &bare).unwrap(),
         );
+        assert_ne!(battle.widen(&with), battle.widen(&without));
     }
 
     #[test]

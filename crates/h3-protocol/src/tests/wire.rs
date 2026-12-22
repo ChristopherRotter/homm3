@@ -597,7 +597,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 clock: OfferClock {
                     turn_ms: Some(60_000),
                     level_up_ms: Some(60_000),
-                    battle_ms: 180_000,
+                    battle_ms: Some(180_000),
                     increment_ms: 10_000,
                 },
             }],
@@ -616,7 +616,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 clock: OfferClock {
                     turn_ms: None,
                     level_up_ms: None,
-                    battle_ms: 180_000,
+                    battle_ms: Some(180_000),
                     increment_ms: 10_000,
                 },
             }],
@@ -626,8 +626,8 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 clock: OfferClock {
                     turn_ms: None,
                     level_up_ms: None,
-                    battle_ms: 180_000,
-                    increment_ms: 10_000,
+                    battle_ms: None,
+                    increment_ms: 0,
                 },
                 phase: Phase::Running,
                 open: vec![1],

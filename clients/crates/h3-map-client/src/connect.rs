@@ -162,7 +162,8 @@ impl Options {
     /// [--lose <day>] [--record <file>] [--quick-combat <day>] [--resign <day>] [--leave <day>]
     /// [--seats <file>]
     /// [--window [--install <dir>] [--map <dir>] [--keys <file>] [--scale <n>] [--mute] [--bugs
-    /// fixed|original] [--check <s> | --measure <s>] [--drawn-cursor] [--pressed]]`.
+    /// fixed|original] [--check <s> | --measure <s>] [--drawn-cursor] [--pressed] [--cues
+    /// <file>]]`.
     ///
     /// # Errors
     /// A flag unknown or without its value, a bad number, no address, no game or two, no player;
@@ -174,6 +175,7 @@ impl Options {
         let (mut mute, mut bugs, mut run, mut drawn_cursor, mut windowed) =
             (false, Bugs::Fixed, None, false, false);
         let (mut pressed, mut quick_combat, mut lose, mut drop_battle) = (false, None, None, None);
+        let mut cues = None;
         let (mut address, mut upload, mut rules, mut offer, mut game) =
             (None, None, None, None, None);
         let (mut player, mut token, mut name, mut pins, mut packs, mut days) =
@@ -234,6 +236,7 @@ impl Options {
                 "--mute" => mute = true,
                 "--drawn-cursor" => drawn_cursor = true,
                 "--pressed" => pressed = true,
+                "--cues" => cues = Some(PathBuf::from(value()?)),
                 "--bugs" => {
                     bugs = match value()?.as_str() {
                         "fixed" => Bugs::Fixed,
@@ -281,6 +284,7 @@ impl Options {
         };
         windowed |= install.is_some() || folder.is_some() || keys.is_some() || scale.is_some();
         windowed |= mute || drawn_cursor || run.is_some() || bugs != Bugs::Fixed;
+        windowed |= cues.is_some();
         if pressed && run.is_none() {
             return Err("connect: --pressed needs --check or --measure".into());
         }
@@ -305,6 +309,7 @@ impl Options {
             run,
             drawn_cursor,
             pressed,
+            cues,
             fade_in: false,
         });
         let pins = folder::settled(pins, folder::PINS)?;
@@ -556,7 +561,7 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
     // What the seat heard of the others' chat (E24 M8 T5c3: the runner's expectation on what a
     // headless seat saw of a window's), the lines read by the record's check among them.
     tell_heard(online.host().heard(), lines);
-    leaving::closing(&online, None, &seats, lines);
+    leaving::closing(&online, (None, true), &seats, lines);
     if let Some(path) = &options.record {
         writes::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
     }

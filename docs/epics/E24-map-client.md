@@ -1146,9 +1146,10 @@ Q147, Q152, Q167, Q168, Q171, Q172 and Q177 on 2026-12-22 (`QUESTIONS-ANSWERED.m
 13. **[LOOK] A screen left open as your own time runs out** (T9's R4-4; §8.33): it stays open, its
     commands refused, the expiry's box only at its close; the original closes it at once. M6's closure
     fixes it for every screen (`map-client/e24-m6-t8-host`). *Recommended:* the hand test after its merge.
-14. **Battle clocks as warnings** (T6b2, your choice; the original has none; §8.37): in the battle's log,
-    your own side's only, by the turn timer's schedule from 3 minutes, again after an increment
-    lifted it; one line of our words at the end.
+14. **Battle clocks as warnings** (T6b2; the original has none; §8.37, §8.55): since the second hand test no
+    limit unless the server sets one; then in the chat over the battlefield, your own side's only, by
+    the turn timer's schedule, again after an increment lifted it; one line of our words at the end.
+    A host's own choice of a limit: MCL-Q190.
 15. **A level-up's own 60 s** (T6b3; §8.38): warned of by the turn's words, seen once the dialog closed; at
     the end it closes with the server's choice and no box. The wait for another's level-up is built
     from a reading, its creature another each time (MCL-Q109 (a)). The setup has no place to set or
@@ -1211,8 +1212,8 @@ Q147, Q152, Q167, Q168, Q171, Q172 and Q177 on 2026-12-22 (`QUESTIONS-ANSWERED.m
     already over on the server is still played to you.
 30. **Auto Combat over a server** (T6c; §8.39): the surrender offer's time running out retreats; its question
     may come once more after a server's restart; off between two humans, as the original's.
-31. **Quick Combat** (T6c; §8.39): the result window's clip is missing (`MCL-STUB-41`: worth building
-    later), a hot seat's record lacks the question (`MCL-STUB-40`), the arrow under its boxes.
+31. **Quick Combat** (T6c; §8.39; the result window's clip since §8.54): a hot seat's record lacks the
+    question (`MCL-STUB-40`), the arrow under its boxes.
 32. **Two sounds open since M5:** every battle starts with the same sound and track (*recommended*
     MCL-Q96 (a), varied); a track asked for as the window loses the focus still comes (MCL-Q95 (a)).
 

@@ -93,6 +93,9 @@ server's parts told in their inboxes; the sizes are estimates):
 - Item 10 of the list, an ally's meeting shown on both machines, is **sub1's** (`map-client/e24-m6-t9-network`,
   with the message on sent resources). Item 38 (seated anew, the kept town and hero) **stays ours**: a slip of the
   original (the user, the same message).
+19. **System Options' effects on the map** (found by the sound's fixer, 2026-12-22; the inbox's notes of 2026-11-12 and
+    E27 M5): Walk Speed, Computer Walk Speed and Blackout Computer, Window Scroll Speed, Show Route, Move Reminder
+    and Town Outlines are set and kept, and change nothing in play. *Medium, the client's alone.*
 - Never compared: the audit's table (d) for M8; the kit `m8-net` settles most.
 
 ### E24 M8 T9 — the closure (left: the user's part)
@@ -103,7 +106,7 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
 - **The user reads M8's review list** (the epic's "Review lists": 44 items, ten marked) and answers the
   questions it names; what changes is cut with the user.
 - **The hand tests** on the user's PC: the kit `m8a` (two windows on a local server from the main
-  menu, the milestone's exit) and `m8-net` (two originals: 31 shots, against which T7c's to T7e's
+  menu, the milestone's exit) **played to its end 2026-12-22** (the log), a second look at its fixes left; and `m8-net` (two originals: 31 shots, against which T7c's to T7e's
   screens are then compared).
 - **R4-4** (what is open as the viewer's own time runs out) with the sub-lane sub1's `f8b1e8bba` (the
   inbox); its look in the hand test after that merge.

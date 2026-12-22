@@ -557,8 +557,8 @@ fn games(shared: &Shared, seq: u32) -> ServerMessage {
     let clock = OfferClock {
         turn_ms: clock.turn_ms.map(|ms| u32::try_from(ms).unwrap()),
         level_up_ms: clock.level_up_ms.map(|ms| u32::try_from(ms).unwrap()),
-        battle_ms: u32::try_from(clock.battle.base_ms).unwrap(),
-        increment_ms: u32::try_from(clock.battle.increment_ms).unwrap(),
+        battle_ms: (clock.battle).map(|b| u32::try_from(b.base_ms).unwrap()),
+        increment_ms: (clock.battle).map_or(0, |b| u32::try_from(b.increment_ms).unwrap()),
     };
     let packs = vec![PackRef {
         id: "base".to_owned(),
@@ -1178,7 +1178,7 @@ fn a_seat_reads_its_game_s_clock_from_the_lobby() {
         (red.turn_ms(), blue.turn_ms()),
         (Some(60_000), Some(60_000))
     );
-    assert_eq!(red.clock().map(|c| c.battle_ms), Some(180_000));
+    assert_eq!(red.clock().map(|c| c.battle_ms), Some(None));
     let seat = online.seat(PlayerId::new(0)).unwrap();
     let turn = seat.clock.and_then(|c| c.turn);
     assert_eq!(turn.map(|t| (t.left_ms, t.running)), Some((60_000, true)));
@@ -1193,8 +1193,8 @@ fn the_ask_s_clock_is_the_rules_the_offer_s_or_the_game_s() {
     let clock = |turn: u32| OfferClock {
         turn_ms: Some(turn),
         level_up_ms: None,
-        battle_ms: 180_000,
-        increment_ms: 10_000,
+        battle_ms: None,
+        increment_ms: 0,
     };
     let ServerMessage::Games {
         mut maps,

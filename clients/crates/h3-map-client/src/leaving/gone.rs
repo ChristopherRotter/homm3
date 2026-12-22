@@ -1,7 +1,9 @@
 //! A server's seat gone for good (E24 M8 T8b, `docs/epics/E24-design-m8.md` §8.50 step b5,
 //! *provisional*): why, in a box over play's last frame, whatever showed then (the map, a battle, a
 //! town), and then the main menu: never the program's end (MCL-Q115 (b)). The box laid out and
-//! drawn from the installation's files read anew: play's own are gone with its view.
+//! drawn from the installation's files read anew: play's own are gone with its view, and the mouse
+//! may be hidden as it left it (a walk, another player's turn): the box shows its arrow, as any
+//! message box does (`message_box_build` 0x4F749D; E24 M8, design-m8 §8.54).
 
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::FORMAT;
@@ -9,6 +11,7 @@ use h3_map_view::scene::{Draw, Scene};
 use h3_protocol::wire::Refusal;
 use h3_render::screen::{Screen, Widening};
 use h3_sdl::{Event, Key, Window};
+use h3_ui::cursor::Cursor;
 use h3_ui::message::{self, Key as BoxKey, Open, Outcome, Style};
 use h3_ui::text::{Args, Catalogue};
 
@@ -16,7 +19,7 @@ use crate::army_play::decode;
 use crate::files;
 use crate::play::End;
 use crate::remote::Gone;
-use crate::window::Options;
+use crate::window::{Options, cursor_image};
 
 /// How long the box shows in an unattended run, ns (the original's boxes of a player gone: 15 s,
 /// §8.49).
@@ -77,6 +80,15 @@ pub(crate) fn told(
     for name in batch::names(&scene) {
         decode(&mut batch, &archives, &name)?;
     }
+    let art = &layout.cursor;
+    decode(&mut batch, &archives, &art.default_def)?;
+    let hot = art.default_hot.map(|v| u32::try_from(v).unwrap_or(0));
+    let arrow = (batch.sprite(&art.default_def.to_ascii_uppercase()))
+        .and_then(|sprite| Cursor::read(sprite, 0, (hot[0], hot[1]), FORMAT))
+        .ok_or_else(|| format!("{}: no arrow", art.default_def))?;
+    // In the frame where the window makes none.
+    let drawn = options.drawn_cursor
+        || (window.set_cursor(Some(cursor_image(arrow.image(FORMAT))))).is_err();
     let [width, height] = layout.frame;
     let mut under = Screen::new(width, height, FORMAT).ok_or("no screen")?;
     if window.shown().len() == under.pixels().len() {
@@ -101,10 +113,14 @@ pub(crate) fn told(
             for draw in shown.dialog.draws(&shown.shown, players) {
                 h3_ui::paint::draw(&mut screen, &draw, &batch, options.bugs)?;
             }
+            if let (true, Some((x, y))) = (drawn, window.pointer()) {
+                arrow.draw(&mut screen, x, y);
+            }
             widening.widen(&screen, &mut frame);
             window.present(&frame)?;
         }
         for event in window.wait(WAIT_MS) {
+            dirty |= drawn && matches!(event, Event::Pointer(_));
             let outcome = match event {
                 Event::Quit => return Ok(End::Quit),
                 Event::Redraw => Outcome::Changed,
