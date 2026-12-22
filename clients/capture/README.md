@@ -2402,7 +2402,8 @@ Since E24 M7 T7c1 (design-m7 §7.59) a sequence's `build_visit` (the same entrie
 visit's boxes and level-ups a build from the hall shows (`town_build_effects` inside the build's
 show: the garrison hero's, then the visitor's; the recording's own come by themselves): ours
 shows them over the show's first draw, the dissolve from the last one's close; the replay gives
-them at its `Ask::Build` without `--engine` (its engine game holds no garrison hero), its
+them at its `Ask::Build` without `--engine` (its engine game holds no garrison hero; with it
+play's, from the build's events, since E24 M7's leftovers, design-m7 §7.83), its
 level-ups' offers the kept dialogs' after the opening's, and keeps the bars shown before the build
 (`TownShown::keep_bars`). `hall-build-scholars` and `hall-build-stables` hold one.
 

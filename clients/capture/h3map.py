@@ -4236,6 +4236,7 @@ TOWN_KEYS = ("Up", "Down", "space", "Return", "Escape")
 # at the staging (`town_tavern_offers`: a town's Tavern shows ours').
 TOWN_SEQUENCE_KEYS = {"id", "situation", "town", "ms", "why", "inputs", "outlines", "every",
                       "music", "drawn", "visit", "build_visit", "refused", "seed", "generator",
+                      "engine_seed",
                       "engine", "tavern"}
 TOWN_SEQUENCE_LIMIT = 20_000
 # Every millisecond's screen is dumped until the opening is over (the fades change the screen
@@ -4259,7 +4260,9 @@ def town_sequence_inputs(entry):
     (T2c1) true or false, false for a sequence ours does not draw yet (`drawn` passes it by);
     `seed` (E24 M7 T5b) the new game's, a whole number (the fort's creatures' draws); `generator`
     (E24 M7 T5c2) ours alone, the original's generator's state at the fort's window (searched from
-    its recorded draws: design §7.34), below 2**32, passed by here; `engine` (E24 M7 T8) ours
+    its recorded draws: design §7.34), below 2**32, passed by here; `engine_seed` (E24 M7's
+    leftovers) ours alone, the engine game's seed with `--engine` (searched from the recorded
+    level-ups' draws: design-m7 §7.83), a whole number, passed by here; `engine` (E24 M7 T8) ours
     alone, why play's replay is known not to be the original's (`played_town_reasons`), passed by
     here; each input one of TOWN_INPUTS at a
     millisecond from 1 to `ms`, in order of time, a key one of TOWN_KEYS released only once
@@ -4287,6 +4290,10 @@ def town_sequence_inputs(entry):
     if not (isinstance(generator, int) and not isinstance(generator, bool)
             and 0 <= generator < 2 ** 32):
         raise ValueError(f"{name}: `generator` is a whole number below 2**32: {generator!r}")
+    engine_seed = entry.get("engine_seed", 0)
+    if not (isinstance(engine_seed, int) and not isinstance(engine_seed, bool)
+            and 0 <= engine_seed < 2 ** 63):
+        raise ValueError(f"{name}: `engine_seed` is a whole number: {engine_seed!r}")
     for span in entry.get("every", []):
         if not (isinstance(span, list) and len(span) == 2
                 and all(isinstance(v, int) and not isinstance(v, bool) for v in span)

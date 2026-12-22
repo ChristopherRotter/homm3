@@ -2583,12 +2583,12 @@ impl<'f, 's> Hosted<'f, 's> {
             .and_then(|view| Bars::of(view, facts, place))
             .map_or([None, None], |bars| [None, bars.heroes[1]]);
         // The hired hero is the viewer's: its own points tell the Vortex's box.
-        let place = (view.as_ref()).map_or_else(VisitedTown::default, |view| {
+        let visited = (view.as_ref()).map_or_else(VisitedTown::default, |view| {
             VisitedTown::of(view, town, &levels::here(self.s))
         });
         let visiting = levels::visiting(
             &events,
-            (heroes, place),
+            (heroes, visited),
             (view.as_ref(), self.s.rules()),
             self.kit.texts,
         );
