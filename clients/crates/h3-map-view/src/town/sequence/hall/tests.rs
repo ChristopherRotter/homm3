@@ -941,3 +941,136 @@ fn the_shipyard_s_build_shows_the_ship_with_exit_set_aside_until_its_end() {
     play(&mut s, 400, Input::Click(FIRST)).unwrap();
     assert!(s.window_closed(400, true).is_err());
 }
+
+/// A town of `faction` with its Tavern (the first piece) and its building 22 (the second), no hero
+/// in it, the facts after a hire given unless `bare` (the hired hero the visitor), played to 299.
+fn tavern_town(f: &Fixture, faction: u8, bare: bool) -> Screen<'_> {
+    let mut hired = town_of(faction, &[5, 22], &[5, 22]);
+    hired.facts.visitor.hero = Some("Hired");
+    let mut screen = Screen::open(Opening {
+        town: town_of(faction, &[5, 22], &[5, 22]),
+        after: if bare { Vec::new() } else { vec![hired] },
+        outlines: true,
+        pointer: [233, 470],
+        poll_ms: 33,
+        bugs: Bugs::Original,
+        panel: &f.panel,
+        bar: &f.bar,
+        towns: 1,
+        music: false,
+        texts: &f.texts,
+        hall: None,
+        windows: Some(windows(f)),
+    });
+    screen.play(&[], 299).unwrap();
+    screen
+}
+
+/// The second piece's point.
+const SECOND: [i32; 2] = [111, 21];
+
+#[test]
+fn the_tavern_and_a_castle_s_brotherhood_open_the_tavern_dialog() {
+    // E24 M7 T6e2 (design-m7 §7.69: building 5's case 0x5D36A3, building 22's Castle case
+    // 0x5D3B5C): every faction's Tavern, the Castle's 22 alone.
+    let f = Fixture::new();
+    let s = tavern_town(&f, 0, false);
+    assert_eq!(s.ask(Input::Click(FIRST)), Some(Ask::Tavern));
+    assert_eq!(s.ask(Input::Click(SECOND)), Some(Ask::Tavern));
+    let s = tavern_town(&f, 1, false);
+    assert_eq!(s.ask(Input::Click(FIRST)), Some(Ask::Tavern));
+    assert_ne!(s.ask(Input::Click(SECOND)), Some(Ask::Tavern));
+}
+
+#[test]
+fn the_tavern_s_dialog_holds_the_screen_and_its_cancel_draws_the_view_again() {
+    // E24 M7 T6e2 (recorded `tavern-visitor`): no tick under it (its clip the host's), what shows
+    // over it the host's; at Cancel's click the case's refresh (the view drawn again), the hover
+    // where the mouse moved, the overdue steps.
+    let f = Fixture::new();
+    let mut s = tavern_town(&f, 0, false);
+    play(&mut s, 400, Input::Click(FIRST)).unwrap();
+    assert_eq!(s.window(), Some(Window::Tavern));
+    assert!(at(&s, 400).contains(&"top tavern".to_string()));
+    assert_eq!(s.next_due(), None);
+    let due = s.deadline();
+    s.play(&[], 700).unwrap();
+    assert_eq!(s.deadline(), due, "its deadline kept");
+    s.window_top(700, "hero");
+    assert!(at(&s, 700).contains(&"top hero".to_string()));
+    s.window_top(750, "tavern");
+    let counters = |s: &Screen<'_>| {
+        (s.lines().iter())
+            .filter(|(_, kind, _)| kind == "counters")
+            .count()
+    };
+    let before = counters(&s);
+    play(&mut s, 790, Input::Pointer([700, 300])).unwrap();
+    play(&mut s, 800, Input::Release([700, 300])).unwrap();
+    s.window_closed(800, false).unwrap();
+    assert!(at(&s, 800).contains(&"top town".to_string()));
+    assert_eq!(s.seen, [700, 300], "hovered there");
+    assert!(s.deadline() > 800);
+    assert!(counters(&s) > before, "the view drawn again");
+    assert!(!s.shows(), "no hire");
+}
+
+#[test]
+fn a_tavern_s_hire_dissolves_the_lower_bar_in_33_ms_steps_then_hovers_and_steps() {
+    // E24 M7 T6e2 (recorded `tavern-hire`: Recruit at 1 700, the dissolve's steps 1 733 to 1 931,
+    // the new bar, the hover and the overdue steps at 1 964): the panel the facts after it from
+    // the first step, `buildtwn` as it begins.
+    let f = Fixture::new();
+    let mut s = tavern_town(&f, 0, false);
+    play(&mut s, 400, Input::Click(FIRST)).unwrap();
+    play(&mut s, 1690, Input::Pointer([522, 430])).unwrap();
+    play(&mut s, 1700, Input::Release([522, 430])).unwrap();
+    s.window_closed(1700, true).unwrap();
+    assert!(s.shows() && s.showing());
+    assert_eq!(s.started.last().map(String::as_str), Some(BUILD_SAMPLE));
+    assert_eq!((s.taken(), s.display()), (0, Display::Whole));
+    assert_eq!(s.next_due(), Some(1733));
+    s.play(&[], 1733).unwrap();
+    let blend = |eighths| Display::Blend {
+        rect: [241, 483, 735, 547],
+        eighths,
+    };
+    assert_eq!((s.taken(), s.display()), (1, blend(1)));
+    s.play(&[], 1931).unwrap();
+    assert_eq!(s.display(), blend(7));
+    assert_eq!(s.next_due(), Some(1964));
+    s.play(&[], 1964).unwrap();
+    assert!(!s.shows());
+    assert_eq!((s.taken(), s.display()), (1, Display::Whole));
+    assert_eq!(s.seen, [522, 430], "hovered there");
+    assert!(s.deadline() > 1964);
+    // Recruit by its key (Enter): no hover at the end.
+    let mut s = tavern_town(&f, 0, false);
+    play(&mut s, 400, Input::Click(FIRST)).unwrap();
+    play(&mut s, 690, Input::Pointer([522, 430])).unwrap();
+    play(&mut s, 700, Input::KeyUp(Key::Return)).unwrap();
+    s.window_closed(700, true).unwrap();
+    s.play(&[], 964).unwrap();
+    assert!(!s.shows());
+    assert_eq!(s.seen, FIRST, "no hover");
+    // Without the facts after it the hire is not modelled.
+    let mut s = tavern_town(&f, 0, true);
+    play(&mut s, 400, Input::Click(FIRST)).unwrap();
+    assert!(s.window_closed(400, true).is_err());
+}
+
+#[test]
+fn a_hired_hero_s_visit_shows_its_boxes_after_the_dissolve() {
+    // E24 M7 T6e2 (`town_tavern_click`'s `town_visit_buildings` 0x5D846C, *provisional*: not
+    // recorded): the host's visit's steps after the dissolve's end.
+    let f = Fixture::new();
+    let mut s = tavern_town(&f, 0, false);
+    play(&mut s, 400, Input::Click(FIRST)).unwrap();
+    s.build_visit(vec![Visit::Box("stables".to_string(), None)]);
+    s.play(&[], 500).unwrap();
+    s.window_closed(500, true).unwrap();
+    s.play(&[], 763).unwrap();
+    assert!(s.popup.is_none());
+    s.play(&[], 764).unwrap();
+    assert!(s.popup.is_some(), "the visit's box");
+}

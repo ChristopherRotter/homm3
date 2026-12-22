@@ -152,6 +152,11 @@ pub enum Ask {
     /// `town_university_open` 0x5D2DA0, the student [`Screen::student`]'s): the engine's
     /// `TownCommand::University`, the host's dialog of its decision ([`Window::University`]).
     University(Bar),
+    /// The tavern dialog of the town (E24 M7 T6e2, design-m7 §7.69: a left click on its Tavern 5
+    /// or a Castle's Brotherhood of the Sword 22, `town_tavern_click` 0x5D82B0): the host's
+    /// (M6's `h3_ui::tavern` with the town's visitor, [`Window::Tavern`]), its Recruit the
+    /// engine's `TownCommand::Hire`.
+    Tavern,
     /// The Skeleton Transformer's work, asked at its Cancel's click when the given army changed
     /// (E24 M7 T6a4, design-m7 §7.40): the engine's commands on the army of the bar it was given
     /// (its holding army is no state of the game: [`crate::town::transformer::Transformer::work`]),
@@ -197,6 +202,10 @@ pub enum Window {
     /// The Magic University's dialog (E24 M7 T6e1): modal, no tick (the town's frames' deadline
     /// kept); what shows over it the host's to tell ([`Screen::window_top`]).
     University,
+    /// The tavern dialog (E24 M7 T6e2, design-m7 §7.69): modal, no tick (the town's frames'
+    /// deadline kept: recorded, `tavern-visitor`), its clip the host's; what shows over it the
+    /// host's to tell ([`Screen::window_top`]: an offer's held hero screen, the Thieves' Guild).
+    Tavern,
 }
 
 impl Window {
@@ -210,6 +219,7 @@ impl Window {
             Self::LevelUp => "level_up",
             Self::Shipyard => "boat",
             Self::University => "university",
+            Self::Tavern => "tavern",
         }
     }
 }
@@ -520,12 +530,26 @@ impl Screen<'_> {
         // message reaches the screen after the close; by a key none: recorded); Build's boat the
         // ship's show ([`Self::ship_show`]: the facts after it the host's). The University's
         // purchases change nothing the screen draws but the resource bar, the host's.
-        if matches!(window, Window::Shipyard | Window::University) {
+        // The tavern dialog's the same (E24 M7 T6e2, design-m7 §7.70: `town_tavern_click` returns
+        // to the case's `town_screen_refresh` and 0x5D4217; recorded, `tavern-visitor`'s Cancel),
+        // its Recruit the hired hero's dissolve into the lower bar first ([`Self::hire_show`]).
+        if matches!(
+            window,
+            Window::Shipyard | Window::University | Window::Tavern
+        ) {
             self.window = None;
             self.line("top", String::from("town"));
             self.changed(t);
             if window == Window::Shipyard && took {
                 return self.ship_show(t);
+            }
+            if window == Window::Tavern {
+                if took {
+                    return self.hire_show(t);
+                }
+                // `town_screen_proc`'s `town_screen_refresh` after the case (0x5D36A8,
+                // 0x5D3B61): the view drawn again (recorded, `tavern-visitor`'s counters).
+                self.draw_view();
             }
             if self.window_click {
                 self.hover_moved(t);
