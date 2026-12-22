@@ -2339,7 +2339,10 @@ a loop that marks each done (a VM restart costs one sequence). `<out>` defaults 
 engine's two tavern offers and its rumour (ours' `h3-map-view tavern <situation> --offers`) into
 the original's game at the staging, so that a town's Tavern shows ours' (`town_tavern_offers`);
 the tavern's clip needs `setup.sh` run with `H3_VIDEOS` naming `original-data/tavern-videos.vid`
-beside the battle's and the shell's archives.
+beside the battle's and the shell's archives. Since E24 M7 T6e3 (design-m7 §7.74) `merchants = true`
+writes the engine's seven of the Artifact Merchants (the `stock` line of ours' `h3-map-view market
+<situation> --town <x>,<y>`: the town needs a visitor) into the original's game the same way
+(`town_merchants_stock`), and the market window (`market`) keeps its shown items alone.
 
 Since E24 M7 T2c1 (`docs/epics/E24-design-m7.md` §7.16) `drawn` replays the town's sequences
 too, without the original: each sequence whose `drawn` is not false (`drawn = false`: one ours
@@ -2384,6 +2387,10 @@ keeps its items as the services' with its boat's frame apart (`boat`, item 6, ou
 pictures; its deadline run as the Blacksmith's) and the University's (`university`,
 `university_buy` with its purchase's page) by `hero_over_items` (its ids share the town
 dialog's); a sequence through the ship's show takes its screens by `every`.
+Since E24 M7 T6e4 (design-m7 §7.79) the Castle Gate's town list (`gate`) keeps its items with the
+services' labels and a line `gate <first row's place> <selected or -1> <count>`; after its OK a
+live part's `town` (the game's index), not its `place` (the list's own, left on the town gone
+from), names the town shown.
 Since E24 M7 T6a2 (design §7.38) the town's services' dialogs over the town screen have their
 kinds: `smith` (the Blacksmith's and the Ballista Yard's, `h3adv.SMITH_VTABLE`) and `transformer`
 (the Skeleton Transformer's): their items kept with the frames of their DEF pictures, slots and
@@ -2418,7 +2425,8 @@ Since E24 M7 T7c1 (design-m7 §7.59) a sequence's `build_visit` (the same entrie
 visit's boxes and level-ups a build from the hall shows (`town_build_effects` inside the build's
 show: the garrison hero's, then the visitor's; the recording's own come by themselves): ours
 shows them over the show's first draw, the dissolve from the last one's close; the replay gives
-them at its `Ask::Build` without `--engine` (its engine game holds no garrison hero), its
+them at its `Ask::Build` without `--engine` (its engine game holds no garrison hero; with it
+play's, from the build's events, since E24 M7's leftovers, design-m7 §7.83), its
 level-ups' offers the kept dialogs' after the opening's, and keeps the bars shown before the build
 (`TownShown::keep_bars`). `hall-build-scholars` and `hall-build-stables` hold one.
 
@@ -2439,8 +2447,8 @@ status bar's text, a switch's list top, nor a part kept before T2c2b's creatures
 when the replay fails (its error's `notes:` line). Since E24 M7 T8 the run is gated: a sequence is
 exact when every frame is and no fact differs; a sequence's `engine` key in `sequences.toml` names
 why play's is known not to be the original's (`h3map.TOWN_ENGINE_REASONS`: the harness's written
-heroes, its written treasury, the visitor's random starting army, MCL-Q38's list order,
-MCL-STUB-207's build visit; "; " between two). Each line ends in its outcome (`[exact]`,
+heroes, its written treasury, the visitor's random starting army, MCL-Q38's list order;
+"; " between two). Each line ends in its outcome (`[exact]`,
 `[expected: <reasons>]`, `[UNEXPECTED: …]`), the last lines count them (`played: <n> exact, <n>
 expected, <n> unexpected`) and list each reason's sequences; the function returns the count
 unexpected (the command's exit status): a sequence not exact without the key, exact with it (drop

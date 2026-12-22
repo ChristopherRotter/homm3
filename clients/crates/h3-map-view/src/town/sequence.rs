@@ -41,11 +41,14 @@ use super::{Buildings, STEP_MS, View, smith};
 use crate::garrison::{self, Bar, Hints, Mode, Named, Place, Selection};
 
 mod bars;
+mod gate;
 mod hall;
+mod market;
 mod services;
 mod windows;
 
 pub use bars::{Ask, Heroes, Window};
+pub use gate::NO_VISITOR as GATE_NO_VISITOR;
 pub use hall::{BUILD_SAMPLE, Display, HallFacts, HallKit};
 pub use services::{SmithFacts, TransformerFacts};
 pub use windows::{Book, FortFacts, Given, GuildFacts, KEYS as BOOK_KEYS, WindowKit};
@@ -380,11 +383,13 @@ pub struct Opening<'a> {
 }
 
 /// A switch under way (§7.9, §7.13, §7.19): its input's millisecond, and the town's place and the
-/// list's top as the list's frame and its arrows show them until the new town's load.
+/// list's top as the list's frame and its arrows show them until the new town's load; since E24 M7
+/// T6e4 the place of the town shown until then too (after a Castle Gate's jump not the list's).
 #[derive(Debug)]
 struct Switch {
     at: u32,
     shown: (usize, Option<usize>),
+    town: Option<usize>,
 }
 
 /// The town screen at a millisecond.
@@ -449,6 +454,9 @@ pub struct Screen<'a> {
     /// The point of the town's last hover (E24 M7 T4c2: the hall's end runs it again where the
     /// mouse moved since).
     seen: [i32; 2],
+    /// The item or building the mouse's last move found (E24 M7 T6e4, [`Self::mouse_over`]: the
+    /// manager's +0x194), none before one and after a bar's click's end (0x5D5112).
+    moved_over: Option<i32>,
     /// The cursor as drawn.
     pub cursor: Cursor,
     /// The millisecond the screen ended, if it did.
@@ -463,6 +471,8 @@ pub struct Screen<'a> {
     build_visit: Vec<Visit>,
     /// A build's show waiting for its visit's end (E24 M7 T7c1).
     built: Option<hall::Built<'a>>,
+    /// The visit shown is a tavern's hire's: its end the click's ([`Self::hire_end`], T6E-8).
+    hired: bool,
     /// The flash's colour (`game.pal`'s entry) of the hovered building's outline, none.
     flash: Option<u8>,
     /// The fort's or the guild's facts the host gave (E24 M7 T5c2).
@@ -474,6 +484,8 @@ pub struct Screen<'a> {
     /// The box over the screen is a click's on the view or the Blacksmith's purchase's (E24 M7
     /// T6a3): at its close no hover runs.
     clicked_box: bool,
+    /// That box is the market's refusal (E24 M7 T6e3): the click's end at its close.
+    refusal: bool,
     /// The original's generator's state (`rand()`'s: the fort's rows' groups drawn).
     generator: u32,
     /// On another player's turn in a server's view (E24 M8 T5b2c3b, [`Self::wait`]).
@@ -529,6 +541,7 @@ impl<'a> Screen<'a> {
             switch: None,
             pointer,
             seen: pointer,
+            moved_over: None,
             cursor: Cursor {
                 kind: ADVENTURE,
                 frame: BUSY,
@@ -540,11 +553,13 @@ impl<'a> Screen<'a> {
             show: None,
             build_visit: Vec::new(),
             built: None,
+            hired: false,
             flash: None,
             given: None,
             opened: None,
             offer: false,
             clicked_box: false,
+            refusal: false,
             generator: 0,
             waiting: false,
             lines: Vec::new(),
@@ -592,6 +607,17 @@ impl<'a> Screen<'a> {
         match &self.switch {
             Some(switch) if self.now < switch.at + LOAD => (self.top, switch.shown.1),
             _ => (self.top, self.place),
+        }
+    }
+
+    /// The place in the town list of the town the panel shows, none for one not in it: during a
+    /// switch until the new town's load the old one's (E24 M7 T6e4: the list's own place,
+    /// [`Self::list`], stays the town's a Castle Gate's jump left).
+    #[must_use]
+    pub fn shown_place(&self) -> Option<usize> {
+        match &self.switch {
+            Some(switch) if self.now < switch.at + LOAD => switch.town,
+            _ => self.opening.town.place,
         }
     }
 
@@ -844,6 +870,12 @@ impl<'a> Screen<'a> {
                 self.changed(t);
                 true
             }
+            // A tavern's hire's visit's end (T6E-8): the case's refresh and the steps due.
+            None if core::mem::take(&mut self.hired) => {
+                self.seen = self.pointer;
+                self.hire_end(t);
+                true
+            }
             // The visit's boxes and dialogs took the mouse's messages (*provisional* reading,
             // recorded: `hall-build-scholars`' and `-stables`' show ends with no hover where the
             // mouse stayed or moved under them).
@@ -1011,6 +1043,11 @@ impl<'a> Screen<'a> {
             self.cursor.frame = ARROW;
             self.cursor_line(t);
             self.hover_none(t);
+            // The arriving visitor's boxes after a Castle Gate's jump (E24 M7 T6e4: a switch by
+            // the list visits nothing, its queue empty), before the first frame step.
+            if self.visit_next(t) {
+                return;
+            }
         }
         if t == LOAD {
             self.line("top", String::from("town"));
@@ -1042,19 +1079,25 @@ impl<'a> Screen<'a> {
     }
 
     /// A switch's load at `t` (its input's 150): the new town's panel shown with nothing selected,
-    /// its view drawn (its pieces stepped), its music asked for, the hover's text under the mouse
-    /// (§7.13: a slot's "View %s", else empty).
+    /// its view drawn (its pieces stepped), its music asked for, the status bar the last hover's
+    /// text (`town_screen_refresh` 0x5D549B sends +0x144 again: §7.13's slot's "View %s"; no hover
+    /// runs: recorded, `gate-jump`'s 1 050, the gate's name with the mouse over the panel).
     fn loaded(&mut self, t: u32) {
         self.taken += 1;
         // The bars built again with nothing selected (E24 M7 T8, R1-3: `town_screen_load` after
         // `town_screen_bars`, 0x5C6D17 to 0x5C6D35: the selected bar +0x12C and place +0x130 and
         // the target's +0x134, +0x138 cleared; Split 0x9A disabled: [`Self::over`]). The split
-        // mode +0x1C4 is written neither there nor at the switch's input: kept.
+        // mode +0x1C4 is written neither there nor at the switch's input: with it on the load's
+        // `town_screen_refresh` reads the selected bar just cleared (0x5D54B0, the address 0 +
+        // 0x6C) and the original ends there; ours clears it with the selection (E24 M7 T6e4).
         self.selected = None;
         self.portrait = None;
+        if self.split {
+            self.split = false;
+            self.line("split", String::from("0"));
+        }
         self.draw_view();
         self.music_line();
-        self.hover(t, self.pointer);
         self.changed(t);
     }
 
@@ -1143,13 +1186,15 @@ impl<'a> Screen<'a> {
             return self.window_input(t, input, opened);
         }
         match input {
+            // A box has its own loop: the town's procedure sees no move under it.
+            Input::Pointer(point) if self.popup.is_some() => self.pointer = point,
             Input::Pointer(point) => {
                 self.pointer = point;
-                self.hover(t, point);
+                self.mouse_over(t, point);
             }
             Input::Click(point) => {
                 self.pointer = point;
-                self.hover(t, point);
+                self.mouse_over(t, point);
                 self.pressed_on(t);
                 match self.under(point) {
                     Under::View => match self.hall_at(point) {
@@ -1161,11 +1206,15 @@ impl<'a> Screen<'a> {
                                 None => match building.and_then(|b| self.left_box(b)) {
                                     Some(popup) => {
                                         self.clicked_box = true;
+                                        self.refusal =
+                                            building.is_some_and(|b| self.market_refused(b));
                                         self.show(t, popup);
                                     }
                                     // The Marketplace on another's turn (E24 M8 T5b2c3b,
-                                    // 0x5D388A: a human current player's alone): nothing.
-                                    None if self.waiting && building == Some(MARKETPLACE) => {}
+                                    // 0x5D388A: a human current player's alone) or of an ally's
+                                    // town, the merchants on another's turn (E24 M7 T6e3):
+                                    // nothing.
+                                    None if building.is_some_and(|b| self.market_nothing(b)) => {}
                                     // No building there, or one whose left click opens nothing
                                     // (E24 M7 T8b, K9: the view's click map 0, 0x5D34CC;
                                     // [`describe::left_nothing`]): nothing, silently.
@@ -1211,7 +1260,7 @@ impl<'a> Screen<'a> {
             }
             Input::Press(point) => {
                 self.pointer = point;
-                self.hover(t, point);
+                self.mouse_over(t, point);
                 self.pressed_on(t);
                 match self.under(point) {
                     Under::Item(item @ (id::UP | id::DOWN)) if self.arrow_enabled(item) => {
@@ -1249,8 +1298,8 @@ impl<'a> Screen<'a> {
             }
             Input::RightPress(point) => {
                 self.pointer = point;
-                self.hover(t, point);
-                let building = self.hovered;
+                self.mouse_over(t, point);
+                let building = self.opening.town.map.building(point);
                 self.pressed_on(t);
                 let popup = match self.under(point) {
                     Under::View => building.and_then(|b| self.building_popup(b)),
@@ -1405,21 +1454,29 @@ impl<'a> Screen<'a> {
                 what: format!("a switch to the town {place} without its facts"),
                 window: None,
             })?;
-        // The new town the screen's at once (its panel shown from the load: [`Self::taken`]; the
-        // old view's last draw stays on the screen).
-        self.opening.town = next;
-        self.line("counters", self.counters());
-        self.line("shown", self.shown());
         let before = (self.top, self.place);
         (self.top, self.place) = (top, Some(place));
+        self.switch_begun(t, next, before);
+        Ok(())
+    }
+
+    /// The switch to the town `next` begun at `t` (a list's, or since E24 M7 T6e4 a Castle Gate's
+    /// jump), the list's top and place until its load `before`: the new town the screen's at once
+    /// (its panel shown from the load: [`Self::taken`]; the old view's last draw stays on the
+    /// screen), the busy cursor.
+    fn switch_begun(&mut self, t: u32, next: Town<'a>, before: (usize, Option<usize>)) {
+        let town = core::mem::replace(&mut self.opening.town, next).place;
+        self.line("counters", self.counters());
+        self.line("shown", self.shown());
         self.list_line();
+        self.cursor.kind = ADVENTURE;
         self.cursor.frame = BUSY;
         self.cursor_line(t);
         self.switch = Some(Switch {
             at: t,
             shown: before,
+            town,
         });
-        Ok(())
     }
 
     /// Space's release at `t` (`town_garrison_click` with 9, `town_swap_heroes` 0x5BE450): with
@@ -1431,6 +1488,7 @@ impl<'a> Screen<'a> {
             return Ok(());
         }
         self.take_after(t, "Space")?;
+        self.moved_over = None;
         self.selected = None;
         self.portrait = None;
         if self.split {
@@ -1490,6 +1548,10 @@ impl<'a> Screen<'a> {
     fn left_box(&self, building: u8) -> Option<Popup> {
         let o = &self.opening;
         let facts = &o.town.facts;
+        // The Artifact Merchants or the Freelancer's Guild without a visitor (E24 M7 T6e3).
+        if let Some(refusal) = self.market_refusal(building) {
+            return Some(refusal);
+        }
         // A Dungeon's Portal of Summoning that holds nothing (E24 M7 T8b, R4: `town_portal_hire`
         // 0x5D2A0C, TCOMMAND 30 in an OK box, no dialog); one that holds a creature opens its
         // hire ([`Screen::windows_at`]).
@@ -1506,6 +1568,14 @@ impl<'a> Screen<'a> {
                 held: false,
                 ..self.describe(building)
             });
+        }
+        // An Inferno's Castle Gate without a visitor (E24 M7 T6e4, `town_castle_gate_click`
+        // 0x5D3B73: GENRLTXT 127, no picture, centred).
+        if gate::stands(facts, building) && facts.visitor.hero.is_none() {
+            return Some(Popup::centred(
+                false,
+                o.texts.text(gate::NO_VISITOR, &Args::new()),
+            ));
         }
         if smith::sells(facts.creatures, building) && facts.visitor.hero.is_none() {
             let name = describe::name(facts.faction, smith::BLACKSMITH, o.texts);
@@ -1662,6 +1732,10 @@ impl<'a> Screen<'a> {
         // close (recorded: `smith-castle`'s status bar keeps the click's text where the mouse moved
         // during the dialog).
         if core::mem::take(&mut self.clicked_box) {
+            // The market's refusal (E24 M7 T6e3, 0x5D3D67): the click's end after it.
+            if core::mem::take(&mut self.refusal) {
+                self.end_click(t);
+            }
             return;
         }
         if !held {
@@ -1688,6 +1762,7 @@ impl<'a> Screen<'a> {
         self.hall = None;
         self.show = None;
         self.built = None;
+        self.hired = false;
         self.opened = None;
         self.offer = false;
         self.switch = None;
@@ -1695,6 +1770,7 @@ impl<'a> Screen<'a> {
         self.exit_pressed = false;
         self.ending = None;
         self.clicked_box = false;
+        self.refusal = false;
         self.close(t);
     }
 
@@ -1780,6 +1856,25 @@ impl<'a> Screen<'a> {
         let mut sounds = self.samples.take();
         sounds.append(&mut self.started);
         sounds
+    }
+
+    /// The mouse's move to `point` at `t` (`town_screen_proc` 0x5D4882): the hover where it is over
+    /// another item, or building of the view, than the last move found (+0x194); within the same
+    /// one nothing, its text and outline as they are (E24 M7 T6e4, recorded, `gate-jump`'s 1 600:
+    /// the gate clicked again after the jump, whose end emptied the status bar with the hover at no
+    /// item, names it no more).
+    fn mouse_over(&mut self, t: u32, point: [i32; 2]) {
+        let over = match self.under(point) {
+            Under::View => (self.opening.town.map.building(point)).map_or(-1, i32::from),
+            Under::Item(item) => i32::from(item),
+            Under::Nothing => -1,
+        };
+        if self.moved_over == Some(over) {
+            self.seen = point;
+            return;
+        }
+        self.moved_over = Some(over);
+        self.hover(t, point);
     }
 
     /// The hover at `point` (the move's message), the list's slots by its top now; over a bar's

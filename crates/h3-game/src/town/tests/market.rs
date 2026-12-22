@@ -739,6 +739,7 @@ fn the_merchants_buy_the_visitors_artifact_at_the_place_it_names_for_its_price()
 
 mod ally;
 mod computer;
+mod told;
 
 // covers: TWN-MKT-005
 // quirk: TWN-QUIRK-30

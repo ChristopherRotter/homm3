@@ -4237,8 +4237,9 @@ button's release, a left press or a left release, each taken.
   `meeting.window.txt` (each now opens a stack's creature dialog, holds the right button on its
   morale or luck and closes it by Enter): every frame read back exact, no cursor under the
   description.
-- **Left:** the recruit dialog's, the Hill Fort's, the Altar's and the town bars' creature dialogs
-  route no right press (`MCL-STUB-126`): the model is there, each host's part missing.
+- **Left:** the recruit dialog's, the Hill Fort's and the Altar's creature dialogs route no right press
+  (`MCL-STUB-126`): the model is there, each host's part missing (the town bars' since M7's
+  design-m7 §7.87).
 - **Sounds:** none (`message_box` 0x4F6570 and `popup_run_held` play none; no button).
 
 ## 6.50 M6's closure: the windows and the session (M6 T8, fixer F1, 2026-12-22)
@@ -4718,6 +4719,10 @@ With them the "turn's time's close" that this file's older sections list as left
 - **`play/tests/hosted.rs`** runs its shared tests over thirteen windows (`WINDOWS`; the market and the
   view of the world have no popup), the purchases among them with the Hill Fort's upgrade and the
   Altar's sacrifice.
+- **With E24 M7 T6e3 and T6e4** (`master`'s #1793): the town screen's market is M6's window with this
+  section's shared parts (`decoded::paint`, `shut`, the cursor under a held box); the town boat's price is
+  R5-5's (every resource of the rules' price tested), M7's reading of the same fault given up for it; a Castle
+  Gate's jump asks the reach again by the close, as every hosted window's (§6.51), no count of its own.
 - **An exchange names no garrison** (E12 T44): `Decision::Exchange` lost its index, `ArmyRef::
   MapGarrison` prints without one, a map garrison's slots are `m:<slot>` in a script.
 

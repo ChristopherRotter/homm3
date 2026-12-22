@@ -1612,6 +1612,8 @@ fn the_dismissed_hero_dissolves_off_the_map_then_the_close_updates_the_map() {
         resources: None,
         dismissed: Some(16),
         boats: Vec::new(),
+        moved: Vec::new(),
+        revealed: Vec::new(),
     };
     let l = hero_closed(&start, &after, 20);
     assert_eq!(l.left, [0]);
@@ -1648,6 +1650,8 @@ fn the_dismissed_hero_dissolves_off_the_map_then_the_close_updates_the_map() {
         resources: None,
         dismissed: Some(20),
         boats: Vec::new(),
+        moved: Vec::new(),
+        revealed: Vec::new(),
     };
     let l = hero_closed(&start, &after, end);
     assert_eq!(l.left, [1]);
@@ -1748,6 +1752,8 @@ fn the_visitor_into_the_garrison_leaves_the_map_and_the_list_at_the_close() {
         resources: None,
         dismissed: None,
         boats: Vec::new(),
+        moved: Vec::new(),
+        revealed: Vec::new(),
     };
     let l = town_closed(&start, after, None);
     assert_eq!(l.left, [0]);
@@ -1775,6 +1781,46 @@ fn the_visitor_into_the_garrison_leaves_the_map_and_the_list_at_the_close() {
     assert_eq!(drawn.left, [0]);
     assert_eq!(drawn.kingdom.heroes, [row(700)]);
     assert_eq!(drawn.minimap.hero, None);
+}
+
+#[test]
+fn a_hero_the_castle_gate_sent_stands_at_the_other_entrance_from_the_close() {
+    // E24 M7 T6e4 (design-m7 §7.81): the selected A sent from (4, 3) to (20, 20): the same map
+    // hero there facing as it did, still selected, its path from the old tile gone and move hero
+    // disabled, the mouse-over's hero with it, the tiles round it explored; chosen again by the
+    // town's visitor's tile. One not on the map passed over.
+    let start = town_start();
+    let after = TownAfter {
+        heroes: vec![
+            (16, row(5), hero_status(16, false, 10)),
+            (20, row(6), hero_status(20, true, 20)),
+        ],
+        moved: vec![(16, at(20, 20)), (99, at(1, 1))],
+        revealed: vec![at(20, 21)],
+        ..TownAfter::default()
+    };
+    for select in [None, Some([20, 20, 0])] {
+        let l = town_closed(&start, after.clone(), select);
+        assert_eq!((l.index, l.kingdom.selected), (Some(0), Selected::Hero(0)));
+        let hero = l.hero.unwrap();
+        assert_eq!((hero.at, hero.facing), (at(20, 20), Direction::South));
+        assert_eq!(l.heroes[0].at, at(20, 20));
+        assert!(l.path.is_empty() && !l.buttons.move_hero);
+        assert!(l.left.is_empty());
+        assert!(l.walked_tiles.contains(&at(20, 21)));
+        assert_eq!(l.answers_taken, 1, "its reach asked again, by the close");
+        let l = town_closed(&start, after.clone(), Some([4, 3, 0]));
+        assert_eq!(l.index, Some(0), "no hero on the old tile");
+    }
+    // The other hero sent: the selected one and its path as they were.
+    let other = TownAfter {
+        moved: vec![(20, at(20, 20))],
+        ..after
+    };
+    let l = town_closed(&start, other, None);
+    assert_eq!((l.index, l.hero.unwrap().at), (Some(0), at(4, 3)));
+    assert!(!l.path.is_empty());
+    assert_eq!(l.heroes[1].at, at(20, 20));
 }
 
 #[test]
@@ -1862,6 +1908,8 @@ fn the_selected_hero_keeps_its_choice_where_the_list_moved_it() {
         resources: None,
         dismissed: None,
         boats: Vec::new(),
+        moved: Vec::new(),
+        revealed: Vec::new(),
     };
     let l = town_closed(&start, after, None);
     assert_eq!(l.kingdom.selected, Selected::Hero(0));
@@ -1906,6 +1954,8 @@ fn the_garrison_hero_out_stands_after_the_map_s_heroes_and_is_chosen() {
         resources: None,
         dismissed: None,
         boats: Vec::new(),
+        moved: Vec::new(),
+        revealed: Vec::new(),
     };
     let l = town_closed(&start, after, Some([4, 3, 0]));
     assert_eq!(l.heroes.len(), 4);
@@ -1952,6 +2002,8 @@ fn a_town_s_stacks_moves_alone_build_its_window_again() {
         resources: None,
         dismissed: None,
         boats: Vec::new(),
+        moved: Vec::new(),
+        revealed: Vec::new(),
     };
     let l = town_closed(&start, after, None);
     assert_eq!(l.kingdom.selected, Selected::Town(0));
@@ -1977,6 +2029,8 @@ fn without_the_mouse_over_s_facts_a_town_s_moves_know_no_hero() {
         resources: None,
         dismissed: None,
         boats: Vec::new(),
+        moved: Vec::new(),
+        revealed: Vec::new(),
     };
     let l = town_closed(&start, after, None);
     assert!(l.left.is_empty());
@@ -2024,6 +2078,8 @@ fn a_sleeping_hero_stays_asleep_through_the_close() {
         resources: None,
         dismissed: None,
         boats: Vec::new(),
+        moved: Vec::new(),
+        revealed: Vec::new(),
     };
     let l = town_closed(&start, after, None);
     let asleep: Vec<bool> = l.kingdom.heroes.iter().map(|h| h.asleep).collect();
@@ -2143,6 +2199,8 @@ fn a_hero_back_out_of_the_garrison_faces_right() {
         resources: None,
         dismissed: None,
         boats: Vec::new(),
+        moved: Vec::new(),
+        revealed: Vec::new(),
     };
     let second = TownAfter {
         gone: Vec::new(),
@@ -2157,6 +2215,8 @@ fn a_hero_back_out_of_the_garrison_faces_right() {
         resources: None,
         dismissed: None,
         boats: Vec::new(),
+        moved: Vec::new(),
+        revealed: Vec::new(),
     };
     let l = towns_closed(&start, first, second);
     assert_eq!(l.left, [0]);

@@ -1328,6 +1328,13 @@ class Mem:
         """E09 T54 (batch TWN-6): the Artifact Merchants' seven ids in order (STOCK; -1 bought)."""
         return list(struct.unpack("<7i", self.read(self.game() + STOCK, 28)))
 
+    def write_stock(self, artifacts):
+        """E24 M7 T6e3: the Artifact Merchants' seven written, artifact ids in order (-1 an entry
+        sold): the engine's draw given to the original (`h3map.py town-frames`)."""
+        if len(artifacts) != 7:
+            raise ValueError(f"not seven artifacts: {artifacts}")
+        self.write_bytes(self.game() + STOCK, struct.pack("<7i", *artifacts))
+
     def screen_town(self):
         """E09 T54 (batch TWN-6): the index of the town the town manager shows (its +0x38), None
         without one or past the towns' vector."""

@@ -1671,7 +1671,7 @@ agent, the lead's PR and closing docs). Read, recorded, drawn and in play (desig
 - **Built:** the model's `Ask::Tavern` (5, a Castle's 22), `Window::Tavern`, the close's refresh,
   `Screen::hire_show` (the lower bar's eight 33 ms steps, the panel from the first, `buildtwn`, the
   hired hero's visit after it); `h3_ui::tavern`'s Recruit disabled for a player not human and its
-  hint the status line's last text; `tavern_play::Place`, `Answers`, `Tavern::hired`, `top`, the
+  hint an empty line (MCL-Q313 (c)); `tavern_play::Place`, `Answers`, `Tavern::hired`, `top`, the
   cursor hidden over a held hero screen; `thieves_play::Reads`, `Guild::top`; `town_play`'s
   `tavern_open`, `tavern_input`, `tavern_closed`, `hire_hero`, `Fixed::videos`; the replay's
   tavern on its engine game (`town_frames`, the engine's `Answers`); `MCL-STUB-208` lifted
@@ -1693,6 +1693,89 @@ agent, the lead's PR and closing docs). Read, recorded, drawn and in play (desig
 - **Commits:** e16d444 (recorded), 890b4be (drawn and in play, MCL-STUB-208), 5e3668e (the play
   game, stubs, ledgers, MCL-Q313), 140d187 (docs), f93a518 and 15e8183 (`master` merged),
   63d0052 and 57e92c0 (coverage), f7c0899 (this entry) and its numbers after the second merge.
+
+### M7 T6e3 — the market's windows over the town screen (2026-12-22)
+
+On `map-client/e24-m7-t6e3` (the user's run of M7's rest in parallel workers; this one "market").
+Read, recorded, drawn and in play (design §7.73 to §7.77).
+
+- **Read:** `town_screen_proc`'s cases 14, 17 and 21's Stronghold with their shared end (the resource
+  bar, the click's end, no refresh, no hover), the three town entries, `market_window_run`'s opening;
+  `map.toml`'s `town_marketplace_click`, `town_artifact_merchants_click`,
+  `town_freelancers_guild_click`.
+- **Recorded:** `dungeon-market`, `dungeon-market-none`, `stronghold-market`, `conflux-market`;
+  `market-trade` (753 lines), `guild-sale` (795), `merchants` (764), `merchants-none` (104),
+  `guild-none` (104), `conflux-merchants` (231), each twice `ok`; the harness's `merchants = true`
+  (`town_merchants_stock`, `Mem.write_stock`) and the market's items.
+- **Built:** the model's `town::sequence::market` (`Ask::Market`, `Window::Market`, the refusal's
+  box, the click's end at both closes); `h3_map_view::market`'s `open_at`, `waiting`,
+  `open_waiting`, `town_buttons`, `Open::pointed`, no hover after a screen's button until the mouse
+  moves; `h3_ui::market::Open::wait`; `market_play::Place`, `open_on`, `top`, `hides_cursor`,
+  `sent`; `town_play::market`, `town_frames::market` (`Lent`); `MCL-STUB-7` narrowed,
+  `MCL-STUB-209`, **MCL-Q314**, **MCL-Q315**; the ledger's `button_press` row.
+- **Checked:** the six drawn exact, the other 74 town sequences exact and the same, the six exact with
+  `--engine`; `town-market.window.txt` read back 43 of 43, afresh 52 of 52, headless 44 of 44,
+  `town-guild.window.txt` 42 of 42, 51 of 51, 43 of 43; M6's 160
+  `market` recordings' digests the same and its three market games exact again (`market` 61, 74, 61;
+  `guild` and `black` 36, 43, 36).
+- **Gates run:** fmt, clippy `-D warnings` over `h3-ui`, `h3-map-view`, `h3-map-client`; their tests
+  (`h3-map-client`'s town tests with the installation-gated ones); `python3 -m unittest
+  test_h3map`; `exe.py check`, `exe.py sounds --check`. **Not run** (the integrator's): `check.sh`
+  with the coverage, the scoped verify.
+
+### M7 T6e4 — the Inferno's Castle Gate over the town screen (2026-12-22)
+
+On `map-client/e24-m7-t6e4` (the user's choice to include it; worker "gate" of a parallel run, the
+runner's integrator merges and runs the whole gates). Read, recorded, drawn and in play (design
+§7.78 to §7.81).
+
+- **Read:** `town_castle_gate` 0x5D8480, `town_castle_gate_click`, `hero_relocate` for its flags,
+  `town_screen_refresh` 0x5D5410 (inferred before), the mouse's move's case 0x5D4882. The list's
+  place not written by the jump (**MCL-Q320**); a change of town with Split's mode on ends the
+  original (**MCL-Q321**: run under Wine, the page fault at 0x5D54BC).
+- **Recorded:** `inferno-gates`, `inferno-gates-many`; `gate-list` and `gate-none` twice `ok`;
+  `gate-jump` in five runs: the third's timeline kept, the fifth `ok` against it, the first the same
+  without the close's frames (`every` widened after it), the second read the late step at 2 100
+  between its deadline and its draw, the fourth opened a millisecond late. Two probes not kept: a
+  switch with Split's mode on (the crash), a path laid before the gate (`MCL-STUB-212`).
+- **Built:** the model's `sequence::gate` (`Ask::Gate`, `Window::Gate`, `gate_closed`,
+  `switch_begun`, the visit at a switch's end), `Screen::shown_place`, `Screen::mouse_over` (a move
+  within the last move's item hovers nothing), the load without a hover, Split's mode ended there;
+  `h3_map_view::town::gate`; `h3_ui::town_gate::Open::wait`; `TownAfter::moved` and `revealed`,
+  `Loop::sent`; `town_play::gate` (`Over::Gate`, `Hosted::gate_open`, `jump`, `Jumped`), the
+  replay's `town_frames::gate`; the keys `map.town.gate.*`; the harness's kind `gate`.
+- **Checked:** the three drawn exact (42, 21, 8 screens), the other 74 drawn town sequences exact
+  and the same; with play's facts (`played_town_sequences`) the three exact, 48 exact and 27
+  expected in all, 2 unexpected that hold none of this task's (`shipyard-poor`: the engine's
+  treasury buys the boat; `tavern-hire`: every frame exact, the hired visitor's name not the kept;
+  T6e1's and T6e2's sequences without an `engine` key); `town-gate.window.txt` read back 77 of 77
+  frames exact, afresh 91 of 91, headless 78 of 78; the tests of design §7.81.
+- **Gates** (the worker's; `check.sh`, the coverage and the scoped verify are the integrator's):
+  clippy `-D warnings`, fmt and every test of `h3-ui`, `h3-map-view` and `h3-map-client`; the
+  harness's 216 Python tests; `exe.py check`, `exe.py sounds --check` (156 sites).
+
+### M7 leftovers — MCL-STUB-206, MCL-STUB-207, R8 (a), the review of T6e1 and T6e2 (2026-12-22)
+
+On `map-client/e24-m7-leftovers`, one worker of a parallel run (design §7.82 to §7.84).
+
+- **Read:** `hall_dialog_proc`'s press on the kingdom bar (0x4620D5 to 0x462186);
+  `town_visit_buildings`' two owners and `player_id_is_human_here`; for the findings
+  `town_university_open`, `town_skeleton_transformer_open`, `town_garrison_click`'s select,
+  `town_tavern_click`, the Tavern's guild button (0x5D7BE0).
+- **Recorded:** `hall-bar` (`rampart-few`), twice `ok`.
+- **Built:** the hall's bar's boxes (`Screen::hall_box`, `hall_bar_at`, `Kit::compose_hall`);
+  `town_frames::heroes::Staged` and the build's visit with `--engine`, a sequence's `engine_seed`;
+  `visit::VisitedTown`, `levels::here`; T6E-1 to T6E-11.
+- **Questions and stubs:** MCL-Q325 (an ally's hero's boxes in a hot seat), MCL-Q326 with
+  `MCL-STUB-215` (the guild on another player's turn); `MCL-STUB-206`, `-207` lifted.
+- **Checked:** every drawn town sequence exact, the older ones' digests unchanged, `hall-bar` new
+  (21 screens); with play's facts `hall-bar`, `hall-build-stables`, `hall-build-scholars`,
+  `dungeon-levels` and seven more newly exact, `shipyard-poor` and `tavern-hire` (unexpected on
+  `master` too) explained and fixed; `town-build`, `town-tavern` and `town-shipyard` read back 42
+  of 42 frames exact, `town-university` 102 of 102.
+- **Gates:** clippy `-D warnings`, fmt and the tests of `h3-map-view` and `h3-map-client` (the
+  installation-gated ones too), the harness's Python tests, `exe.py sounds --check` (156 sites),
+  `exe.py check`. Coverage, `check.sh` and the scoped verify are the integrator's.
 
 ### M7 R6 — the Upgrade's offer asked of the engine and the first day's facts (2026-12-22)
 
@@ -1726,3 +1809,48 @@ built whole (design §7.85, §7.86); protocol **v158**.
   tests of `h3-towns`, `h3-game`, `h3-protocol`, `h3-map`, `h3-map-view` and `h3-map-client`,
   clippy over both workspaces and the light gates again; the replays, the play games, `h3-server`'s
   and `h3-sim`'s tests and the scoped verify not run again.
+
+### M7 — the four branches merged, the inbox's T6h read-in, the user's answers (2026-12-22)
+
+On `map-client/e24-m7-t6e` (the run's integrator): T6e4, the leftovers, T6e3 and R6 with `master`
+(#1779, #1782, #1783, #1785, #1787).
+
+- **Joined beyond the conflicts:** the mouse noted once for every window (`Hosted::given`); a late
+  town screen's answer waits under the University, the market, a hero's screen and a gate's jump as
+  under the shows (`poll_screen`); one rule of whose hero or army the University and the Transformer
+  take (`Screen::own_bar`: the viewer's own, the upper bar's while its selection stands), the three
+  trades' the visitor alone (`Screen::served`); the gate's arrival by the visit's boxes of the
+  leftovers (`VisitedTown`).
+- **The inbox's T6h read-in** (design §7.87): the creature dialog's descriptions held over the town's
+  bars, `MCL-STUB-126` narrowed to the recruit dialog's and the Hill Fort's; the combination's
+  question after a purchase at a town's merchants tested, nothing to change.
+- **The user's answers** (2026-12-22): MCL-Q320 (b), MCL-Q314 (b), MCL-Q326 (a) built
+  (`MCL-STUB-215` lifted), MCL-Q321 (a) as built (design §7.69, §7.73, §7.78, §7.80).
+- **Checked** on the merged tree: every drawn set the same and exact (`h3map.py drawn`: 56 situations,
+  the sequences, the dialogs' sets, the 84 town sequences); `played_town_sequences` 66 exact, 18
+  expected, 0 unexpected; the release build's games read back exact: `town-market` 43 of 43,
+  `town-guild` 42 of 42, `town-gate`, `town-build`, `town-tavern`, `town-shipyard`,
+  `town-university`, `town-dialogs`, `town-list-three`, `town-heroes`, `town-events`,
+  `town-events-seat`, M6's `market`, `guild` and `black`, and the whole `town-game` (103 commands,
+  day 9, the script's replay byte for byte, its hash v51's now). After the answers: the gate's, the
+  market's and the Tavern's sequences and `town-gate` (78 of 78), `town-market`, `town-tavern` and
+  `town-dialogs` again.
+- **Gates:** `check.sh` whole (every line, function and region of the gated crates covered),
+  `cargo xtask verify --scope map-client --summary --with-original-data` without a failing step,
+  `exe.py sounds --check` (156 sites), `exe.py check`, the harness's 233 Python tests, `check-lane`
+  without `--cross-lane`. #1788 and #1789 merged after `check.sh`: clippy over the workspace,
+  `h3-battle-client`'s tests and the verify again, `check.sh` not.
+
+### M7, MCL-Q315 — the Artifact Merchants' stock told on any turn, their window read-only on another's (2026-12-22)
+
+On `map-client/e24-m7-merchants` (one worker, from `map-client/e24-m7-t6e`; `cross-lane` with the
+user's answer (a)). Design §7.88; protocol **v159**; `MCL-STUB-209` lifted.
+
+- **Built:** `h3-game`'s `town/market.rs` (`visit_at`, `merchants`, `MerchantsView`),
+  `TownScreenView::merchants`; `wire::game::Merchants`; `h3_map_view::market::waiting` with the told
+  merchants, the model's merchants' click without the turn's test, `market_play::Place::Waiting`'s
+  `merchants`.
+- **Checked:** the unit tests of `h3-game`, `h3-protocol`, `h3-server`, `h3-map-view` and
+  `h3-map-client`, clippy `-D warnings` over the changed crates, `cargo check` of both workspaces,
+  `check-arch`, `-stubs`, `-docs`, `-rules`, `check-lane --cross-lane`. No play game by hand and
+  no recording (no network game under Wine); coverage and the long verify the integrator's.
