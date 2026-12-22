@@ -536,12 +536,16 @@ fn object(o: ObjectDto) -> Result<ObjectTemplate, RmgPackError> {
     })
 }
 
+/// The largest base size of a zone: times an XL map's side it is far from wrapping.
+const MAX_BASE_SIZE: i32 = 1_000_000;
+
 fn zone(template: &str, z: ZoneDto) -> Result<Zone, RmgPackError> {
     let what = |field: &str| format!("template `{template}` zone {}'s {field}", z.id);
-    // Step 2's jagged lines never end with a limit below 1, the smaller of two zones' sizes.
-    if z.base_size < 1 {
+    // With a size below 0, or one that wraps below it as it is scaled to the map, step 2's jagged
+    // lines never end. A size of 0 does: the run refuses it (RMG-QUIRK-3).
+    if !(0..=MAX_BASE_SIZE).contains(&z.base_size) {
         return Err(RmgPackError::Invalid(format!(
-            "{} {} is below 1",
+            "{} {} is not within 0 to {MAX_BASE_SIZE}",
             what("base_size"),
             z.base_size
         )));
