@@ -68,6 +68,7 @@ use h3_map_view::timeline::{
     Start, Typed, Unplayable,
 };
 use h3_map_view::town::played;
+use h3_map_view::town::sequence::BUILD_SAMPLE;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, BookSpell, CastReject, ChestChoice, ChoiceKind,
     Consent, Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, Moves,
@@ -3523,6 +3524,8 @@ pub(crate) fn reported(
                         waiting: asked.waiting,
                         keys: &keys,
                         videos: &videos,
+                        build_ms: (audio.as_ref())
+                            .map_or(0, |(library, _)| library.lasts(BUILD_SAMPLE)),
                     };
                     let opened = town_play::Hosted::open(
                         &chain,

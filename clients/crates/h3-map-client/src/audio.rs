@@ -25,6 +25,8 @@
 //!   `sample_channels` 0x684AB8): `play_sample` 0x59A210 takes the first whose sample is done,
 //!   else the next in turn, cutting it; so a sound plays on under the next one. The starts of one
 //!   sound in one millisecond play as one (the same waveform in phase: MCL-Q30, *provisional*).
+//!   One can be ended before its end by its name (E24 M7 T9: `Cue::EffectEnd`, the Skeleton
+//!   Transformer's conversions' at its dialog's end).
 //! - **A hot seat's cover's sound** (E24 M5 T5: `NewWeek.wav`) on a stream of its own, ended at
 //!   its wait's end (E24 M5 T9b: `Cue::CoverEnd`).
 //!
@@ -49,6 +51,7 @@ use h3_map_view::sound::{Cue, SLOTS, SoundRules};
 use h3_render::Bugs;
 use h3_sdl::Audio;
 use h3_ui::music::FULL;
+use h3_view::sound::length_ms;
 
 use crate::sounds::{self, Music};
 
@@ -127,6 +130,14 @@ impl Library {
     #[must_use]
     pub fn sample(&self, name: &str) -> Option<&Pcm> {
         self.clip(name)
+    }
+
+    /// How long a WAV plays, in ms (E24 M7 T9: a build's show waits for its sample's end); 0 for
+    /// one not loaded, which never plays.
+    #[must_use]
+    pub fn lasts(&self, name: &str) -> u32 {
+        self.clip(name)
+            .map_or(0, |clip| length_ms(clip.frames() as u64, clip.rate))
     }
 
     /// A track's decoding started on a thread of its own, unless `host` has it or it is being
@@ -236,6 +247,8 @@ struct Lane {
     stream: usize,
     format: (u32, u16),
     clip: Option<String>,
+    /// The sound played once on it last (E24 M7 T9: [`Cue::EffectEnd`] ends it).
+    once: Option<String>,
     volume: u8,
     /// Held where it is while the game lacks the focus.
     held: bool,
@@ -300,6 +313,7 @@ impl Player {
                     stream,
                     format: (22_050, 1),
                     clip: None,
+                    once: None,
                     volume: FULL,
                     held: false,
                 }),
@@ -418,7 +432,15 @@ impl Player {
                 if let Some(lane) = self.effects.get_mut(k) {
                     play(out, lane, library, name, FULL, on);
                     // Once: `service` queues only the loops again.
-                    lane.clip = None;
+                    lane.once = lane.clip.take();
+                }
+            }
+            // What is left of a sound played once cut, on every stream it plays (E24 M7 T9).
+            Cue::EffectEnd(name) => {
+                for lane in &mut self.effects {
+                    if lane.once.as_ref() == Some(name) {
+                        stop(host.audio(), lane);
+                    }
                 }
             }
         }
@@ -690,6 +712,7 @@ fn in_turn(turn: &mut usize, count: usize) -> usize {
 fn stop(out: &mut Audio, lane: &mut Lane) {
     out.clear(lane.stream);
     lane.clip = None;
+    lane.once = None;
     if lane.held {
         out.hold(lane.stream, false);
         lane.held = false;

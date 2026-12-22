@@ -526,10 +526,8 @@ fn a_press_on_the_hall_s_kingdom_bar_shows_its_help_box() {
         (town_of(0, &[12, 5], &[12]), Vec::new()),
         Some(f.kit(0)),
     );
-    assert!(!s.hall_bar_at(AMOUNT));
     s.give_hall(facts(0, &[5], true));
     play(&mut s, 300, Input::Click(FIRST)).unwrap();
-    assert!(s.hall_bar_at(AMOUNT) && !s.hall_bar_at(BACKGROUND));
     // A left press: the amount's hover and its OK box, the default cursor at the mouse.
     play(&mut s, 310, Input::Press(AMOUNT)).unwrap();
     let hovered = status(&s);
@@ -548,7 +546,6 @@ fn a_press_on_the_hall_s_kingdom_bar_shows_its_help_box() {
         at(&s, 310),
         ["top message".to_string(), "cursor 0 0 40 586".to_string()]
     );
-    assert!(!s.hall_bar_at(AMOUNT));
     // The press's release, a press, a right press and its release, Escape and the keys' other
     // edges are the box's: nothing changes.
     for (t, input) in [
@@ -595,12 +592,15 @@ fn a_press_on_the_hall_s_kingdom_bar_shows_its_help_box() {
     assert!(s.popup.is_none());
     assert_eq!(at(&s, 380).first(), Some(&"top hall".to_string()));
     assert_ne!(status(&s), hovered, "the slot under the release hovered");
-    // A left press elsewhere is not the model's (play gives a click at the release), nor one on
-    // the bar under a building's dialog.
-    assert!(play(&mut s, 390, Input::Press(BACKGROUND)).is_err());
-    play(&mut s, 400, Input::Click(TAVERN)).unwrap();
-    assert!(!s.hall_bar_at(AMOUNT));
-    assert!(play(&mut s, 410, Input::Press(AMOUNT)).is_err());
+    // A left press elsewhere nothing, a slot's its building's dialog at the press (E24 M7 T9), the
+    // bar's under it nothing.
+    play(&mut s, 390, Input::Press(BACKGROUND)).unwrap();
+    play(&mut s, 395, Input::Release(BACKGROUND)).unwrap();
+    assert!(s.popup.is_none() && s.hall_open().is_some_and(|(_, build)| build.is_none()));
+    play(&mut s, 400, Input::Press(TAVERN)).unwrap();
+    assert!(s.hall_open().is_some_and(|(_, build)| build.is_some()));
+    play(&mut s, 405, Input::Release(TAVERN)).unwrap();
+    play(&mut s, 410, Input::Press(AMOUNT)).unwrap();
     assert!(s.popup.is_none() && s.hall_open().is_some_and(|(_, build)| build.is_some()));
 }
 
@@ -863,8 +863,8 @@ fn the_screen_s_end_drops_a_show_waiting_for_its_visit() {
 
 #[test]
 fn the_hall_s_buttons_report_their_press_sample_a_greyed_build_none() {
-    // E24 M7 T8b (`h3_ui::press`): play's press taken at its release (`Screen::down`): the hall's
-    // Exit its `button.wav`; over a building's dialog a greyed Build none, Cancel its own; under a
+    // E24 M7 T8b (`h3_ui::press`; since T9 at the mouse's own press, `super::super::held`): the
+    // hall's Exit its `button.wav`; over a building's dialog a greyed Build none, Cancel its own; under a
     // right press's popup none; by their keys once per key down.
     let f = Fixture::new();
     let mut s = screen(
@@ -874,10 +874,17 @@ fn the_hall_s_buttons_report_their_press_sample_a_greyed_build_none() {
     );
     s.give_hall(facts(0, &[5], false));
     play(&mut s, 300, Input::Click(FIRST)).unwrap();
-    assert!(s.down(EXIT) && !s.down(BACKGROUND));
+    // A press that puts a button down, released away from it.
+    let down = |s: &mut Screen<'_>, t: u32, point: [i32; 2]| {
+        play(s, t, Input::Press(point)).unwrap();
+        let down = s.pressed().is_some();
+        play(s, t + 1, Input::Release(BACKGROUND)).unwrap();
+        down
+    };
+    assert!(down(&mut s, 301, EXIT) && !down(&mut s, 303, BACKGROUND));
     assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
     play(&mut s, 310, Input::Click(TAVERN)).unwrap();
-    assert!(!s.down(BUILD) && s.down(CANCEL));
+    assert!(!down(&mut s, 311, BUILD) && down(&mut s, 313, CANCEL));
     assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
     play(&mut s, 320, Input::KeyDown(Key::Return)).unwrap();
     assert!(s.sounds().is_empty());
@@ -886,7 +893,7 @@ fn the_hall_s_buttons_report_their_press_sample_a_greyed_build_none() {
     assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
     play(&mut s, 340, Input::KeyUp(Key::Escape)).unwrap();
     play(&mut s, 350, Input::RightPress(TAVERN)).unwrap();
-    assert!(s.hall_held() && !s.down(CANCEL) && !s.down(EXIT));
+    assert!(!down(&mut s, 351, CANCEL) && !down(&mut s, 353, EXIT) && s.hall_held());
     play(&mut s, 360, Input::RightRelease(TAVERN)).unwrap();
     play(&mut s, 370, Input::KeyDown(Key::Escape)).unwrap();
     play(&mut s, 375, Input::KeyDown(Key::Escape)).unwrap();
@@ -902,13 +909,13 @@ fn a_build_s_show_plays_buildtwn_as_its_dissolve_begins() {
     assert!(s.sounds().is_empty());
     play(&mut s, 350, Input::Click(BUILD)).unwrap();
     assert!(s.showing());
-    assert_eq!(s.sounds(), [BUILD_SAMPLE]);
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE, BUILD_SAMPLE]);
     s.play(&[], 1578).unwrap();
     assert!(!s.showing() && s.sounds().is_empty());
     let mut s = tavern_open(&f);
     s.build_visit(vec![Visit::Box("stables".to_string(), None)]);
     play(&mut s, 350, Input::Click(BUILD)).unwrap();
-    assert!(s.sounds().is_empty());
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
     play(&mut s, 400, Input::KeyDown(Key::Return)).unwrap();
     assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
     play(&mut s, 401, Input::KeyUp(Key::Return)).unwrap();
@@ -941,6 +948,126 @@ fn a_build_s_show_is_due_at_each_dissolve_step_then_each_flash_step() {
     assert_eq!(s.next_due(), Some(416));
     s.play(&[], 900).unwrap();
     assert_eq!(s.next_due(), Some(978));
+}
+
+#[test]
+fn a_build_s_show_waits_for_its_sample_s_end() {
+    // E24 M7 T9 (`wait_for_sample` 0x5D6E6A after the flash; at most 4 s from there): the flash's
+    // own end drawn at its time, the building still the hovered one in the outline's own colour,
+    // then nothing until the sample's end, the show's end there; a sample shorter than the show
+    // (0: silent, the recordings) waits for nothing.
+    let f = Fixture::new();
+    let ends = |lasts: u32| {
+        let mut s = tavern_open(&f);
+        s.sample_lasts(lasts);
+        play(&mut s, 350, Input::Click(BUILD)).unwrap();
+        s.play(&[], 1578).unwrap();
+        assert_eq!(s.flash, None);
+        assert_eq!(
+            (s.showing(), s.hovered),
+            (lasts > 1228, (lasts > 1228).then_some(5))
+        );
+        if s.showing() {
+            assert_eq!(s.changes().last(), Some(&1578));
+            assert_eq!(s.taken(), 0);
+        }
+        let end = s.frees_at();
+        while s.showing() {
+            let due = s.next_due().unwrap();
+            s.play(&[], due - 1).unwrap();
+            assert!(s.showing());
+            s.play(&[], due).unwrap();
+        }
+        assert_eq!((s.taken(), s.hovered), (1, None));
+        assert_eq!(s.changes().last(), Some(&s.now()));
+        assert!(end.is_none_or(|end| end == s.now()));
+        s.now()
+    };
+    assert_eq!(ends(0), 1578);
+    assert_eq!(ends(1000), 1578);
+    assert_eq!(ends(2400), 2750);
+    assert_eq!(ends(60_000), 5578);
+}
+
+#[test]
+fn a_tavern_s_hire_waits_for_its_sample_s_end() {
+    // E24 M7 T9 (`wait_for_sample` 0x5D843C after the dissolve): the new bar whole at the
+    // dissolve's end, the click's end at the sample's.
+    let f = Fixture::new();
+    let mut s = tavern_town(&f, 0, false);
+    s.sample_lasts(2400);
+    play(&mut s, 400, Input::Click(FIRST)).unwrap();
+    play(&mut s, 1700, Input::Release([522, 430])).unwrap();
+    s.window_closed(1700, true).unwrap();
+    s.play(&[], 1964).unwrap();
+    assert!(s.showing() && s.changes().contains(&1964));
+    assert_eq!(s.next_due(), Some(4100));
+    s.play(&[], 4099).unwrap();
+    assert!(s.showing());
+    s.play(&[], 4100).unwrap();
+    assert!(!s.showing());
+}
+
+#[test]
+fn the_hall_s_buttons_follow_the_mouse_that_holds_them() {
+    // E24 M7 T9 (recorded, `hold-hall`): the hall and a slot's dialog at the press; Cancel and
+    // Build held off, on and released off nothing; Build asked at its release over it, one refused
+    // up again ([`Screen::let_go`]), by its key too; the hall's Exit by its click.
+    let f = Fixture::new();
+    let after = town_of(0, &[12, 5], &[12, 5]);
+    let mut s = screen(
+        &f,
+        (town_of(0, &[12, 5], &[12]), vec![after]),
+        Some(f.kit(0)),
+    );
+    assert_eq!(s.ask(Input::Press(FIRST)), Some(Ask::Hall));
+    s.give_hall(facts(0, &[5], true));
+    play(&mut s, 300, Input::Press(FIRST)).unwrap();
+    assert!(s.hall_open().is_some());
+    play(&mut s, 310, Input::Release(FIRST)).unwrap();
+    play(&mut s, 320, Input::Press(TAVERN)).unwrap();
+    play(&mut s, 330, Input::Release(TAVERN)).unwrap();
+    let down = |s: &Screen<'_>, id: u16| {
+        s.hall_open()
+            .and_then(|(_, build)| build)
+            .is_some_and(|b| b.shown.state(id).pressed)
+    };
+    play(&mut s, 340, Input::Press(CANCEL)).unwrap();
+    assert!(down(&s, build::id::CANCEL) && s.next_due().is_none());
+    play(&mut s, 350, Input::Pointer(BUILD)).unwrap();
+    assert!(!down(&s, build::id::CANCEL) && !down(&s, build::id::BUILD));
+    play(&mut s, 360, Input::Pointer(CANCEL)).unwrap();
+    assert!(down(&s, build::id::CANCEL));
+    play(&mut s, 370, Input::Release(BUILD)).unwrap();
+    assert!(!down(&s, build::id::CANCEL) && s.hall_open().is_some_and(|(_, b)| b.is_some()));
+    // Build's click refused by the engine: the button up, the dialog kept; its key's likewise.
+    play(&mut s, 380, Input::Press(BUILD)).unwrap();
+    assert_eq!(s.ask(Input::Release(CANCEL)), None);
+    assert_eq!(s.ask(Input::Release(BUILD)), Some(Ask::Build(5)));
+    s.let_go(385);
+    assert!(!down(&s, build::id::BUILD) && s.held.is_none() && s.hall_open().is_some());
+    play(&mut s, 390, Input::KeyDown(Key::Return)).unwrap();
+    assert!(down(&s, build::id::BUILD));
+    s.let_go(395);
+    assert!(!down(&s, build::id::BUILD));
+    s.let_go(396);
+    assert_eq!(s.changes().last(), Some(&395), "nothing held");
+    play(&mut s, 400, Input::KeyUp(Key::Return)).unwrap();
+    assert!(s.hall_open().is_some_and(|(_, b)| b.is_some()));
+    play(&mut s, 410, Input::Press(CANCEL)).unwrap();
+    play(&mut s, 420, Input::Release(CANCEL)).unwrap();
+    assert!(s.hall_open().is_some_and(|(_, b)| b.is_none()));
+    // The hall's Exit.
+    let exit = |s: &Screen<'_>| {
+        s.hall_open()
+            .is_some_and(|(hall, _)| hall.shown.state(hall::id::EXIT).pressed)
+    };
+    play(&mut s, 430, Input::Press(EXIT)).unwrap();
+    assert!(exit(&s));
+    play(&mut s, 440, Input::Pointer(BACKGROUND)).unwrap();
+    assert!(!exit(&s));
+    play(&mut s, 450, Input::Release(EXIT)).unwrap();
+    assert!(s.hall_open().is_none());
 }
 
 /// The windows' art of the fixture's layout (E24 M7 T6e1: a Shipyard's click asks with it).

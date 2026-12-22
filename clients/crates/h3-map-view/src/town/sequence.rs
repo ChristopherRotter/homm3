@@ -28,7 +28,6 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use h3_render::Bugs;
-use h3_ui::input::button_down;
 use h3_ui::press::Samples;
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog, Draw, Item, Shown};
@@ -43,6 +42,7 @@ use crate::garrison::{self, Bar, Hints, Mode, Named, Place, Selection};
 mod bars;
 mod gate;
 mod hall;
+mod held;
 mod market;
 mod services;
 mod windows;
@@ -50,6 +50,7 @@ mod windows;
 pub use bars::{Ask, Heroes, Window};
 pub use gate::NO_VISITOR as GATE_NO_VISITOR;
 pub use hall::{BUILD_SAMPLE, Display, HallFacts, HallKit};
+pub use held::{BoxButton, Held};
 pub use services::{SmithFacts, TransformerFacts};
 pub use windows::{Book, FortFacts, Given, GuildFacts, KEYS as BOOK_KEYS, WindowKit};
 
@@ -151,6 +152,9 @@ const BROTHERHOOD: u8 = 22;
 /// shows (TCOMMAND 30, `town_portal_hire` 0x5D2A0C: an OK box, style 1, no picture, centred).
 pub const PORTAL_EMPTY: &str = "map.town.portal-empty";
 
+/// Exit's state and frame in the timelines while the mouse holds it down, and up again.
+const EXIT_DOWN: &str = "7 4";
+const EXIT_UP: &str = "6 4";
 /// Its busy frame (the opening's, `town_screen_open`).
 pub const BUSY: u32 = 1;
 /// Its arrow (the map's pointer).
@@ -414,10 +418,12 @@ pub struct Screen<'a> {
     pub status: String,
     /// Exit pressed (state 7: its pressed frame).
     pub exit_pressed: bool,
-    /// The panel's button held down by the left button (a town list's arrow: state 7), none.
-    pub pressed: Option<u16>,
+    /// The topmost's button the mouse holds (E24 M7 T9, [`held`]), none.
+    pub held: Option<Held>,
     /// The box over the screen, none.
     pub popup: Option<Popup>,
+    /// Its buttons' places as the host laid them out (E24 M7 T9, [`Self::give_box`]), none before.
+    boxed: Option<Vec<BoxButton>>,
     /// The visit's boxes and level-ups not shown yet (E24 M7 T3a2, [`Self::visit`]).
     visit: VecDeque<Visit>,
     /// The window's question shows (the creature dialog's Dismiss's or Upgrade's, E24 M7 T6d3:
@@ -499,6 +505,10 @@ pub struct Screen<'a> {
     /// The other samples it started, not taken yet (E24 M7 T8b: a build's show's `buildtwn`, the
     /// Transformer's conversion's death sound), by their WAVs' names.
     started: Vec<String>,
+    /// The samples it cut, not taken yet (E24 M7 T9, [`Self::ended`]).
+    ended: Vec<String>,
+    /// How long a show's sample plays, in ms ([`Self::sample_lasts`]).
+    lasts: u32,
 }
 
 impl<'a> Screen<'a> {
@@ -524,8 +534,9 @@ impl<'a> Screen<'a> {
             hovered: None,
             status: String::new(),
             exit_pressed: false,
-            pressed: None,
+            held: None,
             popup: None,
+            boxed: None,
             visit: VecDeque::new(),
             asking: None,
             top,
@@ -566,6 +577,8 @@ impl<'a> Screen<'a> {
             changes: Vec::new(),
             samples: Samples::default(),
             started: Vec::new(),
+            ended: Vec::new(),
+            lasts: 0,
         };
         screen.line("due", format!("{}", LOAD));
         screen.line("counters", screen.counters());
@@ -677,8 +690,10 @@ impl<'a> Screen<'a> {
     /// top (only the slots were drawn again, §7.19).
     pub fn over(&self, shown: &mut Shown) {
         shown.texts.insert(id::STATUS, self.status.clone());
+        let panel = self.popup.is_none() && self.hall.is_none() && self.opened.is_none();
         for item in self
-            .pressed
+            .pressed()
+            .filter(|_| panel)
             .into_iter()
             .chain(self.exit_pressed.then_some(id::EXIT))
         {
@@ -749,7 +764,7 @@ impl<'a> Screen<'a> {
             let mut refused = None;
             for timed in inputs.iter().filter(|i| i.at == t) {
                 if self.popup.is_none()
-                    && self.pressed.is_none()
+                    && self.held.is_none()
                     && self.switch.is_none()
                     && self.window.is_none()
                     && self.hall.is_none()
@@ -791,13 +806,13 @@ impl<'a> Screen<'a> {
                     self.window_tick(t);
                 }
             } else if self.opened.is_some() {
-                if self.popup.is_none() {
+                if self.popup.is_none() && self.held.is_none() {
                     self.fort_due(t);
                     self.smith_due(t);
                 }
             } else if self.hall.is_none()
                 && self.popup.is_none()
-                && self.pressed.is_none()
+                && self.held.is_none()
                 && self.window.is_none()
             {
                 self.clock(t);
@@ -808,6 +823,44 @@ impl<'a> Screen<'a> {
             }
         }
         Ok(())
+    }
+
+    /// Whether a switch or a build's show holds the town's loop (E24 M7 T9): what comes meanwhile
+    /// waits in the game's input queue and is taken as it ends ([`Self::frees_at`]; the queue is
+    /// emptied at a dialog's start and the opening's alone, `input_flush` 0x4EC570's callers), so
+    /// the host keeps it and gives it then ([`Self::late`]).
+    #[must_use]
+    pub const fn holds(&self) -> bool {
+        self.switch.is_some() || self.show.is_some()
+    }
+
+    /// Whether a dialog covers the town's own procedure (a box, the hall, a window of the screen's
+    /// or the host's): what waited for a switch's or a show's end is dropped at its start
+    /// (`modal_loop`'s `input_flush`; E24 M7 T9).
+    #[must_use]
+    pub const fn covered(&self) -> bool {
+        self.popup.is_some()
+            || self.hall.is_some()
+            || self.opened.is_some()
+            || self.window.is_some()
+    }
+
+    /// The millisecond the switch or the show under way ends; none else.
+    #[must_use]
+    pub fn frees_at(&self) -> Option<u32> {
+        match &self.switch {
+            Some(switch) => Some(switch.at + SHOWN),
+            None => self.show_end(),
+        }
+    }
+
+    /// An input that waited for the end of a switch or a show ([`Self::holds`]), taken at the
+    /// millisecond it ended, its clock run ([`Self::now`]).
+    ///
+    /// # Errors
+    /// An input the model does not play yet.
+    pub fn late(&mut self, input: Input) -> Result<(), Unmodelled> {
+        self.input(self.now, input)
     }
 
     /// The place of the town list a switch by `input` now shows (§7.13, §7.19; E24 M7 T3a: play
@@ -949,11 +1002,11 @@ impl<'a> Screen<'a> {
         }
         if let Some(opened) = &self.opened {
             let ticks = matches!(opened, windows::Opened::Fort(_) | windows::Opened::Smith(_));
-            return deadline.filter(|_| ticks && self.popup.is_none());
+            return deadline.filter(|_| ticks && self.popup.is_none() && self.held.is_none());
         }
         if self.hall.is_some()
             || self.popup.is_some()
-            || self.pressed.is_some()
+            || self.held.is_some()
             || self.window.is_some()
         {
             return None;
@@ -990,7 +1043,7 @@ impl<'a> Screen<'a> {
             || self.show.is_some()
             || self.opened.is_some()
             || self.window.is_some()
-            || self.pressed.is_some()
+            || self.held.is_some()
         {
             return None;
         }
@@ -1130,8 +1183,27 @@ impl<'a> Screen<'a> {
         self.line("counters", self.counters());
     }
 
-    /// An input at `t`.
+    /// An input at `t`; after a button's release the mouse's move there too (E24 M7 T9: the game
+    /// releases the mouse's capture at each, `ReleaseCapture` 0x4EC359, and Windows then gives the
+    /// window a move at the point; recorded, `hold-list`'s 1 450: Exit released away from it, the
+    /// status bar emptied): the topmost's hover, nothing within the item it last found. A click
+    /// in one millisecond gives none of its own (a dialog it opens empties the input queue as it
+    /// starts, `modal_loop`'s `input_flush` 0x6025E0).
     fn input(&mut self, t: u32, input: Input) -> Result<(), Unmodelled> {
+        let done = self.input_alone(t, input);
+        if let Input::Release(point) | Input::RightRelease(point) = input
+            && t >= SHOWN
+            && self.closed.is_none()
+            && self.window.is_none()
+            && !self.holds()
+        {
+            self.mouse_at(t, point);
+        }
+        done
+    }
+
+    /// An input at `t` itself.
+    fn input_alone(&mut self, t: u32, input: Input) -> Result<(), Unmodelled> {
         let unmodelled = |what: &str| Unmodelled {
             at: t,
             what: String::from(what),
@@ -1161,12 +1233,9 @@ impl<'a> Screen<'a> {
                 _ => Err(unmodelled("an input during a build's show")),
             };
         }
-        if let Some(open) = self.hall.take() {
-            return self.hall_input(t, input, open);
-        }
         // A window over the screen takes every input, its host's, but the mouse's point (E24 M7
         // T3b).
-        if self.window.is_some() {
+        if self.window.is_some() && self.hall.is_none() {
             if let Input::Pointer(point)
             | Input::Click(point)
             | Input::Press(point)
@@ -1181,18 +1250,45 @@ impl<'a> Screen<'a> {
             }
             return Ok(());
         }
+        // The topmost's buttons the mouse presses and holds (E24 M7 T9).
+        match self.hold(t, input) {
+            Some(done) => done,
+            None => self.take(t, input),
+        }
+    }
+
+    /// An input at `t` that is no button's of the mouse's ([`held`]), or the click of one: the
+    /// hall's, the fort's or another window's, a box's, else the town's procedure's.
+    fn take(&mut self, t: u32, input: Input) -> Result<(), Unmodelled> {
+        let unmodelled = |what: &str| Unmodelled {
+            at: t,
+            what: String::from(what),
+            window: None,
+        };
+        if let Some(open) = self.hall.take() {
+            return self.hall_input(t, input, open);
+        }
         // The fort's window or the guild takes every input (E24 M7 T5c2).
         if let Some(opened) = self.opened.take() {
             return self.window_input(t, input, opened);
         }
         match input {
-            // A box has its own loop: the town's procedure sees no move under it.
-            Input::Pointer(point) if self.popup.is_some() => self.pointer = point,
+            // A box has its own loop: the town's procedure sees no move under it, nor a press
+            // beside its buttons.
+            Input::Pointer(point)
+            | Input::Click(point)
+            | Input::Press(point)
+            | Input::Release(point)
+                if self.popup.is_some() =>
+            {
+                self.pointer = point;
+            }
             Input::Pointer(point) => {
                 self.pointer = point;
                 self.mouse_over(t, point);
             }
-            Input::Click(point) => {
+            // What a press does at once (0x200/12, 0x5D347D), or a button's click (0x200/13, 10).
+            Input::Click(point) | Input::Press(point) => {
                 self.pointer = point;
                 self.mouse_over(t, point);
                 self.pressed_on(t);
@@ -1249,53 +1345,27 @@ impl<'a> Screen<'a> {
                     Under::Item(item) if (id::SLOTS..id::SLOTS + LIST_SLOTS).contains(&item) => {
                         self.slot_pressed(t, point)?;
                     }
-                    // What a left press does nothing on in the original (E24 M7 T8b, K9): no
-                    // item (an empty list slot's place among them: `dialog_item_at` 0x5FF3E0
-                    // skips it), [`left_nothing_item`]'s, a disabled arrow (skipped the same way).
-                    Under::Nothing => {}
-                    Under::Item(item) if left_nothing_item(item) => {}
-                    Under::Item(item @ (id::UP | id::DOWN)) if !self.arrow_enabled(item) => {}
-                    _ => return Err(unmodelled("a left click there")),
-                }
-            }
-            Input::Press(point) => {
-                self.pointer = point;
-                self.mouse_over(t, point);
-                self.pressed_on(t);
-                match self.under(point) {
-                    Under::Item(item @ (id::UP | id::DOWN)) if self.arrow_enabled(item) => {
-                        self.pressed = Some(item);
-                        self.samples.press();
-                        self.changed(t);
-                    }
-                    Under::Item(item) if (id::SLOTS..id::SLOTS + LIST_SLOTS).contains(&item) => {
-                        self.slot_pressed(t, point)?;
+                    // The list's arrow's click (0x5D47A9, 0x5D47DF), a disabled one's skipped.
+                    Under::Item(item @ (id::UP | id::DOWN)) => {
+                        if self.arrow_enabled(item) {
+                            self.scroll(item);
+                            self.changed(t);
+                        }
                     }
                     Under::Item(item) if (AMOUNTS..=LAST_AREA).contains(&item) => {
                         let text = self.resource_help(item);
                         self.show(t, Popup::centred(false, text));
                     }
-                    // Nothing, silently (E24 M7 T8b, K9): a disabled arrow (no press sample, not
-                    // held), no item, [`left_nothing_item`]'s.
-                    Under::Item(id::UP | id::DOWN) | Under::Nothing => {}
+                    // What a left press does nothing on in the original (E24 M7 T8b, K9): no
+                    // item (an empty list slot's place among them: `dialog_item_at` 0x5FF3E0
+                    // skips it), [`left_nothing_item`]'s.
+                    Under::Nothing => {}
                     Under::Item(item) if left_nothing_item(item) => {}
-                    _ => return Err(unmodelled("a left press there")),
+                    _ => return Err(unmodelled("a left click there")),
                 }
             }
-            Input::Release(point) => {
-                self.pointer = point;
-                match self.pressed.take() {
-                    Some(item) => {
-                        self.changed(t);
-                        if self.under(point) == Under::Item(item) {
-                            self.scroll(item);
-                        }
-                    }
-                    // An OK box takes the release of the press that showed it.
-                    None if self.popup.is_some() => {}
-                    None => return Err(unmodelled("a left release")),
-                }
-            }
+            // The release of a press that acted at once: nothing (the message 0x10's end, 0x5D4217).
+            Input::Release(point) => self.pointer = point,
             Input::RightPress(point) => {
                 self.pointer = point;
                 self.mouse_over(t, point);
@@ -1349,9 +1419,6 @@ impl<'a> Screen<'a> {
                     self.hide(t);
                 }
             }
-            // A held arrow's own loop drops the keys (§7.19; `h3_ui::input`'s rule: nothing while
-            // something is held; E24 M7 T8, R1-1: no switch, Space nor Exit under it).
-            Input::KeyDown(_) | Input::KeyUp(_) if self.pressed.is_some() => {}
             // The book's offer (E24 M7 T5c2): Yes (or the poor box's OK) at Enter's release, No
             // at Escape's.
             Input::KeyUp(Key::Return)
@@ -1683,7 +1750,7 @@ impl<'a> Screen<'a> {
     /// mouse (`message_box` sets it; the quick view and a dwelling's popup leave the cursor's type).
     fn show(&mut self, t: u32, popup: Popup) {
         let message = popup.message();
-        self.popup = Some(popup);
+        self.put_box(popup);
         if message {
             self.line("top", String::from("message"));
             self.cursor = Cursor {
@@ -1763,10 +1830,14 @@ impl<'a> Screen<'a> {
         self.show = None;
         self.built = None;
         self.hired = false;
+        if let Some(windows::Opened::Transformer(open)) = &mut self.opened {
+            let played = core::mem::take(&mut open.played);
+            self.cut(played);
+        }
         self.opened = None;
         self.offer = false;
         self.switch = None;
-        self.pressed = None;
+        self.held = None;
         self.exit_pressed = false;
         self.ending = None;
         self.clicked_box = false;
@@ -1806,7 +1877,8 @@ impl<'a> Screen<'a> {
             && self.switch.is_none()
             && self.show.is_none()
             && self.hall.is_none()
-            && self.opened.is_none();
+            && self.opened.is_none()
+            && self.held.is_none();
         free && match self.under(point) {
             Under::View => true,
             Under::Item(item) => right_item(item),
@@ -1814,48 +1886,28 @@ impl<'a> Screen<'a> {
         }
     }
 
-    /// A left press at `point` that play takes at its release as a click (E24 M7 T8b): the press
-    /// sample (`h3_ui::press`, `button_press` 0x456860) when an enabled DEF button of the topmost
-    /// is there: the hall's building dialog's Build or Cancel, else the hall's Exit; a window's
-    /// (the fort's and the guild's Exit, the Blacksmith's Buy and Cancel, the Transformer's); else
-    /// the screen's Exit or an enabled Split. Nothing else changes (the model draws no button the
-    /// mouse holds) and nothing under a box, a window of the host's, a switch, a build's show or
-    /// before the opening's end. Whether one was. The town list's arrows go down at the model's
-    /// own press ([`Input::Press`]), every button by its key at its key's.
-    pub fn down(&mut self, point: [i32; 2]) -> bool {
-        let free = self.now >= SHOWN
-            && self.closed.is_none()
-            && self.window.is_none()
-            && self.popup.is_none()
-            && self.switch.is_none()
-            && self.show.is_none();
-        let down = free
-            && match self.hall_down(point) {
-                Some(down) => down,
-                None => match self.window_open() {
-                    Some(shown) => button_down(shown.dialog, shown.shown, point).is_some(),
-                    None => match self.under(point) {
-                        Under::Item(id::EXIT) => true,
-                        Under::Item(id::SPLIT) => self.split_enabled(),
-                        _ => false,
-                    },
-                },
-            };
-        if down {
-            self.samples.press();
-        }
-        down
-    }
-
     /// The samples it started since they were last taken, by their WAVs' names, each played
-    /// once: its buttons' press samples (E24 M7 T8b, `h3_ui::press`: [`Self::down`]'s, an enabled
-    /// arrow's press, a button's key, a box's OK, Yes and No by their keys), then a build's show's
+    /// once: its buttons' press samples (E24 M7 T8b, `h3_ui::press`: a button the
+    /// mouse puts down, again as it comes back onto it (E24 M7 T9, [`held`]), a button's key, a
+    /// box's OK, Yes and No by their keys), then a build's show's
     /// `buildtwn` ([`BUILD_SAMPLE`]) and the Transformer's conversion's death sound
     /// ([`TransformerFacts::deaths`]); taken. A window of the host's over it keeps its own.
     pub fn sounds(&mut self) -> Vec<String> {
         let mut sounds = self.samples.take();
         sounds.append(&mut self.started);
         sounds
+    }
+
+    /// The samples it cut since they were last taken, by their WAVs' names (E24 M7 T9: the
+    /// Transformer's conversions' at its dialog's end); taken.
+    pub fn ended(&mut self) -> Vec<String> {
+        core::mem::take(&mut self.ended)
+    }
+
+    /// The samples `names` cut, one not taken yet not played at all.
+    fn cut(&mut self, names: Vec<String>) {
+        self.started.retain(|name| !names.contains(name));
+        self.ended.extend(names);
     }
 
     /// The mouse's move to `point` at `t` (`town_screen_proc` 0x5D4882): the hover where it is over

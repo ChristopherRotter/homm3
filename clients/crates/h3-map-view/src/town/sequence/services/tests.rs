@@ -623,15 +623,16 @@ fn on_another_players_turn_the_transformer_changes_nothing() {
 
 #[test]
 fn the_blacksmith_s_buttons_report_their_press_sample_a_disabled_buy_none() {
-    // E24 M7 T8b (`h3_ui::press`): play's press on a window's button taken at its release
-    // (`Screen::down`): the enabled Cancel's `button.wav`, the disabled Buy's none; by their keys
+    // E24 M7 T8b (`h3_ui::press`; since T9 at the mouse's own press): the enabled Cancel's `button.wav`, the disabled Buy's none; by their keys
     // likewise (Enter none while Buy is disabled, Escape Cancel's), once per key down.
     let f = Fixture::new();
     let mut s = smith_opened(&f, false, 2);
     let (buy, cancel) = (centre(&s, smith::id::BUY), centre(&s, smith::id::CANCEL));
-    assert!(!s.down(buy));
-    assert!(s.sounds().is_empty());
-    assert!(s.down(cancel));
+    play(&mut s, 310, Input::Press(buy)).unwrap();
+    play(&mut s, 320, Input::Release(buy)).unwrap();
+    assert!(s.sounds().is_empty() && s.pressed().is_none());
+    play(&mut s, 330, Input::Press(cancel)).unwrap();
+    play(&mut s, 340, Input::Release(buy)).unwrap();
     assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
     assert!(s.sounds().is_empty());
     play(&mut s, 400, Input::KeyDown(Key::Return)).unwrap();
@@ -641,8 +642,40 @@ fn the_blacksmith_s_buttons_report_their_press_sample_a_disabled_buy_none() {
     assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
     // An enabled Buy's own.
     let mut s = smith_opened(&f, true, 2);
-    assert!(s.down(centre(&s, smith::id::BUY)));
+    play(&mut s, 330, Input::Press(buy)).unwrap();
     assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+}
+
+#[test]
+fn a_window_s_button_the_mouse_holds_holds_its_clock() {
+    // E24 M7 T9 (recorded, `hold-smith`): Buy held over the dialog's steps, none taken until the
+    // release; a purchase the engine refuses leaves it up ([`Screen::let_go`]), by its key too;
+    // released away nothing bought.
+    let f = Fixture::new();
+    let mut s = smith_opened(&f, true, 2);
+    let (buy, cancel) = (centre(&s, smith::id::BUY), centre(&s, smith::id::CANCEL));
+    let down = |s: &Screen<'_>, id: u16| s.window_open().unwrap().shown.state(id).pressed;
+    play(&mut s, 350, Input::Press(buy)).unwrap();
+    assert!(down(&s, smith::id::BUY) && s.next_due().is_none());
+    play(&mut s, 360, Input::Pointer(cancel)).unwrap();
+    assert!(!down(&s, smith::id::BUY) && !down(&s, smith::id::CANCEL));
+    s.play(&[], 699).unwrap();
+    assert!(!s.lines().iter().any(|(t, k, _)| *t > 300 && k == "due"));
+    assert_eq!(s.ask(Input::Release(cancel)), None);
+    play(&mut s, 700, Input::Release(cancel)).unwrap();
+    assert!(at(&s, 700).iter().any(|l| l.starts_with("due ")));
+    assert!(s.window_open().is_some() && s.popup.is_none());
+    play(&mut s, 710, Input::Press(buy)).unwrap();
+    assert_eq!(s.ask(Input::Release(buy)), Some(Ask::BuyMachine(16)));
+    s.let_go(715);
+    assert!(!down(&s, smith::id::BUY) && s.held.is_none());
+    play(&mut s, 720, Input::KeyDown(Key::Return)).unwrap();
+    assert!(down(&s, smith::id::BUY));
+    s.let_go(725);
+    assert!(!down(&s, smith::id::BUY));
+    play(&mut s, 730, Input::Press(cancel)).unwrap();
+    play(&mut s, 740, Input::Release(cancel)).unwrap();
+    assert!(s.window_open().is_none());
 }
 
 #[test]
@@ -654,10 +687,26 @@ fn convert_plays_the_last_changed_stack_s_death_sound() {
     let f = Fixture::new();
     let mut s = transformer_opened(&f);
     play(&mut s, 800, Input::Click(button(&f, transformer::id::ALL))).unwrap();
-    assert!(s.sounds().is_empty());
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
     let convert = button(&f, transformer::id::CONVERT);
     play(&mut s, 900, Input::Click(convert)).unwrap();
-    assert_eq!(s.sounds(), ["gdrgkill.wav"]);
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE, "gdrgkill.wav"]);
+    assert!(s.ended().is_empty());
+    // Nothing left to convert: Convert disabled, silent.
     play(&mut s, 1000, Input::Click(convert)).unwrap();
     assert!(s.sounds().is_empty());
+    // The dialog's end cuts what is left of it (E24 M7 T9: `transformer_dialog_destroy`
+    // 0x565FB7), once; so does the screen's end for a message kept.
+    let cancel = button(&f, transformer::id::CANCEL);
+    play(&mut s, 1100, Input::Click(cancel)).unwrap();
+    assert!(s.window_open().is_none());
+    assert_eq!(s.ended(), ["gdrgkill.wav"]);
+    assert!(s.ended().is_empty());
+    let mut s = transformer_opened(&f);
+    play(&mut s, 800, Input::Click(button(&f, transformer::id::ALL))).unwrap();
+    play(&mut s, 900, Input::Click(convert)).unwrap();
+    s.cancel();
+    assert_eq!(s.ended(), ["gdrgkill.wav"]);
+    // Cut before its host took it: never started.
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE, h3_ui::press::SAMPLE]);
 }

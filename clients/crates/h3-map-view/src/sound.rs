@@ -518,6 +518,9 @@ pub enum Cue {
     /// A sound played once on a channel of its own (`play_sound_async` 0x59A590, category 3; E24
     /// M3 T5b2: the day's status window's `newday.wav`, design §4.9).
     Effect(String),
+    /// What is left of a sound played once ended (`stop_sample` 0x599E80; E24 M7 T9: the Skeleton
+    /// Transformer's conversions' at its dialog's end, 0x565FB7).
+    EffectEnd(String),
     /// The music faded out, its place kept (`music_fade_out` 0x59B010, a tenth of the volume less
     /// every 100 ms; E24 M5 T5, design §5.31: a hot seat's cover): the next track asked fades in
     /// where its fade began.
@@ -931,6 +934,7 @@ pub fn line(t: u32, cue: &Cue) -> String {
         Cue::LoopVolume { slot, volume } => format!("{t} loop-volume {slot} {volume}"),
         Cue::Effect(name) => format!("{t} effect {name}"),
         Cue::Fade => format!("{t} fade"),
+        Cue::EffectEnd(name) => format!("{t} effect {name} end"),
         Cue::Cover(name) => format!("{t} cover {name}"),
         Cue::CoverEnd => format!("{t} cover-end"),
     }

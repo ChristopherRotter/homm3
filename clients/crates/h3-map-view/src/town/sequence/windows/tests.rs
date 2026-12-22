@@ -550,7 +550,8 @@ fn the_guild_opens_hovers_and_shows_a_spells_boxes() {
     assert!(s.popup.as_ref().is_some_and(|p| !p.held));
     assert_eq!(at(&s, 610), ["top message", "cursor 0 0 262 475"]);
     play(&mut s, 615, Input::Pointer(spell)).unwrap();
-    assert!(play(&mut s, 616, Input::Click(spell)).is_err());
+    play(&mut s, 616, Input::Click(spell)).unwrap();
+    assert!(s.popup.as_ref().is_some_and(|p| !p.ok));
     s.sounds();
     play(&mut s, 620, Input::KeyDown(Key::Return)).unwrap();
     assert!(s.popup.as_ref().is_some_and(|p| p.ok));
@@ -679,35 +680,57 @@ fn the_books_offer_no_and_the_poor_box_open_nothing() {
 
 #[test]
 fn the_books_offer_released_away_from_its_button_does_nothing() {
-    // E24 M7 T8 (R3-4): Yes (Enter's press) and No (Escape's) drawn up by the host's release away
-    // from them: the question kept, Enter's release no purchase, Escape's nothing; pressed again,
-    // Yes buys. Without the question nothing.
+    // E24 M7 T8 (R3-4), since T9 by the box's buttons as its host laid them out: Yes and No down
+    // under the mouse and up away from them, a release there nothing, the question kept; a press
+    // beside them nothing; Yes's click buys, No's closes the question.
     let f = Fixture::new();
-    let mut s = screen(&f, true);
-    s.offer_released(290);
-    assert!(s.popup.is_none());
-    s.give_window(Given::Guild(guild_facts(false), Some(Book::Offered)));
-    play(&mut s, 300, Input::Click(ON[1])).unwrap();
-    play(&mut s, 310, Input::KeyDown(Key::Return)).unwrap();
-    play(&mut s, 315, Input::KeyDown(Key::Escape)).unwrap();
-    s.offer_released(320);
-    let popup = s.popup.as_ref().unwrap();
-    assert!(!popup.ok && matches!(popup.shows, Shows::Ask { no: false, .. }));
-    assert_eq!(s.changes().last(), Some(&320));
-    assert_eq!(s.ask(Input::KeyUp(Key::Return)), None);
-    play(&mut s, 335, Input::KeyUp(Key::Escape)).unwrap();
-    assert!(s.popup.is_some() && s.window_open().is_none());
-    play(&mut s, 340, Input::KeyDown(Key::Return)).unwrap();
-    assert_eq!(s.ask(Input::KeyUp(Key::Return)), Some(Ask::BuyBook));
-    play(&mut s, 350, Input::KeyUp(Key::Return)).unwrap();
-    assert!(s.window_open().is_some());
-    // An OK box (the poor's) is no question: its OK stays pressed.
-    let mut s = screen(&f, true);
-    s.give_window(Given::Guild(guild_facts(false), Some(Book::Poor)));
-    play(&mut s, 300, Input::Click(ON[1])).unwrap();
-    play(&mut s, 310, Input::KeyDown(Key::Return)).unwrap();
-    s.offer_released(320);
-    assert!(s.popup.as_ref().unwrap().ok);
+    let (yes, no) = ([350, 400], [450, 400]);
+    let buttons = || {
+        vec![
+            (h3_ui::message::YES, [318, 385, 382, 415]),
+            (h3_ui::message::NO, [418, 385, 482, 415]),
+        ]
+    };
+    let offered = || {
+        let mut s = screen(&f, true);
+        assert!(!s.box_asked());
+        s.give_window(Given::Guild(guild_facts(false), Some(Book::Offered)));
+        play(&mut s, 300, Input::Click(ON[1])).unwrap();
+        assert!(s.box_asked());
+        // Without their places no press is a button's.
+        play(&mut s, 305, Input::Click(yes)).unwrap();
+        s.give_box(buttons());
+        assert!(!s.box_asked() && s.popup.is_some());
+        s
+    };
+    let mut s = offered();
+    let shown = |s: &Screen<'_>| {
+        let popup = s.popup.as_ref().unwrap();
+        (popup.ok, matches!(popup.shows, Shows::Ask { no: true, .. }))
+    };
+    for (button, down) in [(yes, (true, false)), (no, (false, true))] {
+        let t = s.now();
+        play(&mut s, t + 10, Input::Press(button)).unwrap();
+        assert_eq!(shown(&s), down);
+        play(&mut s, t + 20, Input::Pointer([10, 10])).unwrap();
+        assert_eq!(shown(&s), (false, false));
+        assert_eq!(s.ask(Input::Release([10, 10])), None);
+        play(&mut s, t + 30, Input::Release([10, 10])).unwrap();
+        assert!(s.popup.is_some() && s.window_open().is_none());
+    }
+    play(&mut s, 400, Input::Press([10, 10])).unwrap();
+    play(&mut s, 410, Input::Release(yes)).unwrap();
+    assert!(s.popup.is_some() && s.held.is_none());
+    play(&mut s, 420, Input::Press(yes)).unwrap();
+    assert_eq!(s.ask(Input::Release(yes)), Some(Ask::BuyBook));
+    play(&mut s, 430, Input::Release(yes)).unwrap();
+    assert!(s.popup.is_none() && s.window_open().is_some());
+    // No's click asks nothing and closes the question.
+    let mut s = offered();
+    play(&mut s, 420, Input::Press(no)).unwrap();
+    assert_eq!(s.ask(Input::Release(no)), None);
+    play(&mut s, 430, Input::Release(no)).unwrap();
+    assert!(s.popup.is_none() && s.window_open().is_none());
 }
 
 #[test]
@@ -784,10 +807,13 @@ fn the_guilds_exit_by_its_key_and_its_unmodelled_inputs() {
     let mut s = screen(&f, true);
     s.give_window(Given::Guild(guild_facts(false), None));
     play(&mut s, 300, Input::Click(ON[1])).unwrap();
-    // Over the guild nothing is asked; a press or a release alone is not modelled.
+    // Over the guild nothing is asked; a press and a release beside its spells nothing, Up is not
+    // modelled.
     assert_eq!(s.ask(Input::Click([400, 300])), None);
-    assert!(play(&mut s, 305, Input::Press([400, 300])).is_err());
-    assert!(play(&mut s, 306, Input::Release([400, 300])).is_err());
+    play(&mut s, 305, Input::Press([400, 300])).unwrap();
+    play(&mut s, 306, Input::Release([400, 300])).unwrap();
+    assert!(play(&mut s, 307, Input::KeyUp(Key::Up)).is_err());
+    assert!(s.window_open().is_some() && s.popup.is_none());
     play(&mut s, 310, Input::KeyDown(Key::Return)).unwrap();
     play(&mut s, 320, Input::KeyUp(Key::Return)).unwrap();
     assert!(s.window_open().is_none());

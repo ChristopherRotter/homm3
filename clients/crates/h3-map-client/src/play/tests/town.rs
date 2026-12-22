@@ -445,6 +445,7 @@ impl Drawn<'_> {
             waiting: false,
             keys: self.keys,
             videos: &[],
+            build_ms: 0,
         }
     }
 }
@@ -717,10 +718,9 @@ fn the_books_question_acts_on_a_release_over_its_button_alone() {
         click(&mut town, 450, (752, 172));
         town.tick(500);
         assert!(town.screen().popup.is_some());
-        let yes = (200..600)
-            .step_by(8)
-            .flat_map(|x| (150..500).step_by(8).map(move |y| (x, y)))
-            .find(|&(x, y)| town.question_at([x, y]) == Some(message::YES))
+        let yes = (town.box_buttons().into_iter())
+            .find(|&(id, _)| id == message::YES)
+            .map(|(_, [left, top, right, bottom])| ((left + right) / 2, (top + bottom) / 2))
             .unwrap();
         let away = (100, 100);
         let button = |town: &mut Hosted<'_, '_>, now: u64, down: bool, at: (i32, i32)| {
@@ -732,7 +732,6 @@ fn the_books_question_acts_on_a_release_over_its_button_alone() {
         button(&mut town, 700, false, away);
         town.tick(800);
         let lines = town.report();
-        assert!(told(&lines, "released away"), "{lines:?}");
         assert!(!told(&lines, "BuySpellBook"), "{lines:?}");
         assert!(town.screen().popup.as_ref().is_some_and(|p| !p.ok));
         assert!(town.screen().window_open().is_none());

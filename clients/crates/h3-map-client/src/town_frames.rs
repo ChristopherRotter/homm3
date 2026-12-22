@@ -1249,8 +1249,36 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
     // asked it.
     let mut market: Option<market::Shown<'_>> = None;
     let mut pending_market: Option<market::Shown<'_>> = None;
+    // What came during a switch or a show (E24 M7 T9, design-m7 §7.89: the game's input queue),
+    // taken at the millisecond it ends, up to the next one's.
+    let mut queued: Vec<Timed> = Vec::new();
     for t in 1..=ms {
-        let here: Vec<Timed> = inputs.iter().filter(|i| i.at == t).copied().collect();
+        let mut here: Vec<Timed> = inputs.iter().filter(|i| i.at == t).copied().collect();
+        let mut late = false;
+        if screen.holds() {
+            let (moves, kept) =
+                (here.into_iter()).partition(|i| matches!(i.input, Input::Pointer(_)));
+            queued.extend::<Vec<Timed>>(kept);
+            here = moves;
+            if screen.frees_at() == Some(t) && !queued.is_empty() {
+                screen.play(&here, t).map_err(|e| e.to_string())?;
+                late = true;
+                here.clear();
+                if screen.covered() {
+                    queued.clear();
+                }
+            }
+        } else if !queued.is_empty() {
+            queued.extend(here);
+            here = Vec::new();
+        }
+        if !screen.holds() && !queued.is_empty() {
+            let next = queued.iter().position(|i| {
+                screen.switch_place(i.input).is_some() || screen.ask(i.input).is_some()
+            });
+            let taken = next.map_or(queued.len(), |k| k + 1);
+            here.extend(queued.drain(..taken).map(|i| Timed { at: t, ..i }));
+        }
         // A hire over the screen takes the millisecond's inputs, the screen the mouse's point and
         // its tick (its cards stepped as the deadline moves).
         if hire.is_some() {
@@ -1701,7 +1729,12 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             // What each input of the millisecond asks first (design §7.22), as play's host
             // answers it: a switch's town and a move's facts the engine's (`--engine`), a
             // refusal's box the engine's or the recording's, a window laid out from the engine's
-            // view.
+            // view. The box over the screen's buttons laid out first (E24 M7 T9).
+            if !here.is_empty() && screen.box_asked() {
+                let facts = shown.get(screen.taken()).ok_or("no facts shown")?;
+                let buttons = kit.popup_buttons(&screen, facts)?;
+                screen.give_box(buttons);
+            }
             for timed in &here {
                 if let Some(engine) = engine.as_mut()
                     && let Some(place) = screen.switch_place(timed.input)
@@ -2114,7 +2147,12 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 shown.push(&link.item.0);
                 screen.give(town_of(&mut kit, &link.item, &towns)?);
             }
-            screen.play(&inputs, t).map_err(|e| e.to_string())?;
+            if late {
+                for timed in &here {
+                    screen.late(timed.input).map_err(|e| e.to_string())?;
+                }
+            }
+            screen.play(&here, t).map_err(|e| e.to_string())?;
             // The resource bar after the Shipyard's boat, at the ship's show's end (E24 M7 T6e1:
             // its price taken then, 0x5D37C9 to 0x5D3813).
             if !screen.shows()
