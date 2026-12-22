@@ -26,10 +26,43 @@ is dry; islands keep 50 %. The lab's trial of it is `--tune kinds=0.6,bare=1` (T
   the baseline, whose rows stay. Costs *with* the sea no longer compare the generators or an old build with
   a new one; compare the cost without the sea.
 
-### Measured
+### Measured with T3a's repair in (the merge with `claude/funny-mayer-ky65j0`, 82dade45f)
 
-Two players, normal water, one try, the preset's work; the same cases in every row. "Today" is the build
-before this task with the one target of 20 %. Shares of maps by level 0's share of water:
+Two players, normal water, one try, the preset's work, after step 6; the same cases in every row. "One
+target" is the merged engine with a sea of 20 % for every map, as 82dade45f has it. Shares of maps by level
+0's share of water:
+
+| profile, generator | maps | under 1 % | 1 to 15 % | 15 to 30 % | over 30 % | cost without the sea |
+|---|---:|---:|---:|---:|---:|---:|
+| faithful, original | 1 504 | 54 | 5 | 4 | 38 | 13.5 |
+| faithful, one target | 1 504 | 20 | 0 | 80 | 0 | 2.58 |
+| **faithful, two kinds** | 1 504 | **55** | **0** | **0** | **45** | **2.90** |
+| strict-fixed, one target | 502 | 0 | 0 | 100 | 0 | 2.60 |
+| **strict-fixed, two kinds** | 502 | **55** | **0** | **0** | **45** | **3.06** |
+
+- **Dry maps stay dry, sea maps get their sea.** All 824 maps meant dry have at most 0.08 % (strict-fixed:
+  all 274). Of 680 meant to have a sea 679 have 36 to 45 %, 42 % in the middle; one has none.
+- **The cost without the sea is higher than with one target: +0.31 ± 0.04** (one standard error), in
+  strict-fixed +0.46 ± 0.07. Before the repair it was lower (below). It comes from the maps with a sea, most of it on
+  two levels: +1.47 ± 0.08, on one +0.27 ± 0.06. A dry map costs 0.21 ± 0.04 less.
+  - Over the two-level maps `levels` goes from 14.4 to 18.2 and `no_zone` from 7.1 to 9.5. The likely cause,
+    not measured: with 45 % sea level 0 has about half the underground's land, and the zones that may not
+    go below stay above.
+  - Two cures in the search's estimate, tried on the same 1 504 cases and not kept. Level 0's land counted
+    as the repair will leave it: `levels` 15.7, the cost 0.06 ± 0.02 lower (two levels 0.11 ± 0.05), three
+    maps without their sea for one. The sea held to a third of its target before the repair: 0.05 ± 0.03
+    higher. How much of the rest a search could win back is not known.
+- **T3a's rule that zones keep at least half their land** never binds at these targets: a sea of 45 % leaves
+  them 55 % of the level, and half of what they have is at most 50 %. No conflict.
+- **Islands and no water: the same bytes** as 82dade45f, `sod:default`, S to XL, one and two levels, 1 to 3
+  seeds, both profiles: 72 maps, none differs. The original's generator with normal water: 36 maps, none.
+
+- "One target" is this branch without `least_factor`, with a presets file of `chance = 10000, normal =
+  2000`: six of its maps made again by 82dade45f's CLI have the same cost to the last digit.
+
+### Measured before the repair (f0ee0017f's engine)
+
+"Today" is the build before this task with the one target of 20 %.
 
 | profile, generator | maps | under 1 % | 1 to 15 % | 15 to 30 % | over 30 % | cost without the sea |
 |---|---:|---:|---:|---:|---:|---:|
@@ -40,17 +73,25 @@ before this task with the one target of 20 %. Shares of maps by level 0's share 
 | **strict-fixed, two kinds** | 502 | **54** | **3** | **8** | **35** | **5.56** |
 
 - Faithful, map by map: −0.41 ± 0.04 (one standard error); one level −0.53, two levels −0.29. Of 824 maps
-  meant dry all are under 1 % (most 0.8 %); of 680 meant to have a sea one has none.
+  meant dry all are under 1 % (at most 0.8 %); of 680 meant to have a sea one has none.
 - Strict-fixed: +0.08 ± 0.07, no difference that the sample shows. On one level alone +0.16 ± 0.08. 273 of
   274 maps meant dry are, the other has 5.7 %; none meant to have a sea is without.
 - Commands: `cargo run --release -p h3-pack-rmg --example objective -- --players 2 --seeds 8 --water
   normal --rows`, in strict-fixed with `--every 3 --only objective --profile base:strict-fixed`. "Today"
   is a build of the lab's sea options at f0ee0017f's rule with a presets file of `chance = 10000, normal =
-  2000`; its engine code differs from f0ee0017f in nothing but that switch.
-- **Islands and no water: the same bytes.** The CLI of f0ee0017f and of this branch, `sod:default`, S to XL,
-  one and two levels, 1 to 3 seeds, both profiles: 72 maps, none differs. The original's generator with
-  normal water: 36 maps, none differs.
-- **The price:** PRICE
+  2000`; eight of its maps made again by f0ee0017f's CLI have the same cost to the last digit.
+- The same comparison of bytes against f0ee0017f's CLI: 108 maps, none differs.
+- **The price: next to none.** `benches/rmg/budget.sh --waters normal`, millions of instructions a map (S and
+  M 10 maps, L and XL 2), the whole run and its search, one and two levels:
+
+  | | S | M | L | XL |
+  |---|---:|---:|---:|---:|
+  | today, whole run | 483, 767 | 1 930, 2 516 | 4 545, 8 167 | 10 601, 13 264 |
+  | two kinds, whole run | 493, 761 | 1 895, 2 485 | 4 352, 8 519 | 10 973, 14 261 |
+  | today, search | 216, 354 | 706, 841 | 960, 3 297 | 4 425, 5 142 |
+  | two kinds, search | 215, 352 | 710, 838 | 955, 3 286 | 4 477, 5 172 |
+
+  The search costs the same; steps 7 to 15 follow the land, more on a dry map, less with a sea.
 
 ### The two weak spots, and what was tried
 
@@ -86,8 +127,8 @@ Tried in the engine, since both hang on step 2's whole cells; 188 cases a trial.
   costs 6.8 for 7.0 in faithful).
 - `--sea n` without a chance is a sure sea, also over a preset with a chance: who names a target wants it.
   Without a preset the targets are the original's means, 20 and 50 %, and sure.
-- A target of 0 may be asked for with islands too: the search then only measures it. Step 3 gives every
-  zone its shallows whatever the layout.
+- A target of 0 may be asked for with islands too. The dry sizes are normal water's alone: with islands the
+  factor is searched towards no sea, and step 3 gives every zone its shallows whatever the layout.
 
 ### Traps
 
@@ -98,20 +139,20 @@ Tried in the engine, since both hang on step 2's whole cells; 188 cases a trial.
 
 ### Open
 
-- **Measure the shares again once T3a's repair and T3b's search are merged.** The repair moves borders
-  towards the target, so the maps of 15 to 30 % should move over 30 %.
-- 32 % of the maps over 30 % for the original's 38, 10 % between 15 and 30 for its 4. Of the 159 maps with
-  r between 4/5 and 1 that were meant to have a sea 33 got more than 30 %, of the 521 with more 447.
+- **The cost without the sea on two levels with a sea** (above). T3b's search is the place for it; measure
+  the shares and the cost again once it is merged.
+- **Every sea is alike now:** the repair brings each to 36 to 45 %, where the original's run from 1 to 74 %,
+  the middle half of them 34 to 53 %. A target drawn from a range would vary them.
+- One map of 680 meant to have a sea still has none.
 
 ### For the user
 
 **The room rule narrows "a chance of 60 %".** 60 % holds for maps with room for a sea; over all, 45 % of the
 two-player maps get one.
 
-- *(a, built)* As it is: the shares come out as the original's, no map is meant to have a sea it cannot get.
-- *(b)* The chance for every map: half a sea more often on templates with many or large zones (7 % of all
-  maps between 1 and 15 %, 48 % dry); in strict-fixed 40 % dry.
-- *(c)* A higher chance beside the room rule, say 70 %: 48 % dry, about 37 % of the maps over 30 % (the
-  original's 38), but 16 % between (its 9).
+- *(a, built)* As it is: 55 % dry and 45 % with a sea, the original's 54 and 46 (5 of these under 15 % sea).
+- *(b)* The chance for every map that can have a sea at all (r from 2/3 on, 84 % of them): about half dry,
+  half with a sea; the repair would make those small seas whole. Not measured with the repair in.
+- *(c)* A higher chance beside the room rule, say 70 %: 48 % dry, 52 % with a sea.
 
 Recommendation: (a). It gives what the user saw and chose in `look`'s trial (30 of 55 maps dry).
