@@ -1686,6 +1686,7 @@ fn run<S: Sink>(
                 } => Some(state.boat_price(rules, player, *object_type, *anchor)?),
                 AdventureCommand::MoveHero { .. }
                 | AdventureCommand::Walk { .. }
+                | AdventureCommand::FlyTo { .. }
                 | AdventureCommand::Revisit { .. }
                 | AdventureCommand::Dig { .. } => None,
             };

@@ -354,6 +354,36 @@ fn a_flyer_stopped_on_a_guarded_event_meets_its_guard() {
     assert!(outcome.battle.is_some());
 }
 
+// covers: ADV-MOV-016, ADV-MOV-011, ADV-MON-006
+#[test]
+fn a_flight_to_a_stop_ends_on_an_event_as_a_move_does() {
+    // §56: the event on (4, 1) ends a flight to a stop there or beyond as it ends a move, fired
+    // at once, or with a guard beside it after the guard's visit (0x4811C0).
+    let rules = rules(true);
+    let flyer = store(hero_details(&[(FLYING, 3)]));
+    for guarded in [false, true] {
+        let mut objects = vec![event(&rules, 4, RED_ONLY, false, true)];
+        objects.extend(guarded.then(|| pikemen(&rules)));
+        let fresh = map(&rules, objects, true);
+        for to in [4, 6] {
+            let mut moved = fresh.clone();
+            let whole = walk(&rules, &mut moved, &flyer, &row(2..=to));
+            assert_eq!(whole.0.battle.is_some(), guarded);
+            assert_eq!(whole.0.dropped, usize::from(to) - 4);
+            let mut flown = fresh.clone();
+            let mut events = Vec::new();
+            let command = AdventureCommand::FlyTo {
+                hero: HERO,
+                path: row(2..=to),
+            };
+            let turn = (RED, Weekday::FIRST, &mut stream());
+            let outcome = flown.apply(&rules.0, &rules.1, &flyer, turn, &command, &mut events);
+            assert_eq!((outcome, events), (Ok(whole.0), whole.1));
+            assert_eq!(flown, moved);
+        }
+    }
+}
+
 // covers: ADV-MOV-011, ADV-MOV-009
 #[test]
 fn a_flyer_stops_on_an_event_it_may_stand_on_and_passes_one_it_may_not() {

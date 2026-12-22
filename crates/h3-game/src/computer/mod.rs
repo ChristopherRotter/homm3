@@ -190,8 +190,11 @@ fn slips(rules: &GameRuleset) -> bool {
 /// that two towns no longer trade it back and forth for ever (CPU-PLN-010, CPU-WLK-013); v32
 /// (E31 T7a, AI-Q94): the fair variant's world keeps the landing an event refuses on a coast tile
 /// its player explored (`h3_adventure`'s world, AI-STUB-45 lifted), so a fair boat no longer
-/// plans a landing there (CPU-TRN-007); the faithful one's choices unchanged.
-pub const POLICY_VERSION: u32 = 32;
+/// plans a landing there (CPU-TRN-007); the faithful one's choices unchanged; v34 (E12 T39, the
+/// adventure lane's, `cross-lane`): a flyer's walk stops where it goes on from by `FlyTo`, its
+/// guard not met there as the original's is not (ADV-MOV-016), and a flight that leaves no points
+/// ends as a guard's fight beside a monster (CPU-WLK-003, AI-STUB-24 lifted).
+pub const POLICY_VERSION: u32 = 34;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

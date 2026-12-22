@@ -62,6 +62,11 @@ pub fn command(command: &EngineCommand) -> GameCommand {
                     hero: hero.raw(),
                     path: path.iter().map(|&p| pos(p)).collect(),
                 },
+                // E12 T39 (v152).
+                EngineAdventure::FlyTo { hero, path } => AdventureCommand::FlyTo {
+                    hero: hero.raw(),
+                    path: path.iter().map(|&p| pos(p)).collect(),
+                },
             },
         },
         EngineCommand::Answer(a) => GameCommand::Answer { answer: answer(*a) },
@@ -412,6 +417,11 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
             },
             // F5 (v112).
             AdventureCommand::Walk { hero, path } => EngineAdventure::Walk {
+                hero: HeroId::new(hero),
+                path: path.into_iter().map(pos_to_engine).collect(),
+            },
+            // E12 T39 (v152).
+            AdventureCommand::FlyTo { hero, path } => EngineAdventure::FlyTo {
                 hero: HeroId::new(hero),
                 path: path.into_iter().map(pos_to_engine).collect(),
             },
@@ -939,6 +949,7 @@ fn adventure_reject(error: AdventureCommandError) -> AdventureReject {
         E::FromAbove { step: s } => AdventureReject::FromAbove { step: step(s) },
         E::PastVisit { step: s } => AdventureReject::PastVisit { step: step(s) },
         E::NoStop { step: s } => AdventureReject::NoStop { step: step(s) },
+        E::NotFlying => AdventureReject::NotFlying {},
         E::TooFewPoints {
             step: s,
             cost,

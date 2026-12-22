@@ -633,8 +633,11 @@ pub fn played(
                 resting = resting.filter(|_| levelling);
                 rested = resting.is_some();
                 match command {
+                    // A flight to a stop on its way (E12 T39, ADV-MOV-016, v152) is drawn as a walk.
                     GameCommand::Adventure {
-                        command: AdventureCommand::MoveHero { hero, path },
+                        command:
+                            AdventureCommand::MoveHero { hero, path }
+                            | AdventureCommand::FlyTo { hero, path },
                     } => {
                         let tiles = path
                             .iter()
@@ -1207,7 +1210,8 @@ fn in_battle(command: &GameCommand) -> bool {
 fn command_of(command: &GameCommand) -> Command {
     match command {
         GameCommand::Adventure {
-            command: AdventureCommand::MoveHero { hero, path },
+            command:
+                AdventureCommand::MoveHero { hero, path } | AdventureCommand::FlyTo { hero, path },
         } => path
             .last()
             .and_then(|p| tile(p.x, p.y, p.level))

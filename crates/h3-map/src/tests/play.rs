@@ -4863,12 +4863,14 @@ fn move_hero(hero: HeroId, path: Vec<TilePos>) -> GameCommand {
 fn as_move(command: &GameCommand) -> Option<(HeroId, &[TilePos])> {
     match command {
         GameCommand::Adventure(AdventureCommand::MoveHero { hero, path }) => Some((*hero, path)),
-        // F5: a walk (never the plans') takes its first step alone.
+        // F5: a walk (never the plans') takes its first step alone; E12 T39: a flight to a stop
+        // (never the plans' either) visits nothing.
         GameCommand::Adventure(
             AdventureCommand::BuildBoat { .. }
             | AdventureCommand::Revisit { .. }
             | AdventureCommand::Dig { .. }
-            | AdventureCommand::Walk { .. },
+            | AdventureCommand::Walk { .. }
+            | AdventureCommand::FlyTo { .. },
         )
         | GameCommand::EndTurn
         | GameCommand::Answer(_)

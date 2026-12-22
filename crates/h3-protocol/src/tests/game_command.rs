@@ -63,6 +63,11 @@ pub(super) fn every_command() -> Vec<GameCommand> {
             hero,
             path: vec![at, h3_adventure::Pos::new(5, 6, 1)],
         }),
+        // E12 T39 (v152): a flight to a stop on its way.
+        GameCommand::Adventure(AdventureCommand::FlyTo {
+            hero,
+            path: vec![at, h3_adventure::Pos::new(5, 6, 1)],
+        }),
         GameCommand::Battle(h3_battle::Command::Wait),
         GameCommand::Battle(h3_battle::Command::Move { to: Hex(17) }),
     ];
@@ -334,6 +339,7 @@ fn every_rejection() -> Vec<GameCommandError> {
                     A::FromAbove { step: 3 },
                     A::PastVisit { step: 5 },
                     A::NoStop { step: 6 },
+                    A::NotFlying,
                     A::TooFewPoints {
                         step: 7,
                         cost: 150,
@@ -595,6 +601,7 @@ fn adventure_back(error: w::AdventureReject) -> AdventureCommandError {
         R::NoStop { step } => A::NoStop {
             step: step_back(step),
         },
+        R::NotFlying {} => A::NotFlying,
         R::TooFewPoints { step, cost, points } => A::TooFewPoints {
             step: step_back(step),
             cost,
@@ -892,8 +899,8 @@ fn every_rejection_maps_back_and_round_trips() {
     // game's, 5 of the spell's own; T143a: `NoWater`, `OutOfWindow`, `NoBoat`; T143b: `NoPoints`,
     // `NoCastsLeft`, `NotFree`, `WrongKind`, `NotBuilt` gone; E09 T78: `NoTown`, `Occupied`,
     // `NotDestination`); E10 T3b1: a hire's `ReadOnly`, the game's `AllyHero`; E10 T4: the game's
-    // `Defeated`, `GameOver`; E10 T6a: `NotHuman`; E12 T9b: `Human`.
-    assert_eq!(errors.len(), 197);
+    // `Defeated`, `GameOver`; E10 T6a: `NotHuman`; E12 T9b: `Human`; E12 T39: `NotFlying`.
+    assert_eq!(errors.len(), 198);
     let wire: BTreeSet<String> = errors.iter().map(|&e| kinds(&reject(e))).collect();
     assert_eq!(wire.len(), errors.len(), "distinct on the wire");
     for e in errors {
@@ -974,6 +981,17 @@ fn the_commands_json_is_serdes_default_form() {
     assert_eq!(
         text(&step),
         r#"{"System":{"command":{"Step":{"player":2}}}}"#
+    );
+    // E12 T39 (v152): a flight to a stop.
+    let flight = w::GameCommand::Adventure {
+        command: w::AdventureCommand::FlyTo {
+            hero: 1,
+            path: vec![at],
+        },
+    };
+    assert_eq!(
+        text(&flight),
+        r#"{"Adventure":{"command":{"FlyTo":{"hero":1,"path":[{"x":3,"y":1,"level":0}]}}}}"#
     );
     let ticked = r#"{"Adventure":{"command":{"Walk":{"hero":1,"path":[],"tick":2}}}}"#;
     assert!(serde_json::from_str::<w::GameCommand>(ticked).is_err());

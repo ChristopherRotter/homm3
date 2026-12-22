@@ -8,7 +8,8 @@
 //! hero's owner (GAM-DEC-014): the host takes each next step ([`AdventureState::walk_step`],
 //! GAM-SYS-004), the last one followed by the plan's end ([`AdventureState::walk_end`]); the
 //! owner's stop ends it where the hero may stand ([`AdventureState::walk_on`],
-//! [`AdventureState::walk_stopped`]; ADV-MOV-013).
+//! [`AdventureState::walk_stopped`]; ADV-MOV-013). `FlyTo` (E12 T39, ADV-MOV-016) is what a
+//! flight's `Walk` and such a stop leave, in one command ([`AdventureState::fly_to`]).
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;
@@ -380,7 +381,7 @@ impl AdventureState {
         turn: (Weekday, &mut Rng),
         sink: &mut S,
     ) -> Result<AdventureOutcome, AdventureCommandError> {
-        let plan = self.plan_move(rules, (player, id), path, (true, None))?;
+        let plan = self.plan_move(rules, (player, id), path, (true, None, false))?;
         if plan.walked <= 1 {
             return Ok(self.run_plan(rules, (player, id), path, plan, turn, sink));
         }
@@ -424,7 +425,7 @@ impl AdventureState {
         path: &[Pos],
         points: u32,
     ) -> Result<Vec<u32>, AdventureCommandError> {
-        let plan = self.plan_move(rules, (player, id), path, (true, Some(points)))?;
+        let plan = self.plan_move(rules, (player, id), path, (true, Some(points), false))?;
         Ok(plan.steps.iter().map(|&(left, _)| left).collect())
     }
 
@@ -540,5 +541,57 @@ impl AdventureState {
             dropped: walk.path.len().saturating_sub(taken),
             ..outcome
         }
+    }
+
+    /// `FlyTo` (E12 T39, ADV-MOV-016; the design note's §56): a flying hero's move along `path`
+    /// that ends on a stop on its way. `MoveHero`'s plan with no step the move's last
+    /// ([`Self::plan_move`], [`Self::flight_stop`]), run as `MoveHero`'s: the same checks, prices,
+    /// reveals and events (one that fires, on the last tile too, ends it as a move's, its guard
+    /// first), the compromise's cut over the unexplored too. What a `Walk` along a longer path
+    /// leaves when its player stops it there ([`Self::walk_stopped`]), but the rest of that path.
+    ///
+    /// # Errors
+    ///
+    /// `MoveHero`'s, [`AdventureCommandError::NotFlying`] and [`AdventureCommandError::NoStop`]
+    /// for a last tile the hero only passes over; the state is then unchanged.
+    // rule: ADV-MOV-016
+    pub(crate) fn fly_to<S: Sink>(
+        &mut self,
+        rules: Rules<'_>,
+        (player, id): (PlayerId, HeroId),
+        path: &[Pos],
+        turn: (Weekday, &mut Rng),
+        sink: &mut S,
+    ) -> Result<AdventureOutcome, AdventureCommandError> {
+        let plan = self.plan_move(rules, (player, id), path, (S::RECORDS, None, true))?;
+        Ok(self.run_plan(rules, (player, id), path, plan, turn, sink))
+    }
+
+    /// The guard a flight's stop at `at` meets, by object index and type (ADV-MOV-016), the
+    /// flight's last step, `step`, having left it a node of kind `node` and `points` points: none
+    /// while `ADV-QUIRK-72` is on and points are left (`after_step_guard_check` 0x480090 tests a
+    /// flyer at its destination alone, 0x480122 to 0x4801F0); the tile's with the flag off, as a
+    /// stopped walk's ([`Self::walk_stopped`]), or with none left: a step that leaves none is the
+    /// walk's last (0x481191, 0x481198), tested as one (0x48013C).
+    ///
+    /// # Errors
+    ///
+    /// [`AdventureCommandError::NoStop`] on a tile the hero only passes over.
+    // rule: ADV-MOV-016, ADV-MON-006
+    #[inline(never)]
+    pub(super) fn flight_stop(
+        &self,
+        (core, part): (&Ruleset, &AdventureRuleset),
+        (at, node): (Pos, Node),
+        points: u32,
+        step: usize,
+    ) -> Result<Option<(usize, ObjectTypeId)>, AdventureCommandError> {
+        if node == Node::Pass {
+            return Err(AdventureCommandError::NoStop { step });
+        }
+        if points > 0 && core.quirks().is_enabled(STOPPED_FLIGHT_UNGUARDED) {
+            return Ok(None);
+        }
+        Ok(self.guard_at(part, at))
     }
 }

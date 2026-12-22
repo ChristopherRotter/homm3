@@ -9,12 +9,13 @@
 //!
 //! The engine takes one command a call: the walk is the memory's (the turn's frame), each call
 //! going on from its [`Phase`] until a command or its end. A move is a `MoveHero` over a stretch,
-//! from a node to the first place, the first entrance the hero visits or the path's last: inside
+//! from a node to the first place, the first entrance the hero visits or the path's last; a
+//! flyer's onto a place it goes on from is a `FlyTo` (E12 T39, ADV-MOV-016: no guard there). Inside
 //! a stretch the original takes no decision but its last-step test (the Door is tested only at a
 //! node whose source is a place, the stretch's first; `ai_walk_cast`'s points test passes for the
 //! rest once it passed at the first; the last step tested at each node on the live points, a
-//! flyer's crossing ending at the stretch's end, `AI-STUB-24`), and its steps are priced as the
-//! engine moves them (E31 T5f3). The casts, the Door and the boats' purchases
+//! flyer's crossing ending at the stretch's end, never in mid-flight: `ADV-QUIRK-91`), and its
+//! steps are priced as the engine moves them (E31 T5f3). The casts, the Door and the boats' purchases
 //! are the engine's commands, issued only where its legal listings hold them; else the
 //! original's failure path is taken. The points the original writes itself are the turn's
 //! overlay (CPU-WLK-011); the walk's step outcome is read from the state before the move and the
@@ -38,6 +39,7 @@ use h3_adventure::search::marks::{
 use h3_adventure::{
     AdventureCommand, AdventureCommandError, AdventureSpell, HeroOnMap, Pos, SearchFog, SearchMode,
 };
+use h3_content::STOPPED_FLIGHT_UNGUARDED;
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_kernel::Rng;
 
@@ -509,11 +511,16 @@ impl Walk {
     /// overlay's, CPU-WLK-011); a step they do not pay, or the state's own points as the engine
     /// takes the move, ends the walk with the points 0, the stretch not moved (0x480864: a
     /// walker's stretch is its one step; a flyer's crosses tiles it cannot stand on, where the
-    /// original stays: `AI-STUB-24`); so does a tile of it the player has not explored, which
-    /// the engine refuses (`AI-STUB-24`). Its last step is the walk's last when it is the path's
-    /// last or, at any node of it, the node after costs more than the points left before it
-    /// (0x4302B9..0x4302D4: two steps against the live points; at a node a flyer crosses, the
-    /// stretch's end, `AI-STUB-24`). Its end ([`ending`]) read now.
+    /// original's stays: `ADV-QUIRK-91`, fixed in every profile, no hero is left in mid-flight);
+    /// so does a tile of it the player has not explored, which the engine refuses. Its last step
+    /// is the walk's last when it is the path's last or, at any node of it, the node after costs
+    /// more than the points left before it (0x4302B9..0x4302D4: two steps against the live
+    /// points; at a node a flyer crosses, the stretch's end, `ADV-QUIRK-91`). Its end
+    /// ([`ending`]) read now: where the step goes on (0x42FEC7) a flyer's move is a `FlyTo`, whose
+    /// stop meets no guard (`after_step_guard_check` 0x480090 tests a flyer at its destination
+    /// and its last step alone; E12 T39, ADV-MOV-016), any other a `MoveHero`. Without
+    /// `ADV-QUIRK-72` the engine's guard attacks at every stop, so each beside a monster is a
+    /// guard's end.
     // rule: CPU-WLK-003
     fn stretch(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap, armed: bool) -> Next {
         let (state, rules) = (ctx.state, ctx.rules);
@@ -544,7 +551,6 @@ impl Walk {
             matches!(priced, Err(AdventureCommandError::TooFewPoints { .. }))
         };
         let lefts = priced(points);
-        // stub: AI-STUB-24
         if hidden || unpaid(&lefts) || (hero.movement != points && unpaid(&priced(hero.movement))) {
             ctx.zero(hero.id);
             return Next::End;
@@ -567,7 +573,12 @@ impl Walk {
                 .is_none_or(|after| i64::from(after.cost) - stood(j) > i64::from(live(j)))
         });
         let node = self.path[end];
-        let ending = ending((state, rules), hero, (node, flies, last), goal);
+        // A flyer's step that leaves no points is its last for the guard's test (0x481198); so is
+        // every stop without `ADV-QUIRK-72`.
+        let met = last
+            || lefts.last() == Some(&0)
+            || !rules.core().quirks().is_enabled(STOPPED_FLIGHT_UNGUARDED);
+        let ending = ending((state, rules), hero, (node, flies, met), goal);
         // E31 T4c: the attacker's split first, when the move starts a battle with a human side.
         let split = (!armed && ending == Ending::Visit)
             .then(|| battle::before_attack(state, rules, (ctx.player, hero.id), node.pos))
@@ -583,9 +594,12 @@ impl Walk {
             maximum: hero.max_movement,
             boat: hero.boat.is_some(),
         };
-        Next::Command(GameCommand::Adventure(AdventureCommand::MoveHero {
-            hero: hero.id,
-            path,
+        let hero = hero.id;
+        let on = flies && !last && ending == Ending::Plain && goal != Some(node.pos);
+        Next::Command(GameCommand::Adventure(if on {
+            AdventureCommand::FlyTo { hero, path }
+        } else {
+            AdventureCommand::MoveHero { hero, path }
         }))
     }
 
@@ -876,13 +890,15 @@ fn flies(ctx: &Ctx<'_>, hero: &HeroOnMap) -> bool {
 
 /// What the end of a stretch at `node` is for `hero` (`hero_move_step` 0x4805E0's object and out
 /// flags, read before the move; CPU-WLK-003), `flies` whether it flies, `last` whether the step
-/// is the walk's last, `goal` its destination: a visit when an entrance stands there that the
-/// hero visits (a flyer only at a place or its destination, 0x48143B..0x481528), or a landing
-/// from a boat (the coast's class 3, 0x481441); else a guard's fight when a monster guards the
-/// tile (`AdventureState::guard_of`) and the hero is not a flyer, or the step is its last or onto
-/// its destination (`after_step_guard_check` 0x480090 at 0x480112..0x4801F2); else plain. An
-/// event the step fires sets neither out flag (0x4816A5..0x481746: the step's object is the
-/// guard test's): the walk goes on.
+/// is the walk's last for the guard's test (one that leaves no points too, 0x481198), `goal` its
+/// destination: a visit when an
+/// entrance stands there that the hero visits (a flyer only at a place or its destination,
+/// 0x48143B..0x481528), or a landing from a boat (the coast's class 3, 0x481441); else a guard's
+/// fight when a monster guards the tile (`AdventureState::guard_of`) and the hero is not a flyer,
+/// or the step is its last or onto its destination (`after_step_guard_check` 0x480090 at
+/// 0x480112..0x4801F2); else plain. An event the step fires sets neither out flag
+/// (0x4816A5..0x481746: the step's object is the guard test's) and raises no last step for the
+/// computer (its fifth argument, 0x4811B8, set at 0x42FDF6): the walk goes on.
 // rule: CPU-WLK-003
 fn ending(
     (state, rules): (&GameState, &GameRuleset),

@@ -20,7 +20,8 @@ use h3_heroes::{HeroDetails, OfferLevels};
 use h3_kernel::hash::hash_of;
 use h3_kernel::{Rng, StreamId};
 
-use crate::command::{AdventureCommand, AdventureEvent, AdventureOutcome};
+use crate::command::{AdventureCommand, AdventureCommandError, AdventureEvent, AdventureOutcome};
+use crate::movement::{day_movement, details_of};
 use crate::ruleset::{
     AdventurePack, AdventureParamsDef, AdventureRuleset, BattleTerrainsDef, CalendarParams,
     MonsterParamsDef, ObjectKindDef, ObjectTypeDef, ObjectTypeId, Passage, PickupDef, RiverDef,
@@ -30,7 +31,7 @@ use crate::setup::{
     AdventureSetup, BoatSetup, HeroSetup, MapSetup, MonsterSetup, ObjectSetup, Pos, TileMask,
     TileSetup,
 };
-use crate::state::AdventureState;
+use crate::state::{AdventureState, WalkPlan};
 
 /// The setup stream of seed 0, which the tests build states with.
 pub(crate) fn draws() -> Rng {
@@ -47,7 +48,8 @@ pub(crate) fn stream() -> Rng {
 /// moved with the fresh [`stream`] on `weekday`: `Walk`, then each next step of its plan and its
 /// end, leaves the state, the events and the outcome that `MoveHero` left (`moved`); a held walk's
 /// plan is hashed. The move helpers call it after an accepted move, so every scenario they play
-/// checks the cut of `move_hero` into the plan, the step and the end.
+/// checks the cut of `move_hero` into the plan, the step and the end; and a held walk's stops are
+/// flown to ([`flies_to_each_stop`]).
 pub(crate) fn walks_as_it_moved(
     before: &AdventureState,
     (core, part, heroes): (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
@@ -75,6 +77,8 @@ pub(crate) fn walks_as_it_moved(
             assert!(walk.len() > 1 && !walk.is_empty() && walk.stands_after(0));
             assert_eq!((walk.hero(), walk.path()), (hero, path));
             let _ = hash_of(&*walk);
+            let rules = (core, part, heroes);
+            flies_to_each_stop(before, rules, (player, hero, weekday), &walk);
             for step in 1..walk.len() {
                 state.walk_step((core, part, heroes), player, &walk, step, &mut walked);
             }
@@ -85,6 +89,55 @@ pub(crate) fn walks_as_it_moved(
     assert_eq!(&end, outcome);
     assert_eq!(walked, events);
     assert!(state == *after, "the walk left another state than the move");
+}
+
+/// E12 T39 (ADV-MOV-016): `player`'s `hero` told from `before` to fly (`FlyTo`) to each tile of
+/// `walk`, its walk's plan, short of the last: refused, nothing changed, for a hero that does not
+/// fly and on a tile it only passes over; else what the walk stopped there leaves
+/// (ADV-MOV-013), the state, the events and the outcome but the rest of the path.
+fn flies_to_each_stop(
+    before: &AdventureState,
+    (core, part, heroes): (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
+    (player, hero, weekday): (PlayerId, HeroId, Weekday),
+    walk: &WalkPlan,
+) {
+    let details = details_of(heroes, hero);
+    let flying = day_movement(core, details, before.day_spells(hero)).flying;
+    let flies = flying.is_some() && before.hero(hero).unwrap().boat.is_none();
+    let (mut stopped, mut told) = (before.clone(), Vec::new());
+    for taken in 1..walk.len() {
+        let step = taken - 1;
+        stopped.walk_step((core, part, heroes), player, walk, step, &mut told);
+        let command = AdventureCommand::FlyTo {
+            hero,
+            path: walk.path()[..taken].to_vec(),
+        };
+        let (mut flown, mut events, mut draws) = (before.clone(), Vec::new(), stream());
+        let turn = (player, weekday, &mut draws);
+        let result = flown.apply(core, part, heroes, turn, &command, &mut events);
+        let refused = if !flies {
+            Some(AdventureCommandError::NotFlying)
+        } else if !walk.stands_after(taken) {
+            Some(AdventureCommandError::NoStop { step })
+        } else {
+            None
+        };
+        if let Some(error) = refused {
+            assert_eq!(result, Err(error));
+            assert!(events.is_empty() && flown == *before);
+            continue;
+        }
+        let end = AdventureOutcome {
+            dropped: 0,
+            ..stopped.walk_stopped((core, part, heroes), walk, taken)
+        };
+        assert_eq!(result, Ok(end));
+        assert_eq!(events, told);
+        assert!(
+            flown == stopped,
+            "the flight left another state than the stop"
+        );
+    }
 }
 
 pub(crate) fn key(text: &str) -> ContentKey {

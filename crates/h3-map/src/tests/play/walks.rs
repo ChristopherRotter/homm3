@@ -3,7 +3,8 @@
 //! host's `Step` leaves the state (and its hash) and the events `MoveHero` left, but the walk's
 //! own (its opening and close) and the movement told after each command; and the same walk
 //! stopped after its first steps ends only where the hero may stand: short of the walk's end, the
-//! path up to there is one `MoveHero` accepts, ending on the same tile; at its end, the whole
+//! path up to there is one `MoveHero` accepts, ending on the same tile, and since E12 T39 what a
+//! flyer's `FlyTo` leaves there (ADV-MOV-016), refused for any other hero; at its end, the whole
 //! move's state. The first run (64 cases): 1 617 moves walked, 882 held, 3 113 host's steps; of
 //! the stops 734 short of the end and 148 at it, 315 going on over water or objects first; it
 //! found the game's end check after a held walk's commands (now skipped while a walk is in
@@ -28,6 +29,8 @@ struct Walked {
     run_on: usize,
     /// The stops whose next stop node was the walk's last step.
     ended: usize,
+    /// The stops flown to in one command (E12 T39).
+    flown: usize,
 }
 
 /// `events` without the walk's own (its opening and close) and what each command's end tells
@@ -152,10 +155,34 @@ fn check_walk(
     });
     applied(&mut probe, rules, (actor, short), &mut Vec::new())?;
     prop_assert_eq!(probe.adventure().hero(hero).map(|h| h.pos), at);
+    // E12 T39 (ADV-MOV-016): a flight to there leaves the stopped walk's state; no flyer's is
+    // refused, nothing changed.
+    let flies = before.hero(hero).zip(before.adventure().hero(hero));
+    let flies = flies.is_some_and(|(details, on_map)| {
+        let worn = h3_heroes::movement(details, rules.core()).flying;
+        let cast = before.adventure().day_spells(hero).fly;
+        on_map.boat.is_none() && (worn.is_some() || cast.is_some())
+    });
+    let mut flown = before.clone();
+    let flight = GameCommand::Adventure(AdventureCommand::FlyTo {
+        hero,
+        path: path[..taken].to_vec(),
+    });
+    let result = apply(&mut flown, rules, actor, flight, &mut NoopSink);
+    if flies {
+        walked.flown += 1;
+        prop_assert_eq!(result, Ok(()));
+        prop_assert_eq!(flown.state_hash(), state.state_hash());
+        prop_assert_eq!(&flown, &state);
+    } else {
+        let refused = GameCommandError::Adventure(AdventureCommandError::NotFlying);
+        prop_assert_eq!(result, Err(refused));
+        prop_assert_eq!(&flown, before);
+    }
     Ok(())
 }
 
-// covers: GAM-DEC-014, GAM-SYS-004, ADV-MOV-013
+// covers: GAM-DEC-014, GAM-SYS-004, ADV-MOV-013, ADV-MOV-016
 #[test]
 fn the_plans_moves_walk_and_stop_as_they_move() {
     use proptest::strategy::ValueTree;
@@ -185,5 +212,5 @@ fn the_plans_moves_walk_and_stop_as_they_move() {
     let w = &walked;
     eprintln!("{w:?}");
     assert!(w.held > 0 && w.steps > 0 && w.stopped > 0, "{w:?}");
-    assert!(w.run_on > 0 && w.ended > 0, "{w:?}");
+    assert!(w.run_on > 0 && w.ended > 0 && w.flown > 0, "{w:?}");
 }

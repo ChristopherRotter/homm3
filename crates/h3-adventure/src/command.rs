@@ -55,6 +55,22 @@ pub enum AdventureCommand {
         /// The tiles it steps onto, in order, without the one it stands on.
         path: Vec<Pos>,
     },
+    /// A flying hero's move that ends on a stop on its way (E12 T39, ADV-MOV-016; the design
+    /// note's §56): checked and priced as [`Self::MoveHero`], but its last tile is one the hero
+    /// stops on and flies on from: a tile it may stand on ([`AdventureCommandError::NoStop`]
+    /// else: over water, a blocked tile, a tile an object or a hero is visited from), nothing
+    /// visited there. It ends as a walk its player stops there ([`AdventureState::walk_stopped`],
+    /// ADV-MOV-013): the tile's guard attacks only with `ADV-QUIRK-72` off, or when no points are
+    /// left. An event on the way ends it as `MoveHero`'s does. Refused for a hero that does not
+    /// fly ([`AdventureCommandError::NotFlying`]). Any player's, in no listing of legal commands:
+    /// the original computer's walk stops so where it plans again (CPU-WLK-003), a human's by
+    /// [`Self::Walk`] and its stop.
+    FlyTo {
+        /// The hero.
+        hero: HeroId,
+        /// The tiles it flies over, in order, without the one it stands on, the last its stop.
+        path: Vec<Pos>,
+    },
     /// Builds a boat at one of the player's or an ally's Shipyards without a visit (ADV-SHY-003,
     /// E08 T84b2; increment 9's design note §8; survey `E08-economy.md` §5.3: the original's
     /// click on an own Shipyard): an empty boat of the Shipyard's type on its boat tile, for the
@@ -137,11 +153,15 @@ pub enum AdventureCommandError {
     /// A flying or water-walking hero's path ends on a tile it only passes over (blocked, water,
     /// an object's tile flown over, a tile entered by a step up off the visitable tile of an
     /// object not visited from above), or a visit is made from such a tile (ADV-MOV-009,
-    /// ADV-MOV-010; E08 T41): a move ends only where the hero may stop (D-25).
+    /// ADV-MOV-010; E08 T41): a move ends only where the hero may stop (D-25). A `FlyTo` ends on
+    /// no tile an object or a hero is visited from either (ADV-MOV-016): the hero passes over it.
     NoStop {
         /// The step.
         step: usize,
     },
+    /// `FlyTo`'s hero does not fly today (ADV-MOV-016, E12 T39): neither a flying level nor the
+    /// day's Fly, or it is in a boat.
+    NotFlying,
     /// A step costs more than the points left before it (ADV-MOV-006).
     TooFewPoints {
         /// The step.
@@ -237,6 +257,7 @@ impl fmt::Display for AdventureCommandError {
                 write!(f, "step {step} sails diagonally past the coast")
             }
             Self::NoStop { step } => write!(f, "step {step} lands where the hero may not stop"),
+            Self::NotFlying => f.write_str("the hero does not fly"),
             Self::TooFewPoints { step, cost, points } => {
                 write!(f, "step {step} costs {cost} with {points} points left")
             }

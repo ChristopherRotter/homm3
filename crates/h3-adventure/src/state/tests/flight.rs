@@ -3,7 +3,9 @@
 //! reachable-tiles query's two kinds of node. Batch E5's rows as sources: E5-5 (a water walk),
 //! E5-7 (no stop on a tree or water), E5-9 (a flight over unexplored tiles, `ADV-QUIRK-15`; since
 //! E08 T142b by both settings, batch E15's E15-13 and E15-14), E5-11 (a flight over a border gate
-//! without its key).
+//! without its key). Since E12 T39 a flight that ends on a stop on its way too (`FlyTo`,
+//! ADV-MOV-016; that it is a stopped walk's: `testing::flies_to_each_stop`, after every accepted
+//! move here).
 
 use alloc::sync::Arc;
 
@@ -629,4 +631,158 @@ fn a_flight_goes_as_far_as_its_points() {
     let reach = state_reach(&state, &rules, &flyer());
     assert_eq!(reach.points_left(p(3, 0)), Some(0));
     assert_eq!(reach.points_left(p(4, 0)), None);
+}
+
+/// `FlyTo` of red's hero 1 along `path` with `store`: the outcome and the events, or the error
+/// (nothing then changed or told).
+fn fly_to(
+    state: &mut AdventureState,
+    rules: &(Ruleset, AdventureRuleset),
+    store: &[Arc<HeroDetails>],
+    path: &[Pos],
+) -> Result<(AdventureOutcome, Vec<AdventureEvent>), AdventureCommandError> {
+    let before = state.clone();
+    let mut events = Vec::new();
+    let command = AdventureCommand::FlyTo {
+        hero: HeroId::new(1),
+        path: path.to_vec(),
+    };
+    let turn = (RED, Weekday::FIRST, &mut stream());
+    let result = state.apply(&rules.0, &rules.1, store, turn, &command, &mut events);
+    if result.is_err() {
+        assert!(events.is_empty() && *state == before);
+    }
+    result.map(|outcome| (outcome, events))
+}
+
+// covers: ADV-MOV-016, ADV-MON-006
+#[test]
+fn a_flight_to_a_stop_beside_a_monster_is_attacked_only_without_points_or_with_the_flag_off() {
+    // The monster on (2, 0) guards (1, 0) and (3, 0): a move onto (1, 0) meets it, a flight that
+    // stops there flies on (`ADV-QUIRK-72` on); off, the stop is the move's end; a stop that
+    // leaves no points (30 after the step's 100, less than the cheapest step's, drop to 0) is the
+    // walk's last step (0x481198) and met under both.
+    for faithful in [true, false] {
+        let rules = hero_rules(faithful);
+        for (points, met) in [(1300, !faithful), (130, true)] {
+            let mut state = flight_world(&rules, &["ggMggg"], p(0, 0), vec![]);
+            state.heroes[0].movement = points;
+            let mut moved = state.clone();
+            let whole = fly(&mut moved, &rules, &flyer(), &row(1)).unwrap();
+            assert_ne!(whole.0, AdventureOutcome::default());
+            let flown = fly_to(&mut state, &rules, &flyer(), &row(1)).unwrap();
+            assert_eq!(
+                (&state, &flown.1),
+                (&moved, &whole.1),
+                "{faithful} {points}"
+            );
+            let left = if points == 130 { 0 } else { 1200 };
+            assert_eq!(at(&state), (p(1, 0), left));
+            let end = if met {
+                whole.0
+            } else {
+                AdventureOutcome::default()
+            };
+            assert_eq!(flown.0, end, "{faithful} {points}");
+        }
+        // Nothing guards (4, 0): no guard there with no points left either.
+        let mut state = flight_world(&rules, &["ggMggg"], p(5, 0), vec![]);
+        state.heroes[0].movement = 100;
+        let flown = fly_to(&mut state, &rules, &flyer(), &[p(4, 0)]).unwrap();
+        assert_eq!(flown.0, AdventureOutcome::default());
+        assert_eq!(at(&state), (p(4, 0), 0));
+    }
+    // From the guarded stop the flight goes on.
+    let rules = hero_rules(true);
+    let mut state = flight_world(&rules, &["ggMggg"], p(0, 0), vec![]);
+    fly_to(&mut state, &rules, &flyer(), &row(1)).unwrap();
+    let on = [p(2, 0), p(3, 0)];
+    let (outcome, _) = fly_to(&mut state, &rules, &flyer(), &on).unwrap();
+    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(at(&state), (p(3, 0), 1000));
+}
+
+// covers: ADV-MOV-016
+#[test]
+fn a_flight_stops_only_where_the_hero_may_stand_and_only_a_flyer_s_does() {
+    // §56: the last tile a stop, nothing visited: not the pile's, the tower's (an entered
+    // object's), the obstacle's or the water's, nor another hero's; the gate's only with its key.
+    let rules = hero_rules(true);
+    let rows = ["gPgBPg~OgX~Pg"];
+    let own = vec![hero_at(2, 0, p(5, 0), &[PEASANT])];
+    let mut state = flight_world(&rules, &rows, p(0, 0), own);
+    for to in [1, 3, 4, 5, 6, 7, 9, 10, 11] {
+        assert_eq!(
+            fly_to(&mut state, &rules, &flyer(), &row(to)),
+            Err(AdventureCommandError::NoStop {
+                step: usize::from(to) - 1
+            }),
+            "to {to}"
+        );
+    }
+    state.give_key(RED, 0);
+    let (outcome, _) = fly_to(&mut state, &rules, &flyer(), &row(9)).unwrap();
+    assert_eq!(outcome, AdventureOutcome::default());
+    assert_eq!(at(&state), (p(9, 0), 400));
+    // `MoveHero`'s own refusals.
+    let mut state = flight_world(&rules, &["ggg#", "gggg"], p(0, 0), vec![]);
+    state.heroes[0].movement = 100;
+    for (path, error) in [
+        (vec![], AdventureCommandError::EmptyPath),
+        (
+            vec![p(2, 0)],
+            AdventureCommandError::NotNeighbour { step: 0 },
+        ),
+        (
+            row(2),
+            AdventureCommandError::TooFewPoints {
+                step: 1,
+                cost: 100,
+                points: 0,
+            },
+        ),
+    ] {
+        assert_eq!(fly_to(&mut state, &rules, &flyer(), &path), Err(error));
+    }
+    // A walker, a water walker and a flyer in a boat do not fly.
+    let refused = Err(AdventureCommandError::NotFlying);
+    for store in [Vec::new(), water_walker()] {
+        assert_eq!(fly_to(&mut state, &rules, &store, &row(1)), refused);
+    }
+    state.heroes[0].boat = Some(0);
+    assert_eq!(fly_to(&mut state, &rules, &flyer(), &row(1)), refused);
+    // Another player's hero: its owner's to move.
+    state.heroes[0].owner = PlayerId::new(1);
+    assert_eq!(
+        fly_to(&mut state, &rules, &flyer(), &row(1)),
+        Err(AdventureCommandError::NotYourHero(HeroId::new(1)))
+    );
+}
+
+// covers: ADV-MOV-016, ADV-MOV-008
+#[test]
+fn a_flight_to_a_stop_over_the_unexplored_is_moveheros() {
+    // No stop on a hidden tile under either setting of `ADV-QUIRK-15`; beyond the hidden strip
+    // (6 to 9) the stop is made; with it off a hidden rock cuts the flight as it cuts a move
+    // (decision 407: a guard at the cut's stop attacks, as at a move's).
+    for faithful in [true, false] {
+        let rules = hero_rules(faithful);
+        let mut state = strip_world(&rules, &["gggggggggggggggg"], p(0, 0));
+        assert_eq!(
+            fly_to(&mut state, &rules, &slow_flyer(), &row(8)),
+            Err(AdventureCommandError::NoStop { step: 7 })
+        );
+        fly_to(&mut state, &rules, &slow_flyer(), &row(10)).unwrap();
+        assert_eq!(at(&state).0, p(10, 0));
+    }
+    let rules = hero_rules(false);
+    for second in ["gggggggggggggggg", "gggggMgggggggggg"] {
+        let rows = ["gggggggg#ggggggg", second];
+        let mut state = strip_world(&rules, &rows, p(0, 0));
+        let mut moved = state.clone();
+        let cut = fly(&mut moved, &rules, &slow_flyer(), &row(10)).unwrap();
+        assert_eq!((at(&moved).0, cut.0.dropped), (p(5, 0), 5));
+        let flown = fly_to(&mut state, &rules, &slow_flyer(), &row(10)).unwrap();
+        assert_eq!((flown, state), (cut, moved));
+    }
 }

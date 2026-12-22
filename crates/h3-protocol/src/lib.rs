@@ -640,7 +640,11 @@ pub mod wire;
 /// `ServerMessage::SetupState` (`wire::setup::SetupView` with its `SetupCause`), the list as
 /// `SetupList`; listed in `Games::setups` (`wire::setup::SetupInfo`); the refusals
 /// `NotSetupHost`, `BadChoice`, `SetupFull` and `NotYourRecord`. Begin is T7b2's.
-pub const PROTOCOL_VERSION: u32 = 150;
+/// v152 (E12 T39, the adventure lane's, `cross-lane`; ADV-MOV-016, E12 decision 83): a flight
+/// ended on a stop on its way, `wire::game::AdventureCommand::FlyTo` (a flying hero's `MoveHero`
+/// that visits nothing where it ends and meets no guard there while points are left; never
+/// listed), refused `AdventureReject::NotFlying` for a hero that does not fly.
+pub const PROTOCOL_VERSION: u32 = 152;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

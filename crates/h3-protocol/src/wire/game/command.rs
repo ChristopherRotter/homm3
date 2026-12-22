@@ -297,6 +297,15 @@ pub enum AdventureCommand {
         /// The tiles it steps onto, in order, its own tile not included.
         path: Vec<Pos>,
     },
+    /// A flying hero's `MoveHero` that ends on a stop on its way (ADV-MOV-016; E12 T39, v152):
+    /// nothing visited there, no guard met but with no points left (or `ADV-QUIRK-72` off).
+    /// Never listed among the legal commands.
+    FlyTo {
+        /// The hero.
+        hero: u16,
+        /// The tiles it flies over, in order, its own tile not included, the last its stop.
+        path: Vec<Pos>,
+    },
 }
 
 /// An answer to a pending decision, typed by the decision's kind (`h3_game::Answer`).
@@ -1057,6 +1066,8 @@ pub enum AdventureReject {
     PastVisit { step: u32 },
     /// The step lands where the hero may not stop.
     NoStop { step: u32 },
+    /// The hero told to fly does not fly today (E12 T39, v152).
+    NotFlying {},
     /// The step costs more than the points left.
     TooFewPoints { step: u32, cost: u32, points: u32 },
     /// The step goes onto an empty boat from water.
