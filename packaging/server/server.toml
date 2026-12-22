@@ -1,0 +1,102 @@
+# The configuration of a server for real games, as it comes in the archive. It starts as it is and
+# is then open to this machine alone; the lines marked TO DO are what a server for others needs.
+#
+#   ./h3-server server.toml          (Windows: h3-server.exe server.toml)
+#
+# Paths are taken from this file's folder. Every setting has a default; `example.toml` shows them
+# all with their meaning, `README.md` the rest of an operator's work. The server reads this file at
+# its start only.
+
+[server]
+# The address it listens on: this machine's own, so that nobody else reaches it. It speaks without
+# encryption; on the internet leave this line and put a TLS proxy in front (README.md, "On the
+# internet"). TO DO at home, without the internet: "0.0.0.0:7878" (README.md, "At home").
+bind = "127.0.0.1:7878"
+
+# TO DO: the address your players type, letter by letter: their programs refuse a server that calls
+# itself anything else. At home "ws://" with this machine's address there ("ws://192.168.1.5:7878").
+# Without the line only players on this machine get in.
+# public_url = "wss://h3.example.org"
+
+# The proxy on this machine names each player's own address, which the limits count.
+trusted_proxies = ["127.0.0.1"]
+
+# Everything the server writes: its key, the accounts, the games, the ratings. Secret, and the one
+# folder to back up. TO DO for the systemd service: "/var/lib/h3-server", the one place it can write
+# to.
+data = "data"
+
+# TO DO: what players see of the server when they look for one.
+name = "A new server"
+description = "Battles, and whole games on your own maps."
+# operator = "you@example.org"       # how players reach you
+
+# false: only players with an account may play. Anyone may make one at the login.
+anonymous = true
+
+[content]
+packs = "packs"
+
+# What strangers may use of this machine. These are the defaults; `example.toml` lists the others.
+[limits]
+connections = 64
+connections_per_address = 8
+games = 16                           # at once, waiting and running
+games_per_address = 2
+spectators_per_game = 8
+
+# ---------------------------------------------------------------------------------------------
+# The battles players may start, each from a file that holds both armies. The files are yours to
+# change and to add to. `bots`: the server's own player, a random one, takes that side.
+
+[[offer]]
+id = "field"                         # two players, a Knight against a Ranger
+scenario = "scenarios/field.toml"
+
+[[offer]]
+id = "field-bot"                     # the same alone, against the bot
+scenario = "scenarios/field.toml"
+bots = ["defender"]
+
+[[offer]]
+id = "siege"                         # two players, at the walls of a Castle
+scenario = "scenarios/siege.toml"
+
+# ---------------------------------------------------------------------------------------------
+# Whole games on maps the players bring: whoever starts one sends the map file from the own
+# computer (.h3m, at most 1 MB). No map comes with this server. Delete the section to allow none.
+
+[[host_rules]]
+id = "sod"                           # as The Shadow of Death plays
+packs = ["base", "ab", "sod"]
+profile = "base:faithful"            # with the original's known bugs; "base:strict-fixed" without
+difficulty = 1                       # 0 easy to 4 impossible
+turn_minutes = 10                    # 1 2 4 6 8 10 15 20 25 30; without the line: unlimited
+
+# A map of yours that anyone may start a game on. `hash` is its file's: a start with a wrong one
+# names the right one. The server does not send the file: its players need the same one.
+#
+# [[map]]
+# id = "duel"
+# file = "maps/duel.h3m"
+# hash = "0x0000000000000000"
+# packs = ["base", "ab", "sod"]
+# profile = "base:faithful"
+
+# ---------------------------------------------------------------------------------------------
+# Ranked games: players with an account queue, the server pairs them and keeps their ratings. Both
+# sides of its battles have the same army. A changed scenario, or a new version whose rules
+# changed, starts a new season; the ratings carry over.
+
+[[ladder]]
+id = "arena"                         # names the ratings' file: do not change it later
+name = "Arena"
+scenarios = ["scenarios/mirror-castle.toml", "scenarios/mirror-necropolis.toml"]
+profile = "base:strict-fixed"        # the known bugs fixed where results count
+bot_after_ms = 60000                 # a player nobody joined for a minute plays the bot
+pauses = 1                           # each player may ask for one pause a game,
+pause_ms = 600000                    # of at most ten minutes
+
+[[ladder.bot]]                       # the bot's account on the ladder; nobody can log in to it
+login = "randy"
+display = "Randy the Bot"

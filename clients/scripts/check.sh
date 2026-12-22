@@ -18,6 +18,11 @@ for arg in "$@"; do
     esac
 done
 
+# The tests read no settings, keys or saves of whoever runs them (E22 M4,
+# `h3_battle_client::folder`): the player's folder is the build output's.
+H3_PLAYER_DIR=${H3_PLAYER_DIR:-$PWD/target/player}
+export H3_PLAYER_DIR
+
 step() { echo "== $*"; }
 
 # Runs a command quietly: its last lines when it passes, all of its output when it fails.
@@ -62,6 +67,19 @@ if a.get("licenses") != b.get("licenses") or a.get("sources") != b.get("sources"
 print("deny policy: as the engine'"'"'s")
 ' deny.toml ../deny.toml
 
+# Clippy reads the nearest clippy.toml alone: the clients' holds the engine's rules and the bans of
+# the writes (E22 M4).
+step "clippy policy"
+run 1 python3 -I -c '
+import sys, tomllib
+ours, engine = (tomllib.load(open(p, "rb")) for p in sys.argv[1:])
+bans = "disallowed-methods"
+missing = [b for b in engine.pop(bans) if b not in ours[bans]]
+if missing or engine != {k: v for k, v in ours.items() if k != bans}:
+    sys.exit(f"clients/clippy.toml: a rule of the root clippy.toml is missing or differs {missing}")
+print("clippy policy: the engine'"'"'s, and the writes")
+' clippy.toml ../clippy.toml
+
 # Coverage: 100 % of lines and regions in the pure crates' libraries (docs/05-testing.md). The
 # binaries under `src/bin/` are adapters (files, clock, printing), left out by design; an engine
 # crate outside this workspace is never in the report. Exclusions (*provisional*, E17 M0 T2; each
@@ -89,6 +107,10 @@ if [ "$coverage" = true ]; then
         --ignore-filename-regex "$ignore" --fail-under-lines 100 --fail-under-regions 100 \
         --show-missing-lines --summary-only
 fi
+
+# What may be in the player's package (E22 M4, packaging/client/test-archive.py): the checks' tests.
+step "package"
+run 1 python3 -m unittest discover -s ../packaging/client/tests
 
 # The CI job's path filter must name every engine crate this workspace builds, in both of its
 # lists (push and pull_request), so that a change to one of them runs the job (E17 M0 T2). The

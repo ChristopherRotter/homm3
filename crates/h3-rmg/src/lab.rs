@@ -181,6 +181,7 @@ impl LabHalf {
                 tables: input.tables,
                 zones: &self.zones,
                 polygons: &self.out.polygons,
+                repair: None,
             };
             if shapes(&mut stream, &terrain, &mut self.gens, &mut self.cells).is_some() {
                 return None;

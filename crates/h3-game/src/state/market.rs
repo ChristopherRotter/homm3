@@ -314,7 +314,11 @@ impl GameState {
 
     /// The window of `player`'s open market `visit` (GAM-DEC-011; E09 T58a1, the town epic's
     /// design note §104): a map market's the adventure's
-    /// ([`h3_adventure::AdventureState::market_window`]: its kind's screens and count), a town's
+    /// ([`h3_adventure::AdventureState::market_window`]: its kind's screens and count; since E12
+    /// T41 a Black Market's with the trader a town's window has, `crate::town::market::trader`: the
+    /// original computer's prices for a player not human, `ADV-QUIRK-92` under AI-QUIRK-1's flag,
+    /// `ai_black_market_visit` 0x5243F0; a Trading Post's stays the human's for everyone, the
+    /// original's computer trades at none), a town's
     /// the town's (`crate::town::market::window`: the screens its buildings and the window's hero
     /// allow, `player`'s count of Marketplaces). Refused as the adventure refuses a window
     /// ([`MarketError::Visit`]; defensive: the window cannot change while the decision is open).
@@ -328,7 +332,18 @@ impl GameState {
             MarketPlace::Town(town) => {
                 crate::town::market::window(self, rules, player, (town, visit))
             }
-            MarketPlace::Object { .. } => self.adventure.market_window(rules.adventure(), visit),
+            // rule: ADV-MKT-002, ADV-MKT-007
+            MarketPlace::Object { .. } => self
+                .adventure
+                .market_window(rules.adventure(), visit)
+                .map(|window| {
+                    if window.shows(MarketScreen::Buy) {
+                        let trader = crate::town::market::trader(self, rules, player);
+                        MarketWindow { trader, ..window }
+                    } else {
+                        window
+                    }
+                }),
         }
     }
 

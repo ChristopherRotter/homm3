@@ -540,6 +540,10 @@ pub(crate) fn movement_rules_with(
         "quirk.adventure.door_onto_own_tile",
         // E12 T35 (ADV-QUIRK-88).
         "quirk.adventure.world_view_hero_hides_object",
+        // E12 T38 (ADV-QUIRK-89).
+        "quirk.adventure.computer_moves_into_the_fog",
+        // E12 T41 (ADV-QUIRK-90).
+        "quirk.adventure.computer_takes_from_allies",
     ];
     let core = ContentPack {
         terrains: ["t:grass", "t:sand", "t:swamp", "t:sea", "t:rock"]

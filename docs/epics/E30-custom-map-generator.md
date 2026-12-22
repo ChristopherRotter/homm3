@@ -76,6 +76,19 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
     target the original's mean: 20 % with normal water, 50 % with islands, adjustable. The borders' look
     waits for phase 2's measure of the look.
 
+**At increment 2's checkpoint (the user, 2026-12-22, RMG-Q6):**
+
+14. **The search judges its layouts by the map step 2 draws** (ADR-0032's point 4 gets a sentence); one try a
+    map by default; the budget of decision 6 holds per map size, not for each map.
+15. **With normal water each map draws first whether it has a sea** (chance 60 %, then a target of 45 % of
+    level 0, else dry and kept so by its zones' sizes), the original's two kinds. Replaces decision 13's 20 %;
+    islands stay at 50 %.
+16. **Increment 3 is the borders' repair, then the search's next step.** Objective maps may differ from the
+    original in step 2 (a sentence in the ADR). A river the original's step cannot finish is left out of
+    them; the room for gates between levels is a preset's value, on; equal starts get a small weight.
+17. **Phase 1 closes** at a census cost of at most 4 %, better than the original's on every template and, over
+    all, on every weighted objective, within the budget.
+
 **Agent decisions** (change freely):
 
 - The objective generator lives in `h3-rmg` (decision 5's setting dispatches inside `generate`), in
@@ -94,33 +107,23 @@ T1a to T1d; its scope and tasks in `E30-archive.md`, its records in `E30-log.md`
 objectives (`h3_rmg::LayoutMeasure`), the baseline (`docs/rules/surveys/E30-baseline.md`), the float lab
 whose `hybrid` halves the original's cost (6.4 for 13.1), the ADR draft accepted.
 
-### Increment 2 — the objective layout (refined 2026-12-21, RMG-Q5)
+### Increment 2 — the objective layout (closed 2026-12-22, RMG-Q6)
 
 Scope: ADR-0032 built (`docs/adr/0032-objective-map-generator.md`; its points cited as
 "D1" to "D10"): the generator selected in the settings, the lab's winner ported in integers, configured
 by presets, its maps scored against the baseline. The original's maps do not move.
 
-- **T2a — The sea.** RMG-AIM-012 `sea`: the error of level 0's share of water against a target, with
-  nothing to measure without water; the baseline's rows for it (the original's means 18 to 20 % with
-  normal water, half of those maps under 0.2 %, and 48 to 50 % with islands); the lab's model estimates
-  it and the search chooses the common factor of the zones' sizes (at factor 1 `hybrid` makes 6 to 9 %
-  and 33 to 35 %, at 0.6 about 21 and 45 to 48 %); the lab's tables again, `hybrid` confirmed or
-  replaced. No shared path.
-- **T2b — The settings and the tries** (D1 to D3, D5, D7 to D9): `Generator`, `Objectives`, the presets'
-  file and its parser with the default preset (decision 10, the sea's weight proposed from T2a's
-  tables), the template by its index (the CLI's by name; two are both named 6LM10), the tries from one
-  state of the original's stream, the report, `RMG_OBJECTIVE_VERSION`; the layout a stub (uniform
-  positions, `RMG-STUB-5`). Starts with the `shared/e30-objective-generator` pull request: the ADR
-  numbered, `StreamId::MAP_LAYOUT`, the presets' files in `lanes.toml`, the verify's clippy over the
-  lab, the README's row and the global HANDOFF's.
-- **T2c — The integer model** (D6): the zones' cells, their areas, moments, borders and common ground,
-  step 2's added points, the estimate of the objectives; tested against the lab's float model and
-  against maps after step 6.
-- **T2d — The search** (D4, D6): the connectivity stage and the annealing with its tables; the stub
-  replaced; the lab scores the port beside its own variants.
-- **T2e — The budget, the census, the checkpoint:** the default work per size and levels, the workload
-  `rmg/objective-xl` and its gate, `h3 rmg generate`'s options and provenance, the census against the
-  baseline, the property tests; then the checkpoint (increment 3's cut, phase 1's closing thresholds).
+- **T2a — The sea: done** (2026-12-22). RMG-AIM-012, the zones' common size factor in the search, the lab's
+  tables with the sea at weight 1 (`hybrid` confirmed: 7.0 % for the original's 15.0 %).
+- **T2b — The settings and the tries: done** (2026-12-22; the shared part #1761). `Settings::generator`,
+  `Objectives`, `packs/<pack>/rmg-presets.toml`, the tries, the report, `RMG_OBJECTIVE_VERSION` 1.
+- **T2c — The integer model: done** (2026-12-22). `placement/{problem,points,cut,model,estimate}.rs`.
+- **T2d — The search: done** (2026-12-22). Starts, an annealing on the model, then a descent judged by the map
+  step 2 really draws (decision 14). An independent review found five faults, all
+  fixed (the log's `## Review`).
+- **T2e — The budget, the census: done** (2026-12-22), exit (a) to (d) met: 5.8 % for the original's 15.2 % on
+  4 736 two-player cases, under it on all 48 templates; 1.49 to 1.89 times its instructions per size, one try.
+- **The checkpoint: held** (2026-12-22, RMG-Q6; decisions 14 to 17). Increment 2 is closed.
 
 Exit: (a) the same map for the same inputs on the supported targets, no panic (property tests), the
 original's maps unchanged (the oracle's digests); (b) weights, bounds, the sea's target, the work, the
@@ -129,13 +132,16 @@ provenance; (c) on the census the objective generator's cost under the original'
 and the unwanted teleports, the sizes and the sea nearer their aims over all; (d) a whole run within
 twice the original's instructions per size; (e) the checkpoint held.
 
-### Increment 3 — sketched
+### Increment 3 — the layout refined (cut 2026-12-22, RMG-Q6)
 
-- **3 — The layout refined:** the variations the lab finds worth porting (the input's area-biased
-  borders, a repair of zone sizes by moving border cells, symmetric layouts for symmetric templates,
-  other optimisers), each ported only when it wins on the objectives within the budget. Phase 1
-  closes when the objective generator beats the baseline on every phase-1 objective (thresholds set
-  at increment 2's checkpoint) within the budget on the census.
+Scope: the two prototypes that won in the lab, ported in this order, and decision 15's sea.
+
+- **T3a — The borders' repair** in step 2, for objective maps (`e30/borders`, its record's "For the port"):
+  the zones' sizes with the sea's target, the islands' coasts, the rivers' rule, the gates' ground.
+- **T3b — The search's next step** (`e30/optimisers`, its record's "For the port"): the starts by `embed`, two
+  levels drawn one at a time, the soft misses; then the small weight for equal starts.
+- **T3c — The sea drawn first** (decision 15; the lab's `--tune kinds=0.6,bare=1`).
+- **T3d — The budget again, the census, the checkpoint** with decision 17's thresholds.
 
 ## Phase 2 — obstacles and objects (sketched; refined when phase 1 closes)
 

@@ -23,7 +23,6 @@
 //! the creature dialog's picture's group and frame (the original's at the capture).
 //! *Provisional* (the agent's): the command's form.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -47,6 +46,7 @@ use h3_ui::{message, split as split_ui};
 
 use crate::creature::{Begun, begin};
 use crate::files;
+use h3_battle_client::writes;
 
 /// One input, in the order given.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -710,9 +710,9 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
 
 fn write_png(out: &Path, png: &[u8]) -> Result<(), String> {
     if let Some(dir) = out.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    fs::write(out, png).map_err(|e| format!("{}: {e}", out.display()))
+    writes::write(out, png).map_err(|e| format!("{}: {e}", out.display()))
 }
 
 #[cfg(test)]

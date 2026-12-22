@@ -328,6 +328,8 @@ impl LabMap<'_> {
                     &RiverInput {
                         delta_bound: quirks.is_enabled(RMG_DELTA_BOUND),
                         cosmetic,
+                        // As the lab's runs, the original's generator on another layout.
+                        leaves_out: false,
                     },
                     &mut m.objects,
                     &mut m.cells,

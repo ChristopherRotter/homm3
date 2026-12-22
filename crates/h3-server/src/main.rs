@@ -1,12 +1,27 @@
 //! `h3-server <config.toml>`: hosts the configured battles for untrusted clients over WebSocket
 //! (E16, ADR-0018); the configuration's format is in `h3_server::config`.
 //!
+//! A start that fails until somebody changes the configuration, or what it names, exits with
+//! `h3_server::REFUSED` (78), any other failure with 1 (E22 M1 T6): a service manager starts the
+//! server again after the second alone.
+//!
+//! `h3-server --version`: prints the build's version, commit, protocol and journal formats in one
+//! line on standard output (E22 M1 T1, `h3_server::version`); the start's log line names them too.
+//! `h3-server --help` (`-h`): prints the usage there. Both exit with 0; a command line that is none
+//! of these prints the usage on standard error and exits with 2.
+//!
 //! `h3-server rebind <config.toml> <login> <public-key>`: the operator binds an account to a new
 //! key while the server is stopped (E16 M3 T2b, `h3_server::rebind`). Provisional: the command.
 //!
-//! `h3-server card <config.toml>`: prints the running server's signed card on standard output, for
-//! a web page (E16 M6 T2, `h3_server::card`): the card it gives a client's `Describe`, which holds
-//! for `[discovery] card_ms`. Provisional: the command.
+//! `h3-server card <config.toml>`: prints the running server's card on standard output (E16 M6 T2,
+//! `h3_server::card`): the one it gives a client's `Describe`, a line for each thing; with
+//! `--signed` before the configuration as it is signed, in JSON, for a web page: it holds for
+//! `[discovery] card_ms`. Provisional: the command.
+//!
+//! `h3-server backup <config.toml> <directory>`: copies the data directory of the running or stopped
+//! server into a new directory, with the configuration; `h3-server restore <config.toml>
+//! <directory>`: fills the configuration's empty data directory from one (E22 M2,
+//! `h3_server::backup`). Provisional: the commands.
 //!
 //! `h3-server list-key <file>`: prints the public key of the list key in `<file>`, writing a new
 //! one there first if there is none (E16 M6 T5, `h3_server::list_key`). `h3-server sign-list --key
@@ -17,24 +32,62 @@
 //! each adventure replay through the whole game's session and writes each player's record as
 //! `<out>/<stem>.player-<k>.jsonl` (E16 M5 T6, `h3_server::record`). Provisional: the command.
 //!
-//! Stopping (E16 M2 T5a): the first SIGINT (Ctrl-C) or SIGTERM drains the server: no new game,
-//! the waiting ones end, the running ones play on; once none runs, it stops. A second signal
-//! stops it at once. Stopped, every connection hears `Goodbye { Shutdown }` and the journals
-//! stay: the running and the paused games restore at the next start. Provisional: the signals.
+//! `h3-server check <config.toml>`: whether a start on the configuration would work, and which open
+//! games would go on and which be void, on standard output, nothing changed and beside a running
+//! server (E22 M1 T2, `h3_server::check`). Its exit code: 0; 1, the server would not start; 3, it
+//! would, but a game would be void. Provisional: the command.
+//!
+//! Stopping (E22 M1 T2; until then every first signal drained, E16 M2 T5a). A service manager's or
+//! a container's stop (SIGTERM; on Windows Ctrl-Break, the console's closing, and the system's
+//! shutdown if Windows tells it, which it may do for services alone) stops the server at once,
+//! within the few seconds their patience gives: every connection hears `Goodbye { Shutdown }` and
+//! the journals stay, from which the running and the paused games restore at the next start.
+//! SIGINT, a console's Ctrl-C, drains it first: no new game, the waiting ones end, the running
+//! battles play on (the running whole games are not waited for: they may last days), then it stops;
+//! any signal during the drain stops it at once. To drain a service: `systemctl kill -s INT`,
+//! `docker kill -s INT`. A signal during the start ends the start, the journals as they are. SIGHUP
+//! keeps its meaning, so that `nohup` keeps its own.
+//! Provisional: the signals.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::time::Duration;
 
-use h3_server::{Config, start};
+use h3_server::{Asked, Config, REFUSED, start};
+
+/// What the program takes, the operator's commands first.
+const USAGE: &str = "\
+usage: h3-server <config.toml>                       runs the server
+       h3-server check <config.toml>                 would it start, and which open games go on?
+       h3-server card <config.toml>                  does the running server answer, and as what?
+       h3-server card --signed <config.toml>         its public description as programs read it
+       h3-server backup <config.toml> <directory>    copies its data, while it runs or not
+       h3-server restore <config.toml> <directory>   fills an empty data directory from a copy
+       h3-server rebind <config.toml> <login> <key>  gives an account a new key, while stopped
+       h3-server list-key <file>                     a list of servers: its key
+       h3-server sign-list --key <file> <list.toml>  a list of servers: signed
+       h3-server --version
+       h3-server --help";
 
 fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     match &args[..] {
         [command, rest @ ..] if command == "record" => record(rest),
-        [path] => serve(path),
+        [flag] if flag == "--version" => {
+            println!("{}", h3_server::version());
+            ExitCode::SUCCESS
+        }
+        [flag] if flag == "--help" || flag == "-h" => {
+            println!("{}", usage());
+            ExitCode::SUCCESS
+        }
+        // Another flag is no configuration's name.
+        [path] if !path.as_encoded_bytes().starts_with(b"-") => serve(path),
         [command, path, login, key] if command == "rebind" => rebind(path, login, key),
-        [command, path] if command == "card" => card(path),
+        [command, path] if command == "card" => card(path, false),
+        [command, flag, path] if command == "card" && flag == "--signed" => card(path, true),
+        [command, path] if command == "check" => check(path),
         [command, path] if command == "list-key" => {
             print_or_fail("list-key", h3_server::list_key(&PathBuf::from(path)))
         }
@@ -42,16 +95,23 @@ fn main() -> ExitCode {
             "sign-list",
             h3_server::sign_list(&PathBuf::from(key), &PathBuf::from(list)),
         ),
+        [command, path, to] if command == "backup" => {
+            told("backup", h3_server::backup(path.as_ref(), to.as_ref()))
+        }
+        [command, path, from] if command == "restore" => {
+            told("restore", h3_server::restore(path.as_ref(), from.as_ref()))
+        }
         _ => {
-            eprintln!(
-                "usage: h3-server <config.toml>\n       h3-server rebind <config.toml> <login> <public-key>\n       h3-server card <config.toml>\n       h3-server list-key <file>\n       h3-server sign-list --key <file> <list.toml>\n       {}\n{} (protocol {})",
-                h3_server::record::RECORD_USAGE,
-                h3_server::server_name(),
-                h3_protocol::PROTOCOL_VERSION
-            );
+            eprintln!("{}", usage());
             ExitCode::from(2)
         }
     }
+}
+
+/// The usage, with the developers' command, and which build this is.
+fn usage() -> String {
+    let record = h3_server::record::RECORD_USAGE;
+    format!("{USAGE}\n       {record}\n{}", h3_server::version())
 }
 
 /// The configuration at `path`, or why not (on standard error).
@@ -76,6 +136,22 @@ fn rebind(path: &OsString, login: &OsString, key: &OsString) -> ExitCode {
         }
         Err(e) => {
             eprintln!("h3-server: rebind: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// What the command `command` did, or why it failed, on standard error (E22 M2).
+fn told(command: &str, done: Result<Vec<String>, h3_server::Error>) -> ExitCode {
+    match done {
+        Ok(lines) => {
+            for line in lines {
+                eprintln!("h3-server: {line}");
+            }
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("h3-server: {command}: {e}");
             ExitCode::FAILURE
         }
     }
@@ -113,8 +189,9 @@ fn record(args: &[OsString]) -> ExitCode {
     }
 }
 
-/// The operator's card (E16 M6 T2): the running server's, on standard output.
-fn card(path: &OsString) -> ExitCode {
+/// The operator's card (E16 M6 T2): the running server's, on standard output, for a person or as it
+/// is `signed`.
+fn card(path: &OsString, signed: bool) -> ExitCode {
     let Some(config) = load(path) else {
         return ExitCode::FAILURE;
     };
@@ -126,8 +203,12 @@ fn card(path: &OsString) -> ExitCode {
         Err(e) => Err(h3_server::Error(format!("runtime: {e}"))),
     };
     match card {
-        Ok(card) => {
-            println!("{card}");
+        Ok((_, text)) if signed => {
+            println!("{}", h3_protocol::codec::encode_text(&text));
+            ExitCode::SUCCESS
+        }
+        Ok((card, _)) => {
+            println!("{}", h3_server::card_shown(&card));
             ExitCode::SUCCESS
         }
         Err(e) => {
@@ -137,10 +218,21 @@ fn card(path: &OsString) -> ExitCode {
     }
 }
 
+/// The operator's check (E22 M1 T2): its report on standard output.
+fn check(path: &OsString) -> ExitCode {
+    let report = h3_server::check::check(&PathBuf::from(path));
+    print!("{}", report.text);
+    ExitCode::from(report.code)
+}
+
+/// How long the process waits, once the server stopped, for what still blocks a thread (a login
+/// that waits on the disk, a map being read): the stop stays within a service manager's patience.
+const LINGER: Duration = Duration::from_secs(1);
+
 /// Runs the server until it is stopped.
 fn serve(path: &OsString) -> ExitCode {
     let Some(config) = load(path) else {
-        return ExitCode::FAILURE;
+        return ExitCode::from(REFUSED);
     };
     let runtime = match tokio::runtime::Builder::new_multi_thread()
         .enable_all()
@@ -152,57 +244,102 @@ fn serve(path: &OsString) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    runtime.block_on(async {
-        match start(&config).await {
+    let code = runtime.block_on(async {
+        // From before the start: a container's first process ignores the signals it does not ask
+        // for.
+        let mut signals = match Signals::new() {
+            Ok(signals) => signals,
+            Err(e) => {
+                eprintln!("h3-server: signals: {e}");
+                return ExitCode::FAILURE;
+            }
+        };
+        let started = tokio::select! {
+            started = start(&config) => started,
+            _ = signals.next() => {
+                eprintln!("h3-server: stopped while it started; the journals stay");
+                return ExitCode::SUCCESS;
+            }
+        };
+        match started {
             Ok(running) => {
                 eprintln!(
-                    "h3-server: {} (protocol {}) listening on ws://{}",
-                    h3_server::server_name(),
-                    h3_protocol::PROTOCOL_VERSION,
+                    "h3-server: {} listening on ws://{}",
+                    h3_server::version(),
                     running.address
                 );
-                signalled().await;
-                running.drain();
-                eprintln!(
-                    "h3-server: draining: no new game; {} in play; a second signal stops now",
-                    running.in_play()
-                );
-                tokio::select! {
-                    () = running.drained() => eprintln!("h3-server: drained"),
-                    () = signalled() => eprintln!("h3-server: stopping now"),
-                }
-                running.shutdown().await;
-                eprintln!("h3-server: stopped");
+                running.until_stopped(async || signals.next().await).await;
                 ExitCode::SUCCESS
             }
             Err(e) => {
                 eprintln!("h3-server: {e}");
-                ExitCode::FAILURE
+                if e.lasting {
+                    ExitCode::from(REFUSED)
+                } else {
+                    ExitCode::FAILURE
+                }
             }
         }
-    })
+    });
+    runtime.shutdown_timeout(LINGER);
+    code
 }
 
-/// Resolves at a SIGINT (Ctrl-C) or, on Unix, a SIGTERM; never if neither can be listened for.
-async fn signalled() {
-    #[cfg(unix)]
-    let terminate = async {
+/// The signals that stop the server (the module's text), listened for from their making on.
+#[cfg(unix)]
+struct Signals {
+    interrupt: tokio::signal::unix::Signal,
+    terminate: tokio::signal::unix::Signal,
+}
+
+#[cfg(unix)]
+impl Signals {
+    fn new() -> std::io::Result<Self> {
         use tokio::signal::unix::{SignalKind, signal};
-        match signal(SignalKind::terminate()) {
-            Ok(mut term) => {
-                term.recv().await;
-            }
-            Err(_) => std::future::pending().await,
+        Ok(Self {
+            interrupt: signal(SignalKind::interrupt())?,
+            terminate: signal(SignalKind::terminate())?,
+        })
+    }
+
+    /// What the next signal asks for.
+    async fn next(&mut self) -> Asked {
+        tokio::select! {
+            _ = self.interrupt.recv() => Asked::Drain,
+            _ = self.terminate.recv() => Asked::Stop,
         }
-    };
-    #[cfg(not(unix))]
-    let terminate = std::future::pending::<()>();
-    tokio::select! {
-        interrupted = tokio::signal::ctrl_c() => {
-            if interrupted.is_err() {
-                std::future::pending::<()>().await;
-            }
+    }
+}
+
+/// The console's events that stop the server (the module's text), listened for from their making
+/// on.
+#[cfg(windows)]
+struct Signals {
+    interrupt: tokio::signal::windows::CtrlC,
+    end: tokio::signal::windows::CtrlBreak,
+    close: tokio::signal::windows::CtrlClose,
+    shutdown: tokio::signal::windows::CtrlShutdown,
+}
+
+#[cfg(windows)]
+impl Signals {
+    fn new() -> std::io::Result<Self> {
+        use tokio::signal::windows::{ctrl_break, ctrl_c, ctrl_close, ctrl_shutdown};
+        Ok(Self {
+            interrupt: ctrl_c()?,
+            end: ctrl_break()?,
+            close: ctrl_close()?,
+            shutdown: ctrl_shutdown()?,
+        })
+    }
+
+    /// What the next event asks for.
+    async fn next(&mut self) -> Asked {
+        tokio::select! {
+            _ = self.interrupt.recv() => Asked::Drain,
+            _ = self.end.recv() => Asked::Stop,
+            _ = self.close.recv() => Asked::Stop,
+            _ = self.shutdown.recv() => Asked::Stop,
         }
-        () = terminate => {}
     }
 }

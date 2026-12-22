@@ -113,6 +113,7 @@ pub fn objectives() -> Objectives {
         weights,
         bounds: [None; AIMS],
         sea: SEA_TARGETS,
+        gate_room: 60,
         work: 0,
         tries: 1,
     }

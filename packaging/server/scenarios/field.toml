@@ -1,0 +1,87 @@
+# A battle in the open field between two heroes of equal rank: a Knight's army against a Ranger's,
+# on grass, with obstacles drawn anew for each battle. The armies are invented for this server;
+# change them as you like (a server reads its scenarios at its start). A side has up to seven
+# stacks, in the slots 0 to 6; creatures, heroes and spells are named by the packs' keys
+# (`packs/<pack>/core.toml`). What a hero has is what stands here: nothing follows from its type.
+
+[scenario]
+id = "field"
+packs = ["base", "ab", "sod"]
+profile = "base:faithful"
+terrain = "base:grass"
+random_obstacles = true
+human = ["attacker", "defender"]
+attacker_war_machines = ["base:ballista"]
+defender_war_machines = ["base:first_aid_tent"]
+attacker_funds = 5000
+defender_funds = 5000
+
+[scenario.attacker_hero]
+hero_type = "base:orrin"
+attack = 4
+defense = 3
+power = 2
+knowledge = 2
+mana = 20
+max_mana = 20
+spell_book = ["base:bless", "base:haste", "base:magic_arrow"]
+
+[scenario.defender_hero]
+hero_type = "base:mephala"
+attack = 3
+defense = 4
+power = 2
+knowledge = 2
+mana = 20
+max_mana = 20
+spell_book = ["base:slow", "base:stone_skin", "base:magic_arrow"]
+
+[[attacker]]
+slot = 0
+creature = "base:pikeman"
+count = 40
+
+[[attacker]]
+slot = 1
+creature = "base:archer"
+count = 24
+
+[[attacker]]
+slot = 2
+creature = "base:griffin"
+count = 12
+
+[[attacker]]
+slot = 3
+creature = "base:swordsman"
+count = 8
+
+[[attacker]]
+slot = 4
+creature = "base:monk"
+count = 4
+
+[[defender]]
+slot = 0
+creature = "base:centaur"
+count = 40
+
+[[defender]]
+slot = 1
+creature = "base:dwarf"
+count = 20
+
+[[defender]]
+slot = 2
+creature = "base:wood_elf"
+count = 14
+
+[[defender]]
+slot = 3
+creature = "base:pegasus"
+count = 8
+
+[[defender]]
+slot = 4
+creature = "base:dendroid_guard"
+count = 4

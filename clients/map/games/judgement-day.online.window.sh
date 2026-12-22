@@ -2,9 +2,10 @@
 # E24 M8 T5c3 (design-m8 §8.34): the window's live play against a local `h3-server`, unattended.
 # Red's seat plays in a window under Xvfb, by the keys of `judgement-day.online.window.txt`
 # (`clients/capture/h3play.py run --connect`: `h3-map-view connect --window --check`), against
-# Blue's seat headless (`h3-map-view connect`, the plain player: each turn ended at once), the
-# server's computer playing Purple (`--computer 2`). The game's turns are timed (`[[host_rules]]
-# turn_minutes = 1`) and its seeds pinned (`seeds`), as T5c1's to T5c's check's runs by hand were.
+# Blue's seat headless (`h3-map-view connect`: a line said in the chat in its first turn, by its
+# script, then the plain player, each turn ended at once), the server's computer playing Purple
+# (`--computer 2`). The game's turns are timed (`[[host_rules]] turn_minutes = 1`) and its seeds
+# pinned (`seeds`), as T5c1's to T5c's check's runs by hand were.
 # Red walks, says a line in the chat and ends its turn on day 1; drops its connection at day 2's
 # first pass and re-takes its seat by its token (`--drop 2`, T5c2), then leaves its turn to run out
 # (the expiry's box, T5c1); it quits (Escape) once day 3 is its turn.
@@ -19,8 +20,10 @@
 #
 # The expectations: each seat ends well (Red's window's check held: every frame read back exact,
 # every frame made afresh the same, the headless loop's check of the whole view the same); Red's
-# report holds the game's clock, its timer, its inputs (the refused step, the walk, the key's
-# step), the drop at day 2 and its re-join, the expiry's box; Blue's report holds Red's line heard;
+# report holds the game's clock, its timer with the server's time left at each start (days 1 and
+# 2 nearly the whole minute, day 3 less the expiry's box's 15 s), its inputs (the refused step, the
+# walk, the key's step), Blue's line heard, the drop at day 2 and its re-join, the expiry's box;
+# Blue's report holds Red's line heard;
 # the server's journal holds Red's walk and step and one End Turn of Red's (day 2's ended by the
 # server's clock); each seat's record is the server's from its first message (checked by each
 # client against the server's at its end, byte for byte). It prints both reports
@@ -37,6 +40,7 @@ port=${PORT:-7979}
 seconds=${SECONDS_RUN:-420}
 days=${DAYS:-2}
 word=hello                          # Red's line in the chat: its command file's `type`
+answer="hail, Red"                  # Blue's, said in its first turn (its script)
 keep=${1:-}
 
 [ -f "$map" ] || { echo "no map: $map (stage the shipped maps, or MAP=<file>)" >&2; exit 2; }
@@ -89,11 +93,13 @@ python3 "$root/clients/capture/h3play.py" run "$commands" --install "$install" \
     --out "$work/red" --seconds "$seconds" --connect "$quoted" > "$work/red.out" 2>&1 &
 red_pid=$!
 # A fresh data directory's first game is game 1: Blue joins it once Red's upload created it.
+echo "1 say $answer" > "$work/blue.script"
 blue=0
 for _ in $(seq 300); do
     blue=0
     "$view" connect "$address" --game 1 --player 1 --name blue --days "$days" \
-        --record "$work/blue.jsonl" "${common[@]}" > "$work/blue.txt" 2>&1 || blue=$?
+        --script "$work/blue.script" --record "$work/blue.jsonl" "${common[@]}" \
+        > "$work/blue.txt" 2>&1 || blue=$?
     [ "$blue" != 0 ] && grep -q "refused: NoSuchGame" "$work/blue.txt" || break
     sleep 0.1
 done
@@ -119,7 +125,17 @@ expect "$report" "read back: ([0-9]+) of \\1 frames exact"
 expect "$report" "afresh: ([0-9]+) of \\1 frames made as the same frame"
 expect "$report" "headless: ([0-9]+) of \\1 changes shown as the headless loop's\$"
 expect "$report" "^the game's turns: 60000 ms each\$"
-expect "$report" " ms: the turn's timer started, [0-9]+ ms left\$"
+# The server's time left at each of its days' starts, day by day (the least and the most, ms): the
+# whole limit at every start is a time left never told.
+starts=(55000 59999 55000 59999 40000 50000)
+mapfile -t left < <(sed -nE "s/^.* ms: the turn's timer started, ([0-9]+) ms left\$/\1/p" "$report")
+for day in 0 1 2; do
+    at=${left[$day]:-none}
+    [ "$at" != none ] && [ "$at" -ge "${starts[$((2 * day))]}" ] \
+        && [ "$at" -le "${starts[$((2 * day + 1))]}" ] \
+        || { echo "day $((day + 1)): the timer started with $at ms left" >&2; failed=1; }
+done
+expect "$report" " ms: colour 1 said: $answer\$"
 expect "$report" " ms: a walk onto Some\\(\\(3, 34, 0\\)\\) refused: "
 expect "$report" " ms: a walk of 8 tiles, "
 expect "$report" " ms: a walk of 1 tiles, 1 steps taken"
@@ -127,7 +143,8 @@ expect "$report" "^  [0-9]+ ms: day 2: dropped the connection\$"
 expect "$report" "^  [0-9]+ ms: re-joined after message [0-9]+: "
 expect "$report" " ms: the turn's time ran out: the expiry's box\$"
 expect "$report" "^the seat's record: the server's, messages 1 to [0-9]+\$"
-# Blue's seat: Red's line heard, its record the server's.
+# Blue's seat: its line said, Red's heard, its record the server's.
+expect "$work/blue.txt" "^day 1: said: $answer\$"
 expect "$work/blue.txt" "^heard from player 0: $word\$"
 expect "$work/blue.txt" "^the seat's record: the server's, messages 1 to [0-9]+\$"
 # Red's commands as the server took them (its journal): the walk by clicks, the key's step, its End

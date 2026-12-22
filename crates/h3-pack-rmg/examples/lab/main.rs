@@ -533,7 +533,7 @@ fn run(
 ) -> Result<Outcome, String> {
     let mut work = plan.work * ORIGINAL_MS[case.size][case.levels] * PAIRS_PER_MS;
     if variant == Variant::Port {
-        return port::run(core, part, case, style, plan, work as u64);
+        return port::run(core, part, case, style, plan, title, work as u64);
     }
     if plan.charged {
         let steps = 1e6 * STEPS_PAIRS[case.water][case.size][case.levels];
