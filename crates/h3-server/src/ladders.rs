@@ -338,6 +338,16 @@ pub(crate) struct Ladders {
     ladders: Mutex<BTreeMap<String, Ladder>>,
 }
 
+/// The games the lines of a ladder's log `text` name: over, rated or not (E22 M2 T1: a backup keeps
+/// none of them in progress). A line that does not read names none; a start says so.
+pub(crate) fn games_named(text: &str) -> impl Iterator<Item = u32> {
+    let lines = text.lines().map(serde_json::from_str::<Line>);
+    lines.filter_map(|line| match line.ok()? {
+        Line::Season { .. } => None,
+        Line::Rated { game, .. } | Line::NoShow { game, .. } => Some(game),
+    })
+}
+
 /// A ladder's log in the data directory `data`.
 fn path(data: &Path, id: &str) -> PathBuf {
     data.join("ladders").join(format!("{id}.log"))
@@ -1082,6 +1092,7 @@ mod tests {
         let added = text.strip_prefix(&older).unwrap();
         assert!(added.starts_with("{\"Format\":{\"version\":1,"), "{added}");
         assert_eq!(added.lines().count(), 1, "{added}");
+        assert_eq!(games_named(&text).collect::<Vec<_>>(), [1]);
         drop(open(&data, None).unwrap());
         assert_eq!(fs::read_to_string(&path).unwrap(), text);
         let newer = text.replace("\"version\":1", "\"version\":2") + "{\"Reset\":{}}\n";

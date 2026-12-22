@@ -1,0 +1,207 @@
+//! `h3-server restore` (E22 M2 T2): an empty data directory filled from a backup.
+//!
+//! Every file is checked against the manifest before anything is written, and again as it is
+//! copied. While the copy runs the data directory's key file holds [`UNFINISHED`], which no build's
+//! start accepts as a key and none replaces: a restore that was cut short is never served from. The
+//! key goes in last, renamed into its place.
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use serde::Deserialize;
+
+use super::{
+    BACKUP_FORMAT_VERSION, Entry, Error, MANIFEST, Made, Manifest, NO_DATA, all_or_nothing, engine,
+    failed, known, plain, read_own, sha256, sync_dir,
+};
+use crate::card::wall_ms;
+use crate::config::Config;
+use crate::key::{self, KEY_FILE, ServerKey, UNFINISHED};
+
+/// Fills the data directory the configuration `config` names, which holds nothing yet, from the
+/// backup in the directory `backup` (`h3-server restore`): what the operator is told. The
+/// configuration in the backup is not put anywhere. An error leaves the data directory as it was.
+pub fn restore(config: &Path, backup: &Path) -> Result<Vec<String>, Error> {
+    let read = Config::load(config)?;
+    let manifest = manifest(backup)?;
+    for entry in &manifest.entries {
+        checked(backup, entry)?;
+    }
+    // One server, or one operator's command, at a time; the directory is made if it is not there.
+    let data = &read.server.data;
+    let _lock = crate::lock(data)?;
+    let data = fs::canonicalize(data).map_err(|e| failed(data, &e))?;
+    if let Some(name) = holds(&data)? {
+        return Err(failed(
+            &data,
+            &format!(
+                "not empty (`{name}`): a restore fills an empty data directory; move what is there \
+                 away first"
+            ),
+        ));
+    }
+    let mut made = Made::default();
+    let done = fill(&data, (backup, &manifest), &mut made);
+    all_or_nothing(done, made)?;
+    Ok(told(&manifest, (config, backup, &data)))
+}
+
+/// Copies the data of the backup `backup` into the empty directory `data`, all of it on the disk
+/// before the key is.
+fn fill(data: &Path, (backup, manifest): (&Path, &Manifest), made: &mut Made) -> Result<(), Error> {
+    made.file((data, KEY_FILE), UNFINISHED.as_bytes(), wall_ms())?;
+    made.sync(&[data])?;
+    let mut key = None;
+    for entry in &manifest.entries {
+        let Some(name) = entry.path.strip_prefix("data/") else {
+            continue;
+        };
+        let bytes = checked(backup, entry)?;
+        if name == KEY_FILE {
+            key = Some(bytes);
+        } else {
+            made.file((data, name), &bytes, entry.modified_ms)?;
+        }
+    }
+    made.sync(&[data])?;
+    let path = data.join(KEY_FILE);
+    let text = key.and_then(|bytes| String::from_utf8(bytes).ok());
+    let text = text.ok_or_else(|| failed(&path, &"not a key"))?;
+    key::write_private(&path, &text).map_err(|e| failed(&path, &e))?;
+    ServerKey::existing(data)?;
+    sync_dir(data)
+}
+
+/// The name of something the directory `data` holds that is data, if any.
+fn holds(data: &Path) -> Result<Option<String>, Error> {
+    for entry in fs::read_dir(data).map_err(|e| failed(data, &e))? {
+        let name = entry.map_err(|e| failed(data, &e))?.file_name();
+        let name = name.to_string_lossy();
+        if !NO_DATA.contains(&&*name) {
+            return Ok(Some(name.into_owned()));
+        }
+    }
+    Ok(None)
+}
+
+/// The backup's file `entry`, as the manifest says it is.
+fn checked(backup: &Path, entry: &Entry) -> Result<Vec<u8>, Error> {
+    let path = || backup.join(&entry.path);
+    let found = read_own(backup, &entry.path)?
+        .ok_or_else(|| failed(&path(), &"missing: the backup is not whole"))?;
+    let len = u64::try_from(found.bytes.len()).ok();
+    if len != Some(entry.bytes) || sha256::hex(&found.bytes) != entry.sha256 {
+        return Err(failed(
+            &path(),
+            &"not as the manifest says: the backup is damaged",
+        ));
+    }
+    Ok(found.bytes)
+}
+
+/// The manifest of the backup in `backup`, one this build can restore.
+fn manifest(backup: &Path) -> Result<Manifest, Error> {
+    /// What a later format keeps: who wrote it.
+    #[derive(Deserialize)]
+    struct Head {
+        format: u32,
+        program: String,
+    }
+    let path = backup.join(MANIFEST);
+    // The backup's directory is the operator's word, a link or not.
+    let root = fs::canonicalize(backup).map_err(|e| failed(backup, &e))?;
+    let found = read_own(&root, MANIFEST)?.ok_or_else(|| {
+        failed(
+            &path,
+            &"no such file: not a backup, or one that was cut short",
+        )
+    })?;
+    let text = String::from_utf8(found.bytes).map_err(|e| failed(&path, &e))?;
+    let head: Head = toml::from_str(&text).map_err(|e| failed(&path, &e))?;
+    if head.format > BACKUP_FORMAT_VERSION {
+        return Err(failed(
+            &path,
+            &format!(
+                "a backup in format {}, by {}; this build ({}) restores formats up to \
+                 {BACKUP_FORMAT_VERSION}",
+                head.format,
+                head.program,
+                crate::server_name()
+            ),
+        ));
+    }
+    let manifest: Manifest = toml::from_str(&text).map_err(|e| failed(&path, &e))?;
+    (manifest.formats.check())
+        .map_err(|e| failed(&path, &format!("by {}: {e}", manifest.program)))?;
+    let paths: BTreeSet<&str> = manifest.entries.iter().map(|e| e.path.as_str()).collect();
+    if paths.len() != manifest.files || manifest.entries.len() != manifest.files {
+        return Err(failed(
+            &path,
+            &format!(
+                "it names {} files, not {}: cut short",
+                paths.len(),
+                manifest.files
+            ),
+        ));
+    }
+    if let Some(odd) = paths.iter().find(|path| !is_backups(path)) {
+        return Err(failed(&path, &format!("{odd:?}: no file of a backup's")));
+    }
+    if !paths.contains(format!("data/{KEY_FILE}").as_str()) {
+        return Err(failed(&path, &format!("it names no data/{KEY_FILE}")));
+    }
+    Ok(manifest)
+}
+
+/// Whether `path` is one a backup's file may have: a file the server keeps in its data directory,
+/// or one beside the configuration.
+fn is_backups(path: &str) -> bool {
+    match path.split_once('/') {
+        Some(("data", name)) => {
+            let (dir, name) = name.rsplit_once('/').unwrap_or(("", name));
+            known(dir, name)
+        }
+        Some(("config", name)) => name.split('/').all(plain),
+        _ => false,
+    }
+}
+
+/// What the operator is told of the restored backup.
+fn told(manifest: &Manifest, (config, backup, data): (&Path, &Path, &PathBuf)) -> Vec<String> {
+    let kept = |dir: &str| {
+        let paths = manifest.entries.iter().map(|entry| &entry.path);
+        paths.filter(|path| path.starts_with(dir)).count()
+    };
+    let open = kept("data/games/") + kept("data/whole/");
+    let mut told = vec![format!(
+        "{} is restored from {}, as {} left it at {}: {open} games in progress",
+        data.display(),
+        backup.display(),
+        manifest.program,
+        manifest.taken,
+    )];
+    if manifest.engine != engine() && open > 0 {
+        told.push(format!(
+            "this is {}, another engine ({} then, {} now): the start ends the games in progress",
+            crate::server_name(),
+            manifest.engine,
+            engine()
+        ));
+    }
+    told.push(String::from(
+        "what came after the backup is gone: accounts made, keys and names changed, games played \
+         and rated since",
+    ));
+    told.push(String::from(
+        "never start the server the backup is of again beside this one: two servers on one key \
+         are one identity with two histories",
+    ));
+    let was = backup.join(&manifest.config);
+    told.push(format!(
+        "the configuration then is {}; {} is as it was",
+        was.display(),
+        config.display()
+    ));
+    told
+}

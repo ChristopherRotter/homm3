@@ -1,0 +1,10 @@
+A data directory as h3-server 0.1.0 left it before E22 M2 (journal format 8, protocol v150; the logs
+without a format line), for the upgrade's test (`tests/backup.rs`). Written by that build on the
+synthetic packs, but for one change: game 4's journal says format 7, so that it is another build's
+to every later one. The key is this fixture's own, made for it: no server uses it.
+
+Games 1 (Ann and Bob, neither came), 2 (Bob beat Ann) and 3 (Dora forfeited to Carl) are over; 4 is
+in progress. Ann (key of seed 1) has another display name and is unlisted, Bob changed his key to
+seed 12's, Carl's was rebound to seed 13's, Dora's is seed 4's; Randy is the ladder's bot.
+
+After a release its data directory becomes one more such directory, beside this one.

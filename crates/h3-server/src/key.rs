@@ -25,6 +25,12 @@ use crate::Error;
 /// The key file's name in the data directory.
 pub(crate) const KEY_FILE: &str = "server.key";
 
+/// What the key file holds while a restore fills the data directory (E22 M2 T2), and after one that
+/// was cut short: no key, so no build's start serves from it (this one says why), and none writes a
+/// new key over it.
+pub(crate) const UNFINISHED: &str =
+    "an unfinished restore: empty this directory and restore again\n";
+
 /// The server's signing key.
 pub(crate) struct ServerKey(SigningKey);
 
@@ -50,6 +56,7 @@ impl ServerKey {
     pub(crate) fn at(path: &Path, create: bool) -> Result<Self, Error> {
         let failed = |e: &dyn fmt::Display| Error(format!("{}: {e}", path.display()));
         match fs::read_to_string(path) {
+            Ok(text) if text == UNFINISHED => Err(failed(&UNFINISHED.trim_end())),
             Ok(text) => account::from_hex(text.trim())
                 .map(Self::from_seed)
                 .ok_or_else(|| {
@@ -95,7 +102,7 @@ impl fmt::Debug for ServerKey {
 
 /// Writes `text` to `path`, readable by its owner only, so that a crash leaves the whole file or
 /// none: to a `.part` file beside it, synced, then renamed and its directory synced.
-fn write_private(path: &Path, text: &str) -> io::Result<()> {
+pub(crate) fn write_private(path: &Path, text: &str) -> io::Result<()> {
     let dir = path.parent().unwrap_or_else(|| Path::new("."));
     fs::create_dir_all(dir)?;
     let mut part = path.as_os_str().to_owned();

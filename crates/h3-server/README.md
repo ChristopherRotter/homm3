@@ -9,6 +9,8 @@ working detail is in `docs/epics/E16-design.md`; this page is for the operator.
 h3-server server.toml                       # serves until SIGINT/SIGTERM
 h3-server rebind server.toml <login> <key>  # while stopped: an account's new key (a forgotten password)
 h3-server card server.toml                  # while it runs: its signed card, for a web page
+h3-server backup server.toml <directory>    # while it runs or not: a copy of its data
+h3-server restore server.toml <directory>   # while stopped: an empty data directory filled from one
 ```
 
 The configuration's format, every field with its default, is in `src/config.rs`; an example is
@@ -176,3 +178,68 @@ bind = "127.0.0.1:7878"
 public_url = "wss://h3.example.org"
 trusted_proxies = ["127.0.0.1"]
 ```
+
+## Backup, restore, upgrade
+
+```sh
+sudo -u h3-server h3-server backup server.toml /srv/backup/2026-12-21
+sudo -u h3-server h3-server restore server.toml /srv/backup/2026-12-21
+```
+
+**`backup`** copies the data directory into a new or an empty directory (its parent must be there),
+while the server runs or not; no player notices. The copy is the server at the moment the command
+began: a battle in progress is in it as far as it was then, and one that ends meanwhile is in it
+once, open or over. With it go the configuration and the scenarios and maps it names outside the
+packs (`config/`; those from outside the configuration's directory in `config/elsewhere/`). The
+packs are not in it: they are the release's, so keep the archive you installed, or your own packs.
+Whatever the data directory holds that is not the server's is named and left out.
+
+- It ends with a line that says so and exit code 0 only once every file is on the disk; the
+  `manifest.toml` is written last. A run that fails says why, exits with 1 and takes away what it
+  wrote; one that was killed leaves a directory without a manifest, which `restore` refuses:
+  delete it.
+- **A backup is as secret as the server**: the key, the seeds and the seats' tokens of the open
+  games are in it. On Unix the files are for their owner only (0600, the directories 0700); on
+  Windows they get the rights of the folder you put them in, so choose one only you can read.
+  Encrypt a copy you send away. If the configuration names maps of your game installation
+  (`[[map]]`), they are in it too: not yours to pass on.
+- Run it as **the server's own user**, as above: the files are then that user's at a restore, and
+  no link someone put into the data directory gets at a file the user could not read. A link inside
+  the data directory stops the backup (it is never followed); the data directory itself may be one.
+- It is a plain directory: pack it, encrypt it, send it away and delete old ones with your own
+  tools. The manifest names each file's length, SHA-256 (as `sha256sum` prints it) and last write.
+  The hashes find a damaged copy, not a forged one.
+- For a backup every night, let `cron` or a timer run a script with
+  `h3-server backup /etc/h3-server/server.toml "/srv/backup/$(date +%F)"` as that user, and watch
+  its exit code.
+
+**`restore`** fills the data directory that the configuration names from a backup. The server is
+stopped; the data directory is new or empty (move an old one away first, nothing is overwritten).
+Every file is checked against the manifest before the first is written. It does not touch the
+configuration: on a new machine, unpack the release, copy what is in the backup's `config/` to its
+place, and restore with that. A restore that was cut short leaves a data directory no server starts
+on: empty it and restore again.
+
+- **What came after the backup is gone**: accounts made since are free names again, a changed key
+  or display name is the old one, ratings are what they were, games finished since are in progress
+  again. Players keep their identity, the server its own.
+- **Never run two servers on one key.** After a restore the server the backup is of must not start
+  again, neither on the old disk nor on the old machine: to clients both are the same server, whose
+  accounts, ratings and game ids then differ. To try a restore, use a machine no player reaches.
+
+**An upgrade** to a new release, before 1.0 often the end of the games in progress (another `0.x`
+is another engine: its rules may differ, so its server does not play an old game on):
+
+1. Unpack the new release beside the old one. `check` with the new program and your configuration
+   lists the games in progress it would end.
+2. Pick the moment: drain the old server (no new game, the battles play to their end), then stop
+   it.
+3. `backup` with the **old** program.
+4. Start the new program on the same configuration and data directory. It reads every older log and
+   carries the accounts, the ratings, the replays and the key on; a game it cannot play on goes to
+   `void/`, with the reason in the log.
+
+**Back again only by the backup.** Once the new server ran, its logs may hold lines the old one
+does not know; the old one then does not start and says which version wrote them. Move the data
+directory away, `restore` the backup of step 3 with the old program and start it: what happened
+under the new one is gone.

@@ -27,6 +27,8 @@
 //! - [`record`]: an adventure replay run through the whole game's session, each player's record
 //!   written (`h3-server record`, E16 M5 T6);
 //! - `logs`: the formats the player log and the ladders' logs say they are in (E22 M2 T3);
+//!   `backup`: the data directory copied from a running server and restored, [`backup()`] and
+//!   [`restore()`], the operator's (E22 M2);
 //! - [`bench`]: the session core's workload (`benches/server/`);
 //! - [`measure`]: the long journals' measurement (`h3-server-journals`, E16 M5 T23);
 //! - [`shipped`]: the shipped maps' identities, the committed table (E24 M8 T2c3a).
@@ -48,6 +50,7 @@ use tokio::task::JoinHandle;
 
 mod accounts;
 mod archive;
+mod backup;
 pub mod bench;
 mod card;
 pub mod client;
@@ -74,6 +77,7 @@ pub mod whole;
 #[cfg(test)]
 mod tests;
 
+pub use backup::{BACKUP_FORMAT_VERSION, backup, restore};
 pub use config::{BotSeat, Config, Limits};
 pub use journal::JOURNAL_FORMAT_VERSION;
 pub use ladders::LADDER_LOG_FORMAT_VERSION;
