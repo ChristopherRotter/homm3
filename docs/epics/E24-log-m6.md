@@ -2243,7 +2243,17 @@ change: the engine asks nothing at a gain by design (`E08-rewards.md` §8.3) and
   the town bars' creature dialogs need (`MCL-STUB-126`).
 - **Sounds:** `button.wav` at the question's OK and Cancel (`button_press` 0x4568B8, the ledger's
   row names the market's); `message_box` and `popup_run_held` play none; no new site.
-- **Checks:** @CHECKS@
+- **Checks:** on the branch merged with T6g's (T6e's in it; the pull request stacks on them) and
+  `master` be586d2254: **GitHub's Clients workflow green** on abb6b2e34 (`ci-clients`, run
+  51045254410: fmt, clippy, the tests, deny, coverage 100 % of regions, lines and functions; its
+  first measure found four regions of `gained`, `engine::gains` and `market` no input reached: two
+  restructured, two tested); locally `h3-map-view` and `h3-map-client`'s library with the
+  installation (before the last merge); the harness's Python tests (224); `h3map.py` `--drawn` of
+  the army dialog (65), the hero screen (156), the meeting (137) and the market (165), all the
+  same, and `drawn --only` of the three sequences (0 gaps, their digests kept, then the same); the four games again on the merged code (the same hashes, every frame exact);
+  `exe.py check` and `cited` (0 not covered), `exe.py sounds --check` (156 sites), `check-stubs`
+  (34). The lead runs `drawn` in full, the scoped verify and `check-lane` once on every branch
+  merged.
 - **Left:** `MCL-STUB-125` (a battle's spoils ask nothing), `MCL-STUB-126` (the recruit dialog's,
   the Hill Fort's and the town bars' creature dialogs hold no description), design-m6 §6.48's "Not
   recorded, not built".
