@@ -235,7 +235,8 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
             key: preset.key.clone(),
             error,
         };
-        (preset.objectives(size, two_levels).check()).map_err(refused)?;
+        let objectives = preset.objectives(size, two_levels);
+        (objectives.check(size.cells(two_levels))).map_err(refused)?;
     }
     Ok(preset)
 }
