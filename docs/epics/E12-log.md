@@ -2498,7 +2498,7 @@ format v42 (`<player> fly-to <hero> <stop> <x>,<y>,<level> …`), `h3-map-view`'
 as far as its stop). `h3-sim`'s encoding gives no action for it, as for `Walk`; `legal_commands` never
 lists it.
 
-**The computer's walk** (`POLICY_VERSION` 34). `Walk::stretch` stays a `MoveHero` but where a flyer goes
+**The computer's walk** (`POLICY_VERSION` 35). `Walk::stretch` stays a `MoveHero` but where a flyer goes
 on from a tile a monster guards: `Walk::passing` (cold, out of line) names the walk's next stretch as
 the rest of the path and stops between the two. Where that walk would end on the tile itself (the
 next stretch a treasure visited from there) or is none (a jump), a step to the first tile around that

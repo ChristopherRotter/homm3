@@ -700,8 +700,10 @@ and audited by T45.
 - **A computer's move into the fog** (`ADV-QUIRK-89`; T38) is checked against the true tile: its
   acceptance or refusal tells the seat's player what the tile holds. Neither the listing nor the
   reachable tiles offer such a move, so only a policy that reads the whole state asks for one.
-- **`FlyTo`** (T39) is checked as `MoveHero` and tells what it tells; it names no object and adds no
-  refusal that reads a hidden tile.
+- **`FlyTo`** (T39, ADV-Q78) is `Walk`, its steps and its `Stop` run at once: it tells and refuses
+  what they do. Its own two refusals read the player's hero and the command alone, and a walk that
+  an event or a hidden tile ends before the stop ends as it does, never refused for it; it names no
+  object.
 - **A hero's patrol** (T40) is its owner's alone, as its marks.
 - **A computer's exchange with an ally's hero** (`ADV-QUIRK-90`; T41) names the two heroes of the
   open meeting, by the trusted actor; the ally's owner is told each change of its hero as its own,

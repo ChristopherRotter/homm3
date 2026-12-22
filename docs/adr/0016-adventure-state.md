@@ -1290,9 +1290,9 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
        reachable tiles, the route and the listing keep the explored rule for every player: such a
        move is taken when asked for, never offered, and a move they offer stays as offered. Off,
        and for a human's seat, moves stay as above.
-     - **A flight's stop** (`AdventureCommand::FlyTo`, ADR-0017 points 1 and 13): a flying hero ends
-       on a stop with nothing visited and, under `ADV-QUIRK-72`, with no guard's attack while points
-       are left; with none left the guard attacks. Any player's.
+     - **A flight's stop** (`AdventureCommand::FlyTo`, ADR-0017 points 1 and 13; as built by T39): a
+       flying hero's walk with its player's stop in one command: nothing visited there and, under
+       `ADV-QUIRK-72`, no guard's attack, where the walk could go on. Any player's.
      - **No hero stands where none may stop.** The original's computer flyer whose step in
        mid-flight is not paid stays over water or an obstacle with 0 points; here the flight is not
        made and the points are lost (`ADV-QUIRK-91`, `exploit-fix`).
