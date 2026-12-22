@@ -256,7 +256,7 @@ fn it_shows_the_hero_s_details_facts_army_and_kingdom() {
         shown.list,
         [format!("small {knight_type}"), format!("small {ty}")]
     );
-    assert_eq!(shown.place, 1);
+    assert_eq!(shown.place, Some(1));
     assert_eq!(shown.experience, 300);
     // Level 1, the next level's experience the rules' (HER-EXP-002: level 2's 1 000).
     assert_eq!((shown.level_number, shown.next_level), (1, 1000));
@@ -483,8 +483,15 @@ fn an_own_garrison_hero_shows_its_screen_and_its_quick_view() {
         (shown.primary, shown.skills)
     );
     assert_eq!(garrisoned.list.len(), 1);
-    assert_eq!(garrisoned.place, 0);
-    assert_eq!(screen_of(&held, &manifest, knight).unwrap().place, 0);
+    assert_eq!(garrisoned.place, None);
+    let knight_s = screen_of(&held, &manifest, knight).unwrap();
+    assert_eq!(knight_s.place, Some(0));
+    // In no row: the list's frame hidden (E24 M7 T9: `hero_screen_refresh` 0x4E1BC5).
+    let layout = the_layout();
+    for (screen, hidden) in [(&garrisoned, true), (&knight_s, false)] {
+        let laid = hero::layout(&layout, screen, (0, true), &catalogue());
+        assert_eq!(laid.shown.state(LIST_FRAME).hidden, hidden);
+    }
     let catalogue = catalogue();
     let sources = Sources {
         manifest: &manifest,
@@ -512,8 +519,8 @@ fn the_kingdom_lists_the_heroes_the_view_lists_first() {
     // The Ranger listed first, the Knight the list lacks after it.
     view.hero_list = vec![ranger];
     let shown = screen_of(&view, &manifest, ranger).unwrap();
-    assert_eq!(shown.place, 0);
-    assert_eq!(screen_of(&view, &manifest, knight).unwrap().place, 1);
+    assert_eq!(shown.place, Some(0));
+    assert_eq!(screen_of(&view, &manifest, knight).unwrap().place, Some(1));
     // The list's rows by place (E24 M6 T3c1b), none past it.
     assert_eq!(hero::listed(&view, 0), Some(ranger));
     assert_eq!(hero::listed(&view, 1), Some(knight));
@@ -680,7 +687,7 @@ fn a_screen() -> Screen {
         level: "Level 3 Ranger".into(),
         portrait: "HPL016Rn.pcx".into(),
         list: vec!["one".into(), "two".into()],
-        place: 1,
+        place: Some(1),
         primary: [1, 2, 3, 4],
         morale: -3,
         luck: 2,
