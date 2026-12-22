@@ -1058,7 +1058,7 @@ fn a_move_from_an_enemy_s_army_onto_an_ally_s_stack_tells_nothing_of_it() {
     let green = PlayerId::new(2);
     setup.players.push(PlayerSetup {
         colour: 2,
-        team: 2,
+        team: 1,
         ..setup.players[0]
     });
     setup.heroes.push(GameHeroSetup {
