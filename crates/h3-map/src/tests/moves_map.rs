@@ -5,8 +5,8 @@
 //! Blue turn the one the original's computer player gives here. The tests check that the
 //! committed file reads to the map written here and imports as written, and play Blue's turn. They
 //! rewrite the file when `H3_WRITE_FIXTURES` is set (a change invalidates the replays that name
-//! the map by content hash, ADV-Q2). Room is left for a patrolling hero of Blue's (§61, §68: E12
-//! T40's half), rows 28 to 35.
+//! the map by content hash, ADV-Q2). §68's patrolling hero has a map of its own
+//! (`patrols_map.rs`).
 
 use std::path::PathBuf;
 
