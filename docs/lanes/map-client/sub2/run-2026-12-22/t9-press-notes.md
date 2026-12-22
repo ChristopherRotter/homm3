@@ -1,0 +1,3 @@
+- 20:05 start; read briefs, model, host, exe (wait_for_sample, transformer_dialog_destroy, button_press)
+- read: def_button_message's hold loop 0x456338-0x45644B = h3_ui::input's rules; town_screen_proc takes the view's and the bars' presses at the PRESS (0x5D4AAC: 12 and 14 -> 0x5D347D), only Exit/Split at the command 13/10: ours took all at the release -> pass Press/Release through, model holds buttons (Press on button = hold, else = Click)
+- item 5: wait_for_sample 0x59A4C0: deadline = entry + 4000, ends sample; after the flash's own restore draw (outline still, plain colour); vol 0 still waits, no device no wait. item 6: destructor 0x565F60 stop_sample each. item 8: gone since T6e4 (loaded() ends split)

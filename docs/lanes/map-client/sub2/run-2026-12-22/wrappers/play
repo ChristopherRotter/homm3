@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# play <command…>: a play game (h3play.py) alone on its display :77; use inside bld: `bld play python3 capture/h3play.py run …`
+exec 6>/home/claude/locks/play; flock 6
+"$@" 6>&-

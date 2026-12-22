@@ -1,0 +1,23 @@
+- 15:34 start: merge leftovers, then R6, then market
+- 15:37 leftovers merged and pushed
+- 15:39 R6 merged and pushed; market next
+- 15:42 market 90b73b71e merged and pushed (merge fixes: own_bar rule, poll_screen waits under university/market/hero); master next
+- 15:43 master 1cd8785c6 merged and pushed; next: MCL-STUB-7's reason, gates
+- 15:53 gate 1 (fmt, clippy, tests of the 3 crates) green on 689912885 + stubs.toml; coordinator: merge R6's new head (has master), adventure QUEUE.md from it whole, check sounds() of M6's new dialogs
+- 15:54 R6 head 0779c3afb and master 5767abbbd merged, pushed; gates again from 1 (scripts in /home/claude/integ)
+- 16:03 gate 1 green on 34fc1073c; g2 (release build), then g3 (drawn whole, played) and games.sh
+- 16:23 g3.sh and games.sh started (logs integ/g3.log, games.log) on 34fc1073c's release build; meanwhile MCL-STUB-126 (coordinator's addition: Over::step held text, §7.87, log line), then item (2) merchants' combination question; at the end touch /home/claude/done/gates
+- 16:36 MCL-STUB-126's town step coded (Over::describes/hold, drive with kit) and its test passes; stays open for the recruit's and the Hill Fort's (narrow it, do not lift); left: §7.87, log line, town-dialogs game step, item (2)'s test, release rebuild, rerun town-dialogs
+- 16:56 every play game exact incl. town-game; item (2) tested ok; writing §7.87/log; then wait g3's end, rebuild release, rerun town-dialogs, check.sh
+- 17:03 drawn whole: 0 not the same (84 town seqs exact); played 66 exact, 18 expected, 0 unexpected; 9631a48cb pushed; release rebuild + town-dialogs + castle creature seqs, then check.sh
+- 17:10 town-dialogs with the held description exact (42/42); check.sh whole started (log integ/check.log)
+- 17:19 check.sh stopped (coverage step under way). User's answers to build first: MCL-Q320 (b) gate frame to the town shown in client's profile; MCL-Q314 (b) Conflux merchants' button; MCL-Q326 (a) guild button disabled on another's turn, MCL-STUB-215 lifted; Q321 (a) as built; move the 4 to QUESTIONS-ANSWERED; then replays gate-*, conflux-merchants, games town-gate, town-market, town-tavern, check.sh, verify, checks, touch done/gates
+- 17:21 Q314/320/321/326 built, docs moved; t3.sh (clippy + tests) running -> integ/t3.log; then release rebuild, replays gate-*, conflux-merchants, games town-gate/market/tavern, check.sh
+- 17:51 resumed after a server stop; looking at g4.log, git status
+- 17:51 answers committed (8a690e602), master 793741c8f merged and pushed; g4.sh next (test, release, replays), then games, check.sh
+- 18:09 release rebuilt, gate-*, conflux-merchants, market, tavern replays exact; check.sh (integ/check.log) and games town-gate, town-market, town-tavern, town-dialogs (integ/games3.log) running
+- 18:34 check.sh: only coverage regions missing (list in integ/check.log): writing the tests
+- 18:44 3 coverage refactors pushed; check.sh again (g5.log); g6: release rebuild, gate-jump, town-gate; then xtask verify
+- 18:59 check.sh whole passed (100 % regions) on 86c2166a0; gate-jump, town-gate exact on it; master moved (#1788, #1789): merging
+- 18:59 master 89ef0a8b8 merged and pushed; g7.sh: clippy, h3-battle-client tests, check-lane, scoped verify (g7.log, verify.log)
+- 19:03 all gates through, done/gates touched, log written and pushed: report

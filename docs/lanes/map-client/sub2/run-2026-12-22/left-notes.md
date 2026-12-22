@@ -14,3 +14,9 @@
 - Edits of items 3 and 4 are written in the scratch copy /home/claude/left-src (h3-map-view, h3-map-client), synced into the tree before the build.
 - wip commits pushed (coordinator's order: push at every step, red allowed)
 - resumed after a server restart 10:07; clippy job (left-chk.sh, log left-chk.log) still waiting for a slot; docs 7.82-7.84, log, TRAPS, README, h3map.py's reason list next
+- 12:45 left-run.sh started: clippy, tests, the seed search (log left-run.log, left-test.log, left-search.log); it appends left-search.rs to town_frames.rs and restores it from left-tf.bak: never commit that
+- coordinator 14:00+: shipyard-poor and tavern-hire are unexpected in played_town_sequences on master too: find why, fix the replay or add the reason to their engine key
+- engine_seed 4155 (both level sequences) found; left-run2.sh runs release build, played (all), drawn (all), clippy, tests (left-run2.log, left-played.log, left-drawn.log, left-test.log)
+- played: 9 unexpected found, 8 are exact now (drop `engine` of castle-panel-hover, -panel-right, -split, -exit, castle-visit, castle-swap, hall-build-stables, hero-right); hall-bar 1800 fixed in source (needs release rebuild). castle-space stays (the kept part after a swap lost the visitor: the write's artefact). Look at scholars/dungeon-levels/hero-screen diffs (bbox).
+- 14:37 tests+clippy green; left-run3.sh: search again with kept_setup (the first lacked it; engine_seed 4155 wrong), then the release build; then drawn/played hall-bar, scholars, dungeon-levels; play game town-build
+- all done 15:15, final report next

@@ -1,0 +1,27 @@
+# The workers' reports, what the integrator needs
+
+## gate (map-client/e24-m7-t6e4, 6b6ebee19)
+Every switch: a load hovers nothing, a move within the last item neither (`Screen::mouse_over`); `shown_place` (the town shown) apart from `list()` (the stale list place after a jump); Split ends at a town change (MCL-Q321, `loaded`). Changed expectations in `bars/tests.rs`, `hall/tests.rs`, `sequence/tests.rs`.
+Not run by it: the map sets of `h3map.py drawn`; other play games after the two switch fixes (run `town-list-three`, `town-heroes`, `town-shipyard` first); coverage.
+Provisional: an ally's visitor shows the no-visitor box; the sent hero's path dropped (MCL-STUB-212, Sleep and Cast drawn enabled). MCL-Q320 (the list frame stays on the town left: built as the original, recommends (b)), MCL-Q321 (Split crash, (a) built). Free: Q322, STUB-213.
+MCL-STUB-7: "Since E24 M7 T6e4 an Inferno's Castle Gate over the town screen opens its town list (or its box without a visitor) and its OK sends the visitor (`town_play::gate`, design-m7 §7.78 to §7.81), no longer a notice."
+Conflicts: h3-map-client `town_play.rs` (`Over`, `Ask` arms, `poll_screen`, `compose_shown`, `cancel`), `town_frames.rs`, `texts.rs`; h3-map-view `town/sequence.rs`, `bars.rs`, `windows.rs`, `hall.rs` and tests, `reach.rs`, `TownAfter` literals in `timeline/tests/hosted.rs` (two new fields); `keys.toml`, `sequences.toml`, `h3map.py` (the kind tuple), `drawn.txt`, `sounds.toml` (`button_press` row), `map.toml`, `stubs.toml`, ends of OPEN-QUESTIONS, TRAPS, design-m7, log-m7.
+Results: gate-jump 42/42, gate-list 21/21, gate-none 8/8; 74 others unchanged; played 48 exact, 27 expected, 2 unexpected (`shipyard-poor`, `tavern-hire`: settled by leftovers); town-gate 77/77, 91/91, 78/78.
+
+## left (map-client/e24-m7-leftovers, 8d7064c37)
+MCL-STUB-206, -207 lifted; R8 (a) built; T6E-1 to -11 fixed but T6E-3 (MCL-Q326, MCL-STUB-215 record it); MCL-Q325 (an ally's hero's other visit boxes in a hot seat). `Hosted::given` notes the mouse for every hosted window. `engine_seed` per sequence (11156 for `hall-build-scholars`, `dungeon-levels`). `Kit::compose_hall` takes `(shown, kingdom)`. Seven `engine` keys dropped (`castle-panel-hover`, `-panel-right`, `-split`, `-exit`, `castle-visit`, `castle-swap`, `hero-right`); `castle-space`, `hero-screen`, `shipyard-poor` keep reasons; `tavern-hire` fixed.
+Not run again after its last fixes: the whole `--engine` run, the whole drawn run (only `hall-bar`, `hall-build-scholars`, `dungeon-levels`).
+`docs/rules/surveys/E09-trades.md` still says "a stack selected" for the University and the Transformer (town lane's file): tell the runner, do not edit.
+Conflicts: R6: `town/fired.rs` calls the changed `visit::boxes`; market, gate: `town_play.rs` (`given`, `poll_screen`, `build`, `hire_hero`, `shipyard`'s arguments), `town_frames.rs` (`Engine::begin`, `Ask::Build`, `Ask::Shipyard`), `sequence.rs`, `sequence/hall.rs`, `sequence/windows.rs` (`student`); `sequences.toml`, `drawn.txt`, `h3map.py`'s key list, `stubs.toml`, OPEN-QUESTIONS, design-m7, log-m7. Free: Q327, STUB-216.
+
+## r6 (map-client/e24-m7-r6, PR #1782)
+Offers with the town screen's facts (`TownScreen::upgrades`), read by play and the replay; `GameEvent::TownCreaturesAdded`; the start's heroes' marks; `before_start` gone. A window that changes the treasury or a bar's army must build its facts afterwards with `Hosted::facts_after` (its trap in TRAPS.md). Protocol v158 after the runner's merge of master.
+Conflicts: `town_play.rs`, `town_frames.rs`, `town_frames/windows.rs`, the ends of design-m7 and log-m7, QUEUE inboxes, TRAPS.md. Not checked: coverage of h3-map-view; a first day's box in the window (play's two first-day tests cover them).
+
+## market: added when it reports
+
+## market (map-client/e24-m7-t6e3, 90b73b71e, finished: merge its head)
+Hosted: Marketplace 14, Artifact Merchants 17, Freelancer's Guild 21; modules `town/sequence/market.rs`, `town_play/market.rs`, `town_frames/market.rs`, `play/tests/town/market.rs`. Six sequences exact twice (`market-trade`, `guild-sale`, `merchants`, `merchants-none`, `guild-none`, `conflux-merchants`), 74 others unchanged; games `town-market`, `town-guild` (no `town-merchants`), M6's `market`, `guild`, `black` exact.
+Only the visitor counts for the three trades (not the garrison hero, whatever is selected). R6's `facts_after`: its one place `market_closed` goes through `give_after`, which calls it already.
+MCL-Q314 (a Conflux's Marketplace without the merchants' button), MCL-Q315 with MCL-STUB-209 (the merchants on another's turn). MCL-STUB-7: "Narrowed by E24 M7 T6e3: the town screen's Marketplace, Artifact Merchants and Freelancer's Guild are no notice (design-m7 sections 7.73 to 7.77): M6's market window hosted over the town screen on the screen each building opens, its trades the engine's through the session, without a visitor the merchants' and the guild's box; on another player's turn the guild read-only from the view, the merchants nothing (MCL-STUB-209); the town screen's last notice is the Castle Gate's." (drop the last clause: the gate is built).
+Conflicts: `town_play.rs`, `town_frames.rs`, `town/sequence.rs`, `sequence/{bars,windows}.rs`, `services/tests.rs`, `play/tests/town.rs`; with M6's T6h in master: `market_play.rs`, `h3_map_view/src/market.rs` (`market_play`'s new `sent` flag must be set before the answer goes out); the appended files. Not run by it: the whole `h3-map-client` tests, coverage.

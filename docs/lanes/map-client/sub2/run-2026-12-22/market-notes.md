@@ -8,3 +8,9 @@
 - 10:08 resumed after a server stop; merchants-none, guild-none recorded (new, need 2nd run ok); rec.sh loop still running; market-test1.log pending; ours replays in market-ours.log
 - 10:36 test fixes; t2.sh (tests h3-ui, map-view, map-client town) queued -> market-test1.log/test2.log; design draft in market-tmp/design.md
 - 10:52 replay: merchants-none, guild-none as recorded; cursor-at-opening fix; rel.sh queued (build + ours of all six), t3.sh (map-client town tests), rec.sh still at merchants
+- 13:49 resumed; rel.sh (build + six drawn), rec2.sh (conflux + second runs) and t3.sh queued
+- 14:07 five sequences exact; map-client town tests pass (5 mine); all.sh queued (clippy, all drawn, played, two play games: market-clippy/drawn/play1/play2.log); rec2 (conflux + second runs) waiting
+- 14:30 all 80 drawn exact (74 same, 6 new); clip.sh queued (clippy, record digests, map-view tests); play games running in all.sh; rec2 second runs waiting; docs: design draft to append + log entry
+- 14:50 docs written (design 7.73-7.77, log with M6CHECK placeholder and 'each twice ok' to confirm); clip.sh, m6.sh queued; rec2 second runs going
+- 15:35 M6 checks fine; fin.sh queued (clippy, tests/market); waiting for rec2's last three second runs, then final commit + report
+- all done, pushed; report

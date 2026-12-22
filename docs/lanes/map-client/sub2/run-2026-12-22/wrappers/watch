@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# watch <seconds> [file]: waits, ends early when file appears or the disk runs low
+end=$(( $(date +%s) + $1 )); while [ $(date +%s) -lt $end ]; do
+ a=$(df --output=avail -BG / | tail -1 | tr -dc 0-9); [ "$a" -lt 9 ] && { echo "LOW DISK ${a}G"; break; }
+ [ -n "${2:-}" ] && [ -e "$2" ] && { echo "$2 there"; break; }; sleep 5; done
+date +%T; df -h / | tail -1; free -m | awk 'NR==2{print "avail",$7}'; uptime | sed 's/.*load/load/'
+for w in wt-gate wt-ally wt-comp; do echo "$w $(git -C /home/claude/$w log --oneline b500055c5..HEAD | wc -l) commits; $(git -C /home/claude/$w log -1 --format=%s | cut -c1-110); $(du -sh /home/claude/$w/clients/target /home/claude/$w/target 2>/dev/null | awk '{printf $1" "}')"; done
