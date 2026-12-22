@@ -1650,8 +1650,8 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
      (ADR-0017 point 2). Nothing is kept and the state's hash does not move.
    `docs/06-security.md` lists it (E12 T22; as built, E12 T35).
    **E12's increment 4** (design note `E12-design.md` §69): a hero's patrol is its owner's alone
-   (`OwnHeroView::patrol`, E12 T40). A computer seat's move into the fog tells its player what the
-   tile holds by its acceptance; nothing offers it, and no human's seat has it. An open exchange,
+   (`OwnHeroView::patrol`, and `HiredPart::Patrol` for a hero that joins it; E12 T40). A computer
+   seat's move into the fog tells its player what the tile holds by its acceptance; nothing offers it, and no human's seat has it. An open exchange,
    its events and its commands name the garrison by type and anchor or by the exchange, never by
    index (E12 decision 88; from E12 T44). `docs/06-security.md` lists it (E12 T37).
 

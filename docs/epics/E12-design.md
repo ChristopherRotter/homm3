@@ -1681,7 +1681,7 @@ heroes.
 
 | Rule | The original | The engine today | Met | Recommended |
 |---|---|---|---|---|
-| The patrol (§61; row 6, A-78) | a placed computer hero keeps inside its radius, 0 never moves | the map's byte read and dropped | 16 heroes on 9 maps (radius 0: 5; 1 to 10: 11), every one on a computer-only colour; one prisoner | copied, no flag |
+| The patrol (§61; row 6, A-78) | a placed computer hero keeps inside its radius, 0 never moves | the map's byte read and dropped | 17 heroes on 10 maps (radius 0: 6; 1 to 10: 11; as T40 counted them: T36b's 16 on 9 left `Tutorial.tut` out), every one on a computer-only colour; one prisoner | copied, no flag |
 | An ally's hero met (§62; E31's twelfth rule, A-79) | exchanges as with its own, both ways | gifts alone; the policy leaves at once | 1 meeting in 160 games (the shipped teams) | copied, a flag of its own |
 | A computer's side always loose (§63; A-80) | the tight formation is a human's alone | the hero's formation, whoever owns it | 2 of 17 029 sides, one shipped hero | copied under AI-QUIRK-1 |
 | The Black Market's price (§64; row 7) | at most one unit less than the human's | the human's | 805 choices at a stock | copied under AI-QUIRK-1 |

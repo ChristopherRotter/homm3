@@ -2577,7 +2577,7 @@ play, so A-78 stands.
   freed prisoner) `HiredPart::Patrol`, the last part, told only when it has one: the fold makes such
   a hero's own view from the events, so the field alone would have left it out until the next
   snapshot.
-- *The policy* (`POLICY_VERSION` 35): the five places as §61 numbers them, on every seat it plays.
+- *The policy* (`POLICY_VERSION` 36): the five places as §61 numbers them, on every seat it plays.
   Radius 0 zeroes the points in the turn's overlay (CPU-WLK-011), so the hero is picked in neither
   pass; the hire's prospects (CPU-TWN-014) keep to an offer's old patrol by the same candidates.
 
