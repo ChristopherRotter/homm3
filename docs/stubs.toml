@@ -284,6 +284,13 @@ epic   = "E16"
 # reason = "Random Map in a network game (E24 M8 T7d, design-m8 section 8.47) shows the client's notice of the single screen's Random Map where the original's host opens the panel for everyone (its size, levels and eight choices in the setup block 1026; the guests' panel follows the relayed presses 1043, the wait at Begin GENRLTXT 731 on 1082): the server's setup holds no choices of a random map (design-m8 section 8.44's Left). Lifted with E14's generator in the shell and those choices on the wire"
 # epic   = "E24"
 
+# MCL-STUB-55, a comment for the same reason; its marker `// stub: MCL-STUB-55` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-55"
+# where  = "clients/crates/h3-map-view/src/reach.rs::Reach::of"
+# reason = "A click on a wandering monster's own tile from farther than one tile shows no path in play (the kit's find of 2026-12-22; so since E08 T20a2b's reach and E24 M5 T4a): the engine's reach ends on the tiles the monster guards (ADV-MON-006), so its own tile is reached from beside it alone; a click on a tile beside it walks and fights. The original's search goes on from a guarded tile onto its guard's (pathfinder_expand 0x4B2401; ported for the computer, h3_adventure search::expand): the arrows run to the monster, the guard fights on the tile before. Lifted when the reach's answer, or the view from its guarded tiles, gives that last step, which the walk's command leaves out"
+# epic   = "E24"
+
 # MCL-STUB-54, a comment for the same reason; its marker `// stub: MCL-STUB-54` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-54"

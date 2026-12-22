@@ -1555,6 +1555,27 @@ impl<H: Host> Seats<H> {
         })
     }
 
+    /// Whether `player`'s seat still stands in its game's opening (E24 M8 T7e, *provisional*): its
+    /// record from the game's start, the first day, no command of its own in it, its own first turn
+    /// not over. Its first view then begins at the record's start (the day's events, another's turn
+    /// played from its beginning: E24 M8 T5b2a); any other seat's where it stands
+    /// ([`Self::leave`]): one taken again by a client that kept only its token has its past in the
+    /// record, which no view plays again.
+    #[must_use]
+    pub fn opening(&self, player: PlayerId) -> bool {
+        let told = self.told.get(player.index());
+        let (Some(told), Some(seat)) = (told, self.seat(player)) else {
+            return false;
+        };
+        let Some(ServerMessage::GameSnapshot { n: 1, observation }) = told.first() else {
+            return false;
+        };
+        let began = (observation.players.get(player.index())).is_some_and(|p| p.acting);
+        seat.view.as_ref().map(|v| v.day) == Some(observation.day)
+            && !(told.iter()).any(|m| matches!(m, ServerMessage::GameAccepted { .. }))
+            && (seat.acting() || !(began || seat.turns > 0))
+    }
+
     /// `player`'s record since its view was left at `left` (E24 M5 T3b), as the map client's live
     /// start reads it (`h3_map_view::engine::live`): its first message a snapshot of the view
     /// then (numbered as the message it was left at, the record's `first`), then the record's

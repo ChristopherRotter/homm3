@@ -116,6 +116,14 @@ seat's end, D).
 
 ## Inbox
 
+- 2026-12-22 (E24 M8 T7e, the kit's find; **for you, after M8**): `MCL-STUB-55`: a click on a
+  wandering monster's own tile from farther than one tile shows no path and walks nowhere (the
+  cursor and the hint are right), a click beside it walks and fights. Not of M8: the engine's reach
+  ends on the guarded tiles since E08 T20a2b (ADV-MON-006). The original's search steps from a
+  guarded tile onto its guard's (`pathfinder_expand` 0x4B2401), so its arrows run to the monster.
+  Proposed: the view adds the last step from the reach's guarded tiles and the walk's command leaves
+  it out (`MoveHero` refuses a step after a guard's); the engine unchanged. A player meets it in
+  every game. The test: `play.rs`, `a_monster_s_own_tile_is_reached_from_beside_it_alone`.
 - 2026-12-21 (the client lane, E28 and E32 refined, CLT-Q188, CLT-Q189; **informational until
   their tasks run**): (1) E28 M1 T1 moves the default place of `settings.toml`, `keys.toml`, the
   saves, `accounts.txt` and `pins.txt` to a folder of the player's (a file in the working directory

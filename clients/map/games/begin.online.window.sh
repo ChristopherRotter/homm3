@@ -7,7 +7,9 @@
 # line of the chat, Begin. Blue: the same up to TCP/IP, then the game by the list and Join (or with
 # --search by its address: Search, then Join), its town, a line. Begin: the loading screen with the
 # file's share on Red's side, the wait, then the loading screen on Blue's, both on the map; Red's
-# End Turn, Blue's, day 2; each quits.
+# End Turn, Blue's, day 2; each quits. Then both start again with the seats they kept (`--online`, by
+# `begin.online.again.windows.txt`): Red's window opens on its day 2, Blue's waiting; Red's End Turn,
+# Blue's turn; each quits.
 #
 #   clients/map/games/begin.online.window.sh [--search] [--slow] [--keep]
 #
@@ -113,16 +115,23 @@ done
 
 # Each window in a folder of its own (its settings, pins and saves), no sound.
 declare -A display=([red]=$red_display [blue]=$blue_display)
+# The shell's window of <seat> with these options more, its report <seat><round>.txt.
+declare -A window=()
+starts() {
+    local seat=$1 round=$2
+    shift 2
+    (cd "$work/$seat" && DISPLAY=${display[$seat]} exec "$client" shell --window --no-intro \
+        --scale 1 --install "$work/install" --check "$seconds" "$@") \
+        < /dev/null > "$work/$seat$round.txt" 2>&1 &
+    window[$seat]=$!
+    pids+=($!)
+}
 for seat in red blue; do
     mkdir -p "$work/$seat"
     printf '[battle]\nmusic_volume = 0\nsound_volume = 0\n' > "$work/$seat/settings.toml"
     known=(--server "$address")
     [ "$seat $way" != "blue search" ] || known=()
-    (cd "$work/$seat" && DISPLAY=${display[$seat]} exec "$client" shell --window --no-intro \
-        --scale 1 --install "$work/install" --check "$seconds" "${known[@]}") \
-        < /dev/null > "$work/$seat.txt" 2>&1 &
-    declare "${seat}_pid=$!"
-    pids+=($!)
+    starts "$seat" "" "${known[@]}"
 done
 
 failed=0
@@ -160,28 +169,30 @@ drive() {
         H3PLAY_DISPLAY=${display[$seat]} H3PLAY_TITLE="h3-client shell" \
             python3 "$root/clients/capture/h3play.py" do $rest --out "$work/shots" \
             || { fail "line $number: $seat $rest"; stills; return; }
-    done 3< "$commands"
+    done 3< "$1"
 }
-drive
-if [ "$failed" = 0 ]; then
-    red=0 blue=0
-    wait "$red_pid" || red=$?
-    wait "$blue_pid" || blue=$?
-    [ "$red" = 0 ] && [ "$blue" = 0 ] || fail "a window failed (red $red, blue $blue)"
-fi
-for seat in red blue; do
-    echo "== $seat"
-    cat "$work/$seat.txt"
-done
-[ "$failed" = 0 ] || exit 1
-
 expect() { grep -qE -- "$2" "$work/$1.txt" || fail "$1: missing: $2"; }
-for seat in red blue; do
-    expect "$seat" "read back: ([0-9]+) of \\1 frames exact"
-    expect "$seat" "afresh: ([0-9]+) of \\1 frames made as the same frame"
-    expect "$seat" "headless: ([0-9]+) of \\1 changes shown as the headless loop's\$"
-    expect "$seat" "online: the seat's record: the server's, messages 1 to [0-9]+\$"
-done
+# The lines of <file> driven, both windows' ends waited for, their reports <seat><round>.txt printed
+# and checked.
+played() {
+    local seat round=$2
+    drive "$1"
+    if [ "$failed" = 0 ]; then
+        for seat in red blue; do wait "${window[$seat]}" || fail "$seat's window failed ($?)"; done
+    fi
+    for seat in red blue; do
+        echo "== $seat$round"
+        cat "$work/$seat$round.txt"
+    done
+    [ "$failed" = 0 ] || exit 1
+    for seat in red blue; do
+        expect "$seat$round" "read back: ([0-9]+) of \\1 frames exact"
+        expect "$seat$round" "afresh: ([0-9]+) of \\1 frames made as the same frame"
+        expect "$seat$round" "headless: ([0-9]+) of \\1 changes shown as the headless loop's\$"
+        expect "$seat$round" "online: the seat's record: the server's, messages 1 to [0-9]+\$"
+    done
+}
+played "$commands" ""
 expect red "network: game 1 began, seated as player 0\$"
 expect blue "network: game 1 began, seated as player 1\$"
 python3 -I - "$work/data/whole/1.journal" <<'EOF' || fail "the journal does not hold the game"
@@ -204,5 +215,14 @@ for turn in ("0 end-turn", "1 end-turn"):
     if played.count(turn) != 1:
         sys.exit(f"not one `{turn}`: {played}")
 EOF
+[ "$failed" = 0 ] || exit 1
+
+# Both started again on the seats they kept, the game on day 2: each opens where the game stands.
+for player in 0 1; do
+    seats=(red blue)
+    starts "${seats[$player]}" -again \
+        --online "$address --game 1 --player $player --packs $root/packs"
+done
+played "$root/clients/map/games/begin.online.again.windows.txt" -again
 [ "$failed" = 0 ] && echo "== the two windows' game: both seats' records are the server's"
 exit "$failed"

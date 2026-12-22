@@ -3460,6 +3460,11 @@ protocol change. Names, flags and the bar's steps are *provisional*.
   (`AWAY`); then it is lost, and the window that waits says so. The token is kept from the moment the
   seat is there (`leaving::keep`, §8.50) and forgotten by `leaving::closing` once the seat takes
   nothing again (the game over, the seat out of it, the server's refusal).
+- **Where the first view begins** (`Seats::opening`, *provisional*; the kit's find): a seat in its
+  game's opening (the first day, nothing commanded yet, its first turn not over) at its record's
+  start, with the day's events and the others' turns so far. Any other, a seat taken again by its
+  token in a client started anew, where it stands (`Left`, §8.50, T8a's step 4), its heroes facing
+  right: its record holds its past, which opened the view on day 1 before.
 - **`play_seat`** plays it in the host's window, on its sound, with its dialogs. One function: the
   window of `connect --window` (its own window opened first), the shell from Begin, the shell's
   `--online`. `Taken::close` ends it: the record compared with the server's where asked.
@@ -3505,7 +3510,8 @@ the main menu to day 2 and back to the menu (`h3play.py do`, its display and tit
 their colours and back; the first Begin is refused (the host's file is another map's by then: the
 server's `OtherMap`), its box shown, the wait over, and the setup goes on to the second. `--slow`
 puts `slow_wire.py` between, so that the guest's wait lasts. What a step waits for is awaited by a
-pixel, never timed: on a loaded machine a key sent before its box is open is lost. Not in it: a slot
+pixel, never timed: on a loaded machine a key sent before its box is open is lost. Then both start
+again on the seats they kept (`begin.online.again.windows.txt`) and play a turn on. Not in it: a slot
 without a colour (525 needs a third seat) and a line said during the wait (the host's screen is the
 loading screen by then); both have their tests.
 

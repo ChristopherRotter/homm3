@@ -67,7 +67,8 @@ class CommandFiles(unittest.TestCase):
     def test_the_seats_games_read(self):
         # The files `games/seats.sh` drives several windows by: a seat and its command (`report`,
         # `joins` and `journal` the script's own).
-        files = [p for p in sorted(GAMES.glob("*.windows.txt")) if not p.name.startswith("begin.")]
+        files = [p for p in sorted(GAMES.glob("*.windows.txt"))
+                 if p.name != "begin.online.windows.txt"]
         self.assertTrue(files)
         for path in files:
             for line in path.read_text(encoding="utf-8").splitlines():

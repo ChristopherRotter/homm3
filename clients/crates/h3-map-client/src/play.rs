@@ -2472,6 +2472,10 @@ pub(crate) fn online_viewed(
         told,
         online.seat(player).and_then(|s| s.view.as_ref()),
     );
+    // The heroes' facings as the last view left them; none before the first of a seat in its game's
+    // opening, which its whole record sets up. A seat taken again later begins where it stands, its
+    // heroes facing right (E24 M8 T7e). Read before a command of the seat's own.
+    let mut facings: Option<Vec<(u16, u8)>> = (!online.opening(player)).then(Vec::new);
     // The machine's Quick Combat for the seat's player at its view's first snapshot (E24 M8 T6c,
     // design-m8 §8.39: `game_main` 0x4EFE03 sends it at a network game's start), where it differs.
     if let Some(settings) = kept.settings {
@@ -2481,9 +2485,6 @@ pub(crate) fn online_viewed(
     // from those the view laid out (E24 M8 T8a, design-m8 §8.50 step 4): the next is set up from the
     // seat's as it was left, an unattended run's seconds counted over them all.
     let started = window.ticks_ns();
-    // The heroes' facings as the last view left them; none before the first, which its whole record
-    // sets up.
-    let mut facings: Option<Vec<(u16, u8)>> = None;
     let mut views = 0_usize;
     loop {
         // From where the seat stands now, a battle begun last held or not its own.
@@ -6084,6 +6085,41 @@ pub(crate) mod tests {
         let lines = town.report();
         assert!(told(&lines, "switched to Briarwood"), "{lines:?}");
         assert!(!told(&lines, "Switch {"), "{lines:?}");
+    }
+
+    #[test]
+    fn a_monster_s_own_tile_is_reached_from_beside_it_alone() {
+        // MCL-STUB-55: the engine's reach ends on the tiles a monster guards, so a click on the
+        // monster itself from farther away has no path (the original's goes on from a guarded tile
+        // onto its guard, 0x4B2401); the hero beside it reaches it, the tiles around it from afar.
+        use crate::hot_seat::tests::{hero, walk};
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::with("monster-tile", &peasants("[[2, 5]]", 15), &[PEASANTS]);
+        let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        let (ours, at) = hero(&hot, red);
+        let south = |rows: u16| WirePos {
+            y: at.y + rows,
+            ..at
+        };
+        let monster = WirePos { y: at.y - 1, ..at };
+        let moves = |hot: &mut HotSeat<'_>| {
+            let asked = hot.ask(red, GameQuery::Moves { hero: ours }).unwrap();
+            let Some(Some(GameAnswer::Moves { moves, .. })) = asked else {
+                panic!("not answered at once");
+            };
+            moves.unwrap()
+        };
+        assert_eq!(moves(&mut hot).path(monster), Some(vec![monster]));
+        assert_eq!(
+            hot.play(red, walk(ours, vec![south(1), south(2)])).unwrap(),
+            None
+        );
+        let moves = moves(&mut hot);
+        assert_eq!(moves.path(monster), None);
+        assert_eq!(moves.path(at), Some(vec![south(1), at]));
+        assert!(moves.guarded_tiles().contains(&at));
     }
 
     #[test]

@@ -128,6 +128,7 @@ impl Reach {
             let cost = moves.points.saturating_sub(left - 1);
             reach.costs.insert((i32::from(to.x), i32::from(to.y)), cost);
         }
+        // stub: MCL-STUB-55 (a monster's own tile, reached through a tile it guards)
         let guarded = moves.guarded_tiles().into_iter();
         reach.guarded = guarded.map(|t| (i32::from(t.x), i32::from(t.y))).collect();
         Some(reach)
