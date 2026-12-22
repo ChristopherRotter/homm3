@@ -719,6 +719,7 @@ impl Screen<'_> {
     /// The click's end at `t` (0x5D509F): nothing selected, the split mode off, both bars drawn
     /// again (their frames by [`Self::over`]), Split disabled.
     pub(super) fn end_click(&mut self, t: u32) {
+        self.moved_over = None;
         self.selected = None;
         self.portrait = None;
         if self.split {

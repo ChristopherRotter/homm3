@@ -453,6 +453,9 @@ pub struct Screen<'a> {
     /// The point of the town's last hover (E24 M7 T4c2: the hall's end runs it again where the
     /// mouse moved since).
     seen: [i32; 2],
+    /// The item or building the mouse's last move found (E24 M7 T6e4, [`Self::mouse_over`]: the
+    /// manager's +0x194), none before one and after a bar's click's end (0x5D5112).
+    moved_over: Option<i32>,
     /// The cursor as drawn.
     pub cursor: Cursor,
     /// The millisecond the screen ended, if it did.
@@ -533,6 +536,7 @@ impl<'a> Screen<'a> {
             switch: None,
             pointer,
             seen: pointer,
+            moved_over: None,
             cursor: Cursor {
                 kind: ADVENTURE,
                 frame: BUSY,
@@ -1062,8 +1066,9 @@ impl<'a> Screen<'a> {
     }
 
     /// A switch's load at `t` (its input's 150): the new town's panel shown with nothing selected,
-    /// its view drawn (its pieces stepped), its music asked for, the hover's text under the mouse
-    /// (§7.13: a slot's "View %s", else empty).
+    /// its view drawn (its pieces stepped), its music asked for, the status bar the last hover's
+    /// text (`town_screen_refresh` 0x5D549B sends +0x144 again: §7.13's slot's "View %s"; no hover
+    /// runs: recorded, `gate-jump`'s 1 050, the gate's name with the mouse over the panel).
     fn loaded(&mut self, t: u32) {
         self.taken += 1;
         // The bars built again with nothing selected (E24 M7 T8, R1-3: `town_screen_load` after
@@ -1080,7 +1085,6 @@ impl<'a> Screen<'a> {
         }
         self.draw_view();
         self.music_line();
-        self.hover(t, self.pointer);
         self.changed(t);
     }
 
@@ -1169,13 +1173,15 @@ impl<'a> Screen<'a> {
             return self.window_input(t, input, opened);
         }
         match input {
+            // A box has its own loop: the town's procedure sees no move under it.
+            Input::Pointer(point) if self.popup.is_some() => self.pointer = point,
             Input::Pointer(point) => {
                 self.pointer = point;
-                self.hover(t, point);
+                self.mouse_over(t, point);
             }
             Input::Click(point) => {
                 self.pointer = point;
-                self.hover(t, point);
+                self.mouse_over(t, point);
                 self.pressed_on(t);
                 match self.under(point) {
                     Under::View => match self.hall_at(point) {
@@ -1237,7 +1243,7 @@ impl<'a> Screen<'a> {
             }
             Input::Press(point) => {
                 self.pointer = point;
-                self.hover(t, point);
+                self.mouse_over(t, point);
                 self.pressed_on(t);
                 match self.under(point) {
                     Under::Item(item @ (id::UP | id::DOWN)) if self.arrow_enabled(item) => {
@@ -1275,8 +1281,8 @@ impl<'a> Screen<'a> {
             }
             Input::RightPress(point) => {
                 self.pointer = point;
-                self.hover(t, point);
-                let building = self.hovered;
+                self.mouse_over(t, point);
+                let building = self.opening.town.map.building(point);
                 self.pressed_on(t);
                 let popup = match self.under(point) {
                     Under::View => building.and_then(|b| self.building_popup(b)),
@@ -1822,6 +1828,25 @@ impl<'a> Screen<'a> {
         let mut sounds = self.samples.take();
         sounds.append(&mut self.started);
         sounds
+    }
+
+    /// The mouse's move to `point` at `t` (`town_screen_proc` 0x5D4882): the hover where it is over
+    /// another item, or building of the view, than the last move found (+0x194); within the same
+    /// one nothing, its text and outline as they are (E24 M7 T6e4, recorded, `gate-jump`'s 1 600:
+    /// the gate clicked again after the jump, whose end emptied the status bar with the hover at no
+    /// item, names it no more).
+    fn mouse_over(&mut self, t: u32, point: [i32; 2]) {
+        let over = match self.under(point) {
+            Under::View => (self.opening.town.map.building(point)).map_or(-1, i32::from),
+            Under::Item(item) => i32::from(item),
+            Under::Nothing => -1,
+        };
+        if self.moved_over == Some(over) {
+            self.seen = point;
+            return;
+        }
+        self.moved_over = Some(over);
+        self.hover(t, point);
     }
 
     /// The hover at `point` (the move's message), the list's slots by its top now; over a bar's

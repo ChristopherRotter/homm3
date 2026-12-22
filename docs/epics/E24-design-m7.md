@@ -3969,3 +3969,74 @@ DirectPlay); checked by the unit and play tests instead.
   `play_s_town_screen_hosts_the_shipyard_and_the_university` (Blue's turn: the dialog opened,
   Water's page with Buy disabled, OK closing it, no command).
 - **Sounds:** the University's own (§7.65); nothing more.
+
+### 7.78 The Inferno's Castle Gate read (M7 T6e4, 2026-12-22)
+
+T6e4 taken by the user (2026-12-22): the town list dialog M6 built for Town Portal (design-m6
+§6.28, `h3_ui::town_gate`) opened by a click on an Inferno's building 22 over the town screen, in
+place of its notice. Read whole again: `town_screen_proc`'s building 22 case for the Inferno
+(`town_castle_gate_click` 0x5D3B6D), `town_castle_gate` 0x5D8480, `hero_relocate` 0x41D930 for its
+flags (0, 0, 0, 0), `town_screen_refresh` 0x5D5410; the list's slots, `town_screen_load`'s end and
+the three switches at the points below.
+
+- **The click:** the right flag the description (as every case); without a visitor (+0x10 −1)
+  GENRLTXT 127 in an OK box (style 1, no picture, centred), the garrison hero never sent; else
+  `town_castle_gate`. No owner and no turn test. Both end at 0x5D4217: no click's end, no hover.
+- **The list:** `town_gate_dialog_create` with 0 (the picture `hallinfr.def` frame 22, 150 × 70 at
+  (78, 40)), the static texts of kind 0x18 (JKTEXT 40 the title, 41 the line); each town of the
+  screen player's list, in its order (+0x40), but the screen's, of the Inferno, with 22 ever built
+  and no visitor (a garrison hero no obstacle); an empty list opens too. Every row listed takes the
+  hero (the rows' own test is the same); the run and the rows as Town Portal's (§6.28).
+- **Cancel** (the window manager's +0x38 −1): `town_screen_refresh`: every piece stepped and drawn,
+  the resource bar, both bars, the panel, the whole screen shown.
+- **OK:** the screen's town (+0x38) := the chosen; the old town's visitor `hero_relocate`d to its
+  entrance with no sound and every flag clear: `view_shown` 0 through it, so nothing of the map is
+  drawn or dissolved, no path cancelled, no music; `hero_select` (hero, 0, 0, 0) makes it the
+  player's selected hero, the view's corner the entrance less (9, 8), the tile written,
+  `reveal_disk` round it, then `adventure_hero_stop` shows it on the entrance (the town's visitor),
+  its facing kept; `town_heroes_learn_spells` with 0 (both heroes); then a switch's steps:
+  `busy_cursor_start`, `town_screen_pieces`, `town_screen_load` with 1 (the fades, the music, the
+  bars with nothing selected), the hover at item −1, `busy_cursor_stop`; last
+  `town_visit_buildings` for the new visitor alone (an Inferno's: the Order of Fire's box; no
+  level-up). No points, no mana, no victory test.
+- **The list's place is not written** (`town_screen_list_place` 0x6AAA50: the opening and the three
+  switches alone write it): the town list's frame stays on the town left, whose slot then does
+  nothing (0x5D42D4), the shown town's slot loads it again, Up and Down step from the town left.
+  **MCL-Q320**; (a) the original's built.
+- **Split's mode** (+0x1C4) is not cleared by a switch nor by the jump, while the load clears the
+  selected bar (+0x12C): the load's refresh reads that bar's army (0x5D54B0: the address 0 +
+  0x6C) and the original ends there. Ours ends the mode with the selection at the load, a switch's
+  too (**MCL-Q321**; before, a switch kept it).
+- **Another player's turn** (design-m8 §8.25): the list opens, a row selects, the OK never enabled.
+- **Sounds:** the list's OK and Cancel, the box's OK (`button.wav`, the ledger's `button_press`
+  row: `h3_ui::press`); the jump's load asks the Inferno's track (0x5C6CFA, the playing one: it
+  goes on); `hero_relocate`'s sample and track sites pass none. No other site (`exe.py sounds`).
+
+### 7.79 The Inferno's Castle Gate recorded (M7 T6e4, 2026-12-22)
+
+Two situations (`inferno-gates`: Red's six towns, Ashford opened with Red's hero in it, its
+destinations Briarwood (with the Order of Fire) and Elmgrave, the others not listed: a Castle, an
+Inferno whose entrance another hero holds, one without the gate; `inferno-gates-many`: twelve
+Infernos with the gate) and three sequences. The harness keeps the list's items with the services'
+labels (kind `gate`) and a line `gate <first row's place> <selected> <count>`.
+
+- **`gate-jump`** (`every` over the fades and the close): the list at the click's millisecond
+  (400: `top gate`, box (247, 65), 306 × 469), the cursor kept (none set) and moved at the poll,
+  the town's deadline kept, the OK disabled (state 38) until a row's press (600: the frame shown,
+  the OK enabled at once); its click at 900: the dialog's place restored, the new town's pieces, the
+  busy cursor, `list` unchanged; the old screen ½ at 950, ¼ at 1 000, Briarwood's load at 1 050
+  (its track asked again), whole at 1 150 with the Order of Fire's box over it in that millisecond
+  (GENRLTXT 583); Enter's release at 1 450: the steps due at once (the counters two on, `due
+  1600`), the status line empty. The gate again at 1 600, the second row, Enter: the OK at its
+  release (1 850), Elmgrave whole at 2 100 with its late steps. Ashford's slot at 2 300 nothing
+  (`155 7 8`, its state alone); Down's release at 2 550: `list 1 1`, Briarwood, no visitor there and
+  no box. Exit at 3 000: the map (seen in the local frames, not compared): the hero chosen with its
+  status window, on Elmgrave's entrance at the view's middle though the town shown last has no
+  visitor; Sleep and Cast a Spell still drawn disabled (the town selected before).
+- **`gate-list`:** eleven towns: the bar's bottom arrow (500: the first row 1), the last row selected
+  (600), the top arrow (700: its frame out of view, the OK still enabled); Cancel's click at 900:
+  the town, the view's counters two steps on (the refresh and the step overdue), the hover at the
+  click's point; Escape's release at 1 450 closes it again, no hover.
+- **`gate-none`:** GENRLTXT 127's box at (240, 204), 320 × 192; Enter's release at 750: the click's
+  text kept in the status line (no hover), the step overdue at once.
+- **Sounds:** as §7.78 (the captures keep the volume 0).

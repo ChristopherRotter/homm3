@@ -576,7 +576,7 @@ impl<'a> Screen<'a> {
     /// moved over nothing with a text).
     pub(super) fn hover_moved(&mut self, t: u32) {
         if self.pointer != self.seen {
-            self.hover(t, self.pointer);
+            self.mouse_over(t, self.pointer);
         }
     }
 

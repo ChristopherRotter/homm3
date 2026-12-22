@@ -182,7 +182,7 @@ fn the_list_holds_the_screen_and_its_cancel_draws_the_view_again() {
     play(&mut s, 900, Input::Release(SKY));
     s.window_closed(900, false).unwrap();
     assert!(at(&s, 900).contains(&"top town".to_string()));
-    assert_eq!(s.seen, SKY);
+    assert_eq!(s.seen, SKY, "hovered there");
     assert!(drawn(&s, 900) >= 2, "the refresh, then the steps due");
     assert!(s.deadline() > 900);
     assert_eq!((s.shown_place(), s.list().1), (Some(0), Some(0)));
