@@ -3,9 +3,9 @@
 # instructions, per map size and levels. The rule is the ratio of the sums over the maps of a size: what
 # someone who makes many of them waits for. The presets' work comes from it.
 #
-# Twice what: RMG-Q7 (docs/OPEN-QUESTIONS.md), the user's, decides. Until then the limit hangs on the
-# original's cost before step 13's fill was made cheap (docs/epics/E30-log-fill.md), the fixed numbers
-# in `before` below; the ratio to what the original costs today stands beside it and judges nothing.
+# Twice what: the original's cost before step 13's fill was made cheap (E30 decision 20, RMG-Q7;
+# docs/epics/E30-log-fill.md), the fixed numbers in `before` below. The ratio to what the original
+# costs today stands beside it and judges nothing.
 #
 #   benches/rmg/budget.sh [--maps N] [--seed 1] [--waters "none normal islands"]
 #                         [--sizes "s m l xl"] [--levels "1 2"] [--packs-dir packs]
