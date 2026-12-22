@@ -105,6 +105,12 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
 21. **Increment 6 comes before increment 5:** several finished maps of one layout, the fairest kept. A custom map may take
     about two times that cost, and about six in a second preset, `sod:fair`.
 
+**At increment 4's end (the user, 2026-12-22, in chat, on T4c's recommendations; `E30-log-fair.md`, on its branch):**
+
+22. **Starts are too close under a week apart, on small maps under four days.** A map is made again when a start is shut in
+    (no enemy reaches it and it reaches none). The custom generator passes over a template that cannot seat every
+    player; the original's draw stays as it is.
+
 **Agent decisions** (change freely):
 
 - The objective generator lives in `h3-rmg` (decision 5's setting dispatches inside `generate`), in

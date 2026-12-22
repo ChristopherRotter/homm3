@@ -1,7 +1,8 @@
 //! The network scenario screen's tests (E24 M8 T7d): a host's and a guest's screens over a stand-in
-//! of the server ([`Table`]: `h3_protocol::setup`'s rules, wire v152), each ask answered by the setup
-//! told to all, or refused.
+//! of the server ([`Table`]: `h3_protocol::setup`'s rules as [`mod@judge`] has them, wire v152),
+//! each ask answered in its turn by the setup told to all, or refused.
 
+use alloc::collections::VecDeque;
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
@@ -22,6 +23,7 @@ use crate::shell::menu::{Arrow, BOX_PLAYER};
 mod chat;
 mod guest;
 mod host;
+mod late;
 
 const LAYOUT: &str = include_str!("../../../../../../layouts/shell.toml");
 
@@ -123,6 +125,8 @@ pub(super) struct Table {
     pub screens: Vec<Option<Scenario>>,
     /// Every ask taken, by its slot.
     pub asked: Vec<(u8, Ask)>,
+    /// Those not answered yet.
+    pub waiting: VecDeque<(u8, Ask)>,
     bugs: Bugs,
 }
 
@@ -169,6 +173,7 @@ impl Table {
             heroes: Heroes::default(),
             screens: vec![screen],
             asked: Vec::new(),
+            waiting: VecDeque::new(),
             bugs,
         };
         table.pass();
@@ -200,18 +205,18 @@ impl Table {
         self.screens[slot].as_mut().unwrap()
     }
 
-    fn selected(&self) -> Option<&Entry> {
-        self.list.get(self.setup.selection? as usize)
+    /// The colours a human may play on the selected map.
+    fn humans(&self) -> Vec<u8> {
+        let place = self.setup.selection.map(|s| s as usize);
+        let map = place.and_then(|s| self.list.get(s));
+        let seats = map.map_or([Seat::default(); 8], |map| map.seats);
+        let humans = (0..8u8).filter(|&c| seats[usize::from(c)].human);
+        humans.collect()
     }
 
     /// `scenario_players_init`: each colour a human may play to the next held slot.
     fn seat(&mut self) {
-        let humans: Vec<u8> = self.selected().map_or_else(Vec::new, |map| {
-            (0..8)
-                .filter(|&c| map.seats[usize::from(c)].human)
-                .collect()
-        });
-        let mut humans = humans.into_iter();
+        let mut humans = self.humans().into_iter();
         for slot in self.setup.slots.iter_mut().flatten() {
             slot.record.colour = humans.next();
         }
@@ -223,9 +228,8 @@ impl Table {
         self.setup.slots[at] = Some(slot(name));
         if self.setup.panel == Panel::Options {
             let held = self.setup.colours();
-            let free = self.selected().and_then(|map| {
-                (0..8u8).find(|&c| map.seats[usize::from(c)].human && !held.contains(&Some(c)))
-            });
+            let mut humans = self.humans().into_iter();
+            let free = humans.find(|&c| !held.contains(&Some(c)));
             self.setup.slots[at].as_mut().unwrap().record.colour = free;
         } else {
             self.seat();
@@ -254,6 +258,7 @@ impl Table {
         let name = String::from(self.setup.name(slot));
         self.setup.slots[usize::from(slot)] = None;
         self.screens[usize::from(slot)] = None;
+        self.waiting.retain(|(from, _)| *from != slot);
         if slot == self.setup.host {
             let next = self.setup.slots.iter().position(Option::is_some).unwrap();
             self.setup.host = next as u8;
@@ -262,6 +267,14 @@ impl Table {
             self.setup.panel = Panel::None;
             self.setup.view = ListView::default();
             self.setup.beginning = false;
+            for slot in self.setup.slots.iter_mut().flatten() {
+                slot.record = Record {
+                    town: None,
+                    hero: None,
+                    ..slot.record
+                };
+            }
+            self.seat();
             self.list.clear();
             self.tell(&Cause::HostLeft(name));
         } else {
@@ -273,37 +286,53 @@ impl Table {
     pub fn tell(&mut self, cause: &Cause) {
         for you in 0..self.screens.len() {
             let setup = self.view(you as u8);
+            let open = self.open(you as u8);
             if let Some(screen) = &mut self.screens[you] {
                 // (A joiner is not told of itself.)
                 let own = matches!(cause, Cause::Joined(name) if name == setup.name(setup.you));
                 let cause = if own { Cause::Changed } else { cause.clone() };
-                screen.set_up(cause, setup, false);
+                screen.set_up(cause, setup, open);
+            }
+        }
+    }
+
+    /// What slot `slot`'s link says is not answered yet.
+    pub fn open(&self, slot: u8) -> Vec<Ask> {
+        let own = self.waiting.iter().filter(|(from, _)| *from == slot);
+        own.filter_map(|(_, ask)| ask.kept()).collect()
+    }
+
+    /// Each screen's asks taken, in the slots' order, to be answered.
+    pub fn take(&mut self) {
+        for from in 0..self.screens.len() {
+            let asks = self.screens[from].as_mut().map(Scenario::take_asks);
+            for ask in asks.unwrap_or_default() {
+                self.asked.push((from as u8, ask.clone()));
+                self.waiting.push_back((from as u8, ask));
             }
         }
     }
 
     /// Each screen's asks answered until none is left.
     pub fn pass(&mut self) {
-        loop {
-            let mut any = false;
-            for from in 0..self.screens.len() {
-                let Some(screen) = &mut self.screens[from] else {
-                    continue;
-                };
-                for ask in screen.take_asks() {
-                    any = true;
-                    self.asked.push((from as u8, ask.clone()));
-                    self.answer(from as u8, ask);
-                }
-            }
-            if !any {
-                return;
-            }
+        self.take();
+        while !self.waiting.is_empty() {
+            self.answer();
+            self.take();
         }
     }
 
-    /// `ask` of slot `from` judged and answered.
-    pub fn answer(&mut self, from: u8, ask: Ask) {
+    /// The first ask of slot `slot` refused, whatever it is.
+    pub fn refuse(&mut self, slot: u8) -> Did {
+        let at = self.waiting.iter().position(|(from, _)| *from == slot);
+        self.waiting.remove(at.unwrap());
+        let open = self.open(slot);
+        self.screen(usize::from(slot)).not_taken(open)
+    }
+
+    /// The first ask waiting judged and answered.
+    pub fn answer(&mut self) {
+        let (from, ask) = self.waiting.pop_front().unwrap();
         if let Ask::Say(text) = &ask {
             let name = String::from(self.setup.name(from));
             for (to, screen) in self.screens.iter_mut().enumerate() {
@@ -317,35 +346,27 @@ impl Table {
             self.screen(usize::from(from)).pinged(12);
             return;
         }
-        let host = from == self.setup.host;
-        let allowed = match &ask {
-            Ask::Set(colour, change) => {
-                let holder = self
-                    .setup
-                    .colours()
-                    .iter()
-                    .position(|c| *c == Some(*colour));
-                let own = holder == Some(usize::from(from));
-                match change {
-                    Change::Handicap(_) => host,
-                    _ => own || (host && holder.is_none()),
-                }
+        if let Ask::List(entries) = &ask {
+            self.list.clone_from(entries);
+        }
+        if let Ask::Select(place, heroes) = &ask {
+            self.heroes = (**heroes).clone();
+            let selected = place.and_then(|at| self.list.get_mut(at as usize));
+            if let Some(map) = selected {
+                map.heroes = self.heroes.clone();
             }
-            _ => host,
-        };
-        if !allowed {
-            self.screen(usize::from(from)).not_taken();
+        }
+        let sent: Vec<String> = self.list.iter().map(|e| e.file.clone()).collect();
+        let mut setup = self.view(from);
+        judge::done(&ask, &mut setup, (&sent, &self.list), &self.heroes);
+        if setup == self.view(from) {
+            // As it was: the sender alone is told.
+            let open = self.open(from);
+            let screen = self.screen(usize::from(from));
+            screen.set_up(Cause::Changed, setup, open);
             return;
         }
-        ask.done(&mut self.setup);
-        match ask {
-            Ask::List(entries) => self.list = entries,
-            Ask::Select(_, heroes) => {
-                self.heroes = *heroes;
-                self.seat();
-            }
-            _ => {}
-        }
+        self.setup = setup;
         let (list, heroes) = (self.list.clone(), self.heroes.clone());
         let host = usize::from(self.setup.host);
         for (to, screen) in self.screens.iter_mut().enumerate() {
@@ -495,11 +516,11 @@ fn another_game_s_screen_takes_nothing_of_a_network_game_s() {
     let mut s = base(maps(), Bugs::Fixed);
     let before = s.clone();
     assert_eq!(
-        s.set_up(Cause::Changed, opened("Ann"), true),
+        s.set_up(Cause::Changed, opened("Ann"), Vec::new()),
         Did::default()
     );
     assert_eq!(s.listing(0, maps(), true), Did::default());
-    assert_eq!(s.not_taken(), Did::default());
+    assert_eq!(s.not_taken(Vec::new()), Did::default());
     assert_eq!(s.said("Ann", "x"), Did::default());
     assert_eq!(s.pinged(1), Did::default());
     assert!(s.take_asks().is_empty() && s.take_sounds().is_empty());

@@ -4,10 +4,11 @@ Status: **in progress** (refined 2026-12-21 with the user, SRV-Q42; built 2026-1
 in parallel; the user's answers to its questions 2026-12-22, SRV-Q43 to SRV-Q47, CLT-Q190). **M2 is
 closed.** M1 waits for one start of the server on the user's Windows machine, M4 for the client's trial
 there, M3 for the release. Every package was built and tried on GitHub (`package.yml`), and the release's
-own workflow ran dry on `master` (2026-12-22, all 18 jobs). **Nothing is published, and the first release
-waits**: for the packaged client to join a server (`CLT-STUB-6`; E24 M8, E28; decision 13) and for the
-project's name (Q2). Full record, measurements and reasons: `E22-log.md`; closed milestones:
-`E22-archive.md`.
+own workflow ran dry on `master` (2026-12-22, all 18 jobs); the user's answers are merged (#1787,
+793741c8f). **Nothing is published, and the first release waits**: for the packaged client to join a
+server (decision 13: built, `master` has it since 53e2e8ebc; tried from the packages without a window,
+the user's hand test open) and for the project's name (Q2). Full record, measurements and reasons:
+`E22-log.md`; closed milestones: `E22-archive.md`.
 Lanes: **server** (M1 to M3), **client** (M4). Builds on E16 (done). Neighbours: E21 (the web portal),
 E28 (ranked play in the native client).
 
@@ -20,15 +21,17 @@ E28 (ranked play in the native client).
 
 ## What the user does, in order
 
-Nothing here is urgent: the release waits for E24 M8 or E28 in any case.
+The release waits for the client's hand test on a server (2 and 3) and for the name (4).
 
 1. **Try the server's Windows archive once**, no game files needed (M1 T6): unpack the `.zip`, in its folder
    `h3-server.exe example.toml`, wait for "listening on", Ctrl-C; once more, and close the window. It closes M1.
 2. **Try the client's Windows package** on the machine with the game (M4 T6's five steps).
-3. **Choose the project's name** (Q2), before the first release; an agent can prepare suggestions, and does the renaming.
-4. **GitHub's settings**, before the first release (M3, "The user's steps", 1 to 5); step 5 decides how the agents' pull
+3. **Play a game on a server with the packages**, two clients and the server's archive (M4 T6, step 6); then say whether
+   decision 13 is met. E24's own hand test (the kits `m8a` and `m8-net`, its queue) looks at the same screens closer.
+4. **Choose the project's name** (Q2), before the first release; an agent can prepare suggestions, and does the renaming.
+5. **GitHub's settings**, before the first release (M3, "The user's steps", 1 to 5); step 5 decides how the agents' pull
    requests to the release's files are approved, and can come earlier.
-5. **The release itself**, once the client joins a server (the same steps, 6 to 11).
+6. **The release itself**, after 2 to 5 (the same steps, 6 to 11).
 
 The two Windows files: GitHub → Actions → the newest run of "Package" → Artifacts, `archive-x86_64-pc-windows-gnu` and
 `client-x86_64-pc-windows-gnu` (kept 7 days). Both are also in the artifact `release` of the dry run, 51030264395 (kept 30 days).
@@ -85,13 +88,15 @@ Defaults of an agent's, 9 and 10 accepted by the user on 2026-12-22 (SRV-Q45, AD
 The user, 2026-12-22 (`docs/lanes/server/QUESTIONS-ANSWERED.md`):
 
 13. **The first release waits until the packaged client can join a server** (SRV-Q47): E24 M8 T7c to T7e or E28,
-    whichever comes first. Not chosen: both now with the limit stated; a server alone.
+    whichever comes first. Not chosen: both now with the limit stated; a server alone. **Since 53e2e8ebc**
+    (2026-12-22, E24 M8 T7c to T7e, T8b) `master` has it for whole games by TCP/IP, without an account. Whether that
+    meets the condition is the user's to say, after the hand test (M4 T6, step 6); then the name (Q2) is what is left.
 14. **The programs are passed on under GPL version 3, the source stays GPL-2.0-or-later** (SRV-Q43, ADR-0009),
     for one Apache-2.0-only file in graviola. Not chosen: leaving the post-quantum key exchange out.
 15. **Only the newest release gets fixes; published releases are immutable; what changes `.github/workflows/` or
     `packaging/` needs the user's approval** (SRV-Q44).
 
-## What is known (2026-12-22, protocol v152)
+## What is known (2026-12-22, protocol v158)
 
 **There is** (each with its docs; the older parts were read in the code at the refinement):
 
@@ -118,9 +123,12 @@ M2); networks in `trusted_proxies` and the root certificates in an image (M3).
 
 **It lacks still:**
 
-- **A client that joins a server**: the packaged `h3-client` says that playing over a network is not
-  available; only the viewers built from the source do it (`CLT-STUB-6`; E24 M8 T7c to T7e, E28). The
-  release's page, the changelog, the package's `README.txt` and the server's README say so.
+- **The rest of a server in the client**: `h3-client` opens, joins and plays whole games on the players' maps by
+  Multiplayer, TCP/IP (`[network] server` in `settings.toml`, or Search). Not Online, accounts, ladders (`CLT-STUB-6`,
+  E28), battles by themselves, a server's own maps, TCP/IP from Load Game, a random map (`MCL-STUB-50`). A server with
+  `anonymous = false` is closed to it. The release's page, the changelog, the package's `README.txt` and the server's
+  README say so. A Host the server refuses only leads back to the menu, the reason on the console (the map-client
+  lane's inbox).
 - **A release**: no tag, no published file, no image; `release.yml` ran dry only (M3 T4).
 - **The project's name** (Q2), at which `release.yml` stops, and the renaming with it.
 - **A person's look on Windows**, at the server (M1 T6) and at the client (M4 T6), and on a Linux desktop:
@@ -285,6 +293,10 @@ request. How it works today: `clients/README.md`, "The player's program, its fol
      the installation.
   4. `h3-client register-link`, a link clicked in a browser ("not yet" in a console), `unregister-link`.
   5. On a Linux desktop, if there is one: the window, the sound, a link from a browser (GNOME, KDE).
+  6. **A game on a server** (decision 13): the server's archive on one machine, its `server.toml` as the README's "At
+     home" says; on two machines (or twice on one, with `H3_PLAYER_DIR` naming another folder for the second) the
+     client with `[network] server` in `settings.toml`: Host with a map of the installation, Join, Begin, a few days with
+     a battle; one client closed and brought back by `README.txt`'s line; Save, and the return to that game.
 - **T7 — The release's client jobs**: done 2026-12-22, `release.yml`'s own first run (M3 T4) with them: `package.yml` builds
   both packages and starts them on Windows and Linux without a window (green on GitHub), the page has them, the source
   archive holds their crates and SDL; `names.sh` stops a release while Q2 is open (CLT-Q190 is answered).
@@ -323,9 +335,10 @@ opens a portal's link (the last with E21 M2).
   proxy's network, where Caddy could reach it: a second network for `h3-server` alone, and best a refusal of any peer in
   `trusted_proxies`. Nothing is built for it. Its operator keys' list is in the configuration, which `backup` copies.
 - **E28** gives `open <link>` its work and the login; M4 only registers the program. Its M1 T1 is built (M4 T1).
-- **Joining a server from `h3-client`** is E24 M8's (T7c to T7e, the TCP/IP path) and E28's (Online). Whoever takes
-  `CLT-STUB-6` out of `docs/stubs.toml` is told by `packaging/tests/test_release.py` where the release says "cannot yet";
-  the server README's introduction, "What your players need" and "The test programs that can join a server" by hand.
+- **Joining a server from `h3-client`**: the TCP/IP path is E24 M8's, built (53e2e8ebc); Online and accounts are E28's.
+  Whoever builds one of the two is told by `packaging/tests/test_release.py` which of the release's texts still say it is
+  missing: it reads `CLT-STUB-6`'s reason in `docs/stubs.toml` and the client's commands. By hand: the server README's
+  "What your players need" (its list), "Accounts" and "The test programs", and `anonymous` in `packaging/server/server.toml`.
 - **ADRs**: ADR-0033 (releases, their numbers, the engine's identity), ADR-0009 (decision 14); ADR-0018 point 12 is what
   the code does since M1 T2.
 

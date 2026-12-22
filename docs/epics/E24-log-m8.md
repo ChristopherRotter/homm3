@@ -2052,3 +2052,50 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   nothing changed, passed.
 - **Next:** the client's half (T8b's chat lines `map.seat.away`, `map.seat.back` and GENRLTXT 471);
   `docs/06-security.md`'s lines, a `shared/` change.
+
+### M8 T9 — the first hand test (kit `m8a`): each message waited for the server on Windows (2026-12-22)
+
+- **The user's run** (kit from 8ea39a587, Windows 10): the lobby took seconds a press, over ten at
+  times, and Begin was refused, `UploadExpired`; on Linux the same steps take milliseconds.
+- **The cause:** `h3-battle-client`'s `net::dial` set the I/O thread's 5 ms read timeout (and the
+  handshake's) on a copy of the socket's handle (`TcpStream::try_clone`). Linux shares the option
+  between the copies; Windows keeps it to the handle it was set on. So each read waited until the
+  server sent something, its ping (`ping_every_ms`, 15 s) at the latest, and what was queued waited
+  with it; an upload idle for `host_map_piece_ms` (10 s) ended. A dial to a silent server never
+  ended either.
+- **The fix:** the thread waits on its queue (5 ms at most) and reads without blocking; a message
+  leaves when it is queued. The handshake's timeout is set on the stream that reads, and Windows'
+  own kind of a timeout fails the dial by the same words.
+- **Proven on Windows** (GitHub's `windows-2025`, a scratch branch, run 51106266326):
+  `a_message_leaves_at_once_while_the_server_is_silent` and `a_silent_server_fails_the_dial_within_
+  its_wait` fail with the old `net.rs` and pass with the new one. Wine does not show it: its sockets
+  are Linux'.
+- **Left:** nothing in CI runs the clients' tests on Windows (the client lane's inbox). The user's
+  other notes on the lobby: `map-client/e24-m8-lobby`, design-m8 §8.52.
+
+### M8, the first hand test's lobby (kit m8a) (2026-12-22)
+
+- **The start:** the kit's fix of the seconds of delay on Windows (`map-client/e24-m8-kit-fixes`,
+  1888e65); `cross-lane` client (`h3-view`, `h3-client`, `h3-sdl`), no server or protocol change.
+- **Built** (design-m8 §8.52): the network scenario screen's presses shown at once, the asks open by
+  the link's word done to the server's last setup by its rules (`scenario/network/judge.rs`,
+  `Link::unanswered`); the host's loading screen from Begin's press on; the hourglass while the
+  Multiplayer dialog's network lets wait (`Multiplayer::busy`); the mouse wheel over the setup's chat
+  (`h3_sdl::Event::Wheel`, `Scenario::wheel`); no transfer window over the loading screen, its bar
+  growing with the host's file (`MCL-STUB-54` rewritten); the player's name in `settings.toml`'s
+  `[network]` (`h3_client::network::name`).
+- **Found while building:** Begin by a double press on a row went out before the row's selection;
+  a host's press on a guest's handicap asked for its bonus too; an ask was taken as answered by
+  another player's state that happened to show it.
+- **Tests:** `h3-view`'s `network/tests/late.rs` (quick presses against late answers, a refusal in the
+  middle, another's change in between, the host leaving with asks open, what the rules refuse),
+  `network/tests/chat.rs` (the wheel), `multiplayer/tests.rs` (the late answer, the name kept);
+  `h3-client`'s `network/setup/tests/late.rs` (the screens over `h3_protocol::setup`'s core, random
+  presses), `network/name.rs`; `h3-map-client`'s `setup/tests.rs` (what is open, the pace's joining).
+- **Checks:** CI's `clients.yml` by hand on 75af957 (run 51119636033: fmt, clippy, every test, the
+  coverage 100 %): passed. `h3shell.py drawn --group network,multiplayer`: 13 recipes, 217 shots drawn,
+  all exact, none not as recorded. `begin.online.window.sh` (the list, release) whole: both seats'
+  records the server's, the refused Begin's box, no window over the loading screen on its stills, "Ann"
+  and "Bob" in the two players' `settings.toml`.
+- **Left:** the hand kit's shots `net-17` to `net-19` for the transfer's window; a guest's share of its
+  first view (`MCL-STUB-54`: the server's word); the hourglass and the wheel by the user's hand.

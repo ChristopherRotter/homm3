@@ -10,6 +10,8 @@ use h3_view::shell::{Ended, keys::Command, scenario};
 
 use super::*;
 
+mod late;
+
 const LAYOUT: &str = include_str!("../../../../../layouts/shell.toml");
 
 /// Everything asked, as text.
@@ -59,6 +61,9 @@ impl Wire for Asked {
     fn begin(&mut self, file: Vec<u8>) {
         self.did(format!("begin {file:?}"));
     }
+    fn open(&self) -> Vec<Ask> {
+        Vec::new()
+    }
 }
 
 /// A map two humans may play.
@@ -93,11 +98,11 @@ fn map(name: &str) -> Entry {
     }
 }
 
-/// The single screen over two maps, its chat's texts their keys.
-fn single() -> Scenario {
+/// A network game's texts, their keys.
+fn texts() -> Texts {
     let layout = parse_layout(LAYOUT).unwrap();
     let line = |s: &str| format!("{NAMED}{s}{SAID}");
-    let texts = Texts {
+    Texts {
         chat: Some(ChatTexts {
             look: layout.scenario.chat,
             switch: ["show", "hide"].map(String::from),
@@ -116,11 +121,16 @@ fn single() -> Scenario {
         }),
         labels: BTreeMap::new(),
         ..Texts::default()
-    };
+    }
+}
+
+/// The single screen over two maps, its chat's texts their keys.
+fn single() -> Scenario {
+    let layout = parse_layout(LAYOUT).unwrap();
     Scenario::new(
         layout.scenario.dialog,
         (layout.scenario.list, layout.scenario.description),
-        texts,
+        texts(),
         vec![map("Alpha"), map("Beta")],
         h3_render::Bugs::Fixed,
     )
@@ -176,7 +186,7 @@ fn known<'a>(
         list,
         listed: true,
         heroes,
-        settled: true,
+        open: &[],
     }
 }
 
@@ -207,6 +217,21 @@ fn the_server_s_view_is_the_screen_s_setup() {
         told.panel = panel;
         assert_eq!(setup(&told, false).panel, shown);
     }
+}
+
+#[test]
+fn the_loading_bar_grows_with_the_host_s_file() {
+    let grown = [
+        (0, 3000),
+        (299, 3000),
+        (300, 3000),
+        (2999, 3000),
+        (3000, 3000),
+    ];
+    let grown = grown.map(|(gone, size)| pieces(gone, size));
+    assert_eq!(grown, [0, 0, 1, 9, 10]);
+    // Never more, nor of nothing.
+    assert_eq!((pieces(9000, 3), pieces(0, 0)), (10, 0));
 }
 
 #[test]
@@ -243,7 +268,7 @@ fn a_host_s_asks_go_out_in_order() {
     // Begin's file unread: told, the setup going on; read, it goes.
     let mut click = |screen: &mut Scenario, wire: &mut Asked, passed: &mut Passed, maps| {
         told.selection = Some(0);
-        screen.set_up(Cause::Changed, setup(&told, true), true);
+        screen.set_up(Cause::Changed, setup(&told, true), Vec::new());
         screen.press([500, 555]);
         screen.release();
         wire.0.clear();

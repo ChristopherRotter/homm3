@@ -1217,7 +1217,8 @@ the five kept messages):
 | Hire (`recruit_dialog_show` 0x550294, `recruit_dialog_select` 0x550605) | Recruit and Max disabled at the opening, Recruit, Max and the bar at each selection (both in a network game) |
 | Castle Gate's list (`town_gate_dialog_proc` 0x5C28F3) | a row selected, OK never enabled |
 | Artifact Merchants 17, Freelancer's Guild 21, University 21 (Conflux), Skeleton Transformer 22 (Necropolis) | **no test of the turn** in their opening or set-up; the trades take `current_player_record` (the other player's on that turn); their buttons not read (MCL-Q103) |
-| The Thieves' Guild, the fort, the descriptions, the town list | as on the own turn |
+| The fort, the descriptions, the town list | as on the own turn |
+| The Tavern's Thieves' Guild (0x5D7BE0) | opens as on the own turn in the original; **ours the button disabled**, its hint an empty line (MCL-Q326 answered (a), 2026-12-22; design-m7 §7.69): the engine answers the guild only in the viewer's turn |
 
 **For T5b2c3** (the agent's proposal, *provisional* until it starts): the hero screen and the town
 screen open on another's turn as the table says, each changing control disabled as the
@@ -3340,7 +3341,7 @@ edits shown and unused, the selection by the game's id. The rest is *provisional
 - **Known:** the name's edit holds 20 characters, the server takes 19 (`NAME_CHARS`): the client
   cuts the last. A server change would lift it (the slots' names to 20, the game's name kept at
   19).
-- **Left:** `Network Default Name` as a setting (the name starts empty, E27 §16.4); a page to edit
+- **Left:** (`Network Default Name` as a setting: built, §8.52) a page to edit
   the server's address; Search's second box with the error's text (it joins nothing).
 
 ### 8.47 The network scenario screen, as host and as guest (M8 T7d, 2026-12-22)
@@ -3391,8 +3392,8 @@ Names are *provisional*.
   the list's look (key, direction, filter, top), the panel, `beginning`, `listed` (the host's list
   whole). `Scenario::opened_network` opens it, `set_up` takes the next one with its cause.
 - **The screen asks, the server answers** (`Ask`, `take_asks`): `List`, `Select`, `View`, `Panel`,
-  `Colours`, `Set`, `Options`, `Say`, `Ping`, `Begin`. What an ask would change shows once the
-  setup comes back with it. A press made before the answer reckons with what was asked
+  `Colours`, `Set`, `Options`, `Say`, `Ping`, `Begin`. (*Since §8.52 a press shows at once.*) What
+  an ask would change shows once the setup comes back with it. A press made before the answer reckons with what was asked
   (`Network::base`), so two quick presses of an arrow are two steps; a refusal or a settled link
   drops what was asked, and the screen is the server's again.
 - **The host's list is its own machine's:** sort, filter, top, selection, panel and the
@@ -3497,7 +3498,8 @@ protocol change. Names, flags and the bar's steps are *provisional*.
   window behind the loading screen, then the same way. `--check <s>`: a server's game's view with
   every frame read back and its record compared with the server's (the runners').
 
-**The shares** (`MCL-STUB-54`): a guest's first view is one message whose size nothing tells before,
+**The shares** (`MCL-STUB-54`; *since §8.52 the corner window is not drawn, the bar grows instead*): a
+guest's first view is one message whose size nothing tells before,
 so its window shows 0 % until it is there. It needs the snapshot's bytes in `GameJoined`. The host's
 counts the file's pieces (about 3 kB each) the socket took, not those the server has: the system's
 buffer takes a small file at once, so that its window shows 100 % while the guests still wait. It
@@ -4577,3 +4579,87 @@ network branch 0x584D9A), `scenario_new_player` 0x589FA0 (from 0x58A0E9), `scena
   below would refuse a household); a game begun from a setup takes no spectators and its replay
   is never listed (R7-10); the turn's duration has no ceiling from the operator but
   `setup_durations`.
+
+### 8.52 The first hand test's lobby (kit m8a) (M8, 2026-12-22)
+
+What the user met in the network lobby in his first hand test of M8, mended in the client: `cross-lane`
+client (`h3-view`, `h3-client`, `h3-sdl`), no server or protocol change. The seconds of delay
+themselves were one cause outside these screens: on Windows a message waited for the server's next
+frame (`h3-battle-client`'s `net.rs`, mended before this). What follows hides the delay a real
+connection keeps. Everything is *provisional* but the user's calls.
+
+**A press shows at once** (`h3_view::shell::scenario::network`; §8.47's "shows once the setup comes
+back" is replaced by this). The original's machines change their own records and tell the others
+(1044, 1037), so its players never wait for their own presses either.
+
+- *What shows* is the setup the server told last (`Network::told`) with everything asked and not
+  answered done to it in order (`Network::redo` gives `Network::setup`, the only one the screen
+  reads). A guest's town, hero and bonus, the host's colours, handicaps, difficulty and duration, and
+  what follows of its selection (the colours given anew, every town and hero Random) are all shown so;
+  quick presses add up.
+- *By the server's rules* (`network/judge.rs`): `h3_protocol::setup`'s, mirrored over the screen's
+  plain values, about 130 lines; the server's own core holds connections and cannot be made of a view.
+  What the server would refuse changes nothing here either (another's record, a hero another slot
+  holds, a hero of another town).
+- *What is open* is the link's word (`Link::unanswered`: its requests sent and waiting, in the order
+  the server takes them), told with each state and refusal. The screen keeps no guess of its own: it
+  dropped an ask before when a state happened to show it, which a second press the other way could be
+  taken for (difficulty 4, then 2 again with another player's change in between: 4 flickered up).
+- *An answer* drops its ask; *a refusal* drops its own alone, the others stay done; *another player's
+  change* comes in under the open asks. *The host's leaving* empties the setup, and the rules refuse
+  what was asked of the old one, here at once and on the server later.
+- *Begin* shows the host's loading screen at the press (`Room::sending`), as the original's does; a
+  refusal shows the scenario screen again with its box, as before.
+- *Fewer messages:* of several presses on one field of one colour's record that wait for the pace
+  (ten a second past a burst of six) the last one goes (`Outbox::push`; a town takes the hero with
+  it). The colours are never joined: a slot that goes to another colour and back loses its town.
+- *Found by the check:* a double press on a row of the list asked Begin with that row's file while the
+  selection of the row before still stood (the server then refuses with `OtherMap`): what the screen
+  shows is asked before a press's own ask now (`settle` first). The host's press on a guest's
+  handicap also asked for that guest's bonus where its row shows a resource under a Random town as
+  Random, and was refused.
+
+**A sign while the network is asked:** once the first connection, Host, Join or Search has let wait a
+quarter of a second (`multiplayer::PATIENCE`) the cursor is the hourglass, until the answer or the
+failure's box (`Multiplayer::busy`). It is the original's busy cursor (`mouse_set_cursor`(1, 1):
+`cradvntr.def` frame 1, its hot spot (10, 12) of 0x67FF50), which the original shows in Search
+(§8.40) while everything stands still; here the dialog goes on taking every press. Without any server
+known the stage waits for Search and shows no hourglass (`Told::Unnamed`).
+
+**The mouse wheel** over the setup's chat (its lines or their bar) scrolls it, three lines a notch, back
+to the oldest whole page and forward to the newest line: the client's profile alone, the original
+takes no wheel. `h3_sdl::Event::Wheel` is new (whole notches, away from the user above 0), taken by no
+other screen yet; the scenario list's wheel is the client lane's queue's (`docs/lanes/client/QUEUE.md`,
+2026-12-02, (1)) and now one arm of `Scenario::wheel`.
+
+**No transfer window over the loading screen** (the user's call: "it belongs only in the adventure
+screen"). Our reading has it there: §8.40 ("the same corner window receiving", over the loading
+screen) and §8.48's table, from `network_game_send` 0x4CAFD0 and `network_game_receive` 0x4CBD40, read
+for the dialog only. The two disagree, and no recording shows it; the hand kit `m8-net`'s shots
+`net-17` to `net-19` would settle it. Until then the loading screen stands alone and its bar tells the
+way: of its twenty pieces one at the press, ten with the host's file (`Room::sending`), one each for
+the first view and the rules. The window's drawing (`shell::transfer`, the layout's `[transfer]`, GENRLTXT
+99 and 100 in the catalogue) is taken out in one commit of its own ("no transfer window over the
+loading screen"): reverting it brings the window back if the shots show it. `MCL-STUB-54` says so,
+and still asks for a guest's share: its bar stands still until its first view is whole.
+
+**The player's name** is kept as the original's setting `Network Default Name` (0x698817, saved by
+`network_open` 0x554410, Host and Join): a connection type, Hot Seat, Host or Join takes the name of the
+edit, which then goes into `settings.toml`'s `[network]` table as `name`, beside `server`
+(`h3_client::network::name`: that line alone changes, the rest and its comments stay) and fills the
+edit at the next opening, of this run and the next. Cancel keeps none, as the original
+(*recorded*: `edit-keys`' `reopened`); an empty name overwrites none (the original's would). It is
+empty at the first start alone, so HOST is grey there until one is typed, as the original's. The
+original's profile (the replay) starts empty as before.
+
+**Not changed:** a said line showed at once already.
+
+**Checks beyond the tests:** `h3-client`'s `network/setup/tests/late.rs` holds the mirror against the
+server's core: 600 rounds of random presses of a host or one of two guests, what the screen shows
+before the answers compared with the server's view after them, and unchanged at each answer; 300
+rounds of all at once with answers late, players leaving (the host too) and joining, all agreeing in
+the end.
+
+**Sounds:** none new; the buttons through `h3-ui`'s press as before.
+
+**Left:** the shots of `net-17` to `net-19`; a guest's share (`MCL-STUB-54`).

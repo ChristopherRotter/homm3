@@ -15,8 +15,8 @@ use h3_view::shell::scenario::{Bonus, Format, Record};
 
 use super::convert::{FRAME, add_heroes, hero_pieces, list_pieces};
 use super::{
-    MapSummary, SetupBonus, SetupHeroes, SetupRecord, bonus, entry, heroes, record, shown_bonus,
-    shown_heroes, shown_record, summary,
+    Asked, MapSummary, Outbox, Request, SetupBonus, SetupChoice, SetupHeroes, SetupRecord, bonus,
+    entry, heroes, record, shown_bonus, shown_heroes, shown_record, summary,
 };
 
 /// The fixture map `name`'s entry.
@@ -218,4 +218,73 @@ fn every_shipped_map_s_summary_is_the_server_s_reading() {
     let pieces = list_pieces(rows.clone());
     assert_eq!(pieces.concat(), rows);
     println!("{} maps in {} pieces", rows.len(), pieces.len());
+}
+
+#[test]
+fn what_is_not_answered_is_told_in_the_server_s_order_and_a_record_s_field_asked_again_replaces() {
+    let mut outbox = Outbox::new();
+    let set = |colour, choice| {
+        let request = Request::Set { colour, choice };
+        Asked::new(request, ClientMessage::SetupSet { colour, choice })
+    };
+    let open = |outbox: &Outbox| outbox.open().collect::<Vec<_>>();
+    let sent = |outbox: &mut Outbox| std::iter::from_fn(|| outbox.go(false)).count();
+    // A list in two pieces, a selection with its heroes in two, a line, the lobby's list, Begin:
+    // the first pieces, and what no state shows yet.
+    let piece = |from| {
+        let message = ClientMessage::SetupMaps {
+            from,
+            entries: Vec::new(),
+            last: from > 0,
+        };
+        Asked::new(Request::Maps, message)
+    };
+    outbox.push_list([piece(0), piece(1)].into());
+    let heroes = Box::<SetupHeroes>::default;
+    let first = ClientMessage::SetupSelect {
+        entry: None,
+        heroes: heroes(),
+    };
+    outbox.push(Asked::new(Request::Select(None), first));
+    let more = ClientMessage::SetupHeroes { heroes: heroes() };
+    outbox.push(Asked::new(Request::Select(None), more));
+    outbox.push(Asked::new(Request::Say, ClientMessage::Leave {}));
+    outbox.push(Asked::new(
+        Request::List,
+        ClientMessage::ListGames { seq: 1 },
+    ));
+    assert_eq!(open(&outbox), [Request::Maps, Request::Select(None)]);
+    // A burst's six sent, all open as before.
+    assert_eq!(sent(&mut outbox), 6);
+    let begin = ClientMessage::SetupBegin { seq: 2, size: 1 };
+    outbox.push(Asked::new(Request::Begin, begin));
+    let before = [Request::Maps, Request::Select(None), Request::Begin];
+    assert_eq!(open(&outbox), before);
+    // Many quick presses past the burst: of each field of a colour's record the last one waits.
+    outbox.clear();
+    let (town, hero) = (
+        |t| SetupChoice::Town(Some(t)),
+        |h| SetupChoice::Hero(Some(h)),
+    );
+    for choice in [town(1), town(2), hero(4), hero(5), town(3), hero(7)] {
+        outbox.push(set(1, choice));
+    }
+    for choice in [
+        SetupChoice::Bonus(SetupBonus::Gold),
+        SetupChoice::Bonus(SetupBonus::Artifact),
+        SetupChoice::Handicap(1),
+        SetupChoice::Handicap(2),
+    ] {
+        outbox.push(set(1, choice));
+    }
+    outbox.push(set(2, SetupChoice::Handicap(0)));
+    let asked = [
+        (1, town(3)),
+        (1, hero(7)),
+        (1, SetupChoice::Bonus(SetupBonus::Artifact)),
+        (1, SetupChoice::Handicap(2)),
+        (2, SetupChoice::Handicap(0)),
+    ];
+    let asked = asked.map(|(colour, choice)| Request::Set { colour, choice });
+    assert_eq!(open(&outbox), asked);
 }

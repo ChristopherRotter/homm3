@@ -520,11 +520,15 @@ missing to the rules without a word); it needs no installation.
 
 **The player's folder** (E28 M1 T1; `h3_battle_client::folder`) holds what is the player's and
 outlives the program: `settings.toml`, `keys.toml`, `scores.toml`, `accounts.txt`, `pins.txt`,
-`games/`, `install.txt`. The system names it (`h3_sdl::user_folder`, without a window too):
+`seats.toml` (always beside `pins.txt`), `games/`, `install.txt`. The system names it (`h3_sdl::user_folder`, without a window too):
 `%APPDATA%\homm3` on Windows, by SDL; `$XDG_DATA_HOME/homm3` or `~/.local/share/homm3` on Linux, by
 the specification SDL follows but for an empty or relative variable, which counts as unset. When it
 cannot be made the program says so and stops: the working directory never stands in for it, since it
 may be the unpacked package, which an update deletes.
+
+`settings.toml` keeps the network play's two values in its `[network]` table (E24 M8): `server`, the
+address TCP/IP dials (written by hand, `--server` before it), and `name`, the player's name of the
+Multiplayer dialog, written where the dialog takes one.
 
 - **A file in the working directory wins**, for each name by itself: if `./settings.toml` exists it
   is read *and written*, and the folder's is neither; if it does not, the folder's is read and
@@ -541,7 +545,8 @@ may be the unpacked package, which an update deletes.
   be listed, or a place changed by another program just as it writes. A hard link to an
   installation's file looks like any file: a file that is there is replaced by a new one, never
   written into, unless a symbolic link leads to that hard link.
-- `accounts.txt` is a secret: on Unix it and the folder are the owner's alone (0600, 0700).
+- `accounts.txt` and `seats.toml` (the tokens of the seats held on servers) are secrets: on Unix they
+  and the folder are the owner's alone (0600, 0700).
 - `$H3_PLAYER_DIR` names another folder: the gates and the capture harness set it, so that they
   never read the settings of whoever runs them; a `cargo test` by hand without it takes
   `target/player`. A replay (`h3-client shell --steps`, a script)
@@ -556,6 +561,14 @@ install <folder>` says it at any time, `h3-client install` tells the one in use 
 installation when `Heroes3.exe` is there and the four LOD archives read; one named by the option or
 the variable that is none is an error that says which of the two named it, never passed over. The
 viewers take the same one but do not ask.
+
+**On a server** (E24 M8 T7c to T8b): New Game, Multiplayer, TCP/IP lists, hosts and joins whole
+games on the server that `settings.toml` names (`[network]`, `server = "wss://h3.example.org"`; without a
+scheme `ws://` and port 7878), else the one Search is told; `--server` goes before both. It is the
+address the server calls itself by (`public_url`), or the client refuses it. A game begun is taken up
+again with `h3-client shell --window --online "<address> --game <n> --player <n>"`, by the token in
+`seats.toml`. Online, accounts and ladders are E28's; battles by themselves need `h3-view`. What the
+packages' texts promise of this, `packaging/tests/test_release.py` holds.
 
 **`h3://` links:** `h3-client register-link` has the system start `h3-client open "<link>"` for
 them, for the current user only: a desktop entry in `$XDG_DATA_HOME/applications` made the scheme's
