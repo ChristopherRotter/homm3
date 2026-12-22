@@ -6,7 +6,7 @@
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- \
 //!     [--seeds 1] [--players 2] [--every 1] [--from 0] [--variants original,input,hybrid,warm] \
 //!     [--work 1.0] [--tries 1] [--tune border=6,hot=0.03] [--templates] [--whole]
-//!     [--mixed] [--wet]
+//!     [--mixed] [--wet] [--rows]
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --svg DIR --case 100 ...
 //! ```
 //!
@@ -19,7 +19,8 @@
 //! templates whose zones differ in base size, `--wet` to the maps with water. `--svg` draws one case, a
 //! file per variant. `hybrid+repair` is a variant with increment 3's borders ([`borders`]), any of
 //! their names after a `+`; what they tune takes a `b.` (`--tune b.contact=8`), what `aimed` tunes
-//! an `a.`. A variant's draws hang on the case alone, so a run repeats.
+//! an `a.`. `--rows` writes a line per map to the standard error as soon as it is done, so a long run
+//! that is stopped keeps what it had. A variant's draws hang on the case alone, so a run repeats.
 // An adapter's tool: threads and the wall-clock time, reported, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
@@ -384,6 +385,39 @@ struct Sea {
     factor: f64,
 }
 
+/// A map's line of `--rows`, by tabs: the case, its settings, the variant, the cost, the objectives in
+/// per cent, the sea's share and target, the borders' work and strays, the whole map's towns, mines and
+/// objects, the look by level; or why it was refused.
+fn line(
+    (k, case): (usize, &Case),
+    variant: &str,
+    out: &Result<Outcome, String>,
+    sea: f64,
+) -> String {
+    let mut all = vec![
+        k.to_string(),
+        case.template.to_string(),
+        format!("{},{},{}", case.size, case.levels, case.water),
+        variant.to_owned(),
+    ];
+    match out {
+        Ok(o) => {
+            all.push(format!("{:.3}", cost(&o.layout, sea)));
+            all.extend(o.layout.measured.iter().map(|m| match m.of {
+                0 => "-".to_owned(),
+                _ => format!("{:.2}", f64::from(m.score()) / 100.0),
+            }));
+            all.push(format!("{:.4} {:.4}", o.sea.share, o.sea.target));
+            all.push(format!("{:?} {}", o.work, o.strays));
+            let whole = o.whole.map(|w| [w.towns, w.mines, w.objects]);
+            all.push(format!("{whole:?}"));
+            all.push(format!("{:?}", o.look));
+        }
+        Err(why) => all.push(format!("refused: {why}")),
+    }
+    all.join("\t")
+}
+
 /// The means of a group of maps.
 #[derive(Default, Clone)]
 struct Tally {
@@ -548,6 +582,7 @@ struct Args {
     templates: bool,
     mixed: bool,
     wet: bool,
+    rows: bool,
     svg: Option<(String, usize)>,
 }
 
@@ -571,6 +606,7 @@ fn args() -> Option<Args> {
         templates: false,
         mixed: false,
         wet: false,
+        rows: false,
         svg: None,
     };
     let (mut dir, mut case) = (None, None);
@@ -582,6 +618,10 @@ fn args() -> Option<Args> {
         }
         if arg == "--mixed" {
             out.mixed = true;
+            continue;
+        }
+        if arg == "--rows" {
+            out.rows = true;
             continue;
         }
         if arg == "--wet" {
@@ -733,10 +773,16 @@ fn main() -> ExitCode {
     let mut waters: BTreeMap<(usize, usize, usize), Tally> = BTreeMap::new();
     let mut templates: BTreeMap<(usize, usize), Tally> = BTreeMap::new();
     let mut refused: BTreeMap<(usize, String), Vec<usize>> = BTreeMap::new();
-    let outcomes = shared_out(&taken, |(_, case)| {
+    let outcomes = shared_out(&taken, |(k, case)| {
         let laid = Laid::default();
         (args.variants.iter())
-            .map(|(_, v)| run(&core, &part, case, *v, args.plan, None, &laid))
+            .map(|(name, v)| {
+                let out = run(&core, &part, case, *v, args.plan, None, &laid);
+                if args.rows {
+                    eprintln!("{}", line((*k, case), name, &out, args.plan.tuning.sea));
+                }
+                out
+            })
             .collect::<Vec<_>>()
     });
     for ((k, case), row) in taken.iter().zip(outcomes) {
