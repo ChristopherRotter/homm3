@@ -2538,7 +2538,8 @@ held; the pointer then not parked) and `rrelease`, `type` text (the split dialog
 `key` (`enter`, `escape`, `backspace`) and `step` the hero by an arrow key (after the OK: the
 clock run until the army dialog opens again, or 3 s, then frozen again: walked off the mine and
 on again). A spot names the topmost box's items too (`ok` any box's OK, `dismiss`, `yes`, `no`,
-`cancel`, `source`, `target`, the split bar's `left` and `right`). A window over the dialog (the
+`cancel`, `source`, `target`, the split bar's `left` and `right`; since T6h the creature dialog's
+`morale` and `luck`, whose descriptions an `rpress` holds over it). A window over the dialog (the
 creature dialog at (119, 20), its question, the split dialog, the held creature dialog) is
 compared inside its box too: ours lists its boxes (the dialog's first, which must be the
 original's (125, 102, 549, 392), the last the original's topmost), the creature dialog's picture
@@ -2681,7 +2682,8 @@ frame, `take:<r>` a right one (screen 2's entry k's), `player:<k>` a recipient's
 positions, 18 to 22 the backpack's), `to-artifacts`, `to-sale`, `backpack-left`, `backpack-right`,
 `bar-left` and `bar-right` the bar's arrows 8 in from its ends, or `x,y` from the window's corner;
 `release`, `rrelease`; `key` `enter`, `escape`, `left` or `right`), the frozen clock stepped after
-each; `told = true` an entry whose last box is screen 3's GENRLTXT 22 OK box over the window. **A parked
+each; `told = true` an entry whose last box is screen 3's GENRLTXT 22 OK box over the window, or since
+T6h the question of a purchase that completes a combination (`ok` its yes, `cancel` its no). **A parked
 pointer empties the status line** (off the window the hint is none's): a hover's recording keeps
 its pointer (`pointer = "keep"`). **A right press on screen 4's slot holds the creature dialog**
 while the button is (the recording's last box the dialog's: the market is then no topmost
@@ -2845,7 +2847,8 @@ button), `rpress:<x>,<y>` (the right button held to the capture: last alone), `r
 is waited for (3 s; none: the press shows nothing) and the boxes are kept as a stack (the
 screen's, then a box, the creature dialog at (119, 20) or a portrait's hero screen at (64, 7)),
 compared with ours' in order. The pointer is parked after the inputs unless kept or held by a
-right press: a held box hides the cursor, so nothing is masked then, but a right press that shows
+right press (since T6h over the modal creature dialog too: its description, the third box): a
+held box hides the cursor, so nothing is masked then, but a right press that shows
 nothing keeps it where it is (`pointer = "keep"` masks it there, `rpress-quests`). Ours gives a
 portrait's hero screen the inputs after its press until it closes (the hero screen's own
 handling), then lays the meeting out again and moves the mouse over it at the pointer's place.

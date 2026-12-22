@@ -69,7 +69,7 @@ use h3_protocol::wire::game::{
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, LEFT, RETURN, RIGHT, Scan};
 use h3_ui::market::{self as ui, Hints, Lot, Market, MarketLayout, Place, Screen, Stack, Texts};
-use h3_ui::message::{self, Key, MessageBox, Outcome};
+use h3_ui::message::{self, Key, MessageBox, NO, Outcome, YES};
 use h3_ui::text::{Args, Catalogue};
 
 use crate::creature::{At, Whose};
@@ -631,6 +631,10 @@ pub enum Answer {
     /// An OK box of this text over the window, modal (screen 3's war machine or book: GENRLTXT
     /// 22): the host lays it out (centred) and gives it back ([`Open::tell`]).
     Told(String),
+    /// A purchase's combination question over the window ([`Open::tell`]'s yes/no box, E24 M6
+    /// T6h, design-m6 §6.48) answered: whether by its yes. The window shows the purchase only
+    /// now: the host gives it the engine's view ([`Open::after`]).
+    Asked(bool),
 }
 
 /// What a right press holds over the window ([`Open::right_press`]), the host's to lay out and
@@ -991,14 +995,19 @@ impl Open {
         }
     }
 
-    /// What `outcome` of the OK box over the window did: closed, the box dropped.
+    /// What `outcome` of the box over the window did: closed, the box dropped (a yes/no box's
+    /// answer given).
     fn boxed(&mut self, outcome: Outcome) -> Answer {
         match outcome {
             Outcome::Nothing => Answer::Nothing,
             Outcome::Changed => Answer::Changed,
-            Outcome::Closed(_) => {
+            Outcome::Closed(id) => {
                 self.told = None;
-                Answer::Changed
+                match id {
+                    YES => Answer::Asked(true),
+                    NO => Answer::Asked(false),
+                    _ => Answer::Changed,
+                }
             }
         }
     }
@@ -1119,7 +1128,8 @@ impl Open {
     }
 
     /// The OK box `told` over the window ([`Answer::Told`], laid out by the host: centred, in the
-    /// viewing player's colours), modal until its OK closes it.
+    /// viewing player's colours), modal until its OK closes it; since E24 M6 T6h a purchase's
+    /// combination question ([`Answer::Asked`]).
     pub fn tell(&mut self, told: MessageBox) {
         self.told = Some(message::Open::new(told));
     }

@@ -1002,12 +1002,24 @@ fn a_war_machine_s_box_is_over_the_window_until_its_ok() {
     assert_eq!(open.release(), Answer::Changed);
     assert!(!open.tells());
     // By Enter: down, then its release closes it; Escape nothing (an OK box).
-    open.tell(told);
+    open.tell(told.clone());
     assert_eq!(open.key(Scan::plain(ESCAPE), "escape"), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "return"), Answer::Changed);
     assert_eq!(open.key_up("return"), Answer::Changed);
     assert!(!open.tells());
     assert_eq!(open.window.given(), None);
+    // E24 M6 T6h (design §6.48): a purchase's combination question answers yes or no.
+    for (id, yes) in [(message::YES, true), (message::NO, false)] {
+        let mut asked = told.clone();
+        let Item::Button(button) = &mut asked.dialog.items[0] else {
+            panic!("a button");
+        };
+        button.id = id;
+        open.tell(asked);
+        assert_eq!(open.press(ok), Answer::Changed);
+        assert_eq!(open.release(), Answer::Asked(yes));
+        assert!(!open.tells());
+    }
 }
 
 #[test]

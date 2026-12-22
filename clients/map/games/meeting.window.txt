@@ -11,7 +11,8 @@
 # Knight's army as the meeting left it. Points at scale 1: the Ranger a tile east of the view's
 # middle (336, 280); the meeting the whole screen: the left army's slot i at (85 + 36 i, 147), the
 # right's at (503 + 36 i, 147), the heads (196, 202) and (628, 202), the left portrait (286, 45),
-# the OK (764, 582); the hero screen's Exit (700, 541).
+# the OK (764, 582); the hero screen's Exit (700, 541). The creature dialog opens at (119, 20): its
+# luck's picture (217, 228).
 
 # the cover's box ("Red's turn.")
 wait 3
@@ -23,6 +24,20 @@ wait 1
 click 336 280
 wait 3
 shot meeting
+# the Knight's Pikemen's creature dialog (the slot twice; since T6h): the right button held on its
+# luck (its description over both), let go, the dialog closed by Enter
+click 85 147
+wait 1
+click 85 147
+wait 1.5
+rdown 217 228
+wait 1
+shot described
+rup
+wait 1
+shot released
+key Return
+wait 1
 # the Knight's Pikemen selected, then moved into the Ranger's empty fourth slot
 click 85 147
 wait 1

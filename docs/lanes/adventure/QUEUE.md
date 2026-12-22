@@ -8,6 +8,15 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **a difference
+  from the original for you to weigh; nothing changed in your crates**): in SoD the original's
+  **computer heroes build a completed combination at once at every gift with the question's flag**
+  (`hero_give_artifact` 0x4E3070: a hero whose player is a computer and whose equipped part
+  completes a combination gets `hero_build_combination` 0x4DBF30, every time, the player's asked
+  bit not tested): pickups, guarded artifacts, banks, rewards, a beaten hero's spoils, the
+  computer's own purchases (the callers: design-m6 §6.48). The engine never does: a gain assembles
+  nothing (`E08-rewards.md` §8.3), and only `Manage::Assemble` builds.
+
 - 2026-12-22 (`map-client-sub2`, found by E24 M7 R6's scoped verify; **a latent gap of `h3-map`'s
   oracle, to fix**): `every_step_keeps_the_commands_invariants` (`tests/play.rs`, the hire's
   `held(rest)`) failed on a new random seed: a dwelling's purchase of creature #144, which closes

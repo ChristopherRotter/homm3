@@ -983,7 +983,7 @@ pub(crate) enum Done {
 impl Over {
     /// `input` given to the window (its hover remembering in `memory`): the mouse's moves its
     /// hover, a click its press then its release, Enter and Escape its keys; a right button
-    /// nothing (its held descriptions: `MCL-STUB-101`'s case).
+    /// nothing (its held descriptions: `MCL-STUB-126`'s case).
     pub fn step(&mut self, memory: &mut Memory, input: Input) -> Done {
         // A click moves the mouse there first (its hover, the cursor it sets).
         if let Input::Click(point) = input {
