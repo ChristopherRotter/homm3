@@ -349,11 +349,15 @@ fn the_sea_is_held_against_its_target() {
     // Half of the target and twice it are as far off.
     assert_eq!(at_sea(&[&fifth], 4_000), (5_000, 10_000, 5_000));
     assert_eq!(at_sea(&[&fifth], 1_000), (5_000, 10_000, 5_000));
-    // No water at all is the worst, with a target of nothing right, and any water then the worst.
+    // No water at all is the worst.
     let dry = ["00", ".0"];
     assert_eq!(at_sea(&[&dry], 2_000).2, WORST);
-    assert_eq!(at_sea(&[&dry], 0).2, 0);
-    assert_eq!(at_sea(&[&fifth], 0).2, WORST);
+    // Meant dry, the water's part of a fifth of the level: 1 cell of 25, then 5, then all.
+    let pond = ["00000", "00~00", "00000", "00000", "00000"];
+    assert_eq!(at_sea(&[&dry], 0), (0, 10_000, 0));
+    assert_eq!(at_sea(&[&pond], 0), (2_000, 10_000, 2_000));
+    assert_eq!(at_sea(&[&fifth], 0), (10_000, 10_000, WORST));
+    assert_eq!(at_sea(&[&["~~~~~"; 5]], 0).2, WORST);
     // Level 0 alone counts.
     assert_eq!(at_sea(&[&fifth, &["~~~~~"; 5]], 2_000).2, 0);
     // No target (no water): nothing to measure.

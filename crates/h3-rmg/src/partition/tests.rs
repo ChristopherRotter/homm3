@@ -587,7 +587,7 @@ fn the_models_points_are_step_2s_by_the_flag() {
         );
         // The factor that makes the sizes these.
         let factor = (size * UNIT * UNIT + problem.radius[0] / 2) / problem.radius[0];
-        assert_eq!(problem.size(0, factor), size);
+        assert_eq!(problem.size(0, 0, factor), size);
         let layout = Layout {
             at: at.iter().map(|p| p.map(|v| v * UNIT)).collect(),
             level: vec![0; 3],
@@ -597,4 +597,53 @@ fn the_models_points_are_step_2s_by_the_flag() {
         assert_eq!(sites, w.gens.len(), "{size} {flags}");
         assert_eq!(sites == 3, flags);
     }
+}
+
+// covers: RMG-ZON-010, RMG-ZON-011
+/// The sizes of a map meant dry leave step 2 no point to keep, so no water zone, wherever the zones
+/// stand: always where it compares with the bases, nearly always by its strict comparison (a small
+/// zone far from the great ones may keep one).
+#[test]
+fn a_dry_maps_sizes_leave_no_water_zone() {
+    use crate::placement::PlacementInput;
+    use crate::placement::problem::{Problem, UNIT};
+    let t = round_tables();
+    let bases = [10, 14, 20, 27, 8, 20];
+    let mut rng = h3_kernel::Rng::from_seed(23);
+    let mut wet = [0; 2];
+    for (flags, side) in (0..200).map(|k| (k % 2 == 0, [36, 72, 108][k / 2 % 3])) {
+        let mut w = World::new(side);
+        for &base in &bases {
+            let at = [0, 1].map(|_| 3 + rng.below(side as u32 - 6) as i32);
+            w.zone(base, 1, at);
+        }
+        let zones = w.zones.clone();
+        let map = PlacementInput {
+            zones: &zones,
+            connections: &[],
+            town_types: &[-1; 6],
+            side,
+            levels: 1,
+            water: Water::Normal,
+            partition_units: flags,
+        };
+        let problem = Problem::new(&map, Some(0));
+        for (k, g) in w.gens.iter_mut().enumerate() {
+            g.size = problem.size(k, 0, UNIT);
+        }
+        let mut log = Log::default();
+        let mut stream = Stream::new(1, &mut log);
+        let drawn = partition(
+            &mut stream,
+            &input(&t, Water::Normal, flags),
+            &mut w.zones,
+            &mut w.connections,
+            &mut w.gens,
+            &mut w.cells,
+        );
+        drawn.expect("drawn");
+        wet[usize::from(!flags)] += usize::from(w.gens.len() > bases.len());
+    }
+    assert_eq!(wet[0], 0);
+    assert!(wet[1] < 10, "{wet:?}");
 }

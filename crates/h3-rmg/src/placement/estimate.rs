@@ -6,6 +6,7 @@ use super::cut::{ONE, Shape};
 use super::problem::Problem;
 use crate::objective::{LayoutObjective, WORST};
 use crate::objectives::{AIMS, Objectives};
+use crate::sea::DRY_WORST;
 
 /// A connection between two zones.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -81,6 +82,18 @@ fn error(a: i64, b: i64) -> i64 {
     }
 }
 
+/// The error of a share of water, of [`ONE`], against its target, as `h3_rmg::LayoutMeasure` has
+/// it.
+// rule: RMG-AIM-012
+fn sea(water: i64, target: u16) -> i64 {
+    let whole = i64::from(WORST);
+    match target {
+        // Up to 2^32 × 10 000.
+        0 => (water * whole / i64::from(DRY_WORST)).min(ONE),
+        _ => error(water, i64::from(target) * ONE / whole),
+    }
+}
+
 impl Estimate {
     /// The objectives of a layout whose zones stand on `level`, have the `shapes` and meet as
     /// `meetings` say, on such `ground`.
@@ -139,8 +152,7 @@ impl Estimate {
                 _ => error(lands[0], lands[1]),
             }),
             no_zone: ground.no_zone,
-            sea: (problem.sea)
-                .map(|target| error(ground.water, i64::from(target) * ONE / i64::from(WORST))),
+            sea: problem.sea.map(|target| sea(ground.water, target)),
             risk: risk / n,
         }
     }

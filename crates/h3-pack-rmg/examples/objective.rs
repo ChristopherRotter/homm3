@@ -6,18 +6,24 @@
 //! ```text
 //! cargo run --release -p h3-pack-rmg --example objective -- --players 2 --seeds 8 \
 //!     [--every 1] [--profile base:faithful] [--preset sod:default] [--presets FILE] [--work 1] [--tries N] [--whole] \
-//!     [--only original|objective] [--baseline docs/rules/surveys/E30-baseline.md]
+//!     [--only original|objective] [--water none|normal|islands] [--rows] [--baseline docs/rules/surveys/E30-baseline.md]
 //! ```
 //!
 //! `--every` takes each so-many-th case; the cases are those of `base:faithful`, whatever the
-//! `--profile`; `--presets` reads the preset from another file of the
+//! `--profile`, `--water` those of one water, before `--every` counts; `--presets` reads the preset from another file of the
 //! packs' format, so that values can be tried without a build; `--work` scales the preset's work, `--tries` replaces its
 //! tries. It prints the cost and each objective's mean score in per cent (over the maps with
 //! something to measure) by all, by size, by water and by template, a template marked where the
-//! objective generator's cost is not under the original's, then exit (c)'s verdict. With `--whole`
+//! objective generator's cost is not under the original's; how much sea the maps with water got, by
+//! what they were meant to have, and the cost without the sea; then exit (c)'s verdict. The original's
+//! layouts are measured against its own mean seas ([`SEA_TARGETS`], the baseline's), the objective
+//! generator's against what each was meant to have, so the two compare by the cost without the sea. With `--whole`
 //! the maps are made to the end: the runs a later step refuses, and the towns, mines and objects
 //! placed. A layout counts in the scores though a later step refuses its map, so the original's
-//! rows stay the baseline's: `--baseline` looks each of them up in that file (it holds the runs of
+//! rows stay the baseline's. `--rows` prints a line per map to the standard error: the case, the
+//! generator, level 0's share of water and the target it was meant to have, the zones' sizes over their
+//! bases, the most on level 0 and what the map's size alone gives, the cost with and without the sea.
+//! `--baseline` looks each of them up in that file (it holds the runs of
 //! `--players 2 --seeds 8`).
 //!
 //! The cases depend on their index alone, so a run repeats; the threads only share them out.
@@ -31,12 +37,13 @@ use h3_content::Ruleset;
 use h3_pack_rmg::{DEFAULT_PRESET, ORIGINAL_PACKS, ORIGINAL_PRESETS, compile_with_core, presets};
 use h3_rmg::{
     COST_WHOLE, GenerateError, Generator, LayoutMeasure, LayoutObjective, LayoutReport, Objectives,
-    Preset, RmgRuleset, Settings, StepState, Template, Trace, generate,
+    Placement, Preset, Probe, RmgRuleset, SEA_TARGETS, Settings, StepState, Template, Trace,
+    generate, sea_target,
 };
 
 mod cases;
 
-use cases::{Case, SIZES, WATERS, cases, shared_out};
+use cases::{Case, SIZES, WATER_LAND, WATERS, cases, shared_out, water};
 
 const AIMS: usize = LayoutObjective::ALL.len();
 /// The generators compared, in the rows' order.
@@ -54,8 +61,11 @@ struct Args {
     work: f64,
     tries: Option<u8>,
     whole: bool,
+    rows: bool,
     /// Which of [`GENERATORS`] run.
     run: [bool; 2],
+    /// The one water whose cases run.
+    water: Option<usize>,
     baseline: Option<String>,
 }
 
@@ -70,11 +80,17 @@ fn args() -> Option<Args> {
         work: 1.0,
         tries: None,
         whole: false,
+        rows: false,
         run: [true; 2],
+        water: None,
         baseline: None,
     };
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
+        if arg == "--rows" {
+            out.rows = true;
+            continue;
+        }
         if arg == "--whole" {
             out.whole = true;
             continue;
@@ -93,6 +109,7 @@ fn args() -> Option<Args> {
                 out.run = GENERATORS.map(|g| g == value);
                 out.run.contains(&true).then_some(())?;
             }
+            "--water" => out.water = Some(WATERS.iter().position(|w| w.1 == value)?),
             "--baseline" => out.baseline = Some(value),
             _ => return None,
         }
@@ -105,13 +122,51 @@ fn args() -> Option<Args> {
 struct Census {
     original: bool,
     whole: bool,
+    /// The sea the original's layout is measured against.
     sea: Option<u16>,
+    /// Per try begun what its map's sea came to; the original's is the first.
+    shares: Vec<Sea>,
     made: Option<Made>,
+}
+
+/// A map's sea: level 0's share of water, and what decides it, the zones' sizes over their bases, the
+/// most on level 0, then what the map's size gives them all at the factor 1.
+#[derive(Clone, Copy, Default)]
+struct Sea {
+    share: f64,
+    ratio: [f64; 2],
+}
+
+impl Sea {
+    fn new(state: &StepState<'_>) -> Self {
+        let (w, h, levels) = state.cells.size();
+        let area = f64::from(w * h * levels) / std::f64::consts::PI;
+        let (mut most, mut sum) = (0.0_f64, 0.0);
+        // Step 2's water zones are none of the template's.
+        for g in state
+            .zones
+            .iter()
+            .filter(|g| g.terrain != WATER_LAND as i32)
+        {
+            let base = f64::from(state.template.zones[g.zone].base_size.max(1));
+            sum += base * base;
+            if g.position[2] == 0 {
+                most = most.max(f64::from(g.size) / base);
+            }
+        }
+        Self {
+            share: water(state),
+            ratio: [most, (area / sum).sqrt()],
+        }
+    }
 }
 
 /// A map's layout and what was said of it.
 struct Made {
     layout: LayoutMeasure,
+    sea: Sea,
+    /// The sea it was meant to have.
+    meant: Option<u16>,
     lost: u8,
     missed: bool,
     /// What a step after the sixth refused.
@@ -121,9 +176,11 @@ struct Made {
 }
 
 impl Made {
-    fn new(layout: LayoutMeasure) -> Self {
+    fn new(layout: LayoutMeasure, sea: Sea, meant: Option<u16>) -> Self {
         Self {
             layout,
+            sea,
+            meant,
             lost: 0,
             missed: false,
             refused: None,
@@ -136,16 +193,28 @@ impl Trace for Census {
     fn draw(&mut self, _site: u32, _value: u32) {}
 
     fn step_end(&mut self, step: u8, state: StepState<'_>) {
-        if step == 6 && self.original {
-            self.made = LayoutMeasure::new(&state, self.sea).map(Made::new);
+        if step != 6 {
+            return;
+        }
+        let sea = Sea::new(&state);
+        if self.original {
+            let made = |layout| Made::new(layout, sea, self.sea);
+            self.made = LayoutMeasure::new(&state, self.sea).map(made);
+        } else if let Some(last) = self.shares.last_mut() {
+            *last = sea;
         }
     }
 
+    fn try_begins(&mut self, _number: u8, _layout: &[Placement], _probe: &mut dyn Probe) {
+        self.shares.push(Sea::default());
+    }
+
     fn try_kept(&mut self, report: &LayoutReport) {
+        let sea = self.shares[usize::from(report.number)];
         self.made = Some(Made {
             lost: report.lost,
             missed: !report.missed.is_empty(),
-            ..Made::new(report.layout.clone())
+            ..Made::new(report.layout.clone(), sea, report.sea)
         });
     }
 
@@ -168,7 +237,8 @@ fn make(
     let mut trace = Census {
         original,
         whole,
-        sea: objectives.sea_target(settings.water),
+        sea: sea_target(settings.water, SEA_TARGETS),
+        shares: Vec::new(),
         made: None,
     };
     let settings = Settings {
@@ -200,12 +270,40 @@ fn make(
     }
 }
 
+/// A map's cost in per cent, and with the sea left out.
+fn costs(made: &Made, objectives: &Objectives) -> [f64; 2] {
+    let mut others = *objectives;
+    others.weights[LayoutObjective::Sea as usize] = 0;
+    [objectives, &others].map(|o| 100.0 * f64::from(o.cost(&made.layout)) / f64::from(COST_WHOLE))
+}
+
+/// A line of `--rows`.
+fn row(case: &Case, made: &Made, objectives: &Objectives, generator: &str) {
+    let [cost, dry] = costs(made, objectives);
+    eprintln!(
+        "{} {} {} {} {} {generator} {:.4} {} {:.3} {:.3} {cost:.3} {dry:.3}",
+        case.template,
+        case.size,
+        case.levels,
+        case.water,
+        case.seed,
+        made.sea.share,
+        made.meant.map_or(-1.0, |m| f64::from(m) / 1e4),
+        made.sea.ratio[0],
+        made.sea.ratio[1],
+    );
+}
+
 /// The means of a group of maps by one generator.
 #[derive(Default, Clone)]
 struct Tally {
     maps: u32,
     refused: u32,
     cost: f64,
+    /// The cost with the sea left out.
+    dry_cost: f64,
+    /// Level 0's shares of water, in per cent.
+    shares: Vec<f64>,
     lost: u32,
     missed: u32,
     sums: [f64; AIMS],
@@ -228,7 +326,10 @@ impl Tally {
             return;
         };
         self.maps += 1;
-        self.cost += 100.0 * f64::from(objectives.cost(&made.layout)) / f64::from(COST_WHOLE);
+        let [cost, dry] = costs(made, objectives);
+        self.cost += cost;
+        self.dry_cost += dry;
+        self.shares.push(100.0 * made.sea.share);
         self.lost += u32::from(made.lost);
         self.missed += u32::from(made.missed);
         for (k, m) in made.layout.measured.iter().enumerate() {
@@ -278,6 +379,49 @@ type Pair = [Tally; 2];
 /// Whether the objective generator's cost is under the original's, where both made maps.
 fn beaten([original, objective]: &Pair) -> bool {
     objective.maps > 0 && original.maps > 0 && objective.cost() < original.cost()
+}
+
+/// How much sea the maps of a group got.
+fn seas(rows: &BTreeMap<(usize, usize, Option<u16>), Pair>, run: [bool; 2]) {
+    println!(
+        "\n| water, levels, meant to have | generator | maps | under 1 % | 1 to 15 % | 15 to 30 % | \
+         over 30 % | mean % | off the target | cost | cost without the sea |\n|---|---|{}",
+        "---:|".repeat(9)
+    );
+    for (&(water, levels, meant), pair) in rows {
+        let meant = match meant {
+            None => "either".to_owned(),
+            Some(0) => "none".to_owned(),
+            Some(target) => format!("{} %", f64::from(target) / 100.0),
+        };
+        for (name, t) in GENERATORS
+            .iter()
+            .zip(pair)
+            .enumerate()
+            .filter(|(k, (_, t))| run[*k] && t.maps > 0)
+            .map(|(_, row)| row)
+        {
+            let maps = f64::from(t.maps);
+            let part = |from: f64, to: f64| {
+                let n = t.shares.iter().filter(|&&s| s >= from && s < to).count();
+                format!("{n} ({:.0} %)", 100.0 * n as f64 / maps)
+            };
+            println!(
+                "| {}, {}, {meant} | {name} | {} | {} | {} | {} | {} | {:.1} | {:.1} | {:.1} | {:.1} |",
+                WATERS[water].1,
+                levels + 1,
+                t.maps,
+                part(0.0, 1.0),
+                part(1.0, 15.0),
+                part(15.0, 30.0),
+                part(30.0, 101.0),
+                t.shares.iter().sum::<f64>() / maps,
+                t.mean(LayoutObjective::Sea),
+                t.cost(),
+                t.dry_cost / maps,
+            );
+        }
+    }
 }
 
 struct Report {
@@ -439,7 +583,9 @@ fn main() -> ExitCode {
         o
     };
     let all_cases = cases(&part, args.seeds, args.players);
-    let taken: Vec<Case> = all_cases.into_iter().step_by(args.every).collect();
+    let of_water = |c: &Case| args.water.is_none_or(|w| w == c.water);
+    let taken = all_cases.into_iter().filter(of_water);
+    let taken: Vec<Case> = taken.step_by(args.every).collect();
     let made = shared_out(&taken, |case| {
         let o = objectives(preset, case);
         [0, 1].map(|k| args.run[k].then(|| make(&core, &part, case, o, k == 0, args.whole)))
@@ -449,6 +595,8 @@ fn main() -> ExitCode {
     let mut waters: BTreeMap<(usize, usize), Pair> = BTreeMap::new();
     let mut templates: BTreeMap<usize, Pair> = BTreeMap::new();
     let mut halves: [BTreeMap<usize, Pair>; 2] = Default::default();
+    // By water, levels and what the map was meant to have (none: all of them).
+    let mut meant: BTreeMap<(usize, usize, Option<u16>), Pair> = BTreeMap::new();
     let mut refused: BTreeMap<(usize, String), u32> = BTreeMap::new();
     for (case, pair) in taken.iter().zip(&made) {
         let o = objectives(preset, case);
@@ -465,6 +613,18 @@ fn main() -> ExitCode {
                 if let Some(made) = made {
                     tally.add(made, &o);
                 }
+            }
+        }
+        for (k, made) in pair.iter().enumerate().filter(|_| case.water > 0) {
+            let Some(made) = made else { continue };
+            if let (Ok(made), true) = (made, args.rows) {
+                row(case, made, &o, GENERATORS[k]);
+            }
+            let target = made.as_ref().ok().and_then(|m| m.meant);
+            let group = |meant| (case.water, case.levels, meant);
+            meant.entry(group(None)).or_default()[k].add(made, &o);
+            if k == 1 && target.is_some() {
+                meant.entry(group(target)).or_default()[k].add(made, &o);
             }
         }
         for (k, made) in pair.iter().enumerate() {
@@ -505,6 +665,9 @@ fn main() -> ExitCode {
         .iter()
         .map(|(k, p)| (format!("{}, {}", WATERS[k.0].1, k.1 + 1), p));
     report.table("water, levels", rows, true);
+    if !meant.is_empty() {
+        seas(&meant, args.run);
+    }
     for (half, first) in (halves.iter()).zip(["template, no water and normal", "template, islands"])
     {
         let rows = half.iter().map(|(&k, p)| (names[k].clone(), p));

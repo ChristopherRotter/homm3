@@ -8,7 +8,9 @@
 //! [[preset]]
 //! key = "sod:default"                     # pack:name, the pack's own
 //! tries = 1                               # whole layouts measured after step 6, 1 to 16
-//! sea = { normal = 2000, islands = 5000 } # level 0's share of water, in ten-thousandths
+//! # Level 0's share of water, in ten-thousandths: with normal water that of the maps that are meant
+//! # to have a sea, by a chance in ten-thousandths, the others meant dry; with islands.
+//! sea = { chance = 6000, normal = 4500, islands = 5000 }
 //!
 //! [preset.work]                           # the whole run's site pairs, on one level and on two
 //! small = [1_500_000, 2_500_000]
@@ -64,6 +66,7 @@ struct PresetDto {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SeaDto {
+    chance: u16,
     normal: u16,
     islands: u16,
 }
@@ -109,6 +112,7 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         weights,
         bounds,
         sea: [p.sea.normal, p.sea.islands],
+        sea_chance: p.sea.chance,
         work: [
             p.work.small,
             p.work.medium,

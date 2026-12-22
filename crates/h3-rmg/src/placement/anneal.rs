@@ -7,7 +7,7 @@ use super::chance::{Falling, accepts, happens, jump, step};
 use super::cut::ONE;
 use super::estimate::{Aims, Worth};
 use super::model::Model;
-use super::problem::{Layout, Problem, UNIT};
+use super::problem::{FACTORS, Layout, Problem, UNIT};
 
 /// The temperature, in the cost's unit: from 1/370 to 1/11 000 (the lab's 0.03 and 0.001 of a sum
 /// of weights of 11).
@@ -24,8 +24,6 @@ const SCALES: u32 = 26;
 const COUNTED: u32 = 179;
 /// How far beside the middle a zone comes to stand at most, in map sides: 3 twentieths.
 const BESIDE: [i32; 2] = [3, 20];
-/// The sizes' factor's least and greatest value.
-pub const FACTORS: [i32; 2] = [UNIT / 4, UNIT * 5 / 4];
 /// The greatest step at the end, and what the square of the work left adds, of [`ONE`]: a zone's in
 /// map sides, the factor's.
 const NUDGE: [i64; 2] = [ONE / 50, ONE / 5];
@@ -114,9 +112,9 @@ fn change(layout: &mut Layout, problem: &Problem, left: i64, rng: &mut Rng) {
         layout.level[a] ^= 1;
     } else if climbs || jumps {
         layout.at[a] = among_neighbours(layout, problem, a, rng);
-    } else if scales && problem.sea.is_some() {
+    } else if scales && problem.scales() {
         let most = (reach(SCALE, left) * i64::from(UNIT)) >> ONE.ilog2();
-        scale(layout, most as i32, rng);
+        scale(layout, problem, most as i32, rng);
     } else {
         let most = (reach(NUDGE, left) * i64::from(problem.side)) >> ONE.ilog2();
         nudge(layout, a, most as i32, rng);
@@ -158,8 +156,9 @@ pub fn nudge(layout: &mut Layout, a: usize, most: i32, rng: &mut Rng) {
 }
 
 /// The sizes' common factor changed by at most `most`.
-pub fn scale(layout: &mut Layout, most: i32, rng: &mut Rng) {
-    layout.factor = (layout.factor + jump(rng, most)).clamp(FACTORS[0], FACTORS[1]);
+pub fn scale(layout: &mut Layout, problem: &Problem, most: i32, rng: &mut Rng) {
+    let least = problem.least_factor();
+    layout.factor = (layout.factor + jump(rng, most)).clamp(least, FACTORS[1]);
 }
 
 #[cfg(test)]

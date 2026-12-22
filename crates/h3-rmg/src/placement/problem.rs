@@ -12,6 +12,7 @@ use h3_kernel::Rng;
 use super::{Placement, PlacementInput};
 use crate::layout::UNDERGROUND_TOWNS;
 use crate::part::{MAX_ZONES, Zone, ZoneKind};
+use crate::sea::bare_size;
 use crate::settings::Water;
 
 /// A map cell in the model's units.
@@ -22,6 +23,8 @@ pub const MOST_FACTOR: i32 = 4 * UNIT;
 /// How far a zone's centre keeps from the map's edge, in cells: step 2 draws a border along the
 /// edge, and a fill that starts on it leaves the zone empty (RMG-QUIRK-25).
 const EDGE_ROOM: i32 = 3;
+/// The sizes' factor's least and greatest value.
+pub const FACTORS: [i32; 2] = [UNIT / 4, UNIT * 5 / 4];
 /// The greatest side of a map, in cells ([`crate::MapSize`]).
 const MOST_SIDE: i32 = 144;
 /// A base size from which on a zone keeps step 2's points off the whole map: 0.8 of it is longer
@@ -52,8 +55,8 @@ pub struct Problem {
     pub links: Vec<[u8; 2]>,
     /// Whether a zone may stand on level 1.
     pub anywhere: Vec<bool>,
-    /// The sea's target, level 0's share of water in ten-thousandths (RMG-AIM-012); none without
-    /// water.
+    /// The sea's target, level 0's share of water in ten-thousandths (RMG-AIM-012), 0 for a map
+    /// meant dry; none without water.
     pub sea: Option<u16>,
     /// Whether a zone keeps step 2's points off by its base ([`PlacementInput::partition_units`]).
     pub partition_units: bool,
@@ -114,12 +117,49 @@ impl Problem {
         level == 1 || self.water != Water::None
     }
 
-    /// Zone `k`'s size word at a common `factor` (1/256), in cells: how far step 2's added points
-    /// stand off and its borders jag.
+    /// Whether the map is meant dry: its zones' sizes on level 0 keep it so ([`Problem::size`]).
+    pub fn dry(&self) -> bool {
+        self.sea == Some(0)
+    }
+
+    /// Whether the search may change the sizes' factor: it steers the sea, where there is one to
+    /// steer.
+    pub fn scales(&self) -> bool {
+        self.sea.is_some() && !self.dry()
+    }
+
+    /// The least factor the search may take, [`FACTORS`]' or, with normal water, the one from which
+    /// on a zone's size passes [`bare_size`]: with less there is no sea and nothing tells the search
+    /// so. The size asked for at most.
+    // rule: RMG-ZON-010
+    pub fn least_factor(&self) -> i32 {
+        if self.water != Water::Normal || !self.partition_units {
+            return FACTORS[0];
+        }
+        // From half a cell over it on the size is rounded up: at most 1 365 × 2^15.
+        let passes = |(&base, &radius): (&i32, &i32)| {
+            ((2 * bare_size(base) + 1) * (UNIT * UNIT / 2) - 1) / radius.max(1) + 1
+        };
+        let zones = self.base.iter().zip(&self.radius);
+        (zones.map(passes).min().unwrap_or(UNIT)).clamp(FACTORS[0], UNIT)
+    }
+
+    /// Zone `k`'s size word on `level` at a common `factor` (1/256), in cells: how far step 2's added
+    /// points stand off and its borders jag. On level 0 of a map meant dry the size that keeps the
+    /// sea off: where step 2 compares with the bases one too small for the zone's own points
+    /// ([`bare_size`]), else (no RMG-QUIRK-14) one so great that every point is off the map or too
+    /// near to a zone.
     // rule: RMG-ZON-006
-    pub fn size(&self, k: usize, factor: i32) -> i32 {
-        let scaled = self.radius[k] * factor.clamp(0, MOST_FACTOR);
-        ((scaled + UNIT * UNIT / 2) / (UNIT * UNIT)).max(1)
+    pub fn size(&self, k: usize, level: u8, factor: i32) -> i32 {
+        let at = |factor: i32| {
+            let scaled = self.radius[k] * factor.clamp(0, MOST_FACTOR);
+            ((scaled + UNIT * UNIT / 2) / (UNIT * UNIT)).max(1)
+        };
+        match (level == 0 && self.dry(), self.partition_units) {
+            (false, _) => at(factor),
+            (true, true) => at(factor).min(bare_size(self.base[k])),
+            (true, false) => at(MOST_FACTOR),
+        }
     }
 }
 
@@ -194,7 +234,7 @@ impl Layout {
             out.push(Placement {
                 // Fewer zones than cells: one is free.
                 position: position.unwrap_or([x, y, z]),
-                size: problem.size(k, self.factor),
+                size: problem.size(k, level, self.factor),
             });
         }
         out

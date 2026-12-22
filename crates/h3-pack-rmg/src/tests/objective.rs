@@ -29,6 +29,8 @@ struct Tries {
     stop: Option<u8>,
     /// The sea's target.
     sea: Option<u16>,
+    /// The tries' layouts measured against no sea: which target is a map's is said with the kept one.
+    dry: Vec<Option<LayoutMeasure>>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -46,6 +48,7 @@ impl Trace for Tries {
     }
 
     fn try_begins(&mut self, number: u8, _layout: &[Placement], _probe: &mut dyn Probe) {
+        self.dry.push(None);
         self.tries.push(Try {
             number,
             from: self.draws.len(),
@@ -54,6 +57,10 @@ impl Trace for Tries {
     }
 
     fn try_kept(&mut self, report: &LayoutReport) {
+        if report.sea == Some(0) {
+            let dry = self.dry.drain(..);
+            (self.tries.iter_mut().zip(dry)).for_each(|(t, dry)| t.layout = dry);
+        }
         self.kept = Some(report.clone());
     }
 
@@ -63,7 +70,10 @@ impl Trace for Tries {
                 t.steps.push(step);
                 match step {
                     1 => t.zones = state.zones.to_vec(),
-                    6 => t.layout = LayoutMeasure::new(&state, self.sea),
+                    6 => {
+                        t.layout = LayoutMeasure::new(&state, self.sea);
+                        self.dry[usize::from(t.number)] = LayoutMeasure::new(&state, Some(0));
+                    }
                     _ => {}
                 }
             }
@@ -106,7 +116,8 @@ fn traced(
     traced_on(packs, s, seed, stop, s.water)
 }
 
-/// [`traced`], the sea measured for `water`: what the generation draws where `s` leaves it random.
+/// [`traced`], the sea measured for `water`: what the generation draws where `s` leaves it random;
+/// against no sea on a map with a kept try that is meant dry.
 fn traced_on(
     (core, part): &(Ruleset, RmgRuleset),
     s: &Settings,
@@ -126,8 +137,8 @@ fn traced_on(
     (generate(core, part, s, seed, &mut trace), trace)
 }
 
-/// The default preset (E30 decision 10): the lab's weights, no bound, the original's mean seas,
-/// one try (E30 T2e), more work the larger the map. Every size's configuration is accepted.
+/// The default preset (E30 decision 10): the lab's weights, no bound, the original's two kinds
+/// of maps with normal water and its mean sea with islands (decision 15), one try (E30 T2e), more work the larger the map. Every size's configuration is accepted.
 #[test]
 fn the_default_preset_is_the_labs() {
     let preset = default_preset();
@@ -154,7 +165,8 @@ fn the_default_preset_is_the_labs() {
         [0; 4]
     );
     assert_eq!(preset.bounds, [None; AIMS]);
-    assert_eq!((preset.sea, preset.tries), (SEA_TARGETS, 1));
+    assert_eq!((preset.sea_chance, preset.sea), (6_000, [4_500, 5_000]));
+    assert_eq!(preset.tries, 1);
     assert!(preset.work.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
     assert!(preset.work.iter().all(|w| w[0] < w[1]));
 }
@@ -184,6 +196,7 @@ fn the_synthetic_presets_are_as_written() {
             weights: set(&[(teleports, 3), (size, 1)]).map(Option::unwrap_or_default),
             bounds: set(&[(size, 9_000)]),
             sea: [1_500, 4_500],
+            sea_chance: 2_500,
             work: [
                 [1_000, 2_000],
                 [3_000, 4_000],
@@ -210,6 +223,7 @@ fn malformed_presets_are_refused() {
         ("tries = 2", "tries = 256"),
         ("tries = 2", "attempts = 2"),
         ("normal = 1500, ", ""),
+        ("chance = 2500, ", ""),
         ("medium = [3000, 4000]", "medium = [3000]"),
         ("weight = 3", "weight = -3"),
         ("weight = 3", "value = 3"),
@@ -353,6 +367,7 @@ fn the_best_of_independent_tries_is_kept() {
         let lost = all.tries.iter().filter(|t| t.layout.is_none()).count();
         let best = LayoutReport {
             lost: lost as u8,
+            sea: report.sea,
             ..best.unwrap().clone()
         };
         assert_eq!(report, best);
@@ -631,6 +646,7 @@ fn the_seas_target_is_the_configurations() {
         let (objectives, _) = by_default(base);
         let o = Objectives {
             sea: targets,
+            sea_chance: 10_000,
             tries: 1,
             ..objectives
         };
@@ -644,6 +660,58 @@ fn the_seas_target_is_the_configurations() {
     // With islands the first target says nothing.
     assert_eq!(sea(Water::Islands, low), sea(Water::Islands, high));
     assert_ne!(sea(Water::Islands, low), sea(Water::Islands, SEA_TARGETS));
+}
+
+// covers: RMG-AIM-012
+/// A map meant dry is dry in both profiles, and one meant to have a sea has one: whether, its seed
+/// says once for all tries, by the chance alone.
+#[test]
+fn a_map_with_normal_water_is_dry_or_has_a_sea() {
+    let mut base = settings(&choices(MapSize::Small, 2, 0));
+    base.water = Water::Normal;
+    let (objectives, _) = by_default(base);
+    // The template with the most room for a sea: its bases are the least.
+    let templates = original("base:faithful").1.templates();
+    let bases = |&t: &usize| -> i32 {
+        let zones = templates[t].zones.iter();
+        zones.map(|z| z.base_size * z.base_size).sum()
+    };
+    let fit = Fit::new(36, 1, Water::Normal, 2, 0);
+    let known = kept_templates(templates, fit).into_iter();
+    let template = known.min_by_key(bases).unwrap();
+    let o = Objectives {
+        template: Some(u16::try_from(template).unwrap()),
+        sea_chance: 5_000,
+        ..objectives
+    };
+    let mut kinds = [0; 2];
+    for seed in 0..8 {
+        let mut meant = Vec::new();
+        for (profile, tries) in [
+            ("base:faithful", 1),
+            ("base:strict-fixed", 1),
+            ("base:faithful", 2),
+        ] {
+            let (_, trace) = traced(
+                original(profile),
+                &with(Objectives { tries, ..o }, base),
+                seed,
+                Some(6),
+            );
+            let kept = trace.kept.unwrap();
+            let sea = kept.layout.get(LayoutObjective::Sea);
+            match kept.sea {
+                // Under a hundredth of the level, a twentieth of the error's whole.
+                Some(0) => assert!(sea.score() < 500, "{seed} {profile} {sea:?}"),
+                Some(4_500) => assert!(sea.score() < 9_000, "{seed} {profile} {sea:?}"),
+                other => panic!("{other:?}"),
+            }
+            meant.push(kept.sea);
+        }
+        assert!(meant.iter().all(|&sea| sea == meant[0]));
+        kinds[usize::from(meant[0] == Some(0))] += 1;
+    }
+    assert!(kinds.iter().all(|&n| n > 0), "{kinds:?}");
 }
 
 /// The configuration is checked with the settings, before anything runs.
@@ -745,19 +813,22 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
         proptest::collection::vec(weight, AIMS),
         proptest::collection::vec(proptest::option::of(0u16..=10_000), AIMS),
         [0u16..=10_000, 0u16..=10_000],
+        // A chance, and a sure sea or none.
+        prop_oneof![2 => 0u16..=10_000, 1 => Just(0), 1 => Just(10_000)],
         // Half of them search on drawn maps too: the first takes 7 776 (S) to 290 304 (XL) pairs of
         // work.
         prop_oneof![0u64..=20_000, 300_000u64..=2_000_000],
         1u8..5,
     );
-    let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..6).prop_map(Some)];
+    let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..7).prop_map(Some)];
     (good, spoiled, 0..AIMS).prop_map(
-        |((template, weights, bounds, sea, work, tries), spoiled, k)| {
+        |((template, weights, bounds, sea, sea_chance, work, tries), spoiled, k)| {
             let mut o = Objectives {
                 template,
                 weights: core::array::from_fn(|k| weights[k]),
                 bounds: core::array::from_fn(|k| bounds[k]),
                 sea,
+                sea_chance,
                 work,
                 tries,
             };
@@ -768,6 +839,7 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
                 Some(2) => o.bounds[k] = Some(10_001),
                 Some(3) => o.sea[k % 2] = 10_001,
                 Some(4) => o.work = MAX_WORK + 1,
+                Some(5) => o.sea_chance = 10_001,
                 Some(_) => o.tries = (k as u8 % 2) * (MAX_TRIES + 1),
             }
             o
@@ -823,8 +895,12 @@ proptest! {
             prop_assert!(report.number < objectives.tries && report.lost < objectives.tries);
             let measured = trace.tries[usize::from(report.number)].layout.clone();
             let mut fresh = objectives.report(measured.unwrap(), report.number);
-            fresh.lost = report.lost;
+            (fresh.lost, fresh.sea) = (report.lost, report.sea);
             prop_assert_eq!(&fresh, &report);
+            // A map is meant dry or to have the configuration's sea, islands always the latter.
+            let target = objectives.sea_target(water);
+            let dry = water == Water::Normal && objectives.sea_chance < 10_000;
+            prop_assert!(report.sea == target || dry && report.sea == Some(0));
             prop_assert!(report.cost <= COST_WHOLE);
             if let Some(template) = objectives.template {
                 prop_assert_eq!(map.template.index, usize::from(template));

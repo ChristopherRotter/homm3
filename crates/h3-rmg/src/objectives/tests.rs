@@ -20,6 +20,7 @@ fn plain() -> Objectives {
         weights,
         bounds: [None; AIMS],
         sea: [2_000, 5_000],
+        sea_chance: 6_000,
         work: 1_000,
         tries: 4,
     }
@@ -43,6 +44,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         weights: [MAX_WEIGHT; AIMS],
         bounds: [Some(10_000); AIMS],
         sea: [0, 10_000],
+        sea_chance: 10_000,
         work: MAX_WORK,
         tries: MAX_TRIES,
     };
@@ -92,6 +94,14 @@ fn a_configuration_no_search_could_work_with_is_refused() {
             },
             SettingsError::Sea(10_001),
             "the sea's target 10001: 0 to 10000 ten-thousandths",
+        ),
+        (
+            Objectives {
+                sea_chance: 10_001,
+                ..ok
+            },
+            SettingsError::SeaChance(10_001),
+            "the chance of a sea 10001: 0 to 10000 ten-thousandths",
         ),
         (
             Objectives {
@@ -181,7 +191,7 @@ fn a_missed_bound_is_reported_and_weighs_more_than_the_cost() {
     // A score on its bound keeps it, and nothing to measure misses none.
     let kept = report(&[(Aim::Size, 1, 4), (Aim::Spread, 0, 4)], 3);
     assert_eq!((kept.missed.len(), kept.excess(), kept.number), (0, 0, 3));
-    assert_eq!((kept.cost, kept.lost), (25_000_000, 0));
+    assert_eq!((kept.cost, kept.lost, kept.sea), (25_000_000, 0, None));
     let missed = report(&[(Aim::Size, 1, 2), (Aim::Spread, 1, 10)], 0);
     assert_eq!(
         missed.missed,
@@ -217,6 +227,7 @@ fn a_preset_is_resolved_for_the_maps_size() {
         weights: plain().weights,
         bounds: [Some(7); AIMS],
         sea: [1, 2],
+        sea_chance: 3,
         work: [[1, 2], [3, 4], [5, 6], [7, 8]],
         tries: 5,
     };
@@ -232,6 +243,7 @@ fn a_preset_is_resolved_for_the_maps_size() {
         template: None,
         bounds: [Some(7); AIMS],
         sea: [1, 2],
+        sea_chance: 3,
         work: 4,
         tries: 5,
         ..plain()

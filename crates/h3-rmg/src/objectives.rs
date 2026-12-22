@@ -64,9 +64,12 @@ pub struct Objectives {
     /// Per objective the greatest score accepted, in ten-thousandths; none: unbounded. A bound
     /// holds without a weight too.
     pub bounds: [Option<u16>; AIMS],
-    /// The sea's target, level 0's share of water in ten-thousandths: with normal water, with
-    /// islands.
+    /// The sea's target, level 0's share of water in ten-thousandths: with normal water, for a map
+    /// meant to have a sea; with islands. 0: meant dry.
     pub sea: [u16; 2],
+    /// The chance that a map with normal water is meant to have a sea, in ten-thousandths, if it has
+    /// room for one at all, else it is meant dry (`sea.rs`); 10 000: every map, room or not.
+    pub sea_chance: u16,
     /// The work of the whole run, shared out over the tries: the *site pairs* the search looks at.
     pub work: u64,
     /// The layouts made, each measured after step 6, the best one kept.
@@ -86,8 +89,8 @@ pub struct MissedBound {
 
 impl Objectives {
     /// Checks what no search could work with (the input is untrusted): the weights at most
-    /// [`MAX_WEIGHT`] and one of them above 0, the bounds and the sea's targets at most a whole,
-    /// the work and the tries within their caps. The template is checked where the templates are
+    /// [`MAX_WEIGHT`] and one of them above 0, the bounds, the sea's targets and its chance at most a
+    /// whole, the work and the tries within their caps. The template is checked where the templates are
     /// kept ([`crate::GenerateError::TemplateNotKept`]).
     ///
     /// # Errors
@@ -112,6 +115,9 @@ impl Objectives {
         if let Some(target) = self.sea.into_iter().find(|&target| above(target)) {
             return Err(SettingsError::Sea(target));
         }
+        if above(self.sea_chance) {
+            return Err(SettingsError::SeaChance(self.sea_chance));
+        }
         if self.work > MAX_WORK {
             return Err(SettingsError::Work(self.work));
         }
@@ -121,7 +127,8 @@ impl Objectives {
         Ok(())
     }
 
-    /// The sea's target with `water` ([`sea_target`]), in ten-thousandths; none without a sea.
+    /// The sea's target with `water` ([`sea_target`]), in ten-thousandths; none without water. Of
+    /// one map's objectives, its kind drawn: 0 when it is meant dry.
     pub const fn sea_target(&self, water: Water) -> Option<u16> {
         sea_target(water, self.sea)
     }
@@ -150,6 +157,7 @@ impl Objectives {
             layout,
             number,
             lost: 0,
+            sea: None,
         }
     }
 
@@ -181,6 +189,9 @@ pub struct LayoutReport {
     pub number: u8,
     /// The tries a ported step refused.
     pub lost: u8,
+    /// The sea the map was meant to have, level 0's share of water in
+    /// ten-thousandths: 0 for one meant dry, none without water.
+    pub sea: Option<u16>,
 }
 
 impl LayoutReport {
@@ -210,6 +221,8 @@ pub struct Preset {
     pub bounds: [Option<u16>; AIMS],
     /// The sea's targets.
     pub sea: [u16; 2],
+    /// The chance of a sea with normal water.
+    pub sea_chance: u16,
     /// The work per map size, S to XL, on one level and on two.
     pub work: [[u64; 2]; 4],
     /// The tries.
@@ -225,6 +238,7 @@ impl Preset {
             weights: self.weights,
             bounds: self.bounds,
             sea: self.sea,
+            sea_chance: self.sea_chance,
             work: self.work[size as usize][two_levels as usize],
             tries: self.tries,
         }

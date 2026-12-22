@@ -82,6 +82,7 @@ mod probe;
 mod rivers;
 mod roads;
 mod rock;
+mod sea;
 mod settings;
 mod strokes;
 mod teams;
