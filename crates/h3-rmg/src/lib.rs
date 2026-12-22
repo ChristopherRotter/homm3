@@ -96,8 +96,8 @@ mod triangulation;
 mod tries;
 
 pub use balance::{
-    BalanceMeasure, BalanceObjective, Fairness, NEVER, Pace, Prize, Site, Start, StartMeasure,
-    Travels,
+    BalanceMeasure, BalanceObjective, Crossing, Fairness, NEVER, Pace, Prize, Site, Start,
+    StartMeasure, Travels,
 };
 pub use cells::{Cell, Cells};
 pub use choose::SITE_OBJECT_WEIGHT;

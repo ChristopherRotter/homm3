@@ -16,10 +16,12 @@ use crate::objective::{WORST, error, share};
 use crate::part::GeneratorKind;
 use crate::settings::COLOURS;
 
+mod crossing;
 mod queue;
 mod travel;
 mod ways;
 
+pub use crossing::Crossing;
 use travel::{Land, WEEK};
 pub use travel::{NEVER, Pace};
 
@@ -229,9 +231,14 @@ impl Travels {
     /// Floods `map` from every start at `pace`.
     // rule: RMG-AIM-020
     pub fn new(map: &GeneratedMap, pace: &Pace) -> Self {
+        let land = Land::new(&map.cells, &map.objects, &guards(map), pace);
+        Self::over(&land, map)
+    }
+
+    /// Floods `land`, which is `map`'s, from every start.
+    fn over(land: &Land<'_>, map: &GeneratedMap) -> Self {
         let objects = &map.objects;
-        let land = Land::new(&map.cells, objects, &guards(map), pace);
-        let starts = starts(map, pace);
+        let starts = starts(map, land.pace());
         let times: Vec<Vec<u32>> = starts.iter().map(|s| land.flood(s.cell, s.home)).collect();
         let class = |object: usize| objects.placed().get(object).map_or(0, |o| o.subclass);
         let site = |(object, prize, owner): (usize, Prize, Option<usize>)| {

@@ -1,6 +1,7 @@
 //! The steps a map allows, per cell and once for all starts: which of the eight a hero may take,
 //! and which of them ask more than their price.
 
+use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 
 use crate::objects::NEIGHBOURS;
@@ -24,6 +25,8 @@ pub(super) const DOOR: u8 = 1 << 7;
 
 /// Among [`Ways::ground`]: the cell is a [`DOOR`].
 pub(super) const GATED: u8 = 1 << 6;
+/// Among [`Ways::ground`]: a door, what it leads to or a boat may be on the cell or beside it.
+pub(super) const WATCHED: u8 = 1 << 7;
 
 /// The steps from a cell, each set a bit per direction ([`NEIGHBOURS`](crate::objects)), and what
 /// its price goes by.
@@ -35,7 +38,7 @@ pub(super) struct Ways {
     pub(super) asking: u8,
     /// Those from a road onto a road; of all directions, possible or not.
     pub(super) road: u8,
-    /// Its land (0 to 9), the road's type (0 to 2) from bit 4 on, [`GATED`].
+    /// Its land (0 to 9), the road's type (0 to 2) from bit 4 on, [`GATED`], [`WATCHED`].
     pub(super) ground: u8,
 }
 
@@ -46,7 +49,7 @@ type Lane = [u8; LANE];
 
 /// The map's marks with an empty edge around each level, so that no step leads off it, each row
 /// filled up to whole lanes.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub(super) struct Sheet {
     width: usize,
     height: usize,
@@ -63,7 +66,8 @@ impl Sheet {
             width,
             height,
             line,
-            marks: alloc::vec![0; line * (height + 2) * levels],
+            // A lane more: one may start at a row's last cell.
+            marks: alloc::vec![0; line * (height + 2) * levels + LANE],
         };
         for (row, marks) in marks.chunks_exact(width.max(1)).enumerate() {
             let first = sheet.first(row);
@@ -77,18 +81,48 @@ impl Sheet {
         self.line * (row + 1 + 2 * (row / self.height.max(1))) + 1
     }
 
+    /// The map's cell `cell` marked `mark`.
+    pub(super) fn set(&mut self, cell: usize, mark: u8) {
+        let first = self.first(cell / self.width);
+        self.marks[first + cell % self.width] = mark;
+    }
+
     /// The steps from every cell set in `out`, the map's.
     pub(super) fn ways(&self, out: &mut [Ways]) {
         for (row, out) in out.chunks_exact_mut(self.width.max(1)).enumerate() {
-            let first = self.first(row);
-            for (lane, out) in out.chunks_mut(LANE).enumerate() {
-                let [plain, asking, road] = self.steps(first + lane * LANE);
-                for (i, way) in out.iter_mut().enumerate() {
-                    way.plain = plain[i % LANE];
-                    way.asking = asking[i % LANE];
-                    way.road = road[i % LANE];
-                }
+            self.mend(row, 0, out);
+        }
+    }
+
+    /// The steps from the row's cells from the column `from` on set in `out`, theirs.
+    fn mend(&self, row: usize, from: usize, out: &mut [Ways]) {
+        let first = self.first(row) + from;
+        for (lane, out) in out.chunks_mut(LANE).enumerate() {
+            let [plain, asking, road] = self.steps(first + lane * LANE);
+            for (i, way) in out.iter_mut().enumerate() {
+                way.plain = plain[i % LANE];
+                way.asking = asking[i % LANE];
+                way.road = road[i % LANE];
             }
+        }
+    }
+
+    /// The steps from and to the cells `changed` set anew in `out`, the map's.
+    pub(super) fn around(&self, changed: &[usize], out: &mut [Ways]) {
+        // Per row touched its columns.
+        let mut rows: BTreeMap<usize, [usize; 2]> = BTreeMap::new();
+        for &cell in changed {
+            let (x, row) = (cell % self.width, cell / self.width);
+            let y = row % self.height;
+            for near in row - usize::from(y > 0)..=row + usize::from(y + 1 < self.height) {
+                let [from, to] = rows.entry(near).or_insert([x, x]);
+                *from = (*from).min(x.saturating_sub(1));
+                *to = (*to).max((x + 1).min(self.width - 1));
+            }
+        }
+        for (row, [from, to]) in rows {
+            let first = row * self.width;
+            self.mend(row, from, &mut out[first + from..=first + to]);
         }
     }
 

@@ -22,7 +22,11 @@ impl Numbers {
     }
 }
 
-/// A map of patches of land and water with walls, roads, objects and guards strewn on it.
+/// The classes of doors: Border Guards, tents, monoliths, shipyards, gates.
+const DOORS: [u32; 7] = [9, 10, 43, 44, 45, 87, 103];
+
+/// A map of patches of land and water with walls, roads, objects and guards strewn on it, every other
+/// one without doors.
 pub(super) fn world(rng: &mut Numbers) -> World {
     let side = 5 + rng.below(36);
     let levels = 1 + rng.below(2);
@@ -43,12 +47,16 @@ pub(super) fn world(rng: &mut Numbers) -> World {
         .collect();
     let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
     let mut world = World::new(&rows);
+    let doors = rng.below(2) == 0;
     for _ in 0..rng.below(side * side * levels / 12) {
         let at = [rng.below(side), rng.below(side), rng.below(levels)].map(|v| v as i32);
         if rng.below(4) == 0 {
             world.guard(rng.below(60_000) as u32, at);
         } else {
-            world.put(LINES[rng.below(LINES.len())], at);
+            let line = LINES[rng.below(LINES.len())];
+            if doors || !DOORS.contains(&line.0) {
+                world.put(line, at);
+            }
         }
     }
     world
