@@ -103,7 +103,7 @@ impl Row {
 }
 
 /// The weights of the default preset (decisions 10 and 13).
-fn objectives() -> Objectives {
+pub fn objectives() -> Objectives {
     let mut weights = [0; AIMS];
     for (o, w) in crate::WEIGHTS {
         weights[o as usize] = w as u16;

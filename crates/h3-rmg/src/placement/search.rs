@@ -19,16 +19,17 @@ use super::estimate::{Aims, Worth};
 use super::problem::{Layout, Problem, UNIT};
 use crate::settings::Water;
 
-/// The layouts the search starts from.
-const STARTS: u64 = 4;
+/// The layouts the search starts from. More of them lose: the drawn maps better what they get, and a
+/// run's tries are starts too.
+const STARTS: u64 = 2;
 /// The parts of the work: for the drawn maps a half, for the starts and for the annealing a
 /// quarter each.
 const DRAWN: u64 = 2;
 const STARTED: u64 = 4;
-/// What drawing a map and measuring it costs, about, in site pairs for ten cells; with islands,
-/// whose coasts step 3 draws, more.
-const PRICE: u64 = 25;
-const ISLANDS_PRICE: u64 = 35;
+/// What drawing a map and measuring it costs, about, in site pairs a cell: on level 0 without
+/// water, with it, with islands, whose coasts step 3 draws; and on level 1.
+const PRICE: [u64; 3] = [3, 4, 5];
+const PRICE_BELOW: u64 = 2;
 /// The greatest step of the drawn moves, map sides along each axis: from 1/10 to 3/100.
 const NUDGES: Falling = Falling::new(ONE / 10, 4_213_666_880);
 /// With water so many of 256 drawn moves change the sizes' factor instead, by at most a tenth at
@@ -58,9 +59,13 @@ pub fn search(
 
 /// What a drawn map costs, in site pairs.
 fn price(problem: &Problem) -> u64 {
-    let cells = u64::from(problem.cells.unsigned_abs()).pow(2) * problem.levels as u64;
-    let islands = problem.water == Water::Islands;
-    (cells * if islands { ISLANDS_PRICE } else { PRICE } / 10).max(1)
+    let surface = PRICE[match problem.water {
+        Water::None => 0,
+        Water::Islands => 2,
+        _ => 1,
+    }];
+    let below = if problem.levels > 1 { PRICE_BELOW } else { 0 };
+    u64::from(problem.cells.unsigned_abs()).pow(2) * (surface + below)
 }
 
 /// The best of `pool` after `draws` of drawn maps: one of each, then rounds of small moves, each

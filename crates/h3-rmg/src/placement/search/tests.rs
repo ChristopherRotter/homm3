@@ -23,9 +23,9 @@ impl Probe for Counting {
 fn half_of_the_work_is_drawn() {
     let aims = Aims::new(&objectives(&[(Size, 1)], &[]));
     for (levels, water, price) in [
-        (1, Water::None, 3_240),
-        (2, Water::Normal, 6_480),
-        (2, Water::Islands, 9_072),
+        (1, Water::None, 3 * 1_296),
+        (2, Water::Normal, 6 * 1_296),
+        (2, Water::Islands, 7 * 1_296),
     ] {
         let p = problem(36, levels, water, &[10, 20], &[[0, 1]]);
         assert_eq!(super::price(&p), price);

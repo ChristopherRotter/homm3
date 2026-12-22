@@ -75,9 +75,8 @@ fn swap(layout: &mut Layout, problem: &Problem, costs: &[i64], rng: &mut Rng) {
     if !happens(rng, SWAPS) {
         return;
     }
-    let Some(a) = weighted(rng, costs.iter().map(|c| c + 1)) else {
-        return;
-    };
+    // Every zone has a weight above 0.
+    let a = weighted(rng, costs.iter().map(|c| c + 1)).unwrap_or(0);
     let n = costs.len() as i64;
     let partners = (costs.iter().enumerate()).map(|(b, cost)| {
         let fits = layout.level[a] == layout.level[b] || problem.anywhere[a] && problem.anywhere[b];

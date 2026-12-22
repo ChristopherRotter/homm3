@@ -184,7 +184,7 @@ fn every_zone_is_placed_whatever_is_asked() {
                         let mut probe = Nearest::new(36, levels, refused);
                         let mut rng = Rng::from_seed(seed);
                         let out = place(&input, &few, work, &mut probe, &mut rng);
-                        // The least a map costs is 2.5 pairs a cell.
+                        // The least a map costs is 2.5 site pairs a cell.
                         let cells = 1_296 * levels as u64;
                         assert!(u64::from(probe.draws) * cells * 5 / 2 <= work);
                         out

@@ -13,8 +13,9 @@ use super::problem::{Layout, Problem, UNIT};
 /// of weights of 11).
 const COOLING: Falling = Falling::new(2_860, 4_069_241_754);
 /// Of 256 moves so many swap two zones, move a zone to the other level, or to the middle of its
-/// neighbours, or change the sizes' factor; the others move a zone a little. Where one is not
-/// possible the move is a little one, but for a swap.
+/// neighbours, or change the sizes' factor; the others move a zone a little. A zone that may not
+/// change its level goes to its neighbours, without water there is no factor to change, and two
+/// zones that may not swap stay.
 const SWAPS: u32 = 26;
 const CLIMBS: u32 = 26;
 const JUMPS: u32 = 26;
@@ -111,7 +112,7 @@ fn change(layout: &mut Layout, problem: &Problem, left: i64, rng: &mut Rng) {
         swap(layout, problem, a, b);
     } else if climbs && problem.anywhere[a] {
         layout.level[a] ^= 1;
-    } else if jumps {
+    } else if climbs || jumps {
         layout.at[a] = among_neighbours(layout, problem, a, rng);
     } else if scales && problem.sea.is_some() {
         let most = (reach(SCALE, left) * i64::from(UNIT)) >> ONE.ilog2();

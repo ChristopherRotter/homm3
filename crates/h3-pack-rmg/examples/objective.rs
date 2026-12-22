@@ -402,7 +402,9 @@ fn main() -> ExitCode {
         Some(file) => std::fs::read_to_string(file)
             .map_err(|e| e.to_string())
             .and_then(|text| {
-                let packs = ORIGINAL_PRESETS.map(|(core, _)| (core, text.as_str()));
+                // In place of the one pack's that has any.
+                let of = |own: &'static str| if own.is_empty() { own } else { text.as_str() };
+                let packs = ORIGINAL_PRESETS.map(|(core, own)| (core, of(own)));
                 presets(&packs).map_err(|e| e.to_string())
             }),
     };
