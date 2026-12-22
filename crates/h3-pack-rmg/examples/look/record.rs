@@ -24,7 +24,7 @@ impl Record {
         [self.case.size, self.case.levels, self.case.water]
     }
 
-    fn line(&self) -> String {
+    pub fn line(&self) -> String {
         let c = &self.case;
         let mut out = format!(
             "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",

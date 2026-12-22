@@ -32,7 +32,10 @@
 
 use std::cell::OnceCell;
 use std::collections::BTreeMap;
+use std::fs::File;
+use std::io::Write as _;
 use std::process::ExitCode;
+use std::sync::Mutex;
 
 use h3_content::Ruleset;
 use h3_map::Limits;
@@ -65,7 +68,7 @@ use canvas::Canvas;
 use cases::{Case, SIZES, WATERS, cases, mix, shared_out};
 use damage::Treatment;
 use record::Record;
-use score::{BLOCKS, ORDINARY, Reference};
+use score::{BLOCKS, ORDINARY, Reference, Score};
 use stats::Family;
 
 const FACTOR: &str = "layout.factor";
@@ -163,10 +166,16 @@ fn features(map: &Canvas) -> Vec<stats::Features> {
     out
 }
 
+/// The statistics of each case's map made each way.
+///
+/// The maps are kept as they are done, in `OUT.part`, readable as `OUT` is, which has them in the cases'
+/// order: a stopped run loses little.
 fn measure(rules: &Rules, args: &Args) {
     let cases = chosen(rules, args);
+    let part = format!("{}.part", args.out);
+    let file = Mutex::new(File::create(&part).expect("written"));
     let records = shared_out(&cases, |case| {
-        (args.ways.iter().zip(made(rules, &args.ways, case)))
+        let of: Vec<_> = (args.ways.iter().zip(made(rules, &args.ways, case)))
             .map(|(way, map)| {
                 Some(Record {
                     way: way.name(),
@@ -174,12 +183,17 @@ fn measure(rules: &Rules, args: &Args) {
                     levels: features(&map?),
                 })
             })
-            .collect::<Vec<_>>()
+            .collect();
+        let lines: String = of.iter().flatten().map(|r| r.line() + "\n").collect();
+        let mut file = file.lock().expect("no panic");
+        file.write_all(lines.as_bytes()).expect("written");
+        of
     });
     let records: Vec<Option<Record>> = records.into_iter().flatten().collect();
     let refused = records.iter().filter(|m| m.is_none()).count();
     let records: Vec<Record> = records.into_iter().flatten().collect();
     record::save(&args.out, &records).expect("written");
+    let _ = std::fs::remove_file(part);
     println!("{} maps, {refused} refused: {}", records.len(), args.out);
 }
 
@@ -526,34 +540,52 @@ fn report(files: &[String]) {
     }
 }
 
-/// What a layout makes of the sea, by way, water and levels, the maps next to without one (under 1 %)
-/// by themselves: they have no coast to measure.
+/// The bands of a map's sea, a share of the surface. The original leaves the middle nearly empty; under
+/// the first there is no coast to measure.
+const SEAS: [(f64, &str); 4] = [
+    (0.01, "under 1 %"),
+    (0.15, "1 to 15 %"),
+    (0.3, "15 to 30 %"),
+    (f64::INFINITY, "over 30 %"),
+];
+
+/// What a layout makes of the sea, by way, water, levels and band of the sea; the maps off by their
+/// coast's block and by any other.
 fn seas(files: &[String]) {
     let [reference, scale, maps @ ..] = files else {
         panic!("REFERENCE SCALE MAPS...")
     };
     let reference = Reference::new(&load(reference), &load(scale));
     println!(
-        "| maps made | water, levels | sea | maps | of all | above {ORDINARY} | score, median | sea % | \
+        "| maps made | water, levels | sea | maps | of all | above {ORDINARY} | by the coast | by another | score, median | sea % | \
          coast per 1 000 land cells | lands per 1 000 | separate lands | factor, mean |"
     );
-    println!("|---|---|---|{}", "---:|".repeat(9));
+    println!("|---|---|---|{}", "---:|".repeat(11));
     for (way, maps) in maps.iter().flat_map(|f| by_way(load(f))) {
         for (water, levels) in [(1, 0), (1, 1), (2, 0), (2, 1)] {
             let group: Vec<&Record> = (maps.iter())
                 .filter(|r| (r.case.water, r.case.levels) == (water, levels))
                 .collect();
-            for sea in [true, false] {
+            for (k, (most, sea)) in SEAS.iter().enumerate() {
+                let least = k.checked_sub(1).map_or(-1.0, |k| SEAS[k].0);
                 let value = |r: &Record, name: &str| r.levels[0].stats.get(name).copied();
                 let share = |r: &Record| value(r, "coast.sea").unwrap_or(0.0);
                 let of: Vec<&&Record> = (group.iter())
-                    .filter(|r| (share(r) > 0.01) == sea)
+                    .filter(|r| (least < share(r)) && (share(r) <= *most))
                     .collect();
                 if of.is_empty() {
                     continue;
                 }
-                let raws: Vec<f64> = of.iter().map(|r| reference.score(r).raw).collect();
+                let scores: Vec<_> = of.iter().map(|r| reference.score(r)).collect();
+                let raws: Vec<f64> = scores.iter().map(|s| s.raw).collect();
                 let off = raws.iter().filter(|&&v| v > ORDINARY).count();
+                let by = |coast: bool| {
+                    let of = |k: usize| (BLOCKS - 2 == k) == coast;
+                    let far = |s: &&Score| {
+                        (s.blocks.iter().enumerate()).any(|(k, &b)| of(k) && b > ORDINARY)
+                    };
+                    scores.iter().filter(far).count()
+                };
                 let median = |mut v: Vec<f64>| {
                     v.sort_by(f64::total_cmp);
                     v.get(v.len() / 2)
@@ -572,13 +604,15 @@ fn seas(files: &[String]) {
                     n => format!("{:.2}", factors.iter().sum::<f64>() / n as f64),
                 };
                 println!(
-                    "| {way} | {}, {} | {} | {} | {:.0} % | {off} ({:.0} %) | {:.0} | {} | {} | {} | {} | {factor} |",
+                    "| {way} | {}, {} | {} | {} | {:.0} % | {off} ({:.0} %) | {} | {} | {:.0} | {} | {} | {} | {} | {factor} |",
                     WATERS[water].1,
                     levels + 1,
-                    if sea { "yes" } else { "no" },
+                    sea,
                     of.len(),
                     100.0 * of.len() as f64 / group.len() as f64,
                     100.0 * off as f64 / of.len() as f64,
+                    by(true),
+                    by(false),
                     median(raws.clone())
                         .parse::<f64>()
                         .expect("a number")

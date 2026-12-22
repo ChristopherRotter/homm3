@@ -60,9 +60,11 @@ pub enum Way {
     /// The lab's `hybrid` with the sea an objective (T2a); the strength the factor its search starts
     /// from, under 1 also the greatest.
     Sea,
+    /// The same with two kinds of maps with normal water; the strength the chance of a sea.
+    Kinds,
 }
 
-pub const WAYS: [(&str, Way); 19] = [
+pub const WAYS: [(&str, Way); 20] = [
     ("original", Way::Original),
     ("hybrid", Way::Hybrid),
     ("size", Way::Size),
@@ -82,6 +84,7 @@ pub const WAYS: [(&str, Way); 19] = [
     ("straight", Way::Straight),
     ("rough", Way::Rough),
     ("sea", Way::Sea),
+    ("kinds", Way::Kinds),
 ];
 
 /// A way and its strength.
@@ -144,6 +147,7 @@ impl Treatment {
         let layout = match self.way {
             Way::Hybrid => Some(hybrid::best(core, part, case, Rule::Fixed(self.strength))?),
             Way::Sea => Some(hybrid::best(core, part, case, Rule::Sea(self.strength))?),
+            Way::Kinds => Some(hybrid::best(core, part, case, Rule::Kinds(self.strength))?),
             _ => None,
         };
         let (layout, factor) = layout.unzip();
