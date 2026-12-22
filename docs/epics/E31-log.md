@@ -4967,6 +4967,12 @@ pass.
   measurements of T7c1 to T7c5 name policy 33 of this branch, the binary they measured; all of it is
   part of v38, which plays by E12 T38's to T41's rules too, not measured here. (v35 to v37 and
   `Memory` v22 are E12 T39's, T40's and T44's: e17d9bbdd, merged the same day.)
+- **What the second merge settled** (e17d9bbdd): a `FlyTo` lifts the hero as any step (CPU-WLK-015);
+  a patrolling hero of the fair variant explores inside its patrol alone, no blind teleporter tried
+  (CPU-TRN-007, GAM-HER-007); `AI-STUB-5` and `-24` lifted. One turn of `master`'s tests moved by
+  T7d4: on `e12-moves-36` Blue's Adela flew past her Gnolls at the factor 1.0 (40 streams of 40),
+  with the drawn one on the 2 of 40 that give her 0.75 or more, else she goes round;
+  `moves_map.rs` plays one of each. The golden games did not move.
 - **The replays:** the headers of the 186 adventure replays moved, nothing else: the adventure hash
   0x37cafd4eb7bf5ecf to 0x34d5601679d5445b in all of them, `faithful`'s core hash 0xa9a25bc40a5d6548
   to 0x87cb52b5668c7788 (T7d6's flag; with `master`'s two 0x65618d9da75fd099) in the 179 of that
