@@ -21,8 +21,8 @@ use crate::ruleset::{ObjectKindDef, ObjectTypeDef, TerrainWalkerDef, Visit};
 use crate::setup::{Holds, ObjectSetup, Scenery, TileMask};
 use crate::testing::{
     ADMIRAL, FLYING, GNOLL, PEASANT, PIKEMAN, WATER_WALKING, WINDS, WOLF, coasted, hero_at,
-    hero_details, hero_skills, key, lying, movement_rules, movement_rules_with, sea_skills,
-    started, stream, world, world_state,
+    hero_details, hero_rules_with, hero_skills, key, lying, movement_rules, movement_rules_with,
+    sea_skills, started, stream, world, world_state,
 };
 
 const RED: PlayerId = PlayerId::new(0);
@@ -306,6 +306,96 @@ fn the_query_keeps_to_the_explored_tiles() {
     assert_eq!(reach.points_left(p(11, 0)), None);
 }
 
+/// The reach of a flying or water-walking hero with `points` by the passage alone, the oracle of
+/// the search that knows its tiles' [`Ground`] (E12 T42): every step asked of
+/// [`AdventureState::passage`] and priced by itself, as the search before it did.
+fn by_passage(
+    state: &AdventureState,
+    (core, part): &(Ruleset, AdventureRuleset),
+    store: &[Arc<HeroDetails>],
+    (hero, points): (u16, u32),
+) -> Reach {
+    let hero = state.hero(HeroId::new(hero)).unwrap();
+    let window = state.reach_with(core, part, store, (hero.id, points));
+    let window = window.unwrap();
+    let size = window.points.len();
+    let mut reach = Reach {
+        points: vec![None; size],
+        via: vec![0; size],
+        passing: vec![None; size],
+        passing_via: vec![0; size],
+        ..window
+    };
+    let details = details_of(store, hero.id);
+    let spells = state.day_spells(hero.id);
+    let movement = day_movement(core, details, spells);
+    let mode = Mode::of(&movement, hero.boat, Fog::of(core));
+    let search = Search {
+        state,
+        part,
+        map: state.map(),
+        pricing: Pricing::new(core, part, &hero.army, (&movement, spells)),
+        hero: hero.id,
+        side: state.side(hero.owner),
+        occupied: Vec::new(),
+        guards: true,
+        added: None,
+        surface: (
+            core,
+            details,
+            hero.max_movement,
+            &hero.army,
+            state.visit_marks(hero.id),
+        ),
+    };
+    let mover = (search.side, hero.id, mode);
+    let mut queue = BinaryHeap::from([(points, Reverse(reach.start * 2))]);
+    reach.points[reach.start] = Some(points);
+    while let Some((points, Reverse(index))) = queue.pop() {
+        let (slot, kind) = (index / 2, [Node::Stop, Node::Pass][index % 2]);
+        if reach.node_points((slot, kind)) != Some(points) {
+            continue;
+        }
+        let at = reach.pos(slot);
+        let from = if kind == Node::Pass && mode == Mode::Fly(Fog::Assumed) {
+            search.assumed(at)
+        } else {
+            state.live(at, state.map().at(at))
+        };
+        for (dir, &(dx, dy)) in DIRECTIONS.iter().enumerate() {
+            let Some(next) = reach.neighbour(slot, dx, dy) else {
+                continue;
+            };
+            let pos = reach.pos(next);
+            let Ok(entry) = state.passage(part, mover, (at, kind), pos, dir, 0) else {
+                continue;
+            };
+            let price = search
+                .pricing
+                .step(&from, &entry.tile, dir % 2 == 1, points);
+            let Some(paid) = points.checked_sub(price) else {
+                continue;
+            };
+            let left = search.pricing.left_after(&entry.tile, paid);
+            let via = dir as u8 | if kind == Node::Pass { FROM_PASS } else { 0 };
+            let ends = !mode.flies() && search.guarded(pos);
+            if let Some(met) = entry.stop {
+                let stop = match met {
+                    Some(Meets::Board(_)) => search.boarded(&entry.tile, paid),
+                    _ => left,
+                };
+                if reach.improve((next, Node::Stop), stop, via) && met.is_none() && !ends {
+                    queue.push((left, Reverse(next * 2)));
+                }
+            }
+            if entry.pass && reach.improve((next, Node::Pass), left, via) && !ends {
+                queue.push((left, Reverse(next * 2 + 1)));
+            }
+        }
+    }
+    reach
+}
+
 /// `hero_rules_with`'s rules (the wolf walks sand as swamp) with `skills` and a town `t:town`,
 /// entered and not from above (E09 T8a2); since E12 T8a a Sanctuary `t:sanctuary` after it, entered
 /// and not from above.
@@ -366,7 +456,9 @@ proptest! {
     /// visitor included. E12 T8a: a Sanctuary (one tile, entered, not from above) under each of
     /// some heroes on land without an object, the mover's, its owner's other heroes' or blue's,
     /// whose blue hero there no step of red's meets (ADV-OBJ-011) and, since E12 decision 43, no
-    /// path enters, not even a flight's pass.
+    /// path enters, not even a flight's pass. E12 T42: a flight's and a water walk's reach, with the
+    /// hero's points and with fewer, is the passage's alone to the node ([`by_passage`]: the
+    /// points, the ways and the passes).
     #[test]
     fn the_query_and_move_hero_agree(
         cells in proptest::collection::vec(0usize..TILES.len(), 64),
@@ -525,7 +617,16 @@ proptest! {
         for round in 0..=picks.len() {
             let reach = reach_of(&state, &rules, &store, 1);
             prop_assert_eq!(&reach, &state.reach(&rules.0, &rules.1, &store, HeroId::new(1)).unwrap());
-            let origin = state.hero(HeroId::new(1)).unwrap().pos;
+            let hero = state.hero(HeroId::new(1)).unwrap();
+            let origin = hero.pos;
+            if hero.boat.is_none() && matches!(mode, 1 | 2) {
+                let few = picks.get(round).map_or(100, |&pick| pick as u32);
+                for points in [hero.movement, few.min(hero.movement)] {
+                    let with = (HeroId::new(1), points);
+                    let reach = state.reach_with(&rules.0, &rules.1, &store, with).unwrap();
+                    prop_assert_eq!(&reach, &by_passage(&state, &rules, &store, (1, points)));
+                }
+            }
             for (pos, left) in reach.tiles() {
                 let path = reach.path(pos).unwrap();
                 // Over an explored tile: a hidden one is read without its heroes (a flight's pass,
@@ -595,6 +696,48 @@ proptest! {
             let (pos, _) = tiles[pick % tiles.len()];
             walk_of(&mut state, &rules, &store, 1, reach.path(pos).unwrap()).unwrap();
         }
+    }
+}
+
+// covers: ADV-MOV-005, ADV-MOV-007, ADV-MOV-009, ADV-MOV-010, ADV-OBJ-004
+#[test]
+fn a_flight_s_and_a_water_walk_s_query_agree_with_the_passage_on_every_ground() {
+    // Every ground of the layered search (E12 T42) from a hero on a chart, whose top a water walk
+    // may not leave across: grass and roads, water with a boat on it, rock, a blocker, a pile
+    // and another hero, in both profiles, down to points that pay no diagonal and no step at all.
+    let rows = ["gggggB~~", "gGCGGg~b", "gdg#Bg~~", "ggPgggg~"];
+    for faithful in [true, false] {
+        let rules = hero_rules_with(faithful, [hero_skills(), sea_skills()].concat());
+        let heroes = vec![
+            hero_at(1, 0, p(2, 1), &[PEASANT]),
+            hero_at(2, 1, p(0, 3), &[PEASANT]),
+        ];
+        let state = started(&rules, &coasted(&rows, heroes)).unwrap();
+        let reach_by = |skill, points| {
+            let store = [
+                Arc::new(hero_details(&[])),
+                Arc::new(hero_details(&[(skill, 3)])),
+            ];
+            let with = (HeroId::new(1), points);
+            let reach = state.reach_with(&rules.0, &rules.1, &store, with).unwrap();
+            assert_eq!(reach, by_passage(&state, &rules, &store, (1, points)));
+            reach
+        };
+        for points in [1300, 350, 120, 90, 40, 0] {
+            reach_by(FLYING, points);
+            reach_by(WATER_WALKING, points);
+        }
+        // A flight goes up off the chart, over the blocker, never onto the rock; a water walk
+        // goes around the chart's top, onto neither.
+        let flight = reach_by(FLYING, 1300);
+        assert_eq!(flight.points_left(p(2, 0)), Some(1200));
+        assert_eq!(flight.points_left(p(3, 2)), None);
+        assert_eq!(flight.points_left(p(4, 2)), None);
+        let walk = reach_by(WATER_WALKING, 1300);
+        assert_eq!(walk.path(p(2, 0)).unwrap().len(), 2);
+        assert_eq!(walk.points_left(p(4, 2)), None);
+        // The road's price between two road tiles, the grass's off the road.
+        assert_eq!(walk.points_left(p(4, 1)), Some(1300 - 100 - 50));
     }
 }
 
