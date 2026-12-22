@@ -9,11 +9,11 @@ use h3_rmg::{
     Cells, Choices, Content, CrtRand, Fit, GUARD_CREATURES, GenerateError, GeneratedMap,
     GeneratorKind, GeneratorSpell, GuardCreature, LayoutMeasure, LayoutObjective, MapFormat,
     MapSize, MemoryZone, Monsters, Objects, PaintFault, PartitionFault, PositionError, Reward,
-    SITE_ISLET_CENTRE, SITE_QUEST_ARTIFACT, SITE_TEMPLATE, SITE_TOWN_CENTRAL_CELL,
+    SEA_TARGETS, SITE_ISLET_CENTRE, SITE_QUEST_ARTIFACT, SITE_TEMPLATE, SITE_TOWN_CENTRAL_CELL,
     SITE_TOWN_TYPE_ANY, SITE_WATER, SITE_ZONE_POSITION, SITE_ZONE_TERRAIN_TOWN,
     SITE_ZONE_TOWN_TYPE, Settings, SettingsError, StepState, TerrainFault, Trace, ValueInput,
     WORST, Water, Way, ZoneGenerator, ZoneKind, ZoneMemory, generate, generator_spells,
-    guard_creatures, kept_templates, resolve_random,
+    guard_creatures, kept_templates, resolve_random, sea_target,
 };
 use proptest::prelude::*;
 use std::sync::LazyLock;
@@ -22,7 +22,8 @@ use super::digest::{digest12, sha256};
 use super::*;
 
 /// The draws and the steps' ends, as the phase oracle's log has them, with the draws made before
-/// each end and the objects placed by then; the layout measured at step 6's end (E30 T1a).
+/// each end and the objects placed by then; the layout measured at step 6's end (E30 T1a), the sea
+/// against the target `sea` (none: no water).
 #[derive(Debug, Default)]
 struct Log {
     draws: Vec<(u32, u32)>,
@@ -30,6 +31,7 @@ struct Log {
     ends: Vec<usize>,
     placed: Vec<usize>,
     layout: Option<LayoutMeasure>,
+    sea: Option<u16>,
 }
 
 impl Log {
@@ -49,7 +51,7 @@ impl Trace for Log {
         self.ends.push(self.draws.len());
         self.placed.push(state.objects.len());
         if step == 6 {
-            self.layout = LayoutMeasure::new(&state);
+            self.layout = LayoutMeasure::new(&state, self.sea);
         }
     }
 }
@@ -261,7 +263,10 @@ fn run(
     s: &Settings,
     seed: u32,
 ) -> (Result<GeneratedMap, GenerateError>, Log) {
-    let mut log = Log::default();
+    let mut log = Log {
+        sea: sea_target(s.water, SEA_TARGETS),
+        ..Log::default()
+    };
     (generate(core, part, s, seed, &mut log), log)
 }
 
@@ -383,7 +388,7 @@ fn a_run_stops_after_the_step_its_trace_names() {
     );
 }
 
-// covers: RMG-AIM-001, RMG-AIM-004, RMG-AIM-006, RMG-AIM-011
+// covers: RMG-AIM-001, RMG-AIM-004, RMG-AIM-006, RMG-AIM-011, RMG-AIM-012
 /// The original's own layouts measured at step 6's end (E30 T1a), some of the corpus's smaller
 /// cases, dry, with water, islands and two levels: each objective's score in the order of
 /// [`LayoutObjective::ALL`]. The maps are the original's (the phase oracle's tests), so a score
@@ -407,6 +412,7 @@ fn the_originals_layouts_are_measured() {
         }
         let (_, s, seed, _) = corpus_settings(case);
         let mut t = Phases::measured(id, Some(6));
+        t.log.sea = sea_target(s.water, SEA_TARGETS);
         assert_eq!(
             generate(&packs.0, &packs.1, &s, seed, &mut t).err(),
             Some(GenerateError::Stopped { step: 6 })
