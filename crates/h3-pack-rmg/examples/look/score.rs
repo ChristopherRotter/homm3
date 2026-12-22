@@ -270,8 +270,10 @@ impl Reference {
         let mut parts = Vec::new();
         for ((level, f), prefix) in self.levels.iter().zip(&map.levels).zip(["s", "u"]) {
             let places = level.places(map.group(), f);
-            for block in &level.blocks[..BLOCKS - 1] {
-                let scale = ORDINARY / way / block.usual[n - 1].1 / n as f64;
+            for (b, block) in level.blocks[..BLOCKS - 1].iter().enumerate() {
+                let of = self.levels[..n].iter().map(|l| &l.blocks[b]);
+                let of = of.filter(|b| !b.columns.is_empty()).count() as f64;
+                let scale = ORDINARY / way / block.usual[n - 1].1 / of;
                 for (part, &k) in block.parts(&places).into_iter().zip(&block.columns) {
                     let name = format!("{prefix}.{}", level.names[k]);
                     parts.push((name, part * scale, places[k].unwrap_or(f64::NAN)));

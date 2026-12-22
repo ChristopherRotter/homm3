@@ -7,13 +7,16 @@
 //! look="cargo run --release -p h3-pack-rmg --features lab --example look --"
 //! $look pictures --out DIR [--size M] [--maps 3] [--ways original,hybrid:1]
 //! $look measure --out FILE [--seeds 1] [--again 0] [--every 1] [--water normal] [--ways original,noise:0.5]
+//! $look same --out - [--every 40]
 //! $look files --out FILE --maps DIR
 //! $look report REFERENCE SCALE TEST MAPS...
 //! $look parts REFERENCE SCALE MAPS
 //! $look table REFERENCE SCALE
 //! $look borders --out - [--every 8]
 //! $look critic REFERENCE SCALE TEST MAPS...
+//! $look patches --out - [--again 4] [--every 2] [--ways ...]
 //! $look blind --out DIR [--maps 24] [--ways ...]
+//! $look eye REFERENCE SCALE KEY MARKS
 //! ```
 //!
 //! `measure` makes the baseline's cases (the example `layouts`) each `way` and writes their
@@ -47,6 +50,7 @@ mod input;
 #[path = "../lab/model.rs"]
 #[allow(dead_code)]
 mod model;
+mod patches;
 mod picture;
 mod record;
 #[path = "../lab/refine.rs"]
@@ -324,6 +328,34 @@ fn pictures(rules: &Rules, args: &Args) {
     }
 }
 
+/// The patches' critic: each way's maps against the originals of the other seeds.
+fn patches_critic(rules: &Rules, args: &Args) {
+    let made_of = |cases: &[Case], ways: &[Treatment]| {
+        shared_out(cases, |case| {
+            (made(rules, ways, case).iter())
+                .map(|m| Some((case.template % critic::FOLDS, patches::answers(m.as_ref()?))))
+                .collect::<Vec<_>>()
+        })
+    };
+    let cases = chosen(rules, args);
+    let mut others = cases.clone();
+    for c in &mut others {
+        c.seed = c.again(&rules.part, args.again + 100);
+    }
+    let originals: Vec<_> = (made_of(&others, &[Treatment::ORIGINAL])
+        .into_iter()
+        .flatten())
+    .flatten()
+    .collect();
+    let maps = made_of(&cases, &args.ways);
+    println!("| maps made | maps | the patches' critic's AUC |\n|---|---:|---:|");
+    for (k, way) in args.ways.iter().enumerate() {
+        let of: Vec<_> = maps.iter().filter_map(|m| m[k].clone()).collect();
+        let (a, b, _) = critic::judged(&originals, &of);
+        println!("| {} | {} | {:.3} |", way.name(), of.len(), auc(&a, &b));
+    }
+}
+
 /// Maps of a mix of ways drawn one a file, numbered in a mixed order, their records (`key.txt`)
 /// beside them: for the eye before the score.
 fn blind(rules: &Rules, args: &Args) {
@@ -481,6 +513,55 @@ fn parts(files: &[String]) {
     }
 }
 
+/// The ranks of `values`, equal ones their mean.
+fn ranks(values: &[f64]) -> Vec<f64> {
+    (values.iter())
+        .map(|v| {
+            let below = values.iter().filter(|w| *w < v).count();
+            let same = values.iter().filter(|w| *w == v).count();
+            below as f64 + (same as f64 - 1.0) / 2.0
+        })
+        .collect()
+}
+
+/// The eye's marks (lines `<picture> <mark>`, 0 the original's look, 10 far from it) beside the score
+/// of `blind`'s key, and how alike the two orders are (Spearman).
+fn eye(files: &[String]) {
+    let reference = Reference::new(&load(&files[0]), &load(&files[1]));
+    let key = load(&files[2]);
+    let marks = std::fs::read_to_string(&files[3]).expect("the marks");
+    let marks: Vec<f64> = (marks.lines())
+        .map(|l| l.split(' ').nth(1).and_then(|v| v.parse().ok()))
+        .map(|v| v.expect("a mark"))
+        .collect();
+    let scores: Vec<f64> = key.iter().map(|r| reference.score(r).raw).collect();
+    println!("| picture | made | the eye | the score |\n|---|---|---:|---:|");
+    for (k, ((r, mark), score)) in key.iter().zip(&marks).zip(&scores).enumerate() {
+        println!("| {k:02} | {} | {mark} | {:.0} |", r.way, score.max(0.0));
+    }
+    let (a, b) = (ranks(&marks), ranks(&scores));
+    let mean = (a.len() - 1) as f64 / 2.0;
+    let sum = |a: &[f64], b: &[f64]| -> f64 {
+        a.iter().zip(b).map(|(x, y)| (x - mean) * (y - mean)).sum()
+    };
+    println!(
+        "\nrank correlation {:.2}",
+        sum(&a, &b) / (sum(&a, &a) * sum(&b, &b)).sqrt()
+    );
+    let of = |values: &[f64], original: bool| -> Vec<f64> {
+        (key.iter().zip(values))
+            .filter(|(r, _)| (r.way == "original") == original)
+            .map(|(_, v)| *v)
+            .collect()
+    };
+    for (name, values) in [("the eye", &marks), ("the score", &scores)] {
+        println!(
+            "{name} tells the originals: AUC {:.2}",
+            auc(&of(values, true), &of(values, false))
+        );
+    }
+}
+
 /// The statistics' names and, by group, the originals' quantiles.
 fn table(files: &[String]) {
     let reference = Reference::new(&load(&files[0]), &load(&files[1]));
@@ -510,6 +591,7 @@ fn main() -> ExitCode {
     match what.as_str() {
         "report" if rest.len() > 3 => report(rest),
         "parts" if rest.len() == 3 => parts(rest),
+        "eye" if rest.len() == 4 => eye(rest),
         "table" if rest.len() == 2 => table(rest),
         "critic" if rest.len() > 3 => critic::critic(rest),
         _ => {
@@ -531,6 +613,7 @@ fn main() -> ExitCode {
                 "same" => same_from_file(&rules, &args),
                 "pictures" => pictures(&rules, &args),
                 "blind" => blind(&rules, &args),
+                "patches" => patches_critic(&rules, &args),
                 _ => return usage(),
             }
         }
