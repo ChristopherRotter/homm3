@@ -197,11 +197,9 @@ fn both_flyers_stop_beside_the_gnolls_on_their_way_and_fly_on() {
         apply(&mut state, rules, actor, command.clone(), &mut NoopSink).unwrap();
         assert!(state.battle(blue).is_none());
         if let GameCommand::Adventure(AdventureCommand::FlyTo { hero, path, stop }) = command {
-            assert_eq!(
-                (hero, stands(&state, hero)),
-                (HeroId::new(1), Some(path[stop]))
-            );
-            assert!(guarded(&state, path[stop]));
+            let tile = path[usize::try_from(stop).unwrap()];
+            assert_eq!((hero, stands(&state, hero)), (HeroId::new(1), Some(tile)));
+            assert!(guarded(&state, tile));
             stops += 1;
         }
     }

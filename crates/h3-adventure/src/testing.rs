@@ -109,7 +109,7 @@ fn flies_as_it_walks_and_stops(
     let command = AdventureCommand::FlyTo {
         hero,
         path: path.clone(),
-        stop,
+        stop: u32::try_from(stop).unwrap(),
     };
     let turn = (player, weekday, &mut draws);
     let result = flown.apply(core, part, heroes, turn, &command, &mut told);

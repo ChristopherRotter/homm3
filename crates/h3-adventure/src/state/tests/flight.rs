@@ -646,7 +646,7 @@ fn fly_to(
     let command = AdventureCommand::FlyTo {
         hero: HeroId::new(1),
         path: path.to_vec(),
-        stop,
+        stop: u32::try_from(stop).unwrap(),
     };
     let turn = (RED, Weekday::FIRST, &mut stream());
     let result = state.apply(&rules.0, &rules.1, store, turn, &command, &mut events);
@@ -776,7 +776,7 @@ fn a_flight_with_a_stop_is_refused_as_its_walk_and_for_a_hero_that_does_not_fly(
     let mut state = flight_world(&rules, &["ggg#", "gggg"], p(0, 0), vec![]);
     state.heroes[0].movement = 100;
     // No stop short of the path's end.
-    for (path, stop) in [(0, 0), (1, 0), (2, 1), (2, 2), (2, usize::MAX)] {
+    for (path, stop) in [(0, 0), (1, 0), (2, 1), (2, 2), (2, u32::MAX as usize)] {
         assert_eq!(
             fly_to(&mut state, &rules, &flyer(), (&row(path), stop)),
             Err(AdventureCommandError::NoStop { step: stop })

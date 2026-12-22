@@ -130,6 +130,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   refusal of its own that depends on where the walk ends would tell of an event or a hidden tile
   on the way; a stop checked by itself (the form first designed) gave a human a guard-free tile no
   walk gives. `testing::flies_as_it_walks_and_stops` holds the two together at every stop.
+- A new field of `AdventureCommand` or `GameCommand` that makes the largest variant longer costs every
+  listing (`legal-*` up 1 % for 8 bytes, E12 T39): fit it into the padding beside the hero (a `u32` or
+  less), or box it.
 - A flight's walk under `strict-fixed` may stop short of its path (E08 T142b, `ADV-QUIRK-15` off:
   the last stop node before a step a tile hidden at the command forbids once revealed): an
   oracle that walks a reported path accepts the cut only then, the hero on its last stepped tile

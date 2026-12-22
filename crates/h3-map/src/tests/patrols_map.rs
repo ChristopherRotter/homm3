@@ -34,14 +34,16 @@ const WOOD: &str = "AVTwood0.def 01111111111111111111111111111111111111111111111
                     100000000000000000000000000000000000000000000000 111111111 000000001 \
                     79 0 5 0";
 
-/// The heroes' tiles, owners, types and patrol radii by hero id (the map's order): Red's Orrin,
-/// then Blue's Adela, who keeps within 3 tiles, Ufretin, who never moves, and Arlach, free.
-const HEROES: [((u8, u8), u8, u8, Option<u8>); 4] = [
-    ((4, 4), 0, 0, None),
-    ((24, 6), 1, 9, Some(3)),
-    ((24, 20), 1, 17, Some(0)),
-    ((24, 30), 1, 81, None),
+/// The heroes' tiles, owners and types by hero id (the map's order): Red's Orrin, then Blue's
+/// Adela, Ufretin and Arlach.
+const HEROES: [((u8, u8), u8, u8); 4] = [
+    ((4, 4), 0, 0),
+    ((24, 6), 1, 9),
+    ((24, 20), 1, 17),
+    ((24, 30), 1, 81),
 ];
+/// Their patrol radii: Adela keeps within 3 tiles, Ufretin never moves, the others are free.
+const RADII: [Option<u8>; 4] = [None, Some(3), Some(0), None];
 /// The Prison's tile, its entrance (it blocks the tile west of it too), and its prisoner's type
 /// and radius: Valeska.
 const PRISON: ((u8, u8), u8, u8) = ((8, 4), 1, 2);
@@ -75,7 +77,7 @@ fn map() -> w::Map {
         });
     }
     let mut objects: Vec<w::MapObject> = (HEROES.iter())
-        .map(|&(tile, owner, hero_type, _)| w::MapObject::Hero(hero(tile, owner, hero_type)))
+        .map(|&(tile, owner, hero_type)| w::MapObject::Hero(hero(tile, owner, hero_type)))
         .collect();
     let (tile, prisoner, _) = PRISON;
     objects.push(w::MapObject::Prison(w::Prison {
@@ -119,8 +121,7 @@ fn map() -> w::Map {
 fn built() -> RawMap {
     let bytes = w::gzip(&w::write(&map()).unwrap());
     let mut raw = read(&bytes, &Limits::default()).unwrap();
-    let radii = HEROES.map(|(.., radius)| radius);
-    let mut radii = radii.into_iter().chain([Some(PRISON.2)]);
+    let mut radii = RADII.into_iter().chain([Some(PRISON.2)]);
     for object in &mut raw.objects {
         if let Body::Hero(hero) = &mut object.body {
             hero.patrol = radii.next().unwrap().unwrap_or(u8::MAX);
@@ -186,10 +187,10 @@ fn blue_turn(state: &mut GameState, memory: &mut Memory, stream: &mut Rng) -> Ve
         println!("{command:?}");
         step(state, BLUE, &command);
         assert!(state.battle(BLUE).is_none());
-        if let GameCommand::Adventure(AdventureCommand::MoveHero { hero, .. }) = command {
-            if movers.last() != Some(&hero) {
-                movers.push(hero);
-            }
+        if let GameCommand::Adventure(AdventureCommand::MoveHero { hero, .. }) = command
+            && movers.last() != Some(&hero)
+        {
+            movers.push(hero);
         }
     }
     movers
@@ -212,10 +213,12 @@ fn the_patrols_map_is_committed_as_built_and_imports_its_patrols() {
         centre: at(tile),
         radius,
     };
-    let expected = HEROES.map(|(tile, owner, _, radius)| {
-        let radius = radius.map(|radius| patrol(tile, radius));
-        (at(tile), PlayerId::new(owner), radius)
-    });
+    let expected: Vec<_> = (HEROES.into_iter().zip(RADII))
+        .map(|((tile, owner, _), radius)| {
+            let patrol = radius.map(|radius| patrol(tile, radius));
+            (at(tile), PlayerId::new(owner), patrol)
+        })
+        .collect();
     assert_eq!(placed, expected);
     let held: Vec<_> = setup.prisoners.iter().map(|h| h.patrol).collect();
     assert_eq!(held, [Some(patrol(PRISON.0, PRISON.2))]);

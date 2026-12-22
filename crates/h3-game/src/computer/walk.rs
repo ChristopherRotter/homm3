@@ -683,7 +683,7 @@ impl Walk {
         Some(AdventureCommand::FlyTo {
             hero: hero.id,
             path: whole,
-            stop: path.len() - 1,
+            stop: u32::try_from(path.len() - 1).unwrap_or(u32::MAX),
         })
     }
 

@@ -148,7 +148,7 @@ fn check_walk(
     let flight = GameCommand::Adventure(AdventureCommand::FlyTo {
         hero,
         path: path.to_vec(),
-        stop: stop - 1,
+        stop: u32::try_from(stop - 1).unwrap(),
     });
     let result = apply(&mut flown, rules, actor, flight, &mut NoopSink);
     if flies {

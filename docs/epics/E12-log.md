@@ -2466,6 +2466,11 @@ again at every later visit; now it is made at the first.
 **Replays:** no golden moves: `h3 adventure verify` passes all 186, so none meets one of the
 three rules.
 
+**On the stack** (after T38, before T39): rebased, `POLICY_VERSION` 34. **Verify:** CI's full verify
+dispatched on the branch (9e76777b6) passes, coverage and `bench-check` included; `h3 adventure
+verify` passes all 186 again; both bots' records regenerated and the same (`h3 ai eval`, report-v1
+and neutral-v1). The bench and the sweep above were measured before T38's rules. The scoped verify
+with the original data runs once at the stack's tip.
 **Verify (phase A):** `h3-adventure`'s, `h3-game`'s, `h3-map`'s, `h3-protocol`'s and `h3-files`'
 tests, clippy of the two crates (`-D warnings`, all targets), `cargo check --workspace
 --all-targets`, `check-docs`, `check-lane --cross-lane`. Not yet: the scoped verify with coverage
@@ -2530,6 +2535,11 @@ the guard of the tile the engine's move ends on.
 checkpoint, no final hash), and `moves-flight-s1`. The count pins 183 to 184 (`h3-protocol`'s
 `game_fold.rs` and `game_session.rs`, `h3-server`'s `record.rs`).
 
+**The command's size.** `stop` was a `usize` at first: it made `AdventureCommand`, so every listed
+`GameCommand`, 8 bytes longer, and CI's bench had each `legal-*` workload up by 0.8 to 1.1 %
+(`legal-trades-36` past its gate, +2.34 % with what was there before). As a `u32`, the wire's, it fits
+beside the hero.
+
 **Bench** (`computer-turns-towns-36`, once, on the stack): 23 615 965 880 instructions against
 `master`'s 23 571 213 300 (dfd2e55), +0.19 % (T38 alone +0.18 %); no re-baseline.
 
@@ -2593,6 +2603,11 @@ compares each built one with its body.
 its map has no patrol). The first cut filtered the claims' nodes by an iterator adapter: +0.83 %,
 the walk of the reached nodes gone out of line (`ComputerSearch::reached`'s map +278 M, `candidates`
 −85 M); the test in the loop is flat.
+CI's whole set then found the build: `build-banks-xl-144` +2.4 % over T39's, 5 instructions a tile,
+only because the loop over the map's tiles, inlined with everything else the build does, lost its
+registers to the new table's inputs. The loop is now a function of its own that checks, then
+collects (`static_tiles`): 8 063 621 Ir, −7.1 % under the baseline (`build-trades-xl-144` 14 644 448,
+−9.1 %); both re-baselined.
 
 **The sweep:** the shipped maps with a patrolling hero (17 heroes, 10 maps: §60's census left
 `Tutorial.tut` out), 56 days, `base:faithful`, difficulty 3, a throwaway print of the policy's trace

@@ -38,7 +38,7 @@ use crate::ruleset::{
 };
 use crate::setup::{
     AdventureSetup, ArmyError, Bans, EventSetup, Guards, HeroSetup, Holds, MapSetup, MonsterSetup,
-    ObjectSetup, Pos, PrisonerSetup, Scenery, Seat, SetupError, StandError, TileMask,
+    ObjectSetup, Pos, PrisonerSetup, Scenery, Seat, SetupError, StandError, TileMask, TileSetup,
 };
 use crate::town::{Merchants, TavernVisit, TownHeroes, TownReveal};
 
@@ -460,6 +460,48 @@ pub struct StaticMap {
     hash: u64,
 }
 
+/// The static tiles of a setup's tiles, no object on them yet, and the coast bits, 64 tiles a
+/// word: each tile's terrain, road and river known, or the first refused. The build's walk over
+/// every tile of the map, kept out of [`StaticMap::new`] so that what that function holds does not
+/// spill its registers, and in passes, so that neither list grows by a push (E12 T40, measured on
+/// the banks XL map's build).
+#[inline(never)]
+fn static_tiles(
+    core: &Ruleset,
+    part: &AdventureRuleset,
+    setup: &[TileSetup],
+) -> Result<(Vec<StaticTile>, Vec<u64>), SetupError> {
+    let terrains = core.terrains().len();
+    for (index, tile) in setup.iter().enumerate() {
+        if usize::from(tile.terrain.raw()) >= terrains {
+            return Err(SetupError::UnknownTerrain(index));
+        }
+        if tile.road.is_some_and(|road| part.road(road).is_none()) {
+            return Err(SetupError::UnknownRoad(index));
+        }
+        if tile.river.is_some_and(|river| part.river(river).is_none()) {
+            return Err(SetupError::UnknownRiver(index));
+        }
+    }
+    let tiles = (setup.iter())
+        .map(|tile| StaticTile {
+            terrain: tile.terrain,
+            road: tile.road,
+            river: tile.river,
+            blocked: false,
+            visitable: false,
+            no_native: false,
+            winds: false,
+            hole: false,
+        })
+        .collect();
+    // The word's first tile its lowest bit.
+    let coast = (setup.chunks(64))
+        .map(|word| (word.iter().rev()).fold(0, |bits, tile| (bits << 1) | u64::from(tile.coast)))
+        .collect();
+    Ok((tiles, coast))
+}
+
 impl StaticMap {
     /// Builds the static map from its setup, checking the dimensions, the tiles and the objects
     /// (level, type, amount, their number), then draws the objects' random contents from `draws`
@@ -501,35 +543,9 @@ impl StaticMap {
         if expected != Some(setup.tiles.len()) {
             return Err(SetupError::TileCount(setup.tiles.len()));
         }
-        let mut tiles = Vec::with_capacity(setup.tiles.len());
-        let mut coast = vec![0; setup.tiles.len().div_ceil(64)];
-        for (index, tile) in setup.tiles.iter().enumerate() {
-            if usize::from(tile.terrain.raw()) >= core.terrains().len() {
-                return Err(SetupError::UnknownTerrain(index));
-            }
-            if tile.road.is_some_and(|road| part.road(road).is_none()) {
-                return Err(SetupError::UnknownRoad(index));
-            }
-            if tile.river.is_some_and(|river| part.river(river).is_none()) {
-                return Err(SetupError::UnknownRiver(index));
-            }
-            tiles.push(StaticTile {
-                terrain: tile.terrain,
-                road: tile.road,
-                river: tile.river,
-                blocked: false,
-                visitable: false,
-                no_native: false,
-                winds: false,
-                hole: false,
-            });
-            if tile.coast {
-                coast[index / 64] |= 1 << (index % 64);
-            }
-        }
         let mut map = Self::bare(
             (setup.width, setup.height, setup.levels),
-            (tiles, coast),
+            static_tiles(core, part, &setup.tiles)?,
             setup.objects.len(),
         );
         if u16::try_from(setup.objects.len().div_ceil(Occupancy::ROW)).is_err() {
