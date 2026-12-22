@@ -85,8 +85,13 @@ fn real(path: &Path) -> Option<PathBuf> {
             }
             // A link whose end is not there: the system would make it there.
             if let Ok(end) = at.read_link() {
-                let from = at.parent().unwrap_or(at);
-                path = from.join(end).join(rest);
+                let end = at.parent().unwrap_or(at).join(end);
+                // Nothing joined behind it: a slash at a link's end would follow it, not read it.
+                path = if rest.as_os_str().is_empty() {
+                    end
+                } else {
+                    end.join(rest)
+                };
                 continue 'links;
             }
         }

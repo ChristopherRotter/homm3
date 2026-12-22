@@ -1829,6 +1829,24 @@ fn offset_at(ticks: SDL_Time) -> Option<i32> {
 mod tests {
     use super::*;
 
+    #[cfg(unix)]
+    #[test]
+    fn an_empty_or_relative_data_folder_counts_as_unset() {
+        // E22 M4: a relative one lay in the working directory, the unpacked package.
+        let at = |data: Option<&str>, home: Option<&str>| {
+            data_folder(data.map(Into::into), home.map(Into::into))
+        };
+        let home = Ok(std::path::PathBuf::from("/home/a/.local/share"));
+        for unset in [None, Some(""), Some("rel"), Some("./x"), Some("~/x")] {
+            assert_eq!(at(unset, Some("/home/a")), home, "{unset:?}");
+            for none in [None, Some(""), Some("a")] {
+                assert!(at(unset, none).is_err(), "{unset:?}, {none:?}");
+            }
+        }
+        assert_eq!(at(Some("/data"), None), Ok("/data".into()));
+        assert_eq!(at(Some("/data"), Some("/home/a")), Ok("/data".into()));
+    }
+
     #[test]
     fn the_local_offset_is_within_a_day() {
         let offset = local_offset().expect("SDL tells the local offset");
