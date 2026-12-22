@@ -619,9 +619,16 @@ fn its_windows_take_every_input_until_they_close() {
     assert!(open.child().is_none());
     let child = hill_fort::child(&mut open, &kit, &modal);
     open.give(child);
+    // Closed by its key with the mouse left over another item: the line as before it, until the
+    // mouse moves there (recorded: `creature-enter`).
+    let line = open.dialog.status().to_owned();
+    open.moved(hero);
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Changed);
     assert_eq!(open.key_up("Return"), Answer::Changed);
     assert!(open.child().is_none());
+    assert_eq!(open.status(), line);
+    assert!(open.moved(hero));
+    assert_ne!(open.status(), line);
     // A description given with no creature's dialog: nothing shows.
     let popup = hill_fort::child(&mut open, &kit, &popup).unwrap();
     open.describe(popup.message().clone());

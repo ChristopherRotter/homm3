@@ -875,9 +875,17 @@ fn the_creatures_are_given_slot_by_slot() {
     open.creature_mut().unwrap().frame = 3;
     assert_eq!(open.boxes().len(), 2);
     assert_eq!(open.key(Scan::plain(0x10), "Q"), Answer::Nothing);
+    // Closed by its key with the mouse left over another item: the line as before it, until the
+    // mouse moves there (recorded: `creature-described`).
+    let line = open.status().to_owned();
+    let other = centre(&open, altar::DONE);
+    open.moved(rules().core(), other);
     open.key(Scan::plain(ESCAPE), "Escape");
     open.key_up(rules().core(), "Escape");
     assert!(open.child().is_none());
+    assert_eq!(open.status(), line);
+    assert!(open.moved(rules().core(), other));
+    assert_ne!(open.status(), line);
     // A description given with no creature dialog: nothing shows.
     open.describe(laid());
     assert_eq!(open.boxes().len(), 1);

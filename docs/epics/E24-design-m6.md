@@ -4254,11 +4254,17 @@ button's release, a left press or a left release, each taken.
     procedure of the dialog's. In play it went on stepping under one over the army dialog, the hero screen
     and the meeting too (since T8): `creature_steps::Clock` and the recruit dialog's own steps wait now, and
     wake the host for nothing (`due`).
+  - **A key's close writes no status line** (found by the Altar's recording, then the Hill Fort's and the
+    University's): each window's procedure hovers at a mouse message alone, so a dialog or a box closed by
+    Enter or Escape leaves the line as it was before it, whatever item the mouse is over, until the mouse
+    moves. Ours wrote the item under the mouse at every close; the three models do so at the mouse's own
+    closes alone now (`hover_again`).
   - **A town's hire** (M7's, `crate::town_play` over the same `recruit_play::Recruit`) has it with this, no
     file of the town screen's changed but for one match arm of the recordings' host.
   - **Recorded** (each twice, exact): `h3map.py recruit` and `hill-fort` `creature-described` and
     `creature-described-released`, `altar` `creature-described` (held, released, closed by Enter): the right
-    button on the attack's line. The harness reads the creature's frame under the description too.
+    button on the attack's line. The closes by Enter with the mouse elsewhere: `hill-fort` `creature-enter`,
+    `university` `refused-enter`. The harness reads the creature's frame under the description too.
 - **Sounds:** none (`message_box` 0x4F6570 and `popup_run_held` play none; no button).
 
 ## 6.50 M6's closure: the windows and the session (M6 T8, fixer F1, 2026-12-22)

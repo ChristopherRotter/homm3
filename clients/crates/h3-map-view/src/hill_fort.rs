@@ -278,6 +278,10 @@ pub struct Open {
     memory: Memory,
     /// The mouse as the inputs left it.
     mouse: [i32; 2],
+    /// Whether the last input was a key's: a key's close or answer moves no mouse, so the status
+    /// line stays until it moves (E24 M6 T9, recorded: the Hill Fort's `creature-enter`, the
+    /// Altar's `creature-described`, the University's `refused-enter`).
+    keyed: bool,
 }
 
 /// The stacks' creatures' handles by slot of the engine's `fort`.
@@ -309,6 +313,7 @@ pub fn open(
         child: None,
         memory,
         mouse: [0, 0],
+        keyed: false,
     })
 }
 
@@ -394,7 +399,7 @@ impl Open {
             self.creatures = creatures(fort);
             self.dialog.again(&shows);
         }
-        self.dialog.hover(self.mouse);
+        self.hover_again();
         After::Shown
     }
 
@@ -419,6 +424,14 @@ impl Open {
         }
     }
 
+    /// The status line written for the item under the mouse after a close or an answer the mouse
+    /// gave ([`Self::keyed`]: none after a key's).
+    fn hover_again(&mut self) {
+        if !self.keyed {
+            self.dialog.hover(self.mouse);
+        }
+    }
+
     /// What shows over the window closed by `outcome` (its OK's), the mouse then over the window.
     fn child_outcome(&mut self, outcome: Outcome) -> Answer {
         match outcome {
@@ -426,7 +439,7 @@ impl Open {
             Outcome::Changed => Answer::Changed,
             Outcome::Closed(_) => {
                 self.child = None;
-                self.dialog.hover(self.mouse);
+                self.hover_again();
                 Answer::Changed
             }
         }
@@ -449,7 +462,7 @@ impl Open {
     /// creature dialog's button and status line); else the window's status line names the item
     /// under it and its button held follows it. Whether anything changed.
     pub fn moved(&mut self, point: [i32; 2]) -> bool {
-        self.mouse = point;
+        (self.mouse, self.keyed) = (point, false);
         match &mut self.child {
             Some(Child::Box(open)) => open.moved(point) != Outcome::Nothing,
             Some(Child::Creature(modal)) => {
@@ -467,7 +480,7 @@ impl Open {
 
     /// The left button pressed at `point`: its child's, else the window's.
     pub fn press(&mut self, point: [i32; 2]) -> Answer {
-        self.mouse = point;
+        (self.mouse, self.keyed) = (point, false);
         let outcome = match &mut self.child {
             Some(Child::Box(open)) => open.press(point),
             Some(Child::Creature(modal)) => modal.press(point),
@@ -479,6 +492,7 @@ impl Open {
 
     /// The left button released: its child's, else the window's (a button's click).
     pub fn release(&mut self) -> Answer {
+        self.keyed = false;
         let outcome = match &mut self.child {
             Some(Child::Box(open)) => open.release(),
             Some(Child::Creature(modal)) => modal.release(),
@@ -492,7 +506,7 @@ impl Open {
     /// creature's dialog run modally the description of the item there (E24 M6 T9, design §6.49);
     /// nothing under another window.
     pub fn right_press(&mut self, point: [i32; 2]) -> Answer {
-        self.mouse = point;
+        (self.mouse, self.keyed) = (point, false);
         match &self.child {
             None => Self::answer(self.dialog.right_press(point)),
             Some(Child::Creature(modal)) => match modal.describe(point) {
@@ -534,6 +548,7 @@ impl Open {
     /// child's (a box's OK takes Enter alone, `message_box_build` 0x4F6EFD; a creature's
     /// dialog's Enter and Escape); else the window's (OK's, a slot's 1 to 7, All's A).
     pub fn key(&mut self, scan: Scan, by: &str) -> Answer {
+        self.keyed = true;
         let key = match scan.code {
             RETURN => Some(Key::Ok),
             ESCAPE => Some(Key::Cancel),
@@ -550,6 +565,7 @@ impl Open {
 
     /// A key up (`by`): the button its key held clicks.
     pub fn key_up(&mut self, by: &str) -> Answer {
+        self.keyed = true;
         let outcome = match &mut self.child {
             Some(Child::Box(open)) => open.key_up(by),
             Some(Child::Creature(modal)) => modal.key_up(by),

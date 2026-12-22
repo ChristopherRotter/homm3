@@ -142,6 +142,15 @@ differing = 0
 why = "The button released: the creature's dialog as before, still open."
 
 [[window]]
+id = "creature-enter"
+situation = "fort-mixed"
+step = "up"
+inputs = ["click:creature:4", "hover:337,68", "key:enter"]
+pointer = "keep"
+differing = 0
+why = "The creature's dialog closed by Enter with the mouse over another portrait under it (E24 M6 T9): the status line as before the dialog, no hover until the mouse moves."
+
+[[window]]
 id = "creature-held"
 situation = "fort-mixed"
 step = "up"

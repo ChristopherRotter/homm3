@@ -9,6 +9,8 @@ all-closed 89cbd2dfbb9809ff 74,126 - -
 creature 848617be47dc3c53 74,126 - 2,4
 creature-closed 4f786c5f3d39c702 74,126 - -
 creature-count df0e5ea9f599dcdf 74,126 208,294 2,0
+creature-described 38d8d89483970ec6 74,126 411,194 2,2
+creature-described-released d62a965b587fa736 74,126 - 20,0
 creature-held 0243c130699558ab 74,126 362,218 2,0
 dear-closed 92899a9d9753300c 74,126 - -
 hero-box 4590898ef2d205ba 74,126 - -
