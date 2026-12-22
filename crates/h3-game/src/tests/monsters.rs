@@ -17,7 +17,7 @@ use super::*;
 const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
 
 /// An object of type `key` at `anchor`, blocking and visited there.
-fn object(
+pub(super) fn object(
     rules: &GameRuleset,
     key: &str,
     anchor: Pos,
@@ -39,7 +39,7 @@ fn object(
 }
 
 /// `count` gogs of `disposition` (5: aggression 3) with a treasure of 100 gold.
-fn gogs(count: u32, disposition: u8) -> Option<MonsterSetup> {
+pub(super) fn gogs(count: u32, disposition: u8) -> Option<MonsterSetup> {
     Some(MonsterSetup {
         creature: Some(GOG),
         count,
@@ -490,7 +490,7 @@ fn a_lost_battle_takes_the_hero_off_the_map_and_leaves_the_survivors() {
 
 /// The gold pile `t:pile` of 5 hundreds at `anchor`, guarded by these stacks, asking first when
 /// `question` (E08 T21a).
-fn guarded_pile(
+pub(super) fn guarded_pile(
     rules: &GameRuleset,
     anchor: Pos,
     army: Vec<ArmyStack>,
@@ -505,7 +505,7 @@ fn guarded_pile(
 }
 
 /// `count` gogs in slot `slot`.
-fn gogs_in(slot: u8, count: u32) -> ArmyStack {
+pub(super) fn gogs_in(slot: u8, count: u32) -> ArmyStack {
     ArmyStack {
         slot,
         creature: GOG,

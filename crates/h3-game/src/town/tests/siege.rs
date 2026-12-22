@@ -16,7 +16,7 @@ use h3_adventure::{
 };
 use h3_adventure::{ArmyRef, ArmySlot};
 use h3_battle::{BattleState, Command};
-use h3_content::{ContentPack, Formation, HeroParams, TerrainId};
+use h3_content::{ContentPack, Formation, HeroParams, Ruleset, TerrainId};
 use h3_contracts::{
     Army, ArmyStack, BattleHero, BattleOutcome, BattleResult, BattleSetup, BattleSide, FortLevel,
     HeroId, HeroOutcome, PlayerId, StackOrigin, StackRecord, TownId,
@@ -28,7 +28,7 @@ use h3_towns::{
     SlotSet, TownFaction, TownSetup,
 };
 
-use super::{faction, rules_with_adventure, town_pack, towns_core_pack, towns_rules, towns_setup};
+use super::{faction, rules_edited, town_pack, towns_core_pack, towns_rules, towns_setup};
 use crate::tests::key;
 use crate::town::pool::HeroStatus;
 use crate::town::siege::{SIEGE_EXPERIENCE, raise};
@@ -63,11 +63,12 @@ fn siege_rules() -> GameRuleset {
 
 /// [`siege_rules`] with its core pack changed by `edit` first.
 fn siege_rules_with(edit: impl FnOnce(&mut ContentPack)) -> GameRuleset {
-    siege_rules_edited(edit, |_| {})
+    siege_rules_edited("t:faithful", edit, |_| {})
 }
 
-/// [`siege_rules_with`] with its adventure pack changed by `adventure` too.
+/// [`siege_rules_with`] under the profile `profile`, its adventure pack changed by `adventure` too.
 fn siege_rules_edited(
+    profile: &str,
     edit: impl FnOnce(&mut ContentPack),
     adventure: impl FnOnce(&mut AdventurePack),
 ) -> GameRuleset {
@@ -96,7 +97,8 @@ fn siege_rules_edited(
         },
         war_machine: None,
     });
-    rules_with_adventure(core, &towns, adventure)
+    let core = Ruleset::compile(&[core], profile).unwrap();
+    rules_edited(core, &towns, false, 4, adventure)
 }
 
 /// [`towns_setup`] with red's hero below blue's town 1, which has `buildings` and a garrison of
@@ -1070,4 +1072,5 @@ fn a_visitors_siege_with_nothing_to_merge_tells_no_stack() {
 
 mod ally;
 mod held;
+mod quick;
 mod split;

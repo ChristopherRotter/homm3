@@ -23,7 +23,8 @@ use super::{
 };
 use crate::town::pool::HeroStatus;
 use crate::{
-    Actor, Answer, GameCommand, GameEvent, GameRuleset, GameState, HeroArmy, SkillOffer, apply,
+    Actor, Answer, GameCommand, GameEvent, GameRuleset, GameSetup, GameState, HeroArmy, SkillOffer,
+    apply,
 };
 
 /// Moves blue's visitor `hero` of its town 1 into the town's garrison, the garrison's four imps
@@ -54,7 +55,12 @@ fn held_game(rules: &GameRuleset, red: Option<Vec<ArmyStack>>) -> (GameState, Ve
     if let Some(red) = red {
         setup.heroes[0].army = HeroArmy::Custom(red);
     }
-    let mut game = GameState::new(rules, &setup, 7).unwrap();
+    held_from(rules, &setup)
+}
+
+/// [`held_game`] from `setup`, whose blue hero visits its town 1.
+pub(super) fn held_from(rules: &GameRuleset, setup: &GameSetup) -> (GameState, Vec<ArmyStack>) {
+    let mut game = GameState::new(rules, setup, 7).unwrap();
     let army = enter(rules, &mut game, BLUE_HERO);
     assert!(garrison(&game).is_empty());
     (game, army)

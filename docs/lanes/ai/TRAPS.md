@@ -231,7 +231,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   and the game ends); the original logs its towns in the player's list order and every hero wears
   a Catapult; tune a map on the engine's side (`h3 ai trace`, under a second) before a run.
   Fights (T4e2): a battle with no human side is the original's quick battle (the simulated combat
-  and its draws, hooked at 0x4AD5EE) against the engine's fought one, so keep the guards
+  and its draws, hooked at 0x4AD5EE; the engine's too under `faithful` since E31's quick battle, GAM-BAT-018,
+  but from its own stream, and fought under `strict-fixed`), so keep the guards
   one-sided (each too weak to kill one of the hero's creatures, savage, never fleeing: the spec's
   defaults) and the experience under the next level; the engine numbers AB's creatures after the
   base's 123 (`diff` maps them to the original's ids).
@@ -281,7 +282,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   ends only its game, `endless` (E31 T5f1). Since T5f1 every colour of its games is a computer
   (`sweep::computers`, AI-Q66: the import counts a colour a human may play as human), so its
   battles are hidden (GAM-BAT-016) and end by the simulation past round 30 (BAT-END-004, counted
-  as `simulated`); T5e2's games, with the maps' human flags, are not comparable with later ones.
+  as `simulated`); since E31's quick battle only `strict-fixed` fights them: under `faithful` they are decided
+  at their start (GAM-BAT-018, AI-QUIRK-7), told by `BattleStarted` and `BattleEnded` alone, never
+  open and never given to `Sink::battle_ended`, so `simulated` counts none there; T5e2's games, with
+  the maps' human flags, are not comparable with later ones.
   A profile to day 28 takes about 40 minutes on two CPUs (E31 T5e2; the longest game 63 s), so
   `--hang-s 300` loses less than the default 1800 s; a hang left: `gdb -p` on the hung process
   shows where (`thread apply all bt`). Its census (`h3_game::computer::Census`) is never a

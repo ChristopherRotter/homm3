@@ -25,7 +25,7 @@ const BLUE_HERO: HeroId = HeroId::new(1);
 const GOLD: ResourceId = ResourceId::from_raw(0);
 
 /// Red's hero's attack on blue's hero at (2, 2) from (1, 1).
-fn attack() -> GameCommand {
+pub(super) fn attack() -> GameCommand {
     GameCommand::Adventure(AdventureCommand::MoveHero {
         hero: RED_HERO,
         path: vec![Pos::new(1, 1, 0), Pos::new(2, 2, 0)],
@@ -35,7 +35,7 @@ fn attack() -> GameCommand {
 /// [`setup`] with a third player (green) and blue's tile on the coast; since E10 T4 each player
 /// with a [`bystander`] (green's its only hero), so that the battle's loser and green stay in the
 /// game (GAM-END-001).
-fn three_players() -> GameSetup {
+pub(super) fn three_players() -> GameSetup {
     let mut setup = setup();
     setup.players.push(PlayerSetup {
         colour: 2,

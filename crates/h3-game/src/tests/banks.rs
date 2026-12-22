@@ -19,7 +19,12 @@ const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
 /// kind `t:utopia` (10 imps, five stacks of 2 after the split; 500 gold and 2 gogs) and the search
 /// kind `t:crypt` (the same level; looted −1 morale under mark 15).
 fn bank_rules() -> GameRuleset {
-    let core = Arc::new(core(false));
+    bank_rules_on(core(false), |_| {})
+}
+
+/// [`bank_rules`] on `core`, its battle part edited.
+pub(super) fn bank_rules_on(core: Ruleset, edit: impl FnOnce(&mut BattlePack)) -> GameRuleset {
+    let core = Arc::new(core);
     let mut pack = adventure_pack(vec![88, 25], 7);
     let level = BankLevelDef {
         chance: 100,
@@ -56,7 +61,7 @@ fn bank_rules() -> GameRuleset {
     GameRuleset::new(
         Arc::clone(&core),
         Arc::new(part),
-        Arc::new(battle_part(&core, 7)),
+        Arc::new(battle_part_with(&core, 7, edit)),
         no_towns(&core),
     )
     .unwrap()

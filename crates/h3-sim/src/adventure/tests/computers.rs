@@ -3,9 +3,10 @@
 //! endless as `h3_sim::computer::play`'s games: every seat hosted plays `play`'s game; a computer
 //! seat plays between an outside seat's steps, its commands journaled; forks play on alike; a
 //! computer seat never steps from outside; a reset plays a computer's start, journaled. The seats
-//! play the variant the env names (E31 T6f2): the fair one's game is `play`'s fair game.
+//! play the variant the env names (E31 T6f2): the fair one's game is `play`'s fair game. A battle
+//! with no outside seat's player in it is decided at its start in `faithful` (GAM-BAT-018).
 
-use h3_game::NoopSink;
+use h3_game::{GameEvent, NoopSink};
 
 use super::towns::town_setup;
 use super::*;
@@ -124,6 +125,69 @@ fn a_computer_seat_plays_between_the_outside_seats_steps_and_is_journaled() {
         apply(&mut state, &FAITHFUL, actor, command, &mut NoopSink).unwrap();
     }
     assert_eq!(state.state_hash(), env.state_hash());
+}
+
+/// The town map played from `seed` to day 7, `seats` hosted and the others the random agent: the
+/// battles told as (hidden, over in the command that started them) and the battle commands given.
+fn fought(rules: &GameRuleset, seed: u64, seats: &[Seat]) -> (Vec<(bool, bool)>, usize) {
+    let mut env = AdventureEnv::new(rules.clone(), town_setup(rules, 1), seed, 7)
+        .unwrap()
+        .endless()
+        .with_computers(seats, Variant::Faithful, seed)
+        .unwrap();
+    let mut events: Vec<GameEvent> = Vec::new();
+    let mut commands = 0;
+    let mut journal = |_: &GameState, _, command| {
+        commands += usize::from(matches!(command, GameCommand::Battle(_)))
+    };
+    env.reset_journaled(seed, &mut events, &mut journal)
+        .unwrap();
+    let mut rng = Rng::for_stream(seed, StreamId::AGENT);
+    loop {
+        let Some(seat) = env.to_move().next() else {
+            break;
+        };
+        let action = choose(&env, seat, &mut rng);
+        env.step_journaled(seat, action, &mut events, &mut journal)
+            .unwrap();
+    }
+    assert_eq!(env.fault(), None);
+    let mut battles = Vec::new();
+    for (i, event) in events.iter().enumerate() {
+        if let GameEvent::BattleStarted { hidden, .. } = event {
+            let next = events.get(i + 1);
+            let over = matches!(next, Some(GameEvent::BattleEnded { .. }));
+            battles.push((*hidden, over));
+        }
+    }
+    (battles, commands)
+}
+
+/// GAM-BAT-018 (`AI-QUIRK-7`) in the env: with every seat hosted no battle is fought in
+/// `faithful`, each decided where it started, and every one is fought in `strict-fixed`; a game
+/// of outside seats alone, whose players the map marks human, fights all of its battles in both.
+#[test]
+fn hosted_seats_battles_are_decided_in_faithful_and_an_outside_seat_s_fought() {
+    let every = [Seat::Player(RED), Seat::Player(BLUE), Seat::Neutral];
+    let (decided, commands) = fought(&FAITHFUL, 5, &every);
+    assert!(!decided.is_empty());
+    assert!(decided.iter().all(|&battle| battle == (true, true)));
+    assert_eq!(commands, 0);
+    let (battles, commands) = fought(&STRICT, 5, &every);
+    assert!(!battles.is_empty());
+    assert!(battles.iter().all(|&(hidden, over)| hidden && !over));
+    assert!(commands > 0);
+    for rules in [&*FAITHFUL, &*STRICT] {
+        assert!(
+            town_setup(rules, 1)
+                .players
+                .iter()
+                .all(|player| player.human)
+        );
+        let (battles, commands) = fought(rules, 5, &[]);
+        assert!(battles.iter().all(|&battle| battle == (false, false)));
+        assert!(battles.is_empty() || commands > 0);
+    }
 }
 
 #[test]

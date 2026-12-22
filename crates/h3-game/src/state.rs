@@ -57,6 +57,7 @@ mod levels;
 mod manage;
 mod market;
 mod prison;
+mod quick;
 mod rests;
 pub(crate) mod score;
 mod walk;

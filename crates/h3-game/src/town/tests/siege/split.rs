@@ -29,6 +29,7 @@ const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
 /// `t:tactics`.
 fn split_rules() -> GameRuleset {
     siege_rules_edited(
+        "t:faithful",
         |core| {
             core.creatures[0].info.ai_value = 10;
             core.creatures[1].info.ai_value = 40;

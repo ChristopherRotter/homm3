@@ -300,8 +300,9 @@ pub(super) fn battle_hero(rules: &GameRuleset, fighter: Fighter<'_>) -> (BattleH
 }
 
 /// The battle tile `pos` as the simulated combat reads it (`sim_combat_start` 0x423EE0's
-/// `tile_special_ground` 0x4FCE20): its special ground's battlefield and an anti-magic garrison.
-pub(super) fn ground(state: &GameState, rules: &GameRuleset, pos: Pos) -> Ground {
+/// `tile_special_ground` 0x4FCE20): its special ground's battlefield and an anti-magic garrison;
+/// the quick battle's too (GAM-BAT-018).
+pub(crate) fn ground(state: &GameState, rules: &GameRuleset, pos: Pos) -> Ground {
     let adventure = state.adventure();
     Ground {
         battlefield: adventure
@@ -312,9 +313,10 @@ pub(super) fn ground(state: &GameState, rules: &GameRuleset, pos: Pos) -> Ground
 }
 
 /// The walls of `town` (`sim_side_walls` 0x424790 reads the town's fort): its fort level, none
-/// for a town the store lacks.
-fn fort(state: &GameState, rules: &GameRuleset, town: TownId) -> FortLevel {
-    state.towns().get(town).map_or(FortLevel::None, |town| {
+/// without a town or for one the store lacks; the quick battle's too (GAM-BAT-018).
+pub(crate) fn walls(state: &GameState, rules: &GameRuleset, town: Option<TownId>) -> FortLevel {
+    let town = town.and_then(|town| state.towns().get(town));
+    town.map_or(FortLevel::None, |town| {
         h3_towns::fort_level(town, rules.towns())
     })
 }
@@ -341,7 +343,7 @@ pub(super) fn captures(
     let quarters = |q| X87::ratio(q, 4, DOUBLE_BITS).unwrap_or(X87::ONE);
     let (attacker, defender) = CAPTURE_FACTORS;
     let battle = rules.battle();
-    let walls = fort(state, rules, town);
+    let walls = walls(state, rules, Some(town));
     let mut a = estimate::side(
         battle,
         army,
@@ -410,9 +412,7 @@ pub(super) fn fight(
         aggressiveness
     };
     let enemy = enemy_factor(difficulty, any_human);
-    let fort = opponent
-        .town
-        .map_or(FortLevel::None, |town| fort(state, rules, town));
+    let fort = walls(state, rules, opponent.town);
     let ground = tile.map_or(Ground::default(), |pos| ground(state, rules, pos));
     let (own, own_spells) = battle_hero(rules, hero);
     let theirs = opponent.hero.map(|h| battle_hero(rules, h));

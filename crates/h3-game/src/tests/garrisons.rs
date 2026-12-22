@@ -24,7 +24,7 @@ const RED_HERO: HeroId = HeroId::new(0);
 
 /// A garrison of type `k` at `anchor`, entered there, `owner`'s or neutral, holding `army`,
 /// removable.
-fn garrison(
+pub(super) fn garrison(
     rules: &GameRuleset,
     k: &str,
     anchor: Pos,
