@@ -312,7 +312,9 @@ async fn a_side_whose_chess_clock_runs_out_is_the_computers_the_attackers_turn_t
         (1_000, 500)
     );
     let (mut a, mut b, game, _) = started_on(&running, "towns-map").await;
-    // The first player's hero attacks the second's; the defender acts first and sends nothing.
+    // The first player's hero attacks the second's; the defender acts first and sends nothing. Its
+    // clock runs before anyone here is told so: the battle is timed from before the attack.
+    let attacked = Instant::now();
     play([&mut a, &mut b], &golden, 0..=0).await;
     let opened = told(&mut a).await;
     let attacker = |clock: GameClock| clock.battle.map(|duel| duel.attacker);
@@ -355,7 +357,7 @@ async fn a_side_whose_chess_clock_runs_out_is_the_computers_the_attackers_turn_t
         }
     }
     let fought = begun.elapsed();
-    assert!(fought >= Duration::from_millis(allowance.base_ms));
+    assert!(attacked.elapsed() >= Duration::from_millis(allowance.base_ms));
     // The attacker's turn timer runs again with what it had left: nothing counted in the battle.
     let after = told(&mut a).await;
     assert_eq!(after.battle, None);
