@@ -15,7 +15,7 @@ use alloc::vec::Vec;
 use core::ops::RangeInclusive;
 
 use h3_adventure::{
-    AdventureCommand, ArmyRef, ArmySlot, ChoiceKind, MonsterGlance, Pos, Reach, Route,
+    AdventureCommand, ArmyRef, ArmySlot, Beside, ChoiceKind, MonsterGlance, Pos, Reach, Route,
 };
 use h3_battle::LegalCommands;
 use h3_content::{CreatureTypeId, Formation, SpellId};
@@ -492,13 +492,17 @@ pub fn cast_target_refusal(
 /// decision also a town's other hero by the original computer's exchange, TWN-ROW-006,
 /// [`crate::town::exchange::admits`]) (`h3_heroes::check_move`: the
 /// sources and the targets in position order, then by backpack index, a target up to the
-/// backpack's length), then the assemblies and the disassemblies by position, then since E09
-/// T38b2 outside a decision the hero's dismissal when it passes (GAM-MAN-003: on the map, not a
-/// town's visitor, not the player's one hero on the map while it owns no town). Empty when the
+/// backpack's length), then the assemblies and the disassemblies by position, then since E12 T46
+/// each stack its upgrade specialty upgrades at a price the player holds, in slot order
+/// (GAM-MAN-004; its own hero's alone, never an ally's), then since E09 T38b2 outside a decision
+/// the hero's dismissal when it passes (GAM-MAN-003: on the map, not a town's visitor, not the
+/// player's one hero on the map while it owns no town). Empty when the
 /// actor's turn is not running, it has another open decision or a meeting, an army dialog or an
-/// exchange that does not hold the hero, by `apply`'s own checks, or the hero is not its on the map. A split's
+/// exchange that does not hold the hero, by `apply`'s own checks, or the hero is not its on the
+/// map; but in the original computer's meeting with an ally's hero that hero's moves and
+/// artifacts' moves are listed as its own hero's (GAM-TEM-003, `ADV-QUIRK-90`; E12 T41). A split's
 /// counts are [`split_range`]'s.
-// rule: GAM-MAN-002, GAM-MAN-003, TWN-ROW-006
+// rule: GAM-MAN-002, GAM-MAN-003, GAM-MAN-004, GAM-TEM-003, TWN-ROW-006
 pub fn legal_management(
     state: &GameState,
     rules: &GameRuleset,
@@ -511,7 +515,10 @@ pub fn legal_management(
             .ok()
             .filter(|together| together.admits_heroes(core::iter::once(hero)).is_ok())
             .and_then(|together| {
-                let details = state.own_details(player, hero).ok()?;
+                let details = state
+                    .own_details(player, hero)
+                    .ok()
+                    .or_else(|| taken_details(state, rules, (player, together), hero))?;
                 Some((player, together, details))
             }),
         Actor::System => None,
@@ -520,7 +527,7 @@ pub fn legal_management(
         return Vec::new();
     };
     let (core, part) = (rules.core(), rules.adventure());
-    let group = state.army_dialog(player).map(|(_, group)| group);
+    let beside = state.beside(rules, player, together);
     let other = match together {
         Together::Meeting([visitor, visited]) => {
             Some(if visitor == hero { visited } else { visitor })
@@ -531,7 +538,7 @@ pub fn legal_management(
     // exchange's stationary army (E08 T114a2).
     let stationary = match together {
         Together::Dialog(_) => Some(ArmyRef::Group),
-        Together::Exchange { army, .. } => Some(army),
+        Together::Exchange { .. } => Some(ArmyRef::MapGarrison),
         Together::Alone | Together::Meeting(_) => None,
     };
     // E09 T28a (TWN-ROW-001): outside a decision, a visitor of an own town and its upper bar, a
@@ -553,9 +560,9 @@ pub fn legal_management(
     let toward = other.map(ArmyRef::Hero).or(stationary).or(bars);
     let own_army = ArmyRef::Hero(hero);
     let adventure = state.adventure();
-    let army = adventure.army_commands(part, player, (own_army, toward), group);
+    let army = adventure.army_commands(part, player, (own_army, toward), beside);
     let grouped = stationary.map_or_else(Vec::new, |stationary| {
-        adventure.army_commands(part, player, (stationary, Some(own_army)), group)
+        adventure.army_commands(part, player, (stationary, Some(own_army)), beside)
     });
     let formations =
         [Formation::Loose, Formation::Tight].map(|formation| Manage::Formation { hero, formation });
@@ -567,9 +574,8 @@ pub fn legal_management(
             .map(|p| ArtifactPlace::Worn(Position(p)))
             .chain((0..details.backpack.len() + extra).map(ArtifactPlace::Backpack))
     };
-    // A meeting's other hero takes artifacts too (HER-ART-005); since E10 T3b1 an ally's into
-    // its empty positions and its backpack alone (GAM-TEM-003), and nothing is taken from it: its
-    // own commands are none (`own_details` refuses it above).
+    // A meeting's other hero takes artifacts too (HER-ART-005); since E10 T3b1 an ally's by
+    // `check_gift` alone, below (GAM-TEM-003).
     let ally = state.meeting_ally(player, together);
     let receiver = other.or(partner).and_then(|id| {
         let details = match ally {
@@ -611,6 +617,8 @@ pub fn legal_management(
         .flatten()
         .filter(|on| crate::town::leave::check_dismissal(adventure, player, on, critical).is_ok())
         .map(|_| Manage::Dismiss { hero });
+    // E12 T46 (GAM-MAN-004): a specialist's upgrades at a price its player holds.
+    let upgrades = state.specialty_upgrades(rules, player, (hero, details));
     let mut listed: Vec<Manage> = army
         .into_iter()
         .chain(grouped)
@@ -620,34 +628,47 @@ pub fn legal_management(
         .chain(moves)
         .chain(assemblies)
         .chain(disassemblies)
+        .chain(upgrades)
         .chain(dismissal)
         .collect();
     // rule: GAM-TEM-003
     if let Some(ally) = ally {
-        gifts_only(state, ally, &mut listed);
+        with_ally(state, rules, (player, ally), &mut listed);
     }
     listed
 }
 
-/// Keeps of `listed`, the commands of a meeting with the ally's hero `ally`, the artifacts' gifts
-/// alone (GAM-TEM-003; E10 T3b1): a move onto a worn position of it only when that position is
-/// empty (its backpack takes any; nothing is taken from it, as its own commands are none, and the
-/// army's by the one owner rule). Out of line, after the listing, so an own meeting's listing
-/// keeps its plain shape (`bench-check`, manage-army-12: a test among the targets cost +0.5 % to
-/// +0.8 %).
+/// Keeps of `listed`, the commands of `player`'s meeting with the ally's hero `ally`, those that
+/// `apply`'s check takes ([`GameState::check_gift`], GAM-TEM-003; E10 T3b1): gifts onto it alone,
+/// since E12 T41 in the original computer's meeting (`ADV-QUIRK-90`) all but its settings and its
+/// dismissals. Out of line, after the listing, so an own meeting's listing keeps its plain shape
+/// (`bench-check`, manage-army-12: a test among the targets cost +0.5 % to +0.8 %).
 #[cold]
 #[inline(never)]
-fn gifts_only(state: &GameState, ally: HeroId, listed: &mut Vec<Manage>) {
-    let worn = state.hero(ally).map(|details| &details.worn[..]);
-    listed.retain(|command| match *command {
-        Manage::Artifact {
-            to: (to, ArtifactPlace::Worn(Position(at))),
-            ..
-        } if to == ally => worn
-            .and_then(|worn| worn.get(at))
-            .is_some_and(Option::is_none),
-        _ => true,
-    });
+fn with_ally(
+    state: &GameState,
+    rules: &GameRuleset,
+    (player, ally): (PlayerId, HeroId),
+    listed: &mut Vec<Manage>,
+) {
+    let taken = state.takes_from_allies(rules, player);
+    listed.retain(|command| state.check_gift(player, (ally, taken), command).is_ok());
+}
+
+/// The details of `hero`, which is not `player`'s, when `player`'s open decision, `together`, is
+/// the original computer's meeting with it, an ally's (GAM-TEM-003, `ADV-QUIRK-90`; E12 T41): its
+/// own commands are listed too. Out of line: only a hero not the player's asks it.
+#[cold]
+#[inline(never)]
+fn taken_details<'s>(
+    state: &'s GameState,
+    rules: &GameRuleset,
+    (player, together): (PlayerId, Together),
+    hero: HeroId,
+) -> Option<&'s HeroDetails> {
+    let beside = state.beside(rules, player, together);
+    let taken = beside.ally().filter(|&ally| ally == hero)?;
+    state.hero(taken)
 }
 
 /// The army of a town's other bar that `player`'s hero `hero` meets outside a decision
@@ -711,7 +732,7 @@ pub fn legal_town_management(
         .filter(|&hero| adventure.hero(hero).is_some_and(|h| h.owner == player));
     let armies = (ArmyRef::Garrison(town), visitor.map(ArmyRef::Hero));
     adventure
-        .army_commands(rules.adventure(), player, armies, None)
+        .army_commands(rules.adventure(), player, armies, Beside::Nothing)
         .into_iter()
         .map(Manage::Army)
         .collect()
@@ -719,11 +740,11 @@ pub fn legal_town_management(
 
 /// The counts a split of `actor`'s stack at `from` with `to` may leave in `to` (GAM-MAN-002,
 /// ADV-ARM-003, ADV-ARM-007; E08 T51a, T51b): the adventure's
-/// [`h3_adventure::AdventureState::split_range`], with the open army dialog's group. `None` when
-/// the actor may not give the split now (its turn, its open decision: `apply`'s checks), the two
-/// slots' armies are not together (one army outside a decision, a meeting's two heroes, an army
-/// dialog's hero and group, an exchange's hero and garrison), or no split is possible there (the
-/// one owner rule included, ADV-GAR-003).
+/// [`h3_adventure::AdventureState::split_range`], with the open army dialog's group or the open
+/// exchange's garrison. `None` when the actor may not give the split now (its turn, its open
+/// decision: `apply`'s checks), the two slots' armies are not together (one army outside a
+/// decision, a meeting's two heroes, an army dialog's hero and group, an exchange's hero and
+/// garrison), or no split is possible there (the one owner rule included, ADV-GAR-003).
 // rule: GAM-MAN-002
 pub fn split_range(
     state: &GameState,
@@ -737,10 +758,10 @@ pub fn split_range(
     let armies = (from.army, (to.army != from.army).then_some(to.army));
     let together = state.check_managing(player).ok()?;
     state.admits_army(player, together, armies).ok()?;
-    let group = state.army_dialog(player).map(|(_, group)| group);
+    let beside = state.beside(rules, player, together);
     state
         .adventure()
-        .split_range(rules.adventure(), player, (from, to), group)
+        .split_range(rules.adventure(), player, (from, to), beside)
 }
 
 /// The amounts of `creature` `player` may buy now in its open hire dialog (GAM-DEC-008,

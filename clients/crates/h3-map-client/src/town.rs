@@ -29,6 +29,7 @@ use h3_ui::cursor::Cursor;
 use serde::Deserialize;
 
 use crate::files;
+use h3_battle_client::writes;
 
 /// The town tables, dependencies first (`<map>/town/<id>.toml`).
 const TABLES: [&str; 2] = ["base", "ab"];
@@ -286,9 +287,10 @@ fn draw(options: &Options) -> Result<(), String> {
     cursor.draw(&mut screen, kept.pointer[0], kept.pointer[1]);
     let out = &options.out;
     if let Some(dir) = out.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    fs::write(out, h3_render::png::encode(&screen)).map_err(|e| format!("{}: {e}", out.display()))
+    writes::write(out, h3_render::png::encode(&screen))
+        .map_err(|e| format!("{}: {e}", out.display()))
 }
 
 #[cfg(test)]

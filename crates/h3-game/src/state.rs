@@ -59,6 +59,7 @@ mod market;
 mod prison;
 mod rests;
 pub(crate) mod score;
+mod specialty;
 mod walk;
 pub(crate) mod world;
 
@@ -257,7 +258,7 @@ pub(crate) enum Holder {
     Mine(usize),
 }
 
-/// The object index a map garrison's reference names (`ArmyRef::MapGarrison`, E08 T114a2): past
+/// The object index of an exchange's map garrison (`Exchange::garrison`, E08 T114a2): past
 /// the objects when it does not fit a `usize`, so it names none.
 pub(crate) fn object_index(garrison: u32) -> usize {
     usize::try_from(garrison).unwrap_or(usize::MAX)
@@ -332,7 +333,7 @@ impl Decision {
             Self::ArmyDialog { hero, .. } => Some(Together::Dialog(*hero)),
             Self::Exchange { exchange, .. } => Some(Together::Exchange {
                 hero: exchange.hero,
-                army: ArmyRef::MapGarrison(exchange.garrison),
+                garrison: exchange.garrison,
             }),
             _ => None,
         }
@@ -351,14 +352,14 @@ pub(crate) enum Together {
     /// An open army dialog's hero, with its group (GAM-DEC-004).
     Dialog(HeroId),
     /// An open exchange's hero with the stationary army it exchanges with (GAM-DEC-009, E08
-    /// T114a2; increment 12's design note §13): a map garrison's (`ArmyRef::MapGarrison`). A
-    /// town's bars meet outside any decision instead (E09 T28a: `Together::Alone`,
-    /// `GameState::admits_army`).
+    /// T114a2; increment 12's design note §13): a map garrison's, which its commands name as
+    /// `ArmyRef::MapGarrison` (E12 T44). A town's bars meet outside any decision instead (E09 T28a:
+    /// `Together::Alone`, `GameState::admits_army`).
     Exchange {
         /// The visiting hero.
         hero: HeroId,
-        /// The stationary army.
-        army: ArmyRef,
+        /// The map garrison's object index, handed to the adventure by [`GameState::beside`].
+        garrison: u32,
     },
 }
 
@@ -668,12 +669,19 @@ impl GameState {
         // E24 M6 T6c1a: the game's first rumour, from its own stream (GAM-RUM-001).
         crate::rumour::at_start(&mut state, rules, setup, seed);
         let mut start = StartSink(Vec::new());
+        // Only a timed or a town event fires into it, so a map with one has a calendar. E24 M7 R6:
+        // its heroes' movement and marks before it, as a command's (`command::told`).
+        let own = (state.calendar.is_some()).then(|| state.adventure.own_heroes());
         // rule: GAM-END-006
         // E10 T4: the game's first turn runs no check (A-57, `ADV-QUIRK-61`: the original's
         // `play_run` 0x4EFC58 runs the first day's events, not `player_turn_start`).
         state.start_group(rules, &mut start, false);
-        // Only a timed or a town event fires into it, so a map with one has a calendar, not
-        // shared yet.
+        // E24 M7 R6: what the visits of the events' buildings gave its heroes that no event of
+        // theirs tells (the Stables' points and week mark), told last as after a command.
+        if let Some(own) = own.filter(|_| !start.0.is_empty()) {
+            own.tell(&state.adventure, &mut AdventureSink(&mut start));
+        }
+        // Not shared yet.
         if let Some(calendar) = state.calendar.as_mut().and_then(Arc::get_mut) {
             calendar.start_events = start.0;
         }
@@ -684,8 +692,10 @@ impl GameState {
     /// epic's design note §30): day 1's events of its players, whose turn starts there with no
     /// sink, whole and in the order they fired, as a later turn start's sink receives them (the
     /// treasury's changes, [`GameEvent::TimedEventFired`] and [`GameEvent::TownEventFired`], each
-    /// town event's [`GameEvent::TownBuilt`] with the views and visits it told, its creatures'
-    /// views), but [`GameEvent::TurnStarted`], which the turn under way tells; none on a map whose
+    /// town event's [`GameEvent::TownBuilt`] with the views and visits it told, its creatures
+    /// added with the views; since E24 M7 R6 last what they changed of the players' own heroes'
+    /// movement and marks, as after a command: the Stables' week mark), but
+    /// [`GameEvent::TurnStarted`], which the turn under way tells; none on a map whose
     /// day 1 fires nothing. Unprojected, as a command's events: a server tells each viewer its
     /// projection ([`crate::project`], `docs/06-security.md`) once, after its first snapshot,
     /// which shows what they made; no rule reads them.
@@ -1264,23 +1274,23 @@ impl GameState {
     }
 
     /// Opens a map garrison's exchange (GAM-DEC-009, ADV-GAR-003; E08 T114a2, increment 12's design
-    /// note §13) as `player`'s decision, told to it alone: the hero and the garrison by index,
-    /// type and anchor with its removable flag (`ExchangeOpened`), then each of the garrison's
-    /// stacks as what its slot holds (`StackChanged`, in slot order; none for an empty garrison).
+    /// note §13) as `player`'s decision, told to it alone: the hero and the garrison by type
+    /// and anchor, never by index (E12 T44), with its removable flag (`ExchangeOpened`), then each
+    /// of the garrison's stacks as what its slot holds (`StackChanged`, in slot order; none for an
+    /// empty garrison).
     // rule: GAM-DEC-009
     fn open_exchange<S: Sink>(&mut self, player: PlayerId, exchange: Exchange, sink: &mut S) {
-        let (garrison, index) = (exchange.garrison, object_index(exchange.garrison));
+        let index = object_index(exchange.garrison);
         sink.emit(GameEvent::ExchangeOpened {
             player,
             hero: exchange.hero,
-            garrison,
             object_type: exchange.object_type,
             anchor: exchange.anchor,
             removable: self.adventure.garrison_removable(index).unwrap_or_default(),
         });
         for &stack in self.adventure.garrison_army(index) {
             let at = ArmySlot {
-                army: ArmyRef::MapGarrison(garrison),
+                army: ArmyRef::MapGarrison,
                 slot: stack.slot,
             };
             let stack = Some(stack);

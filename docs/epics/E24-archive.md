@@ -1606,3 +1606,74 @@ the log's "M8 T5c's check"); **T5c3 done** 2026-12-15 (kept whole by the user; t
 Red's window by mouse and keys against a headless Blue on a local server, timed turns, the drop,
 the expiry, the chat heard, the records and the journal checked, `judgement-day.online.window.sh`;
 design §8.34; the log's "M8 T5c3"): **T5c done**, so **T5 done**.
+
+**T6 to T9** as the epic's M8 section held them until 2026-12-22 (moved verbatim at M8 T8b):
+
+**T6** cut in three by the user (2026-12-15): **T6a done**
+  (the seat's own battle in the window against monsters in its turn, the turn's timer the
+  server's; design-m8 §8.35); **T6b** cut in three by the user (2026-12-15): **T6b1 done** (the
+  server's computer attacking a waiting seat: the defended battle in the waiting window, no box
+  and no cover as the original's network game; design-m8 §8.36); **T6b2 done** (two humans'
+  battle in both windows, the attacker's turn timer stopped through it, each side's chess clock
+  shown as warnings in its battle's log, `cross-lane`: the battle client's host line; design-m8
+  §8.37); **T6b3 done** (a level-up's own time, its warnings in the chat and its run-out the
+  server's default, and the wait for another's as the original's: its box; the turn's timer held
+  through both; `MCL-STUB-37` lifted; design-m8 §8.38); **T6c done** 2026-12-17 (kept whole by
+  the user, `cross-lane`: Auto Combat over the wire, the server deciding for a human's side as the
+  original's computer with its retreat question; Quick Combat as the original's mark, the
+  player's setting in the game's state, a hidden battle played by its host in both hosts, its
+  boxes and result window over the map; protocol v148, game state hash v50; `MCL-STUB-31`
+  lifted, `-40`, `-41` new; runner `quick.online.window.sh`; design-m8 §8.39): **T6 done**. **T7**
+  cut in five by the user (2026-12-21, kept in M8; the queue's T7 entry): **T7a done** 2026-12-21
+  (the network entry read whole, design-m8 §8.40; its setup phase proposed for the server, §8.41;
+  recorded under Wine 9.0 as far as its DirectPlay goes, `net-host` and `net-search`, the rest by
+  the hand kit `m8-net` on the user's PC; MCL-Q113 to Q117); **T7b** cut in three by the
+  user (2026-12-21; MCL-Q113 (a), Q114 (a)): **T7b1 done** 2026-12-21 (`cross-lane` server: the
+  setup phase's wire and server, Begin aside; protocol v150; design-m8 §8.42); **T7b2** cut in two by the user:
+  **T7b2a done** 2026-12-21 (the game made from the setup and the host's file, off the wire;
+  §8.43), **T7b2b done** 2026-12-21 (Begin on the wire: the setup becomes the whole game on its
+  own thread and connections; protocol v151; §8.44): **T7b2 done**; **T7b3 done** 2026-12-22
+  (`cross-lane`: the client's setup link, `connect --host` and `--join`, a runner of two headless
+  seats through the setup to day 2; §8.45): **T7b done**. **The rest of M8 in parallel, whole** (the
+  user, 2026-12-22; the queue): T7c stage 2, T7d the network scenario screen, T7e Begin into play,
+  T8 and T9. **T8** cut in two: **T8a done** 2026-12-22 (the session under play: battles in a row, a
+  lost connection dialed again, a re-join inside a battle, the view opened again; `cross-lane`;
+  `MCL-STUB-32`, `-38`, `-39` lifted; §8.50; the original read, §8.49), T8b (leaving and the end) next.
+  **T9**: the review and its **fixes done** 2026-12-22 (`cross-lane`: a host's map stored by its
+  SHA-256, the whole journal's format 3, the setup phase and the session's findings, protocol v152;
+  the running map's told facts, the others' turns and the view's clock; R4-4 with M6's closure;
+  §8.51); left the kit `m8a`, the hand test and the closure.
+
+**M8's queued review list** until 2026-12-22 (moved verbatim at M8 T8b; merged into the list of the
+epic's "Review lists"):
+
+- Another human's moves at a hot seat's hand-over (MCL-Q97 (b), M5's follow-up, *provisional*;
+  design §5.50): the viewer's cover first (`Cover::replay`, made of the live part), the turns its
+  view missed played after the wait as a computer's (its walk speed, Blackout Computer hiding
+  them, a computer's music track, the busy cursor), kind 5 for a human with its sand and glass
+  hidden; the clock from the viewer's start after them; a hero sighted in another's turn standing
+  on its sighting tile from the view's start; the timed events' boxes (none in play yet,
+  `MCL-STUB-8`) to go after the replay once read.
+- Another player's turn in a server's view (M8 T5b2c1, *provisional*; design-m8 §8.24): no shield
+  for a computer's turn (the original's network game draws it at its start until the next minimap
+  draw); the cursor shown through the walker's seen steps (`network_map_message` not read); the
+  status window keeping the turn's panel and the turn's music playing on when the viewer selects a
+  hero or a town (`hero_select` builds the window and plays the terrain's music, not read on such
+  a turn); a box or a hosted dialog the viewer opens holding the turn until it closes.
+- A battle's chess clocks shown (M8 T6b2, *provisional*, the user's choice of warnings only;
+  design-m8 §8.37): a deviation, the original has no battle clock (SRV-Q31, SRV-Q32). Each window
+  warns for its own side's clock alone, by the turn timer's schedule with the allowance's base as
+  the limit (3 minutes: 2.2 minutes, 44, 9 … 1 seconds), the turn timer's texts after "<SYSTEM>:"
+  and `timeover.wav`, in the battle's log (a host's line, `cross-lane`: `Hosted::say`); a warning
+  again past a point an increment lifted it above; one line of the client's own words at its
+  run-out ("Your time has expired.  The computer plays your side."); no visible clock, the other
+  side's not shown. And the server's turn timer resumed at the battle's end, the result window's
+  time counted (the original's pause holds through it).
+- A level-up's own time and the wait for another's (M8 T6b3, *provisional*; design-m8 §8.38):
+  the level-up's warnings are the turn timer's texts ("… remaining in your turn") by its
+  schedule from the server's level-up time (the user's choice; the original's dialog runs on the
+  turn's time, its warnings the turn's), heard by the chat at their time and shown at the map's
+  next draw; its run-out closes the dialog with the server's offer and no box. The wait's box is
+  built from a reading alone (no recording of a network game): its layout, its creature's walk
+  every 200 ms drawn at its canvas and not cut (h3-ui's `Draw::Placed`, a common crate's
+  addition), the creature drawn from the window's clock (MCL-Q109).

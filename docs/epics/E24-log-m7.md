@@ -1747,3 +1747,36 @@ On `map-client/e24-m7-leftovers`, one worker of a parallel run (design §7.82 to
 - **Gates:** clippy `-D warnings`, fmt and the tests of `h3-map-view` and `h3-map-client` (the
   installation-gated ones too), the harness's Python tests, `exe.py sounds --check` (156 sites),
   `exe.py check`. Coverage, `check.sh` and the scoped verify are the integrator's.
+
+### M7 R6 — the Upgrade's offer asked of the engine and the first day's facts (2026-12-22)
+
+On `map-client/e24-m7-r6` (one worker of the run that builds the rest of M7; `cross-lane` with the
+user's consent of 2026-12-22: town, adventure, server). The town lane's inbox entry of 2026-12-16,
+built whole (design §7.85, §7.86); protocol **v158**.
+
+- **The engine:** `town/upgrade.rs`'s command and offers one derivation (`row`, `offers`,
+  `offered`), `h3_game::UpgradeOffer`, `TownScreenView::upgrades`; `GameEvent::TownCreaturesAdded`
+  with `h3_towns::added_creatures`; `GameState::new`'s start events end with the heroes' movement
+  and marks (`OwnHeroes::tell`).
+- **The wire:** `TownScreen::upgrades`, `GameEvent::TownCreaturesAdded`; both mapped by the
+  engine's types, the fold unchanged.
+- **The client:** `creature::upgrade` reads the answer; `town::fired::of` reads the creatures from
+  the event and the towns from the snapshot; `before_start`, `setup_counts` and the client's
+  `specialist` gone.
+- **Checked** (on `master` 22eb535ee merged in): the 74 drawn town sequences exact and the same;
+  `played_town_sequences` 45 exact, 27 expected, 2 unexpected (`shipyard-poor`, an input during a
+  build's show; `tavern-hire`, the visitor's facts), the same two with builds without this change;
+  the release build's play games read back exact: `town-dialogs` 43 of 43 (52 of 52 afresh; its two
+  Upgrades taken), `town-events` 65 of 65 (72 of 72), `town-events-seat` 32 of 32 (34 of 34). No
+  first day's box played by hand (play's two first-day tests, on the installation, alone).
+- **Gates:** the tests of `h3-towns`, `h3-game`, `h3-protocol`, `h3-server`, `h3-sim`,
+  `h3-map-view` and `h3-map-client`; clippy `-D warnings` over both workspaces; `check-lane
+  --cross-lane`; `cargo xtask verify --scope town --summary` (its coverage, determinism and bench
+  included) but two steps: `check-lane`, which reads the branch as the town lane's, and `h3-map`'s
+  `every_step_keeps_the_commands_invariants`, a new random seed that fails on `master`'s code the
+  same (the adventure lane's inbox); without it `h3-map`'s 327 passed.
+- **`master` e17d9bbdd merged after it** (E12 T46's `Manage::Upgrade` in the same file: its
+  `pay_and_turn` and the offers now take one `priced`; the protocol number moved to v158): the unit
+  tests of `h3-towns`, `h3-game`, `h3-protocol`, `h3-map`, `h3-map-view` and `h3-map-client`,
+  clippy over both workspaces and the light gates again; the replays, the play games, `h3-server`'s
+  and `h3-sim`'s tests and the scoped verify not run again.

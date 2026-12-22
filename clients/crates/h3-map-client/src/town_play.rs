@@ -95,8 +95,8 @@
 //!   through the session), then after a move the facts after it from the view and the model's
 //!   close (the town composed whole again). A right press on a portrait's frame holds its hero's
 //!   quick view at [`QUICK_AT`], on a stack its creature dialog with the town (no buttons), each
-//!   closed by the release. The modal creature dialog offers its Upgrade against the view's
-//!   treasury, its question's Yes sending `TownCommand::Upgrade` through the session (the bars and
+//!   closed by the release. The modal creature dialog offers the engine's Upgrade (the town
+//!   screen's answer's, `creature::upgrade`: E24 M7 R6), its question's Yes sending `TownCommand::Upgrade` through the session (the bars and
 //!   the resource bar after it the view's); its creature steps at its idle ticks; a disabled
 //!   Upgrade (on another player's turn its Dismiss too, *provisional*) stays drawn after its close
 //!   to the town's next frame step ([`remnant`]). On another player's turn the hero screen gated
@@ -134,7 +134,7 @@ use h3_map_view::layout::AdventureLayout;
 use h3_map_view::live::Date;
 use h3_map_view::notice::Notice;
 use h3_map_view::panels;
-use h3_map_view::reach::TownOpened;
+use h3_map_view::reach::{TownAsked, TownOpened};
 use h3_map_view::split::{self, Shared};
 use h3_map_view::status::StatusArt;
 use h3_map_view::tables::ViewArt;
@@ -151,7 +151,7 @@ use h3_map_view::town::visit::{Visited, VisitedTown};
 use h3_map_view::town::{Table, View};
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArmyCommand, ArmyRef, ArmySlot, GameCommand, GameEvent, GameObservation,
-    Manage, TownArmy, TownCommand, TownHeroChange, TownScreen,
+    Manage, TownArmy, TownCommand, TownHeroChange, TownScreen, UpgradeOffer,
 };
 use h3_render::Bugs;
 use h3_render::screen::Screen as Pixels;
@@ -187,6 +187,10 @@ const CLOSE_QUARTER: u32 = 100;
 const CLOSE_END: u32 = 150;
 /// The resource bar's items the town screen's press takes (amounts, the date, the areas).
 const BAR_ITEMS: core::ops::RangeInclusive<u16> = 1001..=1015;
+
+/// Why a screen ends whose viewer's towns are no more those it opened with (E24 M8 T9, R4-2; for
+/// play's report).
+pub(crate) const LIST_MOVED: &str = "the viewer's towns changed";
 
 /// What play's town screen reads besides the engine's view, read at play's start.
 pub(crate) struct Sources<'a> {
@@ -467,6 +471,40 @@ impl Halls {
     }
 }
 
+/// What opened the town screen `asked` in the session's view `view` (E24 M8 T9, R4-6): a list's
+/// slot by its town's entrance, whose place there the view shown may be behind of (a town lost
+/// since on another player's turn); none for a town the viewer's list no longer holds.
+pub(crate) fn asked_town(
+    view: &GameObservation,
+    asked: &TownAsked,
+    sources: &Sources<'_>,
+) -> Option<TownOpened> {
+    let (TownOpened::Listed(_), Some(door)) = (asked.opened, asked.door) else {
+        return Some(asked.opened);
+    };
+    let door = [i32::from(door.x), i32::from(door.y), i32::from(door.z)];
+    let list = listed(view, sources);
+    let place = list.iter().position(|l| l.entrance == Some(door));
+    place.map(TownOpened::Listed)
+}
+
+/// The viewer's towns in `view` in its list's order ([`played::list`]).
+fn listed(view: &GameObservation, sources: &Sources<'_>) -> Vec<Listed> {
+    let creatures = Creatures::new(sources.rules);
+    let played = played::Sources {
+        rules: sources.rules,
+        art: sources.tables,
+        map: sources.map,
+        tables: sources.battle,
+        creatures: &creatures,
+        texts: sources.texts,
+        picks: sources.picks,
+        town: &sources.town.0,
+        screens: &[],
+    };
+    played::list(view, &played)
+}
+
 /// The id of the town `opened` opened in the view `view` (its object's anchor a town's of the
 /// viewer's list; since E24 M7 T4d2 an ally's at its visit, [`played::visited`]), none where none
 /// is.
@@ -744,10 +782,9 @@ impl Bars {
     /// mode 5 with the town's flags, 0x5D4F3D: a side kept unless it is the upper bar without a
     /// garrison hero) laid out from the view `view` with the game's `sources` in the colours of
     /// `player`, its parts decoded by `kit`; none when it does not lay out, or for another ask.
-    /// Since E24 M7 T6d3 (design-m7 §7.53) the creature dialog's Upgrade offered against
-    /// `treasury` (wood to gold) where the town upgrades the stack (`creature_dialog::upgrade`),
-    /// its question laid out ([`upgrade_question`]); none: no Upgrade (since T6d4 play's host
-    /// gives the view's, design-m7 §7.54).
+    /// Since E24 M7 T6d3 (design-m7 §7.53) the creature dialog's Upgrade of `offers` (since R6
+    /// the engine's, the town screen's answer's: `creature_dialog::upgrade`), its question laid
+    /// out ([`upgrade_question`]).
     ///
     /// # Errors
     /// A part does not decode.
@@ -755,12 +792,7 @@ impl Bars {
         self,
         ask: &Ask,
         view: &GameObservation,
-        (sources, player, bugs, treasury): (
-            &creature_dialog::Sources<'_>,
-            u8,
-            Bugs,
-            Option<&[i32; 7]>,
-        ),
+        (sources, player, bugs, offers): (&creature_dialog::Sources<'_>, u8, Bugs, &[UpgradeOffer]),
         kit: &mut Kit<'_>,
         memory: &mut Memory,
     ) -> Result<Option<Child>, String> {
@@ -818,9 +850,8 @@ impl Bars {
                     Bar::Upper => TownArmy::Garrison {},
                     Bar::Lower => TownArmy::Visitor {},
                 };
-                let upgrade = treasury.filter(|_| modal).and_then(|treasury| {
-                    creature_dialog::upgrade(sources, view, (at, army), treasury)
-                });
+                let upgrade = (modal.then_some(offers))
+                    .and_then(|offers| creature_dialog::upgrade(view, (at, army), offers));
                 let offered = (dismiss, upgrade.as_ref().map(|u| u.enabled));
                 let open = creature_dialog::open(
                     sources,
@@ -2964,11 +2995,13 @@ impl<'f, 's> Hosted<'f, 's> {
             ask,
             Ask::View { .. } | Ask::Split { .. } | Ask::CreatureType { .. } | Ask::Held(_)
         ) {
-            // The creature dialog's Upgrade offered against the viewer's treasury (E24 M7 T6d4,
-            // design-m7 §7.54: the view's, wood to gold, as the kingdom bar reads it), a stack
-            // held by the right button with the town (no buttons).
-            let (treasury, _) = kingdom_bar(&view, self.s.rules());
-            let given = (&sources, fixed.colour, fixed.bugs, Some(&treasury));
+            // The creature dialog's Upgrade the engine's (E24 M7 R6, design-m7 §7.85: the town
+            // screen's answer's, asked at each load and after each command), a stack held by the
+            // right button with the town (no buttons).
+            let screens = &self.facts.screens;
+            let offers = (screens.iter().find(|&&(t, _)| t == bars.town))
+                .map_or(&[][..], |(_, screen)| &screen.upgrades);
+            let given = (&sources, fixed.colour, fixed.bugs, offers);
             match bars.child(&ask, &view, given, &mut self.kit, &mut self.memory) {
                 Ok(mut child) => {
                     // On another player's turn its Upgrade and Dismiss disabled (E24 M8 T5b2c3b,
@@ -3513,9 +3546,24 @@ impl<'f, 's> Hosted<'f, 's> {
         }
     }
 
+    /// Whether the viewer's towns are not those the screen opened with (E24 M8 T9, R4-2: one lost
+    /// to another player under a waiting screen): its places name others then.
+    fn list_moved(&self) -> bool {
+        let own = &self.facts.list[..self.facts.listed];
+        let same = |now: Vec<u16>| own.iter().map(|l| l.town).eq(now);
+        !self.s.towns().is_none_or(same)
+    }
+
     /// The facts of the town at `place` from the session's view as it is with the town screen's
     /// answers `screens` (E24 M7 T3b's, since the T90 read-in with the answers).
+    ///
+    /// # Errors
+    /// No view; the viewer's towns moved since ([`Self::list_moved`]: the screen ends at its next
+    /// pass); facts that do not lay out.
     fn facts_with(&self, place: usize, screens: &[(u16, TownScreen)]) -> Result<Facts, String> {
+        if self.list_moved() {
+            return Err(LIST_MOVED.to_owned());
+        }
         let view = (self.s.view()).ok_or_else(|| "the session gives no view".to_owned())?;
         let sources = self.fixed.sources(self.s.rules(), screens);
         Facts::of(
@@ -4116,6 +4164,11 @@ impl Dialog for Hosted<'_, '_> {
                 Ok(Some(kept)) => self.cancel(t, kept.told()),
                 Err(why) => self.cancel(t, &why),
             }
+        }
+        // A town of the viewer's lost since (E24 M8 T9, R4-2): the screen holds its opening's
+        // places.
+        if self.end.is_none() && self.list_moved() {
+            self.cancel(t, LIST_MOVED);
         }
         if self.end.is_some_and(|end| t >= end + CLOSE_END) {
             self.closed = true;

@@ -270,7 +270,7 @@ ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done
   Advanced, cut in two by the user at its start (2026-12-11): T5d2a its four refusals, recorded
   and compared, **done** 2026-12-11 (four recordings exact; design §6.24), T5d2b the cast that
   lands, cut in two by the user at its start (2026-12-14): T5d2b1 the landing (`hero_relocate`'s drawing read, built, recorded onto another town), **done** 2026-12-14 (`cast-portal-lands` exact; MCL-Q219 found and confirmed: the traveller learns nothing at the landing; design §6.25), T5d2b2 a caster's own town and the landing's learning (MCL-Q218 (a), MCL-Q219 (a), `cross-lane`), **done** 2026-12-15 (the engine's fixes; `cast-portal-in-town` exact; `cast-portal-guild` not kept, the book's Escape close to T5f; design §6.26); T5e the casts with a target and Town Portal's town list, **done** 2026-12-15 (taken whole by the user, built in two parts: Dimension Door's and Scuttle Boat's target dialogs, eight recordings exact, design §6.27; Town Portal's list from Advanced, `h3_ui::town_gate` shared with the Castle Gate, four recordings exact, design §6.28; MCL-Q220 (a) for T5f's engine); T5f the book
-  and the casts in play, cut in two by the user at its start (2026-12-15): T5f1 the casts without a target in play, **done** 2026-12-15 (Fly, Water Walk, Summon Boat, Town Portal below Advanced and Visions through the session, the engine's answer drawn as a recording's; View Earth and View Air a notice, `MCL-STUB-109`; MCL-Q217 (b); the book's Escape close; `cast-visions`, `cast-disguise`, `cast-escape` exact, `book-casts.window.txt` 178 of 178 frames exact; design §6.29), T5f2 the casts with a target in play and MCL-Q220 (a)'s engine change, **done** 2026-12-16 (taken whole by the user: the targets by `GameQuery::CastTargets`, protocol v145, the refusal before them; `ADV-QUIRK-86` registered by `shared/e24-m6-t5f2-door-quirk`, the door onto the caster's own tile under `faithful`; the door's and the scuttle's dialogs and Town Portal's list in play, `MCL-STUB-107` lifted; `cast-door-own` exact; `book-targets.window.txt` 222 of 222 frames exact; design §6.30)): **T5 done**; T6 the other visit windows, cut by window with the user at its start (2026-12-16; the four the town shares first): T6a the Shipyard's boat dialog and T6b the University, taken together, **done** 2026-12-16 (`h3_ui::shipyard` and `h3_ui::university` for the town screen to host; eight and thirty recordings exact; `shipyard.window.txt` and `university.window.txt` exact; Escape over the town list and the target dialogs no longer play's quit; MCL-Q221 (a): `h3_heroes::university_slot` in the original's order, `cross-lane`; design §6.31, §6.32), T6c the map Tavern, cut with the user at its start (2026-12-17, MCL-Q222): T6c1 the tavern dialog with the week's rumour modelled in the engine first, **done** 2026-12-17 (T6c1a the engine's rumours, `cross-lane` adventure and server: `h3_game::rumour`, GAM-RUM-001 to -005, `GameQuery::Rumour` protocol v149, game state hash v51, `StreamId::RUMOURS` by the shared #1726, MCL-Q223: the original's three skews fixed in both rulesets, the Grail's terrain told, `TWN-STUB-25` lifted; T6c1b `h3_ui::tavern` and `h3_map_view::tavern` for the town screen to host, `TAVERN.BIK` on its clock, thirteen recordings exact, MCL-Q224 and MCL-Q225 (b) for play; design §6.33, §6.34), T6c2 the map Tavern in play, cut with the user at its start (2026-12-17) at the guild's button: T6c2a the dialog in play **done** 2026-12-17 (`crate::tavern_play`, the rumour by `GameQuery::Rumour`, `TAVERN.BIK` on its clock, the held view-only hero screen, Recruit → `TavernAnswer::Hire` with the hired hero on the map, the fixed profile for MCL-Q224 and MCL-Q225; the guild's button `MCL-STUB-110`; `tavern.window.txt` exact; design §6.35), T6c2b the guild's button at level 0 **done** 2026-12-17 (`Session::thieves_guild` by `GameQuery::ThievesGuild`, sub2's guild window made session-less (`thieves_play::Guild`) and hosted over the dialog with the clip paused, the level-0 still from a map Tavern exact twice, `MCL-STUB-110` lifted, `tavern.window.txt` exact; MCL-Q226 (a): the hero screen's right press with an artifact held kept as the original's; design §6.36): **T6c done**; T6d the market, cut by map object with the user at its start (2026-12-17): T6d1 the Trading Post **done** 2026-12-18 (`h3_ui::market` with the window's frame and screens 0 and 1 for the town screen to host, the kind and its screens parameters; `h3_map_view::market` on the engine's lots; `crate::market_play` on `Notice::Trade`; 47 recordings exact, `market.window.txt` exact; design §6.37), T6d2 the Freelancer's Guild **done** 2026-12-21 (taken whole by the user: screen 4 in `h3_ui::market` with the hero's army and its lots, kind 0's buttons for the town's guild; `MarketAnswer::Sell` through `crate::market_play` on `Notice::Trade`, a slot's right press its creature dialog held; 38 recordings exact, `guild.window.txt` exact; design §6.38), T6d3 cut by screen with the user at its start (2026-12-21): T6d3a the Black Market **done** 2026-12-21 (screen 2 in `h3_ui::market` with the stock and its prices, the town's Artifact Merchants' parameters; `MarketAnswer::Buy` through `crate::market_play` on `Notice::Trade`, an entry's right press its artifact's box held, no map market left on `Notice::Market`; MCL-Q227 (a): a refused purchase leaves the window as it was; the purchase's combination question `MCL-STUB-111`; 28 recordings exact, `black.window.txt` exact; design §6.39), T6d3b the town's artifact sale (screen 3) **done** 2026-12-21 (taken whole by the user: `Screen::SellArtifact` in `h3_ui::market` for the town screen to host, laid out from `MarketWindow::artifact_sales`; T-20 the place shown in play, the original's labels under `Bugs::Original`; MCL-Q228 (a): SoD's fifth misc position not shown; 47 recordings exact from a Dungeon's Marketplace; design §6.40): **T6d done**; T6e the Hill Fort, T6f the Altar of Sacrifice; T7 a whole game; T8 M6's
+  and the casts in play, cut in two by the user at its start (2026-12-15): T5f1 the casts without a target in play, **done** 2026-12-15 (Fly, Water Walk, Summon Boat, Town Portal below Advanced and Visions through the session, the engine's answer drawn as a recording's; View Earth and View Air a notice, `MCL-STUB-109`; MCL-Q217 (b); the book's Escape close; `cast-visions`, `cast-disguise`, `cast-escape` exact, `book-casts.window.txt` 178 of 178 frames exact; design §6.29), T5f2 the casts with a target in play and MCL-Q220 (a)'s engine change, **done** 2026-12-16 (taken whole by the user: the targets by `GameQuery::CastTargets`, protocol v145, the refusal before them; `ADV-QUIRK-86` registered by `shared/e24-m6-t5f2-door-quirk`, the door onto the caster's own tile under `faithful`; the door's and the scuttle's dialogs and Town Portal's list in play, `MCL-STUB-107` lifted; `cast-door-own` exact; `book-targets.window.txt` 222 of 222 frames exact; design §6.30)): **T5 done**; T6 the other visit windows, cut by window with the user at its start (2026-12-16; the four the town shares first): T6a the Shipyard's boat dialog and T6b the University, taken together, **done** 2026-12-16 (`h3_ui::shipyard` and `h3_ui::university` for the town screen to host; eight and thirty recordings exact; `shipyard.window.txt` and `university.window.txt` exact; Escape over the town list and the target dialogs no longer play's quit; MCL-Q221 (a): `h3_heroes::university_slot` in the original's order, `cross-lane`; design §6.31, §6.32), T6c the map Tavern, cut with the user at its start (2026-12-17, MCL-Q222): T6c1 the tavern dialog with the week's rumour modelled in the engine first, **done** 2026-12-17 (T6c1a the engine's rumours, `cross-lane` adventure and server: `h3_game::rumour`, GAM-RUM-001 to -005, `GameQuery::Rumour` protocol v149, game state hash v51, `StreamId::RUMOURS` by the shared #1726, MCL-Q223: the original's three skews fixed in both rulesets, the Grail's terrain told, `TWN-STUB-25` lifted; T6c1b `h3_ui::tavern` and `h3_map_view::tavern` for the town screen to host, `TAVERN.BIK` on its clock, thirteen recordings exact, MCL-Q224 and MCL-Q225 (b) for play; design §6.33, §6.34), T6c2 the map Tavern in play, cut with the user at its start (2026-12-17) at the guild's button: T6c2a the dialog in play **done** 2026-12-17 (`crate::tavern_play`, the rumour by `GameQuery::Rumour`, `TAVERN.BIK` on its clock, the held view-only hero screen, Recruit → `TavernAnswer::Hire` with the hired hero on the map, the fixed profile for MCL-Q224 and MCL-Q225; the guild's button `MCL-STUB-110`; `tavern.window.txt` exact; design §6.35), T6c2b the guild's button at level 0 **done** 2026-12-17 (`Session::thieves_guild` by `GameQuery::ThievesGuild`, sub2's guild window made session-less (`thieves_play::Guild`) and hosted over the dialog with the clip paused, the level-0 still from a map Tavern exact twice, `MCL-STUB-110` lifted, `tavern.window.txt` exact; MCL-Q226 (a): the hero screen's right press with an artifact held kept as the original's; design §6.36): **T6c done**; T6d the market, cut by map object with the user at its start (2026-12-17): T6d1 the Trading Post **done** 2026-12-18 (`h3_ui::market` with the window's frame and screens 0 and 1 for the town screen to host, the kind and its screens parameters; `h3_map_view::market` on the engine's lots; `crate::market_play` on `Notice::Trade`; 47 recordings exact, `market.window.txt` exact; design §6.37), T6d2 the Freelancer's Guild **done** 2026-12-21 (taken whole by the user: screen 4 in `h3_ui::market` with the hero's army and its lots, kind 0's buttons for the town's guild; `MarketAnswer::Sell` through `crate::market_play` on `Notice::Trade`, a slot's right press its creature dialog held; 38 recordings exact, `guild.window.txt` exact; design §6.38), T6d3 cut by screen with the user at its start (2026-12-21): T6d3a the Black Market **done** 2026-12-21 (screen 2 in `h3_ui::market` with the stock and its prices, the town's Artifact Merchants' parameters; `MarketAnswer::Buy` through `crate::market_play` on `Notice::Trade`, an entry's right press its artifact's box held, no map market left on `Notice::Market`; MCL-Q227 (a): a refused purchase leaves the window as it was; the purchase's combination question `MCL-STUB-111`; 28 recordings exact, `black.window.txt` exact; design §6.39), T6d3b the town's artifact sale (screen 3) **done** 2026-12-21 (taken whole by the user: `Screen::SellArtifact` in `h3_ui::market` for the town screen to host, laid out from `MarketWindow::artifact_sales`; T-20 the place shown in play, the original's labels under `Bugs::Original`; MCL-Q228 (a): SoD's fifth misc position not shown; 47 recordings exact from a Dungeon's Marketplace; design §6.40): **T6d done**; T6e the Hill Fort **done** 2026-12-22 (`h3_ui::hill_fort`, `h3_map_view::hill_fort`, `crate::hill_fort_play`; no engine change; 39 recordings exact, `hill-fort.window.txt` exact; MCL-Q229 to MCL-Q231 (b): the original's three oddities not play's; design §6.41); in parallel from T6e on by the user's instruction (2026-12-21): T6f the Altar of Sacrifice, T6g the view of the world (`MCL-STUB-109`), T6h the combination's question after a gain and the army dialog's right presses (`MCL-STUB-111`, `-101`); T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
 - **Exit:** each window as recorded; a hot-seat game that opens each one through play, every
@@ -502,31 +502,20 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   `m8a`, a hand test). Done tasks in full: [`E24-log-m8.md`](E24-log-m8.md); the design:
   [`E24-design-m8.md`](E24-design-m8.md) (§8). **T0 to T5 done** 2026-12-05 to 2026-12-15 (their
   lines moved verbatim to [`E24-archive.md`](E24-archive.md), "M8's done tasks"; each task's
-  record in the log's "M8 T…"). **T6** cut in three by the user (2026-12-15): **T6a done**
-  (the seat's own battle in the window against monsters in its turn, the turn's timer the
-  server's; design-m8 §8.35); **T6b** cut in three by the user (2026-12-15): **T6b1 done** (the
-  server's computer attacking a waiting seat: the defended battle in the waiting window, no box
-  and no cover as the original's network game; design-m8 §8.36); **T6b2 done** (two humans'
-  battle in both windows, the attacker's turn timer stopped through it, each side's chess clock
-  shown as warnings in its battle's log, `cross-lane`: the battle client's host line; design-m8
-  §8.37); **T6b3 done** (a level-up's own time, its warnings in the chat and its run-out the
-  server's default, and the wait for another's as the original's: its box; the turn's timer held
-  through both; `MCL-STUB-37` lifted; design-m8 §8.38); **T6c done** 2026-12-17 (kept whole by
-  the user, `cross-lane`: Auto Combat over the wire, the server deciding for a human's side as the
-  original's computer with its retreat question; Quick Combat as the original's mark, the
-  player's setting in the game's state, a hidden battle played by its host in both hosts, its
-  boxes and result window over the map; protocol v148, game state hash v50; `MCL-STUB-31`
-  lifted, `-40`, `-41` new; runner `quick.online.window.sh`; design-m8 §8.39): **T6 done**. **T7**
-  cut in five by the user (2026-12-21, kept in M8; the queue's T7 entry): **T7a done** 2026-12-21
-  (the network entry read whole, design-m8 §8.40; its setup phase proposed for the server, §8.41;
-  recorded under Wine 9.0 as far as its DirectPlay goes, `net-host` and `net-search`, the rest by
-  the hand kit `m8-net` on the user's PC; MCL-Q113 to Q117); **T7b** cut in three by the
-  user (2026-12-21; MCL-Q113 (a), Q114 (a)): **T7b1 done** 2026-12-21 (`cross-lane` server: the
-  setup phase's wire and server, Begin aside; protocol v150; design-m8 §8.42); **T7b2** cut in two by the user:
-  **T7b2a done** 2026-12-21 (the game made from the setup and the host's file, off the wire;
-  §8.43), **T7b2b done** 2026-12-21 (Begin on the wire: the setup becomes the whole game on its
-  own thread and connections; protocol v151; §8.44): **T7b2 done**; next **T7b3** (the headless
-  client), then T7c stage 2, T7d the network scenario screen, T7e Begin into play.
+  record in the log's "M8 T…"). **T6** to **T9** as they stood on 2026-12-22 are there too; a line each:
+  - **T6 done** 2026-12-17: battles over the wire: a seat's, a defended one, two humans', a level-up's
+    own time, Auto Combat and Quick Combat (design-m8 §8.35 to §8.39; protocol v148).
+  - **T7 done** 2026-12-22, the entry: **T7a** the original's read (§8.40), **T7b** the server's setup phase and
+    the client's link (§8.41 to §8.45; v150 to v152), **T7c** the shell's stage 2 (§8.46), **T7d** the
+    network scenario screen (§8.47), **T7e** Begin into play and the shell's `--online` (§8.48); MCL-Q113
+    to Q117 answered, Q122 to Q131 and Q140 open; `CLT-STUB-6` narrowed.
+  - **T8 done** 2026-12-22, drops, leaving seats and the end (the original's §8.49, the cases §8.50): **T8a**
+    the session under play, **T8b** leaving, the eliminations and the ends, its step b7 on the server
+    (v157); MCL-Q148 to Q151 answered by the user (2026-12-22, as built); MCL-Q146, Q147,
+    Q152, Q171, Q172, Q174, Q177 open.
+  - **T9 in progress**, the closure: seven reviewers and their findings' fixes **done** 2026-12-22
+    (§8.51; R4-4 comes with M6's closure). **Left:** the user's reading of the review list (below), the
+    hand tests (the kits `m8a` and `m8-net`), M8's archive.
 
 ### The parallel plan (the user, 2026-12-04)
 
@@ -840,35 +829,176 @@ building visit, T6a3, T7c1, and T8b's own below.
   level and experience, the rest empty: the specialty reads the type alone); a hero the view does
   not list offered the town's.
 
-**M8's** (queued for its closure, T9):
+**M8's** (queued for its closure, T9; the seven reviewers' list of 2026-12-22 without what their
+fixes and the user's answers settled, with the choices of T7b3 to T8b). Each item: what a player
+or an operator meets, the original's, what was chosen (*provisional*), the recommendation.
+**[LOOK]** marks the ten to read; the others are recommended as they are unless they say more.
 
-- Another human's moves at a hot seat's hand-over (MCL-Q97 (b), M5's follow-up, *provisional*;
-  design §5.50): the viewer's cover first (`Cover::replay`, made of the live part), the turns its
-  view missed played after the wait as a computer's (its walk speed, Blackout Computer hiding
-  them, a computer's music track, the busy cursor), kind 5 for a human with its sand and glass
-  hidden; the clock from the viewer's start after them; a hero sighted in another's turn standing
-  on its sighting tile from the view's start; the timed events' boxes (none in play yet,
-  `MCL-STUB-8`) to go after the replay once read.
-- Another player's turn in a server's view (M8 T5b2c1, *provisional*; design-m8 §8.24): no shield
-  for a computer's turn (the original's network game draws it at its start until the next minimap
-  draw); the cursor shown through the walker's seen steps (`network_map_message` not read); the
-  status window keeping the turn's panel and the turn's music playing on when the viewer selects a
-  hero or a town (`hero_select` builds the window and plays the terrain's music, not read on such
-  a turn); a box or a hosted dialog the viewer opens holding the turn until it closes.
-- A battle's chess clocks shown (M8 T6b2, *provisional*, the user's choice of warnings only;
-  design-m8 §8.37): a deviation, the original has no battle clock (SRV-Q31, SRV-Q32). Each window
-  warns for its own side's clock alone, by the turn timer's schedule with the allowance's base as
-  the limit (3 minutes: 2.2 minutes, 44, 9 … 1 seconds), the turn timer's texts after "<SYSTEM>:"
-  and `timeover.wav`, in the battle's log (a host's line, `cross-lane`: `Hosted::say`); a warning
-  again past a point an increment lifted it above; one line of the client's own words at its
-  run-out ("Your time has expired.  The computer plays your side."); no visible clock, the other
-  side's not shown. And the server's turn timer resumed at the battle's end, the result window's
-  time counted (the original's pause holds through it).
-- A level-up's own time and the wait for another's (M8 T6b3, *provisional*; design-m8 §8.38):
-  the level-up's warnings are the turn timer's texts ("… remaining in your turn") by its
-  schedule from the server's level-up time (the user's choice; the original's dialog runs on the
-  turn's time, its warnings the turn's), heard by the chat at their time and shown at the map's
-  next draw; its run-out closes the dialog with the server's offer and no box. The wait's box is
-  built from a reading alone (no recording of a network game): its layout, its creature's walk
-  every 200 ms drawn at its canvas and not cut (h3-ui's `Draw::Placed`, a common crate's
-  addition), the creature drawn from the window's clock (MCL-Q109).
+*The map from its host*
+
+1. **A host's map's bounds** (T2, T9; design-m8 §8.6, §8.10, §8.51): a file of 1 MiB, 4 MiB inflated (the
+   largest shipped map: 0.5), no more heroes than the rules have, 256 towns; sent within 60 s, a
+   piece at least every 10 s, one upload an address, four a server; a refusal names its kind
+   only. The original sends any map.
+2. **What the guests see of the host's maps** (T7b; §8.42, §8.43): the host's word until Begin, when
+   the server compares the file and refuses another map. The heroes offered are not compared: a
+   false list can show a wrong offer, never start a wrong game.
+3. **What becomes of a custom map** (T2c3, T9; §8.9, §8.10, §8.51): its players can fetch it after the
+   game. A game begun from the setup takes no spectators and its replay is never listed. The maps
+   beside archived replays take 1 GiB for the listed and 1 GiB for the closed, the oldest going
+   first; a client can still push others' replays out by their count, and `<data>/void/` has no
+   bound. A shipped map saved again, or HotA's, counts as custom.
+4. **Not in a network game** (T7c, T7d; §8.46, §8.47): Random Map (`MCL-STUB-50`: with E14's generator),
+   a game from a save, a choice of the server's rules (the first listed is taken).
+
+*What a seat is told*
+
+5. **The map's texts** (T3b, T9; §8.12, §8.51): each cut at 4 KiB, 64 KiB a message (the longest shipped
+   one is 1.3 KB). A guarded event's text and rewards are not shown (`MCL-STUB-14`).
+6. **Another's hero come into sight** (T5b3; §8.21) faces right until its first step; one whose type is
+   not told is not drawn. An ally's hero out of its town's garrison is missing until something
+   shows it anew (the adventure lane's inbox).
+7. **Every server game looks like a SoD map** on the hero screen (its background, the fifth misc
+   slot), an RoE or AB map too: the wire does not name the edition (T5a; §8.19). *Better changed, small.*
+
+*The others' turns*
+
+8. **The look of another player's turn** (T5b2c1, T9 fm1; §8.24, §8.51): no shield over the minimap for a
+   computer's turn, the cursor shown while a hero walks in sight, the turn's panel and music kept
+   when you select a hero or a town; a command without a step in sight shown in the messages'
+   order. Not read for a network game: compare with the kit `m8-net`.
+9. **Your screens on another's turn** (T5b2c3, T9 fm2; §8.26, §8.27, §8.51): the changing controls off, as the
+   original's. A town opened shows no visit's boxes, an army slot's press does nothing, the hall
+   marks what *your* treasury can pay (MCL-Q105 (a): the original's would tell another's means). A
+   waiting town screen closes when *any* town of yours is lost; a town taken in your own turn cannot
+   be chosen from its slot until your next day.
+10. **Allies** (T5b2c; §8.24, §8.25): an ally's meeting does not open its exchange screen on your machine
+    and a click on an ally's town does not select it; the original does both. Not on the wire, no stub.
+11. **The hot seat's replay of the others' moves** (your MCL-Q97 (b); the original replays nothing;
+    design §5.50): after the cover, played as a computer's turn: its walk speed, its track, the busy
+    cursor, hidden by Blackout Computer; kind 5 for a human with its sand and glass hidden.
+
+*The clock*
+
+12. **[LOOK] Turn time spent before you can play** (T5c, T9; §8.31, §8.37): the server starts your turn as
+    the one before ends. Your own "time has expired" box (15 s), the others' walks still playing and
+    a duel's result window come off it: 45 s of 60 were left in the runs. *Recommended:* MCL-Q167
+    (b), your next turn closes the box once it stood 3 s; MCL-Q168 (b), the server waits, 15 s at
+    most, for the view to begin the turn.
+13. **[LOOK] A screen left open as your own time runs out** (T9's R4-4; §8.33): it stays open, its
+    commands refused, the expiry's box only at its close; the original closes it at once. M6's closure
+    fixes it for every screen (`map-client/e24-m6-t8-host`). *Recommended:* the hand test after its merge.
+14. **Battle clocks as warnings** (T6b2, your choice; the original has none; §8.37): in the battle's log,
+    your own side's only, by the turn timer's schedule from 3 minutes, again after an increment
+    lifted it; one line of our words at the end.
+15. **A level-up's own 60 s** (T6b3; §8.38): warned of by the turn's words, seen once the dialog closed; at
+    the end it closes with the server's choice and no box. The wait for another's level-up is built
+    from a reading, its creature another each time (MCL-Q109 (a)). The setup has no place to set or
+    show these times, nor the battle's.
+16. **The turns' clock runs with every seat away** (T5c; R5-8): an outage of the server's network ends
+    turn after turn until the game pauses after 30 minutes (`empty_game_ms`). *Better changed, small:
+    no turn's time while no seat is held.*
+
+*The chat*
+
+17. **[LOOK] No chat in a battle** (T5b2c4; §8.30, §8.37): nothing can be typed there and the others' lines
+    show when the map returns, though a duel holds both players for minutes; only what the
+    connection does (a seat away, back) goes into the battle's log. The original's battle screen draws
+    the chat and has an edit of its own (read in part). *Recommended:* the lines in the log at least.
+18. **The chat's rules** (T5b2c4, T7d, T7e; §8.29, §8.30, §8.47): 1 to 126 characters, three lines a second,
+    seats only, never recorded, no mute, no whisper in the setup. A ping is answered by the
+    server under your own name (*recommended* MCL-Q131 (b): a word for the server). The map's chat
+    opens with the lines of the wait at Begin alone (MCL-Q140 (a)). `MCL-STUB-36`: no cheat codes, an
+    overlong line drawn cut, long lines counted as one.
+19. **Names after a restart** (T7e; §8.48): the setup's names live in each client: one started again
+    shows the colours'. *Better changed, small: the server keeps them.*
+20. **Enter on the map** with nothing open does nothing; the original's moves the view (recorded, not
+    read). *Recommended:* MCL-Q108 (a), read and built.
+
+*The connection, leaving and the end*
+
+21. **[LOOK] Each command holds the window for a round trip** (T5a; §8.19): a walk, a purchase, a battle's
+    action wait for the server with the window standing still: unnoticed on one PC, felt from about
+    100 ms, up to 60 s on a line gone silent. Against "no freeze". *Recommended:* as it is for the kit
+    `m8a`, changed before play over the internet.
+22. **[LOOK] A spellcaster waits for its turn** (T8a; §8.50): the aims ask the server for each spell's
+    targets, ten a second: about two seconds with twenty spells, each turn. *Recommended:* MCL-Q171
+    (b), one message for all targets, with the server lane's next protocol version.
+23. **A lost connection** (T8a, T8b; §8.50; MCL-Q146, Q147; Q150 (a) answered by the user): the client dials again by itself until the
+    server refuses, a line in our words at the loss and the return, commands refused meanwhile; the
+    others hear who is away, for how long the seat waits (five minutes) and who is back, at each
+    drop (MCL-Q177 (a)). The original ends the program and gives the seat to the computer at once.
+24. **[LOOK] A choice open when a seat comes back to a new view** (T8a; `MCL-STUB-58`): after a server's
+    restart, or with a client started anew, an open level-up, chest or School is answered for the
+    player, the level-up with its first skill. *Recommended:* MCL-Q172 (b), the box at the view's start.
+25. **[LOOK] A stopped game is lost after three days** (T8b; Save's stop itself answered by the user, MCL-Q148 (b)): a
+    server's game has no save file: the host's Save pauses it for everyone (another's asks the host),
+    any seat's return goes on. It pauses by itself 30 minutes after everyone left; after 72 hours it
+    is void (`paused_game_ms`, the server lane's default), where the original's players go on weeks
+    later. *Recommended:* 30 days or more by default.
+26. **Main Menu and Quit give up the seat** (T8b; answered by the user, MCL-Q149 (a)), as the original's; the window closed, a
+    crash or a cut line keep it five minutes. The tokens stay in `seats.toml` beside the pins, the
+    file its owner's alone.
+27. **Eliminated, or at the end** (T8b; §8.50): an eliminated player leaves (answered by the user, MCL-Q151 (a)); three winners'
+    names join as "A, & B, & C" (*recommended* MCL-Q174 (b), mended); an ended game stays ten
+    minutes for a seat away at its end; a town never seen has no name in a goal's box; a record shows
+    no days left (`MCL-STUB-4`). The hot seat gained the eliminations' and the end's boxes with it.
+28. **A battle whose other human leaves** is played on by the computer (MCL-Q152 (a)); the original undoes
+    the turn, or counts it as a retreat.
+
+*Battles*
+
+29. **Attacked while waiting** (T6b1, T8a; §8.36, §8.49): no box and no cover, as the original; the view goes
+    to the attacked hero only where no walk was in sight (the original's always does). A battle
+    already over on the server is still played to you.
+30. **Auto Combat over a server** (T6c; §8.39): the surrender offer's time running out retreats; its question
+    may come once more after a server's restart; off between two humans, as the original's.
+31. **Quick Combat** (T6c; §8.39): the result window's clip is missing (`MCL-STUB-41`: worth building
+    later), a hot seat's record lacks the question (`MCL-STUB-40`), the arrow under its boxes.
+32. **Two sounds open since M5:** every battle starts with the same sound and track (*recommended*
+    MCL-Q96 (a), varied); a track asked for as the window loses the focus still comes (MCL-Q95 (a)).
+
+*The setup and the entry*
+
+33. **[LOOK] The network screens were never compared with the original** (T7c to T7e; §8.46 to §8.48): Wine
+    opens no session, so the list with rows, the scenario screen as host and guest, the chat, the
+    waits and the corner windows are drawn from readings. *Recommended:* the kit `m8-net`'s 31 shots,
+    at first the disabled bars, the system's mark, the names' columns.
+34. **[LOOK] A newcomer re-seats everyone** while the host's options are closed (T7d): the colours given by
+    the flags, and the towns and heroes chosen with them, are lost without a word, as in the
+    original. *Recommended:* MCL-Q130 (b), the newcomer alone seated (one condition on the server).
+35. **The Multiplayer dialog** (T7c; §8.46), as the original's meanwhile. *Recommended to change:* the line
+    "Your IP Address:" names the server (MCL-Q122 (b)) and shows each time (Q123 (b)), the last of more
+    than twelve games can be reached (Q125 (b)), a game not opened says so (Q127 (b)). *As built:* the
+    connection types off without a name (Q124 (a)), Search opens that server's list (Q126 (a)), a
+    server that is down leaves stage 2 open (Q128 (a)).
+36. **The server's address** (T7c; §8.46): `--server` or `settings.toml`'s `[network]`, by hand, else Search;
+    port 7878 unless given. No page to edit it.
+37. **A choice shows once the server took it** (T7d; §8.47), a round trip later; a hero another colour picked
+    is refused. The original applies it at once and trusts any machine.
+38. **Leaving the setup and Begin** (T7b, T7d; §8.42, §8.44): a dropped connection leaves its slot; a guest
+    without a colour is sent away at Begin (the original's), colours nobody holds are the
+    computer's; a seating anew sets a moved player's town and hero to Random (ours).
+39. **A computer-only colour as a human's seat:** refused in the setup, still allowed in a game made
+    without it. *Recommended:* MCL-Q100 (a), refused there too.
+40. **Names** (T7b, T7c, T9; §8.42, §8.46): 1 to 19 characters where the edit takes 20 (the last is cut:
+    *better changed, small*); two alike allowed; a name is its player's word, an account's too; the
+    host cannot empty a slot.
+41. **Two waits without a true share** (T7b3, T7e; §8.45, §8.48): a guest has the whole list of 159 maps after
+    about seven seconds; its corner window at Begin shows 0 % until all is there, the host's 100 % at
+    once for a small map (`MCL-STUB-54`).
+
+*The server's operator*
+
+42. **The times** (T7b, T8b, T9; §8.42, §8.50, §8.51): a connection that only lists games stays an hour, else 60
+    s; a setup ends after 4 hours, or with a restart; it counts among the server's 16 games and an
+    address's 2; 512 maps in a list; a turn's duration has no ceiling of the operator's.
+43. **The rules for hosts' maps** (T2, T4; §8.6, §8.17): with none configured no one can host; computers see
+    only their own side by default, where the original's see all; fixed seeds are for tests (a
+    warning at the start); rules taken away or a stored map lost void their games.
+
+*Older than M8*
+
+44. **[LOOK] A click on a wandering monster's own tile** from farther than one tile shows no path and walks
+    nowhere; a click beside it walks and fights (since E08; `MCL-STUB-55`). A player meets it in every
+    game. *Recommended:* the view adds the last step (the inbox), right after M8.

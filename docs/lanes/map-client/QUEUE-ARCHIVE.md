@@ -4,6 +4,86 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-22 (E24 M8's T7, T8 and T9 as the queue held them, moved by M8 T8b; T7c, T7d, T7e and T8b
+  done the same day: the epic log's "M8 T7c" to "M8 T8b7", design-m8 §8.46 to §8.50; verbatim).
+
+  ### E24 M8 T7 — the entry (next: T7c to T7e)
+
+  The epic's M8 section: Host, Join, Search and the network scenario screen read and recorded under
+  Wine, then built against the server. **Cut in five by the user at its start (2026-12-21), kept as
+  M8's T7** (not a milestone of its own):
+
+  - **T7a done** 2026-12-21 (docs, `docs/exe/map.toml` and the harness's recipes; PR at the
+    session's end): the network entry read whole (design-m8 §8.40, 92 map entries added, 19 read
+    whole), its setup phase proposed for the server (§8.41), MCL-Q113 to Q117; recorded under Wine
+    9.0 as far as it goes (`net-host`, `net-search`: its DirectPlay over TCP/IP stubs EnumSessions,
+    Open and Receive, so no session); the rest in the hand kit `clients/out/win/m8-net/` (delivered
+    to the user's repo folder: 31 screens of two instances on one PC; its shots feed T7c to T7e).
+  - **T7b** the server's setup phase and the headless client through it (design-m8 §8.41, §8.42;
+    `cross-lane` server and protocol, the user's consent given at its start, 2026-12-21, the server
+    lane reviewing the pull requests; MCL-Q113 (a), Q114 (a)). **Cut in three by the user at its
+    start (2026-12-21):**
+    - **T7b1 done** 2026-12-21 (`cross-lane` server; protocol v150; design-m8 §8.42 and its "As
+      built", the log's "M8 T7b1"): the setup's wire, its pure core `h3_protocol::setup` and the
+      server's thread, Begin aside; the list and the selected map's heroes come in pieces (the
+      frame bound).
+    - **T7b2 done** 2026-12-21: Begin on the server, **cut in two by the user, by layer:**
+      - **T7b2a done** 2026-12-21 (`cross-lane` server; no wire change; design-m8 §8.43, the log's
+        "M8 T7b2a"): the selected file checked against the summary the guests saw (MCL-Q113 (a)),
+        the records made the engine's `GameSetup`, the game journaled, restored and archived with
+        its choices.
+      - **T7b2b done** 2026-12-21 (`cross-lane` server; protocol v151; design-m8 §8.44, the log's
+        "M8 T7b2b"): the host's `SetupBegin` and its conditions, the file uploaded while the setup
+        holds still, the setup turned into the whole game with each coloured slot seated.
+    - **T7b3 done** 2026-12-22 (`cross-lane` server, client; protocol v152 with T9's fixes below;
+      design-m8 §8.45, the log's "M8 T7b3"): the client's setup link `h3_map_client::setup`, which
+      T7c to T7e stand on, `connect --host` and `--join`, the runner `setup.online.sh`. **T7b done.**
+  - **T7c** the shell's stage 2 against the server (`cross-lane` client: `h3-view`, `h3-client`;
+    `CLT-STUB-6` narrowed): TCP/IP's stage 2 (item 126 the server's address, the rows the server's
+    games in setup by `muGstat`, the refresh each second, the selection by the game's id: MCL-Q116
+    (a)),
+    the Host dialog (the game's name; the password edit shown, unused), Join, Search's address
+    dialog and its boxes (459, 463, 456), recorded under Wine where §8.40's "Recordings" says, the
+    kit's stills for the rest.
+  - **T7d** the network scenario screen as host and as guest (`cross-lane` client): E27's screen
+    with a guest's controls disabled, the wait (GENRLTXT 510), the host's panels followed, the
+    guests' requests sent and the state drawn from the server's, the chat items (131, 179 to 182,
+    336, 389), the arrivals and departures (526, 527, 529), the session's loss (MCL-Q115
+    (b): 329's box, then the main menu).
+  - **T7e** Begin from the shell into the map client's play on the server: the guests' waits (731,
+    534; MCL-Q117 (a)), the transfer's corner window (`ProgressBar` clip 63 at (622, 403), GENRLTXT 99
+    and 100 with the share), the loading screen, play's seat from the setup's token; a runner from
+    the main menu in two windows (Host, Search or Join, the choices, Begin, day 2).
+
+  **M8's rest in parallel, whole (the user, 2026-12-22):** T7c to T7e, T8 and T9 built at once by
+  several builders, one task each on its own branch, server and protocol changes consented
+  (`cross-lane`); four pull requests in turn: A (T7b3 and T9's server fixes), B (the map view's
+  fixes, the session under play), C (T7c to T7e), D (leaving and the end, the milestone's closure).
+
+  ### E24 M8 T8 — drops, leaving seats, the game's end (in progress)
+
+  The original's drops, leavings and end read (design-m8 §8.49), the cases designed (§8.50; MCL-Q146 to
+  Q152, each built as recommended meanwhile), two builds:
+
+  - **T8a done** 2026-12-22 (in B; `cross-lane`: `GameSession::tell`, `GameSeat::ask_again`; the log's "M8
+    T8a", two parts): the session under play. Battles held in a row, a lost connection dialed again,
+    a re-join inside a battle, the view opened again after a restart or a cut record, an attack
+    without a walk (`MCL-STUB-32`, `-38`, `-39` lifted, `-58` new; MCL-Q171, Q172).
+  - **T8b (next pull request)**: leaving, the eliminations' boxes, each seat's end (§8.50's b1 to b8).
+
+  ### E24 M8 T9 — the closure (in progress)
+
+  - **The review done** 2026-12-22: seven reviewers (R1 to R7) at `master` b86ddf6 and the review list,
+    which goes to the user at the closure.
+  - **The server's fixes done** 2026-12-22 (`cross-lane` server; design-m8 §8.51, the log's "M8 T9"):
+    fs1 (R2: a host's map stored by its SHA-256, the whole journal's format 3, the upload's bounds)
+    and fs2 (R7 and the session's of R3, R5, R6: the setup phase, protocol v152).
+  - **The map view's fixes done** 2026-12-22 (in B; design-m8 §8.51): fm1 (R3: the running map's told
+    facts, compared with the folded view after every turn; `MCL-STUB-14` narrowed, `-70`, `-71` new) and
+    fm2 (R4, R5, R6: the others' turns, the grafts, the screens as the turn passes, the view's
+    clock; MCL-Q167, Q168). **R4-4 is open** until the sub-lane sub1's `f8b1e8bba` is merged (the inbox).
+  - **Left:** the kit `m8a`, the hand test and the milestone's closure (D).
+
 - 2026-12-15 (both moved by `map-client-sub2` at E24 M7 T7a, informational, the town screen's
   readers and the events' box M7's; the town game `town-game.txt`, both of its town events
   firing, and its pinned hash unchanged on them; verbatim).

@@ -191,6 +191,14 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       square masked when kept); closed: the hero's skills and the treasury after. `ok`,
       `CHANGED`, `new`; `--record` and `--drawn` as recruit's. <dir> defaults to
       clients/out/university.
+  h3map.py hill-fort [--only <id>] [--out <dir>] [--record] [--drawn]
+      a Hill Fort's window (E24 M6 T6e; clients/map/hill-fort/set.toml; h3hillfort.py; the
+      runbook's "The Hill Fort"): each recording's situation staged, Red's one hero stepped by
+      the arrow key onto it, the clock frozen at the window, then the entry's inputs
+      (`h3-map-view hill-fort`'s: hover, click, press, rpress, release, rrelease, key; a point
+      from the window's corner, an item's name, `row:<i>` and the like). Open: the screen
+      compared inside the boxes, the rows' states too; closed: the hero's army and the treasury
+      after. `--record` and `--drawn` as recruit's. <dir> defaults to clients/out/hill-fort.
   h3map.py market [--only <id>] [--out <dir>] [--record] [--drawn]
       the map's Trading Post's window (E24 M6 T6d1) and Freelancer's Guild's (T6d2;
       clients/map/market/set.toml; the runbook's "The market"): each recording's situation
@@ -266,6 +274,7 @@ import numpy as np
 import h3adv
 import h3cap
 import h3drive
+import h3hillfort
 import h3lod
 import h3mem
 
@@ -2672,6 +2681,9 @@ def run_drawn(rest):
         un_failed, un_broken = drawn_university(base / "university", record)
         failed += un_failed
         broken += un_broken
+        hf_failed, hf_broken = h3hillfort.drawn(sys.modules[__name__], base / "hill-fort", record)
+        failed += hf_failed
+        broken += hf_broken
         mk_failed, mk_broken = drawn_market(base / "market", record)
         failed += mk_failed
         broken += mk_broken
@@ -8575,6 +8587,8 @@ def main(args):
         return run_recruit(args[1:])
     if args[:1] == ["university"]:
         return run_university(args[1:])
+    if args[:1] == ["hill-fort"]:
+        return h3hillfort.run(sys.modules[__name__], args[1:])
     if args[:1] == ["market"]:
         return run_market(args[1:])
     if args[:1] == ["tavern"]:

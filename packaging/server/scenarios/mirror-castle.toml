@@ -1,0 +1,80 @@
+# For the ladder: the same Castle army under the same hero on both sides, so that a result says
+# something about the players. The format is explained in `field.toml`.
+
+[scenario]
+id = "mirror-castle"
+packs = ["base", "ab", "sod"]
+profile = "base:faithful"
+terrain = "base:grass"
+random_obstacles = true
+human = ["attacker", "defender"]
+
+[scenario.attacker_hero]
+hero_type = "base:sorsha"
+attack = 3
+defense = 3
+power = 2
+knowledge = 2
+mana = 20
+max_mana = 20
+spell_book = ["base:bless", "base:slow", "base:magic_arrow"]
+
+[scenario.defender_hero]
+hero_type = "base:sorsha"
+attack = 3
+defense = 3
+power = 2
+knowledge = 2
+mana = 20
+max_mana = 20
+spell_book = ["base:bless", "base:slow", "base:magic_arrow"]
+
+[[attacker]]
+slot = 0
+creature = "base:pikeman"
+count = 30
+
+[[attacker]]
+slot = 1
+creature = "base:archer"
+count = 20
+
+[[attacker]]
+slot = 2
+creature = "base:griffin"
+count = 10
+
+[[attacker]]
+slot = 3
+creature = "base:swordsman"
+count = 8
+
+[[attacker]]
+slot = 4
+creature = "base:cavalier"
+count = 3
+
+[[defender]]
+slot = 0
+creature = "base:pikeman"
+count = 30
+
+[[defender]]
+slot = 1
+creature = "base:archer"
+count = 20
+
+[[defender]]
+slot = 2
+creature = "base:griffin"
+count = 10
+
+[[defender]]
+slot = 3
+creature = "base:swordsman"
+count = 8
+
+[[defender]]
+slot = 4
+creature = "base:cavalier"
+count = 3

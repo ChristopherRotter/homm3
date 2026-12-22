@@ -9,7 +9,8 @@
 //! whole_checkpoint_every = 250       # the same in a whole game's journal (E16 M5 T23b)
 //! public_url = "wss://example.org"   # the server's id, which logins sign: what clients dial
 //! anonymous = true                   # whether a game may be joined or created without a login
-//! trusted_proxies = ["127.0.0.1"]    # reverse proxies whose X-Forwarded-For names the client
+//! trusted_proxies = ["127.0.0.1"]    # reverse proxies whose X-Forwarded-For names the client:
+//!                                    # addresses, or private networks ("172.18.0.0/16"; E22 M3)
 //! addresses = ["ws://192.168.1.5:7878"]  # the server's other addresses (E16 M6 T1), at most 7
 //! name = "Ann's arena"               # the card's name (E16 M6 T2); the server's id by default
 //! description = "Ranked duels."      # the card's description (none by default)
@@ -41,10 +42,14 @@
 //! ping_timeout_ms = 30000            # nothing heard within it, not even a pong, closes it
 //! hello_timeout_ms = 10000           # no hello within it closes the connection
 //! lobby_timeout_ms = 60000           # in no game for this long closes the connection
+//! lobby_listing_ms = 3600000         # one that asks for the games again and again: after this long
+//! lines_per_second = 3               # chat lines passed on, per connection
 //! outbound_queue = 256               # frames waiting for a slow client; full drops it
 //! outbound_bytes = 2097152           # bytes waiting for a slow client; full drops it
 //! record_bytes = 524288              # a viewer's record: its latest messages within this
 //! replays_kept = 10000               # finished games' replays kept, listed and closed each
+//! replay_maps_bytes = 1073741824     # the hosts' maps kept beside them, listed and closed each;
+//!                                    # beyond, the oldest replays lose theirs
 //! games = 16                         # games not over, in total
 //! games_per_address = 2              # games not over, created from one address
 //! failed_logins_per_address = 10     # a minute; beyond, the address's logins close
@@ -55,14 +60,17 @@
 //! commands_per_battle = 4000         # a whole game's seat: its commands in one of its battles
 //! system_commands_per_battle = 10000 # the server's in one battle of a whole game; reached: void
 //! whole_grace_ms = 300000            # a whole game's seat away longer is the computer's (0: never)
+//! ended_game_ms = 600000             # an ended whole game stays for a seat away at its end (0: no)
 //! host_map_file_bytes = 1048576      # a host's map file (E24 M8 T2c1), at most `h3_map::Limits`';
 //!                                    # its fetch, base64 in one frame, within outbound_bytes
-//! host_map_bytes = 16777216          # a host's map inflated, at most `h3_map::Limits`'
+//! host_map_bytes = 4194304           # a host's map inflated, at most `h3_map::Limits`' (16 MiB)
 //! host_map_uploads = 4               # hosts' maps uploading at once (E24 M8 T2c2a), in total
 //! host_map_uploads_per_address = 1   # and from one address
 //! host_map_upload_rate = 1048576     # bytes a second read of one upload (its pieces: no message
-//!                                    # rate); a file of host_map_file_bytes within the time below
+//!                                    # rate), each piece a whole max_frame; a file of
+//!                                    # host_map_file_bytes within the time below
 //! host_map_upload_ms = 60000         # an upload not finished within it ends
+//! host_map_piece_ms = 10000          # an upload that brings no piece within it ends
 //! setup_list_entries = 512           # a game in setup's host's list of maps (E24 M8 T7b1)
 //! setup_durations = 11               # its turn durations (`turndur.txt`'s records)
 //! setup_ms = 14400000                # a game in setup not begun within it ends
@@ -140,7 +148,6 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::fs;
-use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
 use h3_content::{OptionValue, RulesetSetup};
@@ -150,7 +157,8 @@ use h3_protocol::codec::DEFAULT_MAX_CLIENT_FRAME;
 use h3_protocol::session::game::{Allowance, Clock, CommandBounds};
 use serde::Deserialize;
 
-use crate::Error;
+pub use crate::proxies::TrustedProxy;
+use crate::{Error, address};
 
 /// A seat the server's bot plays.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -235,6 +243,9 @@ pub struct Config {
     pub ladders: Vec<Ladder>,
 }
 
+/// The port of the default address to listen on.
+pub(crate) const PORT: u16 = 7878;
+
 /// The `[server]` section.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields, default)]
@@ -259,13 +270,16 @@ pub struct Server {
     /// The server's other addresses (E16 M6 T1; ADR-0021 point 1), as `public_url`'s: a client that
     /// dialed one of them gets it as the server's id in the welcome, and its login signs it (a LAN
     /// address beside the public one, a second name). None by default.
+    #[serde(deserialize_with = "bracketed")]
     pub addresses: Vec<String>,
     /// Whether a connection may join or create a game without logging in (E16 M3 T2a), with seat
     /// tokens as in M2.
     pub anonymous: bool,
-    /// The reverse proxies in front of the server (E16 M3 T4b): a connection from one of them
-    /// counts as the client its handshake's `X-Forwarded-For` names. None by default.
-    pub trusted_proxies: Vec<IpAddr>,
+    /// The reverse proxies in front of the server (E16 M3 T4b), addresses or private networks (E22
+    /// M3): a connection from one of them counts as the client its handshake's `X-Forwarded-For`
+    /// names. None by default.
+    #[serde(deserialize_with = "bracketed")]
+    pub trusted_proxies: Vec<TrustedProxy>,
     /// The server's name on its card (E16 M6 T2): one line of at most 64 bytes; the server's id
     /// by default, its first 64 bytes.
     pub name: Option<String>,
@@ -282,10 +296,41 @@ pub struct Server {
     pub test_shipped: Vec<u64>,
 }
 
+impl Server {
+    /// The addresses its clients dial, as configured, each with its setting's name.
+    pub(crate) fn dialed(&self) -> impl Iterator<Item = (&'static str, &String)> {
+        (self.public_url.iter().map(|url| ("public_url", url)))
+            .chain(self.addresses.iter().map(|url| ("addresses", url)))
+    }
+}
+
+/// A list of `T`, which a single one without its brackets is not: the error shows them.
+fn bracketed<'de, D, T>(from: D) -> Result<Vec<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    struct Bracketed<T>(std::marker::PhantomData<T>);
+
+    impl<'de, T: Deserialize<'de>> serde::de::Visitor<'de> for Bracketed<T> {
+        type Value = Vec<T>;
+
+        fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            f.write_str("a list in brackets, as [\"127.0.0.1\"]")
+        }
+
+        fn visit_seq<A: serde::de::SeqAccess<'de>>(self, seq: A) -> Result<Self::Value, A::Error> {
+            Vec::deserialize(serde::de::value::SeqAccessDeserializer::new(seq))
+        }
+    }
+
+    from.deserialize_seq(Bracketed(std::marker::PhantomData))
+}
+
 impl Default for Server {
     fn default() -> Self {
         Self {
-            bind: String::from("127.0.0.1:7878"),
+            bind: format!("127.0.0.1:{PORT}"),
             data: PathBuf::from("data"),
             checkpoint_every: 25,
             whole_checkpoint_every: 250,
@@ -483,6 +528,17 @@ pub struct MapOffer {
 /// The turn durations a `[[map]]` may name, in minutes (E16 M5 T17): the original's
 /// (`turn_duration_texts`, `docs/epics/E16-timer-survey.md`) but unlimited.
 pub const TURN_MINUTES: [u8; 10] = [1, 2, 4, 6, 8, 10, 15, 20, 25, 30];
+
+/// The record of `turndur.txt` a turn of `turn_ms` milliseconds is (E24 M8 T9: a game in setup's
+/// first duration, its rules'): the longest of [`TURN_MINUTES`] within it, the first at least; the
+/// last, unlimited, for none.
+pub(crate) fn turn_record(turn_ms: Option<u32>) -> u8 {
+    let within = |ms: u32| {
+        let fits = |&minutes: &u8| u32::from(minutes) * 60_000 <= ms;
+        TURN_MINUTES.iter().rposition(fits).unwrap_or(0)
+    };
+    u8::try_from(turn_ms.map_or(TURN_MINUTES.len(), within)).unwrap_or(u8::MAX)
+}
 
 /// One `[[host_rules]]` (E24 M8 T2c1; ADR-0018 point 11 as amended at E24 M8 T2): a ruleset a
 /// host's own map may be played on, as the host names it, and how its games are set up and timed.
@@ -739,6 +795,14 @@ pub struct Limits {
     /// A connection in no game for this many milliseconds after its hello, or after it left one
     /// (a refused join), is closed (E16 M2 T5b).
     pub lobby_timeout_ms: u64,
+    /// The longest a connection in no game that keeps asking for the server's games (`ListGames`,
+    /// each asked before its `lobby_timeout_ms`) stays (E24 M8 T9: the original's stage 2, which
+    /// asks once a second for as long as its player looks; *provisional*, an hour): it holds one
+    /// of its address's `connections_per_address` meanwhile, as one that dials again would.
+    pub lobby_listing_ms: u64,
+    /// The chat lines the server passes on from one connection in a second (E24 M8 T9;
+    /// *provisional*, 3): one beyond is `TooManyLines` and goes nowhere, the connection stays.
+    pub lines_per_second: u32,
     /// Frames waiting for a connection; a full queue drops it.
     pub outbound_queue: usize,
     /// Bytes waiting for a connection (E16 M2 T5c); a queue that would hold more drops it.
@@ -748,6 +812,10 @@ pub struct Limits {
     /// Finished games' replays kept in the archive (E16 M2 T5d), the listed and the closed ones
     /// each: beyond, the oldest go.
     pub replays_kept: usize,
+    /// The bytes of the hosts' maps kept beside those replays, in each part (E24 M8 T9,
+    /// *provisional*, 1 GiB; a map up to `host_map_file_bytes`): beyond, the oldest replays lose
+    /// theirs and stay.
+    pub replay_maps_bytes: u64,
     /// Games not over, in total.
     pub games: usize,
     /// Games not over, created from one address.
@@ -788,14 +856,21 @@ pub struct Limits {
     /// another seat is held, is handed to the computer (E16 M7 T3, SRV-Q39 (a); 0: never;
     /// *provisional* default, five minutes, a ranked battle's `grace_ms`).
     pub whole_grace_ms: u64,
+    /// An ended whole game stays this many milliseconds for a seat whose player was in the game at
+    /// its end and away (E24 M8 T8b, design-m8 §8.50; 0: not at all; *provisional*, ten minutes),
+    /// though every connection left it: the seat's join tells it how the game ended, its record and
+    /// its replay with it. The server keeps at most `games` ended games so, `games_per_address` of
+    /// one address, the oldest; a restart keeps none.
+    pub ended_game_ms: u64,
     /// The largest map file a host may provide, compressed, in bytes (E24 M8 T2c1; ADR-0018
     /// point 11): at most `h3_map::Limits`' (4 MiB). After its game the file goes back whole in one
     /// frame, base64 (E24 M8 T2c3b, the user's choice at its cut), which must fit `outbound_bytes`
     /// (`h3_protocol::upload::map_file_frame`): 1 MiB by default (*provisional*; the largest real
     /// map seen, a HotA map, is 480 KB, the base game's 123 KB).
     pub host_map_file_bytes: usize,
-    /// The largest map a host may provide, inflated, in bytes: at most `h3_map::Limits`' (16 MiB,
-    /// its default).
+    /// The largest map a host may provide, inflated, in bytes: at most `h3_map::Limits`' (16 MiB). 4
+    /// MiB by default (E24 M8 T9, *provisional*): eight times the largest shipped map (525 124
+    /// bytes, `docs/formats/h3m.md`), as a game keeps the map's texts and pictures for its life.
     pub host_map_bytes: usize,
     /// Hosts' maps uploading at once, in total (E24 M8 T2c2a): each holds its file in memory until
     /// its game is created or it is refused, and its acceptance (the parse, the import, the
@@ -805,11 +880,15 @@ pub struct Limits {
     pub host_map_uploads_per_address: usize,
     /// The bytes of a host's map the server reads of one upload a second (E24 M8 T2c2a): an
     /// upload's pieces are outside the message rates (the user, at T2c2's cut), and its connection's
-    /// next message is read only when its pieces so far are within this pace. A file of
-    /// `host_map_file_bytes` must fit `host_map_upload_ms` at it.
+    /// next message is read only when its pieces so far are within this pace, each counted as a
+    /// whole `max_frame` (E24 M8 T9: what a short one costs the server too). A file of
+    /// `host_map_file_bytes` in full pieces must fit `host_map_upload_ms` at it.
     pub host_map_upload_rate: u64,
     /// An upload not finished within this many milliseconds of its opening ends (E24 M8 T2c2a).
     pub host_map_upload_ms: u64,
+    /// An upload that brings no piece within this many milliseconds of the last one's reading, or of
+    /// its opening, ends (E24 M8 T9, *provisional*): an open one keeps its place from the others.
+    pub host_map_piece_ms: u64,
     /// The most entries of a game in setup's host's list of maps (E24 M8 T7b1, design-m8 §8.42;
     /// *provisional*, 512): each a summary within the frame bound, the list held in memory and
     /// sent whole to each joiner.
@@ -835,10 +914,13 @@ impl Default for Limits {
             ping_timeout_ms: 30_000,
             hello_timeout_ms: 10_000,
             lobby_timeout_ms: 60_000,
+            lobby_listing_ms: 3_600_000,
+            lines_per_second: 3,
             outbound_queue: 256,
             outbound_bytes: 2 << 20,
             record_bytes: 512 << 10,
             replays_kept: 10_000,
+            replay_maps_bytes: 1 << 30,
             games: 16,
             games_per_address: 2,
             spectators_per_game: 8,
@@ -851,12 +933,14 @@ impl Default for Limits {
             commands_per_battle: CommandBounds::DEFAULT.per_battle,
             system_commands_per_battle: CommandBounds::DEFAULT.system_per_battle,
             whole_grace_ms: 300_000,
+            ended_game_ms: 600_000,
             host_map_file_bytes: 1 << 20,
-            host_map_bytes: h3_map::Limits::default().max_map_bytes,
+            host_map_bytes: 4 << 20,
             host_map_uploads: 4,
             host_map_uploads_per_address: 1,
             host_map_upload_rate: 1 << 20,
             host_map_upload_ms: 60_000,
+            host_map_piece_ms: 10_000,
             setup_list_entries: 512,
             setup_durations: 11,
             setup_ms: 4 * 3_600_000,
@@ -899,6 +983,13 @@ impl Limits {
             ("ping_timeout_ms", self.ping_timeout_ms, 100, 86_400_000),
             ("hello_timeout_ms", self.hello_timeout_ms, 100, 86_400_000),
             ("lobby_timeout_ms", self.lobby_timeout_ms, 100, 86_400_000),
+            ("lobby_listing_ms", self.lobby_listing_ms, 100, 86_400_000),
+            (
+                "lines_per_second",
+                u64::from(self.lines_per_second),
+                1,
+                u64::MAX,
+            ),
             ("outbound_queue", wide(self.outbound_queue), 1, 1 << 20),
             (
                 "outbound_bytes",
@@ -908,6 +999,7 @@ impl Limits {
             ),
             ("record_bytes", wide(self.record_bytes), 4 << 10, 256 << 20),
             ("replays_kept", wide(self.replays_kept), 1, 10_000_000),
+            ("replay_maps_bytes", self.replay_maps_bytes, 0, 1 << 50),
             ("games", wide(self.games), 1, 4096),
             ("games_per_address", wide(self.games_per_address), 1, 4096),
             (
@@ -919,6 +1011,7 @@ impl Limits {
             ("empty_game_ms", self.empty_game_ms, 0, YEAR_MS),
             ("paused_game_ms", self.paused_game_ms, 0, YEAR_MS),
             ("whole_grace_ms", self.whole_grace_ms, 0, YEAR_MS),
+            ("ended_game_ms", self.ended_game_ms, 0, 86_400_000),
             (
                 "failed_logins_per_address",
                 u64::from(self.failed_logins_per_address),
@@ -986,6 +1079,12 @@ impl Limits {
                 1000,
                 86_400_000,
             ),
+            (
+                "host_map_piece_ms",
+                self.host_map_piece_ms,
+                1000,
+                86_400_000,
+            ),
             ("setup_list_entries", wide(self.setup_list_entries), 1, 4096),
             ("setup_durations", u64::from(self.setup_durations), 1, 255),
             ("setup_ms", self.setup_ms, 1000, 86_400_000),
@@ -1012,8 +1111,11 @@ impl Limits {
             )));
         }
         // The largest host's map uploads within its time at the pace (E24 M8 T2c2a).
-        let pace_ms =
-            wide(self.host_map_file_bytes).saturating_mul(1000) / self.host_map_upload_rate;
+        // In full pieces, each a whole frame (E24 M8 T9): the frame's bound holds one.
+        let piece = h3_protocol::upload::piece_bytes(self.max_frame);
+        let frames = self.host_map_file_bytes.div_ceil(piece);
+        let pace_ms = wide(frames.saturating_mul(self.max_frame)).saturating_mul(1000)
+            / self.host_map_upload_rate;
         if pace_ms > self.host_map_upload_ms {
             return Err(Error(format!(
                 "limits.host_map_upload_ms = {}: a file of host_map_file_bytes = {} takes {pace_ms} \
@@ -1102,18 +1204,13 @@ impl Config {
     }
 
     /// A public URL, and each of the other addresses, is a WebSocket address: `ws://` or `wss://`,
-    /// then at most 200 visible ASCII characters (`h3_protocol::card::is_address`); a card names at
-    /// most 8 addresses, the server's id among them. The card's texts keep the card's bounds (E16
-    /// M6 T2), and `[discovery] card_ms` its range.
+    /// then at most 200 visible ASCII characters (`h3_protocol::card::is_address`), and one a
+    /// client can dial ([`address::check`]); a card names at most 8 addresses, the server's id
+    /// among them. The card's texts keep the card's bounds (E16 M6 T2), and `[discovery] card_ms`
+    /// its range.
     fn check_server(&self) -> Result<(), Error> {
-        let urls = (self.server.public_url.iter().map(|url| ("public_url", url)))
-            .chain(self.server.addresses.iter().map(|url| ("addresses", url)));
-        for (key, url) in urls {
-            if !card::is_address(url) {
-                return Err(Error(format!(
-                    "server.{key} = {url:?}: not a ws:// or wss:// address"
-                )));
-            }
+        for (key, url) in self.server.dialed() {
+            address::check(url).map_err(|why| Error(format!("server.{key} = {url:?}: {why}")))?;
         }
         if self.server.addresses.len() >= card::MAX_ADDRESSES {
             return Err(Error(format!(

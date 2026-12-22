@@ -34,6 +34,7 @@ use h3_ui::stats::{self, Memory};
 use h3_ui::ui::Item;
 
 use crate::files;
+use h3_battle_client::writes;
 
 /// The engine's seed for the game begun (its draws touch nothing the dialog shows of Red's own).
 pub(crate) const SEED: u64 = 1;
@@ -453,7 +454,7 @@ fn draw(options: &Options) -> Result<Vec<[i32; 4]>, String> {
 
 fn write_png(out: &Path, png: &[u8]) -> Result<(), String> {
     if let Some(dir) = out.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    fs::write(out, png).map_err(|e| format!("{}: {e}", out.display()))
+    writes::write(out, png).map_err(|e| format!("{}: {e}", out.display()))
 }

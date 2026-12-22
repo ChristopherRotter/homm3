@@ -54,6 +54,7 @@ mod revisits;
 mod rewards;
 mod score;
 mod shipyards;
+mod specialty;
 mod start;
 mod state;
 mod system;
@@ -134,6 +135,7 @@ pub(crate) fn bystander(owner: PlayerId, pos: Pos) -> GameHeroSetup {
         }]),
         formation: Formation::Loose,
         details: HeroDetailsSetup::default(),
+        patrol: None,
     }
 }
 
@@ -909,7 +911,8 @@ pub(crate) fn adventure_pack(chances: Vec<u8>, slots: u8) -> AdventurePack {
 
 /// The battle part for `core` (E08 T19a): the imp (2/3, 1-2, 4 hit points), the gog (4/4, 2-3,
 /// 13) and the elf, and the cart as an ammunition supply; the gust's battle row (castable by no
-/// one); `slots` army slots, the original's field and war machine places, spread formations, no
+/// one); `slots` army slots, the original's field and war machine places, a spread loose formation
+/// and a tight one from the second row down, no
 /// morale or luck, surrenders at half the cost in gold; the shore; a boulder of two hexes on grass
 /// and rock.
 fn battle_part(core: &Arc<Ruleset>, slots: u8) -> BattleRuleset {
@@ -1013,9 +1016,8 @@ pub(crate) fn battle_part_with(
             loose_formation: (1..=slots)
                 .map(|n| (0..n).map(|i| i * 11 / n).collect())
                 .collect(),
-            tight_formation: (1..=slots)
-                .map(|n| (0..n).map(|i| i * 11 / n).collect())
-                .collect(),
+            // Other rows than the loose one's for every count (E12 T41).
+            tight_formation: (1..=slots).map(|n| (1..=n).collect()).collect(),
             tactics_zone_columns: vec![3, 5, 7],
             surrender: Some(SurrenderDef {
                 resource: key("t:gold"),
@@ -1150,6 +1152,7 @@ pub(crate) fn setup() -> GameSetup {
                 }]),
                 formation: Formation::Loose,
                 details: HeroDetailsSetup::default(),
+                patrol: None,
             },
             GameHeroSetup {
                 hero_type: Some(ORRIN),
@@ -1158,6 +1161,7 @@ pub(crate) fn setup() -> GameSetup {
                 army: HeroArmy::Starting,
                 formation: Formation::Loose,
                 details: HeroDetailsSetup::default(),
+                patrol: None,
             },
         ],
         level_limit: 0,

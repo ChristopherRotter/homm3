@@ -16,8 +16,13 @@
 //! - [`begin`]: the scenario screen's choices made into the engine's `GameSetup` (E27 M3 T6).
 //! - [`save`] and [`saves`]: a saved game and its load (E27 M4 T3b), the load mode's list and
 //!   `h3-client save`, the harness's made saves (M4 T4b1).
+//! - [`install`]: `h3-client install`, the installation found, asked for and remembered (E22 M4);
+//!   [`link`]: `h3-client register-link`, `unregister-link` and `open`, the `h3://` links.
 //! - `in_play`: the shell's dialogs play hosts over its map (E27 M5 T1b, decision 79): the system
 //!   options (M5 T2b), Save's screen (T4a) and the game it writes (T4b).
+//! - [`network`]: the Multiplayer dialog's stage 2 against a server and its hand-over to the
+//!   network scenario screen (E24 M8 T7c), that screen on its connection (T7d) and its Begin into
+//!   play (T7e).
 //! - `replay_play`: a capture recipe's replay on into play (E27 M5 T1c1, decision 87): play in a
 //!   window with no display, its waits the recipe's steps on the harness's clock.
 //!
@@ -26,9 +31,19 @@
 //! battle client is (`clients/scripts/check.sh`); `h3shell.py drawn` and the harness exercise it,
 //! beside its own tests.
 #![forbid(unsafe_code)]
+#![cfg_attr(
+    test,
+    allow(
+        clippy::disallowed_methods,
+        reason = "the tests write their own scratch folders (clients/clippy.toml)"
+    )
+)]
 
 pub mod begin;
 mod in_play;
+pub mod install;
+pub mod link;
+pub mod network;
 mod replay_play;
 pub mod save;
 pub mod saves;

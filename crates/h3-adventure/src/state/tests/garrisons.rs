@@ -14,8 +14,8 @@ use h3_content::SecondarySkillDef;
 use super::revisits::{revisit, revisitable};
 use super::teleporters::{BLUE, HERO, RED, Rules, p, stack, walk};
 use super::*;
-use crate::army::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot};
-use crate::command::{BattleStart, Defender, Exchange};
+use crate::army::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot, Beside};
+use crate::command::{AdventureCommand, AdventureCommandError, BattleStart, Defender, Exchange};
 use crate::ruleset::{BONUS_DAYS, ObjectKindDef, ObjectTypeDef, Visit};
 use crate::testing::{
     FLYING, GNOLL, PIKEMAN, WOLF, hero_at, hero_details, hero_skills, key, movement_rules_with,
@@ -223,6 +223,36 @@ fn after_steps(events: &[AdventureEvent]) -> Vec<AdventureEventKind> {
 }
 
 const GNOLLS: [ArmyStack; 1] = [stack(2, GNOLL, 30)];
+
+// covers: ADV-MOV-016, ADV-GAR-004
+#[test]
+fn a_flight_stopped_on_its_team_s_garrison_opens_no_exchange() {
+    // A move that ends on red's own garrison visits it (D-59); a flight stopped there does not
+    // (ADV-MOV-013's stop). Blue's is no stop: the flight goes on over it to the next tile.
+    let rules = garrison_rules_with(hero_skills());
+    let details = [
+        Arc::new(hero_details(&[])),
+        Arc::new(hero_details(&[(FLYING, 3)])),
+    ];
+    for (owner, to) in [(RED, ENTRANCE), (BLUE, p(4, 1))] {
+        let object = garrison(&rules, "t:garrison", ENTRANCE, Some(owner), &GNOLLS);
+        let mut state = corridor(&rules, vec![object]);
+        let command = AdventureCommand::FlyTo {
+            hero: HERO,
+            path: east(5),
+            stop: 2,
+        };
+        let turn = (RED, Weekday::FIRST, &mut stream());
+        let mut events = Vec::new();
+        let outcome = state.apply(&rules.0, &rules.1, &details, turn, &command, &mut events);
+        let short = AdventureOutcome {
+            dropped: 5 - usize::from(to.x),
+            ..AdventureOutcome::default()
+        };
+        assert_eq!(outcome, Ok(short));
+        assert_eq!(state.hero(HERO).unwrap().pos, to);
+    }
+}
 
 // covers: ADV-GAR-004, ADV-OBJ-003
 #[test]
@@ -611,8 +641,8 @@ const fn at(army: ArmyRef, slot: u8) -> ArmySlot {
 /// Red's hero's army.
 const RED_ARMY: ArmyRef = ArmyRef::Hero(HERO);
 
-/// The garrison at object index 0.
-const GARRISON: ArmyRef = ArmyRef::MapGarrison(0);
+/// The exchange's garrison, the one at object index 0 ([`manage`]).
+const GARRISON: ArmyRef = ArmyRef::MapGarrison;
 
 /// Red's army command `command` on `state`, the hero's army and the garrison's after it (or the
 /// error, the state unchanged).
@@ -622,7 +652,7 @@ fn manage(
     command: ArmyCommand,
 ) -> Result<(Vec<ArmyStack>, Vec<ArmyStack>), ArmyCommandError> {
     let before = state.clone();
-    let result = state.manage_army(&rules.1, RED, &command, None);
+    let result = state.manage_army(&rules.1, RED, &command, Beside::Garrison(0));
     if result.is_err() {
         assert_eq!(*state, before);
     }
@@ -703,10 +733,16 @@ fn an_own_removable_garrison_takes_the_army_dialog_s_full_rules() {
         Err(ArmyCommandError::LastStack)
     );
     // The listing and the split's range follow the same rules.
-    let listed = state.army_commands(&rules.1, RED, (RED_ARMY, Some(GARRISON)), None);
+    let listed = state.army_commands(
+        &rules.1,
+        RED,
+        (RED_ARMY, Some(GARRISON)),
+        Beside::Garrison(0),
+    );
     assert!(listed.iter().all(|c| matches!(c, ArmyCommand::Move { .. })));
     assert_eq!(listed.len(), 6, "{listed:?}");
-    let range = state.split_range(&rules.1, RED, (at(RED_ARMY, 0), at(GARRISON, 4)), None);
+    let slots = (at(RED_ARMY, 0), at(GARRISON, 4));
+    let range = state.split_range(&rules.1, RED, slots, Beside::Garrison(0));
     assert_eq!(range, Some(1..=29));
 }
 
@@ -809,21 +845,32 @@ fn a_bar_not_the_player_s_only_takes_stacks_into_its_empty_slots() {
         // The listing: the hero's moves into the garrison's empty slots alone (its last stack
         // stays), none of the garrison's own; no split from it or onto its stacks.
         assert_eq!(
-            state.army_commands(&rules.1, RED, (GARRISON, Some(RED_ARMY)), None),
+            state.army_commands(
+                &rules.1,
+                RED,
+                (GARRISON, Some(RED_ARMY)),
+                Beside::Garrison(0)
+            ),
             []
         );
-        let listed = state.army_commands(&rules.1, RED, (RED_ARMY, Some(GARRISON)), None);
+        let listed = state.army_commands(
+            &rules.1,
+            RED,
+            (RED_ARMY, Some(GARRISON)),
+            Beside::Garrison(0),
+        );
         assert!(listed.iter().all(|c| matches!(
             c,
             ArmyCommand::Move { from, to } if from.army == RED_ARMY
                 && (to.army == RED_ARMY || [1, 3, 5].contains(&to.slot))
         )));
-        let range = |from, to| state.split_range(&rules.1, RED, (from, to), None);
+        let range = |from, to| state.split_range(&rules.1, RED, (from, to), Beside::Garrison(0));
         assert_eq!(range(at(GARRISON, 2), at(RED_ARMY, 3)), None);
         assert_eq!(range(at(RED_ARMY, 0), at(GARRISON, 0)), None);
         let mut more = state.clone();
         more.heroes[0].army = vec![stack(0, PIKEMAN, 4)];
-        let range = more.split_range(&rules.1, RED, (at(RED_ARMY, 0), at(GARRISON, 1)), None);
+        let slots = (at(RED_ARMY, 0), at(GARRISON, 1));
+        let range = more.split_range(&rules.1, RED, slots, Beside::Garrison(0));
         assert_eq!(range, Some(1..=3));
     }
 }
@@ -893,7 +940,10 @@ fn an_ally_s_garrison_is_crossed_exchanged_unflagged_and_only_takes_stacks() {
 
 // covers: ADV-GAR-003
 #[test]
-fn an_army_command_names_a_map_garrison_by_its_object_index() {
+fn an_army_command_names_the_map_garrison_handed_in_beside_it() {
+    // E12 T44: the command names the open exchange's garrison without an index; the game hands its
+    // object index in. None handed in, a blocker's or one past the objects: no garrison, nothing
+    // changed.
     let rules = garrison_rules();
     let own = garrison(&rules, "t:garrison", ENTRANCE, Some(RED), &GNOLLS);
     let blocker = ObjectSetup {
@@ -901,32 +951,60 @@ fn an_army_command_names_a_map_garrison_by_its_object_index() {
         holds: Holds::Nothing,
         ..garrison(&rules, "t:garrison", p(6, 0), None, &[])
     };
-    let mut state = corridor(&rules, vec![own, blocker]);
+    let other = garrison(&rules, "t:garrison", p(5, 1), Some(RED), &GNOLLS);
+    let mut state = corridor(&rules, vec![own, blocker, other]);
     // The removable flag is the map's; none for a blocker or past the objects.
-    let removable: Vec<Option<bool>> = (0..3).map(|i| state.garrison_removable(i)).collect();
-    assert_eq!(removable, [Some(true), None, None]);
+    let removable: Vec<Option<bool>> = (0..4).map(|i| state.garrison_removable(i)).collect();
+    assert_eq!(removable, [Some(true), None, Some(true), None]);
     let fixed = fixed(&rules, ("t:garrison", ENTRANCE), Some(RED), &GNOLLS, false);
     assert_eq!(
         corridor(&rules, vec![fixed]).garrison_removable(0),
         Some(false)
     );
-    for index in [1, 2, u32::MAX] {
-        let command = ArmyCommand::Move {
-            from: at(RED_ARMY, 0),
-            to: at(ArmyRef::MapGarrison(index), 0),
-        };
+    let moved = ArmyCommand::Move {
+        from: at(GARRISON, 2),
+        to: at(RED_ARMY, 3),
+    };
+    let before = state.clone();
+    // Nothing given, an object that is none or past the objects, the group, an ally's hero.
+    let group = [stack(0, PIKEMAN, 5)];
+    let mut changed = group.to_vec();
+    let given = [
+        (Beside::Nothing, Beside::Nothing),
+        (Beside::Garrison(1), Beside::Garrison(1)),
+        (Beside::Garrison(3), Beside::Garrison(3)),
+        (Beside::Garrison(usize::MAX), Beside::Garrison(usize::MAX)),
+        (Beside::Ally(HERO), Beside::Ally(HERO)),
+        (Beside::Group(&group[..]), Beside::Group(&mut changed)),
+    ];
+    for (read, change) in given {
         assert_eq!(
-            manage(&mut state, &rules, command),
-            Err(ArmyCommandError::NoGarrison)
+            state.manage_army(&rules.1, RED, &moved, change),
+            Err(ArmyCommandError::NoGarrison),
+            "{read:?}"
         );
-        let range = state.split_range(
-            &rules.1,
-            RED,
-            (at(GARRISON, 2), at(ArmyRef::MapGarrison(index), 0)),
-            None,
-        );
-        assert_eq!(range, None);
+        assert_eq!(state, before);
+        let slots = (at(RED_ARMY, 0), at(GARRISON, 0));
+        assert_eq!(state.split_range(&rules.1, RED, slots, read), None);
+        let armies = (GARRISON, Some(RED_ARMY));
+        assert_eq!(state.army_commands(&rules.1, RED, armies, read), []);
     }
+    assert_eq!(changed, group);
+    // Nor is the group given with it.
+    let armies = (ArmyRef::Group, Some(RED_ARMY));
+    assert_eq!(
+        state.army_commands(&rules.1, RED, armies, Beside::Garrison(0)),
+        []
+    );
+    // The one handed in is the one that changes.
+    assert_eq!(
+        state.manage_army(&rules.1, RED, &moved, Beside::Garrison(2)),
+        Ok(())
+    );
+    assert_eq!(
+        (state.garrison_army(0), state.garrison_army(2)),
+        (&GNOLLS[..], &[][..])
+    );
     for error in [
         ArmyCommandError::NoGarrison,
         ArmyCommandError::NotOwn,

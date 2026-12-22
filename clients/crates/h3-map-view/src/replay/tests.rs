@@ -178,6 +178,9 @@ fn what_it_cannot_play() {
     // Running ahead for the next change meets it too.
     r.restart();
     assert_eq!(r.after(0, 100), Err((5, Unplayable::OverView([300, 300]))));
+    // So does asking whether the map stands idle.
+    r.restart();
+    assert_eq!(r.settled(10), Err((5, Unplayable::OverView([300, 300]))));
 }
 
 /// A sequence's actions given as a window gives the player's (E24 M2 T4b): each at its
@@ -415,7 +418,7 @@ fn the_host_s_answers_play_the_actions_again_from_before_them() {
         battle: None,
         boats: Vec::new(),
         stops: None,
-        sighted: crate::timeline::Sighted::default(),
+        sighted: Sighted::default(),
     };
     r.add_walks(40, &[south], &[]);
     assert_eq!(r.at(400).unwrap().drawn.hero.unwrap().at, at(17, 18));

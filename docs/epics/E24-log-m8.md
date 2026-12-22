@@ -232,7 +232,6 @@ answered (a) in the same cut: the wire's objects in the map's order among those 
   walk, a battle won, two humans' battle) and on Judgement Day's scripted game (day 8, with the
   installation); `views_are_the_engine_s` compares the views without their pictures.
 
-
 ### M8 T2b3b1 — the wire's objects in the map's order (2026-12-06)
 
 T2b3b cut by the user at its start (2026-12-06): **T2b3b1** the wire's order (MCL-Q99 (a)),
@@ -1671,3 +1670,385 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   check --workspace --all-targets` here and in `clients/`. Not run locally: the clients' tests
   (no client file changed; CI's Clients).
 - **Next:** T7b3 (the headless client).
+
+### M8 T7b3 — the client's setup link and the headless client (2026-12-22)
+
+- **The start:** `master` b86ddf6 (#1758, T7b2b, merged). Built by one of several builders in
+  parallel (the user's instruction of the day); the link's API first, for T7c to T7e, then taken to
+  protocol v152 (the review's fixes of the setup phase, branch `map-client/e24-m8-t9-setup`, merged
+  in), then the headless ways, the tests and the runner.
+- **Built** (design-m8 §8.45): `h3_map_client::setup` (`Link`, `Event`, `Request`, `Lobby`, `Stage`;
+  `setup::ask`, the pace and the answers; `setup::convert`, the rows' conversions and the pieces;
+  `setup::headless`, `connect --host` and `--join`); `remote::Greeting` and `Remote::begun`, taken out
+  of the dial and `Remote::join`; `net::Connection::sent`; `scenario::Entry::levels`; `connect`'s
+  `Game::Setup`, a script's lines filtered by the seat's player once it is known. `cross-lane` server,
+  no behaviour changed: `h3_server::shipped::summary_hash` and `SUMMARIES`, `original_data`'s check of
+  them and `--print-summaries`, `crates/h3-server/shipped-summaries.txt`.
+- **Found:** an upload the server ends leaves pieces under way, each answered `NoUpload`: the link
+  took the first for the next Begin's refusal and dropped its file (now ignored). A timed game's
+  records hold `GameClock` frames, so they are never `h3-server record`'s.
+- **Tests:** the loopback host has games in setup now (`remote::tests::setups`: the server's own core
+  `h3_protocol::setup::Setup`, its lobby and Begin written as `h3-server`'s, a message rate when
+  asked): the whole way to two seats, every request's refusal told with its request, the leavings
+  and the host passed on, a state and a line before `UploadReady` (the review's R7-2), a long list
+  at the server's rate, a list and a selection refused in their middle, the lobby's time over, the
+  keep-alive, a silent server; two headless seats by flags to day 3 with a drop and re-join; the
+  flags; the conversions and pieces; the 159 shipped maps' summaries (with the original data).
+- **The runner** `clients/map/games/setup.online.sh` (§8.45): run four times on the real server, each
+  time both records `h3-server record`'s; with a town the map does not give (`TOWN=castle`) it
+  fails as it should.
+- **Checks:** local, before the last merge: fmt, clippy `-D warnings --all-targets` and the tests of
+  h3-map-client (221), h3-battle-client, h3-client and h3-view; with the original data: the 159
+  summaries on both sides, the runner. After merging the review's server lines: the workspace's
+  clippy, tests, cargo-deny and coverage gate by GitHub's Clients job on the branch.
+- **Left:** §8.45's "Left". No question and no stub.
+- **Next:** T7c, T7d and T7e on the link.
+
+### M8 T7c — the shell's stage 2 against the server (2026-12-22)
+
+- **The start:** `master` b86ddf6 (T7b2b, merged), one of several builders in parallel; T7b3's link
+  merged in twice (its first commit, then protocol v152). `cross-lane` client.
+- **Built** (design-m8 §8.46; no server or protocol change): `h3_view::shell::multiplayer` with
+  stage 2 (`multiplayer/sessions.rs` the list, `multiplayer/form.rs` the dialogs with edits, the hot
+  seat's names among them), `Ask` and `Told`, the shell's `Ended::Network` and `Kind::Network`,
+  `Context::HostDialog` and `Context::Ring`, `Replay::network`; `h3_ui`'s `Scrollbar::set_ticks`;
+  `h3_client::network` (`Network`, `Entered`, `configured`, `address_of`), `--server`,
+  `settings.toml`'s `[network]` table.
+- **Recorded:** `net-host`, `net-search`, `mp-tcp` and `mp-modem` again under an instance of its own
+  (every digest as kept), and `net-stages` (19 shots), new. It corrects E27 §6.2: the types disabled
+  after a stage 2 come from the empty name (`multiplayer_session_list_draw`), not from Wine.
+- **Read again:** the list's draw, the dialog's procedure and click, the Host dialog, Join and
+  TCP/IP's start; the bar's ticks one short (MCL-Q125).
+- **Questions:** MCL-Q122 to Q128. **Stubs:** MCL-STUB-45 (T7d lifts it); `CLT-STUB-6` narrowed.
+- **By hand:** the window under Xvfb (24 bits) against a local `h3-server` (v152) with headless hosts
+  (`h3-map-view connect --host`): two games listed, a row selected, a third game arriving with the
+  selection kept, Search at a closed port (463, the list again), Join and Back (the slot freed),
+  Host and Back (the server's setup ended with its last slot), a game begun by two others shown
+  closed with its texts, the server stopped (459, stage 2 without a network, Search open). The
+  shots looked at one by one.
+- **Checks:** GitHub's Clients run on 2731c2e60 (fmt, clippy, every test, deny, coverage 100 %);
+  `h3shell.py drawn --group network,multiplayer`: 217 shots drawn, 217 exact, on that
+  head; with the user's data here: h3-battle-client's 200 tests and h3-client's 79; check-docs,
+  check-stubs, check-exe-map. Left to the lead's run on the merged branch: `verify`, `drawn` in full.
+- **Left:** a list with rows compared with the original (the user's hand kit's shots); the player's
+  name of 20 characters, which the server takes at 19.
+
+### M8 T7d — the network scenario screen, as host and as guest (2026-12-22)
+
+- **The start:** T7a's to T7b2b's `master`; the server's v152 (the setup's review fixes, §8.51), T7b3's link
+  and T7c's hand-over merged as each stood. Built by a builder of the session beside T7c and T7e.
+- **Read for it** (§8.47): the chat's switch and its key Tab, the chat shown at the opening, the
+  lines' and the bar's counts, the system's mark, the wait's and the re-read's places, what a leaving
+  host does, how colours are given at an arrival and at a selection. Two of these changed the
+  server's rules in v152 (it seats the colours itself; the options shown decide who moves).
+- **Built** (design-m8 §8.47): `h3_view::shell::scenario::network` (the setup as plain values, the asks,
+  host and guest, the chat, the waits, the ends) and `advanced::network` (whose rows may change);
+  `h3_ui::message::wait` (the waits' box, the level-up's until then the map client's own);
+  `h3_client::network::setup` (`Room`: the link's events to the screen, its asks to the link) and
+  the window's pass; `[scenario.chat]` in `layouts/shell.toml`, the texts' keys;
+  `Ended::Disconnected`. `Link::settled` is public now.
+- **Sounds:** `chat.wav`, `playcome.wav`, `playexit.wav`, `sysmsg.wav` (§8.47); the ledger's 0x553C02 and
+  0x553CD2 built.
+- **Lifted:** `MCL-STUB-45`. **New:** `MCL-STUB-49` (the seat to play: T7e), `MCL-STUB-50` (Random Map in
+  a network game). **Asked:** MCL-Q130, MCL-Q131.
+- **By hand** (two windows under Xvfb on a local `h3-server`, the shots looked at): hosted, listed, joined; the
+  chat both ways, the arrival's line; the host's options and difficulty followed by the guest; the guest's
+  town and bonus shown to the host; a flag; the ping; the host gone and the guest made host with its own
+  list; Begin with too few players; the server killed: the box, then the main menu. *Found:* the edit's
+  strip drawn 70 wide (the picture's own width), now whole.
+- **Checks:** GitHub's Clients job on the branch (fmt, clippy, every test, cargo-deny, coverage 100 %);
+  check-docs, check-stubs, check-rules, check-exe-map and the sound ledger's check here.
+  `clients/scripts/check.sh` names the regions a failed coverage gate misses, new here (common).
+- **Traps:** a replay of the shell held two scenario screens by value and its tests' frames overflowed
+  the 2 MiB of a test's thread once the screen grew (`Replay::menus` is boxed now); a guest's sort
+  ties need the order the host sent, so its rows carry made-up file names.
+
+### M8 T7e — Begin into the map client's play (2026-12-22)
+
+- **The start:** T7d's branch at 55a49d76e (T7b3's link, T7c's hand-over in it). `cross-lane` client
+  by the epic's M8 section; no server or protocol change.
+- **Read** (design-m8 §8.48; `docs/exe/map.toml`: `scenario_dialog_close` new, seven entries more):
+  the transfer's three music sites ask for track −1, nothing; the setup's chat emptied as the
+  scenario screen closes; the map faded in in a network game; the progress clip's 20 frames counted
+  from 1.
+- **Built:** `h3_map_client::connect::{Taken, Shown, Waits, dialed, play_seat}`
+  (`connect/seat.rs`), `connect --window` over them; the players' names in the map's chat
+  (`MapArt::player_names`, `Session::names`) and the wait's lines at its start (`Kept::of_setup`);
+  `h3_view::shell::transfer` and the layout's `[transfer]`; `h3_client::network::begin` (`Launch`,
+  `Hosting`), the room's `sending` and `seat`, the shell's `Handed`, `--online` and `--check`.
+  `MCL-STUB-49` lifted.
+- **Tests:** the transfer's share and words; a seat's parts, its loss, its dial beside the window
+  (`network/begin/tests.rs`); the wait's lines; over the loopback host a begun game's two seats taken to
+  the point where play opens, with names, lines, map and difficulty, each record the server's, and a
+  seat dialed by `connect`'s arguments (`remote/tests/setups/link/seat.rs`); the chat's names drawn.
+- **Merged** with T8b's branch (T8a, fm1, fm2 and b7 in it): a seat begun from the shell keeps its
+  token in `leaving::Seats` and ends by `leaving::closing`.
+- **By hand** (`begin.online.window.sh`, and with `--search --slow`, on the merged branch; every still
+  looked at): menu, Host, the map, Join by the list and by an address, the colours exchanged and
+  back, Bob's Rampart, a refused Begin with its box and the guest's wait over, the wait's box (534),
+  the loading screens with their corner windows, both maps, "Ann: Go" and "It's Bob's turn." in the
+  chat, both End Turns, day 2, the main menu, Quit. Every frame read back exact, made afresh the same
+  and the headless loop's; both seats' records the server's.
+- **Found by the runs:** a press on the last name's flag leaves it without a colour (CLT-Q94's rule), so
+  Begin is refused with too few players; the host's share is 100 % at once for a small map (design).
+- **Checks:** GitHub's `clients.yml` on the merged branch, 6cb30ea45 (run 51003789043: fmt, clippy,
+  every test, coverage 100 %).
+- **Question:** MCL-Q140 (the wait's lines on the map). **Stub:** MCL-STUB-54 (a guest's share).
+- **Since T8b** (2026-12-22): the runner's second round takes `ws://<address>`; its slow Search variant,
+  once stopped at Blue's second event's box, passes twice after T8b's fix (its log entry).
+
+### M8 T8 — drops, leaving seats, the game's end: the reading and the design (2026-12-22)
+
+- **Docs only** (branch `map-client/e24-m8-t8`): design-m8 **§8.49** (the original in a network game
+  in play: a seat's drop on the map, in and out of a battle, the repair from the last game sent, the
+  host gone, the session lost, the options' entries, an elimination, the end on each machine) and
+  **§8.50** (the cases, server and client today against the original; the build cut in **T8a**, the
+  session under play, and **T8b**, leaving and the end, two builders in parallel).
+- **Found while reading our code** (no build): the session holds one battle at a time, so a second
+  attack on the waiting viewer before the first returned loses the first's end and then the second
+  (T8a's step 1); a connection really lost, or a server's restart, ends play with an error (step 2);
+  a game that ends in the viewer's own timed turn shows the expiry's box; the engine's elimination
+  events (E10) reach no box in any play, a hot seat's either (`MCL-STUB-4`'s reason is out of date);
+  the host's role stays with a seat that resigned; an ended game is gone for a seat that was away.
+- **The exe map:** 20 entries new, 7 corrected (`network_message`'s cases whole); `exe.py check` and
+  `cited` pass. The reading settles §8.36's open point: the defender's view goes to its attacked hero
+  before the battle.
+- **Questions:** MCL-Q146 to Q152, each built as recommended meanwhile. Next ids MCL-Q153,
+  MCL-STUB-43 (T8a takes -42).
+- **Server:** T8a and T8b's b1 to b6 need none; b7 (`SeatAway`, `SeatBack`, `GameHost`, an ended game
+  kept) is a `cross-lane` pull request of its own.
+- **Not run:** cargo, Wine (the two CPUs were the builders').
+
+### M8 T8a, part 1 — the battles in a row, the connection lost and dialed again (2026-12-22)
+
+- **Built** (branch `map-client/e24-m8-t8a`; design-m8 §8.50 steps 1 and 2, "as built" at its end):
+  `h3-map-client`: `Seats::fights` (a queue; `battle_at`, `battle_ahead`, `began`), `remote/link.rs`
+  (`Gone`, `Anew`, `News`, the dial on a thread, a command under way), the pace, the keep-alive in a
+  wait, `play/link.rs` (the view while away), `connect --lose`. `h3-map-view`: `Said::Link`.
+  `h3-protocol` (`cross-lane`): the last `Snapshot` of a battle that starts and ends in one command.
+- **The reviewers' findings:** R1-1 to R1-9, R5-1, R5-4, R5-6, R6-1, R6-6 (its test), R6-7: fixed, a
+  test each (`remote/tests/lost.rs`, `play/tests/fights.rs`, `hot_seat/tests/fights.rs`, `remote/tests/
+  auto.rs`).
+- **Found on the way:** a restarted server numbers a seat's messages from 1 again, so a re-join that
+  asked for "what came after the last" would have been told nothing; the record is compared now.
+- **Runner:** `judgement-day.online.sh` runs under the server's default message limits (2000 a second
+  before). The base's client is thrown off there on day 4 (`goodbye: RateLimited`, Blue in its battle).
+  It seemed to hang on day 8: **the script was stale**, on the base alike (301 journal lines, the same
+  last command): the computer player had changed since it was written, the battle ended one attack
+  earlier, and the next battle line waited for a battle that could not come. Before, the server's idle
+  timeout ended that after five minutes; a waiting seat keeps its connection now. A script's battle
+  line now fails at once in the player's own turn (`a_battle_line_without_its_battle_is_an_error_not_a_
+  wait`); the lines of days 4 and 8 are written anew from the journal, the expectations with them. Run
+  with the drop on days 3, 5 and 7: every line played, both records the server's, 18 s each.
+- **Checks:** CI by hand: `clients.yml` on 9a7c4b3c5 (fmt, clippy, every test, the coverage gate) and
+  `ci.yml` on c7b0d8e4c (the engine workspace's gates, coverage, replays, bench; nothing under
+  `crates/` changed since), both green. `judgement-day.online.sh` as above. Not run in this part: the
+  window runners (`battle`, `defend`, `duel`), a real loss, silence or server restart in a window; the
+  second builder's branch runs them once for both. The spectators' copy of the new last `Snapshot`
+  was read, not tested.
+- **Left:** steps 3 to 6 (a second builder): a re-join inside a battle whole, the view opened again
+  (`MCL-STUB-38`), an attack without a walk, the runner. `MCL-Q171` waits for the user.
+
+### M8 T8a, part 2 — a re-join inside a battle, the view opened again, an attack without a walk (2026-12-22)
+
+- **Built** (branch `map-client/e24-m8-t8a2`; design-m8 §8.50 steps 3 to 6, "part 2 as built" at its
+  end): `h3-map-client`: `Seats::renew`, `past`, `battle_dropped`, a battle held from the game's
+  snapshot, Auto Combat's question told again; `window/before.rs` (a battle and a decision open as a
+  view opens), `online_viewed`'s loop over the views, `connect --drop-battle`. `h3-map-view`: an attack
+  on a walk of no hero, `Defend::at`. `h3-battle-client` (`cross-lane`): `GameSeat::ask_again`.
+- **Lifted:** `MCL-STUB-32`, `-38`, `-39`; **new:** `MCL-STUB-58`, `MCL-Q172`.
+- **Tests:** `play/tests/rejoin.rs` (the kept client on either side, a side away from two humans'
+  battle, a fresh client, a cut record, the question kept, asked again and lost, a restart in the
+  window's session and the headless one's, a decision open), `play/tests/fights.rs`, `hot_seat/tests/
+  fights.rs`, the engine's and the timeline's for the attack without a walk.
+- **Runner:** `clients/map/games/rejoin.online.window.sh`. Under Xvfb,
+  on 63b55fe7e (a test and docs alone changed since), each window's frames read back exact and
+  the same as the headless loop's: `rejoin` (Blue's drop inside the battle, the server stopped and
+  started again in it, both views opened again, the battle fought on; 45, 376, 45 and 994 changes),
+  `battle` (346), `defend` (72), `duel` (424 and 772), `levelup` (607 and 869), `quick` (167),
+  `judgement-day` in windows (488) and headless with a drop on day 5 (both records the server's). By hand: `defend` with two
+  attacks in one computer's turn (84; the second battle told as the first returned, its load then
+  waited for 79 ms), a Lookout Tower built in play (its 977 tiles shown once the town screen closed),
+  `book-casts` (Town Portal's tiles shown with the landing, 175), `town-build`, `town-ship`,
+  `town-portal` (no tile opens in these three).
+- **Checks:** `clients.yml` green on bf4af2c42 (fmt, clippy, every test, the coverage gate), `ci.yml` on
+  d6e5e33ab (nothing under `crates/` changed since). With the original data: `h3-map-client`'s 276
+  tests on bf4af2c42; `h3map.py drawn` in full, every situation and sequence the same (its 20 recorded
+  from the engine's play need `target/debug/h3` built, else they count as not the same). `verify-once`
+  not run (the lead's).
+- **Left:** `MCL-STUB-58` and `MCL-Q172` (a decision open as a view opens). The reveal at a town
+  screen's close has no test of its own: only the run by hand showed it.
+
+### M8 T8b — leaving seats, the eliminations and the game's end (2026-12-22)
+
+- **Built** (branch `map-client/e24-m8-t8b`, on T8a's c7b0d8e4c; design-m8 §8.50 steps b1 to b5,
+  "T8b as built" at its end; no protocol change): `h3-map-client`: `Remote::resign`, `pause`, `part`
+  (`remote/leave.rs`), `leaving::{Seats, keep, closing, lost}` (the tokens' file), `leaving/view.rs`
+  (a window's pass: the facts' boxes, the view's end, Save's question), `leaving/gone.rs` (a seat
+  gone told over play's last frame), `play/leave.rs`, `play::Over::won`, `End::Eliminated`,
+  `connect --resign <day>`, `--leave <day>`, `--seats <file>`. `h3-map-view`: `ending` (pure: the
+  facts, their boxes, the end's), the host's boxes over the map (`timeline/notices.rs`), the days
+  left at a turn's start. `h3-view`, `h3-client`: the options in a server's game, the lost screen of
+  an eliminated seat.
+- **After b7 and T7e** (merged: protocol v157, the shell's `--online`): the client's half of b7
+  (`Remote::presence`: a seat away with its minutes, back, the new host's 471), and **b8, the
+  runners** on `seats.sh`: `end.online.sh`, `end.online.window.sh`, `leave.online.window.sh`,
+  `exit.online.window.sh`; two hot-seat scripts of the boxes.
+- **A hot seat gains** the eliminations' boxes, the end's box over the map, a human out in its own
+  turn keeping its map until its End Turn.
+- **Found on the way:** the original joins three winners' names "A, & B, & C" (an off-by-one of its
+  loop: MCL-Q174); an ask to pause read a held older ask as its answer (fixed, a test). The kit's two
+  finds: a seat taken again by another run of the program knew no difficulty and its won screen said
+  "Easy" (now read from the score's own factor, `shell::scored_at`); a monster another player beat in
+  a waiting viewer's sight stays drawn (gone since fm1's `Sighted`: a test alone, `play/tests/graft.rs`).
+- **Merged here:** b7 (v157), T7e's branch (T7c, T7d), pull request B (T8a whole, fm1, fm2, T7b3), `master`
+  daf142cdc. By hand: `play.rs`' `online_viewed` (T8a's loop of views, each view's failure of a gone
+  seat told by `gone_told`), a message kept closes no box the host told, T8a's `start_again` for a
+  reach asked as the view opens.
+- **Tests:** `h3-map-view/tests/ending.rs`, `timeline/tests/ends.rs`; `h3-map-client`'s
+  `remote/tests/leave.rs`, `play/tests/end.rs`, `leaving/tests.rs` (loopback: a conquest in both
+  views, one of three seats out while the others play on, the asks, the dialogs' ends, a hot seat's
+  three cases, the days); `h3-view`'s and `h3-client`'s options over a server.
+- **Checks:** GitHub's Clients workflow on the branch (fmt, clippy, every test, the pure crates'
+  coverage 100 %); locally with the original's files: `h3-client`'s tests, `h3-map-client`'s of the
+  texts, the leavings and the ends; `exe.py sounds --check`, `exe.py cited`; WINDOWS. Not run here
+  (the lead's, on the merged branch): the scoped verify, `h3map.py drawn` whole, the online runners.
+- **The last two runners** (`60a6a898d`; CI's Clients green on it): `exit.online.window.sh` passes
+  (492 s), `begin.online.window.sh --search --slow` twice (159 s each). Both had stopped on one fault
+  of the program: a map's event's box at a waiting seat's turn closed by itself (design-m8 §8.51,
+  R4-5; a test in `timeline/tests/waiting.rs`); the exit's lines also awaited another map's boxes.
+- **The final runs on the merged tree** (`a7d6dfd09`: the closing docs' branch, `master` with E22; CI's
+  Clients green): `end.online.sh` (3 s), `leave` (64 s), `end` (59 s), `begin` (list 145 s, slow Search
+  166 s), `exit` (488 s) and `judgement-day.online.window.sh` (108 s) end 0.
+  **`rejoin.online.window.sh` ends 1, twice alike:** Red's planned drop (`--drop-battle 1`) is never made
+  in its window; the rest of its expectations hold (the server's restart inside the battle, both views
+  opened again, the records). The same flag drops headless (`end.online.sh`'s game) and in
+  `play/tests/rejoin.rs`. **The cause, fixed (2e71ba808):** a window's seat (`connect/seat.rs`, T7e) took
+  its options' plans one by one and lacked the battle's drop; both paths take them from `Options::plan`
+  now. Then `rejoin` (263 s), `end` (59 s), `leave` (62 s) and `begin`'s list (147 s) end 0, CI's full
+  verify and Clients green on that head (`master` with M6's T6e).
+- **Protocol v157** at the pull request (E12's increment 4 took v153 to v156 meanwhile).
+- **Left:** `MCL-STUB-4` narrowed to the days' count in a record. MCL-Q148 to Q151 answered by the user
+  the same day as built ((b), (a), (a), (a)); Q174 waits.
+
+### M8 T9 fm1 — the running map and its seat's told facts (2026-12-22)
+
+- **The start:** `master` b86ddf6; the review's R3 (`map-client/e24-m8-t9-map`), one of the
+  closure's fixers beside fm2 (the others' turns, the screens), fs1 and fs2 (the server).
+- **Built** (design-m8 §8.51, "fm1"): the missing comparison first (`paint::running`, R3-9), which
+  failed as the review said; then `Sighted` as the packet of every told fact, `engine::changes`,
+  an end of its own for another player's stepless command, `Played::loose` and `Replay::learn` for
+  the viewer's own turn, `ToldArt::add` for a monster or a hole added in play, `Sea::Seen`; the
+  texts of a Sign, an Ocean Bottle and an unguarded event (`Told::Event`).
+- **Stubs:** `MCL-STUB-14` narrowed (a guarded event's text and rewards), `MCL-STUB-70`,
+  `MCL-STUB-71` new. Map: `grant_rewards` 0x49FA90's last test (0x4A09FD).
+- **Merged:** fm2's branch (`map-client/e24-m8-t9-turns`), whose pass over the viewer's own removals
+  and flags (R5-2) the packet of told facts replaced.
+- **Checks:** the clients workflow by hand on the merged head (fmt, clippy, every test, cargo-deny,
+  coverage 100 %); by hand with the installation `paint::running` and the grafts, and the twenty
+  recordings played from an engine record (`h3map.py drawn`: `game-*`, `battle-*`, `seat-*`), every
+  frame the same.
+- **Left:** an ally's hero coming out of a garrison is not told to its allies' views (§8.51): the
+  adventure lane's or the server lane's.
+
+### M8 T9 fm2 — the others' turns, the grafts, the screens as the turn passes, the view's clock (2026-12-22)
+
+- **The start:** `master` b86ddf6; the reviewers' R4-1 to R4-8, R5-2, R5-3, R5-7, R6-2, R6-4, R6-5
+  and the review list's item 14. `master` b500055 merged in (M7 T6e2 among it; no conflict).
+- **Built** (the map client only; design-m8 §8.51, fm2): the live record laid at 0; a walk's battles
+  a list; each day's town choices, a day never dropped; the hero and town screens asked by who; a
+  town screen ended by a lost town; none opened once the viewer's turn came; the hotkeys let up at
+  the turn's end; the viewer's own removals and flags with the next turn told; a run-out told at the
+  turn's start; a hidden battle on the map's clock, its offer in a record; the window's runner
+  checking the time left and the other's line (`connect --script`: `say`).
+- **Not built here:** R4-4 (what is open as the viewer's own time runs out) is M6's closure's
+  (`dialogs::Attended`, design-m6 §6.50), the town screen's part too.
+- **Asked:** MCL-Q167, MCL-Q168 (item 14).
+- **Checks:** GitHub's clients workflow on `a8f0b23a5` (run 50951852241) whole, coverage 100 %; with
+  the original data `h3-map-client`'s 208 tests and 13 recordings (`h3map.py drawn --only`), every
+  frame the same; `quick.online.window.sh` and `defend.online.window.sh` pass.
+  `judgement-day.online.window.sh` failed at `a8f0b23a5`: the time left (59348, 59125, 45468 ms) and
+  Blue's line came as expected, but Red's day-1 walks and chat line did not. Its command file dates
+  from before M7 T8b (`b5f67e4b4`), since when the map's day-1 event's box opens Red's turn and takes
+  the inputs. The file now closes it with an Enter; **not run since**.
+
+### M8 T9, fs1 — a host's map on the server: the review's fixes (2026-12-22)
+
+- **The start:** `master` b86ddf6; the findings R2-1 to R2-9 of the closure's review, each confirmed
+  by reading its path; `cross-lane` server by the user's consent.
+- **Built** (no wire change, protocol v151; **the whole journal's format 3**; design-m8 §8.51):
+  `whole::host::Key` (the store by SHA-256; `sha2` a direct dependency of `h3-server`), a restore's
+  check of the start's state hash, `MapOffer::starts` and `host::judged` (the game's own seeds and
+  seats), `host::crowded`, `cut_text` and the `Teller` on the host's copy, `upload::paced` by whole
+  frames, `Upload::awaits` and `due`, `Address::idle`, `host::named` with its errors, the store's
+  leftovers, the archive's bytes; `[limits] host_map_piece_ms`, `replay_maps_bytes`,
+  `host_map_bytes`' default.
+- **Found:** a second file of a given content hash takes half a second to compute
+  (`tests::host_map_store`'s `COLLIDING`); two older tests re-seeded a journal without its start's
+  hash, which a restore now refuses.
+- **Tests:** `h3-server`'s `tests::host_map_store` (the colliding upload; a journal and a store of
+  format 2 restored; a start that is another's; an unreadable journal; crowded maps; texts; the
+  seeds), `tests::upload` (one-byte pieces, an idle upload, the lobby's deadline), `net`'s places,
+  `archive`'s bytes, `journal`'s failed replacement; `h3-protocol`'s `texts`.
+- **Checks:** after merging `master` b500055: `verify --scope server --with-original-data` (every step
+  run passed, coverage 100 %, the bench inside its gate) but `check-lane`, by design; `check-lane
+  --cross-lane`; `cargo check --workspace --all-targets`. `deny` is CI's (`sha2` was in the lockfile
+  already). The clients' workspace is untouched.
+- **Left:** docs/06-security.md's and ADR-0018's lines (the lead's, in the report); `void/`
+  unbounded and the archive's count a client can fill (the review list).
+
+### M8 T9 fs2 — the setup phase and the session, server side (2026-12-22)
+
+- **The start:** `master` b86ddf6 (#1758, T7b2b). The review's R7 whole, R6-3, R6-6 (the server's
+  part), R6-8, R5-5 (the server's bound) and R3-4 (the server's half), with what T7d's screen asked
+  of the wire; `cross-lane` server and protocol by the user's consent of this day.
+- **Built** (**protocol v152**; design-m8 §8.51, "fs2"): `h3-protocol`: `SetupSlot::record`,
+  `SetupView::computers`, `record` and `look`, `SetupLook`, `BegunSetup`, `ADVANCED`;
+  `ClientMessage::SetupColours` (for `SetupColour`) and `SetupLook`, `SetupSelect` of none,
+  `SetupMaps::last`; `ServerMessage::SetupHeroes`, `SetupList::last`; `MapGameInfo::setup`;
+  `Refusal::TooManyLines`; `Setup::seat`; `Timers::sync` and `GameSession::legal`; the pictures'
+  masks. `h3-server`: `[limits] lobby_listing_ms` and `lines_per_second`, `config::turn_record`,
+  `ToGame::Begin::file`, the journal's `setup`.
+- **Found while fixing:** a selection of the original keeps the bonuses and handicaps (0x585774
+  clears towns and heroes alone); the server's reset had cleared them.
+- **Tests:** `h3-protocol`'s `tests::setup` (the record with its player, the colours at a selection
+  and a join, the list's end and look, the frames' size with the largest heroes, the upload's refusal
+  last), `game_clock` (a setting under a level-up; no turn after a run-out battle), `game_auto` (the
+  chess clocks of a hidden battle), `game_world` (two grounds on one anchor); each of the last four
+  seen to fail without its fix. `h3-server`'s `tests::setup_begin` (what waits behind the file,
+  answered in the inbox's order whatever the time; Begin past other messages; a stop and restart
+  after Begin with both seats re-taken; the upload's expiry in a server of its own, the 1.5 s clock
+  gone from the other cases), `tests::setup` (the chat's bound, the rules' duration),
+  `a_connection_without_a_hello_or_a_game_is_cut_off` (the list's hour, at 1.5 s).
+- **Merged in:** `master` b500055 and fs1's branch (82bb140), whose journal format 3 this one's
+  `setup` field joins without a further one.
+- **Checks:** CI's full verify by hand on 09740bd (run 50955299683: gates, coverage 100 %, replays,
+  bench, all passed); here `verify --scope server --with-original-data --only original-data` and
+  `check-lane --cross-lane`. CI's first run refused a field named `sort` (`check-arch` keeps the word
+  for sorts): `SetupLook::key`. Not run: the clients' workspace, whose two fixtures were changed for
+  `MapGameInfo::setup` and never compiled here (T7b3's branch adapts and checks it).
+- **Left:** docs/06-security.md's lines (the lead's shared pull request, in the fixer's report); the
+  client's half of R3-4 (`sighted_told`).
+
+### M8 T8b7 — what the server tells and keeps when seats drop, leave and the game ends (2026-12-22)
+
+- **The start:** `map-client/e24-m8-t9-setup` (v152) with T8's design merged; `cross-lane` server and
+  protocol by the user's consent of this day (MCL-Q150 (a)).
+- **Built** (**protocol v157**; design-m8 §8.50, step b7, "As built"): `h3-protocol`:
+  `ServerMessage::SeatAway`, `SeatBack` and `GameHost`, `session/game/presence.rs`
+  (`GameSession::tell_presence`, `pass_host`, `awaited`), `Lobby::may_stay`. `h3-server`: `whole`'s
+  loop tells after each step and keeps an ended game for a seat that was away at its end, `[limits]
+  ended_game_ms`.
+- **Found while building:** an ended game kept needs a bound of its own (it counts for no creation):
+  `may_stay`; a defeated player that saw its defeat must not keep the game.
+- **Tests:** `h3-protocol`'s `tests::game_presence` (three seats: away and back, several away, the
+  grace left, a battle, a restore, the role through a restore and past the last player, fifty drops,
+  a spectator, a pause, the end) and `tests::lobby`; `h3-server`'s `tests::whole_leave` (through a
+  restart, the new host's pause, the late join after the end, the bound, the time over) and
+  `tests::setup_begin` (a drop after Begin).
+- **Checks** (GitHub's runners, by hand on 94f30b6): `ci.yml` whole (gates, coverage 100 %, replays,
+  bench) and `clients.yml` whole. The clients' first run on that head missed one line of
+  `h3-smacker`'s `build.rs` (712: an empty video, only when a property test draws one); its second,
+  nothing changed, passed.
+- **Next:** the client's half (T8b's chat lines `map.seat.away`, `map.seat.back` and GENRLTXT 471);
+  `docs/06-security.md`'s lines, a `shared/` change.

@@ -62,6 +62,12 @@ pub fn command(command: &EngineCommand) -> GameCommand {
                     hero: hero.raw(),
                     path: path.iter().map(|&p| pos(p)).collect(),
                 },
+                // E12 T39 (v153).
+                EngineAdventure::FlyTo { hero, path, stop } => AdventureCommand::FlyTo {
+                    hero: hero.raw(),
+                    path: path.iter().map(|&p| pos(p)).collect(),
+                    stop: *stop,
+                },
             },
         },
         EngineCommand::Answer(a) => GameCommand::Answer { answer: answer(*a) },
@@ -329,6 +335,12 @@ fn manage(m: EngineManage) -> Manage {
             at: position(at),
         },
         EngineManage::Dismiss { hero } => Manage::Dismiss { hero: hero.raw() },
+        // E12 T46 (v156).
+        EngineManage::Upgrade { hero, slot, target } => Manage::Upgrade {
+            hero: hero.raw(),
+            slot,
+            target: target.raw(),
+        },
     }
 }
 
@@ -340,7 +352,7 @@ pub(super) const fn slot(s: EngineSlot) -> ArmySlot {
             EngineArmyRef::Hero(hero) => ArmyRef::Hero { hero: hero.raw() },
             EngineArmyRef::Group => ArmyRef::Group {},
             EngineArmyRef::Garrison(town) => ArmyRef::Garrison { town: town.raw() },
-            EngineArmyRef::MapGarrison(garrison) => ArmyRef::MapGarrison { garrison },
+            EngineArmyRef::MapGarrison => ArmyRef::MapGarrison {},
         },
         slot,
     }
@@ -414,6 +426,12 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
             AdventureCommand::Walk { hero, path } => EngineAdventure::Walk {
                 hero: HeroId::new(hero),
                 path: path.into_iter().map(pos_to_engine).collect(),
+            },
+            // E12 T39 (v153).
+            AdventureCommand::FlyTo { hero, path, stop } => EngineAdventure::FlyTo {
+                hero: HeroId::new(hero),
+                path: path.into_iter().map(pos_to_engine).collect(),
+                stop,
             },
         }),
         GameCommand::Answer { answer } => EngineCommand::Answer(answer_to_engine(answer)),
@@ -542,7 +560,7 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
 }
 
 /// A town's army on the wire (E09 T59b2, v90; since v101 an upgrade's too).
-const fn army_to_wire(army: EngineTownArmy) -> TownArmy {
+pub(super) const fn army_to_wire(army: EngineTownArmy) -> TownArmy {
     match army {
         EngineTownArmy::Visitor => TownArmy::Visitor {},
         EngineTownArmy::Garrison => TownArmy::Garrison {},
@@ -693,6 +711,11 @@ fn manage_to_engine(m: Manage) -> EngineManage {
         Manage::Dismiss { hero } => EngineManage::Dismiss {
             hero: HeroId::new(hero),
         },
+        Manage::Upgrade { hero, slot, target } => EngineManage::Upgrade {
+            hero: HeroId::new(hero),
+            slot,
+            target: Handle::from_raw(target),
+        },
     }
 }
 
@@ -704,7 +727,7 @@ const fn slot_to_engine(s: ArmySlot) -> EngineSlot {
             ArmyRef::Hero { hero } => EngineArmyRef::Hero(HeroId::new(hero)),
             ArmyRef::Group {} => EngineArmyRef::Group,
             ArmyRef::Garrison { town } => EngineArmyRef::Garrison(TownId::new(town)),
-            ArmyRef::MapGarrison { garrison } => EngineArmyRef::MapGarrison(garrison),
+            ArmyRef::MapGarrison {} => EngineArmyRef::MapGarrison,
         },
         slot,
     }
@@ -939,6 +962,7 @@ fn adventure_reject(error: AdventureCommandError) -> AdventureReject {
         E::FromAbove { step: s } => AdventureReject::FromAbove { step: step(s) },
         E::PastVisit { step: s } => AdventureReject::PastVisit { step: step(s) },
         E::NoStop { step: s } => AdventureReject::NoStop { step: step(s) },
+        E::NotFlying => AdventureReject::NotFlying {},
         E::TooFewPoints {
             step: s,
             cost,
@@ -1015,5 +1039,6 @@ fn manage_reject(error: ManageError) -> ManageReject {
         ManageError::InTown => ManageReject::InTown {},
         ManageError::Critical => ManageReject::Critical {},
         ManageError::LastHero => ManageReject::LastHero {},
+        ManageError::NoUpgrade => ManageReject::NoUpgrade {},
     }
 }

@@ -2283,6 +2283,17 @@ id = "map.chat.turn"
 args = { name = "text" }
 original = [{ at = "GENRLTXT:352", printf = ["name"] }]
 
+# A player who left (E24 M8 T8b, design-m8 §8.49: `chat_message_leave` 0x553B60).
+[[key]]
+id = "map.chat.left"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:470", printf = ["name"] }]
+
+# The game's host gone for good, the viewer the new one (design-m8 §8.49: 1015).
+[[key]]
+id = "map.chat.host"
+original = [{ at = "GENRLTXT:471" }]
+
 [[key]]
 id = "map.chat.pinging"
 original = [{ at = "GENRLTXT:75" }]
@@ -2480,6 +2491,44 @@ original = [{ at = "HELP:632:1" }]
 id = "map.university.learn"
 args = { level = "text", skill = "text", price = "number" }
 original = [{ at = "HELP:633:1", printf = ["level", "skill", "price"] }]
+
+# A Hill Fort's window (E24 M6 T6e, docs/epics/E24-design-m6.md §6.41; `hill_fort_rows` 0x4E7EB0
+# and `hill_fort_dialog_proc` 0x4E8850): a level-1 stack's price and a stack's without an upgrade;
+# the boxes of a row's click without an upgrade and without its price, and All's; All's hint and a
+# row's button's (with the creature's plural). Its title is `object.35`, its hero's hint
+# `map.hero.hint.portrait`.
+[[key]]
+id = "map.hill-fort.free"
+original = [{ at = "GENRLTXT:345" }]
+
+[[key]]
+id = "map.hill-fort.none"
+original = [{ at = "GENRLTXT:346" }]
+
+[[key]]
+id = "map.hill-fort.told.none"
+original = [{ at = "GENRLTXT:314" }]
+
+[[key]]
+id = "map.hill-fort.told.dear"
+original = [{ at = "GENRLTXT:315" }]
+
+[[key]]
+id = "map.hill-fort.told.all-none"
+original = [{ at = "GENRLTXT:316" }]
+
+[[key]]
+id = "map.hill-fort.told.all-dear"
+original = [{ at = "GENRLTXT:317" }]
+
+[[key]]
+id = "map.hill-fort.hint.all"
+original = [{ at = "GENRLTXT:433" }]
+
+[[key]]
+id = "map.hill-fort.hint.upgrade"
+args = { creature = "text" }
+original = [{ at = "GENRLTXT:319", printf = ["creature"] }]
 
 # The market window (E24 M6 T6d1, docs/epics/E24-design-m6.md §6.37; `market_resources_redraw`
 # 0x5EA6E0, `market_transfer_redraw` 0x5EAF50 and their hints 0x5ED3A0, 0x5ED850): the title by
@@ -3565,6 +3614,267 @@ original = [{ at = "ARRAYTXT:128", printf = ["player", "days"] }]
 id = "map.turn.last-day"
 args = { player = "text" }
 original = [{ at = "ARRAYTXT:129", printf = ["player"] }]
+
+# The eliminations' and the end's boxes (E24 M8 T8b; docs/epics/E24-design-m8.md §8.49, E27-design.md
+# §5.1, §5.2: `scenario_condition_met` 0x4F2CE0): another player defeated (its name), or its days
+# without a town run out; the viewer's own; the conquest's winners and its beaten; the special
+# losses; the time's; then each special goal's (`scenario_victory_test` 0x4F15E0) to who met it
+# (`won`), a network game's teammate (`ally`: who met it), a hot seat's loser (`lost`) and a
+# network game's (`one`, `several`: the winners' names by `team_names_text` 0x4F1460).
+[[key]]
+id = "map.end.vanquished"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:6", printf = ["player"] }]
+
+[[key]]
+id = "map.end.banished"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:9", printf = ["player"] }]
+
+[[key]]
+id = "map.end.eliminated"
+original = [{ at = "GENRLTXT:96" }]
+
+[[key]]
+id = "map.end.conquest"
+original = [{ at = "GENRLTXT:660" }]
+
+[[key]]
+id = "map.end.beaten"
+original = [{ at = "GENRLTXT:661" }]
+
+[[key]]
+id = "map.end.town-lost"
+args = { town = "text" }
+original = [{ at = "GENRLTXT:252", printf = ["town"] }]
+
+[[key]]
+id = "map.end.hero-lost"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:254", printf = ["hero"] }]
+
+[[key]]
+id = "map.end.ally-hero-lost"
+args = { player = "text", hero = "text" }
+original = [{ at = "GENRLTXT:671", printf = ["player", "hero"] }]
+
+[[key]]
+id = "map.end.time-out"
+original = [{ at = "GENRLTXT:255" }]
+
+[[key]]
+id = "map.end.artifact.won"
+args = { artifact = "text" }
+original = [{ at = "GENRLTXT:281", printf = ["artifact"] }]
+
+[[key]]
+id = "map.end.artifact.ally"
+args = { player = "text", artifact = "text" }
+original = [{ at = "GENRLTXT:638", printf = ["player", "artifact"] }]
+
+[[key]]
+id = "map.end.artifact.lost"
+args = { artifact = "text" }
+original = [{ at = "GENRLTXT:282", printf = ["artifact"] }]
+
+[[key]]
+id = "map.end.artifact.one"
+args = { player = "text", artifact = "text" }
+original = [{ at = "GENRLTXT:632", printf = ["player", "artifact"] }]
+
+[[key]]
+id = "map.end.artifact.several"
+args = { player = "text", artifact = "text" }
+original = [{ at = "GENRLTXT:633", printf = ["player", "artifact"] }]
+
+[[key]]
+id = "map.end.creatures.won"
+args = { amount = "number", creature = "text" }
+original = [{ at = "GENRLTXT:277", printf = ["amount", "creature"] }]
+
+[[key]]
+id = "map.end.creatures.lost"
+args = { amount = "number", creature = "text" }
+original = [{ at = "GENRLTXT:278", printf = ["amount", "creature"] }]
+
+[[key]]
+id = "map.end.creatures.one"
+args = { player = "text", amount = "number", creature = "text" }
+original = [{ at = "GENRLTXT:634", printf = ["player", "amount", "creature"] }]
+
+[[key]]
+id = "map.end.creatures.several"
+args = { player = "text", amount = "number", creature = "text" }
+original = [{ at = "GENRLTXT:635", printf = ["player", "amount", "creature"] }]
+
+[[key]]
+id = "map.end.resources.won"
+args = { amount = "number", resource = "text" }
+original = [{ at = "GENRLTXT:279", printf = ["amount", "resource"] }]
+
+[[key]]
+id = "map.end.resources.lost"
+args = { amount = "number", resource = "text" }
+original = [{ at = "GENRLTXT:280", printf = ["amount", "resource"] }]
+
+[[key]]
+id = "map.end.resources.one"
+args = { player = "text", amount = "number", resource = "text" }
+original = [{ at = "GENRLTXT:636", printf = ["player", "amount", "resource"] }]
+
+[[key]]
+id = "map.end.resources.several"
+args = { player = "text", amount = "number", resource = "text" }
+original = [{ at = "GENRLTXT:637", printf = ["player", "amount", "resource"] }]
+
+[[key]]
+id = "map.end.upgrade.won"
+original = [{ at = "GENRLTXT:283" }]
+
+[[key]]
+id = "map.end.upgrade.ally"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:639", printf = ["player"] }]
+
+[[key]]
+id = "map.end.upgrade.lost"
+original = [{ at = "GENRLTXT:284" }]
+
+[[key]]
+id = "map.end.upgrade.one"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:640", printf = ["player"] }]
+
+[[key]]
+id = "map.end.upgrade.several"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:641", printf = ["player"] }]
+
+[[key]]
+id = "map.end.grail.won"
+original = [{ at = "GENRLTXT:285" }]
+
+[[key]]
+id = "map.end.grail.ally"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:642", printf = ["player"] }]
+
+[[key]]
+id = "map.end.grail.lost"
+original = [{ at = "GENRLTXT:286" }]
+
+[[key]]
+id = "map.end.grail.one"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:643", printf = ["player"] }]
+
+[[key]]
+id = "map.end.grail.several"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:644", printf = ["player"] }]
+
+[[key]]
+id = "map.end.hero.won"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:253", printf = ["hero"] }]
+
+[[key]]
+id = "map.end.capture.won"
+args = { town = "text" }
+original = [{ at = "GENRLTXT:250", printf = ["town"] }]
+
+[[key]]
+id = "map.end.capture.lost"
+args = { town = "text" }
+original = [{ at = "GENRLTXT:251", printf = ["town"] }]
+
+[[key]]
+id = "map.end.monster.won"
+original = [{ at = "GENRLTXT:287" }]
+
+[[key]]
+id = "map.end.monster.ally"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:645", printf = ["player"] }]
+
+[[key]]
+id = "map.end.monster.lost"
+original = [{ at = "GENRLTXT:288" }]
+
+[[key]]
+id = "map.end.monster.one"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:646", printf = ["player"] }]
+
+[[key]]
+id = "map.end.monster.several"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:647", printf = ["player"] }]
+
+[[key]]
+id = "map.end.dwellings.won"
+original = [{ at = "GENRLTXT:289" }]
+
+[[key]]
+id = "map.end.dwellings.lost"
+original = [{ at = "GENRLTXT:290" }]
+
+[[key]]
+id = "map.end.dwellings.one"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:648", printf = ["player"] }]
+
+[[key]]
+id = "map.end.dwellings.several"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:649", printf = ["player"] }]
+
+[[key]]
+id = "map.end.mines.won"
+original = [{ at = "GENRLTXT:291" }]
+
+[[key]]
+id = "map.end.mines.lost"
+original = [{ at = "GENRLTXT:292" }]
+
+[[key]]
+id = "map.end.mines.one"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:650", printf = ["player"] }]
+
+[[key]]
+id = "map.end.mines.several"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:651", printf = ["player"] }]
+
+[[key]]
+id = "map.end.transport.won"
+original = [{ at = "GENRLTXT:293" }]
+
+[[key]]
+id = "map.end.transport.ally"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:652", printf = ["player"] }]
+
+[[key]]
+id = "map.end.transport.lost"
+original = [{ at = "GENRLTXT:294" }]
+
+[[key]]
+id = "map.end.transport.one"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:653", printf = ["player"] }]
+
+[[key]]
+id = "map.end.transport.several"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:654", printf = ["player"] }]
+
+# A server's game lost for any reason of no words of our own (E24 M8 T8b; design-m8 §8.49: 1076's
+# box, `network_message` 0x405E30).
+[[key]]
+id = "map.gone.lost"
+original = [{ at = "GENRLTXT:329" }]
 
 # The spell book (E17 M5 T3a; design §7.17). A place's text (`spell_book_page` 0x59CE19, 0x59CEE1:
 # the executable's own formats): the spell's name, its level, the hero's mastery's short name when
@@ -5609,6 +5919,129 @@ original = [{ at = "HELP:288:0" }]
 id = "shell.multiplayer.help.cancel"
 original = [{ at = "HELP:288:1" }]
 
+# The Multiplayer dialog's stage 2 under TCP/IP (E24 M8 T7c; docs/epics/E24-design-m8.md §8.40,
+# §8.46): Host, Join, Search and the scroll bar (Help.txt 264 + id - 100), the headings (GENRLTXT
+# 41, 42), the address's line (460: its address, two lines), the Host dialog's labels (Help.txt
+# 564's hint, GENRLTXT 454), its session's name (453), Search's labels (179, 462), the two dialogs'
+# hints (Help.txt 562, 563, 565, 560, 561, each its help too, their right-click texts empty) and
+# the failures' boxes (GENRLTXT 459, 463, 456).
+[[key]]
+id = "shell.multiplayer.hint.host"
+original = [{ at = "HELP:271:0" }]
+
+[[key]]
+id = "shell.multiplayer.help.host"
+original = [{ at = "HELP:271:1" }]
+
+[[key]]
+id = "shell.multiplayer.hint.join"
+original = [{ at = "HELP:272:0" }]
+
+[[key]]
+id = "shell.multiplayer.help.join"
+original = [{ at = "HELP:272:1" }]
+
+[[key]]
+id = "shell.multiplayer.hint.search"
+original = [{ at = "HELP:273:0" }]
+
+[[key]]
+id = "shell.multiplayer.help.search"
+original = [{ at = "HELP:273:1" }]
+
+[[key]]
+id = "shell.multiplayer.hint.scroll-bar"
+original = [{ at = "HELP:286:0" }]
+
+[[key]]
+id = "shell.multiplayer.help.scroll-bar"
+original = [{ at = "HELP:286:1" }]
+
+[[key]]
+id = "shell.multiplayer.heading.game"
+original = [{ at = "GENRLTXT:41" }]
+
+[[key]]
+id = "shell.multiplayer.heading.host"
+original = [{ at = "GENRLTXT:42" }]
+
+[[key]]
+id = "shell.multiplayer.address"
+args = { address = "text" }
+original = [{ at = "GENRLTXT:460", printf = ["address"] }]
+
+[[key]]
+id = "shell.multiplayer.host.label.session"
+original = [{ at = "HELP:564:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.label.password"
+original = [{ at = "GENRLTXT:454" }]
+
+[[key]]
+id = "shell.multiplayer.host.session"
+original = [{ at = "GENRLTXT:453" }]
+
+[[key]]
+id = "shell.multiplayer.search.label.address"
+original = [{ at = "GENRLTXT:179" }]
+
+[[key]]
+id = "shell.multiplayer.search.label.password"
+original = [{ at = "GENRLTXT:462" }]
+
+[[key]]
+id = "shell.multiplayer.host.hint.session"
+original = [{ at = "HELP:562:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.help.session"
+original = [{ at = "HELP:562:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.hint.password"
+original = [{ at = "HELP:563:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.help.password"
+original = [{ at = "HELP:563:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.hint.address"
+original = [{ at = "HELP:565:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.help.address"
+original = [{ at = "HELP:565:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.hint.ok"
+original = [{ at = "HELP:560:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.help.ok"
+original = [{ at = "HELP:560:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.hint.cancel"
+original = [{ at = "HELP:561:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.help.cancel"
+original = [{ at = "HELP:561:0" }]
+
+[[key]]
+id = "shell.multiplayer.failure.connection"
+original = [{ at = "GENRLTXT:459" }]
+
+[[key]]
+id = "shell.multiplayer.failure.not-found"
+original = [{ at = "GENRLTXT:463" }]
+
+[[key]]
+id = "shell.multiplayer.failure.refused"
+original = [{ at = "GENRLTXT:456" }]
+
 # The hot seat's names (E27 M2 T7; §2.7): the title (GENRLTXT 447), each edit's hint and help
 # (Help.txt 559), OK's and Cancel's hints (560, 561), their help their hint (their right-click
 # texts are empty: dialog_right_click falls back to the hint).
@@ -5761,6 +6194,70 @@ original = [{ at = "GENRLTXT:531" }]
 [[key]]
 id = "shell.scenario.too-few"
 original = [{ at = "GENRLTXT:83" }]
+
+# A network game's scenario screen (E24 M8 T7d; design-m8 §8.40, §8.47): the chat's switch
+# (`scenario_chat_hide` 0x58CBF0, `scenario_chat_show` 0x58CA80), a guest's wait for the host's list
+# (0x584586) and the new host's (0x581060), the chat's system lines (each behind GENRLTXT 54, the
+# client's `map.clock.system`: an arrival 0x58A253, a leaving 0x588A0D, the new host's name 0x58B5AC,
+# this player the new host 0x58B132), the guests' wait at Begin (0x588F67), the session lost
+# (0x58899A) and the game begun without this player (0x588935). The lines, the ping's word and its
+# answer are `map.chat.*`.
+[[key]]
+id = "shell.scenario.chat.show"
+original = [{ at = "GENRLTXT:533" }]
+
+[[key]]
+id = "shell.scenario.chat.hide"
+original = [{ at = "GENRLTXT:532" }]
+
+[[key]]
+id = "shell.scenario.network.waiting"
+original = [{ at = "GENRLTXT:510" }]
+
+[[key]]
+id = "shell.scenario.network.rereading"
+original = [{ at = "GENRLTXT:503" }]
+
+[[key]]
+id = "shell.scenario.network.joined"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:526", printf = ["name"] }]
+
+[[key]]
+id = "shell.scenario.network.left"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:527", printf = ["name"] }]
+
+[[key]]
+id = "shell.scenario.network.new-host"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:529", printf = ["name"] }]
+
+[[key]]
+id = "shell.scenario.network.now-host"
+original = [{ at = "GENRLTXT:471" }]
+
+[[key]]
+id = "shell.scenario.network.launching"
+original = [{ at = "GENRLTXT:534" }]
+
+[[key]]
+id = "shell.scenario.network.lost"
+original = [{ at = "GENRLTXT:329" }]
+
+[[key]]
+id = "shell.scenario.network.late"
+original = [{ at = "GENRLTXT:525" }]
+
+# A network game's transfer over the loading screen (`progress_step` 0x5574B0; E24 M8 T7e): the
+# host's, a guest's, the percentage on the next line.
+[[key]]
+id = "shell.transfer.sending"
+original = [{ at = "GENRLTXT:99" }]
+
+[[key]]
+id = "shell.transfer.receiving"
+original = [{ at = "GENRLTXT:100" }]
 
 # The scenario list (E27 M3 T1b1; design §3.2, §3.4; `scenario_dialog_redraw` 0x584550): the title
 # of a new game's screen (`scenario_titles` 0x6A8098: ArrayTxt.txt 229), the sizes' label, the
@@ -6103,6 +6600,31 @@ original = [{ at = "HELP:257:1" }]
 [[key]]
 id = "shell.scenario.help.duration-bar"
 original = [{ at = "HELP:255:1" }]
+
+# A network game's chat's (E24 M8 T7d).
+[[key]]
+id = "shell.scenario.help.chat"
+original = [{ at = "HELP:48:1" }]
+
+[[key]]
+id = "shell.scenario.help.chat-lines"
+original = [{ at = "HELP:96:1" }]
+
+[[key]]
+id = "shell.scenario.help.chat-edit"
+original = [{ at = "HELP:97:1" }]
+
+[[key]]
+id = "shell.scenario.help.chat-plug"
+original = [{ at = "HELP:98:1" }]
+
+[[key]]
+id = "shell.scenario.help.chat-names"
+original = [{ at = "HELP:99:1" }]
+
+[[key]]
+id = "shell.scenario.help.chat-bar"
+original = [{ at = "HELP:253:1" }]
 
 [[key]]
 id = "shell.scenario.help.kind"

@@ -55,6 +55,26 @@ pub enum AdventureCommand {
         /// The tiles it steps onto, in order, without the one it stands on.
         path: Vec<Pos>,
     },
+    /// A flying hero's walk with its stop in one command (E12 T39, ADV-MOV-016, ADV-Q78; the
+    /// design note's §56): [`Self::Walk`] along `path`, checked whole with its errors, the host's
+    /// steps up to the step `stop`, then its owner's stop ([`AdventureState::walk_on`],
+    /// [`AdventureState::walk_stopped`]; ADV-MOV-013), so that it leaves what those leave and
+    /// tells no more: the hero stands where step `stop` left it, or on the next tile it may stand
+    /// on, nothing visited, the tile's guard not met while `ADV-QUIRK-72` is on, the rest of the
+    /// path unseen; a walk that ends before (an event, the compromise's cut, a visit from that
+    /// tile) ends as it does. Refused for a hero that does not fly
+    /// ([`AdventureCommandError::NotFlying`]) and for a `stop` not short of the path's end
+    /// ([`AdventureCommandError::NoStop`]). Any player's, in no listing of legal commands: the
+    /// original computer's walk goes on so from a tile beside a monster (CPU-WLK-003).
+    FlyTo {
+        /// The hero.
+        hero: HeroId,
+        /// The tiles of the whole walk, in order, without the one the hero stands on.
+        path: Vec<Pos>,
+        /// The step the walk is stopped after, an index of `path` short of its last. As the
+        /// wire's: a wider one makes every command in a listing longer (`bench-check`).
+        stop: u32,
+    },
     /// Builds a boat at one of the player's or an ally's Shipyards without a visit (ADV-SHY-003,
     /// E08 T84b2; increment 9's design note §8; survey `E08-economy.md` §5.3: the original's
     /// click on an own Shipyard): an empty boat of the Shipyard's type on its boat tile, for the
@@ -137,11 +157,15 @@ pub enum AdventureCommandError {
     /// A flying or water-walking hero's path ends on a tile it only passes over (blocked, water,
     /// an object's tile flown over, a tile entered by a step up off the visitable tile of an
     /// object not visited from above), or a visit is made from such a tile (ADV-MOV-009,
-    /// ADV-MOV-010; E08 T41): a move ends only where the hero may stop (D-25).
+    /// ADV-MOV-010; E08 T41): a move ends only where the hero may stop (D-25). A `FlyTo`'s stop
+    /// is not short of its path's end (ADV-MOV-016).
     NoStop {
         /// The step.
         step: usize,
     },
+    /// `FlyTo`'s hero does not fly today (ADV-MOV-016, E12 T39): neither a flying level nor the
+    /// day's Fly, or it is in a boat.
+    NotFlying,
     /// A step costs more than the points left before it (ADV-MOV-006).
     TooFewPoints {
         /// The step.
@@ -237,6 +261,7 @@ impl fmt::Display for AdventureCommandError {
                 write!(f, "step {step} sails diagonally past the coast")
             }
             Self::NoStop { step } => write!(f, "step {step} lands where the hero may not stop"),
+            Self::NotFlying => f.write_str("the hero does not fly"),
             Self::TooFewPoints { step, cost, points } => {
                 write!(f, "step {step} costs {cost} with {points} points left")
             }
@@ -1136,15 +1161,18 @@ pub struct Garrison {
 
 /// A map garrison's exchange (ADV-GAR-003, GAM-DEC-009; E08 T114a2, increment 12's design note
 /// §13; survey `E08-garrisons-bonuses.md` §6, the original's `garrison_exchange_dialog` 0x5D1130):
-/// the visiting hero and the garrison, named by its object index for the army commands
-/// ([`crate::ArmyRef::MapGarrison`]) and by type and anchor for its owner's view. The garrison's
-/// army and removable flag are read from the adventure while it stands
-/// ([`crate::AdventureState::garrison_army`], [`crate::AdventureState::garrison_removable`]).
+/// the visiting hero and the garrison, named by its object index for the game's decision, which
+/// passes it in beside the army commands that name the open exchange's garrison
+/// ([`crate::ArmyRef::MapGarrison`]), and by type and anchor for its owner's view, which never has
+/// the index (ADR-0016 point 6, E12 T44). The garrison's army and removable flag are read from the
+/// adventure while it stands ([`crate::AdventureState::garrison_army`],
+/// [`crate::AdventureState::garrison_removable`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Exchange {
     /// The visiting hero, on the garrison's entrance.
     pub hero: HeroId,
-    /// The garrison's object index (as [`crate::ArmyRef::MapGarrison`] names it).
+    /// The garrison's object index (which [`crate::ArmyRef::MapGarrison`] stands for while the
+    /// exchange is open).
     pub garrison: u32,
     /// The garrison's type.
     pub object_type: ObjectTypeId,

@@ -540,7 +540,10 @@ pub fn scene_in(
     if !live.chat.is_empty()
         && let Some(ui::Item::Label(label)) = layout.dialog.item(panels::id::TEXT)
     {
-        let name = |colour: u8| crate::finds::colour(&tables.texts, i32::from(colour));
+        let name = |colour: u8| {
+            let own = art.player_names.get(&colour).map(String::as_str);
+            crate::turn::seat_name(&tables.texts, colour, own)
+        };
         let lines: Vec<String> = live
             .chat
             .iter()

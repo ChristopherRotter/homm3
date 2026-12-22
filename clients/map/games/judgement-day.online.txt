@@ -21,11 +21,12 @@
 # What it plays: the hot seat's game wherever it still fits: the finds, mines and dwellings within
 # reach (both humans' mines and dwellings flagged in turn), chests' gold, two Idols of Fortune, a
 # Mercenary Camp, a key's step into the town refused, Space's revisit of a dwelling, every
-# dwelling's offer declined; Blue's Griffins at 21,21 fought by Blue (day 4, 12 lines, Blue
-# winning); Red's hero attacking Blue's (day 8, the two humans' battle: 5 lines Red's and 2 Blue's,
+# dwelling's offer declined; Blue's Griffins at 21,21 fought by Blue (day 4, 11 lines, Blue
+# winning); Red's hero attacking Blue's (day 8, the two humans' battle: 4 lines Red's and 2 Blue's,
 # the attacker winning, Blue's hero lost); then Red's walk to the gold mine at 22,20, the hot
-# seat's last, attacking Purple's hero 9 that took the mine on day 7 (3 lines Red's, the defender
-# winning, Red's hero lost).
+# seat's last (free: before E31's later computer player, Purple's hero 9 stood on it and beat
+# Red's). The script follows the computer player: when Purple plays otherwise, a battle's lines
+# are written anew from the journal (E24 M8 T8a did so).
 #
 # How it differs from the hot seat's game: there Purple's turns ended at once (MCL-STUB-5); here
 # the computer plays them, and its heroes roam the map's middle. Its hero 2 takes the chest at
@@ -35,7 +36,7 @@
 # Red's crystal mine, the Orcs' dwelling) and on day 7, from the Orcs' dwelling, attacks Blue's
 # hero waiting at the hot seat's meeting tile 23,23 and wins; so Blue waits at 28,22 instead, out
 # of its way (it ends day 7 on Blue's gold mine at 22,20), and Red attacks Blue there on day 8;
-# the hot seat's last walk, to that gold mine, then meets Purple's hero 9. Every other line is the
+# the hot seat's last walk goes to that gold mine. Every other line is the
 # hot seat's but the battles' (there the Griffins fought by Auto Combat, `1 auto`).
 #
 # Its reports' counts lines (and each client's `day 9: past the day limit 8`), pinned below:
@@ -95,14 +96,13 @@
 1 battle shoot 3 163
 1 battle move 57
 1 battle attack 3 109
-1 battle attack 4 172
-1 battle attack 3 93
-1 battle attack 3 93
 1 battle attack 4 142
 1 battle attack 4 142
-1 battle attack 4 124
-1 battle attack 5 157
-1 battle attack 6 175
+1 battle attack 3 95
+1 battle attack 3 109
+1 battle attack 3 93
+1 battle attack 4 142
+1 battle attack 5 143
 1 to 1 21,20,0  # AVMgosb0.def at 22,20
 1 to 1 22,18,0  # where the hot seat's took AVTchst0.def at 21,17 (Purple's hero 2's on day 3)
 1 end-turn
@@ -145,15 +145,11 @@
 0 battle attack 2 113
 1 battle attack 0 58
 0 battle attack 2 59
-0 battle attack 2 75
-0 to 0 21,20,0  # AVMgosb0.def at 22,20: attack Purple's hero 9 on it
-0 battle move 109
-0 battle move 73
-0 battle attack 3 110
+0 to 0 21,20,0
 0 end-turn
 # day 8, colour 1
 
-# expect 0: 50 lines: 49 commands accepted, 1 refused, 2 battles; day 8
-# expect 1: 44 lines: 44 commands accepted, 0 refused, 2 battles; day 8
+# expect 0: 46 lines: 45 commands accepted, 1 refused, 1 battles; day 8
+# expect 1: 43 lines: 43 commands accepted, 0 refused, 2 battles; day 8
 # expect 0: day 9: past the day limit 8
 # expect 1: day 9: past the day limit 8

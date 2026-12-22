@@ -1820,10 +1820,13 @@ pub enum ClientMessage {
         /// The host's slot's name.
         player: String,
     },
-    /// Join the game in setup `game` (E24 M8 T7b1, v150) in its first free slot, named `player`,
-    /// no colour: the state (`Joined`) told to every slot, then the host's list to the joiner
-    /// (`SetupList`). `Refused`: `NoSuchGame` (none, or no longer in setup), `SetupFull`,
-    /// `BadName`, `AlreadyJoined`.
+    /// Join the game in setup `game` (E24 M8 T7b1, v150) in its first free slot, named `player`:
+    /// the state (`Joined`) told to every slot, then the host's list to the joiner (`SetupList`)
+    /// and the selected map's heroes (`SetupHeroes`; v152). The server gives it its colour as the
+    /// original's host (v152, `scenario_new_player` 0x589FA0): the first a human may play that no
+    /// slot holds while the host shows the advanced options ([`setup::ADVANCED`]), else every
+    /// slot's anew as at a selection. `Refused`: `NoSuchGame` (none, or no longer in setup),
+    /// `SetupFull`, `BadName`, `AlreadyJoined`.
     JoinSetup {
         /// The game.
         game: u32,
@@ -1831,48 +1834,66 @@ pub enum ClientMessage {
         player: String,
     },
     /// The host's list of maps (E24 M8 T7b1, v150; MCL-Q113 (a)), in pieces that each fit the
-    /// frame bound: the entries from `from`, which is 0 (a new list: the selection none and the
-    /// records reset) or the list's length (appended). Told to the other slots as `SetupList`, the
-    /// state (`Changed`) to all. `Refused`: `NotSetupHost`, `BadChoice` (another `from`, more
-    /// than the server's `[limits] setup_list_entries` in all, a field past its bound:
-    /// [`setup::MapSummary`]).
+    /// frame bound: the entries from `from`, which is 0 (a new list: no selection, so no colour,
+    /// every town and hero Random, the look's top row 0) or the list's length (appended), and
+    /// whether it is whole with them (v152; the original's 1025). Told to the other slots as
+    /// `SetupList`; the answer the state (`Changed`), to the sender alone where it did not change
+    /// (v152, as every request of the setup's). `Refused`: `NotSetupHost`, `BadChoice` (another
+    /// `from`, more than the server's `[limits] setup_list_entries` in all, a field past its
+    /// bound: [`setup::MapSummary`]).
     SetupMaps {
         /// The index of the first entry.
         from: u32,
         /// The entries.
         entries: Vec<setup::MapSummary>,
+        /// Whether the list is whole with them (v152).
+        last: bool,
     },
     /// The host's selection (E24 M8 T7b1, v150): the list's entry `entry` and its map's heroes
-    /// (their first part: [`ClientMessage::SetupHeroes`] adds the rest), the records reset. The
-    /// state (`Changed`) to all. `Refused`: `NotSetupHost`, `BadChoice` (no such entry; an offer
-    /// over [`setup::OFFER_TYPES`] types, a name past its bound, more than
-    /// [`setup::CUSTOM_HEROES`] customised heroes).
+    /// (their first part: [`ClientMessage::SetupHeroes`] adds the rest), told to the other slots
+    /// as `ServerMessage::SetupHeroes` (v152); or none (v152: no map fits the look's filter), with
+    /// no heroes. Every record's town and hero Random, its bonus and handicap kept (v152), and the
+    /// colours given anew as the original does (v152, `scenario_players_init` 0x584C40): each
+    /// colour a human may play, in colour order, to the next held slot. The state (`Changed`) to
+    /// all. `Refused`: `NotSetupHost`, `BadChoice` (no such entry; an offer over
+    /// [`setup::OFFER_TYPES`] types, a name past its bound, more than [`setup::CUSTOM_HEROES`]
+    /// customised heroes; heroes without an entry).
     SetupSelect {
-        /// The list's entry.
-        entry: u32,
+        /// The list's entry, none.
+        entry: Option<u32>,
         /// Its map's heroes.
         heroes: Box<setup::SetupHeroes>,
     },
     /// More of the selected map's heroes (E24 M8 T7b1, v150): what did not fit the selection's
     /// frame, each colour's offers and main heroes' names where none was given yet, its customised
-    /// heroes appended. The state (`Changed`) to all. `Refused`: `NotSetupHost`, `BadChoice` (no
-    /// selection, an offer or a name given already, a bound as `SetupSelect`'s).
+    /// heroes appended. Told to the other slots as `ServerMessage::SetupHeroes` (v152), the state
+    /// to the sender. `Refused`: `NotSetupHost`, `BadChoice` (no selection, an offer or a name
+    /// given already, a bound as `SetupSelect`'s).
     SetupHeroes {
         /// The heroes to add.
         heroes: Box<setup::SetupHeroes>,
     },
-    /// The host gives the held slot `slot` a colour a human may play on the selected map and no
-    /// other slot holds, or none (E24 M8 T7b1, v150): the state (`Changed`) to all. `Refused`:
-    /// `NotSetupHost`, `BadChoice` (no selection, an empty slot, a colour taken or not a human's).
-    SetupColour {
-        /// The slot.
-        slot: u8,
-        /// Its colour, none.
-        colour: Option<u8>,
+    /// The host gives every slot its colour, or none (v152, in place of v150's `SetupColour`: the
+    /// original's flag press passes a colour on or exchanges two in one step): the slots' in their
+    /// order, an empty slot's none. A slot whose colour changes has its town and hero Random, its
+    /// bonus and handicap its own still. The state (`Changed`) to all. `Refused`, all of it:
+    /// `NotSetupHost`, `BadChoice` (an empty slot's, one no human may play on the selected map,
+    /// one twice).
+    SetupColours {
+        /// Each slot's colour, none.
+        colours: [Option<u8>; setup::SLOTS],
     },
-    /// A change of colour `colour`'s record (E24 M8 T7b1, v150): its town, hero and bonus by the
-    /// slot that holds the colour; a colour no slot holds's town and bonus, and any colour's
-    /// handicap, by the host. The state (`Changed`) to all. `Refused`: `NotYourRecord`,
+    /// How the host's screen shows its list (v152): the state (`Changed`) to all. `Refused`:
+    /// `NotSetupHost`, `BadChoice` (a key past [`setup::SORT_KEYS`], a size not of
+    /// [`setup::FILTER_SIZES`], a top row past `[limits] setup_list_entries`).
+    SetupLook {
+        /// The look.
+        look: setup::SetupLook,
+    },
+    /// A change of colour `colour`'s record (E24 M8 T7b1, v150; since v152 the holder's own, or
+    /// the computer's of a colour no slot holds): its town, hero and bonus by the slot that holds
+    /// the colour; a colour no slot holds's town and bonus, and any colour's handicap, by the
+    /// host. The state (`Changed`) to all. `Refused`: `NotYourRecord`,
     /// `BadChoice` (no selection, a colour no one plays on the map, a value the summary refuses).
     SetupSet {
         /// The colour.
@@ -2034,6 +2055,9 @@ pub enum Refusal {
     /// `SetupBegin`'s file is not the map its host's summary showed the guests (E24 M8 T7b2b,
     /// v151; MCL-Q113 (a)).
     OtherMap,
+    /// `Say` past the lines the server passes on from one connection (`[limits]
+    /// lines_per_second`; v152): this one went nowhere.
+    TooManyLines,
 }
 
 /// Why the server closes the connection.
@@ -2456,7 +2480,8 @@ pub enum ServerMessage {
     /// What the game's start told the viewer (E09 T92a, v143; MCL-Q311 (a)): the first group's
     /// day-1 turn start, which runs inside the game's build (`h3_game::GameState::start_events`:
     /// the treasury's changes, `TimedEventFired` and `TownEventFired` with their texts, each town
-    /// event's `TownBuilt` with its views and visits, the creatures' views), as the viewer may see
+    /// event's `TownBuilt` with its views and visits, the creatures added and their views, since
+    /// v158 last its own heroes' movement and marks they changed), as the viewer may see
     /// it and as a later turn start's `GameEvents` tells it, but its `TurnStarted` (the snapshot
     /// shows the turn under way). Once, when the game starts, right after the viewer's first
     /// `GameSnapshot` (and its `GameClock`), before the turns, to a viewer that may see any of it;
@@ -2682,6 +2707,36 @@ pub enum ServerMessage {
         /// The line.
         text: String,
     },
+    /// Another player's seat lost its connection in the running game (E24 M8 T8b, v157;
+    /// design-m8 §8.50, MCL-Q150 (a)), however it went: unnumbered and unrecorded, as `Said`. To
+    /// every connection that holds another seat, once; to a joiner after its `GameJoined` for each
+    /// seat away then. Never of a defeated player's or a handed-over one's (its hand-over is its
+    /// `PlayerHandedOver`, its defeat its `PlayerDefeated`: neither is a `SeatBack`), never after
+    /// the end; nothing of the connection itself (no address, no account).
+    SeatAway {
+        /// The player whose seat it is: its index among the map's players.
+        player: u8,
+        /// What is left of its grace as the message goes, in milliseconds (at most `u32::MAX`):
+        /// past it the server's computer takes the player over. It runs while another seat is held
+        /// (the receiver's is). None: a server without a grace, whose seats wait for their players
+        /// however long.
+        grace_ms: Option<u32>,
+    },
+    /// The seat a `SeatAway` told away is held again (E24 M8 T8b, v157): to every connection it
+    /// was told to, unnumbered and unrecorded.
+    SeatBack {
+        /// The player whose seat it is.
+        player: u8,
+    },
+    /// The host's role passed on (E24 M8 T8b, v157; the original's 1015, GENRLTXT 471 in the new
+    /// host's chat): the host's player was handed over or defeated, and the next human in the game
+    /// by index hosts it, whose `Pause` pauses it. To every connection that holds a seat, after
+    /// the command's messages; to a joiner after its `GameJoined` once the role passed on, before
+    /// that the host is the game's creator. Unnumbered and unrecorded.
+    GameHost {
+        /// The player who hosts the game now: its index among the map's players.
+        player: u8,
+    },
     /// The server's computer asks the player's side, a human's, Auto Combat's question or its
     /// offer (E24 M8 T6c, v148; design-m8 §8.39): in reply to the seat's `GameAuto` or
     /// `GameAutoAnswer` numbered `seq`, or of its own in a hidden battle (Quick Combat,
@@ -2718,6 +2773,18 @@ pub enum ServerMessage {
         from: u32,
         /// The entries.
         entries: Vec<setup::MapSummary>,
+        /// Whether the list is whole with them (v152; the original's 1025, which ends the guest's
+        /// wait): the host's word.
+        last: bool,
+    },
+    /// The selected map's heroes (v152; until then in the state): at a selection and each further
+    /// piece to every slot but the host's, just before the state it answers with; to a joiner the
+    /// whole, after the list. A state without a selection has none.
+    SetupHeroes {
+        /// Whether they begin the selection's (the ones before are gone), else added to them.
+        first: bool,
+        /// The heroes.
+        heroes: Box<setup::SetupHeroes>,
     },
 }
 

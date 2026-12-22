@@ -1572,12 +1572,24 @@ stays as built.
 - **Recommended:** copied, with a flag of its own (a computer-only ability, so fairness by E09
   decision 323), on in `faithful`, off in `strict-fixed`, where the walk ends as today. Other
   choices: under AI-QUIRK-1's flag; not copied (72 walks in 160 games stay cut short).
+- **Built at T38** (ADV-MOV-015): the explored rule first, then, where it refuses the move,
+  `plan_of_a_computer` (`plan_into_the_fog` until T47): the same check for `Side::revealed`, a side that asks no explored layer,
+  whatever the way to move. Not the second check alone: the reachable tiles offer a flight over
+  hidden tiles as `ADV-QUIRK-15` passes them (down onto an object not visited from above too, which
+  an explored tile refuses), and a listed move must be taken as listed (met by the plans' garrison
+  test). So a flight that only crosses hidden tiles (3 of the sweep's 56) passes an event on one
+  without firing it, where the original's would fire. `Fog::Revealed` went into the side: `Fog` is a flight's alone, a water walk and a boat carry
+  none. `Walk::stretch` ends the walk before a hidden tile no more, but where what lies there refuses
+  the hero (water an object is visited from, D-46) and in the fair variant, whose world holds only
+  a guess of such a tile.
 
 ### 56. A flyer's guard at a stop on its way (A-75; `AI-STUB-24`'s second part)
 
 - **The original.** `after_step_guard_check` 0x480090 has a guard attack a flyer (not in a boat)
   only: on its destination (+0x35); on the walk's last step; where the step leaves it 0 points
-  (0x481198 raises the last-step flag); where an event stops it (0x4811C0). At a place with an
+  (0x481198 raises the last-step flag); where an event stops it (0x4811C0; corrected by T39: a human's
+  alone, since `ai_hero_step` passes `hero_move_step` 1 as its fifth argument, 0x42FDF6, which skips
+  it at 0x4811B8). At a place with an
   entrance `ai_hero_step` makes the place the destination for that one step (0x42FDA4), so the
   flyer visits there. Anywhere else it may stand beside a monster, plan again and fly on. The
   code tests no seat: a human's flight is the same, and a human who stops one on a guarded tile
@@ -1596,6 +1608,10 @@ stays as built.
   listed, so the env's action encoding stays. The port's `ending` also has to call a place where
   the points run out a guard's end (CPU-WLK-003 reads `last` from the search's costs; not met in
   the sweep).
+- **As built (T39, ADV-Q78):** the form above gave a human more than `Walk` and `Stop`: a stop
+  beside a monster with too few points to fly on, which no walk has. So the command is
+  `FlyTo { hero, path, stop }`, that walk and its stop itself, by construction. The computer names
+  its next stretch as the rest of the path (CPU-WLK-003).
 - **Recommended:** `FlyTo`, open to every player since a human has the same by `Walk` and `Stop`.
   Other choices: `Walk` and `Stop` themselves (the host would have to drive a computer's walk
   step by step and hand the policy the stop: more commands a turn and more code); left as it is,
@@ -1640,6 +1656,11 @@ stays as built.
 - **Recommended:** copied under AI-QUIRK-1 with a ledger row and no flag of its own, as
   `TWN-QUIRK-38` (decision 323: a slip in the computer's own computation of a human's action).
   Other choices: a flag of its own; not copied.
+- **Built at T38** (ADV-SPL-007): `AdventureState::computer_door` is the one test, the adventure's
+  for the points asked and taken, the game's for the anti-magic garrison (`GameState::check_cast`,
+  `cast_targets`, `check_cast_ready`). The fair variant casts the Door only where a human's cast
+  would be taken (points left, no such garrison); a computer's seat pays nothing for it either way,
+  the rule being the seat's.
 
 ### 59. A boat from afar (row 3): nothing to build
 
@@ -1660,7 +1681,7 @@ heroes.
 
 | Rule | The original | The engine today | Met | Recommended |
 |---|---|---|---|---|
-| The patrol (§61; row 6, A-78) | a placed computer hero keeps inside its radius, 0 never moves | the map's byte read and dropped | 16 heroes on 9 maps (radius 0: 5; 1 to 10: 11), every one on a computer-only colour; one prisoner | copied, no flag |
+| The patrol (§61; row 6, A-78) | a placed computer hero keeps inside its radius, 0 never moves | the map's byte read and dropped | 17 heroes on 10 maps (radius 0: 6; 1 to 10: 11; as T40 counted them: T36b's 16 on 9 left `Tutorial.tut` out), every one on a computer-only colour; one prisoner | copied, no flag |
 | An ally's hero met (§62; E31's twelfth rule, A-79) | exchanges as with its own, both ways | gifts alone; the policy leaves at once | 1 meeting in 160 games (the shipped teams) | copied, a flag of its own |
 | A computer's side always loose (§63; A-80) | the tight formation is a human's alone | the hero's formation, whoever owns it | 2 of 17 029 sides, one shipped hero | copied under AI-QUIRK-1 |
 | The Black Market's price (§64; row 7) | at most one unit less than the human's | the human's | 805 choices at a stock | copied under AI-QUIRK-1 |
@@ -1787,7 +1808,12 @@ explorer; `AI-QUIRK-6`'s colours). The wiki's "50 more movement points" is that 
   (the garrison stays named by type and anchor); the replay writes `m:<slot>`; the policy's `Bar`,
   its memory's encoding and `choose_fair`'s mapping back lose the index (ADR-0030 point 14's "the
   only object index a command holds" goes), and the map client's `Whose` with them. Behaviour
-  unchanged: the same checks, refusals and states.
+  unchanged: the same checks, refusals and states. *As built (T44):* the index is handed in as a
+  variant of what an open decision puts beside the player's armies, `h3_adventure::Beside`
+  (`Nothing`, the dialog's `Group`, the exchange's `Garrison(usize)`; T41's `Ally` joins them),
+  built by `GameState::beside`; the refusal of a second garrison is gone with
+  its name, and in a meeting with an ally's hero a move from a map garrison onto its stack is
+  `AllyHero` whatever the garrison holds (`DecisionOpen` before when the creatures were alike).
 - **The two CI cases of 2026-12-21** (the hygiene property, the take-over): classified and closed
   by T36b (`adventure/e12-hygiene-walk`, `QUEUE-ARCHIVE.md`): no leak, no engine bug.
 - **Left for a build task** (§70, T43): the three seeds of `h3-map`'s properties of 2026-12-07 that
@@ -1805,6 +1831,11 @@ loop rule (AGENTS.md) and the skill `homm3-bench-regression`, against a built `m
 `reach-xl-144` unmoved. The same reach, paths and prices: no replay moves. The inlined test reads
 the same explored grid, so `Fog`'s three modes stay with `passage`. Under half the aim it is closed
 with its numbers (E12's exit criterion 6).
+
+**Built at T42** (`E12-log.md`): −56 %, −40 % and −38 %, `reach-xl-144` −0.00 %. Not a test inline at
+each step, as this section has it, but once a tile (`Ground` in `reach.rs`), since the profile
+showed that three steps in four could improve nothing: what the tile is says which one node the step
+could make, and the most points it could leave are known before anything is read.
 
 ### 68. Versions, rule ids, stubs, quirks, replays
 
@@ -1868,6 +1899,7 @@ the number, never the change.
 | 3 | **T43** | The small fixes (§66): the three seeds of `h3-map`, the four regions of `setup.rs` |
 | 3 | **T44** | The exchange without an index (§66, decision 88): `ArmyRef::MapGarrison`, the view, the events, the wire, the replay's lines, the policy's bars, the map client's match (`cross-lane` ai, server, map-client) |
 | 4 | **T45** | The audit: §71's criteria, increment 4's and E12's; the sweep again; the ADRs and the security doc as built; increment 4 and E12 closed (`shared/`: the README, the backlog) |
+| 4 | **T46** | From the audit (decision 92): a specialist's upgrade away from a town, `TWN-STUB-32` (GAM-MAN-004; `cross-lane` server, ai, the clients' matches) |
 
 T37 first, T45 last; the rest in any order, but T42 after T38 and T39 (they touch the passage) and
 T44 after T39 (the replay format). Each
@@ -1911,8 +1943,11 @@ gates of the four increments.
   cut, the drafts and `cross-lane` as written (89). Told, not asked (90): the boat from afar and the
   explorer's points closed (§59, §65), a split into an ally's slot stays a gift, a Trading Post's
   trader the human's (§64, §66).
+- **After the audit** (the user, 2026-12-22): `FlyTo` as built (decision 91, §56), `TWN-STUB-32` built
+  as T46 (92), the last six tasks in one pull request (93).
 - **`faithful` moves for every computer's game:** the core's hash once (T37), the policy's version at
-  each task. The ai lane's traces of the original (E31 T5d) are compared again after T38 to T41.
+  each task. The ai lane's traces of the original (E31 T5d) are compared again after T38 to T41
+  (done by T45: the engine's side unmoved).
 - **An agent on a computer-only colour** plays under the computer's rules in `faithful` (the free
   Door, an ally's army, no tight formation), as it already has the computer's market. A training
   setup that wants a human's rules sets the seat's flag, which the setup gives.

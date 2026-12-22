@@ -90,6 +90,8 @@ fn next(screen: Screen, ended: Ended) -> Screen {
 fn the_start_is_the_clips_with_show_intro_else_the_main_menu() {
     assert_eq!(Shell::new(true).screen(), Screen::Start);
     assert_eq!(Shell::new(false).screen(), Screen::MainMenu);
+    // A server's game named by the command line (E24 M8 T7e).
+    assert_eq!(Shell::playing().screen(), Screen::Play { restart: false });
     let mut shell = Shell::new(true);
     assert_eq!(shell.end(Ended::Start), Ok(Screen::MainMenu));
     assert_eq!(shell.screen(), Screen::MainMenu);
@@ -295,6 +297,36 @@ fn the_menus_and_the_multiplayer_dialog_are_built_the_others_stubs_or_not() {
             ),
             (Screen::Scenario(Game::Load, Kind::Tutorial), Built::Stub)
         ]
+    );
+}
+
+#[test]
+fn a_network_game_leads_to_its_scenario_screen_from_new_game_alone() {
+    // E24 M8 T7c, T7d: Host's or Join's end.
+    let screen = Screen::Scenario(Game::New, Kind::Network);
+    let mut shell = at(Screen::Multiplayer(Game::New));
+    assert_eq!(shell.end(Ended::Network), Ok(screen));
+    assert_eq!(
+        (screen.built(), screen.task()),
+        (Built::Whole, "E24 M8 T7d")
+    );
+    // Back is New Game's menu, as the original's.
+    assert_eq!(
+        shell.end(Ended::Scenario(false)),
+        Ok(Screen::GameType(Game::New))
+    );
+    assert_eq!(
+        at(screen).end(Ended::Scenario(true)),
+        Ok(Screen::Play { restart: false })
+    );
+    // The session lost (MCL-Q115 (b)): the main menu, from this screen alone.
+    assert_eq!(at(screen).end(Ended::Disconnected), Ok(Screen::MainMenu));
+    let single = Screen::Scenario(Game::New, Kind::Single);
+    assert!(at(single).end(Ended::Disconnected).is_err());
+    assert!(
+        at(Screen::Multiplayer(Game::Load))
+            .end(Ended::Network)
+            .is_err()
     );
 }
 

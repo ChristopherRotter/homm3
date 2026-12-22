@@ -24,6 +24,7 @@ mod game_manifest;
 mod game_mutation;
 mod game_pictures;
 mod game_players;
+mod game_presence;
 mod game_query;
 mod game_resume;
 mod game_seats;

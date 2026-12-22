@@ -384,7 +384,7 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    The army commands
    gain **one owner rule** for the armies they name (E08 decision 299, D-61): each army has a
    **bar owner**: a hero's army its
-   owner, a map garrison's (the reference `MapGarrison` by its object) its owner when removable
+   owner, a map garrison's (the reference `MapGarrison`) its owner when removable
    and none when not, a town's garrison its town's owner (E09's), an army dialog's group its
    owner. A command takes a stack only from a bar of the acting player; into a bar of another
    owner, none included, it only moves or splits a stack into an **empty** slot, never merges
@@ -400,10 +400,10 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    each are taken as between two own heroes. A hero's last stack still never leaves it; the ally's
    formation, tactics flag, dismissals and assemblies stay refused (`AllyHero`). For a human's seat,
    and with the flag off, gifts only.
-   **The reference to a map garrison** (E12 decision 88; design note `E12-design.md` §66; replaces
-   E08 decision 305's by object from E12 T44): `ArmyRef::MapGarrison` names the garrison of the
-   actor's open exchange, without an index; the game holds the index in its decision and gives it to
-   the adventure's `manage`.
+   **The reference to a map garrison** (E12 decision 88; design note `E12-design.md` §66; since
+   E12 T44, in place of E08 decision 305's by object): `ArmyRef::MapGarrison` names the garrison of the
+   actor's open exchange, without an index; the game holds the index in its decision and hands it in
+   beside each command (`h3_adventure::Beside::Garrison`, as the army dialog's group).
    **E09's increment 3, the garrison hero** (TWN-ROW-002 to -005; survey `E09-growth.md` §9,
    §10): a hero of the town's owner moved into a
    town's garrison **keeps its whole record** (its army, its points and day's maximum, its
@@ -692,8 +692,10 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
        visitable tile on water (a pickup, a monster, any class but a hero, a boat and the
        Shipwreck) is visited only from a boat (D-45 reverted by batch E8's E8-7), and a flight
        neither ends on nor passes over it (D-46, the original's code, confirmed by batch E8c's
-       E8-17a and E8-17b, E08 decisions 179, 180); plain water and an object's blocked cell stay
-       a flight's pass, plain water a water walk's. Batch E8 confirmed D-41 to D-43 (E08 decision
+       E8-17a and E8-17b, E08 decisions 179, 180; since E12 T47 a computer seat's flight passes
+       over one an object is entered from and, off the shore, a monster's, under AI-QUIRK-1's flag
+       and in no listing, as the original's: `ADV-QUIRK-92`, E12 decisions 94, 95); plain water and
+       an object's blocked cell stay a flight's pass, plain water a water walk's. Batch E8 confirmed D-41 to D-43 (E08 decision
        162).
      - **At sea**, an object visited from the neighbouring tile is visited from the boat's water
        tile, an entered one is entered; another hero in a boat is met or attacked from the
@@ -1284,14 +1286,15 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    - **E12's increment 4, a computer's moves** (ADV-MOV-015, -016; design note `E12-design.md` §55
      to §57; E12 T38, T39):
      - **Into the fog** (`ADV-QUIRK-89`). With `quirk.adventure.computer_moves_into_the_fog` on
-       (`faithful`), `MoveHero` of a hero whose owner's seat is no human's (`Seat::human`) is
-       checked as if every tile were explored (`Fog::Revealed`), the end of a walk and of a flight
-       included. The reachable tiles, the route and the listing keep the explored rule for every
-       player: such a move is taken when asked for, never offered. Off, and for a human's seat,
-       moves stay as above.
-     - **A flight's stop** (`AdventureCommand::FlyTo`, ADR-0017 points 1 and 13): a flying hero ends
-       on a stop with nothing visited and, under `ADV-QUIRK-72`, with no guard's attack while points
-       are left; with none left the guard attacks. Any player's.
+       (`faithful`), `MoveHero` of a hero whose owner's seat is no human's (`Seat::human`), refused
+       by the rule above, is checked again as if every tile were explored (`Side::revealed`), the
+       end of a walk and of a flight included; refused there too, the first reason is given. The
+       reachable tiles, the route and the listing keep the explored rule for every player: such a
+       move is taken when asked for, never offered, and a move they offer stays as offered. Off,
+       and for a human's seat, moves stay as above.
+     - **A flight's stop** (`AdventureCommand::FlyTo`, ADR-0017 points 1 and 13; as built by T39): a
+       flying hero's walk with its player's stop in one command: nothing visited there and, under
+       `ADV-QUIRK-72`, no guard's attack, where the walk could go on. Any player's.
      - **No hero stands where none may stop.** The original's computer flyer whose step in
        mid-flight is not paid stays over water or an obstacle with 0 points; here the flight is not
        made and the points are lost (`ADV-QUIRK-91`, `exploit-fix`).
@@ -1649,10 +1652,11 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
      (ADR-0017 point 2). Nothing is kept and the state's hash does not move.
    `docs/06-security.md` lists it (E12 T22; as built, E12 T35).
    **E12's increment 4** (design note `E12-design.md` §69): a hero's patrol is its owner's alone
-   (`OwnHeroView::patrol`, E12 T40). A computer seat's move into the fog tells its player what the
-   tile holds by its acceptance; nothing offers it, and no human's seat has it. An open exchange,
-   its events and its commands name the garrison by type and anchor or by the exchange, never by
-   index (E12 decision 88; from E12 T44). `docs/06-security.md` lists it (E12 T37).
+   (`OwnHeroView::patrol`, and `HiredPart::Patrol` for a hero that joins it; E12 T40). A computer
+   seat's move into the fog tells its player what the tile holds by its acceptance; nothing offers
+   it, and no human's seat has it. An open exchange, its events and its commands name the garrison
+   by type and anchor or by the exchange, never by index (E12 decision 88; since E12 T44).
+   `docs/06-security.md` lists it (E12 T37; as built, E12 T45).
 
 ## Consequences
 
@@ -2112,5 +2116,13 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
 - 2026-12-22 (E12 T37 `shared/`; E12 decisions 27, 81 to 90; ADV-Q76): points 1, 3, 4 and 6 for
   E12's increment 4: the patrols, a computer's exchange with an ally's hero, its move into the fog,
   the flight's stop, the map garrison's reference without an index. Drafted in E12 T36b (design note
-  `E12-design.md` Part G), accepted at ADV-Q76; to be built by E12 T38 to T41 and T44, rewritten as
-  built by the audit (T45).
+  `E12-design.md` Part G), accepted at ADV-Q76; built by E12 T38 to T41 and T44, each rule written as
+  built with its task.
+- 2026-12-22 (E12 T45; E12 decisions 82 to 88, 91; ADV-Q78): points 1, 3, 4 and 6 as built for
+  E12's increment 4 (the audit): the explored rule asked first and a computer's refused move checked
+  again for `Side::revealed`, so that a listed move stays as listed; the flight's stop a walk and its
+  stop (`FlyTo { hero, path, stop }`), not a path's end; the patrol told to a hero's new owner
+  (`HiredPart::Patrol`); the map garrison handed in as `Beside::Garrison`, the ally's hero as
+  `Beside::Ally`.
+- 2026-12-22 (E12 T47; E12 decisions 94, 95; ADV-Q80, ADV-Q81): point 4, a computer's flight over the
+  water an object is entered from and, off the shore, a monster's, checked where its move into the fog is.

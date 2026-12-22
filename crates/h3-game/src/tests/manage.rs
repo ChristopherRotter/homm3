@@ -21,7 +21,22 @@ pub(super) const SECOND: HeroId = HeroId::new(2);
 /// The rules with seven army slots, `t:band` (a ring), `t:pair` (a combination of the ring and
 /// the band, worn as a ring) and `t:tactics` (Tactics 1 to 3).
 pub(super) fn manage_rules() -> GameRuleset {
+    manage_rules_with(&[])
+}
+
+/// [`manage_rules`] with the flags `quirks` on.
+pub(super) fn manage_rules_with(quirks: &[&str]) -> GameRuleset {
+    manage_rules_edited(quirks, |_| {})
+}
+
+/// [`manage_rules_with`] with the core's pack edited by `edit` first.
+pub(super) fn manage_rules_edited(
+    quirks: &[&str],
+    edit: impl FnOnce(&mut ContentPack),
+) -> GameRuleset {
     let mut pack = core_pack(false);
+    edit(&mut pack);
+    pack.profiles[0].quirks = quirks.iter().map(|&quirk| (quirk.into(), true)).collect();
     pack.artifacts.push(artifact("t:band", "t:ring_slot"));
     pack.artifacts.push(ArtifactDef {
         parts: vec![key("t:ring"), key("t:band")],
@@ -537,6 +552,12 @@ fn candidates(rules: &GameRuleset, hero: HeroId, (worn, carried): (usize, usize)
     }
     // E09 T38b2: the hero's dismissal (GAM-MAN-003).
     all.push(Manage::Dismiss { hero });
+    // E12 T46: an upgrade, of a hero without an upgrade specialty (GAM-MAN-004).
+    all.extend((0..slots).map(|slot| Manage::Upgrade {
+        hero,
+        slot,
+        target: CreatureTypeId::from_raw(1),
+    }));
     all
 }
 

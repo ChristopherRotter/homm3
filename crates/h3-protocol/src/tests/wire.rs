@@ -185,21 +185,25 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
         ClientMessage::SetupMaps {
             from: 0,
             entries: vec![super::setup::summary()],
+            last: true,
         },
         ClientMessage::SetupSelect {
-            entry: 0,
+            entry: Some(0),
             heroes: std::boxed::Box::new(super::setup::heroes()),
+        },
+        ClientMessage::SetupSelect {
+            entry: None,
+            heroes: std::boxed::Box::default(),
         },
         ClientMessage::SetupHeroes {
             heroes: std::boxed::Box::new(super::setup::more()),
         },
-        ClientMessage::SetupColour {
-            slot: 1,
-            colour: Some(0),
+        // E24 M8 T9 (v152): every slot's colour, the list's look.
+        ClientMessage::SetupColours {
+            colours: [Some(0), None, Some(7), None, None, None, None, None],
         },
-        ClientMessage::SetupColour {
-            slot: 1,
-            colour: None,
+        ClientMessage::SetupLook {
+            look: setup::SetupLook::default(),
         },
         ClientMessage::SetupOptions {
             difficulty: 2,
@@ -632,6 +636,11 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     player: 0,
                     display: "Alice".to_string(),
                 }],
+                setup: Some(setup::BegunSetup {
+                    name: "Duel night".to_string(),
+                    host: "Alice".to_string(),
+                    slots: 2,
+                }),
             }],
             // E24 M8 T7b1 (v150): the games in setup.
             setups: vec![setup::SetupInfo {
@@ -844,6 +853,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             Refusal::NoColour,
             Refusal::TooFewPlayers,
             Refusal::OtherMap,
+            Refusal::TooManyLines,
         ]
         .map(|reason| ServerMessage::Refused { reason }),
     );
@@ -1268,6 +1278,14 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     event: 0,
                     text: Some("A gift".into()),
                 },
+                // E24 M7 R6 (v158): its creatures.
+                game::GameEvent::TownCreaturesAdded {
+                    player: 0,
+                    town: 1,
+                    event: 0,
+                    creature: 7,
+                    count: 5,
+                },
             ],
         },
         // E16 M5 T16 (v58): a player's clock.
@@ -1448,6 +1466,39 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     share_bp: 5_000,
                     legion: vec![5, 0, 0, 0, 0, 0, 0],
                     dwellings: vec![1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    // E24 M7 R6 (v158): an upgrade of each bar, one past the treasury.
+                    upgrades: vec![
+                        game::UpgradeOffer {
+                            army: game::TownArmy::Garrison {},
+                            slot: 2,
+                            creature: 0,
+                            count: 14,
+                            target: 1,
+                            price: vec![game::Amount {
+                                resource: 6,
+                                amount: 210,
+                            }],
+                            payable: true,
+                        },
+                        game::UpgradeOffer {
+                            army: game::TownArmy::Visitor {},
+                            slot: 0,
+                            creature: 12,
+                            count: 6,
+                            target: 13,
+                            price: vec![
+                                game::Amount {
+                                    resource: 5,
+                                    amount: 12,
+                                },
+                                game::Amount {
+                                    resource: 6,
+                                    amount: 12_000,
+                                },
+                            ],
+                            payable: false,
+                        },
+                    ],
                 }),
             },
         },
@@ -1588,6 +1639,18 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             whisper: true,
             text: "Ally?".to_string(),
         },
+        // E24 M8 T8b (v157): a seat away with its grace left and without one, one back, the
+        // host's role passed on.
+        ServerMessage::SeatAway {
+            player: 1,
+            grace_ms: Some(300_000),
+        },
+        ServerMessage::SeatAway {
+            player: 2,
+            grace_ms: None,
+        },
+        ServerMessage::SeatBack { player: 1 },
+        ServerMessage::GameHost { player: 1 },
         // E24 M8 T6c (v148): Auto Combat's question in reply to a request, a hidden battle's
         // own, and the offer.
         ServerMessage::GameAsked {
@@ -1620,8 +1683,13 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 ..super::setup::summary()
             })
             .to_vec(),
+            last: false,
         },
     ]);
+    out.extend([true, false].map(|first| ServerMessage::SetupHeroes {
+        first,
+        heroes: std::boxed::Box::new(super::setup::heroes()),
+    }));
     out.extend(
         [
             setup::SetupCause::Opened {},
@@ -1757,6 +1825,29 @@ fn the_json_is_serdes_default_enum_form() {
         })
         .unwrap(),
         r#"{"Said":{"from":1,"whisper":true,"text":"hi"}}"#
+    );
+    // E24 M8 T8b (v157): the seats' presence and the host's role.
+    let told = [
+        ServerMessage::SeatAway {
+            player: 1,
+            grace_ms: Some(300_000),
+        },
+        ServerMessage::SeatAway {
+            player: 1,
+            grace_ms: None,
+        },
+        ServerMessage::SeatBack { player: 1 },
+        ServerMessage::GameHost { player: 2 },
+    ]
+    .map(|message| serde_json::to_string(&message).unwrap());
+    assert_eq!(
+        told,
+        [
+            r#"{"SeatAway":{"player":1,"grace_ms":300000}}"#,
+            r#"{"SeatAway":{"player":1,"grace_ms":null}}"#,
+            r#"{"SeatBack":{"player":1}}"#,
+            r#"{"GameHost":{"player":2}}"#,
+        ]
     );
     // E24 M8 T6c (v148): Auto Combat over the wire.
     assert_eq!(
@@ -2208,11 +2299,10 @@ fn a_game_in_setups_json_is_serdes_default_enum_form() {
         r#"{"SetupSet":{"colour":0,"choice":{"Bonus":"Gold"}}}"#
     );
     assert_eq!(
-        text(&ClientMessage::SetupColour {
-            slot: 1,
-            colour: Some(3)
+        text(&ClientMessage::SetupColours {
+            colours: [Some(3), None, None, None, None, None, None, Some(0)]
         }),
-        r#"{"SetupColour":{"slot":1,"colour":3}}"#
+        r#"{"SetupColours":{"colours":[3,null,null,null,null,null,null,0]}}"#
     );
     // The causes and the list as a client reads them.
     let server = |m: &ServerMessage| serde_json::to_string(m).unwrap();
@@ -2223,9 +2313,10 @@ fn a_game_in_setups_json_is_serdes_default_enum_form() {
     assert_eq!(
         server(&ServerMessage::SetupList {
             from: 2,
-            entries: vec![]
+            entries: vec![],
+            last: true
         }),
-        r#"{"SetupList":{"from":2,"entries":[]}}"#
+        r#"{"SetupList":{"from":2,"entries":[],"last":true}}"#
     );
     let state = server(&ServerMessage::SetupState {
         cause: setup::SetupCause::Joined { slot: 1 },

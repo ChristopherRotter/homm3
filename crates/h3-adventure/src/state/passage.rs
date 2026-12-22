@@ -10,7 +10,14 @@
 //! visited from closed to a flight (D-46). Since E08 T125a (increment 13's design note §9) a
 //! `coast` kind's water entrance, the Shipwreck's, has the empty boat's rows: a visit from a stop
 //! node and a flight's pass. Since E08 T142b (increment 15's design note §11.1) the unexplored
-//! row is `ADV-QUIRK-15`'s ([`Fog`]).
+//! row is `ADV-QUIRK-15`'s ([`Fog`]). Since E12 T42 the reachable-tiles query knows the rows of a
+//! free land tile, plain water, rock and an object's blocked tile by itself (`Ground` in
+//! `reach.rs`, once a tile): a change of one of them here is made there too, and the query's
+//! tests compare the two. Since E12 T38 a side may move as if every tile were
+//! explored ([`Side::revealed`]): the original's computer into the fog (ADV-MOV-015). Since E12 T47
+//! a computer's flight passes over the water an object is entered from and a monster's, which this
+//! table closes
+//! ([`AdventureState::over_entrance`], asked after it by the plan of a move alone).
 
 use h3_content::{FLIGHT_READS_HIDDEN, Ruleset};
 use h3_contracts::{HeroId, PlayerId};
@@ -20,6 +27,7 @@ use super::{AdventureState, Meets};
 use crate::command::AdventureCommandError;
 use crate::movement::DIRECTIONS;
 use crate::ruleset::{AdventureRuleset, Passage, Visit};
+use crate::search::goes_past;
 use crate::setup::{Pos, StandError};
 use crate::state::StaticTile;
 
@@ -61,14 +69,37 @@ impl Mode {
 /// A moving hero's player with its team's explored layer (GAM-TEM-002, E10 T3a), resolved once a
 /// search or a move: the passage's and the walking search's tile tests read the layer as they read
 /// the player's before the teams, without the team table at each tile (`bench-check`). Aligned
-/// as one 16-bit word, so that the mover tuple copies it as the player alone before.
+/// as one 16-bit word, so that the mover tuple copies it as the player alone before. Since E12 T38
+/// also the side a move is checked for as if every tile were explored ([`Self::revealed`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(C, align(2))]
 pub(crate) struct Side {
     pub(crate) player: PlayerId,
     /// The index of the team's explored layer: none (`u8::MAX`, or `NO_TEAM` or more) for a
-    /// player past the game's.
+    /// player past the game's, [`Self::EVERY_TILE`] for a side that asks none.
     layer: u8,
+}
+
+impl Side {
+    /// The layer of a side every tile counts as explored for: no team's, so that a read of it
+    /// finds no tile explored and only the unexplored tile's row asks for it.
+    const EVERY_TILE: u8 = super::NO_TEAM - 1;
+
+    /// `player` moving as if every tile were explored: the original's computer into the fog
+    /// (ADV-MOV-015, [`AdventureState::plan_of_a_computer`]), and [`AdventureState::revealed_fits`]'
+    /// check of a step [`Fog::Assumed`] let through against what it reveals.
+    pub(crate) const fn revealed(player: PlayerId) -> Self {
+        Self {
+            player,
+            layer: Self::EVERY_TILE,
+        }
+    }
+
+    /// Whether every tile counts as explored for the side.
+    #[inline]
+    pub(crate) const fn sees_every_tile(self) -> bool {
+        self.layer == Self::EVERY_TILE
+    }
 }
 
 impl AdventureState {
@@ -90,7 +121,8 @@ impl AdventureState {
 
 /// How a flight treats a tile its owner has not explored (`ADV-QUIRK-15`; ADV-MOV-008,
 /// ADV-MOV-009; increment 15's design note §11.1, E08 T142b). A hero that does not fly never
-/// enters one, whatever the setting.
+/// enters one, whatever the setting; a side every tile counts as explored for has none
+/// ([`Side::revealed`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Fog {
     /// `ADV-QUIRK-15` on (`faithful`, the original's `pathfinder_expand` 0x4B2300): the hidden
@@ -101,9 +133,6 @@ pub(crate) enum Fog {
     /// over a blocked tile ([`StaticTile::HIDDEN`]), never a stop; the step off it never reads its
     /// object either. What the hidden tile is decides only `MoveHero`'s walk, once revealed.
     Assumed,
-    /// Every tile as if explored: `MoveHero`'s check of a step [`Self::Assumed`] let through
-    /// against what it reveals.
-    Revealed,
 }
 
 impl Fog {
@@ -151,7 +180,8 @@ impl AdventureState {
     ///
     /// - off the map: rejected; an unexplored tile by `fog` ([`Self::hidden_passage`],
     ///   `ADV-QUIRK-15`, E08 T142b): never but for a flight, which passes over it, its rock
-    ///   refused with [`Fog::Truth`], whatever lies there with [`Fog::Assumed`]; then a step down
+    ///   refused with [`Fog::Truth`], whatever lies there with [`Fog::Assumed`]; as an explored
+    ///   one for a side that asks none ([`Side::revealed`], ADV-MOV-015, E12 T38); then a step down
     ///   onto the visitable tile of an object not visited from above (never): rejected; a step up
     ///   off such a tile is a flight's only (ADV-OBJ-004), its tile then read as below (since F4:
     ///   a stop where the tile allows, 0x4B2693), but off a tile [`Fog::Assumed`] let through,
@@ -184,7 +214,7 @@ impl AdventureState {
     /// class 85 (the Shipwreck), whose water tile a flight passes (0x4B26D6), is the bank kind
     /// marked `coast` since E08 T125a (ADV-STUB-12 lifted).
     // rule: ADV-MOV-007, ADV-MOV-008, ADV-MOV-009, ADV-MOV-010, ADV-OBJ-003, ADV-OBJ-004
-    // rule: ADV-SEA-002, ADV-PIK-018, ADV-OBJ-011
+    // rule: ADV-SEA-002, ADV-PIK-018, ADV-OBJ-011, ADV-MOV-015
     pub(crate) fn passage<'p>(
         &self,
         part: &'p AdventureRuleset,
@@ -198,7 +228,7 @@ impl AdventureState {
         let blocked = |error| AdventureCommandError::Blocked { step, error };
         let tile = *self.map.tile(pos).ok_or(blocked(StandError::Outside))?;
         // `ADV-QUIRK-15` (E08 T142b): out of line, so the explored tiles' path stays as it was.
-        if !self.explored_by(side, pos) && mode != Mode::Fly(Fog::Revealed) {
+        if !self.explored_by(side, pos) && !side.sees_every_tile() {
             return self.hidden_passage(part, (player, mode), pos, tile, step);
         }
         let dy = DIRECTIONS[direction].1;
@@ -433,10 +463,50 @@ impl AdventureState {
         })
     }
 
+    /// What a step onto `pos`, from a node of kind `node`, allows a flight of the original's
+    /// computer that [`Self::passage`] `refused` (ADV-MOV-009, `ADV-QUIRK-92`; E12 T47, asked only
+    /// where [`Self::computer_flies_over_entrances`] lets the player): over water an object is
+    /// visited from that its search goes past ([`goes_past`]: an entered one's, a Derelict Ship's or
+    /// a Cartographer's; from a stop node a monster's, E12 decision 95), a pass, never a stop, the
+    /// tile priced as it stands; D-46 closes it to every other flight. Any other refusal stays (a
+    /// pickup's water, a Whirlpool's, a monster's amid open water), as does every one of a hero
+    /// that does not fly.
+    // rule: ADV-MOV-009
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn over_entrance<'p>(
+        &self,
+        part: &'p AdventureRuleset,
+        (player, mode): (PlayerId, Mode),
+        (node, pos, step): (Node, Pos, usize),
+        refused: AdventureCommandError,
+    ) -> Result<Entry<'p>, AdventureCommandError> {
+        let blocked = AdventureCommandError::Blocked {
+            step,
+            error: StandError::Blocked,
+        };
+        if !mode.flies() || refused != blocked {
+            return Err(refused);
+        }
+        let tile = self.live(pos, self.map.at(pos));
+        let water = matches!(part.passage(tile.terrain), Some(Passage::Water(_)));
+        let entered = (water && tile.visitable)
+            .then(|| self.visit_at(part, player, pos))
+            .flatten()
+            .is_some_and(|visit| goes_past(self, part, &visit, node == Node::Stop));
+        entered
+            .then_some(Entry {
+                tile,
+                stop: None,
+                pass: true,
+            })
+            .ok_or(refused)
+    }
+
     /// Whether a flight's step that the compromise let through, onto or off a tile `player` had
     /// not explored ([`Fog::Assumed`]), may be made as `MoveHero` planned it once revealed
     /// (increment 15's design note §11.1, E08 T142b): the step's passage as if every tile were
-    /// explored ([`Fog::Revealed`]) allows it, as a pass if it planned one (any entry: a flight
+    /// explored ([`Side::revealed`]) allows it, as a pass if it planned one (any entry: a flight
     /// crosses a free tile as it does a stop node), as a stop if it planned one (the only row
     /// that reads a step's source, the step up off an object not visited from above, then gives
     /// a pass alone).
@@ -451,7 +521,7 @@ impl AdventureState {
         (pos, direction, step): (Pos, usize, usize),
         kind: Node,
     ) -> bool {
-        let mover = (self.side(player), mover, Mode::Fly(Fog::Revealed));
+        let mover = (Side::revealed(player), mover, Mode::Fly(Fog::Truth));
         self.passage(part, mover, (from, node), pos, direction, step)
             .is_ok_and(|entry| kind == Node::Pass || entry.stop.is_some())
     }

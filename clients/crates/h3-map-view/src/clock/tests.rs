@@ -5,13 +5,18 @@ use h3_ui::text::pack::Pack;
 
 fn texts() -> Catalogue {
     let json = concat!(
-        r#"{ "map": { "clock": { "system": "<S>:", "seconds_one": "1 second.", "#,
+        r#"{ "map": { "link": { "lost": "Lost.", "back": "Back." }, "clock": { "system": "<S>:", "seconds_one": "1 second.", "#,
         r#""seconds_other": "{{count}} seconds.", "minute": "1 minute.", "#,
         r#""minutes": "{{minutes}} minutes.", "expired": "Out.", "battle-expired": "Gone." }, "#,
         r#""chat": { "line": "{{name}}: {{text}}", "to": "{{name}}: ({{word}}:{{to}}) {{text}}", "#,
         r#""whisper-to": "whisper to", "whispered": "({{word}}) {{text}}", "whisper": "whisper", "#,
         r#""unknown": "???", "turn": "It's {{name}}'s turn.", "pinging": "pinging everyone...", "#,
-        r#""pinging-one": "pinging {{name}}...", "ping": "ping={{ms}}ms", "ping-word": "ping" } } }"#,
+        r#""pinging-one": "pinging {{name}}...", "ping": "ping={{ms}}ms", "ping-word": "ping", "#,
+        r#""left": "{{name}} left.", "host": "You host." }, "link": { "lost": "Lost.", "back": "Back." }, "#,
+        r#""save": { "asked": "{{name}} asks to stop." }, "gone": { "held": "Not now." }, "#,
+        r#""seat": { "away": "{{name}} away, {{minutes}} min.", "waits": "{{name}} away.", "#,
+        r#""back": "{{name}} here." } }, "#,
+        r#""player-colour": { "1": "blue" } }"#,
     );
     Catalogue {
         packs: vec![Pack::from_json("en", json).unwrap()],
@@ -243,7 +248,27 @@ fn a_chat_line_shows_its_sender_and_a_whisper_its_word() {
     assert_eq!(said(Said::Pinging(None)), "<S>:pinging everyone...");
     assert_eq!(said(Said::Pinging(Some(0))), "<S>:pinging Red...");
     assert_eq!(said(Said::Ping(37)), "<S>:ping=37ms");
+    assert_eq!(said(Said::Link(Linked::Lost)), "<S>:Lost.");
+    assert_eq!(said(Said::Link(Linked::Back)), "<S>:Back.");
     assert_eq!(said(Said::Warning(Warning::Minute)), "<S>:1 minute.");
+    // Another player who left, or is away, a grace in whole minutes begun (E24 M8 T8b).
+    assert_eq!(said(Said::Link(Linked::Left(1))), "<S>:Blue left.");
+    assert_eq!(said(Said::Link(Linked::Asked(1))), "<S>:Blue asks to stop.");
+    assert_eq!(said(Said::Link(Linked::Held)), "<S>:Not now.");
+    let away = |grace_ms| {
+        let colour = 1;
+        said(Said::Link(Linked::Away { colour, grace_ms }))
+    };
+    for (ms, minutes) in [(300_000, 5), (240_001, 5), (60_000, 1), (0, 1)] {
+        assert_eq!(
+            away(Some(ms)),
+            alloc::format!("<S>:Blue away, {minutes} min.")
+        );
+    }
+    assert_eq!(away(None), "<S>:Blue away.");
+    assert_eq!(said(Said::Link(Linked::Returned(1))), "<S>:Blue here.");
+    assert_eq!(said(Said::Link(Linked::Hosts)), "<S>:You host.");
+    assert!(Said::Link(Linked::Left(1)).system());
     assert!(player("x").clone() != Said::Turn(0) && !player("x").system());
     assert!(Said::Ping(1).system());
 }
