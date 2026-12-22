@@ -371,6 +371,9 @@ struct Tally {
     work: [f64; 3],
     strays: f64,
     contacts: [[[u32; 2]; BUCKETS]; 2],
+    /// The sea's error against its target (RMG-AIM-012's, 20 % and with islands 50 %) in %, over
+    /// the maps with water.
+    sea_off: Vec<f64>,
     /// The least zone's land and target, in cells, then a whole map's towns, mines and objects.
     least: [f64; 2],
     whole: [f64; 3],
@@ -384,7 +387,16 @@ const UPTO: [[i64; BUCKETS]; 2] = [
 ];
 
 impl Tally {
-    fn add(&mut self, o: &Outcome) {
+    fn add(&mut self, o: &Outcome, water: Water) {
+        let aim = match water {
+            Water::None => 0.0,
+            Water::Islands => 0.5,
+            _ => 0.2,
+        };
+        if aim > 0.0 {
+            self.sea_off
+                .push(100.0 * (1.0 - o.sea.min(aim) / o.sea.max(aim)));
+        }
         self.maps += 1;
         (0..5).for_each(|k| self.rough[k] += o.rough[k]);
         self.strays += o.strays as f64;
@@ -618,7 +630,9 @@ fn main() -> ExitCode {
             ];
             match &outcome {
                 Ok(o) => {
-                    tallies.into_iter().for_each(|t| t.add(o));
+                    tallies
+                        .into_iter()
+                        .for_each(|t| t.add(o, WATERS[case.water].0));
                     strands.entry(v).or_default().push((o.rough[4], *k));
                 }
                 Err(e) => {
@@ -671,15 +685,18 @@ fn main() -> ExitCode {
     }
     println!(
         "\n| borders | rough 4 | rough 8 | corners | thin % | strands % | cells looked at | moved | site pairs | \
-         strays |"
+         strays | sea off % |"
     );
-    println!("|---|{}", "---:|".repeat(9));
+    println!("|---|{}", "---:|".repeat(10));
     for (v, t) in &all {
         let maps = f64::from(t.maps.max(1));
         let [a, b, c, d, e] = t.rough.map(|r| r / maps);
+        let sea = t.sea_off.iter().sum::<f64>() / t.sea_off.len().max(1) as f64;
         let work: Vec<String> = t.work.iter().map(|w| format!("{:.0}", w / maps)).collect();
         let (v, work, strays) = (variant(v), work.join(" | "), t.strays / maps);
-        println!("| {v} | {a:.3} | {b:.3} | {c:.3} | {d:.2} | {e:.2} | {work} | {strays:.2} |");
+        println!(
+            "| {v} | {a:.3} | {b:.3} | {c:.3} | {d:.2} | {e:.2} | {work} | {strays:.2} | {sea:.1} |"
+        );
     }
     println!("\nThe cases with the most strands (their zones' cells in %):");
     for (v, all) in &mut strands {
