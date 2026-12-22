@@ -202,6 +202,38 @@ fn the_sea_is_what_its_target_asks() {
     }
 }
 
+// covers: RMG-ZON-016
+/// The coasts' repair makes no two islands touch. Step 3 draws some that do, and they may stay so: on
+/// these maps it has done it.
+#[test]
+fn no_island_is_made_to_touch_another() {
+    let mut drawn_so = 0;
+    for seed in 0..8 {
+        let kind = (MapSize::Large, false, Water::Islands);
+        let run = repaired("base:faithful", kind, seed, |o| o.work = 0);
+        let zones = &run.after.last().unwrap().zones;
+        // The sides between the lands of two islands.
+        let touching = |cells: &Cells| -> Vec<(usize, usize)> {
+            let side = cells.size().0 as usize;
+            let island = |k: usize| {
+                let c = cells.cells().get(k)?;
+                let zone = usize::from(c.zone_byte());
+                (c.is_land() && zones[zone].terrain != 8).then_some(zone)
+            };
+            let right = |k: usize| (k % side + 1 < side).then_some((k, k + 1));
+            let sides = (0..side * side).flat_map(|k| [right(k), Some((k, k + side))]);
+            let apart =
+                |&(a, b): &(usize, usize)| (island(a).zip(island(b))).is_some_and(|(a, b)| a != b);
+            sides.flatten().filter(apart).collect()
+        };
+        let before = touching(run.before.last().unwrap());
+        let after = touching(&run.after.last().unwrap().cells);
+        assert!(after.iter().all(|pair| before.contains(pair)), "{seed}");
+        drawn_so += before.len();
+    }
+    assert!(drawn_so > 0);
+}
+
 // covers: RMG-ZON-017
 /// More of the connections between the levels have a gate's room than without it asked for.
 #[test]

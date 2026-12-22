@@ -1,9 +1,15 @@
 use alloc::vec;
-use alloc::vec::Vec;
 
 use h3_protocol::wire::game::{AdventureEvent, GameEvent, HeroChange};
 
-use super::{KEYS, Visited, boxes};
+use super::{KEYS, Visited, VisitedTown, boxes};
+
+/// The viewer's own town, its Vortex's flag not told cleared.
+const OWN: VisitedTown = VisitedTown {
+    town: 0,
+    here: true,
+    full: true,
+};
 
 /// The engine's Stables object type in these tests (its id in the rules: `super::stables`).
 const STABLES: u16 = 40;
@@ -61,24 +67,27 @@ fn the_garrison_heroes_boxes_come_before_the_visitors_each_in_branch_order() {
         marked(3, STABLES, true),
     ];
     assert_eq!(
-        boxes(&events, [Some(3), Some(7)], Some(STABLES)),
-        vec![
-            Visited::Vortex,
-            Visited::Stables,
-            Visited::Primary(3),
-            Visited::Stables,
-            Visited::Scholars(1000),
+        boxes(&events, [Some(3), Some(7)], OWN, Some(STABLES)),
+        [
+            vec![Visited::Vortex, Visited::Stables, Visited::Primary(3)],
+            vec![Visited::Stables, Visited::Scholars(1000)],
         ]
+    );
+    // The town's owner not here (R8 (a)): no Vortex's box, the hero's owner's all the same.
+    let away = VisitedTown { here: false, ..OWN };
+    assert_eq!(
+        boxes(&events, [Some(3), None], away, Some(STABLES)),
+        [vec![Visited::Stables, Visited::Primary(3)], vec![]]
     );
     // Rules without the Stables: their marks tell none.
     assert_eq!(
-        boxes(&events, [Some(3), None], None),
-        vec![Visited::Vortex, Visited::Primary(3)]
+        boxes(&events, [Some(3), None], OWN, None),
+        [vec![Visited::Vortex, Visited::Primary(3)], vec![]]
     );
     // The visitor alone, with no garrison hero.
     assert_eq!(
-        boxes(&events, [None, Some(7)], Some(STABLES)),
-        vec![Visited::Stables, Visited::Scholars(1000)]
+        boxes(&events, [None, Some(7)], OWN, Some(STABLES)),
+        [vec![], vec![Visited::Stables, Visited::Scholars(1000)]]
     );
 }
 
@@ -99,8 +108,9 @@ fn other_events_and_other_heroes_tell_no_box() {
             },
         },
     ];
-    assert_eq!(boxes(&events, [Some(3), None], Some(STABLES)), Vec::new());
-    assert_eq!(boxes(&events, [None, None], Some(STABLES)), Vec::new());
+    let none = [vec![], vec![]];
+    assert_eq!(boxes(&events, [Some(3), None], OWN, Some(STABLES)), none);
+    assert_eq!(boxes(&events, [None, None], OWN, Some(STABLES)), none);
 }
 
 #[test]

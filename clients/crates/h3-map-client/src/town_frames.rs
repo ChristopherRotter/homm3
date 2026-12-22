@@ -44,11 +44,11 @@ use h3_map_view::town::sequence::{
 };
 use h3_map_view::town::shown::TownShown;
 use h3_map_view::town::still::Still;
-use h3_map_view::town::visit::Visited;
+use h3_map_view::town::visit::{Visited, VisitedTown};
 use h3_protocol::map::game::{answer, command_to_engine, events, observe};
 use h3_protocol::wire::game::{
-    Answer as WireAnswer, GameAnswer, GameCommand, GameObservation, GameQuery, SkillOffer,
-    TownCommand,
+    Answer as WireAnswer, GameAnswer, GameCommand, GameEvent, GameObservation, GameQuery,
+    SkillOffer, TownCommand,
 };
 use h3_render::Bugs;
 use h3_ui::stats::{Memory, Steps};
@@ -227,8 +227,8 @@ struct Entry {
     visit: Vec<VisitEntry>,
     /// The visit's boxes and level-ups a build from the hall shows (E24 M7 T7c1, design-m7
     /// §7.59), as `visit` writes them: the recording's (the replay's engine game holds no
-    /// garrison hero, the harness's write). With `--engine` the replay gives no build's visit
-    /// (its gap, `MCL-STUB-207`): play's (since T7c2, §7.60) is compared with no recording.
+    /// garrison hero without `--engine`). With `--engine` play's, from the build's events (E24
+    /// M7's leftovers, §7.83, `MCL-STUB-207` lifted).
     #[serde(default)]
     build_visit: Vec<VisitEntry>,
     /// The heroes' moves the original refused (E24 M7 T3b, design §7.22): in play the engine's
@@ -242,6 +242,11 @@ struct Entry {
     /// searched from the fort's recorded draws; the start's draws are the original's own).
     #[serde(default)]
     generator: u32,
+    /// The engine game's seed with `--engine` (E24 M7's leftovers, design-m7 §7.83): one whose
+    /// heroes' level seeds give the recorded level-ups' draws (searched, as `generator` is; the
+    /// original's new game's draws are its own); none: every situation's
+    /// ([`crate::creature::SEED`]).
+    engine_seed: Option<u64>,
 }
 
 /// A heroes' move refused as `sequences.toml` writes it: the click's millisecond and its box's
@@ -451,16 +456,19 @@ struct Engine {
 
 impl Engine {
     /// The game of the situation `path` begun, the `kept` facts written into its setup first
-    /// (E24 M7 T6d3, [`heroes::kept_setup`]), and Red's `Open` played.
+    /// (E24 M7 T6d3, [`heroes::kept_setup`]), the garrison heroes of `staged` and their visitors
+    /// brought into their towns by Red's own commands (E24 M7's leftovers, design-m7 §7.83; none
+    /// without `--engine`; `seed` the game's), and Red's `Open` played: unless the opened town's visitor's walk in is
+    /// the opening's visit ([`heroes::Staged::visits`]: a hero's entry sends no `Open`).
     fn begin(
         options: &Options,
-        (path, kept): (&Path, &KeptSetup<'_>),
+        (path, kept, staged, seed): (&Path, &KeptSetup<'_>, &[heroes::Staged], u64),
         place: usize,
         given: (&AdventureLayout, &ViewArt, &Catalogue),
         battle: &h3_view::tables::Tables,
     ) -> Result<Self, String> {
         let install = (options.install.as_path(), options.packs.as_path());
-        let begun = crate::creature::begin_with(path, install, 0, kept)?;
+        let begun = crate::creature::begin_with(path, install, (0, seed), kept)?;
         let raw = h3_map::read(&begun.bytes, &Limits::default()).map_err(|e| e.to_string())?;
         let map = MapArt::from_raw(&raw).map_err(|e| e.to_string())?;
         let town = (load_table(&options.map)?, load_town_layout(&options.map)?);
@@ -471,30 +479,37 @@ impl Engine {
             place,
             visiting: town_play::levels::Visiting::default(),
         };
+        let mut entered = None;
+        for town in staged {
+            let id = engine.town_at(town.town)?;
+            let mut told = Vec::new();
+            for command in town.commands(&engine.view(), id) {
+                let events = (engine.played(command)?)
+                    .map_err(|why| format!("a staged hero's move refused: {why}"))?;
+                told.extend(events);
+            }
+            if town.visits {
+                entered = Some((id, told));
+            }
+        }
+        // The view as the opening finds it (the heroes staged).
+        engine.begun.view = engine.view();
         let sources = engine.sources(given, battle);
         let opened = TownOpened::Listed(place);
         let id = town_play::opened_town(&engine.begun.view, opened, &sources)
             .ok_or("no town of Red's at the opening's place")?;
-        let command = command_to_engine(GameCommand::Town {
-            command: TownCommand::Open { town: id },
-        })
-        .map_err(|e| format!("{e:?}"))?;
-        let mut told = Vec::new();
-        let begun = &mut engine.begun;
-        h3_game::apply(
-            &mut begun.state,
-            &begun.rules,
-            Actor::Player(RED),
-            command,
-            &mut told,
-        )
-        .map_err(|e| format!("the opening refused: {e:?}"))?;
+        let events = match entered.filter(|(town, _)| *town == id) {
+            Some((_, events)) => events,
+            None => (engine.played(GameCommand::Town {
+                command: TownCommand::Open { town: id },
+            })?)
+            .map_err(|why| format!("the opening refused: {why}"))?,
+        };
         let facts = engine.facts(given, battle)?;
-        let events = events(&told, Viewer::Player(RED));
         let view = engine.view();
         engine.visiting = town_play::levels::visiting(
             &events,
-            facts.heroes,
+            (facts.heroes, VisitedTown::of(&view, id, &[0])),
             (Some(&view), &engine.begun.rules),
             given.2,
         );
@@ -505,21 +520,10 @@ impl Engine {
     /// visit's level-up over the town screen with `--engine`): the hero's next level-ups the
     /// answer's events tell (`town_play::levels::levels_of`).
     fn answer_level(&mut self, offer: SkillOffer, hero: u16) -> Result<Vec<Level>, String> {
-        let command = command_to_engine(GameCommand::Answer {
+        let events = (self.played(GameCommand::Answer {
             answer: WireAnswer::LevelUp { offer },
-        })
-        .map_err(|e| format!("{e:?}"))?;
-        let mut told = Vec::new();
-        let begun = &mut self.begun;
-        h3_game::apply(
-            &mut begun.state,
-            &begun.rules,
-            Actor::Player(RED),
-            command,
-            &mut told,
-        )
-        .map_err(|e| format!("the level-up's answer refused: {e:?}"))?;
-        let events = events(&told, Viewer::Player(RED));
+        })?)
+        .map_err(|why| format!("the level-up's answer refused: {why}"))?;
         let view = self.view();
         Ok(town_play::levels::levels_of(
             &events,
@@ -731,18 +735,26 @@ impl Engine {
 
     /// `command` played as Red's: the engine's refusal (its error's name), none when taken.
     fn apply(&mut self, command: GameCommand) -> Result<Option<String>, String> {
+        Ok(self.played(command)?.err())
+    }
+
+    /// `command` played as Red's: the events Red was told, or the engine's refusal (its error's
+    /// name).
+    fn played(&mut self, command: GameCommand) -> Result<Result<Vec<GameEvent>, String>, String> {
         let command = command_to_engine(command).map_err(|e| format!("{e:?}"))?;
         let begun = &mut self.begun;
         let mut told = Vec::new();
-        Ok(h3_game::apply(
+        let taken = h3_game::apply(
             &mut begun.state,
             &begun.rules,
             Actor::Player(RED),
             command,
             &mut told,
-        )
-        .err()
-        .map(|e| format!("{e:?}")))
+        );
+        Ok(match taken {
+            Ok(_) => Ok(events(&told, Viewer::Player(RED))),
+            Err(why) => Err(format!("{why:?}")),
+        })
     }
 }
 
@@ -806,7 +818,13 @@ fn differing(ours: &TownShown, kept: &TownShown, opening: bool) -> Vec<&'static 
         let top = if opening { facts.list.top } else { 0 };
         panel::Facts {
             status: "",
-            list: panel::List { top, ..facts.list },
+            // The town's own place (E24 M7 T6e4: a kept part's list's is the screen's after a
+            // Castle Gate's jump).
+            list: panel::List {
+                top,
+                place: shown.place,
+                ..facts.list
+            },
             ..facts
         }
     }
@@ -897,9 +915,32 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
         h3_battle_client::assets::ALL,
     )?;
     let names = hero_names(&situation, &texts);
-    let name_of = |hero: i32| u8::try_from(hero).ok().and_then(|h| names.get(&h).cloned());
+    // A hero not the situation's (a tavern's hire) by its type's name.
+    let name_of = |hero: i32| {
+        let ty = u8::try_from(hero).ok()?;
+        let own = names.get(&ty).cloned();
+        Some(own.unwrap_or_else(|| texts.text(&hero_key(ty), &Args::new())))
+    };
     // Each kept town (E24 M7 T2c3: a switch's new town by its place in Red's list), as the screen
     // shows it (E24 M7 T3a: the facts play takes from the engine's view the same way).
+    // The place in Red's list of each kept part's town: the list's own, but after a Castle Gate's
+    // jump (another town under the same place of the list's, E24 M7 T6e4: the list keeps the town
+    // left) the town's by the game's index, the situation's order there.
+    let mut places: Vec<Option<usize>> = Vec::new();
+    for (n, still) in stills.iter().enumerate() {
+        let listed = usize::try_from(still.place).ok();
+        let before = n
+            .checked_sub(1)
+            .and_then(|p| stills.get(p).zip(places.last()));
+        places.push(match before {
+            Some((last, _)) if last.place == still.place && last.town != still.town => still
+                .town
+                .and_then(|i| situation.towns.get(i))
+                .and_then(|spec| red.iter().position(|t| t.at == spec.at)),
+            Some((last, place)) if last.place == still.place => *place,
+            _ => listed,
+        });
+    }
     let kept = stills
         .iter()
         .enumerate()
@@ -907,8 +948,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             let spec = if n == 0 {
                 town_spec
             } else {
-                usize::try_from(still.place)
-                    .ok()
+                places[n]
                     .and_then(|place| red.get(place).copied())
                     .ok_or_else(|| format!("live part {}: its town is not Red's", n + 1))?
             };
@@ -916,12 +956,16 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 TownCreatures::of(&rules, &battle_tables, still.faction).unwrap_or_default();
             let panel = still.panel(spec, &red, &tables.map)?;
             let quick = still.quick_view(&panel, quick::silo(&rules, still.faction));
-            Ok(still.shown(
+            let shown = still.shown(
                 panel,
                 (still.growths(&rules), quick),
                 creatures,
                 [name_of(still.garrison_hero), name_of(still.visitor)],
-            ))
+            );
+            Ok(TownShown {
+                place: places[n],
+                ..shown
+            })
         })
         .collect::<Result<Vec<TownShown>, String>>()?;
     // With `--engine` (E24 M7 T3a2) play's facts in place of each kept town's, what differs told;
@@ -929,11 +973,30 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
     // town and each move's facts from the engine's view at the input.
     writes::create_dir_all(&options.out).map_err(|e| format!("{}: {e}", options.out.display()))?;
     let given = (&layout, &tables.map, &texts);
+    let first = stills.first().ok_or("no live part kept")?;
+    // The facts the harness wrote into the original's game, kept, for the engine's game a
+    // window's ask begins (E24 M7 T6d3: the bars' heroes' armies, the experience of the heroes
+    // whose screens show); with `--engine` where the situation puts a hero into a garrison alone
+    // (E24 M7's leftovers, design-m7 §7.83), with the heroes' places.
+    let experience = heroes::kept_experience(&timeline);
+    let kept_facts = |setup: &mut GameSetup, keys: &[String]| {
+        heroes::kept_setup(setup, keys, (first, &battle_tables, &experience));
+    };
+    let staged = heroes::staged(&situation);
+    let engine_seed = entry.engine_seed.unwrap_or(crate::creature::SEED);
     let mut engine = if options.engine {
         let place = kept.first().and_then(|k| k.place).unwrap_or(0);
+        let written = |setup: &mut GameSetup, keys: &[String]| {
+            if !staged.is_empty() {
+                kept_facts(setup, keys);
+            }
+            for town in &staged {
+                town.place(setup);
+            }
+        };
         Some(Engine::begin(
             options,
-            (&situation_path, &|_, _| {}),
+            (&situation_path, &written, &staged, engine_seed),
             place,
             given,
             &battle_tables,
@@ -975,7 +1038,6 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
         }
         None => kept[0].clone(),
     };
-    let first = stills.first().ok_or("no live part kept")?;
     // The treasury and the date the resource bars show (since E24 M7 T8, R4-3): with `--engine`
     // the view's as play's (`town_play::kingdom_bar`, its `Facts::of`'s bars), else the kept live
     // part's.
@@ -1155,13 +1217,9 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
     let mut creature: Option<(Steps, u32)> = None;
     // What a closed window left on the screen and the frames' deadline it stays to (E24 M7 T6d3).
     let mut remains: Option<(Vec<Draw>, u32)> = None;
-    // The facts the harness wrote into the original's game, kept, for the engine's game a
-    // window's ask begins (E24 M7 T6d3: the bars' heroes' armies, the experience of the heroes
-    // whose screens show).
-    let experience = heroes::kept_experience(&timeline);
-    let kept_facts = |setup: &mut GameSetup, keys: &[String]| {
-        heroes::kept_setup(setup, keys, (first, &battle_tables, &experience));
-    };
+    // What the Castle Gate's list left on the screen at its OK, until the screen took this many
+    // facts (E24 M7 T6e4: the new town's load).
+    let mut gate_left: Option<(Vec<Draw>, usize)> = None;
     // The portrait's hero screen over the screen (E24 M7 T6d3) and the one laid out for the click
     // that asked it.
     let hero_fixed = heroes::Fixed {
@@ -1187,6 +1245,10 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
     let manifest = std::cell::OnceCell::new();
     let mut tavern: Option<Tavern<'_>> = None;
     let mut pending_tavern: Option<Tavern<'_>> = None;
+    // The market's window over the screen (E24 M7 T6e3), and the one laid out for the click that
+    // asked it.
+    let mut market: Option<market::Shown<'_>> = None;
+    let mut pending_market: Option<market::Shown<'_>> = None;
     for t in 1..=ms {
         let here: Vec<Timed> = inputs.iter().filter(|i| i.at == t).copied().collect();
         // A hire over the screen takes the millisecond's inputs, the screen the mouse's point and
@@ -1332,6 +1394,45 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             } else if changed {
                 screen.window_changed(t);
             }
+        } else if let Some(open) = market.as_mut() {
+            // The market's window (E24 M7 T6e3) takes the millisecond's inputs, the screen the
+            // mouse's point; its answers the engine game's; at its close the resource bar from the
+            // engine's treasury and, after a sale of the visitor's army, the facts after it (the
+            // next kept part's, with `--engine` play's).
+            screen.play(&here, t).map_err(|e| e.to_string())?;
+            let engine = engine.as_mut().ok_or("a market without the engine")?;
+            if let market::Did::Closed { sent, army } =
+                open.step(engine, (&here, t), &mut screen, notes)
+            {
+                let before = open.before;
+                market = None;
+                if sent {
+                    let paid = charged(treasury_now, (before, engine.treasury()))?;
+                    treasury_now = Some(paid);
+                    let shown_bar = panels::resource_bar_of(
+                        &layout,
+                        0,
+                        Some(&paid),
+                        date,
+                        &texts,
+                        Bugs::Original,
+                    );
+                    bar_draws = layout
+                        .resource_bar
+                        .draws(&shown_bar, &layout.player_palette);
+                }
+                let took = if options.engine { sent } else { army };
+                if took && options.engine {
+                    let after = engine.facts(given, &battle_tables)?;
+                    let mut ours = played(&after, Some(engine.place), shown.len(), notes)?;
+                    ours.keep_panel(shown.last().ok_or("no facts shown")?);
+                    let music = kit.music(ours.faction).to_owned();
+                    let link = chain.push((ours, music));
+                    shown.push(&link.item.0);
+                    screen.give(town_of(&mut kit, &link.item, &towns)?);
+                }
+                screen.window_closed(t, took).map_err(|e| e.to_string())?;
+            }
         } else if let Some((open, before)) = university.as_mut() {
             // The Magic University's dialog (E24 M7 T6e1) takes the millisecond's inputs, the
             // screen the mouse's point; its answers the engine game's; what shows topmost told
@@ -1445,84 +1546,31 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 let Some(window) = over.as_mut() else {
                     break;
                 };
-                let took =
-                    match town_play::drive(window, &mut screen, &mut memory, (t, timed.input)) {
-                        town_play::Driven::Shows => continue,
-                        town_play::Driven::Closed => false,
-                        town_play::Driven::Command(command) => {
-                            let engine = engine.as_mut().ok_or("a window without the engine")?;
-                            let before = engine.treasury();
-                            let upgrade = matches!(
-                                command,
-                                GameCommand::Town {
-                                    command: TownCommand::Upgrade { .. }
-                                }
-                            );
-                            let boat = matches!(
-                                command,
-                                GameCommand::Town {
-                                    command: TownCommand::BuildBoat { .. }
-                                }
-                            );
-                            let refused = engine.apply(command)?;
-                            // The Shipyard's Build (E24 M7 T6e1): the ship's show over the facts
-                            // after it (play's, the panel as the load drew it; without `--engine`
-                            // the bars as before, a build's), its price on the resource bar at
-                            // the show's end; refused, closed as by Cancel.
-                            if boat {
-                                if let Some(why) = refused {
-                                    notes.push(format!(
-                                        "at {t} ms the engine refused the boat: {why}"
-                                    ));
-                                    false
-                                } else {
-                                    let paid = charged(treasury_now, (before, engine.treasury()))?;
-                                    treasury_now = Some(paid);
-                                    bar_after_show = Some(paid);
-                                    let after = engine.facts(given, &battle_tables)?;
-                                    let mut ours =
-                                        played(&after, Some(engine.place), shown.len(), notes)?;
-                                    let before = shown.last().ok_or("no facts shown")?;
-                                    ours.keep_panel(before);
-                                    if !options.engine {
-                                        ours.keep_bars(before);
-                                    }
-                                    let music = kit.music(ours.faction).to_owned();
-                                    let link = chain.push((ours, music));
-                                    shown.push(&link.item.0);
-                                    screen.give(town_of(&mut kit, &link.item, &towns)?);
-                                    true
-                                }
-                            } else {
-                                // The Upgrade's price paid on the treasury shown, the resource bar
-                                // drawn again (E24 M7 T6d3: `resource_bar_redraw` before the click's
-                                // end, 0x5F4DFB's caller).
-                                if upgrade {
-                                    if let Some(why) = &refused {
-                                        notes.push(format!(
-                                            "at {t} ms the engine refused the upgrade: {why}"
-                                        ));
-                                    }
-                                    let paid = charged(treasury_now, (before, engine.treasury()))?;
-                                    treasury_now = Some(paid);
-                                    let shown_bar = panels::resource_bar_of(
-                                        &layout,
-                                        0,
-                                        Some(&paid),
-                                        date,
-                                        &texts,
-                                        Bugs::Original,
-                                    );
-                                    bar_draws = layout
-                                        .resource_bar
-                                        .draws(&shown_bar, &layout.player_palette);
+                let took = match town_play::drive(
+                    window,
+                    &mut screen,
+                    (&mut memory, &kit),
+                    (0, Bugs::Original),
+                    (t, timed.input),
+                )? {
+                    town_play::Driven::Shows => continue,
+                    town_play::Driven::Closed => false,
+                    // The Castle Gate's OK (E24 M7 T6e4): the engine's jump, the arrival's
+                    // boxes its events', the facts after it play's (`--engine`), else the kept
+                    // live part's.
+                    town_play::Driven::Command(
+                        command @ GameCommand::Town {
+                            command: TownCommand::CastleGate { target, .. },
+                        },
+                    ) => {
+                        let engine = engine.as_mut().ok_or("a window without the engine")?;
+                        match engine.jump(command, target, given, &battle_tables)? {
+                            Ok(visiting) => {
+                                if let town_play::Over::Gate(gate) = &*window {
+                                    let left = gate.left(&layout.player_palette);
+                                    gate_left = Some((left, screen.taken() + 1));
                                 }
                                 if options.engine {
-                                    if let Some(why) = refused {
-                                        notes.push(format!(
-                                            "at {t} ms the engine refused the window's: {why}"
-                                        ));
-                                    }
                                     let after = engine.facts(given, &battle_tables)?;
                                     let ours =
                                         played(&after, Some(engine.place), shown.len(), notes)?;
@@ -1531,10 +1579,100 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                                     shown.push(&link.item.0);
                                     screen.give(town_of(&mut kit, &link.item, &towns)?);
                                 }
+                                notes.push(format!("the arrival's boxes {:?}", visiting.boxes));
+                                engine_ups.extend(visiting.levels);
+                                screen.visit(visiting.steps);
                                 true
                             }
+                            Err(why) => {
+                                notes.push(format!("at {t} ms the engine refused it: {why}"));
+                                false
+                            }
                         }
-                    };
+                    }
+                    town_play::Driven::Command(command) => {
+                        let engine = engine.as_mut().ok_or("a window without the engine")?;
+                        let before = engine.treasury();
+                        let upgrade = matches!(
+                            command,
+                            GameCommand::Town {
+                                command: TownCommand::Upgrade { .. }
+                            }
+                        );
+                        let boat = matches!(
+                            command,
+                            GameCommand::Town {
+                                command: TownCommand::BuildBoat { .. }
+                            }
+                        );
+                        let refused = engine.apply(command)?;
+                        // The Shipyard's Build (E24 M7 T6e1): the ship's show over the facts
+                        // after it (play's, the panel as the load drew it; without `--engine`
+                        // the bars as before, a build's), its price on the resource bar at
+                        // the show's end; refused, closed as by Cancel.
+                        if boat {
+                            if let Some(why) = refused {
+                                notes.push(format!("at {t} ms the engine refused the boat: {why}"));
+                                false
+                            } else {
+                                let paid = charged(treasury_now, (before, engine.treasury()))?;
+                                treasury_now = Some(paid);
+                                bar_after_show = Some(paid);
+                                let after = engine.facts(given, &battle_tables)?;
+                                let mut ours =
+                                    played(&after, Some(engine.place), shown.len(), notes)?;
+                                let before = shown.last().ok_or("no facts shown")?;
+                                ours.keep_panel(before);
+                                if !options.engine {
+                                    ours.keep_bars(before);
+                                }
+                                let music = kit.music(ours.faction).to_owned();
+                                let link = chain.push((ours, music));
+                                shown.push(&link.item.0);
+                                screen.give(town_of(&mut kit, &link.item, &towns)?);
+                                true
+                            }
+                        } else {
+                            // The Upgrade's price paid on the treasury shown, the resource bar
+                            // drawn again (E24 M7 T6d3: `resource_bar_redraw` before the click's
+                            // end, 0x5F4DFB's caller).
+                            if upgrade {
+                                if let Some(why) = &refused {
+                                    notes.push(format!(
+                                        "at {t} ms the engine refused the upgrade: {why}"
+                                    ));
+                                }
+                                let paid = charged(treasury_now, (before, engine.treasury()))?;
+                                treasury_now = Some(paid);
+                                let shown_bar = panels::resource_bar_of(
+                                    &layout,
+                                    0,
+                                    Some(&paid),
+                                    date,
+                                    &texts,
+                                    Bugs::Original,
+                                );
+                                bar_draws = layout
+                                    .resource_bar
+                                    .draws(&shown_bar, &layout.player_palette);
+                            }
+                            if options.engine {
+                                if let Some(why) = refused {
+                                    notes.push(format!(
+                                        "at {t} ms the engine refused the window's: {why}"
+                                    ));
+                                }
+                                let after = engine.facts(given, &battle_tables)?;
+                                let ours = played(&after, Some(engine.place), shown.len(), notes)?;
+                                let music = kit.music(ours.faction).to_owned();
+                                let link = chain.push((ours, music));
+                                shown.push(&link.item.0);
+                                screen.give(town_of(&mut kit, &link.item, &towns)?);
+                            }
+                            true
+                        }
+                    }
+                };
                 // A disabled Upgrade left on the screen at the close (E24 M7 T6d3) until the
                 // town's next frame step, none where the close runs one.
                 let left = over
@@ -1572,6 +1710,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     if let Some(why) = engine.switch(place, given, &battle_tables)? {
                         notes.push(format!("the switch to place {place} refused: {why}"));
                     }
+                    engine.place = place;
                     let facts = engine.facts(given, &battle_tables)?;
                     let ours = played(&facts, Some(place), shown.len(), notes)?;
                     let music = kit.music(ours.faction).to_owned();
@@ -1586,7 +1725,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     let place = kept.first().and_then(|k| k.place).unwrap_or(0);
                     engine = Some(Engine::begin(
                         options,
-                        (&situation_path, &kept_facts),
+                        (&situation_path, &kept_facts, &[], crate::creature::SEED),
                         place,
                         given,
                         &battle_tables,
@@ -1648,6 +1787,11 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                         screen.give_window(Given::Smith(facts));
                         continue;
                     }
+                    // The Castle Gate's town list (E24 M7 T6e4): play's on Red's view.
+                    Ask::Gate => {
+                        pending = Some(Some(engine.gate(given, &battle_tables)?));
+                        continue;
+                    }
                     Ask::Transformer(_) => {
                         let facts = engine.transformer(&battle_tables)?;
                         screen.give_window(Given::Transformer(facts));
@@ -1658,7 +1802,8 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     Ask::Shipyard => {
                         let treasury = treasury_now.ok_or("no treasury kept")?;
                         let town = engine.town_at(entry.town)?;
-                        let laid = (&treasury, false);
+                        let price = h3_map_view::shipyard::town_price(&engine.begun.rules);
+                        let laid = (&treasury, price, false);
                         pending = Some(Some(town_play::shipyard(
                             &mut kit,
                             (faction, town),
@@ -1757,10 +1902,13 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 if let Ask::Build(building) = ask {
                     let command = engine.build(entry.town, building)?;
                     let before = engine.treasury();
-                    if let Some(why) = engine.apply(command)? {
-                        notes.push(format!("at {t} ms the engine refused the build: {why}"));
-                        continue;
-                    }
+                    let events = match engine.played(command)? {
+                        Ok(events) => events,
+                        Err(why) => {
+                            notes.push(format!("at {t} ms the engine refused the build: {why}"));
+                            continue;
+                        }
+                    };
                     let paid = charged(treasury_now, (before, engine.treasury()))?;
                     treasury_now = Some(paid);
                     let paid_shown = panels::resource_bar_of(
@@ -1791,13 +1939,26 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     screen.give(town_of(&mut kit, &link.item, &towns)?);
                     // The build's visit (E24 M7 T7c1, design-m7 §7.59): the recording's boxes and
                     // level-ups (its offers the kept dialogs'), as the opening's. With `--engine`
-                    // none, the replay's gap: its engine game holds the garrison hero on the map
-                    // (the harness's write), so play's `levels::visiting` on the build's events
-                    // would give the visitor's alone; the sequences stop at the first box's key.
-                    // stub: MCL-STUB-207 (the replay's build's visit with `--engine`)
+                    // play's (E24 M7's leftovers, §7.83; `Hosted::build`): the build's events'
+                    // for the town's heroes in the view after it.
                     if !options.engine {
                         screen.build_visit(visit_steps(&entry.build_visit, &mut ups, &texts)?);
+                        continue;
                     }
+                    let view = engine.view();
+                    let heroes = town_play::Bars::of(&view, &after, engine.place)
+                        .map_or([None, None], |bars| bars.heroes);
+                    let rules = &engine.begun.rules;
+                    let visited = (heroes, VisitedTown::of(&view, id, &[0]));
+                    let visiting =
+                        town_play::levels::visiting(&events, visited, (Some(&view), rules), &texts);
+                    notes.push(format!("play's build's boxes {:?}", visiting.boxes));
+                    if !visiting.levels.is_empty() {
+                        let levels = visiting.levels.len();
+                        notes.push(format!("play's build's level-ups {levels}"));
+                    }
+                    engine_ups.extend(visiting.levels);
+                    screen.build_visit(visiting.steps);
                     continue;
                 }
                 let view = engine.view();
@@ -1842,6 +2003,28 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     }
                     opened.ask(engine, u64::from(t))?;
                     pending_tavern = Some(opened);
+                    continue;
+                }
+                // The market's window (E24 M7 T6e3): the engine's `Market` of the town, play's
+                // window of its decision on the screen the building opens.
+                if let Ask::Market(first) = ask {
+                    let manifest = manifest.get_or_init(|| engine.begun.manifest.clone());
+                    let fixed = crate::market_play::Fixed {
+                        layout: &layout,
+                        archives: &archives,
+                        tables: &battle_tables,
+                        art: &tables.map,
+                        manifest,
+                        catalogue: &texts,
+                        player: 0,
+                        bugs: Bugs::Original,
+                    };
+                    let town = (bars.town, faction, bars.heroes[1]);
+                    let mut opened = market::Shown::open(engine, town, first, fixed)?;
+                    if let Input::Click(point) | Input::Press(point) = timed.input {
+                        opened.pointed(point);
+                    }
+                    pending_market = Some(opened);
                     continue;
                 }
                 // The Magic University (E24 M7 T6e1): the engine's `University` for the bar's
@@ -2004,6 +2187,11 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     Some(opened) => tavern = Some(opened),
                     None => screen.window_closed(t, false).map_err(|e| e.to_string())?,
                 }
+            } else if screen.window() == Some(Window::Market) && market.is_none() {
+                match pending_market.take() {
+                    Some(opened) => market = Some(opened),
+                    None => screen.window_closed(t, false).map_err(|e| e.to_string())?,
+                }
             } else if screen.window() == Some(Window::University) && university.is_none() {
                 match pending_university.take() {
                     Some(opened) => university = Some(opened),
@@ -2019,6 +2207,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 && hire.is_none()
                 && university.is_none()
                 && tavern.is_none()
+                && market.is_none()
             {
                 match pending.take().flatten() {
                     Some(mut window) => {
@@ -2046,6 +2235,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
         let k = *shown
             .get(screen.taken())
             .ok_or("the screen took more facts than were given")?;
+        gate_left.take_if(|(_, at)| screen.taken() >= *at);
         // The remnant gone at the town's frame step (its view drawn again).
         if remains
             .as_ref()
@@ -2064,13 +2254,17 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             (None, None, None, Some(up)) => {
                 up.draws(&layout.player_palette, &layout.message.font_palette)
             }
+            (None, None, None, None) if gate_left.is_some() => gate_left
+                .as_ref()
+                .map(|(d, _)| d.clone())
+                .unwrap_or_default(),
             (None, None, None, None) => {
                 remains.as_ref().map(|(d, _)| d.clone()).unwrap_or_default()
             }
         };
         // The hall over the screen (E24 M7 T4c2), the fort's window or the guild (T5c2), else the
         // town screen.
-        let mut pixels = match kit.compose_hall(&screen, &kingdom, &mut last)? {
+        let mut pixels = match kit.compose_hall(&screen, (k, &kingdom), &mut last)? {
             Some(pixels) => pixels,
             None => match kit.compose_window(&screen, (k, &kingdom, &window), &mut last)? {
                 Some(pixels) => pixels,
@@ -2083,10 +2277,16 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
         if let Some(open) = tavern.as_mut() {
             open.draw(&mut pixels)?;
         }
+        // The market's window (E24 M7 T6e3).
+        if let Some(open) = market.as_mut() {
+            open.draw(&mut pixels)?;
+        }
         // None under the University's held popup (E24 M7 T6e1: a held box hides the mouse), nor
         // under the tavern's held hero screen or its guild's held boxes (E24 M7 T6e2).
         let held = (university.as_ref()).is_some_and(|(open, _)| open.hides_cursor())
-            || tavern.as_ref().is_some_and(Tavern::hides_cursor);
+            || tavern.as_ref().is_some_and(Tavern::hides_cursor)
+            || market.as_ref().is_some_and(market::Shown::hides_cursor)
+            || over.as_ref().is_some_and(town_play::Over::describes);
         if let Some((cursor, [cx, cy])) = kit.cursor(&screen).filter(|_| !held) {
             let [cx, cy] = at.unwrap_or([cx, cy]);
             cursor.draw(&mut pixels, cx, cy);
@@ -2150,8 +2350,10 @@ fn university_inputs(input: Input) -> Vec<crate::dialogs::Input> {
     }
 }
 
+mod gate;
 mod heroes;
 mod levels;
+mod market;
 mod windows;
 
 #[cfg(test)]

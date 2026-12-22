@@ -2606,12 +2606,16 @@ fn step_1s_divisions_by_zero_are_refused() {
     // Zone 0's placement drew, zone 1's did not.
     assert_eq!(log.draws.last().unwrap().0, SITE_ZONE_POSITION);
     assert_eq!(log.steps, [0]);
-    let none = one_template(&[
-        zone_row(1, "human_start", -1, 1, "000000000", "00000000"),
-        zone_row(2, "computer_start", -1, 2, "000000000", "00000000"),
-    ]);
+    // No pack may say so.
+    let (core, _) = lone("lone:on", &wide);
+    let mut none = parse_rmg(&h3_pack::parse_pack(LONE_CORE).unwrap().manifest, &wide).unwrap();
+    for zone in &mut none.templates[0].zones {
+        zone.base_size = -1;
+    }
+    let none = RmgRuleset::compile(&core, &[none]).unwrap();
+    let none = (core, none);
     for seed in 0..8 {
-        let (map, log) = run(&lone("lone:on", &none), &s, seed);
+        let (map, log) = run(&none, &s, seed);
         assert_eq!(map, Err(GenerateError::LayoutSpan));
         // Three passes over two zones, then nothing.
         let placements = log

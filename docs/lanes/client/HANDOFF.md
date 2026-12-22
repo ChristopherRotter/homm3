@@ -17,10 +17,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `docs/epics/E32-graphics-options.md`), which can start at any time; E29 (refined 2026-11-30) after
   E24. **E22 M4, the player's package, is built**, in the release too (2026-12-22, `E22-log.md`;
   `clients/README.md`, "The player's program, its folders and its package"): the user's Windows machine
-  (T6) is open. **The first public release waits until `h3-client` can join a server** (`CLT-STUB-6`: the
-  map-client lane's T7c to T7e or your E28; the user, SRV-Q47) and for the project's name (Q2), which the
-  links' scheme and the player's folder then take (CLT-Q190). Merged with #1771, with the server lane's
-  E22 (its HANDOFF); a pull request that changes `packaging/` waits for the user's approval (SRV-Q44). E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
+  (T6) is open. **The first public release waits for `h3-client` on a server** (SRV-Q47: New Game's TCP/IP
+  joins one since 53e2e8ebc, the user's hand test open; Online, accounts and ranked play are your E28's) and
+  for the project's name (Q2), which the links' scheme and the player's folder then take (CLT-Q190). Merged
+  with #1771 and #1787, with the server lane's E22 (its HANDOFF); a pull request that changes `packaging/` waits for the user's approval (SRV-Q44). E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
   the closure", the queue's inbox). Workspace `clients/` (`clients/README.md`), gates
   `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`), ADR-0024; the harness
   `clients/capture/README.md`.
@@ -41,7 +41,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 ## Autonomy contract (agreed by the user, 2026-10-12)
 
 - **Agent decides, marked provisional:** the inner structure of the client crates, names, test layout, CLI flags, caching, debug output; asset fixes whose source is a code reading or a reference frame (each an entry with its id). Mark it `provisional` (code comment or epic log).
-- **Queue for the milestone review:** choices with a lasting cost that stay inside the lane: a light dependency (`png`, an MP3 decoder), the asset tables' and layouts' formats, a visual deviation from the original without a reference. List them in the epic's review list and go on.
+- **Queue for the milestone review:** choices with a lasting cost that stay inside the lane: a light dependency (`png`, an MP3 decoder), the asset tables' and layouts' formats, what the original shows where neither a recording nor its code can tell (a **known** difference never: it is built, or a stub, or an open question; `docs/08-work-process.md`, "Faithful to the original"). List them in the epic's review list and go on.
 - **Ask as an open question** (the user, 2026-10-22): every oddity of the original a reading or a recording finds becomes a `CLT-Q<n>` in the same task (copy, fix with the original's for the comparisons only, or an option; a recommendation); build it as the original's meanwhile.
 - **Stop the line:** a change to an engine crate or another lane's paths (CLT-Q1 was one), shared paths (CI, `lanes.toml`: a `shared/` PR), heavy dependencies (the window/audio library, a GPU stack, a UI framework, a video codec), licence questions (reading MMArchive's, homm3-unpacker's or DDrawCompat's code included), committing anything taken from the original beyond identifiers and numbers (ADR-0009), anything that would write into the installation. Write the question (`CLT-Q<n>`), stop that task and take the next independent one.
 

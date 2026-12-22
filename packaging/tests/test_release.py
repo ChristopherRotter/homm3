@@ -776,9 +776,10 @@ class Scripts(unittest.TestCase):
         self.registry.mkdir()
         self.assertIn("cannot tell whether", self.run_script(*version)[1])
 
-    def test_what_the_client_cannot_do_yet_is_said(self):
-        """That it does not play on a server: said in each place while CLT-STUB-6 stands, and gone
-        with it (E28). A dated entry of the changelog is a release that is out: it stays as it was."""
+    def test_what_the_client_does_on_a_server_is_said(self):
+        """What a player is promised (TCP/IP) and told to be missing (Online, accounts), in each place
+        and as the client's code has it. Whoever builds what is missing (E28) finds the places here. A
+        dated entry of the changelog is a release that is out: it stays as it was."""
         code, said = self.run_script("collect.sh", self.version, *self.files(), "--out", self.folder / "release")
         self.assertEqual(code, 0, said)
         entry = changelog.entry(changelog.CHANGELOG.read_text(encoding="utf-8"), self.version)
@@ -788,16 +789,43 @@ class Scripts(unittest.TestCase):
             "the page's own words (packaging/release/collect.sh)": page.replace(entry, ""),
             "packaging/client/README.txt": (ROOT / "packaging/client/README.txt").read_text(encoding="utf-8"),
             "CHANGELOG.md": entry,
+            "crates/h3-server/README.md": (ROOT / "crates/h3-server/README.md").read_text(encoding="utf-8"),
         }
-        # The registry lists the clients' stubs as comments.
+        if re.search(rf"^## {re.escape(self.version)} \([0-9-]+\)$", changelog.CHANGELOG.read_text(encoding="utf-8"), re.M):
+            del places["CHANGELOG.md"]
+
+        # The registry lists the clients' stubs as comments. CLT-STUB-6 is what the dialog does not
+        # do: its reason names each kind of connection that shows a notice, and TCP/IP as built.
         stubs = (ROOT / "docs/stubs.toml").read_text(encoding="utf-8")
-        stands = re.search(r'^(# )?id +=\s*"CLT-STUB-6"$', stubs, re.M) is not None
-        out = re.search(rf"^## {re.escape(self.version)} \([0-9-]+\)$", changelog.CHANGELOG.read_text(encoding="utf-8"), re.M)
+        stub = re.search(r'^# id +=\s*"CLT-STUB-6"\n(?:# (?!\[\[).*\n)*?# reason +=\s*"(.*)"$', stubs, re.M)
+        reason = stub[1] if stub else ""
+        tcp_ip = not stub or "but New Game's TCP/IP" in reason
+        online = not stub or "Online" not in reason
+        accounts = '"account" =>' in (ROOT / "clients/crates/h3-client/src/main.rs").read_text(encoding="utf-8")
         for place, text in places.items():
-            if place == "CHANGELOG.md" and out and not stands:
-                continue
-            says = re.sub(r"\s+", " ", text).count("client cannot play on a server yet")
-            self.assertEqual(says, int(stands), place)
+            text = re.sub(r"\s+", " ", text)
+            self.assertEqual("New Game, Multiplayer, TCP/IP" in text, tcp_ip, place)
+            missing = '"Online", accounts and ranked play are not there yet' in text
+            self.assertEqual(missing, not online and not accounts, place)
+            self.assertNotRegex(text, r"(client|program)[^.]* (cannot|can not) (play on|join) a server", place)
+
+    def test_a_player_reaches_the_server_as_it_comes(self):
+        """What the README.txt has a player write is what the client reads, and the server's own
+        configuration lets it play: whole games by the players' maps, without an account."""
+        readme = (ROOT / "packaging/client/README.txt").read_text(encoding="utf-8")
+        network = (ROOT / "clients/crates/h3-client/src/network.rs").read_text(encoding="utf-8")
+        server = (ROOT / "packaging/server/server.toml").read_text(encoding="utf-8")
+        lines = re.search(r"^ +(\[network\])\n +(server = .*)$", readme, re.M)
+        self.assertEqual(tomllib.loads("\n".join(lines.groups())), {"network": {"server": "wss://h3.example.org"}})
+        self.assertIn('file.get("network").and_then(|n| n.get("server"))', network)
+        port = re.search(r"^pub const PORT: u16 = (\d+);$", network, re.M)[1]
+        self.assertIn(f"port {port}", readme)
+        config = tomllib.loads(server)
+        self.assertTrue(config["server"]["bind"].endswith(f":{port}"))
+        self.assertIs(config["server"]["anonymous"], True)
+        self.assertTrue(config["host_rules"])
+        # What a player reads of the server's limits.
+        self.assertEqual(config["limits"]["games_per_address"], 2)
 
     def test_a_file_too_many_or_too_few(self):
         options = self.files()

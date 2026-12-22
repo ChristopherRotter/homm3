@@ -1422,11 +1422,7 @@ impl Advanced {
     /// flag, or more than one faction: `faction_choice_offered` 0x58CE70), else its first allowed
     /// faction (`random_allowed_faction` 0x5132D0 with its first flag; 0 when none).
     fn shown_town(&self, seat: Seat, c: u8) -> Option<u8> {
-        if offered(seat) {
-            self.record(c).town
-        } else {
-            Some(first_faction(seat.factions))
-        }
+        town_shown(seat, self.record(c).town)
     }
 
     /// Whether colour `c`'s town may change (`scenario_town_choosable` 0x58CEB0, a single player's
@@ -2150,6 +2146,16 @@ const fn bonus_frame(bonus: Bonus, town: Option<u8>) -> u32 {
 /// faction).
 const fn offered(seat: Seat) -> bool {
     seat.random_town || (seat.factions & 0x1FF).count_ones() > 1
+}
+
+/// The town a row of seat `seat` shows for its record's `town`: that one where the map offers a
+/// choice, else its first allowed faction.
+pub(super) const fn town_shown(seat: Seat, town: Option<u8>) -> Option<u8> {
+    if offered(seat) {
+        town
+    } else {
+        Some(first_faction(seat.factions))
+    }
 }
 
 /// The first faction of `factions` (0 when none).

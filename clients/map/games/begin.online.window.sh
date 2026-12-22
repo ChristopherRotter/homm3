@@ -5,8 +5,8 @@
 # `begin.online.windows.txt` in turn (`clients/capture/h3play.py do`: the mouse and the keys by
 # xdotool). Red: New Game, Multiplayer, its name, TCP/IP, Host, the map, the advanced options, a
 # line of the chat, Begin. Blue: the same up to TCP/IP, then the game by the list and Join (or with
-# --search by its address: Search, then Join), its town, a line. Begin: the loading screen with the
-# file's share on Red's side, the wait, then the loading screen on Blue's, both on the map; Red's
+# --search by its address: Search, then Join), its town, a line. Begin: the loading screen on Red's
+# side, the wait, then the loading screen on Blue's, both on the map; Red's
 # End Turn, Blue's, day 2; each quits. Then both start again with the seats they kept (`--online`, by
 # `begin.online.again.windows.txt`): Red's window opens on its day 2, Blue's waiting; Red's End Turn,
 # Blue's turn; each quits.
@@ -14,9 +14,9 @@
 #   clients/map/games/begin.online.window.sh [--search] [--slow] [--keep]
 #
 # --slow puts a slow wire between the clients and the server (SLOW_BYTES a second up and down,
-# "3000 60000"): the guest's wait then lasts, its box on several stills. (The host's share is 100 %
-# on them all the same: it counts what the socket took, and the system's buffer takes these files
-# whole.) The maps offered are the three of MAPS below, so that the list is short and the same
+# "3000 60000"): the guest's wait then lasts, its box on several stills. (The host's bar has its
+# file's part at once all the same: it counts what the socket took, and the system's buffer takes
+# these files whole.) The maps offered are the three of MAPS below, so that the list is short and the same
 # everywhere. A first Begin is refused: the host's file is another map's by then (the server's
 # `OtherMap`), the setup goes on.
 #

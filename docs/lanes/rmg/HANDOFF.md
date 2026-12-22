@@ -4,26 +4,26 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Current state
 
-- **E30** (the custom map generator; `docs/epics/E30-custom-map-generator.md`, decisions 1 to 19, ADR-0032):
+- **E30** (the custom map generator; `docs/epics/E30-custom-map-generator.md`, decisions 1 to 22, ADR-0032):
   phase 1 the layout (increments 1 to 3), phase 2 obstacles and objects (4 to 6), the verdict by
   simulated games (7, after E31 and E10). **Increment 2 is closed** (T2a to T2e, 2026-12-22, RMG-Q6): `h3 rmg generate
   --preset sod:default` makes maps at a layout cost of 5.8 % for the original's 15.2 %.
-- **Next:** **increment 3**: T3a (`E30-log-repair.md`), T3c (`E30-log-kinds.md`) and a cheaper step 13
-  (`E30-log-fill.md`, the same maps) are merged into the working branch; T3b (`e30/search`) is in progress, then T3d.
-  **Increment 4** has started (decisions 18, 19) on local branches from `e30/inc4` (this branch and the research
-  joined): `e30/fair` (T4c), `e30/guise` (T4d); it is merged after increment 3's pull request.
-- **Research branches on GitHub** (no pull requests; the user allowed the four): `e30/borders`,
-  `e30/optimisers` (increment 3's ports, the second holds both), `e30/look`, `e30/balance` (increment 4's
-  measures). Each has its record `docs/epics/E30-log-<name>.md`, folded into the log when its code is merged.
-- **Half-done, on branches of their own** (backups, no pull requests; as of 2026-12-22): `e30/research` (all four
-  joined, tested, with a table of layout, look and balance), `e30/obstacles` and `e30/objects` (the prototypes of
-  increments 5 and 6, finished: `E30-log-obstacles.md`, `E30-log-objects.md` there; both in one lab: `e30/joined`, local).
+- **Next:** **increment 3** is built and merged into the working branch (T3a, T3b, T3c, a cheaper step 13; records
+  `E30-log-{repair,search,kinds,fill}.md`); T3d is running: the budget, the census (`e30/close3`), a review, then the pull request.
+  **Increment 4** (decisions 18, 19, 22) stands on `e30/fair` (the balance and the look, `e30/guise` merged), **increment 6**
+  (decision 21) has started on `e30/fairest`, `e30/flood` makes the balance's floods cheaper; all from `e30/inc4`, merged after
+  increment 3's pull request.
+- **The E30 branches on GitHub** (backups without pull requests; the user allowed all of `e30/*`, 2026-12-22), each with its
+  record `docs/epics/E30-log-<name>.md`: `borders`, `optimisers`, `look`, `balance`, `research` (increments 3 and 4's
+  research), `obstacles`, `objects`, `joined`, `joined-fill`, `joined-flood` (the prototypes of increments 5 and 6, one lab in
+  the end), `inc4` (the base of what is built now), `fair`, `guise`, `flood`, `fairest`, `seas` (a choice of seas by map size
+  for the user), `close3` (T3d). A branch without new commits of its own is not pushed.
 - **E14** (the original's generator, the same map per seed): **done** (2026-12-03, decision 39;
   `docs/epics/E14-original-map-generator.md`, its archive and log; ADR-0029).
 - **Open pull requests:** none.
 - **Owns** (`lanes.toml`): `crates/h3-rmg/`, `crates/h3-pack-rmg/`, `h3-map`'s `src/generated*`, `h3-cli`'s `src/rmg/`, `benches/rmg/`, the packs' `rmg.toml` and `rmg-presets.toml`, the RMG rules and quirks, E14's and E30's epics, surveys and experiments, this folder.
 - **Versions:** `RMG_RULESET_HASH_VERSION` 8, `RMG_GENERATOR_VERSION` 2 (T7e: `strict-fixed`'s maps moved); the core's `RULESET_HASH_VERSION` 54 (shared). `CrtRand` has none. `RMG_OBJECTIVE_VERSION` 2 (raise it when the same inputs give another objective map, once a map of it is in use).
-- **Ids:** questions `RMG-Q<n>` (next 8; Q7 open), quirks `RMG-QUIRK-<n>` (next 35; **none open**), stubs `RMG-STUB-<n>` (next 6; none open), E14's decisions closed at 39, E30's at 19; objectives `RMG-AIM-<nnn>` (next 013; 020 to 028 are `e30/balance`'s, 040 on the look's). Registry: 80 of 128 positions taken (52, 53, 56 to 72, 74 to 79 the rmg lane's flags, 73 the town lane's); `faithful`'s core hash `0x6b2b44bcc8ee8b09` (E14 T7e), `strict-fixed`'s `0x0bd901a144728cc7`.
+- **Ids:** questions `RMG-Q<n>` (next 8; none open), quirks `RMG-QUIRK-<n>` (next 35; **none open**), stubs `RMG-STUB-<n>` (next 6; none open), E14's decisions closed at 39, E30's at 22; objectives `RMG-AIM-<nnn>` (next 013; 020 to 028 are `e30/balance`'s, 040 on the look's). Registry: 80 of 128 positions taken (52, 53, 56 to 72, 74 to 79 the rmg lane's flags, 73 the town lane's); `faithful`'s core hash `0x6b2b44bcc8ee8b09` (E14 T7e), `strict-fixed`'s `0x0bd901a144728cc7`.
 - **Waiting on other lanes:** the ai lane's slow `original_data` example (its inbox, 2026-12-01); the town lane's review of the RoE Conflux import (its inbox, T7e).
 - **Working agreement:** a checkpoint with the user per increment (E30 decision 8); tokens first; a big task cut at a seam with the user, worker sub-agents allowed for its parts (2026-11-23); a couple of small tasks or one bigger per session (2026-11-24); quirk candidates asked one by one with their context and consequences (the user, 2026-11-30).
 

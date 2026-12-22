@@ -24,7 +24,8 @@ use regions::{Regions, share_ground};
 const CONTACT: i64 = 6;
 const COAST: i64 = 12;
 
-/// How far an island's land stays from another zone, in cells: two islands never join.
+/// How far the land an island takes stays from another zone, in cells: the repair makes no two
+/// islands touch. Where step 3 drew their coasts that near they stay as they are.
 const SHALLOWS: usize = 2;
 
 /// What repairs a try's map.
@@ -167,8 +168,9 @@ impl Repair {
     }
 
     /// Step 3's islands repaired, after their coasts are drawn and before they are painted: each keeps
-    /// its largest piece of land, grown or worn down to its share within its own zone, a sea between it
-    /// and the next. Cells change their land bit alone.
+    /// its largest piece of land, grown or worn down to its share within its own zone. What it grows by
+    /// lies [`SHALLOWS`] off the next zone; coasts step 3 drew nearer to each other, or together, stay
+    /// so. Cells change their land bit alone.
     // rule: RMG-ZON-016
     pub(crate) fn coasts(&self, zones: &[Zone], gens: &[ZoneGenerator], cells: &mut Cells) {
         let (side, ..) = cells.size();

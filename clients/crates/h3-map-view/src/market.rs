@@ -45,6 +45,13 @@
 //!   lots (no price computed here); the bar's most is the treasury over a lot's given count, on
 //!   screen 4 the stack's count (less one for the army's lone stack) over the lot's creatures, the
 //!   range the engine checks again (ADV-MKT-003, -004, -005).
+//! - **Over a town's screen** (E24 M7 T6e3, design-m7 §7.73): [`open_at`] opens it on the screen
+//!   the clicked building's entry does (`market_screen` 0x6AAAA4), with the original's test of the
+//!   button to the merchants (screens 0 and 1: 0x5EAAE1, 0x5EB2D3: a Tower's and a Dungeon's
+//!   alone; in the client's profile a Conflux's too: MCL-Q314 (b)); on another player's turn the
+//!   Freelancer's Guild's and (MCL-Q315 (a)) the Artifact Merchants' are laid out from the view and
+//!   the engine's told stock with no engine's decision ([`waiting`], [`open_waiting`]: MCL-Q103
+//!   (a)), its Trade disabled on every screen, its OK the host's close.
 //! - **The press sample** (`h3_ui::press`): Trade's, Max's, the screens' buttons' and OK's
 //!   ([`Open::sounds`]); none for a disabled one, a pick or the bar.
 
@@ -53,9 +60,12 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use h3_game::GameRuleset;
+use h3_kernel::Handle;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, Artifact, ArtifactPlace, Decision, GameCommand, GameObservation,
-    MarketAnswer, MarketScreen, MarketSeen, MarketWindow,
+    Lot as WireLot, MarketAnswer, MarketScreen, MarketSeen, MarketWindow, Merchants, ResourceLot,
+    SaleLots, TradeLot,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, LEFT, RETURN, RIGHT, Scan};
@@ -695,13 +705,188 @@ pub fn open(
     let window = market(view)?;
     let first = first_screen(window)?;
     let (market, shown) = of((texts, numbers, sale), view, window);
+    let shown = (market, shown);
+    Some(laid(
+        (numbers, sale),
+        (view, window),
+        shown,
+        (layout, player, first),
+    ))
+}
+
+/// The factions whose market's screens 0 and 1 have the button to the Artifact Merchants (the
+/// Tower and the Dungeon, the original's codes: `market_resources_redraw` 0x5EAAE1,
+/// `market_transfer_redraw` 0x5EB2D3).
+const ARTIFACTS_BUTTON: [u8; 2] = [2, 5];
+
+/// `market`'s buttons as the original shows them in a town of `faction` (the original's code):
+/// screens 0's and 1's button to the merchants only where the faction test passes
+/// ([`ARTIFACTS_BUTTON`]; a Conflux's never), every other the window's screens'; the client shows
+/// it wherever the engine's window has the merchants, a Conflux's too (MCL-Q314 (b), the user,
+/// 2026-12-22), the original's for the comparisons alone ([`Bugs::Original`]).
+fn town_buttons(market: &mut Market, faction: u8, bugs: Bugs) {
+    if bugs == Bugs::Original && !ARTIFACTS_BUTTON.contains(&faction) {
+        market
+            .buttons
+            .retain(|&(on, to)| to != 2 || !matches!(on, Screen::Resources | Screen::Transfer));
+    }
+}
+
+/// The engine's open market in `view` over a town's screen (E24 M7 T6e3, design-m7 §7.73): as
+/// [`open`], on the screen `first` the clicked building's entry opens (the Marketplace's 0, the
+/// Artifact Merchants' 2, the Freelancer's Guild's 4), its buttons as in a town of `faction`
+/// ([`town_buttons`]). None without an open market, or one without that screen (the engine serves
+/// no hero of the town's there).
+#[must_use]
+pub fn open_at(
+    (texts, numbers, sale): (&Catalogue, Numbers<'_>, &Sale),
+    view: &GameObservation,
+    (layout, player): (&MarketLayout, u8),
+    (first, faction): (Screen, u8),
+) -> Option<Open> {
+    let window = market(view)?;
+    let (mut market, shown) = of((texts, numbers, sale), view, window);
+    town_buttons(&mut market, faction, sale.bugs);
+    let reaches = window.screens.iter().any(|&s| screen(s) == Some(first));
+    reaches.then(|| {
+        laid(
+            (numbers, sale),
+            (view, window),
+            (market, shown),
+            (layout, player, first),
+        )
+    })
+}
+
+/// The Marketplaces the viewer of `view` trades as (TWN-MKT-001, `h3_game`'s town market's count):
+/// its own towns with a building of role marketplace ever built, from 1 to `most`.
+fn marketplaces(view: &GameObservation, rules: &GameRuleset, most: u8) -> u8 {
+    let own = (view.towns.iter()).filter(|t| t.owner == Some(view.adventure.viewer));
+    let count = own
+        .filter(|t| {
+            let record = rules.towns().town(Handle::from_raw(t.faction));
+            (record.zip(t.buildings.as_ref())).is_some_and(|(record, shown)| {
+                (record.buildings.iter().zip(0_u32..)).any(|(b, at)| {
+                    b.roles.marketplace && shown.built.0.checked_shr(at).unwrap_or(0) & 1 == 1
+                })
+            })
+        })
+        .count();
+    u8::try_from(count).unwrap_or(u8::MAX).clamp(1, most.max(1))
+}
+
+/// The market window of the town `town` for its visitor `hero` as play lays it out on another
+/// player's turn (E24 M7 T6e3, design-m7 §7.73; MCL-Q103 (a)): no engine's decision (a server
+/// refuses `TownCommand::Market` off the player's turn), its screens the trades, the transfer and
+/// the Freelancer's Guild's creatures' sale, the count, the pairs' and the stacks' lots by the
+/// engine's own rates (`h3_adventure::MarketParams`) on the view's facts; with `merchants`, the
+/// Artifact Merchants' in place of the guild's (MCL-Q315 (a), §7.88): their stock and what the hero
+/// sells there as the engine told them with the town screen's facts. None without the rates or the
+/// hero's army.
+#[must_use]
+pub fn waiting(
+    view: &GameObservation,
+    rules: &GameRuleset,
+    (town, hero): (u16, u16),
+    merchants: Option<&Merchants>,
+) -> Option<MarketWindow> {
+    let army = crate::creature::own_army(view, hero);
+    let (rates, army) = rules.adventure().params().market().zip(army)?;
+    let count = marketplaces(view, rules, rates.counts());
+    let core = rules.core();
+    let resources = || (0_u16..).take(core.resources().len());
+    let wire = |lot: h3_adventure::Lot| WireLot {
+        give: lot.give,
+        take: lot.take,
+    };
+    let trades = resources()
+        .flat_map(|give| resources().map(move |take| (give, take)))
+        .filter_map(|(give, take)| {
+            let (from, to) = (Handle::from_raw(give), Handle::from_raw(take));
+            let lot = rates.resource_lot(count, from, to).map(wire);
+            lot.map(|lot| TradeLot { give, take, lot })
+        })
+        .collect();
+    let guild = if merchants.is_none() { army } else { &[] };
+    let sales = (guild.iter())
+        .map(|stack| {
+            let cost = core
+                .creature(Handle::from_raw(stack.creature))
+                .map_or(0, |c| {
+                    (c.cost.iter().filter(|(r, _)| *r == rates.cost()))
+                        .map(|&(_, n)| n)
+                        .sum()
+                });
+            let lots = resources()
+                .filter_map(|resource| {
+                    let lot = rates.creature_lot(count, cost, Handle::from_raw(resource));
+                    lot.map(wire).map(|lot| ResourceLot { resource, lot })
+                })
+                .collect();
+            SaleLots {
+                slot: stack.slot,
+                lots,
+            }
+        })
+        .collect();
+    let recipients = (view.players.iter().zip(0_u8..))
+        .filter(|(p, id)| *id != view.adventure.viewer && p.defeated.is_none())
+        .map(|(_, id)| id)
+        .collect();
+    let own: &[MarketScreen] = match merchants {
+        Some(_) => &[MarketScreen::Buy, MarketScreen::SellArtifact],
+        None => &[MarketScreen::Sell],
+    };
+    let screens = [MarketScreen::Trade, MarketScreen::Transfer];
+    Some(MarketWindow {
+        hero: Some(hero),
+        place: MarketSeen::Town { town },
+        screens: screens.iter().chain(own).copied().collect(),
+        count,
+        trades,
+        sales,
+        stock: merchants.map_or_else(Vec::new, |m| m.stock.clone()),
+        artifact_sales: merchants.map_or_else(Vec::new, |m| m.artifact_sales.clone()),
+        recipients,
+    })
+}
+
+/// `window` ([`waiting`]'s) in `view` open on the screen `first`, read-only: its Trade disabled on
+/// every screen (`h3_ui::market::Open::wait`), the rest as [`open_at`]'s in a town of `faction`.
+#[must_use]
+pub fn open_waiting(
+    (texts, numbers, sale): (&Catalogue, Numbers<'_>, &Sale),
+    (view, window): (&GameObservation, &MarketWindow),
+    (layout, player): (&MarketLayout, u8),
+    (first, faction): (Screen, u8),
+) -> Open {
+    let (mut market, shown) = of((texts, numbers, sale), view, window);
+    town_buttons(&mut market, faction, sale.bugs);
+    let mut open = laid(
+        (numbers, sale),
+        (view, window),
+        (market, shown),
+        (layout, player, first),
+    );
+    open.window.wait();
+    open
+}
+
+/// The window of `window` in `view` as `market` and `texts` show it, laid out with `layout` in the
+/// colours of `player` on the screen `first`.
+fn laid(
+    (numbers, sale): (Numbers<'_>, &Sale),
+    (view, window): (&GameObservation, &MarketWindow),
+    (market, shown): (Market, Texts),
+    (layout, player, first): (&MarketLayout, u8, Screen),
+) -> Open {
     let kept = (window.hero)
         .and_then(|hero| crate::creature::own_army(view, hero))
         .unwrap_or_default()
         .iter()
         .filter_map(|s| numbers(s.creature).map(|n| (s.creature, n)))
         .collect();
-    Some(Open {
+    Open {
         window: ui::Open::new(layout, (&market, &shown), first, (ui::PLACE, player)),
         sent: false,
         players: window.recipients.clone(),
@@ -712,7 +897,7 @@ pub fn open(
         sale: sale.clone(),
         carried: carried(view, window, sale),
         told: None,
-    })
+    }
 }
 
 impl Open {
@@ -835,6 +1020,13 @@ impl Open {
         }
     }
 
+    /// The mouse is at `point` as the window opens over a town's screen (E24 M7 T6e3): its next
+    /// press's place, no item entered yet (recorded, `market-trade`: the status line empty until
+    /// the mouse moves).
+    pub const fn pointed(&mut self, point: [i32; 2]) {
+        self.mouse = point;
+    }
+
     /// The mouse moved to `point`: the status line names the item under it, the bar or the
     /// button held follows it (nothing while a dialog is held; the OK box's button held follows
     /// it while the box is over the window). Whether anything changed.
@@ -881,8 +1073,14 @@ impl Open {
         if self.held.is_some() {
             return Answer::Nothing;
         }
+        let screen = self.window.screen();
         let answer = self.window.release();
         let answer = self.answer(answer);
+        // Another screen's dialog has had no message yet: its status line empty until the mouse
+        // moves (E24 M7 T6e3: recorded, `guild-sale`'s screens).
+        if self.window.screen() != screen {
+            return answer;
+        }
         let hovered = self.window.hover(self.mouse);
         Self::or_changed(answer, hovered)
     }
