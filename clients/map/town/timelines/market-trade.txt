@@ -1,0 +1,753 @@
+0 top map 63a5e4
+0 cursor 1 1 700 300
+0 due 150
+0 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 shown 0 0 0 0 0 1 0 0 0 0 0 1 0 1 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 hovered -1
+0 list 0 0
+0 split 0
+0 screen 0 0 800 600 -
+33 cursor 1 1 232 470
+50 screen 0 0 800 600 -
+100 screen 0 0 800 600 -
+150 screen 0 0 800 600 0212c14bdf2b34ca
+150 top town 64372c
+150 items 100:6:0 101:2:0 102:2:0 103:2:0 104:2:0 105:2:0 106:2:0 107:2:0 108:2:-1 109:2:-1 110:2:-1 111:2:-1 112:2:-1 113:2:-1 114:2:-1 115:2:1 116:2:1 117:2:1 118:2:1 119:2:1 120:2:1 121:2:1 122:2:-1 123:2:1 124:6:-1 125:2:1 126:6:2 127:6:4 128:2:0 129:2:0 130:2:0 131:2:0 132:2:0 133:6:-1 134:6:-1 135:2:-1 136:2:-1 137:2:-1 138:2:-1 139:2:-1 140:2:1 141:2:1 142:2:1 143:2:1 144:2:1 145:2:1 146:2:1 147:6:-1 148:6:-1 149:6:-1 150:6:10 151:6:-1 152:14:0 153:14:0 154:14:0 155:6:12 156:4:0 157:4:0 158:6:0 159:6:0 160:6:-1 163:4:1 164:2:0 165:2:0 166:2:0 167:2:0 168:2:0 169:2:0 170:2:0 171:2:0 172:2:-1 173:2:-1 174:2:-1 175:2:-1 176:2:-1 177:2:-1 178:2:-1 179:2:-1 1000:6:-1 1001:6:-1 1002:6:-1 1003:6:-1 1004:6:-1 1005:6:-1 1006:6:-1 1007:6:-1 1008:6:-1 1009:6:-1 1010:6:-1 1011:6:-1 1012:6:-1 1013:6:-1 1014:6:-1 1015:6:-1 30720:6:4
+150 label 108 0
+150 label 109 0
+150 label 110 0
+150 label 111 0
+150 label 112 0
+150 label 113 0
+150 label 114 0
+150 label 133 20
+150 label 134 12
+150 label 135 0
+150 label 136 0
+150 label 137 0
+150 label 138 0
+150 label 139 0
+150 label 149 [the map's text]
+150 label 160 500
+150 label 1001 20
+150 label 1002 10
+150 label 1003 20
+150 label 1004 10
+150 label 1005 10
+150 label 1006 10
+150 label 1007 20000
+150 label 1008 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+200 screen 0 0 800 600 1c02f9515b608b16
+250 screen 0 0 800 600 c4856871ab5ccb2e
+250 cursor 1 0 232 470
+250 due 300
+300 due 450
+400 screen 100 3 724 600 367194df21b08942
+400 top market 6439f8
+400 cursor 1 0 714 354
+400 over 100 3 601 593
+400 over-item 0 6 -1
+400 over-item 1 6 -1 [BLDGNEUT:14]
+400 over-item 2 6 -1 [GENRLTXT:164]
+400 over-item 5 14 0
+400 over-item 6 14 -1
+400 over-item 7 14 0
+400 over-item 14 6 -1 [GENRLTXT:271]
+400 over-item 15 6 -1 [GENRLTXT:169]
+400 over-item 17 6 0
+400 over-item 18 6 0
+400 over-item 21 6 0
+400 over-item 22 6 1
+400 over-item 23 6 2
+400 over-item 24 6 3
+400 over-item 25 6 4
+400 over-item 26 6 5
+400 over-item 27 6 6
+400 over-item 35 6 -1 20
+400 over-item 36 6 -1 10
+400 over-item 37 6 -1 20
+400 over-item 38 6 -1 10
+400 over-item 39 6 -1 10
+400 over-item 40 6 -1 10
+400 over-item 41 6 -1 20000
+400 over-item 42 6 0
+400 over-item 43 6 1
+400 over-item 44 6 2
+400 over-item 45 6 3
+400 over-item 46 6 4
+400 over-item 47 6 5
+400 over-item 48 6 6
+400 over-item 77 6 -1
+400 over-item 78 6 -1
+400 over-item 79 6 -1
+400 over-item 80 6 -1
+400 over-item 81 6 -1
+400 over-item 82 6 -1
+400 over-item 83 6 -1
+400 over-item 146 6 -1
+400 over-item 147 6 -1
+400 over-item 30722 6 0
+400 over-picture resource.def 6
+400 over-picture resource.def 5
+400 over-picture resource.def 4
+400 over-picture resource.def 3
+400 over-picture resource.def 2
+400 over-picture resource.def 1
+400 over-picture resource.def 0
+400 over-picture resource.def 6
+400 over-picture resource.def 5
+400 over-picture resource.def 4
+400 over-picture resource.def 3
+400 over-picture resource.def 2
+400 over-picture resource.def 1
+400 over-picture resource.def 0
+400 over-picture resource.def 0
+400 over-picture resource.def 0
+600 screen 137 183 638 584 254710f3fb895ec7
+600 over 100 3 601 593
+600 over-item 0 6 -1
+600 over-item 1 6 -1 [BLDGNEUT:14]
+600 over-item 2 6 -1 [GENRLTXT:164]
+600 over-item 5 14 0
+600 over-item 6 14 -1
+600 over-item 7 14 0
+600 over-item 14 6 -1 [GENRLTXT:271]
+600 over-item 15 6 -1 [GENRLTXT:169]
+600 over-item 17 6 0
+600 over-item 18 6 0
+600 over-item 21 6 0
+600 over-item 22 6 1
+600 over-item 23 6 2
+600 over-item 24 6 3
+600 over-item 25 6 4
+600 over-item 26 6 5
+600 over-item 27 6 6
+600 over-item 28 6 -1
+600 over-item 35 6 -1 20
+600 over-item 36 6 -1 10
+600 over-item 37 6 -1 20
+600 over-item 38 6 -1 10
+600 over-item 39 6 -1 10
+600 over-item 40 6 -1 10
+600 over-item 41 6 -1 20000
+600 over-item 42 6 0
+600 over-item 43 6 1
+600 over-item 44 6 2
+600 over-item 45 6 3
+600 over-item 46 6 4
+600 over-item 47 6 5
+600 over-item 48 6 6
+600 over-item 77 6 -1 [GENRLTXT:165]
+600 over-item 78 6 -1 1/20
+600 over-item 79 6 -1 1/10
+600 over-item 80 6 -1 1/20
+600 over-item 81 6 -1 1/20
+600 over-item 82 6 -1 1/20
+600 over-item 83 6 -1 25
+600 over-item 146 6 -1
+600 over-item 147 6 -1 [RESTYPES:0]
+600 over-item 30722 6 0
+600 over-picture resource.def 6
+600 over-picture resource.def 5
+600 over-picture resource.def 4
+600 over-picture resource.def 3
+600 over-picture resource.def 2
+600 over-picture resource.def 1
+600 over-picture resource.def 0
+600 over-picture resource.def 6
+600 over-picture resource.def 5
+600 over-picture resource.def 4
+600 over-picture resource.def 3
+600 over-picture resource.def 2
+600 over-picture resource.def 1
+600 over-picture resource.def 0
+600 over-picture resource.def 0
+600 over-picture resource.def 0
+627 screen 174 218 724 372 3b1118aad820efcc
+627 cursor 1 0 174 218
+700 screen 241 67 668 584 3c2a603305aec1cd
+700 over 100 3 601 593
+700 over-item 0 6 -1
+700 over-item 1 6 -1 [BLDGNEUT:14]
+700 over-item 2 6 -1 [GENRLTXT:158]
+700 over-item 3 6 0
+700 over-item 4 6 -1 0
+700 over-item 5 6 0
+700 over-item 6 6 -1
+700 over-item 7 6 0
+700 over-item 11 6 6
+700 over-item 12 6 -1 0
+700 over-item 14 6 -1 [GENRLTXT:271]
+700 over-item 15 6 -1 [GENRLTXT:169]
+700 over-item 17 6 0
+700 over-item 18 6 0
+700 over-item 21 6 0
+700 over-item 22 6 1
+700 over-item 23 6 2
+700 over-item 24 6 3
+700 over-item 25 6 4
+700 over-item 26 6 5
+700 over-item 27 6 6
+700 over-item 28 6 -1
+700 over-item 35 6 -1 20
+700 over-item 36 6 -1 10
+700 over-item 37 6 -1 20
+700 over-item 38 6 -1 10
+700 over-item 39 6 -1 10
+700 over-item 40 6 -1 10
+700 over-item 41 6 -1 20000
+700 over-item 42 6 0
+700 over-item 43 6 1
+700 over-item 44 6 2
+700 over-item 45 6 3
+700 over-item 46 6 4
+700 over-item 47 6 5
+700 over-item 48 6 6
+700 over-item 69 6 -1
+700 over-item 77 6 -1 [GENRLTXT:165]
+700 over-item 78 6 -1 1/20
+700 over-item 79 6 -1 1/10
+700 over-item 80 6 -1 1/20
+700 over-item 81 6 -1 1/20
+700 over-item 82 6 -1 1/20
+700 over-item 83 6 -1 25
+700 over-item 146 6 -1
+700 over-item 147 6 -1 [RESTYPES:6]
+700 over-item 30722 6 0
+700 over-picture resource.def 6
+700 over-picture resource.def 5
+700 over-picture resource.def 4
+700 over-picture resource.def 3
+700 over-picture resource.def 2
+700 over-picture resource.def 1
+700 over-picture resource.def 0
+700 over-picture resource.def 6
+700 over-picture resource.def 5
+700 over-picture resource.def 4
+700 over-picture resource.def 3
+700 over-picture resource.def 2
+700 over-picture resource.def 1
+700 over-picture resource.def 0
+700 over-picture resource.def 6
+700 over-picture resource.def 0
+726 screen 174 218 554 394 20733d85bce282aa
+726 cursor 1 0 544 376
+800 screen 250 493 553 584 ef35a32cf33113d1
+800 over 100 3 601 593
+800 over-item 0 6 -1
+800 over-item 1 6 -1 [BLDGNEUT:14]
+800 over-item 2 6 -1 [GENRLTXT:158]
+800 over-item 3 6 0
+800 over-item 4 6 -1 20
+800 over-item 5 6 0
+800 over-item 6 6 -1
+800 over-item 7 6 0
+800 over-item 11 6 6
+800 over-item 12 6 -1 500
+800 over-item 14 6 -1 [GENRLTXT:271]
+800 over-item 15 6 -1 [GENRLTXT:169]
+800 over-item 17 6 0
+800 over-item 18 6 0
+800 over-item 21 6 0
+800 over-item 22 6 1
+800 over-item 23 6 2
+800 over-item 24 6 3
+800 over-item 25 6 4
+800 over-item 26 6 5
+800 over-item 27 6 6
+800 over-item 28 6 -1
+800 over-item 35 6 -1 20
+800 over-item 36 6 -1 10
+800 over-item 37 6 -1 20
+800 over-item 38 6 -1 10
+800 over-item 39 6 -1 10
+800 over-item 40 6 -1 10
+800 over-item 41 6 -1 20000
+800 over-item 42 6 0
+800 over-item 43 6 1
+800 over-item 44 6 2
+800 over-item 45 6 3
+800 over-item 46 6 4
+800 over-item 47 6 5
+800 over-item 48 6 6
+800 over-item 69 6 -1
+800 over-item 77 6 -1 [GENRLTXT:165]
+800 over-item 78 6 -1 1/20
+800 over-item 79 6 -1 1/10
+800 over-item 80 6 -1 1/20
+800 over-item 81 6 -1 1/20
+800 over-item 82 6 -1 1/20
+800 over-item 83 6 -1 25
+800 over-item 146 6 -1
+800 over-item 147 6 -1 [HELP:553]
+800 over-item 30722 6 0
+800 over-picture resource.def 6
+800 over-picture resource.def 5
+800 over-picture resource.def 4
+800 over-picture resource.def 3
+800 over-picture resource.def 2
+800 over-picture resource.def 1
+800 over-picture resource.def 0
+800 over-picture resource.def 6
+800 over-picture resource.def 5
+800 over-picture resource.def 4
+800 over-picture resource.def 3
+800 over-picture resource.def 2
+800 over-picture resource.def 1
+800 over-picture resource.def 0
+800 over-picture resource.def 6
+800 over-picture resource.def 0
+825 screen 360 376 554 557 d7128f2163f985c6
+825 cursor 1 0 360 539
+900 screen 137 67 668 584 6c35e5fdd508ea84
+900 over 100 3 601 593
+900 over-item 0 6 -1
+900 over-item 1 6 -1 [BLDGNEUT:14]
+900 over-item 2 6 -1 [GENRLTXT:163]
+900 over-item 5 14 0
+900 over-item 6 14 -1
+900 over-item 7 14 0
+900 over-item 14 6 -1 [GENRLTXT:271]
+900 over-item 15 6 -1 [GENRLTXT:169]
+900 over-item 17 6 0
+900 over-item 18 6 0
+900 over-item 21 6 0
+900 over-item 22 6 1
+900 over-item 23 6 2
+900 over-item 24 6 3
+900 over-item 25 6 4
+900 over-item 26 6 5
+900 over-item 27 6 6
+900 over-item 35 6 -1 0
+900 over-item 36 6 -1 10
+900 over-item 37 6 -1 20
+900 over-item 38 6 -1 10
+900 over-item 39 6 -1 10
+900 over-item 40 6 -1 10
+900 over-item 41 6 -1 20500
+900 over-item 42 6 0
+900 over-item 43 6 1
+900 over-item 44 6 2
+900 over-item 45 6 3
+900 over-item 46 6 4
+900 over-item 47 6 5
+900 over-item 48 6 6
+900 over-item 77 6 -1
+900 over-item 78 6 -1
+900 over-item 79 6 -1
+900 over-item 80 6 -1
+900 over-item 81 6 -1
+900 over-item 82 6 -1
+900 over-item 83 6 -1
+900 over-item 146 6 -1
+900 over-item 147 6 -1 [HELP:595]
+900 over-item 30722 6 0
+900 over-picture resource.def 6
+900 over-picture resource.def 5
+900 over-picture resource.def 4
+900 over-picture resource.def 3
+900 over-picture resource.def 2
+900 over-picture resource.def 1
+900 over-picture resource.def 0
+900 over-picture resource.def 6
+900 over-picture resource.def 5
+900 over-picture resource.def 4
+900 over-picture resource.def 3
+900 over-picture resource.def 2
+900 over-picture resource.def 1
+900 over-picture resource.def 0
+900 over-picture resource.def 6
+900 over-picture resource.def 0
+924 screen 360 539 448 557 12f5d095d000da61
+924 cursor 1 0 438 539
+1000 screen 306 574 495 587 eeefd6fb6d97d7fd
+1000 over 100 3 601 593
+1000 over-item 0 6 -1
+1000 over-item 1 6 -1 [BLDGNEUT:14]
+1000 over-item 2 6 -1 [GENRLTXT:163]
+1000 over-item 5 14 0
+1000 over-item 6 14 -1
+1000 over-item 7 14 0
+1000 over-item 14 6 -1 [GENRLTXT:271]
+1000 over-item 15 6 -1 [GENRLTXT:169]
+1000 over-item 17 6 0
+1000 over-item 18 6 0
+1000 over-item 21 6 0
+1000 over-item 22 6 1
+1000 over-item 23 6 2
+1000 over-item 24 6 3
+1000 over-item 25 6 4
+1000 over-item 26 6 5
+1000 over-item 27 6 6
+1000 over-item 35 6 -1 0
+1000 over-item 36 6 -1 10
+1000 over-item 37 6 -1 20
+1000 over-item 38 6 -1 10
+1000 over-item 39 6 -1 10
+1000 over-item 40 6 -1 10
+1000 over-item 41 6 -1 20500
+1000 over-item 42 6 0
+1000 over-item 43 6 1
+1000 over-item 44 6 2
+1000 over-item 45 6 3
+1000 over-item 46 6 4
+1000 over-item 47 6 5
+1000 over-item 48 6 6
+1000 over-item 77 6 -1
+1000 over-item 78 6 -1
+1000 over-item 79 6 -1
+1000 over-item 80 6 -1
+1000 over-item 81 6 -1
+1000 over-item 82 6 -1
+1000 over-item 83 6 -1
+1000 over-item 146 6 -1
+1000 over-item 147 6 -1 [HELP:597]
+1000 over-item 30722 6 0
+1000 over-picture resource.def 6
+1000 over-picture resource.def 5
+1000 over-picture resource.def 4
+1000 over-picture resource.def 3
+1000 over-picture resource.def 2
+1000 over-picture resource.def 1
+1000 over-picture resource.def 0
+1000 over-picture resource.def 6
+1000 over-picture resource.def 5
+1000 over-picture resource.def 4
+1000 over-picture resource.def 3
+1000 over-picture resource.def 2
+1000 over-picture resource.def 1
+1000 over-picture resource.def 0
+1000 over-picture resource.def 6
+1000 over-picture resource.def 0
+1023 screen 150 539 448 558 4ad9ecd37dcba52e
+1023 cursor 1 0 150 540
+1100 screen 108 11 695 589 f9d6167b0f7bbd4b
+1100 top market 643a34
+1100 over 100 3 601 593
+1100 over-item 0 6 -1
+1100 over-item 1 6 -1 [BLDGNEUT:14]
+1100 over-item 2 6 -1 [GENRLTXT:168]
+1100 over-item 5 14 0
+1100 over-item 6 14 -1
+1100 over-item 7 14 0
+1100 over-item 14 6 -1 [GENRLTXT:271]
+1100 over-item 15 6 -1 [HELP:99.1]
+1100 over-item 16 6 0
+1100 over-item 18 6 0
+1100 over-item 21 6 0
+1100 over-item 22 6 1
+1100 over-item 23 6 2
+1100 over-item 24 6 3
+1100 over-item 25 6 4
+1100 over-item 26 6 5
+1100 over-item 27 6 6
+1100 over-item 35 6 -1 0
+1100 over-item 36 6 -1 10
+1100 over-item 37 6 -1 20
+1100 over-item 38 6 -1 10
+1100 over-item 39 6 -1 10
+1100 over-item 40 6 -1 10
+1100 over-item 41 6 -1 20500
+1100 over-item 49 6 1
+1100 over-item 77 6 -1 [other: 4 characters]
+1100 over-item 146 6 -1
+1100 over-item 147 6 -1
+1100 over-item 30722 6 0
+1100 over-picture crest58.def 6
+1100 over-picture crest58.def 5
+1100 over-picture crest58.def 4
+1100 over-picture crest58.def 3
+1100 over-picture crest58.def 2
+1100 over-picture crest58.def 1
+1100 over-picture crest58.def 1 [other: 4 characters]
+1100 over-picture resource.def 6
+1100 over-picture resource.def 5
+1100 over-picture resource.def 4
+1100 over-picture resource.def 3
+1100 over-picture resource.def 2
+1100 over-picture resource.def 1
+1100 over-picture resource.def 0
+1100 over-picture crest58.def 0
+1100 over-picture resource.def 0
+1200 screen 303 183 410 584 17f56b6b4e4eea14
+1200 over 100 3 601 593
+1200 over-item 0 6 -1
+1200 over-item 1 6 -1 [BLDGNEUT:14]
+1200 over-item 2 6 -1 [GENRLTXT:168]
+1200 over-item 5 14 0
+1200 over-item 6 14 -1
+1200 over-item 7 14 0
+1200 over-item 14 6 -1 [GENRLTXT:271]
+1200 over-item 15 6 -1 [HELP:99.1]
+1200 over-item 16 6 0
+1200 over-item 18 6 0
+1200 over-item 21 6 0
+1200 over-item 22 6 1
+1200 over-item 23 6 2
+1200 over-item 24 6 3
+1200 over-item 25 6 4
+1200 over-item 26 6 5
+1200 over-item 27 6 6
+1200 over-item 30 6 -1
+1200 over-item 35 6 -1 0
+1200 over-item 36 6 -1 10
+1200 over-item 37 6 -1 20
+1200 over-item 38 6 -1 10
+1200 over-item 39 6 -1 10
+1200 over-item 40 6 -1 10
+1200 over-item 41 6 -1 20500
+1200 over-item 49 6 1
+1200 over-item 77 6 -1 [other: 4 characters]
+1200 over-item 146 6 -1
+1200 over-item 147 6 -1 [RESTYPES:2]
+1200 over-item 30722 6 0
+1200 over-picture crest58.def 6
+1200 over-picture crest58.def 5
+1200 over-picture crest58.def 4
+1200 over-picture crest58.def 3
+1200 over-picture crest58.def 2
+1200 over-picture crest58.def 1
+1200 over-picture crest58.def 1 [other: 4 characters]
+1200 over-picture resource.def 6
+1200 over-picture resource.def 5
+1200 over-picture resource.def 4
+1200 over-picture resource.def 3
+1200 over-picture resource.def 2
+1200 over-picture resource.def 1
+1200 over-picture resource.def 0
+1200 over-picture crest58.def 0
+1200 over-picture resource.def 0
+1221 screen 150 218 350 558 8b41ce5a097117e5
+1221 cursor 1 0 340 218
+1300 screen 136 67 574 587 1782e67f4e13b939
+1300 over 100 3 601 593
+1300 over-item 0 6 -1
+1300 over-item 1 6 -1 [BLDGNEUT:14]
+1300 over-item 2 6 -1 [GENRLTXT:166]
+1300 over-item 3 6 2
+1300 over-item 4 6 -1 0
+1300 over-item 5 6 0
+1300 over-item 6 6 -1
+1300 over-item 7 6 0
+1300 over-item 12 6 -1 [other: 4 characters]
+1300 over-item 13 6 1
+1300 over-item 14 6 -1 [GENRLTXT:271]
+1300 over-item 15 6 -1 [HELP:99.1]
+1300 over-item 16 6 0
+1300 over-item 18 6 0
+1300 over-item 21 6 0
+1300 over-item 22 6 1
+1300 over-item 23 6 2
+1300 over-item 24 6 3
+1300 over-item 25 6 4
+1300 over-item 26 6 5
+1300 over-item 27 6 6
+1300 over-item 30 6 -1
+1300 over-item 35 6 -1 0
+1300 over-item 36 6 -1 10
+1300 over-item 37 6 -1 20
+1300 over-item 38 6 -1 10
+1300 over-item 39 6 -1 10
+1300 over-item 40 6 -1 10
+1300 over-item 41 6 -1 20500
+1300 over-item 49 6 1
+1300 over-item 70 6 -1
+1300 over-item 77 6 -1 [other: 4 characters]
+1300 over-item 146 6 -1
+1300 over-item 147 6 -1 [GENRLTXT:198]
+1300 over-item 30722 6 0
+1300 over-picture crest58.def 6
+1300 over-picture crest58.def 5
+1300 over-picture crest58.def 4
+1300 over-picture crest58.def 3
+1300 over-picture crest58.def 2
+1300 over-picture crest58.def 1
+1300 over-picture crest58.def 1 [other: 4 characters]
+1300 over-picture resource.def 6
+1300 over-picture resource.def 5
+1300 over-picture resource.def 4
+1300 over-picture resource.def 3
+1300 over-picture resource.def 2
+1300 over-picture resource.def 1
+1300 over-picture resource.def 0
+1300 over-picture crest58.def 1 [other: 4 characters]
+1300 over-picture resource.def 2
+1320 screen 340 129 472 236 2f5599d3a9e71f36
+1320 cursor 1 0 462 129
+1400 screen 250 493 452 587 c2a8b9914e9b2a9e
+1400 over 100 3 601 593
+1400 over-item 0 6 -1
+1400 over-item 1 6 -1 [BLDGNEUT:14]
+1400 over-item 2 6 -1 [GENRLTXT:166]
+1400 over-item 3 6 2
+1400 over-item 4 6 -1 20
+1400 over-item 5 6 0
+1400 over-item 6 6 -1
+1400 over-item 7 6 0
+1400 over-item 12 6 -1 [other: 4 characters]
+1400 over-item 13 6 1
+1400 over-item 14 6 -1 [GENRLTXT:271]
+1400 over-item 15 6 -1 [HELP:99.1]
+1400 over-item 16 6 0
+1400 over-item 18 6 0
+1400 over-item 21 6 0
+1400 over-item 22 6 1
+1400 over-item 23 6 2
+1400 over-item 24 6 3
+1400 over-item 25 6 4
+1400 over-item 26 6 5
+1400 over-item 27 6 6
+1400 over-item 30 6 -1
+1400 over-item 35 6 -1 0
+1400 over-item 36 6 -1 10
+1400 over-item 37 6 -1 20
+1400 over-item 38 6 -1 10
+1400 over-item 39 6 -1 10
+1400 over-item 40 6 -1 10
+1400 over-item 41 6 -1 20500
+1400 over-item 49 6 1
+1400 over-item 70 6 -1
+1400 over-item 77 6 -1 [other: 4 characters]
+1400 over-item 146 6 -1
+1400 over-item 147 6 -1 [HELP:553]
+1400 over-item 30722 6 0
+1400 over-picture crest58.def 6
+1400 over-picture crest58.def 5
+1400 over-picture crest58.def 4
+1400 over-picture crest58.def 3
+1400 over-picture crest58.def 2
+1400 over-picture crest58.def 1
+1400 over-picture crest58.def 1 [other: 4 characters]
+1400 over-picture resource.def 6
+1400 over-picture resource.def 5
+1400 over-picture resource.def 4
+1400 over-picture resource.def 3
+1400 over-picture resource.def 2
+1400 over-picture resource.def 1
+1400 over-picture resource.def 0
+1400 over-picture crest58.def 1 [other: 4 characters]
+1400 over-picture resource.def 2
+1419 screen 360 129 472 557 1e4aa08044b835e6
+1419 cursor 1 0 360 539
+1500 screen 134 75 574 584 66bdeb32f02e9c82
+1500 over 100 3 601 593
+1500 over-item 0 6 -1
+1500 over-item 1 6 -1 [BLDGNEUT:14]
+1500 over-item 2 6 -1 [GENRLTXT:167]
+1500 over-item 5 14 0
+1500 over-item 6 14 -1
+1500 over-item 7 14 0
+1500 over-item 14 6 -1 [GENRLTXT:271]
+1500 over-item 15 6 -1 [HELP:99.1]
+1500 over-item 16 6 0
+1500 over-item 18 6 0
+1500 over-item 21 6 0
+1500 over-item 22 6 1
+1500 over-item 23 6 2
+1500 over-item 24 6 3
+1500 over-item 25 6 4
+1500 over-item 26 6 5
+1500 over-item 27 6 6
+1500 over-item 35 6 -1 0
+1500 over-item 36 6 -1 10
+1500 over-item 37 6 -1 0
+1500 over-item 38 6 -1 10
+1500 over-item 39 6 -1 10
+1500 over-item 40 6 -1 10
+1500 over-item 41 6 -1 20500
+1500 over-item 49 6 1
+1500 over-item 77 6 -1 [other: 4 characters]
+1500 over-item 146 6 -1
+1500 over-item 147 6 -1 [HELP:595]
+1500 over-item 30722 6 0
+1500 over-picture crest58.def 6
+1500 over-picture crest58.def 5
+1500 over-picture crest58.def 4
+1500 over-picture crest58.def 3
+1500 over-picture crest58.def 2
+1500 over-picture crest58.def 1
+1500 over-picture crest58.def 1 [other: 4 characters]
+1500 over-picture resource.def 6
+1500 over-picture resource.def 5
+1500 over-picture resource.def 4
+1500 over-picture resource.def 3
+1500 over-picture resource.def 2
+1500 over-picture resource.def 1
+1500 over-picture resource.def 0
+1500 over-picture crest58.def 1 [other: 4 characters]
+1500 over-picture resource.def 2
+1518 screen 360 539 448 557 e64ea84bf7dedd14
+1518 cursor 1 0 438 539
+1600 screen 108 11 695 589 f4b9d6d6a3881e92
+1600 top market 6439f8
+1600 over 100 3 601 593
+1600 over-item 0 6 -1
+1600 over-item 1 6 -1 [BLDGNEUT:14]
+1600 over-item 2 6 -1 [GENRLTXT:164]
+1600 over-item 5 14 0
+1600 over-item 6 14 -1
+1600 over-item 7 14 0
+1600 over-item 14 6 -1 [GENRLTXT:271]
+1600 over-item 15 6 -1 [GENRLTXT:169]
+1600 over-item 17 6 0
+1600 over-item 18 6 0
+1600 over-item 21 6 0
+1600 over-item 22 6 1
+1600 over-item 23 6 2
+1600 over-item 24 6 3
+1600 over-item 25 6 4
+1600 over-item 26 6 5
+1600 over-item 27 6 6
+1600 over-item 35 6 -1 0
+1600 over-item 36 6 -1 10
+1600 over-item 37 6 -1 0
+1600 over-item 38 6 -1 10
+1600 over-item 39 6 -1 10
+1600 over-item 40 6 -1 10
+1600 over-item 41 6 -1 20500
+1600 over-item 42 6 0
+1600 over-item 43 6 1
+1600 over-item 44 6 2
+1600 over-item 45 6 3
+1600 over-item 46 6 4
+1600 over-item 47 6 5
+1600 over-item 48 6 6
+1600 over-item 77 6 -1
+1600 over-item 78 6 -1
+1600 over-item 79 6 -1
+1600 over-item 80 6 -1
+1600 over-item 81 6 -1
+1600 over-item 82 6 -1
+1600 over-item 83 6 -1
+1600 over-item 146 6 -1
+1600 over-item 147 6 -1
+1600 over-item 30722 6 0
+1600 over-picture resource.def 6
+1600 over-picture resource.def 5
+1600 over-picture resource.def 4
+1600 over-picture resource.def 3
+1600 over-picture resource.def 2
+1600 over-picture resource.def 1
+1600 over-picture resource.def 0
+1600 over-picture resource.def 6
+1600 over-picture resource.def 5
+1600 over-picture resource.def 4
+1600 over-picture resource.def 3
+1600 over-picture resource.def 2
+1600 over-picture resource.def 1
+1600 over-picture resource.def 0
+1600 over-picture resource.def 0
+1600 over-picture resource.def 0
+1617 screen 438 470 656 557 c42bec4b16b0d820
+1617 cursor 1 0 646 470
+1700 screen 40 3 709 600 c48dbf04f949f6fd
+1700 top town 64372c
+1700 due 1850
+1700 item 151 6 -1 [GENRLTXT:508]
+1700 item 1001 6 -1 0
+1700 item 1003 6 -1 0
+1700 item 1007 6 -1 20500
+1716 screen 646 470 656 557 68041437b1ebdc97
+1716 cursor 1 0 646 539
+1850 due 2000
+2000 due 2150

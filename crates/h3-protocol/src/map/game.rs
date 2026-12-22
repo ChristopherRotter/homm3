@@ -890,25 +890,33 @@ fn market(view: &MarketView) -> MarketWindow {
                     .collect(),
             })
             .collect(),
-        stock: offers
-            .stock
-            .iter()
-            .map(|entry| StockEntry {
-                artifact: entry.artifact.map(Handle::raw),
-                prices: amounts(&entry.prices),
-            })
-            .collect(),
-        artifact_sales: offers
-            .artifacts
-            .iter()
-            .map(|sale| ArtifactSale {
-                place: command::artifact_place(sale.place),
-                artifact: sale.artifact.raw(),
-                prices: amounts(&sale.prices),
-            })
-            .collect(),
+        stock: stock_entries(&offers.stock),
+        artifact_sales: artifact_sales(&offers.artifacts),
         recipients: view.recipients.iter().map(|p| p.raw()).collect(),
     }
+}
+
+/// A market's stock on the wire: each entry's artifact (none once bought) and price per resource.
+fn stock_entries(stock: &[h3_game::StockEntry]) -> Vec<StockEntry> {
+    stock
+        .iter()
+        .map(|entry| StockEntry {
+            artifact: entry.artifact.map(Handle::raw),
+            prices: amounts(&entry.prices),
+        })
+        .collect()
+}
+
+/// A town window's artifacts' sale on the wire: each place that sells, its artifact and price.
+fn artifact_sales(sales: &[h3_game::ArtifactSaleOffer]) -> Vec<ArtifactSale> {
+    sales
+        .iter()
+        .map(|sale| ArtifactSale {
+            place: command::artifact_place(sale.place),
+            artifact: sale.artifact.raw(),
+            prices: amounts(&sale.prices),
+        })
+        .collect()
 }
 
 /// An offer on the wire, with the first stack of the guards its question names (E24 M8 T3b):

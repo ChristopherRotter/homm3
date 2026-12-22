@@ -313,6 +313,8 @@ pub enum Arrow {
     Default,
     /// The adventure map's (`cradvntr.def`), after a busy cursor.
     Adventure,
+    /// The busy cursor itself (`mouse_set_cursor`(1, 1): `cradvntr.def`'s hourglass; E24 M8 T7e).
+    Busy,
 }
 
 impl Hovers {
@@ -956,12 +958,23 @@ impl Front {
         }
     }
 
+    /// The mouse wheel turned by `notches` at `point` (away from the user above 0): the network
+    /// scenario screen's chat takes it (E24 M8 T7e), no other yet.
+    pub fn wheel(&mut self, point: [i32; 2], notches: i32) -> Did {
+        match self {
+            Self::Scenario(s) => s.wheel(point, notches),
+            _ => Did::default(),
+        }
+    }
+
     /// Which arrow the cursor is (CLT-Q137): the menus' last items' (their [`Hovers::arrow`]), but
-    /// over play's end the one play left (E27 M5 T3b, [`Ending::arrow`]).
+    /// over play's end the one play left (E27 M5 T3b, [`Ending::arrow`]) and the hourglass while
+    /// the Multiplayer dialog's network lets wait (E24 M8 T7e, [`Multiplayer::busy`]).
     #[must_use]
     pub fn arrow(&self) -> Arrow {
         match self {
             Self::Ending(e) => e.arrow(),
+            Self::Multiplayer(m) if m.busy() => Arrow::Busy,
             _ => self.hovers().arrow,
         }
     }

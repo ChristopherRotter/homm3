@@ -288,6 +288,46 @@ fn a_gates_ground_is_refused_where_it_costs_too_much() {
     refused(p, ends("dddddbbb", "dddddddd"), 12, "the border of c and d");
 }
 
+/// Zone `b` with a tip of one cell on the third row, `c` with one on the last but one, each behind a
+/// neck of one cell.
+fn necks() -> Regions {
+    let level = [
+        "cccccccc", "cccccccc", "ccbbbbbb", "cccabbbb", "cccabbbb", "ccaabbbb", "cccabbbb",
+        "aaaaaaaa",
+    ];
+    drawn(3, &level)
+}
+
+// covers: RMG-ZON-017
+/// A zone that has won as many cells as it lost is looked at like any other: `a` cuts both necks, and
+/// `c` gets `b`'s tip before it loses its own.
+#[test]
+fn a_zone_cut_in_two_is_made_whole_whatever_it_wins() {
+    let mut r = necks();
+    let (kept, size) = (r.kept(), r.size.clone());
+    r.give(2 * 8 + 3, 0);
+    r.give(6 * 8 + 1, 0);
+    assert!(r.settled(0, &kept));
+    counted(&r);
+    assert_eq!([0, 1, 2].map(|k| r.pieces(k).len()), [1; 3]);
+    assert_eq!(r.size, [size[0] + 3, size[1] - 2, size[2] - 1, 0]);
+}
+
+// covers: RMG-ZON-017
+/// What a gate's ground cuts off is no other's when it is an earlier gate's ground: refused.
+#[test]
+fn an_earlier_gates_ground_is_not_handed_on() {
+    let cut = |ground: &[usize]| {
+        let mut r = necks();
+        r.lock(ground);
+        let kept = r.kept();
+        r.give(2 * 8 + 3, 0);
+        (r.settled(0, &kept), usize::from(r.owner[2 * 8 + 2]))
+    };
+    assert_eq!(cut(&[]), (true, 2));
+    assert_eq!(cut(&[2 * 8 + 2]), (false, 1));
+}
+
 // covers: RMG-ZON-015
 /// Levels of zones around random centres, random targets and needs: every zone stays in one piece,
 /// cells and borders are counted right, and no border falls below its need.
