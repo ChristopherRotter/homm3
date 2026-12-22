@@ -15,13 +15,18 @@ attempts = 4
 # How far a finished map may be from the look of the original's (rmg-look.toml), a limit and no aim
 # (the user, 2026-12-22): 1000 is what one in twenty of the original's own is beyond.
 look = 1000
-# Level 0's share of water in ten-thousandths. With normal water the original makes two kinds of
-# maps: 54 % next to dry, 38 % over 30 % water. So a map is meant to have a sea of `normal` by the
-# chance, else to be dry (E30 decision 15); with islands the original's mean (decision 13).
-sea = { chance = 6000, normal = 4500, islands = 5000 }
 # The cells two connected zones on two levels get one above the other, room for a gate; 0: as the
 # layout leaves them (E30 decision 16; what it wins and costs: docs/epics/E30-log-borders.md).
 gate_room = 60
+
+# Level 0's share of water in ten-thousandths; with islands the original's mean (E30 decision 13). With
+# normal water the original makes two kinds of maps: 54 % next to dry, 38 % over 30 % water. So a map
+# is meant to have a sea of `normal`, the least and the greatest, by the chance, on one level and on
+# two, else to be dry (decision 15).
+[preset.sea]
+islands = 5000
+chance = { small = [6000, 6000], medium = [6000, 6000], large = [6000, 6000], extra_large = [6000, 6000] }
+normal = { small = [4500, 4500], medium = [4500, 4500], large = [4500, 4500], extra_large = [4500, 4500] }
 
 # An attempt's site pairs, on one level and on two (E30 T2e, docs/epics/E30-log.md):
 # over the maps of a size a whole run takes at most twice the original's instructions, five per cent
@@ -84,62 +89,20 @@ rush = { weight = 2 }
 close = { weight = 1 }
 shut = { weight = 4 }
 
-# For those who wait longer for a fairer map (decision 21): the default's but for what is tried on a
-# layout. Its other values are the default's (a test holds them together), which says why.
-[[preset]]
+# For those who wait longer for a fairer map (decision 21): the default in all else, about six times the
+# original's old cost instead of two.
+[[variant]]
 key = "sod:fair"
-tries = 1
-attempts = 4
-look = 1000
-sea = { chance = 6000, normal = 4500, islands = 5000 }
-gate_room = 60
+of = "sod:default"
 
-[preset.work]
-small = [1_700_000, 3_000_000]
-medium = [6_250_000, 7_950_000]
-large = [13_250_000, 35_000_000]
-extra_large = [52_000_000, 59_500_000]
-
-# About six times instead of two; on M and L with one level what the settings' check lets four attempts
-# have.
-[preset.redraws]
+[variant.redraws]
 small = [10, 10]
 medium = [11, 10]
 large = [11, 6]
 extra_large = [5, 5]
 
-[preset.recounts]
+[variant.recounts]
 small = [30, 30]
 medium = [30, 30]
 large = [30, 30]
 extra_large = [30, 30]
-
-[preset.objectives]
-teleports = { weight = 4 }
-unmade = { weight = 4 }
-size = { weight = 2 }
-worst_size = { weight = 1 }
-spread = { weight = 1 }
-levels = { weight = 1 }
-no_zone = { weight = 1 }
-sea = { weight = 1 }
-starts = { weight = 1 }
-
-[preset.balance]
-horizon = 28
-contest = 1
-basics = 7
-apart = { small = 7, medium = 7, large = 7, extra_large = 7 }
-mines = { wood = 500, mercury = 500, ore = 500, sulfur = 500, crystal = 500, gems = 500, gold = 1000 }
-day = 1560
-boats = true
-armies = [1500, 6000, 15000, 30000, 50000]
-
-[preset.balance.objectives]
-treasure = { weight = 3 }
-mines = { weight = 2 }
-towns = { weight = 2 }
-basics = { weight = 2 }
-rush = { weight = 2 }
-close = { weight = 1 }
-shut = { weight = 4 }

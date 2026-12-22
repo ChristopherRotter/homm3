@@ -17,6 +17,7 @@ pub(crate) fn objectives(attempts: u8) -> Objectives {
         weights: [1; AIMS],
         bounds: [None; AIMS],
         sea_chance: 0,
+        sea_least: SEA_TARGETS[0],
         sea: SEA_TARGETS,
         gate_room: 0,
         work: 0,

@@ -639,6 +639,8 @@ fn a_finished_map_is_reported_for_a_player() {
     let preset = h3_pack_rmg::presets(&h3_pack_rmg::ORIGINAL_PRESETS).unwrap();
     let mut o = preset[0].objectives(MapSize::Small, false);
     o.fairness = fairness;
+    // What was tried on a layout has a test of its own.
+    (o.redraws, o.recounts) = (0, 0);
     assert_eq!(
         finished::report_text(&o, &report),
         "attempts:   4 of 4, none passed: the least bad, attempt 2, is kept
@@ -821,7 +823,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
         "--bound",
         "size=none",
         "--sea",
-        "7:1,2",
+        "7:1-3,2",
         "--gate-room",
         "7",
         "--look",
@@ -844,7 +846,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
     let o = asked.resolve(&options, &part, &settings).unwrap();
     assert_eq!(
         objective::options_line(&o),
-        "objectives: --weight teleports=3,size=5 --sea 7:1,2 --gate-room 7 --work 1000 --tries 2 \
+        "objectives: --weight teleports=3,size=5 --sea 7:1-3,2 --gate-room 7 --work 1000 --tries 2 \
          --attempts 3 --redraws 2 --recounts 5\n"
     );
     // A template by its index, `#` before it or not, one of two of a name, and one whose name has
@@ -901,13 +903,19 @@ fn bad_objective_arguments_are_refused_with_a_message() {
             "--sea",
             "1,2,3",
             "--sea: `1,2,3` is neither a target nor `normal,islands`, with or without a \
-             `chance:` before it",
+             `chance:` and a `least-` before it",
         ),
         (
             "--sea",
             "x:1",
             "--sea: `x:1` is neither a target nor `normal,islands`, with or without a \
-             `chance:` before it",
+             `chance:` and a `least-` before it",
+        ),
+        (
+            "--sea",
+            "x-1",
+            "--sea: `x-1` is neither a target nor `normal,islands`, with or without a \
+             `chance:` and a `least-` before it",
         ),
         (
             "--sea",

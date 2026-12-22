@@ -14,6 +14,7 @@ fn objectives(sea_chance: u16) -> Objectives {
         weights: [1; AIMS],
         bounds: [None; AIMS],
         sea_chance,
+        sea_least: SEA_TARGETS[0],
         sea: SEA_TARGETS,
         gate_room: 0,
         work: 0,
@@ -83,6 +84,49 @@ fn a_map_with_normal_water_draws_its_kind() {
         let o = objectives(chance);
         assert_eq!(o.meant(&map(&zones, 1, water), &mut stream), o);
         assert_eq!(stream.next_u64(), layouts(3).next_u64());
+    }
+}
+
+// covers: RMG-AIM-012
+/// A map meant to have a sea draws how much, evenly from the least target to the greatest, both met; a
+/// dry one and one with islands draw nothing more, and a least one at or over the target is none.
+#[test]
+fn a_sea_is_drawn_from_its_range() {
+    let zones = &zones(5, 4);
+    let drawn = |chance: u16, least: u16, water| {
+        let o = Objectives {
+            sea_least: least,
+            ..objectives(chance)
+        };
+        (0..2_000).map(move |seed| {
+            let mut stream = layouts(seed);
+            let one = o.meant(&map(zones, 1, water), &mut stream);
+            (one, stream.next_u64(), layouts(seed))
+        })
+    };
+    let [normal, islands] = SEA_TARGETS;
+    let targets = |chance| drawn(chance, normal - 9, Water::Normal).map(|(one, ..)| one.sea[0]);
+    let mut met = [0; 10];
+    for target in targets(10_000) {
+        met[usize::from(target - (normal - 9))] += 1;
+    }
+    assert!(met.iter().all(|n| (150..250).contains(n)), "{met:?}");
+    let seas = targets(6_000).filter(|&target| target > 0).count();
+    assert!((1_130..1_270).contains(&seas), "{seas}");
+    for (chance, least, water, draws) in [
+        (10_000, normal, Water::Normal, 0),
+        (10_000, normal + 1, Water::Normal, 0),
+        (0, 1, Water::Normal, 1),
+        (10_000, 1, Water::Islands, 0),
+    ] {
+        for (one, next, mut fresh) in drawn(chance, least, water).take(5) {
+            for _ in 0..draws {
+                fresh.below(WORST);
+            }
+            assert_eq!(next, fresh.next_u64());
+            let target = if chance == 0 { 0 } else { normal };
+            assert_eq!(one.sea, [target, islands]);
+        }
     }
 }
 

@@ -16,9 +16,10 @@
 //! - `--judge name=n,…`: how the balance is judged: `horizon`, `contest`, `basics` and `apart` in days,
 //!   `day` in movement points, `boats=1` or `0`, `mines` (seven of them, wood, mercury, ore, sulfur,
 //!   crystal, gems, gold) and `armies` (five) with `/` between ([`Fairness`]).
-//! - `--sea [chance:]n` or `--sea [chance:]normal,islands`: the sea's targets, with one value both;
-//!   the chance that a map with normal water is meant to have it, else to be dry. Without a chance
-//!   every map is meant to have it, whatever the preset says.
+//! - `--sea [chance:][least-]n` or `--sea [chance:][least-]normal,islands`: the sea's targets, with one
+//!   value both; the chance that a map with normal water is meant to have it, else to be dry; the least
+//!   of the targets it draws its own from. Without a chance every map is meant to have a sea and without
+//!   a least one it is the target itself, whatever the preset says.
 //! - `--gate-room n`: the cells two connected zones on two levels get one above the other for a gate.
 //! - `--attempts n`: whole maps, each with the work and the tries, made at most until one passes the
 //!   gates (every player has a start, no bound of the balance is missed, the look is within its limit).
@@ -71,8 +72,8 @@ pub struct ObjectiveOptions {
     /// By the objective's place in [`names`], in the order given.
     weights: Vec<(usize, u16)>,
     bounds: Vec<(usize, Option<u16>)>,
-    /// The chance of a sea and its targets.
-    sea: Option<(u16, [u16; 2])>,
+    /// The chance of a sea, its least target and its targets.
+    sea: Option<(u16, u16, [u16; 2])>,
     gate_room: Option<u16>,
     work: Option<u64>,
     tries: Option<u8>,
@@ -159,6 +160,7 @@ impl ObjectiveOptions {
                 weights: [0; AIMS],
                 bounds: [None; AIMS],
                 sea_chance: SURE,
+                sea_least: SEA_TARGETS[0],
                 sea: SEA_TARGETS,
                 gate_room: 0,
                 work: self.work.ok_or("--work is needed without --preset")?,
@@ -189,7 +191,9 @@ impl ObjectiveOptions {
         for (name, values) in &self.judge {
             judged(&mut out.fairness, name, values)?;
         }
-        (out.sea_chance, out.sea) = self.sea.unwrap_or((out.sea_chance, out.sea));
+        if let Some(sea) = self.sea {
+            (out.sea_chance, out.sea_least, out.sea) = sea;
+        }
         out.gate_room = self.gate_room.unwrap_or(out.gate_room);
         out.work = self.work.unwrap_or(out.work);
         out.tries = self.tries.unwrap_or(out.tries);
@@ -285,19 +289,30 @@ fn by_objective<T>(
         .collect()
 }
 
-/// `--sea`'s chance and targets: one for both kinds of water, or normal water's and islands'.
-fn sea(value: &str) -> Result<(u16, [u16; 2]), String> {
+/// `--sea`'s chance, least target and targets: one for both kinds of water, or normal water's and
+/// islands'.
+fn sea(value: &str) -> Result<(u16, u16, [u16; 2]), String> {
     let (chance, targets) = match value.split_once(':') {
         Some((chance, targets)) => (chance.parse().ok(), targets),
         None => (Some(SURE), value),
     };
+    let (least, targets) = match targets.split_once('-') {
+        Some((least, targets)) => (least.parse().ok().map(Some), targets),
+        None => (Some(None), targets),
+    };
     let targets: Option<Vec<u16>> = targets.split(',').map(|v| v.parse().ok()).collect();
-    match (chance, targets.as_deref()) {
-        (Some(chance), Some(&[both])) => Ok((chance, [both; 2])),
-        (Some(chance), Some(&[normal, islands])) => Ok((chance, [normal, islands])),
+    let targets = targets.and_then(|all| match all[..] {
+        [both] => Some([both; 2]),
+        [normal, islands] => Some([normal, islands]),
+        _ => None,
+    });
+    match (chance, least, targets) {
+        (Some(chance), Some(least), Some(targets)) => {
+            Ok((chance, least.unwrap_or(targets[0]), targets))
+        }
         _ => Err(format!(
             "--sea: `{value}` is neither a target nor `normal,islands`, with or without a `chance:` \
-             before it"
+             and a `least-` before it"
         )),
     }
 }
@@ -383,6 +398,9 @@ pub(super) fn options_line(o: &Objectives) -> String {
     out.push_str(" --sea ");
     if o.sea_chance != SURE {
         let _ = write!(out, "{}:", o.sea_chance);
+    }
+    if o.sea_least < normal {
+        let _ = write!(out, "{}-", o.sea_least);
     }
     let _ = write!(
         out,

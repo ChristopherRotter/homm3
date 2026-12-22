@@ -11,6 +11,7 @@ fn nothing() -> Objectives {
         weights: [0; AIMS],
         bounds: [None; AIMS],
         sea_chance: 10_000,
+        sea_least: SEA_TARGETS[0],
         sea: SEA_TARGETS,
         gate_room: 0,
         work: 0,
