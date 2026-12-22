@@ -67,6 +67,7 @@ for map in "${MAPS[@]}"; do ln -s "$(realpath "$install/Maps/$map")" "$work/inst
 cat > "$work/server.toml" <<EOF
 [server]
 bind = "127.0.0.1:$port"
+addresses = ["ws://127.0.0.1:$((port + 100))"]  # the slow wire's (--slow)
 data = "$work/data"
 anonymous = true
 
@@ -112,7 +113,7 @@ done
 declare -A display=([red]=$red_display [blue]=$blue_display)
 for seat in red blue; do
     mkdir -p "$work/$seat"
-    printf '[battle]\nmusic = 0\neffects = 0\n' > "$work/$seat/settings.toml"
+    printf '[battle]\nmusic_volume = 0\nsound_volume = 0\n' > "$work/$seat/settings.toml"
     known=(--server "$address")
     [ "$seat $way" != "blue search" ] || known=()
     (cd "$work/$seat" && DISPLAY=${display[$seat]} exec "$client" shell --window --no-intro \
@@ -124,6 +125,12 @@ done
 
 failed=0
 fail() { echo "$1" >&2; failed=1; }
+# Both windows as they stand at a failing line.
+stills() {
+    for seat in red blue; do
+        DISPLAY=${display[$seat]} import -window root "$work/shots/failed-$seat.png" || true
+    done
+}
 # The command file's lines in turn: `<seat> <command>`, `<seat>@<way> <command>` for one way alone,
 # {address} the server's; `files swap` and `files back` for the refused Begin.
 drive() {
@@ -150,7 +157,7 @@ drive() {
         # shellcheck disable=SC2086 # a command and its words
         H3PLAY_DISPLAY=${display[$seat]} H3PLAY_TITLE="h3-client shell" \
             python3 "$root/clients/capture/h3play.py" do $rest --out "$work/shots" \
-            || { fail "line $number: $seat $rest"; return; }
+            || { fail "line $number: $seat $rest"; stills; return; }
     done 3< "$commands"
 }
 drive
