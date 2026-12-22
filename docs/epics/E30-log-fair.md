@@ -173,7 +173,7 @@ does on M. The value stays a week everywhere; the format takes one per size.
 - The numbers above were made before increment 3 was merged into `e30/inc4` and, but for the table of
   gates, before the look's gate. Neither the pairs nor the prices were repeated for it.
 
-### Questions for the user (the increment's checkpoint)
+### Questions for the user (the increment's checkpoint; answered: all three as recommended, below)
 
 1. **`close` on S.** (a) A week on every size: S maps stay "too near" in four of five cases, which moves the
    total by about one point. (b) Four days on S, a week elsewhere: S is judged as M is. *Recommended: (b);*
@@ -189,3 +189,57 @@ does on M. The value stays a week everywhere; the format takes one per size.
    template that cannot seat everybody (RMG-QUIRK-24 fixed for it alone): no such error, but three and four
    players on S and M then get other templates for the same seeds. *Recommended: (b),* with increment 5,
    whose maps move anyway.
+
+## T4c, second part — the three answers built (2026-12-22, E30 decision 22)
+
+- **`close` asks for four days on S,** a week elsewhere: `apart` in `sod:default`, and `Fairness::of(size)`
+  for whoever judges without a preset (`--measure balance`, a run without `--preset`, the example `fair`).
+- **`shut` has the bound 0** in `sod:default`; no other measure has one. A map on which a side meets nobody
+  is made again. If no attempt passes, the least bad is kept and its report names it, as before.
+- **A template that cannot seat every player is not drawn** by the custom generator (`generate`): the kept
+  templates are asked for their positions first (`positions`, `unseated`), then one is drawn. It is one draw
+  whether or not some were left out. Both kinds are out: a position no zone has (RMG-QUIRK-24, 2SM2i(2)
+  with three) and too few positions (RMG-QUIRK-4, the same with four). None left is `NoTemplate`. One asked
+  for by name ends as before in `NoStart` or `Positions`, before any map is made. The original draws as it did.
+
+**Which custom maps change** against `5defc7f39`: 288 cases (four sizes, one and two levels, three waters, 2,
+3, 4 and 8 players, three seeds; `--work 20000`), each made by the old binary with the old packs, by the new
+one with the old packs (the template's draw alone) and with the new ones.
+
+| | cases | another template | another attempt, for `shut` | the same map |
+|---|---:|---:|---:|---:|
+| 2 players | 72 | 0 | 2 | 70 |
+| 3 and 4, S and M | 72 | 63 | 5 | 7 |
+| 3 and 4, L and XL | 72 | 12 | 7 | 53 |
+| 8 | 72 | 0 | 11 | 61 |
+
+- **The template's draw** changes the maps of three and four players where 2SM2i(2) fits: S, M, and one level
+  of islands on L and XL. The list is one shorter, so the same number names another template. Eight of
+  these cases were an error before and are maps now; no case is an error any more.
+- **`shut`** changes the maps that were shut and nothing else (three of them have another template too). One
+  more was made four times and kept its first map.
+- **The four days** change no map: `close` has a weight and no bound, and the attempts look at bounds alone.
+- No layout, no step and none of the original's maps moved.
+
+**The attempts with these defaults** (start, look, `shut` 0), a small fresh sample, draw 41 (`examples/gates.rs
+--draw 41 --players 2 --every 3`, 3 and 4 with `--every 4`, 5 to 8 with `--every 6`; read with `--bounds
+10000,10000,10000,10000,10000,10000,0`); in brackets without the bound on `shut`:
+
+| | cases | made again | none of four passes | runs a map | shut at first | shut and kept |
+|---|---:|---:|---:|---:|---:|---:|
+| 2 players | 198 | 12.1 % (8.6) | 3.0 % (2.0) | 1.19 (1.13) | 8 | 1 |
+| 3 to 8 | 308 | 14.0 % (10.1) | 3.9 % (2.6) | 1.27 (1.19) | 13 | 4 |
+| S, all counts | 98 | 20.4 % (18.4) | 10.2 % (10.2) | 1.48 (1.46) | 2 | 0 |
+| M | 173 | 5.2 % (5.2) | 0.6 % (0.6) | 1.08 (1.08) | 1 | 0 |
+| L | 130 | 11.5 % (4.6) | 0.8 % (0) | 1.15 (1.05) | 10 | 1 |
+| XL | 105 | 21.9 % (14.3) | 5.7 % (1.0) | 1.40 (1.21) | 8 | 4 |
+
+- **Three in four of the shut maps are mended:** 21 at first, 5 kept, all five on L and XL and of
+  three templates: Meeting in Muzgob (2), 8XM8 (2), 8XM12 (1). Each was shut on all four attempts, by the
+  same number of players: that is the template with these players, not luck, and more attempts would not help.
+- No player was without a start in any of the 506 cases, and no template refused.
+
+### Agent decisions of this part (change freely)
+
+- The survey stays by a week on every size and says so; only its section 3 has what four days change on S.
+- With four players a template asked for by name keeps its own error, `Positions`: it says more than `NoStart`.

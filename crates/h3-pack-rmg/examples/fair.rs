@@ -95,7 +95,7 @@ fn row(map: Result<GeneratedMap, String>, players: usize) -> String {
         Ok(map) => map,
         Err(error) => return format!("none\t{error}"),
     };
-    let fairness = Fairness::default();
+    let fairness = Fairness::of(map.settings.size);
     let (measure, attempt, short, failed) = match map.finished {
         Some(report) => {
             let of = |is: fn(&Refusal) -> bool| {

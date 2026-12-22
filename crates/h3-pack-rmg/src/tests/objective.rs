@@ -205,9 +205,12 @@ fn the_default_preset_is_the_labs() {
     let sea = (preset.sea_chance, preset.sea, preset.islands);
     assert_eq!(sea, ([[6_000; 2]; 4], [[4_500; 2]; 4], 5_000));
     assert_eq!((preset.tries, preset.attempts), (1, 4));
-    // The balance as the user decided (2026-12-22), which is the measure's default; no bound.
-    assert_eq!(preset.fairness, Fairness::default());
-    assert_eq!(preset.apart, [Fairness::default().apart; 4]);
+    // The balance as the user decided (2026-12-22), which is the measure's default for each size; two
+    // sides that never meet the one bound.
+    let mut fairness = Fairness::of(MapSize::Small);
+    fairness.bounds[BalanceObjective::Shut as usize] = Some(0);
+    assert_eq!(preset.fairness, fairness);
+    assert_eq!(preset.apart, [4, 7, 7, 7]);
     // The original's look, a limit one in twenty of its own maps is beyond (E30 decision 14).
     assert_eq!(preset.look, Some(1_000));
     // Room for gates between the levels (E30 decision 16).

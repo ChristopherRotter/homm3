@@ -66,7 +66,7 @@ between. The four weeks are the horizon: a place reached on day *t* counts for t
 | 023 | `towns` | 2 | "they had two towns and I one" |
 | 024 | `basics` | 2 | "I had no ore for a week" |
 | 025 | `rush` | 2 | "the enemy stood at my door first" |
-| 026 | `close` | 1 | "we started next to each other" (nearer than a week) |
+| 026 | `close` | 1 | "we started next to each other" (nearer than a week; on S since decision 22 four days) |
 | 027 | `shut` | 4 | "nobody could reach me", or no start at all |
 
 The first five compare the starts: 1 − the least / the greatest. A place belongs to who gets there
@@ -123,7 +123,10 @@ What lies behind `rush`, `close` and `basics`, in days:
 | XL | 5.9 | 2.1 | 12.6 | 1.3 % | 3.0 | 6.7 | 0.9 % |
 
 The nearest enemies are closer than a week on most maps of every size, so `close`'s seven days are
-strict, on S above all.
+strict, on S above all. **All of this survey is by a week on every size.** Since decision 22 a small map
+is asked for four days: there `close` falls by 15 to 20 points and the total by about 1.2, for both
+generators (811 pairs of all counts: the original's `close` 52.8 to 35.0, its total 23.5 to 22.4), and
+nothing changes on the other sizes.
 
 ## 4. The templates: nature or luck
 
@@ -330,10 +333,13 @@ that is picked up and buys no boat, and the model is asked the same.
 - **Not checked against the game:** boats and landings (hand-made maps in the unit tests alone), the
   time a guard opens (a guess by design), Border Guards (no map here has one).
 
-## 10. What the user decided (2026-12-22, E30 decisions 18 to 20)
+## 10. What the user decided (2026-12-22, E30 decisions 18 to 20 and 22)
 
 All seven measures with the weights 3, 2, 2, 2, 2, 1, 4; the armies' growth stays the estimate until
 increment 7; a template unfair by nature is still asked for equal starts; allies count as one side, by
-their mean; heroes may buy boats; a map on which a player has no usable start is thrown away and made
-again. The generator measures every custom map since E30 T4c (`docs/epics/E30-log-fair.md`, with the
-custom generator's maps beside the original's, the price, and whether a week for `close` is right on S).
+their mean; heroes may buy boats. `close` asks for four days on S and for a week elsewhere. A map on which
+a player has no usable start is thrown away and made again, one on which two sides never meet (`shut`) as
+well, and the custom generator draws no template that cannot seat every player.
+
+The generator measures every custom map since E30 T4c (`docs/epics/E30-log-fair.md`, with the custom
+generator's maps beside the original's, the price and what the gates do).

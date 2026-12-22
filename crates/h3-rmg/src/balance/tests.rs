@@ -535,6 +535,22 @@ pub(crate) fn a_map(blue: Option<i32>) -> GeneratedMap {
     map
 }
 
+// covers: RMG-AIM-026
+/// The default judge is every size's but for the days between two enemies: four on S, else a week.
+#[test]
+fn enemies_may_start_nearer_on_a_small_map() {
+    let sizes = [
+        MapSize::Small,
+        MapSize::Medium,
+        MapSize::Large,
+        MapSize::ExtraLarge,
+    ];
+    let judges = sizes.map(Fairness::of);
+    assert_eq!(judges.map(|judge| judge.apart), [4, 7, 7, 7]);
+    let week = |judge| Fairness { apart: 7, ..judge };
+    assert_eq!(judges.map(week), [Fairness::default(); 4]);
+}
+
 /// A judge from outside is refused for its first weight, bound or number out of range, or for
 /// armies that shrink; the ranges' ends are in.
 #[test]

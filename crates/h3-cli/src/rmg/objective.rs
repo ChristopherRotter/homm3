@@ -149,7 +149,7 @@ impl ObjectiveOptions {
                 work: self.work.ok_or("--work is needed without --preset")?,
                 tries: self.tries.ok_or("--tries is needed without --preset")?,
                 attempts: 1,
-                fairness: Fairness::default(),
+                fairness: Fairness::of(settings.size),
                 look: None,
             },
         };
