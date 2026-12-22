@@ -290,7 +290,9 @@ fn the_rumours_kinds() {
             told(Rumour::Map { index: 0 }).as_deref(),
             Some("the map's own")
         );
-        assert_eq!(told(Rumour::Map { index: 1 }), None);
+        // One the client has no text of (a server's seat without the map file, R5-3): empty, so
+        // its frame shows.
+        assert_eq!(told(Rumour::Map { index: 1 }).as_deref(), Some(""));
         for (statistic, text) in [
             (LeaderStatistic::Obelisks, "Red obelisks"),
             (LeaderStatistic::Artifacts, "Red artifacts"),

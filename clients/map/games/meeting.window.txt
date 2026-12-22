@@ -8,7 +8,8 @@
 # the Ranger's empty fourth slot; the Knight's helm picked up (on the cursor, both heads lit) and
 # dropped on the Ranger's head; the Knight's portrait opens its hero screen over the meeting
 # (Dismiss disabled), Exit closes it; the OK: the decision's Close, the map again with the
-# Knight's army as the meeting left it. Points at scale 1: the Ranger a tile east of the view's
+# Knight's army as the meeting left it; then the Ranger chosen in the hero list (E24 M6 T8), its
+# status window with what the meeting gave it. Points at scale 1: the Ranger a tile east of the view's
 # middle (336, 280); the meeting the whole screen: the left army's slot i at (85 + 36 i, 147), the
 # right's at (503 + 36 i, 147), the heads (196, 202) and (628, 202), the left portrait (286, 45),
 # the OK (764, 582); the hero screen's Exit (700, 541). The creature dialog opens at (119, 20): its
@@ -64,4 +65,18 @@ shot back
 click 764 582
 wait 2
 shot closed
+# E24 M6 T8 (R7-3): the Ranger chosen in the hero list: its status window with the Pikemen given
+click 641 260
+wait 1.5
+shot ranger
 quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect the meeting of hero 0 with hero 1 opened
+expect command: Move
+expect the meeting holds Some
+expect manage: Artifact
+expect the hero screen of hero 0 opened
+expect the hero screen closed
+expect the meeting closed
+expect the meeting dialog hosted

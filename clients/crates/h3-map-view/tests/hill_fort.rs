@@ -522,20 +522,39 @@ fn its_windows_take_every_input_until_they_close() {
     assert_eq!(open.sounds(), [SAMPLE]);
     assert_eq!(open.key_up("Return"), Answer::Changed);
     assert!(open.child().is_none());
-    // The hero's popup held by the right button: every other input nothing.
+    // The hero's popup held by the right button: no key's, no move's; its end the right release, or
+    // a left press or release, the click dropped (`popup_run_held` 0x602A40; E24 M6 T8).
     let popup = Opening::Popup(hero_text(&view));
     assert_eq!(open.right_press(hero), Answer::Open(popup.clone()));
     let child = hill_fort::child(&mut open, &kit, &popup);
     open.give(child);
     assert!(open.child().unwrap().held() && !open.moved([0, 0]));
     assert_eq!(open.boxes().len(), 2);
-    assert_eq!(open.press(hero), Answer::Nothing);
-    assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Nothing);
     assert_eq!(open.key_up("Return"), Answer::Nothing);
     assert!(open.sounds().is_empty());
     assert_eq!(open.right_release(), Answer::Changed);
     assert!(open.child().is_none());
+    for down in [true, false] {
+        let child = hill_fort::child(&mut open, &kit, &popup);
+        open.give(child);
+        let ended = if down {
+            open.press(hero)
+        } else {
+            open.release()
+        };
+        assert_eq!(ended, Answer::Changed);
+        assert!(open.child().is_none() && open.sounds().is_empty());
+        assert_eq!(open.release(), Answer::Nothing);
+    }
+    // A button's key let go under it: no click, and the next key is taken as before (CLT-Q39 (b)).
+    assert_eq!(open.key(Scan::plain(ALL_KEY), "A"), Answer::Changed);
+    let child = hill_fort::child(&mut open, &kit, &popup);
+    open.give(child);
+    assert_eq!(open.key_up("A"), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.key_up("A"), Answer::Nothing);
+    open.sounds();
     // A creature's dialog: held by the right button, modal by the left one, centred.
     let held = Opening::Creature {
         slot: 2,

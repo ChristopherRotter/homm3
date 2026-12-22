@@ -588,17 +588,6 @@ click skips it from then on; (c) as (b), the clip begun at its first picture too
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
 from MCL-Q200.
 
-#### MCL-Q200 — The map's creature dialog names a stack of one by the plural (E24 M6 T1b1, a recording)
-
-The map's creature dialog takes the creature record's plural (+0x18) for its name whatever the
-stack's count (`creature_dialog_create` 0x5F3D44; recorded at T1b1 part two, `army`: a lone
-Beholder shown "Beholders"), where the battle's names its stack by the count (the singular for
-one, E17 design §12). Built as the original's (`h3_map_view::creature::of`, in both profiles).
-Options: (a) the original's everywhere; (b) the client names the stack by its count as the
-battle's dialog does, the original's behind `--bugs original` for the comparisons. **Recommended
-(b)** (the same dialog names by the count in battle; one creature named in the plural reads as a
-slip). Blocks nothing.
-
 #### MCL-Q201 — The army dialog's status line over the portrait and the OK (E24 M6 T1c1, a reading and recordings)
 
 `garrison_dialog_hover` 0x5D05F0 (design §6.3) writes no status text over the hero's portrait
@@ -641,33 +630,6 @@ hero model; every reader of the backpack); (c) the client draws the gap it saw m
 screen closes (a client's memory of a place the engine does not hold, lost at the next opening).
 **Recommended (a)**: a slip of the original that changes no rule (the same artifacts carried),
 and the engine is the authority on the backpack. Blocks nothing.
-
-#### MCL-Q206 — The spell points' most is not drawn again after an artifact's move (E24 M6 T3c2a, a reading and recordings)
-
-An artifact picked up, dropped or swapped on the hero screen draws the primary skills, morale and
-luck again (`hero_screen_redraw_stats` 0x4E16D0) but not the spell points' text, which only
-`hero_screen_refresh` 0x4E1A50 draws (at the opening, a formation's or the tactics' click, the
-creature dialog's close, another hero's screen): picking up a Knowledge artifact leaves "20/20"
-where the hero's most is 10 (recorded: `held-worn`, `held-hover`). Built as the original's (the
-text kept across the moves until a refresh, `h3_map_view::hero::Open::refresh`). Options: (a) as
-built in every profile; (b) the text drawn again after each move, the original's behind `--bugs
-original` for the comparisons. **Recommended (b)**: a stale number misinforms the player, and
-the engine's facts hold the right one. Blocks nothing.
-
-#### MCL-Q207 — The meeting's backpacks are not drawn again after a portrait's hero screen (E24 M6 T4b2a, a reading and recordings)
-
-A portrait pressed in the meeting opens that hero's screen (`hero_screen_show` from 0x5B00DB,
-design §6.17); at its close the meeting draws morale and luck again and, after the left button's
-press, the primary skills, the armies and the worn positions (`swap_screen_refresh`), but never
-the backpacks and their arrows (`swap_backpack_refresh` 0x5AF150 is not called): an artifact moved
-into or out of the backpack in the hero screen leaves the meeting's backpack as drawn before
-(recorded: `portrait-stale`, the ring put into the backpack shown gone from the hand and absent
-from the backpack). After the right button's press (which opens the screen too, MCL-Q208) the
-primary skills, armies and worn positions stay as they were as well (`portrait-stale-right`).
-Built as the original's (`h3_map_view::meeting::Open::refresh`, in every profile). Options: (a) as
-built; (b) the whole screen given again at the return, the original's behind `--bugs original`
-for the comparisons. **Recommended (b)**: a stale backpack hides an artifact the hero carries, and
-a press on its place then shows or moves another than the one drawn. Blocks nothing.
 
 #### MCL-Q208 — Two harmless turns of the meeting's presses (E24 M6 T4b2a, a reading and recordings)
 
@@ -739,30 +701,6 @@ engine's rule, one for all games); (b) the engine lets a hot seat's team-mates t
 other's heroes at a meeting (`cross-lane`, a rule the engine would need to know the game's kind
 for); (c) (b) behind an option. **Recommended (a)**: a hot seat's team-mates share one screen and
 can each give, and the engine knows no game kind. Blocks nothing.
-
-#### MCL-Q215 — The meeting's background keeps `trade2.pcx`'s own colours with an ally (E24 M6 T4b3b, a recording)
-
-At a meeting with an ally's hero the original sends the viewing player's colours to the dialog
-(0x5AE7E9); `dialog_send_to_items` 0x5FEDE0 stops at the first item of id 0 that takes the
-message, and the arrow `trarrowr.pcx` (added after the background, design-m6 §6.16; its
-picture's subtype 13 answers 1 at 0x4505B6) is that item and has no player colours, so the
-background shows `trade2.pcx`'s own (blue) whoever views it (recorded: `ally`). Between two own
-heroes no arrow stands in the way and the background takes the viewer's colours. Not read:
-whether a cached `trade2.pcx` keeps the colours an earlier screen gave it. Options: (a) copy, as
-built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §6.19); (b) fix:
-the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
-match. Blocks nothing.
-
-#### MCL-Q255 — A reward's combination question comes before the box that shows its part (E24 M6 T6h, a reading and a recording)
-
-`grant_rewards` 0x49FA90 (Pandora's Box, an event) gives each artifact as it lists it for the box
-it is still gathering, and `hero_give_artifact` 0x4E3070 asks SoD's assembly (GENRLTXT 733) inside
-the gift: the player is asked to assemble a combination before the box says which artifact the
-reward gave (recorded, `game-gain-box`; design-m6 §6.48). Every other visit asks after its box.
-Options: (a) the original's order; (b) the question after the reward's artifacts' box, as at every
-other visit, the original's for the comparisons only. **Recommended (a)**, as built: the box
-names the combination, nothing is lost by either answer, the hero screen's right press assembles
-later, and the order is what players of the original know. Blocks nothing.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

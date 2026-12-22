@@ -9,7 +9,6 @@ use h3_contracts::PlayerId;
 use h3_game::{Actor, GameRuleset, GameState, Viewer};
 use h3_map::Limits;
 use h3_map::writer::{self, ObjectTemplate};
-use h3_map_view::shipyard;
 use h3_map_view::situation::Situation;
 use h3_map_view::town::visit::{self, Visited, VisitedTown};
 use h3_protocol::map::game::{command_to_engine, events, observe};
@@ -85,12 +84,6 @@ fn hero_at(view: &GameObservation, (x, y): (u16, u16)) -> Option<u16> {
     (view.adventure.heroes.iter())
         .find(|h| (h.pos.x, h.pos.y) == (x, y))
         .map(|h| h.id)
-}
-
-#[test]
-fn a_town_s_boat_costs_the_rules_price() {
-    // T6E-10: the engine's `boat_price` of the repository's packs, the original's.
-    assert_eq!(shipyard::town_price(&rules()), shipyard::PRICE);
 }
 
 #[test]

@@ -465,7 +465,8 @@ impl<'a> Run<'a> {
                 }
                 Answer::Open(opening) => {
                     self.lines.push(format!("opened {opening:?}"));
-                    let child = hero::child(open, &self.kit, &self.begun.view, opening);
+                    let view = self.view(self.hero, open.held())?;
+                    let child = hero::child(open, &self.kit, &view, opening);
                     open.give(child, texts)
                 }
                 Answer::Described(text, picture) => open.describe(self.popup((text, picture))?),

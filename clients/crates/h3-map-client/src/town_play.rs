@@ -125,6 +125,7 @@
 use std::cell::OnceCell;
 use std::collections::VecDeque;
 
+use h3_content::ResourceId;
 use h3_game::GameRuleset;
 use h3_map_view::army::{self, Child};
 use h3_map_view::art::MapArt;
@@ -167,7 +168,8 @@ use h3_ui::stats::{self, Memory, Steps};
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog as Panel, Draw, Item};
 
-use crate::dialogs::{Closed, Dialog, Input as Given};
+use crate::creature_steps;
+use crate::dialogs::{Attended, Closed, Dialog, Input as Given};
 use crate::hall::REQUIREMENTS_FONT;
 use crate::hero_play::{self, HeroScreen};
 use crate::market_play::Market;
@@ -934,16 +936,16 @@ pub(crate) struct Boat {
 
 /// The Shipyard's boat dialog of `town` of `faction` laid out from `kit` (E24 M7 T6e1, design-m7
 /// §7.65: `town_screen_proc` 0x5D36F4): M6's `h3_ui::shipyard` at its place in the colours of
-/// `player`, the faction's boat (its group 7's frames decoded), the `price` (gold, wood:
-/// [`h3_map_view::shipyard::town_price`]), Build enabled while the viewer's `treasury` (wood to
-/// gold) pays it and the turn is the viewer's (not `waiting`).
+/// `player`, the faction's boat (its group 7's frames decoded), the rules' `price`
+/// (`h3_map_view::shipyard::town_price`), Build enabled while the viewer's `treasury` (wood to
+/// gold) pays and the turn is the viewer's (not `waiting`).
 ///
 /// # Errors
 /// The boat's DEF does not load.
 pub(crate) fn shipyard(
     kit: &mut Kit<'_>,
     (faction, town): (u8, u16),
-    (treasury, price, waiting): (&[i32; 7], [u32; 2], bool),
+    (treasury, price, waiting): (&[i32; 7], &[(ResourceId, u32)], bool),
     player: u8,
 ) -> Result<Over, String> {
     let layout: &AdventureLayout = kit.layout;
@@ -956,7 +958,8 @@ pub(crate) fn shipyard(
             .unwrap_or(0),
         None => 0,
     };
-    let facts = h3_map_view::shipyard::town(layout, (faction, frames), (treasury, price), waiting);
+    let given = (treasury, price);
+    let facts = h3_map_view::shipyard::town(layout, (faction, frames), given, waiting);
     let texts = h3_map_view::shipyard::texts(kit.texts);
     let at = (h3_ui::shipyard::PLACE, player);
     let window = h3_ui::shipyard::layout(layout, &facts, &texts, at);
@@ -1408,11 +1411,7 @@ pub(crate) fn creature_steps(
     let Child::Creature(open) = child.as_ref() else {
         return Ok(None);
     };
-    let def = (open.modal.open.message.dialog.items.iter()).find_map(|item| match item {
-        Item::Def(d) if d.id == stats::CREATURE => d.def.clone(),
-        _ => None,
-    });
-    let Some(def) = def else {
+    let Some(def) = creature_steps::def_of(&open.modal) else {
         return Ok(None);
     };
     Ok(Some((Steps::new(kit.groups(&def)?, false, seed), deadline)))
@@ -1428,13 +1427,7 @@ pub(crate) fn step_creature(over: &mut Over, steps: &mut Steps) {
     let Child::Creature(open) = child.as_mut() else {
         return;
     };
-    for item in &mut open.modal.open.message.dialog.items {
-        if let Item::Def(d) = item
-            && d.id == stats::CREATURE
-        {
-            (d.group, d.frame) = (steps.group, steps.frame);
-        }
-    }
+    creature_steps::show(&mut open.modal, steps);
 }
 
 /// What the creature dialog `over` the screen leaves on it at its close (E24 M7 T6d3, design-m7
@@ -2869,9 +2862,11 @@ impl<'f, 's> Hosted<'f, 's> {
     }
 
     /// Ended at the model's `t` with its cancel, `why` (told), for a message the session kept on
-    /// another player's turn or its error (E24 M8 T5b2c3c, design-m8 §8.28): the windows over it
-    /// gone (no command is open then: every change disabled, E24 M8 T5b2c3b), the model's end as
-    /// Exit's ([`Screen::cancel`]), the town without them composed again for the fade out.
+    /// another player's turn or its error (E24 M8 T5b2c3c, design-m8 §8.28), since E24 M6 T8
+    /// (design-m6 §6.50) for the viewer's own turn's end too (`town_screen_proc` 0x5D3281, its
+    /// exit 0x7800): the windows over it gone (a decision of theirs is the session's: it answered
+    /// it at the turn's end), the model's end as Exit's ([`Screen::cancel`]), the town without
+    /// them composed again for the fade out.
     pub(crate) fn cancel(&mut self, t: u32, why: &str) {
         if let Err(e) = self.screen.play(&[], t) {
             self.lines.push(e.to_string());
@@ -2880,9 +2875,13 @@ impl<'f, 's> Hosted<'f, 's> {
         self.pending = None;
         self.creature = None;
         self.remains = None;
-        // A portrait's hero screen too (E24 M7 T6d4: its own pass closed it first on a kept
-        // message, its memories kept; the session's error drops it).
-        self.hero = None;
+        // A portrait's hero screen too (E24 M7 T6d4), its memories kept.
+        if let Some(mut hero) = self.hero.take() {
+            hero.shut(&mut *self.s, why);
+            let at = self.screen.now();
+            let lines = hero.report().into_iter();
+            self.lines.extend(lines.map(|l| format!("at {at} ms: {l}")));
+        }
         self.pending_hero = None;
         self.hire = None;
         self.pending_hire = None;
@@ -2898,7 +2897,7 @@ impl<'f, 's> Hosted<'f, 's> {
         self.after_hire = None;
         self.jumped.drop_facts();
         self.after_show = None;
-        // The visit's level-ups (E24 M7 T6d4 part b: never on another's turn; a session's error).
+        // The visit's level-ups (E24 M7 T6d4 part b).
         self.levels.clear();
         self.level_up = None;
         self.held = None;
@@ -4211,6 +4210,19 @@ fn key_of(key: SdlKey) -> Option<Key> {
     }
 }
 
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    /// Nothing once it ends (its fade out).
+    fn shut(&mut self, why: &str, now: u64) {
+        if self.end.is_none() {
+            self.cancel(self.ms(now), why);
+        }
+    }
+}
+
 impl Dialog for Hosted<'_, '_> {
     fn input(&mut self, input: &Given, now: u64) {
         self.given(input, now);
@@ -4230,9 +4242,8 @@ impl Dialog for Hosted<'_, '_> {
         if self.end.is_none() && self.tavern.is_some() {
             self.tavern_input(t, None, now);
         }
-        // A portrait's hero screen's pass (E24 M7 T6d4): its spell book's facts asked again; on
-        // another player's turn a kept message closes it first (its memories kept), then the
-        // town screen below.
+        // A portrait's hero screen's pass (E24 M7 T6d4): its spell book's facts asked again, its
+        // creature dialog's creature stepped.
         if self.end.is_none()
             && let Some(hero) = self.hero.as_mut()
         {
@@ -4244,15 +4255,6 @@ impl Dialog for Hosted<'_, '_> {
             if closed {
                 self.hero_closed(at);
                 self.read();
-            }
-        }
-        // On another player's turn the session read on (E24 M8 T5b2c3c, design-m8 §8.28;
-        // MCL-Q104 (b)): a message it kept, or its error, ends the screen with its cancel.
-        if self.fixed.waiting && self.end.is_none() {
-            match self.s.kept(now) {
-                Ok(None) => {}
-                Ok(Some(kept)) => self.cancel(t, kept.told()),
-                Err(why) => self.cancel(t, &why),
             }
         }
         // A town of the viewer's lost since (E24 M8 T9, R4-2): the screen holds its opening's
@@ -4354,9 +4356,11 @@ impl Dialog for Hosted<'_, '_> {
                 .min(),
         };
         let next = next.map(|ms| self.began.saturating_add(u64::from(ms)));
-        // The tavern dialog's clip's next frame (E24 M7 T6e2), the host's millisecond.
+        // The tavern dialog's clip's next frame (E24 M7 T6e2), the host's millisecond; a hero
+        // screen's creature dialog's next step (E24 M6 T8).
         let clip = self.tavern.as_ref().and_then(Tavern::due);
-        next.into_iter().chain(clip).min()
+        let hero = self.hero.as_ref().and_then(HeroScreen::due);
+        next.into_iter().chain(clip).chain(hero).min()
     }
 
     // A portrait's hero screen's cursor its own (E24 M7 T6d4: M6's, as over the map).

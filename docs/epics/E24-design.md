@@ -3805,8 +3805,8 @@ Recorded by the harness (the sequences in `clients/map/to-record.toml`, the situ
   `Landed`); `frame_drawn` steps no frame with nothing lifted; `live`'s `Walking::hidden`,
   `scene`'s hidden hero not on its tile; the binary fills `Start::boats` and `Start::water` from
   the art and applies `Draw::boats` to the live part. Left out: the Admiral's Hat (not recorded),
-  the mouse-over's boats (the live part's at 0), a computer's boarding or landing (the
-  computers' `step` unchanged), a find on the tile landed on.
+  the mouse-over's boats (the live part's at 0; the map's since M6 T8, design-m6 §6.51), a
+  computer's boarding or landing (the computers' `step` unchanged), a find on the tile landed on.
 - **Checked** (M4 T2d2): the four moved into `sequences.toml`, `to-record.toml` removed; `frames
   --only <id> --reuse` every frame exact (18, 25, 18, 27), the viewer's timelines the recorded
   ones (48, 74, 47, 82 lines), their `-frames.txt` kept; `drawn` the 50 situations and the 89
@@ -6323,8 +6323,9 @@ test starts from the shell's Begin. *Provisional* below unless the user decided 
   (`Seat::turns`), each view the one it shows: its tick sees the turn passed (the expiry's box),
   its End Turn then leaves the view without ending the next turn, left where it stood before its
   time ran out, so that the next view lays out the next day's start as a hand-over's does
-  (*provisional*: the timeline keeps one expiry a view, so not the next day in place). Test
-  `a_turn_run_out_with_one_human_leaves_its_view_and_ends_no_second_turn`.
+  (*provisional*: the timeline keeps one expiry a view, so not the next day in place). Corrected at
+  E24 M6 T8 (design-m6 §6.52) for one human against computers: the next day in place. Test
+  `a_turn_run_out_with_one_human_is_followed_by_its_next_day_in_place`.
 - **F1, R1-2:** a two humans' battle won by the defender with a level-up ended play (no human
   "in turn"). `HotSeat::turn` gives first the human whose level-up holds the game
   (`waiting_for`, GAM-DEC-002), as a script answers it; play answers it at the battle's return

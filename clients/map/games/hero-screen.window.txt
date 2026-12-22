@@ -53,6 +53,11 @@ shot buttons
 key Return
 wait 1.5
 shot closed
+# Red has no town: the engine's check after the turn's first command, told once the screen closed
+# (GENRLTXT 7, since E24 M8 T8b); its OK
+key Return
+wait 1
+shot told
 # the selected hero on the map: its screen; Dismiss and its yes
 click 304 280
 wait 1.5
@@ -63,3 +68,16 @@ key Return
 wait 2.5
 shot dismissed
 quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect the hero screen of hero 1 opened
+expect the hero screen shows hero 0
+expect the hero screen opened Creature { slot: 0
+expect the creature dialog's description held
+expect manage: Army
+expect formation: Tight } } taken
+expect manage: Tactics { hero: 0, on: false } } taken
+expect the hero screen closed
+expect told: TownLost
+expect the hero screen of hero 1 opened
+expect the hero screen closed, hero 1 dismissed

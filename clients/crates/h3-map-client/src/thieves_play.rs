@@ -33,12 +33,11 @@
 
 use h3_formats::lod::LodArchive;
 use h3_game::GameRuleset;
-use h3_map_view::batch::{self, Batch};
+use h3_map_view::batch::Batch;
 use h3_map_view::creature::{self, At, HERO_SCREEN, Sources, Whose};
 use h3_map_view::hero::{self, Portraits};
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::panels;
-use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::panel::TownLayout;
 use h3_map_view::town::thieves::{self, Column, Facts, Hero, Shows, Tactic, Thieves};
@@ -54,8 +53,8 @@ use h3_ui::text::Catalogue;
 use h3_ui::ui::{Draw as UiDraw, Shown};
 use h3_view::tables::Tables;
 
-use crate::army_play::decode;
-use crate::dialogs::{Closed, Dialog, Input};
+use crate::decoded::{self, decode};
+use crate::dialogs::{Attended, Closed, Dialog, Input};
 use crate::window::Session;
 
 /// What the window reads its facts from (E24 M7 T6e2): play's session, the town screen's replay's
@@ -234,7 +233,7 @@ pub(crate) struct Guild<'a> {
 
 /// The window open over the map: the session it reads the view of and the window ([`Guild`]).
 pub(crate) struct Hosted<'s, 'a> {
-    s: &'s dyn Session,
+    s: &'s mut dyn Session,
     guild: Guild<'a>,
 }
 
@@ -244,11 +243,11 @@ impl<'s, 'a> Hosted<'s, 'a> {
     /// # Errors
     /// As [`Guild::open`].
     pub(crate) fn open(
-        s: &'s dyn Session,
+        s: &'s mut dyn Session,
         fixed: Fixed<'a>,
         guild: &ThievesGuild,
     ) -> Result<Self, String> {
-        let guild = Guild::open(s, fixed, guild)?;
+        let guild = Guild::open(&*s, fixed, guild)?;
         Ok(Self { s, guild })
     }
 }
@@ -310,7 +309,7 @@ impl<'a> Guild<'a> {
             samples: Samples::default(),
         };
         let draws = opened.draws();
-        opened.decode(&draws)?;
+        decoded::draws(&mut opened.batch, fixed.archives, &draws, fixed.bugs)?;
         Ok(opened)
     }
 
@@ -323,21 +322,6 @@ impl<'a> Guild<'a> {
             draws.extend(over.dialog.draws(&over.shown, players));
         }
         draws
-    }
-
-    /// The assets of `draws` decoded.
-    fn decode(&mut self, draws: &[UiDraw]) -> Result<(), String> {
-        let scene = Scene {
-            draws: draws.iter().cloned().map(Draw::Dialog).collect(),
-            view: None,
-            cycles: Vec::new(),
-            flags: String::new(),
-            bugs: self.fixed.bugs,
-        };
-        for name in batch::names(&scene) {
-            decode(&mut self.batch, self.fixed.archives, &name)?;
-        }
-        Ok(())
     }
 
     /// What a right press `shows` holds over the window: a skill's description in a box held
@@ -440,7 +424,10 @@ impl<'a> Guild<'a> {
             }
             Input::Event(Event::Click { down, at: (x, y) }, _) => {
                 self.mouse = [x, y];
-                if self.held.is_some() {
+                // What a right press holds goes, the click dropped (`popup_run_held` 0x602A40,
+                // design-m6 §6.52).
+                if self.held.take().is_some() {
+                    self.changed = true;
                     return Ok(());
                 }
                 if down {
@@ -462,8 +449,6 @@ impl<'a> Guild<'a> {
                     };
                     let over = self.over(s, shows)?;
                     self.held = Some(over);
-                    let draws = self.draws();
-                    self.decode(&draws)?;
                     self.changed = true;
                 }
                 return Ok(());
@@ -476,6 +461,10 @@ impl<'a> Guild<'a> {
             Input::Event(Event::Key(Key::Return), _) if self.held.is_none() => {
                 self.buttons
                     .key(shown, thieves::id::EXIT, Key::Return.name())
+            }
+            // Under what a right press holds the key lets Exit go without its click (CLT-Q39 (b)).
+            Input::Event(Event::KeyUp(Key::Return), _) if self.held.is_some() => {
+                self.buttons.let_go(shown, Some(Key::Return.name()))
             }
             Input::Event(Event::KeyUp(Key::Return), _) => {
                 self.buttons.key_up(shown, Key::Return.name())
@@ -499,10 +488,16 @@ impl<'a> Guild<'a> {
             return;
         }
         if let Err(why) = self.take(s, input) {
-            self.lines.push(format!("the Thieves' Guild closed: {why}"));
-            self.closed = true;
-            self.changed = true;
+            self.shut(&why);
         }
+    }
+
+    /// Closed by an error or what the session told (E24 M6 T8, [`Attended::shut`]), `why` (a
+    /// line), what a right press holds over it with it.
+    pub(crate) fn shut(&mut self, why: &str) {
+        self.lines.push(format!("the Thieves' Guild closed: {why}"));
+        self.closed = true;
+        self.changed = true;
     }
 
     /// Whether its drawing changed since it was last drawn.
@@ -520,9 +515,9 @@ impl<'a> Guild<'a> {
     /// # Errors
     /// A draw's asset is not decoded.
     pub(crate) fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
-        for draw in self.draws() {
-            h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
-        }
+        let draws = self.draws();
+        let from = (&mut self.batch, self.fixed.archives);
+        decoded::paint(screen, &draws, from, self.fixed.bugs)?;
         self.changed = false;
         Ok(())
     }
@@ -554,9 +549,19 @@ impl<'a> Guild<'a> {
     }
 }
 
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.guild.shut(why);
+    }
+}
+
 impl Dialog for Hosted<'_, '_> {
     fn input(&mut self, input: &Input, _now: u64) {
-        self.guild.input(self.s, input);
+        self.guild.input(&*self.s, input);
     }
 
     fn changed(&self) -> bool {

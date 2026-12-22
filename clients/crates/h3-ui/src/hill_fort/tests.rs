@@ -321,8 +321,8 @@ fn the_keys_press_the_buttons() {
     }
     // Let go without its click.
     open.key(ALL_KEY, "k");
-    assert_eq!(open.let_go(Some("k")), Answer::Changed);
-    assert_eq!(open.let_go(None), Answer::Nothing);
+    assert_eq!(open.let_go("k"), Answer::Changed);
+    assert_eq!(open.let_go("k"), Answer::Nothing);
     assert_eq!(open.key_up("k"), Answer::Nothing);
 }
 
