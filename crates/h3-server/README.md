@@ -1,7 +1,84 @@
 # h3-server
 
-Hosts the engine's battles for untrusted clients over WebSocket (E16, ADR-0018, ADR-0019, ADR-0021). The
-working detail is in `docs/epics/E16-design.md`; this page is for the operator.
+Hosts the engine's battles for untrusted clients over WebSocket (E16, ADR-0018, ADR-0019, ADR-0021).
+This page is for the operator, and comes with every download. Files named `docs/…`, `src/…` and
+`packaging/…`, and names like ADR-0021 (`docs/adr/`) and E16 (`docs/epics/`), are in the source
+(`SOURCE.txt` says where): nobody needs them to run a server.
+
+## From a download
+
+A server is one folder and nothing to install: no database, no library, no file of the original
+game (its players' programs use the installation each of them owns). homm3 is an unofficial engine,
+made without the owners of Heroes of Might and Magic and not supported by them.
+
+| In the folder | |
+|---|---|
+| `h3-server` (`h3-server.exe`) | the server, for the system in the archive's name |
+| `server.toml` | the configuration of a server for real games: the one file to edit |
+| `scenarios/` | the armies of its battles, to change or add to |
+| `example.toml` | a server on invented creatures to try, and every setting explained |
+| `packs/` | the creatures, spells, heroes and rules as data (`packs/README.md` has the format) |
+| `h3-server.service` | the service for a Linux with systemd |
+| `LICENSE`, `NOTICES.txt`, `SOURCE.txt`, `Cargo.lock` | the licences, and where the source is |
+
+**On Linux** (`x86_64` for PCs and most rented servers, `aarch64` for ARM machines, a Raspberry Pi
+with a 64-bit system among them; any distribution), in the folder of the download:
+
+```sh
+sha256sum -c homm3-server-0.1.0-x86_64-unknown-linux-musl.tar.gz.sha256
+tar -xzf homm3-server-0.1.0-x86_64-unknown-linux-musl.tar.gz
+cd homm3-server-0.1.0-x86_64-unknown-linux-musl
+./h3-server example.toml
+```
+
+**On Windows**: right-click the `.zip`, "Extract All…", open the new folder, click into its address
+bar, type `cmd` and press Enter; then, in the black window:
+
+```bat
+h3-server.exe example.toml
+```
+
+Windows may warn of an unknown publisher the first time ("More info", "Run anyway"): the program is
+not signed. `certutil -hashfile <the .zip> SHA256` prints what its `.sha256` should say.
+
+It prints `listening on ws://127.0.0.1:7878` once it serves, and Ctrl-C stops it. A server started so
+is open to its own machine alone, and what it writes is in the folder `example-data`: delete it when
+you are done trying.
+
+**Your own server** is `server.toml` in place of `example.toml`: it starts as it comes, with battles
+of the original's creatures, whole games on maps the players bring, and a ladder. Open it in an
+editor and fill in the lines marked `TO DO`: the address your players dial and the server's name.
+For players outside your home network it needs a reverse proxy with a certificate in front ("On the
+internet", below). Everything it writes goes into the folder `data`, made at the first start.
+
+### As a service (Linux, systemd)
+
+So the server starts with the machine, comes back after a crash and runs as a user of its own that
+can write to its data only. For the archive of version 0.1.0 (`x86_64`), in the folder of the
+download:
+
+```sh
+sudo useradd --system --user-group --home-dir /var/lib/h3-server --shell /usr/sbin/nologin h3-server
+sudo tar -xzf homm3-server-0.1.0-x86_64-unknown-linux-musl.tar.gz -C /opt
+sudo ln -sfn homm3-server-0.1.0-x86_64-unknown-linux-musl /opt/h3-server
+sudo nano /opt/h3-server/server.toml   # data = "/var/lib/h3-server", and the lines marked TO DO
+sudo cp /opt/h3-server/h3-server.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now h3-server
+```
+
+`systemctl status h3-server` says whether it runs, `journalctl -u h3-server` what it logged.
+`sudo systemctl restart h3-server` starts it with a changed configuration. The other commands on this
+page run as its user, or the server could not read what they write; so whether a changed
+configuration is right, before the restart:
+
+```sh
+sudo -u h3-server /opt/h3-server/h3-server check /opt/h3-server/server.toml
+```
+
+The program and its packs stay in a folder of their version, the data outside of it: the next version
+is unpacked beside this one, gets a copy of your `server.toml` and `scenarios/`, and the link
+`/opt/h3-server` moves to it.
 
 ## Running
 
@@ -11,8 +88,8 @@ h3-server rebind server.toml <login> <key>  # while stopped: an account's new ke
 h3-server card server.toml                  # while it runs: its signed card, for a web page
 ```
 
-The configuration's format, every field with its default, is in `src/config.rs`; an example is
-`server.example.toml`. The data directory holds the games' journals, the finished games'
+Every setting, with its meaning and default, is in `example.toml` (in the source
+`server.example.toml`; the format's reference is `src/config.rs`). The data directory holds the games' journals, the finished games'
 replays, the player log, each ladder's results log (`ladders/<id>.log`: its seasons and the
 ratings after each rated game; a ladder whose content changed starts its next season at the next
 start, every rating carried and its deviation reset), the server's key and a lock that keeps one
