@@ -142,9 +142,6 @@ struct Level<'s, 'a, 't, T: Trace> {
     tri: Triangulation,
     /// The first fault met: the level's result is refused.
     fault: Option<PartitionFault>,
-    /// The lab's: the triangulation's points have weights.
-    #[cfg(feature = "lab")]
-    weighted: bool,
 }
 
 /// `rmg_segment_clip` 0x53CAC0: the first point of the line from p toward q in
@@ -525,7 +522,7 @@ impl<T: Trace> Level<'_, '_, '_, T> {
     // rule: RMG-ZON-013
     fn start(&self, g: usize, r: Edge) -> Option<[i32; 2]> {
         #[cfg(feature = "lab")]
-        if self.weighted {
+        if self.tri.has_weights() {
             return self.middle(g);
         }
         let (w, h, _) = self.cells.size();
@@ -828,8 +825,6 @@ pub(crate) fn partition<T: Trace>(
             z,
             tri: Triangulation::new(),
             fault: None,
-            #[cfg(feature = "lab")]
-            weighted: false,
         };
         let on_level = |level: &Level<'_, '_, '_, T>| -> Vec<(usize, [i32; 2])> {
             (level.gens.iter().enumerate())
@@ -849,12 +844,9 @@ pub(crate) fn partition<T: Trace>(
             level.points(n, &mut waters);
         }
         #[cfg(feature = "lab")]
-        let weighted = level.weigh();
+        level.weigh();
         #[cfg(not(feature = "lab"))]
-        let weighted = false;
-        if !weighted {
-            level.tri.finish();
-        }
+        level.tri.finish();
         level.out.polygons.resize(level.gens.len(), Vec::new());
         let zones_here = on_level(&level);
         for &(k, p) in &zones_here {

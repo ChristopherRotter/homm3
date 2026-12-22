@@ -251,7 +251,7 @@ impl Triangulation {
     /// Whether `d` lies in the circle through `a`, `b`, `c` ([`in_circle`]).
     fn inside(&self, [a, b, c]: [[i32; 2]; 3], d: [i32; 2]) -> bool {
         #[cfg(feature = "lab")]
-        if !self.weights.is_empty() {
+        if self.has_weights() {
             return self.over([a, b, c], d);
         }
         in_circle(a, b, c, d)
@@ -385,6 +385,10 @@ impl Triangulation {
             weights,
             ..Self::new()
         }
+    }
+
+    pub(crate) fn has_weights(&self) -> bool {
+        !self.weights.is_empty()
     }
 
     fn weight(&self, p: [i32; 2]) -> i64 {

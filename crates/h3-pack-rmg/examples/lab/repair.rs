@@ -384,8 +384,8 @@ impl Regions {
     fn steps(&mut self, from: usize, most: i64, through: impl Fn(usize) -> bool) -> Vec<i64> {
         let mut out = vec![i64::MAX; self.owner.len()];
         let mut queue = VecDeque::new();
-        for cell in 0..self.owner.len() {
-            if usize::from(self.owner[cell]).min(self.n - 1) == from {
+        for (cell, &owner) in self.owner.iter().enumerate() {
+            if usize::from(owner).min(self.n - 1) == from {
                 out[cell] = 0;
                 queue.push_back(cell);
             }

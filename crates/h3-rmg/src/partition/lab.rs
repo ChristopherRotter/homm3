@@ -84,9 +84,9 @@ pub(crate) fn redraw<T: Trace>(
 }
 
 impl<T: Trace> Level<'_, '_, '_, T> {
-    /// The level's sites to the trace; the weights it answers make the triangulation anew, a power
-    /// diagram. Whether it did.
-    pub(super) fn weigh(&mut self) -> bool {
+    /// The level's triangulation finished, its sites handed to the trace first: the weights it
+    /// answers make it anew, a power diagram's.
+    pub(super) fn weigh(&mut self) {
         let mut sites: Vec<LabSite> = Vec::new();
         for &e in self.tri.records() {
             let v = self.tri.origin(e);
@@ -109,8 +109,9 @@ impl<T: Trace> Level<'_, '_, '_, T> {
             step: 2,
         };
         let weights = self.stream.lab().sites(input, &sites);
-        self.weighted = !weights.is_empty();
-        if self.weighted {
+        if weights.is_empty() {
+            self.tri.finish();
+        } else {
             let of = sites.iter().zip(weights).map(|(s, w)| (s.at, w)).collect();
             self.tri = Triangulation::weighted(of);
             for s in &sites {
@@ -122,7 +123,6 @@ impl<T: Trace> Level<'_, '_, '_, T> {
             }
             self.tri.finish_weighted();
         }
-        self.weighted
     }
 
     /// The middle of zone generator `g`'s cell, whose corners all lie around it: with weights its
