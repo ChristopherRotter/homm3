@@ -486,8 +486,8 @@ fn unreached(
             address.port(),
         );
         notes.push(format!(
-            "[server] bind = {:?} takes connections from this machine alone, so nobody else \
-             reaches {key} = {url:?}: for a home network write bind = \"{open}\"",
+            "[server] bind = {:?} takes connections from this machine alone, so without a proxy \
+             nobody else reaches {key} = {url:?}: for a home network write bind = \"{open}\"",
             server.bind
         ));
     }
@@ -495,8 +495,8 @@ fn unreached(
     if port.is_none() && ![0, 80].contains(&listens) {
         let rest = url["ws://".len()..].replacen(host, &format!("{host}:{listens}"), 1);
         notes.push(format!(
-            "[server] {key} = {url:?} names no port, so players' programs dial port 80, but the \
-             server listens on {listens}: write \"ws://{rest}\""
+            "[server] {key} = {url:?} names no port, so players' programs dial port 80; without a \
+             proxy there write \"ws://{rest}\", where the server listens"
         ));
     }
     notes

@@ -607,7 +607,7 @@ async fn a_check_doubts_an_address_players_would_not_type_and_a_proxy_nobody_nam
             "{notes:?}"
         );
         assert!(
-            notes[1].ends_with("write \"ws://192.168.1.5:7878\""),
+            notes[1].contains("write \"ws://192.168.1.5:7878\""),
             "{notes:?}"
         );
         config.server.bind = String::from("0.0.0.0:7878");

@@ -392,7 +392,8 @@ as `login_message` does; `h3-protocol` builds the bytes, `h3-server` and clients
   empty until T3 fills it from `[[peer]]` (the start's bound check, `Cards::new`, then covers them).
   *Provisional*: `players_online` counts the open connections (the asker's too), `games_open` the
   games waiting or running, a ladder's `players` its current season's leaderboard; `h3-server card`
-  asks the running server on loopback (pinning the data directory's key) rather than signing offline.
+  asks the running server on loopback (pinning the data directory's key) rather than signing offline,
+  and prints the card for a person, with `--signed` as it is signed (E22 M1 T6).
 - **Peers and the fetch** (T3 built: `h3-server`'s `peers.rs`, `Client::dial`; T4 the chain,
   below). For later tasks: `Peers` holds each configured peer's last good fetch (its card and the
   cards it relays, pruned at expiry after each round) and pages what it relays; `fetch_every` runs

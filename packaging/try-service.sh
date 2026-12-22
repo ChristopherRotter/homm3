@@ -201,9 +201,10 @@ count_anew() {
 pid=$!
 for ((i = 0; i < 100; i++)); do
     ! "$hand/h3-server" card "$hand/server.toml" > "$work/card" 2> /dev/null || break
+    kill -0 "$pid" 2> /dev/null || break
     sleep 0.1
 done
-kill -TERM "$pid" || fail "by hand: $(cat "$work/hand")"
+kill -TERM "$pid" 2> /dev/null || fail "by hand: $(cat "$work/hand")"
 wait "$pid" || fail "by hand: $(cat "$work/hand")"
 key=$(sed -n 's/^key  *//p' "$work/card")
 [ -n "$key" ] || fail "by hand it does not answer: $(cat "$work/hand" "$work/card")"
