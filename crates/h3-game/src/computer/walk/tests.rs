@@ -1330,7 +1330,7 @@ fn a_take_over_ends_the_computer_s_rules_and_a_hand_over_starts_them() {
     let first = (1..9).find(|&x| !state.adventure().is_explored(RED, p(x, 1)));
     let far: Vec<Pos> = (1..=first.unwrap()).map(|x| p(x, 1)).collect();
     let Resumed::Command(door) = door_to(&rules, p(3, 1)) else {
-        unreachable!("a cast");
+        panic!("a cast");
     };
     let applied = |state: &mut GameState, actor, command| {
         let mut events: Vec<crate::GameEvent> = Vec::new();

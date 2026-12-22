@@ -214,7 +214,7 @@ impl Ctx<'_> {
     /// Whether the walk moves onto tiles its player has not explored (ADV-MOV-015, `ADV-QUIRK-89`;
     /// [`Self::original`]'s, where the rules let the seat).
     // rule: ADV-MOV-015
-    fn into_the_fog(&self) -> bool {
+    fn enters_the_fog(&self) -> bool {
         self.original()
             && (self.state.adventure()).computer_moves_into_the_fog(self.rules.core(), self.player)
     }
@@ -569,7 +569,7 @@ impl Walk {
         };
         let lefts = priced(points);
         // stub: AI-STUB-24
-        if (hidden && !ctx.into_the_fog())
+        if (hidden && !ctx.enters_the_fog())
             || refused(&lefts)
             || (hero.movement != points && refused(&priced(hero.movement)))
         {

@@ -211,7 +211,7 @@ fn boats_landings_events_and_heroes_in_the_fog_are_met_as_in_sight() {
             resources: vec![(rewards::GOLD, 100)],
             ..Default::default()
         };
-        let holds = crate::Holds::Event(alloc::boxed::Box::new(EventSetup {
+        let holds = Holds::Event(alloc::boxed::Box::new(EventSetup {
             record,
             colours: 1,
             computer: true,
