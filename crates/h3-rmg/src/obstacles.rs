@@ -5,13 +5,18 @@
 //! 0x536BC0, `rmg_prototype_depth_grid` 0x532E40), each prototype linked to its row as
 //! `rmg_rand_trn_read` 0x536560 links it; then every cell left passable made kept free.
 
+use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
+
+use around::{Around, Land, Scores, Values, stands};
 
 use crate::cells::{Cells, FREE, KEPT, OBSTACLES};
 use crate::generate::{GenerateError, Stream, Trace};
 use crate::objects::{ObjectFault, Objects};
 use crate::painter::ROCK;
 use crate::part::{OBJECT_TYPES, ObjectTemplate, Obstacle};
+
+mod around;
 
 /// The call site of step 13's weighted choice (`rmg_obstacle_weight_draw`): `rand() %` the
 /// positive scores summed (signed), per cell popped that has a candidate.
@@ -47,7 +52,8 @@ const ADJACENT: u8 = 4;
 const OVERLAP: u8 = 8;
 
 /// What step 13 reads of a prototype besides its shape (`rmg_prototype` +0x10 and +0x24; its
-/// template's +0x14, +0x3C), with its footprint's cells listed once.
+/// template's +0x14, +0x3C); a set of its footprint's cells has bit 8r + c for the cell [c, r], as
+/// the masks.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Kind {
     /// +0x10: its `rand_trn.txt` row, by its index (the row's +0x0); none without one.
@@ -57,12 +63,35 @@ struct Kind {
     lands: u16,
     /// +0x24: `depth[c][r]` ([`depth_grid`]).
     depth: [[i32; ROWS as usize]; COLUMNS as usize],
-    /// The footprint's visible cells (the template's +0x3C, the colour mask), [c, r] by rows
-    /// then columns (within the masks' 8 × 6), each with whether it is blocking (+0x4 clear;
-    /// a blocking cell is visible: +0x4 holds NOT the colour mask).
-    visible: Vec<([i32; 2], bool)>,
-    /// Its blocking cells, [c, r] in the same order.
-    blocking: Vec<[i32; 2]>,
+    /// The footprint's visible cells (the template's +0x3C, the colour mask) within the masks'
+    /// 8 × 6.
+    visible: u64,
+    /// Those that are blocking (+0x4 clear; a blocking cell is visible: +0x4 holds NOT the colour
+    /// mask).
+    blocking: u64,
+    /// The first candidate the score reads the same of, but for the row.
+    alike: usize,
+    /// Its footprint is past the arrays' 8 × 6.
+    oversized: bool,
+}
+
+/// The cells [c, r] of `set`, by rows then columns.
+fn cells_of(mut set: u64) -> impl Iterator<Item = [i32; 2]> {
+    core::iter::from_fn(move || {
+        let k = set.trailing_zeros() as i32;
+        let more = set != 0;
+        set &= set.wrapping_sub(1);
+        more.then_some([k & 7, k >> 3])
+    })
+}
+
+impl Kind {
+    /// The lands a blocking cell may stand on, bit = land ([`allows`]).
+    fn allowed(&self) -> u16 {
+        (0..9)
+            .filter(|&land| allows(self.lands, land))
+            .fold(0, |set, land| set | 1 << land)
+    }
 }
 
 /// What step 13 reads besides the map and the objects: the part's object table (the prototypes'
@@ -92,6 +121,13 @@ fn row_of(rows: &[Obstacle], group_type: i32, t: &ObjectTemplate) -> Option<usiz
         o.object_type.wrapping_mul(10).wrapping_add(o.terrain) == key
             && o.subtype.cast_unsigned() == t.subclass
     })
+}
+
+/// Whether a row's key, its type × 10 + terrain, is one [`row_of`] looks for with `group_type`: of
+/// a terrain 0 to 8.
+fn of_type(row: &Obstacle, group_type: i32) -> bool {
+    let key = row.object_type.wrapping_mul(10).wrapping_add(row.terrain);
+    (0..9).contains(&key.wrapping_sub(group_type.wrapping_mul(10)))
 }
 
 /// `rmg_prototype_depth_grid` 0x532E40 for a footprint `width` × `height` (its first 8 columns
@@ -137,6 +173,19 @@ fn depth_grid(
     depth
 }
 
+/// The depth of placed object `o` on (u, v), one of its footprint cells: within its grid while it
+/// is 8 × 6 at most (past it the original reads past its grid; 0 here).
+fn depth_at(objects: &Objects, kinds: &[Kind], o: u32, [u, v]: [i32; 2]) -> i32 {
+    objects.placed().get(o as usize).map_or(0, |obj| {
+        let grid = &kinds[obj.prototype].depth;
+        let (c, r) = (obj.position[0] - u, obj.position[1] - v);
+        grid.get(c as usize)
+            .and_then(|column| column.get(r as usize))
+            .copied()
+            .unwrap_or(0)
+    })
+}
+
 /// A row's modifier for `land` (its +0x4 + 4 × land): the nine read, rock's tenth −5000; a land
 /// past rock, never on the map (the painters write 0 to 9), as rock's (the original reads past
 /// the modifiers).
@@ -151,15 +200,17 @@ fn allows(lands: u16, land: u32) -> bool {
 }
 
 /// Step 13's state: the map, the objects, the rows and per prototype its [`Kind`]; per land 0 to
-/// 9 the candidate prototypes with their rows in the order `rmg_obstacle_fill_from` meets them,
-/// those whose template's +0x14 refuses the land left out (the popped cell lies under a blocking
-/// cell of every position: each would score −5000).
+/// 9 the candidate prototypes with their rows in the order `rmg_obstacle_fill_from` meets them
+/// ([`Fill::candidates`]); what the scores of a popped cell read of the map and the rows.
 struct Fill<'a> {
     cells: &'a mut Cells,
     objects: &'a mut Objects,
     rows: &'a [Obstacle],
     kinds: Vec<Kind>,
-    by_land: Vec<Vec<(usize, usize)>>,
+    /// Made when the first cell of the land is popped.
+    lands: [Option<Land>; 10],
+    values: Values,
+    around: Around,
     cosmetic: bool,
 }
 
@@ -169,19 +220,14 @@ impl<'a> Fill<'a> {
     /// depth grid computed ([`depth_grid`]; the original's once per prototype when first scored).
     // rule: RMG-OBS-005, RMG-OBS-006
     fn new(input: &ObstacleInput<'a>, cells: &'a mut Cells, objects: &'a mut Objects) -> Self {
-        let mut kinds: Vec<Kind> = objects
-            .prototypes()
-            .iter()
-            .map(|p| {
+        let mut kinds: Vec<Kind> = (objects.prototypes().iter().enumerate())
+            .map(|(k, p)| {
                 let t = &input.templates[p.template];
                 let shape = &p.shape;
                 let mask = t.colour & MASK48;
-                let visible: Vec<([i32; 2], bool)> = (0..shape.height.min(ROWS))
-                    .flat_map(|r| (0..shape.width.min(COLUMNS)).map(move |c| [c, r]))
-                    .filter(|&[c, r]| mask >> (8 * r + c) & 1 != 0)
-                    .map(|[c, r]| ([c, r], shape.passable >> (8 * r + c) & 1 == 0))
-                    .collect();
-                let blocking = visible.iter().filter(|v| v.1).map(|v| v.0).collect();
+                let line = (1u64 << shape.width.clamp(0, COLUMNS)) - 1;
+                let visible = (0..shape.height.min(ROWS)).fold(0, |set, r| set | line << (8 * r));
+                let visible = visible & mask;
                 Kind {
                     row: None,
                     lands: t.editor_terrains,
@@ -193,7 +239,9 @@ impl<'a> Fill<'a> {
                         shape.height,
                     ),
                     visible,
-                    blocking,
+                    blocking: visible & !shape.passable,
+                    alike: k,
+                    oversized: shape.width > COLUMNS || shape.height > ROWS,
                 }
             })
             .collect();
@@ -201,45 +249,63 @@ impl<'a> Fill<'a> {
             let group_type = objects
                 .settings_of(group)
                 .map_or(group as i32, |s| i32::from(s.class_group));
+            // Most groups have no row to be linked to.
+            if !input.rows.iter().any(|o| of_type(o, group_type)) {
+                continue;
+            }
             for &p in objects.group(group) {
                 let t = &input.templates[objects.prototypes()[p].template];
                 kinds[p].row = row_of(input.rows, group_type, t);
             }
         }
-        let by_land: Vec<Vec<(usize, usize)>> = (0..10)
-            .map(|land| {
-                OBSTACLE_TYPES
-                    .iter()
-                    .flat_map(|&ty| objects.group(ty))
-                    .filter_map(|&p| kinds[p].row.map(|row| (p, row)))
-                    .filter(|&(p, row)| {
-                        modifier(&input.rows[row], land) > REFUSED
-                            && allows(kinds[p].lands, land as u32)
-                    })
-                    .collect()
-            })
-            .collect();
+        // The depths come from the cells and the overlay byte.
+        let mut alike = BTreeMap::new();
+        for &p in OBSTACLE_TYPES.iter().flat_map(|&ty| objects.group(ty)) {
+            let overlay = input.templates[objects.prototypes()[p].template].overlay != 0;
+            let kind = &mut kinds[p];
+            let read = (kind.lands, kind.visible, kind.blocking, overlay);
+            kind.alike = *alike.entry(read).or_insert(p);
+        }
+        let around = Around::new(cells);
         Self {
             cells,
             objects,
             rows: input.rows,
             kinds,
-            by_land,
+            lands: Default::default(),
+            values: Values::new(input.rows),
+            around,
             cosmetic: input.cosmetic,
         }
     }
 }
 
 impl Fill<'_> {
+    /// What a popped cell of `land` chooses among: the prototypes of [`OBSTACLE_TYPES`] with a row
+    /// whose modifier for the land is above −5000, those whose template's +0x14 refuses it left
+    /// out (the popped cell lies under a blocking cell of every position: each would score −5000).
+    // rule: RMG-OBS-005
+    fn candidates(&self, land: usize) -> Land {
+        let rows = self.rows;
+        let list = OBSTACLE_TYPES
+            .iter()
+            .flat_map(|&ty| self.objects.group(ty))
+            .filter_map(|&p| self.kinds[p].row.map(|row| (p, row)))
+            .filter(|&(p, row)| {
+                modifier(&rows[row], land) > REFUSED && allows(self.kinds[p].lands, land as u32)
+            });
+        Land::new(list, land, rows, &self.kinds, self.cosmetic)
+    }
+
     /// `rmg_obstacle_fill_from` 0x5373A0 from (x, y, z): a stack of cells, the given one first
     /// (its bit 26 kept). Per cell popped (the last pushed) that is free (bit 25) and not rock:
     /// per type of [`OBSTACLE_TYPES`] in order, per prototype of its class group in the vector's
     /// order with a row whose modifier for the cell's land is above −5000 (the format's tests,
     /// types 222 on below SoD and 165 on in RoE, refuse none: `Objects::new` filed none; those
-    /// whose +0x14 refuses the land left out, [`Fill`]), per
-    /// position with the cell under a blocking cell of its footprint (+0x4 clear; rows, then
-    /// columns, the anchor at most a footprint right of and below the cell, on the map or not):
-    /// [`Fill::score`], kept when positive. With a candidate, `rand() %` the scores summed
+    /// whose +0x14 refuses the land left out, [`Fill::candidates`]), per position with the cell
+    /// under a blocking cell of its footprint (+0x4 clear; rows, then columns, the anchor at most a
+    /// footprint right of and below the cell, on the map or not): [`Fill::score`], kept when
+    /// positive (all at once: [`Fill::weigh`]). With a candidate, `rand() %` the scores summed
     /// (0x5376AA, signed, 32-bit) walked down them picks one; an object of it is created and
     /// placed through slot 1 ([`Objects::add`]); every cell of its footprint widened by one
     /// (clamped to the map) with bit 26, free and not rock loses bit 26 (unless +0x2C bit 0) and
@@ -249,53 +315,41 @@ impl Fill<'_> {
     // rule: RMG-OBS-005, RMG-OBS-007
     fn fill_from<T: Trace>(&mut self, stream: &mut Stream<'_, T>, at: [i32; 3]) {
         let mut stack = alloc::vec![at];
+        let mut scores = Scores::default();
         while let Some([x, y, z]) = stack.pop() {
             let cell = self.cells.clamped(x, y, z);
             if cell.tile_data & FREE == 0 || cell.land() == u32::from(ROCK) {
                 continue;
             }
-            let land = cell.land() as usize;
-            let mut candidates: Vec<(usize, [i32; 3], i32)> = Vec::new();
-            let mut sum = 0i32;
-            let list = self.by_land.get(land).map_or(&[][..], Vec::as_slice);
-            for &(p, row) in list {
-                let shape = self.objects.prototypes()[p].shape;
-                if shape.width > COLUMNS || shape.height > ROWS {
-                    self.objects.fail(ObjectFault::MaskBit);
-                    continue;
-                }
-                for &[c, r] in &self.kinds[p].blocking {
-                    let at = [x + c, y + r, z];
-                    let score = self.score(p, row, at);
-                    if score > 0 {
-                        sum = sum.wrapping_add(score);
-                        candidates.push((p, at, score));
-                    }
-                }
-            }
-            if candidates.is_empty() {
-                continue;
-            }
-            // `rand()` is at most 0x7FFF: the remainder is not negative.
-            let drawn = stream.draw(SITE_OBSTACLE_WEIGHT).cast_signed();
-            let Some(mut left) = drawn.checked_rem(sum) else {
-                self.objects.fail(ObjectFault::Weight);
-                continue;
+            // A land past rock, never on the map, has no candidates, as rock.
+            let land = cell.land().min(u32::from(ROCK)) as usize;
+            let candidates = match self.lands[land].take() {
+                Some(known) => known,
+                None => self.candidates(land),
             };
-            // The walk stops within the candidates: left is below their true sum.
-            let mut i = 0;
-            while i + 1 < candidates.len() {
-                left = left.wrapping_sub(candidates[i].2);
-                if left < 0 {
-                    break;
-                }
-                i += 1;
+            if candidates.oversized {
+                self.objects.fail(ObjectFault::MaskBit);
             }
-            let (p, [ax, ay, az], _) = candidates[i];
+            self.weigh(&candidates, [x, y, z], &mut scores);
+            // `rand()` is at most 0x7FFF: the remainder is not negative.
+            let drawn = (scores.sum)
+                .map(|sum| (stream.draw(SITE_OBSTACLE_WEIGHT).cast_signed()).checked_rem(sum));
+            if drawn == Some(None) {
+                self.objects.fail(ObjectFault::Weight);
+            }
+            let chosen = (drawn.flatten()).map(|left| scores.walk(&candidates, left));
+            self.lands[land] = Some(candidates);
+            let Some((p, right)) = chosen else { continue };
+            let [ax, ay, az] = stands([x, y, z], right);
             self.objects.created(p);
             self.objects.add(self.cells, p, [ax, ay, az]);
             let shape = self.objects.prototypes()[p].shape;
             let (width, height, _) = self.cells.size();
+            for v in (ay - shape.height + 1).max(0)..(ay + 1).min(height) {
+                for u in (ax - shape.width + 1).max(0)..(ax + 1).min(width) {
+                    self.around.note(self.cells, [u, v, az]);
+                }
+            }
             for v in (ay - shape.height).max(0)..(ay + 2).min(height) {
                 for u in (ax - shape.width).max(0)..(ax + 2).min(width) {
                     let c = self.cells.clamped_mut(u, v, az);
@@ -330,8 +384,7 @@ impl Fill<'_> {
     ///
     /// The port tests pass 1's refusals and sums its lands before its flags (the flags are its
     /// own, so the result is the same), keeps the flags as three bit sets and walks pass 2 over
-    /// the flagged cells in its order: the step's hot loop (E14 T6b: 55 s to 16 s of a debug
-    /// corpus pass).
+    /// the flagged cells in its order. The step asks it only where [`Fill::weigh`] cannot tell.
     // rule: RMG-OBS-006
     fn score(&self, p: usize, row: usize, [x, y, z]: [i32; 3]) -> i32 {
         let kind = &self.kinds[p];
@@ -341,7 +394,7 @@ impl Fill<'_> {
         // Pass 1's refusals and lands first: its flags are its own, so a refusal anywhere in it
         // is its result, and the sum reads the lands alone (a set, bit = land).
         let mut noted = 0u16;
-        for &[c, r] in &kind.blocking {
+        for [c, r] in cells_of(kind.blocking) {
             let (u, v) = (x - c, y - r);
             if u < 0 || u >= width || v < 0 || v >= height {
                 continue;
@@ -371,14 +424,14 @@ impl Fill<'_> {
         // The flags as three sets of the widened footprint's cells, bit 10 i + j the cell j
         // columns left of and i rows above (x + 1, y + 1): set bits ascending are pass 2's order.
         let (mut visible, mut blocked, mut beside) = (0u128, 0u128, 0u128);
-        for &([c, r], blocking) in &kind.visible {
+        for [c, r] in cells_of(kind.visible) {
             let (u, v) = (x - c, y - r);
             if u < 0 || u >= width || v < 0 || v >= height {
                 continue;
             }
             let own_bit = 1u128 << (10 * (r + 1) + c + 1);
             visible |= own_bit;
-            if !blocking {
+            if kind.blocking >> (8 * r + c) & 1 == 0 {
                 continue;
             }
             if self.cosmetic {
@@ -426,16 +479,7 @@ impl Fill<'_> {
                 if visible & one != 0 {
                     // A visible flag lies on the footprint: within the grid.
                     let ours = kind.depth[(j - 1) as usize][(i - 1) as usize];
-                    // The other's footprint cell: within its grid while it is 8 × 6 at most
-                    // (past it the original reads past its grid; 0 here).
-                    let theirs = placed.get(o as usize).map_or(0, |obj| {
-                        let grid = &self.kinds[obj.prototype].depth;
-                        let (c, r) = (obj.position[0] - u, obj.position[1] - v);
-                        grid.get(c as usize)
-                            .and_then(|column| column.get(r as usize))
-                            .copied()
-                            .unwrap_or(0)
-                    });
+                    let theirs = depth_at(self.objects, &self.kinds, o, [u, v]);
                     *marks |= if theirs > ours { OVER } else { UNDER };
                 }
                 if beside & one != 0 {
