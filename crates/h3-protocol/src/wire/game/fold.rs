@@ -543,6 +543,8 @@ impl GameObservation {
             // A town event's message is the client's; what it gave came as `ResourceGained` and
             // `ResourceLost` before it, what it built as `TownBuilt` and `TownChanged` after it.
             GameEvent::TownEventFired { .. } => {}
+            // Who sent it (v159): its gain came before it.
+            GameEvent::ResourceSent { .. } => {}
             // The new counts come as the owner's `TownChanged` after it.
             GameEvent::TownCreaturesAdded { .. } => {}
             // E10 T4 (v92, GAM-END-002): the viewer's days, told to it alone. Set to 7 by a

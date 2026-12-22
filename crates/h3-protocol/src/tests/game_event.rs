@@ -735,6 +735,17 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             resource: Handle::from_raw(resource),
             amount,
         },
+        G::ResourceSent {
+            player,
+            from,
+            resource,
+            amount,
+        } => GameEvent::ResourceSent {
+            player: p(player),
+            from: p(from),
+            resource: Handle::from_raw(resource),
+            amount,
+        },
         G::OfferOpened {
             player,
             hero,
@@ -1433,6 +1444,13 @@ pub(super) fn every_event() -> Vec<GameEvent> {
         },
         GameEvent::ResourceGained {
             player: P0,
+            resource: Handle::from_raw(6),
+            amount: 500,
+        },
+        // E24 M6 T9 (v159).
+        GameEvent::ResourceSent {
+            player: P0,
+            from: PlayerId::new(1),
             resource: Handle::from_raw(6),
             amount: 500,
         },
@@ -2550,7 +2568,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
 fn every_event_maps_back_for_its_viewers_and_round_trips() {
     let all = every_event();
     let distinct: BTreeSet<String> = all.iter().map(kinds).collect();
-    // The game's 49 kinds of event (the adventure's as one; E08 T114a2: `ExchangeOpened`; T114b:
+    // The game's 68 kinds of event (the adventure's as one; E08 T114a2: `ExchangeOpened`; T114b:
     // `GarrisonChanged`, `GarrisonStackSeen`; E09 T37a: `TavernOffered`, `TavernPartSeen`; T38a1:
     // `HeroHired`, `HiredPartSeen`; T39a: `TavernOpened`; T39b2: `ThievesGuildSeen`,
     // `GuildPartSeen`; E08 T133b: `MarketOpened`; T134a: `AltarOpened`; T134b1:
@@ -2559,8 +2577,8 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
     // T3b2: `HeroStackSeen`; T4: `LastTownLost`, `DaysLeft`, `PlayerDefeated`, `GameOver`; T6a:
     // `PlayerHandedOver`; F5: `WalkOpened`; E12 T9b: `PlayerTakenOver`; E12 T32: `HeroGlanced`
     // and `HeroStackGlanced` in `HeroStackSeen`'s place; E24 M8 T6c: `QuickCombatSet`; M7 R6:
-    // `TownCreaturesAdded`).
-    assert_eq!(distinct.len(), 67, "{distinct:?}");
+    // `TownCreaturesAdded`; M6 T9: `ResourceSent`).
+    assert_eq!(distinct.len(), 68, "{distinct:?}");
     for viewer in [P0, P1] {
         let wire = events(&all, Viewer::Player(viewer));
         check(&all, viewer, &wire);

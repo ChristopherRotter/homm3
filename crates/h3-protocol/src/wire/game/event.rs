@@ -58,6 +58,13 @@ pub enum GameEvent {
         resource: u16,
         amount: u32,
     },
+    // E24 M6 T9 (v159, ADV-MKT-004): a resource sent by the player `from`, after the gain it made.
+    ResourceSent {
+        player: u8,
+        from: u8,
+        resource: u16,
+        amount: u32,
+    },
     OfferOpened {
         player: u8,
         hero: u16,

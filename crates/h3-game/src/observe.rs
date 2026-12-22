@@ -883,6 +883,7 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
                 view: view.filter(|_| owner == player),
             }),
         GameEvent::ResourceGained { player: owner, .. }
+        | GameEvent::ResourceSent { player: owner, .. }
         | GameEvent::ResourceLost { player: owner, .. }
         | GameEvent::ResourcePaid { player: owner, .. }
         | GameEvent::TownBuilt { player: owner, .. }

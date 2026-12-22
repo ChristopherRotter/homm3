@@ -668,6 +668,20 @@ pub enum GameEvent {
         /// The amount the treasury actually gained (a gain saturates at 2³¹ − 1).
         amount: u32,
     },
+    /// A player was sent a resource by another, by a market's transfer (ADV-MKT-004; E24 M6 T9):
+    /// after the [`Self::ResourceGained`] it made, so a client shows the original's message, which
+    /// names the giver (a network game's, `market_transfer_proc` 0x5ED610; a computer's gift,
+    /// `ai_ally_resource_share` 0x429110). Seen by the player.
+    ResourceSent {
+        /// The player it was sent to.
+        player: PlayerId,
+        /// The player that sent it.
+        from: PlayerId,
+        /// The resource.
+        resource: ResourceId,
+        /// The amount sent (what the treasury gained of it is the gain's own).
+        amount: u32,
+    },
     /// A visit's offer opened as a pending decision of its player (GAM-DEC-001, ADV-VIS-001):
     /// its treasury can pay the price, which the object's type gives.
     OfferOpened {

@@ -92,6 +92,17 @@ fn event(e: &EngineEvent) -> GameEvent {
             resource: resource.raw(),
             amount,
         },
+        EngineEvent::ResourceSent {
+            player,
+            from,
+            resource,
+            amount,
+        } => GameEvent::ResourceSent {
+            player: player.raw(),
+            from: from.raw(),
+            resource: resource.raw(),
+            amount,
+        },
         EngineEvent::OfferOpened {
             player,
             hero,
