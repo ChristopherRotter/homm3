@@ -835,7 +835,8 @@ fn the_sweep_plays_games_resumes_and_sums_them() {
 
 /// E31 T5f1 (T5e2's finding 2): a battle still fought past `--battle-rounds` ends its game,
 /// `endless`, counted as a problem; the run goes on. With a bound of 0 the town map's first
-/// battle command is past it.
+/// battle command is past it. Under `strict-fixed`: `faithful` fights no battle between computers
+/// (GAM-BAT-018).
 #[test]
 fn a_battle_past_the_sweeps_bound_ends_its_game() {
     use super::sweep::{Outcome, SweepOptions, results, run, summary};
@@ -844,7 +845,7 @@ fn a_battle_past_the_sweeps_bound_ends_its_game() {
     let options = SweepOptions {
         maps: vec![root().join("fixtures/maps/e09-towns-36.h3m")],
         days: 2,
-        profiles: vec![String::from("base:faithful")],
+        profiles: vec![String::from("base:strict-fixed")],
         difficulties: vec![1],
         seed: 1,
         threads: 1,
