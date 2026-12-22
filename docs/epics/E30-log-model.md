@@ -200,3 +200,51 @@ none; its last sentence leaves how the search works to the code.
 - **Take it out:** the search is then the model alone, simpler by one module, at 8.4 rather than 6.5 with
   one try and the same instructions.
 - Recommendation: keep it. Until the answer it is in.
+
+## Review — five faults of the objective generator (2026-12-22, increment 2)
+
+An independent review of increment 2 named five; each was checked before it was fixed, and all five held.
+
+- **1. The 256th zone's fill never ended** (`partition.rs`). A cell keeps its zone's number as a byte and
+  0xFF there is no zone's: the fill of the zone 255 marks cells free and finds them free again, until the
+  memory is gone (8XM8 on L, normal water, `strict-fixed`, `work` 50 M, seed 18: an allocation of 8.6 GB
+  failed). Step 2 now refuses a map of more than 255 zones, the water zones among them
+  (`PartitionFault::Crowded`, under RMG-QUIRK-4, no new id). The probe has no map for such a layout: the
+  search goes on, the try is not lost. The original's generator gets an error where it hung, and also in
+  the rare case where it would have ended because the 256th zone finds no free cell to start in; none of
+  the baseline's runs is refused by it.
+- **2. The model's points ignored the profile.** Without `quirk.rmg.partition_units` step 2 holds a point
+  against the zones' sizes, the model held it against their bases. `Problem` now knows the flag. In
+  `strict-fixed` the mean cost falls from 7.1 to **5.8**, maps with teleports from 31 to 24 % (`cargo run
+  --release -p h3-pack-rmg --example objective -- --players 2 --every 2 --profile base:strict-fixed --only
+  objective --work 0.5 --tries 1`, 296 cases). `faithful` does not change.
+  - **The risk guide stays in both profiles.** `strict-fixed`, whose fills find another cell
+    (RMG-QUIRK-25), costs 5.8 without it too: better on two-level L and XL (7.7 to 6.7, 7.5 to 6.7), worse
+    on S and M (S 5.5 to 6.0, two-level M 5.8 to 6.2), spread 15.0 instead of 12.7.
+- **3. A drawn map could cost many times its price.** Two causes, both for many water zones:
+  - `connect_water` measured all distances anew per connection. Neither cells nor stream hang on it, so
+    the probe leaves it out (`PartitionInput::connects_water`).
+  - `strict-fixed`'s `free_start` looked through the whole map, and flooded it, for every zone with its
+    centre on a border. A fill takes a whole 4-connected region of what the borders leave, so the regions
+    are found once per level (`Regions`) and each call asks which are free and unclaimed.
+  - The maps are the same bit for bit: both profiles, S to L, one and two levels, every water, every
+    template kept for two players, two seeds, to step 6's end (a scratch program).
+  - 8XM8 on L in `strict-fixed` with `work` 100 M: 17.6 s before, 5.0 s with the first, 1.4 s with both.
+    In instructions a drawn map costs at most **159 per pair of its price** (that case; 84 to 100 in
+    `faithful`, 110 to 156 in the others tried), where a pair is worth about 110 elsewhere: at most 1.45
+    times its price, 459 before on the same short search. The prices stay.
+- **4. Water zones from the 129th on counted as no zone** in RMG-AIM-011, their bytes read as below 0. Only
+  0xFF is none now, in `LayoutMeasure` and in `Judge`; the rule says so. No figure of
+  `E30-baseline.md` moves: both of its runs (`--seeds 8 --players 2`, `--seeds 6`) print the same bytes.
+- **5. The property test never drew a map above S.** Half of its configurations now have 300 000 to
+  2 000 000 pairs, on every size and in both profiles; it takes 7 to 20 s. Once with 600 configurations in
+  release: no failure.
+- **Also:** the lab did not build after the merge of T2a's rim (`port.rs`); `port` shows the rim now.
+- **Traps:**
+  - The reviewer's search case for fault 1 meets no such layout any more once fault 2 is fixed (41 seeds
+    tried), so the test asks the probe itself (`a_layout_of_256_zones_has_no_map`).
+  - A price per cell holds only while no part of step 2 grows with the zones: measure 8XM8 on L in
+    `strict-fixed` after any change there, not only `faithful`.
+- **Open:** at sizes under 11 cells the model keeps fewer of a zone's points than step 2, which counts
+  whole cells (three zones of 5 cells: 12 against 15). The points around a zone stand 1.53 sizes apart
+  where 1.6 are asked for, so rounding decides. The drawn maps show the real ones.
