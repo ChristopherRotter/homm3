@@ -196,7 +196,8 @@ it with builds.
 - **Never public:** another player's town's buildings and legal builds; the town's boat spot
   (increment 5 places its view as a Shipyard's boat tile, the owner's team).
 - **Events:** a build and a town event's buildings (`TownBuilt`) and a town event's firing
-  (`TownEventFired`) to the owner alone, its resources in the owner's `ResourceGained` and
+  (`TownEventFired`) to the owner alone, the creatures it added (`TownCreaturesAdded`, E24 M7 R6)
+  to the owner alone, its resources in the owner's `ResourceGained` and
   `ResourceLost`; every change of a viewer's view of a town it sees (a build's, a capture's, a
   siege's garrison, the day's start's marks, a new Tavern's raised levels) told to that viewer
   alone as its whole view (`TownChanged`, then the stacks its level shows and its top level's
@@ -476,7 +477,9 @@ T87 to T91 implement it, each with its view tests.
 - **The town screen's facts are asked** (`GameQuery::TownScreen { town }`): answered only to the
   town's owner or to the player of an ally's hero standing as its visitor (TWN-VEW-004's buildings
   rule), else none; that ally sees the owner's Statue of Legion share and dwellings by creature, as
-  the original's box shows them at the visit. A query changes nothing and draws nothing.
+  the original's box shows them at the visit. Its upgrades (E24 M7 R6) are the asking player's own:
+  its own town's bars and its visitor's stacks, an ally's visitor never the upper bar's, payable by
+  its own treasury. A query changes nothing and draws nothing.
 - **`Switch { town }`** is the owner's, checked as `Open` (the turn, no decision, `UnknownTown`,
   `NotOwner`); it teaches the town's visitor and garrison hero the guild's spells, each
   `HeroChanged` to the hero's owner, and visits no building.
