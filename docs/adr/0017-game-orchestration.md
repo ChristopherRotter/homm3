@@ -483,8 +483,14 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
      whose `human` is false, with AI-QUIRK-1's flag on, the cast asks for no movement points, takes
      none and passes an anti-magic garrison's ground; everything else as the human's. The listing
      follows. As Town Portal's and the Castle Gate's computer forms (TWN-TPT-004, TWN-CGT-002).
-   - @@T46: **`Manage::Upgrade { hero, slot, target }`** (GAM-MAN-004, HER-ADV-010; E12 decision 92),
-     its line here and in `docs/06-security.md`'s increment 4 section, unless T46 wrote them@@
+   - **`Manage::Upgrade { hero, slot, target }`** (GAM-MAN-004, HER-ADV-010; E12 decision 92; E12
+     T46, `TWN-STUB-32` lifted): a stack of a specialist's own army into its upgrade specialty's
+     target, away from a town too, whenever the hero's army may be managed (point 6), at the core's
+     price from the actor's treasury: the one management command that costs. The target is checked
+     against the specialty, never trusted; an ally's hero met is refused (`AllyHero`). Listed per
+     hero (`legal_management`), so `legal_commands` and the env's action encoding stay. Its payment
+     and write are `TownCommand::Upgrade`'s (`town::upgrade::pay_and_turn`). In the adventure replay
+     format v44 (`<player> upgrade <hero> <slot> <creature>`).
 2. **Actors and viewers.** `Actor::Player(PlayerId)` for every player command, also a bot's;
    `Actor::System` for the trusted layer that hosts the game only (the server's session layer,
    the env), never for a player, with its own closed set of commands (end a player's turn,
@@ -1791,7 +1797,7 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    the patrols; the table enters a map's content hash only when not empty); the adventure replay
    format **v42** (T39: `fly-to`) and **v43** (T44: the exchange's `m:<slot>`); protocol **v153**
    (T39: `FlyTo`), **v154** (T40: the own hero's patrol) and **v155** (T44: the exchange without its
-   index), the server lane's numbers; @@T46: replay format v44 and protocol v156, `Manage::Upgrade`@@; the AI lane's `POLICY_VERSION` 33 to 37 (T38, T41, T39, T40,
+   index), the server lane's numbers; replay format **v44** and protocol **v156** (T46: `Manage::Upgrade`); the AI lane's `POLICY_VERSION` 33 to 37 (T38, T41, T39, T40,
    T44) and its memory's encoding v22 (T44); the game and adventure state hashes, the adventure
    ruleset part and the action encoding unchanged by increment 4.
    **E09's increment 9** (design note `E09-design.md` §170, §171): the game state hash **v49**
@@ -2857,7 +2863,7 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   E12 T21 (design note `E12-design.md` §36 to §53), accepted at ADV-Q75; built by E12 T25 and
   T28a to T34c, rewritten as built by E12 T35, 2026-12-21.
 - 2026-12-15 (E09 T92 `shared/`; E09 decision 336): the town's upgrade lists a hero's type-6
-  specialty's target too (E09 T92d, `TWN-STUB-23` lifted; away from a town `TWN-STUB-32`).
+  specialty's target too (E09 T92d, `TWN-STUB-23` lifted; away from a town `Manage::Upgrade`, E12 T46).
 - 2026-12-17 (E24 M6 T6c1 `shared/`; MCL-Q222, MCL-Q223): points 2, 4 and 9 for the tavern's
   rumour: a query to a human player whose tavern may open, drawn at the build and each week from
   the rumours' stream (`StreamId::RUMOURS`), the versions; built by E24 M6 T6c1a (design note
