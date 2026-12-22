@@ -33,6 +33,42 @@ run() {
     exit 1
 }
 
+# After a coverage run that failed: each region the gate misses, `file:line:column` to its end and
+# its function (`--show-missing-lines` names only lines no region of which ran). A function compiled
+# more than once (a generic one, or a library's own tests and its users' tests) counts by the
+# instantiation that ran the most of it, as `llvm-cov`'s summary counts it, so a region only another
+# one ran is missing too, and says so. Nothing when the run left no profile (a test failed to build).
+uncovered() {
+    cargo llvm-cov report --json --ignore-filename-regex "$ignore" 2> /dev/null | python3 -I -c '
+import json, shutil, subprocess, sys
+try:
+    data = json.load(sys.stdin)["data"][0]
+except (ValueError, KeyError, IndexError):
+    sys.exit()
+groups = {}
+for f in data["functions"]:
+    regions = {}
+    for l1, c1, l2, c2, count, file, _, kind in f["regions"]:
+        if kind == 0:  # code: no expansion, skipped or gap region
+            at = (f["filenames"][file], l1, c1, l2, c2)
+            regions[at] = max(count, regions.get(at, 0))
+    if regions:
+        groups.setdefault(min(regions), []).append((f["name"], regions))
+found = []
+for copies in groups.values():
+    name, best = min(copies, key=lambda c: sum(n == 0 for n in c[1].values()))
+    for at in (at for at, n in best.items() if n == 0):
+        elsewhere = any(regions.get(at) for _, regions in copies)
+        found.append((at, name, elsewhere))
+names = "\n".join(name for _, name, _ in found)
+if found and shutil.which("c++filt"):
+    names = subprocess.run(["c++filt"], input=names, text=True, capture_output=True).stdout
+for ((path, l1, c1, l2, c2), _, elsewhere), name in sorted(zip(found, names.splitlines())):
+    note = " (run by another instantiation only)" if elsewhere else ""
+    print(f"Uncovered region: {path}:{l1}:{c1} to {l2}:{c2} in {name}{note}")
+' || true
+}
+
 # `--locked` everywhere: a change to the root Cargo.toml's workspace dependencies must not
 # re-resolve clients/Cargo.lock silently.
 step fmt
@@ -85,9 +121,12 @@ print("deny policy: as the engine'"'"'s")
 ignore='/src/bin/|/crates/h3-sdl/|/crates/h3-battle-client/|/crates/h3-map-client/|/crates/h3-client/'
 if [ "$coverage" = true ]; then
     step "coverage (excluded: $ignore)"
-    run 1 cargo llvm-cov --locked --quiet --workspace --all-targets \
+    if ! (run 1 cargo llvm-cov --locked --quiet --workspace --all-targets \
         --ignore-filename-regex "$ignore" --fail-under-lines 100 --fail-under-regions 100 \
-        --show-missing-lines --summary-only
+        --show-missing-lines --summary-only); then
+        uncovered
+        exit 1
+    fi
 fi
 
 # The CI job's path filter must name every engine crate this workspace builds, in both of its
