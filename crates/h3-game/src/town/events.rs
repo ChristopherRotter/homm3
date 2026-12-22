@@ -40,7 +40,9 @@ use crate::{GameRuleset, GameState};
 ///    line's count added to the town's count of the line's highest step whose dwelling is ever
 ///    built (by now: an earlier step's building counts), else lost
 ///    ([`h3_towns::event_creatures`]);
-///    since E09 T26b the owner's view told where they change it ([`Told`], TWN-VEW-004).
+///    since E09 T26b the owner's view told where they change it ([`Told`], TWN-VEW-004), since
+///    E24 M7 R6 after the creatures added, one event a line
+///    ([`GameEvent::TownCreaturesAdded`], [`h3_towns::added_creatures`]).
 ///
 /// The events fire at the turn start of the town's owner only, whatever player they name, so a
 /// captured town's fire for its new owner when they name it. Day 1's fire inside the game's build
@@ -73,9 +75,21 @@ pub(crate) fn fire_events<S: Sink>(
         let added = state
             .towns()
             .get(fired.town)
-            .map(|town| h3_towns::event_creatures(town, rules.towns(), &fired.creatures))
-            .filter(|after| state.towns().get(fired.town) != Some(after));
-        if let Some(after) = added {
+            .map(|town| {
+                let after = h3_towns::event_creatures(town, rules.towns(), &fired.creatures);
+                (town, after)
+            })
+            .filter(|(town, after)| *town != after);
+        if let Some((before, after)) = added {
+            for (creature, count) in h3_towns::added_creatures(rules.towns(), (before, &after)) {
+                sink.emit(GameEvent::TownCreaturesAdded {
+                    player,
+                    town: fired.town,
+                    event: fired.place,
+                    creature,
+                    count,
+                });
+            }
             // rule: TWN-VEW-004
             let told = Told::before::<S>(state, rules, &[fired.town], &[]);
             state.towns_mut().write(fired.town, after);

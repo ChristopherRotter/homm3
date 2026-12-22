@@ -11,21 +11,23 @@
 //!   (`TownBuilt` with the event, TWN-EVT-003) by its original id with the boxes the town's heroes
 //!   took from it (its visits' events after it, [`visit::boxes`]: the Stables' week mark from
 //!   anywhere in the start, the engine telling it at the command's end); the creatures it added
-//!   (TWN-EVT-004), from the town's view the engine tells after its buildings' (TWN-VEW-004): each
-//!   level's count added to its upgraded dwelling, else to its plain one.
+//!   (`TownCreaturesAdded`, TWN-EVT-004, protocol v158: E24 M7 R6), one per line, in the engine's
+//!   order.
 //!
 //! The first day's (E24 M7 T8b, `MCL-STUB-8` lifted; MCL-Q311 (a)): the game's start tells them
-//! whole in its `GameStartEvents` (protocol v143), told, not folded: its snapshot already shows
-//! what they made, so [`before_start`] undoes them to give [`of`] the view before them.
+//! whole in its `GameStartEvents` (protocol v143; since v158 with the Stables' week mark at its
+//! end), told, not folded: its snapshot already shows what they made. [`of`] reads every change
+//! from the events, of the view only what they leave as it is (the towns' names and factions,
+//! their heroes), so the snapshot serves as well as a view before them (R6: until then the view
+//! before the start was rebuilt from the snapshot, the first day's counts by TWN-GRO-005 again).
 
 use alloc::string::String;
-use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_content::FactionId;
 use h3_game::GameRuleset;
 use h3_protocol::wire::game::{AdventureEvent, GameEvent, GameObservation};
-use h3_towns::{MAX_AVAILABLE, TownRecord, TownRuleset};
+use h3_towns::TownRecord;
 
 use super::played::{Listed, code, entrance, heroes, town_name_of};
 use super::visit::{self, Visited};
@@ -67,28 +69,25 @@ pub struct TownFired {
     pub added: Vec<(u16, u16)>,
 }
 
-/// The events `events` (a viewer's turn start's, from its `TurnStarted` to its batch's end) fired
-/// on the view `before` them (the module's documentation), the towns' entrances on `map`, the
+/// The events `events` (a viewer's turn start's, from its `TurnStarted` to its batch's end, or the
+/// game's start's) fired, the towns and their heroes as the viewer's view `seen` shows them, the one
+/// before them or after (the module's documentation), the towns' entrances on `map`, the
 /// towns' records and the Stables' object type of `rules`, the creatures by the original's numbers
 /// of `creatures`, an unnamed town's name drawn by the picks' seed `picks`.
 #[must_use]
 pub fn of(
     events: &[GameEvent],
-    before: &GameObservation,
+    seen: &GameObservation,
     map: &MapArt,
     (rules, creatures): (&GameRuleset, &Creatures),
     picks: Option<u64>,
 ) -> Vec<Fired> {
-    let viewer = before.adventure.viewer;
+    let viewer = seen.adventure.viewer;
     let stables = visit::stables(rules);
     // The Stables' week marks, told at the command's end.
     let marks: Vec<GameEvent> = events.iter().filter(|e| mark(e)).cloned().collect();
-    let mut seen = before.clone();
     let mut out = Vec::new();
     let mut change = [0; 7];
-    // A building's view is told after it (`TownChanged`); the one after the buildings' is the
-    // creatures'.
-    let mut viewed = true;
     for (k, event) in events.iter().enumerate() {
         let open = match out.last_mut() {
             Some(Fired::Town(fired)) => Some(fired),
@@ -131,7 +130,7 @@ pub fn of(
                 ..
             } => {
                 let fired = open.filter(|f| f.town == *town);
-                let record = record_of(rules, &seen, *town);
+                let record = record_of(rules, seen, *town);
                 let built = record.and_then(|r| r.buildings.get(usize::from(*building)));
                 let original = built.and_then(|b| b.original_id.map(|o| (o, b.roles.stables)));
                 (fired.zip(original).into_iter()).for_each(|(fired, (original, stabled))| {
@@ -142,153 +141,26 @@ pub fn of(
                     let own = rest[..end].iter().filter(|e| !mark(e));
                     let marked = marks.iter().filter(|_| stabled);
                     let told: Vec<GameEvent> = own.chain(marked).cloned().collect();
-                    let heroes = town_heroes(&seen, map, fired.town);
+                    let heroes = town_heroes(seen, map, fired.town);
                     fired
                         .built
                         .push((original, visit::boxes(&told, heroes, stables)));
-                    viewed = false;
                 });
             }
-            GameEvent::TownChanged {
+            GameEvent::TownCreaturesAdded {
                 town,
-                buildings: Some(after),
+                creature,
+                count,
                 ..
             } => {
-                // A building's view is its own; the one after them the creatures'.
                 let fired = open.filter(|f| f.town == *town);
-                let creatures_view = fired.filter(|_| core::mem::replace(&mut viewed, true));
-                (creatures_view.into_iter()).for_each(|fired| {
-                    let had = (seen.towns.iter())
-                        .find(|t| t.town == *town)
-                        .and_then(|t| t.buildings.as_ref())
-                        .map(|b| b.available.as_slice());
-                    let record = record_of(rules, &seen, *town);
-                    let counts = (had.unwrap_or_default(), after.available.as_slice());
-                    fired.added = record
-                        .map_or_else(Vec::new, |r| added(counts, (rules.towns(), r), creatures));
-                });
+                let added = (creatures.number(*creature), *count);
+                (fired.into_iter()).for_each(|fired| fired.added.push(added));
             }
             _ => {}
         }
-        seen.fold(event);
     }
     out
-}
-
-/// The view `after` (a record's first snapshot, which already shows what the game's start made)
-/// with the game's start's events `events` undone (E24 M7 T8b, `MCL-STUB-8` lifted: its
-/// `GameStartEvents`, told, not folded), the view [`of`] reads them from: the viewer's treasury
-/// less each of its gains and plus each of its losses, today's timed events less theirs, each
-/// town's ever-built set less its builds; and the creatures' counts of a town whose first view
-/// told is its event's creatures' (no build's view before it, from which [`of`] reads them
-/// otherwise) the counts its builds leave at the game's start (*provisional*, the agent's call:
-/// the start tells no view before them, so they are the engine's TWN-GRO-005 read again,
-/// [`setup_counts`]; the first day's count before its events is the setup's).
-#[must_use]
-pub fn before_start(
-    after: &GameObservation,
-    events: &[GameEvent],
-    rules: &GameRuleset,
-) -> GameObservation {
-    let viewer = after.adventure.viewer;
-    let mut before = after.clone();
-    // The towns whose first view told is the creatures' (none built before it).
-    let mut built: Vec<u16> = Vec::new();
-    let mut viewed: Vec<u16> = Vec::new();
-    let mut counted: Vec<u16> = Vec::new();
-    for event in events {
-        match event {
-            GameEvent::ResourceGained {
-                player,
-                resource,
-                amount,
-            } if *player == viewer => {
-                let held = before.treasury.get_mut(usize::from(*resource));
-                held.into_iter()
-                    .for_each(|h| *h = h.saturating_sub(*amount));
-            }
-            GameEvent::ResourceLost {
-                player,
-                resource,
-                amount,
-            } if *player == viewer => {
-                let held = before.treasury.get_mut(usize::from(*resource));
-                held.into_iter()
-                    .for_each(|h| *h = h.saturating_add(*amount));
-            }
-            GameEvent::TimedEventFired { event, .. } => {
-                let today = &mut before.events_today;
-                if let Some(k) = today.iter().rposition(|e| e == event) {
-                    today.remove(k);
-                }
-            }
-            GameEvent::TownBuilt { town, building, .. } => {
-                built.push(*town);
-                let view = before.towns.iter_mut().find(|t| t.town == *town);
-                let buildings = view.and_then(|t| t.buildings.as_mut());
-                let bit = 1_u64.checked_shl(u32::from(*building)).unwrap_or(0);
-                buildings.into_iter().for_each(|b| b.built.0 &= !bit);
-            }
-            GameEvent::TownChanged {
-                town,
-                buildings: Some(_),
-                ..
-            } if !viewed.contains(town) => {
-                viewed.push(*town);
-                if !built.contains(town) {
-                    counted.push(*town);
-                }
-            }
-            _ => {}
-        }
-    }
-    for town in counted {
-        let view = before.towns.iter_mut().find(|t| t.town == town);
-        if let Some(view) = view {
-            let record = rules.towns().town(FactionId::from_raw(view.faction));
-            if let (Some(record), Some(buildings)) = (record, view.buildings.as_mut()) {
-                let counts = setup_counts(rules, record, buildings.built.0);
-                buildings.available = counts;
-            }
-        }
-    }
-    before
-}
-
-/// The creatures' counts the dwellings of `record` ever built in `built` (a bit per building id)
-/// give at the game's setup under `rules` (the engine's TWN-GRO-005, `h3_towns::first_creatures`
-/// read again; E24 M7 T8b, *provisional*): each base dwelling's index its creature's core growth,
-/// then each dwelling of a higher step, in id order, its line's lower steps' counts summed (held
-/// at [`MAX_AVAILABLE`]) and theirs 0; a horde none. One count per creature index of the part.
-fn setup_counts(rules: &GameRuleset, record: &TownRecord, built: u64) -> Vec<u16> {
-    let part = rules.towns();
-    let mut counts = vec![0_u16; part.indexes()];
-    let ever = |id: usize| u32::try_from(id).is_ok_and(|id| id < 64 && built >> id & 1 == 1);
-    let dwellings = |upgraded: bool| {
-        (record.buildings.iter().enumerate())
-            .filter(move |&(id, _)| ever(id))
-            .filter_map(|(_, b)| b.roles.dwelling)
-            .filter(move |d| (d.step != 0) == upgraded)
-    };
-    for d in dwellings(false) {
-        let index = part.index_of(d.line, d.step);
-        let creature = index.and_then(|i| part.index_creature(record, i));
-        let growth = (creature.and_then(|c| rules.core().creature(c))).map_or(0, |c| c.growth);
-        let at = index.and_then(|i| counts.get_mut(i));
-        at.into_iter().for_each(|c| *c = growth);
-    }
-    for d in dwellings(true) {
-        let lower = (0..d.step).filter_map(|step| part.index_of(d.line, step));
-        let sum = lower.fold(0_u16, |sum, from| {
-            let count = counts.get_mut(from).map_or(0, core::mem::take);
-            sum.saturating_add(count)
-        });
-        let at = part
-            .index_of(d.line, d.step)
-            .and_then(|i| counts.get_mut(i));
-        at.into_iter().for_each(|c| *c = sum.min(MAX_AVAILABLE));
-    }
-    counts
 }
 
 /// `amount` added to `change`'s `resource` (none past the seven).
@@ -340,34 +212,4 @@ fn town_heroes(seen: &GameObservation, map: &MapArt, town: u16) -> [Option<u16>;
         frame: 0,
     };
     heroes(seen, &listed)
-}
-
-/// The creatures the counts `available` gained from `had` (by the town part `part`'s creature
-/// indexes, E09 T91e; a missing count 0) by line, of the town record `record`: each line's
-/// highest step's gain, else the next lower one's (SoD's: each level's upgraded dwelling's,
-/// else its plain one's), the creature by the original's number of `creatures`.
-fn added(
-    (had, available): (&[u16], &[u16]),
-    (part, record): (&TownRuleset, &TownRecord),
-    creatures: &Creatures,
-) -> Vec<(u16, u16)> {
-    let count = |counts: &[u16], index: usize| counts.get(index).copied().unwrap_or(0);
-    (1..=part.lines())
-        .filter_map(|line| {
-            (0..part.steps())
-                .rev()
-                .filter_map(|step| part.index_of(line, step))
-                .map(|index| {
-                    (
-                        index,
-                        count(available, index).saturating_sub(count(had, index)),
-                    )
-                })
-                .find(|&(_, count)| count > 0)
-                .and_then(|(index, count)| {
-                    part.index_creature(record, index)
-                        .map(|creature| (creatures.number(creature.raw()), count))
-                })
-        })
-        .collect()
 }

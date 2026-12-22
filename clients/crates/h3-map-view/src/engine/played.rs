@@ -161,9 +161,8 @@ pub struct Played {
     /// `DaysLeft`), each with its place among [`Played::turns`].
     pub left: Vec<(usize, u8)>,
     /// What the game's start fired for the viewer (E24 M7 T8b, `MCL-STUB-8` lifted: the record's
-    /// `GameStartEvents`, protocol v143, told, not folded), read on the view before them
-    /// (`town::fired::before_start`); none where the record tells none (a later view's record, a
-    /// viewer the start fired nothing for).
+    /// `GameStartEvents`, protocol v143, told, not folded: `town::fired::of`); none where the
+    /// record tells none (a later view's record, a viewer the start fired nothing for).
     pub opening_fired: Vec<Fired>,
     /// The visits' gains' combination questions with the record's answers (E24 M6 T6h, design-m6
     /// §6.48; a record of a SoD map's file alone: play asks its host).
@@ -1342,12 +1341,11 @@ pub fn played_drawn(
             // E12 T17 (v136): its quest log as the session told it, whole.
             ServerMessage::GameQuests { quests, .. } => observation.quests_told(quests),
             // The game's start's events (E24 M7 T8b, `MCL-STUB-8` lifted): told, not folded (the
-            // snapshot shows what they made), read on the view before them.
+            // snapshot shows what they made).
             ServerMessage::GameStartEvents { events, .. } => {
-                let before = town::fired::before_start(&observation, events, rules);
                 let picks = loaded.live.as_ref().and_then(|l| l.picks);
                 let numbers = (rules, &loaded.creatures);
-                opening_fired = town::fired::of(events, &before, art, numbers, picks);
+                opening_fired = town::fired::of(events, &observation, art, numbers, picks);
             }
             ServerMessage::GameTurn { .. } => close(
                 &mut open,

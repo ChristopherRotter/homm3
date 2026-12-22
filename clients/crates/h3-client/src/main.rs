@@ -3,9 +3,10 @@
 //! `h3-view`'s (`h3-view shell`, `h3-view save`); nothing in them changed with the move. An
 //! adapter: it reads files, measures time, prints and opens the window (through `h3-sdl`).
 
-use std::io::IsTerminal as _;
+use std::io::{IsTerminal as _, Write as _};
 use std::process::ExitCode;
 
+use h3_battle_client::version::{LEGAL_NOTICE, line};
 use h3_client::{install, link, saves, shell};
 
 const USAGE: &str = "\
@@ -69,7 +70,7 @@ commands:
           back and checked, and its record compared with the server's, for at most <s> seconds
           (the runners'). The assets from <dir> (default $H3_INSTALL; else a window's as above, a
           replay's a checkout's original-data/install).
-  version show the program's version, its commit and its protocol
+  version show the program's version, its commit and its protocol, and its licence
   help    show this message
 ";
 
@@ -83,7 +84,7 @@ fn main() -> ExitCode {
         Some((command, rest)) => match command.as_str() {
             "help" | "--help" | "-h" => help(),
             "version" | "--version" | "-V" => {
-                println!("{}", h3_battle_client::version::line("h3-client"));
+                println!("{}", version());
                 ExitCode::SUCCESS
             }
             "install" => install::run(rest),
@@ -104,8 +105,20 @@ fn main() -> ExitCode {
     }
 }
 
-/// The player's start: the game in its window.
+/// The version's line, which scripts read, and the licence below it.
+fn version() -> String {
+    format!("{}\n{LEGAL_NOTICE}", line("h3-client"))
+}
+
+/// The usage, and the licence below it.
+fn usage() -> String {
+    format!("{USAGE}\n{LEGAL_NOTICE}\n")
+}
+
+/// The player's start: the game in its window, the version and the licence on the console.
 fn start() -> ExitCode {
+    // Nobody may be listening (a desktop's start): no reason not to start.
+    let _ = writeln!(std::io::stdout(), "{}", version());
     ended("start", shell::start())
 }
 
@@ -125,11 +138,29 @@ fn ended(command: &str, done: Result<(), String>) -> ExitCode {
 }
 
 fn help() -> ExitCode {
-    print!("{USAGE}");
+    print!("{}", usage());
     ExitCode::SUCCESS
 }
 
 fn usage_error(message: &str) -> ExitCode {
-    eprint!("h3-client: {message}\n\n{USAGE}");
+    eprint!("h3-client: {message}\n\n{}", usage());
     ExitCode::from(2)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{LEGAL_NOTICE, line, usage, version};
+
+    #[test]
+    fn the_usage_and_the_version_end_with_the_licence() {
+        let usage = usage();
+        assert!(usage.starts_with("usage: h3-client "));
+        assert!(usage.ends_with(&format!("\n\n{LEGAL_NOTICE}\n")));
+        // Scripts read the version's first line.
+        let version = version();
+        assert_eq!(
+            version.split_once('\n'),
+            Some((line("h3-client").as_str(), LEGAL_NOTICE))
+        );
+    }
 }

@@ -183,7 +183,7 @@ jobs:
           compression-level: 0
           retention-days: ${{ inputs.keep || 7 }}
 
-  # The source beside the binaries (GPL version 2, section 3).
+  # The source beside the binaries (GPL version 3, section 6).
   source:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
