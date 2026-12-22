@@ -289,21 +289,15 @@ impl Cutter {
         {
             self.polygon.pop();
         }
-        while let [first, .., last] = &self.polygon[start..]
-            && first.beyond(last)
-        {
-            start += 1;
-        }
+        // No side after the first is cut off by the last: it would have been when that came.
         self.polygon.drain(..start);
-        let first = self.polygon[0];
-        if let Some(last) = self.polygon.last_mut() {
-            last.end_at(&first);
-        }
+        let (first, last) = (self.polygon[0], self.polygon.len() - 1);
+        self.polygon[last].end_at(&first);
         true
     }
 
     /// Cuts the polygon by `site`'s side; whether it lost anything.
-    fn cut(&mut self, site: Side) -> bool {
+    fn cut(&mut self, mut site: Side) -> bool {
         let n = self.polygon.len();
         let Some(first) = self.polygon.iter().position(|s| s.beyond(&site)) else {
             return false;
@@ -327,14 +321,10 @@ impl Cutter {
             self.cut.extend_from_slice(&self.polygon[end..]);
             self.cut.extend_from_slice(&self.polygon[..=first]);
         }
-        let next = self.cut[0];
-        for side in [site, next] {
-            if let Some(last) = self.cut.last_mut() {
-                last.end_at(&side);
-            }
-            self.cut.push(side);
-        }
-        self.cut.pop();
+        let last = self.cut.len() - 1;
+        self.cut[last].end_at(&site);
+        site.end_at(&self.cut[0]);
+        self.cut.push(site);
         core::mem::swap(&mut self.polygon, &mut self.cut);
         true
     }
