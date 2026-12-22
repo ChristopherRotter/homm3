@@ -1,18 +1,96 @@
 # h3-server
 
-Hosts the engine's battles for untrusted clients over WebSocket (E16, ADR-0018, ADR-0019, ADR-0021). The
-working detail is in `docs/epics/E16-design.md`; this page is for the operator.
+Hosts the engine's battles for untrusted clients over WebSocket (E16, ADR-0018, ADR-0019, ADR-0021).
+This page is for the operator, and comes with every download. Files named `docs/…`, `src/…` and
+`packaging/…`, and names like ADR-0021 (`docs/adr/`) and E16 (`docs/epics/`), are in the source
+(`SOURCE.txt` says where): nobody needs them to run a server.
+
+## From a download
+
+A server is one folder and nothing to install: no database, no library, no file of the original
+game (its players' programs use the installation each of them owns). homm3 is an unofficial engine,
+made without the owners of Heroes of Might and Magic and not supported by them.
+
+| In the folder | |
+|---|---|
+| `h3-server` (`h3-server.exe`) | the server, for the system in the archive's name |
+| `server.toml` | the configuration of a server for real games: the one file to edit |
+| `scenarios/` | the armies of its battles, to change or add to |
+| `example.toml` | a server on invented creatures to try, and every setting explained |
+| `packs/` | the creatures, spells, heroes and rules as data (`packs/README.md` has the format) |
+| `h3-server.service` | the service for a Linux with systemd |
+| `LICENSE`, `NOTICES.txt`, `SOURCE.txt`, `Cargo.lock` | the licences, and where the source is |
+
+**On Linux** (`x86_64` for PCs and most rented servers, `aarch64` for ARM machines, a Raspberry Pi
+with a 64-bit system among them; any distribution), in the folder of the download:
+
+```sh
+sha256sum -c homm3-server-0.1.0-x86_64-unknown-linux-musl.tar.gz.sha256
+tar -xzf homm3-server-0.1.0-x86_64-unknown-linux-musl.tar.gz
+cd homm3-server-0.1.0-x86_64-unknown-linux-musl
+./h3-server example.toml
+```
+
+**On Windows**: right-click the `.zip`, "Extract All…", open the new folder, click into its address
+bar, type `cmd` and press Enter; then, in the black window:
+
+```bat
+h3-server.exe example.toml
+```
+
+Windows may warn of an unknown publisher the first time ("More info", "Run anyway"): the program is
+not signed. `certutil -hashfile <the .zip> SHA256` prints what its `.sha256` should say.
+
+It prints `listening on ws://127.0.0.1:7878` once it serves, and Ctrl-C stops it. A server started so
+is open to its own machine alone, and what it writes is in the folder `example-data`: delete it when
+you are done trying.
+
+**Your own server** is `server.toml` in place of `example.toml`: it starts as it comes, with battles
+of the original's creatures, whole games on maps the players bring, and a ladder. Open it in an
+editor and fill in the lines marked `TO DO`: the address your players dial and the server's name.
+For players outside your home network it needs a reverse proxy with a certificate in front ("On the
+internet", below). Everything it writes goes into the folder `data`, made at the first start.
+
+### As a service (Linux, systemd)
+
+So the server starts with the machine, comes back after a crash and runs as a user of its own that
+can write to its data only. For the archive of version 0.1.0 (`x86_64`), in the folder of the
+download:
+
+```sh
+sudo useradd --system --user-group --home-dir /var/lib/h3-server --shell /usr/sbin/nologin h3-server
+sudo tar -xzf homm3-server-0.1.0-x86_64-unknown-linux-musl.tar.gz -C /opt
+sudo ln -sfn homm3-server-0.1.0-x86_64-unknown-linux-musl /opt/h3-server
+sudo nano /opt/h3-server/server.toml   # data = "/var/lib/h3-server", and the lines marked TO DO
+sudo cp /opt/h3-server/h3-server.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now h3-server
+```
+
+`systemctl status h3-server` says whether it runs, `journalctl -u h3-server` what it logged.
+`sudo systemctl restart h3-server` starts it with a changed configuration. The other commands on this
+page run as its user, or the server could not read what they write; so whether a changed
+configuration is right, before the restart:
+
+```sh
+sudo -u h3-server /opt/h3-server/h3-server check /opt/h3-server/server.toml
+```
+
+The program and its packs stay in a folder of their version, the data outside of it: the next version
+is unpacked beside this one, gets a copy of your `server.toml` and `scenarios/`, and the link
+`/opt/h3-server` moves to it.
 
 ## Running
 
 ```sh
-h3-server server.toml                       # serves until SIGINT/SIGTERM
+h3-server server.toml                       # serves until SIGTERM, or SIGINT (Ctrl-C) and a drain
+h3-server check server.toml                 # any time: would it start, which open games go on
 h3-server rebind server.toml <login> <key>  # while stopped: an account's new key (a forgotten password)
 h3-server card server.toml                  # while it runs: its signed card, for a web page
 ```
 
-The configuration's format, every field with its default, is in `src/config.rs`; an example is
-`server.example.toml`. The data directory holds the games' journals, the finished games'
+Every setting, with its meaning and default, is in `example.toml` (in the source
+`server.example.toml`; the format's reference is `src/config.rs`). The data directory holds the games' journals, the finished games'
 replays, the player log, each ladder's results log (`ladders/<id>.log`: its seasons and the
 ratings after each rated game; a ladder whose content changed starts its next season at the next
 start, every rating carried and its deviation reset), the server's key and a lock that keeps one
@@ -20,8 +98,11 @@ server (or one `rebind`) on it at a time; keep it readable by the server's user 
 
 **The server's key** (`server.key`, ADR-0021 point 1) is written at the first start and is the
 server's identity: every welcome carries the public key and a signature by it, and clients pin
-the key on first contact, as SSH does. It is the data directory's one secret: whoever holds it can
-speak as the server (not as a player). Back it up; a lost key is a new identity, whose welcome
+the key on first contact, as SSH does. It is a secret: whoever holds it can speak as the server
+(not as a player). It is not the data directory's only one: the journals of open and void games
+hold their games' seeds and seats' tokens (whoever reads one can take an anonymous seat and
+foresee the game's chances), and a replay its game's seed. A copy of the directory is as secret
+as the directory. Back the key up; a lost key is a new identity, whose welcome
 every client that pinned the old one refuses. A start stops at a key file it cannot read or
 parse, and never writes a new one over it.
 
@@ -112,9 +193,40 @@ and so plays less like the original elsewhere too (luck without a hero, among ot
 example hosts its ladder, where results count, on `synthetic:strict-fixed`, and its offers on
 the scenarios' `faithful` (the user, 2026-10-19).
 
-The first signal drains the server (no new game,
-the running ones play on), a second stops it at once; the journals stay, and the next start
-restores the running and paused games.
+**Stopping.** SIGTERM, which `systemctl stop` and `docker stop` send once, stops the server at
+once: every connection hears `Goodbye { Shutdown }`, the journals stay, and the next start
+restores the running and paused games. It takes a few seconds at most (the games' threads and the
+connections have 3 s each, side by side), well within docker's 10 s and systemd's 90 s. SIGINT, a
+console's Ctrl-C, drains the server first: no new game, the waiting ones end, the running battles
+play on, and once none runs it stops; any second signal stops it at once. A drain does not wait
+for the running whole games, which may last days: it says how many there are, and the next start
+restores them. To drain a service: `systemctl kill -s INT h3-server`, `docker kill -s INT
+<container>`. On Windows Ctrl-C drains as SIGINT does; Ctrl-Break, closing the console and the
+system's shutdown stop at once.
+
+**Before a start or an upgrade: `h3-server check server.toml`** says on standard output whether
+this build starts on the configuration and the data directory, naming every fault it finds, and
+what becomes of each open game: a line with its id, offer, seats (an account's login name,
+`anonymous`, `bot`, `computer` or `free`), state and commands, then `kept` or `void:` and why. It
+re-runs each game's journal, as the start does, so the answer is the start's own and the check
+takes as long as the start's restore will (well under a second a game, as a rule). It changes
+nothing and may run beside a running server: run the *new* build's `check` before stopping the
+old one. Run it as the server's user, who can read the data directory. It cannot see whether the
+address is free or the directory writable, and it dials no peer.
+
+| exit code | meaning |
+|---|---|
+| 0 | the server starts and every game that started goes on |
+| 1 | the server would not start: the faults are listed, no game was looked at |
+| 3 | the server starts, but at least one open game would be void |
+
+(2 is a wrong command line.) A service's `ExecStartPre=` must let 3 pass, or a void game keeps the
+server down.
+
+**Which games survive an upgrade.** A journal is re-run only by a build of the engine's identity
+that wrote it: the version `0.x.y`'s is `0.x` (from 1.0 on the major number alone), so a new `y`
+keeps every open game and a new `x` voids them all: drain first, or accept it. A void game's
+journal moves to `<data>/void/`.
 
 ## On the internet: behind a reverse proxy
 
@@ -131,7 +243,13 @@ terminates TLS (ADR-0019 point 10): logins are safe without TLS, a session is no
    counts, in every limit per address, as the client whose address the last entry of its
    `X-Forwarded-For` header names (without a header that reads, as the proxy). An IPv6 client
    counts by its /64. A forwarded header from any other peer is ignored, so list only proxies
-   that set the header themselves.
+   that set the header themselves. A proxy in a container beside the server gets its address from
+   its network, so a private network may stand for it (`"172.18.0.0/16"`, `"fd00::/8"`: its first
+   address and its length). Everyone in that network is then trusted to name its own address, and
+   with it escapes the limits: list a network only if nothing but the proxy is in it. A network
+   that is not private (10/8, 172.16/12, 192.168/16, 100.64/10, 127/8, 169.254/16; for IPv6 ::1,
+   fc00::/7, fe80::/10), `0.0.0.0/0` above all, stops the start; a proxy at a public address is
+   listed by that address.
 4. **Configure the proxy** to pass the WebSocket upgrade, set `X-Forwarded-For` to the client's
    address, and keep idle connections at least as long as `idle_timeout_ms` (300 s by default).
    The server pings every connection (`ping_every_ms`, 15 s) and closes one that answers
@@ -176,3 +294,69 @@ bind = "127.0.0.1:7878"
 public_url = "wss://h3.example.org"
 trusted_proxies = ["127.0.0.1"]
 ```
+
+## The image
+
+`ghcr.io/christopherrotter/homm3-server:<version>` (from the first release on) is the Linux
+archive as a container image, for x86_64 and aarch64: the archive's folder at `/opt/h3-server`,
+root certificates, and nothing else, no shell either. It runs as user 65532 and writes to
+`/opt/h3-server/data` alone, a volume. A trial on this machine, open to nobody else:
+
+```sh
+docker run --rm -p 127.0.0.1:7878:7878 -v homm3-data:/opt/h3-server/data \
+    ghcr.io/christopherrotter/homm3-server:0.1.0
+```
+
+**On the internet** take the release's compose example, `homm3-server-<version>-compose.tar.gz`
+(in the source `packaging/image/`): the server behind Caddy, which gets the TLS certificate by
+itself. The server's port is not published, only Caddy's 80 and 443; both containers run with a
+read-only file system and without privileges. You change your name in `Caddyfile` and in
+`server.toml` (`public_url`), then
+
+```sh
+docker compose run --rm h3-server check server.toml      # reads everything, changes nothing
+docker compose up -d
+docker compose exec h3-server h3-server card server.toml  # any other command: in the container
+docker compose logs h3-server
+```
+
+- `server.toml` is the archive's but for two settings: `bind` is every address of the container,
+  and `trusted_proxies` the network the compose file gives the two containers, so that the limits
+  count each player's own address. Put nothing else into that network, and publish no port of the
+  server on it.
+- A map or a scenario of yours is mounted beside `server.toml`, at `/opt/h3-server/maps/…`, and
+  named there as in the archive.
+- The key, the accounts, the games and the ratings are in the volume `data`; a directory of the
+  host in its place must belong to user 65532 (`chown 65532:65532`). `docker compose down` keeps
+  the volume, `--volumes` deletes it.
+- A backup needs a directory of the host, mounted (the commented line in `compose.yaml`):
+  `docker compose exec h3-server h3-server backup server.toml /backup/2026-12-31`. It holds the
+  server's key, as the volume does.
+- **An upgrade**: set the new version in `compose.yaml`, ask it which games it would end
+  (`docker compose run --rm --no-deps h3-server check server.toml`, beside the running server), make
+  the backup, then `docker compose up -d`.
+- The image has a health check, `h3-server card`: `docker ps` shows it. `docker stop` ends the
+  running connections with a goodbye at once; the games are in their journals.
+- There is no `latest`: a new `0.x` ends the games in progress, so you raise the version yourself,
+  after reading the release's notes.
+
+## Verifying a download
+
+Every file of a release, and the image, is built by the repository's own workflow
+(`.github/workflows/release.yml`) from one commit, and GitHub attests that
+([artifact attestations](https://docs.github.com/actions/concepts/security/artifact-attestations)).
+With a recent version of GitHub's command-line tool, `gh`:
+
+```sh
+gh attestation verify homm3-server-0.1.0-x86_64-unknown-linux-musl.tar.gz \
+    --repo ChristopherRotter/homm3 \
+    --signer-workflow ChristopherRotter/homm3/.github/workflows/release.yml
+gh attestation verify oci://ghcr.io/christopherrotter/homm3-server:0.1.0 \
+    --repo ChristopherRotter/homm3 \
+    --signer-workflow ChristopherRotter/homm3/.github/workflows/release.yml
+```
+
+It prints the commit and the run that made the file, and fails for any other file. `SHA256SUMS`
+beside the downloads tells only that a download is whole (`sha256sum --check --ignore-missing
+SHA256SUMS`): whoever could replace a file could replace it too. `versions.json` names the
+release's protocol, journal formats and hash versions.
