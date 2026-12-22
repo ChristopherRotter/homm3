@@ -2,8 +2,9 @@
 //!
 //! Determinism matrix (ADR-0003 §5, docs/05-testing.md level 3): the golden replay fixtures must
 //! reproduce their hashes in debug, in release, and in release with `-C target-cpu=native`
-//! (separate target directory so the flag does not invalidate the normal build cache). Without
-//! CI (OPEN-QUESTIONS Q3) the cross-platform half is run by hand on each OS.
+//! (separate target directory so the flag does not invalidate the normal build cache). CI runs it
+//! on x86_64 Linux; the cross-platform half, on aarch64 Linux and Windows, runs weekly and in each
+//! release (`.github/workflows/package.yml`).
 
 use std::path::Path;
 
