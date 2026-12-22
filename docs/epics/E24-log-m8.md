@@ -1706,7 +1706,15 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   auto.rs`).
 - **Found on the way:** a restarted server numbers a seat's messages from 1 again, so a re-join that
   asked for "what came after the last" would have been told nothing; the record is compared now.
-- **Runner:** `judgement-day.online.sh` runs under the server's default message limits.
+- **Runner:** `judgement-day.online.sh` runs under the server's default message limits (2000 a second
+  before). The base's client is thrown off there on day 4 (`goodbye: RateLimited`, Blue in its battle).
+  It seemed to hang on day 8: **the script was stale**, on the base alike (301 journal lines, the same
+  last command): the computer player had changed since it was written, the battle ended one attack
+  earlier, and the next battle line waited for a battle that could not come. Before, the server's idle
+  timeout ended that after five minutes; a waiting seat keeps its connection now. A script's battle
+  line now fails at once in the player's own turn (`a_battle_line_without_its_battle_is_an_error_not_a_
+  wait`); the lines of days 4 and 8 are written anew from the journal, the expectations with them. Run
+  with the drop on days 3, 5 and 7: every line played, both records the server's, 18 s each.
 - **Checks:** CHECKS
 - **Left:** steps 3 to 6 (a second builder): a re-join inside a battle whole, the view opened again
   (`MCL-STUB-38`), an attack without a walk, the runner. `MCL-Q171` waits for the user.
