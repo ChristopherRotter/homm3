@@ -2106,7 +2106,8 @@ instruction of the night). One worker agent read, built, recorded, played and ch
 lead opens the pull request and writes the closing docs. **No engine change:** the view's
 `HillFortWindow` (each stack's row with its upgrade, price and state, the sum and the whole's state)
 gives every fact the window shows; a slot's button and All are `HillFortAnswer::Upgrade` and `All`.
-**Three questions** (MCL-Q229 to Q231, each built as the original's meanwhile), **no stub**.
+**Three questions** (MCL-Q229 to Q231, each first built as the original's; **answered (b)** by the
+user 2026-12-22 and built before the pull request, "The answers" below), **no stub**.
 
 - **Read** (design-m6 §6.41; `docs/exe/map.toml`, `structs.toml`): `hill_fort_dialog_create`
   0x4E75F0 whole (its items; it was `inferred`), `hill_fort_rows` 0x4E7EB0's messages to them,
@@ -2150,5 +2151,14 @@ gives every fact the window shows; a slot's button and All are `HillFortAnswer::
   `check-lane` (map-client, not cross-lane), `check-docs`, `check-stubs`, `check-exe-map`; `exe.py
   check`, `cited` (0 not covered) and `sounds --check` (156 sites). **Not run here:** the scoped
   verify with the original data (the lead's, once on the merged branches).
-- **Left:** nothing of the Hill Fort; the three questions' answers (Q229 and Q230 in play by
-  `hill_fort_play::ODDITIES` and `Fixed::hovered`), the turn's time's close (every hosted window's).
+- **The answers** (2026-12-22, the integrator, on the merge with `master` 22eb535): play in the
+  fixed profile (`hill_fort_play::ODDITIES`): an upgraded stack's second price cleared (MCL-Q229), no
+  item kept from the last window (MCL-Q230: `Fixed::hovered` gone), the background in the viewing
+  player's colours (MCL-Q231: `h3_ui::hill_fort::layout` takes the profile; the picture's palette
+  checked against seven other windows'). The recordings' viewer stays in the original's. Each
+  tested in both profiles (`h3_ui` `hill_fort::tests` 9, `h3-map-view` `tests/hill_fort.rs` 5);
+  `h3map.py hill-fort --drawn` 39 of 39 the same; `hill-fort.window.txt` played again: 36 of 36
+  frames read back exact, 44 of 44 made afresh the same, 36 of 36 changes the headless loop's, the
+  same five commands and final hash. GitHub's Clients run on 8aa1766 (fmt, clippy, tests, deny,
+  coverage 100 %): run 51038642848, success.
+- **Left:** nothing of the Hill Fort; the turn's time's close (every hosted window's).

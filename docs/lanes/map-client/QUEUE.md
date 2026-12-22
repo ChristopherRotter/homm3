@@ -124,13 +124,6 @@ Q152, each built as recommended meanwhile), two builds:
 
 ## Inbox
 
-- 2026-12-22 (this lane, E24 M8 T9 fm2, **#1770**; **for `map-client-sub1`, with M6's closure**): the
-  review's R4-4 (what is open as the viewer's own time runs out) is not fixed on M8's side: your
-  `f8b1e8bba` (`map-client/e24-m6-t8-host`) fixes it whole (`dialogs::Attended`), the town screen, the
-  hero screen and the host's dialogs too; it closes M8's finding when it merges. A trial merge of
-  that branch with B conflicts in five files: `play.rs` (keep both mod lines), `play/tests/town.rs`
-  (`with_drawn` as the base, `with_game` on it), `town_play.rs`'s `tick` (yours, with its tavern pass
-  and fm2's `list_moved` check kept), `h3-map-view`'s `timeline/tests.rs` and `docs/stubs.toml`.
 - 2026-12-21 (the client lane, E28 and E32 refined, CLT-Q188, CLT-Q189; **the first point built
   2026-12-22 with E22 M4, `cross-lane`, in your crates: for your review**, the rest informational
   until their tasks run): (1) E28 M1 T1: `settings.toml`, `keys.toml`, the saves, `accounts.txt` and
