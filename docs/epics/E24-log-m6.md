@@ -2465,3 +2465,33 @@ the time running out with a window open. His notes, the report and the records: 
   original's slider plays no sample: none of the 156 sites that play one (`docs/exe/sounds.toml`) lies in
   its code (0x596050 to 0x597150), and its press and release (`scrollbar_press` 0x596980,
   `scrollbar_release` 0x596AF0) call no `button_press`. Nothing to change.
+
+### M6 T9 (the spell book, the casts, the view of the world) (2026-12-22)
+
+The review list's entries 11 to 15 and 20, by the user's words of 17:51 and 18:40 (identical to the
+original, or a stub, or a question for a slip of its own); beside two other parts, on
+`map-client/e24-m6-t9-casts`. The design is design-m6 §6.58.
+
+- **Read:** `wait_for_sample` at its seven casts, `spell_book_proc`'s clips and `video_play_fullscreen`,
+  `hero_can_move` and `cheapest_step_from`, V in `adventure_key_down`, `tile_click_path`'s right branch,
+  `monster_popup` with its dialog, `hero_popup`, `popup_run_held` (all in `docs/exe/map.toml`).
+- **Built:** the casts' wait for their spell's sound, its end by the focus's loss (12); the page turns'
+  clips over the map's and the hero screen's book by the host's setting (11); V (20); the monsters' and the
+  heroes' popups of a right press on the map, with and without Visions (14), Disguise on an own hero's quick
+  view everywhere it shows; Scuttle Boat's pointer in play (15, MCL-Q290 (b)). Entry 13: a table, no
+  difference a player can meet.
+- **Recorded:** five casts with the sound on, ten book screens of the page turns, two sequences of the
+  popups, each twice and exact against ours in every frame. @RECORDED@ The sound runs showed three faults the
+  silent ones hide (§6.58) and one of the comparisons' cursor; the popups that a hero's stacks out of Visions'
+  reach take the short size words, not a monster's.
+- **Played** in the window, headless: @PLAYED@
+- **Told:** the client lane (the battle's book's page turns). **Asked:** MCL-Q289 (does the user's Windows
+  wait for a spell's sound), MCL-Q291 (an own hero's Disguise shown to its owner).
+- **Stubbed:** `MCL-STUB-145` (whether a hero can still move after a jump: the engine and the wire),
+  `-146` (the other right presses), `-147` (Expert Disguise for its owner: the wire).
+- **The harness:** `frames` takes a right press's popup (`[[popup]]`), a hero's `disguise` and `visions`; the
+  look over the view one move at a time; `book` a running clip (`animated`, `wait:`); `h3play.py --sound`.
+- **Sounds:** the casts' rows (`timeline/sounding.rs`), the ocean's loop at the lift compared; no `missing`
+  row (`exe.py sounds --check`: 156 sites).
+- **Checks:** `ci-clients` @CI@; `exe.py check` and `cited`, `test_h3map.py`, `test_h3play.py`.
+- **Left:** nothing of these entries but the three stubs and the two questions.
