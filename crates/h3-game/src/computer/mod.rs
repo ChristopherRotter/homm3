@@ -88,7 +88,7 @@ mod walk;
 mod tests;
 
 use h3_adventure::SearchFog;
-use h3_contracts::PlayerId;
+use h3_contracts::{HeroId, PlayerId};
 use h3_kernel::Rng;
 
 pub(crate) use battle::{defending_split, retreat_facts};
@@ -234,8 +234,11 @@ fn slips(rules: &GameRuleset) -> bool {
 /// two-way channel of two) that a hero went through and came back through is closed in its
 /// searches for the rest of the turn, so that a value that reads the ground of the hero's tile no
 /// longer sends it back and forth (CPU-PLN-012): the fair variant, and the faithful one without
-/// AI-QUIRK-1; with it the faithful one as before.
-pub const POLICY_VERSION: u32 = 41;
+/// AI-QUIRK-1; with it the faithful one as before; v42 (E31 T7f3, AI-Q98): the fair variant gives no
+/// dig its player's listing does not show (an event on the tile, which its world does not hold):
+/// it remembers the tile until the week turns and takes the next one for its Grail target
+/// (CPU-TRN-007, CPU-WLK-012); the faithful one's choices unchanged.
+pub const POLICY_VERSION: u32 = 42;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream
@@ -266,7 +269,16 @@ pub fn choose(
     memory: &mut Memory,
     rng: &mut Rng,
 ) -> Option<GameCommand> {
-    play(state, rules, player, memory, (rng, SearchFog::Computer))
+    // Its state is the game: what it accepts the game does.
+    let digs = |_| true;
+    play(
+        state,
+        rules,
+        player,
+        memory,
+        (rng, SearchFog::Computer),
+        &digs,
+    )
 }
 
 /// The fair variant's next command of `player` (ADR-0030 point 14; CPU-TRN-007), with
@@ -276,9 +288,14 @@ pub fn choose(
 /// AI-Q41). The world is built only when [`choose`] would play (none while another player's
 /// level-up holds the game, nor outside the player's turn without a level-up, a decision or an
 /// errand of its own: what the player may know), its seed drawn from a copy of `rng`, so the
-/// policy's own draws keep [`choose`]'s order (as `h3_battle_ai::choose_fair`'s world, E26). Two
-/// games that show `player` one projection give one world, so one command and one memory; its
-/// memory only ever sees worlds, and a host never hands it to [`choose`] or the other way round.
+/// policy's own draws keep [`choose`]'s order (as `h3_battle_ai::choose_fair`'s world, E26). Beside
+/// the world the port learns one fact of the game, at the moment it would dig on its Grail target:
+/// whether its player's own listing gives that dig of its hero where it stands
+/// ([`crate::legal_commands`], TWN-DIG-001), which tells its player of an event under the hero and
+/// of nothing else the world leaves out (`docs/06-security.md`, "Events"; AI-Q98). Two
+/// games that show `player` one projection and one listing give one world and one answer, so one
+/// command and one memory; its memory only ever sees these, and a host never hands it to [`choose`]
+/// or the other way round.
 /// The world numbers its objects anew, but a command names none by index (an exchange's garrison by
 /// the open exchange itself since E12 T44), so the command chosen on it is the game's as it stands.
 /// Its battles are the host's battle seat's, `h3_battle_ai::choose_fair` (point 7).
@@ -299,7 +316,18 @@ pub fn choose_fair(
     if let Some(turn) = memory.today(world.day()) {
         stock::look(&world, rules, player, &mut turn.record.seen);
     }
-    play(&world, rules, player, memory, (rng, SearchFog::Human))
+    let digs = |hero| {
+        let reads = (rules.core(), rules.adventure(), state.heroes());
+        state.adventure().check_dig(reads, (player, hero)).is_ok()
+    };
+    play(
+        &world,
+        rules,
+        player,
+        memory,
+        (rng, SearchFog::Human),
+        &digs,
+    )
 }
 
 /// Which computer player a host plays (E31 T6f2, AI-Q90; ADR-0030 points 2, 7 and 14): the
@@ -349,13 +377,15 @@ fn plays(state: &GameState, player: PlayerId, memory: &Memory) -> bool {
             || memory.errand_on(state.day()))
 }
 
-/// [`choose`]'s port on `state` with the variant's fog `fog`.
+/// [`choose`]'s port on `state` with the variant's fog `fog` and its player's listing of digs
+/// `digs` ([`walk::Ctx::digs`]).
 fn play(
     state: &GameState,
     rules: &GameRuleset,
     player: PlayerId,
     memory: &mut Memory,
     (rng, fog): (&mut Rng, SearchFog),
+    digs: &dyn Fn(HeroId) -> bool,
 ) -> Option<GameCommand> {
     if state.waiting_for().is_some_and(|owner| owner != player) {
         return None;
@@ -401,5 +431,5 @@ fn play(
     }
     state
         .is_acting(player)
-        .then(|| turn::step(state, rules, player, memory, (rng, fog)))
+        .then(|| turn::step(state, rules, player, memory, (rng, fog), digs))
 }

@@ -112,7 +112,8 @@ tavern and the pool, the streams). `choose_fair(state, rules, player, memory, rn
 signature, draws the world's seed from `rng`, builds the world and runs the port on it, unchanged
 but for one switch: its searches' fog is `SearchFog::Human` (AI-Q41: the fair one plans as a human),
 where the faithful passes `Computer` (`plan/reach.rs` twice, `plan/field.rs`, `plan/danger.rs`,
-`start.rs`). A fair player's memory only ever sees worlds, so it holds nothing hidden; a host never
+`start.rs`). A fair player's memory only ever sees worlds, and one answer of its player's own
+listing (a dig on an event's tile, below), so it holds nothing hidden; a host never
 hands one variant's memory to the other. Its battles stay `h3_battle_ai::choose_fair`'s (E26). The
 rules that call the computer's numbers (point 6: the level-up's default answer, the defender's
 split) are rules and read the game. The defender's split (T7d5, CPU-ANS-012) is one computation for
@@ -292,8 +293,10 @@ known by its creatures (one of each, now a week's growth: no gain in score, atta
 other player's towns 24 to 13 %) and a map garrison nobody owns (empty where nothing is shown, now
 manned as maps man them: Fort Noxis 0.225 to 0.450, no other game of the duel changed, T7c3). A
 guess for a town's garrison at level 0 and a placed artifact at the mean value were tried and gained
-nothing. A dig's refusal on an event's tile is not in the world (AI-Q98). (A boat's landing on an
-event's tile, AI-STUB-45: lifted at T7a, the world keeping the refusal on the explored coast.)
+nothing. A dig's refusal on an event's tile is not in the world, which would show it on tiles no hero
+stands on; the policy asks its player's listing where it would dig and remembers the refusal until
+the week turns (AI-Q98, T7f3; CPU-TRN-007). (A boat's landing on an event's tile, AI-STUB-45: lifted
+at T7a, the world keeping the refusal on the explored coast.)
 
 **What the policy remembers for its world** (E31 T7c1, T7d1). The Artifact Merchants' and a Black
 Market's stock has no entry in the world while its window is closed to the player; a sold-out one

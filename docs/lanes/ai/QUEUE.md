@@ -54,9 +54,6 @@ budget held); their tasks in
     ground hidden again by a Cover of Darkness counts as new, so it walks to and fro. A remembered
     bit a tile would end the second: `MEMORY_ENCODING_VERSION` up. Neither fix would have moved that
     map's score.
-  - The fair variant's refused dig on an event's tile, seen in one game of 400: **AI-Q98**, open
-    (the next free question id is AI-Q103). If the user takes (c), with the same step of the memory's
-    encoding.
   - Large maps with empty map garrisons nobody owns (Warlords has 16): since T7c3 they look manned
     until the player's first Tavern; none was played. A look at the next sweep.
   - Not measured alone at T7c2: the fair battle AI's seat, the treasuries, the Grail, the merchants'

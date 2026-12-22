@@ -146,7 +146,7 @@ a pilot) a draw, half a point each.
   - **T7c3** (2026-12-22, `cross-lane`): a map garrison nobody owns stands manned in the player's
     world where the game shows nothing of it: Fort Noxis 0.225 to 0.450, the six shipped maps 0.442
     ± 0.028 on four seeds a setting; the rest is mostly the price of the fog, left alone. The fair
-    player's refused dig is AI-Q98. `E31-log.md` T7c3.
+    player's refused dig: AI-Q98, fixed at T7f3. `E31-log.md` T7c3.
   - **T7c4** (2026-12-22): the audit found no leak of a hidden fact into the fair player's play, and
     an even harness; one test kept. `E31-log.md` T7c4.
   - **T7c5** (2026-12-22): policy 33 measured: 0.500 ± 0.057 on fresh generated maps, 0.417 ± 0.057 on
@@ -200,6 +200,8 @@ a pilot) a draw, half a point each.
   `E31-log.md` T7f1.
 - **T7f2** (2026-12-22): the full checks on the merged branch, three baselines set anew. The rest of
   T7f waits for the user. `E31-log.md` T7f2.
+- **T7f3** (2026-12-22, AI-Q98): the fair player gives no dig its listing does not show (an event on the
+  tile), and remembers the tile until the week turns (CPU-TRN-007). `E31-log.md` T7f3.
 
 ## Not in E31
 

@@ -30,6 +30,7 @@ use h3_towns::TownRuleset;
 use super::super::artifacts::{self, Valued};
 use super::super::conditions::{self, MUST};
 use super::super::fight::{self, Factors, Fighter, Opponent};
+use super::super::left::Left;
 use super::super::spells::SpellGains;
 use super::super::start::{HeroValues, Record};
 use super::*;
@@ -2368,7 +2369,8 @@ fn the_eye_value_sums_the_eyes_circles_and_is_the_hut_s_value() {
     // With the turn's flag and a sum above 0: 1 000 000; without an Eye 0, flag or not.
     assert_eq!(eyes(&hut, &rules, RED, true, None), 1_000_000);
     // The turn start's record holds it, with the turn's flag.
-    let start = |flag| super::super::start::recorded(&hut, &rules, RED, &[], flag).eyes;
+    let start =
+        |flag| super::super::start::recorded(&hut, &rules, RED, (&[], &Left::default()), flag).eyes;
     assert_eq!((start(false), start(true)), (sum, 1_000_000));
     let bare = game(&rules, vec![object(&rules, "t:magi_hut", third)], |_| {});
     assert_eq!(eyes(&bare, &rules, RED, true, None), 0);

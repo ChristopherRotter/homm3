@@ -5600,3 +5600,28 @@ In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policie
   | `computer-turns-towns-36` | 23 423 363 811 | 19 973 219 355 (-14.7 %) | the games moved (T7d), the searches boxed (T7c6, T7c9) |
   | `build-banks-xl-144` | 8 063 621 | 7 892 716 (-2.1 %) | the compiler's layout of `StaticMap::finish` and `::put`; `master` 8 058 792 |
   | `build-trades-xl-144` | 14 644 448 | 14 281 454 (-2.5 %) | the same; `master` 14 643 660 |
+
+## T7f3 — the fair player's refused dig, remembered (AI-Q98; 2026-12-22, increment 7)
+
+- **The fault** (found at T7c3): the player's world holds no event, so the fair player took a tile with
+  one for its Grail target, gave the dig there and was refused (`NotDiggable`, TWN-DIG-001), then came
+  back to it.
+- **Built** (the user, (c)): when its hero stands on the target with its day's points and the world
+  accepts the dig, the walk asks whether its player's listing gives it (`walk::Ctx::digs`, a yes or no
+  for one hero that `choose_fair` answers from the game by `AdventureState::check_dig`, the listing's
+  own test). Where it does not, no dig is given: the tile goes into the memory beside what the visits
+  left (`left::Left::refuse`), the target is computed again without it (`grail::target`'s last step)
+  and the hero goes on the same day. The week's turn clears both lists.
+- **Why it is no leak:** the question is asked only of a hero that could dig but for the tile, and the
+  world's own tests have passed, so its answer is the one bit the listing shows that player at that
+  moment (`docs/06-security.md`, "Events"). The Grail pick compares the world's cells unchanged:
+  the refusal says nothing of where the view lies.
+- **The host's report not used:** a dropped step reaches no policy (`choose_fair` sees a state and its
+  memory), and it would have come after an illegal command; asked before, every command is legal again
+  (ADR-0030 point 3).
+- **Versions:** `POLICY_VERSION` 42, `MEMORY_ENCODING_VERSION` 25 (the tiles after what the visits left).
+  The faithful variant's answer is always yes: no choice of its changes.
+- **Tests** (`computer/left/tests.rs`): two weeks on a puzzle's map with events on the two tiles it
+  leads to (no dig on either, each tried once a week), one event alone, none, and the faithful player;
+  two games side by side, one with the event, alike in listing, command, memory and stream until the
+  hero stands on it with its day's points.

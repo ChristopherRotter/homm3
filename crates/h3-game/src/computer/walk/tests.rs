@@ -120,6 +120,7 @@ fn call_in(
         plans,
         rng: &mut rng,
         fog,
+        digs: &|_| true,
     };
     walk.resume(&mut ctx)
 }
@@ -3112,6 +3113,7 @@ fn a_visit_recomputes_the_hero_s_values_listed_or_not() {
             plans: &mut plans,
             rng: &mut rng,
             fog: SearchFog::Computer,
+            digs: &|_| true,
         };
         visit(&mut ctx, &hero, p(5, 5), hero.movement);
         assert_eq!(turn.record.heroes.len(), 1);
@@ -3143,6 +3145,7 @@ fn a_hut_of_the_magi_s_visit_zeroes_the_eye_value() {
             plans: &mut plans,
             rng: &mut rng,
             fog: SearchFog::Computer,
+            digs: &|_| true,
         };
         visit(&mut ctx, &hero, tile, hero.movement);
         assert_eq!(turn.record.eyes, eyes);
@@ -3206,6 +3209,7 @@ fn a_visit_s_own_gain_is_the_day_maximum_s_rise_in_or_out_of_a_boat_alike() {
             plans: &mut plans,
             rng: &mut rng,
             fog: SearchFog::Computer,
+            digs: &|_| true,
         };
         let mut walk = ctx.turn.walk.take().unwrap();
         // A boarding or landing (the boat flag changed) converts the points: no gain.
@@ -3741,6 +3745,7 @@ fn a_first_obelisk_visit_refreshes_the_grail_target() {
             plans,
             rng: &mut rng,
             fog: SearchFog::Computer,
+            digs: &|_| true,
         };
         visit(&mut ctx, &hero, hero.pos, hero.movement);
         turn.record.grail

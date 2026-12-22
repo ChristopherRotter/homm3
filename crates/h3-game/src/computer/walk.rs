@@ -221,6 +221,10 @@ pub(super) struct Ctx<'c> {
     pub(super) rng: &'c mut Rng,
     /// The variant's fog of the replans' searches ([`super::plan::Planner::fog`]).
     pub(super) fog: SearchFog,
+    /// Whether the player's listing gives a dig of its hero where it stands, asked of one its
+    /// `state` accepts ([`Walk::dig`]): the fair variant's state is a world without events
+    /// ([`super::choose_fair`]); always so in the faithful one, whose state is the game.
+    pub(super) digs: &'c dyn Fn(HeroId) -> bool,
 }
 
 impl Ctx<'_> {
@@ -421,7 +425,7 @@ impl Walk {
                     // `hero_dig` 0x40EC90 at 0x40F153: every colour not defeated refreshes its
                     // target (`player_puzzle_target_refresh` 0x4BAED0); the others' start anew at
                     // their turn's start before they read it.
-                    ctx.turn.record.grail = grail::grail(ctx.state, ctx.rules, ctx.player);
+                    refresh(ctx);
                     Next::End
                 }
             };
@@ -435,20 +439,28 @@ impl Walk {
     /// CPU-WLK-012): with its points (the overlay's, +0x4D) its day's maximum (+0x49), the
     /// engine's `Dig` where it accepts it (`hero_dig` 0x40EC90; the target refreshed after,
     /// [`Phase::Dug`]), else the target cleared (`hero_dig`'s refusals of a computer, free:
-    /// 0x40ED0F, 0x40ED79, 0x40EE8F); with fewer points they go to 0. The walk ends either way.
-    // rule: CPU-WLK-012
+    /// 0x40ED0F, 0x40ED79, 0x40EE8F); with fewer points they go to 0. The walk ends either way. A
+    /// dig the fair variant's world accepts and its player's listing does not give (an event on the
+    /// tile, TWN-DIG-001; [`Ctx::digs`]) is not given: the tile is remembered until the week turns
+    /// ([`Left::refuse`]) and the target computed again without it (CPU-TRN-007; AI-Q98).
+    // rule: CPU-WLK-012, CPU-TRN-007
     fn dig(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap) -> Next {
         if ctx.turn.points(hero) != hero.max_movement {
             ctx.zero(hero.id);
             return Next::End;
         }
         let dig = GameCommand::Adventure(AdventureCommand::Dig { hero: hero.id });
-        if ctx.accepts(&dig) {
-            self.phase = Phase::Dug;
-            return Next::Command(dig);
+        if !ctx.accepts(&dig) {
+            ctx.turn.record.grail.target = None;
+            return Next::End;
         }
-        ctx.turn.record.grail.target = None;
-        Next::End
+        if !(ctx.digs)(hero.id) {
+            ctx.turn.record.left.refuse(hero.pos);
+            refresh(ctx);
+            return Next::End;
+        }
+        self.phase = Phase::Dug;
+        Next::Command(dig)
     }
 
     /// The path's start (0x430047..0x430113): an empty path sets the points to 0 and ends the
@@ -1195,6 +1207,13 @@ fn came_through(ctx: &mut Ctx<'_>, hero: &HeroOnMap, from: Pos) {
     }
 }
 
+/// The player's Grail target computed again in its record (`player_puzzle_target_refresh` 0x4BAED0;
+/// CPU-STA-009).
+fn refresh(ctx: &mut Ctx<'_>) {
+    let left = &ctx.turn.record.left;
+    ctx.turn.record.grail = grail::grail(ctx.state, ctx.rules, ctx.player, left);
+}
+
 /// The step's visit (`ai_hero_step` 0x42FC50 at 0x42FE61..0x42FEB7; CPU-WLK-003): `hero_visit_here`
 /// ([`visit_here`]) at `tile`, inside whose visit a first Obelisk visit refreshes the player's
 /// Grail target (`visit_obelisk_case` 0x4A9872 at 0x4A9930, CPU-STA-009: the team's count unlike
@@ -1207,7 +1226,7 @@ fn came_through(ctx: &mut Ctx<'_>, hero: &HeroOnMap, from: Pos) {
 fn visit(ctx: &mut Ctx<'_>, hero: &HeroOnMap, tile: Pos, before: u32) {
     visit_here(ctx, hero.id, tile, before);
     if ctx.state.adventure().obelisks_visited(ctx.player) != ctx.turn.record.grail.visited {
-        ctx.turn.record.grail = grail::grail(ctx.state, ctx.rules, ctx.player);
+        refresh(ctx);
     }
     let (state, rules) = (ctx.state, ctx.rules);
     let class = objects::beneath(state, rules, tile).map(|at| at.class());

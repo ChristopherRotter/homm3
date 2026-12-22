@@ -411,6 +411,7 @@ fn a_beaten_monster_s_treasure_is_arranged_a_bank_s_and_a_hero_s_only_built() {
         plans: &mut plans,
         rng: &mut rng,
         fog: SearchFog::Computer,
+        digs: &|_| true,
     };
     for (k, (x, y)) in fixture::OBJECTS {
         let never = ["t:bank", "t:black_market", "t:factory"].contains(&k);
