@@ -117,14 +117,17 @@ fn met_with(
     (state, other)
 }
 
-/// Whether red's selected hero stands shown on its tile after the first command of its open
-/// meeting or exchange in `state`, its hero selected, lifted off it before.
-fn shown_after(state: &GameState, rules: &GameRuleset) -> bool {
+/// The entry of a variant of the policy.
+type Play = fn(&GameState, &GameRuleset, PlayerId, &mut Memory, &mut Rng) -> Option<GameCommand>;
+
+/// Whether red's selected hero stands shown on its tile after the first command `play` gives for
+/// its open meeting or exchange in `state`, its hero selected, lifted off it before.
+fn shown_after(play: Play, state: &GameState, rules: &GameRuleset) -> bool {
     let mut memory = turn_memory(state);
     let selected = Selection::of(HERO, Danger::default());
     memory.today(state.day()).unwrap().selected = Some(selected);
     let mut rng = Rng::for_stream(9, StreamId::AGENT);
-    assert!(choose(state, rules, RED, &mut memory, &mut rng).is_some());
+    assert!(play(state, rules, RED, &mut memory, &mut rng).is_some());
     let turn = memory.today(state.day()).unwrap();
     turn.selection(HERO).unwrap().shown
 }
@@ -268,9 +271,20 @@ fn garrison_of(
 #[test]
 fn a_meeting_shows_the_visitor_on_its_tile_a_garrison_leaves_it_lifted() {
     let rules = rules();
-    let (state, _) = met(&rules, ([5; 4], &[(IMP, 9)]), ([1; 4], &[(GOG, 6)]));
-    assert!(shown_after(&state, &rules));
-    assert!(!shown_after(&garrisoned(&rules, RED, true), &rules));
+    let (mine, theirs) = (([5; 4], &[(IMP, 9)][..]), ([1; 4], &[(GOG, 6)][..]));
+    let (state, _) = met(&rules, mine, theirs);
+    assert!(shown_after(choose, &state, &rules));
+    assert!(!shown_after(choose, &garrisoned(&rules, RED, true), &rules));
+    // An ally's hero too, exchanged with or left (a human's seat, the fair variant): the original
+    // shows the visitor before it asks for the team (`visit_hero` 0x4A2800 at 0x4A280C).
+    for (human, play) in [
+        (false, choose as Play),
+        (true, choose),
+        (false, choose_fair),
+    ] {
+        let (state, _) = met_ally(&rules, human, mine, theirs, |_| {});
+        assert!(shown_after(play, &state, &rules));
+    }
 }
 
 // covers: CPU-ANS-010

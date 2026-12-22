@@ -75,7 +75,7 @@ use super::walk::Walk;
 /// marks: the count, each hero u16 and town u16 in ascending order); v22 (T7c, T7d): the record's
 /// fight factors' draws, stocks seen and what the week's visits left (after the towns' counts), the
 /// selection shown on its tile (tag 2), the walk's artifacts held before a move and the turn's end's
-/// of every hero, the steps' assembly (tag 22), the errands' purchase preparation (tag 10).
+/// of every hero with its experience, the steps' assembly (tag 22), the errands' purchase preparation (tag 10).
 pub const MEMORY_ENCODING_VERSION: u32 = 22;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
@@ -198,10 +198,10 @@ pub(super) struct Turn {
     /// closed in the hero's planning's gate answers for the rest of the turn
     /// (`plan::gates::Gates::closing`), so that its jumps end.
     pub(super) gated: Vec<(HeroId, TownId)>,
-    /// The artifacts of the player's heroes at the turn's end, by hero in ascending order, until
-    /// its next turn's start builds what the battles between completed (CPU-ART-015): none but
-    /// after a turn's end.
-    pub(super) held: Vec<(HeroId, Held)>,
+    /// The experience and the artifacts of the player's heroes at the turn's end, by hero in
+    /// ascending order, until its next turn's start builds what the battles between completed
+    /// (CPU-ART-015): none but after a turn's end.
+    pub(super) held: Vec<(HeroId, (u32, Held))>,
 }
 
 /// The player's selected hero (its record's +4) and what stands with its selection
@@ -525,7 +525,8 @@ impl Memory {
     /// `Fold::encode`) and the kept marks (CPU-TWN-011: today's, then the next day's, each its
     /// length u32 and the towns' ids u16 in ascending order), the towns left by a free gate jump
     /// (their number u32, each hero u16 and town u16) and the heroes' artifacts at the turn's end
-    /// (their number u32, each hero's id u16 in ascending order and its artifacts, `Held::encode`);
+    /// (their number u32, each hero's id u16 in ascending order, its experience u32 and its
+    /// artifacts, `Held::encode`);
     /// last the kept plans, their number (u32)
     /// and each in ascending hero order: the hero's id (u16), the destination's column and row
     /// (u16 each) and level (u8), the cost beyond (u16) and the must-go (u8: 0 or 1).
@@ -726,7 +727,10 @@ impl Reader<'_> {
             Some(((hero, TownId::new(town)), ()))
         })?;
         let gated = gated.into_iter().map(|(left, ())| left).collect();
-        let held = self.ascending(|reader| reader.hero().zip(Held::decode(reader)))?;
+        let held = self.ascending(|reader| {
+            let (hero, experience) = (reader.hero()?, reader.word()?);
+            Some((hero, (experience, Held::decode(reader)?)))
+        })?;
         Some(Turn {
             day,
             pass,
@@ -976,8 +980,9 @@ fn encode_frame(out: &mut Vec<u8>, turn: &Turn) {
         out.extend_from_slice(&town.raw().to_le_bytes());
     }
     write_count(out, turn.held.len());
-    for (hero, held) in &turn.held {
+    for (hero, (experience, held)) in &turn.held {
         out.extend_from_slice(&hero.raw().to_le_bytes());
+        out.extend_from_slice(&experience.to_le_bytes());
         held.encode(out);
     }
 }

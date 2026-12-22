@@ -23,7 +23,7 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   map-client lanes**): under `faithful` a battle with no human side is decided at its start
   (GAM-BAT-018 behind AI-QUIRK-7): the watchers get its `BattleStarted` and `BattleEnded` alone
   (before them `HeroSighted`, where a jump's exit has just shown the defending hero), no `Battle`
-  events, and no battle stays open. No wire change. `faithful`'s core hash is 0x87cb52b5668c7788,
+  events, and no battle stays open. No wire change. `faithful`'s core hash is 0x65618d9da75fd099,
   `src/tests/record.rs`' quoted one with it (line 248). **The question:** a *fought* battle at a
   jump's exit its player had not in sight: `BattleStarted` names the defending hero before any view
   or event has shown it, until the command ends and the view shows it (on `master` too; found by

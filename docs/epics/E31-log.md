@@ -4777,7 +4777,7 @@ human gains two comparisons).
 - **What.** `adventure_battle` 0x4AD470 fights no battle whose two sides' players both do not count
   as human: `ai_quick_battle` 0x4270C0 decides it by the simulated combat and `sim_battle_result`
   0x426EE0 writes the outcome. Built as GAM-BAT-018 behind the new fix-optional flag
-  `quirk.adventure.computer_quick_battle` (AI-QUIRK-7, `QuirkFlag(94)`), on in `faithful`, off in
+  `quirk.adventure.computer_quick_battle` (AI-QUIRK-7, `QuirkFlag(96)`), on in `faithful`, off in
   `strict-fixed` (there every battle is fought as before, GAM-BAT-016). The user's words:
   2026-11-30 "copied as a configuration entry, a faithful quirk", 2026-12-21 built now.
 - **Read again** (the routine, its 14 callers, its callees): the test is `player_id_is_human` of
@@ -4954,17 +4954,22 @@ pass.
   with `master`. Where two of them met: the turn's record carries the factors, the stocks seen and
   the week's visits side by side (`turn::fold`), and the split's and the quick battle's helpers of
   the siege tests are one, `siege_rules_edited` (a profile, a core edit, an adventure edit). The
-  quick battle's quirk is AI-QUIRK-7 (`QuirkFlag(94)`).
+  quick battle's quirk is AI-QUIRK-7 (`QuirkFlag(96)`, 94 before the next merge).
 - **Versions** (`a971ecc`, `cross-lane`: adventure, the replays; server, a pinned hash in its
-  `tests/record.rs`): `POLICY_VERSION` 33 (both variants' choices of T7d2 to T7d4, the fair one's of
+  `tests/record.rs`): `POLICY_VERSION` 35 (33 before the next merge; both variants' choices of T7d2 to T7d4, the fair one's of
   T7c1 and T7d1, and T7d6's rule in their games), `MEMORY_ENCODING_VERSION` 22 (the record's
   factors, stocks seen and week's visits, the selection shown, the artifacts held before a move and
   at the turn's end, the steps' assembly, the purchase's preparation),
   `ADVENTURE_RULESET_HASH_VERSION` 38 (T7d4's `[class_aggression]`). An older memory is refused by
   its version.
+- **`master` again** (22eb535e, 2026-12-22: E12 T37, T38 and T41 published `QuirkFlag(94)` and
+  `(95)` and `POLICY_VERSION` 33 and 34 first): the numbers above are the merged ones. The
+  measurements of T7c1 to T7c5 name policy 33 of this branch, the binary they measured; all of it is
+  part of v35, which plays by E12 T38's and T41's rules too, not measured here.
 - **The replays:** the headers of the 186 adventure replays moved, nothing else: the adventure hash
   0x37cafd4eb7bf5ecf to 0x34d5601679d5445b in all of them, `faithful`'s core hash 0xa9a25bc40a5d6548
-  to 0x87cb52b5668c7788 (T7d6's flag) in the 179 of that profile; `strict-fixed`'s core hash
+  to 0x87cb52b5668c7788 (T7d6's flag; with `master`'s two 0x65618d9da75fd099) in the 179 of that
+  profile; `strict-fixed`'s core hash
   (0xaadc57c6b5f4bd81) is unchanged. Every checkpoint and final hash reproduces.
 - **The bot reports** (`bots-report-v1.json`, `bots-neutral-v1.json`): the `engine` line's `core`
   and `adventure` alone.
@@ -5110,7 +5115,7 @@ pass.
   wrong and it cut the lost attacks as shown.
 - **Not in `computer/`:** the world hands out the counts, and a correction afterwards would have to
   tell a guessed count from a known one. So the change is in the world.
-- **Versions:** none. No memory byte changed; policy 33, not on `master` yet, covers it.
+- **Versions:** none. No memory byte changed; the batch's policy (v35 since the merge, T7d8) covers it.
 
 **Checked:** `h3-adventure` 855 and `h3-game` 1 160 lib tests; `h3-sim`'s `computer` 19; clippy on
 `h3-adventure` and `h3-game` with `-D warnings`; the four changed source files at 100 % of lines and
@@ -5220,7 +5225,7 @@ guessed. So the price is not the scouting; the row says no more than that.
   empty, no game of 80 changed. Larger maps with empty ones (Warlords has 16) were not played.
 - **On Fort Noxis after it:** no garrison attack lost (43 of 43 won); by day 29 the first seat's
   armies are level (83 200 fair, 83 800 faithful; before 61 000 and 105 600).
-- **Versions:** none; policy 33, not on `master` yet, covers it.
+- **Versions:** none; the batch's policy (v35 since the merge, T7d8) covers it.
 
 **Checked:** `h3-adventure` 856 and `h3-game` 1 160 lib tests; clippy on both with `-D warnings`;
 `contents.rs` at 100 % of lines and regions. `h3-sim`'s `computer` 19 on the first version; on the

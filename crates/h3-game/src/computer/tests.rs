@@ -204,10 +204,13 @@ fn a_turn_without_a_step_ends_at_once_and_a_new_day_starts_a_new_turn() {
             gated: Vec::new(),
             held: vec![(
                 HeroId::new(0),
-                Held {
-                    items: vec![None; 4],
-                    arranges: false,
-                },
+                (
+                    game.hero(HeroId::new(0)).unwrap().experience,
+                    Held {
+                        items: vec![None; 4],
+                        arranges: false,
+                    },
+                ),
             )],
         }
     );
@@ -942,16 +945,19 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         ],
         held: vec![(
             HeroId::new(3),
-            Held {
-                items: vec![
-                    None,
-                    Some(ArtifactInstance {
-                        artifact: ArtifactTypeId::from_raw(5),
-                        spell: Some(SpellId::from_raw(6)),
-                    }),
-                ],
-                arranges: true,
-            },
+            (
+                0x0405_0607,
+                Held {
+                    items: vec![
+                        None,
+                        Some(ArtifactInstance {
+                            artifact: ArtifactTypeId::from_raw(5),
+                            spell: Some(SpellId::from_raw(6)),
+                        }),
+                    ],
+                    arranges: true,
+                },
+            ),
         )],
     };
     let full = planned(turn.clone(), &sample_plans());
@@ -973,11 +979,12 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     ];
     // No selection, no overlay, no walk, no errand, no fold (CPU-WLK-001, -010, -011; CPU-TRN-006;
     // CPU-TWN-006); the kept marks, today's and the next day's (CPU-TWN-011); the towns a hero
-    // left by a free gate jump (E31 T6g); a hero's artifacts at the turn's end (CPU-ART-015): an
-    // empty position and a scroll, the flag.
-    let after: [u8; 53] = [
+    // left by a free gate jump (E31 T6g); a hero's experience and artifacts at the turn's end
+    // (CPU-ART-015): an empty position and a scroll, the flag.
+    let after: [u8; 57] = [
         0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 3, 0, 2, 0, 0, 0, 1, 0, 3, 2, 2, 0, 0, 0, 2, 0, 1, 0,
-        2, 0, 4, 3, 1, 0, 0, 0, 3, 0, 2, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 5, 0, 6, 0, 1,
+        2, 0, 4, 3, 1, 0, 0, 0, 3, 0, 7, 6, 5, 4, 2, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 5, 0, 6, 0,
+        1,
     ];
     let plans: [u8; 24] = [
         2, 0, 0, 0, 1, 0, 2, 1, 3, 0, 1, 5, 4, 1, 3, 2, 4, 0, 5, 0, 0, 0, 0, 0,
@@ -1024,10 +1031,10 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         (128, &[99]),
         (192, &[1, 0]),
         (204, &[0, 0]),
-        (218, &[0]),
-        (224, &[2]),
-        (238, &[2]),
-        (239, &[1, 0]),
+        (222, &[0]),
+        (228, &[2]),
+        (242, &[2]),
+        (243, &[1, 0]),
     ];
     for (at, values) in edits {
         let mut edited = bytes.clone();

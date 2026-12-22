@@ -189,17 +189,18 @@ pub(super) fn step(
     }
 }
 
-/// The artifacts of `player`'s heroes, on the map or in a town's garrison, by hero in ascending
-/// order (CPU-ART-015): what a battle of another player's turn gives them is found by comparison.
-fn held(state: &GameState, player: PlayerId) -> Vec<(HeroId, Held)> {
+/// The experience and the artifacts of `player`'s heroes, on the map or in a town's garrison, by
+/// hero in ascending order (CPU-ART-015): what a battle of another player's turn gives them is
+/// found by comparison.
+fn held(state: &GameState, player: PlayerId) -> Vec<(HeroId, (u32, Held))> {
     let adventure = state.adventure();
     let on_map = adventure.heroes().iter().filter(|h| h.owner == player);
     let garrisoned = towns_of(state, player).filter_map(|town| adventure.town_hero(town));
-    let mut held: Vec<(HeroId, Held)> = on_map
+    let mut held: Vec<(HeroId, (u32, Held))> = on_map
         .chain(garrisoned)
         .filter_map(|hero| {
             let details = state.hero(hero.id);
-            details.map(|details| (hero.id, Held::of(details, false)))
+            details.map(|details| (hero.id, (details.experience, Held::of(details, false))))
         })
         .collect();
     // A hero is on the map or in one garrison: each once.
@@ -209,9 +210,12 @@ fn held(state: &GameState, player: PlayerId) -> Vec<(HeroId, Held)> {
 
 /// The combinations that `player`'s heroes completed since its last turn's end ([`Turn::held`]),
 /// as the turn's first errand (CPU-ART-015): its first command, the errand kept; none for none.
-/// Only a battle gives a hero artifacts outside its player's turn: the loser's
+/// A battle gives a hero artifacts outside its player's turn: the loser's
 /// (`battle_capture_artifacts` 0x46A070, each through `hero_give_artifact` 0x4E3070), built in
-/// the original at once, in the battle's end, and arranged by nothing.
+/// the original at once, in the battle's end, and arranged by nothing. Since E12 T41 so does an
+/// ally's computer that meets it (`ADV-QUIRK-90`), which builds nothing (`hero_equip_artifact`
+/// 0x4E2A00): in a team a hero's new artifacts are a battle's when it gained experience since, as
+/// the winner that captures does (GAM-BAT-002, GAM-BAT-004).
 // rule: CPU-ART-015
 fn captured(
     state: &GameState,
@@ -219,10 +223,16 @@ fn captured(
     player: PlayerId,
     turn: &mut Turn,
 ) -> Option<GameCommand> {
+    let adventure = state.adventure();
+    let mut others = (0..adventure.players()).map(PlayerId::new);
+    let team = others.any(|other| other != player && adventure.allied(other, player));
     let mut last = None;
     let mut builds = Vec::new();
-    for (hero, held) in core::mem::take(&mut turn.held) {
-        if let Ok(details) = state.own_details(player, hero) {
+    for (hero, (experience, held)) in core::mem::take(&mut turn.held) {
+        let details = state.own_details(player, hero);
+        if let Ok(details) = details
+            && (!team || details.experience != experience)
+        {
             builds.extend(held.builds(rules.core(), (hero, details)));
             last = Some(hero);
         }
@@ -572,6 +582,9 @@ pub(super) fn meet(
     let (meeting, turn) = met.zip(memory.today(state.day()))?;
     if state.meeting(player).is_some() {
         turn.show(true);
+        // What the exchange puts on completes nothing and is arranged by itself (CPU-ART-015):
+        // the walk that met it at a gate's other end kept the artifacts before its jump.
+        turn.walk.iter_mut().for_each(|walk| walk.held = None);
     }
     begin(state, rules, player, turn, Routine::Meeting(meeting))
 }

@@ -17,12 +17,12 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
   correct**): your survey rows 1 and 8 are built (`E31-computer-player.md` §3.6; the user's answer
   of 2026-11-30).
   - **Row 1, the quick battle** (GAM-BAT-018 behind AI-QUIRK-7,
-    `quirk.adventure.computer_quick_battle`, `QuirkFlag(94)`, the registry's 95 positions; on in
+    `quirk.adventure.computer_quick_battle`, `QuirkFlag(96)`, the registry's 97 positions; on in
     `faithful`, off in `strict-fixed`): BAT-END-004's setup and run are `h3_battle::simulate`
     (`hidden.rs`), called by `hidden::finish` as before and by the quick battle: a change of
     either's draws moves both. `estimate.rs`: documentation only. `h3-harvest`'s profile text and
     `packs/base/core.toml`'s two profiles name the flag; `faithful`'s core hash moved
-    (0xa9a25bc40a5d6548 to 0x87cb52b5668c7788), `strict-fixed`'s did not; your battle replays verify
+    (0xcc8b571ff7f40c08 to 0x65618d9da75fd099), `strict-fixed`'s did not; your battle replays verify
     unchanged.
   - **Row 8, the computer defender's split** (CPU-ANS-012): the adventure AI's, as you had it: the
     army is split before the battle's setup, nothing in your crates.

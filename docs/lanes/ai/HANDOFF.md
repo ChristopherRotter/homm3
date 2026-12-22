@@ -22,7 +22,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   without one (the user opens or asks for it; it needs the label `cross-lane`).
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
-  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 33 and memory
+  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 35 and memory
   encoding v22 (`MEMORY_ENCODING_VERSION`), both for the batch of 2026-12-22
   (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q100, AI-QUIRK-8 (AI-QUIRK-1 reserved for the
   slips), AI-STUB-46; CPU-SIM-015, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-016,

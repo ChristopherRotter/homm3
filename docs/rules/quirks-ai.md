@@ -98,7 +98,7 @@ Known differences between the original's computer player (GOG Complete's `Heroes
 - Community status: known in outline (a developer's posts of 2000, GAM-BAT-018's source); its numbers not documented.
 - Sources: code reading, two independent looks (E31 T1a2b's survey §2.2; read again whole at E31's quick battle, which confirmed #9 and read the last routine, 0x4E23D0).
 - Not reproduced: `sim_battle_result` 0x426FA4 calls `hero_artifacts_to_winner` 0x4E23D0 with its two heroes exchanged, so where the beaten hero does not retreat the *winner's* artifacts (all but the Grail, the Spell Book and the war machines) go to the beaten hero, who then leaves the game with them (survey §5.5 #91, open question; the winner takes the beaten hero's meanwhile, GAM-BAT-004). A side left with a strength and no creature (#66) keeps a hero without an army in the original: a corrupted state, never reproduced, that side has not won (GAM-BAT-018).
-- Flag: `quirk.adventure.computer_quick_battle` (`COMPUTER_QUICK_BATTLE`, `QuirkFlag(94)`; registered and read by the battle's start, `GameState::start_battle`, since E31's quick battle)
+- Flag: `quirk.adventure.computer_quick_battle` (`COMPUTER_QUICK_BATTLE`, `QuirkFlag(96)`; registered and read by the battle's start, `GameState::start_battle`, since E31's quick battle)
 - Defaults: faithful = on (decided at its start), strict-fixed = off (fought)
 - Regression test: `crates/h3-game/src/tests/quick_battles.rs` and `crates/h3-game/src/town/tests/siege/quick.rs`; the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
 - Decided by / date: the user 2026-11-30 (the quirk) and 2026-12-21 (built now); E31's quick battle (2026-12-21)

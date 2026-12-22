@@ -19,13 +19,11 @@ Increment 4's design note is `docs/epics/E12-design.md` Part G (§54 to §72), i
 - 2026-12-22 (the ai lane, E31 T7c2, T7c3, T7d1 and T7d3 to T7d8, `cross-lane`: the fight factors,
   the quick battle with its fix and the split with the user's consent, AI-Q96; the world's guesses
   (T7c2, T7c3), the selected hero in the search (T7d3) and the market window (T7d1): with the user's
-  consent, AI-Q99; **changed in your paths, for your review; nothing to build, two numbers of T37
-  to move**): the computer player's rules and its player's world before E31's full measurement
+  consent, AI-Q99; **changed in your paths, for your review; nothing to build**): the computer player's rules and its player's world before E31's full measurement
   (`E31-log.md` T7c2, T7c3, T7d1 to T7d8).
-  - **The flags:** `QuirkFlag(94)` is taken (`quirk.adventure.computer_quick_battle`,
-    `COMPUTER_QUICK_BATTLE`, AI-QUIRK-7; the registry's 95 positions; on in `faithful`, off in
-    `strict-fixed`), so T37's two flags (§68: 94 and 95) are the next free, 95 and 96 today. Your
-    reserved ids ADV-QUIRK-89 to -93 are untouched.
+  - **The flags:** T37's two keep 94 and 95; the quick battle's is `QuirkFlag(96)`
+    (`quirk.adventure.computer_quick_battle`, `COMPUTER_QUICK_BATTLE`, AI-QUIRK-7; the registry's 97
+    positions; on in `faithful`, off in `strict-fixed`). Your ids ADV-QUIRK-89 to -93 are untouched.
   - **The quick battle** (T7d6, GAM-BAT-018): under `faithful` a battle with no human side is
     decided at its start by the computer's simulation (`h3-game`'s new `state/quick.rs`).
     `end_battle` is a thin caller of the new `apply_outcome` (`state/battle.rs`): a new effect of a
@@ -70,7 +68,12 @@ Increment 4's design note is `docs/epics/E12-design.md` Part G (§54 to §72), i
     creature of level 3), three weeks' growth of a creature shown without its word (`POSTED_WEEKS`).
     No rule of the game, view or encoding changed by the three.
   - **The replays:** the headers of the golden games re-recorded for the two hashes (adventure
-    0x34d5601679d5445b, `faithful`'s core 0x87cb52b5668c7788); every checkpoint reproduces.
+    0x34d5601679d5445b, `faithful`'s core
+    0x65618d9da75fd099); every checkpoint reproduces.
+  - **Beside your T38 and T41** (merged 2026-12-22, `POLICY_VERSION` 35): the exchange with an ally's
+    hero shows the visitor on its tile as with an own one (CPU-WLK-015); what it puts on a hero, in
+    the visitor's turn or in an ally's, completes no combination (CPU-ART-015); a computer's side
+    a human attacks is split first and stands loose (CPU-ANS-012, `ADV-QUIRK-92`).
 
 - 2026-12-22 (the map-client lane, E24 M8 T9 fm1, `map-client/e24-m8-t8a2`, **#1770**; **a gap, yours to
   fix; nothing changed in your crates**): an ally's hero that comes out of its town's garrison never
