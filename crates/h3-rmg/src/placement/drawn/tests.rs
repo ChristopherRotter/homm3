@@ -6,6 +6,10 @@ use super::super::problem::UNIT;
 use super::super::tests::Picture;
 use super::*;
 use crate::objective::LayoutObjective::{Pieces, Size};
+use crate::part::Zone;
+use crate::part::ZoneKind::{ComputerStart, HumanStart, Treasure};
+use crate::plan::tests::{connection, zone};
+use crate::starts::Starts;
 
 /// A layout of zones on `levels`, 10 cells apart along x.
 fn on(levels: &[u8]) -> Layout {
@@ -140,23 +144,28 @@ fn ratio_of(less: i64, more: i64) -> i64 {
     super::super::estimate::ratio(less * ONE / 16, more * ONE / 16)
 }
 
-// covers: RMG-AIM-005, RMG-AIM-010
-/// Across the levels a gate needs 60 cells of land above land, and boxes that overlap.
+// covers: RMG-AIM-013
+/// The players' starts on the drawn map, one of them on each level; nothing without players.
 #[test]
-fn zones_above_each_other_have_common_ground() {
-    let p = problem(8, 2, Water::None, &[10, 10], &[[0, 1]]);
-    let half = ["AAAA...."; 8];
-    let left = ["BBBB...."; 8];
-    let right = ["....BBBB"; 8];
-    let both =
-        |below: [&'static str; 8]| -> Vec<&'static str> { half.into_iter().chain(below).collect() };
-    let above = judged(&p, &[0, 1], &both(left), false);
-    assert_eq!(above.miss, Some(28 * 28 * ONE / 3_600));
-    assert_eq!((above.ungated, above.apart, above.gap), (Some(0), None, 0));
-    assert_eq!(above.levels, Some(0));
-    let beside = judged(&p, &[0, 1], &both(right), false);
-    assert_eq!((beside.miss, beside.ungated), (Some(ONE), Some(ONE)));
-    assert_eq!(beside.gap, 10 * ONE / 8);
+fn unlike_starts_are_seen() {
+    let mut p = problem(6, 2, Water::None, &[10; 3], &[[0, 1], [1, 2]]);
+    let zones = [(0, HumanStart), (1, Treasure), (2, ComputerStart)].map(|(id, kind)| Zone {
+        kind,
+        ownership: id + 1,
+        ..zone(id)
+    });
+    let ends = [connection(0, 1, false), connection(1, 2, false)];
+    let above = ["AAAA..", "AAAA..", "......", "BBBB..", "BBBB..", "......"];
+    let below = ["......", "CCC...", "CCC...", "......", "......", "......"];
+    let rows: Vec<&str> = above.into_iter().chain(below).collect();
+    assert_eq!(judged(&p, &[0, 0, 1], &rows, false).starts, None);
+    p.starts = Starts::new(&zones, &ends, &[Some(0); 8]);
+    // Land 8 and 6; ways 3 and, half a column aside, 2.
+    let ways = 1.0 - 4.25_f64.sqrt() / 3.0;
+    let mean = (0.25 + ways) / 2.0 * ONE as f64;
+    let seen = judged(&p, &[0, 0, 1], &rows, false).starts;
+    let seen = seen.expect("two players") as f64;
+    assert!((seen - mean).abs() < 1e-3 * ONE as f64, "{seen} {mean}");
 }
 
 // covers: RMG-AIM-009

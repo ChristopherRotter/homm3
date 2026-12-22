@@ -577,6 +577,7 @@ fn the_models_points_are_step_2s_by_the_flag() {
             &PlacementInput {
                 zones: &zones,
                 connections: &connections,
+                positions: &[None; 8],
                 town_types: &[-1; 3],
                 side: 144,
                 levels: 1,

@@ -6,6 +6,7 @@ use super::cut::{ONE, Shape};
 use super::problem::Problem;
 use crate::objective::{LayoutObjective, WORST};
 use crate::objectives::{AIMS, Objectives};
+use crate::starts::Plot;
 
 /// A connection between two zones.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -42,6 +43,24 @@ pub struct Ground {
     pub no_zone: i64,
     /// The share of the zones' land outside its zone's largest piece; none: not looked at.
     pub pieces: Option<i64>,
+    /// How unlike the players' starts are ([`unequal`]); none: nothing to compare, or not asked for.
+    pub starts: Option<i64>,
+}
+
+/// How unlike the players' starts are served by zones of these shapes; none where nobody asks
+/// ([`Problem::starts`]).
+// rule: RMG-AIM-013
+pub fn unequal(problem: &Problem, shape: impl Fn(usize) -> Shape) -> Option<i64> {
+    let land = |k: usize| {
+        let Shape { land, middle, .. } = shape(k);
+        Plot {
+            area: land.unsigned_abs(),
+            middle: (land > 0).then_some(middle),
+        }
+    };
+    let both = (problem.starts.unequal(ONE as u32, land).into_iter()).flatten();
+    let (sum, count) = both.fold((0, 0), |(sum, count), v| (sum + i64::from(v), count + 1));
+    i64::checked_div(sum, count)
 }
 
 /// What a layout is expected to score, each objective a share of its worst, of [`ONE`]; none:
@@ -72,6 +91,8 @@ pub struct Estimate {
     pub no_zone: i64,
     /// RMG-AIM-012.
     pub sea: Option<i64>,
+    /// RMG-AIM-013; none also where nobody asks for it.
+    pub starts: Option<i64>,
     /// The zones' mean risk of an empty fill.
     pub risk: i64,
 }
@@ -152,6 +173,7 @@ impl Estimate {
             no_zone: ground.no_zone,
             sea: (problem.sea)
                 .map(|target| error(ground.water, i64::from(target) * ONE / i64::from(WORST))),
+            starts: ground.starts,
             risk: risk / n,
         }
     }
@@ -171,6 +193,7 @@ impl Estimate {
             LayoutObjective::Levels => self.levels,
             LayoutObjective::NoZone => Some(self.no_zone),
             LayoutObjective::Sea => self.sea,
+            LayoutObjective::Starts => self.starts,
         }
     }
 }

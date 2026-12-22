@@ -197,6 +197,7 @@ impl Template {
         PlacementInput {
             zones: &self.zones,
             connections: &self.connections,
+            positions: &[Some(0); 8],
             town_types: &self.towns,
             side,
             levels,

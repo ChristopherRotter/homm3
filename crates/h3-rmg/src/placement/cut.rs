@@ -168,6 +168,8 @@ pub struct Shape {
     /// [`ONE`]: 0 while they reach at most half the way, a whole once they can reach all of it; 0
     /// on a map, which shows it.
     pub risk: i64,
+    /// Where its centroid is, in units.
+    pub middle: [i32; 2],
 }
 
 /// A corner of a finished cell, and the site across the side that ends in it.
@@ -539,6 +541,7 @@ impl Cutter {
             land,
             spread: (ONE - round).max(0),
             risk: (((jag.isqrt() << 1) - (1 << 15)) << 5).clamp(0, ONE),
+            middle: [0, 1].map(|v| centre.at[v] + (first[v] / (3 * area)) as i32),
         };
     }
 

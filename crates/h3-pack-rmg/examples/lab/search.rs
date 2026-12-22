@@ -3,10 +3,10 @@
 //! no model foresees them; step 2 itself shows them for the price of some dozens of the model's
 //! estimates, so the last part of the work tries small moves on it and keeps what comes out best.
 
-use h3_rmg::{LabInput, Water, ZoneGenerator};
+use h3_rmg::{Cells, LabInput, LabProbe, Probe, Water, ZoneGenerator};
 
 use crate::borders::Borders;
-use crate::drawn::{Drawn, codes};
+use crate::drawn::{Drawn, codes, placed};
 use crate::model::{Cutter, Expected, Layout, Problem, Rng, expected};
 use crate::symmetry::{Symmetry, symmetries};
 use crate::{embed, fair, fast, input, refine};
@@ -32,7 +32,7 @@ pub struct Options {
     /// alone; the rest move level 1's below it, that level alone drawn (0: both levels a draw).
     pub above: f64,
     /// The weight, in the drawn maps' score, of how unlike the players are served
-    /// ([`crate::fair::Fair::mean`]).
+    /// ([`crate::fair::Fair::mean`]); of the port, of its own measure (RMG-AIM-013).
     pub fair: f64,
     /// With a variant's repair ([`crate::borders`]): the part of the draws' work spent, at the end, on
     /// maps already repaired, and what a cell's repair costs beside its draw, in site pairs.
@@ -150,9 +150,9 @@ pub fn score(e: &Expected, sea: f64, sized: f64) -> f64 {
         + sea * e.sea
 }
 
-struct Run<'a> {
+struct Run<'a, 'p> {
     problem: &'a Problem,
-    input: &'a LabInput<'a>,
+    probe: &'a mut LabProbe<'p>,
     zones: &'a [ZoneGenerator],
     /// The variant's borders, and whether the draws have them now.
     borders: &'a Borders,
@@ -160,19 +160,19 @@ struct Run<'a> {
     rng: Rng,
 }
 
-impl Run<'_> {
-    fn draw(&self, layout: &Layout) -> f64 {
+impl Run<'_, '_> {
+    fn draw(&mut self, layout: &Layout) -> f64 {
         self.drawn(layout)
             .map_or(f64::MAX, |d| self.value(&d, layout))
     }
 
-    fn drawn(&self, layout: &Layout) -> Option<Drawn> {
+    fn drawn(&mut self, layout: &Layout) -> Option<Drawn> {
         let mut borders = if self.seen {
             self.borders.again()
         } else {
             Borders::default()
         };
-        Drawn::draw(self.problem, layout, self.input, self.zones, &mut borders)
+        Drawn::draw(self.problem, layout, self.probe, self.zones, &mut borders)
     }
 
     /// What a drawn map is worth.
@@ -198,25 +198,18 @@ impl Run<'_> {
         draws: usize,
     ) -> (Layout, f64) {
         let o = self.problem.tuning.search;
-        let (p, probe) = (self.problem, &self.input.probe);
+        let (p, zones) = (self.problem, self.zones);
         let (mut now, cost) = start;
+        let place = |l: &Layout| placed(p, l, zones);
+        let both = |cells: &Cells| [codes(p, cells, 0), codes(p, cells, 1)].to_vec();
         let on = |l: &Layout, z: usize| -> Vec<usize> {
             (0..p.zones()).filter(|&k| l.level[k] == z).collect()
         };
-        let gens = |l: &Layout| {
-            let mut gens = self.zones.to_vec();
-            l.write(p, &mut gens);
-            gens
-        };
-        let Some(half) = probe.above(&gens(&now)) else {
+        let Some(map) = self.probe.draw(&place(&now)) else {
             return (now, cost);
         };
-        let Some(cells) = probe.below(&half, &gens(&now)) else {
-            return (now, cost);
-        };
-        let mut held = [codes(p, &cells, 0), codes(p, &cells, 1)].to_vec();
+        let mut held = both(map.cells);
         let first = now.clone();
-        let mut half = half;
         // Half a draw a move, and one for level 1 below the level 0 found. What a round starts from is
         // drawn again here; a port keeps it, so it is not counted.
         let moves = (2 * draws).saturating_sub(1);
@@ -229,13 +222,9 @@ impl Run<'_> {
             }
             if z == 1 && from > 0 {
                 // The level found, and what level 1 looks like below it.
-                let Some(h) = probe.above(&gens(&now)) else {
-                    break;
-                };
-                half = h;
-                match probe.below(&half, &gens(&now)) {
-                    Some(cells) => {
-                        held = [codes(p, &cells, 0), codes(p, &cells, 1)].to_vec();
+                match self.probe.draw(&place(&now)) {
+                    Some(map) => {
+                        held = both(map.cells);
                         cost_now = self.value(&Drawn::of(p, &held), &now);
                     }
                     None => cost_now = f64::MAX,
@@ -254,13 +243,10 @@ impl Run<'_> {
                     s.settle(p, &mut next, a);
                 }
                 let drawn = if z == 0 {
-                    (probe.above(&gens(&next)))
-                        .and_then(|h| h.finish(probe))
-                        .map(|(cells, _)| codes(p, &cells, 0))
-                        .map(|c| [c, held[1].clone()].to_vec())
+                    let above = self.probe.above(&place(&next));
+                    above.map(|cells| [codes(p, cells, 0), held[1].clone()].to_vec())
                 } else {
-                    (probe.below(&half, &gens(&next)))
-                        .map(|cells| [codes(p, &cells, 0), codes(p, &cells, 1)].to_vec())
+                    self.probe.below(&place(&next)).map(both)
                 };
                 let Some(drawn) = drawn else { continue };
                 let new = self.value(&Drawn::of(p, &drawn), &next);
@@ -321,7 +307,7 @@ impl Run<'_> {
     }
 }
 
-impl Run<'_> {
+impl Run<'_, '_> {
     /// Halving over `draws` maps: a round's share of them over the layouts left, the better half
     /// kept, down to `to`.
     fn halve(&mut self, pool: &mut Vec<Start>, draws: usize, to: usize) {
@@ -372,6 +358,7 @@ fn best_first(pool: &mut Vec<Start>, kept: usize) {
 pub fn lay_out(
     problem: &Problem,
     (input, zones, borders): (&LabInput<'_>, &[ZoneGenerator], &Borders),
+    probe: &mut LabProbe<'_>,
     symmetric: bool,
     work: u64,
     seed: u64,
@@ -379,7 +366,7 @@ pub fn lay_out(
     let o = problem.tuning.search;
     let mut run = Run {
         problem,
-        input,
+        probe,
         zones,
         borders,
         seen: false,

@@ -3,6 +3,7 @@ use alloc::vec::Vec;
 
 use super::*;
 use crate::settings::Water;
+use crate::starts::Starts;
 
 /// The kept points' directions, zone by zone, of zones of `bases` standing `at` on `level`, all of
 /// `size` cells, on a map of 72 cells.
@@ -18,6 +19,7 @@ fn kept(bases: &[i32], at: &[[i32; 2]], level: u8, size: i32) -> Vec<Vec<usize>>
         links: Vec::new(),
         anywhere: vec![true; bases.len()],
         sea: None,
+        starts: Starts::default(),
         partition_units: true,
     };
     let layout = Layout {

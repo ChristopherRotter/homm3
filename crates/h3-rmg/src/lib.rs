@@ -83,6 +83,7 @@ mod rivers;
 mod roads;
 mod rock;
 mod settings;
+mod starts;
 mod strokes;
 mod teams;
 mod template;
@@ -111,7 +112,7 @@ pub use hooks::{
 };
 pub use junctions::{JunctionFault, SITE_JUNCTION_JITTER};
 #[cfg(feature = "lab")]
-pub use lab::{LabHalf, LabInput, LabProbe};
+pub use lab::{LabInput, LabProbe};
 pub use layout::{
     SITE_ZONE_POSITION, SITE_ZONE_TERRAIN, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE,
     ZoneGenerator,

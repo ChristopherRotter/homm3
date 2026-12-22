@@ -1,6 +1,7 @@
 use super::*;
 use crate::objective::LayoutObjective::{
-    Apart, Levels, NoZone, Pieces, Sea, Shipyards, Size, Spread, Teleports, Unmade, WorstSize,
+    Apart, Levels, NoZone, Pieces, Sea, Shipyards, Size, Spread, Starts, Teleports, Unmade,
+    WorstSize,
 };
 use crate::objective::SEA_TARGETS;
 
@@ -41,6 +42,7 @@ const LAYOUT: Estimate = Estimate {
     levels: Some(0),
     no_zone: ONE / 16,
     sea: Some(ONE * 3 / 4),
+    starts: Some(ONE / 32),
     risk: ONE / 2,
 };
 
@@ -57,6 +59,7 @@ fn the_cost_is_the_weighted_mean() {
     };
     assert_eq!(cost(&[]), 0);
     assert_eq!(cost(&[(Size, 7)]), ONE * 3 / 8);
+    assert_eq!(cost(&[(Starts, 1)]), ONE / 32);
     assert_eq!(cost(&[(WorstSize, 1), (Levels, 1)]), ONE / 2);
     assert_eq!(
         cost(&[(LayoutObjective::Ungated, 5), (Spread, 1), (Pieces, 9)]),

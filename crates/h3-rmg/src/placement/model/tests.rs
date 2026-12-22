@@ -4,6 +4,7 @@ use h3_kernel::Rng;
 
 use super::*;
 use crate::settings::Water;
+use crate::starts::Starts;
 
 /// `bases` zones on a map of `side`, joined by `links`.
 pub(crate) fn problem(
@@ -30,6 +31,7 @@ pub(crate) fn problem(
         links: links.to_vec(),
         anywhere: bases.iter().map(|_| levels > 1).collect(),
         sea: (water != Water::None).then_some(2_000),
+        starts: Starts::default(),
         partition_units: true,
     }
 }

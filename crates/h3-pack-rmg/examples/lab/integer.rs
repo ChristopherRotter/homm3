@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use h3_content::Ruleset;
 use h3_rmg::integer::{AREA_CELL, Aims, Layout as Whole, Model, ONE, PlacementInput, UNIT};
 use h3_rmg::{
-    AIMS, GenerateError, LabInput, LayoutMeasure, Objectives, RmgRuleset, SEA_TARGETS, StepState,
-    Trace, ZoneGenerator, generate, integer, sea_target,
+    AIMS, GenerateError, LabInput, LabProbe, LayoutMeasure, Objectives, RmgRuleset, SEA_TARGETS,
+    StepState, Trace, ZoneGenerator, generate, integer, sea_target,
 };
 
 use crate::cases::{Case, SIZES, WATERS, mix, shared_out};
@@ -124,6 +124,7 @@ fn whole(input: &LabInput<'_>, zones: &[ZoneGenerator]) -> integer::Problem {
     let input = PlacementInput {
         zones: input.zones,
         connections: input.connections,
+        positions: input.positions,
         town_types: &town_types,
         side: input.side,
         levels: input.levels,
@@ -330,7 +331,12 @@ struct Both {
 impl Trace for Both {
     fn draw(&mut self, _site: u32, _value: u32) {}
 
-    fn lay_out(&mut self, input: LabInput<'_>, zones: &mut [ZoneGenerator]) {
+    fn lay_out(
+        &mut self,
+        input: LabInput<'_>,
+        zones: &mut [ZoneGenerator],
+        _probe: &mut LabProbe<'_>,
+    ) {
         let mut problem = Problem::new(&input, zones, Tuning::default());
         let port = whole(&input, zones);
         let factor;
@@ -465,7 +471,12 @@ struct Moves {
 impl Trace for Moves {
     fn draw(&mut self, _site: u32, _value: u32) {}
 
-    fn lay_out(&mut self, input: LabInput<'_>, zones: &mut [ZoneGenerator]) {
+    fn lay_out(
+        &mut self,
+        input: LabInput<'_>,
+        zones: &mut [ZoneGenerator],
+        _probe: &mut LabProbe<'_>,
+    ) {
         let mut problem = Problem::new(&input, zones, Tuning::default());
         let port = whole(&input, zones);
         problem.size = (0..port.zones())

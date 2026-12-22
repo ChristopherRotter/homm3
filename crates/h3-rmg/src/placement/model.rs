@@ -7,7 +7,7 @@
 use alloc::vec::Vec;
 
 use super::cut::{AREA_CELL, Cell, Cutter, Level, ONE, Site};
-use super::estimate::{Estimate, Ground, Meeting, doubt};
+use super::estimate::{Estimate, Ground, Meeting, doubt, unequal};
 use super::points::{AROUND, Points, Zones};
 use super::problem::{Layout, Problem, UNIT, apart};
 use crate::settings::Water;
@@ -301,6 +301,7 @@ impl<'a> Model<'a> {
                 0
             },
             pieces: None,
+            starts: unequal(self.problem, |k| self.cells[k].shape),
         };
         let shapes = self.cells.iter().map(|c| c.shape);
         self.now.estimate = Estimate::new(self.problem, level, shapes, &self.now.meetings, ground);

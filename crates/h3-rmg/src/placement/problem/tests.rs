@@ -20,6 +20,7 @@ fn input<'a>(zones: &'a [Zone], town_types: &'a [i32], levels: i32) -> Placement
     PlacementInput {
         zones,
         connections: &[],
+        positions: &[None; 8],
         town_types,
         side: 36,
         levels,

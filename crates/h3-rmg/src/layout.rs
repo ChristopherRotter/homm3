@@ -83,7 +83,7 @@ pub(crate) struct LayoutInput<'a> {
     /// `quirk.rmg.terrain_towns_count` (RMG-QUIRK-12): the second town type drawn among all four
     /// entries of the terrain's row.
     pub all_four: bool,
-    /// Step 2's, for the lab's probe ([`crate::lab::LabProbe`]).
+    /// Step 2's, for the lab's probe.
     #[cfg(feature = "lab")]
     pub partition: crate::partition::PartitionInput<'a>,
 }
@@ -560,8 +560,17 @@ pub(crate) fn lay_out<T: Trace>(
     }
     #[cfg(feature = "lab")]
     {
-        let probe = stream.probe(input);
-        stream.lab().lay_out(probe.input(), &mut layout.gens);
+        let (own, unplaced) = (input, layout.gens.clone());
+        let mut probe = crate::LabProbe::new(own, own.partition, &unplaced, stream.rand);
+        let input = crate::LabInput {
+            zones: own.zones,
+            connections: own.connections,
+            positions: own.positions,
+            side: own.side,
+            levels: own.levels,
+            water: own.water,
+        };
+        (stream.lab()).lay_out(input, &mut layout.gens, &mut probe);
     }
     terrains(stream, input, &mut layout.gens);
     Ok(layout.gens)

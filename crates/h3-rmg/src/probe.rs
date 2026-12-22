@@ -9,12 +9,13 @@ use alloc::vec::Vec;
 use h3_kernel::rng::CrtRand;
 
 use crate::cells::Cells;
-use crate::generate::{NoTrace, Stream};
+use crate::generate::{NoTrace, Stream, Trace};
 use crate::layout::{LayoutInput, ZoneGenerator, place_at};
 use crate::part::Zone;
 use crate::partition::{Partition, PartitionInput, partition_level};
 use crate::placement::{Drawn, Placement, Probe};
 use crate::settings::Water;
+use crate::template::KeptConnection;
 use crate::terrain::{TerrainInput, shapes};
 
 /// Step 2 under way: what it has made after a level, and all the next one goes on from.
@@ -43,7 +44,8 @@ impl Half {
 }
 
 /// The probe of one map's tries: what they all start from, and the buffers a call draws into.
-pub(crate) struct StepTwo<'a> {
+#[derive(Debug)]
+pub struct StepTwo<'a> {
     input: &'a LayoutInput<'a>,
     partition: PartitionInput<'a>,
     /// The zone generators with their town types, unplaced.
@@ -105,14 +107,23 @@ impl<'a> StepTwo<'a> {
 
     /// Step 2 on level `z`; none where it refuses the layout.
     fn level(&mut self, z: i32) -> Option<()> {
-        let mut trace = NoTrace;
-        let mut stream = Stream::from(self.now.rand, &mut trace);
+        self.level_by(z, &mut NoTrace, &mut Vec::new())
+    }
+
+    /// [`StepTwo::level`] as `trace` is told of it, and step 2's connections.
+    fn level_by<T: Trace>(
+        &mut self,
+        z: i32,
+        trace: &mut T,
+        connections: &mut Vec<KeptConnection>,
+    ) -> Option<()> {
+        let mut stream = Stream::from(self.now.rand, trace);
         let now = &mut self.now;
         partition_level(
             &mut stream,
             &self.partition,
             &mut now.zones,
-            &mut Vec::new(),
+            connections,
             &mut now.gens,
             &mut now.cells,
             &mut now.out,
@@ -125,9 +136,8 @@ impl<'a> StepTwo<'a> {
     }
 
     /// The zones' shapes as step 3 finds them before it paints; none where it refuses an island's.
-    fn shape(&mut self) -> Option<()> {
-        let mut trace = NoTrace;
-        let mut stream = Stream::from(self.now.rand, &mut trace);
+    fn shape<T: Trace>(&mut self, trace: &mut T) -> Option<()> {
+        let mut stream = Stream::from(self.now.rand, trace);
         let now = &mut self.now;
         let terrain = TerrainInput {
             water: self.input.water,
@@ -141,11 +151,35 @@ impl<'a> StepTwo<'a> {
     }
 
     /// The cells, with islands after step 3 has drawn their coasts: without them it changes none.
-    fn cells(&mut self) -> Option<&Cells> {
+    fn cells<T: Trace>(&mut self, trace: &mut T) -> Option<&Cells> {
         if self.input.water == Water::Islands {
-            self.shape()?;
+            self.shape(trace)?;
         }
         Some(&self.now.cells)
+    }
+}
+
+#[cfg(feature = "lab")]
+impl StepTwo<'_> {
+    /// The map of `layout` with `trace`'s own borders ([`Trace::redraws`]), as the run's step 2 asks
+    /// it for them; [`Probe::below`] still goes on from the last one of [`Probe::draw`].
+    pub fn draw_by<T: Trace>(&mut self, layout: &[Placement], trace: &mut T) -> Option<&Cells> {
+        self.begin(layout);
+        let mut connections = self.input.connections.to_vec();
+        self.partition.connects_water = true;
+        let drawn =
+            (0..self.input.levels).try_for_each(|z| self.level_by(z, trace, &mut connections));
+        self.partition.connects_water = false;
+        drawn?;
+        let now = &mut self.now;
+        crate::partition::lab::redraw(
+            &mut Stream::from(now.rand, trace),
+            (&now.zones, &connections, &now.gens),
+            self.input.water,
+            2,
+            &mut now.cells,
+        );
+        self.cells(trace)
     }
 }
 
@@ -158,7 +192,7 @@ impl Probe for StepTwo<'_> {
             self.above = Some(self.now.clone());
             self.level(1)?;
         }
-        self.shape()?;
+        self.shape(&mut NoTrace)?;
         Some(Drawn {
             cells: &self.now.cells,
             zones: &self.now.gens,
@@ -168,7 +202,7 @@ impl Probe for StepTwo<'_> {
     fn above(&mut self, layout: &[Placement]) -> Option<&Cells> {
         self.begin(layout);
         self.level(0)?;
-        self.cells()
+        self.cells(&mut NoTrace)
     }
 
     fn below(&mut self, layout: &[Placement]) -> Option<&Cells> {
@@ -179,6 +213,6 @@ impl Probe for StepTwo<'_> {
             }
         }
         self.level(1)?;
-        self.cells()
+        self.cells(&mut NoTrace)
     }
 }

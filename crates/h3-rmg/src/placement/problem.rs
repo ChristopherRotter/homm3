@@ -13,6 +13,7 @@ use super::{Placement, PlacementInput};
 use crate::layout::UNDERGROUND_TOWNS;
 use crate::part::{MAX_ZONES, Zone, ZoneKind};
 use crate::settings::Water;
+use crate::starts::Starts;
 
 /// A map cell in the model's units.
 pub const UNIT: i32 = 256;
@@ -55,6 +56,8 @@ pub struct Problem {
     /// The sea's target, level 0's share of water in ten-thousandths (RMG-AIM-012); none without
     /// water.
     pub sea: Option<u16>,
+    /// The zones the players start in (RMG-AIM-013).
+    pub starts: Starts,
     /// Whether a zone keeps step 2's points off by its base ([`PlacementInput::partition_units`]).
     pub partition_units: bool,
 }
@@ -86,6 +89,7 @@ impl Problem {
             levels: if levels == 2 { 2 } else { 1 },
             water: input.water,
             sea,
+            starts: Starts::new(zones, input.connections, input.positions),
             partition_units: input.partition_units,
             base: zones.iter().map(|z| raw(z).min(FAR_BASE)).collect(),
             radius: (demand.iter())

@@ -52,6 +52,15 @@ pub fn lines(
         of(&model.0),
         of(drawn.map_or(&none, |(_, e)| e))
     );
+    // How unlike the players' start zones' land is, and their ways to the zones beside them.
+    out.truncate(out.trim_end().len());
+    for unlike in layout.starts {
+        let _ = match unlike {
+            Some(v) => write!(out, "\t{:.2}", f64::from(v) / 100.0),
+            None => write!(out, "\t-"),
+        };
+    }
+    out.push('\n');
     // Per zone its land and spread as measured, its land and coast as drawn.
     for z in &layout.zones {
         let (land, coast) = drawn.map_or((0, 0), |(d, _)| (d.land[z.zone][0], d.coast[z.zone]));

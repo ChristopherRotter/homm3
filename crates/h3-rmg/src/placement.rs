@@ -23,9 +23,11 @@ use self::problem::Problem;
 use self::search::search;
 use crate::cells::Cells;
 use crate::layout::ZoneGenerator;
+use crate::objective::LayoutObjective;
 use crate::objectives::Objectives;
 use crate::part::Zone;
-use crate::settings::Water;
+use crate::settings::{COLOURS, Water};
+use crate::starts::Starts;
 use crate::template::KeptConnection;
 
 /// What a layout is made from.
@@ -35,6 +37,8 @@ pub struct PlacementInput<'a> {
     pub zones: &'a [Zone],
     /// Its connections.
     pub connections: &'a [KeptConnection],
+    /// Each start position's colour (RMG-TPL-008): the start zones that have a player.
+    pub positions: &'a [Option<u8>; COLOURS],
     /// Per zone the town type step 1 drew before the placement (-1 none): a start zone on level 1
     /// needs an underground one (RMG-ZON-004).
     pub town_types: &'a [i32],
@@ -95,11 +99,15 @@ pub(crate) fn place(
     probe: &mut dyn Probe,
     rng: &mut Rng,
 ) -> Vec<Placement> {
-    let problem = Problem::new(input, objectives.sea_target(input.water));
+    let mut problem = Problem::new(input, objectives.sea_target(input.water));
+    let aims = Aims::new(objectives);
+    if !aims.ask(LayoutObjective::Starts) {
+        problem.starts = Starts::default();
+    }
     if problem.zones() == 0 {
         return Vec::new();
     }
-    search(&problem, &Aims::new(objectives), work, probe, rng).write(&problem)
+    search(&problem, &aims, work, probe, rng).write(&problem)
 }
 
 #[cfg(test)]

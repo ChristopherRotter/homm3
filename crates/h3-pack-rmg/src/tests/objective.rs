@@ -6,7 +6,7 @@ use h3_rmg::{
     AIMS, COST_WHOLE, Cells, CrtRand, Fit, GenerateError, GeneratedMap, Generator, LayoutMeasure,
     LayoutObjective, LayoutReport, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MapFormat, MapSize, NoTrace,
     Objectives, Placement, Preset, Probe, SEA_TARGETS, SITE_TEMPLATE, SITE_ZONE_POSITION, Settings,
-    SettingsError, StepState, Trace, Water, ZoneGenerator, generate, kept_templates,
+    SettingsError, StepState, Trace, WORST, Water, ZoneGenerator, generate, kept_templates,
     resolve_random,
 };
 use proptest::prelude::*;
@@ -126,7 +126,7 @@ fn traced_on(
     (generate(core, part, s, seed, &mut trace), trace)
 }
 
-/// The default preset (E30 decision 10): the lab's weights, no bound, the original's mean seas,
+/// The default preset (E30 decision 10): the lab's weights doubled, the starts at half the least, no bound, the original's mean seas,
 /// one try (E30 T2e), more work the larger the map. Every size's configuration is accepted.
 #[test]
 fn the_default_preset_is_the_labs() {
@@ -144,10 +144,11 @@ fn the_default_preset_is_the_labs() {
             "spread",
             "levels",
             "no_zone",
-            "sea"
+            "sea",
+            "starts"
         ]
         .map(weight),
-        [4, 4, 2, 1, 1, 1, 1, 1]
+        [8, 8, 4, 2, 2, 2, 2, 2, 1]
     );
     assert_eq!(
         ["shipyards", "apart", "ungated", "pieces"].map(weight),
@@ -631,6 +632,31 @@ fn a_bound_chooses_the_try_and_a_missed_one_is_reported() {
     let a = generate(&packs.0, &packs.1, &with(loose, s), 1, &mut NoTrace).unwrap();
     let b = generate(&packs.0, &packs.1, &with(objectives, s), 1, &mut NoTrace).unwrap();
     assert_eq!((a.report, a.cells), (b.report, b.cells));
+}
+
+// covers: RMG-AIM-013
+/// A weight on equal starts makes them more alike.
+#[test]
+fn equal_starts_are_searched_for() {
+    let packs = original("base:faithful");
+    let s = settings(&choices(MapSize::Small, 2, 0));
+    let starts = |weight: u16| -> [u64; 2] {
+        let (mut objectives, _) = by_default(s);
+        objectives.weights[LayoutObjective::Starts as usize] = weight;
+        let each = (0..6).map(|seed| {
+            let (_, trace) = traced(packs, &with(objectives, s), seed, Some(6));
+            let layout = trace.kept.unwrap().layout;
+            let measured = layout.get(LayoutObjective::Starts);
+            let both = layout.starts.into_iter().flatten();
+            assert_eq!(measured.value, both.clone().map(u64::from).sum::<u64>());
+            assert_eq!(measured.of, both.count() as u64 * u64::from(WORST));
+            [measured.score().into(), measured.of]
+        });
+        each.fold([0; 2], |a, b| [a[0] + b[0], a[1] + b[1]])
+    };
+    let [free, asked] = [0, 20].map(starts);
+    assert_eq!(free[1], 12 * u64::from(WORST));
+    assert!(3 * asked[0] < 2 * free[0], "{free:?} {asked:?}");
 }
 
 /// The template by its index (E30 decision 12): made whatever the draw, which is still the

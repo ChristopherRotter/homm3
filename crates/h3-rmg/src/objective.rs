@@ -1,5 +1,5 @@
 //! The custom generator's objectives (E30), measured: phase 1's, the quality of a map's layout
-//! ([`LayoutObjective`], RMG-AIM-001 to -012), over what the generation holds at step 6's end
+//! ([`LayoutObjective`], RMG-AIM-001 to -013), over what the generation holds at step 6's end
 //! ([`StepState`]): the zones laid out and drawn (steps 1 and 2), their land painted (step 3) and
 //! the connections made (step 6). One definition for the original's own layouts (the baseline),
 //! the lab's variants and the objective generator (E30's epic, decision 2 and the agent
@@ -19,6 +19,7 @@ use crate::layout::ZoneGenerator;
 use crate::painter::{ROCK, WATER};
 use crate::plan::Way;
 use crate::settings::Water;
+use crate::starts::{Plot, Starts};
 
 /// The worst score, a whole in ten-thousandths; the best is 0.
 pub const WORST: u32 = 10_000;
@@ -67,11 +68,13 @@ pub enum LayoutObjective {
     NoZone,
     /// RMG-AIM-012: the error of level 0's share of water against a target.
     Sea,
+    /// RMG-AIM-013: how unlike the players' start zones are served.
+    Starts,
 }
 
 impl LayoutObjective {
     /// Every objective, in the order of the ids ([`LayoutMeasure::measured`]'s).
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 13] = [
         Self::Teleports,
         Self::Shipyards,
         Self::Unmade,
@@ -84,6 +87,7 @@ impl LayoutObjective {
         Self::Levels,
         Self::NoZone,
         Self::Sea,
+        Self::Starts,
     ];
 
     /// Its name, as tables and presets give it.
@@ -101,6 +105,7 @@ impl LayoutObjective {
             Self::Levels => "levels",
             Self::NoZone => "no_zone",
             Self::Sea => "sea",
+            Self::Starts => "starts",
         }
     }
 }
@@ -112,7 +117,7 @@ pub struct Measured {
     /// What is wrong.
     pub value: u64,
     /// The most that could be; 0 when the map has nothing to measure (no connection of the kind,
-    /// one level, no water).
+    /// one level, no water, fewer than two players).
     pub of: u64,
 }
 
@@ -196,6 +201,9 @@ pub struct LayoutMeasure {
     pub zones: Vec<ZoneMeasure>,
     /// The template's connections (those between two different template zones), in order.
     pub connections: Vec<ConnectionMeasure>,
+    /// How unlike the players' start zones' land is, and their ways to the zones beside them, in
+    /// ten-thousandths (RMG-AIM-013); none with nothing to compare.
+    pub starts: [Option<u32>; 2],
 }
 
 /// What the cells give of one zone.
@@ -314,12 +322,11 @@ fn count<T>(all: impl Iterator<Item = T>, wrong: impl Fn(T) -> bool) -> Measured
 }
 
 /// The ten-thousandths `errors` against the worst each could be.
-fn errors(errors: impl ExactSizeIterator<Item = u32>) -> Measured {
-    let of = errors.len() as u64 * u64::from(WORST);
-    Measured {
-        value: errors.map(u64::from).sum(),
-        of,
-    }
+fn errors(errors: impl Iterator<Item = u32>) -> Measured {
+    errors.fold(Measured::default(), |m, error| Measured {
+        value: m.value + u64::from(error),
+        of: m.of + u64::from(WORST),
+    })
 }
 
 /// The template's connections measured: step 2's, which all name a water zone, and a zone's
@@ -356,8 +363,10 @@ impl LayoutMeasure {
     /// 0's share of water in ten-thousandths ([`sea_target`]), none with no water.
     // rule: RMG-AIM-002, RMG-AIM-011
     pub fn new(state: &StepState<'_>, sea: Option<u16>) -> Option<Self> {
-        let zones = zone_measures(state);
+        let regions = regions(state.cells, state.zones);
+        let zones = zone_measures(state, &regions);
         let connections = connection_measures(state, &state.connected?.ways);
+        let starts = starts(state, &regions);
         let all = || connections.iter();
         let land = |of: fn(&ZoneMeasure) -> u32| zones.iter().map(|z| u64::from(of(z))).sum();
         let measured = LayoutObjective::ALL.map(|objective| match objective {
@@ -381,11 +390,13 @@ impl LayoutMeasure {
                 })
             }
             LayoutObjective::Sea => sea.map_or_else(Measured::default, |s| sea_error(state, s)),
+            LayoutObjective::Starts => errors(starts.into_iter().flatten()),
         });
         Some(Self {
             measured,
             zones,
             connections,
+            starts,
         })
     }
 
@@ -409,10 +420,9 @@ fn demand(state: &StepState<'_>, g: &ZoneGenerator) -> u128 {
 /// The template zones' measures: each zone's land against its [`demand`]'s share of the land its
 /// level's template zones have.
 // rule: RMG-AIM-006, RMG-AIM-007
-fn zone_measures(state: &StepState<'_>) -> Vec<ZoneMeasure> {
-    let regions = regions(state.cells, state.zones);
+fn zone_measures(state: &StepState<'_>, regions: &[Region]) -> Vec<ZoneMeasure> {
     let own = || {
-        let all = state.zones.iter().zip(&regions).enumerate();
+        let all = state.zones.iter().zip(regions).enumerate();
         all.filter(|(_, (g, _))| of_template(g))
     };
     own()
@@ -469,6 +479,20 @@ fn sea_error(state: &StepState<'_>, target: u16) -> Measured {
     let water = surface().filter(|c| c.land() == u32::from(WATER)).count();
     let asked = u128::from(target) * surface().count() as u128;
     errors([error(water as u128 * u128::from(WORST), asked)].into_iter())
+}
+
+/// How unlike the players' start zones are served ([`Starts::unequal`]): by their land, and by the
+/// ways to the template zones they are connected with. A zone without land has no middle, so none
+/// leads to it, nor to step 2's water zones.
+// rule: RMG-AIM-013
+fn starts(state: &StepState<'_>, regions: &[Region]) -> [Option<u32>; 2] {
+    let template = state.template;
+    let starts = Starts::new(&template.zones, &template.connections, state.positions);
+    let land = |k: usize| {
+        let region = regions.get(k).copied().unwrap_or_default();
+        Plot::new(region.land, region.land, region.sum)
+    };
+    starts.unequal(WORST, land)
 }
 
 #[cfg(test)]

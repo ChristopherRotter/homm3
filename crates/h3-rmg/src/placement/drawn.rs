@@ -7,8 +7,8 @@ use alloc::vec::Vec;
 
 use super::Probe;
 use super::cut::{AREA_CELL, ONE, Shape};
-use super::estimate::{Aims, Estimate, Ground, Meeting, Worth, doubt};
-use super::problem::{Layout, Problem, apart};
+use super::estimate::{Aims, Estimate, Ground, Meeting, Worth, doubt, unequal};
+use super::problem::{Layout, Problem, UNIT, apart};
 use crate::cells::Cell;
 use crate::layout::ZoneGenerator;
 use crate::objective::LayoutObjective;
@@ -72,6 +72,12 @@ impl Land {
         self.sum[0] += (from + to - 1) * n / 2;
         self.sum[1] += n * y;
         self.squares += (squares(to) - squares(from)) / 6 + n * y * y;
+    }
+
+    /// Its centroid, in units; where it has none, that of nothing.
+    fn middle(&self) -> [i32; 2] {
+        self.sum
+            .map(|v| (v << UNIT.ilog2()).checked_div(self.cells).unwrap_or(0) as i32)
     }
 
     /// The compactness, of [`ONE`], as `h3_rmg::LayoutMeasure` has it.
@@ -229,6 +235,7 @@ impl<'a> Judge<'a> {
                     land: area,
                     spread: land.spread(),
                     risk: 0,
+                    middle: land.middle(),
                 }
             }));
         let n = p.zones();
@@ -276,6 +283,7 @@ fn ground(
             let land = sum(|s| s.land.iter().map(|l| l.cells as i64).sum());
             (sum(|s| s.outside) * ONE).checked_div(land).unwrap_or(0)
         }),
+        starts: unequal(p, |k| shapes[k]),
     }
 }
 

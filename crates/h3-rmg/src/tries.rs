@@ -50,6 +50,7 @@ pub(crate) fn best_of_tries<T: Trace>(
     let placement = PlacementInput {
         zones: input.zones,
         connections: input.connections,
+        positions: input.positions,
         town_types: &town_types,
         side: input.side,
         levels: input.levels,
@@ -75,7 +76,8 @@ pub(crate) fn best_of_tries<T: Trace>(
             Ok(laid) => {
                 // Never without a measure: step 6 has made its connections.
                 let sea = objectives.sea_target(input.water);
-                let layout = LayoutMeasure::new(&laid.state(), sea).unwrap_or_default();
+                let state = laid.state(input.positions);
+                let layout = LayoutMeasure::new(&state, sea).unwrap_or_default();
                 let report = objectives.report(layout, number);
                 if (kept.as_ref()).is_none_or(|k| report.better_than(&k.report)) {
                     let rand = stream.rand;

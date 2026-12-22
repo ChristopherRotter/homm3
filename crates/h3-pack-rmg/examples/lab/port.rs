@@ -7,8 +7,8 @@ use std::time::Instant;
 
 use h3_content::Ruleset;
 use h3_rmg::{
-    GenerateError, Generator, LabCell, LabPartition, LabSite, LayoutReport, Objectives, Placement,
-    Probe, RmgRuleset, Settings, StepState, Trace, generate,
+    GenerateError, Generator, LabCell, LabPartition, LabSite, LayoutObjective, LayoutReport,
+    Objectives, Placement, Probe, RmgRuleset, Settings, StepState, Trace, generate,
 };
 
 use crate::borders::{Borders, Style};
@@ -79,11 +79,15 @@ pub fn run(
     plan: Plan,
     work: u64,
 ) -> Result<Outcome, String> {
+    let mut objectives = integer::objectives();
+    // In quarters of the lab's weights: the mean of the others does not change.
+    objectives.weights = objectives.weights.map(|w| 4 * w);
+    objectives.weights[LayoutObjective::Starts as usize] = (4.0 * plan.tuning.search.fair) as u16;
     let settings = Settings {
         generator: Generator::Objective(Objectives {
             work,
             tries: plan.tries as u8,
-            ..integer::objectives()
+            ..objectives
         }),
         ..case.settings()
     };
@@ -96,7 +100,12 @@ pub fn run(
         seed: plan.salt << 48 | u64::from(case.seed),
         stop: (!plan.whole).then_some(6),
     };
-    let whole = match generate(core, part, &settings, case.seed, &mut watch) {
+    // Its draws hang on the map's seed alone: another run takes another seed of the case.
+    let seed = match plan.salt {
+        0 => case.seed,
+        salt => case.again(part, salt),
+    };
+    let whole = match generate(core, part, &settings, seed, &mut watch) {
         Err(GenerateError::Stopped { .. }) => None,
         end => Some(Whole::of(&end.map_err(|e| e.to_string())?)),
     };

@@ -416,7 +416,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     )));
     assert_eq!(names.len(), 9 + LayoutObjective::ALL.len());
     assert!(
-        names.contains(&"  levels             -  weight 1"),
+        names.contains(&"  levels             -  weight 2"),
         "{names:?}"
     );
     std::fs::remove_dir_all(&dir).unwrap();
