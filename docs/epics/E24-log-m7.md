@@ -1854,3 +1854,21 @@ user's answer (a)). Design §7.88; protocol **v159**; `MCL-STUB-209` lifted.
   `h3-map-client`, clippy `-D warnings` over the changed crates, `cargo check` of both workspaces,
   `check-arch`, `-stubs`, `-docs`, `-rules`, `check-lane --cross-lane`. No play game by hand and
   no recording (no network game under Wine); coverage and the long verify the integrator's.
+
+### M7 T9: the ally's hero (items 9, 10 and 11; 2026-12-22)
+
+On `map-client/e24-m7-t9-ally` (one worker, from `map-client/e24-m7-merchants`; `cross-lane` by the
+user's decision of 2026-12-22 on M7's known differences). Design §7.93 to §7.96; protocol **v160**;
+the rule **TWN-VEW-009**; MCL-Q325 answered (b); MCL-Q330 and MCL-Q331 opened; `MCL-STUB-219`, `-220`.
+
+- **Built:** an ally's hero on a town's bars told with the town screen's facts
+  (`h3_game::AllyHeroView`, `wire::game::AllyHero`, `GameQuery::Book` for it), its hero screen, quick
+  view and stacks' dialogs in play from its portrait, read-only (`played::with_allies`,
+  `HeroScreen::open_told`), an ally's garrison hero shown at its town's visit; the guild's book offered
+  to an ally's visitor of the player's own town (the engine sold it already); a hot seat's human
+  ally's visit's boxes and level-ups in the viewer's turn (`Session::lent`,
+  `Seats::since_command`).
+- **Found:** the engine held item 10 since E09 T49b: only the view lacked the hero's artifacts. An
+  ally's garrison hero was not shown at a visit at all, the crest over its army. Two level-ups open
+  at once in a hot seat were asked of the first seat, not of the one the game waits for.
+@@CHECKED@@
