@@ -74,8 +74,8 @@ impl Trace for Try {
     }
 }
 
-/// The zones' positions and sizes of the least cost, at the size factor `size`.
-pub fn best(core: &Ruleset, part: &RmgRuleset, case: &Case, size: f64) -> Option<Zones> {
+/// The zones' positions and sizes of the least cost at the size factor `size`, and their factor.
+pub fn best(core: &Ruleset, part: &RmgRuleset, case: &Case, size: f64) -> Option<(Zones, f64)> {
     let work = WORK * ORIGINAL_MS[case.size][case.levels] * PAIRS_PER_MS / TRIES as f64;
     let tries = (0..TRIES).filter_map(|k| {
         let mut t = Try {
@@ -86,7 +86,7 @@ pub fn best(core: &Ruleset, part: &RmgRuleset, case: &Case, size: f64) -> Option
             measured: None,
         };
         let _ = generate(core, part, &case.settings(), case.seed, &mut t);
-        Some((cost(t.measured.as_ref()?), t.zones))
+        Some((cost(t.measured.as_ref()?), (t.zones, t.size)))
     });
     tries.min_by(|a, b| a.0.total_cmp(&b.0)).map(|t| t.1)
 }

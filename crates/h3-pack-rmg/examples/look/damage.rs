@@ -140,13 +140,17 @@ impl Treatment {
             Way::Hybrid => Some(hybrid::best(core, part, case, self.strength)?),
             _ => None,
         };
+        let (layout, factor) = layout.unzip();
         let mut maker = Maker {
             treatment: *self,
             layout,
             rng: Rng(self.seed(case)),
         };
         let map = generate(core, part, &case.settings(), case.seed, &mut maker).ok()?;
-        Some(Canvas::generated(&map))
+        Some(Canvas {
+            factor,
+            ..Canvas::generated(&map)
+        })
     }
 }
 

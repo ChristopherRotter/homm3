@@ -11,6 +11,7 @@
 //! $look files --out FILE --maps DIR
 //! $look report REFERENCE SCALE TEST MAPS...
 //! $look parts REFERENCE SCALE MAPS
+//! $look seas REFERENCE SCALE MAPS...
 //! $look table REFERENCE SCALE
 //! $look borders --out - [--every 8]
 //! $look cost --out - [--every 40]
@@ -66,6 +67,8 @@ use damage::Treatment;
 use record::Record;
 use score::{BLOCKS, ORDINARY, Reference};
 use stats::Family;
+
+const FACTOR: &str = "layout.factor";
 
 struct Rules {
     core: Ruleset,
@@ -150,8 +153,14 @@ fn made(rules: &Rules, ways: &[Treatment], case: &Case) -> Vec<Option<Canvas>> {
         .collect()
 }
 
+/// The levels' statistics; a layout's factor with the first's, where the score, whose names are the
+/// originals', does not see it.
 fn features(map: &Canvas) -> Vec<stats::Features> {
-    (0..map.levels).map(|z| stats::features(map, z)).collect()
+    let mut out: Vec<_> = (0..map.levels).map(|z| stats::features(map, z)).collect();
+    if let Some(factor) = map.factor {
+        out[0].stats.insert(FACTOR.to_owned(), factor);
+    }
+    out
 }
 
 fn measure(rules: &Rules, args: &Args) {
@@ -456,9 +465,9 @@ fn report(files: &[String]) {
     );
     let families = Family::ALL.map(Family::name).join(" | ");
     println!(
-        "\n| maps made | maps | score: 10 % | median | 90 % | above {ORDINARY} | AUC | short: above | AUC | {families} | all |"
+        "\n| maps made | maps | score: 10 % | median | 90 % | above {ORDINARY} | AUC | none / normal / islands | short: above | AUC | {families} | all |"
     );
-    println!("|---|{}", "---:|".repeat(8 + BLOCKS));
+    println!("|---|{}", "---:|".repeat(9 + BLOCKS));
     let row = |way: &str, maps: &[Record]| {
         let mut raws = raw(maps);
         let shorts = short(maps);
@@ -466,6 +475,11 @@ fn report(files: &[String]) {
             100.0 * of.iter().filter(|&&v| v > ORDINARY).count() as f64 / of.len() as f64
         };
         let auc = auc(&base, &raws);
+        let waters: [String; 3] = std::array::from_fn(|w| {
+            let of = maps.iter().zip(&raws).filter(|(r, _)| r.case.water == w);
+            format!("{:.0} %", share(&of.map(|(_, v)| *v).collect::<Vec<_>>()))
+        });
+        let waters = waters.join(" / ");
         raws.sort_by(f64::total_cmp);
         let at = |q: f64| raws[((raws.len() - 1) as f64 * q) as usize].clamp(0.0, score::WORST);
         // How often each block alone is above the ordinary.
@@ -477,7 +491,7 @@ fn report(files: &[String]) {
         }
         let parts = parts.map(|p| format!("{:.0} %", 100.0 * p)).join(" | ");
         println!(
-            "| {way} | {} | {:.0} | {:.0} | {:.0} | {:.0} % | {auc:.3} | {:.0} % | {:.3} | {parts} |",
+            "| {way} | {} | {:.0} | {:.0} | {:.0} | {:.0} % | {auc:.3} | {waters} | {:.0} % | {:.3} | {parts} |",
             maps.len(),
             at(0.1),
             at(0.5),
@@ -508,6 +522,73 @@ fn report(files: &[String]) {
                 of.len(),
                 100.0 * above as f64 / of.len() as f64
             );
+        }
+    }
+}
+
+/// What a layout makes of the sea, by way, water and levels, the maps next to without one (under 1 %)
+/// by themselves: they have no coast to measure.
+fn seas(files: &[String]) {
+    let [reference, scale, maps @ ..] = files else {
+        panic!("REFERENCE SCALE MAPS...")
+    };
+    let reference = Reference::new(&load(reference), &load(scale));
+    println!(
+        "| maps made | water, levels | sea | maps | of all | above {ORDINARY} | score, median | sea % | \
+         coast per 1 000 land cells | lands per 1 000 | separate lands | factor, mean |"
+    );
+    println!("|---|---|---|{}", "---:|".repeat(9));
+    for (way, maps) in maps.iter().flat_map(|f| by_way(load(f))) {
+        for (water, levels) in [(1, 0), (1, 1), (2, 0), (2, 1)] {
+            let group: Vec<&Record> = (maps.iter())
+                .filter(|r| (r.case.water, r.case.levels) == (water, levels))
+                .collect();
+            for sea in [true, false] {
+                let value = |r: &Record, name: &str| r.levels[0].stats.get(name).copied();
+                let share = |r: &Record| value(r, "coast.sea").unwrap_or(0.0);
+                let of: Vec<&&Record> = (group.iter())
+                    .filter(|r| (share(r) > 0.01) == sea)
+                    .collect();
+                if of.is_empty() {
+                    continue;
+                }
+                let raws: Vec<f64> = of.iter().map(|r| reference.score(r).raw).collect();
+                let off = raws.iter().filter(|&&v| v > ORDINARY).count();
+                let median = |mut v: Vec<f64>| {
+                    v.sort_by(f64::total_cmp);
+                    v.get(v.len() / 2)
+                        .map_or("–".to_owned(), |v| format!("{v:.1}"))
+                };
+                let column =
+                    |name: &str| median(of.iter().filter_map(|r| value(r, name)).collect());
+                let lands = |r: &Record| {
+                    let cells = SIZES[r.case.size].0.side().pow(2);
+                    let land = f64::from(cells) * (1.0 - share(r));
+                    Some(value(r, "coast.land_parts")? * land / 1000.0)
+                };
+                let factors: Vec<f64> = of.iter().filter_map(|r| value(r, FACTOR)).collect();
+                let factor = match factors.len() {
+                    0 => "–".to_owned(),
+                    n => format!("{:.2}", factors.iter().sum::<f64>() / n as f64),
+                };
+                println!(
+                    "| {way} | {}, {} | {} | {} | {:.0} % | {off} ({:.0} %) | {:.0} | {} | {} | {} | {} | {factor} |",
+                    WATERS[water].1,
+                    levels + 1,
+                    if sea { "yes" } else { "no" },
+                    of.len(),
+                    100.0 * of.len() as f64 / group.len() as f64,
+                    100.0 * off as f64 / of.len() as f64,
+                    median(raws.clone())
+                        .parse::<f64>()
+                        .expect("a number")
+                        .max(0.0),
+                    median(of.iter().map(|r| 100.0 * share(r)).collect()),
+                    column("coast.coast_length"),
+                    column("coast.land_parts"),
+                    median(of.iter().filter_map(|r| lands(r)).collect()),
+                );
+            }
         }
     }
 }
@@ -622,6 +703,7 @@ fn main() -> ExitCode {
         "parts" if rest.len() == 3 => parts(rest),
         "eye" if rest.len() == 4 => eye(rest),
         "table" if rest.len() == 2 => table(rest),
+        "seas" if rest.len() > 2 => seas(rest),
         "critic" if rest.len() > 3 => critic::critic(rest),
         _ => {
             let (core, part) = match compile_with_core(&ORIGINAL_PACKS, "base:faithful") {

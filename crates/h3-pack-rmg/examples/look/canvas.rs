@@ -106,6 +106,8 @@ pub struct Canvas {
     pub river: Vec<u8>,
     pub zone: Vec<u8>,
     pub things: Vec<Thing>,
+    /// A lab's layout's factor on the zones' size words.
+    pub factor: Option<f64>,
 }
 
 impl Canvas {
@@ -149,6 +151,7 @@ impl Canvas {
             river: cells.iter().map(|c| (c.tile >> 14 & 0xF) as u8).collect(),
             zone: cells.iter().map(|c| c.zone_byte()).collect(),
             things,
+            factor: None,
         }
     }
 
@@ -209,6 +212,7 @@ impl Canvas {
             river: tiles.iter().map(|t| t.river).collect(),
             zone: vec![NO_ZONE; tiles.len()],
             things,
+            factor: None,
         }
     }
 
