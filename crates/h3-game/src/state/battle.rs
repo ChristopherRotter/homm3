@@ -13,7 +13,10 @@ use h3_adventure::{
     BattleStart, Combatant, Defender, Pos, TileRand, Viewers, split, split_with_second,
 };
 use h3_battle::{BattleState, Command, Event, Visibility, generate_setup_obstacles};
-use h3_content::{FULL_BP, OBSTACLES_FROM_TILE, Ruleset, SINGLE_PRECISION_RATES, SPLIT_FROM_TILE};
+use h3_content::{
+    FULL_BP, Formation, OBSTACLES_FROM_TILE, ORIGINAL_COMPUTER_SLIPS, Ruleset,
+    SINGLE_PRECISION_RATES, SPLIT_FROM_TILE,
+};
 use h3_contracts::{
     Army, ArmyStack, BattleHero, BattleOutcome, BattleResult, BattleSetup, BattleSide, HeroId,
     PlayerId, RetreatFacts, StackOrigin, StackRecord, TownId,
@@ -282,6 +285,9 @@ impl GameState {
     /// whose every human side's player has Quick Combat on (GAM-BAT-017), decided before the
     /// tactics (a hidden battle keeps its phase, GAM-BAT-009) and told in
     /// [`GameEvent::BattleStarted`].
+    /// Since E12 T41 a side whose `human` is false, a computer's or a neutral town's, stands in the
+    /// loose formation whatever its hero's or its town's (GAM-BAT-001, `ADV-QUIRK-92` under
+    /// AI-QUIRK-1's flag, `faithful`).
     /// A setup the battle refuses cannot come
     /// from a valid game (the armies, the heroes and the parts were checked when they were built);
     /// it would start no battle.
@@ -444,6 +450,18 @@ impl GameState {
         if let Some(town) = start.town {
             let state = (&self.towns, &self.adventure);
             town::siege_setup(state, rules, (town, start.tile), &mut setup);
+        }
+        // rule: GAM-BAT-001
+        // E12 T41 (`ADV-QUIRK-92`, AI-QUIRK-1): the original takes the tight table only for a side
+        // whose player is human (`battle_war_machine_stacks` 0x463679), so a computer's stands
+        // loose whatever its hero's formation, and a neutral or a computer's town's garrison
+        // whatever its town's.
+        if core.quirks().is_enabled(ORIGINAL_COMPUTER_SLIPS) {
+            for (formation, human) in setup.formations.iter_mut().zip(human) {
+                if !human {
+                    *formation = Formation::Loose;
+                }
+            }
         }
         let obstacles = if core.quirks().is_enabled(OBSTACLES_FROM_TILE) {
             tile_seed(start.tile)

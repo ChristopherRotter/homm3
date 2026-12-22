@@ -19,7 +19,13 @@ const WOOD: ResourceId = ResourceId::from_raw(1);
 /// (trade, transfer), `t:guild` (sell) and `t:black` (buy: one treasure, the ring), with the base
 /// pack's rates for the two resources.
 pub(super) fn market_rules() -> GameRuleset {
+    market_rules_with(&[])
+}
+
+/// [`market_rules`] with the flags `quirks` on.
+fn market_rules_with(quirks: &[&str]) -> GameRuleset {
     let mut pack = core_pack(false);
+    pack.profiles[0].quirks = quirks.iter().map(|&quirk| (quirk.into(), true)).collect();
     pack.resources.push(ResourceDef {
         key: key("t:wood"),
         name: "Wood".into(),
@@ -600,4 +606,65 @@ fn the_listed_answers_are_a_lot_of_each_trade_sale_and_purchase_the_treasury_and
     applies(&black);
     play(&mut black, &rules, RED, buy).unwrap();
     assert_eq!(listed(&black), [leave]);
+}
+
+// covers: ADV-MKT-002, ADV-MKT-007, ADV-MKT-003
+#[test]
+fn adv_quirk_92_a_computer_buys_at_a_black_market_at_its_own_price_and_trades_as_a_human() {
+    // E12 T41, four ways: AI-QUIRK-1's flag on and off, red's seat a computer's and a human's.
+    // The ring of 2 000 gold at five Marketplaces' 0.40: 4 999 gold or 39 wood for the computer
+    // (`TWN-QUIRK-38`'s T-45: the binary32 0.4 lies above 0.4), 5 000 or 40 for a human.
+    for (slips, human) in [(true, false), (true, true), (false, false), (false, true)] {
+        let flags: &[&str] = if slips {
+            &["quirk.computer.original_ai_slips"]
+        } else {
+            &[]
+        };
+        let rules = market_rules_with(flags);
+        let mut setup = setup();
+        setup.players[0].human = human;
+        let (gold, wood) = if slips && !human {
+            (4999, 39)
+        } else {
+            (5000, 40)
+        };
+        let (mut state, _) = at_market_with(&rules, setup.clone(), "t:black");
+        let stock = view(&state, &rules).offers.stock;
+        assert_eq!(stock[0].prices, [(GOLD, gold), (WOOD, wood)]);
+        let buy = market(MarketAnswer::Buy {
+            entry: 0,
+            pay: GOLD,
+        });
+        state.set_resource(RED, GOLD, gold - 1);
+        assert!(!legal_commands(&state, &rules, Actor::Player(RED)).contains(&buy));
+        assert_eq!(
+            play(&mut state, &rules, RED, buy.clone()),
+            Err(GameCommandError::CannotPay)
+        );
+        state.set_resource(RED, GOLD, gold);
+        assert!(legal_commands(&state, &rules, Actor::Player(RED)).contains(&buy));
+        let events = play(&mut state, &rules, RED, buy).unwrap();
+        let paid = GameEvent::ResourcePaid {
+            player: RED,
+            resource: GOLD,
+            amount: gold,
+        };
+        assert_eq!(events[0], paid);
+        assert_eq!(held(&state, GOLD), 0);
+        // A Trading Post's lots stay the human's for everyone (a wood for 833 gold, not 834).
+        let (mut post, _) = at_market_with(&rules, setup, "t:post");
+        let trades = view(&post, &rules).offers.trades;
+        let lot = |give| trades.iter().find(|o| o.give == give).unwrap().lot;
+        assert_eq!((lot(GOLD).give, lot(GOLD).take), (833, 1));
+        // Three wood for 225 gold (the computer's own gain at a town 224, T-47).
+        post.set_resource(RED, WOOD, 3);
+        let before = held(&post, GOLD);
+        let sell = market(MarketAnswer::Trade {
+            give: WOOD,
+            take: GOLD,
+            lots: 3,
+        });
+        play(&mut post, &rules, RED, sell).unwrap();
+        assert_eq!(held(&post, GOLD), before + 225);
+    }
 }

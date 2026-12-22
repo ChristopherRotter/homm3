@@ -1173,3 +1173,64 @@ fn the_battle_errors_read_well() {
         assert_eq!(error.to_string(), text);
     }
 }
+
+// covers: GAM-BAT-001
+#[test]
+fn adv_quirk_92_a_computer_s_side_stands_loose_whatever_its_hero_s_formation() {
+    // E12 T41: both heroes tight with two stacks each, AI-QUIRK-1's flag on and off, either seat a
+    // computer's: only the computer's side with the flag on is loose, the human's as its hero.
+    for slips in [true, false] {
+        let mut pack = core_pack(false);
+        pack.profiles[0].quirks = vec![("quirk.computer.original_ai_slips".into(), slips)];
+        let core = Arc::new(Ruleset::compile(&[pack], "t:faithful").unwrap());
+        let (part, battle) = (Arc::new(part(&core)), Arc::new(battle_part(&core, 7)));
+        let towns = no_towns(&core);
+        let rules = GameRuleset::new(core, part, battle, towns).unwrap();
+        for human in [[true, false], [false, true], [true, true]] {
+            let mut setup = three_players();
+            for (i, human) in human.into_iter().enumerate() {
+                setup.players[i].human = human;
+                setup.heroes[i].formation = Formation::Tight;
+                setup.heroes[i].army = HeroArmy::Custom(
+                    [0, 3]
+                        .map(|slot| ArmyStack {
+                            slot,
+                            creature: IMP,
+                            count: 9,
+                        })
+                        .to_vec(),
+                );
+            }
+            let mut game = GameState::new(&rules, &setup, 5).unwrap();
+            let before = game.clone();
+            let mut events = Vec::new();
+            apply(&mut game, &rules, Actor::Player(RED), attack(), &mut events).unwrap();
+            let mut stream = before.stream(RED);
+            let (seed, obstacles) = (stream.next_u64(), stream.next_u64());
+            let mut expected = expected_setup(&before, &rules, obstacles);
+            let started = |setup: &BattleSetup| {
+                BattleState::start(rules.battle(), setup, seed, &mut Vec::new()).unwrap()
+            };
+            expected.formations = human.map(|human| {
+                if human || !slips {
+                    Formation::Tight
+                } else {
+                    Formation::Loose
+                }
+            });
+            let battle = game.battle(RED).unwrap().state();
+            assert_eq!(battle, &started(&expected), "{slips} {human:?}");
+            for side in 0..2 {
+                let mut other = expected.clone();
+                other.formations[side] = match other.formations[side] {
+                    Formation::Loose => Formation::Tight,
+                    Formation::Tight => Formation::Loose,
+                };
+                assert_ne!(battle, &started(&other), "{slips} {human:?} {side}");
+            }
+            // The heroes keep their formation on the map.
+            let formation = |hero| game.adventure().hero(hero).unwrap().formation;
+            assert_eq!(formation(RED_HERO), Formation::Tight);
+        }
+    }
+}

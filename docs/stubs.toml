@@ -478,12 +478,6 @@ reason = "The original's computer player (E31 T4b): at a map dwelling and a Refu
 epic   = "E31"
 
 [[stub]]
-id     = "AI-STUB-39"
-where  = "crates/h3-game/src/computer/meeting.rs::Meeting::start"
-reason = "The original's computer player (E31 T4b): ai_meeting 0x525DC0 exchanges with an ally's hero as with its own (the visitor of the larger primary sum takes the other's army, then both heroes' artifacts offered both ways), the visitor deciding for both; the engine lets the visitor's owner give an ally's hero gifts alone (GAM-TEM-003: a stack into an empty slot, an artifact into an empty place), so the policy leaves an ally's hero at once: a rule asymmetry (survey section 5.3), to be copied as the original's by the adventure lane's E12 increment 4 (E12 decision 27: a computer-only rule, a faithful entry)"
-epic   = "E12"
-
-[[stub]]
 id     = "AI-STUB-41"
 where  = "crates/h3-game/src/computer/grail.rs::Cells::object"
 reason = "The original's computer player (E31 T5g, AI-Q69): the Grail target's cells (puzzle_cell_build 0x52C770, compared by puzzle_target_pick 0x52CF10) key the object a tile records by its class (the template's +0x38); the engine keeps no class for a decoration (a blocker has its Scenery only) and none of the original's for a typed object, so a typed object's type and a decoration's scenery stand in: two decorations of one scenery and different classes match where the original's differ, two typed objects of one class and different types differ where the original's match. Lifted when the static map keeps each object's original class (the adventure lane's import, cross-lane)"

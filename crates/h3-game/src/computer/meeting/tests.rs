@@ -2,7 +2,7 @@
 //! values' fixture (the imp worth 10, the gog 40; red's hero with its imps on (0, 0)): through
 //! `choose` with red's turn in its memory, a meeting with red's second hero on (1, 0) by the
 //! primary sums (the stronger takes, equal sums none), an own garrison's troops taken, a fixed one
-//! and another's left; an ally's hero left; the meeting's encoding.
+//! and another's left; an ally's hero met as an own one, or left (E12 T41); the meeting's encoding.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -13,16 +13,17 @@ use h3_contracts::{ArmyStack, PlayerId};
 use h3_kernel::{Rng, StreamId};
 
 use super::*;
-use crate::computer::choose;
 use crate::computer::errand::Ctx;
 use crate::computer::memory::{Marks, Memory, Pass, Reader, Turn};
 use crate::computer::objects::tests::{
     WORN_RING, army, game, object, play, rules, rules_edited, strong_ring, walk,
 };
 use crate::computer::start::Record;
+use crate::computer::{choose, choose_fair};
 use crate::{Answer, GameCommand, GameRuleset, GameSetup, GameState, HeroArmy, HeroArtifactsSetup};
 
 const RED: PlayerId = PlayerId::new(0);
+const BLUE: PlayerId = PlayerId::new(1);
 const HERO: HeroId = HeroId::new(0);
 const IMP: CreatureTypeId = CreatureTypeId::from_raw(0);
 const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
@@ -272,31 +273,174 @@ fn an_own_garrisons_troops_are_taken_and_a_fixed_ones_left() {
     assert_eq!(total(&army_of(&fixed, HERO), GOG), 0);
 }
 
-// covers: CPU-ANS-010
-#[test]
-fn another_players_hero_or_garrison_is_left_at_once() {
-    let rules = rules();
-    let state = game(&rules, vec![], |_| {});
-    let blue = state
-        .adventure()
-        .heroes()
-        .iter()
-        .find(|h| h.owner != RED)
+/// Red's hero (its primary skills `mine`, its army) stepped toward blue's second hero on [`AT`]
+/// (`theirs`, its army, a ring in its backpack), blue on red's team and red's seat a `human`'s or a
+/// computer's, `edit` made to the setup last: their meeting open. Blue's hero's id.
+fn met_ally(
+    rules: &GameRuleset,
+    human: bool,
+    (mine, stacks): ([u8; 4], &[(CreatureTypeId, u32)]),
+    (theirs, others): ([u8; 4], &[(CreatureTypeId, u32)]),
+    edit: impl FnOnce(&mut GameSetup),
+) -> (GameState, HeroId) {
+    let mut state = game(rules, vec![], |s: &mut GameSetup| {
+        s.players[0].human = human;
+        s.players[1].team = 0;
+        s.heroes[0].details.primary = Some(mine);
+        s.heroes[0].army = HeroArmy::Custom(army(stacks));
+        let mut second = s.heroes[0].clone();
+        second.owner = BLUE;
+        second.pos = AT;
+        second.hero_type = Some(HeroTypeId::from_raw(2));
+        second.details.primary = Some(theirs);
+        second.details.artifacts = Some(HeroArtifactsSetup {
+            worn: vec![None; h3_heroes::positions(rules.core()).len()],
+            backpack: vec![WORN_RING],
+        });
+        second.army = HeroArmy::Custom(army(others));
+        s.heroes.push(second);
+        s.allowed_heroes = (0..rules.core().hero_types().len())
+            .filter_map(HeroTypeId::from_index)
+            .collect();
+        edit(s);
+    })
+    .endless_if_one_team();
+    let other = (state.adventure().heroes().iter())
+        .find(|h| h.pos == AT)
         .unwrap()
         .id;
-    let mut record = Record::default();
-    let ctx = Ctx {
-        state: &state,
-        rules: &rules,
-        player: RED,
-        record: &mut record,
-        kept: &[],
+    play(&mut state, rules, walk(&[AT]));
+    assert_eq!(state.meeting_ally_of(RED), Some(other));
+    (state, other)
+}
+
+// covers: CPU-ANS-010, GAM-TEM-003, CPU-ARM-009, CPU-ART-014
+/// E12 T41, four ways (`ADV-QUIRK-90`): with the flag (`t:faithful`) and a computer's seat an
+/// ally's hero is met as an own one, whichever takes, and its artifacts pass; with a human's seat
+/// (the policy playing it) or without the flag it is left at once, nothing moved.
+#[test]
+fn an_allys_hero_is_met_as_an_own_one_by_a_computers_seat_with_the_flag() {
+    for (profile, human) in [
+        ("t:faithful", false),
+        ("t:faithful", true),
+        ("t:fixed", false),
+        ("t:fixed", true),
+    ] {
+        let rules = rules_edited(profile, strong_ring);
+        let taken = profile == "t:faithful" && !human;
+        let ring = |state: &GameState, hero| {
+            let details = state.hero(hero).unwrap();
+            (details.worn.iter().flatten())
+                .chain(&details.backpack)
+                .any(|&item| item == WORN_RING)
+        };
+        // Red's hero stronger (20 against 4): it takes blue's gogs, blue's hero keeping one (its
+        // last stack, ADV-ARM-002), and blue's ring.
+        let (mine, theirs) = (([5; 4], &[(IMP, 9)][..]), ([1; 4], &[(GOG, 6)][..]));
+        let (mut state, other) = met_ally(&rules, human, mine, theirs, |_| {});
+        let commands = answered(&mut state, &rules);
+        assert_eq!(commands.last(), Some(&close()));
+        assert_eq!(state.meeting(RED), None);
+        let (visitor, kept) = (army_of(&state, HERO), army_of(&state, other));
+        assert_eq!(total(&visitor, GOG) + total(&kept, GOG), 6);
+        if taken {
+            assert!(total(&visitor, GOG) > 0, "{visitor:?}");
+            assert!(!kept.is_empty());
+        } else {
+            assert_eq!(commands, [close()], "{profile} {human}");
+            assert_eq!(kept, army(&[(GOG, 6)]));
+        }
+        assert_eq!(
+            (ring(&state, HERO), ring(&state, other)),
+            (taken, !taken),
+            "{profile} {human}"
+        );
+        // Blue's hero stronger: it takes red's imps, by red's commands.
+        let (mine, theirs) = (([1; 4], &[(IMP, 9)][..]), ([5; 4], &[(GOG, 6)][..]));
+        let (mut state, other) = met_ally(&rules, human, mine, theirs, |_| {});
+        let commands = answered(&mut state, &rules);
+        assert_eq!(commands.last(), Some(&close()));
+        assert_eq!(total(&army_of(&state, other), IMP) > 0, taken);
+        assert_eq!(commands == [close()], !taken);
+        assert!(!army_of(&state, HERO).is_empty());
+    }
+}
+
+// covers: CPU-ANS-010, CPU-TRN-007
+/// The fair variant plays by a human's rules (ADR-0030 points 11 and 14): it leaves an ally's hero
+/// at once where the faithful one exchanges.
+#[test]
+fn the_fair_variant_leaves_an_allys_hero_at_once() {
+    let rules = rules();
+    let (mine, theirs) = (([5; 4], &[(IMP, 9)][..]), ([1; 4], &[(GOG, 6)][..]));
+    let (state, _) = met_ally(&rules, false, mine, theirs, |_| {});
+    let mut rng = Rng::for_stream(9, StreamId::AGENT);
+    let fair = choose_fair(&state, &rules, RED, &mut turn_memory(&state), &mut rng);
+    assert_eq!(fair, Some(close()));
+    let mut rng = Rng::for_stream(9, StreamId::AGENT);
+    let faithful = choose(&state, &rules, RED, &mut turn_memory(&state), &mut rng);
+    assert_ne!(faithful, Some(close()));
+}
+
+// covers: CPU-ANS-010, CPU-ARM-004
+/// The plan's Alliance flag is the taker's owner's (`ai_meeting` 0x525DEA, 0x525E1F): an ally's
+/// hero that takes reads whether its own owner's heroes wear the Angelic Alliance, not red's.
+#[test]
+fn the_exchanges_alliance_flag_is_the_takers_owners() {
+    let rules = equip::tests::rules();
+    let angelic = h3_heroes::ArtifactInstance::from(h3_content::ArtifactTypeId::from_raw(129));
+    let worn = || {
+        let mut worn = vec![None; h3_heroes::positions(rules.core()).len()];
+        worn[2] = Some(angelic);
+        Some(HeroArtifactsSetup {
+            worn,
+            backpack: vec![],
+        })
     };
-    // An ally's hero (here any other player's): the close (AI-STUB-39).
-    assert_eq!(
-        Meeting::new(HERO, Met::Hero(blue)).start(&ctx),
-        Stage::Close
-    );
+    let armed = |stacks| (stacks, &[(GOG, 6)][..]);
+    for (blues, mine, theirs, taker) in [
+        (true, [1; 4], [5; 4], true),
+        (false, [1; 4], [5; 4], false),
+        (true, [5; 4], [1; 4], false),
+        (false, [5; 4], [1; 4], true),
+    ] {
+        // The wearer: blue's first hero, or red's visitor itself.
+        let wearer = usize::from(blues);
+        let (state, other) = met_ally(&rules, false, armed(mine), armed(theirs), |s| {
+            s.heroes[wearer].details.artifacts = worn();
+        });
+        let mut record = Record::default();
+        let ctx = Ctx {
+            state: &state,
+            rules: &rules,
+            player: RED,
+            record: &mut record,
+            kept: &[],
+        };
+        let sum = |hero| meeting_sum_of(state.hero(hero).unwrap(), rules.core(), true);
+        let (hero, side) = if sum(other) > sum(HERO) {
+            (other, HERO)
+        } else {
+            (HERO, other)
+        };
+        let advantage = i16::try_from(sum(hero) - sum(side)).unwrap();
+        let on_map = state.adventure().hero(hero).unwrap();
+        let details = state.hero(hero).unwrap();
+        let morale = towns::morale(&state, &rules, Fighter { on_map, details });
+        let flags = (taker, morale, advantage);
+        assert_eq!(
+            Meeting::new(HERO, Met::Hero(other)).start(&ctx),
+            Stage::Exchange(hero, Exchange::with((hero, Side::Hero(side)), flags)),
+            "{blues} {mine:?}"
+        );
+    }
+}
+
+// covers: CPU-ANS-010
+#[test]
+fn another_players_garrison_is_left_at_once() {
+    let rules = rules();
+    let mut record = Record::default();
     // A garrison not red's: the close.
     let blues = garrisoned(&rules, PlayerId::new(1), true);
     let ctx = Ctx {

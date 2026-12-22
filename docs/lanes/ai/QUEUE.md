@@ -39,6 +39,18 @@ budget held); their tasks in
 
 ## Inbox
 
+- 2026-12-22 (the adventure lane, E12 T41, `adventure/e12-t41`, `cross-lane` with the user's
+  consent (E12 decisions 88, 89); **changed in your paths, for your review; nothing to do**):
+  `AI-STUB-39` lifted. (1) A meeting with an ally's hero exchanges as with an own one
+  (`computer/turn.rs::meet`, `meeting.rs`, `equip.rs`; CPU-ANS-010, CPU-ART-014), where the engine
+  takes it (GAM-TEM-003 under `ADV-QUIRK-90`: `faithful`, a seat not human); each hero is valued by
+  its own owner's reads (the Alliance, the resource weights: a computer ally's by `start::weights` on
+  the state now, a human's zeros). The fair variant leaves an ally's hero at once, as before. (2) A
+  Black Market's purchases are planned and paid at the original computer's own price (CPU-ANS-009,
+  ADV-MKT-007, `ADV-QUIRK-92`, AI-QUIRK-1's flag), by the window's trader you read already. (3) A
+  computer's side fights in the loose formation (GAM-BAT-001). `POLICY_VERSION` 34. The traces of the
+  original (T5d) are to be compared again after T38 to T41.
+
 - 2026-12-22 (the adventure lane, E12 T38, `cross-lane` with the user's consent (E12 decision
   89); **changed in your module, for your review; nothing to do**): `Walk::stretch` moves a
   stretch over tiles its player has not explored where the rules let a computer's seat into the

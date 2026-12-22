@@ -72,7 +72,7 @@ fn rules_edited(edit: impl FnOnce(&mut ContentPack)) -> GameRuleset {
     )
 }
 
-fn rules() -> GameRuleset {
+pub(in crate::computer) fn rules() -> GameRuleset {
     rules_edited(|_| {})
 }
 
@@ -322,6 +322,19 @@ fn meeting(
     mine: (u32, &[(usize, u16)], &[u16]),
     theirs: (u32, &[(usize, u16)], &[u16]),
 ) -> (GameState, HeroId) {
+    meeting_of(rules, (mine, theirs), RED)
+}
+
+/// [`meeting`] with the second hero `owner`'s: red's, or blue's, then an ally's, red's seat a
+/// computer's (E12 T41).
+fn meeting_of(
+    rules: &GameRuleset,
+    (mine, theirs): (
+        (u32, &[(usize, u16)], &[u16]),
+        (u32, &[(usize, u16)], &[u16]),
+    ),
+    owner: PlayerId,
+) -> (GameState, HeroId) {
     let positions = h3_heroes::positions(rules.core()).len();
     let hero = |setup: &mut crate::GameHeroSetup,
                 (gogs, worn, backpack): (u32, &[(usize, u16)], &[u16])| {
@@ -344,24 +357,32 @@ fn meeting(
     let mut setup: GameSetup = crate::tests::setup();
     hero(&mut setup.heroes[0], mine);
     let mut second = setup.heroes[0].clone();
-    second.pos = h3_adventure::Pos::new(1, 0, 0);
+    second.owner = owner;
+    if owner != RED {
+        setup.players[0].human = false;
+        setup.players[1].team = 0;
+    }
+    let second_at = h3_adventure::Pos::new(1, 0, 0);
+    second.pos = second_at;
     second.hero_type = Some(h3_content::HeroTypeId::from_raw(2));
     hero(&mut second, theirs);
     setup.heroes.push(second);
     setup.allowed_heroes = (0..rules.core().hero_types().len())
         .filter_map(h3_content::HeroTypeId::from_index)
         .collect();
-    let mut state = GameState::new(rules, &setup, 3).unwrap();
+    let mut state = GameState::new(rules, &setup, 3)
+        .unwrap()
+        .endless_if_one_team();
     let other = state
         .adventure()
         .heroes()
         .iter()
-        .find(|h| h.owner == RED && h.id != HERO)
+        .find(|h| h.pos == second_at)
         .unwrap()
         .id;
     let step = h3_adventure::AdventureCommand::MoveHero {
         hero: HERO,
-        path: vec![h3_adventure::Pos::new(1, 0, 0)],
+        path: vec![second_at],
     };
     run(&mut state, rules, crate::GameCommand::Adventure(step));
     assert_eq!(state.meeting(RED), Some([HERO, other]));
@@ -497,9 +518,13 @@ fn a_giver_takes_back_only_what_its_place_takes() {
     let arranger = Arranger {
         state: &state,
         rules: &rules,
-        record: &record,
-        weights: Vec::new(),
-        others: false,
+        own: Owner {
+            player: PlayerId::new(0),
+            record: &record,
+            weights: Vec::new(),
+            others: false,
+        },
+        ally: None,
         positions: walked(rules.core(), true),
         most: 64,
     };
@@ -546,4 +571,135 @@ fn a_machine_offered_onto_the_receiver_s_own_is_not_taken_the_original_losing_it
         offered(&mut state, &machine, (HERO, other)),
         [across(HERO, Worn(Position(1)), other, Worn(Position(1)))]
     );
+}
+
+// covers: CPU-ART-014, GAM-TEM-003
+#[test]
+fn an_allys_hero_gives_and_takes_artifacts_as_an_own_one() {
+    // E12 T41 (`ADV-QUIRK-90`): the first test's exchange with blue's hero, an ally's: red's +1
+    // rings pass to its 500 gogs, and back from it to red's 500, each move taken by the engine.
+    let rules = rules();
+    let few: (u32, &[(usize, u16)], &[u16]) = (250, &[(2, 11)], &[12]);
+    let many: (u32, &[(usize, u16)], &[u16]) = (500, &[], &[]);
+    let (mut state, blues) = meeting_of(&rules, (few, many), PlayerId::new(1));
+    let passed = |from, to| {
+        [
+            across(from, Worn(Position(2)), to, Worn(Position(2))),
+            across(from, Backpack(0), to, Worn(Position(3))),
+        ]
+    };
+    assert_eq!(
+        offered(&mut state, &rules, (HERO, blues)),
+        passed(HERO, blues)
+    );
+    let both = vec![None, None, Some(11), Some(12)];
+    assert_eq!(held_by(&state, blues).0, both);
+    let (mut state, blues) = meeting_of(&rules, (many, few), PlayerId::new(1));
+    assert_eq!(
+        offered(&mut state, &rules, (blues, HERO)),
+        passed(blues, HERO)
+    );
+    assert_eq!(held_by(&state, HERO).0, both);
+    // Worn at ring 3 with ring 2 empty and refused: moved within the ally's hero.
+    let kept: (u32, &[(usize, u16)], &[u16]) = (250, &[(3, 11)], &[]);
+    let equal: (u32, &[(usize, u16)], &[u16]) = (250, &[], &[]);
+    let (mut state, blues) = meeting_of(&rules, (equal, kept), PlayerId::new(1));
+    assert_eq!(
+        offered(&mut state, &rules, (blues, HERO)),
+        [across(blues, Worn(Position(3)), blues, Worn(Position(2)))]
+    );
+}
+
+// covers: CPU-ART-012, CPU-ART-014
+#[test]
+fn each_hero_of_an_exchange_is_valued_by_its_own_owners_reads() {
+    // E12 T41: blue's hero, an ally's, wears artifact 115 (1 000 gold a day, worth three times its
+    // owner's gold weight, CPU-ART-005) and red's the Angelic Alliance (129), which joins the
+    // imp's faction and the gog's.
+    let blue = PlayerId::new(1);
+    let rules = rules_edited(|pack| {
+        let (town, other) = (crate::tests::key("t:town"), crate::tests::key("t:other"));
+        let faction = pack.factions[0].clone();
+        pack.factions.push(h3_content::FactionDef {
+            key: other.clone(),
+            ..faction
+        });
+        pack.creatures[0].info.faction = Some(town.clone());
+        pack.creatures[1].info.faction = Some(other.clone());
+        pack.artifacts[129].effects = vec![HeroEffectDef::AlignmentGroup {
+            factions: vec![town, other],
+        }];
+    });
+    let mine: (u32, &[(usize, u16)], &[u16]) = (250, &[(2, 129)], &[]);
+    let theirs: (u32, &[(usize, u16)], &[u16]) = (250, &[(2, 115)], &[]);
+    let (state, other) = meeting_of(&rules, (mine, theirs), blue);
+    // Both armies of two alignments: 250 gogs and an imp.
+    let on_map = [HERO, other].map(|id| {
+        let mut on_map = state.adventure().hero(id).unwrap().clone();
+        on_map.army.push(ArmyStack {
+            slot: 1,
+            creature: CreatureTypeId::from_raw(0),
+            count: 1,
+        });
+        on_map
+    });
+    let found = |at: usize| Arranged {
+        id: on_map[at].id,
+        on_map: &on_map[at],
+        details: state.hero(on_map[at].id).unwrap().clone(),
+    };
+    let record = Record::default();
+    let owner = |player, weight: i64| Owner {
+        player,
+        record: &record,
+        weights: vec![SignedX87::int(weight); 7],
+        others: false,
+    };
+    let arranger = |ally| Arranger {
+        state: &state,
+        rules: &rules,
+        own: owner(RED, 1),
+        ally,
+        positions: walked(rules.core(), true),
+        most: 64,
+    };
+    let (red, blues) = (found(0), found(1));
+    let value = |ally, hero, partner| arranger(ally).value(hero, Some(partner));
+    // Blue's hero by blue's weights (0, then 2), red's by red's.
+    let without = value(Some(owner(blue, 0)), &blues, &red);
+    assert_eq!(value(Some(owner(blue, 2)), &blues, &red), without + 6000);
+    let own = value(Some(owner(blue, 0)), &red, &blues);
+    assert_eq!(value(Some(owner(blue, 2)), &red, &blues), own);
+    // The Alliance red's hero wears is none of blue's hero's; one of blue's other heroes' is.
+    let joined = Owner {
+        others: true,
+        ..owner(blue, 0)
+    };
+    assert_ne!(value(Some(joined), &blues, &red), without);
+    // Between two of red's own it counts for both.
+    let mut own = found(1);
+    let mut colleague = on_map[1].clone();
+    colleague.owner = RED;
+    own.on_map = &colleague;
+    let apart = arranger(None).value(&own, None);
+    assert_ne!(arranger(None).value(&own, Some(&red)), apart);
+}
+
+// covers: CPU-ART-012, CPU-STA-003
+#[test]
+fn an_allys_record_is_a_computers_weights_now_and_a_humans_none() {
+    use crate::computer::objects::tests as fixture;
+    let rules = fixture::rules();
+    let blue = PlayerId::new(1);
+    for human in [false, true] {
+        let state = fixture::game(&rules, vec![], |s| s.players[1].human = human);
+        let record = ally_record(&state, &rules, blue);
+        let expected = if human {
+            Record::default()
+        } else {
+            start::weights(&state, &rules, blue)
+        };
+        assert_eq!(record, expected);
+        assert_eq!(record.weights(&rules).is_empty(), human);
+    }
 }
