@@ -74,8 +74,7 @@ fn a_cell_is_what_is_nearest_to_its_centre() {
     assert_eq!(parts(lozenge.shape.spread), 451);
 }
 
-/// A border counts from 6 cells on for a way, from 1 for a meeting: a zone at (0, 0)'s corner of
-/// the square above, of which points leave a strip.
+/// A border counts from 6 cells on for a way, from 1 for a meeting.
 #[test]
 fn short_borders_do_not_count() {
     // The second zone stands 10 cells to the right; points above and below leave the common line
@@ -93,10 +92,10 @@ fn short_borders_do_not_count() {
     assert_eq!(cell.touches, 0b1100);
 }
 
-/// The risk is that of the border whose jags reach furthest: half the lesser size against half the
+/// The risk of RMG-QUIRK-25 is that of the border whose jags reach furthest: half the lesser size against half the
 /// way. Zones 20 cells apart: a size of 10 reaches half the way, no risk; 15 three quarters, a
 /// half; 20 all of it. The map's edge has no jags.
-// covers: RMG-QUIRK-25, RMG-ZON-012
+// covers: RMG-ZON-012
 #[test]
 fn jags_that_reach_the_centre_are_a_risk() {
     let risk = |size: i32, other: i32| {
@@ -207,9 +206,9 @@ fn the_greatest_maps_corners_hold() {
 }
 
 // covers: RMG-CON-016
-/// The common ground of two cells: a square of 10 × 10 and the lozenge of 200 around the same
-/// centre share the square less its four corners, each a triangle of 5 × 5 / 2... none: the
-/// lozenge's sides pass the square's corners. Moved apart by 10, they share a quarter of it.
+/// The common ground of two cells: around one centre the lozenge of 200 holds the square of
+/// 10 × 10, its sides pass the square's corners. Ten cells apart they share a quarter of the
+/// square.
 #[test]
 fn common_ground_is_the_cells_overlap() {
     let cross = [[18, 18], [28, 18], [18, 28], [8, 18], [18, 8]];

@@ -14,7 +14,7 @@ use h3_rmg::{
 };
 
 use crate::cases::{Case, SIZES, WATERS, mix, shared_out};
-use crate::model::{Cell, Cutter, Layout, Problem, Rng, Tuning, expected, meetings};
+use crate::model::{Cell, Cutter, Layout, Problem, Rng, Tuning, expected, meetings, shared};
 use crate::{ORIGINAL_MS, PAIRS_PER_MS, Variant, input, refine};
 
 /// What is compared, in the tables' order.
@@ -65,8 +65,11 @@ struct Row {
     /// The borders and the meetings of the connections, and those the models differ on.
     links: u32,
     differ: u32,
+    /// How near to the limit those are, a share of it: 6 cells of border, 100 of common ground.
+    verge: Option<f64>,
     /// How near to a tie, in cells, the first point is that one model keeps alone: 0.8 of a
-    /// zone's base and the point's size against how far they are apart.
+    /// zone's base and the point's size against how far they are apart, or its half-way point
+    /// against the map's edge.
     tie: Option<f64>,
 }
 
@@ -75,6 +78,7 @@ impl Row {
         self.layouts += o.layouts;
         self.links += o.links;
         self.differ += o.differ;
+        self.verge = self.verge.into_iter().chain(o.verge).reduce(f64::max);
         self.tie = self.tie.into_iter().chain(o.tie).reduce(f64::max);
         (self.apart.iter_mut().zip(&o.apart)).for_each(|(a, b)| a.join(b));
     }
@@ -84,6 +88,9 @@ impl Row {
             "\n**{name}**: {} layouts, {} connections, {} of them met by one model alone\n",
             self.layouts, self.links, self.differ
         );
+        if let Some(verge) = self.verge {
+            println!("Those are at most {:.3} % from the limit.\n", 100.0 * verge);
+        }
         if let Some(tie) = self.tie {
             println!("The points differ, each at most {tie:.5} cells from a tie.\n");
         }
@@ -176,7 +183,24 @@ fn tie(problem: &Problem, floats: &Layout, model: &Model<'_>, level: usize) -> O
     let apart = |at: [f64; 2], base: f64| (near(at, p) - 0.8 * (base + size(own))).abs();
     let zone = zones.map(|z| apart(floats.at[z], problem.base[z]));
     let waters = (level == 0).then(|| cutter.sites[..k].iter().map(|&q| apart(q, size(own))));
-    zone.chain(waters.into_iter().flatten()).reduce(f64::min)
+    let edges = [0, 1].into_iter().flat_map(|v| {
+        let half = (floats.at[own][v] + p[v]) / 2.0;
+        [half.abs(), (half - problem.side).abs()]
+    });
+    (zone.chain(waters.into_iter().flatten()).chain(edges)).reduce(f64::min)
+}
+
+/// How much two zones have in common of what a way between them needs, by the floats' cells.
+fn common(problem: &Problem, layout: &Layout, cells: &[Cell], [a, b]: [usize; 2]) -> f64 {
+    if layout.level[a] != layout.level[b] {
+        return shared(&cells[a], &cells[b]) / problem.tuning.ground;
+    }
+    let off = |v: &[f64; 2], k: usize| (v[0] - layout.at[k][0]).hypot(v[1] - layout.at[k][1]);
+    let on: Vec<_> = (cells[a].corners.iter())
+        .filter(|v| (off(v, a) - off(v, b)).abs() < 1e-6)
+        .collect();
+    let border = |p: &[f64; 2], q: &[f64; 2]| (p[0] - q[0]).hypot(p[1] - q[1]);
+    on.windows(2).map(|w| border(w[0], w[1])).sum::<f64>() / problem.tuning.border
 }
 
 /// Both models on one layout, the float one given the integer one's positions and sizes.
@@ -259,6 +283,10 @@ fn compare(
         .map(|m| [m.across, m.meets])
         .collect();
     row.links = words.len() as u32;
+    row.verge = (words.iter().zip(&port).zip(&problem.links))
+        .filter(|((a, b), _)| a != b)
+        .map(|(_, &link)| (common(problem, &floats, &cells, link) - 1.0).abs())
+        .reduce(f64::max);
     row.differ = words.iter().zip(&port).filter(|(a, b)| a != b).count() as u32;
     (row, words, port)
 }
