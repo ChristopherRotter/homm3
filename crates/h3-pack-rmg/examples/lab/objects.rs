@@ -37,6 +37,16 @@ pub enum Plan {
     Ways(Vec<(String, Way)>),
 }
 
+/// The ways `way` stands for: `own,salt=1..8` for eight.
+fn many(way: &str) -> Vec<String> {
+    let several = way.rsplit_once('=').and_then(|(head, range)| {
+        let (from, to) = range.split_once("..")?;
+        let range = from.parse::<u32>().ok()?..=to.parse().ok()?;
+        Some(range.map(|n| format!("{head}={n}")).collect())
+    });
+    several.unwrap_or_else(|| vec![way.to_owned()])
+}
+
 /// How a map is made.
 #[derive(Clone, Copy)]
 pub enum Way {
@@ -75,7 +85,8 @@ impl Way {
 impl Plan {
     pub fn new(what: &str) -> Option<Self> {
         if what.contains(';') {
-            let ways = what.split(';').map(|w| Some((w.to_owned(), Way::new(w)?)));
+            let each = what.split(';').flat_map(many);
+            let ways = each.map(|w| Way::new(&w).map(|way| (w, way)));
             return ways.collect::<Option<_>>().map(Self::Ways);
         }
         let (what, n) = what.split_once(':').unwrap_or((what, "32"));
@@ -157,8 +168,11 @@ pub struct Balance {
 
 impl Balance {
     pub fn of(map: &GeneratedMap) -> Self {
-        let fairness = Fairness::default();
-        let measure = BalanceMeasure::new(map, &fairness);
+        Self::by(map, &Fairness::default())
+    }
+
+    fn by(map: &GeneratedMap, fairness: &Fairness) -> Self {
+        let measure = BalanceMeasure::new(map, fairness);
         Self {
             total: f64::from(measure.total(&fairness.weights)) / 100.0,
             aims: measure.scores.map(|s| f64::from(s) / 100.0),
@@ -262,10 +276,27 @@ fn print_steps(all: &[(usize, Case, Balance, Vec<Row>)], draws: u64) {
     }
 }
 
+/// The balance total where armies grow otherwise than [`Fairness::default`] has them, by these per
+/// cent: whether a map is fair or only fits the measure's thresholds.
+const ARMIES: [u32; 4] = [70, 85, 120, 140];
+
+fn otherwise(map: &GeneratedMap) -> f64 {
+    let by = |percent: u32| {
+        let mut fairness = Fairness::default();
+        for beats in &mut fairness.pace.beats {
+            *beats = *beats * percent / 100;
+        }
+        Balance::by(map, &fairness).total
+    };
+    mean(ARMIES.into_iter().map(by))
+}
+
 /// A map made: its balance, its look, what it holds.
 struct Made {
     judged: Option<Judged>,
     balance: Balance,
+    /// The balance by other armies.
+    otherwise: f64,
     held: LabHeld,
 }
 
@@ -296,6 +327,7 @@ fn make(
     Ok(Made {
         judged: judge.map(|j| j.judge(case, made.map())),
         balance: Balance::of(made.map()),
+        otherwise: otherwise(made.map()),
         held: made.held(&travels),
     })
 }
@@ -314,8 +346,9 @@ impl Made {
         let h = &self.held;
         let mines: Vec<u32> = h.mines.iter().map(|m| m.iter().sum()).collect();
         format!(
-            "{:.2}\t{}\t{look}\t{:?}\t{mines:?}\t{:?}\t{:?}\t{:?} {} {:?}",
+            "{:.2}\t{:.2}\t{}\t{look}\t{:?}\t{mines:?}\t{:?}\t{:?}\t{:?} {} {:?}",
             self.balance.total,
+            self.otherwise,
             list(&self.balance.aims),
             h.towns,
             h.value,
@@ -340,8 +373,10 @@ fn print_ways(names: &[(String, Way)], all: &[(usize, Case, Vec<Option<Made>>)])
         all.len(),
         whole.len()
     );
-    println!("\n| way | balance | {objectives} | less `own` | look: median | 90 % | above 1 000 |");
-    println!("|---|{}", "---:|".repeat(5 + AIMS));
+    println!(
+        "\n| way | balance | other armies | {objectives} | less `own` | look: median | 90 % | above 1 000 |"
+    );
+    println!("|---|{}", "---:|".repeat(6 + AIMS));
     let own = names.iter().position(|n| n.0 == "own");
     for (w, (name, _)) in names.iter().enumerate() {
         let of = |value: &dyn Fn(&Made) -> f64| -> Vec<f64> {
@@ -364,8 +399,9 @@ fn print_ways(names: &[(String, Way)], all: &[(usize, Case, Vec<Option<Made>>)])
         let at = |q: f64| looks[((looks.len() - 1) as f64 * q) as usize].max(0.0);
         let above = mean(looks.iter().map(|&l| f64::from(u8::from(l > ORDINARY))));
         println!(
-            "| `{name}` | {:.1} | {} | {less} | {:.0} | {:.0} | {:.0} % |",
+            "| `{name}` | {:.1} | {:.1} | {} | {less} | {:.0} | {:.0} | {:.0} % |",
             mean(of(&|m| m.balance.total).into_iter()),
+            mean(of(&|m| m.otherwise).into_iter()),
             aims(part),
             at(0.5),
             at(0.9),

@@ -675,9 +675,13 @@ impl LabMap<'_> {
             let times: Vec<u32> = l.times.iter().map(|&t| t.max(opens)).collect();
             gains(&times, value, fairness).collect()
         };
+        // Who lies in each pile: places are the piles', only what lies there changes.
+        let members: Vec<Vec<usize>> = (0..piles.len())
+            .map(|p| (0..lying.len()).filter(|&i| lying[i].pile == p).collect())
+            .collect();
         let of_pile = |lying: &[Lying], p: usize, opens: u32| -> Vec<u64> {
             let mut out = vec![0u64; starts];
-            for l in lying.iter().filter(|l| l.pile == p) {
+            for l in members[p].iter().map(|&i| &lying[i]) {
                 let g = gain(l, l.value, opens);
                 out.iter_mut().zip(g).for_each(|(s, g)| *s += g);
             }
