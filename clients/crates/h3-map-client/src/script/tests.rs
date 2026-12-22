@@ -6,6 +6,8 @@ use crate::hot_seat::{HotSeat, UNLIMITED};
 use crate::play::tests::{AMBUSH, MapFile, PEASANTS, TWO, peasants};
 use crate::play::{Game, begin};
 
+mod windows_game;
+
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
 

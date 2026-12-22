@@ -1,0 +1,52 @@
+# E24 M6 T7 (design-m6 §6.55): play's map for the two-human hot-seat game that opens each of M6's
+# windows (`windows-game.txt` headless, T7a; the same game in the window, `windows-game.window.txt`,
+# T7b). In the west Red's Castle Kingsbridge, its Knight (a full army of seven, near level 2, the
+# Sea Captain's Hat worn and the Necklace of Ocean Guidance carried: the Admiral's Hat) and its
+# Barbarian (the Centaur's Axe for the Altar, two parts of the Bow of the Sharpshooter worn); in
+# their way a Guardhouse and a Griffin Tower, an Altar of Sacrifice, a Freelancer's Guild, a War
+# Machine Factory, the Bow's third part, compliant Centaurs (they join), Red's own Sawmill and
+# garrison, a Hill Fort and four savage Pikemen (a battle's level-up). In the east Blue's Towers
+# Highspire and Lowmere (Town Portal's list), its Elementalist south of a lake (Air Magic at Basic,
+# Earth Magic at Advanced, 100 spell points, the book of Visions, View Earth, View Air, Dimension
+# Door and Town Portal) and its Wizard; a University, a Tavern, a Trading Post, a Black Market, a
+# Shipyard at the lake and six savage Goblins. Each human finds objects its start does not show
+# (the record's told objects grow, as `script::tests`' drawing check asks). The start's bonus gold;
+# the `resources` the harness's alone (the engine's start is the difficulty's).
+size = 36
+terrain = "grass"
+patches = [{ terrain = "water", from = [26, 13], to = [34, 16] }]
+explored = "start"
+view = [0, 0, 0]
+heroes = [
+    { at = [6, 9], class = 0, experience = 990, map_army = [[0, 20], [2, 10], [4, 5], [6, 4], [8, 2], [16, 6], [18, 5]], worn = [[0, 123]], backpack = [71] },
+    { at = [10, 9], class = 12, experience = 0, map_army = [[84, 10], [86, 8], [88, 6]], map_secondary = [[22, 1], [10, 1]], worn = [[3, 7], [9, 60], [10, 61]], backpack = [20] },
+    { at = [27, 19], owner = 1, class = 17, map_primary = [1, 1, 1, 10], spells = [2, 3, 5, 8, 9], map_secondary = [[15, 1], [17, 2]], map_army = [[112, 6]] },
+    { at = [22, 9], owner = 1, class = 5, map_army = [[34, 8]], map_secondary = [[11, 1]] },
+]
+towns = [
+    { at = [8, 6], faction = 0, owner = 0, buildings = "fort", name = "Kingsbridge" },
+    { at = [32, 6], faction = 2, owner = 1, buildings = "fort", name = "Highspire" },
+    { at = [32, 33], faction = 2, owner = 1, buildings = "fort", name = "Lowmere" },
+]
+objects = [
+    { def = "AVGpike0.def", at = [4, 13] },
+    { def = "AVGgrff0.def", at = [8, 14] },
+    { def = "AvXAltar.def", at = [14, 8] },
+    { def = "avxfgld.def", at = [18, 10] },
+    { def = "AVGsieg0.def", at = [14, 13] },
+    { def = "AVA0062.def", at = [17, 14] },
+    { def = "AVWcent0.def", at = [8, 19], monster = { count = 8, disposition = 0, never_flees = true } },
+    { def = "AVMsawg0.def", at = [14, 19], owner = 0 },
+    { def = "AVCgar10.def", class = 33, at = [6, 24], owner = 0, guards = { army = [[1, 8], [2, 6]] } },
+    { def = "AVXhilg0.def", at = [12, 25] },
+    { def = "AvWPike.def", at = [12, 30], monster = { count = 4, disposition = 4, never_flees = true } },
+    { def = "AVSuniv0.def", at = [23, 7] },
+    { def = "AVXtvrn0.def", at = [27, 9] },
+    { def = "AVXpost0.def", at = [23, 12] },
+    { def = "AVXmktb0.def", at = [20, 13] },
+    { def = "AVXshyd0.def", at = [30, 17] },
+    { def = "AVWgobl0.def", at = [19, 19], monster = { count = 6, disposition = 4, never_flees = true } },
+]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [6, 9] }
