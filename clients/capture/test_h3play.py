@@ -40,6 +40,19 @@ class CommandFiles(unittest.TestCase):
             with self.assertRaises(ValueError, msg=bad):
                 h3play.parse(bad)
 
+    def test_the_two_windows_game_reads(self):
+        # E24 M8 T7e: each line for a window (`red`, `blue`), or for one way in (`blue@search`).
+        path = GAMES / "begin.online.windows.txt"
+        for line in path.read_text(encoding="utf-8").splitlines():
+            text = line.split("#", 1)[0].split(maxsplit=1)
+            if text and text[0] == "files":
+                self.assertIn(text[1].strip(), ("swap", "back"))
+            elif text:
+                seat, _, way = text[0].partition("@")
+                self.assertIn((seat, way), {(s, w) for s in ("red", "blue")
+                                            for w in ("", "list", "search")})
+                h3play.parse(text[1].replace("{address}", "127.0.0.1:1"))
+
     def test_the_kept_games_read(self):
         # Every kept command file reads whole and ends in quit (play's end, its replay written), or
         # in over (E24 M8 T8b: the game ended in its lines).

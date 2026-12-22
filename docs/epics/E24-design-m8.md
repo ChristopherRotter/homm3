@@ -3456,6 +3456,10 @@ protocol change. Names, flags and the bar's steps are *provisional*.
   makes it of the setup's link after `Seated`; `dialed` of `connect`'s options, on a caller's thread.
 - `Taken::waits` is polled: the seat's first view (`view_opens`' rule, §8.23) and the rules. So the
   window that lends itself never waits, and play opens its view at once.
+- A connection lost before play opens is dialed again as in play (§8.50, T8a's step 2) for 10 s
+  (`AWAY`); then it is lost, and the window that waits says so. The token is kept from the moment the
+  seat is there (`leaving::keep`, §8.50) and forgotten by `leaving::closing` once the seat takes
+  nothing again (the game over, the seat out of it, the server's refusal).
 - **`play_seat`** plays it in the host's window, on its sound, with its dialogs. One function: the
   window of `connect --window` (its own window opened first), the shell from Begin, the shell's
   `--online`. `Taken::close` ends it: the record compared with the server's where asked.
@@ -3492,9 +3496,11 @@ protocol change. Names, flags and the bar's steps are *provisional*.
 so its window shows 0 % until it is there. It needs the snapshot's bytes in `GameJoined`.
 
 **The runner** `clients/map/games/begin.online.window.sh [--search] [--slow]`: two windows of the
-player's program on displays of their own, driven in turn by `begin.online.window.txt`'s lines from
+player's program on displays of their own, driven in turn by `begin.online.windows.txt`'s lines from
 the main menu to day 2 (`h3play.py do`, its display and title by `H3PLAY_DISPLAY`, `H3PLAY_TITLE`);
-the installation linked with three of its maps. `--slow` puts `slow_wire.py` between, so that the
+the installation linked with three of its maps. The two exchange their colours and back; the first
+Begin is refused (the host's file is another map's by then: the server's `OtherMap`), its box shown,
+the wait over, and the setup goes on to the second. `--slow` puts `slow_wire.py` between, so that the
 stills show the transfer on its way.
 
 **Sounds:** the three rows above built (nothing asked); the screens' own are T7d's and play's.

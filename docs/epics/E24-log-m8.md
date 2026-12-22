@@ -1720,6 +1720,16 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Read again:** the list's draw, the dialog's procedure and click, the Host dialog, Join and
   TCP/IP's start; the bar's ticks one short (MCL-Q125).
 - **Questions:** MCL-Q122 to Q128. **Stubs:** MCL-STUB-45 (T7d lifts it); `CLT-STUB-6` narrowed.
+- **By hand:** the window under Xvfb (24 bits) against a local `h3-server` (v152) with headless hosts
+  (`h3-map-view connect --host`): two games listed, a row selected, a third game arriving with the
+  selection kept, Search at a closed port (463, the list again), Join and Back (the slot freed),
+  Host and Back (the server's setup ended with its last slot), a game begun by two others shown
+  closed with its texts, the server stopped (459, stage 2 without a network, Search open). The
+  shots looked at one by one.
+- **Checks:** GitHub's Clients run on 2731c2e60 (fmt, clippy, every test, deny, coverage 100 %);
+  `h3shell.py drawn --group network,multiplayer`: 217 shots drawn, 217 exact, on that
+  head; with the user's data here: h3-battle-client's 200 tests and h3-client's 79; check-docs,
+  check-stubs, check-exe-map. Left to the lead's run on the merged branch: `verify`, `drawn` in full.
 - **Left:** a list with rows compared with the original (the user's hand kit's shots); the player's
   name of 20 characters, which the server takes at 19.
 
@@ -1741,6 +1751,14 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   0x553CD2 built.
 - **Lifted:** `MCL-STUB-45`. **New:** `MCL-STUB-49` (the seat to play: T7e), `MCL-STUB-50` (Random Map in
   a network game). **Asked:** MCL-Q130, MCL-Q131.
+- **By hand** (two windows under Xvfb on a local `h3-server`, the shots looked at): hosted, listed, joined; the
+  chat both ways, the arrival's line; the host's options and difficulty followed by the guest; the guest's
+  town and bonus shown to the host; a flag; the ping; the host gone and the guest made host with its own
+  list; Begin with too few players; the server killed: the box, then the main menu. *Found:* the edit's
+  strip drawn 70 wide (the picture's own width), now whole.
+- **Checks:** GitHub's Clients job on the branch (fmt, clippy, every test, cargo-deny, coverage 100 %);
+  check-docs, check-stubs, check-rules, check-exe-map and the sound ledger's check here.
+  `clients/scripts/check.sh` names the regions a failed coverage gate misses, new here (common).
 - **Traps:** a replay of the shell held two scenario screens by value and its tests' frames overflowed
   the 2 MiB of a test's thread once the screen grew (`Replay::menus` is boxed now); a guest's sort
   ties need the order the host sent, so its rows carry made-up file names.

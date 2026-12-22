@@ -2,7 +2,7 @@
 # E24 M8 T7e (design-m8 §8.48): a network game from the main menu to day 2 in two windows of the
 # game's own program (`h3-client shell --window`), as two players would sit down to it, against a
 # local `h3-server`. Each window has a display of its own and is driven by the lines of
-# `begin.online.window.txt` in turn (`clients/capture/h3play.py do`: the mouse and the keys by
+# `begin.online.windows.txt` in turn (`clients/capture/h3play.py do`: the mouse and the keys by
 # xdotool). Red: New Game, Multiplayer, its name, TCP/IP, Host, the map, the advanced options, a
 # line of the chat, Begin. Blue: the same up to TCP/IP, then the game by the list and Join (or with
 # --search by its address: Search, then Join), its town, a line. Begin: the loading screen with the
@@ -13,7 +13,8 @@
 #
 # --slow puts a slow wire between the clients and the server (SLOW_BYTES a second up and down,
 # "3000 60000"): the stills then show the file's share and a guest's view on its way. The maps offered are
-# the three of MAPS below, so that the list is short and the same everywhere.
+# the three of MAPS below, so that the list is short and the same everywhere. A first Begin is
+# refused: the host's file is another map's by then (the server's `OtherMap`), the setup goes on.
 #
 # Needs the installation's files (`original-data/install`, or INSTALL=<dir>), xdotool, Xvfb and
 # ImageMagick; builds `h3-server` (the root's workspace) and `h3-client` (the clients'; PROFILE=
@@ -30,7 +31,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../../.." && pwd)
 install=${INSTALL:-$root/original-data/install}
-commands=${COMMANDS:-$root/clients/map/games/begin.online.window.txt}
+commands=${COMMANDS:-$root/clients/map/games/begin.online.windows.txt}
 port=${PORT:-7984}
 seconds=${SECONDS_RUN:-600}
 profile=${PROFILE:-debug}
@@ -66,6 +67,7 @@ for map in "${MAPS[@]}"; do ln -s "$(realpath "$install/Maps/$map")" "$work/inst
 cat > "$work/server.toml" <<EOF
 [server]
 bind = "127.0.0.1:$port"
+addresses = ["ws://127.0.0.1:$((port + 100))"]  # the slow wire's (--slow)
 data = "$work/data"
 anonymous = true
 
@@ -111,7 +113,7 @@ done
 declare -A display=([red]=$red_display [blue]=$blue_display)
 for seat in red blue; do
     mkdir -p "$work/$seat"
-    printf '[battle]\nmusic = 0\neffects = 0\n' > "$work/$seat/settings.toml"
+    printf '[battle]\nmusic_volume = 0\nsound_volume = 0\n' > "$work/$seat/settings.toml"
     known=(--server "$address")
     [ "$seat $way" != "blue search" ] || known=()
     (cd "$work/$seat" && DISPLAY=${display[$seat]} exec "$client" shell --window --no-intro \
@@ -123,8 +125,14 @@ done
 
 failed=0
 fail() { echo "$1" >&2; failed=1; }
+# Both windows as they stand at a failing line.
+stills() {
+    for seat in red blue; do
+        DISPLAY=${display[$seat]} import -window root "$work/shots/failed-$seat.png" || true
+    done
+}
 # The command file's lines in turn: `<seat> <command>`, `<seat>@<way> <command>` for one way alone,
-# {address} the server's.
+# {address} the server's; `files swap` and `files back` for the refused Begin.
 drive() {
     local line seat rest number=0
     while IFS= read -r line <&3; do
@@ -133,13 +141,23 @@ drive() {
         [ -n "${line// /}" ] || continue
         read -r seat rest <<< "$line"
         case $seat in
+            # The host's selected map's file another map's from now on (the server then refuses
+            # its Begin), and its own again.
+            files)
+                case $rest in
+                    swap) map=${MAPS[2]} ;;
+                    back) map=${MAPS[0]} ;;
+                esac
+                ln -sfn "$(realpath "$install/Maps/$map")" "$work/install/Maps/${MAPS[0]}"
+                continue
+                ;;
             *@*) [ "${seat#*@}" = "$way" ] || continue; seat=${seat%@*} ;;
         esac
         rest=${rest//\{address\}/$address}
         # shellcheck disable=SC2086 # a command and its words
         H3PLAY_DISPLAY=${display[$seat]} H3PLAY_TITLE="h3-client shell" \
             python3 "$root/clients/capture/h3play.py" do $rest --out "$work/shots" \
-            || { fail "line $number: $seat $rest"; return; }
+            || { fail "line $number: $seat $rest"; stills; return; }
     done 3< "$commands"
 }
 drive
