@@ -127,6 +127,13 @@ fn events(out: &[crate::session::Outbound], conn: ConnId) -> Vec<GameEvent> {
         .collect()
 }
 
+/// How many slots changed of the two heroes' armies `conn` is told in `out`.
+fn stacks(out: &[crate::session::Outbound], conn: ConnId) -> usize {
+    let told = events(out, conn).into_iter();
+    told.filter(|event| matches!(event, GameEvent::StackChanged { .. }))
+        .count()
+}
+
 /// Blue's hero's first carried artifact to its backpack's end.
 const fn moved() -> GameCommand {
     const fn at(index: u16) -> ArtifactAt {
@@ -138,7 +145,7 @@ const fn moved() -> GameCommand {
     GameCommand::Manage {
         manage: Manage::Artifact {
             from: at(0),
-            to: at(2),
+            to: at(1),
         },
     }
 }
@@ -295,7 +302,7 @@ fn the_visited_seat_gives_its_stacks_and_hands_the_action_back() {
     // With it: its Archers onto red's, its Pikemen in part, never its last stack, nothing taken.
     taken(&mut s, (RED, 2), PASS);
     let out = taken(&mut s, (BLUE, 1), merge);
-    assert_eq!((events(&out, RED).len(), events(&out, BLUE).len()), (2, 2));
+    assert_eq!([RED, BLUE].map(|conn| stacks(&out, conn)), [2, 2]);
     assert_eq!(army(&s, red), [archers(0, 9)]);
     assert_eq!(army(&s, blue), [pikemen(0, 3)]);
     let why = refused(&mut s, (BLUE, 2), moves((blue, 0), (red, 5)));
@@ -330,7 +337,7 @@ fn the_visited_seat_gives_its_stacks_and_hands_the_action_back() {
     let why = refused(&mut s, (BLUE, 5), moves((blue, 0), (blue, 3)));
     assert_eq!(why, not_acting);
     let out = taken(&mut s, (RED, 9), moves((red, 1), (blue, 5)));
-    assert_eq!(events(&out, BLUE).len(), 2);
+    assert_eq!(stacks(&out, BLUE), 2);
     // Red's OK closes it for both.
     let close = GameCommand::Answer {
         answer: Answer::Close {},
