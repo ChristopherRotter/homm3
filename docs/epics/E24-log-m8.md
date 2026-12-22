@@ -1672,6 +1672,36 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   (no client file changed; CI's Clients).
 - **Next:** T7b3 (the headless client).
 
+### M8 T7b3 — the client's setup link and the headless client (2026-12-22)
+
+- **The start:** `master` b86ddf6 (#1758, T7b2b, merged). Built by one of several builders in
+  parallel (the user's instruction of the day); the link's API first, for T7c to T7e, then taken to
+  protocol v152 (the review's fixes of the setup phase, branch `map-client/e24-m8-t9-setup`, merged
+  in), then the headless ways, the tests and the runner.
+- **Built** (design-m8 §8.45): `h3_map_client::setup` (`Link`, `Event`, `Request`, `Lobby`, `Stage`;
+  `setup::ask`, the pace and the answers; `setup::convert`, the rows' conversions and the pieces;
+  `setup::headless`, `connect --host` and `--join`); `remote::Greeting` and `Remote::begun`, taken out
+  of the dial and `Remote::join`; `net::Connection::sent`; `scenario::Entry::levels`; `connect`'s
+  `Game::Setup`, a script's lines filtered by the seat's player once it is known. `cross-lane` server,
+  no behaviour changed: `h3_server::shipped::summary_hash` and `SUMMARIES`, `original_data`'s check of
+  them and `--print-summaries`, `crates/h3-server/shipped-summaries.txt`.
+- **Found:** an upload the server ends leaves pieces under way, each answered `NoUpload`: the link
+  took the first for the next Begin's refusal and dropped its file (now ignored). A timed game's
+  records hold `GameClock` frames, so they are never `h3-server record`'s.
+- **Tests:** the loopback host has games in setup now (`remote::tests::setups`: the server's own core
+  `h3_protocol::setup::Setup`, its lobby and Begin written as `h3-server`'s, a message rate when
+  asked): the whole way to two seats, every request's refusal told with its request, the leavings
+  and the host passed on, a state and a line before `UploadReady` (the review's R7-2), a long list
+  at the server's rate, a list and a selection refused in their middle, the lobby's time over, the
+  keep-alive, a silent server; two headless seats by flags to day 3 with a drop and re-join; the
+  flags; the conversions and pieces; the 159 shipped maps' summaries (with the original data).
+- **The runner** `clients/map/games/setup.online.sh` (§8.45): run four times on the real server, each
+  time both records `h3-server record`'s; with a town the map does not give (`TOWN=castle`) it
+  fails as it should.
+- **Checks:** the gates below ran on the committed files (filled in once they end).
+- **Left:** §8.45's "Left". No question and no stub.
+- **Next:** T7c, T7d and T7e on the link.
+
 ### M8 T7c — the shell's stage 2 against the server (2026-12-22)
 
 - **The start:** `master` b86ddf6 (T7b2b, merged), one of several builders in parallel; T7b3's link

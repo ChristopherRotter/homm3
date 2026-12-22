@@ -3844,3 +3844,128 @@ drawn town sequences exact with the same digests.
   `university`'s `top`.
 - **Sounds:** as §7.65: Build's and Cancel's presses (`Over::sounds`: the dialog's message box's),
   the University's (`University::sounds`), the ship's show's `buildtwn` (the model's `started`).
+
+### 7.69 The town's Tavern read (M7 T6e2, 2026-12-21)
+
+T6e2 taken whole by the user with `MCL-STUB-208` (2026-12-21): M6's tavern dialog (design-m6
+§6.34 to §6.36: `h3_ui::tavern`, `h3_map_view::tavern`, `tavern_play::Tavern` and the guild's
+window over it) over the town screen. Read: `town_screen_proc`'s building 5 case (0x5D3696,
+`town_tavern_case`) and building 22's Castle case (0x5D3B5A), `town_tavern_click` 0x5D82B0 whole,
+`tavern_dialog`'s and `tavern_dialog_hint`'s tests of the turn again.
+
+- **The opening:** a left press on the Tavern (5, every faction's) or on a Castle's Brotherhood of
+  the Sword (22, the sub-switch's faction 0; it stands over the Tavern and wins the click map);
+  the right flag the description as every case. No owner, hero or turn test. `tavern_from_map`
+  cleared, the dialog at (202, 48) as the map's; Recruit disabled while the town has a visitor
+  (TvrnInfo's third hint).
+- **Cancel:** `town_tavern_click` returns at once; the case's `town_screen_refresh` (the view
+  drawn again: a counters' step) and 0x5D4217 (no click's end: the hover where the mouse moved
+  after a click, the steps overdue at once).
+- **Recruit** (`town_tavern_click` 0x5D82FA to 0x5D846C): `town_tavern_hire` for the viewing player
+  (the hero placed as the visitor, the guild's spells), `town_screen_refresh` (the view drawn
+  again and shown: the resource bar's price at once), `screen_save_rect` of the lower bar (241,
+  483, 494 × 64), the visitor's bar made again, `buildtwn.82M` (0x5D83D1), the dialog drawn unseen,
+  both bars drawn, `screen_dissolve` of the bar's rectangle with −1 (eight steps of 33 ms),
+  `wait_for_sample` (none in the captures: their effects are silent), `town_visit_buildings` for
+  the hired hero (its visit's boxes), then the case's refresh and 0x5D4217 as Cancel's.
+- **The Thieves' Guild** over the dialog as on the map (design-m6 §6.36): the viewer's tavern count.
+- **Another player's turn** (design-m8 §8.25's row, read again): no rumour (0x5D7F7F); Recruit
+  disabled, not hidden (0x5D824A: its vtable +0x24 with 0; M6's `h3_ui::tavern` hid it, a path
+  the map never reached; changed); its hint not written at all (0x5D79D9: the status line the
+  shared message buffer's last text; §8.25 had read the offer's name and class, corrected there):
+  **ours an empty line** (**MCL-Q313** answered (c) by the user, 2026-12-22: `h3_ui::tavern`'s
+  `hint`). The guild as on the own turn.
+- **Sounds:** the dialog's Recruit, Thieves' Guild and Cancel presses and the guild window's Exit
+  (`button.wav` through `h3_ui::press`, the ledger's `button_press` row: `Tavern::sounds`); the
+  hire's `buildtwn.82M` (the ledger's 0x5D83D1, built now); no other site (`exe.py sounds`: none in
+  the cases nor in `town_tavern_click` but 0x5D83D1).
+
+### 7.70 The town's Tavern recorded (M7 T6e2, 2026-12-21)
+
+Two situations (`castle-tavern`: a Castle with the Tavern, no hero in it, 20 000 gold;
+`castle-tavern-visitor`: the same with the Brotherhood over the Tavern and Red's hero on the
+entrance; every army given by the map, so the engine's draws do not move) and two sequences,
+each recorded twice `ok`. The harness writes the engine's two offers and its rumour into the
+original's game at the staging (a sequence's `tavern = true`: `town_tavern_offers`, ours'
+`h3-map-view tavern <situation> --offers`; the offers into Red's tavern and their heroes'
+records, the rumour's RandTvrn row into game +0x4E419); the tavern's and the guild's items are
+kept with the services' labels; `every` covers the clip (its frames change the screen with nothing
+in memory) and the hire's dissolve. `setup.sh` ran with `H3_VIDEOS` naming `tavern-videos.vid`
+too (the clip in the run's `VIDEO.VID`).
+
+- **`tavern-hire`** (`castle-tavern`, `every = [[400, 2200]]`): the Tavern's click at 400 (`top
+  tavern`, the clip's frames from 533, every 66 or 67 ms, the town's deadline kept), Recruit's
+  hover; a right press on the first offer at 700 (`top hero`: its view-only screen, **the cursor
+  hidden** until the release at 900, the clip paused and its next frame at 966); the second offer
+  at 1 000; the Thieves' Guild at 1 200 (`top thieves`, level 1) and its Exit at 1 500 (the dialog
+  drawn again whole, the clip resumed); Recruit at 1 700: `top town`, the view's counters one step
+  on, the resource bar's 17 500 gold at once, the lower bar's dissolve 1 733 to 1 931, the new bar
+  with the hero at 1 964 with the hover (GENRLTXT 508) and the overdue steps (`due 2114`).
+- **`tavern-visitor`** (`castle-tavern-visitor`): the Brotherhood's click at 400, Recruit disabled
+  (state 14), its hover TvrnInfo's third hint, Cancel's click at 800: `top town`, three counters'
+  steps (the refresh and two overdue), the hover where the click was, `due 950`.
+- **Sounds:** as §7.69 (the captures keep the volume 0).
+
+### 7.71 The town's Tavern drawn and in play (M7 T6e2, 2026-12-21)
+
+Both exact (37 and 15 screens), their digests in `timelines/drawn.txt`; the other 72 drawn town
+sequences exact and the same. `town_play::Hosted` hosts the dialog in place of
+`Notice::TownWindow` (`MCL-STUB-7` narrowed).
+
+- **The model** (`town::sequence`): a left click on 5 or a Castle's 22 asks `Ask::Tavern`, a
+  host's window (`Window::Tavern`, top `tavern`) with the town's procedure held and its deadline
+  kept (`open_service`); what shows over it the host's (`Screen::window_top`: `hero`, `thieves`,
+  the guild's held boxes). Its close: the town again, the view drawn again (the case's refresh),
+  the hover after a click, the steps due; after a hire `Screen::hire_show`: the facts after it
+  taken, the view drawn again, `buildtwn` started, the panel the facts after it from the first of
+  eight 33 ms steps (`Screen::taken`), `Display::Blend` over the lower bar (241, 483 to 735,
+  547), at its end the hired hero's visit's steps (`build_visit`'s, *provisional*: not recorded),
+  then the refresh, the hover and the steps due.
+- **The dialog** (`tavern_play::Tavern`, M6's): `Place::Town { visitor, waiting }` (no decision;
+  the visitor's refusal; on another player's turn no rumour asked and Recruit disabled), Recruit
+  closing it with its slot (`Tavern::hired`) and Cancel with nothing sent, `Tavern::top` for the
+  model; its session lent through `tavern_play::Answers` (play's session, the replay's engine
+  game: its rumour and guild by the engine's queries) and the guild's through
+  `thieves_play::Reads`. The cursor hides over an offer's held hero screen (recorded; M6's arrow
+  before, the map's too now).
+- **The hosts:** play's `town_play` lays it out at the click (`tavern_open`, the town's visitor
+  from the view), gives it the window's inputs and passes (`tavern_input`: its rumour and guild
+  asked again, its clip's frames, `Dialog::due` its next frame), draws it over the town, at its
+  close sends `TownCommand::Hire` through the session (`hire_hero`: the facts after it given to
+  the model and the panel's from the dissolve's first step, the hire's events' visit by
+  `levels::visiting`); the hired hero reaches the map at the close as the screen's heroes come
+  out (`engine::town_after`). The replay (`town_frames`) the same on its engine game (the price
+  on the resource bar at the close).
+- **The play game** (release build): `town-tavern.window.txt` on `castle-tavern` (the dialog, an
+  offer held, the second selected, the guild and its Exit, Recruit: the hero into the lower bar,
+  17 500 gold; the map with the hired hero on the town's entrance, selected): read back 41 of 41
+  frames exact, afresh 50 of 50, headless 42 of 42.
+- **Tests:** `play::tests::play_s_town_screen_hosts_the_tavern` (installation-gated: the rumour,
+  the held screen hiding the cursor, the guild's Exit, the hire's `Hire` and `buildtwn`, 2 500
+  gold and a hero more; on another player's turn no rumour, Recruit refused, Cancel sending
+  nothing); the model's `the_tavern_and_a_castle_s_brotherhood_*`, `the_tavern_s_dialog_holds_*`,
+  `a_tavern_s_hire_dissolves_*`, `a_hired_hero_s_visit_*`; `h3_ui::tavern`'s
+  `recruit_refused_and_not_a_humans_disabled`; the tavern command's `--offers`.
+- **Sounds:** as §7.69: the dialog's and the guild's presses (`Tavern::sounds` through
+  `Hosted::hear`), the hire's `buildtwn` (the model's `started`).
+
+### 7.72 The Magic University on another player's turn (M7 T6e2, `MCL-STUB-208` lifted, 2026-12-21)
+
+The original opens the Conflux's University with no test of the turn (design-m8 §8.25; its
+trades the current player's), answered by the user as MCL-Q103 (a): the window opens, its
+changing controls disabled. Not recordable under Wine (no network game: TRAPS, Wine's
+DirectPlay); checked by the unit and play tests instead.
+
+- **Built:** `h3_map_view::university::waiting` lays the dialog out from the view with no engine's
+  decision (a server refuses `TownCommand::University` off the player's turn): the town part's
+  four schools and price (`h3_towns::check_university`'s parameters; a school the scenario bans not
+  left out, *provisional*), each slot's state for the student by the engine's
+  `h3_heroes::university_slot` on the view's facts of the hero; `open_visit` with no gold, so Buy
+  stays disabled on every purchase's page; `university_play::University::open_waiting`, whose OK
+  closes it with nothing sent. `town_play::Hosted::university_open` opens it so (the marker and the
+  stub's block gone).
+- **Tests:** `tests/university.rs`'s `on_another_players_turn_a_town_s_university_lays_out_from_the_view`
+  (the schools, the price, a known school's slot, none without the student's facts); play's
+  `play_s_town_screen_hosts_the_shipyard_and_the_university` (Blue's turn: the dialog opened,
+  Water's page with Buy disabled, OK closing it, no command).
+- **Sounds:** the University's own (§7.65); nothing more.

@@ -168,6 +168,9 @@ commands:
           terrain:<handle>) else the engine's. The engine's offers and rumour first; each shot
           alone on a black screen in <dir>/ours-<ms>.png, the original's profile, its boxes,
           status line (held and shown), clip frame and selection printed; an answer printed.
+  tavern <situation.toml> --offers [--install <dir>] [--map <dir>] [--packs <dir>]
+          prints the engine's offers and rumour of the situation's map begun (E24 M7 T6e2), no
+          step and no dialog: a town sequence's `tavern` writes them into the original's game.
   hero <situation.toml> --out <png> [--hero <k>] [--input <input>]... [--shown <group>,<frame>]
        [--pointer <x>,<y>] [--install <dir>] [--map <dir>] [--packs <dir>]
           draws the map's hero screen (E24 M6 T3b1) of Red's hero <k> (default 0) of the
@@ -310,8 +313,11 @@ commands:
           Auto Combat), `#` a comment; a line for each. --records writes each human's record at
           the end (`<stem>.player-<k>.jsonl`, for `record`), --replay the game's adventure replay
           (for `h3 adventure verify` and `h3-server record`).
-  connect <ws://…|wss://…> (--upload <map.h3m> --rules <id> | --offer <id> | --game <id>)
-          --player <index> [--computer <index>]… [--token <t>] [--name <display>]
+  connect <ws://…|wss://…> ((--upload <map.h3m> --rules <id> | --offer <id> | --game <id>)
+          --player <index> [--computer <index>]… [--token <t>]
+          | (--host <name> --map <map.h3m> [--rules <id>] [--colour <c>] [--difficulty <d>]
+          [--duration <minutes>|unlimited] [--begin-when <n>] | --join <id|name>)
+          [--town <t>] [--hero <type>] [--bonus <b>] [--say <line>]…) [--name <display>]
           [--pins <file>] [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>]
           [--record <file>] [--window [--install <dir>] [--map <dir>] [--keys <file>]
           [--scale <n>] [--mute] [--bugs fixed|original] [--check <s> | --measure <s>]
@@ -340,6 +346,15 @@ commands:
           the seat, the view living on. An unattended run's battles are played by hand too (the
           window's mouse and keys), unless --pressed (E24 M8 T6a): then the battle client's
           presser plays the seat's turns and closes the result, as play's.
+          Through a game in setup (E24 M8 T7b3), the original's network scenario screen by flags:
+          --host opens one named <name> with the map file --map under --rules (default the
+          server's first), takes --colour (red to pink or 0 to 7; default the server's), sets
+          --difficulty (easy to impossible or 0 to 4) and --duration (a turn's minutes), and
+          begins once --begin-when slots hold a colour (default 2); --join waits for the setup of
+          that id or name and joins it. Both set their own --town (castle to conflux, 0 to 8 or
+          random), --hero (a hero type's number, or random) and --bonus (random, artifact, gold,
+          resource) and say each --say to the others. A line for each arrival, leaving, choice,
+          line and refusal; the begun game's seat then plays on as above.
 ";
 
 fn main() -> ExitCode {
