@@ -219,7 +219,7 @@ fn told() -> CastSeen {
         }],
         sighted: Sighted {
             gone: vec![0],
-            owners: vec![(1, 1)],
+            owners: vec![(1, Some(1))],
             heroes: vec![SeenHero {
                 hero,
                 id: 77,
