@@ -383,3 +383,55 @@ template), release build, one thread.
 | L, 2 | 15 | 380 | 457 | 51 |
 | XL, 1 | 15 | 515 | 593 | 60 |
 | XL, 2 | 15 | 689 | 854 | 97 |
+
+## 6. The objective generator against it (increment 3's close, 2026-12-22)
+
+```bash
+cargo run --release -p h3-pack-rmg --example objective -- --players 2 --seeds 8 \
+    --baseline docs/rules/surveys/E30-baseline.md                                       # the cases of sections 2 and 3
+cargo run --release -p h3-pack-rmg --example objective -- --seeds 6 --every 8 --whole   # an eighth of section 4's, whole maps
+benches/rmg/budget.sh                                                                   # the instructions
+```
+
+The preset `sod:default`, one try, at 89296c3ef. Of each case the original → ours, in per cent. The cost is the
+preset's weighted mean, so the original has one here too; with the equal starts (new since increment 2) it is
+15.8 where it was 15.2.
+
+| group | maps | cost | without the sea | teleports | size | worst size | spread | levels | no zone | sea | starts |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **all** | 4736 | 15.8 → 3.3 | 14.0 → 3.1 | 11.5 → 1.6 | 21.6 → 1.6 | 44.8 → 4.2 | 18.2 → 14.7 | 34.2 → 15.1 | 10.1 → 4.9 | 53.3 → 6.6 | 24.1 → 5.7 |
+| S, 1 | 504 | 15.0 → 2.9 | 12.9 → 2.9 | 14.4 → 2.4 | 20.0 → 2.6 | 40.7 → 5.2 | 22.0 → 16.2 | – → – | 0.8 → 0.0 | 61.4 → 5.2 | 18.2 → 3.7 |
+| S, 2 | 616 | 15.6 → 4.6 | 13.3 → 4.6 | 5.9 → 0.7 | 18.7 → 1.0 | 39.7 → 2.9 | 22.6 → 17.6 | 42.0 → 24.6 | 4.6 → 7.7 | 70.2 → 6.3 | 27.0 → 11.2 |
+| M, 1 | 784 | 15.1 → 2.1 | 13.3 → 2.1 | 11.9 → 1.4 | 22.7 → 1.6 | 46.5 → 3.5 | 20.4 → 13.4 | – → – | 2.9 → 0.0 | 54.9 → 4.1 | 21.5 → 3.2 |
+| M, 2 | 872 | 15.6 → 3.8 | 14.0 → 3.7 | 8.0 → 0.4 | 17.2 → 0.8 | 39.0 → 2.9 | 16.5 → 14.8 | 34.6 → 13.3 | 26.1 → 13.2 | 51.9 → 6.9 | 26.0 → 7.7 |
+| L, 1 | 648 | 15.1 → 2.6 | 13.6 → 2.5 | 14.8 → 2.7 | 22.6 → 1.8 | 44.9 → 4.1 | 15.8 → 13.1 | – → – | 3.2 → 0.0 | 44.1 → 5.4 | 21.6 → 3.4 |
+| L, 2 | 440 | 17.7 → 3.9 | 16.0 → 3.7 | 11.4 → 1.4 | 25.3 → 1.3 | 52.5 → 5.6 | 16.3 → 15.9 | 25.8 → 9.4 | 20.6 → 9.2 | 53.1 → 9.8 | 28.4 → 6.7 |
+| XL, 1 | 552 | 15.3 → 2.8 | 13.8 → 2.5 | 15.7 → 2.4 | 22.9 → 2.3 | 45.4 → 5.5 | 14.2 → 11.9 | – → – | 2.9 → 0.0 | 42.3 → 7.9 | 21.7 → 3.2 |
+| XL, 2 | 320 | 19.4 → 4.0 | 17.9 → 3.7 | 12.3 → 1.8 | 29.4 → 1.4 | 61.5 → 5.8 | 17.4 → 16.0 | 29.4 → 9.2 | 20.4 → 8.6 | 51.7 → 9.5 | 32.1 → 6.5 |
+| none, 1 | 760 | 15.2 → 1.9 | 15.2 → 1.9 | 12.2 → 1.5 | 28.5 → 0.1 | 57.0 → 0.4 | 24.6 → 17.7 | – → – | 0.6 → 0.0 | – → – | 24.3 → 2.4 |
+| none, 2 | 744 | 16.5 → 2.9 | 16.5 → 2.9 | 7.9 → 0.5 | 24.4 → 0.1 | 52.4 → 0.4 | 22.2 → 19.0 | 43.8 → 10.2 | 15.4 → 4.7 | – → – | 32.4 → 6.6 |
+| normal, 1 | 760 | 18.5 → 2.0 | 14.3 → 1.9 | 14.1 → 1.6 | 24.4 → 0.2 | 49.5 → 0.4 | 19.6 → 17.3 | – → – | 3.0 → 0.0 | 78.2 → 2.5 | 21.2 → 2.9 |
+| normal, 2 | 744 | 18.1 → 3.7 | 14.0 → 3.7 | 8.2 → 0.7 | 21.6 → 0.2 | 46.7 → 0.5 | 19.1 → 17.8 | 25.0 → 15.6 | 16.2 → 10.5 | 79.7 → 4.0 | 24.9 → 8.0 |
+| islands, 1 | 968 | 12.3 → 3.6 | 11.2 → 3.2 | 15.3 → 3.2 | 15.4 → 5.0 | 31.2 → 10.7 | 11.9 → 7.4 | – → – | 3.8 → 0.0 | 28.2 → 8.0 | 18.0 → 4.5 |
+| islands, 2 | 760 | 15.1 → 5.6 | 13.8 → 5.2 | 10.0 → 1.4 | 16.9 → 2.9 | 36.3 → 10.5 | 13.7 → 11.1 | 33.8 → 19.3 | 23.3 → 15.4 | 34.5 → 11.3 | 25.6 → 10.2 |
+| all counts | 481 | 16.9 → 3.5 | 15.1 → 3.4 | 12.0 → 1.6 | 22.7 → 1.6 | 46.8 → 4.3 | 18.7 → 15.3 | 35.1 → 12.6 | 9.9 → 4.7 | 54.0 → 6.6 | 33.3 → 9.3 |
+
+- **Which cost compares.** *Without the sea* does. *Cost* does not: with normal water the original's sea is
+  measured against 20 % of level 0, ours against what the map was meant to have, 45 % or none. A third count is
+  the hardest on ours: the original's sea against the nearer of the two, map by map, though nobody asked that
+  of it. By it the original costs 14.4 (sea 20.8) for our 3.3 (sea 6.6).
+- **By any of the three the cost is under the original's on all 48 templates**; with all counts on all 53. The
+  dearest of ours are 8SM0c (5.9 for 19.6, both without the sea), Dragons (5.8 for 17.8), 6LM10 twice (5.5 for 24.0,
+  5.0 for 22.4) and 2SM2c (5.1 for 13.5).
+- **Over all every weighted objective is nearer its aim.** By size and by water one is not: `no_zone` on S with
+  two levels (4.6 → 7.7; with all counts also the spread on XL with two levels, 15.7 → 16.1 on 37 maps). On
+  single templates without islands the spread is farther on five (most on Dragons, 20.7 → 28.6, and 6LM10#1,
+  23.0 → 30.8) and `no_zone` on eight (most on 8MM0e, 0.2 → 9.3, and 8MM0b, 0.6 → 5.7).
+- **Without a weight:** the shipyards 16.8 → 20.2, `apart` 9.2 → 0.8, `ungated` 6.5 → 0.2, `pieces` 0.1 → 0.0.
+- **The sea with normal water:** 824 maps meant dry, all with under 1 % water; 680 meant to have a sea, all with
+  over 30 %, 42 % on average. The original: 54 % of its maps under 1 %, 38 % over 30 %.
+- **Refused:** none of ours. The original's one of section 0 (Ready or Not, M, one level, no water, seed
+  1465773362), and among the whole maps two at step 15 (the rivers, `Outside`). Three cases end for both before a
+  layout (2SM2i(2), section 0). Whole maps have 7.4 towns, 30.3 mines and 2 064 objects for 7.3, 30.0 and 1 881.
+
+BUDGET
