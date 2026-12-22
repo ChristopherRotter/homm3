@@ -898,8 +898,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Flag: `quirk.adventure.stopped_flight_unguarded` (`STOPPED_FLIGHT_UNGUARDED`, `QuirkFlag(82)`; registered by F5's `shared/f5-stop-flag`, read by a stopped walk's end from F5)
 - Defaults: on in `faithful` (not attacked), off in `strict-fixed` (attacked at the stop)
 - Regression test: F5's stop tests (`crates/h3-game`), both ways; `FlyTo`'s (E12 T39), both ways: `crates/h3-adventure/src/state/tests/flight.rs`, `a_flight_stopped_beside_a_monster_is_attacked_only_with_the_flag_off`; `crates/h3-game/src/computer/walk/tests.rs`, `a_flyer_s_walk_goes_on_past_the_tiles_a_monster_guards` and `a_flight_with_its_stop_is_any_player_s_never_listed_and_leaves_what_the_walk_s_stop_leaves`
-- Decided by / date: the user 2026-12-06 (F5's checkpoint, ADV-Q69; A-67)
-- With it (A-75; E12 decision 83, ADV-Q76, 2026-12-21; design note `E12-design.md` §56): the original's computer meets the same guard test when its flying hero stops on a guarded tile to plan again (`ai_hero_step` 0x42FC50 asks 0x480090 as a human's walk does: no seat tested) and flies on unattacked, unless the step left it 0 points (0x481198). `AdventureCommand::FlyTo` (ADV-MOV-016, E12 T39) says such a stop in one command, any player's: under this flag no guard attacks at it while points are left; with the flag off, or with none left, the guard attacks. Tests: E12 T39's, both ways.
+- Decided by / date: the user 2026-12-06 (F5's checkpoint, ADV-Q69; A-67); the computer's half (A-75) the user 2026-12-21 (E12 decision 83, ADV-Q76), built by E12 T39 (ADV-Q78)
 
 ### ADV-QUIRK-73 — The Kingdom Overview dismisses a visitor's last stack
 - Class: exploit-fix (no flag: a hero with no army breaks the engine's invariant that every hero on the map holds a stack; fixed in every profile; E12 decision 30, the town lane's candidate T-33)
@@ -1137,7 +1136,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 
 ### ADV-QUIRK-91 — A computer's flyer that cannot pay a step stays over water or an obstacle
 - Class: exploit-fix (no flag: a hero standing where no hero may stop breaks the state every other rule is built on; fixed in every profile; the user, 2026-12-21, E12 decision 84, ADV-Q76, as recommended; A-76)
-- Context / rules affected: adventure, ADV-MOV-005 and -006 (the diagonal's window, the drop to 0), ADV-MOV-009 (where a flight may end); the policy's walk (CPU-WLK-003, `AI-STUB-24`'s third part)
+- Context / rules affected: adventure, ADV-MOV-005 and -006 (the diagonal's window, the drop to 0), ADV-MOV-009 (where a flight may end); the policy's walk (CPU-WLK-003)
 - Original behavior: the search prices a flight ahead and each step prices itself live; where the two differ and the hero cannot pay the step, its points go to 0 and it stays on the tile it is over (0x480864), water or an object's blocked tile; the walk's last step may fall there too (0x4302D4). It may leave on a later day onto land (`hero_step_allowed` 0x481DF3, the search 0x4B286D); only out at sea with its Fly run out it is stuck.
 - Intended/expected behavior: a hero on the map stands on a stop: the flight is priced before it starts and, when a step is not paid, is not made: the points 0, the hero on its last place (as built, E31 T5f3).
 - Impact: small: 5 flights in 160 games; the hero loses the same day's points either way.
@@ -1145,7 +1144,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Sources: code reading (E31 T5f3, read again by E12 T36a; design note `E12-design.md` §54, §57).
 - Flag: none (fixed in every profile)
 - Defaults: faithful = fixed, strict-fixed = fixed
-- Regression test: E12 T39's (a computer's flight with a step it cannot pay: the hero on its last stop, its points 0, in both profiles)
+- Regression test: `crates/h3-game/src/computer/walk/tests.rs`, `no_hero_is_ever_left_in_mid_flight` (E12 T39: a flight with a step the hero cannot pay not made, its points 0, for every count of points, a computer's seat and a human's, with `ADV-QUIRK-72` on and off)
 - Decided by / date: the user 2026-12-21 (E12 decision 84, ADV-Q76)
 
 ### ADV-QUIRK-92 — The original computer's slips in the map's rules
