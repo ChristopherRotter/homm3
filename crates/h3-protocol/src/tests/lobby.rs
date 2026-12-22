@@ -565,7 +565,7 @@ fn a_game_in_setup_begun_is_listed_as_a_whole_game() {
 #[test]
 fn an_ended_game_may_stay_within_the_limits_the_oldest_first() {
     let mut lobby = lobby(3, 2);
-    let mut create = |lobby: &mut Lobby<u8>, origin| {
+    let create = |lobby: &mut Lobby<u8>, origin| {
         let (game, _) = lobby.create_map(origin, ("duel", 0, &[]), false).unwrap();
         lobby.update_map(game, (Phase::Over, vec![], false));
         game
