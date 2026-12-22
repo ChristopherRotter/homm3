@@ -4253,7 +4253,7 @@ pub(crate) mod tests {
         // E24 M6 T5f2: the door's dialog on the engine's targets, no fact until its target.
         let played = (chosen, targets);
         let closed = crate::cast_play::closed(&mut viewed, 0, (300, hero), played, &[]).unwrap();
-        let door = closed.cast.unwrap();
+        let door = closed.cast;
         assert!(door.targets.as_ref().is_some_and(|t| !t.is_empty()) && !door.answered);
         assert_eq!((door.spell, door.told, door.to), (8, None, None));
         // E24 M6 T5f1 (design-m6 §6.29): what the close plays through the session; since T5f2 a
@@ -4261,44 +4261,48 @@ pub(crate) mod tests {
         let none = h3_map_view::live::Cast::closed(300);
         let played = (chosen, None);
         let closed = crate::cast_play::closed(&mut viewed, 0, (300, hero), played, &[]).unwrap();
-        assert_eq!(closed.cast.as_ref(), Some(&none));
+        assert_eq!(closed.cast, none);
         assert_eq!(closed.lines, ["spell 8: no targets came"]);
         let closed = crate::cast_play::closed(&mut viewed, 0, (300, hero), (None, None), &[]);
-        assert_eq!(
-            closed.map(|c| (c.cast, c.lines)),
-            Ok((Some(none), Vec::new()))
-        );
-        // View Earth: play's notice (MCL-STUB-109), nothing sent; Town Portal from Advanced
-        // without its targets and a spell past the original's: the close with none.
-        let closed =
-            crate::cast_play::closed(&mut viewed, 0, (400, hero), (Some((3, 0)), None), &[]);
-        assert!(closed.unwrap().cast.is_none());
+        assert_eq!(closed.map(|c| (c.cast, c.lines)), Ok((none, Vec::new())));
+        // Town Portal from Advanced without its targets and a spell past the original's: the close
+        // with none.
         for chosen in [(9, 2), (300, 0)] {
             let closed =
                 crate::cast_play::closed(&mut viewed, 0, (400, hero), (Some(chosen), None), &[]);
-            assert_eq!(
-                closed.unwrap().cast.unwrap().spell,
-                h3_map_view::casts::CLOSED
-            );
+            assert_eq!(closed.unwrap().cast.spell, h3_map_view::casts::CLOSED);
         }
         // Summon Boat on the grass: the engine's refusal, GENRLTXT 335's box, free.
         let closed =
             crate::cast_play::closed(&mut viewed, 0, (500, hero), (Some((0, 0)), None), &[])
                 .unwrap();
-        let cast = closed.cast.unwrap();
+        let (cast, world) = (closed.cast, closed.world);
         assert_eq!(
-            (cast.told, cast.spent, cast.played),
-            (Some(335), None, true)
+            (cast.told, cast.spent, cast.played, world),
+            (Some(335), None, true, None)
         );
+        // View Earth without Earth Magic (E24 M6 T6g, design-m6 §6.47): cast, its points spent
+        // at the loop's cast, the view of the world the engine told opened over the map before it.
+        let closed =
+            crate::cast_play::closed(&mut viewed, 0, (550, hero), (Some((3, 0)), None), &[])
+                .unwrap();
+        let cast = closed.cast;
+        assert_eq!(
+            (cast.spell, cast.told, cast.spent, cast.played),
+            (3, None, Some(550), true)
+        );
+        let world = closed.world.unwrap();
+        assert_eq!((world.spell, world.mastery), (3, 0));
+        assert!(closed.lines[0].starts_with("spell 3 cast, "));
         // Visions cast: GENRLTXT 66, charged at its close; the caster's name its type's.
         let before = viewed.view().unwrap();
         let closed =
             crate::cast_play::closed(&mut viewed, 0, (600, hero), (Some((2, 0)), None), &[])
                 .unwrap();
-        let cast = closed.cast.unwrap();
+        let cast = closed.cast;
         assert_eq!(
-            (cast.spell, cast.told, cast.spent),
-            (2, Some(66), Some(600))
+            (cast.spell, cast.told, cast.spent, closed.world),
+            (2, Some(66), Some(600), None)
         );
         assert!(
             closed.lines[0].starts_with("spell 2 cast, "),
@@ -4345,10 +4349,7 @@ pub(crate) mod tests {
         );
         let played = (Some((8, 1)), targets);
         let closed = crate::cast_play::closed(&mut viewed, 0, (800, hero), played, &[]);
-        assert_eq!(
-            closed.unwrap().cast.unwrap().spell,
-            h3_map_view::casts::CLOSED
-        );
+        assert_eq!(closed.unwrap().cast.spell, h3_map_view::casts::CLOSED);
         // On another player's turn (E24 M8 T5b2c3c, design-m8 §8.28): the screen with its book
         // open; the view's next turn kept (here the hot seat's: Red's day 2 after both End Turns,
         // the view waiting as a server's would): the next pass closes both with their cancel,
@@ -4509,6 +4510,7 @@ pub(crate) mod tests {
             halls,
             waiting,
             keys: &keys,
+            videos: &[],
         };
         let at = (0, [233, 470]);
         let (chain, kit, halls) = open(&viewed);
@@ -4737,6 +4739,7 @@ pub(crate) mod tests {
             halls: &halls,
             waiting: false,
             keys: &keys,
+            videos: &[],
         };
         let s: &mut dyn window::Session = &mut viewed;
         let at = (0, [233, 470]);
@@ -4912,6 +4915,7 @@ pub(crate) mod tests {
             halls: &halls,
             waiting: false,
             keys: &keys,
+            videos: &[],
         };
         let s: &mut dyn window::Session = &mut viewed;
         let at = (0, [233, 470]);
@@ -5094,8 +5098,9 @@ pub(crate) mod tests {
         // boat stepped at the screen's ticks, Build the engine's `BuildBoat` (the ship's show,
         // then the price), the boat in the view; on another player's turn Build disabled. The
         // University's dialog of the engine's decision for the visitor: a known skill's box, Air
-        // Magic bought, OK; on another player's turn nothing opened (MCL-STUB-208). On the
-        // installation's archives (skipped without them).
+        // Magic bought, OK; on another player's turn (E24 M7 T6e2, MCL-STUB-208 lifted) laid out
+        // read-only from the view: Water's page with Buy disabled, OK closing it with nothing
+        // sent. On the installation's archives (skipped without them).
         use crate::dialogs::{Dialog, Input};
         use crate::town_play::{Chain, Facts, Fixed, Halls, Hosted, Sources};
         use crate::town_screen::Kit;
@@ -5191,6 +5196,7 @@ pub(crate) mod tests {
                 halls,
                 waiting,
                 keys: &keys,
+                videos: &[],
             };
             let at = (0, [233, 470]);
             let before = viewed.view().unwrap();
@@ -5253,7 +5259,7 @@ pub(crate) mod tests {
             }
             // On another player's turn (Blue's): the ship built stands over the Shipyard's dock
             // at the next opening (the screen's answer: a click there nothing, the original's
-            // click map); the University not opened. (Build disabled then: `shipyard::town`'s
+            // click map); the University read-only. (Build disabled then: `shipyard::town`'s
             // unit test.)
             assert_eq!(viewed.end_turn(0).unwrap(), Ended::Left);
             let (chain, kit, halls) = open(&viewed);
@@ -5270,10 +5276,194 @@ pub(crate) mod tests {
             } else {
                 click(&mut town, 500, (195, 224));
                 let lines = town.report();
-                assert!(told(&lines, "not opened"), "{lines:?}");
+                assert!(
+                    told(&lines, "the University's dialog opened on another's turn"),
+                    "{lines:?}"
+                );
+                assert!(!told(&lines, "University {"), "no command: {lines:?}");
+                town.draw(&mut pixels).unwrap();
+                // Water's page (Open for the Wizard), Buy disabled: nothing; Cancel, OK.
+                click(&mut town, 600, (418, 462));
+                click(&mut town, 700, (315, 522));
+                click(&mut town, 800, (419, 522));
+                click(&mut town, 900, (367, 534));
+                let lines = town.report();
+                assert!(!told(&lines, "Buy {"), "{lines:?}");
+                assert!(told(&lines, "on another's turn: closed"), "{lines:?}");
+                assert!(told(&lines, "the University's dialog closed"), "{lines:?}");
             }
             town.draw(&mut pixels).unwrap();
         }
+    }
+
+    /// `castle-tavern` (E24 M7 T6e2: Red's Castle Ashford with the Tavern, no hero in it, 20 000
+    /// gold).
+    const CASTLE_TAVERN: &str = include_str!("../../../map/town/situations/castle-tavern.toml");
+
+    #[test]
+    fn play_s_town_screen_hosts_the_tavern() {
+        // E24 M7 T6e2 (design-m7 §7.71): the town's Tavern's dialog over the town screen with the
+        // engine's rumour and offers, an offer's held hero screen (the cursor hidden), the
+        // Thieves' Guild over it and its Exit, Recruit the town's `Hire` (2 500 gold, the hired
+        // hero the town's visitor, the hire's dissolve); on another player's turn no rumour and
+        // Recruit disabled, Cancel closing it with nothing sent. On the installation's archives
+        // (skipped without them).
+        use crate::dialogs::{Dialog, Input};
+        use crate::town_play::{Chain, Facts, Fixed, Halls, Hosted, Sources};
+        use crate::town_screen::Kit;
+        use h3_map_view::reach::TownOpened;
+        use h3_sdl::{Event, Key};
+        use window::Session as _;
+        let install = files::default_install();
+        if !install.join("Data").exists() {
+            return;
+        }
+        let dir = files::default_map();
+        let layout = files::load_layout(&dir).unwrap();
+        let map_tables = files::load_tables(&dir).unwrap();
+        let tables =
+            h3_battle_client::assets::load(&dir.join("../assets"), h3_battle_client::assets::ALL)
+                .unwrap();
+        let lods = files::read_archives(&install).unwrap();
+        let archives = files::parse_archives(&lods).unwrap();
+        let catalogue = crate::texts::catalogue(&install, &dir, &archives).unwrap();
+        let keys = h3_map_view::keys::Keys::original();
+        let town_tables = (
+            crate::town::load_table(&dir).unwrap(),
+            crate::town::load_town_layout(&dir).unwrap(),
+        );
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let templates = files::templates(&archives).unwrap();
+        let temp =
+            std::env::temp_dir().join(format!("h3-map-client-tavern-{}", std::process::id()));
+        fs::create_dir_all(&temp).unwrap();
+        let mut pixels =
+            h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+        let point = |at: (i32, i32)| Input::Event(Event::Pointer(Some(at)), None);
+        let click = |town: &mut dyn Dialog, now: u64, at: (i32, i32)| {
+            town.input(&point(at), now);
+            for down in [true, false] {
+                town.input(&Input::Event(Event::Click { down, at }, None), now);
+            }
+        };
+        let told = |lines: &[String], text: &str| lines.iter().any(|l| l.contains(text));
+        let situation = Situation::parse(CASTLE_TAVERN).unwrap();
+        let bytes = crate::situation::map_bytes(&situation, &install, &templates).unwrap();
+        let file = MapFile(temp.join("town-tavern.h3m"));
+        fs::write(&file.0, h3_map::writer::gzip(&bytes)).unwrap();
+        let (_, raw) = crate::paint::read_map(&file.0).unwrap();
+        let art = h3_map_view::art::MapArt::from_raw(&raw).unwrap();
+        let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let mut kept = Kept::default();
+        let mut viewed = red_view(&mut hot, (&file.0, &rules), &mut kept);
+        let manifest = viewed.record().unwrap().0.header.manifest;
+        let sources = Sources {
+            layout: &layout,
+            tables: &map_tables.map,
+            texts: &catalogue,
+            town: &town_tables,
+            battle: &tables,
+            map: &art,
+            rules: &rules,
+            picks: None,
+            bugs: Bugs::Original,
+            screens: &[],
+        };
+        let open = |viewed: &dyn window::Session| {
+            let view = viewed.view().unwrap();
+            let facts = Facts::of(&view, TownOpened::Listed(0), &sources, 0).unwrap();
+            let mut kit = Kit::new(
+                town_tables.clone(),
+                (&layout, &map_tables.map, &catalogue),
+                &archives,
+            )
+            .unwrap();
+            let halls = Halls::of(&facts, &rules, &mut kit).unwrap();
+            (Chain::new(facts), kit, halls)
+        };
+        let videos = crate::tavern::archives_of(&install);
+        let fixed = |halls, waiting| Fixed {
+            layout: &layout,
+            tables: &map_tables.map,
+            texts: &catalogue,
+            town: &town_tables,
+            battle: &tables,
+            map: &art,
+            manifest: &manifest,
+            picks: None,
+            bugs: Bugs::Original,
+            colour: 0,
+            halls,
+            waiting,
+            keys: &keys,
+            videos: &videos,
+        };
+        let at = (0, [233, 470]);
+        let before = viewed.view().unwrap();
+        let (chain, kit, halls) = open(&viewed);
+        let s: &mut dyn window::Session = &mut viewed;
+        let given = (s, fixed(&halls, false));
+        let mut town = Hosted::open(&chain, kit, given, at, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        // The Tavern: its dialog with the engine's rumour (asked at once of a hot seat).
+        click(&mut town, 500, (28, 293));
+        let lines = town.report();
+        assert!(told(&lines, "the tavern dialog opened"), "{lines:?}");
+        assert!(told(&lines, "Recruit enabled"), "{lines:?}");
+        town.draw(&mut pixels).unwrap();
+        assert!(town.due().is_some(), "the clip's next frame");
+        town.tick(700);
+        // The first offer's hero screen held: the cursor hidden until the release.
+        town.input(&point((303, 379)), 800);
+        town.input(&Input::Event(Event::Key(Key::RightButton), None), 800);
+        assert!(town.hides_cursor());
+        town.draw(&mut pixels).unwrap();
+        town.input(&Input::Event(Event::KeyUp(Key::RightButton), None), 900);
+        assert!(!town.hides_cursor());
+        // The Thieves' Guild over it (Red's one Tavern), its Exit.
+        click(&mut town, 1_000, (256, 491));
+        town.tick(1_010);
+        town.draw(&mut pixels).unwrap();
+        click(&mut town, 1_100, (747, 556));
+        let lines = town.report();
+        assert!(told(&lines, "Thieves' Guild closed by Exit"), "{lines:?}");
+        // Recruit: the town's hire, the dissolve of the lower bar, its sample.
+        click(&mut town, 1_200, (522, 430));
+        let lines = town.report();
+        assert!(told(&lines, "Hire {") && told(&lines, "taken"), "{lines:?}");
+        assert!(
+            told(&lines, "the tavern dialog closed after a hire"),
+            "{lines:?}"
+        );
+        assert!(town.sounds().iter().any(|s| s.contains("buildtwn")));
+        for now in [1_250, 1_400, 1_600] {
+            town.tick(now);
+            town.draw(&mut pixels).unwrap();
+        }
+        drop(town);
+        let after = viewed.view().unwrap();
+        assert_eq!(before.treasury[6] - after.treasury[6], 2_500);
+        assert_eq!(after.hero_list.len(), before.hero_list.len() + 1);
+        // On another player's turn (Blue's): no rumour, Recruit disabled (the town's visitor
+        // too), Cancel closes it with nothing sent.
+        assert_eq!(viewed.end_turn(0).unwrap(), Ended::Left);
+        let (chain, kit, halls) = open(&viewed);
+        let s: &mut dyn window::Session = &mut viewed;
+        let given = (s, fixed(&halls, true));
+        let mut town = Hosted::open(&chain, kit, given, at, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        click(&mut town, 500, (28, 293));
+        let lines = town.report();
+        assert!(told(&lines, "rumour None"), "{lines:?}");
+        assert!(told(&lines, "Recruit refused"), "{lines:?}");
+        town.draw(&mut pixels).unwrap();
+        click(&mut town, 600, (522, 430));
+        click(&mut town, 700, (544, 491));
+        let lines = town.report();
+        assert!(!told(&lines, "Hire {"), "{lines:?}");
+        assert!(told(&lines, "the tavern dialog closed"), "{lines:?}");
+        town.draw(&mut pixels).unwrap();
     }
 
     /// `ship-play` (E24 M7's T90 read-in: `castle-ship`'s Red's Castle Ashford with every building
@@ -5401,6 +5591,7 @@ pub(crate) mod tests {
             halls,
             waiting,
             keys: &keys,
+            videos: &[],
         };
         let key = |town: &mut dyn Dialog, now: u64, k: Key| {
             town.input(&Input::Event(Event::Key(k), None), now);

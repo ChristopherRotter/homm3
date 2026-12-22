@@ -19,9 +19,11 @@ from unittest import mock
 
 import h3adv
 import h3drive
+import h3hillfort
 import h3lod
 import h3map
 import h3mem
+import h3world
 
 CLIENTS = Path(__file__).resolve().parents[1]
 
@@ -262,6 +264,55 @@ class UniversitySet(unittest.TestCase):
                          [(0x9000 + 32, struct.pack("<4i", 26, 11, 10, 20))])
 
 
+class HillFortSet(unittest.TestCase):
+    """E24 M6 T6e (docs/epics/E24-design-m6.md §6.41): the Hill Fort's window's recordings' list,
+    its inputs' points, the digests kept and the after-state compared."""
+
+    def test_the_set_holds_thirty_nine_and_refuses_a_bad_entry(self):
+        entries = h3hillfort.entries(h3map)
+        self.assertEqual(len(entries), 39)
+        self.assertEqual(sum(1 for e in entries if e.get("closed")), 6)
+        good = {"id": "x", "situation": "s", "step": "up"}
+        for wrong in ({"inputs": ["fly:1"]}, {"inputs": ["key:9"]}, {"inputs": ["release:ok"]},
+                      {"step": "north"}, {"pointer": "gone"}, {"what": 1}):
+            with mock.patch.object(h3hillfort.tomllib, "loads",
+                                   return_value={"window": [{**good, **wrong}]}):
+                with self.assertRaises(ValueError):
+                    h3hillfort.entries(h3map)
+        with self.assertRaises(SystemExit):
+            h3hillfort.entries(h3map, "nowhere")
+
+    def test_a_spot_is_an_item_a_slot_s_or_a_point(self):
+        with mock.patch.object(h3hillfort.h3adv, "item_centre", side_effect=lambda _, i: i):
+            for spot, item in (("ok", 0x7802), ("all", 204), ("row:3", 264), ("creature:6", 211)):
+                self.assertEqual(h3hillfort.point(None, [74, 126], spot), item)
+        self.assertEqual(h3hillfort.point(None, [74, 126], "20,-60"), (94, 66))
+
+    def test_the_digests_are_kept_with_their_pointer_and_picture(self):
+        kept = {"a": ("0123", [74, 126], None, None), "b": ("4567", [74, 126], [1, 2], [2, 0])}
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch.object(h3hillfort, "FORT", Path(folder)):
+                self.assertEqual(h3hillfort.kept_digests(), {})
+                h3hillfort.write_digests(kept)
+                self.assertEqual(h3hillfort.kept_digests(), kept)
+
+    def test_the_after_state_is_the_army_and_the_treasury(self):
+        lines = ["command x", "army hero 0:1:20 5:143:5", "treasury 20 10 20 10 10 8 17782"]
+        mem = mock.Mock()
+        mem.hero.return_value = {"slots": [(1, 20)] + [(-1, 0)] * 4 + [(143, 5), (-1, 0)]}
+        mem.player.return_value = {"resources": dict(zip("abcdefg", (20, 10, 20, 10, 10, 8,
+                                                                     17782)))}
+        self.assertEqual(h3hillfort.after_of(mem, 0), h3hillfort.ours_after(lines))
+
+    def test_the_rows_states_are_read_as_ours_writes_them(self):
+        mem = mock.Mock()
+        mem.hill_fort.return_value = {"rows": [{"creature": 0, "state": 1},
+                                               {"creature": -1, "state": 7}], "whole": 2}
+        self.assertEqual(h3hillfort.states(mem), "1 - 2")
+        mem.hill_fort.return_value = None
+        self.assertIsNone(h3hillfort.states(mem))
+
+
 class TavernSet(unittest.TestCase):
     """E24 M6 T6c1b (docs/epics/E24-design-m6.md §6.34): the tavern's recordings' list, the
     engine's offers read from ours and written into the original's, ours' shots and the cursor's
@@ -327,6 +378,45 @@ class TavernSet(unittest.TestCase):
         screen = h3map.np.ones((600, 800), dtype=h3map.np.uint16)
         masked = h3map.tavern_masked(screen, [(100, 100)])
         self.assertEqual(int((masked == 0).sum()), h3map.SPLIT_CURSOR ** 2)
+
+
+class WorldSet(unittest.TestCase):
+    """E24 M6 T6g (docs/epics/E24-design-m6.md §6.46): the view of the world's recordings' list,
+    its inputs, and what a cast reveals."""
+
+    def test_the_set_reads_and_refuses_a_bad_entry(self):
+        entries = h3world.entries()
+        self.assertEqual({(e["spell"], e["mastery"]) for e in entries if "spell" in e}
+                         - {(s, m) for s in (3, 5) for m in (1, 2, 3)}, set())
+        self.assertTrue(all((h3world.WORLD / f"{e['situation']}.toml").exists() for e in entries))
+        self.assertEqual(h3world.entries("earth-1"), entries[:1])
+        with self.assertRaises(SystemExit):
+            h3world.entries("nothing")
+        good = {"id": "x", "situation": "s"}
+        for bad in ({"spell": 3}, {"spell": 4, "mastery": 1}, {"by": "flags"},
+                    {"spell": 3, "mastery": 1, "by": "scroll"}, {"what": 1},
+                    {"inputs": ["wave:x1"]}, {"inputs": ["release:x1"]}, {"inputs": ["key:f1"]}):
+            with mock.patch.object(h3world.tomllib, "loads",
+                                   return_value={"world": [{**good, **bad}]}):
+                with self.assertRaises(ValueError, msg=bad):
+                    h3world.entries()
+        with mock.patch.object(h3world.tomllib, "loads", return_value={"world": [good, good]}):
+            with self.assertRaises(ValueError):
+                h3world.entries()
+
+    def test_an_input_is_ours_point_or_scan_code(self):
+        self.assertEqual([h3world.ours_input(i) for i in (
+            "click:x4", "press:map:20,130", "move:5,6", "release", "key:enter", "keydown:p")],
+            ["click:765,234", "press:650,156", "move:5,6", "release", "key:28", "keydown:25"])
+        self.assertTrue(h3world.closes({"inputs": ["click:x1", "key:escape"]}))
+        self.assertFalse(h3world.closes({"inputs": ["keydown:enter"]}) or h3world.closes({}))
+
+    def test_what_a_cast_reveals(self):
+        self.assertEqual([h3world.reveals(3, m) for m in (0, 1, 2, 3)], [
+            {"piles"}, {"piles"}, {"piles", "mines"}, {"piles", "mines", "ground"}])
+        self.assertEqual([h3world.reveals(5, m) for m in (1, 2, 3)], [
+            {"artifacts"}, {"artifacts", "heroes"}, {"artifacts", "heroes", "towns"}])
+        self.assertEqual(h3world.reveals(None, None), set())
 
 
 class ShipyardDialog(unittest.TestCase):

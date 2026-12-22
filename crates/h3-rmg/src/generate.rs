@@ -124,6 +124,12 @@ pub trait Trace {
     fn zone_memory(&mut self, _kind: MemoryZone, _index: usize) -> Option<ZoneMemory> {
         None
     }
+    /// The lab's own layout (feature `lab`, off in play; E30 decision 4): step 1's zone generators
+    /// scaled to the map, before their terrains are drawn, whose positions, levels and sizes a
+    /// variant may replace. Nothing checks what it leaves: each position on the map and, on its
+    /// level, no other zone's.
+    #[cfg(feature = "lab")]
+    fn lay_out(&mut self, _input: crate::LabInput<'_>, _zones: &mut [ZoneGenerator]) {}
     /// The step after whose end the run stops with [`GenerateError::Stopped`]: none in play (every
     /// step runs); a test stops where its check ends (the corpus tests' time, E14 T6c's inbox).
     fn stop_after(&self) -> Option<u8> {
@@ -342,6 +348,12 @@ impl<'t, T: Trace> Stream<'t, T> {
 
     pub(crate) fn zone_memory(&mut self, kind: MemoryZone, index: usize) -> Option<ZoneMemory> {
         self.trace.zone_memory(kind, index)
+    }
+
+    /// The trace, for the lab's layout ([`Trace::lay_out`]).
+    #[cfg(feature = "lab")]
+    pub(crate) fn lab(&mut self) -> &mut T {
+        self.trace
     }
 
     /// `step`'s end reported with what it left; the run stops here if the trace asks.

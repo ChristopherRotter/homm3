@@ -8,8 +8,8 @@
 # and drawn as a recording's: Brissa's Summon Boat at None, no boat on the map: the engine's
 # failure's box (GENRLTXT 336 at seed 0: its draw passed with no boat to bring), Enter; Ciele's
 # inland: its refusal's box (335), Enter; Luna's book closed by Escape (nothing cast, the adventure
-# cursor); Visions: GENRLTXT 66, Enter (the cost at the box's close); View Earth: play's notice
-# (MCL-STUB-109, nothing sent), Enter; Fly (cast at the close); Summon Boat at Expert: a boat made
+# cursor); Visions: GENRLTXT 66, Enter (the cost at the box's close); View Earth: the view of the
+# world (since E24 M6 T6g, design-m6 §6.47), Enter; Fly (cast at the close); Summon Boat at Expert: a boat made
 # beside her, dissolved in; Town Portal below Advanced: the landing on Red's town, the view
 # dissolved into its new corner, the reveal around the entrance. Points at scale 1: the hero list's
 # slots (641, 228), (641, 260), (641, 292); Luna's book's places from its corner (90, 2): Summon
@@ -59,7 +59,7 @@ wait 1.5
 shot a-visions
 key Return
 wait 1
-# View Earth: play's notice, Enter
+# View Earth: the view of the world, Enter
 key c
 wait 1.5
 click 332 123

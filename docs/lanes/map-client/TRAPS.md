@@ -155,6 +155,24 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A situation's `select = { hero = … }` refuses a hero sorted after the turn start's** (E24 M7
   T6e1): a hero given another `class` can sort after the selected one ("the selection is the turn
   start's"); select another hero (the visitor).
+- **A town's Tavern sequence writes the engine's offers into the original** (E24 M7 T6e2,
+  design-m7 §7.70): `tavern = true` runs ours' `tavern <situation> --offers` at the staging
+  (`town_tavern_offers`: the offers and the RandTvrn rumour; another kind of rumour fails it); give
+  every hero of its situation `map_army`, or the replay's game (the kept armies written into its
+  setup) and `--offers`' game can draw different offers. Its clip needs `setup.sh` run with
+  `H3_VIDEOS` naming `original-data/tavern-videos.vid` beside the other two archives, and `every`
+  over the dialog's span (its frames change the screen with nothing in memory).
+- **A town window's case may refresh the screen after it** (E24 M7 T6e2, design-m7 §7.69): the
+  Tavern's case calls `town_screen_refresh` when `town_tavern_click` returns (the view's counters
+  one step more at the close, recorded), the University's and the Shipyard's none; read the case's
+  tail before modelling a new window's close.
+- **A dissolve of the panel needs the host's facts switched at its first step** (E24 M7 T6e2):
+  `Display::Blend` blends from the last composed screen, so the facts after a tavern's hire reach
+  the panel at the dissolve's first step (`Screen::taken`), not at the close, and the resource bar
+  at the close (the refresh shows the price before the dissolve).
+- **`test al, al; je` after `player_is_human_both` skips a case for a player not human** (E24 M7
+  T6e2, MCL-Q313): design-m8 §8.25 had read the tavern's Recruit hint the other way; a hint
+  function that skips its write still sets the status line from the shared message buffer.
 - **A busy machine delivers an input late** (E24 M7 T1b2a): an xdotool event reaches the game
   in real time, and with a build beside the recording a right press arrived after the 500 clock
   reads that follow it (the dwelling's popup at 1 201 for 1 200). `town-frames` gives each input

@@ -299,6 +299,40 @@ impl<O: Ord> Lobby<O> {
         Ok((game, difficulty))
     }
 
+    /// The game in setup `game` begins (E24 M8 T7b2b; design-m8 §8.44): listed from now on under its
+    /// id as a whole game of the host's map `map`, the players `computers` the server's computer's,
+    /// as [`Lobby::create_hosted`] lists one, every human's seat open until its slot is seated; it
+    /// counts for the origin that opened it. `NoSuchGame` for a game not in setup, `Draining` on a
+    /// draining server; nothing changed then.
+    pub fn begin_setup(
+        &mut self,
+        game: u32,
+        (map, computers): (&MapOffer, &[u8]),
+    ) -> Result<(), Refusal> {
+        if self.draining {
+            return Err(Refusal::Draining);
+        }
+        let entry = (self.games.get_mut(&game))
+            .filter(|entry| matches!(entry.info, Listed::Setup(_)))
+            .ok_or(Refusal::NoSuchGame)?;
+        let open = (0..=u8::MAX).take(map.players.len());
+        entry.info = Listed::Map(MapGameInfo {
+            game,
+            offer: map.id.clone(),
+            clock: map.clock,
+            phase: Phase::Waiting,
+            open: open.filter(|p| !computers.contains(p)).collect(),
+            seated: Vec::new(),
+            spectators: false,
+        });
+        Ok(())
+    }
+
+    /// The origin game `game` counts for, if it is listed (E24 M8 T7b2b).
+    pub fn origin(&self, game: u32) -> Option<&O> {
+        self.games.get(&game).map(|entry| &entry.origin)
+    }
+
     /// Creates a game of `ladder`'s match (E16 M4 T2) from its pool's `offer`, as `origin` (the
     /// server's own): its id, or why not. A draining server or a full one is refused; the limit
     /// per origin does not apply (a match is no client's creation). Its seats belong to the two

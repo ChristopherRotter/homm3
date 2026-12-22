@@ -2466,6 +2466,44 @@ id = "map.university.learn"
 args = { level = "text", skill = "text", price = "number" }
 original = [{ at = "HELP:633:1", printf = ["level", "skill", "price"] }]
 
+# A Hill Fort's window (E24 M6 T6e, docs/epics/E24-design-m6.md §6.41; `hill_fort_rows` 0x4E7EB0
+# and `hill_fort_dialog_proc` 0x4E8850): a level-1 stack's price and a stack's without an upgrade;
+# the boxes of a row's click without an upgrade and without its price, and All's; All's hint and a
+# row's button's (with the creature's plural). Its title is `object.35`, its hero's hint
+# `map.hero.hint.portrait`.
+[[key]]
+id = "map.hill-fort.free"
+original = [{ at = "GENRLTXT:345" }]
+
+[[key]]
+id = "map.hill-fort.none"
+original = [{ at = "GENRLTXT:346" }]
+
+[[key]]
+id = "map.hill-fort.told.none"
+original = [{ at = "GENRLTXT:314" }]
+
+[[key]]
+id = "map.hill-fort.told.dear"
+original = [{ at = "GENRLTXT:315" }]
+
+[[key]]
+id = "map.hill-fort.told.all-none"
+original = [{ at = "GENRLTXT:316" }]
+
+[[key]]
+id = "map.hill-fort.told.all-dear"
+original = [{ at = "GENRLTXT:317" }]
+
+[[key]]
+id = "map.hill-fort.hint.all"
+original = [{ at = "GENRLTXT:433" }]
+
+[[key]]
+id = "map.hill-fort.hint.upgrade"
+args = { creature = "text" }
+original = [{ at = "GENRLTXT:319", printf = ["creature"] }]
+
 # The market window (E24 M6 T6d1, docs/epics/E24-design-m6.md §6.37; `market_resources_redraw`
 # 0x5EA6E0, `market_transfer_redraw` 0x5EAF50 and their hints 0x5ED3A0, 0x5ED850): the title by
 # the kind (a town's Marketplace, a Trading Post); screen 0's trader (an offer of a pair with the
@@ -2696,6 +2734,68 @@ original = [{ at = "HELP:620" }]
 [[key]]
 id = "map.market.sell-hint.exit"
 original = [{ at = "HELP:621" }]
+
+# The view of the world (E24 M6 T6g, design-m6 §6.46: view_world_run 0x5FBF90's dialog 0x5FA600):
+# its title (GENRLTXT 612) and its legend (613 to 626).
+[[key]]
+id = "map.world.title"
+original = [{ at = "GENRLTXT:612" }]
+
+[[key]]
+id = "map.world.town"
+original = [{ at = "GENRLTXT:613" }]
+
+[[key]]
+id = "map.world.hero"
+original = [{ at = "GENRLTXT:614" }]
+
+[[key]]
+id = "map.world.artifact"
+original = [{ at = "GENRLTXT:615" }]
+
+[[key]]
+id = "map.world.teleporter"
+original = [{ at = "GENRLTXT:616" }]
+
+[[key]]
+id = "map.world.gate"
+original = [{ at = "GENRLTXT:617" }]
+
+[[key]]
+id = "map.world.mine"
+original = [{ at = "GENRLTXT:618" }]
+
+[[key]]
+id = "map.world.resource"
+original = [{ at = "GENRLTXT:619" }]
+
+[[key]]
+id = "map.world.wood"
+original = [{ at = "GENRLTXT:620" }]
+
+[[key]]
+id = "map.world.mercury"
+original = [{ at = "GENRLTXT:621" }]
+
+[[key]]
+id = "map.world.ore"
+original = [{ at = "GENRLTXT:622" }]
+
+[[key]]
+id = "map.world.sulfur"
+original = [{ at = "GENRLTXT:623" }]
+
+[[key]]
+id = "map.world.crystal"
+original = [{ at = "GENRLTXT:624" }]
+
+[[key]]
+id = "map.world.gems"
+original = [{ at = "GENRLTXT:625" }]
+
+[[key]]
+id = "map.world.gold"
+original = [{ at = "GENRLTXT:626" }]
 
 # The tavern dialog (E24 M6 T6c1b, design-m6 §6.34; `tavern_dialog` 0x5D7EC0 and its hint
 # `tavern_dialog_hint` 0x5D7920): the title and the heroes' label (JKTEXT's records the static
