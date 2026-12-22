@@ -25,7 +25,7 @@ const CONTACT: i64 = 6;
 const COAST: i64 = 12;
 
 /// How far an island's land stays from another zone, in cells: two islands never join.
-const SHALLOWS: i32 = 2;
+const SHALLOWS: usize = 2;
 
 /// What repairs a try's map.
 #[derive(Debug, Clone, Copy)]
@@ -182,15 +182,24 @@ impl Repair {
             false => Cell::NO_ZONE,
         });
         let mut regions = Regions::new(side, gens.len(), bytes, self.seed);
-        let inside = |cell: usize| {
-            let zone = surface[cell].zone_byte();
-            let (x, y) = (cell as i32 % side, cell as i32 / side);
-            let mut around = (y - SHALLOWS..=y + SHALLOWS)
-                .flat_map(|v| (x - SHALLOWS..=x + SHALLOWS).map(move |u| (u, v)));
-            let own = |(u, v)| cells.get(u, v, 0).is_none_or(|c| c.zone_byte() == zone);
-            if around.all(own) { zone } else { Cell::NO_ZONE }
-        };
-        regions.keep_within((0..area).map(inside).collect());
+        // The cells with their own zone alone around them, by rows, then by columns.
+        let n = side.cast_unsigned() as usize;
+        let mut fence: Vec<u8> = surface.iter().map(Cell::zone_byte).collect();
+        for by_columns in [false, true] {
+            let before = fence.clone();
+            for (cell, own) in fence.iter_mut().enumerate() {
+                let (at, step) = if by_columns {
+                    (cell / n, n)
+                } else {
+                    (cell % n, 1)
+                };
+                let mut near = at.saturating_sub(SHALLOWS)..=(at + SHALLOWS).min(n - 1);
+                if near.any(|other| before[cell - at * step + other * step] != *own) {
+                    *own = Cell::NO_ZONE;
+                }
+            }
+        }
+        regions.keep_within(fence);
         regions.drown_islets();
         let land = self.land(regions.sizes(), &shares);
         let target = targets(regions.sizes(), &shares, land);

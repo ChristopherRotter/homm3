@@ -1,7 +1,7 @@
 //! The objective generator's tries (E30, ADR-0032 points 2, 3 and 5): the zones' town types drawn
 //! once, then so many layouts, each taken through the ported steps 2 to 6 from the same state of
-//! the original's stream, its borders repaired on the way ([`Repair`]), and measured there; the run goes on from the state the best one left, so
-//! nothing runs twice.
+//! the original's stream, its borders repaired on the way ([`Repair`]), and measured there; the run
+//! goes on from the state the best one left, so nothing runs twice.
 
 use alloc::vec::Vec;
 
