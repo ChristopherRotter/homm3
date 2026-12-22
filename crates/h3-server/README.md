@@ -59,10 +59,10 @@ the server's name.
 
 ## What your players need
 
-- **The client of the same release**, from the same page as the server: `homm3-client-<version>-…`,
-  a `.zip` for Windows, a `.tar.gz` for Linux on a PC. Before 1.0 a client and a server only talk to
-  each other when they come from the same release. They unpack it and start `h3-client`; its
-  `README.txt` has the first steps.
+- **The client**, from the same page as the server: `homm3-client-<version>-…`, a `.zip` for Windows,
+  a `.tar.gz` for Linux on a PC. Before 1.0 its version must begin as the server's does: 0.1.3 plays
+  with 0.1.0, 0.2.0 does not. They unpack it and start `h3-client`; its `README.txt` has the first
+  steps.
 - **Their own Heroes of Might and Magic III Complete**, as GOG.com sells it (not the "HD Edition" on
   Steam). The client looks for it, and asks if it finds none. To name it: `.\h3-client install
   "<folder>"` on Windows, `./h3-client install "<folder>"` on Linux.
@@ -352,8 +352,8 @@ sudo systemctl start h3-server
 New releases are at <https://github.com/ChristopherRotter/homm3/releases> ("Watch", "Custom",
 "Releases" there sends you a mail); their notes say what changes. **A game goes on only under the
 version it was played with**, up to the last number: 0.1.1 plays on what 0.1.0 began, 0.2.0 ends it
-(from 1.0 on only the first number counts). Your players need the new release's client too. Of a
-service, from 0.1.0 to 0.2.0, in the folder of the new download:
+(from 1.0 on only the first number counts); in the second case your players need a new client too. Of
+a service, from 0.1.0 to 0.2.0, in the folder of the new download:
 
 ```sh
 old=/opt/homm3-server-0.1.0-x86_64-unknown-linux-musl
