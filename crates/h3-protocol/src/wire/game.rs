@@ -49,9 +49,9 @@ pub use event::{
 pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
-    BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, LeaderStatistic, Merchants,
-    MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleObject,
-    PuzzlePictures, PuzzleTile, Route, Rumour, TownOffer, TownScreen, UpgradeOffer,
+    BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held, HeldRefusal, LeaderStatistic,
+    Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle,
+    PuzzleObject, PuzzlePictures, PuzzleTile, Route, Rumour, TownOffer, TownScreen, UpgradeOffer,
 };
 pub use world::{
     FlatObject, SightKind, WorldGround, WorldObject, WorldPictures, WorldSight, WorldSpell,
@@ -662,6 +662,9 @@ pub struct GameObservation {
     /// players' never show. While it is open the viewer's only legal commands are its answers,
     /// and in a meeting or an army dialog the management commands on what it holds.
     pub decision: Option<Decision>,
+    /// The trade the viewer takes part in (GAM-TEM-005; v161, E24 M6 T9): its own open meeting with
+    /// another human's hero, or that of the player its hero is met by.
+    pub trade: Option<Trade>,
     /// The heroes the viewer sees on the adventure map, by id: each hero's type, and the details
     /// of its own only (GAM-HER-001); the army of each of its allies' (v91, GAM-TEM-004).
     pub heroes: Vec<HeroInfo>,
@@ -1024,6 +1027,19 @@ pub enum Loss {
         /// The days.
         days: u16,
     },
+}
+
+/// A meeting of two humans' heroes over the network as both see it (`h3_game::Trade`; GAM-TEM-005,
+/// v161).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Trade {
+    /// The visitor, then the visited hero.
+    pub heroes: [u16; 2],
+    /// Their owners: the visitor's, whose decision the meeting is, then the visited hero's.
+    pub players: [u8; 2],
+    /// Whether the visited hero's owner acts, else the visitor's.
+    pub visited: bool,
 }
 
 /// An open decision as its owner sees it; a battle is [`GameObservation::battle`].

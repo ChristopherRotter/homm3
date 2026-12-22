@@ -277,7 +277,8 @@ paths = [
 # `h3_map::writer`; a gap there goes to that lane's inbox. E30 (the custom generator on `h3-rmg`)
 # joined at its refinement (2026-12-03, RMG-Q4): its epic, design notes and surveys; with its
 # increment 2 each pack's `rmg-presets.toml` (the objective generator's presets, hand-written;
-# ADR-0032 point 7, E30 T2b).
+# ADR-0032 point 7, E30 T2b), with its increment 4 each pack's `rmg-look.toml` (what the original's
+# maps look like, measured; E30 decision 19).
 [[lane]]
 name = "rmg"
 code = "RMG"
@@ -293,6 +294,8 @@ paths = [
     "packs/ab/rmg-presets.toml",
     "packs/sod/rmg-presets.toml",
     "packs/synthetic/rmg-presets.toml",
+    "packs/sod/rmg-look.toml",
+    "packs/synthetic/rmg-look.toml",
     "docs/rules/catalog/rmg.toml",
     "docs/rules/quirks-rmg.md",
     "docs/rules/surveys/E14*",

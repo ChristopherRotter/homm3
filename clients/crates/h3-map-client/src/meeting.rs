@@ -202,9 +202,8 @@ fn facts(meeting: &meeting::Meeting) -> Vec<String> {
 /// The meeting's screen in the engine's view now, laid out (Red's colours, the viewer's: the
 /// situations' human; the situations' maps are SoD's) as the original's, whose recordings it is
 /// compared with; with the artifact `held` off hero `.0` on
-/// the cursor (T4b2b) both heroes as the original shows them (the engine's copy without it,
-/// `held::view`), the positions lit on either (`held::takes_onto`), each backpack's refusal and
-/// each drop's question (`hero::dropped`).
+/// the cursor (T4b2b) both heroes as the original shows them (without it), the positions lit on
+/// either, each backpack's refusal (`held::read`) and each drop's question (`hero::dropped`).
 fn laid(
     run: &Run<'_>,
     layout: &meeting::MeetingLayout,
@@ -215,17 +214,16 @@ fn laid(
     let mut shown = meeting::of(run.sources, &view, hero)
         .ok_or_else(|| format!("no meeting: {:?}", view.decision.as_ref()))?;
     if let Some((off, h)) = held {
-        let begun = &*run.begun;
         for screen in &mut shown.heroes {
             let onto = screen.hero;
-            let takes = held::takes_onto(&begun.state, &begun.rules, (off, onto), h);
+            let read = run.read((off, onto), h)?;
             // Its own position lit on the hero it is off (a drop there puts it back).
             let own = hero::Held {
                 at: h.at.filter(|_| onto == off),
                 ..*h
             };
-            screen.lit = held::lit(&takes, &own, &screen.positions);
-            screen.refusal = held::refusal_onto(&begun.state, &begun.rules, (off, onto), h);
+            screen.lit = held::lit(&read.takes, &own, &screen.positions);
+            screen.refusal = read.refusal;
             screen.dropped = hero::dropped(run.sources, &screen.artifacts, h.artifact);
         }
     }
@@ -370,15 +368,14 @@ impl Host<'_, '_> {
     }
 
     /// The artifact held on `open`'s cursor given to the visitor at the close
-    /// (`swap_manager_close` 0x5AED20: `held::back_to`'s place), when one is held.
+    /// (`swap_manager_close` 0x5AED20: `held::Read::back`), when one is held.
     fn give_back(&mut self, open: &Open) -> Result<(), String> {
         let Some((off, held)) = held_of(open) else {
             return Ok(());
         };
         let visitor = open.meeting.heroes[0].hero;
-        let begun = &*self.run.begun;
-        let back = held::back_to(&begun.state, &begun.rules, (off, visitor), &held);
-        if let Some(command) = back.and_then(|to| held::give_back_to((off, visitor), &held, to)) {
+        let back = self.run.read((off, visitor), &held)?.back;
+        if let Some(command) = held::give_back_to((off, visitor), &held, back) {
             self.run.lines.push(format!("given back {command:?}"));
             if let Some(why) = self.run.apply(command)? {
                 self.run.lines.push(format!("refused {why}"));
