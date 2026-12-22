@@ -791,8 +791,9 @@ fn the_options_and_auto_combat_are_the_player_s_while_a_human_elsewhere_acts() {
         host.borrow_mut()
             .serve(&mut ground.game_seat().unwrap().borrow_mut());
         pass(hosted, &ticks, events);
+        let at = hosted.ms(clock.get());
         clock.set(clock.get() + 50_000_000);
-        hosted.ms(clock.get())
+        at
     };
     let stroke = |key| [Event::Key(key), Event::KeyUp(key)];
     // Passes until Blue's turn waits for him, Red's own turns defended.

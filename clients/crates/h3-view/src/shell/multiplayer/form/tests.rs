@@ -110,7 +110,7 @@ fn the_edits_hold_the_originals_room_and_one_character_more_than_their_box() {
     let mut f = form(Which::HotSeat, Bugs::Fixed);
     f.ring(true);
     for _ in 0..30 {
-        f.typed('a', &font(100, 10));
+        f.typed('M', &font(13, 10));
     }
     assert_eq!(f.names()[1].len(), 20);
     // The client's address takes what its box of 198 holds and one more: 24 letters of 8 and one.

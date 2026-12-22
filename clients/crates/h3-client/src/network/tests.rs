@@ -665,7 +665,7 @@ fn a_game_begun_is_open_to_its_seat_s_holder_and_join_takes_the_seat_again() {
     n.serve(&mut m, 40);
     assert_eq!(boxes(&mut m), 1);
     // The second row's.
-    click(&mut m, [100, 200]);
+    click(&mut m, [300, 203]);
     assert_eq!(m.sessions().unwrap().selected().map(|r| r.game), Some(8));
     click(&mut m, JOIN_AT);
     assert_eq!(n.serve(&mut m, 50), Did::default());

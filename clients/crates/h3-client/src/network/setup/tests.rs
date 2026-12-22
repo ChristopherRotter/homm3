@@ -375,7 +375,7 @@ fn a_guest_hears_the_setup_the_list_the_lines_and_the_end() {
             "Cid joined",
             "Cid left",
             "Ann: hello",
-            "Bob: 9 ms",
+            "Server: 9 ms",
             "Eve left",
             "Ann hosts"
         ]
