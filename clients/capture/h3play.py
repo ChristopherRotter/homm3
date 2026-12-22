@@ -331,6 +331,9 @@ def run(opts):
         fail(str(e))
     time.sleep(3.0)
     for k, line in enumerate(lines, 1):
+        # Nothing to play: what the file expects of the report may follow its quit.
+        if (parse(line) or ("expect",))[0] == "expect":
+            continue
         if play.poll() is not None:
             fail(f"play ended before line {k}: {out / 'play.txt'}")
         try:
