@@ -25,6 +25,7 @@ use h3_protocol::wire::game::{GlanceAnswer, MonsterGlance};
 use h3_ui::message::{self as boxes, MessageBox, MessageLayout};
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog, Shown, State};
+use serde::Deserialize;
 
 use crate::creature::{plural, singular};
 use crate::hover::{LAST_CREATURE, monster_text};
@@ -139,59 +140,75 @@ pub struct HeroFacts {
     pub owner: u8,
 }
 
+/// A `[[popup]]` table as the harness writes it ([`Told::read_all`]).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Table {
+    at: u32,
+    cell: [i32; 2],
+    monster: Option<[u32; 2]>,
+    answer: Option<[u32; 2]>,
+    hero: Option<HeroTable>,
+}
+
+/// Its `hero`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HeroTable {
+    window: toml::Value,
+    portrait: u8,
+    mana: i32,
+    level: u8,
+    owner: u8,
+}
+
 impl Told {
-    /// A live part's `[[popup]]` tables: `at = <ms>`, `cell = [column, row]` and either `monster = [creature, count]`
-    /// with `answer = [0 flee, 1 fight, 2 join, 3 join for gold, the price]` under Visions, or
-    /// `hero = <its window's table>` with `portrait`, `mana`, `level` and `owner`; none for
-    /// anything else.
+    /// A live part's `[[popup]]` tables: `at = <ms>`, `cell = [column, row]` and either
+    /// `monster = [creature, count]` with `answer = [0 flee, 1 fight, 2 join, 3 join for gold,
+    /// the price]` under Visions, or `hero = { window = <its status window's table>, portrait,
+    /// mana, level, owner }`; none for anything else.
     #[must_use]
     pub fn read_all(value: &toml::Value) -> Option<Vec<Self>> {
-        value.as_array()?.iter().map(Self::read).collect()
+        let tables: Vec<Table> = value.clone().try_into().unwrap_or_default();
+        let told: Vec<Self> = tables.into_iter().filter_map(Self::of).collect();
+        // Every table read, and one at least: the harness writes none for no popup.
+        let all = value.as_array().is_some_and(|a| a.len() == told.len());
+        (all && !told.is_empty()).then_some(told)
     }
 
-    fn read(value: &toml::Value) -> Option<Self> {
-        let table = value.as_table()?;
-        let number = |v: &toml::Value| u32::try_from(v.as_integer()?).ok();
-        let byte = |key: &str| u8::try_from(table.get(key)?.as_integer()?).ok();
-        let pair = |v: &toml::Value| match v.as_array()?.as_slice() {
-            [a, b] => Some([number(a)?, number(b)?]),
-            _ => None,
-        };
-        let facts = match table.get("monster") {
-            Some(monster) => {
-                let [creature, count] = pair(monster)?;
-                let glance = match table.get("answer") {
-                    None => None,
-                    Some(answer) => Some(MonsterGlance {
-                        count,
-                        answer: match pair(answer)? {
-                            [0, _] => GlanceAnswer::Flee,
-                            [1, _] => GlanceAnswer::Fight,
-                            [2, _] => GlanceAnswer::Join,
-                            [3, price] => GlanceAnswer::JoinForGold { price },
-                            _ => return None,
-                        },
-                    }),
+    fn of(table: Table) -> Option<Self> {
+        let facts = match (table.monster, table.hero) {
+            (Some([creature, count]), None) => {
+                let answer = match table.answer {
+                    None => Some(None),
+                    Some([0, _]) => Some(Some(GlanceAnswer::Flee)),
+                    Some([1, _]) => Some(Some(GlanceAnswer::Fight)),
+                    Some([2, _]) => Some(Some(GlanceAnswer::Join)),
+                    Some([3, price]) => Some(Some(GlanceAnswer::JoinForGold { price })),
+                    Some(_) => None,
                 };
-                Facts::Monster(creature, count, glance)
-            }
-            None => {
-                let Some(Status::Hero(status)) = Status::read(table.get("hero")?) else {
-                    return None;
-                };
-                Facts::Hero(HeroFacts {
-                    status,
-                    portrait: byte("portrait")?,
-                    mana: i32::try_from(table.get("mana")?.as_integer()?).ok()?,
-                    level: byte("level").filter(|l| (1..=2).contains(l))?,
-                    owner: byte("owner").filter(|&o| o < 8)?,
+                answer.map(|answer| {
+                    let glance = answer.map(|answer| MonsterGlance { count, answer });
+                    Facts::Monster(creature, count, glance)
                 })
             }
+            (None, Some(hero)) if (1..=2).contains(&hero.level) && hero.owner < 8 => {
+                match Status::read(&hero.window) {
+                    Some(Status::Hero(status)) => Some(Facts::Hero(HeroFacts {
+                        status,
+                        portrait: hero.portrait,
+                        mana: hero.mana,
+                        level: hero.level,
+                        owner: hero.owner,
+                    })),
+                    _ => None,
+                }
+            }
+            _ => None,
         };
-        let [column, row] = pair(table.get("cell")?)?;
-        Some(Self {
-            at: number(table.get("at")?)?,
-            cell: [i32::try_from(column).ok()?, i32::try_from(row).ok()?],
+        facts.map(|facts| Self {
+            at: table.at,
+            cell: table.cell,
             facts,
         })
     }

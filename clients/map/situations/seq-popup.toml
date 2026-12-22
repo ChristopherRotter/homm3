@@ -4,7 +4,7 @@
 size = 36
 terrain = "grass"
 heroes = [
-    { at = [12, 14], class = 17, army = [[13, 50]] },
+    { at = [12, 14], class = 17, map_army = [[13, 50]] },
     { at = [15, 12], class = 0, map_army = [[0, 10], [13, 2]], disguise = 2 },
     { at = [9, 11], owner = 1, map_army = [[0, 12], [2, 6], [13, 1200]] },
 ]

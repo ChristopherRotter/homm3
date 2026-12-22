@@ -17,7 +17,7 @@ use alloc::vec::Vec;
 use h3_ui::message::{MessageBox, Open};
 use h3_ui::ui::{Dialog, Shown};
 
-use crate::hover::{COUNT, MONSTER};
+use crate::hover::{COUNT, MONSTER, Tile};
 use crate::live::HERO_CLASS;
 use crate::popup::{Popup, PopupAsked, PopupOf};
 
@@ -75,7 +75,8 @@ impl Loop {
             cursor: [self.cursor.kind, self.cursor.frame],
             deadline: None,
         });
-        self.popup_step(t)
+        self.popup_step(t);
+        Ok(())
     }
 
     /// Whose popup a right press at the mouse's point shows: on a tile the viewer explored the
@@ -93,12 +94,20 @@ impl Loop {
         if let Some(s) = selected.filter(|s| s.lifted && middle && !self.drawn.waiting) {
             return Some(PopupOf::Hero(s.id));
         }
-        let on_top = hover.current(tile, selected)?;
-        match on_top.class {
-            HERO_CLASS => on_top.hero.map(PopupOf::Hero),
-            MONSTER => on_top.word.map(|word| PopupOf::Monster {
+        match hover.current(tile, selected) {
+            Some(Tile {
+                class: HERO_CLASS,
+                hero,
+                ..
+            }) => hero.map(PopupOf::Hero),
+            Some(Tile {
+                class: MONSTER,
+                subclass,
+                word,
+                ..
+            }) => word.map(|word| PopupOf::Monster {
                 tile,
-                creature: on_top.subclass,
+                creature: subclass,
                 count: word & COUNT,
             }),
             _ => None,
@@ -110,20 +119,19 @@ impl Loop {
         (self.boxed.as_ref()).is_some_and(|b| matches!(b.told, Told::Popup(_)))
     }
 
-    /// A held popup's turn at `t`: its box drawn once the host gave it; gone when it lays out none.
-    pub(super) fn popup_step(&mut self, t: u32) -> Result<(), Unplayable> {
+    /// A held popup's turn at `t`: its box drawn once the host gave it. Whether it is gone, none
+    /// laid out.
+    pub(super) fn popup_step(&mut self, t: u32) -> bool {
         let Some(Told::Popup(asked)) = self.boxed.as_ref().map(|b| &b.told) else {
-            return Ok(());
+            return false;
         };
         let given = (self.popups.iter()).find(|p| p.asked == *asked && p.at <= t);
-        match given.map(|p| p.laid.clone()) {
-            None => Ok(()),
-            Some(None) => self.close_box(t, 0),
-            Some(laid) => {
-                self.drawn.message = laid;
-                Ok(())
-            }
+        let given = given.map(|p| p.laid.clone());
+        let gone = given == Some(None);
+        if let Some(laid) = given {
+            self.drawn.message = laid;
         }
+        gone
     }
 
     /// An action under a held popup: the mouse's point read, the popup gone at the right button's

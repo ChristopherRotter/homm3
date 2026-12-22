@@ -50,6 +50,10 @@ fn v_asks_the_plain_view_and_its_close_draws_the_map_again() {
     assert_eq!(l.kingdom.heroes[0].mana, mana);
     assert_eq!([l.cursor.kind, l.cursor.frame], [CURSOR_TYPE, 0]);
     assert!(l.drawn().lifted.is_none());
+    // One the host closed at that millisecond already is not asked again.
+    l.host.as_mut().unwrap().closed.push(500);
+    l.world(500).unwrap();
+    assert_eq!(l.world_asked(), None);
     // No hero selected: asked all the same (0x409340 tests none).
     let mut none = hosted(true);
     none.kingdom.selected = Selected::None;

@@ -239,6 +239,10 @@ pub struct Hosted {
     /// a box the viewer opened showed (E24 M8 T5b2c3c, design-m8 §8.28; MCL-Q104 (b)): the box
     /// open then closes there with its cancel ([`crate::timeline::Loop::keep`]).
     pub kept: Vec<u32>,
+    /// The window's focus lost (false) or regained, each at its millisecond, in order (E24 M6 T9,
+    /// design-m6 §6.58: a cast's wait for its spell's sound ends with the sound the loss stops,
+    /// [`crate::timeline::Loop::focus`]).
+    pub focus: Vec<(u32, bool)>,
     /// What a server's host grafted onto the view's turns while it waited (E24 M8 T5b1; kept in
     /// the start since E24 M8 T5c's check, design-m8 §8.33, [`timeline::Grafts`]): a loop started
     /// afresh, the window's headless check, holds each grown turn's parts until they came, as the

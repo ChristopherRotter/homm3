@@ -890,6 +890,9 @@ fn a_hot_seat_s_cover_fades_the_music_and_plays_its_sound() {
     let cues = s.take();
     assert_eq!(cues, [(8, Cue::CoverEnd)]);
     assert_eq!(line(8, &Cue::CoverEnd), "8 cover-end");
+    // A spell's sound cut (E24 M6 T9).
+    let end = Cue::EffectEnd("flyspell.wav".into());
+    assert_eq!(line(9, &end), "9 effect-end flyspell.wav");
     s.select(9, [1, 1, 0], Pos { x: 1, y: 1, z: 0 }, true);
     assert!(s.take().iter().any(|(_, c)| matches!(c, Cue::Music(_))));
 }

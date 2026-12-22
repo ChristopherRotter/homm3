@@ -27,8 +27,8 @@ use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     ArmyCommand, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, Decision, Formation, GameCommand,
-    GameManifest, GameObservation, GarrisonHero, HeroLook, Loss, Manage, MapIdentity, ObjectRef,
-    OwnLook, Pos,
+    GameManifest, GameObservation, GarrisonHero, GarrisonStack, HeroLook, HeroQuickView, Loss,
+    Manage, MapIdentity, ObjectRef, OwnLook, Pos, QuickFacts,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -503,6 +503,111 @@ fn an_own_garrison_hero_shows_its_screen_and_its_quick_view() {
     lost.heroes.retain(|h| h.id != ranger);
     assert_eq!(screen_of(&lost, &manifest, ranger), None);
     assert_eq!(hero::quick(&sources, &lost, ranger, &large), None);
+}
+
+#[test]
+fn a_hero_pressed_on_the_map_shows_what_the_engine_tells_of_it() {
+    // E24 M6 T9 (design-m6 §6.58): Blue's hero at the engine's level 1, its stacks by their words'
+    // first counts; at level 2 the counts and the facts, the morale and luck held to −3 to 3; an
+    // own hero whole; none for one the view lacks, off the map or told nothing of.
+    let (view, manifest) = game();
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let (large, _) = portraits();
+    let index = |view: &GameObservation, id: u16| {
+        let info = view.heroes.iter().find(|h| h.id == id).unwrap();
+        u8::try_from(info.hero_type).unwrap()
+    };
+    let (ranger, blue) = (at(&view, 10, 10), at(&view, 14, 12));
+    let blues = index(&view, blue);
+    let quick = |view: &GameObservation| hero::glanced(&sources, view, blues, &large);
+    let info = |view: &mut GameObservation, change: &dyn Fn(&mut HeroQuickView)| {
+        let hero = view.heroes.iter_mut().find(|h| h.id == blue).unwrap();
+        change(hero.quick.as_mut().unwrap());
+    };
+    let stacks = |quick: &hero::Quick| {
+        let army = quick.status.army.iter().flatten();
+        army.map(|s| (s.creature, s.count)).collect::<Vec<_>>()
+    };
+    let one = quick(&view).unwrap();
+    assert_eq!((one.level, one.owner), (1, 1));
+    assert!(!stacks(&one).is_empty());
+    let mut told = view.clone();
+    let stack = |count_word, count| GarrisonStack {
+        creature: 0,
+        count_word,
+        count,
+    };
+    info(&mut told, &|q| {
+        q.stacks = vec![stack(Some(2), None), stack(None, None)];
+    });
+    assert_eq!(stacks(&quick(&told).unwrap()), [(0, 10), (0, 0)]);
+    info(&mut told, &|q| {
+        q.level = 2;
+        q.stacks = vec![stack(Some(2), Some(12))];
+        q.facts = Some(QuickFacts {
+            primary: [1, 2, 3, 200],
+            mana: 30,
+            morale: 5,
+            luck: -9,
+        });
+    });
+    let two = quick(&told).unwrap();
+    assert_eq!((two.level, two.mana, stacks(&two)), (2, 30, vec![(0, 12)]));
+    assert_eq!(two.status.skills, [1, 2, 3, 127]);
+    assert_eq!((two.status.morale, two.status.luck), (3, -3));
+    info(&mut told, &|q| q.level = 0);
+    assert_eq!(quick(&told), None);
+    let own = hero::glanced(&sources, &view, index(&view, ranger), &large);
+    assert_eq!(own, hero::quick(&sources, &view, ranger, &large));
+    assert!(own.is_some_and(|q| q.level == 2));
+    // None: no hero of the type, one off the map, no portrait, nothing told of another's.
+    assert_eq!(hero::glanced(&sources, &view, 250, &large), None);
+    assert_eq!(hero::glanced(&sources, &view, blues, &[]), None);
+    let mut off = view.clone();
+    off.adventure.heroes.retain(|h| h.id != blue);
+    assert_eq!(quick(&off), None);
+    let mut untold = view.clone();
+    let hero = untold.heroes.iter_mut().find(|h| h.id == blue).unwrap();
+    hero.quick = None;
+    assert_eq!(quick(&untold), None);
+}
+
+#[test]
+fn an_own_heros_quick_view_under_disguise_is_its_foes() {
+    // MCL-Q291: below Expert every stack its army's most valuable type (the Archers beside the
+    // Pikemen), from Advanced without its count; at Expert its true army (`MCL-STUB-147`).
+    let (view, manifest) = game();
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let (large, _) = portraits();
+    let ranger = at(&view, 10, 10);
+    for (level, army) in [
+        (None, [(0, 12), (2, 1)]),
+        (Some(0), [(2, 12), (2, 1)]),
+        (Some(1), [(2, 12), (2, 1)]),
+        (Some(2), [(2, 0), (2, 0)]),
+        (Some(3), [(0, 12), (2, 1)]),
+    ] {
+        let mut disguised = view.clone();
+        let mut heroes = disguised.adventure.heroes.iter_mut();
+        let hero = heroes.find(|h| h.id == ranger).unwrap();
+        hero.own.as_mut().unwrap().spells.disguise = level;
+        let quick = hero::quick(&sources, &disguised, ranger, &large).unwrap();
+        let shown = quick.status.army.iter().flatten();
+        let shown: Vec<_> = shown.map(|s| (s.creature, s.count)).collect();
+        assert_eq!(shown, army, "{level:?}");
+    }
 }
 
 #[test]

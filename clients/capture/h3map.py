@@ -1158,19 +1158,14 @@ def look_over_view(game, mem, sit, points):
         if cost is not None:
             reach[tile] = cost
     mem.reach = reach
-    # A busy machine can lose the second move under the frozen clock (E24 M6 T9: the button's hint
-    # stayed): both given again.
-    for left in (2, 1, 0):
-        game.move(690, 212)
-        game.move(*h3adv.PARK)
-        try:
-            h3adv.wait_for(lambda: status_bar_text(mem) == before,
-                           lambda: "the status bar's hint as before the look "
-                                   f"({status_bar_text(mem)!r})", 5)
-            break
-        except TimeoutError:
-            if not left:
-                raise
+    game.move(690, 212)
+    game.move(*h3adv.PARK)
+    # The bar empty before the look (E24 M6 T9: a busy machine's stage can end before the parking's
+    # own item was looked at): the parking's hint now.
+    h3adv.wait_for(lambda: status_bar_text(mem) == before
+                   or before is None and status_bar_text(mem) is not None,
+                   lambda: f"the status bar's hint as before the look ({before!r}, now "
+                           f"{status_bar_text(mem)!r})", 10)
     manager = mem.u32(h3mem.ADVENTURE_MANAGER_POINTER)
     mem.write_u32(manager + 0xEC, 0xFFFFFFFF)
     mem.write_u32(manager + 0xF0, 0xFFFFFFFF)
@@ -1633,7 +1628,7 @@ def popup_toml(mem, popup, t):
     live part: its millisecond, the view's `cell` under the mouse and what it was built of, as memory
     holds it: a `monster`'s creature and count (its tile's word) and, under the selected hero's
     Visions, its `answer` ([0 it would flee, 1 fight, 2 join, 3 join for gold, the price]: the second
-    line's record); a `hero`'s window (`Mem.status`'s keys; its army the popup's stacks in their
+    line's record); a `hero`'s `window` (`Mem.status`'s keys; its army the popup's stacks in their
     order, each with its count, 0 where its Disguise hides it), its `portrait`, `mana`, the `level` it
     shows at (2 with its primary skills) and its `owner`. The viewer lays the popup out from them and
     its pixels are compared."""
@@ -1664,11 +1659,11 @@ def popup_toml(mem, popup, t):
     frames = popup["bonuses"] if whole else [0, 0]
     own = int(ids_from("HOTRAITS.TXT", 2)[index] != hero["name"])
     mana, = struct.unpack("<h", mem.read(record + h3mem.SPELL_POINTS, 2))
-    return out + (f"hero = {{ kind = 3, hero = {index}, own_name = {own}, "
+    return out + (f"hero = {{ window = {{ kind = 3, hero = {index}, own_name = {own}, "
                   f"skills = {hero['primary']}, morale = {frames[0]}, luck = {frames[1]}, "
-                  f"army = {army} }}\n"
-                  f"portrait = {mem.read(record + h3mem.HERO_PORTRAIT, 1)[0]}\nmana = {mana}\n"
-                  f"level = {2 if whole else 1}\nowner = {hero['owner']}\n")
+                  f"army = {army} }}, "
+                  f"portrait = {mem.read(record + h3mem.HERO_PORTRAIT, 1)[0]}, mana = {mana}, "
+                  f"level = {2 if whole else 1}, owner = {hero['owner']} }}\n")
 
 
 def cast_toml(mem, casting, t):

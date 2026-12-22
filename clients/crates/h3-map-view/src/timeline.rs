@@ -185,7 +185,7 @@ use crate::status::{DateArt, OtherArt};
 use crate::tables::{CastArt, Tables, WalkArt};
 use crate::turn::{self, TurnArt};
 
-use sounding::{Sounded, Sounding};
+use sounding::{Sample, Sounded, Sounding};
 
 /// The mouse manager's type of the adventure cursor (`cursor_defs` 0x67FF38: 1, `cradvntr.def`),
 /// the timeline's `cursor` lines' first number.
@@ -2406,6 +2406,21 @@ pub struct Dissolve {
     pub step: u8,
 }
 
+impl Dissolve {
+    /// A dissolve of `rect` ended: its box alone shows the draw, the rest of the screen the one
+    /// before's until something else is drawn (E24 M6 T9, recorded with the sound on, whose end the
+    /// cast waits for: the lake about the sunk boat at `cast-scuttle-sound`'s 864, the minimap at
+    /// `cast-portal-sound`'s 564).
+    const fn ended(before: Arc<Draw>, from: Option<Arc<Draw>>, rect: [i64; 4]) -> Self {
+        Self {
+            before,
+            from,
+            rect,
+            step: DISSOLVED,
+        }
+    }
+}
+
 /// The state after a millisecond.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct State {
@@ -2635,9 +2650,9 @@ pub struct Loop {
     found: Option<FoundStatus>,
     /// An object's dissolve under way (E24 M4 T2a2 part B): the map stopped until its end.
     dissolving: Option<Dissolving>,
-    /// The end of the last cast's spell's sound where its length is known, and the wait for it
-    /// under way (E24 M6 T9, `sounding`).
-    sample_end: Option<u32>,
+    /// The last cast's spell's sound where its length is known, and the wait for it under way
+    /// (E24 M6 T9, `sounding`).
+    sample: Option<Sample>,
     sounding: Option<Sounding>,
     /// A battle's switch under way (E24 M4 T5b2, design §5.21): the map stopped until its end.
     switching: Option<Switching>,
@@ -3623,7 +3638,7 @@ impl Loop {
             days: -1,
             found: None,
             dissolving: None,
-            sample_end: None,
+            sample: None,
             sounding: None,
             switching: None,
             whole: None,
@@ -4612,7 +4627,9 @@ impl Loop {
             return self.close_box(t, id);
         }
         // A held popup a server's answer laid out (E24 M6 T9).
-        self.popup_step(t)?;
+        if self.popup_step(t) {
+            return self.close_box(t, 0);
+        }
         // A box the host tells over the map, once nothing holds it (E24 M8 T8b).
         if self.host_box(t) {
             return Ok(());
@@ -8184,15 +8201,7 @@ impl Loop {
                 self.wait_sample(t, queued, Sounded::Summoned(cast))?;
             }
             Then::Scuttled(cast) => {
-                // The dissolved box alone shows the view without the boat, the rest of the screen
-                // as before it until the next redraw (recorded with the sound on:
-                // `cast-scuttle-sound`'s lake at 864).
-                self.drawn.dissolve = Some(Dissolve {
-                    before,
-                    from,
-                    rect,
-                    step: DISSOLVED,
-                });
+                self.drawn.dissolve = Some(Dissolve::ended(before, from, rect));
                 // MCL-Q290 (b) (the user, 2026-12-22): play sets the adventure cursor back once
                 // the boat is sunk, as at a cast's box's close (MCL-Q217 (b)); the original leaves
                 // the dialog's until the mouse reaches another tile ([`Bugs::Original`], the
@@ -8202,7 +8211,10 @@ impl Loop {
                 }
                 self.wait_sample(t, queued, Sounded::Scuttled(cast))?;
             }
-            Then::Relocated(cast) => self.wait_sample(t, queued, Sounded::Relocated(cast))?,
+            Then::Relocated(cast) => {
+                self.drawn.dissolve = Some(Dissolve::ended(before, from, rect));
+                self.wait_sample(t, queued, Sounded::Relocated(cast))?;
+            }
         }
         Ok(())
     }

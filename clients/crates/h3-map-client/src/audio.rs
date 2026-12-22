@@ -239,6 +239,8 @@ struct Lane {
     volume: u8,
     /// Held where it is while the game lacks the focus.
     held: bool,
+    /// The sound played once it played last (E24 M6 T9: what a cast's wait's end cuts).
+    once: Option<String>,
 }
 
 /// The audio output of the map, on the host's sound (none while a battle has it).
@@ -302,6 +304,7 @@ impl Player {
                     clip: None,
                     volume: FULL,
                     held: false,
+                    once: None,
                 }),
                 Err(e) => {
                     for lane in &lanes {
@@ -379,6 +382,13 @@ impl Player {
             }
             // `wait_for_sample` 0x59A4C0's end (E24 M5 T9b): what is left of it cut.
             Cue::CoverEnd => stop(host.audio(), &mut self.cover),
+            // The same end after a cast's wait (E24 M6 T9): its spell's sound cut, held or not.
+            Cue::EffectEnd(name) => {
+                let of = |lane: &&mut Lane| lane.once.as_ref() == Some(name);
+                for lane in self.effects.iter_mut().filter(of) {
+                    stop(host.audio(), lane);
+                }
+            }
             Cue::Step(name) => play(host.audio(), &mut self.step, library, name, FULL, on),
             Cue::StepStop => stop(host.audio(), &mut self.step),
             Cue::Loop { slot, name, volume } => {
@@ -419,6 +429,7 @@ impl Player {
                     play(out, lane, library, name, FULL, on);
                     // Once: `service` queues only the loops again.
                     lane.clip = None;
+                    lane.once = Some(name.clone());
                 }
             }
         }

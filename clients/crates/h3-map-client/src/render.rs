@@ -980,8 +980,8 @@ pub fn apply_live(
         live.popups = popup::Told::read_all(value).ok_or_else(|| {
             failed(
                 "`[[popup]]` is not at, cell = [column, row] and monster = [creature, count] (under Visions answer = \
-                 [kind, price]) or hero = { its window }, portrait, mana, level (1 or 2) and \
-                 owner",
+                 [kind, price]) or hero = { window = { ... }, portrait, mana, level (1 or 2), \
+                 owner }",
             )
         })?;
     }

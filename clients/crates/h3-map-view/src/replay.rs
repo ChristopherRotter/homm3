@@ -571,6 +571,13 @@ impl Replay {
         }
     }
 
+    /// The window's focus lost or regained at `t` (E24 M6 T9, [`Loop::focus`]), the loop run again
+    /// from it.
+    pub fn focus(&mut self, t: u32, on: bool) {
+        self.each(|l| l.focus(t, on));
+        self.again_from(t.max(1));
+    }
+
     /// The popup asked of the host as far as the loop ran (E24 M6 T9, [`Loop::popup_asked`]).
     #[must_use]
     pub const fn popup_asked(&self) -> Option<PopupAsked> {

@@ -137,14 +137,16 @@ fn a_comparisons_tables_read() {
     }
     assert_eq!(monster("answer = [4, 0]"), None);
     assert_eq!(monster("answer = [1]"), None);
+    // Another monster's told beside one of no kind: none of them.
+    assert_eq!(monster("[[popup]]\nat = 6\ncell = [3, 4]"), None);
     let hero = |status: &str, more: &str| {
         read(&alloc::format!(
-            "[[popup]]\nat = 5\ncell = [3, 4]\n{more}\nhero = {{ {status} }}"
+            "[[popup]]\nat = 5\ncell = [3, 4]\nhero = {{ window = {{ {status} }}, {more} }}"
         ))
     };
     let status = "kind = 3, hero = 9, own_name = 0, skills = [1, 2, 3, 4], morale = 1, luck = 0, \
                   army = [[13, 7], [-1, 0], [-1, 0], [-1, 0], [-1, 0], [-1, 0], [-1, 0]]";
-    let more = "portrait = 9\nmana = 20\nlevel = 2\nowner = 1";
+    let more = "portrait = 9, mana = 20, level = 2, owner = 1";
     let told = hero(status, more).unwrap();
     let Facts::Hero(facts) = &told[0].facts else {
         panic!("{told:?}");
@@ -156,4 +158,8 @@ fn a_comparisons_tables_read() {
     assert_eq!(hero("kind = 1, frame = 0", more), None);
     assert_eq!(hero(status, &more.replace("level = 2", "level = 3")), None);
     assert_eq!(hero(status, &more.replace("owner = 1", "owner = 8")), None);
+    // Neither, both, no table at all.
+    assert_eq!(read("[[popup]]\nat = 5\ncell = [3, 4]"), None);
+    assert_eq!(read("popup = 3"), None);
+    assert_eq!(read("popup = []"), None);
 }

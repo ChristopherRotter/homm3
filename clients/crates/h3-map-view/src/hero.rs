@@ -778,13 +778,13 @@ fn quick_of(
         },
         HeroShown::of,
     );
-    let mut army = [None; SLOTS];
-    let own = map_hero.own.iter().flat_map(|o| disguised(sources, o));
-    for (slot, creature, count) in own {
-        if let Some(place) = army.get_mut(usize::from(slot)) {
-            *place = stack(sources, creature, count);
-        }
-    }
+    let own: Vec<_> = (map_hero.own.iter())
+        .flat_map(|o| disguised(sources, o))
+        .collect();
+    let army = core::array::from_fn(|place| {
+        (own.iter().find(|(slot, ..)| usize::from(*slot) == place))
+            .and_then(|&(_, creature, count)| stack(sources, creature, count))
+    });
     let portrait = large
         .get(look.portrait.map_or(usize::from(hero_type), usize::from))?
         .clone();
@@ -851,12 +851,12 @@ const DISGUISE_EXPERT: u8 = 3;
 
 /// A stack of `count` of the creature of handle `creature` as the windows' facts have it.
 fn stack(sources: &Sources<'_>, creature: u16, count: u32) -> Option<Stack> {
-    let key = (sources.manifest.keys.creatures).get(usize::from(creature))?;
-    let creature = sources.tables.creatures.get(key)?.original;
-    Some(Stack {
-        creature,
-        count: i32::try_from(count).unwrap_or(i32::MAX),
-    })
+    (sources.manifest.keys.creatures.get(usize::from(creature)))
+        .and_then(|key| sources.tables.creatures.get(key))
+        .map(|known| Stack {
+            creature: known.original,
+            count: i32::try_from(count).unwrap_or(i32::MAX),
+        })
 }
 
 /// An own hero's army as its quick view shows it (slot, creature, count): under Disguise as its

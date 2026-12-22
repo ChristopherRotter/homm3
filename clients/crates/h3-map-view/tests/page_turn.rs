@@ -51,6 +51,22 @@ fn a_clip_s_pictures_are_the_dll_s_16_bit_frames() {
 }
 
 #[test]
+fn a_damaged_clip_is_an_error_or_pictures_never_a_panic() {
+    // Each of its bytes turned over, and the file cut short at each: the header, the trees, a
+    // frame's packet or its video fail, or the clip still reads.
+    let bytes = h3_smacker::build::sample(1);
+    let mut failed = 0;
+    for i in 0..bytes.len() {
+        let mut turned = bytes.clone();
+        turned[i] ^= 0xFF;
+        for damaged in [turned.as_slice(), &bytes[..i]] {
+            failed += usize::from(pictures(damaged, [0, 0], Bugs::Fixed).is_err());
+        }
+    }
+    assert!(failed > 100, "{failed}");
+}
+
+#[test]
 fn the_files_are_the_clip_table_s() {
     assert_eq!(
         [Turn::Back, Turn::On].map(|t| picture(t, 3)),

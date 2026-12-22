@@ -529,6 +529,9 @@ pub enum Cue {
     /// 0x59A4C0's `AIL_end_sample` after its wait, whether it waited or not): at the hand-over's
     /// start, at a defended battle's switch.
     CoverEnd,
+    /// What is left of the sound played once of this name cut (`wait_for_sample` 0x59A4C0's end,
+    /// AIL_end_sample; E24 M6 T9: a spell's when the focus went, or past the wait's most).
+    EffectEnd(String),
 }
 
 /// An ambient slot (the manager's +0x228 entries): a sound and its distance.
@@ -604,6 +607,11 @@ impl Sound {
     /// design §4.9).
     pub fn effect(&mut self, t: u32, name: &str) {
         self.cues.push((t, Cue::Effect(name.into())));
+    }
+
+    /// What is left of the sound `name` played once cut (E24 M6 T9, [`Cue::EffectEnd`]).
+    pub fn effect_end(&mut self, t: u32, name: &str) {
+        self.cues.push((t, Cue::EffectEnd(name.into())));
     }
 
     /// A human's visit of an object of the game's `class` (`visit_and_update` 0x4AAAA0 before
@@ -946,6 +954,7 @@ pub fn line(t: u32, cue: &Cue) -> String {
         Cue::Fade => format!("{t} fade"),
         Cue::Cover(name) => format!("{t} cover {name}"),
         Cue::CoverEnd => format!("{t} cover-end"),
+        Cue::EffectEnd(name) => format!("{t} effect-end {name}"),
     }
 }
 

@@ -2928,6 +2928,10 @@ pub(crate) fn reported(
             } else {
                 input.push(Action::Pointer(OFF));
             }
+            // A cast's wait ends with its spell's sound, which the focus's loss stops (E24 M6 T9).
+            let ms = clock.ms(win.ticks_ns());
+            hosted(&mut start).focus.push((ms, has_focus));
+            replay.focus(ms, has_focus);
             if let Some((library, player)) = &mut *audio {
                 player.focus(library, has_focus, &mut *lines);
                 lines.push(format!(

@@ -1642,11 +1642,12 @@ class CastTables(unittest.TestCase):
         for level, counts in ((-1, [10, 2]), (2, [0, 0])):
             mem.i32.return_value = level
             table = tomllib.loads(h3map.popup_toml(mem, shown, 700))["popup"][0]
-            self.assertEqual((table["level"], table["owner"], table["mana"]), (2, 1, 20))
-            self.assertEqual(table["hero"]["army"][:3], [[13, counts[0]], [13, counts[1]], [-1, 0]])
-            self.assertEqual((table["hero"]["morale"], table["hero"]["luck"]), (1, -1))
+            told, window = table["hero"], table["hero"]["window"]
+            self.assertEqual((told["level"], told["owner"], told["mana"]), (2, 1, 20))
+            self.assertEqual(window["army"][:3], [[13, counts[0]], [13, counts[1]], [-1, 0]])
+            self.assertEqual((window["morale"], window["luck"]), (1, -1))
         table = tomllib.loads(h3map.popup_toml(mem, {**shown, "ids": [2000]}, 700))["popup"][0]
-        self.assertEqual((table["level"], table["hero"]["morale"]), (1, 0))
+        self.assertEqual((table["hero"]["level"], table["hero"]["window"]["morale"]), (1, 0))
 
     def test_the_right_button_is_an_input_as_the_left(self):
         # E24 M6 T5e: `rpress` and `rrelease`, a release only once pressed.
