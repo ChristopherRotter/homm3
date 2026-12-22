@@ -69,7 +69,8 @@ budget held); their tasks in
   **changed in your paths, for your review; nothing to do**): `AdventureCommand::FlyTo` (ADV-MOV-016),
   a flyer's `Walk` and its stop in one command. `computer::walk`: `Walk::passing` gives it for a
   flyer's stretch onto a tile beside a monster its walk goes on from; where the engine has no such
-  walk, or the step leaves no points, the stop is a guard's end (CPU-WLK-003 amended); `AI-STUB-24`
+  walk, or the step leaves no points, the stop is a guard's end (CPU-WLK-003 amended); a flight the
+  engine refuses ends the walk (water a Derelict Ship is entered from, D-46: ADV-Q80); `AI-STUB-24`
   closed; `POLICY_VERSION` 35, the memory's encoding unchanged. `h3-sim`: the adventure replay
   format v42; `FlyTo` is in no listing, so the env's action encoding stays (`encode` gives none for
   it, as for `Walk`).

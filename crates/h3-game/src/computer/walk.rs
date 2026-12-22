@@ -540,19 +540,20 @@ impl Walk {
     /// takes the move, ends the walk with the points 0, the stretch not moved (0x480864: a
     /// walker's stretch is its one step; a flyer's crosses tiles it cannot stand on, where the
     /// original's stays: `ADV-QUIRK-91`, fixed in every profile, no hero is left in mid-flight). A
-    /// stretch with a tile the player has not explored is moved
-    /// where the rules let the original's computer into the fog (ADV-MOV-015, `ADV-QUIRK-89`:
+    /// stretch with a tile the player has not explored is moved where the rules let the original's
+    /// computer into the fog (ADV-MOV-015, `ADV-QUIRK-89`:
     /// `h3_adventure::AdventureState::computer_moves_into_the_fog`, E12 T38), unless what lies
-    /// there refuses it (water an object is visited from, which the engine closes to a flight,
-    /// D-46); else (`strict-fixed`, a human's seat, the fair variant) it ends the walk as a step
-    /// not paid. Its last step is the walk's last when it is the path's
-    /// last or, at any node of it, the node after costs more than the points left before it
-    /// (0x4302B9..0x4302D4: two steps against the live points; at a node a flyer crosses, the
-    /// stretch's end, `ADV-QUIRK-91`). Its end ([`ending`]) read now: where a flyer's step goes on
-    /// (0x42FEC7) from a tile a monster guards, which the original's meets only at its destination
-    /// and its last step (`after_step_guard_check` 0x480090), the command is [`Self::passing`]'s
-    /// `FlyTo` (E12 T39, ADV-MOV-016); where the engine has none, the `MoveHero`'s guard fights: a
-    /// guard's end.
+    /// there refuses it; else (`strict-fixed`, a human's seat, the fair variant) it ends the walk
+    /// as a step not paid. So does a flight the engine refuses over tiles the player knows: the
+    /// search and the original's step (0x481C44) fly over water an object is entered from (a
+    /// Derelict Ship's, a Cartographer's), which the engine closes to a flight (D-46; ADV-Q80). Its
+    /// last step is the walk's last when it is the path's last or, at any node of it, the node
+    /// after costs more than the points left before it (0x4302B9..0x4302D4: two steps against the
+    /// live points; at a node a flyer crosses, the stretch's end, `ADV-QUIRK-91`). Its end
+    /// ([`ending`]) read now: where a flyer's step goes on (0x42FEC7) from a tile a monster guards,
+    /// which the original's meets only at its destination and its last step
+    /// (`after_step_guard_check` 0x480090), the command is [`Self::passing`]'s `FlyTo` (E12 T39,
+    /// ADV-MOV-016); where the engine has none, the `MoveHero`'s guard fights: a guard's end.
     // rule: CPU-WLK-003
     fn stretch(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap, armed: bool) -> Next {
         let (state, rules) = (ctx.state, ctx.rules);
@@ -572,10 +573,10 @@ impl Walk {
                 .adventure()
                 .move_points(reads, (ctx.player, hero.id), &path, at)
         };
-        // A step not paid, or in the fog whatever refuses the hero there.
+        // A step not paid; in the fog, or on a flight, whatever refuses the hero there.
         let refused = |priced: &Result<MovePoints, AdventureCommandError>| match priced {
             Err(AdventureCommandError::TooFewPoints { .. }) => true,
-            Err(_) => hidden,
+            Err(_) => hidden || flies,
             Ok(_) => false,
         };
         let course = priced(points);
@@ -586,7 +587,7 @@ impl Walk {
             ctx.zero(hero.id);
             return Next::End;
         }
-        // Another refusal is the engine's to give (none expected): the move as it is.
+        // A walker's other refusal is the engine's to give (none expected): the move as it is.
         let course = course.unwrap_or_default();
         // An event on the way ends the engine's move on its tile, from which the walk goes on (or
         // whose guard fights first): the stretch ends there, what lies past it not reached.
