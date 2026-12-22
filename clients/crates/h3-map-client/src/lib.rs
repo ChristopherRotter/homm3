@@ -33,6 +33,8 @@
     )
 )]
 
+pub mod altar;
+mod altar_play;
 pub mod army;
 mod army_play;
 mod audio;
@@ -85,5 +87,7 @@ pub mod town_window;
 pub mod university;
 mod university_play;
 pub mod window;
+pub mod world;
+mod world_play;
 
 pub use files::check_data;

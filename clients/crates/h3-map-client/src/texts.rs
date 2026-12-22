@@ -19,9 +19,9 @@ use h3_formats::lod::LodArchive;
 use h3_formats::text::TextTable;
 use h3_map_view::asks::Traits;
 use h3_map_view::{
-    army, asks, book, casts, clock, creature, ending, finds, garrison, hero, hill_fort, hover,
-    levels, market, meeting, notice, panels, recruit, shipyard, split, status, tavern, town, turn,
-    university,
+    altar, army, asks, book, casts, clock, creature, ending, finds, garrison, hero, hill_fort,
+    hover, levels, market, meeting, notice, panels, recruit, shipyard, split, status, tavern, town,
+    turn, university, world,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::keys::{EXECUTABLE, Entry, Keys, KeysFile, Row, address_field};
@@ -46,7 +46,8 @@ use crate::files;
 /// and a secondary skill's descriptions (`hero-specialty-text.5`, `secondary-skill-text.7`, §6.8);
 /// since E24 M6 T3b2b2 a hero type's biography and an artifact's description (`hero-biography.5`,
 /// `artifact-text.7`, §6.9).
-pub const FAMILIES: [&str; 39] = [
+pub const FAMILIES: [&str; 40] = [
+    "artifact-slot",
     "hero",
     "town-name",
     "map-hint",
@@ -160,8 +161,9 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
 /// the casts' boxes', [`casts::KEYS`]; since E24 M6 T6a the Shipyard's dialog's and boxes',
 /// [`shipyard::KEYS`]; since E24 M6 T6b the University's dialog's, [`university::KEYS`]; since
 /// E24 M6 T6c1b the tavern dialog's, [`tavern::KEYS`]; since E24 M6 T6d1 the market window's,
-/// [`market::KEYS`]; since E24 M6 T6e a Hill Fort's, [`hill_fort::KEYS`]; since E24 M8 T8b the
-/// eliminations' and the end's, [`ending::KEYS`]), each
+/// [`market::KEYS`]; since E24 M6 T6e a Hill Fort's, [`hill_fort::KEYS`]; since E24 M6 T6f the
+/// Altar of Sacrifice's, [`altar::KEYS`]; since E24 M6 T6g the view of the world's,
+/// [`world::TEXTS`]; since E24 M8 T8b the eliminations' and the end's, [`ending::KEYS`]), each
 /// one it must
 /// hold, and its families' ([`FAMILIES`]) over as many
 /// ids as `ids` gives each.
@@ -229,6 +231,8 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(tavern::KEYS)
         .chain(market::KEYS)
         .chain(hill_fort::KEYS)
+        .chain(altar::KEYS)
+        .chain(world::TEXTS.map(|(_, key)| key))
     {
         let key = all
             .keys
@@ -462,6 +466,8 @@ mod tests {
                 .chain(tavern::KEYS)
                 .chain(market::KEYS)
                 .chain(hill_fort::KEYS)
+                .chain(altar::KEYS)
+                .chain(world::TEXTS.map(|(_, key)| key))
                 .collect();
             // E24 M6 T3b1: the hero screen's specialties, listed by the heroes' ids; T3b2b1
             // their descriptions.

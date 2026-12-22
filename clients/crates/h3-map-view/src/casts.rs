@@ -38,12 +38,12 @@ pub const SUMMON_BOAT: u8 = 0;
 pub const SCUTTLE_BOAT: u8 = 1;
 /// Visions (the original's spell 2; E24 M6 T5f1).
 pub const VISIONS: u8 = 2;
-/// View Earth (the original's spell 3; E24 M6 T5f1: the engine refuses it until E12 T34,
-/// `ADV-STUB-19`).
+/// View Earth (the original's spell 3; since E24 M6 T6g, design-m6 §6.46, its view of the world,
+/// `crate::world`).
 pub const VIEW_EARTH: u8 = 3;
 /// Disguise (the original's spell 4; E24 M6 T5f1).
 pub const DISGUISE: u8 = 4;
-/// View Air (the original's spell 5; E24 M6 T5f1: refused as View Earth).
+/// View Air (the original's spell 5; since E24 M6 T6g as View Earth).
 pub const VIEW_AIR: u8 = 5;
 /// Fly (the original's spell 6).
 pub const FLY: u8 = 6;

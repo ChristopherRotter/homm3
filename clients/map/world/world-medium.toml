@@ -1,0 +1,4 @@
+# A 72 x 72 map with an underground, as a new game shows it (E24 M6 T6g).
+map = "Dwarven Tunnels.h3m"
+explored = "start"
+view = [3, 29, 0]
