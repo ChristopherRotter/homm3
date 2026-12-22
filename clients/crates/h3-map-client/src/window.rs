@@ -921,9 +921,11 @@ fn serving(
             said.push(clock::duel_text(texts, line));
         }
     }
-    // The connection lost or back.
-    let link = s.link_said().into_iter();
-    said.extend(link.map(|l| clock::link_text(texts, l)));
+    // The connection lost or back; in a battle left with it, the next log's or the chat's.
+    if !s.reopens() {
+        let link = s.link_said().into_iter();
+        said.extend(link.map(|l| clock::link_text(texts, l)));
+    }
     Ok(battles::Served {
         refused,
         said,

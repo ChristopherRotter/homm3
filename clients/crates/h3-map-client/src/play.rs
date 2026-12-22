@@ -2335,9 +2335,25 @@ pub(crate) fn online_viewed(
     // from those the view laid out (E24 M8 T8a, design-m8 §8.50 step 4): the next is set up from the
     // seat's as it was left, an unattended run's seconds counted over them all.
     let started = window.ticks_ns();
-    let mut from: Option<Left> = None;
+    // The heroes' facings as the last view left them; none before the first, which its whole record
+    // sets up.
+    let mut facings: Option<Vec<(u16, u8)>> = None;
     let mut views = 0_usize;
     loop {
+        // From where the seat stands now, a battle begun last held or not its own.
+        let from = match &facings {
+            Some(facings) => {
+                online.await_opening(player)?;
+                online.leave(player, facings.clone())
+            }
+            None => None,
+        };
+        // Over since the last.
+        if online.result().is_some() {
+            let (line, end) = without_turn(online, Some(player));
+            lines.push(line);
+            return Ok((lines, ok, end));
+        }
         let mut options = options.clone();
         if let Some((seconds, read)) = options.run {
             let spent = window.ticks_ns().saturating_sub(started) / 1_000_000_000;
@@ -2350,12 +2366,11 @@ pub(crate) fn online_viewed(
         }
         view_begins(online, player);
         kept.opened = kept.clock(window.ticks_ns() / 1_000_000);
-        let facings = from.as_ref().map(|l| l.facings.clone());
         let mut viewed = Viewed {
             shown: online.seat(player).map_or(0, hot_seat::Seat::turns),
             // Joined in another player's turn (E24 M8 T5b2a): the view waits through it from its
             // start.
-            waits: online.turn() != Some(player),
+            waits: online.turn() != Some(player) && !online.owes(player),
             told: online.seat(player).map_or(0, hot_seat::Seat::told),
             humans: humans(online, player),
             hot: &mut *online,
@@ -2365,7 +2380,7 @@ pub(crate) fn online_viewed(
             rules,
             player,
             colour,
-            from: from.take(),
+            from,
             left: None,
             ran_out: None,
             read: false,
@@ -2388,11 +2403,7 @@ pub(crate) fn online_viewed(
                 if kept.anew.take().is_some() {
                     kept.clocked = clocked(online, window);
                 }
-                from = online.leave(player, facings.unwrap_or_default());
-                if let Some((line, end)) = view_due(online, player)? {
-                    lines.push(line);
-                    return Ok((lines, ok, end));
-                }
+                facings.get_or_insert_default();
                 continue;
             }
             Before::Ended(end) => return Ok((lines, ok, end)),
@@ -2425,19 +2436,10 @@ pub(crate) fn online_viewed(
         let Some(left) = left else {
             return Ok((lines, ok, end));
         };
-        // Left at the game's end (`Session::waited`): its result; else opened again.
-        if online.result().is_some() {
-            let (line, end) = without_turn(online, Some(player));
-            lines.push(line);
-            return Ok((lines, ok, end));
-        }
-        // Its clock as told at the re-join.
+        // Left at the game's end (`Session::waited`), its result told; else opened again, its
+        // clock as told at the re-join.
         kept.clocked = clocked(online, window);
-        from = Some(left);
-        if let Some((line, end)) = view_due(online, player)? {
-            lines.push(line);
-            return Ok((lines, ok, end));
-        }
+        facings = Some(left.facings);
     }
 }
 
