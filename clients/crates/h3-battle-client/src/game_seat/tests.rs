@@ -866,17 +866,22 @@ fn the_options_and_auto_combat_are_the_player_s_while_a_human_elsewhere_acts() {
     assert!(hosted.battle().options_open());
     step(&mut hosted, &stroke(Key::Return));
     // On by A, off by the button, by A and by any other key (not the chat's), each time Red's next
-    // stack the player's; on, it is handed over.
+    // stack the player's; on, it is handed over. The button shows it in the same pass.
+    let button = |hosted: &Hosted<'_>| {
+        let screen = &hosted.shown().unwrap().screen;
+        screen.cut([156, 561, 204, 597]).unwrap().pixels().to_vec()
+    };
     let off = [
         click(&hosted, at, AUTO_COMBAT).to_vec(),
         stroke(Key::A).to_vec(),
         stroke(Key::Space).to_vec(),
     ];
     for off in &off {
+        let unselected = button(&hosted);
         step(&mut hosted, &stroke(Key::A));
-        assert!(hosted.battle().auto_on());
+        assert!(hosted.battle().auto_on() && button(&hosted) != unselected);
         step(&mut hosted, off);
-        assert!(!hosted.battle().auto_on());
+        assert!(!hosted.battle().auto_on() && button(&hosted) == unselected);
         let autos = host.borrow().autos;
         host.borrow_mut().opponent();
         assert!(to_red(&mut hosted, autos + 1), "handed over");

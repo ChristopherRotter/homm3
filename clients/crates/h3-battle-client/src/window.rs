@@ -1399,6 +1399,7 @@ impl<'g> Hosted<'g> {
                     && context == Context::Battle
                     && self.battle.stop_auto(at).is_some()
                 {
+                    self.pass.book_changed |= self.battle.stop_shown(at)?;
                     self.pass.mouse_changed = true;
                 }
             }
@@ -1520,6 +1521,7 @@ impl<'g> Hosted<'g> {
                 {
                     self.stopped_by = command.filter(|&c| carried(c)).map(|c| (c, turn));
                     self.unwritten = context == Context::Chat;
+                    self.pass.book_changed |= self.battle.stop_shown(at)?;
                     self.pass.mouse_changed = true;
                     return Ok(Took::Nothing);
                 }
@@ -2037,6 +2039,7 @@ impl<'g> Hosted<'g> {
             // A press while Auto Combat plays stops it as the next turn starts and does
             // nothing else (E17 M5 T4c1).
             Event::Click { down: true, .. } if self.battle.stop_auto(at).is_some() => {
+                self.pass.book_changed |= self.battle.stop_shown(at)?;
                 self.pass.mouse_changed = true;
             }
             // A press made while a battle fought here takes no input is dropped, its release
@@ -2152,6 +2155,8 @@ impl<'g> Hosted<'g> {
                     .battle
                     .clip_times(ms)
                     .map_or(latest, |(began, _)| latest.max(began));
+                // Auto Combat's button shows a switch on the opponent's turn at once (E24 M8 T10).
+                let latest = latest.max(self.battle.switched_by(ms).unwrap_or(0));
                 self.next = Some(frame_at(&mut self.battle, latest)?);
                 self.shown = None;
             }

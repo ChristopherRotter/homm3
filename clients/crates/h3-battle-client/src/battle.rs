@@ -1567,6 +1567,20 @@ impl<'g> Battle<'g> {
         self.away_turn(at).is_some()
     }
 
+    /// When Auto Combat was last switched or stopped by `at` on a turn the human elsewhere plays: a
+    /// frame's time of its own, since nothing else of the battle changes then.
+    pub fn switched_by(&self, at: u32) -> Option<u32> {
+        let away = self.away_turns();
+        self.switches.iter().rev().find_map(|input| match *input {
+            Input::Auto { at: t, turn } | Input::Stop { at: t, turn }
+                if t <= at && away.get(turn) == Some(&true) =>
+            {
+                Some(t)
+            }
+            _ => None,
+        })
+    }
+
     /// Whether the battle takes the panel's button `id` at `at`, by the mouse or its key: any of
     /// them where it takes a command ([`Battle::takes`]); on a turn a human plays elsewhere the
     /// player's own settings (E24 M8 T10, MCL-Q178 (b)): Auto Combat's switch whenever, the
@@ -1877,6 +1891,19 @@ impl<'g> Battle<'g> {
         let (at, turn) = self.away_turn(at).map_or_else(read, |turn| (at, turn));
         self.switches.push(Input::Stop { at, turn });
         Some(self.auto().stop_comes(turn))
+    }
+
+    /// The panel again after a stop at `at` on a turn the human elsewhere plays, which shows there at
+    /// once ([`Battle::stop_auto`]); whether it was one.
+    ///
+    /// # Errors
+    /// The panel's.
+    pub fn stop_shown(&mut self, at: u32) -> Result<bool, String> {
+        let away = self.away_at(at);
+        if away {
+            self.panels = self.panel()?;
+        }
+        Ok(away)
     }
 
     /// A human's `command`, pressed at `at` while the battle waits for it (E17 M5 T2b): sent
