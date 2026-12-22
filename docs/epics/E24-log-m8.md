@@ -1761,4 +1761,10 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   a spectator, a pause, the end) and `tests::lobby`; `h3-server`'s `tests::whole_leave` (through a
   restart, the new host's pause, the late join after the end, the bound, the time over) and
   `tests::setup_begin` (a drop after Begin).
+- **Checks** (GitHub's runners, by hand on 94f30b6): `ci.yml` whole (gates, coverage 100 %, replays,
+  bench) and `clients.yml` whole. The clients' first run on that head missed one line of
+  `h3-smacker`'s `build.rs` (712: an empty video, only when a property test draws one); its second,
+  nothing changed, passed.
+- **Next:** the client's half (T8b's chat lines `map.seat.away`, `map.seat.back` and GENRLTXT 471);
+  `docs/06-security.md`'s lines, a `shared/` change.
 
