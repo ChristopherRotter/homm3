@@ -281,6 +281,11 @@ fn the_mouses_moves_during_the_load_keep_its_point_a_switch_s_hover_at_its_end()
     screen.play(&inputs, 650).unwrap();
     assert_eq!(at(&screen, 650)[0], "cursor 1 0 10 21");
     assert_eq!(screen.hovered, Some(9));
+    // Each taken in order: the last over the lower bar without a hero keeps the text before it.
+    let mut screen = listed_three(&[0], (3, 0, Some(1)), (&p, &b, &t), &names);
+    let moves = [inputs[0], inputs[1], pointer(600, [396, 515])];
+    screen.play(&moves, 650).unwrap();
+    assert_eq!((screen.status.is_empty(), screen.hovered), (false, None));
     // No move in it, or one within the slot last hovered: the status bar emptied until the next.
     for moves in [vec![], vec![pointer(500, [769, 447])]] {
         let mut screen = listed_three(&[0], (3, 0, Some(1)), (&p, &b, &t), &names);

@@ -390,10 +390,11 @@ struct Switch {
     at: u32,
     shown: (usize, Option<usize>),
     town: Option<usize>,
-    /// The mouse moved during it: its message waits in the input queue (no flush in
-    /// `town_screen_load`), so the town's procedure hovers at the mouse as the switch ends (E24
-    /// M7 T9, design-m7 §7.97: recorded, `list-arrow-switch`).
-    moved: bool,
+    /// The mouse's moves during it, in order: their messages wait in the input queue (no flush in
+    /// `town_screen_load`), so the town's procedure takes each as the switch ends (E24 M7 T9,
+    /// design-m7 §7.97: recorded, `list-arrow-switch`, the last over a bar without a hero, whose
+    /// hover keeps the text of the one before).
+    moves: Vec<[i32; 2]>,
 }
 
 /// The town screen at a millisecond.
@@ -1032,8 +1033,13 @@ impl<'a> Screen<'a> {
     /// the new town's load at its 150 and its end at its 250 (the busy cursor off, the hover at
     /// −1: the status bar emptied), the frame steps held until then and the late ones run there.
     fn clock(&mut self, t: u32) {
-        if let Some(switch) = &self.switch {
-            let (since, moved) = (t - switch.at, switch.moved);
+        if let Some(switch) = &mut self.switch {
+            let since = t - switch.at;
+            let moves = if since < SHOWN {
+                Vec::new()
+            } else {
+                core::mem::take(&mut switch.moves)
+            };
             if since == OUT_HALF || since == OUT_QUARTER || since == HALF {
                 self.changed(t);
             }
@@ -1052,9 +1058,9 @@ impl<'a> Screen<'a> {
             if self.visit_next(t) {
                 return;
             }
-            if moved {
+            for point in moves {
                 self.step_due(t);
-                self.mouse_over(t, self.pointer);
+                self.mouse_over(t, point);
             }
         }
         if t == LOAD {
@@ -1148,13 +1154,13 @@ impl<'a> Screen<'a> {
         // Until the opening's busy cursor ends and during a switch the mouse's moves are not
         // hovered, the point alone kept (E24 M7 T8, R1-4): `town_screen_init` flushes the load's
         // input (§7.9; the fade in's screens have an empty status bar and no outline, §7.16),
-        // a switch's moves wait for its end ([`Switch::moved`]; its load hovers at the mouse, its
+        // a switch's moves wait for its end ([`Switch::moves`]; its load hovers at the mouse, its
         // cursor comes back there).
         if let Input::Pointer(point) = input
             && (t < SHOWN || self.switch.is_some())
         {
             self.pointer = point;
-            self.switch.iter_mut().for_each(|s| s.moved = true);
+            self.switch.iter_mut().for_each(|s| s.moves.push(point));
             return Ok(());
         }
         if self.switch.is_some() {
@@ -1486,7 +1492,7 @@ impl<'a> Screen<'a> {
             at: t,
             shown: before,
             town,
-            moved: false,
+            moves: Vec::new(),
         });
     }
 

@@ -4561,9 +4561,9 @@ executable, or recorded where a reading leaves a doubt (§7.100), then ours made
   dialog's procedure (its vtable, 0x5F42A3) run by `creature_dialog_run`: the frames' deadline
   100 ms on from its opening, its creature stepping, the selection kept after it. Ours had no clock:
   now as the creature dialog's (`Window::Type`). `transformer-right`.
-- **The mouse moved in a switch** (7-30): its message waits in the input queue (`town_screen_load`
-  flushes none) and hovers as the switch ends, after the hover at −1 and the step due; ours kept the
-  point alone (`Switch::moved` now). A key under a held arrow is dropped, as ours.
+- **The mouse moved in a switch** (7-30): each message waits in the input queue (`town_screen_load`
+  flushes none) and is taken as the switch ends, after the hover at −1 and the step due; ours kept the
+  point alone (`Switch::moves` now: each move in its order). A key under a held arrow is dropped, as ours.
   `list-arrow-switch`.
 - **The hall's held popup in motion, its building's dialog's keys** (7-29): the popup stays as it is
   while the mouse moves under it, the hall again at the release with the hover at the mouse; Escape
@@ -4613,7 +4613,8 @@ What the review list's bullets and §7.73 to §7.88 had marked *provisional*, ea
 
 Two situations (`rampart-luck`: the Tavern and the Fountain of Fortune, a garrison, a visitor with the
 Hourglass; `castle-tavern-visit`: `castle-tavern` with the Stables) and five sequences on them and on
-kept ones, each recorded twice:
+kept ones, each recorded twice (`list-arrow-switch`'s hover comes at the switch's end in one run and a
+millisecond later in the other, as an input is delivered: TRAPS; the first kept):
 
 | Sequence | Situation | What it settles | Ours |
 |---|---|---|---|
