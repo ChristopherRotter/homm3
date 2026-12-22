@@ -59,3 +59,10 @@ key Return
 wait 1
 shot after
 quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect the answer Yes taken: 1 boxes
+expect the answer Yes taken: 1 boxes
+expect answer: Buy { creature: 101, amount: 9 } } taken
+expect the recruit dialog hosted
+expect the answer Yes taken: 0 boxes

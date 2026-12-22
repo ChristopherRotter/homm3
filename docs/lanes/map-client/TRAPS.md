@@ -16,7 +16,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   town the scenario's test (at End Turn, and after an event's visit, a battle and the other
   callers of `scenario_condition_met`) opens GENRLTXT 7's box, and every later turn's start the
   days left's (ArrayTxt 128): a sequence that is not about them gives Red a town out of the way
-  (the `seq-find-*` situations). A pile's `amount` is the map's: gold in hundreds.
+  (the `seq-find-*` situations). Play tells it too since E24 M8 T8b, by the engine's own check after
+  every command: the first command of the first turn, once its window closed; a window game's script
+  on such a map (`hero-screen`, `hero-artifacts`, `world`) answers the box. A pile's `amount` is the map's: gold in hundreds.
 - **A standard town set has a Tavern** (E24 M6 T6c2b): an owned town with `buildings = "village"`
   or `"fort"` has a Tavern in both games (TWN-SET-003), so its owner's Thieves' Guild is at level 1
   at least; a viewer with none (a map Tavern's level 0) needs chosen buildings (`townhall`,
