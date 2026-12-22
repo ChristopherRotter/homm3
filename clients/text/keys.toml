@@ -3557,6 +3557,261 @@ id = "map.turn.last-day"
 args = { player = "text" }
 original = [{ at = "ARRAYTXT:129", printf = ["player"] }]
 
+# The eliminations' and the end's boxes (E24 M8 T8b; docs/epics/E24-design-m8.md §8.49, E27-design.md
+# §5.1, §5.2: `scenario_condition_met` 0x4F2CE0): another player defeated (its name), or its days
+# without a town run out; the viewer's own; the conquest's winners and its beaten; the special
+# losses; the time's; then each special goal's (`scenario_victory_test` 0x4F15E0) to who met it
+# (`won`), a network game's teammate (`ally`: who met it), a hot seat's loser (`lost`) and a
+# network game's (`one`, `several`: the winners' names by `team_names_text` 0x4F1460).
+[[key]]
+id = "map.end.vanquished"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:6", printf = ["player"] }]
+
+[[key]]
+id = "map.end.banished"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:9", printf = ["player"] }]
+
+[[key]]
+id = "map.end.eliminated"
+original = [{ at = "GENRLTXT:96" }]
+
+[[key]]
+id = "map.end.conquest"
+original = [{ at = "GENRLTXT:660" }]
+
+[[key]]
+id = "map.end.beaten"
+original = [{ at = "GENRLTXT:661" }]
+
+[[key]]
+id = "map.end.town-lost"
+args = { town = "text" }
+original = [{ at = "GENRLTXT:252", printf = ["town"] }]
+
+[[key]]
+id = "map.end.hero-lost"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:254", printf = ["hero"] }]
+
+[[key]]
+id = "map.end.ally-hero-lost"
+args = { player = "text", hero = "text" }
+original = [{ at = "GENRLTXT:671", printf = ["player", "hero"] }]
+
+[[key]]
+id = "map.end.time-out"
+original = [{ at = "GENRLTXT:255" }]
+
+[[key]]
+id = "map.end.artifact.won"
+args = { artifact = "text" }
+original = [{ at = "GENRLTXT:281", printf = ["artifact"] }]
+
+[[key]]
+id = "map.end.artifact.ally"
+args = { player = "text", artifact = "text" }
+original = [{ at = "GENRLTXT:638", printf = ["player", "artifact"] }]
+
+[[key]]
+id = "map.end.artifact.lost"
+args = { artifact = "text" }
+original = [{ at = "GENRLTXT:282", printf = ["artifact"] }]
+
+[[key]]
+id = "map.end.artifact.one"
+args = { player = "text", artifact = "text" }
+original = [{ at = "GENRLTXT:632", printf = ["player", "artifact"] }]
+
+[[key]]
+id = "map.end.artifact.several"
+args = { player = "text", artifact = "text" }
+original = [{ at = "GENRLTXT:633", printf = ["player", "artifact"] }]
+
+[[key]]
+id = "map.end.creatures.won"
+args = { amount = "number", creature = "text" }
+original = [{ at = "GENRLTXT:277", printf = ["amount", "creature"] }]
+
+[[key]]
+id = "map.end.creatures.lost"
+args = { amount = "number", creature = "text" }
+original = [{ at = "GENRLTXT:278", printf = ["amount", "creature"] }]
+
+[[key]]
+id = "map.end.creatures.one"
+args = { player = "text", amount = "number", creature = "text" }
+original = [{ at = "GENRLTXT:634", printf = ["player", "amount", "creature"] }]
+
+[[key]]
+id = "map.end.creatures.several"
+args = { player = "text", amount = "number", creature = "text" }
+original = [{ at = "GENRLTXT:635", printf = ["player", "amount", "creature"] }]
+
+[[key]]
+id = "map.end.resources.won"
+args = { amount = "number", resource = "text" }
+original = [{ at = "GENRLTXT:279", printf = ["amount", "resource"] }]
+
+[[key]]
+id = "map.end.resources.lost"
+args = { amount = "number", resource = "text" }
+original = [{ at = "GENRLTXT:280", printf = ["amount", "resource"] }]
+
+[[key]]
+id = "map.end.resources.one"
+args = { player = "text", amount = "number", resource = "text" }
+original = [{ at = "GENRLTXT:636", printf = ["player", "amount", "resource"] }]
+
+[[key]]
+id = "map.end.resources.several"
+args = { player = "text", amount = "number", resource = "text" }
+original = [{ at = "GENRLTXT:637", printf = ["player", "amount", "resource"] }]
+
+[[key]]
+id = "map.end.upgrade.won"
+original = [{ at = "GENRLTXT:283" }]
+
+[[key]]
+id = "map.end.upgrade.ally"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:639", printf = ["player"] }]
+
+[[key]]
+id = "map.end.upgrade.lost"
+original = [{ at = "GENRLTXT:284" }]
+
+[[key]]
+id = "map.end.upgrade.one"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:640", printf = ["player"] }]
+
+[[key]]
+id = "map.end.upgrade.several"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:641", printf = ["player"] }]
+
+[[key]]
+id = "map.end.grail.won"
+original = [{ at = "GENRLTXT:285" }]
+
+[[key]]
+id = "map.end.grail.ally"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:642", printf = ["player"] }]
+
+[[key]]
+id = "map.end.grail.lost"
+original = [{ at = "GENRLTXT:286" }]
+
+[[key]]
+id = "map.end.grail.one"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:643", printf = ["player"] }]
+
+[[key]]
+id = "map.end.grail.several"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:644", printf = ["player"] }]
+
+[[key]]
+id = "map.end.hero.won"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:253", printf = ["hero"] }]
+
+[[key]]
+id = "map.end.capture.won"
+args = { town = "text" }
+original = [{ at = "GENRLTXT:250", printf = ["town"] }]
+
+[[key]]
+id = "map.end.capture.lost"
+args = { town = "text" }
+original = [{ at = "GENRLTXT:251", printf = ["town"] }]
+
+[[key]]
+id = "map.end.monster.won"
+original = [{ at = "GENRLTXT:287" }]
+
+[[key]]
+id = "map.end.monster.ally"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:645", printf = ["player"] }]
+
+[[key]]
+id = "map.end.monster.lost"
+original = [{ at = "GENRLTXT:288" }]
+
+[[key]]
+id = "map.end.monster.one"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:646", printf = ["player"] }]
+
+[[key]]
+id = "map.end.monster.several"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:647", printf = ["player"] }]
+
+[[key]]
+id = "map.end.dwellings.won"
+original = [{ at = "GENRLTXT:289" }]
+
+[[key]]
+id = "map.end.dwellings.lost"
+original = [{ at = "GENRLTXT:290" }]
+
+[[key]]
+id = "map.end.dwellings.one"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:648", printf = ["player"] }]
+
+[[key]]
+id = "map.end.dwellings.several"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:649", printf = ["player"] }]
+
+[[key]]
+id = "map.end.mines.won"
+original = [{ at = "GENRLTXT:291" }]
+
+[[key]]
+id = "map.end.mines.lost"
+original = [{ at = "GENRLTXT:292" }]
+
+[[key]]
+id = "map.end.mines.one"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:650", printf = ["player"] }]
+
+[[key]]
+id = "map.end.mines.several"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:651", printf = ["player"] }]
+
+[[key]]
+id = "map.end.transport.won"
+original = [{ at = "GENRLTXT:293" }]
+
+[[key]]
+id = "map.end.transport.ally"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:652", printf = ["player"] }]
+
+[[key]]
+id = "map.end.transport.lost"
+original = [{ at = "GENRLTXT:294" }]
+
+[[key]]
+id = "map.end.transport.one"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:653", printf = ["player"] }]
+
+[[key]]
+id = "map.end.transport.several"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:654", printf = ["player"] }]
+
 # The spell book (E17 M5 T3a; design §7.17). A place's text (`spell_book_page` 0x59CE19, 0x59CEE1:
 # the executable's own formats): the spell's name, its level, the hero's mastery's short name when
 # it has one, the spell points' word and the cost.
