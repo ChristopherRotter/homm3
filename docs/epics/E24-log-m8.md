@@ -1794,6 +1794,8 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Checks:** GitHub's `clients.yml` on the merged branch, 6cb30ea45 (run 51003789043: fmt, clippy,
   every test, coverage 100 %).
 - **Question:** MCL-Q140 (the wait's lines on the map). **Stub:** MCL-STUB-54 (a guest's share).
+- **Since T8b** (2026-12-22): the runner's second round takes `ws://<address>`; its slow Search variant,
+  once stopped at Blue's second event's box, passes twice after T8b's fix (its log entry).
 
 ### M8 T8 — drops, leaving seats, the game's end: the reading and the design (2026-12-22)
 
@@ -1911,6 +1913,10 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   coverage 100 %); locally with the original's files: `h3-client`'s tests, `h3-map-client`'s of the
   texts, the leavings and the ends; `exe.py sounds --check`, `exe.py cited`; WINDOWS. Not run here
   (the lead's, on the merged branch): the scoped verify, `h3map.py drawn` whole, the online runners.
+- **The last two runners** (`60a6a898d`; CI's Clients green on it): `exit.online.window.sh` passes
+  (492 s), `begin.online.window.sh --search --slow` twice (159 s each). Both had stopped on one fault
+  of the program: a map's event's box at a waiting seat's turn closed by itself (design-m8 §8.51,
+  R4-5; a test in `timeline/tests/waiting.rs`); the exit's lines also awaited another map's boxes.
 - **Left:** `MCL-STUB-4` narrowed to the days' count in a record. MCL-Q148 to Q151 and Q174 wait for
   the user.
 
