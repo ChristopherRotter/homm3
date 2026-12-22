@@ -1671,3 +1671,22 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   check --workspace --all-targets` here and in `clients/`. Not run locally: the clients' tests
   (no client file changed; CI's Clients).
 - **Next:** T7b3 (the headless client).
+
+### M8 T7c — the shell's stage 2 against the server (2026-12-22)
+
+- **The start:** `master` b86ddf6 (T7b2b, merged), one of several builders in parallel; T7b3's link
+  merged in twice (its first commit, then protocol v152). `cross-lane` client.
+- **Built** (design-m8 §8.46; no server or protocol change): `h3_view::shell::multiplayer` with
+  stage 2 (`multiplayer/sessions.rs` the list, `multiplayer/form.rs` the dialogs with edits, the hot
+  seat's names among them), `Ask` and `Told`, the shell's `Ended::Network` and `Kind::Network`,
+  `Context::HostDialog` and `Context::Ring`, `Replay::network`; `h3_ui`'s `Scrollbar::set_ticks`;
+  `h3_client::network` (`Network`, `Entered`, `configured`, `address_of`), `--server`,
+  `settings.toml`'s `[network]` table.
+- **Recorded:** `net-host`, `net-search`, `mp-tcp` and `mp-modem` again under an instance of its own
+  (every digest as kept), and `net-stages` (19 shots), new. It corrects E27 §6.2: the types disabled
+  after a stage 2 come from the empty name (`multiplayer_session_list_draw`), not from Wine.
+- **Read again:** the list's draw, the dialog's procedure and click, the Host dialog, Join and
+  TCP/IP's start; the bar's ticks one short (MCL-Q125).
+- **Questions:** MCL-Q122 to Q128. **Stubs:** MCL-STUB-45 (T7d lifts it); `CLT-STUB-6` narrowed.
+- **Left:** a list with rows compared with the original (the user's hand kit's shots); the player's
+  name of 20 characters, which the server takes at 19.
