@@ -2110,7 +2110,7 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   looked at the focus, and the last change play had told stood for good after it; a guest's map began
   as if in front; no sound device with both settings at 0; `MainMenu` still decoding held play's music.
 - **Read:** the sound manager's +0x84 (whose turn is heard) in all its places, the own turn's start
-  (`turn_start_screen`, `player_turn_start`), the music's 34 call sites for the menus and the lobby.
+  (`turn_start_screen`, `player_turn_start`), the music's 36 call sites for the menus and the lobby.
 - **Built:** `Sound::others_turn`, `own_turn`, `defended`, `always`; `Cue::Volumes`,
   `audio::Levels`, `Session::volumes`, `Dialog::volumes`, `Dialogs::read_again`;
   `HostSound::window_focus`, `forget_track`; the music in every report; `connect --window --cues`.
