@@ -91,10 +91,10 @@ pub(super) fn grail(
 }
 
 /// Whether the view laid at `origin` fits the tiles it shows (`shown`, the view `columns` wide)
-/// on the map `map` as its viewer sees it (`known`: whether it knows a tile's terrain,
-/// [`h3_adventure::AdventureState::ground_known`]): `Some(true)` when no tile it shows with a terrain lies
-/// where the viewer knows the terrain, `Some(false)` when every such one has its terrain there,
-/// none when a tile lies on the wrong side of the map's edge or shows another terrain.
+/// on the map `map` as its viewer sees it (`known`: whether it knows a tile's terrain, the
+/// adventure state's `ground_known`): `Some(true)` when no tile it shows with a terrain lies where
+/// the viewer knows the terrain, `Some(false)` when every such one has its terrain there, none
+/// when a tile lies on the wrong side of the map's edge or shows another terrain.
 fn fits(
     (map, known): (&StaticMap, &impl Fn(Pos) -> bool),
     shown: &[(usize, Option<TerrainId>)],

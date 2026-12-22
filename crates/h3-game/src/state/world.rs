@@ -9,7 +9,8 @@
 //! lane's `TRAPS.md`).
 //!
 //! What the game's part keeps (survey §5.2's rows 4, 11's and 28's details, 19, 25, 27, 31, 39):
-//! - **What the viewer is shown, from its observation:** the heroes' types and the armies the game
+//! - **What the viewer is shown, from its observation's parts** (each asked by itself: the whole
+//!   observation would be half the world's cost): the heroes' types and the armies the game
 //!   shows (an ally's, GAM-TEM-004; its meeting's, GAM-TEM-003; since E12 T32 every other
 //!   player's hero's as its quick view shows it, ADV-INF-007, [`quick_army`]; a fringe hero's,
 //!   level 0, guessed; since E12 T33 one whose view shows a count of 0, a disguise at Advanced
@@ -352,7 +353,7 @@ impl GameState {
 /// What the viewer is shown of the game that its world asks more than once: its views of the towns
 /// and of the map garrisons, as its observation holds them ([`crate::observe::observe`]; the
 /// observation itself, its view of every tile and object, cost as much as the rest of the world,
-/// so the world asks each thing it needs of what builds that part: E31 T7c6).
+/// so the world asks each thing it needs of what builds that part).
 struct Seen {
     /// The towns a tile of which it explored, in `TownId` order (TWN-VEW-001 to -004).
     towns: Vec<TownView>,

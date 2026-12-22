@@ -442,7 +442,7 @@ pub(crate) fn guessed_army(hero_type: &HeroType, slots: u8) -> Vec<ArmyStack> {
 impl StaticMap {
     /// Puts `objects` on this map, which holds none yet, in their order: what [`Self::put`] marks
     /// for each, read from the set bits of their masks alone (`TileMask::offsets` tests all 48
-    /// places of each, a tenth of a small map's world; E31 T7c6).
+    /// places of each, a tenth of a small map's world).
     fn put_all(&mut self, objects: Vec<MapObject>) {
         for (at, object) in objects.iter().enumerate() {
             let event = object.event().is_some();
@@ -483,13 +483,13 @@ impl StaticMap {
     fn finish_world(&mut self, part: &AdventureRuleset, sight: &Sight) {
         self.mark_near_monsters();
         self.mark_grounds(part);
-        let mut counts = alloc::vec![0_u32; part.terrains().len()];
+        // The last count is every terrain the rules do not know: no share is one of them.
+        let unknown = part.terrains().len();
+        let mut counts = alloc::vec![0_u32; unknown + 1];
         sight.near_runs(|run| {
             for tile in &self.tiles[run] {
                 let counted = !tile.blocked || tile.visitable;
-                if let Some(count) = counts.get_mut(usize::from(tile.terrain.raw())) {
-                    *count += u32::from(counted);
-                }
+                counts[usize::from(tile.terrain.raw()).min(unknown)] += u32::from(counted);
             }
         });
         for (terrain, count) in (0..).map(TerrainId::from_raw).zip(counts) {
@@ -548,7 +548,7 @@ pub(in crate::state) struct Sight {
 /// A plane of tiles, level by level, row by row, `stride` words a row, the tile of column `x` as
 /// bit `x % 64` of word `x / 64`, with what the window of each anchor holds of it: the eight
 /// columns up to it by the six rows up to it, every tile a [`TileMask`] anchored there can hold.
-/// Most objects of a map lie wholly in the fog or wholly in sight, and one bit tells (E31 T7c6).
+/// Most objects of a map lie wholly in the fog or wholly in sight, and one bit tells.
 struct Plane {
     tiles: Vec<u64>,
     /// The anchors whose window holds a tile of the plane.
