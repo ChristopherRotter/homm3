@@ -1,118 +1,22 @@
 #!/usr/bin/env bash
-# The client workspace's gates (E17 M0 T2): what the CI job `.github/workflows/clients.yml` runs,
-# and the full local check, in CI's place while CI cannot run (docs/05-testing.md, "CI").
-#
-#   clients/scripts/check.sh [--no-coverage]
-#
-# Needs cargo-deny and cargo-llvm-cov (`cargo install cargo-deny cargo-llvm-cov --locked`) and the
-# LLVM tools (`rustup component add llvm-tools-preview`, or LLVM_COV/LLVM_PROFDATA as
-# scripts/sandbox-verify.sh sets them). Prints one line per gate; stops at the first failure.
-set -euo pipefail
+# Temporary: h3-map-view's uncovered regions (this branch is deleted after).
+set -uo pipefail
 cd "$(dirname "$0")/.."
-
-coverage=true
-for arg in "$@"; do
-    case "$arg" in
-        --no-coverage) coverage=false ;;
-        *) echo "usage: clients/scripts/check.sh [--no-coverage]" >&2; exit 2 ;;
-    esac
-done
-
-step() { echo "== $*"; }
-
-# Runs a command quietly: its last lines when it passes, all of its output when it fails.
-run() {
-    local tail_lines=$1 out
-    shift
-    if out=$("$@" 2>&1); then
-        [ "$tail_lines" -gt 0 ] && printf '%s\n' "$out" | tail -n "$tail_lines"
-        return 0
-    fi
-    printf '%s\n' "$out"
-    echo "== failed: $*" >&2
-    exit 1
-}
-
-# `--locked` everywhere: a change to the root Cargo.toml's workspace dependencies must not
-# re-resolve clients/Cargo.lock silently.
-step fmt
-run 0 cargo fmt --check
-step clippy
-run 0 cargo clippy --locked --all-targets -- -D warnings
-# The coverage gate below runs every test of the workspace (`--all-targets`; a failing test fails
-# it), so with coverage this step runs only what it leaves out, the doc tests: each test runs once
-# (user, 2026-10-14; docs/05-testing.md, "Each code state once").
-if [ "$coverage" = true ]; then
-    step "test (doc tests; coverage runs the rest)"
-    run 1 cargo test --locked --quiet --doc
-else
-    step test
-    run 1 cargo test --locked --quiet
-fi
-step deny
-run 1 cargo deny --locked --all-features check
-
-# The deny policy stays the engine's until the user's licence decision at M2 (ADR-0020 point 4).
-step "deny policy"
-run 1 python3 -I -c '
-import sys, tomllib
-a, b = (tomllib.load(open(p, "rb")) for p in sys.argv[1:])
-if a.get("licenses") != b.get("licenses") or a.get("sources") != b.get("sources"):
-    sys.exit("clients/deny.toml: [licenses] or [sources] differ from the root deny.toml")
-print("deny policy: as the engine'"'"'s")
-' deny.toml ../deny.toml
-
-# Coverage: 100 % of lines and regions in the pure crates' libraries (docs/05-testing.md). The
-# binaries under `src/bin/` are adapters (files, clock, printing), left out by design; an engine
-# crate outside this workspace is never in the report. Exclusions (*provisional*, E17 M0 T2; each
-# with its reason, as the engine's coverage-exclusions.toml):
-#   /src/bin/         the adapters
-#   /crates/h3-sdl/   the platform adapter: every SDL call (E17 M2 T5a, ADR-0024); `h3-view
-#                     window --check` exercises it
-#   /crates/h3-battle-client/
-#                     the battle client's adapters (E17 M7 T3a1: h3-view's binary until then, a
-#                     library since so that another host runs the battle; the user, 2026-11-11):
-#                     `h3-view window --check`, `drawn` and the harness exercise it
-#   /crates/h3-map-client/
-#                     the map client's adapters (E24 M5 T2a: h3-map-view's binary until then, a
-#                     library since so that the shell runs the map, as h3-battle-client was made;
-#                     the user, M5 T0): `h3-map-view window --check`, `drawn` and the harness
-#                     exercise it
-#   /crates/h3-client/
-#                     the game shell's adapters and the player's program (E27: the shell's own
-#                     crate, h3-battle-client's until then): `h3shell.py drawn` and the harness
-#                     exercise it
-ignore='/src/bin/|/crates/h3-sdl/|/crates/h3-battle-client/|/crates/h3-map-client/|/crates/h3-client/'
-if [ "$coverage" = true ]; then
-    step "coverage (excluded: $ignore)"
-    run 1 cargo llvm-cov --locked --quiet --workspace --all-targets \
-        --ignore-filename-regex "$ignore" --fail-under-lines 100 --fail-under-regions 100 \
-        --show-missing-lines --summary-only
-fi
-
-# The CI job's path filter must name every engine crate this workspace builds, in both of its
-# lists (push and pull_request), so that a change to one of them runs the job (E17 M0 T2). The
-# metadata goes through stdin: as an argument it outgrows the system's limit (E17 M1 T2).
-workflow=../.github/workflows/clients.yml
-step "ci paths"
-if [ -f "$workflow" ]; then
-    metadata=$(cargo metadata --locked --format-version 1)
-    run 1 python3 -I -c '
-import json, os, sys
-workflow = open(sys.argv[1]).read()
-root = os.path.realpath("..")
-missing = []
-for p in json.load(sys.stdin)["packages"]:
-    if p["source"] is not None:
+cargo llvm-cov --locked --quiet -p h3-map-view --all-targets --text --output-path /tmp/cov.txt 2>&1 | tail -40
+python3 - <<'PY'
+import re
+name=''; prev=[]
+for line in open('/tmp/cov.txt', errors='replace'):
+    line=re.sub(r'\x1b\[[0-9;]*m','',line.rstrip('\n'))
+    if line.startswith('/') and line.endswith(':'):
+        name=line.split('/')[-1] if 'h3-map-view/src' in line else ''
         continue
-    d = os.path.relpath(os.path.dirname(os.path.realpath(p["manifest_path"])), root)
-    if not d.startswith("clients" + os.sep) and workflow.count(f"\"{d}/**\"") != 2:
-        missing.append(d)
-if missing:
-    sys.exit("clients.yml does not watch (in both lists): " + ", ".join(sorted(missing)))
-print("ci paths: ok")
-' "$workflow" <<< "$metadata"
-else
-    echo "ci paths: skipped (no .github/workflows/clients.yml)"
-fi
-echo "== all gates passed"
+    if not name: continue
+    if re.search(r'\^0', line):
+        print('REGION', name, '|', prev[-1][:180] if prev else '')
+        print('REGION', name, '|', line[:180])
+    elif re.match(r'^\s*\d+\|\s*0\|', line):
+        print('LINE', name, '|', line[:180])
+    if re.match(r'^\s*\d+\|', line): prev=[line]
+PY
+exit 1
