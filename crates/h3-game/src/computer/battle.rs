@@ -253,12 +253,12 @@ pub(crate) fn defending_split(
 ///    k above 0: each own other stack, in slot order as the army stands, cut into parts of about M
 ///    with the free slots min(F, k), less the stacks made, until none are left.
 ///
-/// The formation follows (CPU-ARM-007, [`before_attack`], [`defending_split`]). The original reads the threshold and
-/// the free slots as 16-bit words (0x42DDA1: a threshold above 32 767 wraps, [`split_off`]; without
-/// AI-QUIRK-1 the threshold whole, survey §5.5 #37); its
-/// divisions by 0 (a threshold whose low half is 0, an empty or worthless enemy army; S of 0
-/// with A below it, a 32-bit wrap) and of −2^31 by −1 crash it, which is never reproduced: the
-/// part counts nothing then, and step 5 stops (survey §5.5 #38, an exploit-fix).
+/// The formation follows (CPU-ARM-007, [`before_attack`], [`defending_split`]). The original reads
+/// the threshold and the free slots as 16-bit words (0x42DDA1: a threshold above 32 767 wraps,
+/// [`split_off`]; without AI-QUIRK-1 the threshold whole, survey §5.5 #37); its divisions by 0 (a
+/// threshold whose low half is 0, an empty or worthless enemy army; S of 0 with A below it, a
+/// 32-bit wrap) and of −2^31 by −1 crash it, which is never reproduced: the part counts nothing
+/// then, and step 5 stops (survey §5.5 #38, an exploit-fix).
 // rule: CPU-ANS-012
 pub(super) fn split(
     rules: &GameRuleset,
@@ -338,10 +338,9 @@ pub(super) fn split(
 
 /// The stack `(creature, count)` of `army`'s `slot` cut into the empty slots
 /// (`ai_army_split_into_free_slots` 0x42DD70), `threshold` and `free` read as 16-bit words
-/// (0x42DDA1, 0x42DDA8; the threshold's survey §5.5 #37, a slip behind
-/// AI-QUIRK-1: without the flag read whole, 32 bits): p, its creature's AI value times its count
-/// (32 bits) over the threshold
-/// (toward zero), at most `free` + 1 and the count; p of 1 or less: nothing. Else each empty slot
+/// (0x42DDA1, 0x42DDA8; the threshold's survey §5.5 #37, a slip behind AI-QUIRK-1: without the
+/// flag read whole, 32 bits): p, its creature's AI value times its count (32 bits) over the
+/// threshold (toward zero), at most `free` + 1 and the count; p of 1 or less: nothing. Else each empty slot
 /// in order takes the count left over the parts left (toward zero; `army_add_stack` 0x44ACE0),
 /// until one part is left in the slot: p − 1 parts made. A threshold whose division crashes the
 /// original (0, or −1 under −2^31) cuts nothing. Returns each part made: its slot and count.
