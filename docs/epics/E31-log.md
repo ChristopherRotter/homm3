@@ -4868,10 +4868,10 @@ a property test: same state and seed same result, no side grows, the next comman
   the variants that this duel can show. Its times are not comparable (the baseline's machine was
   loaded).
 
-**Not checked:** the full verify and the bench workloads (`computer-turns-towns-36` plays other
-games from the first such battle on; the random-play and siege workloads play outside seats); sizes
-XL and other difficulties in the sweep; the rule against the running original (one executable read
-twice, no trace of a quick battle).
+**Not checked:** the full verify and the bench workloads (`computer-turns-towns-36` holds no such
+battle: both its map's colours count as human; the random-play and siege workloads play outside
+seats); sizes XL and other difficulties in the sweep; the rule against the running original (one
+executable read twice, no trace of a quick battle).
 
 ## T7d7 — the town map's test without a rare seed: AI-STUB-27 lifted, tests only (2026-12-22, increment 7)
 
@@ -4952,5 +4952,5 @@ pass.
   `a_battle_past_the_sweeps_bound_ends_its_game` under `strict-fixed`, since `faithful` fights no
   battle between computers any more (`2e88805`).
 - **Not in this section:** a duel of the changes together and the turn times (T7c), the new baseline
-  of `computer-turns-towns-36`, whose games move with T7d3, T7d4 and T7d6 (T7d2's are the same
-  games).
+  of `computer-turns-towns-36`, whose games move with T7d3 and T7d4 (T7d2's are the same games; both
+  its colours count as human, so T7d5 and T7d6 do not meet it).
