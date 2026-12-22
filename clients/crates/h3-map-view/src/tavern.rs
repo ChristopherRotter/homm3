@@ -322,10 +322,11 @@ pub fn open(
 
 /// The facts the held hero screen shows of the viewer's tavern hero in `slot` of `view`, derived
 /// from its view as the engine derives an own hero's (`h3_heroes::primary_skills`, `max_mana`,
-/// `h3_game::facts::hero_morale_and_luck` of its battle hero with no bonuses: a tavern hero has no
-/// visits nor owner's towns; *provisional*, design §6.34): its primary skills, its own morale and
-/// luck, its most spell points; no morale or luck list (the held screen takes no press). None for
-/// an empty slot or details the rules refuse.
+/// `h3_game::facts::hero_morale_and_luck` of its battle hero with no bonuses, as the original's: a
+/// tavern hero has no owner, `hero_morale` 0x4E3B6F, so no Grail building's; design §6.34, §6.57):
+/// its primary skills, its own morale and luck, its most spell points; no morale or luck list (the
+/// held screen takes no press). None for an empty slot or details the rules refuse.
+// stub: MCL-STUB-143 (a dismissed hero's visits' morale and luck, which the original keeps)
 #[must_use]
 pub fn facts(sources: &Sources<'_>, view: &GameObservation, slot: usize) -> Option<HeroFacts> {
     let offer = view.tavern.get(slot)?.as_ref()?;

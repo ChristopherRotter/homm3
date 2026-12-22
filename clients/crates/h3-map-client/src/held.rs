@@ -167,6 +167,7 @@ pub fn lifts_onto(
 
 /// [`lifts_onto`]'s place of the artifact worn at `position` of `onto`; none for a position the
 /// engine's one move takes, or that takes the artifact by neither.
+// stub: MCL-STUB-142 (both backpacks full: no place for the combination on its way to the cursor)
 fn lift_onto(
     state: &GameState,
     rules: &GameRuleset,

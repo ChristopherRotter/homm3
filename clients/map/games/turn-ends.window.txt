@@ -7,8 +7,9 @@
 # book closed on Town Portal, its list of Red's two towns left open: the list gone free, the box,
 # Enter. Day 3: her hero screen from the hero list's slot, the Skull Helmet picked up from the
 # backpack onto the cursor and held: the screen gone, the box left alone, closed by itself after
-# its 15 s, day 4 after it in place. Day 4: her screen again, the helmet in the backpack; Escape
-# closes it; quit. Each day's minute runs from its start on the screen, so each wait ends some
+# its 15 s, day 4 after it in place. Day 4: her screen again, the helmet on her head, where the
+# original's close gives it (since T9, design-m6 §6.57; in the backpack before); Escape closes it;
+# quit. Each day's minute runs from its start on the screen, so each wait ends some
 # seconds past it, within the box's 15. Points at scale 1: wood (174, 218), gold wanted
 # (545, 376); the book's Town Portal (246, 123); the hero list's slot 0 (641, 228), the backpack's
 # first place (424, 386).
@@ -48,7 +49,7 @@ shot held
 wait 58
 shot held-over
 wait 18
-# Day 4: the artifact where it was
+# Day 4: the artifact worn, given back as the time ran out
 shot day-4
 click 641 228
 wait 1.5
@@ -65,6 +66,7 @@ expect End Turn, its time ran out, the viewer's next turn in place
 expect the spell book closed on spell 9, 2 targets
 expect the turn's time ran out: the expiry's box
 expect End Turn, its time ran out, the viewer's next turn in place
+expect the hero screen gave back
 expect the hero screen closed: the turn is over
 expect the turn's time ran out: the expiry's box
 expect End Turn, its time ran out, the viewer's next turn in place

@@ -1393,13 +1393,16 @@ macro_rules! situation {
 /// in, and how many inputs each is given at most.
 const MONKEYS: (u32, u32) = (4, 250);
 
+/// A state of a window: how it opens, the hero's step to it, its situation's name and text.
+type State = (Opens, Option<[i32; 2]>, (&'static str, &'static str));
+
 #[test]
 fn no_input_of_a_window_is_refused_by_the_engine() {
     // E24 M6 T9 (design-m6 §6.57): what the engine refuses no window offers, as the original's
     // never does (a button disabled, a box, a press that does nothing). Clicks, right presses,
     // Shift's clicks and keys at places drawn by a seed, over each window in the states its
     // recordings hold: no report tells a refusal.
-    let runs: [(Opens, Option<[i32; 2]>, (&str, &str)); 43] = [
+    let runs: [State; 43] = [
         (army, UP, situation!("army/army-guards.toml")),
         (army, UP, situation!("army/army-last.toml")),
         (army, EAST, situation!("army/army-one.toml")),

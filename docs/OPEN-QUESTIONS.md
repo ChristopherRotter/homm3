@@ -1171,6 +1171,21 @@ other's heroes at a meeting (`cross-lane`, a rule the engine would need to know 
 for); (c) (b) behind an option. **Recommended (a)**: a hot seat's team-mates share one screen and
 can each give, and the engine knows no game kind. Blocks nothing.
 
+#### MCL-Q285 — A dismissed hero keeps its visits' morale and luck in the tavern (E24 M6 T9, a reading)
+
+A visit's morale or luck "until the next battle" (the Idol of Fortune, a Buoy, a Temple and their kin)
+stands in the hero's record (+0x11A, +0x11B, and the visits' marks in +0x105) until `battle_end` or
+`sim_battle_result` clears it (`hero_battle_bonuses_clear` 0x4DA510, its only callers). The dismissal
+(`hero_leave_game` 0x4D9EC0, read whole) leaves both bytes and the marks, so a hero dismissed with one
+unspent shows it on the tavern's held hero screen and has it still when any player hires it again, weeks
+later; one that lost or fled a battle has none. The engine keeps a hero's visit bonuses for a hero on the map
+alone (`AdventureState::visit_marks`), so the hired hero starts without, and the tavern's screen shows none.
+Not recorded. Options: (a) the engine's as it is: a visit's bonus ends with the hero's service (the original's
+slip: nothing else survives a dismissal); (b) the original's: the adventure lane keeps the marks with a
+dismissed hero's details until a battle clears them, and the wire tells the offered hero's morale and luck
+(`MCL-STUB-143` says how; a game state hash bump). **Recommended (a)**: a slip that a player meets once in
+many games, against a change of the engine's state and the wire. Blocks nothing.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

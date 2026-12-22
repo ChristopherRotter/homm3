@@ -422,8 +422,8 @@ keeps the Recruit button at +0x50, Max at +0x54, the bar at +0x58, the cards' cr
   the treasury's change the engine's after it (the purchases are no visit's events). The hire and
   the army are read from the engine's projection (`Session::decision`, `Session::army`: the fold
   of the seat's frames carries no hire, SRV-STUB-5, and places no creatures joined, SRV-STUB-9).
-  *Provisional:* the map under the dialog stands as it was (its resource bar and status window
-  drawn again at the close).
+  The map under the dialog shows each purchase that leaves it open in its status window at once, its
+  resource bar at the close (§6.57; T2b left both to the close).
 - *The engine's other sources:* a War Machine Factory's three machines (their counts 1 while the
   hero lacks each, the engine's stock), a Refugee Camp's creature (the engine's draw at the map's
   start, written into the original's game by the harness: `camp = true`), an ally's dwelling
@@ -1436,7 +1436,8 @@ to 0x5AE7E9) with `viewing_player` 0x4CEA20, `dialog_send_to_items` 0x5FEDE0 and
   `drop_worn` (an ally's `dropped` ignored); the background left uncoloured with an ally
   (`layout`); `meeting::child`'s creature dialog in its hero's owner's colours;
   `creature::own_army` an ally's army (`HeroInfo::army`), `alliance_worn` by the stack's hero's
-  owner (an ally's met hero's details alone: its owner's other heroes are not the viewer's).
+  owner (an ally's met hero's details alone: its owner's other heroes are not the viewer's; since T9
+  their Alliance read back from the stacks' morale, §6.57).
   `h3-map-client`: `army::listed` an ally's army, `meeting`'s after lines read in the ally's
   owner's view once the screen closed (its details the owner's then). `h3map.py meeting`: the
   visited hero the hero beside the visitor that way (`meeting_visited`); the situation
@@ -2889,9 +2890,8 @@ dialog's are T6c1b's thirteen).
   asked without waiting as the book's facts: a server's answer looked for at each pass,
   `Dialog::waits`); the dialog opens once it came, its clip's time 0 then. Made text by
   `h3_map_view::tavern::rumour` with the map file's own rumours (`paint::read_map` of
-  `Session::map`: none where it does not read, a map's rumour then shown empty) and,
-  *provisional*, each player named by its colour (the view names no player: a leader's rumour
-  shows the colour's name as `player_display_name` does for a default player).
+  `Session::map`: none where it does not read, a map's rumour then shown empty), a leader named
+  by its typed name, else its colour's (§6.57; by its colour alone until T9).
 - **The clip:** `TAVERN.BIK` from the installation's `Data/Video.vid`, else the repository's
   `original-data/tavern-videos.vid` (`crate::tavern::archives_of`, `clip_bytes`: T6c1b's
   harness's), decoded whole as the dialog opens in play's profile (`h3_view::clip::Video`), each
@@ -2909,7 +2909,8 @@ dialog's are T6c1b's thirteen).
   **Cancel** (its click or Escape) its `Close`; the dialog closes with the engine's decision (none
   open after the answer). *Provisional*: a refusal is told in play's report and the dialog stays
   open, the decision with it (Recruit is disabled for each refusal the dialog knows: the engine's
-  `Occupied`, a hero on the visitable tile, is the only one left, VCMI's).
+  `Occupied`, a hero on the visitable tile, is the only one left, VCMI's, and no player reaches it:
+  §6.57).
 - **The hire on the map** (*provisional*, not recorded against the original): `map_tavern_hire`
   0x4D7890 puts the hero on the Tavern's visitable tile (`hero_place` 0x4D7900: facing right),
   then `visit_object`'s case 95 and `visit_and_update` draw the lists, the minimap, the status
@@ -4277,9 +4278,10 @@ left it, "the original's not read").
 - **Nothing is sent at such a close.** The turn is over: the session answered an open decision with
   the engine's default as the turn ended, and takes no command of the viewer's. The window's closing
   answer is sent only while the decision it opened on is open (`window::settled`, for every window).
-- **An artifact held on the cursor** at that moment stays where the engine has it, where it was picked
+- **An artifact held on the cursor** at that moment stayed where the engine has it, where it was picked
   up: the pick-up was never told. The original gives it to the hero's first free position or the
-  backpack's end (the hero screen), to the visitor (the meeting). The combinations asked of are kept.
+  backpack's end (the hero screen), to the visitor (the meeting): play does too since T9, by a command
+  before the turn is let go (§6.57); after a lost connection it stays. The combinations asked of are kept.
 - **The spell book** closes on no spell, one whose targets were still asked too.
 
 **The loop's own dialogs** (`Loop::dialog_timeout`): the host's expiry closes a cast's target dialog
@@ -4574,7 +4576,7 @@ screen, the army dialog and the meeting): its creature steps at each 100 ms of t
 first pass on, as the recruit dialog's cards (§6.4), and stands while its Dismiss asks and in a held one
 (`popup_run_held` runs no procedure); the host wakes for it (`Dialog::due`). The cursor over it is the
 default one with the frame its hover set. *Not read:* the hero screen's own cursor after it closed (the
-adventure arrow again). The recruit dialog's own creature dialog still stands (*provisional*, §6.4).
+adventure arrow again). The recruit dialog's own creature dialog steps its creature too since T9 (§6.57).
 **With an artifact held** (R2-7) the hero screen's creature dialog takes the hero without it, as the
 screen's own numbers do (`hero_remove_artifact` at the pick-up); no recording holds this.
 
@@ -4591,10 +4593,10 @@ is a day on by then: the resource bar showed the next day's income under the exp
 **The University's refused slot** (§6.32): its box is `message_box` of style 1 (0x5F0B2B), whose OK has
 one hotkey, Enter (recorded, the Hill Fort's `told-none-escape`); Escape closed it here.
 
-**Not built** (R3-6, the review list): an artifact worn cannot be swapped onto the other hero's
-combination where the displaced one does not fit back on the giver (`CannotReturn`, HER-ART-005: the
-engine's move is one swap); the original lights the position and leaves the combination on the cursor.
-Carried first, it goes.
+**Not built here** (R3-6), built at T9 by two moves (§6.57): an artifact worn could not be swapped onto the
+other hero's combination where the displaced one does not fit back on the giver (`CannotReturn`,
+HER-ART-005: the engine's move is one swap); the original lights the position and leaves the combination on
+the cursor.
 
 **Tests:** `play/tests/hosted.rs` (`a_hero_the_meeting_does_not_hold_…`, `before_sod_a_set_worn_whole_asks_
 nothing`, `a_creature_dialog_over_a_window_steps_…`, `a_creature_dialog_counts_no_artifact_held_…`),
