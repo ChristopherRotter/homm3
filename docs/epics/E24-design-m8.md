@@ -3267,8 +3267,24 @@ frames against a second run of the same loop: a fact the timeline never read pas
   text, or the game's own by the object's column), the bottle then taken; an event without guards
   shows its text in the first of its rewards' boxes, a text alone in a box without a picture (read:
   `grant_rewards`' last test, 0x4A09FD). A guarded event's text and rewards stay `MCL-STUB-14`.
+- **A battle comes before what it told:** another player's battle against the viewer begins once
+  the moves before it ended, before the ends told after it without a step (what it changed on the
+  map), which the timeline took first.
 - **Left:** `MCL-STUB-70` (a record drawn on its map's *file* has no picture for an object added
   in play), `MCL-STUB-71` (an object neither pictured nor drawn from the templates is left out).
+- **A gap of the engine's facts** (*seen by a probe, not guessed over*): a hero of an ally's that
+  comes out of its town's garrison is told to the viewer as `GarrisonLeft` by name alone
+  (`h3_adventure`'s `leave` and `swap` tell `HeroSighted` only to those *not* named), and the
+  protocol's fold places a hero only from the viewer's own garrison heroes: the ally's hero stays
+  off the viewer's observation, and so off its map, until something shows it anew. Needed: for a
+  named viewer that is not the owner the same `HeroSighted` and `HeroStepped` the others are told
+  (or the fold placing it on `pos`); the running map takes either as it is.
+
+**Tests:** the map client's `paint::running` (eight, on the installation: an ally's walk; a capture,
+a hire and a defeat; a boat boarded in the fog; two heroes on one tile; a week's growth and a
+creature month; Judgement Day whole; a loopback server; the texts), the engine's
+`tests/engine/changes.rs`, the timeline's `told`, the mouse-over's, the turn's, the finds' and the
+situation's (a sign's, a bottle's and an event's `message`).
 
 #### fm2: the others' turns, the grafts, the screens as the turn passes, the view's clock
 

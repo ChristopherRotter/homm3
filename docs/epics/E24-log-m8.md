@@ -1683,6 +1683,14 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   texts of a Sign, an Ocean Bottle and an unguarded event (`Told::Event`).
 - **Stubs:** `MCL-STUB-14` narrowed (a guarded event's text and rewards), `MCL-STUB-70`,
   `MCL-STUB-71` new. Map: `grant_rewards` 0x49FA90's last test (0x4A09FD).
+- **Merged:** fm2's branch (`map-client/e24-m8-t9-turns`), whose pass over the viewer's own removals
+  and flags (R5-2) the packet of told facts replaced.
+- **Checks:** the clients workflow by hand on the merged head (fmt, clippy, every test, cargo-deny,
+  coverage 100 %); by hand with the installation `paint::running` and the grafts, and the twenty
+  recordings played from an engine record (`h3map.py drawn`: `game-*`, `battle-*`, `seat-*`), every
+  frame the same.
+- **Left:** an ally's hero coming out of a garrison is not told to its allies' views (§8.51): the
+  adventure lane's or the server lane's.
 
 ### M8 T9 fm2 — the others' turns, the grafts, the screens as the turn passes, the view's clock (2026-12-22)
 
