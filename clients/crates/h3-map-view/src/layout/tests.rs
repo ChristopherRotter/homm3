@@ -562,123 +562,62 @@ fn loads_a_layout_and_places_its_tiles() {
         .map(|i| i.id())
         .collect();
     assert_eq!(ids, [2011, 2012, 2013]);
-    // Since E24 M6 T5e part B the town list's (`TPGate.pcx` and its kin).
-    let names: Vec<String> = layout.names().into_iter().collect();
-    assert_eq!(
-        names,
-        [
-            // Since E24 M6 T6a the Shipyard's boat dialog's.
-            "AB01_.DEF",
-            "AB02_.DEF",
-            "AB03_.DEF",
-            "ADROLLVR.PCX",
-            "ADSTATHR.PCX",
-            "ADSTATOT.PCX",
-            "ADVMAP.PCX",
-            "AGEMUL.DEF",
-            "AGEMUR.DEF",
-            "AISHIELD.PCX",
-            // Since E24 M6 T6f the Altar of Sacrifice's.
-            "ALTARART.PCX",
-            "ALTARMON.PCX",
-            "ALTARMY.DEF",
-            "ALTART.DEF",
-            "ALTEMBK.DEF",
-            "ALTFILL.DEF",
-            "ALTRART2.PCX",
-            "ALTSACC.DEF",
-            "ALTSACR.DEF",
-            // Since E24 M6 T6e a Hill Fort's.
-            "APHLF1G.DEF",
-            "APHLF1R.DEF",
-            "APHLF1Y.DEF",
-            "APHLF4G.DEF",
-            "APHLF4R.DEF",
-            "APHLF4Y.DEF",
-            "APHLFTBK.PCX",
-            "APHLFTRT.PCX",
-            "ARESBAR.PCX",
-            // Since E24 M6 T6d3a the market's screen 2's.
-            "ARTIFACT.DEF",
-            "BIGFONT.FNT",
-            "BOX64X30.PCX",
-            // Since E24 M6 T6b the University's dialog's.
-            "BOX64X32.PCX",
-            "CALLI10R.FNT",
-            "CRADVNTR.DEF",
-            "CRDEFLT.DEF",
-            "CREST58.DEF",
-            "DIALGBOX.DEF",
-            "DIBOXBCK.PCX",
-            "GAME.PAL",
-            "HALLELEM.DEF",
-            "HALLINFR.DEF",
-            "HSBTNS3.DEF",
-            "HSBTNS5.DEF",
-            "IAM002.DEF",
-            "IAM003.DEF",
-            "IAM005.DEF",
-            "IAM010.DEF",
-            "IAM011.DEF",
-            "IBUY30.DEF",
-            "ICANCEL.DEF",
-            // Since E24 M6 T6d1 the market window's.
-            "IGPCRDIV.DEF",
-            "IOK6432.DEF",
-            "IOKAY.DEF",
-            "IRCBTNS.DEF",
-            "ITGFLAGS.DEF",
-            "ITPA.DEF",
-            "ITPT.DEF",
-            "LVLUPBKG.PCX",
-            "MEDFONT.FNT",
-            "OVBUTN2.DEF",
-            "PLAYERS.PAL",
-            "RESOURCE.DEF",
-            "SECSK82.DEF",
-            "SECSKILL.DEF",
-            "SLIDER.PCX",
-            "SLIDERV.PCX",
-            "SMALFONT.FNT",
-            "SMALRES.DEF",
-            "SPELLSCR.DEF",
-            "STATBAR.PCX",
-            "TPGATE.PCX",
-            "TPGATES.PCX",
-            "TPMRKABS.PCX",
-            "TPMRKASS.PCX",
-            "TPMRKB.DEF",
-            "TPMRKBU1.DEF",
-            "TPMRKBU2.DEF",
-            "TPMRKBU3.DEF",
-            "TPMRKBU4.DEF",
-            "TPMRKBU5.DEF",
-            "TPMRKBU6.DEF",
-            // Since E24 M6 T6d2 the market's screen 4's.
-            "TPMRKCRS.PCX",
-            "TPMRKPTS.PCX",
-            "TPMRKRES.PCX",
-            "TPMRKSE1.PCX",
-            "TPMRKSE2.PCX",
-            "TPMRKSE3.PCX",
-            "TPMRKSE4.PCX",
-            "TPSHIP.PCX",
-            "TPSHIPBK.PCX",
-            // Since E24 M6 T6c1b the tavern dialog's.
-            "TPTAV01.DEF",
-            "TPTAV02.DEF",
-            "TPTAVDES.PCX",
-            "TPTAVERN.PCX",
-            "TPTAVROL.PCX",
-            "TPTAVSEL.PCX",
-            "TWCRPORT.DEF",
-            "UNIVBLDG.PCX",
-            "UNIVCOLR.DEF",
-            "UNIVERS1.PCX",
-            "UNIVERS2.PCX",
-            "VERD10B.FNT",
-            "VWSYMBOL.DEF",
-        ]
+}
+
+#[test]
+fn the_names_are_every_table_s_of_the_file() {
+    // E24 M6 T8 (R7-7): the asset gate's names are the file's own, so that no table, a window's
+    // added later neither, can be left out of them: every string that ends as an archive's entry,
+    // found by the text alone.
+    let text = include_str!("../../../../map/layouts/adventure.toml");
+    let layout = AdventureLayout::parse(text).unwrap();
+    let names = layout.names();
+    let mut quoted = 0;
+    for line in text.lines() {
+        for text in line
+            .split('#')
+            .next()
+            .unwrap()
+            .split('"')
+            .skip(1)
+            .step_by(2)
+        {
+            let upper = text.to_ascii_uppercase();
+            if [".PCX", ".DEF", ".FNT", ".PAL"]
+                .iter()
+                .any(|e| upper.ends_with(e))
+            {
+                assert!(names.contains(&upper), "{text}");
+                quoted += 1;
+            }
+        }
+    }
+    assert!(quoted > names.len(), "{quoted}");
+    // The kinds checked field by field are among them.
+    for (named, _) in layout.dialog_names() {
+        assert!(names.contains(&named.to_ascii_uppercase()), "{named}");
+    }
+    // T1's to T5's windows, which the gate left out: the creature dialog's, the split dialog's,
+    // the army dialog's, the recruit dialog's, the hero screen's and its quick view's, the
+    // meeting's, the book's and the held artifact's cursor.
+    for name in [
+        "CRSTKPU.PCX",
+        "GPUCRDIV.PCX",
+        "GARRISON.PCX",
+        "TPRCRT.PCX",
+        "HEROSCR4.PCX",
+        "HEROQVBK.PCX",
+        "TRADE2.PCX",
+        "SPELBACK.PCX",
+        "ARTIFACT.DEF",
+    ] {
+        assert!(names.contains(name), "{name}");
+    }
+    // A hint's key and the tavern's clip are no entry of an archive.
+    assert!(
+        !names
+            .iter()
+            .any(|n| n.starts_with("BOOK.") || n.ends_with(".BIK"))
     );
 }
 
@@ -824,6 +763,22 @@ fn refuses_a_layout_that_breaks_its_rules() {
             "opens = 0",
             "opens = 1",
             "the world view opens at no zoom 1",
+        ),
+        // Every table's by its keys (E24 M6 T8, R7-7: the hero screen's and the meeting's).
+        (
+            "list_frame = \"hpsyyy.pcx\"",
+            "list_frame = \"hpsyyy.pxc\"",
+            "`hpsyyy.pxc` under `list_frame` is not a .PCX or .DEF name",
+        ),
+        (
+            "name_font = \"bigfont.fnt\"",
+            "name_font = \"bigfont.pcx\"",
+            "`bigfont.pcx` is not a .FNT name",
+        ),
+        (
+            "font_palette = \"game.pal\"\nskills",
+            "font_palette = \"game.def\"\nskills",
+            "`game.def` is not a .PAL name",
         ),
     ] {
         let text = LAYOUT.replacen(from, to, 1);

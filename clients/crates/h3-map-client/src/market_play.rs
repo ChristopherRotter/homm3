@@ -42,11 +42,10 @@
 //! (`crate::gain_play::Assemblies`).
 
 use h3_formats::lod::LodArchive;
-use h3_map_view::batch::{self, Batch};
+use h3_map_view::batch::Batch;
 use h3_map_view::creature::{self, At, HERO_SCREEN, Sources};
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::market::{self, After, Answer, Held, Open, Sale};
-use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::tables::ViewArt;
 use h3_protocol::wire::game::{GameCommand, GameManifest, GameObservation};
 use h3_render::Bugs;
@@ -58,8 +57,8 @@ use h3_ui::stats::Memory;
 use h3_ui::text::Catalogue;
 use h3_view::tables::Tables;
 
-use crate::dialogs::{Closed, Dialog, Input};
-use crate::files;
+use crate::decoded::{self, decode};
+use crate::dialogs::{Attended, Closed, Dialog, Input};
 use crate::gain_play::{Assemblies, Before};
 use crate::window::Session;
 
@@ -110,20 +109,6 @@ pub(crate) struct Market<'a> {
 pub(crate) struct Hosted<'s, 'a> {
     s: &'s mut dyn Session,
     market: Market<'a>,
-}
-
-/// `name` decoded into `batch` from `archives` unless it is already.
-fn decode(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<(), String> {
-    let name = name.to_ascii_uppercase();
-    if batch.sprite(&name).is_some()
-        || batch.font(&name).is_some()
-        || batch.picture(&name).is_some()
-        || batch.palette(&name).is_some()
-    {
-        return Ok(());
-    }
-    let (_, data) = files::find(archives, &name)?.ok_or(format!("{name}: in no archive"))?;
-    batch.add(&name, &data).map_err(|e| e.to_string())
 }
 
 /// The session's view.
@@ -193,17 +178,12 @@ impl<'a> Market<'a> {
     /// The assets of what the window shows decoded.
     fn decode_shown(&mut self) -> Result<(), String> {
         let draws = self.open.draws(&self.fixed.layout.player_palette);
-        let scene = Scene {
-            draws: draws.into_iter().map(Draw::Dialog).collect(),
-            view: None,
-            cycles: Vec::new(),
-            flags: String::new(),
-            bugs: self.fixed.bugs,
-        };
-        for name in batch::names(&scene) {
-            decode(&mut self.batch, self.fixed.archives, &name)?;
-        }
-        Ok(())
+        decoded::draws(
+            &mut self.batch,
+            self.fixed.archives,
+            &draws,
+            self.fixed.bugs,
+        )
     }
 
     /// `answer` played through: a change drawn, an answer played by the session `s` at the host's
@@ -235,9 +215,9 @@ impl<'a> Market<'a> {
                 self.assemblies.play(s, now, &mut self.lines)?;
                 let view = view(&*s)?;
                 let after = if refused.is_some() {
-                    self.open.refused(&view)
+                    self.open.refused(self.fixed.catalogue, &view)
                 } else {
-                    self.open.after(&view)
+                    self.open.after(self.fixed.catalogue, &view)
                 };
                 self.changed = true;
                 if after == After::Closed {
@@ -256,7 +236,7 @@ impl<'a> Market<'a> {
                         self.assemblies.add(hero, whole);
                     }
                 }
-                self.open.after(&view(&*s)?);
+                self.open.after(self.fixed.catalogue, &view(&*s)?);
                 self.changed = true;
                 self.decode_shown()
             }
@@ -395,6 +375,13 @@ impl<'a> Market<'a> {
         self.play(s, answer, now)
     }
 
+    /// Closed by the session's error or what it told (E24 M6 T8, [`Attended::shut`]), `why` (a
+    /// line), whatever is over it with it, nothing answered.
+    pub(crate) fn shut(&mut self, why: &str) {
+        self.lines.push(format!("the market window closed: {why}"));
+        self.closed = Some(Closed::Return);
+    }
+
     /// `input` at the host's `now`, its answers through the session `s` (an error told, the
     /// window closed); nothing once closed.
     pub(crate) fn input(&mut self, s: &mut dyn Session, input: &Input, now: u64) {
@@ -402,8 +389,7 @@ impl<'a> Market<'a> {
             return;
         }
         if let Err(why) = self.take(s, input, now) {
-            self.lines.push(format!("the market window closed: {why}"));
-            self.closed = Some(Closed::Return);
+            self.shut(&why);
         }
         self.heard.extend(self.open.sounds());
     }
@@ -436,10 +422,20 @@ impl<'a> Market<'a> {
     /// # Errors
     /// A draw's asset is not decoded.
     pub(crate) fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
-        for draw in self.draws() {
-            h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
-        }
-        Ok(())
+        let draws = self.draws();
+        let from = (&mut self.batch, self.fixed.archives);
+        decoded::paint(screen, &draws, from, self.fixed.bugs)
+    }
+
+    /// Whether a message box shows over it (screen 3's refusal's OK box).
+    pub(crate) const fn boxed(&self) -> bool {
+        self.open.tells()
+    }
+
+    /// Whether the cursor hides (a creature dialog or an artifact's box held over it:
+    /// `popup_run_held` 0x602A40).
+    pub(crate) const fn hides_cursor(&self) -> bool {
+        self.open.holds()
     }
 
     /// How it closed; none while it shows.
@@ -459,12 +455,20 @@ impl<'s, 'a> Hosted<'s, 'a> {
     }
 }
 
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.market.shut(why);
+    }
+}
+
 impl Dialog for Hosted<'_, '_> {
     fn input(&mut self, input: &Input, now: u64) {
         self.market.input(&mut *self.s, input, now);
     }
-
-    fn tick(&mut self, _now: u64) {}
 
     fn changed(&self) -> bool {
         self.market.changed()
@@ -483,11 +487,11 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn boxed(&self) -> bool {
-        false
+        self.market.boxed()
     }
 
     fn hides_cursor(&self) -> bool {
-        false
+        self.market.hides_cursor()
     }
 
     fn sounds(&mut self) -> Vec<String> {

@@ -48,15 +48,16 @@ use h3_map_view::situation::Situation;
 use h3_map_view::sound::{Sound, TileSounds};
 use h3_map_view::tables::Tables;
 use h3_map_view::timeline::{
-    ARTIFACT_CURSOR, Action, AfterBattle, Answer, BATTLE_CURSOR, Before, Boats, Boxes, ChatStart,
-    Computer, Cover, Cursor, DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve, Draw, Events,
-    FADE_BLACK, Fight, Found, Grown, HandOver, Hero, Hidden, LevelBox, Move, NextTurn, Owners,
-    Pictures, Question, Rules, Start, Steps, Switch, TownBoxes, TurnClock, Walked,
+    ARTIFACT_CURSOR, Action, AfterBattle, Answer, BATTLE_CURSOR, Before, Boats, Boxes, CastSeen,
+    ChatStart, Computer, Cover, Cursor, DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve,
+    Draw, Events, FADE_BLACK, Fight, Found, Grown, HandOver, Hero, Hidden, LevelBox, Move,
+    NextTurn, Owners, Pictures, Question, Rules, Start, Steps, Switch, TownBoxes, TurnClock,
+    Walked,
 };
 use h3_map_view::town::events::{self as town_events, EventTowns};
 use h3_map_view::town::fired::Fired;
 use h3_map_view::town::visit;
-use h3_map_view::{clock, engine, gained, shipyard, status, timeline, turn};
+use h3_map_view::{clock, engine, gained, scholar, shipyard, status, timeline, turn};
 use h3_protocol::wire::game::{Decision, GameEvent, OfferKind};
 use h3_render::Bugs;
 use h3_render::screen::{Screen, Widening};
@@ -180,6 +181,9 @@ pub struct Played {
     pub opening: Vec<Fired>,
     /// Since E24 M6 T6h: its gains' combination questions (`engine::Played::gains`).
     pub gains: Vec<engine::Gained>,
+    /// Since E24 M6 T8 (R4-3): what each of play's casts' reveals told
+    /// (`engine::Played::casts`), the last one's [`live_told`]'s.
+    pub casts: Vec<CastSeen>,
 }
 
 /// The record's start (`engine::start`) with its turns' starts as the `turn` tables, and its
@@ -248,6 +252,7 @@ pub fn played_of(
         fired: game.fired,
         opening: game.opening_fired,
         gains: game.gains,
+        casts: game.casts,
     })
 }
 
@@ -846,7 +851,9 @@ fn walked_off(walks: &[Steps], hover: Option<&mut Arc<Hover>>, heroes: &mut [Liv
 
 /// What the session's `record` told since (E24 M6 T5f1, design-m6 §6.29: Town Portal's landing's
 /// reveal) drawn by `painter` from here on, as [`live_walks`] grows it, its walks and finds not
-/// laid out (a cast is no walk).
+/// laid out (a cast is no walk). Since E24 M6 T8 (R4-3, design-m6 §6.51) what the last cast's
+/// reveal told beside its tiles, the boats and the objects, which the caller gives with the cast
+/// (`Cast::seen`).
 ///
 /// # Errors
 /// The record does not read.
@@ -854,14 +861,14 @@ pub fn live_told(
     painter: &mut Painter<'_>,
     (record, rules, live): (engine::GameRecord, &GameRuleset, engine::Live),
     label: String,
-) -> Result<(), String> {
+) -> Result<CastSeen, String> {
     let assets = painter.assets;
     let (loaded, told) = told_record(assets, (record, rules, live), &label)?;
-    let played = played_of(assets, engine::Art::Told(&told), &loaded, rules, label)?;
+    let mut played = played_of(assets, engine::Art::Told(&told), &loaded, rules, label)?;
     painter.tell(played.told.as_ref())?;
     painter.loose.clone_from(&played.loose);
     painter.art.hero_names.clone_from(&played.names);
-    Ok(())
+    Ok(played.casts.pop().unwrap_or_default())
 }
 
 /// A live visit's next question (E24 M5 T4b, design §5.27: the engine held another decision open
@@ -2098,8 +2105,8 @@ impl<'a> Painter<'a> {
             return Ok(());
         }
         // The told objects name the told templates by their numbers: the painter's must be those
-        // (a captured random dwelling's template `render::apply_live` adds is never an engine
-        // start's: `MCL-STUB-1`).
+        // (the template `render::apply_live` adds for a random dwelling is a file's start's alone:
+        // a told one's is drawn by its `Drawn::own`).
         let held = self.art.templates.len();
         if art.templates.get(..held) != Some(&self.art.templates[..]) {
             return Err("the painter's templates are not the ones its view was told".to_owned());
@@ -3994,6 +4001,12 @@ impl<'a> Painter<'a> {
                         };
                         found.first = vec![(self.told(&said)?, Gain::default())];
                     }
+                    // What Scholar taught both before their meeting's window (E24 M6 T8, R3-4;
+                    // `visit_hero` 0x4A289A), its pictures `message_box_pictures`'s.
+                    if let Some(taught) = visit.and_then(|v| v.scholar.as_ref()) {
+                        let said = scholar::told(taught, texts);
+                        found.first = vec![(self.pictured(&said)?, Gain::default())];
+                    }
                     found.ask = Some(question);
                     found.flag = flag.filter(|_| !spoiled).map(|colour| (o, colour));
                 }
@@ -5674,6 +5687,7 @@ mod tests {
                 answers: Vec::new(),
                 revealed: Vec::new(),
                 battle: None,
+                scholar: None,
             }
         }
 

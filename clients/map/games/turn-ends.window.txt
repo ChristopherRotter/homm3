@@ -1,0 +1,73 @@
+# E24 M6 T8 (design-m6 §6.50): the turn's time run out under play's windows, on `turn-ends.toml`'s
+# map: write it with `h3-map-view situation map/games/turn-ends.toml --out <m>.h3m`, gzip it
+# (`gzip -c`), then `h3play.py run clients/map/games/turn-ends.window.txt --map <m>.gz --humans 0
+# --duration 0 --drawn-cursor` (Red alone human, a minute a turn; about four minutes). Day 1: up onto
+# the Trading Post, wood and gold picked in its market window, left open: the window closes by
+# itself at the minute with nothing traded, the expiry's box over the map, Enter. Day 2: Luna's
+# book closed on Town Portal, its list of Red's two towns left open: the list gone free, the box,
+# Enter. Day 3: her hero screen from the hero list's slot, the Skull Helmet picked up from the
+# backpack onto the cursor and held: the screen gone, the box left alone, closed by itself after
+# its 15 s, day 4 after it in place. Day 4: her screen again, the helmet in the backpack; Escape
+# closes it; quit. Each day's minute runs from its start on the screen, so each wait ends some
+# seconds past it, within the box's 15. Points at scale 1: wood (174, 218), gold wanted
+# (545, 376); the book's Town Portal (246, 123); the hero list's slot 0 (641, 228), the backpack's
+# first place (424, 386).
+
+wait 3
+# Day 1: the market window left open past the minute
+key Up
+wait 1.5
+click 174 218
+wait 0.5
+click 545 376
+wait 0.5
+shot market
+wait 55
+shot market-over
+key Return
+wait 4
+# Day 2: Town Portal's list left open
+shot day-2
+key c
+wait 1.5
+shot book
+click 246 123
+wait 1.5
+shot list
+wait 58
+shot list-over
+key Return
+wait 4
+# Day 3: an artifact held on the cursor over the hero screen
+shot day-3
+click 641 228
+wait 1.5
+click 424 386
+wait 1
+shot held
+wait 58
+shot held-over
+wait 18
+# Day 4: the artifact where it was
+shot day-4
+click 641 228
+wait 1.5
+shot kept
+key Escape
+wait 1.5
+shot map
+quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect the market window closed: the turn is over
+expect the turn's time ran out: the expiry's box
+expect End Turn, its time ran out, the viewer's next turn in place
+expect the spell book closed on spell 9, 2 targets
+expect the turn's time ran out: the expiry's box
+expect End Turn, its time ran out, the viewer's next turn in place
+expect the hero screen closed: the turn is over
+expect the turn's time ran out: the expiry's box
+expect End Turn, its time ran out, the viewer's next turn in place
+expect the hero screen of hero 0 opened
+expect the hero screen closed
+expect day 4,

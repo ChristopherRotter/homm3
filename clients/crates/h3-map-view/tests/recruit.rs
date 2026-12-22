@@ -556,7 +556,7 @@ fn its_windows_take_every_input_until_they_close() {
     assert_eq!(open.press(ok), Answer::Changed);
     assert_eq!(open.release(), Answer::Changed);
     assert!(open.child().is_none());
-    // Another card's right press: held, nothing but its release.
+    // Another card's right press: held until its release.
     let second = card(&open, 1);
     let held = Opening::Creature {
         card: 1,
@@ -570,10 +570,20 @@ fn its_windows_take_every_input_until_they_close() {
     assert!(open.draws("player.pal").len() > open.dialog.draws("player.pal").len());
     let _ = recruit::status(&open);
     assert!(!open.moved(second));
-    assert_eq!(open.press(second), Answer::Nothing);
-    assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Nothing);
     assert_eq!(open.key_up("Return"), Answer::Nothing);
+    // A left press or release ends it too, the click dropped (`popup_run_held`, R6-5).
+    let held = open.child().cloned();
+    assert_eq!(open.press(second), Answer::Changed);
+    assert!(open.child().is_none());
+    assert_eq!(open.release(), Answer::Nothing);
+    open.give(held.clone());
+    assert_eq!(open.release(), Answer::Changed);
+    assert!(open.child().is_none());
+    // Cancel's key held as the right press comes and let go under it: no click (R5-1).
+    assert_eq!(open.key(Scan::plain(ESCAPE), "Escape"), Answer::Changed);
+    open.give(held);
+    assert_eq!(open.key_up("Escape"), Answer::Changed);
     assert_eq!(open.right_release(), Answer::Changed);
     assert!(open.child().is_none());
     assert_eq!(open.right_release(), Answer::Nothing);

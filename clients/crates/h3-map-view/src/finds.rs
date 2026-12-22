@@ -149,7 +149,7 @@ pub const DEN: &str = "map.find.den";
 /// quest's count are `crate::hover::contents`' keys); since E24 M5 T9c2 the luck, morale and
 /// movement objects' ([`BONUSES`], the Fountain of Fortune's); since E24 M5 T9c3 the Magic
 /// Spring's, the Sirens' and the Stables'; since E24 M7 T6b4 a Den of Thieves' ([`DEN`]).
-pub const KEYS: [&str; 91] = [
+pub const KEYS: [&str; 92] = [
     "map.find.per-day",
     "map.find.level",
     "map.find.count",
@@ -234,6 +234,7 @@ pub const KEYS: [&str; 91] = [
     "map.find.mine-guards",
     "map.find.observatory",
     "map.find.pillar",
+    "map.find.deserted",
     "map.find.bank-won",
     "map.find.bank-artifact",
     DEN,
@@ -256,7 +257,9 @@ pub const CREST: u32 = 10;
 const LUCK: core::ops::RangeInclusive<u32> = 11..=13;
 const MORALE: core::ops::RangeInclusive<u32> = 14..=16;
 const EXPERIENCE: u32 = 17;
-const SECONDARY: u32 = 20;
+/// A secondary skill's picture (type 20, its subtype three times the skill's number plus its level and
+/// 2; the Scholar's box's: E24 M6 T8).
+pub const SECONDARY: u32 = 20;
 /// A creature's portrait (type 21: `twcrport.def`; the town screen's growth box, E24 M7 T2c2a).
 pub const CREATURE: u32 = 21;
 /// A town's buildings' types, 22 + the faction (E24 M7 T6c3).
@@ -634,6 +637,10 @@ pub enum Find {
         /// The Pillar of Fire's (60).
         fire: bool,
     },
+    /// A Refugee Camp (78) with no creature left (E24 M6 T8, R1-4, design-m6 §6.53: play's and a
+    /// record's, from its `ObjectEmpty`; `visit_refugee_camp` 0x4A4600): ADVEVENT 44 with the
+    /// object's name, no picture.
+    Deserted,
 }
 
 /// What a find's visit changes that the panels show (E24 M4 T2a2, *provisional*: the engine's
@@ -1236,6 +1243,7 @@ impl Find {
             | Self::Mine { .. }
             | Self::Lighthouse
             | Self::Observatory { .. }
+            | Self::Deserted
             | Self::Library { .. } => self.clone(),
         }
     }
@@ -1584,6 +1592,14 @@ impl Find {
             Self::Lighthouse => alone("map.find.lighthouse"),
             Self::Observatory { fire: false } => alone("map.find.observatory"),
             Self::Observatory { fire: true } => alone("map.find.pillar"),
+            Self::Deserted => {
+                let camp = format!("object.{}", crate::asks::CAMP);
+                let name = texts.known(&camp, &Args::new()).unwrap_or_default();
+                Told {
+                    text: texts.text("map.find.deserted", &Args::new().text("camp", &name)),
+                    pictures: Vec::new(),
+                }
+            }
         })
     }
 }

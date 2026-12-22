@@ -101,7 +101,7 @@ const OPENED: [(PlayerId, &[&str]); 2] = [
             "army dialog (join)",
             "army dialog (mine)",
             "meeting 1 0",
-            "exchange m",
+            "exchange",
             "hill fort",
         ],
     ),
@@ -162,11 +162,7 @@ fn decision(open: Option<&Decision>) -> String {
             let row: Vec<String> = hire.creatures.iter().map(creature).collect();
             format!("hire {}", row.join(" "))
         }
-        Some(Decision::Exchange {
-            garrison,
-            army: upper,
-            ..
-        }) => format!("exchange m{garrison} {}", army(upper)),
+        Some(Decision::Exchange { army: upper, .. }) => format!("exchange {}", army(upper)),
         Some(Decision::Tavern { .. }) => "tavern".into(),
         Some(Decision::Market { market }) => format!("market {:?}", market.screens),
         Some(Decision::Altar { .. }) => "altar".into(),

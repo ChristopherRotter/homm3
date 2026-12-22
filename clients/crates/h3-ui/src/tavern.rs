@@ -581,7 +581,11 @@ impl Open {
                 Some(Refusal::Poor) => t.refusals[0].clone(),
                 Some(Refusal::Full) => t.refusals[1].clone(),
                 Some(Refusal::Visitor) => t.refusals[2].clone(),
-                None => offer(self.slot).map_or_else(String::new, |o| o.recruit.clone()),
+                None => (match self.bugs {
+                    Bugs::Original => offer(self.slot),
+                    Bugs::Fixed => self.selected.and_then(offer),
+                })
+                .map_or_else(String::new, |o| o.recruit.clone()),
             },
             // Not a human's turn (E24 M7 T6e2): `tavern_dialog_hint` writes nothing into its
             // buffer (0x5D79D9), so the original's status line gets the last text written there;
@@ -762,6 +766,13 @@ impl Open {
     pub fn key_up(&mut self, by: &str) -> Answer {
         let did = self.input.key_up(&mut self.window.shown, by);
         self.clicked(did.clicked, did.changed)
+    }
+
+    /// Lets what the key `by` holds go without its click (a release the held hero screen took:
+    /// CLT-Q39 (b), as [`crate::university::Open::let_go`]).
+    pub fn let_go(&mut self, by: &str) -> Answer {
+        let did = self.input.let_go(&mut self.window.shown, Some(by));
+        Self::changed(did.changed)
     }
 
     /// A button's click: Recruit the selected offer's hire, the guild's window, Cancel the close.

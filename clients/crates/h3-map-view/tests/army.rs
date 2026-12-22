@@ -577,12 +577,30 @@ fn the_windows_a_click_opens_take_every_input_until_they_close() {
     assert_eq!(open.boxes().len(), 2);
     assert!(!open.draws("PLAYERS.PAL").is_empty());
     assert!(!open.moved(unicorns, false));
-    assert_eq!(open.press(unicorns, false), Answer::Nothing);
-    assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Nothing);
     assert_eq!(open.key_up("Return"), Answer::Nothing);
     assert_eq!(open.right_release(), Answer::Changed);
     assert!(open.child().is_none());
+    // A left press or release ends it too, the click dropped (`popup_run_held`, R6-5).
+    for press in [true, false] {
+        let answer = open.right_press(unicorns, false);
+        opened(&mut open, answer);
+        let ended = if press {
+            open.press(unicorns, false)
+        } else {
+            open.release()
+        };
+        assert_eq!(ended, Answer::Changed);
+        assert!(open.child().is_none());
+        assert_eq!(open.right_release(), Answer::Nothing);
+    }
+    // The OK's key held as the right press comes and let go under it: no click (R5-1).
+    assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Changed);
+    let answer = open.right_press(unicorns, false);
+    opened(&mut open, answer);
+    assert_eq!(open.key_up("Return"), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.key_up("Return"), Answer::Nothing);
     // A stack the view lacks lays out no dialog.
     let missing = Opening::Creature {
         at: At {

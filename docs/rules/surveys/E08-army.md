@@ -173,7 +173,8 @@ The engine refuses the step today (`a_hero_visit_ends_the_move_and_an_own_hero_b
 level (+0xD0) + 2 and s + 1. For every spell 0 to 69: a spell one hero has learned (+0x3EA) and the
 other has not is learned by the other (`hero_learn_spell` 0x4D9330) when its level is at most the
 learner's limit. Only learned spells pass (not an artifact's or a scroll's). A human current
-player gets a message (GENRLTXT 140 to 143, 148 and 149 with the names, presentation; batch E6). It runs at every meeting, before the
+player gets a message (GENRLTXT 140 to 143, 148 and 149 with the names, presentation: read at E24
+M6 T8, `E24-design-m6.md` §6.54). It runs at every meeting, before the
 screen. `vcmi` `useScholarSkill`: the same (`LEARN_MEETING_SPELL_LIMIT` 2, 3, 4; each hero's
 `maxSpellLevel`; both spell books; each learns the other's). `wiki` (Scholar): "teach each other
 1st and 2nd level spells" at Basic, to the 3rd and 4th above; "both gathering heroes learn".

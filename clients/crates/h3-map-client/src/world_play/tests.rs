@@ -14,7 +14,7 @@ const PLAIN: &str = "size = 72\nterrain = \"grass\"\n\
     heroes = [{ at = [34, 34] }, { at = [70, 1], owner = 1 }]\nview = [0, 0, 0]\n";
 
 /// The map of [`PLAIN`] as the painter keeps it, everything explored but its east half.
-fn kept(archives: &[LodArchive<'_>], tables: &Tables, layout: &AdventureLayout) -> Kept {
+pub(crate) fn kept(archives: &[LodArchive<'_>], tables: &Tables, layout: &AdventureLayout) -> Kept {
     let (map, extras) = Situation::parse(PLAIN)
         .unwrap()
         .build(&BTreeMap::new(), &[])
@@ -108,54 +108,59 @@ fn the_window_over_a_map() {
             bugs: Bugs::Original,
         };
         let view = ViewAt { x: 20, y: 20, z: 0 };
-        Hosted::open(fixed, kept.clone(), cast, (view, &under), 1000).unwrap()
+        World::open(fixed, kept.clone(), cast, (view, &under), 1000).unwrap()
     };
-    let drawn = |hosted: &mut Hosted<'_>| {
+    let drawn = |hosted: &mut World<'_>| {
         let mut screen = Screen::new(800, 600, FORMAT).unwrap();
         hosted.draw(&mut screen).unwrap();
         screen
     };
     // The spell's artifact where the plain view shows nothing.
     let (mut hosted, mut plain) = (open(Some(&cast)), open(None));
-    assert!(hosted.changed() && !Dialog::boxed(&hosted));
+    assert!(hosted.changed && hosted.boxed.is_none());
     let first = drawn(&mut hosted);
-    assert!(!hosted.changed());
+    assert!(!hosted.changed);
     assert!(first != drawn(&mut plain));
     // x4 by its button and x1 by its key: the part each shows, told.
-    let zoom = |hosted: &mut Hosted<'_>, inputs: [Input; 2]| {
+    let report = |hosted: &mut World<'_>| -> Vec<String> { hosted.lines.drain(..).collect() };
+    let sounds = |hosted: &mut World<'_>| hosted.heard.drain(..).count();
+    let zoom = |hosted: &mut World<'_>, inputs: [Input; 2]| {
         for input in inputs {
             hosted.input(&input, 1200);
         }
-        hosted.report()
+        report(hosted)
     };
     let wide = zoom(&mut hosted, key(Key::Digit1));
     assert_eq!(wide.len(), 1, "{wide:?}");
     assert!(wide[0].starts_with("the view of the world shows 72 x 72 tiles from (0, 0, 0)"));
     // A button's sample at its down, by the key as by the mouse.
-    assert_eq!(hosted.sounds().len(), 1);
+    assert_eq!(sounds(&mut hosted), 1);
     let near = zoom(&mut hosted, click([740, 223]));
     assert_eq!(near.len(), 1, "{near:?}");
     assert!(near[0].starts_with("the view of the world shows 38 x 34 tiles from ("));
-    assert_eq!(hosted.sounds().len(), 1);
+    assert_eq!(sounds(&mut hosted), 1);
     assert!(first != drawn(&mut hosted));
     // The puzzle map's notice over it, which takes the keys, then the close at the key's release.
     for input in key(Key::P) {
         hosted.input(&input, 1300);
     }
-    assert!(Dialog::boxed(&hosted));
-    assert_eq!(hosted.report(), ["the puzzle map is not built, its notice"]);
+    assert!(hosted.boxed.is_some());
+    assert_eq!(
+        report(&mut hosted),
+        ["the puzzle map is not built, its notice"]
+    );
     for input in key(Key::Return) {
         hosted.input(&input, 1400);
     }
-    assert!(!Dialog::boxed(&hosted) && hosted.closed().is_none());
+    assert!(hosted.boxed.is_none() && hosted.closed.is_none());
     let [down, up] = key(Key::Escape);
     hosted.input(&down, 1500);
-    assert!(hosted.closed().is_none());
+    assert!(hosted.closed.is_none());
     hosted.input(&up, 1510);
-    assert_eq!(hosted.closed(), Some(Closed::Return));
-    assert_eq!(hosted.report(), ["the view of the world closed"]);
+    assert_eq!(hosted.closed, Some(Closed::Return));
+    assert_eq!(report(&mut hosted), ["the view of the world closed"]);
     hosted.input(&down, 1520);
-    assert!(hosted.report().is_empty());
+    assert!(hosted.lines.is_empty());
     // A ground whose object's template was not told is refused.
     let mut wrong = cast.clone();
     wrong.view.pictures.tiles = vec![0];
@@ -168,7 +173,7 @@ fn the_window_over_a_map() {
         bugs: Bugs::Original,
     };
     assert!(
-        Hosted::open(
+        World::open(
             fixed,
             kept.clone(),
             Some(&wrong),

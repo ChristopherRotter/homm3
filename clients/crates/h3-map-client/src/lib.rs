@@ -44,6 +44,8 @@ mod book_play;
 mod cast_play;
 pub mod connect;
 pub mod creature;
+mod creature_steps;
+mod decoded;
 mod dialogs;
 mod files;
 mod gain_play;

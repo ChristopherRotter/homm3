@@ -61,8 +61,10 @@ click 240 408
 wait 4.4
 shot guardhouse
 # 0 answer offer accept (the hire question's yes)
-# (E24 M6 T8's fix of R1-2 shows the joined Pikemen's box after it: with that branch in, one more
-# `key Return` and `wait 1.5` before the next click)
+# (GENRLTXT 424's box: the Pikemen joined, Enter)
+key Return
+wait 1.5
+shot guardhouse-joined
 key Return
 wait 1.5
 shot guardhouse-after
@@ -472,7 +474,7 @@ wait 1.5
 click 48 440
 wait 6.8
 shot exchange
-# 0 army move 0:4 m4:2 (his Monks into the garrison), 0 army move m4:0 0:4 (its Halberdiers out)
+# 0 army move 0:4 m:2 (his Monks into the garrison), 0 army move m:0 0:4 (its Halberdiers out)
 click 494 356
 wait 1
 click 370 260
@@ -659,55 +661,54 @@ wait 3
 shot r5
 quit
 
-# What play's report says of the windows, in order: `h3play.py`'s `expect` lines (E24 M6 T8), read
-# against this game's report by that branch's check. To take once its `h3play.py` is here: each
-# `#expect ` below made `expect `.
-#expect the hero screen of hero 0 opened
-#expect the components needed to assemble the Admiral's Hat
-#expect manage: Assemble { hero: 0, at: 2 }
-#expect Hire { answer: Buy { creature: 4, amount: 2 } } taken
-#expect Altar { answer: Artifacts { worn: 8, backpack: 0 } } taken
-#expect the level-up to level 2 over the Altar's window
-#expect Altar { answer: Creatures { amounts: [0, 3, 0, 0, 0, 0, 0] } } taken
-#expect the Altar's window closed
-#expect Market { answer: Sell { slot: 2, take: 6, lots: 1 } } taken
-#expect the hero screen of hero 2 opened
-#expect command: Split
-#expect manage: Formation { hero: 2, formation: Tight }
-#expect the spell book closed on spell 2
-#expect spell 2 cast
-#expect University { answer: Buy { slot: 0 } } taken
-#expect the tavern dialog opened
-#expect the Thieves' Guild opened at level 2
-#expect the Thieves' Guild closed by Exit
-#expect Tavern { answer: Hire { slot: 0 } } taken
-#expect the tavern's hire: heroes come [30]
-#expect to: ArmySlot { army: Group, slot: 1 }
-#expect to: ArmySlot { army: Group, slot: 0 }, count: 5
-#expect Hire { answer: Buy { creature: 119, amount: 1 } } taken
-#expect Hire { answer: Close } taken
-#expect the combination 137's question answered yes
-#expect the combination 137 assembled
-#expect Market { answer: Trade { give: 0, take: 6, lots: 2 } } taken
-#expect Market { answer: Transfer { resource: 2, amount: 3, to: 0 } } taken
-#expect Market { answer: Buy { entry: 0, pay: 6 } } taken
-#expect the meeting of hero 1 with hero 0 opened
-#expect manage: Artifact { from: ArtifactAt { hero: 1, place: Worn { position: 9 } }
-#expect the meeting closed
-#expect to: ArmySlot { army: MapGarrison { garrison: 4 }, slot: 2 }
-#expect from: ArmySlot { army: MapGarrison { garrison: 4 }, slot: 0 }
-#expect the army dialog opened Creature
-#expect the spell book closed on spell 8
-#expect spell 5 cast
-#expect the view of the world closed
-#expect the spell book closed on spell 9, 2 targets
-#expect the meeting of hero 6 with hero 3 opened
-#expect the meeting closed
-#expect the hero screen of hero 6 opened
-#expect the hero screen closed, hero 6 dismissed
-#expect HillFort { answer: Upgrade { slot: 3 } } taken
-#expect HillFort { answer: All } taken
-#expect the Hill Fort dialog hosted
-#expect closed: Victory { side: Attacker }
-#expect the level-up to level 2 taken, 0 more
-#expect closed: Victory { side: Attacker }
+# What play's report says of the windows (h3play.py's `expect`), in order
+expect ` below made `expect `.
+expect the hero screen of hero 0 opened
+expect the components needed to assemble the Admiral's Hat
+expect manage: Assemble { hero: 0, at: 2 }
+expect Hire { answer: Buy { creature: 4, amount: 2 } } taken
+expect Altar { answer: Artifacts { worn: 8, backpack: 0 } } taken
+expect the level-up to level 2 over the Altar's window
+expect Altar { answer: Creatures { amounts: [0, 3, 0, 0, 0, 0, 0] } } taken
+expect the Altar's window closed
+expect Market { answer: Sell { slot: 2, take: 6, lots: 1 } } taken
+expect the hero screen of hero 2 opened
+expect command: Split
+expect manage: Formation { hero: 2, formation: Tight }
+expect the spell book closed on spell 2
+expect spell 2 cast
+expect University { answer: Buy { slot: 0 } } taken
+expect the tavern dialog opened
+expect the Thieves' Guild opened at level 2
+expect the Thieves' Guild closed by Exit
+expect Tavern { answer: Hire { slot: 0 } } taken
+expect the tavern's hire: heroes come [30]
+expect to: ArmySlot { army: Group, slot: 1 }
+expect to: ArmySlot { army: Group, slot: 0 }, count: 5
+expect Hire { answer: Buy { creature: 119, amount: 1 } } taken
+expect Hire { answer: Close } taken
+expect the combination 137's question answered yes
+expect the combination 137 assembled
+expect Market { answer: Trade { give: 0, take: 6, lots: 2 } } taken
+expect Market { answer: Transfer { resource: 2, amount: 3, to: 0 } } taken
+expect Market { answer: Buy { entry: 0, pay: 6 } } taken
+expect the meeting of hero 1 with hero 0 opened
+expect manage: Artifact { from: ArtifactAt { hero: 1, place: Worn { position: 9 } }
+expect the meeting closed
+expect to: ArmySlot { army: MapGarrison, slot: 2 }
+expect from: ArmySlot { army: MapGarrison, slot: 0 }
+expect the army dialog opened Creature
+expect the spell book closed on spell 8
+expect spell 5 cast
+expect the view of the world closed
+expect the spell book closed on spell 9, 2 targets
+expect the meeting of hero 6 with hero 3 opened
+expect the meeting closed
+expect the hero screen of hero 6 opened
+expect the hero screen closed, hero 6 dismissed
+expect HillFort { answer: Upgrade { slot: 3 } } taken
+expect HillFort { answer: All } taken
+expect the Hill Fort dialog hosted
+expect closed: Victory { side: Attacker }
+expect the level-up to level 2 taken, 0 more
+expect closed: Victory { side: Attacker }

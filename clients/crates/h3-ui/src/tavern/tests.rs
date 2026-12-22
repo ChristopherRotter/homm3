@@ -129,6 +129,13 @@ fn a_missing_offer_and_the_second_portraits_slip() {
     let fixed = opened(&second, Bugs::Fixed);
     assert_eq!(fixed.window.shown.pictures[&(PORTRAITS + 1)], "HPLB.pcx");
     assert!(!fixed.window.shown.state(PORTRAITS + 1).hidden);
+    // Recruit's hint by the slot last pressed, none pressed here: empty, the original's; the
+    // fixed profile's the selected offer's (E24 M6 T8, R5-9).
+    for (bugs, hint) in [(Bugs::Original, ""), (Bugs::Fixed, "Recruit B the Knight")] {
+        let mut open = opened(&second, bugs);
+        open.hover(on(ON_RECRUIT));
+        assert_eq!(open.status(), hint, "{bugs:?}");
+    }
     let first = opened(&tavern([Some("A"), None], None), Bugs::Original);
     assert_eq!(first.window.shown.pictures[&PORTRAITS], "HPLA.pcx");
     assert!(first.window.shown.state(PORTRAITS + 1).hidden);
@@ -307,6 +314,15 @@ fn the_hotkeys() {
     assert_eq!(open.key_up("Return"), Answer::Recruit(0));
     assert_eq!(open.key(0x14, "t"), Answer::Changed);
     assert_eq!(open.key_up("t"), Answer::Thieves);
+    assert_eq!(open.key(0x01, "Escape"), Answer::Changed);
+    assert_eq!(open.key_up("Escape"), Answer::Cancel);
+    // A key's release a held hero screen took (R5-1): its button up again, no click; another
+    // key's release lets nothing go.
+    assert_eq!(open.key(0x1C, "Return"), Answer::Changed);
+    assert_eq!(open.right_press(on(ON_FIRST)), Answer::Held(0));
+    assert_eq!(open.let_go("Escape"), Answer::Nothing);
+    assert_eq!(open.let_go("Return"), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
     assert_eq!(open.key(0x01, "Escape"), Answer::Changed);
     assert_eq!(open.key_up("Escape"), Answer::Cancel);
     assert_eq!(open.key(0x39, "space"), Answer::Nothing);

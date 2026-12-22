@@ -842,12 +842,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   rows, the status windows) and `TownAfter::dismissed`, the dismissed hero by its record's index
   (its `hero_type`, as the mouse-over names heroes), not its id. The dismissed hero is the shown
   one, which a kingdom row may have made another than the selected one: the selection stays then.
-- **A hosted window decodes what its own presses draw first** (M6 T4b4, the meeting): a hosted
-  dialog's draw fails on a picture not in its batch, and the failure ends play (`play: <name>`),
-  not the dialog: decode after every answer that can draw a new picture (the meeting's selection
-  frames, `TradeSel.pcx`, first come at a select's `Answer::Changed`). And while a window over it
-  (a portrait's hero screen) takes the inputs, the host must still follow the pointer, or its
-  move at that window's close is at a stale point (the meeting's status line).
+- **A hosted window's frame draws through `decoded::paint`** (M6 T4b4, the meeting; one way for all
+  since M6 T8, design-m6 §6.52): an input draws more new pictures than its answers say (a select's
+  frames, the creature dialog's question), and a picture not in the batch failed the draw, which
+  ended play. `paint` decodes what the batch lacks; a draw that still fails closes the window. And
+  while a window over it (a portrait's hero screen) takes the inputs, the host must still follow
+  the pointer and the modifiers (`dialogs::Hands`, first in its `take`), or its move at that
+  window's close is at a stale point and its next press splits with a Shift let go long ago.
 - **A unit test of play's town screen needs the game's templates and a kept message due first**
   (E24 M7 T6d4, design-m7 §7.54): `play::tests::MapFile::new` writes a situation with the
   writer's own templates, which hold no town ("town at [20, 20]: no template of faction 0"):

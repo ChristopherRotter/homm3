@@ -15,12 +15,14 @@
 //!   `h3_ui::shipyard`.
 //!
 //! *Not built:* the 64 boats' test (`boats_in_use` 0x4CCDD0, reached only with another object's
-//! entrance on the boat tile, which the map never has: ADV-SHY-002), ADVEVENT 189 (no selected
-//! hero: a click on the Shipyard from the map with none, not drawn), the click on an own
-//! Shipyard from the map (click mode 8, `shipyard_use_case` 0x4085A8).
+//! entrance on the boat tile, which the map never has: ADV-SHY-002), the click on an own
+//! Shipyard from the map (`MCL-STUB-135`: click mode 8, `shipyard_use_case` 0x4085A8; with no
+//! hero selected ADVEVENT 189).
 
 use alloc::string::String;
 
+use h3_content::ResourceId;
+use h3_game::GameRuleset;
 use h3_map::model::Pos;
 use h3_ui::shipyard::{Shipyard, ShipyardLayout, Texts};
 use h3_ui::text::{Args, Catalogue};
@@ -162,29 +164,40 @@ pub fn dialog(layout: &ShipyardLayout, frames: u32, price: [u32; 2]) -> Shipyard
     }
 }
 
+/// A boat's price in a town as `rules` give it (`TownParams::boat_price`, what the engine
+/// charges; E24 M6 T8, R5-5); nothing without the town part.
+#[must_use]
+pub fn town_price(rules: &GameRuleset) -> &[(ResourceId, u32)] {
+    rules.towns().params().map_or(&[], |p| &p.boat_price)
+}
+
 /// A town's dialog's facts (E24 M7 T6e1, design-m7 §7.65: `town_screen_proc` 0x5D36F4 passes the
 /// town's faction): the faction's boat (none for a faction without a Shipyard) with its `frames`
-/// in its group, the original's price ([`PRICE`]: its code, the dialog's fixed strings), Build
-/// enabled while the viewer's `treasury` (wood to gold) holds the price (0x5D2473, 0x5D2491: the
-/// town's own test, no treasury test before the dialog) and the turn is the viewer's (`waiting`
-/// another player's: the original's 0x5D2433, a current player not human; E24 M8 T5b2c3b).
+/// in its group, the rules' `price` ([`town_price`]; since E24 M6 T8, R5-5, no longer the
+/// original's code's: its gold and its wood shown, the dialog's two places), Build enabled while
+/// the viewer's `treasury` (wood to gold) holds all of the price (0x5D2473, 0x5D2491: the town's
+/// own test, no treasury test before the dialog) and the turn is the viewer's (`waiting` another
+/// player's: the original's 0x5D2433, a current player not human; E24 M8 T5b2c3b).
 #[must_use]
 pub fn town(
     layout: &ShipyardLayout,
     (faction, frames): (u8, u32),
-    treasury: &[i32; 7],
+    (treasury, price): (&[i32; 7], &[(ResourceId, u32)]),
     waiting: bool,
 ) -> Shipyard {
-    let holds = |resource: usize, price: u32| {
-        treasury
-            .get(resource)
-            .is_some_and(|&have| i64::from(have) >= i64::from(price))
+    let of = |place: usize| {
+        (price.iter())
+            .filter(|(resource, _)| resource.index() == place)
+            .fold(0_u32, |sum, &(_, amount)| sum.saturating_add(amount))
     };
+    let pays = price.iter().all(|&(resource, amount)| {
+        (treasury.get(resource.index())).is_some_and(|&have| i64::from(have) >= i64::from(amount))
+    });
     Shipyard {
         boat: layout.boat(faction).map(String::from),
         frames,
-        price: PRICE,
-        build: !waiting && holds(GOLD, PRICE[0]) && holds(WOOD, PRICE[1]),
+        price: [of(GOLD), of(WOOD)],
+        build: !waiting && pays,
     }
 }
 

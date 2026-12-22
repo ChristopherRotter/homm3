@@ -161,11 +161,11 @@
 0 answer close
 #= window none
 0 to 0 5,24,0
-#= hero 0 at 5,24 | window exchange m4 0:1x8 1:2x6
-0 army move 0:4 m4:2
-#= garrison 6,24 0:1x8 1:2x6 2:8x2 | hero 0 army 0:2x10 1:0x29 2:4x7 3:6x4 6:84x10 | window exchange m4 0:1x8 1:2x6 2:8x2
-0 army move m4:0 0:4
-#= garrison 6,24 1:2x6 2:8x2 | hero 0 army 0:2x10 1:0x29 2:4x7 3:6x4 4:1x8 6:84x10 | window exchange m4 1:2x6 2:8x2
+#= hero 0 at 5,24 | window exchange 0:1x8 1:2x6
+0 army move 0:4 m:2
+#= garrison 6,24 0:1x8 1:2x6 2:8x2 | hero 0 army 0:2x10 1:0x29 2:4x7 3:6x4 6:84x10 | window exchange 0:1x8 1:2x6 2:8x2
+0 army move m:0 0:4
+#= garrison 6,24 1:2x6 2:8x2 | hero 0 army 0:2x10 1:0x29 2:4x7 3:6x4 4:1x8 6:84x10 | window exchange 1:2x6 2:8x2
 0 answer close
 #= window none
 0 end-turn

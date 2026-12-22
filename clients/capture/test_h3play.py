@@ -40,6 +40,32 @@ class CommandFiles(unittest.TestCase):
             with self.assertRaises(ValueError, msg=bad):
                 h3play.parse(bad)
 
+    def test_an_expect_reads_the_rest_of_its_line(self):
+        # E24 M6 T8 (R7-8): a text of play's report, spaces kept, its comment not.
+        self.assertEqual(h3play.parse("expect the market dialog hosted  # the window"),
+                         ("expect", ["the market dialog hosted"]))
+        with self.assertRaises(ValueError):
+            h3play.parse("expect  # nothing")
+        self.assertEqual(h3play.expects(["key c", "expect the spell book opened", "# a", "",
+                                         "expect it closed"]),
+                         ["the spell book opened", "it closed"])
+
+    def test_the_report_is_checked_in_order_and_for_what_went_amiss(self):
+        # E24 M6 T8 (R7-8): the scripted games passed with a window that did not open.
+        report = ["colour 0's view:", "  90 ms: the market window opened",
+                  "  95 ms: the market window's Trade taken", "  99 ms: the market window opened",
+                  "  120 ms: the market window's Buy refused: NoRoom", "read back: 9 of 9 exact"]
+        met = ["window opened", "Trade taken", "window opened", "Buy refused: NoRoom"]
+        self.assertEqual(h3play.unmet(met, report), [])
+        # A third opening is not there; the refusal is named by none.
+        self.assertEqual(len(h3play.unmet(["window opened"] * 3, report)), 2)
+        why = h3play.unmet(["Trade taken", "Trade taken"], report)
+        self.assertEqual(len(why), 2)
+        self.assertIn("from its line 4 on: Trade taken", why[0])
+        self.assertIn("not expected: 120 ms", why[1])
+        # A file that expects nothing is not checked.
+        self.assertEqual(h3play.unmet([], report), [])
+
     def test_the_kept_games_read(self):
         # Every kept command file reads whole and ends in quit (play's end, its replay written).
         files = sorted(GAMES.glob("*.window.txt"))
@@ -47,8 +73,10 @@ class CommandFiles(unittest.TestCase):
         for path in files:
             lines = [h3play.parse(l) for l in path.read_text(encoding="utf-8").splitlines()]
             verbs = [l[0] for l in lines if l]
-            self.assertEqual(verbs[-1], "quit", path.name)
-            self.assertEqual(verbs.count("quit"), 1, path.name)
+            # What it expects of the report may follow the quit.
+            played = [v for v in verbs if v != "expect"]
+            self.assertEqual(played[-1], "quit", path.name)
+            self.assertEqual(played.count("quit"), 1, path.name)
 
 
 class Runs(unittest.TestCase):
@@ -79,6 +107,11 @@ class Runs(unittest.TestCase):
         opts.humans = "0"
         args, _ = h3play.play_args(Path("/bin/play"), opts)
         self.assertEqual(args[-2:], ["--humans", "0"])
+        # E24 M6 T8: --duration times play's turns.
+        self.assertNotIn("--duration", args)
+        opts.duration = 0
+        args, _ = h3play.play_args(Path("/bin/play"), opts)
+        self.assertEqual(args[-2:], ["--duration", "0"])
 
     def test_a_seat_s_window_is_connect_s_with_play_s_window_flags(self):
         # E24 M8 T5c3: `run --connect` runs a server's seat in a window: connect's own arguments

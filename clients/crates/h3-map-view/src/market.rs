@@ -30,8 +30,8 @@
 //!   ([`Open::refused`]: MCL-Q227, the engine's purchase refused for a hero without room).
 //! - **A war machine or the book pressed on screen 3** ([`Answer::Told`]): GENRLTXT 22 in an OK
 //!   box over the window, modal (`message_box` 0x4F6570 from 0x5EE572): the host lays it out
-//!   (`crate::hero::Told::plain`, centred) and gives it back ([`Open::tell`]); its OK, Enter or
-//!   Escape closes it.
+//!   (`crate::hero::Told::plain`, centred) and gives it back ([`Open::tell`]); its OK or Enter
+//!   closes it (Escape presses a box's Cancel alone, and it has none).
 //! - **A right press on screen 4's slot** ([`Open::right_press`]: [`Held::Creature`]): the host
 //!   holds the map's creature dialog of the hero's stack over the window while the button is
 //!   (`creature_dialog` 0x4C6C50 at (119, 20) without Dismiss: `crate::creature::open` unmodal;
@@ -375,6 +375,26 @@ fn sale_texts(
     (offers, artifacts)
 }
 
+/// The resources' names.
+fn resources(texts: &Catalogue) -> [String; ui::RESOURCES] {
+    core::array::from_fn(|r| texts.text(&format!("resource.{r}"), &Args::new()))
+}
+
+/// The price of each artifact `window` buys by resource, and screen 3's texts ([`sale_texts`]) of
+/// the hero's `worn` artifacts and `backpack` in the profile `bugs`.
+fn sale_facts(
+    texts: &Catalogue,
+    window: &MarketWindow,
+    (worn, backpack): (&[Option<u16>; ui::WORN], &[u16]),
+    bugs: Bugs,
+) -> (BTreeMap<(u16, usize), u32>, SaleTexts) {
+    let prices: BTreeMap<(u16, usize), u32> = (window.artifact_sales.iter())
+        .flat_map(|s| (s.prices.iter()).map(|p| ((s.artifact, usize::from(p.resource)), p.amount)))
+        .collect();
+    let shown = sale_texts(texts, (worn, backpack), &prices, (&resources(texts), bugs));
+    (prices, shown)
+}
+
 /// The stock of `window` by entry (screen 2), each artifact's number (its handle: the base pack's
 /// artifacts are the original's numbers), none for an entry sold or past the stock.
 #[must_use]
@@ -442,8 +462,7 @@ pub fn of(
                 .map(move |&(to, _)| (on, to))
         })
         .collect();
-    let names: [String; ui::RESOURCES] =
-        core::array::from_fn(|r| texts.text(&format!("resource.{r}"), &Args::new()));
+    let names = resources(texts);
     let lots: BTreeMap<(usize, usize), Lot> = (window.trades.iter())
         .map(|t| {
             let lot = Lot {
@@ -507,11 +526,8 @@ pub fn of(
     let hero = Args::new().text("hero", &hero_name(texts, view, window));
     let creatures = texts.text(CREATURES, &hero);
     let (worn, backpack) = numbered(&carried(view, window, sale));
-    let sale_prices: BTreeMap<(u16, usize), u32> = (window.artifact_sales.iter())
-        .flat_map(|s| (s.prices.iter()).map(|p| ((s.artifact, usize::from(p.resource)), p.amount)))
-        .collect();
-    let (artifact_offers, artifact_names) =
-        sale_texts(texts, (&worn, &backpack), &sale_prices, (&names, sale.bugs));
+    let (sale_prices, (artifact_offers, artifact_names)) =
+        sale_facts(texts, window, (&worn, &backpack), sale.bugs);
     let hints = BTreeMap::from([
         (
             Screen::Resources.number(),
@@ -718,8 +734,10 @@ pub fn open(
 impl Open {
     /// The engine's view `view` after the host sent the [`Answer::Command`] the engine took: the
     /// market still open shows the treasury, the army and the stock the view tells, a trade's, a
-    /// transfer's, a purchase's or a sale's picks cleared; closed, the window closes.
-    pub fn after(&mut self, view: &GameObservation) -> After {
+    /// transfer's, a purchase's or a sale's picks cleared; closed, the window closes. The hero's
+    /// artifacts with their prices, offers and names through `texts` (E24 M6 T8, R6-2: one
+    /// bought on screen 2 sells on screen 3).
+    pub fn after(&mut self, texts: &Catalogue, view: &GameObservation) -> After {
         let Some(window) = market(view) else {
             return After::Closed;
         };
@@ -728,7 +746,10 @@ impl Open {
         self.window.stock(stock(window));
         self.carried = carried(view, window, &self.sale);
         let (worn, backpack) = numbered(&self.carried);
+        let (prices, (offers, names)) =
+            sale_facts(texts, window, (&worn, &backpack), self.sale.bugs);
         self.window.artifacts(worn, backpack);
+        self.window.sales(prices, offers, names);
         if core::mem::take(&mut self.sent) {
             self.window.traded(treasury(view));
         } else {
@@ -740,9 +761,9 @@ impl Open {
     /// The engine's view `view` after it refused the [`Answer::Command`] the host sent (MCL-Q227:
     /// a purchase for a hero without room, `ADV-QUIRK-48`, refused before paying): the view as
     /// it is, the picks kept (nothing was traded); closed, the window closes.
-    pub fn refused(&mut self, view: &GameObservation) -> After {
+    pub fn refused(&mut self, texts: &Catalogue, view: &GameObservation) -> After {
         self.sent = false;
-        self.after(view)
+        self.after(texts, view)
     }
 
     /// The window's answer `answer` as the host's.
@@ -852,9 +873,9 @@ impl Open {
         hovered || answer != ui::Answer::Nothing
     }
 
-    /// The left button pressed at `point`: a pick, the bar, a button down (nothing while a
-    /// dialog is held; the OK box's button while it is over the window); its event a move there
-    /// too after it.
+    /// The left button pressed at `point`: a pick, the bar, a button down (a held dialog closed
+    /// and the press dropped, [`Self::right_release`]; the OK box's button while it is over the
+    /// window); its event a move there too after it.
     pub fn press(&mut self, point: [i32; 2]) -> Answer {
         self.mouse = point;
         if let Some(told) = &mut self.told {
@@ -862,7 +883,7 @@ impl Open {
             return self.boxed(outcome);
         }
         if self.held.is_some() {
-            return Answer::Nothing;
+            return self.right_release();
         }
         let answer = self.window.press(point);
         let answer = self.answer(answer);
@@ -871,15 +892,15 @@ impl Open {
     }
 
     /// The left button released: the bar's step, a button's click (Trade's trade, transfer or
-    /// sale, Max, a screen, an arrow, OK's leave; nothing while a dialog is held; the OK box's
-    /// click closes it); its event a move at the mouse too after it.
+    /// sale, Max, a screen, an arrow, OK's leave; a held dialog closed and the release dropped;
+    /// the OK box's click closes it); its event a move at the mouse too after it.
     pub fn release(&mut self) -> Answer {
         if let Some(told) = &mut self.told {
             let outcome = told.release();
             return self.boxed(outcome);
         }
         if self.held.is_some() {
-            return Answer::Nothing;
+            return self.right_release();
         }
         let answer = self.window.release();
         let answer = self.answer(answer);
@@ -950,8 +971,9 @@ impl Open {
         self.told.is_some()
     }
 
-    /// The right button released: the dialog it held dropped, or a button the mouse holds clicks
-    /// as by the left one (nothing while the OK box is over the window).
+    /// The right button released: the dialog it held dropped (so by a left press or release under
+    /// it: `popup_run_held` 0x602A40, design §6.52), or a button the mouse holds clicks as by the
+    /// left one (nothing while the OK box is over the window).
     pub fn right_release(&mut self) -> Answer {
         if self.held.take().is_some() {
             return Answer::Changed;

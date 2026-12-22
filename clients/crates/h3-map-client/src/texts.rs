@@ -20,8 +20,8 @@ use h3_formats::text::TextTable;
 use h3_map_view::asks::Traits;
 use h3_map_view::{
     altar, army, asks, book, casts, clock, creature, finds, garrison, hero, hill_fort, hover,
-    levels, market, meeting, notice, panels, recruit, shipyard, split, status, tavern, town, turn,
-    university, world,
+    levels, market, meeting, notice, panels, recruit, scholar, shipyard, split, status, tavern,
+    town, turn, university, world,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::keys::{EXECUTABLE, Entry, Keys, KeysFile, Row, address_field};
@@ -221,6 +221,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(recruit::KEYS)
         .chain(hero::KEYS)
         .chain(meeting::KEYS)
+        .chain(scholar::KEYS)
         .chain(book::KEYS)
         .chain(casts::KEYS)
         .chain(shipyard::KEYS)
@@ -454,6 +455,7 @@ mod tests {
                 .chain(recruit::KEYS)
                 .chain(hero::KEYS)
                 .chain(meeting::KEYS)
+                .chain(scholar::KEYS)
                 .chain(book::KEYS)
                 .chain(casts::KEYS)
                 .chain(shipyard::KEYS)
