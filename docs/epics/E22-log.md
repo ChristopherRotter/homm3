@@ -885,7 +885,7 @@ post-quantum key exchange.
 yet", was no longer true. Looked at in the code, tried from the two packages, then written.
 
 - **The case that counts, a host and two players with nothing but the two archives: it works.** Built from defba89e9
-  (protocol v157), Linux x86_64. The server's archive with its `server.toml`, of which only `bind` and `public_url`
+  (protocol v157), Linux x86_64, and the main case again from 73d985d94 (v158). The server's archive with its `server.toml`, of which only `bind` and `public_url`
   were filled in, as the README's "At home" says; the client's `data/` from its archive. No installation is in the
   sandbox, so **the packed `h3-client` opened no window**. In its place a small program of the try (not kept) ran the
   same crates' code from the dialog on, with an invented font: `[network] server` read from a `settings.toml`, TCP/IP,
@@ -912,4 +912,7 @@ yet", was no longer true. Looked at in the code, tried from the two packages, th
 - **The test** that asked for the sentence while `CLT-STUB-6` stands now reads what the stub's reason and the client's
   commands say, and holds four texts against it, the server's README among them. Online needs no stub of its own:
   `CLT-STUB-6`, narrowed by T7c, names it.
+- *Checked* at 73d985d94: `clients/scripts/check.sh` whole, the packaging's and the client package's tests, five of
+  xtask's checks, `test-archive.py` for both archives, `try-archive.sh`, `try-client.py`. Not here: `try-service.sh` (it
+  needs systemd), the Windows archives (GitHub's `package.yml` does both), the engine's own suites (no Rust line changed).
 - **SRV-Q47's condition is not called met here**: that is the user's, after the hand test (M4 T6, step 6).
