@@ -21,7 +21,7 @@ use h3_kernel::{Rng, StreamId};
 use super::GameState;
 use super::battle::owners_seeing;
 use crate::GameRuleset;
-use crate::command::{GameEvent, Sink};
+use crate::command::{AdventureSink, GameEvent, Sink};
 use crate::computer::{battle_ground, town_walls};
 
 /// What the simulated combat and the Eagle Eye read of a side's hero: its battle hero and its
@@ -58,7 +58,9 @@ impl GameState {
     /// strength, 0x4259A2) has not won, so no hero stays on the map without an army: the other
     /// wins, or nobody, as a battle both sides lost.
     ///
-    /// Told to the owners as the battle's start and its end ([`GameEvent::BattleStarted`], hidden,
+    /// The players that see the defending hero only since the jump that met it are told it came into
+    /// their sight first (`BattleStart::newly`, ADV-FOG-004). Told to the owners as the battle's
+    /// start and its end ([`GameEvent::BattleStarted`], hidden,
     /// and `BattleEnded`), with none of its events between: a battle over at its start is told so
     /// too, so an observer pairs them. The outcome then does what every battle's does
     /// ([`Self::apply_outcome`], [`Decided::Quick`]).
@@ -126,6 +128,14 @@ impl GameState {
             }),
             rounds: 0,
         };
+        // rule: ADV-FOG-004
+        // A hero a jump's exit showed is told before the battle names it: beaten, it leaves the
+        // map in this command, and no view would have shown it.
+        if let Some(hero) = heroes[1] {
+            let sink = &mut AdventureSink(&mut *sink);
+            self.adventure
+                .tell_seen(&self.heroes, hero, start.newly, sink);
+        }
         sink.emit(GameEvent::BattleStarted {
             heroes,
             tile,

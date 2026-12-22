@@ -3,7 +3,7 @@
 //! each kind of battle on the map with each side winning, and what the outcome does to the
 //! heroes. A siege's are the town module's (`town::tests::siege`'s `quick`).
 
-use h3_adventure::{Holds, ObjectSetup, Viewers};
+use h3_adventure::{AdventureEvent, AdventureEventKind, Holds, ObjectSetup, Viewers};
 use h3_battle::estimate::{EstimateHero, Ground, Side, run, side};
 use h3_content::{HeroEffect, SecondarySkillDef, SkillId, SpellDef, SpellId};
 use h3_contracts::{BattleHero, BattleResult, BattleSide, FortLevel};
@@ -18,6 +18,7 @@ use super::battles::{attack, three_players};
 use super::decisions::{ACCEPT, BLUE, GOLD, RED, move_hero, play};
 use super::events::event_at;
 use super::garrisons::garrison;
+use super::jumps::monolith;
 use super::mines::mine;
 use super::monsters::{gogs, gogs_in, guarded_pile, object};
 use super::rewards::{AT, HERO, reward_at};
@@ -504,6 +505,76 @@ fn a_quick_battle_s_levels_open_before_the_visit_goes_on() {
     let answer = default_answer(&state, &rules, RED).unwrap();
     play(&mut state, &rules, RED, GameCommand::Answer(answer)).unwrap();
     assert!(state.adventure().is_emptied(0));
+}
+
+/// A hero that a jump's exit shows is told before the quick battle that may take it off the map in
+/// the same command: the jump explores its tile with no event, so a viewer that never saw the hero
+/// would be told of its removal alone.
+// covers: GAM-BAT-018, ADV-FOG-004, ADV-TEL-007
+#[test]
+fn a_hero_a_jump_shows_is_told_before_its_quick_battle() {
+    let rules = quick_rules();
+    let red = Viewers::NONE.with(RED);
+    // Blue's hero on the exit out of red's sight, then in it, against a strong and a weak red.
+    for (exit, imps) in [(13, 300), (13, 1), (2, 300)].map(|(x, imps)| (Pos::new(x, 1, 0), imps)) {
+        let mut setup = strong(setup(), vec![stack(1, IMP, imps)]);
+        setup.map.width = 14;
+        setup.map.height = 4;
+        setup.map.tiles = vec![setup.map.tiles[0]; 56];
+        setup.map.objects = [("t:entrance", AT), ("t:exit", exit)]
+            .map(|(k, at)| monolith(&rules, k, at))
+            .into();
+        setup.heroes[1].pos = exit;
+        let mut state = GameState::new(&rules, &setup, 7).unwrap();
+        let known = state.adventure().is_explored(RED, exit);
+        assert_eq!(known, exit.x == 2);
+        let events = play(&mut state, &rules, RED, move_hero(0, &[AT])).unwrap();
+        let sighted: Vec<(usize, AdventureEvent)> = events
+            .iter()
+            .enumerate()
+            .filter_map(|(i, e)| match *e {
+                GameEvent::Adventure(event) => Some((i, event)),
+                _ => None,
+            })
+            .filter(|(_, e)| matches!(e.kind, AdventureEventKind::HeroSighted { .. }))
+            .filter(|(_, e)| e.seen_by.contains(RED))
+            .collect();
+        let started = events
+            .iter()
+            .position(|e| matches!(e, GameEvent::BattleStarted { .. }))
+            .unwrap();
+        if known {
+            assert_eq!(sighted, []);
+        } else {
+            let told = AdventureEvent {
+                kind: AdventureEventKind::HeroSighted {
+                    hero: BLUE_HERO,
+                    hero_type: state.hero(BLUE_HERO).map(|details| details.hero_type),
+                    owner: BLUE,
+                    pos: exit,
+                    boat: None,
+                },
+                seen_by: red,
+            };
+            assert_eq!(sighted, [(started - 1, told)]);
+        }
+        // Beaten, blue's hero leaves the map after it, told to red too, and red's arrives; else it
+        // stays, in red's sight.
+        let gone = events.iter().position(|e| {
+            matches!(e, GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::HeroRemoved { hero: BLUE_HERO, .. },
+                seen_by,
+            }) if seen_by.contains(RED))
+        });
+        assert_eq!(gone.is_some_and(|gone| gone > started), imps > 1);
+        assert_eq!(state.adventure().hero(BLUE_HERO).is_none(), imps > 1);
+        let arrived = state.adventure().hero(HERO).map(|hero| hero.pos);
+        assert_eq!(arrived, (imps > 1).then_some(exit));
+        let seen = observe(&state, &rules, Viewer::Player(RED))
+            .adventure
+            .heroes;
+        assert_eq!(seen.iter().any(|h| h.id == BLUE_HERO), imps == 1);
+    }
 }
 
 /// An army of one to seven stacks of up to 300 imps or gogs.
