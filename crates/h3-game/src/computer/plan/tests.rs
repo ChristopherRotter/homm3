@@ -335,6 +335,15 @@ pub(in crate::computer) fn jump_rules(boats: u16) -> GameRuleset {
 /// since E31 T2j a Magic Well (`t:well`), a Magic Spring (`t:spring`) and an entered well not
 /// visited from above (`t:cave`).
 pub(in crate::computer) fn jump_rules_with(boats: u16, effect: [u16; 4]) -> GameRuleset {
+    jump_rules_edited(boats, effect, |_| {})
+}
+
+/// [`jump_rules_with`] with `edit` made to the core last (before its compile; E12 T38: its flags).
+pub(in crate::computer) fn jump_rules_edited(
+    boats: u16,
+    effect: [u16; 4],
+    edit: impl FnOnce(&mut ContentPack),
+) -> GameRuleset {
     let mut pack: ContentPack = core_pack(false);
     for (k, level, cost) in [
         ("t:summon", 1, [8, 7, 7, 7]),
@@ -376,6 +385,7 @@ pub(in crate::computer) fn jump_rules_with(boats: u16, effect: [u16; 4]) -> Game
         ..ring
     });
     crate::computer::tests::with_slips(&mut pack);
+    edit(&mut pack);
     let core = Arc::new(Ruleset::compile(&[pack], "t:faithful").unwrap());
     let mut adventure: AdventurePack = adventure_pack(vec![88, 25], 2);
     adventure.spells = [

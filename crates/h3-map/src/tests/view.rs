@@ -26,8 +26,9 @@ use super::play::{
     BLOCKERS, DWELLINGS, FAITHFUL, HERO_TEMPLATE, KINDS, LEVEL_1, MONSTER_OBJECTS, SHIPYARD_OBJECT,
     STRICT, Slots, Spot, Step, TELEPORTER_OBJECTS, TOWN_BLOCKED, TOWN_BUILDINGS, TOWN_ENTRANCE,
     TownPlan, WHIRLPOOL_OBJECT, add_town, all_objects, army, at_sea, experience, experienced,
-    lay_out, masks, object_index, object_reach, options, plan, player_of, resolve, service_plan,
-    slots, spell_steps, start_ending_on, start_on, steps, teleporter_at, tile, town_boat_offsets,
+    into_the_fog, lay_out, masks, object_index, object_reach, options, plan, player_of, resolve,
+    service_plan, slots, spell_steps, start_ending_on, start_on, steps, teleporter_at, tile,
+    town_boat_offsets,
 };
 use crate::model::{
     Body, Buildings, Object, Pos, RawMap, Stack, Text, Tile, TimedEvent, TownEvent,
@@ -3875,7 +3876,9 @@ proptest! {
     /// window (`ADV-QUIRK-52`, `ADV-QUIRK-51`), so the comparison ends while one of the viewer's
     /// heroes may cast either; under `strict-fixed` it runs on (exit criterion 8). Since E12 T36b
     /// another player's hero that jumped unseen to another tile in the other game ends it where
-    /// the viewer comes upon it, the walks told the same as far as both go.
+    /// the viewer comes upon it, the walks told the same as far as both go. Since E12 T38 a
+    /// viewer whose seat is no human's ends it by asking for a move into the fog under `faithful`
+    /// (ADV-MOV-015: checked against what lies there, offered by nothing; `docs/06-security.md`).
     #[test]
     fn a_viewer_learns_nothing_it_cannot_see(
         plan in hygienic(),
@@ -3992,6 +3995,10 @@ proptest! {
         for step in &steps {
             let legal = options(&a, rules);
             let (actor, command) = resolve(&a, rules, &legal, step);
+            // E12 T38: the viewer's own move into the fog is answered by what lies there.
+            if actor == Actor::Player(viewer) && into_the_fog(&a, rules, &command) {
+                break;
+            }
             let (mut ea, mut eb) = (Vec::new(), Vec::new());
             // The system's commands play a monster's battle against `player`'s hero (E08
             // T20b3b1): they count as that player's.
