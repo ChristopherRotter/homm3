@@ -266,6 +266,7 @@ pub fn enter(
         came: Sent::now(),
         listed: Sent::now(),
         before: None,
+        map_told: None,
     };
     loop {
         for event in seat.link.wait(TICK) {
@@ -322,8 +323,9 @@ struct Entrant<'a> {
     since: Sent,
     came: Sent,
     listed: Sent,
-    /// The state the report told last.
+    /// The state the report told last, and the selected map's name.
     before: Option<SetupView>,
+    map_told: Option<String>,
 }
 
 impl Entrant<'_> {
@@ -403,10 +405,13 @@ impl Entrant<'_> {
                 lines.push(format!("slot {k} ({}) plays {colour}", slot.name));
             }
         }
-        let selected = |v: &SetupView| v.selection;
-        if view.selection.is_some() && before.and_then(selected) != view.selection {
-            let name = self.link.selected().map_or("", |map| map.name.as_str());
-            lines.push(format!("the map: {name}"));
+        // The list comes after the state that a guest joins with.
+        let map = self.link.selected().map(|map| map.name.clone());
+        if self.map_told != map {
+            if let Some(name) = &map {
+                lines.push(format!("the map: {name}"));
+            }
+            self.map_told = map;
         }
         let options = |v: &SetupView| (v.difficulty, v.duration);
         if before.is_none_or(|b| options(b) != options(view)) {
