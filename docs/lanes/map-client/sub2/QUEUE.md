@@ -74,6 +74,12 @@ first (code or a recording), then build it; each checked in the code before work
 10. **The guild's spell book offered to an ally's hero** visiting your town, for your gold (engine and wire; R1
     was about an ally's town; §7.35, §7.62).
 11. **A visit's boxes** go to the player they are for when he sits at this machine (R8 (a); engine; §7.21).
+12. **A new game's town list** in the original's order (Hoard's Red: the Fortress before the Castle; **MCL-Q38**).
+    *Small, after a reading* of how the list is built (`setup_towns` 0x4CAA70 or the turn's start).
+13. **The Thieves' Guild's style of a computer** (Warrior, Builder, Explorer; **MCL-Q310**). *Small, waits for the
+    engine*: E31 gives the computers a style (`TWN-STUB-18`, the ai lane's inbox); until then the line stays empty.
+
+12 and 13 are the user's answers of 2026-12-22, 20:46, to the open questions (`../QUESTIONS-ANSWERED.md`).
 
 Never compared (record or read, then the same): the audit's table (d) for M7, nine items.
 

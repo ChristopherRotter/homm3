@@ -12,6 +12,18 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
   `docs/rules/surveys/E08-army.md`'s Scholar paragraph leaves its message's texts (GENRLTXT 140 to 143, 148
   and 149) to "batch E6"; `meeting_scholar` 0x4A2940 is read to its end now, the box with them:
   `docs/epics/E24-design-m6.md` §6.54.
+- 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **facts the client needs from
+  your crates, the user's answers of the day: "as the original's"**; each decision in
+  `docs/lanes/map-client/QUESTIONS-ANSWERED.md`). For E24 M8 T10: a hero's facing in the state and the view
+  (MCL-Q58). For E24's last task: `NothingGained` at a once-per-hero object's second visit and a reason for the
+  Library's refusal (Q42); an ordinary week's and month's name, drawn on a stream of its own (Q40); the stack a
+  gold offer names, creature and count (Q63); a flagged abandoned mine's resource (Q48); whether another team's town
+  or garrison in sight is defended, and a visited bank's guards to the visitor's team (Q37); both tiles of a step
+  seen by one end (Q44, amends ADR-0016 point 6); with the ai lane's `h3_game::computer`: each computer hero's turn's
+  start to those who see him (Q45), the hero who takes an object beside him (Q46), the hourglass's level, no
+  numbers (Q43, with the server lane). Nothing for you to build: that lane builds each `cross-lane` when it takes the
+  task, for your review (your E12 decision 28). MCL-Q85 (a bank's strongest guard) is **not** wanted any more.
+
 - 2026-12-22 (`map-client-sub2`, found by E24 M7 R6's scoped verify; **a latent gap of `h3-map`'s
   oracle, to fix**): `every_step_keeps_the_commands_invariants` (`tests/play.rs`, the hire's
   `held(rest)`) failed on a new random seed: a dwelling's purchase of creature #144, which closes

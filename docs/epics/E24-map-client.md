@@ -519,11 +519,12 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   - **T7 done** 2026-12-22, the entry: **T7a** the original's read (§8.40), **T7b** the server's setup phase and
     the client's link (§8.41 to §8.45; v150 to v152), **T7c** the shell's stage 2 (§8.46), **T7d** the
     network scenario screen (§8.47), **T7e** Begin into play and the shell's `--online` (§8.48); MCL-Q113
-    to Q117 answered, Q122 to Q131 and Q140 open; `CLT-STUB-6` narrowed.
+    to Q117 answered, Q126, Q128, Q131 and Q140 too (2026-12-22), Q122 to Q125, Q127 and Q130 open;
+    `CLT-STUB-6` narrowed.
   - **T8 done** 2026-12-22, drops, leaving seats and the end (the original's §8.49, the cases §8.50): **T8a**
     the session under play, **T8b** leaving, the eliminations and the ends, its step b7 on the server
-    (v157); MCL-Q148 to Q151 answered by the user (2026-12-22, as built); MCL-Q146, Q147,
-    Q152, Q171, Q172, Q174, Q177 open.
+    (v157); MCL-Q148 to Q151 answered by the user (2026-12-22, as built), Q146, Q147, Q152, Q171,
+    Q172 and Q177 too (the same day); Q174 open.
   - **T9 in progress**, the closure: seven reviewers and their findings' fixes **done** 2026-12-22
     (§8.51; R4-4 with M6's closure, T8 there, 2026-12-22). **Left:** the user's reading of the review list (below), the
     hand tests (the kits `m8a` and `m8-net`), M8's archive.
@@ -548,9 +549,45 @@ original ("Faithful to the original", `docs/08-work-process.md`).
   options with dig, the puzzle map), `-102` (the map author's biographies), `-103`, `-121` (the Quest Log's and the
   puzzle map's buttons), `-108` (the spell book's page shared with the battle's); and what of the three milestones'
   stubs is still open when it starts.
-- **Open questions the user answers "as the original"** from the table being made for him (2026-12-22: about 30
-  whose meanwhile is not the original's; MCL-Q96, every battle's same opening sound and track, and MCL-Q108, Enter
-  on the map, among them), where no milestone's task takes them.
+- **The open questions answered "as the original's"** (the user, 2026-12-22, 20:46; each decision in
+  `docs/lanes/map-client/QUESTIONS-ANSWERED.md`; M7's two in its T9, M8's in its T10). The engine's and the
+  server's parts are told in their inboxes; the sizes are estimates.
+  - *Walking and paths*
+    - **A click or a key stops a walk** after the current step (MCL-Q87 (b); lifts `MCL-STUB-24`). Large: needs the
+      server to stream `Walk` (the engine's half is built, F5).
+    - **Each step lifts its fog and takes its points** (MCL-Q39 (a)). Medium, with Q87: the points are told since
+      F5, the reveal per step needs the server.
+    - **The Swan Pond's bar empties once its box closed** (MCL-Q92 (a)). Small, with Q39.
+    - **A path past today's reach**, later days in red, kept for the next days and through a save (MCL-Q88 (a)).
+      Medium, the client's alone: the engine answers `GameQuery::Route` (F4); the save's place is the client lane's.
+    - **The cursor's days to a far tile, its swords over a defended town or garrison, a visited bank's guards in its
+      hint** (MCL-Q37 (a)). Medium: the days from `Route`, the other two need the engine.
+  - *The fog and other players' moves*
+    - **An enemy hero steps out of the fog and back into it** (MCL-Q44 (a)). Medium, needs the engine; amends
+      ADR-0016 point 6 (its text in a `shared/` pull request).
+    - **The hourglass of a computer's turn** fills by its heroes' movement (MCL-Q43 (a)). Small, needs the engine and
+      the server, which send the glass's level alone, no numbers.
+    - **The view goes to each of a computer's heroes in sight**, one that stands still too (MCL-Q45 (a)). Medium,
+      needs the engine.
+    - **A computer's hero taking something beside him** is shown: view, turn, fading, sound (MCL-Q46 (a)). Medium,
+      needs the engine.
+  - *Texts from the engine* (each small, needs the engine)
+    - **"Already visited"** at a once-per-hero object, and the Library's refusal of a low level (MCL-Q42 (a)).
+    - **An ordinary week's and month's name** drawn at random, the same for all players (MCL-Q40 (a)).
+    - **The exact number of monsters that ask gold to join** (MCL-Q63 (a)).
+    - **A freed abandoned mine's real resource** (MCL-Q48 (a)).
+  - *Sounds and small ones*
+    - **Each battle draws one of 8 opening sounds and one of 4 tracks** (MCL-Q96 (a)). Small.
+    - **The map's track starts from its beginning after a battle** (MCL-Q78 (c), `MCL-STUB-11`). Small, after one more
+      listening in the original (a town left after half a minute, a terrain crossed and crossed back).
+    - **A map battle's obstacles are the tile's own** (MCL-Q49 (a)), the obstacles only, never the dice. Medium, the
+      battle lane's: the original's generator (`docs/formats/installation.md` §7.66, "Draw-exactness").
+    - **Enter on the map moves the view** (MCL-Q108 (a)). Small, after a reading.
+    - **A hero's walking pose** at a hot seat's turn start and after unseen moves (MCL-Q82). Small, after a reading
+      (0x4CCAB4).
+    - **Auto Combat enabled when a computer attacks**, in the recorded test games (MCL-Q83 (a)). Small, in the server:
+      `h3-server record` keeps a scripted player a computer.
+    - **A chest's box with both amounts in a replayed record** (MCL-Q41 (a)). Small, the client's alone.
 - *Not built, slips of the original (the user, 2026-12-22):* the empty box of a map's timed event with neither text
   nor resources.
 
@@ -1051,6 +1088,9 @@ building visit, T6a3, T7c1, and T8b's own below.
 fixes and the user's answers settled, with the choices of T7b3 to T8b). Each item: what a player
 or an operator meets, the original's, what was chosen (*provisional*), the recommendation.
 **[LOOK]** marks the ten to read; the others are recommended as they are unless they say more.
+**Of the questions named below** the user answered MCL-Q95, Q96, Q100, Q105, Q108, Q126, Q128, Q131, Q140, Q146,
+Q147, Q152, Q167, Q168, Q171, Q172 and Q177 on 2026-12-22 (`QUESTIONS-ANSWERED.md`; what is built of them: `QUEUE.md`,
+"E24 M8 T10", and "The last task"): his answer goes before the recommendation here (Q152's and Q167's differ).
 
 *The map from its host*
 

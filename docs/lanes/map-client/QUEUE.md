@@ -70,6 +70,26 @@ starts.
     by mouse and key, the other five buttons dimmed as the original's; Auto Combat switched off then holds from
     one's next stack on (over the wire: `GameAuto`, §8.39). The client lane's crate, `cross-lane`.
 
+The user's answers of 2026-12-22, 20:46, to the open questions (`QUESTIONS-ANSWERED.md`; the engine's and the
+server's parts told in their inboxes; the sizes are estimates):
+
+12. **A turn's time starts when the player's screen begins the turn** (**MCL-Q168 (b)**): the server waits for the
+    seat's word, 15 s at most. With it "Your time has expired" keeps its OK or 15 s and costs no time any more
+    (**MCL-Q167 (a)**). *Medium, needs the server.*
+13. **No wait for a hero with many spells** (**MCL-Q171 (b)**): one message asks a battle turn's targets whole.
+    *Small, needs the server.*
+14. **A defender who leaves counts as retreated** (**MCL-Q152**; GENRLTXT 417, §8.49); an attacker who leaves stays
+    as built, the computer fights on for him (an exploit of the original). *Small, needs the server.*
+15. **A computer-only colour is never a human's** (**MCL-Q100**), in a server's game made without the scenario
+    screen too (`whole::MapOffer::build`): built as the computer's there, and a colour only a human may play
+    refused as the computer's. *Small, in the server.* The runners that name Judgement Day's Purple with it.
+16. **Heroes face the way they last moved** (**MCL-Q58 (a)**), after a move the viewer did not see too: the view's
+    `MapHero::facing`. *Medium, needs the engine and the wire.*
+17. **A choice open when a seat comes back** shows its box at the view's start, the player chooses
+    (**MCL-Q172 (b)**; lifts `MCL-STUB-58`). *Medium, the client's alone.*
+18. **The setup chat's ping** answers under a word for the server, not under one's own name (**MCL-Q131 (b)**).
+    *Small, the client's alone.*
+
 - Item 10 of the list, an ally's meeting shown on both machines, is **sub1's** (`map-client/e24-m6-t9-network`,
   with the message on sent resources). Item 38 (seated anew, the kept town and hero) **stays ours**: a slip of the
   original (the user, the same message).
@@ -443,7 +463,7 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
   `cross-lane` in the adventure crates when its milestone needs it, after its question's answer
   (as M5 T11b built MCL-Q53 and M6 T3a Q61, Q65, Q66), each pull request for the adventure lane's
   review. The notes, verbatim, are in `docs/lanes/adventure/QUEUE-ARCHIVE.md`, "Inbox notes placed
-  by E12 T2"; the ids: open MCL-Q36 ("can move"), -Q37, -Q40 to -Q44, -Q46, -Q48, -Q58, -Q59,
+  by E12 T2"; the ids (most answered since, 2026-12-22: `QUESTIONS-ANSWERED.md`): then open MCL-Q36 ("can move"), -Q37, -Q40 to -Q44, -Q46, -Q48, -Q58, -Q59,
   -Q63, -Q69, -Q84, -Q85 and MCL-Q62 beyond E12's objects; answered (a) but unbuilt MCL-Q54
   (Pandora's record) and -Q55 (a mine's production); the server's fold `SRV-STUB-4` to `-11`. E12
   builds its own objects' facts: the Sanctuary's refusal and the Sign's text (increment 1), the
