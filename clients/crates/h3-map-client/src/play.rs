@@ -972,9 +972,8 @@ where
 
     fn towns(&self) -> Option<Vec<u16>> {
         let view = self.hot.seat(self.player)?.view.as_ref()?;
-        let viewer = view.adventure.viewer;
-        let own = view.towns.iter().filter(|t| t.owner == Some(viewer));
-        Some(own.map(|t| t.town).collect())
+        let own = h3_map_view::engine::viewer_towns(view);
+        Some(own.into_iter().map(|t| t.town).collect())
     }
 
     fn dropped(&mut self, now: u64) -> Result<Vec<String>, String> {

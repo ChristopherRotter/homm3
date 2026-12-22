@@ -4,8 +4,8 @@
 //! the buildings' original ids, what an ever-built building supersedes, the growths), never a
 //! client table, into the [`TownShown`] a recording's kept part gives too.
 //!
-//! - **The list** ([`list`]): the viewer's towns in the view's order (the map's town list's in
-//!   play, `MCL-Q38`'s stub), each named by the map or the client's draw (`crate::picks`).
+//! - **The list** ([`list`]): the viewer's towns in its town list's order
+//!   ([`crate::engine::viewer_towns`]: by their tiles, E24 M7 T9), each named by the map or the client's draw (`crate::picks`).
 //! - **The buildings:** the view's `built` (bit `i` the faction's town record's building `i`) and
 //!   the standing ones the engine derives (`h3_towns::Town::standing`, a dwelling beside its base
 //!   horde kept standing as the original's: [`standing`]), each by its original id.
@@ -553,12 +553,8 @@ pub fn recruiting(rules: &GameRuleset, faction: u16, building: u8) -> Vec<u8> {
 /// entrance and picture.
 #[must_use]
 pub fn list(observation: &GameObservation, sources: &Sources<'_>) -> Vec<Listed> {
-    let viewer = observation.adventure.viewer;
-    // stub: MCL-Q38 (a shipped map's town list at a new game: not the map's order)
-    observation
-        .towns
-        .iter()
-        .filter(|t| t.owner == Some(viewer))
+    crate::engine::viewer_towns(observation)
+        .into_iter()
         .map(|t| listed_of(t, sources))
         .collect()
 }

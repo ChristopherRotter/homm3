@@ -17,8 +17,7 @@
 # garrison hero in the hero screen's list),
 # "the harness's written treasury" (Red's `resources` no difficulty's start: the engine begins at
 # its own), "the visitor's random starting army" (a visitor given no army carries the game's random
-# one: the original's draw is not the engine's), "MCL-Q38's list order" (play's list is not the
-# original's: the kept place opens another town). The played run fails on a sequence not exact
+# one: the original's draw is not the engine's). The played run fails on a sequence not exact
 # without the key, and on one exact with it. `engine_seed` (E24 M7's leftovers, design-m7 §7.83):
 # the engine game's seed with `--engine`, one whose heroes' level seeds give the recorded
 # level-ups' draws (searched from 1 upward).
@@ -576,7 +575,6 @@ situation = "castle-hall"
 town = [20, 20]
 ms = 1600
 why = "The hall opened by a click on the City Hall (12), the Tavern's slot hovered, closed by Exit's click; opened again, closed by Escape: the town screen refreshed each time."
-engine = "MCL-Q38's list order"
 inputs = [
     { at = 400, click = [108, 255] },
     { at = 600, pointer = [497, 72] },
@@ -592,7 +590,6 @@ situation = "castle-hall"
 town = [20, 20]
 ms = 1500
 why = "The Tavern's dialog from its slot, Build's and Cancel's hovers, Cancel (the hall again), Enter (Exit's key: the town screen)."
-engine = "MCL-Q38's list order"
 inputs = [
     { at = 400, click = [108, 255] },
     { at = 600, click = [497, 72] },
@@ -610,7 +607,6 @@ town = [20, 20]
 ms = 2500
 every = [[900, 2400]]
 why = "The Tavern built: Build pressed, the hall closed, the Tavern dissolved in (8 x 66 ms), its outline flashed (7 x 100 ms, Town Outlines on), the screen refreshed."
-engine = "MCL-Q38's list order"
 inputs = [
     { at = 400, click = [108, 255] },
     { at = 700, click = [497, 72] },
@@ -625,7 +621,6 @@ ms = 2500
 outlines = 0
 every = [[900, 2400]]
 why = "hall-build with Town Outlines off: the dissolve, the flash's steps without an outline."
-engine = "MCL-Q38's list order"
 inputs = [
     { at = 400, click = [108, 255] },
     { at = 700, click = [497, 72] },
@@ -1614,7 +1609,6 @@ situation = "castle-hall"
 town = [20, 20]
 ms = 1650
 why = "The hall's building pressed (the hall at the press), the Tavern's slot pressed (its dialog at the press); Cancel held off, on, off, released off; Build held off, released off; Cancel clicked; the hall's Exit held off, on, off, released off, then clicked."
-engine = "MCL-Q38's list order"
 inputs = [
     { at = 400, press = [108, 255] },
     { at = 450, release = [108, 255] },

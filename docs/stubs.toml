@@ -386,6 +386,13 @@ epic   = "E16"
 # reason = "The map after a town's Castle Gate sent a hero (E24 M7 T6e4, design-m7 section 7.81) leaves two of the original's details out. A path laid before the town screen: `hero_relocate` 0x41D930 cancels none with its flags clear, so the close's `hero_select` lays it again from the new entrance to the old destination (+0x35) where one leads there; ours drops it (the loop knows a path by its tiles, `remade`, and asks its host no reach at the close). Recorded once by a probe whose destination lay behind the fog from the new town (no path shown, as ours). And with no visitor in the town shown last the original draws Sleep and Cast a Spell disabled until the next choice (`hero_select` with its last flag clear draws no button), ours for the hero selected. Lifted when the close asks the host the sent hero's reach and lays the path to the kept destination, and the buttons keep the drawn state"
 # epic   = "E24"
 
+# MCL-STUB-216, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-216` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-216"
+# where  = "clients/crates/h3-map-view/src/engine/panels.rs::viewer_towns"
+# reason = "The viewer's town list after the new game (E24 M7 T9, design-m7 section 7.92; MCL-Q38): the original's list (the player record's +0x40) takes a town taken later last (`town_change_owner` 0x4C61E0) and closes over one lost (`town_remove_from_owner` 0x5BE2D0); ours is ordered by the towns' tiles, the new game's order, so a town taken stands last until the next view, then by its tile. The view tells no order of the towns (it does of the heroes: `hero_list`, GAM-HER-003). Lifted when the engine keeps each player's town list and the view tells it (the town lane)"
+# epic   = "E24"
+
 # --- town (TWN-STUB-<n>) ---
 
 [[stub]]

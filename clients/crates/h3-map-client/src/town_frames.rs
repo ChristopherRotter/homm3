@@ -720,8 +720,7 @@ impl Engine {
         })
     }
 
-    /// The id of the town anchored at `anchor` (on the surface), the sequence's (play's list
-    /// orders Red's towns its own way: MCL-Q38).
+    /// The id of the town anchored at `anchor` (on the surface), the sequence's.
     fn town_at(&self, [x, y]: [u8; 2]) -> Result<u16, String> {
         self.view()
             .towns

@@ -822,7 +822,7 @@ moves, Space's second press).
   learns and visits nothing: **MCL-Q304** (play sends no `Open` at a switch, (a) built).
 - **The facts** (`h3_map_view::town::shown::TownShown`, owned: what the model's `Town` and the
   drawing read of a town; a kept still's by `Still::shown`, the engine's view's by
-  `town::played::of`): the list the viewer's towns in the view's order (MCL-Q38's stub), each
+  `town::played::of`): the list the viewer's towns in the view's order (since T9 its list's: §7.92), each
   named by the map or the client's draw; the buildings the view's `built` by the faction's town
   record, the standing ones `h3_towns::Town::standing` (the engine's derivation), each by its
   original id; the cells the levels' creatures with a dwelling ever built (the upgrade's with its
@@ -4614,3 +4614,16 @@ town screen's buttons, boxes, portraits and shows (the queue's items 2 to 6 and 
   the mode drawing the frame of its place alone (0x5D4C79) where ours drew the split frames; since
   MCL-Q321 (a) (§7.78) the mode ends at every load, so no select runs in it (the original ends the
   game there).
+- **A new game's town list** (the queue's item 12, MCL-Q38 (a)). **Read:** `setup_towns` 0x4CAA70 walks
+  the map level by level, row by row, column by column (0x4CABDD, 0x4CABF6, 0x4CAC03 to 0x4CADF5) and
+  sets up each town at its entrance's tile (class 98 or 77 with the entrance's bit 0x10, 0x4CAC3C):
+  `town_setup` 0x5C0670 calls `town_change_owner` 0x4C61E0, which writes the town at the end of its
+  owner's list (+0x40 + the count +0x3E, 0x4C6414 to 0x4C642E). So the list is by the entrances'
+  tiles, whatever the map's order: Hoard's Red has its Fortress (the map's 9) before its Castle (3).
+  The main town plays no part. **Built:** `h3_map_view::engine::viewer_towns` (the level, the row, the
+  column of the anchor, every town's entrance lying two tiles left of it), the one list of the
+  panels, the hover, the town screen and play's own towns; no engine change. The sequences' reason
+  "MCL-Q38's list order" is gone (`castle-hall`'s Ashford was the original's second for this).
+  **Left (`MCL-STUB-216`):** a town taken later stands last in the original's list until its end; ours
+  by its tile from the next view on, for want of an order in the view (the heroes' is there,
+  `hero_list`).

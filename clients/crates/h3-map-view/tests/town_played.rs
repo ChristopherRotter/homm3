@@ -181,7 +181,8 @@ fn a_games_towns_as_the_screen_shows_them() {
     let creatures = Creatures::new(rules());
     let texts = texts();
     let sources = sources(&map, &creatures, &texts);
-    // The list: Red's towns in the view's order, the map's name or the engine's draw (E09 T88: by
+    // The list: Red's towns by their tiles, row by row (E24 M7 T9, MCL-Q38 (a): the Rampart, the
+    // map's third, before the Dungeon, its second), the map's name or the engine's draw (E09 T88: by
     // its `TownName.txt` record), the entrance two tiles left of the anchor, the list's pictures
     // (a fort's, the Dungeon's castle).
     let list = played::list(&o, &sources);
@@ -193,8 +194,8 @@ fn a_games_towns_as_the_screen_shows_them() {
         named,
         [
             (0, "Brightmoor", Some([14, 8, 0]), 2),
-            (1, "town-name.83", Some([22, 20, 0]), 12),
-            (2, "town-name.25", Some([28, 10, 0]), 22)
+            (2, "town-name.25", Some([28, 10, 0]), 22),
+            (1, "town-name.83", Some([22, 20, 0]), 12)
         ]
     );
     // A town the engine left without a name (a part without lists of names): the client's draw,
@@ -202,7 +203,7 @@ fn a_games_towns_as_the_screen_shows_them() {
     let mut unnamed = o.clone();
     unnamed.towns[1].name = String::new();
     unnamed.towns[1].listed = None;
-    assert_eq!(played::list(&unnamed, &sources)[1].name, "town-name.80");
+    assert_eq!(played::list(&unnamed, &sources)[2].name, "town-name.80");
     // The Castle: the engine's buildings by their original ids (the Tavern, the Fort, the Village
     // Hall, two dwellings), the cells' creatures and the week's growths, the garrison by slot under
     // Red's crest, no visitor.
@@ -239,7 +240,7 @@ fn a_games_towns_as_the_screen_shows_them() {
         .collect();
     assert_eq!(growths, [(0, 14), (2, 9)]);
     assert_eq!(castle.growths[0].unwrap().total, 14);
-    assert_eq!(facts.list.frames, [2, 12, 22]);
+    assert_eq!(facts.list.frames, [2, 22, 12]);
     assert!(castle.quick.status.silo.is_empty());
     assert_eq!(castle.pond, [0, -1]);
     assert!(!castle.quick.status.garrison);
@@ -253,7 +254,7 @@ fn a_games_towns_as_the_screen_shows_them() {
     assert_eq!(castle.buildings().standing, castle.standing);
     // The Dungeon: a Castle and a Capitol standing (the Fort, the Citadel and the halls
     // superseded), no dwelling.
-    let dungeon = played::of(&o, (&list, 1, 0), &sources).unwrap();
+    let dungeon = played::of(&o, (&list, 2, 0), &sources).unwrap();
     assert_eq!(dungeon.standing, [9, 13]);
     assert_eq!(dungeon.every_built, [7, 8, 9, 10, 11, 12, 13]);
     assert_eq!(dungeon.cells, [None; 8]);
@@ -264,7 +265,7 @@ fn a_games_towns_as_the_screen_shows_them() {
         [0, 0, 0, 2, 2, 0, 0]
     );
     // The Rampart (E24 M7 T3a2): its Village Hall's companion piece (23) standing and built.
-    let rampart = played::of(&o, (&list, 2, 0), &sources).unwrap();
+    let rampart = played::of(&o, (&list, 1, 0), &sources).unwrap();
     assert!(rampart.standing.contains(&23) && rampart.every_built.contains(&23));
     // The panel's picture a fort's by the view's fort level (E24 M7 T8, R3-7: not the Fort's
     // original id), as the list's.
@@ -320,7 +321,7 @@ fn the_town_screens_answer_the_ship_the_cells_and_the_growth_boxes_parts() {
     assert_eq!(parts(castle.growths[0]), Some((25, 14, None, 7, 1, 3)));
     assert_eq!(parts(castle.growths[1]), Some((15, 9, None, 4, 2, 0)));
     // An answer without the ship: none (the Dungeon's, a Castle and a Capitol standing).
-    let dungeon = played::of(&o, (&list, 1, 0), &sources).unwrap();
+    let dungeon = played::of(&o, (&list, 2, 0), &sources).unwrap();
     assert_eq!(dungeon.standing, [9, 13]);
     // The fort's rows' growths the answer's; without one the engine's (the existing test's).
     let fort = played::fort(&o, (0, Some(&answer)), (rules(), battle()), 0).unwrap();
@@ -361,7 +362,7 @@ fn a_garrison_hero_a_visitor_an_upgrade_a_portal_a_pond_and_a_silo() {
         });
     // The visit's heroes (E24 M7 T3a2): the garrison hero alone, no visitor yet; the Dungeon none.
     assert_eq!(played::heroes(&o, &list[0]), [Some(first.id), None]);
-    assert_eq!(played::heroes(&o, &list[1]), [None, None]);
+    assert_eq!(played::heroes(&o, &list[2]), [None, None]);
     assert!(!played::visiting(&o, &map, o.adventure.heroes[red[1]].id));
     let visitor = &mut o.adventure.heroes[red[1]];
     (visitor.pos.x, visitor.pos.y, visitor.pos.level) = (14, 8, 0);
@@ -423,7 +424,7 @@ fn a_garrison_hero_a_visitor_an_upgrade_a_portal_a_pond_and_a_silo() {
         creature: handle("base:troglodyte"),
         count: 3,
     });
-    let town = played::of(&o, (&list, 1, 0), &sources).unwrap();
+    let town = played::of(&o, (&list, 2, 0), &sources).unwrap();
     assert_eq!(town.cells[0], Some(70));
     assert_eq!(town.panel.facts().portal, Some(70));
     assert_eq!(town.growths[0].unwrap().total, 0);
