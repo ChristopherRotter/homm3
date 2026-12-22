@@ -43,10 +43,17 @@ const HEROES: [((u8, u8), u8, u8); 2] = [((3, 4), 0, 6), ((28, 20), 1, 9)];
 /// for its Adela to beat: the computer's search makes a tile a stop where a guard it could beat
 /// stands, and only flies over one that a stronger guard holds (`entrance_guarded`).
 const GNOLLS_AT: [((u8, u8), u16); 2] = [((7, 5), 200), ((24, 21), 10)];
+/// The rock (corners) that makes Adela's way a corridor along row 20 past the Gnolls in its south
+/// wall: no flight crosses rock.
+const ROCK: [((u8, u8), (u8, u8)); 3] = [
+    ((20, 19), (27, 19)),
+    ((20, 21), (23, 21)),
+    ((25, 21), (27, 21)),
+];
 /// The treasure chest beyond Blue's Gnolls, Blue's nearest object.
 const CHEST_TILE: (u8, u8) = (20, 20);
 
-/// The map: SoD, 36 × 36 of grass, no underground, no towns.
+/// The map: SoD, 36 × 36 of grass with [`ROCK`], no underground, no towns.
 ///
 /// - Red (human) and Blue (the computer's alone), each without a town.
 /// - Red's Tyris (hero 0) on (3, 4), Blue's Adela (hero 1) on (28, 20), each its type's army and
@@ -87,7 +94,13 @@ fn map() -> w::Map {
         description: "E12 T39: flights that stop beside a monster".into(),
         size: 36,
         terrain: w::Terrain::Grass,
-        patches: Vec::new(),
+        patches: ROCK
+            .map(|(from, to)| w::Patch {
+                terrain: w::Terrain::Rock,
+                from,
+                to,
+            })
+            .to_vec(),
         roads: Vec::new(),
         players,
         objects,
