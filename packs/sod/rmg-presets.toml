@@ -12,7 +12,7 @@ tries = 1
 # Level 0's share of water in ten-thousandths, the original's means (E30 decision 13).
 sea = { normal = 2000, islands = 5000 }
 
-# The whole run's site pairs, on one level and on two (E30 T2e, docs/epics/E30-log-settings.md):
+# The whole run's site pairs, on one level and on two (E30 T2e, docs/epics/E30-log.md):
 # over the maps of a size a whole run takes at most twice the original's instructions, five per cent
 # of room left (benches/rmg/budget.sh). Less where the next step won at most 0.2 points of the cost
 # (medium, and large on one level).
