@@ -69,7 +69,7 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
   slots for ever. Not of #1788. Proposed: `hosts` gives a held slot without a colour a free one. The window's flags
   send the same request (`network/setup.rs`), so a host who presses one as a guest comes may take their colour too, but
   sees it and can give it back (by reading, not tried). The red check itself was another race, a test's that counted on
-  a slow answer; fixed in `remote/tests.rs` (`a_seat_s_queries_go_without_waiting_and_their_answers_come_in_order`).
+  a slow answer, fixed by 6cad3bea8.
 - 2026-12-22 (E22's try of the two packages against each other, `e22-join`; **two gaps a player meets, for you, after
   M8**; the release's `README.txt` explains both meanwhile): (1) **a Host the server refuses says nothing**:
   `Told::NotHosted` ends the dialog without a box (the original's), and only the console has the reason. Met at once
