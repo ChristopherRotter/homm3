@@ -2,7 +2,10 @@
 //! without running the ported steps. The cells are cut as polygons and hold what step 2 adds: the
 //! points around the zones (RMG-ZON-010, -011) on the underground and, with water, on level 0.
 
-use h3_rmg::{LabInput, SEA_TARGETS, WORST, Water, Zone, ZoneGenerator, ZoneKind, sea_target};
+use h3_rmg::{
+    LabInput, LayoutMeasure, LayoutObjective, Measured, SEA_TARGETS, WORST, Water, Zone,
+    ZoneGenerator, ZoneKind, sea_target,
+};
 
 use crate::cases::mix;
 
@@ -49,6 +52,8 @@ pub struct Tuning {
     pub hot: f64,
     pub cold: f64,
     pub risk: f64,
+    /// The variant `drawn`'s own.
+    pub search: crate::search::Options,
 }
 
 impl Default for Tuning {
@@ -70,6 +75,7 @@ impl Default for Tuning {
             hot: 0.03,
             cold: 0.001,
             risk: 2.0,
+            search: crate::search::Options::default(),
         }
     }
 }
@@ -104,7 +110,7 @@ impl Tuning {
             "hot" => &mut self.hot,
             "cold" => &mut self.cold,
             "risk" => &mut self.risk,
-            _ => return None,
+            _ => return self.search.set(name, value),
         } = value;
         Some(())
     }
@@ -131,6 +137,8 @@ pub struct Problem {
     pub links: Vec<[usize; 2]>,
     /// Whether a zone may stand on level 1.
     pub anywhere: Vec<bool>,
+    /// Whether it is a player's start.
+    pub player: Vec<bool>,
 }
 
 impl Problem {
@@ -167,6 +175,13 @@ impl Problem {
             links: (input.connections.iter())
                 .map(|c| c.zones)
                 .filter(|[a, b]| a != b)
+                .collect(),
+            player: (input.zones.iter())
+                .map(|z| {
+                    let position = usize::try_from(z.ownership.wrapping_sub(1)).ok();
+                    let colour = position.and_then(|k| input.positions.get(k).copied().flatten());
+                    start(z) && colour.is_some()
+                })
                 .collect(),
             anywhere: (zones.iter())
                 .map(|g| {
@@ -277,6 +292,27 @@ pub struct Cell {
     /// from 1 on step 2's fill may start on it and leave the zone empty (RMG-QUIRK-25).
     pub risk: f64,
     pub corners: Vec<Point>,
+    /// With weights: the zone across each border (none: a point of step 2's), and how much the
+    /// cell grows there with its weight.
+    pub gives: Vec<(Option<usize>, f64)>,
+}
+
+impl Cell {
+    /// Its land and spread, from its area and perimeter, its first moments about its site and
+    /// second one, the length of its border with step 2's points.
+    pub fn close(&mut self, cx: f64, cy: f64, moment: f64, coast: f64, water: Water) {
+        let area = self.area.max(1e-9);
+        self.land = match water {
+            Water::Normal => self.area + GROWTH * coast,
+            Water::Islands => {
+                let [part, border, less] = ISLAND;
+                (part * self.area + border * self.perimeter - less).clamp(0.0, self.area)
+            }
+            _ => self.area,
+        };
+        let inertia = moment - (cx * cx + cy * cy) / area;
+        self.spread = (1.0 - area * area / (std::f64::consts::TAU * inertia.max(1e-9))).max(0.0);
+    }
 }
 
 /// The area two convex cells share.
@@ -317,6 +353,11 @@ pub struct Cutter {
     /// A level's sites: its zones, then step 2's points.
     pub sites: Vec<Point>,
     ids: Vec<usize>,
+    /// Per zone the weight its site has in a power diagram ([`crate::aimed`]), and per level the
+    /// weight of step 2's points; none, a Voronoi diagram.
+    pub weights: Option<(Vec<f64>, [f64; 2])>,
+    /// The sites' weights of the level at hand.
+    lifts: Vec<f64>,
     /// The zones' size words, by site.
     sizes: Vec<f64>,
     /// The pairs of sites looked at so far: the work a budget counts (decision 6).
@@ -342,6 +383,15 @@ fn squared(a: Point, b: Point) -> f64 {
 impl Cutter {
     /// The level's zones, and step 2's points around them where it adds them.
     fn gather(&mut self, problem: &Problem, layout: &Layout, level: usize) {
+        self.gather_sites(problem, layout, level);
+        self.lifts.clear();
+        if let Some((zones, points)) = &self.weights {
+            self.lifts.extend(self.ids.iter().map(|&k| zones[k]));
+            self.lifts.resize(self.sites.len(), points[level]);
+        }
+    }
+
+    fn gather_sites(&mut self, problem: &Problem, layout: &Layout, level: usize) {
         self.sites.clear();
         self.ids.clear();
         self.sizes.clear();
@@ -404,12 +454,16 @@ impl Cutter {
         let mut reach = 2.0 * side * side;
         for (j, &q) in self.sites.iter().enumerate() {
             let d2 = squared(p, q);
+            // Twice the bisector's way from the site is this over their distance.
+            let lift = (self.lifts.get(i).copied().unwrap_or(0.0))
+                - self.lifts.get(j).copied().unwrap_or(0.0);
+            let twice = d2 + lift;
             // The bisector beyond the farthest vertex cuts nothing.
-            if j == i || d2 >= 4.0 * reach || d2 < 1e-9 {
+            if j == i || d2 < 1e-9 || twice > 0.0 && twice * twice >= 4.0 * reach * d2 {
                 continue;
             }
             let (nx, ny) = (q[0] - p[0], q[1] - p[1]);
-            let limit = (q[0] * q[0] + q[1] * q[1] - p[0] * p[0] - p[1] * p[1]) / 2.0;
+            let limit = (q[0] * q[0] + q[1] * q[1] - p[0] * p[0] - p[1] * p[1] + lift) / 2.0;
             let beyond = |v: Point| v[0] * nx + v[1] * ny - limit;
             self.cut.clear();
             let n = self.polygon.len();
@@ -455,6 +509,11 @@ impl Cutter {
             {
                 cell.near |= 1 << self.ids[across as usize];
             }
+            if across != EDGE && !self.lifts.is_empty() {
+                let far = squared(p, self.sites[across as usize]).sqrt();
+                let zone = self.ids.get(across as usize).copied();
+                cell.gives.push((zone, length / (2.0 * far)));
+            }
             if across != EDGE {
                 // The border's middle moves by up to half its length or the lesser size's half.
                 let size = |i: usize| self.sizes.get(i).copied().unwrap_or(f64::MAX);
@@ -478,17 +537,12 @@ impl Cutter {
         if problem.levels > 1 {
             cell.corners = self.polygon.iter().map(|(v, _)| *v).collect();
         }
-        let area = cell.area.max(1e-9);
-        cell.land = match problem.water {
-            Water::Normal if level == 0 => cell.area + GROWTH * coast,
-            Water::Islands if level == 0 => {
-                let [part, border, less] = ISLAND;
-                (part * cell.area + border * cell.perimeter - less).clamp(0.0, cell.area)
-            }
-            _ => cell.area,
+        let water = if level == 0 {
+            problem.water
+        } else {
+            Water::None
         };
-        let inertia = moment - (cx * cx + cy * cy) / area;
-        cell.spread = (1.0 - area * area / (std::f64::consts::TAU * inertia.max(1e-9))).max(0.0);
+        cell.close(cx, cy, moment, coast, water);
         cell
     }
 
@@ -541,6 +595,38 @@ pub struct Expected {
     pub sea: f64,
     /// The zones' mean risk of an empty fill beyond a safe half ([`Cell::risk`]).
     pub risk: f64,
+}
+
+impl Expected {
+    /// The estimate as the measure it stands for (`--fast`), without the zones and connections.
+    pub fn measure(&self, second: usize, sea: bool) -> LayoutMeasure {
+        let of = |v: f64| Measured {
+            value: (v * 1e4).round() as u64,
+            of: 10_000,
+        };
+        let mut measured = [Measured::default(); LayoutObjective::ALL.len()];
+        for (objective, v) in [
+            (LayoutObjective::Teleports, self.miss),
+            (LayoutObjective::Unmade, 0.0),
+            (LayoutObjective::Size, self.size),
+            (LayoutObjective::WorstSize, self.worst),
+            (LayoutObjective::Spread, self.spread),
+            (LayoutObjective::NoZone, self.no_zone),
+        ] {
+            measured[objective as usize] = of(v);
+        }
+        if second > 0 {
+            measured[LayoutObjective::Levels as usize] = of(self.levels);
+        }
+        if sea {
+            measured[LayoutObjective::Sea as usize] = of(self.sea);
+        }
+        LayoutMeasure {
+            measured,
+            zones: Vec::new(),
+            connections: Vec::new(),
+        }
+    }
 }
 
 /// Per connection of [`Problem::links`] whether its zones stand on two levels, and whether they
