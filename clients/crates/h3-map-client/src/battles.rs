@@ -41,6 +41,7 @@ use std::path::{Path, PathBuf};
 use h3_assets::wav::Pcm;
 use h3_battle_client::audio::{HostSound, Library};
 use h3_battle_client::battle::{Ground, Source};
+use h3_battle_client::folder;
 use h3_battle_client::game_seat::GameSeat;
 use h3_battle_client::live::Computer;
 use h3_battle_client::window::{Flow, Frame, Hosted, Prepared, Presses, Setup, Took};
@@ -52,9 +53,6 @@ use h3_view::anim::Speed;
 use h3_view::game_record::{self, GameBattle};
 use h3_view::keys::Keys;
 use h3_view::options::Settings;
-
-/// The combat options' file looked for in the working directory (`h3-view window`'s).
-const SETTINGS_FILE: &str = "settings.toml";
 
 /// The longest a live battle's pass waits for input (E24 M5 T6a, *provisional*): the host serves
 /// the seat before each pass, so its answers and the other side's turns come within it (the
@@ -122,7 +120,7 @@ impl Battles {
         };
         let known: Vec<&str> = Key::ALL.iter().map(|k| k.name()).collect();
         keys.check(&known)?;
-        let settings_path = PathBuf::from(SETTINGS_FILE);
+        let settings_path = folder::file(folder::SETTINGS)?;
         let settings = read_settings(&settings_path)?;
         let source = Source {
             input: record.to_path_buf(),
@@ -782,7 +780,7 @@ mod tests {
         // the speed too; an unreadable file keeps the settings read before, noted.
         let dir = std::env::temp_dir().join(format!("h3-map-view-settings-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
-        let path = dir.join(SETTINGS_FILE);
+        let path = dir.join(folder::SETTINGS);
         let _ = fs::remove_file(&path);
         let first = read_settings(&path).unwrap();
         assert_eq!(first, Settings::FIRST_RUN);

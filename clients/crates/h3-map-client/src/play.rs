@@ -59,6 +59,7 @@ use std::process::ExitCode;
 
 use h3_battle_client::audio::HostSound;
 use h3_battle_client::battle::Remote as _;
+use h3_battle_client::folder;
 use h3_battle_client::game_seat::GameSeat;
 use h3_content::{FactionId, HeroTypeId};
 use h3_contracts::{HeroId, PlayerId};
@@ -83,6 +84,7 @@ use crate::hot_seat::{self, HotSeat, Left, Seats};
 use crate::paint::Seated;
 use crate::window::before::Before;
 use crate::window::{self, Ended, Host, KeptMessage, Refusal, Source};
+use h3_battle_client::writes;
 use h3_map_view::clock::{ChatLine, Line, Said};
 use h3_map_view::timeline::Typed;
 
@@ -121,10 +123,10 @@ pub struct Game {
 
 /// Where play reads its files and how it draws: the installation copy (its archives, sounds and
 /// music), the map client's folder (`clients/map`: its tables and layouts, the string catalogue
-/// beside it), the user's key file (its `[map]` table over the defaults; none: `keys.toml` in the
-/// working directory when there is one), the original's drawing bugs or the client's, and since
-/// E27 M5 T7 (decision 116) the graphics options (the settings file's `[graphics]`, the host's to
-/// read: [`Graphics::read`]).
+/// beside it), the user's key file (its `[map]` table over the defaults; none: the player's
+/// `keys.toml` when there is one, `h3_battle_client::folder`), the original's drawing bugs or the
+/// client's, and since E27 M5 T7 (decision 116) the graphics options (the settings file's
+/// `[graphics]`, the host's to read: [`Graphics::read`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Folders {
     pub install: PathBuf,
@@ -1899,10 +1901,6 @@ where
     }
 }
 
-/// The settings file `h3-map-view play`'s window reads its graphics options from (E27 M5 T7: the
-/// working directory's, as its battles read their combat options, `crate::battles`).
-const SETTINGS_FILE: &str = "settings.toml";
-
 /// The command's options.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Options {
@@ -1980,9 +1978,9 @@ impl Options {
                         .ok_or_else(|| format!("play: bad duration `{v}` (0 to 10)"))?;
                 }
                 "--turns" => turns = Some(small(&value()?)?),
-                "--records" => records = Some(PathBuf::from(value()?)),
+                "--records" => records = Some(writes::settled(PathBuf::from(value()?))?),
                 "--script" => script = Some(PathBuf::from(value()?)),
-                "--replay" => replay = Some(PathBuf::from(value()?)),
+                "--replay" => replay = Some(writes::settled(PathBuf::from(value()?))?),
                 "--cues" => cues = Some(PathBuf::from(value()?)),
                 "--keys" => keys = Some(PathBuf::from(value()?)),
                 "--scale" => scale = Some(small(&value()?)?.clamp(1, 16)),
@@ -2202,12 +2200,12 @@ fn in_window(
 }
 
 /// The window titled `title` (at `scale`), the host's sound (none `mute`) and `folders` with the
-/// graphics options of the settings file here (E27 M5 T7, decision 116: the battles'
-/// `settings.toml`, `crate::battles`, each note told) that a command's play opens (E24 M8 T5a:
-/// `play`'s and `connect --window`'s).
+/// graphics options of the player's settings file (E27 M5 T7, decision 116: the battles'
+/// `settings.toml`, `h3_battle_client::folder`, each note told) that a command's play opens (E24 M8
+/// T5a: `play`'s and `connect --window`'s).
 ///
 /// # Errors
-/// The layout does not read; the window does not open.
+/// The layout does not read; the window does not open; no place for the settings file.
 fn open_window(
     title: String,
     folders: &Folders,
@@ -2230,7 +2228,7 @@ fn open_window(
             .map_err(|e| eprintln!("play: no sound ({e})"))
             .ok()
     };
-    let (graphics, notes) = Graphics::read_file(Path::new(SETTINGS_FILE));
+    let (graphics, notes) = Graphics::read_file(&folder::file(folder::SETTINGS)?);
     for note in notes {
         eprintln!("play: settings: {note}");
     }
@@ -2542,7 +2540,7 @@ pub(crate) fn in_turn<H: GameHost>(hot: &Seats<H>) -> String {
 pub fn write_replay(hot: &HotSeat<'_>, game: &Game, file: &Path) -> Result<String, String> {
     let replay = hot.replay(game)?;
     let text = h3_files::adventure::replay_to_toml(&replay).map_err(|e| e.to_string())?;
-    fs::write(file, text).map_err(|e| format!("{}: {e}", file.display()))?;
+    writes::write(file, text).map_err(|e| format!("{}: {e}", file.display()))?;
     Ok(format!(
         "replay: {} ({} commands, day {}, final hash {:#018x})",
         file.display(),
@@ -2560,7 +2558,7 @@ pub fn write_replay(hot: &HotSeat<'_>, game: &Game, file: &Path) -> Result<Strin
 /// # Errors
 /// The folder or a file cannot be written.
 pub fn write_records(hot: &HotSeat<'_>, map: &Path, dir: &Path) -> Result<Vec<String>, String> {
-    fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let stem = map
         .file_stem()
         .map_or_else(|| "game".into(), |s| s.to_string_lossy().into_owned());
@@ -2571,7 +2569,7 @@ pub fn write_records(hot: &HotSeat<'_>, map: &Path, dir: &Path) -> Result<Vec<St
             .record(seat.player)
             .ok_or_else(|| format!("no record of player {k}"))?;
         let file = dir.join(format!("{stem}.player-{k}.jsonl"));
-        fs::write(&file, text).map_err(|e| format!("{}: {e}", file.display()))?;
+        writes::write(&file, text).map_err(|e| format!("{}: {e}", file.display()))?;
         lines.push(format!(
             "the record of colour {}: {}",
             seat.colour,

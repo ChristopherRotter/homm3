@@ -52,6 +52,8 @@ server=$root/target/debug/h3-server
 view=$root/clients/target/release/h3-map-view
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/rejoin-window.XXXXXX")
+# The windows read no keys or settings of whoever runs this.
+export H3_PLAYER_DIR=$work/player
 map=$work/rejoin.h3m
 (cd "$root/clients" && "$view" situation "$situation" --out "$work/bare.h3m" --install "$install") \
     > "$work/situation.txt"

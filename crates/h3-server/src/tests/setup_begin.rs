@@ -20,8 +20,9 @@ use h3_protocol::{codec, upload};
 use super::accounts::key;
 use super::begin::{choices, description, fixture};
 use super::host_map::custom;
+use super::setup::setups_until;
 use super::whole::{game_joined, map_listed, map_listed_as, next, rejoined};
-use super::{config, fast, goodbye, greeted};
+use super::{config, fast, goodbye, greeted, listed_as};
 use crate::client::Client;
 use crate::config::{Config, Limits};
 use crate::game::{self, Frame, FromGame, ToGame};
@@ -374,7 +375,7 @@ async fn a_begin_ends_with_a_slot_or_its_host() {
     let mut ann = greeted(&running).await;
     asks(&mut ann, 1, bytes.len()).await;
     refused(&mut ann, Refusal::NoSuchGame).await;
-    let (mut battle, _, _) = super::created(&running, "pvp", Seat::Attacker).await;
+    let (mut battle, id, _) = super::created(&running, "pvp", Seat::Attacker).await;
     asks(&mut battle, 1, bytes.len()).await;
     refused(&mut battle, Refusal::NoSuchGame).await;
     battle.close().await;
@@ -385,6 +386,9 @@ async fn a_begin_ends_with_a_slot_or_its_host() {
     asks(&mut ann, 3, 0).await;
     refused(&mut ann, Refusal::NoSelection).await;
     ann.close().await;
+    // Both gone from the lobby first: an address has two games at most.
+    listed_as(&running, id, None).await;
+    setups_until(&running, <[_]>::is_empty).await;
     // Another upload of the host's open: the upload's own refusal, the setup as it was.
     let (mut ann, mut bob, game) = paired(&running).await;
     let opening = |seq| ClientMessage::UploadMap {

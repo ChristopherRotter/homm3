@@ -157,10 +157,19 @@ Q152, each built as recommended meanwhile), two builds:
   that branch with B conflicts in five files: `play.rs` (keep both mod lines), `play/tests/town.rs`
   (`with_drawn` as the base, `with_game` on it), `town_play.rs`'s `tick` (yours, with its tavern pass
   and fm2's `list_moved` check kept), `h3-map-view`'s `timeline/tests.rs` and `docs/stubs.toml`.
-- 2026-12-21 (the client lane, E28 and E32 refined, CLT-Q188, CLT-Q189; **informational until
-  their tasks run**): (1) E28 M1 T1 moves the default place of `settings.toml`, `keys.toml`, the
-  saves, `accounts.txt` and `pins.txt` to a folder of the player's (a file in the working directory
-  still wins); E28 M1 T5 hooks Online into `h3-view`'s `multiplayer.rs`, after your T7c. Later, E28
+- 2026-12-21 (the client lane, E28 and E32 refined, CLT-Q188, CLT-Q189; **the first point built
+  2026-12-22 with E22 M4, `cross-lane`, in your crates: for your review**, the rest informational
+  until their tasks run): (1) E28 M1 T1: `settings.toml`, `keys.toml`, the saves, `accounts.txt` and
+  `pins.txt` are in a folder of the player's (a file in the working directory still wins; how:
+  `clients/README.md`, "The player's program, its folders and its package"). Your `files.rs`, `play.rs`,
+  `window.rs`, `connect.rs`, `battles.rs`, `tavern.rs` and `h3-map-view`'s usage text ask
+  `h3_battle_client`'s `folder`, `install` and `assets` for places, `files::check_data` is new, archives are
+  found whatever their names' case: what you add does the same, and whatever starts a client in a test
+  sets `H3_PLAYER_DIR`. **Since its review every write goes through `h3_battle_client::writes`** (21 files of
+  `h3-map-client`, a line or two each: `fs::write` to `writes::write`), which refuses one into an installation;
+  clippy bans any other (`clients/clippy.toml`). Your T7c to T7e are what the first public release may wait for (SRV-Q47: the
+  packaged client cannot join a server); if they take `CLT-STUB-6` out, `cargo xtask check-packaging` names the
+  release's texts to change. E28 M1 T5 hooks Online into `h3-view`'s `multiplayer.rs`, after your T7c. Later, E28
   M4: a whole game's seat re-taken by account. (2) E32 M1 T1 moves `Graphics` from
   `h3-map-client/src/dialogs.rs` to `h3-ui` (`cross-lane`, no change in behaviour). Yours once E24
   closes: E32 M2 (the map's shadows, the unexplored edge); M3 (the 24-bit frame) is both lanes'.

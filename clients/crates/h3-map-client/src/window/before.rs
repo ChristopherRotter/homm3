@@ -15,13 +15,14 @@ use std::path::Path;
 
 use h3_assets::wav::Pcm;
 use h3_battle_client::audio::HostSound;
+use h3_battle_client::folder;
 use h3_battle_client::game_seat::GameSeat;
 use h3_map_view::clock::DuelWarnings;
 use h3_map_view::notice;
 use h3_protocol::wire::game::Decision;
 use h3_sdl::{Event, Window};
 
-use super::{KEYS_FILE, Options, POLL_MS, Session, host_ms, serving};
+use super::{Options, POLL_MS, Session, host_ms, serving};
 use crate::battles::{self, Battles};
 use crate::play::End;
 use crate::sounds;
@@ -89,10 +90,9 @@ fn fought(
     (battle, stop_ns): (u32, Option<u64>),
     lines: &mut Vec<String>,
 ) -> Result<Option<End>, String> {
-    let packs = h3_battle_client::assets::clients_dir().join("../packs");
-    let here = Path::new(KEYS_FILE);
-    let keys = (options.keys.as_deref()).or_else(|| here.exists().then_some(here));
-    let mut list = Battles::live(&packs, &options.install, keys)?;
+    let packs = h3_battle_client::assets::packs_dir();
+    let keys = folder::to_read(options.keys.as_deref(), folder::KEYS)?;
+    let mut list = Battles::live(&packs, &options.install, keys.as_deref())?;
     let tables = crate::files::load_tables(&options.map)?;
     let archive_bytes = crate::files::read_archives(&options.install)?;
     let archives = crate::files::parse_archives(&archive_bytes)?;
