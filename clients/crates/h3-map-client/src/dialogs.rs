@@ -404,11 +404,17 @@ pub trait Dialogs {
     fn settings(&self) -> Settings;
 
     /// The system options (the System Options button, its hotkey; E27 design §4.1) opened over
-    /// the map of the viewing player's `colour` (its colours, §4.1) at the host's `now` (ms).
+    /// the map of the viewing player's `colour` (its colours, §4.1) at the host's `now` (ms), a
+    /// server's game's where `online` (E24 M8 T8b: Load and Restart disabled).
     ///
     /// # Errors
     /// The dialog's files do not load: play goes on without it.
-    fn system_options(&mut self, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String>;
+    fn system_options(
+        &mut self,
+        colour: u8,
+        now: u64,
+        online: bool,
+    ) -> Result<Box<dyn Dialog + '_>, String>;
 
     /// Save's scenario screen (E27 design §3.6, §4.4; built at M5 T4) opened over the map after
     /// the system options closed with [`Closed::Save`]: `game` the game so far (its

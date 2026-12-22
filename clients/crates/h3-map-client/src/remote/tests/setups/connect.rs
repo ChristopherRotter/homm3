@@ -270,5 +270,10 @@ fn a_record_is_not_taken_into_an_installation() {
     assert!(why.contains("never writes"), "{why}");
     let own = dir.join("red.jsonl");
     assert_eq!(record(&own), Ok(Some(own)));
+    // The seats' tokens neither (E24 M8 T8b).
+    let mut line = args("ws://h:1 --join 1 --seats");
+    line.push(game.join("seats.toml").display().to_string());
+    let why = Options::parse(&line).unwrap_err();
+    assert!(why.contains("never writes"), "{why}");
     std::fs::remove_dir_all(&dir).unwrap();
 }

@@ -3286,6 +3286,7 @@ mod computers;
 mod defends;
 mod dialogs;
 mod director;
+mod ends;
 mod finds;
 mod flags;
 mod gates;

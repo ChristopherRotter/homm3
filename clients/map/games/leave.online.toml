@@ -1,0 +1,16 @@
+# E24 M8 T8b step b8 (design-m8 §8.50): the map of `leave.online.window.sh` (a situation's, written
+# by `h3-map-view situation`): three humans, each a hero and a town, more than a day's ride apart (the
+# server's computer plays Purple's and then Red's on, and it hires and attacks).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, map_army = [[12, 2]] },
+    { at = [4, 32], owner = 1, map_army = [[0, 5]] },
+    { at = [32, 30], owner = 2, map_army = [[0, 5]] },
+]
+towns = [
+    { at = [14, 5], faction = 0, owner = 0, buildings = "fort" },
+    { at = [10, 33], faction = 0, owner = 1, buildings = "fort" },
+    { at = [32, 14], faction = 0, owner = 2, buildings = "fort" },
+]
+view = [0, 0, 0]

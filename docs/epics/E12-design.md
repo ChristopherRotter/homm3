@@ -1573,7 +1573,7 @@ stays as built.
   decision 323), on in `faithful`, off in `strict-fixed`, where the walk ends as today. Other
   choices: under AI-QUIRK-1's flag; not copied (72 walks in 160 games stay cut short).
 - **Built at T38** (ADV-MOV-015): the explored rule first, then, where it refuses the move,
-  `plan_into_the_fog`: the same check for `Side::revealed`, a side that asks no explored layer,
+  `plan_of_a_computer` (`plan_into_the_fog` until T47): the same check for `Side::revealed`, a side that asks no explored layer,
   whatever the way to move. Not the second check alone: the reachable tiles offer a flight over
   hidden tiles as `ADV-QUIRK-15` passes them (down onto an object not visited from above too, which
   an explored tile refuses), and a listed move must be taken as listed (met by the plans' garrison

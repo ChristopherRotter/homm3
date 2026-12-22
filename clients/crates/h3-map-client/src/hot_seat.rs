@@ -1466,6 +1466,40 @@ impl<H: Host> Seats<H> {
             .collect()
     }
 
+    /// The events `player` was told in its messages numbered past `after`, up to `upto`, in order
+    /// (E24 M8 T8b: what its view tells of the eliminations since it last looked).
+    #[must_use]
+    pub fn events_since(&self, player: PlayerId, after: u32, upto: u32) -> Vec<GameEvent> {
+        let told = self.told.get(player.index()).map_or(&[][..], Vec::as_slice);
+        let new = |m: &&ServerMessage| number(m).is_some_and(|n| n > after && n <= upto);
+        told.iter()
+            .filter(new)
+            .filter_map(|m| match m {
+                ServerMessage::GameEvents { events, .. } => Some(events.iter().cloned()),
+                _ => None,
+            })
+            .flatten()
+            .collect()
+    }
+
+    /// The players who asked the host to stop for another day (`GamePauseAsked`), as `player` was
+    /// told in its messages numbered past `after` (E24 M8 T8b).
+    #[must_use]
+    pub fn asks_since(&self, player: PlayerId, after: u32) -> Vec<PlayerId> {
+        let told = self.told.get(player.index()).map_or(&[][..], Vec::as_slice);
+        // The newest first: few came since the last look.
+        let new = told.iter().rev();
+        let new = new.take_while(|m| number(m).is_none_or(|n| n > after));
+        let mut asks: Vec<PlayerId> = new
+            .filter_map(|m| match m {
+                ServerMessage::GamePauseAsked { player, .. } => Some(PlayerId::new(*player)),
+                _ => None,
+            })
+            .collect();
+        asks.reverse();
+        asks
+    }
+
     /// `player`'s record so far (E24 M8 T1b: its header and its frames as delivered, as
     /// `GameSession::record` writes it: the header line, then one line per message), none for a
     /// player outside the game.
@@ -1519,6 +1553,27 @@ impl<H: Host> Seats<H> {
             view: seat.view.clone()?,
             facings,
         })
+    }
+
+    /// Whether `player`'s seat still stands in its game's opening (E24 M8 T7e, *provisional*): its
+    /// record from the game's start, the first day, no command of its own in it, its own first turn
+    /// not over. Its first view then begins at the record's start (the day's events, another's turn
+    /// played from its beginning: E24 M8 T5b2a); any other seat's where it stands
+    /// ([`Self::leave`]): one taken again by a client that kept only its token has its past in the
+    /// record, which no view plays again.
+    #[must_use]
+    pub fn opening(&self, player: PlayerId) -> bool {
+        let told = self.told.get(player.index());
+        let (Some(told), Some(seat)) = (told, self.seat(player)) else {
+            return false;
+        };
+        let Some(ServerMessage::GameSnapshot { n: 1, observation }) = told.first() else {
+            return false;
+        };
+        let began = (observation.players.get(player.index())).is_some_and(|p| p.acting);
+        seat.view.as_ref().map(|v| v.day) == Some(observation.day)
+            && !(told.iter()).any(|m| matches!(m, ServerMessage::GameAccepted { .. }))
+            && (seat.acting() || !(began || seat.turns > 0))
     }
 
     /// `player`'s record since its view was left at `left` (E24 M5 T3b), as the map client's live
@@ -3330,6 +3385,7 @@ pub(crate) mod tests {
         assert_eq!(view(if red_won { blue } else { red }).score, None);
         let over = crate::play::Over {
             result,
+            won: true,
             day: view(red).day,
             score,
         };

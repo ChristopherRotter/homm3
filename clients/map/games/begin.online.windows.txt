@@ -1,0 +1,143 @@
+# What a step waits for that another's work ends (the server, the other window, a fade) is awaited
+# by a pixel: the menu's Load Game (548, 190), a box's button (396, 356; #633c21 is the first event's
+# paper there), the reminder's Cancel (446, 341), the map's frame (5, 5), End Turn (712, 377: bright
+# in the seat's own turn), the date's digit (774, 584).
+red await 548 190 ffffb5 90
+red shot red-01-main-menu
+red click 643 70
+red wait 1
+red click 649 180
+red wait 1
+red type Ann
+red click 578 271
+red wait 2
+red shot red-02-stage2
+red click 578 157
+red wait 1
+red shot red-03-host
+red click 342 353
+red wait 4
+red click 514 91
+red wait 2
+red click 220 160
+red wait 1
+red click 220 135
+red wait 1
+red shot red-04-map
+red click 514 519
+red wait 2
+red shot red-05-options
+blue await 548 190 ffffb5 90
+blue click 643 70
+blue wait 1
+blue click 649 180
+blue wait 1
+blue type Bob
+blue click 578 271
+blue wait 2
+blue@search shot blue-01-stage2
+blue@search click 578 271
+blue@search wait 1
+blue@search type {address}
+blue@search shot blue-02-search
+blue@search click 342 353
+blue@search wait 4
+blue shot blue-03-list
+blue click 300 178
+blue wait 1
+blue click 578 214
+blue wait 5
+blue shot blue-04-joined
+red shot red-06-joined
+# The colours pass (CLT-Q94): Red's flag to the next name, its holder taking that one's Blue; then
+# Blue's flag the same way back. (Blue's flag first would leave Bob without a colour: `pass`.)
+red click 35 155
+red wait 2
+red shot red-07-flag
+red click 35 205
+red wait 2
+red shot red-08-flag-again
+blue wait 1
+blue click 230 195
+blue wait 2
+blue click 230 195
+blue wait 2
+blue shot blue-05-town
+red shot red-09-town
+blue type hello
+blue key Return
+blue wait 2
+files swap
+red click 497 561
+blue shot blue-06-wait
+red await 396 356 f7df84 60
+red shot red-10-refused
+blue shot blue-06-goes-on
+red key Return
+red wait 1
+files back
+red click 497 561
+red shot red-10-begin
+blue shot blue-06-wait-again
+red shot red-11-sending
+blue shot blue-07-wait
+red shot red-12-sending
+blue shot blue-08-receiving
+red wait 2
+red shot red-13-loading
+blue shot blue-09-receiving
+blue wait 2
+blue shot blue-10-receiving
+red await 5 5 ad9252 90
+blue await 5 5 ad9252 90
+red await 396 356 633c21 30
+red shot red-14-map
+blue shot blue-11-map
+# Red's start: the map's two events, a box each.
+red key Return
+red await 396 356 f7df84 30
+red shot red-14-second-event
+red key Return
+red wait 2
+red key Tab
+red wait 1
+red type Go
+red key Return
+red wait 1
+red shot red-15-chat
+blue shot blue-12-chat
+red key e
+red await 446 341 ffefb5 30
+red shot red-16-reminder
+red key Return
+red await 712 377 ad0000 30
+blue await 396 356 633c21 90
+red shot red-17-waits
+blue shot blue-13-turn
+blue key Return
+blue await 396 356 f7df84 30
+blue shot blue-13-second-event
+blue key Return
+blue await 712 377 c6beb5 30
+blue shot blue-13-map
+blue key e
+blue await 446 341 ffefb5 30
+blue shot blue-14-reminder
+blue key Return
+red await 774 584 ffffff 90
+red wait 3
+red shot red-18-day2
+blue shot blue-15-day2
+red quit
+blue quit
+red await 548 190 ffffb5 60
+red wait 1
+red shot red-19-menu
+red click 643 520
+red wait 1
+red shot red-20-quit
+red key Return
+blue await 548 190 ffffb5 60
+blue click 643 520
+blue wait 1
+blue key Return

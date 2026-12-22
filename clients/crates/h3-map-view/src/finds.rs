@@ -1981,14 +1981,20 @@ pub fn town_lost(texts: &Catalogue, player: u8, original: bool) -> Told {
 /// *provisional*: the last is one day left, not read), the crest.
 #[must_use]
 pub fn days_left(texts: &Catalogue, player: u8, days: i32, original: bool) -> Told {
-    let name = player_name(texts, player, original);
+    days_named(texts, (player, &player_name(texts, player, original)), days)
+}
+
+/// The box of [`days_left`] for the player of the colour `player` named `name` (E24 M8 T8b: a hot
+/// seat's typed name).
+#[must_use]
+pub fn days_named(texts: &Catalogue, (player, name): (u8, &str), days: i32) -> Told {
     let text = if days > 1 {
         let args = Args::new()
-            .text("player", &name)
+            .text("player", name)
             .number("days", i64::from(days));
         texts.text("map.turn.days-left", &args)
     } else {
-        texts.text("map.turn.last-day", &Args::new().text("player", &name))
+        texts.text("map.turn.last-day", &Args::new().text("player", name))
     };
     Told {
         text,

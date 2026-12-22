@@ -582,6 +582,28 @@ enum Occupant {
     Refuge(PlayerId),
 }
 
+/// Whether the original's computer search, planning a hero's walk (mode 4), goes on past the
+/// entrance of `visit`, reached from a place (a tile the hero may stand on) or not: past any object
+/// entered from its own tile (`pathfinder_not_entered_default` 0x56AF27, CPU-PTH-005) and, from a
+/// place alone, a monster (its case 54, 0x56ACF2; from no place a class visited from the
+/// neighbouring tile is not reached, `pathfinder_stop_relax` 0x4B2CE5); not another one visited so,
+/// nor a class with a rule of its own (a teleporter, a town). The engine asks it for a computer's
+/// flight over such an object's water (ADV-MOV-009, E12 T47).
+// rule: CPU-PTH-005
+pub(crate) fn goes_past(
+    state: &AdventureState,
+    part: &AdventureRuleset,
+    visit: &StepVisit<'_>,
+    from_place: bool,
+) -> bool {
+    let entrance = Search::<NoAsks>::entrance_of(state, part, visit);
+    match entrance.class {
+        Class::Monster => from_place,
+        Class::Exit | Class::Sanctuary | Class::Other => !entrance.not_entered,
+        _ => false,
+    }
+}
+
 /// A tile's terrain as the search reads it: the map item's terrain (`+4`), rock (9) or water (8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Ground {

@@ -37,6 +37,10 @@ window (`h3-map-view connect --window`, `run --connect`).
   h3play.py stop
       Play and the display stopped.
 
+H3PLAY_DISPLAY names another display than :77 and H3PLAY_TITLE another window's title: `do` and
+`shot` then drive a window a runner opened itself (E24 M8 T7e: the shell's, two at once,
+`map/games/begin.online.window.sh`).
+
 A command file's line (`#` starts a comment to the line's end; blank lines skipped):
   click <x> <y>    the pointer moved to the window's point (x, y) at scale 1, then the left
                    button pressed and released (SDL takes no synthetic click: `mousemove
@@ -56,6 +60,8 @@ A command file's line (`#` starts a comment to the line's end; blank lines skipp
                    file cannot time: Auto Combat's button enabled, a battle's result window)
   shot <name>      the screen as <out>/<name>.png
   quit             Escape held 0.3 s: play's quit (MainMenu) with no box open
+  over             nothing: the last line of a game that ends in its lines, its view left by itself
+                   (E24 M8 T8b)
   expect <text>    checked once play ended (E24 M6 T8): a line of play's report holds the text (the
                    rest of the line), after the line the expect before it found. A file with one
                    is checked whole: a line of the report that says something did not go as asked
@@ -81,10 +87,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 CLIENTS = HERE.parent
-DISPLAY = ":77"
+# The display (E24 M8 T7e: a runner of two windows drives each on a display of its own).
+DISPLAY = os.environ.get("H3PLAY_DISPLAY", ":77")
 # Play's window (`h3-map-view play — <map>`) and a server's seat's (`h3-map-view connect — <map>`,
-# E24 M8 T5c3): one window on the display at a time.
-TITLE = "h3-map-view"
+# E24 M8 T5c3): one window on the display at a time; the shell's by H3PLAY_TITLE (E24 M8 T7e).
+TITLE = os.environ.get("H3PLAY_TITLE", "h3-map-view")
 STATE = Path("/tmp/h3play.state")
 
 
@@ -126,7 +133,8 @@ def display_up():
 
 # Each verb and its arguments' count.
 VERBS = {"click": 2, "rclick": 2, "rdown": 2, "rup": 0, "move": 2, "key": 1, "type": 1,
-         "wait": 1, "await": 4, "shot": 1, "quit": 0, "expect": None}
+         "wait": 1, "await": 4, "shot": 1, "quit": 0, "over": 0,
+         "expect": None}
 
 # What play's report says of a command or a window that did not go as asked (`h3_map_client`'s hosts
 # and its window: the words of their lines), in a file with an `expect`.
@@ -211,6 +219,8 @@ def command(line, out):
             time.sleep(0.1)
             xdo("mouseup", button)
             time.sleep(0.2)
+    elif verb == "over":
+        pass
     elif verb == "rup":
         xdo("mouseup", "3")
         time.sleep(0.2)
@@ -337,6 +347,8 @@ def run(opts):
         if (parse(line) or ("expect",))[0] == "expect":
             continue
         if play.poll() is not None:
+            if [p for p in map(parse, lines[k - 1:]) if p] == [("over", [])]:
+                break
             fail(f"play ended before line {k}: {out / 'play.txt'}")
         try:
             command(line, out)

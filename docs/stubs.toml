@@ -101,8 +101,8 @@ epic   = "E16"
 # epic   = "E17"
 # [[stub]]
 # id     = "CLT-STUB-6"
-# where  = "clients/crates/h3-view/src/shell/multiplayer.rs::Multiplayer::clicked"
-# reason = "The Multiplayer dialog's network modes (IPX, TCP/IP, Modem, Direct Connect, Online; E27 decision 10, CLT-Q87 (a)) show a notice in the client's words and leave the dialog on its first stage: stage 2 (Host, Join, Search, the session list, their dialogs), DirectPlay and ProgressBar's transfer are not built, and Online never ends the client; nor is the scenario list read again on a network game's message 1015 with GENRLTXT 503 shown (scenario_list_reread 0x58B120, E27 M3 T1b2: design section 20.3). Lifted when E28 decides how the project's network play enters the shell"
+# where  = "clients/crates/h3-view/src/shell/multiplayer.rs::Multiplayer::command"
+# reason = "The Multiplayer dialog's network modes but New Game's TCP/IP (IPX, Modem, Direct Connect, Online; TCP/IP from Load Game: the server loads no save; E27 decision 10, CLT-Q87 (a); narrowed at E24 M8 T7c, which built stage 2 under TCP/IP against h3-server) show a notice in the client's words and leave the dialog on its first stage: DirectPlay is not built, and Online never ends the client. Lifted when E28 decides how the project's network play enters the shell"
 # epic   = "E27"
 # [[stub]]
 # id     = "CLT-STUB-7"
@@ -141,7 +141,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-4"
 # where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::town_test"
-# reason = "A record's turn without a town shows no warning and no days left, and the player is not banished after the seventh day (E24 M4 T6, design section 5.3): the record's rules are the engine's, which has no days without a town yet, so the map client no longer counts them itself on a record (a recording of the original keeps the test). Lifted by E10 increment 1 (elimination by seven days without a town with its warnings: the adventure lane's), the client then showing the warnings and the banishment from the record's events"
+# reason = "The record player's turn without a town shows no warning and no days left (E24 M4 T6, design section 5.3): the engine tells the days since E10 (`LastTownLost`, `DaysLeft`), and play shows them (E24 M8 T8b: the host's warning before the turn's change, the days' box at the turn's start), but a played record has no place for their boxes yet (the record player closes a turn's boxes at the recorded inputs' milliseconds, none given for these). Lifted when the record player lays a record's `DaysLeft` and `LastTownLost` as a turn's boxes it closes itself"
 # epic   = "E24"
 
 # MCL-STUB-5, a comment for the same reason; its marker `// stub: MCL-STUB-5` is in the code.
@@ -276,6 +276,26 @@ epic   = "E16"
 # where  = "clients/crates/h3-map-client/src/hidden.rs::result"
 # reason = "A hidden battle's result window over the map (E24 M8 T6c, design-m8 section 8.39) leaves its clip's slot bare. The original plays the victory or defeat clip there as after a shown battle (the reference: seq-battle-won's attack with Quick Combat on, recorded by the harness at E24 M8 T6c stage 4b, its screen changing in the slot every 66 ms from 300 ms; outside the slot and the cursor the window and the map behind it exact against ours). Lifted with the battle client's clip played in the slot over the map"
 # epic   = "E24"
+
+# MCL-STUB-50, a comment for the same reason; its marker `// stub: MCL-STUB-50` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-50"
+# where  = "clients/crates/h3-view/src/shell/scenario/network.rs::Scenario::network_click"
+# reason = "Random Map in a network game (E24 M8 T7d, design-m8 section 8.47) shows the client's notice of the single screen's Random Map where the original's host opens the panel for everyone (its size, levels and eight choices in the setup block 1026; the guests' panel follows the relayed presses 1043, the wait at Begin GENRLTXT 731 on 1082): the server's setup holds no choices of a random map (design-m8 section 8.44's Left). Lifted with E14's generator in the shell and those choices on the wire"
+# epic   = "E24"
+
+# MCL-STUB-55, a comment for the same reason; its marker `// stub: MCL-STUB-55` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-55"
+# where  = "clients/crates/h3-map-view/src/reach.rs::Reach::of"
+# reason = "A click on a wandering monster's own tile from farther than one tile shows no path in play (the kit's find of 2026-12-22; so since E08 T20a2b's reach and E24 M5 T4a): the engine's reach ends on the tiles the monster guards (ADV-MON-006), so its own tile is reached from beside it alone; a click on a tile beside it walks and fights. The original's search goes on from a guarded tile onto its guard's (pathfinder_expand 0x4B2401; ported for the computer, h3_adventure search::expand): the arrows run to the monster, the guard fights on the tile before. Lifted when the reach's answer, or the view from its guarded tiles, gives that last step, which the walk's command leaves out"
+# epic   = "E24"
+
+# MCL-STUB-54, a comment for the same reason; its marker `// stub: MCL-STUB-54` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-54"
+# where  = "clients/crates/h3-client/src/network/begin.rs::Launch::transfer"
+# reason = "A guest's corner window at a network game's start (E24 M8 T7e, design-m8 section 8.48; network_game_receive 0x4CBD40's progress_step) shows 0 percent until its first view of the game (GameSnapshot) is there, then 100: the snapshot comes in one message whose size nothing tells before. The original's runs with the save's blocks. Needs the server to tell the snapshot's bytes (a field of GameJoined, a protocol version) and h3-battle-client's connection to count the bytes read (net::Connection, beside sent). The host's share counts the pieces the socket took (Connection::sent), so a small file is at 100 percent before the server has it: a true one needs the server's word on the pieces read, with the same protocol version"
 
 # MCL-STUB-70, a comment for the same reason; its marker `// stub: MCL-STUB-70` is in the code.
 # [[stub]]

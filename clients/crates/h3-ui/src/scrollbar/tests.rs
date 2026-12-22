@@ -367,3 +367,17 @@ fn a_bar_of_every_tick_a_treasury_holds_takes_its_value_a_press_and_a_move() {
     assert!((half - i32::MAX / 2).abs() < i32::MAX / 89, "{half}");
     assert_eq!(bar.moved([16, 8]), Some(0));
 }
+
+#[test]
+fn a_new_count_of_ticks_keeps_the_value_clamped() {
+    // `scrollbar_set_ticks` 0x5970B0 (E24 M8 T7c): the Multiplayer dialog's list each second.
+    let mut bar = duration(10);
+    bar.set_ticks(20);
+    assert_eq!((bar.ticks(), bar.value()), (20, 10));
+    bar.set_ticks(20);
+    assert_eq!(bar.value(), 10);
+    bar.set_ticks(4);
+    assert_eq!((bar.ticks(), bar.value()), (4, 3));
+    bar.set_ticks(-3);
+    assert_eq!((bar.ticks(), bar.value()), (1, 0));
+}

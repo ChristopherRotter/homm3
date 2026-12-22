@@ -157,6 +157,9 @@ pub struct Played {
     /// timed events and its towns' events, `crate::town::fired`), with its place among
     /// [`Played::turns`]; the game's first day's are [`Played::opening_fired`].
     pub fired: Vec<(usize, Vec<Fired>)>,
+    /// The days left to take a town the viewer was told at its turns' starts (E24 M8 T8b: its
+    /// `DaysLeft`), each with its place among [`Played::turns`].
+    pub left: Vec<(usize, u8)>,
     /// What the game's start fired for the viewer (E24 M7 T8b, `MCL-STUB-8` lifted: the record's
     /// `GameStartEvents`, protocol v143, told, not folded), read on the view before them
     /// (`town::fired::before_start`); none where the record tells none (a later view's record, a
@@ -751,6 +754,7 @@ pub fn played_drawn(
     let mut armied: Option<usize> = None;
     // What each of the viewer's turns' starts fired (E24 M7 T6c4), and the game's start (T8b).
     let mut fired = Vec::new();
+    let mut left = Vec::new();
     let mut opening_fired = Vec::new();
     // The gains' combination questions (E24 M6 T6h): SoD's (`hero_give_artifact` 0x4E30AB), a
     // record's file's.
@@ -1204,6 +1208,13 @@ pub fn played_drawn(
                     // What its start fired (E24 M7 T6c4, design-m7 §7.49).
                     let picks = loaded.live.as_ref().and_then(|l| l.picks);
                     let numbers = (rules, &loaded.creatures);
+                    for event in started.iter().flat_map(|(k, _)| &events[*k..]) {
+                        if let GameEvent::DaysLeft { player, days } = event
+                            && *player == viewer
+                        {
+                            left.push((turns.len() - 1, *days));
+                        }
+                    }
                     fired.extend(started.take().map(|(k, before)| {
                         let of = town::fired::of(&events[k..], &before, art, numbers, picks);
                         (turns.len() - 1, of)
@@ -1436,6 +1447,7 @@ pub fn played_drawn(
         names: super::hero_names(&observation),
         told,
         fired,
+        left,
         opening_fired,
         gains: gains.map(|g| g.found).unwrap_or_default(),
         casts,

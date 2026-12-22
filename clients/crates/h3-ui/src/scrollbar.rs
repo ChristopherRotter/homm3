@@ -182,6 +182,16 @@ impl Scrollbar {
         self.ticks = if ticks > 0 { ticks } else { 1 };
     }
 
+    /// A new count of `ticks` (`scrollbar_set_ticks` 0x5970B0: at least 1), the value kept, clamped
+    /// to them, the thumb with it; the same count does nothing (E24 M8 T7c: the Multiplayer
+    /// dialog's list, asked again each second).
+    pub fn set_ticks(&mut self, ticks: i32) {
+        if ticks != self.ticks {
+            self.ticks = ticks.max(1);
+            self.set_value(self.value);
+        }
+    }
+
     /// The value `value` clamped to the ticks (`set_value` 0x5961E0), the thumb with it. The value
     /// last reported becomes the one before (+0x38), as the original's: the next press, move or
     /// release reports the value even when it leaves it unchanged.

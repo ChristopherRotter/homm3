@@ -19,10 +19,10 @@ use h3_protocol::account::{KEY_BYTES, SIGNATURE_BYTES};
 use h3_protocol::codec::{self, DEFAULT_MAX_CLIENT_FRAME};
 use h3_protocol::connection::{Connection as Gate, Host as Welcome, Received, Signer};
 use h3_protocol::map::game::manifest;
-use h3_protocol::session::ConnId;
 use h3_protocol::session::game::{
     Clock, CommandBounds, GameEntry, GameOptions, GameSession, Spectators,
 };
+use h3_protocol::session::{ConnId, Outbound};
 use h3_protocol::wire::game::{
     Answer, ChestChoice, Computer, GameEvent, GameQuestion, MapIdentity,
 };
@@ -33,6 +33,7 @@ use super::*;
 
 mod auto;
 pub(crate) mod faults;
+mod leave;
 mod lost;
 mod setups;
 use crate::connect::{self, Done, Game, Options};
@@ -325,6 +326,15 @@ fn connection(stream: TcpStream, n: u64, shared: &Mutex<Shared>, (key, id): (&Ke
     }
 }
 
+/// A game's frames `out` sent to their connections.
+fn routed(shared: &Shared, out: Vec<Outbound>) {
+    for o in out {
+        if let Some((_, queue)) = shared.gates.get(&o.to.0) {
+            let _ = queue.send((o.frame, o.close));
+        }
+    }
+}
+
 /// Connection `n` closed.
 fn gone(shared: &Mutex<Shared>, n: u64) {
     let mut shared = lock(shared);
@@ -333,6 +343,9 @@ fn gone(shared: &Mutex<Shared>, n: u64) {
         && let Some(session) = shared.games.get_mut(&game)
     {
         session.disconnected(ConnId(n));
+        let mut told = Vec::new();
+        session.tell_presence(&mut told);
+        routed(&shared, told);
     }
     setups::gone(&mut shared, n);
 }
@@ -456,6 +469,7 @@ fn play(
     let mut sent = Vec::new();
     if let Some(session) = shared.games.get_mut(&game) {
         session.handle(ConnId(n), message, &mut sent);
+        session.tell_presence(&mut sent);
         let entries = session.drain_entries();
         if let Some((_, _, journal)) = shared.played.get_mut(&game) {
             journal.extend(entries);
@@ -676,6 +690,9 @@ fn options(address: &str, game: Game, player: u8, dir: &Path, days: u32) -> Opti
         record: None,
         quick_combat: None,
         window: None,
+        resign: None,
+        leave: None,
+        seats: dir.join(format!("seats-{player}.toml")),
     }
 }
 
@@ -1293,6 +1310,39 @@ fn uploaded_with(
     (online, blue, Loopback(shared))
 }
 
+/// The seats of three humans in a game of the map file `map` Red uploads (E24 M8 T8b), untimed,
+/// in Red's first turn: Red's told it, the other two's as they joined.
+pub(crate) fn uploaded_three(name: &str, map: &Path) -> (Online, [Remote; 2], Loopback) {
+    let (address, shared) = host();
+    lock(&shared).computer = true;
+    let pins = scratch(name).join("pins.txt");
+    let upload = Ask::Upload {
+        map: std::fs::read(map).unwrap(),
+        rules: RULES.to_owned(),
+    };
+    let dial = |ask: &Ask, player| {
+        let dial = Dial {
+            address: &address,
+            ask,
+            player,
+            computers: &[],
+            token: None,
+            name: "tester",
+            pins: &pins,
+        };
+        Remote::join(&dial, &mut Vec::new()).unwrap()
+    };
+    let red = dial(&upload, 0);
+    hosts(&shared, 1);
+    let others = [1, 2].map(|player| dial(&Ask::Join(1), player));
+    let mut online = red.seated();
+    while online.turn() != Some(PlayerId::new(0)) {
+        online.host().wait(SILENCE).unwrap();
+        online.listen().unwrap();
+    }
+    (online, others, Loopback(shared))
+}
+
 /// Red's seat of a game of the map file `map` Red uploads with Blue the computer's, in Red's first
 /// turn, and its host (E24 M8 T6b1: the server's computer attacking Red's waiting seat): the
 /// host's computer plays Blue's turns and decisions (`h3_game::computer::choose`, as the server's
@@ -1377,20 +1427,17 @@ impl Loopback {
     pub(crate) fn elapse(&self, game: u32, now: u64) {
         let mut shared = lock(&self.0);
         let mut sent = Vec::new();
-        let mut routed = Vec::new();
+        let mut out = Vec::new();
         if let Some(session) = shared.games.get_mut(&game) {
             session.elapse(now, &mut sent);
-            session.route(sent, &mut routed);
+            session.route(sent, &mut out);
+            session.tell_presence(&mut out);
             let entries: Vec<_> = session.drain_entries().collect();
             if let Some((_, _, journal)) = shared.played.get_mut(&game) {
                 journal.extend(entries);
             }
         }
-        for o in routed {
-            if let Some((_, queue)) = shared.gates.get(&o.to.0) {
-                let _ = queue.send((o.frame, o.close));
-            }
-        }
+        routed(&shared, out);
     }
 }
 
@@ -1795,17 +1842,26 @@ fn the_options_parse_one_game_and_a_player() {
         (parsed.quick_combat, parsed.window.is_some()),
         (Some(2), true)
     );
-    assert_eq!(
-        Options::parse(&args("ws://h:1 --game 1 --player 1"))
-            .unwrap()
-            .window,
-        None
-    );
+    let parsed = Options::parse(&args("ws://h:1 --game 1 --player 1")).unwrap();
+    assert_eq!(parsed.window, None);
+    // E24 M8 T8b: the seat's leaving, and its tokens' file, beside the pins by default.
+    assert_eq!((parsed.resign, parsed.leave), (None, None));
+    let pins = h3_battle_client::folder::file("pins.txt").unwrap();
+    assert_eq!(parsed.seats, pins.with_file_name("seats.toml"));
+    let line = "ws://h:1 --game 1 --player 1 --resign 3 --leave 4 --pins d/p.txt";
+    let parsed = Options::parse(&args(line)).unwrap();
+    assert_eq!((parsed.resign, parsed.leave), (Some(3), Some(4)));
+    assert_eq!(parsed.seats, PathBuf::from("d/seats.toml"));
+    let line = "ws://h:1 --game 1 --player 1 --seats s.toml";
+    let parsed = Options::parse(&args(line)).unwrap();
+    assert_eq!(parsed.seats, PathBuf::from("s.toml"));
     for bad in [
         "ws://h:1 --game 1 --player 1 --mute",
         "ws://h:1 --game 1 --player 1 --check 5",
         "ws://h:1 --game 1 --player 1 --window --days 8",
         "ws://h:1 --game 1 --player 1 --window --script s",
+        "ws://h:1 --game 1 --player 1 --window --resign 2",
+        "ws://h:1 --game 1 --player 1 --window --leave 2",
         "ws://h:1 --game 1 --player 1 --window --bugs none",
         "ws://h:1 --game 1 --player 1 --window --scale x",
     ] {
