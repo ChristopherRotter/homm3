@@ -257,11 +257,6 @@ impl<'a> Land<'a> {
         land
     }
 
-    /// The pace it is crossed at.
-    pub(super) const fn pace(&self) -> &'a Pace {
-        self.pace
-    }
-
     /// The column, row and level of cell `i`.
     fn at(&self, i: usize) -> [i32; 3] {
         let (w, h, _) = self.cells.size();

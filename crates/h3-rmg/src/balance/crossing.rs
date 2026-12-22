@@ -6,8 +6,9 @@
 use alloc::vec::Vec;
 
 use super::travel::{Heroes, Land, Pace};
-use super::{Prize, Travels, guards};
-use crate::generate::GeneratedMap;
+use super::{TravelFrame, Travels};
+use crate::cells::Cells;
+use crate::objects::Objects;
 
 /// What was there before a change, for [`Crossing::undo`].
 #[derive(Debug, Clone)]
@@ -40,20 +41,14 @@ pub struct Crossing<'a> {
 }
 
 impl<'a> Crossing<'a> {
-    /// `map` as it is, crossed at `pace`.
-    pub fn new(map: &'a GeneratedMap, pace: &'a Pace) -> Self {
-        let guards = guards(map);
-        let land = Land::new(&map.cells, &map.objects, &guards, pace);
-        let travels = Travels::over(&land, map);
-        let owner = |object: usize| {
-            let town = map.placed.towns.iter().find(|t| t.object == object)?;
-            let colour = usize::try_from(town.owner).ok()?;
-            travels.starts.iter().position(|s| s.colour == colour)
-        };
-        let owners = travels.sites.iter();
-        let owners = owners.map(|s| owner(s.object).filter(|_| s.prize == Prize::Town));
-        let guards = guards.into_iter().filter_map(|(object, strength)| {
-            let cell = land.entrance(&map.objects, object);
+    /// The map of `cells` and `objects` as it is, crossed at `pace`; what changes later is told
+    /// ([`Crossing::close`], [`Crossing::guard`]).
+    pub fn new(frame: &TravelFrame, cells: &'a Cells, objects: &Objects, pace: &'a Pace) -> Self {
+        let land = Land::new(cells, objects, &frame.guards, pace);
+        let travels = frame.travels(&land, objects);
+        let owners = travels.sites.iter().map(|s| frame.owner(s.object));
+        let guards = frame.guards.iter().filter_map(|&(object, strength)| {
+            let cell = land.entrance(objects, object);
             cell.map(|cell| (object, cell, pace.beaten(strength)))
         });
         Self {

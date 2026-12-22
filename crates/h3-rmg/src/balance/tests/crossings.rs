@@ -6,6 +6,11 @@ use alloc::vec::Vec;
 use super::floods::{Numbers, pace, world};
 use super::*;
 
+/// `map` under change.
+fn over<'a>(map: &'a GeneratedMap, pace: &'a Pace) -> Crossing<'a> {
+    Crossing::new(&TravelFrame::new(map, pace), &map.cells, &map.objects, pace)
+}
+
 /// The changed map as its maker would have it.
 fn close(map: &mut GeneratedMap, cell: usize, closed: bool) {
     let [w, h, _] = <[i32; 3]>::from(map.cells.size());
@@ -50,7 +55,7 @@ fn travels_kept_up_to_date_are_travels_made_anew() {
         let pace = pace(&mut rng);
         let mut now = first.clone();
         let mut kept = first.clone();
-        let mut crossing = Crossing::new(&first, &pace);
+        let mut crossing = over(&first, &pace);
         assert_eq!(crossing.travels(), &Travels::new(&first, &pace));
         let count = first.cells.cells().len();
         let (side, _, _) = first.cells.size();
@@ -106,12 +111,29 @@ fn travels_kept_up_to_date_are_travels_made_anew() {
     );
 }
 
+/// A frame with some of the guards floods the map as if the others were beaten at once.
+#[test]
+fn a_frame_keeps_the_guards_asked_for() {
+    let mut rng = Numbers(4);
+    let mut other = 0;
+    for _ in 0..20 {
+        let (map, pace) = (map(&mut rng), Pace::default());
+        let mut now = map.clone();
+        now.connected.monsters.retain(|m| m.object % 2 == 0);
+        let frame = TravelFrame::new(&map, &pace).guarded_by(|object| object % 2 == 0);
+        let travels = frame.flood(&map.cells, &map.objects, &pace);
+        assert_eq!(travels, Travels::new(&now, &pace));
+        other += u32::from(travels != Travels::new(&map, &pace));
+    }
+    assert!(other > 5, "{other}");
+}
+
 /// A guard no map has is nobody's.
 #[test]
 fn an_object_that_guards_nothing_changes_nothing() {
     let map = map(&mut Numbers(1));
     let pace = Pace::default();
-    let mut crossing = Crossing::new(&map, &pace);
+    let mut crossing = over(&map, &pace);
     crossing.guard(usize::MAX, 0);
     assert!(!crossing.refresh());
     assert_eq!(crossing.travels(), &Travels::new(&map, &pace));
@@ -134,7 +156,7 @@ fn a_change_by_a_door_is_flooded_anew() {
         let town = world.put((98, 7), [0, 0, 0]);
         let mut now = finished(world, vec![(town, 0)], Vec::new(), Vec::new(), Vec::new());
         let (first, pace) = (now.clone(), Pace::default());
-        let mut crossing = Crossing::new(&first, &pace);
+        let mut crossing = over(&first, &pace);
         crossing.close(cell, closed);
         close(&mut now, cell, closed);
         let _ = crossing.refresh();

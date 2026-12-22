@@ -17,12 +17,14 @@ use crate::part::GeneratorKind;
 use crate::settings::COLOURS;
 
 mod crossing;
+mod frame;
 mod queue;
 mod travel;
 mod ways;
 
 pub use crossing::Crossing;
-use travel::{Land, WEEK};
+pub use frame::TravelFrame;
+use travel::WEEK;
 pub use travel::{NEVER, Pace};
 
 /// The worth of one, so that shares of it stay whole numbers.
@@ -231,48 +233,7 @@ impl Travels {
     /// Floods `map` from every start at `pace`.
     // rule: RMG-AIM-020
     pub fn new(map: &GeneratedMap, pace: &Pace) -> Self {
-        let land = Land::new(&map.cells, &map.objects, &guards(map), pace);
-        Self::over(&land, map)
-    }
-
-    /// Floods `land`, which is `map`'s, from every start.
-    fn over(land: &Land<'_>, map: &GeneratedMap) -> Self {
-        let objects = &map.objects;
-        let starts = starts(map, land.pace());
-        let times: Vec<Vec<u32>> = starts.iter().map(|s| land.flood(s.cell, s.home)).collect();
-        let class = |object: usize| objects.placed().get(object).map_or(0, |o| o.subclass);
-        let site = |(object, prize, owner): (usize, Prize, Option<usize>)| {
-            let cell = land.entrance(objects, object)?;
-            let time = |(s, times): (&Start, &Vec<u32>)| {
-                if owner == Some(s.colour) {
-                    0
-                } else {
-                    land.visited(times, cell, s.home)
-                }
-            };
-            Some(Site {
-                object,
-                prize,
-                cell,
-                times: starts.iter().zip(&times).map(time).collect(),
-            })
-        };
-        let mines = map.mined.mines.iter();
-        let mines = mines.map(|&m| (m, Prize::Mine(class(m)), None));
-        let treasures = map.treasured.treasures.iter().map(|t| {
-            let value = worth(map, &t.content, t.generator, class(t.object));
-            (t.object, Prize::Treasure(value), None)
-        });
-        let towns = map.placed.towns.iter();
-        let towns = towns.map(|t| (t.object, Prize::Town, usize::try_from(t.owner).ok()));
-        let sites = mines.chain(treasures).chain(towns);
-        let sites = sites.filter_map(site).collect();
-        Self {
-            players: usize::from(map.settings.players) + usize::from(map.settings.computers),
-            starts,
-            times,
-            sites,
-        }
+        TravelFrame::new(map, pace).flood(&map.cells, &map.objects, pace)
     }
 
     /// The time the first of `start`'s enemies stands at its town; [`NEVER`] when none can.
