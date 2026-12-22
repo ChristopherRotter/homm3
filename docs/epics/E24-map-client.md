@@ -669,8 +669,9 @@ questions, 14 stubs.
     say) closes the book or the target's dialog with nothing shown, free of charge (§6.29, §6.50).
 14. **Visions** costs its points and shows its box, but nothing uses its level yet: a monster's box and
     a hero's quick view come with the adventure screen's next work (§6.29).
-15. **After the cast:** Scuttle Boat's pointer stays until the mouse reaches another tile (the
-    original's, recorded); every other cast gives the map's pointer back. After a jump that leaves
+15. **After the cast:** Scuttle Boat's pointer gives way to the map's once the boat is sunk, as every
+    other cast's (the original leaves it until the mouse reaches another tile: a slip, fixed in play
+    by the user's word, MCL-Q290). After a jump that leaves
     hardly any movement, whether the hero "may still move" is what the path search reaches, not the
     original's cheapest step (§6.27, §6.51).
 

@@ -25,6 +25,7 @@ use h3_map_view::live::{
     Status, TOWN_CLASS, Turn,
 };
 use h3_map_view::objects::{self, DrawLists};
+use h3_map_view::popup;
 use h3_map_view::scene::{self, Draw, ViewAt};
 use h3_map_view::tables::{PATH_FRAMES, Tables};
 use h3_map_view::timeline::Rules;
@@ -971,6 +972,16 @@ pub fn apply_live(
             failed(
                 "`[[cast]]` is not at, spell (0 to 69), spent (-1 none), mana and boats = [[from \
                  x, y, level, to x, y, level, type, facing], ...] (from -1, -1, -1 for one made)",
+            )
+        })?;
+    }
+    if let Some(value) = table.get("popup") {
+        // The popups its right presses on the map showed (E24 M6 T9, design-m6 §6.58).
+        live.popups = popup::Told::read_all(value).ok_or_else(|| {
+            failed(
+                "`[[popup]]` is not at, cell = [column, row] and monster = [creature, count] (under Visions answer = \
+                 [kind, price]) or hero = { its window }, portrait, mana, level (1 or 2) and \
+                 owner",
             )
         })?;
     }

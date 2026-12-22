@@ -213,6 +213,9 @@ pub struct Hosted {
     /// it): the key V asks it ([`crate::timeline::Loop::world_asked`]); not taken, the key does
     /// nothing, as before.
     pub worlds: bool,
+    /// Whether it lays out the popups a right press on the map shows (E24 M6 T9, design-m6 §6.58):
+    /// asked by the press ([`crate::timeline::Loop::popup_asked`]); not taken, it shows nothing.
+    pub popups: bool,
     /// The input on every turn not the viewer's (E24 M8 T5b2c1, design-m8 §8.22, §8.24): a
     /// server's view, whose other players' turns (a computer's too: the server plays them all)
     /// take the map's own input as the original's network game takes it on the machines that do

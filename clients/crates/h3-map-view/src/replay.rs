@@ -33,6 +33,7 @@ use h3_ui::message::MessageBox;
 use h3_ui::town_gate::Open as TownGate;
 
 use crate::live::{Buttons, Cast, Stack};
+use crate::popup::{Popup, PopupAsked};
 use crate::reach::{
     AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked, LevelAsked,
     Reach, RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
@@ -568,6 +569,19 @@ impl Replay {
         if let Some(at) = at {
             self.again_from(at.max(1));
         }
+    }
+
+    /// The popup asked of the host as far as the loop ran (E24 M6 T9, [`Loop::popup_asked`]).
+    #[must_use]
+    pub const fn popup_asked(&self) -> Option<PopupAsked> {
+        self.l.popup_asked()
+    }
+
+    /// The popup asked given by the host (E24 M6 T9, [`Loop::give_popup`]), the loop run again from
+    /// the millisecond it shows from.
+    pub fn give_popup(&mut self, popup: &Popup) {
+        self.each(|l| l.give_popup(popup.clone()));
+        self.again_from(popup.at.max(1));
     }
 
     /// Whether the dialog over the map takes Enter and Escape as far as the loop ran (E24 M6 T6b,

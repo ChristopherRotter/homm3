@@ -5567,6 +5567,37 @@ id = "map.hint.monster"
 args = { size = "text", creature = "text" }
 original = [{ at = "EXE:0x660344", printf = ["size", "creature"] }]
 
+# A wandering monster's popup under the selected hero's Visions (E24 M6 T9;
+# docs/epics/E24-design-m6.md §6.58, `monster_quick_view_create` 0x52F8C0): its number and its
+# creature's name (the executable's "%d %s"), from 1000 in thousands ("%dk %s"), then its answer to
+# the hero: it would flee, fight, join, or join for its price in gold.
+[[key]]
+id = "map.popup.count"
+args = { number = "number", creature = "text" }
+original = [{ at = "EXE:0x6778A4", printf = ["number", "creature"] }]
+
+[[key]]
+id = "map.popup.thousands"
+args = { thousands = "number", creature = "text" }
+original = [{ at = "EXE:0x6823B0", printf = ["thousands", "creature"] }]
+
+[[key]]
+id = "map.popup.flee"
+original = [{ at = "GENRLTXT:246" }]
+
+[[key]]
+id = "map.popup.fight"
+original = [{ at = "GENRLTXT:247" }]
+
+[[key]]
+id = "map.popup.join"
+original = [{ at = "GENRLTXT:244" }]
+
+[[key]]
+id = "map.popup.join-for"
+args = { price = "number" }
+original = [{ at = "GENRLTXT:245", printf = ["price"] }]
+
 # What a map object's hint adds on its entrance (E24 M3 T6a2a; docs/epics/E24-design.md §4.11):
 # its bonus, once the viewing player knows its kind, then its mark, each by the executable's " %s"
 # (0x66034C); the bonus XtraInfo.txt's record per class (`xtra_info` 0x69127C as `xtrainfo_load`

@@ -88,6 +88,8 @@ mod panels;
 mod played;
 pub mod visits;
 
+pub(crate) use changes::word as first_count_of;
+
 pub use after::{others_changed, town_after};
 pub use creatures::{Creatures, NONE};
 pub use dwellings::class_of as dwelling_class;

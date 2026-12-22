@@ -96,6 +96,9 @@ pub struct Live {
     /// *provisional*: a comparison's `[[cast]]` tables, what the original's memory showed of each;
     /// the engine's from Part B).
     pub casts: Vec<Cast>,
+    /// The popups a recording's right presses on the map show, in order (E24 M6 T9, design-m6
+    /// §6.58: a comparison's `[[popup]]` tables; play's the host's).
+    pub popups: Vec<crate::popup::Told>,
     /// A hot seat's hand-overs a recording reaches, in order (E24 M5 T5, design §5.31,
     /// *provisional*: a comparison's `[[seat]]` tables): each new human's view as its start shows
     /// it.
@@ -1739,6 +1742,7 @@ impl Live {
             turns: Vec::new(),
             level_ups: Vec::new(),
             casts: Vec::new(),
+            popups: Vec::new(),
             computer: false,
             waiting: false,
             started: false,

@@ -275,6 +275,7 @@ fn live_part(text: &str) -> Live {
         started: false,
         level_ups: Vec::new(),
         casts: Cast::read_all(&table["cast"]).unwrap(),
+        popups: Vec::new(),
         seats: Vec::new(),
         covered: None,
         chat: Vec::new(),

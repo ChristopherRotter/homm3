@@ -1205,6 +1205,7 @@ fn quick() -> hero::Quick {
         name: "hero 4".into(),
         mana: 3,
         owner: 0,
+        level: 2,
     }
 }
 

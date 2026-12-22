@@ -25,6 +25,7 @@ fn texts() -> Catalogue {
     let json = concat!(
         r#"{ "map.status.number": "{{number}}", "map.status.thousands": "{{thousands}}k", "#,
         r#""map.status.date": "{{word}} {{number}}", "map.status.side": "{{word}}:", "#,
+        r#""map.army.0": "Few", "map.army.3": "Lots", "map.army.8": "Legion", "#,
         r#""word": { "day": "Day", "week": "Week", "allies": "Allies", "enemies": "Enemies" }, "#,
         r#""hero": { "48": "Fiona" }, "town-name": { "37": "Arcton" } }"#,
     );
@@ -62,6 +63,7 @@ fn live(kingdom: Kingdom) -> Live {
         started: false,
         level_ups: Vec::new(),
         casts: Vec::new(),
+        popups: Vec::new(),
         seats: Vec::new(),
         covered: None,
         chat: Vec::new(),
@@ -230,6 +232,36 @@ fn a_hero_s_window() {
 }
 
 #[test]
+fn a_heros_quick_view_at_level_one_tells_words_alone() {
+    // E24 M6 T9 (design-m6 §6.58: `hero_displayed_army` 0x52EAD0 below level 2): the portrait and
+    // the name, its stacks with their counts' words, no skills, spell points, morale and luck.
+    let shown = hero_quick_view(
+        &art(),
+        &fiona(),
+        ("HPL048Hr.PCX", 115, "Fiona".into()),
+        (3, 1),
+        &texts(),
+    );
+    assert_eq!(
+        texts_of(&shown),
+        [
+            (2002, "Fiona"),
+            (2021, "Lots"),
+            (2022, "Legion"),
+            (2023, "Legion"),
+            (2024, "Legion"),
+            (2025, "Few"),
+        ]
+    );
+    let facts = [2003, 2004, 2005, 2006, 2008, 2009, 2010];
+    assert_eq!(
+        hidden(&shown),
+        [&facts[..], &[2016, 2017, 2026, 2027]].concat()
+    );
+    assert_eq!(shown.players[&id::PICTURE], 3);
+}
+
+#[test]
 fn a_hero_s_quick_view() {
     // E24 M6 T3b2b2 (design-m6 §6.9: `hero_displayed_army` 0x52EAD0 at level 2): the window's
     // parts, its army packed from the first place, its background in the owner's colours.
@@ -238,7 +270,7 @@ fn a_hero_s_quick_view() {
         &art(),
         &fiona(),
         ("HPL048Hr.PCX", 115, "Fiona".into()),
-        3,
+        (3, QUICK_WHOLE),
         &texts(),
     );
     assert_eq!(shown.players[&id::PICTURE], 3);

@@ -71,8 +71,8 @@ use h3_map_view::engine::{self, GameRecord, Leveled, Live};
 use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, BookSpell, Decision, GameAnswer, GameCommand, GameEvent,
-    GameObservation, GameQuery, GameReject, HeroFacts, Moves, Pos as WirePos, Rumour, ThievesGuild,
-    TownCommand, TownOffer, TownScreen,
+    GameObservation, GameQuery, GameReject, HeroFacts, MonsterGlance, Moves, Pos as WirePos,
+    Rumour, ThievesGuild, TownCommand, TownOffer, TownScreen,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -1492,6 +1492,15 @@ where
             }) => Err(Refusal::Cast(reject)),
             Some(GameAnswer::CastTargets { targets, .. }) => Ok(targets),
             other => Err(Refusal::Other(format!("no targets answered: {other:?}"))),
+        }))
+    }
+
+    fn glance(&mut self, hero: u16, at: WirePos) -> Result<Option<Option<MonsterGlance>>, String> {
+        // E24 M6 T9: a look, whatever holds the turn; asked without waiting as the book.
+        let asked = self.hot.ask(self.player, GameQuery::Monster { hero, at })?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::Monster { glance, .. }) => glance,
+            _ => None,
         }))
     }
 

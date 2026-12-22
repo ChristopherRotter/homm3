@@ -42,6 +42,7 @@ use h3_map_view::live::{
 use h3_map_view::minimap::Shown;
 use h3_map_view::notice::Notice;
 use h3_map_view::objects::{self, DrawLists, Shapes};
+use h3_map_view::popup::{self, Popup};
 use h3_map_view::scene::{self, Scene, TileIndex, ViewAt};
 use h3_map_view::sequence::{self, DEFAULT_HERO_SPEED, DEFAULT_SCROLL_SPEED, Sequence};
 use h3_map_view::situation::Situation;
@@ -546,6 +547,7 @@ pub fn for_sequence<'a>(
             painter.live.casts.clone()
         },
         cast_boxes: painter.cast_boxes()?,
+        popups: painter.popups(),
         cast_gates: painter.cast_gates()?,
         opening: Vec::new(),
         // The boats and the water (E24 M4 T2d2): the live part's, the map's.
@@ -1430,6 +1432,7 @@ fn played_start<'a>(
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::of(&painter.live),
@@ -1528,6 +1531,7 @@ pub fn for_situation<'a>(
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        popups: Vec::new(),
         cast_gates: Vec::new(),
         opening: Vec::new(),
         boats: Boats::of(&painter.live),
@@ -3435,6 +3439,49 @@ impl<'a> Painter<'a> {
                     .and_then(h3_map_view::casts::CastBox::of_record)
                     .map(|shown| self.plain(&shown.text(&self.assets.tables.texts, &hero)))
                     .transpose()
+            })
+            .collect()
+    }
+
+    /// The live part's popups laid out (E24 M6 T9, design-m6 §6.58): each `[[popup]]` table's
+    /// monster's box or hero's quick view, where its press's tile puts it.
+    fn popups(&self) -> Vec<Popup> {
+        let assets = self.assets;
+        let (layout, texts) = (&assets.layout, &assets.tables.texts);
+        let art = &assets.tables.map.status;
+        let lay = |told: &popup::Told| {
+            let laid = match &told.facts {
+                popup::Facts::Monster(creature, count, glance) => popup::monster(
+                    (&layout.monster_quick_view, &layout.message),
+                    texts,
+                    (*creature, *count),
+                    glance.as_ref(),
+                    told.cell,
+                ),
+                popup::Facts::Hero(hero) => {
+                    let portrait = art.portraits.get(usize::from(hero.portrait))?;
+                    let name = match self.art.hero_names.get(&hero.status.hero) {
+                        Some(own) if hero.status.own_name => own.clone(),
+                        _ => texts.text(&status::hero_key(hero.status.hero), &Args::new()),
+                    };
+                    let shown = status::hero_quick_view(
+                        art,
+                        &hero.status,
+                        (portrait.as_str(), hero.mana, name),
+                        (hero.owner, hero.level),
+                        texts,
+                    );
+                    popup::hero(&layout.hero_quick_view, shown, told.cell)
+                }
+            };
+            Some(Arc::new(laid))
+        };
+        let popups = self.live.popups.iter();
+        popups
+            .map(|told| Popup {
+                asked: told.at,
+                at: told.at,
+                laid: lay(told),
             })
             .collect()
     }

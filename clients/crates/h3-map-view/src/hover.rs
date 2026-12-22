@@ -574,6 +574,29 @@ pub const SIZES: [u32; 8] = [5, 10, 20, 50, 100, 250, 500, 1000];
 /// The last creature whose name a monster's hint shows (0x40C350).
 pub const LAST_CREATURE: u32 = 150;
 
+/// A count's size word (`creature_quantity_word` 0x44ADE0).
+pub(crate) fn size_word(texts: &Catalogue, count: u32) -> String {
+    let size = SIZES.iter().take_while(|&&s| count >= s).count();
+    texts.text(&alloc::format!("map.army.{size}"), &Args::new())
+}
+
+/// A monster's size word and creature, the plural whatever the count (MCL-Q200): its hint and its
+/// popup without Visions ([`crate::popup`]).
+pub(crate) fn monster_text(texts: &Catalogue, creature: u32, count: u32) -> String {
+    let creature = if creature <= LAST_CREATURE {
+        let args = Args::new().count(2);
+        texts
+            .known(&alloc::format!("creature.{creature}"), &args)
+            .unwrap_or_default()
+    } else {
+        String::new()
+    };
+    let args = Args::new()
+        .text("size", &size_word(texts, count))
+        .text("creature", &creature);
+    texts.text("map.hint.monster", &args)
+}
+
 impl Hint {
     /// The hint's text by `texts`, a hero's own names `names` (the map's, by type).
     #[must_use]
@@ -609,21 +632,7 @@ impl Hint {
             }
             Self::Object(class) if class < CLASSES => plain(&alloc::format!("object.{class}")),
             Self::Object(_) => String::new(),
-            Self::Monster { creature, count } => {
-                let size = SIZES.iter().take_while(|&&s| count >= s).count();
-                let creature = if creature <= LAST_CREATURE {
-                    let args = Args::new().count(2);
-                    texts
-                        .known(&alloc::format!("creature.{creature}"), &args)
-                        .unwrap_or_default()
-                } else {
-                    String::new()
-                };
-                let args = Args::new()
-                    .text("size", &plain(&alloc::format!("map.army.{size}")))
-                    .text("creature", &creature);
-                texts.text("map.hint.monster", &args)
-            }
+            Self::Monster { creature, count } => monster_text(texts, creature, count),
             Self::Visits {
                 class,
                 bonus,

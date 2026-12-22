@@ -351,7 +351,7 @@ fn member(sources: &Sources<'_>, creature: u16) -> Member {
 /// The singular of the creature of original number `number`: the client's name of a stack whose
 /// count, shown beside it, is one (MCL-Q200, the user: the singular only where the number is
 /// known; everywhere else [`plural`]).
-fn singular(catalogue: &Catalogue, number: u16) -> String {
+pub(crate) fn singular(catalogue: &Catalogue, number: u16) -> String {
     catalogue.text(&format!("creature.{number}"), &Args::new().count(1))
 }
 

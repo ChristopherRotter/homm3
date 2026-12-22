@@ -67,6 +67,7 @@ mod meeting_play;
 mod page_turn;
 mod paint;
 pub mod play;
+pub mod popup_play;
 pub mod records;
 pub mod recruit;
 mod recruit_play;

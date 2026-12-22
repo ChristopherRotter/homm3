@@ -89,6 +89,7 @@ pub mod objects;
 pub mod page_turn;
 pub mod panels;
 pub mod picks;
+pub mod popup;
 pub mod reach;
 pub mod record;
 pub mod recruit;

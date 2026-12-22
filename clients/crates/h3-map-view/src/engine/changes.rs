@@ -264,7 +264,7 @@ pub(super) fn object_told(
 }
 
 /// A monster's word as the mouse-over reads it: the first count of its size word.
-pub(super) fn word(count_word: u8) -> u32 {
+pub(crate) fn word(count_word: u8) -> u32 {
     u32::try_from(super::hover::first_count(count_word)).unwrap_or(u32::MAX)
 }
 

@@ -59,6 +59,7 @@ use h3_map_view::finds::HeroShown;
 use h3_map_view::keys::{Command, Context, Keys, Playback, refuse_shift};
 use h3_map_view::live::{Stack, Status};
 use h3_map_view::notice::{self, Notice};
+use h3_map_view::popup::Popup;
 use h3_map_view::reach::{Closing, Fought, Hosted, LevelAsked, Pick, Reach, TownAsked, TownOpened};
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sequence::Sequences;
@@ -70,9 +71,9 @@ use h3_map_view::timeline::{
 use h3_map_view::town::played;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, BookSpell, CastReject, ChestChoice, ChoiceKind,
-    Consent, Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, Moves,
-    Pos as WirePos, Rumour, SchoolChoice, SkillOffer, ThievesGuild, TownCommand, TownOffer,
-    TownScreen,
+    Consent, Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget,
+    MonsterGlance, Moves, Pos as WirePos, Rumour, SchoolChoice, SkillOffer, ThievesGuild,
+    TownCommand, TownOffer, TownScreen,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -98,6 +99,7 @@ use crate::meeting_play;
 use crate::page_turn::{self, PageTurns};
 use crate::paint::{self, Assets, Painter, Setup, Widened};
 use crate::play::End;
+use crate::popup_play;
 use crate::recruit_play;
 use crate::tavern_play;
 use crate::thieves_play;
@@ -665,6 +667,21 @@ pub(crate) trait Session {
     /// The session's.
     fn cast_targets(&mut self, _hero: u16, _spell: u16) -> Result<Option<Targets>, String> {
         Ok(Some(Err(Refusal::Other("no cast is played here".into()))))
+    }
+    /// What the Visions of the viewer's hero `hero` tell of the monster at `at` now
+    /// (`GameQuery::Monster`, protocol v144, ADV-INF-006; E24 M6 T9, design-m6 §6.58: its popup's):
+    /// none where the engine tells nothing, and without a host (each source but play's). Asked
+    /// without waiting, as [`Session::book`]: none outside while its answer has not come; a look,
+    /// so on any player's turn.
+    ///
+    /// # Errors
+    /// The session's.
+    fn glance(
+        &mut self,
+        _hero: u16,
+        _at: WirePos,
+    ) -> Result<Option<Option<MonsterGlance>>, String> {
+        Ok(Some(None))
     }
     /// The tavern's rumour as the viewer is told it now (`GameQuery::Rumour`, protocol v149,
     /// GAM-RUM-005; E24 M6 T6c2a, design-m6 §6.35: asked as a map Tavern's dialog opens): none
@@ -2339,6 +2356,7 @@ pub(crate) fn reported(
             books: army_sources.is_some(),
             // V's plain view of the world hosted (E24 M6 T9, `crate::world_play`).
             worlds: true,
+            popups: army_sources.is_some(),
             // A Den of Thieves' window hosted (E24 M7 T6b4, `crate::thieves_play`; `MCL-STUB-7`
             // narrowed).
             thieves: town_tables.is_some() && army_sources.is_some(),
@@ -4314,6 +4332,42 @@ pub(crate) fn reported(
                 }
             }
             continue;
+        }
+        // A right press's popup asked (E24 M6 T9, design-m6 §6.58, `crate::popup_play`): laid out
+        // from the engine's view, shown from now on while the button is held; a server's answer
+        // still to come, asked again at the next pass.
+        if let Some(s) = session.as_deref_mut()
+            && let Some(asked) = replay.popup_asked()
+            && asked.at <= clock.ms(win.ticks_ns())
+            && let Some((battle_tables, manifest)) = &army_sources
+        {
+            let fixed = popup_play::Fixed {
+                layout: &layout,
+                tables: battle_tables,
+                art: &tables.map,
+                catalogue: &tables.texts,
+                manifest,
+            };
+            if let Some(laid) = popup_play::lay(&mut *s, fixed, &asked)? {
+                lines.push(format!(
+                    "{} ms: the popup of {:?} at the cell {:?} {}",
+                    asked.at,
+                    asked.of,
+                    asked.cell,
+                    match &laid {
+                        Ok(_) => "shown".to_owned(),
+                        Err(why) => format!("not shown: {why}"),
+                    }
+                ));
+                let popup = Popup {
+                    asked: asked.at,
+                    at: clock.ms(win.ticks_ns()).max(asked.at),
+                    laid: laid.ok().map(Arc::new),
+                };
+                start.popups.push(popup.clone());
+                replay.give_popup(&popup);
+                continue;
+            }
         }
         // Play's cast at a target chosen (E24 M6 T5f2, design-m6 §6.30, `crate::cast_play`): the
         // dialog's click on a tile it takes or Town Portal's list's OK cast through the session,

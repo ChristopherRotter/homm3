@@ -2322,6 +2322,125 @@ inputs = [
     { at = 300, keydown = "Escape" }, { at = 360, keyup = "Escape" },
 ]
 
+# The casts with the sound on (E24 M6 T9; design-m6 §6.58): the map held until the spell's sound
+# ends (`wait_for_sample` 0x59A4C0), on the virtual clock as the hot seat's sound runs.
+
+[[sequence]]
+id = "cast-fly-sound"
+situation = "seq-cast-fly"
+ms = 2200
+hero_speed = 2
+sound = true
+seed = 7
+why = "Fly with the sound on: the map held until flyspell.wav ends (wait_for_sample), the pointer drawn where it goes, a click made meanwhile handled at its end"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 700, pointer = [280, 280] }, { at = 900, click = [280, 280] },
+]
+
+[[sequence]]
+id = "cast-visions-sound"
+situation = "seq-cast-visions"
+ms = 2200
+hero_speed = 2
+sound = true
+seed = 7
+why = "Visions with the sound on: the box's OK 260 ms after the cast, the cost spent, then the wait for visions.wav's end"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+    { at = 900, pointer = [280, 280] },
+]
+
+[[sequence]]
+id = "cast-portal-sound"
+situation = "seq-cast-portal-lands"
+ms = 3000
+hero_speed = 2
+sound = true
+seed = 7
+why = "Town Portal's landing with the sound on: after the dissolve the wait for telptout.wav's end, then the minimap, the points, the cost and the cursor of the tile under the mouse"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 1000, pointer = [280, 280] },
+]
+
+[[sequence]]
+id = "cast-scuttle-sound"
+situation = "seq-cast-scuttle"
+ms = 2600
+hero_speed = 2
+sound = true
+seed = 1
+why = "Scuttle Boat with the sound on: after the dissolve the wait for scutboat.wav's end, then the cost"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 400, pointer = [532, 308] }, { at = 500, pointer = [500, 244] },
+    { at = 600, click = [500, 244] },
+    { at = 1200, pointer = [300, 300] },
+]
+
+[[sequence]]
+id = "cast-boat-sound"
+situation = "seq-cast-boat"
+ms = 2400
+hero_speed = 2
+sound = true
+seed = 7
+why = "Summon Boat with the sound on: after the arrival's dissolve the view's step, then the wait for summboat.wav's end, then the cost"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+]
+
+# A right press on the map (E24 M6 T9; design-m6 §6.58): the popup of the monster or the hero under
+# the mouse, held until the right button's release or a left press (`popup_run_held` 0x602A40).
+
+[[sequence]]
+id = "popup-map"
+situation = "seq-popup"
+ms = 3400
+hero_speed = 2
+seed = 7
+why = "a monster's popup without Visions (the size word and the plural for one creature too), held under the mouse's move; one ended by a left press; Blue's hero at level 1, an own hero under Disguise, the selected hero at the view's middle"
+inputs = [
+    { at = 200, pointer = [112, 112] }, { at = 300, rpress = [112, 112] },
+    { at = 500, pointer = [300, 420] }, { at = 700, rrelease = [300, 420] },
+    { at = 900, pointer = [496, 432] }, { at = 1000, rpress = [496, 432] },
+    { at = 1200, press = [496, 432] }, { at = 1260, release = [496, 432] },
+    { at = 1400, rrelease = [496, 432] },
+    { at = 1600, pointer = [208, 176] }, { at = 1700, rpress = [208, 176] },
+    { at = 1900, rrelease = [208, 176] },
+    { at = 2100, pointer = [400, 208] }, { at = 2200, rpress = [400, 208] },
+    { at = 2400, rrelease = [400, 208] },
+    { at = 2600, pointer = [304, 272] }, { at = 2700, rpress = [304, 272] },
+    { at = 2900, rrelease = [304, 272] },
+]
+
+[[sequence]]
+id = "popup-visions"
+situation = "seq-popup-visions"
+ms = 3400
+hero_speed = 2
+seed = 7
+why = "the popups under Advanced Visions: one creature by its number in the singular that would join, five for gold, 1200 in thousands that would fight, 30 that would flee, Blue's hero with its numbers"
+inputs = [
+    { at = 200, pointer = [112, 112] }, { at = 300, rpress = [112, 112] },
+    { at = 500, rrelease = [112, 112] },
+    { at = 700, pointer = [432, 112] }, { at = 800, rpress = [432, 112] },
+    { at = 1000, rrelease = [432, 112] },
+    { at = 1300, pointer = [496, 432] }, { at = 1400, rpress = [496, 432] },
+    { at = 1600, rrelease = [496, 432] },
+    { at = 1900, pointer = [112, 432] }, { at = 2000, rpress = [112, 432] },
+    { at = 2200, rrelease = [112, 432] },
+    { at = 2500, pointer = [208, 176] }, { at = 2600, rpress = [208, 176] },
+    { at = 2800, rrelease = [208, 176] },
+]
+
 # The scripted games (E24 M4 T4a1, design §5.12; played from their engine records since T4a2, §5.13):
 # sequences on situations the engine imports, with their explored tiles the new game's (`explored =
 # "start"`) and their heroes' armies in the map, so that the original's new game and the engine's

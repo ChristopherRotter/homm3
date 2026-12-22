@@ -313,7 +313,7 @@ MASKS = {name: [tuple(r) for r in rects]
 OWN_TOWN_NAMES = set()
 # What `lists` writes into a situation's hero's record (E24 M3 T4a, T5b1).
 HERO_WRITES = {"points", "mana", "skills", "morale", "luck", "army", "diplomacy", "secondary",
-               "tight", "doors"}
+               "tight", "doors", "disguise", "visions"}
 # Diplomacy's index among the secondary skills (SSTRAITS.TXT's fifth: `h3mem.DIPLOMACY`'s byte).
 DIPLOMACY_SKILL = 4
 # The status window's kinds the viewer draws (E24 M3 T5b1: a hero's and a town's, design §4.8;
@@ -665,6 +665,11 @@ def lists(game, mem, sit):
             if "doors" in hero:
                 mem.write_bytes(mem.hero_record(index) + h3mem.DOORS_CAST,
                                 struct.pack("<b", hero["doors"]))
+            # The day's Disguise's and Visions' levels (E24 M6 T9, design-m6 §6.58): what its
+            # popup shows and what its selected hero's right press tells; nothing draws them.
+            for key, at in (("disguise", h3mem.DISGUISE_LEVEL), ("visions", h3mem.VISIONS_LEVEL)):
+                if key in hero:
+                    mem.write_bytes(mem.hero_record(index) + at, struct.pack("<i", hero[key]))
     for town in sit.get("towns", []):
         if town.get("built"):
             mem.write_town_built(town_index(mem, town["at"]))
@@ -1153,13 +1158,22 @@ def look_over_view(game, mem, sit, points):
         if cost is not None:
             reach[tile] = cost
     mem.reach = reach
-    game.move(690, 212)
-    game.move(*h3adv.PARK)
+    # A busy machine can lose the second move under the frozen clock (E24 M6 T9: the button's hint
+    # stayed): both given again.
+    for left in (2, 1, 0):
+        game.move(690, 212)
+        game.move(*h3adv.PARK)
+        try:
+            h3adv.wait_for(lambda: status_bar_text(mem) == before,
+                           lambda: "the status bar's hint as before the look "
+                                   f"({status_bar_text(mem)!r})", 5)
+            break
+        except TimeoutError:
+            if not left:
+                raise
     manager = mem.u32(h3mem.ADVENTURE_MANAGER_POINTER)
     mem.write_u32(manager + 0xEC, 0xFFFFFFFF)
     mem.write_u32(manager + 0xF0, 0xFFFFFFFF)
-    h3adv.wait_for(lambda: status_bar_text(mem) == before,
-                   lambda: f"the status bar's hint as before the look ({status_bar_text(mem)!r})")
 
 
 def live_part(mem, sit, turn, k, k_rivers, kingdom=None):
@@ -1607,6 +1621,54 @@ def found_toml(found, t, own=()):
     the text (`Mem.found`; since the labels task by its records, `h3lod.label`)."""
     return (f"\n[[found]]\nat = {t}\nresource = {found['resource']}\n"
             f"amount = {found['amount']}\ntext = {json.dumps(h3lod.label(found['text'], own))}\n")
+
+
+# The records of a monster's answers under Visions (GENRLTXT, `monster_quick_view_create` 0x52FB90),
+# by the answer's number.
+POPUP_ANSWERS = {"246": 0, "247": 1, "244": 2, "245": 3}
+
+
+def popup_toml(mem, popup, t):
+    """A popup a right press on the map holds (E24 M6 T9, design-m6 §6.58), a `[[popup]]` table of the
+    live part: its millisecond, the view's `cell` under the mouse and what it was built of, as memory
+    holds it: a `monster`'s creature and count (its tile's word) and, under the selected hero's
+    Visions, its `answer` ([0 it would flee, 1 fight, 2 join, 3 join for gold, the price]: the second
+    line's record); a `hero`'s window (`Mem.status`'s keys; its army the popup's stacks in their
+    order, each with its count, 0 where its Disguise hides it), its `portrait`, `mana`, the `level` it
+    shows at (2 with its primary skills) and its `owner`. The viewer lays the popup out from them and
+    its pixels are compared."""
+    column, row = popup["cell"]
+    (x, y), level = mem.view(), mem.view_level()
+    out = f"\n[[popup]]\nat = {t}\ncell = [{column}, {row}]\n"
+    found = mem.tile_word(x + column, y + row, level)
+    if popup["of"] == "monster":
+        out += f"monster = [{found['subclass']}, {found['word'] & 0xFFF}]\n"
+        if len(popup["texts"]) > 1:
+            text = popup["texts"][1]
+            record = re.search(r"GENRLTXT:(\d+)", h3lod.label(text))
+            if record is None or record[1] not in POPUP_ANSWERS:
+                raise RuntimeError(f"a monster's answer is no record of its own: {h3lod.label(text)}")
+            answer = POPUP_ANSWERS[record[1]]
+            price = int("".join(re.findall(r"\d", text)) or 0) if answer == 3 else 0
+            out += f"answer = [{answer}, {price}]\n"
+        return out
+    index = found["hero"] if "hero" in found else mem.selected()[0]
+    hero = mem.hero(index)
+    record = mem.hero_record(index)
+    whole = h3mem.POPUP_SKILL in popup["ids"]
+    counts = [n for c, n in hero["slots"] if c >= 0]
+    if mem.i32(record + h3mem.DISGUISE_LEVEL) >= 2:
+        counts = [0] * len(counts)
+    army = [list(s) for s in zip(popup["stacks"], counts, strict=True)]
+    army += [[-1, 0]] * (len(hero["slots"]) - len(army))
+    frames = popup["bonuses"] if whole else [0, 0]
+    own = int(ids_from("HOTRAITS.TXT", 2)[index] != hero["name"])
+    mana, = struct.unpack("<h", mem.read(record + h3mem.SPELL_POINTS, 2))
+    return out + (f"hero = {{ kind = 3, hero = {index}, own_name = {own}, "
+                  f"skills = {hero['primary']}, morale = {frames[0]}, luck = {frames[1]}, "
+                  f"army = {army} }}\n"
+                  f"portrait = {mem.read(record + h3mem.HERO_PORTRAIT, 1)[0]}\nmana = {mana}\n"
+                  f"level = {2 if whole else 1}\nowner = {hero['owner']}\n")
 
 
 def cast_toml(mem, casting, t):
@@ -2116,6 +2178,7 @@ def sequence(entry, out, sparse=False):
         # Each message box opened and each status window of a resource found built (E24 M4
         # T2a1, design §5.3): their facts in the millisecond they first show, after the turns'.
         shown_box, shown_found, finds = None, mem.status_shown() == 6, []
+        shown_popup = False
         shown_level_up = None
         # The hero who won the last battle played (E24 M5 T6c: `level_up_of`), None for none.
         won = None
@@ -2202,6 +2265,11 @@ def sequence(entry, out, sparse=False):
                 finds.append(message_toml(box, t - t0, own))
                 opened = box
             shown_box = key
+            # E24 M6 T9 (design-m6 §6.58): a popup a right press holds, a table as it opens.
+            popup = None if away else mem.popup()
+            if popup is not None and not shown_popup:
+                finds.append(popup_toml(mem, popup, t - t0))
+            shown_popup = popup is not None
             # E24 M4 T2c (design §5.5): the level-up dialog, a table at its build and at each
             # change of its choice or its OK; since E24 M5 T6c its hero the last battle's winner
             # when that is another player's (`level_up_of`).

@@ -1098,6 +1098,14 @@ pub struct HeroSpec {
     /// count, GENRLTXT 339); none 0. It redraws nothing, so it needs no selection.
     #[serde(default)]
     pub doors: Option<u8>,
+    /// Its Disguise's level today (i32 +0x10E; -1 not cast), written by the harness after its walk
+    /// (E24 M6 T9, design-m6 §6.58: what its quick view shows of its army); none -1.
+    #[serde(default)]
+    pub disguise: Option<i8>,
+    /// Its Visions' level today (i32 +0x129; -1 not cast), as [`Self::disguise`] (what the popups
+    /// a right press on the map shows tell); none -1.
+    #[serde(default)]
+    pub visions: Option<i8>,
 }
 
 /// An army as the writer takes it: [creature, count] by slot.

@@ -2043,7 +2043,8 @@ OK box) and every picture −1, the hero's name written in by `c_sprintf` where 
   changes at the move, its point at the next poll (`cast-door-lands`' door cursor at 400 still at
   the parked point, at the move's at 429); after a box (71, 338, 732) the dialog's last cursor
   comes back over the map, as the book's after T5d's boxes (MCL-Q217's case), and after Scuttle
-  Boat's dissolve the scuttle cursor stays (no cursor set); the door's landing ends as Town
+  Boat's dissolve the scuttle cursor stays (no cursor set; a slip, fixed in play at T9: the
+  adventure cursor from the dissolve's end on, MCL-Q290 (b)); the door's landing ends as Town
   Portal's (the cursor of the tile under the mouse, `adventure_mouse_again`: the move cursor over
   the lifted hero at 964), its dissolve 264 ms; the scuttled boat's end draws no view of its own:
   the idle redraw due since 720 shows the lake's palette step of 800 at 864. The harness's

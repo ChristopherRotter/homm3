@@ -1612,6 +1612,42 @@ class CastTables(unittest.TestCase):
         del casting["gate"]
         self.assertNotIn("gate", tomllib.loads(h3map.cast_toml(mem, casting, None))["cast"][0])
 
+    def test_a_popup_is_kept_by_what_it_was_built_of(self):
+        # E24 M6 T9 (design-m6 §6.58): a monster's creature, count and under Visions its answer by
+        # its record (the price of gold's), a hero's window, its army as the popup's items show it.
+        mem = mock.Mock()
+        mem.view.return_value, mem.view_level.return_value = (3, 6), 0
+        mem.tile_word.return_value = {"word": 0x7005, "subclass": 13}
+        popup = {"of": "monster", "cell": [5, 4], "texts": ["Several Archangels"], "ids": [],
+                 "stacks": [], "bonuses": []}
+        table = tomllib.loads(h3map.popup_toml(mem, popup, 300))["popup"][0]
+        self.assertEqual(table, {"at": 300, "cell": [5, 4], "monster": [13, 5]})
+        mem.tile_word.assert_called_with(8, 10, 0)
+        for record, answer in (("246", [0, 0]), ("247", [1, 0]), ("244", [2, 0]), ("245", [3, 90])):
+            with mock.patch.object(h3map.h3lod, "label", lambda _, r=record: f"[GENRLTXT:{r}]"):
+                told = {**popup, "texts": ["5 Archangels", "for 90 gold"]}
+                table = tomllib.loads(h3map.popup_toml(mem, told, 300))["popup"][0]
+            self.assertEqual(table["answer"], answer)
+        with (mock.patch.object(h3map.h3lod, "label", lambda _: "[GENRLTXT:1]"),
+              self.assertRaises(RuntimeError)):
+            h3map.popup_toml(mem, {**popup, "texts": ["a", "b"]}, 300)
+        names = h3map.ids_from("HOTRAITS.TXT", 2)
+        mem.tile_word.return_value = {"word": 9, "class": 34, "hero": 9}
+        mem.hero.return_value = {"slots": [[0, 10], [-1, 0], [13, 2]] + [[-1, 0]] * 4,
+                                 "primary": [1, 2, 3, 4], "name": names[9], "owner": 1}
+        mem.hero_record.return_value = 0
+        mem.read.side_effect = lambda _, n: bytes([20, 0])[:n]
+        shown = {"of": "hero", "cell": [5, 4], "texts": [], "ids": [2000, 2003], "stacks": [13, 13],
+                 "bonuses": [1, -1]}
+        for level, counts in ((-1, [10, 2]), (2, [0, 0])):
+            mem.i32.return_value = level
+            table = tomllib.loads(h3map.popup_toml(mem, shown, 700))["popup"][0]
+            self.assertEqual((table["level"], table["owner"], table["mana"]), (2, 1, 20))
+            self.assertEqual(table["hero"]["army"][:3], [[13, counts[0]], [13, counts[1]], [-1, 0]])
+            self.assertEqual((table["hero"]["morale"], table["hero"]["luck"]), (1, -1))
+        table = tomllib.loads(h3map.popup_toml(mem, {**shown, "ids": [2000]}, 700))["popup"][0]
+        self.assertEqual((table["level"], table["hero"]["morale"]), (1, 0))
+
     def test_the_right_button_is_an_input_as_the_left(self):
         # E24 M6 T5e: `rpress` and `rrelease`, a release only once pressed.
         entry = {"id": "s", "situation": "x", "ms": 10}
