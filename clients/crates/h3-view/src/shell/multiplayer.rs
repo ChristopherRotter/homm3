@@ -811,8 +811,14 @@ impl Multiplayer {
                     return Did::default();
                 }
             }
-            Told::Failed(failure) => self.failed(failure, None),
-            Told::Refused(reason) => self.failed(Failure::Refused, reason),
+            Told::Failed(failure) => {
+                sessions.close();
+                self.failed(failure, None);
+            }
+            Told::Refused(reason) => {
+                sessions.close();
+                self.failed(Failure::Refused, reason);
+            }
             Told::NotHosted => {
                 return Did {
                     ended: Some(Ended::Multiplayer(false)),
@@ -830,12 +836,8 @@ impl Multiplayer {
         Did::CHANGED
     }
 
-    /// The box of `failure` over the dialog, the network closed; behind it the one saying `reason`.
+    /// The box of `failure` over the dialog; behind it the one saying `reason`.
     fn failed(&mut self, failure: Failure, reason: Option<Reason>) {
-        if let Some(sessions) = &mut self.sessions {
-            sessions.let_go();
-            sessions.open = false;
-        }
         self.part.let_go();
         let open = |message: &MessageBox| Box::new(Open::new(message.clone()));
         if let Some(message) = self.texts.failures.get(&failure) {
