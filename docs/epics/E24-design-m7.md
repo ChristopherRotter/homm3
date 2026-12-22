@@ -4027,7 +4027,22 @@ without the garrison hero, a write of the harness into the original's town recor
 - **The build's visit** (`Ask::Build`): the build's events give it as play's host does
   (`town_play::levels::visiting` with `Bars::of` the view after it), its level-ups the engine's,
   answered at each OK.
-- **Results** (`h3map.played_town_sequences`): RESULTS783
+- **The level-ups' draws:** the skills a level offers follow the hero's level seed, a byte the new
+  game draws, so the engine's game at its usual seed offers others than the recording. A
+  sequence's `engine_seed` (new key, ours alone) is a game's seed whose two heroes draw the
+  recorded offers: 11 156 for `hall-build-scholars` and `dungeon-levels` (the same heroes, both at
+  level 1), found by trying the seeds from 1 upward on the engine alone.
+- **Results** (`h3map.played_town_sequences`): `hall-build-stables`, `hall-build-scholars` and
+  `dungeon-levels` exact with play's facts and boxes; so are seven that were expected not to be
+  (`castle-panel-hover`, `castle-panel-right`, `castle-split`, `castle-exit`, `castle-visit`,
+  `castle-swap`, `hero-right`), their `engine` keys dropped. Two keep "the harness's written
+  heroes", each difference the write's own: `castle-space` (the kept part after Space has no
+  visitor and no lower bar where the engine's swap has both) and `hero-screen` (the hero screen's
+  list still holds the written garrison hero, (675, 202) and (675, 94)). Two unexpected on
+  `master` too: `shipyard-poor`, whose
+  5 wood are the harness's (the engine's treasury pays: "the harness's written treasury" added);
+  `tavern-hire`, a fault of the replay (the kept hired hero, none of the situation's, had no
+  name: its type's now).
 - **Tests:** `town_frames::heroes`' `a_situations_garrison_hero_and_its_visitor`; the played
   sequences themselves.
 - **Sounds:** none (the replay plays none).

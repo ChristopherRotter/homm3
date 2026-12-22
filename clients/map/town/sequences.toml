@@ -726,14 +726,13 @@ seed = 1
 ms = 3700
 every = [[900, 3600]]
 why = "The Academy of Battle Scholars built with a garrison hero and a visitor at level 1: each hero's Academy box (1 000 points) and level-up dialog (the left offer, OK) before the dissolve, the flash and the refresh."
-engine = "the harness's written heroes"
 build_visit = [
     { kind = "scholars", points = 1000 },
     { kind = "level", hero = 1, level = 2 },
     { kind = "scholars", points = 1000 },
     { kind = "level", hero = 0, level = 2 },
 ]
-engine_seed = 4155
+engine_seed = 11156
 inputs = [
     { at = 400, click = [89, 266] },
     { at = 700, click = [400, 280] },
@@ -1229,7 +1228,6 @@ town = [20, 20]
 seed = 1
 ms = 1900
 why = "The opening's visit: the garrison hero's Mana Vortex and Academy boxes, its level-up dialog (the left offer, OK), the visitor's Academy box and level-up dialog, each over the town screen."
-engine = "the harness's written heroes"
 visit = [
     { kind = "vortex" },
     { kind = "scholars", points = 1000 },
@@ -1237,7 +1235,7 @@ visit = [
     { kind = "scholars", points = 1000 },
     { kind = "level", hero = 0, level = 2 },
 ]
-engine_seed = 4155
+engine_seed = 11156
 inputs = [
     { at = 500, keydown = "Return" },
     { at = 510, keyup = "Return" },
