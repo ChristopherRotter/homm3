@@ -314,7 +314,8 @@ limits and its exit code changed at T6.
   | 6, 50967590215 | be7acf9, the clients' jobs (M4 T7) | all 16 pass, 18 min in all |
   | 7, 50972166608 | 12fb1d5, the first stranger's findings (T6) | all 16 pass |
   | 8, 50974958766 | 6565d1b | cancelled by the next push |
-  | 9, 50977287046 | 15bc5ec, the second stranger's findings (T6) | `source` failed: musl.libc.org timed out six times. Every other job that had finished when this was written passes, both `try-image` and the service's trial (T6) among them |
+  | 9, 50977287046 | 15bc5ec, the second stranger's findings (T6) | `source` failed: musl.libc.org timed out six times. `replays` on Windows cancelled by the next push, the other 14 pass, both `try-image` and the service's trial (T6) among them |
+  | 10, 50978954973 | e9bdfeb, the second address (M3) and the pause fix | all 16 pass; `source` took musl from Launchpad after musl.libc.org timed out |
 
   - **The golden replays pass on aarch64 and on Windows** (`cargo xtask determinism`: debug, release,
     `target-cpu=native`; 5 to 8 and 12 minutes), the first time on aarch64 hardware.
@@ -328,7 +329,8 @@ limits and its exit code changed at T6.
     timeouts of 135 s in run 2; not at all in run 9, though a silent host is given up after 20 s and tried
     again). One small server must not stop a release: hence a second address (commit 9dff47d,
     `fetch-runtime.sh`; `mirror` in `notices.toml`, Launchpad's copies of musl and MinGW-w64), a file taken
-    only with its pinned sum, wherever it came from. Not seen on GitHub when this was written.
+    only with its pinned sum, wherever it came from. Run 10 needed it at once: musl.libc.org was silent
+    again. A step of that run alone fetched both mirrors: both have the pinned sums.
   - Read in the runs' logs and results alone: GitHub's artifacts cannot be downloaded from the sandbox.
 
 ## M1 T6 — The strangers' trials, and what they changed
