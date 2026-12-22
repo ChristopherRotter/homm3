@@ -57,7 +57,7 @@ use h3_map_view::timeline::{
 use h3_map_view::town::events::{self as town_events, EventTowns};
 use h3_map_view::town::fired::Fired;
 use h3_map_view::town::visit;
-use h3_map_view::{clock, engine, shipyard, status, timeline, turn};
+use h3_map_view::{clock, engine, scholar, shipyard, status, timeline, turn};
 use h3_protocol::wire::game::{Decision, GameEvent, OfferKind};
 use h3_render::Bugs;
 use h3_render::screen::{Screen, Widening};
@@ -3888,6 +3888,12 @@ impl<'a> Painter<'a> {
                             pictures: Vec::new(),
                         };
                         found.first = vec![(self.told(&said)?, Gain::default())];
+                    }
+                    // What Scholar taught both before their meeting's window (E24 M6 T8, R3-4;
+                    // `visit_hero` 0x4A289A), its pictures `message_box_pictures`'s.
+                    if let Some(taught) = visit.and_then(|v| v.scholar.as_ref()) {
+                        let said = scholar::told(taught, texts);
+                        found.first = vec![(self.pictured(&said)?, Gain::default())];
                     }
                     found.ask = Some(question);
                     found.flag = flag.filter(|_| !spoiled).map(|colour| (o, colour));

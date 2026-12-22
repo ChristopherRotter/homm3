@@ -547,9 +547,10 @@ impl Open {
         }
     }
 
-    /// A key down by the original's scan code `scan` (`by` the key whose release clicks): Enter
-    /// and Escape the box's OK; else the dialog's (OK's on the skills' page, Cancel's Escape on the
-    /// purchase's).
+    /// A key down by the original's scan code `scan` (`by` the key whose release clicks): Enter the
+    /// box's OK, Escape nothing over it (`message_box` of style 1, 0x5F0B2B: its OK's one hotkey;
+    /// recorded, the Hill Fort's `told-none-escape`); else the dialog's (Enter and Escape OK's on
+    /// the skills' page, Escape Cancel's on the purchase's).
     pub fn key(&mut self, scan: Scan, by: &str) -> Answer {
         let key = match scan.code {
             RETURN => Key::Ok,
@@ -558,7 +559,7 @@ impl Open {
         };
         match &mut self.child {
             Some(Child::Box(open)) => {
-                let outcome = open.key(Key::Ok, by);
+                let outcome = open.key(key, by);
                 self.box_outcome(outcome)
             }
             Some(Child::Held(_)) => Answer::Nothing,

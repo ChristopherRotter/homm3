@@ -73,6 +73,7 @@ use crate::art::MapArt;
 use crate::art::told::ToldArt;
 use crate::levels::{LevelUp, Offer};
 use crate::live::{Boat, Chosen, ChosenTown, Facing, LiveBoat, LiveHero, Stack};
+use crate::scholar::{self, Scholar};
 use crate::tables::TownArt;
 use crate::timeline::{CastSeen, Move, Sea, SeenHero, Sighted};
 use crate::town::{self, fired::Fired};
@@ -469,6 +470,9 @@ pub struct Visit {
     /// `ObjectFlagged` of its events, its answers' or its battle's end, its owner (a player id)
     /// in that player's colour by the observation then; none without one.
     pub flag: Option<u8>,
+    /// What Scholar taught its hero and the hero it met, of the viewer's (E24 M6 T8, R3-4, design
+    /// §6.54): the box before the meeting's window.
+    pub scholar: Option<Scholar>,
 }
 
 /// What a visit's hero held as its walk began (E24 M4 T6, the reviewer's R2-4): its spell points
@@ -802,6 +806,7 @@ pub fn played_drawn(
                                     revealed: Vec::new(),
                                     battle: None,
                                     flag: None,
+                                    scholar: None,
                                 });
                                 true
                             }
@@ -855,6 +860,7 @@ pub fn played_drawn(
                                 revealed: Vec::new(),
                                 battle: None,
                                 flag: None,
+                                scholar: None,
                             });
                             true
                         });
@@ -1166,6 +1172,11 @@ pub fn played_drawn(
                         }
                         _ => {}
                     }
+                }
+                // A meeting's lessons, by both heroes' details after them (E24 M6 T8, R3-4).
+                if let Some(visit) = visits.last_mut().filter(|_| visiting) {
+                    let taught = scholar::of(&observation, events, rules);
+                    visit.scholar = visit.scholar.take().or(taught);
                 }
                 if starts {
                     let art = told.as_ref().map_or(file_art, |t| &t.art);

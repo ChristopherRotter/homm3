@@ -33,8 +33,9 @@
 //! - **The buttons**: Loose or Tight selected by the formation; Tactics enabled for a hero who
 //!   knows Tactics, then selected when its flag is on; Split disabled; Dismiss disabled for the
 //!   scenario's lost-hero (`hero_mission_critical` 0x5F2A40), a town's visitor on its entrance, or
-//!   the player's one hero with no town (the screen from the town or a tavern, and the view-only
-//!   screen, not built here); Quest Log and Exit enabled.
+//!   the player's one hero with no town (the screen from the town, the army dialog or the meeting:
+//!   the host's `visiting`; the view-only one of a tavern's hero: [`tavern`]); Quest Log and Exit
+//!   enabled.
 //! - **The kingdom's heroes** at the right (`sub_4E1600`): up to eight small portraits in the hero
 //!   list's order, the frame `hpsyyy.pcx` over the shown hero's.
 //! - **The status line** (`HeroBar.pcx`) empty at the opening; at a mouse move over another item
@@ -48,10 +49,10 @@
 //!   SoD, a combination's question, the buttons' texts, the army's creature dialog and a listed
 //!   hero's quick view ([`quick_view`]) by the right button; the Catapult's box by the left.
 //!
-//! *Provisional* (the agent's): a hero on the map alone (a town's garrison hero, the town screen's
-//! M7, not built); the list the viewer's heroes on the map in the kingdom list's order
-//! (`engine::panels`'); an artifact's frame its handle (the packs list the artifacts in the
-//! original's order, as the finds' and the asks' names take them).
+//! *Provisional* (the agent's): the list the viewer's heroes on the map in the kingdom list's order
+//! (`engine::panels`'), a town's garrison hero (E24 M7 T8) in no place of it; an artifact's frame
+//! its handle (the packs list the artifacts in the original's order, as the finds' and the asks'
+//! names take them).
 
 use alloc::format;
 use alloc::string::String;
@@ -60,7 +61,7 @@ use alloc::vec::Vec;
 use h3_content::ArtifactSlotId;
 use h3_kernel::Handle;
 use h3_protocol::wire::game::{
-    ArmyStack, ArtifactPlace, Formation, GameObservation, HeroDetails, HeroFacts, HeroInfo, Loss,
+    ArmyStack, ArtifactPlace, Decision, Formation, GameObservation, HeroDetails, HeroFacts, HeroInfo, Loss,
     MapHero, OfferLevels, OwnMapHero, Pos,
 };
 use h3_ui::message::MessageBox;
@@ -502,7 +503,8 @@ pub struct Screen {
     /// slots, Split, Dismiss, Loose, Tight and Tactics disabled, no artifact picked up; the
     /// backpack's arrows disabled too and a worn combination's right press only its description
     /// (MCL-Q103 (a), the user: the original's take no test of the turn). The host's ([`of`]
-    /// gives none).
+    /// gives none). Since E24 M6 T8 (design §6.54) a hero the viewer's open decision does not hold
+    /// the same ([`managed`]: the engine takes no change of it).
     pub waiting: bool,
     /// The view-only screen (`hero_screen_view_only` 0x6AA9D8; E24 M6 T6c1b, design-m6 §6.34: a
     /// tavern hero's, [`tavern`]): the kingdom's list and its frame hidden.
@@ -533,7 +535,7 @@ pub enum Dropped {
 }
 
 /// The question a worn artifact's right press asks in SoD (E24 M6 T3b2b2, design §6.9: in a yes/no
-/// box at [`BOX_TOP`] under the artifact's description); its yes is T3c's.
+/// box at [`BOX_TOP`] under the artifact's description); its yes the engine's (T3c2b1: [`Open`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ask {
     /// A combination: its disassembly (GENRLTXT 734).
@@ -846,6 +848,23 @@ pub fn quick(
     let listed = kingdom(view).into_iter().find(|(h, _)| h.id == hero);
     let listed = listed.or_else(|| garrisoned.as_ref().map(|(h, info)| (h, *info)))?;
     quick_of(sources, view, listed, large)
+}
+
+/// Whether the engine takes changes of the viewer's hero `hero` in `view` (GAM-MAN-001; E24 M6 T8,
+/// design §6.54): any without an open decision; with a meeting its two heroes, with an army dialog
+/// or a map garrison's exchange its hero, with any other decision none. A hero screen over such a
+/// window lists the whole kingdom, as the original's (0x4DE358), which takes the others' changes
+/// too; ours shows them as on another player's turn ([`Screen::waiting`]).
+#[must_use]
+pub fn managed(view: &GameObservation, hero: u16) -> bool {
+    match &view.decision {
+        None => true,
+        Some(Decision::Meeting { heroes }) => heroes.contains(&hero),
+        Some(Decision::ArmyDialog { hero: held, .. } | Decision::Exchange { hero: held, .. }) => {
+            *held == hero
+        }
+        Some(_) => false,
+    }
 }
 
 /// The viewer's garrison hero `hero` in `view` as a hero on the map (E24 M7 T8, R3-1: the town
@@ -1610,7 +1629,7 @@ const fn sign(value: i8) -> &'static str {
 /// §6.7), none over no item: a worn position's or a backpack place's artifact ("View %s Info",
 /// the Spell Book's "View Spells", an empty or locked one's "Empty"), the portrait's name and
 /// class, a primary skill's picture, an army slot's "Select %s" with the creature's singular
-/// name (nothing selected: T3c's selection writes the moves' texts) or "Empty", a secondary
+/// name (nothing selected: [`hint_selected`] writes the moves' texts) or "Empty", a secondary
 /// skill's three items' level and name (a place past the hero's skills nothing), the specialty's,
 /// the experience's and the spell points' label, picture and text, morale's and luck's by the
 /// sign of the value shown, the buttons' (Tactics by its flag), Exit's; any other item nothing.
@@ -1807,7 +1826,7 @@ pub enum Pressed {
 /// by its level's and its name, a place past the hero's skills none; since T3b2b2 (design §6.9)
 /// the portrait's biography: the type's (HeroBios) when the hero's name is its type's, else the
 /// hero's name (0x4DD660). The presses of one button alone are [`pressed`]'s; with an artifact
-/// held (T3c's) the original shows none.
+/// held ([`Open::press`]) the original shows none.
 #[must_use]
 pub fn told(screen: &Screen, id: u16, texts: &Catalogue) -> Option<Told> {
     let at = |first: u16| usize::from(id - first);
@@ -1910,14 +1929,14 @@ pub fn told(screen: &Screen, id: u16, texts: &Catalogue) -> Option<Told> {
 /// (`hero_screen_proc` 0x4DD2D0's presses, design §6.8 and §6.9), none for an item without one:
 /// - either button: [`told`]'s boxes;
 /// - a worn position's artifact: the left button's Catapult GENRLTXT 313 in a box with its picture
-///   (the Spell Book's opens the book, T5; any other is picked up, T3c); the right button's
+///   (the Spell Book's opens the book, any other is picked up: [`Open::press`]); the right button's
 ///   question in SoD ([`Screen::asks`]: the description, `"\n\n"` and the question in a yes/no box
 ///   at [`BOX_TOP`], an assembly's with the combination's picture), else [`artifact_box`];
-/// - a backpack place's artifact, the right button: [`artifact_box`] (the left picks it up, T3c);
+/// - a backpack place's artifact, the right button: [`artifact_box`] (the left picks it up);
 /// - an army slot's stack, the right button: its creature dialog held ([`Pressed::Creature`]; the
-///   left selects, T3c);
+///   left selects);
 /// - a listed hero, the right button: its quick view held ([`Pressed::Quick`]; the left opens its
-///   screen, T3c); a row past the kingdom's heroes none;
+///   screen); a row past the kingdom's heroes none;
 /// - Quest Log, Dismiss, Loose, Tight, Tactics and Split, the right button: the button's text
 ///   held, whether the button is enabled or not (`def_button_message` 0x4567AD).
 #[must_use]

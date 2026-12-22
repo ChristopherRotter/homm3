@@ -4486,6 +4486,41 @@ original = [{ at = "HEROSCRN:1", printf = ["creature"] }]
 id = "map.meeting.box.untraded"
 original = [{ at = "GENRLTXT:22" }]
 
+# The Scholar's box before a meeting (E24 M6 T8; design §6.54, `meeting_scholar` 0x4A2940): the hero
+# that tells (GENRLTXT 140), the spells it learned (141, 143 with the other's name), "," (0x660DB4)
+# and the map's list's " and " between both, the spells the other learned (148, 149), "."
+# (0x6603EC); the lists' ", " and " and " are the map's list's (`map.hint.comma`, `map.hint.and`).
+[[key]]
+id = "map.meeting.scholar.studied"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:140", printf = ["hero"] }]
+
+[[key]]
+id = "map.meeting.scholar.learns"
+original = [{ at = "GENRLTXT:141" }]
+
+[[key]]
+id = "map.meeting.scholar.from"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:143", printf = ["hero"] }]
+
+[[key]]
+id = "map.meeting.scholar.teaches"
+original = [{ at = "GENRLTXT:148" }]
+
+[[key]]
+id = "map.meeting.scholar.to"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:149", printf = ["hero"] }]
+
+[[key]]
+id = "map.meeting.scholar.comma"
+original = [{ at = "EXE:0x660DB4" }]
+
+[[key]]
+id = "map.meeting.scholar.stop"
+original = [{ at = "EXE:0x6603EC" }]
+
 # Morale's and luck's descriptions (E17 M6 T2a2b2; design §12.4): the right button over the stats
 # dialog's morale and luck (`creature_dialog_proc` 0x5F4B86, 0x5F4937; `stack_morale_description`
 # 0x44B960, `stack_luck_description` 0x44C1C0). ARRAYTXT's records as `arraytxt_load` copies them to

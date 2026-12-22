@@ -53,6 +53,7 @@ use h3_ui::edit::{BACKSPACE, ESCAPE, RETURN, Scan};
 use h3_ui::message::{MessageBox, Style};
 use h3_ui::stats::Memory;
 
+use crate::creature_steps::Clock;
 use crate::decoded::{self, decode};
 use crate::dialogs::{Attended, Closed, Dialog, Hands, Input};
 use crate::hero_play::{Fixed, HeroScreen};
@@ -96,7 +97,7 @@ fn laid(
         meeting::of(&sources, view, (&fixed.layout.hero, portraits))
             .ok_or_else(|| format!("no meeting in the view: {:?}", view.decision))
     };
-    let shown = match held {
+    let mut shown = match held {
         None => of(&view(s)?)?,
         Some((heroes, off, h)) => {
             let read = |onto: u16| {
@@ -125,10 +126,17 @@ fn laid(
             shown
         }
     };
+    if !fixed.sod {
+        // Before SoD a worn combination or part asks nothing (E24 M6 T8, R2-4, as the hero
+        // screen's: `crate::hero_play`).
+        for screen in &mut shown.heroes {
+            screen.asks = [None; hero::POSITIONS];
+        }
+    }
     let window = meeting::layout(
         &fixed.layout.meeting,
         &shown,
-        (fixed.player, fixed.sod),
+        (fixed.player, fixed.sod, fixed.bugs),
         fixed.catalogue,
     );
     Ok((shown, window))
@@ -138,8 +146,8 @@ fn laid(
 /// (the hero screen's: a portrait's screen opens with them, its `no_dismiss` set), the screen, the
 /// assets it decoded, the creature dialog's question and the descriptions' pictures' sizes, Shift
 /// and the mouse as the inputs left them, whether a portrait's hero screen was opened by the right
-/// button, whether its drawing changed, how it closed, the portrait's hero screen while it shows
-/// and the lines it tells play's report, the press samples its inputs started not taken yet (E24
+/// button, whether its drawing changed, how it closed, the portrait's hero screen while it shows,
+/// its creature dialog's creature's clock and the lines it tells play's report, the press samples its inputs started not taken yet (E24
 /// M7 T8b: taken from the models after each input, so a window closed by a later one keeps its
 /// press's).
 pub(crate) struct Hosted<'s, 'a> {
@@ -154,6 +162,7 @@ pub(crate) struct Hosted<'s, 'a> {
     changed: bool,
     closed: Option<Closed>,
     hero: Option<HeroScreen<'a>>,
+    creature: Clock,
     lines: Vec<String>,
     heard: Vec<String>,
 }
@@ -218,6 +227,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             changed: true,
             closed: None,
             hero: None,
+            creature: Clock::default(),
             lines: vec![line],
             heard: Vec::new(),
         };
@@ -386,6 +396,14 @@ impl<'s, 'a> Hosted<'s, 'a> {
         Ok(())
     }
 
+    /// The creature dialog run modally over the screen, if it shows.
+    fn viewed(&self) -> Option<&creature::Open> {
+        match self.open.child() {
+            Some(Child::Creature(open)) => Some(open),
+            _ => None,
+        }
+    }
+
     /// `input` given to a portrait's hero screen at the host's `now`; at its close the meeting
     /// laid out again from the engine's view (`meeting::Open::refresh`: what the original keeps
     /// kept, by the button that opened it), the player's memory the screen's, then the mouse's
@@ -491,12 +509,23 @@ impl Dialog for Hosted<'_, '_> {
         self.heard.extend(self.open.sounds());
     }
 
-    /// A portrait's hero screen's pass (E24 M6 T5c2: its spell book's facts asked again).
-    fn tick(&mut self, _now: u64) {
+    /// A portrait's hero screen's pass (E24 M6 T5c2: its spell book's facts asked again); the
+    /// creature dialog's creature stepped (E24 M6 T8, [`Clock`]).
+    fn tick(&mut self, now: u64) {
         if let Some(screen) = &mut self.hero {
-            screen.tick(&mut *self.s);
+            screen.tick(&mut *self.s, now);
             self.lines.extend(screen.report());
         }
+        let dialog = match self.open.child_mut() {
+            Some(Child::Creature(open)) => Some(open.as_mut()),
+            _ => None,
+        };
+        self.changed |= self.creature.tick(dialog, &self.batch, now);
+    }
+
+    fn due(&self) -> Option<u64> {
+        let hero = self.hero.as_ref().and_then(HeroScreen::due);
+        hero.or_else(|| self.creature.due(self.viewed()))
     }
 
     fn waits(&self) -> bool {
@@ -504,7 +533,10 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn cursor_frame(&self) -> Option<u32> {
-        self.hero.as_ref().and_then(HeroScreen::cursor_frame)
+        match &self.hero {
+            Some(hero) => hero.cursor_frame(),
+            None => self.viewed().and_then(|open| open.modal.cursor),
+        }
     }
 
     fn changed(&self) -> bool {

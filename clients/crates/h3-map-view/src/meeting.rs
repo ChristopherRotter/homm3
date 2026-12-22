@@ -13,7 +13,8 @@
 //! - **The window**: its background (`trade2.pcx`, before SoD `trade.pcx`) in the viewing
 //!   player's colours; with the visited hero not the viewer's (an ally's, GAM-TEM-003) the right
 //!   arrow `trarrowr.pcx` over the middle (`swap_screen_create`'s branch for a local game), which
-//!   takes the colours instead: the background then in its own (T4b3b, [`layout`]).
+//!   takes the colours instead: the background then in its own (T4b3b, [`layout`]; in play the
+//!   player's too, MCL-Q215 (b)).
 //! - **Each side** (the visitor left, the visited right): the large portrait; "%s, Level %d %s"
 //!   with the name, the level and the class (GENRLTXT 139); the four primary skills' totals by
 //!   `%d` (99 above 99, else itself above 0, else 0 for Attack and Defense and 1 for Power and
@@ -82,6 +83,7 @@ use alloc::vec::Vec;
 use h3_protocol::wire::game::{
     ArmyCommand, ArtifactAt, ArtifactPlace, Decision, GameCommand, GameObservation, Manage,
 };
+use h3_render::Bugs;
 use h3_ui::edit::{RETURN, Scan};
 use h3_ui::message::{self, MessageBox, Outcome, Style};
 use h3_ui::stats::Memory;
@@ -265,6 +267,10 @@ pub struct Meeting {
     pub heroes: [Screen; 2],
     /// The visited hero is not the viewer's (an ally's): the right arrow shows.
     pub ally: bool,
+    /// An ally's hero's whole backpack in the engine's order, each artifact with a Spell Scroll's
+    /// spell (E24 M6 T8, design §6.54: its arrows turn it in the window alone, [`Open::release`]);
+    /// empty between two of the viewer's.
+    pub bag: Vec<(u32, Option<u16>)>,
 }
 
 /// What the screen shows of the meeting the viewer of `view` is in (its decision's two heroes):
@@ -286,7 +292,16 @@ pub fn of(
     };
     let heroes = [screen(heroes[0])?, screen(heroes[1])?];
     let ally = heroes[1].owner != heroes[0].owner;
-    Some(Meeting { heroes, ally })
+    let visited = view.heroes.iter().find(|h| h.id == heroes[1].hero);
+    let bag = (visited.filter(|_| ally))
+        .and_then(|h| h.details.as_ref())
+        .map(|d| {
+            (d.backpack.iter())
+                .map(|a| (u32::from(a.artifact), a.spell))
+                .collect()
+        })
+        .unwrap_or_default();
+    Some(Meeting { heroes, ally, bag })
 }
 
 /// The id of `first` on `side` (0 the visitor, 1 the visited) for groups of `size`.
@@ -312,13 +327,14 @@ type TextStyle<'a> = (&'a str, u32, u32);
 
 /// The screen laid out as the executable builds it (`swap_screen_create` 0x5AAA80) and the open
 /// fills it, its background in the colours of `player` (the viewing player's; with an ally's hero
-/// its own, the arrow taking them: T4b3b); `sod` the map's: before SoD the other background and
-/// no fifth misc position (ids 45, 64, 168, 187).
+/// the original's keeps its own, the arrow taking them: T4b3b; `bugs` fixed, play's, the player's
+/// there too: MCL-Q215 (b)); `sod` the map's: before SoD the other background and no fifth misc
+/// position (ids 45, 64, 168, 187).
 #[must_use]
 pub fn layout(
     layout: &MeetingLayout,
     meeting: &Meeting,
-    (player, sod): (u8, bool),
+    (player, sod, bugs): (u8, bool, Bugs),
     texts: &Catalogue,
 ) -> MessageBox {
     let label = |id: u16, at: [i32; 2], size: [i32; 2], (font, colour, align): TextStyle<'_>| {
@@ -558,17 +574,18 @@ pub fn layout(
             shadow: None,
             items,
         },
-        shown: shown(layout, meeting, (player, positions), texts),
+        shown: shown(layout, meeting, (player, positions, bugs), texts),
     }
 }
 
 /// What the open gives the items of `meeting` (`swap_manager_open` 0x5AE750,
 /// `swap_selection_reset` 0x5AE5B0, `swap_screen_refresh` 0x5B0EF0, `swap_worn_refresh`
-/// 0x5AEF00, `swap_backpack_refresh` 0x5AF150) on a screen of `positions` worn positions.
+/// 0x5AEF00, `swap_backpack_refresh` 0x5AF150) on a screen of `positions` worn positions, the
+/// background's colours in the profile `bugs` ([`layout`]).
 fn shown(
     layout: &MeetingLayout,
     meeting: &Meeting,
-    (player, positions): (u8, usize),
+    (player, positions, bugs): (u8, usize, Bugs),
     texts: &Catalogue,
 ) -> Shown {
     let hidden = State {
@@ -582,8 +599,9 @@ fn shown(
     // items newest first until one takes them (`dialog_send_to_items` 0x5FEDE0; a picture of the
     // id takes them and answers 1, `dialog_picture_message` 0x4505B6): with an ally's hero the
     // arrow (id 0 too, added after the background) takes them, and having no player colours
-    // shows none; the background keeps trade2.pcx's own (blue: observed, `ally`; T4b3b).
-    if !meeting.ally {
+    // shows none; the background keeps trade2.pcx's own (blue: observed, `ally`; T4b3b). Play's
+    // takes the player's there too (MCL-Q215 (b), the user, 2026-12-22).
+    if !meeting.ally || bugs == Bugs::Fixed {
         shown.players.insert(BACKGROUND, player);
     }
     shown.pictures.insert(SELECTION, layout.selection.clone());
@@ -1089,6 +1107,10 @@ pub struct Open {
     end: End,
     reset: bool,
     covered: bool,
+    /// The first artifact shown of an ally's backpack ([`Meeting::bag`]'s index: its arrows' turns).
+    turned: usize,
+    /// The place of [`Meeting::bag`] a gift sent goes to, until the view after it.
+    gift: Option<usize>,
 }
 
 impl Open {
@@ -1114,6 +1136,8 @@ impl Open {
             end: End::Nothing,
             reset: false,
             covered: true,
+            turned: 0,
+            gift: None,
         }
     }
 
@@ -1588,7 +1612,15 @@ impl Open {
             let told = refused(refusal, held.artifact, texts);
             return Answer::Open(Opening::Told(told, Style::Ok));
         }
-        let index = u16::try_from(k.min(screen.carried)).unwrap_or(u16::MAX);
+        let mut index = k.min(screen.carried);
+        if side == 1 && self.meeting.ally {
+            // The place shown there of the backpack as its arrows turned it ([`Self::turn`]).
+            if self.turned > 0 {
+                index = (self.turned + k) % screen.carried;
+            }
+            self.gift = Some(index);
+        }
+        let index = u16::try_from(index).unwrap_or(u16::MAX);
         let from = self.artifact_at(from_side, held.place);
         let to = self.artifact_at(side, ArtifactPlace::Backpack { index });
         self.held = None;
@@ -1633,9 +1665,21 @@ impl Open {
     /// `hero_backpack_last_first` 0x4DBDB0; 101 and 102 the first last, 0x4DBE10) as the engine's
     /// move of one artifact within it ([`rotation`]: with one held off it, its index moved
     /// along); the window redrawn whole without the frames and not refreshed (the buffer as it
-    /// was). Nothing without the artifacts' moves ([`Self::with_artifact_moves`]).
+    /// was). Nothing without the artifacts' moves ([`Self::with_artifact_moves`]). An ally's hero's
+    /// turns in the window alone (E24 M6 T8, design §6.54: the original's reorders the ally's own,
+    /// with no owner test; the engine takes no change of an ally's things, GAM-TEM-003).
     fn rotate(&mut self, side: usize, last_first: bool) -> Answer {
         let n = self.meeting.heroes[side].carried;
+        if side == 1 && self.meeting.ally {
+            if n <= PLACES {
+                return Answer::Nothing;
+            }
+            self.turned += if last_first { n - 1 } else { 1 };
+            self.turn();
+            self.frames.clear();
+            self.covered = true;
+            return Answer::Changed;
+        }
         if n <= PLACES || !self.artifacts {
             return Answer::Nothing;
         }
@@ -1658,6 +1702,25 @@ impl Open {
                 to: self.artifact_at(side, place(target)),
             },
         })
+    }
+
+    /// An ally's backpack shown as its arrows turned it ([`Self::rotate`]): five artifacts from the
+    /// one at `turned` on, round the backpack's end; as the engine has it with no more than five.
+    fn turn(&mut self) {
+        let bag = &self.meeting.bag;
+        if bag.len() <= PLACES {
+            self.turned = 0;
+            return;
+        }
+        self.turned %= bag.len();
+        let from = bag.iter().cycle().skip(self.turned);
+        let five: Vec<(u32, Option<u16>)> = from.take(PLACES).copied().collect();
+        let frames = &mut self.window.message.shown.frames;
+        for (id, &(artifact, _)) in (on(BACKPACK, 1, 5)..).zip(&five) {
+            frames.insert(id, artifact);
+        }
+        let screen = &mut self.meeting.heroes[1];
+        (screen.backpack, screen.backpack_scrolls) = five.into_iter().unzip();
     }
 
     /// The left button released: what shows over the screen takes it; else the button it held
@@ -1860,7 +1923,13 @@ impl Open {
         let status = String::from(self.status());
         self.window = message::Open::new(window);
         self.window.message.shown.texts.insert(STATUS, status);
+        // A gift taken into the backpack before the first artifact shown of it: that one is a
+        // place further on.
+        let came = meeting.bag.len() > self.meeting.bag.len();
+        let gift = self.gift.take().filter(|_| came);
+        self.turned += usize::from(gift.is_some_and(|at| at < self.turned));
         self.meeting = meeting;
+        self.turn();
         match core::mem::replace(&mut self.end, End::Nothing) {
             End::Press => self.press_end(),
             End::Redraw => {
@@ -1897,6 +1966,7 @@ impl Open {
         self.window.message.shown.texts.insert(STATUS, status);
         self.buffer = None;
         self.meeting = meeting;
+        self.turn();
         self.last = None;
         self.selected = None;
         self.split = false;

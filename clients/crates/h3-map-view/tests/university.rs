@@ -242,6 +242,9 @@ fn its_answers_are_the_engine_s() {
     assert_eq!(open.right_press(at([60, 240])), Answer::Nothing);
     assert_eq!(open.right_release(), Answer::Nothing);
     assert_eq!(open.key(scan(0x30), "b"), Answer::Nothing);
+    // A box of style 1: Enter alone is its OK's (E24 M6 T8; the Hill Fort's `told-none-escape`).
+    assert_eq!(open.key(scan(ESCAPE), "Escape"), Answer::Nothing);
+    assert_eq!(open.key_up("Escape"), Answer::Nothing);
     let [x, y, w, h] = open.boxes()[1];
     let _ = open.moved([x + w / 2, y + h - 30]);
     assert_eq!(open.press([0, 0]), Answer::Nothing);

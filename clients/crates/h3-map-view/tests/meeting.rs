@@ -14,7 +14,7 @@ use std::sync::OnceLock;
 
 use h3_assets::fnt::{Font, Glyph};
 use h3_contracts::PlayerId;
-use h3_game::{Actor, GameRuleset, GameState, NoopSink, Viewer};
+use h3_game::{Actor, GameRuleset, GameState, Viewer};
 use h3_map::{Limits, MAP_IMPORT_VERSION, writer};
 use h3_map_view::creature::At;
 use h3_map_view::creature::{self, Sources};
@@ -29,12 +29,13 @@ use h3_map_view::meeting::{
     PRIMARY_ICONS, Pressed, QUESTS, RIGHT, SELECTION, SKILLS, SPECIALTY, SPLIT, STATUS,
     STATUS_BACK, UNDER, WORN,
 };
+use h3_map_view::scholar::{self, Named, Scholar};
 use h3_map_view::split::Shared;
-use h3_protocol::map::game::{command_to_engine, manifest, observe};
+use h3_protocol::map::game::{command_to_engine, events, manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
-    AdventureCommand, ArmyCommand, ArtifactAt, ArtifactPlace, Decision, GameCommand, GameManifest,
-    GameObservation, Manage, MapIdentity, Pos,
+    AdventureCommand, ArmyCommand, ArtifactAt, ArtifactPlace, Decision, GameCommand, GameEvent,
+    GameManifest, GameObservation, Manage, MapIdentity, Pos,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -94,6 +95,7 @@ fn catalogue() -> Catalogue {
         ("skill-level", 3),
         ("primary-skill", 4),
         ("artifact", 145),
+        ("spell", 70),
     ] {
         let mut entries = String::new();
         for n in 0..count {
@@ -120,7 +122,8 @@ fn catalogue() -> Catalogue {
                             "hint": {HINTS},
                             "box": {BOXES} }},
                   "status": {{ "thousands": "{{{{thousands}}}}k" }},
-                  "meeting": {{ "title": "{{{{hero}}}}, level {{{{level}}}} {{{{class}}}}",
+                  "hint": {{ "comma": ", ", "and": " and " }},
+                  "meeting": {{ "scholar": {SCHOLAR}, "title": "{{{{hero}}}}, level {{{{level}}}} {{{{class}}}}",
                                 "hint": {{ "army": "view {{{{creature}}}}" }},
                                 "box": {{ "untraded": "not traded" }} }} }},
         "hero-specialty-text": {{ "0": "zero's text", "16": "elves' text" }},
@@ -140,6 +143,10 @@ const HINTS: &str = r#"{ "quests": "quests", "primary": "primary {{skill}}",
     "split": "split {{creature}}", "specialty": "specialty",
     "portrait": "{{hero}} the {{class}}" }"#;
 
+/// The Scholar's box's words.
+const SCHOLAR: &str = r#"{ "studied": "{{hero}}: ", "learns": "learns ", "from": " from {{hero}}",
+    "teaches": "teaches ", "to": " to {{hero}}", "comma": ",", "stop": "." }"#;
+
 /// The hero screen's boxes' messages, each naming itself.
 const BOXES: &str = r#"{ "primary_attack": "attack's", "primary_defense": "defense's",
     "primary_power": "power's", "primary_knowledge": "knowledge's",
@@ -148,7 +155,32 @@ const BOXES: &str = r#"{ "primary_attack": "attack's", "primary_defense": "defen
 
 /// The engine's game on the writer's `map` with Red's hero at `(x, y)` stepped by `by`: Red's view
 /// after the step and the manifest.
-fn met(map: &str, (x, y): (u16, u16), by: [i16; 2]) -> (GameObservation, GameManifest) {
+fn met(map: &str, from: (u16, u16), by: [i16; 2]) -> (GameObservation, GameManifest) {
+    let (state, manifest, _) = stepped(map, from, by);
+    (seen(&state), manifest)
+}
+
+/// Red's view of `state`.
+fn seen(state: &GameState) -> GameObservation {
+    observe(state, rules(), Viewer::Player(PlayerId::new(0)))
+}
+
+/// Red's `command` played by the engine on `state`: what it tells Red.
+fn play(state: &mut GameState, command: GameCommand) -> Vec<GameEvent> {
+    let red = PlayerId::new(0);
+    let command = command_to_engine(command).unwrap();
+    let mut told: Vec<h3_game::GameEvent> = Vec::new();
+    h3_game::apply(state, rules(), Actor::Player(red), command, &mut told).unwrap();
+    events(&told, Viewer::Player(red))
+}
+
+/// The engine's game on the writer's `map` with Red's hero at `(x, y)` stepped by `by`, the
+/// manifest and what the step tells Red.
+fn stepped(
+    map: &str,
+    (x, y): (u16, u16),
+    by: [i16; 2],
+) -> (GameState, GameManifest, Vec<GameEvent>) {
     let rules = rules();
     let (map, extras) = h3_map_view::situation::Situation::parse(map)
         .unwrap()
@@ -162,9 +194,7 @@ fn met(map: &str, (x, y): (u16, u16), by: [i16; 2]) -> (GameObservation, GameMan
         content_hash: WireU64(engine::content_hash(&bytes)),
         import_version: MAP_IMPORT_VERSION,
     };
-    let red = PlayerId::new(0);
-    let view = observe(&state, rules, Viewer::Player(red));
-    let hero = at(&view, x, y);
+    let hero = at(&seen(&state), x, y);
     let to = Pos {
         x: x.checked_add_signed(by[0]).unwrap(),
         y: y.checked_add_signed(by[1]).unwrap(),
@@ -176,18 +206,8 @@ fn met(map: &str, (x, y): (u16, u16), by: [i16; 2]) -> (GameObservation, GameMan
             path: vec![to],
         },
     };
-    h3_game::apply(
-        &mut state,
-        rules,
-        Actor::Player(red),
-        command_to_engine(command).unwrap(),
-        &mut NoopSink,
-    )
-    .unwrap();
-    (
-        observe(&state, rules, Viewer::Player(red)),
-        manifest(rules, identity),
-    )
+    let told = play(&mut state, command);
+    (state, manifest(rules, identity), told)
 }
 
 /// The layout's `[hero]` and `[meeting]`.
@@ -298,7 +318,7 @@ fn no_meeting_shows_nothing() {
 fn the_items_are_the_executable_s_in_its_order() {
     let (_, shown) = the_meeting();
     let (_, layout) = layouts();
-    let laid = meeting::layout(&layout, &shown, (0, true), &catalogue());
+    let laid = meeting::layout(&layout, &shown, (0, true, Bugs::Original), &catalogue());
     let items = &laid.dialog.items;
     assert_eq!(laid.dialog.place, [0, 0]);
     assert_eq!(laid.dialog.shadow, None);
@@ -387,7 +407,7 @@ fn the_items_are_the_executable_s_in_its_order() {
 fn before_sod_and_with_an_ally_s_hero() {
     let (_, mut shown) = the_meeting();
     let (_, layout) = layouts();
-    let laid = meeting::layout(&layout, &shown, (0, false), &catalogue());
+    let laid = meeting::layout(&layout, &shown, (0, false, Bugs::Original), &catalogue());
     let items = &laid.dialog.items;
     // No fifth misc position (45, 64, 168, 187), the other background.
     for id in [45, 64, 168, 187] {
@@ -400,7 +420,7 @@ fn before_sod_and_with_an_ally_s_hero() {
     assert_eq!(background.picture, "trade.pcx");
     // The visited hero another owner's: the right arrow over the middle, second.
     shown.ally = true;
-    let laid = meeting::layout(&layout, &shown, (2, true), &catalogue());
+    let laid = meeting::layout(&layout, &shown, (2, true, Bugs::Original), &catalogue());
     let Item::Picture(arrow) = &laid.dialog.items[1] else {
         panic!()
     };
@@ -409,10 +429,12 @@ fn before_sod_and_with_an_ally_s_hero() {
         (BACKGROUND, "trarrowr.pcx", [366, 250], Some([67, 271]))
     );
     // The colours stop at the arrow (the newer item of id 0), which has none: the background in
-    // its own (T4b3b).
+    // its own (T4b3b); in play the viewer's there too (MCL-Q215 (b)).
     assert_eq!(laid.shown.players.get(&BACKGROUND), None);
+    let laid = meeting::layout(&layout, &shown, (2, true, Bugs::Fixed), &catalogue());
+    assert_eq!(laid.shown.players.get(&BACKGROUND), Some(&2));
     shown.ally = false;
-    let laid = meeting::layout(&layout, &shown, (2, true), &catalogue());
+    let laid = meeting::layout(&layout, &shown, (2, true, Bugs::Original), &catalogue());
     assert_eq!(laid.shown.players.get(&BACKGROUND), Some(&2));
 }
 
@@ -421,7 +443,7 @@ fn the_open_fills_both_sides() {
     let (_, mut shown) = the_meeting();
     let (_, layout) = layouts();
     let texts = catalogue();
-    let laid = meeting::layout(&layout, &shown, (0, true), &texts);
+    let laid = meeting::layout(&layout, &shown, (0, true, Bugs::Original), &texts);
     let s = &laid.shown;
     let [visitor, visited] = &shown.heroes;
     assert_eq!(s.players.get(&BACKGROUND), Some(&0));
@@ -477,7 +499,7 @@ fn the_open_fills_both_sides() {
     assert_eq!(s.texts.get(&STATUS).unwrap(), "");
     // From 10 000 on the experience in thousands, truncated ("%dk").
     shown.heroes[1].experience = 12_999;
-    let laid = meeting::layout(&layout, &shown, (0, true), &texts);
+    let laid = meeting::layout(&layout, &shown, (0, true, Bugs::Original), &texts);
     assert_eq!(laid.shown.texts.get(&(EXPERIENCE + 1)).unwrap(), "12k");
 }
 
@@ -561,7 +583,7 @@ fn the_open_s_status_line_follows_the_mouse() {
     let (_, shown) = the_meeting();
     let (_, layout) = layouts();
     let texts = catalogue();
-    let laid = meeting::layout(&layout, &shown, (0, true), &texts);
+    let laid = meeting::layout(&layout, &shown, (0, true, Bugs::Original), &texts);
     let visitor = shown.heroes[0].clone();
     let mut open = Open::new(laid, shown, Memory::new(Bugs::Original));
     assert_eq!(open.boxes(), [[0, 0, 800, 600]]);
@@ -596,7 +618,7 @@ fn the_open_s_buffer_without_a_visited_army_is_its_knowledge() {
     let texts = catalogue();
     shown.heroes[1].army = [None; 7];
     shown.heroes[1].primary[3] = 9;
-    let laid = meeting::layout(&layout, &shown, (0, true), &texts);
+    let laid = meeting::layout(&layout, &shown, (0, true, Bugs::Original), &texts);
     let mut open = Open::new(laid, shown, Memory::new(Bugs::Original));
     assert!(open.moved([298, 103], &texts));
     assert_eq!(open.status(), "9");
@@ -798,7 +820,7 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
         player: 0,
     };
     shown.heroes[1].asks[16] = Some(Ask::Disassemble);
-    let laid = meeting::layout(&layout.meeting, &shown, (0, true), &texts);
+    let laid = meeting::layout(&layout.meeting, &shown, (0, true, Bugs::Original), &texts);
     let mut open = Open::new(laid.clone(), shown.clone(), Memory::new(Bugs::Fixed));
     let item = |open: &Open, id: u16| centre(&open.window.message, id);
     let give = |open: &mut Open, answer: Answer| {
@@ -944,7 +966,7 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
     changed.heroes[0].backpack.remove(0);
     changed.heroes[0].army[0] = None;
     changed.heroes[0].worn[0] = Some(20);
-    let window = meeting::layout(&layout.meeting, &changed, (0, true), &texts);
+    let window = meeting::layout(&layout.meeting, &changed, (0, true, Bugs::Original), &texts);
     open.refresh(window, changed.clone(), false);
     let now = &open.window.message.shown;
     assert_eq!(now.frames.get(&BACKPACK), Some(&20));
@@ -952,9 +974,9 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
     assert_eq!(now.frames.get(&WORN), Some(&20));
     assert_eq!(open.meeting, changed);
     // After a right press the army and the worn positions as they were too.
-    let window = meeting::layout(&layout.meeting, &shown, (0, true), &texts);
+    let window = meeting::layout(&layout.meeting, &shown, (0, true, Bugs::Original), &texts);
     open.refresh(window, shown.clone(), false);
-    let window = meeting::layout(&layout.meeting, &changed, (0, true), &texts);
+    let window = meeting::layout(&layout.meeting, &changed, (0, true, Bugs::Original), &texts);
     open.refresh(window, changed, true);
     let now = &open.window.message.shown;
     assert!(now.frames.contains_key(&ARMY));
@@ -967,7 +989,7 @@ fn a_press_leaves_the_message_buffer_as_the_original_does() {
     let (_, shown) = the_meeting();
     let (_, layout) = layouts();
     let texts = catalogue();
-    let laid = meeting::layout(&layout, &shown, (0, true), &texts);
+    let laid = meeting::layout(&layout, &shown, (0, true, Bugs::Original), &texts);
     let item = |id: u16| centre(&laid, id);
     let mut open = Open::new(laid.clone(), shown.clone(), Memory::new(Bugs::Original));
     let past = item(SKILLS + 7);
@@ -1158,7 +1180,7 @@ fn every_army_move_is_the_original_s() {
     let (_, shown) = the_meeting();
     let (_, layout) = layouts();
     let texts = catalogue();
-    let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true), &texts);
+    let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true, Bugs::Original), &texts);
     let [knight, ranger] = [shown.heroes[0].hero, shown.heroes[1].hero];
     with_kit(&manifest, |kit| {
         let mut open =
@@ -1445,7 +1467,7 @@ fn without_the_artifacts_moves_nothing_is_picked_up() {
     let mut many = shown.clone();
     many.heroes[1].carried = 6;
     many.heroes[1].more = true;
-    let laid = meeting::layout(&layout, &many, (0, true), &texts);
+    let laid = meeting::layout(&layout, &many, (0, true, Bugs::Original), &texts);
     let mut open = Open::new(laid.clone(), many.clone(), Memory::new(Bugs::Fixed));
     // The visitor's helm, its first carried artifact, the visited hero's: nothing held.
     for id in [WORN, BACKPACK, WORN + 19, BACKPACK + 5] {
@@ -1472,7 +1494,7 @@ fn every_artifact_move_is_the_original_s() {
     let (_, shown) = the_meeting();
     let (_, layout) = layouts();
     let texts = catalogue();
-    let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true), &texts);
+    let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true, Bugs::Original), &texts);
     let [knight, ranger] = [shown.heroes[0].hero, shown.heroes[1].hero];
     let worn = |side: usize, p: usize| ArtifactPlace::Worn {
         position: shown.heroes[side].positions[p],
@@ -1895,7 +1917,7 @@ fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
     let mut own = shown.clone();
     own.ally = false;
     assert!(told_of(&own, WORN + 19, true).asks);
-    let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true), &texts);
+    let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true, Bugs::Original), &texts);
     let (ranger, knight) = ally;
     with_kit(&manifest, |kit| {
         let mut open =
@@ -1936,6 +1958,185 @@ fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
     });
 }
 
+/// [`ALLY`]'s meeting with seven artifacts in the ally's backpack and two in the visitor's.
+const LADEN: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 400, map_army = [[0, 10]], worn = [[3, 7]], backpack = [62, 37] },
+    { at = [11, 10], owner = 1, class = 2, experience = 200, map_army = [[14, 5]], worn = [[9, 60]], backpack = [20, 8, 13, 19, 25, 31, 46] },
+    { at = [30, 30], owner = 2, class = 9 },
+]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+view = [0, 0, 0]
+"#;
+
+// E24 M6 T8, R3-5 (design §6.54): `swap_button_click` 0x5B10D0's arrows on an ally's side; each
+// gift the engine's own.
+#[test]
+fn an_ally_s_backpack_turns_in_the_window_alone_and_takes_a_gift_where_it_shows() {
+    let (mut state, manifest, _) = stepped(LADEN, (10, 10), [1, 0]);
+    let (_, layout) = layouts();
+    let texts = catalogue();
+    let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true, Bugs::Fixed), &texts);
+    let first = meeting_of(&seen(&state), &manifest).unwrap();
+    let bag = [20, 8, 13, 19, 25, 31, 46];
+    assert_eq!(first.bag.iter().map(|b| b.0).collect::<Vec<_>>(), bag);
+    let [knight, ranger] = first.heroes.each_ref().map(|h| h.hero);
+    // A session that takes no artifact move turns them too.
+    let mut open = Open::new(laid(&first), first.clone(), Memory::new(Bugs::Fixed));
+    let shown = |open: &Open| -> Vec<u32> {
+        let frames = &open.window.message.shown.frames;
+        let shown: Vec<u32> = (0..5).map(|k| frames[&(BACKPACK + 5 + k)]).collect();
+        assert_eq!(shown, open.meeting.heroes[1].backpack);
+        shown
+    };
+    assert_eq!(shown(&open), bag[..5]);
+    // The first last twice, the last first three times: round the end either way.
+    assert_eq!(click(&mut open, RIGHT + 1), Answer::Changed);
+    assert_eq!(shown(&open), [8, 13, 19, 25, 31]);
+    click(&mut open, RIGHT + 1);
+    assert_eq!(shown(&open), [13, 19, 25, 31, 46]);
+    for five in [[8, 13, 19, 25, 31], [20, 8, 13, 19, 25], [46, 20, 8, 13, 19]] {
+        assert_eq!(click(&mut open, LEFT + 1), Answer::Changed);
+        assert_eq!(shown(&open), five);
+    }
+    // The hover names what shows; the view as it is keeps the turn, the hero screen's return too.
+    let place = spot(&open, BACKPACK + 5 + 1);
+    open.moved(place, &texts);
+    assert_eq!(open.status(), "artifact artifact 20");
+    open.update(laid(&first), first.clone());
+    assert_eq!(shown(&open), [46, 20, 8, 13, 19]);
+    open.refresh(laid(&first), first.clone(), false);
+    assert_eq!(shown(&open), [46, 20, 8, 13, 19]);
+    // A gift onto the third place shown goes there in the engine's own order: before the 8.
+    let mut open = open.with_artifact_moves();
+    let mut give = |open: &mut Open, k: u16, index: u16| {
+        assert_eq!(press(open, BACKPACK, false), Answer::Refresh);
+        let place = |index| ArtifactPlace::Backpack { index };
+        let answer = press(open, BACKPACK + 5 + k, false);
+        let there = artifact_move((knight, place(0)), (ranger, place(index)));
+        assert_eq!(answer, there);
+        let Answer::Command(command) = answer else {
+            panic!("no gift")
+        };
+        play(&mut state, command);
+        let after = meeting_of(&seen(&state), &manifest).unwrap();
+        open.update(laid(&after), after);
+    };
+    give(&mut open, 2, 1);
+    assert_eq!(shown(&open), [46, 20, 62, 8, 13]);
+    assert_eq!(open.held(), None);
+    // One onto the first: before the first shown, which moves a place on in the engine's.
+    give(&mut open, 0, 7);
+    assert_eq!(shown(&open), [37, 46, 20, 62, 8]);
+    // A gift refused changes nothing.
+    let after = meeting_of(&seen(&state), &manifest).unwrap();
+    let mut refused = open.clone();
+    refused.update(laid(&after), after);
+    assert_eq!(shown(&refused), shown(&open));
+    // An ally's five or fewer: the arrow disabled, no click; a stray one nothing.
+    let mut few = first.clone();
+    few.bag.truncate(5);
+    (few.heroes[1].carried, few.heroes[1].more) = (5, false);
+    open.update(laid(&few), few.clone());
+    assert_eq!(shown(&open), bag[..5]);
+    assert_eq!(press(&mut open, RIGHT + 1, false), Answer::Nothing);
+    few.heroes[1].more = true;
+    open.update(laid(&few), few);
+    assert_eq!(click(&mut open, RIGHT + 1), Answer::Nothing);
+    // Between two of the viewer's: no bag of its own, the arrow the engine's move.
+    assert!(the_meeting().1.bag.is_empty());
+}
+
+/// Two of Red's heroes, both with the Spell Book: the Knight (Basic Scholar, Basic Wisdom) with
+/// three spells, the Ranger (Advanced Scholar) with two.
+const STUDIED: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, map_army = [[0, 10]], map_secondary = [[18, 1], [7, 1]], spells = [53, 5, 16] },
+    { at = [11, 10], class = 2, map_army = [[14, 5]], map_secondary = [[18, 2]], spells = [41, 1] },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+view = [0, 0, 0]
+"#;
+
+// E24 M6 T8, R3-4 (design §6.54): `meeting_scholar` 0x4A2940 by the engine's own events.
+#[test]
+fn what_scholar_taught_is_the_original_s_box() {
+    let texts = catalogue();
+    let (state, _, told) = stepped(STUDIED, (10, 10), [1, 0]);
+    let view = seen(&state);
+    let taught = scholar::of(&view, &told, rules()).unwrap();
+    // The greater Scholar's hero tells, the visited one here; each list by level, then name.
+    assert_eq!(taught.level, 2);
+    let [ranger, knight] = taught.heroes.each_ref().map(|h| format!("hero {}", h.hero_type));
+    assert_ne!(ranger, knight);
+    let said = scholar::told(&taught, &texts);
+    assert_eq!(
+        said.text,
+        format!(
+            "{ranger}: learns spell 5, spell 53 and spell 16 from {knight}, and teaches spell 41 \
+             and spell 1 to {knight}."
+        )
+    );
+    assert_eq!(
+        said.pictures,
+        [(20, 58), (9, 5), (9, 53), (9, 16), (9, 41), (9, 1)]
+    );
+    // The same step told of nothing learned, or of no meeting: no box.
+    let opened = |e: &GameEvent| matches!(e, GameEvent::MeetingOpened { .. });
+    let bare: Vec<GameEvent> = told.iter().filter(|e| opened(e)).cloned().collect();
+    assert_eq!(bare.len(), 1);
+    assert_eq!(scholar::of(&view, &bare, rules()), None);
+    let unmet: Vec<GameEvent> = told.iter().filter(|e| !opened(e)).cloned().collect();
+    assert_eq!(scholar::of(&view, &unmet, rules()), None);
+    // A hero whose details the view lacks: none.
+    let mut hidden = view.clone();
+    hidden.heroes.clear();
+    assert_eq!(scholar::of(&hidden, &told, rules()), None);
+}
+
+#[test]
+fn a_visitor_of_the_same_scholar_level_tells_and_the_pictures_are_eight_at_most() {
+    let texts = catalogue();
+    // Both Basic: the visitor tells.
+    let map = STUDIED.replace("[18, 2]", "[18, 1]");
+    let (state, _, told) = stepped(&map, (10, 10), [1, 0]);
+    let taught = scholar::of(&seen(&state), &told, rules()).unwrap();
+    assert_eq!(taught.level, 1);
+    assert_eq!(scholar::told(&taught, &texts).pictures[0], (20, 57));
+    assert_eq!(taught.teaches.iter().map(|s| s.1).max(), Some(53));
+    // A name of the map's own; one list alone; the pictures' shares of either list.
+    let named = |name: &str| Named {
+        name: Some(name.into()),
+        hero_type: 0,
+    };
+    let spells = |n: u16| (0..n).map(|s| (1, s)).collect::<Vec<_>>();
+    let mut scholar = Scholar {
+        heroes: [named("A"), named("B")],
+        level: 3,
+        learns: Vec::new(),
+        teaches: spells(1),
+    };
+    let said = scholar::told(&scholar, &texts);
+    assert_eq!(said.text, "A: teaches spell 0 to B.");
+    assert_eq!(said.pictures, [(20, 59), (9, 0)]);
+    (scholar.learns, scholar.teaches) = (spells(9), Vec::new());
+    let said = scholar::told(&scholar, &texts);
+    assert!(said.text.starts_with("A: learns spell 0, spell 1, "));
+    assert!(said.text.ends_with(" and spell 8 from B."));
+    assert_eq!(said.pictures.len(), 8);
+    for (learns, teaches, shares) in [(6, 5, [4, 3]), (2, 6, [2, 5]), (6, 2, [5, 2])] {
+        (scholar.learns, scholar.teaches) = (spells(learns), spells(teaches));
+        let pictures = scholar::told(&scholar, &texts).pictures;
+        assert_eq!(pictures.len(), 1 + shares[0] + shares[1]);
+        assert_eq!(pictures[1 + shares[0]], (9, 0), "{learns} and {teaches}");
+    }
+}
+
 #[test]
 fn a_button_down_reports_its_press_sample_once_a_disabled_one_none() {
     // E24 M7 T8b (`h3_ui::press`): a Split disabled with nothing selected: none; the OK's press
@@ -1943,7 +2144,7 @@ fn a_button_down_reports_its_press_sample_once_a_disabled_one_none() {
     let (_, shown) = the_meeting();
     let (_, layout) = layouts();
     let texts = catalogue();
-    let laid = meeting::layout(&layout, &shown, (0, true), &texts);
+    let laid = meeting::layout(&layout, &shown, (0, true, Bugs::Original), &texts);
     let mut open = Open::new(laid, shown, Memory::new(Bugs::Original));
     assert!(open.window.message.shown.state(SPLIT).disabled);
     open.press(spot(&open, SPLIT), (false, false), &texts);

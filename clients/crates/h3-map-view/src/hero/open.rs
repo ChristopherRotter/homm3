@@ -549,8 +549,9 @@ impl Open {
 
     /// The screen with the artifacts' moves (T3c2a: a worn or carried artifact picked up onto the
     /// cursor, dropped, the backpack's arrows): its host reads the engine for the hero without
-    /// the held artifact ([`Answer::Refresh`]) and gives it back at the close. Without them (play
-    /// until T3c2b2) those presses and clicks take nothing but the Catapult's box.
+    /// the held artifact ([`Answer::Refresh`]) and gives it back at the close. Without them (a
+    /// session that reads no such hero: a server's, `MCL-STUB-106`) those presses and clicks take
+    /// nothing but the Catapult's box.
     #[must_use]
     pub const fn with_artifact_moves(mut self) -> Self {
         self.artifacts = true;
@@ -1263,15 +1264,17 @@ impl Open {
     /// from the engine's view and `screen` what it shows now, the status line kept; then the
     /// press's end when one waits (nothing selected, Split disabled, the hover again over its
     /// item), else the selection's frames as they were (the refresh keeps them, Split disabled:
-    /// `hero_screen_refresh` 0x4E2194).
+    /// `hero_screen_refresh` 0x4E2194; an artifact's change is no refresh and keeps Split as it was:
+    /// `hero_screen_redraw_stats` 0x4E16D0, read again at E24 M6 T8, R2-9).
     pub fn refresh(&mut self, window: MessageBox, screen: Screen, texts: &Catalogue) {
         let status = self.status().into();
         // An artifact's move draws the primary skills, morale, luck and the positions again
         // (`hero_screen_redraw_stats` 0x4E16D0, `hero_screen_worn`), not the spell points: their
         // text keeps its most until the next refresh (`hero_screen_refresh` 0x4E1A50; MCL-Q206).
-        let mana = core::mem::take(&mut self.moved)
-            .then(|| self.window.message.shown.texts.get(&MANA_TEXT).cloned())
-            .flatten();
+        let moved = core::mem::take(&mut self.moved);
+        let shown = &self.window.message.shown;
+        let mana = shown.texts.get(&MANA_TEXT).filter(|_| moved).cloned();
+        let split = moved && !shown.state(SPLIT).disabled;
         self.window = message::Open::new(window);
         self.screen = screen;
         self.window.message.shown.texts.insert(STATUS, status);
@@ -1289,6 +1292,10 @@ impl Open {
             self.selected = None;
         }
         self.frames();
+        if split {
+            let states = &mut self.window.message.shown.states;
+            states.entry(SPLIT).or_default().disabled = false;
+        }
         if let Some(after) = self.after.take() {
             self.selected = None;
             self.frames();

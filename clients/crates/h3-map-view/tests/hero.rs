@@ -26,8 +26,9 @@ use h3_map_view::split::Shared;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
-    ArmyCommand, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, Formation, GameCommand,
-    GameManifest, GameObservation, GarrisonHero, HeroLook, Loss, Manage, MapIdentity, OwnLook,
+    ArmyCommand, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, Decision, Formation, GameCommand,
+    GameManifest, GameObservation, GarrisonHero, HeroLook, Loss, Manage, MapIdentity, ObjectRef,
+    OwnLook, Pos,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -2044,6 +2045,84 @@ fn given(open: &mut hero::Open, screen: Screen) {
 /// The worn position `p`'s item's point.
 fn at_worn(open: &hero::Open, p: u16) -> [i32; 2] {
     centre(&open.window.message, WORN + p)
+}
+
+// E24 M6 T8, R2-9 (design §6.54): `hero_screen_redraw_stats` 0x4E16D0 after an artifact's change
+// leaves Split as it was; `hero_screen_refresh` 0x4E1A50 disables it.
+#[test]
+fn an_artifact_s_change_keeps_split_and_a_refresh_disables_it() {
+    let texts = catalogue();
+    let mut open = moving();
+    let disabled = |open: &hero::Open| open.window.message.shown.state(SPLIT).disabled;
+    let stack = centre(&open.window.message, FRAMES);
+    assert!(disabled(&open));
+    assert_eq!(
+        open.press(stack, (false, false), &texts),
+        Answer::Changed,
+        "a stack selected"
+    );
+    open.release(&texts);
+    assert!(!disabled(&open));
+    // The helm picked up and put back: the stack still selected, Split still enabled.
+    let head = at_worn(&open, 0);
+    assert_eq!(open.press(head, (false, false), &texts), Answer::Refresh);
+    let mut without = a_screen();
+    (without.worn[0], without.artifacts[0]) = (None, None);
+    without.lit[0] = true;
+    given(&mut open, without);
+    assert!(!disabled(&open));
+    assert_eq!(open.press(head, (false, false), &texts), Answer::Refresh);
+    given(&mut open, a_screen());
+    assert!(!disabled(&open));
+    assert_eq!(open.selection(), (Some(0), false));
+    // Its click enters the split mode.
+    let split = centre(&open.window.message, SPLIT);
+    open.press(split, (false, false), &texts);
+    open.release(&texts);
+    assert_eq!(open.selection(), (Some(0), true));
+    // The formation's change is a refresh: Split disabled, the stack still selected.
+    given(&mut open, a_screen());
+    assert!(disabled(&open));
+    assert_eq!(open.selection(), (Some(0), true));
+}
+
+// E24 M6 T8, R3-3 (design §6.54): `h3-game`'s `Together`, as the view's decision tells it.
+#[test]
+fn an_open_decision_manages_the_heroes_it_holds_alone() {
+    let (mut view, _) = game();
+    assert!(hero::managed(&view, 4) && hero::managed(&view, 9));
+    view.decision = Some(Decision::Meeting { heroes: [4, 9] });
+    assert_eq!([4, 9, 5].map(|h| hero::managed(&view, h)), [true, true, false]);
+    view.decision = Some(Decision::ArmyDialog {
+        hero: 9,
+        group: Vec::new(),
+        mine: None,
+    });
+    assert_eq!([4, 9].map(|h| hero::managed(&view, h)), [false, true]);
+    let anchor = Pos {
+        x: 1,
+        y: 1,
+        level: 0,
+    };
+    view.decision = Some(Decision::Exchange {
+        hero: 4,
+        garrison: 0,
+        object: ObjectRef {
+            object_type: 33,
+            anchor,
+        },
+        removable: true,
+        army: Vec::new(),
+    });
+    assert_eq!([4, 9].map(|h| hero::managed(&view, h)), [true, false]);
+    view.decision = Some(Decision::Tavern {
+        object: ObjectRef {
+            object_type: 95,
+            anchor,
+        },
+        hero: 4,
+    });
+    assert!(!hero::managed(&view, 4));
 }
 
 // T3c2a (design §6.12): `hero_screen_worn` 0x4DAF90's lit positions.

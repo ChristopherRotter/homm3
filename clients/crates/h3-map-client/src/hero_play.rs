@@ -67,6 +67,7 @@ use h3_ui::stats::Memory;
 use h3_ui::text::Catalogue;
 use h3_view::tables::Tables;
 
+use crate::creature_steps::Clock;
 use crate::decoded::{self, decode};
 use crate::dialogs::{Attended, Closed, Dialog, Hands, Input};
 use crate::window::Session;
@@ -127,6 +128,17 @@ fn view(s: &dyn Session) -> Result<GameObservation, String> {
     s.view().ok_or_else(|| "the session gives no view".into())
 }
 
+/// The session's reads of hero `hero` with its artifact `held` on the cursor
+/// (`Session::artifact_held`): its view as if the artifact were off the hero.
+fn without(s: &dyn Session, hero: u16, held: &Held) -> Result<crate::held::Read, String> {
+    s.artifact_held((hero, hero), held).ok_or_else(|| {
+        format!(
+            "the session reads no hero {hero} without its artifact at {:?}",
+            held.place
+        )
+    })
+}
+
 /// The screen of hero `hero` in the session's view and its window laid out (the module's
 /// documentation); with the artifact `held` on the cursor (T3c2b2, design §6.14) the session's
 /// reads of the engine (`Session::artifact_held`): the hero without it, the positions that take
@@ -145,12 +157,7 @@ fn shown(
     let visiting = fixed.no_dismiss || fixed.visitors.contains(&hero);
     let (view, read) = match held {
         Some(held) => {
-            let read = s.artifact_held((hero, hero), held).ok_or_else(|| {
-                format!(
-                    "the session reads no hero {hero} without its artifact at {:?}",
-                    held.place
-                )
-            })?;
+            let read = without(s, hero, held)?;
             (read.view, Some((read.takes, read.refusal, held)))
         }
         None => (view(s)?, None),
@@ -162,7 +169,14 @@ fn shown(
         (&fixed.layout.hero, portraits, visiting),
     )
     .ok_or_else(|| format!("no hero screen of hero {hero} in the view"))?;
-    screen.waiting = fixed.waiting;
+    // A hero the open decision does not hold (a list's row over the meeting or the army dialog)
+    // shows as on another player's turn: the engine takes no change of it (E24 M6 T8, R3-3).
+    screen.waiting = fixed.waiting || !hero::managed(&view, hero);
+    if !fixed.sod {
+        // The combinations' questions are SoD's (the game's +0x1F698 from 2 on, 0x4DDC13): before
+        // it a worn combination's or part's right press its description alone (E24 M6 T8, R2-4).
+        screen.asks = [None; hero::POSITIONS];
+    }
     if let Some((takes, refusal, held)) = read {
         screen.lit = crate::held::lit(&takes, held, &screen.positions);
         screen.refusal = refusal;
@@ -184,7 +198,8 @@ fn shown(
 /// and the mouse as the inputs left them (Ctrl too, the spell book's keys), the hero shown, whether
 /// the spell book's facts are asked, whether its drawing changed, whether it closed and the hero
 /// the engine dismissed at its close, whether a command was played in it (E24 M7 T6d4: the town
-/// screen's facts after it at its close), the lines it tells play's report, the press samples its
+/// screen's facts after it at its close), its creature dialog's creature's clock, the lines it tells
+/// play's report, the press samples its
 /// inputs started not taken yet (E24 M7 T8b: taken from the model after each input, so a window
 /// closed by a later one keeps its press's).
 pub(crate) struct HeroScreen<'a> {
@@ -200,6 +215,7 @@ pub(crate) struct HeroScreen<'a> {
     closed: bool,
     dismissed: Option<u16>,
     moved: bool,
+    creature: Clock,
     lines: Vec<String>,
     heard: Vec<String>,
 }
@@ -266,6 +282,7 @@ impl<'a> HeroScreen<'a> {
             closed: false,
             dismissed: None,
             moved: false,
+            creature: Clock::default(),
             lines: vec![format!("the hero screen of hero {hero} opened")],
             heard: Vec::new(),
         };
@@ -317,7 +334,12 @@ impl<'a> HeroScreen<'a> {
                     return Ok(());
                 }
                 Answer::Open(opening) => {
-                    let view = view(s)?;
+                    // The hero without the artifact held (E24 M6 T8, R2-7: `hero_remove_artifact`
+                    // at the pick-up): its creature dialog's numbers without it.
+                    let view = match self.open.held() {
+                        Some(held) => without(&*s, self.hero, held)?.view,
+                        None => view(s)?,
+                    };
                     let fixed = self.fixed;
                     let sources = sources(&fixed, &*s);
                     let told = |told: &hero::Told, style: Style| {
@@ -444,14 +466,36 @@ impl<'a> HeroScreen<'a> {
         Ok(())
     }
 
-    /// The host's pass through the session `s`: the spell book's facts asked again while they have
-    /// not come (a server's); the session's error closes the screen (told).
-    pub(crate) fn tick(&mut self, s: &mut dyn Session) {
-        if self.closed || !self.book_asked {
+    /// The host's pass at its `now` through the session `s`: the creature dialog's creature stepped
+    /// (E24 M6 T8, [`Clock`]); the spell book's facts asked again while they have not come (a
+    /// server's); the session's error closes the screen (told).
+    pub(crate) fn tick(&mut self, s: &mut dyn Session, now: u64) {
+        if self.closed {
+            return;
+        }
+        let dialog = match self.open.child_mut() {
+            Some(Child::Creature(open)) => Some(open.as_mut()),
+            _ => None,
+        };
+        self.changed |= self.creature.tick(dialog, &self.batch, now);
+        if !self.book_asked {
             return;
         }
         if let Err(why) = self.ask_book(s) {
             self.shut(s, &why);
+        }
+    }
+
+    /// The host's millisecond its creature dialog's creature steps next (`Dialog::due`), none.
+    pub(crate) fn due(&self) -> Option<u64> {
+        self.creature.due(self.viewed()).filter(|_| !self.closed)
+    }
+
+    /// The creature dialog run modally over the screen, if it shows.
+    fn viewed(&self) -> Option<&creature::Open> {
+        match self.open.child() {
+            Some(Child::Creature(open)) => Some(open),
+            _ => None,
         }
     }
 
@@ -484,14 +528,7 @@ impl<'a> HeroScreen<'a> {
         s.keep_book(self.open.book_memory());
         let mut combinations = self.open.combinations().clone();
         if let Some(held) = self.open.held().copied() {
-            let read = s
-                .artifact_held((self.hero, self.hero), &held)
-                .ok_or_else(|| {
-                    format!(
-                        "the session reads no hero {} without its artifact at {:?}",
-                        self.hero, held.place
-                    )
-                })?;
+            let read = without(&*s, self.hero, &held)?;
             combinations.extend(hero::given_back(&self.open.screen, read.back));
             if let Some(command) = crate::held::give_back(self.hero, &held, read.back) {
                 self.moved = true;
@@ -669,9 +706,13 @@ impl<'a> HeroScreen<'a> {
         matches!(self.open.child(), Some(Child::Held(_)))
     }
 
-    /// The default cursor's frame the spell book over the screen set (E24 M6 T5c2), while no box
-    /// shows over it.
+    /// The default cursor's frame the creature dialog over the screen set (E24 M6 T8:
+    /// `creature_dialog_proc`'s hover, 1 over an item and 0 off it; none before it set one), or the
+    /// spell book (E24 M6 T5c2), while no box shows over it.
     pub(crate) fn cursor_frame(&self) -> Option<u32> {
+        if let Some(open) = self.viewed() {
+            return open.modal.cursor;
+        }
         let book = self.open.book().filter(|b| b.over().is_none())?;
         book.open.cursor
     }
@@ -741,8 +782,12 @@ impl Dialog for Hosted<'_, '_> {
         self.screen.input(&mut *self.s, input, now);
     }
 
-    fn tick(&mut self, _now: u64) {
-        self.screen.tick(&mut *self.s);
+    fn tick(&mut self, now: u64) {
+        self.screen.tick(&mut *self.s, now);
+    }
+
+    fn due(&self) -> Option<u64> {
+        self.screen.due()
     }
 
     fn waits(&self) -> bool {

@@ -45,6 +45,7 @@ use h3_ui::stats::Memory;
 use h3_ui::text::Catalogue;
 use h3_view::tables::Tables;
 
+use crate::creature_steps::Clock;
 use crate::decoded;
 pub(crate) use crate::decoded::decode;
 use crate::dialogs::{Attended, Closed, Dialog, Hands, Input};
@@ -87,6 +88,8 @@ pub(crate) struct Hosted<'s, 'a> {
     closed: Option<Closed>,
     /// The portrait's hero screen over the dialog (E24 M6 T3c1b), while it shows.
     hero: Option<HeroScreen<'a>>,
+    /// Its creature dialog's creature's clock (E24 M6 T8).
+    creature: Clock,
     /// The lines for play's report.
     pub lines: Vec<String>,
     heard: Vec<String>,
@@ -159,6 +162,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             changed: true,
             closed: None,
             hero: None,
+            creature: Clock::default(),
             lines: Vec::new(),
             heard: Vec::new(),
         };
@@ -254,6 +258,14 @@ impl<'s, 'a> Hosted<'s, 'a> {
                     return Ok(());
                 }
             };
+        }
+    }
+
+    /// The creature dialog run modally over the dialog, if it shows.
+    fn viewed(&self) -> Option<&creature::Open> {
+        match self.open.child() {
+            Some(Child::Creature(open)) => Some(open),
+            _ => None,
         }
     }
 
@@ -356,12 +368,23 @@ impl Dialog for Hosted<'_, '_> {
         self.heard.extend(self.open.sounds());
     }
 
-    /// A portrait's hero screen's pass (E24 M6 T5c2: its spell book's facts asked again).
-    fn tick(&mut self, _now: u64) {
+    /// A portrait's hero screen's pass (E24 M6 T5c2: its spell book's facts asked again); the
+    /// creature dialog's creature stepped (E24 M6 T8, [`Clock`]).
+    fn tick(&mut self, now: u64) {
         if let Some(screen) = &mut self.hero {
-            screen.tick(&mut *self.s);
+            screen.tick(&mut *self.s, now);
             self.lines.extend(screen.report());
         }
+        let dialog = match self.open.child_mut() {
+            Some(Child::Creature(open)) => Some(open),
+            _ => None,
+        };
+        self.changed |= self.creature.tick(dialog, &self.batch, now);
+    }
+
+    fn due(&self) -> Option<u64> {
+        let hero = self.hero.as_ref().and_then(HeroScreen::due);
+        hero.or_else(|| self.creature.due(self.viewed()))
     }
 
     fn waits(&self) -> bool {
@@ -369,7 +392,10 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn cursor_frame(&self) -> Option<u32> {
-        self.hero.as_ref().and_then(HeroScreen::cursor_frame)
+        match &self.hero {
+            Some(hero) => hero.cursor_frame(),
+            None => self.viewed().and_then(|open| open.modal.cursor),
+        }
     }
 
     fn changed(&self) -> bool {

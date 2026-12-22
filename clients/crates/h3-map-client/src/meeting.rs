@@ -200,7 +200,8 @@ fn facts(meeting: &meeting::Meeting) -> Vec<String> {
 }
 
 /// The meeting's screen in the engine's view now, laid out (Red's colours, the viewer's: the
-/// situations' human; the situations' maps are SoD's); with the artifact `held` off hero `.0` on
+/// situations' human; the situations' maps are SoD's) as the original's, whose recordings it is
+/// compared with; with the artifact `held` off hero `.0` on
 /// the cursor (T4b2b) both heroes as the original shows them (the engine's copy without it,
 /// `held::view`), the positions lit on either (`held::takes_onto`), each backpack's refusal and
 /// each drop's question (`hero::dropped`).
@@ -228,7 +229,8 @@ fn laid(
             screen.dropped = hero::dropped(run.sources, &screen.artifacts, h.artifact);
         }
     }
-    let window = meeting::layout(layout, &shown, (0, true), run.sources.catalogue);
+    let shape = (0, true, Bugs::Original);
+    let window = meeting::layout(layout, &shown, shape, run.sources.catalogue);
     Ok((shown, window))
 }
 

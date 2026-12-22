@@ -257,7 +257,9 @@ pub const CREST: u32 = 10;
 const LUCK: core::ops::RangeInclusive<u32> = 11..=13;
 const MORALE: core::ops::RangeInclusive<u32> = 14..=16;
 const EXPERIENCE: u32 = 17;
-const SECONDARY: u32 = 20;
+/// A secondary skill's picture (type 20, its subtype three times the skill's number plus its level and
+/// 2; the Scholar's box's: E24 M6 T8).
+pub const SECONDARY: u32 = 20;
 /// A creature's portrait (type 21: `twcrport.def`; the town screen's growth box, E24 M7 T2c2a).
 pub const CREATURE: u32 = 21;
 /// A town's buildings' types, 22 + the faction (E24 M7 T6c3).

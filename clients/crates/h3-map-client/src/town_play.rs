@@ -161,6 +161,7 @@ use h3_ui::stats::{self, Memory, Steps};
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog as Panel, Draw, Item};
 
+use crate::creature_steps;
 use crate::dialogs::{Attended, Closed, Dialog, Input as Given};
 use crate::hall::REQUIREMENTS_FONT;
 use crate::hero_play::{self, HeroScreen};
@@ -1364,11 +1365,7 @@ pub(crate) fn creature_steps(
     let Child::Creature(open) = child.as_ref() else {
         return Ok(None);
     };
-    let def = (open.modal.open.message.dialog.items.iter()).find_map(|item| match item {
-        Item::Def(d) if d.id == stats::CREATURE => d.def.clone(),
-        _ => None,
-    });
-    let Some(def) = def else {
+    let Some(def) = creature_steps::def_of(open) else {
         return Ok(None);
     };
     Ok(Some((Steps::new(kit.groups(&def)?, false, seed), deadline)))
@@ -1384,13 +1381,7 @@ pub(crate) fn step_creature(over: &mut Over, steps: &mut Steps) {
     let Child::Creature(open) = child.as_mut() else {
         return;
     };
-    for item in &mut open.modal.open.message.dialog.items {
-        if let Item::Def(d) = item
-            && d.id == stats::CREATURE
-        {
-            (d.group, d.frame) = (steps.group, steps.frame);
-        }
-    }
+    creature_steps::show(open, steps);
 }
 
 /// What the creature dialog `over` the screen leaves on it at its close (E24 M7 T6d3, design-m7
@@ -4074,11 +4065,12 @@ impl Dialog for Hosted<'_, '_> {
         if self.end.is_none() && self.tavern.is_some() {
             self.tavern_input(t, None, now);
         }
-        // A portrait's hero screen's pass (E24 M7 T6d4): its spell book's facts asked again.
+        // A portrait's hero screen's pass (E24 M7 T6d4): its spell book's facts asked again, its
+        // creature dialog's creature stepped.
         if self.end.is_none()
             && let Some(hero) = self.hero.as_mut()
         {
-            hero.tick(&mut *self.s);
+            hero.tick(&mut *self.s, now);
             let (lines, closed) = (hero.report(), hero.closed());
             let at = self.screen.now();
             self.lines
@@ -4182,9 +4174,11 @@ impl Dialog for Hosted<'_, '_> {
                 .min(),
         };
         let next = next.map(|ms| self.began.saturating_add(u64::from(ms)));
-        // The tavern dialog's clip's next frame (E24 M7 T6e2), the host's millisecond.
+        // The tavern dialog's clip's next frame (E24 M7 T6e2), the host's millisecond; a hero
+        // screen's creature dialog's next step (E24 M6 T8).
         let clip = self.tavern.as_ref().and_then(Tavern::due);
-        next.into_iter().chain(clip).min()
+        let hero = self.hero.as_ref().and_then(HeroScreen::due);
+        next.into_iter().chain(clip).chain(hero).min()
     }
 
     // A portrait's hero screen's cursor its own (E24 M7 T6d4: M6's, as over the map).
