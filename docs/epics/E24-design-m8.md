@@ -1737,7 +1737,8 @@ in T5a to T5c's check (their scripts lost with each sandbox), now a committed ru
   player, `--days 2`, retried while the game is not yet created); then its expectations. Both
   clients the release build (the window's frames are read back as they are made); the server the
   root's debug build. About 2 minutes of play (the build apart).
-- **Red's game by mouse and keys:** day 1 a key's step into the town refused (Right), the walk to
+- **Red's game by mouse and keys:** day 1 (since M7 T8b the map's day-1 event's box first: Enter)
+  a key's step into the town refused (Right), the walk to
   the sulfur mine by two clicks (play's layout: `judgement-day.window.txt`'s points), a key's step
   west (Left: `0 move 0 2,30,0`), a chat line (Tab, `type hello`, Enter), End Turn (E, Enter for the
   move reminder); day 2 the drop at its first pass and the re-join (T5c2), the turn left to run out

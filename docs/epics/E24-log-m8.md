@@ -1805,6 +1805,13 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Not built here:** R4-4 (what is open as the viewer's own time runs out) is M6's closure's
   (`dialogs::Attended`, design-m6 §6.50), the town screen's part too.
 - **Asked:** MCL-Q167, MCL-Q168 (item 14).
+- **Checks:** GitHub's clients workflow on `a8f0b23a5` (run 50951852241) whole, coverage 100 %; with
+  the original data `h3-map-client`'s 208 tests and 13 recordings (`h3map.py drawn --only`), every
+  frame the same; `quick.online.window.sh` and `defend.online.window.sh` pass.
+  `judgement-day.online.window.sh` failed at `a8f0b23a5`: the time left (59348, 59125, 45468 ms) and
+  Blue's line came as expected, but Red's day-1 walks and chat line did not. Its command file dates
+  from before M7 T8b (`b5f67e4b4`), since when the map's day-1 event's box opens Red's turn and takes
+  the inputs. The file now closes it with an Enter; **not run since**.
 
 ### M8 T9, fs1 — a host's map on the server: the review's fixes (2026-12-22)
 
