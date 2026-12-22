@@ -533,13 +533,13 @@ fn each_of_two_open_exchanges_names_its_own_player_s_garrison() {
         GameEvent::GarrisonChanged { anchor, .. } => *anchor == near,
         _ => true,
     }));
-    // Red's closed: blue's stays open and its own.
+    // Red's closed: blue's stays open and its own (five imps and the hero's two, one left).
     play(&mut state, &rules, RED, answered(Answer::Close)).unwrap();
     assert_eq!(
         play(&mut state, &rules, RED, split(red_slots)),
         Err(GameCommandError::Manage(ManageError::NotTogether))
     );
-    assert_eq!(range(&state, BLUE, blue_slots), Some(1..=4));
+    assert_eq!(range(&state, BLUE, blue_slots), Some(1..=6));
 }
 
 // covers: GAM-DEC-009, ADV-GAR-003
