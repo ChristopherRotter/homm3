@@ -109,6 +109,22 @@ fn an_ally_s_town_clicked_is_selected_as_the_view_has_it_then_opened() {
 }
 
 #[test]
+fn an_ally_s_town_told_plays_its_click_again() {
+    let mut start = clicking(Selected::None);
+    Arc::make_mut(start.hover.as_mut().unwrap()).own(0, Some(2));
+    let mut replay =
+        crate::replay::Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    replay.give(2, Action::Click(on(2, 2)));
+    replay.at(4).unwrap();
+    let asked = replay.ally_asked().unwrap();
+    assert_eq!((asked, replay.ally_selected()), ((2, DOOR), false));
+    replay.add_ally(asked, Some(&listed(DOOR, 10)));
+    replay.at(4).unwrap();
+    assert_eq!((replay.ally_asked(), replay.ally_selected()), (None, true));
+    assert_eq!(replay.called(), None);
+}
+
+#[test]
 fn an_ally_s_town_clicked_on_another_s_turn_is_selected_for_the_viewer() {
     let start = waiting_start();
     let mut l = waiting(&start);
