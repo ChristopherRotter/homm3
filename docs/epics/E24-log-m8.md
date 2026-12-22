@@ -1895,8 +1895,15 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **A hot seat gains** the eliminations' boxes, the end's box over the map, a human out in its own
   turn keeping its map until its End Turn.
 - **Found on the way:** the original joins three winners' names "A, & B, & C" (an off-by-one of its
-  loop: MCL-Q174); an ask to pause read a held older ask as its answer (fixed, a test).
-- **Tests:** `h3-map-view/tests/ending.rs`, `timeline/tests/told.rs`; `h3-map-client`'s
+  loop: MCL-Q174); an ask to pause read a held older ask as its answer (fixed, a test). The kit's two
+  finds: a seat taken again by another run of the program knew no difficulty and its won screen said
+  "Easy" (now read from the score's own factor, `shell::scored_at`); a monster another player beat in
+  a waiting viewer's sight stays drawn (gone since fm1's `Sighted`: a test alone, `play/tests/graft.rs`).
+- **Merged here:** b7 (v153), T7e's branch (T7c, T7d), pull request B (T8a whole, fm1, fm2, T7b3), `master`
+  daf142cdc. By hand: `play.rs`' `online_viewed` (T8a's loop of views, each view's failure of a gone
+  seat told by `gone_told`), a message kept closes no box the host told, T8a's `start_again` for a
+  reach asked as the view opens.
+- **Tests:** `h3-map-view/tests/ending.rs`, `timeline/tests/ends.rs`; `h3-map-client`'s
   `remote/tests/leave.rs`, `play/tests/end.rs`, `leaving/tests.rs` (loopback: a conquest in both
   views, one of three seats out while the others play on, the asks, the dialogs' ends, a hot seat's
   three cases, the days); `h3-view`'s and `h3-client`'s options over a server.

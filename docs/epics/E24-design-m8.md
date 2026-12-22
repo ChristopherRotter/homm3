@@ -4280,7 +4280,8 @@ drains it) after Red's second command, whose number shows that the drop is over.
   (**MCL-Q149's one place**); Save's: a question over the map (`map.save.host`), then
   `Viewed::stops` (**MCL-Q148's one place**), another seat's ask a line of the chat. **MCL-Q151's**:
   `Viewed::leaves`.
-- **A seat gone** (`leaving/gone.rs`): any error of the window with `Online::gone` set becomes a box
+- **A seat gone** (`leaving/gone.rs`, `play::gone_told`): any error of the view (or of what comes before
+  one opens) with `Online::gone` set becomes a box
   in our words over play's last frame, whatever it showed (the map, a battle, a town: the frame
   alone is needed), then `End::MainMenu`.
 - **The chat**: `Linked::Left` (GENRLTXT 470), `Asked`, `Held` beside T8a's `Lost` and `Back`: they
@@ -4314,8 +4315,10 @@ drains it) after Red's second command, whose number shows that the drop is over.
     and Blue hosts.
   - `exit.online.window.sh`: **the exit's run**, Judgement Day to day 8 in two windows, a minute a turn
     (its own file, not `judgement-day.online.window.sh` with `EXIT=1`).
-  They build in release: a view's check takes the server's answers as come at once, so a window
-  that draws a frame before a reach's answer (a debug build's) fails it (T5a's, `Session::moves`).
+  A view that ends by its seat gone keeps its report (`window::reported`) but not its frames' check
+  (the headless comparison runs at a view's ordinary end). Their lines' files are `*.windows.txt`
+  (T7e's kind). They build in release: a window slower than the server's answers fails its check
+  (the check takes a reach's answer as come at its ask).
 - **Two hot-seat scripts** of the same boxes: `end.window.txt`, `eliminated.window.txt` (their heads
   say how they run).
 - **Left:** *not built:* the town's name in a goal's or a loss's box where the viewer never saw the
