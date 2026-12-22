@@ -628,9 +628,10 @@ pub fn decision(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Opt
 /// and no tile.
 pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameObservation {
     let Viewer::Player(player) = viewer;
-    let adventure = state
-        .adventure()
-        .observe(rules.core(), rules.adventure(), player);
+    let adventure =
+        state
+            .adventure()
+            .observe(rules.core(), rules.adventure(), state.heroes(), player);
     let towns = town_views(state, rules, &adventure);
     let garrisons = garrison_views(state, rules, player);
     GameObservation {

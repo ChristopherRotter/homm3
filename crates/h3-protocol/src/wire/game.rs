@@ -256,6 +256,10 @@ pub struct OwnMapHero {
     pub movement: u32,
     /// Its day's maximum (ADR-0016 point 3).
     pub max_movement: u32,
+    /// Whether it can still move today (`h3_adventure::OwnHeroView::can_move`, ADV-MOV-017; E24 M6
+    /// T9, v162): its points left cover the cheapest straight step from its own tile, whatever
+    /// stands around it (a reach may hold no tile all the same).
+    pub can_move: bool,
     /// Its army's formation in battle.
     pub formation: Formation,
     /// Its tactics flag (ADV-ARM-006): off, it denies the tactics phase it would get

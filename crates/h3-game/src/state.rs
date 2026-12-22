@@ -686,7 +686,10 @@ impl GameState {
         let mut start = StartSink(Vec::new());
         // Only a timed or a town event fires into it, so a map with one has a calendar. E24 M7 R6:
         // its heroes' movement and marks before it, as a command's (`command::told`).
-        let own = (state.calendar.is_some()).then(|| state.adventure.own_heroes());
+        let own = (state.calendar.is_some()).then(|| {
+            let with = (rules.core(), rules.adventure(), state.heroes());
+            state.adventure.own_heroes(with)
+        });
         // rule: GAM-END-006
         // E10 T4: the game's first turn runs no check (A-57, `ADV-QUIRK-61`: the original's
         // `play_run` 0x4EFC58 runs the first day's events, not `player_turn_start`).
@@ -694,7 +697,8 @@ impl GameState {
         // E24 M7 R6: what the visits of the events' buildings gave its heroes that no event of
         // theirs tells (the Stables' points and week mark), told last as after a command.
         if let Some(own) = own.filter(|_| !start.0.is_empty()) {
-            own.tell(&state.adventure, &mut AdventureSink(&mut start));
+            let with = (rules.core(), rules.adventure(), state.heroes());
+            own.tell(&state.adventure, with, &mut AdventureSink(&mut start));
         }
         // Not shared yet.
         if let Some(calendar) = state.calendar.as_mut().and_then(Arc::get_mut) {

@@ -582,6 +582,25 @@ quirks   = ["ADV-QUIRK-72"]
   confidence = "high"
 
 [[rule]]
+id       = "ADV-MOV-017"
+title    = "Whether a hero can still move today"
+context  = "adventure"
+status   = "implemented"
+summary  = "A hero can still move today while its points left cover the cheapest straight step from its own tile, priced against itself as the drop to 0 after a step prices it (ADV-MOV-006): its road's cost, else the native cost, on Cursed Ground the terrain's walking price at the hero's Pathfinding level after a terrain walker, then its flying and water walking (under ADV-QUIRK-17, faithful, the day spells' alone, not the artifacts'); in a boat water's price, two thirds of it on Favorable Winds. Nothing around the tile is asked: a hero in a closed pocket (a Dimension Door's landing) can, though its reach (ADV-MOV-008) holds no tile, and no hero without points can. A walk's step leaves no points below that price, so after a walk it is whether any are left; a jump only subtracts its cost (ADV-SPL-011's door, Town Portal), so points below it may be left. A fact for the hero's owner alone, as its points (ADV-FOG-006): `OwnHeroView::can_move`, and in `MovementChanged` after a command that changed it, its points or its day's maximum (a spell cast, a level of Pathfinding or another army may change it alone). The original asks it for the Move Reminder, Next Hero and the hero list. No command is refused for it. E24 M6 T9: `Pricing::can_move`."
+numeric  = "integer"
+quirks   = ["ADV-QUIRK-17"]
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E24 M3 T2a, read again at E24 M6 T9): hero_can_move 0x4E5F30 whole: the map item under the hero (0x412BD0), its native terrain +0xC9 as the terrain, Nomads in its army (army_count_of_type 0x44ADC0 with 0x8E), its fly and water-walk fields +0x112 and +0x116, or -1 and -1 with the boat flag 0x40000 of +0x105, passed to cheapest_step_from 0x4B1880 (step_cost 0x4B1740 with the tile as both ends, no diagonal), then its points +0x4D at least that price (setge, 0x4E5FE4); no neighbour read. Its six callers: next_hero_find 0x4BAA40, the walk's and the key step's end 0x408193 and 0x40913E, and the reminders"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "MCL-STUB-145 (E24 M6 T9, docs/epics/E24-design-m6.md section 6.58; the user's consent to the engine and wire change, 2026-12-22)"
+  confidence = "high"
+
+[[rule]]
 id       = "ADV-FOG-001"
 title    = "The scouting radius of a hero"
 context  = "adventure"

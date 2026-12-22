@@ -1750,6 +1750,7 @@ fn own_map_hero(h: &OwnHeroView) -> OwnMapHero {
         army: stacks,
         movement,
         max_movement,
+        can_move,
         formation,
         tactics,
         marks,
@@ -1762,6 +1763,7 @@ fn own_map_hero(h: &OwnHeroView) -> OwnMapHero {
         army: army(stacks),
         movement: *movement,
         max_movement: *max_movement,
+        can_move: *can_move,
         formation: match formation {
             EngineFormation::Loose => Formation::Loose,
             EngineFormation::Tight => Formation::Tight,

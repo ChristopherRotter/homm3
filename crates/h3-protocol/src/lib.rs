@@ -710,7 +710,12 @@ pub mod wire;
 /// `ManageReject::NoTrade` and `NotActing`. GAM-HER-004: `wire::game::GameQuery::Held` answered by
 /// `GameAnswer::Held` (`wire::game::Held`), what the hero screens show while the player holds an
 /// artifact.
-pub const PROTOCOL_VERSION: u32 = 161;
+/// v162 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
+/// ADV-MOV-017): `wire::game::OwnMapHero::can_move` and `AdventureEvent::MovementChanged`'s, whether
+/// an own hero can still move today (its points left against the cheapest straight step from its
+/// own tile, whatever stands around it), the event told too when it alone changed; the hero's
+/// owner's alone, as its points.
+pub const PROTOCOL_VERSION: u32 = 162;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

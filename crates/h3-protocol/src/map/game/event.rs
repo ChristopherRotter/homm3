@@ -936,10 +936,12 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             hero,
             movement,
             max_movement,
+            can_move,
         } => AdventureEvent::MovementChanged {
             hero: hero.raw(),
             movement,
             max_movement,
+            can_move,
         },
         K::BonusChanged { hero, morale, luck } => AdventureEvent::BonusChanged {
             hero: hero.raw(),

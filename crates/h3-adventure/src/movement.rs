@@ -646,6 +646,22 @@ impl<'a> Pricing<'a> {
         }
     }
 
+    /// Whether a hero on `at` with `points` left can still move today (ADV-MOV-017): they cover
+    /// the cheapest straight step from its tile priced against itself, the drop's own price
+    /// ([`Self::left_by`]): a boat's when `sailing`, else a walking step with the hero's water
+    /// walking and flying as the drop counts them (`ADV-QUIRK-17`). Nothing around the tile is
+    /// asked: a hero with the points and no free tile about it can. The original's
+    /// `hero_can_move` 0x4E5F30, `cheapest_step_from` 0x4B1880. No points left are never enough.
+    // rule: ADV-MOV-017
+    pub(crate) fn can_move(&self, sailing: bool, at: &StaticTile, points: u32) -> bool {
+        let cheapest = if sailing {
+            self.sea_straight(at).1
+        } else {
+            self.lifted(at, self.walking_cheapest(at), self.drop_lifts)
+        };
+        points >= cheapest.max(1)
+    }
+
     /// The cheapest walking step from `to`, priced against itself: its road's cost, else the
     /// native cost, or under Cursed Ground the terrain's walking price.
     #[inline(always)]

@@ -444,7 +444,7 @@ fn a_guard_offers_its_key_s_holders_to_pass_without_a_price() {
     assert!(
         declined
             .adventure()
-            .observe(rules.core(), rules.adventure(), RED)
+            .observe(rules.core(), rules.adventure(), declined.heroes(), RED)
             .objects
             .iter()
             .any(|o| o.object_type == guard)

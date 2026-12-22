@@ -47,7 +47,7 @@ fn a_player_observes_the_public_facts_and_the_map_as_it_sees_it() {
         seen.adventure,
         state
             .adventure()
-            .observe(rules.core(), rules.adventure(), BLUE)
+            .observe(rules.core(), rules.adventure(), state.heroes(), BLUE)
     );
     // After red's turn: blue acts.
     apply(

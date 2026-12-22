@@ -580,7 +580,7 @@ fn a_boat_lands_on_a_free_coastal_tile_and_is_left_behind_facing_the_landing_s_w
     let mut state = fresh.clone();
     aboard(&mut state, 0, 1500);
     assert_eq!(
-        state.observe(&rules.0, &rules.1, RED).heroes[0].boat,
+        state.observe(&rules.0, &rules.1, &[], RED).heroes[0].boat,
         Some(0)
     );
     let (outcome, events) = sail(&mut state, &rules, &[], &[p(2, 2)]).unwrap();
@@ -621,7 +621,7 @@ fn a_boat_lands_on_a_free_coastal_tile_and_is_left_behind_facing_the_landing_s_w
         }]
     );
     assert!(events[1].seen_by.contains(RED));
-    let view = state.observe(&rules.0, &rules.1, RED);
+    let view = state.observe(&rules.0, &rules.1, &[], RED);
     assert_eq!(view.heroes[0].boat, None);
     assert!(view.boats.contains(&crate::BoatView {
         tile: p(3, 2),

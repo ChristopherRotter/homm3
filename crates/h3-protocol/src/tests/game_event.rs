@@ -421,10 +421,12 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
             hero,
             movement,
             max_movement,
+            can_move,
         } => K::MovementChanged {
             hero: id(hero),
             movement,
             max_movement,
+            can_move,
         },
         A::DaySpellsChanged { hero, spells } => K::DaySpellsChanged {
             hero: id(hero),
@@ -2412,6 +2414,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             hero,
             movement: 1_234,
             max_movement: 2_000,
+            can_move: true,
         },
         K::DaySpellsChanged {
             hero,

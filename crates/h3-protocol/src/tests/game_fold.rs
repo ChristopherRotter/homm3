@@ -246,7 +246,7 @@ const PARTS: &[Part] = &[
     Part {
         name: "movement",
         stubs: &[],
-        agree: |a, b| own(a, b, |o| (o.movement, o.max_movement)),
+        agree: |a, b| own(a, b, |o| (o.movement, o.max_movement, o.can_move)),
     },
     Part {
         name: "formation and tactics",
@@ -1460,6 +1460,7 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                 hero: 9,
                 movement: 100,
                 max_movement: 1_500,
+                can_move: true,
             }),
             adventure(AdventureEvent::WhirlpoolLoss {
                 hero: 4,

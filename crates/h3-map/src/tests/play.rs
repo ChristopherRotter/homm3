@@ -5621,6 +5621,34 @@ fn reaches(state: &GameState, rules: &GameRuleset) -> Vec<(HeroId, Reach)> {
         .collect()
 }
 
+/// Whether each hero can still move (ADV-MOV-017; E24 M6 T9), as its owner alone sees it, against
+/// its reach: with no points left it cannot; one whose reach holds a tile can, but where
+/// `ADV-QUIRK-17` prices the drop without its artifacts' flying and water walking on a ground that
+/// takes the native price away, dearer than its own step.
+fn check_can_move(
+    state: &GameState,
+    rules: &GameRuleset,
+    reaches: &[(HeroId, Reach)],
+) -> Result<(), TestCaseError> {
+    let adventure = state.adventure();
+    let quirk = (rules.core().quirks()).is_enabled(h3_content::DROP_IGNORES_ARTIFACTS);
+    for player in (0..=u8::MAX).take(state.players()).map(PlayerId::new) {
+        let (core, part) = (rules.core(), rules.adventure());
+        let seen = adventure.observe(core, part, state.heroes(), player);
+        for view in &seen.heroes {
+            prop_assert_eq!(view.own.is_some(), view.owner == player);
+            let Some(own) = &view.own else { continue };
+            prop_assert!(own.movement > 0 || !own.can_move, "{:?}", view);
+            let levels = h3_heroes::movement(state.hero(view.id).unwrap(), core);
+            let lifted = levels.flying.is_some() || levels.water_walking.is_some();
+            let excused = quirk && lifted && adventure.map().at(view.pos).no_native;
+            let moves = reach_of(reaches, view.id).tiles().next().is_some();
+            prop_assert!(own.can_move || !moves || excused, "{:?}", view);
+        }
+    }
+    Ok(())
+}
+
 fn reach_of(reaches: &[(HeroId, Reach)], hero: HeroId) -> &Reach {
     &reaches.iter().find(|(id, _)| *id == hero).unwrap().1
 }
@@ -15552,7 +15580,8 @@ proptest! {
     /// battle); since E09 T9b1 the towns' owners, garrisons and records ([`check_towns`]); since
     /// E09 T40a the pool in every state ([`check_pool`]) and every dismissal probed before a step
     /// ([`check_dismissals`]); since E09 T50 the guilds in every state ([`check_guilds`]), the
-    /// openings and books' purchases no one may give now probed ([`check_guild_refusals`]), and
+    /// openings and books' purchases no one may give now probed ([`check_guild_refusals`]); since
+    /// E24 M6 T9 whether each hero can still move against its reach ([`check_can_move`]), and
     /// across each command the slots, the learned spells and the Vortex's week
     /// ([`check_guild_step`], `given` its count by town).
     #[test]
@@ -15580,6 +15609,7 @@ proptest! {
             let legal = options(&state, rules);
             let reaches = reaches(&state, rules);
             check_legal(&state, rules, &legal, &reaches)?;
+            check_can_move(&state, rules, &reaches)?;
             check_managing(&state, rules)?;
             check_dismissals(&state, rules)?;
             let (actor, command) = resolve(&state, rules, &legal, step);

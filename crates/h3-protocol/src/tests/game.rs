@@ -216,6 +216,7 @@ fn own_back(o: &OwnMapHero) -> OwnHeroView {
         army: army_back(&o.army),
         movement: o.movement,
         max_movement: o.max_movement,
+        can_move: o.can_move,
         formation: match o.formation {
             Formation::Loose => EngineFormation::Loose,
             Formation::Tight => EngineFormation::Tight,
@@ -526,6 +527,8 @@ fn every_part() -> AdventureObservation {
                     army: stacks(3),
                     movement: 1500,
                     max_movement: 2000,
+                    // E24 M6 T9 (v162).
+                    can_move: true,
                     formation: EngineFormation::Tight,
                     tactics: false,
                     marks: vec![(Handle::from_raw(9), p(1, 1, 0))],
@@ -572,6 +575,7 @@ fn every_part() -> AdventureObservation {
                     army: Vec::new(),
                     movement: 0,
                     max_movement: 1300,
+                    can_move: false,
                     formation: EngineFormation::Loose,
                     tactics: true,
                     marks: Vec::new(),
@@ -642,6 +646,7 @@ fn every_part() -> AdventureObservation {
                 army: stacks(2),
                 movement: 40,
                 max_movement: 1500,
+                can_move: false,
                 formation: EngineFormation::Tight,
                 tactics: false,
                 marks: Vec::new(),

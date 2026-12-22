@@ -209,7 +209,7 @@ fn a_quest_object_s_view_shows_its_type_and_nothing_of_its_quest() {
         ],
     );
     let views = |state: &AdventureState| {
-        let observed = state.observe(&rules.0, &rules.1, RED);
+        let observed = state.observe(&rules.0, &rules.1, &[], RED);
         (observed.objects.into_iter())
             .filter(|view| view.anchor.y == 0 && (3..=4).contains(&view.anchor.x))
             .collect::<Vec<_>>()
@@ -273,8 +273,8 @@ proptest! {
             set(&mut other, index, held(*held_now, red | (*others & !0b01), theirs));
         }
         prop_assert_eq!(
-            seen.observe(&rules.0, &rules.1, RED),
-            other.observe(&rules.0, &rules.1, RED)
+            seen.observe(&rules.0, &rules.1, &[], RED),
+            other.observe(&rules.0, &rules.1, &[], RED)
         );
         prop_assert_eq!(
             seen.quest_log(&rules.1, &heroes, RED),

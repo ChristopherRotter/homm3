@@ -917,6 +917,7 @@ mod boat_spells;
 mod boats;
 mod bonuses;
 mod calendar;
+mod can_move;
 mod computer;
 mod computer_fog;
 mod day;

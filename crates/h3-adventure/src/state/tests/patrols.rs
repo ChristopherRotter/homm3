@@ -47,7 +47,7 @@ fn seen(
     viewer: PlayerId,
     hero: HeroId,
 ) -> Option<Option<Patrol>> {
-    let seen = state.observe(&rules.0, &rules.1, viewer);
+    let seen = state.observe(&rules.0, &rules.1, &[], viewer);
     let own = seen.hero(hero).unwrap().own.as_ref();
     own.map(|own| own.patrol)
 }
@@ -149,7 +149,7 @@ fn a_players_world_keeps_its_own_heroes_patrols_alone() {
     assert_eq!((blues.patrol(OWN), blues.patrol(OTHER)), (None, given[1]));
     // Its viewer's observation is the game's; the world of a world is that world; what blue's
     // heroes patrol never changes red's.
-    let observed = |state: &AdventureState| state.observe(&rules.0, &rules.1, RED);
+    let observed = |state: &AdventureState| state.observe(&rules.0, &rules.1, &[], RED);
     assert_eq!(observed(&reds), observed(&base));
     assert!(world(&reds, RED) == reds);
     let other = state(&rules, [given[0], None, Some(patrol(1, 1, 1)), None], false);

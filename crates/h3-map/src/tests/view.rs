@@ -1792,20 +1792,23 @@ fn check_told(
                 kind: AdventureEventKind::CreaturesJoined { .. },
                 seen_by,
             }) => prop_assert_eq!(seen_by, alone),
-            // SRV-Q26 (b): a hero's movement points and day's maximum after the command, told to
-            // its owner alone, as the viewer's observation shows them after it (ADV-FOG-006).
+            // SRV-Q26 (b): a hero's movement points, day's maximum and (E24 M6 T9, ADV-MOV-017)
+            // whether it can still move after the command, told to its owner alone, as the viewer's observation shows them after it (ADV-FOG-006).
             GameEvent::Adventure(AdventureEvent {
                 kind:
                     AdventureEventKind::MovementChanged {
                         hero,
                         movement,
                         max_movement,
+                        can_move,
                     },
                 seen_by,
             }) => {
                 prop_assert_eq!(seen_by, alone);
-                let shown = own_view(after, hero).map(|o| (o.movement, o.max_movement));
-                prop_assert_eq!(shown, Some((movement, max_movement)), "{:?}", event);
+                let shown =
+                    own_view(after, hero).map(|o| (o.movement, o.max_movement, o.can_move));
+                let told = (movement, max_movement, can_move);
+                prop_assert_eq!(shown, Some(told), "{:?}", event);
             }
             // E08 T142a: a hero's day spells after the command, its owner's alone.
             GameEvent::Adventure(AdventureEvent {

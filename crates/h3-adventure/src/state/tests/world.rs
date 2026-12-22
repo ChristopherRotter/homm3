@@ -274,8 +274,8 @@ fn check_properties(rules: &Rules, state: &AdventureState) {
     for viewer in [RED, BLUE, NOBODY] {
         let world = world_of(rules, state, viewer);
         assert_eq!(
-            world.observe(&rules.0, &rules.1, viewer),
-            state.observe(&rules.0, &rules.1, viewer),
+            world.observe(&rules.0, &rules.1, &[], viewer),
+            state.observe(&rules.0, &rules.1, &[], viewer),
             "{viewer:?}"
         );
         assert!(world_of(rules, &world, viewer) == world, "{viewer:?}");
@@ -312,10 +312,10 @@ fn a_world_shows_its_viewer_the_game_and_is_its_own_world() {
 
 /// `state` and each of `others` show red one observation, and give red one world.
 fn one_world(rules: &Rules, state: &AdventureState, others: &[AdventureState]) {
-    let seen = state.observe(&rules.0, &rules.1, RED);
+    let seen = state.observe(&rules.0, &rules.1, &[], RED);
     let world = world_of(rules, state, RED);
     for (n, other) in others.iter().enumerate() {
-        assert_eq!(other.observe(&rules.0, &rules.1, RED), seen, "{n}");
+        assert_eq!(other.observe(&rules.0, &rules.1, &[], RED), seen, "{n}");
         assert!(world_of(rules, other, RED) == world, "{n}");
     }
 }

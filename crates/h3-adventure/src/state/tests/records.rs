@@ -372,7 +372,7 @@ fn the_pyramid_asks_at_every_visit_and_fights_with_a_second_creature() {
     );
     assert_eq!(s.visit_marks(HERO).bonuses(), &looted, "once by its mark");
     // Its owner sees it looted.
-    let seen = s.observe(&rules.0, &rules.1, RED).known;
+    let seen = s.observe(&rules.0, &rules.1, &[], RED).known;
     assert_eq!(
         seen,
         [KnownObject {
