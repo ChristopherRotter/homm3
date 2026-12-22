@@ -15,6 +15,7 @@
 //! ArrayTxt 148 + the region; its terrain GENRLTXT 213 with ArrayTxt 158 + the terrain's original
 //! id; each framed by GENRLTXT 217.
 
+use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -28,6 +29,7 @@ use h3_ui::tavern::{self as ui, Clip, Offer, Refusal, Tavern, TavernLayout, Text
 use h3_ui::text::{Args, Catalogue};
 
 use crate::creature::Sources;
+use crate::turn::seat_name;
 
 /// The string catalogue's keys the dialog shows texts by (`clients/text/keys.toml`).
 pub const KEYS: [&str; 15] = [
@@ -192,13 +194,14 @@ fn counted(sources: &Sources<'_>, artifact: u16) -> bool {
         .is_none_or(|slot| slot.backpack)
 }
 
-/// The players' names a leader's rumour tells (`player_display_name` 0x4CEB20's): by player, its
-/// own name, none for a default one (the colour's then).
-pub type Names<'a> = &'a [Option<String>];
+/// The players' own names a leader's rumour tells (a hot seat's typed ones, a server's game's
+/// setup's), by their colours; one without tells its colour's ([`seat_name`]).
+pub type Names<'a> = &'a BTreeMap<u8, String>;
 
 /// The text of `rumour` (unframed; design §6.33): a text rumour's row, the map's rumour's text
 /// (from `map`, the map's rumours' texts in its order), a leader's with the player's display name
-/// (`names`, else its colour's with the first letter upper-cased), the Grail's region or terrain.
+/// (`rumour_pick_special` 0x4CD263 to 0x4CD2CF, `player_display_name`'s code: [`seat_name`] of
+/// `names`), the Grail's region or terrain.
 /// A map's rumour `map` lacks is empty (E24 M6 T8, R5-3: its frame shows, as the original's round
 /// a rumour the map gives no text). None for a leader not in the view, a terrain not among the
 /// original's.
@@ -216,8 +219,7 @@ pub fn rumour(
         Rumour::Map { index } => map.get(usize::from(index)).cloned().unwrap_or_default(),
         Rumour::Leader { statistic, player } => {
             let colour = view.players.get(usize::from(player))?.colour;
-            let name = (names.get(usize::from(player)).cloned().flatten())
-                .unwrap_or_else(|| capitalised(&plain(&format!("player-colour.{colour}"))));
+            let name = seat_name(texts, colour, names.get(&colour).map(String::as_str));
             let context = match statistic {
                 LeaderStatistic::Obelisks => "obelisks",
                 LeaderStatistic::Artifacts => "artifacts",
@@ -249,15 +251,6 @@ pub fn rumour(
             let terrain = plain(&format!("rumour-terrain.{id}"));
             texts.text(TERRAIN, &Args::new().text("terrain", &terrain))
         }
-    })
-}
-
-/// `text` with its first letter upper-cased (`player_display_name`'s `toupper` of the first
-/// character).
-fn capitalised(text: &str) -> String {
-    let mut chars = text.chars();
-    chars.next().map_or_else(String::new, |first| {
-        first.to_uppercase().chain(chars).collect()
     })
 }
 
@@ -329,10 +322,11 @@ pub fn open(
 
 /// The facts the held hero screen shows of the viewer's tavern hero in `slot` of `view`, derived
 /// from its view as the engine derives an own hero's (`h3_heroes::primary_skills`, `max_mana`,
-/// `h3_game::facts::hero_morale_and_luck` of its battle hero with no bonuses: a tavern hero has no
-/// visits nor owner's towns; *provisional*, design §6.34): its primary skills, its own morale and
-/// luck, its most spell points; no morale or luck list (the held screen takes no press). None for
-/// an empty slot or details the rules refuse.
+/// `h3_game::facts::hero_morale_and_luck` of its battle hero with no bonuses, as the original's: a
+/// tavern hero has no owner, `hero_morale` 0x4E3B6F, so no Grail building's; design §6.34, §6.57):
+/// its primary skills, its own morale and luck, its most spell points; no morale or luck list (the
+/// held screen takes no press). None for an empty slot or details the rules refuse.
+// stub: MCL-STUB-143 (a dismissed hero's visits' morale and luck, which the original keeps)
 #[must_use]
 pub fn facts(sources: &Sources<'_>, view: &GameObservation, slot: usize) -> Option<HeroFacts> {
     let offer = view.tavern.get(slot)?.as_ref()?;

@@ -24,6 +24,7 @@
 //! and rumour alone, no step and no dialog (a town sequence's `tavern`: the harness writes them
 //! into the original's game before a town's Tavern opens).
 
+use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -538,7 +539,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         .collect();
     let text = rumour
         .as_ref()
-        .and_then(|r| tavern::rumour(&sources, &view, r, (&map_rumours, &[])));
+        .and_then(|r| tavern::rumour(&sources, &view, r, (&map_rumours, &BTreeMap::new())));
     let portraits = &map_tables.map.status.portraits;
     let (shown, texts) = tavern::of(&sources, &view, (text.as_deref(), false, true), portraits);
     let bugs = Bugs::Original;

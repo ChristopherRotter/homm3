@@ -1223,8 +1223,8 @@ fn every_army_move_is_the_original_s() {
     let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true, Bugs::Original), &texts);
     let [knight, ranger] = [shown.heroes[0].hero, shown.heroes[1].hero];
     with_kit(&manifest, |kit| {
-        let mut open =
-            Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Fixed)).with_artifact_moves();
+        let mut open = Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Original))
+            .with_artifact_moves();
         assert_eq!(
             open.window
                 .message
@@ -1243,8 +1243,8 @@ fn every_army_move_is_the_original_s() {
         assert_eq!(open.key(Scan::plain(RETURN), "r"), Answer::Changed);
         assert_eq!(open.key(Scan::plain(RETURN), "r"), Answer::Nothing);
         assert_eq!(open.key_up("x"), Answer::Nothing);
-        open =
-            Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Fixed)).with_artifact_moves();
+        open = Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Original))
+            .with_artifact_moves();
         // OK pressed, the mouse off it, released: no click.
         assert_eq!(
             open.press(spot(&open, OK), (false, false), &texts),
@@ -1578,13 +1578,13 @@ fn every_artifact_move_is_the_original_s() {
         at: Some(0),
     };
     with_kit(&manifest, |kit| {
-        let mut open = Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Fixed))
+        let mut open = Open::new(laid(&shown), shown.clone(), Memory::new(Bugs::Original))
             .with_combinations(BTreeSet::from([5]))
             .with_artifact_moves();
         assert_eq!(open.combinations(), &BTreeSet::from([5]));
         assert_eq!(
             (open.held(), open.cursor(), open.pending()),
-            (None, None, None)
+            (None, None, Vec::new())
         );
         // An empty position nothing; the Catapult's and the Spell Book's an OK box, centred.
         assert_eq!(press(&mut open, WORN + 1, false), Answer::Changed);
@@ -1666,6 +1666,50 @@ fn every_artifact_move_is_the_original_s() {
         let mut refused = open.clone();
         refused.move_refused();
         assert_eq!((refused.held(), refused.cursor()), (None, None));
+        // Where the Skull Helmet does not go back to the knight's head (E24 M6 T9, design §6.57):
+        // to a backpack first, the ranger's or the knight's, then the helm; held there. With a
+        // question both moves wait for its answer.
+        let from = |hero: u16, place| ArtifactAt { hero, place };
+        let end = carried(3);
+        for (side, bag) in [(1, ranger), (0, knight)] {
+            for asks in [None, Some(Dropped::Completes(130))] {
+                let mut lifting = swapping.clone();
+                lifting.heroes[1].lifts[0] = Some(from(bag, end));
+                lifting.heroes[1].dropped[0] = asks;
+                open.update(laid(&shown), shown.clone());
+                press(&mut open, WORN, false);
+                open.update(laid(&lifting), lifting.clone());
+                let answer = press(&mut open, WORN + 19, false);
+                let moves = vec![
+                    manage(Manage::Artifact {
+                        from: from(ranger, worn(1, 0)),
+                        to: from(bag, end),
+                    }),
+                    moved(worn(0, 0), worn(1, 0)),
+                ];
+                if asks.is_some() && side == 1 {
+                    assert!(matches!(answer, Answer::Open(Opening::Told(..))));
+                    assert_eq!(open.pending(), moves);
+                    opened(&mut open, kit, &view, answer);
+                    let no = over(&open, message::NO);
+                    assert_eq!(click_at(&mut open, no), Answer::Commands(moves));
+                } else {
+                    // The second asking: the player was asked of it already.
+                    assert_eq!(answer, Answer::Commands(moves));
+                }
+                let held = Held {
+                    place: end,
+                    at: None,
+                    ..skull
+                };
+                assert_eq!(open.held(), Some((side, &held)));
+                open.move_refused();
+            }
+        }
+        open.update(laid(&shown), shown.clone());
+        press(&mut open, WORN, false);
+        open.update(laid(&swapping), swapping.clone());
+        press(&mut open, WORN + 19, false);
         // An ally's hero's artifact neither swapped nor picked up, nor its carried ones; the
         // Skull Helmet back on the knight's head.
         let mut ally = swapping.clone();
@@ -1691,7 +1735,7 @@ fn every_artifact_move_is_the_original_s() {
         open.update(laid(&asking), asking.clone());
         let answer = press(&mut open, WORN + 19 + 2, false);
         assert!(matches!(&answer, Answer::Open(Opening::Told(t, Style::OkCancel)) if t.asks));
-        assert_eq!(open.pending(), Some(moved(worn(0, 0), worn(1, 2))));
+        assert_eq!(open.pending(), [moved(worn(0, 0), worn(1, 2))]);
         assert!(open.combinations().contains(&136));
         opened(&mut open, kit, &view, answer);
         assert_eq!(open.cursor(), None);
@@ -1810,7 +1854,7 @@ fn every_artifact_move_is_the_original_s() {
         // The visited hero's arrow with its second carried artifact held off it: one move within
         // its backpack, the held one's index moved along; nothing past five held.
         let mut arrows = shown.clone();
-        open = Open::new(laid(&arrows), arrows.clone(), Memory::new(Bugs::Fixed))
+        open = Open::new(laid(&arrows), arrows.clone(), Memory::new(Bugs::Original))
             .with_artifact_moves();
         assert_eq!(press(&mut open, BACKPACK + 6, false), Answer::Refresh);
         arrows.heroes[1].carried = 6;
@@ -1848,7 +1892,7 @@ fn every_artifact_move_is_the_original_s() {
             (WORN + 19, ranger, 0, Some(false)),
             (WORN + 19, ranger, 0, None),
         ] {
-            open = Open::new(laid(&asks), asks.clone(), Memory::new(Bugs::Fixed))
+            open = Open::new(laid(&asks), asks.clone(), Memory::new(Bugs::Original))
                 .with_artifact_moves();
             press(&mut open, ARMY, false);
             let answer = open.press(spot(&open, id), (true, false), &texts);
@@ -2014,6 +2058,78 @@ fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
         );
         assert!(open.combinations().is_empty());
         assert_eq!(open.held(), None);
+    });
+}
+
+#[test]
+fn play_keeps_the_frames_and_the_status_line_and_lets_the_selection_go_at_a_pick_up() {
+    // The user, 2026-12-22 (design §6.57): MCL-Q209 (b), the selection's frame drawn again after a
+    // backpack arrow's click and a right press's yes, the selection reset at every pick-up;
+    // MCL-Q210 (b), the status line's text kept after a press. The original's profile beside it.
+    let (view, manifest) = met(MAP, (10, 10), [1, 0]);
+    let (_, shown) = the_meeting();
+    let (_, layout) = layouts();
+    let texts = catalogue();
+    with_kit(&manifest, |kit| {
+        for bugs in [Bugs::Fixed, Bugs::Original] {
+            let fixed = bugs == Bugs::Fixed;
+            let kept = usize::from(fixed);
+            let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true, bugs), &texts);
+            // The line's picture once more over its text: covered.
+            let covered = |open: &Open| {
+                let line = |d: &&Draw| matches!(d, Draw::Picture { y: 578, .. });
+                open.draws("PLAYERS.PAL").iter().filter(line).count() == 2
+            };
+            let selected = |m: &Meeting| {
+                let mut open =
+                    Open::new(laid(m), m.clone(), Memory::new(bugs)).with_artifact_moves();
+                assert_eq!(covered(&open), !fixed);
+                assert!(open.moved(spot(&open, ARMY), &texts));
+                let told = open.status().to_owned();
+                assert!(!told.is_empty() && !covered(&open));
+                press(&mut open, ARMY, false);
+                assert_eq!((open.status(), covered(&open)), (told.as_str(), !fixed));
+                assert_eq!(frames(&open).len(), 1);
+                open
+            };
+            // The visited hero's arrow: its backpack turned by the engine.
+            let mut arrows = shown.clone();
+            arrows.heroes[1].carried = 6;
+            arrows.heroes[1].more = true;
+            let mut open = selected(&arrows);
+            assert!(matches!(click(&mut open, RIGHT + 1), Answer::Command(_)));
+            assert_eq!(frames(&open).len(), kept);
+            open.update(laid(&arrows), arrows.clone());
+            assert_eq!((frames(&open).len(), covered(&open)), (kept, !fixed));
+            assert_eq!(open.selection(), (Some((0, 0)), false));
+            // A combination's right press's yes.
+            let mut asks = shown.clone();
+            asks.heroes[0].asks[3] = Some(Ask::Disassemble);
+            let mut open = selected(&asks);
+            let answer = open.press(spot(&open, WORN + 3), (true, false), &texts);
+            opened(&mut open, kit, &view, answer);
+            let yes = over(&open, message::YES);
+            assert!(matches!(click_at(&mut open, yes), Answer::Command(_)));
+            open.update(laid(&asks), asks.clone());
+            assert_eq!((frames(&open).len(), covered(&open)), (kept, !fixed));
+            // A creature dialog run over it (its own draw of the screen under it).
+            let mut open = selected(&shown);
+            open.moved(spot(&open, ARMY + 1), &texts);
+            open.moved(spot(&open, ARMY), &texts);
+            let answer = press(&mut open, ARMY, false);
+            opened(&mut open, kit, &view, answer);
+            assert_eq!(covered(&open), !fixed);
+            // A carried artifact picked up, then a worn one: the selection gone, but for a
+            // carried one in the original's.
+            for (id, stays) in [(BACKPACK, !fixed), (WORN, false)] {
+                let mut open = selected(&shown);
+                assert_eq!(press(&mut open, id, false), Answer::Refresh);
+                open.update(laid(&shown), shown.clone());
+                assert_eq!(open.selection().0.is_some(), stays, "{bugs:?} {id}");
+                assert_eq!(frames(&open).len(), usize::from(stays));
+                assert_eq!(splits(&open), [!stays; 2]);
+            }
+        }
     });
 }
 

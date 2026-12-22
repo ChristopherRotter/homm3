@@ -833,6 +833,7 @@ fn a_screen() -> Screen {
         positions: core::array::from_fn(|p| u16::try_from(p).unwrap()),
         carried: 3,
         lit: [false; hero::POSITIONS],
+        lifts: [None; hero::POSITIONS],
         refusal: None,
         dropped: [None; hero::POSITIONS],
         waiting: false,
@@ -2726,7 +2727,7 @@ fn a_right_press_s_question_yes_assembles_or_disassembles_at_the_position() {
     };
     // Its no: nothing (no drop's move waits for it).
     question(&mut open, 0);
-    assert_eq!(open.pending(), None);
+    assert_eq!(open.pending(), []);
     assert_eq!(answered(&mut open, false), Answer::Changed);
     // Its yes: the engine's assembly at the part's position, the spell points' text kept.
     question(&mut open, 0);
@@ -2901,7 +2902,7 @@ fn on_another_s_turn_the_screen_changes_nothing() {
         press(&mut open, worn, true),
         Answer::Open(Opening::Told(_, Style::Popup))
     ));
-    assert_eq!(open.pending(), None);
+    assert_eq!(open.pending(), []);
     // A stack's right press still its creature's popup; a kingdom row still its hero's screen.
     let mut open = opened(screen.clone()).with_artifact_moves();
     assert!(matches!(

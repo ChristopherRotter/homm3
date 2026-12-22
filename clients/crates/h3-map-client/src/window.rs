@@ -314,7 +314,8 @@ pub(crate) trait Session {
     /// The viewer's colour.
     fn colour(&self) -> u8;
     /// The players' own names by their colours, those without one shown by their colour's (E24 M8
-    /// T7e, MCL-Q107 (c): a network game's from its setup). None by default.
+    /// T7e, MCL-Q107 (c): a network game's from its setup; since E24 M6 T9 a hot seat's typed
+    /// ones). None by default.
     fn names(&self) -> BTreeMap<u8, String> {
         BTreeMap::new()
     }
@@ -4997,6 +4998,7 @@ pub(crate) fn reported(
                             "not closed"
                         }
                     ));
+                    hosted(&mut start).enlisted.extend(run.enlisted);
                     mouse = run.pointer.or(mouse);
                     if run.quit {
                         end = End::Quit;
@@ -6221,14 +6223,14 @@ fn mouse_after(pointer: Option<(i32, i32)>, frame: [u32; 2]) -> [i32; 2] {
 /// *provisional*: read after each reply the host gives, `Session::facts`; since E24 M8 T3c the
 /// seat's `GameFacts`): what the status window shows once the reply's gains and level-ups are
 /// shown (`Gain::shown`); none without a hero or its facts.
-fn status_of(s: &dyn Session, hero: Option<u16>) -> Option<HeroShown> {
+pub(crate) fn status_of(s: &dyn Session, hero: Option<u16>) -> Option<HeroShown> {
     hero.and_then(|hero| s.facts(hero))
         .map(|facts| HeroShown::of(&facts))
 }
 
 /// `stacks` by slot (E24 M5 T6a), each creature by the original's number (`creatures`: a wire
 /// creature is a content handle, the lane's TRAPS).
-fn by_slot(stacks: &[ArmyStack], creatures: &Creatures) -> [Option<Stack>; 7] {
+pub(crate) fn by_slot(stacks: &[ArmyStack], creatures: &Creatures) -> [Option<Stack>; 7] {
     let mut army = [None; 7];
     for stack in stacks {
         if let Some(slot) = army.get_mut(usize::from(stack.slot)) {

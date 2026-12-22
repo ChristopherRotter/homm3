@@ -890,11 +890,8 @@ fn play_s_status_takes_the_engine_s_facts_after_its_replies() {
     assert_eq!(status(&mut r, 1300), ([4, 4, 2, 1], 1, 1));
 }
 
-#[test]
-fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
-    // E24 M6 T1c2 (design §6.3): the visit's question the host's window (the army dialog):
-    // live and hosted, no box, its OK's answer asked at its opening; the map still until the
-    // host closes its window and answers.
+/// The hero's walk east onto a find whose question is a window of the host's (E24 M6 T1c2).
+fn windowed() -> Start {
     let mut start = walking_start(3, Vec::new());
     start.live = true;
     start.heroes = start.hero.into_iter().collect();
@@ -953,6 +950,64 @@ fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
         town: None,
         thieves: None,
     }];
+    start
+}
+
+#[test]
+fn a_purchase_that_leaves_its_window_open_shows_the_hero_s_army_at_once() {
+    // E24 M6 T9 (design-m6 §6.57; `recruit_dialog_proc` 0x550CDE): the status window alone, at
+    // the purchase's millisecond, forced over the kind it shows; the resources wait for the close.
+    let mut start = windowed();
+    let status = Status::Hero(hero_status(1, false, 5));
+    start.kingdom.status = Some(status.clone());
+    let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    r.give(1, Action::Click(tile(21, 17)));
+    r.give(2, Action::Click(tile(21, 17)));
+    r.at(900).unwrap();
+    let asked = r.answer_asked().unwrap();
+    let before = r.at(asked.at + 1).unwrap();
+    assert_eq!(before.drawn.kingdom.status, Some(status));
+    let mut army = hero_status(1, false, 5).army;
+    army[2] = Some(Stack {
+        creature: 32,
+        count: 4,
+    });
+    let gain = Gain {
+        army,
+        slotted: true,
+        ..Gain::default()
+    };
+    r.at(2000).unwrap();
+    r.enlist(1500, gain);
+    let shown = r.at(1499).unwrap();
+    assert_eq!(shown.drawn.kingdom.status, before.drawn.kingdom.status);
+    let shown = r.at(1500).unwrap();
+    assert_eq!(shown.t, 1500);
+    let Some(Status::Hero(hero)) = &shown.drawn.kingdom.status else {
+        panic!("{:?}", shown.drawn.kingdom.status);
+    };
+    assert_eq!(hero.army, army);
+    assert_eq!(
+        shown.drawn.kingdom.resources,
+        before.drawn.kingdom.resources
+    );
+    assert_eq!(r.answer_asked(), Some(asked));
+    // A loop started afresh with it (the window's headless check) shows the same.
+    if let Some(host) = &mut start.host {
+        host.enlisted.push((1500, gain));
+    }
+    let mut again = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    again.give(1, Action::Click(tile(21, 17)));
+    again.give(2, Action::Click(tile(21, 17)));
+    assert_eq!(again.at(1500).unwrap().drawn, shown.drawn);
+}
+
+#[test]
+fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
+    // E24 M6 T1c2 (design §6.3): the visit's question the host's window (the army dialog):
+    // live and hosted, no box, its OK's answer asked at its opening; the map still until the
+    // host closes its window and answers.
+    let start = windowed();
     let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
     let click = Action::Click(tile(21, 17));
     r.give(1, click);

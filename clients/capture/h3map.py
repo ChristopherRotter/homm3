@@ -5500,7 +5500,7 @@ ARMY_VERBS = ("hover", "click", "press", "move", "release", "rpress", "rrelease"
 # A step's walk on the map (`step:<dir>` after the OK: the hero walked off the mine and on
 # again): the clock run until the dialog opens again, or this long without one.
 ARMY_STEP_WAIT = 3.0
-ARMY_KEYS = {"backspace": "BackSpace", "enter": "Return", "escape": "Escape"}
+ARMY_KEYS = {"backspace": "BackSpace", "d": "d", "enter": "Return", "escape": "Escape"}
 # The creature dialog's box over the army dialog (`creature_dialog` at (119, 20)): its picture
 # read at the capture while it shows, under a question too.
 ARMY_CREATURE_BOX = [119, 20, 298, 311]

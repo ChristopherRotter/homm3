@@ -1,0 +1,40 @@
+# E24 M6 T9 (design-m6 §6.57): a hire that leaves its dialog open, on the recruit set's
+# `recruit-golems` situation (Red's hero below its own Golem Factory, four creatures, 20 000 gold):
+# write its map with `h3-map-view situation map/recruit/recruit-golems.toml --out <m>.h3m`, gzip it
+# (`gzip -c`), then `h3play.py run clients/map/games/factory.window.txt --map <m>.gz --humans 0
+# --drawn-cursor`. Up onto the factory: its question, the hire dialog; the first card pressed: its
+# creature's dialog, whose creature moves (two shots half a second apart), Enter closes it; the
+# Stone Golems bought (M, Enter): the dialog stays open, the map's status window shows them at once
+# while the resource bar still has the gold of before; Escape closes it: the bar too. Points at
+# scale 1: the first card (221, 146).
+wait 4
+key Up
+wait 1.5
+shot question
+key Return
+wait 2
+shot hire
+# the selected card's creature's dialog, its creature stepping
+click 221 146
+wait 1
+shot creature
+wait 0.5
+shot creature-later
+key Return
+wait 1
+# every Stone Golem bought: the dialog open, the status window changed under it
+key m
+wait 0.5
+key Return
+wait 1
+shot bought
+key Escape
+wait 2
+shot closed
+quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect the recruit dialog opened Creature { card: 0, held: false }
+expect taken
+expect the recruit dialog's Hire { answer: Close
+expect the recruit dialog hosted

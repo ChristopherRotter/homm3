@@ -370,8 +370,8 @@ pub(crate) fn plural(catalogue: &Catalogue, number: u16) -> String {
 /// `player_hero_wears_artifact` 0x4BACB0, as the engine's facts take it); with neither a hero nor
 /// a town it passes none (the army dialog's group, 0x4C6E1D). Since E24 M6 T4b3b the view gives
 /// an ally's met hero's facts too (GAM-TEM-003): an own stack's flag is the viewer's heroes'
-/// alone, an ally's stack's its hero's (*provisional*: the ally's other heroes' details are not
-/// the viewer's).
+/// alone, an ally's stack's its hero's or, worn by another of the ally's heroes, whose details are
+/// not the viewer's, the one its stacks' morale tells ([`told_alliance`], E24 M6 T9).
 fn alliance_worn(view: &GameObservation, hero: Option<u16>) -> bool {
     let adventure = &view.adventure;
     // A hero not on the map (a town's garrison hero with facts) is the viewer's.
@@ -393,6 +393,41 @@ fn alliance_worn(view: &GameObservation, hero: Option<u16>) -> bool {
                 .flatten()
                 .any(|a| a.artifact == ANGELIC_ALLIANCE.raw())
         })
+}
+
+/// Whether the engine's `facts` of another player's `hero`, of its army `army`, were summed with
+/// the Angelic Alliance's flag of all its owner's heroes (`h3_game::facts::hero_facts_of`; E24 M6
+/// T9, design-m6 §6.57): a stack whose morale the flag changes tells it. None changed: not set, as
+/// every number is the same with it. The viewer's own heroes' details tell it themselves.
+// stub: MCL-STUB-144 (every stack's morale held by its creature's or an artifact's bound: the
+// description's alignments alone tell the flag then, which no fact gives)
+fn told_alliance(
+    sources: &Sources<'_>,
+    view: &GameObservation,
+    (hero, army, facts): (u16, &[ArmyStack], &HeroFacts),
+) -> bool {
+    let adventure = &view.adventure;
+    let mut others = adventure
+        .heroes
+        .iter()
+        .filter(|h| h.owner != adventure.viewer);
+    if !others.any(|h| h.id == hero) {
+        return false;
+    }
+    let rules = sources.rules;
+    let spirit = wears(view, hero, SPIRIT_OF_OPPRESSION.raw());
+    let creatures = || army.iter().map(|s| Handle::from_raw(s.creature));
+    let base = |join: &[FactionId]| {
+        base_morale(rules, creatures(), join).saturating_add(i32::from(facts.morale))
+    };
+    let (alone, joined) = (base(&[]), base(&alliance_factions(rules)));
+    army.iter().any(|stack| {
+        let creature = Handle::from_raw(stack.creature);
+        let morale = |base: i32| stack_morale(rules, creature, base, spirit);
+        let told = facts.stacks.iter().find(|s| s.slot == stack.slot);
+        morale(alone) != morale(joined)
+            && told.is_some_and(|told| i32::from(told.morale) == morale(joined))
+    })
 }
 
 /// A hero's morale or luck list (`kind`) from its facts' `effects` (`HeroFacts::morale_luck`):
@@ -488,7 +523,8 @@ pub fn of(
                 .find(|h| h.id == hero)
                 .and_then(|h| h.facts.as_ref())?;
             let now = facts.stacks.iter().find(|s| s.slot == slot)?;
-            let worn = alliance_worn(view, Some(hero));
+            let worn = alliance_worn(view, Some(hero))
+                || told_alliance(sources, view, (hero, army, facts));
             let now = match whose {
                 Whose::InTown(_, town) => {
                     let spirit = wears(view, hero, SPIRIT_OF_OPPRESSION.raw());

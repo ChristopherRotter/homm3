@@ -332,7 +332,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-106"
 # where  = "clients/crates/h3-map-client/src/host.rs::Local::artifact_held"
-# reason = "What the hero screen reads of the engine while an artifact is held on its cursor (E24 M6 T3c2b2, design section 6.14: the hero without it, the worn positions that take it, the backpack's refusal, where it goes back at the close; since E24 M6 T4b4, design-m6 section 6.20, the meeting's too: of the hero it is dropped on, an own one or an ally's met, and where it goes when given to the visitor) is the in-process host's own read of the engine (`Host::artifact_held`, G): no query asks it over the wire, so a client of a server takes no artifact move on the hero screen nor at a meeting (`Session::artifact_moves` false there since E24 M6 T8: before, a press closed the screen; `meeting::Open::with_artifact_moves` off, the backpacks' arrows with it, so the sixth carried artifact on is not seen). Lifted by a `GameQuery` of the held artifact's reads (E24 M8, with the server lane)"
+# reason = "What the hero screen reads of the engine while an artifact is held on its cursor (E24 M6 T3c2b2, design section 6.14: the hero without it, the worn positions that take it, the backpack's refusal, where it goes back at the close; since E24 M6 T4b4, design-m6 section 6.20, the meeting's too: of the hero it is dropped on, an own one or an ally's met, and where it goes when given to the visitor) is the in-process host's own read of the engine (`Host::artifact_held`, G): no query asks it over the wire, so a client of a server takes no artifact move on the hero screen nor at a meeting (`Session::artifact_moves` false there since E24 M6 T8: before, a press closed the screen; `meeting::Open::with_artifact_moves` off, the backpacks' arrows with it, so the sixth carried artifact on is not seen). Lifted by a `GameQuery` of the held artifact's reads (E24 M8, with the server lane)."
 # epic   = "E24"
 
 # MCL-STUB-108, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-108` is in the code.
@@ -403,6 +403,26 @@ epic   = "E16"
 # where  = "clients/crates/h3-map-client/src/play.rs::sod_map"
 # reason = "A server's game shows every map as SoD's (E24 M8 T5a; found again at E24 M6 T8, R2-11, design-m6 section 6.54): the hero screen, the meeting and a tavern's hero take SoD's background and fifth misc position and ask SoD's combinations' questions on a RoE or an AB map too, where a hot seat, which has the map's file, shows the older screens. Lifted by the server lane's map kind in the manifest (its inbox, 2026-12-22)"
 # epic   = "E24"
+
+# MCL-STUB-142, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-142` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-142"
+# where  = "clients/crates/h3-map-client/src/held.rs::lift_onto"
+# reason = "At a meeting an artifact worn by one hero dropped onto the other's combination, which does not fit back on the first, goes by two of the engine's moves, the combination to a backpack's end first (E24 M6 T9, design-m6 section 6.57). With 64 artifacts in both heroes' backpacks neither takes it, so the position stays dark and the press does nothing, where the original (`swap_worn_click` 0x5AF91C) puts the artifact on and leaves the combination on the cursor. Lifted by an engine move that takes the target's artifact off onto no place at all, held for its player until it is dropped or the decision closes (`h3_heroes::check_move`'s `CannotReturn` then no refusal; the adventure lane's, HER-ART-005), or one that swaps both and puts the combination past the backpack's most until the next move"
+# epic   = "E24"
+
+# MCL-STUB-143, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-143` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-143"
+# where  = "clients/crates/h3-map-view/src/tavern.rs::facts"
+# reason = "A hero dismissed with a visit's morale or luck unspent shows them in the original's tavern (its held hero screen) and has them when hired again (E24 M6 T9, design-m6 section 6.57, MCL-Q285): `hero_leave_game` 0x4D9EC0 leaves +0x11A and +0x11B as they are, and only a battle's end clears them. The engine keeps a hero's visit bonuses for a hero on the map alone (`AdventureState::visit_marks`), and the view's `TavernHero` tells none. If the user wants the original's: the adventure lane keeps the marks of a dismissed hero with its details until a battle clears them (game state hash), and the wire's `TavernHero` tells the morale and luck they give"
+# epic   = "E24"
+
+# MCL-STUB-144, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-144` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-144"
+# where  = "clients/crates/h3-map-view/src/creature.rs::told_alliance"
+# reason = "The description of an ally's stack's morale at a meeting (the right press on its creature dialog's morale) counts the army's alignments; the Angelic Alliance worn by another of the ally's heroes joins some of them, which the client reads back from the stacks' morale the engine tells (E24 M6 T9, design-m6 section 6.57). In an army whose every stack's morale is held by a bound whatever the flag (the Minotaurs' least, the Spirit of Oppression's most) no number tells it, so the description counts the alignments apart. The numbers are right. Lifted by a flag in the wire's `HeroFacts` (the Alliance's of all its owner's heroes, `h3_game::facts::alliance_of`; the server lane, GAM-TEM-003)"
 
 # MCL-STUB-145, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-145` is in the code.
 # [[stub]]

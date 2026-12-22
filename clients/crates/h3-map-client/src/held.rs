@@ -16,8 +16,10 @@
 
 use h3_contracts::{HeroId, PlayerId};
 use h3_game::{GameRuleset, GameState, Viewer};
-use h3_heroes::{ArtifactMove, ArtifactPlace as Place, Position, check_move, first_position};
-use h3_map_view::hero::{Held, POSITIONS, Refusal};
+use h3_heroes::{
+    ArtifactMove, ArtifactPlace as Place, MoveError, Position, check_move, first_position,
+};
+use h3_map_view::hero::{self, Held, POSITIONS, Refusal};
 use h3_protocol::map::game::observe;
 use h3_protocol::wire::game::{ArtifactAt, ArtifactPlace, GameCommand, GameObservation, Manage};
 
@@ -34,6 +36,9 @@ pub struct Read {
     /// The engine's worn positions of the hero dropped on that take it ([`takes_onto`]),
     /// ascending.
     pub takes: Vec<u16>,
+    /// The positions more of the hero dropped on that take it by two of the engine's moves, each
+    /// with where its artifact goes first ([`lifts_onto`]).
+    pub lifts: Vec<(u16, ArtifactAt)>,
     /// Why the backpack of the hero dropped on refuses it ([`refusal_onto`]), none when a drop
     /// there goes.
     pub refusal: Option<Refusal>,
@@ -79,6 +84,7 @@ pub fn read(
     }
     Some(Read {
         takes: takes_onto(state, rules, (off, onto), held),
+        lifts: lifts_onto(state, rules, (off, onto), held),
         refusal: refusal_onto(state, rules, (off, onto), held),
         back: back_to(state, rules, (off, onto), held)?,
         view,
@@ -134,6 +140,76 @@ pub fn takes_onto(
         })
         .filter_map(|p| u16::try_from(p).ok())
         .collect()
+}
+
+/// The engine's worn positions of hero `onto` that take the artifact `held` worn by another hero
+/// `off` by two of its moves alone, ascending, each with the place its artifact goes to first
+/// (E24 M6 T9, design §6.57). The original's swap (`swap_worn_click` 0x5AF7E3 to 0x5AF951) asks
+/// only whether the held artifact goes on (`hero_can_replace_artifact` 0x4E2840) and leaves the
+/// position's on the cursor; the engine's one move sends that one back to the held one's
+/// position, whose hero may not take it there ([`MoveError::CannotReturn`]: a combination whose
+/// other positions are worn). So it goes to a backpack's end first, `onto`'s, else `off`'s when
+/// that one is full (none, and the position stays dark, when both are), then the held one onto its
+/// position.
+#[must_use]
+pub fn lifts_onto(
+    state: &GameState,
+    rules: &GameRuleset,
+    (off, onto): (u16, u16),
+    held: &Held,
+) -> Vec<(u16, ArtifactAt)> {
+    let positions = state.hero(HeroId::new(onto)).map_or(0, |d| d.worn.len());
+    (0..positions)
+        .filter_map(|p| u16::try_from(p).ok())
+        .filter_map(|p| lift_onto(state, rules, (off, onto), (held, p)).map(|at| (p, at)))
+        .collect()
+}
+
+/// [`lifts_onto`]'s place of the artifact worn at `position` of `onto`; none for a position the
+/// engine's one move takes, or that takes the artifact by neither.
+// stub: MCL-STUB-142 (both backpacks full: no place for the combination on its way to the cursor)
+fn lift_onto(
+    state: &GameState,
+    rules: &GameRuleset,
+    (off, onto): (u16, u16),
+    (held, position): (&Held, u16),
+) -> Option<ArtifactAt> {
+    let hero = |id: u16| state.hero(HeroId::new(id));
+    let worn = Place::Worn(Position(usize::from(position)));
+    let drop_ = ArtifactMove {
+        from: place(held.place),
+        to: worn,
+    };
+    let (source, target) = (hero(off)?, hero(onto).filter(|_| off != onto)?);
+    let refused = check_move(source, Some(target), rules.core(), drop_).err()?;
+    if !matches!(refused, MoveError::CannotReturn(_)) {
+        return None;
+    }
+    [onto, off].into_iter().find_map(|bag| {
+        let end = hero(bag)?.backpack.len();
+        let lift = ArtifactMove {
+            from: worn,
+            to: Place::Backpack(end),
+        };
+        let other = hero(bag).filter(|_| bag != onto);
+        check_move(target, other, rules.core(), lift).ok()?;
+        Some(ArtifactAt {
+            hero: bag,
+            place: ArtifactPlace::Backpack {
+                index: u16::try_from(end).ok()?,
+            },
+        })
+    })
+}
+
+/// The positions of `lifts` ([`Read::lifts`]) lit on `screen` too, each with where its artifact
+/// goes first ([`hero::Screen::lifts`]).
+pub fn lift(screen: &mut hero::Screen, lifts: &[(u16, ArtifactAt)]) {
+    for p in 0..POSITIONS {
+        let found = lifts.iter().find(|(q, _)| *q == screen.positions[p]);
+        screen.lifts[p] = found.map(|&(_, at)| at);
+        screen.lit[p] |= found.is_some();
+    }
 }
 
 /// The worn positions lit while the artifact `held` is on the cursor, in the screen's order

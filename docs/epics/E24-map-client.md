@@ -699,22 +699,19 @@ questions, 14 stubs.
 **Every window**
 
 1. **A turn's time running out with a window open:** the window closes by itself with its Cancel,
-   nothing bought or cast, then the "Your time has expired" box. An artifact on the pointer goes back
-   where it was picked up; the original gives it to the hero's first free place, or at a meeting to
-   the visitor (§6.50; kit part 6).
-2. **What the game refuses** (a move, a hire, a purchase) shows no box: play's report alone names it,
-   and the window stays open as it was (for example Recruit in a Tavern with a hero on its tile). A
-   refused artifact move puts the artifact back (§6.11, §6.35, §6.52).
+   nothing bought or cast, then the "Your time has expired" box. An artifact on the pointer stays
+   where it was picked up *(the user, 2026-12-22, for every close: §6.57)* (§6.50; kit part 6).
+2. *(settled at T9, §6.57: the windows offer nothing the game refuses, as the original's; the one purchase
+   without room is MCL-Q227 (a)'s)*
 3. **A box held by the right button** ends at that button's release or at a left click, which does
    nothing else (the original's). A key let go meanwhile lets its button go without a click; the
    original leaves it pressed. The town screen's own held boxes end at the release alone (§6.52).
 4. **The creature in its dialog** moves over the hero screen, the army dialog, the meeting, the Altar
-   and the Hill Fort, as the original's; opened from the hire dialog it stands still (§6.4, §6.54).
+   and the Hill Fort, as the original's *(from the hire dialog too since T9, §6.57)* (§6.4, §6.54).
 5. **No fade:** the windows open and close at once, the map standing still under them and drawn again
    at the close; not recorded in play (§6.4, §6.11, §6.20, §6.22).
 6. **The windows' hotkeys** are the original's letters, fixed in the code; only the spell book's can
-   be changed in a player's key file. Split's own key (D) does nothing in the army dialog and at a
-   garrison; its button, Shift and Ctrl work (§6.3, §6.11, §6.21, §6.52).
+   be changed in a player's key file *(Split's D built at T9, §6.57)* (§6.3, §6.11, §6.21, §6.52).
 7. **Over a server** the spell book, a cast's targets, the Tavern's rumour and the Thieves' Guild wait
    for the answer and take no input meanwhile, Escape neither, with no sign of it. M6's windows were
    tested over a server, never played there by hand (§6.22, §6.30, §6.35, §6.36).
@@ -752,12 +749,10 @@ questions, 14 stubs.
 
 16. **The Scholar's box** before the meeting (who taught and learned which spells, at most eight
     pictures) is built from the code, not recorded; seen in play (§6.54).
-17. **A worn artifact cannot be swapped onto the other hero's combination** where that one does not fit
-    back on the giver: the place stays dark, no message; by way of the backpack it goes. The original
-    swaps it (§6.54).
-18. **An ally's backpack,** turned by its arrows, turns in the window alone and is as before at the next
-    meeting; the original reorders the ally's own (§6.54). His creatures' morale counts the Angelic
-    Alliance only when the hero met wears it: we are told of no other of his heroes (§6.19).
+17. *(made the original's at T9, §6.57: a worn artifact swapped onto the other hero's combination that does
+    not fit back on the giver; both backpacks full: MCL-STUB-142)*
+18. *(settled by the user, 2026-12-22: an ally's backpack turned at the meeting stays the ally's own order;
+    his creatures' morale the original's since T9, §6.57, one description MCL-STUB-144)*
 19. **In a network game** the meeting has no chat and none of the original's trade arrows and button,
     and the other player sees nothing of it (§6.16; design-m8 §8.28).
 
@@ -774,9 +769,8 @@ questions, 14 stubs.
 
 22. **A hire at a map's Tavern** shows on the map as the dialog closes: the new hero on the Tavern's
     entrance facing right, the lists, the gold; the visiting hero stays selected. Not recorded (§6.35).
-23. **What the Tavern tells:** a rumour about the leading player names him by his colour even where the
-    hot seat has a typed name (the original shows the name); an offered hero's screen, held by the
-    right button, has skills, morale and luck computed without bonuses (§6.34, §6.35).
+23. *(made the original's at T9, §6.57: the rumour's leader by his own name; the offered hero's numbers were;
+    a dismissed hero's visit bonuses: MCL-Q285)*
 24. **The Tavern's film** comes from the installation's `Data\Video.vid`; without it its place stays
     empty, told in play's report alone. Back from the Thieves' Guild it goes on where it stood (§6.35,
     §6.36).
@@ -787,8 +781,8 @@ questions, 14 stubs.
 
 **Army, hire, the map's visits**
 
-26. **A hire that leaves its dialog open** (a War Machine Factory's) changes the map's army panel and
-    resource bar only at the close; the original draws the panel after each purchase (§6.4).
+26. *(made the original's at T9, §6.57: the army panel after each purchase, the resource bar at the close,
+    recorded)*
 27. **Small differences on the map:** a random dwelling is drawn and named as what it became, but both
     its front tiles count as its entrance; a game's record played back shows no boat dialog, the boat
     appears at the walk's end; on a RoE map the four elementals keep their town's frame where the
@@ -810,22 +804,14 @@ questions, 14 stubs.
 
 None blocks anything; (a) is what is built and recommended.
 
-- **MCL-Q201**, the army dialog's status line keeps the last text over the portrait, is empty over OK:
-  (a) the original's; (b) texts of their own. Recommended (a).
-- **MCL-Q202**, a split to a hero with a single stack must leave one creature in the group: (a) the
-  original's; (b) no such bound. Recommended (a).
-- **MCL-Q205**, an artifact dropped past the backpack's end: (a) goes to the end; (b) the game keeps the
-  original's gaps; (c) the gap drawn until the screen closes. Recommended (a).
-- **MCL-Q208**, the meeting's middle pictures tell the visited hero's skills, and a right press on a
-  portrait opens its hero screen: (a) the original's; (b) both changed. Recommended (a).
-- **MCL-Q209**, the meeting's selection frame vanishes at a backpack arrow's click, the stack still
-  selected: (a) the original's; (b) the frame drawn again. Recommended (a).
-- **MCL-Q210**, the meeting's status line is empty after every press until the mouse moves: (a) the
-  original's; (b) the text kept. Recommended (a).
-- **MCL-Q211**, the meeting's OK gives an artifact on the pointer to the visitor, whoever it came from:
-  (a) the original's; (b) back to its own hero. Recommended (a).
+- *(MCL-Q201, Q202, Q205, Q208 to Q211: answered by the user, 2026-12-22, `QUESTIONS-ANSWERED.md`; what
+  they change built at T9, §6.57)*
 - **MCL-Q214**, a team-mate's hero met in a hot seat: (a) gifts alone, as with every ally; (b) taking
   allowed, as in the original; (c) an option. Recommended (a).
+- **MCL-Q285**, a hero dismissed with a visit's morale or luck unspent: (a) it ends with the dismissal;
+  (b) kept in the tavern and at the next hire, as in the original. Recommended (a).
+- **MCL-Q286**, a swapped artifact on the pointer as the screen closes: (a) it stays where the dropped one
+  came from; (b) to its own hero's backpack. Recommended (a).
 
 **Open stubs of M6 (`docs/stubs.toml`)**
 
@@ -853,6 +839,8 @@ None blocks anything; (a) is what is built and recommended.
   where only the ally's did; the engine tells an ally's lessons to him alone.
 - **MCL-STUB-137:** over a server every map is shown as a Shadow of Death map (its hero screen, the
   fifth misc place, the combinations' questions); the server is to tell the map's kind.
+- **MCL-STUB-142, -143, -144** (T9, §6.57): item 17's swap with both backpacks full; MCL-Q285's hero in
+  the tavern; the alignments named for an ally's army whose every stack's morale is at a bound.
 
 The town's market screens (the Conflux's button to the Artifact Merchants, a town's Freelancer's Guild)
 are M7's T6e3's to host, and on M7's list. No `missing` row of M6's in `docs/exe/sounds.toml`.

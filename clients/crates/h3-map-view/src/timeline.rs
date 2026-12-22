@@ -4095,6 +4095,27 @@ impl Loop {
             })
     }
 
+    /// What a window the host runs over the map changed at `t` while it stays open (E24 M6 T9,
+    /// design-m6 §6.57): a hire's purchase that leaves its dialog open, after which the original
+    /// draws the status window alone (`recruit_dialog_proc` 0x550CDE: `status_window_choose` with
+    /// 1, 1, 1; the resource bar only at the visit's end, `visit_and_update` 0x4AAAA0). `gain` the
+    /// visitor's army by slot and its status after it. Kept with the host's facts for the run at
+    /// that millisecond.
+    pub fn enlist(&mut self, t: u32, gain: Gain) {
+        let host = self.host.get_or_insert_with(Arc::default);
+        Arc::make_mut(host).enlisted.push((t, gain));
+    }
+
+    /// The host's [`Loop::enlist`]ed changes of `t`: the status window built again with each.
+    fn enlisted(&mut self, t: u32) {
+        let told = self.host.iter().flat_map(|h| &h.enlisted);
+        let due: Vec<Gain> = told.filter(|(at, _)| *at == t).map(|&(_, g)| g).collect();
+        for gain in due {
+            self.gain(gain);
+            self.choose(t, true);
+        }
+    }
+
     /// A hosted dialog's close at `t` (E27 M5 T2b1, CLT-Q182 (b), *provisional*: recorded,
     /// `opt-rows`' and `opt-bars`' `returned`; the redraw not read): the adventure screen drawn
     /// whole after the dialog (every item drawn, so the status bar's hint hidden,
@@ -4473,6 +4494,7 @@ impl Loop {
         self.tick(t);
         // A hosted dialog closed at `t` (E27 M5 T2b1): the screen drawn whole, the arrow.
         self.dialog_gone(t)?;
+        self.enlisted(t);
         // A battle's switch (E24 M4 T5b2): the map stopped until its end, then the battle's
         // result on the map.
         if self.switching.is_some() {

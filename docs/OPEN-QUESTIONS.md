@@ -507,106 +507,6 @@ joint alone ", & ". **Recommended (b)** (a text's slip, no rule). Built (a) mean
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
 from MCL-Q200.
 
-#### MCL-Q201 — The army dialog's status line over the portrait and the OK (E24 M6 T1c1, a reading and recordings)
-
-`garrison_dialog_hover` 0x5D05F0 (design §6.3) writes no status text over the hero's portrait
-(only the hero screen's mode): the line shows the town manager's buffer (+0x144) again, the last
-text any garrison logic wrote, so a stack's text stays (recorded: `hover-portrait`), and a first
-hover over the portrait would show a text left from an earlier town screen or exchange. Over the
-OK it tests the town screen's Exit (0x7800), never this dialog's OK (0x7802): the text is emptied
-as over the background (recorded: `hover-ok`). Built as the original's within the dialog, the
-buffer starting empty at each opening (`h3_map_view::army`). Options: (a) as built; (b) the
-portrait's own text (TCOMMAND 13, "View Hero", the town screen's) and the OK's none, the
-original's behind `--bugs original` for the comparisons. **Recommended (a)**: both are harmless,
-and the buffer kept across screens is no fact the client holds. Blocks nothing.
-
-#### MCL-Q202 — The split dialog's bound on the source by the target's last stack (E24 M6 T1c2, a reading)
-
-`split_dialog` 0x449E90 (design §6.3, the army dialog's mode 5) sets m₁, the least the source
-keeps, to 1 when the keep-source flag is set and the source's army holds one stack, **or when the
-keep-target flag is set and the target's army holds one stack** (0x449F99 to 0x449FB8); m₂, the
-least the target takes, to 1 by the second test alone. The army dialog passes the hero's bar's
-flag 1 and the group's 0, so a split from the group into a hero who holds a single stack must
-leave at least one creature in the group: the group's whole stack cannot be split into an empty
-slot of such a hero (a move does it: the group has no protected stack). Built as the original's
-(`h3_map_view::split::bounds`; the engine's `Split` keeps a creature on each side anyway, so the
-bound only narrows the bar). Options: (a) as built; (b) m₁ by the source's test alone, the
-original's behind `--bugs original` for the comparisons. **Recommended (a)**: harmless (a move
-does what the bound forbids) and the meeting (M6 T4) passes the same flags. Blocks nothing.
-
-#### MCL-Q205 — A held artifact dropped past the backpack's end leaves a gap (E24 M6 T3c2a, a reading and a recording)
-
-`hero_give_backpack_artifact` 0x4E2F90 (design §6.12), given the place pressed, writes the artifact
-into that entry when it is empty, without moving it down: a helm dropped on the third place of an
-empty backpack sits at index 2 with two empty entries before it (recorded: `worn-to-backpack-gap`,
-the original's third place shown, the first two empty). The array keeps the gap: the next
-artifact given with −1 fills its first empty entry, the arrows rotate it along, the shown places
-follow the array. The engine's backpack keeps no gaps (HER-ART-002, a list), so ours puts the
-artifact at the backpack's end (`Manage::Artifact` to the index past the last): the same artifacts
-in the same order, drawn at the first free place. Options: (a) as built, the recording's
-difference listed; (b) the engine keeps the original's array with its gaps (the adventure lane's
-hero model; every reader of the backpack); (c) the client draws the gap it saw made until the
-screen closes (a client's memory of a place the engine does not hold, lost at the next opening).
-**Recommended (a)**: a slip of the original that changes no rule (the same artifacts carried),
-and the engine is the authority on the backpack. Blocks nothing.
-
-#### MCL-Q208 — Two harmless turns of the meeting's presses (E24 M6 T4b2a, a reading and recordings)
-
-(1) The four primary skills' pictures in the middle of the meeting are shared by both heroes, but
-their box (`hero_primary_skill_box`, 0x5B05BC) is the visited hero's: its picture's caption shows
-the visited hero's value, not the visitor's (recorded: `rpress-primary-icon`); the numbers beside
-them give each side's own. (2) A portrait takes either button: the right button's press opens the
-hero's screen too, not a held box (recorded: `rclick-portrait`; the hero screen's own portrait
-shows the biography). Both built as the original's (`h3_map_view::meeting::pressed`). Options: (a)
-as built; (b) the pictures' box the visitor's or none, the right press on a portrait nothing (or
-its biography held), the original's behind `--bugs original` for the comparisons. **Recommended
-(a)**: neither misinforms (the numbers are beside the pictures, the screen opened is the hero's
-own). Blocks nothing.
-
-#### MCL-Q209 — The meeting's selection frame lost at an arrow's click (E24 M6 T4b2b, a reading and a recording)
-
-The meeting's army selection frame (`TradeSel.pcx`) is no item: `swap_army_frames` 0x5AEDC0
-draws it over the window after a left press and at Split's click. A backpack arrow's click
-(`swap_button_click` 0x5B10D0) and a right press's question's yes (`swap_worn_click` 0x5AF689)
-draw the window whole without it, so the stack stays selected (Split enabled, the next press its
-move) with no frame (recorded: `select-arrow`). Related: a carried artifact's pick-up does not
-reset the selection (`swap_backpack_click`), a worn one's does, so a stack may stay selected while
-an artifact is held (the army's presses take nothing until it is dropped). Both built as the
-original's (`h3_map_view::meeting::Open`, design §6.18). Options: (a) as built; (b) the frames
-drawn again after each whole redraw and the selection reset at every pick-up, the original's
-behind `--bugs original` for the comparisons. **Recommended (a)**: the selection still works and
-the next press shows what it did; nothing misinforms for long. Blocks nothing.
-
-#### MCL-Q210 — The meeting's status line hidden after every press (E24 M6 T4b2b, recordings)
-
-The meeting's status line (items 122, 123) lies under the chat's edit 300 (`swap_screen_create`:
-the last item, the line's picture `TStatBar.pcx`, empty outside a network game's chat). Every
-left press's end draws the window whole (`swap_manager_proc` 0x5B0611), as do Split's and the
-arrows' clicks, a right press's yes and the modal creature dialog's run: the edit then covers the
-line's text until a mouse move over another item draws items 122 and 123 again
-(`swap_screen_hover`); a move within the pressed item writes nothing (the window manager's last
-item). So after a press the line shows empty (recorded: `pick-worn`, `held-hover-same`,
-`view-keep`; eleven recordings first differed there). Built as the original's (`Open`'s cover).
-Options: (a) as built; (b) the line's text kept after a press (the edit not drawn over it), the
-original's behind `--bugs original`. **Recommended (a)**: harmless, the next move writes it.
-Blocks nothing.
-
-#### MCL-Q211 — OK gives a held artifact to the visitor, whoever it was taken from (E24 M6 T4b2b, a reading and recordings)
-
-`swap_manager_close` 0x5AED20 gives an artifact still on the cursor at OK to the visitor
-(`hero_give_artifact`: its first worn position that takes it, else its backpack's end), whichever
-hero it was picked up from: one of the visited hero's carried artifacts held at OK changes hands
-(recorded: `close-held`). Between two of the player's heroes this is a move the screen allows
-anyway; in a hot seat the pick-up's owner test passes for a team-mate's hero
-(`swap_worn_click`, `swap_backpack_click`: the viewer's team), so a team-mate's artifact held at OK
-would go to the visitor (the engine refuses a take from an ally's hero, GAM-TEM-003: T4b3's to
-show). Built as the original's for the player's own heroes (`h3-map-view meeting`, play's T4b4).
-Options: (a) as built, an ally's artifact (T4b3) given back to its own hero instead; (b) every
-held artifact given back to the hero it was taken from. **Recommended (a)**: the original's
-outcome for the player's heroes, no exploit through the engine. Blocks nothing. Since T4b3b
-(design-m6 §6.19) nothing is taken from an ally's hero, so a held artifact is always one of the
-player's own and (a) and (b) agree but for a hot seat's team-mate (MCL-Q214).
-
 #### MCL-Q214 — A hot seat's team-mate's hero at a meeting: the original lets its things be taken (E24 M6 T4b3b, a reading)
 
 The meeting's owner tests (`swap_army_click` 0x5AF31F, `swap_army_move` 0x5B0E4F,
@@ -620,6 +520,36 @@ engine's rule, one for all games); (b) the engine lets a hot seat's team-mates t
 other's heroes at a meeting (`cross-lane`, a rule the engine would need to know the game's kind
 for); (c) (b) behind an option. **Recommended (a)**: a hot seat's team-mates share one screen and
 can each give, and the engine knows no game kind. Blocks nothing.
+
+#### MCL-Q285 — A dismissed hero keeps its visits' morale and luck in the tavern (E24 M6 T9, a reading)
+
+A visit's morale or luck "until the next battle" (the Idol of Fortune, a Buoy, a Temple and their kin)
+stands in the hero's record (+0x11A, +0x11B, and the visits' marks in +0x105) until `battle_end` or
+`sim_battle_result` clears it (`hero_battle_bonuses_clear` 0x4DA510, its only callers). The dismissal
+(`hero_leave_game` 0x4D9EC0, read whole) leaves both bytes and the marks, so a hero dismissed with one
+unspent shows it on the tavern's held hero screen and has it still when any player hires it again, weeks
+later; one that lost or fled a battle has none. The engine keeps a hero's visit bonuses for a hero on the map
+alone (`AdventureState::visit_marks`), so the hired hero starts without, and the tavern's screen shows none.
+Not recorded. Options: (a) the engine's as it is: a visit's bonus ends with the hero's service (the original's
+slip: nothing else survives a dismissal); (b) the original's: the adventure lane keeps the marks with a
+dismissed hero's details until a battle clears them, and the wire tells the offered hero's morale and luck
+(`MCL-STUB-143` says how; a game state hash bump). **Recommended (a)**: a slip that a player meets once in
+many games, against a change of the engine's state and the wire. Blocks nothing.
+
+#### MCL-Q286 — Where a swapped artifact goes when the screen closes with it on the cursor (E24 M6 T9)
+
+The user's rule (MCL-Q211 (b), 2026-12-22): an artifact on the cursor at a close goes back to the hero and
+the place it was taken from. After a **swap** that place is taken: the artifact dropped there (A) stands in
+it, and the one it displaced (B) is on the cursor. The engine's one move already holds B where A came from,
+since it never has an artifact nowhere; the cursor's picture is the client's alone until B is dropped too.
+At a meeting that can be the other hero: the Knight's helm dropped onto the Ranger's leaves the Ranger's
+helm with the Knight if OK is pressed then. The original gives B to the visitor at the meeting's OK, to the
+hero's first free position else the backpack's end on the hero screen. The two moves of a swap onto a combination
+that does not fit back (design-m6 §6.57) leave it at its own hero's backpack's end, else at the other's when that
+one is full. Options: (a) as built: B stays where A came from, an exchange of the two; (b) B to the end of the
+backpack of the hero it was taken off, by a move at the close (where that backpack is full, as (a)).
+**Recommended (a)**: the drop was the player's exchange, nothing more happens at the close, and one rule holds
+for every window. Blocks nothing.
 
 #### MCL-Q289 — A cast holds the map until its spell's sound ends (E24 M6 T9, a reading and recordings)
 

@@ -1162,7 +1162,9 @@ where
     }
 
     fn names(&self) -> BTreeMap<u8, String> {
-        self.kept.names.clone()
+        let seats = self.hot.seats().iter();
+        let typed = seats.filter_map(|s| Some((s.colour, s.name.clone()?)));
+        typed.chain(self.kept.names.clone()).collect()
     }
 
     fn humans(&self) -> Vec<u8> {
@@ -1975,6 +1977,10 @@ where
 
     fn cursor_frame(&self) -> Option<u32> {
         self.dialog.cursor_frame()
+    }
+
+    fn enlisted(&mut self) -> Option<h3_map_view::finds::Gain> {
+        self.dialog.enlisted()
     }
 
     fn music(&mut self) -> Option<String> {
