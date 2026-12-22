@@ -1,0 +1,709 @@
+==== m6a, parts 1 to 5, 22/12/2026 17:18:49,97 ==== 
+colour 0's view:
+  lost the focus: the sound held
+  regained the focus: the sound resumed
+  13273 ms: the selected hero's reach: 151 tiles
+  18065 ms: the hero screen of hero 0 opened
+  18065 ms: the hero screen opened Told(Told { text: "You possess all of the components needed to assemble the Admiral's Hat.  Do you wish to assemble this artifact?", picture: Some((8, 136)), top: None, asks: true }, OkCancel)
+  18065 ms: the hero screen's Manage { manage: Artifact { from: ArtifactAt { hero: 0, place: Backpack { index: 0 } }, to: ArtifactAt { hero: 0, place: Worn { position: 2 } } } } taken
+  18065 ms: the hero screen's Manage { manage: Assemble { hero: 0, at: 2 } } taken
+  18065 ms: the hero screen's Manage { manage: Artifact { from: ArtifactAt { hero: 0, place: Worn { position: 0 } }, to: ArtifactAt { hero: 0, place: Backpack { index: 0 } } } } taken
+  18065 ms: the hero screen's Manage { manage: Artifact { from: ArtifactAt { hero: 0, place: Backpack { index: 0 } }, to: ArtifactAt { hero: 0, place: Worn { position: 0 } } } } taken
+  18065 ms: the hero screen opened Told(Told { text: "{Admiral's Hat}\n\nNo boarding or unboarding ship penalty.  Converts movement points between the Hero's Land and Water movement.\n\nDo you wish to disassemble this artifact?", picture: None, top: Some(28), asks: true }, OkCancel)
+  18065 ms: the hero screen's Manage { manage: Disassemble { hero: 0, at: 0 } } taken
+  18065 ms: the hero screen opened Told(Told { text: "{Necklace of Ocean Guidance}\n\nWorn about the neck, this necklace increases your hero's movement rate at sea.\n\nYou possess all of the components needed to assemble the Admiral's Hat.  Do you wish to assemble this artifact?", picture: Some((8, 136)), top: Some(28), asks: true }, OkCancel)
+  18065 ms: the hero screen's Manage { manage: Assemble { hero: 0, at: 2 } } taken
+  18065 ms: the hero screen's Manage { manage: Artifact { from: ArtifactAt { hero: 0, place: Worn { position: 0 } }, to: ArtifactAt { hero: 0, place: Backpack { index: 0 } } } } taken
+  18065 ms: the hero screen's Manage { manage: Artifact { from: ArtifactAt { hero: 0, place: Backpack { index: 0 } }, to: ArtifactAt { hero: 0, place: Worn { position: 0 } } } } taken
+  18065 ms: the hero screen opened Told(Told { text: "{Admiral's Hat}\n\nNo boarding or unboarding ship penalty.  Converts movement points between the Hero's Land and Water movement.\n\nDo you wish to disassemble this artifact?", picture: None, top: Some(28), asks: true }, OkCancel)
+  18065 ms: the hero screen opened Told(Told { text: "{Admiral's Hat}\n\nNo boarding or unboarding ship penalty.  Converts movement points between the Hero's Land and Water movement.\n\nDo you wish to disassemble this artifact?", picture: None, top: Some(28), asks: true }, OkCancel)
+  18065 ms: the hero screen opened Creature { slot: 0, dismiss: true, held: false }
+  18065 ms: the creature dialog's description held
+  18065 ms: the creature dialog's description held
+  18065 ms: the creature dialog's description held
+  18065 ms: the creature dialog's description held
+  18065 ms: the creature dialog's description held
+  18065 ms: the hero screen closed
+  18065 ms: the hero screen hosted, 620 frames shown, closed
+  135679 ms: the selected hero's reach: 151 tiles
+  lost the focus: the sound held
+  regained the focus: the sound resumed
+  164685 ms: the hero screen of hero 0 opened
+  164685 ms: the hero screen opened Creature { slot: 0, dismiss: true, held: false }
+  164685 ms: the creature dialog's description held
+  164685 ms: the creature dialog's description held
+  164685 ms: the hero screen closed
+  164685 ms: the hero screen hosted, 143 frames shown, closed
+  lost the focus: the sound held
+  regained the focus: the sound resumed
+  214903 ms: the selected hero's reach: 151 tiles
+  216041 ms: a walk of 4 tiles, 4 steps taken, its reply laid out in 1 ms
+  216641 ms: the selected hero's reach: none (the engine answered none)
+  216641 ms: the Altar's Altar { answer: Artifacts { worn: 8, backpack: 0 } } taken
+  216641 ms: the level-up to level 2 over the Altar's window
+  216641 ms: the Altar's LevelUp { offer: First } taken
+  216641 ms: the Altar's Altar { answer: Creatures { amounts: [0, 6, 0, 0, 0, 0, 0] } } taken
+  216641 ms: the Altar's Altar { answer: Leave } taken
+  216641 ms: the Altar's window closed
+  216641 ms: the Altar dialog hosted, 2365 frames shown, closed
+  216641 ms: the answer Yes taken: 0 boxes, 0 level-ups, in 3 ms
+  216641 ms: the selected hero's reach: 156 tiles
+  lost the focus: the sound held
+  regained the focus: the sound resumed
+  386671 ms: the selected hero's reach: 156 tiles
+  387257 ms: the hero screen of hero 1 opened
+  387257 ms: the hero screen closed
+  387257 ms: the hero screen hosted, 18 frames shown, closed
+  388458 ms: the selected hero's reach: 156 tiles
+  389718 ms: a walk of 1 tiles, 1 steps taken, its reply laid out in 0 ms
+  389868 ms: the selected hero's reach: 150 tiles
+  390590 ms: a walk of 1 tiles, 1 steps taken, its reply laid out in 0 ms
+  390740 ms: the selected hero's reach: none (the engine answered none)
+  390740 ms: the Altar's Altar { answer: Leave } taken
+  390740 ms: the Altar's window closed
+  390740 ms: the Altar dialog hosted, 9 frames shown, closed
+  390740 ms: the answer Yes taken: 0 boxes, 0 level-ups, in 0 ms
+  390740 ms: the selected hero's reach: 137 tiles
+  lost the focus: the sound held
+  regained the focus: the sound resumed
+  408915 ms: the selected hero's reach: 200 tiles
+  410163 ms: a walk of 8 tiles, 7 steps taken, its reply laid out in 0 ms
+  411213 ms: the meeting of hero 0 with hero 1 opened
+  411213 ms: the meeting holds Some((1, Held { artifact: 60, spell: None, place: Worn { position: 9 }, at: Some(9) }))
+  411213 ms: the meeting's Manage { manage: Artifact { from: ArtifactAt { hero: 1, place: Worn { position: 9 } }, to: ArtifactAt { hero: 0, place: Worn { position: 9 } } } } taken
+  411213 ms: the meeting closed
+  411213 ms: the meeting dialog hosted, 36 frames shown, closed
+  411213 ms: the meeting dialog's heroes: come [], listed [0, 96]
+  411213 ms: the answer Yes taken: 0 boxes, 0 level-ups, in 0 ms
+  430314 ms: the hero screen of hero 1 opened
+  430314 ms: the hero screen opened Told(Told { text: "Are you sure you want to dismiss this Hero?", picture: None, top: None, asks: false }, OkCancel)
+  430314 ms: the hero screen closed, hero 1 dismissed
+  430314 ms: the hero screen hosted, 58 frames shown, closed
+  lost the focus: the sound held
+  regained the focus: the sound resumed
+  503544 ms: End Turn, the turn passed on
+  SDL 3.4.18, video windows, renderer direct3d11, output 1600 × 1200, scale 2, vsync off, hardware cursor
+  sound: 271 clips decoded; music decoded: Grass; audio wasapi: 48000 Hz, 2 channels, 480 frames per buffer; 45 cues played
+  play on maps\m6a.h3m.gz, colour 0's view, set up in 26 ms, keys: the defaults; 1191 frames shown in 503526 ms (0 of them held draws), 5 times a later one shown instead, the map run to 503544 ms; given: 0 scrolls, 0 steps, 4475 moves, 30 presses and releases, 2 hotkeys; the view at (5, 0, 0)
+  frame after its time (ms): median 0.5, p95 1.7, max 76.7 (1191 frames); at an input's time: median 1.8, p95 23.7, max 53.6 (74 frames); a frame made in: median 0.0, p95 0.6, max 20.3 (4364 frames); uploaded: 1195 frames, 20 whole; 6.7 % of their pixels
+colour 1's view:
+  0 ms: the selected hero's reach: 228 tiles
+  3833 ms: the selected hero's reach: 228 tiles
+  8198 ms: the spell book of hero 2 asked
+  8198 ms: the spell book opened: adventure 15 0
+  8198 ms: the spell book closed
+  8198 ms: the spell book hosted, 1 frames shown, closed
+  30308 ms: the selected hero's reach: 202 tiles
+  31228 ms: the spell book of hero 2 asked
+  31228 ms: the spell book opened: adventure 15 0
+  31228 ms: the spell book closed on spell 5
+  31228 ms: the spell book hosted, 7 frames shown, closed
+  32724 ms: spell 5 cast, 3 events told
+  32724 ms: the view of the world shows 36 x 36 tiles from (0, 0, 0)
+  32724 ms: the view of the world shows 36 x 36 tiles from (0, 0, 0)
+  32724 ms: the view of the world shows 36 x 36 tiles from (0, 0, 0)
+  32724 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  32724 ms: the view of the world shows 36 x 36 tiles from (0, 0, 0)
+  32724 ms: the view of the world shows 36 x 36 tiles from (0, 0, 0)
+  32724 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  32724 ms: the view of the world shows 36 x 36 tiles from (0, 0, 0)
+  32724 ms: the view of the world shows 36 x 36 tiles from (0, 0, 0)
+  32724 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  32724 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  32724 ms: the view of the world shows 36 x 36 tiles from (0, 0, 0)
+  32724 ms: the view of the world shows 36 x 36 tiles from (0, 0, 0)
+  32724 ms: the view of the world shows 36 x 36 tiles from (0, 0, 0)
+  32724 ms: the view of the world shows 36 x 36 tiles from (0, 0, 0)
+  32724 ms: the puzzle map is not built, its notice
+  32724 ms: the view of the world closed
+  32724 ms: the view of the world hosted, 37 frames shown, closed
+  lost the focus: the sound held
+  regained the focus: the sound resumed
+  75546 ms: the spell book of hero 2 asked
+  75546 ms: the spell book opened: adventure 15 0
+  75546 ms: the spell book closed on spell 5
+  75546 ms: the spell book hosted, 8 frames shown, closed
+  77187 ms: spell 5 cast, 3 events told
+  77187 ms: the view of the world shows 36 x 36 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 0, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 1, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world shows 36 x 34 tiles from (0, 2, 0)
+  77187 ms: the view of the world closed
+  77187 ms: the view of the world hosted, 490 frames shown, closed
+  lost the focus: the sound held
+  regained the focus: the sound resumed
+  110506 ms: the selected hero's reach: 202 tiles
+  111531 ms: the spell book of hero 2 asked
+  111531 ms: the spell book opened: adventure 15 0
+  111531 ms: the spell book chose spell 9, its targets asked
+  111531 ms: the spell book closed on spell 9, 2 targets
+  111531 ms: the spell book hosted, 2 frames shown, closed
+  112289 ms: spell 9: its targets asked, 2 given
+  129915 ms: spell 9 cast at (30, 33, 0), 4 events told
+  130179 ms: the selected hero's reach: 63 tiles
+  142755 ms: a walk of 3 tiles, 3 steps taken, its reply laid out in 0 ms
+  lost the focus: the sound held
+  regained the focus: the sound resumed
+  181010 ms: the selected hero's reach: 77 tiles
+  lost the focus: the sound held
+  regained the focus: the sound resumed
+  195793 ms: the selected hero's reach: 228 tiles
+  197043 ms: a walk of 2 tiles, 2 steps taken, its reply laid out in 0 ms
+  197343 ms: the selected hero's reach: none (the engine answered none)
+  197343 ms: the University dialog's University { answer: Buy { slot: 0 } } taken
+  197343 ms: the University dialog opened Refused("Your hero already knows this skill.")
+  197343 ms: the University dialog's University { answer: Leave } taken
+  197343 ms: the University dialog hosted, 28 frames shown, closed
+  197343 ms: the answer Yes taken: 0 boxes, 0 level-ups, in 0 ms
+  197343 ms: the selected hero's reach: 201 tiles
+  222044 ms: the selected hero's reach: 201 tiles
+  224235 ms: a walk of 4 tiles, 3 steps taken, its reply laid out in 0 ms
+  224685 ms: the tavern dialog opened: rumour Some(Text { row: 93 }), offers [true, true], Recruit enabled
+  224685 ms: the tavern dialog's offer 1 held
+  224685 ms: the tavern dialog's offer 0 held
+  224685 ms: the tavern dialog's offer 0 held
+  224685 ms: the tavern dialog's offer 0 held
+  224685 ms: the tavern dialog's offer 0 held
+  224685 ms: the tavern dialog's offer 0 held
+  224685 ms: the tavern dialog's offer 0 held
+  224685 ms: the tavern dialog's Thieves' Guild asked
+  224685 ms: the Thieves' Guild opened at level 2: 2 columns
+  224685 ms: the hero screen of hero 3 held
+  224685 ms: the hero screen of hero 3 held
+  224685 ms: the Thieves' Guild closed by Exit
+  224685 ms: the tavern dialog's Tavern { answer: Hire { slot: 0 } } taken
+  224685 ms: the tavern dialog hosted, 1137 frames shown, closed
+  224685 ms: the tavern dialog's heroes: come [30], listed [40, 136, 30]
+  224685 ms: the answer Yes taken: 0 boxes, 0 level-ups, in 0 ms
+  224685 ms: the selected hero's reach: 170 tiles
+  SDL 3.4.18, video windows, renderer direct3d11, output 1600 × 1200, scale 2, vsync off, hardware cursor
+  sound: 271 clips decoded; music decoded: none; audio wasapi: 48000 Hz, 2 channels, 480 frames per buffer; 89 cues played
+  play on maps\m6a.h3m.gz, colour 1's view, set up in 30 ms, keys: the defaults; 817 frames shown in 317544 ms (0 of them held draws), 8 times a later one shown instead, the map run to 317652 ms; given: 0 scrolls, 0 steps, 4996 moves, 31 presses and releases, 8 hotkeys; the view at (16, 1, 0)
+  frame after its time (ms): median 0.5, p95 3.3, max 74.6 (817 frames); at an input's time: median 1.6, p95 10.4, max 54.9 (87 frames); a frame made in: median 0.0, p95 0.6, max 26.6 (4456 frames); uploaded: 818 frames, 18 whole; 10.7 % of their pixels
+the sound handed back: yes
+the record of colour 0: out\m6a.h3m.player-0.jsonl
+the record of colour 1: out\m6a.h3m.player-1.jsonl
+replay: out\m6a-game.toml (30 commands, day 1, final hash 0x8ac6b430e485a451)
+play ended: MainMenu
+==== m6a, part 6, 22/12/2026 17:32:46,74 ==== 
+colour 0's view:
+  lost the focus: the sound held
+  regained the focus: the sound resumed
+  8223 ms: a walk of 1 tiles, 1 steps taken, its reply laid out in 0 ms
+  8373 ms: the market window closed: the turn is over
+  8373 ms: the market dialog hosted, 31 frames shown, closed
+  8373 ms: the answer Yes taken: 0 boxes, 0 level-ups, in 0 ms
+  60099 ms: the turn's time ran out: the expiry's box
+  62744 ms: End Turn, its time ran out, the viewer's next turn in place
+  62744 ms: the selected hero's reach: 106 tiles
+  lost the focus: the sound held
+  regained the focus: the sound resumed
+  76404 ms: the hero screen of hero 0 opened
+  76404 ms: the hero screen closed: the turn is over
+  76404 ms: the hero screen hosted, 32 frames shown, closed
+  122971 ms: the turn's time ran out: the expiry's box
+  137971 ms: End Turn, its time ran out, the viewer's next turn in place
+  140069 ms: the hero screen of hero 0 opened
+  140069 ms: the hero screen closed
+  140069 ms: the hero screen hosted, 3 frames shown, closed
+  SDL 3.4.18, video windows, renderer direct3d11, output 1600 × 1200, scale 2, vsync off, hardware cursor
+  sound: 271 clips decoded; music decoded: Grass; audio wasapi: 48000 Hz, 2 channels, 480 frames per buffer; 39 cues played
+  play on maps\m6a-timer.h3m.gz, colour 0's view, set up in 37 ms, keys: the defaults; 150 frames shown in 146160 ms (0 of them held draws), 3 times a later one shown instead, the map run to 146281 ms; given: 0 scrolls, 1 steps, 819 moves, 4 presses and releases, 1 hotkeys; the view at (2, 1, 0)
+  frame after its time (ms): median 0.7, p95 4.3, max 24.0 (150 frames); at an input's time: median 3.8, p95 11.0, max 21.6 (13 frames); a frame made in: median 0.0, p95 1.9, max 12.7 (721 frames); uploaded: 151 frames, 5 whole; 69.8 % of their pixels
+the sound handed back: yes
+the record of colour 0: out\m6a-timer.h3m.player-0.jsonl
+replay: out\m6a-timer-game.toml (6 commands, day 3, final hash 0xc8d40f7b1f2181be)
+play ended: MainMenu

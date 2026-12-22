@@ -1,0 +1,39 @@
+2 0 music Grass
+2 0 loop 0 LoopMark.wav 28
+2 0 loop-volume 0 28
+2 0 effect newday.wav
+2 heard Grass
+8278 8223 loop-stop 0
+8278 8223 loop 0 LoopMark.wav 28
+8278 8223 loop-volume 0 28
+8387 8373 loop-volume 0 32
+8387 8373 effect Store.wav
+30194 30060 effect timeover.wav
+50128 50040 effect timeover.wav
+51125 51060 effect timeover.wav
+52123 52080 effect timeover.wav
+53119 53100 effect timeover.wav
+54365 54120 effect timeover.wav
+55362 55140 effect timeover.wav
+56358 56160 effect timeover.wav
+57355 57180 effect timeover.wav
+58352 58200 effect timeover.wav
+62657 62657 effect button.wav
+62745 62744 effect newday.wav
+62745 62744 loop-stop 0
+62745 62744 loop 0 LoopMark.wav 32
+62745 62744 loop-volume 0 32
+92817 92760 effect timeover.wav
+113002 112800 effect timeover.wav
+113999 113820 effect timeover.wav
+114996 114840 effect timeover.wav
+115993 115860 effect timeover.wav
+116990 116880 effect timeover.wav
+117987 117900 effect timeover.wav
+118983 118920 effect timeover.wav
+119979 119940 effect timeover.wav
+120976 120960 effect timeover.wav
+137971 137971 effect newday.wav
+137971 137971 loop-stop 0
+137971 137971 loop 0 LoopMark.wav 32
+137971 137971 loop-volume 0 32

@@ -1,0 +1,83 @@
+commands = [
+    "0 artifact 0:b0 0:w2",
+    "0 assemble 0 2",
+    "0 artifact 0:w0 0:b0",
+    "0 artifact 0:b0 0:w0",
+    "0 disassemble 0 0",
+    "0 assemble 0 2",
+    "0 artifact 0:w0 0:b0",
+    "0 artifact 0:b0 0:w0",
+    "0 move 1 11,9,0 12,9,0 13,9,0 14,8,0",
+    "0 answer altar artifacts w3",
+    "0 answer level-up first",
+    "0 answer altar creatures 0 6 0 0 0 0 0",
+    "0 answer altar leave",
+    "0 move 1 14,9,0",
+    "0 move 1 14,8,0",
+    "0 answer altar leave",
+    "0 move 0 7,9,0 8,9,0 9,9,0 10,9,0 11,9,0 12,9,0 13,9,0 14,8,0",
+    "0 artifact 1:w9 0:w9",
+    "0 answer close",
+    "0 dismiss 1",
+    "0 end-turn",
+    "1 cast 2 5",
+    "1 cast 2 5",
+    "1 cast 2 9 30,33,0",
+    "1 move 2 29,34,0 28,34,0 27,35,0",
+    "1 move 3 22,8,0 22,7,0",
+    "1 answer university buy 0",
+    "1 answer university leave",
+    "1 move 3 23,8,0 24,8,0 25,9,0 26,9,0",
+    "1 answer tavern hire 0",
+]
+checkpoints = []
+
+[replay]
+format = 44
+engine = "0.1.0"
+seed = "0"
+difficulty = 1
+packs = [
+    [
+    "base",
+    "harvest-1",
+],
+    [
+    "ab",
+    "harvest-1",
+],
+    [
+    "sod",
+    "harvest-1",
+],
+]
+profile = "base:faithful"
+ruleset_hash = "0xcc8b571ff7f40c08"
+adventure_ruleset_hash = "0x37cafd4eb7bf5ecf"
+town_ruleset_hash = "0xfb958b4a7a88cfd7"
+rng = "xoshiro256starstar+splitmix64"
+rng_version = 1
+hash = "fnv1a64-le"
+hash_version = 1
+game_state_hash_version = 51
+adventure_state_hash_version = 36
+checkpoint_every = 0
+
+[map]
+path = "m6a.h3m.gz"
+hash = "0x0211e41d33e9e868"
+import_version = 42
+
+[result]
+day = 1
+final_hash = "0x8ac6b430e485a451"
+
+[[players]]
+colour = 0
+human = true
+faction = "random"
+
+[[players]]
+colour = 1
+human = true
+faction = "random"

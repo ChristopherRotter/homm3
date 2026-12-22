@@ -1,0 +1,22 @@
+20 0 music Grass
+20 0 fade
+20 0 cover NewWeek.wav
+20 0 effect newday.wav
+20 heard Grass
+13183 13183 effect button.wav
+13273 13273 cover-end
+13273 13273 music Grass
+216062 216041 step horse02.wav
+216650 216641 step-stop
+216650 216641 effect Mystery.wav
+389744 389718 step horse02.wav
+389868 389868 step-stop
+390644 390590 step horse02.wav
+390750 390740 step-stop
+390750 390740 effect Mystery.wav
+410253 410163 step horse02.wav
+411221 411213 step-stop
+436996 436996 effect newday.wav
+436996 436996 effect killfade.wav
+498945 498945 effect button.wav
+503416 503416 effect button.wav
