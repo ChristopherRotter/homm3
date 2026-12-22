@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """A slow wire for the runners (E24 M8 T7e, *provisional*): takes connections on 127.0.0.1:<listen>
-and carries each to 127.0.0.1:<to> and back at most <bytes> a second each way, so that a still shows
-a transfer on its way.
+and carries each to 127.0.0.1:<to>, at most <up> bytes a second there and <down> back, so that a
+still shows a transfer on its way.
 
-  slow_wire.py <listen> <to> <bytes>
+  slow_wire.py <listen> <to> <up> <down>
 """
 
 import socket
@@ -32,13 +32,13 @@ def carry(come, go, rate):
 
 
 def main():
-    listen, to, rate = (int(a) for a in sys.argv[1:4])
+    listen, to, up, down = (int(a) for a in sys.argv[1:5])
     with socket.create_server(("127.0.0.1", listen)) as server:
         while True:
             client, _ = server.accept()
             far = socket.create_connection(("127.0.0.1", to))
-            for ends in ((client, far), (far, client)):
-                threading.Thread(target=carry, args=(*ends, rate), daemon=True).start()
+            for ends in ((client, far, up), (far, client, down)):
+                threading.Thread(target=carry, args=ends, daemon=True).start()
 
 
 if __name__ == "__main__":

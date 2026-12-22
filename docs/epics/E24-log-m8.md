@@ -1745,6 +1745,27 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   the 2 MiB of a test's thread once the screen grew (`Replay::menus` is boxed now); a guest's sort
   ties need the order the host sent, so its rows carry made-up file names.
 
+### M8 T7e — Begin into the map client's play (2026-12-22)
+
+- **The start:** T7d's branch at 55a49d76e (T7b3's link, T7c's hand-over in it). `cross-lane` client
+  by the epic's M8 section; no server or protocol change.
+- **Read** (design-m8 §8.48; `docs/exe/map.toml`: `scenario_dialog_close` new, seven entries more):
+  the transfer's three music sites ask for track −1, nothing; the setup's chat emptied as the
+  scenario screen closes; the map faded in in a network game; the progress clip's 20 frames counted
+  from 1.
+- **Built:** `h3_map_client::connect::{Taken, Shown, Waits, dialed, play_seat}`
+  (`connect/seat.rs`), `connect --window` over them; the players' names in the map's chat
+  (`MapArt::player_names`, `Session::names`) and the wait's lines at its start (`Kept::of_setup`);
+  `h3_view::shell::transfer` and the layout's `[transfer]`; `h3_client::network::begin` (`Launch`,
+  `Hosting`), the room's `sending` and `seat`, the shell's `Handed`, `--online` and `--check`.
+  `MCL-STUB-49` lifted.
+- **Tests:** the transfer's share and words; a seat's parts, its loss, its dial beside the window
+  (`network/begin/tests.rs`); the wait's lines; over the loopback host a begun game's two seats taken to
+  the point where play opens, with names, lines, map and difficulty, each record the server's, and a
+  seat dialed by `connect`'s arguments (`remote/tests/setups/link/seat.rs`); the chat's names drawn.
+- **Checks:** GitHub's `clients.yml` on the branch (fmt, clippy, every test, cargo-deny, coverage 100 %).
+- **Question:** MCL-Q140 (the wait's lines on the map). **Stub:** MCL-STUB-54 (a guest's share).
+
 ### M8 T9, fs1 — a host's map on the server: the review's fixes (2026-12-22)
 
 - **The start:** `master` b86ddf6; the findings R2-1 to R2-9 of the closure's review, each confirmed

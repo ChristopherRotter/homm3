@@ -3357,6 +3357,9 @@ Names are *provisional*.
   F1 to F8 send too, to everyone (the handler ignores the colour).
 - *The lines:* the newest **8** wrapped lines up to the bar's (0x58AE96), 20 held, none expiring;
   the bar 336 has a tick a line held, its callback (0x57C7D0) moves the last line shown.
+- *The edit's strip:* `ircentry.pcx` is 70 wide, the edit's box 334. `edit_draw` hands the box to
+  `pcx8_draw_to_pcx16` 0x44FC70, which clips to the screen alone, so the rows read on into the next
+  ones; the picture is of one colour, so the strip is whole (drawn here as the picture repeated).
 - *Every system line* (526, 527, 529, 471) stands behind GENRLTXT 54, the system's mark;
   `sub_553C30` plays `playcome.wav`, `sub_553B60` `playexit.wav`, `chat_message` `sysmsg.wav`, a
   player's line `chat.wav`; `sub_553FE0` answers a ping under the answering machine's name.
