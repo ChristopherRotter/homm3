@@ -21,8 +21,9 @@
 //! drawn; the defender's handler of it not read): the hero put back on its tile and the view
 //! drawn, then the switch at once; the rest as the hot seat's. Live its end is the host's, given
 //! after the battle ([`Loop::add_defended`]). An attack with no walk of its hero's in sight (E24 M8
-//! T8a, design-m8 §8.50 step 5) comes in a walk of no hero ([`super::Steps::bare`]): the view goes
-//! to what is attacked first ([`Defend::at`]).
+//! T8a, design-m8 §8.50 step 5) comes in a walk of no hero ([`super::Steps::bare`]). What is
+//! attacked is selected first ([`Defend::at`]; since E24 M8 T10 of every attack), the window told
+//! to come to the front ([`Loop::called`]).
 //!
 //! [`TurnArt::wait`]: crate::turn::TurnArt::wait
 
@@ -34,8 +35,8 @@ use crate::hover::Hint;
 use crate::live::Covered;
 
 use super::{
-    AfterBattle, CURSOR_TYPE, DEFAULT_CURSOR, Defend, Fight, Loop, Phase, Selected, Switching,
-    Then, Told, Unplayable,
+    AfterBattle, Attacked, CURSOR_TYPE, DEFAULT_CURSOR, Defend, Fight, Loop, Phase, Selected,
+    Switching, Then, Told, Unplayable,
 };
 
 /// A computer's attack under way (its facts, the cover's sound's end, once its box's OK came the
@@ -95,10 +96,12 @@ impl Loop {
         if let Some(sound) = &mut self.sound {
             sound.defended();
         }
-        // A network game's (E24 M8 T6b1): no cover, no box; the screen as it shows switched, the
-        // view first on what is attacked where no walk led it there (E24 M8 T8a).
+        // A network game's (E24 M8 T6b1): no cover, no box; the screen as it shows switched, what
+        // is attacked selected first (E24 M8 T8a, T10).
         let Some(told) = defend.told.clone() else {
-            self.view = defend.at.map_or(self.view, |at| self.centred(at));
+            self.called = Some((t, defend.battle));
+            self.attacked_selected(t, defend.at);
+            self.set_cursor(DEFAULT_CURSOR, 0);
             self.draw(t);
             let fight = (defend.battle, defend.winner);
             self.defending = Some(Box::new(Defending {
@@ -137,6 +140,37 @@ impl Loop {
             switched: false,
         }));
         self.open_box(told, Told::Defend);
+    }
+
+    /// The viewer's hero or town attacked selected at `t` as it selects one itself on another's
+    /// turn (`network_battle` 0x4ACEF4 to 0x4ACF1E: `hero_select` with its not-here flag, else
+    /// `town_select`), the view centred on it, whether the attacker's walk was in sight or not (E24
+    /// M8 T10, design-m8 §8.57); a hero in its town's garrison, which its list does not hold, with
+    /// no slot marked; nothing for guards of the viewer's elsewhere.
+    pub(super) fn attacked_selected(&mut self, t: u32, attacked: Option<Attacked>) {
+        let Some(Attacked { at, hero }) = attacked else {
+            return;
+        };
+        let standing = |i: &usize| {
+            let hero = self.map_hero(*i).and_then(|j| self.heroes.get(j));
+            hero.is_some_and(|h| h.at == at)
+        };
+        let place = (0..self.kingdom.heroes.len()).find(standing);
+        let town = self.town_place([at.x, at.y, at.z].map(i32::from));
+        match (hero, place, town) {
+            (true, Some(i), _) => self.wait_choose_hero(t, i),
+            (true, None, _) => self.wait_choose(t, Selected::None, (0, 0), Some(at)),
+            (false, _, Some(i)) => self.wait_choose_town(t, i),
+            (false, _, None) => {}
+        }
+    }
+
+    /// The last battle against the waiting viewer that began over the map, by its millisecond and
+    /// the record's number of it (E24 M8 T10, design-m8 §8.57): the original brings its window to
+    /// the front for it (`network_battle` 0x4ACE76 to 0x4ACE96); none in a hot seat.
+    #[must_use]
+    pub const fn called(&self) -> Option<(u32, u32)> {
+        self.called
     }
 
     /// The cover's box closed by its OK at `t` (0x4CA994): the switch once the cover's sound ends,

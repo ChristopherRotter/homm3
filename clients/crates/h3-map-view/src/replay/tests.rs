@@ -98,6 +98,7 @@ fn idle() -> Replay {
         opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
+        took: Arc::default(),
         moves: None,
         host: None,
         seat: None,
@@ -306,6 +307,7 @@ fn its_cues_are_handed_out_once() {
         opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
+        took: Arc::default(),
         moves: None,
         host: None,
         seat: None,
@@ -423,4 +425,23 @@ fn the_host_s_answers_play_the_actions_again_from_before_them() {
     r.add_walks(40, &[south], &[]);
     assert_eq!(r.at(400).unwrap().drawn.hero.unwrap().at, at(17, 18));
     assert_eq!(tiles.len(), 4);
+}
+
+#[test]
+fn an_ally_s_town_told_plays_its_click_again() {
+    use crate::live::{Selected, TOWN_CLASS};
+    // E24 M8 T10: no town of an ally's here is clicked; what the host tells of one is kept for it.
+    let mut start = crate::timeline::tests::walking_start(3, Vec::new());
+    start.live = true;
+    start.host = Some(crate::reach::Hosted::default());
+    let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    r.at(5).unwrap();
+    assert_eq!(
+        (r.ally_asked(), r.ally_selected(), r.called()),
+        (None, false, None)
+    );
+    let asked = (3, Pos { x: 1, y: 1, z: 0 });
+    r.add_ally(asked, None);
+    assert_eq!(r.map().host.as_ref().unwrap().allies, [(asked, None)]);
+    assert!(!matches!(r.map().kingdom.selected, Selected::Ally(..)) && TOWN_CLASS == 98);
 }

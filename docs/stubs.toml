@@ -270,11 +270,18 @@ epic   = "E16"
 # reason = "The chat over a battle (E24 M8, design-m8 section 8.55) differs from the original's in two ways: its lines are drawn and aged behind an open message box, the spell book, a stack's dialog and the combat options too, where the original draws the chat only in `battle_redraw` 0x494AAC, which those dialogs' own loops never call (a line shows once they close); and a key typed into its edit while Auto Combat plays the side does not stop Auto Combat, where the original drops the key and stops it (`battle_loop_turn` 0x47419B). Lifted by the battle client telling its host whether a dialog covers the battle (no draw of the chat then) and by the edit's keys passing Auto Combat's stop first; a host that limits battles needs its warnings seen behind a dialog, so ask the user before the first"
 # epic   = "E24"
 
-# MCL-STUB-58, a comment for the same reason; its marker `// stub: MCL-STUB-58` is in the code.
+# MCL-STUB-92, a comment for the same reason; its marker `// stub: MCL-STUB-92` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-58"
+# id     = "MCL-STUB-92"
+# where  = "clients/crates/h3-map-client/src/window.rs::reported"
+# reason = "An ally's town selected on the map and clicked again (E24 M8 T10, design-m8 section 8.57) opens its town screen in the original from anywhere (`hero_move_loop`'s mode 3, 0x408204: `town_screen_open` with the player's selected town, no owner test). Here it opens only while a hero of the viewer's is in the town: the view tells its team a town's hall, fort, garrison, income and name (TWN-VEW-003), its buildings to the owner and to a visiting ally alone (TWN-VEW-004), so from afar the screen's notice shows in its place. Lifted once `Town::buildings` is told to the owner's team at any time (a rule of the town lane's and a wire fact: MCL-Q195); the client's screen takes them as at a visit (`town::played::visited`)"
+# epic   = "E24"
+
+# MCL-STUB-93, a comment for the same reason; its marker `// stub: MCL-STUB-93` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-93"
 # where  = "clients/crates/h3-map-client/src/window/before.rs::close_open"
-# reason = "A decision open as a server's seat's view opens (E24 M8 T8a, design-m8 section 8.50: a client that kept nothing but its token, or a view opened again after a server's restart, a cut record or a battle fought before it) has no box: the view lays a question out at the visit it saw open it alone, and every walk and End Turn would be refused until the server's time ran out. The window answers it at once with its closing answer (a level-up with the seat's first offer), a line in play's report. Lifted with the open decision's box laid out at the view's start (MCL-Q172)"
+# reason = "A town's window open as a server's seat's view opens (E24 M8 T10, design-m8 section 8.57: a client that kept nothing but its token, or a view opened again after a server's restart or a cut record): a hire into a town's garrison and a town's market without a hero were asked by the town screen, which the new view does not have open, so the window closes it with its closing answer (nothing hired, nothing traded), a line in play's report; the player opens the town again. Every decision of a hero's visit has its box at the view's start. Lifted by opening the town screen with its window at the view's start"
 # epic   = "E24"
 
 # MCL-STUB-41, a comment for the same reason; its marker `// stub: MCL-STUB-41` is in the code.

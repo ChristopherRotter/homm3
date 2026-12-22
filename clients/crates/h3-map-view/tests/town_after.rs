@@ -17,7 +17,7 @@ use h3_map::Limits;
 use h3_map::writer::{self, ObjectTemplate};
 use h3_map_view::art::MapArt;
 use h3_map_view::engine::{Creatures, town_after};
-use h3_map_view::live::{Drawn, Facing, KingdomTown, LiveHero, TOWN_CLASS};
+use h3_map_view::live::{Drawn, Facing, KingdomTown, LiveHero, TOWN_CLASS, TownListed};
 use h3_map_view::situation::Situation;
 use h3_map_view::tables::{self, TownArt};
 use h3_map_view::timeline::SeenHero;
@@ -149,7 +149,7 @@ fn the_visitor_into_the_garrison_and_out_again() {
     assert_eq!(row.portrait, away);
     assert!(row.movable && !row.asleep && row.points > 0);
     assert_eq!(status.hero, away);
-    let town = after.towns[0].as_ref().unwrap();
+    let town = &after.towns[0].chosen.status;
     assert!(town.garrison);
     let army: Vec<(u16, i32)> = town
         .army
@@ -186,7 +186,7 @@ fn the_visitor_into_the_garrison_and_out_again() {
     );
     let listed: Vec<u8> = after.heroes.iter().map(|h| h.0).collect();
     assert_eq!(listed, [away, visitor]);
-    let town = after.towns[0].as_ref().unwrap();
+    let town = &after.towns[0].chosen.status;
     assert!(!town.garrison && town.army.iter().all(Option::is_none));
     // The visitor's window after: its army with the garrison's.
     assert_eq!(after.heroes[1].2.army[1].map(|s| s.count), Some(50));
@@ -231,8 +231,8 @@ fn built(state: &mut GameState, town: u16, building: u8) {
     .unwrap();
 }
 
-/// The town list's row of the town at `(x, y)` in `o`, as `after`'s rows give it.
-fn row_of(o: &GameObservation, rows: &[KingdomTown], x: u16, y: u16) -> KingdomTown {
+/// The town list's row of the town at `(x, y)` in `o`, as `after`'s towns give it.
+fn row_of(o: &GameObservation, towns: &[TownListed], x: u16, y: u16) -> KingdomTown {
     let red = o.adventure.viewer;
     let place = o
         .towns
@@ -240,7 +240,7 @@ fn row_of(o: &GameObservation, rows: &[KingdomTown], x: u16, y: u16) -> KingdomT
         .filter(|t| t.owner == Some(red))
         .position(|t| (t.anchor.x, t.anchor.y) == (x, y))
         .unwrap();
-    rows[place]
+    towns[place].row
 }
 
 #[test]
@@ -255,14 +255,14 @@ fn a_fort_built_changes_the_towns_picture_and_its_row() {
     let before = red(&state);
     let still = town_after((&before, &before, &[]), (&art, town_art()), None, numbered);
     assert!(still.pictures.is_empty());
-    assert_eq!(still.rows.len(), 2);
-    let ashford = row_of(&before, &still.rows, 24, 20);
+    assert_eq!(still.towns.len(), 2);
+    let ashford = row_of(&before, &still.towns, 24, 20);
     assert!(!ashford.fort && !ashford.built && ashford.faction == 0);
-    assert!(row_of(&before, &still.rows, 16, 8).fort);
+    assert!(row_of(&before, &still.towns, 16, 8).fort);
     built(&mut state, 1, 7);
     let fort = red(&state);
     let after = town_after((&before, &fort, &[]), (&art, town_art()), None, numbered);
-    let ashford = row_of(&fort, &after.rows, 24, 20);
+    let ashford = row_of(&fort, &after.towns, 24, 20);
     assert!(ashford.fort && ashford.built);
     // The Fort's cost spent: 20 wood, 20 ore, 5000 gold (the resource bar's order).
     let (had, has) = (still.resources.unwrap(), after.resources.unwrap());
@@ -270,7 +270,7 @@ fn a_fort_built_changes_the_towns_picture_and_its_row() {
         [has[0], has[2], has[6]],
         [had[0] - 20, had[2] - 20, had[6] - 5000]
     );
-    let brightmoor = row_of(&fort, &after.rows, 16, 8);
+    let brightmoor = row_of(&fort, &after.towns, 16, 8);
     assert!(brightmoor.fort && !brightmoor.built);
     let index = art
         .objects
@@ -294,7 +294,7 @@ fn a_fort_built_changes_the_towns_picture_and_its_row() {
     let hall = red(&state);
     let after = town_after((&fort, &hall, &[]), (&art, town_art()), None, numbered);
     assert!(after.pictures.is_empty());
-    let brightmoor = row_of(&hall, &after.rows, 16, 8);
+    let brightmoor = row_of(&hall, &after.towns, 16, 8);
     assert!(brightmoor.fort && brightmoor.built);
 }
 

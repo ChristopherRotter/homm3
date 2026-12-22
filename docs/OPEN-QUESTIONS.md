@@ -572,6 +572,30 @@ edit (0x4727F0), and the next Tab shows the old line again. Options: (a) as the 
 in both. **Recommended (a)**: harmless, and a line put aside for the battle is not lost. Built: (a).
 Blocks nothing.
 
+#### MCL-Q194 — The minimap under the shield while the computers play (E24 M8 T10, §8.57, a reading)
+
+Read again for item 10: the shield does not go at the next draw of the minimap, as §8.24 said. While
+it stands and the current player is a computer, every draw returns at once (0x412D33 to 0x412D4A), in a
+network game too; only a whole redraw of the screen (a town selected, a screen or a battle closed) or
+the next human's turn takes it down. It stands on the one machine that plays the computers, the last
+human's, which takes no input meanwhile; the others see their minimap throughout. Here the server plays
+them and every seat has its map's input: the last human (or the only one) can scroll, select and click
+the minimap through the computers' turns, but sees the shield there. Options: (a) as the original's;
+(b) no shield in a server's game, so that the waiting player has its minimap, as before this task.
+**Recommended (b)**: the original's shield marks a machine that is busy and takes no input, which no
+seat's is here. Built meanwhile: (a). Blocks nothing.
+
+#### MCL-Q195 — An ally's town screen from afar (E24 M8 T10, §8.57, a reading; the town lane's rule)
+
+In the original a player selects an ally's town on the map (built now) and opens its town screen with the
+next click, from anywhere and at any time (`tile_click_path` 0x40AAC4, `hero_move_loop` 0x408204,
+`town_screen_open`: no test of the owner). TWN-VEW-004 and `docs/06-security.md` tell a town's buildings
+to its owner and to an ally whose hero stands in it, "not the owner's team": the reading behind it had the
+town list alone. Options: (a) as the original's: the view tells a town's buildings to its owner's team at
+any time (never its legal builds; the engine's `observe`, the rule and its tests, the replays' hashes of
+views if any); (b) as it is, a notice in place of the screen (`MCL-STUB-92`). **Recommended (a)**: the
+original's machine shows an ally exactly this. Built: (b). Blocks nothing but the stub.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

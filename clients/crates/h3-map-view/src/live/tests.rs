@@ -508,8 +508,9 @@ fn a_maps_start_its_kingdom_and_buttons() {
     };
     assert_eq!(towns.turn_selection(), Selected::Town(0));
     // As the live part writes them.
-    let rows = [Selected::None, Selected::Hero(2), Selected::Town(1)].map(Selected::row);
-    assert_eq!(rows, [[0, 0], [1, 2], [2, 1]]);
+    let ally = Selected::Ally(KingdomTown::default(), Pos { x: 1, y: 1, z: 0 });
+    let rows = [Selected::None, Selected::Hero(2), Selected::Town(1), ally].map(Selected::row);
+    assert_eq!(rows, [[0, 0], [1, 2], [2, 1], [0, 0]]);
 }
 
 #[test]

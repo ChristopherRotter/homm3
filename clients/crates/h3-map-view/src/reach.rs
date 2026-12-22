@@ -65,9 +65,7 @@ use h3_protocol::wire::game::{Moves, Pos as WirePos, ThievesGuild};
 use h3_ui::message::MessageBox;
 
 use crate::finds::HeroShown;
-use crate::live::{
-    Arrow, Drawn, HeroStatus, KingdomHero, KingdomTown, LiveBoat, Stack, TownStatus,
-};
+use crate::live::{Arrow, Drawn, HeroStatus, KingdomHero, LiveBoat, Stack, TownListed};
 use crate::notice::Notice;
 use crate::timeline::{self, Answer, LevelBox, SeenHero};
 
@@ -253,6 +251,13 @@ pub struct Hosted {
     /// What the host told of the map in the viewer's own turns that no walk, answer or cast shows
     /// (E24 M8 T9, the review's R3-1: [`crate::timeline::Loop::learn`]), each at its millisecond.
     pub learnt: Vec<(u32, timeline::Sighted)>,
+    /// The allies' towns the viewer selected as the host's view has them (E24 M8 T10, design-m8
+    /// §8.57: [`crate::timeline::Loop::ally_asked`]), each by its click's millisecond and its
+    /// entrance; none where the view shows no town there.
+    pub allies: Vec<((u32, Pos), Option<TownListed>)>,
+    /// The finds of the decisions the game held open as the view opened (E24 M8 T10, design-m8
+    /// §8.57: [`crate::timeline::Loop::open_find`]), each opened once at its millisecond.
+    pub opens: Vec<timeline::Opens>,
 }
 
 /// A hosted dialog's close as the host tells it (E27 M5 T2b1, CLT-Q182 (b); since E27 M5 T7,
@@ -304,13 +309,13 @@ pub struct TownAfter {
     /// one's record's index, its slot's row and its status window (its army after the screen's
     /// stacks' moves).
     pub heroes: Vec<(u8, KingdomHero, HeroStatus)>,
-    /// The kingdom's towns' status windows after the moves, by the town list's place (their
-    /// garrisons'); none: the choice's as it was.
-    pub towns: Vec<Option<TownStatus>>,
-    /// The town list's rows after the screen (E24 M7 T4d2, design-m7 §7.30), by its place: each
-    /// one's portrait by its faction, fort and day's mark (a build marks the day, a Fort its
-    /// portrait), as the engine's view gives them; a place past them as it was.
-    pub rows: Vec<KingdomTown>,
+    /// The kingdom's towns after the screen as the engine's view gives them: each one's status
+    /// window (its garrison's) and its row in the town list (E24 M7 T4d2, design-m7 §7.30: its
+    /// portrait by its faction, fort and day's mark; a build marks the day, a Fort its portrait).
+    /// Since E24 M8 T10 (design-m8 §8.57) by their entrances ([`crate::live::ChosenTown::at`]),
+    /// not by the running list's places, which hold a town taken in the view last; one left out as
+    /// it was, one the list does not hold yet at its end.
+    pub towns: Vec<TownListed>,
     /// The towns whose map picture the screen's builds changed (E24 M7 T4d2, design-m7 §7.30:
     /// `town_build_effects` 0x5BEDE0 gives the town's object a new picture,
     /// `object_template_redraw` 0x4C9990, when a first fort level or the Capitol stands where

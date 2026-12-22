@@ -77,10 +77,9 @@ pub struct Live {
     /// sleep, move hero, cast a spell and End Turn disabled (the layout's `[panels]` `computer`)
     /// and the shield (`aishield.pcx`, `ai_shield_draw` 0x4CA780) in the minimap's place.
     pub computer: bool,
-    /// Another player's turn taking the map's input (E24 M8 T5b2c1, design-m8 §8.24, a server's
-    /// view): as [`Live::computer`]'s four buttons disabled, but no shield (the minimap drawn,
-    /// scrolled and clicked as on the viewer's own turn; *provisional*: the original's network
-    /// game draws the shield at a computer's start alone, until the next minimap draw).
+    /// Another player's turn taking the map's input with the minimap shown (E24 M8 T5b2c1,
+    /// design-m8 §8.24, a server's view): as [`Live::computer`]'s four buttons disabled, but no
+    /// shield (since E24 M8 T10, §8.57, one where the original's stands: not this then).
     pub waiting: bool,
     /// An uncovered human's start shown before its redraw (E24 M7 T6c3b, design-m7 §7.48: the
     /// boxes of `player_turn_start` 0x4CC7D0's events open before `adventure_full_update`): as
@@ -526,6 +525,17 @@ pub struct ChosenTown {
     pub status: TownStatus,
 }
 
+/// A town as the lists and its choice show it (E24 M8 T10, design-m8 §8.57): its list's row and
+/// what its choice shows. One the viewer took ([`crate::timeline::Start::took`]), or an ally's
+/// the viewer selects ([`Selected::Ally`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TownListed {
+    /// Its row in its owner's list.
+    pub row: KingdomTown,
+    /// What its choice shows.
+    pub chosen: ChosenTown,
+}
+
 impl Chosen {
     /// A live part's `[chosen]` table as the harness writes it (`h3map.py`'s `chosen_toml`):
     /// `heroes = [{ hero = <index among the heroes>, status = <a hero's status>, path = [[x, y,
@@ -968,15 +978,19 @@ pub enum Selected {
     Hero(usize),
     /// The town at this place of the town list.
     Town(usize),
+    /// An ally's town (E24 M8 T10, design-m8 §8.57: `town_select` 0x417830 takes any town by its
+    /// number, the player's +0x3F), which the player's list does not hold: its row and its
+    /// entrance. No slot shows it.
+    Ally(KingdomTown, Pos),
 }
 
 impl Selected {
     /// As a live part's kingdom's `selected` writes it ([`Kingdom::read`]): `[<0 none, 1 a hero,
-    /// 2 a town>, <its place in its list>]`.
+    /// 2 a town>, <its place in its list>]`; an ally's town, in no list of its, as none.
     #[must_use]
     pub const fn row(self) -> [usize; 2] {
         match self {
-            Self::None => [0, 0],
+            Self::None | Self::Ally(..) => [0, 0],
             Self::Hero(i) => [1, i],
             Self::Town(i) => [2, i],
         }
@@ -1633,7 +1647,7 @@ impl Live {
                 .collect(),
         };
         let status = match selected {
-            Selected::None => Some(Status::Date(DateStatus { frame: 0 })),
+            Selected::None | Selected::Ally(..) => Some(Status::Date(DateStatus { frame: 0 })),
             Selected::Hero(_) => chosen
                 .heroes
                 .first()
