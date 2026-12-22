@@ -959,6 +959,15 @@ is, the leaving told in the battle's log (470); (b) the defender's hand-over end
 retreat (417); (c) (b) and the attacker's turn undone (416). **Recommended (a)**: no one gains or
 loses by a leaving but the leaver. Built so.
 
+#### MCL-Q174 — Three winners' names in a network game's lost box (E24 M8 T8b, a reading)
+
+`team_names_text` 0x4F1460 joins the winning team's names (its players not defeated) for the lost
+box of a special goal in a network game (GENRLTXT 633, 635, …): two as "A & B"; from three on ", "
+while the names joined are fewer than their count less two, then ", & " for the last **two** joints:
+"A, & B, & C" where "A, B, & C" was meant (an off-by-one). Options: (a) the original's; (b) the last
+joint alone ", & ". **Recommended (b)** (a text's slip, no rule). Built (a) meanwhile
+(`h3_map_view::ending::Words::team`).
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

@@ -3776,3 +3776,59 @@ screens the shell's as built.
 watching on after an elimination (a spectator's view, E24 "Later"); the original's
 undone turn (`MCL-Q152`); a save file of a server's game (its state is the server's alone); T7c's
 list marking a kept or paused game.
+
+#### T8b as built: b1 to b5 (2026-12-22, *provisional* throughout)
+
+- **Leaving calls** (`remote/leave.rs`): `Remote::resign` (none, or the game's refusal; the seat
+  gone `HandedOver`), `pause` (`Pausing::Paused`, `Asked`, `Refused`), `part` (`Leave`, the server's
+  goodbye waited for two seconds, gone `Closed(Left)`: no `News`, the token good; named so since
+  T8a's `leave` keeps a command unanswered), `address`.
+- **The seats kept** (`leaving::Seats`, a TOML file beside the pins, mode 0600, its errors without
+  the file's text): `leaving::keep` after a join, `leaving::closing(online, end, seats, lines)` the
+  last call on a server's seat: the server left in good order, the token forgotten where it takes
+  nothing again (`leaving::lost`: the game over, the player eliminated, handed over, void,
+  `NoSuchGame`). `connect --game <id>` takes the token from there; one the server refuses is
+  forgotten and the join made as a new one's.
+- **What is told** (`h3_map_view::ending`, pure, new): `Standing` follows each seat's events by their
+  message numbers (whose turn runs, for GENRLTXT 7's rule `ADV-QUIRK-59`) and tells a player's
+  defeat **once a machine**: a hot seat's humans share it, a snapshot's defeats no event told (the
+  seat was away) are told too. `Words::fact`, `Words::end` give the boxes of §8.49's table; `report`
+  the headless seat's line ("the game ended: won, Conquest, score 120 (base 150)").
+- **Where the boxes stand.** *The days left* are the turn's own (`NextTurn::days`, from the record's
+  `DaysLeft`): the box over the day's redraw, before the week's message, as the original's, not a
+  box of the host's as designed. *The last town's warning* found as the viewer's turn ends opens
+  **before the turn's change** (`Replay::warn_turns`, `Hosted::warnings`), its close going on with
+  the change: with the turns given meanwhile, or asking the host again (a hot seat's next human).
+  *Every other* is the host's box (`Replay::say_box`, `Hosted::boxes`, `timeline/notices.rs`): given
+  with the count of the turns' parts told so far (`HostBox::after`), so that the walk which ended in
+  a defeat shows first; opened when nothing holds the loop (`Loop::free`); closed by OK or its own
+  time, never by a message the session kept.
+- **The view's end** (`leaving/view.rs`, one call a pass of the window's loop): the facts laid out;
+  then, once `Session::leaving` says why (`Over`, `Eliminated`, `Out`) and the map stands idle with
+  everything told shown (`Replay::idle`), the end's box, then the view left. No `Ended::Over` from
+  `waited` as designed: the waiting view just waits on; `end_turn` alone answers it. The timer
+  holds, `tick` answers `true`, every command is refused.
+- **A hot seat** gains all of it: an elimination, the conquest's 660, the goals' and losses' local
+  texts, over the map (before, play ended in the pass the game did). Its human out in its own turn
+  keeps its map until its End Turn (`Leaving::Out`, `ADV-QUIRK-62`; before, the view left at the
+  battle's return). A defeat found between two humans' turns (the days run out) is told in the next
+  view.
+- **`play::Over::won`**, `End::Eliminated { day }`: the shell's `lost_by` reads them.
+- **The options in a server's game**: `Dialogs::system_options(colour, now, online)`, `h3-view`'s
+  `system::Open::online` (Load and Restart disabled). Main Menu's and Quit's OK: `Viewed::gives_up`
+  (**MCL-Q149's one place**); Save's: a question over the map (`map.save.host`), then
+  `Viewed::stops` (**MCL-Q148's one place**), another seat's ask a line of the chat. **MCL-Q151's**:
+  `Viewed::leaves`.
+- **A seat gone** (`leaving/gone.rs`): any error of the window with `Online::gone` set becomes a box
+  in our words over play's last frame, whatever it showed (the map, a battle, a town: the frame
+  alone is needed), then `End::MainMenu`.
+- **The chat**: `Linked::Left` (GENRLTXT 470), `Asked`, `Held` beside T8a's `Lost` and `Back`: they
+  reach a hosted battle's log by T8a's `link_said` without a change there.
+- **Sounds:** `playexit.wav` for a leaving (the ledger's 0x553C02 built, `[map.clock] exit`); the
+  boxes none of their own; their buttons `h3-ui`'s.
+- **What T7e calls** (b6): after its join `leaving::keep`, play by `play::online_viewed`'s path with
+  the shell's `Dialogs`, then `leaving::closing`; `End::Eliminated` and a lost `Over` are the lost
+  screen, a won one the won screen with `Over::score`.
+- **Left:** b6 (T7e), b7 (the server's), b8 (the runners). *Not built:* the town's name in a goal's
+  or a loss's box where the viewer never saw the town (empty); the count of the days in a record
+  (`MCL-STUB-4`).

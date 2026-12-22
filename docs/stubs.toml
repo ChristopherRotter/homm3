@@ -141,7 +141,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-4"
 # where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::town_test"
-# reason = "A record's turn without a town shows no warning and no days left, and the player is not banished after the seventh day (E24 M4 T6, design section 5.3): the record's rules are the engine's, which has no days without a town yet, so the map client no longer counts them itself on a record (a recording of the original keeps the test). Lifted by E10 increment 1 (elimination by seven days without a town with its warnings: the adventure lane's), the client then showing the warnings and the banishment from the record's events"
+# reason = "The record player's turn without a town shows no warning and no days left (E24 M4 T6, design section 5.3): the engine tells the days since E10 (`LastTownLost`, `DaysLeft`), and play shows them (E24 M8 T8b: the host's warning before the turn's change, the days' box at the turn's start), but a played record has no place for their boxes yet (the record player closes a turn's boxes at the recorded inputs' milliseconds, none given for these). Lifted when the record player lays a record's `DaysLeft` and `LastTownLost` as a turn's boxes it closes itself"
 # epic   = "E24"
 
 # MCL-STUB-5, a comment for the same reason; its marker `// stub: MCL-STUB-5` is in the code.

@@ -5395,14 +5395,14 @@ impl Loop {
     /// The scenario's test of the viewer's turn's end (`scenario_condition_met` 0x4F2CE0 from
     /// `next_player_turn`; E24 M4 T2a2, design §5.3): with heroes but no town, the days without a
     /// town not counting become the tables' count and the warning's box is given; none without
-    /// [`Start::town`], nor on a record (E24 M4 T6, *provisional*: the engine's rules, which have no
-    /// days without a town yet, E10; MCL-STUB-4).
+    /// [`Start::town`], nor on a record (E24 M4 T6, *provisional*: the engine counts them; play's
+    /// are the host's, E24 M8 T8b, [`Loop::warn_turns`] and [`NextTurn::days`]; MCL-STUB-4).
     ///
     /// # Errors
     /// The days down to their last (their end at the next day's start: the player's elimination,
     /// not built).
     fn town_test(&mut self) -> Result<Option<Arc<MessageBox>>, Unplayable> {
-        // stub: MCL-STUB-4 (a record's days without a town: the engine tells none, E10)
+        // stub: MCL-STUB-4 (the record player's days without a town: told, their boxes not placed)
         let Some(town) = self.town.as_ref().filter(|_| self.moves.is_none()) else {
             return Ok(None);
         };
