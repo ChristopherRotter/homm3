@@ -101,8 +101,8 @@ epic   = "E16"
 # epic   = "E17"
 # [[stub]]
 # id     = "CLT-STUB-6"
-# where  = "clients/crates/h3-view/src/shell/multiplayer.rs::Multiplayer::clicked"
-# reason = "The Multiplayer dialog's network modes (IPX, TCP/IP, Modem, Direct Connect, Online; E27 decision 10, CLT-Q87 (a)) show a notice in the client's words and leave the dialog on its first stage: stage 2 (Host, Join, Search, the session list, their dialogs), DirectPlay and ProgressBar's transfer are not built, and Online never ends the client; nor is the scenario list read again on a network game's message 1015 with GENRLTXT 503 shown (scenario_list_reread 0x58B120, E27 M3 T1b2: design section 20.3). Lifted when E28 decides how the project's network play enters the shell"
+# where  = "clients/crates/h3-view/src/shell/multiplayer.rs::Multiplayer::command"
+# reason = "The Multiplayer dialog's network modes but New Game's TCP/IP (IPX, Modem, Direct Connect, Online; TCP/IP from Load Game: the server loads no save; E27 decision 10, CLT-Q87 (a); narrowed at E24 M8 T7c, which built stage 2 under TCP/IP against h3-server) show a notice in the client's words and leave the dialog on its first stage: DirectPlay is not built, and Online never ends the client; nor is the scenario list read again on a network game's message 1015 with GENRLTXT 503 shown (scenario_list_reread 0x58B120, E27 M3 T1b2: design section 20.3). Lifted when E28 decides how the project's network play enters the shell"
 # epic   = "E27"
 # [[stub]]
 # id     = "CLT-STUB-7"
@@ -289,6 +289,13 @@ epic   = "E16"
 # id     = "MCL-STUB-41"
 # where  = "clients/crates/h3-map-client/src/hidden.rs::result"
 # reason = "A hidden battle's result window over the map (E24 M8 T6c, design-m8 section 8.39) leaves its clip's slot bare. The original plays the victory or defeat clip there as after a shown battle (the reference: seq-battle-won's attack with Quick Combat on, recorded by the harness at E24 M8 T6c stage 4b, its screen changing in the slot every 66 ms from 300 ms; outside the slot and the cursor the window and the map behind it exact against ours). Lifted with the battle client's clip played in the slot over the map"
+# epic   = "E24"
+
+# MCL-STUB-45, a comment for the same reason; its marker `// stub: MCL-STUB-45` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-45"
+# where  = "clients/crates/h3-view/src/shell/menu.rs::STUBS"
+# reason = "A network game hosted or joined from the Multiplayer dialog's stage 2 (E24 M8 T7c, design-m8 section 8.46) reaches a notice in the client's words over New Game's menu where the original shows the scenario screen as host or guest: the game stands in setup on the server, the link handed over (h3_client::network::Entered) and dropped at the notice's OK. Lifted by T7d (the network scenario screen)"
 # epic   = "E24"
 
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---

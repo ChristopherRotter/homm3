@@ -50,6 +50,11 @@
 //! `closed <file> t<ms>`), and (T6a) each press's sample as the harness logs the original's
 //! (`sample button.wav t<ms> ch<k> <length>ms x1`: `h3_view::shell::samples`).
 //!
+//! **The network** (E24 M8 T7c, [`crate::network`]): the window's Multiplayer dialog under TCP/IP
+//! lists, hosts and joins the games in setup of a server (`--server <address>`, else the settings
+//! file's `[network]` table's `server`, else the one Search names), its keys pinned in `pins.txt`
+//! here; the replay answers the dialog as the harness's Wine answers the original.
+//!
 //! The menus' boxes (T6a, T6b1): Quit's question and the buttons' help, their texts the user's
 //! tables' through the key catalogue (`shell.main-menu.*`, `shell.game-type.help.*`), laid out at
 //! the start. The stubs (T6b2): New Game's Campaign and Tutorial and the main menu's High Scores
@@ -101,12 +106,14 @@ use h3_view::shell::scenario::{self, Begun, Bonus, Scenario};
 use h3_view::shell::scores::{self, Pictures, Scores, ScoresLook, Tab, Tables};
 use h3_view::shell::start::{self as clips, Header, Op, Pace, Part, Picture, Source, Start};
 use h3_view::shell::won::{self, Victory, Won};
-use h3_view::shell::{Ended, Game, PlayEnd, Request, Screen, Shell, text};
+use h3_view::shell::{Ended, Game, Kind as ScenarioKind, PlayEnd, Request, Screen, Shell, text};
 
 use h3_battle_client::assets;
 use h3_battle_client::audio::HostSound;
 use h3_battle_client::lods::Lods;
 use h3_battle_client::videos::Videos;
+
+use crate::network::{self, Network};
 
 /// The original's screen.
 const WIDTH: u32 = 800;
@@ -164,12 +171,15 @@ pub struct Options {
     /// `[graphics]` read as each play begins in a window (E27 M5 T7, decision 116), never in a
     /// replay.
     settings: Option<PathBuf>,
+    /// The window's server for TCP/IP (E24 M8 T7c: `--server`; else the settings file's
+    /// `[network]` table's `server`, *provisional*).
+    server: Option<String>,
 }
 
 impl Options {
     /// Parses `[--script <file> | --steps <file> --frames <dir> [--pointer <x>,<y>]
     /// [--input-step <ms>] [--backgrounds <n>,…] [--maps <file>] [--probes <file>] | --window [--scale <n>]
-    /// [--keys <file>] [--scores <file>]] [--games <dir>] [--settings <file>] [--no-intro]
+    /// [--keys <file>] [--scores <file>] [--server <address>]] [--games <dir>] [--settings <file>] [--no-intro]
     /// [--video-quality high|low] [--effects <0..9>] [--install <dir>]`; the installation
     /// defaults to `$H3_INSTALL`, then the repository's `original-data/install`.
     ///
@@ -187,6 +197,7 @@ impl Options {
         let (mut intro, mut window, mut bink_video) = (true, false, true);
         let (mut effects, mut keys, mut backgrounds, mut maps) = (None, None, None, None);
         let (mut scores, mut games, mut probes, mut settings) = (None, None, None, None);
+        let mut server = None;
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -209,6 +220,7 @@ impl Options {
                 "--scores" => scores = Some(PathBuf::from(value()?)),
                 "--games" => games = Some(PathBuf::from(value()?)),
                 "--settings" => settings = Some(PathBuf::from(value()?)),
+                "--server" => server = Some(value()?),
                 "--window" => window = true,
                 "--no-intro" => intro = false,
                 "--effects" => {
@@ -255,6 +267,7 @@ impl Options {
         lone(!window && scale.is_some(), "--scale", "--window")?;
         lone(!window && keys.is_some(), "--keys", "--window")?;
         lone(!window && scores.is_some(), "--scores", "--window")?;
+        lone(!window && server.is_some(), "--server", "--window")?;
         let mode = match (steps, frames) {
             (Some(steps), Some(frames)) => Mode::Replay {
                 steps,
@@ -282,6 +295,7 @@ impl Options {
             scores,
             games,
             settings,
+            server,
         })
     }
 
@@ -328,6 +342,10 @@ impl Options {
 /// window's, `[battle]` the combat options', `[system]` the system options', since E27 M5 T7
 /// `[graphics]` play's graphics options, `h3_map_client::play::Graphics`).
 const SETTINGS_FILE: &str = "settings.toml";
+
+/// The servers' keys by address in the working directory (E24 M8 T7c, *provisional*: the other
+/// clients' `pins.txt`).
+const PINS_FILE: &str = "pins.txt";
 
 /// The window's scores file looked for in the working directory (E27 M4 T1b, *provisional*:
 /// beside `settings.toml` and `keys.toml`).
@@ -2245,6 +2263,10 @@ fn in_window(
     // The system options' settings handed to play and read back (E27 M5 T1b), the settings
     // file's (T2b1), written there as the dialog closes after a change.
     let (mut settings, settings_file) = options.settings()?;
+    // The Multiplayer dialog's stage 2 against a server (E24 M8 T7c), and the game in setup it
+    // enters for its scenario screen (T7d).
+    let server = network::configured(options.server.as_deref(), settings_file.as_deref())?;
+    let mut network = Network::new(server, Path::new(PINS_FILE));
     // The sound (E27 M2 T5b1): the clips and the presses' samples with the effects above 0 and
     // a device, else silent (the game opens no track without a driver, and its Smacker clips
     // keep their clock); the menus' music (T6a) at the music setting with the device, opened for
@@ -2804,6 +2826,21 @@ fn in_window(
             }
             dirty = true;
         }
+        // The Multiplayer dialog's network (E24 M8 T7c): asked and told without waiting; its
+        // connection closed once neither the dialog nor the game's scenario screen is on.
+        if let Some(Front::Multiplayer(dialog)) = front.as_mut() {
+            let did = network.serve(dialog, now(&win));
+            dirty |= did.changed;
+            if let Some(ended) = did.ended {
+                let _ = shell.end(ended);
+                println!("{}", text::describe(shell.screen()));
+                on = None;
+                previous = front.take();
+                continue;
+            }
+        } else if !matches!(shell.screen(), Screen::Scenario(_, ScenarioKind::Network)) {
+            network.close();
+        }
         // Play's fade (T6), High Scores' creatures (E27 M4 T1a), the credits (T2) and play's
         // end (E27 M5 T3b) on the window's clock; the credits' end the main menu, play's end at
         // its black the request it ended with, opened at the next turn (the program's end at
@@ -3272,7 +3309,8 @@ fn loaded_game(
 /// C6; `entering` *provisional*, the agent's: the won screen's state from the caller), none
 /// where the shell's words take it, so the screen stays: `begin` makes no game's setup
 /// (the scenario screen's Begin does, its choices with it); `won` and `lost` no game over (E27 M5
-/// T7, C2: play's end comes from play, its score and day with it); `done` on the won screen before
+/// T7, C2: play's end comes from play, its score and day with it); `network` no game on a server (E24 M8 T7c: Host or Join has it);
+/// `done` on the won screen before
 /// its entry ended (`entering`: the won screen not past its entry's OK) no row (C2: its name the
 /// entry's).
 fn refused_word(screen: Screen, line: &str, entering: bool) -> Option<&'static str> {
@@ -3283,6 +3321,7 @@ fn refused_word(screen: Screen, line: &str, entering: bool) -> Option<&'static s
         Ended::Play(PlayEnd::Lost | PlayEnd::Won) => {
             Some("won and lost refused: play's game over ends it")
         }
+        Ended::Network => Some("network refused: a game is hosted or joined from the dialog"),
         Ended::Done if screen == Screen::Won && entering => {
             Some("done refused: the won screen ends at its entry's OK")
         }
@@ -3498,6 +3537,10 @@ mod tests {
         assert!(refused_word(scenario, " begin ", false).is_some_and(|r| r.contains("Begin")));
         assert_eq!(refused_word(scenario, "back", false), None);
         assert_eq!(refused_word(Screen::MainMenu, "begin", false), None);
+        // E24 M8 T7c: a network game comes from Host or Join alone.
+        let dialog = Screen::Multiplayer(Game::New);
+        assert!(refused_word(dialog, "network", false).is_some_and(|r| r.contains("joined")));
+        assert_eq!(refused_word(dialog, "cancel", false), None);
     }
 
     /// E27 M5 T7 (C2): `won` and `lost` on play's screens (its loading screen, its refusal's
@@ -3796,6 +3839,8 @@ mod tests {
             &["--keys", "k.toml"],
             &["--window", "--keys"],
             &["--scores", "s.toml"],
+            &["--server", "a:1"],
+            &["--window", "--server"],
             &["--window", "--scores"],
             &["--video-quality", "medium"],
         ];

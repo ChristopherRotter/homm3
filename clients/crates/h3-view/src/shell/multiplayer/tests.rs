@@ -710,9 +710,11 @@ fn a_refused_join_shows_the_box_and_stays() {
     let up = m.key_up("Return");
     assert!(up.changed && up.ended.is_none());
     assert!(m.question().is_none());
-    // On stage 2 still, Cancel up again, Host and Join back.
+    // On stage 2 still, Cancel up again, Host and Join once the network is open again.
     assert!(m.sessions().is_some());
     assert!(!m.part.shown.state(CANCEL).pressed);
+    assert_eq!(buttons(&m), [false, false, true]);
+    m.told(Told::Opened(None));
     assert_eq!(buttons(&m), [true, true, true]);
     // A key's hold is let go too; no box without its text.
     m.key(None, Some(Command::Dialog(CANCEL)), "Escape");
@@ -723,8 +725,8 @@ fn a_refused_join_shows_the_box_and_stays() {
 }
 
 #[test]
-fn no_connection_ends_the_dialog_after_its_box() {
-    // At the dial, or lost later with a dialog open.
+fn no_connection_shows_its_box_and_leaves_search() {
+    // At the dial, or lost later with a dialog open (MCL-Q128).
     for later in [false, true] {
         let mut m = opened(Bugs::Fixed);
         typed(&mut m, "Anna");
@@ -735,12 +737,15 @@ fn no_connection_ends_the_dialog_after_its_box() {
             assert!(m.form().is_some());
         }
         m.told(Told::Failed(Failure::Connection));
-        assert!(m.form().is_none());
-        assert_eq!(buttons(&m), [false, false, true]);
+        assert!(m.form().is_none() && m.question().is_some());
         let ok = notice_ok(&m);
         m.moved(ok);
         assert!(m.press(ok).sample);
-        assert_eq!(m.release().ended, Some(Ended::Multiplayer(false)));
+        assert_eq!(m.release().ended, None);
+        assert!(m.question().is_none() && m.sessions().is_some());
+        assert_eq!(buttons(&m), [false, false, true]);
+        click(&mut m, SEARCH_AT);
+        assert_eq!(m.form().map(Form::which), Some(Which::Search));
     }
 }
 

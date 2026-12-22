@@ -3216,3 +3216,66 @@ given for T7b, the server lane reviewing the pull request). Names and bounds are
   wait in its inbox.
 - **Left:** the random map's choices and its wait (1082, GENRLTXT 731) with E14's generator in the
   shell; the headless client, T7b3.
+
+### 8.46 The shell's stage 2 against the server (M8 T7c, 2026-12-22)
+
+The Multiplayer dialog's TCP/IP built over §8.40's reading: the server's games listed, Host, Join
+and Search, up to the network scenario screen (§8.47). `cross-lane` client (`h3-view`, `h3-ui`,
+`h3-client`); no server or protocol change. MCL-Q116 (a) is the user's (2026-12-22): the password
+edits shown and unused, the selection by the game's id. The rest is *provisional*.
+
+- **The model** (`h3_view::shell::multiplayer`, pure, no protocol type): the dialog on either
+  stage, `multiplayer::sessions` the list (rows, selection, bar, draw), `multiplayer::form` the
+  dialogs with edits (the hot seat's names, the Host dialog and Search's are one shape: a ring, an
+  OK, a Cancel, a status line). It asks (`Ask`: open, host, join, search, close) and is told
+  (`Told`: open with an address, the rows, a failure, not hosted, entered), so nothing in it waits:
+  until an answer comes Host and Join are disabled, and Search, Cancel and the name stay alive.
+- **Recorded again, with one recipe more** (`network.toml`'s `net-stages`, 19 shots). It settles
+  three readings, each a question: the types disabled once the name is empty (not Wine's
+  DirectPlay, as E27 §6.2 had it: MCL-Q124), the address's line gone at the second TCP/IP
+  (MCL-Q123), Escape leaving the status line (CLT-Q101).
+- **Exact:** every shot of `net-host` (33), `net-search` (25), `net-stages` (19) and `mp-tcp` (21)
+  against the original's digests, the address masked as in the recipes. The replay answers the
+  dialog as the harness's Wine answers the original (`Replay::network`): open with an address, no
+  session, Open refused, a search finding none.
+- **Not compared:** a list with rows (Wine 9.0 lists none). Drawn from the reading: the marks, the
+  three cells centred both ways, the selected row's colour 5. For the user's hand kit (§8.40,
+  "Recordings"): its part 1's guest's list with the session and its row selected, to be compared
+  with ours once the shots are there; its part 2's password's mark ours never shows.
+- **The rows** (`h3_client::network::rows`): the games in setup, open while they take a player, and
+  those begun from one (`MapGameInfo::setup`, protocol v152) closed with their texts as they were,
+  in the ids' order, so a game keeps its row at its Begin. A whole game made without a setup is
+  left out. A name's braces are left out (the text drawer's colour switch; the server takes them).
+- **The selection:** the first row's when a list comes with none before it (the original's index
+  0); a selected game that goes away leaves none, so Join never takes the row that moved up.
+- **The Host dialog and Search's:** Enter presses an enabled OK in the client's profile (CLT-Q107's
+  rule). Their boxes are 198 pixels and hold 19 characters, of which the widest would need 247: the
+  client refuses a character past the box (the original wraps the text, not built). Search's
+  address takes more than the original's 19 there, for a name and a port.
+- **The connection** (`h3_client::network::Network`, over T7b3's link, polled in the window's loop):
+  - *The server:* `--server <address>`, else `settings.toml`'s `[network]` table's `server`
+    (written by hand; the system options' writing keeps it), else none: stage 2 then waits for
+    Search. A bare name or address gets `ws://` and port 7878. Keys pinned in `pins.txt` here.
+  - *The list* asked again a second after the last ask while the stage shows.
+  - *Search* dials beside the open link: found, it is the shell's server for the run and its games
+    are the list (MCL-Q126); not, GENRLTXT 463 and the old server's list again.
+  - *Down or lost:* GENRLTXT 459, then stage 2 without a network (MCL-Q128). *A join refused:* 456.
+    *A game not opened:* the dialog ends with no box, as the original's (MCL-Q127). The reason goes
+    to standard error each time.
+  - *Host* opens under the server's first rules for hosts' maps (a choice of rules has no place in
+    the original's dialog).
+- **The hand-over** (`h3_client::network::Entered`: the link, host or guest, the game, the player's
+  name, the address, what came with the entry): the dialog ends with `Ended::Network` on
+  `Screen::Scenario(Game::New, Kind::Network)`. That screen polls it; Back drops it (the server
+  frees the slot) for New Game's menu, as the original's. Until T7d the screen is a notice
+  (`MCL-STUB-45`), its OK the same Back. Load Game's TCP/IP keeps the network notice
+  (`CLT-STUB-6`, narrowed): the server loads no save.
+- **The words** (`h3-client shell` without a window): `network` ends New Game's Multiplayer dialog,
+  then `begin` and `back`; in a window that word is refused (a game comes from Host or Join).
+- **Sounds:** the DEF buttons' `button.wav` (`h3_ui::input`), the boxes' too; the screen plays no
+  other sample, so no row of `docs/exe/sounds.toml` is its own.
+- **Known:** the name's edit holds 20 characters, the server takes 19 (`NAME_CHARS`): the client
+  cuts the last. A server change would lift it (the slots' names to 20, the game's name kept at
+  19).
+- **Left:** `Network Default Name` as a setting (the name starts empty, E27 §16.4); a page to edit
+  the server's address; Search's second box with the error's text (it joins nothing).

@@ -1098,14 +1098,19 @@ impl Replay {
         };
         let mut ended = None;
         while let Some(ask) = dialog.take_ask() {
-            let told = match ask {
-                Ask::Open => Told::Opened(Some(String::from(WINE_ADDRESS))),
-                Ask::Host { .. } => Told::NotHosted,
-                // No session is listed, so none is joined.
-                Ask::Search { .. } | Ask::Join { .. } => Told::Failed(Failure::NotFound),
-                Ask::Close => continue,
+            let open = || Told::Opened(Some(String::from(WINE_ADDRESS)));
+            let answers = match ask {
+                Ask::Open => vec![open()],
+                Ask::Host { .. } => vec![Told::NotHosted],
+                // No session is listed, so none is joined; the network then opened again.
+                Ask::Search { .. } | Ask::Join { .. } => {
+                    vec![Told::Failed(Failure::NotFound), open()]
+                }
+                Ask::Close => Vec::new(),
             };
-            ended = dialog.told(told).ended.or(ended);
+            for told in answers {
+                ended = dialog.told(told).ended.or(ended);
+            }
         }
         ended
     }

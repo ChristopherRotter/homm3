@@ -24,11 +24,12 @@
 //!   original's); Host with a name; Join with a name and an open selected row. Host and Join wait
 //!   for the network too (the client's: nothing here blocks on it).
 //! - **The network** is the caller's: the dialog asks ([`Ask`], [`Multiplayer::take_ask`]) and is
-//!   told ([`Told`], [`Multiplayer::told`]). A failure shows the original's box ([`Failure`]): no
-//!   connection (GENRLTXT 459), its OK ending the dialog as Cancel; nothing at Search's address
-//!   (463) and a join refused (456), stage 2 staying. A game not opened ends the dialog with no box
-//!   (*recorded*, `net-host`'s `open-refused`). A game hosted or joined ends it
-//!   ([`Ended::Network`]).
+//!   told ([`Told`], [`Multiplayer::told`]). A failure shows the original's box ([`Failure`]) over
+//!   stage 2, which stays: nothing at Search's address (GENRLTXT 463), a join refused (456), no
+//!   connection (459: the original's ends the dialog, its own machine's network missing; a server
+//!   that is down leaves Search to name another, MCL-Q128, *provisional*). A game not opened ends
+//!   the dialog with no box (*recorded*, `net-host`'s `open-refused`: MCL-Q127, as the
+//!   original's). A game hosted or joined ends it ([`Ended::Network`]).
 //! - **Search** asks for the server at the typed address, for this run: its games are then the
 //!   list's. The original joins the first session it finds there; a server holds many, so the
 //!   player picks (MCL-Q126, *provisional*).
@@ -173,7 +174,7 @@ pub const LIMIT: usize = 21;
 /// A failure's box of the original's (`message_box` style 1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Failure {
-    /// No connection to the server, or it was lost (GENRLTXT 459): its OK ends the dialog.
+    /// No connection to the server, or it was lost (GENRLTXT 459).
     Connection,
     /// Nothing answers at Search's address (GENRLTXT 463).
     NotFound,
@@ -265,11 +266,12 @@ pub enum Ask {
 /// What the network answers (E24 M8 T7c), told by the caller.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Told {
-    /// The server answers: the address its line shows (none: no line).
+    /// The network is open, or again after a failure: Host and Join may ask; the address its line
+    /// shows (none: no line).
     Opened(Option<String>),
     /// The server's games.
     Games(Vec<Row>),
-    /// A failure's box.
+    /// A failure's box, the network closed until it is told open again.
     Failed(Failure),
     /// The game in setup not opened: the dialog ends with no box, as the original's.
     NotHosted,
@@ -285,8 +287,8 @@ enum Over {
     Help(u16),
     /// The network's notice.
     Notice(Box<Open>),
-    /// A failure's box, and whether its OK ends the dialog.
-    Failed(Box<Open>, bool),
+    /// A failure's box.
+    Failed(Box<Open>),
     /// The hot seat's names, the Host dialog or Search's.
     Form(Box<Form>),
 }
@@ -562,7 +564,7 @@ impl Multiplayer {
     #[must_use]
     pub fn question(&self) -> Option<&Open> {
         match &self.over {
-            Over::Failed(open, _) => Some(open),
+            Over::Failed(open) => Some(open),
             _ => None,
         }
     }
@@ -571,7 +573,7 @@ impl Multiplayer {
     #[must_use]
     pub fn context(&self) -> Context {
         match &self.over {
-            Over::Notice(_) | Over::Failed(..) => Context::Question,
+            Over::Notice(_) | Over::Failed(_) => Context::Question,
             Over::Form(f) => f.context(),
             Over::Nothing | Over::Help(_) => Context::Multiplayer,
         }
@@ -586,7 +588,7 @@ impl Multiplayer {
             && match &self.over {
                 Over::Nothing => true,
                 Over::Form(f) => f.help.is_none(),
-                Over::Help(_) | Over::Notice(_) | Over::Failed(..) => false,
+                Over::Help(_) | Over::Notice(_) | Over::Failed(_) => false,
             }
     }
 
@@ -653,7 +655,7 @@ impl Multiplayer {
     pub fn box_draws(&self, players: &str) -> Vec<Draw> {
         let message = match &self.over {
             Over::Help(id) => self.texts.help.get(id),
-            Over::Notice(open) | Over::Failed(open, _) => Some(&open.message),
+            Over::Notice(open) | Over::Failed(open) => Some(&open.message),
             Over::Form(f) => f.help.and_then(|id| self.texts.help.get(&id)),
             Over::Nothing => None,
         };
@@ -708,11 +710,10 @@ impl Multiplayer {
             }
             Told::Failed(failure) => {
                 sessions.let_go();
-                sessions.open = failure != Failure::Connection;
+                sessions.open = false;
                 self.part.let_go();
                 if let Some(message) = self.texts.failures.get(&failure) {
-                    let ends = failure == Failure::Connection;
-                    self.over = Over::Failed(Box::new(Open::new(message.clone())), ends);
+                    self.over = Over::Failed(Box::new(Open::new(message.clone())));
                 }
             }
             Told::NotHosted => {
@@ -764,7 +765,7 @@ impl Multiplayer {
         let hints = &self.texts.hints;
         match &mut self.over {
             Over::Help(_) => Did::default(),
-            Over::Notice(open) | Over::Failed(open, _) => Did::of_box(open.moved(point)),
+            Over::Notice(open) | Over::Failed(open) => Did::of_box(open.moved(point)),
             Over::Form(f) if f.help.is_some() => Did::default(),
             Over::Form(f) => moved(&mut f.part, point, hints),
             Over::Nothing => {
@@ -783,7 +784,7 @@ impl Multiplayer {
         let inside = self.inside(point);
         match &mut self.over {
             Over::Help(_) => self.close_help(),
-            Over::Notice(open) | Over::Failed(open, _) => Did::box_press(open.press(point)),
+            Over::Notice(open) | Over::Failed(open) => Did::box_press(open.press(point)),
             Over::Form(f) => {
                 if f.help.take().is_some() || f.press_edit(point) {
                     return Did::CHANGED;
@@ -811,7 +812,7 @@ impl Multiplayer {
         let at = self.part.item_at(self.pointer);
         match &mut self.over {
             Over::Help(_) => self.close_help(),
-            Over::Notice(open) | Over::Failed(open, _) => {
+            Over::Notice(open) | Over::Failed(open) => {
                 let outcome = open.release();
                 self.answered(outcome)
             }
@@ -869,7 +870,7 @@ impl Multiplayer {
     pub fn right_release(&mut self) -> Did {
         match &mut self.over {
             Over::Help(_) => self.close_help(),
-            Over::Notice(open) | Over::Failed(open, _) => {
+            Over::Notice(open) | Over::Failed(open) => {
                 if !open.holds_mouse() {
                     return Did::default();
                 }
@@ -898,7 +899,7 @@ impl Multiplayer {
     pub fn key(&mut self, scan: Option<Scan>, command: Option<Command>, by: &str) -> Did {
         match &mut self.over {
             Over::Help(_) => Did::default(),
-            Over::Notice(open) | Over::Failed(open, _) => match command {
+            Over::Notice(open) | Over::Failed(open) => match command {
                 Some(Command::Message(key)) => Did::box_press(open.key(key, by)),
                 _ => Did::default(),
             },
@@ -945,7 +946,7 @@ impl Multiplayer {
                     ..Did::default()
                 }
             }
-            Over::Notice(open) | Over::Failed(open, _) => {
+            Over::Notice(open) | Over::Failed(open) => {
                 let outcome = open.key_up(by);
                 self.answered(outcome)
             }
@@ -1087,21 +1088,17 @@ impl Multiplayer {
         match &mut self.over {
             Over::Nothing => self.part.hover(pointer, hints),
             Over::Form(f) => f.part.hover(pointer, hints),
-            Over::Help(_) | Over::Notice(_) | Over::Failed(..) => false,
+            Over::Help(_) | Over::Notice(_) | Over::Failed(_) => false,
         }
     }
 
     /// The notice or a failure's box after an input: its OK closes it, the status line then the
     /// hint under the pointer (decision 20's redraw at a change, CLT-Q101; *recorded*:
-    /// `net-search`'s `box-closed`), or ends the dialog (no connection).
+    /// `net-search`'s `box-closed`).
     fn answered(&mut self, outcome: Outcome) -> Did {
         match outcome {
             Outcome::Nothing => Did::default(),
             Outcome::Changed => Did::CHANGED,
-            Outcome::Closed(_) if matches!(self.over, Over::Failed(_, true)) => Did {
-                ended: Some(Ended::Multiplayer(false)),
-                ..Did::default()
-            },
             Outcome::Closed(_) => {
                 self.over = Over::Nothing;
                 self.part.hovered = None;

@@ -255,7 +255,9 @@ impl Did {
         }
     }
 
-    pub(crate) fn with(self, other: Self) -> Self {
+    /// This and then `other`: drawn again, heard and ended by either.
+    #[must_use]
+    pub fn with(self, other: Self) -> Self {
         Self {
             changed: self.changed || other.changed,
             sample: self.sample || other.sample,
