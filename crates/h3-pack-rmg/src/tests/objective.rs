@@ -3,10 +3,11 @@
 //! lost ones; the refusals; arbitrary configurations.
 
 use h3_rmg::{
-    AIMS, COST_WHOLE, Cells, CrtRand, GenerateError, GeneratedMap, Generator, LayoutMeasure,
-    LayoutObjective, LayoutReport, MAX_TRIES, MapSize, NoTrace, Objectives, Placement, Preset,
-    Probe, SEA_TARGETS, SITE_TEMPLATE, SITE_ZONE_POSITION, Settings, SettingsError, StepState,
-    Trace, Water, ZoneGenerator, generate, resolve_random,
+    AIMS, COST_WHOLE, Cells, CrtRand, Fit, GenerateError, GeneratedMap, Generator, LayoutMeasure,
+    LayoutObjective, LayoutReport, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MapFormat, MapSize, NoTrace,
+    Objectives, Placement, Preset, Probe, SEA_TARGETS, SITE_TEMPLATE, SITE_ZONE_POSITION, Settings,
+    SettingsError, StepState, Trace, Water, ZoneGenerator, generate, kept_templates,
+    resolve_random,
 };
 use proptest::prelude::*;
 
@@ -94,13 +95,24 @@ fn by_default(s: Settings) -> (Objectives, Settings) {
 }
 
 fn traced(
-    (core, part): &(Ruleset, RmgRuleset),
+    packs: &(Ruleset, RmgRuleset),
     s: &Settings,
     seed: u32,
     stop: Option<u8>,
 ) -> (Result<GeneratedMap, GenerateError>, Tries) {
+    traced_on(packs, s, seed, stop, s.water)
+}
+
+/// [`traced`], the sea measured for `water`: what the generation draws where `s` leaves it random.
+fn traced_on(
+    (core, part): &(Ruleset, RmgRuleset),
+    s: &Settings,
+    seed: u32,
+    stop: Option<u8>,
+    water: Water,
+) -> (Result<GeneratedMap, GenerateError>, Tries) {
     let sea = match s.generator {
-        Generator::Objective(objectives) => objectives.sea_target(s.water),
+        Generator::Objective(objectives) => objectives.sea_target(water),
         Generator::Original => None,
     };
     let mut trace = Tries {
@@ -279,6 +291,27 @@ fn a_preset_makes_a_whole_map_and_its_report() {
     assert_eq!(theirs.template.index, map.template.index);
     let bytes = h3_map::generated::write(&map, &packs.0, &packs.1).unwrap();
     game::game_on("objective-5", &bytes, 0);
+}
+
+/// An objective map is a map file as the original's is, in each format (increment 2's exit (a)):
+/// written, read back, imported, a game set up on it for its two players.
+#[test]
+fn a_game_is_set_up_on_an_objective_map_of_each_format() {
+    let packs = original("base:faithful");
+    for (format, two_levels) in [
+        (MapFormat::RoE, false),
+        (MapFormat::AB, true),
+        (MapFormat::SoD, true),
+    ] {
+        let mut base = settings(&choices(MapSize::Small, 2, 0));
+        (base.format, base.two_levels) = (format, two_levels);
+        let (_, s) = by_default(base);
+        let map = generate(&packs.0, &packs.1, &s, 11, &mut NoTrace).unwrap();
+        assert!(map.report.is_some());
+        let bytes = h3_map::generated::write(&map, &packs.0, &packs.1).unwrap();
+        let id = format!("objective-{format:?}");
+        assert_eq!(game::game_on(&id, &bytes, 0).players, 2, "{id}");
+    }
 }
 
 /// The tries (ADR-0032 points 3 and 5): each starts from one state of the original's stream and
@@ -663,38 +696,54 @@ fn a_refused_try_is_lost_and_all_refused_end_the_run() {
     assert!(some > 0 && all > 0, "{some} {all}");
 }
 
+/// Configurations, one in eight with a value past its cap.
 fn any_objectives() -> impl Strategy<Value = Objectives> {
-    let weight = prop_oneof![4 => Just(0u16), 8 => 0u16..=1_000, 1 => Just(1_001)];
-    let bound =
-        prop_oneof![8 => Just(None), 8 => (0u16..=10_000).prop_map(Some), 1 => Just(Some(10_001))];
-    (
-        proptest::option::weighted(0.3, 0u16..80),
+    let weight = prop_oneof![1 => Just(0u16), 2 => 1u16..=1_000];
+    let good = (
+        proptest::option::weighted(0.5, 0u16..80),
         proptest::collection::vec(weight, AIMS),
-        proptest::collection::vec(bound, AIMS),
-        [0u16..=10_020, 0u16..=10_020],
+        proptest::collection::vec(proptest::option::of(0u16..=10_000), AIMS),
+        [0u16..=10_000, 0u16..=10_000],
         0u64..=20_000,
-        0u8..5,
+        1u8..5,
+    );
+    let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..6).prop_map(Some)];
+    (good, spoiled, 0..AIMS).prop_map(
+        |((template, weights, bounds, sea, work, tries), spoiled, k)| {
+            let mut o = Objectives {
+                template,
+                weights: core::array::from_fn(|k| weights[k]),
+                bounds: core::array::from_fn(|k| bounds[k]),
+                sea,
+                work,
+                tries,
+            };
+            match spoiled {
+                None => {}
+                Some(0) => o.weights = [0; AIMS],
+                Some(1) => o.weights[k] = MAX_WEIGHT + 1,
+                Some(2) => o.bounds[k] = Some(10_001),
+                Some(3) => o.sea[k % 2] = 10_001,
+                Some(4) => o.work = MAX_WORK + 1,
+                Some(_) => o.tries = (k as u8 % 2) * (MAX_TRIES + 1),
+            }
+            o
+        },
     )
-        .prop_map(|(template, weights, bounds, sea, work, tries)| Objectives {
-            template,
-            weights: core::array::from_fn(|k| weights[k]),
-            bounds: core::array::from_fn(|k| bounds[k]),
-            sea,
-            work,
-            tries,
-        })
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 24, ..ProptestConfig::default() })]
+    #![proptest_config(ProptestConfig { cases: 16, ..ProptestConfig::default() })]
 
-    /// Arbitrary choices, configurations and seeds never panic: a configuration the settings'
-    /// check refuses is refused as it says; a map has the template asked for and a report that is
-    /// the configuration's word on its layout.
+    /// Increment 2's exit (a): arbitrary choices, configurations, seeds and named templates never
+    /// panic. A configuration the settings' check refuses is refused as it says; else the same
+    /// inputs give the same end, a map or an error; a map has the template asked for, and its report
+    /// is a fresh measure of the try kept, judged by the configuration.
     #[test]
     fn arbitrary_objectives_never_panic(
         c in any_choices(),
-        objectives in any_objectives(),
+        mut objectives in any_objectives(),
+        kept in any::<bool>(),
         seed in any::<u32>(),
         fixed in any::<bool>(),
     ) {
@@ -702,17 +751,37 @@ proptest! {
         let Ok(s) = resolve_random(&c, &mut CrtRand::new(seed)) else {
             return Ok(());
         };
-        let map = generate(&packs.0, &packs.1, &with(objectives, s), seed, &mut NoTrace);
+        // A large map makes one try: the time is the ported steps'.
+        if matches!(s.size, MapSize::Large | MapSize::ExtraLarge) && objectives.check().is_ok() {
+            objectives.tries = 1;
+        }
+        // Half of the named templates are among those the settings keep.
+        if let (Some(template), true) = (objectives.template, kept) {
+            let levels = 1 + i32::from(s.two_levels);
+            let (humans, computers) = (s.players.into(), s.computers.into());
+            let fit = Fit::new(s.size.side(), levels, s.water, humans, computers);
+            let known = kept_templates(packs.1.templates(), fit);
+            if !known.is_empty() {
+                let index = known[usize::from(template) % known.len()];
+                objectives.template = Some(u16::try_from(index).unwrap());
+            }
+        }
+        let s = with(objectives, s);
+        let map = generate(&packs.0, &packs.1, &s, seed, &mut NoTrace);
         if let Err(refused) = objectives.check() {
             prop_assert_eq!(map, Err(GenerateError::Settings(refused)));
             return Ok(());
         }
+        let water = map.as_ref().map_or(s.water, |map| map.settings.water);
+        let (again, trace) = traced_on(packs, &s, seed, None, water);
+        prop_assert_eq!(&again, &map);
         if let Ok(map) = map {
             let report = map.report.unwrap();
             prop_assert!(report.number < objectives.tries && report.lost < objectives.tries);
-            let told = objectives.report(report.layout.clone(), report.number);
-            prop_assert_eq!(&told.missed, &report.missed);
-            prop_assert_eq!(told.cost, report.cost);
+            let measured = trace.tries[usize::from(report.number)].layout.clone();
+            let mut fresh = objectives.report(measured.unwrap(), report.number);
+            fresh.lost = report.lost;
+            prop_assert_eq!(&fresh, &report);
             prop_assert!(report.cost <= COST_WHOLE);
             if let Some(template) = objectives.template {
                 prop_assert_eq!(map.template.index, usize::from(template));
