@@ -10,6 +10,9 @@
 //! `.msk` (E14 T4b). The format: `packs/README.md`, "The map generator's tables".
 //! Parsing is strict like `h3-pack`'s (unknown fields are errors, numbers must fit their types, a
 //! mark string has its length and only `0` and `1`); the compiler checks the references.
+//!
+//! The objective generator's presets (E30) are a file of their own, `rmg-presets.toml`
+//! ([`presets()`]).
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
@@ -23,9 +26,15 @@ use h3_rmg::{
     GeneratorTables, GuardTables, MAX_PICTURES, OBJECT_TYPES, ObjectGenerator,
     ObjectGeneratorTables, ObjectSettings, ObjectTemplate, ObjectTemplateLine,
     ObjectTemplateOverride, Obstacle, PictureSet, RmgCompileError, RmgPack, RmgRuleset,
-    RockPicture, Strength, Template, WriterTexts, Zone, ZoneKind,
+    RockPicture, SettingsError, Strength, Template, WriterTexts, Zone, ZoneKind,
 };
 use serde::Deserialize;
+
+mod presets;
+
+pub use presets::{
+    DEFAULT_PRESET, ORIGINAL_PRESETS, SOD_PRESETS, SYNTHETIC_PRESETS, parse_presets, presets,
+};
 
 /// The synthetic pack's generator tables (tests; invented names).
 pub const SYNTHETIC_RMG: &str = include_str!("../../../packs/synthetic/rmg.toml");
@@ -47,9 +56,16 @@ pub const ORIGINAL_PACKS: [(&str, &str); 3] = [
 pub enum RmgPackError {
     /// The text is not valid TOML for the expected schema.
     Syntax(String),
-    /// A value the schema cannot check: a mark string's length or characters, or an
-    /// `objects.txt` line's `before` or `line` in the wrong list.
+    /// A value the schema cannot check: a mark string's length or characters, an `objects.txt`
+    /// line's `before` or `line` in the wrong list, or a preset's key or objective.
     Invalid(String),
+    /// A preset whose values the generator's settings refuse.
+    Preset {
+        /// Its key.
+        key: String,
+        /// Why.
+        error: SettingsError,
+    },
     /// A core pack does not parse, or the core packs do not compile.
     Core(PackError),
     /// The rmg packs do not compile into the rmg part.
@@ -61,6 +77,7 @@ impl fmt::Display for RmgPackError {
         match self {
             Self::Syntax(e) => write!(f, "syntax: {e}"),
             Self::Invalid(e) => write!(f, "{e}"),
+            Self::Preset { key, error } => write!(f, "the preset `{key}`: {error}"),
             Self::Core(e) => write!(f, "core packs: {e}"),
             Self::Compile(e) => write!(f, "{e}"),
         }

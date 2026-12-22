@@ -17,7 +17,7 @@ use super::rewards::{AT, HERO, RED, Rules};
 use super::*;
 use crate::command::{AdventureCommandError, PrisonVisit};
 use crate::ruleset::{ObjectKindDef, ObjectTypeDef, Visit};
-use crate::setup::{Holds, PrisonerSetup};
+use crate::setup::{Holds, Patrol, PrisonerSetup};
 use crate::testing::{PEASANT, hero_at, hero_details, key, started, stream, world};
 
 const BLUE: PlayerId = PlayerId::new(1);
@@ -83,6 +83,7 @@ fn prison_setup(rules: &Rules) -> AdventureSetup {
         id: PRISONER,
         army: prisoner_army(),
         formation: Formation::Tight,
+        patrol: None,
     };
     setup_of(
         vec![object(rules, 2, "t:prison", Holds::Nothing)],
@@ -151,6 +152,33 @@ fn a_prison_holds_its_prisoner_from_the_build_by_slot() {
     let other = started(&rules, &other).unwrap();
     assert_ne!(other.map().content_hash(), state.map().content_hash());
     assert_ne!(other.state_hash(), state.state_hash());
+}
+
+// covers: GAM-HER-007
+#[test]
+fn a_freed_prisoner_keeps_its_patrol_around_its_prison() {
+    let rules = rules();
+    let mut setup = prison_setup(&rules);
+    let patrol = Patrol {
+        centre: AT,
+        radius: 6,
+    };
+    setup.prisoners[0].patrol = Some(patrol);
+    let mut state = started(&rules, &setup).unwrap();
+    assert_eq!(state.patrol(PRISONER), Some(patrol));
+    assert_eq!(state.patrol(HERO), None);
+    let heroes = heroes();
+    let (outcome, _) = step(&rules, &mut state, &heroes);
+    let visit = outcome.prison.unwrap();
+    let part = (&rules.0, &rules.1, heroes.as_slice());
+    let _ = state.free_prisoner(part, &visit, RED, &mut Vec::<AdventureEvent>::new());
+    // On the map, red's: its own view shows it, no other player's does.
+    let own = |viewer| {
+        let seen = state.observe(&rules.0, &rules.1, viewer);
+        let hero = seen.hero(PRISONER)?.own.clone()?;
+        hero.patrol
+    };
+    assert_eq!((own(RED), own(BLUE)), (Some(patrol), None));
 }
 
 // covers: ADV-PRI-001

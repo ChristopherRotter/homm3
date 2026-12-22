@@ -221,6 +221,16 @@ fn commands_round_trip_through_their_text() {
             }),
             "5 walk 12 3,4,0 4,5,1",
         ),
+        // Format v42 (E12 T39, ADV-MOV-016): a flight with its stop.
+        (
+            PlayerId::new(2),
+            GameCommand::Adventure(AdventureCommand::FlyTo {
+                hero,
+                path: vec![Pos::new(3, 4, 0), Pos::new(4, 5, 1)],
+                stop: 6,
+            }),
+            "2 fly-to 12 6 3,4,0 4,5,1",
+        ),
         (
             PlayerId::new(7),
             GameCommand::Adventure(AdventureCommand::MoveHero {
@@ -499,15 +509,16 @@ fn commands_round_trip_through_their_text() {
             })),
             "1 army move t3:0 12:5",
         ),
-        // E08 T114a2 (format v13): a map garrison's army by its object index, in its exchange.
+        // E08 T114a2 (format v13; v43 without its object index): a map garrison's army in its
+        // exchange.
         (
             PlayerId::new(1),
             manage(Manage::Army(ArmyCommand::Split {
                 from: slot(ArmyRef::Hero(hero), 2),
-                to: slot(ArmyRef::MapGarrison(417), 6),
+                to: slot(ArmyRef::MapGarrison, 6),
                 count: 3,
             })),
-            "1 army split 12:2 m417:6 3",
+            "1 army split 12:2 m:6 3",
         ),
         (
             PlayerId::new(2),
@@ -564,6 +575,16 @@ fn commands_round_trip_through_their_text() {
             PlayerId::new(1),
             manage(Manage::Dismiss { hero }),
             "1 dismiss 12",
+        ),
+        // Format v44 (E12 T46): a specialist's upgrade by its hero, slot and target.
+        (
+            PlayerId::new(1),
+            manage(Manage::Upgrade {
+                hero,
+                slot: 6,
+                target: CreatureTypeId::from_raw(137),
+            }),
+            "1 upgrade 12 6 137",
         ),
     ];
     for (player, command, text) in cases {
@@ -763,6 +784,10 @@ fn commands_round_trip_through_their_text() {
         "0 walk",
         "0 walk h1",
         "0 walk 1 3,4",
+        "0 fly-to",
+        "0 fly-to 1",
+        "0 fly-to 1 3,4,0",
+        "0 fly-to 1 0 3,4",
         "0 answer stop now",
         "0 army",
         "0 army jump 1:0",
@@ -770,9 +795,11 @@ fn commands_round_trip_through_their_text() {
         "0 army move 1-0 1:1",
         "0 army move x:0 1:1",
         "0 army move 1:0 1:x",
-        "0 army move 1:0 m:1",
+        "0 army move 1:0 m:",
         "0 army move 1:0 mx:1",
-        "0 army move m1:x 1:0",
+        "0 army move m:x 1:0",
+        // Format v13's map garrison by its object index (v43: the open exchange's, `m`).
+        "0 army move 1:0 m1:1",
         "0 army split 1:0 1:1",
         "0 army split 1:0 1:1 x",
         "0 army dismiss",
@@ -796,6 +823,12 @@ fn commands_round_trip_through_their_text() {
         "0 dismiss",
         "0 dismiss x",
         "0 dismiss 1 2",
+        "0 upgrade 1",
+        "0 upgrade x 0 137",
+        "0 upgrade 1 0",
+        "0 upgrade 1 x 137",
+        "0 upgrade 1 0 x",
+        "0 upgrade 1 0 137 2",
         "0 answer market",
         "0 answer market barter",
         "0 answer market trade 6 0",

@@ -93,6 +93,7 @@ pub(crate) fn main_town_heroes<'r>(
             army: HeroArmy::Starting,
             formation: Formation::default(),
             details: HeroDetailsSetup::default(),
+            patrol: None,
         });
     }
     for pick in drawn.picks.drain(..).flatten() {

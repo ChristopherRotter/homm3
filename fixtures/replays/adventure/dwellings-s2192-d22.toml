@@ -178,7 +178,7 @@ checkpoints = [
 ]
 
 [replay]
-format = 41
+format = 44
 engine = "0.1.0"
 seed = "2192"
 difficulty = 1
@@ -212,7 +212,7 @@ checkpoint_every = 25
 [map]
 path = "fixtures/maps/e08-dwellings-36.h3m"
 hash = "0xbbd135d542e15bc3"
-import_version = 41
+import_version = 42
 
 [result]
 day = 23

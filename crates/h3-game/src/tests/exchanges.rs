@@ -268,8 +268,17 @@ fn in_a_meeting_stacks_and_artifacts_move_between_its_two_heroes() {
         hero: BLUE_HERO,
         on: false,
     };
+    // Nor a map garrison's army: no exchange is open (E12 T44).
+    let to_garrison = ArmyCommand::Move {
+        from: slot(SECOND, 0),
+        to: ArmySlot {
+            army: ArmyRef::MapGarrison,
+            slot: 1,
+        },
+    };
     let cases = [
         (army(blue_move), GameCommandError::DecisionOpen),
+        (army(to_garrison), GameCommandError::DecisionOpen),
         (
             GameCommand::Manage(blue_flag),
             GameCommandError::DecisionOpen,
@@ -635,6 +644,18 @@ fn a_join_without_room_is_offered_and_opens_the_army_dialog() {
     };
     assert_eq!(
         refused(&mut game, &rules, RED_ACTOR, army(from_blue)),
+        GameCommandError::DecisionOpen
+    );
+    // Nor a map garrison's army, whose exchange is not open (E12 T44).
+    let from_garrison = ArmyCommand::Move {
+        from: ArmySlot {
+            army: ArmyRef::MapGarrison,
+            slot: 0,
+        },
+        to: group(0),
+    };
+    assert_eq!(
+        refused(&mut game, &rules, RED_ACTOR, army(from_garrison)),
         GameCommandError::DecisionOpen
     );
     // Closed: the group's rest is lost, told after the closing.

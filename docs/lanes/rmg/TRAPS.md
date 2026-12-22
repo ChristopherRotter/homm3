@@ -54,6 +54,9 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 
 ## E30's lab
 
-- No gate builds `h3-rmg`'s feature `lab` (the verify and CI build default features): after a change to `layout.rs`, `generate.rs`'s `Trace` or `objective.rs` run `cargo clippy -p h3-rmg -p h3-pack-rmg --all-targets --features h3-pack-rmg/lab -- -D warnings` by hand. Never turn the feature on in a manifest: cargo would unify it into play's build.
+- The lab builds only with its feature: the verify's clippy step has it since #1761, a plain `cargo clippy -p h3-pack-rmg --all-targets` leaves the example `lab` out without a word (E30 T2d: two merges broke it unseen). By hand: `cargo clippy -p h3-rmg -p h3-pack-rmg --all-targets --features h3-pack-rmg/lab -- -D warnings`. Never turn the feature on in a manifest: cargo would unify it into play's build.
 - Step 2 fills a zone from its centre and leaves it empty when the centre lies on a drawn border (RMG-QUIRK-25), the line along the map's edge included: a layout keeps every centre a few cells off the edge and off its borders' jags, or loses whole zones.
-- A layout is judged by the map after step 6, not by a model of it: the borders' jags decide some connections, so the lab's tries (`--tries`) beat a longer search.
+- A layout is judged by the map after step 6, not by a model of it: the borders' jags decide some connections, so without a descent on drawn maps tries beat a longer search. With it (`port`, `drawn`) one try is as good as four at the same work.
+- A single clean run of a variant proves little: the draws alone move a mean over 300 cases by about 0.1 points. Two runs with fresh draws, the same cases, before a number is quoted; and look the option up (`--tune floor` was two things for a while, T3a's voided table).
+- Nine maps a size are too few to judge the budget to five per cent (`benches/rmg/budget.sh`): S stood at 1.9 on seeds 1 to 3 and at 2.1 on the next 36 maps.
+- `strict-fixed` is where the objective search is tried least and costs most (its free cells, RMG-QUIRK-25; its water points by the scaled sizes, `partition_units`): measure 8XM8 on L there after a change to step 2 or the probe.

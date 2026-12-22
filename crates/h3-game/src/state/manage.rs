@@ -38,12 +38,14 @@ impl GameState {
     /// commands the heroes' details through `h3-heroes`' changes, each told (`HeroChanged`). Seen
     /// by the owner alone (ADR-0016 point 6). Since E09 T38b2 a dismissal (GAM-MAN-003), only
     /// outside a decision (else `DecisionOpen`): the town lane's leave (`town::leave::dismiss`),
-    /// its `HeroRemoved` seen by its owner and the players that see its tile.
+    /// its `HeroRemoved` seen by its owner and the players that see its tile. Since E12 T46 a
+    /// specialist's upgrade away from a town (GAM-MAN-004, [`Self::upgrade_by_specialty`]), the one
+    /// command here that costs.
     ///
     /// # Errors
     ///
     /// [`Self::check_managing`]'s, `DecisionOpen` for a hero the open decision does not hold,
-    /// then [`ManageError`]; nothing changed.
+    /// then [`ManageError`], since E12 T46 also [`GameCommandError::CannotPay`]; nothing changed.
     // rule: GAM-MAN-001
     pub(crate) fn manage<S: Sink>(
         &mut self,
@@ -69,10 +71,10 @@ impl GameState {
             Manage::Formation { hero, .. }
             | Manage::Tactics { hero, .. }
             | Manage::Assemble { hero, .. }
-            | Manage::Disassemble { hero, .. } => together.admits_heroes(core::iter::once(hero))?,
+            | Manage::Disassemble { hero, .. }
+            | Manage::Upgrade { hero, .. } => together.admits_heroes(core::iter::once(hero))?,
         }
         self.manage_checked(rules, player, together, command, sink)
-            .map_err(GameCommandError::Manage)
     }
 
     /// The ally's hero of `player`'s open meeting `together`, if it holds one (GAM-TEM-003; E10
@@ -103,8 +105,9 @@ impl GameState {
     }
 
     /// What `player`'s open decision, `together`, puts beside its own armies for the adventure's
-    /// army commands (E12 T41, [`Beside`]): an army dialog's group, or the ally's hero of a
-    /// meeting that takes from it ([`Self::takes_from_allies`]).
+    /// army commands (E12 T41, [`Beside`]): an army dialog's group, the ally's hero of a
+    /// meeting that takes from it ([`Self::takes_from_allies`]), or since T44 the map garrison of
+    /// an exchange by its object index, which nothing but the decision names.
     pub(crate) fn beside(
         &self,
         rules: &GameRuleset,
@@ -119,7 +122,8 @@ impl GameState {
                 .meeting_ally(player, together)
                 .filter(|_| self.takes_from_allies(rules, player))
                 .map_or(Beside::Nothing, Beside::Ally),
-            Together::Alone | Together::Exchange { .. } => Beside::Nothing,
+            Together::Exchange { garrison, .. } => Beside::Garrison(super::object_index(garrison)),
+            Together::Alone => Beside::Nothing,
         }
     }
 
@@ -139,8 +143,8 @@ impl GameState {
     ///
     /// # Errors
     ///
-    /// [`GameCommandError::AllyHero`]: its formation, flag, assembly, disassembly, dismissal or a
-    /// stack of it dismissed; unless `taken`, a stack or an artifact taken from it, a stack onto an
+    /// [`GameCommandError::AllyHero`]: its formation, flag, assembly, disassembly, dismissal, a
+    /// stack of it dismissed or upgraded by its specialty (E12 T46); unless `taken`, a stack or an artifact taken from it, a stack onto an
     /// occupied slot but a merge, an artifact onto an occupied position.
     // rule: GAM-TEM-003
     #[cold]
@@ -189,7 +193,8 @@ impl GameState {
             | Manage::Tactics { hero, .. }
             | Manage::Assemble { hero, .. }
             | Manage::Disassemble { hero, .. }
-            | Manage::Dismiss { hero } => hero == ally,
+            | Manage::Dismiss { hero }
+            | Manage::Upgrade { hero, .. } => hero == ally,
         };
         if refused {
             Err(GameCommandError::AllyHero(ally))
@@ -241,7 +246,7 @@ impl GameState {
         let upper = |army: ArmyRef| match army {
             ArmyRef::Garrison(town) => Some(town),
             ArmyRef::Hero(hero) => adventure.garrisoned(hero).map(|(town, _)| town),
-            ArmyRef::Group | ArmyRef::MapGarrison(_) => None,
+            ArmyRef::Group | ArmyRef::MapGarrison => None,
         };
         let visits = |army: ArmyRef, town| {
             let visitor = adventure.town_visitor(town);
@@ -269,7 +274,7 @@ impl GameState {
         together: Together,
         command: Manage,
         sink: &mut S,
-    ) -> Result<(), ManageError> {
+    ) -> Result<(), GameCommandError> {
         let core = rules.core();
         match command {
             Manage::Army(command) => {
@@ -311,7 +316,7 @@ impl GameState {
                     && !(together == Together::Alone
                         && crate::town::exchange::admits(self, rules, player, (from.0, to.0)))
                 {
-                    return Err(ManageError::NotTogether);
+                    return Err(ManageError::NotTogether.into());
                 }
                 let moved = ArtifactMove {
                     from: from.1,
@@ -342,14 +347,19 @@ impl GameState {
             Manage::Dismiss { hero } => {
                 crate::town::leave::dismiss(self, rules, (player, hero), sink)?;
             }
+            // rule: GAM-MAN-004
+            Manage::Upgrade { hero, slot, target } => {
+                self.upgrade_by_specialty(rules, player, (hero, slot, target), sink)?;
+            }
         }
         Ok(())
     }
 
     /// An army command of `player` whose armies are together: the adventure applies it with the
-    /// open army dialog's group, if any (written back only when it applies), then each slot it
-    /// names is told with what it holds after it; since E10 T3b1 a slot of the meeting's ally's
-    /// hero `ally` to its owner too (GAM-TEM-003).
+    /// open army dialog's group, if any (written back only when it applies), or the open
+    /// exchange's map garrison (as [`Self::beside`]), then each slot it names is told with what it
+    /// holds after it; since E10 T3b1 a slot of the meeting's ally's hero `ally` to its owner too
+    /// (GAM-TEM-003).
     fn manage_army<S: Sink>(
         &mut self,
         rules: &GameRuleset,
@@ -364,13 +374,18 @@ impl GameState {
         let mut group = dialog.map(|(_, (_, group, _))| group.to_vec());
         // E12 T41 (`ADV-QUIRK-90`): the ally's hero as the player's own in a computer's meeting.
         let taken = ally.filter(|_| self.takes_from_allies(rules, player));
-        let beside = match (group.as_mut(), taken) {
-            (Some(group), _) => Beside::Group(group),
-            (None, Some(ally)) => Beside::Ally(ally),
-            (None, None) => Beside::Nothing,
+        // E12 T44: the open exchange's map garrison, by the object index its decision keeps.
+        let garrison = self
+            .exchange(player)
+            .map(|open| super::object_index(open.garrison));
+        let beside = match (group.as_mut(), taken, garrison) {
+            (Some(group), ..) => Beside::Group(group),
+            (None, Some(ally), _) => Beside::Ally(ally),
+            (None, None, Some(garrison)) => Beside::Garrison(garrison),
+            (None, None, None) => Beside::Nothing,
         };
         // E08 T114b: an exchange's command tells the garrison's changed views (ADV-GAR-006).
-        let told = garrison_told::<S>(self, rules, command);
+        let told = garrison_told::<S>(self, rules, (command, garrison));
         // E09 T28a: a command on a town's garrison tells the town's changed views (TWN-ROW-001).
         let town_told = town_told::<S>(self, rules, command);
         self.adventure
@@ -459,7 +474,7 @@ impl GameState {
     /// The stack at `at`: in its hero's army on the map (since E09 T28a, or in a town's garrison),
     /// in `player`'s open army dialog's group,
     /// since E09 T8b2b in a town's garrison (the slots of the garrison's merge, TWN-SIE-002), or
-    /// since E08 T114a2 in a map garrison's army (its exchange's commands).
+    /// since E08 T114a2 in the map garrison's army of `player`'s open exchange (its commands).
     pub(crate) fn stack_at(&self, player: PlayerId, at: ArmySlot) -> Option<ArmyStack> {
         let army = match at.army {
             ArmyRef::Hero(hero) => self
@@ -473,9 +488,10 @@ impl GameState {
                 .map()
                 .town_object(town)
                 .and_then(|index| self.adventure.town_garrison(index)),
-            ArmyRef::MapGarrison(garrison) => {
-                Some(self.adventure.garrison_army(super::object_index(garrison)))
-            }
+            ArmyRef::MapGarrison => self.exchange(player).map(|open| {
+                self.adventure
+                    .garrison_army(super::object_index(open.garrison))
+            }),
         };
         army.and_then(|army| army.iter().find(|s| s.slot == at.slot))
             .copied()
@@ -565,7 +581,7 @@ impl Together {
     /// armies `NotTogether`, since E08 T114a2 a map garrison alone `NotTogether` too); in a
     /// meeting its two heroes' (the group is `NoGroup`); in an army dialog its hero's and the
     /// group; in an exchange (GAM-DEC-009, E08 T114a2) its hero's and its stationary army (the
-    /// group is `NoGroup`); a map garrison the open decision does not hold is `DecisionOpen`; then
+    /// group is `NoGroup`); a map garrison in another open decision is `DecisionOpen`; then
     /// that the open decision holds each hero named ([`Self::admits_heroes`]).
     ///
     /// # Errors
@@ -584,7 +600,7 @@ impl Together {
                 Some(manage(ManageError::Army(ArmyCommandError::Garrison(town))))
             }
             // E08 T114a2: a map garrison only in its own exchange.
-            (_, (ArmyRef::MapGarrison(_), _) | (_, Some(ArmyRef::MapGarrison(_)))) => {
+            (_, (ArmyRef::MapGarrison, _) | (_, Some(ArmyRef::MapGarrison))) => {
                 self.stationary((from, to))
             }
             (Self::Alone, (ArmyRef::Hero(_), None)) | (Self::Dialog(_), _) => None,
@@ -599,32 +615,24 @@ impl Together {
         let heroes = [Some(from), to].into_iter().flatten();
         self.admits_heroes(heroes.filter_map(|army| match army {
             ArmyRef::Hero(hero) => Some(hero),
-            ArmyRef::Group | ArmyRef::Garrison(_) | ArmyRef::MapGarrison(_) => None,
+            ArmyRef::Group | ArmyRef::Garrison(_) | ArmyRef::MapGarrison => None,
         }))
     }
 
-    /// [`Self::admits`]' refusal of a command naming a map garrison (E08 T114a2; GAM-DEC-009):
-    /// alone `NotTogether`; in the exchange that holds it, the group is `NoGroup`; any other
-    /// decision, or another map garrison, `DecisionOpen`. Out of line: no other command meets it.
+    /// [`Self::admits`]' refusal of a command naming the open exchange's map garrison (E08
+    /// T114a2; GAM-DEC-009): without an exchange `NotTogether` outside a decision and
+    /// `DecisionOpen` in any other; in the exchange, which holds it, the group is `NoGroup`. Out
+    /// of line: no other command meets it.
     #[cold]
     #[inline(never)]
     fn stationary(self, (from, to): (ArmyRef, Option<ArmyRef>)) -> Option<GameCommandError> {
-        let named = [Some(from), to].into_iter().flatten();
         match self {
             Self::Alone => Some(GameCommandError::Manage(ManageError::NotTogether)),
-            Self::Exchange { army, .. }
-                if named
-                    .clone()
-                    .all(|named| !matches!(named, ArmyRef::MapGarrison(_)) || named == army) =>
-            {
-                named
-                    .into_iter()
-                    .any(|named| named == ArmyRef::Group)
-                    .then_some(GameCommandError::Manage(ManageError::Army(
-                        ArmyCommandError::NoGroup,
-                    )))
-            }
-            _ => Some(GameCommandError::DecisionOpen),
+            Self::Exchange { .. } => (from == ArmyRef::Group || to == Some(ArmyRef::Group))
+                .then_some(GameCommandError::Manage(ManageError::Army(
+                    ArmyCommandError::NoGroup,
+                ))),
+            Self::Meeting(_) | Self::Dialog(_) => Some(GameCommandError::DecisionOpen),
         }
     }
 }
@@ -655,22 +663,17 @@ fn town_told<S: Sink>(
     crate::town::Told::before::<S>(state, rules, named.as_slice(), &[])
 }
 
-/// The views of the map garrison `command` names, if any, by every player before the command
-/// (ADV-GAR-006; E08 T114b): an exchange's command changes the garrison's army, which its viewers
-/// see by their levels ([`garrisons::Told::tell`] after it). Nothing for a command naming none or
-/// a sink that keeps nothing.
+/// The views of `garrison`, the open exchange's map garrison by its object index, when `command`
+/// names it, by every player before the command (ADV-GAR-006; E08 T114b): an exchange's command
+/// changes the garrison's army, which its viewers see by their levels ([`garrisons::Told::tell`]
+/// after it). Nothing for a command naming none or a sink that keeps nothing.
 fn garrison_told<S: Sink>(
     state: &GameState,
     rules: &GameRuleset,
-    command: &ArmyCommand,
+    (command, garrison): (&ArmyCommand, Option<usize>),
 ) -> garrisons::Told {
     let (from, to) = command.armies();
-    let named = [Some(from), to]
-        .into_iter()
-        .flatten()
-        .find_map(|army| match army {
-            ArmyRef::MapGarrison(garrison) => Some(super::object_index(garrison)),
-            _ => None,
-        });
+    let named =
+        garrison.filter(|_| from == ArmyRef::MapGarrison || to == Some(ArmyRef::MapGarrison));
     garrisons::Told::before::<S>(state, rules, named.as_slice(), &[])
 }

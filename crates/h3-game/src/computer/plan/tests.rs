@@ -35,6 +35,8 @@ use crate::computer::objects::tests::{self as fixture, Case, army, kind, object,
 use crate::tests::{adventure_pack, battle_part_with, core_pack, key, setup};
 use crate::{GameCommand, GameSetup, HeroArmy};
 
+mod patrol;
+
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
 const HERO: HeroId = HeroId::new(0);
