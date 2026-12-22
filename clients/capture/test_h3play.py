@@ -64,6 +64,18 @@ class CommandFiles(unittest.TestCase):
             self.assertIn(verbs[-1], ("quit", "over"), path.name)
             self.assertEqual(verbs.count("quit") + verbs.count("over"), 1, path.name)
 
+    def test_the_seats_games_read(self):
+        # The files `games/seats.sh` drives several windows by: a seat and its command (`report`,
+        # `joins` and `journal` the script's own).
+        files = [p for p in sorted(GAMES.glob("*.windows.txt")) if not p.name.startswith("begin.")]
+        self.assertTrue(files)
+        for path in files:
+            for line in path.read_text(encoding="utf-8").splitlines():
+                text = line.split("#", 1)[0].split(maxsplit=1)
+                if text and text[1].split()[0] not in ("report", "joins", "journal"):
+                    self.assertIn(text[0], ("red", "blue", "purple"), path.name)
+                    self.assertTrue(h3play.parse(text[1]), path.name)
+
 
 class Runs(unittest.TestCase):
     def test_play_s_paths_are_the_caller_s(self):
