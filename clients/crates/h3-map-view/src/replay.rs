@@ -140,12 +140,13 @@ impl Replay {
     /// the actions given kept, the cues taken not given again.
     ///
     /// # Errors
-    /// As [`Replay::new`]'s.
+    /// As [`Replay::new`]'s; nothing changed then.
     pub fn start_again(&mut self, rules: Rules, start: &Start) -> Result<(), Unplayable> {
-        let actions = core::mem::take(&mut self.actions);
-        let taken = self.taken;
-        *self = Self::new(rules, start, actions)?;
-        self.taken = taken;
+        let again = Self::new(rules, start, self.actions.clone())?;
+        *self = Self {
+            taken: self.taken,
+            ..again
+        };
         self.rewind();
         Ok(())
     }

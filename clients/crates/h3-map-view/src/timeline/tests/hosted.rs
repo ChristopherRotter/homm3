@@ -333,6 +333,47 @@ fn the_cursor_over_the_view_by_the_host_s_reach() {
 }
 
 #[test]
+fn a_reach_asked_as_a_view_opens_is_shown_from_its_first_frame() {
+    // E24 M8 T8a: the mouse over the map as a view opens (a view opened again, the host's window's
+    // mouse): the reach is asked at 0. Its answer given to the loop would change nothing before 1;
+    // the replay started again with it shows at 0 what a loop started with it shows, as the window's
+    // headless check plays it. The actions given stay, the cues taken are not given again.
+    let mut start = hovering_start(true);
+    start.index = Some(0);
+    start.moves = Some(Vec::new());
+    start.host = Some(Hosted::default());
+    start.pointer = on(5, 4);
+    start.sound = Some(sound(tiles(8, |_, _| 2, |_, _| None)));
+    let mut replay = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    assert!(!replay.take_cues(0).unwrap().is_empty());
+    replay.give(5, Action::Pointer(on(6, 6)));
+    let (t, stand) = replay.reach_asked().unwrap();
+    assert_eq!(t, 0);
+    let reach = Arc::new(Reach {
+        costs: [((5, 4), 50)].into_iter().collect(),
+        ..Reach::default()
+    });
+    let mut late = replay.clone();
+    late.add_reach(t, stand, &reach);
+    assert_ne!(late.at(0).unwrap().cursor.frame, frame::ATTACK);
+    let host = start.host.get_or_insert_default();
+    host.reaches.push((stand, Arc::clone(&reach)));
+    replay.start_again(rules(Bugs::Fixed), &start).unwrap();
+    assert_eq!(replay.reach_asked(), None);
+    let headless = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    let shown = replay.at(0).unwrap();
+    assert_eq!(shown.cursor.frame, frame::ATTACK);
+    assert_eq!(shown.cursor, headless.cursor());
+    assert_eq!(shown.drawn, *headless.drawn());
+    assert_eq!(replay.take_cues(0).unwrap(), []);
+    assert_ne!(replay.at(5).unwrap().cursor.frame, frame::ATTACK);
+    // A start no loop begins from changes nothing.
+    (start.live, start.hover) = (false, None);
+    assert!(replay.start_again(rules(Bugs::Fixed), &start).is_err());
+    assert_eq!(replay.at(0).unwrap(), shown);
+}
+
+#[test]
 fn the_cursor_over_a_tile_a_monster_guards_is_the_attack_by_the_host_s_reach() {
     // E24 M5 T11d (the third hand test: no attack beside the Griffins): in play the tiles a
     // monster guards are the host's reach's (the engine's `Moves::guarded`, MCL-Q37 (a)), not
