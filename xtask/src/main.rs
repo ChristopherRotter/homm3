@@ -35,7 +35,7 @@ commands:
   check-exe-map                         the Heroes3.exe address map is well formed and covers every
                                         address the docs and code cite (docs/exe/README.md)
   check-packaging                       the release's scripts pass their tests, and every library the
-                                        server links has its notice (needs python3)
+                                        server or the client links has its notice (needs python3)
   check-lane [--lane <lane>] [--base <ref>] [--cross-lane]
                                         the branch changes only its lane's paths (lanes.toml)
   coverage                              100% line+region coverage on logic crates
