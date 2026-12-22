@@ -804,9 +804,10 @@ impl Prepared {
                 // Its spectators hear it, and a joiner whose join is still on its way; a connection
                 // whose join it refused leaves at its refusal and never reads the goodbye.
                 close_all(&conns, &closed, GoodbyeReason::Abandoned);
-                lock(registry).leave(game);
-                // Outside the registry's lock (E16 M2 T5e): a removal is file I/O.
+                // Its journal first: a game the lobby no longer lists has left none where a start
+                // restores games. Outside the registry's lock (E16 M2 T5e): a removal is file I/O.
                 journal.into_iter().for_each(Writer::remove);
+                lock(registry).leave(game);
                 turn_away(&mut inbox, GoodbyeReason::Abandoned);
                 return eprintln!("h3-server: game {game} abandoned before it started");
             }
@@ -824,13 +825,13 @@ impl Prepared {
                     registry.seat(game, seated);
                     named = owned(session.accounts());
                 }
-                (registry.close_if_idle(game, reported.0), registry.signal())
+                // An ended game leaves once no connection is bound to it, its journal gone since its
+                // end. A waiting one leaves above, its journal first: each connection's `Closed`
+                // follows its unbinding.
+                let idle = reported.0 == Phase::Over && registry.close_if_idle(game, Phase::Over);
+                (idle, registry.signal())
             };
             if closed {
-                // Outside the registry's lock (E16 M2 T5e): a removal is file I/O.
-                if let (Phase::Waiting, Some(journal)) = (reported.0, journal) {
-                    journal.remove();
-                }
                 return;
             }
             // A drain or a stop the full inbox missed (M2 T5e's review).
