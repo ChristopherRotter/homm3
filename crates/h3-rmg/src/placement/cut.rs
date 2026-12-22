@@ -147,8 +147,11 @@ impl Side {
 /// What the objectives see of a zone, on the model's cells or on a map.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Shape {
-    /// Its land, a cell of the map [`AREA_CELL`].
+    /// Its cells, one of the map [`AREA_CELL`].
     pub area: i64,
+    /// The land step 3 makes of them, in the same unit: on the model's cells about, more than its
+    /// cells with normal water, less with islands ([`Level::water`]).
+    pub land: i64,
     /// Its spread, 1 − A² / (2 π I) with I the second moment about its centroid (RMG-AIM-008), of
     /// [`ONE`].
     pub spread: i64,
@@ -171,9 +174,6 @@ struct Corner {
 pub struct Cell {
     /// What the objectives see of it.
     pub shape: Shape,
-    /// The land step 3 makes of it, about, in [`Shape::area`]'s unit: past its area with normal
-    /// water, less of it with islands ([`Level::water`]).
-    pub land: i64,
     /// Its box on the map, in units: least x, y, greatest x, y.
     pub bounds: [i32; 4],
     /// The zones it has a border with that step 2's jags leave one, of six cells or more, a bit
@@ -508,7 +508,7 @@ impl Cutter {
         out.bounds = [x + x0, y + y0, x + x1, y + y1];
         // Two zones a unit apart can leave a sliver whose rounded corners hold nothing.
         let area = area.max(1);
-        out.land = if level.water == Water::Islands {
+        let land = if level.water == Water::Islands {
             (area * 9 / 16 + coast * ISLAND / 5 - ISLAND_LESS * AREA_CELL).clamp(0, area)
         } else {
             area + coast * GROWTH / 5
@@ -520,6 +520,7 @@ impl Cutter {
         let round = 339 * ONE * area / (11_360 * moment.max(1));
         out.shape = Shape {
             area,
+            land,
             spread: (ONE - round).max(0),
             risk: (((jag.isqrt() << 1) - (1 << 15)) << 5).clamp(0, ONE),
         };

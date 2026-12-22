@@ -72,7 +72,7 @@ fn ratio(less: i64, more: i64) -> i64 {
 impl Estimate {
     /// The objectives of a layout whose zones stand on `level`, have the `shapes` and meet as
     /// `meetings` say, `water` level 0's share of water, of [`ONE`]: on the model's cells what their
-    /// land ([`Cell::land`]) leaves.
+    /// land ([`Shape::land`]) leaves.
     // rule: RMG-AIM-004, RMG-AIM-005, RMG-AIM-006, RMG-AIM-007, RMG-AIM-008, RMG-AIM-010, RMG-AIM-011, RMG-AIM-012
     pub fn new(
         problem: &Problem,
@@ -81,18 +81,21 @@ impl Estimate {
         meetings: &[Meeting],
         water: i64,
     ) -> Self {
-        // Per level its zones' land (at most 2^31.4) and their demand (2^31).
-        let (mut land, mut demand) = ([0; 2], [0; 2]);
+        // Per level its zones' cells and land (under 2^39 for as many zones on one spot, else
+        // 2^31.4) and their demand (2^31).
+        let (mut area, mut land, mut demand) = ([0; 2], [0; 2], [0; 2]);
         let zones = || shapes.clone().zip(level).zip(&problem.demand);
         for ((shape, &level), asked) in zones() {
-            land[usize::from(level)] += shape.area;
+            area[usize::from(level)] += shape.area;
+            land[usize::from(level)] += shape.land;
             demand[usize::from(level)] += asked;
         }
-        // The land for one of demand, of 2^24.
-        let per = [0, 1].map(|l| ((land[l] << 24) / demand[l].max(1)).max(1));
+        // The cells, and the land, for one of demand, of 2^24.
+        let per = |of: [i64; 2]| [0, 1].map(|l| ((of[l] << 24) / demand[l].max(1)).max(1));
+        let (cells, lands) = (per(area), per(land));
         let (mut size, mut worst, mut spread, mut risk) = (0, 0, 0, 0);
         for ((shape, &level), asked) in zones() {
-            let target = (per[usize::from(level)] * asked) >> 24;
+            let target = (cells[usize::from(level)] * asked) >> 24;
             let (less, more) = (shape.area.min(target), shape.area.max(target).max(1));
             let error = ONE - less * ONE / more;
             size += error;
@@ -126,10 +129,10 @@ impl Estimate {
             // The worst when a level has no zone.
             levels: two.then(|| match demand {
                 [0, _] | [_, 0] => ONE,
-                _ => ONE - ratio(per[0].min(per[1]), per[0].max(per[1])),
+                _ => ONE - ratio(lands[0].min(lands[1]), lands[0].max(lands[1])),
             }),
             // Level 0's points are water zones, the underground's no zone.
-            no_zone: two.then(|| (ONE - land[1].min(whole) * ONE / whole) / 2),
+            no_zone: two.then(|| (ONE - area[1].min(whole) * ONE / whole) / 2),
             sea: problem.sea.map(|target| {
                 let target = i64::from(target) * ONE / i64::from(WORST);
                 let (less, more) = (water.min(target), water.max(target));
@@ -445,7 +448,7 @@ impl<'a> Model<'a> {
         let level = &self.now.layout.level;
         let land: i64 = (self.cells.iter().zip(level))
             .filter(|(_, level)| **level == 0)
-            .map(|(cell, _)| cell.land)
+            .map(|(cell, _)| cell.shape.land)
             .sum();
         let whole = i64::from(self.problem.cells * self.problem.cells) * AREA_CELL;
         let shapes = self.cells.iter().map(|c| c.shape);

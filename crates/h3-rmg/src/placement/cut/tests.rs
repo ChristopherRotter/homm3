@@ -106,10 +106,10 @@ fn step_3_moves_the_coast() {
     let land = |at: &[[i32; 2]], sizes: &[i32], water: Water| {
         let cell = wet_cell(36, &sites(at), sizes, &Cell::default(), water);
         if water == Water::None {
-            assert_eq!(cell.land, cell.shape.area);
+            assert_eq!(cell.shape.land, cell.shape.area);
         }
         // Hundredths of a cell.
-        (cell.land * 100 + AREA_CELL / 2) / AREA_CELL
+        (cell.shape.land * 100 + AREA_CELL / 2) / AREA_CELL
     };
     // The square of 20 × 20 between four points; its right side a zone's instead; the map's left
     // half, whose other sides are its edges.

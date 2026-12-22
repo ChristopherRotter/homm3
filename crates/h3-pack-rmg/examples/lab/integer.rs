@@ -238,12 +238,10 @@ fn compare(
         tie,
         ..Row::default()
     };
-    for ((a, b), level) in cells.iter().zip(model.cells()).zip(&layout.level) {
+    for (a, b) in cells.iter().zip(model.cells()) {
         let area = b.shape.area as f64 / AREA_CELL as f64;
         row.apart[0].add(a.area, area);
-        if *level == 0 {
-            row.apart[1].add(a.land, b.land as f64 / AREA_CELL as f64);
-        }
+        row.apart[1].add(a.land, b.shape.land as f64 / AREA_CELL as f64);
         row.apart[2].add(100.0, 100.0 * area / a.area.max(1e-9));
         row.apart[3].add(a.spread, one(b.shape.spread));
         row.apart[4].add((2.0 * a.risk - 1.0).clamp(0.0, 1.0), one(b.shape.risk));
