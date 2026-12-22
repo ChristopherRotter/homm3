@@ -374,7 +374,12 @@ impl LayoutMeasure {
                 of: land(|z| z.land),
             },
             LayoutObjective::Levels => levels(state, &zones),
-            LayoutObjective::NoZone => count(state.cells.cells().iter(), |c| c.zone_index() < 0),
+            LayoutObjective::NoZone => {
+                // Not by the index's sign: a map may have more than 128 zones with the water's.
+                count(state.cells.cells().iter(), |c| {
+                    c.zone_byte() == Cell::NO_ZONE
+                })
+            }
             LayoutObjective::Sea => sea.map_or_else(Measured::default, |s| sea_error(state, s)),
         });
         Some(Self {
