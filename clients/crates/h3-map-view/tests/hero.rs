@@ -539,7 +539,9 @@ fn an_ally_s_hero_a_town_tells_shows_its_screen_and_its_quick_view() {
     let blue = view.clone();
     let ally = at(&view, 14, 12);
     let own = screen_of(&view, &manifest, ranger).unwrap();
-    let ally_hero = told(&view, ranger, ally);
+    let mut ally_hero = told(&view, ranger, ally);
+    let mut heroes = blue.heroes.iter();
+    ally_hero.hero_type = heroes.find(|h| h.id == ally).unwrap().hero_type;
     // Not told: nothing of it.
     assert_eq!(screen_of(&blue, &manifest, ally), None);
     let catalogue = catalogue();

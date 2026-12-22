@@ -4513,3 +4513,90 @@ or recorded (no network game under Wine: TRAPS).
   a purchase and a sale take in one's own turn send nothing; dropped by a kept message) and
   `the_merchants_not_told_open_no_window_on_another_players_turn`.
 - **Sounds:** the market window's own (§7.75); nothing more.
+
+### 7.93 An ally's hero's screen from the town's bars (M7 T9, item 9, 2026-12-22)
+
+The user's decision of 2026-12-22 (M7's known differences built like the original) is the consent for
+this `cross-lane` work (town, adventure, server). Until here an ally's hero's portrait opened nothing
+(§7.30, its details not on the wire) and an ally's garrison hero was not even shown at a visit (the
+upper bar's crest with his army under it).
+
+- **Read:** the portraits' hover and mode 4 test no owner (`town_hero_hover` 0x5C7250, the selected
+  portrait again: 4; `town_garrison_click` 0x5D4F0B: the bar's garrison hero +0xC or visitor +0x10 to
+  `hero_screen_show` 0x4E1800 with no Dismiss). The screen reads the hero's owner (+0x22) twice: the
+  crest (0x4E1EF4) and whose quests the Quest Log opens (0x4DD5BB). Its other tests are the current
+  player's alone (`player_is_human_both`: 0x4DDEDA, 0x4DE162, 0x4E2107), and the view-only global
+  0x6AA9D8 is 0 on the town screen (0x5C64B8). So it shows of an ally's hero all it shows of an own
+  one; the kingdom's list is the screen player's own, the hero's place in it −1 (the frame stays at
+  its first row, as a garrison hero's recorded in `hero-screen`); and it lets the current player
+  **change** the ally's hero (its stacks moved, split, dismissed, its artifacts, its formation):
+  **MCL-Q330**.
+- **Told** (TWN-VEW-009, protocol **v160**): with the town screen's asked facts
+  (`GameQuery::TownScreen`), to whoever may open that town's screen (`command::access`: its owner, an
+  ally's visitor's player), each hero of another player of its team there, the garrison hero, then the
+  visitor: `h3_game::AllyHeroView`, `wire::game::AllyHero`: level, experience, secondary skills, worn
+  and carried artifacts, spell points, `HeroFacts` as its owner's, army by slot, formation, tactics
+  flag. **Not told**, for no screen shows them: the levels last offered, the base primary skills, the
+  spells (the book is a question of its own: `GameQuery::Book` answers for such a hero too,
+  `town::screen::shown_ally`). At the ask alone (each load of the screen, each command sent from it):
+  nothing kept, no event, no change of the state's hash. M6's open meeting tells an ally's hero its
+  own way (GAM-TEM-003, `MeetingPartSeen`), its network trade too (`map-client/e24-m6-t9-network`,
+  GAM-TEM-005: read; no fact is told twice by one path).
+- **The view** (`h3_map_view::town::played::with_allies`, `lay_in`): a copy of the observation with the
+  told heroes laid in as own ones are (details, facts, own part; an ally's garrison hero among the
+  garrison heroes, its owner its town's), for the bars and their dialogs alone. So the upper bar
+  shows an ally's garrison hero at its visit (`played::heroes`), `hero::of` and `hero::quick` its
+  screen and quick view, the creature dialog its stacks' numbers, in the hero's owner's colours
+  (0x5F3CE6; the meeting's `ally-rpress-army`).
+- **Play:** `hero_play::HeroScreen::open_told` with what the town's answer tells; every change
+  disabled as the original's own on another player's turn (`hero::Screen::waiting`, 0x4E2107): the
+  engine refuses each one (GAM-TEM-003, GAM-MAN-001). Its boxes, held dialogs, the Spell Book and the
+  list's rows (the viewer's own heroes' screens) as ever. A server's answer not come yet: the click
+  tells it in the report, no screen (the answer is asked at the opening).
+- **`docs/06-security.md`**, for a `shared/` pull request (in "The town screen's facts are asked",
+  after the merchants' sentence): *"Its allies' heroes (E24 M7 T9, TWN-VEW-009): each hero of another
+  player of the asking player's team that stands on the town's bars (an ally's visitor of its own
+  town, an ally's garrison hero at its own hero's visit), as the original's hero screen shows it: its
+  level, experience, secondary skills, artifacts worn and carried, spell points, facts, army by slot,
+  formation and tactics flag; never the levels last offered, the base primary skills nor, but as the
+  answer to `GameQuery::Book`, its spells; nothing of a hero of another team, and nothing once the
+  hero or the asking player's right to the screen is gone. No event follows it, and no command
+  changes it (`AllyHero`, `NotYourHero`)."* And in "Not shared, each player's own": *"… its quests
+  (MCL-Q331) …"*.
+- **Left:** `MCL-STUB-220` (the Quest Log of an ally's hero: the ally's quests, MCL-Q331, with
+  `MCL-STUB-103`).
+- **Sounds:** the hero screen's and the held boxes' own (`h3-ui`'s press sample; §7.52); nothing more.
+
+### 7.94 The guild's spell book offered to an ally's hero (M7 T9, item 10, 2026-12-22)
+
+- **Read** (`mage_guild_open` 0x5CE560 to 0x5CE6F9 again): the visitor, else the garrison hero; no
+  book (`hero_has_artifact`); the current player human here; its own gold (0x5CE64F: 500) or
+  GENRLTXT 214; GENRLTXT 215, Yes: the book the hero's, 500 gold the **current player's** (0x5CE6EA).
+  No owner test: an ally's visitor of the player's own town is asked for too.
+- **The engine** had it: `TownCommand::BuySpellBook` sells to the visitor, any player's, for the
+  town's owner's gold (TWN-GLD-007), listed so; a test of an ally's visitor added. An ally's **town**
+  sells its visitor nothing (R1, the user, 2026-12-16).
+- **The view:** `played::book_offer` reads the visitor's worn artifacts from what the town's answer
+  tells of it (§7.93); without the answer no offer, as before.
+- **Sounds:** the question's and the guild's own (§7.35).
+
+### 7.95 A visit's boxes to the player they are for (M7 T9, item 11; MCL-Q325 (b), 2026-12-22)
+
+§7.84's reading: every box of `town_visit_buildings` 0x5BD8E0 but the Vortex's, and the Academy's
+level-up, go to the hero's owner human here (`player_id_is_human_here` 0x4CE970): in a hot seat
+another human's too, in the viewer's turn.
+
+- **Built:** `Session::lent(hero)`: a hot seat's host holds every seat, so it lends the events the
+  hero's owner's own seat was told of the viewer's last command (`hot_seat::Seats::since_command`:
+  each seat's frames since the last command any seat gave) and that seat's view; none for a computer's
+  hero, and **never over a server** (`Seats::online`: a client holds its own seat's frames alone).
+  `town_play::levels::visiting` adds the lent changes and marks that name the hero to the viewer's
+  events, so the boxes come in the original's order; the hero's level-ups are laid out from the lent
+  view in its owner's colours and answered through its seat (`Session::answer`, as a two humans'
+  battle's defender's since E24 M5 T9b). At the opening, a build, a hire and the Castle Gate's arrival.
+- **`Seats::held`** names, of two level-ups open at once, the one the game waits for (its seat alone is
+  told its legal commands): a garrison hero's of the viewer's and its ally's visitor's from one build.
+- **Not built:** a town event's building's visit at a turn's start (`MCL-STUB-219`: those boxes come
+  from the viewer's record, which holds its own events alone).
+- **Sounds:** the boxes' and the level-up's own (`nwherolv`, §7.63).
+

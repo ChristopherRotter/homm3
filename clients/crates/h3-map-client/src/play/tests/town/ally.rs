@@ -75,7 +75,7 @@ fn an_ally_s_portrait_opens_its_hero_screen_which_changes_nothing() {
         let opened = format!("the hero screen of hero {hero} opened");
         assert!(told(&lines, &opened), "{lines:?}");
         // Its first stack, then its third slot; Tight; its worn artifact: nothing sent.
-        for (now, at) in [(700, (108, 524)), (740, (240, 524)), (780, (545, 557))] {
+        for (now, at) in [(700, (108, 524)), (740, (240, 524)), (780, (572, 542))] {
             click(&mut town, now, at);
         }
         let lines = town.report();
