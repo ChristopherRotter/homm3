@@ -4041,12 +4041,17 @@ impl Loop {
         self.reach_asked
     }
 
-    /// The reach of `stand` given by the host (E24 M5 T4a); the question cleared.
+    /// The reach of `stand` given by the host (E24 M5 T4a); the question cleared. One asked as the
+    /// view opened is of the pointer's place at the start: looked at again (E24 M8 T8b: a server's
+    /// answer comes after the first frame).
     pub fn add_reach(&mut self, stand: Stand, reach: &Arc<Reach>) {
         if let Some(host) = &mut self.host {
             Arc::make_mut(host).reaches.push((stand, Arc::clone(reach)));
         }
-        self.reach_asked = None;
+        if self.reach_asked.take().is_some_and(|(t, _)| t == 0) {
+            self.column = None;
+            self.moved();
+        }
     }
 
     /// Whether the dialog over the map takes Enter and Escape as its buttons' keys (E24 M6 T6b's

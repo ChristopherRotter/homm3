@@ -2194,7 +2194,7 @@ fn the_day_s_window_plays_its_sound_when_built() {
 }
 
 /// The middle of the tile (x, y) of a view from (0, 0).
-fn on(x: i32, y: i32) -> [i32; 2] {
+pub(crate) fn on(x: i32, y: i32) -> [i32; 2] {
     [x * 32 + 16, y * 32 + 16]
 }
 
@@ -2205,7 +2205,7 @@ fn hovering(live: bool, bugs: Bugs) -> Loop {
 }
 
 /// [`hovering`]'s start (E24 M5 T4b: a replay's).
-fn hovering_start(live: bool) -> Start {
+pub(crate) fn hovering_start(live: bool) -> Start {
     let (_, _, hover) = hover::tests::fixture(false);
     let mut kingdom = hover::tests::kingdom();
     kingdom.heroes[0].points = 100;

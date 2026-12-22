@@ -2272,6 +2272,8 @@ pub(crate) fn window(
     // Whether the window had the focus at the last look (the edge scroll's `app_active`).
     let mut focused = true;
     let mut log: Vec<(Change, Option<usize>)> = Vec::new();
+    // Those of them shown before a reach asked by then was answered: not checked (E24 M8 T8b).
+    let mut early = 0_usize;
     // A change's held draws still to show (E24 M4 T1b2), with their places, the change's own
     // last; when the next is due on the window's clock, and the map's millisecond held meanwhile.
     let mut pending: VecDeque<(Change, Option<usize>)> = VecDeque::new();
@@ -4786,6 +4788,17 @@ pub(crate) fn window(
                 let reach = Arc::new(reach);
                 hosted(&mut start).reaches.push((stand, Arc::clone(&reach)));
                 replay.add_reach(t, stand, &reach);
+                // What was shown since it was asked was without it (E24 M8 T8b): a server's answer
+                // comes a pass later or more. The headless check knows it from the ask on, so it
+                // is no change of the loop's; the view's first frame is shown again with it.
+                if s.online() {
+                    let shown_before = log.len();
+                    log.retain(|(change, _)| change.t < t);
+                    early += shown_before - log.len();
+                    if t == 0 && shown.as_ref().is_some_and(|f| f.change.t == 0) {
+                        maker.recycle(shown.take());
+                    }
+                }
                 renew = true;
                 continue;
             }
@@ -5521,6 +5534,11 @@ pub(crate) fn window(
             "afresh: {same} of {checked} frames made as the same frame composed afresh and \
              widened pixel by pixel"
         ));
+        if early > 0 {
+            lines.push(format!(
+                "{early} changes shown while a reach was asked of the server: not checked"
+            ));
+        }
         let (same, first) = headless(&rules, &start, replay.actions(), &log)?;
         ok &= first.is_none();
         lines.push(format!(

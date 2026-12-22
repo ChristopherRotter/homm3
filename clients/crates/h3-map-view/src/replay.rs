@@ -590,10 +590,15 @@ impl Replay {
     }
 
     /// The reach of `stand` the host gives for the question asked at `t` (E24 M5 T4a), the loop
-    /// run again from before it.
+    /// run again from before it: from its start for one asked as the view opened, whose change at 0
+    /// then has the reach's cursor.
     pub fn add_reach(&mut self, t: u32, stand: Stand, reach: &Arc<Reach>) {
         self.each(|l| l.add_reach(stand, reach));
-        self.again_from(t.max(1));
+        if t == 0 {
+            self.rewind();
+        } else {
+            self.again_from(t);
+        }
     }
 
     /// The question's answer asked of the host as far as the loop ran (E24 M5 T4b,
