@@ -4,7 +4,7 @@
 
 use alloc::vec::Vec;
 
-use super::{Level, PartitionFault, SITE_BORDER_JITTER};
+use super::{Level, PartitionFault, SITE_BORDER_JITTER, Triangulation, Vertex};
 use crate::cells::Cells;
 use crate::generate::{Stream, Trace};
 use crate::layout::{ZoneGenerator, trunc_sqrt};
@@ -84,8 +84,9 @@ pub(crate) fn redraw<T: Trace>(
 }
 
 impl<T: Trace> Level<'_, '_, '_, T> {
-    /// The level's sites to the trace.
-    pub(super) fn sites(&mut self) {
+    /// The level's sites to the trace; the weights it answers make the triangulation anew, a power
+    /// diagram. Whether it did.
+    pub(super) fn weigh(&mut self) -> bool {
         let mut sites: Vec<LabSite> = Vec::new();
         for &e in self.tri.records() {
             let v = self.tri.origin(e);
@@ -107,7 +108,29 @@ impl<T: Trace> Level<'_, '_, '_, T> {
             water: self.input.water,
             step: 2,
         };
-        self.stream.lab().sites(input, &sites);
+        let weights = self.stream.lab().sites(input, &sites);
+        self.weighted = !weights.is_empty();
+        if self.weighted {
+            let of = sites.iter().zip(weights).map(|(s, w)| (s.at, w)).collect();
+            self.tri = Triangulation::weighted(of);
+            for s in &sites {
+                self.tri.insert(Vertex {
+                    x: s.at[0],
+                    y: s.at[1],
+                    data: s.zone,
+                });
+            }
+            self.tri.finish_weighted();
+        }
+        self.weighted
+    }
+
+    /// The middle of zone generator `g`'s cell, whose corners all lie around it: with weights its
+    /// centre may stand outside.
+    pub(super) fn middle(&self, g: usize) -> Option<[i32; 2]> {
+        let corners = self.out.polygons.get(g)?;
+        let n = i32::try_from(corners.len()).ok().filter(|&n| n > 0)?;
+        Some([0, 1].map(|k| corners.iter().map(|c| c[k]).sum::<i32>() / n))
     }
 
     /// [`Level::jagged`] with the trace's bend: the first split's middle moved by it too, away from

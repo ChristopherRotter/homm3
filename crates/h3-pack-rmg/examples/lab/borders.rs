@@ -6,6 +6,8 @@
 
 use h3_rmg::{LabCell, LabPartition, LabSite, StepState, Water};
 
+use crate::model::Point;
+use crate::power;
 use crate::repair::{self, Regions};
 
 /// Water's terrain, as a zone generator holds it.
@@ -33,6 +35,8 @@ pub struct Style {
     /// The underground's rock and the sea brought to a share of their own.
     pub level: bool,
     pub sea: bool,
+    /// Step 2's cells a power diagram's ([`crate::power`]).
+    pub power: bool,
 }
 
 impl Style {
@@ -47,6 +51,7 @@ impl Style {
             "coast" => self.coast = true,
             "level" => self.level = true,
             "sea" => self.sea = true,
+            "power" => self.power = true,
             // All of the drawn cells' own.
             "all" => {
                 (self.repair, self.meet, self.gate) = (true, true, true);
@@ -122,6 +127,10 @@ pub struct Borders {
     /// cells deep the first gives to the second.
     depth: Vec<f64>,
     regions: usize,
+    /// What level 0's zones ask for and have, for level 1's land.
+    level_0: [i64; 2],
+    /// The site pairs the power diagram looked at.
+    pub pairs: u64,
     /// The underground's points without zone on the map.
     points: Vec<[i32; 2]>,
     /// Step 2's connections of the template on one level, for step 3.
@@ -185,19 +194,22 @@ impl Borders {
     }
 
     /// The level's flow, from the cells nearest each site.
-    pub fn sites(&mut self, input: &LabPartition<'_>, sites: &[LabSite]) {
+    pub fn sites(&mut self, input: &LabPartition<'_>, sites: &[LabSite]) -> Vec<i64> {
         self.depth.clear();
         let first = sites.iter().find_map(|s| s.zone);
         let Some(z) = first.map(|k| input.gens[k].position[2]) else {
-            return;
+            return Vec::new();
         };
         let on = |p: [i32; 2]| p.iter().all(|v| (0..input.side).contains(v));
         if z == 1 {
             let none = sites.iter().filter(|s| s.zone.is_none() && on(s.at));
             self.points = none.map(|s| s.at).collect();
         }
+        if self.style.power {
+            return self.weigh(input, z, sites);
+        }
         if self.style.bias == Bias::None {
-            return;
+            return Vec::new();
         }
         let side = i64::from(input.side);
         let mut owner = Vec::with_capacity((side * side) as usize);
@@ -236,6 +248,44 @@ impl Borders {
                 }
             }
         }
+        Vec::new()
+    }
+
+    /// The weights that give the level's zones their targets, the sites without zone and the
+    /// water's the same part of the rest each.
+    fn weigh(&mut self, input: &LabPartition<'_>, z: i32, sites: &[LabSite]) -> Vec<i64> {
+        let side = f64::from(input.side);
+        let at: Vec<Point> = sites
+            .iter()
+            .map(|s| s.at.map(|v| f64::from(v) + 0.5))
+            .collect();
+        let mut weights = vec![0.0; at.len()];
+        let now = power::cells(side, &at, &weights, &mut self.pairs);
+        // As regions: the zone generators', then the points without zone together.
+        let n = input.gens.len() + 1;
+        let region = |s: &LabSite| s.zone.unwrap_or(n - 1);
+        let mut size = vec![0.0; n];
+        for (s, c) in sites.iter().zip(&now) {
+            size[region(s)] += c.area;
+        }
+        let whole = i64::from(input.side * input.side);
+        let mut cells: Vec<i64> = size.iter().map(|v| v.round() as i64).collect();
+        cells[n - 1] += whole - cells.iter().sum::<i64>();
+        if z == 0 {
+            self.level_0 = asked(input, 0, &cells);
+        }
+        let below = (z == 1).then(|| asked(input, 1, &cells));
+        let lands = self.lands(input, whole, self.level_0, below);
+        let land = lands[z as usize];
+        let target = targets(input, z, &cells, land);
+        let want: Vec<f64> = (sites.iter().zip(&now))
+            .map(|(s, c)| {
+                let k = region(s);
+                target[k] as f64 * c.area / size[k].max(1e-9)
+            })
+            .collect();
+        power::solve(side, &at, &want, &mut weights, 20, &mut self.pairs);
+        weights.iter().map(|w| w.round() as i64).collect()
     }
 
     pub fn bend(&self, (a, b): (usize, Option<usize>), ends: [[i32; 2]; 2]) -> i32 {
@@ -316,6 +366,8 @@ impl Borders {
             links.iter().for_each(|&l| hold(&mut levels, l));
         }
         let template = |&&[a, b]: &&[usize; 2]| own(input, a) && own(input, b);
+        // The sizes first, so what a connection takes after it moves little back.
+        self.balance(input, &mut levels);
         if self.style.meet {
             for &[a, b] in links.iter().filter(template) {
                 if of(a) == of(b) {
@@ -335,19 +387,8 @@ impl Borders {
                 };
             }
         }
-        if self.style.repair {
-            let whole = area as i64;
-            let level_0 = asked(input, 0, &levels[0].size);
-            let lands = self.lands(
-                input,
-                whole,
-                level_0,
-                levels.get(1).map(|r| asked(input, 1, &r.size)),
-            );
-            for (z, r) in levels.iter_mut().enumerate() {
-                let target = targets(input, z as i32, &r.size, lands[z]);
-                r.balance(&tuning, &target, |a, b| own(input, a) || own(input, b));
-            }
+        if self.style.meet || self.style.gate {
+            self.balance(input, &mut levels);
         }
         self.contacts = (links.iter().filter(template))
             .map(|&[a, b]| {
@@ -368,6 +409,22 @@ impl Borders {
                     cell.land = owner != 0xFF && (z == 1 || input.water != Water::Islands);
                 }
             }
+        }
+    }
+
+    /// Every level's zones brought to their targets.
+    fn balance(&self, input: &LabPartition<'_>, levels: &mut [Regions]) {
+        if !self.style.repair {
+            return;
+        }
+        let whole = i64::from(input.side * input.side);
+        let level_0 = asked(input, 0, &levels[0].size);
+        let below = levels.get(1).map(|r| asked(input, 1, &r.size));
+        let lands = self.lands(input, whole, level_0, below);
+        for (z, r) in levels.iter_mut().enumerate() {
+            let target = targets(input, z as i32, &r.size, lands[z]);
+            let open = |a: usize, b: usize| own(input, a) || own(input, b);
+            r.balance(&self.tuning.repair, &target, open);
         }
     }
 
@@ -440,9 +497,10 @@ impl Borders {
 }
 
 /// How rough a map's zone borders are: their length in cell sides over the length read on each
-/// fourth and each eighth cell, and the share of corners on them (0 a straight line, 1 a
-/// staircase).
-pub fn roughness(state: &StepState<'_>) -> [f64; 3] {
+/// fourth and each eighth cell, the share of corners on them (0 a straight line, 1 a staircase),
+/// the zones' cells in % that no 3 × 3 of their zone holds (strands and spikes), and those of them
+/// in runs of eight and more (strands).
+pub fn roughness(state: &StepState<'_>) -> [f64; 5] {
     let (w, h, levels) = state.cells.size();
     let zone = |x: i32, y: i32, z: i32| state.cells.get(x, y, z).map(|c| c.zone_byte());
     let length = |step: i32| {
@@ -472,10 +530,53 @@ pub fn roughness(state: &StepState<'_>) -> [f64; 3] {
             }
         }
     }
+    let mut thin: Vec<[i32; 3]> = Vec::new();
+    let mut all = 0;
+    for z in 0..levels {
+        for y in 0..h {
+            for x in 0..w {
+                let own = zone(x, y, z);
+                if own == Some(0xFF) {
+                    continue;
+                }
+                all += 1;
+                // Off the map counts as the zone's.
+                let full = |cx: i32, cy: i32| {
+                    (cy - 1..=cy + 1).all(|v| {
+                        (cx - 1..=cx + 1).all(|u| zone(u, v, z).is_none_or(|o| Some(o) == own))
+                    })
+                };
+                let held = (y - 1..=y + 1).any(|v| (x - 1..=x + 1).any(|u| full(u, v)));
+                if !held {
+                    thin.push([z, y, x]);
+                }
+            }
+        }
+    }
+    let (spikes, mut strands) = (thin.len() as f64, 0);
+    let mut left: std::collections::BTreeSet<[i32; 3]> = thin.into_iter().collect();
+    while let Some(first) = left.pop_first() {
+        let (own, mut run) = (zone(first[2], first[1], first[0]), vec![first]);
+        let mut k = 0;
+        while k < run.len() {
+            let [z, y, x] = run[k];
+            k += 1;
+            for v in y - 1..=y + 1 {
+                for u in x - 1..=x + 1 {
+                    if zone(u, v, z) == own && left.remove(&[z, v, u]) {
+                        run.push([z, v, u]);
+                    }
+                }
+            }
+        }
+        strands += if run.len() >= 8 { run.len() } else { 0 };
+    }
     let one = length(1).max(1.0);
     [
         one / length(4).max(1.0),
         one / length(8).max(1.0),
         f64::from(turns) / f64::from(sides.max(1)),
+        100.0 * spikes / f64::from(all.max(1)),
+        100.0 * strands as f64 / f64::from(all.max(1)),
     ]
 }

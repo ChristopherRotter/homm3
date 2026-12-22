@@ -210,6 +210,9 @@ pub struct Cell {
     /// from 1 on step 2's fill may start on it and leave the zone empty (RMG-QUIRK-25).
     pub risk: f64,
     pub corners: Vec<Point>,
+    /// With weights: the zone across each border (none: a point of step 2's), and how much the
+    /// cell grows there with its weight.
+    pub gives: Vec<(Option<usize>, f64)>,
 }
 
 /// The area two convex cells share.
@@ -250,6 +253,11 @@ pub struct Cutter {
     /// A level's sites: its zones, then step 2's points.
     sites: Vec<Point>,
     ids: Vec<usize>,
+    /// Per zone the weight its site has in a power diagram ([`crate::aimed`]), and per level the
+    /// weight of step 2's points; none, a Voronoi diagram.
+    pub weights: Option<(Vec<f64>, [f64; 2])>,
+    /// The sites' weights of the level at hand.
+    lifts: Vec<f64>,
     /// The pairs of sites looked at so far: the work a budget counts (decision 6).
     pub pairs: u64,
 }
@@ -266,6 +274,15 @@ fn squared(a: Point, b: Point) -> f64 {
 impl Cutter {
     /// The level's zones, and step 2's points around them where it adds them.
     fn gather(&mut self, problem: &Problem, layout: &Layout, level: usize) {
+        self.gather_sites(problem, layout, level);
+        self.lifts.clear();
+        if let Some((zones, points)) = &self.weights {
+            self.lifts.extend(self.ids.iter().map(|&k| zones[k]));
+            self.lifts.resize(self.sites.len(), points[level]);
+        }
+    }
+
+    fn gather_sites(&mut self, problem: &Problem, layout: &Layout, level: usize) {
         self.sites.clear();
         self.ids.clear();
         for k in 0..problem.zones() {
@@ -326,12 +343,16 @@ impl Cutter {
         let mut reach = 2.0 * side * side;
         for (j, &q) in self.sites.iter().enumerate() {
             let d2 = squared(p, q);
+            // Twice the bisector's way from the site is this over their distance.
+            let lift = (self.lifts.get(i).copied().unwrap_or(0.0))
+                - self.lifts.get(j).copied().unwrap_or(0.0);
+            let twice = d2 + lift;
             // The bisector beyond the farthest vertex cuts nothing.
-            if j == i || d2 >= 4.0 * reach || d2 < 1e-9 {
+            if j == i || d2 < 1e-9 || twice > 0.0 && twice * twice >= 4.0 * reach * d2 {
                 continue;
             }
             let (nx, ny) = (q[0] - p[0], q[1] - p[1]);
-            let limit = (q[0] * q[0] + q[1] * q[1] - p[0] * p[0] - p[1] * p[1]) / 2.0;
+            let limit = (q[0] * q[0] + q[1] * q[1] - p[0] * p[0] - p[1] * p[1] + lift) / 2.0;
             let beyond = |v: Point| v[0] * nx + v[1] * ny - limit;
             self.cut.clear();
             let n = self.polygon.len();
@@ -374,6 +395,11 @@ impl Cutter {
                 && length >= problem.tuning.border
             {
                 cell.near |= 1 << self.ids[across as usize];
+            }
+            if across != EDGE && !self.lifts.is_empty() {
+                let far = squared(p, self.sites[across as usize]).sqrt();
+                let zone = self.ids.get(across as usize).copied();
+                cell.gives.push((zone, length / (2.0 * far)));
             }
             if across != EDGE {
                 // The border's middle moves by up to half its length or the lesser size's half.

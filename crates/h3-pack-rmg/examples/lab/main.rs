@@ -31,7 +31,7 @@ use h3_content::Ruleset;
 use h3_pack_rmg::{ORIGINAL_PACKS, compile_with_core};
 use h3_rmg::{
     GenerateError, LabCell, LabInput, LabPartition, LabSite, LayoutMeasure, LayoutObjective,
-    RmgRuleset, StepState, Trace, Water, ZoneGenerator, generate,
+    RmgRuleset, StepState, Trace, Water, Way, ZoneGenerator, generate,
 };
 
 mod aimed;
@@ -40,6 +40,7 @@ mod borders;
 mod cases;
 mod input;
 mod model;
+mod power;
 mod refine;
 mod repair;
 mod svg;
@@ -89,14 +90,17 @@ enum Variant {
     Warm,
     /// `hybrid`'s search for a layout to be repaired ([`aimed`]).
     Aimed,
+    /// The same over power diagrams.
+    Power,
 }
 
-const VARIANTS: [(&str, Variant); 5] = [
+const VARIANTS: [(&str, Variant); 6] = [
     ("original", Variant::Original),
     ("input", Variant::Input),
     ("hybrid", Variant::Hybrid),
     ("warm", Variant::Warm),
     ("aimed", Variant::Aimed),
+    ("power", Variant::Power),
 ];
 
 /// The trace that lays the zones out by a variant and measures step 6's end.
@@ -117,7 +121,8 @@ struct Lab<'a> {
     stop: Option<u8>,
     borders: Borders,
     aim: aimed::Tuning,
-    rough: [f64; 3],
+    strays: usize,
+    rough: [f64; 5],
     /// The try, and the case's layouts so far, by variant and try: the borders do not change them.
     of_try: u64,
     laid: &'a Laid,
@@ -141,6 +146,7 @@ impl Trace for Lab<'_> {
                 return;
             }
             Variant::Aimed => aimed::lay_out(&problem, &self.aim, self.work, self.seed),
+            Variant::Power => aimed::weighted(&problem, &self.aim, self.work, self.seed),
             Variant::Input => input::lay_out(&problem, self.work, self.seed),
             Variant::Hybrid => {
                 let first = (self.work as f64 * self.tuning.split) as u64;
@@ -158,8 +164,8 @@ impl Trace for Lab<'_> {
         self.expected = expect(&problem, &Layout::of(zones, &problem));
     }
 
-    fn sites(&mut self, input: LabPartition<'_>, sites: &[LabSite]) {
-        self.borders.sites(&input, sites);
+    fn sites(&mut self, input: LabPartition<'_>, sites: &[LabSite]) -> Vec<i64> {
+        self.borders.sites(&input, sites)
     }
 
     fn bend(&mut self, zones: (usize, Option<usize>), ends: [[i32; 2]; 2]) -> i32 {
@@ -173,6 +179,7 @@ impl Trace for Lab<'_> {
     fn step_end(&mut self, step: u8, state: StepState<'_>) {
         if step == 6 {
             self.rough = borders::roughness(&state);
+            self.strays = strays(&state);
             self.layout = LayoutMeasure::new(&state);
             let (w, h, _) = state.cells.size();
             let level = &state.cells.cells()[..(w * h) as usize];
@@ -188,6 +195,21 @@ impl Trace for Lab<'_> {
     fn stop_after(&self) -> Option<u8> {
         self.stop
     }
+}
+
+/// The connections of water zones (step 2's) that step 6 made by monoliths.
+fn strays(state: &StepState<'_>) -> usize {
+    let of = |k: usize| {
+        state
+            .zones
+            .get(k)
+            .is_some_and(|g| g.terrain == WATER_LAND as i32)
+    };
+    let ways = state.connected.map_or(&[][..], |c| &c.ways);
+    let all = state.template.connections.iter().zip(ways);
+    let stray = |w: &Way| matches!(w, Way::Monoliths | Way::BrokenMonoliths);
+    all.filter(|(c, w)| c.zones.iter().any(|&k| of(k)) && w.iter().any(stray))
+        .count()
 }
 
 fn expect(problem: &Problem, layout: &Layout) -> (Expected, Vec<[bool; 2]>) {
@@ -212,10 +234,12 @@ struct Outcome {
     sea: f64,
     picture: Option<String>,
     whole: Option<Whole>,
-    rough: [f64; 3],
+    rough: [f64; 5],
     contacts: Vec<Contact>,
-    /// The cells the borders looked at and moved.
-    work: [u64; 2],
+    /// Step 2's connections of the water zones that monoliths made.
+    strays: usize,
+    /// The cells the borders looked at and moved, the site pairs they looked at.
+    work: [u64; 3],
 }
 
 /// What the later steps place on a layout.
@@ -270,7 +294,8 @@ fn run(
         stop,
         borders: Borders::new(style, plan.borders, mix(k << 40 | u64::from(case.seed))),
         aim: plan.aim,
-        rough: [0.0; 3],
+        strays: 0,
+        rough: [0.0; 5],
         of_try: k,
         laid,
     };
@@ -293,7 +318,8 @@ fn run(
                 whole: None,
                 rough: lab.rough,
                 contacts: lab.borders.contacts,
-                work: [lab.borders.looked, lab.borders.moved],
+                work: [lab.borders.looked, lab.borders.moved, lab.borders.pairs],
+                strays: lab.strays,
             }),
             Err(e) => Err(e.to_string()),
             Ok(_) => Err("not stopped".to_owned()),
@@ -341,8 +367,9 @@ struct Tally {
     sea: Vec<f64>,
     /// The borders' roughness and work, summed, and by the common border or ground (in eighths of
     /// what is asked for) the connections and those by monoliths, on one level and on two.
-    rough: [f64; 3],
-    work: [f64; 2],
+    rough: [f64; 5],
+    work: [f64; 3],
+    strays: f64,
     contacts: [[[u32; 2]; BUCKETS]; 2],
     /// The least zone's land and target, in cells, then a whole map's towns, mines and objects.
     least: [f64; 2],
@@ -359,8 +386,9 @@ const UPTO: [[i64; BUCKETS]; 2] = [
 impl Tally {
     fn add(&mut self, o: &Outcome) {
         self.maps += 1;
-        (0..3).for_each(|k| self.rough[k] += o.rough[k]);
-        (0..2).for_each(|k| self.work[k] += o.work[k] as f64);
+        (0..5).for_each(|k| self.rough[k] += o.rough[k]);
+        self.strays += o.strays as f64;
+        (0..3).for_each(|k| self.work[k] += o.work[k] as f64);
         for (c, &(across, common)) in o.layout.connections.iter().zip(&o.contacts) {
             let across = usize::from(across);
             let k = UPTO[across]
@@ -569,6 +597,7 @@ fn main() -> ExitCode {
         .step_by(args.every)
         .collect();
     let mut all: BTreeMap<usize, Tally> = BTreeMap::new();
+    let mut strands: BTreeMap<usize, Vec<(f64, usize)>> = BTreeMap::new();
     let mut settings: BTreeMap<(usize, usize, usize), Tally> = BTreeMap::new();
     let mut sizes: BTreeMap<(usize, usize, usize), Tally> = BTreeMap::new();
     let mut templates: BTreeMap<(usize, usize), Tally> = BTreeMap::new();
@@ -588,7 +617,10 @@ fn main() -> ExitCode {
                 templates.entry((case.template, v)).or_default(),
             ];
             match &outcome {
-                Ok(o) => tallies.into_iter().for_each(|t| t.add(o)),
+                Ok(o) => {
+                    tallies.into_iter().for_each(|t| t.add(o));
+                    strands.entry(v).or_default().push((o.rough[4], *k));
+                }
                 Err(e) => {
                     tallies.into_iter().for_each(|t| t.refused += 1);
                     refused.entry((v, e.clone())).or_default().push(*k);
@@ -637,14 +669,23 @@ fn main() -> ExitCode {
             );
         }
     }
-    println!("\n| borders | rough 4 | rough 8 | corners | cells looked at | moved |");
-    println!("|---|{}", "---:|".repeat(5));
+    println!(
+        "\n| borders | rough 4 | rough 8 | corners | thin % | strands % | cells looked at | moved | site pairs | \
+         strays |"
+    );
+    println!("|---|{}", "---:|".repeat(9));
     for (v, t) in &all {
         let maps = f64::from(t.maps.max(1));
-        let [a, b, c] = t.rough.map(|r| r / maps);
-        let [looked, moved] = t.work.map(|w| w / maps);
-        let v = variant(v);
-        println!("| {v} | {a:.3} | {b:.3} | {c:.3} | {looked:.0} | {moved:.0} |");
+        let [a, b, c, d, e] = t.rough.map(|r| r / maps);
+        let work: Vec<String> = t.work.iter().map(|w| format!("{:.0}", w / maps)).collect();
+        let (v, work, strays) = (variant(v), work.join(" | "), t.strays / maps);
+        println!("| {v} | {a:.3} | {b:.3} | {c:.3} | {d:.2} | {e:.2} | {work} | {strays:.2} |");
+    }
+    println!("\nThe cases with the most strands (their zones' cells in %):");
+    for (v, all) in &mut strands {
+        all.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        let some = all.iter().take(8).map(|(s, k)| format!("{k} ({s:.1})"));
+        println!("- {}: {}", variant(v), some.collect::<Vec<_>>().join(", "));
     }
     println!("\n| by their common border or ground: connections (by monoliths in %) |");
     for (v, t) in &all {

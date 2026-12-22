@@ -131,9 +131,12 @@ pub trait Trace {
     #[cfg(feature = "lab")]
     fn lay_out(&mut self, _input: crate::LabInput<'_>, _zones: &mut [ZoneGenerator]) {}
     /// The lab's own borders (feature `lab`; E30 increment 3's research), before step 2 draws a
-    /// level's: the sites of its triangulation, for [`Trace::bend`].
+    /// level's: the sites of its triangulation, for [`Trace::bend`]. The answer is a weight per
+    /// site, in cells², which makes the level's cells a power diagram's; none, the original's.
     #[cfg(feature = "lab")]
-    fn sites(&mut self, _input: crate::LabPartition<'_>, _sites: &[crate::LabSite]) {}
+    fn sites(&mut self, _input: crate::LabPartition<'_>, _sites: &[crate::LabSite]) -> Vec<i64> {
+        Vec::new()
+    }
     /// How far the jagged border from `ends[0]` to `ends[1]`, drawn by the first of `zones` toward
     /// the second (none: step 2's point without zone), bulges out of the first: its middle, in
     /// sixteenths of a cell (feature `lab`).

@@ -33,7 +33,7 @@ impl Default for Tuning {
             contact: 6,
             gap: 10,
             ground: 60,
-            shift: 12,
+            shift: 8,
             noise: 48,
             lattice: 5,
             tension: 4,
