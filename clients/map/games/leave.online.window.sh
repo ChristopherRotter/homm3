@@ -37,8 +37,9 @@ seats_checked purple 1
 expect "$work/red.txt" " ms: Save in a server's game: the game paused\$"
 expect "$work/blue.txt" " ms: Save in a server's game: asked its host\$"
 for seat in red blue; do expect "$work/$seat.txt" "the seat is gone: Paused "; done
-count "$work/red.txt" "player 1's seat is away: [0-9]+ ms of its grace left\$" 1
-count "$work/red.txt" "player 1's seat is back\$" 1
+# (Told at Red's second join too, where Blue's came after it.)
+expect "$work/red.txt" "player 1's seat is away: [0-9]+ ms of its grace left\$"
+expect "$work/red.txt" "player 1's seat is back\$"
 count "$work/blue.txt" "player 1 hosts the game\$" 1
 expect "$work/blue/seats.toml" "^game = 1\$"
 for seat in red purple; do
