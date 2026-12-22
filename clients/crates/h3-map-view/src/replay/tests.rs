@@ -448,7 +448,7 @@ fn a_reach_asked_as_the_loop_starts_is_shown_from_its_start() {
     let reach = Arc::new(Reach {
         paths: vec![path],
         costs: (18..=21)
-            .map(|x| ((x, 17), 100 * (u32::from(x) - 17)))
+            .map(|x| ((x, 17), 100 * u32::try_from(x - 17).unwrap()))
             .collect(),
         ..Reach::default()
     });
