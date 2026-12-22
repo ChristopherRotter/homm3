@@ -1910,21 +1910,23 @@ pub(crate) fn hardware(
         return Ok(true);
     }
     let image = match cursor {
-        Some(c) if c.shown => {
-            let image = painter.cursor_image(c.kind, c.frame)?;
-            Some(CursorImage {
-                width: image.width,
-                height: image.height,
-                hot_x: image.hot.0,
-                hot_y: image.hot.1,
-                rgba: image.rgba,
-            })
-        }
+        Some(c) if c.shown => Some(cursor_image(painter.cursor_image(c.kind, c.frame)?)),
         _ => None,
     };
     let made = win.set_cursor(image).is_ok();
     *set = if made { want } else { None };
     Ok(made)
+}
+
+/// A cursor's image as the window takes it.
+pub(crate) fn cursor_image(image: h3_ui::cursor::Image) -> CursorImage {
+    CursorImage {
+        width: image.width,
+        height: image.height,
+        hot_x: image.hot.0,
+        hot_y: image.hot.1,
+        rgba: image.rgba,
+    }
 }
 
 /// The view's last frame, `change`'s, shown whole before play ends, with its hardware cursor (the
