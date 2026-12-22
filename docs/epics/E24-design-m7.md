@@ -3969,3 +3969,67 @@ DirectPlay); checked by the unit and play tests instead.
   `play_s_town_screen_hosts_the_shipyard_and_the_university` (Blue's turn: the dialog opened,
   Water's page with Buy disabled, OK closing it, no command).
 - **Sounds:** the University's own (§7.65); nothing more.
+
+### 7.85 The Upgrade's offer asked of the engine (M7 R6, 2026-12-22)
+
+The review list's R6 (§7.62; the user, 2026-12-16): the creature dialog's Upgrade on a town's bars
+(§7.53, §7.61) was settled by the client over the view with the engine's rule functions; now it is
+the engine's own offer. `cross-lane` with the user's consent (2026-12-22): town, server, map-client.
+
+- **The engine** (`h3-game`'s `town/upgrade.rs`): the command and the offer are one derivation:
+  `row` (the access and the bar's army, the command's step 2) and `offers` (the stack's targets by
+  `h3_towns::upgrade_targets`, each with `h3_towns::upgrade_price` and whether the player's
+  treasury holds it, steps 4 and 5); `upgrade` takes the offer that names its target, `offered`
+  lists every bar stack's. `h3_game::UpgradeOffer { army, slot, creature, count, target, price,
+  payable }`; no refusal, event or state changed.
+- **Where it is asked** (*the agent's call*: the town screen's facts, no query of its own):
+  `town_screen` gives them as `TownScreenView::upgrades`, on the wire `TownScreen::upgrades`
+  (`wire::game::UpgradeOffer`, **protocol v158**), so play asks nothing more: the answer is asked at
+  each load and after each command the screen sends (§7.56), the only things that change a bar's
+  army or the treasury while it is open. The upper bar's (own town) first, then the visitor's, by
+  slot, a specialist's target before the town's.
+- **Who sees what:** the asking player's own bars and its own treasury alone: an ally's visit gives
+  its visitor's stacks, never the upper bar's; the town's owner nothing of an ally's visitor.
+- **The client** (`creature::upgrade(view, (at, army), offers)`): the first offer of the stack
+  (the specialist's, as the original's town screen passes the row's hero), `enabled` its
+  `payable`; the client's own derivation (the ever-built set, the hero's specialty, the price)
+  gone. An offer whose creature or count is not the view's stack's is passed over: a server's
+  answer older than the last move, asked again after it, so an Upgrade shows late at worst, never
+  a wrong one (*provisional*).
+- **The replay** (`town_frames`): the engine game's offers, payable from the treasury the screen
+  shows (the kept one, whose amounts the harness wrote into the original; with `--engine` the
+  engine's), as the hall's paid marks are (§7.28).
+- **Tests:** `h3-game`'s `town/tests/upgrade/offered.rs`: the offers of each bar with their price,
+  payable or not, on another player's turn too, an ally's visit; the property (96 games: random
+  armies, treasuries, dwellings, specialist or not, five places of the hero): the command takes
+  every offer at a treasury that holds its price, refuses every other bar, slot and creature, and
+  the legal listing is the payable offers; `h3-protocol`'s town screen tests; `town_played`'s
+  two Upgrade tests on given offers; play's bars' dialogs against the engine
+  (`play_s_town_screen_hosts_the_bars_dialogs`).
+- **Sounds:** none new (the dialog's and its question's presses, §7.53, §7.63).
+
+### 7.86 The first day's facts told by the engine (M7 R6, 2026-12-22)
+
+The rest of the ask (§7.63's *provisional* points; the user's consent also for the adventure and
+ai lanes' paths): what the first day's boxes needed of the counts and the marks before them.
+
+- **A town event's creatures** (TWN-EVT-004): `GameEvent::TownCreaturesAdded { player, town, event,
+  creature, count }`, one per line, the owner's alone, after the event's builds and before the
+  view with the new counts, at every turn start and in the game's start's events (protocol v158;
+  a fold of it changes nothing). The count is the dwelling's rise (at the bound of 32 767 what it
+  left; the original's box names the event's number: they differ there alone).
+- **A day-1 Stables' mark** (TWN-STB-001): the build's turn start keeps, last, what its events'
+  visits changed of its players' own heroes' movement and marks (`OwnHeroes::tell`, as after every
+  command), so the visitor's box is laid out as a later day's. Nothing is told on a map whose day
+  1 fires nothing.
+- **The client** (`town::fired`): `of` reads the creatures from the event and needs of the view only
+  the towns' names, factions and heroes, which a turn start leaves as they are; so the game's
+  start's events are read on the snapshot itself. **`before_start` is gone**, with its TWN-GRO-005
+  read again, and with it the first day's dwelling whose base's bit it left built (sub2's queue,
+  T8's "Left": the smaller of the brief's two ways, no engine change).
+- **Tests:** `h3-towns`' `an_event_s_added_creatures_are_told_by_line_as_the_counts_rose`;
+  `h3-game`'s growth and visit tests (the event between `TownEventFired` and the view; day 1's
+  start events with the Stables equal to day 2's turn start's); `h3-map`'s turn-start oracle over
+  the plans (`check_added`); `town_fired.rs` (the same boxes on the view before and after, day 1's
+  as a later day's, the creatures alone); play's two first-day tests now five boxes (the Stables').
+- **Sounds:** none new.

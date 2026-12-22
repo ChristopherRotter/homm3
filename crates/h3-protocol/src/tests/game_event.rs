@@ -1316,6 +1316,19 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             town: TownId::new(town),
             event,
         },
+        G::TownCreaturesAdded {
+            player,
+            town,
+            event,
+            creature,
+            count,
+        } => GameEvent::TownCreaturesAdded {
+            player: PlayerId::new(player),
+            town: TownId::new(town),
+            event,
+            creature: Handle::from_raw(creature),
+            count,
+        },
         G::LastTownLost { player } => GameEvent::LastTownLost { player: p(player) },
         G::DaysLeft { player, days } => GameEvent::DaysLeft {
             player: p(player),
@@ -2031,6 +2044,14 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             town: TownId::new(1),
             event: 4,
         },
+        // E24 M7 R6 (v158).
+        GameEvent::TownCreaturesAdded {
+            player: P0,
+            town: TownId::new(1),
+            event: 4,
+            creature,
+            count: 12,
+        },
         // E10 T4 (v92): the game's end: player 0's days, each defeat's reason, each result's.
         GameEvent::LastTownLost { player: P0 },
         GameEvent::DaysLeft {
@@ -2537,8 +2558,9 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
     // `PrisonEmptied`; T142a: `SpellCast`; T143a: `CastFailed`; E10 T3b1: `MeetingPartSeen`;
     // T3b2: `HeroStackSeen`; T4: `LastTownLost`, `DaysLeft`, `PlayerDefeated`, `GameOver`; T6a:
     // `PlayerHandedOver`; F5: `WalkOpened`; E12 T9b: `PlayerTakenOver`; E12 T32: `HeroGlanced`
-    // and `HeroStackGlanced` in `HeroStackSeen`'s place; E24 M8 T6c: `QuickCombatSet`).
-    assert_eq!(distinct.len(), 66, "{distinct:?}");
+    // and `HeroStackGlanced` in `HeroStackSeen`'s place; E24 M8 T6c: `QuickCombatSet`; M7 R6:
+    // `TownCreaturesAdded`).
+    assert_eq!(distinct.len(), 67, "{distinct:?}");
     for viewer in [P0, P1] {
         let wire = events(&all, Viewer::Player(viewer));
         check(&all, viewer, &wire);

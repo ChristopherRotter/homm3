@@ -560,7 +560,7 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
 }
 
 /// A town's army on the wire (E09 T59b2, v90; since v101 an upgrade's too).
-const fn army_to_wire(army: EngineTownArmy) -> TownArmy {
+pub(super) const fn army_to_wire(army: EngineTownArmy) -> TownArmy {
     match army {
         EngineTownArmy::Visitor => TownArmy::Visitor {},
         EngineTownArmy::Garrison => TownArmy::Garrison {},

@@ -18,6 +18,13 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
+  consent; **changed in your crate, for your review; nothing to build**): **protocol v158**
+  (design-m7 §7.85, §7.86). `h3-protocol`: `TownScreen::upgrades` (`wire::game::UpgradeOffer`: the
+  town's bars' stacks' upgrades as `TownCommand::Upgrade` takes them from the asking player),
+  `GameEvent::TownCreaturesAdded` (the owner's alone; its fold changes nothing), and
+  `GameStartEvents` ends with the movement and marks day 1's events' visits gave the viewer's own
+  heroes. No new message or refusal; a record's format unchanged.
 - 2026-12-22 (`map-client-sub1`, E24 M6 T6g, `map-client/e24-m6-t6g`, **#1779**; **for you with the
   adventure lane, whose inbox has the whole entry; nothing changed in your crates**): the wire's half
   of `MCL-STUB-120`: `wire::game::world::WorldSight` (protocol v147) needs the blocked and visitable

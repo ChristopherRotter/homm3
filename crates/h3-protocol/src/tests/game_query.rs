@@ -33,8 +33,9 @@ use crate::map::game::{
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
-    GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, LeaderStatistic, MonsterGlance,
-    Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile, Route, Rumour, TownOffer,
+    Amount, GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, LeaderStatistic,
+    MonsterGlance, Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile, Route, Rumour, TownArmy,
+    TownOffer, UpgradeOffer,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Query, ServerMessage, WireU64};
 
@@ -717,10 +718,25 @@ fn a_town_screen_goes_by_its_parts() {
         legion: counts(8, 0, 5),
         dwellings: counts(24, 7, 2),
     };
+    // E24 M7 R6 (v158): an upgrade of each bar, its price's resources by handle.
+    let creature = h3_content::CreatureTypeId::from_raw;
+    let offer = |army, slot, payable| h3_game::UpgradeOffer {
+        army,
+        slot,
+        creature: creature(12),
+        count: 6,
+        target: creature(13),
+        price: vec![(h3_content::ResourceId::from_raw(5), 12)],
+        payable,
+    };
     let view = h3_game::TownScreenView {
         ship: true,
         growth: counts(24, 0, 28),
         inputs,
+        upgrades: vec![
+            offer(h3_game::TownArmy::Garrison, 2, true),
+            offer(h3_game::TownArmy::Visitor, 0, false),
+        ],
     };
     let wire = town_screen(&view);
     assert!(wire.ship);
@@ -729,6 +745,25 @@ fn a_town_screen_goes_by_its_parts() {
     assert_eq!(wire.share_bp, 5_000);
     assert_eq!(wire.legion, [5, 0, 0, 0, 0, 0, 0, 0].to_vec());
     assert_eq!(wire.dwellings, inputs.dwellings.as_slice());
+    let offer = |army, slot, payable| UpgradeOffer {
+        army,
+        slot,
+        creature: 12,
+        count: 6,
+        target: 13,
+        price: vec![Amount {
+            resource: 5,
+            amount: 12,
+        }],
+        payable,
+    };
+    assert_eq!(
+        wire.upgrades,
+        [
+            offer(TownArmy::Garrison {}, 2, true),
+            offer(TownArmy::Visitor {}, 0, false),
+        ]
+    );
 }
 
 #[test]

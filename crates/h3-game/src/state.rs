@@ -669,12 +669,19 @@ impl GameState {
         // E24 M6 T6c1a: the game's first rumour, from its own stream (GAM-RUM-001).
         crate::rumour::at_start(&mut state, rules, setup, seed);
         let mut start = StartSink(Vec::new());
+        // Only a timed or a town event fires into it, so a map with one has a calendar. E24 M7 R6:
+        // its heroes' movement and marks before it, as a command's (`command::told`).
+        let own = (state.calendar.is_some()).then(|| state.adventure.own_heroes());
         // rule: GAM-END-006
         // E10 T4: the game's first turn runs no check (A-57, `ADV-QUIRK-61`: the original's
         // `play_run` 0x4EFC58 runs the first day's events, not `player_turn_start`).
         state.start_group(rules, &mut start, false);
-        // Only a timed or a town event fires into it, so a map with one has a calendar, not
-        // shared yet.
+        // E24 M7 R6: what the visits of the events' buildings gave its heroes that no event of
+        // theirs tells (the Stables' points and week mark), told last as after a command.
+        if let Some(own) = own.filter(|_| !start.0.is_empty()) {
+            own.tell(&state.adventure, &mut AdventureSink(&mut start));
+        }
+        // Not shared yet.
         if let Some(calendar) = state.calendar.as_mut().and_then(Arc::get_mut) {
             calendar.start_events = start.0;
         }
@@ -685,8 +692,10 @@ impl GameState {
     /// epic's design note §30): day 1's events of its players, whose turn starts there with no
     /// sink, whole and in the order they fired, as a later turn start's sink receives them (the
     /// treasury's changes, [`GameEvent::TimedEventFired`] and [`GameEvent::TownEventFired`], each
-    /// town event's [`GameEvent::TownBuilt`] with the views and visits it told, its creatures'
-    /// views), but [`GameEvent::TurnStarted`], which the turn under way tells; none on a map whose
+    /// town event's [`GameEvent::TownBuilt`] with the views and visits it told, its creatures
+    /// added with the views; since E24 M7 R6 last what they changed of the players' own heroes'
+    /// movement and marks, as after a command: the Stables' week mark), but
+    /// [`GameEvent::TurnStarted`], which the turn under way tells; none on a map whose
     /// day 1 fires nothing. Unprojected, as a command's events: a server tells each viewer its
     /// projection ([`crate::project`], `docs/06-security.md`) once, after its first snapshot,
     /// which shows what they made; no rule reads them.

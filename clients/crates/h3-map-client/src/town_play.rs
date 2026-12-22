@@ -95,8 +95,8 @@
 //!   through the session), then after a move the facts after it from the view and the model's
 //!   close (the town composed whole again). A right press on a portrait's frame holds its hero's
 //!   quick view at [`QUICK_AT`], on a stack its creature dialog with the town (no buttons), each
-//!   closed by the release. The modal creature dialog offers its Upgrade against the view's
-//!   treasury, its question's Yes sending `TownCommand::Upgrade` through the session (the bars and
+//!   closed by the release. The modal creature dialog offers the engine's Upgrade (the town
+//!   screen's answer's, `creature::upgrade`: E24 M7 R6), its question's Yes sending `TownCommand::Upgrade` through the session (the bars and
 //!   the resource bar after it the view's); its creature steps at its idle ticks; a disabled
 //!   Upgrade (on another player's turn its Dismiss too, *provisional*) stays drawn after its close
 //!   to the town's next frame step ([`remnant`]). On another player's turn the hero screen gated
@@ -147,7 +147,7 @@ use h3_map_view::town::visit::Visited;
 use h3_map_view::town::{Table, View};
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArmyCommand, ArmyRef, ArmySlot, GameCommand, GameEvent, GameObservation,
-    Manage, TownArmy, TownCommand, TownHeroChange, TownScreen,
+    Manage, TownArmy, TownCommand, TownHeroChange, TownScreen, UpgradeOffer,
 };
 use h3_render::Bugs;
 use h3_render::screen::Screen as Pixels;
@@ -776,10 +776,9 @@ impl Bars {
     /// mode 5 with the town's flags, 0x5D4F3D: a side kept unless it is the upper bar without a
     /// garrison hero) laid out from the view `view` with the game's `sources` in the colours of
     /// `player`, its parts decoded by `kit`; none when it does not lay out, or for another ask.
-    /// Since E24 M7 T6d3 (design-m7 §7.53) the creature dialog's Upgrade offered against
-    /// `treasury` (wood to gold) where the town upgrades the stack (`creature_dialog::upgrade`),
-    /// its question laid out ([`upgrade_question`]); none: no Upgrade (since T6d4 play's host
-    /// gives the view's, design-m7 §7.54).
+    /// Since E24 M7 T6d3 (design-m7 §7.53) the creature dialog's Upgrade of `offers` (since R6
+    /// the engine's, the town screen's answer's: `creature_dialog::upgrade`), its question laid
+    /// out ([`upgrade_question`]).
     ///
     /// # Errors
     /// A part does not decode.
@@ -787,12 +786,7 @@ impl Bars {
         self,
         ask: &Ask,
         view: &GameObservation,
-        (sources, player, bugs, treasury): (
-            &creature_dialog::Sources<'_>,
-            u8,
-            Bugs,
-            Option<&[i32; 7]>,
-        ),
+        (sources, player, bugs, offers): (&creature_dialog::Sources<'_>, u8, Bugs, &[UpgradeOffer]),
         kit: &mut Kit<'_>,
         memory: &mut Memory,
     ) -> Result<Option<Child>, String> {
@@ -850,9 +844,8 @@ impl Bars {
                     Bar::Upper => TownArmy::Garrison {},
                     Bar::Lower => TownArmy::Visitor {},
                 };
-                let upgrade = treasury.filter(|_| modal).and_then(|treasury| {
-                    creature_dialog::upgrade(sources, view, (at, army), treasury)
-                });
+                let upgrade = (modal.then_some(offers))
+                    .and_then(|offers| creature_dialog::upgrade(view, (at, army), offers));
                 let offered = (dismiss, upgrade.as_ref().map(|u| u.enabled));
                 let open = creature_dialog::open(
                     sources,
@@ -2952,11 +2945,13 @@ impl<'f, 's> Hosted<'f, 's> {
             ask,
             Ask::View { .. } | Ask::Split { .. } | Ask::CreatureType { .. } | Ask::Held(_)
         ) {
-            // The creature dialog's Upgrade offered against the viewer's treasury (E24 M7 T6d4,
-            // design-m7 §7.54: the view's, wood to gold, as the kingdom bar reads it), a stack
-            // held by the right button with the town (no buttons).
-            let (treasury, _) = kingdom_bar(&view, self.s.rules());
-            let given = (&sources, fixed.colour, fixed.bugs, Some(&treasury));
+            // The creature dialog's Upgrade the engine's (E24 M7 R6, design-m7 §7.85: the town
+            // screen's answer's, asked at each load and after each command), a stack held by the
+            // right button with the town (no buttons).
+            let screens = &self.facts.screens;
+            let offers = (screens.iter().find(|&&(t, _)| t == bars.town))
+                .map_or(&[][..], |(_, screen)| &screen.upgrades);
+            let given = (&sources, fixed.colour, fixed.bugs, offers);
             match bars.child(&ask, &view, given, &mut self.kit, &mut self.memory) {
                 Ok(mut child) => {
                     // On another player's turn its Upgrade and Dismiss disabled (E24 M8 T5b2c3b,

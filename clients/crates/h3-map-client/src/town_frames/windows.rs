@@ -23,7 +23,9 @@ use h3_map_view::town::sequence::{
 };
 use h3_map_view::town::{guild, played, smith};
 use h3_protocol::map::game::command_to_engine;
-use h3_protocol::wire::game::{Answer as WireAnswer, GameCommand, HireAnswer, TownCommand};
+use h3_protocol::wire::game::{
+    Answer as WireAnswer, GameCommand, HireAnswer, TownCommand, UpgradeOffer,
+};
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::stats::{Memory, Steps};
@@ -395,6 +397,26 @@ impl Engine {
         };
         let after = hire.open.after(&sources, &view, refused.as_deref());
         Ok((refused, after == After::Closed))
+    }
+
+    /// The upgrades the engine offers of the bars' stacks of `town` (E24 M7 R6, design-m7 §7.85:
+    /// play's, the town screen's answer's), payable from the treasury the screen shows
+    /// (`treasury`: the kept one, whose amounts the harness wrote into the original, as the hall's
+    /// paid marks; with `--engine` the engine's own); none without one kept.
+    pub(super) fn upgrades(&self, town: u16, treasury: Option<&[i32; 7]>) -> Vec<UpgradeOffer> {
+        let Some(treasury) = treasury else {
+            return Vec::new();
+        };
+        let screens = self.screens();
+        let screen = screens.into_iter().find(|&(t, _)| t == town);
+        let mut offers = screen.map_or_else(Vec::new, |(_, screen)| screen.upgrades);
+        for offer in &mut offers {
+            offer.payable = offer.price.iter().all(|a| {
+                let held = treasury.get(usize::from(a.resource)).copied().unwrap_or(0);
+                i64::from(held) >= i64::from(a.amount)
+            });
+        }
+        offers
     }
 
     /// Red's treasury now (the engine's).

@@ -2,20 +2,24 @@
 //! §168.2, decision 327 (a); MCL-Q300, MCL-Q303): what the original's town screen draws beside
 //! the town's view, computed at each ask, never kept or told: the ship at the Shipyard (the
 //! original's `town_ship_update` 0x5BF210 at every `town_screen_load`) and the growth box's parts
-//! (`town_dwelling_growth` 0x5BFB60 at every `RefreshScreen`). A client asks at each load of its
+//! (`town_dwelling_growth` 0x5BFB60 at every `RefreshScreen`), since E24 M7 R6 the upgrades its
+//! creature dialogs offer (`creature_dialog` 0x4C6C50 with the town). A client asks at each load of its
 //! town screen and after each command it sends from it; nothing it shows changes between (other
 //! players act outside its turn).
+
+use alloc::vec::Vec;
 
 use h3_contracts::{PlayerId, TownId};
 use h3_towns::Counts;
 
 use super::command::access;
 use super::growth::inputs_of;
+use super::upgrade::{UpgradeOffer, offered};
 use crate::{GameRuleset, GameState};
 
 /// What a town's screen shows beside its view (TWN-VEW-008; E09 T90a, design §168.1, §168.2):
 /// the facts its owner (or an ally's visiting player) sees there and no view holds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TownScreenView {
     /// Whether the screen draws the ship (the original's building 20): a building of role
     /// `shipyard` standing and the town's spot taken (an empty boat on it, or any hero there,
@@ -33,6 +37,10 @@ pub struct TownScreenView {
     /// castle's) × `share_bp` ÷ 10 000, the Legion's `legion[level − 1]`, the dwellings'
     /// `dwellings[index]`, the Grail's the rest).
     pub inputs: GrowthInputs,
+    /// The upgrades of the bars' stacks the asking player may give (E24 M7 R6; TWN-UPG-001), as
+    /// `TownCommand::Upgrade` takes them in its turn: its own town's upper bar's and visitor's, at
+    /// an ally's its visitor's alone; each with its price and whether its treasury holds it.
+    pub upgrades: Vec<UpgradeOffer>,
 }
 
 /// A town's growth inputs as its screen lists them (TWN-GRO-001, TWN-VEW-008; E09 T90a): the
@@ -67,8 +75,9 @@ impl GrowthInputs {
 /// §168.2): `None` for a town the game does not have, and unless `player` owns the town or plays
 /// the ally's hero that is its visitor (the town screen's viewers, TWN-VEW-004's buildings rule:
 /// `command::access`). In its turn or not, as [`GameState::town_offer`]; a pure function of the
-/// state: nothing is drawn, kept or told.
-// rule: TWN-VEW-008, TWN-SHY-001, TWN-GRO-001
+/// state: nothing is drawn, kept or told. Every fact but the upgrades (E24 M7 R6) is the town's,
+/// the same for both viewers.
+// rule: TWN-VEW-008, TWN-SHY-001, TWN-GRO-001, TWN-UPG-001
 #[must_use]
 pub fn town_screen(
     state: &GameState,
@@ -92,5 +101,6 @@ pub fn town_screen(
         ship,
         growth,
         inputs,
+        upgrades: offered(state, rules, player, (town, record)),
     })
 }
