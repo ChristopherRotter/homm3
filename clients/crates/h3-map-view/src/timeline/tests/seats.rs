@@ -318,6 +318,7 @@ pub(super) fn seated_by(
                     replay: false,
                 }),
                 before: None,
+                days: None,
             }
         })
         .collect();
@@ -350,6 +351,7 @@ pub(super) fn seated_by(
                 ..Cover::default()
             }),
             before: None,
+            days: None,
         };
         start.turns.insert(0, opening);
     }
@@ -689,6 +691,7 @@ fn opening(mut start: Start, events: Events) -> Start {
             ..Cover::default()
         }),
         before: None,
+        days: None,
     };
     start.turns.insert(0, opening);
     if let Some(seat) = &mut start.seat {

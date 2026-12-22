@@ -1,0 +1,178 @@
+//! What a window's pass shows of the eliminations and of the game's end (E24 M8 T8b,
+//! `docs/epics/E24-design-m8.md` §8.50 steps b3 and b4, *provisional*): each fact the session tells
+//! ([`Session::told`]) laid out by `h3_map_view::ending` and told over the map
+//! (`Replay::say_box`), the last town's warning at an End Turn before the turn's change
+//! (`Replay::warn_turns`); once the session's view ends ([`Session::leaving`]) and everything told
+//! before has been shown, the end's own box, then the view left.
+
+use h3_map_view::ending::{Fact, Words};
+use h3_map_view::engine::Creatures;
+use h3_map_view::finds::Told;
+use h3_map_view::replay::Replay;
+use h3_map_view::timeline::{Start, Unplayable};
+use h3_protocol::wire::game::GameResult;
+
+use crate::paint::Painter;
+use crate::window::Session;
+
+/// Why a view ends by the game's word ([`Session::leaving`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Leaving {
+    /// The game is over: the end's box, then the view left.
+    Over(GameResult),
+    /// The viewer is out of a server's game that goes on: its box shown, the view left (MCL-Q151).
+    Eliminated,
+    /// The viewer is out of a hot seat's game: its map stays until its End Turn
+    /// (`ADV-QUIRK-62`), its timer stopped.
+    Out,
+}
+
+/// A view's end as its window's passes bring it about.
+#[derive(Debug, Default)]
+pub(crate) struct Ending {
+    /// The facts of an End Turn left to the next pass.
+    queue: Vec<Fact>,
+    /// The turn's timer held.
+    held: bool,
+    /// The end's box told, or none to tell.
+    told: bool,
+}
+
+/// What a pass did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Pass {
+    /// Nothing.
+    On,
+    /// Told the map something: the frames made ahead are made again.
+    Said,
+    /// The view ends once what was told before has been shown: asked again soon.
+    Ends,
+    /// The view is left.
+    Left(Leaving),
+}
+
+/// The view's parts a pass works on: its painter, its loop and its start (the headless check's).
+pub(crate) type View<'v, 'p> = (&'v mut Painter<'p>, &'v mut Replay, &'v mut Start);
+
+/// The words of `s`'s view given to `ask`: a player's name the painter's by its colour, a
+/// creature's number the game's rules'; none before its first view.
+fn words<T>(
+    s: &dyn Session,
+    painter: &Painter<'_>,
+    ask: impl FnOnce(&Words<'_>) -> T,
+) -> Option<T> {
+    let view = s.view()?;
+    let creatures = Creatures::new(s.rules());
+    let colour = |k: u8| view.players.get(usize::from(k)).map_or(k, |p| p.colour);
+    let words = Words {
+        texts: &painter.assets().tables.texts,
+        view: &view,
+        viewer: s.player(),
+        online: s.online(),
+        name: &|k| painter.named(colour(k)),
+        creature: &|handle| creatures.number(handle),
+    };
+    Some(ask(&words))
+}
+
+/// `told` laid out and told over the map at `t`, closing by itself after `ms`; kept for the
+/// headless check.
+fn say(
+    (painter, replay, start): (&mut Painter<'_>, &mut Replay, &mut Start),
+    t: u32,
+    told: &Told,
+    ms: Option<u32>,
+) -> Result<(), String> {
+    let dialog = painter.told_box(told)?;
+    let said = replay.say_box(t, dialog, ms);
+    start.host.get_or_insert_with(Default::default).boxes.push(said);
+    Ok(())
+}
+
+/// A pass over `s` at the map's `t` (after the change shown; the clock's own millisecond `now`):
+/// what the session told since laid over the map, the view's end brought on.
+///
+/// # Errors
+/// A box that does not lay out; the map cannot be played on.
+pub(crate) fn pass(
+    s: &mut dyn Session,
+    (painter, replay, start): View<'_, '_>,
+    (t, now): (u32, u32),
+    ending: &mut Ending,
+    lines: &mut Vec<String>,
+) -> Result<Pass, String> {
+    let mut facts = std::mem::take(&mut ending.queue);
+    facts.extend(s.told(false));
+    let mut did = Pass::On;
+    for fact in facts {
+        let Some(notice) = words(s, painter, |w| w.fact(fact)) else {
+            continue;
+        };
+        say((painter, replay, start), t, &notice.told, notice.ms)?;
+        lines.push(format!("{t} ms: told: {fact:?}"));
+        did = Pass::Said;
+    }
+    let Some(leaving) = s.leaving() else {
+        return Ok(did);
+    };
+    if !std::mem::replace(&mut ending.held, true)
+        && let Some(clock) = start.clock.as_mut()
+    {
+        replay.timer_hold(t);
+        clock.holds.push((t, None));
+        did = Pass::Said;
+    }
+    if leaving == Leaving::Out || did == Pass::Said {
+        return Ok(did);
+    }
+    let unplayable = |(t, why): (u32, Unplayable)| format!("at {t} ms: {why}");
+    if !replay.idle(now).map_err(unplayable)? {
+        return Ok(Pass::Ends);
+    }
+    if std::mem::replace(&mut ending.told, true) {
+        return Ok(Pass::Left(leaving));
+    }
+    if let Leaving::Over(result) = leaving {
+        let end = words(s, painter, |w| w.end(result));
+        let (told, won) = end.unwrap_or_default();
+        let how = if won { "won" } else { "lost" };
+        lines.push(format!("{t} ms: the game is over, {how}: {:?}", result.why));
+        if let Some(told) = told {
+            say((painter, replay, start), t, &told, None)?;
+            return Ok(Pass::Said);
+        }
+    }
+    Ok(Pass::Left(leaving))
+}
+
+/// The End Turn asked at `t` played by `s`: the last town's warning found as the turn ended laid
+/// before the turn's change (`scenario_condition_met` from `next_player_turn`), the rest of what
+/// was told left to the next pass. Whether there was one.
+///
+/// # Errors
+/// The box does not lay out.
+pub(crate) fn warned(
+    s: &mut dyn Session,
+    (painter, replay, start): View<'_, '_>,
+    t: u32,
+    ending: &mut Ending,
+    lines: &mut Vec<String>,
+) -> Result<bool, String> {
+    let mut warned = false;
+    for fact in s.told(true) {
+        if fact != (Fact::TownLost { ended: true }) {
+            ending.queue.push(fact);
+            continue;
+        }
+        let Some(notice) = words(s, painter, |w| w.fact(fact)) else {
+            continue;
+        };
+        let dialog = painter.told_box(&notice.told)?;
+        replay.warn_turns(t, &dialog);
+        let host = start.host.get_or_insert_with(Default::default);
+        host.warnings.push((t, dialog));
+        lines.push(format!("{t} ms: told before the turn's change: {fact:?}"));
+        warned = true;
+    }
+    Ok(warned)
+}

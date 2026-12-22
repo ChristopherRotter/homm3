@@ -106,6 +106,7 @@ fn next(turn: Turn) -> NextTurn {
         open: false,
         cover: None,
         before: None,
+        days: None,
     }
 }
 

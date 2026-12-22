@@ -1344,6 +1344,22 @@ impl<H: Host> Seats<H> {
             .collect()
     }
 
+    /// The events `player` was told in its messages numbered past `after`, up to `upto`, in order
+    /// (E24 M8 T8b: what its view tells of the eliminations since it last looked).
+    #[must_use]
+    pub fn events_since(&self, player: PlayerId, after: u32, upto: u32) -> Vec<GameEvent> {
+        let told = self.told.get(player.index()).map_or(&[][..], Vec::as_slice);
+        let new = |m: &&ServerMessage| number(m).is_some_and(|n| n > after && n <= upto);
+        told.iter()
+            .filter(new)
+            .filter_map(|m| match m {
+                ServerMessage::GameEvents { events, .. } => Some(events.iter().cloned()),
+                _ => None,
+            })
+            .flatten()
+            .collect()
+    }
+
     /// `player`'s record so far (E24 M8 T1b: its header and its frames as delivered, as
     /// `GameSession::record` writes it: the header line, then one line per message), none for a
     /// player outside the game.
@@ -3159,6 +3175,7 @@ pub(crate) mod tests {
         assert_eq!(view(if red_won { blue } else { red }).score, None);
         let over = crate::play::Over {
             result,
+            won: true,
             day: view(red).day,
             score,
         };

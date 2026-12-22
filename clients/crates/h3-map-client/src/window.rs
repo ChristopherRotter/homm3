@@ -46,11 +46,13 @@ use std::sync::Arc;
 use h3_battle_client::audio::HostSound;
 use h3_battle_client::battle::Remote as _;
 use h3_battle_client::game_seat::GameSeat;
+use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
 use h3_map::model::Pos;
 use h3_map_view::asks::Ask;
 use h3_map_view::clock::{self, ChatLine, Said};
 use h3_map_view::damage::{Held, tidy};
+use h3_map_view::ending;
 use h3_map_view::engine::{Creatures, GameRecord, Leveled, Live, REVISIT};
 use h3_map_view::finds::HeroShown;
 use h3_map_view::keys::{Command, Context, Keys, Playback, refuse_shift};
@@ -85,6 +87,7 @@ use crate::cast_play;
 use crate::dialogs::{self, Closed, Dialog, Graphics, Settings};
 use crate::files;
 use crate::hero_play;
+use crate::leaving::{self, Leaving};
 use crate::market_play;
 use crate::meeting_play;
 use crate::paint::{self, Assets, Painter, Setup, Widened};
@@ -796,6 +799,22 @@ pub(crate) trait Session {
     fn settings(&self) -> Option<Settings> {
         None
     }
+    /// The viewer, by its place among the map's players (E24 M8 T8b).
+    fn player(&self) -> PlayerId {
+        PlayerId::new(0)
+    }
+    /// What the viewer is told of the players' eliminations since the last call (E24 M8 T8b,
+    /// design-m8 §8.50: `h3_map_view::ending`), `ended` as its End Turn was just played; what is
+    /// told of another player's turn once its walks were given ([`Session::waited`]). Nothing by
+    /// default.
+    fn told(&mut self, _ended: bool) -> Vec<ending::Fact> {
+        Vec::new()
+    }
+    /// Why the view ends by the game's word (E24 M8 T8b), once all that was told before was given
+    /// to it: its commands are refused from then. Never by default.
+    fn leaving(&self) -> Option<Leaving> {
+        None
+    }
 }
 
 /// What a view's End Turn did ([`Session::end_turn`]; E24 M5 T3b).
@@ -814,6 +833,9 @@ pub(crate) enum Ended {
     /// Another player's turn runs on a server and the host told more of it since the last ask
     /// (E24 M8 T5b1, [`Session::waited`]): the turns told since grafted on, the view waits on.
     Grew,
+    /// The game is over, or the viewer out of it, at the End Turn (E24 M8 T8b): the view goes on to
+    /// its end ([`Session::leaving`]).
+    Over,
 }
 
 /// A message a server's session keeps while a screen, a box or a hosted dialog runs on another
@@ -2261,6 +2283,8 @@ pub(crate) fn window(
         lines.push("0 ms: another player's turn runs: the view waits".into());
     }
     let mut ended_turn: Option<Ended> = None;
+    // The view's end by the game's word (E24 M8 T8b, `crate::leaving`).
+    let mut ending = leaving::Ending::default();
     // Another player's turns grafted on that the record no longer lists (E24 M8 T5b1: closed with
     // no walk the viewer saw): the view's turns past the record's.
     let mut vanished = 0_usize;
@@ -2378,6 +2402,31 @@ pub(crate) fn window(
                 replay.level_out(t, (hero, level), offer);
                 replay.add_level(&asked, &next, status);
                 renew = true;
+            }
+        }
+        // What the player is told of the eliminations and of the end (E24 M8 T8b, design-m8
+        // §8.50): each a box over the map; the view left once the game is over, or the viewer out
+        // of a server's, and all of it was shown.
+        if let Some(s) = session.as_deref_mut() {
+            let ms = clock.ms(now);
+            let t = ms.max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            let view = (&mut painter, &mut replay, &mut start);
+            match leaving::pass(s, view, (t, ms), &mut ending, &mut lines)? {
+                leaving::Pass::On => {}
+                leaving::Pass::Said => renew = true,
+                leaving::Pass::Ends => polls = true,
+                leaving::Pass::Left(why) => {
+                    s.keep_chat(replay.chat(), ms, host_ms(win));
+                    match why {
+                        Leaving::Eliminated => {
+                            let day = s.view().map_or(0, |v| v.day);
+                            end = End::Eliminated { day };
+                        }
+                        _ => s.leave(facings(&replay, &ids)),
+                    }
+                    lines.push(format!("{ms} ms: the view left: {why:?}"));
+                    break 'run;
+                }
             }
         }
         // The map's clock held at a change's millisecond while its held draws show.
@@ -2780,7 +2829,12 @@ pub(crate) fn window(
             && !waits
         {
             let ended = s.end_turn(host_ms(win))?;
-            if ended == Ended::Waits {
+            let view = (&mut painter, &mut replay, &mut start);
+            let warned = leaving::warned(s, view, t, &mut ending, &mut lines)?;
+            renew |= warned;
+            if warned && ended == Ended::Left {
+                // Asked again at the warning's close (E24 M8 T8b).
+            } else if ended == Ended::Waits {
                 lines.push(format!(
                     "{t} ms: End Turn, another player's turn runs: the view waits"
                 ));
@@ -2798,6 +2852,7 @@ pub(crate) fn window(
         let last_kept = start.host.as_ref().and_then(|h| h.kept.last().copied());
         if waits
             && ended_turn.is_none()
+            && !replay.box_told()
             && shown.as_ref().is_some_and(|f| {
                 f.change.drawn.message.is_some() && last_kept.is_none_or(|k| k <= f.change.t)
             })
@@ -2845,14 +2900,20 @@ pub(crate) fn window(
                 renew = true;
                 continue;
             }
+            // Over (E24 M8 T8b): the End Turn asked no more, the view goes on to its end.
+            if ended == Ended::Over {
+                lines.push(format!("{t} ms: End Turn, the game is over for the viewer"));
+                hosted(&mut start).ends.push(t);
+                replay.refuse_turns(t);
+                renew = true;
+                continue;
+            }
             if ended == Ended::Left {
                 // The chat as the view leaves it (E24 M5 T5 part five, MCL-Q70).
                 s.keep_chat(replay.chat(), clock.ms(win.ticks_ns()), host_ms(win));
                 s.leave(facings(&replay, &ids));
                 let why = if expired {
                     "its time ran out"
-                } else if waits {
-                    "the game ended"
                 } else {
                     "the turn passed on"
                 };

@@ -621,6 +621,9 @@ pub fn for_live<'a>(
     // Its turns' starts' boxes (E24 M7 T6c4, design-m7 §7.49), and the game's first day's (T8b).
     (painter.played_starts(&mut start.turns, &played.fired))
         .map_err(|e| format!("{}: {e}", played.label))?;
+    // The days left to take a town at each (E24 M8 T8b).
+    (painter.played_days(&mut start.turns, &played.left))
+        .map_err(|e| format!("{}: {e}", played.label))?;
     (painter.opening_starts(&mut start, &played.opening))
         .map_err(|e| format!("{}: {e}", played.label))?;
     let heroes = turn::record_heroes(&played.shown, &painter.live.heroes);
@@ -690,6 +693,7 @@ pub fn live_turns(
     let (_, mut turns) = painter.boxes(&[], Some(&played), Some(heroes))?;
     // Its turns' starts' boxes (E24 M7 T6c4, design-m7 §7.49).
     painter.played_starts(&mut turns, &played.fired)?;
+    painter.played_days(&mut turns, &played.left)?;
     if online {
         Painter::live_defends(&mut turns, &played)?;
     }
@@ -1636,6 +1640,9 @@ pub struct Painter<'a> {
     /// The live part's own heroes at 0: those after them a reveal brought into sight (E24 M5
     /// T12a, `Draw::seen`).
     own_heroes: usize,
+    /// A hot seat's humans' typed names by their colours (E24 M8 T8b, [`Painter::play_seat`]): a
+    /// box's names, else the colour's own.
+    names: BTreeMap<u8, String>,
     /// The live part's moment at 0: the draws' steps count from it.
     base: Moment,
     shapes: Shapes,
@@ -1840,6 +1847,7 @@ impl<'a> Painter<'a> {
             assets,
             art,
             own_heroes,
+            names: BTreeMap::new(),
             live: start,
             base,
             shapes,
@@ -2194,6 +2202,7 @@ impl<'a> Painter<'a> {
                     open: other.is_some_and(|o| o.open),
                     cover: None,
                     before,
+                    days: None,
                 })
             })
             .collect::<Result<Vec<_>, String>>()?;
@@ -2525,6 +2534,7 @@ impl<'a> Painter<'a> {
                 ..cover
             }),
             before: None,
+            days: None,
         }
     }
 
@@ -2559,6 +2569,16 @@ impl<'a> Painter<'a> {
                 Ok((*colour, self.hand_box(*colour, &name)?))
             })
             .collect::<Result<Vec<_>, String>>()?;
+        // The names the later boxes tell (E24 M8 T8b), the days left's laid out already too.
+        let typed = seated.names.iter();
+        self.names = typed
+            .filter_map(|(colour, name)| Some((*colour, name.clone()?)))
+            .collect();
+        for next in &mut start.turns {
+            if let Some((days, _)) = next.days {
+                next.days = Some((days, self.days_box(days)?));
+            }
+        }
         start.seat = Some(HandOver {
             boxes,
             sample: None,
@@ -2823,6 +2843,52 @@ impl<'a> Painter<'a> {
             next.before.get_or_insert_with(Before::default).events = events;
         }
         Ok(())
+    }
+
+    /// The days left to take a town the viewer is told at its turns' starts (E24 M8 T8b, design-m8
+    /// §8.50: the record's `DaysLeft`, ArrayTxt 128 and 129; `left` by the turns' places), each a
+    /// box its turn's start opens ([`NextTurn::days`]).
+    ///
+    /// # Errors
+    /// The boxes' fonts are not decoded.
+    pub fn played_days(
+        &mut self,
+        turns: &mut [NextTurn],
+        left: &[(usize, u8)],
+    ) -> Result<(), String> {
+        for &(place, days) in left {
+            if let Some(next) = turns.get_mut(place) {
+                next.days = Some((days, self.days_box(days)?));
+            }
+        }
+        Ok(())
+    }
+
+    /// The box of `days` left to take a town, the viewer named as the machine knows it.
+    fn days_box(&mut self, days: u8) -> Result<Arc<MessageBox>, String> {
+        let texts = &self.assets.tables.texts;
+        let (viewer, days) = (self.live.viewer, i32::from(days));
+        let told = match self.names.get(&viewer) {
+            Some(name) => finds::days_named(texts, (viewer, name), days),
+            None => finds::days_left(texts, viewer, days, self.assets.bugs == Bugs::Original),
+        };
+        self.told(&told)
+    }
+
+    /// The box `told` in an OK box framed in the viewer's colours (E24 M8 T8b: an elimination's,
+    /// the end's), as a find's.
+    ///
+    /// # Errors
+    /// The box's fonts are not decoded, or a picture does not read.
+    pub(crate) fn told_box(&mut self, told: &Told) -> Result<Arc<MessageBox>, String> {
+        self.told(told)
+    }
+
+    /// The name of the player of the colour `colour` in a box (E24 M8 T8b): a hot seat's typed
+    /// one, else the colour's own.
+    pub(crate) fn named(&self, colour: u8) -> String {
+        let own = self.names.get(&colour).map(String::as_str);
+        turn::seat_name(&self.assets.tables.texts, colour, own)
     }
 
     /// The game's first day's boxes in play (E24 M7 T8b, `MCL-STUB-8` lifted; design-m7 §7.49):
@@ -5249,6 +5315,7 @@ mod tests {
             open: false,
             cover: None,
             before: None,
+            days: None,
         }
     }
 

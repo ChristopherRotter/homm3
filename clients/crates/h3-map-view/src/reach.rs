@@ -242,6 +242,12 @@ pub struct Hosted {
     /// The answers to them the host played (E24 M8 T6c: [`crate::timeline::Loop::add_hidden_answer`]),
     /// each by its battle and the question's place among its battle's.
     pub hidden_answers: Vec<(u32, usize)>,
+    /// The boxes the host told over the map, in order (E24 M8 T8b, design-m8 §8.50:
+    /// [`crate::timeline::Loop::say_box`]).
+    pub boxes: Vec<timeline::HostBox>,
+    /// The last town's warnings of the viewer's End Turns, each by the millisecond the turn's
+    /// change asked the host at (E24 M8 T8b: [`crate::timeline::Loop::warn_turns`]).
+    pub warnings: Vec<(u32, Arc<MessageBox>)>,
 }
 
 /// A hosted dialog's close as the host tells it (E27 M5 T2b1, CLT-Q182 (b); since E27 M5 T7,

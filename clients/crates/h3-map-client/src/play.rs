@@ -85,6 +85,7 @@ use crate::window::{self, Ended, Host, KeptMessage, Refusal, Source};
 use h3_map_view::clock::{ChatLine, Line, Said};
 use h3_map_view::timeline::Typed;
 
+mod leave;
 mod link;
 use link::Refused;
 
@@ -162,8 +163,16 @@ pub enum End {
     Quit,
     /// The game over (E27 M5 T1a, decision 80; GAM-END-007): its result as the engine told every
     /// player, the day and the screen's score ([`Over`]). The boxes at a scenario's end are the
-    /// map client's (not built yet), the screens after it the host's.
+    /// map client's (since E24 M8 T8b, `crate::leaving`), the screens after it the host's.
     Over(Over),
+    /// The seat's player out of a server's game that goes on (E24 M8 T8b, MCL-Q151 (a),
+    /// *provisional*: the original's machine closes its network then): told so on `day`, the view
+    /// left. The host's lost screen follows, its seat's connection closed
+    /// ([`crate::leaving::closing`]).
+    Eliminated {
+        /// The day.
+        day: u32,
+    },
 }
 
 /// The game over as play ends with it (E27 M5 T1a; the day and the score since E27 M5 T6b,
@@ -172,6 +181,9 @@ pub enum End {
 pub struct Over {
     /// The result as the engine told every player.
     pub result: GameResult,
+    /// Whether the window's players won (E24 M8 T8b): a human of the window is of the winning team
+    /// (a server's seat's own player, a hot seat's any).
+    pub won: bool,
     /// The day it ended on (`GameObservation::day`, public).
     pub day: u32,
     /// The screen's player's colour and score (GAM-SCO-001, -002; E10 T10c): the last view's
@@ -341,6 +353,10 @@ fn played(
     if humans.len() > 1 {
         kept.hold(started / 1_000_000);
     }
+    // What a loaded game's players were told before (E24 M8 T8b).
+    for seat in hot.seats().iter().filter(|s| s.human) {
+        (kept.standing).begin(seat.player, seat.told(), seat.view.as_ref());
+    }
     let mut views = 0_usize;
     loop {
         let Some(player) = hot.turn() else {
@@ -444,12 +460,23 @@ pub(crate) fn without_turn<H: GameHost>(hot: &Seats<H>, last: Option<PlayerId>) 
     let mut views: Vec<_> = views.collect();
     views.sort_by_key(|&(later, colour, _)| (later, colour));
     let day = views.first().map_or(0, |(_, _, v)| v.day);
+    // A human here of the winning team (E24 M8 T8b).
+    let humans = hot.seats().iter().filter(|s| s.human);
+    let won = humans.filter_map(|s| Some((s.player, s.view.as_ref()?))).any(|(p, v)| {
+        let team = v.players.get(p.index()).map(|p| p.team);
+        team.is_some() && result.winner == team
+    });
     let score = views
         .iter()
         .find_map(|&(_, colour, v)| v.score.map(|s| (colour, s)));
     (
         format!("the game is over ({result:?}): play ends"),
-        End::Over(Over { result, day, score }),
+        End::Over(Over {
+            result,
+            won,
+            day,
+            score,
+        }),
     )
 }
 
@@ -727,6 +754,13 @@ struct Kept {
     notes: Vec<String>,
     /// What the player is to be told of the connection, in the chat or a battle's log.
     link: Vec<h3_map_view::clock::Linked>,
+    /// What this machine's players were told of the eliminations, and what an End Turn left to tell
+    /// the next view (E24 M8 T8b, `play/leave.rs`).
+    standing: h3_map_view::ending::Standing,
+    facts: Vec<h3_map_view::ending::Fact>,
+    /// Which players were human as the chat last looked (E24 M8 T8b: a player handed over since
+    /// left the game); none before it looked.
+    human: Option<Vec<bool>>,
     /// The number of the first message of the seat's record as the view last saw it (none within:
     /// no message yet): another one, the record begun anew.
     begun: Option<Option<u32>>,
@@ -805,7 +839,12 @@ where
         // where it was left). Else the viewer's next turn is its next day in this view. One the
         // game rejects (E24 M5 T8, F3, R3-1: a decision of the viewer's open) changes nothing.
         self.elapse(self.kept.clock(now))?;
-        if let Some(why) = self.held_refusal() {
+        // Over, or the viewer out of a server's game (E24 M8 T8b): the view goes on to its end. Out
+        // of a hot seat's it leaves the map by its End Turn (`ADV-QUIRK-62`).
+        if self.hot.result().is_some() || (self.out() && self.hot.online()) {
+            return Ok(Ended::Over);
+        }
+        if let Some(why) = self.held_refusal().filter(|_| !self.out()) {
             return Ok(Ended::Refused(why));
         }
         if self.shows() {
@@ -815,8 +854,11 @@ where
             self.shown = self.turns();
         }
         if !self.runs(now) {
+            if self.hot.result().is_some() {
+                return Ok(Ended::Over);
+            }
             // A server's game (E24 M8 T5a): the view waits through the other players' turns.
-            if self.hot.online() && self.hot.result().is_none() {
+            if self.hot.online() {
                 self.waits = true;
                 self.told = self.told_now();
                 self.humans = humans(self.hot, self.player);
@@ -880,8 +922,10 @@ where
             self.read = true;
             self.elapse(at)?;
         }
-        // Waiting through the others' turns (E24 M8 T5a) the view's turn passed by design.
-        Ok(self.waits || self.runs(now))
+        // Waiting through the others' turns (E24 M8 T5a) the view's turn passed by design; at the
+        // game's end, or the viewer's, it goes on to its own (E24 M8 T8b).
+        let runs = self.runs(now);
+        Ok(self.waits || runs || self.ends())
     }
 
     fn waited(&mut self, now: u64) -> Result<Ended, String> {
@@ -900,10 +944,7 @@ where
             self.shown = self.turns();
             return Ok(Ended::Again);
         }
-        if self.hot.result().is_some() {
-            self.waits = false;
-            return Ok(Ended::Left);
-        }
+        // The game over (E24 M8 T8b): the view waits on to its end ([`Self::leaving`]).
         Ok(if grew { Ended::Grew } else { Ended::Waits })
     }
 
@@ -1053,6 +1094,7 @@ where
 
     fn heard(&mut self) -> Vec<Said> {
         self.linked();
+        self.leavings();
         let (lines, pings) = self.hot.heard();
         let mut said: Vec<Said> = lines
             .into_iter()
@@ -1114,6 +1156,7 @@ where
 
     fn link_said(&mut self) -> Vec<h3_map_view::clock::Linked> {
         self.linked();
+        self.leavings();
         std::mem::take(&mut self.kept.link)
     }
 
@@ -1416,7 +1459,8 @@ where
         // Over the wire its `GameTurn` comes after the battle's last events (E24 M8 T6a): the
         // turn runs on once it came; a waiting defender's level-up's too (E24 M8 T6b1).
         self.hot.await_turn(self.player)?;
-        Ok(self.runs(now))
+        let runs = self.runs(now);
+        Ok(runs || self.ends())
     }
 
     fn dialogs(&self) -> bool {
@@ -1489,6 +1533,18 @@ where
 
     fn settings(&self) -> Option<Settings> {
         self.kept.settings
+    }
+
+    fn player(&self) -> PlayerId {
+        self.player
+    }
+
+    fn told(&mut self, ended: bool) -> Vec<h3_map_view::ending::Fact> {
+        self.told_facts(ended)
+    }
+
+    fn leaving(&self) -> Option<crate::leaving::Leaving> {
+        self.leaves()
     }
 }
 
@@ -1740,6 +1796,10 @@ where
     /// expected); since E24 M8 T6b3 while a server's game waits for another player's level-up
     /// (the commands held: none sent, the wait's box modal); none else.
     fn held_refusal(&self) -> Option<String> {
+        // Since E24 M8 T8b once the game is over or the viewer out of it.
+        if let Some(why) = self.ended_refusal() {
+            return Some(why);
+        }
         // Since E24 M8 T8a while the connection is lost: no command goes until the seat is back.
         if self.hot.down() {
             return Some(link::AWAY.to_owned());
@@ -2258,6 +2318,8 @@ pub(crate) fn online_viewed(
         clocked: (clocked, window.ticks_ns() / 1_000_000),
         ..Kept::default()
     };
+    // What was told before the view is its past (E24 M8 T8b).
+    (kept.standing).begin(player, told, online.seat(player).and_then(|s| s.view.as_ref()));
     // The machine's Quick Combat for the seat's player at its view's first snapshot (E24 M8 T6c,
     // design-m8 §8.39: `game_main` 0x4EFE03 sends it at a network game's start), where it differs.
     if let Some(settings) = kept.settings {

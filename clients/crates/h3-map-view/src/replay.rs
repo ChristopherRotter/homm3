@@ -39,8 +39,8 @@ use crate::reach::{
 };
 use crate::sound::Cue;
 use crate::timeline::{
-    Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, LevelBox, Loop,
-    Move, NextTurn, Rules, Start, Typed, Unplayable,
+    Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
+    HostClose, LevelBox, Loop, Move, NextTurn, Rules, Start, Typed, Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -387,6 +387,60 @@ impl Replay {
     pub fn refuse_turns(&mut self, t: u32) {
         self.each(|l| l.refuse_turns(t));
         self.again_from(t.max(1));
+    }
+
+    /// The box `dialog` told by the host at `t` (E24 M8 T8b, [`Loop::say_box`]), after the turns
+    /// told so far, closing by itself after `ms`: known to the loop from 0 on, it runs again from
+    /// the latest change kept before `t`. The box as told, for the headless check.
+    pub fn say_box(&mut self, t: u32, dialog: Arc<MessageBox>, ms: Option<u32>) -> HostBox {
+        let said = HostBox {
+            at: t,
+            after: self.l.told_turns(),
+            dialog,
+            ms,
+        };
+        self.each(|l| l.say_box(said.clone()));
+        self.again_from(t.max(1));
+        said
+    }
+
+    /// The last town's warning `dialog` of the End Turn whose change asked the host at `t` (E24 M8
+    /// T8b, [`Loop::warn_turns`]), the loop run again from before it.
+    pub fn warn_turns(&mut self, t: u32, dialog: &Arc<MessageBox>) {
+        self.each(|l| l.warn_turns(t, Arc::clone(dialog)));
+        self.again_from(t.max(1));
+    }
+
+    /// Whether a box of the host's is open as far as the loop ran.
+    #[must_use]
+    pub fn box_told(&self) -> bool {
+        self.l.box_told()
+    }
+
+    /// The close of the host's box `k` at or before `t`: its millisecond and its button.
+    #[must_use]
+    pub fn box_closed(&self, k: usize, t: u32) -> Option<(u32, u16)> {
+        let closed = self.l.boxes_closed().iter();
+        let own = closed.filter(|&&(of, at, _): &&HostClose| of == k && at <= t);
+        own.map(|&(_, at, id)| (at, id)).next()
+    }
+
+    /// Whether the map stands idle at `t` with everything the host told shown (E24 M8 T8b,
+    /// [`Loop::idle`]), as of the latest change at or before `t`.
+    ///
+    /// # Errors
+    /// As [`Replay::at`].
+    pub fn idle(&mut self, t: u32) -> Result<bool, (u32, Unplayable)> {
+        self.run_to(t)?;
+        let mut found = &self.now;
+        let mut earlier = self.kept.iter().rev();
+        while found.0.t > t {
+            match earlier.next() {
+                Some(change) => found = change,
+                None => break,
+            }
+        }
+        Ok(found.1.idle(t))
     }
 
     /// The millisecond the System Options button asked the host for its dialog as far as the loop
