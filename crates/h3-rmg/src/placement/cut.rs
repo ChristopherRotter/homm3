@@ -11,7 +11,8 @@
 //! The bounds (S the side in units, under 2^15.2): a centre stands on the map and a site less than
 //! S off it (step 2's points), so a difference is under 2 S = 2^16.2, a squared distance or a cross
 //! product under 2^33.4, an exact corner's numerators under 2^50.6. Only the test of a corner
-//! (2^67) needs `i128`. A rounded corner lies on the map: under S from the centre.
+//! (2^67) needs `i128`. A finished cell's corners lie on the map, under S from the centre; until its
+//! edges are cut one may lie far off ([`FAR`]).
 
 use alloc::vec::Vec;
 
@@ -23,6 +24,8 @@ use crate::settings::Water;
 pub const ONE: i64 = 1 << 20;
 /// A cell of the map in the unit of [`Shape::area`]: areas are kept doubled.
 pub const AREA_CELL: i64 = 2 * square(1);
+/// Further off a centre than any point of the map, in units.
+const FAR: i64 = 1 << 17;
 /// The least side, in cells, taken for a common border: step 2's lines are jagged (the lab's
 /// tuning).
 const BORDER: i64 = 6;
@@ -344,12 +347,17 @@ impl Cutter {
         true
     }
 
-    /// Rounds the corners not rounded yet; the greatest distance squared of all.
+    /// Rounds the corners not rounded yet; the greatest distance squared of all. Until the map's
+    /// edges are tried, two sides almost opposite each other may meet anywhere up to 2^50 units
+    /// off: such a corner is kept [`FAR`] along each axis, still beyond the same edges.
     fn round_corners(&mut self) -> i64 {
         let mut reach = 0;
         for side in &mut self.polygon {
             if !side.rounded {
-                let nearest = |v: i64| (v + side.over).div_euclid(2 * side.over) as i32;
+                let nearest = |v: i64| {
+                    let whole = (v + side.over).div_euclid(2 * side.over);
+                    whole.clamp(-FAR, FAR) as i32
+                };
                 side.near = [nearest(side.corner[0]), nearest(side.corner[1])];
                 side.rounded = true;
             }
