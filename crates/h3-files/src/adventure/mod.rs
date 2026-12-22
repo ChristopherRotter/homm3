@@ -86,8 +86,9 @@
 //!                                     #   …`: the system's for a player (format 14);
 //!     "system for 1 hand-over",       #   `hand-over`: its colour to the computer (format 33)
 //!     "system for 1 take-over",       #   `take-over`: a computer's colour made human (38)
-//!     "0 army split 1:0 1:3 5",       #   `<player> army …` (`m12:0`: a map garrison's slot,
-//!     "0 army move 1:2 m12:4",        #   format 13), `formation …`, `tactics …`,
+//!     "0 army split 1:0 1:3 5",       #   `<player> army …` (`m:4`: a slot of the open
+//!     "0 army move 1:2 m:4",          #   exchange's map garrison, format 43),
+//!     "0 formation 1 tight",          #   `formation …`, `tactics …`,
 //!     "0 artifact 1:b0 1:w2",         #   `artifact …`, `assemble …`, `disassemble …`,
 //!     "0 dismiss 1",                  #   `dismiss <hero>` (format 18): a management command
 //!     "0 build-boat 41 9,16,1",       #   `<player> build-boat <type> <x>,<y>,<level>`

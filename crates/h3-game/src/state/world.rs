@@ -44,7 +44,7 @@
 //!   player's none; no rest (never seen).
 //! - **The calendar:** the scenario's conditions; of the timed events those that fire for the
 //!   viewer today (its observation's), of what the build's turn start told the viewer's
-//!   projection, its adventure events left out (E09 T92a: they name objects by this game's index);
+//!   projection, its adventure events left out (E09 T92a: nothing reads them in a world);
 //!   whether a town has events, the world's towns' (`h3_towns`' world keeps none).
 //! - **The streams:** the master seed `seed`, every stream from it (the game's, the towns', the
 //!   taverns', each player's), as a new game's.
@@ -56,12 +56,11 @@
 //!   finder (GAM-SCO-001, a human's find, told to its team) the viewer alone, else none.
 //!
 //! **Property 1's gaps** (each stated by the tests): another player's town's garrison-hero mark at
-//! the popup's top level (T6e3: no hero id to keep it with); an open garrison exchange's view
-//! names its garrison by object index, which the world numbers anew; another player's hero's facts
-//! at its quick view's top level (E12 T32, ADV-INF-007: its primary skills, spell points, morale
-//! and luck derive from details the world guesses); another player's hero disguised to the viewer
-//! (E12 T33, ADV-INF-008): its quick view's stacks and army by slot, since the world keeps no
-//! other player's day spells (its Disguise among them) and so shows the world's army as it is.
+//! the popup's top level (T6e3: no hero id to keep it with); another player's hero's facts at its
+//! quick view's top level (E12 T32, ADV-INF-007: its primary skills, spell points, morale and luck
+//! derive from details the world guesses); another player's hero disguised to the viewer (E12 T33,
+//! ADV-INF-008): its quick view's stacks and army by slot, since the world keeps no other player's
+//! day spells (its Disguise among them) and so shows the world's army as it is.
 
 use alloc::collections::BTreeMap;
 use alloc::sync::Arc;
@@ -380,7 +379,7 @@ impl Calendar {
                 .map_while(|town| towns.town_static(town))
                 .any(|kept| !kept.events.is_empty()),
             // E09 T92a: the viewer's projection of what the build's turn start told, its
-            // adventure events left out (they name objects by this game's index).
+            // adventure events left out (nothing reads them in a world).
             start_events: (self.start_events.iter())
                 .filter_map(|event| project(event, Viewer::Player(viewer)))
                 .filter(|event| !matches!(event, GameEvent::Adventure(_)))

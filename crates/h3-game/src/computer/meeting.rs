@@ -190,9 +190,9 @@ impl Meeting {
     }
 
     /// The meeting as the encoding writes it: the visitor (u16), what it met (u8: 0 a hero and
-    /// its id u16, 1 a garrison), then the stage (u8, the variants' order from
-    /// 0) and its fields: an exchange's taker (u16) and `Exchange::encode`, a formation
-    /// (`Formation::encode`), the other hero (u16).
+    /// its id u16, 1 a garrison), then the stage (u8, the variants' order from 0) and its fields:
+    /// an exchange's taker (u16) and `Exchange::encode`, a formation (`Formation::encode`), the
+    /// other hero (u16).
     pub(super) fn encode(&self, out: &mut Vec<u8>) {
         out.extend_from_slice(&self.visitor.raw().to_le_bytes());
         match self.met {

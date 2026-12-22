@@ -357,7 +357,7 @@ pub(crate) enum Together {
     Exchange {
         /// The visiting hero.
         hero: HeroId,
-        /// The map garrison's object index ([`Self::garrison`]).
+        /// The map garrison's object index, handed to the adventure by [`GameState::beside`].
         garrison: u32,
     },
 }
