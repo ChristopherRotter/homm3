@@ -45,6 +45,8 @@ use crate::town_play::{Chain, Facts, Fixed, Halls, Hosted, Sources, opened_town}
 use crate::town_screen::Kit;
 use crate::window::{self, Ended, KeptMessage, Session, SideClock};
 
+mod gate;
+
 /// `castle-smith` (E24 M7 T6a2): Ashford's Blacksmith with a visitor wearing no war machine.
 const CASTLE_SMITH: &str = include_str!("../../../../../map/town/situations/castle-smith.toml");
 /// `castle-book` (E24 M7 T5b): Ashford's Mage Guild with a visitor without a spell book.

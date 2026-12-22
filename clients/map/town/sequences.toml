@@ -1344,3 +1344,61 @@ inputs = [
     { at = 600, pointer = [522, 430] },
     { at = 800, click = [544, 491] },
 ]
+
+# E24 M7 T6e4 (design-m7 §7.78, §7.79): the Inferno's Castle Gate (22) over the town screen: the
+# town list dialog (247, 65), the jump to the town chosen (its load as a switch's, `every` over
+# its fades), the arriving visitor's box; the town list's frame stays on the town left (MCL-Q320).
+[[sequence]]
+id = "gate-jump"
+situation = "inferno-gates"
+town = [8, 8]
+ms = 3500
+music = true
+every = [[900, 1200], [1850, 2150], [2550, 2850], [3000, 3300]]
+why = "The Castle Gate with Red's hero in the town: the list of two towns, the OK disabled, the second row then the first selected, the OK: the second town loaded with the hero its visitor, the Order of Fire's box; the gate again from there, the second row and Enter; the slot of the town first left (nothing: the list's place is still its), Down from that place, Exit with no visitor in the town shown."
+inputs = [
+    { at = 400, click = [258, 215] },
+    { at = 500, pointer = [294, 482] },
+    { at = 600, click = [392, 255] },
+    { at = 700, click = [392, 230] },
+    { at = 900, click = [294, 482] },
+    { at = 1400, keydown = "Return" },
+    { at = 1450, keyup = "Return" },
+    { at = 1600, click = [258, 215] },
+    { at = 1700, click = [392, 255] },
+    { at = 1800, keydown = "Return" },
+    { at = 1850, keyup = "Return" },
+    { at = 2300, click = [768, 446] },
+    { at = 2500, keydown = "Down" },
+    { at = 2550, keyup = "Down" },
+    { at = 3000, click = [768, 559] },
+]
+
+[[sequence]]
+id = "gate-list"
+situation = "inferno-gates-many"
+town = [10, 10]
+ms = 1700
+why = "Eleven towns in the Castle Gate's list: the bar's bottom arrow (one row on), the last row selected, the top arrow (its frame out of view), Cancel's click: the screen drawn again; the gate again, Escape."
+inputs = [
+    { at = 400, click = [258, 215] },
+    { at = 500, click = [532, 435] },
+    { at = 600, click = [392, 430] },
+    { at = 700, click = [532, 193] },
+    { at = 900, click = [507, 482] },
+    { at = 1200, click = [258, 215] },
+    { at = 1400, keydown = "Escape" },
+    { at = 1450, keyup = "Escape" },
+]
+
+[[sequence]]
+id = "gate-none"
+situation = "inferno-gates"
+town = [18, 18]
+ms = 1000
+why = "The Castle Gate with no visitor in the town: GENRLTXT 127's OK box, closed by Enter."
+inputs = [
+    { at = 400, click = [258, 215] },
+    { at = 700, keydown = "Return" },
+    { at = 750, keyup = "Return" },
+]

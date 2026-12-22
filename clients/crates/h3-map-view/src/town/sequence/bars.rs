@@ -157,6 +157,11 @@ pub enum Ask {
     /// (M6's `h3_ui::tavern` with the town's visitor, [`Window::Tavern`]), its Recruit the
     /// engine's `TownCommand::Hire`.
     Tavern,
+    /// The town list of the Castle Gate (E24 M7 T6e4, design-m7 §7.78: an Inferno's 22 with a
+    /// visitor, `town_castle_gate` 0x5D8480): the host's (M6's `h3_ui::town_gate` with
+    /// `Caller::CastleGate`, [`Window::Gate`]), its OK the engine's `TownCommand::CastleGate`, the
+    /// facts after it the town's the visitor went to.
+    Gate,
     /// The Skeleton Transformer's work, asked at its Cancel's click when the given army changed
     /// (E24 M7 T6a4, design-m7 §7.40): the engine's commands on the army of the bar it was given
     /// (its holding army is no state of the game: [`crate::town::transformer::Transformer::work`]),
@@ -206,6 +211,9 @@ pub enum Window {
     /// deadline kept: recorded, `tavern-visitor`), its clip the host's; what shows over it the
     /// host's to tell ([`Screen::window_top`]: an offer's held hero screen, the Thieves' Guild).
     Tavern,
+    /// The Castle Gate's town list (E24 M7 T6e4, design-m7 §7.78): modal, no tick (the town's
+    /// frames' deadline kept), no cursor of its own.
+    Gate,
 }
 
 impl Window {
@@ -220,6 +228,7 @@ impl Window {
             Self::Shipyard => "boat",
             Self::University => "university",
             Self::Tavern => "tavern",
+            Self::Gate => "gate",
         }
     }
 }
@@ -558,6 +567,9 @@ impl Screen<'_> {
             // (recorded, `university`'s OK at 2 200); the Shipyard's boat kept the deadline on.
             self.step_due(t);
             return Ok(());
+        }
+        if window == Window::Gate {
+            return self.gate_closed(t, took);
         }
         if took {
             self.take_after(t, "a window's command")?;

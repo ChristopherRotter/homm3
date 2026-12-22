@@ -4412,13 +4412,19 @@ def town_state(mem, t0, own):
             s["boat"] = [i["frame"] for i in items if i["id"] == SHIPYARD_BOAT]
             stepped = {i["at"] for i in items if i["id"] == SHIPYARD_BOAT}
             items = [i for i in items if i["id"] != SHIPYARD_BOAT]
+        if kind == "gate":
+            # E24 M7 T6e4: the Castle Gate's town list: its first row's place, the selected one
+            # (-1 none) and the count of its towns.
+            gate = mem.town_gate()
+            s["gate"] = [gate["scroll"], gate["selected"], len(gate["towns"])]
         # E24 M7 T6e1: the University's items share the town dialog's ids (from 100), so a DEF
         # frame is kept for a picture's or a button's alone, as the hero screen's. E24 M7 T6e2:
-        # the tavern dialog's and the Thieves' Guild's (their ids from 0) the services' labels.
+        # the tavern dialog's and the Thieves' Guild's (their ids from 0) the services' labels; T6e4:
+        # the Castle Gate's town list's too.
         over = (hall_over_items(items, own) if kind in ("hall", "build")
                 else window_over_items(items, own) if kind in ("fort", "guild")
                 else service_over_items(items, own)
-                if kind in ("smith", "transformer", "boat", "tavern", "thieves")
+                if kind in ("smith", "transformer", "boat", "tavern", "thieves", "gate")
                 else hero_over_items(items, own)
                 if kind in ("hero", "university", "university_buy")
                 else town_items(items, own))

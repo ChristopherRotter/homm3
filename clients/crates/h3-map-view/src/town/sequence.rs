@@ -41,11 +41,13 @@ use super::{Buildings, STEP_MS, View, smith};
 use crate::garrison::{self, Bar, Hints, Mode, Named, Place, Selection};
 
 mod bars;
+mod gate;
 mod hall;
 mod services;
 mod windows;
 
 pub use bars::{Ask, Heroes, Window};
+pub use gate::NO_VISITOR as GATE_NO_VISITOR;
 pub use hall::{BUILD_SAMPLE, Display, HallFacts, HallKit};
 pub use services::{SmithFacts, TransformerFacts};
 pub use windows::{Book, FortFacts, Given, GuildFacts, KEYS as BOOK_KEYS, WindowKit};
@@ -380,11 +382,13 @@ pub struct Opening<'a> {
 }
 
 /// A switch under way (§7.9, §7.13, §7.19): its input's millisecond, and the town's place and the
-/// list's top as the list's frame and its arrows show them until the new town's load.
+/// list's top as the list's frame and its arrows show them until the new town's load; since E24 M7
+/// T6e4 the place of the town shown until then too (after a Castle Gate's jump not the list's).
 #[derive(Debug)]
 struct Switch {
     at: u32,
     shown: (usize, Option<usize>),
+    town: Option<usize>,
 }
 
 /// The town screen at a millisecond.
@@ -592,6 +596,17 @@ impl<'a> Screen<'a> {
         match &self.switch {
             Some(switch) if self.now < switch.at + LOAD => (self.top, switch.shown.1),
             _ => (self.top, self.place),
+        }
+    }
+
+    /// The place in the town list of the town the panel shows, none for one not in it: during a
+    /// switch until the new town's load the old one's (E24 M7 T6e4: the list's own place,
+    /// [`Self::list`], stays the town's a Castle Gate's jump left).
+    #[must_use]
+    pub fn shown_place(&self) -> Option<usize> {
+        match &self.switch {
+            Some(switch) if self.now < switch.at + LOAD => switch.town,
+            _ => self.opening.town.place,
         }
     }
 
@@ -1011,6 +1026,11 @@ impl<'a> Screen<'a> {
             self.cursor.frame = ARROW;
             self.cursor_line(t);
             self.hover_none(t);
+            // The arriving visitor's boxes after a Castle Gate's jump (E24 M7 T6e4: a switch by
+            // the list visits nothing, its queue empty), before the first frame step.
+            if self.visit_next(t) {
+                return;
+            }
         }
         if t == LOAD {
             self.line("top", String::from("town"));
@@ -1049,9 +1069,15 @@ impl<'a> Screen<'a> {
         // The bars built again with nothing selected (E24 M7 T8, R1-3: `town_screen_load` after
         // `town_screen_bars`, 0x5C6D17 to 0x5C6D35: the selected bar +0x12C and place +0x130 and
         // the target's +0x134, +0x138 cleared; Split 0x9A disabled: [`Self::over`]). The split
-        // mode +0x1C4 is written neither there nor at the switch's input: kept.
+        // mode +0x1C4 is written neither there nor at the switch's input: with it on the load's
+        // `town_screen_refresh` reads the selected bar just cleared (0x5D54B0, the address 0 +
+        // 0x6C) and the original ends there; ours clears it with the selection (E24 M7 T6e4).
         self.selected = None;
         self.portrait = None;
+        if self.split {
+            self.split = false;
+            self.line("split", String::from("0"));
+        }
         self.draw_view();
         self.music_line();
         self.hover(t, self.pointer);
@@ -1405,21 +1431,29 @@ impl<'a> Screen<'a> {
                 what: format!("a switch to the town {place} without its facts"),
                 window: None,
             })?;
-        // The new town the screen's at once (its panel shown from the load: [`Self::taken`]; the
-        // old view's last draw stays on the screen).
-        self.opening.town = next;
-        self.line("counters", self.counters());
-        self.line("shown", self.shown());
         let before = (self.top, self.place);
         (self.top, self.place) = (top, Some(place));
+        self.switch_begun(t, next, before);
+        Ok(())
+    }
+
+    /// The switch to the town `next` begun at `t` (a list's, or since E24 M7 T6e4 a Castle Gate's
+    /// jump), the list's top and place until its load `before`: the new town the screen's at once
+    /// (its panel shown from the load: [`Self::taken`]; the old view's last draw stays on the
+    /// screen), the busy cursor.
+    fn switch_begun(&mut self, t: u32, next: Town<'a>, before: (usize, Option<usize>)) {
+        let town = core::mem::replace(&mut self.opening.town, next).place;
+        self.line("counters", self.counters());
+        self.line("shown", self.shown());
         self.list_line();
+        self.cursor.kind = ADVENTURE;
         self.cursor.frame = BUSY;
         self.cursor_line(t);
         self.switch = Some(Switch {
             at: t,
             shown: before,
+            town,
         });
-        Ok(())
     }
 
     /// Space's release at `t` (`town_garrison_click` with 9, `town_swap_heroes` 0x5BE450): with
@@ -1506,6 +1540,14 @@ impl<'a> Screen<'a> {
                 held: false,
                 ..self.describe(building)
             });
+        }
+        // An Inferno's Castle Gate without a visitor (E24 M7 T6e4, `town_castle_gate_click`
+        // 0x5D3B73: GENRLTXT 127, no picture, centred).
+        if gate::stands(facts, building) && facts.visitor.hero.is_none() {
+            return Some(Popup::centred(
+                false,
+                o.texts.text(gate::NO_VISITOR, &Args::new()),
+            ));
         }
         if smith::sells(facts.creatures, building) && facts.visitor.hero.is_none() {
             let name = describe::name(facts.faction, smith::BLACKSMITH, o.texts);

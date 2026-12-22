@@ -488,7 +488,7 @@ pub fn tiles(targets: &[WirePos]) -> Option<Vec<Pos>> {
 }
 
 /// A wire tile as the map's position; none past a byte.
-fn tile(at: WirePos) -> Option<Pos> {
+pub(crate) fn tile(at: WirePos) -> Option<Pos> {
     Some(Pos {
         x: u8::try_from(at.x).ok()?,
         y: u8::try_from(at.y).ok()?,
@@ -498,7 +498,7 @@ fn tile(at: WirePos) -> Option<Pos> {
 
 /// The tiles `after`'s viewer explored that `before`'s did not, level by level, row by row (the
 /// views' bits, laid out alike).
-fn explored_since(before: &GameObservation, after: &GameObservation) -> Vec<Pos> {
+pub(crate) fn explored_since(before: &GameObservation, after: &GameObservation) -> Vec<Pos> {
     let (old, new) = (&before.adventure, &after.adventure);
     let stride = usize::from(new.stride);
     let mut tiles = Vec::new();

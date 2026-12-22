@@ -416,6 +416,11 @@ impl<'a> Screen<'a> {
         {
             return Some((kit, Ask::Tavern));
         }
+        // Since E24 M7 T6e4 (design-m7 §7.78) an Inferno's Castle Gate with a visitor (none: its
+        // box, [`Screen::left_box`]).
+        if super::gate::sends(facts, building) {
+            return Some((kit, Ask::Gate));
+        }
         let visitor = facts.visitor.hero.is_some();
         let given = self.transformer_bar();
         view_ask(building, (visitor, given), facts.creatures).map(|ask| (kit, ask))
@@ -487,6 +492,10 @@ impl<'a> Screen<'a> {
             }
             (Ask::Tavern, _) => {
                 self.open_service(t, Window::Tavern);
+                Ok(())
+            }
+            (Ask::Gate, _) => {
+                self.open_service(t, Window::Gate);
                 Ok(())
             }
             (Ask::Smith(_), Some(Given::Smith(facts))) => {

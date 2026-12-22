@@ -6417,6 +6417,10 @@ impl Loop {
             }
             self.leave(index);
         }
+        for &(id, at) in &after.moved {
+            self.sent(id, at);
+        }
+        self.explore(&after.revealed);
         let mut came_asleep = Vec::new();
         for seen in &after.came {
             let went = self.left_hero(seen.id);
@@ -6441,6 +6445,24 @@ impl Loop {
         self.choose(t, true);
         self.asked = 0;
         self.draw_minimap();
+    }
+
+    /// The map hero of record index `id` on the tile `at` now, facing as it did (E24 M7 T6e4,
+    /// design-m7 §7.81: a town's Castle Gate, `hero_relocate` 0x41D930); the path the view showed
+    /// from its old tile cleared when it is the selected one (*provisional*: a path to its
+    /// destination from the new tile is not laid, `remade`). Nothing for a hero not on the map.
+    fn sent(&mut self, id: u8, at: Pos) {
+        let Some(index) = self.standing_hero(id) else {
+            return;
+        };
+        if let Some(hero) = self.heroes.get_mut(index) {
+            hero.at = at;
+        }
+        if self.index == Some(index) {
+            self.hero = self.hero.map(|h| Hero { at, ..h });
+            self.path.clear();
+            self.buttons.move_hero = false;
+        }
     }
 
     /// The map heroes (their indexes among the map's heroes) whose kingdom row is asleep.

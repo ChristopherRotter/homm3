@@ -169,6 +169,7 @@ use crate::town_screen::Kit;
 use crate::university_play::{self, University};
 use crate::window::Session;
 
+pub(crate) mod gate;
 pub(crate) mod levels;
 
 /// The map's fade out at the opening (§7.13): ½ from here…
@@ -695,7 +696,8 @@ impl Bars {
             | Ask::Transform { .. }
             | Ask::Shipyard
             | Ask::University(_)
-            | Ask::Tavern => None,
+            | Ask::Tavern
+            | Ask::Gate => None,
         }
     }
 
@@ -875,6 +877,8 @@ pub(crate) enum Over {
     Quick(message::MessageBox),
     /// The Shipyard's boat dialog (E24 M7 T6e1, design-m7 §7.65).
     Shipyard(Box<Boat>),
+    /// The Castle Gate's town list (E24 M7 T6e4, design-m7 §7.80).
+    Gate(Box<gate::Gate>),
 }
 
 /// The Shipyard's boat dialog over the town screen (E24 M7 T6e1, design-m7 §7.65: M6's
@@ -960,6 +964,8 @@ impl Over {
             Self::Quick(_) => Vec::new(),
             // E24 M7 T6e1: Build's and Cancel's (M6's message box's, `h3_ui::press`).
             Self::Shipyard(boat) => boat.open.window.sounds(),
+            // E24 M7 T6e4: its OK's and Cancel's.
+            Self::Gate(gate) => gate.sounds(),
         }
     }
 
@@ -989,11 +995,11 @@ impl Over {
         matches!(self.child(), Some(Child::Creature(open)) if open.asked.is_some())
     }
 
-    /// M6's dialog, none for a quick view or the Shipyard's.
+    /// M6's dialog, none for a quick view, the Shipyard's or the Castle Gate's.
     fn child(&self) -> Option<&Child> {
         match self {
             Self::Child(child) => Some(child),
-            Self::Quick(_) | Self::Shipyard(_) => None,
+            Self::Quick(_) | Self::Shipyard(_) | Self::Gate(_) => None,
         }
     }
 
@@ -1048,7 +1054,7 @@ impl Over {
                 Child::Creature(open) => open.offered().cloned(),
                 _ => None,
             },
-            Self::Quick(_) | Self::Shipyard(_) => None,
+            Self::Quick(_) | Self::Shipyard(_) | Self::Gate(_) => None,
         };
         let creature = |answer: creature_dialog::Answer| match answer {
             creature_dialog::Answer::Nothing => Done::Nothing,
@@ -1072,6 +1078,9 @@ impl Over {
         };
         if let Self::Shipyard(boat) = self {
             return Self::step_boat(boat, input);
+        }
+        if let Self::Gate(gate) = self {
+            return gate.step(input);
         }
         let Self::Child(child) = self else {
             // A held quick view at its release (E24 M7 T6d3).
@@ -1156,6 +1165,7 @@ impl Over {
             Self::Child(child) => child.as_ref(),
             Self::Quick(quick) => return boxed(quick),
             Self::Shipyard(boat) => return boat.open.draws(players),
+            Self::Gate(gate) => return gate.draws(players),
         };
         match child {
             Child::Creature(open) | Child::Held(open) => {
@@ -1452,6 +1462,8 @@ pub(crate) struct Hosted<'f, 's> {
     /// The facts after a tavern's hire and the model's count of facts taken at which the panel
     /// shows them (E24 M7 T6e2: the hire's dissolve's first step, `Screen::taken`).
     after_hire: Option<(&'f Facts, usize)>,
+    /// What a Castle Gate's jump left (E24 M7 T6e4, design-m7 §7.80).
+    jumped: gate::Jumped<'f>,
     /// The facts after the Shipyard's boat (E24 M7 T6e1), the screen's once the ship's show ended
     /// (its price taken then and the resource bar drawn again, 0x5D37C9 to 0x5D3813).
     after_show: Option<&'f Facts>,
@@ -1642,6 +1654,7 @@ impl<'f, 's> Hosted<'f, 's> {
             tavern: None,
             pending_tavern: None,
             after_hire: None,
+            jumped: gate::Jumped::default(),
             after_show: None,
             levels: visiting.levels,
             level_up: None,
@@ -1733,14 +1746,7 @@ impl<'f, 's> Hosted<'f, 's> {
             match self.facts.town(&mut self.kit, place) {
                 Ok(town) => {
                     self.screen.give(town);
-                    // The hall's art of the town's faction (E24 M7 T4d1).
-                    let faction = self.facts.towns[place].faction;
-                    let fixed = &self.fixed;
-                    self.screen
-                        .give_hall_kit(fixed.halls.kit(fixed.town, faction));
-                    // The fort's and the guild's art of the town's faction (E24 M7 T5d1).
-                    self.screen
-                        .give_windows_kit(Halls::windows(&fixed.town.1, faction));
+                    self.kits_of(self.facts.towns[place].faction);
                     self.lines.push(format!(
                         "at {at} ms: switched to {} (place {place})",
                         self.facts.names[place]
@@ -1769,6 +1775,10 @@ impl<'f, 's> Hosted<'f, 's> {
         {
             self.facts = after;
             self.after_hire = None;
+        }
+        // The town a Castle Gate's jump went to from its load (E24 M7 T6e4).
+        if let Some(after) = self.jumped.loaded(self.screen.taken()) {
+            self.facts = after;
         }
         // The facts after the Shipyard's boat at the ship's show's end (E24 M7 T6e1: its price
         // taken and the resource bar drawn again then).
@@ -1876,6 +1886,16 @@ impl<'f, 's> Hosted<'f, 's> {
         }
         self.creature_stepped(at);
         self.read();
+    }
+
+    /// The windows' art of the `faction` of the town a switch or a Castle Gate's jump shows given to
+    /// the screen: the hall's (E24 M7 T4d1), the fort's and the guild's (T5d1).
+    fn kits_of(&mut self, faction: u8) {
+        let fixed = &self.fixed;
+        self.screen
+            .give_hall_kit(fixed.halls.kit(fixed.town, faction));
+        self.screen
+            .give_windows_kit(Halls::windows(&fixed.town.1, faction));
     }
 
     /// The visit's next level-up's dialog laid out over the screen at the model's `at` (E24 M7
@@ -2739,7 +2759,7 @@ impl<'f, 's> Hosted<'f, 's> {
     /// another player's turn or its error (E24 M8 T5b2c3c, design-m8 §8.28): the windows over it
     /// gone (no command is open then: every change disabled, E24 M8 T5b2c3b), the model's end as
     /// Exit's ([`Screen::cancel`]), the town without them composed again for the fade out.
-    fn cancel(&mut self, t: u32, why: &str) {
+    pub(crate) fn cancel(&mut self, t: u32, why: &str) {
         if let Err(e) = self.screen.play(&[], t) {
             self.lines.push(e.to_string());
         }
@@ -2760,6 +2780,7 @@ impl<'f, 's> Hosted<'f, 's> {
         self.tavern = None;
         self.pending_tavern = None;
         self.after_hire = None;
+        self.jumped.drop_facts();
         self.after_show = None;
         // The visit's level-ups (E24 M7 T6d4 part b: never on another's turn; a session's error).
         self.levels.clear();
@@ -2868,6 +2889,9 @@ impl<'f, 's> Hosted<'f, 's> {
                 self.tavern_open(at, now);
                 return true;
             }
+            // The Castle Gate's town list (E24 M7 T6e4, design-m7 §7.80): M6's over the screen,
+            // its OK the session's jump.
+            Ask::Gate => return self.gate_open(at),
             _ => {}
         }
         let place = self.shown();
@@ -3366,6 +3390,12 @@ impl<'f, 's> Hosted<'f, 's> {
                     command: TownCommand::BuildBoat { .. },
                 },
             ) => self.boat(at, command, now),
+            // The Castle Gate's OK (E24 M7 T6e4): the jump when the engine took it.
+            Driven::Command(
+                command @ GameCommand::Town {
+                    command: TownCommand::CastleGate { target, .. },
+                },
+            ) => self.jump(at, command, target, now),
             Driven::Command(command) => {
                 self.sent(at, command, now);
                 true
@@ -3507,6 +3537,9 @@ impl<'f, 's> Hosted<'f, 's> {
         if self.screen.switching() || self.bar_after_box.is_some() {
             return;
         }
+        if self.jump_pending() {
+            return;
+        }
         let Some(screens) = self.ask_screen(at, town) else {
             return;
         };
@@ -3624,14 +3657,16 @@ impl<'f, 's> Hosted<'f, 's> {
     }
 
     /// The tile of the visitor of the town shown last (the newest facts'), for the close's
-    /// selection.
+    /// selection; without one the hero's a Castle Gate sent last (E24 M7 T6e4: `hero_relocate`
+    /// selected it).
     pub fn visitor(&self) -> Option<[i32; 3]> {
-        self.facts.visitor(self.shown())
+        (self.facts.visitor(self.shown())).or_else(|| self.jumped_at())
     }
 
-    /// The place of the town the panel shows.
+    /// The place of the town the panel shows (E24 M7 T6e4: after a Castle Gate's jump not the
+    /// list's own, whose frame stays on the town left).
     fn shown(&self) -> usize {
-        self.screen.list().1.unwrap_or(self.facts.place)
+        self.screen.shown_place().unwrap_or(self.facts.place)
     }
 
     /// The fade the host's frame takes at the model's `t`: the map's at the opening, the town's at
@@ -3864,6 +3899,12 @@ impl<'f, 's> Hosted<'f, 's> {
     #[cfg(test)]
     pub(crate) const fn screen(&self) -> &Screen<'f> {
         &self.screen
+    }
+
+    /// Whether a window of [`Over`] shows (a test's: E24 M7 T6e4).
+    #[cfg(test)]
+    pub(crate) const fn over_shown(&self) -> bool {
+        self.over.is_some()
     }
 
     /// Whether facts after a purchase wait for its box's close (a test's: E24 M7 T8, R3-6).

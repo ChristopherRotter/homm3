@@ -805,7 +805,13 @@ fn differing(ours: &TownShown, kept: &TownShown, opening: bool) -> Vec<&'static 
         let top = if opening { facts.list.top } else { 0 };
         panel::Facts {
             status: "",
-            list: panel::List { top, ..facts.list },
+            // The town's own place (E24 M7 T6e4: a kept part's list's is the screen's after a
+            // Castle Gate's jump).
+            list: panel::List {
+                top,
+                place: shown.place,
+                ..facts.list
+            },
             ..facts
         }
     }
@@ -899,6 +905,14 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
     let name_of = |hero: i32| u8::try_from(hero).ok().and_then(|h| names.get(&h).cloned());
     // Each kept town (E24 M7 T2c3: a switch's new town by its place in Red's list), as the screen
     // shows it (E24 M7 T3a: the facts play takes from the engine's view the same way).
+    // The place in Red's list of a kept part's town: by the game's index (the situation's order)
+    // where that is Red's (after a Castle Gate's jump the list's own place stays the town's left,
+    // E24 M7 T6e4), else the list's place.
+    let place_of = |still: &Still| {
+        let own = still.town.and_then(|i| situation.towns.get(i));
+        own.and_then(|spec| red.iter().position(|t| t.at == spec.at))
+            .or_else(|| usize::try_from(still.place).ok())
+    };
     let kept = stills
         .iter()
         .enumerate()
@@ -906,8 +920,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             let spec = if n == 0 {
                 town_spec
             } else {
-                usize::try_from(still.place)
-                    .ok()
+                place_of(still)
                     .and_then(|place| red.get(place).copied())
                     .ok_or_else(|| format!("live part {}: its town is not Red's", n + 1))?
             };
@@ -915,12 +928,16 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 TownCreatures::of(&rules, &battle_tables, still.faction).unwrap_or_default();
             let panel = still.panel(spec, &red, &tables.map)?;
             let quick = still.quick_view(&panel, quick::silo(&rules, still.faction));
-            Ok(still.shown(
+            let shown = still.shown(
                 panel,
                 (still.growths(&rules), quick),
                 creatures,
                 [name_of(still.garrison_hero), name_of(still.visitor)],
-            ))
+            );
+            Ok(TownShown {
+                place: place_of(still),
+                ..shown
+            })
         })
         .collect::<Result<Vec<TownShown>, String>>()?;
     // With `--engine` (E24 M7 T3a2) play's facts in place of each kept town's, what differs told;
@@ -1448,6 +1465,37 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     match town_play::drive(window, &mut screen, &mut memory, (t, timed.input)) {
                         town_play::Driven::Shows => continue,
                         town_play::Driven::Closed => false,
+                        // The Castle Gate's OK (E24 M7 T6e4): the engine's jump, the arrival's
+                        // boxes its events', the facts after it play's (`--engine`), else the kept
+                        // live part's.
+                        town_play::Driven::Command(
+                            command @ GameCommand::Town {
+                                command: TownCommand::CastleGate { target, .. },
+                            },
+                        ) => {
+                            let engine = engine.as_mut().ok_or("a window without the engine")?;
+                            match engine.jump(command, target, given, &battle_tables)? {
+                                Ok(visiting) => {
+                                    if options.engine {
+                                        let after = engine.facts(given, &battle_tables)?;
+                                        let ours =
+                                            played(&after, Some(engine.place), shown.len(), notes)?;
+                                        let music = kit.music(ours.faction).to_owned();
+                                        let link = chain.push((ours, music));
+                                        shown.push(&link.item.0);
+                                        screen.give(town_of(&mut kit, &link.item, &towns)?);
+                                    }
+                                    notes.push(format!("the arrival's boxes {:?}", visiting.boxes));
+                                    engine_ups.extend(visiting.levels);
+                                    screen.visit(visiting.steps);
+                                    true
+                                }
+                                Err(why) => {
+                                    notes.push(format!("at {t} ms the engine refused it: {why}"));
+                                    false
+                                }
+                            }
+                        }
                         town_play::Driven::Command(command) => {
                             let engine = engine.as_mut().ok_or("a window without the engine")?;
                             let before = engine.treasury();
@@ -1571,6 +1619,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     if let Some(why) = engine.switch(place, given, &battle_tables)? {
                         notes.push(format!("the switch to place {place} refused: {why}"));
                     }
+                    engine.place = place;
                     let facts = engine.facts(given, &battle_tables)?;
                     let ours = played(&facts, Some(place), shown.len(), notes)?;
                     let music = kit.music(ours.faction).to_owned();
@@ -1645,6 +1694,11 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                             engine.smith(entry.town, building, (&battle_tables, &mut kit))?
                         };
                         screen.give_window(Given::Smith(facts));
+                        continue;
+                    }
+                    // The Castle Gate's town list (E24 M7 T6e4): play's on Red's view.
+                    Ask::Gate => {
+                        pending = Some(Some(engine.gate(given, &battle_tables)?));
                         continue;
                     }
                     Ask::Transformer(_) => {
@@ -2147,6 +2201,7 @@ fn university_inputs(input: Input) -> Vec<crate::dialogs::Input> {
     }
 }
 
+mod gate;
 mod heroes;
 mod levels;
 mod windows;

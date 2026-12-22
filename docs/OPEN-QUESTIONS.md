@@ -1100,6 +1100,31 @@ computer's) — the town lane's, protocol +1, `cross-lane`. **(a) built** meanwh
 T6b4). **Recommended (a)** until `TWN-STUB-18` is lifted, then the engine's. Blocks nothing;
 noted in the town lane's inbox.
 
+#### MCL-Q320 — The town list keeps the town a Castle Gate left (E24 M7 T6e4, a reading and a recording)
+
+`town_castle_gate` 0x5D8480 changes the screen's town without writing the list's place
+(`town_screen_list_place` 0x6AAA50, which the opening and the three switches write), so after a
+jump the town list's gold frame stays on the town the hero left; its slot then does nothing (the
+place is already it), the slot of the town shown loads that town again, and Up and Down step from
+the town left, until a switch by the list sets the place again (design-m7 §7.78; recorded,
+`gate-jump`: the frame on Ashford's slot under Briarwood's and Elmgrave's screens, Ashford's slot
+dead at 2 300, Down to Briarwood at 2 550). Harmless, but the way back to the town just left needs
+two switches. Options: (a) the original's everywhere (built); (b) the client's profile moves the
+frame to the town shown (and the list's top so that it shows), the original's for the comparisons
+(`h3_render::Bugs`); (c) an option. **Recommended (b)** (a slip no player can want, one line in the
+model). Blocks nothing.
+
+#### MCL-Q321 — Split's mode on at a change of town ends the original (E24 M7 T6e4, a reading)
+
+A switch by the list and a Castle Gate's jump clear the selected bar (+0x12C, `town_screen_load`
+0x5C6D1D) and keep Split's mode (+0x1C4) on; the load's `town_screen_refresh` then reads the
+selected bar's army for the split's frames (0x5D54B0 to 0x5D54BF) from the address 0 + 0x6C: an
+access violation, so a stack selected, Split clicked and a town changed ends the game. Ours cannot
+follow it: the mode ends with the selection at the load (built, both profiles; before, ours kept it
+on after a switch, with nothing selected). Options: (a) as built; (b) another state the user
+prefers (the mode kept, waiting for a stack). **Recommended (a)** (a crash is always fixed). Blocks
+nothing.
+
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)
