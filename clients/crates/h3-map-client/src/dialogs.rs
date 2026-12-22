@@ -383,6 +383,12 @@ pub(crate) trait Attended: Dialog {
     /// The session's (the connection dropped, a frame that does not fold).
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String>;
 
+    /// The map's chat as it leaves it, by the map's clock (E24 M6 T9: the exchange screen's, which
+    /// shows and takes its lines meanwhile); none where the map's went on under it.
+    fn chat_left(&self) -> Option<Vec<h3_map_view::clock::ChatLine>> {
+        None
+    }
+
     /// Closed with its cancel at the host's `now` by what the session told, `why` (a line of its
     /// report): whatever is over it gone too, nothing sent (the turn is over: no command of the
     /// viewer's is taken), what play keeps of it kept (the hero screen's combinations, the

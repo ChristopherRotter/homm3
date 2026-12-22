@@ -36,6 +36,11 @@
 //!   a seat handed over). OK by the visited hero's player closes its own screen alone, the action
 //!   given back first if it has it (MCL-Q257 (b)). An artifact held at any close, or as the action is
 //!   passed, stays where it was: nothing is sent (the user, 2026-12-22).
+//! - **The chat** (E24 M6 T9, design §6.61; the map's own over the screen, as over a battle:
+//!   [`Voices`]): Tab opens its edit, whose keys are the window's table's ([`Keys`]); a line sent
+//!   is shown between the armies and goes to the other players, theirs are heard at each pass, each
+//!   with its sound; at the close the map's chat goes on as the screen leaves it
+//!   (`Attended::chat_left`).
 //! - **No freeze for loading content** (the epic's decision): the screen's fonts and pictures are
 //!   decoded as it opens, before its first frame; a window over it decodes its own as it opens.
 //! - **Input** (the window's, in the frame's coordinates): the pointer's moves, the left button's
@@ -52,21 +57,28 @@
 //! close (one player's, design §6.13).
 
 use h3_map_view::batch::Batch;
+use h3_map_view::battle_chat::built;
+use h3_map_view::clock::{ChatLine, Said};
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::hero::{self, Child, Held, Kit, Portraits};
+use h3_map_view::keys::{Command, Context};
 use h3_map_view::meeting::{self, Answer, Meeting, Open};
 use h3_protocol::wire::game::{GameCommand, GameObservation, Manage};
 use h3_render::screen::Screen;
+use h3_render::text::line_count;
 use h3_sdl::{Event, Key};
+use h3_ui::chat::ChatKey;
 use h3_ui::edit::{BACKSPACE, ESCAPE, RETURN, Scan};
 use h3_ui::message::{MessageBox, Style};
 use h3_ui::stats::Memory;
+use h3_ui::text::encode_1252;
 
 use crate::creature::popup;
 use crate::creature_steps::Clock;
 use crate::decoded::{self, decode};
 use crate::dialogs::{Attended, Closed, Dialog, Hands, Input};
 use crate::hero_play::{Fixed, HeroScreen};
+use crate::window::talk::Voices;
 use crate::window::{Session, Traded};
 
 /// The sources of `fixed` and the session's rules.
@@ -160,7 +172,7 @@ fn laid(
 /// its creature dialog's creature's clock and the lines it tells play's report, the press samples
 /// its inputs started not taken yet (E24 M7 T8b: taken from the models after each input, so a
 /// window closed by a later one keeps its press's), the trade as the screen shows it (E24 M6 T9;
-/// none in any other meeting).
+/// none in any other meeting), and the map's chat over it (none: no chat, a test's).
 pub(crate) struct Hosted<'s, 'a> {
     s: &'s mut dyn Session,
     fixed: Fixed<'a>,
@@ -177,6 +189,7 @@ pub(crate) struct Hosted<'s, 'a> {
     lines: Vec<String>,
     heard: Vec<String>,
     traded: Option<Traded>,
+    chat: Option<Voices<'a>>,
 }
 
 impl<'s, 'a> Hosted<'s, 'a> {
@@ -185,7 +198,11 @@ impl<'s, 'a> Hosted<'s, 'a> {
     ///
     /// # Errors
     /// No view, no meeting in it, or an asset that does not decode.
-    pub(crate) fn open(s: &'s mut dyn Session, fixed: Fixed<'a>) -> Result<Self, String> {
+    pub(crate) fn open(
+        s: &'s mut dyn Session,
+        fixed: Fixed<'a>,
+        chat: Option<Voices<'a>>,
+    ) -> Result<Self, String> {
         let mut batch = Batch::default();
         let layout = fixed.layout;
         let described = [&layout.stats.morale_described, &layout.stats.luck_described];
@@ -229,6 +246,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
         }
         let traded = s.trade();
         let mut hosted = Self {
+            chat: chat.map(Voices::quiet),
             traded,
             s,
             fixed,
@@ -282,6 +300,73 @@ impl<'s, 'a> Hosted<'s, 'a> {
         self.decode_shown()?;
         self.changed = true;
         Ok(())
+    }
+
+    /// How many lines `text` takes in the chat's font at `width` (`text_line_count` 0x4B5820).
+    fn wrapped(&self, text: &str, width: i32) -> i64 {
+        let font = self.fixed.layout.meeting.font.to_ascii_uppercase();
+        self.batch.font(&font).map_or(1, |font| {
+            line_count(font, &encode_1252(text).0, width.into(), self.fixed.bugs)
+        })
+    }
+
+    /// The chat's `said` added at the host's `now`, then what changed of its lines shown
+    /// (`swap_manager_proc` 0x5B06C1), at each pass and as a line is sent.
+    fn talk(&mut self, now: u64, said: Vec<Said>) -> Result<(), String> {
+        let Some(chat) = &mut self.chat else {
+            return Ok(());
+        };
+        let (notes, sounds) = chat.add(now, said);
+        // Not under what runs a loop of its own over the screen: drawn at its close.
+        let own = self.hero.is_none() && self.open.child().is_none();
+        let shown = if own { chat.draw(now) } else { None };
+        self.lines.extend(notes);
+        self.heard.extend(sounds);
+        if let Some(lines) = shown {
+            let [width, _] = meeting::TEXT_SIZE;
+            let text = built(&lines, |l| self.wrapped(l, width), meeting::TEXT_LINES);
+            self.open.said(text);
+            self.decode_shown()?;
+            self.changed = true;
+        }
+        Ok(())
+    }
+
+    /// The chat's key `k` stands for in the window's table: Tab with nothing over the screen, the
+    /// edit's own while it is open; none for another.
+    fn chat_key(&self, k: Key) -> Option<ChatKey> {
+        let open = self.open.chatting().is_some();
+        if self.open.child().is_some() || self.chat.is_none() {
+            return None;
+        }
+        let context = if open { Context::Chat } else { Context::Map };
+        match self
+            .fixed
+            .keys
+            .command(context, self.hands.ctrl(), k.name())?
+        {
+            Command::Chat(key) if open || key == ChatKey::Open => Some(key),
+            _ => None,
+        }
+    }
+
+    /// The chat's `key` at the host's `now`: a line it sent shown and given to the other players.
+    fn chat(&mut self, key: ChatKey, now: u64) -> Result<(), String> {
+        let sent = self.open.chat(key);
+        self.changed = true;
+        self.decode_shown()?;
+        let (Some(chat), Some(sent)) = (&self.chat, sent) else {
+            return Ok(());
+        };
+        let said = chat.typed(&mut *self.s, vec![sent])?;
+        self.talk(now, said)
+    }
+
+    /// The chat's lines between the armies.
+    #[cfg(test)]
+    pub(crate) fn said(&self) -> &str {
+        let texts = &self.open.window.message.shown.texts;
+        texts.get(&meeting::TEXT).map_or("", String::as_str)
     }
 
     /// What the screen shows.
@@ -523,6 +608,25 @@ impl<'s, 'a> Hosted<'s, 'a> {
         if self.hero.is_some() {
             return self.take_hero(input, now);
         }
+        if let Input::Event(Event::Key(k), _) = *input {
+            if let Some(key) = self.chat_key(k) {
+                return self.chat(key, now);
+            }
+            // The edit has the focus: no other key goes to the screen.
+            if self.open.child().is_none()
+                && self.open.chatting().is_some()
+                && k != Key::RightButton
+            {
+                return Ok(());
+            }
+        }
+        // A character more only while the line before it takes one line (`edit_key` 0x5BB05D).
+        if let (Input::Typed(_), None, Some(line)) =
+            (input, self.open.child(), self.open.chatting())
+            && self.wrapped(line, meeting::EDIT_SIZE[0]) > 1
+        {
+            return Ok(());
+        }
         let texts = self.fixed.catalogue;
         let key = |code: u8, by: &str| (Scan::plain(code), by.to_owned());
         let (mouse, shift) = (self.hands.mouse, self.hands.shift());
@@ -573,6 +677,10 @@ impl Attended for Hosted<'_, '_> {
         Ok(why)
     }
 
+    fn chat_left(&self) -> Option<Vec<ChatLine>> {
+        self.chat.as_ref().map(|chat| chat.left(None))
+    }
+
     /// A portrait's hero screen with it (its memories kept). An artifact held on the cursor stays
     /// with its hero, the engine never told of the pick-up (*provisional*, design-m6 §6.50: the
     /// original's close gives it to the visitor; no command is taken any more).
@@ -606,7 +714,12 @@ impl Dialog for Hosted<'_, '_> {
     /// creature dialog's creature stepped (E24 M6 T8, [`Clock`]); a trade read again first (E24 M6
     /// T9).
     fn tick(&mut self, now: u64) {
-        if let Err(why) = self.follow(now) {
+        let heard = if self.closed.is_none() && self.chat.is_some() {
+            self.s.heard()
+        } else {
+            Vec::new()
+        };
+        if let Err(why) = self.follow(now).and_then(|()| self.talk(now, heard)) {
             self.shut(&why, now);
         }
         if let Some(screen) = &mut self.hero {
@@ -658,7 +771,10 @@ impl Dialog for Hosted<'_, '_> {
     fn types(&self) -> bool {
         match &self.hero {
             Some(hero) => hero.types(),
-            None => matches!(self.open.child(), Some(Child::Split(_))),
+            None => match self.open.child() {
+                Some(child) => matches!(child, Child::Split(_)),
+                None => self.open.chatting().is_some(),
+            },
         }
     }
 

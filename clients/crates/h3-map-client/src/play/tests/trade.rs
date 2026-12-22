@@ -13,13 +13,16 @@ use h3_protocol::wire::game::Pos as WirePos;
 use super::end::{kept, seen};
 use super::hosted::{drawn, pass, screen};
 use super::online_view;
-use super::town::{click, told, with_drawn};
-use crate::dialogs::{Attended, Closed, Dialog as _};
+use super::town::{click, key, told, with_drawn};
+use crate::dialogs::{Attended, Closed, Dialog as _, Input};
 use crate::hero_play::Fixed;
 use crate::hot_seat::tests::hero;
 use crate::meeting_play::Hosted;
 use crate::remote::tests::{rules as host_rules, uploaded_three};
+use crate::window::talk::over_the_meeting;
 use crate::window::{KeptMessage, Session as _};
+use h3_map_view::clock::{ChatLine, Line, Said};
+use h3_sdl::Key;
 
 /// Red's Knight beside Blue's Ranger, an ally's; a third player's hero and town far off.
 const ALLY: &str = "size = 36\nterrain = \"grass\"\nheroes = [{ at = [10, 10], class = 0, \
@@ -97,8 +100,8 @@ fn a_trade_is_open_in_both_players_windows_over_a_server() {
             player: 1,
             ..screen(drawn_with)
         };
-        let mut left = Hosted::open(&mut red, screen(drawn_with)).unwrap();
-        let mut right = Hosted::open(&mut other, waiting).unwrap();
+        let mut left = Hosted::open(&mut red, screen(drawn_with), None).unwrap();
+        let mut right = Hosted::open(&mut other, waiting, None).unwrap();
         for window in [&mut left, &mut right] {
             drawn(window);
             assert!(window.waits());
@@ -182,6 +185,107 @@ fn a_trade_is_open_in_both_players_windows_over_a_server() {
     });
 }
 
+// E24 M6 T9 (design-m6 §6.61): `chat_edit_key` 0x4021F0, `swap_chat_send` 0x5AE370,
+// `swap_manager_proc` 0x5B06C1.
+#[test]
+fn a_line_typed_in_a_trade_shows_in_both_players_windows() {
+    with_drawn(ALLY, "trade-chat", |drawn_with, file| {
+        let map = PathBuf::from("game 1");
+        let rules = host_rules();
+        let (red_p, blue_p) = (PlayerId::new(0), PlayerId::new(1));
+        let (mut online, [blue, _tan], _host) = uploaded_three("trade-chat", &file.0);
+        let mut blue = blue.seated();
+        seen(&mut blue);
+        let (knight, at) = hero(&online, red_p);
+        let (mut kept_red, mut kept_blue) = (kept(&online), kept(&blue));
+        let mut red = online_view(&mut online, (&map, &rules), (red_p, 0), &mut kept_red);
+        let mut other = online_view(&mut blue, (&map, &rules), (blue_p, 1), &mut kept_blue);
+        assert!(red.tick(0).unwrap() && other.tick(0).unwrap());
+        let step = vec![WirePos { x: at.x + 1, ..at }];
+        assert_eq!(red.walk(1, knight, step).unwrap(), None);
+        for _ in 0..1_000 {
+            other.waited(2).unwrap();
+            if other.trade_due() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        other.trade_shown(true);
+        // The map's line shows once another comes (the original's; `chat_draw` at a change alone).
+        let line = |text: &str| {
+            Said::Player(Line {
+                from: 0,
+                to: None,
+                whisper: false,
+                text: text.into(),
+            })
+        };
+        let before = [ChatLine {
+            said: line("before"),
+            drawn: Some(100),
+        }];
+        let texts = (drawn_with.texts, &drawn_with.tables.clock, None);
+        let first = over_the_meeting(&red, texts, (&before, 1_000), 3);
+        let second = over_the_meeting(&other, texts, (&[], 1_000), 3);
+        let waiting = Fixed {
+            waiting: true,
+            player: 1,
+            ..screen(drawn_with)
+        };
+        let mut left = Hosted::open(&mut red, screen(drawn_with), Some(first)).unwrap();
+        let mut right = Hosted::open(&mut other, waiting, Some(second)).unwrap();
+        pass(&mut left, 4);
+        assert_eq!((left.said(), left.types()), ("", false));
+        // Tab opens the edit, the letters go into it, Enter sends it and does not close the screen.
+        let typed = |window: &mut Hosted<'_, '_>, text: &str| {
+            key(window, 5, Key::Tab);
+            assert!(window.types());
+            for c in text.chars() {
+                window.input(&Input::Typed(c), 5);
+            }
+            drawn(window);
+        };
+        typed(&mut left, "hello");
+        key(&mut left, 5, Key::Return);
+        assert_eq!((left.closed(), left.types()), (None, false));
+        let shows = |window: &Hosted<'_, '_>, text: &str| window.said().ends_with(text);
+        assert!(
+            shows(&left, "hello") && left.said().contains("before\n"),
+            "{}",
+            left.said()
+        );
+        passes(&mut [&mut left, &mut right], 6, |[_, right]| {
+            shows(right, "hello")
+        });
+        drawn(&mut right);
+        // Escape empties it; F1 whispers to red.
+        typed(&mut right, "not this");
+        key(&mut right, 7, Key::Escape);
+        assert_eq!((right.closed(), right.types()), (None, false));
+        typed(&mut right, "psst");
+        key(&mut right, 7, Key::F1);
+        passes(&mut [&mut left, &mut right], 8, |[left, _]| {
+            shows(left, "psst")
+        });
+        assert!(!left.said().contains("not this"));
+        // A line too long is cut at the edit's width, one character past its line.
+        typed(&mut right, &"m".repeat(126));
+        key(&mut right, 9, Key::Return);
+        let long = right.said().matches('m').count();
+        assert!((40..126).contains(&long), "{long}");
+        // The map's chat goes on as the screen leaves it.
+        let lines = left.chat_left().unwrap();
+        assert_eq!(lines.len(), 3);
+        assert_eq!(lines[0], before[0]);
+        assert!(
+            lines
+                .iter()
+                .all(|line| line.drawn.is_some_and(|t| t < 1_100))
+        );
+        assert!(told(&left.report(), "a line in the chat: "));
+    });
+}
+
 #[test]
 fn a_trade_s_end_closes_the_visited_player_s_window() {
     with_drawn(ALLY, "trade-end", |drawn_with, file| {
@@ -211,7 +315,7 @@ fn a_trade_s_end_closes_the_visited_player_s_window() {
             player: 1,
             ..screen(drawn_with)
         };
-        let mut right = Hosted::open(&mut other, waiting).unwrap();
+        let mut right = Hosted::open(&mut other, waiting, None).unwrap();
         assert_eq!(
             red.answer(3, h3_protocol::wire::game::Answer::Close {}),
             Ok(None)

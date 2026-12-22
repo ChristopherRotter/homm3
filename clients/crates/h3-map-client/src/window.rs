@@ -3332,6 +3332,7 @@ pub(crate) fn reported(
         {
             let (mut save, online) = (false, s.online());
             let view_before = s.view().filter(|_| trade);
+            let mut chat = None;
             let run = loop {
                 let opened = if trade {
                     s.trade_shown(true);
@@ -3353,7 +3354,14 @@ pub(crate) fn reported(
                                 waiting: true,
                                 keys: &keys,
                             };
-                            meeting_play::Hosted::open(&mut *s, fixed)
+                            let library = audio.as_ref().map(|(library, _)| &*library);
+                            let chat = talk::over_the_meeting(
+                                &*s,
+                                (&tables.texts, &tables.map.clock, library),
+                                (&replay.chat(), clock.ms(win.ticks_ns())),
+                                host_ms(win),
+                            );
+                            meeting_play::Hosted::open(&mut *s, fixed, Some(chat))
                                 .map(|d| Box::new(d) as Box<dyn Attended + '_>)
                         }
                         None => Err("no battle's tables".to_owned()),
@@ -3416,6 +3424,7 @@ pub(crate) fn reported(
                 let run = dialogs::host(&mut *win, dialog.as_mut(), map, mouse, stop, &mut serve)?;
                 // Its close by a message the session kept (E24 M8 T5b2c3c) told.
                 lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
+                chat = dialog.chat_left();
                 drop(dialog);
                 lines.push(format!(
                     "{t} ms: the host's {} hosted, {} frames shown, {}",
@@ -3493,6 +3502,10 @@ pub(crate) fn reported(
             host.closed.push(t);
             host.closes.extend(closing.clone().map(|c| (t, c)));
             let closed_at = closing.as_ref().map(|c| c.at);
+            if let (Some(at), Some(left)) = (closed_at, chat) {
+                replay.chat_left(at, &left);
+                start.chat.left.push((at, left));
+            }
             replay.close_dialog(t, closing);
             let settings = s.settings();
             let end_of = match run.as_ref().and_then(|r| r.closed.clone()) {
@@ -4670,6 +4683,8 @@ pub(crate) fn reported(
                 });
                 let player = s.colour();
                 let sod = sod_map(&*s);
+                // The map's chat as the meeting leaves it (E24 M6 T9).
+                let mut chat = None;
                 // Hosted in a block of its own: the dialog's borrow of the session ends with it
                 // (E24 M6 T6c2a: the tavern's close reads the view after it).
                 let ran = {
@@ -4736,7 +4751,14 @@ pub(crate) fn reported(
                                 waiting: false,
                                 keys: &keys,
                             };
-                            meeting_play::Hosted::open(&mut *s, fixed)
+                            let library = audio.as_ref().map(|(library, _)| &*library);
+                            let chat = talk::over_the_meeting(
+                                &*s,
+                                (&tables.texts, &tables.map.clock, library),
+                                (&replay.chat(), clock.ms(win.ticks_ns())),
+                                host_ms(win),
+                            );
+                            meeting_play::Hosted::open(&mut *s, fixed, Some(chat))
                                 .map(|d| Box::new(d) as Box<dyn Attended + '_>)
                         }
                         // A University's dialog (E24 M6 T6b).
@@ -4870,6 +4892,7 @@ pub(crate) fn reported(
                             lines.extend(
                                 dialog.report().into_iter().map(|l| format!("{t} ms: {l}")),
                             );
+                            chat = dialog.chat_left();
                             drop(dialog);
                             Some(run)
                         }
@@ -4945,6 +4968,10 @@ pub(crate) fn reported(
                         music: None,
                     };
                     closed_at = Some(closing.at);
+                    if let Some(left) = chat {
+                        replay.chat_left(closing.at, &left);
+                        start.chat.left.push((closing.at, left));
+                    }
                     let host = hosted(&mut start);
                     host.closed.push(t);
                     host.closes.push((t, closing.clone()));
