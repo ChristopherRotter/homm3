@@ -13,8 +13,8 @@ use alloc::vec::Vec;
 use h3_content::MAX_ARMY_SLOTS;
 use h3_content_battle::BattleRuleset;
 use h3_contracts::{ArmyStack, BattleHero, BattleSetup, FortLevel};
-use h3_kernel::StateHasher;
 use h3_kernel::arith::{SINGLE_BITS, X87};
+use h3_kernel::{Rng, StateHasher};
 
 use crate::estimate::{self, EstimateHero, Ground};
 use crate::{BattleState, Sink, StackId, StackTraits};
@@ -24,7 +24,8 @@ use crate::{BattleState, Sink, StackId, StackTraits};
 pub const HIDDEN_ROUNDS: u16 = 30;
 
 /// The lowest and highest factor in hundredths a side's simulated army is scaled by
-/// (`sim_battle_finish`'s two `random_between(75, 125)`, 0x42723C and 0x427260).
+/// (`sim_battle_finish`'s two `random_between(75, 125)`, 0x42723C and 0x427260;
+/// `ai_quick_battle`'s, 0x4270EC and 0x427110).
 const FACTORS: (u32, u32) = (75, 125);
 
 /// What the simulation reads of a hidden battle, kept from its setup: the armies as they stood
@@ -99,14 +100,50 @@ pub(crate) fn due(state: &BattleState) -> Option<Arc<Hidden>> {
         .cloned()
 }
 
+/// Both sides after two armies fought by the simulated combat ([`simulate`]), by side.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Simulated {
+    /// Each side's strength left (`sim_combat`'s +0x1C): 0 a beaten side.
+    pub strength: [i32; 2],
+    /// Each army's stacks left, none of a beaten side's (`estimate::Side::survivors`).
+    pub survivors: [Vec<ArmyStack>; 2],
+    /// Each side's hero's spell points left, 0 without a hero (the original's 16-bit store).
+    pub mana: [u16; 2],
+}
+
+/// Two armies fought by the simulated combat ([`crate::estimate`]) as the original's rules set it
+/// up, a hidden battle's end (`sim_battle_finish` 0x427210) and the battle with no human side
+/// (`ai_quick_battle` 0x4270C0) alike: two draws from `rng`, the attacker's factor then the
+/// defender's, each `random_between(75, 125)` / 100 in single precision; the attacker's side
+/// (`armies[0]`, its hero against the defender's, facing the walls of `fort`) and the defender's
+/// (no walls), both on `ground` ([`estimate::side`]), fought ([`estimate::run`]).
+pub fn simulate(
+    ruleset: &BattleRuleset,
+    armies: [&[ArmyStack]; 2],
+    heroes: [Option<EstimateHero<'_>>; 2],
+    (fort, ground): (FortLevel, Ground),
+    rng: &mut Rng,
+) -> Simulated {
+    let factors = [(); 2].map(|()| factor(rng.range_inclusive(FACTORS.0, FACTORS.1)));
+    let side = |i: usize, fort| {
+        let sides = (heroes[i], heroes[1 - i]);
+        estimate::side(ruleset, armies[i], factors[i], sides, fort, ground)
+    };
+    let (mut a, mut b) = (side(0, fort), side(1, FortLevel::None));
+    estimate::run(ruleset, &mut a, &mut b);
+    Simulated {
+        strength: [a.strength(), b.strength()],
+        survivors: [a.survivors(armies[0]), b.survivors(armies[1])],
+        mana: [&a, &b].map(|side| u16::try_from(side.mana()).unwrap_or(u16::MAX)),
+    }
+}
+
 /// A hidden battle past round [`HIDDEN_ROUNDS`] ended by the simulation (BAT-END-004;
 /// `battle_sim_finish_stacks` 0x476200 with `sim_battle_finish` 0x427210), at each test of the
 /// battle's end (`battle_winner` 0x4762F0 runs it before its own test, so again at every later
-/// test while the battle goes on): two draws from the battle's stream, the attacker's factor then
-/// the defender's, each `random_between(75, 125)` / 100 in single precision; the attacker's side
-/// (its hero against the defender's, the fort it faces, the battle's ground) and the defender's
-/// (no fort) built from the armies as they stood at the battle's start ([`estimate::side`]) and
-/// fought ([`estimate::run`]); each hero's spell points become its side's left; then every living
+/// test while the battle goes on): the armies as they stood at the battle's start fought by the
+/// simulated combat ([`simulate`]: its two draws from the battle's stream, the fort the attacker
+/// faces, the battle's ground); each hero's spell points become its side's left; then every living
 /// stack from an army slot, not a war machine, takes its slot's simulated count, a stack whose
 /// slot the simulation emptied dying (its binds and clone released, as at any death). The stacks
 /// that died before stay dead and the stacks the battle created keep their counts, as the
@@ -120,8 +157,6 @@ pub(crate) fn finish<S: Sink>(
     hidden: &Hidden,
     sink: &mut S,
 ) {
-    let [attacker, defender] =
-        [(); 2].map(|()| factor(state.rng.range_inclusive(FACTORS.0, FACTORS.1)));
     let heroes: [Option<BattleHero>; 2] = [0, 1].map(|i| {
         hidden.heroes[i].clone().map(|mut hero| {
             hero.magic.mana = state.heroes[i]
@@ -146,32 +181,19 @@ pub(crate) fn finish<S: Sink>(
         battlefield: state.battlefield,
         no_casting: state.anti_magic,
     };
-    let mut a = estimate::side(
+    let armies = hidden.armies.each_ref().map(Vec::as_slice);
+    let fought = simulate(
         ruleset,
-        &hidden.armies[0],
-        attacker,
-        (estimates[0], estimates[1]),
-        hidden.fort,
-        ground,
+        armies,
+        estimates,
+        (hidden.fort, ground),
+        &mut state.rng,
     );
-    let mut b = estimate::side(
-        ruleset,
-        &hidden.armies[1],
-        defender,
-        (estimates[1], estimates[0]),
-        FortLevel::None,
-        ground,
-    );
-    estimate::run(ruleset, &mut a, &mut b);
-    for (record, side) in state.heroes.iter_mut().zip([&a, &b]) {
+    for (record, &mana) in state.heroes.iter_mut().zip(&fought.mana) {
         if let Some(record) = record {
-            record.view.mana = u16::try_from(side.mana()).unwrap_or(u16::MAX);
+            record.view.mana = mana;
         }
     }
-    let survivors = [
-        a.survivors(&hidden.armies[0]),
-        b.survivors(&hidden.armies[1]),
-    ];
     let mut emptied = Vec::new();
     for (i, s) in state.stacks.as_mut_slice().iter_mut().enumerate() {
         if !s.is_alive()
@@ -181,7 +203,7 @@ pub(crate) fn finish<S: Sink>(
         {
             continue;
         }
-        s.count = survivors[s.side.index()]
+        s.count = fought.survivors[s.side.index()]
             .iter()
             .find(|stack| stack.slot == s.slot)
             .map_or(0, |stack| stack.count);
