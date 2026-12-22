@@ -111,6 +111,14 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
     (no enemy reaches it and it reaches none). The custom generator passes over a template that cannot seat every
     player; the original's draw stays as it is.
 
+**On the seas by map size and on increment 5 (the user, 2026-12-22, in chat: "Yes to both"; `E30-log-kinds.md` and
+`E30-log-obstacles.md`, on their branches):**
+
+23. **The sea's chance and its size go by the map's size,** as the original's do: small maps mostly dry, else a small sea;
+    larger maps' seas vary. In place of decision 15's one rule for every size; it comes with increment 4.
+24. **Increment 5 is built:** obstacles near guards opened and closed by a search under the balance, 300 moves to start with,
+    and the guards between zones hold (no way round them), a switch in the preset.
+
 **Agent decisions** (change freely):
 
 - The objective generator lives in `h3-rmg` (decision 5's setting dispatches inside `generate`), in
@@ -176,9 +184,9 @@ Scope: the two prototypes that won in the lab, ported in this order, and decisio
 - **6 — Objects** (before 5, decision 21; started 2026-12-22 on `e30/fairest`): the guards' counts drawn again (cheap
   tries), steps 4 to 15 made again (whole tries), the fairest map kept, the counts in the presets. Its research:
   placement by rules won nothing (`E30-log-objects.md`, on its branch).
-- **5 — Obstacles:** the obstacles near guards opened and closed by a search under the balance (300 moves), the guards
-  between zones held against ways round them. Its research: reaction–diffusion did not pay (`E30-log-obstacles.md`, on
-  its branch).
+- **5 — Obstacles** (decision 24; started 2026-12-22 on `e30/thicket`): the obstacles near guards opened and closed by
+  a search under the balance (300 moves), the guards between zones held against ways round them. Its research:
+  reaction–diffusion did not pay (`E30-log-obstacles.md`, on its branch).
 
 ## The verdict (sketched)
 
