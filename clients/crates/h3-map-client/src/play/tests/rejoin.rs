@@ -116,7 +116,7 @@ fn a_waiting_defender_dropped_in_its_battle_re_joins_and_fights_on() {
     // going on meanwhile; the view waits on to its next turn after it.
     let file = MapFile::with(
         "rejoin-defends",
-        &attack("[[0, 50]]", "[[12, 5]]"),
+        &attack("[[0, 100]]", "[[12, 5]]"),
         &[CASTLE],
     );
     let (mut online, _host) = uploaded_alone("rejoin-defends", &file.0);
@@ -255,6 +255,7 @@ fn fought_first(online: &mut Online) {
 fn opened(online: &mut Online) {
     let rules = host_rules();
     let map = PathBuf::from("game 1");
+    assert!(view_due(online, RED).unwrap().is_none());
     let mut kept = Kept::default();
     let left = online.leave(RED, Vec::new());
     let mut viewed = online_view(online, (&map, &rules), (RED, 0), &mut kept);
