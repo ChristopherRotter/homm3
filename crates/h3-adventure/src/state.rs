@@ -193,7 +193,7 @@ pub use markets::{
 pub use monsters::{GlanceAnswer, MonsterGlance};
 pub(crate) use monsters::{Room, join_at, room};
 pub(crate) use occupancy::{Added, Occupancy};
-pub(crate) use passage::{Fog, Mode, Node, Side};
+pub(crate) use passage::{Entry, Fog, Mode, Node, Side};
 pub(crate) use pool::{ArtifactMarks, ArtifactPool};
 pub use quest_log::{MissionView, QuestLogEntry};
 pub use quests::{QuestRecord, QuestState, QuestVisitor};

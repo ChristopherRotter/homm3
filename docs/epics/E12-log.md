@@ -2818,7 +2818,7 @@ seven days, their difficulties 1, 3, 2) by `master` dfd2e55 (`POLICY_VERSION` 32
 
 **The independent reviews** (fresh agents, by reading, two with probes): T38 to T44, each task once,
 T39 twice. T42: 71 285 queries on 20 000 random maps, the former search against the new one, 0
-differences; two test gaps (water an object blocks, a free boarding), @@T42: closed@@. T43: nits
+differences; two test gaps (water an object blocks, a free boarding), closed with a hidden column. T43: nits
 alone. T39's second: a must-fix in the policy, not the engine: beside a monster on a hidden tile the
 walk's `FlyTo` flew past its stop, and the next command was refused, @@T39: the fix and its tests@@.
 
@@ -2832,3 +2832,64 @@ state, the refusals, the view, no index, GAM-MAN-004's source and tests, the gol
 queue's task list emptied (its entries as queued: `QUEUE-ARCHIVE.md`), the HANDOFF rewritten; ADR-0016,
 -0017 and -0030, `docs/06-security.md`, the README's row (4/4), the backlog, the global HANDOFF and
 `docs/08-work-process.md` with them (decision 93).
+
+### T42, the layered step's tuning (2026-12-22, `adventure/e12-t42`)
+
+Decision 29 (b), in the cut by decision 89; design note §67 ("Built at T42"); no rule, version, stub or
+question. Base: T38's head (f025ebb21); the measures against `master` dfd2e55.
+
+**The profile first** (a throwaway counter in `expand_layered`, never committed): what the steps that
+asked `AdventureState::passage` met.
+
+| Share of the passage's calls | reach-lifted-xl-144 | random-play-duel-36 | random-play-sea-36 |
+|---|---|---|---|
+| calls | 3 736 400 | 1 580 683 | 2 951 024 |
+| a free land tile | 49.5 % | 51.2 % | 63.5 % |
+| a hidden tile | 30.9 % | 35.1 % | 12.7 % |
+| plain water | 7.6 % | 3.6 % | 22.4 % |
+| an object's blocked tile | 7.0 % | 5.7 % | — |
+| explored rock | 0.7 % | 0.8 % | — |
+| met: a visited object, a hero, a boat | 4.3 % | 3.5 % | 1.4 % |
+| **of all: could improve nothing** (the tile's one node has at least the points less the price) | 71.6 % | 74.1 % | 79.1 % |
+
+**Built** (`h3-adventure`, `reach.rs`; one design): `Ground`, what a tile is to the search, found by
+`Search::ground` when it first meets the tile (the explored grid, the live tile, `occupied`, the
+terrain) and kept for the query, one byte a slot of the window: `Free` a stop alone, `Over` a pass
+alone, `Closed` neither, `Hidden` at most a pass, `Met` anything. `expand_layered` prices its eight
+steps at once (`Search::prices`: a step reads of its target only whether it has a road), so that it
+knows the most points each can leave; a step whose target's only node has as many is passed over
+before the tile is read, and `passage` is asked for `Hidden` (so `Fog` stays there), `Met` and a
+water walk's steps up off an object's tile (ADV-OBJ-004). A `Met` tile is never cut: a boarding's
+conversion can leave more than the step does. The order of the steps, the ties and the queue are as
+before.
+
+**The rounds** (against `master`, the same sandbox):
+
+| Round | What | reach-lifted-xl-144 | duel-36 | sea-36 | reach-xl-144 |
+|---|---|---|---|---|---|
+| T38 (the base) | — | +0.19 % | +0.14 % | +0.18 % | +0.02 % on the baseline (CI) |
+| 1 | the design whole | −56.41 % | −39.61 % | −37.53 % | +0.99 % |
+| 2 | `search_layered` out of line | | | | −0.00 % |
+| 3 | as 2, the comments final | −56.36 % | −39.82 % | −37.73 % | −0.00 % |
+
+Round 1's walker: `Reach::search` +1.8 %, the walking loop's code moved by the one new `Vec` of
+`search_layered`, which was inlined there; `#[inline(never)]` on it gave `master`'s code back.
+`passage` is called at 10.6, 9.3 and 4.6 % of the steps it was. **The computer:** its searches
+(`search.rs`, the ai lane's port) ask `Pricing`, never `passage` or `Ground`, so they neither gain
+nor lose: `computer-turns-towns-36` 23 614 608 930, T38's 23 614 580 332 to the noise (+0.18 % on
+`master`, T38's own).
+
+**Re-baselined** (CI's bench job on 97f4f258b, against T38's run on the same machines; no other
+gated workload moved by more than 0.05 % but random-play-trades-36, −0.96 %): reach-lifted-xl-144
+−56.44 %, reach-banks-xl-144 −34.74 %, random-play-duel-36 −39.90 %, random-play-end-duel-36
+−38.14 %, random-play-sea-36 −37.85 %, random-play-banks-36 −18.47 %, random-play-spells-36
+−11.77 %.
+
+**Tests:** `by_passage` (`reach/tests.rs`), the search with every step asked of the passage and
+priced by itself, is the oracle: `the_query_and_move_hero_agree` compares each flight's and water
+walk's reach with it on its random maps (both settings of `ADV-QUIRK-15`, hidden tiles, boats,
+heroes, towns, Sanctuaries, objects taken, obstacles on the water; the hero's points and fewer), to
+the node: points, ways, passes; a fixed twin meets every ground, and a boarding that leaves more
+than its step (free boarding) keeps the `Met` tiles from the cut. The review's own comparison with
+the former search: 71 285 queries on 20 000 random maps, no difference. The random games of the three workloads are `master`'s (the
+same steps and queries). **Replays:** all 186 adventure goldens verify, none moved.

@@ -1832,6 +1832,11 @@ loop rule (AGENTS.md) and the skill `homm3-bench-regression`, against a built `m
 the same explored grid, so `Fog`'s three modes stay with `passage`. Under half the aim it is closed
 with its numbers (E12's exit criterion 6).
 
+**Built at T42** (`E12-log.md`): −56 %, −40 % and −38 %, `reach-xl-144` −0.00 %. Not a test inline at
+each step, as this section has it, but once a tile (`Ground` in `reach.rs`), since the profile
+showed that three steps in four could improve nothing: what the tile is says which one node the step
+could make, and the most points it could leave are known before anything is read.
+
 ### 68. Versions, rule ids, stubs, quirks, replays
 
 Each version is `master`'s next at the design (21a3231: core v56 with 94 quirk positions, adventure
