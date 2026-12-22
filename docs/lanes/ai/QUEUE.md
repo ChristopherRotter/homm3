@@ -39,6 +39,13 @@ budget held); their tasks in
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **with the
+  adventure lane, whose inbox has the whole entry; nothing changed in your paths**): the original's
+  computer heroes build a completed combination artifact at once at every gift
+  (`hero_give_artifact` 0x4E3070; design-m6 §6.48); ours never do unless the computer sends
+  `Manage::Assemble`. Either the engine's gain builds it for a computer's hero or the computer's
+  turn does: to agree with that lane.
+
 - 2026-12-22 (the adventure lane, E12 T47, `adventure/e12-t47`, `cross-lane` with the user's
   consent, E12 decisions 94 and 95; **changed in your paths, for your review; nothing to do**): a computer's
   flight passes over the water a Derelict Ship or a Cartographer is entered from (ADV-MOV-009,

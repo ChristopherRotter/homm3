@@ -55,6 +55,7 @@ use h3_ui::message::{MessageBox, Style};
 use h3_ui::stats::Memory;
 
 use crate::army_play::decode;
+use crate::creature::popup;
 use crate::dialogs::{Closed, Dialog, Input};
 use crate::hero_play::{Fixed, HeroScreen};
 use crate::window::Session;
@@ -320,6 +321,19 @@ impl<'s, 'a> Hosted<'s, 'a> {
                     self.decode_shown()?;
                     answer
                 }
+                Answer::Described(text, picture) => {
+                    let popup = popup(
+                        &self.batch,
+                        &self.fixed.layout.message,
+                        (text, picture),
+                        (self.fixed.player, self.fixed.bugs),
+                    )?;
+                    self.lines
+                        .push("the creature dialog's description held".into());
+                    let answer = self.open.describe(popup);
+                    self.decode_shown()?;
+                    answer
+                }
                 Answer::Hero(side) => {
                     let hero = self.open.meeting.heroes[side].hero;
                     // The player's memory for the screen's questions: the meeting's so far.
@@ -547,7 +561,7 @@ impl Dialog for Hosted<'_, '_> {
     fn hides_cursor(&self) -> bool {
         match &self.hero {
             Some(hero) => hero.hides_cursor(),
-            None => matches!(self.open.child(), Some(Child::Held(_))),
+            None => self.open.child().is_some_and(Child::holds),
         }
     }
 

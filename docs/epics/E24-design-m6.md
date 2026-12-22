@@ -4086,3 +4086,151 @@ E12 T34a, protocol v147 tells the view).
   Enter.
 - **Left:** the footprints (`MCL-STUB-120`, a wire change), the puzzle map (`MCL-STUB-121`), V and
   the adventure options' buttons in play (M6 T0), MCL-Q249.
+
+## 6.48 The combination question after a gain (M6 T6h, read 2026-12-21)
+
+`MCL-STUB-111`: what `hero_give_artifact` 0x4E3070 asks in SoD where its question's flag is set.
+Read: 0x4E3070 whole again, its 48 callers' arguments, and the order of the boxes, the gift and
+what follows it in each handler of a human's visit; `market_buy_artifact_proc` 0x5ED9E0 at Trade.
+Nothing here draws anything new: the box is §6.13's (GENRLTXT 733 with the combination's name and
+its picture, style 2, centred, without the part's description: `h3_map_view::hero::assembly`).
+
+- **The function** (`this` the hero; the artifact pair, the question's flag, the goal test's
+  flag): the artifact equipped at the first position that takes it, else carried. In SoD (the
+  map's version, game +0x1F698 ≥ 2) an **equipped part** of an owned hero whose combination has
+  every part worn:
+  - flag set, the **viewing player's hero, the combination's bit of the player's record (+0xE8)
+    clear**: the question; its yes `hero_build_combination` 0x4DBF30 (position −1: one copy of
+    each part from position 18 down, the combination equipped at its first position);
+  - flag set, any other hero (or the bit set): **built at once when its player is a computer**
+    (+0xE2 clear; every time, the bit not tested), left for a human;
+  - then the bit set, with the flag or without.
+  An artifact that **is** a combination, worn or carried, sets its own bit (setup +0x14). Then the
+  goal test, with its flag.
+- **The callers with the flag** (every one but the battle's with the goal test too):
+  - the map's: `visit_artifact` 0x49F7E0 (the plain pickup, 0x49F8F2) and its conditions' three
+    (0x49E921, 0x49EC2F, 0x49EEEA: no map reaches them), `visit_guarded_artifact` 0x49F070
+    (after its battle 0x49F5B6, after its text 0x49F6B8), `grant_rewards` 0x49FA90 (Pandora's Box
+    and the events: 0x4A04CF), `visit_sea_chest`, `visit_shipwreck_survivor`, `visit_corpse`,
+    `visit_guarded_scroll` (two), `visit_spell_scroll`, `visit_treasure_chest`, `visit_wagon`,
+    `monster_treasure`, `visit_warriors_tomb`, `bank_battle_reward` 0x4ABDC0 (each of the reward's),
+    `seer_reward_give` 0x573C80, `hero_dig` (the Grail: no part);
+  - the battle's end: `battle_capture_artifacts` 0x46A070 (the loser's worn artifacts, then its
+    backpack, each: 0x46A0F8, 0x46A190; the goal test's flag clear), from `battle_end` 0x477782,
+    over the battle's screen before its result window;
+  - the windows': the market's purchase 0x5EDB11, the recruit dialog's and the Blacksmith's war
+    machines, the Mage Guild's Spell Book (no parts); the computer's own purchases (0x524511,
+    0x525030, 0x52509E, 0x52510B, 0x52552C, 0x525DB0);
+  - `new_game_heroes` 0x4C03AC (the artifact bonus at a new game), and three beside the typed
+    codes (0x4028F0, 0x4F49CB, a third in the battle's own: the Spell Book's test before them, not
+    read further).
+  **Without it:** the hero screen's and the meeting's give-backs at their close (§6.13), the
+  starting armies (0x4C980A, 0x4C9830), the new game's artifact 129 (0x4C0189) and seven not read
+  (0x40256B, 0x402591, 0x4025BF, 0x4F493E and three in functions the map does not name).
+- **When it comes.** The question is a `message_box` of its own inside the gift, so it stands
+  where the handler gives the artifact:
+  - **after the visit's box, before what follows** (the object taken off the map with its sound
+    and dissolve, the resources, the level-ups): every map visit but the rewards', the bank's too
+    (its reward's message, the creatures and their army dialog, then each artifact, then the
+    resources and the levels);
+  - **the rewards' (`grant_rewards`) before the box that shows the artifact**: the loop puts each
+    artifact's picture in the box being gathered, gives it, and shows the box after the last (or
+    at eight pictures, before the eighth's gift);
+  - **the market's after the price is paid and before the window is drawn again** (0x5EDB11, then
+    `market_wanted` −1 and the redraw at 0x5EDD12): the pair, the entry and the gold still show
+    under it.
+- **Sounds:** none of its own (`message_box` 0x4F6570: no site); OK's and Cancel's `button.wav` at
+  the press (`button_press` 0x4568B8), through `h3_ui::message::Open`.
+- **Ours** (*provisional*, the agent's):
+  - **`h3_map_view::gained`** (pure): `completed` (what a gain completes, from the hero's details
+    in the engine's view before the command and after it, and the player's memory: a combination
+    gained remembered, a part gained and **worn** whose combination has every part worn asked
+    once), `part_at` (the engine's position for its `Assemble`: the highest worn part's, the
+    first the original takes), `pose` and `pose_find` (the question made the visit's **next
+    question**: `timeline::Question` after its boxes, or before the box `shows_at` finds; what is
+    left of the visit — the boxes from there, the gain, the levels, the object taken, the next
+    decision — is its answer's, a yes' and a no's alike), `alone` (a visit the view tells nothing
+    of: the question by itself at the walk's end), `FIRST` (its number among the visit's hosted
+    questions, past every decision's). No change to the timeline.
+  - **Play** (`crate::gain_play`): `Gains` keeps the hero's details as each of its commands begins
+    (`Session::view`) and poses what the walk's visit, an answer's reward, a guards' battle's rest
+    or Space's visit completed; the answer is play's own (the window's `Asked::Answer`, no decision
+    of the engine's), its yes the session's `Manage::Assemble`, the hero's status after it shown
+    where the visit's gain shows. The memory is the session's (`Session::combinations`, §6.13:
+    the hero screens' and the meetings' too).
+  - **The engine decides:** it takes no management command while a decision is open (a market's, a
+    level-up, an army dialog: `GAM-DEC-001`), so a yes there waits (`Assemblies`) and is played
+    once the decision is closed; nothing over the map shows the hero's worn artifacts meanwhile.
+    A refusal is told in play's report, the parts kept.
+  - **The market** (`crate::market_play`): the question over the window (`market::Open::tell`, a
+    yes/no box; its answer `market::Answer::Asked`), the window given the engine's view only then;
+    M7's town merchants have it with the window they lend.
+  - **A record** (`engine::Gained`, `Played::gains`; `Painter::record_gains`): the questions of a
+    SoD map's record, from its own details (`GameDetails`), the memory from the record's start (a
+    hero screen's completing drop too), the answer the record's (an `Assemble` of it before any
+    other command but an answer); a visit's first alone.
+- **Seen** (the recordings): every reading above as read, each exact at its first run but as
+  "Recorded" says.
+- **Recorded** (each twice under Wine, 0 pixels differing):
+  - **a purchase** (`h3map.py market`, `clients/map/market/`, the situation `market-gain`: the
+    Knight of `market-black` wearing the other three parts of the Armor of the Damned, the
+    engine's Rib Cage bought for 7 500 gold): `gain-ask` (the question at (240, 140), 320 × 320,
+    over the window as it stood), `gain-yes`, `gain-no` (the window with the purchase after either
+    answer), `gain-yes-closed`, `gain-no-closed` (the hero's artifacts after: the Armor in place of
+    the parts; the four parts);
+  - **a pickup and a reward** (`h3map.py frames`, `clients/map/sequences.toml`, scripted games
+    played from their engine records): `game-gain-yes`, `game-gain-no` (`game-gain`: the Ring of
+    Vitality beside a hero with the Elixir of Life's other parts: its box, the question in the
+    millisecond of the box's close, the ring's dissolve in the answer's), `game-gain-box`
+    (`game-gain-box`: Pandora's Box with gold and the ring: its question, the gold's box, the
+    assembly's question, the ring's box, the dissolve).
+- **Played:** `clients/map/games/gain.window.txt` (`--drawn-cursor`, on `clients/map/games/
+  gain.toml`'s map): a pickup's question answered no and another's yes, the Black Market's yes with
+  its assembly after the leave, Pandora's no before its boots' box, both heroes' screens after.
+- **Not recorded, not built:** a beaten hero's artifacts (over the battle's screen:
+  `MCL-STUB-125`); a new game's artifact bonus that completes a combination (0x4C03AC: the
+  question before the map shows; the engine gives it at the start, `new_game_heroes`); a gain
+  while another combination's question shows (two completed by one gift); eight artifacts and more
+  in one reward (the question of the eighth after its box); a visit of the record's with two
+  combinations (its first alone); an event's reward (play tells none yet, `MCL-STUB-14`: its
+  question shows alone).
+- **The computer's heroes** build a completed combination at once in the original, at every gift
+  with the flag (purchases, pickups, spoils), the bit not tested; the engine builds none for them:
+  the adventure's and the computer's lanes' to weigh (told in the task's report).
+
+## 6.49 The descriptions held over the creature dialog's hosts (M6 T6h, 2026-12-22)
+
+`MCL-STUB-101`, and the reviews' R2-5 (the hero screen and the meeting lacked them too). No new
+reading: the creature dialog the army dialog runs (`creature_dialog`
+0x4C6C50 at (119, 20), mode 1 of `town_garrison_click`, §6.3) is the battle's and the hero
+screen's one (`creature_dialog_run` 0x5F47F0 over `creature_dialog_proc` 0x5F4850), whose right
+press is read (E17 design §12.3, §12.4; §6.1): 0x200/0xE with the right button's flag on the item
+under the mouse shows its description in a `message_box` of style 4 (a popup, centred, the viewing
+player's colours): morale's and luck's lists built at the press with their pictures (`imrl82.def`,
+`ilck82.def`), any other item's second text of the hint table without one, none for an item without
+a text. `popup_run_held` 0x602A40 then hides the mouse and drops every input until the right
+button's release, a left press or a left release, each taken.
+
+- **Ours:** `h3_map_view::creature::Open` keeps the description over its dialog (`describe`: the
+  text and the picture of the item at a point, none while its question is asked; `hold` with the
+  box its host laid out; `describes`, `right_release`; its press, release, moves and keys then the
+  popup's: dropped, or its end), its `boxes` the dialog's, its question's and the description's.
+  A right press over the creature dialog of the army dialog (`h3_map_view::army`), of the hero
+  screen (`hero::Open`) and of the meeting (`meeting::Open`) gives `Answer::Described`, the host
+  lays it out (`crate::creature::popup`, the recordings' `h3-map-view creature --press morale`'s
+  own) and gives it back (`describe`); the draws and the boxes in their order.
+- **The hosts:** play's army dialog (`crate::army_play`, the three decisions: a group without room,
+  a mine's guards, a garrison's exchange), hero screen (`hero_play`, over the map, the town, the
+  market and the meeting) and meeting (`meeting_play`), no cursor under the description; the
+  recordings' `h3-map-view army`, `hero` and `meeting`.
+- **Recorded** (each twice, every box and the description's exact), the right button held on
+  morale's or luck's picture of the creature dialog a stack's second click opened: `h3map.py army`
+  (`army-guards`) `described-morale`, `described-luck`, and `described-released` (the dialog as
+  before, still open); `h3map.py hero` `army-view-morale`; `h3map.py meeting` `view-luck`.
+- **Played:** `clients/map/games/garrison-exchange.window.txt`, `hero-screen.window.txt` and
+  `meeting.window.txt` (each now opens a stack's creature dialog, holds the right button on its
+  morale or luck and closes it by Enter): every frame read back exact, no cursor under the
+  description.
+- **Left:** the recruit dialog's, the Hill Fort's and the town bars' creature dialogs route no
+  right press (`MCL-STUB-126`): the model is there, each host's step missing.
+- **Sounds:** none (`message_box` 0x4F6570 and `popup_run_held` play none; no button).

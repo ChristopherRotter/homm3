@@ -1,0 +1,24 @@
+# A scripted game's reward that completes a combination (E24 M6 T6h; clients/map/sequences.toml
+# `game-gain-box`; docs/epics/E24-design-m6.md §6.48): `game-gain` with Pandora's Box beside Rion
+# in the ring's place, holding gold and the Ring of Vitality (94): its question, its gold's box,
+# SoD's question of the Elixir of Life's assembly before the ring's own box (`grant_rewards` gives
+# each artifact as it lists it), the ring's box, the Box taken.
+size = 36
+terrain = "grass"
+explored = "start"
+heroes = [
+    { at = [12, 12], class = 1, map_army = [[0, 15], [2, 5]], worn = [[6, 95], [9, 96]] },
+    { at = [4, 28], class = 5, map_army = [[28, 20]] },
+    { at = [33, 33], owner = 1, class = 6 },
+]
+towns = [{ at = [6, 6], faction = 0, owner = 0, buildings = "fort" }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [4, 28] }
+reselect = [12, 12]
+view = [3, 4, 0]
+
+[[objects]]
+def = "AVA0128.def"
+at = [13, 12]
+rewards = { resources = [0, 0, 0, 0, 0, 0, 1500], artifacts = [94] }
