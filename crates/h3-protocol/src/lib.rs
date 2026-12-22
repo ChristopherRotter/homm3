@@ -689,7 +689,11 @@ pub mod wire;
 /// town's view, the owner's alone; and last in `ServerMessage::GameStartEvents` the movement and
 /// marks day 1's events' visits gave a viewer's own heroes (`AdventureEvent::MovementChanged`,
 /// `TimedMarkChanged`: the Stables'), as after a command.
-pub const PROTOCOL_VERSION: u32 = 158;
+/// v159 (E24 M8, the map client lane, `cross-lane` server; design-m8 §8.55): a battle between two
+/// players' sides without a limit, the default: `wire::game::OfferClock::battle_ms` is none then
+/// (its `increment_ms` 0), and `GameClock::battle` tells no chess clocks in such a battle, whose
+/// attacker's turn timer is stopped as in a limited one.
+pub const PROTOCOL_VERSION: u32 = 159;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

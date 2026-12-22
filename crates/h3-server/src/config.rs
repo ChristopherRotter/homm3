@@ -101,8 +101,10 @@
 //! level_up_ms = 60000                # optional: a level-up's time while it holds the game (0:
 //!                                    # the game waits for it); 60 s by default
 //! battle_ms = 180000                 # optional: each side's time in a battle between two
-//!                                    # players' sides, under a limited turn (not 0)
+//!                                    # players' sides, under a limited turn; no limit without
+//!                                    # it or with 0 (a ranked server sets one, E24 M8)
 //! battle_increment_ms = 10000        # optional: what a side gains after each battle command
+//!                                    # under that limit; 10 s by default
 //! seeds = [0, 0]                     # optional, tests and kits only (E24 M8 T4b): the game's
 //!                                    # and its computer's seeds in place of the OS's, so that
 //!                                    # its games repeat; the server warns at its start
@@ -504,11 +506,12 @@ pub struct MapOffer {
     #[serde(default = "level_up_ms")]
     pub level_up_ms: u32,
     /// Each side's time at the start of a battle between two players' sides under a limited
-    /// turn duration, in milliseconds (E16 M5 T17; SRV-Q32, Fischer's base): not 0.
-    #[serde(default = "battle_ms")]
+    /// turn duration, in milliseconds (E16 M5 T17; SRV-Q32, Fischer's base); 0, the default since
+    /// E24 M8 (the user, 2026-12-22): such a battle has no limit.
+    #[serde(default)]
     pub battle_ms: u32,
-    /// The time a side gains after each of its battle commands there, in milliseconds (Fischer's
-    /// increment).
+    /// The time a side gains after each of its battle commands under that limit, in milliseconds
+    /// (Fischer's increment).
     #[serde(default = "battle_increment_ms")]
     pub battle_increment_ms: u32,
     /// The operator's seeds for the offer's games in place of the OS's (E16 M5 T13 a test's; an
@@ -571,10 +574,11 @@ pub struct HostRules {
     /// A level-up's time while it holds the game, in milliseconds; 0: the game waits for it.
     #[serde(default = "level_up_ms")]
     pub level_up_ms: u32,
-    /// Each side's time at the start of a battle between two players' sides, in milliseconds.
-    #[serde(default = "battle_ms")]
+    /// Each side's time at the start of a battle between two players' sides, in milliseconds; 0,
+    /// the default: no limit.
+    #[serde(default)]
     pub battle_ms: u32,
-    /// The time a side gains after each of its battle commands there, in milliseconds.
+    /// The time a side gains after each of its battle commands under that limit, in milliseconds.
     #[serde(default = "battle_increment_ms")]
     pub battle_increment_ms: u32,
     /// The operator's seeds, as a `[[map]]`'s (E24 M8 T4b): its hosts' games alike on every run.
@@ -629,10 +633,10 @@ impl MapOffer {
         Clock {
             turn_ms: (self.turn_minutes).map(|minutes| u64::from(minutes) * 60_000),
             level_up_ms: Some(u64::from(self.level_up_ms)).filter(|&ms| ms > 0),
-            battle: Allowance {
+            battle: (self.battle_ms > 0).then(|| Allowance {
                 base_ms: u64::from(self.battle_ms),
                 increment_ms: u64::from(self.battle_increment_ms),
-            },
+            }),
         }
     }
 }
@@ -648,14 +652,9 @@ const fn level_up_ms() -> u32 {
     Clock::DEFAULT_LEVEL_UP_MS as u32
 }
 
-/// A `[[map]]`'s battle allowance by default: the session's (SRV-Q32).
-const fn battle_ms() -> u32 {
-    Allowance::DEFAULT.base_ms as u32
-}
-
-/// A `[[map]]`'s battle increment by default: the session's (SRV-Q32).
+/// A `[[map]]`'s battle increment by default, where it limits its battles: ten seconds (SRV-Q32).
 const fn battle_increment_ms() -> u32 {
-    Allowance::DEFAULT.increment_ms as u32
+    10_000
 }
 
 /// One `[[ladder]]` (E16 M4 T1; ADR-0019 points 4–6; `E16-design.md` §11): a ranked game
@@ -1291,7 +1290,7 @@ impl Config {
 
     /// At least one offer, map or host rules; ids present and distinct, a map's from every
     /// offer's too, host rules' from both (E24 M8 T2c1); a player's seat in each offer; a map's
-    /// and host rules' turn one of the original's, its battle allowance not 0 (E16 M5 T17).
+    /// and host rules' turn one of the original's (E16 M5 T17).
     fn check_offers(&self) -> Result<(), Error> {
         if self.offers.is_empty() && self.maps.is_empty() && self.host_rules.is_empty() {
             return Err(Error(String::from(
@@ -1305,7 +1304,7 @@ impl Config {
             if rules.id.is_empty() || taken {
                 return Err(Error(format!("host_rules {i}: its id is empty or taken")));
             }
-            timed(&rules.id, rules.turn_minutes, rules.battle_ms)?;
+            timed(&rules.id, rules.turn_minutes)?;
         }
         for (i, map) in self.maps.iter().enumerate() {
             let taken = self.maps[..i].iter().any(|m| m.id == map.id)
@@ -1313,7 +1312,7 @@ impl Config {
             if map.id.is_empty() || taken {
                 return Err(Error(format!("map {i}: its id is empty or taken")));
             }
-            timed(&map.id, map.turn_minutes, map.battle_ms)?;
+            timed(&map.id, map.turn_minutes)?;
         }
         for (i, offer) in self.offers.iter().enumerate() {
             if offer.id.is_empty() || self.offers[..i].iter().any(|o| o.id == offer.id) {
@@ -1384,18 +1383,13 @@ fn within<T: PartialOrd + fmt::Display>(
 }
 
 /// Whether a `[[map]]`'s or a `[[host_rules]]`' timing holds (E16 M5 T17): a turn of one of the
-/// original's durations, a battle allowance that is not 0.
-fn timed(id: &str, turn_minutes: Option<u8>, battle_ms: u32) -> Result<(), Error> {
+/// original's durations.
+fn timed(id: &str, turn_minutes: Option<u8>) -> Result<(), Error> {
     if let Some(minutes) = turn_minutes
         && !TURN_MINUTES.contains(&minutes)
     {
         return Err(Error(format!(
             "map `{id}`: a turn of {minutes} minutes: the original's are {TURN_MINUTES:?}"
-        )));
-    }
-    if battle_ms == 0 {
-        return Err(Error(format!(
-            "map `{id}`: battle_ms is 0: a side would run out at once"
         )));
     }
     Ok(())
