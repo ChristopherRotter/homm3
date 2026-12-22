@@ -9202,7 +9202,8 @@ fn check_unlisted(
             prop_assert_eq!(best, None, "{:?} listed", command);
             return Ok(());
         }
-        let left = after.adventure().hero(hero).unwrap().movement;
+        // A battle decided at its start (GAM-BAT-018) may have ended the hero.
+        let left = after.adventure().hero(hero).map_or(0, |h| h.movement);
         prop_assert!(
             best.is_some_and(|best| best >= left),
             "{:?} left {}, the query {:?}",

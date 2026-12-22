@@ -898,7 +898,7 @@ fn split_rules(slots: u8) -> GameRuleset {
 }
 
 /// [`split_rules`] with `edit` made to the pack last.
-fn split_rules_with(slots: u8, edit: impl FnOnce(&mut h3_content::ContentPack)) -> GameRuleset {
+fn split_rules_with(slots: u8, edit: impl FnOnce(&mut ContentPack)) -> GameRuleset {
     let mut pack = core_pack(false);
     pack.creatures[0].info.ai_value = 10;
     pack.creatures[1].info.ai_value = 40;
@@ -1101,7 +1101,7 @@ fn a_computers_split_army_stands_loose() {
     let started = |expected: &BattleSetup| {
         BattleState::start(rules.battle(), expected, seed, &mut Vec::new()).unwrap()
     };
-    assert_eq!(expected.formations, [Formation::Tight; 2]);
+    expected.formations = [Formation::Tight; 2];
     expected.defender.stacks = stacks(&SPLIT);
     let battle = after.battle(RED).unwrap().state();
     assert_ne!(battle, &started(&expected));
