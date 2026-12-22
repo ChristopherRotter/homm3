@@ -452,9 +452,22 @@ struct Engine {
     /// The visit's boxes and, since E24 M7 T6d4 part b (design-m7 §7.55), its level-ups from the
     /// opening's events (`town_play::levels::visiting`).
     visiting: town_play::levels::Visiting,
+    /// The ally's heroes the harness wrote into Red's towns as their garrison heroes (E24 M7 T9,
+    /// [`Self::holding`]).
+    written: Vec<heroes::Written>,
 }
 
 impl Engine {
+    /// The game with the ally's heroes the harness writes into Red's towns of `situation` shown
+    /// there ([`Self::told`]; E24 M7 T9): no play puts one there, so the engine's map keeps them
+    /// where the map has them.
+    fn holding(self, situation: &Situation) -> Self {
+        Self {
+            written: heroes::written(situation),
+            ..self
+        }
+    }
+
     /// The game of the situation `path` begun, the `kept` facts written into its setup first
     /// (E24 M7 T6d3, [`heroes::kept_setup`]), the garrison heroes of `staged` and their visitors
     /// brought into their towns by Red's own commands (E24 M7's leftovers, design-m7 §7.83; none
@@ -478,6 +491,7 @@ impl Engine {
             town,
             place,
             visiting: town_play::levels::Visiting::default(),
+            written: Vec::new(),
         };
         let mut entered = None;
         for town in staged {
@@ -571,9 +585,14 @@ impl Engine {
     }
 
     /// Red's view now with its ally's heroes its towns' answers tell laid in (E24 M7 T9, design-m7
-    /// §7.93: `played::with_allies`, as play's bars' dialogs read it).
+    /// §7.93: `played::with_allies`, as play's bars' dialogs read it), those the harness wrote
+    /// into a garrison as their own player's view holds them ([`heroes::Written::lay_in`]).
     fn told(&self) -> GameObservation {
-        played::with_allies(&self.view(), &self.screens()).into_owned()
+        let mut view = played::with_allies(&self.view(), &self.screens()).into_owned();
+        for hero in &self.written {
+            hero.lay_in(&mut view, &self.begun);
+        }
+        view
     }
 
     /// Red's `TownCommand::Switch` to the town at `place` of its list played (E24 M7's T90
@@ -1004,13 +1023,14 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 town.place(setup);
             }
         };
-        Some(Engine::begin(
+        let begun = Engine::begin(
             options,
             (&situation_path, &written, &staged, engine_seed),
             place,
             given,
             &battle_tables,
-        )?)
+        )?;
+        Some(begun.holding(&situation))
     } else {
         None
     };
@@ -1733,13 +1753,14 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 };
                 if engine.is_none() {
                     let place = kept.first().and_then(|k| k.place).unwrap_or(0);
-                    engine = Some(Engine::begin(
+                    let begun = Engine::begin(
                         options,
                         (&situation_path, &kept_facts, &[], crate::creature::SEED),
                         place,
                         given,
                         &battle_tables,
-                    )?);
+                    )?;
+                    engine = Some(begun.holding(&situation));
                 }
                 let Some(engine) = engine.as_mut() else {
                     continue;

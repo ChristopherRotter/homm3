@@ -1,7 +1,8 @@
 //! Play's town screen with an ally's hero on its bars (E24 M7 T9, design-m7 §7.93 to §7.95): a
-//! visitor's quick view and dialogs, a garrison hero's hero screen, read-only; the guild's book offered to it for the
-//! viewer's gold; a hot seat's human ally's visit's boxes and level-ups in the viewer's turn, a
-//! computer ally's none. On the installation's archives (skipped without them).
+//! visitor's quick view and dialogs, a garrison hero's hero screen, read-only; the guild's book
+//! offered to a visitor for the viewer's gold; a hot seat's human ally's visit's boxes and
+//! level-ups in the viewer's turn, a computer ally's none. On the installation's archives (skipped
+//! without them).
 
 use h3_contracts::PlayerId;
 use h3_map_view::town::played;
@@ -108,6 +109,7 @@ fn an_ally_s_visitor_s_portrait_opens_nothing_its_quick_view_and_dialogs_are_hel
         let given = (viewed, drawn.fixed(&halls));
         let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
         town.tick(400);
+        town.report();
         for (now, at) in [
             (500, PORTRAIT),
             (600, PORTRAIT),

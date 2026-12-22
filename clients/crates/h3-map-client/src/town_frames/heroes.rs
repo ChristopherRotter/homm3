@@ -14,9 +14,9 @@
 //! kept facts too, and the engine's own commands put the heroes where the harness's write has
 //! them.
 
-use h3_contracts::ArmyStack;
+use h3_contracts::{ArmyStack, PlayerId};
 use h3_formats::lod::LodArchive;
-use h3_game::{GameRuleset, GameSetup, HeroArmy};
+use h3_game::{GameRuleset, GameSetup, HeroArmy, Viewer};
 use h3_map_view::creature::Sources;
 use h3_map_view::garrison::Bar;
 use h3_map_view::hero::{self, Kit as HeroKit, Portraits};
@@ -25,8 +25,10 @@ use h3_map_view::situation::{HeroSpec, Situation};
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::sequence::Input;
 use h3_map_view::town::still::Still;
+use h3_protocol::map::game::observe;
 use h3_protocol::wire::game::{
-    AdventureCommand, GameCommand, GameManifest, GameObservation, Pos, TownCommand, TownHeroChange,
+    AdventureCommand, GameCommand, GameManifest, GameObservation, HeroInfo, MapHero, Pos,
+    TownCommand, TownHeroChange,
 };
 use h3_render::Bugs;
 use h3_ui::message::{MessageBox, Style};
@@ -35,6 +37,7 @@ use h3_ui::text::Catalogue;
 use h3_ui::ui::Draw;
 
 use super::Engine;
+use crate::creature::Begun;
 use crate::hero::{Run, step_town, told_box};
 use crate::town_play;
 use crate::town_screen::Kit;
@@ -93,6 +96,52 @@ pub(super) fn staged(situation: &Situation) -> Vec<Staged> {
         });
     }
     out
+}
+
+/// An ally's hero the harness writes into the record of a town of Red's as its garrison hero (E24
+/// M7 T9, design-m7 §7.93, `ally-garrison`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Written {
+    /// The hero's tile in the map, where the engine's game keeps it.
+    at: [u8; 2],
+    /// Its player.
+    owner: u8,
+}
+
+/// The ally's heroes `situation` writes into the garrisons of Red's towns, in the towns' order.
+pub(super) fn written(situation: &Situation) -> Vec<Written> {
+    let hero = |at: [u8; 2]| {
+        let of = situation
+            .heroes
+            .iter()
+            .find(|h| h.at == at && h.owner != 0)?;
+        Some(Written {
+            at,
+            owner: of.owner,
+        })
+    };
+    (situation.towns.iter())
+        .filter_map(|t| hero(t.garrison_hero?))
+        .collect()
+}
+
+impl Written {
+    /// The hero laid into Red's `view` whole, as its own player's view of the game `begun` holds
+    /// it: its hero screen and its bar's dialogs show no more of it.
+    pub(super) fn lay_in(self, view: &mut GameObservation, begun: &Begun) {
+        let player = Viewer::Player(PlayerId::new(self.owner));
+        let theirs = observe(&begun.state, &begun.rules, player);
+        let on = |h: &MapHero| (h.pos.x, h.pos.y) == (self.at[0].into(), self.at[1].into());
+        let hero = theirs.adventure.heroes.into_iter().find(on);
+        let Some(hero) = hero else { return };
+        view.adventure.heroes.retain(|h| h.id != hero.id);
+        let known = |h: &HeroInfo| h.id == hero.id;
+        if let Some(info) = theirs.heroes.into_iter().find(known) {
+            view.heroes.retain(|h| !known(h));
+            view.heroes.push(info);
+        }
+        view.adventure.heroes.push(hero);
+    }
 }
 
 impl Staged {
@@ -176,13 +225,13 @@ struct Parts {
 }
 
 /// The ids of the heroes of the bars in `view` as the kept part `still` names them by type (the
-/// upper's, the lower's): the hero of each type the view shows whole (the viewer's, or since E24
-/// M7 T9 an ally's laid in: `Engine::told`), none for another or none kept.
+/// upper's, the lower's): the hero of each type the view tells the numbers of (the viewer's, or
+/// since E24 M7 T9 an ally's laid in: `Engine::told`), none for another or none kept.
 pub(super) fn bar_heroes(view: &GameObservation, still: &Still) -> [Option<u16>; 2] {
     let of = |kept: i32| {
         let ty = u16::try_from(kept).ok()?;
         (view.heroes.iter())
-            .find(|h| h.hero_type == ty && h.details.is_some())
+            .find(|h| h.hero_type == ty && h.facts.is_some())
             .map(|h| h.id)
     };
     [of(still.garrison_hero), of(still.visitor)]
@@ -417,6 +466,21 @@ mod tests {
             env!("CARGO_MANIFEST_DIR")
         );
         staged(&Situation::parse(&std::fs::read_to_string(path).unwrap()).unwrap())
+    }
+
+    #[test]
+    fn an_ally_s_hero_written_into_red_s_town_is_staged_by_none() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../map/town/situations/castle-ally-garrison.toml"
+        );
+        let situation = Situation::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let blue = Written {
+            at: [33, 5],
+            owner: 1,
+        };
+        assert_eq!(written(&situation), [blue]);
+        assert_eq!(staged(&situation), []);
     }
 
     #[test]
