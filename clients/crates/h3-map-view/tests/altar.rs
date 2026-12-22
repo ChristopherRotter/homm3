@@ -378,6 +378,11 @@ fn an_artifact_goes_between_the_hero_the_cursor_and_the_altar() {
             spell: None
         })
     );
+    // The cursor's place with nothing held: not drawn, its hint in a box all the same.
+    assert_eq!(
+        right(&mut open, altar::HELD),
+        Answer::Open(Opening::Popup("hint place".into()))
+    );
     // Pressed without a move before it: its event's move writes its hint.
     let at = centre(&open, worn(0));
     open.moved(rules().core(), centre(&open, altar::DONE));
