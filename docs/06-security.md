@@ -513,8 +513,8 @@ checks that every change is told.
   allows gifts only (the visitor's stack into an empty slot, its artifact into an empty place;
   nothing taken, but by the original computer's meeting, below; none of the ally's settings
   changed; each refusal typed, `AllyHero`, changing nothing, and none telling what an army the
-  player may not name holds); at an ally's town the trades are the visitor's (its treasury, its hero), building and
-  recruiting the owner's alone; an ally's dwelling's hire dialog is read-only.
+  player may not name holds); at an ally's town the trades are the visitor's (its treasury, its
+  hero), building and recruiting the owner's alone; an ally's dwelling's hire dialog is read-only.
 - **The hand-over is the host's alone:** `SystemCommand::HandOver { player }` is a system command
   (ADR-0017 point 2), never a player's (`SystemOnly`); refused, changing nothing, after the end
   (`GameOver`), while another player's level-up holds the game, for a defeated player

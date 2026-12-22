@@ -2410,7 +2410,7 @@ stay `AllyHero`.
   ally's stack was tested on whatever slot the command named before the decision's own check, so
   a move from an enemy's slot onto the ally's imps answered `DecisionOpen` when it held imps and
   `AllyHero` when not. The merge is now the player's own hero's alone.
-- **The policy** (CPU-ANS-010, CPU-ART-014; `POLICY_VERSION` 36): `Meeting::start` without its ally
+- **The policy** (CPU-ANS-010, CPU-ART-014; `POLICY_VERSION` 34): `Meeting::start` without its ally
   branch; `turn::meet` closes the meeting at once (`Meeting::left`) where the engine takes gifts
   alone and always in the fair variant (ADR-0030 points 11 and 14), told by its fog. Read again in
   the executable: the plan's Alliance flag is the taker's own player's (0x525DEA, 0x525E1F), and an
