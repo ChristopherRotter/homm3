@@ -2186,25 +2186,26 @@ fn a_flyer_s_stop_beside_a_monster_in_the_fog_is_no_tile_only_flown_over() {
 // covers: CPU-WLK-003, CPU-TRN-007, ADV-MOV-016
 #[test]
 fn the_fair_variant_s_flight_past_a_monster_names_no_hidden_tile() {
-    // One stretch along the row to its last explored tile, a monster beside it, the next node
-    // hidden: the faithful variant names it as the rest of the path; the fair one, which knows of
-    // it no more than a guess, a tile around that red has explored.
+    // One stretch along the row, right to left, to its last explored tile, a monster beside it,
+    // the next node hidden: the faithful variant names it as the rest of the path; the fair one,
+    // which knows of it no more than a guess, the first tile around that red has explored, past
+    // the hidden ones that come before it.
     let rules = fog_rules();
-    let place = |s: &mut GameSetup| s.heroes[1].pos = p(11, 11);
+    let place = |s: &mut GameSetup| (s.heroes[0].pos, s.heroes[1].pos) = (p(11, 0), p(11, 11));
     let bare = ringed(&rules, vec![], false, place);
     let seen = |x: u16| bare.adventure().is_explored(RED, p(x, 0));
-    let x = (1..12).find(|&x| !seen(x)).unwrap() - 1;
+    let x = (0..11).rev().find(|&x| !seen(x)).unwrap() + 1;
     let state = ringed(&rules, vec![monster(&rules, p(x, 1))], false, place);
-    let row: Vec<Pos> = (1..=x).map(|x| p(x, 0)).collect();
+    let row: Vec<Pos> = (x..11).rev().map(|x| p(x, 0)).collect();
     for (fog, next) in [
-        (SearchFog::Computer, p(x + 1, 0)),
-        (SearchFog::Human, p(x - 1, 0)),
+        (SearchFog::Computer, p(x - 1, 0)),
+        (SearchFog::Human, p(x + 1, 0)),
     ] {
         let mut path: Vec<Node> = (row.iter().zip(1_u16..))
             .map(|(&pos, n)| node(pos, REACHED, n * 100))
             .collect();
         path[row.len() - 1].marks |= PLACE;
-        path.extend([1, 2].map(|on| node(p(x + on, 0), STEP, (x + on) * 100)));
+        path.extend([1, 2].map(|on| node(p(x - on, 0), STEP, (11 - x + on) * 100)));
         let (mut turn, mut plans) = (turn(), Plans::default());
         let kept = (&mut turn, &mut plans);
         let told = call_in(fog, (&state, &rules), kept, walk(path));
