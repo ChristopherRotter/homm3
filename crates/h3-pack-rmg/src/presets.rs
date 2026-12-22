@@ -15,10 +15,15 @@
 //!
 //! [preset.sea]                            # level 0's share of water, in ten-thousandths
 //! islands = 5000
-//! # With normal water the chance that a map is meant to have a sea, else to be dry, on one level and on
-//! # two; and how much of one, the least and the greatest.
-//! chance = { small = [6000, 6000], medium = [6000, 6000], large = [6000, 6000], extra_large = [6000, 6000] }
-//! normal = { small = [4500, 4500], medium = [4500, 4500], large = [4500, 4500], extra_large = [4500, 4500] }
+//! # With normal water the chance that a map is meant to have a sea, else to be dry, on one level and
+//! # on two.
+//! chance = { small = [3600, 1600], medium = [6000, 7100], large = [8400, 6300], extra_large = [7400, 6400] }
+//!
+//! [preset.sea.normal]                     # how much of one, the least and the greatest, likewise
+//! small = [[300, 1500], [500, 4500]]
+//! medium = [[2500, 5700], [2500, 5700]]
+//! large = [[2700, 5900], [2700, 5900]]
+//! extra_large = [[3300, 6500], [3300, 6500]]
 //!
 //! [preset.work]                           # the attempt's site pairs, on one level and on two
 //! small = [1_500_000, 2_500_000]
@@ -140,7 +145,7 @@ struct MinesDto {
 struct SeaDto {
     islands: u16,
     chance: SizesDto<[u16; 2]>,
-    normal: SizesDto<[u16; 2]>,
+    normal: SizesDto<[[u16; 2]; 2]>,
 }
 
 #[derive(Deserialize)]
@@ -185,7 +190,7 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         BalanceObjective::ALL.iter().position(|o| o.name() == name)
     })?;
     let sea = p.sea.normal.all();
-    if let Some([least, most]) = sea.into_iter().find(|[least, most]| least > most) {
+    if let Some([least, most]) = sea.as_flattened().iter().find(|[least, most]| least > most) {
         return Err(RmgPackError::Invalid(format!(
             "the preset `{key}`: the sea's least target {least} is above its greatest {most}"
         )));
