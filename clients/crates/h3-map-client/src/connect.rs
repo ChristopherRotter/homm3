@@ -46,6 +46,7 @@ use crate::hot_seat::Seat;
 use crate::play::{self, Folders, Windowed};
 use crate::remote::{self, Ask, Dial, Remote, SILENCE};
 use crate::script::{self, Played};
+use h3_battle_client::writes;
 
 /// The most turns the plain player ends before it gives up (*provisional*).
 const TURNS: u32 = 1_000;
@@ -155,7 +156,7 @@ impl Options {
                 "--packs" => packs = Some(PathBuf::from(value()?)),
                 "--days" => days = Some(number(value()?)?),
                 "--drop" => drop = Some(number(value()?)?),
-                "--record" => record = Some(PathBuf::from(value()?)),
+                "--record" => record = Some(writes::settled(PathBuf::from(value()?))?),
                 "--quick-combat" => quick_combat = Some(number(value()?)?),
                 "--window" => window = true,
                 // `play`'s window flags (E24 M8 T5a).
@@ -223,7 +224,7 @@ impl Options {
             computers,
             token,
             name: name.unwrap_or_else(|| "player".to_owned()),
-            pins: pins.map_or_else(|| folder::file(folder::PINS), Ok)?,
+            pins: folder::settled(pins, folder::PINS)?,
             packs: packs.unwrap_or_else(assets::packs_dir),
             days,
             script,
@@ -358,7 +359,7 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         }
         let record = checked(&mut online, lines)?;
         if let Some(path) = &options.record {
-            std::fs::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
+            writes::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
         }
         return Ok(Done {
             game,
@@ -456,7 +457,7 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
     // headless seat saw of a window's), the lines read by the record's check among them.
     tell_heard(online.host().heard(), lines);
     if let Some(path) = &options.record {
-        std::fs::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
+        writes::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
     }
     Ok(Done {
         game,

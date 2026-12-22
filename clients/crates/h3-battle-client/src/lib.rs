@@ -63,3 +63,4 @@ pub mod version;
 pub mod video;
 pub mod videos;
 pub mod window;
+pub mod writes;

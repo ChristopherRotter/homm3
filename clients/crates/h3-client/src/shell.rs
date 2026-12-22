@@ -107,6 +107,7 @@ use h3_battle_client::audio::HostSound;
 use h3_battle_client::folder;
 use h3_battle_client::lods::Lods;
 use h3_battle_client::videos::Videos;
+use h3_battle_client::writes;
 
 /// The original's screen.
 const WIDTH: u32 = 800;
@@ -148,7 +149,8 @@ pub struct Options {
     bink_video: bool,
     /// The effects setting (0 to 9), when given.
     effects: Option<u8>,
-    /// The installation named (the command line's, else `$H3_INSTALL`'s); empty when none is, until
+    /// The installation named (the command line's; a replay's else `$H3_INSTALL`'s, which a window
+    /// leaves to `h3_battle_client::install::find`, that names it); empty when none is, until
     /// [`Options::settled`] finds one.
     install: PathBuf,
     /// The window's key file (`--keys`; else the player's `keys.toml` if there is one,
@@ -279,7 +281,7 @@ impl Options {
             intro,
             bink_video,
             effects,
-            install: install.or(env).unwrap_or_default(),
+            install: install.or(env.filter(|_| !window)).unwrap_or_default(),
             keys,
             scores,
             games,
@@ -290,13 +292,12 @@ impl Options {
     /// The options of a player's start (E22 M4): the shell in a window, everything by default.
     #[must_use]
     pub fn player() -> Self {
-        let env = std::env::var_os(h3_battle_client::install::INSTALL_VAR).map(PathBuf::from);
         Self {
             mode: Mode::Window(None),
             intro: true,
             bink_video: true,
             effects: None,
-            install: env.unwrap_or_default(),
+            install: PathBuf::new(),
             keys: None,
             scores: None,
             games: None,
@@ -327,12 +328,12 @@ impl Options {
     /// a replay's [`crate::saves::GAMES`] in the working directory, never the player's own saves.
     ///
     /// # Errors
-    /// There is no folder for them.
+    /// There is no folder for them, or it is in an installation.
     fn games(&self) -> Result<PathBuf, String> {
         match (&self.games, &self.mode) {
-            (Some(games), _) => Ok(games.clone()),
+            (Some(games), _) => writes::settled(games.clone()),
             (None, Mode::Window(_)) => crate::saves::folder(),
-            (None, _) => Ok(PathBuf::from(crate::saves::GAMES)),
+            (None, _) => writes::settled(PathBuf::from(crate::saves::GAMES)),
         }
     }
 
@@ -349,7 +350,7 @@ impl Options {
     fn settings(&self) -> Result<(h3_view::shell::system::Settings, Option<PathBuf>), String> {
         let window = matches!(self.mode, Mode::Window(_));
         let path = match &self.settings {
-            Some(path) => Some(path.clone()),
+            Some(path) => Some(writes::settled(path.clone())?),
             None if window => Some(folder::file(folder::SETTINGS)?),
             None => None,
         };
@@ -451,6 +452,7 @@ pub fn start() -> Result<(), String> {
 /// The first that is missing or does not read.
 pub fn check() -> Result<String, String> {
     assets::check_data()?;
+    assets::check_files()?;
     let clients = assets::clients_dir();
     let read = |path: PathBuf| {
         fs::read_to_string(&path)
@@ -490,10 +492,7 @@ fn drawn(options: &Options) -> Result<(), String> {
             })
             .and_then(|drawer| replay_steps(options, &drawer)),
         Mode::Window(scale) => {
-            let path = match &options.scores {
-                Some(path) => path.clone(),
-                None => folder::file(folder::SCORES)?,
-            };
+            let path = folder::settled(options.scores.clone(), folder::SCORES)?;
             scores_text(&path)
                 .and_then(|text| {
                     let file = Some((path.as_path(), text.as_deref()));
@@ -1820,9 +1819,9 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
         .filter(|l| !l.is_empty())
         .map(|l| replay::parse(l).map(|step| (step, l.to_owned())))
         .collect::<Result<Vec<_>, _>>()?;
-    fs::create_dir_all(frames).map_err(|e| format!("{}: {e}", frames.display()))?;
+    writes::create_dir_all(frames).map_err(|e| format!("{}: {e}", frames.display()))?;
     let write = |path: &Path, bytes: &[u8]| {
-        fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))
+        writes::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))
     };
     let mut listing = Vec::new();
     let mut last: Option<Vec<u16>> = None;
@@ -1916,7 +1915,8 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
                 Take::Clip { name, first } => {
                     if first || last.as_deref() != Some(pixels.pixels()) {
                         let dir = frames.join(name);
-                        fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+                        writes::create_dir_all(&dir)
+                            .map_err(|e| format!("{}: {e}", dir.display()))?;
                         write(&dir.join(format!("t{}.565", r.time())), &raw(&pixels))?;
                         listing.push(format!("clip {name} t{}", r.time()));
                         last = Some(pixels.pixels().to_vec());
@@ -2572,7 +2572,7 @@ fn in_window(
             // the tables (the original's HiScore.dat); a failure told on standard error and by
             // the original's `file_error_box` over the dialog (T6, the review's item 7).
             if let Some(Front::Scores(s)) = front.as_mut() {
-                dirty |= save_scores(s, scores, h3_battle_client::window::write_whole);
+                dirty |= save_scores(s, scores, writes::write_whole);
             }
             // The load mode's Delete (E27 M4 T4b2): its OK deletes the file from the client's own
             // folder (the original does not check its `DeleteFileA`: a failure told).
@@ -2842,7 +2842,7 @@ fn in_window(
             // High Scores after the won screen (E27 M5 T6b): the scores file written with the
             // entry's row (the original's `HiScore.dat` at the entry's end).
             if let Some(Front::Scores(s)) = front.as_mut() {
-                save_scores(s, scores, h3_battle_client::window::write_whole);
+                save_scores(s, scores, writes::write_whole);
             }
             // The lost and won screens ask for their own music as they open (E27 M5 T6a, T6b),
             // below; High Scores has none of its own ("Win Scenario" plays on after the won
@@ -3420,6 +3420,8 @@ fn on_front(
 #[cfg(test)]
 mod tests {
     use std::fs;
+
+    use h3_battle_client::{folder, writes};
     use std::path::{Path, PathBuf};
 
     use super::{
@@ -3753,6 +3755,33 @@ mod tests {
     }
 
     #[test]
+    fn no_place_to_write_is_taken_in_an_installation() {
+        // E22 M4: each way in, before anything is played.
+        let root = std::env::temp_dir().join(format!("h3-shell-guard-{}", std::process::id()));
+        let game = root.join("HoMM 3");
+        fs::create_dir_all(game.join("Data")).unwrap();
+        fs::create_dir_all(game.join("Games")).unwrap();
+        fs::write(game.join("Data/H3bitmap.lod"), "x").unwrap();
+        let inside = |name: &str| game.join(name).to_str().unwrap().to_owned();
+        let (games, file) = (inside("Games"), inside("settings.toml"));
+        for mode in [&["--window"][..], &["--steps", "s", "--frames", "f"]] {
+            let with = |flag: &str, value: &str| parse(&[mode, &[flag, value]].concat()).unwrap();
+            let why = with("--games", &games).games().unwrap_err();
+            assert!(why.contains("never writes"), "{why}");
+            let why = with("--settings", &file).settings().unwrap_err();
+            assert!(why.contains("never writes"), "{why}");
+            let own = root.join("saves");
+            assert_eq!(with("--games", own.to_str().unwrap()).games(), Ok(own));
+        }
+        let scores = parse(&["--window", "--scores", &inside("scores.toml")]).unwrap();
+        assert!(folder::settled(scores.scores, folder::SCORES).is_err());
+        // And as it writes, whatever settled the path.
+        let save = game.join("Games/a.GM1");
+        assert!(writes::write_whole(&save, "x").is_err() && !save.exists());
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
     fn the_options_are_a_mode_the_intro_and_the_installation() {
         let none = parse(&[]).unwrap();
         assert_eq!((none.mode, none.intro), (Mode::Words(None), true));
@@ -3774,6 +3803,11 @@ mod tests {
             }
         );
         assert_eq!(replay.install, PathBuf::from("i"));
+        // A window leaves `$H3_INSTALL` to `install::find`, which names it when it is stale (E22
+        // M4); the command line's is the window's own.
+        assert_eq!(parse(&["--window"]).unwrap().install, PathBuf::new());
+        let named = parse(&["--window", "--install", "i"]).unwrap();
+        assert_eq!(named.install, PathBuf::from("i"));
         // E27 M3 T1a: the scenario screen's background draws, a replay's alone.
         let drawn = parse(&["--steps", "s", "--frames", "f", "--backgrounds", "0,0,1"]);
         assert!(matches!(
@@ -3969,11 +4003,7 @@ mod tests {
         assert!(written.is_some_and(|t| t.contains("version = 1")));
         assert!(s.question().is_none());
         reset_ok(&mut s);
-        assert!(save_scores(
-            &mut s,
-            dir,
-            h3_battle_client::window::write_whole
-        ));
+        assert!(save_scores(&mut s, dir, writes::write_whole));
         assert!(s.question().is_some());
     }
 }

@@ -23,7 +23,6 @@
 //! writes one.
 
 use std::collections::BTreeMap;
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -38,6 +37,7 @@ use h3_battle_client::assets;
 use h3_battle_client::gate::find_ci;
 use h3_battle_client::lods::Lod;
 use h3_battle_client::scenario::{Book, Sides, SiegeTown, sides};
+use h3_battle_client::writes;
 /// Where Blue stands on the 36 × 36 map by default; Red stands one tile west. The original's
 /// obstacles depend on the battle's tile (`--tile`: the capture set's other battlefields).
 const BLUE_TILE: (u8, u8) = (11, 10);
@@ -202,9 +202,10 @@ fn situation(options: &Options) -> Result<(), String> {
         .extend(tavern_towns(&battle, &objects, options.tile).map_err(|e| format!("{id}: {e}"))?);
     let bytes = write(&map).map_err(|e| format!("the map: {e}"))?;
     if let Some(dir) = options.out.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    fs::write(&options.out, gzip(&bytes)).map_err(|e| format!("{}: {e}", options.out.display()))?;
+    writes::write(&options.out, gzip(&bytes))
+        .map_err(|e| format!("{}: {e}", options.out.display()))?;
     println!("situation: {}", options.out.display());
     Ok(())
 }

@@ -764,10 +764,14 @@ Maps, archives, and saves are attacker-controlled input. `h3-formats` parsers: n
   refused one is never echoed. What a later `open` does for a link must show the player the server first and act only on
   their word, and read `accounts.txt` and `pins.txt` in the player's folder alone, never in the
   working directory, which a browser chooses.
+- **Another program's links** are not taken: registering asks the system who opens them and leaves
+  one that is not this program; taking it back removes this program's values and names alone.
 - **`accounts.txt`** logs in as the player: on Unix it is written owner-read-write, the player's
-  folder is made for the owner alone. It is in no package, log or message.
-- **The original's installation** is read, never written: no file is created there even with it as
-  the working directory.
+  folder is made for the owner alone. It is in no package, log or message. When that folder cannot be
+  made nothing starts: a secret never falls into the working directory for want of it.
+- **The original's installation** is read, never written: every write of the three programs passes one
+  guard (`h3_battle_client::writes`), which refuses a path in an installation, links followed, however
+  it was named; a test finds a write that goes around it.
 
 ## Security regression policy
 

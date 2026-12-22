@@ -82,6 +82,73 @@ pub fn check_data() -> Result<(), String> {
     ))
 }
 
+/// The program's own files (E22 M4): all that a package's `data/` holds, no more and no fewer
+/// (`packaging/client/test-archive.py` lists the same, held by its tests), and a checkout's of
+/// those names.
+pub const FILES: [&str; 28] = [
+    "clients/assets/ab.toml",
+    "clients/assets/base.toml",
+    "clients/assets/sod.toml",
+    "clients/layouts/battle.toml",
+    "clients/layouts/shell.toml",
+    "clients/map/assets/base.toml",
+    "clients/map/layouts/adventure.toml",
+    "clients/map/layouts/town.toml",
+    "clients/map/town/ab.toml",
+    "clients/map/town/base.toml",
+    "clients/text/en.json",
+    "clients/text/keys.toml",
+    "clients/text/map/en.json",
+    "clients/text/map/keys.toml",
+    "packs/ab/adventure.toml",
+    "packs/ab/battle.toml",
+    "packs/ab/core.toml",
+    "packs/ab/rmg.toml",
+    "packs/ab/towns.toml",
+    "packs/base/adventure.toml",
+    "packs/base/battle.toml",
+    "packs/base/core.toml",
+    "packs/base/towns.toml",
+    "packs/sod/adventure.toml",
+    "packs/sod/battle.toml",
+    "packs/sod/core.toml",
+    "packs/sod/rmg.toml",
+    "packs/sod/towns.toml",
+];
+
+/// Whether each of [`FILES`] is there and whole: a pack's part may be missing to the rules, which
+/// then lack it without a word.
+///
+/// # Errors
+/// The first that is missing, empty or not of its form.
+pub fn check_files() -> Result<(), String> {
+    check_files_in(&clients_dir(), &packs_dir())
+}
+
+fn check_files_in(clients: &Path, packs: &Path) -> Result<(), String> {
+    for name in FILES {
+        let path = match name.split_once('/') {
+            Some(("packs", rest)) => packs.join(rest),
+            Some((_, rest)) => clients.join(rest),
+            None => clients.join(name),
+        };
+        let wrong = |why: String| format!("{}: {why}", path.display());
+        let text = fs::read_to_string(&path).map_err(|e| wrong(e.to_string()))?;
+        let empty = if name.ends_with(".json") {
+            let object: serde_json::Map<String, serde_json::Value> =
+                serde_json::from_str(&text).map_err(|e| wrong(e.to_string()))?;
+            object.is_empty()
+        } else {
+            let table: toml::Table = text.parse().map_err(|e| wrong(format!("{e}")))?;
+            table.is_empty()
+        };
+        if empty {
+            return Err(wrong("empty".to_owned()));
+        }
+    }
+    Ok(())
+}
+
 /// Reads and loads the selection `top` from `dir`.
 pub fn load(dir: &Path, top: &str) -> Result<Tables, String> {
     let mut files = Vec::new();
@@ -179,5 +246,37 @@ mod tests {
             problems,
             ["CMBKDRDD.PCX: in no archive", "CPKMAN.DEF: does not decode"]
         );
+    }
+
+    #[test]
+    fn a_file_of_the_program_missing_empty_or_cut_off_is_told() {
+        assert_eq!(check_files(), Ok(()));
+        let root = std::env::temp_dir().join(format!("h3-files-{}", std::process::id()));
+        let (clients, packs) = (root.join("clients"), root.join("packs"));
+        for name in FILES {
+            let (from, to) = (name.split_once('/').unwrap(), root.join(name));
+            let dir = if from.0 == "packs" {
+                packs_dir()
+            } else {
+                clients_dir()
+            };
+            fs::create_dir_all(to.parent().unwrap()).unwrap();
+            fs::copy(dir.join(from.1), &to).unwrap();
+        }
+        let check = || check_files_in(&clients, &packs);
+        assert_eq!(check(), Ok(()));
+        for name in FILES {
+            let file = root.join(name);
+            let whole = fs::read(&file).unwrap();
+            fs::remove_file(&file).unwrap();
+            assert!(check().is_err(), "{name} missing");
+            fs::write(&file, "").unwrap();
+            assert!(check().is_err(), "{name} empty");
+            fs::write(&file, [&whole[..], b"\n{\"cut"].concat()).unwrap();
+            assert!(check().is_err(), "{name} no form");
+            fs::write(&file, &whole).unwrap();
+        }
+        assert_eq!(check(), Ok(()));
+        fs::remove_dir_all(&root).unwrap();
     }
 }

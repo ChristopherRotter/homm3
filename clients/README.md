@@ -514,40 +514,50 @@ building it, though the rules below hold for all three.
 `$H3_CLIENTS_DIR` names (tests, a try with other files); else, going up from the program and then
 from the working directory, the first folder with `data/clients/` (a package) or with the
 checkout's `clients/`. The packs lie beside it, in `packs/`. `h3-client check` reads them all and
-says whether they are whole; it needs no installation.
+says whether they are whole, each of `assets::FILES` there and not empty (a part of a pack may be
+missing to the rules without a word); it needs no installation.
 
 **The player's folder** (E28 M1 T1; `h3_battle_client::folder`) holds what is the player's and
 outlives the program: `settings.toml`, `keys.toml`, `scores.toml`, `accounts.txt`, `pins.txt`,
-`games/`, `install.txt`. SDL names it (`h3_sdl::user_folder`, without a window too):
-`%APPDATA%\homm3` on Windows, `$XDG_DATA_HOME/homm3` or `~/.local/share/homm3` on Linux.
+`games/`, `install.txt`. The system names it (`h3_sdl::user_folder`, without a window too):
+`%APPDATA%\homm3` on Windows, by SDL; `$XDG_DATA_HOME/homm3` or `~/.local/share/homm3` on Linux, by
+the specification SDL follows but for an empty or relative variable, which counts as unset. When it
+cannot be made the program says so and stops: the working directory never stands in for it, since it
+may be the unpacked package, which an update deletes.
 
 - **A file in the working directory wins**, for each name by itself: if `./settings.toml` exists it
   is read *and written*, and the folder's is neither; if it does not, the folder's is read and
   written, and nothing is ever made in the working directory. `./games` wins only when a save of
   the client's is in it (a `games` folder is a common thing to have). In a folder of the original's
-  installation nothing wins: nothing is ever written there. An option (`--settings`, `--games`)
-  goes before both.
+  installation nothing wins. An option (`--settings`, `--games`) goes before both.
+- **Nothing is ever written into an installation**, by none of the three programs, whatever names the
+  place (an option, a variable, the working directory, a link): `h3_battle_client::writes` holds
+  every write and refuses it there, a path the player named already at the start. A new write goes
+  through it too: its test reads the sources for one that does not.
 - `accounts.txt` is a secret: on Unix it and the folder are the owner's alone (0600, 0700).
 - `$H3_PLAYER_DIR` names another folder: the gates and the capture harness set it, so that they
-  never read the settings of whoever runs them. A replay (`h3-client shell --steps`, a script)
+  never read the settings of whoever runs them; a `cargo test` by hand without it takes
+  `target/player`. A replay (`h3-client shell --steps`, a script)
   reads neither the settings nor the saves of the folder.
 
 **The installation** (`h3_battle_client::install`), only ever read: `--install`, else
 `$H3_INSTALL`, else in a checkout its staged copy (`original-data/install`), else the one
 remembered (`install.txt`), else the usual places (GOG's registry entry, the original installer's,
-GOG's and the old default folders; on Linux the same folders in Wine's and Lutris' drives). The first start asks for it in the terminal when there is none and
-remembers the answer; `h3-client install <folder>` says it at any time, `h3-client install` tells
-the one in use and why. It is an installation when `Heroes3.exe` is there and the four LOD archives
-read; one named by the option or the variable that is none is an error, never passed over. The
+GOG's and the old default folders; on Linux the same folders in Wine's and Lutris' drives). The
+first start asks for it in the terminal when there is none and remembers the answer; `h3-client
+install <folder>` says it at any time, `h3-client install` tells the one in use and why. It is an
+installation when `Heroes3.exe` is there and the four LOD archives read; one named by the option or
+the variable that is none is an error that says which of the two named it, never passed over. The
 viewers take the same one but do not ask.
 
 **`h3://` links:** `h3-client register-link` has the system start `h3-client open "<link>"` for
 them, for the current user only: a desktop entry in `$XDG_DATA_HOME/applications` made the scheme's
 handler with `xdg-mime`, or `HKEY_CURRENT_USER\Software\Classes\h3` with `reg.exe`.
-`unregister-link` removes only an entry this program wrote. A link comes from any web page, so
-`open` takes exactly one argument, at most 2048 bytes of an address's characters, and shows
-nothing of one that breaks this (`docs/06-security.md`). It answers "not yet" until E21 M2 and E28 give links a
-meaning.
+Another program that opens them already is told and left (on Windows one registered for all users is
+only told: the user's own comes before it), and `unregister-link` removes only what this program
+wrote. A link comes from any web page, so `open` takes exactly one argument, at most 2048 bytes of an
+address's characters, and shows nothing of one that breaks this (`docs/06-security.md`). It answers
+"not yet" until E21 M2 and E28 give links a meaning.
 
 **The package** (`packaging/client/`): `archive-client.sh <target>` packs
 `homm3-client-<version>-<target>`, a `.zip` for `x86_64-pc-windows-gnu`, a `.tar.gz` for

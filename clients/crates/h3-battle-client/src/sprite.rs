@@ -2,7 +2,6 @@
 //! by side on their canvases, over an image, as a PNG. A look at the drawers on the user's files
 //! (shadows over a background, mirroring, the keyed runs); the battle still comes with T7.
 
-use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -13,6 +12,7 @@ use h3_render::palette::ScreenPalette;
 use h3_render::screen::{PixelFormat, Screen};
 
 use crate::lods::Lods;
+use crate::writes;
 
 /// The fill where no image is drawn: a mid grey, so that shadows show.
 const GREY: u16 = 0x8410;
@@ -146,15 +146,17 @@ fn sprite(options: &Options) -> Result<PathBuf, String> {
     }
     let path = options.out();
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        writes::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     }
-    fs::write(&path, h3_render::png::encode(&screen))
+    writes::write(&path, h3_render::png::encode(&screen))
         .map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(path)
 }
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
     use h3_assets::build;
     use h3_assets::def::{Encoding, Frame};
