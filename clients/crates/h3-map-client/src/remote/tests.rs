@@ -34,6 +34,7 @@ use super::*;
 mod auto;
 pub(crate) mod faults;
 mod lost;
+mod setups;
 use crate::connect::{self, Done, Game, Options};
 use crate::host::map_pictures;
 
@@ -100,6 +101,8 @@ struct Shared {
     asking: bool,
     /// What it does to its connections besides (E24 M8 T8a).
     faults: faults::Faults,
+    /// The games in setup (E24 M8 T7b3: [`setups`]).
+    setups: setups::Setups,
 }
 
 /// The host's computer for the battles' unowned sides (E24 M8 T6a), as the server's
@@ -204,6 +207,7 @@ fn host() -> (String, Arc<Mutex<Shared>>) {
         computer: false,
         asking: false,
         faults: faults::Faults::default(),
+        setups: setups::Setups::default(),
     }));
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("ws://127.0.0.1:{}", listener.local_addr().unwrap().port());
@@ -327,6 +331,7 @@ fn gone(shared: &Mutex<Shared>, n: u64) {
     {
         session.disconnected(ConnId(n));
     }
+    setups::gone(&mut shared, n);
 }
 
 /// The client's `frame` on connection `n`, as the server's host takes it.
@@ -358,6 +363,10 @@ fn reply(n: u64, message: &ServerMessage) -> (u64, String, bool) {
 /// The lobby's and the games' answer to connection `n`'s `message`.
 fn lobby(shared: &mut Shared, n: u64, message: ClientMessage, out: &mut Vec<(u64, String, bool)>) {
     let refused = |reason| reply(n, &ServerMessage::Refused { reason });
+    // E24 M8 T7b3: a game in setup's.
+    let Some(message) = setups::lobby(shared, n, message, out) else {
+        return;
+    };
     match message {
         // E24 M8 T5c1: the offer, the rules and the games, each with its clock.
         ClientMessage::ListGames { seq } => out.push(reply(n, &games(shared, seq))),
@@ -462,7 +471,7 @@ fn create(
     (player, computers): (u8, &[u8]),
     out: &mut Vec<(u64, String, bool)>,
 ) {
-    let game = u32::try_from(shared.games.len()).unwrap() + 1;
+    let game = u32::try_from(shared.games.len() + shared.setups.open()).unwrap() + 1;
     let raw = h3_map::read(bytes, &h3_map::Limits::default()).unwrap();
     let mut setup = h3_map::import(&raw, shared.rules).unwrap();
     for player in &mut setup.players {
@@ -576,6 +585,7 @@ fn games(shared: &Shared, seq: u32) -> ServerMessage {
             open: Vec::new(),
             seated: Vec::new(),
             spectators: false,
+            setup: shared.setups.begun(game),
         })
         .collect();
     ServerMessage::Games {
@@ -585,8 +595,7 @@ fn games(shared: &Shared, seq: u32) -> ServerMessage {
         maps: vec![offer],
         host_rules: vec![rules],
         map_games,
-        // E24 M8 T7b1 (v150): no game in setup here.
-        setups: Vec::new(),
+        setups: shared.setups.listed(),
     }
 }
 
@@ -1186,6 +1195,7 @@ fn the_ask_s_clock_is_the_rules_the_offer_s_or_the_game_s() {
         open: Vec::new(),
         seated: Vec::new(),
         spectators: false,
+        setup: None,
     });
     let turn = |ask: &Ask| listed(ask, &maps, &host_rules, &map_games).and_then(|c| c.turn_ms);
     let upload = Ask::Upload {

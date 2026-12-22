@@ -8,7 +8,7 @@
 //!   §8.43) and takes a text whole or cut so, so [`summary`] of `h3_battle_client::maps::entry`
 //!   must stay that reading (`tests`: every shipped map).
 //! - **From the wire** an entry has no file and no heroes of its own ([`entry`]): the selected
-//!   map's come with the setup's state ([`shown_heroes`]).
+//!   map's come beside the setup's state ([`shown_heroes`]).
 //! - **In pieces:** a client's message is cut at the server's frame bound (4 KiB by default,
 //!   [`FRAME`]), so the host's list and the selected map's heroes go in as many messages as they
 //!   need ([`list_pieces`], [`hero_pieces`]).
@@ -112,7 +112,7 @@ pub fn heroes(heroes: &Heroes) -> SetupHeroes {
     }
 }
 
-/// The selected map's `heroes` as the setup's state has them, for the screen's entry.
+/// The selected map's `heroes` as the server told them, for the screen's entry.
 #[must_use]
 pub fn shown_heroes(heroes: &SetupHeroes) -> Heroes {
     Heroes {
@@ -139,7 +139,8 @@ pub const fn record(record: &Record) -> SetupRecord {
     }
 }
 
-/// A colour's `record` as the screen's, holding `colour` when a slot does (none: the computer's).
+/// A colour's `record` ([`wire::SetupView::record`]) as the screen's, holding `colour` when a slot
+/// does (none: the computer's).
 #[must_use]
 pub const fn shown_record(record: &SetupRecord, colour: Option<u8>) -> Record {
     Record {
@@ -188,8 +189,12 @@ fn size(message: &ClientMessage) -> usize {
 /// no real map's) has its description cut until it fits, which Begin then refuses (`OtherMap`).
 pub(super) fn list_pieces(entries: Vec<MapSummary>) -> Vec<Vec<MapSummary>> {
     let bytes = |entries: Vec<MapSummary>| {
-        let from = u32::MAX;
-        size(&ClientMessage::SetupMaps { from, entries })
+        let (from, last) = (u32::MAX, false);
+        size(&ClientMessage::SetupMaps {
+            from,
+            entries,
+            last,
+        })
     };
     let empty = bytes(Vec::new());
     let mut pieces = vec![Vec::new()];
@@ -221,7 +226,7 @@ pub(super) fn list_pieces(entries: Vec<MapSummary>) -> Vec<Vec<MapSummary>> {
 pub(super) fn hero_pieces(heroes: SetupHeroes) -> Vec<SetupHeroes> {
     let bytes = |heroes: SetupHeroes| {
         let heroes = Box::new(heroes);
-        let entry = u32::MAX;
+        let entry = Some(u32::MAX);
         size(&ClientMessage::SetupSelect { entry, heroes })
     };
     let empty = bytes(SetupHeroes::default());
@@ -260,7 +265,7 @@ pub(super) fn hero_pieces(heroes: SetupHeroes) -> Vec<SetupHeroes> {
     pieces.done
 }
 
-/// `heroes` with `piece` of [`hero_pieces`] added, as the server adds it.
+/// `heroes` with `piece` added, as the server adds it.
 pub(super) fn add_heroes(heroes: &mut SetupHeroes, piece: &SetupHeroes) {
     let had = heroes.offers.iter_mut().flatten();
     (had.zip(piece.offers.iter().flatten())).for_each(|(had, given)| had.extend(given));

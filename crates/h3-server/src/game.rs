@@ -224,6 +224,8 @@ pub(crate) enum ToGame {
     Begin {
         /// The connection.
         conn: ConnId,
+        /// Whether its upload takes the file it names, or why not: told last (T9, R7-4).
+        file: Result<(), Refusal>,
         /// Where its task waits for the answer.
         asked: oneshot::Sender<Result<(), Refusal>>,
     },
