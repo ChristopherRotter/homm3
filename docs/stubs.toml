@@ -386,6 +386,20 @@ epic   = "E16"
 # reason = "The map after a town's Castle Gate sent a hero (E24 M7 T6e4, design-m7 section 7.81) leaves two of the original's details out. A path laid before the town screen: `hero_relocate` 0x41D930 cancels none with its flags clear, so the close's `hero_select` lays it again from the new entrance to the old destination (+0x35) where one leads there; ours drops it (the loop knows a path by its tiles, `remade`, and asks its host no reach at the close). Recorded once by a probe whose destination lay behind the fog from the new town (no path shown, as ours). And with no visitor in the town shown last the original draws Sleep and Cast a Spell disabled until the next choice (`hero_select` with its last flag clear draws no button), ours for the hero selected. Lifted when the close asks the host the sent hero's reach and lays the path to the kept destination, and the buttons keep the drawn state"
 # epic   = "E24"
 
+# MCL-STUB-219, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-219` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-219"
+# where  = "clients/crates/h3-map-view/src/town/fired.rs::town_heroes"
+# reason = "A town event's building at a turn's start visited by an ally's human's hero on the town (a hot seat; E24 M7 T9, design-m7 section 7.95): the original shows its box, and the Academy's level-up, to the hero's owner human here (town_visit_buildings 0x5BD8E0 from the event's build) in the town's owner's turn; ours none: the turn start's boxes are read from the viewer's record, which holds its own events alone, and the host lends the ally's events for a command, not for a turn's start. The hero has its gains either way. Lifted when the host lends the day's start's events of the hero's owner to the view's boxes"
+# epic   = "E24"
+
+# MCL-STUB-220, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-220` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-220"
+# where  = "clients/crates/h3-map-view/src/hero/open.rs::Open::clicked"
+# reason = "The Quest Log of an ally's hero's screen in a town opens the ally's quests in the original (0x4DD5BB: the hero's owner; E24 M7 T9, MCL-Q331): ours nothing, as every Quest Log (MCL-STUB-103), and no fact tells an ally's quests. Lifted with MCL-STUB-103 by MCL-Q331's answer"
+# epic   = "E24"
+
 # --- town (TWN-STUB-<n>) ---
 
 [[stub]]

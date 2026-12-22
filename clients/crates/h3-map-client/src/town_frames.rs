@@ -509,7 +509,11 @@ impl Engine {
         let view = engine.view();
         engine.visiting = town_play::levels::visiting(
             &events,
-            (facts.heroes, VisitedTown::of(&view, id, &[0])),
+            (
+                facts.heroes,
+                VisitedTown::of(&view, id, &[0]),
+                &[None, None],
+            ),
             (Some(&view), &engine.begun.rules),
             given.2,
         );
@@ -564,6 +568,12 @@ impl Engine {
                     .map(|view| (t.town, h3_protocol::map::game::town_screen(&view)))
             })
             .collect()
+    }
+
+    /// Red's view now with its ally's heroes its towns' answers tell laid in (E24 M7 T9, design-m7
+    /// §7.93: `played::with_allies`, as play's bars' dialogs read it).
+    fn told(&self) -> GameObservation {
+        played::with_allies(&self.view(), &self.screens()).into_owned()
     }
 
     /// Red's `TownCommand::Switch` to the town at `place` of its list played (E24 M7's T90
@@ -1949,7 +1959,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     let heroes = town_play::Bars::of(&view, &after, engine.place)
                         .map_or([None, None], |bars| bars.heroes);
                     let rules = &engine.begun.rules;
-                    let visited = (heroes, VisitedTown::of(&view, id, &[0]));
+                    let visited = (heroes, VisitedTown::of(&view, id, &[0]), &[None, None]);
                     let visiting =
                         town_play::levels::visiting(&events, visited, (Some(&view), rules), &texts);
                     notes.push(format!("play's build's boxes {:?}", visiting.boxes));
@@ -1961,7 +1971,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     screen.build_visit(visiting.steps);
                     continue;
                 }
-                let view = engine.view();
+                let view = engine.told();
                 let facts = engine.facts(given, &battle_tables)?;
                 let mut bars = town_play::Bars::of(&view, &facts, engine.place)
                     .ok_or("the opened town not in Red's list")?;

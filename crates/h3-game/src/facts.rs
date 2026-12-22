@@ -268,16 +268,22 @@ pub fn own_facts(
     )
 }
 
-/// The facts of `hero`, a hero on the map, as its owner has them (GAM-HER-004): [`own_facts`]'
-/// derivation for it alone, with what its owner's towns give and the Angelic Alliance's flag of
-/// all its owner's heroes; none for a hero not on the map or whose details break the hero model.
-/// What [`crate::observe`] gives the visitor's owner of its open meeting's ally's hero
-/// (GAM-TEM-003; E24 M6 T4b3a: the exchange screen's other hero's primary skills, morale, luck
-/// and most spell points, as the original's screen reads them off the hero).
-// rule: GAM-HER-004, GAM-TEM-003
+/// The facts of `hero`, a hero on the map or (since E24 M7 T9) in a town's garrison, as its owner
+/// has them (GAM-HER-004): [`own_facts`]' derivation for it alone, with what its owner's towns give
+/// and the Angelic Alliance's flag of all its owner's heroes; none for a hero in neither or whose
+/// details break the hero model. What [`crate::observe`] gives the visitor's owner of its open
+/// meeting's ally's hero (GAM-TEM-003; E24 M6 T4b3a: the exchange screen's other hero's primary
+/// skills, morale, luck and most spell points, as the original's screen reads them off the hero),
+/// and a town's screen of an ally's hero there (TWN-VEW-009, [`crate::AllyHeroView`]).
+// rule: GAM-HER-004, GAM-TEM-003, TWN-VEW-009
 #[must_use]
 pub fn hero_facts_of(state: &GameState, rules: &GameRuleset, hero: HeroId) -> Option<HeroFacts> {
-    let owner = state.adventure().hero(hero)?.owner;
+    let adventure = state.adventure();
+    let held = || {
+        let mut held = adventure.town_heroes().iter().map(|(_, on)| on);
+        held.find(|on| on.id == hero)
+    };
+    let owner = adventure.hero(hero).or_else(held)?.owner;
     let parts = own_parts(state, owner);
     let alliance = alliance_of(&parts);
     let towns = towns_given(state, rules, owner);

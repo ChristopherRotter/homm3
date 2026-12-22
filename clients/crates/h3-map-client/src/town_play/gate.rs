@@ -211,7 +211,7 @@ impl<'f> Hosted<'f, '_> {
             return false;
         };
         // The visited town before the visit (its Vortex's flag, E24 M7's leftovers, design-m7
-        // §7.84): the visitor is the viewer's own.
+        // §7.84): the visitor the viewer's own, or its ally's (E24 M7 T9: its human's boxes lent).
         let visited = (self.s.view()).map_or_else(VisitedTown::default, |view| {
             VisitedTown::of(&view, target, &levels::here(self.s))
         });
@@ -240,9 +240,11 @@ impl<'f> Hosted<'f, '_> {
         };
         let view = self.s.view();
         // The visitor alone: the garrison hero is not visited for (0x5D8678 on).
+        let heroes = [None, facts.heroes[1]];
+        let lent = levels::lent(&*self.s, heroes);
         let visiting = levels::visiting(
             &events,
-            ([None, facts.heroes[1]], visited),
+            (heroes, visited, &lent),
             (view.as_ref(), self.s.rules()),
             self.kit.texts,
         );

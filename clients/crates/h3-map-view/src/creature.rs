@@ -365,13 +365,19 @@ pub(crate) fn plural(catalogue: &Catalogue, number: u16) -> String {
 /// the viewer's).
 fn alliance_worn(view: &GameObservation, hero: Option<u16>) -> bool {
     let adventure = &view.adventure;
-    // A hero not on the map (a town's garrison hero with facts) is the viewer's.
+    // A hero not on the map (a town's garrison hero with facts) is its town's owner's: the
+    // viewer's, an ally's at its town's visit (E24 M7 T9).
+    let held = |id: u16| {
+        let mut garrisoned = adventure.garrison_heroes.iter().filter(|g| g.id == id);
+        let at = garrisoned.next().map(|g| g.town);
+        let town = view.towns.iter().find(|t| Some(t.town) == at);
+        town.and_then(|t| t.owner)
+    };
     let owner = |id: u16| {
-        adventure
-            .heroes
-            .iter()
-            .find(|h| h.id == id)
-            .map_or(adventure.viewer, |h| h.owner)
+        (adventure.heroes.iter().find(|h| h.id == id))
+            .map(|h| h.owner)
+            .or_else(|| held(id))
+            .unwrap_or(adventure.viewer)
     };
     let whose = hero.map_or(adventure.viewer, owner);
     view.heroes

@@ -42,9 +42,9 @@ use h3_kernel::handle::Handle;
 
 use crate::wire::WireU64;
 use crate::wire::game::{
-    Adventure, AdventureReveal, AltarItem, AltarStack, AltarWindow, Amount, ArmyStack, ArmyTold,
-    Artifact, ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions, CreatureCount, Decision,
-    Defeat, DefeatReason, DetailsTold, EndReason, Formation, GameObservation, GameResult,
+    Adventure, AdventureReveal, AllyHero, AltarItem, AltarStack, AltarWindow, Amount, ArmyStack,
+    ArmyTold, Artifact, ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions, CreatureCount,
+    Decision, Defeat, DefeatReason, DetailsTold, EndReason, Formation, GameObservation, GameResult,
     GameReveal, Garrison, GarrisonHero, GarrisonStack, Goal, GoalKind, Guards, GuardsSeen,
     GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, Handicap, HeroDetails, HeroFacts,
     HeroInfo, HeroLook, HeroLooks, HeroQuickView, HillFortRow, HillFortState, HillFortWindow, Hire,
@@ -1263,6 +1263,36 @@ fn hero_details(d: &EngineDetails) -> HeroDetails {
         backpack: backpack.iter().copied().map(artifact).collect(),
         spells: spells.iter().map(|&s| s.raw()).collect(),
         mana: *mana,
+    }
+}
+
+/// An ally's hero at a town on the wire ([`AllyHero`], v160; E24 M7 T9, TWN-VEW-009): the engine's
+/// [`h3_game::AllyHeroView`] but what its hero screen does not show (the levels last offered, the
+/// base primary skills, the spells).
+pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
+    let HeroDetails {
+        hero_type,
+        level,
+        experience,
+        skills,
+        worn,
+        backpack,
+        mana,
+        ..
+    } = hero_details(&view.details);
+    AllyHero {
+        hero: view.id.raw(),
+        hero_type,
+        level,
+        experience,
+        skills,
+        worn,
+        backpack,
+        mana,
+        facts: hero_facts(&view.facts),
+        army: view.army.iter().copied().map(army_stack).collect(),
+        formation: formation_of(view.formation),
+        tactics: view.tactics,
     }
 }
 

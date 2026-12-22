@@ -294,6 +294,7 @@ fn the_town_screens_answer_the_ship_the_cells_and_the_growth_boxes_parts() {
         dwellings,
         upgrades: Vec::new(),
         merchants: None,
+        allies: Vec::new(),
     };
     let dungeon = TownScreen {
         ship: false,
@@ -358,8 +359,8 @@ fn a_garrison_hero_a_visitor_an_upgrade_a_portal_a_pond_and_a_silo() {
             own: first.own.clone().unwrap(),
         });
     // The visit's heroes (E24 M7 T3a2): the garrison hero alone, no visitor yet; the Dungeon none.
-    assert_eq!(played::heroes(&o, &list[0]), [Some(first.id), None]);
-    assert_eq!(played::heroes(&o, &list[1]), [None, None]);
+    assert_eq!(played::heroes(&o, &list[0], &[]), [Some(first.id), None]);
+    assert_eq!(played::heroes(&o, &list[1], &[]), [None, None]);
     assert!(!played::visiting(&o, &map, o.adventure.heroes[red[1]].id));
     let visitor = &mut o.adventure.heroes[red[1]];
     (visitor.pos.x, visitor.pos.y, visitor.pos.level) = (14, 8, 0);
@@ -370,7 +371,7 @@ fn a_garrison_hero_a_visitor_an_upgrade_a_portal_a_pond_and_a_silo() {
     assert!(!played::visiting(&o, &map, u16::MAX));
     // The visit's heroes: the garrison hero's id, then the visitor's.
     assert_eq!(
-        played::heroes(&o, &list[0]),
+        played::heroes(&o, &list[0], &[]),
         [Some(first.id), Some(visitor)]
     );
     // The engine's Stables object type: the town's Stables' week mark (E24 M7 T3a2).
@@ -983,7 +984,7 @@ fn an_allys_hero_on_an_own_towns_entrance_is_its_visitor() {
     // visitor, else the garrison hero) the ally's, whose details the view does not tell, so no
     // offer, though Red's garrison hero wears none.
     use h3_map_view::garrison::Bar;
-    use h3_protocol::wire::game::{ArmyStack, GarrisonHero};
+    use h3_protocol::wire::game::{AllyHero, ArmyStack, GarrisonHero};
     let (map, mut o) = game();
     let creatures = Creatures::new(rules());
     let texts = texts();
@@ -1029,7 +1030,7 @@ fn an_allys_hero_on_an_own_towns_entrance_is_its_visitor() {
         .iter_mut()
         .for_each(|w| *w = None);
     o.treasury[6] = 500;
-    let heroes = played::heroes(&o, &list[0]);
+    let heroes = played::heroes(&o, &list[0], &[]);
     assert_eq!(heroes, [Some(red.id), Some(900)]);
     let town = played::of(&o, (&list, 0, 0), &sources).unwrap();
     assert!(town.visitor.is_some() && town.visitor_ally && !town.ally);
@@ -1045,6 +1046,77 @@ fn an_allys_hero_on_an_own_towns_entrance_is_its_visitor() {
         played::book_offer(&o, [Some(red.id), None], rules()),
         Some(Book::Offered)
     );
+    // With what the town's answer tells of the ally's hero (E24 M7 T9, TWN-VEW-009): the book
+    // offered to it for Red's gold (`mage_guild_open` 0x5CE560), none once it wears one; the same
+    // bars.
+    let details = red_details(&o, red.id);
+    let told = AllyHero {
+        hero: 900,
+        hero_type: details.hero_type,
+        level: details.level,
+        experience: details.experience,
+        skills: details.skills.clone(),
+        worn: details.worn.clone(),
+        backpack: Vec::new(),
+        mana: details.mana,
+        facts: (o.heroes.iter())
+            .find(|h| h.id == red.id)
+            .and_then(|h| h.facts.clone())
+            .unwrap(),
+        army: vec![pikemen],
+        formation: h3_protocol::wire::game::Formation::Loose,
+        tactics: false,
+    };
+    let answer = |ally: AllyHero| TownScreen {
+        ship: false,
+        growth: vec![0; 14],
+        share_bp: 0,
+        legion: vec![0; 7],
+        dwellings: vec![0; 14],
+        upgrades: Vec::new(),
+        merchants: None,
+        allies: vec![ally],
+    };
+    let screens = [(0, answer(told.clone()))];
+    assert!(matches!(
+        played::with_allies(&o, &[]),
+        std::borrow::Cow::Borrowed(_)
+    ));
+    let laid = played::with_allies(&o, &screens);
+    assert_eq!(played::heroes(&laid, &list[0], &screens), heroes);
+    let offer = |view: &GameObservation| played::guild(view, (0, heroes), rules(), 0).unwrap().1;
+    assert_eq!(offer(&laid), Some(Book::Offered));
+    let again = played::of(&laid, (&list, 0, 0), &sources).unwrap();
+    assert_eq!((&again.lower, again.visitor_ally), (&town.lower, true));
+    let mut wearing = told.clone();
+    wearing.worn[0] = Some(h3_protocol::wire::game::Artifact {
+        artifact: rules()
+            .core()
+            .artifact_by_key("base:spell_book")
+            .unwrap()
+            .raw(),
+        spell: None,
+    });
+    assert_eq!(
+        offer(&played::with_allies(&o, &[(0, answer(wearing))])),
+        None
+    );
+    // An ally's garrison hero in its own town, on no map of Red's: the upper bar's hero, its
+    // portrait and army (none told: the town's own garrison under its crest).
+    let mut theirs = o.clone();
+    theirs.towns[0].owner = Some(1);
+    theirs.adventure.garrison_heroes.clear();
+    theirs.adventure.heroes.retain(|h| h.id != 900);
+    theirs.heroes.retain(|h| h.id != 900);
+    assert_eq!(played::heroes(&theirs, &list[0], &[]), [None, None]);
+    assert_eq!(
+        played::heroes(&theirs, &list[0], &screens),
+        [Some(900), None]
+    );
+    let laid = played::with_allies(&theirs, &screens);
+    let upper = played::of(&laid, (&list, 0, 0), &sources).unwrap();
+    assert!(upper.garrison_hero.is_some() && upper.ally);
+    assert_eq!(upper.upper[..2], [[-1, 0], [0, 7]]);
     // The ally's hero without an army told: an empty lower bar; Red's own visitor's its own.
     o.heroes.last_mut().unwrap().quick = None;
     let town = played::of(&o, (&list, 0, 0), &sources).unwrap();
@@ -1313,4 +1385,10 @@ fn the_transformer_s_facts_name_each_creature_s_death_sound() {
         Some("skelkill.wav")
     );
     assert_eq!(facts.deaths, played::deaths(battle()));
+}
+
+/// The details of the hero `hero` in `view`.
+fn red_details(view: &GameObservation, hero: u16) -> h3_protocol::wire::game::HeroDetails {
+    let info = view.heroes.iter().find(|h| h.id == hero);
+    info.and_then(|h| h.details.clone()).unwrap()
 }

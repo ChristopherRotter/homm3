@@ -1272,20 +1272,32 @@ computer's) — the town lane's, protocol +1, `cross-lane`. **(a) built** meanwh
 T6b4). **Recommended (a)** until `TWN-STUB-18` is lifted, then the engine's. Blocks nothing;
 noted in the town lane's inbox.
 
-#### MCL-Q325 — An ally's hero's visit boxes in a hot seat (E24 M7's leftovers, R8 (a), a reading)
+#### MCL-Q330 — An ally's hero managed from its hero screen in a town (E24 M7 T9, a reading)
 
-At a town's opening (and an entry's, a build's, a hire's visit) the original shows each visit's
-box but the Vortex's to the hero's owner when that player is human here (`town_visit_buildings`
-0x5BD9FD, 0x5BDAB1 and on): in a hot seat Red, opening its own town with its human ally Blue's hero
-on the entrance, sees Blue's hero's Stables, Wall of Knowledge, Academy, … boxes (and the Academy's
-level-up). The engine tells a hero's changes to its owner alone (`docs/06-security.md`), so Red's
-view shows none of them (the Vortex's box is the town's owner's, told by its own town's flag, and
-shows: design-m7 §7.84), nor does Blue's later view. Options: (a) as built: none, the view hides
-an ally's hero's gains; (b) the hot seat's host lends the ally's own events of the command to the
-screen (the machine holds both seats; a server's seat never), the boxes as the original's; (c) the
-engine tells a team's players the visit's gains (a change of `docs/06-security.md`, the town
-lane's). **(a) built.** **Recommended (b)** if the user misses them, else (a): nothing is lost to
-the players' rules, Blue's hero has its gains either way. Blocks nothing.
+The original's hero screen opens on an ally's hero from a town's bars (`town_garrison_click` 0x5D4F0B,
+`hero_screen_show` 0x4E1800) and tests no owner anywhere: only whether the current player is a human
+here (`player_is_human_both`, for a pick-up 0x4DDEDA, 0x4DE162 and the buttons 0x4E2107). So its
+visitor's owner may there move, split, merge and **dismiss** an ally's stacks, rearrange its artifacts
+and set its formation, a computer's or another human's alike, though the meeting guards the same hero
+(gifts alone: `swap_army_click` 0x5AF2B0). Options: (a) the screen shows everything and changes
+nothing (the engine refuses each change, GAM-TEM-003, as at the meeting; its items disabled as the
+original's own on another player's turn, `hero_screen_refresh` 0x4E2107; its views, boxes and the
+Spell Book open); (b) the engine takes these commands for an ally's hero while it stands in a town
+whose screen the player may open (`cross-lane`, a change of `docs/06-security.md`: another player's
+army dismissed at will). **(a) built**, an exploit's fix (another player's hero managed), as MCL-Q214's
+answer (a) of 2026-12-22 keeps a hot seat's team-mate's things its own at the meeting; the replay of
+the recordings draws the original's enabled buttons. **Recommended (a).** Blocks nothing.
+
+#### MCL-Q331 — The Quest Log of an ally's hero's screen (E24 M7 T9, a reading)
+
+The hero screen's Quest Log opens the quest log of the **hero's owner** (0x4DD5BB: +0x22 given to
+`quest_log_open` 0x52E430): from an ally's hero's screen in a town the ally's quests. Ours has no
+quest log yet (`MCL-STUB-103`), and a player's quests are its own (`docs/06-security.md`: "Not
+shared"). Options, once the quest log is built: (a) the button on an ally's hero opens nothing (or
+the viewer's own log), the ally's quests staying its own; (b) the ally's quests told by a query while
+its hero stands on a town's bars the player may open, as TWN-VEW-009 tells its hero (`cross-lane`).
+**Nothing built** (`MCL-STUB-220`). **Recommended (b)**: the original shows them, to an ally, only
+there. Blocks nothing.
 
 ### RMG lane (`RMG-Q<n>`)
 

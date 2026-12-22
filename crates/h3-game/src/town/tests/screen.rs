@@ -101,7 +101,10 @@ fn the_screen_is_its_owner_s_and_an_ally_s_visiting_player_s_alone() {
         game(&rules, &setup)
     };
     let mut visit = allied(true, true);
-    let blue = town_screen(&visit, &rules, BLUE, T1).unwrap();
+    let mut blue = town_screen(&visit, &rules, BLUE, T1).unwrap();
+    // The same town's facts but the ally's heroes, each its own (`ally`'s tests).
+    assert_eq!(blue.allies.len(), 1);
+    blue.allies.clear();
     assert_eq!(town_screen(&visit, &rules, RED, T1), Some(blue));
     assert_eq!(town_screen(&allied(true, false), &rules, RED, T1), None);
     assert_eq!(town_screen(&allied(false, true), &rules, RED, T1), None);
@@ -110,4 +113,5 @@ fn the_screen_is_its_owner_s_and_an_ally_s_visiting_player_s_alone() {
     assert_eq!(town_screen(&visit, &rules, RED, T1), None);
 }
 
+mod ally;
 mod growth;

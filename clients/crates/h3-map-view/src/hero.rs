@@ -833,8 +833,8 @@ fn shown_primary(primary: [u8; 4]) -> [u8; 4] {
 /// The quick view of own hero `hero` on the map in `view` as the kingdom's list shows it (E24 M7
 /// T6d3, design-m7 §7.52: the town screen's portraits' right press, `hero_displayed_army` 0x52EAD0
 /// at level 2), its portrait by `large`; since E24 M7 T8 (R3-1) an own garrison hero's too
-/// ([`garrisoned`]); none for a hero not the viewer's on the map nor in its garrisons, or as the
-/// list's.
+/// ([`garrisoned`]); since E24 M7 T9 an ally's in a town's bars ([`allied`]); none for any other
+/// hero, or as the list's.
 #[must_use]
 pub fn quick(
     sources: &Sources<'_>,
@@ -844,24 +844,36 @@ pub fn quick(
 ) -> Option<Quick> {
     let garrisoned = garrisoned(view, hero);
     let listed = kingdom(view).into_iter().find(|(h, _)| h.id == hero);
-    let listed = listed.or_else(|| garrisoned.as_ref().map(|(h, info)| (h, *info)))?;
-    quick_of(sources, view, listed, large)
+    let listed = listed.or_else(|| garrisoned.as_ref().map(|(h, info)| (h, *info)));
+    quick_of(sources, view, listed.or_else(|| allied(view, hero))?, large)
 }
 
-/// The viewer's garrison hero `hero` in `view` as a hero on the map (E24 M7 T8, R3-1: the town
-/// screen's upper portrait's hero screen and quick view; off the map, `Adventure::garrison_heroes`,
-/// in no list of heroes, GAM-HER-003): its own army, points and marks, its town's anchor for the
-/// tile it has not (unused by the screen); none for a hero not in the viewer's garrisons or whose
-/// info the view lacks.
+/// The ally's hero `hero` on the map in `view` as a town's bars show it (E24 M7 T9, design-m7
+/// §7.93): laid into the view with its own part by the town screen's answer
+/// ([`crate::town::played::with_allies`], TWN-VEW-009); none for a hero of the viewer's or an
+/// ally's no answer tells.
+fn allied(view: &GameObservation, hero: u16) -> Option<(&MapHero, &HeroInfo)> {
+    let told = |h: &&MapHero| h.id == hero && h.owner != view.adventure.viewer && h.own.is_some();
+    let map_hero = view.adventure.heroes.iter().find(told)?;
+    Some((map_hero, view.heroes.iter().find(|x| x.id == hero)?))
+}
+
+/// The garrison hero `hero` in `view` as a hero on the map (E24 M7 T8, R3-1: the town screen's
+/// upper portrait's hero screen and quick view; off the map, `Adventure::garrison_heroes`, in no
+/// list of heroes, GAM-HER-003): its own army, points and marks, its town's owner its (the
+/// viewer; since E24 M7 T9 an ally's laid in for its town's visit, [`allied`]'s) and anchor for
+/// the tile it has not (unused by the screen); none for a hero not in the view's garrisons or
+/// whose info the view lacks.
 fn garrisoned(view: &GameObservation, hero: u16) -> Option<(MapHero, &HeroInfo)> {
     let held = (view.adventure.garrison_heroes.iter()).find(|g| g.id == hero);
     let info = view.heroes.iter().find(|x| x.id == hero);
     let (held, info) = held.zip(info)?;
-    let anchor = (view.towns.iter().find(|t| t.town == held.town)).map(|t| t.anchor);
+    let town = view.towns.iter().find(|t| t.town == held.town);
+    let owner = town.and_then(|t| t.owner);
     let map_hero = MapHero {
         id: hero,
-        owner: view.adventure.viewer,
-        pos: anchor.unwrap_or(Pos {
+        owner: owner.unwrap_or(view.adventure.viewer),
+        pos: town.map(|t| t.anchor).unwrap_or(Pos {
             x: 0,
             y: 0,
             level: 0,
@@ -915,9 +927,10 @@ fn kingdom(view: &GameObservation) -> Vec<(&MapHero, &HeroInfo)> {
 /// `portraits`; `visiting` the hero stands on a town's entrance as its visitor (the map's art
 /// tells it: the host's). Since E24 M7 T8 (R3-1) an own garrison hero's too ([`garrisoned`]: the
 /// town screen's upper portrait), in no place of the list (the original's `hero_list_place` −1
-/// moves the frame to no row: the first row's, *provisional*). None for a hero not the viewer's on
-/// the map nor in its garrisons, without details or facts, or with a portrait, creature or slot
-/// the tables or rules lack.
+/// moves the frame to no row: the first row's, recorded, `hero-screen`). Since E24 M7 T9 an ally's
+/// on a town's bars too ([`allied`]: `hero_screen_show` 0x4E1800 tests no owner), in no place of
+/// the viewer's list either, its crest its owner's. None for any other hero, one without details
+/// or facts, or with a portrait, creature or slot the tables or rules lack.
 #[must_use]
 pub fn of(
     sources: &Sources<'_>,
@@ -930,7 +943,8 @@ pub fn of(
     let listed =
         (heroes.iter().position(|(h, _)| h.id == hero)).map(|place| (heroes[place], place));
     let held = || garrisoned.as_ref().map(|(h, info)| ((h, *info), 0));
-    let ((map_hero, info), place) = listed.or_else(held)?;
+    let ally = || allied(view, hero).map(|shown| (shown, 0));
+    let ((map_hero, info), place) = listed.or_else(held).or_else(ally)?;
     let own = map_hero.own.as_ref()?;
     let whose = Whose {
         hero: (map_hero, info),

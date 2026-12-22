@@ -58,7 +58,7 @@ pub fn targets(
     own.iter()
         .enumerate()
         .filter(|(_, l)| l.town != from && gated(l.town))
-        .filter(|(_, l)| played::heroes(observation, l)[1].is_none())
+        .filter(|(_, l)| played::heroes(observation, l, &[])[1].is_none())
         .map(|(place, _)| place)
         .collect()
 }
@@ -69,7 +69,7 @@ pub fn targets(
 #[must_use]
 pub fn sends(observation: &GameObservation, listed: &Listed, rules: &GameRuleset) -> bool {
     let viewer = observation.adventure.viewer;
-    let owner = played::heroes(observation, listed)[1]
+    let owner = played::heroes(observation, listed, &[])[1]
         .and_then(|id| observation.adventure.heroes.iter().find(|h| h.id == id))
         .map(|h| h.owner);
     let own_town =

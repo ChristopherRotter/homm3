@@ -16,8 +16,8 @@ use h3_towns::{TownCommand, TownCommandError, TownHeroChange};
 
 use super::command::{BLUE, RED, T0, T1, run};
 use super::learn::{
-    GUILD_SLOT, RED_HERO, TAVERN_SLOT, VORTEX_SLOT, game, level_1, rules, rules_edited, setup,
-    taught, town_command,
+    BLUE_HERO, ENTRANCE, GUILD_SLOT, RED_HERO, TAVERN_SLOT, VORTEX_SLOT, allied_setup, game,
+    level_1, rules, rules_edited, setup, taught, town_command,
 };
 use crate::{
     Actor, GameCommand, GameCommandError, GameEvent, GameRuleset, GameSetup, GameState,
@@ -103,6 +103,30 @@ fn a_purchase_gives_the_visitor_the_book_for_the_price_then_teaches_it_at_once()
     assert!(wears_book(&rules, &game, RED_HERO));
     assert_eq!(gold(&game, RED), 9_500);
     // Again: the hero has one.
+    let has = GameCommandError::Town(TownCommandError::HasSpellBook);
+    refused(&rules, &mut game, (RED, T0), has);
+}
+
+// covers: TWN-GLD-007, TWN-GLD-005, GAM-TEM-001
+#[test]
+fn an_ally_s_visitor_is_bought_the_book_for_the_owner_s_gold() {
+    // The original's guild asks no owner of the hero (`mage_guild_open` 0x5CE560): the current
+    // player pays, the hero in the visitor's bar gets it (E24 M7 T9).
+    let rules = rules();
+    let mut setup = allied_setup(&rules, (&[GUILD_SLOT], &[GUILD_SLOT]), true, false);
+    setup.heroes[1].pos = ENTRANCE;
+    setup.heroes[1].details.artifacts = Some(HeroArtifactsSetup {
+        worn: h3_heroes::wearing(rules.core(), &[]),
+        backpack: vec![],
+    });
+    let mut game = game(&rules, &setup);
+    let [slot, _] = level_1(&game, T0);
+    let blue = gold(&game, BLUE);
+    assert!(listed(&rules, &game, RED, T0));
+    let events = run(&rules, &mut game, RED, book(T0)).unwrap();
+    assert!(wears_book(&rules, &game, BLUE_HERO));
+    assert_eq!(taught(&events), [(BLUE, BLUE_HERO, slot)]);
+    assert_eq!((gold(&game, RED), gold(&game, BLUE)), (9_500, blue));
     let has = GameCommandError::Town(TownCommandError::HasSpellBook);
     refused(&rules, &mut game, (RED, T0), has);
 }

@@ -1552,3 +1552,43 @@ inputs = [
     { at = 700, keydown = "Return" },
     { at = 750, keyup = "Return" },
 ]
+
+# E24 M7 T9 (design-m7 §7.93, §7.94): an ally's hero on the bars of Red's own town: its portrait's
+# hero screen (`hero_screen_show` tests no owner), its quick view and its stacks' creature dialog;
+# the guild's spell book offered to it for Red's gold.
+[[sequence]]
+id = "ally-hero"
+situation = "castle-ally"
+town = [20, 20]
+seed = 1
+ms = 2400
+why = "The ally's visitor's portrait selected and clicked again: its hero screen (Dismiss disabled, Red's own kingdom list, the crest Blue's), a stack held by the right button (Blue's colours), its first skill's hover, Escape; its quick view and a stack's dialog held on the bars."
+inputs = [
+    { at = 400, click = [270, 515] },
+    { at = 600, click = [270, 515] },
+    { at = 900, rpress = [108, 524] },
+    { at = 1100, rrelease = [108, 524] },
+    { at = 1200, pointer = [120, 290] },
+    { at = 1400, keydown = "Escape" },
+    { at = 1410, keyup = "Escape" },
+    { at = 1600, rpress = [270, 515] },
+    { at = 1800, rrelease = [270, 515] },
+    { at = 1900, rpress = [334, 515] },
+    { at = 2100, rrelease = [334, 515] },
+    { at = 2200, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "ally-book"
+situation = "castle-ally"
+town = [20, 20]
+seed = 1
+ms = 1600
+why = "The ally's visitor (no spell book) at Red's guild: GENRLTXT 215 with the book's picture, Yes by Enter: the book bought for Red's gold (500), the window opened; Exit by Enter."
+inputs = [
+    { at = 400, click = [752, 172] },
+    { at = 700, keydown = "Return" },
+    { at = 750, keyup = "Return" },
+    { at = 1100, keydown = "Return" },
+    { at = 1150, keyup = "Return" },
+]

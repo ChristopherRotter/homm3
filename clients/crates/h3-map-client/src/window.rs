@@ -295,6 +295,17 @@ pub(crate) enum Refusal {
     Other(String),
 }
 
+/// Another human's part of the last command at a machine they share ([`Session::lent`]; E24 M7 T9).
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Lent {
+    /// Its colour.
+    pub colour: u8,
+    /// Its own view after the command.
+    pub view: GameObservation,
+    /// What it was told of it, in order.
+    pub events: Vec<GameEvent>,
+}
+
 pub(crate) trait Session {
     /// The map file the game was begun on (its name in play's report).
     fn map(&self) -> &Path;
@@ -676,6 +687,15 @@ pub(crate) trait Session {
     /// play's).
     fn last_events(&self) -> Vec<GameEvent> {
         Vec::new()
+    }
+    /// What the ally's hero `hero` of another human of this machine's was told of the last command
+    /// (E24 M7 T9, MCL-Q325 (b), design-m7 §7.95): the original shows a town's visit's boxes and
+    /// level-ups to their hero's owner when that player is human here (`player_id_is_human_here`
+    /// 0x4CE970). A hot seat's host holds every seat, so it lends the owner's own events and view;
+    /// none for a hero of the viewer's, a computer's or, over a server, any other seat's (each
+    /// source but play's in a hot seat).
+    fn lent(&self, _hero: u16) -> Option<Lent> {
+        None
     }
     /// The viewer's battle the host holds as [`Session::battle`] gives it, the clock not held (E24
     /// M5 T6a: its first frame, which a switch fades in before the battle is handed over), by the

@@ -33,9 +33,10 @@ use crate::map::game::{
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
-    Amount, ArtifactPlace, ArtifactSale, GameAnswer, GameEvent, GameQuery, GameReject,
-    GlanceAnswer, LeaderStatistic, Merchants, MonsterGlance, Moves, Pos, Puzzle, PuzzlePictures,
-    PuzzleTile, Route, Rumour, StockEntry, TownArmy, TownOffer, UpgradeOffer,
+    AllyHero, Amount, ArmyStack, Artifact, ArtifactPlace, ArtifactSale, Formation, GameAnswer,
+    GameEvent, GameQuery, GameReject, GlanceAnswer, HeroFacts, LeaderStatistic, Merchants,
+    MonsterGlance, Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile, Route, Rumour, SkillLevel,
+    StackFacts, StockEntry, TownArmy, TownOffer, UpgradeOffer,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Query, ServerMessage, WireU64};
 
@@ -707,6 +708,111 @@ fn a_hero_s_cast_targets_are_the_engines_for_the_asking_player() {
 }
 
 #[test]
+fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
+    // E24 M7 T9 (v160, TWN-VEW-009): the hero screen's facts, without the levels last offered,
+    // the base primary skills and the spells its details hold.
+    let artifact = |raw, spell| h3_heroes::ArtifactInstance {
+        artifact: h3_content::ArtifactTypeId::from_raw(raw),
+        spell,
+    };
+    let spell = SpellId::from_raw(15);
+    let details = h3_heroes::HeroDetails {
+        hero_type: h3_content::HeroTypeId::from_raw(17),
+        level: 5,
+        experience: 4_800,
+        offered: h3_heroes::OfferLevels {
+            wisdom: 3,
+            school: 4,
+        },
+        primary: [1, 2, 3, 4],
+        skills: vec![(h3_content::SkillId::from_raw(7), 2)],
+        worn: vec![None, Some(artifact(40, None))],
+        backpack: vec![artifact(1, Some(spell))],
+        spells: vec![spell],
+        mana: 12,
+    };
+    let view = h3_game::AllyHeroView {
+        id: HeroId::new(4),
+        details: alloc::sync::Arc::new(details),
+        facts: h3_game::HeroFacts {
+            primary: [3, 2, 3, 4],
+            morale: 1,
+            luck: -1,
+            mana_max: 40,
+            morale_luck: vec![],
+            stacks: vec![h3_game::StackFacts {
+                slot: 2,
+                attack: 9,
+                defense: 8,
+                damage: [2, 3],
+                health: 10,
+                speed: 5,
+                morale: 1,
+                luck: -1,
+            }],
+        },
+        army: vec![h3_contracts::ArmyStack {
+            slot: 2,
+            creature: h3_content::CreatureTypeId::from_raw(12),
+            count: 6,
+        }],
+        formation: h3_content::Formation::Tight,
+        tactics: true,
+    };
+    let screen = h3_game::TownScreenView {
+        ship: false,
+        growth: h3_game::Counts::from_fn(14, |_| 0),
+        inputs: h3_game::GrowthInputs {
+            owned: true,
+            share_bp: 0,
+            legion: h3_game::Counts::from_fn(7, |_| 0),
+            dwellings: h3_game::Counts::from_fn(14, |_| 0),
+        },
+        upgrades: vec![],
+        merchants: None,
+        allies: vec![view],
+    };
+    let artifact = |artifact, spell| Artifact { artifact, spell };
+    assert_eq!(
+        town_screen(&screen).allies,
+        [AllyHero {
+            hero: 4,
+            hero_type: 17,
+            level: 5,
+            experience: 4_800,
+            skills: vec![SkillLevel { skill: 7, level: 2 }],
+            worn: vec![None, Some(artifact(40, None))],
+            backpack: vec![artifact(1, Some(15))],
+            mana: 12,
+            facts: HeroFacts {
+                primary: [3, 2, 3, 4],
+                morale: 1,
+                luck: -1,
+                mana_max: 40,
+                morale_luck: vec![],
+                stacks: vec![StackFacts {
+                    slot: 2,
+                    attack: 9,
+                    defense: 8,
+                    damage: [2, 3],
+                    health: 10,
+                    speed: 5,
+                    morale: 1,
+                    luck: -1,
+                }],
+            },
+            army: vec![ArmyStack {
+                slot: 2,
+                creature: 12,
+                count: 6,
+            }],
+            formation: Formation::Tight,
+            tactics: true,
+        }]
+    );
+}
+
+#[test]
 fn a_town_screen_goes_by_its_parts() {
     // E09 T90a (v139): the ship, the growth by index and the inputs' parts as the engine's.
     // E09 T91e: each list the part's length (SoD's 14 indexes, 7 levels; here a tree's 24 and 8).
@@ -756,6 +862,7 @@ fn a_town_screen_goes_by_its_parts() {
                 prices: vec![(h3_content::ResourceId::from_raw(0), 2)],
             }],
         }),
+        allies: vec![],
     };
     let wire = town_screen(&view);
     assert!(wire.ship);

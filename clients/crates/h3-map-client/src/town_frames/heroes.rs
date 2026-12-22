@@ -14,7 +14,7 @@
 //! kept facts too, and the engine's own commands put the heroes where the harness's write has
 //! them.
 
-use h3_contracts::{ArmyStack, PlayerId};
+use h3_contracts::ArmyStack;
 use h3_formats::lod::LodArchive;
 use h3_game::{GameRuleset, GameSetup, HeroArmy};
 use h3_map_view::creature::Sources;
@@ -176,13 +176,13 @@ struct Parts {
 }
 
 /// The ids of the heroes of the bars in `view` as the kept part `still` names them by type (the
-/// upper's, the lower's): the viewer's hero of each type, none for a type not the viewer's or
-/// none kept.
+/// upper's, the lower's): the hero of each type the view shows whole (the viewer's, or since E24
+/// M7 T9 an ally's laid in: `Engine::told`), none for another or none kept.
 pub(super) fn bar_heroes(view: &GameObservation, still: &Still) -> [Option<u16>; 2] {
     let of = |kept: i32| {
         let ty = u16::try_from(kept).ok()?;
         (view.heroes.iter())
-            .find(|h| h.hero_type == ty && view.hero_list.contains(&h.id))
+            .find(|h| h.hero_type == ty && h.details.is_some())
             .map(|h| h.id)
     };
     [of(still.garrison_hero), of(still.visitor)]
@@ -223,7 +223,7 @@ pub(super) fn kept_experience(timeline: &str) -> Vec<(u16, u32)> {
 
 /// The kept facts the harness wrote into the original's game written into an engine game's
 /// `setup` (E24 M7 T6d3, design-m7 §7.52; `keys` its creature keys by handle, `battle` the
-/// battle's tables naming each key's original number): the heroes of Red the kept part `still`
+/// battle's tables naming each key's original number): the heroes the kept part `still`
 /// names on the bars (by type) their kept armies (a situation's `army`, written after the load:
 /// the engine's start draws the type's), the heroes of `experience` (by type) theirs (the
 /// original's new game draws it, the engine its own).
@@ -254,8 +254,7 @@ pub(super) fn kept_setup(
             .collect();
         HeroArmy::Custom(stacks)
     };
-    let red = PlayerId::new(0);
-    for placed in setup.heroes.iter_mut().filter(|h| h.owner == red) {
+    for placed in &mut setup.heroes {
         let Some(ty) = placed.hero_type.map(|t| i32::from(t.raw())) else {
             continue;
         };
@@ -284,7 +283,7 @@ impl Screen {
         kit: &mut Kit<'_>,
     ) -> Result<Self, String> {
         let hero = hero.ok_or("a hero screen of a bar without its hero")?;
-        engine.begun.view = engine.view();
+        engine.begun.view = engine.told();
         let (manifest, rules) = (engine.begun.manifest.clone(), engine.begun.rules.clone());
         let sources = Sources {
             manifest: &manifest,

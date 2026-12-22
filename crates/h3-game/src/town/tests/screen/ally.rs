@@ -1,0 +1,147 @@
+//! Tests of an ally's heroes told with a town's screen (E24 M7 T9; TWN-VEW-009, GAM-SPL-002):
+//! [`town_screen`]'s `allies` are the other players' heroes of the bars, whole as their owners see
+//! them, for whoever may open the town's screen and only while they stand there; the hero's book
+//! is told to the same player and no other.
+
+use alloc::vec::Vec;
+
+use super::super::learn::{
+    BESIDE_T1, BLUE_HERO, ENTRANCE, GUILD_SLOT, T1_ENTRANCE, rules, visit_under_garrison,
+};
+use h3_adventure::{ArmyCommand, ArmyRef, ArmySlot};
+use h3_content::Formation;
+
+use super::*;
+use crate::{Actor, AllyHeroView, Manage, Viewer, observe};
+
+/// The allies' heroes `player`'s screen of `town` tells; asking changes nothing.
+fn told(
+    (rules, game): (&GameRuleset, &GameState),
+    player: PlayerId,
+    town: TownId,
+) -> Vec<AllyHeroView> {
+    let before = game.state_hash();
+    let screen = town_screen(game, rules, player, town);
+    assert_eq!(game.state_hash(), before);
+    screen.map_or_else(Vec::new, |screen| screen.allies)
+}
+
+/// `hero` told is what `owner`'s own view shows of it and its hero on the map or in the garrison.
+fn whole((rules, game): (&GameRuleset, &GameState), hero: &AllyHeroView, owner: PlayerId) {
+    let view = observe(game, rules, Viewer::Player(owner));
+    let own = view.heroes.iter().find(|info| info.id == hero.id).unwrap();
+    assert_eq!(own.details.as_ref(), Some(&hero.details));
+    assert_eq!(own.facts.as_ref(), Some(&hero.facts));
+    let adventure = game.adventure();
+    let held = adventure.town_heroes().iter().map(|(_, on)| on);
+    let on = (adventure.heroes().iter().chain(held))
+        .find(|on| on.id == hero.id)
+        .unwrap();
+    assert_eq!(on.owner, owner);
+    assert_eq!(
+        (&hero.army, hero.formation, hero.tactics),
+        (&on.army, on.formation, on.tactics)
+    );
+}
+
+/// Blue on red's team or not (`team`), blue's hero on red's T0's entrance, red's beside T1.
+fn visited(rules: &GameRuleset, team: bool) -> GameState {
+    let mut setup = allied_setup(rules, (&[GUILD_SLOT], &[GUILD_SLOT]), team, false);
+    setup.heroes[1].pos = ENTRANCE;
+    game(rules, &setup)
+}
+
+// covers: TWN-VEW-009, GAM-SPL-002, GAM-HER-004
+#[test]
+fn an_ally_s_visitor_is_told_whole_to_the_town_s_owner_alone_while_it_stands_there() {
+    let rules = rules();
+    let mut game = visited(&rules, true);
+    // Red's opening teaches the visitor its guild (TWN-GLD-006): its book holds spells.
+    let open = town_command(TownCommand::Open { town: T0 });
+    run(&rules, &mut game, RED, open).unwrap();
+    let allies = told((&rules, &game), RED, T0);
+    assert_eq!(allies.iter().map(|a| a.id).collect::<Vec<_>>(), [BLUE_HERO]);
+    whole((&rules, &game), &allies[0], BLUE);
+    // Its book as its owner's; on blue's turn too; red's hero to nobody at red's own town.
+    let book = game.book_spells(&rules, BLUE, BLUE_HERO);
+    assert!(book.as_ref().is_some_and(|book| !book.is_empty()));
+    assert_eq!(game.book_spells(&rules, RED, BLUE_HERO), book);
+    assert_eq!(told((&rules, &game), BLUE, T0), []);
+    assert_eq!(game.book_spells(&rules, BLUE, RED_HERO), None);
+    end_turn(&rules, &mut game, RED);
+    assert_eq!(told((&rules, &game), RED, T0), allies);
+    // Blue's hero steps off: red is told nothing more of it.
+    let away = AdventureCommand::MoveHero {
+        hero: BLUE_HERO,
+        path: [Pos::new(1, 2, 0)].to_vec(),
+    };
+    run(&rules, &mut game, BLUE, GameCommand::Adventure(away)).unwrap();
+    assert_eq!(told((&rules, &game), RED, T0), []);
+    assert_eq!(game.book_spells(&rules, RED, BLUE_HERO), None);
+}
+
+// covers: TWN-VEW-009, GAM-SPL-002
+#[test]
+fn an_ally_s_town_tells_its_garrison_hero_at_the_visit_and_its_owner_the_visitor() {
+    let rules = rules();
+    let mut setup = allied_setup(&rules, (&[], &[GUILD_SLOT]), true, false);
+    setup.heroes[1].pos = T1_ENTRANCE;
+    let mut game = game(&rules, &setup);
+    // Red's hero beside the town: no screen, no hero of it.
+    assert_eq!(told((&rules, &game), RED, T1), []);
+    visit_under_garrison(&rules, &mut game);
+    let allies = told((&rules, &game), RED, T1);
+    assert_eq!(allies.iter().map(|a| a.id).collect::<Vec<_>>(), [BLUE_HERO]);
+    whole((&rules, &game), &allies[0], BLUE);
+    assert_eq!(
+        game.book_spells(&rules, RED, BLUE_HERO),
+        game.book_spells(&rules, BLUE, BLUE_HERO)
+    );
+    // The owner's screen: its garrison hero its own, red's the ally's told.
+    let owner = told((&rules, &game), BLUE, T1);
+    assert_eq!(owner.iter().map(|a| a.id).collect::<Vec<_>>(), [RED_HERO]);
+    whole((&rules, &game), &owner[0], RED);
+    // The visit over, no hero of the town's is told to red.
+    step(&rules, &mut game, BESIDE_T1);
+    assert_eq!(told((&rules, &game), RED, T1), []);
+    assert_eq!(game.book_spells(&rules, RED, BLUE_HERO), None);
+}
+
+// covers: TWN-VEW-009, GAM-TEM-003
+#[test]
+fn another_team_s_hero_is_never_told_and_an_ally_s_never_managed() {
+    let rules = rules();
+    let game = visited(&rules, false);
+    assert_eq!(told((&rules, &game), RED, T0), []);
+    assert_eq!(game.book_spells(&rules, RED, BLUE_HERO), None);
+    // What the original's hero screen would let red change of its ally's hero the engine refuses
+    // (MCL-Q330): its formation, its flag, a stack moved within its army.
+    let mut game = visited(&rules, true);
+    assert_eq!(
+        crate::legal_management(&game, &rules, Actor::Player(RED), BLUE_HERO),
+        []
+    );
+    let slot = |slot| ArmySlot {
+        army: ArmyRef::Hero(BLUE_HERO),
+        slot,
+    };
+    let before = game.state_hash();
+    for manage in [
+        Manage::Formation {
+            hero: BLUE_HERO,
+            formation: Formation::Tight,
+        },
+        Manage::Tactics {
+            hero: BLUE_HERO,
+            on: true,
+        },
+        Manage::Army(ArmyCommand::Move {
+            from: slot(0),
+            to: slot(1),
+        }),
+    ] {
+        let refused = run(&rules, &mut game, RED, GameCommand::Manage(manage.clone()));
+        assert!(refused.is_err(), "{manage:?}");
+        assert_eq!(game.state_hash(), before);
+    }
+}

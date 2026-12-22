@@ -3,20 +3,27 @@
 //! the town's view, computed at each ask, never kept or told: the ship at the Shipyard (the
 //! original's `town_ship_update` 0x5BF210 at every `town_screen_load`) and the growth box's parts
 //! (`town_dwelling_growth` 0x5BFB60 at every `RefreshScreen`), since E24 M7 R6 the upgrades its
-//! creature dialogs offer (`creature_dialog` 0x4C6C50 with the town). A client asks at each load of its
-//! town screen and after each command it sends from it; nothing it shows changes between (other
-//! players act outside its turn).
+//! creature dialogs offer (`creature_dialog` 0x4C6C50 with the town), since E24 M7 T9 the hero
+//! screens of an ally's heroes there (TWN-VEW-009: `hero_screen_show` 0x4E1800 from the bars'
+//! portraits, whoever's hero stands there). A client asks at each load of its town screen and after
+//! each command it sends from it; nothing it shows changes between (other players act outside its
+//! turn).
 
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use h3_contracts::{PlayerId, TownId};
+use h3_adventure::HeroOnMap;
+use h3_content::Formation;
+use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
+use h3_heroes::HeroDetails;
 use h3_towns::Counts;
 
 use super::command::access;
 use super::growth::inputs_of;
 use super::market::{MerchantsView, merchants};
 use super::upgrade::{UpgradeOffer, offered};
-use crate::{GameRuleset, GameState};
+use crate::facts::hero_facts_of;
+use crate::{GameRuleset, GameState, HeroFacts};
 
 /// What a town's screen shows beside its view (TWN-VEW-008; E09 T90a, design §168.1, §168.2):
 /// the facts its owner (or an ally's visiting player) sees there and no view holds.
@@ -46,6 +53,82 @@ pub struct TownScreenView {
     /// (a)): the stock with its prices and what its hero sells there, on any turn; none where its
     /// `TownCommand::Market` would show no stock (no visitor of its, no merchants standing).
     pub merchants: Option<MerchantsView>,
+    /// Another player's heroes at the town, an ally's of the asking player, as their hero screens
+    /// show them (TWN-VEW-009; E24 M7 T9): the garrison hero, then the visitor; none of the asking
+    /// player's own, which its view holds whole.
+    pub allies: Vec<AllyHeroView>,
+}
+
+/// An ally's hero at a town whose screen the asking player may open, as the original's hero screen
+/// shows it from its portrait (TWN-VEW-009; E24 M7 T9): told with the town's screen, at the ask
+/// alone, while the hero stands there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AllyHeroView {
+    /// The hero.
+    pub id: HeroId,
+    /// Its details. The levels last offered (HER-LVL-004) are no screen's: `h3-protocol` tells
+    /// none of them, nor the base primary skills ([`HeroFacts::primary`]'s show) nor the spells
+    /// (the book's own question, [`GameState::book_spells`]).
+    pub details: Arc<HeroDetails>,
+    /// Its facts as its owner has them (GAM-HER-004, [`crate::hero_facts_of`]).
+    pub facts: HeroFacts,
+    /// Its army by slot, exact, as the town's bar shows it.
+    pub army: Vec<ArmyStack>,
+    /// Its battle formation.
+    pub formation: Formation,
+    /// Its tactics flag.
+    pub tactics: bool,
+}
+
+/// The heroes of `player`'s allies at `town`, the garrison hero, then the visitor (the bars'
+/// order), where `player` may open its screen (`command::access`): in its own town its ally's
+/// visitor, in an ally's, visited by a hero of its, the garrison hero.
+fn allies_at(
+    state: &GameState,
+    player: PlayerId,
+    town: TownId,
+) -> impl Iterator<Item = &HeroOnMap> {
+    let adventure = state.adventure();
+    let open = access(state, town, player).is_ok();
+    let visitor = adventure.town_visitor(town);
+    [
+        adventure.town_hero(town),
+        visitor.and_then(|hero| adventure.hero(hero)),
+    ]
+    .into_iter()
+    .flatten()
+    .filter(move |on| open && on.owner != player && adventure.allied(on.owner, player))
+}
+
+/// The ally's hero `hero` where a town's screen shows it to `player` (TWN-VEW-009,
+/// [`TownScreenView::allies`]): its spell book is opened from that screen (GAM-SPL-002).
+// rule: TWN-VEW-009
+pub(crate) fn shown_ally(state: &GameState, player: PlayerId, hero: HeroId) -> Option<&HeroOnMap> {
+    (0..state.towns().len())
+        .filter_map(|town| u16::try_from(town).ok())
+        .flat_map(|town| allies_at(state, player, TownId::new(town)))
+        .find(|on| on.id == hero)
+}
+
+/// The heroes of [`allies_at`] as their screens show them.
+// rule: TWN-VEW-009
+fn allies(
+    state: &GameState,
+    rules: &GameRuleset,
+    (player, town): (PlayerId, TownId),
+) -> Vec<AllyHeroView> {
+    allies_at(state, player, town)
+        .filter_map(|on| {
+            Some(AllyHeroView {
+                id: on.id,
+                details: Arc::clone(state.heroes().get(usize::from(on.id.raw()))?),
+                facts: hero_facts_of(state, rules, on.id)?,
+                army: on.army.clone(),
+                formation: on.formation,
+                tactics: on.tactics,
+            })
+        })
+        .collect()
 }
 
 /// A town's growth inputs as its screen lists them (TWN-GRO-001, TWN-VEW-008; E09 T90a): the
@@ -80,8 +163,9 @@ impl GrowthInputs {
 /// §168.2): `None` for a town the game does not have, and unless `player` owns the town or plays
 /// the ally's hero that is its visitor (the town screen's viewers, TWN-VEW-004's buildings rule:
 /// `command::access`). In its turn or not, as [`GameState::town_offer`]; a pure function of the
-/// state: nothing is drawn, kept or told. Every fact but the upgrades (E24 M7 R6) and the
-/// merchants (MCL-Q315) is the town's, the same for both viewers.
+/// state: nothing is drawn, kept or told. Every fact but the upgrades (E24 M7 R6), the
+/// merchants (MCL-Q315) and the allies' heroes (E24 M7 T9) is the town's, the same for both
+/// viewers.
 // rule: TWN-VEW-008, TWN-SHY-001, TWN-GRO-001, TWN-UPG-001, TWN-MKT-004
 #[must_use]
 pub fn town_screen(
@@ -108,5 +192,6 @@ pub fn town_screen(
         inputs,
         upgrades: offered(state, rules, player, (town, record)),
         merchants: merchants(state, rules, (town, player)),
+        allies: allies(state, rules, (player, town)),
     })
 }
