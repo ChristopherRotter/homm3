@@ -392,10 +392,9 @@ fn online_server(args: &[String]) -> Result<crate::online::Server, String> {
 pub fn load_keys<C: h3_ui::keys::Command>(
     path: Option<&Path>,
 ) -> Result<(h3_ui::keys::Keys<C>, String), String> {
-    let own = folder::existing(folder::KEYS)?;
-    let (keys, from) = match path.or(own.as_deref()) {
+    let (keys, from) = match folder::to_read(path, folder::KEYS)? {
         Some(path) => {
-            let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+            let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             let keys = h3_ui::keys::Keys::with_file(&text)
                 .map_err(|e| format!("{}: {e}", path.display()))?;
             (keys, path.display().to_string())
@@ -3950,6 +3949,34 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn keys_named_need_no_folder_of_the_player_s() {
+        // A process's variables are its own: this test starts itself again with a folder that
+        // cannot be made.
+        const FILE: &str = "H3_TEST_KEYS";
+        let exe = std::env::current_exe().unwrap();
+        if let Some(file) = std::env::var_os(FILE) {
+            assert!(folder::own().is_err());
+            load_keys::<Do>(Some(Path::new(&file))).unwrap();
+            assert!(load_keys::<Do>(None).is_err());
+            return;
+        }
+        let file = std::env::temp_dir().join(format!("h3-battle-keys-{}", std::process::id()));
+        fs::write(&file, "").unwrap();
+        let out = std::process::Command::new(&exe)
+            .args([
+                "--exact",
+                "window::tests::keys_named_need_no_folder_of_the_player_s",
+            ])
+            .env(FILE, &file)
+            .env(folder::FOLDER_VAR, exe.join("none"))
+            .output()
+            .unwrap();
+        fs::remove_file(&file).unwrap();
+        let said = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success() && said.contains("1 passed"), "{said}");
+    }
+
+    #[test]
     fn the_settings_come_from_the_users_file_or_a_first_run() {
         // E17 M6 T4a: no file yet, a first run's, written to the player's (E22 M4); a file named
         // is read and written back; a bad one refused. E17 M6 T7b (R4-6): one named that is not
@@ -3992,7 +4019,7 @@ pub(crate) mod tests {
         // Written whole: through a sibling renamed over it, none left (R4-5).
         writes::write_whole(&path, "[battle]\nmusic_volume = 2\n").unwrap();
         assert_eq!(load_settings(Some(&path)).unwrap().0.music, 2);
-        assert!(!dir.join("settings.toml.tmp").exists());
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
         fs::remove_dir_all(&dir).unwrap();
         // --settings and an explicit --speed.
         let args: Vec<String> = ["a.toml", "--settings", "s.toml", "--speed", "1"]
@@ -4178,9 +4205,9 @@ pub(crate) mod tests {
         assert_eq!(lines.borrow().len(), 1);
         assert!(lines.borrow()[0].starts_with("settings: "));
         // The sibling of a file that cannot be renamed over is gone again (R4-5).
-        let mut sibling = dir.file_name().unwrap().to_os_string();
-        sibling.push(".tmp");
-        assert!(!dir.with_file_name(sibling).exists());
+        let sibling = format!(".{}.", dir.file_name().unwrap().display());
+        let mut beside = fs::read_dir(dir.parent().unwrap()).unwrap().flatten();
+        assert!(!beside.any(|e| e.file_name().to_string_lossy().starts_with(&sibling)));
         fs::remove_dir_all(&dir).unwrap();
     }
 

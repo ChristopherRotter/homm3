@@ -299,17 +299,23 @@ pub fn usual() -> Vec<PathBuf> {
         .iter()
         .filter_map(|(key, value)| exported(&export(key)?, value).map(PathBuf::from))
         .collect();
-    let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".to_owned());
-    places.extend(FOLDERS.map(|f| PathBuf::from(format!("{drive}/{f}"))));
+    let mut drive = std::env::var_os("SystemDrive").unwrap_or_else(|| "C:".into());
+    drive.push("/");
+    places.extend(FOLDERS.map(|f| Path::new(&drive).join(f)));
     places
 }
 
 /// The registry's key `key` as `reg export` writes it to a file: UTF-16, where `reg query` answers
-/// in the console's code page, which has not every letter of a folder's name.
+/// in the console's code page, which has not every letter of a folder's name. None with no place
+/// for that file ([`export_file`]).
 #[cfg(windows)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "reg.exe writes the one file, its place asked before"
+)]
 fn export(key: &str) -> Option<Vec<u8>> {
     let root = PathBuf::from(std::env::var_os("SystemRoot")?);
-    let file = std::env::temp_dir().join(format!("homm3-install-{}.reg", std::process::id()));
+    let file = export_file(&std::env::temp_dir())?;
     // The 32-bit view: the installers are 32-bit programs.
     let done = std::process::Command::new(root.join("System32").join("reg.exe"))
         .args(["export", key])
@@ -360,6 +366,14 @@ const REGISTRY: [(&str, &str); 2] = [
         "AppPath",
     ),
 ];
+
+/// The file in the temporary folder `temp` that [`export`] has written and removes again; none with
+/// that folder in an installation of the original's, where nothing is written.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn export_file(temp: &Path) -> Option<PathBuf> {
+    let name = format!("homm3-install-{}.reg", std::process::id());
+    crate::writes::settled(temp.join(name)).ok()
+}
 
 /// The text of the value `name` of the first key in a file of `reg export`'s (UTF-16 with its
 /// mark; `"name"="text"`, a backslash and a quote in either behind a backslash).
@@ -575,6 +589,20 @@ mod tests {
     }
 
     #[cfg(not(windows))]
+    #[test]
+    fn the_registry_s_file_is_never_made_in_an_installation() {
+        let root = std::env::temp_dir().join(format!("h3-export-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("game/Data")).unwrap();
+        fs::create_dir_all(root.join("game/Temp")).unwrap();
+        fs::write(root.join("game/Data/H3bitmap.lod"), "x").unwrap();
+        assert_eq!(export_file(&root.join("game/Temp")), None);
+        let file = export_file(&root).unwrap();
+        assert_eq!(file.parent(), Some(root.as_path()));
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[cfg(unix)]
     #[test]
     fn a_tilde_typed_is_the_home() {
         let at = |words: &str| from_home(words, Some("/home/a".into()));

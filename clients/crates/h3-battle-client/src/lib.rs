@@ -27,6 +27,13 @@
 //! binaries are (`clients/scripts/check.sh`); `h3-view window --check`, `drawn` and the harness
 //! exercise it, beside its own tests.
 #![forbid(unsafe_code)]
+#![cfg_attr(
+    test,
+    allow(
+        clippy::disallowed_methods,
+        reason = "the tests write their own scratch folders (clients/clippy.toml)"
+    )
+)]
 
 pub mod account;
 pub mod aims;

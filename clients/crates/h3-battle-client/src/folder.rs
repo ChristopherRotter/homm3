@@ -57,11 +57,26 @@ pub fn own() -> Result<PathBuf, String> {
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
         .or_else(of_the_tests);
-    let dir = match named {
+    make(match named {
         Some(dir) => std::path::absolute(&dir).map_err(|e| format!("{}: {e}", dir.display())),
-        None => h3_sdl::user_folder(APP),
-    };
-    make(dir)
+        None => {
+            // An adapter's ambient input.
+            let roaming = std::env::var_os("APPDATA").filter(|_| cfg!(windows));
+            the_system_s(roaming.as_deref().map(Path::new), || {
+                h3_sdl::user_folder(APP)
+            })
+        }
+    })
+}
+
+/// The folder the system names (`ask`). On Windows that makes it too, in the user's `roaming` one:
+/// asked first whether that is in an installation of the original's.
+fn the_system_s(
+    roaming: Option<&Path>,
+    ask: impl FnOnce() -> Result<PathBuf, String>,
+) -> Result<PathBuf, String> {
+    roaming.map_or(Ok(()), writes::guard)?;
+    ask()
 }
 
 /// The folder `dir` made, where the program keeps the player's files.
@@ -75,7 +90,7 @@ fn make(dir: Result<PathBuf, String>) -> Result<PathBuf, String> {
     .map_err(|e| {
         format!(
             "no folder for your own files (settings, saves, accounts): {e}\nname one of yours in \
-             the variable {FOLDER_VAR}; nothing was written"
+             the variable {FOLDER_VAR}"
         )
     })
 }
@@ -119,6 +134,15 @@ pub fn settled(given: Option<PathBuf>, name: &str) -> Result<PathBuf, String> {
 /// [`file`]'s.
 pub fn existing(name: &str) -> Result<Option<PathBuf>, String> {
     Ok(Some(file(name)?).filter(|path| path.is_file()))
+}
+
+/// The file a command line named to be read (`given`), else the player's `name` when it is there
+/// ([`existing`]): the player's folder is asked for only when none is named.
+///
+/// # Errors
+/// [`existing`]'s.
+pub fn to_read(given: Option<&Path>, name: &str) -> Result<Option<PathBuf>, String> {
+    given.map_or_else(|| existing(name), |path| Ok(Some(path.to_path_buf())))
 }
 
 /// Where the player's `name` goes: the working directory's own when `here` says it counts there
@@ -199,6 +223,12 @@ mod tests {
             );
         }
         assert!(!game.join("me").exists());
+        // The system makes its own as it names it: where that will lie is asked before.
+        let ask = || Ok(game.join("Roaming/homm3"));
+        assert_eq!(the_system_s(Some(&root), ask), ask());
+        assert_eq!(the_system_s(None, ask), ask());
+        let never = || -> Result<PathBuf, String> { panic!("asked") };
+        assert!(the_system_s(Some(&game.join("Roaming")), never).is_err());
         // A command line's file there is refused too, elsewhere taken as it is.
         for name in [SETTINGS, "Games/scores.toml", "new/accounts.txt"] {
             assert!(settled(Some(game.join(name)), PINS).is_err(), "{name}");
