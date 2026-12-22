@@ -7968,7 +7968,12 @@ fn a_live_hire_s_yes_shows_what_became_of_its_free_creatures() {
         count: 14,
     });
     let none = event(AdventureEvent::NoneToRecruit {
-        hero: 0,
+        object_type: 1,
+        anchor: WirePos {
+            x: 5,
+            y: 4,
+            level: 0,
+        },
         creature: 0,
     });
     let text = include_str!("../../../map/assets/base.toml");
