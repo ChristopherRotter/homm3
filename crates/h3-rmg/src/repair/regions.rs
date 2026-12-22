@@ -533,7 +533,7 @@ impl Regions {
     /// change may stand: it left the taker whole, took no zone's last cell nor cut an eighth of one
     /// or ground kept for a gate off, and no border is short of what `kept` had of its need.
     fn settled(&mut self, taker: usize, kept: &Kept) -> bool {
-        // Not by the sizes: a zone may have won what another was cut off as it lost its own.
+        // By the cells, not the sizes: a zone can win from another's piece as much as it lost.
         let mut lost = alloc::vec![false; self.count];
         for (&was, &is) in kept.0.iter().zip(&self.owner) {
             lost[usize::from(was)] |= was != is;
