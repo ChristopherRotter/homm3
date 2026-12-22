@@ -136,6 +136,47 @@ fn fair_turns_apply_command_by_command_and_one_projection_gives_one_command() {
     );
 }
 
+// covers: CPU-TRN-007
+#[test]
+fn a_fair_hero_walks_into_a_teleporter_to_see_where_it_leads() {
+    // E31 T7c: red's hero and town shut in by rock, a one-way monolith the only way out; its exit
+    // lies in the dark, so red's world shows none (the faithful player's state does). Blue's hero
+    // behind rock as in [`wide`].
+    let (rules, _) = wide();
+    let mut state = towns::tests::game(&rules, 0, |s| {
+        let grass = s.map.tiles[0];
+        s.map.width = 12;
+        s.map.height = 12;
+        s.map.tiles = vec![grass; 144];
+        let wall = (0..12).map(|y| (6, y));
+        for (x, y) in wall.chain([(10, 10), (11, 10), (10, 11)]) {
+            s.map.tiles[y * 12 + x].terrain = TerrainId::from_raw(1);
+        }
+        s.heroes[0].pos = Pos::new(0, 0, 0);
+        s.heroes[1].pos = Pos::new(11, 11, 0);
+        for (k, x) in [("t:entrance", 4), ("t:exit", 9)] {
+            s.map.objects.push(ObjectSetup {
+                object_type: rules.adventure().object_type_by_key(k),
+                holds: Holds::Nothing,
+                ..garrison(&rules, Pos::new(x, 3, 0), None)
+            });
+        }
+    });
+    let crossed = |state: &GameState| {
+        let mut red = state.adventure().heroes().iter().filter(|h| h.owner == RED);
+        red.any(|hero| hero.pos.x > 6)
+    };
+    let (mut memory, mut rng) = (Memory::new(), stream());
+    for _ in 0..3 {
+        if crossed(&state) {
+            break;
+        }
+        fair_turn(&mut state, &rules, RED, (&mut memory, &mut rng));
+        run(&mut state, &rules, BLUE, GameCommand::EndTurn);
+    }
+    assert!(crossed(&state));
+}
+
 /// An empty map garrison of the test part's `t:garrison` at `anchor`, `owner`'s or neutral,
 /// entered there.
 fn garrison(rules: &GameRuleset, anchor: Pos, owner: Option<PlayerId>) -> ObjectSetup {

@@ -29,6 +29,7 @@ use super::field::Field;
 use super::reach::{Asks, claimed, class_number, jumps, number_of};
 use super::*;
 use crate::computer::fight::{self, Opponent};
+use crate::computer::left::Left;
 use crate::computer::memory::Plan;
 use crate::computer::objects::Class;
 use crate::computer::objects::tests::{self as fixture, Case, army, kind, object, tile};
@@ -1138,7 +1139,7 @@ fn a_hero_uncovers_the_open_ground_it_sees_at_the_fog_s_edge() {
                 s.map.tiles[at].terrain = TerrainId::from_raw(terrain);
             }
         });
-        frontier(&state, &rules, (RED, fog), edge)
+        frontier(&state, &rules, (RED, fog, &Left::default()), edge)
     };
     let fair = |objects, terrain: &[(Pos, u16)]| of(objects, terrain, SearchFog::Human);
     // Clockwise from up: the right one first.
@@ -1166,8 +1167,50 @@ fn a_hero_uncovers_the_open_ground_it_sees_at_the_fog_s_edge() {
     assert_eq!(fair(walls, &[]), None);
     // An entrance itself is its object's candidate; an unexplored tile is none.
     assert_eq!(fair(vec![object(&rules, "t:campfire", edge)], &[]), None);
-    let beyond = frontier(&state, &rules, (RED, SearchFog::Human), hidden(1, 0));
+    let beyond = frontier(
+        &state,
+        &rules,
+        (RED, SearchFog::Human, &Left::default()),
+        hidden(1, 0),
+    );
     assert_eq!(beyond, None);
+}
+
+// covers: CPU-TRN-007
+#[test]
+fn a_teleporter_whose_exit_the_player_never_saw_is_where_it_looks() {
+    let rules = fixture::rules();
+    let near = p(2, 0);
+    for (k, exit, level) in [
+        ("t:entrance", "t:exit", 0),
+        ("t:way", "t:way", 0),
+        ("t:stairs", "t:stairs", 1),
+    ] {
+        let far = Pos::new(9, 9, level);
+        let objects = vec![object(&rules, k, near), object(&rules, exit, far)];
+        let state = fixture::game(&rules, objects, |s| {
+            s.heroes[1].pos = p(11, 11);
+            s.map.levels = 2;
+            s.map.tiles = [&s.map.tiles[..], &s.map.tiles].concat();
+        });
+        let of = |state: &GameState, left: &Left, pos| {
+            frontier(state, &rules, (RED, SearchFog::Human, left), pos)
+        };
+        // Red's world keeps the near one alone; the game's own channels show both.
+        let world = state.world(&rules, RED, 3);
+        let mut left = Left::default();
+        assert_eq!(of(&world, &left, near), Some(near), "{k}");
+        assert_eq!(of(&state, &left, near), None, "{k}");
+        // Tried this week, it led nowhere.
+        let class = objects::at(&world, &rules, near).unwrap().class();
+        left.visited(near, class);
+        assert_eq!(of(&world, &left, near), None, "{k}");
+    }
+    // A one-way monolith's exit leads nowhere.
+    let exit = vec![object(&rules, "t:exit", near)];
+    let state = fixture::game(&rules, exit, |s| s.heroes[1].pos = p(11, 11));
+    let fog = (RED, SearchFog::Human, &Left::default());
+    assert_eq!(frontier(&state, &rules, fog, near), None);
 }
 
 /// The field at `pos`.

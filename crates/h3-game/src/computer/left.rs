@@ -77,13 +77,18 @@ impl Left {
 }
 
 /// Whether a player's world shows an object of `class` as if nobody had visited it, though a visit
-/// empties it: the weekly objects, the dwellings, the Magic Springs and a Seer's Hut.
+/// empties it: the weekly objects, the dwellings, the Magic Springs and a Seer's Hut; or finds that
+/// it leads nowhere: the monoliths and the Subterranean Gates (103, of [`Class::Other`];
+/// `super::plan::frontier`).
 const fn forgotten(class: Class) -> bool {
     matches!(
         class,
         Class::Dwelling
             | Class::MagicSpring
+            | Class::MonolithEntrance
+            | Class::MonolithTwoWay
             | Class::MysticalGarden
+            | Class::Other
             | Class::SeerHut
             | Class::WaterWheel
             | Class::Windmill

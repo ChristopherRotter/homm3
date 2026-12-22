@@ -47,6 +47,7 @@ use super::battle;
 use super::errand::Errand;
 use super::fight::Fighter;
 use super::grail;
+use super::left::Left;
 use super::memory::{Plan, Plans, Reader, Turn, ZEROED, write_count, write_maybe_pos, write_pos};
 use super::objects::{self, Class};
 use super::plan::{self, Candidate, Walking, entrance, spell_of};
@@ -237,7 +238,8 @@ impl Walk {
     /// 350.
     // rule: CPU-WLK-001, CPU-WLK-009, CPU-WLK-012
     pub(super) fn start(
-        (state, rules, fog): (&GameState, &GameRuleset, SearchFog),
+        (state, rules): (&GameState, &GameRuleset),
+        (fog, left): (SearchFog, &Left),
         (hero, target): (&HeroOnMap, Option<Pos>),
         walking: Walking,
         (plans, points): (&mut Plans, u32),
@@ -250,7 +252,7 @@ impl Walk {
         } = walking;
         let reveal = destination.pos.and_then(|pos| {
             if state.adventure().is_explored(hero.owner, pos) {
-                plan::frontier(state, rules, (hero.owner, fog), pos)
+                plan::frontier(state, rules, (hero.owner, fog, left), pos)
             } else {
                 Some(pos)
             }

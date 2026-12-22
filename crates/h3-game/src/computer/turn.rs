@@ -698,7 +698,8 @@ fn hero_turn(
             let points = turn.points(hero);
             let target = turn.record.grail.target;
             let walk = Walk::start(
-                (state, rules, fog),
+                (state, rules),
+                (fog, &turn.record.left),
                 (hero, target),
                 walking,
                 (plans, points),
