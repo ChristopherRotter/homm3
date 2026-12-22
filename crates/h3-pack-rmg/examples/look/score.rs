@@ -9,8 +9,9 @@
 //! percentile, averaged over the map's levels, and the farthest one counts. So a map without its roads
 //! is not excused by its good walls, and what no family sees alone the whole may.
 //!
-//! Beside it the *short* form, without a matrix: the five statistics farthest out, each in units of
-//! what one original in a hundred reaches.
+//! Beside it the *short* form, without a matrix: how far out the five farthest statistics are, or the
+//! three farthest of a family, each in units of what one original in a hundred reaches. The five alone
+//! hardly see the roads and the objects, the families alone find less of the walls' damages.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -55,10 +56,8 @@ struct Level {
     floor: Vec<f64>,
     /// The families' and the whole's.
     blocks: Vec<Block>,
-    /// The short form: per statistic how far out one original in a hundred is, and the scale as a
-    /// block's.
+    /// The short form: per statistic how far out one original in a hundred is.
     limits: Vec<f64>,
-    short: [(f64, f64); 2],
 }
 
 /// Statistics weighed together: a family's, or all.
@@ -71,14 +70,16 @@ struct Block {
     weights: Vec<Vec<f64>>,
     /// By the map's levels less 1 the originals' median distance and its way to the 95th percentile.
     usual: [(f64, f64); 2],
+    /// The same of the short form.
+    short: [(f64, f64); 2],
 }
 
 pub struct Reference {
     levels: [Level; 2],
     /// By the map's levels less 1 the originals' median farthest block and its way to the 95th
-    /// percentile; the same of the short form.
+    /// percentile; the same of the short form, of its whole, its families and the farther of the two.
     usual: [(f64, f64); 2],
-    short: [(f64, f64); 2],
+    short: [[(f64, f64); 3]; 2],
 }
 
 /// A map's score and what it is made of.
@@ -157,14 +158,16 @@ impl Level {
 }
 
 impl Level {
-    /// The mean of the five statistics farthest out, in units of their limits; a missing one is half
-    /// as far again as its limit.
-    fn farthest_five(&self, places: &[Option<f64>]) -> f64 {
-        let mut of: Vec<f64> = (places.iter().zip(&self.limits))
-            .map(|(z, limit)| z.map_or(1.5, |z| z.abs() / limit))
+    /// The mean of a block's statistics farthest out, five of the whole's or three of a family's, in
+    /// units of their limits; a missing one is half as far again as its limit.
+    fn farthest_few(&self, block: usize, places: &[Option<f64>]) -> f64 {
+        let few = if block == BLOCKS - 1 { 5 } else { 3 };
+        let mut of: Vec<f64> = (self.blocks[block].columns.iter())
+            .map(|&k| places[k].map_or(1.5, |z| z.abs() / self.limits[k]))
             .collect();
         of.sort_by(|a, b| b.total_cmp(a));
-        of.iter().take(5).sum::<f64>() / 5.0
+        of.truncate(few);
+        of.iter().sum::<f64>() / of.len().max(1) as f64
     }
 }
 
@@ -244,7 +247,7 @@ impl Reference {
         let mut out = Self {
             levels: [Level::default(), Level::default()],
             usual: [(0.0, 1.0); 2],
-            short: [(0.0, 1.0); 2],
+            short: [[(0.0, 1.0); 3]; 2],
         };
         for (z, level) in out.levels.iter_mut().enumerate() {
             let of: Vec<(Group, &Features)> = (maps.iter())
@@ -256,33 +259,47 @@ impl Reference {
                     .filter(|r| r.levels.len() == two + 1)
                     .map(|r| level.places(r.group(), &r.levels[z]))
                     .collect();
-                for block in &mut level.blocks {
+                for b in 0..BLOCKS {
+                    let few = usual(places.iter().map(|p| level.farthest_few(b, p)).collect());
+                    let block = &mut level.blocks[b];
                     block.usual[two] = usual(places.iter().map(|p| block.distance(p)).collect());
+                    block.short[two] = few;
                 }
-                level.short[two] = usual(places.iter().map(|p| level.farthest_five(p)).collect());
             }
         }
         for two in 0..2 {
             let of = others.iter().filter(|r| r.levels.len() == two + 1);
-            let farthest = of.map(|r| farthest(&out.blocks(r)));
-            out.usual[two] = usual(farthest.collect());
-            let of = others.iter().filter(|r| r.levels.len() == two + 1);
-            out.short[two] = usual(of.map(|r| out.short(r)).collect());
+            let of: Vec<_> = of.collect();
+            out.usual[two] = usual(of.iter().map(|r| farthest(&out.blocks(r))).collect());
+            for part in 0..3 {
+                out.short[two][part] = usual(of.iter().map(|r| out.short(r)[part]).collect());
+            }
         }
         out
     }
 
-    /// Each block's sum in ways from the originals' median to their 95th percentile, the mean of the
-    /// map's levels.
+    /// Each block's distance in ways from the originals' median to their 95th percentile, the mean of
+    /// the map's levels.
     fn blocks(&self, map: &Record) -> [f64; BLOCKS] {
+        self.by_block(map, |level, b, places, n| {
+            let block = &level.blocks[b];
+            (block.distance(places), block.usual[n])
+        })
+    }
+
+    fn by_block(
+        &self,
+        map: &Record,
+        value: impl Fn(&Level, usize, &[Option<f64>], usize) -> (f64, (f64, f64)),
+    ) -> [f64; BLOCKS] {
         let mut out = [(0.0, 0.0); BLOCKS];
         for (level, f) in self.levels.iter().zip(&map.levels) {
             let places = level.places(map.group(), f);
-            for (block, (sum, of)) in level.blocks.iter().zip(&mut out) {
+            for (b, (sum, of)) in out.iter_mut().enumerate() {
                 // The underground has no sea.
-                if !block.columns.is_empty() {
-                    let (median, way) = block.usual[map.levels.len() - 1];
-                    *sum += (block.distance(&places) - median) / way;
+                if !level.blocks[b].columns.is_empty() {
+                    let (v, (median, way)) = value(level, b, &places, map.levels.len() - 1);
+                    *sum += (v - median) / way;
                     *of += 1.0;
                 }
             }
@@ -290,15 +307,15 @@ impl Reference {
         out.map(|(sum, of)| sum / of)
     }
 
-    /// The short form, the mean of the map's levels.
-    fn short(&self, map: &Record) -> f64 {
-        let n = map.levels.len();
-        (self.levels.iter().zip(&map.levels))
-            .map(|(level, f)| {
-                let (median, way) = level.short[n - 1];
-                (level.farthest_five(&level.places(map.group(), f)) - median) / way / n as f64
-            })
-            .sum()
+    /// The short form: of the whole, of the farthest family, and the farther of the two, the last not yet
+    /// in its own scale.
+    fn short(&self, map: &Record) -> [f64; 3] {
+        let [families @ .., whole] = self.by_block(map, |level, b, places, n| {
+            (level.farthest_few(b, places), level.blocks[b].short[n])
+        });
+        let families = families.into_iter().fold(f64::NEG_INFINITY, f64::max);
+        let [(a, b), (c, d), _] = self.short[map.levels.len() - 1];
+        [whole, families, ((whole - a) / b).max((families - c) / d)]
     }
 
     pub fn score(&self, map: &Record) -> Score {
@@ -324,7 +341,8 @@ impl Reference {
         Score {
             score: raw.clamp(0.0, WORST),
             raw,
-            short: (self.short(map) - self.short[n - 1].0) / self.short[n - 1].1 * ORDINARY,
+            short: (self.short(map)[2] - self.short[n - 1][2].0) / self.short[n - 1][2].1
+                * ORDINARY,
             blocks,
             parts,
         }
@@ -397,6 +415,7 @@ impl Level {
         let mut names: Vec<String> = maps
             .iter()
             .flat_map(|m| m.1.stats.keys().cloned())
+            .filter(|name| !name.starts_with("aside."))
             .collect();
         names.sort();
         names.dedup();

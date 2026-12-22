@@ -111,6 +111,19 @@ pub struct Canvas {
 }
 
 impl Canvas {
+    /// The share of the surface's outermost cells that are water while the next one inwards is land: a
+    /// strip one cell wide along the map's edge.
+    pub fn rim(&self) -> f64 {
+        let last = self.side - 1;
+        let water = |x: i32, y: i32| self.land[(y * self.side + x) as usize] == WATER;
+        let edge = (0..self.side)
+            .flat_map(|y| (0..self.side).map(move |x| (x, y)))
+            .filter(|&(x, y)| x % last == 0 || y % last == 0);
+        let rim = edge
+            .filter(|&(x, y)| water(x, y) && !water(x.clamp(1, last - 1), y.clamp(1, last - 1)));
+        rim.count() as f64 / f64::from(4 * last)
+    }
+
     pub fn generated(map: &GeneratedMap) -> Self {
         let (side, _, levels) = map.cells.size();
         let cells = map.cells.cells();

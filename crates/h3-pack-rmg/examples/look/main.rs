@@ -71,7 +71,9 @@ use record::Record;
 use score::{BLOCKS, ORDINARY, Reference, Score};
 use stats::Family;
 
-const FACTOR: &str = "layout.factor";
+/// What is noted of a map beside its statistics.
+const FACTOR: &str = "aside.factor";
+const RIM: &str = "aside.rim";
 
 struct Rules {
     core: Ruleset,
@@ -156,10 +158,10 @@ fn made(rules: &Rules, ways: &[Treatment], case: &Case) -> Vec<Option<Canvas>> {
         .collect()
 }
 
-/// The levels' statistics; a layout's factor with the first's, where the score, whose names are the
-/// originals', does not see it.
+/// The levels' statistics; with the first's what is noted aside, which the score does not take.
 fn features(map: &Canvas) -> Vec<stats::Features> {
     let mut out: Vec<_> = (0..map.levels).map(|z| stats::features(map, z)).collect();
+    out[0].stats.insert(RIM.to_owned(), map.rim());
     if let Some(factor) = map.factor {
         out[0].stats.insert(FACTOR.to_owned(), factor);
     }
@@ -231,9 +233,12 @@ fn files(rules: &Rules, args: &Args) {
 /// What the statistics cost beside the generation, one thread, by size: only the ratio means anything
 /// on a shared machine.
 fn cost(rules: &Rules, args: &Args) {
-    println!("| size | maps | the statistics' time in % of the generation's |\n|---|---:|---:|");
+    println!(
+        "| size | maps | generation, ms a map | statistics, % of it | the patches' answers, % |"
+    );
+    println!("|---|---:|---:|---:|---:|");
     for (size, (_, name)) in SIZES.iter().enumerate() {
-        let (mut maps, mut making, mut measuring) = (0, 0.0, 0.0);
+        let (mut maps, mut making, mut measuring, mut patching) = (0, 0.0, 0.0, 0.0);
         for case in chosen(rules, args).iter().filter(|c| c.size == size) {
             let start = std::time::Instant::now();
             let Some(map) = Treatment::ORIGINAL.make(&rules.core, &rules.part, case) else {
@@ -241,11 +246,19 @@ fn cost(rules: &Rules, args: &Args) {
             };
             let made = start.elapsed().as_secs_f64();
             let _ = features(&map);
+            let measured = start.elapsed().as_secs_f64();
+            let _ = patches::answers(&map);
             maps += 1;
             making += made;
-            measuring += start.elapsed().as_secs_f64() - made;
+            measuring += measured - made;
+            patching += start.elapsed().as_secs_f64() - measured;
         }
-        println!("| {name} | {maps} | {:.0} |", 100.0 * measuring / making);
+        println!(
+            "| {name} | {maps} | {:.0} | {:.0} | {:.0} |",
+            1e3 * making / f64::from(maps.max(1)),
+            100.0 * measuring / making,
+            100.0 * patching / making
+        );
     }
 }
 
@@ -558,9 +571,9 @@ fn seas(files: &[String]) {
     let reference = Reference::new(&load(reference), &load(scale));
     println!(
         "| maps made | water, levels | sea | maps | of all | above {ORDINARY} | by the coast | by another | score, median | sea % | \
-         coast per 1 000 land cells | lands per 1 000 | separate lands | factor, mean |"
+         coast per 1 000 land cells | lands per 1 000 | separate lands | rim, % of the edge, mean | factor, mean |"
     );
-    println!("|---|---|---|{}", "---:|".repeat(11));
+    println!("|---|---|---|{}", "---:|".repeat(12));
     for (way, maps) in maps.iter().flat_map(|f| by_way(load(f))) {
         for (water, levels) in [(1, 0), (1, 1), (2, 0), (2, 1)] {
             let group: Vec<&Record> = (maps.iter())
@@ -598,13 +611,15 @@ fn seas(files: &[String]) {
                     let land = f64::from(cells) * (1.0 - share(r));
                     Some(value(r, "coast.land_parts")? * land / 1000.0)
                 };
+                let rims = of.iter().filter_map(|r| value(r, RIM));
+                let rim = 100.0 * rims.sum::<f64>() / of.len() as f64;
                 let factors: Vec<f64> = of.iter().filter_map(|r| value(r, FACTOR)).collect();
                 let factor = match factors.len() {
                     0 => "–".to_owned(),
                     n => format!("{:.2}", factors.iter().sum::<f64>() / n as f64),
                 };
                 println!(
-                    "| {way} | {}, {} | {} | {} | {:.0} % | {off} ({:.0} %) | {} | {} | {:.0} | {} | {} | {} | {} | {factor} |",
+                    "| {way} | {}, {} | {} | {} | {:.0} % | {off} ({:.0} %) | {} | {} | {:.0} | {} | {} | {} | {} | {rim:.0} | {factor} |",
                     WATERS[water].1,
                     levels + 1,
                     sea,
