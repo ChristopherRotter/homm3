@@ -62,9 +62,11 @@ pub enum Way {
     Sea,
     /// The same with two kinds of maps with normal water; the strength the chance of a sea.
     Kinds,
+    /// The same with the maps meant dry kept from any water point.
+    Bare,
 }
 
-pub const WAYS: [(&str, Way); 20] = [
+pub const WAYS: [(&str, Way); 21] = [
     ("original", Way::Original),
     ("hybrid", Way::Hybrid),
     ("size", Way::Size),
@@ -85,6 +87,7 @@ pub const WAYS: [(&str, Way); 20] = [
     ("rough", Way::Rough),
     ("sea", Way::Sea),
     ("kinds", Way::Kinds),
+    ("bare", Way::Bare),
 ];
 
 /// A way and its strength.
@@ -148,6 +151,7 @@ impl Treatment {
             Way::Hybrid => Some(hybrid::best(core, part, case, Rule::Fixed(self.strength))?),
             Way::Sea => Some(hybrid::best(core, part, case, Rule::Sea(self.strength))?),
             Way::Kinds => Some(hybrid::best(core, part, case, Rule::Kinds(self.strength))?),
+            Way::Bare => Some(hybrid::best(core, part, case, Rule::Bare(self.strength))?),
             _ => None,
         };
         let (layout, factor) = layout.unzip();

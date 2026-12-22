@@ -148,7 +148,7 @@ impl Case {
 }
 
 /// Water's terrain, as the cells hold it.
-const WATER_LAND: u32 = 8;
+pub const WATER_LAND: u32 = 8;
 
 /// Level 0's share of water.
 pub fn water(state: &StepState<'_>) -> f64 {

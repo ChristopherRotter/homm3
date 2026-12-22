@@ -21,7 +21,7 @@ $look patches --out - --again 4 --every 6 --ways original,noise:0.1,...         
 $look blind --out DIR --again 8 --maps 32 --ways ...      # pictures without names; then
 $look eye ref.txt scale.txt DIR/key.txt MARKS             # section 7
 $look measure --out seas.txt  --again 3 --every 4 --water normal \
-      --ways original,hybrid:1,hybrid:0.9,hybrid:0.8,hybrid:0.7,hybrid:0.6,sea:1,sea:0.7,kinds:0.45
+      --ways original,hybrid:1,hybrid:0.9,hybrid:0.8,hybrid:0.7,hybrid:0.6,sea:1,sea:0.7,kinds:0.45,bare:0.6
 $look measure --out isles.txt --again 3 --every 6 --water islands --ways original,sea:1,sea:0.7
 $look report ref.txt scale.txt test.txt seas.txt          # section 8
 $look seas ref.txt scale.txt seas.txt isles.txt           # section 8
@@ -46,8 +46,8 @@ way); section 5 is of `--again 4` (161 cases), which nothing was chosen on.
   maps beside it.**
 - **It agrees with the eye** as well as one can ask of 32 pictures: rank correlation 0.59 (section 7).
 - **Phase 1's layouts:** on normal water the look breaks between the size factors 0.7 and 0.8; at 0.6 the
-  score does not tell the layouts from the original. The sea objective's rules bring back a sea, but not
-  the original's coast (section 8).
+  score does not tell the layouts from the original. Of the sea objective's rules the last,
+  `bare:0.6`, has the original's mix of dry maps and seas (section 8).
 - **It is one map's measure.** What a set of maps is like, such as half of them having no sea, needs a
   measure of its own (section 11).
 
@@ -108,8 +108,9 @@ surfaces, `$look borders --out - --every 8`), so a layout can be judged without 
    (`$look parts`).
 5. **The short form,** without a matrix: each place in units of what one original in a hundred reaches;
    the mean of the five farthest out, or of the three farthest of one family, whichever is farther on
-   the originals' scale. Of section 5's maps the five alone put 33 % of `scatter:0.5` and 19 % of `roads:0.25` above
-   1 000, with the families it is 50 and 43 %, for up to 3 points less on the walls' damages.
+   the originals' scale. Of section 5's maps the five alone put 33 % of `scatter:0.5` and 19 % of
+   `roads:0.25` above 1 000, with the families it is 50 and 43 %, for up to 3 points less on the walls'
+   damages.
 
 Tried and left (on the choosing seeds): the mean of the statistics' excess beyond their quantiles (it
 finds 0.43 of the first damages, the distance 0.67); one distance over all statistics without the
@@ -176,9 +177,9 @@ to 15.
 | `rough:0.6` | 1239 | 54 % | 0.88 | 82 / 62 / 23 | 53 % | 0.91 | 0.95 | border |
 | `size:0.6` | 162 | 17 % | 0.62 | 4 / 20 / 25 | 14 % | 0.67 | 0.82 | – |
 | `size:0.3` | 463 | 27 % | 0.77 | 8 / 11 / 58 | 24 % | 0.81 | 0.96 | coast |
-| `hybrid:1` | 237 | 24 % | 0.69 | 4 / 62 / 4 | 22 % | 0.70 | 0.91 | coast |
-| `hybrid:0.6` | 0 | 4 % | 0.48 | 2 / 4 / 5 | 2 % | 0.50 | 0.74 | – |
 | `size:0.1` | 2042 | 86 % | 0.97 | 79 / 88 / 100 | 85 % | 0.97 | 1.00 | border |
+| `hybrid:1` | 213 | 24 % | 0.69 | 4 / 62 / 4 | 22 % | 0.70 | 0.90 | coast |
+| `hybrid:0.6` | 4 | 5 % | 0.50 | 2 / 4 / 9 | 4 % | 0.52 | 0.71 | – |
 | `labyrinth:1` | 5516 | 98 % | 0.99 | 100 / 100 / 94 | 98 % | 0.99 | 1.00 | mask, object, pattern |
 | `labyrinth:0.5` | 3732 | 74 % | 0.95 | 80 / 73 / 67 | 77 % | 0.95 | 0.99 | mask |
 | `labyrinth:0.25` | 2759 | 62 % | 0.89 | 70 / 67 / 50 | 66 % | 0.89 | 0.94 | mask |
@@ -206,7 +207,8 @@ The critic on the statistics is section 5's last column but one. The control sta
 tenth of the walls thinned at 0.96 where the score stands at 0.61, a tenth of the objects moved at 0.92
 against 0.61, the exchanged pictures at 0.86 against 0.57. So **the statistics hold the small damages; a
 score that looks in all directions at once cannot, and one that knows the direction can.** It also
-tells `hybrid:0.6` at 0.74 and `hybrid:1` at 0.91, first by their fewer monoliths, gates and boats.
+tells `hybrid:0.6` at 0.71 and `hybrid:1` at 0.90, among the first by their fewer monoliths, gates and
+boats.
 
 The patches' critic (107 cases a way), beside the statistics' one:
 
@@ -222,8 +224,8 @@ The patches' critic (107 cases a way), beside the statistics' one:
 | `mix_kinds:1` | 0.56 | 0.86 |
 | `scatter:0.25` | 0.50 | 0.99 |
 | `straight:2` | 0.50 | 0.84 |
-| `hybrid:1` | 0.63 | 0.91 |
-| `hybrid:0.6` | 0.58 | 0.74 |
+| `hybrid:1` | 0.63 | 0.90 |
+| `hybrid:0.6` | 0.58 | 0.71 |
 
 It is behind everywhere, so it shows nothing that the statistics miss. That is weak proof: random filters
 and some hundred maps make a poor critic, and a trained network was not tried.
@@ -249,31 +251,38 @@ is a test. Where they differ:
 ## 8. Phase 1's layouts (T1c's open question)
 
 The lab's `hybrid` (best of four tries at half the work) finished by the original's steps, normal water,
-55 cases of fresh seeds; medians, the coast's over the 26 cases where the original has a sea:
+55 cases of fresh seeds, the lab as of `e30/sea` d5312e39e; medians, the coast's over the 26 cases where the
+original has a sea; the *rim* is the share of the map's outermost cells that are water while the next one
+inwards is land, a mean (it is noted beside the score, not in it):
 
-| maps | above 1 000 | AUC | coast per 1 000 land cells | lands per 1 000 | coast in runs of 6+ | zones' borders in runs of 6+ |
-|---|---:|---:|---:|---:|---:|---:|
-| the original | 2 % | 0.46 | 145 | 2.4 | 0.11 | 0.08 |
-| `hybrid` at 1.0 | 56 % | 0.83 | 32 | 0.2 | 0.45 | 0.16 |
-| 0.9 | 53 % | 0.84 | 55 | 0.3 | 0.42 | 0.20 |
-| 0.8 | 22 % | 0.72 | 73 | 0.6 | 0.27 | 0.20 |
-| 0.7 | 2 % | 0.57 | 107 | 1.1 | 0.19 | 0.17 |
-| 0.6 | 4 % | 0.45 | 141 | 2.2 | 0.12 | 0.12 |
+| maps | above 1 000 | AUC | coast per 1 000 land cells | lands per 1 000 | coast in runs of 6+ | zones' borders in runs of 6+ | rim, % of the edge |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| the original | 2 % | 0.48 | 145 | 2.4 | 0.10 | 0.08 | 7 |
+| `hybrid` at 1.0 | 64 % | 0.86 | 35 | 0.2 | 0.45 | 0.16 | 28 |
+| 0.9 | 51 % | 0.84 | 55 | 0.2 | 0.42 | 0.20 | 38 |
+| 0.8 | 20 % | 0.72 | 72 | 0.7 | 0.27 | 0.20 | 29 |
+| 0.7 | 4 % | 0.58 | 107 | 1.1 | 0.19 | 0.17 | 19 |
+| 0.6 | 4 % | 0.47 | 137 | 2.5 | 0.12 | 0.11 | 10 |
 
 - **At 1 the look is lost on normal water:** the land fills the map to its edge, the islets are gone, the
   sea is a rim. **It breaks between 0.7 and 0.8.** At 0.7 the score lets the maps pass, but their coast is
   still shorter and straighter and has half the islets (each p < 0.001 against the same cases); at 0.6
-  none of these differs.
-- **Without water and on islands** the score accepts 1 and 0.6 (`--again 2`, 29 and 25 cases: 8 to 10 %
-  and 7 to 8 % above). What differs there: without water the zones' borders bend more over 48 edges at
-  both factors; on islands they are straighter, at 0.6 too.
+  none of these three differs (p 0.17 to 0.38).
+- **Without water and on islands** the score accepts 1 and 0.6 (section 5: 4 and 2 % of 49 cases above, 4
+  and 9 % of 57). What differed there on the choosing seeds: without water the zones' borders bend more
+  over 48 edges at both factors; on islands they are straighter, at 0.6 too.
 - **The share of maps without a sea** is not in this measure: the original leaves 29 of these 55 with
   next to none, `hybrid` 7 at 1 and 21 at 0.6. That is a property of a set of maps, not of one.
 
 **With the sea an objective** (T2a, `E30-log-sea.md`), the same 55 cases, and 36 on islands for the first
-two rules: `sea:1` searches the factor from 1 (up to 1.25), `sea:0.7` from 0.7 and no higher,
-`kinds:0.45` draws per map whether it is meant to have a large sea or none. "Off" is above 1 000; coast
-and lands are medians, the factor a mean.
+two rules:
+
+- `sea:1`: the factor searched from 1, up to 1.25; `sea:0.7`: from 0.7 and no higher.
+- `kinds:0.45`: a map draws whether it is meant to have a large sea (45 %) or none.
+- `bare:0.6`: the same with the chance 0.6, and a map meant dry has its sizes held so small that the
+  original's step 2 keeps no water point (`e30/sea` a920856f0).
+
+"Off" is above 1 000; coast and lands are medians, the factor a mean.
 
 | maps with 1 % of sea or more | water, levels | maps | off | sea % | coast per 1 000 land cells | lands per 1 000 | separate lands | factor |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -281,12 +290,14 @@ and lands are medians, the factor a mean.
 | `sea:1` | normal, 1 | 22 | 1 | 21 | 73 | 0.3 | 2 | 0.79 |
 | `sea:0.7` | normal, 1 | 19 | 2 | 22 | 80 | 0.3 | 2 | 0.67 |
 | `kinds:0.45` | normal, 1 | 19 | 8 | 20 | 109 | 1.0 | 2 | 0.74 |
+| `bare:0.6` | normal, 1 | 13 | 1 | 42 | 135 | 1.4 | 6 | 0.62 |
 | `hybrid:0.6` | normal, 1 | 17 | 0 | 39 | 126 | 1.8 | 8 | 0.6 |
 | the original | normal, 2 | 12 | 1 | 49 | 182 | 3.2 | 14 | – |
 | `sea:1` | normal, 2 | 24 | 7 | 19 | 66 | 0.7 | 2 | 0.86 |
 | `sea:0.7` | normal, 2 | 17 | 0 | 23 | 98 | 0.6 | 3 | 0.68 |
 | `kinds:0.45` | normal, 2 | 20 | 8 | 9 | 44 | 0.8 | 1 | 0.91 |
-| `hybrid:0.6` | normal, 2 | 17 | 1 | 44 | 152 | 1.9 | 7 | 0.6 |
+| `bare:0.6` | normal, 2 | 12 | 0 | 38 | 115 | 1.1 | 7 | 0.74 |
+| `hybrid:0.6` | normal, 2 | 17 | 1 | 44 | 138 | 2.4 | 8 | 0.6 |
 | the original | islands, 1 | 19 | 0 | 56 | 278 | 4.6 | 24 | – |
 | `sea:1` | islands, 1 | 19 | 1 | 50 | 193 | 2.1 | 10 | 0.72 |
 | `sea:0.7` | islands, 1 | 19 | 0 | 50 | 201 | 1.9 | 8 | 0.61 |
@@ -294,41 +305,49 @@ and lands are medians, the factor a mean.
 | `sea:1` | islands, 2 | 17 | 0 | 48 | 191 | 1.8 | 5 | 0.69 |
 | `sea:0.7` | islands, 2 | 17 | 0 | 49 | 191 | 1.9 | 5 | 0.53 |
 
-| maps under 1 % of sea (normal water) | one level | two levels | off | factor, one / two levels |
-|---|---:|---:|---:|---:|
-| the original | 13 of 27 | 16 of 28 | 0 | – |
-| `sea:1` | 5 | 4 | 0 | 0.44 / 0.43 |
-| `sea:0.7` | 8 | 11 | 0 | 0.34 / 0.34 |
-| `kinds:0.45` | 8 | 8 | 0 | 0.38 / 0.52 |
-| `hybrid:0.6` | 10 | 11 | 1 | 0.6 |
+| maps under 1 % of sea (normal water) | one level, of 27 | two levels, of 28 | off |
+|---|---:|---:|---:|
+| the original | 13 | 16 | 0 |
+| `sea:1` | 5 | 4 | 0 |
+| `sea:0.7` | 8 | 11 | 0 |
+| `kinds:0.45` | 8 | 8 | 0 |
+| `bare:0.6` | 14 | 16 | 4 |
+| `hybrid:0.6` | 10 | 11 | 1 |
 
-| all 55 | off | AUC | only here off, against `sea:0.7` | the rim, % of the edge | rim over a quarter of the edge |
-|---|---:|---:|---:|---:|---:|
-| the original | 1 | 0.48 | – | 7 | 2 |
-| `sea:1` | 8 | 0.75 | 8 against 2 (p 0.11) | 28 | 35 |
-| `sea:0.7` | 2 | 0.67 | – | 24 | 33 |
-| `kinds:0.45` | 16 | 0.71 | 16 against 2 (p 0.001) | 24 | 19 |
-| `hybrid:0.6` | 2 | 0.47 | – | 10 | 4 |
-
-The *rim* is the share of the map's outermost cells that are water while the next one inwards is land. It
-is noted beside the score, not in it.
+| maps by their sea, off / all | under 1 % | 1 to 15 % | 15 to 30 % | over 30 % | all 55 | AUC | rim, % of the edge | rim over a quarter of it |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| the original | 0 / 29 | – | 0 / 1 | 1 / 25 | 1 | 0.48 | 7 | 2 |
+| `sea:1` | 0 / 9 | 2 / 3 | 6 / 43 | – | 8 | 0.75 | 28 | 35 |
+| `sea:0.7` | 0 / 19 | 1 / 1 | 1 / 32 | 0 / 3 | 2 | 0.67 | 24 | 33 |
+| `kinds:0.45` | 0 / 16 | 15 / 20 | 1 / 4 | 0 / 15 | 16 | 0.71 | 24 | 19 |
+| `bare:0.6` | 4 / 30 | – | 1 / 7 | 0 / 18 | 5 | 0.59 | 9 | 6 |
+| `hybrid:0.6` | 1 / 21 | – | 0 / 5 | 1 / 29 | 2 | 0.47 | 10 | 4 |
 
 - **What the original makes of normal water** (1 244 maps, `ref.txt`, `scale.txt` and `test.txt`): the sea is
   under 1 % in 54 % of them, 1 to 15 % in 3 %, 15 to 25 % in 1 %, 25 to 30 % in 2 %, over 30 % in 40 %; the
   mean is 20 %. So a target of 20 % is the mean of two kinds of map and hardly ever a map.
 - **`sea:0.7` passes for the original more often than `sea:1`** (its scores are lower on the same cases,
-  p 0.03; the count alone does not settle it), but neither has the original's coast: 2 or 3 lands for 15,
-  and half its length.
-- **Two kinds fail on the leftover.** By the sea a `kinds:0.45` map got: under 1 % 0 of 16 off, 1 to 15 %
-  **15 of 20**, 15 to 30 % 1 of 4, over 30 % 0 of 15. With the coast's statistics left out none of the 20
-  is off, so nothing else in them looks wrong. The original's own small seas (40 of the 1 244) are as
-  small but not so straight: 0.15 of their coast in runs of 12 and more, against 0.54. Held-out originals
-  with 1 to 15 % are off in 2 of 6, so the score is hard on that band as such; too few to say how much.
-- **The leftover is mostly a rim** along the map's edge: 14 of the 19 maps whose rim is over a quarter of
-  the edge are off, 2 of the other 20 with a sea. Under `sea:1` it does not tell (6 of 35 against 2 of 11):
-  beside a larger ragged sea the score lets a rim pass, although the original seldom has one.
-- Of these the fixed factor 0.6 is nearest to the original in every column. It was not measured here
-  against the layout's other objectives.
+  p 0.03; the counts, 8 only there against 2 only here, p 0.11, do not settle it), but neither has the
+  original's coast: 2 or 3 lands for 15, and half its length.
+- **Two kinds alone fail on the leftover:** 15 of the 20 `kinds:0.45` maps with 1 to 15 % of sea are off, 1
+  of all others. With the coast's statistics left out none of the 20 is, so nothing else in them looks
+  wrong. The original's own small seas (40 of the 1 244) are as small but not so straight: 0.15 of their
+  coast in runs of 12 and more, against 0.54. Held-out originals with 1 to 15 % are off in 2 of 6, so the
+  score may be hard on that band as such; too few to say how much.
+- **The leftover is mostly a rim** along the map's edge (its cause: `E30-log-sea.md`): of the `kinds:0.45`
+  maps whose rim is over a quarter of the edge 14 of 19 are off, of the other 20 with a sea 2. Under
+  `sea:1` it does not tell (6 of 35 against 2 of 11): beside a larger sea the score lets a rim pass, although
+  the original seldom has one.
+- **`bare:0.6` mends that.** No map keeps 1 to 15 %, the shares of the four bands are nearly the original's
+  (30, 0, 7 and 18 maps for 29, 0, 1 and 25), so is the rim, and 11 maps fewer are off than under `kinds:0.45`
+  (12 only there, 1 only here, p 0.003). Its seas are nearly as large as the
+  original's; their coast is as long on one level and a third shorter on two, with half the islets.
+- **What is left of `bare:0.6`:** 4 of its 30 dry maps are off, all on one level (held-out originals: 6 of 117;
+  p 0.12, not settled), three of them by mines and treasures far from the roads, one S map by an open
+  room. Worth a look when phase 2 places objects.
+- **`bare:0.6`, `sea:0.7` and the fixed factor 0.6 are not told apart** by their counts (5, 2 and 2 of 55). The
+  fixed 0.6 has the coast nearest to the original's, `bare:0.6` its mix of dry maps and seas. The score
+  says nothing of the layout's other objectives; `E30-log-sea.md` has them for the sea's rules.
 
 ## 9. A second corpus: the shipped maps
 
@@ -386,9 +405,10 @@ What is recommended of these is in section 12.
 **Proposed:**
 
 - **The form:** the *short* form, in integers, in `h3-rmg`: over section 5's 43 damages it puts 60 %
-  of the maps above 1 000 on the average, the long one 61 %, and it needs no matrix, only quantiles. The long form stays in the lab for
-  its weak places (moved objects, roads). **The patches do not go into play:** they must be trained on
-  examples of what is wrong, and cost more (section 6); they stay a check of the statistics.
+  of the maps above 1 000 on the average, the long one 61 %, and it needs no matrix, only
+  quantiles. The long form stays in the lab for its weak places (moved objects, roads). **The patches do
+  not go into play:** they must be trained on examples of what is wrong, cost more and find less (section
+  6).
 - **Its cost a map:** the statistics take 7 to 9 % of the generation's time (`$look cost`), the distance next to
   nothing. By the baseline's times that is about 2 to 3 ms on S, 9 to 11 on M, 19 to 27 on L and 41 to 55
   on XL. The patches' answers would take 38 to 48 %. So once per finished try, not inside a search.
@@ -397,7 +417,7 @@ What is recommended of these is in section 12.
   (half of the originals are at 0), and an optimiser paid for it would make average maps.
 - **For a set of maps** of an optimiser, on some 160 cases: at most 10 % above 1 000, and a critic trained on
   that set against the originals every round. Where its AUC is over about 0.7 its first statistics must be
-  read and either mended or accepted: `hybrid:0.6` stands at 0.74, first for its fewer monoliths, gates
+  read and either mended or accepted: `hybrid:0.6` stands at 0.71, partly for its fewer monoliths, gates
   and boats, which are meant.
 - **What it cannot see:** a set's variety and its share of dry maps; damages of a tenth; which of two
   like-sized pictures stands where; a spoiled patch of a two-level map, half of it; the rim, unless it is
@@ -414,8 +434,8 @@ What is recommended of these is in section 12.
    objectives, with a weight the player may set. *Recommended: (a);* (b) pulls every map to the
    average.
 3. **The set's sea.** The original's normal water is dry in 54 % of the maps and over 30 % of sea in 40 %.
-   (a) Keep that share: a map draws which it is. (b) Always some sea, near 20 %, which the original
-   hardly makes, as a look of our own. *Recommended: (a), once a map meant dry ends dry* (section 8); the
-   player who chose water and gets none may see it otherwise, so it is the user's.
+   (a) Keep that share: a map draws which it is (`bare:0.6`). (b) Always some sea, near 20 %, which the
+   original hardly makes, as a look of our own (`sea:0.7`). *Recommended: (a);* the player who chose water
+   and gets none may see it otherwise, so it is the user's.
 4. **One-sided statistics?** (a) Every departure counts, as here. (b) More variety, fewer pockets, longer
    roads count as nothing. *Recommended: (a) until an optimiser is seen to be held back by it.*

@@ -40,7 +40,7 @@ mod model;
 mod refine;
 mod svg;
 
-use cases::{Case, SIZES, WATERS, cases, mix, shared_out, water};
+use cases::{Case, SIZES, WATER_LAND, WATERS, cases, mix, shared_out, water};
 use model::{Cutter, Expected, Layout, Problem, Rng, Tuning, expected, meetings};
 
 const AIMS: usize = LayoutObjective::ALL.len();
@@ -71,6 +71,23 @@ fn target(case: &Case, tuning: &Tuning) -> Option<f64> {
     } else {
         0.0
     })
+}
+
+/// The share of level 0's outermost cells that are water with land on the next cell inwards.
+fn rim(state: &StepState<'_>) -> f64 {
+    let (w, h, _) = state.cells.size();
+    let wet = |[x, y]: [i32; 2]| {
+        state
+            .cells
+            .get(x, y, 0)
+            .is_some_and(|c| c.land() == WATER_LAND)
+    };
+    let across = (0..w).flat_map(|x| [([x, 0], [x, 1]), ([x, h - 1], [x, h - 2])]);
+    let down = (0..h).flat_map(|y| [([0, y], [1, y]), ([w - 1, y], [w - 2, y])]);
+    let rim = across
+        .chain(down)
+        .filter(|&(edge, next)| wet(edge) && !wet(next));
+    rim.count() as f64 / f64::from(2 * (w + h))
 }
 
 /// The one number, the sea at the weight `sea`; `dry` is the sea's error of a map meant to have
@@ -128,8 +145,9 @@ struct Lab<'a> {
     ms: f64,
     expected: (Expected, Vec<[bool; 2]>),
     layout: Option<LayoutMeasure>,
-    /// Level 0's share of water, and the factor of the zones' sizes.
+    /// Level 0's share of water, its rim ([`rim`]), and the factor of the zones' sizes.
     water: f64,
+    rim: f64,
     factor: f64,
     picture: Option<String>,
     /// The step the run stops after.
@@ -172,6 +190,7 @@ impl Trace for Lab<'_> {
             let aim = aim.map(|t| (t * f64::from(WORST)).round() as u16);
             self.layout = LayoutMeasure::new(&state, aim);
             self.water = water(&state);
+            self.rim = rim(&state);
             let dry = self.sea().dry(&self.tuning);
             if let (Some(title), Some(layout)) = (self.title, &self.layout) {
                 let title = format!("{title}, cost {:.1}", cost(layout, self.tuning.sea, dry));
@@ -189,6 +208,7 @@ impl Lab<'_> {
     fn sea(&self) -> Sea {
         Sea {
             share: self.water,
+            rim: self.rim,
             target: self.target,
             model: self.expected.0.water,
             factor: self.factor,
@@ -272,6 +292,7 @@ fn run(
         expected: Default::default(),
         layout: None,
         water: 0.0,
+        rim: 0.0,
         factor: 1.0,
         picture: None,
         stop,
@@ -323,7 +344,8 @@ fn run(
 
 /// The share of water under which a map counts as one without a sea.
 const DRY: f64 = 0.01;
-/// The share over which it counts as one with a large sea.
+/// The share under which it counts as one with a small sea, and over which with a large one.
+const LITTLE: f64 = 0.15;
 const MUCH: f64 = 0.3;
 
 /// A map's sea: level 0's share of water, its target, the model's estimate, and the factor of the
@@ -331,6 +353,7 @@ const MUCH: f64 = 0.3;
 #[derive(Clone, Copy)]
 struct Sea {
     share: f64,
+    rim: f64,
     target: Option<f64>,
     model: f64,
     factor: f64,
@@ -428,7 +451,8 @@ impl Tally {
     /// maps next to dry, and the factor of the zones' sizes on the others: it does nothing for a sea
     /// that no factor makes.
     fn sea_row(&self) -> String {
-        let mean = |of: &[f64]| of.iter().sum::<f64>() / of.len().max(1) as f64;
+        // An empty sum is -0.
+        let mean = |of: &[f64]| (of.iter().sum::<f64>() + 0.0) / of.len().max(1) as f64;
         let quarters = |of: &[f64]| {
             let mut all = of.to_vec();
             all.sort_by(f64::total_cmp);
@@ -445,16 +469,19 @@ impl Tally {
         shares.push(mean(&each(&|s| s.model - s.share)));
         shares.push(mean(&each(&|s| (s.model - s.share).abs())));
         let wet = self.sea.iter().filter(|s| s.share >= DRY);
-        let factor: Vec<f64> = wet.map(|s| s.factor).collect();
+        let factor: Vec<f64> = wet.clone().map(|s| s.factor).collect();
+        let rim = 100.0 * mean(&wet.map(|s| s.rim).collect::<Vec<f64>>());
         let mut factors = vec![mean(&factor)];
         factors.extend(&quarters(&factor)[1..4]);
         let shares: Vec<_> = shares.iter().map(|v| format!("{:.1}", 100.0 * v)).collect();
         let factors: Vec<_> = factors.iter().map(|v| format!("{v:.2}")).collect();
         let dry = self.sea.len() - factor.len();
-        let much = self.sea.iter().filter(|s| s.share > MUCH).count();
+        let count = |of: &dyn Fn(f64) -> bool| self.sea.iter().filter(|s| of(s.share)).count();
+        let little = count(&|share| (DRY..LITTLE).contains(&share));
+        let much = count(&|share| share > MUCH);
         let error = 100.0 * self.wrong / self.sea.len().max(1) as f64;
         format!(
-            "{} | {error:.1} | {dry} | {much} | {}",
+            "{} | {error:.1} | {dry} | {little} | {much} | {rim:.0} | {}",
             shares.join(" | "),
             factors.join(" | ")
         )
@@ -470,9 +497,9 @@ impl Tally {
 
 fn sea_header(first: &str) {
     println!(
-        "\n| {first} | variant | sea: mean % | least | quarter | median | three quarters | greatest | off the target | the model: over by | off by | error | maps under 1 % | over 30 % | the others' factor: mean | quarter | median | three quarters |"
+        "\n| {first} | variant | sea: mean % | least | quarter | median | three quarters | greatest | off the target | the model: over by | off by | error | maps under 1 % | 1 to 15 % | over 30 % | the others' rim % of the edge | their factor: mean | quarter | median | three quarters |"
     );
-    println!("|---|---|{}", "---:|".repeat(16));
+    println!("|---|---|{}", "---:|".repeat(18));
 }
 
 fn header(first: &str) {

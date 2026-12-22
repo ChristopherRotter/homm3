@@ -40,6 +40,9 @@ pub struct Tuning {
     pub kinds: f64,
     pub much: f64,
     pub dry: f64,
+    /// 1: a map meant dry keeps its level-0 sizes under two thirds of their bases, so step 2 keeps
+    /// no water point ([`Layout::size`]).
+    pub bare: f64,
     /// `hybrid`'s share of the work for the input's stage 1.
     pub split: f64,
     /// The refinement's temperatures, in the score's unit, and its weight of the risk.
@@ -62,6 +65,7 @@ impl Default for Tuning {
             kinds: 0.0,
             much: 0.45,
             dry: 0.2,
+            bare: 0.0,
             split: 0.5,
             hot: 0.03,
             cold: 0.001,
@@ -95,6 +99,7 @@ impl Tuning {
             "kinds" => &mut self.kinds,
             "much" => &mut self.much,
             "dry" => &mut self.dry,
+            "bare" => &mut self.bare,
             "split" => &mut self.split,
             "hot" => &mut self.hot,
             "cold" => &mut self.cold,
@@ -129,6 +134,11 @@ pub struct Problem {
 }
 
 impl Problem {
+    /// Whether the map is meant dry and gets there by its sizes ([`Tuning::bare`]).
+    pub fn bare(&self) -> bool {
+        self.sea == Some(0.0) && self.tuning.bare > 0.0
+    }
+
     pub fn new(input: &LabInput<'_>, zones: &[ZoneGenerator], tuning: Tuning) -> Self {
         let base: Vec<f64> = (input.zones.iter())
             .map(|z| f64::from(z.base_size.max(1)))
@@ -214,7 +224,14 @@ impl Layout {
 
     /// Zone `k`'s size word, in cells.
     pub fn size(&self, problem: &Problem, k: usize) -> f64 {
-        (problem.size[k] * self.factor).round().max(1.0)
+        let size = (problem.size[k] * self.factor).round();
+        // Step 2 keeps a zone's own points from two thirds of its base on (RMG-ZON-010).
+        let most = if problem.bare() && self.level[k] == 0 {
+            ((2.0 * problem.base[k] - 1.0) / 3.0).floor()
+        } else {
+            size
+        };
+        size.min(most).max(1.0)
     }
 
     pub fn clamp(&mut self, problem: &Problem) {

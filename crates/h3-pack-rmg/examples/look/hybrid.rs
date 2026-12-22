@@ -55,6 +55,8 @@ pub enum Rule {
     /// The same from 1, but a map with normal water is meant to have a sea at this chance, a large
     /// one, and else none.
     Kinds(f64),
+    /// The same with the sizes of a map meant dry so small that step 2 keeps no water point.
+    Bare(f64),
 }
 
 impl Rule {
@@ -73,6 +75,11 @@ impl Rule {
                 ..lab
             },
             Self::Kinds(kinds) => Tuning { kinds, ..lab },
+            Self::Bare(kinds) => Tuning {
+                kinds,
+                bare: 1.0,
+                ..lab
+            },
         }
     }
 
