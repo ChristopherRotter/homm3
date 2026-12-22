@@ -5310,4 +5310,20 @@ day where its view shows it.
 
 ## T7c5 — the final measurement
 
-(in progress)
+- **The score** (`h3 ai duel`, policy 33, day 112, two threads, nothing else on the machine; 0.5 is
+  parity):
+
+  | | generated, maps 100 to 199 | generated, maps 0 to 99 | the six shipped maps |
+  |---|---|---|---|
+  | all | **0.500 ± 0.057** (100 pairs) | 0.578 ± 0.058 (99) | **0.417 ± 0.057** (60) |
+  | `base:faithful` | 0.520 ± 0.073 | 0.592 ± 0.083 | 0.483 ± 0.057 |
+  | `base:strict-fixed` | 0.480 ± 0.087 | 0.565 ± 0.081 | 0.350 ± 0.093 |
+
+  Quote maps 100 to 199: the guesses were chosen on maps 0 to 99 (T7c2). With a draw counted as lost
+  by a player already out, the shipped score is 0.392 ± 0.061 (32 draws; the fair player out in 13,
+  the faithful in 7); no player was out in a generated draw. No refusal, stall or endless battle in
+  the 518 scored games; map 94 has one player and is left out.
+- **By shipped map** (10 pairs each): A Warm and Familiar Place 0.500 (always a draw), Dungeon Keeper
+  0.325 ± 0.147, Fort Noxis 0.325 ± 0.180, Key to Victory 0.450 ± 0.098, Knee Deep in the Dead
+  0.350 ± 0.131, Twins 0.550 ± 0.160. T7c3's four seeds a setting are the better reading of a map.
+- **The turn times** (point 13's budget, `h3 ai sweep` to day 28): (in progress)
