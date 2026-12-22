@@ -1,11 +1,13 @@
 //! What a layout is made for, and a layout: positions in 1/256 of a cell, a level per zone and one
-//! common factor of the zones' sizes (E30, the ADR draft's points 2 and 6).
+//! common factor of the zones' sizes (E30, ADR-0032 points 2 and 6).
 //!
 //! The bounds the model's products rest on: a map's side is at most 144 cells
 //! ([`crate::MapSize`]), 36 864 units, under 2^15.2; a template has at most [`MAX_ZONES`] zones
 //! (`RmgRuleset::compile` refuses more), each with eight of step 2's points.
 
 use alloc::vec::Vec;
+
+use h3_kernel::Rng;
 
 use super::{Placement, PlacementInput};
 use crate::layout::UNDERGROUND_TOWNS;
@@ -20,6 +22,8 @@ pub const MOST_FACTOR: i32 = 4 * UNIT;
 /// How far a zone's centre keeps from the map's edge, in cells: step 2 draws a border along the
 /// edge, and a fill that starts on it leaves the zone empty (RMG-QUIRK-25).
 const EDGE_ROOM: i32 = 3;
+/// The greatest side of a map, in cells ([`crate::MapSize`]).
+const MOST_SIDE: i32 = 144;
 /// A base size from which on a zone keeps step 2's points off the whole map: 0.8 of it is longer
 /// than any way from a zone to a point (at most 408 cells).
 const FAR_BASE: i32 = 1024;
@@ -66,16 +70,17 @@ impl Problem {
             .collect();
         let sum: i64 = demand.iter().sum();
         let levels = input.levels.clamp(1, 2);
+        let side = input.side.clamp(1, MOST_SIDE);
         // A demand times this: at most 2^24 × 2^15.4 × 2^16 × 2^6.9 = 2^62.3; π is 355 / 113, as in
         // the zones' spread (RMG-AIM-008).
-        let area = i64::from(input.side * input.side * levels) * i64::from(UNIT * UNIT) * 113;
+        let area = i64::from(side * side * levels) * i64::from(UNIT * UNIT) * 113;
         let start = |z: &Zone| matches!(z.kind, ZoneKind::HumanStart | ZoneKind::ComputerStart);
         let underground = |k: usize| {
             (input.town_types.get(k)).is_some_and(|town| UNDERGROUND_TOWNS.contains(town))
         };
         Self {
-            cells: input.side,
-            side: input.side * UNIT,
+            cells: side,
+            side: side * UNIT,
             levels: if levels == 2 { 2 } else { 1 },
             water: input.water,
             sea,
@@ -115,6 +120,12 @@ impl Problem {
     }
 }
 
+/// How far apart two positions are, in units.
+pub fn apart(a: [i32; 2], b: [i32; 2]) -> i64 {
+    let [dx, dy] = [0, 1].map(|k| i64::from(a[k] - b[k]));
+    (dx * dx + dy * dy).isqrt()
+}
+
 /// Where the zones stand, and how large step 2 takes them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Layout {
@@ -128,6 +139,23 @@ pub struct Layout {
 }
 
 impl Layout {
+    /// Every zone somewhere, on a level it may stand on, the sizes as they are asked.
+    // rule: RMG-ZON-004
+    pub fn random(problem: &Problem, rng: &mut Rng) -> Self {
+        let side = problem.side.unsigned_abs();
+        let mut out = Self {
+            at: (0..problem.zones())
+                .map(|_| [0, 1].map(|_| rng.below(side).cast_signed()))
+                .collect(),
+            level: (problem.anywhere.iter())
+                .map(|&may| if may { rng.below(2) as u8 } else { 0 })
+                .collect(),
+            factor: UNIT,
+        };
+        out.clamp(problem);
+        out
+    }
+
     /// Takes `other` without a new allocation.
     pub fn copy_from(&mut self, other: &Self) {
         self.at.clone_from(&other.at);

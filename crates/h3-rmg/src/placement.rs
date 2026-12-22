@@ -3,24 +3,28 @@
 //! 2's cells. This file is the seam between the generation (`generate`, `layout`) and the search:
 //! the search lives in the modules below it and knows nothing of the steps.
 
-// Not called yet: T2d's search brings them in.
-#[allow(dead_code)]
+mod anneal;
+mod chance;
+mod connect;
 pub mod cut;
-#[allow(dead_code)]
+mod drawn;
+pub mod estimate;
 pub mod model;
-#[allow(dead_code)]
 mod points;
-#[allow(dead_code)]
 pub mod problem;
+mod search;
 
 use alloc::vec::Vec;
 
 use h3_kernel::Rng;
 
+use self::estimate::Aims;
+use self::problem::Problem;
+use self::search::search;
 use crate::cells::Cells;
-use crate::layout::{UNDERGROUND_TOWNS, ZoneGenerator, trunc_sqrt};
+use crate::layout::ZoneGenerator;
 use crate::objectives::Objectives;
-use crate::part::{Zone, ZoneKind};
+use crate::part::Zone;
 use crate::settings::Water;
 use crate::template::KeptConnection;
 
@@ -71,10 +75,6 @@ pub trait Probe {
     fn draw(&mut self, layout: &[Placement]) -> Option<Drawn<'_>>;
 }
 
-/// The cells the stub keeps free between its positions and the map's edge: step 2 leaves a zone
-/// empty whose centre lies on a drawn border, the map's edge included (RMG-QUIRK-25).
-const ROOM: u32 = 4;
-
 /// The zones laid out within `work` site pairs, one placement per zone in order; `probe` draws a
 /// candidate's map. Total: never panics, always ends.
 pub(crate) fn place(
@@ -84,41 +84,11 @@ pub(crate) fn place(
     probe: &mut dyn Probe,
     rng: &mut Rng,
 ) -> Vec<Placement> {
-    // stub: RMG-STUB-5 (uniform positions, whatever the objectives, until E30 T2d's search)
-    let _ = (input.connections, input.water, objectives, work, probe);
-    let side = input.side.unsigned_abs().min(1 << 15);
-    let inner = side.saturating_sub(2 * ROOM).max(1);
-    let mut out: Vec<Placement> = Vec::with_capacity(input.zones.len());
-    for (zone, &town) in input.zones.iter().zip(input.town_types) {
-        let start = matches!(zone.kind, ZoneKind::HumanStart | ZoneKind::ComputerStart);
-        let underground = input.levels > 1 && (!start || UNDERGROUND_TOWNS.contains(&town));
-        let level = if underground { rng.below(2) } else { 0 };
-        let cells = inner * inner;
-        let first = rng.below(cells);
-        // The first free cell from the drawn one on, row by row.
-        let at = |k: u32| {
-            let cell = (first + k) % cells;
-            [ROOM + cell % inner, ROOM + cell / inner, level].map(u32::cast_signed)
-        };
-        let free = |p: &[i32; 3]| out.iter().all(|o| o.position != *p);
-        let position = (0..cells).map(at).find(free).unwrap_or(at(0));
-        out.push(Placement { position, size: 0 });
+    let problem = Problem::new(input, objectives.sea_target(input.water));
+    if problem.zones() == 0 {
+        return Vec::new();
     }
-    // Each size the radius of the zone's share of its level by its base size's square.
-    let squared = |z: &Zone| u128::from(z.base_size.unsigned_abs()).pow(2);
-    let levels = [0, 1].map(|level| {
-        let zones = input.zones.iter().zip(&out);
-        let on = zones.filter(|(_, p)| p.position[2] == level);
-        on.map(|(z, _)| squared(z)).sum::<u128>().max(1)
-    });
-    let area = u128::from(side).pow(2);
-    for (zone, p) in input.zones.iter().zip(&mut out) {
-        let of = levels[usize::from(p.position[2] == 1)];
-        // π is 355 / 113, as in the zones' spread.
-        let share = area * squared(zone) * 113 / (of * 355);
-        p.size = trunc_sqrt(i32::try_from(share).unwrap_or(i32::MAX)).max(1);
-    }
-    out
+    search(&problem, &Aims::new(objectives), work, probe, rng).write(&problem)
 }
 
 #[cfg(test)]

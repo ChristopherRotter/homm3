@@ -4,9 +4,9 @@
 //!
 //! ```text
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- \
-//!     [--seeds 1] [--players 2] [--every 1] [--from 0] [--variants original,input,hybrid,warm] \
-//!     [--work 1.0] [--tries 1] [--tune border=6,hot=0.03] [--templates] [--whole]
-//!     [--mixed] [--wet]
+//!     [--seeds 1] [--players 2] [--every 1] [--from 0] \
+//!     [--variants original,input,hybrid,warm,port] [--work 1.0] [--tries 1] \
+//!     [--tune border=6,hot=0.03] [--templates] [--whole] [--mixed] [--wet]
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --svg DIR --case 100 ...
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --integer [--every 1] [--work 1.0]
 //! ```
@@ -40,6 +40,7 @@ mod cases;
 mod input;
 mod integer;
 mod model;
+mod port;
 mod refine;
 mod svg;
 
@@ -109,13 +110,16 @@ enum Variant {
     Hybrid,
     /// Step 1's own layout, then the annealing on the objectives.
     Warm,
+    /// The engine's objective generator ([`port`]).
+    Port,
 }
 
-const VARIANTS: [(&str, Variant); 4] = [
+const VARIANTS: [(&str, Variant); 5] = [
     ("original", Variant::Original),
     ("input", Variant::Input),
     ("hybrid", Variant::Hybrid),
     ("warm", Variant::Warm),
+    ("port", Variant::Port),
 ];
 
 /// The trace that lays the zones out by a variant and measures step 6's end.
@@ -147,7 +151,7 @@ impl Trace for Lab<'_> {
         let mut problem = Problem::new(&input, zones, self.tuning);
         problem.sea = self.target;
         let layout = match self.variant {
-            Variant::Original => {
+            Variant::Original | Variant::Port => {
                 self.expected = expect(problem, zones);
                 return;
             }
@@ -257,6 +261,9 @@ fn run(
     title: Option<&str>,
 ) -> Result<Outcome, String> {
     let work = plan.work * ORIGINAL_MS[case.size][case.levels] * PAIRS_PER_MS;
+    if variant == Variant::Port {
+        return port::run(core, part, case, plan, work as u64);
+    }
     let mut best: Result<(u64, Outcome), String> = Err("no try".to_owned());
     let mut ms = 0.0;
     // The original's next tries are other seeds' maps of the same template and settings.

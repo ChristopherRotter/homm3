@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# The objective generator's budget (E30 decision 6: a whole run within twice the original's), in
+# instructions, per map size and levels, by the worst map. T2e sets the presets' work from it.
+#
+#   benches/rmg/budget.sh [--maps 3] [--seed 1] [--waters "none normal islands"]
+#                         [--sizes "s m l xl"] [--levels "1 2"] [--packs-dir packs]
+#                         [--preset sod:default] [--tries N] [--work N] [--fit "1 2 4"] [--each]
+#
+# For each size and levels it runs `h3 rmg bench` under callgrind twice, side by side: the original's
+# generator and the preset (`--tries` and `--work` over it), on the same settings and seeds, so on
+# the same templates and players: `--maps` for each water. It counts as `cargo xtask bench-check`
+# does, inside `h3_cli::rmg::bench::generation` alone, but map by map. The instructions do not
+# depend on the machine's load.
+#
+# Columns, in millions of instructions a map, means: the original's whole run; the objective
+# generator's; its search; one try's steps 2 to 6; the rest, nearly all of it steps 7 to 15; the
+# search's instructions per site pair. Then the ratio of the whole runs, the mean and the worst, and
+# for each number of tries in `--fit` the work at which the worst map takes twice the original's:
+# (2 x original - rest - tries x a try) / a pair, the least over the maps (0: none is left).
+# `--each` prints a line per map too.
+#
+# It takes the release binary as built (`cargo build --release -p h3-cli`). valgrind is Linux's.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+maps=3 seed=1 waters="none normal islands" sizes="s m l xl" levels="1 2" preset=sod:default
+packs="$root/packs" fit="1 2 4" each=0 over=()
+while [ $# -gt 0 ]; do
+    if [ "$1" = --each ]; then
+        each=1
+        shift
+        continue
+    fi
+    value="${2:?$1 needs a value}"
+    case "$1" in
+        --maps) maps="$value" ;;
+        --seed) seed="$value" ;;
+        --waters) waters="$value" ;;
+        --sizes) sizes="$value" ;;
+        --levels) levels="$value" ;;
+        --packs-dir) packs="$value" ;;
+        --preset) preset="$value" ;;
+        --tries | --work) over+=("$1" "$value") ;;
+        --fit) fit="$value" ;;
+        *) echo "unknown option $1" >&2; exit 2 ;;
+    esac
+    shift 2
+done
+h3="${CARGO_TARGET_DIR:-$root/target}/release/h3"
+[ -x "$h3" ] || { echo "$h3 is not built: cargo build --release -p h3-cli" >&2; exit 1; }
+scratch="$(mktemp -d)"
+trap 'rm -rf "$scratch"' EXIT
+
+# `count name options…`: the bench's maps, a callgrind profile each, $scratch/name.1 and on.
+count() {
+    local name="$1"
+    shift
+    valgrind --tool=callgrind --callgrind-out-file="$scratch/$name" \
+        --toggle-collect=h3_cli::rmg::bench::generation \
+        --dump-after=h3_cli::rmg::bench::generation \
+        "$h3" rmg bench --packs-dir "$packs" --maps "$maps" --seed "$seed" "$@" \
+        > "$scratch/$name.txt" 2> "$scratch/$name.err" && return
+    grep '^error' "$scratch/$name.err" >&2 || tail -n 3 "$scratch/$name.err" >&2
+    return 1
+}
+
+# `part file function`: the instructions inside a function and what it calls.
+part() {
+    callgrind_annotate --inclusive=yes --threshold=100 "$1" 2> /dev/null |
+        awk -v f="$2" 'index($0, f) { gsub(",", "", $1); print $1; exit }'
+}
+
+echo "$maps maps each of the waters $waters from seed $seed, \`$preset\` ${over[*]}"
+echo
+printf '| size, levels | maps | original | objective | search | a try | rest | a pair | mean ratio | worst |'
+for t in $fit; do printf ' work, %s tries |' "$t"; done
+printf '\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|'
+for t in $fit; do printf -- '---:|'; done
+echo
+for size in $sizes; do
+    for level in $levels; do
+        : > "$scratch/maps"
+        for water in $waters; do
+            map=(--size "$size" --levels "$level" --water "$water")
+            count original "${map[@]}" & original=$!
+            count objective "${map[@]}" --preset "$preset" ${over[@]+"${over[@]}"} & objective=$!
+            wait "$original"
+            wait "$objective"
+            # The work and the tries the preset gives this size, from the provenance of a map by it.
+            "$h3" rmg generate --packs-dir "$packs" --out "$scratch/map.h3m" --seed "$seed" \
+                "${map[@]}" --preset "$preset" ${over[@]+"${over[@]}"} > "$scratch/provenance"
+            given="$(sed -n 's/^objectives: .* --work \([0-9]*\) --tries \([0-9]*\).*/\1 \2/p' \
+                "$scratch/provenance")"
+            for k in $(seq "$maps"); do
+                o="$(sed -n 's/^summary: *//p' "$scratch/original.$k")"
+                p="$(sed -n 's/^summary: *//p' "$scratch/objective.$k")"
+                search="$(part "$scratch/objective.$k" h3_rmg::placement::place)"
+                steps="$(part "$scratch/objective.$k" '::to_step_6')"
+                name="$(sed -n "${k}s/^seed \([0-9]*\): \(.*\), [0-9.]* ms, cost \(.*\)/\2, seed \1, cost \3/p" \
+                    "$scratch/objective.txt")"
+                echo "$given $o $p $search $steps $water, $name" >> "$scratch/maps"
+            done
+        done
+        awk -v name="${size^^}, $level" -v fit="$fit" -v each="$each" '
+            {
+                work = $1; tries = $2; o = $3; p = $4; s = $5; x = $6 / tries; rest = p - s - $6
+                pair = work > 0 ? s / work : 0
+                n++; O += o; P += p; S += s; X += x; R += rest; C += pair; ratio = p / o; Q += ratio
+                if (ratio > worst) worst = ratio
+                m = split(fit, tried, " ")
+                for (i = 1; i <= m; i++) {
+                    w = pair > 0 ? (2 * o - rest - tried[i] * x) / pair : 0
+                    if (w < 0) w = 0
+                    if (n == 1 || w < least[i]) least[i] = w
+                }
+                if (each) {
+                    line = $0
+                    for (i = 1; i <= 6; i++) sub(/^[0-9]+ /, "", line)
+                    printf "  %s: original %.0f, objective %.0f (search %.0f, a try %.0f, rest %.0f), ratio %.2f\n",
+                        line, o / 1e6, p / 1e6, s / 1e6, x / 1e6, rest / 1e6, ratio > "/dev/stderr"
+                }
+            }
+            END {
+                k = 1e6 * n
+                printf "| %s | %d | %.0f | %.0f | %.0f | %.0f | %.0f | %.0f | %.2f | %.2f |",
+                    name, n, O / k, P / k, S / k, X / k, R / k, C / n, Q / n, worst
+                for (i = 1; i <= m; i++) printf " %d |", least[i]
+                printf "\n"
+            }' "$scratch/maps"
+    done
+done

@@ -506,13 +506,21 @@ fn values_by_hand_and_a_named_template_are_taken() {
         objective::options_line(&o),
         "objectives: --weight teleports=3,size=5 --sea 1,2 --work 1000 --tries 2\n"
     );
-    // A template by its index, `#` before it or not, and one of two of a name.
+    // A template by its index, `#` before it or not, one of two of a name, and one whose name has
+    // a line break in the table.
+    let broken = part.templates().iter().position(|t| t.name.contains('\n'));
+    let broken = u16::try_from(broken.unwrap()).unwrap();
+    let words: Vec<&str> = (part.templates()[usize::from(broken)].name)
+        .split_whitespace()
+        .collect();
+    let words = words.join(" ");
     for (asked, index) in [
         ("0", 0),
         ("#7", 7),
         ("2SM2a", index),
         ("6LM10#2", 41),
         ("2SM2a#1", index),
+        (&words, broken),
     ] {
         let args = ["--template", asked, "--work", "0", "--tries", "1"];
         let args = Args::parse(&strings(&args)).unwrap();

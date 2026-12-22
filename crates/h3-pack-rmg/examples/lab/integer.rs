@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 
 use h3_content::Ruleset;
-use h3_rmg::integer::{AREA_CELL, Layout as Whole, Model, ONE, PlacementInput, UNIT};
+use h3_rmg::integer::{AREA_CELL, Aims, Layout as Whole, Model, ONE, PlacementInput, UNIT};
 use h3_rmg::{
     AIMS, GenerateError, LabInput, LayoutMeasure, Objectives, RmgRuleset, SEA_TARGETS, StepState,
     Trace, ZoneGenerator, generate, integer, sea_target,
@@ -103,7 +103,7 @@ impl Row {
 }
 
 /// The weights of the default preset (decisions 10 and 13).
-fn objectives() -> Objectives {
+pub fn objectives() -> Objectives {
     let mut weights = [0; AIMS];
     for (o, w) in crate::WEIGHTS {
         weights[o as usize] = w as u16;
@@ -268,9 +268,10 @@ fn compare(
         + 2.0 * e.size
         + e.worst
         + e.spread
-        + two * (e.levels + e.no_zone)
+        + two * e.levels
+        + e.no_zone
         + e.sea)
-        / (8.0 + 2.0 * two + wet)
+        / (9.0 + two + wet)
         + e.risk / 5.0;
     let pairs = [
         (e.miss, one(m.miss.unwrap_or(0))),
@@ -279,16 +280,16 @@ fn compare(
         (e.worst, one(m.worst)),
         (e.spread, one(m.spread)),
         (e.levels, one(m.levels.unwrap_or(0))),
-        (e.no_zone, one(m.no_zone.unwrap_or(0))),
+        (e.no_zone, one(m.no_zone)),
         (e.sea, one(m.sea.unwrap_or(0))),
-        (cost, one(m.cost(&objectives()))),
+        (cost, one(Aims::new(&objectives()).worth(m).cost)),
     ];
     for (apart, (a, b)) in row.apart[6..].iter_mut().zip(pairs) {
         apart.add(a, b);
     }
     let words = meetings(problem, &floats, &cells);
     let port: Vec<[bool; 2]> = (model.meetings().iter())
-        .map(|m| [m.across, m.meets])
+        .map(|m| [m.across, m.missed == 0])
         .collect();
     row.links = words.len() as u32;
     row.verge = (words.iter().zip(&port).zip(&problem.links))
@@ -500,11 +501,11 @@ impl Trace for Moves {
 #[inline(never)]
 fn integers(port: &integer::Problem, first: &Whole, walk: &[(Whole, bool)]) -> u64 {
     let mut model = Model::new(port, first);
-    let objectives = objectives();
+    let aims = Aims::new(&objectives());
     let mut sum = 0;
     for (layout, kept) in walk {
         model.go(layout);
-        sum += model.estimate().cost(&objectives);
+        sum += aims.worth(model.estimate()).cost;
         if !kept {
             model.back();
         }
