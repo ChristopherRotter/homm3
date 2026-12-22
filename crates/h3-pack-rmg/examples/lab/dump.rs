@@ -50,6 +50,15 @@ pub fn lines(
         of(&model.0),
         of(drawn.map_or(&none, |(_, e)| e))
     );
+    // Per zone its land and spread as measured, its land and coast as drawn.
+    for z in &layout.zones {
+        let (land, coast) = drawn.map_or((0, 0), |(d, _)| (d.land[z.zone][0], d.coast[z.zone]));
+        let _ = writeln!(
+            out,
+            "Z\t{head}\t{}\t{}\t{land}\t{coast}\t{}",
+            z.level, z.land, z.spread
+        );
+    }
     for (k, (c, [across, meets])) in layout.connections.iter().zip(&model.1).enumerate() {
         let common = drawn.map_or(0, |(d, _)| d.common[k]);
         let ways: String = c.ways.iter().map(|w| format!("{w:?},")).collect();

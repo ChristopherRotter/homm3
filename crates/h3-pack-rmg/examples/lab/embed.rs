@@ -7,8 +7,8 @@
 use crate::model::{Layout, Point, Problem, Rng};
 
 /// What a step costs, in site pairs: a zone looked at, a pair of connections looked at.
-const ZONE_PAIRS: f64 = 0.4;
-const CROSS_PAIRS: f64 = 0.3;
+const ZONE_PAIRS: f64 = 0.5;
+const CROSS_PAIRS: f64 = 0.4;
 
 struct Embed<'a> {
     p: &'a Problem,

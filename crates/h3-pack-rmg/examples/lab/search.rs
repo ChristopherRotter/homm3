@@ -3,7 +3,7 @@
 //! no model foresees them; step 2 itself shows them for the price of some dozens of the model's
 //! estimates, so the last part of the work tries small moves on it and keeps what comes out best.
 
-use h3_rmg::{LabInput, ZoneGenerator};
+use h3_rmg::{LabInput, Water, ZoneGenerator};
 
 use crate::drawn::Drawn;
 use crate::model::{Cutter, Expected, Layout, Problem, Rng, expected};
@@ -56,7 +56,7 @@ impl Default for Options {
             far: 0.1,
             near: 0.03,
             warm: 0.0,
-            cell: 6.0,
+            cell: 2.5,
             scaled: 0.0,
             scaling: 0.1,
             looks: 1.0,
@@ -230,7 +230,13 @@ pub fn lay_out(
     }
     pool.sort_by(|a, b| a.1.total_cmp(&b.1));
     pool.truncate(o.drawn.max(1.0) as usize);
-    let cell = problem.side * problem.side * problem.levels as f64 * o.cell;
+    // The islands' coasts of step 3 cost as much again as half of step 2.
+    let islands = if problem.water == Water::Islands {
+        1.4
+    } else {
+        1.0
+    };
+    let cell = problem.side * problem.side * problem.levels as f64 * o.cell * islands;
     let draws = (work as f64 * o.draws / cell) as usize;
     for (layout, cost) in &mut pool {
         *cost = run.draw(layout);

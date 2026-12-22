@@ -22,6 +22,9 @@ fn doubt(water: Water, across: bool, common: u32) -> f64 {
     (1.0 - f64::from(common) / safe).max(0.0).powi(2)
 }
 
+/// The land an island gains per side of its coast's cells, fitted to the maps.
+const GROWN: f64 = 0.5;
+
 /// A cell of no template zone.
 const NONE: u8 = u8::MAX;
 
@@ -30,9 +33,10 @@ const NONE: u8 = u8::MAX;
 pub struct Drawn {
     /// Per zone its land, the sums of its cells' x, y and x² + y².
     pub land: Vec<[u64; 4]>,
-    /// The cells of no zone, and level 0's of water (all that is no template zone's land).
+    /// Per zone its coast: the sides of its land cells against water.
+    pub coast: Vec<u32>,
+    /// The cells of no zone.
     pub no_zone: u32,
-    pub sea: u32,
     /// Per connection of [`Problem::links`] the pairs of neighbouring cells of its zones on one
     /// level (water included: a shipyard does), or on two the cells that are land of the one
     /// above land of the other.
@@ -46,17 +50,17 @@ impl Drawn {
         let (w, h) = (w as usize, h as usize);
         let mut out = Self {
             land: vec![[0; 4]; n],
+            coast: vec![0; n],
             ..Self::default()
         };
         // Per cell its template zone and whether it is land of it.
         const LAND: u8 = 0x80;
         let mut code = Vec::with_capacity(w * h * levels as usize);
-        for (k, c) in cells.cells().iter().enumerate() {
+        for c in cells.cells() {
             let zone = c.zone_byte();
             out.no_zone += u32::from(zone >= 0x80);
             let template = usize::from(zone) < n;
             let land = template && c.is_land();
-            out.sea += u32::from(!land && k < w * h);
             code.push(match (template, land) {
                 (true, true) => zone | LAND,
                 (true, false) => zone,
@@ -68,6 +72,13 @@ impl Drawn {
             let (a, b) = (a & !LAND, b & !LAND);
             if a != b && a != NONE & !LAND && b != NONE & !LAND {
                 pairs[usize::from(a.min(b)) * n + usize::from(a.max(b))] += 1;
+            }
+        };
+        let coast = &mut out.coast;
+        let mut shore = |a: u8, b: u8| {
+            let dry = |c: u8| c != NONE && c & LAND != 0;
+            if dry(a) != dry(b) {
+                coast[usize::from(if dry(a) { a } else { b } & !LAND)] += 1;
             }
         };
         for (y, row) in code.chunks_exact(w).enumerate() {
@@ -91,6 +102,7 @@ impl Drawn {
                 }
                 if to < w {
                     pair(a, row[to]);
+                    shore(a, row[to]);
                 }
                 from = to;
             }
@@ -101,6 +113,7 @@ impl Drawn {
             for x in 0..w {
                 if row[x] != next[x] {
                     pair(row[x], next[x]);
+                    shore(row[x], next[x]);
                 }
                 if x + 1 < w {
                     if row[x] != next[x + 1] {
@@ -153,16 +166,28 @@ impl Drawn {
                 out.apart += (p[0] - q[0]).hypot(p[1] - q[1]) / problem.side / links;
             }
         }
+        // Step 3's painter fills the notches of an island's coast.
+        let grown: Vec<f64> = (0..self.land.len())
+            .map(|k| {
+                let island = problem.water == Water::Islands && layout.level[k] == 0;
+                let more = if island {
+                    GROWN * f64::from(self.coast[k])
+                } else {
+                    0.0
+                };
+                self.land[k][0] as f64 + more
+            })
+            .collect();
         let (mut land, mut demand) = ([0.0; 2], [0.0; 2]);
-        for (k, sums) in self.land.iter().enumerate() {
-            land[layout.level[k]] += sums[0] as f64;
+        for (k, grown) in grown.iter().enumerate() {
+            land[layout.level[k]] += grown;
             demand[layout.level[k]] += problem.share[k];
         }
         for (k, sums) in self.land.iter().enumerate() {
             let level = layout.level[k];
             let [a, x, y, squares] = sums.map(|v| v as f64);
             let target = land[level] * problem.share[k] / demand[level];
-            let error = 1.0 - a.min(target) / a.max(target).max(1e-9);
+            let error = 1.0 - grown[k].min(target) / grown[k].max(target).max(1e-9);
             out.size += error / n;
             out.worst = out.worst.max(error);
             let inertia = squares - (x * x + y * y) / a.max(1.0) + a / 6.0;
@@ -180,7 +205,7 @@ impl Drawn {
             out.levels = 1.0 - per[0].min(per[1]) / per[0].max(per[1]).max(1e-9);
         }
         if let Some(target) = problem.sea {
-            out.water = f64::from(self.sea) / (problem.side * problem.side);
+            out.water = (1.0 - land[0] / (problem.side * problem.side)).max(0.0);
             out.sea = 1.0 - out.water.min(target) / out.water.max(target);
         }
         out.no_zone =
