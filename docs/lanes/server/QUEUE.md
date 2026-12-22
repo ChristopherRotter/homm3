@@ -19,6 +19,14 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
+  consent, E12 decisions 88 and 89; **changed in your crate, for your review; nothing to do**):
+  protocol **v154**: `wire::game::Decision::Exchange` and the event `ExchangeOpened` lose
+  `garrison` (the object index; the garrison stays named by type and anchor), the army slot is
+  `ArmyRef::MapGarrison {}` (the actor's open exchange's garrison), the fold puts its stacks into
+  the open `Decision::Exchange`. A journal's or a record's replay line writes `m:<slot>` (adventure
+  replay format v43).
+
 - 2026-12-22 (the adventure lane, E12 T40, `adventure/e12-t40`, `cross-lane` under E12 decision 89;
   **for your review**): protocol v153: a hero's patrol, its owner's alone
   (`wire::game::OwnMapHero::patrol`, `wire::game::Patrol`), and `HiredPart::Patrol`, the last part

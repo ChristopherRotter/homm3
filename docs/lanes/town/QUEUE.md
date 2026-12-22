@@ -21,6 +21,13 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 
+- 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
+  consent, E12 decisions 88 and 89; **the reference you agreed to at E09 decision 67; nothing
+  to do**): `h3_adventure::ArmyRef::MapGarrison` has no object index any more: it means the garrison
+  of the actor's open exchange, which the game hands in beside the command (`Beside::Garrison`, the
+  last parameter of `manage_army`, `army_commands` and `split_range`; your calls give
+  `Beside::Nothing`). A town's garrison stays `ArmyRef::Garrison(TownId)`.
+
 - 2026-12-17 (`map-client-sub1`, E24 M6 T6c1a, `map-client/e24-m6-t6c1`, `cross-lane` with the
   user's consent, MCL-Q222, MCL-Q223; **built in your paths; for your review, nothing to do**):
   the tavern's rumour (design-m6 §6.33; GAM-RUM-001 to -005). In your paths:

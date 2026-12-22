@@ -95,6 +95,12 @@ M8's T7** (not a milestone of its own):
 
 ## Inbox
 
+- 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
+  consent, E12 decisions 88 and 89; **changed in your paths, for your review; nothing to do**):
+  a map garrison's exchange without the garrison's object index (protocol v154):
+  `creature::Whose::MapGarrison` a unit, `army::Garrison` its bar's owner alone, `At::slot` gives
+  `ArmyRef::MapGarrison {}`, `army_of` the open `Decision::Exchange`'s army. Nothing drawn changes.
+
 - 2026-12-22 (the adventure lane, E12 T39, `cross-lane` with the user's consent (E12 decision 89);
   **changed in your crate, for your review; nothing to draw**): protocol v152's
   `AdventureCommand::FlyTo` (ADV-MOV-016), which the computer's flyers use where they fly on:

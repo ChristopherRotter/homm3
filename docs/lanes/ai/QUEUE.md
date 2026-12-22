@@ -39,6 +39,15 @@ budget held); their tasks in
 
 ## Inbox
 
+- 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
+  consent, E12 decisions 88 and 89; **changed in your paths, for your review; nothing to do**):
+  a map garrison's exchange names its garrison without an object index. `ArmyRef::MapGarrison` is a
+  unit (the open exchange's garrison), so `computer/`'s `Bar::MapGarrison`, `Side::Garrison` and
+  `Met::Garrison` are units too, read through `GameState::exchange`; `choose_fair` maps nothing
+  back (`in_game` and `index_from_world` gone; ADR-0030 point 14's line). `POLICY_VERSION` 37,
+  `MEMORY_ENCODING_VERSION` 22 (the errands' garrison without its u32); no choice moves. The world
+  tests' stated gap for the index is gone.
+
 - 2026-12-22 (the adventure lane, E12 T40, `adventure/e12-t40`, `cross-lane` under E12 decision 89;
   **for your review**): `AI-STUB-5` is lifted: a hero with a patrol from the map (GAM-HER-007,
   `AdventureState::patrol`) keeps to it in the policy's five places (CPU-TRN-003, -004, CPU-PLN-002,
