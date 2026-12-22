@@ -1518,11 +1518,12 @@ The rmg lane: nothing (the generator writes none of the three, §36).
 
 ## Part G — increment 4: the original computer's own map rules
 
-The movement half (§54 to §60) written by T36a (2026-12-21; decisions 27 and 81); the other rules,
-the shared sections, the ADR drafts and the checkpoint ADV-Q76 are T36b's (§60 lists what it takes
-over). Inputs: E12's survey §4.1 Q2; E31's survey §1.10, §1.11, §3.6, §5.3; `AI-STUB-24`, `-25`;
-the engine on `master` a01932e; the executable read again at the sites each section names. Quirk
-candidates A-74 to A-77. **Nothing here is decided:** each section ends in a recommendation.
+Written by T36a (the movement half, §54 to §59) and T36b (the rest, the drafts, the cut), both
+2026-12-21 (decisions 27 and 81). Inputs: E12's survey §4.1 Q2 and §5.3; E31's survey §1.2 to §1.4,
+§1.9 to §1.11, §3.4 to §3.6, §5.3; `AI-STUB-5`, `-24`, `-25`, `-39`; the engine on `master` a01932e
+(T36a) and 21a3231 (T36b); the executable read again at the sites each section names; VCMI 1.7.5.
+Quirk candidates A-74 to A-80. Each section ends in a recommendation; **the checkpoint's answers
+are in §72**, and where one differs from a recommendation it is the answer that holds.
 
 ### 54. The movement rules in short, and how often they matter
 
@@ -1561,8 +1562,9 @@ stays as built.
   `check_step` without its explored test. Terrain, objects, prices, reveals and events stay.
 - **Security.** Accepting or refusing such a move tells what a hidden tile holds. So the seat's
   mark decides (`Seat::human`, the server's own, as for the bonus of ADV-MOV-014), never a
-  payload, and **the listing and the reachable tiles do not change**: an RL agent, whose seat is
-  a computer's (`h3-sim`'s env sets `human` false), chooses from the listing and learns nothing.
+  payload, and **the listing and the reachable tiles do not change**: whoever plays such a seat
+  from outside (an RL agent on a computer-only colour: `h3-sim`'s env keeps the setup's flags and
+  clears only a hosted computer's; corrected by T36b) chooses from the listing and learns nothing.
   The fair variant searches with the human's fog and never asks for such a move.
 - **Recommended:** copied, with a flag of its own (a computer-only ability, so fairness by E09
   decision 323), on in `faithful`, off in `strict-fixed`, where the walk ends as today. Other
@@ -1628,8 +1630,8 @@ stays as built.
   `PlayerSetup::human` is false, under AI-QUIRK-1's flag, Dimension Door asks for no points,
   takes none and passes the anti-magic garrison's test; the spell known, the cost, the casts of
   the day, Cursed Ground, the window and the target stay the human's (a target the walk picks is
-  a place on its path, never an entrance). The cast is listed so for such a player, an RL agent's
-  seat too, as the Castle Gate's and the Portal's forms are.
+  a place on its path, never an entrance). The cast is listed so for such a player, whoever plays
+  its seat, as the Castle Gate's and the Portal's forms are.
 - **For the ai lane:** the plan prices a Door's leg at 300 or 200 (survey E31 §5.5 #58) though the
   jump takes nothing: a slip of the original's plan, kept as ported (AI-Q57).
 - **Recommended:** copied under AI-QUIRK-1 with a ledger row and no flag of its own, as
@@ -1646,17 +1648,270 @@ engine's `BuildBoat` builds at an own or an ally's Shipyard without a visit, for
 (ADV-SHY-003), and the port uses it (CPU-WLK-006). So decision 27's "at another's or an unowned
 Shipyard" has no reading behind it, and row 3 is no asymmetry: it closes with this section.
 
-### 60. What T36b takes over
+### 60. The other rules in short, and how often they matter
 
-- **The rules not yet noted:** the patrol radius (row 6, `AI-STUB-5`), the exchange with an ally's
-  hero (`AI-STUB-39`), a computer's side always loose, an explorer's 50 points (built meanwhile by
-  E31 T5h as ADV-MOV-014's kind 2: to confirm and close), the Black Market's computer price (row
-  7: `Trader::Computer`); the inbox's other calls (GAM-TEM-003's split into an ally's slot,
-  `DecisionView::Exchange`'s index, the take-over's days-out defeat).
-- **The shared sections:** the versions (§55 and §56 touch the quirk registry, so the core's hash,
-  the protocol and the replay format; one `shared/` task for every new flag of the increment, as
-  T23), rule ids and ledger rows (`ADV-QUIRK-89` on), the security lines, the ADR drafts
-  (ADR-0016's explored rule, ADR-0017's commands), decision 29 (b)'s tuning task, the cut, the
-  exit criteria (E12's own too).
-- **For ADV-Q76, from this half:** the fog's flag (§55), the flyer's guard (§56), the stranded
-  flyer (§57), the Door's flag (§58); row 3's closing told, not asked.
+Measured by T36b as §54 (a throwaway print in a worktree, never committed; `h3 ai sweep`,
+`base:faithful`, difficulty 3, the 160 shipped maps for 56 days: 41 664 computer turns, 17 029
+sides of battles, no problem) and by a census of the maps' 371 placed, random and imprisoned
+heroes.
+
+| Rule | The original | The engine today | Met | Recommended |
+|---|---|---|---|---|
+| The patrol (§61; row 6, A-78) | a placed computer hero keeps inside its radius, 0 never moves | the map's byte read and dropped | 16 heroes on 9 maps (radius 0: 5; 1 to 10: 11), every one on a computer-only colour; one prisoner | copied, no flag |
+| An ally's hero met (§62; E31's twelfth rule, A-79) | exchanges as with its own, both ways | gifts alone; the policy leaves at once | 1 meeting in 160 games (the shipped teams) | copied, a flag of its own |
+| A computer's side always loose (§63; A-80) | the tight formation is a human's alone | the hero's formation, whoever owns it | 2 of 17 029 sides, one shipped hero | copied under AI-QUIRK-1 |
+| The Black Market's price (§64; row 7) | at most one unit less than the human's | the human's | 805 choices at a stock | copied under AI-QUIRK-1 |
+| An explorer's 50 points (§65) | +50 a day for the kind 2 | built (ADV-MOV-014) | — | nothing to build |
+
+### 61. The patrol (row 6; A-78; `AI-STUB-5` lifted)
+
+- **The original** (read again whole at each site). `placed_hero_setup` 0x4D8B30 keeps the map's
+  byte as the radius (+0x46) and, unless its top bit is set (0xFF: none), the hero's tile as the
+  centre (+0x44, +0x45: column and row, no level; 0x4D8B9F to 0x4D8BC4), after a hero right of a
+  town's entrance has moved onto it (0x4CAE95), a prisoner's too. Only the computer's code reads
+  it, at five places:
+  1. `ai_next_hero` 0x526A90: a hero without a patrol plays before one with (0x526B42);
+  2. `ai_hero_turn` 0x5261F0: at radius 0 the points are 0 and the turn ends (0x526267), after the
+     visit of the town it stands on;
+  3. `ai_hero_search_and_walk` 0x5267B0: the search's bound at most 200 × (columns plus rows from
+     the centre, plus the radius), the doubling's cap too (0x526812 to 0x526860);
+  4. `ai_hero_candidates` 0x42EDD0: a destination, the Grail's tile too, only inside the patrol
+     (`hero_patrol_allows` 0x4E56E0: the hero's level, columns plus rows at most the radius);
+  5. `ai_hero_reach_claims` 0x42F570: a colleague claims only tiles inside its own patrol.
+  The path to a destination may leave the patrol, and the step off an entrance tests none.
+- **A-78.** Nothing clears a patrol but a new game (`hero_reset` 0x4D8720 is its only other
+  writer): a patrolling hero beaten and hired again, by any computer, still keeps to its old
+  centre, and at radius 0 stands in the town that hired it. The hire's prospects
+  (`ai_town_hero_prospects` 0x431BD0) read the same candidates, so such a hero is rarely hired.
+- **The other sources.** VCMI 1.7.5 (`CPathfinder.cpp`, `initializePatrol`): the map's radius, a
+  non-human owner's hero alone, columns plus rows, 0 locked; it bounds the **path**, not the
+  destination, and takes no teleporter. The wiki is silent (bug 1696, E31's survey §5.3).
+- **The engine.** The import keeps the byte as `HeroSetup::patrol` and `PrisonerSetup`'s
+  (`Option<Patrol { centre, radius }>`, the centre the hero's tile as built); the static map holds
+  a table by `HeroId`, sorted, as it holds the seats' kinds: **a patrol never changes**, so the
+  state gains no field and A-78 follows by itself (a hero's `HeroId` stays its own through a
+  defeat and a hire). `AdventureState::patrol(hero)` reads it. The table enters the map's content
+  hash only when it is not empty, so one golden moves (`adventures-of-jared-haret-s1`), no
+  version. The owner alone sees its hero's patrol (`OwnHeroView::patrol`), which the player's
+  world needs for the fair variant.
+- **No rule of the engine reads it:** no command is refused or left out for a patrol, as in the
+  original, where the planning alone keeps to it. A human who takes the seat over, and an agent on
+  it, moves the hero freely.
+- **The policy** (`cross-lane` ai): the five places (CPU-TRN-003, -004, CPU-PLN-002, -003, -008,
+  -009), `POLICY_VERSION` next.
+- **Recommended:** copied, with no flag: it is the map's data. A-78 a `preserve` row. The other
+  choice for A-78: the patrol ends with the hero's first defeat, a field in the state and its hash
+  for a case no sweep met.
+
+### 62. The exchange with an ally's hero (E31's twelfth rule; A-79; `AI-STUB-39` lifted)
+
+- **The original.** `visit_hero` 0x4A2800 tests the team alone; for a computer visitor it calls
+  `ai_meeting` 0x525DC0, whoever owns the other hero, a human ally too. The hero of the larger
+  primary sum takes the other's army by its plan (0x525DE5; equal sums: none), then the artifacts
+  are offered from the visitor to the other and back. A human visitor gets the exchange screen,
+  where an ally's hero takes gifts only (GAM-TEM-003, D-82).
+- **The other sources.** VCMI's AI refuses by choice ("Do not attempt army or artifacts exchange
+  if we visited ally player", `AIGateway::heroExchangeStarted`); the wiki has nothing on it. So
+  the rule rests on the reading, read twice (E31 T4b, T36b).
+- **The engine.** The one owner rule (ADV-GAR-003, `Held::Ally`) and `check_gift` refuse
+  everything but gifts with `AllyHero`; the policy leaves (`Meeting::start`).
+- **The rule.** While a meeting is open, for a visitor's owner whose seat is no human's
+  (`GameState::human`, never a payload), under the flag, the ally's hero counts as its own for the
+  army commands and the artifact moves between the two heroes and within each: takes, merges and
+  swaps too. A hero's last stack still never leaves it (ADV-ARM-002). Refused as today: the ally's
+  formation, tactics flag, dismissals and assemblies, which the original's exchange does not touch.
+  The listing follows the check, whoever plays the seat. Every change is told to the ally as now.
+- **The policy:** `Meeting::start` without its ally branch: the same errand as with its own hero.
+- **Recommended:** copied, with **a flag of its own** (a computer-only ability, fairness by E09
+  decision 323), on in `faithful`, off in `strict-fixed`, where the policy leaves as today. Under
+  `faithful` a computer ally may then empty a human ally's hero but for one stack, as in the
+  original. Other choices: only between computer allies (a human ally's hero left at once); not
+  copied.
+
+### 63. A computer's side always loose (A-80; closes `ADV-QUIRK-8`'s open point)
+
+- **The original.** `battle_war_machine_stacks` 0x463600 takes the tight table only when the side
+  has a hero with the bit set (0x463673) **and** its player is human (0x463679). VCMI reads the
+  hero's formation whoever owns it, and starts every hero loose.
+- **The engine.** Each side fights in its hero's formation. A computer's hero is tight only when
+  the map says so (`ADV-QUIRK-8` keeps the map's, where the original starts every hero loose), or
+  when a human set it before handing the seat over: the policy never sets it.
+- **The rule.** In `GameState::start_battle` a side whose `human` flag is false gets the loose
+  formation, under AI-QUIRK-1's flag. It reaches one shipped hero (Unholy Quest's, a computer-only
+  colour, patrol 0). An agent on a computer-only colour then sets the tight formation in vain
+  under `faithful`; on a colour a human may play it keeps it.
+- **Recommended:** copied under AI-QUIRK-1, in the ledger row of §58's Door (one row for the
+  original computer's slips in the map's rules, as `TWN-QUIRK-38` is for the town's). The other
+  choice: not copied, `ADV-QUIRK-8`'s row closed with "whoever owns it".
+
+### 64. The Black Market's computer price (row 7)
+
+- **The original.** `ai_black_market_visit` 0x5243F0 buys by `ai_buy_stock_artifacts` 0x524400
+  with five Marketplaces at `ai_artifact_market_price` 0x524550: the price of `TWN-QUIRK-38`'s
+  T-45, the human's or one unit less. The computer never trades at a Trading Post.
+- **The engine.** All is built (`MarketParams::computer_artifact_price`, `MarketWindow::trader`,
+  the policy reading the window's trader); `market_window` gives every map market the human's.
+- **The rule.** `Trader::Computer` in a Black Market's window for a player whose `human` is false,
+  under AI-QUIRK-1's flag: `town::market::trader`'s test, asked by the game. A Trading Post's
+  window stays the human's for everyone, as there is no original to copy.
+- **What it changes:** of 805 choices asked at a stock (a window asks again after each purchase, a
+  later visit too), 406 buy the same artifact for one unit less, 19 choose another, and 114 buy
+  where at the human's price nothing is bought (the treasury, or the purchase's worth, one unit
+  short); 266 buy nothing either way. So the unit matters: about a quarter more purchases.
+- **Recommended:** as decided for the town's merchants (E09 decision 323): a slip under
+  AI-QUIRK-1, no flag of its own, in §63's row.
+
+### 65. An explorer's 50 points: nothing to build
+
+Read and built by E31 T5h (ADV-MOV-014: +75 on Expert and Impossible, +50 more for the kind 2, the
+explorer; `AI-QUIRK-6`'s colours). The wiki's "50 more movement points" is that term. Decision
+27's row closes with this section.
+
+### 66. The inbox's other calls
+
+- **A split into an ally's empty slot** (GAM-TEM-003's agent's call). The original's split mode
+  refuses it onto a computer ally's hero, and allows it in a hot seat for the viewer's team
+  (`swap_army_click` 0x5AF4C4 to 0x5AF551); a human reaches the same end in two moves (split in its
+  own army, then give the stack). **Recommended:** the call stays; GAM-TEM-003 says why.
+- **`DecisionView::Exchange` names its garrison by object index**, as `ArmyRef::MapGarrison(index)`,
+  `ExchangeOpened`, the exchange's `StackChanged` and the replay's lines do. The index tells its
+  visitor how many objects lie before the garrison in the map's order, no place and no kind.
+  Recommended: kept, written into `docs/06-security.md` as the one exception. **The user:
+  removed** (decision 88; T44). A player has one exchange open at a time, so the reference needs no
+  name: **`ArmyRef::MapGarrison`** means the garrison of the actor's open exchange. The game keeps
+  the index in its own decision (`Decision::Exchange`, hashed as today) and hands it to the
+  adventure's `manage` beside the command; the view, the two events and the wire lose the field
+  (the garrison stays named by type and anchor); the replay writes `m:<slot>`; the policy's `Bar`,
+  its memory's encoding and `choose_fair`'s mapping back lose the index (ADR-0030 point 14's "the
+  only object index a command holds" goes), and the map client's `Whose` with them. Behaviour
+  unchanged: the same checks, refusals and states.
+- **The two CI cases of 2026-12-21** (the hygiene property, the take-over): classified and closed
+  by T36b (`adventure/e12-hygiene-walk`, `QUEUE-ARCHIVE.md`): no leak, no engine bug.
+- **Left for a build task** (§70, T43): the three seeds of `h3-map`'s properties of 2026-12-07 that
+  still fail (`cc aac79f7c…`, `cc 642435f4…` with `cc fdeb5789…`, `cc f04b866f…`), and the four
+  regions of `setup.rs`' Catapult wear that only other crates' tests run.
+
+### 67. The layered step's tuning (decision 29 (b))
+
+`expand_layered` asks the generic `AdventureState::passage` at each of its eight steps, about 290
+instructions a call; the walkers' loop tests its steps inline and costs half as much a node
+(survey §5.3). The lever: the common cases inline (an explored land tile with no object, plain
+water for a flight), `passage` for the rest, the ties' order kept. One narrow side task by the
+loop rule (AGENTS.md) and the skill `homm3-bench-regression`, against a built `master`:
+`reach-lifted-xl-144` (aim: −20 %), `random-play-duel-36` (−15 %), `random-play-sea-36` (−12 %),
+`reach-xl-144` unmoved. The same reach, paths and prices: no replay moves. The inlined test reads
+the same explored grid, so `Fog`'s three modes stay with `passage`. Under half the aim it is closed
+with its numbers (E12's exit criterion 6).
+
+### 68. Versions, rule ids, stubs, quirks, replays
+
+Each version is `master`'s next at the design (21a3231: core v56 with 94 quirk positions, adventure
+part v37, adventure state hash v36, game state hash v51, map import v41, adventure replay format
+v41, action encoding v31, protocol v150, `POLICY_VERSION` 32); a lane that bumps one first moves
+the number, never the change.
+
+| What | Change | Task |
+|---|---|---|
+| core ruleset hash | positions 95 and 96: `quirk.adventure.computer_moves_into_the_fog` (`QuirkFlag(94)`, `ADV-QUIRK-89`) and `quirk.adventure.computer_takes_from_allies` (`QuirkFlag(95)`, `ADV-QUIRK-90`), on in `faithful`, off in `strict-fixed`; `faithful` re-hashed, v56 kept | T37 |
+| map import | v42: a hero's and a prisoner's patrol | T40 |
+| adventure replay format | v42: `FlyTo`; v43: the exchange's `m:<slot>` | T39, T44 |
+| protocol | the server lane's next at each: `FlyTo` (T39), the own hero's patrol (T40), the exchange without an index (T44) | T39, T40, T44 |
+| `POLICY_VERSION`, the memory's encoding | the ai lane's next at each change of the policy, of the kept errand's bars | T38 to T41, T44 |
+| state hashes, adventure part, action and observation encodings | none: no new state, no pack data, `FlyTo` not listed; the patrol table in the map's content hash only when not empty | — |
+
+- **Rule ids** (proposed): ADV-MOV-015 (a computer's move into the fog), ADV-MOV-016 (`FlyTo`),
+  GAM-HER-007 (the patrol). Amended: ADV-MOV-008, ADV-MON-006, ADV-SPL-007, GAM-TEM-003,
+  ADV-GAR-003, GAM-BAT-001, ADV-MKT-002 and -007, and the ai lane's CPU rows (CPU-WLK-003 and the
+  Door's, CPU-TRN-003, -004, CPU-PLN-002, -003, -008, -009, CPU-ANS-009, -010).
+- **Stubs:** `AI-STUB-25` closed (T38), `AI-STUB-24` narrowed (T38) and closed (T39), `AI-STUB-5`
+  closed (T40), `AI-STUB-39` closed (T41). None new.
+- **Quirks** (`quirks-adventure.md`): `ADV-QUIRK-89` the fog (A-74), `-90` the ally's hero (A-79),
+  `-91` the flyer stranded in mid-flight (A-76, `exploit-fix`, no flag), `-92` the original
+  computer's slips in the map's rules (A-77 the Door, A-80 the loose side, row 7's price;
+  AI-QUIRK-1's flag), `-93` the patrol kept past a defeat (A-78, `preserve`). A-75 is
+  `ADV-QUIRK-72`'s. Next 94; next candidate A-81.
+- **Replays:** T37 patches every golden's `ruleset_hash`, the bots' `engine.core` and the server's
+  pin; T40's import version patches the headers and re-records `adventures-of-jared-haret-s1`.
+  The goldens of a computer's turns move where a rule meets them (re-recorded by the skill). T44
+  rewrites the exchange's lines of the `e08-garrisons-36` goldens, no hash with them. New:
+  one golden with a flight ended by `FlyTo` beside a monster and a patrolling hero.
+
+### 69. Security lines (`docs/06-security.md`; applied by T37)
+
+- **Every rule of this increment for a computer reads the server's own mark of the seat**
+  (`Seat::human`, `GameState::human`), never a payload; a client's seat is human. A take-over
+  ends them at once, a hand-over starts them.
+- **A computer's move into the fog** is checked against the true tile: its acceptance or refusal
+  tells the seat's player what the tile holds. Neither the listing nor the reachable tiles offer
+  such a move, so only a policy that reads the whole state asks for one.
+- **`FlyTo`** is checked as `MoveHero` and tells what it tells; it names no object and adds no
+  refusal that reads a hidden tile.
+- **A hero's patrol** is its owner's alone, as its marks.
+- **A computer's exchange with an ally's hero** names the two heroes of the open meeting, by the
+  trusted actor; the ally's owner is told each change of its hero as its own, never the meeting.
+- **No index in a view** (§66, decision 88; the line applied by T44): an open exchange names its
+  garrison by type and anchor, its commands and events by the exchange itself.
+
+### 70. The cut: the tasks, `cross-lane` work, the inboxes
+
+| Round | Task | Content |
+|---|---|---|
+| 1 | **T37** | `shared/e12-t37`, `cross-lane`: the drafts applied (ADR-0016, -0017, a line in ADR-0030), §69's lines, the glossary (patrol, flight stop); the two flags, the re-hash of every lane's goldens' headers, the bots' records and the server's pin; the ledger's rows 89 to 93 |
+| 2 | **T38** | The computer's moves (§55, §58): `MoveHero`'s check for such a seat, the Door's computer form, `Walk::stretch` and `door`; `AI-STUB-25` closed, `-24` narrowed (`cross-lane` ai) |
+| 2 | **T39** | `FlyTo` (§56) and the stranded flyer's test (§57): the command, its plan's end, the wire, the replay format, the clients' matches, the walk's use; `AI-STUB-24` closed (`cross-lane` server, ai, the client lanes) |
+| 2 | **T40** | The patrol (§61): the import, the setup, the map's table, the own view and its wire, the policy's five places; `AI-STUB-5` closed (`cross-lane` ai, server) |
+| 2 | **T41** | The meeting with an ally's hero (§62), the loose side (§63), the Black Market's price (§64); `AI-STUB-39` closed (`cross-lane` ai) |
+| 3 | **T42** | The layered step's tuning (§67) |
+| 3 | **T43** | The small fixes (§66): the three seeds of `h3-map`, the four regions of `setup.rs` |
+| 3 | **T44** | The exchange without an index (§66, decision 88): `ArmyRef::MapGarrison`, the view, the events, the wire, the replay's lines, the policy's bars, the map client's match (`cross-lane` ai, server, map-client) |
+| 4 | **T45** | The audit: §71's criteria, increment 4's and E12's; the sweep again; the ADRs and the security doc as built; increment 4 and E12 closed (`shared/`: the README, the backlog) |
+
+T37 first, T45 last; the rest in any order, but T42 after T38 and T39 (they touch the passage) and
+T44 after T39 (the replay format). Each
+of T38 to T41 benches `computer-turns-towns-36` once against `master` (the policy's hot path) and
+sweeps the maps its rule was met on.
+
+**The inboxes:** the ai lane (T38 to T41: its stubs, its CPU rows, `POLICY_VERSION`; the fair
+variant asks for none of the computer-only abilities, since it plays by a human's rules), the
+server lane (T39, T40, T44), the map-client lane (T39: a match arm, nothing to draw; T44: `Whose`),
+the town lane (T41: `trader`'s test shared; T44: the reference it agreed to, E09 decision 67).
+
+### 71. The exit criteria
+
+**Increment 4's:**
+
+1. Every row of decision 27 is copied as §55 to §64 decide, or closed with its ledger row or its
+   reason: `AI-STUB-5`, `-24`, `-25` and `-39` gone, no stub of E12 left.
+2. Each copied rule is keyed on the server's mark of the seat and tested four ways (a computer's
+   seat and a human's, `faithful` and `strict-fixed`); no human's command, listing or price moves:
+   the goldens without a computer's turn keep every hash but the header's.
+3. `h3 ai sweep` over the 160 maps, as §54 and §60 measured: no stretch cut by the fog, no guard
+   fought at a flight's stop, no Door paid for, no patrolling hero's destination outside its patrol,
+   no problem in the sweep's report.
+4. No view tells more than §69, tested per viewer; no view, event or command names an object by index.
+5. The tuning inside its aim, or closed with its numbers.
+6. The gates of E12's criterion 7.
+
+**E12's own** (the epic's list), checked by T45: 1 the census of `original_data`; 2 and 3 as
+increments 2 and 3 closed them, their tests still in place; 4 `docs/stubs.toml`; 5 the queue's inbox
+empty of T1's notes and under 15 KB; 6 survey §5's notes, each with its commit or its numbers; 7 the
+gates of the four increments.
+
+### 72. Risks and the checkpoint's answers
+
+- **The checkpoint's answers** (ADV-Q76, the user, 2026-12-21; two rounds of four;
+  `QUESTIONS-ANSWERED.md`): the fog copied with its own flag (decision 82, §55); `FlyTo` built (83,
+  §56); the free Door under AI-QUIRK-1, the stranded flyer not copied (84, §57, §58); an ally's
+  hero exchanged with, its own flag (85, §62); the patrol copied without a flag, A-78 preserved
+  (86, §61); the Black Market's price and the loose side under AI-QUIRK-1 (87, §63, §64); the
+  exchange's index removed (88, §66, against the recommendation: T44 added, the audit T45); the
+  cut, the drafts and `cross-lane` as written (89). Told, not asked (90): the boat from afar and the
+  explorer's points closed (§59, §65), a split into an ally's slot stays a gift, a Trading Post's
+  trader the human's (§64, §66).
+- **`faithful` moves for every computer's game:** the core's hash once (T37), the policy's version at
+  each task. The ai lane's traces of the original (E31 T5d) are compared again after T38 to T41.
+- **An agent on a computer-only colour** plays under the computer's rules in `faithful` (the free
+  Door, an ally's army, no tight formation), as it already has the computer's market. A training
+  setup that wants a human's rules sets the seat's flag, which the setup gives.
+- **Other lanes** may take a quirk position, the protocol's or a format's number first: `master`
+  merged before each task, the numbers the next free.

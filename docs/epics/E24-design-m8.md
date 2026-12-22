@@ -1212,7 +1212,7 @@ the five kept messages):
 | Mage Guild (`mage_guild_open` 0x5CE5E6) | no spell book offered, the guild's window; `town_heroes_learn_spells` after it untested (nothing new to learn without a bought book) |
 | Blacksmith (`blacksmith_dialog_create` 0x5D18DB, `town_blacksmith_buy` 0x5D1E04) | Buy disabled, no purchase |
 | Shipyard (`shipyard_dialog_create` 0x5D2433) | Build disabled |
-| Tavern (`tavern_dialog` 0x5D7F7F, 0x5D824A; `tavern_dialog_hint` 0x5D79D2) | no rumour; Recruit disabled; its hint the selected offer's name and class (no refusal texts) |
+| Tavern (`tavern_dialog` 0x5D7F7F, 0x5D824A; `tavern_dialog_hint` 0x5D79D2) | no rumour; Recruit disabled; its hint not written (E24 M7 T6e2, read again: the status line the shared message buffer's last text, not the offer's name and class; ours an empty line, MCL-Q313 answered (c)) |
 | Hire (`recruit_dialog_show` 0x550294, `recruit_dialog_select` 0x550605) | Recruit and Max disabled at the opening, Recruit, Max and the bar at each selection (both in a network game) |
 | Castle Gate's list (`town_gate_dialog_proc` 0x5C28F3) | a row selected, OK never enabled |
 | Artifact Merchants 17, Freelancer's Guild 21, University 21 (Conflux), Skeleton Transformer 22 (Necropolis) | **no test of the turn** in their opening or set-up; the trades take `current_player_record` (the other player's on that turn); their buttons not read (MCL-Q103) |
@@ -3149,6 +3149,7 @@ request.
   gives it a refusal of its own; a text's bytes 0x80 to 0x9F (Windows-1252's own) match any
   character, the rest exactly; the selected map's heroes (`SetupHeroes`) are not compared, since
   the engine judges the picks (a lie there shows the guests a wrong offer, never a game).
+  (Since T7b2b the wire's refusal is `OtherMap`: §8.44.)
 - **The setup** (`Choices::seat`, the steps of `h3-client`'s `begin.rs`): a held colour human,
   every other the computer's (a held colour the map gives no human is refused); the town
   (TWN-SET-001), a human's hero (TWN-SET-006), the bonus (GAM-BON-001) and the handicap
@@ -3166,7 +3167,7 @@ request.
   maps all begin with every human colour held (run by hand with the original data; the client's
   crate is not the server's to depend on, so no test keeps the two readings together: a change
   to either `maps::entry` or `begin::read` must change the other).
-- **Left to T7b2b:** the host's `SetupBegin` and its conditions (GENRLTXT 530, 531, 83; which
+- **Left to T7b2b** (built: §8.44): the host's `SetupBegin` and its conditions (GENRLTXT 530, 531, 83; which
   text for which is §8.40's); the upload from a connection bound to a setup (`net.rs`'s open
   upload creates a game of its own today); the setup's state held still, or taken again, while
   the file comes; the lobby's entry turned from a setup into a whole game under the same id
@@ -3174,3 +3175,44 @@ request.
   `Bound`, each coloured slot seated (`GameJoined`, its token, `GameSnapshot`), a slot with no
   colour told and closed (525); the guests' waits (§8.41); the slots' names, which the game does
   not keep; the refusal for `OtherMap`.
+
+### 8.44 Begin on the wire (M8 T7b2b, 2026-12-21)
+
+§8.43's game put on the wire (**protocol v151**; kept whole; `cross-lane` server with the consent
+given for T7b, the server lane reviewing the pull request). Names and bounds are *provisional*.
+
+- **The request:** `SetupBegin { seq, size }`, the host's, with its selected map's file's size.
+  Refused before anything moves, in the original's order (`scenario_begin_tail` 0x58BFC0, read
+  again for which text is which): `NotSetupHost`; `SetupBeginning` (it begins already);
+  `NoSelection` (GENRLTXT 530: no map); `NoColour` (531: the host's own slot holds none);
+  `TooFewPlayers` (83: fewer than two slots with a colour); and an upload's own (`UploadOpen`,
+  `MapUnreadable` for no byte, `MapTooLarge`, `TooManyUploads`); `NoSuchGame` outside a setup.
+- **The setup holds still** from there to the file's end: `SetupState { Beginning, beginning: true }`
+  to every slot (the guests' wait, GENRLTXT 534, the original's 1045), the lobby lists it closed
+  (`SetupInfo::full`; the original's session closed to newcomers, 0x58C22A), a join and every
+  setup request `SetupBeginning`. A chat line and a leaving go on.
+- **The upload** is the host's connection's, as `UploadMap`'s: `UploadReady`, then `MapPiece`s,
+  the same places, pace and time (`crate::upload::Purpose`). The connection's task asks the
+  setup's thread first (`ToGame::Begin`, answered over a one-shot channel) and passes it the whole
+  file, or the word that it ended without one (`ToGame::File`).
+- **The setup's thread judges the file:** the conditions again (a slot may have left: `NoColour`,
+  `TooFewPlayers`), then `registry::begin_host_map` with the state's `Choices`. Refused, the host
+  hears why (`OtherMap` for another file than the summary's; a host's map's refusals) and every
+  slot `Changed` with `beginning` false: the setup goes on as it was. So it does after a piece's
+  refusal and `UploadExpired`. The host's leaving ends its Begin (`HostLeft`), and its upload.
+- **The setup becomes the whole game** on its own thread, inbox and id: `registry::begin_setup`
+  draws the game's secrets and turns the lobby's entry (`Lobby::begin_setup`: the opener's origin
+  counts it still, no spectators), `whole::Prepared::run` takes the setup's `Bound`
+  (each connection's queue, message count and account) and seats every coloured slot in one step,
+  **the host's first** (the first seat taken is the whole game's host's), so the game starts with
+  its first journal entries: each hears `GameJoined` with its token, then `GameSnapshot`. No
+  client joins again. A slot without a colour hears `Goodbye { NoColour }` (GENRLTXT 525).
+- **For the clients (T7b3 to T7e):** `UploadReady` comes before the host's own `Beginning` state;
+  the wait closes at `GameJoined`, at a state with `beginning` false, or at the goodbye. The game
+  keeps no slot's name: a client keeps those of its last `SetupState` (its chat's names).
+- **Known:** a slot whose connection drops between the file's end and its `GameJoined` never gets
+  its token, as at any join (an account comes back by its login; another's seat is handed over after
+  the grace). While the file is judged (under a second on the fixtures) the setup's other messages
+  wait in its inbox.
+- **Left:** the random map's choices and its wait (1082, GENRLTXT 731) with E14's generator in the
+  shell; the headless client, T7b3.

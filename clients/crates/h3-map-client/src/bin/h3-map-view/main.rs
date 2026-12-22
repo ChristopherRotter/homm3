@@ -174,6 +174,9 @@ commands:
           terrain:<handle>) else the engine's. The engine's offers and rumour first; each shot
           alone on a black screen in <dir>/ours-<ms>.png, the original's profile, its boxes,
           status line (held and shown), clip frame and selection printed; an answer printed.
+  tavern <situation.toml> --offers [--install <dir>] [--map <dir>] [--packs <dir>]
+          prints the engine's offers and rumour of the situation's map begun (E24 M7 T6e2), no
+          step and no dialog: a town sequence's `tavern` writes them into the original's game.
   hero <situation.toml> --out <png> [--hero <k>] [--input <input>]... [--shown <group>,<frame>]
        [--pointer <x>,<y>] [--install <dir>] [--map <dir>] [--packs <dir>]
           draws the map's hero screen (E24 M6 T3b1) of Red's hero <k> (default 0) of the

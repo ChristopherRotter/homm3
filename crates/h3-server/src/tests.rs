@@ -36,6 +36,7 @@ mod proxy;
 mod record;
 mod seats;
 mod setup;
+mod setup_begin;
 mod upload;
 mod watch;
 mod whole;

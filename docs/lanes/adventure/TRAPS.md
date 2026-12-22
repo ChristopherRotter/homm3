@@ -146,7 +146,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   template" }`), so a kind is added only where the table holds it; every teleporter's visited
   tiles keep their surface (A-42 refuses the build), none takes a blocker; `outcome` leaves out
   the move of a hero whose jump's exit the viewer does not see (a draw or a pair the test changed),
-  and the viewer's own visit ends the comparison when the two games tell it other events.
+  and the viewer's own visit ends the comparison when the two games tell it other events; such a
+  hero stands on other tiles in the two games from then on, so the comparison ends where the viewer
+  comes upon it (E12 T36b, `strayed`), which may also cut its flight short in one game alone.
 
 - A command's exact events (2026-11-11, SRV-Q26 (b)): `h3_game::apply` tells a recording sink
   `MovementChanged` last, for every hero whose points or day's maximum the command changed (a move,

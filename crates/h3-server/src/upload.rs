@@ -16,6 +16,9 @@
 //!   (`BadPiece`); the whole file is then accepted off the task (`registry::accept_host_map`: the
 //!   parse, the import, the game's start), and its game created as `CreateMapGame` creates an
 //!   offer's (`registry::create_host_map`).
+//! - **Or a game in setup's Begin** (E24 M8 T7b2b; [`Purpose::Begin`]): the same pieces, places,
+//!   pace and time, opened by `SetupBegin` once the setup takes it; the whole file goes to the
+//!   setup's thread, which judges it, and so does the word that the upload ended without it.
 //!
 //! *Provisional* (E24 M8 T2c2a): the pacing, the defaults.
 
@@ -29,9 +32,18 @@ use tokio::time::Instant;
 use crate::net::UploadPlace;
 use crate::whole::host::Refused;
 
-/// A connection's open upload.
+/// What an upload's file is for.
 #[derive(Debug)]
-pub(crate) struct Upload {
+pub(crate) enum Purpose {
+    /// A new game (`UploadMap`).
+    Create(Creation),
+    /// The bound game in setup's Begin (`SetupBegin`; E24 M8 T7b2b).
+    Begin,
+}
+
+/// The game an `UploadMap` creates.
+#[derive(Debug)]
+pub(crate) struct Creation {
     /// The opening's sequence number, which the game's `GameCreated` echoes.
     pub seq: u32,
     /// The rules for hosts' maps it is played under: their id.
@@ -42,6 +54,13 @@ pub(crate) struct Upload {
     pub computers: Vec<u8>,
     /// Whether its game takes spectators.
     pub watchable: bool,
+}
+
+/// A connection's open upload.
+#[derive(Debug)]
+pub(crate) struct Upload {
+    /// What its file is for.
+    pub purpose: Purpose,
     /// When it ends unless whole.
     pub due: Instant,
     /// Its place among the server's and its address's uploads.
@@ -55,20 +74,15 @@ pub(crate) struct Upload {
 }
 
 impl Upload {
-    /// An upload of a file of `size` bytes, as `UploadMap` opened it (`seq`, `rules`, `player`
-    /// and `computers`, `watchable`), due at `due`, holding `place`.
-    pub(crate) fn new(
-        (seq, rules, (player, computers), watchable): (u32, String, (u8, Vec<u8>), bool),
+    /// An upload of a file of `size` bytes for `purpose`, due at `due`, holding `place`.
+    pub(crate) const fn new(
+        purpose: Purpose,
         size: usize,
         due: Instant,
         place: UploadPlace,
     ) -> Self {
         Self {
-            seq,
-            rules,
-            player,
-            computers,
-            watchable,
+            purpose,
             due,
             place,
             size,
@@ -96,10 +110,20 @@ impl Upload {
         self.bytes.len() == self.size
     }
 
-    /// The file's bytes.
-    pub(crate) fn into_bytes(self) -> (Vec<u8>, UploadPlace) {
-        (self.bytes, self.place)
+    /// What the file is for, and the file.
+    pub(crate) fn into_file(self) -> (Purpose, File) {
+        let (bytes, place) = (self.bytes, self.place);
+        (self.purpose, File { bytes, place })
     }
+}
+
+/// An upload's whole file, which holds its place until it is judged.
+#[derive(Debug)]
+pub(crate) struct File {
+    /// Its bytes.
+    pub bytes: Vec<u8>,
+    /// Its place among the server's and its address's uploads.
+    pub place: UploadPlace,
 }
 
 /// The piece `frame` holds, if it is a `MapPiece` within `max_frame` bytes: its number and text.
@@ -128,7 +152,7 @@ impl Refused {
             Self::Unreadable(_) => Refusal::MapUnreadable,
             Self::Unimportable(_) => Refusal::MapUnimportable,
             Self::CannotStart(_) => Refusal::MapCannotStart,
-            Self::OtherMap => Refusal::BadChoice,
+            Self::OtherMap => Refusal::OtherMap,
         }
     }
 }
@@ -161,7 +185,7 @@ mod tests {
             (Refused::Unreadable(why()), Refusal::MapUnreadable),
             (Refused::Unimportable(why()), Refusal::MapUnimportable),
             (Refused::CannotStart(why()), Refusal::MapCannotStart),
-            (Refused::OtherMap, Refusal::BadChoice),
+            (Refused::OtherMap, Refusal::OtherMap),
         ] {
             assert_eq!(refused.refusal(), refusal);
         }
