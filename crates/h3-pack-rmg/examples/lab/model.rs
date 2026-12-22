@@ -355,7 +355,7 @@ impl Cutter {
     }
 
     /// Site `i`'s cell.
-    fn cell(&mut self, i: usize, problem: &Problem, islands: bool) -> Cell {
+    fn cell(&mut self, i: usize, problem: &Problem, level: usize) -> Cell {
         let (p, side) = (self.sites[i], problem.side);
         self.pairs += self.sites.len() as u64 + CELL_PAIRS;
         self.polygon.clear();
@@ -440,11 +440,13 @@ impl Cutter {
             cell.corners = self.polygon.iter().map(|(v, _)| *v).collect();
         }
         let area = cell.area.max(1e-9);
-        cell.land = if islands {
-            let [part, border, less] = ISLAND;
-            (part * cell.area + border * cell.perimeter - less).clamp(0.0, cell.area)
-        } else {
-            cell.area + GROWTH * coast
+        cell.land = match problem.water {
+            Water::Normal if level == 0 => cell.area + GROWTH * coast,
+            Water::Islands if level == 0 => {
+                let [part, border, less] = ISLAND;
+                (part * cell.area + border * cell.perimeter - less).clamp(0.0, cell.area)
+            }
+            _ => cell.area,
         };
         let inertia = moment - (cx * cx + cy * cy) / area;
         cell.spread = (1.0 - area * area / (std::f64::consts::TAU * inertia.max(1e-9))).max(0.0);
@@ -465,9 +467,8 @@ impl Cutter {
                 continue;
             }
             self.gather(problem, layout, level);
-            let islands = level == 0 && problem.water == Water::Islands;
             for i in 0..self.ids.len() {
-                cells[self.ids[i]] = self.cell(i, problem, islands);
+                cells[self.ids[i]] = self.cell(i, problem, level);
             }
         }
     }
@@ -525,9 +526,10 @@ pub fn expected(problem: &Problem, layout: &Layout, cells: &[Cell]) -> Expected 
         }
     }
     let links = problem.links.len().max(1) as f64;
-    let (mut land, mut demand) = ([0.0; 2], [0.0; 2]);
+    let (mut land, mut area, mut demand) = ([0.0; 2], [0.0; 2], [0.0; 2]);
     for (k, cell) in cells.iter().enumerate() {
-        land[layout.level[k]] += cell.area;
+        land[layout.level[k]] += cell.land;
+        area[layout.level[k]] += cell.area;
         demand[layout.level[k]] += problem.share[k];
     }
     let n = cells.len() as f64;
@@ -538,7 +540,7 @@ pub fn expected(problem: &Problem, layout: &Layout, cells: &[Cell]) -> Expected 
     };
     for (k, cell) in cells.iter().enumerate() {
         let level = layout.level[k];
-        let target = land[level] * problem.share[k] / demand[level];
+        let target = area[level] * problem.share[k] / demand[level];
         let error = 1.0 - cell.area.min(target) / cell.area.max(target).max(1e-9);
         out.size += error / n;
         out.worst = out.worst.max(error);
@@ -547,11 +549,7 @@ pub fn expected(problem: &Problem, layout: &Layout, cells: &[Cell]) -> Expected 
     }
     let level = problem.side * problem.side;
     if let Some(target) = problem.sea {
-        let dry: f64 = (cells.iter().zip(&layout.level))
-            .filter(|(_, l)| **l == 0)
-            .map(|(c, _)| c.land)
-            .sum();
-        out.water = (1.0 - dry / level).max(0.0);
+        out.water = (1.0 - land[0] / level).max(0.0);
         out.sea = 1.0 - out.water.min(target) / out.water.max(target);
     }
     if problem.levels > 1 {
@@ -564,7 +562,7 @@ pub fn expected(problem: &Problem, layout: &Layout, cells: &[Cell]) -> Expected 
         });
         out.levels = 1.0 - per[0].min(per[1]) / per[0].max(per[1]).max(1e-9);
         // On level 0 step 2's points are water zones; the underground's are no zone.
-        out.no_zone = (1.0 - land[1] / level) / 2.0;
+        out.no_zone = (1.0 - area[1] / level) / 2.0;
     }
     out
 }
