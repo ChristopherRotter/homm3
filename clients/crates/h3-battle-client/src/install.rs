@@ -320,8 +320,9 @@ fn usual_under(home: &Path) -> Vec<PathBuf> {
 }
 
 /// Where the original's installers wrote the folder: GOG's number of the game (*provisional*:
-/// from GOG's shop, not yet seen on a machine), and the original's own key, its settings' (`AppPath`, which
-/// `settings_first_run` 0x50B4D0 writes and `clients/capture/setup.sh` sets under Wine).
+/// from GOG's shop, not yet seen on a machine), and the original's own key, its settings'
+/// (`AppPath`, which `settings_first_run` 0x50B4D0 writes and `clients/capture/setup.sh` sets
+/// under Wine).
 #[cfg_attr(not(windows), allow(dead_code))]
 const REGISTRY: [(&str, &str); 2] = [
     (r"HKLM\SOFTWARE\GOG.com\Games\1207658787", "path"),
