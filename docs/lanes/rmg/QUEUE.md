@@ -4,25 +4,21 @@ Pre-refined tasks of the rmg lane, in order, then the inbox of discovered work. 
 
 ## Tasks
 
-E30 (the custom map generator), **increment 2** (the objective layout; refined 2026-12-21, RMG-Q5):
-each task's scope is in `docs/epics/E30-custom-map-generator.md`, "Increment 2", in this order; the ADR
-is `docs/adr/0032-objective-map-generator.md`. A checkpoint with the user at its end
-(decision 8).
+E30 (the custom map generator): **increment 2** is built (T2a to T2e; `docs/epics/E30-log.md`), its checkpoint
+open (RMG-Q6). After the answers, with their options as the scope:
 
-- **E30 T2a — The sea.** Acceptance: RMG-AIM-012 in the catalog with its test, 100 % coverage; the
-  baseline's rows; the lab's tables with the sea in the cost, for two players and a sample of the rest,
-  in the epic's log; the default build's maps unchanged. Read the log's `## T1c` and `## T1d` first.
-  Depends on: none open. Status: `ready`.
-- **E30 T2b — The settings and the tries.** Acceptance: the `shared/e30-objective-generator` pull request
-  merged first (the user allowed that branch and its pull request, RMG-Q5); an objective map from a
-  preset, by hand-set values and with a named template, its report and provenance; the oracle's digests
-  unchanged. Depends on: T2a. Status: `ready`.
-- **E30 T2c — The integer model.** Acceptance: within a stated distance of the lab's float model over the
-  census's layouts, and its word on connections checked against maps. Depends on: T2b. Status: `ready`.
-- **E30 T2d — The search.** Acceptance: `RMG-STUB-5` gone; the port's scores beside the lab's in the
-  log. Depends on: T2c. Status: `ready`.
-- **E30 T2e — The budget, the census, the checkpoint.** Acceptance: increment 2's exit (a) to (e).
-  Depends on: T2d. Status: `ready` (its checkpoint waits for the user).
+- **E30 T3a — The borders' repair.** Port from `e30/borders` (`docs/epics/E30-log-borders.md` there, "For the
+  port"): the zones' sizes with the sea's target, the islands' coasts, the rivers' rule, the gates' ground. In the
+  lab 6.1 → 3.8 % on the engine's search. Acceptance: the census under increment 2's on every objective it
+  aims at, the original's digests unchanged, the budget. Depends on: RMG-Q6 (it changes step 2 for objective
+  maps). Status: `blocked` (the user).
+- **E30 T3b — The search's next step.** Port from `e30/optimisers` (`docs/epics/E30-log-optimisers.md` there,
+  "For the port"): the starts by `embed`, two levels drawn one at a time, the soft misses. In the lab 3.8 →
+  3.3 % on top of T3a, nearly all of it on two levels. Depends on: T3a, RMG-Q6. Status: `blocked` (the user).
+- **E30 T3c — The sea's rule** as answered (`docs/epics/E30-log.md`, T2a's "Open"). Depends on: RMG-Q6. Status:
+  `blocked` (the user).
+- **E30 increment 4** (the measures): `e30/look` and `e30/balance` hold both, their questions in their records;
+  `e30/balance` needs `arch.toml` in a `shared/` pull request. Status: `blocked` (the user).
 
 ## Inbox
 
