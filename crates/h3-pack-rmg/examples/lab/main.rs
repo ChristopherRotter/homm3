@@ -4,14 +4,15 @@
 //!
 //! ```text
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- \
-//!     [--seeds 1] [--players 2] [--every 1] [--variants original,input,hybrid,warm,port] [--work 1.0] \
-//!     [--tries 1] [--tune border=6,hot=0.03] [--templates] [--whole]
-//!     [--mixed] [--wet]
+//!     [--seeds 1] [--players 2] [--every 1] [--from 0] \
+//!     [--variants original,input,hybrid,warm,port] [--work 1.0] [--tries 1] \
+//!     [--tune border=6,hot=0.03] [--templates] [--whole] [--mixed] [--wet]
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --svg DIR --case 100 ...
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --integer [--every 1] [--work 1.0]
 //! ```
 //!
-//! The cases are the baseline's (the example `layouts`); `--every` takes each so-many-th. `--work`
+//! The cases are the baseline's (the example `layouts`); `--every` takes each so-many-th,
+//! starting at the case `--from` (`--seeds 2 --every 2 --from 1`: second seeds alone). `--work`
 //! scales the variants' work (1.0: about the original's own time per map size, decision 6's
 //! budget). `--tries` splits that work into so many layouts and keeps the one whose map, measured at
 //! step 6's end, costs least. `--templates` adds the table by template, `--whole` the kept layouts' whole
@@ -298,6 +299,9 @@ fn run(
     Ok(Outcome { ms, whole, ..best })
 }
 
+/// The share of water under which a map counts as one without a sea.
+const DRY: f64 = 0.01;
+
 /// A map's sea: level 0's share of water, its target, the model's estimate, and the factor of the
 /// zones' sizes that made it.
 #[derive(Clone, Copy)]
@@ -382,26 +386,34 @@ impl Tally {
         out
     }
 
-    /// Level 0's water in per cent, its distance to the target, the model's estimate against it, and
-    /// the factor of the zones' sizes.
+    /// Level 0's water in per cent, its distance to the target, the model's estimate against it, the
+    /// maps next to dry, and the factor of the zones' sizes on the others: it does nothing for a sea
+    /// that no factor makes.
     fn sea_row(&self) -> String {
-        let n = self.sea.len();
-        let mean = |of: &dyn Fn(&Sea) -> f64| self.sea.iter().map(of).sum::<f64>() / n as f64;
-        let quarters = |of: &dyn Fn(&Sea) -> f64| {
-            let mut all: Vec<f64> = self.sea.iter().map(of).collect();
+        let mean = |of: &[f64]| of.iter().sum::<f64>() / of.len().max(1) as f64;
+        let quarters = |of: &[f64]| {
+            let mut all = of.to_vec();
             all.sort_by(f64::total_cmp);
-            [0, 1, 2, 3, 4].map(|k| all.get((k * n / 4).min(n - 1)).copied().unwrap_or(0.0))
+            [0, 1, 2, 3, 4].map(|k| {
+                let at = (k * all.len() / 4).min(all.len().saturating_sub(1));
+                all.get(at).copied().unwrap_or(0.0)
+            })
         };
-        let mut shares = vec![mean(&|s| s.share)];
-        shares.extend(quarters(&|s| s.share));
-        shares.push(mean(&|s| (s.share - s.target).abs()));
-        shares.push(mean(&|s| s.model - s.share));
-        shares.push(mean(&|s| (s.model - s.share).abs()));
-        let mut factors = vec![mean(&|s| s.factor)];
-        factors.extend(&quarters(&|s| s.factor)[1..4]);
-        let shares = shares.iter().map(|v| format!("{:.1}", 100.0 * v));
-        let factors = factors.iter().map(|v| format!("{v:.2}"));
-        shares.chain(factors).collect::<Vec<_>>().join(" | ")
+        let each = |of: &dyn Fn(&Sea) -> f64| self.sea.iter().map(of).collect::<Vec<f64>>();
+        let share = each(&|s| s.share);
+        let mut shares = vec![mean(&share)];
+        shares.extend(quarters(&share));
+        shares.push(mean(&each(&|s| (s.share - s.target).abs())));
+        shares.push(mean(&each(&|s| s.model - s.share)));
+        shares.push(mean(&each(&|s| (s.model - s.share).abs())));
+        let wet = self.sea.iter().filter(|s| s.share >= DRY);
+        let factor: Vec<f64> = wet.map(|s| s.factor).collect();
+        let mut factors = vec![mean(&factor)];
+        factors.extend(&quarters(&factor)[1..4]);
+        let shares: Vec<_> = shares.iter().map(|v| format!("{:.1}", 100.0 * v)).collect();
+        let factors: Vec<_> = factors.iter().map(|v| format!("{v:.2}")).collect();
+        let dry = self.sea.len() - factor.len();
+        format!("{} | {dry} | {}", shares.join(" | "), factors.join(" | "))
     }
 
     /// The zone of the least target, and the whole maps' content.
@@ -414,9 +426,9 @@ impl Tally {
 
 fn sea_header(first: &str) {
     println!(
-        "\n| {first} | variant | sea: mean % | least | quarter | median | three quarters | greatest | off the target | the model: over by | off by | factor: mean | quarter | median | three quarters |"
+        "\n| {first} | variant | sea: mean % | least | quarter | median | three quarters | greatest | off the target | the model: over by | off by | maps under 1 % | the others' factor: mean | quarter | median | three quarters |"
     );
-    println!("|---|---|{}", "---:|".repeat(13));
+    println!("|---|---|{}", "---:|".repeat(14));
 }
 
 fn header(first: &str) {
@@ -432,6 +444,7 @@ struct Args {
     seeds: u64,
     players: Option<u8>,
     every: usize,
+    from: usize,
     variants: Vec<(&'static str, Variant)>,
     plan: Plan,
     templates: bool,
@@ -447,6 +460,7 @@ fn args() -> Option<Args> {
         seeds: 1,
         players: None,
         every: 1,
+        from: 0,
         variants: VARIANTS.to_vec(),
         plan: Plan {
             work: 1.0,
@@ -489,6 +503,7 @@ fn args() -> Option<Args> {
             "--seeds" => out.seeds = value.parse().ok()?,
             "--players" => out.players = Some(value.parse().ok().filter(|p| (2..=8).contains(p))?),
             "--every" => out.every = value.parse().ok().filter(|&n| n > 0)?,
+            "--from" => out.from = value.parse().ok()?,
             "--work" => out.plan.work = value.parse().ok()?,
             "--tries" => out.plan.tries = value.parse().ok().filter(|&n| n > 0)?,
             "--variants" => {
@@ -560,6 +575,7 @@ fn main() -> ExitCode {
     };
     let taken: Vec<(usize, Case)> = (cases.into_iter().enumerate())
         .filter(|(_, case)| (!args.mixed || mixed(case)) && (!args.wet || case.sea().is_some()))
+        .skip(args.from)
         .step_by(args.every)
         .collect();
     if args.integer {
