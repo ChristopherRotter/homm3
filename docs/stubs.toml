@@ -356,13 +356,6 @@ epic   = "E16"
 # reason = "A beaten hero's artifacts that complete a combination of the winner's ask nothing (E24 M6 T6h, design-m6 section 6.48): the original gives each of them (`battle_capture_artifacts` 0x46A070, from `battle_end` 0x477782) through `hero_give_artifact` 0x4E3070 with its question's flag, so in SoD the viewing winner is asked the assembly over the battle's screen, before its result window (GENRLTXT 733, once per player and combination); play's battle is the battle client's element (`h3-battle-client`, the client lane's), whose result comes from the engine's record alone. The hero keeps the parts and the player's memory is not set, so a later gain asks and the hero screen's right press assembles them. Not recorded. Lifted when the hosted battle takes the question from its host (the combination's number, asked before the result window, its answer given back) and play sends the engine's `Assemble` at its yes, as `crate::gain_play` does"
 # epic   = "E24"
 
-# MCL-STUB-126, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-126` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-126"
-# where  = "clients/crates/h3-map-view/src/recruit.rs::Open::right_press"
-# reason = "A right press over the creature dialog run modally by the recruit dialog, the Hill Fort's window or the Altar of Sacrifice's shows nothing (E24 M6 T6h, design-m6 section 6.49; MCL-STUB-101's other hosts): the original's dialog is one procedure (`creature_dialog_proc` 0x5F4850), so each holds the description of the item under the mouse over it, as the army dialog, the hero screen and the meeting do since T6h and the town screen's bars since E24 M7's read-in of it (design-m7 section 7.87) (`h3_map_view::creature::Open::describe`, `hold`, `right_release`, the box laid out by `h3-map-client`'s `creature::popup`). Lifted when these pass the press on and lay the description out (`recruit::Open::right_press`, `hill_fort::Open::right_press`, `altar::Open::right_press`)"
-# epic   = "E24"
-
 # MCL-STUB-115, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-115` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-115"

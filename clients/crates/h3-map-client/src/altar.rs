@@ -166,6 +166,23 @@ impl Laying<'_> {
         }
     }
 
+    /// The description `described` a right press holds over a creature type's dialog
+    /// (`crate::creature::popup`), its fonts decoded into `batch`.
+    ///
+    /// # Errors
+    /// A font in no archive, or one that does not decode.
+    pub fn popup(
+        &self,
+        batch: &mut Batch,
+        described: (String, Option<message::Picture>),
+    ) -> Result<MessageBox, String> {
+        let layout = &self.layout.message;
+        for name in [&layout.font, &layout.caption_font] {
+            crate::hero::load(batch, self.archives, name)?;
+        }
+        crate::creature::popup(batch, layout, described, (self.player, self.bugs))
+    }
+
     /// The level-up `level` over the window, its hero's facts in `observation` (its name, class and
     /// portrait as play's map gives them).
     pub fn level(&self, observation: &GameObservation, level: &Level) -> Option<LevelBox> {
@@ -573,6 +590,11 @@ impl Run<'_> {
                 self.lines.push(format!("opened {opening:?}"));
                 let child = (self.laying).child(&opening, &self.begun.rules, &mut self.batch);
                 open.give(child);
+            }
+            Answer::Described(text, picture) => {
+                self.lines.push("described".into());
+                let popup = self.laying.popup(&mut self.batch, (text, picture))?;
+                open.describe(popup);
             }
             Answer::Sacrifice(command) => match self.apply(command) {
                 Ok(events) => {

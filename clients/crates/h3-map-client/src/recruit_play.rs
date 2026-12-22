@@ -347,6 +347,15 @@ impl<'a> Recruit<'a> {
                     return Ok(());
                 }
                 Answer::Open(opening) => self.give(&*s, opening, now)?,
+                Answer::Described(text, picture) => {
+                    let message = &self.fixed.layout.message;
+                    let profile = (self.fixed.player, self.fixed.bugs);
+                    let popup =
+                        crate::creature::popup(&self.batch, message, (text, picture), profile)?;
+                    let answer = self.open.describe(popup);
+                    self.decode_shown()?;
+                    answer
+                }
                 Answer::Command(command) => {
                     let GameCommand::Answer { answer: wire } = command else {
                         return Err(format!("not an answer: {command:?}"));
@@ -465,12 +474,15 @@ impl<'a> Recruit<'a> {
     }
 
     /// Each card's creature stepped, or the creature of the creature dialog run modally over it
-    /// (none while another window shows over the dialog: its loop runs no procedure of the
-    /// dialog's); whether it was.
+    /// (none while another window shows over the dialog, or a description over that one: their
+    /// loops run no procedure of the dialog's); whether it was.
     fn step(&mut self) -> bool {
         if let (Some(Child::Creature(modal)), Some(steps)) =
             (self.open.child_mut(), self.creature.as_mut())
         {
+            if modal.describes() {
+                return false;
+            }
             steps.step();
             creature_steps::show(modal, steps);
             self.changed = true;
@@ -502,10 +514,14 @@ impl<'a> Recruit<'a> {
 
     /// The host's millisecond its own clock steps the cards next (E24 M7 T8b, K2: the map's host
     /// wakes for it): its frame deadline, none over the town screen (the screen's deadline is),
-    /// while a window but the modal creature dialog shows over it (its loop runs no procedure of
-    /// the dialog's) or once closed.
+    /// while a window but the modal creature dialog shows over it, or a description over that one
+    /// (their loops run no procedure of the dialog's), or once closed.
     pub(crate) fn due(&self) -> Option<u64> {
-        let steps = matches!(self.open.child(), None | Some(Child::Creature(_)));
+        let steps = match self.open.child() {
+            None => true,
+            Some(Child::Creature(modal)) => !modal.describes(),
+            Some(_) => false,
+        };
         self.deadline.filter(|_| steps && self.closed.is_none())
     }
 
@@ -577,9 +593,13 @@ impl<'a> Recruit<'a> {
         matches!(self.open.child(), Some(Child::Box(_)))
     }
 
-    /// Whether the cursor hides (a creature dialog held over it).
+    /// Whether the cursor hides (a creature dialog held over it, or a description over the one
+    /// that runs).
     pub(crate) fn hides_cursor(&self) -> bool {
-        matches!(self.open.child(), Some(Child::Held(_)))
+        match self.open.child() {
+            Some(Child::Creature(modal)) => modal.describes(),
+            child => matches!(child, Some(Child::Held(_))),
+        }
     }
 
     /// Whether a purchase was taken (E24 M7 T5d2: the town screen's facts after it).

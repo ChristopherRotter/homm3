@@ -4242,9 +4242,30 @@ button's release, a left press or a left release, each taken.
   `meeting.window.txt` (each now opens a stack's creature dialog, holds the right button on its
   morale or luck and closes it by Enter): every frame read back exact, no cursor under the
   description.
-- **Left:** the recruit dialog's, the Hill Fort's and the Altar's creature dialogs route no right press
-  (`MCL-STUB-126`): the model is there, each host's part missing (the town bars' since M7's
-  design-m7 §7.87).
+- **The recruit dialog's, the Hill Fort's and the Altar's** (M6 T9, `MCL-STUB-126` lifted): the creature
+  type's dialog each runs modally (`creature_type_dialog_create` 0x5F4210) has the same procedure, so the
+  same right press; it shows no morale and no luck, so every description there is a text alone.
+  - **One path.** The popup's rules are the dialog's own now: `h3_ui::stats::Modal`'s inputs give a held
+    description what `popup_run_held` 0x602A40 lets through (`hold`, `describes`, `right_release`, `boxes`;
+    its presses, moves and keys through `held_input`), and `creature::Open`, a stack's dialog, keeps no
+    second copy. So a window that runs either dialog passes its inputs on as before and adds the right press
+    alone: `recruit::Open`, `hill_fort::Open` and `altar::Open` answer `Answer::Described`, their hosts
+    (play's and the viewers') lay it out by `crate::creature::popup` and give it back (`describe`).
+  - **The creature stands** while a description is held over its dialog, since the popup's loop runs no
+    procedure of the dialog's. In play it went on stepping under one over the army dialog, the hero screen
+    and the meeting too (since T8): `creature_steps::Clock` and the recruit dialog's own steps wait now, and
+    wake the host for nothing (`due`).
+  - **A key's close writes no status line** (found by the Altar's recording, then the Hill Fort's and the
+    University's): each window's procedure hovers at a mouse message alone, so a dialog or a box closed by
+    Enter or Escape leaves the line as it was before it, whatever item the mouse is over, until the mouse
+    moves. Ours wrote the item under the mouse at every close; the three models do so at the mouse's own
+    closes alone now (`hover_again`).
+  - **A town's hire** (M7's, `crate::town_play` over the same `recruit_play::Recruit`) has it with this, no
+    file of the town screen's changed but for one match arm of the recordings' host.
+  - **Recorded** (each twice, exact): `h3map.py recruit` and `hill-fort` `creature-described` and
+    `creature-described-released`, `altar` `creature-described` (held, released, closed by Enter): the right
+    button on the attack's line. The closes by Enter with the mouse elsewhere: `hill-fort` `creature-enter`,
+    `university` `refused-enter`. The harness reads the creature's frame under the description too.
 - **Sounds:** none (`message_box` 0x4F6570 and `popup_run_held` play none; no button).
 
 ## 6.50 M6's closure: the windows and the session (M6 T8, fixer F1, 2026-12-22)
@@ -4719,7 +4740,7 @@ With them the "turn's time's close" that this file's older sections list as left
   100 ms, under the default cursor with the frame its hover gives, and its status line names the item
   under the mouse (the Altar's was silent: `Open::moved` kept no memory for it). Held by the right button
   it stands. The town screen's bars step theirs by the same `show`. The descriptions a right press shows
-  over it are `MCL-STUB-126`'s still, which names the Altar now.
+  over it came at T9 (§6.49).
 - **`tick` and `passed`** (with E24 M8 T8b, design-m8 §8.51): a view's `tick` also answers true once the
   game ended, since the view then plays its own end; a window over it must close all the same, so
   `Viewed::passed` asks the reader (`Reader::passed`), never `tick`.
@@ -4886,6 +4907,10 @@ recordings, each given 1 000 inputs drawn by a seed (clicks, right presses, Shif
 Two presses the engine answers otherwise are the user's own answers: a **Black Market's purchase without room**
 leaves the window as it was (MCL-Q227 (a): the original takes the price and loses the artifact), a **war machine
 with 64 artifacts carried** is bought (MCL-Q203 (a)). Another pack's pair without a price trades nothing.
+
+**The descriptions over a creature type's dialog** (`MCL-STUB-126`, the coordinator's addition after the items):
+a right press over the dialog that runs over the hire dialog, the Hill Fort and the Altar; built, recorded and
+told in §6.49, where the army dialog's stands.
 
 **Tests:** `h3-map-view`'s `tests/army.rs`, `army_open.rs`, `meeting.rs` (the original's rules pinned in
 `Bugs::Original`, play's in `play_keeps_the_frames_and_the_status_line_…`), `altar.rs`, `creature.rs`,

@@ -1017,6 +1017,63 @@ fn a_card_s_creature_dialog_steps_its_creature_and_the_cards_go_on_after_it() {
 }
 
 #[test]
+fn a_description_is_held_over_every_window_s_creature_dialog() {
+    // E24 M6 T9 (`MCL-STUB-126`; `creature_dialog_proc` 0x5F4850, `popup_run_held` 0x602A40): over
+    // the creature dialog each window runs a right press holds the description of the item under
+    // the mouse: no cursor, the creature standing and waking nobody, the keys dropped, until the
+    // right button's release or a left press, which is taken; the dialog then as before.
+    let hero = Hosts {
+        name: "hero-described",
+        text: PAIR,
+        step: None,
+        opens: hero,
+    };
+    let runs: [(&Hosts, &[At]); 6] = [
+        (window("army"), &[ARMY_SLOTS[0]; 2]),
+        (&hero, &[HERO_SLOT; 2]),
+        (window("meeting"), &[MEETING_SLOTS[0]; 2]),
+        (window("recruit"), &[(386, 146)]),
+        (window("hill-fort"), &[(511, 218)]),
+        (window("altar"), &[(642, 440), (174, 144), (174, 144)]),
+    ];
+    for (hosts, clicks) in runs {
+        let name = hosts.name;
+        with_window(hosts, UNLIMITED, |window, plan| {
+            for (&at, now) in clicks.iter().zip(BEGAN + 100..) {
+                click(window, now, at);
+            }
+            pass(window, BEGAN + 110);
+            let due = window.due();
+            assert!(due.is_some(), "{name}: {:?}", window.report());
+            let at = popup(window).unwrap_or_else(|| panic!("{name}: no description"));
+            assert_eq!(window.due(), None, "{name}");
+            let still = pixels(window);
+            pass(window, BEGAN + 1_000);
+            key(window, BEGAN + 1_000, Key::Return);
+            assert!(!window.changed(), "{name}: the creature steps");
+            assert!(pixels(window) == still && window.hides_cursor(), "{name}");
+            right(window, false);
+            assert_eq!(
+                (window.hides_cursor(), window.due()),
+                (false, due),
+                "{name}"
+            );
+            assert!(pixels(window) != still, "{name}: the description stays");
+            pass(window, BEGAN + 1_000);
+            assert_eq!(window.due(), Some(BEGAN + 1_000), "{name}");
+            right(window, true);
+            assert!(window.hides_cursor(), "{name}");
+            click(window, BEGAN + 1_010, at);
+            assert!(!window.hides_cursor(), "{name}");
+            assert!(window.cursor_frame().is_some(), "{name}: the dialog closed");
+            key(window, BEGAN + 1_020, Key::Return);
+            assert_eq!(window.closed(), None, "{name}: {:?}", window.report());
+            assert_eq!(sent(plan), 0, "{name}: {:?}", plan.sent);
+        });
+    }
+}
+
+#[test]
 fn a_hire_that_leaves_its_dialog_open_tells_the_map_the_army_at_once() {
     // E24 M6 T9 (`recruit_dialog_proc` 0x550CDE): a Golem Factory's purchase: the visitor's army
     // told the map once, the dialog open; none at its opening, a selection or its close.

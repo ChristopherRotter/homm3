@@ -66,6 +66,15 @@ differing = 0
 why = "Resistance's press: 606 in an OK box over the dialog."
 
 [[dialog]]
+id = "refused-enter"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:1", "hover:268,240", "key:enter"]
+pointer = "keep"
+differing = 0
+why = "The refused slot's box closed by Enter with the mouse over another icon (E24 M6 T9): the status line as before the box, no hover until the mouse moves."
+
+[[dialog]]
 id = "refused-known"
 situation = "university-wizard"
 step = "up"
