@@ -689,7 +689,12 @@ pub mod wire;
 /// town's view, the owner's alone; and last in `ServerMessage::GameStartEvents` the movement and
 /// marks day 1's events' visits gave a viewer's own heroes (`AdventureEvent::MovementChanged`,
 /// `TimedMarkChanged`: the Stables'), as after a command.
-/// v159 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
+/// v159 (E24 M7, MCL-Q315 (a), the map client lane's sub-lane 2, `cross-lane`; TWN-VEW-008,
+/// TWN-MKT-004): `wire::game::TownScreen::merchants`, a town's Artifact Merchants as the asking
+/// player's market window there shows them (`wire::game::Merchants`: the window's hero, the stock
+/// with its prices and what the hero sells there), told on any turn where its
+/// `TownCommand::Market` would show them in its own.
+/// v160 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
 /// ADV-MKT-004): `GameEvent::ResourceSent`, who sent a player a resource by a market's transfer
 /// and how much, to the receiver alone, after the gain it made. GAM-TEM-005: a meeting of two
 /// humans' heroes in a game of connections, told to both: `wire::game::GameObservation::trade`
@@ -701,7 +706,7 @@ pub mod wire;
 /// `ManageReject::NoTrade` and `NotActing`. GAM-HER-004: `wire::game::GameQuery::Held` answered by
 /// `GameAnswer::Held` (`wire::game::Held`), what the hero screens show while the player holds an
 /// artifact.
-pub const PROTOCOL_VERSION: u32 = 159;
+pub const PROTOCOL_VERSION: u32 = 160;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

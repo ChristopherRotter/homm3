@@ -85,7 +85,7 @@ pub struct Stand {
     /// The host's answers taken so far (E24 M5 T4b: a reach asked under a decision the engine
     /// held open is none, and an answer may change it); since E24 M6 T8 (R4-1, design-m6 §6.51)
     /// each hosted window's close one of them: a spell cast from the book, a worn artifact, an
-    /// army's move change the reach.
+    /// army's move, a Castle Gate's jump from the town screen (E24 M7 T6e4) change the reach.
     pub answers: usize,
     /// The battles handed over whose results the host gave (E24 M5 T8, R2-1: a reach asked at a
     /// walk's plain cut, the engine holding its battle open, is none, and the battle changes it).
@@ -338,6 +338,13 @@ pub struct TownAfter {
     /// `create_boat` on the town's spot): the view's after it not in its before, put on the map
     /// at the close (the view's next draw shows them, as a map Shipyard's).
     pub boats: Vec<LiveBoat>,
+    /// The heroes a town's Castle Gate sent (E24 M7 T6e4, design-m7 §7.81: `hero_relocate`
+    /// 0x41D930), by their records' indexes, each with the entrance it stands on now: the same
+    /// map hero on another tile, facing as it did.
+    pub moved: Vec<(u8, Pos)>,
+    /// The tiles the screen's moves explored (E24 M7 T6e4: `hero_relocate`'s `reveal_disk` round
+    /// the entrance; a build's reveal too).
+    pub revealed: Vec<Pos>,
 }
 
 impl Hosted {

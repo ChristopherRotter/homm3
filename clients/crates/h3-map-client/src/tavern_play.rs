@@ -418,6 +418,8 @@ impl<'a> Tavern<'a> {
             return Ok(());
         };
         self.thieves = None;
+        // The engine answers the acting player alone (`docs/06-security.md`): on another player's
+        // turn the button is disabled (`MCL-Q326` (a)).
         let Some(guild) = answer else {
             self.lines
                 .push("the tavern dialog's Thieves' Guild: none answered, nothing opens".into());

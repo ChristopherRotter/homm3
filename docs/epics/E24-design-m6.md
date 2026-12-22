@@ -4237,8 +4237,9 @@ button's release, a left press or a left release, each taken.
   `meeting.window.txt` (each now opens a stack's creature dialog, holds the right button on its
   morale or luck and closes it by Enter): every frame read back exact, no cursor under the
   description.
-- **Left:** the recruit dialog's, the Hill Fort's, the Altar's and the town bars' creature dialogs
-  route no right press (`MCL-STUB-126`): the model is there, each host's part missing.
+- **Left:** the recruit dialog's, the Hill Fort's and the Altar's creature dialogs route no right press
+  (`MCL-STUB-126`): the model is there, each host's part missing (the town bars' since M7's
+  design-m7 §7.87).
 - **Sounds:** none (`message_box` 0x4F6570 and `popup_run_held` play none; no button).
 
 ## 6.50 M6's closure: the windows and the session (M6 T8, fixer F1, 2026-12-22)
@@ -4719,6 +4720,10 @@ With them the "turn's time's close" that this file's older sections list as left
 - **`play/tests/hosted.rs`** runs its shared tests over thirteen windows (`WINDOWS`; the market and the
   view of the world have no popup), the purchases among them with the Hill Fort's upgrade and the
   Altar's sacrifice.
+- **With E24 M7 T6e3 and T6e4** (`master`'s #1793): the town screen's market is M6's window with this
+  section's shared parts (`decoded::paint`, `shut`, the cursor under a held box); the town boat's price is
+  R5-5's (every resource of the rules' price tested), M7's reading of the same fault given up for it; a Castle
+  Gate's jump asks the reach again by the close, as every hosted window's (§6.51), no count of its own.
 - **An exchange names no garrison** (E12 T44): `Decision::Exchange` lost its index, `ArmyRef::
   MapGarrison` prints without one, a map garrison's slots are `m:<slot>` in a script.
 
@@ -4816,7 +4821,7 @@ dialog's and the town's bars 0x5D4EBF, the meeting's portraits 0x5B00DB). Only D
   machine (both flags, so any hot seat's human) one box with every resource it gives at a time, no
   timeout; to another machine 1074 for each resource. Its **requests** (a share below 0: 1075, GENRLTXT
   360, or 361 for several, 15 s where a turn timer runs) are read here and not built: `MCL-STUB-152`.
-- **The engine** (`cross-lane`; ADV-MKT-004 amended, protocol v159): `ResourceSent { player, from,
+- **The engine** (`cross-lane`; ADV-MKT-004 amended, protocol v160): `ResourceSent { player, from,
   resource, amount }` after the gain, to the receiver alone. Before, nothing named the giver.
 - **The client:** `h3_map_view::ending`'s `Fact::Sent`, its box by `Words::fact`, `Words::boxes` for who is
   told what: over a server each resource its own box, closed by itself after `GIFT_MS`; on one machine a
@@ -4908,7 +4913,7 @@ Nothing recorded (no network game runs under Wine).
   visitor's player's rule (MCL-Q256 (b)); `Pass` hands the action over; nobody takes from the other's hero
   (GAM-TEM-003). What the acting player changes of its own hero is told to the other too. A seat given to
   the computer ends the trade. The player's world (`state/world.rs`) keeps a trade it is visited in.
-- **The wire** (protocol v159): `GameObservation::trade`, `TradeOpened`, `TradePassed`, `TradeClosed`,
+- **The wire** (protocol v160): `GameObservation::trade`, `TradeOpened`, `TradePassed`, `TradeClosed`,
   `Manage::Pass`, `NoTrade`, `NotActing`; a seat's commands outside its turn are numbered, bounded and
   journaled as any (`CommandBounds::per_turn`); a replay says `networked` (format 45, `<player> pass`).
 - **A held artifact over a server** (`MCL-STUB-106` lifted): what a screen shows with an artifact on the

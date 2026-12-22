@@ -3,7 +3,7 @@
 //! ([`moves`]). What leaves is the player's by construction: the engine answers a player's
 //! question about its own heroes, towns and battle side only, and since v74 the Thieves' Guild
 //! its Taverns open (every player's places and parts, as the original's window shows them), since
-//! v149 the tavern's rumour they tell, since v159 what its screens show with an artifact held.
+//! v149 the tavern's rumour they tell, since v160 what its screens show with an artifact held.
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::vec;
@@ -15,12 +15,12 @@ use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{Actor, GameRuleset, GameState};
 
 use super::command::{army_to_wire, artifact_place, place_to_engine};
-use super::{amounts, hero_details, hero_facts, pos, thieves_guild};
+use super::{amounts, artifact_sales, hero_details, hero_facts, pos, stock_entries, thieves_guild};
 use crate::map::query as battle_query;
 use crate::wire::WireU64;
 use crate::wire::game::{
     BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, Held, HeldRefusal, LeaderStatistic,
-    MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle,
+    Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle,
     PuzzlePictures, Route, Rumour, TownOffer, TownScreen, UpgradeOffer,
 };
 
@@ -32,7 +32,7 @@ use crate::wire::game::{
 /// town's screen (`h3_game::town_screen`, v139), a monster by its hero's Visions
 /// (`h3_game::monster_glance`, v144), its hero's targets for a spell
 /// (`h3_game::legal_cast_targets` and `h3_game::cast_target_refusal`, v145), the tavern's rumour
-/// (`h3_game::rumour`, v149), an artifact held off its hero (`h3_game::held_artifact`, v159).
+/// (`h3_game::rumour`, v149), an artifact held off its hero (`h3_game::held_artifact`, v160).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -136,7 +136,7 @@ pub fn answer(
     }
 }
 
-/// A held artifact on the wire ([`Held`], v159; E24 M6 T9): the engine's.
+/// A held artifact on the wire ([`Held`], v160; E24 M6 T9): the engine's.
 #[must_use]
 pub fn held(view: &h3_game::HeldArtifact) -> Held {
     Held {
@@ -173,7 +173,8 @@ pub fn glance(glance: h3_game::MonsterGlance) -> MonsterGlance {
 }
 
 /// A town screen's facts on the wire ([`TownScreen`], v139; E09 T90a): the engine's, its arrays
-/// as vectors; since v158 its bars' stacks' upgrades (E24 M7 R6).
+/// as vectors; since v158 its bars' stacks' upgrades (E24 M7 R6), since v159 its Artifact
+/// Merchants (MCL-Q315).
 #[must_use]
 pub fn town_screen(view: &h3_game::TownScreenView) -> TownScreen {
     TownScreen {
@@ -183,6 +184,18 @@ pub fn town_screen(view: &h3_game::TownScreenView) -> TownScreen {
         legion: view.inputs.legion.as_slice().to_vec(),
         dwellings: view.inputs.dwellings.as_slice().to_vec(),
         upgrades: view.upgrades.iter().map(upgrade_offer).collect(),
+        merchants: view.merchants.as_ref().map(merchants),
+    }
+}
+
+/// A town's Artifact Merchants on the wire ([`Merchants`], v159; MCL-Q315 (a)): the engine's, each
+/// part as the market window's.
+#[must_use]
+pub fn merchants(view: &h3_game::MerchantsView) -> Merchants {
+    Merchants {
+        hero: view.hero.raw(),
+        stock: stock_entries(&view.stock),
+        artifact_sales: artifact_sales(&view.artifacts),
     }
 }
 

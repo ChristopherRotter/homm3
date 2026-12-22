@@ -1411,7 +1411,7 @@ pub(super) fn inverse_week(week: Week) -> WeekKind {
     }
 }
 
-/// A trade back in the engine's types (v159).
+/// A trade back in the engine's types (v160).
 pub(super) fn trade_back(t: Trade) -> h3_game::Trade {
     h3_game::Trade {
         heroes: t.heroes.map(HeroId::new),
@@ -2480,7 +2480,7 @@ fn every_part_of_the_game_maps_back_and_round_trips() {
         assert_eq!(inverse_game(&wire, o.battle.clone()), o);
         round_trips(&wire);
     }
-    // Without a battle, in a trade (v159).
+    // Without a battle, in a trade (v160).
     let mut o = h3_game::GameObservation {
         battle: None,
         trade: Some(h3_game::Trade {

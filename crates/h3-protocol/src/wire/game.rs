@@ -50,8 +50,8 @@ pub use lobby::{Computer, HostRules, MapGameInfo, MapOffer, SeatedPlayer};
 pub use manifest::{GameKeyTables, GameManifest, GameRecordHeader, MapIdentity};
 pub use query::{
     BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, Held, HeldRefusal, LeaderStatistic,
-    MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleObject,
-    PuzzlePictures, PuzzleTile, Route, Rumour, TownOffer, TownScreen, UpgradeOffer,
+    Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle,
+    PuzzleObject, PuzzlePictures, PuzzleTile, Route, Rumour, TownOffer, TownScreen, UpgradeOffer,
 };
 pub use world::{
     FlatObject, SightKind, WorldGround, WorldObject, WorldPictures, WorldSight, WorldSpell,
@@ -662,7 +662,7 @@ pub struct GameObservation {
     /// players' never show. While it is open the viewer's only legal commands are its answers,
     /// and in a meeting or an army dialog the management commands on what it holds.
     pub decision: Option<Decision>,
-    /// The trade the viewer takes part in (GAM-TEM-005; v159, E24 M6 T9): its own open meeting with
+    /// The trade the viewer takes part in (GAM-TEM-005; v160, E24 M6 T9): its own open meeting with
     /// another human's hero, or that of the player its hero is met by.
     pub trade: Option<Trade>,
     /// The heroes the viewer sees on the adventure map, by id: each hero's type, and the details
@@ -1030,7 +1030,7 @@ pub enum Loss {
 }
 
 /// A meeting of two humans' heroes over the network as both see it (`h3_game::Trade`; GAM-TEM-005,
-/// v159).
+/// v160).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Trade {

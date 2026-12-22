@@ -123,7 +123,7 @@ static QUERIES: LazyLock<Vec<Vec<u8>>> = LazyLock::new(|| {
     // E24 M6 T5f2 (v145): every hero's targets of the three spells with a target.
     let targets =
         (0..24).flat_map(|hero| [1, 8, 9].map(|spell| GameQuery::CastTargets { hero, spell }));
-    // E24 M6 T9 (v159): every hero's first positions and backpack, onto itself and the next.
+    // E24 M6 T9 (v160): every hero's first positions and backpack, onto itself and the next.
     let held = (0..24).flat_map(|hero| {
         let worn = |position| ArtifactPlace::Worn { position };
         let places = [worn(0), worn(3), ArtifactPlace::Backpack { index: 0 }];

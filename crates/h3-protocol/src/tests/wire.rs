@@ -378,7 +378,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 46,
             query: game::GameQuery::Rumour,
         },
-        // E24 M6 T9 (v159).
+        // E24 M6 T9 (v160).
         ClientMessage::GameQuery {
             seq: 47,
             query: game::GameQuery::Held {
@@ -441,7 +441,7 @@ fn hero_details() -> game::HeroDetails {
     }
 }
 
-/// The answer to a held artifact's query (E24 M6 T9, v159).
+/// The answer to a held artifact's query (E24 M6 T9, v160).
 fn held(held: Option<game::Held>) -> game::GameAnswer {
     game::GameAnswer::Held {
         hero: 3,
@@ -1523,6 +1523,18 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                             payable: false,
                         },
                     ],
+                    // v159 (MCL-Q315): its merchants.
+                    merchants: Some(game::Merchants {
+                        hero: 3,
+                        stock: vec![game::StockEntry {
+                            artifact: Some(40),
+                            prices: vec![game::Amount {
+                                resource: 6,
+                                amount: 900,
+                            }],
+                        }],
+                        artifact_sales: vec![],
+                    }),
                 }),
             },
         },
@@ -1620,7 +1632,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             seq: 51,
             answer: game::GameAnswer::Rumour { rumour: None },
         },
-        // E24 M6 T9 (v159): a held artifact, none, and each refusal.
+        // E24 M6 T9 (v160): a held artifact, none, and each refusal.
         ServerMessage::GameAnswer {
             n: 9,
             seq: 53,

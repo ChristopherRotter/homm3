@@ -7,7 +7,7 @@
 //! the screen's close (`hero_screen_destroy` 0x4E1550: `hero_give_artifact` 0x4E3070). The
 //! engine's moves stay whole (HER-ART-005), so the held artifact stays at its place there and
 //! the hero without it is a read (`h3_game::held_artifact`; the user's choice at T3c2's cut,
-//! 2026-12-08: a read, no state). Since E24 M6 T9 (design §6.61, protocol v159, `MCL-STUB-106`
+//! 2026-12-08: a read, no state). Since E24 M6 T9 (design §6.61, protocol v160, `MCL-STUB-106`
 //! lifted) it is a query of the wire, `GameQuery::Held`, asked of the game's host in-process or
 //! over a server alike, its answer laid over the seat's own view ([`Read`]); the comparisons'
 //! sources ask the same of their own engine ([`read`]). An artifact held off one hero of a meeting

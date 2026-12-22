@@ -18,10 +18,12 @@ The first release:
 - **The server**, to host, for Linux (x86_64 and aarch64, as an archive or an image) and Windows
   (x86_64).
 
-**The client cannot play on a server yet**, and neither can any other program of this release: it
-plays on one machine, against the computer or in turns (hot seat). Until it can, the server is
-there to be tried, and to host players who build the viewers `h3-view` (battles) and `h3-map-view`
-(whole games) from the source (`clients/README.md`).
+**To play together**, one of you runs the server, and everyone starts the client of the same release:
+New Game, Multiplayer, TCP/IP. There one opens a game on a map of the own installation, the others
+join it, and it is played to its end; a broken connection is taken up again. "Online", accounts and
+ranked play are not there yet, nor a random map or a saved game with others. What the server has
+beyond that, battles by themselves among it, is reached only by the test programs `h3-view` and
+`h3-map-view`, built from the source (`clients/README.md`).
 
 What the server does:
 

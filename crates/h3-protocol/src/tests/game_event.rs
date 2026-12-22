@@ -1456,7 +1456,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             resource: Handle::from_raw(6),
             amount: 500,
         },
-        // E24 M6 T9 (v159).
+        // E24 M6 T9 (v160).
         GameEvent::ResourceSent {
             player: P0,
             from: PlayerId::new(1),
@@ -1614,7 +1614,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             player: P0,
             heroes: [hero, HeroId::new(5)],
         },
-        // E24 M6 T9 (v159, GAM-TEM-005).
+        // E24 M6 T9 (v160, GAM-TEM-005).
         GameEvent::TradeOpened {
             player: P0,
             trade: h3_game::Trade {

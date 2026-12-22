@@ -1,4 +1,4 @@
-//! A trade over connections (GAM-TEM-005, v159; E24 M6 T9, `docs/epics/E24-design-m6.md` §6.61):
+//! A trade over connections (GAM-TEM-005, v160; E24 M6 T9, `docs/epics/E24-design-m6.md` §6.61):
 //! allied humans' heroes meet, both seats are told it and what either moves, the seat that acts
 //! alone moves, whosever turn it is; the commands of the seat out of its turn are numbered,
 //! journaled, counted and re-run as any.

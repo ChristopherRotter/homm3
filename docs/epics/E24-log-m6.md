@@ -2446,10 +2446,26 @@ builder's merge on `map-client/e24-m6-closure` (T6f, T6h, T7, `-t8` and `master`
 - **The merge** (design-m6 §6.56): the Hill Fort, the Altar and the view of the world, built beside the
   fixers, put through the shared pass and its thirteen windows' tests; their creature type's dialogs
   step; two models' tests that pinned the old popup rule corrected.
-@LOG@
-- **Sounds:** none new (`exe.py sounds --check`: 156 sites, no `missing` row of M6's).
-- **Left:** the rest of the review list (the epic, "Review lists") read with the user, M6's archive and
-  the README's row (a `shared/` pull request).
+- **Found by the merge's own runs:** `hero-screen`, `hero-artifacts` and `world` lie on maps without a town
+  of Red's, so that E24 M8 T8b's last town box took their scripts' next inputs: answered now.
+- **Played** on the merged code: all twenty-one window games of M6, one run each, every frame of the map
+  read back exact and every one made afresh the same, every `expect` met (design-m6 §6.56's table: 3 433
+  frames, 1 487 of them T7's game, its replay and records the script's byte for byte). Seven more games
+  end in `expect` lines. MCL-Q200, Q206 and Q207 came after them, tested in both profiles.
+- **Checks:** `ci-clients` green (fmt, clippy, the tests, deny, coverage 100 %) on b07b865bc, 0c59ac290,
+  4aef988dc, 8183dc51d and, with `master`'s last merge, 50e5682a4 (run 51137425237); the tests of `h3-ui`,
+  `h3-map-view` and `h3-map-client` here with the original data on 4aef988dc's code (the first run, before
+  the three answers: 2 039 passed, none ignored); **`h3map.py drawn` in full: 56 situations, the sequences,
+  every window's recordings and the town screen's, 0 not the same** (F4's random dwellings, F2's boats under the
+  mouse and the Altar's dialog could have moved some: none moved); the scoped verify with the original data, no failing step; `check-lane`; the harness's 234 Python tests;
+  `exe.py check`, `cited` (0 not covered). The first verify failed on one line F5 had added to the
+  adventure lane's survey: taken out, told in its inbox. **After the three answers** `hero-artifacts`,
+  `hero-screen`, `meeting` and `meetings` were played again: 47, 60, 63 and 75 frames exact, the hashes as
+  before. **After `master`'s #1793** (M7's market and Castle Gate over the town screen, eleven files in
+  conflict) the three crates' tests here again (one of M7's counted the reach's question twice: mended).- **Sounds:** none new (`exe.py sounds --check`: 156 sites, no `missing` row of M6's).
+- **Left:** the rest of the review list (the epic, "Review lists") read with the user, its known
+  differences built or stubbed (the user's rule of the same day, `docs/08-work-process.md`, "Faithful to
+  the original"), M6's archive and the README's row (a `shared/` pull request).
 
 ### M6 T8's hand test — the kit `m6a` (2026-12-22, 17:18 to 17:35)
 
@@ -2478,7 +2494,7 @@ review list's items 10, 19 and 25 and MCL-Q214, with his consent to the engine's
 - **Resources sent** (item 25): `ResourceSent` to the receiver alone (ADV-MKT-004), his box with the
   giver's name for 15 s in a network game (§6.60). `MCL-STUB-151`, `-152`.
 - **The network meeting** (item 19; §6.61): read whole first; the engine's trade (GAM-TEM-005), protocol
-  **v159**, replay format **45** (only the `format` line of the goldens moved, no hash), the held
+  **v160**, replay format **45** (only the `format` line of the goldens moved, no hash), the held
   artifact's query (`MCL-STUB-106` lifted, so a server's client moves artifacts at all), the screen for
   both players and play's hosting of it. MCL-Q256 (b) and MCL-Q257 (b) answered by the user the same
   evening. `MCL-STUB-153`: the exchange screen's chat.

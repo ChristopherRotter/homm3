@@ -58,7 +58,7 @@ pub enum GameEvent {
         resource: u16,
         amount: u32,
     },
-    // E24 M6 T9 (v159, GAM-TEM-005): the trade the player takes part in, a network game's meeting of
+    // E24 M6 T9 (v160, GAM-TEM-005): the trade the player takes part in, a network game's meeting of
     // two humans' heroes: opened (after it the visitor's parts to the visited hero's owner,
     // `MeetingPartSeen`), its action passed, closed.
     TradeOpened {
@@ -72,7 +72,7 @@ pub enum GameEvent {
     TradeClosed {
         player: u8,
     },
-    // E24 M6 T9 (v159, ADV-MKT-004): a resource sent by the player `from`, after the gain it made.
+    // E24 M6 T9 (v160, ADV-MKT-004): a resource sent by the player `from`, after the gain it made.
     ResourceSent {
         player: u8,
         from: u8,

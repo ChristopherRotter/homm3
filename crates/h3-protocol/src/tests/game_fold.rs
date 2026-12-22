@@ -3942,7 +3942,7 @@ fn a_freed_prisoner_folds_as_a_hire_and_joins_the_end_of_its_owners_list() {
     assert_eq!(other.hero_list, others);
 }
 
-/// E24 M6 T9 (v159, GAM-TEM-005): a trade: the visited hero's owner sees the visitor whole from its
+/// E24 M6 T9 (v160, GAM-TEM-005): a trade: the visited hero's owner sees the visitor whole from its
 /// opening to its close, or the game's end; the visitor's owner's view of the visited hero is its
 /// decision's.
 #[test]

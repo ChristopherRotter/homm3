@@ -21,7 +21,8 @@ lane HANDOFF's (three sessions).
 - **The hand test of the kit `m6a` passed** in all six parts (2026-12-22; the log's "M6 T8's hand test").
   **Next:** the rest of M6's review list (the epic, "Review lists", before M7's: 29 choices, 8 open
   questions, 14 stubs) read with the user, who answered three of its questions the same day (MCL-Q200,
-  Q206, Q207: built), then M6 archived (`QUEUE.md`'s T8). Beside it, waiting: "The profiles' next pass"
+  Q206, Q207: built), its known differences built or stubbed (his rule of the same day,
+  `docs/08-work-process.md`, "Faithful to the original"), then M6 archived (`QUEUE.md`'s T8). Beside it, waiting: "The profiles' next pass"
   (MCL-Q249 (b)).
 - **Stubs of M6 left** (the review list tells each): `MCL-STUB-7`, `-102`, `-103`, `-106`, `-108`, `-115`,
   `-120`, `-121`, `-125`, `-126`, `-134` to `-137`; `-106`, `-120`, `-134`, `-136` and `-137` need the
@@ -37,7 +38,7 @@ lane HANDOFF's (three sessions).
   `QUEUE-ARCHIVE.md`.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** the closure's, **#@PR@** (`map-client/e24-m6-closure`, not `cross-lane`): watch it
+- **Open pull requests:** the closure's (`map-client/e24-m6-closure`, not `cross-lane`): watch it
   until it merges, then correct this line (T6e's #1777, T6g's #1779, T6f's #1783, T6h's #1785 and
   #1786 merged 2026-12-22).
 
