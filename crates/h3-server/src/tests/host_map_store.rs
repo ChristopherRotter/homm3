@@ -16,10 +16,12 @@ use h3_protocol::wire::{ClientMessage, GoodbyeReason, Phase, ServerMessage};
 use h3_sim::adventure::replay::map_content_hash;
 
 use super::begin::choices;
+use super::check::{checked, line};
 use super::host_map::custom;
 use super::host_map_kept::{goal_bytes, hosted, played, replay_of, with_goal_rules};
 use super::whole::{game_joined, goodbye_after, map_listed, map_listed_as, voided};
 use super::{greeted, root};
+use crate::check::VOID_GAMES;
 use crate::config::{self, Limits};
 use crate::journal::whole as journal;
 use crate::start;
@@ -94,12 +96,34 @@ async fn stopped(config: &config::Config) -> (u32, PathBuf) {
 }
 
 /// The journal at `path` with `change` made to its first line.
-fn rewritten(path: &Path, change: impl FnOnce(&mut serde_json::Value)) {
+pub(super) fn rewritten(path: &Path, change: impl FnOnce(&mut serde_json::Value)) {
     let text = fs::read_to_string(path).unwrap();
     let (first, rest) = text.split_once('\n').unwrap();
     let mut line = serde_json::from_str(first).unwrap();
     change(&mut line);
     fs::write(path, format!("{line}\n{rest}")).unwrap();
+}
+
+/// The journal at `path` and its stored map, the file `map`, as a server before E24 M8 T9 left them
+/// in the data directory `data`: the format, the map named by its content hash alone and its file,
+/// returned, by the hash's digits.
+pub(super) fn as_format_2(data: &Path, path: &Path, map: &[u8]) -> PathBuf {
+    let hash = map_content_hash(map);
+    rewritten(path, |line| {
+        line["format"] = 2.into();
+        line["map"] = format!("{hash:#018x}").into();
+    });
+    let old = host::dir(data).join(format!("{hash:016x}.h3m"));
+    fs::rename(host::file(data, Key::of(map)), &old).unwrap();
+    old
+}
+
+/// A check of `config` says that game `game`'s start is another's, and so the game void.
+fn starts_as_another(config: &config::Config, game: u32) {
+    let report = checked(config);
+    let why = "; void: its start is not the one its journal says";
+    assert!(line(&report, game).ends_with(why), "{}", report.text);
+    assert_eq!(report.code, VOID_GAMES);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -108,17 +132,11 @@ async fn a_journal_and_a_store_of_format_2_restore_and_no_upload_takes_the_file(
     let data = config.server.data.clone();
     let (game, path) = stopped(&config).await;
     let goal = goal_bytes();
-    let hash = map_content_hash(&goal);
     assert_eq!(journal::read(&path).unwrap().start.format, 3);
-    // As a server before E24 M8 T9 left them: the format, the map named by its content hash alone
-    // and its file by the hash's digits.
-    rewritten(&path, |line| {
-        line["format"] = 2.into();
-        line["map"] = format!("{hash:#018x}").into();
-    });
-    let old = data.join("maps").join(format!("{hash:016x}.h3m"));
-    fs::rename(host::file(&data, Key::of(&goal)), &old).unwrap();
-    // The game restores from it.
+    let old = as_format_2(&data, &path, &goal);
+    // The game restores from it, as a check says beforehand.
+    let report = checked(&config);
+    assert!(line(&report, game).ends_with("; kept"), "{}", report.text);
     let running = start(&config).await.unwrap();
     map_listed_as(&running, game, Some(Phase::Running)).await;
     assert_eq!(voided(&data), Vec::<String>::new());
@@ -132,6 +150,7 @@ async fn a_journal_and_a_store_of_format_2_restore_and_no_upload_takes_the_file(
     // Another map under the old name voids the game: here one of the same content hash passes the
     // name's check, and the game it starts is not the journal's.
     fs::write(&old, colliding()).unwrap();
+    starts_as_another(&config, game);
     let running = start(&config).await.unwrap();
     assert!(map_listed(&running).await.1.iter().all(|g| g.game != game));
     assert_eq!(voided(&data).len(), 1);
@@ -152,6 +171,7 @@ async fn a_journal_whose_game_starts_as_another_is_void() {
     assert_eq!(replay.matches(&hex(hash)).count(), 1);
     let replay = replay.replace(&hex(hash), &hex(hash ^ 1));
     rewritten(&path, |line| line["replay"] = replay.into());
+    starts_as_another(&config, game);
     let running = start(&config).await.unwrap();
     assert!(map_listed(&running).await.1.iter().all(|g| g.game != game));
     assert_eq!(voided(&data).len(), 1);

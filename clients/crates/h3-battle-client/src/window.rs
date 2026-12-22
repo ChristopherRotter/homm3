@@ -100,7 +100,9 @@ use crate::battle::{
     Battle, BookDid, CursorLook, Ground, MessageDid, Opened, Press, Source, StatsDid,
 };
 use crate::boxes::Asked;
+use crate::folder;
 use crate::live::Computer;
+use crate::writes;
 
 /// How far past the last change the window looks for the next one before it waits for input
 /// only (a battle that no longer changes).
@@ -123,12 +125,6 @@ const PRESS_AFTER_MS: u32 = 400;
 /// The most pages and tabs an unattended run turns the spell book through to find a spell (E17
 /// M5 T3b).
 const BOOK_TURNS: usize = 64;
-
-/// The user's file of keys looked for in the working directory (its `[battle]` table; E24 M3 T1b).
-const KEYS_FILE: &str = "keys.toml";
-/// The user's settings file in the working directory, beside the keys' (E17 M6 T4a,
-/// *provisional*: the combat options dialog's settings, `h3_view::options::Settings`).
-const SETTINGS_FILE: &str = "settings.toml";
 
 /// The tunes a battle may end with (E17 M5 T1b: decoded before a battle fought as it is played
 /// ends).
@@ -215,7 +211,6 @@ impl Options {
     /// [--leave retreat|surrender] [--auto <turn>] [--auto-question cancel|retreat|surrender]
     /// [--close-result] [--sight fair|all-seeing]`.
     pub fn parse(args: &[String]) -> Result<Self, String> {
-        let clients = assets::clients_dir();
         let env = std::env::var_os("H3_INSTALL").map(PathBuf::from);
         let (mut input, mut seed, mut speed, mut packs, mut install) = (None, 1, 0, None, None);
         let (mut scale, mut vsync, mut drawn_cursor, mut fullscreen) = (None, false, false, false);
@@ -332,10 +327,8 @@ impl Options {
                 },
                 seed,
                 speed: Speed::new(u8::try_from(speed).unwrap_or(2)),
-                packs: packs.unwrap_or_else(|| clients.join("../packs")),
-                install: install
-                    .or(env)
-                    .unwrap_or_else(|| clients.join("../original-data/install")),
+                packs: packs.unwrap_or_else(assets::packs_dir),
+                install: install.or(env).unwrap_or_else(crate::install::default_dir),
                 humans,
                 computer: Computer::Original(sight.unwrap_or_default()),
                 server,
@@ -392,18 +385,16 @@ fn online_server(args: &[String]) -> Result<crate::online::Server, String> {
     })
 }
 
-/// The table of keys: the user's file (`--keys`, else `keys.toml` here if there is one; its
-/// viewer's table, `[battle]` here, `[shell]` the shell window's since M2's review of E27) over
+/// The table of keys: the user's file (`--keys`, else the player's `keys.toml` if there is one,
+/// [`folder::file`]; its viewer's table, `[battle]` here, `[shell]` the shell window's since M2's review of E27) over
 /// the defaults, every key it binds one the adapter knows; and where it came from (E24 M3 T1b, as
 /// the map window's).
 pub fn load_keys<C: h3_ui::keys::Command>(
     path: Option<&Path>,
 ) -> Result<(h3_ui::keys::Keys<C>, String), String> {
-    let here = Path::new(KEYS_FILE);
-    let path = path.or_else(|| here.exists().then_some(here));
-    let (keys, from) = match path {
+    let (keys, from) = match folder::to_read(path, folder::KEYS)? {
         Some(path) => {
-            let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+            let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             let keys = h3_ui::keys::Keys::with_file(&text)
                 .map_err(|e| format!("{}: {e}", path.display()))?;
             (keys, path.display().to_string())
@@ -415,14 +406,14 @@ pub fn load_keys<C: h3_ui::keys::Command>(
     Ok((keys, from))
 }
 
-/// The combat options' settings (E17 M6 T4a): the user's file (`--settings`, else `settings.toml`
-/// here if there is one; its `[battle]` table, `h3_view::options::Settings::read`), else a first
-/// run's, a file named that does not exist yet too (E17 M6 T7b, R4-6); the file the window
-/// writes them to (the one named, else `settings.toml` here); where they came from, with a line
-/// per value the file's reading left out (R4-5).
+/// The combat options' settings (E17 M6 T4a): the user's file (`--settings`, else the player's
+/// `settings.toml` if there is one, [`folder::file`]; its `[battle]` table,
+/// `h3_view::options::Settings::read`), else a first run's, a file named that does not exist yet
+/// too (E17 M6 T7b, R4-6); the file the window writes them to (the one named, else the player's);
+/// where they came from, with a line per value the file's reading left out (R4-5).
 fn load_settings(path: Option<&Path>) -> Result<(Settings, PathBuf, String), String> {
-    let here = Path::new(SETTINGS_FILE);
-    let read = path.or_else(|| here.exists().then_some(here));
+    let own = folder::settled(path.map(Path::to_path_buf), folder::SETTINGS)?;
+    let read = (path.is_some() || own.is_file()).then_some(own.as_path());
     let text = read
         .map(|p| match fs::read_to_string(p) {
             Ok(text) => Ok(Some(text)),
@@ -435,15 +426,15 @@ fn load_settings(path: Option<&Path>) -> Result<(Settings, PathBuf, String), Str
         let from = read.map_or(String::new(), |p| p.display().to_string());
         format!("{from}: {e}")
     })?;
-    let from = match (read, text.is_some()) {
-        (Some(p), true) => p.display().to_string(),
+    let from = match (path, text.is_some()) {
+        (_, true) => own.display().to_string(),
         (Some(p), false) => format!("a first run's ({} not there yet)", p.display()),
         (None, _) => "a first run's".to_owned(),
     };
     let from = notes
         .iter()
         .fold(from, |from, note| format!("{from}; {note}"));
-    Ok((settings, path.unwrap_or(here).to_path_buf(), from))
+    Ok((settings, own, from))
 }
 
 /// Runs the command.
@@ -3036,26 +3027,12 @@ fn toggle_shades(
 fn save_settings(settings: &Settings, files: &SettingsFile<'_>) {
     // The file's other tables kept (E27 M5 T2b1: the system options' `[system]`).
     let file = fs::read_to_string(files.path).ok();
-    if let Err(e) = write_whole(files.path, &settings.write_over(file.as_deref())) {
+    if let Err(e) = writes::write_whole(files.path, &settings.write_over(file.as_deref())) {
         files
             .lines
             .borrow_mut()
             .push(format!("settings: {}: {e}", files.path.display()));
     }
-}
-
-/// Writes `text` to `path` whole or not at all (E17 M6 T7b, R4-5): into a sibling file first
-/// (its name and `.tmp`), renamed over `path`, so that a kill, a crash or a full disk in between
-/// leaves the old file; the sibling removed again when either step fails.
-pub fn write_whole(path: &Path, text: &str) -> std::io::Result<()> {
-    let mut name = path.file_name().unwrap_or_default().to_os_string();
-    name.push(".tmp");
-    let sibling = path.with_file_name(name);
-    fs::write(&sibling, text)
-        .and_then(|()| fs::rename(&sibling, path))
-        .inspect_err(|_| {
-            let _ = fs::remove_file(&sibling);
-        })
 }
 
 /// Where the combat options dialog's settings go (E17 M6 T4a): the file, the sound's library for
@@ -3972,15 +3949,46 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn keys_named_need_no_folder_of_the_player_s() {
+        // A process's variables are its own: this test starts itself again with a folder that
+        // cannot be made.
+        const FILE: &str = "H3_TEST_KEYS";
+        let exe = std::env::current_exe().unwrap();
+        if let Some(file) = std::env::var_os(FILE) {
+            assert!(folder::own().is_err());
+            load_keys::<Do>(Some(Path::new(&file))).unwrap();
+            assert!(load_keys::<Do>(None).is_err());
+            return;
+        }
+        let file = std::env::temp_dir().join(format!("h3-battle-keys-{}", std::process::id()));
+        fs::write(&file, "").unwrap();
+        let out = std::process::Command::new(&exe)
+            .args([
+                "--exact",
+                "window::tests::keys_named_need_no_folder_of_the_player_s",
+            ])
+            .env(FILE, &file)
+            .env(folder::FOLDER_VAR, exe.join("none"))
+            .output()
+            .unwrap();
+        fs::remove_file(&file).unwrap();
+        let said = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success() && said.contains("1 passed"), "{said}");
+    }
+
+    #[test]
     fn the_settings_come_from_the_users_file_or_a_first_run() {
-        // E17 M6 T4a: no file here, a first run's, written to settings.toml here; a file named
+        // E17 M6 T4a: no file yet, a first run's, written to the player's (E22 M4); a file named
         // is read and written back; a bad one refused. E17 M6 T7b (R4-6): one named that is not
         // there yet a first run's, to be written there.
         let (settings, to, from) = load_settings(None).unwrap();
         assert_eq!(settings, Settings::FIRST_RUN);
         assert_eq!(
             (to.as_path(), from.as_str()),
-            (Path::new(SETTINGS_FILE), "a first run's")
+            (
+                folder::own().unwrap().join("settings.toml").as_path(),
+                "a first run's"
+            )
         );
         let missing = Path::new("no/such/settings.toml");
         let (settings, to, from) = load_settings(Some(missing)).unwrap();
@@ -4009,9 +4017,9 @@ pub(crate) mod tests {
         assert!(load_settings(Some(&path)).is_err());
         assert!(load_settings(Some(&dir)).is_err());
         // Written whole: through a sibling renamed over it, none left (R4-5).
-        write_whole(&path, "[battle]\nmusic_volume = 2\n").unwrap();
+        writes::write_whole(&path, "[battle]\nmusic_volume = 2\n").unwrap();
         assert_eq!(load_settings(Some(&path)).unwrap().0.music, 2);
-        assert!(!dir.join("settings.toml.tmp").exists());
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
         fs::remove_dir_all(&dir).unwrap();
         // --settings and an explicit --speed.
         let args: Vec<String> = ["a.toml", "--settings", "s.toml", "--speed", "1"]
@@ -4197,9 +4205,9 @@ pub(crate) mod tests {
         assert_eq!(lines.borrow().len(), 1);
         assert!(lines.borrow()[0].starts_with("settings: "));
         // The sibling of a file that cannot be renamed over is gone again (R4-5).
-        let mut sibling = dir.file_name().unwrap().to_os_string();
-        sibling.push(".tmp");
-        assert!(!dir.with_file_name(sibling).exists());
+        let sibling = format!(".{}.", dir.file_name().unwrap().display());
+        let mut beside = fs::read_dir(dir.parent().unwrap()).unwrap().flatten();
+        assert!(!beside.any(|e| e.file_name().to_string_lossy().starts_with(&sibling)));
         fs::remove_dir_all(&dir).unwrap();
     }
 

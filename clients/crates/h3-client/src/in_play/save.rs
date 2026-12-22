@@ -36,7 +36,6 @@
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
-use std::fs;
 use std::path::Path;
 use std::rc::Rc;
 
@@ -55,6 +54,7 @@ use h3_view::shell::menu::Did;
 use h3_view::shell::scenario::{Bonus, Entry, Playing, Scenario};
 
 use crate::save::Recorded;
+use h3_battle_client::writes;
 
 /// The placeholder of the saved box's name (`shell.scenario.saved`, GENRLTXT 351's `%s`).
 pub(crate) const NAME: &str = "{{name}}";
@@ -277,7 +277,7 @@ impl SaveScreen<'_, '_> {
         let save = recorded.save(name, &self.game, self.saves.table);
         let extension = self.screen.save_extension().unwrap_or_default();
         let games = self.saves.folder.games;
-        fs::create_dir_all(games)
+        writes::create_dir_all(games)
             .map_err(|e| Refused::Failed(format!("{}: {e}", games.display())))?;
         // Never a file out of the saves' folder (the original opens the name in `games` as it
         // is: a separator or a drive in it reaches another folder; *provisional*, M5's review

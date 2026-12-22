@@ -2,8 +2,7 @@
 //! by side on their canvases, over an image, as a PNG. A look at the drawers on the user's files
 //! (shadows over a background, mirroring, the keyed runs); the battle still comes with T7.
 
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use h3_assets::def::{decode_frame, parse_def};
@@ -13,6 +12,7 @@ use h3_render::palette::ScreenPalette;
 use h3_render::screen::{PixelFormat, Screen};
 
 use crate::lods::Lods;
+use crate::writes;
 
 /// The fill where no image is drawn: a mid grey, so that shadows show.
 const GREY: u16 = 0x8410;
@@ -37,7 +37,6 @@ impl Options {
     }
 
     fn parse_with(args: &[String], env: Option<PathBuf>) -> Result<Self, String> {
-        let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut def = None;
         let (mut group, mut background, mut mirrored, mut install, mut out) =
             (None, None, false, None, None);
@@ -69,9 +68,7 @@ impl Options {
             group,
             background,
             mirrored,
-            install: install
-                .or(env)
-                .unwrap_or_else(|| manifest.join("../../../original-data/install")),
+            install: install.or(env).unwrap_or_else(crate::install::default_dir),
             out,
         })
     }
@@ -82,8 +79,8 @@ impl Options {
             let group = self
                 .group
                 .map_or_else(|| "first".to_owned(), |g| g.to_string());
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../../out/sprite")
+            crate::assets::clients_dir()
+                .join("out/sprite")
                 .join(format!("{stem}-{group}.png"))
         })
     }
@@ -149,15 +146,17 @@ fn sprite(options: &Options) -> Result<PathBuf, String> {
     }
     let path = options.out();
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        writes::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     }
-    fs::write(&path, h3_render::png::encode(&screen))
+    writes::write(&path, h3_render::png::encode(&screen))
         .map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(path)
 }
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
     use h3_assets::build;
     use h3_assets::def::{Encoding, Frame};
@@ -171,7 +170,7 @@ mod tests {
     fn options_are_parsed() {
         let o = Options::parse_with(&args(&["A.def"]), None).unwrap();
         assert_eq!((o.group, o.mirrored), (None, false));
-        assert!(o.install.ends_with("original-data/install"));
+        assert_eq!(o.install, crate::install::default_dir());
         assert!(o.out().ends_with("out/sprite/A-first.png"));
         let o = Options::parse_with(
             &args(&[

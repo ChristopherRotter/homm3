@@ -20,6 +20,7 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use h3_battle_client::audio::HostSound;
+use h3_battle_client::writes;
 use h3_game::GameRuleset;
 use h3_protocol::wire::game::GameManifest;
 use h3_sdl::Window;
@@ -265,7 +266,7 @@ impl Taken {
         leaving::closing(&self.online, Some(end), &self.seats, lines);
         let record = record?;
         if let Some(path) = &self.record {
-            std::fs::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
+            writes::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
         }
         Ok(record)
     }

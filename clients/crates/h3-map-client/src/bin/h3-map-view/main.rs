@@ -31,7 +31,8 @@ commands:
           .msk and the owners' and towns' pictures (design §2.9); the map's sounds (E24 M2 T5):
           every ambient loop and step sound in the sound archives, decoded, every terrain's music
           in <install>/MP3, decoded. It exits 1 on a problem. <dir> defaults to
-          $H3_INSTALL, then to the repository's original-data/install.
+          $H3_INSTALL, then to the repository's original-data/install, then to the
+          installation h3-client finds.
   render <map.h3m> --view <x>,<y>[,<z>] [--at <ms>] [--cycles <k>] [--live <live.toml>]
          [--record <r.jsonl> [--packs <dir>] [--check]] [--viewer <0-7>]
          [--hidden <x0>,<y0>,<x1>,<y1>]... [--bugs fixed|original]
@@ -268,7 +269,8 @@ commands:
           panels' hotkeys are the original's letters (E24 M3 T6b1), Space chooses the selected
           hero again and visits what it stands on (T6b3), Enter and Escape a message box's OK and
           Cancel (E24 M4 T1a), 1 and 2 a level-up's offers (T2c). A user's file (--keys, else
-          keys.toml in the working directory when there is one; its [map] table, the battle window's
+          keys.toml in the working directory, else in the player's folder, when there is one:
+          clients/README.md; its [map] table, the battle window's
           [battle]) overrides the defaults command by command, e.g. `[map]` then `pause =
           [\"P\"]`, `quit = [\"Escape\", \"Ctrl+F12\"]` (the commands: scroll-north ...
           scroll-north-west, hero-north ... hero-north-west, kingdom-overview, underground,

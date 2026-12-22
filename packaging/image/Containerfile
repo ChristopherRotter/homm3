@@ -1,0 +1,41 @@
+# The server's image (E22 M3): the Linux archives of the release, unpacked, and the root
+# certificates its TLS client checks its peers with; nothing else, so no shell, no package manager
+# and no other program. `build-image.sh` lays out the context and builds it for both
+# architectures. It runs no command, so that neither needs an emulator.
+#
+#   docker run --rm -p 127.0.0.1:7878:7878 -v homm3-data:/opt/h3-server/data <image>
+#   docker run --rm <image> --version
+#
+# For a server on the internet: compose.yaml beside this file.
+
+# Where the certificates come from: Mozilla's, as Debian packs them, in Google's "distroless" base
+# (debian13), pinned by the digest of its index of both architectures. Renew the pin with every
+# release: docker buildx imagetools inspect gcr.io/distroless/static-debian13:nonroot
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS certificates
+
+FROM scratch
+COPY --from=certificates /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=certificates /usr/share/doc/ca-certificates/copyright /usr/share/doc/ca-certificates/copyright
+
+# The archive of the image's architecture, as it is but for the configuration (image_config.py):
+# owned by root, so that the server cannot change its own files.
+ARG TARGETARCH
+COPY ${TARGETARCH}/ /opt/h3-server/
+# The one directory it writes. A new named volume takes over its owner; a directory of the host
+# must belong to 65532 itself.
+COPY --chown=65532:65532 --chmod=0700 data/ /opt/h3-server/data/
+VOLUME ["/opt/h3-server/data"]
+
+# By number, so that a host can tell a user without a name is not root ("nonroot" elsewhere).
+USER 65532:65532
+WORKDIR /opt/h3-server
+ENV PATH=/opt/h3-server
+EXPOSE 7878
+# The signal that stops the server at once, each player told (README.md, "Running").
+STOPSIGNAL SIGTERM
+# A healthy server answers with its signed card, over its own protocol. (`docker` keeps this; the
+# OCI format has no field for it, so podman ignores it.)
+HEALTHCHECK --interval=60s --timeout=10s --start-period=30s --retries=3 \
+    CMD ["/opt/h3-server/h3-server", "card", "/opt/h3-server/server.toml"]
+ENTRYPOINT ["/opt/h3-server/h3-server"]
+CMD ["/opt/h3-server/server.toml"]

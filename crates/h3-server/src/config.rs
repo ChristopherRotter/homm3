@@ -9,7 +9,8 @@
 //! whole_checkpoint_every = 250       # the same in a whole game's journal (E16 M5 T23b)
 //! public_url = "wss://example.org"   # the server's id, which logins sign: what clients dial
 //! anonymous = true                   # whether a game may be joined or created without a login
-//! trusted_proxies = ["127.0.0.1"]    # reverse proxies whose X-Forwarded-For names the client
+//! trusted_proxies = ["127.0.0.1"]    # reverse proxies whose X-Forwarded-For names the client:
+//!                                    # addresses, or private networks ("172.18.0.0/16"; E22 M3)
 //! addresses = ["ws://192.168.1.5:7878"]  # the server's other addresses (E16 M6 T1), at most 7
 //! name = "Ann's arena"               # the card's name (E16 M6 T2); the server's id by default
 //! description = "Ranked duels."      # the card's description (none by default)
@@ -147,7 +148,6 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::fs;
-use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
 use h3_content::{OptionValue, RulesetSetup};
@@ -157,7 +157,8 @@ use h3_protocol::codec::DEFAULT_MAX_CLIENT_FRAME;
 use h3_protocol::session::game::{Allowance, Clock, CommandBounds};
 use serde::Deserialize;
 
-use crate::Error;
+pub use crate::proxies::TrustedProxy;
+use crate::{Error, address};
 
 /// A seat the server's bot plays.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -242,6 +243,9 @@ pub struct Config {
     pub ladders: Vec<Ladder>,
 }
 
+/// The port of the default address to listen on.
+pub(crate) const PORT: u16 = 7878;
+
 /// The `[server]` section.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields, default)]
@@ -266,13 +270,16 @@ pub struct Server {
     /// The server's other addresses (E16 M6 T1; ADR-0021 point 1), as `public_url`'s: a client that
     /// dialed one of them gets it as the server's id in the welcome, and its login signs it (a LAN
     /// address beside the public one, a second name). None by default.
+    #[serde(deserialize_with = "bracketed")]
     pub addresses: Vec<String>,
     /// Whether a connection may join or create a game without logging in (E16 M3 T2a), with seat
     /// tokens as in M2.
     pub anonymous: bool,
-    /// The reverse proxies in front of the server (E16 M3 T4b): a connection from one of them
-    /// counts as the client its handshake's `X-Forwarded-For` names. None by default.
-    pub trusted_proxies: Vec<IpAddr>,
+    /// The reverse proxies in front of the server (E16 M3 T4b), addresses or private networks (E22
+    /// M3): a connection from one of them counts as the client its handshake's `X-Forwarded-For`
+    /// names. None by default.
+    #[serde(deserialize_with = "bracketed")]
+    pub trusted_proxies: Vec<TrustedProxy>,
     /// The server's name on its card (E16 M6 T2): one line of at most 64 bytes; the server's id
     /// by default, its first 64 bytes.
     pub name: Option<String>,
@@ -289,10 +296,41 @@ pub struct Server {
     pub test_shipped: Vec<u64>,
 }
 
+impl Server {
+    /// The addresses its clients dial, as configured, each with its setting's name.
+    pub(crate) fn dialed(&self) -> impl Iterator<Item = (&'static str, &String)> {
+        (self.public_url.iter().map(|url| ("public_url", url)))
+            .chain(self.addresses.iter().map(|url| ("addresses", url)))
+    }
+}
+
+/// A list of `T`, which a single one without its brackets is not: the error shows them.
+fn bracketed<'de, D, T>(from: D) -> Result<Vec<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    struct Bracketed<T>(std::marker::PhantomData<T>);
+
+    impl<'de, T: Deserialize<'de>> serde::de::Visitor<'de> for Bracketed<T> {
+        type Value = Vec<T>;
+
+        fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            f.write_str("a list in brackets, as [\"127.0.0.1\"]")
+        }
+
+        fn visit_seq<A: serde::de::SeqAccess<'de>>(self, seq: A) -> Result<Self::Value, A::Error> {
+            Vec::deserialize(serde::de::value::SeqAccessDeserializer::new(seq))
+        }
+    }
+
+    from.deserialize_seq(Bracketed(std::marker::PhantomData))
+}
+
 impl Default for Server {
     fn default() -> Self {
         Self {
-            bind: String::from("127.0.0.1:7878"),
+            bind: format!("127.0.0.1:{PORT}"),
             data: PathBuf::from("data"),
             checkpoint_every: 25,
             whole_checkpoint_every: 250,
@@ -1166,18 +1204,13 @@ impl Config {
     }
 
     /// A public URL, and each of the other addresses, is a WebSocket address: `ws://` or `wss://`,
-    /// then at most 200 visible ASCII characters (`h3_protocol::card::is_address`); a card names at
-    /// most 8 addresses, the server's id among them. The card's texts keep the card's bounds (E16
-    /// M6 T2), and `[discovery] card_ms` its range.
+    /// then at most 200 visible ASCII characters (`h3_protocol::card::is_address`), and one a
+    /// client can dial ([`address::check`]); a card names at most 8 addresses, the server's id
+    /// among them. The card's texts keep the card's bounds (E16 M6 T2), and `[discovery] card_ms`
+    /// its range.
     fn check_server(&self) -> Result<(), Error> {
-        let urls = (self.server.public_url.iter().map(|url| ("public_url", url)))
-            .chain(self.server.addresses.iter().map(|url| ("addresses", url)));
-        for (key, url) in urls {
-            if !card::is_address(url) {
-                return Err(Error(format!(
-                    "server.{key} = {url:?}: not a ws:// or wss:// address"
-                )));
-            }
+        for (key, url) in self.server.dialed() {
+            address::check(url).map_err(|why| Error(format!("server.{key} = {url:?}: {why}")))?;
         }
         if self.server.addresses.len() >= card::MAX_ADDRESSES {
             return Err(Error(format!(

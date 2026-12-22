@@ -82,7 +82,7 @@ pub(crate) fn write(path: &Path, text: &str) -> io::Result<()> {
 }
 
 /// The replay's info from its file name, `<offer>-game<id>-<random>.toml`.
-fn info(path: &Path) -> Option<ReplayInfo> {
+pub(crate) fn info(path: &Path) -> Option<ReplayInfo> {
     let stem = path
         .extension()
         .is_some_and(|e| e == "toml")

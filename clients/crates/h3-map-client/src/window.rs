@@ -24,8 +24,8 @@
 //! (`--drawn-cursor`; not while that point lies off the frame); the cursor command switches.
 //!
 //! Every key goes through the table of commands (`h3_map_view::keys` in the common `h3_ui::keys`;
-//! *provisional*): the defaults, or a user's file over them (`--keys`, else `keys.toml` in the working directory when there is
-//! one); each key it names must be one the adapter knows (`h3_sdl::Key`), Control held with
+//! *provisional*): the defaults, or a user's file over them (`--keys`, else `keys.toml` in the
+//! working directory, else in the player's folder, when there is one); each key it names must be one the adapter knows (`h3_sdl::Key`), Control held with
 //! `Ctrl+`. `--check <s>` and `--measure <s>` run unattended for that many seconds (the window's
 //! own keys but quit do nothing; the map's input is taken) and report when each frame showed
 //! against its time and how long the frames took to make (the view composed, the cursor drawn,
@@ -45,6 +45,7 @@ use std::sync::Arc;
 
 use h3_battle_client::audio::HostSound;
 use h3_battle_client::battle::Remote as _;
+use h3_battle_client::folder;
 use h3_battle_client::game_seat::GameSeat;
 use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
@@ -98,6 +99,7 @@ use crate::thieves_play;
 use crate::town_play;
 use crate::town_screen::Kit;
 use crate::university_play;
+use h3_battle_client::writes;
 
 pub(crate) mod before;
 
@@ -110,9 +112,6 @@ const WAIT_MS: u32 = 250;
 /// The longest wait for input while a question to a server's host is open (E24 M8 T5a,
 /// *provisional*): its answer is looked for at each pass.
 const POLL_MS: u32 = 10;
-
-/// The user's file of keys looked for in the working directory.
-const KEYS_FILE: &str = "keys.toml";
 
 /// The pointer's point once it left the window: off the frame, where no edge scrolls.
 const OFF: [i32; 2] = [-1, -1];
@@ -1592,14 +1591,13 @@ pub fn run(options: &Options) -> ExitCode {
     }
 }
 
-/// The table of keys: the user's file (`--keys`, else `keys.toml` here if there is one; its `[map]`
-/// table) over the defaults, every key it binds one the adapter knows; and where it came from.
+/// The table of keys: the user's file (`--keys`, else the player's `keys.toml` if there is one,
+/// `h3_battle_client::folder`; its `[map]` table) over the defaults, every key it binds one the
+/// adapter knows; and where it came from.
 fn load_keys(path: Option<&Path>) -> Result<(Keys, String), String> {
-    let here = Path::new(KEYS_FILE);
-    let path = path.or_else(|| here.exists().then_some(here));
-    let (keys, from) = match path {
+    let (keys, from) = match folder::to_read(path, folder::KEYS)? {
         Some(path) => {
-            let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+            let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             let keys = Keys::with_file(&text).map_err(|e| format!("{}: {e}", path.display()))?;
             (keys, path.display().to_string())
         }
@@ -2135,12 +2133,13 @@ pub(crate) fn reported(
     // A record's battles (E24 M4 T5b1, design §5.20): hosted where the map hands each over.
     let mut battles = match &options.record {
         Some((path, _, packs)) => {
-            let here = Path::new(KEYS_FILE);
-            let keys = options
-                .keys
-                .as_deref()
-                .or_else(|| here.exists().then_some(here));
-            Some(Battles::read(path, packs, &options.install, keys)?)
+            let keys = folder::to_read(options.keys.as_deref(), folder::KEYS)?;
+            Some(Battles::read(
+                path,
+                packs,
+                &options.install,
+                keys.as_deref(),
+            )?)
         }
         None => None,
     };
@@ -2148,13 +2147,9 @@ pub(crate) fn reported(
     // session's seat, with the game's packs (play's rules', `h3_battle_client::maps::rules`).
     let mut live_battles = match &session {
         Some(_) => {
-            let here = Path::new(KEYS_FILE);
-            let keys = options
-                .keys
-                .as_deref()
-                .or_else(|| here.exists().then_some(here));
-            let packs = h3_battle_client::assets::clients_dir().join("../packs");
-            Some(Battles::live(&packs, &options.install, keys)?)
+            let keys = folder::to_read(options.keys.as_deref(), folder::KEYS)?;
+            let packs = h3_battle_client::assets::packs_dir();
+            Some(Battles::live(&packs, &options.install, keys.as_deref())?)
         }
         None => None,
     };
@@ -5709,7 +5704,7 @@ pub(crate) fn reported(
     if let Some(path) = &options.cues {
         let mut text = cue_lines.join("\n");
         text.push('\n');
-        fs::write(path, text).map_err(|e| format!("{}: {e}", path.display()))?;
+        writes::write(path, text).map_err(|e| format!("{}: {e}", path.display()))?;
     }
     drop(own_window);
     let [scrolls, steps, moves, clicks, hotkeys] = given;
@@ -6102,6 +6097,34 @@ mod tests {
         UniversityAnswer, UniversitySeen, UniversityVisit,
     };
     use h3_ui::keys::Chord;
+
+    #[test]
+    fn keys_named_need_no_folder_of_the_player_s() {
+        // A process's variables are its own: this test starts itself again with a folder that
+        // cannot be made.
+        const FILE: &str = "H3_TEST_KEYS";
+        let exe = std::env::current_exe().unwrap();
+        if let Some(file) = std::env::var_os(FILE) {
+            assert!(folder::own().is_err());
+            load_keys(Some(Path::new(&file))).unwrap();
+            assert!(load_keys(None).is_err());
+            return;
+        }
+        let file = std::env::temp_dir().join(format!("h3-map-keys-{}", std::process::id()));
+        fs::write(&file, "").unwrap();
+        let out = std::process::Command::new(&exe)
+            .args([
+                "--exact",
+                "window::tests::keys_named_need_no_folder_of_the_player_s",
+            ])
+            .env(FILE, &file)
+            .env(folder::FOLDER_VAR, exe.join("none"))
+            .output()
+            .unwrap();
+        fs::remove_file(&file).unwrap();
+        let said = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success() && said.contains("1 passed"), "{said}");
+    }
 
     #[test]
     fn the_host_s_questions_are_answered_in_their_order() {
