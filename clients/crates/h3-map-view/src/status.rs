@@ -604,7 +604,9 @@ pub fn hero_quick_view(
         }
         for (id, stack) in (id::COUNTS..).zip(status.army.iter().flatten()) {
             let count = u32::try_from(stack.count).unwrap_or_default();
-            shown.texts.insert(id, size_word(texts, count));
+            shown
+                .texts
+                .insert(id, size_word(texts, "map.popup.word", count));
         }
     }
     shown

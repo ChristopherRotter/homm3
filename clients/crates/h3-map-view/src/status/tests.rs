@@ -25,7 +25,8 @@ fn texts() -> Catalogue {
     let json = concat!(
         r#"{ "map.status.number": "{{number}}", "map.status.thousands": "{{thousands}}k", "#,
         r#""map.status.date": "{{word}} {{number}}", "map.status.side": "{{word}}:", "#,
-        r#""map.army.0": "Few", "map.army.3": "Lots", "map.army.8": "Legion", "#,
+        r#""map.popup.word.0": "Few", "map.popup.word.3": "Lots", "#,
+        r#""map.popup.word.8": "Legion", "#,
         r#""word": { "day": "Day", "week": "Week", "allies": "Allies", "enemies": "Enemies" }, "#,
         r#""hero": { "48": "Fiona" }, "town-name": { "37": "Arcton" } }"#,
     );

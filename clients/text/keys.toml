@@ -5598,6 +5598,45 @@ id = "map.popup.join-for"
 args = { price = "number" }
 original = [{ at = "GENRLTXT:245", printf = ["price"] }]
 
+# The size words of another player's hero's stacks in its popup out of Visions' reach (E24 M6 T9,
+# `hero_displayed_army` 0x52F284: `creature_quantity_word` 0x44ADE0 with form 0, the word alone;
+# ARRAYTXT.TXT's records 174 + 3 n).
+[[key]]
+id = "map.popup.word.0"
+original = [{ at = "ARRAYTXT:174" }]
+
+[[key]]
+id = "map.popup.word.1"
+original = [{ at = "ARRAYTXT:177" }]
+
+[[key]]
+id = "map.popup.word.2"
+original = [{ at = "ARRAYTXT:180" }]
+
+[[key]]
+id = "map.popup.word.3"
+original = [{ at = "ARRAYTXT:183" }]
+
+[[key]]
+id = "map.popup.word.4"
+original = [{ at = "ARRAYTXT:186" }]
+
+[[key]]
+id = "map.popup.word.5"
+original = [{ at = "ARRAYTXT:189" }]
+
+[[key]]
+id = "map.popup.word.6"
+original = [{ at = "ARRAYTXT:192" }]
+
+[[key]]
+id = "map.popup.word.7"
+original = [{ at = "ARRAYTXT:195" }]
+
+[[key]]
+id = "map.popup.word.8"
+original = [{ at = "ARRAYTXT:198" }]
+
 # What a map object's hint adds on its entrance (E24 M3 T6a2a; docs/epics/E24-design.md §4.11):
 # its bonus, once the viewing player knows its kind, then its mark, each by the executable's " %s"
 # (0x66034C); the bonus XtraInfo.txt's record per class (`xtra_info` 0x69127C as `xtrainfo_load`

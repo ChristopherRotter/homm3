@@ -10,6 +10,7 @@ heroes = [
 ]
 towns = [{ at = [6, 30], faction = 0, owner = 0, buildings = "fort" }]
 view = [3, 6, 0]
+select = { hero = [12, 14] }
 hidden = [[24, 24, 35, 35]]
 visits = [
     { at = [6, 9], aggression = 1 },

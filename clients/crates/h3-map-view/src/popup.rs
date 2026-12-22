@@ -31,14 +31,24 @@ use crate::creature::{plural, singular};
 use crate::hover::{LAST_CREATURE, monster_text};
 use crate::live::{HeroStatus, Status};
 
-/// The catalogue's keys a monster's popup shows beside its hint's (`map.hint.monster`).
-pub const KEYS: [&str; 6] = [
+/// The catalogue's keys a monster's popup shows beside its hint's (`map.hint.monster`), and the size
+/// words of a hero's at level 1.
+pub const KEYS: [&str; 15] = [
     "map.popup.count",
     "map.popup.thousands",
     "map.popup.flee",
     "map.popup.fight",
     "map.popup.join",
     "map.popup.join-for",
+    "map.popup.word.0",
+    "map.popup.word.1",
+    "map.popup.word.2",
+    "map.popup.word.3",
+    "map.popup.word.4",
+    "map.popup.word.5",
+    "map.popup.word.6",
+    "map.popup.word.7",
+    "map.popup.word.8",
 ];
 
 /// The layout's `monster_quick_view`'s items: the creature's portrait, its line and its answer
