@@ -17,10 +17,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `docs/epics/E32-graphics-options.md`), which can start at any time; E29 (refined 2026-11-30) after
   E24. **E22 M4, the player's package, is built**, in the release too (2026-12-22, `E22-log.md`;
   `clients/README.md`, "The player's program, its folders and its package"): the user's Windows machine
-  (T6) is open. **The first public release waits until `h3-client` can join a server** (`CLT-STUB-6`: the
-  map-client lane's T7c to T7e or your E28; the user, SRV-Q47) and for the project's name (Q2), which the
-  links' scheme and the player's folder then take (CLT-Q190). Merged with #1771, with the server lane's
-  E22 (its HANDOFF); a pull request that changes `packaging/` waits for the user's approval (SRV-Q44). E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
+  (T6) is open. **The first public release waits for `h3-client` on a server** (SRV-Q47: New Game's TCP/IP
+  joins one since 53e2e8ebc, the user's hand test open; Online, accounts and ranked play are your E28's) and
+  for the project's name (Q2), which the links' scheme and the player's folder then take (CLT-Q190). Merged
+  with #1771 and #1787, with the server lane's E22 (its HANDOFF); a pull request that changes `packaging/` waits for the user's approval (SRV-Q44). E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
   the closure", the queue's inbox). Workspace `clients/` (`clients/README.md`), gates
   `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`), ADR-0024; the harness
   `clients/capture/README.md`.
