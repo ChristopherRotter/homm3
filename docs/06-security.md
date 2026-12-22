@@ -744,6 +744,14 @@ Maps, archives, and saves are attacker-controlled input. `h3-formats` parsers: n
 
 ## The player's client on their machine (E22 M4)
 
+- **A link** (`h3://…`, `h3-client open "<link>"`) comes from any web page. The system hands it to
+  the program as one argument: on Linux by the desktop entry's `%u`, without a shell; on Windows the
+  registered command quotes it, but a quote in a link would end the quoting and split it, so `open`
+  refuses any number of arguments but one and takes no option. A link is at most 2048 bytes of
+  an address's characters (RFC 3986: no space, double quote, backslash or control character); a
+  refused one is never echoed. What a later `open` does for a link must show the player the server first and act only on
+  their word, and read `accounts.txt` and `pins.txt` in the player's folder alone, never in the
+  working directory, which a browser chooses.
 - **`accounts.txt`** logs in as the player: on Unix it is written owner-read-write, the player's
   folder is made for the owner alone. It is in no package, log or message.
 - **The original's installation** is read, never written: no file is created there even with it as

@@ -541,6 +541,14 @@ the one in use and why. It is an installation when `Heroes3.exe` is there and th
 read; one named by the option or the variable that is none is an error, never passed over. The
 viewers take the same one but do not ask.
 
+**`h3://` links:** `h3-client register-link` has the system start `h3-client open "<link>"` for
+them, for the current user only: a desktop entry in `$XDG_DATA_HOME/applications` made the scheme's
+handler with `xdg-mime`, or `HKEY_CURRENT_USER\Software\Classes\h3` with `reg.exe`.
+`unregister-link` removes only an entry this program wrote. A link comes from any web page, so
+`open` takes exactly one argument, at most 2048 bytes of an address's characters, and shows
+nothing of one that breaks this (`docs/06-security.md`). It answers "not yet" until E21 M2 and E28 give links a
+meaning.
+
 ## Asset policy
 
 - **No asset ever enters git or CI** (ADR-0009). The clients read the sprites, images, fonts and

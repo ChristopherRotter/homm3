@@ -6,7 +6,7 @@
 use std::io::IsTerminal as _;
 use std::process::ExitCode;
 
-use h3_client::{install, saves, shell};
+use h3_client::{install, link, saves, shell};
 
 const USAGE: &str = "\
 usage: h3-client [<command> [options]]
@@ -24,6 +24,13 @@ commands:
           remembers the installation in <folder>; without it, prints the one in use.
   check   reads the program's own files (its tables, layouts, texts and packs) and says whether
           they are whole; it needs no installation.
+  register-link
+          has your system start this program for h3:// links (for you alone, no administrator's
+          rights); again after moving the program.
+  unregister-link
+          takes that back.
+  open <link>
+          opens an h3:// link: not yet, a later version's.
   save --map <file> --difficulty <0-4> [--day <n>] [--player <p>]... [--duration <0-10>]
        --name <name> --out <file> [--install <dir>]
           a saved game of the shell (E27 M4 T4b1: the harness's made saves): a single game
@@ -72,6 +79,9 @@ fn main() -> ExitCode {
             }
             "install" => install::run(rest),
             "check" => ended("check", shell::check().map(|line| println!("{line}"))),
+            "register-link" => link::run(true, rest),
+            "unregister-link" => link::run(false, rest),
+            "open" => ended("open", link::open(rest)),
             "save" => match saves::Options::parse(rest) {
                 Ok(options) => saves::run(&options),
                 Err(message) => usage_error(&message),
