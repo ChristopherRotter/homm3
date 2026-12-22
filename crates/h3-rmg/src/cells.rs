@@ -148,6 +148,11 @@ impl Cells {
         }
     }
 
+    /// The map as [`Cells::new`] makes it again, for a map no object was placed on.
+    pub(crate) fn reset(&mut self) {
+        self.cells.fill(Cell::RESET);
+    }
+
     /// The width, the height and the levels.
     pub const fn size(&self) -> (i32, i32, i32) {
         (self.width, self.height, self.levels)

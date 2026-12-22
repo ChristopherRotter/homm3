@@ -1,12 +1,28 @@
-//! The objective generator's layout (E30, the ADR draft's points 2, 4 and 6): where the original's
+//! The objective generator's layout (E30, ADR-0032 points 2, 4 and 6): where the original's
 //! step 1 places the zones greedily (RMG-ZON-002 to -006), a search over an integer model of step
 //! 2's cells. This file is the seam between the generation (`generate`, `layout`) and the search:
 //! the search lives in the modules below it and knows nothing of the steps.
+
+mod anneal;
+mod chance;
+mod connect;
+pub mod cut;
+mod drawn;
+pub mod estimate;
+pub mod model;
+mod points;
+pub mod problem;
+mod search;
 
 use alloc::vec::Vec;
 
 use h3_kernel::Rng;
 
+use self::estimate::Aims;
+use self::problem::Problem;
+use self::search::search;
+use crate::cells::Cells;
+use crate::layout::ZoneGenerator;
 use crate::objectives::Objectives;
 use crate::part::Zone;
 use crate::settings::Water;
@@ -14,7 +30,7 @@ use crate::template::KeptConnection;
 
 /// What a layout is made from.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct PlacementInput<'a> {
+pub struct PlacementInput<'a> {
     /// The kept template's zones, by zone generator.
     pub zones: &'a [Zone],
     /// Its connections.
@@ -32,38 +48,48 @@ pub(crate) struct PlacementInput<'a> {
 
 /// Where a zone stands: what the layout writes into its zone generator.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Placement {
+pub struct Placement {
     /// x and y on the map, the level; no two zones of a level on one cell.
     pub position: [i32; 3],
     /// The size word, in cells: how far step 2's added points stand off and its borders jag.
     pub size: i32,
 }
 
-/// The zones laid out within `work` site pairs, one placement per zone in order. Total: never
-/// panics, always ends.
+/// The map a layout gets, as far as it decides the objectives: after step 2, with the zones'
+/// shapes as step 3 finds them before it paints.
+#[derive(Debug, Clone, Copy)]
+pub struct Drawn<'a> {
+    /// The map: each cell's zone byte and its land bit ([`crate::Cell::is_land`]), with islands
+    /// after their coasts are drawn. No terrain is painted.
+    pub cells: &'a Cells,
+    /// The template's zone generators, then step 2's water zones: each with its box, its position
+    /// moved to its cells' centroid.
+    pub zones: &'a [ZoneGenerator],
+}
+
+/// Step 2 tried on a layout, as often as the search likes: the same layout always gives the same
+/// map, the one the run gives it too.
+pub trait Probe {
+    /// The map of `layout`, a placement per zone of the template, in the probe's own buffer until
+    /// the next call; none where step 2 or an island's shape is refused, as the run would.
+    fn draw(&mut self, layout: &[Placement]) -> Option<Drawn<'_>>;
+}
+
+/// The zones laid out within `work` site pairs, one placement per zone in order; `probe` draws a
+/// candidate's map. Total: never panics, always ends.
 pub(crate) fn place(
     input: &PlacementInput<'_>,
     objectives: &Objectives,
     work: u64,
+    probe: &mut dyn Probe,
     rng: &mut Rng,
 ) -> Vec<Placement> {
-    let _ = (
-        input.connections,
-        input.town_types,
-        input.levels,
-        input.water,
-    );
-    let _ = (objectives, work);
-    // RMG-STUB-5: uniform positions on level 0 until E30 T2d's search.
-    let side = input.side.max(1).unsigned_abs();
-    (input.zones.iter())
-        .map(|z| Placement {
-            position: [
-                (rng.next_u64() % u64::from(side)) as i32,
-                (rng.next_u64() % u64::from(side)) as i32,
-                0,
-            ],
-            size: z.base_size,
-        })
-        .collect()
+    let problem = Problem::new(input, objectives.sea_target(input.water));
+    if problem.zones() == 0 {
+        return Vec::new();
+    }
+    search(&problem, &Aims::new(objectives), work, probe, rng).write(&problem)
 }
+
+#[cfg(test)]
+mod tests;

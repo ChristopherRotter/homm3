@@ -11,7 +11,7 @@
     to 4). The other columns came out digit for digit as before.
   - **The lab:** the model estimates the sea, a layout carries the common factor of its zones' sizes,
     `refine` moves it. New: `--wet`, `--from`, `--tune` names `sea` (the weight, the search's and the
-    cost's), `scale`, `least`, `most`; tables of the sea and the factor; the cost without the sea.
+    cost's), `scale`, `least`, `most`, `kinds`, `bare` (question 2 below); tables of the sea and the factor; the cost without the sea.
 - **The error's form:** 1 − min / max, the module's `error`: the sea is one more region with a size to
   meet. No sea is the worst, half the target and twice it are equally wrong, and a bound means the same
   for both targets. The distance over the most it could be gives a map without a drop of sea only 25 %
@@ -216,10 +216,107 @@ factor for both levels; `levels` by the land; under 1 % of water counts as no se
     of 95 normal maps without a sea, since the ratio above must then reach 0.95.
   - The look of B and C was not measured. **Recommendation:** A for now, as decision 13 asks for the sea;
     decide with phase 2's measure run on A and C. It is two constants.
-- **One target for every map?** A fixed 20 % gives nearly every map about 20 %; the original gives little or
-  a lot.
-  - **A, one target per water setting** (built): the player who asks for normal water gets some.
-  - **B, a target drawn per map from its seed** in the original's two kinds: its variety, but half of the
-    normal maps next to dry.
-  - **Recommendation:** A. The original's kinds come mostly from the template and the map's size, not
-    from a choice, and a preset can still name another target.
+- **One target for every map?** The original almost never makes the sea the target asks for: of 1 244 of
+  its maps with normal water 54 % have under 1 %, 40 % over 30 %, 1.2 % between 15 and 25 (`look`'s count).
+  - **A, one target per water setting** (built): the player who asks for normal water gets some, about 20 %.
+  - **B, a kind drawn per map from its seed,** tried in the lab (`--tune kinds=0.45`; off by default, and
+    then nothing differs): with the chance 45 % the target is 45 % of level 0 (`much`), else the map is
+    meant dry. A dry map's error is `min(1, share / 0.2)` (`dry`): 0 without sea, rising evenly, wholly
+    wrong from 20 % on; 1 − min/max is 1 for any sea at the target 0. Islands keep their target. The
+    factor's rule is A's.
+
+  The 202 maps of the weights' table (95 with normal water: 48 on one level, 47 on two), `--players 2 --wet
+  --every 2 --variants hybrid --work 0.5 --tries 4`. The sea's error is against each rule's own target, so
+  it does not compare the rules:
+
+  | rule, levels | cost without the sea | the sea's error % | maps under 1 % sea | over 30 % | factor on maps with sea |
+  |---|---:|---:|---:|---:|---:|
+  | A, 1 | 6.7 | 37.9 | 13 of 48 | 0 | 0.80 |
+  | A, 2 | 6.9 | 17.3 | 2 of 47 | 0 | 0.89 |
+  | A with the factor at most 0.7, 1 | 6.3 | 55.5 | 23 of 48 | 0 | 0.68 |
+  | A with the factor at most 0.7, 2 | 7.1 | 41.2 | 13 of 47 | 5 | 0.68 |
+  | B, 1 | 6.4 | 31.4 | 23 of 48 | 7 | 0.83 |
+  | B, 2 | 6.9 | 20.5 | 10 of 47 | 12 | 0.93 |
+
+  B by what a map was meant to be:
+
+  | meant, levels | maps | mean sea % | median | greatest | under 1 % | over 30 % | factor on maps with sea |
+  |---|---:|---:|---:|---:|---:|---:|---:|
+  | a sea, 1 | 18 | 19.3 | 24.4 | 44.5 | 8 | 7 | 0.68 |
+  | a sea, 2 | 17 | 32.2 | 32.8 | 47.2 | 1 | 12 | 0.76 |
+  | dry, 1 | 30 | 3.2 | 3.0 | 8.8 | 15 | 0 | 0.93 |
+  | dry, 2 | 30 | 3.1 | 3.0 | 10.9 | 9 | 0 | 1.05 |
+
+  - **B gets halfway to the original's two kinds, at no cost to the other objectives** (6.0 on all 202
+    maps, A 6.1): 35 % of the normal maps under 1 %, 20 % over 30, 45 % between; A 16, 0 and 84 %.
+  - **The mean does not stay 20 %:** it is 11.4. The draw fell short here (35 of 95 meant a sea, 43
+    expected), nine of the 35 got none, and the others average 34 %. With 45 % of the maps meant a sea it
+    would be about 13.
+  - **The target 45 % needs no lower start or limit:** its maps end at 0.68 and 0.76, far over 0.25. Of the
+    nine without a sea at most five are under the ratio 2/3; the other four are not explained.
+  - **Six in ten of the maps meant dry keep 1 to 11 % of sea,** which the original seldom makes. Neither a
+    flatter error (`dry=0.45`) nor a higher limit (`most=2`) changed that on each eighth case (23 normal maps).
+  - The look of B's maps, by `look`: its dry maps and its large seas pass, 15 of its 20 maps with 1 to 15 %
+    of sea are off, for the coast's shape alone: a rim of water one cell wide along the map's edge.
+  - **C, B with dry maps that are dry** (`--tune kinds=0.45,bare=1`; below): the rim gone from them.
+
+**The rim** (2026-12-22; the coordinator's question). "Rim": the outermost cells that are water with land on
+the next cell inwards, in % of the edge, the mean over maps with 1 % of sea or more; `--wet --every 2` as above,
+the original on three seeds a case (564 maps with normal water). The lab prints it now, with the maps of 1 to
+15 %. The causes were counted by a print in the lab and a change of step 2, neither committed.
+
+- **Where it comes from: step 2's walk along the map's edge** (RMG-ZON-012, `Level::borders`, the original's
+  0x53C390 with the clip 0x53CAC0). Where a zone's cell leaves the map, its border follows the edge to the
+  clip of the next side that comes back. The clip lengthens the side's *line* to the edge and never asks
+  whether the side itself gets there. Two water points off the map that are neighbours share a side wholly off
+  the map: its line meets the edge somewhere between them, and both walk up to there, over the land zone that
+  reaches the edge between. The water zones draw after the land, so their line stays; the fill never gets
+  past it. Hence one cell exactly, already at step 2's end (88 to 100 % of the rim's cells), whatever the
+  points' distance.
+- **The counts:** in B's maps of 1 to 15 %, 3 586 of the rim's 6 005 cells lie where a land zone is nearer by
+  more than 1.5 cells. The rest are true slivers, a border that falls on the edge or beside it. A cell that
+  misses the map altogether draws the whole frame; that made most of the rim on 3 of these 37 maps.
+- **No fault of the port or the lab.** The catalog has it from the code ("it clips the line, not the side"),
+  and with the side tested instead both oracle tests to the end fail at once (`m1-4p-t2`, `m2-3p-c2-islands`):
+  the original's recorded maps hold such walks.
+- **Why the original seldom shows it:** its rim is 16 %. Its nearly dry maps (302 of 564) keep no water point
+  at all, and its seas come with 8 to 11 points that fill the edge, so little land lies between two of them. B's
+  search stops between: 4 points on a map meant dry, land on nearly all of the edge.
+- **The search does not seek it as cheap sea.** The model takes 1.6 cells of water off per cell of coast, so a
+  strip one cell wide counts as less than nothing; it is blind to the rim (1.2 points too little on B's maps of
+  1 to 15 %). The measure counts it in full, but only chooses among four tries.
+- **What the layout can do for a dry map: `bare=1`.** On level 0 a size is at most `floor((2 · base − 1) / 3)`,
+  under the two thirds from which step 2 keeps a zone's own points: no water point, nothing to search, so the
+  factor's move is left out too. Level 1 keeps its sizes.
+- **For a map with a sea nothing was found.** A cost on the land's share of the edge (weight 1) left the
+  current rule's rim as it was (35 to 36 % on one level, 27 to 32 % on two) and was dropped.
+
+  | rule, levels | under 1 % sea | 1 to 15 % | 15 to 30 % | over 30 % | rim % | cost without the sea |
+  |---|---:|---:|---:|---:|---:|---:|
+  | A, 1 | 13 of 48 | 5 | 30 | 0 | 35 | 6.7 |
+  | A, 2 | 2 of 47 | 5 | 40 | 0 | 27 | 6.9 |
+  | B, 1 | 23 of 48 | 15 | 3 | 7 | 42 | 6.4 |
+  | B, 2 | 10 of 47 | 22 | 3 | 12 | 28 | 6.9 |
+  | C, 1 | 38 of 48 | 0 | 3 | 7 | 17 | 5.8 |
+  | C, 2 | 28 of 47 | 4 | 3 | 12 | 15 | 7.1 |
+
+  - Of the 60 maps meant dry 57 are (B: 24). The other three, on two levels, have up to 12 % though the model
+    has none; a zone step 2 leaves unfilled (RMG-QUIRK-25) is likely, not traced.
+  - C has 69 % of its maps under 1 %, 4 % at 1 to 15, 6 % at 15 to 30, 20 % over 30; the original 54, 4, 4, 38.
+    It is too dry since a quarter of the maps meant a sea get none. By arithmetic, not measured, a chance near
+    0.6 would give about 54 % dry and 33 % over 30.
+  - All 202 maps: cost without the sea 5.9 (A 6.1, B 6.0). On two levels C's teleports are 2.4 % (B 1.1).
+
+- **What a change of step 2 would do** (for objective maps alone, the user's decision: ADR-0032 replaces step 1
+  only). The walk ends only at a side that itself reaches the map: about five lines in `Level::borders`, a flag
+  through `PartitionInput` beside `edge_walk_chord` (RMG-QUIRK-33's, the same kind of fault in the same
+  walk), on for the original's maps, whose output stays; a ledger entry with its class, the catalog's text, two
+  tests, a sentence in the ADR. The walk also says which side comes next, so step 2's draws may change on
+  objective maps. Tried as the scratch change above: the rim
+  of A 31 to 17 %, of B 34 to 18 %, the original's own 16 to 14 %; A's cost without the sea 6.0 for 6.1. B's maps of
+  1 to 15 % stay (36 for 37): it cures their edge, not their number.
+
+- **Recommendation on the target:** C over B in any case. Between A and C the user chooses: C has the
+  original's two kinds and, by its rim, its edge, but on most maps with normal water no sea; A gives most maps a
+  sea and keeps the rim unless step 2 is changed. If A stays, change step 2; with C it can wait. The look of C's
+  maps is still to be measured.

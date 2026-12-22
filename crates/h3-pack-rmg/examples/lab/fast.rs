@@ -514,7 +514,7 @@ impl<'a> Faces<'a> {
             + p.tuning.risk * risk;
         if let Some(target) = p.sea {
             let water = (1.0 - land[0] / level).max(0.0);
-            sum += p.tuning.sea * (1.0 - water.min(target) / water.max(target));
+            sum += p.tuning.sea * p.tuning.sea_error(water, target);
         }
         if p.levels > 1 {
             let per = [0, 1].map(|l| {
@@ -583,7 +583,7 @@ pub fn refine(
                     rng.unit() * p.side
                 };
             }
-        } else if draw < 0.3 + p.tuning.scale && p.sea.is_some() {
+        } else if draw < 0.3 + p.tuning.scale && p.sea.is_some() && !p.bare() {
             let step = 0.02 + 0.3 * left * left;
             next.factor = (next.factor + (rng.unit() + rng.unit() - 1.0) * step)
                 .clamp(p.tuning.least, p.tuning.most);

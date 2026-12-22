@@ -1,10 +1,12 @@
-# ADR (draft): The objective map generator beside the original's (E30)
+# ADR-0032: The objective map generator beside the original's (E30)
 
-- Status: Accepted (user, 2026-12-21, RMG-Q5: confirmed at increment 1's checkpoint, the template by
-  name and the sea's share added); numbered and moved to `docs/adr/` by E30 T2b's shared pull request
+- Status: Accepted (user, 2026-12-21, RMG-Q5: the draft confirmed at the checkpoint after E30
+  increment 1, the template by name and the sea's share added; numbered and moved here by E30 T2b,
+  2026-12-21)
 - Date: 2026-12-21
 - Deciders: the user (E30 decisions 1 to 13, RMG-Q4, RMG-Q5) + the rmg lane's session (E30 T1d)
 - Builds on: ADR-0029 (the original's generator in `h3-rmg`)
+- Amends with it: ADR-0003 point 7 (one more named stream; its revision history)
 - Working detail: `docs/epics/E30-log.md` (`## T1a` to `## T1d`), the baseline
   `docs/rules/surveys/E30-baseline.md`
 
@@ -90,3 +92,7 @@ enters, what configures it and what its maps depend on. The original's maps must
 - **A second entry beside `generate`:** every caller would choose twice, and the settings would no
   longer describe the map.
 - **Presets in the part's hash:** tuning a preset would then change the original maps' provenance.
+
+## Revision history
+
+- 2026-12-21: Drafted (E30 T1d) and confirmed (RMG-Q5); numbered by E30 T2b.

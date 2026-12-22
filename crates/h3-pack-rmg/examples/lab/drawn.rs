@@ -219,7 +219,7 @@ impl Drawn {
         }
         if let Some(target) = problem.sea {
             out.water = (1.0 - land[0] / (problem.side * problem.side)).max(0.0);
-            out.sea = 1.0 - out.water.min(target) / out.water.max(target);
+            out.sea = problem.tuning.sea_error(out.water, target);
         }
         out.no_zone =
             f64::from(self.no_zone) / (problem.side * problem.side * problem.levels as f64);

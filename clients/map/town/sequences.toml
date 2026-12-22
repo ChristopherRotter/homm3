@@ -1304,3 +1304,43 @@ inputs = [
     { at = 600, keydown = "Return" },
     { at = 650, keyup = "Return" },
 ]
+
+# E24 M7 T6e2 (design-m7 §7.69, §7.70): the town's Tavern (5; the Castle's Brotherhood of the
+# Sword 22 over it) and its Thieves' Guild over the town screen. `tavern`: the engine's offers and
+# rumour written into the original's game at the staging (the harness's `town_tavern_offers`);
+# `every` over the dialog's clip (its frames change the screen with nothing in memory) and the
+# hire's dissolve.
+[[sequence]]
+id = "tavern-hire"
+situation = "castle-tavern"
+town = [20, 20]
+seed = 1
+tavern = true
+ms = 2400
+every = [[400, 2200]]
+why = "The Castle's Tavern (5) with no visitor: the tavern dialog with its clip, Recruit's hover, a right press held on the first offer (its view-only hero screen, the clip paused), the second offer's click, the Thieves' Guild (Red's one Tavern: level 1) and its Exit, Recruit: the dialog gone, the hired hero into the lower bar by its dissolve (buildtwn)."
+inputs = [
+    { at = 400, click = [28, 293] },
+    { at = 600, pointer = [522, 430] },
+    { at = 700, rpress = [303, 379] },
+    { at = 900, rrelease = [303, 379] },
+    { at = 1000, click = [393, 379] },
+    { at = 1200, click = [256, 491] },
+    { at = 1500, click = [747, 556] },
+    { at = 1700, click = [522, 430] },
+]
+
+[[sequence]]
+id = "tavern-visitor"
+situation = "castle-tavern-visitor"
+town = [20, 20]
+seed = 1
+tavern = true
+ms = 1100
+every = [[400, 900]]
+why = "The Castle's Brotherhood of the Sword (22) with a visitor in the town: the tavern dialog with Recruit disabled, its hover TvrnInfo's third hint (the visitor), Cancel's click: the town again, the hover where the click was."
+inputs = [
+    { at = 400, click = [29, 274] },
+    { at = 600, pointer = [522, 430] },
+    { at = 800, click = [544, 491] },
+]

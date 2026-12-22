@@ -13,6 +13,7 @@ use h3_kernel::num::Real;
 
 use crate::generate::{GenerateError, Stream, Trace};
 use crate::part::{GeneratorTables, LAYOUT_POINTS, TERRAIN_TOWNS, Zone};
+use crate::placement::Placement;
 use crate::settings::{COLOURS, MapFormat, Water};
 use crate::template::KeptConnection;
 
@@ -30,7 +31,7 @@ pub const SITE_ZONE_TERRAIN_TOWN: u32 = 0x0053_BFC0;
 const SUBTERRANEAN: i32 = 6;
 const LAVA: i32 = 7;
 /// The town types a start zone on level 1 needs (Inferno, Necropolis, Dungeon).
-const UNDERGROUND_TOWNS: core::ops::RangeInclusive<i32> = 3..=5;
+pub(crate) const UNDERGROUND_TOWNS: core::ops::RangeInclusive<i32> = 3..=5;
 /// Conflux, which RoE has not.
 const CONFLUX: i32 = 8;
 
@@ -400,6 +401,85 @@ fn second_town_type<T: Trace>(
     candidates[stream.draw(SITE_ZONE_TERRAIN_TOWN) as usize % candidates.len()]
 }
 
+/// `rmg_zone_generator_init` 0x5329E0 for template zone `me`: its town type drawn, a start zone
+/// with colour towns taking its colour's choice, unplaced.
+// rule: RMG-ZON-001
+fn zone_generator<T: Trace>(
+    stream: &mut Stream<'_, T>,
+    input: &LayoutInput<'_>,
+    me: usize,
+) -> ZoneGenerator {
+    let zone = &input.zones[me];
+    let mut town_type = town_type_drawn(stream, zone.town_types);
+    let choice = (zone.player_towns[0].wrapping_add(zone.player_towns[1]) > 0)
+        .then(|| usize::try_from(zone.ownership.wrapping_sub(1)).ok())
+        .flatten()
+        .and_then(|position| input.positions.get(position).copied().flatten())
+        .and_then(|colour| input.towns.get(usize::from(colour)).copied().flatten());
+    if let Some(town) = choice {
+        town_type = i32::from(town);
+    }
+    ZoneGenerator {
+        zone: me,
+        town_type,
+        town_type_2: -1,
+        terrain: 0,
+        position: [0, 0, 0],
+        size: zone.base_size,
+        bounds: ZoneGenerator::NO_BOUNDS,
+        town: None,
+    }
+}
+
+/// The zones' terrains and second town types, drawn once every zone stands (step 1's end).
+pub(crate) fn terrains<T: Trace>(
+    stream: &mut Stream<'_, T>,
+    input: &LayoutInput<'_>,
+    gens: &mut [ZoneGenerator],
+) {
+    let tables = input.tables;
+    for g in gens {
+        let zone = &input.zones[g.zone];
+        g.terrain = terrain_drawn(stream, zone, g, &tables.native_terrains);
+        let row = usize::try_from(g.terrain)
+            .ok()
+            .and_then(|t| tables.terrain_towns.get(t).copied())
+            .unwrap_or([-1; TERRAIN_TOWNS]);
+        g.town_type_2 = second_town_type(stream, g, row, input.all_four, input.format);
+    }
+}
+
+/// The objective generator's step 1 before a layout (ADR-0032 point 2): the zone generators with
+/// their town types, drawn in the original's order, but no placement drawn between them.
+pub(crate) fn unplaced<T: Trace>(
+    stream: &mut Stream<'_, T>,
+    input: &LayoutInput<'_>,
+) -> Vec<ZoneGenerator> {
+    (0..input.zones.len())
+        .map(|me| zone_generator(stream, input, me))
+        .collect()
+}
+
+/// The objective generator's step 1 with a layout: `gens` made the `unplaced` zone generators at
+/// their `placements`, then their terrains and second town types drawn as the original draws them.
+pub(crate) fn place_at<T: Trace>(
+    stream: &mut Stream<'_, T>,
+    input: &LayoutInput<'_>,
+    unplaced: &[ZoneGenerator],
+    placements: &[Placement],
+    gens: &mut Vec<ZoneGenerator>,
+) {
+    gens.clear();
+    gens.extend(
+        (unplaced.iter().zip(placements)).map(|(&g, p)| ZoneGenerator {
+            position: p.position,
+            size: p.size,
+            ..g
+        }),
+    );
+    terrains(stream, input, gens);
+}
+
 /// Step 1 (`rmg_zones_lay_out` 0x53BCB0): the zone generators laid out.
 ///
 /// # Errors
@@ -443,26 +523,8 @@ pub(crate) fn lay_out<T: Trace>(
     for k in 0..3 * n {
         let me = k % n;
         if k < n {
-            let zone = &input.zones[me];
-            let mut town_type = town_type_drawn(stream, zone.town_types);
-            let choice = (zone.player_towns[0].wrapping_add(zone.player_towns[1]) > 0)
-                .then(|| usize::try_from(zone.ownership.wrapping_sub(1)).ok())
-                .flatten()
-                .and_then(|position| input.positions.get(position).copied().flatten())
-                .and_then(|colour| input.towns.get(usize::from(colour)).copied().flatten());
-            if let Some(town) = choice {
-                town_type = i32::from(town);
-            }
-            layout.gens.push(ZoneGenerator {
-                zone: me,
-                town_type,
-                town_type_2: -1,
-                terrain: 0,
-                position: [0, 0, 0],
-                size: zone.base_size,
-                bounds: ZoneGenerator::NO_BOUNDS,
-                town: None,
-            });
+            let made = zone_generator(stream, input, me);
+            layout.gens.push(made);
         }
         layout.place(stream, me, if k < n { me } else { n }, d)?;
     }
@@ -503,25 +565,4 @@ pub(crate) fn lay_out<T: Trace>(
     }
     terrains(stream, input, &mut layout.gens);
     Ok(layout.gens)
-}
-
-/// Step 1's end: per zone its terrain and its second town type, by its level.
-// rule: RMG-ZON-007, RMG-ZON-008
-pub(crate) fn terrains<T: Trace>(
-    stream: &mut Stream<'_, T>,
-    input: &LayoutInput<'_>,
-    gens: &mut [ZoneGenerator],
-) {
-    let tables = input.tables;
-    for slot in gens {
-        let mut g = *slot;
-        let zone = &input.zones[g.zone];
-        g.terrain = terrain_drawn(stream, zone, &g, &tables.native_terrains);
-        let row = usize::try_from(g.terrain)
-            .ok()
-            .and_then(|t| tables.terrain_towns.get(t).copied())
-            .unwrap_or([-1; TERRAIN_TOWNS]);
-        g.town_type_2 = second_town_type(stream, &g, row, input.all_four, input.format);
-        *slot = g;
-    }
 }

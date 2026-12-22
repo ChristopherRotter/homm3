@@ -225,18 +225,18 @@ static ORIGINAL: LazyLock<[(Ruleset, RmgRuleset); 2]> = LazyLock::new(|| {
     })
 });
 
-fn original(profile: &str) -> &'static (Ruleset, RmgRuleset) {
+pub(super) fn original(profile: &str) -> &'static (Ruleset, RmgRuleset) {
     &ORIGINAL[usize::from(profile == "base:strict-fixed")]
 }
 
-fn lone(profile: &str, rmg: &str) -> (Ruleset, RmgRuleset) {
+pub(super) fn lone(profile: &str, rmg: &str) -> (Ruleset, RmgRuleset) {
     (
         core(&[LONE_CORE], profile),
         compile(&[(LONE_CORE, rmg)], profile).unwrap(),
     )
 }
 
-fn choices(size: MapSize, players: u8, computers: u8) -> Choices {
+pub(super) fn choices(size: MapSize, players: u8, computers: u8) -> Choices {
     let mut humans = [false; 8];
     humans[0] = true;
     Choices {
@@ -254,7 +254,7 @@ fn choices(size: MapSize, players: u8, computers: u8) -> Choices {
     }
 }
 
-fn settings(c: &Choices) -> Settings {
+pub(super) fn settings(c: &Choices) -> Settings {
     resolve_random(c, &mut CrtRand::new(0)).unwrap()
 }
 
@@ -869,7 +869,7 @@ fn beyond_format(map: &GeneratedMap) -> Option<String> {
         .map(|c| format!("colour {c} towns {:#x}", colours.towns[c]))
 }
 
-fn any_choices() -> impl Strategy<Value = Choices> {
+pub(super) fn any_choices() -> impl Strategy<Value = Choices> {
     let size = prop_oneof![
         Just(MapSize::Small),
         Just(MapSize::Medium),
@@ -1126,8 +1126,6 @@ proptest! {
             // Step 8: each mine an object of class 53 after step 6's, of a resource; each of its
             // guards one of class 54, its serial the next after step 6's; the objects of class
             // 79 its resources, at most three a mine.
-            let first = map.mined.mines.first().copied().unwrap_or(objects.len());
-            prop_assert!(objects[..first].iter().all(|o| ![53, 79].contains(&o.class)));
             for &o in &map.mined.mines {
                 prop_assert_eq!(objects[o].class, 53);
                 prop_assert!(objects[o].subclass < 7);
@@ -1159,6 +1157,9 @@ proptest! {
             // asked for once (+0x1024); the Border Guards of class 9, in `strict-fixed` only
             // (RMG-QUIRK-27).
             let from = objects.len() - step_10.len();
+            // No mine and no resource before the first mine; without one, before step 10's.
+            let first = map.mined.mines.first().copied().unwrap_or(from);
+            prop_assert!(objects[..first].iter().all(|o| ![53, 79].contains(&o.class)));
             prop_assert_eq!(step_10, (from..objects.len()).collect::<Vec<_>>());
             prop_assert!(treasured.monsters.len() <= treasured.piles);
             for s in &treasured.seers {
@@ -2437,7 +2438,14 @@ fn a_generated_map_is_written_with_its_packs_texts() {
     );
 }
 
-fn zone_row(id: i32, kind: &str, base: i32, ownership: i32, towns: &str, terrains: &str) -> String {
+pub(super) fn zone_row(
+    id: i32,
+    kind: &str,
+    base: i32,
+    ownership: i32,
+    towns: &str,
+    terrains: &str,
+) -> String {
     format!(
         "{{ id = {id}, kind = \"{kind}\", base_size = {base}, humans = [0, 8], players = [0, 8], \
          ownership = {ownership}, player_towns = [0, 0, 0, 0], neutral_towns = [0, 0, 0, 0], \
@@ -2449,13 +2457,13 @@ fn zone_row(id: i32, kind: &str, base: i32, ownership: i32, towns: &str, terrain
 }
 
 /// A zone row with one least player town.
-fn with_town(row: String) -> String {
+pub(super) fn with_town(row: String) -> String {
     row.replace("player_towns = [0, 0, 0, 0]", "player_towns = [1, 0, 0, 0]")
 }
 
 /// An rmg pack with one template of `zones`, its zones connected in a chain, and the synthetic
 /// pack's object templates and generator tables.
-fn one_template(zones: &[String]) -> String {
+pub(super) fn one_template(zones: &[String]) -> String {
     let links: Vec<String> = (1..zones.len())
         .map(|k| {
             format!(
