@@ -9610,16 +9610,13 @@ impl Loop {
     /// cheapest step may be left (`hero_can_move` 0x4E5F30; a walk's rest below it the engine
     /// drops to 0, ADV-MOV-006); until the reach is given by the points alone.
     fn cast_points(&mut self, t: u32, cast: &Cast) {
-        let (Some(points), Some(i)) = (cast.points, self.selected_hero()) else {
-            return;
-        };
-        let reached = match self.hosted_reach(t) {
-            Reached::Given(reach) => !reach.costs.is_empty(),
-            Reached::Asked | Reached::Unhosted => true,
-        };
-        if let Some(hero) = self.kingdom.heroes.get_mut(i) {
+        let stuck = cast.points.is_some()
+            && matches!(self.hosted_reach(t), Reached::Given(reach) if reach.costs.is_empty());
+        if let (Some(points), Some(i)) = (cast.points, self.selected_hero())
+            && let Some(hero) = self.kingdom.heroes.get_mut(i)
+        {
             hero.points = i32::try_from(points).unwrap_or(i32::MAX);
-            hero.movable = points > 0 && reached;
+            hero.movable = points > 0 && !stuck;
         }
     }
 

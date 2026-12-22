@@ -3673,5 +3673,9 @@ alone is changed, but for the mouse-over's boats. Every rule and name here *prov
   skills after the meeting. The visitor's own change stays the answer's gain.
 - **A new hosted window gets all of it** by closing through `Closing` and, for a visit's, by its
   `HostedWindow` with its hero; nothing to add.
-- **Played:** `book-casts.window.txt` and `book-targets.window.txt` each end with a walk after Town
-  Portal's landing, `meeting.window.txt` with the met hero chosen; the results in the log.
+- **Played** (`h3play.py`, `--drawn-cursor`): `book-casts.window.txt` and `book-targets.window.txt`
+  each end with a walk by the mouse after Town Portal's landing (the reach asked again at the
+  dissolve's end, 165 and 71 tiles; the tile below the entrance clicked, its path, the walk taken): 204
+  of 204 and 250 of 250 frames read back exact, as many changes the headless loop's, 257 and 301 made
+  afresh the same; `meeting.window.txt` ends with the Ranger chosen in the hero list, its status window
+  with the twelve Pikemen and the helm's defense the meeting gave it (64 of 64 exact, 74 afresh).
