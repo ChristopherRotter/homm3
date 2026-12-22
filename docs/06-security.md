@@ -707,6 +707,10 @@ T44 and T46 (audited by E12 T45).
 - **The computer's Dimension Door, price and loose side** (`ADV-QUIRK-92`; T38, T41) show nothing
   new: the Door is listed for such a seat as it is taken, the Black Market's price stands in the
   window its visitor's owner alone sees, and a formation shows in its battle alone, as any.
+- **A computer's flight over the water an object is entered from, or off the shore a monster's**
+  (`ADV-QUIRK-92`; T47) is offered by no listing and no reachable tile. Over an explored tile it
+  tells nothing: the object shows there. Over a hidden one, only within such a flight, its
+  acceptance tells what lies there, as a move into the fog does.
 - **`FlyTo`** (T39, ADV-Q78) is `Walk`, its steps and its `Stop` run at once: it tells and refuses
   what they do. Its own two refusals read the player's hero and the command alone, and a walk that
   an event or a hidden tile ends before the stop ends as it does, never refused for it; it names no

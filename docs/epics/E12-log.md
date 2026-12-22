@@ -2984,9 +2984,10 @@ fair variant names no hidden one; both of the review's cases are played to the w
 
 **The user's answers** (2026-12-22): `FlyTo` as built (decision 91, ADV-Q78); `TWN-STUB-32` built here
 as T46 (92, ADV-Q79); one combined pull request for T39, T40, T44, T42, T46 and T45 (93).
-**Open for the user:** ADV-Q80, from the sweep: a computer's flight over the water a Derelict Ship is
-entered from, which the engine refuses (D-46) and the original's computer makes. Built so that no
-command is refused: the walk ends for the day.
+**Open for the user at the close:** ADV-Q80, from the sweep: a computer's flight over the water a
+Derelict Ship is entered from, which the engine refuses (D-46) and the original's computer makes.
+Built so that no command is refused: the walk ends for the day. Answered the same day (decision 94):
+T47, below.
 
 **T46 against the criteria:** the rule reads no seat's mark, being every player's as the original's
 dialog is every human's; it is tested for a computer's and a human's seat where the two could differ,
@@ -3001,3 +3002,54 @@ GAM-MAN-004 has its reading, VCMI, the wiki and its tests; its golden is `specia
 queue's task list emptied (its entries as queued: `QUEUE-ARCHIVE.md`), the HANDOFF rewritten; ADR-0016,
 -0017 and -0030, `docs/06-security.md`, the README's row (4/4), the backlog, the global HANDOFF and
 `docs/08-work-process.md` with them (decision 93).
+
+### T47, a computer's flight over the water an object is entered from (2026-12-22, `adventure/e12-t47`, `cross-lane` ai; after the close)
+
+The user's answer to ADV-Q80 (decision 94): (3), as the original, under AI-QUIRK-1's flag
+(`ADV-QUIRK-92`, with the free Dimension Door). D-46 closes a water tile an object is visited from to
+every flight; the original has it so for a human's mouse path, while its computer's search goes past
+any object entered from its own tile (0x56AF27) and the step asks no seat (0x481C44).
+
+**The engine.** `plan_move`'s second look at a move every player's rules refuse, T38's
+`plan_into_the_fog`, is `plan_of_a_computer` now, for either of a computer's two rules: into the fog
+(`ADV-QUIRK-89`) and over such water (`computer_flies_over_entrances`: a seat not human, AI-QUIRK-1's
+flag), both on one path where both flags are on. `plan_by` asks `over_entrance` (`#[cold]`) for a
+step `passage` refused as blocked: a flight, onto water, a visitable tile whose object the search goes
+past (`search::goes_past`, by the search's own classes, so the two agree: a Derelict Ship's, a
+Cartographer's; from a stop node a monster's, decision 95 below; no pickup's or Whirlpool's): a pass,
+never a stop. `passage`, the reach, the
+route, the listings and a human's moves are untouched, and a refusal keeps the first look's reason.
+`MovePoints::is_a_computer_s_alone` tells a caller that only the second look took the move.
+
+**The policy** (`POLICY_VERSION` 38). `Walk::stretch` and `passing` needed no new step: the engine takes
+the stretch they planned. The fair variant refuses itself what a human would be refused: its walk ends
+before the tile, and `passing` names no next stretch over it. T39's end of the walk stays for the flag
+off and a human's seat.
+
+**Tests.** `computer_fog.rs`: four ways (the seat, the flag) by `MoveHero`, `Walk` and `FlyTo` at every
+stop; the points as over plain water; a stop on the tile, a water walker, a pickup's water and a monster's
+amid open water refused; the reachable tiles the same for both seats; with the fog's flag the four combinations on
+one path, the ship's own tile hidden too; a Whirlpool's water and a hero in refuge on a Sanctuary
+refused as before. The policy: the strait four ways (across on the first day; else the walk ends, on by
+another path or standing), the fair variant beside a monster and in the open.
+
+**The independent review** (no must-fix) found the same standing hero before **a monster on the water
+beside the shore**. The search enters it from a tile the hero may stand on (0x4B2CE5) and from mode 4
+goes on past it (`pathfinder_pass_through`'s case 54, 0x56ACF2), and the original's step lets the flyer
+through; the engine refused it, decision 94 being for entered objects. Amid open water the search does
+not enter it, which is all my own probe had shown (the monster on the second water tile), so this entry
+first said that no such case was left: wrong. Rare: 4 monsters beside land in the shipped maps
+(`E08-sea.md` §7.2), none met in T45's sweep. **The user's answer to ADV-Q81 (decision 95): as the
+original**, so `goes_past` takes the monster from a stop node, as the search does; `over_entrance` is told
+the node the step starts from. No guard is met on the way, and the flight's end is guarded as over plain
+water (a monster on the water guards water alone, ADV-MON-005). Tests: `computer_fog.rs`, four ways, the
+end beside a monster on land fought as over plain water; the policy, the review's strait, across on the
+first day, else on the shore each day. The review's nits, in the comments: `passing` tries the tiles
+around where the next stretch crosses such water unpaid (the first look's reason is the one told), and
+with `ADV-QUIRK-15` off a hidden entrance cuts the flight as a human's (no shipped profile has the two flags
+so).
+
+**Replays.** All 189 adventure goldens verify, none moved. *Search for the Grail* again (faithful,
+Expert, 56 days): no refused command, final hash `0xe538873125ae1d46`
+(before, whether the command was refused or the walk ended there: `0x1b8cdda42f6cc572`). Both once more
+with the monster's water: the same.
