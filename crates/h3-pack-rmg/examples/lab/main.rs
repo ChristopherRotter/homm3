@@ -27,7 +27,7 @@ use std::time::Instant;
 use h3_content::Ruleset;
 use h3_pack_rmg::{ORIGINAL_PACKS, compile_with_core};
 use h3_rmg::{
-    GenerateError, LabInput, LayoutMeasure, LayoutObjective, RmgRuleset, StepState, Trace,
+    GenerateError, LabInput, LayoutMeasure, LayoutObjective, RmgRuleset, StepState, Trace, Water,
     ZoneGenerator, generate,
 };
 
@@ -40,6 +40,9 @@ mod svg;
 
 use cases::{Case, SIZES, WATERS, cases, mix, shared_out};
 use model::{Cutter, Expected, Layout, Problem, Tuning, expected, meetings};
+
+/// Water's terrain, as the cells hold it.
+const WATER_LAND: u32 = 8;
 
 const AIMS: usize = LayoutObjective::ALL.len();
 
@@ -97,6 +100,8 @@ struct Lab<'a> {
     ms: f64,
     expected: (Expected, Vec<[bool; 2]>),
     layout: Option<LayoutMeasure>,
+    /// Level 0's share of water.
+    sea: f64,
     picture: Option<String>,
     /// The step the run stops after.
     stop: Option<u8>,
@@ -133,6 +138,10 @@ impl Trace for Lab<'_> {
     fn step_end(&mut self, step: u8, state: StepState<'_>) {
         if step == 6 {
             self.layout = LayoutMeasure::new(&state);
+            let (w, h, _) = state.cells.size();
+            let level = &state.cells.cells()[..(w * h) as usize];
+            let water = level.iter().filter(|c| c.land() == WATER_LAND).count();
+            self.sea = water as f64 / level.len() as f64;
             if let (Some(title), Some(layout)) = (self.title, &self.layout) {
                 let title = format!("{title}, cost {:.1}", cost(layout));
                 self.picture = Some(svg::draw(&state, layout, &title));
@@ -164,6 +173,7 @@ struct Outcome {
     ms: f64,
     expected: (Expected, Vec<[bool; 2]>),
     layout: LayoutMeasure,
+    sea: f64,
     picture: Option<String>,
     whole: Option<Whole>,
 }
@@ -212,6 +222,7 @@ fn run(
         ms: 0.0,
         expected: Default::default(),
         layout: None,
+        sea: 0.0,
         picture: None,
         stop,
     };
@@ -229,6 +240,7 @@ fn run(
                 ms: 0.0,
                 expected: lab.expected,
                 layout: lab.layout.expect("measured at step 6"),
+                sea: lab.sea,
                 picture: lab.picture,
                 whole: None,
             }),
@@ -274,6 +286,8 @@ struct Tally {
     /// By the model's word (one level or two, the zones apart or meeting): the connections,
     /// those whose zones meet on the map, those by monoliths.
     ways: [[u32; 3]; 4],
+    /// Per map level 0's share of water.
+    sea: Vec<f64>,
     /// The least zone's land and target, in cells, then a whole map's towns, mines and objects.
     least: [f64; 2],
     whole: [f64; 3],
@@ -284,6 +298,7 @@ impl Tally {
         self.maps += 1;
         self.cost += cost(&o.layout);
         self.ms.push(o.ms);
+        self.sea.push(o.sea);
         for (k, m) in o.layout.measured.iter().enumerate() {
             if m.of > 0 {
                 self.of[k] += 1;
@@ -527,6 +542,25 @@ fn main() -> ExitCode {
                 part(*teleport)
             );
         }
+    }
+    println!("\n| water, levels | variant | sea: mean % | least | median | greatest |");
+    println!("|---|---|{}", "---:|".repeat(4));
+    for ((water, levels, v), t) in &mut settings {
+        t.sea.sort_by(f64::total_cmp);
+        let (n, sum) = (t.sea.len(), t.sea.iter().sum::<f64>());
+        if WATERS[*water].0 == Water::None || n == 0 {
+            continue;
+        }
+        println!(
+            "| {}, {} | {} | {:.1} | {:.1} | {:.1} | {:.1} |",
+            WATERS[*water].1,
+            levels + 1,
+            variant(v),
+            100.0 * sum / n as f64,
+            100.0 * t.sea[0],
+            100.0 * t.sea[n / 2],
+            100.0 * t.sea[n - 1]
+        );
     }
     header("all");
     for (v, t) in &mut all {

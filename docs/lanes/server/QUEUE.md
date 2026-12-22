@@ -32,6 +32,15 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   `ruleset_hash` headers your tests read. `docs/06-security.md` has increment 4's section. The
   protocol steps come with E12 T39, T40 and T44, each with its own note here.
 
+- 2026-12-21 (the map-client lane, E24 M8 T7b2b, `map-client/e24-m8-t7b2b`, **#1758**, `cross-lane`
+  with the user's consent; **changed in your crates, for your review; nothing to build**): Begin on
+  the wire (design-m8 §8.44), **protocol v151**. `h3-protocol`: `SetupBegin`, five refusals,
+  `GoodbyeReason::NoColour`, `SetupView::beginning`, the setup core's `begin`, `begun` and `resume`,
+  `Lobby::begin_setup`. `h3-server`: an upload has a purpose (`upload::Purpose`), the setup's
+  thread judges the file and turns into the whole game's (`whole::Prepared::run`, which
+  `Hosting::host` now calls with nobody bound: the first seats may come with the thread),
+  `registry::begin_setup`, `ToGame::Begin` and `File` (a battle and a whole game answer
+  `NoSuchGame`). `docs/06-security.md`'s lines in #1757.
 - 2026-12-21 (E28's refinement, CLT-Q188; **with E28 M2 or E21 M2, whichever comes first, once for both**): one protocol step: a ladder's terms (the accept time, the grace, the pauses, the bot's wait, the ruleset, the scenarios), the opponent's name and rating after both accepted, the opponent's absence and the grace left, a paused game's due time, giving up a ranked battle; an example ladder on the `base` pack (today's is on the synthetic one, which no client can draw). Later, E28 M4: the mDNS announcement (ADR-0021 point 6 amended, the crate the user's).
 - 2026-12-21 (E22's refinement, found while reading; **docs**): `h3-server`'s `drain` notes and `E16-design.md` §7 say whole games never end before E10; they end since E16 M7, and the drain still does not wait for them, which the README does not say. The README calls `server.key` the data directory's one secret; open games' journals hold seeds and seat tokens too.
 
