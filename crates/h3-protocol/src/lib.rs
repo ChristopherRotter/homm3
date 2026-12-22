@@ -639,8 +639,26 @@ pub mod wire;
 /// colour no slot holds and on the handicaps), `Say` and `Leave`; every change told whole as
 /// `ServerMessage::SetupState` (`wire::setup::SetupView` with its `SetupCause`), the list as
 /// `SetupList`; listed in `Games::setups` (`wire::setup::SetupInfo`); the refusals
-/// `NotSetupHost`, `BadChoice`, `SetupFull` and `NotYourRecord`. Begin is T7b2's.
-pub const PROTOCOL_VERSION: u32 = 150;
+/// `NotSetupHost`, `BadChoice`, `SetupFull` and `NotYourRecord`.
+/// v151 (E24 M8 T7b2b, the map client lane, `cross-lane` server; design-m8 §8.44): a game in
+/// setup begun: `ClientMessage::SetupBegin` (the host's; answered `UploadReady`, its map's file in
+/// `MapPiece`s), `wire::setup::SetupView::beginning` and `SetupCause::Beginning`, the setup then a
+/// whole game under the same id with each coloured slot seated (`GameJoined`, `GameSnapshot`); the
+/// refusals `SetupBeginning`, `NoSelection`, `NoColour`, `TooFewPlayers` and `OtherMap`;
+/// `GoodbyeReason::NoColour` (a slot without a colour at Begin).
+/// v152 (E24 M8 T9, the map client lane, `cross-lane` server; design-m8 §8.51): the setup phase as
+/// its review and its screens asked: a slot's own record (`wire::setup::SetupSlot::record`) apart
+/// from the computers' by colour (`SetupView::computers`, in place of `records`); the selected
+/// map's heroes out of the state, `ServerMessage::SetupHeroes`; `ClientMessage::SetupColours` (all
+/// eight slots', in place of `SetupColour`) and `SetupLook` (`SetupView::look`); `last` in
+/// `SetupMaps` and `SetupList`; `SetupSelect` of no entry; the colours given by the server at a
+/// selection and a join, a selection keeping the bonuses and handicaps; a request that changes
+/// nothing answered to its sender alone; `Begin`'s refusals before its upload's; the lobby's row of
+/// a game begun from a setup (`wire::game::MapGameInfo::setup`, `wire::setup::BegunSetup`); a
+/// `JoinSetup` a game already begun takes refused (`NoSuchGame`); the refusal `TooManyLines` (a
+/// connection's chat past the server's bound). In play, a turn run out tells no `GameTurn` for a
+/// level-up after its battle (the server answers it).
+pub const PROTOCOL_VERSION: u32 = 152;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -3,35 +3,49 @@
 //! original's host's role of judge. Sans I/O, as [`crate::session`]: the host (`h3-server`, one
 //! thread per game in setup) passes each connection's messages in and sends what comes out.
 //!
-//! - **The slots**: eight, each held by a connection with a name and a colour or none; the first
-//!   join (the opening's) is the host's. A join takes the first free slot, no colour.
+//! - **The slots**: eight, each held by a connection with a name, a colour or none and its own
+//!   record (v152: the original's eight human records; the computers' eight are by colour); the
+//!   first join (the opening's) is the host's. A join takes the first free slot.
 //! - **The state** ([`crate::wire::setup::SetupView`]): told whole to every slot at each change
-//!   (`SetupState`, with its cause) and to a joiner; the host's list of maps travels apart
-//!   (`SetupList`): to a joiner whole, to the others as the host sends it.
+//!   (`SetupState`, with its cause) and to a joiner; a request that changes nothing of it answered
+//!   by it to its sender alone. The host's list of maps travels apart (`SetupList`), and the
+//!   selected map's heroes (`SetupHeroes`, v152): to a joiner whole, to the others as the host
+//!   sends them, so that no small request sends them again.
 //! - **The requests**: each checked against the sender's slot (a payload never names the sender's
 //!   slot or colour; the host's name others' by its authority), each refused with `Refused`,
-//!   nothing changed and nobody else told: the host's list (`SetupMaps`, in pieces), selection
-//!   (`SetupSelect`, its heroes completed by `SetupHeroes`), colours (`SetupColour`), options
-//!   (`SetupOptions`) and panel (`SetupPanel`); a record's town, hero and bonus by the slot that
-//!   holds its colour (a colour no slot holds: its town and bonus by the host), any handicap by
-//!   the host (`SetupSet`). The summaries are the host's word until Begin (T7b2).
-//! - **A reset** (a new list or selection, the host's leaving): every record Random town, hero and
-//!   bonus, handicap 0; each slot keeps its colour where a human may play it on the selected map,
-//!   else none (the original re-runs `scenario_players_init`).
-//! - **Leaving**: a guest's slot emptied, its colour freed (`Left`); the host's (MCL-Q114 (a)):
+//!   nothing changed and nobody else told: the host's list (`SetupMaps`, in pieces) and its look
+//!   (`SetupLook`), selection (`SetupSelect`, its heroes completed by `SetupHeroes`), colours
+//!   (`SetupColours`), options (`SetupOptions`) and panel (`SetupPanel`); a record's town, hero and
+//!   bonus by the slot that holds its colour (a colour no slot holds: its town and bonus by the
+//!   host), any handicap by the host (`SetupSet`). The summaries are the host's word until Begin.
+//! - **The colours** as the original's host gives them (v152): at a selection each colour a human
+//!   may play, in colour order, to the next held slot ([`Setup::seat`], `scenario_players_init`
+//!   0x584C40, its network branch 0x584D9A); at a join the same while the host's advanced options
+//!   are hidden, else the first such colour nobody holds to the new slot alone
+//!   (`scenario_new_player` 0x589FA0, from 0x58A0E9); between, the host's requests. A slot whose
+//!   colour changes has its town and hero Random; its bonus and handicap go with it.
+//! - **Begin** (T7b2b, §8.44): the host's alone, on the original's conditions ([`Setup::begin`]: a
+//!   selection, the host's own colour, two slots with one); the setup then holds still while the
+//!   selected map's file comes (its connection's upload, not this core's), refusing every join and
+//!   request but a line and a leaving (`SetupBeginning`); its host takes what the game is made of
+//!   ([`Setup::begun`]), or it goes on ([`Setup::resume`]).
+//! - **A reset** (a new list or selection, the host's leaving): every record's town and hero
+//!   Random, its bonus and handicap kept (`scenario_select` 0x585500, 0x585774 to 0x58579B: all
+//!   sixteen), and the colours given anew; none without a selection.
+//! - **Leaving**: a guest's slot emptied, its record and its colour with it (`Left`); the host's (MCL-Q114 (a)):
 //!   the lowest held slot the host, the list emptied and the selection none (`HostLeft`). With no
 //!   slot left the setup has ended ([`Setup::ended`]): its host's thread ends it.
 //! - **The chat**: `Say` to everyone, sent on as `Said` from the slot to every other slot;
 //!   a whisper refused `BadLine`.
 //!
-//! *Provisional* (T7b1, the agent's beyond §8.42, for the server lane's review): the list and the
-//! heroes in pieces that each fit the frame bound (`SetupMaps::from`, `SetupHeroes`: a client's
-//! frame is 4 KiB by default, the list up to `[limits] setup_list_entries` summaries and the
-//! heroes up to about 30 KiB); every accepted request told as the whole state to all (an append
-//! too: the host's answer); a colour freed takes its record's hero back to Random (a computer's
-//! none); a hero another colour's record holds refused; a colour whose seat offers no choice of
-//! town shows its first faction for its hero's offer (`h3-view`'s `shown_town`); the host's
-//! leaving closes its panel; the first duration the last (`turndur.txt`'s unlimited).
+//! *Provisional* (T7b1 and T9, the agent's beyond §8.42, for the server lane's review): the list
+//! and the heroes in pieces that each fit the frame bound (`SetupMaps::from`, `SetupHeroes`: a
+//! client's frame is 4 KiB by default, the list up to `[limits] setup_list_entries` summaries and
+//! the heroes up to about 30 KiB); a hero another slot's record holds refused; a colour whose seat
+//! offers no choice of town shows its first faction for its hero's offer (`h3-view`'s
+//! `shown_town`); a join that gives every slot its colour anew takes the town and hero of those it
+//! moves back to Random (the original leaves them, so a town its new colour may not take); the
+//! host's leaving closes its panel; a new list's look keeps its sort and filter.
 
 use alloc::boxed::Box;
 use alloc::string::String;
@@ -39,10 +53,10 @@ use alloc::vec::Vec;
 
 use crate::session::{ConnId, Outbound, game_unseated, goodbye, refused, reply, unseated};
 use crate::wire::setup::{
-    CUSTOM_HEROES, DESCRIPTION_BYTES, DIFFICULTIES, FACTIONS, HANDICAPS, LOSS_CODES, MapSummary,
-    NAME_CHARS, OFFER_TYPES, PANELS, SIDE_TILES, SLOTS, SUMMARY_NAME_BYTES, SetupCause,
-    SetupChoice, SetupHeroes, SetupInfo, SetupRecord, SetupSlot, SetupView, SummarySeat,
-    VICTORY_CODES,
+    ADVANCED, CUSTOM_HEROES, DESCRIPTION_BYTES, DIFFICULTIES, FACTIONS, FILTER_SIZES, HANDICAPS,
+    LOSS_CODES, MapSummary, NAME_CHARS, OFFER_TYPES, PANELS, SIDE_TILES, SLOTS, SORT_KEYS,
+    SUMMARY_NAME_BYTES, SetupCause, SetupChoice, SetupHeroes, SetupInfo, SetupLook, SetupRecord,
+    SetupSlot, SetupView, SummarySeat, VICTORY_CODES,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Refusal, ServerMessage, is_line};
 
@@ -55,12 +69,29 @@ pub struct Bounds {
     pub durations: u8,
 }
 
-/// A held slot: its connection, the name its join gave and its colour.
+/// A held slot: its connection, the name its join gave, its colour and its own record.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Slot {
     conn: ConnId,
     name: String,
     colour: Option<u8>,
+    record: SetupRecord,
+}
+
+impl Slot {
+    /// Colour `colour` its own: another than before, its record's town and hero Random.
+    fn take(&mut self, colour: Option<u8>) {
+        if self.colour != colour {
+            self.colour = colour;
+            unpicked(&mut self.record);
+        }
+    }
+}
+
+/// `record`'s town and hero Random; its bonus and handicap stay.
+const fn unpicked(record: &mut SetupRecord) {
+    record.town = None;
+    record.hero = None;
 }
 
 /// A game in setup: its slots, records, options, the host's list and selection.
@@ -73,13 +104,38 @@ pub struct Setup {
     slots: [Option<Slot>; SLOTS],
     /// The host's slot.
     host: usize,
-    records: [SetupRecord; SLOTS],
+    /// The computers' records by colour: a colour's while no slot holds it.
+    computers: [SetupRecord; SLOTS],
     difficulty: u8,
     duration: u8,
     list: Vec<MapSummary>,
+    /// Whether the list is whole: the host's word (`SetupMaps::last`).
+    whole: bool,
+    look: SetupLook,
     selection: Option<u32>,
     heroes: SetupHeroes,
     panel: u8,
+    /// Whether it begins: the host's file on its way ([`Setup::begin`]).
+    beginning: bool,
+}
+
+/// What a game in setup begins with ([`Setup::begun`]; E24 M8 T7b2b): its host makes the whole
+/// game of it and the selected map's file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Begun {
+    /// The rules for hosts' maps it is played under: their id.
+    pub rules: String,
+    /// The host's summary of the selected map, as the guests saw it.
+    pub summary: MapSummary,
+    /// The records by colour, red first.
+    pub records: [SetupRecord; SLOTS],
+    /// The game's difficulty.
+    pub difficulty: u8,
+    /// The turn's duration: a record of `turndur.txt`.
+    pub duration: u8,
+    /// Each held slot's connection and colour, the host's first, then in the slots' order: the
+    /// first seated is the whole game's host.
+    pub seats: Vec<(ConnId, Option<u8>)>,
 }
 
 /// Whether `text` is a game in setup's name or a slot's (`OpenSetup`, `JoinSetup`): 1 to
@@ -142,9 +198,13 @@ fn index(i: impl TryInto<u8>) -> u8 {
 
 impl Setup {
     /// A game in setup `game` named `name` on the rules for hosts' maps `rules`, at `difficulty`
-    /// (the rules', first), within `bounds`, with no slot held: its opening's join comes first
-    /// and takes the host's slot.
-    pub fn new((game, name, rules): (u32, String, String), difficulty: u8, bounds: Bounds) -> Self {
+    /// and the turn's `duration` (the rules', first; the last its bounds allow at most), within
+    /// `bounds`, with no slot held: its opening's join comes first and takes the host's slot.
+    pub fn new(
+        (game, name, rules): (u32, String, String),
+        (difficulty, duration): (u8, u8),
+        bounds: Bounds,
+    ) -> Self {
         Self {
             game,
             name,
@@ -152,13 +212,16 @@ impl Setup {
             bounds,
             slots: Default::default(),
             host: 0,
-            records: [SetupRecord::default(); SLOTS],
+            computers: [SetupRecord::default(); SLOTS],
             difficulty,
-            duration: bounds.durations.saturating_sub(1),
+            duration: duration.min(bounds.durations.saturating_sub(1)),
             list: Vec::new(),
+            whole: false,
+            look: SetupLook::default(),
             selection: None,
             heroes: SetupHeroes::default(),
             panel: 0,
+            beginning: false,
         }
     }
 
@@ -166,20 +229,59 @@ impl Setup {
     /// slot, the setup's requests are checked against the sender's slot, `Say` is the chat,
     /// `Leave` empties the slot and closes. A game's messages are answered as by a connection in
     /// no game (`NotSeated` numbered 0, a join or a watch `NoSuchGame`: a game in setup is none);
-    /// the connection's and the lobby's are not the setup's: ignored here.
+    /// the connection's and the lobby's are not the setup's: ignored here, `SetupBegin` too, whose
+    /// file is the connection's to take (its task asks [`Setup::begin`]). While it begins, a join
+    /// and every request of the setup's is `SetupBeginning`. An accepted request is answered by the
+    /// state (`Changed`): to every slot, or to its sender alone where nothing of it changed.
     pub fn handle(&mut self, conn: ConnId, message: ClientMessage, out: &mut Vec<Outbound>) {
-        match message {
-            ClientMessage::JoinSetup { player, .. } => self.join(conn, player, out),
-            ClientMessage::SetupMaps { from, entries } => self.maps(conn, from, entries, out),
-            ClientMessage::SetupSelect { entry, heroes } => self.select(conn, entry, heroes, out),
+        let before = self.view(self.host);
+        let done = match message {
+            ClientMessage::JoinSetup { .. }
+            | ClientMessage::SetupMaps { .. }
+            | ClientMessage::SetupSelect { .. }
+            | ClientMessage::SetupHeroes { .. }
+            | ClientMessage::SetupColours { .. }
+            | ClientMessage::SetupLook { .. }
+            | ClientMessage::SetupSet { .. }
+            | ClientMessage::SetupOptions { .. }
+            | ClientMessage::SetupPanel { .. }
+                if self.beginning =>
+            {
+                Err(Refusal::SetupBeginning)
+            }
+            ClientMessage::SetupMaps {
+                from,
+                entries,
+                last,
+            } => self.maps(conn, (from, entries, last), out),
+            ClientMessage::SetupSelect { entry, heroes } => self.select(conn, entry, *heroes, out),
             ClientMessage::SetupHeroes { heroes } => self.more_heroes(conn, *heroes, out),
-            ClientMessage::SetupColour { slot, colour } => self.colour(conn, slot, colour, out),
-            ClientMessage::SetupSet { colour, choice } => self.set(conn, colour, choice, out),
+            ClientMessage::SetupColours { colours } => self.colours(conn, colours),
+            ClientMessage::SetupLook { look } => self.show_list(conn, look),
+            ClientMessage::SetupSet { colour, choice } => self.set(conn, colour, choice),
             ClientMessage::SetupOptions {
                 difficulty,
                 duration,
-            } => self.options(conn, difficulty, duration, out),
-            ClientMessage::SetupPanel { panel } => self.show_panel(conn, panel, out),
+            } => self.options(conn, difficulty, duration),
+            ClientMessage::SetupPanel { panel } => self.show_panel(conn, panel),
+            message => return self.other(conn, message, out),
+        };
+        match done {
+            Err(reason) => out.push(refused(conn, reason)),
+            Ok(()) if self.view(self.host) != before => self.tell(SetupCause::Changed {}, out),
+            // A request is a slot's: the sender's.
+            Ok(()) => out.extend(self.slot_of(conn).map(|you| {
+                let state = Box::new(self.view(you));
+                let cause = SetupCause::Changed {};
+                reply(conn, &ServerMessage::SetupState { cause, state })
+            })),
+        }
+    }
+
+    /// Handles what is no request of a held slot's on the setup's state ([`Setup::handle`]).
+    fn other(&mut self, conn: ConnId, message: ClientMessage, out: &mut Vec<Outbound>) {
+        match message {
+            ClientMessage::JoinSetup { player, .. } => self.join(conn, player, out),
             ClientMessage::Say { to, text } => self.say(conn, to, text, out),
             ClientMessage::Leave {} => {
                 self.disconnected(conn, out);
@@ -203,7 +305,8 @@ impl Setup {
             | ClientMessage::SetSpectators { seq, .. }
             | ClientMessage::ProposePause { seq, .. }
             | ClientMessage::AnswerPause { seq, .. } => out.push(unseated(conn, seq)),
-            // The connection's (`crate::connection`) and the lobby's (`crate::lobby`).
+            // The connection's (`crate::connection`) and the lobby's (`crate::lobby`); the setup's
+            // requests are `handle`'s.
             ClientMessage::Hello { .. }
             | ClientMessage::Ping { .. }
             | ClientMessage::Login { .. }
@@ -215,6 +318,15 @@ impl Setup {
             | ClientMessage::CreateMapGame { .. }
             | ClientMessage::UploadMap { .. }
             | ClientMessage::MapPiece { .. }
+            | ClientMessage::SetupBegin { .. }
+            | ClientMessage::SetupMaps { .. }
+            | ClientMessage::SetupSelect { .. }
+            | ClientMessage::SetupHeroes { .. }
+            | ClientMessage::SetupColours { .. }
+            | ClientMessage::SetupLook { .. }
+            | ClientMessage::SetupSet { .. }
+            | ClientMessage::SetupOptions { .. }
+            | ClientMessage::SetupPanel { .. }
             | ClientMessage::ListReplays { .. }
             | ClientMessage::FetchArchived { .. }
             | ClientMessage::FetchArchivedMap { .. }
@@ -232,15 +344,15 @@ impl Setup {
     }
 
     /// The connection `conn` is gone (a dropped connection is a leaving: the setup holds no
-    /// token): its slot is emptied and its colour freed, the others told (`Left`); the host's
-    /// passes to the lowest held slot, the list and the selection gone, the records reset
-    /// (`HostLeft`). Nothing for a connection without a slot, nor once no slot is left.
+    /// token): its slot is emptied, its record and its colour with it, the others told (`Left`);
+    /// the host's passes to the lowest held slot, the list and the selection gone, the colours with
+    /// them (`HostLeft`), and its Begin over. Nothing for a connection without a slot, nor once no slot
+    /// is left.
     pub fn disconnected(&mut self, conn: ConnId, out: &mut Vec<Outbound>) {
         let Some(left) = self.slot_of(conn) else {
             return;
         };
-        let colour = self.slots[left].take().and_then(|slot| slot.colour);
-        self.free(colour);
+        self.slots[left] = None;
         if self.ended() {
             return;
         }
@@ -248,15 +360,85 @@ impl Setup {
         let cause = if left == self.host {
             self.host = self.slots.iter().position(Option::is_some).unwrap_or(0);
             self.list.clear();
-            self.selection = None;
-            self.heroes = SetupHeroes::default();
+            self.whole = false;
+            self.unselect();
             self.panel = 0;
-            self.reset();
+            self.beginning = false;
             SetupCause::HostLeft { slot }
         } else {
             SetupCause::Left { slot }
         };
         self.tell(cause, out);
+    }
+
+    /// `SetupBegin` of connection `conn` (E24 M8 T7b2b; the original's conditions in its order,
+    /// `scenario_begin_tail` 0x58BFC0): the host's, a map selected, its own slot with a colour, two
+    /// slots with one at least; then `file`, what its connection's upload says of the file named;
+    /// else why not, nothing changed. It begins then, every slot told (`Beginning`), until
+    /// [`Setup::begun`] makes the game or [`Setup::resume`] ends it.
+    pub fn begin(
+        &mut self,
+        conn: ConnId,
+        file: Result<(), Refusal>,
+        out: &mut Vec<Outbound>,
+    ) -> Result<(), Refusal> {
+        if !self.is_host(conn) {
+            return Err(Refusal::NotSetupHost);
+        }
+        if self.beginning {
+            return Err(Refusal::SetupBeginning);
+        }
+        self.placed()?;
+        file?;
+        self.beginning = true;
+        self.tell(SetupCause::Beginning {}, out);
+        Ok(())
+    }
+
+    /// Whether it begins by connection `conn`'s request, its host's: whose file it waits for.
+    pub fn begins(&self, conn: ConnId) -> bool {
+        self.beginning && self.is_host(conn)
+    }
+
+    /// What it begins with, its file come: its state now, the conditions checked again (a slot may
+    /// have left since [`Setup::begin`]).
+    pub fn begun(&self) -> Result<Begun, Refusal> {
+        let summary = self.placed()?.clone();
+        let slots = || self.slots.iter().enumerate();
+        let host = slots().filter(|&(at, _)| at == self.host);
+        let guests = slots().filter(|&(at, _)| at != self.host);
+        let seats = host.chain(guests).filter_map(|(_, slot)| slot.as_ref());
+        Ok(Begun {
+            rules: self.rules.clone(),
+            summary,
+            records: core::array::from_fn(|c| self.record(index(c))),
+            difficulty: self.difficulty,
+            duration: self.duration,
+            seats: seats.map(|slot| (slot.conn, slot.colour)).collect(),
+        })
+    }
+
+    /// Its Begin ends without a game: the host refused for `reason`, if its connection was not told
+    /// already (a piece's refusal), and the state told to every slot (`Changed`): it goes on.
+    pub fn resume(&mut self, reason: Option<Refusal>, out: &mut Vec<Outbound>) {
+        let host = self.slots[self.host].as_ref().map(|slot| slot.conn);
+        out.extend(host.zip(reason).map(|(host, reason)| refused(host, reason)));
+        self.beginning = false;
+        self.tell(SetupCause::Changed {}, out);
+    }
+
+    /// The selected map, if the setup may begin with its slots as they stand: the host's holds a
+    /// colour and two at least do.
+    fn placed(&self) -> Result<&MapSummary, Refusal> {
+        let selected = self.selected().ok_or(Refusal::NoSelection)?;
+        let coloured = |slot: &Slot| slot.colour.is_some();
+        if !self.slots[self.host].as_ref().is_some_and(coloured) {
+            return Err(Refusal::NoColour);
+        }
+        if self.slots.iter().flatten().filter(|s| coloured(s)).count() < 2 {
+            return Err(Refusal::TooFewPlayers);
+        }
+        Ok(selected)
     }
 
     /// Whether connection `conn` holds a slot.
@@ -270,7 +452,7 @@ impl Setup {
     }
 
     /// What the lobby lists of it: its id, name and rules, its host slot's name, the slots taken
-    /// and whether every one is.
+    /// and whether it takes no joiner (every slot taken, or it begins).
     pub fn info(&self) -> SetupInfo {
         let taken = self.slots.iter().flatten().count();
         let host = self.slots[self.host].as_ref();
@@ -280,7 +462,7 @@ impl Setup {
             rules: self.rules.clone(),
             host: host.map(|slot| slot.name.clone()).unwrap_or_default(),
             slots: index(taken),
-            full: taken == SLOTS,
+            full: self.beginning || taken == SLOTS,
         }
     }
 
@@ -301,10 +483,27 @@ impl Setup {
         self.slots.iter().position(holds)
     }
 
+    /// Colour `colour`'s record: its slot's, else the computer's.
+    fn record(&self, colour: u8) -> SetupRecord {
+        let slot = self.holder(colour).and_then(|at| self.slots[at].as_ref());
+        let computer = || self.computers.get(usize::from(colour)).copied();
+        slot.map(|slot| slot.record)
+            .or_else(computer)
+            .unwrap_or_default()
+    }
+
     /// The selected entry of the host's list.
     fn selected(&self) -> Option<&MapSummary> {
         let entry = |e: u32| usize::try_from(e).unwrap_or(usize::MAX);
         self.selection.and_then(|e| self.list.get(entry(e)))
+    }
+
+    /// The colours a human may play on the selected map, in order; none without one.
+    fn humans(&self) -> impl Iterator<Item = u8> + use<> {
+        let seats = self
+            .selected()
+            .map_or_else(Default::default, |map| map.seats);
+        (seats.into_iter().zip(0..)).filter_map(|(seat, colour)| seat.human.then_some(colour))
     }
 
     /// The state as slot `you` sees it.
@@ -313,6 +512,7 @@ impl Setup {
             (slot.as_ref()).map(|s| SetupSlot {
                 name: s.name.clone(),
                 colour: s.colour,
+                record: s.record,
             })
         };
         SetupView {
@@ -322,12 +522,13 @@ impl Setup {
             slots: self.slots.each_ref().map(slot),
             host: index(self.host),
             you: index(you),
-            records: self.records,
+            computers: self.computers,
             difficulty: self.difficulty,
             duration: self.duration,
             selection: self.selection,
-            heroes: self.heroes.clone(),
+            look: self.look,
             panel: self.panel,
+            beginning: self.beginning,
         }
     }
 
@@ -347,26 +548,33 @@ impl Setup {
         out.extend(others.map(|slot| reply(slot.conn, message)));
     }
 
-    /// The reset (§8.42): every record Random, no handicap; each slot keeps its colour where a
-    /// human may play it on the selected map, else none.
+    /// The reset (§8.51): every record's town and hero Random, the colours given anew.
     fn reset(&mut self) {
-        self.records = [SetupRecord::default(); SLOTS];
-        let humans = self.selected().map(|map| map.seats.map(|seat| seat.human));
-        let human = |colour: u8| humans.and_then(|h| h.get(usize::from(colour)).copied());
+        let slots = self.slots.iter_mut().flatten().map(|slot| &mut slot.record);
+        slots.chain(&mut self.computers).for_each(unpicked);
+        self.seat();
+    }
+
+    /// No selection: its heroes gone, and every colour with it; the list from its first row.
+    fn unselect(&mut self) {
+        self.selection = None;
+        self.heroes = SetupHeroes::default();
+        self.look.top = 0;
+        self.reset();
+    }
+
+    /// The colours given anew (`scenario_players_init` 0x584D9A): each one a human may play on the
+    /// selected map, in order, to the next held slot; past the last, none.
+    fn seat(&mut self) {
+        let mut humans = self.humans();
         for slot in self.slots.iter_mut().flatten() {
-            slot.colour = slot.colour.filter(|&c| human(c).unwrap_or(false));
+            slot.take(humans.next());
         }
     }
 
-    /// Colour `colour`, freed, is no slot's: its record's hero back to Random (a computer's none).
-    fn free(&mut self, colour: Option<u8>) {
-        let record = colour.and_then(|c| self.records.get_mut(usize::from(c)));
-        record.into_iter().for_each(|record| record.hero = None);
-    }
-
-    /// `JoinSetup`: the first free slot for `conn`, named `player`, no colour; the opening's
+    /// `JoinSetup`: the first free slot for `conn`, named `player`, and its colour; the opening's
     /// (no slot held yet) the host's, told `Opened`; another's told `Joined` to every slot, then
-    /// the list to the joiner.
+    /// the list and the selected map's heroes to the joiner.
     fn join(&mut self, conn: ConnId, player: String, out: &mut Vec<Outbound>) {
         if self.holds(conn) {
             return out.push(refused(conn, Refusal::AlreadyJoined));
@@ -378,11 +586,19 @@ impl Setup {
             return out.push(refused(conn, Refusal::SetupFull));
         };
         let opening = self.ended();
-        self.slots[free] = Some(Slot {
+        let mut slot = Slot {
             conn,
             name: player,
             colour: None,
-        });
+            record: SetupRecord::default(),
+        };
+        if self.panel == ADVANCED {
+            slot.colour = self.humans().find(|&c| self.holder(c).is_none());
+            self.slots[free] = Some(slot);
+        } else {
+            self.slots[free] = Some(slot);
+            self.seat();
+        }
         if opening {
             self.host = free;
             return out.push(reply(
@@ -397,61 +613,101 @@ impl Setup {
         let list = ServerMessage::SetupList {
             from: 0,
             entries: self.list.clone(),
+            last: self.whole,
         };
         out.push(reply(conn, &list));
+        if self.selection.is_some() {
+            let heroes = ServerMessage::SetupHeroes {
+                first: true,
+                heroes: Box::new(self.heroes.clone()),
+            };
+            out.push(reply(conn, &heroes));
+        }
     }
 
-    /// `SetupMaps`: the host's list from `from` (0: a new list, the selection none and the
-    /// records reset; the list's length: appended), within the bounds.
-    fn maps(&mut self, conn: ConnId, from: u32, entries: Vec<MapSummary>, out: &mut Vec<Outbound>) {
-        if !self.is_host(conn) {
-            return out.push(refused(conn, Refusal::NotSetupHost));
-        }
+    /// Connection `conn` the host's, else why not.
+    fn hosted(&self, conn: ConnId) -> Result<(), Refusal> {
+        let host = self.is_host(conn).then_some(());
+        host.ok_or(Refusal::NotSetupHost)
+    }
+
+    /// `SetupMaps`: the host's list from `from` (0: a new list, no selection; the list's length:
+    /// appended), within the bounds, whole with them if `last`; told to the other slots.
+    fn maps(
+        &mut self,
+        conn: ConnId,
+        (from, entries, last): (u32, Vec<MapSummary>, bool),
+        out: &mut Vec<Outbound>,
+    ) -> Result<(), Refusal> {
+        self.hosted(conn)?;
         let at = usize::try_from(from).unwrap_or(usize::MAX);
         let placed = at == 0 || at == self.list.len();
         let within = at.saturating_add(entries.len()) <= self.bounds.list_entries;
         if !placed || !within || !entries.iter().all(summary_fits) {
-            return out.push(refused(conn, Refusal::BadChoice));
+            return Err(Refusal::BadChoice);
         }
         self.list.truncate(at);
         self.list.extend(entries.iter().cloned());
+        self.whole = last;
         if at == 0 {
-            self.selection = None;
-            self.heroes = SetupHeroes::default();
-            self.reset();
+            self.unselect();
         }
-        self.tell_others(conn, &ServerMessage::SetupList { from, entries }, out);
-        self.tell(SetupCause::Changed {}, out);
+        let list = ServerMessage::SetupList {
+            from,
+            entries,
+            last,
+        };
+        self.tell_others(conn, &list, out);
+        Ok(())
     }
 
-    /// `SetupSelect`: the host's selection of the list's `entry` with its map's `heroes`, the
-    /// records reset.
+    /// `SetupSelect`: the host's selection of the list's `entry` with its map's `heroes`, told to
+    /// the other slots, or of none; the records reset.
     fn select(
         &mut self,
         conn: ConnId,
-        entry: u32,
-        heroes: Box<SetupHeroes>,
+        entry: Option<u32>,
+        heroes: SetupHeroes,
+        out: &mut Vec<Outbound>,
+    ) -> Result<(), Refusal> {
+        self.hosted(conn)?;
+        let listed = |e: u32| usize::try_from(e).is_ok_and(|e| e < self.list.len());
+        let fits = match entry {
+            Some(entry) => listed(entry) && heroes_fit(&heroes),
+            None => heroes == SetupHeroes::default(),
+        };
+        if !fits {
+            return Err(Refusal::BadChoice);
+        }
+        self.selection = entry;
+        self.reset();
+        self.heroes = heroes;
+        if entry.is_some() {
+            self.tell_heroes(conn, (true, &self.heroes), out);
+        }
+        Ok(())
+    }
+
+    /// The selected map's `heroes`, the selection's `first` or added, to every slot but the host's.
+    fn tell_heroes(
+        &self,
+        conn: ConnId,
+        (first, heroes): (bool, &SetupHeroes),
         out: &mut Vec<Outbound>,
     ) {
-        if !self.is_host(conn) {
-            return out.push(refused(conn, Refusal::NotSetupHost));
-        }
-        let listed = usize::try_from(entry).is_ok_and(|e| e < self.list.len());
-        if !listed || !heroes_fit(&heroes) {
-            return out.push(refused(conn, Refusal::BadChoice));
-        }
-        self.selection = Some(entry);
-        self.heroes = *heroes;
-        self.reset();
-        self.tell(SetupCause::Changed {}, out);
+        let heroes = Box::new(heroes.clone());
+        self.tell_others(conn, &ServerMessage::SetupHeroes { first, heroes }, out);
     }
 
     /// `SetupHeroes`: more of the selected map's heroes, where none was given yet (an offer, a
-    /// main hero's name), its customised heroes appended.
-    fn more_heroes(&mut self, conn: ConnId, heroes: SetupHeroes, out: &mut Vec<Outbound>) {
-        if !self.is_host(conn) {
-            return out.push(refused(conn, Refusal::NotSetupHost));
-        }
+    /// main hero's name), its customised heroes appended; told to the other slots.
+    fn more_heroes(
+        &mut self,
+        conn: ConnId,
+        heroes: SetupHeroes,
+        out: &mut Vec<Outbound>,
+    ) -> Result<(), Refusal> {
+        self.hosted(conn)?;
         let had = &self.heroes;
         let offers = had
             .offers
@@ -464,8 +720,9 @@ impl Setup {
         let room = had.custom.len().saturating_add(heroes.custom.len()) <= CUSTOM_HEROES;
         let fits = { offers }.all(new) && { names }.all(new_name) && room;
         if self.selection.is_none() || !heroes_fit(&heroes) || !fits {
-            return out.push(refused(conn, Refusal::BadChoice));
+            return Err(Refusal::BadChoice);
         }
+        self.tell_heroes(conn, (false, &heroes), out);
         let SetupHeroes {
             offers,
             main_names,
@@ -478,40 +735,44 @@ impl Setup {
         had.zip(main_names)
             .for_each(|(had, given)| had.push_str(&given));
         self.heroes.custom.extend(custom);
-        self.tell(SetupCause::Changed {}, out);
+        Ok(())
     }
 
-    /// `SetupColour`: the host gives the held slot `slot` a colour a human may play on the
-    /// selected map and no other slot holds, or none; a colour it frees is no slot's.
-    fn colour(&mut self, conn: ConnId, slot: u8, colour: Option<u8>, out: &mut Vec<Outbound>) {
-        if !self.is_host(conn) {
-            return out.push(refused(conn, Refusal::NotSetupHost));
-        }
-        let at = usize::from(slot);
-        let held = self.slots.get(at).is_some_and(Option::is_some);
-        let human = |c: u8| {
-            let seat = self
-                .selected()
-                .and_then(|map| map.seats.get(usize::from(c)));
-            seat.is_some_and(|seat| seat.human)
+    /// `SetupColours`: the host gives each slot its colour, or none: a held slot's alone, each a
+    /// human's on the selected map and no other's.
+    fn colours(&mut self, conn: ConnId, colours: [Option<u8>; SLOTS]) -> Result<(), Refusal> {
+        self.hosted(conn)?;
+        let given = |(at, slot): (usize, &Option<Slot>)| {
+            colours[at].is_none_or(|c| {
+                let twice = colours[..at].contains(&Some(c));
+                slot.is_some() && !twice && self.humans().any(|human| human == c)
+            })
         };
-        let free = |c: u8| self.holder(c).is_none_or(|holder| holder == at);
-        let allowed = colour.is_none_or(|c| human(c) && free(c));
-        if self.selection.is_none() || !held || !allowed {
-            return out.push(refused(conn, Refusal::BadChoice));
+        if !self.slots.iter().enumerate().all(given) {
+            return Err(Refusal::BadChoice);
         }
-        let slot = self.slots[at]
-            .as_mut()
-            .map(|s| core::mem::replace(&mut s.colour, colour));
-        self.free(slot.flatten().filter(|&had| Some(had) != colour));
-        self.tell(SetupCause::Changed {}, out);
+        for (slot, colour) in self.slots.iter_mut().zip(colours) {
+            slot.iter_mut().for_each(|slot| slot.take(colour));
+        }
+        Ok(())
+    }
+
+    /// `SetupLook`: how the host's screen shows its list.
+    fn show_list(&mut self, conn: ConnId, look: SetupLook) -> Result<(), Refusal> {
+        self.hosted(conn)?;
+        let row = usize::try_from(look.top).is_ok_and(|top| top < self.bounds.list_entries);
+        if look.key > SORT_KEYS || !FILTER_SIZES.contains(&look.size) || !row {
+            return Err(Refusal::BadChoice);
+        }
+        self.look = look;
+        Ok(())
     }
 
     /// `SetupSet`: a change of colour `colour`'s record, by the slot that holds the colour (its
     /// town, hero and bonus), or by the host (a colour no slot holds's town, its hero Random alone,
     /// and bonus; any colour's handicap); its value checked against the selected map's summary
     /// and heroes.
-    fn set(&mut self, conn: ConnId, colour: u8, choice: SetupChoice, out: &mut Vec<Outbound>) {
+    fn set(&mut self, conn: ConnId, colour: u8, choice: SetupChoice) -> Result<(), Refusal> {
         let sender = self.slot_of(conn);
         let holder = self.holder(colour);
         let host = sender == Some(self.host);
@@ -523,23 +784,21 @@ impl Setup {
             }
         };
         if !allowed {
-            return out.push(refused(conn, Refusal::NotYourRecord));
+            return Err(Refusal::NotYourRecord);
         }
         let c = usize::from(colour);
         let seat = self.selected().and_then(|map| map.seats.get(c)).copied();
-        let Some(seat) = seat.filter(SummarySeat::plays) else {
-            return out.push(refused(conn, Refusal::BadChoice));
-        };
-        let mut record = self.records[c];
+        let seat = seat.filter(SummarySeat::plays).ok_or(Refusal::BadChoice)?;
+        let mut record = self.record(colour);
         let fits = match choice {
             SetupChoice::Town(town) => {
+                unpicked(&mut record);
                 record.town = town;
-                record.hero = None;
                 town.is_none_or(|f| usize::from(f) < FACTIONS && seat.factions & (1 << f) != 0)
             }
             SetupChoice::Hero(hero) => {
                 record.hero = hero;
-                hero.is_none_or(|h| holder.is_some() && self.offered(&seat, c, h))
+                hero.is_none_or(|h| holder.is_some() && self.offered(&seat, colour, h))
             }
             SetupChoice::Bonus(bonus) => {
                 record.bonus = bonus;
@@ -551,45 +810,45 @@ impl Setup {
             }
         };
         if !fits {
-            return out.push(refused(conn, Refusal::BadChoice));
+            return Err(Refusal::BadChoice);
         }
-        self.records[c] = record;
-        self.tell(SetupCause::Changed {}, out);
+        match holder.and_then(|at| self.slots[at].as_mut()) {
+            Some(slot) => slot.record = record,
+            // A seat of the map's: below `SLOTS`.
+            None => self.computers[c] = record,
+        }
+        Ok(())
     }
 
-    /// Whether colour `c` (of seat `seat`) may pick hero type `hero`: of its offer for its shown
-    /// town, and no other colour's record's.
-    fn offered(&self, seat: &SummarySeat, c: usize, hero: u8) -> bool {
-        let town = shown_town(seat, &self.records[c]);
-        let offer = town.and_then(|f| self.heroes.offers[c].get(usize::from(f)));
-        let other = |(k, record): (usize, &SetupRecord)| k != c && record.hero == Some(hero);
-        offer.is_some_and(|offer| offer.contains(&hero))
-            && !self.records.iter().enumerate().any(other)
+    /// Whether colour `colour` (of seat `seat`) may pick hero type `hero`: of its offer for its
+    /// shown town, and no other slot's record's.
+    fn offered(&self, seat: &SummarySeat, colour: u8, hero: u8) -> bool {
+        let town = shown_town(seat, &self.record(colour));
+        let offers = &self.heroes.offers[usize::from(colour)];
+        let offer = town.and_then(|f| offers.get(usize::from(f)));
+        let other = |slot: &Slot| slot.colour != Some(colour) && slot.record.hero == Some(hero);
+        offer.is_some_and(|offer| offer.contains(&hero)) && !self.slots.iter().flatten().any(other)
     }
 
     /// `SetupOptions`: the host's difficulty and turn duration.
-    fn options(&mut self, conn: ConnId, difficulty: u8, duration: u8, out: &mut Vec<Outbound>) {
-        if !self.is_host(conn) {
-            return out.push(refused(conn, Refusal::NotSetupHost));
-        }
+    fn options(&mut self, conn: ConnId, difficulty: u8, duration: u8) -> Result<(), Refusal> {
+        self.hosted(conn)?;
         if difficulty > DIFFICULTIES || duration >= self.bounds.durations {
-            return out.push(refused(conn, Refusal::BadChoice));
+            return Err(Refusal::BadChoice);
         }
         self.difficulty = difficulty;
         self.duration = duration;
-        self.tell(SetupCause::Changed {}, out);
+        Ok(())
     }
 
     /// `SetupPanel`: the host's open panel.
-    fn show_panel(&mut self, conn: ConnId, panel: u8, out: &mut Vec<Outbound>) {
-        if !self.is_host(conn) {
-            return out.push(refused(conn, Refusal::NotSetupHost));
-        }
+    fn show_panel(&mut self, conn: ConnId, panel: u8) -> Result<(), Refusal> {
+        self.hosted(conn)?;
         if panel > PANELS {
-            return out.push(refused(conn, Refusal::BadChoice));
+            return Err(Refusal::BadChoice);
         }
         self.panel = panel;
-        self.tell(SetupCause::Changed {}, out);
+        Ok(())
     }
 
     /// `Say`: a line to everyone, sent on as `Said` from the sender's slot to every other slot; a

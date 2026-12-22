@@ -11,7 +11,8 @@
 # "CI").
 #
 # The paths below must name every engine crate the client workspace builds (path dependencies,
-# transitive ones included): `check.sh` fails otherwise ("ci paths"). Keep both lists identical.
+# transitive ones included): `check.sh` fails otherwise ("ci paths"). Beside them the packs the tests
+# load and the client's package, whose tests `check.sh` runs. Keep both lists identical.
 name: Clients
 
 on:
@@ -25,6 +26,10 @@ on:
       - "rust-toolchain.toml"
       - "clippy.toml"
       - "rustfmt.toml"
+      - "packs/**"
+      - "packaging/client/**"
+      - "packaging/test-archive.py"
+      - "packaging/write-archive.py"
       - "crates/h3-formats/**"
       - "crates/h3-protocol/**"
       - "crates/h3-pack-battle/**"
@@ -56,6 +61,10 @@ on:
       - "rust-toolchain.toml"
       - "clippy.toml"
       - "rustfmt.toml"
+      - "packs/**"
+      - "packaging/client/**"
+      - "packaging/test-archive.py"
+      - "packaging/write-archive.py"
       - "crates/h3-formats/**"
       - "crates/h3-protocol/**"
       - "crates/h3-pack-battle/**"

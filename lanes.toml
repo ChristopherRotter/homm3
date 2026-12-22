@@ -54,6 +54,7 @@ paths = [
     "README.md",
     "CONTRIBUTING.md",
     "SECURITY.md",
+    "CHANGELOG.md",
     "LICENSE",
     "docs/README.md",
     "docs/01-vision.md",
@@ -274,7 +275,9 @@ paths = [
 # experiments, `h3_map::generated` (the generated map to the writer, E14 T7c) and the bench
 # workloads (`benches/rmg/`, E14 T7e). The generator's output is written by the adventure lane's
 # `h3_map::writer`; a gap there goes to that lane's inbox. E30 (the custom generator on `h3-rmg`)
-# joined at its refinement (2026-12-03, RMG-Q4): its epic, design notes and surveys.
+# joined at its refinement (2026-12-03, RMG-Q4): its epic, design notes and surveys; with its
+# increment 2 each pack's `rmg-presets.toml` (the objective generator's presets, hand-written;
+# ADR-0032 point 7, E30 T2b).
 [[lane]]
 name = "rmg"
 code = "RMG"
@@ -287,6 +290,9 @@ paths = [
     "packs/ab/rmg.toml",
     "packs/sod/rmg.toml",
     "packs/synthetic/rmg.toml",
+    "packs/ab/rmg-presets.toml",
+    "packs/sod/rmg-presets.toml",
+    "packs/synthetic/rmg-presets.toml",
     "docs/rules/catalog/rmg.toml",
     "docs/rules/quirks-rmg.md",
     "docs/rules/surveys/E14*",
@@ -347,8 +353,9 @@ paths = [
     "crates/h3-server/",
     "benches/server/",
     "docs/epics/E16*",
-    # Packaging and hosting (E22; the user, 2026-12-21, SRV-Q42); its `packaging/` joins at its M1 T1,
-    # the clients' part (its M4) the client lane's.
+    # Packaging and hosting (E22; the user, 2026-12-21, SRV-Q42): its scripts, units and image, since
+    # its M1 T1; the clients' part below it (`packaging/client/`, its M4) is the client lane's.
+    "packaging/",
     "docs/epics/E22*",
     "docs/lanes/server/",
 ]
@@ -357,12 +364,14 @@ paths = [
 # 2026-11-12), then the game shell (E27, the lane's once E17 closed), then the HD mod's content (E29,
 # its file the client lane's, its work split with the map-client lane; 2026-11-30), ranked play in the
 # native client (E28) and the graphics options (E32; 2026-12-21, CLT-Q188, -Q189): the rest of the client
-# workspace. The client foundation and the capture harness are common (above).
+# workspace, and the clients' packaging (E22 M4, the server lane's epic: `packaging/client/`). The
+# client foundation and the capture harness are common (above).
 [[lane]]
 name = "client"
 code = "CLT"
 paths = [
     "clients/",
+    "packaging/client/",
     "docs/epics/E17*",
     "docs/epics/E27*",
     "docs/epics/E28*",

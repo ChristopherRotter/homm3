@@ -20,9 +20,11 @@
 //! the dialog closed `shot <ms> closed`; the closing answer `answer <recruit <slot>|thieves|cancel>`.
 //! The clip read from the installation's `Data/Video.vid`, else the repository's
 //! `original-data/tavern-videos.vid` (the user's `TAVERN.BIK` alone, as the battle's clips'
-//! stand-ins); none found: the slot bare.
+//! stand-ins); none found: the slot bare. Since E24 M7 T6e2 `--offers` prints the engine's offers
+//! and rumour alone, no step and no dialog (a town sequence's `tavern`: the harness writes them
+//! into the original's game before a town's Tavern opens).
 
-use std::fs::{self, File};
+use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -50,6 +52,7 @@ use h3_view::clip::Video;
 use crate::army;
 use crate::creature::begin;
 use crate::files;
+use h3_battle_client::writes;
 
 /// What an input does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -102,6 +105,9 @@ pub struct Options {
     map: PathBuf,
     packs: PathBuf,
     out: PathBuf,
+    /// The engine's offers and rumour alone, no step and no dialog (E24 M7 T6e2: a town's
+    /// sequences write them into the original's game, `h3map.py town-frames`'s `tavern`).
+    offers: bool,
 }
 
 /// An item by its name: `recruit`, `thieves`, `cancel`, `gold`, `offer:<0|1>`, `title`,
@@ -213,7 +219,8 @@ pub fn rumour(text: &str) -> Result<Option<Rumour>, String> {
 }
 
 impl Options {
-    /// Parses `<situation.toml> --step <up|down|left|right> --out <dir> [--hero <k>] [--input
+    /// Parses `<situation.toml> --offers` (the engine's offers and rumour alone, E24 M7 T6e2) or
+    /// `<situation.toml> --step <up|down|left|right> --out <dir> [--hero <k>] [--input
     /// <input>]... [--shot <ms>]... [--missing <slot>] [--rumour <rumour>] [--install <dir>] [--map
     /// <dir>] [--packs <dir>]`.
     ///
@@ -224,10 +231,15 @@ impl Options {
             (None, None, 0, Vec::new(), Vec::new());
         let (mut missing, mut told) = (None, None);
         let (mut install, mut map, mut packs, mut out) = (None, None, None, None);
+        let mut offers = false;
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             if !arg.starts_with("--") && file.is_none() {
                 file = Some(PathBuf::from(arg));
+                continue;
+            }
+            if arg == "--offers" {
+                offers = true;
                 continue;
             }
             let value = rest
@@ -262,7 +274,11 @@ impl Options {
         }
         Ok(Self {
             file: file.ok_or("tavern: which situation?")?,
-            step: step.ok_or("tavern: --step is required")?,
+            step: match step {
+                Some(step) => step,
+                None if offers => [0, 0],
+                None => return Err("tavern: --step is required".into()),
+            },
             hero,
             inputs,
             shots,
@@ -271,7 +287,12 @@ impl Options {
             install: install.unwrap_or_else(files::default_install),
             map: map.unwrap_or_else(files::default_map),
             packs: packs.unwrap_or_else(files::default_packs),
-            out: out.ok_or("tavern: --out is required")?,
+            out: match out {
+                Some(out) => out,
+                None if offers => PathBuf::new(),
+                None => return Err("tavern: --out is required".into()),
+            },
+            offers,
         })
     }
 }
@@ -298,12 +319,7 @@ pub fn run(options: &Options) -> ExitCode {
 pub(crate) fn archives_of(install: &Path) -> Vec<PathBuf> {
     let data = crate::sounds::find_ci(install, "Data").unwrap_or_else(|_| install.join("Data"));
     crate::sounds::find_ci(&data, "Video.vid").map_or_else(
-        |_| {
-            vec![
-                Path::new(env!("CARGO_MANIFEST_DIR"))
-                    .join("../../../original-data/tavern-videos.vid"),
-            ]
-        },
+        |_| vec![h3_battle_client::assets::original_data().join("tavern-videos.vid")],
         |p| vec![p],
     )
 }
@@ -457,7 +473,9 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         (&options.install, &options.packs),
         options.hero,
     )?;
-    army::stepped(&mut begun, options.step)?;
+    if !options.offers {
+        army::stepped(&mut begun, options.step)?;
+    }
     let layout = files::load_layout(&options.map)?;
     let map_tables = files::load_tables(&options.map)?;
     let tables = h3_battle_client::assets::load(
@@ -507,6 +525,9 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         _ => None,
     };
     lines.push(format!("rumour {told:?}"));
+    if options.offers {
+        return Ok(lines);
+    }
     let rumour = options.rumour.unwrap_or(told);
     if let Some(slot) = options.missing {
         view.tavern[slot] = None;
@@ -549,7 +570,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         .collect();
     // Inputs before the shots of their millisecond, each kind in its given order.
     events.sort_by_key(|(at, input)| (*at, input.is_none()));
-    fs::create_dir_all(&options.out).map_err(|e| format!("{}: {e}", options.out.display()))?;
+    writes::create_dir_all(&options.out).map_err(|e| format!("{}: {e}", options.out.display()))?;
     let mut batch = Batch::default();
     for (at, input) in events {
         if let Some(input) = input {
@@ -600,7 +621,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         }
         let screen = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
         let png = options.out.join(format!("ours-{at}.png"));
-        fs::write(&png, h3_render::png::encode(&screen))
+        writes::write(&png, h3_render::png::encode(&screen))
             .map_err(|e| format!("{}: {e}", png.display()))?;
         lines.push(format!("shot {at}"));
         for [x, y, w, h] in boxes {
@@ -650,6 +671,10 @@ mod tests {
         assert_eq!(o.shots, [100]);
         assert_eq!(o.missing, Some(0));
         assert_eq!(o.rumour, Some(Some(Rumour::Text { row: 12 })));
+        assert!(!o.offers);
+        let offers = Options::parse(&args("a.toml --offers")).unwrap();
+        assert!(offers.offers);
+        assert_eq!((offers.step, offers.out), ([0, 0], PathBuf::new()));
         for bad in [
             "a.toml --out o",
             "a.toml --step up",

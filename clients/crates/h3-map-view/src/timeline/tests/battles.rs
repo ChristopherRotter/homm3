@@ -538,7 +538,7 @@ fn a_town_taken_is_the_viewer_s_at_the_fade_in_s_end() {
     let l = run_start(&start, &actions, 1309);
     assert_eq!(l.kingdom.towns.len(), 1);
     let l = run_start(&start, &actions, 1310);
-    assert!(l.owners.contains(&(BLUE_TOWN, 0)));
+    assert!(l.owners.contains(&(BLUE_TOWN, Some(0))));
     assert_eq!(l.drawn().minimap.owners, l.owners);
     assert_eq!(l.kingdom.towns.len(), 2);
     assert_eq!(l.drawn().kingdom.towns.len(), 2);
@@ -551,7 +551,7 @@ fn a_town_taken_is_the_viewer_s_at_the_fade_in_s_end() {
         fight.after = AfterBattle::Lost;
     }
     let l = run_start(&start, &actions, 1310);
-    assert!(!l.owners.contains(&(BLUE_TOWN, 0)));
+    assert!(!l.owners.contains(&(BLUE_TOWN, Some(0))));
     assert_eq!(l.state(1310).hero, None);
 }
 
@@ -615,11 +615,11 @@ fn a_town_s_beaten_visitor_leaves_before_the_town_is_taken() {
     let l = run_start(&start, &actions, 1310);
     assert_eq!(l.drawn().left, [1]);
     assert!(l.dissolving.is_some());
-    assert!(!l.owners.contains(&(BLUE_TOWN, 0)));
+    assert!(!l.owners.contains(&(BLUE_TOWN, Some(0))));
     assert_eq!(l.kingdom.towns.len(), 1);
     let l = run_start(&start, &actions, 1830);
     assert!(l.dissolving.is_none());
-    assert!(l.owners.contains(&(BLUE_TOWN, 0)));
+    assert!(l.owners.contains(&(BLUE_TOWN, Some(0))));
     assert_eq!(l.kingdom.towns.len(), 2);
     assert_eq!(l.drawn().minimap.owners, l.owners);
     // Not taken (a garrison hero behind it): the visitor alone leaves (the hero's defence).
@@ -629,7 +629,7 @@ fn a_town_s_beaten_visitor_leaves_before_the_town_is_taken() {
     }
     let l = run_start(&start, &actions, 1830);
     assert_eq!(l.drawn().left, [1]);
-    assert!(!l.owners.contains(&(BLUE_TOWN, 0)));
+    assert!(!l.owners.contains(&(BLUE_TOWN, Some(0))));
     assert_eq!(l.kingdom.towns.len(), 1);
 }
 
@@ -684,7 +684,7 @@ fn a_mine_s_guards_boxes_and_flag_after_the_battle() {
     let l = run_to("battle-mine", 2959);
     assert!(l.owners.is_empty());
     let l = run_to("battle-mine", 2960);
-    assert_eq!(l.owners.to_vec(), [(OBJECT, 0)]);
+    assert_eq!(l.owners.to_vec(), [(OBJECT, Some(0))]);
 }
 
 #[test]
@@ -877,7 +877,7 @@ fn a_record_s_mine_guards_battle_is_handed_over_once_and_its_boxes_answered() {
     assert!(d.battles.is_empty());
     assert_eq!(l.battles().len(), 1);
     assert!(l.switching.is_none() && l.boxed.is_none());
-    assert_eq!(l.owners.to_vec(), [(OBJECT, 0)]);
+    assert_eq!(l.owners.to_vec(), [(OBJECT, Some(0))]);
 }
 
 #[test]
@@ -1349,7 +1349,7 @@ fn a_live_answer_s_battle_asks_the_host_and_shows_the_answer_given() {
     let host = start.host.as_ref().unwrap();
     assert_eq!(host.answer(key), Some(&rest));
     let l = run_start(&start, &actions, 3_600);
-    assert_eq!(l.owners.to_vec(), [(OBJECT, 0)]);
+    assert_eq!(l.owners.to_vec(), [(OBJECT, Some(0))]);
     assert_eq!(l.switching, None);
 }
 
@@ -1697,7 +1697,7 @@ fn a_guards_battle_s_rest_waits_for_the_winner_s_level_ups() {
         panic!("the rest's box");
     };
     l.answered(4, i, k + 1, *answer).unwrap();
-    assert_eq!(l.owners.to_vec(), [(OBJECT, 0)]);
+    assert_eq!(l.owners.to_vec(), [(OBJECT, Some(0))]);
     assert_eq!(l.asked, KIND_FOUND);
     assert_eq!(l.rest, None);
     // No rest: the visit ends.

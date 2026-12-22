@@ -1281,8 +1281,8 @@ later in the same visit), the exchanges as errands of management commands, then 
 Three differences follow, each stubbed: at a map dwelling and a Refugee Camp the run's trades
 (`ai_pay_with_trades` at the computer's own lot, AI-Q47), its merges of one creature's stacks and
 a stack it replaces in a full army cannot be given while the question or the dialog is open
-(AI-STUB-38); an ally's hero met is left, as a human may only give it gifts (GAM-TEM-003,
-AI-STUB-39); a level-up before the computer's first turn takes the default's choice (AI-STUB-6).
+(AI-STUB-38); an ally's hero met was left, as a human may only give it gifts (GAM-TEM-003,
+AI-STUB-39; since E12 T41 exchanged with, `ADV-QUIRK-90`); a level-up before the computer's first turn takes the default's choice (AI-STUB-6).
 The two heroes' artifact exchange (`ai_heroes_artifact_exchange` 0x433FE0, read again whole):
 both shed, the giver's worn positions 0 to 16 offered with a bar of its loss (the receiver's
 displaced artifact back to the giver's emptied position when the giver gains wearing it), a refused
@@ -2042,7 +2042,9 @@ sum takes the other's army, then both heroes' artifacts offered both ways, the v
 both; the engine lets a human visitor give an ally's hero gifts alone (a stack into an empty slot,
 an artifact into an empty place: the original's `swap_army_move` 0x5B0DA0 and the exchange
 screen's clicks for the local player). An asymmetry row, the adventure lane's to decide (its inbox,
-2026-12-03); until then the policy leaves an ally's hero at once (AI-STUB-39). And at a map
+2026-12-03); until then the policy left an ally's hero at once (AI-STUB-39). Decided (E12
+decision 85) and built (E12 T41): GAM-TEM-003 under `ADV-QUIRK-90`'s flag (`faithful` on), the
+policy exchanging (CPU-ANS-010). And at a map
 dwelling and a Refugee Camp the computer's run trades inside the visit (AI-Q47's own lot, the
 tenth rule) and replaces a stack, which the engine's open dialog does not take from any player:
 the town lane's computer trade, once built, has to be usable there (its inbox; AI-STUB-38).

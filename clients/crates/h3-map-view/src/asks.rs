@@ -399,7 +399,7 @@ pub enum Reveal {
     /// `reveal_terrain_mask` 0x4CA240).
     Terrains(u32),
     /// These tiles, and what they show of the map's objects.
-    Tiles(Vec<Pos>, Sighted),
+    Tiles(Vec<Pos>, Box<Sighted>),
 }
 
 /// A hero's power against a wandering monster (`hero_army_power` 0x427650): its army's value

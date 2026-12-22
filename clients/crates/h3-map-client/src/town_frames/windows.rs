@@ -610,3 +610,58 @@ impl crate::university_play::Answers for Engine {
         self.apply(GameCommand::Answer { answer })
     }
 }
+
+/// The engine game the town's Tavern's guild reads (E24 M7 T6e2): its view and rules.
+impl crate::thieves_play::Reads for Engine {
+    fn view_of(&self) -> Option<h3_protocol::wire::game::GameObservation> {
+        Some(self.view())
+    }
+
+    fn rules_of(&self) -> &h3_game::GameRuleset {
+        &self.begun.rules
+    }
+}
+
+/// The engine game the town's Tavern asks and answers through (E24 M7 T6e2, design-m7 §7.71): its
+/// map's rumours, Red's rumour and Thieves' Guild by the engine's queries (play's
+/// `GameQuery::Rumour` and `ThievesGuild`, answered at once), its answers as play's.
+impl crate::tavern_play::Answers for Engine {
+    fn map_rumours(&self) -> Vec<String> {
+        h3_map::read(&self.begun.bytes, &h3_map::Limits::default()).map_or_else(
+            |_| Vec::new(),
+            |raw| {
+                (raw.rumors.iter())
+                    .map(|r| h3_formats::text::decode_windows_1252(r.text.as_bytes()))
+                    .collect()
+            },
+        )
+    }
+
+    fn rumour_now(&mut self) -> Result<Option<Option<h3_protocol::wire::game::Rumour>>, String> {
+        use h3_protocol::wire::game::{GameAnswer, GameQuery};
+        let (state, rules) = (&self.begun.state, &self.begun.rules);
+        Ok(Some(
+            match h3_protocol::map::game::answer(state, rules, RED, GameQuery::Rumour) {
+                GameAnswer::Rumour { rumour } => rumour,
+                _ => None,
+            },
+        ))
+    }
+
+    fn guild_now(
+        &mut self,
+    ) -> Result<Option<Option<h3_protocol::wire::game::ThievesGuild>>, String> {
+        use h3_protocol::wire::game::{GameAnswer, GameQuery};
+        let (state, rules) = (&self.begun.state, &self.begun.rules);
+        Ok(Some(
+            match h3_protocol::map::game::answer(state, rules, RED, GameQuery::ThievesGuild) {
+                GameAnswer::ThievesGuild { guild } => guild,
+                _ => None,
+            },
+        ))
+    }
+
+    fn answer_now(&mut self, _now: u64, answer: WireAnswer) -> Result<Option<String>, String> {
+        self.apply(GameCommand::Answer { answer })
+    }
+}

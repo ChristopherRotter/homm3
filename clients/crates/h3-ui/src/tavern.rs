@@ -24,8 +24,11 @@
 //!   is not given either when the first is missing** (0x5D80D0: the message's subtype is still the
 //!   price's text, 3, where the first offer's sets the picture's, 0xB), [`Bugs::Original`].
 //! - **Recruit** disabled (frame 2) for gold below the price, no offer selected, eight heroes on
-//!   the map or, in a town's tavern, a visitor there (0x5D81EE), fixed at the opening; hidden for a
-//!   computer player.
+//!   the map or, in a town's tavern, a visitor there (0x5D81EE), fixed at the opening; disabled
+//!   too for a current player not human (0x5D824A: its vtable +0x24 with 0; E24 M7 T6e2, read: a
+//!   town's tavern on another player's turn, design-m8 §8.25), whose hover the original writes
+//!   nothing for (0x5D79D9: the status line keeps the last text written); ours an empty line
+//!   (MCL-Q313 answered (c) by the user, 2026-12-22).
 //! - **The hover** (the items' own: the newest item holding the point names it,
 //!   `dialog_item_message` type 4, the hidden frames and the disabled Recruit too) writes
 //!   `tavern_dialog_hint`'s text into the status line **without showing it** (`dialog_redraw` with
@@ -156,7 +159,7 @@ pub enum Refusal {
 
 /// What the dialog shows: the offers by slot, the rumour's text (none: a computer's, no rumour),
 /// why Recruit is refused (none: enabled with an offer selected), and whether the viewing player
-/// is a human (a computer's Recruit hidden).
+/// is a human (Recruit disabled for another, its hover an empty line: E24 M7 T6e2, MCL-Q313).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Tavern {
     /// The offers, by slot.
@@ -339,8 +342,16 @@ pub fn layout(
             },
         );
     }
+    // Not a human's turn (E24 M7 T6e2: `player_is_human_both` 0x5D824A, Recruit's vtable +0x24
+    // with 0, disabled; M6 T6c1b had it hidden, never reached on the map).
     if !tavern.human {
-        shown.states.insert(RECRUIT, hidden);
+        shown.states.insert(
+            RECRUIT,
+            State {
+                disabled: true,
+                ..State::default()
+            },
+        );
     }
     MessageBox {
         dialog: Dialog {
@@ -576,6 +587,9 @@ impl Open {
                 })
                 .map_or_else(String::new, |o| o.recruit.clone()),
             },
+            // Not a human's turn (E24 M7 T6e2): `tavern_dialog_hint` writes nothing into its
+            // buffer (0x5D79D9), so the original's status line gets the last text written there;
+            // ours an empty line (MCL-Q313 answered (c) by the user, 2026-12-22).
             _ => String::new(),
         }
     }

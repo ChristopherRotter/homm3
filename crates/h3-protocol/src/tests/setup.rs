@@ -10,11 +10,11 @@ use std::vec::Vec;
 
 use crate::codec;
 use crate::session::{ConnId, Outbound};
-use crate::setup::{Bounds, Setup, is_name};
+use crate::setup::{Begun, Bounds, Setup, is_name};
 use crate::wire::game::{GameCommand, GameQuery, GameReject};
 use crate::wire::setup::{
     CustomHero, MainHero, MapFormat, MapSummary, SetupBonus, SetupCause, SetupChoice, SetupHeroes,
-    SetupInfo, SetupRecord, SetupSlot, SetupView, SummarySeat,
+    SetupInfo, SetupLook, SetupRecord, SetupSlot, SetupView, SummarySeat,
 };
 use crate::wire::{
     ClientMessage, Command, GoodbyeReason, Query, Refusal, RejectCode, Seat, ServerMessage,
@@ -114,18 +114,20 @@ pub(super) fn view() -> SetupView {
     slots[0] = Some(SetupSlot {
         name: "Ann".to_string(),
         colour: Some(1),
+        record: SetupRecord {
+            town: Some(2),
+            hero: Some(32),
+            bonus: SetupBonus::Resource,
+            handicap: 1,
+        },
     });
     slots[3] = Some(SetupSlot {
         name: "Bob".to_string(),
         colour: None,
+        record: SetupRecord::default(),
     });
-    let mut records = [SetupRecord::default(); 8];
-    records[1] = SetupRecord {
-        town: Some(2),
-        hero: Some(32),
-        bonus: SetupBonus::Resource,
-        handicap: 1,
-    };
+    let mut computers = [SetupRecord::default(); 8];
+    computers[2].town = Some(8);
     SetupView {
         game: 7,
         name: "Duel night".to_string(),
@@ -133,12 +135,18 @@ pub(super) fn view() -> SetupView {
         slots,
         host: 0,
         you: 3,
-        records,
+        computers,
         difficulty: 2,
         duration: 10,
         selection: Some(0),
-        heroes: heroes(),
+        look: SetupLook {
+            key: 1,
+            descending: true,
+            size: 72,
+            top: 3,
+        },
         panel: 2,
+        beginning: true,
     }
 }
 
@@ -150,11 +158,13 @@ const BOUNDS: Bounds = Bounds {
 
 /// Game 7 in setup, no slot held yet.
 fn fresh() -> Setup {
-    Setup::new(
-        (7, "Duel night".to_string(), "custom".to_string()),
-        2,
-        BOUNDS,
-    )
+    lasting(10)
+}
+
+/// [`fresh`], its rules' turns of the duration `duration`.
+fn lasting(duration: u8) -> Setup {
+    let named = (7, "Duel night".to_string(), "custom".to_string());
+    Setup::new(named, (2, duration), BOUNDS)
 }
 
 /// The frames of `out`, decoded, with their connections and whether each closes.
@@ -202,6 +212,21 @@ fn state_to(out: &[(ConnId, ServerMessage)], conn: ConnId) -> SetupView {
     *state.unwrap().clone()
 }
 
+/// The selected map's heroes `out` tells: each time its connection, whether they begin the
+/// selection's, and they.
+fn told_heroes(out: &[(ConnId, ServerMessage)]) -> Vec<(ConnId, bool, SetupHeroes)> {
+    let heroes = |(to, m): &(ConnId, ServerMessage)| match m {
+        ServerMessage::SetupHeroes { first, heroes } => Some((*to, *first, (**heroes).clone())),
+        _ => None,
+    };
+    out.iter().filter_map(heroes).collect()
+}
+
+/// Each held slot's colour in `view`, by slot.
+fn colours_of(view: &SetupView) -> [Option<u8>; 8] {
+    (view.slots.each_ref()).map(|slot| slot.as_ref().and_then(|slot| slot.colour))
+}
+
 /// `Changed` told to every connection of `conns`, each its own slot, and nothing else.
 fn changed(out: &[(ConnId, ServerMessage)], conns: &[(ConnId, u8)]) -> SetupView {
     let told: Vec<_> = conns
@@ -241,27 +266,28 @@ fn ready() -> Setup {
     let maps = ClientMessage::SetupMaps {
         from: 0,
         entries: vec![summary(), other()],
+        last: true,
     };
     send(&mut s, HOST, maps);
     send(&mut s, HOST, select(0, heroes()));
-    for (slot, colour) in [(0, 1), (1, 0), (2, 3)] {
-        let out = send(&mut s, HOST, colour_of(slot, Some(colour)));
-        assert_eq!(states(&out).len(), 3, "{out:?}");
-    }
+    let out = send(&mut s, HOST, colours(&[Some(1), Some(0), Some(3)]));
+    assert_eq!(states(&out).len(), 3, "{out:?}");
     s
 }
 
 /// `SetupSelect` of `entry` with `heroes`.
 fn select(entry: u32, heroes: SetupHeroes) -> ClientMessage {
     ClientMessage::SetupSelect {
-        entry,
+        entry: Some(entry),
         heroes: Box::new(heroes),
     }
 }
 
-/// `SetupColour` of `slot`.
-fn colour_of(slot: u8, colour: Option<u8>) -> ClientMessage {
-    ClientMessage::SetupColour { slot, colour }
+/// `SetupColours` of the first slots, the others none.
+fn colours(slots: &[Option<u8>]) -> ClientMessage {
+    let mut colours = [None; 8];
+    colours[..slots.len()].copy_from_slice(slots);
+    ClientMessage::SetupColours { colours }
 }
 
 /// `SetupSet` of `colour`'s record.
@@ -269,11 +295,12 @@ fn set(colour: u8, choice: SetupChoice) -> ClientMessage {
     ClientMessage::SetupSet { colour, choice }
 }
 
-/// Every slot of `s`'s state as the host sees it after an empty request (the panel shown again).
+/// `s`'s state as the host sees it, by a request that changes nothing (the panel shown again,
+/// none): told to the host alone.
 fn now(s: &mut Setup) -> SetupView {
-    let host = s.info();
+    let before = s.clone();
     let out = send(s, HOST, ClientMessage::SetupPanel { panel: 0 });
-    assert_eq!(s.info(), host);
+    assert_eq!((out.len(), &*s), (1, &before));
     state_to(&out, HOST)
 }
 
@@ -299,7 +326,8 @@ fn a_setup_opens_with_its_host_and_takes_joiners_to_full() {
         view.slots[0],
         Some(SetupSlot {
             name: "Ann".to_string(),
-            colour: None
+            colour: None,
+            record: SetupRecord::default(),
         })
     );
     assert!(view.slots[1..].iter().all(Option::is_none));
@@ -335,7 +363,8 @@ fn a_setup_opens_with_its_host_and_takes_joiners_to_full() {
                 conn,
                 ServerMessage::SetupList {
                     from: 0,
-                    entries: vec![]
+                    entries: vec![],
+                    last: false,
                 }
             ))
         );
@@ -368,6 +397,7 @@ fn the_hosts_requests_are_refused_from_a_guest() {
     let maps = ClientMessage::SetupMaps {
         from: 0,
         entries: vec![],
+        last: true,
     };
     let more = ClientMessage::SetupHeroes {
         heroes: Box::new(more()),
@@ -381,7 +411,10 @@ fn the_hosts_requests_are_refused_from_a_guest() {
         maps,
         select(1, heroes()),
         more,
-        colour_of(1, None),
+        colours(&[]),
+        ClientMessage::SetupLook {
+            look: SetupLook::default(),
+        },
         options,
         panel,
     ] {
@@ -393,7 +426,8 @@ fn the_hosts_requests_are_refused_from_a_guest() {
 #[test]
 fn the_list_comes_in_pieces_within_its_bounds() {
     let mut s = opened(&[BOB, CY]);
-    // A new list: told to the others as it came, then the state to all.
+    // A new list: told to the others as it came, then the state, which it does not change (no
+    // selection before), to the host.
     let first = vec![summary(), other()];
     let out = send(
         &mut s,
@@ -401,21 +435,24 @@ fn the_list_comes_in_pieces_within_its_bounds() {
         ClientMessage::SetupMaps {
             from: 0,
             entries: first.clone(),
+            last: true,
         },
     );
     let list = ServerMessage::SetupList {
         from: 0,
         entries: first,
+        last: true,
     };
     assert_eq!(out[..2], [(BOB, list.clone()), (CY, list)]);
-    changed(&out[2..], &[(HOST, 0), (BOB, 1), (CY, 2)]);
-    // Appended at its length: told as it came.
+    changed(&out[2..], &[(HOST, 0)]);
+    // Appended at its length: told as it came, the state the same, so to the host alone.
     let out = send(
         &mut s,
         HOST,
         ClientMessage::SetupMaps {
             from: 2,
             entries: vec![summary()],
+            last: true,
         },
     );
     assert_eq!(
@@ -424,12 +461,14 @@ fn the_list_comes_in_pieces_within_its_bounds() {
             BOB,
             ServerMessage::SetupList {
                 from: 2,
-                entries: vec![summary()]
+                entries: vec![summary()],
+                last: true
             }
         )
     );
-    assert_eq!(states(&out).len(), 3);
-    // A joiner gets the whole list.
+    assert_eq!(states(&out), [(HOST, SetupCause::Changed {}, 0)]);
+    assert_eq!(out.len(), 3);
+    // A joiner gets the whole list; no heroes without a selection.
     let out = send(&mut s, ConnId(4), join("Di"));
     let whole = vec![summary(), other(), summary()];
     assert_eq!(
@@ -438,12 +477,17 @@ fn the_list_comes_in_pieces_within_its_bounds() {
             ConnId(4),
             ServerMessage::SetupList {
                 from: 0,
-                entries: whole
+                entries: whole,
+                last: true
             }
         ))
     );
     // Neither 0 nor the list's length; past the bound of four, in a new list and appended.
-    let maps = |from: u32, entries: Vec<MapSummary>| ClientMessage::SetupMaps { from, entries };
+    let maps = |from: u32, entries: Vec<MapSummary>| ClientMessage::SetupMaps {
+        from,
+        entries,
+        last: true,
+    };
     refused(&mut s, HOST, maps(1, vec![summary()]), Refusal::BadChoice);
     refused(&mut s, HOST, maps(4, vec![summary()]), Refusal::BadChoice);
     refused(&mut s, HOST, maps(u32::MAX, vec![]), Refusal::BadChoice);
@@ -496,57 +540,209 @@ fn the_list_comes_in_pieces_within_its_bounds() {
 }
 
 #[test]
-fn a_new_list_or_selection_resets_the_records_and_the_colours() {
+fn the_list_is_whole_at_the_hosts_word() {
+    let mut s = opened(&[BOB]);
+    let maps = |from, last| ClientMessage::SetupMaps {
+        from,
+        entries: vec![summary()],
+        last,
+    };
+    let lists = |out: &[(ConnId, ServerMessage)]| -> Vec<(ConnId, u32, usize, bool)> {
+        let list = |(to, m): &(ConnId, ServerMessage)| match m {
+            ServerMessage::SetupList {
+                from,
+                entries,
+                last,
+            } => Some((*to, *from, entries.len(), *last)),
+            _ => None,
+        };
+        out.iter().filter_map(list).collect()
+    };
+    // Its first piece, and a joiner meanwhile: not whole yet; its last piece: whole.
+    let out = send(&mut s, HOST, maps(0, false));
+    assert_eq!(lists(&out), [(BOB, 0, 1, false)]);
+    let out = send(&mut s, CY, join("Cy"));
+    assert_eq!(lists(&out), [(CY, 0, 1, false)]);
+    let out = send(&mut s, HOST, maps(1, true));
+    assert_eq!(lists(&out), [(BOB, 1, 1, true), (CY, 1, 1, true)]);
+    let out = send(&mut s, ConnId(4), join("Di"));
+    assert_eq!(lists(&out), [(ConnId(4), 0, 2, true)]);
+    // The host gone, its list with it: the next host's is not there yet.
+    s.disconnected(HOST, &mut Vec::new());
+    let out = send(&mut s, HOST, join("Ann"));
+    assert_eq!(lists(&out), [(HOST, 0, 0, false)]);
+}
+
+#[test]
+fn a_new_list_or_selection_resets_the_picks_and_gives_the_colours_anew() {
     let mut s = ready();
     send(&mut s, BOB, set(0, SetupChoice::Town(Some(1))));
     send(&mut s, HOST, set(0, SetupChoice::Handicap(2)));
     send(&mut s, CY, set(3, SetupChoice::Bonus(SetupBonus::Gold)));
+    send(&mut s, HOST, set(2, SetupChoice::Town(Some(8))));
+    send(&mut s, HOST, set(2, SetupChoice::Handicap(1)));
     let view = now(&mut s);
-    assert_eq!(view.records[0].town, Some(1));
-    assert_eq!(view.records[0].handicap, 2);
-    assert_eq!(view.records[3].bonus, SetupBonus::Gold);
-    // Another selection: every record Random, no handicap; blue and green a human's still, red
-    // not on the other map.
+    assert_eq!((view.record(0).town, view.record(0).handicap), (Some(1), 2));
+    assert_eq!(view.record(3).bonus, SetupBonus::Gold);
+    assert_eq!(view.record(2), view.computers[2]);
+    assert_eq!(view.computers[2].town, Some(8));
+    // Another selection: every town and hero Random, a slot's and a computer's; the bonuses and
+    // handicaps kept (the original's 0x585774); blue and green, the other map's humans' colours,
+    // to the first two slots, none left for Cy's. Its heroes to the others first.
     let out = send(&mut s, HOST, select(1, more()));
+    assert_eq!(told_heroes(&out), [(BOB, true, more()), (CY, true, more())]);
+    let view = changed(&out[2..], &[(HOST, 0), (BOB, 1), (CY, 2)]);
+    assert_eq!(view.selection, Some(1));
+    assert_eq!(colours_of(&view)[..3], [Some(1), Some(3), None]);
+    let severe = SetupRecord {
+        handicap: 2,
+        ..SetupRecord::default()
+    };
+    let gold = SetupRecord {
+        bonus: SetupBonus::Gold,
+        ..SetupRecord::default()
+    };
+    let record = |view: &SetupView, slot: usize| view.slots[slot].as_ref().unwrap().record;
+    assert_eq!((record(&view, 1), record(&view, 2)), (severe, gold));
+    assert_eq!(
+        (view.computers[2].town, view.computers[2].handicap),
+        (None, 1)
+    );
+    // The same map again: as anew.
+    let out = send(&mut s, HOST, select(1, more()));
+    assert_eq!(states(&out), [(HOST, SetupCause::Changed {}, 0)]);
+    assert_eq!(told_heroes(&out).len(), 2);
+    // None (a filter no map fits): no colour, no heroes to tell; with heroes refused.
+    let none = |heroes: SetupHeroes| ClientMessage::SetupSelect {
+        entry: None,
+        heroes: Box::new(heroes),
+    };
+    refused(&mut s, HOST, none(more()), Refusal::BadChoice);
+    let out = send(&mut s, HOST, none(SetupHeroes::default()));
     let view = changed(&out, &[(HOST, 0), (BOB, 1), (CY, 2)]);
-    assert_eq!(view.records, [SetupRecord::default(); 8]);
-    assert_eq!((view.selection, view.heroes), (Some(1), more()));
-    let colours = view
-        .slots
-        .each_ref()
-        .map(|s| s.as_ref().and_then(|s| s.colour));
-    assert_eq!(colours[..3], [Some(1), None, Some(3)]);
-    // A new list: no selection, its heroes gone, every colour none.
-    send(&mut s, CY, set(3, SetupChoice::Bonus(SetupBonus::Gold)));
+    assert_eq!((view.selection, colours_of(&view)), (None, [None; 8]));
+    // A new list: no selection, every colour none, its first row the top.
+    send(&mut s, HOST, select(0, heroes()));
+    let look = SetupLook {
+        key: 4,
+        descending: true,
+        size: 0,
+        top: 1,
+    };
+    send(&mut s, HOST, ClientMessage::SetupLook { look });
     let maps = ClientMessage::SetupMaps {
         from: 0,
         entries: vec![summary()],
+        last: true,
     };
     let out = send(&mut s, HOST, maps);
     let view = state_to(&out, HOST);
-    assert_eq!(
-        (view.selection, view.heroes),
-        (None, SetupHeroes::default())
-    );
-    assert_eq!(view.records, [SetupRecord::default(); 8]);
-    assert!(
-        view.slots
-            .iter()
-            .flatten()
-            .all(|slot| slot.colour.is_none())
-    );
+    assert_eq!((view.selection, colours_of(&view)), (None, [None; 8]));
+    assert_eq!(view.look, SetupLook { top: 0, ..look });
     // An appended piece changes neither.
     send(&mut s, HOST, select(0, heroes()));
-    send(&mut s, HOST, colour_of(1, Some(0)));
     let maps = ClientMessage::SetupMaps {
         from: 1,
         entries: vec![other()],
+        last: true,
     };
-    let view = state_to(&send(&mut s, HOST, maps), BOB);
-    assert_eq!(
-        (view.selection, view.slots[1].clone().unwrap().colour),
-        (Some(0), Some(0))
-    );
+    let view = state_to(&send(&mut s, HOST, maps), HOST);
+    assert_eq!(view.selection, Some(0));
+    assert_eq!(colours_of(&view)[..3], [Some(0), Some(1), Some(3)]);
+}
+
+#[test]
+fn a_joiner_takes_its_colour_as_the_originals_host_gives_it() {
+    let mut s = ready();
+    // The advanced options hidden: every slot's anew, in colour order; past the map's three, none.
+    // A slot moved has its town and hero Random, one that keeps its colour keeps them.
+    send(&mut s, CY, set(3, SetupChoice::Town(Some(0))));
+    send(&mut s, BOB, set(0, SetupChoice::Town(Some(1))));
+    let out = send(&mut s, ConnId(4), join("Di"));
+    let view = state_to(&out, ConnId(4));
+    assert_eq!(colours_of(&view)[..4], [Some(0), Some(1), Some(3), None]);
+    assert_eq!((view.record(1).town, view.record(3).town), (None, Some(0)));
+    // The joiner hears the selected map's heroes, whole, after the list.
+    assert_eq!(told_heroes(&out), [(ConnId(4), true, heroes())]);
+    assert_eq!(out.len(), 6);
+    // Shown (the panel 2): the new slot alone, the first nobody holds.
+    s.disconnected(ConnId(4), &mut Vec::new());
+    send(&mut s, HOST, colours(&[Some(3), None, Some(0)]));
+    send(&mut s, HOST, ClientMessage::SetupPanel { panel: 2 });
+    let view = state_to(&send(&mut s, ConnId(4), join("Di")), HOST);
+    assert_eq!(colours_of(&view)[..4], [Some(3), None, Some(0), Some(1)]);
+    let view = state_to(&send(&mut s, ConnId(5), join("Ed")), HOST);
+    assert_eq!(colours_of(&view)[4], None, "none left");
+}
+
+#[test]
+fn the_host_shows_its_list_within_its_bounds() {
+    let mut s = opened(&[BOB]);
+    let look = |look| ClientMessage::SetupLook { look };
+    let shown = SetupLook {
+        key: 5,
+        descending: true,
+        size: 144,
+        top: 3,
+    };
+    let view = changed(&send(&mut s, HOST, look(shown)), &[(HOST, 0), (BOB, 1)]);
+    assert_eq!(view.look, shown);
+    // The same again: to the host alone.
+    let out = send(&mut s, HOST, look(shown));
+    assert_eq!(changed(&out, &[(HOST, 0)]).look, shown);
+    for past in [
+        SetupLook { key: 6, ..shown },
+        SetupLook { size: 73, ..shown },
+        SetupLook { top: 4, ..shown },
+        SetupLook {
+            top: u32::MAX,
+            ..shown
+        },
+    ] {
+        refused(&mut s, HOST, look(past), Refusal::BadChoice);
+    }
+}
+
+#[test]
+fn a_request_after_the_selection_sends_its_heroes_no_more() {
+    // R7-7: the heroes at their bounds, their names of control characters, six bytes each in
+    // JSON; the slots' names at theirs.
+    let mut s = fresh();
+    for conn in [1, 2, 3, 4, 5, 6, 7, 8].map(ConnId) {
+        send(&mut s, conn, join(&"\u{1D518}".repeat(19)));
+    }
+    let mut most = SetupHeroes::default();
+    most.offers
+        .iter_mut()
+        .flatten()
+        .for_each(|offer| *offer = (100..116).collect());
+    most.main_names
+        .iter_mut()
+        .for_each(|name| *name = "\u{1}".repeat(60));
+    most.custom = vec![
+        CustomHero {
+            hero_type: 100,
+            portrait: Some(100),
+            name: "\u{1}".repeat(60),
+        };
+        256
+    ];
+    let maps = ClientMessage::SetupMaps {
+        from: 0,
+        entries: vec![summary()],
+        last: true,
+    };
+    send(&mut s, HOST, maps);
+    send(&mut s, HOST, select(0, most));
+    let bytes = |s: &mut Setup, conn, message| {
+        let mut out = Vec::new();
+        s.handle(conn, message, &mut out);
+        out.iter().map(|o| o.frame.len()).sum::<usize>()
+    };
+    let again = ClientMessage::SetupPanel { panel: 0 };
+    assert!(bytes(&mut s, HOST, again) < 3_000, "to the host alone");
+    let shown = ClientMessage::SetupPanel { panel: 1 };
+    assert!(bytes(&mut s, HOST, shown) < 8 * 3_000, "to all eight");
 }
 
 #[test]
@@ -556,6 +752,7 @@ fn a_selection_is_refused_past_its_list_or_its_bounds() {
     let maps = ClientMessage::SetupMaps {
         from: 0,
         entries: vec![summary()],
+        last: true,
     };
     send(&mut s, HOST, maps);
     refused(&mut s, HOST, select(1, heroes()), Refusal::BadChoice);
@@ -576,7 +773,7 @@ fn a_selection_is_refused_past_its_list_or_its_bounds() {
     edge.custom = vec![edge.custom[0].clone(); 256];
     edge.main_names[7] = "n".repeat(60);
     let out = send(&mut s, HOST, select(0, edge.clone()));
-    assert_eq!(state_to(&out, BOB).heroes, edge);
+    assert_eq!(told_heroes(&out), [(BOB, true, edge)]);
 }
 
 #[test]
@@ -590,10 +787,11 @@ fn more_heroes_fill_in_what_the_selection_left_out() {
     let maps = ClientMessage::SetupMaps {
         from: 0,
         entries: vec![summary()],
+        last: true,
     };
     send(&mut s, HOST, maps);
     send(&mut s, HOST, select(0, heroes()));
-    send(&mut s, HOST, colour_of(1, Some(0)));
+    send(&mut s, HOST, colours(&[None, Some(0)]));
     send(&mut s, BOB, set(0, SetupChoice::Town(Some(0))));
     send(&mut s, BOB, set(0, SetupChoice::Hero(Some(1))));
     // An offer or a name given already; customised heroes past the bound in all; one past its own.
@@ -608,46 +806,70 @@ fn more_heroes_fill_in_what_the_selection_left_out() {
         change(&mut bad);
         refused(&mut s, HOST, add(bad), Refusal::BadChoice);
     }
-    // The rest: filled in, the customised heroes appended, the records kept.
+    // The rest: told as it came, the state the same, so to the host alone; a joiner hears them
+    // filled in, the customised heroes appended.
     let out = send(&mut s, HOST, add(more()));
-    let view = changed(&out, &[(HOST, 0), (BOB, 1)]);
+    assert_eq!(told_heroes(&out), [(BOB, false, more())]);
+    let view = changed(&out[1..], &[(HOST, 0)]);
     let mut whole = heroes();
     whole.offers[3][1] = vec![18];
     whole.main_names[0] = "Sir Red".to_string();
     whole.custom.extend(more().custom);
-    assert_eq!(view.heroes, whole);
-    assert_eq!(view.records[0].hero, Some(1));
-    assert_eq!(view.selection, Some(0));
+    assert_eq!((view.record(0).hero, view.selection), (Some(1), Some(0)));
+    let out = send(&mut s, CY, join("Cy"));
+    assert_eq!(told_heroes(&out), [(CY, true, whole)]);
 }
 
 #[test]
 fn the_host_gives_the_colours_a_human_may_play() {
     let mut s = opened(&[BOB, CY]);
-    // No selection yet: no colour, not even none.
-    refused(&mut s, HOST, colour_of(1, Some(0)), Refusal::BadChoice);
-    refused(&mut s, HOST, colour_of(1, None), Refusal::BadChoice);
+    // No selection yet: no colour; none changes nothing.
+    refused(&mut s, HOST, colours(&[Some(0)]), Refusal::BadChoice);
+    changed(&send(&mut s, HOST, colours(&[])), &[(HOST, 0)]);
     let maps = ClientMessage::SetupMaps {
         from: 0,
         entries: vec![summary()],
+        last: true,
     };
     send(&mut s, HOST, maps);
     send(&mut s, HOST, select(0, heroes()));
-    // Given: told to all.
-    let out = send(&mut s, HOST, colour_of(1, Some(0)));
-    let view = changed(&out, &[(HOST, 0), (BOB, 1), (CY, 2)]);
-    assert_eq!(view.slots[1].clone().unwrap().colour, Some(0));
-    // An empty slot, a slot past eight; tan the computer's alone, yellow nobody's, a colour past
-    // eight; red another slot's.
-    refused(&mut s, HOST, colour_of(3, Some(1)), Refusal::BadChoice);
-    refused(&mut s, HOST, colour_of(8, None), Refusal::BadChoice);
-    for colour in [2, 4, 8, 255] {
-        refused(&mut s, HOST, colour_of(2, Some(colour)), Refusal::BadChoice);
+    // Two exchanged in one request, a third given up: told once, to all.
+    let all = [(HOST, 0), (BOB, 1), (CY, 2)];
+    let given = [Some(1), Some(0)];
+    let view = changed(&send(&mut s, HOST, colours(&given)), &all);
+    assert_eq!(colours_of(&view)[..3], [Some(1), Some(0), None]);
+    // An empty slot's; tan the computer's alone, yellow nobody's, a colour past eight; one twice:
+    // the whole refused.
+    let empty = [Some(1), Some(0), None, Some(3)];
+    refused(&mut s, HOST, colours(&empty), Refusal::BadChoice);
+    for colour in [2, 4, 8, 255, 0, 1] {
+        let given = [Some(1), Some(0), Some(colour)];
+        refused(&mut s, HOST, colours(&given), Refusal::BadChoice);
     }
-    refused(&mut s, HOST, colour_of(2, Some(0)), Refusal::BadChoice);
-    // The same colour again; the host's own slot.
-    send(&mut s, HOST, colour_of(1, Some(0)));
-    send(&mut s, HOST, colour_of(0, Some(1)));
-    // Bob picks a hero; moved to green, red is no slot's: its hero back to Random.
+    // The same again: to the host alone.
+    changed(&send(&mut s, HOST, colours(&given)), &[(HOST, 0)]);
+}
+
+#[test]
+fn a_players_record_goes_with_it_when_its_colour_changes_hands() {
+    // R7-3: the computer's red a town, a bonus, by the host; then Bob's: its own, Random.
+    let mut s = ready();
+    let own = |town, hero, bonus, handicap| SetupRecord {
+        town,
+        hero,
+        bonus,
+        handicap,
+    };
+    send(&mut s, HOST, colours(&[Some(1), None, Some(3)]));
+    send(&mut s, HOST, set(0, SetupChoice::Town(Some(1))));
+    send(&mut s, HOST, set(0, SetupChoice::Bonus(SetupBonus::Gold)));
+    let computer = own(Some(1), None, SetupBonus::Gold, 0);
+    assert_eq!(now(&mut s).record(0), computer);
+    let given = colours(&[Some(1), Some(0), Some(3)]);
+    let view = state_to(&send(&mut s, HOST, given), BOB);
+    assert_eq!(view.record(0), SetupRecord::default());
+    // Bob picks; moved to green, exchanged with Cy: his bonus and handicap with him, his town and
+    // hero Random, Cy's too.
     send(&mut s, BOB, set(0, SetupChoice::Town(Some(0))));
     send(&mut s, BOB, set(0, SetupChoice::Hero(Some(1))));
     send(
@@ -655,19 +877,26 @@ fn the_host_gives_the_colours_a_human_may_play() {
         BOB,
         set(0, SetupChoice::Bonus(SetupBonus::Artifact)),
     );
-    let view = state_to(&send(&mut s, HOST, colour_of(1, Some(3))), HOST);
-    assert_eq!(
-        view.records[0],
-        SetupRecord {
-            town: Some(0),
-            hero: None,
-            bonus: SetupBonus::Artifact,
-            handicap: 0
-        }
-    );
-    // None: green freed too.
-    let view = state_to(&send(&mut s, HOST, colour_of(1, None)), CY);
-    assert_eq!(view.slots[1].clone().unwrap().colour, None);
+    send(&mut s, HOST, set(0, SetupChoice::Handicap(2)));
+    send(&mut s, CY, set(3, SetupChoice::Town(Some(8))));
+    let bob = own(Some(0), Some(1), SetupBonus::Artifact, 2);
+    assert_eq!(now(&mut s).record(0), bob);
+    let exchanged = colours(&[Some(1), Some(3), Some(0)]);
+    let view = state_to(&send(&mut s, HOST, exchanged), BOB);
+    assert_eq!(view.record(3), own(None, None, SetupBonus::Artifact, 2));
+    assert_eq!(view.record(0), SetupRecord::default());
+    // Given up: red is the computer's again, as the host left it; Bob keeps his own.
+    let view = state_to(&send(&mut s, HOST, colours(&[Some(1)])), BOB);
+    assert_eq!(view.record(0), computer);
+    let kept = view.slots[1].as_ref().unwrap().record;
+    assert_eq!(kept, own(None, None, SetupBonus::Artifact, 2));
+    // A colour past eight has none.
+    assert_eq!(view.record(9), SetupRecord::default());
+    // Begun with what each row shows.
+    send(&mut s, HOST, colours(&[Some(1), Some(3)]));
+    begin(&mut s, HOST).0.unwrap();
+    let begun = s.begun().unwrap();
+    assert_eq!((begun.records[0], begun.records[3]), (computer, kept));
 }
 
 #[test]
@@ -675,7 +904,10 @@ fn a_record_changes_by_its_colours_slot_or_the_host() {
     let mut s = ready();
     let record = |s: &mut Setup, conn: ConnId, colour: u8, choice: SetupChoice| {
         let out = send(s, conn, set(colour, choice));
-        changed(&out, &[(HOST, 0), (BOB, 1), (CY, 2)]).records[usize::from(colour)]
+        let view = state_to(&out, conn);
+        // Told to all, or to its sender alone where nothing changed.
+        assert!([1, 3].contains(&out.len()) && states(&out).len() == out.len());
+        view.record(colour)
     };
     // Bob's red: a town of its mask, the hero back to Random; a hero of the town's offer.
     assert_eq!(
@@ -814,6 +1046,7 @@ fn a_record_changes_by_its_colours_slot_or_the_host() {
     let maps = ClientMessage::SetupMaps {
         from: 0,
         entries: vec![summary()],
+        last: true,
     };
     send(&mut s, HOST, maps);
     refused(
@@ -826,6 +1059,11 @@ fn a_record_changes_by_its_colours_slot_or_the_host() {
 
 #[test]
 fn the_host_sets_the_options_and_its_panel() {
+    // The rules' first, the last at most (R7-10).
+    for (rules, first) in [(3, 3), (11, 10)] {
+        let out = send(&mut lasting(rules), HOST, join("Ann"));
+        assert_eq!(state_to(&out, HOST).duration, first);
+    }
     let mut s = opened(&[BOB]);
     let options = |difficulty, duration| ClientMessage::SetupOptions {
         difficulty,
@@ -870,8 +1108,8 @@ fn a_guest_leaving_frees_its_slot_and_its_colour() {
         ]
     );
     let view = state_to(&out, CY);
-    assert_eq!((view.slots[1].clone(), view.records[0].hero), (None, None));
-    assert_eq!(view.records[0].town, Some(0));
+    assert_eq!(view.slots[1], None);
+    assert_eq!(view.record(0), SetupRecord::default(), "the computer's own");
     assert!(!s.holds(BOB));
     assert_eq!(s.info().slots, 2);
     // A connection without a slot: nothing; its `Leave` its goodbye alone.
@@ -892,10 +1130,10 @@ fn the_host_leaving_passes_its_role_to_the_lowest_slot() {
     let maps = ClientMessage::SetupMaps {
         from: 0,
         entries: vec![summary()],
+        last: true,
     };
     send(&mut s, HOST, maps);
     send(&mut s, HOST, select(0, heroes()));
-    send(&mut s, HOST, colour_of(2, Some(3)));
     send(&mut s, HOST, ClientMessage::SetupPanel { panel: 2 });
     send(&mut s, HOST, set(0, SetupChoice::Handicap(1)));
     // Bob's slot 1 left first: Cy's slot 2 is the lowest after the host's.
@@ -908,23 +1146,17 @@ fn the_host_leaving_passes_its_role_to_the_lowest_slot() {
     assert_eq!(states(&out), [(CY, cause, 2), (ConnId(4), cause, 3)]);
     let view = state_to(&out, CY);
     assert_eq!((view.host, view.selection, view.panel), (2, None, 0));
-    assert_eq!(view.heroes, SetupHeroes::default());
-    assert_eq!(view.records, [SetupRecord::default(); 8]);
-    assert!(
-        view.slots
-            .iter()
-            .flatten()
-            .all(|slot| slot.colour.is_none())
-    );
+    assert_eq!(colours_of(&view), [None; 8]);
     assert_eq!(s.info().host, "Cy");
     // The list gone: the new host's own, from its own files.
     refused(&mut s, CY, select(0, heroes()), Refusal::BadChoice);
     let maps = ClientMessage::SetupMaps {
         from: 0,
         entries: vec![other()],
+        last: true,
     };
     let out = send(&mut s, CY, maps);
-    assert_eq!(states(&out).len(), 2);
+    assert_eq!(out.len(), 2, "the list to Di, the state to Cy");
     refused(
         &mut s,
         ConnId(4),
@@ -947,6 +1179,169 @@ fn the_last_slot_leaving_ends_the_setup() {
     assert!(s.ended());
     let info = s.info();
     assert_eq!((info.slots, info.full, info.host.as_str()), (0, false, ""));
+}
+
+/// `conn`'s Begin: the answer, and the frames, decoded.
+fn begin(s: &mut Setup, conn: ConnId) -> (Result<(), Refusal>, Vec<(ConnId, ServerMessage)>) {
+    let mut out = Vec::new();
+    let answer = s.begin(conn, Ok(()), &mut out);
+    let out = decoded(out).into_iter().map(|(to, m, _)| (to, m));
+    (answer, out.collect())
+}
+
+/// [`Setup::resume`]'s frames, decoded.
+fn resumed(s: &mut Setup, reason: Option<Refusal>) -> Vec<(ConnId, ServerMessage)> {
+    let mut out = Vec::new();
+    s.resume(reason, &mut out);
+    let out = decoded(out).into_iter().map(|(to, m, _)| (to, m));
+    out.collect()
+}
+
+#[test]
+fn the_host_begins_on_the_originals_conditions() {
+    let begins = |s: &mut Setup, conn, reason| {
+        let before = s.clone();
+        assert_eq!(begin(s, conn), (Err(reason), vec![]));
+        assert_eq!(*s, before);
+        assert!(!s.begins(HOST));
+    };
+    // No map (530), before the colours; then the host's slot without one (531), before the count.
+    let mut s = opened(&[BOB, CY]);
+    begins(&mut s, HOST, Refusal::NoSelection);
+    let mut s = ready();
+    for conn in [BOB, NONE] {
+        begins(&mut s, conn, Refusal::NotSetupHost);
+    }
+    send(&mut s, HOST, colours(&[None, Some(0), Some(3)]));
+    begins(&mut s, HOST, Refusal::NoColour);
+    // One slot with a colour (83).
+    send(&mut s, HOST, colours(&[Some(1)]));
+    begins(&mut s, HOST, Refusal::TooFewPlayers);
+    // The upload's own refusal after them all (R7-4), nothing changed.
+    let late = Err(Refusal::MapUnreadable);
+    let before = s.clone();
+    assert_eq!(
+        s.begin(HOST, late, &mut vec![]),
+        Err(Refusal::TooFewPlayers)
+    );
+    send(&mut s, HOST, colours(&[Some(1), Some(0)]));
+    assert_eq!(s.begin(HOST, late, &mut vec![]), late);
+    send(&mut s, HOST, colours(&[Some(1)]));
+    assert_eq!(s, before);
+    // Two, Cy without one: it begins, each slot told.
+    send(&mut s, HOST, colours(&[Some(1), Some(0)]));
+    send(&mut s, BOB, set(0, SetupChoice::Town(Some(1))));
+    let (answer, out) = begin(&mut s, HOST);
+    assert_eq!(answer, Ok(()));
+    let beginning = SetupCause::Beginning {};
+    assert_eq!(
+        states(&out),
+        [
+            (HOST, beginning, 0),
+            (BOB, beginning, 1),
+            (CY, beginning, 2)
+        ]
+    );
+    assert!(state_to(&out, BOB).beginning);
+    assert!(s.begins(HOST) && !s.begins(BOB));
+    let mut records = [SetupRecord::default(); 8];
+    records[0].town = Some(1);
+    let begun = Begun {
+        rules: "custom".to_string(),
+        summary: summary(),
+        records,
+        difficulty: 2,
+        duration: 10,
+        seats: vec![(HOST, Some(1)), (BOB, Some(0)), (CY, None)],
+    };
+    assert_eq!(s.begun(), Ok(begun));
+}
+
+#[test]
+fn a_setup_that_begins_holds_still_but_for_a_line_and_a_leaving() {
+    let mut s = ready();
+    assert_eq!(begin(&mut s, HOST).0, Ok(()));
+    let info = s.info();
+    assert!(info.full && info.slots == 3, "listed closed to joiners");
+    refused(&mut s, NONE, join("Di"), Refusal::SetupBeginning);
+    for message in [
+        ClientMessage::SetupMaps {
+            from: 0,
+            entries: vec![],
+            last: true,
+        },
+        select(1, heroes()),
+        ClientMessage::SetupHeroes {
+            heroes: Box::new(more()),
+        },
+        colours(&[]),
+        ClientMessage::SetupLook {
+            look: SetupLook::default(),
+        },
+        set(1, SetupChoice::Handicap(1)),
+        ClientMessage::SetupOptions {
+            difficulty: 0,
+            duration: 0,
+        },
+        ClientMessage::SetupPanel { panel: 1 },
+    ] {
+        refused(&mut s, HOST, message, Refusal::SetupBeginning);
+    }
+    let before = s.clone();
+    assert_eq!(begin(&mut s, HOST), (Err(Refusal::SetupBeginning), vec![]));
+    let line = ClientMessage::Say {
+        to: None,
+        text: "Ready.".to_string(),
+    };
+    assert_eq!(send(&mut s, BOB, line).len(), 2);
+    assert_eq!(s, before);
+    // Refused: the host hears why, every slot that it goes on, as it was.
+    let reason = Refusal::OtherMap;
+    let out = resumed(&mut s, Some(reason));
+    assert_eq!(out[0], (HOST, ServerMessage::Refused { reason }));
+    let slots = [(HOST, 0), (BOB, 1), (CY, 2)];
+    assert!(!changed(&out[1..], &slots).beginning);
+    assert_eq!(s, ready());
+    // Told already: the state alone.
+    begin(&mut s, HOST).0.unwrap();
+    changed(&resumed(&mut s, None), &slots);
+    // Guests left while it began: the conditions no longer hold once the file is there.
+    begin(&mut s, HOST).0.unwrap();
+    let mut out = Vec::new();
+    s.disconnected(BOB, &mut out);
+    assert_eq!(s.begun().map(|begun| begun.seats.len()), Ok(2));
+    s.disconnected(CY, &mut out);
+    assert!(s.begins(HOST));
+    assert_eq!(s.begun(), Err(Refusal::TooFewPlayers));
+}
+
+#[test]
+fn the_host_leaving_ends_its_begin() {
+    let mut s = ready();
+    begin(&mut s, HOST).0.unwrap();
+    let mut out = Vec::new();
+    s.disconnected(HOST, &mut out);
+    let out: Vec<_> = decoded(out).into_iter().map(|(to, m, _)| (to, m)).collect();
+    let left = SetupCause::HostLeft { slot: 0 };
+    assert_eq!(states(&out), [(BOB, left, 1), (CY, left, 2)]);
+    assert!(!state_to(&out, BOB).beginning && !s.begins(BOB) && !s.begins(HOST));
+    // Bob the host of a slot past a newcomer's: seated first, the whole game's host.
+    send(&mut s, HOST, join("Di"));
+    let entries = vec![summary()];
+    send(
+        &mut s,
+        BOB,
+        ClientMessage::SetupMaps {
+            from: 0,
+            entries,
+            last: true,
+        },
+    );
+    send(&mut s, BOB, select(0, heroes()));
+    send(&mut s, BOB, colours(&[Some(0), Some(1)]));
+    begin(&mut s, BOB).0.unwrap();
+    let seats = vec![(BOB, Some(1)), (HOST, Some(0)), (CY, None)];
+    assert_eq!(s.begun().map(|begun| begun.seats), Ok(seats));
 }
 
 #[test]
@@ -1056,6 +1451,7 @@ fn a_games_messages_are_answered_as_in_no_game() {
     for message in [
         ClientMessage::Ping { nonce: 1 },
         ClientMessage::ListGames { seq: 5 },
+        ClientMessage::SetupBegin { seq: 5, size: 9 },
     ] {
         assert_eq!(send(&mut s, BOB, message), []);
     }

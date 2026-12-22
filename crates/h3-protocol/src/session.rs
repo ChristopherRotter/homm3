@@ -740,10 +740,12 @@ impl<'r> Session<'r> {
             | ClientMessage::SetupMaps { .. }
             | ClientMessage::SetupSelect { .. }
             | ClientMessage::SetupHeroes { .. }
-            | ClientMessage::SetupColour { .. }
+            | ClientMessage::SetupColours { .. }
+            | ClientMessage::SetupLook { .. }
             | ClientMessage::SetupSet { .. }
             | ClientMessage::SetupOptions { .. }
-            | ClientMessage::SetupPanel { .. } => {
+            | ClientMessage::SetupPanel { .. }
+            | ClientMessage::SetupBegin { .. } => {
                 out.push(refused(conn, Refusal::NoSuchGame));
             }
             ClientMessage::GameCommand { seq, .. }

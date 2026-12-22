@@ -10,12 +10,18 @@
 //!   pieces fill exactly that (one past it ends the upload), so the bytes held never pass it.
 //! - **Paced, not counted**: its pieces are outside the message rates (the user, at T2c2's cut);
 //!   the connection's task reads its next message only when the pieces so far are within
-//!   `host_map_upload_rate` ([`paced`]), so a fast client waits in its socket, and an upload not
-//!   whole within `host_map_upload_ms` ends.
+//!   `host_map_upload_rate`, each a whole frame's bytes whatever it holds ([`paced`]; E24 M8 T9: a
+//!   file in one-byte pieces would cost the server a frame a byte), so a fast client waits in its
+//!   socket; an upload not whole within `host_map_upload_ms` ends, and so does one that brings no
+//!   piece within `host_map_piece_ms` (E24 M8 T9: an open one keeps a place from the others). Its
+//!   end without a game leaves the lobby's deadline as it was.
 //! - **Refused whole**: a piece out of order, empty, not base64 or past the size ends the upload
 //!   (`BadPiece`); the whole file is then accepted off the task (`registry::accept_host_map`: the
 //!   parse, the import, the game's start), and its game created as `CreateMapGame` creates an
 //!   offer's (`registry::create_host_map`).
+//! - **Or a game in setup's Begin** (E24 M8 T7b2b; [`Purpose::Begin`]): the same pieces, places,
+//!   pace and time, opened by `SetupBegin` once the setup takes it; the whole file goes to the
+//!   setup's thread, which judges it, and so does the word that the upload ended without it.
 //!
 //! *Provisional* (E24 M8 T2c2a): the pacing, the defaults.
 
@@ -26,12 +32,22 @@ use h3_protocol::upload;
 use h3_protocol::wire::{ClientMessage, Refusal};
 use tokio::time::Instant;
 
+use crate::config::Limits;
 use crate::net::UploadPlace;
 use crate::whole::host::Refused;
 
-/// A connection's open upload.
+/// What an upload's file is for.
 #[derive(Debug)]
-pub(crate) struct Upload {
+pub(crate) enum Purpose {
+    /// A new game (`UploadMap`).
+    Create(Creation),
+    /// The bound game in setup's Begin (`SetupBegin`; E24 M8 T7b2b).
+    Begin,
+}
+
+/// The game an `UploadMap` creates.
+#[derive(Debug)]
+pub(crate) struct Creation {
     /// The opening's sequence number, which the game's `GameCreated` echoes.
     pub seq: u32,
     /// The rules for hosts' maps it is played under: their id.
@@ -42,8 +58,13 @@ pub(crate) struct Upload {
     pub computers: Vec<u8>,
     /// Whether its game takes spectators.
     pub watchable: bool,
-    /// When it ends unless whole.
-    pub due: Instant,
+}
+
+/// A connection's open upload.
+#[derive(Debug)]
+pub(crate) struct Upload {
+    /// What its file is for.
+    pub purpose: Purpose,
     /// Its place among the server's and its address's uploads.
     pub place: UploadPlace,
     /// The file's size, as its opening named it.
@@ -52,34 +73,48 @@ pub(crate) struct Upload {
     bytes: Vec<u8>,
     /// The next piece's number.
     next: u32,
+    /// When it ends unless whole.
+    whole_by: Instant,
+    /// When it ends unless its next piece came.
+    piece_by: Instant,
 }
 
 impl Upload {
-    /// An upload of a file of `size` bytes, as `UploadMap` opened it (`seq`, `rules`, `player`
-    /// and `computers`, `watchable`), due at `due`, holding `place`.
+    /// An upload of a file of `size` bytes for `purpose`, holding `place`, opened at `now` within
+    /// `limits`.
     pub(crate) fn new(
-        (seq, rules, (player, computers), watchable): (u32, String, (u8, Vec<u8>), bool),
-        size: usize,
-        due: Instant,
-        place: UploadPlace,
+        purpose: Purpose,
+        (size, place): (usize, UploadPlace),
+        now: Instant,
+        limits: &Limits,
     ) -> Self {
-        Self {
-            seq,
-            rules,
-            player,
-            computers,
-            watchable,
-            due,
+        let mut opened = Self {
+            purpose,
             place,
             size,
             bytes: Vec::new(),
             next: 0,
-        }
+            whole_by: now + Duration::from_millis(limits.host_map_upload_ms),
+            piece_by: now,
+        };
+        opened.awaits(now, limits);
+        opened
     }
 
-    /// Adds the piece numbered `index` of base64 text `data`: how many bytes it held, or
-    /// `BadPiece` (out of order, empty, not base64, past the size), which ends the upload.
-    pub(crate) fn add(&mut self, index: u32, data: &str) -> Result<usize, Refusal> {
+    /// Its next piece is read from `at` on: it ends unless one comes within `limits`' time for a
+    /// piece from then.
+    pub(crate) fn awaits(&mut self, at: Instant, limits: &Limits) {
+        self.piece_by = at + Duration::from_millis(limits.host_map_piece_ms);
+    }
+
+    /// When it ends as it is: its file not whole in time, or no further piece.
+    pub(crate) fn due(&self) -> Instant {
+        self.whole_by.min(self.piece_by)
+    }
+
+    /// Adds the piece numbered `index` of base64 text `data`, or refuses it, `BadPiece` (out of
+    /// order, empty, not base64, past the size), which ends the upload.
+    pub(crate) fn add(&mut self, index: u32, data: &str) -> Result<(), Refusal> {
         let left = self.size - self.bytes.len();
         let piece = (index == self.next)
             .then(|| upload::decode(data))
@@ -88,7 +123,7 @@ impl Upload {
             .ok_or(Refusal::BadPiece)?;
         self.bytes.extend_from_slice(&piece);
         self.next = self.next.saturating_add(1);
-        Ok(piece.len())
+        Ok(())
     }
 
     /// Whether the file is whole.
@@ -96,10 +131,20 @@ impl Upload {
         self.bytes.len() == self.size
     }
 
-    /// The file's bytes.
-    pub(crate) fn into_bytes(self) -> (Vec<u8>, UploadPlace) {
-        (self.bytes, self.place)
+    /// What the file is for, and the file.
+    pub(crate) fn into_file(self) -> (Purpose, File) {
+        let (bytes, place) = (self.bytes, self.place);
+        (self.purpose, File { bytes, place })
     }
+}
+
+/// An upload's whole file, which holds its place until it is judged.
+#[derive(Debug)]
+pub(crate) struct File {
+    /// Its bytes.
+    pub bytes: Vec<u8>,
+    /// Its place among the server's and its address's uploads.
+    pub place: UploadPlace,
 }
 
 /// The piece `frame` holds, if it is a `MapPiece` within `max_frame` bytes: its number and text.
@@ -110,13 +155,15 @@ pub(crate) fn piece(frame: &[u8], max_frame: usize) -> Option<(u32, String)> {
     }
 }
 
-/// When the connection's next message may be read after a piece of `bytes` bytes read at `now`,
-/// at `rate` bytes a second, the pieces before it having paced it until `reading`: a client
-/// slower than the pace saves up nothing.
-pub(crate) fn paced(reading: Option<Instant>, now: Instant, bytes: usize, rate: u64) -> Instant {
+/// When the connection's next message may be read after a piece read at `now`, within `limits`, the
+/// pieces before it having paced it until `reading`: a client slower than the pace saves up
+/// nothing. A piece costs a whole frame's bytes, however few it holds (E24 M8 T9): what it costs
+/// the server is its frame's parse, and a full piece's frame is a whole one.
+pub(crate) fn paced(reading: Option<Instant>, now: Instant, limits: &Limits) -> Instant {
     let from = reading.map_or(now, |at| at.max(now));
-    let bytes = u64::try_from(bytes).unwrap_or(u64::MAX);
-    from + Duration::from_nanos(bytes.saturating_mul(1_000_000_000) / rate.max(1))
+    let frame = u64::try_from(limits.max_frame).unwrap_or(u64::MAX);
+    let rate = limits.host_map_upload_rate.max(1);
+    from + Duration::from_nanos(frame.saturating_mul(1_000_000_000) / rate)
 }
 
 impl Refused {
@@ -128,7 +175,7 @@ impl Refused {
             Self::Unreadable(_) => Refusal::MapUnreadable,
             Self::Unimportable(_) => Refusal::MapUnimportable,
             Self::CannotStart(_) => Refusal::MapCannotStart,
-            Self::OtherMap => Refusal::BadChoice,
+            Self::OtherMap => Refusal::OtherMap,
         }
     }
 }
@@ -138,18 +185,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_pieces_bytes_pace_the_next_read_and_a_slow_client_saves_up_nothing() {
+    fn a_piece_paces_the_next_read_by_a_whole_frame_and_a_slow_client_saves_up_nothing() {
         let now = Instant::now();
         let second = Duration::from_secs(1);
-        assert_eq!(paced(None, now, 4096, 4096), now + second);
+        // Frames of 4 KiB at 8 KiB a second.
+        let limits = Limits {
+            max_frame: 4096,
+            host_map_upload_rate: 8192,
+            ..Limits::default()
+        };
+        assert_eq!(paced(None, now, &limits), now + second / 2);
         // Behind the pace, the next piece waits for the ones before it.
-        let later = paced(Some(now + second), now, 2048, 4096);
+        let later = paced(Some(now + second), now, &limits);
         assert_eq!(later, now + second + second / 2);
         // A client slower than the pace starts afresh.
-        assert_eq!(
-            paced(Some(now), now + second, 1024, 4096),
-            now + second + second / 4
-        );
+        let afresh = paced(Some(now), now + second, &limits);
+        assert_eq!(afresh, now + second + second / 2);
     }
 
     #[test]
@@ -161,7 +212,7 @@ mod tests {
             (Refused::Unreadable(why()), Refusal::MapUnreadable),
             (Refused::Unimportable(why()), Refusal::MapUnimportable),
             (Refused::CannotStart(why()), Refusal::MapCannotStart),
-            (Refused::OtherMap, Refusal::BadChoice),
+            (Refused::OtherMap, Refusal::OtherMap),
         ] {
             assert_eq!(refused.refusal(), refusal);
         }

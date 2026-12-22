@@ -415,7 +415,7 @@ fn the_host_s_answers_play_the_actions_again_from_before_them() {
         battle: None,
         boats: Vec::new(),
         stops: None,
-        sighted: crate::timeline::Sighted::default(),
+        sighted: Sighted::default(),
         flying: false,
     };
     r.add_walks(40, &[south], &[]);

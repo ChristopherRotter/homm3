@@ -40,7 +40,8 @@
 //! the places of `host_map_uploads` and `host_map_uploads_per_address`; its pieces are outside the
 //! message rates, and the task reads the connection's next message only when they are within
 //! `host_map_upload_rate`; the lobby's deadline waits while it uploads, `host_map_upload_ms` ends
-//! an upload not whole. The whole file is accepted off the task, then its game created.
+//! an upload not whole. The whole file is accepted off the task, then its game created. A game in
+//! setup's Begin (E24 M8 T7b2b) uploads alike, its file the setup's thread's to judge.
 //!
 //! A game in setup (E24 M8 T7b1, `crate::setup`): opened or joined by a connection in no game nor
 //! setup (`AlreadyJoined` otherwise: it leaves first), bound to the setup's thread as to a game's;
@@ -69,7 +70,7 @@ use h3_protocol::wire::{
     ClientMessage, GoodbyeReason, LeaderboardRow, Refusal, RejectCode, ServerMessage, SignedCard,
 };
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::{Notify, mpsc, watch};
+use tokio::sync::{Notify, mpsc, oneshot, watch};
 use tokio::time::{Instant, sleep_until, timeout, timeout_at};
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::Message;
@@ -85,8 +86,9 @@ use crate::game::{self, Frame, FromGame, ToGame};
 use crate::key::ServerKey;
 use crate::ladders::{self, Ladders};
 use crate::peers::Peers;
+use crate::proxies::TrustedProxy;
 use crate::registry::{self, Opening, Shared, ToConn, lock};
-use crate::upload::{self, Upload};
+use crate::upload::{self, Creation, File, Purpose, Upload};
 
 /// What a transport received.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -294,7 +296,7 @@ pub(crate) struct Service {
     /// it when another connection re-keys the account (E16 M3 T3).
     pub sessions: Mutex<Sessions>,
     /// The reverse proxies whose forwarded header names the client (E16 M3 T4b).
-    pub proxies: Vec<IpAddr>,
+    pub proxies: Vec<TrustedProxy>,
     /// The ladders (E16 M4 T2): a queue goes by an account's rating on its ladder.
     pub ladders: Arc<Ladders>,
     /// The server's card (E16 M6 T2).
@@ -359,9 +361,9 @@ fn kicked(rekeyed: &Notify) -> bool {
 /// closes. A message within the idle timeout keeps it open; more messages per second than the
 /// limits (the connection's and its address's in `place`; WebSocket pings count), a frame that does
 /// not decode, no hello within its timeout or no game within the lobby's timeout after it or after
-/// leaving a game it was in (a refused join does not restart it), a full outbound queue (the game
-/// drops the queue), a write that stalls for the idle timeout, no answer to its pings (SRV-Q20) or
-/// the server's stop (`stop`) close it.
+/// leaving a game it was in (a refused join or upload does not restart it), a full outbound queue
+/// (the game drops the queue), a write that stalls for the idle timeout, no answer to its pings
+/// (SRV-Q20) or the server's stop (`stop`) close it.
 pub(crate) async fn serve<T: Transport>(
     mut transport: T,
     conn: ConnId,
@@ -395,10 +397,15 @@ pub(crate) async fn serve<T: Transport>(
     let mut heard = Instant::now();
     // The deadline to be in a game: the hello's first, then the lobby's (E16 M2 T5b).
     let mut unjoined = Some(Instant::now() + Duration::from_millis(limits.hello_timeout_ms));
+    // How long asking for the games may put the lobby's deadline off (E24 M8 T9, R7-5), counted
+    // from where that deadline starts afresh.
+    let listing = Duration::from_millis(limits.lobby_listing_ms);
+    let mut listed_until = Instant::now();
     let mut gate = Connection::new(limits.max_frame, challenge, server.anonymous);
     // Notified when another connection re-keys the account this one logs in as (E16 M3 T3).
     let rekeyed = Arc::new(Notify::new());
     let mut rate = Rate::new(limits.messages_per_second);
+    let mut lines = Rate::new(limits.lines_per_second);
     // Where the connection hears from a ladder's queue it waits in (E16 M4 T2).
     let (to_me, mut from_queue) = mpsc::channel(QUEUE_FRAMES);
     let mut link = Link {
@@ -422,17 +429,19 @@ pub(crate) async fn serve<T: Transport>(
         // no longer does (E16 M4 T2: a match's players have it to join their game).
         if link.bound.is_none() && unjoined.is_none() {
             unjoined = Some(Instant::now() + lobby);
+            listed_until = Instant::now() + listing;
         }
-        // It waits while the connection uploads a map too (E24 M8 T2c2a), whose game it creates.
+        // It waits while the connection uploads a map too (E24 M8 T2c2a), whose game it creates; an
+        // upload that ends without one leaves it as it was (E24 M8 T9: uploads refused or run out
+        // one after another would hold the connection's place for good).
         let lobby_due = if link.bound.is_some() || link.queued || link.upload.is_some() {
             None
         } else {
             unjoined
         };
         let was_queued = link.queued;
-        let was_uploading = link.upload.is_some();
         let paused = reading.filter(|&at| at > Instant::now());
-        let upload_due = link.upload.as_ref().map(|upload| upload.due);
+        let upload_due = link.upload.as_ref().map(Upload::due);
         let wake = tokio::select! {
             incoming = transport.recv(), if paused.is_none() => Wake::Client(incoming),
             frame = from_game(&mut link.bound) => Wake::Game(frame),
@@ -451,7 +460,7 @@ pub(crate) async fn serve<T: Transport>(
             heard = now;
         }
         // A piece of the open upload is outside the message rates (E24 M8 T2c2a, the user at T2c2's
-        // cut): its bytes pace the connection's reading instead.
+        // cut): a frame's length each, it paces the connection's reading instead.
         let piece = match (&wake, &link.upload) {
             (Wake::Client(Some(Incoming::Text(text))), Some(_)) => {
                 upload::piece(text.as_bytes(), limits.max_frame)
@@ -464,14 +473,16 @@ pub(crate) async fn serve<T: Transport>(
             } else {
                 deadline = now + idle;
                 match link.piece(index, &data, gate.account()).await {
-                    Pieced::More(bytes) => {
-                        let rate = limits.host_map_upload_rate;
-                        reading = Some(upload::paced(reading, now, bytes, rate));
+                    Pieced::More => {
+                        let at = upload::paced(reading, now, &limits);
+                        reading = Some(at);
+                        if let Some(open) = &mut link.upload {
+                            open.awaits(at, &limits);
+                        }
                         continue;
                     }
                     Pieced::Done(Routed::Reply(frame)) => frame,
                     Pieced::Done(Routed::Passed) => continue,
-                    Pieced::Done(Routed::GameGone) => break,
                 }
             }
         } else {
@@ -490,6 +501,7 @@ pub(crate) async fn serve<T: Transport>(
                     let received = gate.receive(text.as_bytes(), &host);
                     if !greeted && gate.greeted() {
                         unjoined = Some(now + lobby);
+                        listed_until = now + listing;
                     }
                     match received {
                         Received::Game(ClientMessage::Describe { seq }) => {
@@ -511,11 +523,28 @@ pub(crate) async fn serve<T: Transport>(
                             let opening = (seq, rules, seats, spectators.unwrap_or(false));
                             link.open_upload((&place, &limits), opening, size, now)
                         }
+                        Received::Game(ClientMessage::SetupBegin { seq, size })
+                            if link.bound.is_some() =>
+                        {
+                            link.begin_setup((&place, &limits), (seq, size), now).await
+                        }
+                        // A chat line past the connection's (E24 M8 T9, R5-5): the game never has
+                        // it.
+                        Received::Game(ClientMessage::Say { .. })
+                            if link.bound.is_some() && !lines.admit(now) =>
+                        {
+                            refused(Refusal::TooManyLines)
+                        }
                         Received::Game(message) => {
+                            // The original's stage 2 asks for the games as long as its player
+                            // looks (E24 M8 T9, R7-5).
+                            if matches!(message, ClientMessage::ListGames { .. }) {
+                                let later = (now + lobby).min(listed_until);
+                                unjoined = unjoined.map(|at| at.max(later));
+                            }
                             match link.route(message, gate.account()).await {
                                 Routed::Reply(frame) => frame,
                                 Routed::Passed => continue,
-                                Routed::GameGone => break,
                             }
                         }
                         Received::Reply { frame, close } => Frame {
@@ -556,16 +585,19 @@ pub(crate) async fn serve<T: Transport>(
                     let _ = timeout(LINGER, transport.send(silent)).await;
                     break;
                 }
-                // What the game queued before the stop goes out before the goodbye: the select may
-                // pick the stop over a frame already waiting, and a seat or a spectator would miss the
-                // game's last messages (E16 M7 T1; a test's clock seen missing under load). A queued
-                // frame that closes the connection ends it in the goodbye's place. The frames get one
-                // `LINGER` in all (M7's review), so a slow reader cannot outlast the stop's grace.
+                // What the game still sends goes out before the goodbye, or a seat or a spectator
+                // would miss the game's last messages (E16 M7 T1): the select may pick the stop
+                // over a frame already waiting, and the game may be between two frames of one
+                // answer (E22 M2; a clock seen missing). The game stops too: its last frame closes
+                // the connection, in the goodbye's place, or it drops the queue. The frames get one
+                // `LINGER` in all (M7's review), so neither a slow reader nor a busy game outlasts
+                // the stop's grace.
                 Wake::Stop => {
                     let mut last = goodbye(GoodbyeReason::Shutdown);
                     let until = Instant::now() + LINGER;
                     if let Some(bound) = &mut link.bound {
-                        while let Some(queued) = bound.from_game.try_recv() {
+                        while let Ok(Some(queued)) = timeout_at(until, bound.from_game.recv()).await
+                        {
                             if queued.close {
                                 last = queued;
                                 break;
@@ -592,13 +624,14 @@ pub(crate) async fn serve<T: Transport>(
                 Wake::Queue(None) => continue,
                 Wake::Read => continue,
                 Wake::Expired => {
-                    link.upload = None;
+                    link.end_upload().await;
                     refused(Refusal::UploadExpired)
                 }
             }
         };
-        if (was_queued && !link.queued) || (was_uploading && link.upload.is_none()) {
+        if was_queued && !link.queued {
             unjoined = Some(now + lobby);
+            listed_until = now + listing;
         }
         let writing = Instant::now();
         let sent = timeout(idle, transport.send(frame.text)).await;
@@ -726,8 +759,6 @@ enum Routed {
     Reply(Frame),
     /// Passed to the bound game, which answers.
     Passed,
-    /// The bound game is gone: the connection closes.
-    GameGone,
 }
 
 /// A connection's link to the lobby and to the game it is bound to (E16 M2 T1).
@@ -752,8 +783,8 @@ struct Link {
 
 /// What a piece of an upload did (E24 M8 T2c2a).
 enum Pieced {
-    /// It added this many bytes; more are to come.
-    More(usize),
+    /// It was added; more are to come.
+    More,
     /// It ended the upload: refused, or whole and answered as a creation.
     Done(Routed),
 }
@@ -985,12 +1016,11 @@ impl Link {
                 Some(bound) => {
                     let conn = self.conn;
                     bound.passed += 1;
-                    let sent = bound.to_game.send(ToGame::Message { conn, message }).await;
-                    if sent.is_ok() {
-                        Routed::Passed
-                    } else {
-                        Routed::GameGone
-                    }
+                    // A game that is gone takes nothing, but what it said last may still wait in the
+                    // connection's queue, its goodbye too: closing here lost it (E22). The
+                    // goodbye, or the queue's end, closes the connection.
+                    let _ = bound.to_game.send(ToGame::Message { conn, message }).await;
+                    Routed::Passed
                 }
                 None => Routed::Reply(unbound(&message)),
             },
@@ -1016,19 +1046,58 @@ impl Link {
         if !lock(&self.registry).takes_host_maps(&rules) {
             return refused(Refusal::NoSuchRules);
         }
-        let size = usize::try_from(size).unwrap_or(usize::MAX);
-        if size == 0 {
-            return refused(Refusal::MapUnreadable);
-        }
-        if size > limits.host_map_file_bytes {
-            return refused(Refusal::MapTooLarge);
-        }
-        let Some(held) = place.upload() else {
-            return refused(Refusal::TooManyUploads);
+        let (size, held) = match placed((place, limits), size) {
+            Ok(placed) => placed,
+            Err(reason) => return refused(reason),
         };
-        let due = now + Duration::from_millis(limits.host_map_upload_ms);
-        let opening = (seq, rules, seats, watchable);
-        self.upload = Some(Upload::new(opening, size, due, held));
+        let (player, computers) = seats;
+        let creation = Creation {
+            seq,
+            rules,
+            player,
+            computers,
+            watchable,
+        };
+        self.ready((Purpose::Create(creation), seq), (size, held), limits, now)
+    }
+
+    /// `SetupBegin` numbered `seq` of a file of `size` bytes from a connection bound to a game (E24
+    /// M8 T7b2b), at `now` within `limits` and a place beside the connection's `place`: once the
+    /// bound game in setup's thread takes it, its upload opened as [`Link::open_upload`]'s, else
+    /// why not (a battle or a whole game: `NoSuchGame`): the setup's own conditions first, in the
+    /// original's order, then the upload's (T9, R7-4: a host without a map has no file either).
+    async fn begin_setup(
+        &mut self,
+        (place, limits): (&Place, &Limits),
+        (seq, size): (u32, u32),
+        now: Instant,
+    ) -> Frame {
+        let held = match self.upload {
+            Some(_) => Err(Refusal::UploadOpen),
+            None => placed((place, limits), size),
+        };
+        let conn = self.conn;
+        let (asked, answer) = oneshot::channel();
+        let file = held.as_ref().map(|_| ()).map_err(|&reason| reason);
+        self.tell(ToGame::Begin { conn, file, asked }).await;
+        // A thread that is gone answers nothing: its goodbye is on its way.
+        let answer = answer.await.unwrap_or(Err(Refusal::NoSuchGame));
+        match answer.and(held) {
+            Ok(held) => self.ready((Purpose::Begin, seq), held, limits, now),
+            Err(reason) => refused(reason),
+        }
+    }
+
+    /// Opens the upload of a file of `size` bytes in its place `held` for `purpose`, at `now` within
+    /// `limits`: `UploadReady` numbered `seq`, with the most bytes a piece holds in the frame bound.
+    fn ready(
+        &mut self,
+        (purpose, seq): (Purpose, u32),
+        (size, held): (usize, UploadPlace),
+        limits: &Limits,
+        now: Instant,
+    ) -> Frame {
+        self.upload = Some(Upload::new(purpose, (size, held), now, limits));
         let piece = h3_protocol::upload::piece_bytes(limits.max_frame);
         let piece = u32::try_from(piece).unwrap_or(u32::MAX);
         text(codec::encode_text(&ServerMessage::UploadReady {
@@ -1037,38 +1106,73 @@ impl Link {
         }))
     }
 
+    /// The open upload ends without its file: a game in setup's Begin is over (E24 M8 T7b2b), its
+    /// thread told.
+    async fn end_upload(&mut self) {
+        let ended = self.upload.take().map(|upload| upload.purpose);
+        if matches!(ended, Some(Purpose::Begin)) {
+            let conn = self.conn;
+            self.tell(ToGame::File { conn, file: None }).await;
+        }
+    }
+
+    /// Tells the bound game's thread `event`; nothing when there is none, or it is gone.
+    async fn tell(&self, event: ToGame) {
+        if let Some(bound) = &self.bound {
+            let _ = bound.to_game.send(event).await;
+        }
+    }
+
     /// Adds the piece numbered `index` of base64 text `data` to the open upload (E24 M8 T2c2a):
     /// one more, or the end, refused (`NoUpload`, `BadPiece`), or whole: then the map is accepted
-    /// off the task and its game created, its creator logged in as `login`.
+    /// off the task and its game created, its creator logged in as `login`; or, a game in setup's
+    /// Begin's (E24 M8 T7b2b), passed to the setup's thread, which answers.
     async fn piece(&mut self, index: u32, data: &str, login: Option<&str>) -> Pieced {
         let Some(open) = self.upload.as_mut() else {
             return Pieced::Done(Routed::Reply(refused(Refusal::NoUpload)));
         };
         match open.add(index, data) {
             Err(reason) => {
-                self.upload = None;
+                self.end_upload().await;
                 Pieced::Done(Routed::Reply(refused(reason)))
             }
-            Ok(bytes) if !open.whole() => Pieced::More(bytes),
-            Ok(_) => match self.upload.take() {
-                Some(whole) => Pieced::Done(self.create_uploaded(whole, login).await),
+            Ok(()) if !open.whole() => Pieced::More,
+            Ok(()) => match self.upload.take().map(Upload::into_file) {
+                Some((Purpose::Create(creation), file)) => {
+                    Pieced::Done(self.create_uploaded(creation, file, login).await)
+                }
+                Some((Purpose::Begin, file)) => {
+                    let (conn, file) = (self.conn, Some(file));
+                    self.tell(ToGame::File { conn, file }).await;
+                    Pieced::Done(Routed::Passed)
+                }
                 None => Pieced::Done(Routed::Reply(refused(Refusal::NoUpload))),
             },
         }
     }
 
-    /// Accepts the whole upload `upload` off the task (`registry::accept_host_map`: its parse, its
-    /// import, its game's start, within the upload's place) and creates its game, as `CreateMapGame`
-    /// creates an offer's (E24 M8 T2c2a): `GameCreated` with the upload's number, or why not.
-    async fn create_uploaded(&mut self, mut upload: Upload, login: Option<&str>) -> Routed {
-        let (seq, player, watchable) = (upload.seq, upload.player, upload.watchable);
-        let computers = std::mem::take(&mut upload.computers);
-        let rules = upload.rules.clone();
-        let (bytes, held) = upload.into_bytes();
+    /// Accepts the uploaded `file` off the task (`registry::accept_host_map`: its parse, its
+    /// import, its game's start, within the upload's place) and creates its game, `creation`'s, as
+    /// `CreateMapGame` creates an offer's (E24 M8 T2c2a): `GameCreated` with the upload's number, or
+    /// why not.
+    async fn create_uploaded(
+        &mut self,
+        creation: Creation,
+        file: File,
+        login: Option<&str>,
+    ) -> Routed {
+        let Creation {
+            seq,
+            rules,
+            player,
+            computers,
+            watchable,
+        } = creation;
         let shared = Arc::clone(&self.registry);
+        let named = computers.clone();
         let accepted = tokio::task::spawn_blocking(move || {
-            let accepted = registry::accept_host_map(&shared, &rules, bytes);
-            drop(held);
+            let accepted = registry::accept_host_map(&shared, (&rules, &named), file.bytes);
+            drop(file.place);
             accepted
         });
         let map = match accepted.await {
@@ -1185,14 +1289,31 @@ impl Link {
         }
     }
 
-    /// Leaves the bound game, if any: the game hears the connection closed.
+    /// Leaves the bound game, if any: the game hears the connection closed. An upload for its Begin
+    /// goes with it (E24 M8 T7b2b).
     async fn unbind(&mut self) {
         if let Some(bound) = self.bound.take() {
+            self.upload
+                .take_if(|upload| matches!(upload.purpose, Purpose::Begin));
             lock(&self.registry).unbind(bound.game, &bound.to_game);
             let conn = self.conn;
             let _ = bound.to_game.send(ToGame::Closed { conn }).await;
         }
     }
+}
+
+/// The place of an upload of a file of `size` bytes within `limits`, beside its connection's
+/// `place` (E24 M8 T2c2a), and the size; or why not: none, beyond the bound, no place left.
+fn placed((place, limits): (&Place, &Limits), size: u32) -> Result<(usize, UploadPlace), Refusal> {
+    let size = usize::try_from(size).unwrap_or(usize::MAX);
+    if size == 0 {
+        return Err(Refusal::MapUnreadable);
+    }
+    if size > limits.host_map_file_bytes {
+        return Err(Refusal::MapTooLarge);
+    }
+    let held = place.upload().ok_or(Refusal::TooManyUploads)?;
+    Ok((size, held))
 }
 
 /// What a leaderboard's request asks for (E16 M4 T4).
@@ -1294,10 +1415,12 @@ fn unbound(message: &ClientMessage) -> Frame {
         | ClientMessage::SetupMaps { .. }
         | ClientMessage::SetupSelect { .. }
         | ClientMessage::SetupHeroes { .. }
-        | ClientMessage::SetupColour { .. }
+        | ClientMessage::SetupColours { .. }
+        | ClientMessage::SetupLook { .. }
         | ClientMessage::SetupSet { .. }
         | ClientMessage::SetupOptions { .. }
-        | ClientMessage::SetupPanel { .. } => return refused(Refusal::NoSuchGame),
+        | ClientMessage::SetupPanel { .. }
+        | ClientMessage::SetupBegin { .. } => return refused(Refusal::NoSuchGame),
         // A chat line (E24 M8 T5b2c4a) has no number: as a game answers a connection without a
         // seat.
         ClientMessage::Say { .. } => {
@@ -1366,12 +1489,20 @@ fn goodbye(reason: GoodbyeReason) -> Frame {
 }
 
 /// One address's open connections and their messages per second (E16 M2 T5b), and its uploads
-/// open (E24 M8 T2c2a).
+/// open (E24 M8 T2c2a), which may outlive its connections: a setup's file is judged on the setup's
+/// thread (E24 M8 T9).
 #[derive(Debug)]
 struct Address {
     connections: usize,
     rate: Rate,
     uploads: usize,
+}
+
+impl Address {
+    /// Whether nothing of the address is open: it is forgotten.
+    const fn idle(&self) -> bool {
+        self.connections == 0 && self.uploads == 0
+    }
 }
 
 /// The open connections, in total and per address; the addresses' failed logins (E16 M3 T2a),
@@ -1564,7 +1695,7 @@ impl Drop for Place {
         }
         if let Some(a) = c.by_address.get_mut(&self.address) {
             a.connections = a.connections.saturating_sub(1);
-            if a.connections == 0 {
+            if a.idle() {
                 c.by_address.remove(&self.address);
             }
         }
@@ -1580,15 +1711,29 @@ pub(crate) struct UploadPlace {
     address: Option<IpAddr>,
 }
 
+impl UploadPlace {
+    /// A place among no server's (tests).
+    #[cfg(test)]
+    pub(crate) fn alone() -> Self {
+        Self {
+            counts: Arc::default(),
+            address: None,
+        }
+    }
+}
+
 impl Drop for UploadPlace {
     fn drop(&mut self) {
         let mut c = self.counts.lock().unwrap_or_else(PoisonError::into_inner);
         c.uploads = c.uploads.saturating_sub(1);
-        if let Some(a) = self
-            .address
-            .and_then(|address| c.by_address.get_mut(&address))
-        {
+        let Some(address) = self.address else {
+            return;
+        };
+        if let Some(a) = c.by_address.get_mut(&address) {
             a.uploads = a.uploads.saturating_sub(1);
+            if a.idle() {
+                c.by_address.remove(&address);
+            }
         }
     }
 }
@@ -1615,8 +1760,11 @@ pub(crate) async fn listen(
         let Ok((stream, peer)) = accepted else {
             continue;
         };
+        // Each frame goes out at once: an answer of two (the events, then the turn) else waits for
+        // the client's delayed acknowledgement of the first, 40 ms.
+        let _ = stream.set_nodelay(true);
         let peer = peer.ip().to_canonical();
-        let proxied = server.proxies.contains(&peer);
+        let proxied = server.proxies.iter().any(|proxy| proxy.contains(peer));
         let place = if proxied {
             Place::proxied(&counts, peer, &limits)
         } else {
@@ -1672,7 +1820,7 @@ const SHUTDOWN_GRACE: Duration = Duration::from_secs(3);
 
 #[cfg(test)]
 mod tests {
-    use h3_protocol::wire::{Phase, Seat};
+    use h3_protocol::wire::Seat;
 
     use super::*;
     use crate::ids::GameIds;
@@ -1738,6 +1886,8 @@ mod tests {
         /// What the task told game 7.
         inbox: mpsc::Receiver<ToGame>,
         registry: Shared,
+        /// The server's stop.
+        stop: watch::Sender<bool>,
         task: tokio::task::JoinHandle<()>,
     }
 
@@ -1783,6 +1933,7 @@ mod tests {
             let key = ServerKey::from_seed([5; 32]);
             let template = card::tests::template(&key);
             let card = Cards::new(template, (86_400_000, true), Vec::new()).unwrap();
+            let (stop, stopping) = watch::channel(false);
             let task = tokio::spawn(serve(
                 Fake { inbound, outbound },
                 ConnId(4),
@@ -1805,13 +1956,14 @@ mod tests {
                     ),
                     counts,
                 }),
-                watch::channel(false).1,
+                stopping,
             ));
             Self {
                 client,
                 sent,
                 inbox,
                 registry,
+                stop,
                 task,
             }
         }
@@ -1897,7 +2049,51 @@ mod tests {
         ));
         rig.task.await.unwrap();
         // The connection left the game it was bound to.
-        assert!(lock(&rig.registry).close_if_idle(7, Phase::Waiting));
+        assert!(lock(&rig.registry).close_if_idle(7));
+    }
+
+    /// E22 M2: a stop between two frames of a game's answer cuts none off: the connection says
+    /// goodbye with the game's own last frame, or once the game is gone.
+    #[tokio::test]
+    async fn a_stop_waits_for_the_rest_of_what_the_game_sends() {
+        for closes in [true, false] {
+            let mut rig = Rig::new();
+            let to = rig.joined(Seat::Attacker).await;
+            assert!(to.offer(frame("accepted", None)));
+            assert_eq!(rig.next().await.as_deref(), Some("accepted"));
+            rig.stop.send_replace(true);
+            // The task sees the stop, its queue empty, before the game sends on.
+            for _ in 0..100 {
+                tokio::task::yield_now().await;
+            }
+            assert!(to.offer(frame("clock", None)));
+            if closes {
+                to.last(goodbye(GoodbyeReason::Shutdown));
+            }
+            drop(to);
+            assert_eq!(rig.next().await.as_deref(), Some("clock"));
+            let shutdown = goodbye(GoodbyeReason::Shutdown).text;
+            assert_eq!(rig.next().await, Some(shutdown));
+            assert_eq!(rig.next().await, None, "one goodbye");
+            rig.task.await.unwrap();
+        }
+    }
+
+    /// E22 M2: a game that says nothing at a stop holds its connection up for one `LINGER`, no
+    /// longer: the connection says goodbye itself.
+    #[tokio::test]
+    async fn a_stop_waits_for_a_silent_game_no_longer_than_its_linger() {
+        let mut rig = Rig::new();
+        let to = rig.joined(Seat::Attacker).await;
+        rig.stop.send_replace(true);
+        let stopped = Instant::now();
+        let shutdown = goodbye(GoodbyeReason::Shutdown).text;
+        assert_eq!(rig.next().await, Some(shutdown));
+        assert!(stopped.elapsed() >= LINGER, "it waited for the game");
+        assert_eq!(rig.next().await, None, "one goodbye");
+        rig.task.await.unwrap();
+        // The game's end of the queue was there all along.
+        drop(to);
     }
 
     /// E16 M2 T5b: a frame marked `left` after the connection's last message to the game makes it
@@ -1931,7 +2127,28 @@ mod tests {
             rig.told().await,
             Some(ToGame::Closed { conn: ConnId(4) })
         ));
-        assert!(lock(&rig.registry).close_if_idle(7, Phase::Waiting));
+        assert!(lock(&rig.registry).close_if_idle(7));
+    }
+
+    /// E22: a message that finds the game gone does not close the connection before the client
+    /// was sent what the game said last.
+    #[tokio::test]
+    async fn a_message_to_a_game_that_is_gone_leaves_its_goodbye_to_be_sent() {
+        let mut rig = Rig::new();
+        let to = rig.joined(Seat::Attacker).await;
+        rig.inbox.close();
+        let command = h3_protocol::wire::Command::Wait {};
+        rig.says(&ClientMessage::Command { seq: 1, command });
+        // The task takes the message before there is a frame to choose: both waiting, it picks one
+        // at random.
+        tokio::task::yield_now().await;
+        assert!(to.offer(frame("the end", None)));
+        let ended = goodbye(GoodbyeReason::CommandLimit);
+        let text = ended.text.clone();
+        to.last(ended);
+        assert_eq!(rig.next().await.as_deref(), Some("the end"));
+        assert_eq!(rig.next().await, Some(text));
+        rig.task.await.unwrap();
     }
 
     /// SRV-Q20: a client that answers the pings stays, one that falls silent is gone within the
@@ -2048,5 +2265,19 @@ mod tests {
         }
         drop(proxied);
         assert_eq!(counts.lock().unwrap().uploads, 0);
+        // An upload that outlives its address's connections (a setup's file, judged on the setup's
+        // thread) still counts for the address (E24 M8 T9), which is forgotten with it.
+        let judged = places[3].upload().unwrap();
+        drop((places, proxy));
+        let again = Place::take(&counts, address(3), &limits).unwrap();
+        assert!(again.upload().is_none(), "the address's is still judged");
+        drop(judged);
+        assert!(again.upload().is_some());
+        let last = again.upload().unwrap();
+        drop(again);
+        assert_eq!(counts.lock().unwrap().by_address.len(), 1);
+        drop(last);
+        let c = counts.lock().unwrap();
+        assert_eq!((c.total, c.uploads, c.by_address.len()), (0, 0, 0));
     }
 }

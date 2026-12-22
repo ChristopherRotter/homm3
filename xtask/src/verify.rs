@@ -113,6 +113,12 @@ const STEPS: &[Step] = &[
     step("clients-lock", false, InScope::Whole, |_| {
         passed(clients_lock())
     }),
+    step(
+        "check-packaging",
+        false,
+        InScope::Owner("h3-server"),
+        |_| crate::packaging::status(),
+    ),
     step("check-lane", false, InScope::ScopedOnly, |s| {
         passed(crate::lanes::check(s.map(|s| s.lane.as_str()), None, false))
     }),
@@ -157,12 +163,39 @@ fn fmt() -> Result<(), String> {
     run_cmd(cmd)
 }
 
+/// The crate whose example `lab` builds only with its feature [`LAB_FEATURE`].
+const LAB_CRATE: &str = "h3-pack-rmg";
+/// The objective map generator's lab (ADR-0032 point 10): off by default, so no other gate builds
+/// it, and turned on by a command line only, never by a manifest: cargo would unify it into play's
+/// build.
+const LAB_FEATURE: &str = "h3-pack-rmg/lab";
+
+/// The arguments of the gate's `cargo clippy` runs: the scope's packages with their default
+/// features, then the lab with its own, where the scope holds its crate.
+fn clippy_runs(scope: Option<&LaneScope>) -> Vec<Vec<String>> {
+    let run = |packages: Vec<String>, features: &[&str]| {
+        let mut args = vec!["clippy".to_owned()];
+        args.extend(packages);
+        args.push("--all-targets".to_owned());
+        args.extend(features.iter().map(|f| (*f).to_owned()));
+        args.extend(["--", "-D", "warnings"].map(str::to_owned));
+        args
+    };
+    let mut runs = vec![run(package_args(scope), &[])];
+    if scope.is_none_or(|s| s.packages.iter().any(|p| p == LAB_CRATE)) {
+        let packages = ["-p", "h3-rmg", "-p", LAB_CRATE].map(str::to_owned);
+        runs.push(run(packages.to_vec(), &["--features", LAB_FEATURE]));
+    }
+    runs
+}
+
 fn clippy(scope: Option<&LaneScope>) -> Result<(), String> {
-    let mut cmd = cargo();
-    cmd.arg("clippy")
-        .args(package_args(scope))
-        .args(["--all-targets", "--", "-D", "warnings"]);
-    run_cmd(cmd)
+    for args in clippy_runs(scope) {
+        let mut cmd = cargo();
+        cmd.args(args);
+        run_cmd(cmd)?;
+    }
+    Ok(())
 }
 
 fn deny() -> Result<(), String> {
@@ -1125,6 +1158,37 @@ mod tests {
             strings(&["-p", "h3-cli", "-p", "h3-battle"])
         );
         assert_eq!(package_args(None), strings(&["--workspace"]));
+    }
+
+    #[test]
+    fn clippy_builds_the_lab_where_the_scope_holds_it() {
+        let lab = strings(&[
+            "clippy",
+            "-p",
+            "h3-rmg",
+            "-p",
+            "h3-pack-rmg",
+            "--all-targets",
+            "--features",
+            "h3-pack-rmg/lab",
+            "--",
+            "-D",
+            "warnings",
+        ]);
+        let workspace = strings(&[
+            "clippy",
+            "--workspace",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings",
+        ]);
+        assert_eq!(clippy_runs(None), [workspace, lab.clone()]);
+        let rmg = clippy_runs(Some(&lane_scope("rmg").unwrap()));
+        assert_eq!(rmg.len(), 2);
+        assert!(!rmg[0].iter().any(|a| a == "--features"));
+        assert_eq!(rmg[1], lab);
+        assert_eq!(clippy_runs(Some(&lane_scope("battle").unwrap())).len(), 1);
     }
 
     #[test]

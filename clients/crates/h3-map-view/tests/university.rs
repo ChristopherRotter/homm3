@@ -391,3 +391,52 @@ fn a_town_s_boat_costs_what_the_rules_say() {
         .collect();
     assert_eq!(price, [(0, 10), (6, 1000)]);
 }
+
+#[test]
+fn on_another_players_turn_a_town_s_university_lays_out_from_the_view() {
+    // E24 M7 T6e2 (MCL-STUB-208 lifted, design-m7 §7.72): the town part's four schools and price,
+    // each slot's state for the student as `h3_heroes::university_slot` gives it from the view's
+    // facts of the hero; laid out at the town's place with no gold (Buy disabled).
+    let mut view = game();
+    let student = view.hero_list[0];
+    let (visit, slots) = university::waiting(&view, rules(), (0, student)).unwrap();
+    assert_eq!(visit.hero, student);
+    assert_eq!(visit.place, UniversitySeen::Town { town: 0 });
+    assert_eq!(visit.skills, [14, 15, 16, 17], "the four schools");
+    assert_eq!(
+        visit.price,
+        [Amount {
+            resource: 6,
+            amount: 2000
+        }]
+    );
+    assert_eq!(slots.len(), 4);
+    let info = view.heroes.iter_mut().find(|h| h.id == student).unwrap();
+    let details = info.details.as_mut().unwrap();
+    details.skills = vec![h3_protocol::wire::game::SkillLevel {
+        skill: 14,
+        level: 1,
+    }];
+    let (_, slots) = university::waiting(&view, rules(), (0, student)).unwrap();
+    assert_eq!(slots[0], SlotState::Known, "Fire known");
+    // Eight other skills known: a school the class weighs has no room.
+    let info = view.heroes.iter_mut().find(|h| h.id == student).unwrap();
+    let details = info.details.as_mut().unwrap();
+    details.skills = (0..8)
+        .map(|skill| h3_protocol::wire::game::SkillLevel { skill, level: 1 })
+        .collect();
+    let (_, full) = university::waiting(&view, rules(), (0, student)).unwrap();
+    assert!(full.contains(&SlotState::NoRoom), "{full:?}");
+    let open = university::open_visit(
+        &catalogue(),
+        (&visit, &slots),
+        (GOLD, 0),
+        (&layout().university, 0),
+    );
+    assert_eq!(open.dialog.window.dialog.place, ui::TOWN_PLACE);
+    // No facts of the student, or no such hero: none.
+    assert_eq!(university::waiting(&view, rules(), (0, u16::MAX)), None);
+    let info = view.heroes.iter_mut().find(|h| h.id == student).unwrap();
+    info.details = None;
+    assert_eq!(university::waiting(&view, rules(), (0, student)), None);
+}

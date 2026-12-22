@@ -23,6 +23,11 @@
 //!   session (each call lends it), so the town screen hosts it as the map hosts [`Hosted`]; the
 //!   engine names its place (`UniversitySeen::Town`), so it lays out at the town's place with the
 //!   Conflux's building (`h3_map_view::university::open`).
+//! - **On another player's turn** (E24 M7 T6e2, `MCL-STUB-208` lifted; design-m7 §7.72): the
+//!   town's dialog laid out read-only from the view ([`University::open_waiting`]:
+//!   `h3_map_view::university::waiting`, no engine's decision and no command sent), Buy disabled
+//!   on every purchase's page (no gold given), OK and Cancel closing it with nothing sent
+//!   (MCL-Q103 (a)).
 //!
 //! *Provisional* (the agent's): a refusal of a purchase is told in play's report and the dialog
 //! drawn again from the view as it is; the session's error closes the dialog (told).
@@ -73,6 +78,8 @@ pub(crate) struct University<'a> {
     /// Whether a purchase was taken (E24 M7 T6e1: the town screen's resource bar drawn again
     /// from the view's at its close, 0x5D3B00).
     bought: bool,
+    /// Laid out read-only on another player's turn (E24 M7 T6e2): its answers send nothing.
+    waiting: bool,
 }
 
 /// The University's dialog hosted over play's map: the session its answers go through and the
@@ -140,6 +147,36 @@ impl<'a> University<'a> {
             (&fixed.layout.university, fixed.player),
         )
         .ok_or_else(|| format!("no University in the view: {:?}", view.decision))?;
+        Self::laid(fixed, open, false)
+    }
+
+    /// The Magic University of `town` for its hero `student` laid out read-only from the view
+    /// `view` under `rules` on another player's turn (E24 M7 T6e2, `MCL-STUB-208` lifted:
+    /// `h3_map_view::university::waiting`, no gold so that Buy stays disabled), its assets
+    /// decoded; its answers send nothing.
+    ///
+    /// # Errors
+    /// The town part's University or the student's facts not in the view, or an asset that does
+    /// not decode.
+    pub(crate) fn open_waiting(
+        view: &GameObservation,
+        rules: &GameRuleset,
+        (town, student): (u16, u16),
+        fixed: Fixed<'a>,
+    ) -> Result<Self, String> {
+        let (visit, slots) = university::waiting(view, rules, (town, student))
+            .ok_or("no University's facts in the view")?;
+        let open = university::open_visit(
+            fixed.catalogue,
+            (&visit, &slots),
+            (university::gold_of(rules), 0),
+            (&fixed.layout.university, fixed.player),
+        );
+        Self::laid(fixed, open, true)
+    }
+
+    /// The dialog `open` with `fixed`'s assets decoded, `waiting` read-only.
+    fn laid(fixed: Fixed<'a>, open: Open, waiting: bool) -> Result<Self, String> {
         let mut batch = Batch::default();
         let layout = fixed.layout;
         // Both pages' assets as it opens (the purchase's page hidden then: its presses draw it).
@@ -177,6 +214,7 @@ impl<'a> University<'a> {
             lines: Vec::new(),
             heard: Vec::new(),
             bought: false,
+            waiting,
         };
         opened.decode_shown()?;
         Ok(opened)
@@ -240,6 +278,16 @@ impl<'a> University<'a> {
                 let GameCommand::Answer { answer: wire } = command else {
                     return Err(format!("not an answer: {command:?}"));
                 };
+                // Read-only on another player's turn (E24 M7 T6e2): OK and Cancel close it, no
+                // command sent (Buy is disabled).
+                if self.waiting {
+                    self.lines.push(format!(
+                        "the University dialog's {wire:?} on another's turn: closed"
+                    ));
+                    self.changed = true;
+                    self.closed = Some(Closed::Return);
+                    return Ok(());
+                }
                 let refused = s.answer_now(now, wire)?;
                 self.lines.push(match &refused {
                     None => format!("the University dialog's {wire:?} taken"),
