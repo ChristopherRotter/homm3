@@ -6,6 +6,8 @@
 //! measured in one build of the library alone.
 
 use std::collections::BTreeMap;
+
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 use std::sync::OnceLock;
@@ -280,9 +282,9 @@ fn the_rumours_kinds() {
     let (view, manifest) = game();
     with_sources(&manifest, |sources| {
         let map = [String::from("the map's own")];
-        let names = [(1, "Ann"), (2, "bo"), (3, "player")];
-        let names = names.map(|(c, n)| (c, String::from(n)));
-        let names = std::collections::BTreeMap::from(names);
+        // Red's default name is its colour's; Blue's typed one's first letter is upper-cased.
+        let names = [(0, "Player"), (1, "ann")].map(|(c, n)| (c, String::from(n)));
+        let names = BTreeMap::from(names);
         let told = |rumour: Rumour| tavern::rumour(sources, &view, &rumour, (&map, &names));
         assert_eq!(
             told(Rumour::Text { row: 12 }).as_deref(),
@@ -317,7 +319,7 @@ fn the_rumours_kinds() {
         };
         assert_eq!(told(blue).as_deref(), Some("Ann army"));
         assert_eq!(
-            tavern::rumour(sources, &view, &blue, (&map, &[])).as_deref(),
+            tavern::rumour(sources, &view, &blue, (&map, &BTreeMap::new())).as_deref(),
             Some(" army")
         );
         assert_eq!(
