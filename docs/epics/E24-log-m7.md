@@ -1840,3 +1840,17 @@ On `map-client/e24-m7-t6e` (the run's integrator): T6e4, the leftovers, T6e3 and
   `exe.py sounds --check` (156 sites), `exe.py check`, the harness's 233 Python tests, `check-lane`
   without `--cross-lane`. #1788 and #1789 merged after `check.sh`: clippy over the workspace,
   `h3-battle-client`'s tests and the verify again, `check.sh` not.
+
+### M7, MCL-Q315 — the Artifact Merchants' stock told on any turn, their window read-only on another's (2026-12-22)
+
+On `map-client/e24-m7-merchants` (one worker, from `map-client/e24-m7-t6e`; `cross-lane` with the
+user's answer (a)). Design §7.88; protocol **v159**; `MCL-STUB-209` lifted.
+
+- **Built:** `h3-game`'s `town/market.rs` (`visit_at`, `merchants`, `MerchantsView`),
+  `TownScreenView::merchants`; `wire::game::Merchants`; `h3_map_view::market::waiting` with the told
+  merchants, the model's merchants' click without the turn's test, `market_play::Place::Waiting`'s
+  `merchants`.
+- **Checked:** the unit tests of `h3-game`, `h3-protocol`, `h3-server`, `h3-map-view` and
+  `h3-map-client`, clippy `-D warnings` over the changed crates, `cargo check` of both workspaces,
+  `check-arch`, `-stubs`, `-docs`, `-rules`, `check-lane --cross-lane`. No play game by hand and
+  no recording (no network game under Wine); coverage and the long verify the integrator's.

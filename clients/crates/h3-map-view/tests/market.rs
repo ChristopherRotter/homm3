@@ -1098,11 +1098,18 @@ view = [0, 0, 0]
 
 /// The game of [`GUILD_TOWN`] with Red's view.
 fn guild_town() -> (GameState, GameObservation) {
+    town_of(GUILD_TOWN, ("AVCstrx0.def", 6))
+}
+
+/// The game of `text`'s towns, of the picture and faction `def` and `faction`, with Red's view.
+fn town_of(text: &str, (def, faction): (&str, u8)) -> (GameState, GameObservation) {
     let rules = rules();
-    let stronghold = "AVCstrx0.def 000001110000011110001111111111111111111111111111 \
-                      001000000000000000000000000000000000000000000000 011111111 011111111 98 6 1 0";
-    let templates = vec![ObjectTemplate::from_objects_txt(stronghold).unwrap()];
-    let (map, extras) = Situation::parse(GUILD_TOWN)
+    let line = format!(
+        "{def} 000001110000011110001111111111111111111111111111 \
+         001000000000000000000000000000000000000000000000 011111111 011111111 98 {faction} 1 0"
+    );
+    let templates = vec![ObjectTemplate::from_objects_txt(&line).unwrap()];
+    let (map, extras) = Situation::parse(text)
         .unwrap()
         .build(&BTreeMap::new(), &templates)
         .unwrap();
@@ -1122,7 +1129,7 @@ fn on_another_players_turn_a_guild_s_window_is_the_engine_s_own_read_only() {
     let (mut state, view) = guild_town();
     let town = (view.towns.iter().find(|t| t.anchor.x == 16)).unwrap().town;
     let hero = view.hero_list[0];
-    let ours = market::waiting(&view, rules, (town, hero)).unwrap();
+    let ours = market::waiting(&view, rules, (town, hero), None).unwrap();
     let command = GameCommand::Town {
         command: TownCommand::Market { town },
     };
@@ -1139,7 +1146,7 @@ fn on_another_players_turn_a_guild_s_window_is_the_engine_s_own_read_only() {
     assert_eq!(market::market(&after), Some(&ours));
     assert_eq!(ours.count, 1);
     // No hero of the view, no window.
-    assert_eq!(market::waiting(&view, rules, (town, u16::MAX)), None);
+    assert_eq!(market::waiting(&view, rules, (town, u16::MAX), None), None);
     let mut open = market::open_waiting(
         (&catalogue(), &numbers, &Sale::default()),
         (&view, &ours),
@@ -1155,6 +1162,71 @@ fn on_another_players_turn_a_guild_s_window_is_the_engine_s_own_read_only() {
     assert!(open.window.amount() > 0);
     assert!(open.window.window.shown.state(ui::TRADE).disabled);
     assert_eq!(click(&mut open, ui::TRADE), Answer::Nothing);
+    assert_eq!(click(&mut open, ui::OK), command_leave());
+}
+
+#[test]
+fn on_another_players_turn_the_merchants_window_is_the_engine_s_own_read_only() {
+    // MCL-Q315 (a), design-m7 §7.88: on Blue's turn the merchants told with the town screen's
+    // facts lay the window out as the engine's decision on Red's next, field by field, the stock
+    // and the hero's artifacts' sales told; an entry picked, its Trade disabled.
+    let rules = rules();
+    let text = GUILD_TOWN
+        .replace("faction = 6", "faction = 5")
+        .replace("bits = [8, 19]", "bits = [8, 10]")
+        .replace(
+            "class = 2,",
+            "class = 2, worn = [[0, 19]], backpack = [49],",
+        );
+    let (mut state, _) = town_of(&text, ("AVCdunx0.def", 5));
+    let end = |state: &mut GameState, player: u8| {
+        let actor = h3_game::Actor::Player(PlayerId::new(player));
+        let command = h3_game::GameCommand::EndTurn;
+        h3_game::apply(state, rules, actor, command, &mut h3_game::NoopSink).unwrap();
+    };
+    end(&mut state, 0);
+    let red = PlayerId::new(0);
+    let view = observe(&state, rules, Viewer::Player(red));
+    assert!(view.decision.is_none());
+    let town = (view.towns.iter().find(|t| t.anchor.x == 16)).unwrap().town;
+    let hero = view.hero_list[0];
+    let screen = h3_game::town_screen(&state, rules, red, h3_contracts::TownId::new(town));
+    let told = h3_protocol::map::game::town_screen(&screen.unwrap());
+    let merchants = told.merchants.unwrap();
+    assert_eq!((merchants.hero, merchants.stock.len()), (hero, 7));
+    assert_eq!(merchants.artifact_sales.len(), 2);
+    let ours = market::waiting(&view, rules, (town, hero), Some(&merchants)).unwrap();
+    for player in 1..4 {
+        let actor = h3_game::Actor::Player(PlayerId::new(player));
+        if !h3_game::legal_commands(&state, rules, actor).is_empty() {
+            end(&mut state, player);
+        }
+    }
+    let command = GameCommand::Town {
+        command: TownCommand::Market { town },
+    };
+    let command = h3_protocol::map::game::command_to_engine(command).unwrap();
+    let actor = h3_game::Actor::Player(red);
+    h3_game::apply(&mut state, rules, actor, command, &mut h3_game::NoopSink).unwrap();
+    let after = observe(&state, rules, Viewer::Player(red));
+    assert_eq!(market::market(&after), Some(&ours));
+    let mut open = market::open_waiting(
+        (&catalogue(), &numbers, &Sale::default()),
+        (&view, &ours),
+        (&layout().market, 0),
+        (Screen::Buy, 5),
+    );
+    assert_eq!(open.window.screen(), Screen::Buy);
+    click(&mut open, ui::GIVE + 6);
+    click(&mut open, ui::TAKE);
+    assert!(open.window.window.shown.state(ui::TRADE).disabled);
+    assert_eq!(click(&mut open, ui::TRADE), Answer::Nothing);
+    // The hero's artifacts' screen and back, then OK.
+    click(&mut open, ui::TO_SCREEN + 3);
+    assert_eq!(open.window.screen(), Screen::SellArtifact);
+    assert!(open.window.window.shown.state(ui::TRADE).disabled);
+    click(&mut open, ui::TO_SCREEN + 2);
+    assert_eq!(open.window.screen(), Screen::Buy);
     assert_eq!(click(&mut open, ui::OK), command_leave());
 }
 

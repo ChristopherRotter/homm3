@@ -48,9 +48,10 @@
 //! - **Over a town's screen** (E24 M7 T6e3, design-m7 §7.73): [`open_at`] opens it on the screen
 //!   the clicked building's entry does (`market_screen` 0x6AAAA4), with the original's test of the
 //!   button to the merchants (screens 0 and 1: 0x5EAAE1, 0x5EB2D3: a Tower's and a Dungeon's
-//!   alone; in the client's profile a Conflux's too: MCL-Q314 (b)); on another player's turn the Freelancer's Guild's is laid
-//!   out from the view with no engine's decision ([`waiting`], [`open_waiting`]: MCL-Q103 (a)),
-//!   its Trade disabled on every screen, its OK the host's close.
+//!   alone; in the client's profile a Conflux's too: MCL-Q314 (b)); on another player's turn the
+//!   Freelancer's Guild's and (MCL-Q315 (a)) the Artifact Merchants' are laid out from the view and
+//!   the engine's told stock with no engine's decision ([`waiting`], [`open_waiting`]: MCL-Q103
+//!   (a)), its Trade disabled on every screen, its OK the host's close.
 //! - **The press sample** (`h3_ui::press`): Trade's, Max's, the screens' buttons' and OK's
 //!   ([`Open::sounds`]); none for a disabled one, a pick or the bar.
 
@@ -63,8 +64,8 @@ use h3_game::GameRuleset;
 use h3_kernel::Handle;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, Artifact, ArtifactPlace, Decision, GameCommand, GameObservation,
-    Lot as WireLot, MarketAnswer, MarketScreen, MarketSeen, MarketWindow, ResourceLot, SaleLots,
-    TradeLot,
+    Lot as WireLot, MarketAnswer, MarketScreen, MarketSeen, MarketWindow, Merchants, ResourceLot,
+    SaleLots, TradeLot,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, LEFT, RETURN, RIGHT, Scan};
@@ -774,17 +775,20 @@ fn marketplaces(view: &GameObservation, rules: &GameRuleset, most: u8) -> u8 {
     u8::try_from(count).unwrap_or(u8::MAX).clamp(1, most.max(1))
 }
 
-/// The market window of the town `town`'s Freelancer's Guild for its visitor `hero` as play lays
-/// it out on another player's turn (E24 M7 T6e3, design-m7 §7.73; MCL-Q103 (a)): no engine's
-/// decision (a server refuses `TownCommand::Market` off the player's turn), its screens the
-/// trades, the transfer and the creatures' sale, the count, the pairs' and the stacks' lots by the
-/// engine's own rates (`h3_adventure::MarketParams`) on the view's facts. None without the rates or
-/// the hero's army.
+/// The market window of the town `town` for its visitor `hero` as play lays it out on another
+/// player's turn (E24 M7 T6e3, design-m7 §7.73; MCL-Q103 (a)): no engine's decision (a server
+/// refuses `TownCommand::Market` off the player's turn), its screens the trades, the transfer and
+/// the Freelancer's Guild's creatures' sale, the count, the pairs' and the stacks' lots by the
+/// engine's own rates (`h3_adventure::MarketParams`) on the view's facts; with `merchants`, the
+/// Artifact Merchants' in place of the guild's (MCL-Q315 (a), §7.88): their stock and what the hero
+/// sells there as the engine told them with the town screen's facts. None without the rates or the
+/// hero's army.
 #[must_use]
 pub fn waiting(
     view: &GameObservation,
     rules: &GameRuleset,
     (town, hero): (u16, u16),
+    merchants: Option<&Merchants>,
 ) -> Option<MarketWindow> {
     let army = crate::creature::own_army(view, hero);
     let (rates, army) = rules.adventure().params().market().zip(army)?;
@@ -803,7 +807,8 @@ pub fn waiting(
             lot.map(|lot| TradeLot { give, take, lot })
         })
         .collect();
-    let sales = (army.iter())
+    let guild = if merchants.is_none() { army } else { &[] };
+    let sales = (guild.iter())
         .map(|stack| {
             let cost = core
                 .creature(Handle::from_raw(stack.creature))
@@ -828,19 +833,20 @@ pub fn waiting(
         .filter(|(p, id)| *id != view.adventure.viewer && p.defeated.is_none())
         .map(|(_, id)| id)
         .collect();
+    let own: &[MarketScreen] = match merchants {
+        Some(_) => &[MarketScreen::Buy, MarketScreen::SellArtifact],
+        None => &[MarketScreen::Sell],
+    };
+    let screens = [MarketScreen::Trade, MarketScreen::Transfer];
     Some(MarketWindow {
         hero: Some(hero),
         place: MarketSeen::Town { town },
-        screens: alloc::vec![
-            MarketScreen::Trade,
-            MarketScreen::Transfer,
-            MarketScreen::Sell
-        ],
+        screens: screens.iter().chain(own).copied().collect(),
         count,
         trades,
         sales,
-        stock: Vec::new(),
-        artifact_sales: Vec::new(),
+        stock: merchants.map_or_else(Vec::new, |m| m.stock.clone()),
+        artifact_sales: merchants.map_or_else(Vec::new, |m| m.artifact_sales.clone()),
         recipients,
     })
 }

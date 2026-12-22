@@ -4008,8 +4008,8 @@ town screen. Read: `town_screen_proc`'s cases 14 (0x5D3869, named `town_marketpl
   `Bugs`), 0's to the guild for 6, 2's, 3's and 4's always.
 - **Another player's turn** (design-m8 §8.25's rows): the Marketplace's click nothing; the guild and
   the merchants open in the original, their trades the current player's: ours the guild's window
-  read-only (MCL-Q103 (a)), the merchants' click nothing (**MCL-STUB-209**, **MCL-Q315**: their stock
-  is told only inside the engine's decision).
+  read-only (MCL-Q103 (a)), the merchants' too since §7.88 (**MCL-Q315** (a): their stock
+  told with the town screen's facts).
 - **An ally's visitor at an own town** is served in the original and by the engine never (E10
   decision 24): ours shows the refusal's box, never a dead click (*provisional*); at an ally's town
   the viewer's visitor opens the merchants and the guild (`TownCommand::Market`: E10 T3c2).
@@ -4110,8 +4110,7 @@ and the same; with `--engine` all six exact too. `town_play::Hosted` hosts the w
 ### 7.77 What T6e3 leaves (M7 T6e3, 2026-12-22)
 
 - **MCL-Q314** (a Conflux's Marketplace without its merchants' button: answered (b), built, §7.73)
-  and **MCL-Q315** with **MCL-STUB-209** (the merchants on another player's turn: the stock is in no
-  view).
+  and **MCL-Q315** (the merchants on another player's turn: answered (a), built, §7.88).
 - *Provisional:* an ally's visitor at an own town shows the refusal's box (the engine serves none);
   with `quirk.town.visitor_only_trades` off (strict-fixed) the garrison hero trades by the engine's
   rule once the Marketplace's window is open, while the merchants' and the guild's clicks still show
@@ -4477,3 +4476,40 @@ army dialog, the hero screen and the meeting; the town bars' dialog is the same 
   `play/tests/town/market.rs` `a_purchase_that_completes_a_combination_asks_and_assembles_it_at_the_close`
   (the Ring of the Magi); played: `town-dialogs.window.txt` holds the visitor's Angels' morale.
 - **Sounds:** none (`message_box` 0x4F6570 and `popup_run_held` play none; no button).
+
+### 7.88 The Artifact Merchants on another player's turn (M7, MCL-Q315 (a), `MCL-STUB-209` lifted, 2026-12-22)
+
+The original's entry to the merchants (0x5D3CDC) tests no turn (design-m8 §8.25, §7.73); ours did
+nothing on another player's turn, their stock told only inside the engine's `Decision::Market`. The
+user's answer (a), `cross-lane` for the town, adventure and server lanes' paths. Nothing new read
+or recorded (no network game under Wine: TRAPS).
+
+- **The engine** (`h3-game`'s `town/market.rs`): `visit_at` is the window `TownCommand::Market` opens
+  with the turn not asked (its four tests, the window's hero); the command opens it, and
+  `merchants` takes of its view (`GameState::market_view`, the decision's own) the stock with its
+  prices and what the hero sells there: `h3_game::MerchantsView { hero, stock, artifacts }`, the
+  town screen's (`TownScreenView::merchants`). None where the command would be refused but for the
+  turn or its window has no merchants' screen: no visitor of the asker's, no merchants standing,
+  another's town, an ally's visitor at an own town (E10 decision 24).
+- **The wire:** `TownScreen::merchants` (`wire::game::Merchants`, **protocol v159**), each part mapped
+  as the market window's.
+- **What is told beside the stock** (*the agent's call*): the prices of the hero's own artifacts,
+  so that the window's screen 3 needs no price computed in the client.
+- **The client:** the merchants' click on another player's turn asks for the window as on one's own
+  (`town::sequence::market`: only the Marketplace's click tests the turn);
+  `town_play::market` lays it out from the town screen's answer (`market_play::Place::Waiting`'s
+  `merchants`, `h3_map_view::market::waiting` with the screens 0, 1, 2 and 3), its Trade disabled
+  on every screen, OK, Enter and Escape its close, nothing sent; `Hosted::cancel` drops it as it
+  drops every market. A stock not told for the visitor in the view (a server's answer not come yet)
+  opens no window, told in the report (*provisional*: the next click finds it).
+- **Tests:** `h3-game`'s `town/tests/market/told.rs` (a table: two profiles, seven sets of
+  buildings, five places of the hero, before and after a purchase: the told equals the decision's
+  on the asker's turn and on the next player's, none where the command shows none); `h3-protocol`'s
+  town screen's and message tests; `h3-map-view`'s `tests/market.rs`
+  (`on_another_players_turn_the_merchants_window_is_the_engine_s_own_read_only`: the told window is
+  the decision's field by field) and the model's
+  `an_ally_s_marketplace_and_one_on_another_s_turn_open_nothing`; play's
+  `on_another_players_turn_the_guild_and_the_merchants_are_read_only` (a fresh game each: the picks
+  a purchase and a sale take in one's own turn send nothing; dropped by a kept message) and
+  `the_merchants_not_told_open_no_window_on_another_players_turn`.
+- **Sounds:** the market window's own (§7.75); nothing more.
