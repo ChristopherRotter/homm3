@@ -1719,7 +1719,7 @@ def sequence_inputs(entry):
     # string per command as `h3 adventure run --script` reads them).
     unknown = set(entry) - {"id", "situation", "ms", "why", "inputs", "status", "rolls",
                             "seed", "sound", "script", "engine_seed", "battle", "hot_seat",
-                            "duration", "start", "drawn", *OPTIONS}
+                            "duration", "start", "drawn", "offers", *OPTIONS}
     battle_plans(entry)
     hot_seat_of(entry)
     script = entry.get("script", [])
@@ -1740,6 +1740,9 @@ def sequence_inputs(entry):
         if name not in h3drive.ROLLS or not isinstance(value, int) or isinstance(value, bool):
             raise ValueError(f"{entry['id']}: the roll `{name} = {value!r}`: a roll of "
                              f"h3drive.ROLLS and a whole number")
+    # The engine's offers in Red's tavern (E24 M6 T9, design-m6 §6.59: a map Tavern's hire).
+    if not isinstance(entry.get("offers", False), bool):
+        raise ValueError(f"{entry['id']}: `offers` is true or false: {entry['offers']!r}")
     # The status window's kind asked at 0 and its end (E24 M3 T5b2; design §4.9).
     if "status" in entry:
         status = entry["status"]
@@ -1942,6 +1945,8 @@ def sequence(entry, out, sparse=False):
     else:
         game, mem, sit, turn = stage(situation_path, out, seed=seed, sound=sound, sequence=True,
                                      hot_seat=hot)
+    if entry.get("offers"):
+        town_tavern_offers(mem, situation_path)
     own = own_texts(sit)
     down = set()
     # Where the sequence holds the pointer (E24 M4 T5a): `h3adv.fight` parks it over the battle's
