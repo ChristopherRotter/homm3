@@ -543,6 +543,7 @@ const SEARCH_AT: [i32; 2] = [578, 271];
 const ROW_AT: [i32; 2] = [350, 178];
 const HOST_OK_AT: [i32; 2] = [342, 353];
 const HOST_BACK: [i32; 2] = [458, 353];
+const HOST_CANCEL_AT: [i32; 2] = [458, 353];
 const PASSWORD_AT: [i32; 2] = [400, 320];
 const BAR_AT: [i32; 2] = [518, 300];
 
@@ -925,4 +926,58 @@ fn the_scroll_bar_takes_its_own_mouse() {
     m.press(BAR_AT);
     m.told(Told::Failed(Failure::Refused));
     assert!(!m.bar_held());
+}
+
+#[test]
+fn a_late_answer_shows_on_the_cursor_until_it_comes() {
+    use crate::shell::menu::{Arrow, Front};
+    let arrow = |m: &Multiplayer| Front::Multiplayer(Box::new(m.clone())).arrow();
+    let mut m = opened(Bugs::Fixed);
+    typed(&mut m, "Anna");
+    // Stage 1 asks nothing.
+    assert_eq!((m.clock(5), m.clock(900)), Default::default());
+    // The first connection: a quarter of a second from the first reading on.
+    click(&mut m, TCP);
+    assert!(!m.clock(1000).changed && !m.clock(1249).changed);
+    assert_eq!(arrow(&m), Arrow::Default);
+    assert!(m.clock(1250).changed && m.busy());
+    assert_eq!(arrow(&m), Arrow::Busy);
+    assert_eq!(m.clock(1300), Did::default());
+    // Nothing blocks: the name, Search; the games that come are no answer.
+    typed(&mut m, "x");
+    click(&mut m, SEARCH_AT);
+    assert!(m.form().is_some() && m.busy());
+    click(&mut m, HOST_CANCEL_AT);
+    m.told(Told::Games(vec![row(3, true)]));
+    assert!(m.busy());
+    m.told(Told::Opened(None));
+    assert!(!m.busy() && !m.clock(1400).changed);
+    // Host, Join and Search each, their answers at once or a failure's box.
+    m.told(Told::Games(vec![row(3, true)]));
+    click(&mut m, JOIN_AT);
+    m.clock(2000);
+    assert!(m.clock(2300).changed);
+    m.told(Told::Failed(Failure::Refused));
+    assert!(!m.busy() && m.question().is_some());
+    let ok = notice_ok(&m);
+    click(&mut m, ok);
+    m.told(Told::Opened(None));
+    click(&mut m, HOST_AT);
+    click(&mut m, HOST_OK_AT);
+    m.clock(3000);
+    assert!(m.clock(3250).changed);
+    assert!(m.told(Told::NotHosted).ended.is_some());
+    // Cancel gives the wait up; no server known: none.
+    let mut m = opened(Bugs::Fixed);
+    typed(&mut m, "Anna");
+    click(&mut m, TCP);
+    m.clock(0);
+    m.clock(400);
+    click(&mut m, CANCEL_AT);
+    assert!(!m.busy() && !m.clock(500).changed);
+    click(&mut m, TCP);
+    assert_eq!(m.told(Told::Unnamed), Did::default());
+    m.clock(600);
+    assert!(!m.clock(1000).changed);
+    assert_eq!(buttons(&m), [false, false, true]);
 }

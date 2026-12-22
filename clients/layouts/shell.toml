@@ -19,6 +19,14 @@ frame = 0
 def = "cradvntr.def"
 frame = 0
 
+# The busy cursor, the hourglass (mouse_set_cursor(1, 1): Search's 0x511660, busy_cursor_start
+# 0x577790; its hot spot 0x67FF50 + 145 x 8), here while the Multiplayer dialog's network lets wait
+# (E24 M8 T7e, design-m8 section 8.52).
+[busy_cursor]
+def = "cradvntr.def"
+frame = 1
+hot = [10, 12]
+
 # The message boxes over the shell's screens (E27 M2 T6a: Quit's question, GENRLTXT 70 in a box of
 # style 2; the buttons' help, style 4): the battle's [message] (message_box 0x4F6570), the
 # executable's literals; h3_view::message lays them out.

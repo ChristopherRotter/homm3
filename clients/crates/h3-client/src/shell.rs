@@ -606,6 +606,9 @@ struct Drawer {
     hardware: CursorImage,
     adventure: Cursor,
     adventure_hardware: CursorImage,
+    /// The hourglass (E24 M8 T7e).
+    busy: Cursor,
+    busy_hardware: CursorImage,
     bugs: Bugs,
     /// `introrim.pcx` drawn on the screen (none when the LODs lack it: `H3Intro` then plays on
     /// what the back buffer held).
@@ -695,7 +698,7 @@ impl Drawer {
             let (def, frame) = (&look.def, look.frame);
             let cursor = batch
                 .sprite(def)
-                .and_then(|s| Cursor::read(s, frame, (0, 0), FORMAT))
+                .and_then(|s| Cursor::read(s, frame, (look.hot[0], look.hot[1]), FORMAT))
                 .ok_or_else(|| format!("{def}: no frame {frame}"))?;
             let image = cursor.image(FORMAT);
             let hardware = CursorImage {
@@ -709,6 +712,7 @@ impl Drawer {
         };
         let (cursor, hardware) = arrow(&layout.cursor)?;
         let (adventure, adventure_hardware) = arrow(&layout.adventure_cursor)?;
+        let (busy, busy_hardware) = arrow(&layout.busy_cursor)?;
         let videos = Videos::open(install);
         let transfer = videos.read(&layout.transfer.clip).ok();
         let transfer = transfer.and_then(|clip| h3_smacker::check::frames(&clip).ok());
@@ -727,6 +731,8 @@ impl Drawer {
             hardware,
             adventure,
             adventure_hardware,
+            busy,
+            busy_hardware,
             bugs,
             rim,
             videos,
@@ -787,18 +793,23 @@ impl Drawer {
         // Play's end (E27 M5 T3b): play's last frame faded, the cursor over it unfaded.
         if let Some(Front::Ending(ending)) = front {
             pixels = ending.frame();
-            if ending.arrow() == Arrow::Adventure {
-                arrow = &self.adventure;
-            }
+            arrow = self.arrow(ending.arrow());
         } else if let Some(shown) = look::look(&self.layout, screen, front) {
             paint(&mut pixels, &shown, &self.batch, self.bugs)?;
             cursor = shown.cursor;
-            if shown.arrow == Arrow::Adventure {
-                arrow = &self.adventure;
-            }
+            arrow = self.arrow(shown.arrow);
         }
         self.draw_arrow(&mut pixels, arrow, pointer.filter(|_| cursor));
         Ok(pixels)
+    }
+
+    /// The cursor `arrow` names, to be drawn.
+    const fn arrow(&self, arrow: Arrow) -> &Cursor {
+        match arrow {
+            Arrow::Default => &self.cursor,
+            Arrow::Adventure => &self.adventure,
+            Arrow::Busy => &self.busy,
+        }
     }
 
     /// The corner window of `transfer` over `pixels` (E24 M8 T7e; `progress_step` 0x5574B0): its
@@ -2871,6 +2882,7 @@ fn in_window(
             let image = (!hidden).then(|| match arrow {
                 Arrow::Default => drawer.hardware.clone(),
                 Arrow::Adventure => drawer.adventure_hardware.clone(),
+                Arrow::Busy => drawer.busy_hardware.clone(),
             });
             win.set_cursor(image)?;
             cursor_hidden = hidden;
@@ -3786,6 +3798,7 @@ fn on_front(
         Event::Click { down: false, .. } => front.release(),
         Event::Key(Key::RightButton) => front.right(pointer),
         Event::KeyUp(Key::RightButton) => front.right_release(),
+        Event::Wheel(notches) => front.wheel(pointer, *notches),
         Event::Key(key) => {
             let shift = scan.is_some_and(|s| s.shift);
             let command = shell_keys::command_for(keys, &front.contexts(), shift, key.name());

@@ -30,6 +30,10 @@
 //!   that is down leaves Search to name another, MCL-Q128, *provisional*). A game not opened ends
 //!   the dialog with no box (*recorded*, `net-host`'s `open-refused`: MCL-Q127, as the
 //!   original's). A game hosted or joined ends it ([`Ended::Network`]).
+//! - **The wait** (E24 M8 T7e, the client's: the user's hand test): while the network owes an answer
+//!   (the first connection, Host, Join, Search) longer than [`PATIENCE`] the cursor is the
+//!   hourglass ([`Multiplayer::busy`]), as the original's is while Search looks, until the answer
+//!   or the failure's box; every item goes on taking its presses meanwhile.
 //! - **Search** asks for the server at the typed address, for this run: its games are then the
 //!   list's. The original joins the first session it finds there; a server holds many, so the
 //!   player picks (MCL-Q126, *provisional*).
@@ -82,6 +86,8 @@ pub mod sessions;
 pub use form::{Form, Which};
 pub use sessions::{Row, Sessions, SessionsLook, sessions_names};
 
+/// How long the network may owe an answer before the cursor shows it (ms; *provisional*).
+pub const PATIENCE: u32 = 250;
 /// Online (101).
 pub const ONLINE: u16 = 101;
 /// Hot Seat (102).
@@ -273,6 +279,8 @@ pub enum Told {
     Games(Vec<Row>),
     /// A failure's box, the network closed until it is told open again.
     Failed(Failure),
+    /// No server is known to open the network at: the dialog waits for Search.
+    Unnamed,
     /// The game in setup not opened: the dialog ends with no box, as the original's.
     NotHosted,
     /// A game hosted or joined: the dialog ends ([`Ended::Network`]).
@@ -448,6 +456,11 @@ pub struct Multiplayer {
     names: Vec<String>,
     /// What the network was asked, until the caller takes it.
     asks: VecDeque<Ask>,
+    /// Whether the network owes an answer, since when (the caller's clock, its first reading), and
+    /// whether that is longer than [`PATIENCE`].
+    owed: bool,
+    since: Option<u32>,
+    late: bool,
 }
 
 impl Multiplayer {
@@ -474,6 +487,9 @@ impl Multiplayer {
             bugs,
             names: Vec::new(),
             asks: VecDeque::new(),
+            owed: false,
+            since: None,
+            late: false,
         }
     }
 
@@ -535,6 +551,25 @@ impl Multiplayer {
     /// What the dialog asks of the network next, once each (E24 M8 T7c).
     pub fn take_ask(&mut self) -> Option<Ask> {
         self.asks.pop_front()
+    }
+
+    /// The caller's clock is `now` (ms): the network's answer may be late by now, or come. Whether
+    /// the cursor changed.
+    pub fn clock(&mut self, now: u32) -> Did {
+        let before = self.busy();
+        self.since = self.owed.then(|| self.since.unwrap_or(now));
+        self.late = (self.since).is_some_and(|since| now.wrapping_sub(since) >= PATIENCE);
+        Did {
+            changed: self.busy() != before,
+            ..Did::default()
+        }
+    }
+
+    /// Whether the cursor is the hourglass: the network's answer is late, no box over the dialog
+    /// waits for the player.
+    #[must_use]
+    pub const fn busy(&self) -> bool {
+        self.late && !matches!(self.over, Over::Notice(_) | Over::Failed(_))
     }
 
     /// The status line's text.
@@ -682,16 +717,28 @@ impl Multiplayer {
         self.sessions = sessions.then(|| Sessions::new(self.dialogs.sessions.clone()));
         self.asks
             .push_back(if sessions { Ask::Open } else { Ask::Close });
+        self.owes(sessions);
         self.check();
+    }
+
+    /// The network owes an answer from now on, or no more.
+    const fn owes(&mut self, owed: bool) {
+        self.owed = owed;
+        self.since = None;
+        self.late = false;
     }
 
     /// The network's answer (E24 M8 T7c): nothing on stage 1 (an answer to a dialog that left
     /// stage 2 since).
     pub fn told(&mut self, told: Told) -> Did {
+        if !matches!(told, Told::Games(_)) {
+            self.owes(false);
+        }
         let Some(sessions) = &mut self.sessions else {
             return Did::default();
         };
         match told {
+            Told::Unnamed => return Did::default(),
             Told::Opened(address) => {
                 sessions.open = true;
                 self.address_line(address);
@@ -1033,6 +1080,7 @@ impl Multiplayer {
     /// Asks the network and waits for its answer: Host and Join disabled until then.
     fn ask(&mut self, ask: Ask) {
         self.asks.push_back(ask);
+        self.owes(true);
         self.sessions.iter_mut().for_each(|s| s.open = false);
         self.check();
     }
