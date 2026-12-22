@@ -2889,7 +2889,7 @@ engine's traces and the sweep are the two things run. Docs only, no engine chang
 | 3 the sweep | yes, since T39's last fix | below |
 | 4 the views, no index | yes | the patrol to its owner alone (`patrols.rs`, `its_owner_alone_sees_a_heros_patrol_not_an_enemy_nor_an_ally`), the ally told its hero's changes alone (`allies.rs`, `what_a_computer_takes_from_an_ally_s_hero_is_told_to_its_owner_as_its_own`), the fog's moves offered by no query (`computer_fog.rs`), `FlyTo` telling nothing past its stop (`flight.rs`, `a_flight_stopped_before_the_unexplored_tells_nothing_of_it`); the index: T44's search, its review's and T45's agree, every index field of `h3-adventure`'s outcomes and visits stops at the game (`HireSeen`, `MarketSeen` and the views' type and anchor), the wire has none; two exchanges at once (`garrisons.rs`, `each_of_two_open_exchanges_names_its_own_player_s_garrison`) |
 | 5 the tuning | yes, inside its aim | T42: `reach-lifted-xl-144` −56 % (aim −20), `random-play-duel-36` −40 % (−15), `random-play-sea-36` −38 % (−12), `reach-xl-144` −0.00 % |
-| 6 the gates | yes | ADV-MOV-015, -016 and GAM-HER-007 with their sources, `rule:` and `covers:`; the amended rules' rows; the ledger's 89 to 93 each name tests that exist; @@CI: the full verify and the clients' run green on the integration branch, at which commit@@; the reviews (below); the ADRs and the security doc as built |
+| 6 the gates | yes | ADV-MOV-015, -016 and GAM-HER-007 with their sources, `rule:` and `covers:`; the amended rules' rows; the ledger's 89 to 93 each name tests that exist; CI's full verify and the clients' run green on the integration branch (e2baa8088, `master` with E22 merged in); the reviews (below); the ADRs and the security doc as built |
 
 | Decision 27's row | Closed by | Rule, quirk |
 |---|---|---|
@@ -2939,7 +2939,9 @@ A take-over ends the rules and a hand-over starts them:
 - **The refused command** (*Search for the Grail*, day 32): a flight over the water a Derelict Ship is
   entered from (T39's entry; ADV-Q80). By reading, `master` dfd2e55 has the same lines, so it is older
   than the increment. No refusal with af23860cc, the same final hash.
-- **Which code:** the 160 maps ran on T40's head (dcba6f4a6). @@REPLAY@@
+- **Which code:** the 160 maps ran on T40's head (dcba6f4a6); the 22 maps with a
+  flight, a hidden stretch or the refusal again on the finished branch, without the print: no problem,
+  each on the same final hash.
 - **The rules off** (24 maps, 28 days): `strict-fixed` ends every flight into the fog, fights at every
   stop, pays each Door, leaves the ally and keeps the human's price; no problem. The fair variant: no
   problem, but it met only the patrol, so it shows nothing of the other rules (the fixed tests do).
