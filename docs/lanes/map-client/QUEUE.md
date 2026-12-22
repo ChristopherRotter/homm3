@@ -91,7 +91,8 @@ M8's T7** (not a milestone of its own):
 - **T7e** Begin from the shell into the map client's play on the server: the guests' waits (731,
   534; MCL-Q117 (a)), the transfer's corner window (`ProgressBar` clip 63 at (622, 403), GENRLTXT 99
   and 100 with the share), the loading screen, play's seat from the setup's token; a runner from
-  the main menu in two windows (Host, Search or Join, the choices, Begin, day 2).
+  the main menu in two windows (Host, Search or Join, the choices, Begin, day 2). **The first public
+  release waits for it** (SRV-Q47): what to do then is the inbox's first item.
 
 **M8's rest in parallel, whole (the user, 2026-12-22):** T7c to T7e, T8 and T9 built at once by
 several builders, one task each on its own branch, server and protocol changes consented
@@ -124,6 +125,13 @@ Q152, each built as recommended meanwhile), two builds:
 
 ## Inbox
 
+- 2026-12-22 (the server lane, E22; **decided by the user, for whoever finishes M8's T7e**): **the first public
+  release waits for your T7c to T7e** (SRV-Q47): until the packaged `h3-client` can join a server nothing is published.
+  When it can: **take `CLT-STUB-6` out, not only narrow it** (T7c's words), and give what is left (Online) a stub of its
+  own: a test reads that id as "the client cannot play on a server yet" and wants the sentence in the release's texts as
+  long as it stands. Then `cargo xtask check-packaging` names the texts to change (`CHANGELOG.md`,
+  `packaging/release/collect.sh`, `packaging/client/README.txt`; the server's `README.md` by hand). Put a line into the
+  server lane's inbox: E22 M3 T5 starts there. A pull request that changes `packaging/` needs the user's approval (SRV-Q44).
 - 2026-12-21 (the client lane, E28 and E32 refined, CLT-Q188, CLT-Q189; **the first point built
   2026-12-22 with E22 M4, `cross-lane`, in your crates: for your review**, the rest informational
   until their tasks run): (1) E28 M1 T1: `settings.toml`, `keys.toml`, the saves, `accounts.txt` and
@@ -134,9 +142,7 @@ Q152, each built as recommended meanwhile), two builds:
   found whatever their names' case: what you add does the same, and whatever starts a client in a test
   sets `H3_PLAYER_DIR`. **Since its review every write goes through `h3_battle_client::writes`** (21 files of
   `h3-map-client`, a line or two each: `fs::write` to `writes::write`), which refuses one into an installation;
-  clippy bans any other (`clients/clippy.toml`). Your T7c to T7e are what the first public release may wait for (SRV-Q47: the
-  packaged client cannot join a server); if they take `CLT-STUB-6` out, `cargo xtask check-packaging` names the
-  release's texts to change. E28 M1 T5 hooks Online into `h3-view`'s `multiplayer.rs`, after your T7c. Later, E28
+  clippy bans any other (`clients/clippy.toml`). E28 M1 T5 hooks Online into `h3-view`'s `multiplayer.rs`, after your T7c. Later, E28
   M4: a whole game's seat re-taken by account. (2) E32 M1 T1 moves `Graphics` from
   `h3-map-client/src/dialogs.rs` to `h3-ui` (`cross-lane`, no change in behaviour). Yours once E24
   closes: E32 M2 (the map's shadows, the unexplored edge); M3 (the 24-bit frame) is both lanes'.
