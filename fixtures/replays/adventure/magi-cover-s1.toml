@@ -44,7 +44,7 @@ checkpoint_every = 25
 [map]
 path = "fixtures/maps/e12-magi-36.h3m"
 hash = "0xaecf696f07ff4567"
-import_version = 41
+import_version = 42
 
 [result]
 day = 2

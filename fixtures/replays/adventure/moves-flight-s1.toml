@@ -52,7 +52,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e12-moves-36.h3m"
 hash = "0x875a70c84248220f"
-import_version = 41
+import_version = 42
 
 [result]
 day = 2
