@@ -5750,7 +5750,8 @@ impl Loop {
     /// first slots), the status window shown kept until it is built again, the selection's window
     /// the one before for the same hero or town, else its choice's (*provisional*: the engine's
     /// from Part B); the input queue emptied (`input_flush` 0x4EC570); a computer's screen undone
-    /// (the buttons enabled, the minimap drawn again: `adventure_full_update` 0x417478). The screen
+    /// (the buttons enabled, the minimap drawn again: `adventure_full_update` 0x417478), its sounds
+    /// before (E24 M8: [`Loop::own_sound`]). The screen
     /// redrawn whole (`adventure_full_update` 0x417420) with the date's window asked for the
     /// tables' time and built, its sound with it; then the turn's hero chosen (`hero_select` with
     /// 0, 0, 1: lifted, the view centred on it, the date's window built again, its path made again
@@ -5827,6 +5828,7 @@ impl Loop {
             });
         self.kingdom = kingdom;
         self.flush = true;
+        self.own_sound(t, self.drawn.waiting);
         self.drawn.computer = false;
         self.drawn.waiting = false;
         // The screen redrawn whole (its frame's picture in the colours shown: E24 M5 T5), the
@@ -6011,16 +6013,7 @@ impl Loop {
         // The human's turn's end kept for its next start (E24 M5 T5: a hot seat's).
         self.ends.insert(self.player, ended.clone());
         self.player = turn.player;
-        // Its music (design §5.1; E24 M4 T4c: the tables' tracks in turn, *provisional*; since E24
-        // M5 T4b in play the client's own pick).
-        let tracks = &self.rules.turn.computer;
-        if let (Some(sound), false) = (&mut self.sound, tracks.is_empty()) {
-            let k = match &mut self.picks {
-                Some(picks) => picks.below(tracks.len()),
-                None => self.next_turn % tracks.len(),
-            };
-            sound.computer(t, &tracks[k]);
-        }
+        self.others_sound(t);
         // A server's view takes the input on this turn (E24 M8 T5b2c1, design-m8 §8.24): the
         // adventure cursor stays (*provisional*: the network game's turn message 1016 was not read
         // for it), no shield.
@@ -6066,6 +6059,38 @@ impl Loop {
         }
         self.ai_on(t)?;
         Ok(())
+    }
+
+    /// Another player's turn's music from `t` (design §5.1; E24 M4 T4c: the tables' tracks in
+    /// turn, *provisional*; since E24 M5 T4b in play the client's own pick), nothing else heard
+    /// until the viewer's own start ([`Sound::others_turn`], design-m8 §8.53).
+    fn others_sound(&mut self, t: u32) {
+        let Some(sound) = &mut self.sound else {
+            return;
+        };
+        let tracks = &self.rules.turn.computer;
+        let k = match &mut self.picks {
+            _ if tracks.is_empty() => 0,
+            Some(picks) => picks.below(tracks.len()),
+            None => self.next_turn % tracks.len(),
+        };
+        sound.others_turn(t, tracks.get(k).map(String::as_str));
+    }
+
+    /// The viewer's own turn's sounds from `t` (`player_turn_start` 0x4CC85D to 0x4CC88A; E24 M8,
+    /// design-m8 §8.53): the map's heard again, the terrain's track asked and the ambient sounds
+    /// restarted around the view's middle as it stands ([`Sound::own_turn`]); `waited`: after
+    /// another player's turn in a server's view first the "your turn" window's tone
+    /// (`network_turn_window` 0x419D04, sysmsg.wav; its box: `MCL-STUB-81`).
+    fn own_sound(&mut self, t: u32, waited: bool) {
+        let (middle, standing) = (self.middle(), self.standing());
+        if let Some(sound) = &mut self.sound {
+            // stub: MCL-STUB-81
+            if waited {
+                sound.always(t, &self.rules.clock.system);
+            }
+            sound.own_turn(t, middle, standing);
+        }
     }
 
     /// A computer player's turn from `t` (E24 M4 T1b2, design §5.2): its step's frames as their

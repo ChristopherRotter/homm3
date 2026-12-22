@@ -861,11 +861,64 @@ fn a_buttons_press_and_its_sound() {
 }
 
 #[test]
-fn a_computer_s_music_once() {
-    let mut s = sound(tiles(4, |_, _| 2, |_, _| None));
-    s.computer(5, "AITheme1");
-    s.computer(6, "AITheme1");
-    assert_eq!(s.take(), [(5, Cue::Music("AITheme1".into()))]);
+fn another_s_turn_plays_its_tune_alone_and_the_own_start_the_map_s_again() {
+    // E24 M8 (design-m8 §8.53; the sound manager's +0x84): the step sound and the loops ended with
+    // the tune's request, then nothing of the map's but a press and the chat's; the own start asks
+    // the terrain's track again on the same terrain (the second hand test: the tune played on
+    // through the whole own turn) and starts the loops anew.
+    let home = Pos { x: 1, y: 1, z: 0 };
+    let mut s = sound(tiles(4, |_, _| 2, |x, _| (x == 2).then_some(1)));
+    s.start(0, [1, 1, 0], None);
+    s.walk_start(1, home);
+    assert!(s.heard() && s.stepping());
+    s.take();
+    s.others_turn(5, Some("AITheme1"));
+    assert!(!s.heard() && !s.stepping());
+    assert_eq!(
+        s.take(),
+        [
+            (5, Cue::StepStop),
+            (5, Cue::LoopStop { slot: 0 }),
+            (5, Cue::Music("AITheme1".into())),
+        ]
+    );
+    // Everything the map asks on that turn, a selection onto another terrain and a town screen's
+    // track among them.
+    s.select(6, [1, 1, 0], home, true);
+    s.walk_start(6, home);
+    s.step_end(7, [2, 1, 0], home, true, 0);
+    s.effect(8, "newday.wav");
+    s.visit_object(8, 101, false);
+    s.window_music("CstleTown");
+    s.walk_music(9);
+    s.again(9);
+    assert_eq!(s.take(), []);
+    s.press(10);
+    s.always(10, "chat.wav");
+    assert_eq!(
+        names(&s.take()),
+        ["10 effect button.wav", "10 effect chat.wav"]
+    );
+    // The next player's asks its own, repeated or not (the music's filter drops a repeat).
+    s.others_turn(11, Some("AITheme1"));
+    assert_eq!(s.take(), [(11, Cue::Music("AITheme1".into()))]);
+    // The viewer's battle on it is heard, its result's tune too.
+    s.defended();
+    s.effect(12, "nwherolv.wav");
+    s.tune(12, "LoseCombat");
+    assert_eq!(
+        names(&s.take()),
+        ["12 effect nwherolv.wav", "12 music LoseCombat"]
+    );
+    s.others_turn(13, None);
+    assert_eq!(s.take(), []);
+    s.own_turn(20, [1, 1, 0], None);
+    assert!(s.heard());
+    let cues = s.take();
+    assert_eq!(cues.first(), Some(&(20, Cue::Music("Grass".into()))));
+    assert!(cues.iter().any(|(_, c)| matches!(c, Cue::Loop { .. })));
+    s.walk_start(21, home);
+    assert!(s.stepping());
 }
 
 #[test]
@@ -889,6 +942,11 @@ fn a_hot_seat_s_cover_fades_the_music_and_plays_its_sound() {
     let cues = s.take();
     assert_eq!(cues, [(8, Cue::CoverEnd)]);
     assert_eq!(line(8, &Cue::CoverEnd), "8 cover-end");
+    let volumes = Cue::Volumes {
+        music: 0,
+        effects: 9,
+    };
+    assert_eq!(line(9, &volumes), "9 volumes 0 9");
     s.select(9, [1, 1, 0], Pos { x: 1, y: 1, z: 0 }, true);
     assert!(s.take().iter().any(|(_, c)| matches!(c, Cue::Music(_))));
 }

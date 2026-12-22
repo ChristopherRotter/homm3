@@ -303,6 +303,13 @@ pub trait Dialog {
         None
     }
 
+    /// The volumes' settings as it has them now, the music's and the effects' (0 to 9; E24 M8,
+    /// design-m8 §8.53: the system options' bars, which the original applies at their press,
+    /// `system_options_proc` 0x5B3466 and 0x5B3549). None by default.
+    fn volumes(&self) -> Option<(u8, u8)> {
+        None
+    }
+
     /// How it closed; none while it shows.
     fn closed(&self) -> Option<Closed>;
 }
@@ -312,6 +319,10 @@ pub trait Dialog {
 pub trait Dialogs {
     /// The settings as the host holds them: read at play's start and after each dialog closed.
     fn settings(&self) -> Settings;
+
+    /// The settings read again where they are kept (E24 M8, design-m8 §8.53): a battle's combat
+    /// options wrote their volumes there. Nothing by default: a host's that keeps none.
+    fn read_again(&mut self) {}
 
     /// The system options (the System Options button, its hotkey; E27 design §4.1) opened over
     /// the map of the viewing player's `colour` (its colours, §4.1) at the host's `now` (ms), a
@@ -529,6 +540,16 @@ pub(crate) fn cues(dialog: &mut dyn Dialog) -> Vec<Cue> {
         .collect()
 }
 
+/// The cue that sets the volumes a dialog has `now` where they are not the ones the sound `had`
+/// (E24 M8, design-m8 §8.53), which they are then; none without a change.
+pub(crate) fn set_volumes(had: &mut Option<(u8, u8)>, now: Option<(u8, u8)>) -> Option<Cue> {
+    if *had == now {
+        return None;
+    }
+    *had = now;
+    now.map(|(music, effects)| Cue::Volumes { music, effects })
+}
+
 /// The focus's `changes` of a wait followed from `focused` (the main loop's rule, E24 M3 T7's
 /// review F4-8): each change that moves it told (`tell`), in order, a loss and a regain both.
 pub(crate) fn follow_focus(changes: &[bool], focused: &mut bool, mut tell: impl FnMut(bool)) {
@@ -595,6 +616,8 @@ pub(crate) fn host(
     let mut again = true;
     // The focus's changes of the last wait, given to the sound at the next pass.
     let mut focus = Vec::new();
+    // The volumes as the sound has them.
+    let mut volumes = dialog.volumes();
     loop {
         let now = win.ticks_ns();
         if stop_ns.is_some_and(|s| now >= s) {
@@ -637,7 +660,10 @@ pub(crate) fn host(
         let inputs = merged(events, win.scans(), win.typed());
         let host_ms = win.ticks_ns() / 1_000_000;
         let taken = take(dialog, inputs, host_ms, &mut mouse, frame);
-        let pressed = cues(dialog);
+        let mut pressed: Vec<Cue> = set_volumes(&mut volumes, dialog.volumes())
+            .into_iter()
+            .collect();
+        pressed.extend(cues(dialog));
         if !pressed.is_empty() {
             sound(replay, clock.ms(win.ticks_ns()), pressed, &focus)?;
             focus.clear();

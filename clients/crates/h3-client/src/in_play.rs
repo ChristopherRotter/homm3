@@ -190,6 +190,14 @@ impl Dialogs for InPlay<'_> {
         for_play(&self.settings)
     }
 
+    fn read_again(&mut self) {
+        if let Some(text) = self.file.and_then(|path| fs::read_to_string(path).ok())
+            && let Ok((settings, _)) = system::Settings::read(Some(&text))
+        {
+            self.settings = settings;
+        }
+    }
+
     fn system_options(
         &mut self,
         colour: u8,
@@ -202,11 +210,7 @@ impl Dialogs for InPlay<'_> {
                 .font(name)
                 .ok_or_else(|| format!("{name}: not loaded"))?;
         }
-        if let Some(text) = self.file.and_then(|path| fs::read_to_string(path).ok())
-            && let Ok((settings, _)) = system::Settings::read(Some(&text))
-        {
-            self.settings = settings;
-        }
+        self.read_again();
         let open = system::Open::new(
             self.system,
             &self.words.system,
@@ -572,6 +576,12 @@ impl Dialog for SystemOptions<'_> {
         }
         self.changed = false;
         Ok(())
+    }
+
+    /// The bars as they stand: the volumes heard at their press (E24 M8, design-m8 §8.53).
+    fn volumes(&self) -> Option<(u8, u8)> {
+        let settings = &self.open.settings;
+        Some((settings.music, settings.effects))
     }
 
     fn closed(&self) -> Option<Closed> {

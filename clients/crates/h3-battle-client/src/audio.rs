@@ -411,6 +411,10 @@ pub struct HostSound {
     /// The tracks added, by name: none for one missing or of another format. A name not added
     /// is being decoded (the music waits for it).
     tracks: BTreeMap<String, Option<Music>>,
+    /// The clips' sounds' streams with their volumes ([`HostSound::play_clip`]), and whether the
+    /// window's focus was last told lost ([`HostSound::window_focus`]).
+    clips: BTreeMap<usize, u8>,
+    unfocused: bool,
 }
 
 impl HostSound {
@@ -439,6 +443,8 @@ impl HostSound {
             music: Queue::new(MUSIC_RATE, bugs),
             bugs,
             tracks: BTreeMap::new(),
+            clips: BTreeMap::new(),
+            unfocused: false,
         })
     }
 
@@ -455,6 +461,12 @@ impl HostSound {
         self.tracks
             .insert(name.to_owned(), music.filter(|m| fits(m)));
         kept
+    }
+
+    /// `name` as not added yet: being decoded (E24 M8, design-m8 §8.53: a track the host lent its
+    /// sound without, kept as missing meanwhile, comes with [`HostSound::add_track`] again).
+    pub fn forget_track(&mut self, name: &str) {
+        self.tracks.remove(name);
     }
 
     /// Whether `name` was added.
@@ -518,6 +530,21 @@ impl HostSound {
         }
     }
 
+    /// The host's window has the focus or not, told as often as it looks (E24 M8, design-m8
+    /// §8.53: the shell's screens, whose sound played on behind another window; and whatever a
+    /// game played on this sound left it as, the focus of now): the music as [`HostSound::focus`];
+    /// the clips' sounds playing silent meanwhile, going on with their pictures (*provisional*: the
+    /// original stops its samples, 0x599CF9, and its clips with them, `videos_pause` 0x5977A0).
+    /// One started meanwhile is heard, as the original starts a sample anew (a chat's tone).
+    pub fn window_focus(&mut self, on: bool) {
+        self.focus(on);
+        if core::mem::replace(&mut self.unfocused, !on) == on {
+            for (&stream, &volume) in &self.clips {
+                self.out.set_gain(stream, gain(if on { volume } else { 0 }));
+            }
+        }
+    }
+
     /// The music afresh: nothing playing, no place kept (a host's restart).
     pub fn reset(&mut self) {
         self.out.clear(self.music_stream);
@@ -569,6 +596,7 @@ impl HostSound {
             self.out.remove_stream(stream);
             return Err(e);
         }
+        self.clips.insert(stream, volume);
         Ok(stream)
     }
 
@@ -582,6 +610,7 @@ impl HostSound {
     pub fn stop_clip(&mut self, stream: usize) {
         self.out.clear(stream);
         self.out.remove_stream(stream);
+        self.clips.remove(&stream);
     }
 
     /// The device, for the report.
@@ -1085,6 +1114,72 @@ pub(crate) mod tests {
                 None
             }
         }
+    }
+
+    /// E24 M8 (design-m8 §8.53): the menus' music played on behind another window, and was silent
+    /// for good after a game that ended without the focus.
+    #[test]
+    fn the_window_s_focus_holds_the_music_and_brings_it_back_after_a_game() {
+        let Some((_lock, mut host)) = dummy(Bugs::Fixed) else {
+            return;
+        };
+        assert!(host.add_track("MainMenu", Some(track(4))));
+        host.window_focus(true);
+        let _ = host.request("MainMenu", false);
+        host.service(76);
+        assert!(host.queued() > 0 && host.playing() == Some("MainMenu"));
+        host.window_focus(false);
+        assert!(!host.queue().heard().active());
+        host.window_focus(true);
+        assert!(host.queue().heard().active());
+        // A game lent the sound told it the focus's loss and never its regain.
+        host.focus(false);
+        host.window_focus(true);
+        assert!(host.queue().heard().active());
+        // A clip's sound silent meanwhile, one started meanwhile heard; both kept until stopped.
+        let clip = ClipSound {
+            rate: 22_050,
+            channels: 1,
+            samples: vec![0; 22_050],
+        };
+        let stream = host.play_clip(&clip, 64).unwrap();
+        host.window_focus(false);
+        let other = host.play_clip(&clip, 32).unwrap();
+        host.window_focus(false);
+        host.window_focus(true);
+        assert_eq!(
+            host.clips.iter().map(|(_, &v)| v).collect::<Vec<_>>(),
+            [64, 32]
+        );
+        host.stop_clip(stream);
+        host.stop_clip(other);
+        assert!(host.clips.is_empty());
+    }
+
+    /// E24 M8 (design-m8 §8.53): a process begun in play lends its sound with the menus' music
+    /// still decoding: as missing the map's track opens; forgotten and added, the menus' own.
+    #[test]
+    fn a_track_still_decoding_holds_no_game_s_music() {
+        let Some((_lock, mut host)) = dummy(Bugs::Fixed) else {
+            return;
+        };
+        let _ = host.request("MainMenu", false);
+        assert!(host.add_track("Grass", Some(track(4))));
+        let _ = host.request("Grass", false);
+        host.service(76);
+        assert_eq!(host.playing(), Some("MainMenu"), "its thread waits");
+        host.add_track("MainMenu", None);
+        host.service(76);
+        let _ = host.queued();
+        host.focus(true);
+        host.service(76);
+        assert!(host.queued() > 0);
+        let _ = host.request("Grass", false);
+        assert_eq!(host.playing(), Some("Grass"));
+        host.forget_track("MainMenu");
+        assert!(!host.has_track("MainMenu"));
+        assert!(host.add_track("MainMenu", Some(track(4))));
+        assert!(host.request("MainMenu", false).changed());
     }
 
     #[test]

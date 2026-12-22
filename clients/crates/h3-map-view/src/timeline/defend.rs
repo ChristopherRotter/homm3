@@ -90,6 +90,11 @@ impl Loop {
         self.stand();
         self.keep_hero();
         self.set_cursor(DEFAULT_CURSOR, 0);
+        // The map's sounds heard from here (0x4AE1BB, cover or none; E24 M8, design-m8 §8.53)
+        // until the battle's return to the other's turn ([`Loop::others_sound`]).
+        if let Some(sound) = &mut self.sound {
+            sound.defended();
+        }
         // A network game's (E24 M8 T6b1): no cover, no box; the screen as it shows switched, the
         // view first on what is attacked where no walk led it there (E24 M8 T8a).
         let Some(told) = defend.told.clone() else {
@@ -252,6 +257,7 @@ impl Loop {
         });
         let Some(beaten) = beaten else {
             self.defending = None;
+            self.others_sound(t);
             return self.ai_on(t).map(|_| ());
         };
         self.step_objects(t);
@@ -307,6 +313,7 @@ impl Loop {
         self.draw_minimap();
         self.draw_lists();
         self.defending = None;
+        self.others_sound(t);
         self.ai_on(t).map(|_| ())
     }
 }

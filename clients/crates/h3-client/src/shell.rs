@@ -37,9 +37,12 @@
 //!
 //! **The sound** (E27 M2 T5b1): `--effects <0..9>` is the effects setting (the window's default
 //! the settings file's, 5 without one, the game's; the replay's 0, the harness's silent runs).
-//! The window opens its sound device for the effects or the music (the settings file's: E27 M5
-//! T7, C3) above 0 (M2's review); after play its music's and clips' volumes are the settings
-//! play's system options left (`shell_sound`). With the effects
+//! The window opens its sound device whatever the settings (since E24 M8's second hand test,
+//! design-m8 §8.53: a volume raised from 0 in play is heard, there and after it); after play its
+//! music's and clips' volumes are the settings play's system options left (`shell_sound`). Without
+//! the window's focus its music fades out and its clips play silent
+//! (`HostSound::window_focus`), looked at on every turn of its loop: so whatever play left the
+//! sound as, the menus' music comes back with them. With the effects
 //! above 0, with a sound device (the window's) or none needed (the replay), the clips play with
 //! their sound: a Smacker clip's frames then follow it (`h3_view::shell::start::SmackSound`), and
 //! the window plays each clip's track from its start (`HostSound::play_clip`, at
@@ -2436,24 +2439,21 @@ fn in_window(
     menus.multiplayer = menus.multiplayer.with_name(&named);
     // The sound (E27 M2 T5b1): the clips and the presses' samples with the effects above 0 and
     // a device, else silent (the game opens no track without a driver, and its Smacker clips
-    // keep their clock); the menus' music (T6a) at the music setting with the device, opened for
-    // the effects or the music above 0 (M2's review of E27: the music needed the effects
-    // before). Both the settings file's (E27 M5 T7, C3: `--effects` over its effects), and after
-    // play the settings play left ([`shell_sound`]).
+    // keep their clock); the menus' music (T6a) at the music setting. Both the settings file's
+    // (E27 M5 T7, C3: `--effects` over its effects), and after play the settings play left
+    // ([`shell_sound`]); the device whatever they are (E24 M8, design-m8 §8.53).
     let (mut effects, mut music_volume, music_on) = shell_sound(&settings, options.effects);
-    let mut host = if effects > 0 || music_on {
-        match HostSound::open(drawer.bugs) {
-            Ok(host) => Some(host),
-            Err(e) => {
-                eprintln!("h3-client shell: no sound ({e})");
-                None
-            }
+    let mut host = match HostSound::open(drawer.bugs) {
+        Ok(host) => Some(host),
+        Err(e) => {
+            eprintln!("h3-client shell: no sound ({e})");
+            None
         }
-    } else {
-        None
     };
-    // The clips and the presses heard: the effects above 0 and the device.
+    // The start's clips heard: the effects above 0 and the device.
     let effects_heard = effects > 0 && host.is_some();
+    // The track heard, as last told.
+    let mut playing: Option<String> = None;
     // Each clip's track decoded beside the window (H3Intro's takes seconds), taken at its start.
     let mut samples = [0, 1, 2].map(|k| {
         let format = clips[k].as_ref()?.format();
@@ -2503,7 +2503,7 @@ fn in_window(
     let mut lose_sample = drawer
         .lose
         .clone()
-        .filter(|_| effects_heard)
+        .filter(|_| host.is_some())
         .and_then(|bytes| {
             thread::Builder::new()
                 .name("h3-client shell's lost clip sound".to_owned())
@@ -2530,7 +2530,7 @@ fn in_window(
     let mut won_shown: (Option<Picture<'_, '_>>, usize) = (None, 0);
     let mut won_heard = 0;
     let mut win_samples = drawer.win.clone().map(|bytes| {
-        bytes.filter(|_| effects_heard).and_then(|bytes| {
+        bytes.filter(|_| host.is_some()).and_then(|bytes| {
             thread::Builder::new()
                 .name("h3-client shell's won clip sound".to_owned())
                 .spawn(move || {
@@ -2636,7 +2636,7 @@ fn in_window(
     let mut loaded: Option<(crate::save::Loaded, Option<crate::save::Humans>)> = None;
     let mut seated: Option<[Option<String>; 8]> = None;
     loop {
-        let playing = shell.screen() == Screen::Start;
+        let starting = shell.screen() == Screen::Start;
         // Play's fade (T6) steps every 50 ms, the credits every 100 (E27 M4 T2), High Scores'
         // creatures once more than 200 ms passed (T1a; T6, the review's A3: under the idle 50 ms
         // wait their pace was 200 to 250 ms): the window's wait as the start's.
@@ -2657,8 +2657,11 @@ fn in_window(
         // down, `input_key_message` 0x4EC0E0, a repeat's too; *provisional*: the other screens
         // take none, design §16.4).
         win.set_key_repeats(matches!(front, Some(Front::Scenario(_))));
-        let events = win.wait(if playing || fading { 5 } else { 50 });
-        let mut inputs = if playing {
+        let events = win.wait(if starting || fading { 5 } else { 50 });
+        if let Some(host) = host.as_mut() {
+            host.window_focus(win.focused());
+        }
+        let mut inputs = if starting {
             Vec::new()
         } else {
             mem::take(&mut kept)
@@ -2683,12 +2686,12 @@ fn in_window(
                 Given::Event(Event::Redraw, _) => dirty = true,
                 // During the start's last fade an input waits for the main menu, which opens
                 // at its end (`Start::keeps_input`).
-                Given::Event(event, scan) if playing && start.keeps_input() => {
+                Given::Event(event, scan) if starting && start.keeps_input() => {
                     kept.push(Given::Event(event, scan));
                 }
                 // A key down or a press goes to the clip, which only some stop (F4 does not).
                 Given::Event(event @ (Event::Key(_) | Event::Click { down: true, .. }), _)
-                    if playing =>
+                    if starting =>
                 {
                     if skips_start(&event) {
                         start.skip(now(&win), &mut ops);
@@ -2739,7 +2742,7 @@ fn in_window(
                 eprintln!("h3-client shell: delete: {e}");
             }
             if did.sample
-                && effects_heard
+                && effects > 0
                 && let (Some(host), Some(pcm)) = (host.as_mut(), drawer.button.as_ref())
             {
                 let volume = h3_view::options::sound_volume(BUTTON_VOLUME, effects);
@@ -2791,6 +2794,12 @@ fn in_window(
                 let _ = host.add_track(WIN_MUSIC, decoded.and_then(Result::ok).flatten());
             }
             host.service(music_volume);
+            // Told as it changes (E24 M8, design-m8 §8.53: a hand test's log says what played).
+            if host.playing() != playing.as_deref() {
+                playing = host.playing().map(str::to_owned);
+                let track = playing.as_deref().unwrap_or("-");
+                eprintln!("h3-client shell: the music {track}, volume {music_volume} of 127");
+            }
             presses.retain(|&stream| {
                 let playing = host.clip_playing(stream);
                 if !playing {
@@ -3053,7 +3062,7 @@ fn in_window(
                 if let (Some(host), Some(pcm), true) = (
                     host.as_mut().filter(|h| !still(h)),
                     drawer.chat.get(&chat_entry(sound)),
-                    effects_heard,
+                    effects > 0,
                 ) {
                     let volume = h3_view::options::sound_volume(BUTTON_VOLUME, effects);
                     chat_stream = host.play_clip(&clip_sound(pcm), volume).ok();
@@ -3278,6 +3287,12 @@ fn in_window(
         };
         if let Some(mut handed) = handed {
             eprintln!("h3-client shell: {}", handed.told());
+            // The menus' music still decoding (a process begun in play, `--online`): missing until
+            // it is there, or the music's thread would wait for it through the whole of play
+            // (E24 M8, design-m8 §8.53).
+            if let (Some(host), Some(_)) = (host.as_mut(), &music) {
+                let _ = host.add_track(MAIN_MUSIC, None);
+            }
             // The kept save (`scenario_last_save`, E27 M5 T4b): the load mode's into play's Save,
             // what Save left back to the load mode.
             let mut kept = String::from(menus.load.kept());
@@ -3288,6 +3303,9 @@ fn in_window(
                 (&mut win, &mut host),
                 (&mut settings, settings_file.as_deref(), &mut kept),
             );
+            if let (Some(host), Some(_)) = (host.as_mut(), &music) {
+                host.forget_track(MAIN_MUSIC);
+            }
             menus.load.keep_save(&kept);
             // Play took the window's events: the mouse where play left it (E27 M5 T7, A4), so
             // the fade's drawn arrow and the next screen's hovers start there.
@@ -3300,8 +3318,13 @@ fn in_window(
             menus.lost = lost_screen(
                 drawer.lose.as_deref(),
                 drawer.bugs,
-                (effects_heard, Some(lost::SLEPT), host.is_some() && after.2),
+                (
+                    effects > 0 && host.is_some(),
+                    Some(lost::SLEPT),
+                    host.is_some() && after.2,
+                ),
             );
+            menus.won = won_screen(menus.won, &drawer.win, effects > 0 && host.is_some());
             match hosted {
                 Ok(end) => {
                     let hovers = front.as_ref().map(Front::hovers).unwrap_or_default();
@@ -3340,6 +3363,11 @@ fn in_window(
                     };
                     if let Some(Front::Play(p)) = front.as_mut() {
                         p.notice(notice.clone());
+                    }
+                    // The notice stands over the main menu: its music (play may have asked its
+                    // own before it failed).
+                    if let Some(host) = host.as_mut() {
+                        let _ = host.request(MAIN_MUSIC, false);
                     }
                 }
             }

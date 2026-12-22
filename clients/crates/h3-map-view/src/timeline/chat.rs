@@ -163,7 +163,7 @@ impl Loop {
             && !sound.is_empty()
             && let Some(player) = &mut self.sound
         {
-            player.effect(t, &sound);
+            player.always(t, &sound);
             self.chat_sample = Some(t.saturating_add(sample.unwrap_or(0)));
         }
     }
