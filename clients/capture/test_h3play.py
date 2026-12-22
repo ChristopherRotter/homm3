@@ -139,6 +139,11 @@ class Runs(unittest.TestCase):
         opts.duration = 0
         args, _ = h3play.play_args(Path("/bin/play"), opts)
         self.assertEqual(args[-2:], ["--duration", "0"])
+        # E24 M6 T9: --sound plays on the dummy driver, not muted.
+        self.assertIn("--mute", args)
+        opts.sound = True
+        args, _ = h3play.play_args(Path("/bin/play"), opts)
+        self.assertNotIn("--mute", args)
 
     def test_a_seat_s_window_is_connect_s_with_play_s_window_flags(self):
         # E24 M8 T5c3: `run --connect` runs a server's seat in a window: connect's own arguments

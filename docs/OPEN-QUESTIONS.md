@@ -1171,6 +1171,19 @@ other's heroes at a meeting (`cross-lane`, a rule the engine would need to know 
 for); (c) (b) behind an option. **Recommended (a)**: a hot seat's team-mates share one screen and
 can each give, and the engine knows no game kind. Blocks nothing.
 
+#### MCL-Q289 — A cast holds the map until its spell's sound ends (E24 M6 T9, a reading and recordings)
+
+After Fly, Water Walk, Disguise, Visions, Summon Boat, Scuttle Boat, Town Portal's and Dimension Door's
+landing the original runs `wait_for_sample` 0x59A4C0 on the spell's sound: the map stands still, only the
+mouse moves, and a click made meanwhile is taken at its end (Fly 1.25 s after the book's close, a landing
+about 2.3 s; design-m6 §6.58; recorded under Wine with the sound on). It is the call that waits after a hot
+seat's cover too, and there the user's Windows run did **not** wait where the Wine recordings do
+(MCL-Q89 (a)): the reading does not explain it. **Options:** (a) the wait, as the code and the recordings
+have it; (b) none, as play had it until now; (c) (a) for the casts whose sound outlasts their picture and
+none after a landing. **Built:** (a), the review list's entry 12. **Recommendation:** (a), checked once in
+the original on Windows with the sound on: cast Fly and click a tile at once; the path shows only when the
+sound is over, or (b) if it shows at once. Blocks nothing.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

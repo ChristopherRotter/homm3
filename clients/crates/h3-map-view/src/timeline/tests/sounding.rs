@@ -29,16 +29,16 @@ fn the_map_stands_until_the_spell_s_sound_ends() {
     // Fly at 300: the cost spent then, the objects still, the book's cursor following the mouse,
     // the palettes' clock on; at the sound's end (1551) the adventure cursor and the redraws due.
     let end = 300 + FLY_MS;
-    let during = fly(FLY_MS, &[(700, Action::Pointer([280, 280]))], end - 1);
+    let during = fly(FLY_MS, &[(700, Action::Pointer([720, 400]))], end - 1);
     let s = during.state(end - 1);
     assert_eq!((s.objects, s.cycles), (0, 7));
     assert_eq!(during.kingdom.heroes[0].mana, 10);
     assert_eq!(
         (s.cursor.kind, s.cursor.frame, s.cursor.at),
-        (DEFAULT_CURSOR, 1, [280, 280])
+        (DEFAULT_CURSOR, 1, [720, 400])
     );
     assert!(!during.idle() && !during.state(end - 1).book);
-    let after = fly(FLY_MS, &[(700, Action::Pointer([280, 280]))], end);
+    let after = fly(FLY_MS, &[(700, Action::Pointer([720, 400]))], end);
     let s = after.state(end);
     assert_eq!(s.objects, 2);
     assert_eq!(s.cursor.kind, CURSOR_TYPE);

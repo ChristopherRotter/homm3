@@ -2,7 +2,8 @@
 # (Red's Wizard with a book of six adventure and sixteen combat spells, 10 spell points): write its
 # map with `h3-map-view situation map/book/book-poor.toml --out <m>.h3m`, gzip it (`gzip -c`), then
 # `h3play.py run clients/map/games/book.window.txt --map <m>.gz --drawn-cursor` (the book's cursor
-# drawn into the frames read back). C opens the cast button's book over the map (the adventure
+# drawn into the frames read back). Since E24 M6 T9 (design-m6 §6.58) every turn plays its clip, 0.6 s
+# (the option Animate SpellBook on, as a first run's), which a click stops once here. C opens the cast button's book over the map (the adventure
 # bookmark, all schools, page 0); a place's hover (Fly's hint), the fire tab, all schools again;
 # Dimension Door's press over the 10 points: GENRLTXT 207's box, Enter its OK; C the combat
 # bookmark, Right its second page, A the adventure bookmark again; Summon Boat's press (8 points):
@@ -28,12 +29,14 @@ shot opened
 move 332 315
 wait 0.5
 shot hover
-# the fire tab, then all schools
+# the fire tab, its clip over the old page (E24 M6 T9), then the tab; all schools
 click 654 228
-wait 0.5
+wait 0.1
+shot turning
+wait 1
 shot fire
 click 654 352
-wait 0.5
+wait 1
 # Dimension Door over the spell points: GENRLTXT 207's box, its OK by Enter
 click 246 315
 wait 0.5
@@ -42,13 +45,17 @@ key Return
 wait 0.5
 # C the combat bookmark, Right its second page, A the adventure bookmark
 key c
-wait 0.5
+wait 1
 shot combat
 key Right
-wait 0.5
+wait 1
 shot page
+# A, its clip stopped by a click, which is the clip's (Dimension Door's place under it: no cast)
 key a
+wait 0.1
+click 246 315
 wait 0.5
+shot stopped
 # Summon Boat: the book closed on it, refused (no water), its box's OK by Enter
 click 246 123
 wait 1.5
@@ -60,7 +67,7 @@ key c
 wait 1.5
 shot again
 click 654 228
-wait 0.5
+wait 1
 key Escape
 wait 1
 # the hero list's slot: the hero screen; its Spell Book: the book on the fire tab
@@ -71,7 +78,7 @@ wait 1
 shot screen-book
 # the combat bookmark, Magic Arrow's text in an OK box, Enter
 click 327 429
-wait 0.5
+wait 1
 click 246 219
 wait 0.5
 shot text
