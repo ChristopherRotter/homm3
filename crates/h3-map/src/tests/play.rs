@@ -4990,16 +4990,13 @@ fn landing(
         ]
     );
     // (E09 T9b1) An undefended town's capture reveals around it too (TWN-CAP-001): its
-    // `TilesRevealed` follows; (E10 T4) when it took the last town of a player without a hero,
-    // the command's check defeats that player, its objects freed (GAM-END-001, -003:
-    // `ObjectFreed` each).
+    // `TilesRevealed` follows. (A defeat it brings is not read, above.)
     let captured = matches!(
         visit,
         [
             AdventureEventKind::TownCaptured { .. },
-            AdventureEventKind::TilesRevealed { .. },
-            freed @ ..
-        ] if freed.iter().all(|k| matches!(k, AdventureEventKind::ObjectFreed { .. }))
+            AdventureEventKind::TilesRevealed { .. }
+        ]
     );
     // (E08 T106b1) A Whirlpool's loss comes before its jump (ADV-TEL-006): the jump's event
     // follows ([`check_jumps`]; the jump's exit, [`jumped_to`]).
@@ -13205,7 +13202,8 @@ fn check_bonuses(
         // visits the town's buildings for its visitor as every build does (TWN-EVT-003,
         // TWN-STB-001: `town_build_effects` 0x5BEDE0's argument "visit"), so with a Stables
         // standing there the visitor holds the week mark of the part's first Stables, and no
-        // other hero gains one.
+        // other hero on the map gains one (the town's garrison hero, which gets it too, is not
+        // read here).
         let stables = (part.object_types().iter())
             .position(|ty| matches!(ty.kind, ObjectKind::Stables { .. }))
             .and_then(ObjectTypeId::from_index);
@@ -13232,6 +13230,19 @@ fn check_bonuses(
             after.day(),
             events
         );
+        // Its points come with the mark, once: the hero then has what a turn started with the mark
+        // gives (ADV-MOV-002, HER-ADV-003).
+        if new_day && !joined_timed.is_empty() {
+            let most = a.day_maximum_of(rules.core(), part, after.heroes(), hero.id);
+            let on = a.hero(hero.id).map(|h| (h.movement, h.max_movement));
+            prop_assert_eq!(
+                on,
+                most.map(|most| (most, most)),
+                "{:?}: {:?}",
+                hero.id,
+                events
+            );
+        }
     }
     // A bonus visitable's visit by a move or a revisit.
     if let Some((hero, named, kind)) = bonus_visited(rules, before, command, events)
