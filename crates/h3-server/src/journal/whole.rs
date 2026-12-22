@@ -14,7 +14,8 @@
 //!
 //! Format 2 (E24 M8 T2c1): the first line names a host's map by its content hash
 //! ([`GameStart::map`]), stored in `<data>/maps/` (`whole::host`); a journal of format 1 reads as
-//! an offer's game.
+//! an offer's game. Format 3 (E24 M8 T9): the first line names it by its file's SHA-256
+//! (`whole::host::Key`); a journal of format 2 still reads, its map under its old name.
 //!
 //! Provisional (the 2a review list): the directory, the lines, the replay's map named by its
 //! file's name (its hash is what counts).
@@ -31,12 +32,13 @@ use h3_protocol::wire::setup::BegunSetup;
 use serde::{Deserialize, Serialize};
 
 use super::{Writer, read_as};
-use crate::whole::host::parse_hash;
+use crate::whole::host::Key;
 
 /// The version of a whole game's journal's format: bumped when its lines change (1 since E16 M5
-/// T9a; 2 since E24 M8 T2c1: the first line may name a host's stored map, [`GameStart::map`]). A
-/// journal of format 1 still reads: its game is an offer's.
-pub const GAME_JOURNAL_FORMAT_VERSION: u32 = 2;
+/// T9a; 2 since E24 M8 T2c1: the first line may name a host's stored map, [`GameStart::map`]; 3
+/// since E24 M8 T9: by its file's SHA-256). A journal of format 1 still reads (its game is an
+/// offer's), and one of format 2 (its stored map named by its content hash alone).
+pub const GAME_JOURNAL_FORMAT_VERSION: u32 = 3;
 
 /// A whole game's journal's first line: the game as it started.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -49,8 +51,9 @@ pub(crate) struct GameStart {
     /// The map offer it was created from; a host's map's (E24 M8 T2c1): the `[[host_rules]]` it
     /// plays under.
     pub offer: String,
-    /// A host's map (E24 M8 T2c1, format 2; ADR-0018 point 12 as amended): its content hash as
-    /// `0x` and 16 hex digits, the stored file `<data>/maps/<hash>.h3m`; none: the offer's map.
+    /// A host's map (E24 M8 T2c1; ADR-0018 point 12 as amended): its stored file's name as
+    /// `whole::host::Key` writes it, `sha256:` and 64 hex digits (`<data>/maps/<digits>.h3m`;
+    /// format 3, E24 M8 T9) or, in format 2, its content hash as `0x` and 16; none: the offer's map.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub map: Option<String>,
     /// Where its creation came from (the lobby's limit per address).
@@ -64,7 +67,7 @@ pub(crate) struct GameStart {
     /// still).
     #[serde(default = "untimed")]
     pub clock: StartClock,
-    /// The game in setup it was (E24 M8 T9; format 2 still, additive), whose row the lobby lists:
+    /// The game in setup it was (E24 M8 T9; additive, no new format), whose row the lobby lists:
     /// none for a game created otherwise, and in a journal written before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub setup: Option<BegunSetup>,
@@ -281,19 +284,32 @@ pub(crate) struct GameRead {
 
 /// The host's stored map the journal at `path` names in its first line (E24 M8 T2c3a: what keeps a
 /// stored map, `whole::host::Store`), its other lines unread; none for an offer's game, a battle's
-/// journal (in `<data>/void/` beside the whole games') or a first line that does not read.
-pub(crate) fn named_map(path: &Path) -> Option<u64> {
+/// journal (in `<data>/void/` beside the whole games'), a first line that is no journal's or a
+/// file no longer there.
+///
+/// # Errors
+/// The journal does not read, or names a map by no name of this version's (E24 M8 T9): what it
+/// names is not known, so nothing goes.
+pub(crate) fn named_map(path: &Path) -> io::Result<Option<Key>> {
     /// The first line's one field read here; the others (its tokens among them) skipped.
     #[derive(Deserialize)]
     struct Named {
         #[serde(default)]
         map: Option<String>,
     }
-    let mut first = String::new();
-    let mut file = io::BufReader::new(fs::File::open(path).ok()?);
-    file.read_line(&mut first).ok()?;
-    let named: Named = serde_json::from_str(&first).ok()?;
-    named.map.as_deref().and_then(parse_hash)
+    let mut first = Vec::new();
+    let read = fs::File::open(path)
+        .and_then(|file| io::BufReader::new(file).read_until(b'\n', &mut first));
+    match read {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+        read => read?,
+    };
+    let named = serde_json::from_slice::<Named>(&first).ok();
+    let Some(map) = named.and_then(|named| named.map) else {
+        return Ok(None);
+    };
+    let key = Key::parse(&map).ok_or_else(|| io::Error::other("its map's name does not read"))?;
+    Ok(Some(key))
 }
 
 /// Reads the whole game's journal at `path`; why it cannot be read, otherwise.

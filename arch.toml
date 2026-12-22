@@ -373,7 +373,7 @@ dev_external = ["proptest", "postcard"]
 layer = "adapter"
 logic = false
 deps = ["h3-kernel", "h3-content", "h3-content-battle", "h3-contracts", "h3-battle", "h3-pack-battle", "h3-sim", "h3-files", "h3-protocol", "h3-game", "h3-adventure", "h3-heroes", "h3-towns", "h3-map", "h3-pack-adventure", "h3-pack-towns", "h3-battle-ai"]
-external = ["serde", "serde_json", "toml", "tokio", "tokio-tungstenite", "futures-util", "getrandom", "ed25519-dalek", "argon2", "rustls", "rustls-graviola", "rustls-native-certs"]
+external = ["serde", "serde_json", "toml", "tokio", "tokio-tungstenite", "futures-util", "getrandom", "ed25519-dalek", "argon2", "sha2", "rustls", "rustls-graviola", "rustls-native-certs"]
 dev_deps = []
 dev_external = ["tokio-rustls"]
 
