@@ -190,6 +190,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   frames differ, crop both screens (`frames/t<ms>.npz` against ours' PNG) before guessing.
   A live part kept at a switch's own millisecond mixes the old town's screen with the new town's
   record: `town-frames` keeps them at a step whose screen shows the new town.
+- **The town shown is not always the town list's place** (E24 M7 T6e4, design-m7 §7.78): a Castle
+  Gate's jump leaves the list's place (0x6AAA50) on the town left. Ask the model for the town
+  (`Screen::shown_place`), the list alone for its frame (`Screen::list`); a kept live part names its
+  town by `town` (the game's index), not `place`.
+- **A move of the mouse within one item of the town screen hovers nothing** (E24 M7 T6e4, design-m7
+  §7.80): `town_screen_proc` compares the item (or the building) with the last move's (+0x194), so
+  after a text was cleared (a switch's end) a click on the same building names it no more. Give a
+  mouse's move to `Screen::mouse_over`; `Screen::hover` is the direct call the original makes after
+  a bar's click. A load runs no hover: it sends the last text again.
 - **A kept item's state has two disabled bits** (E24 M7 T5c1, design-m7 §7.33): bit 8 (0x1000's:
   the hall's Build, the army dialog's buttons) and a button's own 0x20 (the recruit dialog's Recruit
   at the amount 0, state 38); `hall::differences` reads either as disabled. A state a still keeps

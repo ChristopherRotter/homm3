@@ -1693,3 +1693,25 @@ agent, the lead's PR and closing docs). Read, recorded, drawn and in play (desig
 - **Commits:** e16d444 (recorded), 890b4be (drawn and in play, MCL-STUB-208), 5e3668e (the play
   game, stubs, ledgers, MCL-Q313), 140d187 (docs), f93a518 and 15e8183 (`master` merged),
   63d0052 and 57e92c0 (coverage), f7c0899 (this entry) and its numbers after the second merge.
+
+### M7 T6e4 — the Inferno's Castle Gate over the town screen (2026-12-22)
+
+On `map-client/e24-m7-t6e4` (the user's choice to include it; worker "gate" of a parallel run, the
+runner's integrator merges and runs the whole gates). Read, recorded, drawn and in play (design
+§7.78 to §7.81).
+
+- **Read:** `town_castle_gate` 0x5D8480, `town_castle_gate_click`, `hero_relocate` for its flags,
+  `town_screen_refresh` 0x5D5410 (inferred before), the mouse's move's case 0x5D4882. The list's
+  place not written by the jump (**MCL-Q320**); a change of town with Split's mode on ends the
+  original (**MCL-Q321**: run under Wine, the page fault at 0x5D54BC).
+- **Recorded:** `inferno-gates`, `inferno-gates-many`; `gate-jump`, `gate-list`, `gate-none`, each
+  twice the same (`gate-jump` in four runs: one read the late step at 2 100 between its deadline and
+  its draw, the counters a line later at 2 101, the other three the same).
+- **Built:** the model's `sequence::gate` (`Ask::Gate`, `Window::Gate`, `gate_closed`,
+  `switch_begun`, the visit at a switch's end), `Screen::shown_place`, `Screen::mouse_over` (a move
+  within the last move's item hovers nothing), the load without a hover, Split's mode ended there;
+  `h3_map_view::town::gate`; `h3_ui::town_gate::Open::wait`; `TownAfter::moved` and `revealed`,
+  `Loop::sent`; `town_play::gate` (`Over::Gate`, `Hosted::gate_open`, `jump`, `Jumped`), the
+  replay's `town_frames::gate`; the keys `map.town.gate.*`; the harness's kind `gate`.
+- **Checked:** @@CHECKED@@
+- **Gates:** @@GATES@@
