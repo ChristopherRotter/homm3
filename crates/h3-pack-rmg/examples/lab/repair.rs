@@ -34,9 +34,9 @@ impl Default for Tuning {
             gap: 10,
             ground: 60,
             shift: 8,
-            noise: 48,
+            noise: 80,
             lattice: 5,
-            tension: 4,
+            tension: 2,
             rounds: 4,
         }
     }

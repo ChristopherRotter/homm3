@@ -4,7 +4,7 @@
 //! moves the drawn borders' cells ([`crate::repair`]), `meet` first joins the connected zones that
 //! nearly meet, `gate` gives those on two levels common ground; `coast` sizes the islands' land.
 
-use h3_rmg::{LabCell, LabPartition, LabSite, StepState, Water};
+use h3_rmg::{LabCell, LabPartition, LabSite, Water};
 
 use crate::model::Point;
 use crate::power;
@@ -494,89 +494,4 @@ impl Borders {
             cell.land = owner != 0xFF;
         }
     }
-}
-
-/// How rough a map's zone borders are: their length in cell sides over the length read on each
-/// fourth and each eighth cell, the share of corners on them (0 a straight line, 1 a staircase),
-/// the zones' cells in % that no 3 × 3 of their zone holds (strands and spikes), and those of them
-/// in runs of eight and more (strands).
-pub fn roughness(state: &StepState<'_>) -> [f64; 5] {
-    let (w, h, levels) = state.cells.size();
-    let zone = |x: i32, y: i32, z: i32| state.cells.get(x, y, z).map(|c| c.zone_byte());
-    let length = |step: i32| {
-        let mut sum = 0;
-        for z in 0..levels {
-            for y in (step / 2..h).step_by(step as usize) {
-                for x in (step / 2..w).step_by(step as usize) {
-                    for near in [zone(x + step, y, z), zone(x, y + step, z)] {
-                        sum += i32::from(near.is_some_and(|n| Some(n) != zone(x, y, z)));
-                    }
-                }
-            }
-        }
-        f64::from(sum * step)
-    };
-    let (mut turns, mut sides) = (0, 0);
-    for z in 0..levels {
-        for y in 0..h - 1 {
-            for x in 0..w - 1 {
-                let [a, b, c, d] =
-                    [(0, 0), (1, 0), (1, 1), (0, 1)].map(|(u, v)| zone(x + u, y + v, z));
-                let cut = [a != b, b != c, c != d, d != a];
-                if cut.iter().filter(|&&c| c).count() == 2 {
-                    sides += 1;
-                    turns += i32::from(cut[0] != cut[2]);
-                }
-            }
-        }
-    }
-    let mut thin: Vec<[i32; 3]> = Vec::new();
-    let mut all = 0;
-    for z in 0..levels {
-        for y in 0..h {
-            for x in 0..w {
-                let own = zone(x, y, z);
-                if own == Some(0xFF) {
-                    continue;
-                }
-                all += 1;
-                // Off the map counts as the zone's.
-                let full = |cx: i32, cy: i32| {
-                    (cy - 1..=cy + 1).all(|v| {
-                        (cx - 1..=cx + 1).all(|u| zone(u, v, z).is_none_or(|o| Some(o) == own))
-                    })
-                };
-                let held = (y - 1..=y + 1).any(|v| (x - 1..=x + 1).any(|u| full(u, v)));
-                if !held {
-                    thin.push([z, y, x]);
-                }
-            }
-        }
-    }
-    let (spikes, mut strands) = (thin.len() as f64, 0);
-    let mut left: std::collections::BTreeSet<[i32; 3]> = thin.into_iter().collect();
-    while let Some(first) = left.pop_first() {
-        let (own, mut run) = (zone(first[2], first[1], first[0]), vec![first]);
-        let mut k = 0;
-        while k < run.len() {
-            let [z, y, x] = run[k];
-            k += 1;
-            for v in y - 1..=y + 1 {
-                for u in x - 1..=x + 1 {
-                    if zone(u, v, z) == own && left.remove(&[z, v, u]) {
-                        run.push([z, v, u]);
-                    }
-                }
-            }
-        }
-        strands += if run.len() >= 8 { run.len() } else { 0 };
-    }
-    let one = length(1).max(1.0);
-    [
-        one / length(4).max(1.0),
-        one / length(8).max(1.0),
-        f64::from(turns) / f64::from(sides.max(1)),
-        100.0 * spikes / f64::from(all.max(1)),
-        100.0 * strands as f64 / f64::from(all.max(1)),
-    ]
 }

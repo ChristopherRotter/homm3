@@ -38,16 +38,23 @@ mod aimed;
 mod borders;
 #[path = "../cases/mod.rs"]
 mod cases;
+#[path = "../look/borders.rs"]
+mod course;
 mod input;
 mod model;
+mod outline;
 mod power;
 mod refine;
 mod repair;
+#[allow(dead_code)] // The look's; only the outlines are of use here.
+#[path = "../look/shape.rs"]
+mod shape;
 mod svg;
 
 use borders::{Borders, Contact, Style};
 use cases::{Case, SIZES, WATERS, cases, mix, shared_out};
 use model::{Cutter, Expected, Layout, Problem, Tuning, expected, meetings};
+use outline::Look;
 
 /// Water's terrain, as the cells hold it.
 const WATER_LAND: u32 = 8;
@@ -122,7 +129,7 @@ struct Lab<'a> {
     borders: Borders,
     aim: aimed::Tuning,
     strays: usize,
-    rough: [f64; 5],
+    look: Vec<Look>,
     /// The try, and the case's layouts so far, by variant and try: the borders do not change them.
     of_try: u64,
     laid: &'a Laid,
@@ -178,7 +185,7 @@ impl Trace for Lab<'_> {
 
     fn step_end(&mut self, step: u8, state: StepState<'_>) {
         if step == 6 {
-            self.rough = borders::roughness(&state);
+            self.look = outline::outlines(&state);
             self.strays = strays(&state);
             self.layout = LayoutMeasure::new(&state);
             let (w, h, _) = state.cells.size();
@@ -234,7 +241,7 @@ struct Outcome {
     sea: f64,
     picture: Option<String>,
     whole: Option<Whole>,
-    rough: [f64; 5],
+    look: Vec<Look>,
     contacts: Vec<Contact>,
     /// Step 2's connections of the water zones that monoliths made.
     strays: usize,
@@ -295,7 +302,7 @@ fn run(
         borders: Borders::new(style, plan.borders, mix(k << 40 | u64::from(case.seed))),
         aim: plan.aim,
         strays: 0,
-        rough: [0.0; 5],
+        look: Vec::new(),
         of_try: k,
         laid,
     };
@@ -316,7 +323,7 @@ fn run(
                 sea: lab.sea,
                 picture: lab.picture,
                 whole: None,
-                rough: lab.rough,
+                look: lab.look,
                 contacts: lab.borders.contacts,
                 work: [lab.borders.looked, lab.borders.moved, lab.borders.pairs],
                 strays: lab.strays,
@@ -365,9 +372,9 @@ struct Tally {
     ways: [[u32; 3]; 4],
     /// Per map level 0's share of water.
     sea: Vec<f64>,
-    /// The borders' roughness and work, summed, and by the common border or ground (in eighths of
+    /// Per map its borders' look, then their work, summed, and by the common border or ground (in eighths of
     /// what is asked for) the connections and those by monoliths, on one level and on two.
-    rough: [f64; 5],
+    looks: Vec<Vec<Look>>,
     work: [f64; 3],
     strays: f64,
     contacts: [[[u32; 2]; BUCKETS]; 2],
@@ -398,7 +405,7 @@ impl Tally {
                 .push(100.0 * (1.0 - o.sea.min(aim) / o.sea.max(aim)));
         }
         self.maps += 1;
-        (0..5).for_each(|k| self.rough[k] += o.rough[k]);
+        self.looks.push(o.look.clone());
         self.strays += o.strays as f64;
         (0..3).for_each(|k| self.work[k] += o.work[k] as f64);
         for (c, &(across, common)) in o.layout.connections.iter().zip(&o.contacts) {
@@ -567,6 +574,49 @@ fn name(part: &RmgRuleset, case: &Case) -> String {
     format!("{template}, {size}{}, {water}", case.levels + 1)
 }
 
+/// The borders' look, the surface's by water and the underground's: the means over the maps, in
+/// brackets how many of the original's own standard deviations off the original's.
+fn looks(
+    variants: &[(String, (Variant, Style))],
+    settings: &BTreeMap<(usize, usize, usize), Tally>,
+) {
+    println!("\n| level | look | {} |", outline::NAMES.join(" | "));
+    println!("|---|---|{}", "---:|".repeat(outline::NAMES.len()));
+    let of = |group: usize, v: usize, name: &str| {
+        let all: Vec<f64> = (settings.iter())
+            .filter(|((w, _, u), _)| (group == WATERS.len() || *w == group) && *u == v)
+            .flat_map(|(_, t)| &t.looks)
+            .filter_map(|levels| levels.get(usize::from(group == WATERS.len())))
+            .filter_map(|l| l.get(name).copied())
+            .collect();
+        let n = all.len() as f64;
+        let mean = all.iter().sum::<f64>() / n;
+        let spread = all.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / n;
+        (!all.is_empty()).then_some((mean, spread.sqrt()))
+    };
+    let original = variants.iter().position(|v| v.0 == "original");
+    let groups = WATERS.iter().map(|w| w.1).chain(["underground"]);
+    for (group, level) in groups.enumerate() {
+        for (v, named) in variants.iter().enumerate() {
+            let row = outline::NAMES.map(|name| {
+                let Some((mean, _)) = of(group, v, name) else {
+                    return "–".to_owned();
+                };
+                match original
+                    .filter(|&o| o != v)
+                    .and_then(|o| of(group, o, name))
+                {
+                    Some((by, sd)) if sd > 0.0 => {
+                        format!("{mean:.2} ({:+.1})", (mean - by) / sd)
+                    }
+                    _ => format!("{mean:.2}"),
+                }
+            });
+            println!("| {level} | {} | {} |", named.0, row.join(" | "));
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let Some(args) = args() else {
         eprintln!("usage: see the example's head");
@@ -633,7 +683,9 @@ fn main() -> ExitCode {
                     tallies
                         .into_iter()
                         .for_each(|t| t.add(o, WATERS[case.water].0));
-                    strands.entry(v).or_default().push((o.rough[4], *k));
+                    let on = |l: &Look| l.get(outline::STRANDS).copied();
+                    let most = o.look.iter().filter_map(on).fold(0.0, f64::max);
+                    strands.entry(v).or_default().push((most, *k));
                 }
                 Err(e) => {
                     tallies.into_iter().for_each(|t| t.refused += 1);
@@ -683,21 +735,16 @@ fn main() -> ExitCode {
             );
         }
     }
-    println!(
-        "\n| borders | rough 4 | rough 8 | corners | thin % | strands % | cells looked at | moved | site pairs | \
-         strays | sea off % |"
-    );
-    println!("|---|{}", "---:|".repeat(10));
+    println!("\n| borders | cells looked at | moved | site pairs | strays | sea off % |");
+    println!("|---|{}", "---:|".repeat(5));
     for (v, t) in &all {
         let maps = f64::from(t.maps.max(1));
-        let [a, b, c, d, e] = t.rough.map(|r| r / maps);
         let sea = t.sea_off.iter().sum::<f64>() / t.sea_off.len().max(1) as f64;
         let work: Vec<String> = t.work.iter().map(|w| format!("{:.0}", w / maps)).collect();
         let (v, work, strays) = (variant(v), work.join(" | "), t.strays / maps);
-        println!(
-            "| {v} | {a:.3} | {b:.3} | {c:.3} | {d:.2} | {e:.2} | {work} | {strays:.2} | {sea:.1} |"
-        );
+        println!("| {v} | {work} | {strays:.2} | {sea:.1} |");
     }
+    looks(&args.variants, &settings);
     println!("\nThe cases with the most strands (their zones' cells in %):");
     for (v, all) in &mut strands {
         all.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
