@@ -53,6 +53,9 @@
 //! - **The seats' kinds** (survey §5.2 row 46, E31 T6e4b1): the viewer's own and a human's as they
 //!   are, every other computer's its seat's start, 0 (GAM-SET-005's draw is never shown; it gives
 //!   a computer's heroes their movement bonus).
+//! - **The patrols** (GAM-HER-007, E12 T40): the viewer's own heroes', on the map or in a town's
+//!   garrison ([`crate::OwnHeroView::patrol`]); no other hero has one in a world, a tavern's hero
+//!   that kept its old one among them.
 //! - **An open question's facts** (row 27, E31 T6e4b1; the caller's [`WorldShown::offer`]): kept at
 //!   the object it names (`world/contents.rs`).
 //!
@@ -357,6 +360,11 @@ impl AdventureState {
                 0
             }
         });
+        // The patrols (E12 T40, GAM-HER-007): the viewer's own heroes' alone, as it is told them.
+        world.patrols = (map.patrols.iter())
+            .filter(|(hero, _)| own.contains(hero))
+            .copied()
+            .collect();
         // The Grail's place (survey §5.2 rows 4 and 19, E31 T6e4b2): the caller's, from the
         // viewer's puzzle ([`WorldShown::grail`]). The numbered Obelisks the world does not keep
         // still count: the puzzle's n is public (TWN-VEW-007).

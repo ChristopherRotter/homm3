@@ -1,0 +1,16 @@
+# A Hill Fort with nothing to upgrade (E24 M6 T6e; docs/epics/E24-design-m6.md §6.41): the Ranger's
+# Archangel, Marksmen x 20 and Rogues x 5; the map as fort-mixed's.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [11, 10], class = 2, map_army = [[13, 1], [3, 20], [143, 5]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVXhilg0.def", at = [11, 9] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [24, 24] }
+reselect = [11, 10]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

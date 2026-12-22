@@ -244,8 +244,8 @@ pub(super) enum Bar {
     Garrison(TownId),
     /// The open army dialog's group (`ArmyRef::Group`).
     Group,
-    /// A map garrison's army by its object index (`ArmyRef::MapGarrison`).
-    MapGarrison(u32),
+    /// The army of the open exchange's map garrison (`ArmyRef::MapGarrison`).
+    MapGarrison,
 }
 
 /// A slot of a [`Bar`].
@@ -259,25 +259,20 @@ impl At {
             Bar::Hero(hero) => ArmyRef::Hero(hero),
             Bar::Garrison(town) => ArmyRef::Garrison(town),
             Bar::Group => ArmyRef::Group,
-            Bar::MapGarrison(index) => ArmyRef::MapGarrison(index),
+            Bar::MapGarrison => ArmyRef::MapGarrison,
         };
         ArmySlot { army, slot: self.1 }
     }
 
     /// The slot as the encoding writes it: the bar's tag (u8: 0 a hero, 1 a garrison, 2 the
-    /// group, 3 a map garrison) and a hero's or a garrison's id (u16), a map garrison's index
-    /// (u32), then the slot (u8).
+    /// group, 3 the open exchange's map garrison) and a hero's or a garrison's id (u16), then the
+    /// slot (u8).
     fn encode(self, out: &mut Vec<u8>) {
         let (tag, id) = match self.0 {
             Bar::Hero(hero) => (0, Some(hero.raw())),
             Bar::Garrison(town) => (1, Some(town.raw())),
             Bar::Group => (2, None),
-            Bar::MapGarrison(index) => {
-                out.push(3);
-                out.extend_from_slice(&index.to_le_bytes());
-                out.push(self.1);
-                return;
-            }
+            Bar::MapGarrison => (3, None),
         };
         out.push(tag);
         id.iter()
@@ -293,7 +288,7 @@ impl At {
             0 => Bar::Hero(HeroId::new(id()?)),
             1 => Bar::Garrison(TownId::new(id()?)),
             2 => Bar::Group,
-            3 => Bar::MapGarrison(u32::from_le_bytes(reader.take()?)),
+            3 => Bar::MapGarrison,
             _ => return None,
         };
         let [slot] = reader.take()?;
@@ -456,7 +451,7 @@ impl Step {
                 .map_or(Vec::new(), |(hero, _)| {
                     legal_management(state, rules, actor, hero)
                 }),
-            Bar::MapGarrison(_) => state.exchange(ctx.player).map_or(Vec::new(), |exchange| {
+            Bar::MapGarrison => state.exchange(ctx.player).map_or(Vec::new(), |exchange| {
                 legal_management(state, rules, actor, exchange.hero)
             }),
         };

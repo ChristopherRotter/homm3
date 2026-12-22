@@ -91,6 +91,7 @@ fn three(humans: [bool; 3], teams: [u8; 3]) -> GameSetup {
         army: HeroArmy::Starting,
         formation: Formation::Loose,
         details: HeroDetailsSetup::default(),
+        patrol: None,
     });
     for (player, (human, team)) in setup.players.iter_mut().zip(humans.into_iter().zip(teams)) {
         player.human = human;

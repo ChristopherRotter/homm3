@@ -5,7 +5,7 @@ commands = [
 checkpoints = []
 
 [replay]
-format = 41
+format = 44
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
@@ -38,7 +38,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e10-goal-resources-36.h3m"
 hash = "0x42bb8fdc0b88741e"
-import_version = 41
+import_version = 42
 
 [result]
 day = 2

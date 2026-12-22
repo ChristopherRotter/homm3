@@ -327,7 +327,7 @@ checkpoints = [
 ]
 
 [replay]
-format = 41
+format = 44
 engine = "0.1.0"
 seed = "2611"
 difficulty = 1
@@ -361,7 +361,7 @@ checkpoint_every = 25
 [map]
 path = "fixtures/maps/e08-sea-36.h3m"
 hash = "0x22096c6bf8ae59ca"
-import_version = 41
+import_version = 42
 
 [result]
 day = 29

@@ -16,7 +16,7 @@ checkpoints = [
 ]
 
 [replay]
-format = 41
+format = 44
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
@@ -49,7 +49,7 @@ checkpoint_every = 1
 [map]
 path = "fixtures/maps/e09-heroes-36.h3m"
 hash = "0xd8f1b4fe2f95d1e4"
-import_version = 41
+import_version = 42
 
 [result]
 day = 2

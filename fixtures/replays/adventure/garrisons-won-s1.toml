@@ -3,7 +3,7 @@ commands = [
     "0 battle attack 1 65",
     "system battle attack 0 82",
     "0 answer level-up first",
-    "0 army split 1:0 m2:0 3",
+    "0 army split 1:0 m:0 3",
     "0 answer close",
     "0 end-turn",
     "1 move 4 5,17,0",
@@ -23,7 +23,7 @@ checkpoints = [
 ]
 
 [replay]
-format = 41
+format = 44
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
@@ -56,7 +56,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e08-garrisons-36.h3m"
 hash = "0xa3cbaec168902eb6"
-import_version = 41
+import_version = 42
 
 [result]
 day = 2

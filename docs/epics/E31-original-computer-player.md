@@ -170,7 +170,7 @@ a pilot) a draw, half a point each.
   the spoils' direction is AI-Q97. `E31-log.md` T7d6 (its fix after the merge there too).
 - **T7d7** (2026-12-22): AI-STUB-27 lifted: the env's town map test in scripts, one a feature, and
   one random game, resting on no rare seed (tests only). `E31-log.md` T7d7.
-- **T7d8** (2026-12-22, `cross-lane`): the batch merged: `POLICY_VERSION` 35, `Memory` v22, the
+- **T7d8** (2026-12-22, `cross-lane`): the batch merged: `POLICY_VERSION` 38, `Memory` v23, the
   adventure ruleset part v38, the replays' and bot reports' hashes. `E31-log.md` T7d8.
 - **T7f1** (2026-12-22): the closure's audit found AI-QUIRK-3 without its regression test: written.
   The rest of T7f waits for the closure. `E31-log.md` T7f1.

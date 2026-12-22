@@ -2,7 +2,7 @@ commands = ["0 move 0 8,9,0"]
 checkpoints = []
 
 [replay]
-format = 41
+format = 44
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
@@ -35,7 +35,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e10-goal-dwellings-36.h3m"
 hash = "0x50048c6e43246efb"
-import_version = 41
+import_version = 42
 
 [result]
 day = 1

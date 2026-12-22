@@ -36,9 +36,16 @@ use crate::computer::objects::tests::{self as fixture, Case, army, kind, object,
 use crate::tests::{adventure_pack, battle_part_with, core_pack, key, setup};
 use crate::{GameCommand, GameSetup, HeroArmy};
 
+mod patrol;
+
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
 const HERO: HeroId = HeroId::new(0);
+
+/// Red's hero 0 as it stands on the map.
+fn hero_of(state: &GameState) -> &HeroOnMap {
+    state.adventure().hero(HERO).unwrap()
+}
 const BLUE_HERO: HeroId = HeroId::new(1);
 const IMP: CreatureTypeId = CreatureTypeId::from_raw(0);
 const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
@@ -1234,7 +1241,12 @@ fn a_hero_uncovers_the_open_ground_it_sees_at_the_fog_s_edge() {
                 s.map.tiles[at].terrain = TerrainId::from_raw(terrain);
             }
         });
-        frontier(&state, &rules, (RED, fog, &Left::default()), edge)
+        frontier(
+            &state,
+            &rules,
+            (hero_of(&state), fog, &Left::default()),
+            edge,
+        )
     };
     let fair = |objects, terrain: &[(Pos, u16)]| of(objects, terrain, SearchFog::Human);
     // Clockwise from up: the right one first.
@@ -1265,7 +1277,7 @@ fn a_hero_uncovers_the_open_ground_it_sees_at_the_fog_s_edge() {
     let beyond = frontier(
         &state,
         &rules,
-        (RED, SearchFog::Human, &Left::default()),
+        (hero_of(&state), SearchFog::Human, &Left::default()),
         hidden(1, 0),
     );
     assert_eq!(beyond, None);
@@ -1289,7 +1301,7 @@ fn a_teleporter_whose_exit_the_player_never_saw_is_where_it_looks() {
             s.map.tiles = [&s.map.tiles[..], &s.map.tiles].concat();
         });
         let of = |state: &GameState, left: &Left, pos| {
-            frontier(state, &rules, (RED, SearchFog::Human, left), pos)
+            frontier(state, &rules, (hero_of(state), SearchFog::Human, left), pos)
         };
         // Red's world keeps the near one alone; the game's own channels show both.
         let world = state.world(&rules, RED, 3);
@@ -1304,7 +1316,7 @@ fn a_teleporter_whose_exit_the_player_never_saw_is_where_it_looks() {
     // A one-way monolith's exit leads nowhere.
     let exit = vec![object(&rules, "t:exit", near)];
     let state = fixture::game(&rules, exit, |s| s.heroes[1].pos = p(11, 11));
-    let fog = (RED, SearchFog::Human, &Left::default());
+    let fog = (hero_of(&state), SearchFog::Human, &Left::default());
     assert_eq!(frontier(&state, &rules, fog, near), None);
 }
 

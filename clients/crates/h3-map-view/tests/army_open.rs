@@ -588,11 +588,11 @@ fn a_press_or_key_on_nothing_that_clicks_does_nothing() {
 }
 
 /// A garrison's exchange (E24 M6 T4a, design §6.15): hero 7's Pikemen, Archers and Griffins
-/// below, garrison 4's six Unicorns and one Dwarf above, its bar's owner `owner`.
+/// below, the garrison's six Unicorns and one Dwarf above, its bar's owner `owner`.
 fn exchange(owner: Option<u8>) -> Army {
     Army {
         title: "garrison".into(),
-        garrison: Some(Garrison { index: 4, owner }),
+        garrison: Some(Garrison { owner }),
         upper: vec![stack(24, 6), None, stack(16, 1), None, None, None, None],
         ..guards()
     }
@@ -605,10 +605,10 @@ fn exchanged(owner: Option<u8>) -> Open {
     Open::new(window, army, Hints::town(&texts), Memory::new(Bugs::Fixed))
 }
 
-/// Slot `slot` of garrison 4 (`upper`) or of hero 7's army as the engine's commands name it.
+/// Slot `slot` of the garrison (`upper`) or of hero 7's army as the engine's commands name it.
 fn exchange_slot(upper_bar: bool, slot: u8) -> ArmySlot {
     let army = if upper_bar {
-        ArmyRef::MapGarrison { garrison: 4 }
+        ArmyRef::MapGarrison {}
     } else {
         ArmyRef::Hero { hero: 7 }
     };
@@ -690,7 +690,7 @@ fn an_own_garrison_s_exchange_has_the_army_dialog_s_moves_with_the_town_s_select
         press_at(&mut open, upper(2)),
         Answer::Open(Opening::Creature {
             at: At {
-                whose: Whose::MapGarrison(4),
+                whose: Whose::MapGarrison,
                 slot: 2
             },
             dismiss: true,

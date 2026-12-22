@@ -55,6 +55,7 @@ mod revisits;
 mod rewards;
 mod score;
 mod shipyards;
+mod specialty;
 mod start;
 mod state;
 mod system;
@@ -135,6 +136,7 @@ pub(crate) fn bystander(owner: PlayerId, pos: Pos) -> GameHeroSetup {
         }]),
         formation: Formation::Loose,
         details: HeroDetailsSetup::default(),
+        patrol: None,
     }
 }
 
@@ -1156,6 +1158,7 @@ pub(crate) fn setup() -> GameSetup {
                 }]),
                 formation: Formation::Loose,
                 details: HeroDetailsSetup::default(),
+                patrol: None,
             },
             GameHeroSetup {
                 hero_type: Some(ORRIN),
@@ -1164,6 +1167,7 @@ pub(crate) fn setup() -> GameSetup {
                 army: HeroArmy::Starting,
                 formation: Formation::Loose,
                 details: HeroDetailsSetup::default(),
+                patrol: None,
             },
         ],
         level_limit: 0,

@@ -70,7 +70,7 @@ fn moved(
             walks_as_it_moved(&before, (core, part, store), whom, path, after);
         }
         Err(error) => {
-            assert_eq!(priced, Err(*error));
+            assert_eq!(priced.err(), Some(*error));
             assert!(events.is_empty());
             assert_eq!(*state, before);
         }
@@ -140,7 +140,8 @@ fn a_computer_s_hero_moves_into_the_fog_and_a_human_s_does_not() {
             let priced = state.move_points(reads, (RED, HERO), &path, from);
             let result = moved(&mut state, &rules, &store, &path);
             if computer {
-                assert_eq!(priced.unwrap().last(), Some(&left), "{case:?}");
+                let priced = priced.unwrap();
+                assert_eq!(priced.left(priced.len() - 1), Some(left), "{case:?}");
                 assert_eq!(result, Ok(AdventureOutcome::default()), "{case:?}");
                 let hero = state.hero(HERO).unwrap();
                 assert_eq!((hero.pos, hero.movement), (p(to, 0), left), "{case:?}");

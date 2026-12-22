@@ -36,6 +36,7 @@ use crate::town::tests::{rules_with_adventure, town_pack, towns_core_pack, towns
 use crate::{Actor, Answer, GameCommandError, GameEvent, GameSetup, HeroArmy, Manage, apply};
 
 mod fair;
+mod patrol;
 
 /// The flag of the original computer's slips (AI-QUIRK-1, ADR-0030 point 10).
 const SLIPS: &str = "quirk.computer.original_ai_slips";
@@ -921,7 +922,7 @@ fn planned(turn: Turn, plans: &[(HeroId, Plan)]) -> Memory {
 fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let empty = Memory::new();
     assert_eq!(empty, Memory::default());
-    assert_eq!(empty.encode(), [22, 0, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(empty.encode(), [23, 0, 0, 0, 0, 0, 0, 0, 0]);
     let turn = Turn {
         day: 0x0102_0304,
         pass: Pass::Second,
@@ -963,7 +964,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let full = planned(turn.clone(), &sample_plans());
     let bytes = full.encode();
     let frame: [u8; 26] = [
-        22, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
+        23, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
     ];
     // ... the artifacts' mean, the Grail target (its tag, column, row and level) and the Obelisk
     // count it was computed at (CPU-STA-009), the heroes' values ..., their fight factors' draws
@@ -1074,7 +1075,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut other = bytes;
     other[0] = 1;
     assert_eq!(Memory::decode(&other), Err(MemoryError::Version(1)));
-    assert_eq!(MEMORY_ENCODING_VERSION, 22);
+    assert_eq!(MEMORY_ENCODING_VERSION, 23);
     // A fold of the start: its searches and its place.
     let folding = holding(Turn {
         pass: Pass::Start,

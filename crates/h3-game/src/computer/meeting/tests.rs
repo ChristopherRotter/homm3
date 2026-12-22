@@ -479,8 +479,19 @@ fn the_exchanges_alliance_flag_is_the_takers_owners() {
 fn another_players_garrison_is_left_at_once() {
     let rules = rules();
     let mut record = Record::default();
-    // A garrison not red's: the close.
-    let blues = garrisoned(&rules, PlayerId::new(1), true);
+    // An ally's garrison, its exchange open (blue here on red's team): the close.
+    let mut blues = object(&rules, "t:garrison", AT);
+    blues.owner = Some(BLUE);
+    blues.holds = Holds::Garrison {
+        army: army(&[(GOG, 5)]),
+        removable: true,
+    };
+    let mut blues = game(&rules, vec![blues], |s| {
+        s.players[1].team = s.players[0].team;
+    })
+    .endless_if_one_team();
+    play(&mut blues, &rules, walk(&[AT]));
+    assert!(blues.exchange(RED).is_some());
     let ctx = Ctx {
         state: &blues,
         rules: &rules,
@@ -488,11 +499,17 @@ fn another_players_garrison_is_left_at_once() {
         record: &mut record,
         kept: &[],
     };
-    let index = u32::try_from(blues.adventure().tile_index(AT).unwrap()).unwrap();
-    assert_eq!(
-        Meeting::new(HERO, Met::Garrison(index)).start(&ctx),
-        Stage::Close
-    );
+    assert_eq!(Meeting::new(HERO, Met::Garrison).start(&ctx), Stage::Close);
+    // No exchange open: the close.
+    let state = game(&rules, vec![], |_| {});
+    let ctx = Ctx {
+        state: &state,
+        rules: &rules,
+        player: RED,
+        record: &mut record,
+        kept: &[],
+    };
+    assert_eq!(Meeting::new(HERO, Met::Garrison).start(&ctx), Stage::Close);
 }
 
 // covers: CPU-ANS-010
@@ -505,14 +522,14 @@ fn a_meeting_has_one_encoding_at_each_stage() {
     let stages = [
         Stage::Start,
         Stage::Exchange(other, exchange(Side::Hero(other))),
-        Stage::Exchange(HERO, exchange(Side::Garrison(70_000))),
+        Stage::Exchange(HERO, exchange(Side::Garrison)),
         Stage::Formation(Formation::new(&state, &rules, HERO)),
         Stage::Given(other),
         Stage::Returned(other),
         Stage::Close,
         Stage::Over,
     ];
-    for (met, stage) in [Met::Hero(other), Met::Garrison(9)]
+    for (met, stage) in [Met::Hero(other), Met::Garrison]
         .into_iter()
         .flat_map(|met| stages.clone().into_iter().map(move |stage| (met, stage)))
     {

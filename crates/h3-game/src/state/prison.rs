@@ -91,7 +91,12 @@ impl GameState {
                     part,
                 });
             }
-            for part in details.into_iter().flat_map(HiredPart::of) {
+            // rule: GAM-HER-007
+            let patrol = self.adventure.patrol(visit.prisoner);
+            let parts = details
+                .into_iter()
+                .flat_map(|details| HiredPart::of(details, patrol));
+            for part in parts {
                 sink.emit(GameEvent::HiredPartSeen {
                     player,
                     hero: visit.prisoner,

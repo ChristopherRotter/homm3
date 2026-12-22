@@ -38,7 +38,7 @@ use crate::ruleset::{
 };
 use crate::setup::{
     AdventureSetup, ArmyError, Bans, EventSetup, Guards, HeroSetup, Holds, MapSetup, MonsterSetup,
-    ObjectSetup, Pos, PrisonerSetup, Scenery, Seat, SetupError, StandError, TileMask,
+    ObjectSetup, Pos, PrisonerSetup, Scenery, Seat, SetupError, StandError, TileMask, TileSetup,
 };
 use crate::town::{Merchants, TavernVisit, TownHeroes, TownReveal};
 
@@ -154,6 +154,7 @@ mod monsters;
 mod obelisks;
 mod occupancy;
 mod passage;
+mod patrols;
 mod piles;
 mod pool;
 mod portal;
@@ -192,14 +193,14 @@ pub use markets::{
 pub use monsters::{GlanceAnswer, MonsterGlance};
 pub(crate) use monsters::{Room, join_at, room};
 pub(crate) use occupancy::{Added, Occupancy};
-pub(crate) use passage::{Fog, Mode, Node, Side};
+pub(crate) use passage::{Entry, Fog, Mode, Node, Side};
 pub(crate) use pool::{ArtifactMarks, ArtifactPool};
 pub use quest_log::{MissionView, QuestLogEntry};
 pub use quests::{QuestRecord, QuestState, QuestVisitor};
 pub use spells::{Cast, CastError, CastFailure, DaySpells};
 pub(crate) use spells::{DaySpellBook, spells_in};
 pub use visits::Visits;
-pub use walk::WalkPlan;
+pub use walk::{MovePoints, WalkPlan};
 pub(crate) use walk::{Plan, PlanEnd};
 pub use world::WorldShown;
 pub use world_view::{FlatObject, SightKind, WorldGround, WorldSight, WorldView};
@@ -447,12 +448,58 @@ pub struct StaticMap {
     /// computer's 0), then by the game's draw ([`AdventureState::set_kind`]): the content hash
     /// leaves it out and the state hash writes it (v35). The entries past the players 0.
     kinds: [u8; MAX_PLAYERS as usize],
+    /// The placed heroes' and the prisoners' patrols by hero id, sorted (GAM-HER-007, E12 T40;
+    /// E12's increment 4 design note §61; `patrols.rs`): static and shared by forks, since nothing
+    /// in a game changes one. In the content hash only when there is one.
+    patrols: patrols::Patrols,
     /// The Grail's place (TWN-GRL-001; E09 T80b, the town epic's design note §148): the tile it
     /// lies under, drawn by the new game after every other setup draw (`town`'s `grail.rs`,
     /// [`AdventureState::place_grail`]); none without a Grail. Never in a view (decision 284).
     /// Set after the build, so the content hash leaves it out and the state hash writes it (v33).
     pub(crate) grail: Option<Pos>,
     hash: u64,
+}
+
+/// The static tiles of a setup's tiles, no object on them yet, and the coast bits, 64 tiles a
+/// word: each tile's terrain, road and river known, or the first refused. The build's walk over
+/// every tile of the map, kept out of [`StaticMap::new`] so that what that function holds does not
+/// spill its registers, and in passes, so that neither list grows by a push (E12 T40, measured on
+/// the banks XL map's build).
+#[inline(never)]
+fn static_tiles(
+    core: &Ruleset,
+    part: &AdventureRuleset,
+    setup: &[TileSetup],
+) -> Result<(Vec<StaticTile>, Vec<u64>), SetupError> {
+    let terrains = core.terrains().len();
+    for (index, tile) in setup.iter().enumerate() {
+        if usize::from(tile.terrain.raw()) >= terrains {
+            return Err(SetupError::UnknownTerrain(index));
+        }
+        if tile.road.is_some_and(|road| part.road(road).is_none()) {
+            return Err(SetupError::UnknownRoad(index));
+        }
+        if tile.river.is_some_and(|river| part.river(river).is_none()) {
+            return Err(SetupError::UnknownRiver(index));
+        }
+    }
+    let tiles = (setup.iter())
+        .map(|tile| StaticTile {
+            terrain: tile.terrain,
+            road: tile.road,
+            river: tile.river,
+            blocked: false,
+            visitable: false,
+            no_native: false,
+            winds: false,
+            hole: false,
+        })
+        .collect();
+    // The word's first tile its lowest bit.
+    let coast = (setup.chunks(64))
+        .map(|word| (word.iter().rev()).fold(0, |bits, tile| (bits << 1) | u64::from(tile.coast)))
+        .collect();
+    Ok((tiles, coast))
 }
 
 impl StaticMap {
@@ -464,12 +511,18 @@ impl StaticMap {
     /// `town_factions` (by `TownId`: [`SetupError::Holds`] for a town past them or a faction
     /// without a table, [`SetupError::TownFactions`] for a number other than the towns'). Since
     /// E08 T141a each Prison holds its prisoner of `prisoners` ([`Self::hold_prisoners`]). Since
-    /// E09 T57 with the random artifacts' marks the draws left (TWN-STK-001, the merchants').
+    /// E09 T57 with the random artifacts' marks the draws left (TWN-STK-001, the merchants'). Since
+    /// E12 T40 the patrols of the setup's `heroes` and prisoners (GAM-HER-007).
     fn new(
         core: &Ruleset,
         part: &AdventureRuleset,
         setup: &MapSetup,
-        (bans, town_factions, prisoners): (&Bans, &[FactionId], &[PrisonerSetup]),
+        (bans, town_factions, heroes, prisoners): (
+            &Bans,
+            &[FactionId],
+            &[HeroSetup],
+            &[PrisonerSetup],
+        ),
         draws: &mut Rng,
     ) -> Result<(Self, ArtifactMarks), SetupError> {
         let params = part.params();
@@ -490,35 +543,9 @@ impl StaticMap {
         if expected != Some(setup.tiles.len()) {
             return Err(SetupError::TileCount(setup.tiles.len()));
         }
-        let mut tiles = Vec::with_capacity(setup.tiles.len());
-        let mut coast = vec![0; setup.tiles.len().div_ceil(64)];
-        for (index, tile) in setup.tiles.iter().enumerate() {
-            if usize::from(tile.terrain.raw()) >= core.terrains().len() {
-                return Err(SetupError::UnknownTerrain(index));
-            }
-            if tile.road.is_some_and(|road| part.road(road).is_none()) {
-                return Err(SetupError::UnknownRoad(index));
-            }
-            if tile.river.is_some_and(|river| part.river(river).is_none()) {
-                return Err(SetupError::UnknownRiver(index));
-            }
-            tiles.push(StaticTile {
-                terrain: tile.terrain,
-                road: tile.road,
-                river: tile.river,
-                blocked: false,
-                visitable: false,
-                no_native: false,
-                winds: false,
-                hole: false,
-            });
-            if tile.coast {
-                coast[index / 64] |= 1 << (index % 64);
-            }
-        }
         let mut map = Self::bare(
             (setup.width, setup.height, setup.levels),
-            (tiles, coast),
+            static_tiles(core, part, &setup.tiles)?,
             setup.objects.len(),
         );
         if u16::try_from(setup.objects.len().div_ceil(Occupancy::ROW)).is_err() {
@@ -649,6 +676,7 @@ impl StaticMap {
         // rule: ADV-TEL-001, ADV-TEL-002
         // E08 T104: the surfaces checked (A-42) and the channels built, every type final.
         map.channels = channels::build::<true>(&map, part)?;
+        map.patrols = patrols::of_setup(heroes, prisoners);
         map.finish(part);
         Ok((map, marks))
     }
@@ -692,6 +720,7 @@ impl StaticMap {
             channels: Channels::default(),
             teams: NO_TEAMS,
             kinds: [0; MAX_PLAYERS as usize],
+            patrols: Vec::new(),
             grail: None,
             hash: 0,
         }
@@ -1420,8 +1449,9 @@ impl CanonicalHash for StaticMap {
     /// ownable, 2 a tree, 3 a mountain, 4 dead vegetation; since v13 a monster's treasure artifact
     /// after its treasure, and after the scenery what the object holds, [`Holds`]' encoding; since
     /// v14 after it what the build drew, [`Resolved`]'s; since v26 a creature bank's guards as
-    /// drawn in its guards' place and its draws in [`Resolved`]'s). The per-tile object flags
-    /// follow from the objects.
+    /// drawn in its guards' place and its draws in [`Resolved`]'s); then, only of a map with one,
+    /// the heroes' patrols (E12 T40, `patrols.rs`). The per-tile object flags follow from the
+    /// objects.
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u16(self.width);
         h.write_u16(self.height);
@@ -1437,6 +1467,7 @@ impl CanonicalHash for StaticMap {
         for object in &self.objects {
             object.hash_into(h);
         }
+        patrols::hash_into(&self.patrols, h);
     }
 }
 
@@ -1756,6 +1787,7 @@ impl AdventureState {
         let inputs = (
             &setup.bans,
             setup.town_factions.as_slice(),
+            setup.heroes.as_slice(),
             setup.prisoners.as_slice(),
         );
         let (mut map, marks) = StaticMap::new(core, part, &setup.map, inputs, draws)?;
@@ -2126,6 +2158,10 @@ impl AdventureState {
             }
             AdventureCommand::Walk { hero, path } => {
                 self.walk((core, part, heroes), (player, *hero), path, turn, sink)
+            }
+            AdventureCommand::FlyTo { hero, path, stop } => {
+                let flight = (&path[..], *stop);
+                self.fly_to((core, part, heroes), (player, *hero), flight, turn, sink)
             }
             AdventureCommand::BuildBoat {
                 object_type,
