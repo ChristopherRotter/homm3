@@ -404,6 +404,20 @@ epic   = "E16"
 # reason = "A server's game shows every map as SoD's (E24 M8 T5a; found again at E24 M6 T8, R2-11, design-m6 section 6.54): the hero screen, the meeting and a tavern's hero take SoD's background and fifth misc position and ask SoD's combinations' questions on a RoE or an AB map too, where a hot seat, which has the map's file, shows the older screens. Lifted by the server lane's map kind in the manifest (its inbox, 2026-12-22)"
 # epic   = "E24"
 
+# MCL-STUB-151, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-151` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-151"
+# where  = "clients/crates/h3-map-client/src/leaving/view.rs::pass"
+# reason = "A box another machine's message brings (a gift of resources, 1074; a player out of the game, 1018) opens at once in the original, over the dialog or the town screen that runs, whose loop reads the network on (E24 M6 T9, design-m6 section 6.60; design-m8 section 8.25); ours is told by the map's pass, so it waits for a hosted window's close. Lifted by a box of the host's own over a hosted window (dialogs::host, the town screen's pass)"
+# epic   = "E24"
+
+# MCL-STUB-152, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-152` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-152"
+# where  = "clients/crates/h3-map-view/src/ending.rs::Fact"
+# reason = "A computer ally's requests for resources (ai_ally_resource_share 0x4294FB, a share below 0: GENRLTXT 360 with one resource, 361 with several, 15 s where a turn timer runs, a network game's message 1075) are not told: the engine's computer computes the shares it gives alone (CPU-TWN-015) and tells no request (E24 M6 T9, design-m6 section 6.60). Lifted by an event of the ai lane's beside ResourceSent and a Fact of ending's"
+# epic   = "E24"
+
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-200.
 

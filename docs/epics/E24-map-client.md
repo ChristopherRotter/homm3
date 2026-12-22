@@ -705,8 +705,7 @@ questions, 14 stubs.
 24. **The Tavern's film** comes from the installation's `Data\Video.vid`; without it its place stays
     empty, told in play's report alone. Back from the Thieves' Guild it goes on where it stood (§6.35,
     §6.36).
-25. **Markets:** a player given resources gets no message (the original sends one in a network game, not
-    read). With other packs' content: a creature the original does not know is left out of the
+25. **Markets:** *(a player sent resources is told by whom, as in the original, since T9: §6.60)*. With other packs' content: a creature the original does not know is left out of the
     Freelancer's Guild, a pair without a price trades nothing, a price of 0 shows "1/0" (§6.37 to
     §6.39).
 

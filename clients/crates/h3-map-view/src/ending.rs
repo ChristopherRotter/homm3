@@ -118,6 +118,7 @@ pub enum Fact {
         /// Why.
         why: DefeatReason,
     },
+    // stub: MCL-STUB-152 (a computer ally's requests for resources)
     /// A player sent the viewer resources (ADV-MKT-004, `GameEvent::ResourceSent`; E24 M6 T9).
     Sent {
         /// The player that sent them.

@@ -132,6 +132,7 @@ pub(crate) fn pass(
         &mut ending.stop,
         lines,
     )?;
+    // stub: MCL-STUB-151 (none over an open window: told once it closed)
     let boxes = words(s, painter, |w| {
         let facts = w.boxes(facts);
         let told = |fact: Fact| (w.fact(&fact), fact);

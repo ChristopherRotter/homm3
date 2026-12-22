@@ -4796,3 +4796,38 @@ dialog's and the town's bars 0x5D4EBF, the meeting's portraits 0x5B00DB). Only D
 - **Tests:** `h3-game`'s `a_hero_the_open_decision_does_not_hold_is_managed_as_without_one` (a meeting, an
   ally's, an army dialog), its twin in `garrisons.rs`, the specialist's in `specialty.rs`;
   `play/tests/hosted.rs`' `a_hero_the_meeting_does_not_hold_takes_its_changes_there`.
+
+**Resources sent in a network game** (item 25; read: `market_transfer_proc` 0x5ED550 from 0x5ED610,
+`network_message`'s 1074 at 0x40637A, `network_gift_received` 0x406BF0, `town_network_gift_received`
+0x5C66B0, `ai_ally_resource_share` 0x429110 from 0x4293B9, `network_gift_asked` 0x406A20).
+
+- **What is sent:** the Trading Post's transfer adds the amount to its own copy of the receiver's treasury
+  and then, **in a network game alone** and to a receiver a human (either flag, `player_is_human`), sends
+  that player's machine message **1074**: the giver's colour (+0x14), the resource (+0x18), the amount
+  (+0x1C). In a hot seat, and to a computer, nothing: the receiver only finds its treasury fuller.
+- **When it is seen: at once**, whoever's turn it is and whatever is open: 1074 is none of the messages a
+  dialog keeps (design-m8 §8.25), so the listener's handler shows its box over the map or over the dialog
+  that runs. Over the exchange screen (its own listener knows no 1074) it is dropped, its amount with it.
+- **The box** (`message_box_pictures` 0x4F7690, x and y -1, centred): GENRLTXT 359 with the giver's name (a
+  computer's its colour's), one picture, the resource with the amount; it closes by itself after
+  **15 000 ms** (0x3A98), in a timed game or not. **After** it closes the amount goes to the treasury and
+  the resource bar is drawn again (the town screen's too: its own handler, 0x5C66B0). No sound of its own.
+- **A computer's gift** to a human ally (its turn's middle, CPU-TWN-015) is told in every game: on this
+  machine (both flags, so any hot seat's human) one box with every resource it gives at a time, no
+  timeout; to another machine 1074 for each resource. Its **requests** (a share below 0: 1075, GENRLTXT
+  360, or 361 for several, 15 s where a turn timer runs) are read here and not built: `MCL-STUB-152`.
+- **The engine** (`cross-lane`; ADV-MKT-004 amended, protocol v159): `ResourceSent { player, from,
+  resource, amount }` after the gain, to the receiver alone. Before, nothing named the giver.
+- **The client:** `h3_map_view::ending`'s `Fact::Sent`, its box by `Words::fact`, `Words::boxes` for who is
+  told what: over a server each resource its own box, closed by itself after `GIFT_MS`; on one machine a
+  computer's gift alone, its resources in one box until the OK. Shown by the window's pass as the
+  eliminations are (`leaving::view`), on the viewer's own turn and as it waits.
+- **Ours differs in two things:** the treasury and its bar take the amount as it is sent, not after the
+  box (the engine's state is one, the server's); and a box told while a window or the town screen is open
+  waits for its close (**`MCL-STUB-151`**, the eliminations' boxes too).
+- **Tests:** `h3-game`'s `a_transfer_gives_another_player_the_amount_one_to_one`, the random games' check of
+  each trade (`h3-map`, `play/trades.rs`), the wire's; `tests/ending.rs`' `what_a_player_sent_is_told_by_
+  who_sent_it_and_where_the_game_is_played`, `play/tests/end.rs`' `resources_sent_are_told_the_receiver_
+  as_it_waits_over_a_server`. Not recorded (no network game under Wine).
+
+**Sounds:** none of their own.
