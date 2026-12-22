@@ -550,7 +550,9 @@ fn the_buttons_lay_the_backpack_and_everything() {
     open.give(Some(Child::Held(laid())));
     assert_eq!(open.press(rules().core(), done), Answer::Changed);
     assert!(open.child().is_none());
-    assert_eq!(open.release(rules().core()), Answer::Nothing);
+    // Its release is a move there too: the status line names Done, nothing is clicked.
+    assert_eq!(open.release(rules().core()), Answer::Changed);
+    assert!(open.sounds().is_empty());
     open.give(Some(Child::Held(laid())));
     assert_eq!(open.release(rules().core()), Answer::Changed);
     assert!(open.child().is_none() && open.sounds().is_empty());
