@@ -1716,6 +1716,7 @@ fn configurations_are_checked() {
         "spectators_per_game = 1025",
         "empty_game_ms = 31536000001",
         "paused_game_ms = 31536000001",
+        "ended_game_ms = 86400001",
         "failed_logins_per_address = 0",
         "account_changes_per_address = 0",
         "commands_per_game = 0",

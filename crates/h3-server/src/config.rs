@@ -57,6 +57,7 @@
 //! commands_per_battle = 4000         # a whole game's seat: its commands in one of its battles
 //! system_commands_per_battle = 10000 # the server's in one battle of a whole game; reached: void
 //! whole_grace_ms = 300000            # a whole game's seat away longer is the computer's (0: never)
+//! ended_game_ms = 600000             # an ended whole game stays for a seat away at its end (0: no)
 //! host_map_file_bytes = 1048576      # a host's map file (E24 M8 T2c1), at most `h3_map::Limits`';
 //!                                    # its fetch, base64 in one frame, within outbound_bytes
 //! host_map_bytes = 16777216          # a host's map inflated, at most `h3_map::Limits`'
@@ -809,6 +810,12 @@ pub struct Limits {
     /// another seat is held, is handed to the computer (E16 M7 T3, SRV-Q39 (a); 0: never;
     /// *provisional* default, five minutes, a ranked battle's `grace_ms`).
     pub whole_grace_ms: u64,
+    /// An ended whole game stays this many milliseconds for a seat whose player was in the game at
+    /// its end and away (E24 M8 T8b, design-m8 §8.50; 0: not at all; *provisional*, ten minutes),
+    /// though every connection left it: the seat's join tells it how the game ended, its record and
+    /// its replay with it. The server keeps at most `games` ended games so, `games_per_address` of
+    /// one address, the oldest; a restart keeps none.
+    pub ended_game_ms: u64,
     /// The largest map file a host may provide, compressed, in bytes (E24 M8 T2c1; ADR-0018
     /// point 11): at most `h3_map::Limits`' (4 MiB). After its game the file goes back whole in one
     /// frame, base64 (E24 M8 T2c3b, the user's choice at its cut), which must fit `outbound_bytes`
@@ -874,6 +881,7 @@ impl Default for Limits {
             commands_per_battle: CommandBounds::DEFAULT.per_battle,
             system_commands_per_battle: CommandBounds::DEFAULT.system_per_battle,
             whole_grace_ms: 300_000,
+            ended_game_ms: 600_000,
             host_map_file_bytes: 1 << 20,
             host_map_bytes: h3_map::Limits::default().max_map_bytes,
             host_map_uploads: 4,
@@ -949,6 +957,7 @@ impl Limits {
             ("empty_game_ms", self.empty_game_ms, 0, YEAR_MS),
             ("paused_game_ms", self.paused_game_ms, 0, YEAR_MS),
             ("whole_grace_ms", self.whole_grace_ms, 0, YEAR_MS),
+            ("ended_game_ms", self.ended_game_ms, 0, 86_400_000),
             (
                 "failed_logins_per_address",
                 u64::from(self.failed_logins_per_address),

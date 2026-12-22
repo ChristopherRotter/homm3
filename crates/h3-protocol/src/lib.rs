@@ -658,7 +658,13 @@ pub mod wire;
 /// `JoinSetup` a game already begun takes refused (`NoSuchGame`); the refusal `TooManyLines` (a
 /// connection's chat past the server's bound). In play, a turn run out tells no `GameTurn` for a
 /// level-up after its battle (the server answers it).
-pub const PROTOCOL_VERSION: u32 = 152;
+/// v153 (E24 M8 T8b, the map client lane, `cross-lane` server; design-m8 §8.50, MCL-Q150 (a)): what
+/// a running game's other seats are told of a seat, all unnumbered and unrecorded as `Said`:
+/// `ServerMessage::SeatAway` (it lost its connection, the grace left before the server's computer
+/// takes its player over) and `SeatBack` (it is held again), a joiner told those away; and
+/// `ServerMessage::GameHost`, the player the host's role passed on to when the host's own was
+/// handed over or defeated.
+pub const PROTOCOL_VERSION: u32 = 153;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

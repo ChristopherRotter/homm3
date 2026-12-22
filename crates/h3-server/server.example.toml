@@ -61,6 +61,8 @@ account_changes_per_address = 20  # an hour: registrations, re-keys, renames, pr
 commands_per_game = 10000       # a game that reaches it without an end is void
 commands_per_turn = 1000        # a whole game's seat: its map commands in one of its turns (its Quick Combat settings in a day too)
 commands_per_battle = 4000      # a whole game's seat: its commands in one battle; beyond, the computer's
+whole_grace_ms = 300000         # a whole game's seat away longer is the computer's (0: never)
+ended_game_ms = 600000          # an ended whole game stays this long for a seat away at its end (0: not at all)
 
 # What clients may create games from (`CreateGame { offer }`).
 [[offer]]

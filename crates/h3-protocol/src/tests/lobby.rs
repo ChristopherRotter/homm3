@@ -560,6 +560,29 @@ fn a_game_in_setup_begun_is_listed_as_a_whole_game() {
     assert!(lobby.in_setup(3));
 }
 
+/// E24 M8 T8b: an ended game may stay for an absent seat while fewer older ended ones are listed
+/// than the lobby takes games, in total and of its origin.
+#[test]
+fn an_ended_game_may_stay_within_the_limits_the_oldest_first() {
+    let mut lobby = lobby(3, 2);
+    let mut create = |lobby: &mut Lobby<u8>, origin| {
+        let (game, _) = lobby.create_map(origin, ("duel", 0, &[]), false).unwrap();
+        lobby.update_map(game, (Phase::Over, vec![], false));
+        game
+    };
+    let ended = [1, 1, 1, 2, 2].map(|origin| create(&mut lobby, origin));
+    let stay = |lobby: &Lobby<u8>| ended.map(|game| lobby.may_stay(game));
+    // The third of the first origin's is one too many, and so are both beyond the server's three.
+    assert_eq!(stay(&lobby), [true, true, false, false, false]);
+    // The oldest gone, the next ones may.
+    lobby.remove(ended[0]);
+    assert_eq!(stay(&lobby), [false, true, true, true, false]);
+    // A game that goes on counts for none of it; one the lobby does not list stays nowhere.
+    lobby.update_map(ended[1], (Phase::Running, vec![], false));
+    assert_eq!(stay(&lobby), [false, true, true, true, true]);
+    assert!(!lobby.may_stay(99));
+}
+
 /// The lobby's games in setup (E24 M8 T7b1).
 fn setups(lobby: &Lobby<u8>) -> Vec<SetupInfo> {
     let ServerMessage::Games { setups, .. } = lobby.list(4) else {

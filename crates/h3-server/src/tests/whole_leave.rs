@@ -5,6 +5,11 @@
 //! whole_grace_ms` while the other is held is handed over, its stretch kept across a restart (the
 //! stop journals it); one taken again before then keeps its seat and its stretch ends; the last
 //! human's resign ends the game, finished before the end is told (M7's review).
+//!
+//! What the others are told of it (E24 M8 T8b, `docs/epics/E24-design-m8.md` §8.50): a seat's
+//! connection gone and back, with what is left of its grace, through a restart; the host's role
+//! passed on with the host's leaving, kept by a restart; and an ended game that stays for a seat
+//! that was away at its end, for `[limits] ended_game_ms` and within the server's bound.
 
 use std::time::Duration;
 
@@ -12,14 +17,15 @@ use h3_contracts::PlayerId;
 use h3_game::{Actor, SystemCommand};
 use h3_protocol::session::game::GameEntry;
 use h3_protocol::wire::game::{GameCommand, GameEvent};
-use h3_protocol::wire::{ClientMessage, GoodbyeReason, Refusal, ServerMessage};
+use h3_protocol::wire::{ClientMessage, GoodbyeReason, Phase, Refusal, ServerMessage};
 
-use super::whole::{goodbye_after, next, rejoined, started_with, with_map};
-use super::whole_end::{ends, verifies};
-use super::{fast, greeted};
+use super::whole::{goodbye_after, map_listed_as, next, rejoined, started_with, with_map};
+use super::whole_end::{ends, goal_map, golden, verifies};
+use super::{config, fast, greeted};
+use crate::client::Client;
 use crate::config::{Config, Limits};
 use crate::journal::whole as journal;
-use crate::start;
+use crate::{Running, start};
 
 /// Player 1's hand-over, the system's command as its journal holds it.
 const HAND_OVER: GameEntry = GameEntry::Command(
@@ -53,7 +59,12 @@ fn journaled(config: &Config, game: u32) -> Vec<GameEntry> {
 }
 
 /// A join of game `game`'s player 1 with `token` is refused: its seat is no one's.
-async fn refused_seat(running: &crate::Running, game: u32, token: String) {
+async fn refused_seat(running: &Running, game: u32, token: String) {
+    refused_for(running, (game, token), Refusal::HandedOver).await;
+}
+
+/// A join of `game`'s player 1 with `token` is refused for `reason`.
+async fn refused_for(running: &Running, (game, token): (u32, String), reason: Refusal) {
     let mut back = greeted(running).await;
     let join = ClientMessage::GameJoin {
         game,
@@ -61,13 +72,28 @@ async fn refused_seat(running: &crate::Running, game: u32, token: String) {
         token: Some(token),
     };
     back.send(&join).await.unwrap();
-    assert_eq!(
-        back.recv().await,
-        Some(ServerMessage::Refused {
-            reason: Refusal::HandedOver
-        })
-    );
+    assert_eq!(back.recv().await, Some(ServerMessage::Refused { reason }));
     back.close().await;
+}
+
+/// `client` hears that player `of`'s seat is away: what is left of its grace.
+async fn hears_away(client: &mut Client, of: u8) -> Option<u32> {
+    next(client, |m| match m {
+        ServerMessage::SeatAway { player, grace_ms } if player == of => Some(grace_ms),
+        ServerMessage::SeatBack { .. } => panic!("back: {m:?}"),
+        _ => None,
+    })
+    .await
+}
+
+/// `client` hears that player `of`'s seat is held again.
+async fn hears_back(client: &mut Client, of: u8) {
+    next(client, |m| match m {
+        ServerMessage::SeatBack { player } if player == of => Some(()),
+        ServerMessage::SeatAway { .. } => panic!("away: {m:?}"),
+        _ => None,
+    })
+    .await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -219,4 +245,145 @@ async fn the_last_humans_resign_ends_the_game_archived_before_it_is_told() {
     assert!(verifies(&file, &config) > 0);
     assert_eq!(goodbye_after(&mut a).await, GoodbyeReason::HandedOver);
     running.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_seats_absence_and_its_return_are_told_to_the_other_through_a_restart() {
+    let config = with_grace(60_000);
+    let running = start(&config).await.unwrap();
+    let (mut a, b, game, [t0, t1]) = started_with(&running, "duel-map", None).await;
+    // Twice in a row: each told once, with its whole grace.
+    b.close().await;
+    for _ in 0..2 {
+        assert_eq!(hears_away(&mut a, 1).await, Some(60_000));
+        let mut b = greeted(&running).await;
+        rejoined(&mut b, game, (1, &t1)).await;
+        hears_back(&mut a, 1).await;
+        b.close().await;
+    }
+    assert_eq!(hears_away(&mut a, 1).await, Some(60_000));
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    a.close().await;
+    running.shutdown().await;
+    // Restored, both away: the first back is told the other's, its stretch gone on.
+    let running = start(&config).await.unwrap();
+    let mut a = greeted(&running).await;
+    rejoined(&mut a, game, (0, &t0)).await;
+    let left = hears_away(&mut a, 1).await.expect("no grace");
+    assert!(left < 60_000, "{left}");
+    let mut b = greeted(&running).await;
+    rejoined(&mut b, game, (1, &t1)).await;
+    hears_back(&mut a, 1).await;
+    // None of it is in a record.
+    a.send(&ClientMessage::FetchRecord { seq: 7 })
+        .await
+        .unwrap();
+    let record = next(&mut a, |m| match m {
+        ServerMessage::Record { record, .. } => Some(record),
+        _ => None,
+    });
+    assert!(!record.await.contains("Seat"));
+    for client in [a, b] {
+        client.close().await;
+    }
+    running.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_hosts_leaving_makes_the_other_player_the_host_through_a_restart() {
+    let config = with_grace(0);
+    let running = start(&config).await.unwrap();
+    let (mut a, mut b, game, [_, t1]) = started_with(&running, "duel-map", None).await;
+    a.send(&ClientMessage::Resign { seq: 0 }).await.unwrap();
+    assert_eq!(goodbye_after(&mut a).await, GoodbyeReason::HandedOver);
+    let hosts = |m: ServerMessage| match m {
+        ServerMessage::GameHost { player } => Some(player),
+        _ => None,
+    };
+    assert_eq!(next(&mut b, hosts).await, 1);
+    b.close().await;
+    running.shutdown().await;
+    // Restored: told so at its join, and its pause pauses the game.
+    let running = start(&config).await.unwrap();
+    let mut b = greeted(&running).await;
+    rejoined(&mut b, game, (1, &t1)).await;
+    assert_eq!(next(&mut b, hosts).await, 1);
+    b.send(&ClientMessage::Pause { seq: 1 }).await.unwrap();
+    assert_eq!(goodbye_after(&mut b).await, GoodbyeReason::Paused);
+    map_listed_as(&running, game, Some(Phase::Paused)).await;
+    running.shutdown().await;
+}
+
+/// A game of the goal map ended by its first player's only command while the second's seat is
+/// away, the first player then gone: the game and the second seat's token.
+async fn ended_alone(running: &Running) -> (u32, String) {
+    let (mut a, b, game, [_, t1]) = started_with(running, "goal-map", None).await;
+    b.close().await;
+    hears_away(&mut a, 1).await;
+    let command = h3_protocol::map::game::command(&golden().1);
+    a.send(&ClientMessage::GameCommand { seq: 0, command })
+        .await
+        .unwrap();
+    next(&mut a, |m| ends(&m).then_some(())).await;
+    a.send(&ClientMessage::Leave {}).await.unwrap();
+    assert_eq!(goodbye_after(&mut a).await, GoodbyeReason::Left);
+    (game, t1)
+}
+
+/// The goal map offered, its ended games staying `ended_game_ms`, one address's `games` at once.
+fn with_end(ended_game_ms: u64, games: usize) -> Config {
+    Config {
+        maps: vec![goal_map(golden().0)],
+        ..config(Limits {
+            ended_game_ms,
+            games_per_address: games,
+            ..fast()
+        })
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_ended_game_stays_for_the_seat_that_was_away_until_it_came() {
+    let config = with_end(600_000, 1);
+    let running = start(&config).await.unwrap();
+    let (game, t1) = ended_alone(&running).await;
+    // One of its address's may stay, the oldest: the next one leaves with its last connection.
+    let (second, t2) = ended_alone(&running).await;
+    map_listed_as(&running, second, None).await;
+    refused_for(&running, (second, t2), Refusal::NoSuchGame).await;
+    map_listed_as(&running, game, Some(Phase::Over)).await;
+    // The late join is answered as any: the game as it ended, then the record with the end and
+    // the replay.
+    let mut b = greeted(&running).await;
+    let (_, view) = rejoined(&mut b, game, (1, &t1)).await;
+    assert!(view.result.is_some());
+    b.send(&ClientMessage::FetchRecord { seq: 1 })
+        .await
+        .unwrap();
+    b.send(&ClientMessage::FetchReplay { seq: 2 })
+        .await
+        .unwrap();
+    let record = next(&mut b, |m| match m {
+        ServerMessage::Record { record, .. } => Some(record),
+        _ => None,
+    });
+    assert!(record.await.contains("GameOver"));
+    let replay = |m| matches!(m, ServerMessage::Replay { seq: 2, .. }).then_some(());
+    next(&mut b, replay).await;
+    // It came: the game leaves with it.
+    b.close().await;
+    map_listed_as(&running, game, None).await;
+    running.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_ended_game_leaves_when_its_time_for_an_absent_seat_is_over() {
+    // Not at all, or a moment that nobody wakes but the game's own clock.
+    for ended_game_ms in [0, 300] {
+        let running = start(&with_end(ended_game_ms, 2)).await.unwrap();
+        let (game, t1) = ended_alone(&running).await;
+        map_listed_as(&running, game, None).await;
+        refused_for(&running, (game, t1), Refusal::NoSuchGame).await;
+        running.shutdown().await;
+    }
 }

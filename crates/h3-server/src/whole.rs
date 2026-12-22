@@ -22,14 +22,17 @@
 //! against its journal and archives its replay, or voids it, before it sends the ending call's
 //! frames; the seats download the replay (`FetchReplay`). It is listed over until its seats and
 //! spectators left, as a battle's, and then leaves; a start finishes a journal whose game ended
-//! at once and lists it no more.
+//! at once and lists it no more. It stays `[limits] ended_game_ms` for a seat that was away at its
+//! end (E24 M8 T8b, design-m8 §8.50; the session's `awaited`), whose join is answered as any, while
+//! the lobby's bound on such games lets it (`Lobby::may_stay`).
 //!
 //! Its leaving seats (E16 M7 T3, the session's `resign` and `hand_over_after`): a seat's `Resign`
 //! hands its colour to the computer and closes its connection, which the thread then lets go as
 //! after `Leave`; a seat away `[limits] whole_grace_ms` in one stretch while another is held is
 //! handed over by the session at its deadline (the hosting's grace, a restored game's too), the
 //! stretch journaled (`Absent`, `Back`), so a restart keeps it. A game the last human's leaving
-//! ends is finished as any other.
+//! ends is finished as any other. After each of its steps the session tells the held seats which
+//! others are away and which came back, and a new host (E24 M8 T8b, `tell_presence`).
 //!
 //! The unowned battle sides (E16 M5 T10): the server's computer plays them, the original's battle
 //! AI (`h3_battle_ai`, ADR-0027), fair by default (`choose_fair`: it reads only what its side may
@@ -487,6 +490,9 @@ pub(crate) struct Prepared {
     /// How long a seat may stay away before its player is the computer's (E16 M7 T3): the
     /// hosting's `[limits] whole_grace_ms`, whatever it was.
     grace: Option<u64>,
+    /// How long it stays once it ended for a seat that was away then (E24 M8 T8b): `[limits]
+    /// ended_game_ms`.
+    ended: Option<Duration>,
     /// A new game or a restored one (E16 M5 T9b).
     begin: Begin,
     /// A host's map's game (E24 M8 T2c1): the content hash its journal names it by and, for a new
@@ -562,6 +568,7 @@ impl Prepared {
             stores,
             empty_game: deadline(limits.empty_game_ms),
             grace: limits.whole_grace(),
+            ended: deadline(limits.ended_game_ms),
             begin: Begin::New,
             host: None,
             begun: None,
@@ -658,6 +665,7 @@ impl Prepared {
             stores,
             empty_game: deadline(limits.empty_game_ms),
             grace: limits.whole_grace(),
+            ended: deadline(limits.ended_game_ms),
             begin: Begin::Restored(Restored {
                 path: path.to_path_buf(),
                 entries: read.entries,
@@ -934,12 +942,16 @@ impl Prepared {
         // The seats' accounts the lobby names; a restored game was listed with them.
         let mut named = owned(&session);
         let mut empty_since = (!session.seated()).then(Instant::now);
+        // Until when an ended game stays for a seat that was away at its end (E24 M8 T8b).
+        let mut stays: Option<Instant> = None;
         loop {
-            // `None` at the session's deadline (E16 M5 T17), and first for a begun setup's seats.
-            let event = match session.deadline() {
+            // `None` at the session's deadline (E16 M5 T17; none once it ended: then while it stays
+            // for an absent seat), and first for a begun setup's seats.
+            let deadline = session.deadline();
+            let due = deadline.map(|at| begun + Duration::from_millis(at));
+            let event = match due.or(stays) {
                 _ if !seats.is_empty() => Some(None),
-                Some(at) => {
-                    let due = begun + Duration::from_millis(at);
+                Some(due) => {
                     // The timer is made inside its runtime.
                     let next =
                         timer.block_on(async { tokio::time::timeout_at(due, inbox.recv()).await });
@@ -1036,7 +1048,12 @@ impl Prepared {
                     Some((text, map)) => session.publish_replay(text, map),
                     None => session.withhold_replay(),
                 }
+                stays = self.ended.map(|ms| Instant::now() + ms);
             }
+            // What the seats' connections were not told of each other's yet (E24 M8 T8b).
+            session.tell_presence(&mut out);
+            // The seats it stayed for came, or its time is over.
+            stays = stays.filter(|until| session.awaited() && Instant::now() < *until);
             let closed: Vec<ConnId> = out.iter().filter(|o| o.close).map(|o| o.to).collect();
             let last =
                 left.and_then(|(conn, k)| Some((out.iter().rposition(|o| o.to == conn)?, k)));
@@ -1089,8 +1106,11 @@ impl Prepared {
                     named = accounts;
                 }
                 // An ended game leaves once no connection is bound to it (E16 M7 T2, as a
-                // battle's).
-                let idle = reported.0 == Phase::Over && registry.close_if_idle(game, Phase::Over);
+                // battle's), but for a seat it stays for (E24 M8 T8b).
+                let stays = stays.is_some() && registry.may_stay(game);
+                let idle = reported.0 == Phase::Over
+                    && !stays
+                    && registry.close_if_idle(game, Phase::Over);
                 (idle, registry.signal())
             };
             if left_all {
@@ -1238,7 +1258,7 @@ fn deliver(
 }
 
 /// Makes the entries `session` made since the last drain durable in `journal`; an ended game's
-/// thread, which finished its journal (E16 M7 T2), drops them (it makes none).
+/// thread, which finished its journal (E16 M7 T2), drops them (a late seat's `Back`, E24 M8 T8b).
 fn append(journal: &mut Option<Writer>, session: &mut GameSession<'_>) -> std::io::Result<()> {
     let entries = session.drain_entries();
     match journal {
