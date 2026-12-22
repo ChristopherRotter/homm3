@@ -30,7 +30,7 @@ const HALLS: [u32; 4] = [10, 11, 12, 13];
 impl Loop {
     /// The town find `find`'s visit took ([`super::Start::took`]), by the find's walk.
     fn town_took(&self, find: usize) -> Option<TownListed> {
-        let walk = self.finds.get(find)?.walk?;
+        let walk = self.finds.get(find).and_then(|f| f.walk)?;
         let took = self.took.iter().find(|(w, _)| *w == walk);
         took.map(|(_, town)| town.clone())
     }
@@ -74,9 +74,8 @@ impl Loop {
 
     /// The ally's town `asked` as the host's view has it; none where it shows none there.
     pub fn add_ally(&mut self, asked: (u32, Pos), town: Option<TownListed>) {
-        if let Some(host) = &mut self.host {
-            Arc::make_mut(host).allies.push((asked, town));
-        }
+        let host = self.host.get_or_insert_with(Arc::default);
+        Arc::make_mut(host).allies.push((asked, town));
         self.ally_asked = None;
     }
 

@@ -4585,7 +4585,7 @@ impl Loop {
         }
         // A decision open as the view opened (E24 M8 T10), then a box the host tells over the map,
         // once nothing holds it (E24 M8 T8b).
-        if self.find_opens(t)? || self.host_box(t) {
+        if self.find_opens(t) || self.host_box(t) {
             return Ok(());
         }
         // On another player's turn that takes the input (E24 M8 T5b2c1, *provisional*: the

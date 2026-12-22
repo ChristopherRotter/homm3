@@ -9,7 +9,7 @@
 
 use alloc::sync::Arc;
 
-use super::{After, Found, Loop, Unplayable};
+use super::{After, Found, Loop};
 
 /// A find the host opens over the map (E24 M8 T10): its millisecond, its place among the loop's
 /// finds and its hero's among the map's.
@@ -25,25 +25,25 @@ impl Loop {
     }
 
     /// The host's next find due at `t` opened once nothing holds the loop: whether it was.
-    pub(super) fn find_opens(&mut self, t: u32) -> Result<bool, Unplayable> {
+    pub(super) fn find_opens(&mut self, t: u32) -> bool {
         let next = (self.host.as_ref())
             .and_then(|h| h.opens.get(self.opens_next))
             .filter(|(at, ..)| *at <= t);
         let Some((_, i, hero)) = next.filter(|_| self.free(t)).copied() else {
-            return Ok(false);
+            return false;
         };
         self.opens_next += 1;
         let found = &self.finds[i];
         let (asks, levels) = (found.ask.is_some(), found.levels.clone());
         if self.ai.is_some() {
-            return Ok(self
+            return self
                 .defender_level_up(t, hero, levels, After::Defended)
-                .is_none());
+                .is_none();
         }
         // Its level-ups alone: due now, no gain of the visit's before them.
         if !asks {
             self.due_levels.extend(levels);
         }
-        Ok(self.tell_found(t, i))
+        self.tell_found(t, i)
     }
 }
