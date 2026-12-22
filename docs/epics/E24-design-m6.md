@@ -3623,3 +3623,78 @@ engine change, no question (MCL-Q229 not needed), no stub.
 - **Left:** M7's T6e (the town's Marketplace, Artifact Merchants and Freelancer's Guild hosted on
   the town screen: `sub2/QUEUE.md`'s inbox), a purchase's combination question (`MCL-STUB-111`),
   the turn's time's close.
+
+## 6.50 M6's closure: the windows and the session (M6 T8, fixer F1, 2026-12-22)
+
+**The task.** The reviewers' findings on what a hosted window and the session under it do to each
+other (`R1-3`, `R1-7`, `R1-8`, `R2-2`, `R2-3`, `R2-10`, `R3-1`, `R3-2`, `R3-8`, `R4-2`, `R5-2`,
+`R5-6`, `R5-7`, `R6-3`, `R6-6`, `R7-1`, `R7-4`, `R7-5`, `R7-9`): one shared part in place of a fix
+per window. The map client only; every choice below *provisional*.
+
+**The original's** (read again for the callers, `scripts/exe.py callers`): `dialog_proc_base` 0x41B1C0
+ends its dialog once `turn_timer_expired` 0x557AA0 says so, or on a message kept from the network
+(design-m8 §8.25), through the dialog's vtable +0x38. Its 30 callers are every dialog M6 and the
+shell's host show in play: the hero screen, the garrison's dialog, the creature and split dialogs, the
+spell book, the University (the Transformer's procedure), the Tavern, the four market screens, the
+Thieves' Guild, the Shipyard, Town Portal's list, both target dialogs, the system options and Save's
+screen; the recruit dialog, the exchange screen, the town screen, the message boxes and the level-up
+test the timer themselves (survey `E16-timer-survey.md` §4, §5). What the close answers: 0x7801,
+the Cancel, for most (`dialog_end_on_time_expired` 0x41B190); 0 for the University
+(`dialog_close_on_time_expired` 0x5F1180) and the two target dialogs (0x491AC0, 0x491EB0: no tile
+taken, so 732's box). Town Portal's list has no close of its own: its caller takes 0x7801 for the
+town's place in the list and reads past it (a memory error of the original's at the turn's end, not
+followed).
+
+**The session under a window** (`crate::dialogs`): `host` takes an `Attended`: a `Dialog` that also
+says what the session tells it (`passed`, a window's `Session::passed`) and how it is shut from
+outside (`shut`). Each pass of the host, after the dialog's own tick, `attend` reads the session: a
+message kept on another player's turn (`Session::kept`, as §8.28) or the turn the window was opened in
+over (`Session::tick`: its time ran out, the game ended, the viewer's next turn begun) shuts it with
+its cancel and a line in play's report; so does the session's error. Reading a server's session also
+drains its frames and sends the seat's keep-alive (§8.33's "Not covered" lifted). A battle of the
+viewer's or its next turn then waits for the view alone: MCL-Q104 (b) holds for a window that
+outlives its own turn too. The hero screen's and the town screen's own readings on another's turn
+moved here; the host's dialogs (`play::Watched`) close at the viewer's own turn's end too (E27 M5 T1b
+left it, "the original's not read").
+
+- **Nothing is sent at such a close.** The turn is over: the session answered an open decision with
+  the engine's default as the turn ended, and takes no command of the viewer's. The window's closing
+  answer is sent only while the decision it opened on is open (`window::settled`, for every window).
+- **An artifact held on the cursor** at that moment stays where the engine has it, where it was picked
+  up: the pick-up was never told. The original gives it to the hero's first free position or the
+  backpack's end (the hero screen), to the visitor (the meeting). The combinations asked of are kept.
+- **The spell book** closes on no spell, one whose targets were still asked too.
+
+**The loop's own dialogs** (`Loop::dialog_timeout`): the host's expiry closes a cast's target dialog
+and Town Portal's list free (`cast_closed`; the target dialogs' 732 box is not shown, as play's expiry
+closes any box at once) and a Shipyard's dialog with its visit's end, then the expiry's box opens.
+**A target refused** (`Loop::refused_cast`): the engine's or the host's refusal of the tile or the town
+chosen shows the original's box of it, else closes the dialog or the list free; Town Portal's list had
+no such branch and ended play.
+
+**A window that does not open** (`Hosted::unopened`, `Replay::window_failed`): the question's box, its
+window's notice (`crate::notice`), opens in the window's place; its OK closes the decision with the
+notice's closing answer. Before, the decision was closed at once with nothing shown.
+
+**A decision open as a view begins** (`window::close_left_open`, `MCL-STUB-128`): a server's seat
+re-taken with a window's decision open closes it with the engine's default and a line in the report
+before its record is read, since nothing of the view asks it and the engine refuses all else.
+
+**A server's view takes no pick-up** (`Session::artifact_moves` false over a server, `MCL-STUB-106`):
+a press on an artifact closed the hero screen or the meeting. **A garrison hero's** held artifact is
+read as one's on the map (`crate::held::read`).
+
+**A new hosted window** implements `Dialog` and `Attended` (`passed` its session's, `shut` its cancel)
+and is boxed as an `Attended` in `crate::window`: without them it does not compile. It gets the turn's
+end, the kept messages, the keep-alive, the notice where it does not open and the one closing answer;
+a line of `WINDOWS` in `play/tests/hosted.rs` puts it through the shared tests.
+
+**Tests:** `play/tests/hosted.rs` (every window: the turn's end, the connection's drop, a refused and a
+late answer, the held artifact, one closing answer; a Black Market's over the loopback server: the
+keep-alive, the turn's end, the seat re-taken), `play::tests::the_viewer_s_own_turn_s_end_closes_the_
+host_s_dialog`, `timeline/tests/timeouts.rs`, `played_targets.rs`, `hosted.rs`' window's question.
+
+**Sounds:** none of its own (the shut dialogs' buttons are not pressed).
+
+**Left:** the turn's end in a recording (no recording lets a turn run out with a window open); the
+decision asked at a view's start (`MCL-STUB-128`); the held artifacts over a server (`MCL-STUB-106`).

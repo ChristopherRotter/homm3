@@ -1,0 +1,17 @@
+# E24 M6 T8 (design-m6 §6.50): play's map for `turn-ends.window.txt`: Red's Luna with a Trading Post
+# above her, the book of Town Portal at Advanced and an artifact carried, Red's two towns far off;
+# a computer's hero in the corner.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [11, 10], class = 17, map_primary = [1, 1, 1, 10], spells = [9], map_secondary = [[17, 2]], backpack = [20] },
+    { at = [33, 33], owner = 1, class = 9 },
+]
+towns = [
+    { at = [6, 30], faction = 0, owner = 0, buildings = "fort" },
+    { at = [30, 6], faction = 0, owner = 0, buildings = "fort" },
+]
+objects = [{ def = "AVXpost0.def", at = [11, 9] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+view = [3, 6, 0]

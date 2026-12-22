@@ -6,7 +6,7 @@ window (`h3-map-view connect --window`, `run --connect`).
 
   h3play.py run <commands> [--map <map.h3m>] [--install <dir>] [--out <dir>] [--seconds <s>]
                 [--upto <n>] [--keep] [--measure] [--drawn-cursor] [--humans <colours>]
-                [--quick-combat] [--connect "<connect's arguments>"]
+                [--quick-combat] [--duration <n>] [--connect "<connect's arguments>"]
       Starts the display (its own Xvfb), then play on the map (default the shipped `Judgement
       Day.h3m` of original-data/install) with `--mute --scale 1 --check <s> --by-hand --records
       <out> --replay <out>/game.toml` (the release build of clients/), its report in
@@ -22,7 +22,8 @@ window (`h3-map-view connect --window`, `run --connect`).
       the hardware cursor (E24 M6 T3c2b2: the frames read back then hold it, a held artifact's
       too). With --humans play's humans are those colours (`0`: a single game of Red's; `0,1`),
       else the map's own (E24 M7 T6c4). With --quick-combat play's machine has Quick Combat on
-      from the start (E24 M8 T6c: the hot seat's battles hidden). With --connect "<connect's arguments>" (E24 M8 T5c3) the
+      from the start (E24 M8 T6c: the hot seat's battles hidden). With --duration play's turns are
+      timed (E24 M6 T8: the turn timer's setting, 0 a minute). With --connect "<connect's arguments>" (E24 M8 T5c3) the
       window is a server's seat's in place of play's: `h3-map-view connect <arguments> --window
       --install <dir> --mute --scale 1 --check <s>` (the arguments shell-split: the server's
       address and the seat's, its --drop and --record among them; --map and --humans are play's),
@@ -224,6 +225,9 @@ def play_args(binary, opts):
     # E24 M7 T6c4: the humans by colour (`0` a single game of Red's), else the map's own.
     if getattr(opts, "humans", None):
         args += ["--humans", opts.humans]
+    # E24 M6 T8: play's turns timed.
+    if getattr(opts, "duration", None) is not None:
+        args += ["--duration", str(opts.duration)]
     # E24 M8 T6c: the machine's Quick Combat on (play lends no system options).
     if getattr(opts, "quick_combat", False):
         args.append("--quick-combat")
@@ -346,6 +350,7 @@ def main():
     r.add_argument("--drawn-cursor", action="store_true")
     r.add_argument("--humans")
     r.add_argument("--quick-combat", action="store_true")
+    r.add_argument("--duration", type=int)
     r.add_argument("--connect")
     d = sub.add_parser("do")
     d.add_argument("command", nargs="+")

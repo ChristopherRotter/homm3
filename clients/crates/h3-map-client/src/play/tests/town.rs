@@ -4,7 +4,7 @@
 //! engine's refusals run here over [`Late`], a session over play's `Viewed`. On the installation's
 //! archives (skipped without them).
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
@@ -26,7 +26,8 @@ use h3_map_view::town::Table;
 use h3_map_view::town::panel::TownLayout;
 use h3_protocol::wire::game::{
     Answer, ArmyStack, BookSpell, Decision, GameCommand, GameEvent, GameManifest, GameObservation,
-    HeroFacts, Moves, Pos as WirePos, TownCommand, TownHeroChange, TownOffer, TownScreen,
+    HeroFacts, Moves, Pos as WirePos, Rumour, ThievesGuild, TownCommand, TownHeroChange, TownOffer,
+    TownScreen,
 };
 use h3_render::Bugs;
 use h3_sdl::{Event, Key};
@@ -35,7 +36,7 @@ use h3_ui::message;
 use h3_ui::text::Catalogue;
 
 use super::{BUILD_VISIT_PLAY, MapFile, SHIP_PLAY, red_view};
-use crate::dialogs::{Closed, Dialog, Input, Settings};
+use crate::dialogs::{Attended, Closed, Dialog, Input, Settings};
 use crate::files;
 use crate::held::Read;
 use crate::hot_seat::{self, HotSeat};
@@ -54,24 +55,35 @@ const CASTLE_BOOK: &str = include_str!("../../../../../map/town/situations/castl
 type Refuses = fn(&GameCommand) -> bool;
 
 /// What a [`Late`] session answers late or refuses, set by the test while the town screen holds
-/// the session.
+/// the session (since E24 M6 T8 any hosted window, `super::hosted`).
 #[derive(Default)]
-struct Plan {
+pub(super) struct Plan {
     /// The town screen's facts' asks still answered none, one each.
     screens: Cell<u32>,
     /// The hall's offer's asks still answered none, one each.
     offers: Cell<u32>,
+    /// The asks of a book, a cast's targets, the rumour and the Thieves' Guild still answered
+    /// none, one each.
+    pub(super) queries: Cell<u32>,
     /// The town screen's facts' asks made.
     asked: Cell<u32>,
     /// The management commands refused (in the host's words, as a server's).
-    refused: Cell<Option<Refuses>>,
+    pub(super) refused: Cell<Option<Refuses>>,
+    /// Whether each answer of a decision is refused.
+    pub(super) answers_refused: Cell<bool>,
+    /// The answers of a decision and the management commands sent, refused or not.
+    pub(super) sent: RefCell<Vec<String>>,
+    /// Whether the session reads no held artifact (a server's: `Session::artifact_moves` off).
+    pub(super) unheld: Cell<bool>,
+    /// The session's error at its next reading, its connection dropped.
+    pub(super) error: Cell<bool>,
 }
 
 /// A session over another (play's `Viewed`) whose town screen's facts and hall's offer come late
 /// and whose management refuses as its [`Plan`] says, else the other's.
-struct Late<'s, 'p> {
-    inner: &'s mut dyn Session,
-    plan: &'p Plan,
+pub(super) struct Late<'s, 'p> {
+    pub(super) inner: &'s mut dyn Session,
+    pub(super) plan: &'p Plan,
 }
 
 /// One late answer less of `late`: whether it was late.
@@ -123,6 +135,9 @@ impl Session for Late<'_, '_> {
     }
 
     fn tick(&mut self, now: u64) -> Result<bool, String> {
+        if self.plan.error.get() {
+            return Err("the test's connection dropped".into());
+        }
         self.inner.tick(now)
     }
 
@@ -143,6 +158,10 @@ impl Session for Late<'_, '_> {
     }
 
     fn answer(&mut self, now: u64, answer: Answer) -> Result<Option<String>, String> {
+        self.plan.sent.borrow_mut().push(format!("{answer:?}"));
+        if self.plan.answers_refused.get() {
+            return Ok(Some("the test's host refuses it".into()));
+        }
         self.inner.answer(now, answer)
     }
 
@@ -223,7 +242,7 @@ impl Session for Late<'_, '_> {
     }
 
     fn artifact_moves(&self) -> bool {
-        self.inner.artifact_moves()
+        !self.plan.unheld.get() && self.inner.artifact_moves()
     }
 
     fn artifact_held(&self, heroes: (u16, u16), held: &Held) -> Option<Read> {
@@ -239,6 +258,7 @@ impl Session for Late<'_, '_> {
     }
 
     fn manage(&mut self, now: u64, command: GameCommand) -> Result<Option<String>, String> {
+        self.plan.sent.borrow_mut().push(format!("{command:?}"));
         if self
             .plan
             .refused
@@ -270,7 +290,24 @@ impl Session for Late<'_, '_> {
     }
 
     fn book(&mut self, hero: u16) -> Result<Option<Option<Vec<BookSpell>>>, String> {
+        if late(&self.plan.queries) {
+            return Ok(None);
+        }
         self.inner.book(hero)
+    }
+
+    fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
+        if late(&self.plan.queries) {
+            return Ok(None);
+        }
+        self.inner.rumour()
+    }
+
+    fn thieves_guild(&mut self) -> Result<Option<Option<ThievesGuild>>, String> {
+        if late(&self.plan.queries) {
+            return Ok(None);
+        }
+        self.inner.thieves_guild()
     }
 
     fn cast(
@@ -284,6 +321,9 @@ impl Session for Late<'_, '_> {
     }
 
     fn cast_targets(&mut self, hero: u16, spell: u16) -> Result<Option<window::Targets>, String> {
+        if late(&self.plan.queries) {
+            return Ok(None);
+        }
         self.inner.cast_targets(hero, spell)
     }
 
@@ -327,11 +367,11 @@ impl Session for Late<'_, '_> {
         self.inner.online()
     }
 
-    fn system_options(&mut self, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+    fn system_options(&mut self, now: u64) -> Result<Box<dyn Attended + '_>, String> {
         self.inner.system_options(now)
     }
 
-    fn save(&mut self, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+    fn save(&mut self, now: u64) -> Result<Box<dyn Attended + '_>, String> {
         self.inner.save(now)
     }
 
@@ -344,23 +384,25 @@ impl Session for Late<'_, '_> {
     }
 }
 
-/// What play's town screen is drawn with (the installation's and the client's data).
-struct Drawn<'a> {
-    layout: &'a AdventureLayout,
-    tables: &'a ViewArt,
-    battle: &'a h3_view::tables::Tables,
-    archives: &'a [LodArchive<'a>],
-    texts: &'a Catalogue,
-    keys: &'a Keys,
-    town: &'a (Table, TownLayout),
-    rules: &'a GameRuleset,
-    map: &'a h3_map_view::art::MapArt,
-    manifest: &'a GameManifest,
+/// What play's town screen is drawn with (the installation's and the client's data; since E24 M6 T8
+/// any hosted window).
+#[derive(Clone, Copy)]
+pub(super) struct Drawn<'a> {
+    pub(super) layout: &'a AdventureLayout,
+    pub(super) tables: &'a ViewArt,
+    pub(super) battle: &'a h3_view::tables::Tables,
+    pub(super) archives: &'a [LodArchive<'a>],
+    pub(super) texts: &'a Catalogue,
+    pub(super) keys: &'a Keys,
+    pub(super) town: &'a (Table, TownLayout),
+    pub(super) rules: &'a GameRuleset,
+    pub(super) map: &'a h3_map_view::art::MapArt,
+    pub(super) manifest: &'a GameManifest,
 }
 
 impl Drawn<'_> {
     /// Play's sources with the town screen's answers `screens`.
-    fn sources<'s>(&'s self, screens: &'s [(u16, TownScreen)]) -> Sources<'s> {
+    pub(super) fn sources<'s>(&'s self, screens: &'s [(u16, TownScreen)]) -> Sources<'s> {
         Sources {
             layout: self.layout,
             tables: self.tables,
@@ -377,7 +419,7 @@ impl Drawn<'_> {
 
     /// The facts of Red's first town in `s`'s view with the answers `screens`, their chain, kit
     /// and halls.
-    fn opened(
+    pub(super) fn opened(
         &self,
         s: &dyn Session,
         screens: &[(u16, TownScreen)],
@@ -395,7 +437,7 @@ impl Drawn<'_> {
     }
 
     /// What the screen lays its windows out with besides the session's, its halls `halls`.
-    fn fixed<'f>(&'f self, halls: &'f Halls) -> Fixed<'f> {
+    pub(super) fn fixed<'f>(&'f self, halls: &'f Halls) -> Fixed<'f> {
         Fixed {
             layout: self.layout,
             tables: self.tables,
@@ -418,6 +460,17 @@ impl Drawn<'_> {
 /// what the screen is drawn with, given to `test` with Red's view; nothing without the
 /// installation.
 fn with_town(text: &str, name: &str, test: impl FnOnce(&Drawn<'_>, &mut dyn Session)) {
+    with_game(text, name, hot_seat::UNLIMITED, test);
+}
+
+/// [`with_town`]'s of any situation (E24 M6 T8), its turns timed by `timer`
+/// (`h3_game::turn_duration_minutes`' index: 0 a minute).
+pub(super) fn with_game(
+    text: &str,
+    name: &str,
+    timer: u8,
+    test: impl FnOnce(&Drawn<'_>, &mut dyn Session),
+) {
     let install = files::default_install();
     if !install.join("Data").exists() {
         return;
@@ -446,7 +499,7 @@ fn with_town(text: &str, name: &str, test: impl FnOnce(&Drawn<'_>, &mut dyn Sess
     fs::write(&file.0, h3_map::writer::gzip(&bytes)).unwrap();
     let (_, raw) = crate::paint::read_map(&file.0).unwrap();
     let map = h3_map_view::art::MapArt::from_raw(&raw).unwrap();
-    let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), &rules).unwrap();
+    let game = begin(&file.0, None, (4, timer), &rules).unwrap();
     let mut hot = HotSeat::start(&game, &rules).unwrap();
     let mut kept = Kept::default();
     let mut viewed = red_view(&mut hot, (&file.0, &rules), &mut kept);
@@ -467,7 +520,7 @@ fn with_town(text: &str, name: &str, test: impl FnOnce(&Drawn<'_>, &mut dyn Sess
 }
 
 /// Red's `Open` of its first town in `s`: the town.
-fn open_first(drawn: &Drawn<'_>, s: &mut dyn Session) -> u16 {
+pub(super) fn open_first(drawn: &Drawn<'_>, s: &mut dyn Session) -> u16 {
     let opened = TownOpened::Listed(0);
     let town = opened_town(&s.view().unwrap(), opened, &drawn.sources(&[])).unwrap();
     assert_eq!(s.town(0, TownCommand::Open { town }).unwrap(), None);
@@ -475,12 +528,12 @@ fn open_first(drawn: &Drawn<'_>, s: &mut dyn Session) -> u16 {
 }
 
 /// The mouse at `at` (the window's event).
-fn point(at: (i32, i32)) -> Input {
+pub(super) fn point(at: (i32, i32)) -> Input {
     Input::Event(Event::Pointer(Some(at)), None)
 }
 
 /// A left click at `at` at the host's `now`: the mouse there, the button's press and release.
-fn click(town: &mut dyn Dialog, now: u64, at: (i32, i32)) {
+pub(super) fn click(town: &mut dyn Dialog, now: u64, at: (i32, i32)) {
     town.input(&point(at), now);
     for down in [true, false] {
         town.input(&Input::Event(Event::Click { down, at }, None), now);
@@ -488,13 +541,13 @@ fn click(town: &mut dyn Dialog, now: u64, at: (i32, i32)) {
 }
 
 /// The key `k` pressed and released at the host's `now`.
-fn key(town: &mut dyn Dialog, now: u64, k: Key) {
+pub(super) fn key(town: &mut dyn Dialog, now: u64, k: Key) {
     town.input(&Input::Event(Event::Key(k), None), now);
     town.input(&Input::Event(Event::KeyUp(k), None), now);
 }
 
 /// Whether one of `lines` holds `text`.
-fn told(lines: &[String], text: &str) -> bool {
+pub(super) fn told(lines: &[String], text: &str) -> bool {
     lines.iter().any(|l| l.contains(text))
 }
 
@@ -741,8 +794,14 @@ fn the_town_screens_own_right_presses_hold_their_boxes() {
 fn the_garrison_heros_portrait_opens_its_hero_screen_and_holds_its_quick_view() {
     // E24 M7 T8 (R3-1): `build-visit-play`'s Fenhollow, its visitor put into the garrison by the
     // bars' command (`TownHeroChange::Enter`): the upper portrait selected and clicked again opens
-    // its hero screen (Escape closes it); a right press on it holds its quick view.
-    with_town(BUILD_VISIT_PLAY, "garrison-hero", |drawn, viewed| {
+    // its hero screen (Escape closes it); a right press on it holds its quick view. Since E24 M6 T8
+    // (R2-3) the Skull Helmet it carries picked up there and put back, the screen staying: the
+    // session reads a garrison hero's held artifact as one's on the map.
+    let first = "{ at = [18, 20], experience = 50 }";
+    let carried = "{ at = [18, 20], experience = 50, backpack = [20] }";
+    let text = BUILD_VISIT_PLAY.replacen(first, carried, 1);
+    assert!(text.contains(carried));
+    with_town(&text, "garrison-hero", |drawn, viewed| {
         let town = open_first(drawn, viewed);
         let enter = TownCommand::Heroes {
             town,
@@ -761,6 +820,13 @@ fn the_garrison_heros_portrait_opens_its_hero_screen_and_holds_its_quick_view() 
         let lines = town.report();
         let opened = format!("the hero screen of hero {garrison} opened");
         assert!(told(&lines, &opened), "{lines:?}");
+        let backpack = (424, 386);
+        for held in [Some(20), None] {
+            click(&mut town, 650, backpack);
+            let lines = town.report();
+            assert!(!told(&lines, "the hero screen closed"), "{lines:?}");
+            assert_eq!(town.artifact(), held, "{lines:?}");
+        }
         key(&mut town, 700, Key::Escape);
         let lines = town.report();
         assert!(told(&lines, "the hero screen closed"), "{lines:?}");

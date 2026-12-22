@@ -2052,7 +2052,9 @@ name in their header the situation whose map they play and how to write it; amon
 `book.window.txt` (E24 M6 T5c2: the spell book in play, the cast button's and the hero screen's,
 on `map/book/book-poor.toml`'s map with `--drawn-cursor`; E24 M8 T6c's `quick.window.txt`,
 Quick Combat's hidden battle in the hot seat, with `--quick-combat`: play's machine has the
-setting on from the start, play lending no system options). To write one: `run … --keep` plays the file so far
+setting on from the start, play lending no system options; E24 M6 T8's `turn-ends.window.txt`,
+the turn's minute run out under a market window, Town Portal's list and an artifact held on the
+hero screen, with `--duration 0`). To write one: `run … --keep` plays the file so far
 and leaves play running, `h3play.py do <line> --append <file>` plays and keeps the next line,
 `h3play.py shot <name>` looks; `h3play.py stop` ends both. Without `--keep` the run stops play
 and the display itself, after play's end or a line that fails (E24 M5 T8), and exits with play's

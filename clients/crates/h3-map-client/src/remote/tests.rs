@@ -74,6 +74,8 @@ struct Upload {
 /// What the host's connections share: the rules, the games by id, each connection's gate and
 /// queue, the game each connection's seat is of, each connection's open upload.
 struct Shared {
+    /// Its address (E24 M6 T8: [`Loopback::retaken`]).
+    address: String,
     rules: &'static GameRuleset,
     games: BTreeMap<u32, GameSession<'static>>,
     /// Each game's map file and setup, and its journal's entries so far (E24 M8 T4c: the game
@@ -187,7 +189,10 @@ fn lock(shared: &Mutex<Shared>) -> MutexGuard<'_, Shared> {
 
 /// A host of whole games: its address (`ws://127.0.0.1:…`) and what its connections share.
 fn host() -> (String, Arc<Mutex<Shared>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("ws://127.0.0.1:{}", listener.local_addr().unwrap().port());
     let shared = Arc::new(Mutex::new(Shared {
+        address: address.clone(),
         rules: Box::leak(Box::new(rules())),
         games: BTreeMap::new(),
         played: BTreeMap::new(),
@@ -200,8 +205,6 @@ fn host() -> (String, Arc<Mutex<Shared>>) {
         computer: false,
         asking: false,
     }));
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = format!("ws://127.0.0.1:{}", listener.local_addr().unwrap().port());
     let key = Arc::new(Key(SigningKey::from_bytes(&[42; 32])));
     let (id, all) = (address.clone(), shared.clone());
     std::thread::Builder::new()
@@ -1235,6 +1238,35 @@ pub(crate) fn uploaded_alone_clocked(name: &str, map: &Path, clock: Clock) -> (O
 pub(crate) struct Loopback(Arc<Mutex<Shared>>);
 
 impl Loopback {
+    /// The protocol's `Ping`s its connections heard so far (E24 M6 T8: the keep-alive under a
+    /// hosted window).
+    pub(crate) fn pings(&self) -> u32 {
+        lock(&self.0).pings.values().sum()
+    }
+
+    /// `player`'s seat of game 1 re-taken by its token over a connection of its own that keeps
+    /// nothing, in its turn (E24 M6 T8: a client begun again).
+    pub(crate) fn retaken(&self, name: &str, player: u8) -> Online {
+        let address = lock(&self.0).address.clone();
+        let pins = scratch(name).join("pins.txt");
+        let token = format!("token-1-{player}");
+        let dial = Dial {
+            address: &address,
+            ask: &Ask::Join(1),
+            player,
+            computers: &[],
+            token: Some(&token),
+            name: "tester",
+            pins: &pins,
+        };
+        let mut online = Remote::join(&dial, &mut Vec::new()).unwrap().seated();
+        while online.turn() != Some(PlayerId::new(player)) {
+            online.host().wait(SILENCE).unwrap();
+            online.listen().unwrap();
+        }
+        online
+    }
+
     /// Game `game`'s journal so far (E24 M8 T6c: whose commands the host played).
     pub(crate) fn journal(&self, game: u32) -> Vec<GameEntry> {
         let shared = lock(&self.0);
