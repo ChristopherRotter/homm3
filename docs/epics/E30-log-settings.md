@@ -97,8 +97,9 @@
     `--baseline FILE` looks the original's rows up in the baseline, `--presets FILE` tries other values
     without a build.
   - **`benches/rmg/budget.sh`:** both generators' whole runs in instructions, map by map, per size and
-    levels: the search, a try's steps 2 to 6 and the rest apart, the mean and the worst ratio, and the work
-    at which the worst map takes twice the original's with 1, 2 and 4 tries.
+    levels: the search, a try's steps 2 to 6 and the rest apart, the ratio of the sums and the worst map's,
+    and the work at which the sums stand at 1.9 with 1 and 2 tries. It passes over the seeds the original
+    refuses, and takes one template or one profile where asked.
   - **Exit (a)'s property test** (`arbitrary_objectives_never_panic`): random choices, configurations,
     seeds and named templates, half of them kept ones; the same end twice, the report equal to a fresh
     measure of the kept try. A game is set up on an objective map of RoE, AB and SoD.
@@ -121,3 +122,37 @@
     water, not the settings'.
   - The provenance's `template:` line breaks where the table's name does ("Ready or Not"); it did so for
     the original's maps and is left alone.
+
+## T2e, part 2 — the budget (2026-12-22, increment 2)
+
+- **The rule** (decision 6 and exit (d), "per map size"): over the maps of a size and level count, the sum
+  of the whole runs' instructions within twice the original's sum, five per cent of room left (1.9). The
+  sums, not the mean of the ratios: they are what someone who makes many maps of a size waits for. The worst
+  map's ratio stands beside it.
+- **The cost against the work,** 592 cases (`--players 2 --seeds 8 --every 8`), the same cases throughout,
+  before the last fixes of the search, so only to compare with each other; in brackets the million pairs:
+
+  | size, levels | maps | original | half | T1c's work | full room | full room, 2 tries |
+  |---|---:|---:|---:|---:|---:|---:|
+  | S, 1 | 63 | 15.2 | 6.9 (0.55) | 6.9 (1.1) | 6.0 (2.0) | 5.7 (1.8) |
+  | S, 2 | 77 | 14.1 | 7.4 (0.9) | 7.0 (1.8) | 6.3 (3.0) | 6.3 (2.6) |
+  | M, 1 | 98 | 14.8 | 4.5 (3.1) | 4.0 (6.25) | 4.0 (9.5) | 3.8 (7.75) |
+  | M, 2 | 109 | 14.3 | 6.6 (4.0) | 5.9 (7.95) | 5.7 (11.5) | 5.9 (8.75) |
+  | L, 1 | 81 | 13.6 | 5.9 (6.6) | 5.3 (13.25) | 5.1 (25.5) | 5.1 (20.5) |
+  | L, 2 | 55 | 17.4 | 9.2 (9.5) | 7.9 (19.0) | 7.1 (35.0) | 7.9 (21.5) |
+  | XL, 1 | 69 | 14.7 | 6.2 (12.9) | 5.6 (25.75) | 5.2 (57.5) | 5.3 (41.5) |
+  | XL, 2 | 40 | 19.0 | 9.0 (17.2) | 8.0 (34.45) | 7.6 (59.5) | 8.2 (39.5) |
+  | all | 592 | 15.0 | 6.6 | 6.1 | 5.6 | 5.7 |
+
+  The first doubling wins 0.5 points, the step to the full room 0.5 more, all of it on S, XL and L with
+  two levels; on M and on L with one level it wins at most 0.2.
+- **One try or two:** the same at the same instructions (5.6 and 5.7), one better where a try is dear (L and
+  XL with two levels). No try was lost in any of these runs (2 960 tries).
+- **Without any search** our maps already cost more on the large sizes: with one try and no work the sums
+  stand at 0.87 to 1.19 of the original's, the worst map at 2.00 (L with two levels, 2SM4d(3), normal
+  water: 4 427 of 2 214 million instructions, 3 852 of them steps 7 to 15). The reason is land: on that map
+  the original leaves 6 801 cells of land on both levels, ours 13 523 (level 0: 5 421 and 9 340 of 11 664),
+  and the later steps fill every cell of it.
+- **Judged by the worst map instead** (nine maps per size) nothing would be left for L with two levels and
+  2 to 10 million pairs for M and XL with two levels. Read off the curve above that costs 0.7 to 1.8 points
+  there, and on L with two levels nearly the whole gain.
