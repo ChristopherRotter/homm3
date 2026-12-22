@@ -5,7 +5,7 @@ use h3_game::{GameRuleset, GameSetup};
 use h3_protocol::session::game::{
     Clock, CommandBounds, GameOptions, GameOutbound, GameSession, Spectators,
 };
-use h3_protocol::wire::game::{GameEvent, GameReject, MapIdentity};
+use h3_protocol::wire::game::{GameAnswer, GameEvent, GameQuery, GameReject, MapIdentity};
 use h3_protocol::wire::{Outcome, WireU64};
 
 use super::*;
@@ -313,8 +313,13 @@ fn a_host_s_game_s_battle_is_played_through_the_seat_to_its_end() {
     assert_eq!(seat.in_game().and_then(|at| at.ended), Some((n, result)));
     assert_eq!(seat.turn(), None);
     // An answer to no query of the turn's is dropped.
-    seat.answer(9_999, Vec::new());
-    assert!(!seat.answers.contains_key(&9_999));
+    let before = seat.targets.clone();
+    let stray = TurnTargets {
+        spells: Vec::new(),
+        creature: vec![Target::Hex { hex: 200 }],
+    };
+    seat.answer(9_999, stray);
+    assert_eq!(seat.targets, before);
     let battles = host.battles();
     assert_eq!(battles.len(), 1);
     assert_eq!(seat.record(), Some(&battles[0].record));

@@ -97,7 +97,9 @@
 //! computer = "fair"                  # optional: who plays its unowned battle sides (E16 M5 T10):
 //!                                    # "fair" (by default) or "all-seeing"
 //! turn_minutes = 4                   # optional: a turn's duration (E16 M5 T17), one of the
-//!                                    # original's 1 2 4 6 8 10 15 20 25 30; unlimited by default
+//!                                    # original's 1 2 4 6 8 10 15 20 25 30; unlimited by default;
+//!                                    # it starts as its player's screen begins the turn, 15 s
+//!                                    # after the turn at most (E24 M8 T10)
 //! level_up_ms = 60000                # optional: a level-up's time while it holds the game (0:
 //!                                    # the game waits for it); 60 s by default
 //! battle_ms = 180000                 # optional: each side's time in a battle between two

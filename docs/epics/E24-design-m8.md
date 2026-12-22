@@ -4826,3 +4826,77 @@ effects' setting; the ledger's rows name `battle_chat.rs`.
 
 **Left:** `MCL-STUB-36`'s parts hold for the battle's edit too (its cheat codes, 0x472010; the line's
 width).
+
+### 8.56 A turn's time at its player's word, a battle turn's targets whole, the leaving defender, computer-only colours (M8 T10, items 12 to 15, 2026-12-22)
+
+Four known differences made the original's by the user's answers (MCL-Q168 (b) with Q167 (a), Q171 (b),
+Q152, Q100); `cross-lane` server (`h3-protocol`, `h3-server`, protocol **v161**), engine (`h3-game`,
+`h3-battle`: one rule, no new command, no change to a state's hash or a replay's format) and client.
+
+**A turn's time starts as its player's screen begins the turn** (item 12). The original's turn runs on its
+player's machine, so its timer starts once everything before it was shown. Ours is the server's:
+
+- *The wait.* `Clock::begin_ms` (15 s, `Clock::BEGIN_MS`; every game of a limited turn): a turn's timer
+  stands whole until the seat says **`TurnBegun { day }`**, then runs. The day names the turn, so a late
+  word begins no other. The seat's first accepted command of the turn says it too (a headless client's),
+  Quick Combat's setting not, which may be sent on any turn.
+- *The bound.* After 15 s the timer starts without the word: a seat away, silent or still showing. The time
+  waited counts as a timer's does: not in a pause, a restart's downtime or under a level-up's hold.
+  **A cheater who never sends the word wins at most these 15 s a turn**, and only by doing nothing in them.
+- *When the window says it:* as its turn's timer starts on the screen (`Session::started`, there since the
+  hot seat's held clock): the others' walks shown, a battle's result window closed, **"Your time has
+  expired" of the turn before closed** by its OK or its own 15 s, which so costs nothing any more. Not
+  for a turn that already passed on. Said again at a re-join (`Remote::take_up`), where the lost connection
+  may have taken it.
+- *Told:* `GameClock::begins` with the stopped timer, to the seat's own player and the game's spectators as
+  the rest of its clock; nobody else learns whether a player's screen has begun. The client takes such a
+  stopped timer for no hold (`Session::turn_held`) and places its own by the whole time.
+- *Kept:* the word is a journal entry (`GameEntry::Begun`, the line `Begun`), the wait's time an `Elapsed`;
+  the clock's `begin_ms` stands in the journal's first line, format 3 still. **A game begun before has
+  none and goes on as it was timed**, its time from the turn's start.
+- *Left as they are:* a level-up's time and a battle's limit, which start at the server.
+
+**A battle turn's targets in one message** (item 13). `GameQuery::BattleTargets`, answered by
+`GameAnswer::BattleTargets`: for each spell `GameTurn` lists as castable what `Query::CastTargets` gives,
+and the active stack's own cast's. Only for the asking seat's own side while it is to act (else empty):
+what it could ask spell by spell before. *Its bound:* the castable spells times `h3_battle::
+MAX_CAST_TARGETS`; with every spell of the game in the book the answer is under 100 KB, less than a large
+map's moves. *The budget:* one message of the connection's 20 a second and its address's 40, as every
+query. The battle seat (`GameSeat`, `ToHost::Targets`) asks once a turn, in the hot seat's in-process game
+too; an answer still outstanding from an earlier turn is dropped. `Query` stays for a battle's own server.
+
+**A defender who leaves has retreated** (item 14; GAM-END-010). The original's `network_player_left`
+0x47A500: GENRLTXT 417 for 15 s, the defender's retreat flag, `battle_winner`; no look at the side to act, a
+hero, Shackles of War or the town.
+
+- *The server:* a seat handed over (resigned, or away past its grace: the original knows no difference)
+  while it defends an open battle: `HandOver`, then the system's `Battle` command with the Retreat, both
+  journaled, so a restart replays them; a crash between the two takes the retreat at the start. The engine
+  takes that Retreat for the defending side of a colour that is no human's, whichever side acts. All else
+  is a retreat's: the hero in his owner's tavern, no artifacts, the town taken. A journal written
+  before holds the computer's commands there and goes on with them.
+- *The attacker* who leaves: as built, the computer fights on for him (the original undoes his turn: an
+  exploit).
+- *The attacker's window:* the box 417 as the battle ends, closed by its OK or after 15 s
+  (`Battle::open_left`, `boxes::LEFT_MS`), then the result window with the enemy's retreat. The chat's "left
+  the game" of that player waits until the map is back (the original keeps the 1014 for it). The leaver's
+  own window is closed by then, as the original's. A hidden battle (Quick Combat) shows the result window
+  alone.
+- *Open:* MCL-Q192, a computer's attack (the original's hero is lost for good there). Built: a retreat too.
+
+**A colour no human may play is the computer's** (item 15). `whole::kinds` reads who may play each colour
+from the map (`scenario_players_init` 0x584C40): in a game made without the scenario screen
+(`CreateMapGame`, `UploadMap`) a computer-only colour is built as the computer's, named so or not; its seat
+is not listed, and its creator cannot take it (`NoSuchSeat`). A colour only a human may play is refused as
+the computer's (`BadComputers`). A map with no colour for a human gives its first one, as the original's
+single game. The lobby's `MapOffer::kinds` tells a client who may play what: the map's own public word. A
+game begun before keeps its players (its journal names them). The runners of Judgement Day no longer name
+Purple.
+
+**A rare stall of the headless host** (the inbox): its colours given from a view that did not show a guest
+yet took that guest's colour, and it waited for `--begin-when` coloured slots for ever. `headless::coloured`
+gives a held slot without a colour the first free one.
+
+*Provisional:* the names; the word's place in the window (the timer's start).
+
+**Sounds:** none new; the box opens without one, as the original's.
