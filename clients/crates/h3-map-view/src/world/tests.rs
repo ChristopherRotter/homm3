@@ -70,6 +70,7 @@ fn map(
         objects: Vec::new(),
         order: Vec::new(),
         hero_names: alloc::collections::BTreeMap::new(),
+        player_names: alloc::collections::BTreeMap::new(),
         town_names: Vec::new(),
     };
     for (t, (x, y, z)) in objects {

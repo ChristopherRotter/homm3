@@ -131,6 +131,7 @@ impl ToldArt {
                 objects: Vec::new(),
                 order: Vec::new(),
                 hero_names: BTreeMap::new(),
+                player_names: BTreeMap::new(),
                 town_names: Vec::new(),
             },
             told: vec![false; count],
