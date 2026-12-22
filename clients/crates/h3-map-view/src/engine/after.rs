@@ -124,6 +124,8 @@ pub fn town_after(
         boats: boats((before, after)),
         moved: moved((before, after, placed)),
         revealed: explored_since(before, after),
+        // The host's to tell (`crate::reach::TownAfter::unshown`).
+        unshown: false,
     }
 }
 

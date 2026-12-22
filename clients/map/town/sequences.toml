@@ -1552,3 +1552,169 @@ inputs = [
     { at = 700, keydown = "Return" },
     { at = 750, keyup = "Return" },
 ]
+
+# What M7's review had never compared (E24 M7 T9; design-m7 §7.97): the hall's held popup in motion,
+# its building's dialog's keys and a build's show with the mouse moved in it, a bar's move after
+# it; the Blacksmith's keys; the Transformer's buttons held right and its modal type dialog; the
+# town's morale and luck on the bars' dialogs, the Hourglass; a key under a held list arrow, the
+# mouse moved in a switch; a hired hero's visit; the garrison hero's own row in the hero list.
+[[sequence]]
+id = "build-keys"
+situation = "hall-build-stables"
+town = [20, 20]
+ms = 3900
+every = [[1600, 3300]]
+why = "The hall: a slot's popup held by the right button, the mouse moved onto another slot under it, the release; the building's dialog's Escape, then Enter (the Stables): both heroes' boxes, the mouse moved during the dissolve; then the garrison hero's stack moved to the visitor (the panel after a build)."
+build_visit = [{ kind = "stables" }, { kind = "stables" }]
+inputs = [
+    { at = 400, click = [108, 282] },
+    { at = 700, rpress = [303, 280] },
+    { at = 800, pointer = [497, 280] },
+    { at = 900, rrelease = [497, 280] },
+    { at = 1000, click = [303, 280] },
+    { at = 1200, keydown = "Escape" },
+    { at = 1250, keyup = "Escape" },
+    { at = 1400, click = [303, 280] },
+    { at = 1600, keydown = "Return" },
+    { at = 1650, keyup = "Return" },
+    { at = 1800, keydown = "Return" },
+    { at = 1810, keyup = "Return" },
+    { at = 1950, keydown = "Return" },
+    { at = 1960, keyup = "Return" },
+    { at = 2200, pointer = [334, 419] },
+    { at = 3400, click = [334, 419] },
+    { at = 3600, click = [520, 515] },
+    { at = 3800, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "smith-keys"
+situation = "castle-smith"
+town = [20, 20]
+seed = 1
+ms = 2100
+why = "The Blacksmith's keys: Escape (Cancel), the dialog again, Enter (Buy: the purchase's box, Enter), the dialog again with the machine worn: Enter on its disabled Buy, Escape."
+engine = "the visitor's random starting army"
+inputs = [
+    { at = 400, click = [306, 316] },
+    { at = 600, keydown = "Escape" },
+    { at = 650, keyup = "Escape" },
+    { at = 800, click = [306, 316] },
+    { at = 1000, keydown = "Return" },
+    { at = 1050, keyup = "Return" },
+    { at = 1200, keydown = "Return" },
+    { at = 1250, keyup = "Return" },
+    { at = 1400, click = [306, 316] },
+    { at = 1600, keydown = "Return" },
+    { at = 1650, keyup = "Return" },
+    { at = 1800, keydown = "Escape" },
+    { at = 1850, keyup = "Escape" },
+    { at = 2000, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "transformer-right"
+situation = "necropolis-transformer"
+town = [20, 20]
+seed = 1
+ms = 2300
+why = "The Skeleton Transformer's buttons held right (Convert's and Cancel's Help text), a stack selected and clicked again: its creature type's dialog modal, closed by Enter; closed by Escape."
+inputs = [
+    { at = 400, click = [292, 290] },
+    { at = 600, rpress = [401, 499] },
+    { at = 750, rrelease = [401, 499] },
+    { at = 850, rpress = [524, 499] },
+    { at = 950, rrelease = [524, 499] },
+    { at = 1050, click = [174, 208] },
+    { at = 1200, click = [174, 208] },
+    { at = 1500, keydown = "Return" },
+    { at = 1550, keyup = "Return" },
+    { at = 1700, pointer = [550, 215] },
+    { at = 1800, keydown = "Escape" },
+    { at = 1850, keyup = "Escape" },
+    { at = 2100, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "rampart-luck"
+situation = "rampart-luck"
+town = [20, 20]
+seed = 1
+ms = 2300
+why = "The town's own garrison's dialog with the Tavern and the Fountain of Fortune (morale and luck, each description held), then a stack selected and the visitor's held (the Hourglass of the Evil Hour: luck 0, the selection after the close), its own dialog's luck description."
+inputs = [
+    { at = 400, click = [334, 419] },
+    { at = 500, click = [334, 419] },
+    { at = 700, rpress = [217, 228] },
+    { at = 800, rrelease = [217, 228] },
+    { at = 900, rpress = [163, 228] },
+    { at = 1000, rrelease = [163, 228] },
+    { at = 1100, keydown = "Escape" },
+    { at = 1110, keyup = "Escape" },
+    { at = 1200, click = [458, 419] },
+    { at = 1300, rpress = [334, 515] },
+    { at = 1450, rrelease = [334, 515] },
+    { at = 1600, click = [458, 419] },
+    { at = 1700, keydown = "Escape" },
+    { at = 1710, keyup = "Escape" },
+    { at = 1800, click = [334, 515] },
+    { at = 1900, click = [334, 515] },
+    { at = 2000, rpress = [217, 228] },
+    { at = 2100, rrelease = [217, 228] },
+    { at = 2150, keydown = "Escape" },
+    { at = 2160, keyup = "Escape" },
+]
+
+[[sequence]]
+id = "list-arrow-keys"
+situation = "list-five"
+town = [18, 18]
+ms = 1900
+every = [[800, 1200]]
+why = "The down arrow held with the Down key pressed and released under it, its release; a slot clicked (a switch) with the mouse moved at its start and again after its load; Down with the mouse moved under its switch."
+inputs = [
+    { at = 400, press = [768, 534] },
+    { at = 500, keydown = "Down" },
+    { at = 550, keyup = "Down" },
+    { at = 650, release = [768, 534] },
+    { at = 800, click = [768, 446] },
+    { at = 830, pointer = [334, 419] },
+    { at = 1000, pointer = [396, 515] },
+    { at = 1300, pointer = [233, 470] },
+    { at = 1400, keydown = "Down" },
+    { at = 1410, keyup = "Down" },
+    { at = 1450, pointer = [334, 419] },
+]
+
+[[sequence]]
+id = "tavern-hire-visit"
+situation = "castle-tavern-visit"
+town = [20, 20]
+seed = 1
+tavern = true
+ms = 1700
+every = [[600, 1600]]
+why = "A hero hired in the town's Tavern with the Stables standing: the visit's box after the lower bar's dissolve, Enter: the refresh, the hover and the frame step after it."
+inputs = [
+    { at = 400, click = [28, 293] },
+    { at = 600, click = [522, 430] },
+    { at = 1200, keydown = "Return" },
+    { at = 1250, keyup = "Return" },
+    { at = 1500, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "garrison-hero-screen"
+situation = "castle-bars"
+town = [20, 20]
+ms = 1900
+why = "The visitor's portrait selected and the garrison's crest clicked (the hero into the garrison, out of the hero list); its portrait selected and clicked again: its hero screen, the list's frame for a hero in no row; Escape."
+inputs = [
+    { at = 400, click = [270, 515] },
+    { at = 600, click = [270, 419] },
+    { at = 900, click = [270, 419] },
+    { at = 1100, click = [270, 419] },
+    { at = 1500, keydown = "Escape" },
+    { at = 1510, keyup = "Escape" },
+    { at = 1700, pointer = [233, 470] },
+]

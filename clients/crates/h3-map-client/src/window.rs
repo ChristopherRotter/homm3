@@ -59,7 +59,9 @@ use h3_map_view::finds::HeroShown;
 use h3_map_view::keys::{Command, Context, Keys, Playback, refuse_shift};
 use h3_map_view::live::{Stack, Status};
 use h3_map_view::notice::{self, Notice};
-use h3_map_view::reach::{Closing, Fought, Hosted, LevelAsked, Pick, Reach, TownAsked, TownOpened};
+use h3_map_view::reach::{
+    Closing, Fought, Hosted, LevelAsked, Pick, Reach, TownAfter, TownAsked, TownOpened,
+};
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sequence::Sequences;
 use h3_map_view::sound;
@@ -3577,6 +3579,7 @@ pub(crate) fn reported(
                                 dialog.report().into_iter().map(|l| format!("{t} ms: {l}")),
                             );
                             let visitor = dialog.visitor();
+                            let unshown = dialog.sent_alone();
                             let track = dialog.track().map(str::to_owned);
                             let placed = dialog.placed().to_vec();
                             drop(dialog);
@@ -3613,12 +3616,13 @@ pub(crate) fn reported(
                             let after = before.as_ref().zip(s.view()).map(|(before, view)| {
                                 let rules = s.rules();
                                 let creatures = Creatures::new(rules);
-                                Arc::new(h3_map_view::engine::town_after(
+                                let after = h3_map_view::engine::town_after(
                                     (before, &view, &placed),
                                     (painter.art(), &tables.map.towns),
                                     picks,
                                     (rules, &creatures),
-                                ))
+                                );
+                                Arc::new(TownAfter { unshown, ..after })
                             });
                             if let Some(after) = &after {
                                 lines.push(format!(

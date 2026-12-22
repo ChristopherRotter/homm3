@@ -1515,6 +1515,16 @@ pub(super) fn town_start() -> Start {
 /// `start`'s loop with its town screen asked at 10 and closed at 20 with `after`, its visitor's
 /// tile `select`, run to the close.
 fn town_closed(start: &Start, after: TownAfter, select: Option<[i32; 3]>) -> Loop {
+    town_closed_with(start, after, select, Vec::new())
+}
+
+/// [`town_closed`] with the `reaches` the host gave.
+fn town_closed_with(
+    start: &Start,
+    after: TownAfter,
+    select: Option<[i32; 3]>,
+    reaches: Vec<(Stand, Arc<Reach>)>,
+) -> Loop {
     let mut l = Loop::start(rules(Bugs::Fixed), start).unwrap();
     let closing = Closing {
         at: 20,
@@ -1528,6 +1538,7 @@ fn town_closed(start: &Start, after: TownAfter, select: Option<[i32; 3]>) -> Loo
         towns: true,
         closed: vec![10],
         closes: vec![(10, closing)],
+        reaches,
         ..Hosted::default()
     }));
     for t in 1..=20 {
@@ -1736,6 +1747,95 @@ fn a_hero_the_castle_gate_sent_stands_at_the_other_entrance_from_the_close() {
     assert_eq!((l.index, l.hero.unwrap().at), (Some(0), at(4, 3)));
     assert!(!l.path.is_empty());
     assert_eq!(l.heroes[1].at, at(20, 20));
+}
+
+/// A Castle Gate's close (E24 M7 T9): the hero of record `id` at (7, 5) now, both in Red's list.
+fn gate_after(id: u8) -> TownAfter {
+    TownAfter {
+        heroes: vec![
+            (16, row(5), hero_status(16, false, 10)),
+            (20, row(6), hero_status(20, true, 20)),
+        ],
+        moved: vec![(id, at(7, 5))],
+        ..TownAfter::default()
+    }
+}
+
+#[test]
+fn a_hero_the_castle_gate_sent_has_its_path_laid_again_to_its_destination() {
+    // E24 M7 T9 (design-m7 §7.98): `hero_relocate` keeps the destination (+0x35), so the close's
+    // choice lays the path from the other entrance: the host's reach there asked at the close,
+    // then the path shown with move hero by its arrows. A's path shown and B's kept one.
+    let mut start = town_start();
+    start.chosen.heroes[1].as_mut().unwrap().path = vec![arrow(8, 3, 26), arrow(9, 3, 1)];
+    let select = Some([7, 5, 0]);
+    for (id, hero, by, to) in [(16, 0, at(6, 4), at(5, 3)), (20, 1, at(8, 4), at(9, 3))] {
+        let there = Stand {
+            hero,
+            answers: 1,
+            ..stand(0)
+        };
+        let asking = town_closed(&start, gate_after(id), select);
+        assert_eq!(asking.reach_asked(), Some((20, there)));
+        assert!(asking.path.is_empty() && !asking.buttons.move_hero);
+        let laid = |arrows: Vec<Arrow>| {
+            let reach = Reach {
+                paths: vec![vec![arrow(7, 6, 1)], arrows],
+                ..Reach::default()
+            };
+            let reaches = vec![(there, Arc::new(reach))];
+            town_closed_with(&start, gate_after(id), select, reaches)
+        };
+        let l = laid(vec![
+            Arrow { at: by, arrow: 10 },
+            Arrow { at: to, arrow: 1 },
+        ]);
+        assert_eq!(l.index, Some(hero));
+        assert_eq!(
+            l.path.iter().map(|(_, a)| a.at).collect::<Vec<_>>(),
+            [by, to]
+        );
+        assert!(l.buttons.move_hero);
+        // Its destination out of reach from there: none.
+        let l = laid(Vec::new());
+        assert!(l.path.is_empty() && !l.buttons.move_hero);
+    }
+}
+
+#[test]
+fn a_hero_the_castle_gate_alone_selected_is_shown_with_the_buttons_as_they_were() {
+    // E24 M7 T9 (design-m7 §7.98): no visitor in the town shown last: the gate's `hero_select`
+    // with its last flag clear draws no button, lays no path and asks no music, and the close
+    // chooses none: Sleep and Cast a Spell stay disabled where a town was selected at the opening,
+    // until the next choice; enabled where a hero was.
+    let unshown = TownAfter {
+        unshown: true,
+        ..gate_after(20)
+    };
+    let select = Some([7, 5, 0]);
+    let mut town = town_start();
+    town.sound = Some(crate::sound::tests::sound(crate::sound::tests::tiles(
+        8,
+        |_, _| 2,
+        |_, _| None,
+    )));
+    let hero = town_closed(&town, unshown.clone(), select);
+    town.kingdom.selected = Selected::Town(0);
+    (town.index, town.hero, town.path) = (None, None, Vec::new());
+    let mut l = town_closed(&town, unshown.clone(), select);
+    for (l, off) in [(&hero, false), (&l, true)] {
+        assert_eq!((l.index, l.kingdom.selected), (Some(1), Selected::Hero(1)));
+        assert_eq!((l.buttons.off, l.reach_asked()), (off, None));
+        let disabled = crate::panels::disabled(&l.kingdom, l.buttons, 1);
+        assert_eq!((disabled[2].1, disabled[4].1), (off, off));
+    }
+    // The next choice draws them.
+    let chosen = l.chosen_hero(0).cloned().unwrap();
+    l.choose_hero(21, 0, chosen);
+    assert!(!l.buttons.off);
+    // With the visitor in the town shown last the choice draws them at once.
+    let shown = town_closed(&town, gate_after(20), select);
+    assert!(!shown.buttons.off);
 }
 
 #[test]
