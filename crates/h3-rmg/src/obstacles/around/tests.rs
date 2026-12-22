@@ -1,6 +1,6 @@
-//! The scores of a popped cell at once against [`Fill::score`], which is ported as read, position by
-//! position: the candidates, the draw's choice and the whole step on random maps (each seed fixed,
-//! so what they reach does not change), and the paths the original's data never take.
+//! The scores of a popped cell at once against [`Fill::score`], which is ported as read, position
+//! by position: the candidates, the draw's choice and the whole step on random maps (each seed
+//! fixed, so what they reach does not change), and the paths the original's data never take.
 
 use alloc::string::String;
 use alloc::vec;
@@ -431,8 +431,8 @@ fn a_crowd_of_objects_is_scored_position_by_position() {
 }
 
 // covers: RMG-OBS-006
-/// An object interleaved with the candidate sets its score to −5000: refused, unless those after it
-/// add more, which values that wrap may without being positive.
+/// An object interleaved with the candidate sets its score to −5000: refused, unless those after
+/// it add more. Values that wrap can do that with none of them positive.
 #[test]
 fn an_interleaved_object_refuses_unless_those_after_it_add_more() {
     for (value, score) in [(11, 0), (6000, 1000), (i32::MIN, i32::MAX - 4999)] {

@@ -57,8 +57,8 @@ pub(super) fn stands([x, y, z]: [i32; 3], right: u8) -> [i32; 3] {
     [x + right % 17, y + right / 17, z]
 }
 
-/// The cells of `set`, 8 r + c, as runs in a row leftward: each its length's power of 2, up to 2, and
-/// its first cell's [`back`]. They may overlap: what is read of them is joined.
+/// The cells of `set`, 8 r + c, as runs in a row leftward: each its length's power of 2, up to 2,
+/// and its first cell's [`back`]. They may overlap: what is read of them is joined.
 fn runs_of(set: u64) -> Vec<[u8; 2]> {
     let cell = |k: u32| [(k % 8) as i32, (k / 8) as i32];
     let mut out = Vec::new();
@@ -85,8 +85,8 @@ struct Form {
     refused: u16,
     /// Its blocking cells, bit 8 r + c.
     blocking: u64,
-    /// The same in order, each by its bit and its [`back`]; also the positions over the popped cell,
-    /// the anchor as far right of and below it,
+    /// The same in order, each by its bit and its [`back`]; also the positions over the popped
+    /// cell, the anchor as far right of and below it,
     positions: Vec<[u8; 2]>,
     /// and as runs of 1, 2 or 4 cells leftward, two of them for a row's 3 or 5 to 7: where each is
     /// in [`Around::beside`] less the anchor's place.
@@ -270,11 +270,11 @@ pub(super) struct Around {
     rowless: u64,
     /// Per place the objects on it, where it is blocked or rock.
     on: [u64; PLACES],
-    /// Per place the objects whose depth there is greater than each depth, 0 to 7; kept from earlier
-    /// cells where nothing is on it.
+    /// Per place the objects whose depth there is greater than each depth, 0 to 7; kept from
+    /// earlier cells where nothing is on it.
     deeper: [[u64; 8]; PLACES],
-    /// Per place the objects a blocking cell there flags beside it; then those of the 2 and of the 4
-    /// cells from it leftward.
+    /// Per place the objects a blocking cell there flags beside it; then those of the 2 and of the
+    /// 4 cells from it leftward.
     beside: [[u64; PLACES]; 3],
     /// The positions' cells kept free or rock,
     closed: Windows,

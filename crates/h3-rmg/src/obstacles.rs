@@ -52,8 +52,8 @@ const ADJACENT: u8 = 4;
 const OVERLAP: u8 = 8;
 
 /// What step 13 reads of a prototype besides its shape (`rmg_prototype` +0x10 and +0x24; its
-/// template's +0x14, +0x3C); a set of its footprint's cells has bit 8r + c for the cell [c, r], as the
-/// masks.
+/// template's +0x14, +0x3C); a set of its footprint's cells has bit 8r + c for the cell [c, r], as
+/// the masks.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Kind {
     /// +0x10: its `rand_trn.txt` row, by its index (the row's +0x0); none without one.
@@ -123,8 +123,8 @@ fn row_of(rows: &[Obstacle], group_type: i32, t: &ObjectTemplate) -> Option<usiz
     })
 }
 
-/// Whether a row's key, its type × 10 + terrain, is one [`row_of`] looks for with `group_type`: of a
-/// terrain 0 to 8.
+/// Whether a row's key, its type × 10 + terrain, is one [`row_of`] looks for with `group_type`: of
+/// a terrain 0 to 8.
 fn of_type(row: &Obstacle, group_type: i32) -> bool {
     let key = row.object_type.wrapping_mul(10).wrapping_add(row.terrain);
     (0..9).contains(&key.wrapping_sub(group_type.wrapping_mul(10)))
@@ -282,8 +282,8 @@ impl<'a> Fill<'a> {
 
 impl Fill<'_> {
     /// What a popped cell of `land` chooses among: the prototypes of [`OBSTACLE_TYPES`] with a row
-    /// whose modifier for the land is above −5000, those whose template's +0x14 refuses it left out
-    /// (the popped cell lies under a blocking cell of every position: each would score −5000).
+    /// whose modifier for the land is above −5000, those whose template's +0x14 refuses it left
+    /// out (the popped cell lies under a blocking cell of every position: each would score −5000).
     // rule: RMG-OBS-005
     fn candidates(&self, land: usize) -> Land {
         let rows = self.rows;
@@ -302,10 +302,10 @@ impl Fill<'_> {
     /// per type of [`OBSTACLE_TYPES`] in order, per prototype of its class group in the vector's
     /// order with a row whose modifier for the cell's land is above −5000 (the format's tests,
     /// types 222 on below SoD and 165 on in RoE, refuse none: `Objects::new` filed none; those
-    /// whose +0x14 refuses the land left out, [`Fill::candidates`]), per
-    /// position with the cell under a blocking cell of its footprint (+0x4 clear; rows, then
-    /// columns, the anchor at most a footprint right of and below the cell, on the map or not):
-    /// [`Fill::score`], kept when positive (all at once: [`Fill::weigh`]). With a candidate, `rand() %` the scores summed
+    /// whose +0x14 refuses the land left out, [`Fill::candidates`]), per position with the cell
+    /// under a blocking cell of its footprint (+0x4 clear; rows, then columns, the anchor at most a
+    /// footprint right of and below the cell, on the map or not): [`Fill::score`], kept when
+    /// positive (all at once: [`Fill::weigh`]). With a candidate, `rand() %` the scores summed
     /// (0x5376AA, signed, 32-bit) walked down them picks one; an object of it is created and
     /// placed through slot 1 ([`Objects::add`]); every cell of its footprint widened by one
     /// (clamped to the map) with bit 26, free and not rock loses bit 26 (unless +0x2C bit 0) and
