@@ -2322,3 +2322,65 @@ positions; no lane version. **Verify:** scoped, with the original data: every st
 `check-lane` (by design; `check-lane --cross-lane` passes) and coverage (`master`'s 4 regions,
 `setup.rs:972`, the Catapult wear: T43); `cargo check --workspace --all-targets` and `h3-content`'s,
 `h3-harvest`'s and `h3-server`'s tests pass.
+
+### T38, the computer's moves into the fog and its free Dimension Door (2026-12-22, `adventure/e12-t38`, `cross-lane` ai)
+
+Decisions 82, 84; design note §55, §58 ("Built at T38"); ADV-MOV-015 new, ADV-MOV-008, ADV-SPL-007,
+GAM-SPL-001, CPU-WLK-003 and -005 amended; `ADV-QUIRK-89` and the Door's part of `-92` built;
+`AI-STUB-25` closed, `-24` narrowed to T39's two parts; `POLICY_VERSION` 33. Baseline: T37's head
+(909c2e6c1, `master` b500055c5 merged); the measures against `master` dfd2e55.
+
+**The move** (`h3-adventure`): `plan_move` plans on what the player has explored as before
+(`plan_by`), then, for a move it refuses, `plan_into_the_fog` (`#[cold]`): for a computer's seat
+with the flag on (`AdventureState::computer_moves_into_the_fog`) the same check for
+`Side::revealed`, a side that asks no explored layer, in `passage` and `check_step`; refused there
+too, the first reason is given. So `Walk` and `move_points` have it, no query. `Fog::Revealed` went
+into the side: a water walk and a boat carry no `Fog`, and §55 means every way to move.
+**Changed from the design's words:** the explored rule first, not the check "as if explored" alone.
+The first cut had it alone, and the plans' garrison test found a listed flight refused: the reach
+passes a flight over hidden tiles by `ADV-QUIRK-15`, down onto a hidden object not visited from
+above too, which the rule for an explored tile refuses. A listed move is now the move as listed; an
+event on a hidden tile a flight only crosses does not fire (the original's would; 3 of 56 flights).
+
+**The Door:** `AdventureState::computer_door` (the seat and AI-QUIRK-1's flag), the one test for the
+points asked and taken (`door_ready`, `dimension_door`) and for the game's anti-magic garrison
+(`cast_frame`): `check_cast`, `check_cast_ready` and `cast_targets` alike.
+
+**The walk** (`h3_game::computer`): `Walk::stretch` moves a stretch over hidden tiles
+(`Ctx::enters_the_fog`) unless what lies there refuses the hero; the fair variant neither (its world
+holds a guess of a hidden tile) nor casts a Door a human's cast would be refused (`Ctx::original`).
+The review found an older gap the fog opens: an event that ends a flight one tile before its
+stretch's end left the walk a node ahead of the hero, and its next move not a neighbour's; `moved`
+goes on from the node the hero stands on, as the original's.
+
+**Tests:** `computer_fog.rs` (new: a walk, a water walk, a flight and a boat, each for a
+computer's seat and a human's in both profiles, the reach unmoved; boarding, landing, a pickup, a
+guard, an event, a hero in the fog; the seat's change; a listed flight as listed in both settings of
+`ADV-QUIRK-15`), `door.rs`, `casts.rs`, the walk's tests (the fog and the Door four ways and in the
+fair variant; the event's flight; a take-over and a hand-over through the game). The plans' oracles
+take both rules (`play.rs`' `into_the_fog`: a computer's move no query lists; the hygiene
+property's comparison ends at one of the viewer's).
+
+**Bench** (`master` dfd2e55, the same sandbox, per function the same shape and calls; no
+re-baseline):
+
+| Workload | `master` | branch |
+|---|---|---|
+| computer-turns-towns-36 | 23 571 213 300 | 23 614 580 332 (+0.18 %: the allocator's shape alone) |
+| reach-lifted-xl-144 | 1 031 364 285 | 1 033 318 621 (+0.19 %: `passage` +0.4 %, about 1 Ir a call) |
+| random-play-sea-36 | 2 949 641 398 | 2 955 011 345 (+0.18 %) |
+| random-play-duel-36 | 1 302 532 794 | 1 304 381 311 (+0.14 %) |
+
+**The sweep** (a throwaway print in `stretch`, `door` and the walk's end after a Door, never
+committed; `h3 ai sweep`, difficulty 3): 12 of the XL maps for 56 days in `faithful`, 3 584 turns,
+no problem: 7 stretches with a hidden tile (6 of 669 flights, 1 walk), every one moved, none cut by
+the fog; 15 Doors, each with the same points before and after, one with fewer than 300 left, one
+onto a hidden tile. Four L and XL maps for 28 days in `strict-fixed`: 2 such flights, both ended as
+before (`NoStop`), and in the fair variant: none, no problem in either (672 turns each). The whole
+160 maps again at T45 (the lead's call: the stack is swept once).
+
+**Replays:** all 186 adventure goldens pass unchanged: they hold commands, and a move the explored
+rule took is the same move; no golden's computer casts a Door. The bots' records do not move
+(battles). **Verify** (phase A): the lib tests of `h3-adventure`, `h3-game`, `h3-map`, `h3-sim`,
+`h3-protocol` and `h3-server`, clippy on the touched crates, `cargo check --workspace
+--all-targets`, `check-docs`.
