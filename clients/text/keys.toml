@@ -4663,7 +4663,8 @@ original = [{ at = "GENRLTXT:595" }]
 # selected, the same slot (4, plural), the same creature (2, singular; the hero's last stack 1),
 # an empty slot (6, plural; the last stack 5), another creature (7, both plurals), with the split
 # mode or Shift the same creature (0, singular) or an empty slot (3); the split button (3 with
-# nothing selected, else 0 with the selected stack's plural).
+# nothing selected, else 0 with the selected stack's plural); the hero's portrait (13, the town
+# screen's; over the army dialog's in play alone, MCL-Q201).
 [[key]]
 id = "map.garrison.hint.split"
 args = { creature = "text" }
@@ -4708,6 +4709,10 @@ original = [{ at = "TCOMMAND:9" }]
 [[key]]
 id = "map.garrison.hint.empty"
 original = [{ at = "TCOMMAND:11" }]
+
+[[key]]
+id = "map.garrison.hint.hero"
+original = [{ at = "TCOMMAND:13" }]
 
 [[key]]
 id = "map.garrison.hint.select-garrison"

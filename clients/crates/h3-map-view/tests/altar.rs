@@ -1041,6 +1041,29 @@ fn the_stage_gives_back_and_moves_as_the_hero_model_takes_it() {
     let hero = stage.hero().clone();
     let moves = stage.moves(core);
     assert_eq!(moves.len(), 2, "{moves:?}");
+    // Picked up from the backpack and put back at its place (play's, the user 2026-12-22), else at
+    // its end; one off a worn position, the altar or none at all: nothing to put back.
+    let picked = |put_back: bool| {
+        let mut stage = Stage::new(details(&[(0, 19)], &[20, 49, 47]), positions());
+        stage.take_carried(1);
+        if put_back {
+            stage.put_back();
+        }
+        stage.give_back(core);
+        (listed(&stage.left()).1, stage.moves(core).len())
+    };
+    assert_eq!(picked(true), (vec![20, 49, 47], 0));
+    assert_eq!(picked(false), (vec![20, 47, 49], 1));
+    let mut other = Stage::new(details(&[(0, 19)], &[20]), positions());
+    other.put_back();
+    other.take_worn(0);
+    other.put_back();
+    assert!(other.held().is_some());
+    other.exchange(0);
+    other.take_carried(0);
+    other.exchange(0);
+    other.put_back();
+    assert!(other.held().is_some_and(|t| t.at == Some(0)));
     // Past the ends nothing; an artifact the engine holds elsewhere than the window's: as it is.
     stage.take_carried(9);
     stage.take_worn(99);

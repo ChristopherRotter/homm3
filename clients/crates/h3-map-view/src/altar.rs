@@ -1652,7 +1652,7 @@ impl Open {
                 self.update(rules);
             }
             TO_CREATURES => {
-                self.stage.give_back(rules);
+                self.give_back(rules);
                 if self.bugs == Bugs::Fixed {
                     self.point();
                 }
@@ -1708,10 +1708,19 @@ impl Open {
         Answer::Sacrifice(command(answer))
     }
 
+    /// Everything taken given back ([`Stage::give_back`]); in the client's profile what the cursor
+    /// holds first, to the place it was picked up from ([`Stage::put_back`]).
+    fn give_back(&mut self, rules: &Ruleset) {
+        if self.bugs == Bugs::Fixed {
+            self.stage.put_back();
+        }
+        self.stage.give_back(rules);
+    }
+
     /// Done (`altar_done` 0x564A80): everything taken given back, the Altar left, then the moves
     /// of what the window put elsewhere.
     fn done(&mut self, rules: &Ruleset) -> Answer {
-        self.stage.give_back(rules);
+        self.give_back(rules);
         let hero = self.id;
         let at = |place: ArtifactPlace| ArtifactAt {
             hero,

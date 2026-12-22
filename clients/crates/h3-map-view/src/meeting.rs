@@ -1123,6 +1123,7 @@ impl Open {
     /// opens remembering in `memory`.
     #[must_use]
     pub fn new(window: MessageBox, meeting: Meeting, memory: Memory) -> Self {
+        let original = memory.bugs() == Bugs::Original;
         Self {
             window: message::Open::new(window),
             meeting,
@@ -1139,7 +1140,7 @@ impl Open {
             artifacts: false,
             end: End::Nothing,
             reset: false,
-            covered: true,
+            covered: original,
             turned: 0,
             gift: None,
         }
@@ -1607,7 +1608,7 @@ impl Open {
     /// artifact held its drop ([`Self::drop_backpack`]); else an empty place nothing, a hero's not
     /// the viewer's nothing (without the artifacts' moves every hero's); else its artifact picked
     /// up, off the backpack (the later ones move down: `hero_remove_backpack_artifact` 0x4E2D50).
-    /// No selection reset.
+    /// No selection reset in the original's profile; play's reset as a worn one's (MCL-Q209 (b)).
     fn backpack_press(&mut self, side: usize, k: usize, texts: &Catalogue) -> Answer {
         if let Some(held) = self.held {
             return self.drop_backpack(held, side, k, texts);
@@ -1619,6 +1620,7 @@ impl Open {
             return Answer::Changed;
         }
         self.held = Some((side, held));
+        self.reset |= self.memory.bugs() == Bugs::Fixed;
         Answer::Refresh
     }
 
@@ -1703,8 +1705,7 @@ impl Open {
             }
             self.turned += if last_first { n - 1 } else { 1 };
             self.turn();
-            self.frames.clear();
-            self.covered = true;
+            self.redrawn();
             return Answer::Changed;
         }
         if n <= PLACES || !self.artifacts {
@@ -1721,8 +1722,7 @@ impl Open {
         if let (Some((_, held)), Some(index)) = (&mut self.held, after) {
             held.place = place(index);
         }
-        self.frames.clear();
-        self.covered = true;
+        self.redrawn();
         Answer::Command(GameCommand::Manage {
             manage: Manage::Artifact {
                 from: self.artifact_at(side, place(source)),
@@ -1882,7 +1882,9 @@ impl Open {
         self.child = child;
         // The modal creature dialog's run draws the screen under it whole (observed: `view-keep`,
         // its status line covered).
-        self.covered |= matches!(self.child, Some(Child::Creature(_)));
+        if matches!(self.child, Some(Child::Creature(_))) {
+            self.cover();
+        }
         if self.child.is_none() {
             self.asked = Asked::Nothing;
             self.child_end();
@@ -1909,8 +1911,25 @@ impl Open {
         }
         self.buffer = None;
         self.frames = self.army_frames();
-        self.covered = true;
+        self.cover();
         self.split_shown();
+    }
+
+    /// The window drawn whole but by a press's end (a backpack arrow's click, 0x5B10D0; a right
+    /// press's question's yes, 0x5AF689): in the original's profile without the selection's
+    /// frames, the stack still selected; play's drawn again with them (MCL-Q209 (b), design §6.57).
+    fn redrawn(&mut self) {
+        self.frames.clear();
+        if self.memory.bugs() == Bugs::Fixed {
+            self.frames = self.army_frames();
+        }
+        self.cover();
+    }
+
+    /// The status line covered by the chat's edit after a whole redraw, in the original's profile
+    /// alone; play's keeps its text (MCL-Q210 (b), design §6.57).
+    fn cover(&mut self) {
+        self.covered |= self.memory.bugs() == Bugs::Original;
     }
 
     /// Both Splits enabled while a stack is selected, else disabled (the select's 0x200/6 at
@@ -1972,8 +1991,7 @@ impl Open {
             End::Press => self.press_end(),
             End::Redraw => {
                 self.buffer = None;
-                self.frames.clear();
-                self.covered = true;
+                self.redrawn();
             }
             End::Nothing => {}
         }
@@ -2010,14 +2028,13 @@ impl Open {
         self.last = None;
         self.selected = None;
         self.split = false;
-        self.frames.clear();
-        self.covered = true;
+        self.redrawn();
         self.split_shown();
     }
 
     /// The screen's draws, the status line covered while it is (the chat's edit 300, the last
     /// item, drawing the line's picture over it after a whole redraw, until a hover draws items
-    /// 122 and 123 again: observed, design §6.18), the selection's frames over it (`TradeSel.pcx`
+    /// 122 and 123 again: observed, design §6.18; not in play, [`Self::cover`]), the selection's frames over it (`TradeSel.pcx`
     /// at each slot framed) and what shows over it (in the players' colours of the palette
     /// `players`).
     #[must_use]

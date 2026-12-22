@@ -40,7 +40,8 @@ fn texts() -> Catalogue {
         "map.garrison.hint.select-army": "lower {{creature}}",
         "map.army.title.garrison": "garrison",
         "map.garrison.hint.select-garrison": "in garrison {{creature}}",
-        "map.garrison.hint.select-visiting": "visiting {{creature}}"
+        "map.garrison.hint.select-visiting": "visiting {{creature}}",
+        "map.garrison.hint.hero": "view hero"
     }"#;
     Catalogue {
         packs: vec![Pack::from_json("en", json).unwrap()],
@@ -96,9 +97,14 @@ fn guards() -> Army {
 }
 
 fn opened(army: Army) -> Open {
+    opened_in(army, Bugs::Fixed)
+}
+
+/// The dialog of `army` in the profile `bugs`.
+fn opened_in(army: Army, bugs: Bugs) -> Open {
     let texts = texts();
     let window = layout(&the_layout(), &army, 0, &texts);
-    Open::new(window, army, Hints::army(&texts), Memory::new(Bugs::Fixed))
+    Open::new(window, army, Hints::army(&texts), Memory::new(bugs))
 }
 
 /// The centre of item `id` on the screen.
@@ -174,10 +180,21 @@ fn it_opens_with_its_title_its_bars_split_disabled_and_no_status() {
 
 #[test]
 fn the_hover_writes_what_a_click_would_do_with_nothing_selected() {
-    let mut open = opened(Army {
+    let army = Army {
         upper: vec![stack(24, 6), stack(16, 1), None, None, None, None, None],
         ..guards()
-    });
+    };
+    // Play's portrait has its own text (MCL-Q201 (b), design §6.57), over the OK none in both.
+    let mut open = opened(army.clone());
+    for id in [lower(0), PORTRAIT, OK, PORTRAIT] {
+        let p = centre(&open, id);
+        open.moved(p, false);
+        let text = [("lower many0", lower(0)), ("view hero", PORTRAIT), ("", OK)];
+        let text = text.iter().find(|(_, of)| *of == id).unwrap().0;
+        assert_eq!(open.status(), text);
+    }
+    assert_eq!(open.mode(), Mode::Hero);
+    let mut open = opened_in(army, Bugs::Original);
     let at = |open: &Open, id| centre(open, id);
     let p = at(&open, upper(0));
     assert!(open.moved(p, false));

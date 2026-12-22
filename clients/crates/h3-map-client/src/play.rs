@@ -1014,15 +1014,6 @@ where
         self.split().1.passed(now)
     }
 
-    fn last_moment(&self, now: u64) -> Option<u64> {
-        if self.hot.online() || !self.shows() {
-            return None;
-        }
-        let at = self.kept.clock(now);
-        let over = at.checked_sub(self.hot.deadline()?)?;
-        Some(now.saturating_sub(over).saturating_sub(1))
-    }
-
     fn waited(&mut self, now: u64) -> Result<Ended, String> {
         self.elapse(self.kept.clock(now))?;
         // A battle begun against the waiting viewer (E24 M8 T6b1, design-m8 §8.36): held once its

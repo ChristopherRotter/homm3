@@ -1108,42 +1108,30 @@ fn artifacts(s: &dyn Session) -> Wears {
 }
 
 #[test]
-fn an_artifact_held_at_the_turn_s_end_goes_where_the_close_gives_it() {
-    // R7-4, E24 M6 T9 (`hero_screen_destroy` 0x4E1550, `swap_manager_close` 0x5AED20): the
-    // artifact on the cursor as the time runs out is given back by the turn's last command: on the
-    // hero screen to the hero's first free position, else the backpack's end; at the meeting to
-    // the visitor, whoever wore it; a drop whose combination is asked stays where it was dropped.
-    // An input come with the end is not the screen's.
-    let neck_filled = |before: &Wears, after: &Wears| {
-        let mut want = before.clone();
-        let necklace = want[0].1.remove(0);
-        let filled: Vec<usize> = (0..want[0].0.len())
-            .filter(|&k| after[0].0[k] != want[0].0[k])
-            .collect();
-        assert_eq!(filled.len(), 1, "{after:?}");
-        want[0].0[filled[0]] = Some(necklace);
-        want
-    };
-    let same = |before: &Wears, _: &Wears| before.clone();
-    let to_the_end = |before: &Wears, _: &Wears| {
-        let mut want = before.clone();
-        want[0].1.rotate_left(1);
-        want
-    };
+fn an_artifact_held_as_a_window_closes_stays_where_it_was_picked_up() {
+    // MCL-Q211 (b) and the user's rule of 2026-12-22 (design §6.57): nothing of a held artifact is
+    // applied before its drop. At the window's own close and at the turn's end no move is sent and
+    // both heroes have what they had, the meeting's visitor as well; the original gives it to the
+    // hero screen's first free position and to the meeting's visitor. A drop whose combination is
+    // still asked is not made either. An input come with the turn's end is not the screen's.
     let (carried, neck, ranger) = ((424, 386), (530, 101), (628, 202));
-    type Want<'w> = &'w dyn Fn(&Wears, &Wears) -> Wears;
-    let runs: [(&str, &[At], usize, Want<'_>); 5] = [
-        ("hero", &[carried], 1, &neck_filled),
-        ("hero", &[carried, neck], 1, &neck_filled),
-        ("meeting", &[MEETING_HELM], 0, &same),
-        ("meeting", &[MEETING_HELM, ranger, ranger], 2, &same),
-        ("meeting", &[MEETING_PORTRAIT, carried], 1, &to_the_end),
+    let runs: [(&str, &[At]); 5] = [
+        ("hero", &[carried]),
+        ("hero", &[carried, neck]),
+        ("meeting", &[MEETING_HELM]),
+        ("meeting", &[MEETING_HELM, ranger, ranger]),
+        ("meeting", &[MEETING_PORTRAIT, carried]),
     ];
-    for (place, (name, clicks, sends, want)) in runs.into_iter().enumerate() {
-        for late_input in [false, true] {
+    for (place, (name, clicks)) in runs.into_iter().enumerate() {
+        for ends in ["key", "time", "input"] {
+            let asks = clicks == [carried, neck];
+            if asks && ends == "key" {
+                continue;
+            }
             let hosts = window(name);
-            let file = format!("held-{place}-{late_input}");
-            with_game(hosts.text, &file, MINUTE, |drawn_with, s| {
+            let timer = if ends == "key" { UNLIMITED } else { MINUTE };
+            let file = format!("held-{place}-{ends}");
+            with_game(hosts.text, &file, timer, |drawn_with, s| {
                 let hero = entered(s, hosts.step);
                 let before = artifacts(s);
                 let plan = Plan::default();
@@ -1156,31 +1144,25 @@ fn an_artifact_held_at_the_turn_s_end_goes_where_the_close_gives_it() {
                     click(&mut *window, now, at);
                     drawn(&mut *window);
                 }
-                let asked = window.boxed();
-                assert_eq!(asked, clicks == [carried, neck], "{place}");
+                assert_eq!(window.boxed(), asks, "{place}");
                 assert!(
-                    asked || window.artifact().is_some(),
+                    asks || window.artifact().is_some(),
                     "{place}: {:?}",
                     window.report()
                 );
-                window.sounds();
-                if late_input {
-                    click(&mut *window, OVER, carried);
-                    assert_eq!(sent(&plan), sends, "{place}");
+                match ends {
+                    "key" => key(&mut *window, BEGAN + 300, Key::Return),
+                    "time" => pass(&mut *window, OVER),
+                    _ => {
+                        click(&mut *window, OVER, carried);
+                        pass(&mut *window, OVER);
+                    }
                 }
-                pass(&mut *window, OVER);
-                assert_eq!(window.closed(), Some(Closed::Return), "{place}");
-                assert!(window.sounds().is_empty(), "{place}");
-                let lines = window.report();
-                assert!(
-                    told(&lines, "closed: the turn is over"),
-                    "{place}: {lines:?}"
-                );
-                assert_eq!(sent(&plan), sends, "{place}: {lines:?}");
-                assert!(!told(&lines, "refused"), "{place}: {lines:?}");
+                assert_eq!(window.closed(), Some(Closed::Return), "{place} {ends}");
+                let sends = if clicks.len() == 3 { 2 } else { 0 };
+                assert_eq!(sent(&plan), sends, "{place} {ends}: {:?}", window.report());
                 drop(window);
-                let after = artifacts(s);
-                assert_eq!(after, want(&before, &after), "{place}");
+                assert_eq!(artifacts(s), before, "{place} {ends}");
             });
         }
     }
@@ -1190,8 +1172,8 @@ fn an_artifact_held_at_the_turn_s_end_goes_where_the_close_gives_it() {
 fn a_worn_artifact_goes_onto_a_combination_its_hero_cannot_take_back() {
     // E24 M6 T9 (`swap_worn_click` 0x5AF7E3 to 0x5AF951): the Knight's axe onto the Cleric's
     // Angelic Alliance, for which the Knight's helm leaves no room: two moves, the Alliance on the
-    // cursor; OK gives it to the visitor, whose backpack's end takes it. Through the Knight's
-    // backpack where the Cleric's is full; with both full the position stays dark. The first move
+    // cursor, kept by OK in the backpack it was lifted into (MCL-Q211 (b)): the Cleric's, or the
+    // Knight's where the Cleric's is full; with both full the position stays dark. The first move
     // refused, the second is not sent.
     let swap = include_str!("../../../../../map/meeting/meeting-swap.toml");
     let full = |text: &str, held: &str| {
@@ -1248,7 +1230,7 @@ fn a_worn_artifact_goes_onto_a_combination_its_hero_cannot_take_back() {
             if holds == Some(129) {
                 // The axe the Cleric's in the Alliance's place, the Alliance carried.
                 want[0].0 -= 1;
-                want[0].1 += 1;
+                want[usize::from(name == "swap")].1 += 1;
             }
             assert_eq!(counts(s), want, "{name}: {:?}", plan.sent);
         });

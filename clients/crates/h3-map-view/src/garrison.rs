@@ -239,6 +239,8 @@ pub struct Hints {
     move_to: String,
     /// Another creature (7).
     exchange: String,
+    /// A hero's portrait with nothing selected (13, "View Hero").
+    hero: String,
     /// A hero's move refused by the owner tests (9, "Cannot move allied heroes to garrison."; E24
     /// M7 T4d2: an ally's town).
     allied: String,
@@ -271,6 +273,12 @@ impl Hints {
         )
     }
 
+    /// A hero's portrait's (TCOMMAND 13): the army dialog's in play (E24 M6 T9, MCL-Q201 (b)).
+    #[must_use]
+    pub fn hero(&self) -> String {
+        self.hero.clone()
+    }
+
     fn with(catalogue: &Catalogue, upper: &str, lower: &str) -> Self {
         let plain = |key: &str| catalogue.text(key, &Args::new());
         let named = |key: &str| catalogue.text(key, &Args::new().text("creature", NAME));
@@ -289,6 +297,7 @@ impl Hints {
                 "map.garrison.hint.exchange",
                 &Args::new().text("creature", NAME).text("other", OTHER),
             ),
+            hero: plain("map.garrison.hint.hero"),
             allied: plain("map.garrison.hint.allied-heroes"),
         }
     }

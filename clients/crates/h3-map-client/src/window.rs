@@ -398,14 +398,6 @@ pub(crate) trait Session {
         }
         Ok((!self.tick(now)?).then_some(TURN_OVER))
     }
-    /// The host's last millisecond of the turn the view shows, where its time has run out by `now`
-    /// and the session's clock was not read since (E24 M6 T9, design-m6 §6.57): a command given at
-    /// it is the turn's last, before [`Session::passed`]'s reading ends the turn (the artifact a
-    /// screen's cursor holds given back). None while the turn runs, in a game without a timer, and
-    /// over a server, whose own clock ends the turn (stub: `MCL-STUB-106`).
-    fn last_moment(&self, _now: u64) -> Option<u64> {
-        None
-    }
     /// The view left with its heroes' facings (by hero id), the turn passed from it.
     fn leave(&mut self, facings: Vec<(u16, u8)>);
     /// The viewer's hero `hero`'s moves now (`GameQuery::Moves`, E24 M5 T4a): none outside its

@@ -31,8 +31,9 @@
 //!   screen drawn from the session's reads while one is held (`Session::artifact_held`: the
 //!   host's G read, `MCL-STUB-106`), each drop one management command (a drop's question in SoD
 //!   asked once per player and combination, T3c2b1: the session keeps the player's memory,
-//!   `Session::combinations`, `remember`); the close (Exit's, and before Dismiss's dismissal)
-//!   gives a held artifact back by the engine's move. The cursor is the held artifact's
+//!   `Session::combinations`, `remember`); at the close (Exit's, and before Dismiss's dismissal)
+//!   a held artifact stays where it was picked up, but in the original's profile, which gives it
+//!   back by the engine's move (E24 M6 T9, design §6.57). The cursor is the held artifact's
 //!   (`mouse_set_cursor(artifact, 4)`, [`HeroScreen::artifact`]) while nothing shows over the
 //!   screen.
 //!
@@ -216,8 +217,6 @@ pub(crate) struct HeroScreen<'a> {
     closed: bool,
     dismissed: Option<u16>,
     moved: bool,
-    /// The artifact held given back at the turn's last moment ([`HeroScreen::time_out`]).
-    gave: bool,
     creature: Clock,
     lines: Vec<String>,
     heard: Vec<String>,
@@ -285,7 +284,6 @@ impl<'a> HeroScreen<'a> {
             closed: false,
             dismissed: None,
             moved: false,
-            gave: false,
             creature: Clock::default(),
             lines: vec![format!("the hero screen of hero {hero} opened")],
             heard: Vec::new(),
@@ -524,60 +522,28 @@ impl<'a> HeroScreen<'a> {
     /// Closed by the session's error or what it told ([`Attended::shut`]: a message kept on
     /// another player's turn, E24 M8 T5b2c3c, design-m8 §8.28, MCL-Q104 (b); since E24 M6 T8 the
     /// end of the viewer's own turn), `why` (a line), whatever is over it with it: the memories
-    /// kept by the session. An artifact held on the cursor is where it was, the engine never told
-    /// of the pick-up, but at the turn's end by its time ([`HeroScreen::time_out`]).
+    /// kept by the session. An artifact held on the cursor is where it was picked up, as at every
+    /// close ([`HeroScreen::give_back`]): the engine was never told of the pick-up.
     pub(crate) fn shut(&mut self, s: &mut dyn Session, why: &str) {
-        if !self.gave {
-            s.remember(self.open.combinations().clone());
-        }
+        s.remember(self.open.combinations().clone());
         s.keep_book(self.open.book_memory());
         self.lines.push(format!("the hero screen closed: {why}"));
         self.closed = true;
         self.changed = true;
     }
 
-    /// Before the session `s` is read at the host's `now` (E24 M6 T9, design-m6 §6.57): where the
-    /// turn's time has run out with an artifact on the cursor, the turn's last command gives it
-    /// back as the close does ([`HeroScreen::give_back`]), a drop whose combination is asked made
-    /// first (its box closed with its No: the original's drop was made before it asked); what
-    /// fails told. Whether it did, now or before: no input is the screen's any more.
-    pub(crate) fn time_out(&mut self, s: &mut dyn Session, now: u64) -> bool {
-        if self.gave || self.closed || self.open.held().is_none() {
-            return self.gave;
-        }
-        let Some(last) = s.last_moment(now) else {
-            return false;
-        };
-        self.gave = true;
-        if let Err(why) = self.put_away(s, last) {
-            self.lines
-                .push(format!("the hero screen's artifact not given back: {why}"));
-        }
-        true
-    }
-
-    /// [`HeroScreen::time_out`]'s moves at the host's `last` millisecond of the turn.
-    fn put_away(&mut self, s: &mut dyn Session, last: u64) -> Result<(), String> {
-        if !self.open.pending().is_empty() {
-            for event in [Event::Key(Key::Escape), Event::KeyUp(Key::Escape)] {
-                self.take(s, &Input::Event(event, None), last)?;
-            }
-            // The time closes the box, no button of it.
-            self.open.sounds();
-        }
-        self.give_back(s, last)
-    }
-
-    /// The close (Exit's, before Dismiss's dismissal; T3c2b2, design §6.14): the artifact held on
-    /// the cursor given back (`hero_screen_destroy` 0x4E1550: `hero_give_artifact` 0x4E3070, no
-    /// question, no build) by the engine's move to the place the session reads, the combination
-    /// it completes or is remembered (`hero::given_back`); the screen's combinations kept by the
-    /// session for the player's next screen, its spell book's memory for the next book on the map
-    /// (E24 M6 T5c2).
+    /// The close (Exit's, before Dismiss's dismissal; T3c2b2, design §6.14): an artifact held on
+    /// the cursor stays where it was picked up, nothing sent, since no pick-up is told before its
+    /// drop (the user, 2026-12-22: MCL-Q211's principle, design §6.57); in the original's profile
+    /// given back (`hero_screen_destroy` 0x4E1550: `hero_give_artifact` 0x4E3070, no question, no
+    /// build) by the engine's move to the place the session reads, the combination it completes or
+    /// is remembered (`hero::given_back`). The screen's combinations kept by the session for the
+    /// player's next screen, its spell book's memory for the next book on the map (E24 M6 T5c2).
     fn give_back(&mut self, s: &mut dyn Session, now: u64) -> Result<(), String> {
         s.keep_book(self.open.book_memory());
         let mut combinations = self.open.combinations().clone();
-        if let Some(held) = self.open.held().copied() {
+        let original = self.fixed.bugs == Bugs::Original;
+        if let Some(held) = self.open.held().copied().filter(|_| original) {
             let read = without(&*s, self.hero, &held)?;
             combinations.extend(hero::given_back(&self.open.screen, read.back));
             if let Some(command) = crate::held::give_back(self.hero, &held, read.back) {
@@ -685,7 +651,7 @@ impl<'a> HeroScreen<'a> {
     /// `input` at the host's `now` through the session `s`; the session's error closes the screen
     /// (told).
     pub(crate) fn input(&mut self, s: &mut dyn Session, input: &Input, now: u64) {
-        if self.closed || self.time_out(s, now) {
+        if self.closed {
             return;
         }
         if let Err(why) = self.take(s, input, now) {
@@ -825,7 +791,6 @@ impl<'s, 'a> Hosted<'s, 'a> {
 
 impl Attended for Hosted<'_, '_> {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
-        self.screen.time_out(&mut *self.s, now);
         self.s.passed(now)
     }
 

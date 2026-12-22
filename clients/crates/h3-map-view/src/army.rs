@@ -57,7 +57,7 @@
 //!   item there ([`Answer::Described`]), laid out by the host and held over both while the button
 //!   is ([`Open::describe`]).
 //!
-//! *Provisional* (the agent's): Split's hotkey (`D`) is not built.
+//! Split's hotkey is D ([`SPLIT_KEY`], E24 M6 T9).
 
 use alloc::format;
 use alloc::string::String;
@@ -67,6 +67,7 @@ use alloc::vec::Vec;
 use h3_protocol::wire::game::{
     ArmyCommand, ArmyStack, Decision, GameCommand, GameObservation, Manage,
 };
+use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::message::{self, Key, MessageBox, Outcome};
 use h3_ui::split::Answer as SplitAnswer;
@@ -82,7 +83,7 @@ use crate::split::{self, Shared};
 
 /// The catalogue's keys the dialog shows (`clients/text/keys.toml`): its three titles and the
 /// garrison logic's status texts ([`Hints`]; the exchange's and the town's selects with them).
-pub const KEYS: [&str; 17] = [
+pub const KEYS: [&str; 18] = [
     TITLE_GUARDS,
     TITLE_ROOM,
     TITLE_GARRISON,
@@ -100,6 +101,7 @@ pub const KEYS: [&str; 17] = [
     "map.garrison.hint.select-discarded",
     "map.garrison.hint.select-army",
     "map.garrison.hint.allied-heroes",
+    "map.garrison.hint.hero",
 ];
 
 /// Leave Guards' title (GENRLTXT 710).
@@ -1091,7 +1093,14 @@ impl Open {
                 }
             }
             None => match id {
-                Some(PORTRAIT) => (self.mode, self.click) = (Mode::Hero, Some(Click::Hero)),
+                // No text of its own in the original's, the line kept as it was; play's "View
+                // Hero" (MCL-Q201 (b), design §6.57).
+                Some(PORTRAIT) => {
+                    (self.mode, self.click) = (Mode::Hero, Some(Click::Hero));
+                    if self.memory.bugs() == Bugs::Fixed {
+                        self.buffer = self.hints.hero();
+                    }
+                }
                 Some(SPLIT) => {
                     let selected = self.selected.and_then(|s| self.army.stack(s));
                     self.buffer = self.hints.split(selected.map(Stack::named).as_ref());

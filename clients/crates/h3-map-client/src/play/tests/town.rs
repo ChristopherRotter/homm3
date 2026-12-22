@@ -94,10 +94,6 @@ fn late(late: &Cell<u32>) -> bool {
 }
 
 impl Session for Late<'_, '_> {
-    fn last_moment(&self, now: u64) -> Option<u64> {
-        self.inner.last_moment(now)
-    }
-
     fn map(&self) -> &Path {
         self.inner.map()
     }
