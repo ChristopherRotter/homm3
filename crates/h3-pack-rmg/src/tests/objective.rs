@@ -146,22 +146,22 @@ pub(super) fn traced(
     seed: u32,
     stop: Option<u8>,
 ) -> (Result<GeneratedMap, GenerateError>, Tries) {
-    traced_on(packs, s, seed, stop, s.water)
+    let sea = match s.generator {
+        Generator::Objective(objectives) => objectives.sea_target(s.water),
+        Generator::Original => None,
+    };
+    traced_on(packs, s, seed, stop, sea)
 }
 
-/// [`traced`], the sea measured for `water`: what the generation draws where `s` leaves it random;
-/// against no sea on a map with a kept try that is meant dry.
+/// [`traced`], the layouts measured against the target `sea`, which the generation draws where `s`
+/// leaves the water random or gives a range; against no sea on a map with a kept try that is meant dry.
 fn traced_on(
     (core, part): &(Ruleset, RmgRuleset),
     s: &Settings,
     seed: u32,
     stop: Option<u8>,
-    water: Water,
+    sea: Option<u16>,
 ) -> (Result<GeneratedMap, GenerateError>, Tries) {
-    let sea = match s.generator {
-        Generator::Objective(objectives) => objectives.sea_target(water),
-        Generator::Original => None,
-    };
     let mut trace = Tries {
         stop,
         sea,
@@ -201,7 +201,9 @@ fn the_default_preset_is_the_labs() {
         [0; 4]
     );
     assert_eq!(preset.bounds, [None; AIMS]);
-    assert_eq!((preset.sea_chance, preset.sea), (6_000, [4_500, 5_000]));
+    // One rule for every size until the user has it otherwise (E30 decision 15).
+    let sea = (preset.sea_chance, preset.sea, preset.islands);
+    assert_eq!(sea, ([[6_000; 2]; 4], [[4_500; 2]; 4], 5_000));
     assert_eq!((preset.tries, preset.attempts), (1, 4));
     // The balance as the user decided (2026-12-22), which is the measure's default; no bound.
     assert_eq!(preset.fairness, Fairness::default());
@@ -238,8 +240,14 @@ fn the_synthetic_presets_are_as_written() {
             key: "synthetic:plain".to_owned(),
             weights: set(&[(teleports, 3), (size, 1)]).map(Option::unwrap_or_default),
             bounds: set(&[(size, 9_000)]),
-            sea_chance: 2_500,
-            sea: [1_500, 4_500],
+            sea_chance: [
+                [2_500, 2_600],
+                [3_500, 3_600],
+                [4_500, 4_600],
+                [5_500, 5_600]
+            ],
+            sea: [[500, 1_500], [1_600; 2], [1_700, 2_700], [1_800, 2_800]],
+            islands: 4_500,
             gate_room: 30,
             work: [
                 [1_000, 2_000],
@@ -288,8 +296,9 @@ fn malformed_presets_are_refused() {
         ("tries = 2", "tries = 256"),
         ("tries = 2", "attempts = 2"),
         ("attempts = 3\n", ""),
-        ("normal = 1500, ", ""),
-        ("chance = 2500, ", ""),
+        ("islands = 4500\n", ""),
+        ("small = [500, 1500], ", ""),
+        ("[2500, 2600]", "[2500]"),
         ("gate_room = 30\n", ""),
         ("medium = [3000, 4000]", "medium = [3000]"),
         ("weight = 3", "weight = -3"),
@@ -348,7 +357,22 @@ fn malformed_presets_are_refused() {
         with("attempts = 3", "attempts = 9"),
         preset(SettingsError::Attempts(9))
     );
+    assert_eq!(
+        with("small = [500, 1500]", "small = [1501, 1500]"),
+        RmgPackError::Invalid(
+            "the preset `synthetic:plain`: the sea's least target 1501 is above its greatest 1500"
+                .to_owned()
+        )
+    );
     // One size's alone.
+    assert_eq!(
+        with("[5500, 5600]", "[5500, 10001]"),
+        preset(SettingsError::SeaChance(10_001))
+    );
+    assert_eq!(
+        with("[1800, 2800]", "[1800, 10001]"),
+        preset(SettingsError::Sea(10_001))
+    );
     assert_eq!(
         with("extra_large = 6 }", "extra_large = 113 }").to_string(),
         "the preset `synthetic:plain`: the balance's `apart` 113: 1 to 112"
@@ -825,12 +849,13 @@ fn a_named_template_is_taken_if_the_settings_keep_it() {
 #[test]
 fn the_seas_target_is_the_configurations() {
     let packs = original("base:faithful");
-    let sea = |water, targets| {
+    let sea = |water, targets: [u16; 2]| {
         let mut base = settings(&choices(MapSize::Small, 2, 0));
         base.water = water;
         let (objectives, _) = by_default(base);
         let o = Objectives {
             sea_chance: 10_000,
+            sea_least: targets[0],
             sea: targets,
             tries: 1,
             ..objectives
@@ -1055,7 +1080,8 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
         proptest::option::weighted(0.5, 0u16..80),
         proptest::collection::vec(weight, AIMS),
         proptest::collection::vec(proptest::option::of(0u16..=10_000), AIMS),
-        [0u16..=10_000, 0u16..=10_000],
+        // The sea's targets, then the least.
+        [0u16..=10_000, 0u16..=10_000, 0u16..=10_000],
         // A chance, and a sure sea or none.
         prop_oneof![2 => 0u16..=10_000, 1 => Just(0), 1 => Just(10_000)],
         prop_oneof![1 => Just(0u16), 1 => Just(60u16), 1 => 0u16..=MAX_GATE_ROOM],
@@ -1088,7 +1114,8 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             weights: core::array::from_fn(|k| weights[k]),
             bounds: core::array::from_fn(|k| bounds[k]),
             sea_chance,
-            sea,
+            sea_least: sea[2],
+            sea: [sea[0], sea[1]],
             gate_room,
             work,
             tries,
@@ -1101,7 +1128,8 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             Some(0) => o.weights = [0; AIMS],
             Some(1) => o.weights[k] = MAX_WEIGHT + 1,
             Some(2) => o.bounds[k] = Some(10_001),
-            Some(3) => o.sea[k % 2] = 10_001,
+            Some(3) if k % 3 == 2 => o.sea_least = 10_001,
+            Some(3) => o.sea[k % 3] = 10_001,
             Some(4) => o.work = MAX_WORK + 1,
             Some(5) => o.sea_chance = 10_001,
             Some(6) => o.gate_room = MAX_GATE_ROOM + 1,
@@ -1156,7 +1184,8 @@ proptest! {
             return Ok(());
         }
         let water = map.as_ref().map_or(s.water, |map| map.settings.water);
-        let (again, trace) = traced_on(packs, &s, seed, None, water);
+        let reported = map.as_ref().ok().and_then(|map| map.report.as_ref()?.sea);
+        let (again, trace) = traced_on(packs, &s, seed, None, reported);
         prop_assert_eq!(&again, &map);
         if let Ok(map) = map {
             let finished = map.finished.as_ref().unwrap();
@@ -1191,10 +1220,13 @@ proptest! {
             let mut fresh = objectives.report(measured.unwrap(), report.number);
             (fresh.lost, fresh.sea) = (report.lost, report.sea);
             prop_assert_eq!(&fresh, &report);
-            // A map is meant dry or to have the configuration's sea, islands always the latter.
+            // A map is meant dry or to have a sea within the configuration's, islands always its own.
             let target = objectives.sea_target(water);
-            let dry = water == Water::Normal && objectives.sea_chance < 10_000;
-            prop_assert!(report.sea == target || dry && report.sea == Some(0));
+            let normal = water == Water::Normal;
+            let dry = normal && objectives.sea_chance < 10_000 && report.sea == Some(0);
+            let within = report.sea >= target.map(|most| most.min(objectives.sea_least))
+                && report.sea <= target;
+            prop_assert!(report.sea == target || dry || normal && within);
             prop_assert!(report.cost <= COST_WHOLE);
             if let Some(template) = objectives.template {
                 prop_assert_eq!(map.template.index, usize::from(template));

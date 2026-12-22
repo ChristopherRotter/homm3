@@ -20,6 +20,7 @@ fn plain() -> Objectives {
         weights,
         bounds: [None; AIMS],
         sea_chance: 6_000,
+        sea_least: 2_000,
         sea: [2_000, 5_000],
         gate_room: 60,
         work: 1_000,
@@ -48,6 +49,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         weights: [MAX_WEIGHT; AIMS],
         bounds: [Some(10_000); AIMS],
         sea_chance: 10_000,
+        sea_least: 10_000,
         sea: [0, 10_000],
         gate_room: MAX_GATE_ROOM,
         work: MAX_WORK / u64::from(MAX_ATTEMPTS),
@@ -106,6 +108,14 @@ fn a_configuration_no_search_could_work_with_is_refused() {
             },
             SettingsError::Sea(10_001),
             "the sea's target 10001: 0 to 10000 ten-thousandths",
+        ),
+        (
+            Objectives {
+                sea_least: 10_002,
+                ..ok
+            },
+            SettingsError::Sea(10_002),
+            "the sea's target 10002: 0 to 10000 ten-thousandths",
         ),
         (
             Objectives {
@@ -273,8 +283,9 @@ fn a_preset_is_resolved_for_the_maps_size() {
         key: "p:q".into(),
         weights: plain().weights,
         bounds: [Some(7); AIMS],
-        sea_chance: 3,
-        sea: [1, 2],
+        sea_chance: [[1, 2], [3, 4], [5, 6], [7, 8]],
+        sea: [[1, 2], [3, 4], [5, 6], [7, 8]],
+        islands: 9,
         gate_room: 3,
         work: [[1, 2], [3, 4], [5, 6], [7, 8]],
         tries: 5,
@@ -297,8 +308,9 @@ fn a_preset_is_resolved_for_the_maps_size() {
     let resolved = Objectives {
         template: None,
         bounds: [Some(7); AIMS],
-        sea_chance: 3,
-        sea: [1, 2],
+        sea_chance: 4,
+        sea_least: 3,
+        sea: [4, 9],
         gate_room: 3,
         work: 4,
         tries: 5,

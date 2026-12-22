@@ -758,7 +758,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
         "--bound",
         "size=none",
         "--sea",
-        "7:1,2",
+        "7:1-3,2",
         "--gate-room",
         "7",
         "--look",
@@ -781,7 +781,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
     let o = asked.resolve(&options, &part, &settings).unwrap();
     assert_eq!(
         objective::options_line(&o),
-        "objectives: --weight teleports=3,size=5 --sea 7:1,2 --gate-room 7 --work 1000 --tries 2 --attempts 3\n"
+        "objectives: --weight teleports=3,size=5 --sea 7:1-3,2 --gate-room 7 --work 1000 --tries 2 --attempts 3\n"
     );
     // A template by its index, `#` before it or not, one of two of a name, and one whose name has
     // a line break in the table.
@@ -837,13 +837,19 @@ fn bad_objective_arguments_are_refused_with_a_message() {
             "--sea",
             "1,2,3",
             "--sea: `1,2,3` is neither a target nor `normal,islands`, with or without a \
-             `chance:` before it",
+             `chance:` and a `least-` before it",
         ),
         (
             "--sea",
             "x:1",
             "--sea: `x:1` is neither a target nor `normal,islands`, with or without a \
-             `chance:` before it",
+             `chance:` and a `least-` before it",
+        ),
+        (
+            "--sea",
+            "x-1",
+            "--sea: `x-1` is neither a target nor `normal,islands`, with or without a \
+             `chance:` and a `least-` before it",
         ),
         (
             "--sea",
