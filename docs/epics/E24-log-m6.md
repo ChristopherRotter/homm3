@@ -2136,3 +2136,19 @@ gives every fact the window shows; a slot's button and All are `HillFortAnswer::
 - **Sounds:** `button.wav` at each DEF button's down (`button_press` 0x4568B8: the slots', All's,
   OK's, a box's and the creature dialog's OK; none for an empty slot's), the ledger's row; the
   window's functions play none, an upgrade neither.
+- **Checks** (on the merge with `master` b500055, 7a1a452): the new tests of `h3-ui`
+  (`hill_fort::tests` 8), `h3-map-view` (`tests/hill_fort.rs` 4; `layout`'s names extended),
+  `h3-map-client` (`hill_fort`'s options, `paint`'s hosted notices) and `h3-sdl` (the digits);
+  coverage 100 % of lines and regions on `h3_ui::hill_fort` (390, 632) and
+  `h3_map_view::hill_fort` (299, 527) first measured alone, without the installation (six regions
+  closed: a popup's box, a modal dialog's status line, moves repeated on one spot, a creature the
+  tables lack); the harness's Python tests (221, `test_h3map` 105: the set's list, the spots, the
+  digests kept, the after-state, the rows' states); `h3map.py drawn` in full (56 situations and every sequence and recorded set, the thirty-nine of the Hill Fort among them: 0 not the same);
+  `verify-once.sh clients --base origin/master`, the full run (fmt, clippy, tests, deny, coverage
+  with nothing missed): `verify-once: clients verified (sandbox) code
+  b7015b519f894a07f83b8ef2785fb3ab7d38b4a6 on 7a1a452f9a42ce36d5e66a432b8ef7138a246584`;
+  `check-lane` (map-client, not cross-lane), `check-docs`, `check-stubs`, `check-exe-map`; `exe.py
+  check`, `cited` (0 not covered) and `sounds --check` (156 sites). **Not run here:** the scoped
+  verify with the original data (the lead's, once on the merged branches).
+- **Left:** nothing of the Hill Fort; the three questions' answers (Q229 and Q230 in play by
+  `hill_fort_play::ODDITIES` and `Fixed::hovered`), the turn's time's close (every hosted window's).
