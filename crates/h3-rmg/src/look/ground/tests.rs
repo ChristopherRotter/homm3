@@ -65,7 +65,12 @@ fn a_class_is_of_a_kind() {
     of(&[114, 134, 155, 161, 165, 211], LookKind::Obstacle);
     of(&[54, 71, 75, 162, 164], LookKind::Guard);
     of(&[5, 6, 79, 93, 101, 16, 83, 113], LookKind::Goal);
-    of(&[98, 53, 17, 45, 103, 87, 9, 220], LookKind::Other);
+    of(
+        &[
+            8, 10, 17, 20, 43, 45, 53, 77, 87, 98, 103, 212, 216, 218, 220,
+        ],
+        LookKind::Other,
+    );
 }
 
 // covers: RMG-AIM-041
