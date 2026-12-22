@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds `h3-server` for one of the release's targets from this checkout (E22 M1 T1; the epic's
-# decisions 9, 10 and 12; docs/lanes/server/adr-drafts/releases-and-engine-identity.md):
+# decisions 9, 10 and 12; docs/adr/0033-releases-and-engine-identity.md):
 #
 #   packaging/build-server.sh <target> [--trial-client] [--out DIR]
 #

@@ -56,6 +56,12 @@ task's scope in full, with its "Sounds:"; the exit after T7):
   the setting is your `options`' `animate_spellbook`. The clips are in `Video.vid`
   (`original-data/battle-videos.vid` has both).
 
+- 2026-12-22 (the map-client lane, E24 M8, the kit `m8a`'s find; **changed in your crate, and one
+  thing to take**): `h3-battle-client`'s `net.rs`: on Windows each message waited for the server's next
+  frame (up to 15 s), the duels over the wire too; fixed, with a test that fails there with the old
+  code (`E24-log-m8.md`, "the first hand test"). **To take:** no CI job runs the clients' tests on
+  Windows, where players are; a small `windows-2025` job for `h3-battle-client`'s `net` tests (a CI
+  change, `shared/`) would have caught it.
 - 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **a step the
   hosted battle lacks, for you to plan; nothing changed in your crates**): `MCL-STUB-125`. In SoD
   the original gives a beaten hero's artifacts one by one at the battle's end
@@ -83,8 +89,7 @@ task's scope in full, with its "Sounds:"; the exit after T7):
   `multiplayer.rs` can be built now** that T7c is in; `seats.toml` (the kept seats' tokens,
   its owner's alone) lies beside `pins.txt`, so in the player's folder since E22 M4's merge here.
   (4) **For the first release** (E22, SRV-Q47): `h3-client` now joins a server by its address, without an
-  account yet. The texts that say the packaged client cannot play on a server are yours and the server
-  lane's to reword (`cargo xtask check-packaging` names them only once the stub is out).
+  account yet. The release's texts say so since the same day (`E22-log.md`, "The client joins a server").
 
 - 2026-12-22 (the map-client lane, E24 M8 T8a and T9, `map-client/e24-m8-t8a2`, **#1770**, `cross-lane`
   with the user's consent; **(1) for your review, (2) to fix**): (1) `h3_battle_client`'s
@@ -104,15 +109,13 @@ task's scope in full, with its "Sounds:"; the exit after T7):
   link and answers "not yet" (`h3-client/src/link.rs`): what gives it work shows the player the server first,
   reads `accounts.txt` and `pins.txt` through `folder::own` alone, never in the working directory, which a
   browser chooses (`docs/06-security.md`), and needs `account` in `h3-client` (only `h3-view` has it).
-- 2026-12-21 (E28's refinement): `CLT-STUB-6` (`docs/stubs.toml`) still leaves every network mode to
-  E28; since E24 M8 T0 the TCP/IP path is the map-client lane's (T7c to T7e) and E28 takes Online
-  alone: when T7c to T7e merge, `CLT-STUB-6` goes and Online gets a stub of its own (narrowed only, it would keep
-  the release's texts at "cannot play on a server yet", by a test). **The first public release waits for it (decided by the user, 2026-12-22,
-  SRV-Q47)**: `h3-client` must join a server by its address, with an account (`account` too, which only `h3-view`
-  has). Whoever takes the stub out runs `cargo xtask check-packaging`: it names the places that say the
-  client cannot play on a server yet (the changelog, `packaging/release/collect.sh`,
-  `packaging/client/README.txt`); `crates/h3-server/README.md` goes by hand
-  (its introduction, "What your players need", "The test programs that can join a server").
+- 2026-12-21, reworded 2026-12-22 (E28's refinement; E22): the TCP/IP path is built by the map-client lane
+  (T7c to T7e, T8b), and `CLT-STUB-6` (`docs/stubs.toml`), narrowed to the other modes, leaves **Online** to E28; it
+  needs no stub of its own. **What E28 builds makes the release's texts false**: they say that "Online", accounts and
+  ranked play are not there yet (the changelog, `packaging/release/collect.sh`, `packaging/client/README.txt`,
+  `crates/h3-server/README.md`). `packaging/tests/test_release.py` names them once the stub's reason no longer has
+  Online, or `h3-client` has `account` (which only `h3-view` has today). By hand: the lists around that sentence, and
+  `anonymous` in `packaging/server/server.toml`, whose comment says to leave it `true`.
 - 2026-12-21 (the map-client lane, E24 M8 T7a, `map-client/e24-m8-t7a`; **informational, one
   correction for your docs**): the original's network entry read (design-m8 §8.40) and recorded
   under Wine 9.0 as far as its DirectPlay goes (`clients/capture/shell/network.toml`: `net-host`,

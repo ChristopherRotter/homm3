@@ -1,7 +1,8 @@
 //! The advanced options of a network game (E24 M8 T7d, *provisional*;
 //! `docs/epics/E24-design-m8.md` §8.40, §8.47): the hot seat's rows over the records the server
-//! told ([`Advanced::told`]), a human record a held slot. A press changes nothing here: it is
-//! tried on a copy ([`Advanced::tried`]) and what it would change is asked of the server.
+//! told ([`Advanced::told`]), a human record a held slot. A press is tried on a copy
+//! ([`Advanced::tried`]); what it changes is asked of the server and shows with the setup at once
+//! (E24 M8 T7e: `super::super::network`).
 //!
 //! - **The host** gives the colours by the flags (`hot_seat_colour_cycle` 0x577AE0 as in the hot
 //!   seat; the client's exchange, CLT-Q94), sets every handicap, a computer's town and bonus, its
@@ -139,10 +140,11 @@ impl Advanced {
             });
         }
         let c = u8::try_from(id.saturating_sub(HANDICAP) % 8).unwrap_or(0);
+        let changes_it = trial.may_change(c);
         let own = if id < HANDICAP + 8 {
             seated.host
         } else {
-            trial.may_change(c)
+            changes_it
         };
         if !own || id > BONUS_RIGHT + 7 {
             return None;
@@ -161,7 +163,8 @@ impl Advanced {
         if after.hero != hero {
             changes.push((c, Change::Hero(after.hero)));
         }
-        if after.bonus != before.bonus {
+        // (Not another player's, whose handicap alone the host changes.)
+        if changes_it && after.bonus != before.bonus {
             changes.push((c, Change::Bonus(after.bonus)));
         }
         if after.handicap != before.handicap {

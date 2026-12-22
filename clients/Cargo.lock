@@ -384,6 +384,7 @@ dependencies = [
  "h3-game",
  "h3-map",
  "h3-map-client",
+ "h3-protocol",
  "h3-render",
  "h3-sdl",
  "h3-sim",

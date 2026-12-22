@@ -176,6 +176,7 @@ pub use setup::{
 pub use state::{BookSpell, GameState, MonthKind, OpenBattle};
 pub use system::SystemCommand;
 pub use town::hire::{HiredPart, TavernError};
+pub use town::market::MerchantsView;
 pub use town::offer::TownOffer;
 pub use town::pool::{HeroStatus, PlayerTavern};
 pub use town::puzzle::{ObeliskCount, PuzzleOrigin, PuzzleTile, PuzzleView, puzzle, puzzle_origin};

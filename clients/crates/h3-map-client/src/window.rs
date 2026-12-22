@@ -2760,6 +2760,8 @@ pub(crate) fn reported(
                     (mouse, pointer) = (Some(at), Some(at));
                     continue;
                 }
+                // (Nothing of the map's takes the mouse wheel.)
+                Event::Wheel(_) => continue,
                 Event::Click { down, at: (x, y) } => {
                     // The button's own move is the press's or the release's (E24 M3 T6b1: a
                     // panel's button held down until the release); off the frame its nearest, as

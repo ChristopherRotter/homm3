@@ -179,11 +179,20 @@ fn recruit_refused_and_not_a_humans_disabled() {
     assert!(!open.recruits());
     open.hover(on(ON_RECRUIT));
     assert_eq!(open.status(), "");
+    open.hover(on(ON_CANCEL));
+    assert_eq!(open.status(), "Exit tavern");
+    // The guild's button too (MCL-Q326 (a)): no press, no T, no sample, an empty line.
     open.hover(on(ON_THIEVES));
-    assert_eq!(open.status(), "Thieves' Guild");
-    open.hover(on(ON_RECRUIT));
     assert_eq!(open.status(), "");
-    assert_eq!(open.press(on(ON_RECRUIT)), Answer::Nothing);
+    let state = open.window.shown.state(THIEVES);
+    assert!(state.disabled && !state.hidden);
+    for at in [ON_RECRUIT, ON_THIEVES] {
+        assert_eq!(open.press(on(at)), Answer::Nothing);
+        assert_eq!(open.release(), Answer::Nothing);
+    }
+    assert_eq!(open.key(0x14, "T"), Answer::Nothing);
+    assert_eq!(open.key_up("T"), Answer::Nothing);
+    assert!(open.sounds().is_empty());
 }
 
 #[test]

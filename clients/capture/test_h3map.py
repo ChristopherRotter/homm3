@@ -796,6 +796,32 @@ class TownSequences(unittest.TestCase):
     def inputs(self, *items, **more):
         return h3map.town_sequence_inputs({**self.BASE, **more, "inputs": list(items)})
 
+    def test_the_merchants_stock_written_is_the_engine_s(self):
+        # E24 M7 T6e3: the engine's seven by ours' `market --town`, written into the game's.
+        class Mem:
+            stock = None
+
+            def write_stock(self, artifacts):
+                self.stock = artifacts
+
+        path, out = h3map.TOWN_SITUATIONS / "dungeon-market.toml", Path("/tmp")
+        asked = []
+
+        def said(line):
+            def run(*args):
+                asked.append(args)
+                return f"before 0 20 10\n{line}\nscreen 0\n"
+            return run
+
+        mem = Mem()
+        with mock.patch.object(h3map, "run", said("stock 1 2 3 4 5 6 -1")):
+            h3map.town_merchants_stock(mem, path, [20, 20], out)
+        self.assertEqual(mem.stock, [1, 2, 3, 4, 5, 6, -1])
+        self.assertIn("20,20", asked[0])
+        with mock.patch.object(h3map, "run", said("answer closed")), \
+                self.assertRaises(RuntimeError):
+            h3map.town_merchants_stock(mem, path, [20, 20], out)
+
     def test_the_inputs_by_time_and_town_outlines_written_in_every_sequence(self):
         options, inputs = self.inputs({"at": 5, "pointer": [10, 20]}, {"at": 5, "rpress": [1, 2]},
                                       {"at": 9, "rrelease": [1, 2]}, {"at": 9, "keydown": "Up"},

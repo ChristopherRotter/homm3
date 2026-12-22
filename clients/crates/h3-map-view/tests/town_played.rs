@@ -294,6 +294,7 @@ fn the_town_screens_answer_the_ship_the_cells_and_the_growth_boxes_parts() {
         legion: vec![1, 2, 0, 0, 0, 0, 0],
         dwellings,
         upgrades: Vec::new(),
+        merchants: None,
     };
     let dungeon = TownScreen {
         ship: false,
