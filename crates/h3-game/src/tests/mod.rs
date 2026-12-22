@@ -47,6 +47,7 @@ mod observe;
 mod quest_log;
 mod quest_records;
 mod quests;
+mod quick_battles;
 mod quick_combat;
 mod records;
 mod rests;
@@ -339,6 +340,11 @@ pub(crate) fn core_pack(extra: bool) -> ContentPack {
             ProfileDef {
                 key: key("t:split"),
                 quirks: vec![("quirk.adventure.split_from_tile".to_string(), true)],
+            },
+            // A battle with no human side decided at its start, ADV-QUIRK-89 (E31's quick battle).
+            ProfileDef {
+                key: key("t:quick"),
+                quirks: vec![("quirk.adventure.computer_quick_battle".to_string(), true)],
             },
             // A level's draws from the hero's seed, ADV-QUIRK-9 (E08 T29).
             ProfileDef {

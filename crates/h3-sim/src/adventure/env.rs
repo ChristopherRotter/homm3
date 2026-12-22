@@ -257,8 +257,10 @@ impl AdventureEnv {
     /// game's seed. The game is built again with them and `seed` (a reset's: the env keeps
     /// no seed; endless when the env is: call [`Self::endless`] first), and so is every reset's: the seats play until an outside seat is to move or the episode is
     /// over, at the game's start and after each step. They are never to move from outside
-    /// ([`Self::to_move`]; a step of theirs is [`StepError::Hosted`]). No seats: every seat outside,
-    /// as before. A recorder journals a game's start with [`Self::reset_journaled`].
+    /// ([`Self::to_move`]; a step of theirs is [`StepError::Hosted`]). Under `faithful` a
+    /// battle with no human side (hosted players, an outside one the setup does not mark human,
+    /// monsters) is decided at its start (GAM-BAT-018, `ADV-QUIRK-89`): no seat is asked in it. No
+    /// seats: every seat outside, as before. A recorder journals a game's start with [`Self::reset_journaled`].
     ///
     /// # Errors
     ///

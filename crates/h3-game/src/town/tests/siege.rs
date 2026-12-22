@@ -63,6 +63,11 @@ fn siege_rules() -> GameRuleset {
 
 /// [`siege_rules`] with its core pack changed by `edit` first.
 fn siege_rules_with(edit: impl FnOnce(&mut ContentPack)) -> GameRuleset {
+    siege_rules_on("t:faithful", edit)
+}
+
+/// [`siege_rules_with`] under the profile `profile`.
+fn siege_rules_on(profile: &str, edit: impl FnOnce(&mut ContentPack)) -> GameRuleset {
     let mut core = towns_core_pack(false);
     core.factions[0].native_terrain = Some(key("t:rock"));
     edit(&mut core);
@@ -89,7 +94,7 @@ fn siege_rules_with(edit: impl FnOnce(&mut ContentPack)) -> GameRuleset {
         war_machine: None,
     });
     rules_of(
-        Ruleset::compile(&[core], "t:faithful").unwrap(),
+        Ruleset::compile(&[core], profile).unwrap(),
         &towns,
         false,
         4,
@@ -1067,3 +1072,4 @@ fn a_visitors_siege_with_nothing_to_merge_tells_no_stack() {
 
 mod ally;
 mod held;
+mod quick;
