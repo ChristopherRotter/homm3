@@ -44,11 +44,11 @@ use h3_map_view::town::sequence::{
 };
 use h3_map_view::town::shown::TownShown;
 use h3_map_view::town::still::Still;
-use h3_map_view::town::visit::Visited;
+use h3_map_view::town::visit::{Visited, VisitedTown};
 use h3_protocol::map::game::{answer, command_to_engine, events, observe};
 use h3_protocol::wire::game::{
-    Answer as WireAnswer, GameAnswer, GameCommand, GameObservation, GameQuery, SkillOffer,
-    TownCommand,
+    Answer as WireAnswer, GameAnswer, GameCommand, GameEvent, GameObservation, GameQuery,
+    SkillOffer, TownCommand,
 };
 use h3_render::Bugs;
 use h3_ui::stats::{Memory, Steps};
@@ -226,8 +226,8 @@ struct Entry {
     visit: Vec<VisitEntry>,
     /// The visit's boxes and level-ups a build from the hall shows (E24 M7 T7c1, design-m7
     /// §7.59), as `visit` writes them: the recording's (the replay's engine game holds no
-    /// garrison hero, the harness's write). With `--engine` the replay gives no build's visit
-    /// (its gap, `MCL-STUB-207`): play's (since T7c2, §7.60) is compared with no recording.
+    /// garrison hero without `--engine`). With `--engine` play's, from the build's events (E24
+    /// M7's leftovers, §7.83, `MCL-STUB-207` lifted).
     #[serde(default)]
     build_visit: Vec<VisitEntry>,
     /// The heroes' moves the original refused (E24 M7 T3b, design §7.22): in play the engine's
@@ -241,6 +241,11 @@ struct Entry {
     /// searched from the fort's recorded draws; the start's draws are the original's own).
     #[serde(default)]
     generator: u32,
+    /// The engine game's seed with `--engine` (E24 M7's leftovers, design-m7 §7.83): one whose
+    /// heroes' level seeds give the recorded level-ups' draws (searched, as `generator` is; the
+    /// original's new game's draws are its own); none: every situation's
+    /// ([`crate::creature::SEED`]).
+    engine_seed: Option<u64>,
 }
 
 /// A heroes' move refused as `sequences.toml` writes it: the click's millisecond and its box's
@@ -450,16 +455,19 @@ struct Engine {
 
 impl Engine {
     /// The game of the situation `path` begun, the `kept` facts written into its setup first
-    /// (E24 M7 T6d3, [`heroes::kept_setup`]), and Red's `Open` played.
+    /// (E24 M7 T6d3, [`heroes::kept_setup`]), the garrison heroes of `staged` and their visitors
+    /// brought into their towns by Red's own commands (E24 M7's leftovers, design-m7 §7.83; none
+    /// without `--engine`; `seed` the game's), and Red's `Open` played: unless the opened town's visitor's walk in is
+    /// the opening's visit ([`heroes::Staged::visits`]: a hero's entry sends no `Open`).
     fn begin(
         options: &Options,
-        (path, kept): (&Path, &KeptSetup<'_>),
+        (path, kept, staged, seed): (&Path, &KeptSetup<'_>, &[heroes::Staged], u64),
         place: usize,
         given: (&AdventureLayout, &ViewArt, &Catalogue),
         battle: &h3_view::tables::Tables,
     ) -> Result<Self, String> {
         let install = (options.install.as_path(), options.packs.as_path());
-        let begun = crate::creature::begin_with(path, install, 0, kept)?;
+        let begun = crate::creature::begin_with(path, install, (0, seed), kept)?;
         let raw = h3_map::read(&begun.bytes, &Limits::default()).map_err(|e| e.to_string())?;
         let map = MapArt::from_raw(&raw).map_err(|e| e.to_string())?;
         let town = (load_table(&options.map)?, load_town_layout(&options.map)?);
@@ -470,30 +478,37 @@ impl Engine {
             place,
             visiting: town_play::levels::Visiting::default(),
         };
+        let mut entered = None;
+        for town in staged {
+            let id = engine.town_at(town.town)?;
+            let mut told = Vec::new();
+            for command in town.commands(&engine.view(), id) {
+                let events = (engine.played(command)?)
+                    .map_err(|why| format!("a staged hero's move refused: {why}"))?;
+                told.extend(events);
+            }
+            if town.visits {
+                entered = Some((id, told));
+            }
+        }
+        // The view as the opening finds it (the heroes staged).
+        engine.begun.view = engine.view();
         let sources = engine.sources(given, battle);
         let opened = TownOpened::Listed(place);
         let id = town_play::opened_town(&engine.begun.view, opened, &sources)
             .ok_or("no town of Red's at the opening's place")?;
-        let command = command_to_engine(GameCommand::Town {
-            command: TownCommand::Open { town: id },
-        })
-        .map_err(|e| format!("{e:?}"))?;
-        let mut told = Vec::new();
-        let begun = &mut engine.begun;
-        h3_game::apply(
-            &mut begun.state,
-            &begun.rules,
-            Actor::Player(RED),
-            command,
-            &mut told,
-        )
-        .map_err(|e| format!("the opening refused: {e:?}"))?;
+        let events = match entered.filter(|(town, _)| *town == id) {
+            Some((_, events)) => events,
+            None => (engine.played(GameCommand::Town {
+                command: TownCommand::Open { town: id },
+            })?)
+            .map_err(|why| format!("the opening refused: {why}"))?,
+        };
         let facts = engine.facts(given, battle)?;
-        let events = events(&told, Viewer::Player(RED));
         let view = engine.view();
         engine.visiting = town_play::levels::visiting(
             &events,
-            facts.heroes,
+            (facts.heroes, VisitedTown::of(&view, id, &[0])),
             (Some(&view), &engine.begun.rules),
             given.2,
         );
@@ -504,21 +519,10 @@ impl Engine {
     /// visit's level-up over the town screen with `--engine`): the hero's next level-ups the
     /// answer's events tell (`town_play::levels::levels_of`).
     fn answer_level(&mut self, offer: SkillOffer, hero: u16) -> Result<Vec<Level>, String> {
-        let command = command_to_engine(GameCommand::Answer {
+        let events = (self.played(GameCommand::Answer {
             answer: WireAnswer::LevelUp { offer },
-        })
-        .map_err(|e| format!("{e:?}"))?;
-        let mut told = Vec::new();
-        let begun = &mut self.begun;
-        h3_game::apply(
-            &mut begun.state,
-            &begun.rules,
-            Actor::Player(RED),
-            command,
-            &mut told,
-        )
-        .map_err(|e| format!("the level-up's answer refused: {e:?}"))?;
-        let events = events(&told, Viewer::Player(RED));
+        })?)
+        .map_err(|why| format!("the level-up's answer refused: {why}"))?;
         let view = self.view();
         Ok(town_play::levels::levels_of(
             &events,
@@ -730,18 +734,26 @@ impl Engine {
 
     /// `command` played as Red's: the engine's refusal (its error's name), none when taken.
     fn apply(&mut self, command: GameCommand) -> Result<Option<String>, String> {
+        Ok(self.played(command)?.err())
+    }
+
+    /// `command` played as Red's: the events Red was told, or the engine's refusal (its error's
+    /// name).
+    fn played(&mut self, command: GameCommand) -> Result<Result<Vec<GameEvent>, String>, String> {
         let command = command_to_engine(command).map_err(|e| format!("{e:?}"))?;
         let begun = &mut self.begun;
         let mut told = Vec::new();
-        Ok(h3_game::apply(
+        let taken = h3_game::apply(
             &mut begun.state,
             &begun.rules,
             Actor::Player(RED),
             command,
             &mut told,
-        )
-        .err()
-        .map(|e| format!("{e:?}")))
+        );
+        Ok(match taken {
+            Ok(_) => Ok(events(&told, Viewer::Player(RED))),
+            Err(why) => Err(format!("{why:?}")),
+        })
     }
 }
 
@@ -902,7 +914,12 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
         h3_battle_client::assets::ALL,
     )?;
     let names = hero_names(&situation, &texts);
-    let name_of = |hero: i32| u8::try_from(hero).ok().and_then(|h| names.get(&h).cloned());
+    // A hero not the situation's (a tavern's hire) by its type's name.
+    let name_of = |hero: i32| {
+        let ty = u8::try_from(hero).ok()?;
+        let own = names.get(&ty).cloned();
+        Some(own.unwrap_or_else(|| texts.text(&hero_key(ty), &Args::new())))
+    };
     // Each kept town (E24 M7 T2c3: a switch's new town by its place in Red's list), as the screen
     // shows it (E24 M7 T3a: the facts play takes from the engine's view the same way).
     // The place in Red's list of each kept part's town: the list's own, but after a Castle Gate's
@@ -955,11 +972,30 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
     // town and each move's facts from the engine's view at the input.
     fs::create_dir_all(&options.out).map_err(|e| format!("{}: {e}", options.out.display()))?;
     let given = (&layout, &tables.map, &texts);
+    let first = stills.first().ok_or("no live part kept")?;
+    // The facts the harness wrote into the original's game, kept, for the engine's game a
+    // window's ask begins (E24 M7 T6d3: the bars' heroes' armies, the experience of the heroes
+    // whose screens show); with `--engine` where the situation puts a hero into a garrison alone
+    // (E24 M7's leftovers, design-m7 §7.83), with the heroes' places.
+    let experience = heroes::kept_experience(&timeline);
+    let kept_facts = |setup: &mut GameSetup, keys: &[String]| {
+        heroes::kept_setup(setup, keys, (first, &battle_tables, &experience));
+    };
+    let staged = heroes::staged(&situation);
+    let engine_seed = entry.engine_seed.unwrap_or(crate::creature::SEED);
     let mut engine = if options.engine {
         let place = kept.first().and_then(|k| k.place).unwrap_or(0);
+        let written = |setup: &mut GameSetup, keys: &[String]| {
+            if !staged.is_empty() {
+                kept_facts(setup, keys);
+            }
+            for town in &staged {
+                town.place(setup);
+            }
+        };
         Some(Engine::begin(
             options,
-            (&situation_path, &|_, _| {}),
+            (&situation_path, &written, &staged, engine_seed),
             place,
             given,
             &battle_tables,
@@ -1001,7 +1037,6 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
         }
         None => kept[0].clone(),
     };
-    let first = stills.first().ok_or("no live part kept")?;
     // The treasury and the date the resource bars show (since E24 M7 T8, R4-3): with `--engine`
     // the view's as play's (`town_play::kingdom_bar`, its `Facts::of`'s bars), else the kept live
     // part's.
@@ -1184,13 +1219,6 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
     // What the Castle Gate's list left on the screen at its OK, until the screen took this many
     // facts (E24 M7 T6e4: the new town's load).
     let mut gate_left: Option<(Vec<Draw>, usize)> = None;
-    // The facts the harness wrote into the original's game, kept, for the engine's game a
-    // window's ask begins (E24 M7 T6d3: the bars' heroes' armies, the experience of the heroes
-    // whose screens show).
-    let experience = heroes::kept_experience(&timeline);
-    let kept_facts = |setup: &mut GameSetup, keys: &[String]| {
-        heroes::kept_setup(setup, keys, (first, &battle_tables, &experience));
-    };
     // The portrait's hero screen over the screen (E24 M7 T6d3) and the one laid out for the click
     // that asked it.
     let hero_fixed = heroes::Fixed {
@@ -1651,7 +1679,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     let place = kept.first().and_then(|k| k.place).unwrap_or(0);
                     engine = Some(Engine::begin(
                         options,
-                        (&situation_path, &kept_facts),
+                        (&situation_path, &kept_facts, &[], crate::creature::SEED),
                         place,
                         given,
                         &battle_tables,
@@ -1728,7 +1756,8 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     Ask::Shipyard => {
                         let treasury = treasury_now.ok_or("no treasury kept")?;
                         let town = engine.town_at(entry.town)?;
-                        let laid = (&treasury, false);
+                        let price = h3_map_view::shipyard::town_price(&engine.begun.rules);
+                        let laid = (&treasury, price, false);
                         pending = Some(Some(town_play::shipyard(
                             &mut kit,
                             (faction, town),
@@ -1827,10 +1856,13 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 if let Ask::Build(building) = ask {
                     let command = engine.build(entry.town, building)?;
                     let before = engine.treasury();
-                    if let Some(why) = engine.apply(command)? {
-                        notes.push(format!("at {t} ms the engine refused the build: {why}"));
-                        continue;
-                    }
+                    let events = match engine.played(command)? {
+                        Ok(events) => events,
+                        Err(why) => {
+                            notes.push(format!("at {t} ms the engine refused the build: {why}"));
+                            continue;
+                        }
+                    };
                     let paid = charged(treasury_now, (before, engine.treasury()))?;
                     treasury_now = Some(paid);
                     let paid_shown = panels::resource_bar_of(
@@ -1861,13 +1893,26 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     screen.give(town_of(&mut kit, &link.item, &towns)?);
                     // The build's visit (E24 M7 T7c1, design-m7 §7.59): the recording's boxes and
                     // level-ups (its offers the kept dialogs'), as the opening's. With `--engine`
-                    // none, the replay's gap: its engine game holds the garrison hero on the map
-                    // (the harness's write), so play's `levels::visiting` on the build's events
-                    // would give the visitor's alone; the sequences stop at the first box's key.
-                    // stub: MCL-STUB-207 (the replay's build's visit with `--engine`)
+                    // play's (E24 M7's leftovers, §7.83; `Hosted::build`): the build's events'
+                    // for the town's heroes in the view after it.
                     if !options.engine {
                         screen.build_visit(visit_steps(&entry.build_visit, &mut ups, &texts)?);
+                        continue;
                     }
+                    let view = engine.view();
+                    let heroes = town_play::Bars::of(&view, &after, engine.place)
+                        .map_or([None, None], |bars| bars.heroes);
+                    let rules = &engine.begun.rules;
+                    let visited = (heroes, VisitedTown::of(&view, id, &[0]));
+                    let visiting =
+                        town_play::levels::visiting(&events, visited, (Some(&view), rules), &texts);
+                    notes.push(format!("play's build's boxes {:?}", visiting.boxes));
+                    if !visiting.levels.is_empty() {
+                        let levels = visiting.levels.len();
+                        notes.push(format!("play's build's level-ups {levels}"));
+                    }
+                    engine_ups.extend(visiting.levels);
+                    screen.build_visit(visiting.steps);
                     continue;
                 }
                 let view = engine.view();
@@ -2144,7 +2189,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
         };
         // The hall over the screen (E24 M7 T4c2), the fort's window or the guild (T5c2), else the
         // town screen.
-        let mut pixels = match kit.compose_hall(&screen, &kingdom, &mut last)? {
+        let mut pixels = match kit.compose_hall(&screen, (k, &kingdom), &mut last)? {
             Some(pixels) => pixels,
             None => match kit.compose_window(&screen, (k, &kingdom, &window), &mut last)? {
                 Some(pixels) => pixels,

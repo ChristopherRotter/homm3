@@ -1671,7 +1671,7 @@ agent, the lead's PR and closing docs). Read, recorded, drawn and in play (desig
 - **Built:** the model's `Ask::Tavern` (5, a Castle's 22), `Window::Tavern`, the close's refresh,
   `Screen::hire_show` (the lower bar's eight 33 ms steps, the panel from the first, `buildtwn`, the
   hired hero's visit after it); `h3_ui::tavern`'s Recruit disabled for a player not human and its
-  hint the status line's last text; `tavern_play::Place`, `Answers`, `Tavern::hired`, `top`, the
+  hint an empty line (MCL-Q313 (c)); `tavern_play::Place`, `Answers`, `Tavern::hired`, `top`, the
   cursor hidden over a held hero screen; `thieves_play::Reads`, `Guild::top`; `town_play`'s
   `tavern_open`, `tavern_input`, `tavern_closed`, `hire_hero`, `Fixed::videos`; the replay's
   tavern on its engine game (`town_frames`, the engine's `Answers`); `MCL-STUB-208` lifted
@@ -1724,3 +1724,26 @@ runner's integrator merges and runs the whole gates). Read, recorded, drawn and 
 - **Gates** (the worker's; `check.sh`, the coverage and the scoped verify are the integrator's):
   clippy `-D warnings`, fmt and every test of `h3-ui`, `h3-map-view` and `h3-map-client`; the
   harness's 216 Python tests; `exe.py check`, `exe.py sounds --check` (156 sites).
+
+### M7 leftovers — MCL-STUB-206, MCL-STUB-207, R8 (a), the review of T6e1 and T6e2 (2026-12-22)
+
+On `map-client/e24-m7-leftovers`, one worker of a parallel run (design §7.82 to §7.84).
+
+- **Read:** `hall_dialog_proc`'s press on the kingdom bar (0x4620D5 to 0x462186);
+  `town_visit_buildings`' two owners and `player_id_is_human_here`; for the findings
+  `town_university_open`, `town_skeleton_transformer_open`, `town_garrison_click`'s select,
+  `town_tavern_click`, the Tavern's guild button (0x5D7BE0).
+- **Recorded:** `hall-bar` (`rampart-few`), twice `ok`.
+- **Built:** the hall's bar's boxes (`Screen::hall_box`, `hall_bar_at`, `Kit::compose_hall`);
+  `town_frames::heroes::Staged` and the build's visit with `--engine`, a sequence's `engine_seed`;
+  `visit::VisitedTown`, `levels::here`; T6E-1 to T6E-11.
+- **Questions and stubs:** MCL-Q325 (an ally's hero's boxes in a hot seat), MCL-Q326 with
+  `MCL-STUB-215` (the guild on another player's turn); `MCL-STUB-206`, `-207` lifted.
+- **Checked:** every drawn town sequence exact, the older ones' digests unchanged, `hall-bar` new
+  (21 screens); with play's facts `hall-bar`, `hall-build-stables`, `hall-build-scholars`,
+  `dungeon-levels` and seven more newly exact, `shipyard-poor` and `tavern-hire` (unexpected on
+  `master` too) explained and fixed; `town-build`, `town-tavern` and `town-shipyard` read back 42
+  of 42 frames exact, `town-university` 102 of 102.
+- **Gates:** clippy `-D warnings`, fmt and the tests of `h3-map-view` and `h3-map-client` (the
+  installation-gated ones too), the harness's Python tests, `exe.py sounds --check` (156 sites),
+  `exe.py check`. Coverage, `check.sh` and the scoped verify are the integrator's.

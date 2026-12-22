@@ -1126,6 +1126,38 @@ on after a switch, with nothing selected). Options: (a) as built; (b) another st
 prefers (the mode kept, waiting for a stack). **Recommended (a)** (a crash is always fixed). Blocks
 nothing.
 
+#### MCL-Q325 — An ally's hero's visit boxes in a hot seat (E24 M7's leftovers, R8 (a), a reading)
+
+At a town's opening (and an entry's, a build's, a hire's visit) the original shows each visit's
+box but the Vortex's to the hero's owner when that player is human here (`town_visit_buildings`
+0x5BD9FD, 0x5BDAB1 and on): in a hot seat Red, opening its own town with its human ally Blue's hero
+on the entrance, sees Blue's hero's Stables, Wall of Knowledge, Academy, … boxes (and the Academy's
+level-up). The engine tells a hero's changes to its owner alone (`docs/06-security.md`), so Red's
+view shows none of them (the Vortex's box is the town's owner's, told by its own town's flag, and
+shows: design-m7 §7.84), nor does Blue's later view. Options: (a) as built: none, the view hides
+an ally's hero's gains; (b) the hot seat's host lends the ally's own events of the command to the
+screen (the machine holds both seats; a server's seat never), the boxes as the original's; (c) the
+engine tells a team's players the visit's gains (a change of `docs/06-security.md`, the town
+lane's). **(a) built.** **Recommended (b)** if the user misses them, else (a): nothing is lost to
+the players' rules, Blue's hero has its gains either way. Blocks nothing.
+
+#### MCL-Q326 — The Thieves' Guild on another player's turn (E24 M7's leftovers, T6E-3, a fact)
+
+The town's Tavern opened on another player's turn (a server's game) has its Thieves' Guild button
+enabled, and the original opens the guild with no test of the turn (0x5D7BE0 to 0x5D7C2C; the
+player's own count of Taverns). The engine answers `GameQuery::ThievesGuild` only while the
+viewer's turn runs or its tavern decision is open (TWN-TAV-007, `TWN-Q18` decision 119;
+`docs/06-security.md`), so the button does nothing. Who may ask the guild, and when, is a security
+rule: the guild ranks every player's treasury, heroes and strength as they stand, and asked at any
+moment of another's turn it would tell each of that player's purchases and battles as they happen
+(a script could poll it; the original's window is a snapshot a hand opens). Options: (a) the gate
+stays; the client disables the button then, as the other controls of MCL-Q103 (a) are; (b) the
+engine answers the waiting viewer the guild as it stood at the end of its own last turn; (c) the
+engine answers at any time, as the original does. **Meanwhile:** the button as the original's,
+nothing opens, `MCL-STUB-215`. **Recommended (a)** (no new thing told; the original's window is
+lost on another's turn only). (b) and (c) are the town lane's and change `docs/06-security.md`.
+Blocks nothing.
+
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)

@@ -248,11 +248,11 @@ impl<'a> Screen<'a> {
     }
 
     /// The bar whose army the Transformer is given (0x5D2F90): the visitor's, else the upper
-    /// bar's; a stack selected in the upper bar gives the upper bar's even with a visitor.
+    /// bar's; the upper bar's selection, a stack's or the portrait's ([`Self::upper_chosen`]),
+    /// gives the upper bar's even with a visitor.
     pub(super) fn transformer_bar(&self) -> Bar {
         let facts = &self.opening.town.facts;
-        let upper = self.selected.is_some_and(|(bar, _)| bar == Bar::Upper);
-        if facts.visitor.hero.is_some() && !upper {
+        if facts.visitor.hero.is_some() && !self.upper_chosen() {
             Bar::Lower
         } else {
             Bar::Upper

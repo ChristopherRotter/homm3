@@ -34,7 +34,7 @@ use h3_ui::book::Memory as BookMemory;
 use h3_ui::message;
 use h3_ui::text::Catalogue;
 
-use super::{BUILD_VISIT_PLAY, MapFile, SHIP_PLAY, red_view};
+use super::{BUILD_VISIT_PLAY, CASTLE_SHIPYARD, CASTLE_TAVERN, MapFile, SHIP_PLAY, red_view};
 use crate::dialogs::{Closed, Dialog, Input, Settings};
 use crate::files;
 use crate::held::Read;
@@ -51,6 +51,26 @@ mod gate;
 const CASTLE_SMITH: &str = include_str!("../../../../../map/town/situations/castle-smith.toml");
 /// `castle-book` (E24 M7 T5b): Ashford's Mage Guild with a visitor without a spell book.
 const CASTLE_BOOK: &str = include_str!("../../../../../map/town/situations/castle-book.toml");
+
+/// `ally-play` (E24 M7 T4d2) with Mana Vortexes: Red's Dungeon Ashford, its ally Blue's hero on its
+/// entrance from the start, and Red's own hero elsewhere (R8 (a), design-m7 §7.84).
+const ALLY_VORTEX: &str = r#"
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [
+    { at = [5, 8], map_army = [[0, 10]] },
+    { at = [18, 20], owner = 1, map_army = [[0, 10]] },
+    { at = [33, 33], owner = 2 },
+]
+towns = [
+    { at = [20, 20], faction = 5, owner = 0, buildings = "capitol", name = "Ashford", bits = [18] },
+]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+select = { hero = [5, 8] }
+"#;
 
 /// Which management commands a [`Late`] session refuses.
 type Refuses = fn(&GameCommand) -> bool;
@@ -737,6 +757,169 @@ fn the_town_screens_own_right_presses_hold_their_boxes() {
         assert_eq!(town.screen().popup, None);
         let lines = town.report();
         assert!(!told(&lines, "not modelled"), "{lines:?}");
+    });
+}
+
+#[test]
+fn a_press_on_the_halls_resource_bar_shows_its_box() {
+    // E24 M7's leftovers (`MCL-STUB-206` lifted, design-m7 §7.82): `build-visit-play`'s Fenhollow's
+    // hall: the button down on the kingdom bar's mercury shows its box at the press, the release
+    // the box's; a press and release anywhere its OK (as play's boxes over the town); the gold's
+    // area's right press a held box, no cursor; the hall under them all along.
+    with_town(BUILD_VISIT_PLAY, "hall-bar", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        click(&mut town, 500, (89, 266));
+        assert!(town.screen().hall_open().is_some());
+        let mut frame =
+            h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+        town.draw(&mut frame).unwrap();
+        let hall = frame.clone();
+        town.report();
+        town.sounds();
+        let left = |town: &mut dyn Dialog, now: u64, down: bool| {
+            let at = (130, 587);
+            town.input(&Input::Event(Event::Click { down, at }, None), now);
+        };
+        town.input(&point((130, 587)), 600);
+        left(&mut town, 600, true);
+        assert!(town.screen().popup.as_ref().is_some_and(|p| !p.held));
+        assert!(town.sounds().is_empty(), "the bar is no button");
+        town.draw(&mut frame).unwrap();
+        assert_ne!(frame, hall);
+        left(&mut town, 650, false);
+        assert!(town.screen().popup.as_ref().is_some_and(|p| !p.ok));
+        left(&mut town, 700, true);
+        assert!(town.screen().popup.as_ref().is_some_and(|p| p.ok));
+        assert_eq!(town.sounds().len(), 1);
+        left(&mut town, 750, false);
+        assert!(town.screen().popup.is_none() && town.screen().hall_open().is_some());
+        town.input(&point((480, 587)), 800);
+        town.input(&Input::Event(Event::Key(Key::RightButton), None), 800);
+        assert!(town.screen().popup.as_ref().is_some_and(|p| p.held));
+        assert!(town.hides_cursor());
+        town.input(&Input::Event(Event::KeyUp(Key::RightButton), None), 900);
+        assert!(town.screen().popup.is_none() && town.screen().hall_open().is_some());
+        assert!(!town.hides_cursor());
+        let lines = town.report();
+        assert!(!told(&lines, "not modelled"), "{lines:?}");
+        // The hall goes on: Exit's click ends it.
+        click(&mut town, 1_000, (772, 576));
+        assert!(town.screen().hall_open().is_none());
+    });
+}
+
+/// The town's resource bar of a drawn frame (`aresbar.pcx` at (3, 575), 22 rows, short of Exit).
+fn bar_of(town: &mut dyn Dialog) -> h3_render::screen::Screen {
+    let mut frame = h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+    town.draw(&mut frame).unwrap();
+    frame.cut([3, 575, 740, 597]).unwrap()
+}
+
+#[test]
+fn a_boat_s_price_shows_at_its_show_s_end_though_the_answer_comes_in_it() {
+    // T6E-6 (0x5D37AE, then 0x5D37C9 to 0x5D3813): `castle-shipyard`'s Ashford, the town screen's
+    // answer after Build late (a server's), come while the ship dissolves in: the resource bar
+    // keeps the treasury before the price until the show's end, asked again then.
+    with_town(CASTLE_SHIPYARD, "late-boat", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let plan = Plan::default();
+        let mut late = Late {
+            inner: viewed,
+            plan: &plan,
+        };
+        let given = (&mut late as &mut dyn Session, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        let before = bar_of(&mut town);
+        click(&mut town, 500, (552, 210));
+        plan.screens.set(1);
+        click(&mut town, 800, (309, 433));
+        let lines = town.report();
+        assert!(
+            told(&lines, "BuildBoat") && told(&lines, "taken"),
+            "{lines:?}"
+        );
+        assert!(town.screen().shows());
+        let asked = plan.asked.get();
+        let mut now = 800;
+        while town.screen().shows() {
+            assert_eq!(
+                bar_of(&mut town),
+                before,
+                "the price during the show at {now}"
+            );
+            now += 40;
+            town.tick(now);
+        }
+        assert_eq!(plan.asked.get(), asked, "not asked again during the show");
+        assert_ne!(bar_of(&mut town), before, "the price at the show's end");
+        town.tick(now + 40);
+        assert!(plan.asked.get() > asked, "asked again after it");
+    });
+}
+
+#[test]
+fn a_hire_s_price_shows_at_once() {
+    // T6E-7 (`town_screen_refresh` 0x5D8301 before the dissolve; recorded, `tavern-hire` at
+    // 1 700): `castle-tavern`'s Recruit: the resource bar with the price at the click.
+    with_town(CASTLE_TAVERN, "hire-price", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        let before = bar_of(&mut town);
+        click(&mut town, 500, (28, 293));
+        click(&mut town, 1_200, (522, 430));
+        assert!(told(&town.report(), "closed after a hire"));
+        assert!(town.screen().shows() && town.screen().taken() == 0);
+        assert_ne!(bar_of(&mut town), before);
+    });
+}
+
+#[test]
+fn a_right_press_after_a_window_s_close_is_where_the_mouse_is() {
+    // T6E-5 (0x5D3489 to 0x5D34A5: a press's own point): `castle-tavern`'s Tavern opened, Cancel
+    // clicked, the right button pressed with no move since: Cancel's point (the garrison's empty
+    // slot under it, nothing shown), not the Tavern's description.
+    with_town(CASTLE_TAVERN, "tavern-mouse", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        click(&mut town, 500, (28, 293));
+        click(&mut town, 700, (544, 491));
+        let lines = town.report();
+        assert!(told(&lines, "the tavern dialog closed"), "{lines:?}");
+        town.input(&Input::Event(Event::Key(Key::RightButton), None), 800);
+        assert_eq!(town.screen().popup, None);
+        town.input(&Input::Event(Event::KeyUp(Key::RightButton), None), 900);
+    });
+}
+
+#[test]
+fn an_ally_s_hero_s_vortex_shows_its_box_in_the_viewer_s_town() {
+    // R8 (a) (`town_visit_buildings` 0x5BD952: the town's owner human here): Red's opening of its
+    // Ashford, its visitor the ally Blue's: the Vortex's box, told by the town's flag.
+    with_town(ALLY_VORTEX, "ally-vortex", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let events = viewed.last_events();
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town =
+            Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &events).unwrap();
+        let lines = town.report();
+        assert!(told(&lines, "the visit's boxes: [Vortex]"), "{lines:?}");
+        town.tick(400);
+        assert!(town.screen().popup.is_some());
+        key(&mut town, 500, Key::Return);
+        assert!(town.screen().popup.is_none());
     });
 }
 

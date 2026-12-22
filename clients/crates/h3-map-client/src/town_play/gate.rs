@@ -5,6 +5,7 @@
 
 use h3_map_view::town::gate;
 use h3_map_view::town::sequence::{Input, Key};
+use h3_map_view::town::visit::VisitedTown;
 use h3_protocol::wire::game::{GameCommand, GameObservation, TownCommand};
 use h3_ui::message;
 use h3_ui::text::Catalogue;
@@ -209,6 +210,11 @@ impl<'f> Hosted<'f, '_> {
         let Some((place, left)) = listed else {
             return false;
         };
+        // The visited town before the visit (its Vortex's flag, E24 M7's leftovers, design-m7
+        // §7.84): the visitor is the viewer's own.
+        let visited = (self.s.view()).map_or_else(VisitedTown::default, |view| {
+            VisitedTown::of(&view, target, &levels::here(self.s))
+        });
         match self.s.manage(now, command.clone()) {
             Ok(None) => self.lines.push(format!("at {at} ms: {command:?} taken")),
             Ok(Some(why)) => {
@@ -236,7 +242,7 @@ impl<'f> Hosted<'f, '_> {
         // The visitor alone: the garrison hero is not visited for (0x5D8678 on).
         let visiting = levels::visiting(
             &events,
-            [None, facts.heroes[1]],
+            ([None, facts.heroes[1]], visited),
             (view.as_ref(), self.s.rules()),
             self.kit.texts,
         );

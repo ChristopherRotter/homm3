@@ -28,7 +28,7 @@ use h3_protocol::wire::game::{AdventureEvent, GameEvent, GameObservation};
 use h3_towns::{MAX_AVAILABLE, TownRecord, TownRuleset};
 
 use super::played::{Listed, code, entrance, heroes, town_name_of};
-use super::visit::{self, Visited};
+use super::visit::{self, Visited, VisitedTown};
 use crate::art::MapArt;
 use crate::engine::Creatures;
 use crate::live::TownName;
@@ -81,6 +81,8 @@ pub fn of(
 ) -> Vec<Fired> {
     let viewer = before.adventure.viewer;
     let stables = visit::stables(rules);
+    // The viewer sits here, the towns' owner (the Vortex's box: `visit::VisitedTown`).
+    let here = before.players.get(usize::from(viewer)).map(|p| p.colour);
     // The Stables' week marks, told at the command's end.
     let marks: Vec<GameEvent> = events.iter().filter(|e| mark(e)).cloned().collect();
     let mut seen = before.clone();
@@ -143,9 +145,9 @@ pub fn of(
                     let marked = marks.iter().filter(|_| stabled);
                     let told: Vec<GameEvent> = own.chain(marked).cloned().collect();
                     let heroes = town_heroes(&seen, map, fired.town);
-                    fired
-                        .built
-                        .push((original, visit::boxes(&told, heroes, stables)));
+                    let place = VisitedTown::of(&seen, fired.town, here.as_slice());
+                    let boxes = visit::boxes(&told, heroes, place, stables).concat();
+                    fired.built.push((original, boxes));
                     viewed = false;
                 });
             }

@@ -934,6 +934,36 @@ fn the_university_s_student_is_the_visitor_unless_an_upper_stack_is_selected() {
     assert_eq!(s.student(), Some(Bar::Lower));
     s.selected = Some((Bar::Upper, 0));
     assert_eq!(s.student(), Some(Bar::Upper));
+    // T6E-1: the upper bar's portrait selected chooses it as a stack does (0x5D2E10 reads the bar
+    // alone), the lower's does not.
+    s.selected = None;
+    s.portrait = Some(Bar::Upper);
+    assert_eq!(s.student(), Some(Bar::Upper));
+    assert_eq!(s.transformer_bar(), Bar::Upper);
+    s.portrait = Some(Bar::Lower);
+    assert_eq!(s.student(), Some(Bar::Lower));
+    assert_eq!(s.transformer_bar(), Bar::Lower);
+}
+
+#[test]
+fn an_ally_s_hero_is_no_student_the_viewer_s_own_is() {
+    // T6E-4 (*provisional*: the original teaches an ally's hero too, the engine refuses it): an
+    // ally's visitor beside the viewer's garrison hero, an ally's garrison hero beside the
+    // viewer's visitor even when chosen, no hero of the viewer's: the description's box.
+    let f = Fixture::new();
+    let mut s = conflux(&f, (true, true));
+    s.opening.town.facts.visitor_ally = true;
+    assert_eq!(s.student(), Some(Bar::Upper));
+    let mut s = conflux(&f, (true, true));
+    s.opening.town.facts.ally = true;
+    s.portrait = Some(Bar::Upper);
+    assert_eq!(s.student(), Some(Bar::Lower));
+    let mut s = conflux(&f, (true, false));
+    s.opening.town.facts.visitor_ally = true;
+    assert_eq!(s.student(), None);
+    assert_eq!(s.ask(Input::Click([11, 21])), None);
+    play(&mut s, 400, Input::Click([11, 21])).unwrap();
+    assert!(s.popup.is_some() && s.window().is_none());
 }
 
 #[test]

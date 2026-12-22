@@ -219,17 +219,20 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   hero with a `walk` onto a town's entrance takes the town's boxes (the Stables' mark, the building
   visited once, the Vortex) during the staging, so the recorded opening shows none; place it on
   the entrance from the map's start (`at`, no `walk`). A `garrison_hero` is the harness's write:
-  an engine's map holds none, so `town-frames --engine` cannot give `castle-heroes`' facts; nor
-  a garrison hero that walked in during the staging (`enter`, T3b1: `castle-pair`'s), nor a hero
-  without `map_army` (the game's random starting army: the Blacksmith's four sequences, T6a4).
+  an engine's map holds none, nor one that walked in during the staging (`enter`, T3b1:
+  `castle-pair`'s), so `town-frames --engine` stages both by Red's own commands
+  (`town_frames::heroes::Staged`, design-m7 §7.83: the garrison hero from the entrance, the
+  visitor from the tile below, whose step in is the opening's visit), with the kept part's
+  armies; it cannot give a hero without `map_army` elsewhere (the game's random starting army:
+  the Blacksmith's four sequences, T6a4).
 - **A build's visit runs inside its show** (E24 M7 T7c1, design-m7 §7.59): a building built
   from the hall with heroes in the town (the Academy, the Stables, the Vortex, a building visited
   once) shows the garrison hero's boxes and level-ups, then the visitor's, from Build's
   millisecond over the show's first draw; the shown flags, the second draw and the dissolve come
   at the last close, with no hover after it. A sequence gives each box its Enter: a box fewer than
-  written leaves an Enter on the town screen, Exit's key, and the recording ends there. The
-  replay's engine game holds no garrison hero, so `build_visit` is the recording's and the facts
-  after a build keep the bars shown before it (`TownShown::keep_bars`).
+  written leaves an Enter on the town screen, Exit's key, and the recording ends there. Without
+  `--engine` the replay's engine game holds no garrison hero, so `build_visit` is the recording's
+  and the facts after a build keep the bars shown before it (`TownShown::keep_bars`).
   In play (since T7c2, design-m7 §7.60) the host lays the visit out from the build's events, the
   garrison hero's first: a level-up's answer names no hero (the engine answers its first open
   decision), so the dialogs must come in the engine's order (`buildings::by_both`: the garrison

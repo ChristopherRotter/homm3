@@ -2406,7 +2406,8 @@ Since E24 M7 T7c1 (design-m7 §7.59) a sequence's `build_visit` (the same entrie
 visit's boxes and level-ups a build from the hall shows (`town_build_effects` inside the build's
 show: the garrison hero's, then the visitor's; the recording's own come by themselves): ours
 shows them over the show's first draw, the dissolve from the last one's close; the replay gives
-them at its `Ask::Build` without `--engine` (its engine game holds no garrison hero), its
+them at its `Ask::Build` without `--engine` (its engine game holds no garrison hero; with it
+play's, from the build's events, since E24 M7's leftovers, design-m7 §7.83), its
 level-ups' offers the kept dialogs' after the opening's, and keeps the bars shown before the build
 (`TownShown::keep_bars`). `hall-build-scholars` and `hall-build-stables` hold one.
 
@@ -2427,8 +2428,8 @@ status bar's text, a switch's list top, nor a part kept before T2c2b's creatures
 when the replay fails (its error's `notes:` line). Since E24 M7 T8 the run is gated: a sequence is
 exact when every frame is and no fact differs; a sequence's `engine` key in `sequences.toml` names
 why play's is known not to be the original's (`h3map.TOWN_ENGINE_REASONS`: the harness's written
-heroes, its written treasury, the visitor's random starting army, MCL-Q38's list order,
-MCL-STUB-207's build visit; "; " between two). Each line ends in its outcome (`[exact]`,
+heroes, its written treasury, the visitor's random starting army, MCL-Q38's list order;
+"; " between two). Each line ends in its outcome (`[exact]`,
 `[expected: <reasons>]`, `[UNEXPECTED: …]`), the last lines count them (`played: <n> exact, <n>
 expected, <n> unexpected`) and list each reason's sequences; the function returns the count
 unexpected (the command's exit status): a sequence not exact without the key, exact with it (drop
