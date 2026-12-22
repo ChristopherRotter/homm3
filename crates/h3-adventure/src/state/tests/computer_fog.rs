@@ -412,8 +412,8 @@ fn a_computer_s_flight_passes_over_the_water_an_object_is_entered_from() {
         } else {
             assert_eq!(moved(&mut state, &rules, &flyer, &over), Err(closed));
         }
-        // Water an object is visited from beside it stays closed to every flight: the search goes
-        // past neither a pickup's nor, here, a monster's.
+        // Water an object is visited from beside it stays closed to every flight: a pickup's, which
+        // the search never goes past, and a monster's, which it does from the shore (ADV-Q81).
         for ty in [WOOD_PILE, MONSTER] {
             assert_eq!(moved(&mut on(ty), &rules, &flyer, &over), Err(closed));
         }

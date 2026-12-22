@@ -684,10 +684,12 @@ impl Walk {
     ///   move, which enters no guarded tile last (without the replan there).
     ///
     /// None, the guard's fight, where the hero's own points do not pay the next stretch (the
-    /// original's stays over the tile it cannot leave, with no points: `ADV-QUIRK-91`), where
-    /// neither way is open, and without `ADV-QUIRK-72` (every stop's guard attacks). A walk that
-    /// may not enter the fog ([`Ctx::enters_the_fog`]: the fair variant's, a human's seat's) names
-    /// no tile its player has not explored; the fair variant's none a human's flight is refused.
+    /// original's stays over the tile it cannot leave, with no points: `ADV-QUIRK-91`; not told
+    /// where that stretch crosses water every other flight is refused, whose refusal comes first,
+    /// so that a tile around is tried), where neither way is open, and without `ADV-QUIRK-72`
+    /// (every stop's guard attacks). A walk that may not enter the fog ([`Ctx::enters_the_fog`]:
+    /// the fair variant's, a human's seat's) names no tile its player has not explored; the fair
+    /// variant's none a human's flight is refused.
     // rule: CPU-WLK-003
     #[cold]
     #[inline(never)]

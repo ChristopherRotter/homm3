@@ -2294,7 +2294,8 @@ impl AdventureState {
     ///   and event), as the original's step tests no explored bit;
     /// - over the water an object is entered from (ADV-MOV-009, E12 T47; `ADV-QUIRK-92`): with
     ///   AI-QUIRK-1's ([`Self::computer_flies_over_entrances`]) a flight passes it
-    ///   ([`Self::over_entrance`]), hidden or not.
+    ///   ([`Self::over_entrance`]), hidden or not with `ADV-QUIRK-15` on (off, the compromise cuts
+    ///   the flight at a hidden one, as a human's).
     ///
     /// Every player's rules come first, so that a move the listings offer keeps the course and the
     /// price they gave it (a flight over hidden tiles by `ADV-QUIRK-15`'s setting). Refused here

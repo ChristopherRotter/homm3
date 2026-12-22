@@ -584,8 +584,8 @@ enum Occupant {
 
 /// Whether the original's computer search goes on from the entrance of `visit` as it goes past any
 /// object entered from its own tile (`pathfinder_not_entered_default` 0x56AF27, CPU-PTH-005): not
-/// one visited from the neighbouring tile, nor a class with a rule of its own (a monster, a
-/// teleporter, a town). The engine asks it for a computer's flight over such an object's water
+/// one visited from the neighbouring tile, nor a class with a rule of its own (a teleporter, a
+/// town, a monster, which it goes past from mode 4 by that rule, 0x56ACF2: ADV-Q81). The engine asks it for a computer's flight over such an object's water
 /// (ADV-MOV-009, E12 T47).
 // rule: CPU-PTH-005
 pub(crate) fn goes_past(

@@ -3029,10 +3029,20 @@ off and a human's seat.
 stop; the points as over plain water; a stop on the tile, a water walker, a pickup's and a monster's
 water refused; the reachable tiles the same for both seats; with the fog's flag the four combinations on
 one path, the ship's own tile hidden too; a Whirlpool's water and a hero in refuge on a Sanctuary
-refused as before. The policy: the strait four ways (across on the first day;
-else the walk ends, on by another path or standing), the fair variant beside a monster and in the open.
-A probe with a monster on the water of a channel one tile wide: the search plans no way past it, so no
-refusal of that kind is left.
+refused as before. The policy: the strait four ways (across on the first day; else the walk ends, on by
+another path or standing), the fair variant beside a monster and in the open.
+
+**What is left** (the independent review; no must-fix): **a monster on the water beside the shore.** The
+search enters it from a tile the hero may stand on and from mode 4 goes on past it
+(`pathfinder_pass_through`'s case 54, 0x56ACF2), and the original's step lets the flyer through; the
+engine refuses it, `goes_past` being for entered objects as decision 94 is. The hero stands while its
+path stays the same (the review's probe: the monster on the first water tile, three days, each on the
+shore; a bank on that tile: across on the first). Amid open water the search does not enter it, which is
+all my own probe had shown: it had the monster on the second water tile. As before T47, and rare: 4
+monsters beside land in the shipped maps (`E08-sea.md` §7.2), none met in T45's sweep. ADV-Q81. The
+review's nits, in the comments: `passing` tries the tiles around where the next stretch crosses such
+water unpaid (the first look's reason is the one told), and with `ADV-QUIRK-15` off a hidden entrance cuts
+the flight as a human's (no shipped profile has the two flags so).
 
 **Replays.** All 189 adventure goldens verify, none moved. *Search for the Grail* again (faithful,
 Expert, 56 days): no refused command, final hash `0xe538873125ae1d46`
