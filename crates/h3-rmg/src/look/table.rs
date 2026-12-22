@@ -105,7 +105,8 @@ pub struct LookScales {
 /// (`packs/sod/rmg-look.toml`), no part of the rmg part's hash.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LookTable {
-    /// Per level each statistic's column; none where the level has no such statistic.
+    /// Per level each statistic's column; none for one the table says nothing of (the coast's
+    /// underground).
     columns: [[Option<LookColumn>; LOOK_STATISTICS]; 2],
     /// Of the maps of one level and of two.
     scales: [LookScales; 2],
@@ -117,8 +118,6 @@ pub struct LookTable {
 pub enum LookFault {
     /// It was written for another version of the measure than [`LOOK_VERSION`]: this one.
     Version(u32),
-    /// The surface lacks this statistic.
-    Missing(LookStatistic),
     /// A column has other rows than its level's groups.
     Rows {
         /// The level, 0 the surface.
@@ -146,7 +145,6 @@ impl fmt::Display for LookFault {
         };
         match *self {
             Self::Version(v) => write!(f, "for version {v} of the measure, not {LOOK_VERSION}"),
-            Self::Missing(s) => write!(f, "the surface has no `{}`", s.name()),
             Self::Rows { level, statistic } => write!(
                 f,
                 "the {}'s `{}` has not a row per group",
@@ -250,12 +248,7 @@ impl LookTable {
         }
         for (level, of) in columns.iter().enumerate() {
             for (statistic, column) in LookStatistic::ALL.into_iter().zip(of) {
-                let Some(column) = column else {
-                    if level == 0 {
-                        return Err(LookFault::Missing(statistic));
-                    }
-                    continue;
-                };
+                let Some(column) = column else { continue };
                 if column.rows.len() != ROWS[level] {
                     return Err(LookFault::Rows { level, statistic });
                 }

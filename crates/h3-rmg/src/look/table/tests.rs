@@ -257,7 +257,7 @@ fn a_score_has_an_end() {
     assert_eq!(table.far(&far).len(), 2, "a map has two levels");
 }
 
-/// A table is refused for another version, a statistic the surface lacks, rows that are no group's,
+/// A table is refused for another version, rows that are no group's,
 /// numbers out of range and a scale without a way.
 #[test]
 fn a_table_that_does_not_fit_is_refused() {
@@ -271,12 +271,7 @@ fn a_table_that_does_not_fit_is_refused() {
             LOOK_VERSION + 1
         )
     );
-    let (rim, density) = (LookStatistic::Rim, LookStatistic::Density);
-    let mut lacks = columns();
-    lacks[0][rim as usize] = None;
-    let fault = new(lacks, [PLAIN; 2]);
-    assert_eq!(fault, LookFault::Missing(rim));
-    assert_eq!(fault.to_string(), "the surface has no `rim`");
+    let density = LookStatistic::Density;
     let changed = |level: usize, change: &dyn Fn(&mut LookColumn)| {
         let mut columns = columns();
         change(columns[level][density as usize].as_mut().unwrap());

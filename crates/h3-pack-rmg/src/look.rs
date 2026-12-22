@@ -119,8 +119,9 @@ fn blocks(list: Vec<(i32, u32)>) -> Result<[LookScale; LOOK_BLOCKS], RmgPackErro
     let list: Vec<LookScale> = list.into_iter().map(scale).collect();
     list.try_into().map_err(|l: Vec<_>| {
         invalid(format!(
-            "{} scales for {LOOK_BLOCKS} families and the whole",
-            l.len()
+            "{} scales for {} families and the whole",
+            l.len(),
+            LOOK_BLOCKS - 1
         ))
     })
 }
