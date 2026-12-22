@@ -25,6 +25,7 @@ purchase-enter 331da435544faf1e 167,106 -
 purchase-gold dc274ae713eb219d 167,106 -
 refused-barred 269d7960dbfbfef4 167,106 -
 refused-closed 6f65cbac8fb04cf4 167,106 -
+refused-enter 547e1660c0ae09f7 167,106 435,346
 refused-full 9fd5845fbd8bf81b 167,106 -
 refused-known c3a7bfdd8c35fbee 167,106 -
 right-buy 8b4c71969fac64b9 167,106 347,422
