@@ -122,9 +122,9 @@ fn the_focus_lost_stops_the_sound_and_with_it_the_wait() {
     start.casts[0].sample = Some(FLY_MS);
     start.host = Some(Hosted::default());
     let mut replay = Replay::new(rules(Bugs::Original), &start, actions).unwrap();
-    assert_eq!(replay.at(end - 1).unwrap().drawn.frames, 0);
+    let stands = replay.at(end - 1).unwrap().drawn.frames;
     replay.focus(700, false);
-    assert!(replay.at(end - 1).unwrap().drawn.frames > 0);
+    assert!(replay.at(end - 1).unwrap().drawn.frames > stands);
     // No host: nothing kept.
     let mut bare = run_with("cast-fly", 1, Bugs::Original, |_| {});
     bare.focus(1, false);

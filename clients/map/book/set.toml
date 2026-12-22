@@ -189,6 +189,7 @@ animated = true
 inputs = ["click:237,427", "wait:60"]
 pointer = "hidden"
 why = "The combat bookmark: PgTrnLft opened, its first frame not due yet: the old page, the cursor gone."
+differing = 0
 
 [[book]]
 id = "turn-left-first"
@@ -197,6 +198,7 @@ animated = true
 inputs = ["click:237,427", "wait:70"]
 pointer = "hidden"
 why = "PgTrnLft's first frame over the old page's book."
+differing = 0
 
 [[book]]
 id = "turn-left-middle"
@@ -205,6 +207,7 @@ animated = true
 inputs = ["click:237,427", "wait:350"]
 pointer = "hidden"
 why = "PgTrnLft's fifth frame, 350 ms after the press."
+differing = 0
 
 [[book]]
 id = "turn-left-last"
@@ -213,6 +216,7 @@ animated = true
 inputs = ["click:237,427", "wait:620"]
 pointer = "hidden"
 why = "PgTrnLft's eighth frame, the last one shown."
+differing = 0
 
 [[book]]
 id = "turn-left-end"
@@ -221,6 +225,7 @@ animated = true
 inputs = ["click:237,427", "wait:630"]
 pointer = "keep"
 why = "The clip's end at its ninth frame, never shown: the combat page, the cursor again."
+differing = 0
 
 [[book]]
 id = "turn-right-middle"
@@ -229,6 +234,7 @@ animated = true
 inputs = ["click:564,226", "wait:350"]
 pointer = "hidden"
 why = "The fire tab: PgTrnRgh's fifth frame."
+differing = 0
 
 [[book]]
 id = "turn-right-end"
@@ -237,6 +243,7 @@ animated = true
 inputs = ["click:564,226", "wait:630"]
 pointer = "keep"
 why = "The fire tab after its clip."
+differing = 0
 
 [[book]]
 id = "turn-next-previous"
@@ -245,6 +252,7 @@ animated = true
 inputs = ["key:c", "wait:630", "key:right", "wait:630", "key:left", "wait:350"]
 pointer = "hidden"
 why = "By the keys: the combat bookmark, its second page (PgTrnRgh), back (PgTrnLft's fifth frame over the second page's book)."
+differing = 0
 
 [[book]]
 id = "turn-stopped"
@@ -253,6 +261,7 @@ animated = true
 inputs = ["click:564,226", "wait:200", "click:564,108", "wait:20"]
 pointer = "keep"
 why = "A press during the clip stops it: the fire tab at once, the press (on the air tab) taken by the clip."
+differing = 0
 
 [[book]]
 id = "turn-key-stopped"
@@ -261,3 +270,4 @@ animated = true
 inputs = ["key:c", "wait:200", "key:a", "wait:20"]
 pointer = "park"
 why = "A key during the clip stops it: the combat page at once, A taken by the clip."
+differing = 0
