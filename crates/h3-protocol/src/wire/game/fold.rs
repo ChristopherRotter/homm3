@@ -299,14 +299,12 @@ impl GameObservation {
             GameEvent::ExchangeOpened {
                 player: _,
                 hero,
-                garrison,
                 object_type,
                 anchor,
                 removable,
             } => {
                 self.decision = Some(Decision::Exchange {
                     hero,
-                    garrison,
                     object: ObjectRef {
                         object_type,
                         anchor,
@@ -1444,12 +1442,8 @@ impl GameObservation {
             // E08 T114a2: the open exchange's garrison (its stacks at the opening, then its
             // commands' changes); every viewer's view of it (`garrisons`) changes by its
             // `GarrisonChanged` (E08 T114b).
-            ArmyRef::MapGarrison { garrison } => match &mut self.decision {
-                Some(Decision::Exchange {
-                    garrison: open,
-                    army,
-                    ..
-                }) if *open == garrison => Some(army),
+            ArmyRef::MapGarrison {} => match &mut self.decision {
+                Some(Decision::Exchange { army, .. }) => Some(army),
                 _ => None,
             },
         };

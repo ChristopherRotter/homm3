@@ -45,8 +45,8 @@ use super::turn::{meeting_sum_of, primary_sum_of};
 pub(super) enum Met {
     /// Another hero (the engine's meeting).
     Hero(HeroId),
-    /// A map garrison by its object index (the engine's exchange).
-    Garrison(u32),
+    /// A map garrison (the engine's exchange, which names it while it is open).
+    Garrison,
 }
 
 /// A meeting's or a map garrison's exchange in progress (`ai_meeting` 0x525DC0,
@@ -116,7 +116,7 @@ impl Meeting {
                 } else {
                     match self.met {
                         Met::Hero(other) => Stage::Given(other),
-                        Met::Garrison(_) => Stage::Close,
+                        Met::Garrison => Stage::Close,
                     }
                 }
             }
@@ -156,13 +156,18 @@ impl Meeting {
                 .map_or(0, |d| meeting_sum_of(d, rules.core(), slips))
         };
         match self.met {
-            Met::Garrison(index) => {
-                let at = usize::try_from(index).unwrap_or(usize::MAX);
+            Met::Garrison => {
+                let at = state
+                    .exchange(player)
+                    .and_then(|open| usize::try_from(open.garrison).ok());
                 let adventure = state.adventure();
-                let own = adventure.owner(at) == Some(player);
-                if own && adventure.garrison_removable(at) == Some(true) {
+                let own = |&at: &usize| {
+                    adventure.owner(at) == Some(player)
+                        && adventure.garrison_removable(at) == Some(true)
+                };
+                if at.filter(own).is_some() {
                     let taker = (self.visitor, sum(self.visitor));
-                    exchange(ctx, taker, Side::Garrison(index))
+                    exchange(ctx, taker, Side::Garrison)
                 } else {
                     Stage::Close
                 }
@@ -185,7 +190,7 @@ impl Meeting {
     }
 
     /// The meeting as the encoding writes it: the visitor (u16), what it met (u8: 0 a hero and
-    /// its id u16, 1 a garrison and its index u32), then the stage (u8, the variants' order from
+    /// its id u16, 1 a garrison), then the stage (u8, the variants' order from
     /// 0) and its fields: an exchange's taker (u16) and `Exchange::encode`, a formation
     /// (`Formation::encode`), the other hero (u16).
     pub(super) fn encode(&self, out: &mut Vec<u8>) {
@@ -195,10 +200,7 @@ impl Meeting {
                 out.push(0);
                 out.extend_from_slice(&hero.raw().to_le_bytes());
             }
-            Met::Garrison(index) => {
-                out.push(1);
-                out.extend_from_slice(&index.to_le_bytes());
-            }
+            Met::Garrison => out.push(1),
         }
         match &self.stage {
             Stage::Start => out.push(0),
@@ -229,7 +231,7 @@ impl Meeting {
         let visitor = reader.hero()?;
         let met = match reader.take()? {
             [0] => Met::Hero(reader.hero()?),
-            [1] => Met::Garrison(u32::from_le_bytes(reader.take()?)),
+            [1] => Met::Garrison,
             _ => return None,
         };
         let stage = match reader.take()? {

@@ -509,15 +509,16 @@ fn commands_round_trip_through_their_text() {
             })),
             "1 army move t3:0 12:5",
         ),
-        // E08 T114a2 (format v13): a map garrison's army by its object index, in its exchange.
+        // E08 T114a2 (format v13; v43 without its object index): a map garrison's army in its
+        // exchange.
         (
             PlayerId::new(1),
             manage(Manage::Army(ArmyCommand::Split {
                 from: slot(ArmyRef::Hero(hero), 2),
-                to: slot(ArmyRef::MapGarrison(417), 6),
+                to: slot(ArmyRef::MapGarrison, 6),
                 count: 3,
             })),
-            "1 army split 12:2 m417:6 3",
+            "1 army split 12:2 m:6 3",
         ),
         (
             PlayerId::new(2),
@@ -784,9 +785,11 @@ fn commands_round_trip_through_their_text() {
         "0 army move 1-0 1:1",
         "0 army move x:0 1:1",
         "0 army move 1:0 1:x",
-        "0 army move 1:0 m:1",
+        "0 army move 1:0 m:",
         "0 army move 1:0 mx:1",
-        "0 army move m1:x 1:0",
+        "0 army move m:x 1:0",
+        // Format v13's map garrison by its object index (v43: the open exchange's, `m`).
+        "0 army move 1:0 m1:1",
         "0 army split 1:0 1:1",
         "0 army split 1:0 1:1 x",
         "0 army dismiss",

@@ -923,16 +923,14 @@ pub enum GameEvent {
     },
     /// A map garrison's exchange opened (GAM-DEC-009, ADV-GAR-003; E08 T114a2, increment 12's
     /// design note §13): its owner's army commands name the hero's army and the garrison's
-    /// (`h3_adventure::ArmyRef::MapGarrison`) until its `Close`; the garrison's stacks follow as
-    /// [`Self::StackChanged`], one event per stack in slot order (none for an empty garrison), and
-    /// its commands' changes as theirs. Seen by the owner.
+    /// (`h3_adventure::ArmyRef::MapGarrison`, no index: E12 T44) until its `Close`; the garrison's
+    /// stacks follow as [`Self::StackChanged`], one event per stack in slot order (none for an
+    /// empty garrison), and its commands' changes as theirs. Seen by the owner.
     ExchangeOpened {
         /// The hero's owner.
         player: PlayerId,
         /// The visiting hero, on the garrison's entrance.
         hero: HeroId,
-        /// The garrison's object index, which the army commands name.
-        garrison: u32,
         /// The garrison's type.
         object_type: ObjectTypeId,
         /// The garrison's anchor.

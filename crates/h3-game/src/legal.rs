@@ -536,7 +536,7 @@ pub fn legal_management(
     // exchange's stationary army (E08 T114a2).
     let stationary = match together {
         Together::Dialog(_) => Some(ArmyRef::Group),
-        Together::Exchange { army, .. } => Some(army),
+        Together::Exchange { .. } => Some(ArmyRef::MapGarrison),
         Together::Alone | Together::Meeting(_) => None,
     };
     // E09 T28a (TWN-ROW-001): outside a decision, a visitor of an own town and its upper bar, a
@@ -735,11 +735,11 @@ pub fn legal_town_management(
 
 /// The counts a split of `actor`'s stack at `from` with `to` may leave in `to` (GAM-MAN-002,
 /// ADV-ARM-003, ADV-ARM-007; E08 T51a, T51b): the adventure's
-/// [`h3_adventure::AdventureState::split_range`], with the open army dialog's group. `None` when
-/// the actor may not give the split now (its turn, its open decision: `apply`'s checks), the two
-/// slots' armies are not together (one army outside a decision, a meeting's two heroes, an army
-/// dialog's hero and group, an exchange's hero and garrison), or no split is possible there (the
-/// one owner rule included, ADV-GAR-003).
+/// [`h3_adventure::AdventureState::split_range`], with the open army dialog's group or the open
+/// exchange's garrison. `None` when the actor may not give the split now (its turn, its open
+/// decision: `apply`'s checks), the two slots' armies are not together (one army outside a
+/// decision, a meeting's two heroes, an army dialog's hero and group, an exchange's hero and
+/// garrison), or no split is possible there (the one owner rule included, ADV-GAR-003).
 // rule: GAM-MAN-002
 pub fn split_range(
     state: &GameState,

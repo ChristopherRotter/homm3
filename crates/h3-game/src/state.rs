@@ -257,7 +257,7 @@ pub(crate) enum Holder {
     Mine(usize),
 }
 
-/// The object index a map garrison's reference names (`ArmyRef::MapGarrison`, E08 T114a2): past
+/// The object index of an exchange's map garrison (`Exchange::garrison`, E08 T114a2): past
 /// the objects when it does not fit a `usize`, so it names none.
 pub(crate) fn object_index(garrison: u32) -> usize {
     usize::try_from(garrison).unwrap_or(usize::MAX)
@@ -332,7 +332,7 @@ impl Decision {
             Self::ArmyDialog { hero, .. } => Some(Together::Dialog(*hero)),
             Self::Exchange { exchange, .. } => Some(Together::Exchange {
                 hero: exchange.hero,
-                army: ArmyRef::MapGarrison(exchange.garrison),
+                garrison: exchange.garrison,
             }),
             _ => None,
         }
@@ -351,14 +351,14 @@ pub(crate) enum Together {
     /// An open army dialog's hero, with its group (GAM-DEC-004).
     Dialog(HeroId),
     /// An open exchange's hero with the stationary army it exchanges with (GAM-DEC-009, E08
-    /// T114a2; increment 12's design note §13): a map garrison's (`ArmyRef::MapGarrison`). A
-    /// town's bars meet outside any decision instead (E09 T28a: `Together::Alone`,
-    /// `GameState::admits_army`).
+    /// T114a2; increment 12's design note §13): a map garrison's, which its commands name as
+    /// `ArmyRef::MapGarrison` (E12 T44). A town's bars meet outside any decision instead (E09 T28a:
+    /// `Together::Alone`, `GameState::admits_army`).
     Exchange {
         /// The visiting hero.
         hero: HeroId,
-        /// The stationary army.
-        army: ArmyRef,
+        /// The map garrison's object index ([`Self::garrison`]).
+        garrison: u32,
     },
 }
 
@@ -1264,23 +1264,23 @@ impl GameState {
     }
 
     /// Opens a map garrison's exchange (GAM-DEC-009, ADV-GAR-003; E08 T114a2, increment 12's design
-    /// note §13) as `player`'s decision, told to it alone: the hero and the garrison by index,
-    /// type and anchor with its removable flag (`ExchangeOpened`), then each of the garrison's
-    /// stacks as what its slot holds (`StackChanged`, in slot order; none for an empty garrison).
+    /// note §13) as `player`'s decision, told to it alone: the hero and the garrison by type
+    /// and anchor, never by index (E12 T44), with its removable flag (`ExchangeOpened`), then each
+    /// of the garrison's stacks as what its slot holds (`StackChanged`, in slot order; none for an
+    /// empty garrison).
     // rule: GAM-DEC-009
     fn open_exchange<S: Sink>(&mut self, player: PlayerId, exchange: Exchange, sink: &mut S) {
-        let (garrison, index) = (exchange.garrison, object_index(exchange.garrison));
+        let index = object_index(exchange.garrison);
         sink.emit(GameEvent::ExchangeOpened {
             player,
             hero: exchange.hero,
-            garrison,
             object_type: exchange.object_type,
             anchor: exchange.anchor,
             removable: self.adventure.garrison_removable(index).unwrap_or_default(),
         });
         for &stack in self.adventure.garrison_army(index) {
             let at = ArmySlot {
-                army: ArmyRef::MapGarrison(garrison),
+                army: ArmyRef::MapGarrison,
                 slot: stack.slot,
             };
             let stack = Some(stack);

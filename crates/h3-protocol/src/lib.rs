@@ -655,7 +655,12 @@ pub mod wire;
 /// centre and radius; its owner's alone, an ally sees none), told of a hero that joins its owner
 /// in the game (a hire, a freed prisoner) as the last `HiredPartSeen`, `HiredPart::Patrol`, only
 /// when it has one.
-pub const PROTOCOL_VERSION: u32 = 153;
+/// v154 (E12 T44, the adventure lane's, `cross-lane`; E12 decision 88): a map garrison's exchange
+/// without the garrison's object index, which told how many objects the map holds before it:
+/// `wire::game::Decision::Exchange` and the event `ExchangeOpened` name the garrison by type and
+/// anchor alone, and the army slots of the commands and of `StackChanged` name it as the actor's
+/// open exchange's (`wire::game::ArmyRef::MapGarrison {}`).
+pub const PROTOCOL_VERSION: u32 = 154;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

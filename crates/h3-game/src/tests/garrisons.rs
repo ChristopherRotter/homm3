@@ -109,7 +109,6 @@ fn a_neutral_anti_magic_garrison_is_fought_without_magic_and_flagged_after_the_w
     let opened = GameEvent::ExchangeOpened {
         player: RED,
         hero: RED_HERO,
-        garrison: 0,
         object_type: ty,
         anchor,
         removable: true,
@@ -246,7 +245,6 @@ fn a_won_garrison_s_flag_and_exchange_wait_for_the_winner_s_level_up() {
     let opened = GameEvent::ExchangeOpened {
         player: RED,
         hero: RED_HERO,
-        garrison: 0,
         object_type: ty,
         anchor,
         removable: true,
@@ -277,8 +275,8 @@ const fn at(army: ArmyRef, slot: u8) -> ArmySlot {
     ArmySlot { army, slot }
 }
 
-/// The garrison at object index 0.
-const GARRISON: ArmyRef = ArmyRef::MapGarrison(0);
+/// The garrison of red's open exchange.
+const GARRISON: ArmyRef = ArmyRef::MapGarrison;
 
 /// Red's hero's army.
 const RED_ARMY: ArmyRef = ArmyRef::Hero(RED_HERO);
@@ -324,7 +322,6 @@ fn a_team_s_garrison_opens_the_exchange_whose_commands_name_both_armies() {
     let opened = GameEvent::ExchangeOpened {
         player: RED,
         hero: RED_HERO,
-        garrison: 0,
         object_type: ty,
         anchor,
         removable: true,
@@ -341,7 +338,6 @@ fn a_team_s_garrison_opens_the_exchange_whose_commands_name_both_armies() {
         view,
         Some(DecisionView::Exchange {
             hero: RED_HERO,
-            garrison: 0,
             object: (ty, anchor),
             removable: true,
             army: held,
@@ -406,23 +402,21 @@ fn a_team_s_garrison_opens_the_exchange_whose_commands_name_both_armies() {
     );
     assert_eq!(range, Some(1..=19));
     play(&mut state, &rules, RED, into.clone()).unwrap();
-    // Another garrison, the group or another hero are not held by it.
-    let other = army(ArmyCommand::Move {
-        from: at(RED_ARMY, 0),
-        to: at(ArmyRef::MapGarrison(1), 0),
-    });
-    assert_eq!(
-        play(&mut state, &rules, RED, other),
-        Err(GameCommandError::DecisionOpen)
-    );
-    let group = army(ArmyCommand::Move {
-        from: at(RED_ARMY, 0),
-        to: at(ArmyRef::Group, 0),
-    });
-    assert_eq!(
-        play(&mut state, &rules, RED, group),
-        Err(refused(ArmyCommandError::NoGroup))
-    );
+    // The group or another hero are not held by it, with the garrison neither.
+    for (from, to) in [
+        (RED_ARMY, ArmyRef::Group),
+        (GARRISON, ArmyRef::Group),
+        (ArmyRef::Group, GARRISON),
+    ] {
+        let group = army(ArmyCommand::Move {
+            from: at(from, 0),
+            to: at(to, 0),
+        });
+        assert_eq!(
+            play(&mut state, &rules, RED, group),
+            Err(refused(ArmyCommandError::NoGroup))
+        );
+    }
     let blue = army(ArmyCommand::Dismiss {
         at: at(ArmyRef::Hero(HeroId::new(1)), 0),
     });
@@ -434,10 +428,15 @@ fn a_team_s_garrison_opens_the_exchange_whose_commands_name_both_armies() {
     let events = play(&mut state, &rules, RED, answered(Answer::Close)).unwrap();
     assert_eq!(events, [GameEvent::DecisionClosed { player: RED }]);
     assert_eq!(state.adventure().garrison_army(0), [imp(1, 9)]);
+    let before = state.clone();
     assert_eq!(
         play(&mut state, &rules, RED, into.clone()),
         Err(GameCommandError::Manage(ManageError::NotTogether))
     );
+    assert_eq!(state, before);
+    let slots = (at(RED_ARMY, 0), at(GARRISON, 0));
+    let range = split_range(&state, &rules, Actor::Player(RED), slots);
+    assert_eq!(range, None);
     // The hero standing in it revisits it: the exchange again.
     let events = play(&mut state, &rules, RED, revisit(0)).unwrap();
     assert!(matches!(
@@ -536,7 +535,6 @@ fn an_empty_garrison_s_capture_opens_the_exchange_after_its_flag() {
             },
             GameEvent::ExchangeOpened {
                 player: RED,
-                garrison: 0,
                 removable: true,
                 ..
             },

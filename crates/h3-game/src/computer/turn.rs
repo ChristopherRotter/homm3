@@ -488,7 +488,7 @@ pub(super) fn meet(
         .or_else(|| {
             state
                 .exchange(player)
-                .map(|exchange| Meeting::new(exchange.hero, Met::Garrison(exchange.garrison)))
+                .map(|exchange| Meeting::new(exchange.hero, Met::Garrison))
         });
     let (meeting, turn) = met.zip(memory.today(state.day()))?;
     begin(state, rules, player, turn, Routine::Meeting(meeting))

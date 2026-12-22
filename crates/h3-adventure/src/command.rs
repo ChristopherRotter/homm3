@@ -1161,15 +1161,18 @@ pub struct Garrison {
 
 /// A map garrison's exchange (ADV-GAR-003, GAM-DEC-009; E08 T114a2, increment 12's design note
 /// §13; survey `E08-garrisons-bonuses.md` §6, the original's `garrison_exchange_dialog` 0x5D1130):
-/// the visiting hero and the garrison, named by its object index for the army commands
-/// ([`crate::ArmyRef::MapGarrison`]) and by type and anchor for its owner's view. The garrison's
-/// army and removable flag are read from the adventure while it stands
-/// ([`crate::AdventureState::garrison_army`], [`crate::AdventureState::garrison_removable`]).
+/// the visiting hero and the garrison, named by its object index for the game's decision, which
+/// passes it in beside the army commands that name the open exchange's garrison
+/// ([`crate::ArmyRef::MapGarrison`]), and by type and anchor for its owner's view, which never has
+/// the index (ADR-0016 point 6, E12 T44). The garrison's army and removable flag are read from the
+/// adventure while it stands ([`crate::AdventureState::garrison_army`],
+/// [`crate::AdventureState::garrison_removable`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Exchange {
     /// The visiting hero, on the garrison's entrance.
     pub hero: HeroId,
-    /// The garrison's object index (as [`crate::ArmyRef::MapGarrison`] names it).
+    /// The garrison's object index (which [`crate::ArmyRef::MapGarrison`] stands for while the
+    /// exchange is open).
     pub garrison: u32,
     /// The garrison's type.
     pub object_type: ObjectTypeId,

@@ -3662,8 +3662,7 @@ fn managed(state: &GameState) -> Vec<Vec<ArmyRef>> {
     }
     // E08 T114a2: an exchange's hero and map garrison (GAM-DEC-009).
     if let Some(exchange) = state.exchange(player) {
-        let garrison = ArmyRef::MapGarrison(exchange.garrison);
-        return vec![vec![ArmyRef::Hero(exchange.hero), garrison]];
+        return vec![vec![ArmyRef::Hero(exchange.hero), ArmyRef::MapGarrison]];
     }
     // E09 T28a (TWN-ROW-001): a visitor of an own town with the town's upper bar (its garrison
     // hero's army, else its garrison), and each own garrison hero (with its town's own visitor).
@@ -3704,7 +3703,8 @@ fn managed(state: &GameState) -> Vec<Vec<ArmyRef>> {
 }
 
 /// The stack at `at` (E08 T52): in its hero's army on the map, in the acting player's army
-/// dialog's group, in a town's garrison (E09 T8b2b) or in a map garrison's army (E08 T114a2).
+/// dialog's group, in a town's garrison (E09 T8b2b) or in the army of its open exchange's map
+/// garrison (E08 T114a2).
 fn stack_at(state: &GameState, at: ArmySlot) -> Option<h3_contracts::ArmyStack> {
     let adventure = state.adventure();
     let army = match at.army {
@@ -3718,7 +3718,9 @@ fn stack_at(state: &GameState, at: ArmySlot) -> Option<h3_contracts::ArmyStack> 
             .map()
             .town_object(town)
             .and_then(|index| adventure.town_garrison(index)),
-        ArmyRef::MapGarrison(index) => Some(adventure.garrison_army(index as usize)),
+        ArmyRef::MapGarrison => state
+            .exchange(acting(state))
+            .map(|open| adventure.garrison_army(open.garrison as usize)),
     };
     army.and_then(|army| army.iter().find(|s| s.slot == at.slot).copied())
 }
@@ -4721,16 +4723,15 @@ fn seek_bank(state: &GameState, rules: &GameRuleset, legal: &[GameCommand], n: u
 /// to one past an army's (`n / 12 % 8`, `n / 96 % 8`; in one case of two of a stack into the
 /// garrison, its first occupied slot: a merge or a swap, which a non-removable one refuses), a
 /// split's count below 64 (`n / 768 % 64`);
-/// in one case of eight (`n / 768 % 8 == 7`) the garrison named by another index (another object's
-/// or one past the static map's), which the game refuses.
+/// in one case of eight (`n / 768 % 8 == 7`) the group named for the garrison, which the game
+/// refuses (the garrison has no other name: E12 T44).
 fn arbitrary_exchange(state: &GameState, open: &h3_adventure::Exchange, n: u16) -> GameCommand {
-    let objects = u32::try_from(state.adventure().map().objects().len()).unwrap();
-    let index = if (n / 768) % 8 == 7 {
-        u32::from(n / 6144) % (objects + 1)
+    let garrison = if (n / 768) % 8 == 7 {
+        ArmyRef::Group
     } else {
-        open.garrison
+        ArmyRef::MapGarrison
     };
-    let (hero, garrison) = (ArmyRef::Hero(open.hero), ArmyRef::MapGarrison(index));
+    let hero = ArmyRef::Hero(open.hero);
     let (a, b) = match (n / 3) % 4 {
         0 => (hero, garrison),
         1 => (garrison, hero),
@@ -4743,7 +4744,8 @@ fn arbitrary_exchange(state: &GameState, open: &h3_adventure::Exchange, n: u16) 
         slot: slot(n / 12),
     };
     let occupied = (a, b) == (hero, garrison) && (n / 96).is_multiple_of(2);
-    let first = state.adventure().garrison_army(index as usize).first();
+    let held = state.adventure().garrison_army(open.garrison as usize);
+    let first = held.first();
     let to = ArmySlot {
         army: b,
         slot: first
@@ -11562,8 +11564,12 @@ fn check_inverse(
             }
             // E08 T116b1: a stack moved into a non-removable garrison stays (the one owner rule:
             // its bar is nobody's, D-61).
-            if let ArmyRef::MapGarrison(index) = to.army
-                && before.adventure().garrison_removable(index as usize) == Some(false)
+            if to.army == ArmyRef::MapGarrison
+                && let Some(open) = before.exchange(player)
+                && before
+                    .adventure()
+                    .garrison_removable(open.garrison as usize)
+                    == Some(false)
             {
                 return Ok(false);
             }
@@ -11834,7 +11840,7 @@ fn check_managing(state: &GameState, rules: &GameRuleset) -> Result<(), TestCase
         .flatten()
         .filter_map(|&army| match army {
             ArmyRef::Hero(hero) => Some(hero),
-            ArmyRef::Group | ArmyRef::Garrison(_) | ArmyRef::MapGarrison(_) => None,
+            ArmyRef::Group | ArmyRef::Garrison(_) | ArmyRef::MapGarrison => None,
         })
         .collect();
     let seed = state.state_hash();
@@ -12909,7 +12915,7 @@ fn check_garrisons(
         if had == has || fought == Some(index) {
             continue;
         }
-        let named = managed.contains(&ArmyRef::MapGarrison(u32::try_from(index).unwrap()));
+        let named = managed.contains(&ArmyRef::MapGarrison);
         prop_assert!(
             named && open == Some(index),
             "garrison {}: {:?} became {:?} by {:?}",
@@ -14832,20 +14838,18 @@ fn check_decisions(
                 exchange.2 = Some(target);
             }
             // E08 T116b1: a garrison's exchange opens for its visitor's owner, the garrison its
-            // (ADV-GAR-003): by index, type and anchor as the map holds it, the actor's after the
-            // command (its team's, or just flagged), its removable flag the map's.
+            // (ADV-GAR-003): by type and anchor (E12 T44), an object the map holds, the actor's
+            // after the command (its team's, or just flagged), its removable flag the map's.
             GameEvent::ExchangeOpened {
                 player,
                 hero,
-                garrison,
                 object_type,
                 anchor,
                 removable,
             } => {
                 prop_assert_eq!(after.adventure().hero(hero).map(|h| h.owner), Some(player));
-                let index = garrison as usize;
-                let o = after.adventure().object(index).unwrap();
-                prop_assert_eq!((o.object_type, o.anchor), (Some(object_type), anchor));
+                let index = object_index(after, object_type, anchor).unwrap();
+                let garrison = u32::try_from(index).unwrap();
                 prop_assert_eq!(after.adventure().owner(index), Some(player));
                 let map = after.adventure().garrison_removable(index);
                 prop_assert_eq!(map, Some(removable));
@@ -17547,10 +17551,10 @@ impl Garrisoned {
             GameCommand::Manage(Manage::Army(army)) => named(army),
             _ => Vec::new(),
         };
-        let garrison = named.iter().find_map(|&army| match army {
-            ArmyRef::MapGarrison(index) => Some(index as usize),
-            _ => None,
-        });
+        let garrison = named
+            .contains(&ArmyRef::MapGarrison)
+            .then(|| before.exchange(player).map(|open| open.garrison as usize))
+            .flatten();
         let Ok(()) = result else {
             if let (Some(_), Err(error)) = (garrison, result) {
                 let refused = match error {
@@ -17570,11 +17574,11 @@ impl Garrisoned {
             let removable = b.garrison_removable(index) == Some(true);
             if let ArmyCommand::Move { from, to } | ArmyCommand::Split { from, to, .. } = *army {
                 match (from.army, to.army) {
-                    (ArmyRef::Hero(_), ArmyRef::MapGarrison(_)) if removable => {
+                    (ArmyRef::Hero(_), ArmyRef::MapGarrison) if removable => {
                         self.accepted[0] += 1;
                     }
-                    (ArmyRef::Hero(_), ArmyRef::MapGarrison(_)) => self.accepted[2] += 1,
-                    (ArmyRef::MapGarrison(_), ArmyRef::Hero(_)) => self.accepted[1] += 1,
+                    (ArmyRef::Hero(_), ArmyRef::MapGarrison) => self.accepted[2] += 1,
+                    (ArmyRef::MapGarrison, ArmyRef::Hero(_)) => self.accepted[1] += 1,
                     _ => {}
                 }
             }
