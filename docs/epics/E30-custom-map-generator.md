@@ -98,6 +98,13 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
 19. **The look is a limit, not an aim:** a finished map farther from the original generator's maps than all but 5 %
     of these are (a score above 1 000) is thrown away; no optimiser is paid for a lower score.
 
+**On the prototypes of increments 5 and 6 (the user, 2026-12-22, RMG-Q7; the numbers: `E30-log-joined.md`, on its branch):**
+
+20. **The limit of twice the original's time** (decisions 6 and 14) is measured against the original's cost before step 13
+    got cheaper (`E30-log-fill.md`).
+21. **Increment 6 comes before increment 5:** several finished maps of one layout, the fairest kept. A custom map may take
+    about two times that cost, and about six in a second preset, `sod:fair`.
+
 **Agent decisions** (change freely):
 
 - The objective generator lives in `h3-rmg` (decision 5's setting dispatches inside `generate`), in
@@ -147,7 +154,7 @@ Scope: the two prototypes that won in the lab, ported in this order, and decisio
 
 - **T3a — The borders' repair** *(done, `E30-log-repair.md`)* in step 2, for objective maps (`e30/borders`, its record's "For the port"):
   the zones' sizes with the sea's target, the islands' coasts, the rivers' rule, the gates' ground.
-- **T3b — The search's next step** (`e30/optimisers`, its record's "For the port"): the starts by `embed`, two
+- **T3b — The search's next step** *(done, `E30-log-search.md`)* (`e30/optimisers`, its record's "For the port"): the starts by `embed`, two
   levels drawn one at a time, the soft misses; then the small weight for equal starts.
 - **T3c — The sea drawn first** *(done, `E30-log-kinds.md`)* (decision 15; the lab's `--tune kinds=0.6,bare=1`).
 - **T3d — The budget again, the census, the checkpoint** with decision 17's thresholds.
@@ -160,10 +167,12 @@ Scope: the two prototypes that won in the lab, ported in this order, and decisio
   - **T4c — The balance** (`e30/fair`): the loop of attempts, `Fairness` in the presets, the report, the numbers.
   - **T4d — The look** (`e30/guise`): the statistics in integers, their table in the packs, the limit.
   - **T4e — Review, price, the checkpoint.**
-- **5 — Obstacles:** the obstacle plan (step 6's lanes and walls, step 13's fill) optimised under the
-  balance objectives and the look's measure; reaction–diffusion among the lab's candidates.
-- **6 — Objects:** mines, treasure, towns and guards placed or rebalanced under the balance
-  objectives.
+- **6 — Objects** (before 5, decision 21; started 2026-12-22 on `e30/fairest`): the guards' counts drawn again (cheap
+  tries), steps 4 to 15 made again (whole tries), the fairest map kept, the counts in the presets. Its research:
+  placement by rules won nothing (`E30-log-objects.md`, on its branch).
+- **5 — Obstacles:** the obstacles near guards opened and closed by a search under the balance (300 moves), the guards
+  between zones held against ways round them. Its research: reaction–diffusion did not pay (`E30-log-obstacles.md`, on
+  its branch).
 
 ## The verdict (sketched)
 
