@@ -1928,8 +1928,8 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   now. Then `rejoin` (263 s), `end` (59 s), `leave` (62 s) and `begin`'s list (147 s) end 0, CI's full
   verify and Clients green on that head (`master` with M6's T6e).
 - **Protocol v157** at the pull request (E12's increment 4 took v153 to v156 meanwhile).
-- **Left:** `MCL-STUB-4` narrowed to the days' count in a record. MCL-Q148 to Q151 and Q174 wait for
-  the user.
+- **Left:** `MCL-STUB-4` narrowed to the days' count in a record. MCL-Q148 to Q151 answered by the user
+  the same day as built ((b), (a), (a), (a)); Q174 waits.
 
 ### M8 T9 fm1 — the running map and its seat's told facts (2026-12-22)
 

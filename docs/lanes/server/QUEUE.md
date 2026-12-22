@@ -19,7 +19,7 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 ## Inbox
 
 - 2026-12-22 (the map-client lane, E24 M8 T8b's step b7, `map-client/e24-m8-t8b`, **#1778**, `cross-lane`
-  with the user's consent; built as MCL-Q150 (a) recommends, its answer still the user's; **changed in
+  with the user's consent; MCL-Q150 (a), the user's answer; **changed in
   your crates, for your review**): **protocol v157** (design-m8 §8.50, step b7 "As built"; `docs/06-security.md`'s lines merged
   with #1772). `h3-protocol`:
   `SeatAway`, `SeatBack`, `GameHost`, `session/game/presence.rs` (`tell_presence`, `pass_host`,
