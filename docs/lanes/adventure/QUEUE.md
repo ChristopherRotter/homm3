@@ -30,6 +30,9 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
   - **Two tests, from the batch's merges with your T37 to T45** (2026-12-22): `h3-map`'s `tests/play.rs`
     reads the points of a hero that a battle decided in its command may have ended as 0; `h3-game`'s
     `tests/battles.rs` tests that a computer's split army stands loose (CPU-ANS-012, GAM-BAT-001).
+  - **`state/world/grail.rs` once more** (T7c9; the user's consent of 2026-12-22 for this change alone): the
+    scan leaves a tile that can no longer change the Grail's place at its first known one. The place, so
+    the world, is the same.
   - **The search** (T7d13, AI-Q102; the user's consent of 2026-12-22 for this change alone):
     `SearchAsks::teleporter_closed(pos)`, no by default, asked in `Search::teleport` before the entrance's
     guard: a teleporter its caller closed leads nowhere, on the path and from the start's own tile

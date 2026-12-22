@@ -5508,9 +5508,27 @@ In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policie
 
 - **What to quote:** generated maps **0.541 ± 0.038** (a little above parity), shipped **0.412 ± 0.049**.
   446 of the 718 games end as policy 40's. No refusal, stall or endless battle.
-- **The turn times** (ADR-0030 point 13): **GAP.** A first scan of the fair variant (`scan41-fair`:
-  all 160 shipped maps, both profiles, five difficulties, 1600 games to day 28, builds and tests
-  running beside it) had no refusal or stall and showed where the budget is near: single turns of 1.0
-  to 1.2 s on South of Hell (L), about 1 s on Peaceful Ending - Allied (L) and War of the Mighty
-  (Allies) (XL), run alone as well for the first and the last.
+- **The turn times** (ADR-0030 point 13): T7c9.
+
+## T7c9 — the single turns over one second, and the turn times (2026-12-22, increment 7)
+
+- **What was over:** a first scan of the fair variant at policy 41 (1600 games, builds and tests running
+  beside it) had three games with a turn over 1 s and twelve over 0.7 s, on five maps. Alone: South of
+  Hell (L) 1.0 to 1.3 s, War of the Mighty (Allies) (XL) 0.7 to 1.2 s (`base:faithful`, d4), at
+  policy 40 as at 41.
+- **Why:** not many commands, nor the planning: the world's Grail scan, 86 % and 61 % of the two turns. It
+  is dear where a team has part of the puzzle and the view fits many places, and it ran for every
+  command's world.
+- **Built, no choice changed, no version moved:**
+  - `state/world/grail.rs` (`cross-lane`; the user's consent of 2026-12-22, by AI-Q99's entry): once the
+    fits lay the view at several places, only a fit that shows nothing known can change the place, so any
+    other tile is left at its first known one. South 10.12 to 1.67 G instructions, War 6.40 to 2.66 G.
+  - `computer/plan/boxed.rs`: the danger maps' and the turn start's threat searches read a box around
+    their start, as a colleague's claims do since T7c6, and the whole map only where they touch the
+    box's edge or pass a teleporter or a built Castle Gate. War a further -16 %, other turns up to -31 %.
+- **After:** the two turns 0.36 to 0.40 s and 0.54 to 0.59 s (three runs, two games at once, nothing else
+  running); the scan's other games over 0.7 s now 0.15 to 0.39 s.
+- **The turn times of both variants, alone on the machine: GAP** (`sweep41-fair`, `sweep41-faithful`).
+- **What is left** in such turns: the worlds (38 % of War's), the read-ahead of the hero's own searches
+  (`h3-adventure`'s), the turn start's Grail target (0.16 G a turn on South).
 
