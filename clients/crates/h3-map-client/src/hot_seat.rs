@@ -1982,7 +1982,7 @@ pub(crate) mod tests {
 
     use h3_game::Viewer;
     use h3_protocol::map::game::observe;
-    use h3_protocol::session::game::{Allowance, Clock};
+    use h3_protocol::session::game::Clock;
 
     use super::*;
     use crate::host::tried;
@@ -2203,10 +2203,7 @@ pub(crate) mod tests {
         let e = clock(11).unwrap_err();
         assert_eq!(e, "the turn's duration 11: none (0 to 10)");
         let limited = clock(2).unwrap();
-        assert_eq!(
-            (limited.level_up_ms, limited.battle),
-            (None, Allowance::DEFAULT)
-        );
+        assert_eq!((limited.level_up_ms, limited.battle), (None, None));
     }
 
     #[test]

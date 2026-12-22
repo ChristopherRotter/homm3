@@ -120,8 +120,8 @@ pub fn offer_clock(clock: &Clock) -> OfferClock {
     OfferClock {
         turn_ms: clock.turn_ms.map(ms),
         level_up_ms: clock.level_up_ms.map(ms),
-        battle_ms: ms(clock.battle.base_ms),
-        increment_ms: ms(clock.battle.increment_ms),
+        battle_ms: clock.battle.map(|battle| ms(battle.base_ms)),
+        increment_ms: clock.battle.map_or(0, |battle| ms(battle.increment_ms)),
     }
 }
 

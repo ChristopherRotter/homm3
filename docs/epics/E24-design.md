@@ -4440,6 +4440,8 @@ players' turns, the viewer's controls, a golden replay).
   asks for that terrain's music (`music_track_play` 0x4812F1, over the computer's) and plays its
   step sound (at once at the lifted hero's frame 0, else queued for the frame's wrap), the last
   step stopping it; `hero_select` on a seen hero the terrain's music where it differs (0x4180A0).
+  (Corrected at E24 M8, design-m8 §8.53: none of these is heard; the sound manager's +0x84 is 0
+  through another player's turn and drops them, so its `AITheme` plays alone.)
   The computer's start asks for one of `AITheme0` to `AITheme2` (`random_between(1, 3)` − 1,
   §5.1): the client takes the tables' `[map.turn] computer` in turn by the turn's place
   (*provisional*, a review item). Whether pass 9 steps the frame during a computer's walk (the
@@ -7034,7 +7036,8 @@ the original (part 4c).
   each starts its own music (`next_player_turn` 0x4C7542, `AITheme0` to `2`), the terrain's track
   fading out under it, and the human's start asks the terrain's track again, `AITheme` fading out:
   the music falls and comes back around the new day's sound while the computers think. Play asks
-  the same tracks (`Sound::computer`), but its computers' turns end at once (`MCL-STUB-5`), so
+  the same tracks (`Sound::computer`; the human's start only since E24 M8, design-m8 §8.53), but
+  its computers' turns end at once (`MCL-STUB-5`), so
   the terrain's track comes back where its fade began (MCL-Q12's fix) after an instant's dip. In
   the hot seat the cover's fade is play's as the original's. **Built:** nothing; it comes with the
   computers' turns (E31 increment 2, `MCL-STUB-5`'s note).

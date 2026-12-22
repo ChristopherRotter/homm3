@@ -15,10 +15,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   verified here before another kit. **M8** (live play against the server; the epic's M8 section,
   design `E24-design-m8.md`, log `E24-log-m8.md`): **all its tasks built**
   (T1 to T8; design-m8 §8.2 to §8.50; the runners `clients/map/games/*.online*.sh`): two players set a
-  game up from the main menu over a local `h3-server` and play it to its end. **Protocol v157**, game
-  state hash v50, the whole journal's format 3. **Next: T9's rest**, the user's part (the queue): the
-  review list (the epic's "Review lists", 44 items, ten marked **[LOOK]**), the hand tests (the kits
-  `clients/out/win/m8a/` and `m8-net/`), R4-4 with sub1's M6 closure, then M8's archive.
+  game up from the main menu over a local `h3-server` and play it to its end. **Protocol v160**, game
+  state hash v50, the whole journal's format 3. **The hand test** of the kit `m8a` played to its end by the user
+  (2026-12-22, the log's last entry), its findings fixed (design-m8 §8.52 to §8.55). **Next:** T10 (the queue; in
+  work since 21:30 on `map-client/e24-m8-t10-server`, `-view`, `-lobby`), the user's second look at the kit, the kit
+  `m8-net`, then M8's archive.
   `SRV-STUB-10` deferred by the user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
   texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
@@ -29,16 +30,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
 - **Open questions:** MCL-Q29, Q31 to Q35, Q59, Q64, Q68 to Q74, Q76, Q77, Q79, Q80, Q86, Q109; **M8's**, each in
-  the review list: Q122 to Q125, Q127 (T7c), Q130 (T7d), Q174 (T8). **43 answered 2026-12-22** (20:46; with sub2's
+  the review list: Q122 to Q125, Q127 (T7c), Q130 (T7d), Q174 (T8), Q185 to Q188, Q190, Q191 (the hand test). **43 answered 2026-12-22** (20:46; with sub2's
   Q302, Q310): 29 to build (the queue's M8 T10, sub2's M7 T9, the epic's "The last task"), 14 stay ours.
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4` (a record's days left), `-5`, `-7`, `-8`, `-11` to
   `-16`, `-20` to `-26`, `-36` (the chat's cheat codes, line check and wrapped lines' count), `-40` (a
-  hot seat's hidden question in no record), `-41` (no clip in the result window over the map), `-50`
+  hot seat's hidden question in no record), `-50`
   (Random Map in a network game), `-54` (the transfer's shares), `-55` (a monster's own tile, the
-  inbox), `-58` (a decision open as a view opens), `-70`, `-71` (objects added in play). Next ids
-  **MCL-Q180**, **MCL-STUB-80** (some below stay unused; MCL-Q178 taken 2026-12-22).
-- **Open pull requests** (2026-12-22): none but these answers' own, docs only (#1778, T7c to T7e and
-  T8b, merged).
+  inbox), `-58` (a decision open as a view opens), `-70`, `-71` (objects added in play), `-81` to `-83` (the "your turn" box,
+  two of the sound's), `-87` (the battle's chat). Next ids **MCL-Q198**, **MCL-STUB-96** (T10's builders hold those below).
+- **Open pull requests** (2026-12-22): the second hand test's fixes (`map-client/e24-m8-hand-fixes`, `cross-lane`).
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` and the scratch
   branch `map-client/fm1-cov-tmp` are not for merging. Merged branches are the user's to delete
   (the proxy refuses it).
@@ -65,6 +65,10 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-22 evening, the hand test's findings and T10's start** (a lead, three fixers, then T10's builders, by
+  the user's instruction in parallel): #1788, #1790, #1795, then `map-client/e24-m8-hand-fixes`. **Worth keeping:** a
+  fault only real Windows shows can be proved on GitHub's `windows-2025` runner by a scratch workflow; a hand-test
+  sheet's steps must not depend on where the user happens to leave a hero; read his log files before the notes.
 - **2026-12-22, E24 M8's rest in parallel** (the user's instruction: T7b3 to T9 at once, whole; server and
   protocol changes consented; MCL-Q115 to Q117 answered). A lead coordinated a builder a task, seven
   reviewers and four fixers, in worktrees on one VM; #1765, #1770 and #1778 (design-m8 §8.45 to §8.51).

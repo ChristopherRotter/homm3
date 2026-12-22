@@ -573,8 +573,8 @@ pub(crate) trait Hosting {
     }
 
     /// Each side's time at a battle's start against another player's side, ms, as the game's
-    /// clock was listed (E24 M8 T6b2: the allowance's base, SRV-Q32); none in a hot seat, or not
-    /// listed.
+    /// clock was listed (E24 M8 T6b2: the allowance's base, SRV-Q32); none in a hot seat, without a
+    /// limit (the default since E24 M8) or not listed.
     fn battle_base(&self) -> Option<u32> {
         None
     }
@@ -687,7 +687,7 @@ impl Hosting for crate::remote::Online {
     }
 
     fn battle_base(&self) -> Option<u32> {
-        self.host().clock().map(|c| c.battle_ms)
+        self.host().clock().and_then(|c| c.battle_ms)
     }
 
     fn level_base(&self) -> Option<u32> {
@@ -809,7 +809,7 @@ struct Kept {
     notes: Vec<String>,
     /// The seat re-joined since those lines were told: the turn's time left goes with them.
     back: bool,
-    /// What the player is to be told of the connection, in the chat or a battle's log.
+    /// What the player is to be told of the connection, in the chat.
     link: Vec<h3_map_view::clock::Linked>,
     /// What this machine's players were told of the eliminations, and what an End Turn left to tell
     /// the next view (E24 M8 T8b, `play/leave.rs`).
@@ -1251,12 +1251,6 @@ where
         Some(seat)
     }
 
-    fn link_said(&mut self) -> Vec<h3_map_view::clock::Linked> {
-        self.linked();
-        self.leavings();
-        std::mem::take(&mut self.kept.link)
-    }
-
     fn hidden_battle(&mut self, now: u64) -> bool {
         // MCL-Q75 (b), as a shown one's ([`window::Session::battle`]).
         let holds = !self.hot.online();
@@ -1305,11 +1299,13 @@ where
     fn turn_held(&mut self) -> bool {
         // The server stops the turn's timer while a level-up holds the game (E24 M8 T6b3), the
         // viewer's own or another's whose wait the view shows; since E24 M8 T9 (R6-4) through a
-        // battle against another player's side too, which a hidden one plays under the map.
+        // battle against another player's side too, which a hidden one plays under the map (with a
+        // limit of its own or, by default, without: no clock of it told then).
         let clock = self.hot.seat(self.player).and_then(|s| s.clock);
+        let fights = self.hot.fighting() == Some(self.player);
         let held = clock.is_some_and(|c| {
             let stopped = c.turn.is_some_and(|t| !t.running);
-            stopped && (c.level_up.is_some() || c.waits || c.battle.is_some())
+            stopped && (c.level_up.is_some() || c.waits || fights)
         });
         held && self.hot.online() && self.shows()
     }
@@ -1663,6 +1659,14 @@ where
         self.kept.settings
     }
 
+    fn volumes(&mut self) -> Option<(u8, u8)> {
+        if let Some(dialogs) = self.dialogs.as_deref_mut() {
+            dialogs.read_again();
+            self.kept.settings = Some(dialogs.settings());
+        }
+        self.kept.settings.map(|s| (s.music, s.effects))
+    }
+
     fn player(&self) -> PlayerId {
         self.player
     }
@@ -1953,6 +1957,10 @@ where
 
     fn music(&mut self) -> Option<String> {
         self.dialog.music()
+    }
+
+    fn volumes(&self) -> Option<(u8, u8)> {
+        self.dialog.volumes()
     }
 
     fn closed(&self) -> Option<Closed> {
@@ -2487,6 +2495,8 @@ pub struct Windowed {
     /// An unattended run's battles pressed by the battle client's presser, not by hand (E24 M8
     /// T6a, `--pressed`: the runner's battles; play's default, whose `--by-hand` is the reverse).
     pub pressed: bool,
+    /// Where each view's cues are written (E24 M8, design-m8 §8.53: the window's `--cues`).
+    pub cues: Option<PathBuf>,
     /// The map faded in after the host's black (E24 M8 T7e; `adventure_manager_start` 0x4076C7
     /// fades every game's but a hot seat's): the shell's; a window of its own opens on the map.
     pub fade_in: bool,
@@ -2497,6 +2507,7 @@ impl Windowed {
     pub(crate) fn options(&self, map: &Path) -> window::Options {
         let mut options = window::Options::for_play(map, &self.folders, self.run, self.mute);
         options.drawn_cursor = self.drawn_cursor;
+        options.cues.clone_from(&self.cues);
         // An unattended run's battles by hand too: the seat is played by hand; pressed (E24 M8
         // T6a: the runner's battles) where asked.
         options.by_hand = self.run.is_some() && !self.pressed;
@@ -2672,7 +2683,7 @@ pub(crate) fn online_viewed(
         // level-up asked in the waiting view); since E24 M8 T6b2 (design-m8 §8.37) two humans'
         // battle in both windows: the attacker's turn's timer stopped through it and resumed after
         // with its time left (SRV-Q32), each side's chess clock's warnings and run-out in its own
-        // battle's log (`window::SideClock`); since E24 M8 T6b3 (design-m8 §8.38) a level-up's own
+        // chat over the battlefield where the server limits the battle (`window::SideClock`); since E24 M8 T6b3 (design-m8 §8.38) a level-up's own
         // time and the attacker's wait for the defender's (the wait's box).
         let mut view = Vec::new();
         let played = window::reported(&options, Source::Session(&mut viewed), host, &mut view);
@@ -2882,12 +2893,23 @@ pub(crate) mod tests {
     mod screens;
     mod town;
 
+    use h3_map_view::clock::Linked;
     use h3_map_view::engine::parse;
     use h3_map_view::situation::Situation;
     use h3_protocol::wire::ServerMessage;
 
     use super::*;
     use crate::host::Local;
+
+    /// What `viewed` heard of the connection and the others' seats since, the rest left out.
+    fn links(viewed: &mut dyn window::Session) -> Vec<Linked> {
+        (viewed.heard().into_iter())
+            .filter_map(|said| match said {
+                Said::Link(linked) => Some(linked),
+                _ => None,
+            })
+            .collect()
+    }
 
     /// A writer's map of the situation `text` in a file of its own (`name`), removed when dropped.
     pub(crate) struct MapFile(pub(crate) PathBuf);
@@ -3262,6 +3284,9 @@ pub(crate) mod tests {
         fn settings(&self) -> Settings {
             self.settings
         }
+        fn read_again(&mut self) {
+            self.settings.music = 0;
+        }
         fn system_options(
             &mut self,
             colour: u8,
@@ -3339,6 +3364,10 @@ pub(crate) mod tests {
         assert_eq!(closed, Closed::Save);
         assert_eq!(viewed.dialog_closed(closed), Ok(None));
         assert_eq!(viewed.settings().map(|s| s.walk_speed), Some(4));
+        // The volumes read again where the host keeps them (E24 M8, design-m8 §8.53): a battle's
+        // combat options wrote theirs (the test's host's: the music 0).
+        assert_eq!(viewed.volumes(), Some((0, 5)));
+        assert_eq!(viewed.settings().map(|s| s.music), Some(0));
         // The setting changed in the system options sent where the views hold another (E24 M8
         // T6c, design-m8 §8.39): every human's of the hot seat.
         let humans = viewed.hot.seats().iter().filter(|s| s.human);
@@ -3397,7 +3426,7 @@ pub(crate) mod tests {
         assert!(!bare.dialogs());
         assert!(bare.system_options(0).is_err() && bare.save(0).is_err());
         assert_eq!(bare.dialog_closed(Closed::Return), Ok(None));
-        assert_eq!(bare.settings(), None);
+        assert_eq!((bare.settings(), bare.volumes()), (None, None));
     }
 
     #[test]

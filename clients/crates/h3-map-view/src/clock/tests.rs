@@ -100,9 +100,10 @@ fn a_battle_clock_warns_past_each_point_again_after_an_increment_and_once_at_its
 #[test]
 fn a_battle_clock_s_lines_are_the_system_s_mark_and_their_text() {
     let texts = texts();
+    let line = |said: DuelSaid| said_text(&texts, &said.into(), &|_| String::new());
     let nine = DuelSaid::Warning(Warning::Seconds(9));
-    assert_eq!(duel_text(&texts, nine), "<S>:9 seconds.");
-    assert_eq!(duel_text(&texts, DuelSaid::Out), "<S>:Gone.");
+    assert_eq!(line(nine), "<S>:9 seconds.");
+    assert_eq!(line(DuelSaid::Out), "<S>:Gone.");
     // One reading past several points warns once; a running 0 is no run-out.
     let mut duel = DuelWarnings::new(60_000);
     assert_eq!(

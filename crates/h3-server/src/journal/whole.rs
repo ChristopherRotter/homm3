@@ -84,9 +84,10 @@ pub(crate) struct StartClock {
     pub turn_ms: Option<u64>,
     /// A level-up's time; none: the game waits for it.
     pub level_up_ms: Option<u64>,
-    /// Each side's time at a battle's start between two players' sides.
-    pub battle_ms: u64,
-    /// What a side gains after each of its battle commands there.
+    /// Each side's time at a battle's start between two players' sides; none (E24 M8, format 3
+    /// still: a journal written before names a time): such a battle has no limit.
+    pub battle_ms: Option<u64>,
+    /// What a side gains after each of its battle commands there; 0 without a limit.
     pub increment_ms: u64,
 }
 
@@ -95,8 +96,8 @@ impl From<Clock> for StartClock {
         Self {
             turn_ms: clock.turn_ms,
             level_up_ms: clock.level_up_ms,
-            battle_ms: clock.battle.base_ms,
-            increment_ms: clock.battle.increment_ms,
+            battle_ms: clock.battle.map(|battle| battle.base_ms),
+            increment_ms: clock.battle.map_or(0, |battle| battle.increment_ms),
         }
     }
 }
@@ -106,10 +107,10 @@ impl From<StartClock> for Clock {
         Self {
             turn_ms: clock.turn_ms,
             level_up_ms: clock.level_up_ms,
-            battle: Allowance {
-                base_ms: clock.battle_ms,
+            battle: clock.battle_ms.map(|base_ms| Allowance {
+                base_ms,
                 increment_ms: clock.increment_ms,
-            },
+            }),
         }
     }
 }
@@ -327,7 +328,36 @@ pub(crate) fn read(path: &Path) -> Result<GameRead, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{GameEntry, GameLine, PlayerId};
+    use h3_protocol::session::game::{Allowance, Clock};
+
+    use super::{GameEntry, GameLine, PlayerId, StartClock};
+
+    #[test]
+    fn a_game_s_clock_keeps_its_battles_limit_or_none() {
+        // E24 M8: a game without a limit in its battles; one written before names its time.
+        let unlimited = Clock {
+            turn_ms: Some(60_000),
+            level_up_ms: Some(60_000),
+            battle: None,
+        };
+        let line = serde_json::to_string(&StartClock::from(unlimited)).unwrap();
+        let read = |line: &str| Clock::from(serde_json::from_str::<StartClock>(line).unwrap());
+        assert_eq!(read(&line), unlimited);
+        let before =
+            r#"{"turn_ms":60000,"level_up_ms":60000,"battle_ms":180000,"increment_ms":10000}"#;
+        let limited = Allowance {
+            base_ms: 180_000,
+            increment_ms: 10_000,
+        };
+        let battle = Some(limited);
+        assert_eq!(
+            read(before),
+            Clock {
+                battle,
+                ..unlimited
+            }
+        );
+    }
 
     #[test]
     fn a_memory_line_reads_back_and_one_not_in_hex_digits_does_not() {

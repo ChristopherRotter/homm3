@@ -23,7 +23,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_ui::book;
-use h3_ui::edit::Caret;
+use h3_ui::chat::ChatKey;
 use h3_ui::keys::{self, Chord, Window};
 use h3_ui::message::Key;
 
@@ -65,59 +65,14 @@ impl Context {
     }
 }
 
-/// The chat edit's keys (E24 M8 T5b2c4b, design-m8 §8.30): the original's by scan code
-/// (`chat_edit_key` 0x4021F0, `chat_edit_base_key` 0x554240, `edit_key` 0x5BAC50).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum ChatKey {
-    /// Tab: the edit opened (on the map, nothing open over it).
-    Open,
-    /// Enter: the line sent to everyone.
-    Send,
-    /// Escape: the line cancelled.
-    Cancel,
-    /// F1 to F8: the line whispered to the colour 0 to 7.
-    Whisper(u8),
-    /// One of the edit's own keys.
-    Caret(Caret),
-}
-
-impl ChatKey {
-    /// Every one, in the table's order.
-    fn all() -> Vec<Self> {
-        let mut all = Vec::from([Self::Open, Self::Send, Self::Cancel]);
-        all.extend((0..8).map(Self::Whisper));
-        all.extend(Caret::ALL.map(Self::Caret));
-        all
-    }
-
-    /// Its name in a user's file and its default key.
-    fn name_key(self) -> (String, String) {
-        let (name, key) = match self {
-            Self::Open => ("chat-open", "Tab"),
-            Self::Send => ("chat-send", "Return"),
-            Self::Cancel => ("chat-cancel", "Escape"),
-            Self::Whisper(c) => {
-                return (format!("chat-whisper-{}", c + 1), format!("F{}", c + 1));
-            }
-            Self::Caret(Caret::Home) => ("chat-home", "Home"),
-            Self::Caret(Caret::End) => ("chat-end", "End"),
-            Self::Caret(Caret::Left) => ("chat-left", "Left"),
-            Self::Caret(Caret::Right) => ("chat-right", "Right"),
-            Self::Caret(Caret::Delete) => ("chat-delete", "Delete"),
-            Self::Caret(Caret::BackSpace) => ("chat-backspace", "BackSpace"),
-        };
-        (name.into(), key.into())
-    }
-
-    /// The timeline's action.
-    const fn action(self) -> Action {
-        match self {
-            Self::Open => Action::Tab,
-            Self::Send => Action::BoxKey(Key::Ok),
-            Self::Cancel => Action::BoxKey(Key::Cancel),
-            Self::Whisper(c) => Action::Whisper(c),
-            Self::Caret(caret) => Action::Caret(caret),
-        }
+/// What a chat edit's key is on the timeline (E24 M8 T5b2c4b, design-m8 §8.30).
+const fn chat_action(key: ChatKey) -> Action {
+    match key {
+        ChatKey::Open => Action::Tab,
+        ChatKey::Send => Action::BoxKey(Key::Ok),
+        ChatKey::Cancel => Action::BoxKey(Key::Cancel),
+        ChatKey::Whisper(c) => Action::Whisper(c),
+        ChatKey::Caret(caret) => Action::Caret(caret),
     }
 }
 
@@ -250,7 +205,7 @@ impl Command {
             Self::Visit => Some(Action::Visit),
             Self::Message(key) => Some(Action::BoxKey(key)),
             Self::Offer(n) => Some(Action::Offer(n)),
-            Self::Chat(key) => Some(key.action()),
+            Self::Chat(key) => Some(chat_action(key)),
             Self::Book(_) | Self::Window(_) | Self::Playback(_) => None,
         }
     }
