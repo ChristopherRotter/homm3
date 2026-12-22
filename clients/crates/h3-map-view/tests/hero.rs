@@ -2132,7 +2132,6 @@ fn an_open_decision_manages_the_heroes_it_holds_alone() {
     };
     view.decision = Some(Decision::Exchange {
         hero: 4,
-        garrison: 0,
         object: ObjectRef {
             object_type: 33,
             anchor,
