@@ -140,7 +140,7 @@ pub(super) fn view() -> SetupView {
         duration: 10,
         selection: Some(0),
         look: SetupLook {
-            sort: 1,
+            key: 1,
             descending: true,
             size: 72,
             top: 3,
@@ -624,7 +624,7 @@ fn a_new_list_or_selection_resets_the_picks_and_gives_the_colours_anew() {
     // A new list: no selection, every colour none, its first row the top.
     send(&mut s, HOST, select(0, heroes()));
     let look = SetupLook {
-        sort: 4,
+        key: 4,
         descending: true,
         size: 0,
         top: 1,
@@ -680,7 +680,7 @@ fn the_host_shows_its_list_within_its_bounds() {
     let mut s = opened(&[BOB]);
     let look = |look| ClientMessage::SetupLook { look };
     let shown = SetupLook {
-        sort: 5,
+        key: 5,
         descending: true,
         size: 144,
         top: 3,
@@ -691,7 +691,7 @@ fn the_host_shows_its_list_within_its_bounds() {
     let out = send(&mut s, HOST, look(shown));
     assert_eq!(changed(&out, &[(HOST, 0)]).look, shown);
     for past in [
-        SetupLook { sort: 6, ..shown },
+        SetupLook { key: 6, ..shown },
         SetupLook { size: 73, ..shown },
         SetupLook { top: 4, ..shown },
         SetupLook {
