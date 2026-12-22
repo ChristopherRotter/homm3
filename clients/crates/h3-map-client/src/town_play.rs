@@ -3699,6 +3699,8 @@ impl<'f, 's> Hosted<'f, 's> {
             (None, None, Some((_, shown))) => {
                 shown.draws(&layout.player_palette, &layout.message.font_palette)
             }
+            // The Castle Gate's list until the new town's load (E24 M7 T6e4).
+            (None, None, None) if self.jumped.waits() => self.jumped.left(),
             (None, None, None) => (self.remains.as_ref())
                 .map(|(draws, _)| draws.clone())
                 .unwrap_or_default(),

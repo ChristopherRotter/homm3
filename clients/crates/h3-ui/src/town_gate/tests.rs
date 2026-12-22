@@ -230,3 +230,23 @@ fn on_another_players_turn_a_row_selects_and_the_ok_is_never_enabled() {
     assert_eq!(open.key(Key::Cancel, "Escape"), Answer::Changed);
     assert_eq!(open.key_up("Escape"), Answer::Cancel);
 }
+
+/// What the Castle Gate's OK leaves on the screen (E24 M7 T6e4, recorded, `gate-jump`): the dialog
+/// as it opened but for its OK enabled, without its shadow and the selection's frame.
+#[test]
+fn the_ok_leaves_the_dialog_without_its_shadow_and_the_selections_frame() {
+    let mut chosen = open(3);
+    chosen.press(row_point(1));
+    chosen.key(Key::Ok, "Return");
+    let mut bare = open(3);
+    bare.window.message.dialog.shadow = None;
+    bare.window
+        .message
+        .shown
+        .states
+        .entry(OK)
+        .or_default()
+        .disabled = false;
+    assert_eq!(chosen.left("PLAYERS.PAL"), bare.draws("PLAYERS.PAL"));
+    assert!(chosen.draws("PLAYERS.PAL").len() > bare.draws("PLAYERS.PAL").len());
+}

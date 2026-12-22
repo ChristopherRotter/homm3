@@ -480,6 +480,23 @@ impl Open {
         draws
     }
 
+    /// What the dialog leaves on the screen at the Castle Gate's OK until the new town's load (E24
+    /// M7 T6e4, recorded, `gate-jump`'s 900 to 1 049: only its shadow is restored; at a Cancel the
+    /// town screen's refresh draws over it): the dialog without its shadow and its selection's
+    /// frame, its buttons up.
+    #[must_use]
+    pub fn left(&self, players: &str) -> Vec<Draw> {
+        let mut message = self.window.message.clone();
+        message.dialog.shadow = None;
+        message.shown.states.entry(SELECTION).or_default().hidden = true;
+        for button in [OK, CANCEL] {
+            message.shown.states.entry(button).or_default().pressed = false;
+        }
+        let mut draws = message.dialog.draws(&message.shown, players);
+        draws.extend(self.bar.draws(message.dialog.place));
+        draws
+    }
+
     /// The bar's reported `value` (`town_gate_dialog_scrolled` 0x5C2980), if any: the first town
     /// shown, the rows drawn again.
     fn scrolled(&mut self, value: Option<i32>) {

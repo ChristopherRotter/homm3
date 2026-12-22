@@ -1171,6 +1171,9 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
     let mut creature: Option<(Steps, u32)> = None;
     // What a closed window left on the screen and the frames' deadline it stays to (E24 M7 T6d3).
     let mut remains: Option<(Vec<Draw>, u32)> = None;
+    // What the Castle Gate's list left on the screen at its OK, until the screen took this many
+    // facts (E24 M7 T6e4: the new town's load).
+    let mut gate_left: Option<(Vec<Draw>, usize)> = None;
     // The facts the harness wrote into the original's game, kept, for the engine's game a
     // window's ask begins (E24 M7 T6d3: the bars' heroes' armies, the experience of the heroes
     // whose screens show).
@@ -1476,6 +1479,10 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                             let engine = engine.as_mut().ok_or("a window without the engine")?;
                             match engine.jump(command, target, given, &battle_tables)? {
                                 Ok(visiting) => {
+                                    if let town_play::Over::Gate(gate) = &*window {
+                                        let left = gate.left(&layout.player_palette);
+                                        gate_left = Some((left, screen.taken() + 1));
+                                    }
                                     if options.engine {
                                         let after = engine.facts(given, &battle_tables)?;
                                         let ours =
@@ -2098,6 +2105,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
         let k = *shown
             .get(screen.taken())
             .ok_or("the screen took more facts than were given")?;
+        gate_left.take_if(|(_, at)| screen.taken() >= *at);
         // The remnant gone at the town's frame step (its view drawn again).
         if remains
             .as_ref()
@@ -2116,6 +2124,10 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             (None, None, None, Some(up)) => {
                 up.draws(&layout.player_palette, &layout.message.font_palette)
             }
+            (None, None, None, None) if gate_left.is_some() => gate_left
+                .as_ref()
+                .map(|(d, _)| d.clone())
+                .unwrap_or_default(),
             (None, None, None, None) => {
                 remains.as_ref().map(|(d, _)| d.clone()).unwrap_or_default()
             }

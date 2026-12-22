@@ -98,6 +98,11 @@ impl Gate {
         self.open.window.sounds()
     }
 
+    /// What it leaves on the screen at its OK, in the colours of `players` (`Open::left`).
+    pub fn left(&self, players: &str) -> Vec<Draw> {
+        self.open.left(players)
+    }
+
     /// Its draws in the colours of `players`.
     pub fn draws(&self, players: &str) -> Vec<Draw> {
         self.open.draws(players)
@@ -110,6 +115,8 @@ pub(super) struct Jumped<'f> {
     /// The facts of the town jumped to and the model's count of facts taken at which the panel
     /// shows them (its load: the old town's screen, faded out before it, keeps the old facts).
     after: Option<(&'f Facts, usize)>,
+    /// What the list left on the screen, until that load ([`Gate::left`]).
+    left: Vec<Draw>,
     /// The viewer's hero that jumped last, by its id: the map's selection (`hero_relocate`'s
     /// `hero_select`) when the town shown last has no visitor.
     hero: Option<u16>,
@@ -131,6 +138,15 @@ impl<'f> Jumped<'f> {
     /// Nothing of it left to show (the screen's cancel).
     pub fn drop_facts(&mut self) {
         self.after = None;
+    }
+
+    /// What the list left on the screen while the jump waits for its load, nothing after it.
+    pub fn left(&self) -> Vec<Draw> {
+        if self.waits() {
+            self.left.clone()
+        } else {
+            Vec::new()
+        }
     }
 
     /// The hero that jumped last.
@@ -185,11 +201,12 @@ impl<'f> Hosted<'f, '_> {
     /// arriving visitor's boxes and level-ups from the command's events
     /// ([`levels::visiting`]). Whether it was taken.
     pub(super) fn jump(&mut self, at: u32, command: GameCommand, target: u16, now: u64) -> bool {
-        let place = match &self.over {
-            Some(Over::Gate(gate)) => gate.place_of(target),
+        let players = &self.kit.layout.player_palette;
+        let listed = match &self.over {
+            Some(Over::Gate(gate)) => gate.place_of(target).map(|p| (p, gate.left(players))),
             _ => None,
         };
-        let Some(place) = place else {
+        let Some((place, left)) = listed else {
             return false;
         };
         match self.s.manage(now, command.clone()) {
@@ -239,6 +256,7 @@ impl<'f> Hosted<'f, '_> {
         self.kits_of(facts.towns[place].faction);
         self.jumped = Jumped {
             after: Some((facts, self.screen.taken() + 1)),
+            left,
             hero: facts.heroes[1],
         };
         self.levels.extend(visiting.levels);
