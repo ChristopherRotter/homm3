@@ -1,4 +1,4 @@
-## R4b — the strategic balance measured (2026-12-22, increment 4's research)
+## T4b — the strategic balance measured (2026-12-22, increment 4's research)
 
 - **Built:** `h3_rmg::BalanceMeasure` (`crates/h3-rmg/src/balance.rs`): seven objectives on a finished
   `GeneratedMap`, scores in ten-thousandths as phase 1's (0 fair, `WORST` the worst), per start what it
