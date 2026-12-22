@@ -1515,8 +1515,8 @@ impl Open {
     /// The right button pressed at `point` (nothing while anything shows over the window or the
     /// mouse holds a button): an artifact's box, a creature type's dialog, GENRLTXT 484 on the
     /// large pictures with no slot selected, a button's help (a disabled one's too), any other
-    /// item's hint if it has one (the cursor's place's, a text's, the bar's: `dialog_right_click`
-    /// 0x5FF790); with an artifact held none on the places.
+    /// item's hint if it has one (the cursor's place's, a text's while it is drawn, the bar's:
+    /// `dialog_right_click` 0x5FF790); with an artifact held none on the places.
     pub fn right_press(&mut self, point: [i32; 2]) -> Answer {
         self.mouse = point;
         let busy = self.child.is_some() || !self.levels.is_empty();
@@ -1551,6 +1551,12 @@ impl Open {
                 Some(s) => return self.creature(s, id == GIVEN, true),
                 None => Some(self.texts.selected.clone()),
             },
+            // A text not drawn takes no right press (its hint it gives the mouse all the same).
+            _ if self.window.shown.state(id).hidden
+                && matches!(self.window.dialog.item(id), Some(Item::Label(_))) =>
+            {
+                None
+            }
             _ => (self.texts.helps.get(&id).cloned())
                 .or_else(|| Some(self.hint(id)).filter(|hint| !hint.is_empty())),
         };

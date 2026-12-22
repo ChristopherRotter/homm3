@@ -317,7 +317,7 @@ inputs = [
     "rpress:bar", "look", "rrelease", "shot",
 ]
 differing = 0
-why = "The large pictures with no slot selected: GENRLTXT 484 held; the buttons' helps; an empty slot nothing; a count (an empty slot's too), the large pictures' texts and the bar their hints held."
+why = "The large pictures with no slot selected: GENRLTXT 484 held; the buttons' helps; an empty slot nothing; a count and the bar their hints held, a text not drawn (an empty slot's, the altar's side's, the large pictures') nothing."
 
 [[window]]
 id = "sacrifice-creatures"

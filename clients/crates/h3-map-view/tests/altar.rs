@@ -670,6 +670,10 @@ fn the_creatures_are_given_slot_by_slot() {
         right(&mut open, altar::PICKED),
         Answer::Open(Opening::Popup("484".into()))
     );
+    // A text not drawn: its hint, no box.
+    let empty = altar::SLOTS + 15;
+    assert_eq!(hover(&mut open, empty), "hint slot-count");
+    assert_eq!(right(&mut open, empty), Answer::Nothing);
     // Selected: its frame on both sides, the bar up to its count.
     click(&mut open, slot(0));
     assert_eq!((open.selected(), open.bar().ticks()), (Some(0), 11));

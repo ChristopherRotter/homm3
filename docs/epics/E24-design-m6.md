@@ -3859,7 +3859,8 @@ the bar's `altar_slider_moved` 0x565380, the three buttons).
   buttons pass the mouse on), the buttons 578, 579, 580, Sacrifice 585.
 - **The right button:** any slot's creature type's dialog held (not only the one selected), by the
   same sides' rule; a large picture's the same, **with no slot selected GENRLTXT 484 held**; the
-  buttons' helps, the counts', the large pictures' texts' and the bar's hints; an empty slot
+  buttons' helps, the counts', the large pictures' texts' and the bar's hints (**a text only while
+  it is drawn**: an empty slot's count gives the mouse its hint but no box); an empty slot
   nothing.
 - **Built:** `h3_map_view::altar::Open` (both screens one window), the bar `h3_ui::scrollbar`, the
   creature type's dialog `h3_map_view::creature::open_type` in the visit's place, centred.
