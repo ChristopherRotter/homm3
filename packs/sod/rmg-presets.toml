@@ -37,9 +37,9 @@ large = [[2700, 5900], [2700, 5900]]
 extra_large = [[3300, 6500], [3300, 6500]]
 
 # An attempt's site pairs, on one level and on two (E30 T2e, docs/epics/E30-log.md):
-# over the maps of a size a whole run takes at most twice the original's instructions, five per cent
-# of room left (benches/rmg/budget.sh). Less where the next step won at most 0.2 points of the cost
-# (medium, and large on one level).
+# over the maps of a size a whole run takes at most twice what the original's took before step 13's
+# fill was made cheap (E30 decision 20), five per cent of room left (benches/rmg/budget.sh). Less
+# where the next step won at most 0.2 points of the cost (medium, and large on one level).
 [preset.work]
 small = [1_700_000, 3_000_000]
 medium = [6_250_000, 7_950_000]

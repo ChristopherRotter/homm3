@@ -23,7 +23,7 @@ pub struct Options {
     /// The weight, in the drawn maps' score, of how unlike the players are served
     /// ([`crate::fair::Fair::mean`]); of the port, of its own measure (RMG-AIM-013).
     pub fair: f64,
-    /// With a variant's repair ([`crate::borders`]): the part of the draws' work spent, at the end, on
+    /// With a variant's repair (branch `e30/borders`): the part of the draws' work spent, at the end, on
     /// maps already repaired, and what a cell's repair costs beside its draw, in site pairs.
     pub seen: f64,
     pub mend: f64,

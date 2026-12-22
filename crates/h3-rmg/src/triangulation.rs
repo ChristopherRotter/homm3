@@ -89,9 +89,6 @@ pub(crate) struct Triangulation {
     order: Vec<Edge>,
     /// The starting edge (+0).
     start: Edge,
-    /// The lab's: the points with a weight, in cells² (a power diagram; none, the original's).
-    #[cfg(feature = "lab")]
-    weights: Vec<([i32; 2], i64)>,
 }
 
 impl Triangulation {
@@ -112,8 +109,6 @@ impl Triangulation {
             records: Vec::new(),
             order: Vec::new(),
             start: 0,
-            #[cfg(feature = "lab")]
-            weights: Vec::new(),
         };
         let edges: [Edge; 4] =
             core::array::from_fn(|k| t.make_edge(corners[k], corners[(k + 1) % 4]));
@@ -178,7 +173,7 @@ impl Triangulation {
     }
 
     /// The records in the original's vector order.
-    #[cfg(any(test, feature = "lab"))]
+    #[cfg(test)]
     pub(crate) fn records(&self) -> &[Edge] {
         &self.order
     }
@@ -248,15 +243,6 @@ impl Triangulation {
         self.records[sym].origin = self.destination(b);
     }
 
-    /// Whether `d` lies in the circle through `a`, `b`, `c` ([`in_circle`]).
-    fn inside(&self, [a, b, c]: [[i32; 2]; 3], d: [i32; 2]) -> bool {
-        #[cfg(feature = "lab")]
-        if self.has_weights() {
-            return self.over([a, b, c], d);
-        }
-        in_circle(a, b, c, d)
-    }
-
     /// `triangulation_find` 0x5FD6B0 (Locate) from the starting edge: p at e's origin gives e, at
     /// its destination e's twin; RightOf(p, e) the twin; else not RightOf(p, Onext) Onext; else
     /// not RightOf(p, Dprev) Dprev; else e. A walk in a Delaunay triangulation visits no triangle
@@ -320,7 +306,7 @@ impl Triangulation {
         loop {
             let t = self.oprev(e);
             let far = self.dest(t);
-            if self.right_of(far, e) && self.inside([self.org(e), far, self.dest(e)], p) {
+            if self.right_of(far, e) && in_circle(self.org(e), far, self.dest(e), p) {
                 self.swap(e);
                 e = self.oprev(e);
             } else if self.onext(e) == self.start {
@@ -365,73 +351,6 @@ impl Triangulation {
                 a[0].wrapping_add(half(u[0].wrapping_add(rx))),
                 a[1].wrapping_add(half(u[1].wrapping_add(ry))),
             ];
-            let second = self.sym(self.onext(e));
-            let third = self.sym(self.onext(second));
-            for t in [e, second, third] {
-                self.records[t].centre = centre;
-                self.records[t].mark = true;
-            }
-        }
-    }
-}
-
-/// The lab's power diagram (feature `lab`): the same triangulation of points with a weight, each
-/// lifted by its square less its weight, so a border stands nearer the lighter of its two points.
-/// No point may lie wholly under the others' (its cell empty): the caller keeps every cell.
-#[cfg(feature = "lab")]
-impl Triangulation {
-    pub(crate) fn weighted(weights: Vec<([i32; 2], i64)>) -> Self {
-        Self {
-            weights,
-            ..Self::new()
-        }
-    }
-
-    pub(crate) fn has_weights(&self) -> bool {
-        !self.weights.is_empty()
-    }
-
-    fn weight(&self, p: [i32; 2]) -> i64 {
-        let of = self.weights.iter().find(|(q, _)| *q == p);
-        of.map_or(0, |(_, w)| *w)
-    }
-
-    fn lift(&self, p: [i32; 2]) -> i64 {
-        let [x, y] = p.map(i64::from);
-        x * x + y * y - self.weight(p)
-    }
-
-    /// [`in_circle`] over the lifted points.
-    fn over(&self, [a, b, c]: [[i32; 2]; 3], d: [i32; 2]) -> bool {
-        let t = |p, q, r| i128::from(tri_area(p, q, r));
-        let l = |p| i128::from(self.lift(p));
-        l(a) * t(b, c, d) - l(b) * t(a, c, d) + l(c) * t(a, b, d) - l(d) * t(a, b, c) > 0
-    }
-
-    /// [`Triangulation::finish`] with weights: each triangle's point of equal power, to the nearest
-    /// cell.
-    pub(crate) fn finish_weighted(&mut self) {
-        for k in 0..self.order.len() {
-            let e = self.order[k];
-            if self.records[e].origin.data.is_none() || self.records[e].mark {
-                continue;
-            }
-            let (a, b, c) = (self.org(e), self.dest(e), self.dest(self.onext(e)));
-            // 2 p · (b − a) = lift(b) − lift(a), and the same with c.
-            let row = |q: [i32; 2]| {
-                let d = [0, 1].map(|i| 2 * i64::from(q[i] - a[i]));
-                (d, self.lift(q) - self.lift(a))
-            };
-            let ((u, m), (v, n)) = (row(b), row(c));
-            let cross = u[0] * v[1] - u[1] * v[0];
-            if cross == 0 {
-                continue;
-            }
-            let near = |top: i64| {
-                let (top, of) = (top * cross.signum(), cross.abs());
-                (2 * top + of).div_euclid(2 * of) as i32
-            };
-            let centre = [near(m * v[1] - n * u[1]), near(u[0] * n - v[0] * m)];
             let second = self.sym(self.onext(e));
             let third = self.sym(self.onext(second));
             for t in [e, second, third] {

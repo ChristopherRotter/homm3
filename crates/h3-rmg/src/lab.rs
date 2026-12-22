@@ -1,9 +1,10 @@
 //! What the lab gets of the generation (feature `lab`, off in play; E30 decision 4): a layout's
 //! input ([`crate::Trace::lay_out`]) beside the engine's probe, step 2 tried out on a layout before
-//! it is chosen, which it shares ([`LabProbe`]).
+//! it is chosen, and its borders' repair, which it shares ([`LabProbe`], [`LabRepair`]).
 
 use crate::part::Zone;
 pub use crate::probe::StepTwo as LabProbe;
+pub use crate::repair::Repair as LabRepair;
 use crate::settings::{COLOURS, Water};
 use crate::template::KeptConnection;
 

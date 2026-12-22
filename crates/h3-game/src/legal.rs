@@ -15,7 +15,8 @@ use alloc::vec::Vec;
 use core::ops::RangeInclusive;
 
 use h3_adventure::{
-    AdventureCommand, ArmyRef, ArmySlot, Beside, ChoiceKind, MonsterGlance, Pos, Reach, Route,
+    AdventureCommand, ArmyCommand, ArmyRef, ArmySlot, Beside, ChoiceKind, MonsterGlance, Pos,
+    Reach, Route,
 };
 use h3_battle::LegalCommands;
 use h3_content::{CreatureTypeId, Formation, SpellId};
@@ -32,7 +33,7 @@ use crate::command::{
 };
 use crate::manage::Manage;
 use crate::state::Together;
-use crate::{GameRuleset, GameState, OpenBattle};
+use crate::{GameRuleset, GameState, OpenBattle, Trade};
 
 /// The commands `actor` may issue now but its moves: with an open battle the battle's legal
 /// commands for its side while that side is to act, and none while the other side is
@@ -497,9 +498,9 @@ pub fn cast_target_refusal(
 /// (GAM-MAN-004; its own hero's alone, never an ally's), then since E09 T38b2 outside a decision
 /// the hero's dismissal when it passes (GAM-MAN-003: on the map, not a town's visitor, not the
 /// player's one hero on the map while it owns no town). Empty when the
-/// actor's turn is not running, it has another open decision or a meeting, an army dialog or an
-/// exchange that does not hold the hero, by `apply`'s own checks, or the hero is not its on the
-/// map; but in the original computer's meeting with an ally's hero that hero's moves and
+/// actor's turn is not running, it has another open decision, by `apply`'s own checks, or the hero
+/// is not its on the map; since E24 M6 T9 a hero that an open meeting, army dialog or exchange does
+/// not hold lists its own commands, as without a decision but the dismissal; but in the original computer's meeting with an ally's hero that hero's moves and
 /// artifacts' moves are listed as its own hero's (GAM-TEM-003, `ADV-QUIRK-90`; E12 T41). A split's
 /// counts are [`split_range`]'s.
 // rule: GAM-MAN-002, GAM-MAN-003, GAM-MAN-004, GAM-TEM-003, TWN-ROW-006
@@ -510,36 +511,32 @@ pub fn legal_management(
     hero: HeroId,
 ) -> Vec<Manage> {
     let own = match actor {
-        Actor::Player(player) => state
-            .check_managing(player)
-            .ok()
-            .filter(|together| together.admits_heroes(core::iter::once(hero)).is_ok())
-            .and_then(|together| {
-                let details = state
-                    .own_details(player, hero)
-                    .ok()
-                    .or_else(|| taken_details(state, rules, (player, together), hero))?;
-                Some((player, together, details))
-            }),
+        Actor::Player(player) => state.managed(player).ok().and_then(|(together, trade)| {
+            let details = state
+                .own_details(player, hero)
+                .ok()
+                .or_else(|| taken_details(state, rules, (player, together), hero))?;
+            Some((player, (together, trade), details))
+        }),
         Actor::System => None,
     };
-    let Some((player, together, details)) = own else {
+    let Some((player, (together, trade), details)) = own else {
         return Vec::new();
     };
     let (core, part) = (rules.core(), rules.adventure());
     let beside = state.beside(rules, player, together);
     let other = match together {
-        Together::Meeting([visitor, visited]) => {
+        Together::Meeting([visitor, visited]) if together.holds(hero) => {
             Some(if visitor == hero { visited } else { visitor })
         }
-        Together::Alone | Together::Dialog(_) | Together::Exchange { .. } => None,
+        _ => None,
     };
     // The army held with the hero without a hero of its own: an army dialog's group, an
     // exchange's stationary army (E08 T114a2).
     let stationary = match together {
-        Together::Dialog(_) => Some(ArmyRef::Group),
-        Together::Exchange { .. } => Some(ArmyRef::MapGarrison),
-        Together::Alone | Together::Meeting(_) => None,
+        Together::Dialog(held) if held == hero => Some(ArmyRef::Group),
+        Together::Exchange { hero: held, .. } if held == hero => Some(ArmyRef::MapGarrison),
+        _ => None,
     };
     // E09 T28a (TWN-ROW-001): outside a decision, a visitor of an own town and its upper bar, a
     // garrison hero and its town's visitor.
@@ -635,7 +632,20 @@ pub fn legal_management(
     if let Some(ally) = ally {
         with_ally(state, rules, (player, ally), &mut listed);
     }
+    // rule: GAM-TEM-005
+    if let Some(trade) = trade {
+        in_trade(player, (&trade, hero), &mut listed);
+    }
     listed
+}
+
+/// Keeps of `listed`, the commands of `player` on its hero `hero` while it acts in `trade`, those
+/// the trade takes ([`Trade::takes`], GAM-TEM-005; E24 M6 T9), the pass after its met hero's.
+#[cold]
+#[inline(never)]
+fn in_trade(player: PlayerId, (trade, hero): (&Trade, HeroId), listed: &mut Vec<Manage>) {
+    listed.retain(|command| trade.takes(player, command));
+    listed.extend(trade.heroes.contains(&hero).then_some(Manage::Pass));
 }
 
 /// Keeps of `listed`, the commands of `player`'s meeting with the ally's hero `ally`, those that
@@ -756,7 +766,12 @@ pub fn split_range(
         return None;
     };
     let armies = (from.army, (to.army != from.army).then_some(to.army));
-    let together = state.check_managing(player).ok()?;
+    let (together, trade) = state.managed(player).ok()?;
+    // Which slots the visited hero's owner may name (GAM-TEM-005): its command's own test.
+    let split = ArmyCommand::Split { from, to, count: 1 };
+    if trade.is_some_and(|trade| !trade.takes(player, &Manage::Army(split))) {
+        return None;
+    }
     state.admits_army(player, together, armies).ok()?;
     let beside = state.beside(rules, player, together);
     state

@@ -1,0 +1,12 @@
+# E24 M6 T8 (design-m6 §6.53): the map of `visits.window.txt`: Red's hero below a random dwelling
+# of level 1 (its creatures join free) and near a Refugee Camp; Red's town out of the way, Blue's
+# hero far off.
+size = 36
+terrain = "grass"
+heroes = [{ at = [5, 5], class = 2 }, { at = [32, 32], owner = 1 }]
+towns = [{ at = [16, 14], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]
+objects = [
+    { def = "avrcgen1.def", at = [5, 4] },
+    { def = "AVGrefg0.def", at = [8, 4] },
+]

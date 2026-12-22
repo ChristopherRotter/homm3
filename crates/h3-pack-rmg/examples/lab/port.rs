@@ -1,6 +1,6 @@
 //! The variant `port`: the engine's own objective generator (E30 T2d, its borders' repair T3a) through
 //! [`h3_rmg::generate`], at the lab's weights, work and tries, beside the lab's variants. It repairs its
-//! borders itself, so it takes no style. Its search tells no model's word and no factor: those columns
+//! borders itself, with `+repaired` or without. Its search tells no model's word and no factor: those columns
 //! are 0 for it.
 
 use std::time::Instant;
@@ -11,7 +11,6 @@ use h3_rmg::{
     Placement, Probe, RmgRuleset, Settings, StepState, Trace, generate,
 };
 
-use crate::borders::Style;
 use crate::cases::{Case, water};
 use crate::outline::{self, Look};
 use crate::{Outcome, Plan, Sea, Whole, integer, rim, strays, svg};
@@ -73,14 +72,10 @@ pub fn run(
     core: &Ruleset,
     part: &RmgRuleset,
     case: &Case,
-    style: Style,
     plan: Plan,
     title: Option<&str>,
     work: u64,
 ) -> Result<Outcome, String> {
-    if style != Style::default() {
-        return Err("`port` repairs its borders itself: no style".into());
-    }
     let mut objectives = integer::objectives(&plan.tuning);
     // In quarters of the lab's weights: the mean of the others does not change.
     objectives.weights = objectives.weights.map(|w| 4 * w);
@@ -135,9 +130,7 @@ pub fn run(
         symmetry: None,
         fair: None,
         look: seen.look,
-        contacts: Vec::new(),
         strays: seen.strays,
-        work: [0; 3],
         picture: seen.picture,
         whole,
     })

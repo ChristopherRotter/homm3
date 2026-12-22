@@ -23,6 +23,8 @@
     whoever measures the repair.
   - **The lab's `port`** is the engine whole, its own repair with it, and takes no style any more; it now records
     the look, the strays and the picture. `port+all` is refused with a message.
+  - **The prototype** (`+all` and the like below) has since left the working branch: run it on `e30/borders` or
+    `e30/research`. The lab's `drawn+repaired` has this repair.
 - **The same cells as the prototype.** A copy of the tree with one noise seed for both ran the lab's repair
   beside the engine's on all 645 cases of two players (work 0.03): 874 steps compared, no cell apart. Two
   differences were taken out of the copy first, both the port's own: the shares of water and rock are rounded

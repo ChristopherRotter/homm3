@@ -18,7 +18,7 @@ use super::{
 };
 use super::{
     GarrisonStack, GuildPart, HiredPart, MeetingPart, OfferLevels, Pos, PrimarySkill, QuickFacts,
-    TavernHeroHead, TavernPart, TownBuildings, VisitBonus, WorldSpell, WorldView,
+    TavernHeroHead, TavernPart, TownBuildings, Trade, VisitBonus, WorldSpell, WorldView,
 };
 use crate::wire::{Event, Outcome};
 
@@ -55,6 +55,27 @@ pub enum GameEvent {
     },
     ResourceGained {
         player: u8,
+        resource: u16,
+        amount: u32,
+    },
+    // E24 M6 T9 (v161, GAM-TEM-005): the trade the player takes part in, a network game's meeting of
+    // two humans' heroes: opened (after it the visitor's parts to the visited hero's owner,
+    // `MeetingPartSeen`), its action passed, closed.
+    TradeOpened {
+        player: u8,
+        trade: Trade,
+    },
+    TradePassed {
+        player: u8,
+        visited: bool,
+    },
+    TradeClosed {
+        player: u8,
+    },
+    // E24 M6 T9 (v161, ADV-MKT-004): a resource sent by the player `from`, after the gain it made.
+    ResourceSent {
+        player: u8,
+        from: u8,
         resource: u16,
         amount: u32,
     },

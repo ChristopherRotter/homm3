@@ -30,7 +30,7 @@ const SHALLOWS: usize = 2;
 
 /// What repairs a try's map.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct Repair {
+pub struct Repair {
     /// The noise's seed.
     pub seed: u64,
     /// The sea's target of this map, level 0's share of water in ten-thousandths: 0 with water on a

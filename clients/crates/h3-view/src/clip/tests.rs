@@ -172,8 +172,29 @@ fn a_frame_takes_its_blocks_chroma_and_decodes_as_a_clip() {
         16,
         [&alloc::vec![Block::Unknown(9); 4], &skip(0), &skip(0)],
     );
-    assert!(Video::decode(&file(&header, &[bad]), Bugs::Fixed).is_err());
+    assert!(Video::decode(&file(&header, core::slice::from_ref(&bad)), Bugs::Fixed).is_err());
+    // A frame that fails is the last: those after it are told from it.
+    let mut reel = Reel::open(file(&header, &[bad]), Bugs::Fixed).unwrap();
+    assert!(reel.next_frame().unwrap().is_err() && reel.next_frame().is_none());
     assert_eq!(Video::default().timing().frames, 0);
+}
+
+#[test]
+fn a_reel_decodes_a_clip_a_frame_at_a_time() {
+    // The same frames as the whole clip's, one a call, each number the count before it; none after
+    // the last.
+    let bytes = h3_bink::build::sample(3);
+    for bugs in [Bugs::Fixed, Bugs::Original] {
+        let whole = Video::decode(&bytes, bugs).unwrap();
+        let mut reel = Reel::open(bytes.clone(), bugs).unwrap();
+        assert_eq!(reel.timing(), whole.timing());
+        assert_eq!(reel.size(), [whole.width, whole.height]);
+        for (n, frame) in whole.frames.iter().enumerate() {
+            assert_eq!(reel.decoded(), n);
+            assert_eq!(reel.next_frame().unwrap().as_ref(), Ok(frame));
+        }
+        assert!(reel.next_frame().is_none());
+    }
 }
 
 #[test]

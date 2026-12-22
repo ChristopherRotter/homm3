@@ -208,6 +208,11 @@ fn it_shows_a_card_per_creature_and_the_treasury() {
     assert_eq!((pikemen.town, pikemen.count), (Some(0), 14));
     assert_eq!(pikemen.cost, [0, 0, 0, 0, 0, 0, 60]);
     assert_eq!(r.cards[1].cost, [0, 0, 0, 0, 0, 1, 3_000]);
+    // One to hire: the offer's the plural (MCL-Q200: no stack's count).
+    assert_eq!(
+        (r.cards[1].title.as_str(), r.cards[1].count),
+        ("Hire many 12", 1)
+    );
     let treasury: Vec<u32> = view.treasury.iter().copied().take(7).collect();
     assert_eq!(r.resources.to_vec(), treasury);
     // A dwelling the view does not show is nobody's: not read-only.
@@ -556,7 +561,7 @@ fn its_windows_take_every_input_until_they_close() {
     assert_eq!(open.press(ok), Answer::Changed);
     assert_eq!(open.release(), Answer::Changed);
     assert!(open.child().is_none());
-    // Another card's right press: held, nothing but its release.
+    // Another card's right press: held until its release.
     let second = card(&open, 1);
     let held = Opening::Creature {
         card: 1,
@@ -570,10 +575,20 @@ fn its_windows_take_every_input_until_they_close() {
     assert!(open.draws("player.pal").len() > open.dialog.draws("player.pal").len());
     let _ = recruit::status(&open);
     assert!(!open.moved(second));
-    assert_eq!(open.press(second), Answer::Nothing);
-    assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Nothing);
     assert_eq!(open.key_up("Return"), Answer::Nothing);
+    // A left press or release ends it too, the click dropped (`popup_run_held`, R6-5).
+    let held = open.child().cloned();
+    assert_eq!(open.press(second), Answer::Changed);
+    assert!(open.child().is_none());
+    assert_eq!(open.release(), Answer::Nothing);
+    open.give(held.clone());
+    assert_eq!(open.release(), Answer::Changed);
+    assert!(open.child().is_none());
+    // Cancel's key held as the right press comes and let go under it: no click (R5-1).
+    assert_eq!(open.key(Scan::plain(ESCAPE), "Escape"), Answer::Changed);
+    open.give(held);
+    assert_eq!(open.key_up("Escape"), Answer::Changed);
     assert_eq!(open.right_release(), Answer::Changed);
     assert!(open.child().is_none());
     assert_eq!(open.right_release(), Answer::Nothing);

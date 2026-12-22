@@ -859,6 +859,8 @@ impl<'r> GameSession<'r> {
         mut token: impl FnMut(PlayerId) -> String,
     ) -> Result<Self, GameSetupError> {
         let mut session = Self::build(rules, setup, seed, manifest, options)?;
+        // Each human on a machine of its own (GAM-TEM-005; E24 M6 T9).
+        session.state = session.state.networked();
         let seats = players()
             .take(session.viewers.len())
             .map(|player| SeatState {

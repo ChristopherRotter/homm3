@@ -1,4 +1,4 @@
-//! E30's census of the objective generator beside the original's (increment 2's exit (c)): both make
+//! E30's census of the objective generator beside the original's (phase 1's close, decision 17): both make
 //! a map of each of the baseline's cases (the example `layouts`: the same template, settings and
 //! seed), up to step 6's end or whole, and the layouts are judged by one preset. Port-only,
 //! the SoD format.
@@ -13,11 +13,13 @@
 //! `--profile`, `--water` those of one water, before `--every` counts; `--presets` reads the preset from another file of the
 //! packs' format, so that values can be tried without a build; `--work` scales the preset's work, `--tries` replaces its
 //! tries. It prints the cost and each objective's mean score in per cent (over the maps with
-//! something to measure) by all, by size, by water and by template, a template marked where the
-//! objective generator's cost is not under the original's; how much sea the maps with water got, by
-//! what they were meant to have, and the cost without the sea; then exit (c)'s verdict. The original's
+//! something to measure) by all, by size, by water and by template, marked where the objective
+//! generator's cost, or the cost without the sea, is not under the original's; how much sea the maps
+//! with water got, by what they were meant to have; then decision 17's verdict. The original's
 //! layouts are measured against its own mean seas ([`SEA_TARGETS`], the baseline's), the objective
-//! generator's against what each was meant to have, so the two compare by the cost without the sea. With `--whole`
+//! generator's against what each was meant to have, so the two compare by the cost without the sea. The
+//! verdict has a third comparison, the hardest: the original's sea against the nearer of what the
+//! preset would have asked of the map (dry or the target, with normal water). With `--whole`
 //! the maps are made to the end: the runs a later step refuses, and the towns, mines and objects
 //! placed. A layout counts in the scores though a later step refuses its map, so the original's
 //! rows stay the baseline's. `--rows` prints a line per map to the standard error: the case, the
@@ -122,8 +124,9 @@ fn args() -> Option<Args> {
 struct Census {
     original: bool,
     whole: bool,
-    /// The sea the original's layout is measured against.
+    /// The sea the original's layout is measured against, and what the preset may ask of the map.
     sea: Option<u16>,
+    kinds: Vec<Option<u16>>,
     /// Per try begun what its map's sea came to; the original's is the first.
     shares: Vec<Sea>,
     made: Option<Made>,
@@ -164,6 +167,8 @@ impl Sea {
 /// A map's layout and what was said of it.
 struct Made {
     layout: LayoutMeasure,
+    /// The original's against the nearer sea the preset may ask for; else as `layout`.
+    near: LayoutMeasure,
     sea: Sea,
     /// The sea it was meant to have.
     meant: Option<u16>,
@@ -178,6 +183,7 @@ struct Made {
 impl Made {
     fn new(layout: LayoutMeasure, sea: Sea, meant: Option<u16>) -> Self {
         Self {
+            near: layout.clone(),
             layout,
             sea,
             meant,
@@ -198,8 +204,13 @@ impl Trace for Census {
         }
         let sea = Sea::new(&state);
         if self.original {
-            let made = |layout| Made::new(layout, sea, self.sea);
-            self.made = LayoutMeasure::new(&state, self.sea).map(made);
+            let near = (self.kinds.iter())
+                .filter_map(|&kind| LayoutMeasure::new(&state, kind))
+                .min_by_key(|l| l.get(LayoutObjective::Sea).score());
+            self.made = LayoutMeasure::new(&state, self.sea).map(|layout| Made {
+                near: near.unwrap_or_else(|| layout.clone()),
+                ..Made::new(layout, sea, self.sea)
+            });
         } else if let Some(last) = self.shares.last_mut() {
             *last = sea;
         }
@@ -234,10 +245,16 @@ fn make(
     whole: bool,
 ) -> Result<Made, String> {
     let settings = case.settings();
+    let asked = sea_target(settings.water, objectives.sea);
     let mut trace = Census {
         original,
         whole,
         sea: sea_target(settings.water, SEA_TARGETS),
+        // With normal water a map may be meant dry instead.
+        kinds: match case.water {
+            1 => vec![Some(0), asked],
+            _ => vec![asked],
+        },
         shares: Vec::new(),
         made: None,
     };
@@ -270,16 +287,24 @@ fn make(
     }
 }
 
-/// A map's cost in per cent, and with the sea left out.
-fn costs(made: &Made, objectives: &Objectives) -> [f64; 2] {
+/// A map's cost in per cent, with the sea left out, and with the original's nearer sea.
+fn costs(made: &Made, objectives: &Objectives) -> [f64; COSTS] {
     let mut others = *objectives;
     others.weights[LayoutObjective::Sea as usize] = 0;
-    [objectives, &others].map(|o| 100.0 * f64::from(o.cost(&made.layout)) / f64::from(COST_WHOLE))
+    let of = [
+        (objectives, &made.layout),
+        (&others, &made.layout),
+        (objectives, &made.near),
+    ];
+    of.map(|(o, layout)| 100.0 * f64::from(o.cost(layout)) / f64::from(COST_WHOLE))
 }
+
+/// The costs of [`costs`].
+const COSTS: usize = 3;
 
 /// A line of `--rows`.
 fn row(case: &Case, made: &Made, objectives: &Objectives, generator: &str) {
-    let [cost, dry] = costs(made, objectives);
+    let [cost, dry, _] = costs(made, objectives);
     eprintln!(
         "{} {} {} {} {} {generator} {:.4} {} {:.3} {:.3} {cost:.3} {dry:.3}",
         case.template,
@@ -299,9 +324,10 @@ fn row(case: &Case, made: &Made, objectives: &Objectives, generator: &str) {
 struct Tally {
     maps: u32,
     refused: u32,
-    cost: f64,
-    /// The cost with the sea left out.
-    dry_cost: f64,
+    /// The sums of [`costs`].
+    costs: [f64; COSTS],
+    /// The nearer sea's scores.
+    near: f64,
     /// Level 0's shares of water, in per cent.
     shares: Vec<f64>,
     lost: u32,
@@ -326,9 +352,9 @@ impl Tally {
             return;
         };
         self.maps += 1;
-        let [cost, dry] = costs(made, objectives);
-        self.cost += cost;
-        self.dry_cost += dry;
+        let costs = costs(made, objectives);
+        (self.costs.iter_mut().zip(costs)).for_each(|(sum, cost)| *sum += cost);
+        self.near += f64::from(made.near.get(LayoutObjective::Sea).score()) / 100.0;
         self.shares.push(100.0 * made.sea.share);
         self.lost += u32::from(made.lost);
         self.missed += u32::from(made.missed);
@@ -350,8 +376,8 @@ impl Tally {
         }
     }
 
-    fn cost(&self) -> f64 {
-        self.cost / f64::from(self.maps.max(1))
+    fn costs(&self) -> [f64; COSTS] {
+        self.costs.map(|sum| sum / f64::from(self.maps.max(1)))
     }
 
     fn mean(&self, aim: LayoutObjective) -> f64 {
@@ -376,9 +402,10 @@ impl Tally {
 /// The two generators' tallies of a group.
 type Pair = [Tally; 2];
 
-/// Whether the objective generator's cost is under the original's, where both made maps.
-fn beaten([original, objective]: &Pair) -> bool {
-    objective.maps > 0 && original.maps > 0 && objective.cost() < original.cost()
+/// Per cost whether the objective generator's is under the original's, where both made maps.
+fn beaten([original, objective]: &Pair) -> [bool; COSTS] {
+    let (theirs, ours) = (original.costs(), objective.costs());
+    std::array::from_fn(|k| objective.maps > 0 && original.maps > 0 && ours[k] < theirs[k])
 }
 
 /// How much sea the maps of a group got.
@@ -402,6 +429,7 @@ fn seas(rows: &BTreeMap<(usize, usize, Option<u16>), Pair>, run: [bool; 2]) {
             .map(|(_, row)| row)
         {
             let maps = f64::from(t.maps);
+            let [cost, dry, _] = t.costs();
             let part = |from: f64, to: f64| {
                 let n = t.shares.iter().filter(|&&s| s >= from && s < to).count();
                 format!("{n} ({:.0} %)", 100.0 * n as f64 / maps)
@@ -417,8 +445,8 @@ fn seas(rows: &BTreeMap<(usize, usize, Option<u16>), Pair>, run: [bool; 2]) {
                 part(30.0, 101.0),
                 t.shares.iter().sum::<f64>() / maps,
                 t.mean(LayoutObjective::Sea),
-                t.cost(),
-                t.dry_cost / maps,
+                cost,
+                dry,
             );
         }
     }
@@ -448,25 +476,29 @@ impl Report {
         ];
         let more = more.map(|m| if self.whole { m } else { "" });
         println!(
-            "\n| {first} | generator | maps | refused | tries lost | missed a bound | cost | with teleports | {names} | \
+            "\n| {first} | generator | maps | refused | tries lost | missed a bound | cost | without the sea | with teleports | {names} | \
              worst of all |{}",
             more[0]
         );
-        println!("|---|---|{}{}", "---:|".repeat(AIMS + 7), more[1]);
+        println!("|---|---|{}{}", "---:|".repeat(AIMS + 8), more[1]);
         for (name, pair) in rows {
             for (k, tally) in pair.iter().enumerate().filter(|(k, _)| self.run[*k]) {
-                let mark = match k == 1 && self.run[0] && !beaten(pair) {
+                let mark = beaten(pair).map(|under| match k == 1 && self.run[0] && !under {
                     true => " **not under**",
                     false => "",
-                };
+                });
+                let costs = tally.costs();
                 print!(
-                    "| {name} | {} | {} | {} | {} | {} | {:.1}{mark} | {} |",
+                    "| {name} | {} | {} | {} | {} | {} | {:.1}{} | {:.1}{} | {} |",
                     GENERATORS[k],
                     tally.maps,
                     tally.refused,
                     tally.lost,
                     tally.missed,
-                    tally.cost(),
+                    costs[0],
+                    mark[0],
+                    costs[1],
+                    mark[1],
                     tally.scores()
                 );
                 if self.whole {
@@ -489,39 +521,61 @@ impl Report {
     }
 }
 
-/// Exit (c): the cost under the original's for every template, and the teleports, the sizes and the
-/// sea nearer their aims over all.
-fn verdict(all: &Pair, templates: &BTreeMap<usize, Pair>, name: impl Fn(usize) -> String) {
-    let above: Vec<String> = (templates.iter())
-        .filter(|(_, pair)| !beaten(pair))
-        .map(|(&k, [o, n])| format!("{} ({:.1} for {:.1})", name(k), n.cost(), o.cost()))
-        .collect();
-    println!(
-        "\nExit (c): the cost under the original's for {} of {} templates, every water together{}",
-        templates.len() - above.len(),
-        templates.len(),
-        match above.is_empty() {
-            true => String::new(),
-            false => format!("; not for {}", above.join(", ")),
-        }
-    );
-    for aim in [
-        LayoutObjective::Teleports,
-        LayoutObjective::Size,
-        LayoutObjective::WorstSize,
-        LayoutObjective::Sea,
-    ] {
-        let [original, objective] = [&all[0], &all[1]].map(|t| t.mean(aim));
+/// Decision 17: the cost at most 4 % and under the original's for every template, every weighted
+/// objective nearer its aim over all. The two with a sea compare fairly by the last two costs alone.
+fn verdict(
+    all: &Pair,
+    templates: &BTreeMap<usize, Pair>,
+    weights: &[u16; AIMS],
+    name: impl Fn(usize) -> String,
+) {
+    let (theirs, ours) = (all[0].costs(), all[1].costs());
+    println!("\nDecision 17:");
+    let named = [
+        "the cost",
+        "the cost without the sea",
+        "the cost, the original's sea against the nearer the preset asks for",
+    ];
+    for (k, what) in named.into_iter().enumerate() {
+        let above: Vec<String> = (templates.iter())
+            .filter(|(_, pair)| !beaten(pair)[k])
+            .map(|(&t, [o, n])| {
+                let [n, o] = [n, o].map(|t| t.costs()[k]);
+                format!("{} ({n:.1} for {o:.1})", name(t))
+            })
+            .collect();
         println!(
-            "- {} {objective:.1} for {original:.1}: {}",
-            aim.name(),
-            if objective < original {
-                "nearer"
-            } else {
-                "NOT NEARER"
+            "- {what}: {:.2} for {:.2}, {} 4 %; under the original's for {} of {} templates{}",
+            ours[k],
+            theirs[k],
+            if ours[k] <= 4.0 { "at most" } else { "ABOVE" },
+            templates.len() - above.len(),
+            templates.len(),
+            match above.is_empty() {
+                true => String::new(),
+                false => format!("; not for {}", above.join(", ")),
             }
         );
     }
+    let nearer = |ours: f64, theirs: f64| match ours < theirs {
+        true => "nearer",
+        false => "NOT NEARER",
+    };
+    for aim in (LayoutObjective::ALL.into_iter()).filter(|&aim| weights[aim as usize] > 0) {
+        let [original, objective] = [&all[0], &all[1]].map(|t| t.mean(aim));
+        println!(
+            "- {} {objective:.2} for {original:.2}: {}",
+            aim.name(),
+            nearer(objective, original)
+        );
+    }
+    let sea = LayoutObjective::Sea;
+    let near = all[0].near / f64::from(all[0].of[sea as usize].max(1));
+    let ours = all[1].mean(sea);
+    println!(
+        "- sea, the original's against the nearer {ours:.2} for {near:.2}: {}",
+        nearer(ours, near)
+    );
 }
 
 /// Per template its name, numbered where several share it.
@@ -597,7 +651,7 @@ fn main() -> ExitCode {
     let mut halves: [BTreeMap<usize, Pair>; 2] = Default::default();
     // By water, levels and what the map was meant to have (none: all of them).
     let mut meant: BTreeMap<(usize, usize, Option<u16>), Pair> = BTreeMap::new();
-    let mut refused: BTreeMap<(usize, String), u32> = BTreeMap::new();
+    let mut refused: BTreeMap<(usize, String), Vec<&Case>> = BTreeMap::new();
     for (case, pair) in taken.iter().zip(&made) {
         let o = objectives(preset, case);
         let half = &mut halves[usize::from(case.water == 2)];
@@ -634,7 +688,7 @@ fn main() -> ExitCode {
                 None => None,
             };
             if let Some(why) = why {
-                *refused.entry((k, why.clone())).or_default() += 1;
+                refused.entry((k, why.clone())).or_default().push(case);
             }
         }
     }
@@ -645,8 +699,19 @@ fn main() -> ExitCode {
         args.work,
         args.tries.unwrap_or(preset.tries)
     );
-    for ((k, why), n) in refused {
-        println!("- {} refused {n}: {why}", GENERATORS[k]);
+    let names = names(&part);
+    for ((k, why), cases) in refused {
+        let first = cases[0];
+        println!(
+            "- {} refused {}: {why}; the first {}, {}, {} levels, {} water, seed {}",
+            GENERATORS[k],
+            cases.len(),
+            names[first.template],
+            SIZES[first.size].1,
+            first.levels + 1,
+            WATERS[first.water].1,
+            first.seed,
+        );
     }
     let mut report = Report {
         run: args.run,
@@ -655,7 +720,6 @@ fn main() -> ExitCode {
         looked: 0,
         lacks: Vec::new(),
     };
-    let names = names(&part);
     report.table("", [("all".to_owned(), &all)].into_iter(), false);
     let rows = sizes
         .iter()
@@ -674,7 +738,7 @@ fn main() -> ExitCode {
         report.table(first, rows, true);
     }
     if args.run == [true; 2] {
-        verdict(&all, &templates, |k| names[k].clone());
+        verdict(&all, &templates, &preset.weights, |k| names[k].clone());
     }
     if args.baseline.is_some() {
         println!(

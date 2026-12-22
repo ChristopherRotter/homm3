@@ -11,7 +11,7 @@ use h3_contracts::PlayerId;
 use h3_game::{GameRuleset, GameState, Viewer};
 use h3_map::writer::ObjectTemplate;
 use h3_map::{Limits, writer};
-use h3_map_view::ending::{Fact, KEYS, Standing, VANQUISHED_MS, Words, report};
+use h3_map_view::ending::{Fact, GIFT_MS, KEYS, Standing, VANQUISHED_MS, Words, report};
 use h3_map_view::engine::Creatures;
 use h3_map_view::finds::{CREST, Told};
 use h3_map_view::situation::Situation;
@@ -97,7 +97,8 @@ fn catalogue() -> Catalogue {
             .map(|(g, forms)| format!(r#""{g}": {{ {} }}"#, forms.join(", "))),
     );
     let json = format!(
-        r#"{{ "map": {{ "end": {{ {} }}, "turn": {{ "town-lost": "7[{{{{player}}}}]" }} }},
+        r#"{{ "map": {{ "end": {{ {} }}, "turn": {{ "town-lost": "7[{{{{player}}}}]" }},
+            "gift": {{ "sent": "359[{{{{player}}}}]" }} }},
             "artifact": {{ "5": "the Axe" }}, "resource": {{ "6": "Gold" }},
             "creature": {{ "13_one": "Archangel", "13_other": "Archangels" }},
             "hero": {{ "9": "Solmyr" }}, "town-name": {{ "3": "Listed" }} }}"#,
@@ -256,7 +257,7 @@ fn a_defeat_is_told_once_and_the_last_town_only_in_the_viewer_s_own_turn() {
 #[test]
 fn an_elimination_s_box_by_who_reads_it() {
     let view = game();
-    let fact = |online, fact| told(&view, 0, online, |w| w.fact(fact));
+    let fact = |online, fact| told(&view, 0, online, |w| w.fact(&fact));
     let crest = |player: usize| vec![(CREST, i32::from(view.players[player].colour))];
     let out = |player, why| Fact::Defeated { player, why };
     let (beaten, banished) = (DefeatReason::NoHeroNoTown, DefeatReason::DaysOut);
@@ -281,10 +282,71 @@ fn an_elimination_s_box_by_who_reads_it() {
     let own = fact(false, out(0, banished));
     assert_eq!((own.told.text.as_str(), own.ms), ("banished[Red]", None));
     // A player the view does not hold: no crest.
-    let stray = told(&view, 0, true, |w| w.fact(out(3, beaten)));
+    let stray = told(&view, 0, true, |w| w.fact(&out(3, beaten)));
     let named = told(&view, 0, true, |w| format!("{w:?}"));
     assert_eq!(named, "Words { viewer: 0, online: true, .. }");
     assert_eq!(stray.told.pictures, []);
+}
+
+// E24 M6 T9 (design-m6 §6.60): `market_transfer_proc` 0x5ED610, `ai_ally_resource_share` 0x4293B9,
+// `network_gift_received` 0x406BF0.
+#[test]
+fn what_a_player_sent_is_told_by_who_sent_it_and_where_the_game_is_played() {
+    let mut view = game();
+    view.players[1].human = true;
+    view.players[2].human = false;
+    let sent = |from, resource, amount| GameEvent::ResourceSent {
+        player: 0,
+        from,
+        resource,
+        amount,
+    };
+    let other = GameEvent::ResourceSent {
+        player: 1,
+        from: 2,
+        resource: 6,
+        amount: 7,
+    };
+    let events = [
+        sent(1, 6, 500),
+        sent(2, 0, 5),
+        other,
+        sent(2, 6, u32::MAX),
+        sent(1, 3, 1),
+    ];
+    let mut standing = Standing::default();
+    standing.begin(0, 0, Some(&view));
+    let facts = standing.tell(0, 1, &events, Some(&view));
+    let gift = |from, gifts: &[(u16, u32)]| Fact::Sent {
+        from,
+        gifts: gifts.to_vec(),
+    };
+    let each = [
+        gift(1, &[(6, 500)]),
+        gift(2, &[(0, 5)]),
+        gift(2, &[(6, u32::MAX)]),
+        gift(1, &[(3, 1)]),
+    ];
+    assert_eq!(facts, each);
+    // Over a server each its own; on one machine a human's none, the computer's one box; a giver
+    // the view does not hold is no human.
+    assert_eq!(told(&view, 0, true, |w| w.boxes(facts.clone())), each);
+    let gathered = told(&view, 0, false, |w| w.boxes(facts));
+    assert_eq!(gathered, [gift(2, &[(0, 5), (6, u32::MAX)])]);
+    let lost = Fact::TownLost { ended: false };
+    let apart = [
+        gift(2, &[(0, 5)]),
+        lost,
+        gift(2, &[(1, 5)]),
+        gift(9, &[(1, 2)]),
+    ];
+    let kept = told(&view, 0, false, |w| w.boxes(apart.to_vec()));
+    assert_eq!(kept, apart);
+    for (online, ms) in [(true, Some(GIFT_MS)), (false, None)] {
+        let notice = told(&view, 0, online, |w| w.fact(&gathered[0]));
+        assert_eq!((notice.told.text.as_str(), notice.ms), ("359[Green]", ms));
+        assert_eq!(notice.told.pictures, [(0, 5), (6, i32::MAX)]);
+    }
 }
 
 #[test]

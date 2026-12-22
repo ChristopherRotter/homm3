@@ -239,6 +239,7 @@ fn a_replay_records_the_system_actors_commands() {
         .position(|(actor, _)| *actor == Actor::System)
         .expect("the monster's side acted");
     let replay = replay::Replay {
+        networked: false,
         header: replay::ReplayHeader::current(&FAITHFUL),
         map: duel_map(),
         seed: 1,

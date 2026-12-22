@@ -34,10 +34,10 @@ const P1: PlayerId = PlayerId::new(1);
 const CLOCK: Clock = Clock {
     turn_ms: Some(60_000),
     level_up_ms: Some(20_000),
-    battle: Allowance {
+    battle: Some(Allowance {
         base_ms: 30_000,
         increment_ms: 5_000,
-    },
+    }),
 };
 
 /// Game 9 under `clock`, no checkpoints, every record unbounded.
@@ -562,6 +562,55 @@ fn a_battle_between_players_runs_their_chess_clocks() {
     );
     // The attacker's turn resumes with what it had left: nothing counted in the battle.
     assert_eq!(turn_left(s.state(), &s), 60_000);
+}
+
+// E24 M8 (the user, 2026-12-22): no limit by default, under a limited turn too.
+#[test]
+fn a_battle_between_players_without_a_limit_runs_no_clock_and_holds_the_turns() {
+    let (rules, setup, replay) = one("towns-visitor-s1");
+    let clock = Clock {
+        battle: None,
+        ..CLOCK
+    };
+    let mut out = Vec::new();
+    let manifest = manifest(&rules, MAP);
+    let seed = replay.seed;
+    let mut s =
+        GameSession::start(&rules, &setup, seed, manifest, options(clock), &mut out).unwrap();
+    // Player 0 thinks ten seconds, then its hero attacks player 1's.
+    s.elapse(0, &mut out);
+    s.elapse(10_000, &mut out);
+    let (_, attack) = &replay.commands[0];
+    s.play(P0, 0, command(attack), &mut out).unwrap();
+    assert!(s.state().battle(P0).is_some());
+    // The attacker's turn timer stopped with what it had left, no battle clock; the defender
+    // told none at all.
+    assert_eq!(view(&s, P0), turn(stopped(50_000)));
+    assert_eq!(last(&out, P1), None);
+    // Nothing ends by itself, a day long: no side is the computer's.
+    s.drain_entries().for_each(drop);
+    assert_eq!(s.deadline(), None);
+    let mut out = Vec::new();
+    s.elapse(86_400_000, &mut out);
+    assert!(out.is_empty() && s.drain_entries().next().is_none());
+    // Played to its end, the attacker's turn goes on with what it had left.
+    let (mut seqs, mut stream) = ([100, 100], 1);
+    while let Some(battle) = s.state().battle(P0) {
+        let player = match battle.state().side_to_act().unwrap() {
+            BattleSide::Attacker => P0,
+            BattleSide::Defender => P1,
+        };
+        let legal = legal_commands(s.state(), &rules, Actor::Player(player));
+        let battle = legal.iter().filter_map(|c| match c {
+            h3_game::GameCommand::Battle(c) => Some(*c),
+            _ => None,
+        });
+        let wire = command(&h3_game::GameCommand::Battle(pick(&mut stream, battle)));
+        let seq = &mut seqs[player.index()];
+        s.play(player, *seq, wire, &mut out).unwrap();
+        *seq += 1;
+    }
+    assert_eq!(turn_left(s.state(), &s), 50_000);
 }
 
 /// How many of `player`'s turns in `frames` list battle commands.

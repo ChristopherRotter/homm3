@@ -52,10 +52,6 @@ impl Host for Frames {
         None
     }
 
-    fn artifact_held(&self, _: PlayerId, _: (u16, u16), _: &Held) -> Option<Read> {
-        None
-    }
-
     fn seat_number(&self, seq: u32) -> u32 {
         seq
     }

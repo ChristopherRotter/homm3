@@ -11,8 +11,8 @@
 //! - **The result window** over the map, not darkened (`battle_end` 0x47780F skips only the
 //!   darkening): the battle client's (`h3_battle_client::results::window`) laid out from the
 //!   battle's first and last `Snapshot` and its result (`results::served`), with its tune
-//!   ([`result`]), its words the battle client's catalogue ([`catalogue`]); the clip's slot
-//!   bare (`MCL-STUB-41`: the original plays the clip there, E24 M8 T6c's reference).
+//!   ([`result`]), its words the battle client's catalogue ([`catalogue`]); in its slot the clip
+//!   the shown battle's window plays (E24 M8, design-m8 §8.54: [`clip`]).
 //! - **A record's** hidden battles ([`record`]): their questions the record's `GameAsked`
 //!   between the battle's start and its end, each with the answer the record shows
 //!   (the next question an offer, the battle's leaving), and their result windows, all at once
@@ -24,18 +24,21 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
+use h3_battle_client::connect::printable;
 use h3_battle_client::live::Question;
+use h3_battle_client::videos::Videos;
 use h3_battle_client::{boxes, results};
 use h3_game::GameRuleset;
 use h3_map_view::engine::GameRecord;
 use h3_map_view::reach::BattleAsked;
 use h3_map_view::replay::Replay;
-use h3_map_view::timeline::{Fight, Hidden, HiddenAsk, HiddenResult, Start};
+use h3_map_view::timeline::{Fight, Hidden, HiddenAsk, HiddenResult, ResultClip, Start};
 use h3_protocol::wire::game::GameRecordHeader;
 use h3_protocol::wire::{Observation, Outcome, ServerMessage};
 use h3_ui::text::Catalogue;
 use h3_view::game_record::GameBattle;
 use h3_view::layout::BattleLayout;
+use h3_view::sound::Tune;
 use h3_view::tables::Tables;
 
 use crate::hot_seat::question_of;
@@ -43,8 +46,8 @@ use crate::paint::Painter;
 use crate::window::Session;
 
 /// What the result window is laid out with besides the battle (the battle client's): its asset
-/// tables, its layout and its catalogue ([`catalogue`]).
-pub(crate) type Sources<'s> = (&'s Tables, &'s BattleLayout, &'s Catalogue);
+/// tables, its layout and its catalogue ([`catalogue`]), and the archives its clip is read from.
+pub(crate) type Sources<'s> = (&'s Tables, &'s BattleLayout, &'s Catalogue, &'s Videos);
 
 /// The battle client's catalogue (`h3_battle_client::log::catalogue`: its keys over its asset
 /// `tables`, its own pack, the original's of `install`'s archives and executable), whose words the
@@ -123,15 +126,45 @@ fn question(
     })
 }
 
+/// The clip of the window's `tune` (`h3_view::clip::of`) from the archives `videos`, in the slot
+/// `layout` gives (E24 M8, design-m8 §8.54); none where they lack it, as the original leaves the
+/// slot bare then.
+///
+/// # Errors
+/// It does not read, or is no clip the viewer decodes.
+fn clip(
+    painter: &mut Painter<'_>,
+    (videos, layout): (&Videos, &BattleLayout),
+    tune: Tune,
+) -> Result<Option<ResultClip>, String> {
+    let of = h3_view::clip::of(tune);
+    if !std::iter::once(of.start)
+        .chain(of.looped)
+        .all(|name| videos.has(name))
+    {
+        return Ok(None);
+    }
+    let mut open = |name: &str| {
+        let timing = painter.open_clip(name, || videos.read(name))?;
+        Ok::<_, String>((name.to_owned(), timing))
+    };
+    Ok(Some(ResultClip {
+        start: open(of.start)?,
+        looped: of.looped.map(open).transpose()?,
+        at: layout.result.clip,
+    }))
+}
+
 /// `battle`'s result window over the map at `at` (E24 M8 T6c): the battle client's, laid out from
 /// its first and last snapshot and its result, the creatures' values by `rules`' (none: not
-/// known here), in the viewer's colours, its files decoded; none before its end.
+/// known here), in the viewer's colours, its files decoded, its clip opened ([`clip`]; one that
+/// fails warned of, the slot bare, as the battle client's); none before its end.
 ///
 /// # Errors
 /// A file of it is in no archive or does not decode.
 fn result(
     painter: &mut Painter<'_>,
-    (tables, layout, catalogue): Sources<'_>,
+    (tables, layout, catalogue, videos): Sources<'_>,
     (battle, rules): (&GameBattle, Option<&GameRuleset>),
     at: u32,
 ) -> Result<Option<HiddenResult>, String> {
@@ -152,13 +185,20 @@ fn result(
         layout,
         bugs: assets.bugs,
     };
-    // stub: MCL-STUB-41 (the result window over the map plays no clip: the original's does)
     let (window, tune) = results::window(&laid, opening, &outcome, painter.viewer());
     painter.decode_dialog(&window)?;
+    let clip = clip(painter, (videos, layout), tune).unwrap_or_else(|e| {
+        eprintln!(
+            "the result window's clip: {}; its slot stays bare",
+            printable(&e)
+        );
+        None
+    });
     Ok(Some(HiddenResult {
         at,
         dialog: Arc::new(window),
         track: tune.file().to_owned(),
+        clip: clip.map(Arc::new),
     }))
 }
 
@@ -267,21 +307,13 @@ pub(crate) fn record(
     )?;
     let layout = layout()?;
     let texts = catalogue(&tables, install)?;
+    let videos = Videos::open(install);
+    let sources = (&tables, &layout, &texts, &videos);
     for fight in fights {
-        fight.hidden = Some(record_boxes(
-            painter,
-            (&tables, &layout, &texts),
-            &record,
-            fight.battle,
-        )?);
+        fight.hidden = Some(record_boxes(painter, sources, &record, fight.battle)?);
     }
     for defend in &mut defends {
-        defend.hidden = Some(record_boxes(
-            painter,
-            (&tables, &layout, &texts),
-            &record,
-            defend.battle,
-        )?);
+        defend.hidden = Some(record_boxes(painter, sources, &record, defend.battle)?);
     }
     Ok(())
 }

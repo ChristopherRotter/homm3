@@ -123,7 +123,7 @@ pub use hooks::{
 };
 pub use junctions::{JunctionFault, SITE_JUNCTION_JITTER};
 #[cfg(feature = "lab")]
-pub use lab::{LabInput, LabProbe};
+pub use lab::{LabInput, LabProbe, LabRepair};
 pub use layout::{
     SITE_ZONE_POSITION, SITE_ZONE_TERRAIN, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE,
     ZoneGenerator,
@@ -164,8 +164,6 @@ pub use part::{
     PictureSet, RmgCompileError, RmgPack, RmgRuleset, RockPicture, Strength, TERRAIN_TOWNS,
     TERRAINS, Template, TypeLimits, WriterTexts, Zone, ZoneKind,
 };
-#[cfg(feature = "lab")]
-pub use partition::lab::{LabCell, LabPartition, LabSite};
 pub use partition::{
     MemoryZone, Partition, PartitionFault, SITE_BORDER_JITTER, UNREACHED, ZoneMemory,
 };

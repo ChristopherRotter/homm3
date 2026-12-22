@@ -2431,6 +2431,15 @@ fn check_told(
                 prop_assert_eq!(player, viewer);
                 prop_assert!(matches!(decision, Some(Open::Meeting(_))));
             }
+            // E24 M6 T9 (ADV-MKT-004): who sent the resources it gained, told to the receiver.
+            GameEvent::ResourceSent { player, from, .. } => {
+                prop_assert_eq!(player, viewer);
+                prop_assert!(from != viewer);
+            }
+            // E24 M6 T9 (GAM-TEM-005): a network game's alone.
+            GameEvent::TradeOpened { .. }
+            | GameEvent::TradePassed { .. }
+            | GameEvent::TradeClosed { .. } => prop_assert!(false, "{:?}", event),
             // E12 T32 (ADV-INF-007, GAM-TEM-004): another player's hero's quick view, told to
             // the viewer, its stacks following (E10 T3b2's `HeroStackSeen` replaced); checked
             // against the observation after the command once all are told.

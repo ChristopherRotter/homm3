@@ -27,7 +27,7 @@ const RED_ACTOR: Actor = Actor::Player(RED);
 /// [`manage_setup`] with its second hero blue's (on red's team when `allied`): red's hero at
 /// (0, 0) with 9 imps in slot 1, blue's hero 2 beside it at (1, 0) with 3 imps in slot 0 and
 /// Basic Tactics, both wearing the ring and carrying the band and the charm.
-fn setup_of(rules: &GameRuleset, allied: bool) -> GameSetup {
+pub(super) fn setup_of(rules: &GameRuleset, allied: bool) -> GameSetup {
     let mut setup = manage_setup(rules);
     setup.heroes[2].owner = BLUE;
     let tactics = rules.core().skill_by_key("t:tactics").unwrap();
@@ -46,7 +46,7 @@ fn game(rules: &GameRuleset) -> GameState {
 }
 
 /// Red's hero's step onto blue's hero's tile: its events but the steps.
-fn meet(game: &mut GameState, rules: &GameRuleset) -> Vec<GameEvent> {
+pub(super) fn meet(game: &mut GameState, rules: &GameRuleset) -> Vec<GameEvent> {
     after_steps(run(game, rules, RED_ACTOR, move_hero(0, &[Pos::new(1, 0, 0)])).unwrap())
 }
 
@@ -699,7 +699,7 @@ const fn gogs(slot: u8, count: u32) -> ArmyStack {
 /// Every management command naming red's hero or blue's of [`met_by`] in the core's terms but the
 /// splits: each army's moves and dismissals, each hero's artifacts' moves (a place past its
 /// backpack's end too) and settings.
-fn every_command(game: &GameState) -> Vec<Manage> {
+pub(super) fn every_command(game: &GameState) -> Vec<Manage> {
     let heroes = [RED_HERO, SECOND];
     let slots = || {
         heroes
@@ -779,6 +779,8 @@ fn no_gift(game: &GameState, command: &Manage) -> bool {
         | Manage::Disassemble { hero, .. }
         | Manage::Dismiss { hero }
         | Manage::Upgrade { hero, .. } => hero == SECOND,
+        // A trade's (`trades.rs`).
+        Manage::Pass => false,
     }
 }
 
@@ -794,6 +796,8 @@ fn never(command: &Manage) -> bool {
         | Manage::Disassemble { hero, .. }
         | Manage::Dismiss { hero }
         | Manage::Upgrade { hero, .. } => hero == SECOND,
+        // A trade's (`trades.rs`).
+        Manage::Pass => false,
     }
 }
 
@@ -1069,7 +1073,7 @@ fn a_computer_takes_from_an_ally_s_hero_only_while_its_meeting_is_open_and_the_s
     });
     assert_eq!(
         refused(&mut own, &rules, RED_ACTOR, blues),
-        GameCommandError::DecisionOpen
+        manage_error(ManageError::NotYourHero(BLUE_HERO))
     );
 }
 
