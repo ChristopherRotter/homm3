@@ -467,6 +467,44 @@ def = "spells.def"
 at = [117, 89]
 size = [78, 65]
 repeat = { count = [2, 3], step = [86, 96] }
+
+[world]
+area = [8, 8, 600, 552]
+room = [608, 544]
+down = 8
+symbols = "VWsymbol.def"
+symbols_area = [8, 0, 600, 544]
+owners = 9
+block = 19
+towns = { classes = [98], frame = 0 }
+heroes = { classes = [34], frame = 1 }
+artifacts = { classes = [5], frame = 2 }
+mines = { classes = [53], frame = 5 }
+piles = { classes = [79], frame = 12 }
+decorations = [199]
+opens = 0
+
+[[world.zooms]]
+button = 18
+side = 2
+lines = [0, 16]
+shift = 8
+boxes = [{ size = 36, frame = 13 }]
+box = 5
+
+[world.dialog]
+place = [0, 0]
+
+[[world.dialog.items]]
+kind = "label"
+id = 0
+at = [650, 260]
+size = [130, 20]
+font = "Calli10R.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 4
+repeat = { count = [1, 5], step = [0, 20] }
 "#;
 
 #[test]
@@ -475,6 +513,8 @@ fn loads_a_layout_and_places_its_tiles() {
     assert_eq!(layout.frame, [800, 600]);
     // The spell book's (E24 M6 T5c1): its loops' entries made into their items.
     assert!(layout.book.dialog.item(218).is_some());
+    // The view of the world's (E24 M6 T6g) alike.
+    assert!(layout.world.dialog.item(4).is_some());
     // The creature dialog's (E24 M6 T1b1): the map's Dismiss and Upgrade, no B DEFs given.
     let stats = &layout.stats;
     assert_eq!(
@@ -564,6 +604,7 @@ fn loads_a_layout_and_places_its_tiles() {
             "BOX64X30.PCX",
             // Since E24 M6 T6b the University's dialog's.
             "BOX64X32.PCX",
+            "CALLI10R.FNT",
             "CRADVNTR.DEF",
             "CRDEFLT.DEF",
             "CREST58.DEF",
@@ -636,6 +677,7 @@ fn loads_a_layout_and_places_its_tiles() {
             "UNIVERS1.PCX",
             "UNIVERS2.PCX",
             "VERD10B.FNT",
+            "VWSYMBOL.DEF",
         ]
     );
 }
@@ -771,6 +813,17 @@ fn refuses_a_layout_that_breaks_its_rules() {
             "\"TPGateS.pcx\"",
             "\"TPGateS.def\"",
             "`TPGateS.def` is not a .PCX name",
+        ),
+        // E24 M6 T6g: the view of the world's.
+        (
+            "\"VWsymbol.def\"",
+            "\"VWsymbol\"",
+            "`VWsymbol` is not a .DEF name",
+        ),
+        (
+            "opens = 0",
+            "opens = 1",
+            "the world view opens at no zoom 1",
         ),
     ] {
         let text = LAYOUT.replacen(from, to, 1);

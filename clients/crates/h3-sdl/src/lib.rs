@@ -169,7 +169,7 @@ pub enum Key {
     Digit2,
     /// The 3 above the letters (E24 M6 T6e: a Hill Fort's third row, scan code 4).
     Digit3,
-    /// The 4 above the letters (E24 M6 T6e, scan code 5).
+    /// The 4 above the letters (E24 M6 T6e, T6g: the view of the world's third zoom, scan code 5).
     Digit4,
     /// The 5 above the letters (E24 M6 T6e, scan code 6).
     Digit5,

@@ -237,9 +237,34 @@ fn verdict(
     })
 }
 
+/// The map a still is drawn from, for what is drawn over it ([`rendered`]).
+pub(crate) struct Laid<'a> {
+    pub art: &'a MapArt,
+    pub live: &'a Live,
+    pub shapes: &'a objects::Shapes,
+    pub tables: &'a Tables,
+    pub layout: &'a h3_map_view::layout::AdventureLayout,
+    pub archives: &'a [h3_formats::lod::LodArchive<'a>],
+    pub view: ViewAt,
+    pub bugs: Bugs,
+}
+
+/// What is drawn over a still's screen before its parked cursor, with its decoded assets.
+pub(crate) type Over<'o> =
+    dyn FnMut(&Laid<'_>, &mut Batch, &mut h3_render::screen::Screen) -> Result<(), String> + 'o;
+
 /// Draws the still (or checks the record's start: `--check`); what `run` prints after
 /// `render: `.
 fn render(options: &Options) -> Result<String, String> {
+    rendered(options, None)
+}
+
+/// [`render`], with `over` drawn over the screen (E24 M6 T6g: the view of the world's window,
+/// `crate::world`).
+pub(crate) fn rendered(
+    options: &Options,
+    over: Option<&mut Over<'_>>,
+) -> Result<String, String> {
     let mut tables = files::load_tables(&options.map)?;
     let layout = files::load_layout(&options.map)?;
     let path = &options.map_file;
@@ -374,6 +399,19 @@ fn render(options: &Options) -> Result<String, String> {
         batch.add(&name, &data).map_err(|e| e.to_string())?;
     }
     let mut screen = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
+    if let Some(over) = over {
+        let laid = Laid {
+            art: &art,
+            live: &live,
+            shapes: &shapes,
+            tables: &tables,
+            layout: &layout,
+            archives: &archives,
+            view: options.view,
+            bugs: options.bugs,
+        };
+        over(&laid, &mut batch, &mut screen)?;
+    }
     if let Some([x, y]) = pointer {
         // The parked mouse's cursor (E24 M3 T2a): the arrow, as the mouse manager draws it over
         // all (0x50D8B0) at the point less its hot spot; since E24 M4 T3b2 over the view the

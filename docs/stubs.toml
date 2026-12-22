@@ -329,13 +329,6 @@ epic   = "E16"
 # reason = "Play's spell book memory (the bookmark, tab, page and hero, `h3_ui::book::Memory`; E24 M6 T5c2, design-m6 section 6.22) is the map's alone: one per play session, shared by the cast button's book and every hero screen's, while the original's (0x684B40 to 0x684B48 and the tab 0x6A34F4) is one with the battles' (the hero screen's book after a battle shows the combat bookmark, page and tab the battle's book left). Play's battle book (`h3-view`, the battle client's `GameSeat`) keeps its own. Lifted when the battle client takes the map's memory and gives it back at the battle's return"
 # epic   = "E24"
 
-# MCL-STUB-109, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-109` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-109"
-# where  = "clients/crates/h3-map-client/src/cast_play.rs::closed"
-# reason = "View Earth and View Air chosen in play's cast-button book show play's notice (`h3_map_view::notice::Notice::World`, the client's own words) and send no cast (E24 M6 T5f1, design-m6 section 6.29): the engine refuses both until E12 T34 (`ADV-STUB-19`), where the original runs the view of the world (`adventure_spell` 0x41C490's cases 3 and 5: `view.wav`, `view_world_run` 0x5FBF90 with the spell and the mastery, then the cost). Lifted when the engine casts them and play draws the view of the world"
-# epic   = "E24"
-
 # MCL-STUB-111, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-111` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-111"
@@ -348,6 +341,19 @@ epic   = "E16"
 # id     = "MCL-STUB-115"
 # where  = "clients/crates/h3-map-client/src/altar.rs::Laying::child"
 # reason = "The Spell Book worn at the Altar of Sacrifice opens nothing (E24 M6 T6f, design-m6 section 6.43): the original's `altar_worn_click` 0x5632A0 runs the hero's spell book over the window (`spell_book_dialog` 0x59BDF0 with the kind 2, reading alone: nothing cast), as the hero screen's press on it does; ours answers `Opening::Book` and lays nothing out. Not recorded here (the same book over the hero screen is, design-m6 section 6.27). Lifted by hosting the book over the Altar's window as the hero screen's play hosts it (`crate::hero_play`'s book)"
+
+# MCL-STUB-120, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-120` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-120"
+# where  = "clients/crates/h3-map-view/src/world.rs::Source"
+# reason = "The minimap of the view of the world in play shows an unexplored mine's, abandoned mine's or town's entrance tile alone in its owner's colour (E24 M6 T6g, design-m6 section 6.46), where the original's (`minimap_redraw` 0x412BC0 with the cast's flags) colours every tile the object is recorded on, a Castle's many: the cast's `WorldSight` (`AdventureEvent::WorldViewed`, protocol v147) names the entrance, the kind and the owner only, not the object's footprint. The view itself (one symbol on the entrance) is the original's. Lifted when `WorldSight` of a Mine, an AbandonedMine and a Town carries the object's blocked and visitable tiles (the masks `FlatObject` has) and `h3_map_view::world` colours them"
+# epic   = "E24"
+
+# MCL-STUB-121, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-121` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-121"
+# where  = "clients/crates/h3-map-client/src/world_play.rs::Hosted::play"
+# reason = "The puzzle map's button of the view of the world (item 19, its key P) shows play's notice over the window (`h3_map_view::notice::Notice::Puzzle`, the client's own words; E24 M6 T6g, design-m6 section 6.46), where the original fades out, shows the puzzle map and comes back to the window, the part drawn again (`view_world_proc` 0x5FCB10, item 0x13). Lifted with the puzzle map (the adventure options' screens without one, MCL-STUB-7)"
 # epic   = "E24"
 
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---

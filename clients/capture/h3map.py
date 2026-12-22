@@ -255,6 +255,17 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       the book's places the same, the differing pixels the entry's `differing` (`ok`, `CHANGED`,
       `new`); `--record` writes ours' digests (drawn.txt); `--drawn` compares ours alone with
       them, without Wine (`drawn` runs it too). <dir> defaults to clients/out/book.
+  h3map.py world [--only <id>] [--out <dir>] [--record] [--drawn] [--capture] [--reuse]
+      the view of the world (E24 M6 T6g; `h3world.py`; clients/map/world/set.toml; the runbook's
+      "The view of the world"): each recording's situation staged as a still, the window opened at
+      the frozen clock by View Earth or View Air cast from the spell book, or by V, the entry's
+      inputs given (`click`, `press`, `move`, `release`, `key`, `keydown`); the whole screen and
+      the part of the map it shows compared with ours (`h3-map-view world`, from the original's
+      live part read then), after a close the adventure screen, the hero's spell points and the
+      explored tiles. `ok`, `CHANGED`, `new`; `--record` keeps the live parts (kept/<id>.toml) and
+      writes ours' digests (drawn.txt); `--drawn` compares ours alone with them, without Wine
+      (`drawn` runs it too); `--capture` the original's side alone, `--reuse` ours against the one
+      captured last. <dir> defaults to clients/out/world.
 Needs `clients/capture/setup.sh` and `cargo build --release -p h3-map-client` (from clients/).
 """
 
@@ -2706,6 +2717,12 @@ def run_drawn(rest):
         bk_failed, bk_broken = drawn_book(base / "book", record)
         failed += bk_failed
         broken += bk_broken
+        # The view of the world's (E24 M6 T6g).
+        import h3world
+
+        wo_failed, wo_broken = h3world.drawn(base / "world", record)
+        failed += wo_failed
+        broken += wo_broken
     # The town screen's stills (E24 M7 T2a, T2b): ours' whole screen against the original's.
     if only is None or only in towns:
         t_failed, t_broken = drawn_town(base / "town", only, record)
@@ -8597,6 +8614,10 @@ def main(args):
         return run_meeting(args[1:])
     if args[:1] == ["book"]:
         return run_book(args[1:])
+    if args[:1] == ["world"]:
+        import h3world  # E24 M6 T6g: a module of its own, which reads this one
+
+        return h3world.run_world(args[1:])
     print(__doc__, file=sys.stderr)
     return 2
 

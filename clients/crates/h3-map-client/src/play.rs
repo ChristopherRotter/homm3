@@ -4252,7 +4252,7 @@ pub(crate) mod tests {
         // E24 M6 T5f2: the door's dialog on the engine's targets, no fact until its target.
         let played = (chosen, targets);
         let closed = crate::cast_play::closed(&mut viewed, 0, (300, hero), played, &[]).unwrap();
-        let door = closed.cast.unwrap();
+        let door = closed.cast;
         assert!(door.targets.as_ref().is_some_and(|t| !t.is_empty()) && !door.answered);
         assert_eq!((door.spell, door.told, door.to), (8, None, None));
         // E24 M6 T5f1 (design-m6 §6.29): what the close plays through the session; since T5f2 a
@@ -4260,44 +4260,48 @@ pub(crate) mod tests {
         let none = h3_map_view::live::Cast::closed(300);
         let played = (chosen, None);
         let closed = crate::cast_play::closed(&mut viewed, 0, (300, hero), played, &[]).unwrap();
-        assert_eq!(closed.cast.as_ref(), Some(&none));
+        assert_eq!(closed.cast, none);
         assert_eq!(closed.lines, ["spell 8: no targets came"]);
         let closed = crate::cast_play::closed(&mut viewed, 0, (300, hero), (None, None), &[]);
-        assert_eq!(
-            closed.map(|c| (c.cast, c.lines)),
-            Ok((Some(none), Vec::new()))
-        );
-        // View Earth: play's notice (MCL-STUB-109), nothing sent; Town Portal from Advanced
-        // without its targets and a spell past the original's: the close with none.
-        let closed =
-            crate::cast_play::closed(&mut viewed, 0, (400, hero), (Some((3, 0)), None), &[]);
-        assert!(closed.unwrap().cast.is_none());
+        assert_eq!(closed.map(|c| (c.cast, c.lines)), Ok((none, Vec::new())));
+        // Town Portal from Advanced without its targets and a spell past the original's: the close
+        // with none.
         for chosen in [(9, 2), (300, 0)] {
             let closed =
                 crate::cast_play::closed(&mut viewed, 0, (400, hero), (Some(chosen), None), &[]);
-            assert_eq!(
-                closed.unwrap().cast.unwrap().spell,
-                h3_map_view::casts::CLOSED
-            );
+            assert_eq!(closed.unwrap().cast.spell, h3_map_view::casts::CLOSED);
         }
         // Summon Boat on the grass: the engine's refusal, GENRLTXT 335's box, free.
         let closed =
             crate::cast_play::closed(&mut viewed, 0, (500, hero), (Some((0, 0)), None), &[])
                 .unwrap();
-        let cast = closed.cast.unwrap();
+        let (cast, world) = (closed.cast, closed.world);
         assert_eq!(
-            (cast.told, cast.spent, cast.played),
-            (Some(335), None, true)
+            (cast.told, cast.spent, cast.played, world),
+            (Some(335), None, true, None)
         );
+        // View Earth without Earth Magic (E24 M6 T6g, design-m6 §6.47): cast, its points spent
+        // at the loop's cast, the view of the world the engine told opened over the map before it.
+        let closed =
+            crate::cast_play::closed(&mut viewed, 0, (550, hero), (Some((3, 0)), None), &[])
+                .unwrap();
+        let cast = closed.cast;
+        assert_eq!(
+            (cast.spell, cast.told, cast.spent, cast.played),
+            (3, None, Some(550), true)
+        );
+        let world = closed.world.unwrap();
+        assert_eq!((world.spell, world.mastery), (3, 0));
+        assert!(closed.lines[0].starts_with("spell 3 cast, "));
         // Visions cast: GENRLTXT 66, charged at its close; the caster's name its type's.
         let before = viewed.view().unwrap();
         let closed =
             crate::cast_play::closed(&mut viewed, 0, (600, hero), (Some((2, 0)), None), &[])
                 .unwrap();
-        let cast = closed.cast.unwrap();
+        let cast = closed.cast;
         assert_eq!(
-            (cast.spell, cast.told, cast.spent),
-            (2, Some(66), Some(600))
+            (cast.spell, cast.told, cast.spent, closed.world),
+            (2, Some(66), Some(600), None)
         );
         assert!(
             closed.lines[0].starts_with("spell 2 cast, "),
@@ -4344,10 +4348,7 @@ pub(crate) mod tests {
         );
         let played = (Some((8, 1)), targets);
         let closed = crate::cast_play::closed(&mut viewed, 0, (800, hero), played, &[]);
-        assert_eq!(
-            closed.unwrap().cast.unwrap().spell,
-            h3_map_view::casts::CLOSED
-        );
+        assert_eq!(closed.unwrap().cast.spell, h3_map_view::casts::CLOSED);
         // On another player's turn (E24 M8 T5b2c3c, design-m8 §8.28): the screen with its book
         // open; the view's next turn kept (here the hot seat's: Red's day 2 after both End Turns,
         // the view waiting as a server's would): the next pass closes both with their cancel,
