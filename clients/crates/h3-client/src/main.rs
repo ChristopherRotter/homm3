@@ -22,7 +22,8 @@ commands:
           resource or random), every other colour the computer's; --duration the turn's
           (turndur.txt's record, default 10: unlimited).
   shell [--script <file> | --steps <file> --frames <dir> [--pointer <x>,<y>] [--input-step <ms>]
-        | --window [--scale <n>] [--keys <file>] [--scores <file>] [--server <address>]]
+        | --window [--scale <n>] [--keys <file>] [--scores <file>] [--server <address>]
+                   [--online <connect's arguments>] [--check <s>]]
         [--games <dir>] [--no-intro] [--install <dir>]
           the game shell's frame (E27 M2 T3a, T4). Headless by words: prints the screen on (the
           start's clips, or with --no-intro the main menu), the task that builds it and the
@@ -40,7 +41,11 @@ commands:
           the saves of --games (default games here; E27 M4 T4b1). Multiplayer's TCP/IP lists,
           hosts and joins the games in setup of the server at <address> (a name or an address,
           its port 7878 unless given, or ws://…, wss://…; default settings.toml's [network]
-          server, else the one Search names; E24 M8 T7c). The assets from <dir>
+          server, else the one Search names; E24 M8 T7c). --online plays a seat of a server's
+          game at once, by the arguments of `h3-map-view connect` in one word (its address, the
+          game and the seat; a part in quotes kept whole; not its window's; E24 M8 T7e). --check:
+          a server's game's view with each frame read back and checked, and its record compared
+          with the server's, for at most <s> seconds (the runners'). The assets from <dir>
           (default $H3_INSTALL, then original-data/install).
   help    show this message
 ";

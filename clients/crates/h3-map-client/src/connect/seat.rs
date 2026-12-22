@@ -22,6 +22,7 @@ use h3_protocol::wire::game::GameManifest;
 use h3_sdl::Window;
 
 use super::{Options, checked, taken};
+use crate::host::Host as _;
 use crate::play::{self, Dialogs, End, Windowed};
 use crate::remote::{self, Online, Remote};
 use crate::setup::{Link, SetupView};

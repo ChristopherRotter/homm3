@@ -374,6 +374,37 @@ fn a_guest_hears_the_setup_the_list_the_lines_and_the_end() {
 }
 
 #[test]
+fn a_line_of_the_wait_at_begin_is_kept_for_play_until_the_setup_goes_on() {
+    let (goes_on, mut begins) = (view(1), view(1));
+    begins.beginning = true;
+    let opened = |view| {
+        let screen = single().opened_network(Hovers::default(), setup(view, true));
+        screen.unwrap()
+    };
+    let (before, during) = (opened(&goes_on), opened(&begins));
+    let line = Event::Said {
+        slot: 0,
+        name: "Ann".to_owned(),
+        text: "soon".to_owned(),
+    };
+    let state = Event::State {
+        cause: SetupCause::Left { slot: 2 },
+        name: None,
+    };
+    let mut said = Vec::new();
+    // A line of the setup is the screen's alone (the original empties its chat at the start).
+    waited(&line, Some(&goes_on), &before, &mut said);
+    assert!(said.is_empty());
+    waited(&line, Some(&begins), &during, &mut said);
+    // Another slot's leaving is told while the game begins; a refusal ends the wait.
+    waited(&state, Some(&begins), &during, &mut said);
+    waited(&Event::Beginning, Some(&begins), &during, &mut said);
+    assert_eq!(said, [(0, "soon".to_owned())]);
+    waited(&state, Some(&goes_on), &during, &mut said);
+    assert!(said.is_empty());
+}
+
+#[test]
 fn the_ends_and_begin_s_refusals_are_the_original_s_boxes() {
     let told = view(1);
     let heroes = SetupHeroes::default();

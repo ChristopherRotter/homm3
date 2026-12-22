@@ -2993,6 +2993,11 @@ fn in_window(
             behind = None;
             let seat = room.take().and_then(|room| room.seat(&launch::packs()));
             launched = seat.map(|(seat, hosts)| Launch::of(seat, hosts));
+            // (The link tells the game begun with its seat: never without one.)
+            if let (Some(Front::Play(p)), None) = (front.as_mut(), &launched) {
+                p.notice(drawer.play.lost.clone());
+                p.loaded(now(&win));
+            }
             let _ = shell.end(Ended::Scenario(true));
             println!("{}", text::describe(shell.screen()));
             on = Some(shell.screen());
@@ -4119,6 +4124,12 @@ mod tests {
             parse(&["--window", "--scores", "s.toml"]).unwrap().scores,
             Some(PathBuf::from("s.toml"))
         );
+        // E24 M8 T7e: a server's game's seat, and its view checked.
+        assert!(none.online.is_none() && none.check.is_none());
+        let seat = "ws://here:1 --game 3 --player 0";
+        let online = parse(&["--window", "--online", seat, "--check", "9"]).unwrap();
+        assert_eq!(online.online.unwrap().address, "ws://here:1");
+        assert_eq!(online.check, Some(9));
         assert!(none.bink_video);
         assert!(!parse(&["--video-quality", "low"]).unwrap().bink_video);
         assert!(parse(&["--video-quality", "high"]).unwrap().bink_video);
@@ -4144,6 +4155,10 @@ mod tests {
             &["--scores", "s.toml"],
             &["--server", "a:1"],
             &["--window", "--server"],
+            &["--online", seat],
+            &["--check", "9"],
+            &["--window", "--online", "nothing --known"],
+            &["--window", "--check", "x"],
             &["--window", "--scores"],
             &["--video-quality", "medium"],
         ];

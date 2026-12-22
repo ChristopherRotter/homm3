@@ -963,6 +963,15 @@ Options: (a) one line under this player's own name with the round trip to the se
 under a word for the server; (c) the server passes the ping to the others and each answers.
 **Recommended (b)**: it says what was measured; the word is the client's. Built (a) meanwhile.
 
+#### MCL-Q140 — Where the lines of the wait at Begin show once the game began (E24 M8 T7e, a reading)
+
+MCL-Q117 (a) keeps the chat lines that come while the guests wait at Begin and shows them once the
+wait ends. A refused Begin ends it on the scenario screen, whose chat shows them. A game begun ends it
+on the map, and the original empties the chat as the scenario screen closes (0x587C0C), so its map
+starts with none. Options: (a) the wait's lines alone open the map's chat; (b) the whole setup's
+chat goes on there; (c) none, as the original's. **Recommended (a)**: nobody has seen these lines
+yet, everyone has seen the others. Built (a).
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
