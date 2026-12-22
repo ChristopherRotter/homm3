@@ -41,7 +41,7 @@ use super::build::{self, Builds};
 use super::defence::Fold;
 use super::equip::{self, Held};
 use super::errand::{self, Errand, Routine};
-use super::fight::Fighter;
+use super::fight::{Factors, Fighter};
 use super::hire::{self, Hiring};
 use super::meeting::{Meeting, Met};
 use super::memory::{Marks, Memory, Pass, Plans, Selection, Turn, ZEROED};
@@ -66,8 +66,8 @@ const HEROES_SENT_OUT_BELOW: usize = 8;
 /// garrison step or a garrison hero sent out, else, once both passes find no hero, `EndTurn`
 /// (CPU-TRN-002; survey §1.1). A turn of another day than the memory's starts anew ([`start`]),
 /// the kept plans of the heroes `player` no longer owns (on the map or in a town's garrison)
-/// dropped. The frame draws nothing (survey §1.1); the planning and the walk's replans draw from
-/// `rng` (T2i) and search with the variant's fog `fog` (the planner's, [`Planner::fog`]).
+/// dropped. The frame draws nothing (survey §1.1) but the first turn's start the heroes' fight
+/// factors ([`start`], CPU-SIM-014); the planning and the walk's replans draw from `rng` (T2i) and search with the variant's fog `fog` (the planner's, [`Planner::fog`]).
 // rule: CPU-TRN-002
 pub(super) fn step(
     state: &GameState,
@@ -82,7 +82,11 @@ pub(super) fn step(
         let held = towns_of(state, player).filter_map(|town| adventure.town_hero(town));
         on_map.chain(held).any(|h| h.id == hero)
     };
-    let (turn, plans) = memory.turn_of(state.day(), |last| start(state, rules, player, last), owns);
+    let (turn, plans) = memory.turn_of(
+        state.day(),
+        |last| start(state, rules, player, last, rng),
+        owns,
+    );
     if let Some(command) = captured(state, rules, player, turn) {
         return command;
     }
@@ -263,12 +267,16 @@ pub(super) fn errand(
 /// the rate's first row); no hero selected (the last pass ended with none), no points overlaid,
 /// no walk; the towns the last turn built in kept marked when it was the day before's
 /// (CPU-TWN-011: the mark's second day of a computer-only team below Hard, `super::build::marks`);
-/// the last turn's end's artifacts, for [`captured`].
+/// the last turn's end's artifacts, for [`captured`]. A record without the heroes' fight factors
+/// (the memory's first turn; the original draws them at the new game) draws them from `rng`
+/// ([`Factors::draw`], CPU-SIM-014).
+// rule: CPU-SIM-014
 pub(super) fn start(
     state: &GameState,
     rules: &GameRuleset,
     player: PlayerId,
     last: Option<Turn>,
+    rng: &mut Rng,
 ) -> Turn {
     let day = state.day();
     let kept = last
@@ -279,7 +287,10 @@ pub(super) fn start(
         markets: 1,
         ..Record::default()
     };
-    let (record, held) = last.map_or((first, Vec::new()), |last| (last.record, last.held));
+    let (mut record, held) = last.map_or((first, Vec::new()), |last| (last.record, last.held));
+    if record.factors == Factors::default() {
+        record.factors = Factors::draw(rules, rng);
+    }
     Turn {
         day,
         pass: Pass::Start,
@@ -330,10 +341,15 @@ fn fold(
         return Some(command);
     }
     if turn.pass == Pass::Start {
-        // The census of the errands dropped so far goes on with the new record (E31 T5e1).
+        // The census of the errands dropped so far goes on with the new record (E31 T5e1), as do
+        // the heroes' fight factors (CPU-SIM-014).
         let dropped = turn.record.dropped;
-        turn.record = start::recorded(state, rules, player, &fold.reaches, turn.flag);
-        turn.record.dropped = dropped;
+        let factors = core::mem::take(&mut turn.record.factors);
+        turn.record = Record {
+            factors,
+            dropped,
+            ..start::recorded(state, rules, player, &fold.reaches, turn.flag)
+        };
         turn.pass = Pass::First;
         return None;
     }
@@ -773,7 +789,7 @@ fn select(
             on_map: hero,
             details,
         };
-        plan::danger_map(state, rules, fighter)
+        plan::danger_map(state, rules, (fighter, &turn.record.factors))
     });
     turn.selected = Some(Selection::of(hero.id, danger));
     alone

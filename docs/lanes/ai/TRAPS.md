@@ -220,7 +220,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   so only `xdd.c` section 12's hooks see inside it; a hook reads its stack arguments before the
   call (the callee overwrites them). Seed the original's generator (`run`'s default) and force its
   destination noise to the engine's draws (`--noise`), else the sides part at the first close
-  choice. Placed heroes with experience level up at the game's start (GAM-SET-002), drawing
+  choice. Since E31 T7d each hero's fight factor (+0x47A, CPU-SIM-014) is drawn on both sides too
+  and not yet written into the original: a close guard's or danger's value differs until `sync`
+  writes the engine's. Placed heroes with experience level up at the game's start (GAM-SET-002), drawing
   skills on both sides: give them eight Expert skills, and let the harness write the engine's
   primary skills, spell points and chest words into the original. What an increment does not port
   must stay idle on the trace's map (T-A's drain). A towns' trace (T-C, E31 T3g, `--trace c`) also
@@ -284,7 +286,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `--hang-s 300` loses less than the default 1800 s; a hang left: `gdb -p` on the hung process
   shows where (`thread apply all bt`). Its census (`h3_game::computer::Census`) is never a
   choice's input: a new count goes beside `Memory::defaulted` (the memory's `Trace`) or
-  `trace::Dropped` (the turn's record, carried over the start's new record in `turn::fold`), and
+  `trace::Dropped` (the turn's record, carried over the start's new record in `turn::fold`, as the
+  heroes' fight factors are), and
   a `Record` literal in a test needs `..Record::default()`. Its fallbacks (the system's answer or
   turn's end) make a game with a problem differ from `play`'s from there on: read the first
   problem, not the counts after it. Its longest turns are faithful's by design (E31 T5f2: §5.5

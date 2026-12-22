@@ -29,7 +29,7 @@ use h3_towns::TownRuleset;
 
 use super::super::artifacts::Valued;
 use super::super::conditions::{self, MUST};
-use super::super::fight::{self, Fighter, Opponent};
+use super::super::fight::{self, Factors, Fighter, Opponent};
 use super::super::spells::SpellGains;
 use super::super::start::{HeroValues, Record};
 use super::*;
@@ -669,7 +669,7 @@ impl<'a> Case<'a> {
         fight::fight(
             self.state,
             self.rules,
-            Fighter { on_map, details },
+            (Fighter { on_map, details }, &Factors::default()),
             opponent,
             Some(pos),
         )
@@ -2117,7 +2117,7 @@ fn a_garrison_and_a_hero_are_an_exchange_or_a_fight() {
         fight::fight(
             &state,
             &rules,
-            Fighter { on_map, details },
+            (Fighter { on_map, details }, &Factors::default()),
             opponent,
             Some(blue.pos),
         )
@@ -2422,10 +2422,13 @@ fn a_town_and_a_hero_at_a_towns_entrance() {
         fight::fight(
             case.state,
             &rules,
-            Fighter {
-                on_map,
-                details: own,
-            },
+            (
+                Fighter {
+                    on_map,
+                    details: own,
+                },
+                &Factors::default(),
+            ),
             opponent,
             Some(gate1),
         )

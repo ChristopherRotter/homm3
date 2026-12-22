@@ -77,7 +77,7 @@ fn fight_against(asked: Asked<'_, '_>, army: &[ArmyStack], pos: Pos) -> i32 {
     fight::fight(
         state(asked),
         asked.hero.rules,
-        asked.fighter(),
+        asked.fighting(),
         opponent,
         Some(pos),
     )
@@ -560,7 +560,7 @@ pub(super) fn hero(asked: Asked<'_, '_>, other: &HeroOnMap, (pos, cost): (Pos, i
             army: &other.on_map.army,
             town: None,
         };
-        let mut v = fight::fight(state, rules, asked.fighter(), opponent, Some(pos));
+        let mut v = fight::fight(state, rules, asked.fighting(), opponent, Some(pos));
         let cost = i32::from(low16(cost));
         if cost <= movement(asked) {
             let threat = asked

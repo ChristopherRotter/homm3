@@ -28,7 +28,7 @@ use h3_towns::{BuildingId, Town, TownRuleset};
 
 use super::artifacts;
 use super::build;
-use super::fight::{self, Fighter};
+use super::fight::{self, Factors, Fighter};
 use super::grail::{self, Grail};
 use super::order::library_sort;
 use super::plan::{Gates, Threat};
@@ -95,6 +95,9 @@ pub(super) struct Record {
     /// Each of the player's towns that an enemy hero would take, with how many (+0x3; every other
     /// town's is 0), in ascending id order.
     pub(super) towns: Vec<(TownId, u8)>,
+    /// The heroes' draws of their fight factors (+0x47A, CPU-SIM-014): the first turn's start
+    /// draws them (`super::turn::start`), every later record keeps them.
+    pub(super) factors: Factors,
     /// The errands dropped since the census was last taken (E31 T5e1): no part of its value.
     pub(super) dropped: Dropped,
 }

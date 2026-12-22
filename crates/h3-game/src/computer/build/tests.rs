@@ -18,6 +18,7 @@ use alloc::vec::Vec;
 
 use h3_adventure::{MarketParamsDef, Pos};
 use h3_content::{ContentPack, FactionDef, HeroClassDef, HeroTypeDef};
+use h3_kernel::{Rng, StreamId};
 use h3_towns::{BuildingDef, BuildingRoles, Dwelling, Horde, TownCommand, TownPack};
 
 use super::*;
@@ -1124,7 +1125,7 @@ pub(in crate::computer) fn middle_on(
     };
     let mut memory = Memory::new();
     let _ = memory.turn_of(state.day(), |_| turn, |_| true);
-    let mut rng = h3_kernel::Rng::for_stream(9, h3_kernel::StreamId::AGENT);
+    let mut rng = Rng::for_stream(9, StreamId::AGENT);
     let mut commands = Vec::new();
     loop {
         let command = crate::computer::choose(state, rules, RED, &mut memory, &mut rng);
@@ -1163,7 +1164,7 @@ fn the_middle_builds_and_a_computer_only_team_keeps_the_mark_a_second_day_below_
     assert_eq!(memory.today(day).unwrap().marks.next, [T0]);
     // The next day's turn keeps T0 marked; it builds nothing there (the hero walks or not).
     end_day_for_blue(&mut state, &rules);
-    let mut rng = h3_kernel::Rng::for_stream(9, h3_kernel::StreamId::AGENT);
+    let mut rng = Rng::for_stream(9, StreamId::AGENT);
     let _ = crate::computer::choose(&state, &rules, RED, &mut memory, &mut rng);
     assert_eq!(memory.today(day + 1).unwrap().marks.kept, [T0]);
     // Hard, or a human on red's team: no mark kept.
@@ -1214,10 +1215,11 @@ fn a_mark_is_kept_only_on_the_day_after_and_read_by_the_trades() {
     // Two days later: none kept.
     end_day(&mut state, &rules);
     end_day(&mut state, &rules);
-    let skipped = crate::computer::turn::start(&state, &rules, RED, Some(last.clone()));
+    let mut rng = Rng::for_stream(1, StreamId::AGENT);
+    let skipped = crate::computer::turn::start(&state, &rules, RED, Some(last.clone()), &mut rng);
     assert_eq!(skipped.marks.kept, []);
     last.day = state.day() - 1;
-    let kept = crate::computer::turn::start(&state, &rules, RED, Some(last));
+    let kept = crate::computer::turn::start(&state, &rules, RED, Some(last), &mut rng);
     assert_eq!(kept.marks.kept, [T0]);
     assert!(marked(&state, &[T0], T0) && !marked(&state, &[], T0));
 }

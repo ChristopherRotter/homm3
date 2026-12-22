@@ -33,7 +33,7 @@ use h3_towns::{BuildingRoles, Town, TownRecord};
 use super::armies::{self, Offer, Plan};
 use super::artifacts::{self, Valued};
 use super::conditions::{self, MUST};
-use super::fight::{self, Fighter, Opponent};
+use super::fight::{self, Factors, Fighter, Opponent};
 use super::skills;
 use super::spells;
 use super::start::Record;
@@ -135,6 +135,11 @@ impl<'a> Asked<'_, 'a> {
         self.hero.hero
     }
 
+    /// The hero as the fight estimate asks it, with the heroes' fight factors (CPU-SIM-014).
+    pub(super) fn fighting(&self) -> (Fighter<'a>, &Factors) {
+        (self.fighter(), &self.record.factors)
+    }
+
     /// The hero's owner, the player whose turn it is.
     pub(super) fn player(&self) -> PlayerId {
         self.hero.hero.on_map.owner
@@ -224,7 +229,7 @@ pub(super) fn dwelling_value(asked: Asked<'_, '_>, index: usize, (cost, tile): (
             army: &guards,
             town: None,
         };
-        value = fight::fight(state, rules, asked.fighter(), opponent, Some(tile));
+        value = fight::fight(state, rules, asked.fighting(), opponent, Some(tile));
         if value <= LOST {
             return value;
         }
@@ -354,7 +359,6 @@ fn standing(
 pub(super) fn capture_value(asked: Asked<'_, '_>, town: TownId, (cost, tile): (i32, Pos)) -> i32 {
     let (state, rules) = (asked.state(), asked.hero.rules);
     let adventure = state.adventure();
-    let hero = asked.fighter();
     let garrison = adventure.town_hero(town).and_then(|on_map| {
         state
             .hero(on_map.id)
@@ -365,7 +369,7 @@ pub(super) fn capture_value(asked: Asked<'_, '_>, town: TownId, (cost, tile): (i
         army: adventure.upper_bar(town),
         town: Some(town),
     };
-    let fought = fight::fight(state, rules, hero, opponent, Some(tile));
+    let fought = fight::fight(state, rules, asked.fighting(), opponent, Some(tile));
     let owns = towns_of(state, asked.player()).next().is_some();
     let fought = match (fought <= LOST, owns) {
         (true, true) => return fought,

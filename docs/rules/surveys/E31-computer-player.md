@@ -652,7 +652,12 @@ the other is wiped, the winner loses (loser/winner + 0.05) × loser. Equal value
 (the attacker) loses.
 
 **`ai_army_fight_sim`** 0x427330 (the estimate; no state changes): own factor the hero's +0x47A
-(an f32, H3API's aiAggressiveness), halved for the victory condition's hero; the enemy's 1.25, or
+(an f32, H3API's aiAggressiveness; its one reader), halved for the victory condition's hero;
+`hero_reset` 0x4D8720 draws it for each of the 156 records of a new game (0x4D890A to 0x4D8967):
+`random_between(75, 100)` × the class's Aggression (`HCTRAITS.TXT`, 0.80 to 1.20, the class record's
++0x8) / `random_between(100, 125)`, each step stored as an f32, 0.6 to 1.0 of the class's.
+`hero_write` 0x4D80C0 never reads it, so a loaded game has new ones (inferred: `game_load` resets
+the records first). Built at T7d (CPU-SIM-014, the policy's memory). The enemy's factor 1.25, or
 with any human owner involved `ai_human_enemy_factor` 0x6604D0 (0.5, 0.5, 1.0, 1.25, 1.25 by
 difficulty: the computer underestimates humans below Expert). A loss returns −1 000 000 000. A win:
 the experience (enemy army's health total × Learning) converted by `ai_experience_value`
@@ -1914,7 +1919,7 @@ game's records' fields named in §1 to §3, with their readers outside the range
 | The patrol (+0x44 to +0x46) | the map's loader | the planning | the map's |
 | The sleep (+0x11C) | the hero's turn (the done mark) | the hero order; the game's (the human's sleep command, the town screen, the next-hero button) | cleared at the start and by `next_player_turn` 0x4C74B4 |
 | The threat (+0x11D) of every enemy hero | cleared and set by each computer's folds (`ai_enemy_reach_fold` 0x4280E0, `ai_reach_fold_towns` 0x4282B0) at its start and middle | `ai_object_value`'s hero case | until the next computer's fold; each computer clears it before it reads |
-| The hero's values (+0x109, +0x47A to +0x48E, f32) | `ai_hero_effectiveness` 0x527760 at the start and after each visit; `hero_reset` sets the defaults | the values, the simulated combat (`ai_army_fight_sim`), the Seer's value; the game only copies them (four whole-hero copies, the battle's among them) | **into other players' turns**: a quick battle between two computers uses the defender's values of its last turn |
+| The hero's values (+0x109, +0x47A to +0x48E, f32) | `ai_hero_effectiveness` 0x527760 at the start and after each visit; `hero_reset` sets the defaults and alone writes +0x47A, the fight factor (once a game, §2.2) | the values, the simulated combat (`ai_army_fight_sim`), the Seer's value; the game only copies them (four whole-hero copies, the battle's among them) | **into other players' turns**: a quick battle between two computers uses the defender's values of its last turn |
 | The town's +0x3 (the enemy heroes that reach it) | the threat fold (`ai_town_threat_vtable` 0x63B670) | the defence and the values | until the next fold |
 | The boat marks (map item +0xD bit 0x08) | the walk | the pathfinder | during the walk only (§1.3) |
 | Start-up constants: ten `std::bitset<10>` masks (0x692590 to 0x6925A8, 0x692E10, 0x692E14, 0x693800, 0x693804) and the guard byte's low bit (`start_up_guard_byte` 0x6ABAA0, §4.2) | the C runtime's initialisers | nothing (the masks); 151 functions' static guards (the byte) | constants |
