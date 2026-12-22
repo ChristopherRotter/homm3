@@ -2513,7 +2513,7 @@ the search says so: it steps on and stays over the tile it cannot leave with no 
 neighbour, `ADV-QUIRK-91`); (b) an event for the computer on the tile: read again, `ai_hero_step`
 passes `hero_move_step` 1 as its fifth argument (0x42FDF6), which skips the last-step flag at 0x4811B8,
 so an event exposes a human's flyer alone (§56, `docs/exe/map.toml` and `ADV-QUIRK-72`'s row
-corrected; not copied); (c) a pocket no tile around opens. Counted in the sweep below.
+corrected; not copied); (c) a jump out of a pocket no tile around opens. Counted in the sweep below.
 
 **§57** (`ADV-QUIRK-91`, behaviour as built): `no_hero_is_ever_left_in_mid_flight` (every point count, both
 settings of `ADV-QUIRK-72`, both kinds of seat; no command ends over water or an obstacle).
@@ -2527,9 +2527,21 @@ pocket, the event, the unpaid next stretch. The map `e12-moves-36.h3m` (`moves_m
 T40's patrolling hero) and the golden `moves-flight-s1`.
 
 **On the stack.** T38's second check of a refused move (`plan_into_the_fog`) serves a computer's
-`FlyTo` too, since it runs `Walk`: its stop may be a hidden tile, a human's never. T38 also has the
-walk go on from an event's tile where one ends a flight's stretch on the way: `Walk::stretch` asks for
-the guard of the tile the engine's move ends on.
+`FlyTo` too, since it runs `Walk`: its stop may be a hidden tile, a human's never, but **only where
+the explored rule refuses the whole path**. Where the path leads on to an explored tile the whole is a
+flight over what the player knows (`ADV-QUIRK-15`), the hidden stop only flown over, and the stop
+comes at the next tile the hero may stand on.
+
+**After the second review** (2026-12-22, on the open pull request). The policy had not known that
+last sentence: beside a monster on a hidden tile its `FlyTo` flew past its stop, and its next command
+was refused (reproduced by the review twice; 56 flights into the fog in 160 games, a monster beside
+few). The engine's read of a move asked, `move_points`, gives a `MovePoints` now: each step's points,
+whether its walk may be stopped there (`stops_after`), and whether an event ends it (`cut_short`).
+`Walk::passing` takes a path only if its walk stops on the very tile; for a hidden one a step to a
+hidden tile around makes it so. A walk that may not enter the fog (the fair variant, a human's seat)
+names no hidden tile. In a pocket beside a treasure one move visits it from the tile, no guard met,
+in place of the fight. Where an event ends a stretch on its way, its end is the event's tile: no
+visit and no guard of the stretch's end is booked (T38's edge).
 
 **Replays.** 187 goldens verify: the 186 older ones by their `format` line alone (41 to 42; no
 checkpoint, no final hash), and `moves-flight-s1`. The count pins 183 to 184 (`h3-protocol`'s
