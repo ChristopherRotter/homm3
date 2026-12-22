@@ -154,6 +154,14 @@ fn a_guarded_pile_and_artifact() {
         asked.told(&texts()).text,
         "a pack of Pikemen keep it. Attack the Pikemen?"
     );
+    // One alone by the size word and the plural too (MCL-Q200, the user).
+    assert_eq!(
+        ask(&artifact(vec![pikemen(1)]))
+            .unwrap()
+            .told(&texts())
+            .text,
+        "a few Pikemen keep it. Attack the Pikemen?"
+    );
     assert_eq!(ask(&artifact(vec![pikemen(10), pikemen(5)])), None);
     assert!(asked.yes(&tables().map.finds, &texts()).is_none());
 }

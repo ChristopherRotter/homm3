@@ -519,7 +519,7 @@ checks that every change is told.
   visitor's owner sees that hero whole with its army (`MeetingPartSeen`) and, since E24 M6
   T4b3a (protocol v133), its facts as its owner has them (`GameFacts`), as the exchange screen's
   other hero; the close ends the view of its details and facts. **In a network game's meeting of
-  two humans' heroes, a trade** (GAM-TEM-005; E24 M6 T9, protocol v159), the visited hero's owner
+  two humans' heroes, a trade** (GAM-TEM-005; E24 M6 T9, protocol v160), the visited hero's owner
   sees the visitor so too, each change of either hero as it is made, and which of the two acts,
   until the trade closes; no third player learns of it. Not shared, each player's own: its treasury, the border gates' keys, its
   turn, its decisions, its days without a town, the Corpse's, the Lean To's, the Spring's and the

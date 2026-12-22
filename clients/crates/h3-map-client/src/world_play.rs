@@ -35,9 +35,10 @@ use h3_sdl::{Event, Key};
 use h3_ui::edit::{ESCAPE, RETURN};
 use h3_ui::message::{self, Key as BoxKey, MessageBox, Outcome};
 
-use crate::army_play::decode;
-use crate::dialogs::{Closed, Dialog, Input};
+use crate::decoded::{self, decode};
+use crate::dialogs::{Attended, Closed, Dialog, Input};
 use crate::files;
+use crate::window::Session;
 
 /// The map as the painter draws it, copied for the window.
 #[derive(Debug, Clone)]
@@ -68,8 +69,15 @@ pub(crate) struct Cast {
     pub view: WorldView,
 }
 
-/// The window hosted over the map.
-pub(crate) struct Hosted<'a> {
+/// The window hosted over play's map: the session that goes on under it (E24 M6 T8, design-m6
+/// §6.50) and the window ([`World`]), which answers nothing of the session's.
+pub(crate) struct Hosted<'s, 'a> {
+    s: &'s mut dyn Session,
+    world: World<'a>,
+}
+
+/// The window over the map.
+pub(crate) struct World<'a> {
     fixed: Fixed<'a>,
     kept: Kept,
     told: Told,
@@ -87,7 +95,25 @@ pub(crate) struct Hosted<'a> {
     heard: Vec<String>,
 }
 
-impl<'a> Hosted<'a> {
+impl<'s, 'a> Hosted<'s, 'a> {
+    /// The window of `cast` opened over the session `s` ([`World::open`]).
+    ///
+    /// # Errors
+    /// As [`World::open`]'s.
+    pub(crate) fn open(
+        s: &'s mut dyn Session,
+        fixed: Fixed<'a>,
+        kept: Kept,
+        cast: Option<&Cast>,
+        at: (ViewAt, &Screen),
+        now: u64,
+    ) -> Result<Self, String> {
+        let world = World::open(fixed, kept, cast, at, now)?;
+        Ok(Self { s, world })
+    }
+}
+
+impl<'a> World<'a> {
     /// The window opened for `cast` (none: the plain view) on the map `kept` over the adventure
     /// screen `under`, whose view's corner is `view`, at the host's `now` (ms).
     ///
@@ -303,48 +329,77 @@ const fn scan(k: Key) -> Option<u8> {
     })
 }
 
-impl Dialog for Hosted<'_> {
+impl World<'_> {
+    /// Closed by an error or by what the session told, `why` (a line), its notice with it.
+    fn shut(&mut self, why: &str) {
+        self.lines
+            .push(format!("the view of the world closed: {why}"));
+        self.closed = Some(Closed::Return);
+    }
+
+    /// `input` at the host's `now` (an error told, the window closed); nothing once closed.
     fn input(&mut self, input: &Input, now: u64) {
         if self.closed.is_some() {
             return;
         }
         if let Err(why) = self.take(input, now) {
-            self.lines
-                .push(format!("the view of the world closed: {why}"));
-            self.closed = Some(Closed::Return);
+            self.shut(&why);
         }
         self.heard.extend(self.open.sounds());
     }
 
-    fn changed(&self) -> bool {
-        self.changed
-    }
-
-    fn report(&mut self) -> Vec<String> {
-        self.lines.drain(..).collect()
-    }
-
+    /// Its screen and its items drawn over `screen`.
+    ///
+    /// # Errors
+    /// A draw's asset does not decode.
     fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
         self.changed = false;
         screen.clone_from(self.canvas.screen());
-        for draw in self.items() {
-            h3_ui::paint::draw(screen, &draw, &self.kept.batch, self.fixed.bugs)?;
-        }
-        Ok(())
+        let draws = self.items();
+        let from = (&mut self.kept.batch, self.fixed.archives);
+        decoded::paint(screen, &draws, from, self.fixed.bugs)
+    }
+}
+
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.world.shut(why);
+    }
+}
+
+impl Dialog for Hosted<'_, '_> {
+    fn input(&mut self, input: &Input, now: u64) {
+        self.world.input(input, now);
+    }
+
+    fn changed(&self) -> bool {
+        self.world.changed
+    }
+
+    fn report(&mut self) -> Vec<String> {
+        self.world.lines.drain(..).collect()
+    }
+
+    fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
+        self.world.draw(screen)
     }
 
     fn boxed(&self) -> bool {
-        self.boxed.is_some()
+        self.world.boxed.is_some()
     }
 
     fn sounds(&mut self) -> Vec<String> {
-        self.heard.drain(..).collect()
+        self.world.heard.drain(..).collect()
     }
 
     fn closed(&self) -> Option<Closed> {
-        self.closed.clone()
+        self.world.closed.clone()
     }
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

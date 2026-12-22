@@ -858,6 +858,7 @@ fn a_record_s_visit_from_beside_takes_its_move() {
         boats: Vec::new(),
         stops: None,
         sighted: Sighted::default(),
+        flying: false,
     };
     start.moves = Some(vec![onto(ENTRANCE, Some(1234))]);
     let run = |start: &Start, until: u32| {

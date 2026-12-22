@@ -70,6 +70,26 @@ starts.
     by mouse and key, the other five buttons dimmed as the original's; Auto Combat switched off then holds from
     one's next stack on (over the wire: `GameAuto`, §8.39). The client lane's crate, `cross-lane`.
 
+The user's answers of 2026-12-22, 20:46, to the open questions (`QUESTIONS-ANSWERED.md`; the engine's and the
+server's parts told in their inboxes; the sizes are estimates):
+
+12. **A turn's time starts when the player's screen begins the turn** (**MCL-Q168 (b)**): the server waits for the
+    seat's word, 15 s at most. With it "Your time has expired" keeps its OK or 15 s and costs no time any more
+    (**MCL-Q167 (a)**). *Medium, needs the server.*
+13. **No wait for a hero with many spells** (**MCL-Q171 (b)**): one message asks a battle turn's targets whole.
+    *Small, needs the server.*
+14. **A defender who leaves counts as retreated** (**MCL-Q152**; GENRLTXT 417, §8.49); an attacker who leaves stays
+    as built, the computer fights on for him (an exploit of the original). *Small, needs the server.*
+15. **A computer-only colour is never a human's** (**MCL-Q100**), in a server's game made without the scenario
+    screen too (`whole::MapOffer::build`): built as the computer's there, and a colour only a human may play
+    refused as the computer's. *Small, in the server.* The runners that name Judgement Day's Purple with it.
+16. **Heroes face the way they last moved** (**MCL-Q58 (a)**), after a move the viewer did not see too: the view's
+    `MapHero::facing`. *Medium, needs the engine and the wire.*
+17. **A choice open when a seat comes back** shows its box at the view's start, the player chooses
+    (**MCL-Q172 (b)**; lifts `MCL-STUB-58`). *Medium, the client's alone.*
+18. **The setup chat's ping** answers under a word for the server, not under one's own name (**MCL-Q131 (b)**).
+    *Small, the client's alone.*
+
 - Item 10 of the list, an ally's meeting shown on both machines, is **sub1's** (`map-client/e24-m6-t9-network`,
   with the message on sent resources). Item 38 (seated anew, the kept town and hero) **stays ours**: a slip of the
   original (the user, the same message).
@@ -91,6 +111,11 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T8, the user's answer to MCL-Q200; **for the adventure screen's
+  monster popup with Visions**, `GameQuery::Monster`, protocol v144): once Visions tells the number, one
+  creature is named in the singular; without it the size word and the plural, for one too. The names:
+  `h3_map_view::creature` (`singular`, `plural`); the hint's and the questions' size words stay as they
+  are (pinned: `hover/tests.rs`, `asks/tests.rs`).
 - 2026-12-22 (E22's session, from `master`'s red client check at 89ef0a8b8; **a rare stall of a test, for you**):
   `two_seats_set_a_game_up_by_flags_and_play_it_a_drop_re_joined` ends with "nothing from the server in 60s" in 6 of
   136 runs, twelve at once on four cores (2.5 s alone). Read from the report of one: `headless.rs`' `hosts` sends
@@ -120,13 +145,9 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
   **Checked in the history: an older gap**, the engine's reach ending there since 61068f1d3
   (2026-10-15), play's paths that reach's since E24 M5 T4a (2026-11-26), neither changed by M8;
   E24-design §5.52 speaks of the attack cursor there alone (by the monster's class), not of a path.
-- 2026-12-22 (this lane, E24 M8 T9 fm2, **#1770**; **for `map-client-sub1`, with M6's closure**): the
-  review's R4-4 (what is open as the viewer's own time runs out) is not fixed on M8's side: your
-  `f8b1e8bba` (`map-client/e24-m6-t8-host`) fixes it whole (`dialogs::Attended`), the town screen, the
-  hero screen and the host's dialogs too; it closes M8's finding when it merges. A trial merge of
-  that branch with B conflicts in five files: `play.rs` (keep both mod lines), `play/tests/town.rs`
-  (`with_drawn` as the base, `with_game` on it), `town_play.rs`'s `tick` (yours, with its tavern pass
-  and fm2's `list_moved` check kept), `h3-map-view`'s `timeline/tests.rs` and `docs/stubs.toml`.
+- 2026-12-22 (`map-client-sub1`, E24 M6 T8, `map-client/e24-m6-closure`; **for this lane, M8 T9**): the
+  review's **R4-4 is closed** by M6's closure (what is open as the viewer's own time runs out:
+  `dialogs::Attended`, design-m6 §6.50, §6.56; played, `turn-ends.window.txt`): your HANDOFF can drop it.
 - 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
   consent, E12 decision 92; **yours to draw, when you want it**; for `map-client-sub2`, whose
   creature dialog it is): Gelu's and Dracon's Upgrade button away from a town. The engine's command is
@@ -442,7 +463,7 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
   `cross-lane` in the adventure crates when its milestone needs it, after its question's answer
   (as M5 T11b built MCL-Q53 and M6 T3a Q61, Q65, Q66), each pull request for the adventure lane's
   review. The notes, verbatim, are in `docs/lanes/adventure/QUEUE-ARCHIVE.md`, "Inbox notes placed
-  by E12 T2"; the ids: open MCL-Q36 ("can move"), -Q37, -Q40 to -Q44, -Q46, -Q48, -Q58, -Q59,
+  by E12 T2"; the ids (most answered since, 2026-12-22: `QUESTIONS-ANSWERED.md`): then open MCL-Q36 ("can move"), -Q37, -Q40 to -Q44, -Q46, -Q48, -Q58, -Q59,
   -Q63, -Q69, -Q84, -Q85 and MCL-Q62 beyond E12's objects; answered (a) but unbuilt MCL-Q54
   (Pandora's record) and -Q55 (a mine's production); the server's fold `SRV-STUB-4` to `-11`. E12
   builds its own objects' facts: the Sanctuary's refusal and the Sign's text (increment 1), the

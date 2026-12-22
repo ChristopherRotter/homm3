@@ -559,6 +559,8 @@ pub struct Sound {
     /// The step sound playing (`step_sound_playing` 0x6968E0) and queued (0x6968E4).
     step: Option<String>,
     next: Option<String>,
+    /// Whether the walking hero flies ([`Sound::fly`]).
+    flying: bool,
     cues: Vec<(u32, Cue)>,
 }
 
@@ -581,6 +583,7 @@ impl Sound {
             bugs,
             step: None,
             next: None,
+            flying: false,
             cues: Vec::new(),
         }
     }
@@ -729,6 +732,12 @@ impl Sound {
         self.cues.push((t, Cue::Again(name)));
     }
 
+    /// Whether the hero of the walk to come flies (E24 M6 T8, R4-5, design-m6 §6.51: the
+    /// manager's +0x388 in place of the terrain's, 0x407CCB and 0x481351), until told again.
+    pub const fn fly(&mut self, flying: bool) {
+        self.flying = flying;
+    }
+
     /// The path's walk starts (0x407D03): the start tile's step sound.
     pub fn walk_start(&mut self, t: u32, hero: Pos) {
         let sound = self.step_sound(hero);
@@ -772,8 +781,12 @@ impl Sound {
         self.stop_step(t);
     }
 
-    /// A hero's step sound on `hero`'s tile (M2: no hero flies; M4 the engine's).
+    /// A hero's step sound on `hero`'s tile: a flying one's its own ([`Sound::fly`]), else the
+    /// terrain's.
     fn step_sound(&self, hero: Pos) -> Option<String> {
+        if self.flying {
+            return Some(self.rules.flying.clone());
+        }
         self.tiles
             .terrain(at(hero))
             .and_then(|terrain| self.rules.steps.get(&terrain).cloned())

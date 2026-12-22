@@ -71,3 +71,11 @@ key Escape
 wait 1.5
 shot after
 quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect Trade { give: 0, take: 6, lots: 20 } } taken
+expect Transfer { resource: 3, amount: 3, to: 2 } } taken
+expect Leave } taken
+expect the market dialog hosted
+expect Leave } taken
+expect the market dialog hosted

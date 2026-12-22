@@ -88,3 +88,15 @@ move 700 300
 wait 1
 shot after
 quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect the tavern dialog opened: rumour
+expect the Thieves' Guild opened at level 0
+expect the Thieves' Guild closed by Exit
+expect the Thieves' Guild opened at level 0
+expect the Thieves' Guild closed by Exit
+expect Close } taken
+expect the tavern dialog hosted
+expect the tavern dialog's offer 0 held
+expect Hire { slot: 0 } } taken
+expect the tavern dialog hosted

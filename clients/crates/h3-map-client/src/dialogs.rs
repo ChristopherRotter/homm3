@@ -32,18 +32,25 @@
 //!   (`h3_map_view::sound::Cue::Effect`). The hardware cursor follows the drawn one (E27 M5 T3a,
 //!   the user's consent): the default cursor's arrow under a box ([`Dialog::boxed`]: the system
 //!   options' questions and no-sound box), hidden under a help popup.
-//! - *Provisional* (the agent's, M5's review list): a timed turn's clock runs on under the dialog
-//!   and its expiry is seen once the dialog closed (the original's not read; the map's own box
-//!   waits for the close since E27 M5 T7, decision 116); the map's key
+//! - **The session under it** (E24 M6 T8, design-m6 §6.50): each pass, after the dialog's own, the
+//!   session is read on ([`attend`]: a server's frames and the seat's keep-alive, the turn's
+//!   clock), and what it tells closes the dialog with its cancel, as every dialog of the original
+//!   closes itself (`dialog_proc_base` 0x41B1C0: once the turn's time expired, or on a message
+//!   kept from the network; `docs/epics/E16-timer-survey.md` §4, design-m8 §8.25). What [`host`]
+//!   takes is an [`Attended`], so no dialog can be hosted without saying what it reads and how
+//!   it shuts. The expiry's box is the map's, once the dialog closed.
+//! - *Provisional* (the agent's, M5's review list): the map's key
 //!   repeats stay on (the dialogs' own keys see repeats); the composite drawn whole at each change
 //!   (no partial upload).
+
+use std::collections::BTreeSet;
 
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sound::Cue;
 use h3_map_view::timeline::{ARTIFACT_CURSOR, CURSOR_TYPE, Cursor, DEFAULT_CURSOR};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
-use h3_sdl::{Event, KeyScan, Window};
+use h3_sdl::{Event, Key, KeyScan, Window};
 use h3_ui::clock::Clock;
 
 use crate::paint::Painter;
@@ -119,8 +126,8 @@ impl Default for Settings {
 pub struct Graphics {
     /// `animated_map_under_dialogs`: under the host's dialogs (the system options, Save's screen,
     /// the boxes over them) the map's objects step and its idle redraws run; off, the map stands
-    /// still as the original's (`adventure_tick` alone). The edge scroll and the turn's expiry
-    /// wait for the dialog's close either way.
+    /// still as the original's (`adventure_tick` alone). The edge scroll and the turn's expiry's
+    /// box wait for the dialog's close either way (the turn's end closes it: [`attend`]).
     pub animated_map_under_dialogs: bool,
 }
 
@@ -187,6 +194,57 @@ pub enum Input {
     Event(Event, Option<KeyScan>),
     Typed(char),
 }
+
+/// The mouse's point and the modifier keys as a hosted window's inputs left them (E24 M6 T8,
+/// design-m6 §6.52: R1-6, R3-7): followed by each input before anything else reads it
+/// ([`Hands::follow`]), whichever of its windows takes it, and handed to a hero screen it opens over
+/// itself, as the original reads both with each press.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct Hands {
+    pub mouse: [i32; 2],
+    shift: [bool; 2],
+    ctrl: [bool; 2],
+}
+
+impl Hands {
+    /// The mouse and the modifiers after `input`.
+    pub(crate) const fn follow(&mut self, input: &Input) {
+        let (key, down) = match *input {
+            Input::Event(Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. }, _) => {
+                self.mouse = [x, y];
+                return;
+            }
+            Input::Event(Event::Key(key), _) => (key, true),
+            Input::Event(Event::KeyUp(key), _) => (key, false),
+            Input::Event(..) | Input::Typed(_) => return,
+        };
+        match key {
+            Key::LeftShift => self.shift[0] = down,
+            Key::RightShift => self.shift[1] = down,
+            Key::LeftCtrl => self.ctrl[0] = down,
+            Key::RightCtrl => self.ctrl[1] = down,
+            _ => {}
+        }
+    }
+
+    /// Whether either Shift key is down.
+    pub(crate) const fn shift(self) -> bool {
+        self.shift[0] || self.shift[1]
+    }
+
+    /// Whether either Control key is down.
+    pub(crate) const fn ctrl(self) -> bool {
+        self.ctrl[0] || self.ctrl[1]
+    }
+}
+
+/// The modifier keys [`Hands`] follows.
+const MODIFIERS: [Key; 4] = [
+    Key::LeftShift,
+    Key::RightShift,
+    Key::LeftCtrl,
+    Key::RightCtrl,
+];
 
 /// How a hosted dialog closed (E27 design §4.3, the system options' ids): back to the map
 /// (Return, 30722), Save's scenario screen next (Save, 106), or play ended to Load Game's menu
@@ -305,6 +363,38 @@ pub trait Dialog {
 
     /// How it closed; none while it shows.
     fn closed(&self) -> Option<Closed>;
+}
+
+/// A dialog as [`host`] takes it (E24 M6 T8, design-m6 §6.50): over play's session, which goes on
+/// under it. A window over the map implements both parts beside its [`Dialog`]; the host's own
+/// dialogs are wrapped (`crate::play`'s `Watched`).
+pub(crate) trait Attended: Dialog {
+    /// The session read at the host's `now` (`crate::window::Session::passed`): why the dialog
+    /// closes now, none while it stays.
+    ///
+    /// # Errors
+    /// The session's (the connection dropped, a frame that does not fold).
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String>;
+
+    /// Closed with its cancel at the host's `now` by what the session told, `why` (a line of its
+    /// report): whatever is over it gone too, nothing sent (the turn is over: no command of the
+    /// viewer's is taken), what play keeps of it kept (the hero screen's combinations, the
+    /// book's memory).
+    fn shut(&mut self, why: &str, now: u64);
+}
+
+/// The session's part of a pass at the host's `now` (E24 M6 T8): read under `dialog`, which it
+/// shuts where the session tells why, its error too (play then ends on it at the main loop's next
+/// read). Nothing once the dialog closed: its own close first when both come in a pass.
+pub(crate) fn attend(dialog: &mut dyn Attended, now: u64) {
+    if dialog.closed().is_some() {
+        return;
+    }
+    match dialog.passed(now) {
+        Ok(None) => {}
+        Ok(Some(why)) => dialog.shut(why, now),
+        Err(why) => dialog.shut(&why, now),
+    }
 }
 
 /// The host's dialogs lent to play (E27 M5 T1b, decision 79: the shell's): each opened over the
@@ -434,6 +524,23 @@ pub(crate) fn give_mouse(dialog: &mut dyn Dialog, mouse: Option<[i32; 2]>, now: 
     }
 }
 
+/// The modifier keys among those `held` in the window as `dialog` opens, given to it as pressed at
+/// the host's `now` (ms) after the mouse ([`give_mouse`]; E24 M6 T8, design-m6 §6.52): their downs
+/// went to the map, and the original reads them with each press.
+pub(crate) fn give_modifiers(dialog: &mut dyn Dialog, held: &BTreeSet<Key>, now: u64) {
+    for key in MODIFIERS.into_iter().filter(|key| held.contains(key)) {
+        dialog.input(&Input::Event(Event::Key(key), None), now);
+    }
+}
+
+/// What a frame of `dialog` that could not be drawn makes of it at the host's `now` (ms; E24 M6
+/// T8, design-m6 §6.52): closed with its cancel, `why` a line of its report, how it closed. Play
+/// goes on: a window's missing picture ended the whole of it (R2-1).
+pub(crate) fn undrawn(dialog: &mut dyn Attended, why: &str, now: u64) -> Closed {
+    dialog.shut(&format!("not drawn: {why}"), now);
+    dialog.closed().unwrap_or(Closed::Return)
+}
+
 /// The arrow at `at` over a hosted dialog (E27 M5 T2b1, CLT-Q182 (b)): the adventure cursor's
 /// (`system_options_open`'s `mouse_set_cursor(0, 1)` 0x41AC38: frame 0 of the type 1,
 /// `cradvntr.def`; design §4.1's reading `(0, 0)` corrected, the recordings' arrow), the default
@@ -552,8 +659,8 @@ pub(crate) struct Map<'m, 'p> {
     pub bugs: Bugs,
 }
 
-/// `dialog` hosted over the running map in `win` (E27 M5 T1b) until it closes, the window is
-/// closed, or the window's clock reaches `stop_ns` (an unattended run's end): each pass the map
+/// `dialog` hosted over the running map in `win` (E27 M5 T1b) until it closes, by itself or by
+/// what the session under it tells ([`attend`]), the window is closed, or the window's clock reaches `stop_ns` (an unattended run's end): each pass the map
 /// run to its clock (`sound` given the replay, the map's millisecond, the cues to play first and
 /// the focus's changes of the wait before: the cues up to it played, the streams kept going, the
 /// focus followed), the composite presented whole when the map's change, the dialog or the drawn
@@ -562,11 +669,13 @@ pub(crate) struct Map<'m, 'p> {
 /// untold: the caller follows [`Window::focused`] after the run (MCL-Q91 (b), *provisional*: the
 /// original's `WM_ACTIVATEAPP` fades the music under its dialogs too).
 ///
+/// A frame that cannot be drawn closes the dialog ([`undrawn`]).
+///
 /// # Errors
-/// The map cannot be played on, a drawing fails, or `sound` fails.
+/// The map cannot be played on, a frame is not presented, or `sound` fails.
 pub(crate) fn host(
     win: &mut Window,
-    dialog: &mut dyn Dialog,
+    dialog: &mut dyn Attended,
     map: Map<'_, '_>,
     mut mouse: Option<[i32; 2]>,
     stop_ns: Option<u64>,
@@ -589,6 +698,7 @@ pub(crate) fn host(
     };
     // The mouse's point the dialog's first input (E27 M5 T7, A3, B4).
     give_mouse(dialog, mouse, win.ticks_ns() / 1_000_000);
+    give_modifiers(dialog, win.held(), win.ticks_ns() / 1_000_000);
     let mut xrgb = Vec::new();
     // The map's change shown and the next one's millisecond; a whole redraw asked.
     let (mut shown, mut next): (Option<u32>, Option<u32>) = (None, None);
@@ -618,7 +728,10 @@ pub(crate) fn host(
             let cursor = mouse
                 .filter(|_| !hardware_on && !dialog.hides_cursor())
                 .map(|at| pointer(drawn_at(at, bugs), &*dialog));
-            compose(painter, &change, dialog, cursor, &mut xrgb)?;
+            if let Err(why) = compose(painter, &change, dialog, cursor, &mut xrgb) {
+                run.closed = Some(undrawn(dialog, &why, now / 1_000_000));
+                break;
+            }
             win.present_part(&xrgb, None)?;
             run.frames += 1;
             if shown != Some(change.t) {
@@ -648,6 +761,7 @@ pub(crate) fn host(
         }
         again |= taken.redraw || (taken.moved && !hardware_on);
         dialog.tick(host_ms);
+        attend(dialog, host_ms);
         if let Some(closed) = dialog.closed() {
             run.closed = Some(closed);
             break;
