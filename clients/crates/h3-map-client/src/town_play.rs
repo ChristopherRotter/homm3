@@ -112,6 +112,10 @@
 //!   visit there). Since E24 M7 T7c2 (design-m7 §7.60) a build's visit too: the boxes and
 //!   level-ups the events of the hall's `TownCommand::Build` tell of the town's heroes, the
 //!   model's build show running them before its dissolve (`Screen::build_visit`).
+//! - **The Castle Gate** (E24 M7 T6e4, design-m7 §7.81; `MCL-STUB-7` narrowed; [`gate`]): a left
+//!   click on an Inferno's with a visitor lays out M6's town list ([`Over::Gate`]), its OK the
+//!   session's `TownCommand::CastleGate`, the town gone to shown from the load on
+//!   ([`gate::Jumped`]) with the arrival's boxes; the map told at the close of the hero sent.
 //!
 //! An adapter: it decodes the archives' parts.
 

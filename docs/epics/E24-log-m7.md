@@ -1721,4 +1721,6 @@ runner's integrator merges and runs the whole gates). Read, recorded, drawn and 
   treasury buys the boat; `tavern-hire`: every frame exact, the hired visitor's name not the kept;
   T6e1's and T6e2's sequences without an `engine` key); `town-gate.window.txt` read back 77 of 77
   frames exact, afresh 91 of 91, headless 78 of 78; the tests of design §7.81.
-- **Gates:** @@GATES@@
+- **Gates** (the worker's; `check.sh`, the coverage and the scoped verify are the integrator's):
+  clippy `-D warnings`, fmt and every test of `h3-ui`, `h3-map-view` and `h3-map-client`; the
+  harness's 216 Python tests; `exe.py check`, `exe.py sounds --check` (156 sites).
