@@ -508,3 +508,9 @@ reason = "The original's computer player's fair variant (E31 T6e2, AI-Q84; ADR-0
 epic   = "E31"
 
 # --- rmg (RMG-STUB-<n>) ---
+
+[[stub]]
+id     = "RMG-STUB-5"
+where  = "crates/h3-rmg/src/placement.rs::place"
+reason = "The objective generator's layout (E30 T2b; ADR-0032 points 2 and 4): the zones stand at uniform cells of the levels they may stand on, distinct and off the map's edge, each size the radius of its zone's share of the level; the objectives, the work and the connections are not read, so an objective map is whole and playable but its layout is random. The settings, the tries, the report and the presets are built around it. Lifted by the integer model (E30 T2c) and the search on it (T2d), which replace the inside of `place`"
+epic   = "E30"

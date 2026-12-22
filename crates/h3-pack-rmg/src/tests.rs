@@ -1266,3 +1266,4 @@ fn eight_xm8s_zone_ids_follow_the_flag() {
 mod digest;
 mod game;
 mod generate;
+mod objective;
