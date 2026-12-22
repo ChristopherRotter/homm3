@@ -158,6 +158,10 @@ pub trait Trace {
     fn before_repair(&mut self, _step: u8, _cells: &Cells, _zones: &[ZoneGenerator]) {}
     /// The try the run goes on from, once every one was made: steps 7 to 15 are its own.
     fn try_kept(&mut self, _report: &LayoutReport) {}
+    /// The objective generator's redraw `number` (from 1) on the layout of the try kept begins: steps
+    /// 4 to 15 once more, from the end of its step 3 (RMG-AIM-030). The recounts after the last draw
+    /// nothing the original draws and are not told.
+    fn redraw_begins(&mut self, _number: u8) {}
     /// Whether the trace answers [`Trace::sites`], [`Trace::bend`] and [`Trace::redraw`] (feature
     /// `lab`): one that does not is not asked, so a map tried out costs no more than in play.
     #[cfg(feature = "lab")]
@@ -491,6 +495,17 @@ pub(crate) struct Frame<'a> {
     guards: GuardInput<'a>,
 }
 
+/// What steps 1 to 3 leave: the layout drawn and painted, nothing on it yet. The objective generator
+/// makes every map of one layout from it.
+#[derive(Clone)]
+pub(crate) struct Painted {
+    /// The template with step 2's water zones and their connections.
+    pub(crate) template: KeptTemplate,
+    pub(crate) cells: Cells,
+    pub(crate) zones: Vec<ZoneGenerator>,
+    partition: Partition,
+}
+
 /// What steps 1 to 6 leave: the state a run goes on from, one per try of the objective generator.
 pub(crate) struct Laid {
     /// The template with step 2's water zones and their connections.
@@ -552,19 +567,18 @@ impl Frame<'_> {
         }
     }
 
-    /// From step 1's end to step 6's: `zones` laid out for `template` on the empty map `cells`,
-    /// through the ported steps 2 to 6. Both generators' path, an objective map's with its `repair`
-    /// after step 2's cells and step 3's coasts; the caller asks the trace whether the run stops
-    /// after step 6 ([`Stream::stop`]), since one try of several does not end it.
-    pub(crate) fn to_step_6<T: Trace>(
+    /// From step 1's end to step 3's: `zones` laid out for `template` on the empty map `cells`,
+    /// through the ported steps 2 and 3. Both generators' path, an objective map's with its `repair`
+    /// after step 2's cells and step 3's coasts.
+    pub(crate) fn to_step_3<T: Trace>(
         &self,
         stream: &mut Stream<'_, T>,
         mut template: KeptTemplate,
         mut zones: Vec<ZoneGenerator>,
         mut cells: Cells,
         repair: Option<&Repair>,
-    ) -> Result<Laid, GenerateError> {
-        let (part, tables, quirks, run) = (self.part, self.tables, self.quirks, self.run);
+    ) -> Result<Painted, GenerateError> {
+        let (tables, quirks, run) = (self.tables, self.quirks, self.run);
         stream.end(
             1,
             StepState::new(&template, self.positions, &cells, &zones, &[], None),
@@ -602,6 +616,28 @@ impl Frame<'_> {
             3,
             StepState::new(&template, self.positions, &cells, &zones, &[], None),
         )?;
+        Ok(Painted {
+            template,
+            cells,
+            zones,
+            partition,
+        })
+    }
+
+    /// From step 3's end to step 6's, both generators' path; the caller asks the trace whether the run
+    /// stops after step 6 ([`Stream::stop`]), since one try of several does not end it.
+    pub(crate) fn to_step_6<T: Trace>(
+        &self,
+        stream: &mut Stream<'_, T>,
+        painted: Painted,
+    ) -> Result<Laid, GenerateError> {
+        let (part, tables, quirks, run) = (self.part, self.tables, self.quirks, self.run);
+        let Painted {
+            template,
+            mut cells,
+            mut zones,
+            partition,
+        } = painted;
         let mut objects = Objects::new(
             part.object_templates(),
             &tables.object_settings,
@@ -721,8 +757,9 @@ impl Frame<'_> {
 ///
 /// The objective generator ([`Generator::Objective`], ADR-0032) makes its tries of steps 2 to 6, step
 /// 2 with its borders repaired and with islands step 3 with their coasts, and goes on from the best;
-/// step 15 leaves out a river it cannot finish. A finished map its gates refuse is made again
-/// ([`crate::FinishedReport`]).
+/// step 15 leaves out a river it cannot finish. It may make steps 4 to 15 more than once on that
+/// layout and the guards' counts after them, and keeps the fairest. A finished map its gates refuse is
+/// made again ([`crate::FinishedReport`]).
 ///
 /// # Errors
 ///
@@ -852,7 +889,8 @@ pub fn generate<T: Trace>(
     match &run.generator {
         Generator::Original => {
             let zones = lay_out(&mut stream, &frame.layout_input(&template))?;
-            let laid = frame.to_step_6(&mut stream, template, zones, cells, None)?;
+            let painted = frame.to_step_3(&mut stream, template, zones, cells, None)?;
+            let laid = frame.to_step_6(&mut stream, painted)?;
             finish(stream, &frame, laid, None)
         }
         Generator::Objective(objectives) => attempts(stream, &frame, objectives, &template, &cells),

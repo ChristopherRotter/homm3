@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use h3_game::DEFAULT_DIFFICULTY;
 use h3_rmg::{
     BalanceObjective, GenerateError, LayoutObjective, LookPlace, LookScore, LookStatistic,
-    Objectives, Refusal, Start, StartMeasure, Thrown,
+    Objectives, Redrawn, Refusal, Start, StartMeasure, Thrown,
 };
 use h3_sim::adventure::replay::RecordOptions;
 
@@ -605,7 +605,6 @@ fn a_finished_map_is_reported_for_a_player() {
             bound: 3_000,
             score: 4_510,
         }],
-        look: None,
         thrown: vec![
             Thrown {
                 number: 0,
@@ -630,6 +629,7 @@ fn a_finished_map_is_reported_for_a_player() {
             },
         ],
         balance: Some(balance),
+        ..FinishedReport::default()
     };
     let preset = h3_pack_rmg::presets(&h3_pack_rmg::ORIGINAL_PRESETS).unwrap();
     let mut o = preset[0].objectives(MapSize::Small, false);
@@ -665,6 +665,63 @@ balance:    12.34 % (0 % is fair)
         finished::report_text(&o, &passed),
         "attempts:   2 of 4, 1 thrown away\n  attempt 1: no start for a player\n"
     );
+}
+
+/// What was tried on the layout and what it won, the balance before and after; nothing of what was not
+/// asked for.
+#[test]
+fn the_redraws_and_recounts_say_what_they_won() {
+    let far = Refusal::Look {
+        limit: 1_000,
+        look: LookScore {
+            score: 1_230,
+            farthest: [None; 3],
+        },
+    };
+    let map = |refusals: &[Refusal], balance| Redrawn {
+        refusals: refusals.to_vec(),
+        balance,
+    };
+    let report = |total: u32| FinishedReport {
+        redraws: vec![
+            map(&[], Some(2_130)),
+            map(&[far.clone()], Some(905)),
+            map(&[Refusal::NoStart { players: 1 }], None),
+            map(&[], Some(1_410)),
+        ],
+        redraw: 3,
+        recounts: 6,
+        balance: Some(BalanceReport {
+            measure: BalanceMeasure {
+                scores: [0; 7],
+                starts: vec![],
+            },
+            total,
+        }),
+        ..FinishedReport::default()
+    };
+    let preset = h3_pack_rmg::presets(&h3_pack_rmg::ORIGINAL_PRESETS).unwrap();
+    let text = |redraws, recounts| {
+        let mut o = preset[0].objectives(MapSize::Small, false);
+        (o.redraws, o.recounts) = (redraws, recounts);
+        let text = finished::report_text(&o, &report(1_140));
+        let end = text.find("balance:    ").unwrap();
+        text[..end].to_owned()
+    };
+    let redraws = "redraws:    3, the fairest map kept
+  as first drawn 21.30 %
+  redraw 1       9.05 %; look 1230, its limit 1000
+  redraw 2       no start for a player
+  redraw 3       14.10 %, kept
+";
+    let recounts = "recounts:   6 of 30 kept, balance 14.10 % to 11.40 %\n";
+    assert_eq!(
+        text(3, 30),
+        format!("attempts:   1 of 4\n{redraws}{recounts}")
+    );
+    assert_eq!(text(3, 0), format!("attempts:   1 of 4\n{redraws}"));
+    assert_eq!(text(0, 30), format!("attempts:   1 of 4\n{recounts}"));
+    assert_eq!(text(0, 0), "attempts:   1 of 4\n");
 }
 
 /// An original's map measured when asked: its lines after the provenance, nothing else changed.
@@ -729,7 +786,8 @@ fn values_by_hand_and_a_named_template_are_taken() {
         line(&map, "objectives"),
         format!(
             "--weight teleports=4,size=2,sea=3 --bound size=10000,spread=0 --sea 3000,3000 \
-             --gate-room 0 --work 1000 --tries 2 --attempts 1 --look 10000 --template {index}"
+             --gate-room 0 --work 1000 --tries 2 --attempts 1 --redraws 0 \
+             --recounts 0 --look 10000 --template {index}"
         )
     );
     assert_eq!(again(&map, &dir), map);
@@ -781,7 +839,8 @@ fn values_by_hand_and_a_named_template_are_taken() {
     let o = asked.resolve(&options, &part, &settings).unwrap();
     assert_eq!(
         objective::options_line(&o),
-        "objectives: --weight teleports=3,size=5 --sea 7:1,2 --gate-room 7 --work 1000 --tries 2 --attempts 3\n"
+        "objectives: --weight teleports=3,size=5 --sea 7:1,2 --gate-room 7 --work 1000 --tries 2 \
+         --attempts 3 --redraws 2 --recounts 5\n"
     );
     // A template by its index, `#` before it or not, one of two of a name, and one whose name has
     // a line break in the table.

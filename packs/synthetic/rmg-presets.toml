@@ -5,6 +5,8 @@
 key = "synthetic:plain"
 tries = 2
 attempts = 3
+redraws = 2
+recounts = 5
 look = 2500
 sea = { chance = 2500, normal = 1500, islands = 4500 }
 gate_room = 30
@@ -33,6 +35,8 @@ shut = { weight = 1 }
 key = "synthetic:strict"
 tries = 3
 attempts = 1
+redraws = 0
+recounts = 0
 sea = { chance = 10000, normal = 0, islands = 10000 }
 gate_room = 0
 work = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }

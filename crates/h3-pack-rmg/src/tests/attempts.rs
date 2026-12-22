@@ -39,6 +39,7 @@ fn the_first_attempt_is_the_run_without_others() {
         let finished = map.finished.as_ref().unwrap();
         let first = FinishedReport {
             balance: finished.balance.clone(),
+            redraws: finished.redraws.clone(),
             ..FinishedReport::default()
         };
         assert!(finished.balance.is_some());

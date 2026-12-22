@@ -9,6 +9,9 @@
 //! key = "sod:default"                     # pack:name, the pack's own
 //! tries = 1                               # whole layouts measured after step 6, 1 to 16
 //! attempts = 4                            # whole maps made at most until one passes the gates, 1 to 8
+//! redraws = 1                             # maps made besides the first on an attempt's layout,
+//! recounts = 30                           # then draws of some guards' counts; the fairest is kept. In
+//!                                         # all attempts at most 2 000, a redraw as 40
 //! # Level 0's share of water, in ten-thousandths: with normal water that of the maps that are meant
 //! # to have a sea, by a chance in ten-thousandths, the others meant dry; with islands.
 //! sea = { chance = 6000, normal = 4500, islands = 5000 }
@@ -81,6 +84,8 @@ struct PresetDto {
     key: String,
     tries: u8,
     attempts: u8,
+    redraws: u8,
+    recounts: u16,
     look: Option<u16>,
     sea: SeaDto,
     gate_room: u16,
@@ -216,6 +221,8 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         ],
         tries: p.tries,
         attempts: p.attempts,
+        redraws: p.redraws,
+        recounts: p.recounts,
         fairness,
         apart: [
             b.apart.small,

@@ -169,6 +169,8 @@ impl Treatment {
             // One attempt, whatever it looks like: what the limit is there to judge.
             settings.generator = Generator::Objective(Objectives {
                 attempts: 1,
+                redraws: 0,
+                recounts: 0,
                 look: None,
                 ..preset(&settings)
             });

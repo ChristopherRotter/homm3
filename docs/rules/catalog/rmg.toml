@@ -2815,13 +2815,41 @@ id       = "RMG-AIM-029"
 title    = "Gates and attempts"
 context  = "rmg"
 status   = "implemented"
-summary  = "An objective map is an attempt, a whole run of steps 1 to 15, that the gates judge when it is finished; the original's maps are not judged. A map a gate refuses is thrown away and made again, up to the configuration's number of attempts (1 to 8). Every attempt keeps the template, the water and whether the map is meant to have a sea (RMG-AIM-012), so that the gates do not change how often each comes; everything else is drawn anew. Attempt 0 draws what a run without gates draws; attempt k's layout stream is that of the seed with k above its 32 bits, whose first number seeds its copy of the original's stream. An attempt a step refuses is thrown away as well. If no attempt passes, the map with the least excess is kept, the earlier of equals, and its report names what it misses; a map without a start for a player asked for is never kept: without another the generation ends with the first attempt's error. The gates: the start (every player and computer asked for has a main town), then the balance (no score of RMG-AIM-021 to -027 above its bound in the configuration, none by default; a map's excess is the sum of what it is above them)."
+summary  = "An objective map is an attempt, a whole run of steps 1 to 15 and what is tried on its layout (RMG-AIM-030, -031), that the gates judge when it is finished; the original's maps are not judged. A map a gate refuses is thrown away and made again, up to the configuration's number of attempts (1 to 8). Every attempt keeps the template, the water and whether the map is meant to have a sea (RMG-AIM-012), so that the gates do not change how often each comes; everything else is drawn anew. Attempt 0 draws what a run without gates draws; attempt k's layout stream is that of the seed with k above its 32 bits, whose first number seeds its copy of the original's stream. An attempt a step refuses is thrown away as well. If no attempt passes, the map with the least excess is kept, the earlier of equals, and its report names what it misses; a map without a start for a player asked for is never kept: without another the generation ends with the first attempt's error. The gates: the start (every player and computer asked for has a main town), then the balance (no score of RMG-AIM-021 to -027 above its bound in the configuration, none by default; a map's excess is the sum of what it is above them)."
 quirks   = []
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
   ref        = "E30 increment 4 (T4c), the user's decisions of 2026-12-22 (E30 decisions 18 to 20): a map on which a player has no usable start is thrown away; the record: docs/epics/E30-log-fair.md"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-030"
+title    = "Redraws: a layout's fairest map"
+context  = "rmg"
+status   = "implemented"
+summary  = "An attempt (RMG-AIM-029) goes through steps 4 to 15 again on its layout, as many times as the configuration says (0 to 50 with one attempt and no recounts), each time from the state after step 3 and with other draws: towns, mines, treasure, guards, obstacles and roads as the original would have made them on it. All are made and the best is kept, the earlier of equals: first by the gates' excess, a map not to be kept (without a start, or refused by a step) after all others, so a refused one loses to any that passes; then by the excess over the bounds the configuration sets the layout, as step 6 makes the connections anew; then by the balance's total (RMG-AIM-028). The layout's report is measured again on the kept map. Redraw k's stream is that of the layout stream (RMG-AIM-029) with k from 1 in the bits 40 to 47 of its seed, so none depends on how many follow."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 6 (T6b), the user's decision of 2026-12-22 to build it; what it wins and costs: docs/epics/E30-log-objects.md (the prototype), docs/epics/E30-log-fairest.md"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-031"
+title    = "Recounts: the guards' counts drawn again"
+context  = "rmg"
+status   = "implemented"
+summary  = "On the map an attempt keeps (RMG-AIM-030) the guards' counts are drawn again, as many times as the configuration says: of the guard monsters of steps 6, 8 and 10, in placing order, each with a chance of one in six (`rand()` % 6 = 0), its count then drawn for the value it was made for as the original draws it (RMG-CON-021). Creature and place stay, so the look does too. A recount starts from the fairest counts so far and is kept if the map has less above the balance's bounds, or as much and a smaller total (RMG-AIM-028). The bounds' refusals are then those of the map as it is. A map without a start for every player is not counted again. Recount k's stream has k from 1 in the bits 48 to 63 of the seed. A configuration may ask for at most 2 000 recounts in all its attempts, a redraw as 40 of them."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 6 (T6a), the user's decision of 2026-12-22 to build it; what it wins and costs: docs/epics/E30-log-objects.md (the prototype), docs/epics/E30-log-fairest.md"
   confidence = "high"
 
 [[rule]]

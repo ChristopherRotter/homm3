@@ -5,7 +5,7 @@
 //! Any of these options turns it on. `--preset` takes a pack's preset
 //! (`<packs-dir>/<id>/rmg-presets.toml`) and the others override its values. Without one, a weight
 //! not given is 0, nothing is bounded, every map is meant to have the original's mean sea, gates get
-//! no room, one attempt is made, the finished map is judged as [`Fairness`] does by default, and
+//! no room, one attempt is made and its map kept as first drawn, the finished map is judged as [`Fairness`] does by default, and
 //! `--work` and `--tries` are needed: nothing else says how long the search may take.
 //!
 //! - `--template`: a template's name, its words with one space between; `name#k`, the k-th of that
@@ -22,6 +22,11 @@
 //! - `--gate-room n`: the cells two connected zones on two levels get one above the other for a gate.
 //! - `--attempts n`: whole maps, each with the work and the tries, made at most until one passes the
 //!   gates (every player has a start, no bound of the balance is missed, the look is within its limit).
+//! - `--redraws n`: how often an attempt makes the map again on its layout, from the towns on; the
+//!   fairest is kept, one a gate refuses only if they refuse them all.
+//! - `--recounts n`: how often an attempt then counts one guard in six again, as the original draws
+//!   their counts, and keeps the counts that make the map fairer. In all attempts together at most
+//!   2 000, a redraw as 40.
 //! - `--look n|none`: the farthest the map may be from the look of the original's (0 an ordinary one of
 //!   them, 1000 what one in twenty of them is beyond, 10000 the worst), judged by the packs'
 //!   `rmg-look.toml`, the last pack's that has one.
@@ -39,7 +44,7 @@ use h3_rmg::{
 use super::{Args, GenerateOptions, pack_texts};
 
 /// The options that ask for the objective generator.
-pub(super) const OPTIONS: [&str; 11] = [
+pub(super) const OPTIONS: [&str; 13] = [
     "preset",
     "template",
     "weight",
@@ -49,6 +54,8 @@ pub(super) const OPTIONS: [&str; 11] = [
     "work",
     "tries",
     "attempts",
+    "redraws",
+    "recounts",
     "judge",
     "look",
 ];
@@ -70,6 +77,8 @@ pub struct ObjectiveOptions {
     work: Option<u64>,
     tries: Option<u8>,
     attempts: Option<u8>,
+    redraws: Option<u8>,
+    recounts: Option<u16>,
     /// The balance's numbers by their names, in the order given.
     judge: Vec<(String, Vec<u32>)>,
     /// The look's limit, or none at all.
@@ -104,6 +113,14 @@ impl ObjectiveOptions {
             attempts: args
                 .get("attempts")
                 .map(|_| args.number("attempts", 0))
+                .transpose()?,
+            redraws: args
+                .get("redraws")
+                .map(|_| args.number("redraws", 0))
+                .transpose()?,
+            recounts: args
+                .get("recounts")
+                .map(|_| args.number("recounts", 0))
                 .transpose()?,
             judge: judge(args)?,
             look: match args.get("look") {
@@ -147,6 +164,8 @@ impl ObjectiveOptions {
                 work: self.work.ok_or("--work is needed without --preset")?,
                 tries: self.tries.ok_or("--tries is needed without --preset")?,
                 attempts: 1,
+                redraws: 0,
+                recounts: 0,
                 fairness: Fairness::default(),
                 look: None,
             },
@@ -175,6 +194,8 @@ impl ObjectiveOptions {
         out.work = self.work.unwrap_or(out.work);
         out.tries = self.tries.unwrap_or(out.tries);
         out.attempts = self.attempts.unwrap_or(out.attempts);
+        out.redraws = self.redraws.unwrap_or(out.redraws);
+        out.recounts = self.recounts.unwrap_or(out.recounts);
         out.look = self.look.unwrap_or(out.look);
         Ok(out)
     }
@@ -365,8 +386,9 @@ pub(super) fn options_line(o: &Objectives) -> String {
     }
     let _ = write!(
         out,
-        "{normal},{islands} --gate-room {} --work {} --tries {} --attempts {}",
-        o.gate_room, o.work, o.tries, o.attempts
+        "{normal},{islands} --gate-room {} --work {} --tries {} --attempts {} --redraws {} \
+         --recounts {}",
+        o.gate_room, o.work, o.tries, o.attempts, o.redraws, o.recounts
     );
     if let Some(limit) = o.look {
         let _ = write!(out, " --look {limit}");

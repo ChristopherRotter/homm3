@@ -25,6 +25,8 @@ fn plain() -> Objectives {
         work: 1_000,
         tries: 4,
         attempts: 1,
+        redraws: 0,
+        recounts: 0,
         fairness: Fairness::default(),
         look: None,
     }
@@ -53,6 +55,8 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         work: MAX_WORK / u64::from(MAX_ATTEMPTS),
         tries: MAX_TRIES,
         attempts: MAX_ATTEMPTS,
+        redraws: 6,
+        recounts: 10,
         fairness: Fairness {
             weights: [MAX_WEIGHT.into(); 7],
             bounds: [Some(10_000); 7],
@@ -159,6 +163,25 @@ fn a_configuration_no_search_could_work_with_is_refused() {
             Objectives { tries: 17, ..ok },
             SettingsError::Tries(17),
             "17 tries: 1 to 16",
+        ),
+        (
+            Objectives {
+                redraws: 50,
+                recounts: 1,
+                ..ok
+            },
+            SettingsError::Recounts(2_001),
+            "2001 recounts of all attempts, a redraw as 40: at most 2000",
+        ),
+        (
+            Objectives {
+                attempts: MAX_ATTEMPTS,
+                redraws: u8::MAX,
+                recounts: u16::MAX,
+                ..ok
+            },
+            SettingsError::Recounts(605_880),
+            "605880 recounts of all attempts, a redraw as 40: at most 2000",
         ),
         (
             Objectives {
@@ -279,6 +302,8 @@ fn a_preset_is_resolved_for_the_maps_size() {
         work: [[1, 2], [3, 4], [5, 6], [7, 8]],
         tries: 5,
         attempts: 6,
+        redraws: 7,
+        recounts: 8,
         fairness: Fairness {
             horizon: 9,
             ..Fairness::default()
@@ -303,6 +328,8 @@ fn a_preset_is_resolved_for_the_maps_size() {
         work: 4,
         tries: 5,
         attempts: 6,
+        redraws: 7,
+        recounts: 8,
         fairness: Fairness {
             horizon: 9,
             apart: 2,

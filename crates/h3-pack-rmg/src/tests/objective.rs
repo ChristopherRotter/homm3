@@ -5,13 +5,14 @@
 use h3_rmg::{
     AIMS, BalanceMeasure, BalanceObjective, COST_WHOLE, Cells, CrtRand, Fairness, Fit,
     GenerateError, GeneratedMap, Generator, LayoutMeasure, LayoutObjective, LayoutReport,
-    LookMeasure, MAX_ATTEMPTS, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MapFormat, MapSize,
-    NoTrace, Objectives, Pace, Placement, Preset, Probe, Refusal, SEA_TARGETS, SITE_TEMPLATE,
-    SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, WORST, Water, ZoneGenerator,
-    generate, kept_templates, resolve_random,
+    LookMeasure, MAX_ATTEMPTS, MAX_GATE_ROOM, MAX_RECOUNTS, MAX_TRIES, MAX_WEIGHT, MAX_WORK,
+    MapFormat, MapSize, NoTrace, Objectives, Pace, Placement, Preset, Probe, Refusal, SEA_TARGETS,
+    SITE_TEMPLATE, SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, WORST, Water,
+    ZoneGenerator, generate, kept_templates, resolve_random,
 };
 use proptest::prelude::*;
 
+use super::fairest::guards_as_drawn;
 use super::generate::{
     any_choices, choices, lone, one_template, original, settings, with_town, zone_row,
 };
@@ -31,6 +32,8 @@ pub(super) struct Tries {
     /// The kept try's report, and the steps' ends after it.
     pub(super) kept: Option<LayoutReport>,
     pub(super) after: Vec<u8>,
+    /// The redraws begun of its layout, as the tries, their steps from 4 on.
+    pub(super) redraws: Vec<Try>,
     stop: Option<u8>,
     /// The sea's target.
     sea: Option<u16>,
@@ -40,11 +43,11 @@ pub(super) struct Tries {
 
 #[derive(Debug, Default, Clone, PartialEq)]
 pub(super) struct Try {
-    number: u8,
-    from: usize,
-    steps: Vec<u8>,
+    pub(super) number: u8,
+    pub(super) from: usize,
+    pub(super) steps: Vec<u8>,
     pub(super) zones: Vec<ZoneGenerator>,
-    layout: Option<LayoutMeasure>,
+    pub(super) layout: Option<LayoutMeasure>,
 }
 
 impl Tries {
@@ -61,6 +64,7 @@ impl Trace for Tries {
                 tries: std::mem::take(&mut self.tries),
                 kept: self.kept.take(),
                 after: std::mem::take(&mut self.after),
+                redraws: std::mem::take(&mut self.redraws),
                 from: self.from,
                 ..Self::default()
             };
@@ -92,7 +96,23 @@ impl Trace for Tries {
         self.kept = Some(report.clone());
     }
 
+    fn redraw_begins(&mut self, number: u8) {
+        self.redraws.push(Try {
+            number,
+            from: self.draws.len(),
+            ..Try::default()
+        });
+        assert_eq!(self.redraws.len(), usize::from(number));
+    }
+
     fn step_end(&mut self, step: u8, state: StepState<'_>) {
+        if let (Some(redraw), Some(kept)) = (self.redraws.last_mut(), &self.kept) {
+            redraw.steps.push(step);
+            if step == 6 {
+                redraw.layout = LayoutMeasure::new(&state, kept.sea);
+            }
+            return;
+        }
         match (self.tries.last_mut(), &self.kept) {
             (Some(t), None) => {
                 t.steps.push(step);
@@ -135,6 +155,8 @@ pub(super) fn by_default(s: Settings) -> (Objectives, Settings) {
     let objectives = Objectives {
         work,
         look: None,
+        redraws: 0,
+        recounts: 0,
         ..objectives
     };
     (objectives, with(objectives, s))
@@ -249,6 +271,8 @@ fn the_synthetic_presets_are_as_written() {
             ],
             tries: 2,
             attempts: 3,
+            redraws: 2,
+            recounts: 5,
             fairness: Fairness {
                 pace: Pace {
                     day: 1_000,
@@ -288,6 +312,8 @@ fn malformed_presets_are_refused() {
         ("tries = 2", "tries = 256"),
         ("tries = 2", "attempts = 2"),
         ("attempts = 3\n", ""),
+        ("redraws = 2\n", ""),
+        ("recounts = 5\n", ""),
         ("normal = 1500, ", ""),
         ("chance = 2500, ", ""),
         ("gate_room = 30\n", ""),
@@ -1065,10 +1091,14 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
         1u8..5,
         1u8..4,
         any_judge(),
-        // Among them limits that every map and that none keeps.
-        proptest::option::of(prop_oneof![0u16..=2_000, 0u16..=10_000]),
+        // Among them limits that every map and that none keeps; the redraws and recounts.
+        (
+            proptest::option::of(prop_oneof![0u16..=2_000, 0u16..=10_000]),
+            0u8..3,
+            prop_oneof![Just(0u16), 1u16..12],
+        ),
     );
-    let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..12).prop_map(Some)];
+    let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..13).prop_map(Some)];
     (good, spoiled, 0..AIMS).prop_map(|(good, spoiled, k)| {
         let (
             template,
@@ -1081,7 +1111,7 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             tries,
             attempts,
             fairness,
-            look,
+            (look, redraws, recounts),
         ) = good;
         let mut o = Objectives {
             template,
@@ -1093,6 +1123,8 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             work,
             tries,
             attempts,
+            redraws,
+            recounts,
             fairness,
             look,
         };
@@ -1109,6 +1141,7 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             Some(9) => o.fairness.pace.beats = [1, 0, 0, 0, 0],
             Some(7) => o.attempts = (k as u8 % 2) * (MAX_ATTEMPTS + 1),
             Some(10) => o.look = Some(10_001),
+            Some(11) => o.recounts = MAX_RECOUNTS as u16 + 1,
             Some(_) => o.tries = (k as u8 % 2) * (MAX_TRIES + 1),
         }
         o
@@ -1137,6 +1170,7 @@ proptest! {
         // A large map makes one try: the time is the ported steps'.
         if matches!(s.size, MapSize::Large | MapSize::ExtraLarge) && objectives.check().is_ok() {
             (objectives.tries, objectives.attempts) = (1, 1);
+            objectives.redraws = objectives.redraws.min(1);
         }
         // Half of the named templates are among those the settings keep.
         if let (Some(template), true) = (objectives.template, kept) {
@@ -1185,9 +1219,17 @@ proptest! {
             prop_assert_eq!(&refused, &above.iter().copied().map(Some).collect::<Vec<_>>());
             prop_assert_eq!(finished.excess(), Some(above.iter().sum()));
             let trace = trace.attempt(finished.attempt);
+            guards_as_drawn(&packs.0, &map)?;
             let report = map.report.unwrap();
             prop_assert!(report.number < objectives.tries && report.lost < objectives.tries);
-            let measured = trace.tries[usize::from(report.number)].layout.clone();
+            // The layout's report is the kept map's: a redraw makes the connections anew.
+            prop_assert_eq!(finished.redraws.len(), 1 + usize::from(objectives.redraws));
+            prop_assert_eq!(trace.redraws.len(), usize::from(objectives.redraws));
+            let made = match finished.redraw {
+                0 => &trace.tries[usize::from(report.number)],
+                number => &trace.redraws[usize::from(number) - 1],
+            };
+            let measured = made.layout.clone();
             let mut fresh = objectives.report(measured.unwrap(), report.number);
             (fresh.lost, fresh.sea) = (report.lost, report.sea);
             prop_assert_eq!(&fresh, &report);

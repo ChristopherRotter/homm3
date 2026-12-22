@@ -11,6 +11,8 @@ key = "sod:default"
 tries = 1
 # Whole maps made at most until one gives every player a start (docs/epics/E30-log-fair.md).
 attempts = 4
+redraws = 0
+recounts = 0
 # How far a finished map may be from the look of the original's (rmg-look.toml), a limit and no aim
 # (the user, 2026-12-22): 1000 is what one in twenty of the original's own is beyond.
 look = 1000

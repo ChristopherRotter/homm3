@@ -34,6 +34,14 @@ pub const MAX_WORK: u64 = 1_000_000_000;
 /// of the work.
 pub const MAX_TRIES: u8 = 16;
 
+/// The most recounts a run may ask for, all its attempts together, a redraw as [`REDRAW`] of them: at the
+/// largest map about 50 redraws, each most of a run of the original's, so that settings from outside
+/// cannot ask for an endless run (ADR-0008).
+pub const MAX_RECOUNTS: u32 = 2_000;
+
+/// What a redraw costs in recounts, from 20 on a small map to 45 on the largest.
+pub const REDRAW: u32 = 40;
+
 /// The most cells two zones may be asked to share for a gate: a square of 20, as much as a zone of
 /// a small map has.
 pub const MAX_GATE_ROOM: u16 = 400;
@@ -89,6 +97,12 @@ pub struct Objectives {
     pub tries: u8,
     /// The attempts at a map its gates pass, whole runs (RMG-AIM-029): at most so many.
     pub attempts: u8,
+    /// How often an attempt makes the map again on its layout, steps 4 to 15 (RMG-AIM-030): the fairest
+    /// is kept.
+    pub redraws: u8,
+    /// How often an attempt then draws some of its guards' counts again, each time from the fairest so
+    /// far (RMG-AIM-031).
+    pub recounts: u16,
     /// How the finished map's balance is judged, its bounds a gate (RMG-AIM-020 to -029).
     pub fairness: Fairness,
     /// How far a finished map may be from the look of the original's ([`crate::LookScore::score`],
@@ -110,8 +124,9 @@ pub struct MissedBound {
 impl Objectives {
     /// Checks what no search could work with (the input is untrusted): the weights at most
     /// [`MAX_WEIGHT`] and one of them above 0, the bounds, the sea's chance and its targets at most a
-    /// whole, the gates' room, the attempts, their work together and the tries within their caps, the
-    /// look's limit at most the worst score, then the balance ([`Fairness::check`]). The template is
+    /// whole, the gates' room, the attempts, their work together, the tries and the attempts' redraws and
+    /// recounts together within their caps, the look's limit at most the worst score, then the balance
+    /// ([`Fairness::check`]). The template is
     /// checked where the templates are kept ([`crate::GenerateError::TemplateNotKept`]).
     ///
     /// # Errors
@@ -151,6 +166,11 @@ impl Objectives {
         }
         if !(1..=MAX_TRIES).contains(&self.tries) {
             return Err(SettingsError::Tries(self.tries));
+        }
+        let again = u32::from(self.redraws) * REDRAW + u32::from(self.recounts);
+        let recounts = u32::from(self.attempts) * again;
+        if recounts > MAX_RECOUNTS {
+            return Err(SettingsError::Recounts(recounts));
         }
         if let Some(limit) = self.look.filter(|&limit| above(limit)) {
             return Err(SettingsError::Look(limit));
@@ -262,6 +282,10 @@ pub struct Preset {
     pub tries: u8,
     /// The attempts.
     pub attempts: u8,
+    /// The redraws.
+    pub redraws: u8,
+    /// The recounts.
+    pub recounts: u16,
     /// How the balance is judged, but for the days two enemies should be apart.
     pub fairness: Fairness,
     /// Those days, per size ([`Fairness::apart`]).
@@ -284,6 +308,8 @@ impl Preset {
             work: self.work[size as usize][two_levels as usize],
             tries: self.tries,
             attempts: self.attempts,
+            redraws: self.redraws,
+            recounts: self.recounts,
             fairness: Fairness {
                 apart: self.apart[size as usize],
                 ..self.fairness

@@ -108,6 +108,8 @@ fn row(core: &Ruleset, part: &RmgRuleset, preset: &Preset, case: &Case, seed: u3
     let mut settings = case.settings();
     let mut objectives = preset.objectives(settings.size, settings.two_levels);
     objectives.attempts = ATTEMPTS;
+    // What an attempt's first map gets, whatever is tried on its layout.
+    (objectives.redraws, objectives.recounts) = (0, 0);
     objectives.look = Some(0);
     objectives.fairness.bounds = [Some(0); AIMS];
     settings.generator = Generator::Objective(objectives);
