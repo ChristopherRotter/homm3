@@ -43,9 +43,11 @@ const HEROES: [((u8, u8), u8, u8); 2] = [((3, 4), 0, 6), ((28, 20), 1, 9)];
 /// for its Adela to beat: the computer's search makes a tile a stop where a guard it could beat
 /// stands, and only flies over one that a stronger guard holds (`entrance_guarded`).
 const GNOLLS_AT: [((u8, u8), u16); 2] = [((7, 5), 200), ((24, 21), 10)];
-/// The rock (corners) that makes Adela's way a corridor along row 20 past the Gnolls in its south
-/// wall: no flight crosses rock.
-const ROCK: [((u8, u8), (u8, u8)); 3] = [
+/// The rock (corners), which no flight crosses: a wall down column 14 between the two players'
+/// halves, and the walls that make Adela's way a corridor along row 20 past the Gnolls in the
+/// south one.
+const ROCK: [((u8, u8), (u8, u8)); 4] = [
+    ((14, 0), (14, 35)),
     ((20, 19), (27, 19)),
     ((20, 21), (23, 21)),
     ((25, 21), (27, 21)),
