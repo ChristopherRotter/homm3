@@ -167,6 +167,12 @@ pub fn pose(answer: &mut Answer, at: usize, ask: impl FnOnce(Answer) -> Question
 /// `found`'s first visit cut after its boxes by a gain's question ([`pose`]'s, a plain find's): its
 /// object taken and its gain the question's answer's.
 pub fn pose_find(found: &mut Found, ask: impl FnOnce(Answer) -> Question) {
+    let rest = rest_of(found);
+    found.ask = Some(ask(rest));
+}
+
+/// What a gain's question leaves of `found` to its answer: the object taken, the gain.
+fn rest_of(found: &mut Found) -> Answer {
     let gain = core::mem::take(&mut found.gain);
     let taken = found.taken.take().map(|object| (object, Fade::Pickup));
     // A pickup's gain at its dissolve's end, another's at once.
@@ -174,13 +180,13 @@ pub fn pose_find(found: &mut Found, ask: impl FnOnce(Answer) -> Question) {
         Some(_) => (Gain::default(), gain),
         None => (gain, Gain::default()),
     };
-    found.ask = Some(ask(Answer {
+    Answer {
         gain,
         taken,
         after,
         marks: true,
         ..Answer::default()
-    }));
+    }
 }
 
 /// A visit the view tells nothing of (an object whose box is not built), at the end `at` of walk

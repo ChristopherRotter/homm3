@@ -78,10 +78,10 @@ impl Gains {
 
     /// The own heroes' details told after a command's events, `observation` holding them.
     pub(super) fn details(&mut self, observation: &GameObservation, core: &Ruleset) {
-        let Some((hero, before)) = self.before.take() else {
-            return;
-        };
-        let Some(after) = details(observation, hero) else {
+        let told = self.before.take().and_then(|(hero, before)| {
+            details(observation, hero).map(|after| (hero, before, after))
+        });
+        let Some((hero, before, after)) = told else {
             return;
         };
         let done = completed(core, (&before, after), &mut self.remembered);
