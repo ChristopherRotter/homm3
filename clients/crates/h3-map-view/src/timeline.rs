@@ -1190,6 +1190,9 @@ pub struct ChatStart {
     /// The lines from outside known from the start, each at its millisecond (the window's
     /// headless check of its own run, each as a [`Loop::hear`]; E24 M8 T5c1).
     pub heard: Vec<(u32, Said)>,
+    /// The chat as each battle handed over left it, known from the start (each as a
+    /// [`Loop::chat_left`]; E24 M8).
+    pub left: Vec<(u32, Vec<ChatLine>)>,
 }
 
 /// A line the viewer typed and sent (E24 M8 T5b2c4b, design-m8 §8.30: `typed_text_command`
@@ -2769,6 +2772,10 @@ pub struct Loop {
     /// it added.
     heard: Vec<(u32, Said)>,
     heard_next: usize,
+    /// The chat as each battle handed over at its millisecond left it ([`Loop::chat_left`]; E24
+    /// M8), and whether it took the chat's place since the last draw.
+    chat_lefts: Vec<(u32, Vec<ChatLine>)>,
+    chat_anew: bool,
     /// How many of the host's boxes opened ([`Loop::say_box`]; E24 M8 T8b) and those closed.
     boxes_next: usize,
     boxes_closed: Vec<HostClose>,
@@ -3663,6 +3670,8 @@ impl Loop {
             typed: Vec::new(),
             heard: start.chat.heard.clone(),
             heard_next: 0,
+            chat_lefts: start.chat.left.clone(),
+            chat_anew: false,
             boxes_next: 0,
             boxes_closed: Vec::new(),
             expired_at: start
@@ -12456,6 +12465,7 @@ pub fn changed(before: &Screen, after: &Screen, masked: &[[i32; 4]]) -> Option<[
 }
 
 mod chat;
+pub use chat::sent;
 mod clock;
 mod defend;
 mod hand;

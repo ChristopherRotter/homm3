@@ -44,7 +44,6 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use h3_battle_client::audio::HostSound;
-use h3_battle_client::battle::Remote as _;
 use h3_battle_client::folder;
 use h3_battle_client::game_seat::GameSeat;
 use h3_contracts::PlayerId;
@@ -107,6 +106,8 @@ use crate::world_play;
 use h3_battle_client::writes;
 
 pub(crate) mod before;
+pub(crate) mod talk;
+use talk::Talk;
 
 /// How far past a change the window looks for the next one before it waits for input only.
 const LOOK_AHEAD_MS: u32 = 600_000;
@@ -683,12 +684,6 @@ pub(crate) trait Session {
     fn opening(&mut self, _battle: u32) -> Option<GameSeat> {
         None
     }
-    /// What the player is to be told of the session's connection since the last call (E24 M8 T8a,
-    /// design-m8 §8.50): lost, back; the host of a battle writes it into its log, on the map it
-    /// comes with [`Session::heard`]. Nothing without a server.
-    fn link_said(&mut self) -> Vec<clock::Linked> {
-        Vec::new()
-    }
     /// What the report has to tell of the connection since the last call (E24 M8 T8a), as
     /// [`Session::dropped`] gives it on the map: a battle's host pass reads it between.
     fn notes(&mut self) -> Vec<String> {
@@ -944,44 +939,6 @@ fn left_anew(
     s.keep_chat(replay.chat(), t, now);
     s.leave(facings(replay, ids));
     Some(format!("{t} ms: the view opens again: {why}"))
-}
-
-/// A host pass of the viewer's battle `seat` at the host's `now` (E24 M8 T8a: the map's hand-over's
-/// and one fought before its view, [`before`]): the session's ([`Session::serve`]), then what its log
-/// is told of its side's chess clock (`duel`, made at the first reading) and of the connection.
-///
-/// # Errors
-/// The session's.
-fn serving(
-    s: &mut dyn Session,
-    texts: &h3_ui::text::Catalogue,
-    duel: &mut Option<clock::DuelWarnings>,
-    (seat, now): (&mut GameSeat, u64),
-) -> Result<battles::Served, String> {
-    let refused = s.serve(seat)?;
-    let attacker = seat.seat() == h3_protocol::wire::Seat::Attacker;
-    let mut said = Vec::new();
-    if let Some(side) = s.side_clock(now, attacker) {
-        let warnings = duel.get_or_insert_with(|| clock::DuelWarnings::new(side.base));
-        if let Some(line) = warnings.poll(side.left, side.running) {
-            said.push(clock::duel_text(texts, line));
-        }
-    }
-    // The connection lost or back, the others' seats (T8b), each named as in the chat; in a battle
-    // left with it, the next log's or the chat's.
-    if !s.reopens() {
-        let link = s.link_said();
-        let names = s.names();
-        let name =
-            |c: u8| h3_map_view::turn::seat_name(texts, c, names.get(&c).map(String::as_str));
-        said.extend(link.into_iter().map(|l| clock::link_text(texts, l, &name)));
-    }
-    Ok(battles::Served {
-        refused,
-        said,
-        notes: s.notes(),
-        left: s.reopens(),
-    })
 }
 
 /// Whether a battle winner's level-ups, each by whether the host asks it (`LevelBox::hosted`),
@@ -5308,12 +5265,9 @@ pub(crate) fn reported(
         {
             let t = asked.at;
             let paused = clock.paused();
-            // The viewer's side's chess clock in a battle against another player's side (E24 M8
-            // T6b2, design-m8 §8.37, *provisional*: the original has no battle clock): its
-            // warnings by the turn timer's schedule from the allowance's base and its run-out,
-            // written into the battle's log with the warning's sample (the map's chat is frozen
-            // through a battle).
-            let mut duel: Option<clock::DuelWarnings> = None;
+            // The map's chat goes on over the battlefield (E24 M8, design-m8 §8.55), with the
+            // viewer's side's chess clock's warnings and run-out in it (T6b2, §8.37).
+            let mut talk: Option<Talk<'_>> = None;
             // A hidden battle (E24 M8 T6c): nothing hosted, its end come.
             let (sound, shown) = if asked.hidden {
                 let shown = battles::Shown {
@@ -5345,12 +5299,19 @@ pub(crate) fn reported(
                     drawn_cursor: !look.hardware,
                     stop_ns: stop_ns.map(|s| started.saturating_add(s)),
                 };
-                let warning = audio
-                    .as_ref()
-                    .and_then(|(library, _)| library.sample(&tables.map.clock.sound).cloned());
-                let texts = &tables.texts;
+                let art = &tables.map.clock;
+                let samples = (audio.as_ref())
+                    .map_or_else(battles::Samples::new, |(library, _)| {
+                        talk::samples(art, |name| library.sample(name).cloned())
+                    });
+                let chat = talk.insert(Talk::new(
+                    s,
+                    (&tables.texts, art, &samples),
+                    (&replay.chat(), t),
+                    host_ms(win),
+                ));
                 let mut serve =
-                    |seat: &mut GameSeat, now: u64| serving(s, texts, &mut duel, (seat, now));
+                    |seat: &mut GameSeat, now: u64, sent| chat.pass(s, (seat, now), sent);
                 // The frames shown since its load began, and the latest of them (M5's follow-up,
                 // design §5.56: no freeze for loading content).
                 if let Some(from) = load_began.take() {
@@ -5376,7 +5337,7 @@ pub(crate) fn reported(
                     (seat, loaded),
                     &mut serve,
                     (sound, run),
-                    warning.as_ref(),
+                    &samples,
                     &mut *lines,
                 )?
             };
@@ -5441,6 +5402,12 @@ pub(crate) fn reported(
             if shown.outcome.is_none() && !shown.left {
                 break 'run;
             }
+            // The chat as the battle leaves it, the map's from its hand-over on.
+            if let Some(talk) = &talk {
+                let left = talk.left(host_ms(win));
+                replay.chat_left(t, &left);
+                start.chat.left.push((t, left));
+            }
             let runs = !shown.left && s.returned(host_ms(win))?;
             // The view opened again (E24 M8 T8a): the battle, still open, is fought before it.
             if let Some(line) = left_anew(s, (&replay, &ids), t, host_ms(win)) {
@@ -5462,7 +5429,8 @@ pub(crate) fn reported(
             // battle against another player's side stopped it (E24 M8 T6b2, SRV-Q32): resumed at
             // its end with what it had left, only the time since (its result window's) taken.
             let ran = s.battle_ran(host_ms(win));
-            let left = duel.is_some().then(|| s.turn_left(host_ms(win))).flatten();
+            let stopped = talk.as_ref().is_some_and(Talk::against_a_player);
+            let left = stopped.then(|| s.turn_left(host_ms(win))).flatten();
             if let Some(left) = left {
                 lines.push(format!(
                     "{t} ms: the turn's timer stopped through the battle against another player's \

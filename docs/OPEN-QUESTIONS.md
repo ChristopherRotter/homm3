@@ -542,6 +542,36 @@ original's. **Recommended (a)**: the original's reads as a slip of the shared sw
 one PC would sound at once. Built since M3: (a), left so meanwhile because the user's note of this
 test asks for silence without the focus. Blocks nothing.
 
+#### MCL-Q190 — Where a host sets a limit for battles between players (E24 M8, §8.55)
+
+Since the user's word of 2026-12-22 such a battle has no limit unless "the host or server" sets one. The
+server can (`battle_ms`, `battle_increment_ms`); the original has no control for a host. On the scenario
+screen the only free place is in the advanced options: below the eighth player's row (y 530) stand the
+label "Player Turn Duration" (58, 534, 334 x 20), its slider (58, 557, 194 x 16) and its text (256, 556,
+134 x 18), down to the panel's end. Options:
+
+- **(a) A second slider beside the turn's**, in the client's profile alone (the original's screen stays
+  as it is under `--bugs original`): the line cut in two halves of 160 pixels, each with its label, a
+  slider of 90 and its text: left "Player Turn Duration", right "Battle Time": unlimited (the default), 1,
+  2, 3, 5, 10 or 15 minutes a side, each with 10 seconds more a command. The guests see it dimmed, as the
+  turn's; a server that sets its own shows it dimmed to the host too.
+- **(b) A choice behind the turn's text:** a press on "10 Minutes" opens a small list with both times.
+  Nothing moves on the screen, but nobody finds it unless told, and a guest does not see the battle's.
+- **(c) The server's configuration alone**, as built. Who runs the server decides; a host on somebody
+  else's server cannot, and nobody sees on the screen whether a limit holds.
+
+(a) and (b) need the same of the wire: a field in `SetupOptions` and in the setup's state (an index, none
+for unlimited), `Choices::seat` taking it in place of the rules' where the rules set none, and a new
+protocol version; about a day with the drawing. **Recommended (a)**: seen by every player before Begin,
+where the turn's time already is. Built: (c). Blocks nothing.
+
+#### MCL-Q191 — Escape while typing in a battle keeps the line (E24 M8, §8.55, an oddity of the original)
+
+On the map Escape empties the chat's line (`chat_edit_cancel` 0x402240); in a battle it only closes the
+edit (0x4727F0), and the next Tab shows the old line again. Options: (a) as the original's; (b) emptied
+in both. **Recommended (a)**: harmless, and a line put aside for the battle is not lost. Built: (a).
+Blocks nothing.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

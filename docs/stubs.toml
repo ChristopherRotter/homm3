@@ -253,7 +253,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-36"
 # where  = "clients/crates/h3-map-view/src/timeline/chat.rs::Loop::chat_send"
-# reason = "The chat on the map (E24 M8 T5b2c4b, design-m8 section 8.30) leaves out three of the original's ways: a single game's line tested for the cheat codes first (`typed_text_command` 0x4022E0's 0x402450, E09 T73), the chat edit's check that undoes a character once the text before it takes more than one line of its 592-pixel box (`edit_key` 0x5BB05D: a line of 126 characters is drawn cut instead), and the screen chat's text built of the newest lines whose wrapped lines sum to 20 at most (`chat_text_build` 0x553EE0: every line is counted as one). Lifted when a recording or a player's line needs one"
+# reason = "The chat on the map (E24 M8 T5b2c4b, design-m8 section 8.30) and in a battle (section 8.55: its own cheat codes' 0x472010, its 400-pixel edit) leaves out three of the original's ways: a single game's line tested for the cheat codes first (`typed_text_command` 0x4022E0's 0x402450, E09 T73), the chat edit's check that undoes a character once the text before it takes more than one line of its 592-pixel box (`edit_key` 0x5BB05D: a line of 126 characters is drawn cut instead), and the screen chat's text built of the newest lines whose wrapped lines sum to 20 at most (`chat_text_build` 0x553EE0: every line is counted as one). Lifted when a recording or a player's line needs one"
 # epic   = "E24"
 
 # MCL-STUB-40, a comment for the same reason; its marker `// stub: MCL-STUB-40` is in the code.
@@ -261,6 +261,13 @@ epic   = "E16"
 # id     = "MCL-STUB-40"
 # where  = "clients/crates/h3-map-client/src/hot_seat.rs::Seats::deliver"
 # reason = "A hot seat's hidden battle (E24 M8 T6c, design-m8 section 8.39, Quick Combat) asks its question by the in-process host's `Told::Asked`, which is no frame of the player's record (a server's `GameAsked` with no number is): the window shows the box and plays the answer, but a hot seat's record holds neither, so its record player shows the battle's result window alone. Lifted with a record message for the in-process host's question (the server's `GameAsked` with no number), when a hot seat's record must replay one"
+# epic   = "E24"
+
+# MCL-STUB-87, a comment for the same reason; its marker `// stub: MCL-STUB-87` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-87"
+# where  = "clients/crates/h3-map-client/src/window/talk.rs::Talk::pass"
+# reason = "The chat over a battle (E24 M8, design-m8 section 8.55) differs from the original's in two ways: its lines are drawn and aged behind an open message box, the spell book, a stack's dialog and the combat options too, where the original draws the chat only in `battle_redraw` 0x494AAC, which those dialogs' own loops never call (a line shows once they close); and a key typed into its edit while Auto Combat plays the side does not stop Auto Combat, where the original drops the key and stops it (`battle_loop_turn` 0x47419B). Lifted by the battle client telling its host whether a dialog covers the battle (no draw of the chat then) and by the edit's keys passing Auto Combat's stop first; a host that limits battles needs its warnings seen behind a dialog, so ask the user before the first"
 # epic   = "E24"
 
 # MCL-STUB-58, a comment for the same reason; its marker `// stub: MCL-STUB-58` is in the code.

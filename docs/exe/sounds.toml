@@ -1317,7 +1317,7 @@ what = "a player's chat line"
 area = "network"
 owner = "map-client (E24 M5)"
 status = "built"
-where = "clients/crates/h3-map-view/src/timeline/chat.rs"
+where = "clients/crates/h3-map-view/src/timeline/chat.rs; in a battle battle_chat.rs"
 
 [[site]]
 va = 0x553A7C
@@ -1327,7 +1327,7 @@ what = "a system message in the chat (the turn timer's warnings)"
 area = "network"
 owner = "map-client (E24 M5)"
 status = "built"
-where = "clients/crates/h3-map-view/src/timeline/clock.rs, timeline/chat.rs"
+where = "clients/crates/h3-map-view/src/timeline/clock.rs, timeline/chat.rs; in a battle battle_chat.rs"
 
 [[site]]
 va = 0x553B46
@@ -1337,7 +1337,7 @@ what = "a system line in the chat (\"It's %s's turn.\")"
 area = "network"
 owner = "map-client (E24 M8)"
 status = "built"
-where = "clients/crates/h3-map-view/src/timeline/chat.rs (rules' chat system)"
+where = "clients/crates/h3-map-view/src/timeline/chat.rs (rules' chat system); in a battle battle_chat.rs"
 
 [[site]]
 va = 0x553C02

@@ -53,7 +53,7 @@ use h3_protocol::codec;
 use h3_protocol::map::game::manifest;
 use h3_protocol::record::MAX_LINE;
 use h3_protocol::session::game::{
-    Allowance, Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
+    Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
 };
 use h3_protocol::wire::game::{
     GameAnswer, GameCommand, GameManifest, GameQuery, GameReject, MapIdentity,
@@ -79,10 +79,9 @@ pub const GAME: u32 = 0;
 const SIDE_STEPS: usize = 4_096;
 
 /// The session's clock of the turn's duration `duration` (`turndur.txt`'s record, 0 to 10): its
-/// minutes the turn timer's limit, none for [`UNLIMITED`]; no level-up time, the default battle
-/// allowance (*provisional*: the server's model; MCL-Q75 (b), the user at E24 M5 T6a, wants no
-/// battle clock, so play's host holds the clock for every battle, `crate::play`: a battle between
-/// two humans' sides, the allowance's, runs on a clock that stands still, E24 M5 T6c).
+/// minutes the turn timer's limit, none for [`UNLIMITED`]; no level-up time and no limit in a
+/// battle (MCL-Q75 (b), the user at E24 M5 T6a: none; play's host holds the clock for every
+/// battle, `crate::play`).
 ///
 /// # Errors
 /// A record past [`UNLIMITED`].
@@ -93,7 +92,7 @@ pub fn clock(duration: u8) -> Result<Clock, String> {
     Ok(Clock {
         turn_ms: (*minutes > 0).then(|| u64::from(*minutes) * 60_000),
         level_up_ms: None,
-        battle: Allowance::DEFAULT,
+        battle: None,
     })
 }
 

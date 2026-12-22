@@ -2121,3 +2121,34 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Checks:** three runs of two windows under Xvfb with SDL's dummy sound (design-m8 §8.53, "Checked in
   two windows"); CI's `clients.yml` by hand on the branch's head: see the pull request.
 - **Left:** `MCL-STUB-81` to `-83`, MCL-Q185 to Q187; the user's ears on Windows.
+
+### M8, a battle's time and its chat (the second hand test) (2026-12-22)
+
+- **The start:** the user's word on part 3 of kit `m8a` (`blue.txt`: 2.2 minutes at 44 s in, then a line a
+  second from 9 to 1 in the battle's log); `map-client/e24-m8-hand-time` on the lobby's branch;
+  `cross-lane` server (`h3-protocol`, `h3-server`, protocol v160) and client (`h3-view`, `h3-ui`,
+  `h3-battle-client`).
+- **Read:** the battle's chat (`combat_dialog_create`'s text and edit, 0x472600 to 0x472850, 0x473290),
+  against §8.30 and §8.37, which had the chat frozen through a battle; the turn's warnings' schedule again
+  (`turn_timer_poll`): theirs.
+- **Built** (design-m8 §8.55): no limit in a battle between two players' sides unless `battle_ms` sets one;
+  the map's own chat over the battlefield, in and out of the battle, with a line typed in it; the battle
+  clock's warnings and run-out in it, no longer in the log.
+- **Tests:** `h3-protocol`'s `a_battle_between_players_without_a_limit_runs_no_clock_and_holds_the_turns` (a
+  day idle, nothing played; the attacker's turn on with what it had), `h3-server`'s `a_map_offer_is_
+  configured` (absent, 0, set) and `a_game_s_clock_keeps_its_battles_limit_or_none`; `h3-map-view`'s
+  `battle_chat/tests.rs`, `the_chat_a_battle_leaves_takes_the_map_s_place_at_its_hand_over`; `h3-ui`'s
+  `chat/tests.rs`; `h3-view`'s `battle_chat/tests.rs` and `a_line_typed_takes_the_keys_before_the_battles_and_
+  the_windows`; `h3-map-client`'s loopback `a_battle_without_a_limit_holds_the_turn_and_both_talk_in_its_chat`;
+  `h3-battle-client`'s `the_chat_s_lines_lie_over_the_field_under_the_army_windows` (on the installation).
+- **Checks:** on e8c2ee5e2, by hand on GitHub: `clients.yml` (run 51144350532: fmt, clippy, every test, the
+  coverage 100 %) and `ci.yml` (run 51144304357: the gates, coverage, replays, bench): passed. Locally on the
+  installation: `h3-battle-client`'s tests, `h3-map-client`'s `play::tests` and `exe.py check`, `cited`,
+  `sounds --check`. `duel.online.window.sh` whole (its limit of 30 s set by the server; Red now says a line in
+  the battle): the line in both windows' chats, ten warnings and the run-out in Red's, the last six of them
+  on the map after the battle, Red's turn on with the time it had, both records the server's; every frame exact and the
+  headless loop's the same.
+- **The number:** built as protocol v159; `master` took that for M7's Artifact Merchants (#1797), so it is v160
+  since the merge.
+- **Left:** the host's control (MCL-Q190); Escape's kept line (MCL-Q191); the chat behind a dialog over the
+  battle and Auto Combat while a line is typed (`MCL-STUB-87`).

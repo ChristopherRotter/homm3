@@ -447,6 +447,7 @@ pub fn for_sequence<'a>(
     let chat = ChatStart {
         lines: Vec::new(),
         heard: Vec::new(),
+        left: Vec::new(),
         samples: if sequence.sound {
             let clock = &assets.tables.map.clock;
             [

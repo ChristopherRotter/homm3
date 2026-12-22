@@ -694,7 +694,11 @@ pub mod wire;
 /// player's market window there shows them (`wire::game::Merchants`: the window's hero, the stock
 /// with its prices and what the hero sells there), told on any turn where its
 /// `TownCommand::Market` would show them in its own.
-pub const PROTOCOL_VERSION: u32 = 159;
+/// v160 (E24 M8, the map client lane, `cross-lane` server; design-m8 §8.55): a battle between two
+/// players' sides without a limit, the default: `wire::game::OfferClock::battle_ms` is none then
+/// (its `increment_ms` 0), and `GameClock::battle` tells no chess clocks in such a battle, whose
+/// attacker's turn timer is stopped as in a limited one.
+pub const PROTOCOL_VERSION: u32 = 160;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

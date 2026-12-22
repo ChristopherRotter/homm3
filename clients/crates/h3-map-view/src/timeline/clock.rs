@@ -122,10 +122,11 @@ impl Loop {
     }
 
     /// The chat at a view's draw at `t` ([`Chat::draw`](crate::clock::Chat::draw)): the lines it
-    /// shows, those of the last draw when none changed.
+    /// shows, those of the last draw when none changed nor a battle left others.
     pub(super) fn chat_draw(&mut self, t: u32) -> Arc<Vec<clock::Said>> {
         let clock = &self.rules.clock;
-        if self.chat.draw(i64::from(t), clock.life, clock.more) {
+        let changed = self.chat.draw(i64::from(t), clock.life, clock.more);
+        if core::mem::take(&mut self.chat_anew) || changed {
             Arc::new(self.chat.shown())
         } else {
             Arc::clone(&self.drawn.chat)

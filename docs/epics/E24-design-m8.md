@@ -1464,7 +1464,8 @@ letters and digits):
 | A hot seat | the lines shown only; `ping` its system line alone |
 
 **Not built:** `MCL-STUB-36` (a single game's cheat codes, the edit's line check against its box,
-the chat's wrapped lines' count); the chat frozen through a battle (`chat_freeze`).
+the chat's wrapped lines' count). (The chat in a battle: §8.55; `chat_freeze` holds it only while
+the battle's screen is made.)
 
 **Run by hand** (two windows under Xvfb against a local `h3-server`, Judgement Day, Purple the
 server's computer; xdotool; not kept): Red typed `hello` (the edit over its status bar, the
@@ -2024,8 +2025,8 @@ client lane's code: `cross-lane`, with the user's consent; the warnings' schedul
 clock**: the turn's timer stops for every battle, against monsters or another human, its time given
 back; the network game's only timeouts in a battle are its boxes' 15 s. The turn timer's warnings
 (`turn_timer_poll` 0x557AF0) go into the screen chat as "<SYSTEM>:" (GENRLTXT 54) and GENRLTXT 627,
-628 or 630 by the time left, with `timeover.wav`; the chat is frozen through a battle
-(`chat_freeze` 0x554050). Its expiry's text (GENRLTXT 202) moves on to the next turn: none of the
+628 or 630 by the time left, with `timeover.wav` (*corrected at §8.55:* that chat goes on over the
+battlefield; `chat_freeze` 0x554050 holds it only while the battle's screen is made). Its expiry's text (GENRLTXT 202) moves on to the next turn: none of the
 original's texts says a battle's time ran out. Nothing read anew: no question raised.
 
 **The shape** (*provisional*; M8's review list: a deviation, the original has no battle clock;
@@ -2034,7 +2035,8 @@ turn timer's schedule with the allowance's base as the limit (`clock::points`: t
 quarter of the base on, half of a base of a minute or less, then `next` from each point, each
 warning just after its point): with the server's default 3 minutes 2.2 minutes, 44 seconds, 9 … 1
 seconds (the queue's "1.5 minutes, 59 seconds" is the 2-minute schedule's); with the runner's 30 s
-14, 9 … 1 seconds. The same texts and the warning's sound, written into **the battle's log** (the
+14, 9 … 1 seconds. The same texts and the warning's sound, written into **the battle's log** (*until
+§8.55: since then into the chat over the battlefield, and no battle has a limit by default*; the
 host's line, after the battle's own lines at that time; two entries show, a long line wraps into
 the next). A warning comes each time the clock falls past a point since the last reading (one
 however many it passed; an increment that lifts it above a point passed arms that point again:
@@ -4748,3 +4750,79 @@ both main menus ask for `MainMenu` at the volume set.
 
 **Left:** the three stubs and MCL-Q185 to Q187; the other settings of the system options on the map (the
 speeds, Show Route, the reminder) are still read by nothing there.
+
+### 8.55 A battle's time and its chat (M8, 2026-12-22)
+
+The user's word on the second hand test's "3 minutes a side, 10 seconds more a move, the battle's text
+line warns": *"Not enough for testing and recording results, and it would probably be better to use the
+chat rather than the battle log to display it. Also, it should default to unlimited time in battles,
+unless specifically set by the host or server (ranked)"*.
+
+**No limit by default** (the server; protocol **v160**, `cross-lane`): `Clock::battle` is an
+`Option<Allowance>`, none by default, also under a limited turn. Only `battle_ms` above 0 in a `[[map]]`
+or a `[[host_rules]]` sets one (0 or absent: none; `battle_increment_ms` counts with it, 10 s where it is
+left out). Set, all is as before (SRV-Q32: under a limited turn, Fischer's). What follows:
+
+- *Unchanged without a limit:* the attacker's turn's timer stops through the battle and goes on after it
+  with what it had left; `GameClock::battle` tells no clock then. A battle against monsters runs on the
+  turn's time as before.
+- **The consequence:** a player who sits in such a battle holds the other for as long as it stays
+  connected, as in an unlimited turn; a dropped connection keeps its own grace (`whole_grace_ms`, 5
+  minutes, then the server's computer plays on). A ranked server sets `battle_ms`.
+- *On the wire:* `OfferClock::battle_ms` is `Option<u32>` (none: no limit, `increment_ms` 0). *In the
+  journal* the first line's `battle_ms` may be null (format 3 still); a game begun before keeps the
+  three minutes it was begun with, as its clock is its own for life.
+- *Who had the default:* the duel's and the re-join's runners set their limit themselves and keep it; the
+  other runners, the kit's server and the in-process hot seat (whose clock stands in a battle anyway,
+  MCL-Q75) have none now. The ladders' games are battles alone and never had a clock.
+- *The client:* `Session::turn_held` read "a battle's clocks are told" as "against another player's side"
+  and now reads the stopped timer with a battle of the viewer's open (a hidden battle without a limit
+  would have run the map's timer on).
+
+**The original's battle has the map's chat** (read anew: `combat_dialog_create` 0x4721D0, 0x472600 to
+0x472850, 0x473290). §8.30 and §8.37 said the chat is frozen through a battle: wrong. `chat_freeze` and
+`chat_thaw` stand both in `battle_start` (0x462D36, 0x463210), so it is held only while the battle's screen
+is made and shown. In the battle:
+
+- the same `screen_chat` is drawn at every redraw of the battlefield (0x494AAC), after the field and
+  before the army info windows, in a text of the combat dialog at (75, 100), 520 x 440, `medfont.fnt`,
+  colour 13, the newest line at the bottom: the map's own item but for its place; its lines live as there
+  (20 s from their first draw, a player's next ones 10 s more), so the turn's warnings, the other
+  players' lines (1004, 0x4744DE) and the system's all show there;
+- **Tab** opens an edit over the log's item, at (214, 563), 400 x 32, on both sides' turns; Enter says
+  the line, F1 to F8 whisper it, Escape closes it. The log's own lines are not written while it is open.
+  Escape keeps the typed line for the next Tab, where the map's empties it (MCL-Q191).
+
+**Built** (every battle play hosts: the network game, a hot seat and a single game show the map's chat
+and take a line, as the original's; before, none of the three showed the chat in a battle or let a line
+be typed there, and what another player said meanwhile showed only after it):
+
+- **`h3-map-view`**: `battle_chat::BattleChat`, the map's `clock::Chat` through one battle: its lines in at
+  the hand-over, aged by the battle's time, and back to the map after it (`Loop::chat_left`; the map's
+  clock stands meanwhile); each line's sound unless the chat's last one still plays (`Said::voice`).
+  `Said::Out`, the run-out's line; `timeline::sent`, a typed line for the map and the battle.
+- **`h3-ui`**: `chat::ChatKey` (moved from the map's keys) and `chat::ChatEdit`. **`h3-view`**: the battle's key
+  table takes them (`Context::Chat`; F2 and F3 whisper while a line is typed), `battle_chat::Shown` and the
+  layout's `[chat]`. **`h3-battle-client`**: `Hosted::chat`, `sample`, `typing`, `typed`, `take_sent`. The
+  host's line in the battle's log (`Hosted::say`, `Logged::Line`) is gone: nothing else wrote one.
+- **`h3-map-client`**: `window/talk.rs`: each host pass gives the chat what the others said, the
+  connection's and the seats' lines, the viewer's side's warnings and its run-out, and says the typed
+  lines; the report's `battle: <ms> ms in, a line in the chat: <text>`.
+
+The warnings keep the turn timer's schedule, read again for this (`turn_timer_poll` 0x557AF0: half the
+time, a minute, ten seconds, then each second to the last): one line a second at the end is the original's
+own. In the chat they stand in a column over the field, each for its 20 s, where the log showed two lines
+and gave them away to the battle's own.
+
+**Known differences** (`MCL-STUB-87`): the chat goes on behind an open box, the spell book and the options
+over the battle, where the original, whose dialogs' loops redraw no battle, shows a line once they close
+(here a limit's time runs there too); and a line being typed does not stop Auto Combat, as every key
+does in the original (Tab does here too).
+
+**The host's choice of a limit** has no control in the original: MCL-Q190.
+
+**Sounds:** the chat's four (`chat.wav`, `sysmsg.wav`, `playexit.wav`, `timeover.wav`) in a battle, through its
+effects' setting; the ledger's rows name `battle_chat.rs`.
+
+**Left:** `MCL-STUB-36`'s parts hold for the battle's edit too (its cheat codes, 0x472010; the line's
+width).
