@@ -85,6 +85,7 @@ use crate::cast_play;
 use crate::dialogs::{self, Closed, Dialog, Graphics, Settings};
 use crate::files;
 use crate::hero_play;
+use crate::hill_fort_play;
 use crate::market_play;
 use crate::meeting_play;
 use crate::paint::{self, Assets, Painter, Setup, Widened};
@@ -1115,6 +1116,8 @@ enum HostedWindow {
     Tavern(u16),
     /// A Trading Post's market window (`crate::market_play`), with its visitor (E24 M6 T6d1).
     Market(u16),
+    /// A Hill Fort's window (`crate::hill_fort_play`), with its visitor (E24 M6 T6e).
+    HillFort(u16),
 }
 
 impl HostedWindow {
@@ -1127,6 +1130,7 @@ impl HostedWindow {
             Self::University(_) => "University",
             Self::Tavern(_) => "tavern",
             Self::Market(_) => "market",
+            Self::HillFort(_) => "Hill Fort",
         }
     }
 
@@ -1139,7 +1143,8 @@ impl HostedWindow {
             | Self::Meeting(hero)
             | Self::University(hero)
             | Self::Tavern(hero)
-            | Self::Market(hero) => hero,
+            | Self::Market(hero)
+            | Self::HillFort(hero) => hero,
         }
     }
 }
@@ -2051,6 +2056,9 @@ pub(crate) fn window(
     // facts give (`Gain::shown`).
     let mut visitor: Option<u16> = None;
     let mut mouse_again = false;
+    // The item a Hill Fort's window left entered (E24 M6 T6e, `hill_fort_hovered` 0x67F184: kept
+    // over the game's windows, MCL-Q230).
+    let fort_hovered = std::cell::Cell::new(None);
     let mut hosting = Hosting::default();
     let Setup {
         mut painter,
@@ -4149,6 +4157,12 @@ pub(crate) fn window(
                 {
                     market.hero.map(HostedWindow::Market)
                 }
+                // A Hill Fort's window (E24 M6 T6e, design-m6 §6.41), with its visitor.
+                Some((_, Decision::HillFort { fort }))
+                    if matches!(s.decision(), Some(Decision::HillFort { .. })) =>
+                {
+                    Some(HostedWindow::HillFort(fort.hero))
+                }
                 _ => None,
             };
             let army_hero = window.map(HostedWindow::hero);
@@ -4265,6 +4279,23 @@ pub(crate) fn window(
                                 bugs: options.bugs,
                             };
                             market_play::Hosted::open(&mut *s, fixed)
+                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                        }
+                        // A Hill Fort's window (E24 M6 T6e), the item its last one left entered
+                        // kept as the original's.
+                        HostedWindow::HillFort(_) => {
+                            let fixed = hill_fort_play::Fixed {
+                                layout: &layout,
+                                archives: &archives,
+                                tables: battle_tables,
+                                portraits: &tables.map.status.portraits,
+                                catalogue: &tables.texts,
+                                manifest,
+                                player,
+                                bugs: options.bugs,
+                                hovered: &fort_hovered,
+                            };
+                            hill_fort_play::Hosted::open(&mut *s, fixed)
                                 .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
                         }
                         // A map Tavern's dialog (E24 M6 T6c2a), its clip from the installation's
@@ -4438,6 +4469,10 @@ pub(crate) fn window(
                     // A Trading Post's OK (E24 M6 T6d1: `MarketAnswer::Leave`).
                     Some(HostedWindow::Market(_)) => {
                         !matches!(s.decision(), Some(Decision::Market { .. }))
+                    }
+                    // A Hill Fort's OK (E24 M6 T6e: `HillFortAnswer::Leave`).
+                    Some(HostedWindow::HillFort(_)) => {
+                        !matches!(s.decision(), Some(Decision::HillFort { .. }))
                     }
                     _ => false,
                 };

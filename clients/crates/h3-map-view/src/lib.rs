@@ -71,6 +71,7 @@ pub mod engine;
 pub mod finds;
 pub mod garrison;
 pub mod hero;
+pub mod hill_fort;
 pub mod hover;
 pub mod keys;
 pub mod layout;
