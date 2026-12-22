@@ -5631,6 +5631,9 @@ impl Loop {
         (self.hero, self.index, self.selected_id) = (None, None, None);
         self.buttons.move_hero = false;
         self.drawn.computer = true;
+        // The viewer's own turn (E24 M8 T8b): its box is none it opened on another's, which a
+        // message kept closes ([`Hosted::kept`](crate::reach::Hosted::kept)).
+        self.drawn.waiting = false;
         self.drawn.started = true;
         self.drawn.hint = Hint::Empty;
         if let Some(facing) = before.facing {

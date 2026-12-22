@@ -221,7 +221,7 @@ EOF
 for player in 0 1; do
     seats=(red blue)
     starts "${seats[$player]}" -again \
-        --online "$address --game 1 --player $player --packs $root/packs"
+        --online "ws://$address --game 1 --player $player --packs $root/packs"
 done
 played "$root/clients/map/games/begin.online.again.windows.txt" -again
 [ "$failed" = 0 ] && echo "== the two windows' game: both seats' records are the server's"

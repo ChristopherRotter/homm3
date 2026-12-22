@@ -4420,7 +4420,9 @@ situation's (a sign's, a bottle's and an event's `message`).
   is built once. The town's list moved (above) is the town screen's own pass beside it.
 - **The viewer's turn come while the others' walks still play** (R4-5): a notice box open then
   closes, a hero or town screen asked then does not open (it would close at once), told; until the
-  view begins the turn.
+  view begins the turn. The turn begins with the boxes before its redraw (`Loop::before_open`, since
+  T8b's exit's run: a map's or a town's event's box was taken for one the viewer opened on another's
+  turn, and closed by itself in the pass after it opened).
 - **A hotkey held as the time runs out** (R4-7): `turn_end` lets its button up and forgets it, and
   `Loop::command` refuses the four disabled buttons on another's turn whatever pressed them.
 - **A visit's box dropped at the run-out** (R5-2): what the viewer's own commands took off the map
