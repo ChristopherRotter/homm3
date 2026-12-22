@@ -658,6 +658,57 @@ async fn a_paused_whole_game_leaves_its_thread_and_a_seat_resumes_it_also_after_
     again.shutdown().await;
 }
 
+/// The host `asks` for its game's pause while something else holds the registry: the other seat's
+/// player, `hears`, is told only once the registry is free. (The host's own goodbye waits for the
+/// registry either way: its connection leaves the game first.)
+async fn paused_once_the_registry_has_it(running: &Running, [asks, hears]: [&mut Client; 2]) {
+    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    let registry = std::sync::Arc::clone(&running.registry);
+    let free = std::sync::Arc::new(AtomicBool::new(false));
+    let (held, holds) = tokio::sync::oneshot::channel();
+    let frees = std::sync::Arc::clone(&free);
+    let holder = tokio::task::spawn_blocking(move || {
+        let _registry = crate::registry::lock(&registry);
+        held.send(()).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        frees.store(true, SeqCst);
+    });
+    holds.await.unwrap();
+    asks.send(&ClientMessage::Pause { seq: 1 }).await.unwrap();
+    // The goodbye alone: the connection's close after it waits for the registry too.
+    let goodbye = |m| match m {
+        ServerMessage::Goodbye { reason } => Some(reason),
+        _ => None,
+    };
+    assert_eq!(next(hears, goodbye).await, GoodbyeReason::Paused);
+    assert!(free.load(SeqCst), "told before the lobby had it");
+    holder.await.unwrap();
+}
+
+/// E22: a player that hears its game paused may resume it at once: the lobby has the pause before
+/// its players hear it, a battle's and a whole game's. (The server has its own runtime: a worker
+/// that waits for the held registry may be the one that drives its runtime's timers and sockets.)
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_game_is_paused_before_its_players_hear_it() {
+    let server = tokio::runtime::Runtime::new().unwrap();
+    let started_there = server.spawn(async { start(&with_map()).await.unwrap() });
+    let running = started_there.await.unwrap();
+    let (mut a, mut b, game, [_, t1]) = started(&running).await;
+    map_listed_as(&running, game, Some(Phase::Running)).await;
+    paused_once_the_registry_has_it(&running, [&mut a, &mut b]).await;
+    let mut b = greeted(&running).await;
+    rejoined(&mut b, game, (1, &t1)).await;
+    let (mut a, battle, _) = super::created(&running, "pvp", Seat::Attacker).await;
+    let (mut b, token) = super::seated(&running, battle, Seat::Defender).await;
+    super::listed_as(&running, battle, Some(Phase::Running)).await;
+    paused_once_the_registry_has_it(&running, [&mut a, &mut b]).await;
+    let mut b = greeted(&running).await;
+    (b.join(battle, Seat::Defender, Some(token)).await).unwrap();
+    super::joined(&mut b).await;
+    running.shutdown().await;
+    server.shutdown_background();
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_whole_game_whose_seats_stayed_empty_pauses_then_goes_void() {
     let limits = Limits {

@@ -766,6 +766,11 @@ impl Prepared {
                 // Its players may queue on its ladder again before they hear its end (E16 M4 T7).
                 lock(registry).ended(game);
             }
+            // Paused before its players hear it (E22, as `ended`): a seat may resume it at once.
+            if session.paused() {
+                let seats = (tokens.clone(), owned(session.accounts()));
+                lock(registry).pause(game, seats, session.agreed_pause());
+            }
             let closed: Vec<ConnId> = out.iter().filter(|o| o.close).map(|o| o.to).collect();
             let last =
                 left.and_then(|(conn, k)| Some((out.iter().rposition(|o| o.to == conn)?, k)));
@@ -775,8 +780,6 @@ impl Prepared {
             }
             if session.paused() {
                 close_all(&conns, &closed, GoodbyeReason::Paused);
-                let seats = (tokens, owned(session.accounts()));
-                lock(registry).pause(game, seats, session.agreed_pause());
                 turn_away(&mut inbox, GoodbyeReason::Paused);
                 return eprintln!("h3-server: game {game} paused");
             }

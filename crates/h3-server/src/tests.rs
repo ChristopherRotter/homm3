@@ -511,6 +511,10 @@ async fn two_games_are_played_at_once() {
     assert_ne!(g1, g2);
     let (b1, _) = seated(&running, g1, Seat::Defender).await;
     let (a2, _) = seated(&running, g2, Seat::Attacker).await;
+    // The lobby hears of a game's start after its players.
+    for game in [g1, g2] {
+        listed_as(&running, game, Some(Phase::Running)).await;
+    }
     let running_games: Vec<(u32, Phase, usize)> = listed(&running)
         .await
         .into_iter()
@@ -560,24 +564,22 @@ async fn two_games_are_played_at_once() {
 async fn the_lobby_refuses_with_its_reason_and_frees_a_waiting_game() {
     let limits = Limits {
         games_per_address: 1,
-        ..Limits::default()
+        ..fast()
     };
     let config = config(limits);
     let running = start(&config).await.unwrap();
     let (creator, game, _) = created(&running, "pvp", Seat::Attacker).await;
     assert!(journal_file(&config.server.data, game).exists());
-    assert_eq!(
-        listed(&running).await,
-        [GameInfo {
-            game,
-            offer: String::from("pvp"),
-            phase: Phase::Waiting,
-            open: vec![Seat::Defender],
-            spectators: true,
-            seated: vec![],
-            ladder: None,
-        }]
-    );
+    let waiting = GameInfo {
+        game,
+        offer: String::from("pvp"),
+        phase: Phase::Waiting,
+        open: vec![Seat::Defender],
+        spectators: true,
+        seated: vec![],
+        ladder: None,
+    };
+    listed_exactly(&running, &[waiting]).await;
     let mut c = greeted(&running).await;
     let mut refusal = async |message: ClientMessage| {
         c.send(&message).await.unwrap();
@@ -1020,12 +1022,7 @@ async fn a_paused_game_resumes_with_a_seats_token_also_after_a_restart() {
         seated: vec![],
         ladder: None,
     };
-    let mut attempts = 0;
-    while listed(&running).await != [paused.clone()] {
-        attempts += 1;
-        assert!(attempts < 250, "the game never pauses");
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
+    listed_exactly(&running, std::slice::from_ref(&paused)).await;
     let journal = std::fs::read_to_string(journal_file(&config.server.data, game)).unwrap();
     assert!(journal.ends_with("{\"Paused\":{}}\n"));
     // Only a seat's token resumes it.
@@ -1235,6 +1232,18 @@ fn replay_file_exists(dir: &Path, game: u32) -> bool {
         .into_iter()
         .flatten()
         .any(|entry| entry.is_ok_and(|e| e.path().to_string_lossy().contains(&marker)))
+}
+
+/// Waits until the lobby lists `games` and nothing else (a game tells the lobby where it is after
+/// it told its players).
+async fn listed_exactly(running: &Running, games: &[GameInfo]) {
+    for _ in 0..250 {
+        if listed(running).await == games {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(listed(running).await, games);
 }
 
 /// Waits until the lobby lists game `game` in `phase`, or no more (`None`).
