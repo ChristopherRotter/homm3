@@ -2543,6 +2543,19 @@ names no hidden tile. In a pocket beside a treasure one move visits it from the 
 in place of the fight. Where an event ends a stretch on its way, its end is the event's tile: no
 visit and no guard of the stretch's end is booked (T38's edge).
 
+**A flight over a Derelict Ship's water** (T45's sweep: *Search for the Grail*, day 32, the one
+refused command in 41 664 turns; older than this increment). The ported search goes past every
+object entered from its own tile (0x56AF27) and the original's step lets a flyer through (0x481C44,
+read again: no test of the seat); the engine closes such a tile on water to every flight (D-46, read
+and tested of a human's path; `E08-sea.md` §16 left the computer's untested). `Walk::stretch` issued
+the move all the same. Now any refusal of a flight ends the walk with the points 0, as T38 has it in
+the fog. **What it costs:** 1 flight in the sweep's 2 082, one hero one day, its next search having
+another path. That is not so by rule: in a strait with the ship on the straight way the hero stands
+**every** day while its destination stays (a probe with the whole policy, six days; without the ship
+it crosses on the first). With the search's node there a leaf (T45's trial patch) the same hero
+flies around the ship on the first day, and in a channel one tile wide plans nothing beyond. ADV-Q80
+asks which.
+
 **Replays.** 187 goldens verify: the 186 older ones by their `format` line alone (41 to 42; no
 checkpoint, no final hash), and `moves-flight-s1`. The count pins 183 to 184 (`h3-protocol`'s
 `game_fold.rs` and `game_session.rs`, `h3-server`'s `record.rs`).

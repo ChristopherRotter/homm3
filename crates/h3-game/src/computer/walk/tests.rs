@@ -1023,11 +1023,15 @@ fn a_flight_casts_fly_first_unless_the_hero_flies_then_moves_over_the_whole_stre
     let flight = call((&winged, &rules), (&mut fresh, &mut plans), walk(over(FLY)));
     assert_eq!(flight, moving(&[p(1, 1), p(2, 1)]));
     // An entrance flown over (a stop, no place) ends no flyer's stretch but at its destination.
+    let entrance = lifted_game(&rules, &rows, &[], |s| {
+        wears(&rules, "t:wings")(s);
+        s.map.objects = vec![typed(&rules, "t:well", p(1, 1))];
+    });
     let mut flown = over(FLY);
     flown[0].marks |= STOP;
     let mut over_stop = self::turn();
     let flight = call(
-        (&winged, &rules),
+        (&entrance, &rules),
         (&mut over_stop, &mut plans),
         walk(flown.clone()),
     );
@@ -1037,7 +1041,7 @@ fn a_flight_casts_fly_first_unless_the_hero_flies_then_moves_over_the_whole_stre
         ..walk(flown)
     };
     let mut onto_stop = self::turn();
-    let flight = call((&winged, &rules), (&mut onto_stop, &mut plans), at_stop);
+    let flight = call((&entrance, &rules), (&mut onto_stop, &mut plans), at_stop);
     assert_eq!(flight, moving(&[p(1, 1)]));
 }
 
@@ -1077,10 +1081,18 @@ fn a_flight_is_priced_as_the_engine_moves_it_not_as_the_search_priced_it() {
     let moved = call((&winged, &rules), (&mut paid, &mut plans), flight());
     assert_eq!(moved, moving(&[p(1, 2), p(2, 2)]));
     assert!(matches!(kept(&paid).phase, Phase::Moved { last: true, .. }));
-    // A path the engine refuses for another reason goes to it as it is (none expected).
+    // A flight the engine refuses for another reason ends the walk as well (water an object is
+    // entered from, D-46: `a_flight_over_a_derelict_ship_s_water_ends_the_walk_..`); a walker's
+    // path goes to it as it is (none expected).
     let mut astray = turn();
-    let far = walk(vec![node(p(4, 4), STEP, 100)]);
-    let refused = call((&winged, &rules), (&mut astray, &mut plans), far);
+    let far = || walk(vec![node(p(4, 4), STEP, 100)]);
+    let over = call((&winged, &rules), (&mut astray, &mut plans), far());
+    assert_eq!(
+        (over, astray.spent),
+        (Resumed::Over(HERO), vec![(HERO, ZEROED)])
+    );
+    let walker = lifted_game(&rules, &rows, &[], |_| {});
+    let refused = call((&walker, &rules), (&mut turn(), &mut plans), far());
     assert_eq!(refused, moving(&[p(4, 4)]));
 }
 
@@ -2212,6 +2224,62 @@ fn the_fair_variant_s_flight_past_a_monster_names_no_hidden_tile() {
         let whole = [&row[..], &[next]].concat();
         let stop = u32::try_from(row.len() - 1).unwrap();
         assert_eq!(told, Resumed::Command(flying(&whole, stop)), "{fog:?}");
+    }
+}
+
+// covers: CPU-WLK-003, ADV-MOV-009
+#[test]
+fn a_flight_over_a_derelict_ship_s_water_ends_the_walk_and_goes_on_by_another_path() {
+    // The original's search and its step fly over the water tile an entered object lies on
+    // (0x56AF27, 0x481C44); the engine closes it to a flight (D-46), so it refuses the stretch: the
+    // walk ends with the points 0, no command refused (E12 T45's sweep, ADV-Q80). Red's hero flies
+    // for blue's at the strait's other end, the ship on the way. The next day it goes on where
+    // the search has another path, blue's hero gone down the shore; where it has the same one the
+    // hero stands again.
+    let rules = fog_rules();
+    let way = [p(6, 5), p(7, 4), p(8, 3), p(9, 2), p(10, 1)];
+    for gone in [true, false] {
+        let ship = object(&rules, "t:bank", way[2]);
+        let mut state = ringed(&rules, vec![ship], false, |s| {
+            ground(s, &["......~~~~.."; 12]);
+            (s.heroes[0].pos, s.heroes[1].pos) = (p(4, 5), p(11, 0));
+        });
+        let (mut memory, mut rng) = (Memory::new(), stream());
+        let mut day = |state: &mut GameState| {
+            let mut told = Vec::new();
+            while told.last() != Some(&GameCommand::EndTurn) && stands(state).0.x < 10 {
+                let kept = (&mut memory, &mut rng);
+                let command = crate::computer::choose(state, &rules, RED, kept.0, kept.1).unwrap();
+                ordered(state, &rules, Actor::Player(RED), command.clone()).unwrap();
+                told.push(command);
+            }
+            told
+        };
+        assert_eq!(
+            day(&mut state),
+            [fixture::walk(&[p(5, 5)]), GameCommand::EndTurn]
+        );
+        let explored = |&pos: &Pos| state.adventure().is_explored(RED, pos);
+        assert!(way[..4].iter().all(explored));
+        let blue = Actor::Player(PlayerId::new(1));
+        let down: Vec<Pos> = (1..=5).map(|y| p(11, y)).collect();
+        let away = AdventureCommand::MoveHero {
+            hero: HeroId::new(1),
+            path: down,
+        };
+        if gone {
+            ordered(&mut state, &rules, blue, GameCommand::Adventure(away)).unwrap();
+        }
+        ordered(&mut state, &rules, blue, GameCommand::EndTurn).unwrap();
+        let refused = ordered(&mut state, &rules, Actor::Player(RED), fixture::walk(&way));
+        assert!(refused.is_err());
+        let next = day(&mut state);
+        if gone {
+            let row: Vec<Pos> = (6..=10).map(|x| p(x, 5)).collect();
+            assert_eq!(next, [fixture::walk(&row)]);
+        } else {
+            assert_eq!(next, [GameCommand::EndTurn]);
+        }
     }
 }
 
