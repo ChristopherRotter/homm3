@@ -8,7 +8,7 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
-- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#NNNN**; **a difference
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **a difference
   from the original for you to weigh; nothing changed in your crates**): in SoD the original's
   **computer heroes build a completed combination at once at every gift with the question's flag**
   (`hero_give_artifact` 0x4E3070: a hero whose player is a computer and whose equipped part

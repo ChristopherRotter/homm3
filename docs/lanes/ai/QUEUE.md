@@ -39,7 +39,7 @@ budget held); their tasks in
 
 ## Inbox
 
-- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#NNNN**; **with the
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **with the
   adventure lane, whose inbox has the whole entry; nothing changed in your paths**): the original's
   computer heroes build a completed combination artifact at once at every gift
   (`hero_give_artifact` 0x4E3070; design-m6 §6.48); ours never do unless the computer sends

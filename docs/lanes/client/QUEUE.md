@@ -42,7 +42,7 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
-- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#NNNN**; **a step the
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **a step the
   hosted battle lacks, for you to plan; nothing changed in your crates**): `MCL-STUB-125`. In SoD
   the original gives a beaten hero's artifacts one by one at the battle's end
   (`battle_capture_artifacts` 0x46A070 from `battle_end` 0x477782) and asks the viewing winner

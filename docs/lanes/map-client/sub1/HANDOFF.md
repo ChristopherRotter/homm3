@@ -43,7 +43,7 @@ lane HANDOFF's (three sessions).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
 - **Open pull requests**, stacked, none `cross-lane`: T6g's **#1779** (`map-client/e24-m6-t6g`),
-  T6f's **#1783** (`-t6f`, contains #1779), T6h's **#NNNN** (`-t6h`, contains #1783): watch them
+  T6f's **#1783** (`-t6f`, contains #1779), T6h's **#1785** (`-t6h`, contains #1783): watch them
   until they merge, then correct this line (T6e's #1777 merged 2026-12-22).
 
 ## Recent sessions
