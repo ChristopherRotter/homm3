@@ -1,0 +1,25 @@
+# E24 M8 T8b (design-m8 §8.50 steps b3 and b4): a hot seat's game won, on `end.toml`'s map: write
+# it with `h3-map-view situation clients/map/games/end.toml --out <m>.h3m`, gzip it (`gzip -c`),
+# then `h3play.py run clients/map/games/end.window.txt --map <m>.gz --humans 0 --quick-combat` (a
+# single game of Red's, its battle hidden). A key's step north onto Blue's last hero: the result
+# window; then over the map Blue's defeat, told in a box, and the end's own; the view left by
+# itself.
+
+# day 1, Red's single game: the view opens at Red's turn (no cover)
+wait 3
+shot start
+# 0 move 0 5,4,0 (a key's step north onto Blue's hero: the hidden battle)
+key Up
+await 582 542 e7cb6b 60
+wait 1
+shot result
+click 582 542
+wait 3
+# Blue out of the game (its OK by Enter), then the game won
+shot defeated
+key Return
+wait 2
+shot won
+key Return
+# the view left by itself, the main menu play's end
+over

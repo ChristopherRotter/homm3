@@ -1,0 +1,24 @@
+# The Altar of Sacrifice for a hero that sacrifices artifacts alone (E24 M6 T6f;
+# docs/epics/E24-design-m6.md §6.43): Red's Knight (a Castle's: good) below the entrance (10, 9)
+# of an Altar anchored there, at 21 500 experience (level 12), with eight skills at Expert (no
+# level at the map's start changes them), Learning (21) among them (15 %: a treasure 1 150),
+# wearing the Helm of the Alabaster Unicorn (19), the Dragon Wing Tabard (42), the Centaur's Axe
+# (7), the Ring of Vitality (94), the Dragonbone Greaves (41), the Clover of Fortune (46), the
+# Ballista (4), the Spell Book (0) and in SoD's fifth misc position the Cards of Prophecy (47),
+# carrying seven: Titan's Gladius (12), the Badge of Courage (49), the Skull Helmet (20), the
+# Shield of the Dwarven Lords (13), the Still Eye of the Dragon (45), the Spyglass (53), the
+# Blackshard of the Dead Knight (8). Every hero wears the Catapult (16) in both games (MCL-Q204).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 21500, map_army = [[0, 10], [2, 5]], map_secondary = [[21, 3], [2, 3], [19, 3], [22, 3], [23, 3], [1, 3], [0, 3], [3, 3]], worn = [[0, 19], [1, 42], [3, 7], [6, 94], [8, 41], [9, 46], [13, 4], [17, 0], [18, 47]], backpack = [12, 49, 20, 13, 45, 53, 8] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AvXAltar.def", at = [10, 9] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [24, 24] }
+reselect = [10, 10]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

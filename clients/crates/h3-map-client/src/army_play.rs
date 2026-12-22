@@ -25,7 +25,8 @@
 //!   dialog's edit (the window's text input on while it shows).
 //! - **The cursor** (`dialogs::host`'s arrow, the army dialog's `mouse_set_cursor(0, 1)`): the
 //!   default cursor's under the Dismiss's question (a message box), none under the held creature
-//!   dialog (*provisional*: as a held popup's).
+//!   dialog (*provisional*: as a held popup's), nor under a description held over the one that
+//!   runs (E24 M6 T6h, design-m6 §6.49; `MCL-STUB-101` lifted).
 //!
 //! *Provisional* (the agent's): an engine's refusal of a move is told in play's report and the
 //! dialog drawn again from the view as it is; the session's error closes the dialog (told).
@@ -46,6 +47,7 @@ use h3_ui::stats::Memory;
 use h3_ui::text::Catalogue;
 use h3_view::tables::Tables;
 
+use crate::creature::popup;
 use crate::dialogs::{Closed, Dialog, Input};
 use crate::files;
 use crate::hero_play::{self, HeroScreen};
@@ -250,6 +252,19 @@ impl<'s, 'a> Hosted<'s, 'a> {
                     self.decode_shown()?;
                     answer
                 }
+                Answer::Described(text, picture) => {
+                    let popup = popup(
+                        &self.batch,
+                        &self.fixed.layout.message,
+                        (text, picture),
+                        (self.fixed.player, self.fixed.bugs),
+                    )?;
+                    self.lines
+                        .push("the creature dialog's description held".into());
+                    let answer = self.open.describe(popup);
+                    self.decode_shown()?;
+                    answer
+                }
                 Answer::Command(command) => {
                     let refused = self.s.manage(now, command.clone())?;
                     self.lines.push(match refused {
@@ -421,7 +436,10 @@ impl Dialog for Hosted<'_, '_> {
     fn hides_cursor(&self) -> bool {
         match &self.hero {
             Some(hero) => hero.hides_cursor(),
-            None => matches!(self.open.child(), Some(Child::Held(_))),
+            None => match self.open.child() {
+                Some(Child::Creature(open)) => open.describes(),
+                child => matches!(child, Some(Child::Held(_))),
+            },
         }
     }
 

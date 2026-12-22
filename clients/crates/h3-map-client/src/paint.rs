@@ -56,7 +56,7 @@ use h3_map_view::timeline::{
 use h3_map_view::town::events::{self as town_events, EventTowns};
 use h3_map_view::town::fired::Fired;
 use h3_map_view::town::visit;
-use h3_map_view::{clock, engine, shipyard, status, timeline, turn};
+use h3_map_view::{clock, engine, gained, shipyard, status, timeline, turn};
 use h3_protocol::wire::game::{Decision, GameEvent, OfferKind};
 use h3_render::Bugs;
 use h3_render::screen::{Screen, Widening};
@@ -175,9 +175,14 @@ pub struct Played {
     /// Since E24 M7 T6c4: what each of the viewer's turns' starts fired, by its place among the
     /// turn tables (`engine::Played::fired`); play's boxes ([`Painter::played_starts`]).
     pub fired: Vec<(usize, Vec<Fired>)>,
+    /// Since E24 M8 T8b: the days left to take a town told at the viewer's turns' starts, each by
+    /// its place among the turn tables (`engine::Played::left`).
+    pub left: Vec<(usize, u8)>,
     /// Since E24 M7 T8b: what the game's start fired (`engine::Played::opening_fired`); play's
     /// first day's boxes ([`Painter::opening_starts`]).
     pub opening: Vec<Fired>,
+    /// Since E24 M6 T6h: its gains' combination questions (`engine::Played::gains`).
+    pub gains: Vec<engine::Gained>,
 }
 
 /// The record's start (`engine::start`) with its turns' starts as the `turn` tables, and its
@@ -244,7 +249,9 @@ pub fn played_of(
         told: game.told,
         loose: game.loose,
         fired: game.fired,
+        left: game.left,
         opening: game.opening_fired,
+        gains: game.gains,
     })
 }
 
@@ -445,9 +452,10 @@ pub fn for_sequence<'a>(
             [
                 Some(sample_length(install, &clock.chat)?),
                 Some(sample_length(install, &clock.system)?),
+                Some(sample_length(install, &clock.exit)?),
             ]
         } else {
-            [None; 2]
+            [None; 3]
         },
         humans: if humans.is_empty() {
             Vec::from([painter.live.viewer])
@@ -459,12 +467,16 @@ pub fn for_sequence<'a>(
     // its visits (E24 M4 T4b1).
     let hover = painter.hover()?;
     let finds = match &played {
-        Some(p) => painter.record_finds(
-            Some(&raw),
-            (&p.visits, &p.levels, &p.moves),
-            hover.as_deref(),
-            None,
-        )?,
+        Some(p) => {
+            let mut finds = painter.record_finds(
+                Some(&raw),
+                (&p.visits, &p.levels, &p.moves),
+                hover.as_deref(),
+                None,
+            )?;
+            painter.record_gains(&mut finds, p)?;
+            finds
+        }
         None => painter.finds(&raw, hover.as_deref())?,
     };
     let town = painter.town()?;
@@ -630,6 +642,9 @@ pub fn for_live<'a>(
     // Its turns' starts' boxes (E24 M7 T6c4, design-m7 §7.49), and the game's first day's (T8b).
     (painter.played_starts(&mut start.turns, &played.fired))
         .map_err(|e| format!("{}: {e}", played.label))?;
+    // The days left to take a town at each (E24 M8 T8b).
+    (painter.played_days(&mut start.turns, &played.left))
+        .map_err(|e| format!("{}: {e}", played.label))?;
     (painter.opening_starts(&mut start, &played.opening))
         .map_err(|e| format!("{}: {e}", played.label))?;
     let heroes = turn::record_heroes(&played.shown, &painter.live.heroes);
@@ -700,6 +715,7 @@ pub fn live_turns(
     let (_, mut turns) = painter.boxes(&[], Some(&played), Some(heroes))?;
     // Its turns' starts' boxes (E24 M7 T6c4, design-m7 §7.49).
     painter.played_starts(&mut turns, &played.fired)?;
+    painter.played_days(&mut turns, &played.left)?;
     if online {
         Painter::live_defends(&mut turns, &played)?;
     }
@@ -933,7 +949,7 @@ fn asked_on(
 /// (`crate::university_play`), since E24 M6 T6c2a a map Tavern's (`crate::tavern_play`), since E24
 /// M6 T6d1 a Trading Post's market window (`crate::market_play`, [`Notice::Trade`]; since T6d2 a
 /// Freelancer's Guild's, since T6d3a a Black Market's), since E24 M6 T6e a Hill Fort's
-/// (`crate::hill_fort_play`).
+/// (`crate::hill_fort_play`), since E24 M6 T6f the Altar of Sacrifice's (`crate::altar_play`).
 const fn hosts_window(ask: &Ask) -> bool {
     matches!(
         ask,
@@ -946,6 +962,7 @@ const fn hosts_window(ask: &Ask) -> bool {
                 | Notice::Tavern
                 | Notice::Trade
                 | Notice::HillFort
+                | Notice::Altar
         )
     )
 }
@@ -1079,6 +1096,8 @@ pub(crate) fn answer_fight(
 const MONSTER_CLASS: u32 = 54;
 /// An event's (E24 M5 T6e2: its guards' battle told as a find).
 const EVENT_CLASS: u32 = 26;
+/// Pandora's Box's (E24 M6 T6h: its rewards' artifact given before its box).
+const PANDORA_CLASS: u32 = 6;
 
 /// The object the first of `answers` that takes one off the map takes, by the record's
 /// `ObjectRemoved` (`engine::visits::removed`: its anchor's object on the mouse-over's tiles
@@ -1352,12 +1371,13 @@ fn played_start<'a>(
         .map_err(|e| format!("{label}: {e}"))?;
     let hover = painter.hover()?;
     // Its visits' finds, each with its level-ups (E24 M4 T6, R2-3: none by the thresholds).
-    let finds = painter.record_finds(
+    let mut finds = painter.record_finds(
         file,
         (&played.visits, &played.levels, &played.moves),
         hover.as_deref(),
         None,
     )?;
+    painter.record_gains(&mut finds, played)?;
     let town = painter.town()?;
     let start = Start {
         view,
@@ -1695,6 +1715,10 @@ pub struct Painter<'a> {
     /// The live part's own heroes at 0: those after them a reveal brought into sight (E24 M5
     /// T12a, `Draw::seen`).
     own_heroes: usize,
+    /// A hot seat's humans' typed names by their colours (E24 M8 T8b, [`Painter::play_seat`]), or a
+    /// network game's players' (T7e, [`Painter::name_players`]): a box's names, else the colour's
+    /// own.
+    names: BTreeMap<u8, String>,
     /// The live part's moment at 0: the draws' steps count from it.
     base: Moment,
     shapes: Shapes,
@@ -1806,6 +1830,18 @@ impl<'a> Painter<'a> {
         &self.art
     }
 
+    /// The map as it stands in the draw last drawn, copied for the view of the world (E24 M6 T6g,
+    /// `crate::world_play`).
+    pub(crate) fn kept(&self) -> crate::world_play::Kept {
+        crate::world_play::Kept {
+            art: self.art.clone(),
+            live: self.live.clone(),
+            shapes: self.shapes.clone(),
+            index: self.index.clone(),
+            batch: self.batch.clone(),
+        }
+    }
+
     /// The map's drawing from its raw map, its live part at 0 read from `live` (the harness's,
     /// `render --live`'s format) or else the map's start with every tile explored but the
     /// `hidden` rectangles.
@@ -1913,6 +1949,7 @@ impl<'a> Painter<'a> {
             assets,
             art,
             own_heroes,
+            names: BTreeMap::new(),
             live: start,
             base,
             shapes,
@@ -2305,6 +2342,7 @@ impl<'a> Painter<'a> {
                     open: other.is_some_and(|o| o.open),
                     cover: None,
                     before,
+                    days: None,
                 })
             })
             .collect::<Result<Vec<_>, String>>()?;
@@ -2639,7 +2677,38 @@ impl<'a> Painter<'a> {
                 ..cover
             }),
             before: None,
+            days: None,
         }
+    }
+
+    /// The players' own names by their colours (E24 M8 T7e: a network game's), the chat's and the
+    /// boxes' from now on ([`Painter::named`]); a colour without one keeps its own name.
+    ///
+    /// # Errors
+    /// The boxes' fonts are not decoded.
+    pub fn name_players(
+        &mut self,
+        start: &mut Start,
+        names: BTreeMap<u8, String>,
+    ) -> Result<(), String> {
+        self.art.player_names.clone_from(&names);
+        self.rename(&mut start.turns, names)
+    }
+
+    /// The names the later boxes tell (E24 M8 T8b), the days left's laid out already among
+    /// `turns` too.
+    fn rename(
+        &mut self,
+        turns: &mut [NextTurn],
+        names: BTreeMap<u8, String>,
+    ) -> Result<(), String> {
+        self.names = names;
+        for next in turns {
+            if let Some((days, _)) = next.days {
+                next.days = Some((days, self.days_box(days)?));
+            }
+        }
+        Ok(())
     }
 
     /// A hot seat's view in play (E24 M5 T5, design §5.31, *provisional*): `seated`'s humans'
@@ -2673,6 +2742,9 @@ impl<'a> Painter<'a> {
                 Ok((*colour, self.hand_box(*colour, &name)?))
             })
             .collect::<Result<Vec<_>, String>>()?;
+        let typed = seated.names.iter();
+        let typed = typed.filter_map(|(colour, name)| Some((*colour, name.clone()?)));
+        self.rename(&mut start.turns, typed.collect())?;
         start.seat = Some(HandOver {
             boxes,
             sample: None,
@@ -2939,6 +3011,65 @@ impl<'a> Painter<'a> {
         Ok(())
     }
 
+    /// The days left to take a town the viewer is told at its turns' starts (E24 M8 T8b, design-m8
+    /// §8.50: the record's `DaysLeft`, ArrayTxt 128 and 129; `left` by the turns' places), each a
+    /// box its turn's start opens ([`NextTurn::days`]).
+    ///
+    /// # Errors
+    /// The boxes' fonts are not decoded.
+    pub fn played_days(
+        &mut self,
+        turns: &mut [NextTurn],
+        left: &[(usize, u8)],
+    ) -> Result<(), String> {
+        for &(place, days) in left {
+            if let Some(next) = turns.get_mut(place) {
+                next.days = Some((days, self.days_box(days)?));
+            }
+        }
+        Ok(())
+    }
+
+    /// The box of `days` left to take a town, the viewer named as the machine knows it.
+    fn days_box(&mut self, days: u8) -> Result<Arc<MessageBox>, String> {
+        let texts = &self.assets.tables.texts;
+        let (viewer, days) = (self.live.viewer, i32::from(days));
+        let told = match self.names.get(&viewer) {
+            Some(name) => finds::days_named(texts, (viewer, name), days),
+            None => finds::days_left(texts, viewer, days, self.assets.bugs == Bugs::Original),
+        };
+        self.told(&told)
+    }
+
+    /// The box `told` in an OK box framed in the viewer's colours (E24 M8 T8b: an elimination's,
+    /// the end's), as a find's.
+    ///
+    /// # Errors
+    /// The box's fonts are not decoded, or a picture does not read.
+    pub(crate) fn told_box(&mut self, told: &Told) -> Result<Arc<MessageBox>, String> {
+        self.told(told)
+    }
+
+    /// The host's question `text` in a box of an OK and a Cancel (style 2) framed in the viewer's
+    /// colours (E24 M8 T8b: Save's in a server's game).
+    ///
+    /// # Errors
+    /// The box's fonts are not decoded.
+    pub(crate) fn question_box(&mut self, text: &str) -> Result<Arc<MessageBox>, String> {
+        let told = Told {
+            text: text.to_owned(),
+            pictures: Vec::new(),
+        };
+        self.told_in(&told, Style::OkCancel)
+    }
+
+    /// The name of the player of the colour `colour` in a box (E24 M8 T8b): a hot seat's typed
+    /// one, else the colour's own.
+    pub(crate) fn named(&self, colour: u8) -> String {
+        let own = self.names.get(&colour).map(String::as_str);
+        turn::seat_name(&self.assets.tables.texts, colour, own)
+    }
+
     /// The game's first day's boxes in play (E24 M7 T8b, `MCL-STUB-8` lifted; design-m7 §7.49):
     /// those of the map's timed events and the town events the game's start fired for the
     /// viewer (`fired`, `engine::Played::opening_fired`: the record's `GameStartEvents`), laid
@@ -3096,6 +3227,93 @@ impl<'a> Painter<'a> {
         self.told_in(&told, Style::OkCancel)
     }
 
+    /// The question of combination `whole`'s assembly after a gain (E24 M6 T6h, design-m6 §6.48:
+    /// GENRLTXT 733 with its picture, `h3_map_view::hero::assembly`, style 2, centred), its
+    /// answers play's (`hosted`, its place among its visit's questions) or none built.
+    ///
+    /// # Errors
+    /// The box's fonts or the artifacts' DEF are not decoded.
+    pub(crate) fn assembly_question(
+        &mut self,
+        whole: u32,
+        hosted: Option<u8>,
+    ) -> Result<Question, String> {
+        let said = h3_map_view::hero::assembly(&self.assets.tables.texts, whole);
+        let told = Told {
+            text: said.text,
+            pictures: said.picture.into_iter().collect(),
+        };
+        Ok(Question {
+            asked: self.told_in(&told, Style::OkCancel)?,
+            chooses: false,
+            yes: None,
+            no: None,
+            attacker: None,
+            second: None,
+            hosted,
+            window: false,
+            shipyard: None,
+        })
+    }
+
+    /// The box of `answer` (a reward's) that shows artifact `part` (`gained::shows_at`).
+    pub(crate) fn reward_of(&self, answer: &Answer, part: u32) -> usize {
+        let def = &self.assets.tables.map.finds.artifacts;
+        gained::shows_at(answer.boxes.iter().map(|(b, _)| &**b), def, part)
+    }
+
+    /// Whether `found` is Pandora's Box's visit, whose rewards' artifacts are given each before
+    /// the box that shows it (`grant_rewards` 0x49FA90, design-m6 §6.48).
+    pub(crate) fn grants(&self, found: &Found) -> bool {
+        (found.blocks.and_then(|o| self.art.objects.get(o)))
+            .and_then(|object| self.art.templates.get(object.template))
+            .is_some_and(|template| template.class == PANDORA_CLASS)
+    }
+
+    /// A record's gains' questions (`Played::gains`, E24 M6 T6h, design-m6 §6.48) posed in its
+    /// visits' `finds`, each with the record's answer alone (another refused); a visit's first
+    /// alone (*provisional*: a second combination of one gain is not shown), an answer's its
+    /// first answer's.
+    fn record_gains(&mut self, finds: &mut [Found], played: &Played) -> Result<(), String> {
+        let mut posed = None;
+        for g in &played.gains {
+            let walk = played.visits.get(g.visit).map(|v| v.walk);
+            let Some(found) = finds.iter_mut().find(|f| f.walk == walk) else {
+                continue;
+            };
+            if posed.replace(g.visit) == Some(g.visit) {
+                continue;
+            }
+            let mut question = self.assembly_question(g.completed.whole, None)?;
+            let granted = self.grants(found);
+            let answered = |rest: Answer| {
+                let own = if g.yes {
+                    &mut question.yes
+                } else {
+                    &mut question.no
+                };
+                *own = Some(rest);
+                question
+            };
+            match (g.answer, &mut found.ask) {
+                (None, None) => gained::pose_find(found, answered),
+                (Some(0), Some(asked)) => {
+                    let kept = [&mut asked.yes, &mut asked.second, &mut asked.no];
+                    if let Some(answer) = kept.into_iter().flatten().next() {
+                        let at = if granted {
+                            self.reward_of(answer, g.completed.part)
+                        } else {
+                            usize::MAX
+                        };
+                        gained::pose(answer, at, answered);
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+
     /// The pictures, DEFs and fonts of `dialog`'s items decoded (E24 M8 T6c: a hidden battle's
     /// result window over the map, laid out by the battle client's rules).
     ///
@@ -3128,25 +3346,12 @@ impl<'a> Painter<'a> {
 
     /// The box of a network game's wait for another player's level-up (E24 M8 T6b3, design-m8
     /// §8.38, *provisional*: no recording; read): `network_wait_run` 0x556BA0's text (GENRLTXT
-    /// 472) in the message's font over the battle DEF `def`'s group 0, laid out as
-    /// `network_wait_layout` 0x554C30 lays it (`network_text_layout` 0x490A90: the text's lines at
-    /// 344 wide, the box its widest line rounded up to 64 plus 40 wide and the text plus 40 high;
-    /// the DEF's frames' box (`network_wait_def_box` 0x554B30) under it, 20 between, the box
-    /// widened to it plus 40 where it is wider, 20 under it), centred on the screen; its frame
-    /// (`dialog_frame_build` 0x48FF00, the size rounded up to 64) in the viewer's colours (its
-    /// first draw, 0x554E90), the text at (20, 40), the creature as `network_wait_creature`
-    /// 0x554CF0 draws it (shadowed, at its canvas's corner, not cut: a creature's DEF item of no
-    /// size). Its DEF and font decoded.
+    /// 472) over the battle DEF `def`'s group 0 ([`message::wait::layout`], shared since E24 M8
+    /// T7d), its frame in the viewer's colours. Its DEF and font decoded.
     ///
     /// # Errors
     /// A file is not found or does not decode; the DEF has no group 0.
     pub(crate) fn wait_box(&mut self, def: &str) -> Result<timeline::WaitBox, String> {
-        use h3_render::text::{line_count, widest_line, wrapped_width};
-        use h3_ui::ui::{Def, Dialog, Label};
-        /// The text's width (0x490A9C's 0x158) and the items' ids (*provisional*).
-        const WIDTH: i64 = 344;
-        const TEXT: u16 = 1;
-        const CREATURE: u16 = 2;
         let assets = self.assets;
         let layout = &assets.layout.message;
         let names = [&layout.background, &layout.frame, &layout.font, def];
@@ -3156,92 +3361,17 @@ impl<'a> Painter<'a> {
             .batch
             .font(&layout.font.to_ascii_uppercase())
             .ok_or("the wait's font is not decoded")?;
-        let bytes = h3_ui::text::encode_1252(&text).0;
-        let lines = line_count(font, &bytes, WIDTH, assets.bugs);
-        let mut text_w = widest_line(font, &bytes);
-        if text_w > WIDTH {
-            text_w = wrapped_width(font, &bytes, WIDTH);
-        }
-        let mut w = ((text_w + 63) & !63) + 40;
-        let h = i64::from(font.height) * lines + 40;
-        // The group 0's frames' box from the first's margins (0x554B30).
         let sprite = self
             .batch
             .sprite(&def.to_ascii_uppercase())
             .ok_or_else(|| format!("{def}: not decoded"))?;
-        let frames: Vec<_> = (0..).map_while(|i| sprite.frame(0, i)).collect();
-        let first = frames.first().ok_or_else(|| format!("{def}: no group 0"))?;
-        let (mut left, mut top, mut right, mut bottom) = (999_i64, 999_i64, 0_i64, 0_i64);
-        for f in &frames {
-            let x = i64::from(f.left) - i64::from(first.left);
-            let y = i64::from(f.top) - i64::from(first.top);
-            left = left.min(x);
-            top = top.min(y);
-            right = right.max(x + i64::from(f.width));
-            bottom = bottom.max(y + i64::from(f.height));
-        }
-        let (dw, dh) = (right - left, bottom - top);
-        if dw > w {
-            w = dw + 40;
-        }
-        let def_at = [(w - dw) / 2, h + 20 - top];
-        let h = def_at[1] + dh + 20;
-        let place = [(800 - w) / 2, (600 - h) / 2];
-        let size = [(w + 63) & !63, (h + 63) & !63];
-        let i32_of = |v: i64| i32::try_from(v).unwrap_or(i32::MAX);
-        let mut items = message::frame((&layout.background, &layout.frame), size);
-        let viewer = self.live.viewer;
-        let players = items
-            .iter()
-            .filter_map(|item| match item {
-                Item::Def(d) => Some((d.id, viewer)),
-                _ => None,
-            })
-            .collect();
-        items.push(Item::Label(Label {
-            id: TEXT,
-            at: [20, 40],
-            size: [i32_of(w - 40), i32_of(h - 40)],
-            font: layout.font.clone(),
-            font_palette: layout.font_palette.clone(),
-            colour: 1,
-            align: 1,
-            hint: None,
-            repeat: None,
-        }));
-        items.push(Item::Def(Def {
-            id: CREATURE,
-            def: Some(def.to_owned()),
-            at: [
-                i32_of(def_at[0] - i64::from(first.left)),
-                i32_of(def_at[1] - i64::from(first.top)),
-            ],
-            // Of no size: drawn at its canvas's corner, not cut (`h3_ui::ui::Draw::Placed`).
-            size: [0, 0],
-            frame: 0,
-            mirrored: false,
-            group: 0,
-            creature: true,
-            frames_of: None,
-            repeat: None,
-        }));
-        let shown = h3_ui::ui::Shown {
-            texts: BTreeMap::from([(TEXT, text)]),
-            players,
-            ..h3_ui::ui::Shown::default()
-        };
-        let dialog = MessageBox {
-            dialog: Dialog {
-                place: place.map(i32_of),
-                shadow: Some(size.map(i32_of)),
-                items,
-            },
-            shown,
-        };
+        let look = (self.live.viewer, assets.bugs);
+        let wait = message::wait::layout(layout, font, &text, (def, sprite), look)
+            .ok_or_else(|| format!("{def}: no group 0"))?;
         Ok(timeline::WaitBox {
-            dialog: Arc::new(dialog),
-            creature: CREATURE,
-            frames: u32::try_from(frames.len()).unwrap_or(u32::MAX),
+            dialog: Arc::new(wait.message),
+            creature: message::wait::CREATURE,
+            frames: wait.frames,
         })
     }
 
@@ -5415,6 +5545,7 @@ mod tests {
             open: false,
             cover: None,
             before: None,
+            days: None,
         }
     }
 
@@ -5643,7 +5774,7 @@ mod tests {
                 (Notice::Tavern, true),
                 (Notice::Trade, true),
                 (Notice::HillFort, true),
-                (Notice::Altar, false),
+                (Notice::Altar, true),
                 (Notice::Market, false),
                 (Notice::Visit, false),
                 (Notice::Hero, false),

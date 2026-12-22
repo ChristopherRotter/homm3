@@ -13,7 +13,7 @@ use h3_map_view::replay::Replay;
 use h3_map_view::timeline::{Action, Hotkey, NextTurn, Rules, Start};
 use h3_protocol::wire::game::{GameCommand, Pos as WirePos};
 
-use super::{CASTLE, MapFile, online_view, played_now};
+use super::{CASTLE, MapFile, PEASANTS, online_view, played_now};
 use crate::hot_seat::tests::{hero, walk};
 use crate::paint::{self, Assets, Painter, Setup};
 use crate::play::{Kept, Viewed};
@@ -297,5 +297,81 @@ fn a_find_the_view_never_closed_is_off_the_map_from_the_next_turn_on() {
         view.show(view.t + 200);
         let shown = view.replay.at(view.t).unwrap();
         assert!(shown.drawn.waiting && *shown.drawn.gone == added[0].told.gone);
+    });
+}
+
+#[test]
+fn a_monster_another_player_beats_in_sight_leaves_the_waiting_map_with_its_battle() {
+    // The kit's find (E24 M8 T8b): Red waits; Blue's hero attacks a monster in Red's sight; the
+    // walk told and drawn while the battle lasts, the monster standing; the battle won, the monster
+    // is off Red's map at the next graft, in Blue's turn still. On the installation; skipped
+    // without it.
+    let text = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [5, 5], class = 2 }, \
+        { at = [8, 5], owner = 1, map_army = [[12, 2]] }]\n\
+        towns = [{ at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }, \
+        { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }]\n\
+        objects = [{ def = \"AVWpeas.def\", at = [10, 5], \
+        monster = { count = 3, disposition = 4, never_flees = true } }]\n\
+        view = [0, 0, 0]\n";
+    crate::script::tests::with_assets(|assets| {
+        let templates = [PEASANTS, CASTLE];
+        let file = MapFile::with("online-graft-monster", text, &templates);
+        let (mut online, blue, _host) = uploaded_pair("online-graft-monster", &file.0, None);
+        let (red_p, blue_p) = (PlayerId::new(0), PlayerId::new(1));
+        let mut blue = blue.seated();
+        let rules = host_rules();
+        let map = PathBuf::from("game 1");
+        let (mut kept, mut kept_blue) = (Kept::default(), Kept::default());
+        let mut viewed = online_view(&mut online, (&map, &rules), (red_p, 0), &mut kept);
+        assert!(viewed.tick(0).unwrap());
+        let mut view = View::new(assets, &viewed);
+        view.show(200);
+        let last = |p: &Played| p.others.last().cloned();
+        view.end_turn(&mut viewed);
+        waited_for(&mut viewed, |p| last(p).is_some_and(|o| o.open));
+        view.graft(&viewed).unwrap();
+        for _ in 0..1_000 {
+            blue.listen().unwrap();
+            if blue.turn() == Some(blue_p) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let theirs = hero(&blue, blue_p).0;
+        let mut fighter = online_view(&mut blue, (&map, &rules), (blue_p, 1), &mut kept_blue);
+        // The tile beside it, which it guards.
+        assert_eq!(fighter.walk(1, theirs, row(8, 9, 5)).unwrap(), None);
+        // The walk told, its battle under way.
+        waited_for(&mut viewed, |p| {
+            last(p).is_some_and(|o| !o.walks.is_empty())
+        });
+        view.graft(&viewed).unwrap();
+        view.show(view.t + 3_000);
+        assert!(view.replay.at(view.t).unwrap().drawn.gone.is_empty());
+        let mut seat = fighter.shown_battle(1).unwrap();
+        crate::hot_seat::tests::fight(
+            &mut seat,
+            |s| {
+                fighter.serve(s).unwrap();
+                std::thread::sleep(Duration::from_millis(1));
+                Vec::new()
+            },
+            crate::hot_seat::tests::strike,
+        );
+        assert!(fighter.returned(2).unwrap());
+        let mut gone = Vec::new();
+        for _ in 0..1_000 {
+            viewed.waited(1_000).unwrap();
+            view.graft(&viewed).unwrap();
+            view.show(view.t + 20);
+            gone = view.replay.at(view.t).unwrap().drawn.gone.to_vec();
+            if !gone.is_empty() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(gone.len(), 1, "the monster still stands");
+        assert!(view.replay.at(view.t).unwrap().drawn.waiting);
     });
 }

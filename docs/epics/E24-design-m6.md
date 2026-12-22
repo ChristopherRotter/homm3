@@ -2248,7 +2248,7 @@ list from Advanced, MCL-Q220 (a)'s engine change; `MCL-STUB-107` narrowed to the
     the host's words), `book_play::Hosted::chosen` (the spell and the book's mastery of it),
     `crate::cast_play::closed` (the routing: Fly, Water Walk, Summon Boat, Visions, Disguise and
     Town Portal below Advanced cast through the session; View Earth and View Air play's notice
-    `notice::Notice::World`, `map.stub.world`, nothing sent, `MCL-STUB-109`; Dimension Door,
+    `notice::Notice::World`, `map.stub.world`, nothing sent, `MCL-STUB-109`: since T6g cast, §6.47; Dimension Door,
     Scuttle Boat and Town Portal from Advanced closed, not cast, `MCL-STUB-107`), the window's
     close (the cast pushed into `start` and the replay, its box laid out with the caster's name,
     `cast_play::hero_name`; a landing's reveal grows the painter, `paint::live_told`, grafted as
@@ -3735,3 +3735,502 @@ price and state, the whole's price and state) gives every fact the window shows.
   palette's entries 224 to 255 are the 32 player colours of the other windows' backgrounds,
   `TPMrkAbS.pcx`'s byte for byte, and 8.5 % of its pixels use them).
 - **Left:** nothing of the Hill Fort; the turn's time's close (every hosted window's).
+
+## 6.43 The Altar of Sacrifice's window: the frame and the artifacts' screen (M6 T6f, read 2026-12-21)
+
+The largest window of T6 (the user's order: read, drawn, recorded, in play in one piece, in three
+parts: this section, §6.44 the creatures, §6.45 the sacrifices with their level-ups and play).
+E08 T127a2 had read its rules (GAM-DEC-012, HER-ALT); read whole here: every function from
+0x55FC30 to 0x5654C0 (`docs/exe/map.toml`: 22 new entries, 13 more told in full), the visit's case
+`visit_altar_case` 0x4A8541 and the hints' group (`altar_help_texts` 0x6A6638: Help.txt 568 to
+587). **The engine agrees with every rule the window shows**: the view's `Decision::Altar`
+(`AltarWindow`: the hero, whether it sacrifices artifacts and creatures, each artifact's experience
+by its place, each stack's per creature, the experience lacking for the next level) and the hero
+model's `gained_experience` (Learning over an amount) give every fact. No engine change.
+
+- **The window** (`altar_dialog_create` 0x55FDD0, 600 × 593 with a shadow): built at (100, 2), then
+  **centred by the visit** (`dialog_place` with −1, −1: (100, 3)); one dialog, **both screens'
+  items built at once** and one's hidden while the other shows (0x200/6 with 6: neither drawn nor
+  taking the mouse). The items in the executable's order (`h3_map_view::altar::layout`): the
+  artifacts' screen's (100 to 196), the creatures' (197 to 251), then the common ones: GENRLTXT 476
+  (24, 414), 104 × 50 and the experience lacking (44, 468); 477 (24, 492), 104 × 42 and the total
+  (41, 536), 66 × 16 `smalfont.fnt`; **Sacrifice `AltSacr.def` (269, 520), 64 × 32; Done
+  `iOkay.def` (515, 520), 64 × 30 with Enter alone**; the status line (8, 567), 584 × 18. The
+  backgrounds in the viewing player's colours.
+- **Which screen first:** the artifacts' when the hero's class's faction sacrifices them (the
+  record's alignment: good and neutral), else the creatures' (evil and neutral); each screen's
+  button to the other is enabled by the other's flag (a neutral hero's both).
+- **The artifacts' screen** (`altar_artifacts_create` 0x560380, `altar_show_artifacts` 0x562A20):
+  `AltrArt2.pcx` since SoD, `AltarArt.pcx` before (18 positions); the hero's **19 worn positions**
+  `artifact.def` 44 × 44 at 0x641228's places, each over a layer of the same place; the backpack's
+  first **five** (43, 352), 44 apart, with `hsbtns3.def` (20, 352) and `hsbtns5.def` (264, 352),
+  22 × 46; the altar's **22 places** at (314, 50), five a row (four rows 70 apart, two at (395,
+  330)), 54 apart, each with its experience below (48 × 16 at (x − 2, y + 47)); **the artifact on
+  the cursor in its own place** (279, 440) with its experience (269, 492), 66 × 16; `AltEmBk.def`
+  (146, 520), `AltFill.def` (392, 520), `AltSacC.def` (515, 421), 64 × 32; GENRLTXT 478 (317, 23)
+  and 479 (159, 415), colour 7.
+- **A left press moves at the press** (the items' +0x34, no sample). *A worn position*
+  (`altar_worn_click` 0x5632A0): with nothing held, **the Spell Book opens the book**
+  (`spell_book_dialog` with the kind 2), **the Catapult tells GENRLTXT 483** in an OK box, another
+  goes onto the cursor; with one held, the position takes it when `hero_can_replace_artifact` says
+  so (its own artifact onto the cursor in turn), else nothing. *A backpack's place*
+  (`altar_backpack_click` 0x5636C0): its artifact onto the cursor, the rest moved up; with one held
+  it goes in **at the place pressed** (past the end: the end), or its refusal in an OK box, still
+  held (**GENRLTXT 153** with the backpack full, **154** for a war machine). *An altar's place*
+  (`altar_place_click` 0x563A80): exchanged with the cursor. The artifact held is the cursor
+  (`mouse_set_cursor` with 4) and **the positions that take it are lit** (`artifact.def` frame 144
+  over what they show).
+- **The buttons** (at the release over them): the arrows turn **the hero's own backpack** (the last
+  first, the first last), enabled above five; the backpack onto the altar's free places in order;
+  **every artifact: the worn positions 0 to 15, then the backpack**, until the 22 are full (the
+  Catapult 16, the book 17 **and SoD's fifth misc position 18 left**, as A-47's reading; the war
+  machines go, worth 0); the creatures' screen.
+- **The two buttons' enabling is the backpack's alone** (0x562C26: `hero_worn_count` 0x4D9070 asked
+  with 1 counts nothing): a hero that wears artifacts and carries none cannot lay them all at once
+  (recorded: `worn-only`; **MCL-Q236**). Tested only as the screen shows, never after a move. In
+  the client's profile the button is enabled with anything it lays, worn or carried, and both are
+  tested after each move (answered (b), 2026-12-22).
+- **The total** (`altar_update` 0x562500): what the altar's places and the cursor hold, each with
+  the hero's Learning already in it, with a comma every three digits; **Sacrifice enabled while it
+  is above 0** (a Ballista alone: disabled); the experience lacking for the next level.
+- **Leaving gives back:** Done and the creatures' button put every artifact taken back: the worn
+  ones where they were taken off when the hero takes them there, else another position that takes
+  them, else the backpack's end; a carried one the backpack's end (`altar_done` 0x564A80,
+  `altar_to_creatures` 0x564910). **What was moved elsewhere stays**:
+  Titan's Gladius taken from the backpack and worn is worn after Done, the backpack stays turned
+  (recorded: `done-moved`). **The creatures' button leaves the cursor as it is**: an artifact held
+  is given back but its picture stays under the mouse until one is next moved (recorded:
+  `screens-held`; MCL-Q239: the arrow in the client's profile). The client's window holds the hero's artifacts itself
+  (`altar::stage::Stage`) and sends the moves after the leave (§6.45).
+- **Keys:** Enter Done's; **Escape nothing** (recorded: `escape`; MCL-Q237: in the client's profile
+  Done's too). None else.
+- **The hover** (`altar_dialog_hint` 0x5653F0, the items' own type 4): on entering another item its
+  hint, the window drawn whole; off every item the line kept; a disabled button passes the mouse to
+  what is under it. A worn artifact's, a carried one's and an altar's place's its name, an empty
+  position's ArtSlots.txt's, an empty altar's place's and the cursor's Help.txt 582, an
+  experience's 583; the buttons' 568, 570, 571, 572, Sacrifice's **584** here (585 on the
+  creatures' screen); the arrows none.
+- **The right button** (while nothing is held on the cursor): an artifact's box (`artifact_box`
+  0x4D9A00, the book's and the Catapult's too); the buttons' helps (the disabled ones' too; the
+  arrows' 586, 587); any other item its hint in a box if it has one (`dialog_right_click`
+  0x5FF790: the cursor's place, an experience under an artifact); an empty place, an empty
+  position and the background nothing.
+- **Built** (*provisional* where the agent chose): `h3_map_view::altar` (`layout`, `of`, `open`,
+  `Open`, `Answer`, `Opening`) and `altar::stage`; the layout's `[altar]`; the keys `map.altar.*`
+  and the family `artifact-slot` (ArtSlots.txt); the viewer's `h3-map-view altar` and what shows
+  over it (`h3_map_client::altar::Laying`); the harness's `h3map.py altar` (`h3altar.py`) with the
+  runbook's "The Altar of Sacrifice". The Spell Book's press opens nothing in play
+  (**MCL-STUB-115**; its book is recorded by the hero screen, §6.27).
+- **Sounds:** `button.wav` at each button's down (`button_press` 0x4568B8), the OK boxes' their
+  own; none for a press on a picture, at the opening or the close.
+
+## 6.44 The Altar of Sacrifice's creatures' screen (M6 T6f, read 2026-12-21)
+
+Read whole with §6.43 (`altar_creatures_create` 0x5610F0, `altar_slot_row_create` 0x561F70,
+`altar_show_creatures` 0x563150, `altar_slot_show` 0x562DA0, `altar_select_creature_slot` 0x564FE0,
+the bar's `altar_slider_moved` 0x565380, the three buttons).
+
+- **The items** (197 to 251, over the same dialog): `AltarMon.pcx`; GENRLTXT 273 with the hero's
+  name (28, 21), 256 × 18; the slot selected's label (29, 56), 256 × 42 `medfont.fnt`; 480 (317,
+  21), 481 (318, 56); the **seven slots on both sides** (3 × 2 from (45, 109) and (334, 109), 83 and
+  98 apart, the seventh at (128, 305) and (417, 305)): the text below (66 × 16), the portrait
+  `twcrport.def` 58 × 64 at the creature + 2, the selection its frame 1; the **large pictures**
+  (149, 421) and (395, 421) with their texts (145, 493), (391, 493); the **bar** (230, 479), 138 ×
+  16, not blue, no page, no keys; `IrcBtns.def` (146, 520), `AltArmy.def` (392, 520), `AltArt.def`
+  (515, 421), 54 × 32.
+- **Shown** (at the opening and by the button): every amount cleared, no slot selected, the bar and
+  the most button disabled (**the bar keeps its ticks and value**: its thumb stays where it was,
+  darkened; recorded: `screens`), every creature's button enabled above one creature in all.
+- **A left press on a slot** (either side, at the press): another slot is **selected** (its frame on
+  both sides, the label GENRLTXT 485 with the plural, the large pictures, the bar at its amount);
+  **the slot selected, or a large picture, opens the creature type's dialog** centred and modal
+  (`creature_type_dialog_create` 0x5F4210), the army's side while its stack is not whole on the
+  altar, the altar's while some is.
+- **The last stack's rule** (`altar_select_creature_slot` 0x5651DF, `altar_all_creatures`): the
+  bar's most is the stack's count, **less one when every other slot is empty or given whole**; the
+  army always keeps a creature. It is asked when a slot is selected, so a slot selected before the
+  others were given whole keeps its old most until it is selected again.
+- **Every creature** (from slot 6 down to 0, each whole but the last kept one), the bar at its last
+  tick. **With a slot selected before it, the bar keeps the most it had** (the whole stack), so the
+  most button, or the bar, **then gives the whole army**, and Sacrifice takes it: the hero stands
+  with no army (recorded up to the total: `all-selected`; the engine refuses the sacrifice,
+  `AltarError::LastCreature`: **MCL-Q235**; in the client's profile the bar is reset to the
+  slot's own most).
+- **The experience** of an amount (`altar_set_creature_amount` 0x564C00): trunc(L × f32(amount × 5
+  × (AI value / 40))), the Learning truncated a stack; GENRLTXT 123 with it, commas; the total
+  their sum, Sacrifice enabled above 0.
+- **The bar:** its arrows one, a press in the track the amount at the mouse, an arrow held; its
+  value the slot's amount at once, the total with it. The most button the bar's last tick.
+- **The hover:** a slot's pictures GENRLTXT 482 with the plural (an empty one's none), its text 581
+  on either side (an empty one's too), the large ones' 573 to 576, the bar 577 (**disabled too**: only the
+  buttons pass the mouse on), the buttons 578, 579, 580, Sacrifice 585.
+- **The right button:** any slot's creature type's dialog held (not only the one selected), by the
+  same sides' rule; a large picture's the same, **with no slot selected GENRLTXT 484 held**; the
+  buttons' helps, the counts', the large pictures' texts' and the bar's hints (**a text only while
+  it is drawn**: an empty slot's count gives the mouse its hint but no box); an empty slot
+  nothing.
+- **Built:** `h3_map_view::altar::Open` (both screens one window), the bar `h3_ui::scrollbar`, the
+  creature type's dialog `h3_map_view::creature::open_type` in the visit's place, centred.
+- **Sounds:** as §6.43's; the bar's none.
+
+## 6.45 The Altar's sacrifices, their level-ups over the window, and play (M6 T6f, 2026-12-21)
+
+- **Sacrifice** (`altar_sacrifice` 0x5646A0, at the button's release): what the altar and the cursor
+  hold destroyed, or each slot lowered by its amount; **the window drawn with the places empty and
+  its old texts**; `hero_gain_experience` 0x4E33B0 with the total, **its level-ups over the window**
+  one after the other (`hero_level_up` 0x4DAA20's dialog, §5's, at its own place, each with
+  `nwherolv.82m`); then the total 0, the experience lacking written, the window drawn again: **it
+  stays open**. Recorded: without a level (`sacrifice`, `sacrifice-creatures`), with one
+  (`level-up`), with two and more (`level-up-two`, `level-up-creatures`), of the last stack but
+  one creature (`last`).
+- **The window closed:** Done gives everything back (§6.43) and leaves; the hero's new stats, army
+  and experience on the map's panels.
+- **The engine's** (GAM-DEC-012): `AltarAnswer::Artifacts { worn, backpack }` or `Creatures {
+  amounts }`; an experience that brings a level with two offers **closes the Altar's decision
+  until it is answered** (`LevelUpOpened`; `Answer::LevelUp`), then opens it again (`AltarOpened`);
+  a level with one offer or none is given at once (`LevelGained`) and the Altar stays. The window
+  shows both as the original's: each level's dialog in order, the engine asked at a two offers'
+  OK, the texts written once the last closed.
+- **What moved in the window** (§6.43: Titan's Gladius worn from the backpack stays worn): the
+  engine's Altar moves nothing and refuses `Manage` while it is open, so **the client sends the
+  moves after the leave** (`Manage::Artifact`, `altar::stage::Stage::moves`: the fewest that make
+  the engine's hero the window's); a sacrifice names the engine's own places whatever the window
+  shows (*provisional*; MCL-Q238: the turn's time expiring with the window open loses the moves,
+  never an artifact).
+- **Play** (`crate::altar_play::Hosted` over `crate::altar::Laying`, `HostedWindow::Altar`,
+  `paint::hosts_window`): the Altar's decision asked at the visit in place of its notice
+  (`Question::window`), hosted over the map until it closes; both screens' assets decoded before
+  its first frame; the artifact held the cursor (`dialogs::Dialog::artifact`), none under a held
+  box; the levels told by each answer's events (`town_play::levels::levels_of`) over the window
+  and **not again on the map** (the visit's find laid out again without them); then the leave, the
+  visitor's status and army as the engine's view holds them. `MCL-STUB-7` narrowed.
+- **Sounds:** the buttons' `button.wav`; a level-up's `nwherolv` as its dialog shows, at once with
+  each (`hero_level_up` 0x4DAA2B, the ledger's row built here too); the sacrifice itself plays
+  none (`exe.py sounds`: no site in 0x55FC30 to 0x5654C0 but the buttons').
+- **Seen** (the recordings): the window at (100, 3), centred by the visit (built at (100, 2)); the
+  disabled bar's hint shown where a disabled button's is not; a count's, an experience's and the
+  bar's right press their hints in a box; the cursor's picture kept over the switch of the
+  screens; the modal creature type's dialog's creature stepping, the held one standing; the item
+  pressed keeping its hint until another is entered; everything else as read.
+- **Recorded** (`h3map.py altar`, `clients/map/altar/`, each twice, every box exact, 0 pixels
+  differing, the window's facts, the hero's and the cursor equal): six situations
+  (`altar-artifacts` a good hero's, `altar-creatures` an evil one's, `altar-both` a neutral one's,
+  `altar-lone` one stack, `altar-full` more artifacts than places, `altar-worn` an empty
+  backpack), **thirty-two recordings of 201 shots**. The artifacts' screen: `open`, `hovers`,
+  `take`, `place`, `machine` (the Ballista, the Catapult, their boxes), `arrows`, `from-backpack`,
+  `all`, `full`, `worn-only`, `rights`, `rights-held`, `presses`; the creatures': `creatures`,
+  `creatures-hovers`, `bar`, `all-creatures`, `all-selected`, `last`, `creature-types`,
+  `creatures-rights`; both: `screens`, `screens-held`; the sacrifices: `sacrifice`,
+  `sacrifice-creatures` (no level), `level-up` (one level, both keys and the click, the Altar
+  again, Done), `level-up-two` (two), `level-up-creatures` (one, of creatures); the closes, the
+  hero compared after: `escape` (Enter), `done-taken`, `done-moved`, `sacrifice-closed` and the
+  last shot of `sacrifice-creatures`, `screens-held` and the three level-ups.
+- **Played** (`clients/map/games/altar.window.txt`, `--drawn-cursor`, on `altar-both`'s map): the
+  Skull Helmet taken and worn, the Centaur's Axe sacrificed (the engine's `Artifacts`), level 2's
+  dialog over the window (an offer by a click, the other by the key 1, Enter: `LevelUp`), the
+  Altar again, an artifact's box held, the creatures' screen, a Wolf Rider by the bar, its type's
+  dialog, Max, Sacrifice (`Creatures`), Titan's Gladius on the cursor and Done (`Leave`, then the
+  two `Manage::Artifact`), the hero's status on the panel; the window again, everything laid by
+  its button (then dead with the backpack's), the Helmet worn again (the button alive by it alone),
+  Escape (Done's, everything given back); the window once more, Enter.
+- **Not recorded:** the Spell Book opened at the Altar (`MCL-STUB-115`), the 18 positions of a map
+  before SoD (`AltarArt.pcx`; the harness' maps are SoD's), a Spell Scroll's box, a full backpack's
+  refusal (GENRLTXT 153: the same box as 154's, `machine`), a thumb dragged, the turn's time
+  expiring with the window open (`altar_time_expired` 0x565430: A-48), a level with one offer or
+  none (§5's dialogs, recorded there).
+- **Answered** by the user (2026-12-22): MCL-Q235 (a), MCL-Q238 (a) and MCL-Q239 (a) as built;
+  MCL-Q236 (b) and MCL-Q237 (b), §6.43, in play's profile alone.
+- **Left:** the book over the window (`MCL-STUB-115`); the turn's time's close.
+
+## 6.46 The view of the world (M6 T6g, read 2026-12-21)
+
+*Read whole in the executable (`docs/exe/map.toml`, the entries at the addresses below), then
+recorded; the engine's side is E12 T34's (E12-design §48).* The original's one window shows the map
+small: V and the adventure options' first button open it plain, View Earth and View Air with what
+they reveal.
+
+- **The run** (`view_world_run` 0x5FBF90, the spell and the hero's mastery its arguments): six
+  flags. **View Earth** (3): the resource piles; from Advanced the mines; at Expert the ground.
+  **View Air** (5): the artifacts; from Advanced the heroes; at Expert the towns. Any other spell
+  none. The lifted hero put back (`adventure_hero_stop`), the window built (0x5FA600), the part laid
+  out around the adventure view's tile (9, 8), drawn, the dialog run modal. After it
+  `minimap_redraw` with the cast's reveals goes into the back buffer and `adventure_full_update` (1,
+  0) draws over it before anything is shown: **nothing revealed is ever seen after the close**
+  (E12-design §48's "the minimap once after" shows nothing; recorded: `close-escape`). Then
+  `adventure_spell` spends the cost and `status_window_choose` (1, 1, 1) runs.
+- **The dialog** (0x5FA600, 800 × 600, no shadow; its procedure 0x5FCB10): `VWorld.pcx` at (607,
+  195) over the panel; the minimap's area (item 20, 144 × 144 at (630, 26)); the title GENRLTXT 612;
+  the legend, nineteen `VWsymbol.def` frames of the viewer's colour with GENRLTXT 613 to 626 in
+  `Calli10R.fnt`; the zooms' buttons 16, 17, 18 (`VWMag1`, `VWMag2`, `VWMag4.def`; keys 1, 2, 4),
+  the one in force selected; the puzzle map's 19 (`VWPuz.def`; P); the level's two in one place, 22
+  (`iam010.def`, to the underground) and 23 (`iam003.def`, to the surface), in the viewer's colours,
+  the one of the other level shown; OK (`iOkay32.def`; Enter, Escape). **No hint, no right press,
+  no status text** (its items have none), no scrolling by the edge or the arrows; the town and hero
+  lists, the date and the resources under it are the adventure screen's, as they stood. On a map of
+  one level the button to the surface hides by a field nothing wrote yet (MCL-Q248).
+- **The zooms** (0x68C6B8 the scale, 0x68C6BC the tile): x1 7.68 and 7 pixels a tile, x2 11.84 and
+  11, at which it opens, x4 16.0 and 16. **The part** (`view_world_centre` 0x5FC240): min(608 / S,
+  the side) columns and min(544 / S, the side) rows, centred in 608 × 544 (the rows 8 lower), the
+  middle tile less half of them held inside the map, 0 along a side shown whole. A zoom keeps the
+  middle tile, the level's button the corner; both show the whole screen.
+- **The minimap's area** (0x5FC8F0; the press and its own loop to the release, 0x5FCD81): unless the
+  whole level shows, the part centred on the tile under the pointer at the press and at each move,
+  the pointer held inside the area (MCL-Q246); only the map's rectangle and the minimap shown.
+- **The drawing** (`view_world_draw` 0x5FC4C0): (8, 8) to (600, 552) filled black, then pass after
+  pass over the part and one tile around it: terrain, river, road (in its own tile, not 16 pixels
+  lower as in the view), flat templates (plain: no owner's colour), shadows (which draw nothing: the
+  cell they darken was cleared to 0, and 0 is not copied), bodies by layer, the fog's edges (which
+  draw nothing in a game: **an unexplored tile is black, an explored one has no edge**), the
+  symbols, then the corner's gems. Each pass draws a tile's piece at its full size into a 32 × 32
+  cell and copies the cell small: column j the cell's column round(32 j / scale), the first row the
+  cell's row 0, row i after it the row of line i − 1 (the pointer moves on after a row), a pixel of
+  0 skipped.
+- **At Expert View Earth** an unexplored tile's terrain, river, road and flat templates are drawn
+  and the bodies of its decorations alone (`object_settings` +0xC: the classes of 0x63A854's list);
+  its heroes, towns and other objects never.
+- **The symbols** (`view_world_symbol` 0x5F80E0): an entrance tile's by its class (a hero's tile is a
+  hero's, whatever he stands on: D-99): the artifacts 2, a hero 1, a mine 5 and its subclass (the
+  abandoned mine's 7 gives the wood pile, A-73), a pile 12 and its subclass, a town 0; the Spell
+  Scroll none; when the tile is explored or the kind revealed. The frame + 19 × the owner's colour,
+  + 152 for none; the 32 × 32 picture (32 − scale) / 2 pixels left of and above the tile, cut as
+  MCL-Q245 says. The legend's teleporters and gates are drawn by nothing.
+- **The minimap** (`minimap_draw` 0x412C40 at the part's corner with the mines', heroes' and towns'
+  flags): the revealed objects' tiles in their owners' colours over the unexplored; its box
+  `radar.def`'s frame by the map's side and the zoom, x1, x2, x4: 36 none, none, 13; 72 none, 12,
+  11; 108 10, 9, 10 (MCL-Q247); 144 7, 6, 5.
+- **The clock:** the modal loop ticks the palettes (200 ms), seen when the map is drawn again; the
+  objects' step stands still.
+- **Sounds:** `view.wav` before the window (`adventure_spell` 0x41C5D4, 0x41C685: at the book's
+  close), `button.wav` at each button's down (`button_press`), none at the minimap's press; with no
+  music playing the terrain's track asked again at a message (0x5FCB55; it matters after the
+  puzzle map: `MCL-STUB-121`).
+- **Ours** (*provisional* where the agent chose): **`h3_map_view::world`**: `WorldLayout` (`[world]`
+  of the layout file), `Reveals::of` (**the spell a parameter**, none the plain view, for the
+  adventure options' button when play places it), `Part`, `Source::picture` (the tiles as a
+  `compose::reduced::Reduced`, the minimap, symbols and gems as a `Scene`), `Open` (the window's
+  input: `Answer`), `Canvas` (the back buffer and what of it is shown); `scene::cells` (one tile's
+  pieces pass by pass, from the view's own code). `world::told`: what the engine told of the
+  unexplored tiles, drawn beside play's view (§6.47). The client's profile corrects MCL-Q245 to
+  MCL-Q247, `Bugs::Original` has them.
+- **Seen** (the recordings): every reading above as read; the first comparison was exact but for
+  the symbols' cut at the frame's left and top (MCL-Q245, read again and then drawn as read) and
+  the level's button of the one-level map (MCL-Q248). Among them: Blue's gold mine hidden under his
+  hero (D-99) and the abandoned mine's wood pile (A-73) at Advanced View Earth; the Spell Scroll
+  without a symbol; the mines' and the towns' footprints on the minimap past the explored edge;
+  the special grounds and the flat ore pit and gem pond at Expert View Earth; a button's press
+  drawn at its down, its click at its release (a key's alike); the minimap's press drawing the
+  map's rectangle and the minimap alone; what a symbol left on the frame shown again with the next
+  whole screen; every close leaving the adventure screen as it was, the caster's points less the
+  spell's cost (1 at these masteries), nothing explored and nothing revealed on the minimap.
+- **Recorded** (`h3map.py world`, `clients/map/world/`, each twice, the whole screen compared): five
+  situations: `world-casts` (36 × 36: Red's three Elementalists with Earth and Air Magic at Basic,
+  Advanced and Expert and the book of both; a rectangle of The Mandate of Heaven, the seven piles,
+  mines, two towns and two heroes of Blue's past the explored edge), `world-small`, `world-medium`,
+  `world-large` and `world-huge` (shipped maps of 36, 72, 108 and 144, the last explored whole).
+  Thirty-five recordings: the casts `earth-1` to `-3`, `air-1` to `-3`, `earth-2-x4`,
+  `earth-3-x1`, `air-3-x4-past`; the closes `close-ok`, `-enter`, `-escape`, `-plain`; `small-open`,
+  `-level`, `-x4`; `medium-open`, `-earth-3`, `-air-3`, `-earth-3-under`, `-map-press`,
+  `-map-drag`, `-press-x4`, `-press-ok`, `-press-level`, `-key-enter`, `-press-off`; `large-open`,
+  `-x4`, `-earth-2-x1`; `huge-open`, `-x1`, `-x4`, `-corner`, `-drag-remains`. Thirty-two with 0
+  pixels differing, the three `large` with the button's 1 024 (MCL-Q248).
+- **Not recorded:** the puzzle map from its button (`MCL-STUB-121`); the palettes' ticks while the
+  window is open (the clock stands in a recording); the adventure options' button and V's own close
+  by OK (V's by Escape is); a cast from a hero in a boat or on cursed ground (the book's own
+  refusal, before the window); the status bar's hint left from before the book (the recordings
+  empty it).
+
+## 6.47 The view of the world in play (M6 T6g, 2026-12-21)
+
+*Provisional.* View Earth and View Air chosen in the cast button's book are cast through the session
+and open §6.46's window in place of the notice (`MCL-STUB-109` lifted; the engine casts them since
+E12 T34a, protocol v147 tells the view).
+
+- **The cast** (`crate::cast_play::closed`): `Session::cast` as the other casts without a target; the
+  answer's `AdventureEvent::WorldViewed` (`mastery`, `view`) becomes `Closed::world`
+  (`world_play::Cast`), the loop's cast (its spent points) `Closed::cast`, now never absent (every
+  close of the book gives one). A refusal is the others': the engine's `CastReject` told, its box
+  where the original has one.
+- **The window** (`crate::window`, `crate::world_play::Hosted`, a `dialogs::Dialog`): at the book's
+  close the map as it stands (the painter's art, live part, shapes, indexes and decoded assets) is
+  copied (`Painter::kept`), `view.wav` played (`[map.cast]`'s `view_world`), the window hosted over
+  the map (`dialogs::host`: the map's clock and cues go on under it), then the loop's cast given at
+  the millisecond it closed: `Loop::world_closed` draws the lists, the status window, the minimap
+  and the view again, spends the points and sets the adventure cursor (§6.46's order).
+- **What it draws from:** the tiles the viewer has explored are play's own view's; the others what
+  the engine told: `world::told::sights` the symbols (a pile, a mine with its owner, an abandoned
+  mine, an artifact, a hero, a town), `told::art` and `Ground` Expert View Earth's ground
+  (`WorldView::pictures`: the tiles' pictures, the decorations and flat objects, made a map's art by
+  `ToldArt::world`), drawn by the same passes with the profile's fixes. Nothing told is kept past
+  the window. `tests/world.rs`: on an engine's session of a writer's map, what the engine told
+  draws the unexplored tiles and symbols of View Earth and View Air at Expert exactly as the whole
+  map does (the recordings' way).
+- **Without `ADV-QUIRK-88`** (`strict-fixed`) the engine tells a hero's tile twice, the object then
+  the hero: both symbols are drawn, the hero's over the object's (tested so). An explored tile's
+  hero still stands alone; it is to show both too, by the game's profile given to the window
+  (`GameManifest::profile`'s quirks; MCL-Q249 answered (b) by the user, 2026-12-22, for the lane's
+  next pass over the profiles: `sub1/QUEUE.md`).
+- **The minimap** shows a revealed mine or town by its entrance alone, not its footprint
+  (`MCL-STUB-120`: the wire's `WorldSight` has no footprint).
+- **The puzzle map's button** shows play's notice over the window (`Notice::Puzzle`,
+  `map.stub.puzzle`; `MCL-STUB-121`), closed by OK, Enter or Escape; the window stays.
+- **The spell is a parameter** (`Hosted::open`'s cast, none the plain view), for the adventure
+  options' first button (M6 T0's unplaced options) and V.
+- **Sounds:** `view.wav` as the window opens (both rows of the ledger built), `button.wav` at each
+  button's down, by the mouse or the key; the notice's OK its own.
+- **Played:** `clients/map/games/world.window.txt` on `map/world/world-play.toml`'s map (72 × 72 with an
+  underground, `world-casts`' heroes and objects) with `--drawn-cursor`: the Expert's View Earth
+  (x1 by its key, x4 by its button, the minimap pressed, the underground and back, the puzzle
+  map's notice, Escape) and View Air (OK), the Basic's View Earth (Enter), the Advanced's View Air
+  (Escape). **102 of 102 frames read back exact, 102 of 102 changes the headless loop's, 128 of 128
+  made afresh the same.** `book-casts.window.txt`'s View Earth now opens the window, closed by its
+  Enter.
+- **Left:** the footprints (`MCL-STUB-120`, a wire change), the puzzle map (`MCL-STUB-121`), V and
+  the adventure options' buttons in play (M6 T0), MCL-Q249.
+
+## 6.48 The combination question after a gain (M6 T6h, read 2026-12-21)
+
+`MCL-STUB-111`: what `hero_give_artifact` 0x4E3070 asks in SoD where its question's flag is set.
+Read: 0x4E3070 whole again, its 48 callers' arguments, and the order of the boxes, the gift and
+what follows it in each handler of a human's visit; `market_buy_artifact_proc` 0x5ED9E0 at Trade.
+Nothing here draws anything new: the box is §6.13's (GENRLTXT 733 with the combination's name and
+its picture, style 2, centred, without the part's description: `h3_map_view::hero::assembly`).
+
+- **The function** (`this` the hero; the artifact pair, the question's flag, the goal test's
+  flag): the artifact equipped at the first position that takes it, else carried. In SoD (the
+  map's version, game +0x1F698 ≥ 2) an **equipped part** of an owned hero whose combination has
+  every part worn:
+  - flag set, the **viewing player's hero, the combination's bit of the player's record (+0xE8)
+    clear**: the question; its yes `hero_build_combination` 0x4DBF30 (position −1: one copy of
+    each part from position 18 down, the combination equipped at its first position);
+  - flag set, any other hero (or the bit set): **built at once when its player is a computer**
+    (+0xE2 clear; every time, the bit not tested), left for a human;
+  - then the bit set, with the flag or without.
+  An artifact that **is** a combination, worn or carried, sets its own bit (setup +0x14). Then the
+  goal test, with its flag.
+- **The callers with the flag** (every one but the battle's with the goal test too):
+  - the map's: `visit_artifact` 0x49F7E0 (the plain pickup, 0x49F8F2) and its conditions' three
+    (0x49E921, 0x49EC2F, 0x49EEEA: no map reaches them), `visit_guarded_artifact` 0x49F070
+    (after its battle 0x49F5B6, after its text 0x49F6B8), `grant_rewards` 0x49FA90 (Pandora's Box
+    and the events: 0x4A04CF), `visit_sea_chest`, `visit_shipwreck_survivor`, `visit_corpse`,
+    `visit_guarded_scroll` (two), `visit_spell_scroll`, `visit_treasure_chest`, `visit_wagon`,
+    `monster_treasure`, `visit_warriors_tomb`, `bank_battle_reward` 0x4ABDC0 (each of the reward's),
+    `seer_reward_give` 0x573C80, `hero_dig` (the Grail: no part);
+  - the battle's end: `battle_capture_artifacts` 0x46A070 (the loser's worn artifacts, then its
+    backpack, each: 0x46A0F8, 0x46A190; the goal test's flag clear), from `battle_end` 0x477782,
+    over the battle's screen before its result window;
+  - the windows': the market's purchase 0x5EDB11, the recruit dialog's and the Blacksmith's war
+    machines, the Mage Guild's Spell Book (no parts); the computer's own purchases (0x524511,
+    0x525030, 0x52509E, 0x52510B, 0x52552C, 0x525DB0);
+  - `new_game_heroes` 0x4C03AC (the artifact bonus at a new game), and three beside the typed
+    codes (0x4028F0, 0x4F49CB, a third in the battle's own: the Spell Book's test before them, not
+    read further).
+  **Without it:** the hero screen's and the meeting's give-backs at their close (§6.13), the
+  starting armies (0x4C980A, 0x4C9830), the new game's artifact 129 (0x4C0189) and seven not read
+  (0x40256B, 0x402591, 0x4025BF, 0x4F493E and three in functions the map does not name).
+- **When it comes.** The question is a `message_box` of its own inside the gift, so it stands
+  where the handler gives the artifact:
+  - **after the visit's box, before what follows** (the object taken off the map with its sound
+    and dissolve, the resources, the level-ups): every map visit but the rewards', the bank's too
+    (its reward's message, the creatures and their army dialog, then each artifact, then the
+    resources and the levels);
+  - **the rewards' (`grant_rewards`) before the box that shows the artifact**: the loop puts each
+    artifact's picture in the box being gathered, gives it, and shows the box after the last (or
+    at eight pictures, before the eighth's gift);
+  - **the market's after the price is paid and before the window is drawn again** (0x5EDB11, then
+    `market_wanted` −1 and the redraw at 0x5EDD12): the pair, the entry and the gold still show
+    under it.
+- **Sounds:** none of its own (`message_box` 0x4F6570: no site); OK's and Cancel's `button.wav` at
+  the press (`button_press` 0x4568B8), through `h3_ui::message::Open`.
+- **Ours** (*provisional*, the agent's):
+  - **`h3_map_view::gained`** (pure): `completed` (what a gain completes, from the hero's details
+    in the engine's view before the command and after it, and the player's memory: a combination
+    gained remembered, a part gained and **worn** whose combination has every part worn asked
+    once), `part_at` (the engine's position for its `Assemble`: the highest worn part's, the
+    first the original takes), `pose` and `pose_find` (the question made the visit's **next
+    question**: `timeline::Question` after its boxes, or before the box `shows_at` finds; what is
+    left of the visit — the boxes from there, the gain, the levels, the object taken, the next
+    decision — is its answer's, a yes' and a no's alike), `alone` (a visit the view tells nothing
+    of: the question by itself at the walk's end), `FIRST` (its number among the visit's hosted
+    questions, past every decision's). No change to the timeline.
+  - **Play** (`crate::gain_play`): `Gains` keeps the hero's details as each of its commands begins
+    (`Session::view`) and poses what the walk's visit, an answer's reward, a guards' battle's rest
+    or Space's visit completed; the answer is play's own (the window's `Asked::Answer`, no decision
+    of the engine's), its yes the session's `Manage::Assemble`, the hero's status after it shown
+    where the visit's gain shows. The memory is the session's (`Session::combinations`, §6.13:
+    the hero screens' and the meetings' too).
+  - **The engine decides:** it takes no management command while a decision is open (a market's, a
+    level-up, an army dialog: `GAM-DEC-001`), so a yes there waits (`Assemblies`) and is played
+    once the decision is closed; nothing over the map shows the hero's worn artifacts meanwhile.
+    A refusal is told in play's report, the parts kept.
+  - **The market** (`crate::market_play`): the question over the window (`market::Open::tell`, a
+    yes/no box; its answer `market::Answer::Asked`), the window given the engine's view only then;
+    M7's town merchants have it with the window they lend.
+  - **A record** (`engine::Gained`, `Played::gains`; `Painter::record_gains`): the questions of a
+    SoD map's record, from its own details (`GameDetails`), the memory from the record's start (a
+    hero screen's completing drop too), the answer the record's (an `Assemble` of it before any
+    other command but an answer); a visit's first alone.
+- **Seen** (the recordings): every reading above as read, each exact at its first run but as
+  "Recorded" says.
+- **Recorded** (each twice under Wine, 0 pixels differing):
+  - **a purchase** (`h3map.py market`, `clients/map/market/`, the situation `market-gain`: the
+    Knight of `market-black` wearing the other three parts of the Armor of the Damned, the
+    engine's Rib Cage bought for 7 500 gold): `gain-ask` (the question at (240, 140), 320 × 320,
+    over the window as it stood), `gain-yes`, `gain-no` (the window with the purchase after either
+    answer), `gain-yes-closed`, `gain-no-closed` (the hero's artifacts after: the Armor in place of
+    the parts; the four parts);
+  - **a pickup and a reward** (`h3map.py frames`, `clients/map/sequences.toml`, scripted games
+    played from their engine records): `game-gain-yes`, `game-gain-no` (`game-gain`: the Ring of
+    Vitality beside a hero with the Elixir of Life's other parts: its box, the question in the
+    millisecond of the box's close, the ring's dissolve in the answer's), `game-gain-box`
+    (`game-gain-box`: Pandora's Box with gold and the ring: its question, the gold's box, the
+    assembly's question, the ring's box, the dissolve).
+- **Played:** `clients/map/games/gain.window.txt` (`--drawn-cursor`, on `clients/map/games/
+  gain.toml`'s map): a pickup's question answered no and another's yes, the Black Market's yes with
+  its assembly after the leave, Pandora's no before its boots' box, both heroes' screens after.
+- **Not recorded, not built:** a beaten hero's artifacts (over the battle's screen:
+  `MCL-STUB-125`); a new game's artifact bonus that completes a combination (0x4C03AC: the
+  question before the map shows; the engine gives it at the start, `new_game_heroes`); a gain
+  while another combination's question shows (two completed by one gift); eight artifacts and more
+  in one reward (the question of the eighth after its box); a visit of the record's with two
+  combinations (its first alone); an event's reward (play tells none yet, `MCL-STUB-14`: its
+  question shows alone).
+- **The computer's heroes** build a completed combination at once in the original, at every gift
+  with the flag (purchases, pickups, spoils), the bit not tested; the engine builds none for them:
+  the adventure's and the computer's lanes' to weigh (told in the task's report).
+
+## 6.49 The descriptions held over the creature dialog's hosts (M6 T6h, 2026-12-22)
+
+`MCL-STUB-101`, and the reviews' R2-5 (the hero screen and the meeting lacked them too). No new
+reading: the creature dialog the army dialog runs (`creature_dialog`
+0x4C6C50 at (119, 20), mode 1 of `town_garrison_click`, §6.3) is the battle's and the hero
+screen's one (`creature_dialog_run` 0x5F47F0 over `creature_dialog_proc` 0x5F4850), whose right
+press is read (E17 design §12.3, §12.4; §6.1): 0x200/0xE with the right button's flag on the item
+under the mouse shows its description in a `message_box` of style 4 (a popup, centred, the viewing
+player's colours): morale's and luck's lists built at the press with their pictures (`imrl82.def`,
+`ilck82.def`), any other item's second text of the hint table without one, none for an item without
+a text. `popup_run_held` 0x602A40 then hides the mouse and drops every input until the right
+button's release, a left press or a left release, each taken.
+
+- **Ours:** `h3_map_view::creature::Open` keeps the description over its dialog (`describe`: the
+  text and the picture of the item at a point, none while its question is asked; `hold` with the
+  box its host laid out; `describes`, `right_release`; its press, release, moves and keys then the
+  popup's: dropped, or its end), its `boxes` the dialog's, its question's and the description's.
+  A right press over the creature dialog of the army dialog (`h3_map_view::army`), of the hero
+  screen (`hero::Open`) and of the meeting (`meeting::Open`) gives `Answer::Described`, the host
+  lays it out (`crate::creature::popup`, the recordings' `h3-map-view creature --press morale`'s
+  own) and gives it back (`describe`); the draws and the boxes in their order.
+- **The hosts:** play's army dialog (`crate::army_play`, the three decisions: a group without room,
+  a mine's guards, a garrison's exchange), hero screen (`hero_play`, over the map, the town, the
+  market and the meeting) and meeting (`meeting_play`), no cursor under the description; the
+  recordings' `h3-map-view army`, `hero` and `meeting`.
+- **Recorded** (each twice, every box and the description's exact), the right button held on
+  morale's or luck's picture of the creature dialog a stack's second click opened: `h3map.py army`
+  (`army-guards`) `described-morale`, `described-luck`, and `described-released` (the dialog as
+  before, still open); `h3map.py hero` `army-view-morale`; `h3map.py meeting` `view-luck`.
+- **Played:** `clients/map/games/garrison-exchange.window.txt`, `hero-screen.window.txt` and
+  `meeting.window.txt` (each now opens a stack's creature dialog, holds the right button on its
+  morale or luck and closes it by Enter): every frame read back exact, no cursor under the
+  description.
+- **Left:** the recruit dialog's, the Hill Fort's and the town bars' creature dialogs route no
+  right press (`MCL-STUB-126`): the model is there, each host's step missing.
+- **Sounds:** none (`message_box` 0x4F6570 and `popup_run_held` play none; no button).

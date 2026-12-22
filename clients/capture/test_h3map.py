@@ -23,6 +23,7 @@ import h3hillfort
 import h3lod
 import h3map
 import h3mem
+import h3world
 
 CLIENTS = Path(__file__).resolve().parents[1]
 
@@ -139,14 +140,15 @@ class MarketSet(unittest.TestCase):
     def test_the_set_holds_its_recordings_and_refuses_an_unknown_input(self):
         entries = h3map.market_entries()
         # T6d1's 47 (five closing), T6d2's guild's 38 (six closing), T6d3a's Black Market's 28
-        # (five closing), T6d3b's town's screen 3 47 (five closing, two with the OK box).
-        self.assertEqual(len(entries), 160)
+        # (five closing), T6d3b's town's screen 3 47 (five closing, two with the OK box), T6h's
+        # purchase that completes a combination 5 (two closing, one with its question).
+        self.assertEqual(len(entries), 165)
         self.assertTrue(all(e.get("step") == "up" or e.get("town") == [20, 20]
                             for e in entries))
-        self.assertEqual(sum(1 for e in entries if e.get("closed")), 21)
+        self.assertEqual(sum(1 for e in entries if e.get("closed")), 23)
         self.assertEqual(sum(1 for e in entries if e["situation"] == "market-black"), 28)
         self.assertEqual(sum(1 for e in entries if e["situation"] == "market-merchants"), 47)
-        self.assertEqual(sum(1 for e in entries if e.get("told")), 2)
+        self.assertEqual(sum(1 for e in entries if e.get("told")), 3)
         self.assertEqual(sum(1 for e in entries if e["situation"].startswith("market-lone")), 3)
         self.assertEqual(len(h3map.market_entries("transfer")), 1)
         for bad in ([{"id": "x", "situation": "s", "step": "up", "inputs": ["fly:1"]}],
@@ -376,6 +378,45 @@ class TavernSet(unittest.TestCase):
         screen = h3map.np.ones((600, 800), dtype=h3map.np.uint16)
         masked = h3map.tavern_masked(screen, [(100, 100)])
         self.assertEqual(int((masked == 0).sum()), h3map.SPLIT_CURSOR ** 2)
+
+
+class WorldSet(unittest.TestCase):
+    """E24 M6 T6g (docs/epics/E24-design-m6.md §6.46): the view of the world's recordings' list,
+    its inputs, and what a cast reveals."""
+
+    def test_the_set_reads_and_refuses_a_bad_entry(self):
+        entries = h3world.entries()
+        self.assertEqual({(e["spell"], e["mastery"]) for e in entries if "spell" in e}
+                         - {(s, m) for s in (3, 5) for m in (1, 2, 3)}, set())
+        self.assertTrue(all((h3world.WORLD / f"{e['situation']}.toml").exists() for e in entries))
+        self.assertEqual(h3world.entries("earth-1"), entries[:1])
+        with self.assertRaises(SystemExit):
+            h3world.entries("nothing")
+        good = {"id": "x", "situation": "s"}
+        for bad in ({"spell": 3}, {"spell": 4, "mastery": 1}, {"by": "flags"},
+                    {"spell": 3, "mastery": 1, "by": "scroll"}, {"what": 1},
+                    {"inputs": ["wave:x1"]}, {"inputs": ["release:x1"]}, {"inputs": ["key:f1"]}):
+            with mock.patch.object(h3world.tomllib, "loads",
+                                   return_value={"world": [{**good, **bad}]}):
+                with self.assertRaises(ValueError, msg=bad):
+                    h3world.entries()
+        with mock.patch.object(h3world.tomllib, "loads", return_value={"world": [good, good]}):
+            with self.assertRaises(ValueError):
+                h3world.entries()
+
+    def test_an_input_is_ours_point_or_scan_code(self):
+        self.assertEqual([h3world.ours_input(i) for i in (
+            "click:x4", "press:map:20,130", "move:5,6", "release", "key:enter", "keydown:p")],
+            ["click:765,234", "press:650,156", "move:5,6", "release", "key:28", "keydown:25"])
+        self.assertTrue(h3world.closes({"inputs": ["click:x1", "key:escape"]}))
+        self.assertFalse(h3world.closes({"inputs": ["keydown:enter"]}) or h3world.closes({}))
+
+    def test_what_a_cast_reveals(self):
+        self.assertEqual([h3world.reveals(3, m) for m in (0, 1, 2, 3)], [
+            {"piles"}, {"piles"}, {"piles", "mines"}, {"piles", "mines", "ground"}])
+        self.assertEqual([h3world.reveals(5, m) for m in (1, 2, 3)], [
+            {"artifacts"}, {"artifacts", "heroes"}, {"artifacts", "heroes", "towns"}])
+        self.assertEqual(h3world.reveals(None, None), set())
 
 
 class ShipyardDialog(unittest.TestCase):

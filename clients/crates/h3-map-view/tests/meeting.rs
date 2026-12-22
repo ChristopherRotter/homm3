@@ -39,7 +39,7 @@ use h3_protocol::wire::game::{
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::message::{self, MessageBox, Style};
-use h3_ui::stats::Memory;
+use h3_ui::stats::{self, Memory};
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 use h3_ui::ui::{Draw, Item};
@@ -1326,6 +1326,18 @@ fn every_army_move_is_the_original_s() {
             open.press([400, 300], (true, false), &texts),
             Answer::Nothing
         );
+        // E24 M6 T6h (design §6.49): the right button held on its luck: the description over it.
+        let luck = over(&open, stats::LUCK);
+        let described = open.press(luck, (true, false), &texts);
+        let Answer::Described(_, Some(picture)) = described else {
+            panic!("{described:?}");
+        };
+        assert_eq!(picture.def, "ilck82.def");
+        assert_eq!(open.describe(open.window.message.clone()), Answer::Changed);
+        assert_eq!(open.boxes().len(), 3);
+        assert_eq!(open.right_release(), Answer::Changed);
+        assert_eq!(open.right_release(), Answer::Nothing);
+        assert_eq!(open.boxes().len(), 2);
         assert_eq!(open.key(Scan::plain(0x2C), "z"), Answer::Nothing);
         assert_eq!(open.key(Scan::plain(ESCAPE), "e"), Answer::Changed);
         assert_eq!(open.key_up("e"), Answer::Changed);
@@ -1344,7 +1356,7 @@ fn every_army_move_is_the_original_s() {
             })
         );
         opened(&mut open, kit, &view, answer);
-        let dismiss = over(&open, h3_ui::stats::DISMISS);
+        let dismiss = over(&open, stats::DISMISS);
         assert_eq!(click_at(&mut open, dismiss), Answer::Changed);
         let yes = over(&open, message::YES);
         assert!(matches!(

@@ -353,6 +353,13 @@ impl Link {
         self.view.as_ref().is_some_and(|view| view.host == view.you)
     }
 
+    /// Whether every request made is answered (E24 M8 T7d: the scenario screen then shows the state
+    /// as it is), a chat line needing none.
+    #[must_use]
+    pub fn settled(&self) -> bool {
+        self.outbox.settled()
+    }
+
     /// The bytes of the host's file gone and its size, from [`Link::begin`] until the game begins
     /// or the setup goes on.
     #[must_use]
@@ -541,12 +548,6 @@ impl Link {
     #[cfg(test)]
     pub(crate) const fn patient(&mut self, quiet: Duration, silence: Duration) {
         self.patience = (quiet, silence);
-    }
-
-    /// Whether every request went and is answered (a test's).
-    #[cfg(test)]
-    pub(crate) fn settled(&self) -> bool {
-        self.outbox.settled()
     }
 
     /// The link's next number.

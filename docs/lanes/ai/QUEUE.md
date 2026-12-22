@@ -39,6 +39,21 @@ budget held); their tasks in
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **with the
+  adventure lane, whose inbox has the whole entry; nothing changed in your paths**): the original's
+  computer heroes build a completed combination artifact at once at every gift
+  (`hero_give_artifact` 0x4E3070; design-m6 §6.48); ours never do unless the computer sends
+  `Manage::Assemble`. Either the engine's gain builds it for a computer's hero or the computer's
+  turn does: to agree with that lane.
+
+- 2026-12-22 (the adventure lane, E12 T47, `adventure/e12-t47`, `cross-lane` with the user's
+  consent, E12 decisions 94 and 95; **changed in your paths, for your review; nothing to do**): a computer's
+  flight passes over the water a Derelict Ship or a Cartographer is entered from (ADV-MOV-009,
+  `ADV-QUIRK-92`, AI-QUIRK-1's flag), as your search plans it (CPU-PTH-005); before, the walk ended
+  there (T39's note below). `Walk::stretch` and `passing` take it in the faithful variant alone
+  (`MovePoints::is_a_computer_s_alone`); `POLICY_VERSION` 38, the memory's encoding unchanged. So
+  it does over a monster on the water beside the shore, which the search goes past from a place.
+
 - 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
   consent, E12 decision 92; **nothing changed in your paths; for you to know**): `Manage::Upgrade
   { hero, slot, target }` (GAM-MAN-004): Gelu and Dracon upgrade their stacks anywhere, not only in a

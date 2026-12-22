@@ -208,8 +208,12 @@ fn slips(rules: &GameRuleset) -> bool {
 /// after the free heroes, never moves at radius 0, plans no destination and claims no tile outside,
 /// and searches at most its bound; every other hero as before; v37 (E12 T44, the
 /// adventure lane's, `cross-lane`): the errands name the open exchange's map garrison without its
-/// object index, the memory's encoding with them (v22); no choice moves.
-pub const POLICY_VERSION: u32 = 37;
+/// object index, the memory's encoding with them (v22); no choice moves; v38 (E12 T47, the
+/// adventure lane's, `cross-lane`): a flight planned over the water a Derelict Ship or a
+/// Cartographer is entered from, or off the shore a monster's, is flown where the rules let the
+/// original's computer (ADV-MOV-009, AI-QUIRK-1's flag), the walk not ended before it
+/// (CPU-WLK-003); without the flag, and in the fair variant, as before.
+pub const POLICY_VERSION: u32 = 38;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

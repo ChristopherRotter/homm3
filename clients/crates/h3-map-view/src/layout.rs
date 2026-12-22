@@ -106,6 +106,11 @@ pub struct AdventureLayout {
     pub market: h3_ui::market::MarketLayout,
     /// A Hill Fort's window (E24 M6 T6e, design-m6 §6.41: `hill_fort_dialog_create` 0x4E75F0).
     pub hill_fort: h3_ui::hill_fort::HillFortLayout,
+    /// The Altar of Sacrifice's window (E24 M6 T6f, design-m6 §6.43: `altar_dialog_create`
+    /// 0x55FDD0).
+    pub altar: crate::altar::AltarLayout,
+    /// The view of the world (E24 M6 T6g, design-m6 §6.46: `view_world_run` 0x5FBF90).
+    pub world: crate::world::WorldLayout,
     /// The chat edit over the status bar (E24 M8 T5b2c4b, design-m8 §8.30: `chat_edit_create`
     /// 0x5541A0 at 0x401FEA, the adventure dialog's item 38): its box, font, colour and alignment;
     /// its picture the status bar's (`AdRollvr.pcx`). None: no edit drawn.
@@ -250,6 +255,7 @@ impl AdventureLayout {
         layout.status_other = layout.status_other.expanded();
         layout.status_found = layout.status_found.expanded();
         layout.hero_quick_view = layout.hero_quick_view.expanded();
+        layout.world = layout.world.expanded();
         layout.book = layout.book.checked()?;
         layout.check()?;
         Ok(layout)
@@ -261,6 +267,8 @@ impl AdventureLayout {
         for gem in &self.view.gems {
             name(&gem.def, ".DEF")?;
         }
+        self.world.check()?;
+        name(&self.world.symbols, ".DEF")?;
         let view = &self.view;
         let [left, top, right, bottom] = view.clip;
         let [width, height] = self.frame.map(i64::from);
@@ -324,7 +332,8 @@ impl AdventureLayout {
             .chain(&self.status_found.items)
             .chain(&self.level_up.dialog.items)
             .chain(&self.level_up.two)
-            .chain(&self.level_up.one);
+            .chain(&self.level_up.one)
+            .chain(&self.world.dialog.items);
         let mut out = Vec::new();
         for item in items {
             match item {
@@ -467,6 +476,30 @@ impl AdventureLayout {
             (h.ok.as_str(), ".DEF"),
         ]);
         out.extend((h.rows.iter().chain(&h.all)).map(|b| (b.as_str(), ".DEF")));
+        // The Altar of Sacrifice's window (E24 M6 T6f).
+        let a = &self.altar;
+        out.extend([
+            (a.artifacts_background.as_str(), ".PCX"),
+            (a.artifacts_background_before.as_str(), ".PCX"),
+            (a.creatures_background.as_str(), ".PCX"),
+            (a.artifacts.as_str(), ".DEF"),
+            (a.portraits.as_str(), ".DEF"),
+            (a.left.as_str(), ".DEF"),
+            (a.right.as_str(), ".DEF"),
+            (a.from_backpack.as_str(), ".DEF"),
+            (a.all.as_str(), ".DEF"),
+            (a.to_creatures.as_str(), ".DEF"),
+            (a.max.as_str(), ".DEF"),
+            (a.all_creatures.as_str(), ".DEF"),
+            (a.to_artifacts.as_str(), ".DEF"),
+            (a.sacrifice.as_str(), ".DEF"),
+            (a.done.as_str(), ".DEF"),
+            (a.label_font.as_str(), ".FNT"),
+            (a.font.as_str(), ".FNT"),
+            (a.font_palette.as_str(), ".PAL"),
+            (a.bar.def.as_str(), ".DEF"),
+            (a.bar.track.as_str(), ".PCX"),
+        ]);
         // The message box's (E24 M4 T1a).
         let m = &self.message;
         out.extend([
@@ -489,6 +522,7 @@ impl AdventureLayout {
                 self.player_palette.as_str(),
                 self.cursor.def.as_str(),
                 self.cursor.default_def.as_str(),
+                self.world.symbols.as_str(),
             ])
             .chain(self.view.gems.iter().map(|g| g.def.as_str()))
             .chain(self.dialog_names().into_iter().map(|(n, _)| n))

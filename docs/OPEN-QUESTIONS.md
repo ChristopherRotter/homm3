@@ -130,11 +130,7 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Adventure lane (`ADV-Q<n>`)
 
-#### ADV-Q80 — A computer's flight over the water a Derelict Ship is entered from (E12 T45's sweep; built as (1))
-
-**Context.** The engine closes a water tile an object is visited from to every flight (D-46, ADV-MOV-009): a human's path has no way over it (batch E8c, a Flotsam's). For the original's **computer** the code says otherwise where the object is entered from its own tile (a Derelict Ship, a water Cartographer): its search goes past every such tile (0x56AF27, ported as read: CPU-PTH-005), and the step lets a flying hero through without asking whose it is (0x481C44). One source, the code, read twice; the computer's paths were never tested (`E08-sea.md` §16), VCMI lets every flight over. So the policy's search planned flights the engine refused: one command in 41 664 turns (160 maps, 56 days; *Search for the Grail*, day 32), 1 flight in 2 082. **Built, (1):** a refused flight ends the hero's walk for the day. In the sweep that cost one hero one day, but it is no bound: while the search gives the same path the hero stands again, every day (a probe: a strait with the ship on the straight way; `E12-log.md`, T39). **Options.** (1) As built. (2) The search treats the tile as one no path goes on from, so the hero flies around it: no day lost, one line in the search, a deviation of the ported search (the original's flies straight over). (3) The original's: a computer's flight passes over such a tile, never stopping there, under AI-QUIRK-1's flag, as its free Dimension Door; a human's never. Built where T38's fog is, in the engine's second look at a refused move, so no other move's price changes; (1) stays for the profiles without the flag. **Recommendation.** (3): it is what the original does, the tile gives the computer nothing but a straight way, and no hero stands. (2) if the engine is to have no further rule of a computer's seat; (1) alone only if a hero standing for days is accepted. **Blocked:** nothing (built as (1)).
-
-(next ADV-Q81)
+(no open questions; next ADV-Q82)
 
 ### Server lane (`SRV-Q<n>`)
 
@@ -881,6 +877,87 @@ clock among the same 110 creatures, a different one each run (the window's check
 pick from the client's seeded picks (`Hosted::picks`: the same creature for the same game); (c) one
 fixed creature. **Built (a)**, as the original's meanwhile. **Recommended (a)**. Blocks nothing.
 
+#### MCL-Q122 — The address's line says "your" address (E24 M8 T7c, a mapping)
+
+Stage 2's line under TCP/IP is GENRLTXT 460, "Your IP Address:" and the machine's own address, for
+the other players to type into Search. With our server the address to pass on is the server's, so
+the line names the server it dialed under the original's words. Options: (a) the original's text
+with the server's address; (b) the client's own words ("Server:" and the address); (c) no line.
+**Recommended (b)**. Built (a) meanwhile.
+
+#### MCL-Q123 — The address's line only at the first TCP/IP (E24 M8 T7c, a reading and a recording)
+
+The original makes the line's item once a dialog (`multiplayer_tcp_start` 0x5113F0) and hides it
+with stage 1; nothing shows it again, so after Cancel and TCP/IP again there is no address
+(`net-stages`, `second`). Options: (a) as the original's; (b) shown each time (fixed).
+**Recommended (b)**: a slip with no effect on play. Built (a) meanwhile (`Multiplayer::address_line`).
+
+#### MCL-Q124 — The connection types disabled without a name, but not at the opening (E24 M8 T7c, a reading and a recording)
+
+`multiplayer_session_list_draw` 0x50F0F0 disables Hot Seat, IPX, TCP/IP, Modem and Direct Connect
+while the name's edit is empty; it runs at each key the edit takes and at a stage's change, not at
+the opening. So the dialog opens with them enabled and an empty name, and they go once a name was
+typed and removed, or after a stage 2 left without one (`net-stages`, `unnamed`; E27 §6.2 took it
+for Wine's DirectPlay). Options: (a) as the original's; (b) enabled always; (c) disabled at the
+opening too. **Recommended (a)**: harmless, and a name is a character away. Built (a), in both
+profiles (E27's client kept them enabled).
+
+#### MCL-Q125 — The last session of a list longer than twelve is never shown (E24 M8 T7c, a reading)
+
+The list shows twelve rows and its bar gets the sessions less twelve as its ticks (0x50F9DE, 0x511632),
+one short of the shell's other lists (the rows less the shown ones, plus one), so the last session
+cannot be scrolled to. Options: (a) as the original's; (b) one tick more (fixed). **Recommended (b)**:
+a server can hold more than twelve games, and the hidden one can be the one looked for. Built (a)
+meanwhile (one constant: `sessions::UNREACHED`).
+
+#### MCL-Q126 — What Search does with a server's games (E24 M8 T7c, a mapping)
+
+The original joins the first session it finds at the typed address, at once. A host's machine has
+one; a server has many, or none yet. Options: (a) Search opens that server's list in stage 2, for
+this run, and the player picks, or hosts there; (b) the first open game joined at once, GENRLTXT 463
+without one. **Recommended (a)**: with (b) nobody could host on a server they searched. Built (a).
+
+#### MCL-Q127 — A game that cannot be opened closes the dialog with no word (E24 M8 T7c, a reading and a recording)
+
+After the Host dialog's OK a failure to open the session ends the whole Multiplayer dialog with no
+box (`multiplayer_dialog_click`'s Host; `net-host`, `open-refused`). On our server that is a refusal
+(too many games, a drain, no rules for hosts' maps). Options: (a) as the original's, the reason on
+standard error; (b) Join's failure box (GENRLTXT 456, an error connecting) with stage 2 staying.
+**Recommended (b)**. Built (a) meanwhile.
+
+#### MCL-Q128 — No connection: the dialog closed, or Search left (E24 M8 T7c, a mapping)
+
+GENRLTXT 459 means the machine's own network layer failed, and the original then closes the dialog.
+Ours means the configured server is down. Options: (a) the box, then stage 2 stays with Host and
+Join disabled, so that Search can name another server; (b) the dialog closed as the original's (a
+player whose configured server is down could never search another). **Recommended (a)**. Built (a).
+
+#### MCL-Q130 — A newcomer re-seats everyone while the host's options are closed (E24 M8 T7d, a reading)
+
+In the original an arrival gives the newcomer the first free colour only while the host has the
+advanced options open; with them closed every player is seated anew by the slots' order
+(0x58A1AC, `scenario_players_init` 0x584C40), so the colours the host gave by the flags are lost,
+the towns and heroes chosen with them. The server does so (protocol v152). Options: (a) as the
+original's; (b) the newcomer alone seated, always. **Recommended (b)**: a slip that undoes the
+players' choices without a word; one condition on the server. Built (a) meanwhile.
+
+#### MCL-Q131 — Who answers the ping typed in the chat (E24 M8 T7d, a mapping)
+
+GENRLTXT 73 typed alone asks the other machines for the time; each that answers shows a line with
+its player's name and the round trip. Our clients talk to the server alone, so one answer comes.
+Options: (a) one line under this player's own name with the round trip to the server; (b) the same
+under a word for the server; (c) the server passes the ping to the others and each answers.
+**Recommended (b)**: it says what was measured; the word is the client's. Built (a) meanwhile.
+
+#### MCL-Q140 — Where the lines of the wait at Begin show once the game began (E24 M8 T7e, a reading)
+
+MCL-Q117 (a) keeps the chat lines that come while the guests wait at Begin and shows them once the
+wait ends. A refused Begin ends it on the scenario screen, whose chat shows them. A game begun ends it
+on the map, and the original empties the chat as the scenario screen closes (0x587C0C), so its map
+starts with none. Options: (a) the wait's lines alone open the map's chat; (b) the whole setup's
+chat goes on there; (c) none, as the original's. **Recommended (a)**: nobody has seen these lines
+yet, everyone has seen the others. Built (a).
+
 #### MCL-Q146 — How a seat's own lost connection shows (E24 M8 T8, a design)
 
 The original's machine that loses the session shows GENRLTXT 329 and ends (design-m8 §8.49). Over a
@@ -899,45 +976,6 @@ fighting. Options: (a) not reproduced: our client dials again inside a battle as
 the server is the host; (b) the original's: nothing done in a battle. **Recommended (a)**: a
 hang, state-corrupting in effect, which the project always fixes.
 Built so (T8a).
-
-#### MCL-Q148 — What Save does in a server's game (E24 M8 T8, a reading)
-
-In the original every player of a network game may save, to its own folder, nobody told; any of them
-hosts the file later (§8.49). Our server alone holds the game: it keeps every command anyway, and a
-client may not have the state. Options: (a) Save disabled as Load and Restart are; (b) Save stops
-the game for another day: after a question of the client's own the host's `Pause` (every seat back at
-the main menu, any seat's return goes on; the server keeps it three days by default), another
-seat's asks the host, told in everyone's chat; (c) Save tells "the server keeps this game" and does
-nothing. **Recommended (b)**: the one way for a group to stop tonight and go on tomorrow, with the
-server's messages as they are. Built so meanwhile (T8b).
-
-#### MCL-Q149 — What Main Menu and Quit mean in a server's game (E24 M8 T8, a reading)
-
-The original's: GENRLTXT 579, then the player is gone for good, its colour the computer's at once
-(§8.49). SRV-Q39 (a) gave the server both: a resign (handed over at once) and a lost seat (kept for
-the grace, five minutes). Options: (a) their OK resigns, as the original's; the window closed, the
-quit key, a crash or a cut line keep the seat for the grace, and the client's kept token takes it
-again; (b) their OK only leaves: the others wait out the grace; (c) a second question of the
-client's own: give up for good, or keep the seat. **Recommended (a)**: the others never wait for one
-who said it leaves; a group that stops together uses Save (MCL-Q148 (b)). Built so meanwhile (T8b).
-
-#### MCL-Q150 — Whether the others learn that a seat lost its connection (E24 M8 T8, a reading)
-
-The original tells GENRLTXT 470 and gives the colour to the computer at once. The server tells
-nobody: a lost seat's turn just lasts until its timer, or up to five minutes, then
-`PlayerHandedOver`. Options: (a) the server tells it (`SeatAway` with the grace left, `SeatBack`; a
-protocol change, unrecorded as the chat's lines), the others' chat says who lost the connection and
-when the computer takes over, 470 kept for the hand-over; (b) nothing until the hand-over; (c) the
-original's: no grace. **Recommended (a)**, `cross-lane` server (T8b's step b7, which also passes the
-host's role on when the host leaves and keeps an ended game for a seat that was away).
-
-#### MCL-Q151 — An eliminated player watches on, or leaves (E24 M8 T8, a reading)
-
-The original closes the eliminated machine's network first, then GENRLTXT 96, the lost screen, the
-main menu: it never watches on, and an ally's later victory is not its (§8.49). Options: (a) the
-original's; (b) a question after 96: watch the game on (its view as the engine shows a defeated
-player) until it leaves or the game ends, then its team's result. **Recommended (a)** now; (b)
-with a spectator's view (E24 "Later"). Built (a) meanwhile (T8b).
 
 #### MCL-Q152 — A battle whose other human leaves (E24 M8 T8, a reading)
 
@@ -958,6 +996,25 @@ original no such wait exists. Options: (a) as it is; (b) one message that asks a
 (a protocol change: a new query and its answer), no wait; (c) the client's pace raised near the
 server's limit, which an operator may lower. **Recommended (b)**, small, with the next protocol
 version of the server lane. Built meanwhile: (a).
+
+#### MCL-Q174 — Three winners' names in a network game's lost box (E24 M8 T8b, a reading)
+
+`team_names_text` 0x4F1460 joins the winning team's names (its players not defeated) for the lost
+box of a special goal in a network game (GENRLTXT 633, 635, …): two as "A & B"; from three on ", "
+while the names joined are fewer than their count less two, then ", & " for the last **two** joints:
+"A, & B, & C" where "A, B, & C" was meant (an off-by-one). Options: (a) the original's; (b) the last
+joint alone ", & ". **Recommended (b)** (a text's slip, no rule). Built (a) meanwhile
+(`h3_map_view::ending::Words::team`).
+
+#### MCL-Q177 — A seat that drops and joins again and again (E24 M8 T8b7)
+
+Each drop and each return of a seat is told to the others (`SeatAway`, `SeatBack`: a chat line
+each). A player who does it on purpose is held only by the join's own limits: about twenty rounds a
+second from one address (two of its 40 messages a second each), where its typed lines are held to
+three a second. Options: (a) as it is, every change told at once; (b) the server tells one seat's
+changes at most once a second, the last state told late if it changed meanwhile; (c) the client
+shows a seat's lines at most once in some seconds. **Recommended (a)** until somebody meets it, then
+(b): it costs the session a deadline of its own. Built (a).
 
 #### MCL-Q172 — A choice open when a seat comes back to another view (E24 M8 T8a)
 
@@ -1164,6 +1221,17 @@ whether a cached `trade2.pcx` keeps the colours an earlier screen gave it. Optio
 built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §6.19); (b) fix:
 the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
 match. Blocks nothing.
+
+#### MCL-Q255 — A reward's combination question comes before the box that shows its part (E24 M6 T6h, a reading and a recording)
+
+`grant_rewards` 0x49FA90 (Pandora's Box, an event) gives each artifact as it lists it for the box
+it is still gathering, and `hero_give_artifact` 0x4E3070 asks SoD's assembly (GENRLTXT 733) inside
+the gift: the player is asked to assemble a combination before the box says which artifact the
+reward gave (recorded, `game-gain-box`; design-m6 §6.48). Every other visit asks after its box.
+Options: (a) the original's order; (b) the question after the reward's artifacts' box, as at every
+other visit, the original's for the comparisons only. **Recommended (a)**, as built: the box
+names the combination, nothing is lost by either answer, the hero screen's right press assembles
+later, and the order is what players of the original know. Blocks nothing.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

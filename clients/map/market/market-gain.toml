@@ -1,0 +1,19 @@
+# The map's Black Market for a hero with a combination's other parts worn (E24 M6 T6h;
+# docs/epics/E24-design-m6.md §6.48): `market-black` with Red's Knight wearing the Skull Helmet
+# (20), the Blackshard of the Dead Knight (8) and the Shield of the Yawning Dead (14), so the
+# engine's Rib Cage (26, the stock's fourth) bought completes the Armor of the Damned (132): SoD
+# asks its assembly over the window.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [11, 10], class = 0, worn = [[0, 20], [3, 8], [4, 14]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVXmktb0.def", at = [11, 9] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [24, 24] }
+reselect = [11, 10]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]
