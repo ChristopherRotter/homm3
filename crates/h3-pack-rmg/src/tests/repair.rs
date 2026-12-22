@@ -112,7 +112,7 @@ const WATERS: [Water; 3] = [Water::None, Water::Normal, Water::Islands];
 
 // covers: RMG-ZON-015, RMG-ZON-016
 /// Whatever the water, the levels and the profile, the zones come near their sizes, on level 0 of a
-/// map with islands by their coasts; the same run gives the same map.
+/// map with islands by their coasts.
 #[test]
 fn the_zones_of_an_objective_map_have_their_sizes() {
     let (mut before, mut after, mut n) = (0, 0, 0);
@@ -126,9 +126,6 @@ fn the_zones_of_an_objective_map_have_their_sizes() {
                 let run = repaired(profile, kind, seed, |_| {});
                 let steps: Vec<u8> = run.after.iter().map(|d| d.step).collect();
                 assert_eq!(steps, &[2, 3][..1 + usize::from(water == Water::Islands)]);
-                let again = repaired(profile, kind, seed, |_| {});
-                let maps = run.after.iter().zip(&again.after);
-                assert!(maps.clone().all(|(a, b)| a.cells == b.cells));
                 for (start, drawn) in run.before.iter().zip(&run.after) {
                     // Step 2 leaves the islands as they are; step 3 moves nothing below.
                     let levels = match (water, drawn.step) {

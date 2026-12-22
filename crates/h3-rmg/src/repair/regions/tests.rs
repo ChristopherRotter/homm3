@@ -225,6 +225,17 @@ fn a_gates_two_zones_share_ground() {
     let before = [rows(&p), rows(&q)];
     assert!(share_ground((&mut p, 0), (&mut q, 1), 40));
     assert_eq!(([rows(&p), rows(&q)], locked(&p)), (before, 40));
+    // The ground cuts `c`'s first row off, under an eighth of `c`: it goes to its neighbour.
+    let mut p = drawn(4, &["aaaaccccccccdddd"; 16]);
+    let mut below = ["dddddddddddddddd"; 16];
+    below[1..3].fill("dddddddddddbbbbb");
+    let mut q = drawn(4, &below);
+    assert!(share_ground((&mut p, 0), (&mut q, 1), 16));
+    counted(&p);
+    assert_eq!(
+        (rows(&p)[0].as_str(), p.pieces(2).len()),
+        ("aaaaaaaaaaaadddd", 1)
+    );
     // A second gate leaves the first one's ground alone: `c` would take a column beyond it.
     let [mut p, mut q] = levels(16, 10, 10);
     assert!(share_ground((&mut p, 0), (&mut q, 1), 60));

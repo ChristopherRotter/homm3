@@ -375,9 +375,11 @@ impl Regions {
             let lines = self.lines();
             for (a, b, cells) in flow {
                 let pair = if cells > 0 { (a, b) } else { (b, a) };
-                if let Some(line) = lines.get(&pair) {
-                    self.shift(pair, cells.abs(), line);
-                }
+                self.shift(
+                    pair,
+                    cells.abs(),
+                    lines.get(&pair).map_or(&[], Vec::as_slice),
+                );
             }
         }
     }
@@ -392,9 +394,11 @@ impl Regions {
             for k in (0..sea).filter(|&k| free[k]) {
                 let more = target[k] - self.size[k];
                 let pair = if more > 0 { (sea, k) } else { (k, sea) };
-                if let Some(line) = lines.get(&pair) {
-                    self.shift(pair, more.abs(), line);
-                }
+                self.shift(
+                    pair,
+                    more.abs(),
+                    lines.get(&pair).map_or(&[], Vec::as_slice),
+                );
             }
         }
     }
