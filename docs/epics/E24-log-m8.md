@@ -1851,7 +1851,15 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   auto.rs`).
 - **Found on the way:** a restarted server numbers a seat's messages from 1 again, so a re-join that
   asked for "what came after the last" would have been told nothing; the record is compared now.
-- **Runner:** `judgement-day.online.sh` runs under the server's default message limits.
+- **Runner:** `judgement-day.online.sh` runs under the server's default message limits (2000 a second
+  before). The base's client is thrown off there on day 4 (`goodbye: RateLimited`, Blue in its battle).
+  It seemed to hang on day 8: **the script was stale**, on the base alike (301 journal lines, the same
+  last command): the computer player had changed since it was written, the battle ended one attack
+  earlier, and the next battle line waited for a battle that could not come. Before, the server's idle
+  timeout ended that after five minutes; a waiting seat keeps its connection now. A script's battle
+  line now fails at once in the player's own turn (`a_battle_line_without_its_battle_is_an_error_not_a_
+  wait`); the lines of days 4 and 8 are written anew from the journal, the expectations with them. Run
+  with the drop on days 3, 5 and 7: every line played, both records the server's, 18 s each.
 - **Checks:** CHECKS
 - **Left:** steps 3 to 6 (a second builder): a re-join inside a battle whole, the view opened again
   (`MCL-STUB-38`), an attack without a walk, the runner. `MCL-Q171` waits for the user.
@@ -1875,7 +1883,10 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   `remote/tests/leave.rs`, `play/tests/end.rs`, `leaving/tests.rs` (loopback: a conquest in both
   views, one of three seats out while the others play on, the asks, the dialogs' ends, a hot seat's
   three cases, the days); `h3-view`'s and `h3-client`'s options over a server.
-- **Checks:** CHECKS
+- **Checks:** GitHub's Clients workflow on the branch (fmt, clippy, every test, the pure crates'
+  coverage 100 %); locally with the original's files: `h3-client`'s tests, `h3-map-client`'s of the
+  texts, the leavings and the ends; `exe.py sounds --check`, `exe.py cited`; WINDOWS. Not run here
+  (the lead's, on the merged branch): the scoped verify, `h3map.py drawn` whole, the online runners.
 - **Left:** b6 (T7e), b7 (the server's messages), b8 (the online runners of an elimination and an
   end). `MCL-STUB-4` narrowed to the days' count in a record. MCL-Q148 to Q151 and Q174 wait for the
   user.
