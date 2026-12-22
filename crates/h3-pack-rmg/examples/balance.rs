@@ -389,9 +389,10 @@ fn least(of: impl Iterator<Item = f64>) -> usize {
 
 fn templates(sets: &[Vec<&Map>]) {
     println!(
-        "\n| template | sets | mean | best of the set | treasure | mines | towns | basics | rush | shut |"
+        "\n| template | sets | by nature | mean | best of the set | treasure | mines | towns | basics | rush | shut |"
     );
-    println!("|---|{}", "---:|".repeat(9));
+    println!("|---|{}", "---:|".repeat(10));
+    let weights = Fairness::default().weights;
     let mut groups: BTreeMap<usize, Vec<&Vec<&Map>>> = BTreeMap::new();
     for set in sets {
         groups.entry(set[0].case.template).or_default().push(set);
@@ -405,9 +406,16 @@ fn templates(sets: &[Vec<&Map>]) {
         );
         let maps = of.iter().flat_map(|s| s.iter());
         let shut = mean(maps.map(|m| percent(m.measure.get(BalanceObjective::Shut))));
+        // What is left of the zones' inequality past luck's, by the objectives' weights.
+        let (mut beyond, mut weight) = (0.0, 0.0);
         let excess: Vec<String> = (0..COMPARED)
             .map(|k| {
                 let natures: Vec<[f64; 2]> = of.iter().filter_map(|s| nature(s, k)).collect();
+                if !natures.is_empty() {
+                    let by = f64::from(weights[k]);
+                    beyond += by * mean(natures.iter().map(|n| n[0] - n[1]));
+                    weight += by;
+                }
                 let of = |i: usize| mean(natures.iter().map(|n| n[i]));
                 match natures.len() {
                     0 => "–".to_owned(),
@@ -415,10 +423,15 @@ fn templates(sets: &[Vec<&Map>]) {
                 }
             })
             .collect();
+        let beyond = beyond / f64::max(weight, 1.0);
+        let by_nature = match weight {
+            0.0 => "–".to_owned(),
+            _ => format!("{beyond:.1}"),
+        };
         rows.push((
-            -all,
+            -beyond,
             format!(
-                "| {} | {} | {all:.1} | {best:.1} | {} | {shut:.0} |",
+                "| {} | {} | {by_nature} | {all:.1} | {best:.1} | {} | {shut:.0} |",
                 of[0][0].name,
                 of.len(),
                 excess.join(" | ")
@@ -690,7 +703,14 @@ fn main() -> ExitCode {
     println!("\n## Water");
     water(&maps);
     let missing: Vec<&&Map> = maps.iter().filter(|m| m.missing > 0).collect();
-    println!("\nA player without a start: {} maps", missing.len());
+    let mut named: BTreeMap<&str, usize> = BTreeMap::new();
+    for map in &missing {
+        *named.entry(&map.name).or_default() += 1;
+    }
+    println!(
+        "\nA player without a start: {} maps, {named:?}",
+        missing.len()
+    );
     let [made, measured] = [0, 1].map(|k| maps.iter().map(|m| m.seconds[k]).sum::<f64>());
     eprintln!(
         "one measure takes {:.1} % of the generation's time",

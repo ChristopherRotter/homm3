@@ -10,24 +10,37 @@
 //! `--seeds` two-player maps per template × size × levels × water, each `--every`-th of them. Twice
 //! per map: without its monsters, and with them, unbeatable. The search steps onto no
 //! object picked up on the way and buys no boat, so the model is asked the same (the pace's
-//! `pickup` too dear, no `boats`). Not compared: a place inside a monster's zone (the search
-//! gives the step into it, the model the fight's end) and a Sanctuary (the threat mode enters
-//! none), nor a start's own towns (its own without a walk).
+//! `pickup` too dear, no `boats`): what a boat reaches is not checked here.
 //!
-//! The search orders its places by a second cost, 100 dearer for each exit of a teleporter past
-//! the first (CPU-PTH-006), so past a teleporter it may keep a way dearer than the cheapest: the
-//! one difference expected. Any other fails the run.
+//! Left out, and counted:
+//! - maps with a Sanctuary, which the threat mode never enters, or a Border Guard, which it
+//!   passes only with a key already held, where the model fetches the key on the way;
+//! - starts whose hero is not at home on its town's terrain: where a template gives a player
+//!   several start zones, its alignment may be another zone's than the main town's;
+//! - places inside a monster's zone (the search gives the step into it, the model the fight's
+//!   end) and a start's own towns (its own without a walk).
+//!
+//! Past a teleporter the search does not always find the cheapest way, which is the model's:
+//! - it orders its places by a second cost, for each teleporter passed 100 dearer per tile of the
+//!   channel past the first (CPU-PTH-006), and keeps a place's way with the least of that;
+//! - it holds one way per tile. Who walks onto a monolith is carried off and who arrives on it
+//!   walks on, but a monolith walked onto first is no arrival any more, and what lies beyond it
+//!   is reached the long way round or not at all.
+//!
+//! So on a map with teleporters the search's ways may be dearer, or missing. Any other difference
+//! fails the run.
 // An adapter's tool: threads.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use h3_adventure::{NoAsks, Pos, SearchFog, SearchJumps, SearchMode, SearchStart};
+use h3_adventure::{NoAsks, Pos, SearchFog, SearchJumps, SearchMode, SearchStart, native_terrain};
 use h3_content::Ruleset;
 use h3_game::{GameRuleset, GameState};
 use h3_pack_rmg::{ORIGINAL_PACKS, compile_with_core};
 use h3_rmg::{GeneratedMap, NEVER, NoTrace, Pace, RmgRuleset, Travels, generate};
+use std::collections::BTreeMap;
 
 #[allow(dead_code)] // The names are `balance`'s.
 mod cases;
@@ -36,10 +49,11 @@ use cases::{Case, cases, shared_out};
 
 const PROFILE: &str = "base:faithful";
 
-/// The classes of the monsters, of what carries a hero away and of a Sanctuary.
+/// The classes of the monsters, of what carries a hero away, and of what the search and the model
+/// treat apart: a Border Guard and a Sanctuary.
 const MONSTER: u32 = 54;
 const TELEPORTERS: [u32; 3] = [43, 45, 103];
-const SANCTUARY: u32 = 80;
+const APART: [(u32, &str); 2] = [(9, "a Border Guard"), (80, "a Sanctuary")];
 
 /// Past this the model's way led through something picked up.
 const WALLED: u32 = 200_000;
@@ -73,7 +87,9 @@ struct Tally {
     dearer: u64,
     excess: u64,
     most: u64,
-    /// Anything else: the search's cheaper, or reached by one alone.
+    /// Reached by the model alone.
+    missed: u64,
+    /// Anything else: the search's way cheaper, or found by it alone.
     wrong: u64,
 }
 
@@ -88,6 +104,7 @@ impl Tally {
                 self.excess += by;
                 self.most = self.most.max(by);
             }
+            (_, NEVER) => self.missed += 1,
             _ => self.wrong += 1,
         }
     }
@@ -98,6 +115,7 @@ impl Tally {
         self.dearer += other.dearer;
         self.excess += other.excess;
         self.most = self.most.max(other.most);
+        self.missed += other.missed;
         self.wrong += other.wrong;
     }
 }
@@ -106,6 +124,8 @@ impl Tally {
 struct Checked {
     teleports: bool,
     tallies: [Tally; 2],
+    /// The starts whose hero is at home elsewhere.
+    foreign: usize,
 }
 
 fn check(
@@ -122,6 +142,10 @@ fn check(
         let mut placed = map.objects.placed().iter();
         placed.any(|o| classes.contains(&o.class))
     };
+    if let Some((_, name)) = APART.iter().find(|(c, _)| class(&[*c])) {
+        return Err((*name).to_owned());
+    }
+    let mut foreign = 0;
     let mut tallies = [Tally::default(); 2];
     // The guarded game first: the other is it without its monsters.
     for guarded in [true, false] {
@@ -129,11 +153,12 @@ fn check(
             setup.map.objects.retain(|o| o.monster.is_none());
         }
         let state = GameState::new(game, &setup, 1).map_err(|e| format!("{e:?}"))?;
-        tallies[usize::from(guarded)] = compare(&map, game, &state, guarded)?;
+        (tallies[usize::from(guarded)], foreign) = compare(&map, game, &state, guarded)?;
     }
     Ok(Checked {
         teleports: class(&TELEPORTERS),
         tallies,
+        foreign,
     })
 }
 
@@ -142,7 +167,7 @@ fn compare(
     game: &GameRuleset,
     state: &GameState,
     guarded: bool,
-) -> Result<Tally, String> {
+) -> Result<(Tally, usize), String> {
     let pace = Pace {
         pickup: 10_000,
         boats: false,
@@ -175,17 +200,18 @@ fn compare(
             .iter()
             .any(|&[u, v, l]| l == z && (u - x).abs() <= 1 && (v - y).abs() <= 1)
     };
-    let sites: Vec<_> = travels
-        .sites
-        .iter()
-        .filter(|s| placed[s.object].class != SANCTUARY && !held(s.cell))
-        .collect();
+    let sites: Vec<_> = travels.sites.iter().filter(|s| !held(s.cell)).collect();
     let adventure = state.adventure();
-    let mut tally = Tally::default();
+    let (mut tally, mut foreign) = (Tally::default(), 0);
     for (k, start) in travels.starts.iter().enumerate() {
         let from = pos(start.cell);
         let hero = adventure.heroes().iter().find(|h| h.pos == from);
         let hero = hero.ok_or(format!("no hero at start {k}"))?;
+        let native = native_terrain(game.core(), &hero.army);
+        if native.map(|t| t.index() as u32) != Some(start.home) {
+            foreign += 1;
+            continue;
+        }
         let ask = SearchStart {
             player: hero.owner,
             hero: hero.id,
@@ -212,7 +238,7 @@ fn compare(
             );
         }
     }
-    Ok(tally)
+    Ok((tally, foreign))
 }
 
 fn args() -> Result<(u64, usize), String> {
@@ -250,48 +276,53 @@ fn main() -> ExitCode {
     let results = shared_out(&cases, |case| check((&core, &part, &game), case));
     let mut rows = [[Tally::default(); 2]; 2];
     let mut maps = [0; 2];
-    let mut failed = false;
+    let (mut failed, mut foreign) = (false, 0);
+    let mut out: BTreeMap<&str, usize> = BTreeMap::new();
     for (case, result) in cases.iter().zip(&results) {
         match result {
             Ok(checked) => {
                 let kind = usize::from(checked.teleports);
                 maps[kind] += 1;
+                foreign += checked.foreign;
                 for (sum, tally) in rows[kind].iter_mut().zip(&checked.tallies) {
                     sum.join(tally);
                 }
                 let wrong = checked
                     .tallies
                     .iter()
-                    .any(|t| t.wrong > 0 || (t.dearer > 0 && !checked.teleports));
+                    .any(|t| t.wrong > 0 || (t.dearer + t.missed > 0 && !checked.teleports));
                 if wrong {
                     failed = true;
                     println!("differs: template {}, seed {}", case.template, case.seed);
                 }
             }
-            Err(e) => println!(
-                "left out: template {}, seed {}: {e}",
-                case.template, case.seed
-            ),
+            Err(e) => *out.entry(e).or_default() += 1,
         }
     }
     println!(
-        "\n| maps | monsters | equal | reached by neither | the search's dearer | on average | at most | otherwise |"
+        "\n| maps | monsters | equal | reached by neither | the search's dearer | on average | at most | by the model alone | otherwise |"
     );
-    println!("|---|---|{}", "---:|".repeat(6));
+    println!("|---|---|{}", "---:|".repeat(7));
     for (kind, name) in ["no teleporter", "teleporters"].iter().enumerate() {
         for (tally, monsters) in rows[kind].iter().zip(["taken away", "unbeaten"]) {
             println!(
-                "| {} with {name} | {monsters} | {} | {} | {} | {:.0} | {} | {} |",
+                "| {} with {name} | {monsters} | {} | {} | {} | {:.0} | {} | {} | {} |",
                 maps[kind],
                 tally.same,
                 tally.neither,
                 tally.dearer,
                 tally.excess as f64 / tally.dearer.max(1) as f64,
                 tally.most,
+                tally.missed,
                 tally.wrong
             );
         }
     }
+    println!();
+    for (why, maps) in &out {
+        println!("left out: {maps} maps, {why}");
+    }
+    println!("left out: {foreign} starts, their hero at home elsewhere");
     if failed {
         ExitCode::FAILURE
     } else {
