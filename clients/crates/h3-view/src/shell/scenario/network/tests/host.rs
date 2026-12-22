@@ -348,6 +348,29 @@ fn a_row_s_double_press_begins() {
 }
 
 #[test]
+fn begin_s_key_during_a_row_s_double_press_begins_once() {
+    let mut table = Table::two();
+    click(table.screen(0), CHAT);
+    click(table.screen(0), LIST);
+    table.pass();
+    let s = table.screen(0);
+    s.clock(1000);
+    let row = middle(s, 142 + 1);
+    s.moved(row);
+    s.press(row);
+    s.release();
+    table.pass();
+    asks(&mut table);
+    let s = table.screen(0);
+    s.press(row);
+    s.key(None, Some(Command::Dialog(BEGIN)), "Return");
+    s.key_up("Return");
+    s.release();
+    let asked = s.take_asks();
+    assert_eq!(asked, [Ask::Begin(String::from("Alpha.h3m"))]);
+}
+
+#[test]
 fn the_random_map_is_not_a_network_game_s_yet() {
     let mut table = Table::host();
     let s = table.screen(0);

@@ -66,7 +66,8 @@ pub struct ChatLook {
     pub bar: scrollbar::Look,
     /// The lines (179).
     pub lines: Label,
-    /// The edit's picture (`ircentry.pcx`).
+    /// The edit's picture (`ircentry.pcx`), of one colour and narrower than the edit: beside itself
+    /// to the edit's width ([`Chat::items`]).
     pub entry: Picture,
     /// The edit (180).
     pub edit: Label,
@@ -203,16 +204,29 @@ impl Chat {
         }
     }
 
-    /// Its items for the dialog, in the constructor's order (the plug first).
+    /// Its items for the dialog, in the constructor's order (the plug first). The edit's box is
+    /// wider than its picture, whose rows the original's drawer reads on into the next ones
+    /// (`pcx8_draw_to_pcx16` 0x44FC70 clips to the screen alone): all of one colour, so the picture
+    /// repeated.
     pub fn items(look: &ChatLook) -> Vec<Item> {
+        let (entry, [width, height]) = (&look.entry, look.edit.size);
+        let step = entry.size.map_or(width, |[w, _]| w).max(1);
+        let pieces = (0..).map(|k| k * step).take_while(|&x| x < width);
+        let strip = pieces.map(|x| {
+            Item::Picture(Picture {
+                at: [entry.at[0] + x, entry.at[1]],
+                size: Some([step.min(width - x), height]),
+                ..entry.clone()
+            })
+        });
         let mut items = alloc::vec![
             Item::Button(look.switch.clone()),
             Item::Picture(look.plug.clone()),
             Item::Picture(look.slide.clone()),
             Item::Label(look.lines.clone()),
-            Item::Picture(look.entry.clone()),
-            Item::Label(look.edit.clone()),
         ];
+        items.extend(strip);
+        items.push(Item::Label(look.edit.clone()));
         items.extend(look.names.iter().cloned().map(Item::Label));
         items
     }

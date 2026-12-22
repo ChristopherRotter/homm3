@@ -193,7 +193,7 @@ fn a_setup_is_opened_joined_chosen_in_and_begun_into_its_seats() {
     // The choices: Bob's bonus; the host's options, panel, list's look and the computer's
     // handicap; the two colours exchanged and back, Bob's bonus his own through it.
     let look = SetupLook {
-        sort: 1,
+        key: 1,
         descending: true,
         size: 36,
         top: 0,

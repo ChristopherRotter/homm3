@@ -1672,6 +1672,58 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   (no client file changed; CI's Clients).
 - **Next:** T7b3 (the headless client).
 
+### M8 T7b3 — the client's setup link and the headless client (2026-12-22)
+
+- **The start:** `master` b86ddf6 (#1758, T7b2b, merged). Built by one of several builders in
+  parallel (the user's instruction of the day); the link's API first, for T7c to T7e, then taken to
+  protocol v152 (the review's fixes of the setup phase, branch `map-client/e24-m8-t9-setup`, merged
+  in), then the headless ways, the tests and the runner.
+- **Built** (design-m8 §8.45): `h3_map_client::setup` (`Link`, `Event`, `Request`, `Lobby`, `Stage`;
+  `setup::ask`, the pace and the answers; `setup::convert`, the rows' conversions and the pieces;
+  `setup::headless`, `connect --host` and `--join`); `remote::Greeting` and `Remote::begun`, taken out
+  of the dial and `Remote::join`; `net::Connection::sent`; `scenario::Entry::levels`; `connect`'s
+  `Game::Setup`, a script's lines filtered by the seat's player once it is known. `cross-lane` server,
+  no behaviour changed: `h3_server::shipped::summary_hash` and `SUMMARIES`, `original_data`'s check of
+  them and `--print-summaries`, `crates/h3-server/shipped-summaries.txt`.
+- **Found:** an upload the server ends leaves pieces under way, each answered `NoUpload`: the link
+  took the first for the next Begin's refusal and dropped its file (now ignored). A timed game's
+  records hold `GameClock` frames, so they are never `h3-server record`'s.
+- **Tests:** the loopback host has games in setup now (`remote::tests::setups`: the server's own core
+  `h3_protocol::setup::Setup`, its lobby and Begin written as `h3-server`'s, a message rate when
+  asked): the whole way to two seats, every request's refusal told with its request, the leavings
+  and the host passed on, a state and a line before `UploadReady` (the review's R7-2), a long list
+  at the server's rate, a list and a selection refused in their middle, the lobby's time over, the
+  keep-alive, a silent server; two headless seats by flags to day 3 with a drop and re-join; the
+  flags; the conversions and pieces; the 159 shipped maps' summaries (with the original data).
+- **The runner** `clients/map/games/setup.online.sh` (§8.45): run four times on the real server, each
+  time both records `h3-server record`'s; with a town the map does not give (`TOWN=castle`) it
+  fails as it should.
+- **Checks:** local, before the last merge: fmt, clippy `-D warnings --all-targets` and the tests of
+  h3-map-client (221), h3-battle-client, h3-client and h3-view; with the original data: the 159
+  summaries on both sides, the runner. After merging the review's server lines: the workspace's
+  clippy, tests, cargo-deny and coverage gate by GitHub's Clients job on the branch.
+- **Left:** §8.45's "Left". No question and no stub.
+- **Next:** T7c, T7d and T7e on the link.
+
+### M8 T7c — the shell's stage 2 against the server (2026-12-22)
+
+- **The start:** `master` b86ddf6 (T7b2b, merged), one of several builders in parallel; T7b3's link
+  merged in twice (its first commit, then protocol v152). `cross-lane` client.
+- **Built** (design-m8 §8.46; no server or protocol change): `h3_view::shell::multiplayer` with
+  stage 2 (`multiplayer/sessions.rs` the list, `multiplayer/form.rs` the dialogs with edits, the hot
+  seat's names among them), `Ask` and `Told`, the shell's `Ended::Network` and `Kind::Network`,
+  `Context::HostDialog` and `Context::Ring`, `Replay::network`; `h3_ui`'s `Scrollbar::set_ticks`;
+  `h3_client::network` (`Network`, `Entered`, `configured`, `address_of`), `--server`,
+  `settings.toml`'s `[network]` table.
+- **Recorded:** `net-host`, `net-search`, `mp-tcp` and `mp-modem` again under an instance of its own
+  (every digest as kept), and `net-stages` (19 shots), new. It corrects E27 §6.2: the types disabled
+  after a stage 2 come from the empty name (`multiplayer_session_list_draw`), not from Wine.
+- **Read again:** the list's draw, the dialog's procedure and click, the Host dialog, Join and
+  TCP/IP's start; the bar's ticks one short (MCL-Q125).
+- **Questions:** MCL-Q122 to Q128. **Stubs:** MCL-STUB-45 (T7d lifts it); `CLT-STUB-6` narrowed.
+- **Left:** a list with rows compared with the original (the user's hand kit's shots); the player's
+  name of 20 characters, which the server takes at 19.
+
 ### M8 T7d — the network scenario screen, as host and as guest (2026-12-22)
 
 - **The start:** T7a's to T7b2b's `master`; the server's v152 (the setup's review fixes, §8.51), T7b3's link
@@ -1693,3 +1745,54 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Traps:** a replay of the shell held two scenario screens by value and its tests' frames overflowed
   the 2 MiB of a test's thread once the screen grew (`Replay::menus` is boxed now); a guest's sort
   ties need the order the host sent, so its rows carry made-up file names.
+
+### M8 T9, fs1 — a host's map on the server: the review's fixes (2026-12-22)
+
+- **The start:** `master` b86ddf6; the findings R2-1 to R2-9 of the closure's review, each confirmed
+  by reading its path; `cross-lane` server by the user's consent.
+- **Built** (no wire change, protocol v151; **the whole journal's format 3**; design-m8 §8.51):
+  `whole::host::Key` (the store by SHA-256; `sha2` a direct dependency of `h3-server`), a restore's
+  check of the start's state hash, `MapOffer::starts` and `host::judged` (the game's own seeds and
+  seats), `host::crowded`, `cut_text` and the `Teller` on the host's copy, `upload::paced` by whole
+  frames, `Upload::awaits` and `due`, `Address::idle`, `host::named` with its errors, the store's
+  leftovers, the archive's bytes; `[limits] host_map_piece_ms`, `replay_maps_bytes`,
+  `host_map_bytes`' default.
+- **Found:** a second file of a given content hash takes half a second to compute
+  (`tests::host_map_store`'s `COLLIDING`); two older tests re-seeded a journal without its start's
+  hash, which a restore now refuses.
+- **Tests:** `h3-server`'s `tests::host_map_store` (the colliding upload; a journal and a store of
+  format 2 restored; a start that is another's; an unreadable journal; crowded maps; texts; the
+  seeds), `tests::upload` (one-byte pieces, an idle upload, the lobby's deadline), `net`'s places,
+  `archive`'s bytes, `journal`'s failed replacement; `h3-protocol`'s `texts`.
+- **Checks:** after merging `master` b500055: `verify --scope server --with-original-data` (every step
+  run passed, coverage 100 %, the bench inside its gate) but `check-lane`, by design; `check-lane
+  --cross-lane`; `cargo check --workspace --all-targets`. `deny` is CI's (`sha2` was in the lockfile
+  already). The clients' workspace is untouched.
+- **Left:** docs/06-security.md's and ADR-0018's lines (the lead's, in the report); `void/`
+  unbounded and the archive's count a client can fill (the review list).
+
+### M8 T9 fs2 — the setup phase and the session, server side (2026-12-22)
+
+- **The start:** `master` b86ddf6 (#1758, T7b2b). The review's R7 whole, R6-3, R6-6 (the server's
+  part), R6-8, R5-5 (the server's bound) and R3-4 (the server's half), with what T7d's screen asked
+  of the wire; `cross-lane` server and protocol by the user's consent of this day.
+- **Built** (**protocol v152**; design-m8 §8.51, "fs2"): `h3-protocol`: `SetupSlot::record`,
+  `SetupView::computers`, `record` and `look`, `SetupLook`, `BegunSetup`, `ADVANCED`;
+  `ClientMessage::SetupColours` (for `SetupColour`) and `SetupLook`, `SetupSelect` of none,
+  `SetupMaps::last`; `ServerMessage::SetupHeroes`, `SetupList::last`; `MapGameInfo::setup`;
+  `Refusal::TooManyLines`; `Setup::seat`; `Timers::sync` and `GameSession::legal`; the pictures'
+  masks. `h3-server`: `[limits] lobby_listing_ms` and `lines_per_second`, `config::turn_record`,
+  `ToGame::Begin::file`, the journal's `setup`.
+- **Found while fixing:** a selection of the original keeps the bonuses and handicaps (0x585774
+  clears towns and heroes alone); the server's reset had cleared them.
+- **Tests:** `h3-protocol`'s `tests::setup` (the record with its player, the colours at a selection
+  and a join, the list's end and look, the frames' size with the largest heroes, the upload's refusal
+  last), `game_clock` (a setting under a level-up; no turn after a run-out battle), `game_auto` (the
+  chess clocks of a hidden battle), `game_world` (two grounds on one anchor); each of the last four
+  seen to fail without its fix. `h3-server`'s `tests::setup_begin` (what waits behind the file,
+  answered in the inbox's order whatever the time; Begin past other messages; a stop and restart
+  after Begin with both seats re-taken; the upload's expiry in a server of its own, the 1.5 s clock
+  gone from the other cases), `tests::setup` (the chat's bound, the rules' duration),
+  `a_connection_without_a_hello_or_a_game_is_cut_off` (the list's hour, at 1.5 s).
+- **Checks:** in the fixer's report (`/home/claude/review-m8/F-fs2.md`, this session's machine) and
+  the pull request.

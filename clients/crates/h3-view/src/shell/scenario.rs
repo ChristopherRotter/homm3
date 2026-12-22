@@ -2232,8 +2232,8 @@ impl Scenario {
             return self.confirm();
         }
         // A network game's (E24 M8 T7d): the server's to begin.
-        if self.network.is_some() {
-            return self.network_begin();
+        if let Some(did) = self.network_begin() {
+            return did;
         }
         // stub: CLT-STUB-12
         // The load mode's Load (E27 M4 T4b2): the screen ends over a selected save. The hot
@@ -2931,17 +2931,18 @@ impl Scenario {
                 if self.saving.is_some() && matches!(scroll, Scroll::Up | Scroll::Down) {
                     return Did::default();
                 }
-                let list = !matches!(scroll, Scroll::Left | Scroll::Right) && !self.list_still();
+                let list = !matches!(scroll, Scroll::Left | Scroll::Right);
+                let moves = self.showing && !self.list_still();
                 // The description's bar steps at the key's release (E27 M3 T2c); in the client's
                 // profile it takes no list key while the list shows, Left and Right always
                 // (CLT-Q140 (b)).
-                if !(list && self.showing && self.bugs == Bugs::Fixed) {
+                if !(list && moves && self.bugs == Bugs::Fixed) {
                     self.description.key_down(scroll, by);
                 }
-                if self.showing && list {
+                if moves {
                     self.scroll(scroll);
                 }
-                if self.showing && list {
+                if moves && list {
                     Did::CHANGED
                 } else {
                     Did::default()
