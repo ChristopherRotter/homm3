@@ -1006,19 +1006,6 @@ while the names joined are fewer than their count less two, then ", & " for the 
 joint alone ", & ". **Recommended (b)** (a text's slip, no rule). Built (a) meanwhile
 (`h3_map_view::ending::Words::team`).
 
-#### MCL-Q178 — The battle's buttons are dead on the other player's turn (E24 M8, the user, 2026-12-22)
-
-The user, after a network battle: all buttons were disabled while it was not his turn, so he could not change the
-settings or switch Auto Combat off. **It is the original's:** as a stack's turn starts, `battle_controls_state` calls
-`battle_panel_disable` 0x46BF90 for a side whose player is not a local human (0x4787F6): Surrender, Retreat, the
-options, Auto Combat, the spell book, Wait and Defend (2001 to 2004, 2008 to 2010) are all dimmed; clicks and keys
-are taken only while the side to act is played on this computer (+0x132B4). Auto Combat stops by a key or a press
-on one's own stacks' turns alone (E17 design). Against the computer the turns are short; against a human one waits
-long. Read, not recorded with two machines. Options: (a) as the original's, as built; (b) the options and Auto
-Combat's switch alone enabled on another's turn, both this player's own settings with no effect on the other side,
-in play's profile, the original's for the comparisons; (c) the options alone. **Recommended (b)**, an exception for
-convenience that is the user's to make: it gives no advantage and tells the other side nothing. Blocks nothing.
-
 #### MCL-Q177 — A seat that drops and joins again and again (E24 M8 T8b7)
 
 Each drop and each return of a seat is told to the others (`SeatAway`, `SeatBack`: a chat line

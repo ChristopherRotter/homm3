@@ -65,11 +65,14 @@ starts.
 8. **Search with a refused join** shows a second box with the error's text (§8.40, §8.46 "Left").
 9. **The Host's and Search's edits** wrap a long text (§8.46).
 10. **The minimap under the shield** at a computer's turn until its next draw (§8.24).
+11. **The battle's options and Auto Combat's switch on the other player's turn** (the user's finding, 2026-12-22;
+    **MCL-Q178 (b)**, his answer: an exception for convenience): both enabled in play while a human opponent acts,
+    by mouse and key, the other five buttons dimmed as the original's; Auto Combat switched off then holds from
+    one's next stack on (over the wire: `GameAuto`, §8.39). The client lane's crate, `cross-lane`.
 
 - Item 10 of the list, an ally's meeting shown on both machines, is **sub1's** (`map-client/e24-m6-t9-network`,
   with the message on sent resources). Item 38 (seated anew, the kept town and hero) **stays ours**: a slip of the
   original (the user, the same message).
-- **MCL-Q178** (the battle's buttons on another's turn) waits for the user's answer; built here if it is (b) or (c).
 - Never compared: the audit's table (d) for M8; the kit `m8-net` settles most.
 
 ### E24 M8 T9 — the closure (left: the user's part)
