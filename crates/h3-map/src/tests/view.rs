@@ -2329,7 +2329,8 @@ fn check_told(
             GameEvent::TownBuilt { player, .. } => prop_assert_eq!(player, viewer),
             // E09 T18c: a town event, its owner's; no plan's town has one before E09 T19 (the
             // writer's events), what it gives and builds told around it as above.
-            GameEvent::TownEventFired { player, .. } => prop_assert_eq!(player, viewer),
+            GameEvent::TownEventFired { player, .. }
+            | GameEvent::TownCreaturesAdded { player, .. } => prop_assert_eq!(player, viewer),
             // E09 T39b2: a Den of Thieves' Thieves' Guild, the visitor's owner's alone; a snapshot
             // no view holds. Since E09 T40b the plans lay out Dens (`taverns`): the comparison
             // ends when the viewer is shown one (below).

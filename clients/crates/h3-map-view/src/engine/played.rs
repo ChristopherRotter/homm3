@@ -141,9 +141,8 @@ pub struct Played {
     /// [`Played::turns`]; the game's first day's are [`Played::opening_fired`].
     pub fired: Vec<(usize, Vec<Fired>)>,
     /// What the game's start fired for the viewer (E24 M7 T8b, `MCL-STUB-8` lifted: the record's
-    /// `GameStartEvents`, protocol v143, told, not folded), read on the view before them
-    /// (`town::fired::before_start`); none where the record tells none (a later view's record, a
-    /// viewer the start fired nothing for).
+    /// `GameStartEvents`, protocol v143, told, not folded: `town::fired::of`); none where the
+    /// record tells none (a later view's record, a viewer the start fired nothing for).
     pub opening_fired: Vec<Fired>,
 }
 
@@ -1051,12 +1050,11 @@ pub fn played(
             // E12 T17 (v136): its quest log as the session told it, whole.
             ServerMessage::GameQuests { quests, .. } => observation.quests_told(quests),
             // The game's start's events (E24 M7 T8b, `MCL-STUB-8` lifted): told, not folded (the
-            // snapshot shows what they made), read on the view before them.
+            // snapshot shows what they made).
             ServerMessage::GameStartEvents { events, .. } => {
-                let before = town::fired::before_start(&observation, events, rules);
                 let picks = loaded.live.as_ref().and_then(|l| l.picks);
                 let numbers = (rules, &loaded.creatures);
-                opening_fired = town::fired::of(events, &before, art, numbers, picks);
+                opening_fired = town::fired::of(events, &observation, art, numbers, picks);
             }
             ServerMessage::GameTurn { .. } => close(
                 &mut open,

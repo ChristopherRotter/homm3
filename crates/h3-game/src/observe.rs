@@ -890,6 +890,7 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
         | GameEvent::ResourcePaid { player: owner, .. }
         | GameEvent::TownBuilt { player: owner, .. }
         | GameEvent::TownEventFired { player: owner, .. }
+        | GameEvent::TownCreaturesAdded { player: owner, .. }
         | GameEvent::TownChanged { player: owner, .. }
         | GameEvent::TownStackSeen { player: owner, .. }
         | GameEvent::TownIncomeSeen { player: owner, .. }

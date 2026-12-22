@@ -1268,6 +1268,14 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     event: 0,
                     text: Some("A gift".into()),
                 },
+                // E24 M7 R6 (v152): its creatures.
+                game::GameEvent::TownCreaturesAdded {
+                    player: 0,
+                    town: 1,
+                    event: 0,
+                    creature: 7,
+                    count: 5,
+                },
             ],
         },
         // E16 M5 T16 (v58): a player's clock.
@@ -1448,6 +1456,39 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     share_bp: 5_000,
                     legion: vec![5, 0, 0, 0, 0, 0, 0],
                     dwellings: vec![1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    // E24 M7 R6 (v152): an upgrade of each bar, one past the treasury.
+                    upgrades: vec![
+                        game::UpgradeOffer {
+                            army: game::TownArmy::Garrison {},
+                            slot: 2,
+                            creature: 0,
+                            count: 14,
+                            target: 1,
+                            price: vec![game::Amount {
+                                resource: 6,
+                                amount: 210,
+                            }],
+                            payable: true,
+                        },
+                        game::UpgradeOffer {
+                            army: game::TownArmy::Visitor {},
+                            slot: 0,
+                            creature: 12,
+                            count: 6,
+                            target: 13,
+                            price: vec![
+                                game::Amount {
+                                    resource: 5,
+                                    amount: 12,
+                                },
+                                game::Amount {
+                                    resource: 6,
+                                    amount: 12_000,
+                                },
+                            ],
+                            payable: false,
+                        },
+                    ],
                 }),
             },
         },

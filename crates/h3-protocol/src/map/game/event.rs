@@ -592,6 +592,20 @@ fn event(e: &EngineEvent) -> GameEvent {
             event,
             text: None,
         },
+        // E24 M7 R6 (v152).
+        EngineEvent::TownCreaturesAdded {
+            player,
+            town,
+            event,
+            creature,
+            count,
+        } => GameEvent::TownCreaturesAdded {
+            player: player.raw(),
+            town: town.raw(),
+            event,
+            creature: creature.raw(),
+            count,
+        },
         // E10 T4 (v92).
         EngineEvent::LastTownLost { player } => GameEvent::LastTownLost {
             player: player.raw(),

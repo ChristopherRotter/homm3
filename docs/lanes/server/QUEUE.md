@@ -19,6 +19,14 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
+  consent; **changed in your crate, for your review; nothing to build**): **protocol v152**
+  (design-m7 §7.85, §7.86). `h3-protocol`: `TownScreen::upgrades` (`wire::game::UpgradeOffer`: the
+  town's bars' stacks' upgrades as `TownCommand::Upgrade` takes them from the asking player),
+  `GameEvent::TownCreaturesAdded` (the owner's alone; its fold changes nothing), and
+  `GameStartEvents` ends with the movement and marks day 1's events' visits gave the viewer's own
+  heroes. No new message or refusal; a record's format unchanged.
+
 - 2026-12-22 (the adventure lane, E12 T37, `shared/e12-t37`, `cross-lane` with the user's
   consent (E12 decision 89); **changed in your crate, for your review; nothing to do**): two
   fix-optional quirk flags for the original computer's own map rules,

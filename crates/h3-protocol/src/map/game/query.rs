@@ -14,13 +14,14 @@ use h3_content::SpellId;
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{Actor, GameRuleset, GameState};
 
-use super::{pos, thieves_guild};
+use super::command::army_to_wire;
+use super::{amounts, pos, thieves_guild};
 use crate::map::query as battle_query;
 use crate::wire::WireU64;
 use crate::wire::game::{
     BookSpell, GameAnswer, GameQuery, GlanceAnswer, LeaderStatistic, MonsterGlance, Moves,
     PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour,
-    TownOffer, TownScreen,
+    TownOffer, TownScreen, UpgradeOffer,
 };
 
 /// The answer to `player`'s `query` now: its hero's moves (`h3_game::legal_moves`), its town's
@@ -139,7 +140,7 @@ pub fn glance(glance: h3_game::MonsterGlance) -> MonsterGlance {
 }
 
 /// A town screen's facts on the wire ([`TownScreen`], v139; E09 T90a): the engine's, its arrays
-/// as vectors.
+/// as vectors; since v152 its bars' stacks' upgrades (E24 M7 R6).
 #[must_use]
 pub fn town_screen(view: &h3_game::TownScreenView) -> TownScreen {
     TownScreen {
@@ -148,6 +149,22 @@ pub fn town_screen(view: &h3_game::TownScreenView) -> TownScreen {
         share_bp: view.inputs.share_bp,
         legion: view.inputs.legion.as_slice().to_vec(),
         dwellings: view.inputs.dwellings.as_slice().to_vec(),
+        upgrades: view.upgrades.iter().map(upgrade_offer).collect(),
+    }
+}
+
+/// An upgrade of a town's bars' stack on the wire ([`UpgradeOffer`], v152; E24 M7 R6): the
+/// engine's.
+#[must_use]
+pub fn upgrade_offer(offer: &h3_game::UpgradeOffer) -> UpgradeOffer {
+    UpgradeOffer {
+        army: army_to_wire(offer.army),
+        slot: offer.slot,
+        creature: offer.creature.raw(),
+        count: offer.count,
+        target: offer.target.raw(),
+        price: amounts(&offer.price),
+        payable: offer.payable,
     }
 }
 

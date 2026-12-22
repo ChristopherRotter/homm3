@@ -355,6 +355,14 @@ pub enum GameEvent {
         event: u16,
         text: Option<String>,
     },
+    // E24 M7 R6 (v152): the creatures a town event added, one per line, before its town's view.
+    TownCreaturesAdded {
+        player: u8,
+        town: u16,
+        event: u16,
+        creature: u16,
+        count: u16,
+    },
     // E08 T142a (v82): a cast on the map, before the spell points' `HeroChanged`.
     SpellCast {
         player: u8,

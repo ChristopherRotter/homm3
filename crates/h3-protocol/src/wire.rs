@@ -2456,7 +2456,8 @@ pub enum ServerMessage {
     /// What the game's start told the viewer (E09 T92a, v143; MCL-Q311 (a)): the first group's
     /// day-1 turn start, which runs inside the game's build (`h3_game::GameState::start_events`:
     /// the treasury's changes, `TimedEventFired` and `TownEventFired` with their texts, each town
-    /// event's `TownBuilt` with its views and visits, the creatures' views), as the viewer may see
+    /// event's `TownBuilt` with its views and visits, the creatures added and their views, since
+    /// v152 last its own heroes' movement and marks they changed), as the viewer may see
     /// it and as a later turn start's `GameEvents` tells it, but its `TurnStarted` (the snapshot
     /// shows the turn under way). Once, when the game starts, right after the viewer's first
     /// `GameSnapshot` (and its `GameClock`), before the turns, to a viewer that may see any of it;

@@ -1248,6 +1248,13 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
                 event: 0,
                 text: Some("A town's event".into()),
             },
+            GameEvent::TownCreaturesAdded {
+                player: 1,
+                town: 1,
+                event: 0,
+                creature: 3,
+                count: 5,
+            },
             // Heroes without details or own view, an unknown one, a town not in sight.
             GameEvent::HeroChanged {
                 player: 1,

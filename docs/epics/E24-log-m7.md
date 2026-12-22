@@ -1693,3 +1693,20 @@ agent, the lead's PR and closing docs). Read, recorded, drawn and in play (desig
 - **Commits:** e16d444 (recorded), 890b4be (drawn and in play, MCL-STUB-208), 5e3668e (the play
   game, stubs, ledgers, MCL-Q313), 140d187 (docs), f93a518 and 15e8183 (`master` merged),
   63d0052 and 57e92c0 (coverage), f7c0899 (this entry) and its numbers after the second merge.
+
+### M7 R6 — the Upgrade's offer asked of the engine and the first day's facts (2026-12-22)
+
+On `map-client/e24-m7-r6` (one worker of the run that builds the rest of M7; `cross-lane` with the
+user's consent of 2026-12-22: town, adventure, server). The town lane's inbox entry of 2026-12-16,
+built whole (design §7.85, §7.86); protocol **v152**.
+
+- **The engine:** `town/upgrade.rs`'s command and offers one derivation (`row`, `offers`,
+  `offered`), `h3_game::UpgradeOffer`, `TownScreenView::upgrades`; `GameEvent::TownCreaturesAdded`
+  with `h3_towns::added_creatures`; `GameState::new`'s start events end with the heroes' movement
+  and marks (`OwnHeroes::tell`).
+- **The wire:** `TownScreen::upgrades`, `GameEvent::TownCreaturesAdded`; both mapped by the
+  engine's types, the fold unchanged.
+- **The client:** `creature::upgrade` reads the answer; `town::fired::of` reads the creatures from
+  the event and the towns from the snapshot; `before_start`, `setup_counts` and the client's
+  `specialist` gone.
+@@RESULTS@@

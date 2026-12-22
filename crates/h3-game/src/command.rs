@@ -1369,6 +1369,24 @@ pub enum GameEvent {
         /// names its message (the text is the client's).
         event: u16,
     },
+    /// Creatures a town event added to its town's dwellings (TWN-EVT-004; E24 M7 R6): one per
+    /// line it added to, in the record's order, after its buildings' [`Self::TownBuilt`] and
+    /// before the owner's view with the new counts ([`Self::TownChanged`]), so a client shows what
+    /// came without a view of the counts before it (day 1's fire inside the build:
+    /// [`crate::GameState::start_events`]). Creatures lost for want of a dwelling are not told.
+    /// Seen by the owner.
+    TownCreaturesAdded {
+        /// The town's owner.
+        player: PlayerId,
+        /// The town.
+        town: TownId,
+        /// The event, by its place in the town's list, as its [`Self::TownEventFired`]'s.
+        event: u16,
+        /// The creature whose count rose: the line's highest step whose dwelling is ever built.
+        creature: CreatureTypeId,
+        /// How many came.
+        count: u16,
+    },
     /// A player not defeated has heroes and no town at a check whose days were not counting
     /// (GAM-END-002; E10 T4, design note §10, §15): its days set to 7. Seen by the player; the
     /// clients show the original's GENRLTXT 7 only when the player is the one acting (A-55,

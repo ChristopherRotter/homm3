@@ -541,6 +541,8 @@ impl GameObservation {
             // A town event's message is the client's; what it gave came as `ResourceGained` and
             // `ResourceLost` before it, what it built as `TownBuilt` and `TownChanged` after it.
             GameEvent::TownEventFired { .. } => {}
+            // The new counts come as the owner's `TownChanged` after it.
+            GameEvent::TownCreaturesAdded { .. } => {}
             // E10 T4 (v92, GAM-END-002): the viewer's days, told to it alone. Set to 7 by a
             // check; one told after the viewer ended its turn in its group's running turn is its
             // turn end's check (the game's first, which follows no check), the count-down after

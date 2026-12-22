@@ -1315,6 +1315,19 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             town: TownId::new(town),
             event,
         },
+        G::TownCreaturesAdded {
+            player,
+            town,
+            event,
+            creature,
+            count,
+        } => GameEvent::TownCreaturesAdded {
+            player: PlayerId::new(player),
+            town: TownId::new(town),
+            event,
+            creature: CreatureTypeId::from_raw(creature),
+            count,
+        },
         G::LastTownLost { player } => GameEvent::LastTownLost { player: p(player) },
         G::DaysLeft { player, days } => GameEvent::DaysLeft {
             player: p(player),
@@ -2021,6 +2034,14 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             player: P0,
             town: TownId::new(1),
             event: 4,
+        },
+        // E24 M7 R6 (v152).
+        GameEvent::TownCreaturesAdded {
+            player: P0,
+            town: TownId::new(1),
+            event: 4,
+            creature,
+            count: 12,
         },
         // E10 T4 (v92): the game's end: player 0's days, each defeat's reason, each result's.
         GameEvent::LastTownLost { player: P0 },

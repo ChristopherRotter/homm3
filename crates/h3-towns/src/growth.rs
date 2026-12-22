@@ -1,10 +1,10 @@
 //! A town's growth (E09 increment 3, design note §41, §46; survey `E09-growth.md` §1, §6): a
 //! dwelling's growth a week (TWN-GRO-001) from the town and the inputs the game computes
 //! ([`GrowthInputs`]), a dwelling's first creatures when it is built (TWN-GRO-005) and since E09
-//! T26a1 a town event's creatures (TWN-EVT-004). The week and the month read them (`week.rs`,
+//! T26a1 a town event's creatures (TWN-EVT-004), those added told since E24 M7 R6. The week and the month read them (`week.rs`,
 //! E09 T25b1), a neutral town's garrison week and the Portal's draw too (T25b2).
 
-use h3_content::{Ruleset, TOWN_GROWTH_LEVELS};
+use h3_content::{CreatureTypeId, Ruleset, TOWN_GROWTH_LEVELS};
 use h3_contracts::FortLevel;
 
 use crate::building::BuildingSet;
@@ -267,6 +267,33 @@ pub fn event_creatures(town: &Town, part: &TownRuleset, creatures: &[u16]) -> To
             };
             let added = next.available(index).saturating_add(count);
             next.with_available(index, added)
+        })
+}
+
+/// The creatures `after` holds more of than `before`, a town event's added ones
+/// ([`event_creatures`]; TWN-EVT-004, E24 M7 R6): per line of the town's faction's record in
+/// `part`, in its order, the creature of the index whose count rose (an event raises one a line:
+/// its highest step's ever built) with the rise, what the bound left of it; none for a faction
+/// without a record.
+// rule: TWN-EVT-004
+pub fn added_creatures(
+    part: &TownRuleset,
+    (before, after): (&Town, &Town),
+) -> impl Iterator<Item = (CreatureTypeId, u16)> {
+    let rise = move |index: usize| {
+        after
+            .available(index)
+            .saturating_sub(before.available(index))
+    };
+    part.town(after.faction())
+        .into_iter()
+        .flat_map(move |record| {
+            (1..=part.lines()).filter_map(move |line| {
+                (0..part.steps())
+                    .filter_map(|step| part.index_of(line, step))
+                    .find(|&index| rise(index) > 0)
+                    .and_then(|index| Some((part.index_creature(record, index)?, rise(index))))
+            })
         })
 }
 

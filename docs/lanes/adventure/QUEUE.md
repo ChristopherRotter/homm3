@@ -19,6 +19,14 @@ Increment 4's design note is `docs/epics/E12-design.md` Part G (§54 to §72), i
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
+  consent; **changed in your paths, for your review; nothing to do**): `h3-game`'s
+  `GameEvent::TownCreaturesAdded` (a town event's creatures, one per line, the owner's alone:
+  TWN-EVT-004) and its projection; `GameState::new` keeps last in `start_events` what day 1's
+  events' visits changed of the players' own heroes' movement and marks (`OwnHeroes::tell`, as
+  after a command: the Stables' week mark). `h3-map`'s turn-start oracle reads the new event
+  (`play.rs`' `check_added`). No state, hash or replay changed (design-m7 §7.86).
+
 - 2026-12-07 (this lane, found by E12 T8a's scoped verify; **a latent failure of `master`, to
   fix**): `h3-map`'s property `views_move_as_the_events_say` (`tests/view.rs`) failed at line 2719,
   `HeroView { id: HeroId(0), owner: PlayerId(0), pos: (10, 2, 0), .. } shows untold`: a hero

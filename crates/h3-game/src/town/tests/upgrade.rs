@@ -431,3 +431,4 @@ fn a_specialists_stack_may_name_its_specialtys_target() {
 }
 
 mod ally;
+mod offered;

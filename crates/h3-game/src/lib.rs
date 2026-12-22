@@ -185,6 +185,7 @@ pub use town::thieves::{
     DEN_LEVEL, GUILD_LEVELS, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow,
     ThievesGuildView, thieves_guild,
 };
+pub use town::upgrade::UpgradeOffer;
 pub use town::view::{
     GarrisonStackView, GarrisonView, OWNER_LEVEL, TAVERN_LEVELS, TownBuildingsView, TownOwnerView,
     TownView,

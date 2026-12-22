@@ -6,19 +6,117 @@
 //! turn, from the town screen or the Kingdom Overview alike (no visit); since E09 T92d a stack of
 //! a hero whose specialty upgrades its creature (Gelu's, Dracon's: HER-ADV-010) into its
 //! specialty's target too. The legal listing offers each upgrade `upgrade` accepts
-//! (`town::services`).
+//! (`town::services`); since E24 M7 R6 [`offered`] tells a town's screen every upgrade its bars'
+//! stacks take, payable or not, by the command's own steps ([`row`], [`offers`]).
 
 use alloc::vec::Vec;
 
 use h3_content::{CompiledHeroEffect, CreatureTypeId, ResourceId, Ruleset};
-use h3_contracts::{ArmyStack, PlayerId, TownId};
-use h3_towns::{TownArmy, TownCommandError, TownUpgrades};
+use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
+use h3_towns::{Town, TownArmy, TownCommandError, TownUpgrades};
 
 use super::command::{Access, access};
 use super::transform::army_of;
 use super::view::Told;
 use crate::command::{GameCommandError, GameEvent, Sink};
 use crate::{GameRuleset, GameState};
+
+/// An upgrade of a stack of a town's bars, as `TownCommand::Upgrade` takes it (TWN-UPG-001,
+/// TWN-VEW-008; E24 M7 R6): the command's `army`, `slot` and `target`, the stack it is offered
+/// for (its creature and count, so that an answer older than the army shows itself), the price
+/// and whether the asking player's treasury holds it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UpgradeOffer {
+    /// The bar: [`TownArmy::Garrison`] the upper one, [`TownArmy::Visitor`] the visitor's.
+    pub army: TownArmy,
+    /// The stack's slot.
+    pub slot: u8,
+    /// The stack's creature.
+    pub creature: CreatureTypeId,
+    /// Its count.
+    pub count: u32,
+    /// The creature it becomes.
+    pub target: CreatureTypeId,
+    /// The price for the whole stack, in the core's order, no resource at 0
+    /// ([`h3_towns::upgrade_price`]).
+    pub price: Vec<(ResourceId, u32)>,
+    /// Whether the player's treasury holds the price (else the command is refused:
+    /// [`GameCommandError::CannotPay`]).
+    pub payable: bool,
+}
+
+/// The upgrades of the stacks on `town`'s bars that `player` may give now (TWN-UPG-001,
+/// TWN-VEW-008; E24 M7 R6): the upper bar's of its own town, then its visitor's (its own town's
+/// or an ally's), each army's stacks in slot order, a stack's targets in
+/// [`h3_towns::upgrade_targets`]' order (a specialist's first, which the original's town screen
+/// offers, then the town's, its Kingdom Overview's). One derivation with [`upgrade`]: exactly the
+/// upgrades it takes in `player`'s turn without an open decision, [`UpgradeOffer::payable`] its
+/// last step; none where `player` has no bar of the town.
+// rule: TWN-UPG-001, TWN-VEW-008
+pub(super) fn offered(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    (town, record): (TownId, &Town),
+) -> Vec<UpgradeOffer> {
+    [TownArmy::Garrison, TownArmy::Visitor]
+        .into_iter()
+        .filter_map(|army| row(state, (town, player), army).ok().map(|on| (army, on)))
+        .flat_map(|(army, (hero, stacks))| stacks.iter().map(move |stack| (army, hero, stack)))
+        .flat_map(|(army, hero, stack)| {
+            offers((state, rules), (player, record), (army, hero), stack)
+        })
+        .collect()
+}
+
+/// The army of `town`'s bar `army` that `player` upgrades, with its hero ([`upgrade`]'s step 2):
+/// an own town's upper bar, `player`'s hero's on the entrance of its own town or of an ally's;
+/// else [`TownCommandError::NotOwner`].
+fn row(
+    state: &GameState,
+    (town, player): (TownId, PlayerId),
+    army: TownArmy,
+) -> Result<(Option<HeroId>, &[ArmyStack]), TownCommandError> {
+    let access = access(state, town, player)?;
+    // An ally's upper bar is the ally's (as the Transformer's, E10 T3c2).
+    if access != Access::Own && army == TownArmy::Garrison {
+        return Err(TownCommandError::NotOwner);
+    }
+    army_of(state, (town, player), army).ok_or(TownCommandError::NotOwner)
+}
+
+/// The upgrades of `stack` in `army` (of `hero`, where a hero's) at the town `record` for
+/// `player` ([`upgrade`]'s steps 4 and 5): each target of [`h3_towns::upgrade_targets`] with its
+/// price ([`h3_towns::upgrade_price`]) and whether `player`'s treasury holds it.
+fn offers(
+    (state, rules): (&GameState, &GameRuleset),
+    (player, record): (PlayerId, &Town),
+    (army, hero): (TownArmy, Option<HeroId>),
+    stack: &ArmyStack,
+) -> impl Iterator<Item = UpgradeOffer> {
+    let ArmyStack {
+        slot,
+        creature,
+        count,
+    } = *stack;
+    let upgrades = h3_towns::town_upgrades(record, rules.towns());
+    let details = hero.and_then(|hero| state.hero(hero));
+    let targets = h3_towns::upgrade_targets(&upgrades, details, rules.core(), creature);
+    targets.into_iter().flatten().map(move |target| {
+        let price: Vec<(ResourceId, u32)> =
+            h3_towns::upgrade_price(rules.core(), (creature, target), count).collect();
+        let payable = state.can_pay(player, &price);
+        UpgradeOffer {
+            army,
+            slot,
+            creature,
+            count,
+            target,
+            price,
+            payable,
+        }
+    })
+}
 
 /// Upgrades the stack in `slot` of `army` at `town` into `target` for `player` (TWN-UPG-001; E09
 /// T70, design §131; survey §8.1 to §8.3), `player`'s turn without an open decision checked by
@@ -74,31 +172,19 @@ pub(crate) fn upgrade<S: Sink>(
         .towns()
         .get(town)
         .ok_or(refused(TownCommandError::UnknownTown))?;
-    let access = access(state, town, player).map_err(refused)?;
-    // An ally's upper bar is the ally's (as the Transformer's, E10 T3c2).
-    if access != Access::Own && army == TownArmy::Garrison {
-        return Err(refused(TownCommandError::NotOwner));
-    }
-    let (hero, stacks) =
-        army_of(state, (town, player), army).ok_or(refused(TownCommandError::NotOwner))?;
+    let (hero, stacks) = row(state, (town, player), army).map_err(refused)?;
     let stack = stacks
         .iter()
         .find(|stack| stack.slot == slot)
-        .copied()
         .ok_or(refused(TownCommandError::EmptySlot))?;
-    let upgrades = h3_towns::town_upgrades(record, rules.towns());
-    let details = hero.and_then(|hero| state.hero(hero));
-    let targets = h3_towns::upgrade_targets(&upgrades, details, rules.core(), stack.creature);
-    if !targets.contains(&Some(target)) {
-        return Err(refused(TownCommandError::NoUpgrade));
-    }
-    let price: Vec<(ResourceId, u32)> =
-        h3_towns::upgrade_price(rules.core(), (stack.creature, target), stack.count).collect();
-    if !state.can_pay(player, &price) {
+    let offer = offers((state, rules), (player, record), (army, hero), stack)
+        .find(|offer| offer.target == target)
+        .ok_or(refused(TownCommandError::NoUpgrade))?;
+    if !offer.payable {
         return Err(GameCommandError::CannotPay);
     }
     let told = Told::before::<S>(state, rules, &[town], &[]);
-    state.pay_price(player, &price, sink);
+    state.pay_price(player, &offer.price, sink);
     let (adventure, _) = state.adventure_with_heroes();
     let at = adventure.transform_stack(town, (hero, slot), target);
     let stack = state.stack_at(player, at);

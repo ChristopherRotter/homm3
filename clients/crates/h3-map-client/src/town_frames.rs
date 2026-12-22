@@ -1894,10 +1894,11 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     ask,
                     Ask::View { .. } | Ask::Split { .. } | Ask::CreatureType { .. } | Ask::Held(_)
                 ) {
+                    let offers = engine.upgrades(bars.town, treasury_now.as_ref());
                     let child = bars.child(
                         &ask,
                         &view,
-                        (&sources, 0, Bugs::Original, treasury_now.as_ref()),
+                        (&sources, 0, Bugs::Original, &offers),
                         &mut kit,
                         &mut memory,
                     )?;
