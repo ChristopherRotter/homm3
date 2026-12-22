@@ -132,10 +132,12 @@ pub(crate) fn pass(
         &mut ending.stop,
         lines,
     )?;
-    for fact in facts {
-        let Some(notice) = words(s, painter, |w| w.fact(fact)) else {
-            continue;
-        };
+    let boxes = words(s, painter, |w| {
+        let facts = w.boxes(facts);
+        let told = |fact: Fact| (w.fact(&fact), fact);
+        facts.into_iter().map(told).collect::<Vec<_>>()
+    });
+    for (notice, fact) in boxes.unwrap_or_default() {
         say(
             (&mut *painter, &mut *replay, &mut *start),
             t,
@@ -235,7 +237,7 @@ pub(crate) fn warned(
             ending.queue.push(fact);
             continue;
         }
-        let Some(notice) = words(s, painter, |w| w.fact(fact)) else {
+        let Some(notice) = words(s, painter, |w| w.fact(&fact)) else {
             continue;
         };
         let dialog = painter.told_box(&notice.told)?;
