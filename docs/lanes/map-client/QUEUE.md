@@ -114,6 +114,15 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-hand`, docs only; **for M8, before the user is asked to
+  run the kit `m8-net`**): try its 31 shots with an agent first. Wine 9.0 opens no DirectPlay session (design-m8 §8.40),
+  but Ubuntu's own archive, which the sandbox reaches, holds `wine32` 10.0, 11.0 and 12.0~rc2
+  (`https://archive.ubuntu.com/ubuntu/pool/universe/w/wine/`), and since 9.21 Wine's `dplayx` and `dpwsockx` create
+  players, send and receive (its release notes). Not tried: its packages may want a newer C library than 24.04's, so
+  unpack it into a folder of its own (a small root of that release if it must be), with a prefix of its own, never over
+  the installed Wine 9.0, on which every recording rests. Two copies of the game, 127.0.0.1, as the kit does. What it
+  cannot show stays the kit's.
+
 - 2026-12-22 (`map-client-sub1`, E24 M6 T8, the user's answer to MCL-Q200; **for the adventure screen's
   monster popup with Visions**, `GameQuery::Monster`, protocol v144): once Visions tells the number, one
   creature is named in the singular; without it the size word and the plural, for one too. The names:

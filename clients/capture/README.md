@@ -23,12 +23,13 @@ adventure).
 
 | File | What it does |
 |---|---|
-| `setup.sh [copy]` | Installs 32-bit Wine, Xvfb, xdotool, xset, ImageMagick and mingw-w64; makes the run directory `original-data/wine/game` from the copy (default `original-data/install`), its `VIDEO.VID` the user's `original-data/battle-videos.vid` (the result window's clips, E17 M5 T4b2b) and `original-data/shell-videos.vid` (the shell's 13 clips, E27 M1 T2) joined into one archive (either alone when only it is staged; an empty archive without both, and it says which); builds `xdd.dll`, `binkprobe.exe`, `smackprobe.exe` and the stand-in Miles (`mss/MSS32.DLL`, E27 M2 T2); writes the game's settings (no intro, no grid, no sound, full screen, a hero's path shown before it walks, auto combat playing the creatures, the spell book's page turns without their videos) into the Wine prefix (`$WINEPREFIX`, default `~/.wine-h3`, in a directory the shell's user owns). |
+| `setup.sh [copy]` | Installs 32-bit Wine, Xvfb, xdotool, xset, ImageMagick and mingw-w64; makes the run directory `original-data/wine/game` from the copy (default `original-data/install`), its `VIDEO.VID` the user's `original-data/battle-videos.vid` (the result window's clips, E17 M5 T4b2b) and `original-data/shell-videos.vid` (the shell's 13 clips, E27 M1 T2) joined into one archive (either alone when only it is staged; an empty archive without both, and it says which); builds `xdd.dll`, `binkprobe.exe`, `smackprobe.exe`, the stand-in Miles (`mss/MSS32.DLL`, E27 M2 T2) and `mssprobe.exe` with its devices (`original-data/wine/mssprobe/`, E24 M6 T9); writes the game's settings (no intro, no grid, no sound, full screen, a hero's path shown before it walks, auto combat playing the creatures, the spell book's page turns without their videos) into the Wine prefix (`$WINEPREFIX`, default `~/.wine-h3`, in a directory the shell's user owns). |
 | `xdd.c`, `xdd.def` | Our `xdd.dll`: forwards the GOG executable's `DirectDrawCreate` to Wine's ddraw, the **virtual clock** (BINKW32.DLL's too) and the **forced rolls** (below); with sound the samples and (E27 M2 T5b2) the clips' sound on the clock (below, "The clips' sound on the game's run"); (E14 T1b1) with `H3TIME` the **random map's date** (below, "The random map's oracle"); (E31 T2k, section 12) with `H3AI` the **computer player's trace**: Tan's turn logged by hooks on 15 of its calls (the ack's nineteenth field): its noise's draw, which `H3AINOISE` forces, the quick battle (E31 T4e2) and the Grail's target, its refreshes and the dig with the C runtime's seed (E31 T5h, experiment X1) among them (below, "The computer's trace (E31 T2k)"); (E24 M7 T1b2b, section 13) with `H3MUSIC` the **music asked for**, each `play_music` call logged (above, "The town screen's sequences"). |
 | `smackprobe.c` | Our `smackprobe.exe` (E27 M2 T1): the game's `SMACKW32.DLL` run on a video archive's Smacker clips as a black box: every frame as the DLL leaves it in the buffer (8 bits, 5-5-5 or 5-6-5) and its palette, the sound it hands Miles (T2), every frame's `SmackToBufferRect` rectangles (T5a2; below, "The clips") and the frames' times with the sound on (T5b1: `wait`, below, "The clips' sound clock"). |
 | `vsound.h` | A stand-in DirectSound on a given clock (E27 M2 T5b1), included by `smackprobe.c` and (T5b2) `xdd.c`: below, "The clips' sound clock". |
-| `mss32.c`, `mss32.def`, `mss32.rc` | Our stand-in for Miles' `MSS32.DLL` (E27 M2 T2), built into the run directory's `mss/` (the game's own stays beside `Heroes3.exe`): the probes load it before a DLL asks for Miles, and it writes the sound the DLL hands Miles to files (below, "The clips' sound"); `MssMinimum`, `MssHold` and `MssLoads` for `binkprobe start` (E27 M2 T5b2). |
+| `mss32.c`, `mss32.def`, `mss32.rc` | Our stand-in for Miles' `MSS32.DLL` (E27 M2 T2), built into the run directory's `mss/` (the game's own stays beside `Heroes3.exe` and the game never loads this one: in a capture `xdd.c`'s section 6 answers a sample's status): the probes load it before a DLL asks for Miles, and it writes the sound the DLL hands Miles to files (below, "The clips' sound"); `MssMinimum`, `MssHold` and `MssLoads` for `binkprobe start` (E27 M2 T5b2). |
 | `binkprobe.c` | Our `binkprobe.exe` (E17 M5 T4b2b): the game's `BINKW32.DLL` run on a video archive's clips as a black box, its clock ours: every frame as the DLL copies it (5-6-5, YUY2, …), the result window's playback by the millisecond, the DLL's dequantizers (below, "The clips"), when a clip's sound starts on the stand-in Miles (E27 M2 T5b2: `start`, below, "The clips' sound on the game's run"); at the game's x87 control word 0x27F (E17 M6 T6c1). |
+| `mssprobe.c`, `mssprobe-dsound.c`, `mssprobe-winmm.c` | Our `mssprobe.exe` (E24 M6 T9): the game's own `MSS32.DLL` run as a black box: what it answers of a sample's status, whether a music track goes on at its place; and the two devices that play in real time, a `DSOUND.DLL` (`vsound.h` on the real clock) and a `WINMM.DLL` (below, "The sound library alone"). |
 | `h3drive.py` | The driver: starts the game, the recipes (fixed coordinates, screens by probes), the clock, dumps; the commands `battle`, `set`, `learn`, `shot`, `sequence`, `sequences`, `frames`. |
 | `test_h3drive.py` | Checks of the driver's parts that need no game, Wine or display, its commands recorded (E17 M7 T4: a key or button an action holds let go at the game's stop and start; E24 M4 T6: the game's disk check before the start): `python3 -m unittest test_h3drive` from here. |
 | `test_h3map.py` | The same for `h3map.py` and `h3lod.py` (E24 M4 T6): the staging's checks and writes, `frames`' kept live parts, the engine's binaries checked, the kept texts' alphabet against `h3-map-view`'s `tests/texts.rs`; since E24 M5 T5 the hot seat's set-up, checks and timeline lines: `python3 -m unittest test_h3map` from here. |
@@ -3594,6 +3595,37 @@ options dialog then shows the run's volume 5, the viewer's the stills' 0 (`optio
 `machines` with sound records the silent timeline exactly (the heal's sound ends inside its
 animation). The viewer waits only in a sequence with `sound` (`h3-view sequences`: the samples'
 lengths from the installation's sound archives).
+
+### The sound library alone
+
+E24 M6 T9 (`docs/lanes/map-client/QUESTIONS-ANSWERED.md`, MCL-Q289 and MCL-Q78). A capture cannot
+tell how long the original waits for a sample on Windows: the game asks `AIL_sample_status`, and in a
+sound run `xdd.dll` (its 6.) answers. `mssprobe.exe` asks the game's own `MSS32.DLL` (Miles 5.0e)
+instead, with the calls and settings of `sound_digital_start`, `play_sample` and `music_thread`, on a
+device that plays in real time: ALSA's null sink plays faster, so `setup.sh` builds a `DSOUND.DLL`
+and a `WINMM.DLL` of ours beside the probe, in `original-data/wine/mssprobe/` (never beside the
+game), with copies of `MSS32.DLL` and `MP3DEC.ASI`. `WINEDLLOVERRIDES` says which one is used:
+
+```sh
+cd original-data/wine/mssprobe; unset TMPDIR; export WINEDEBUG=-all   # and the run's WINEPREFIX
+WINEDLLOVERRIDES='dsound=n;winmm=b' wine mssprobe.exe status '..\game\Data\Heroes3.snd' NEWWEEK
+WINEDLLOVERRIDES='winmm=n;dsound=b' wine mssprobe.exe status '..\game\Data\Heroes3.snd' NEWWEEK wave
+WINEDLLOVERRIDES='dsound=n;winmm=b' wine mssprobe.exe music '..\..\install\MP3\WATER.MP3' \
+    '..\..\install\MP3\COMBAT01.MP3'                                 # the staged copy's tracks
+wineserver -k
+```
+
+- `status <snd> <entry> [wave]` (20 s): the status of a handle that never started, of the sample
+  played once (each change with its milliseconds), ended, stopped, and of a handle started again
+  while it played; `wave` in Miles' waveOut mode, where the game goes when DirectSound does not
+  open or names itself "Emulated". Seen: `NewWeek.wav` (5 758 ms) 4 until 5 806 ms, with `wave`
+  5 730; `FlySpell.wav` (1 251) 1 302; never started or ended 2; stopped 8; a handle started
+  again 4 for the second start's length. The device's lead makes the few milliseconds.
+- `music <mp3> <other mp3>` (26 s): the track left after 6 s, the other for 2 s, the track opened
+  again at its place, then whole; what the device played (`played.pcm`, 44 100 Hz, 16 bits,
+  stereo) is searched for the restart's sound. Seen, Water and Grass: one second after the restart
+  the track is at 6 956 and 6 955 ms: it goes on where it stopped.
+- It says what this library does. Another one does what it does: the HD mod brings its own.
 
 ## Forced rolls
 

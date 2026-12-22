@@ -4942,7 +4942,10 @@ each on the handle `play_sound_file` 0x59A470 gave as the cast played its sound 
   `Hosted::focus` has the focus's changes, `Cue::EffectEnd` cuts the sound (`audio::Player`). A sound
   run gives it the installation's lengths (`paint`), play its player's own decoded clips
   (`cast_play::sample`): none muted, without a device or at the host's Sound Volume 0.
-- **MCL-Q289**: on the user's Windows the same call after a hot seat's cover did not wait (MCL-Q89 (a)).
+- **On Windows too** (MCL-Q289, settled 2026-12-22): the game's own `MSS32.DLL`, run without the harness's hooks on a
+  device that plays in real time, reports `FlySpell.wav` playing for 1 302 ms (its length 1 251) and `NewWeek.wav`
+  for 5 806 (5 758); `clients/capture/README.md`, "The sound library alone". The user's PC did not wait after a
+  hot seat's cover (MCL-Q89): he plays with the HD mod, whose sounds run in a thread of their own (its site).
 
 **The page turns (entry 11).** With "Animate SpellBook" (0x698788, on by default; the system options' and the
 combat options' box) `spell_book_proc` 0x59D040 plays a clip through `video_play_fullscreen` 0x5972D0
