@@ -536,13 +536,16 @@ impl HostSound {
     /// the clips' sounds playing silent meanwhile, going on with their pictures (*provisional*: the
     /// original stops its samples, 0x599CF9, and its clips with them, `videos_pause` 0x5977A0).
     /// One started meanwhile is heard, as the original starts a sample anew (a chat's tone).
-    pub fn window_focus(&mut self, on: bool) {
+    /// Whether it changed since last told here.
+    pub fn window_focus(&mut self, on: bool) -> bool {
         self.focus(on);
-        if core::mem::replace(&mut self.unfocused, !on) == on {
+        let changed = core::mem::replace(&mut self.unfocused, !on) == on;
+        if changed {
             for (&stream, &volume) in &self.clips {
                 self.out.set_gain(stream, gain(if on { volume } else { 0 }));
             }
         }
+        changed
     }
 
     /// The music afresh: nothing playing, no place kept (a host's restart).
@@ -1124,17 +1127,17 @@ pub(crate) mod tests {
             return;
         };
         assert!(host.add_track("MainMenu", Some(track(4))));
-        host.window_focus(true);
+        assert!(!host.window_focus(true));
         let _ = host.request("MainMenu", false);
         host.service(76);
         assert!(host.queued() > 0 && host.playing() == Some("MainMenu"));
-        host.window_focus(false);
+        assert!(host.window_focus(false));
         assert!(!host.queue().heard().active());
-        host.window_focus(true);
+        assert!(host.window_focus(true));
         assert!(host.queue().heard().active());
         // A game lent the sound told it the focus's loss and never its regain.
         host.focus(false);
-        host.window_focus(true);
+        assert!(!host.window_focus(true));
         assert!(host.queue().heard().active());
         // A clip's sound silent meanwhile, one started meanwhile heard; both kept until stopped.
         let clip = ClipSound {
@@ -1143,10 +1146,10 @@ pub(crate) mod tests {
             samples: vec![0; 22_050],
         };
         let stream = host.play_clip(&clip, 64).unwrap();
-        host.window_focus(false);
+        assert!(host.window_focus(false));
         let other = host.play_clip(&clip, 32).unwrap();
-        host.window_focus(false);
-        host.window_focus(true);
+        assert!(!host.window_focus(false));
+        assert!(host.window_focus(true));
         assert_eq!(
             host.clips.iter().map(|(_, &v)| v).collect::<Vec<_>>(),
             [64, 32]

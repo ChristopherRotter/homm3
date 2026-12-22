@@ -934,6 +934,11 @@ fn another_s_turn_plays_its_tune_alone_and_the_own_start_the_map_s_again() {
     assert!(cues.iter().any(|(_, c)| matches!(c, Cue::Loop { .. })));
     s.walk_start(21, home);
     assert!(s.stepping());
+    s.take();
+    // Each own start asks, whatever was asked before (a single game's next day: a repeat the
+    // music drops, or the track back after a battle's tune).
+    s.own_turn(30, [1, 1, 0], None);
+    assert!(s.take().contains(&(30, Cue::Music("Grass".into()))));
 }
 
 #[test]

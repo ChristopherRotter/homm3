@@ -2658,8 +2658,15 @@ fn in_window(
         // take none, design §16.4).
         win.set_key_repeats(matches!(front, Some(Front::Scenario(_))));
         let events = win.wait(if starting || fading { 5 } else { 50 });
-        if let Some(host) = host.as_mut() {
-            host.window_focus(win.focused());
+        if let Some(host) = host.as_mut()
+            && host.window_focus(win.focused())
+        {
+            let (did, sound) = if win.focused() {
+                ("regained", "resumed")
+            } else {
+                ("lost", "held")
+            };
+            eprintln!("h3-client shell: {did} the focus: the sound {sound}");
         }
         let mut inputs = if starting {
             Vec::new()

@@ -772,6 +772,9 @@ impl Sound {
     /// fading in for another's turn's.
     pub fn own_turn(&mut self, t: u32, middle: [i32; 3], standing: Option<Pos>) {
         self.heard = true;
+        // (Asked with no condition: a battle's tune or a town's may play. The music's own filter
+        // drops a repeat.)
+        self.asked = None;
         self.start(t, middle, standing);
     }
 
