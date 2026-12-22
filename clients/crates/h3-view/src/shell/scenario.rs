@@ -100,9 +100,8 @@
 //!   A single load hands none: the adapter makes the loaded game's current player its only human
 //!   (E27 M4 T6, CLT-Q170 (a)).
 //!
-//! *Not built yet:* the save mode (M5); GENRLTXT 503 while the
-//! list is read again (a network game's message 1015 alone, `scenario_list_reread` 0x58B120: the
-//! network modes', `CLT-STUB-6`; design §20.3).
+//! - **A network game** (E24 M8 T7d): the screen over a setup a server holds, as its host or a
+//!   guest (`network`'s docs).
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
@@ -127,6 +126,7 @@ use crate::message::{MessageBox, Open, Outcome};
 mod advanced;
 mod description;
 mod load;
+mod network;
 mod random;
 mod save;
 
@@ -139,6 +139,10 @@ use description::Description;
 pub use description::{DESCRIPTION_BYTES, DescriptionLook, description_names};
 use load::Asked;
 pub use load::{AUTOSAVE, Asking, DATE, FILE, Saved, is_autosave, local, sorts_first};
+pub use network::{
+    Ask, CHAT, CHAT_HELPED, Cause, Change, ChatLook, ChatSound, ChatTexts, ListView, NAMED,
+    NotBegun, Panel, SAID, Setup, Slot, chat_names,
+};
 pub use random::{Choices, HELPED as RANDOM_HELPED};
 use random::{Pressed, RandomMap};
 pub use save::{NAME_EDIT, NAME_ROOM, NAME_STRIP, Playing, SAVE_BAR, SAVE_ROWS, cut_name};
@@ -694,6 +698,8 @@ pub struct Texts {
     /// The save mode's box when the save finds no room (E27 M5 T4b: GENRLTXT 709 in an OK box,
     /// [`Scenario::refuse_save`]; none: the screen stays as it was).
     pub no_room: Option<MessageBox>,
+    /// A network game's chat, waits and boxes (E24 M8 T7d; none: no network game opens).
+    pub chat: Option<ChatTexts>,
 }
 
 /// The teams' dialog's look (`scenario_teams_dialog` 0x576540; the layout's `[scenario.teams]`):
@@ -911,6 +917,8 @@ pub struct Scenario {
     /// Every save Delete's OK removed since the screen opened (E27 M4 T6, the review's B6 = C3:
     /// [`Scenario::keep`] takes them out of the next opening's list).
     gone: Vec<String>,
+    /// A network game's (E24 M8 T7d), none for another.
+    network: Option<Box<network::Network>>,
     bugs: Bugs,
 }
 
@@ -1004,6 +1012,7 @@ impl Scenario {
             asked: Asked::Told,
             deleted: None,
             gone: Vec::new(),
+            network: None,
             bugs,
         };
         Advanced::hide_items(&mut scenario.shown);
@@ -1044,6 +1053,10 @@ impl Scenario {
     /// 0x683238 outlives the screen); the save, the load mode's (E27 M4 T4b1:
     /// `scenario_last_save` 0x68333C). A screen of the other mode's keeps nothing here.
     pub fn keep(&mut self, left: &Self) {
+        // (A network game's guest selected nothing of its own: E24 M8 T7d.)
+        if left.guest() {
+            return;
+        }
         if left.loading.is_some() == self.loading.is_some() {
             self.kept.clone_from(&left.kept);
         }
@@ -1179,17 +1192,23 @@ impl Scenario {
 
     /// The screen opened anew, single or with the hot seat's `names`.
     fn open(&self, hovers: Hovers, names: Option<&[String]>) -> Self {
-        let hovers = match self.bugs {
-            Bugs::Original => Hovers {
-                arrow: Arrow::Adventure,
-                ..hovers
-            },
-            Bugs::Fixed => hovers,
-        };
         let mut entries = self.entries.clone();
         if names.is_some() {
             entries.retain(|e| e.humans() >= 2);
         }
+        let mut opened = self.anew(hovers, entries);
+        if let Some(names) = names {
+            opened.hot_seat = true;
+            opened.advanced = opened.advanced.take().map(|a| a.seated(names));
+        }
+        if let Some(begin) = &self.loading {
+            opened.set_load(begin.clone(), self.offset);
+        }
+        opened.selecting()
+    }
+
+    /// The screen made anew over `entries`, nothing selected again yet, what outlives a visit kept.
+    fn anew(&self, hovers: Hovers, entries: Vec<Entry>) -> Self {
         let mut opened = Self::new(
             self.dialog.clone(),
             (self.look.clone(), self.description.look().clone()),
@@ -1197,17 +1216,16 @@ impl Scenario {
             entries,
             self.bugs,
         );
-        if let Some(names) = names {
-            opened.hot_seat = true;
-            opened.advanced = opened.advanced.take().map(|a| a.seated(names));
-        }
         opened.kept.clone_from(&self.kept);
         opened.random_offers.clone_from(&self.random_offers);
-        if let Some(begin) = &self.loading {
-            opened.set_load(begin.clone(), self.offset);
-        }
-        opened.hovers = hovers;
-        opened.selecting()
+        opened.hovers = match self.bugs {
+            Bugs::Original => Hovers {
+                arrow: Arrow::Adventure,
+                ..hovers
+            },
+            Bugs::Fixed => hovers,
+        };
+        opened
     }
 
     /// Whether it is the hot seat's (E27 M3 T4a).
@@ -1358,9 +1376,11 @@ impl Scenario {
         }
     }
 
-    /// Whether item `id` takes the mouse (a single player's handicap does not: [`Advanced`]).
+    /// Whether item `id` takes the mouse (a single player's handicap does not: [`Advanced`]; nor
+    /// what a network game's guest may not press, E24 M8 T7d).
     fn takes(&self, id: u16) -> bool {
-        self.advanced.as_ref().is_none_or(|a| a.takes(id))
+        let free = self.network.is_none() || !self.state(id).disabled;
+        free && self.advanced.as_ref().is_none_or(|a| a.takes(id))
     }
 
     /// The kept map's entry selected (else the first, none in an empty list) and shown.
@@ -1465,8 +1485,8 @@ impl Scenario {
     fn finish(&mut self) {
         self.sort_list(BUILT_KEY, false);
         self.key = match self.bugs {
-            Bugs::Original => 1,
-            Bugs::Fixed => BUILT_KEY,
+            Bugs::Original if self.network.is_none() => 1,
+            _ => BUILT_KEY,
         };
         self.descending = false;
         if let Some(row) = self.kept_row() {
@@ -1516,7 +1536,7 @@ impl Scenario {
         let human_only = |s: Seat| s.human && !s.computer;
         let Some(local) = entry
             .local()
-            .filter(|&c| !self.hot_seat && human_only(seats[c]))
+            .filter(|&c| !self.hot_seat && self.network.is_none() && human_only(seats[c]))
         else {
             return seats;
         };
@@ -2084,7 +2104,11 @@ impl Scenario {
     /// the map, by its file, keeps the description as it shows, its scroll too: E27 M3 T7,
     /// CLT-Q148 (b)). A difficulty's press and the list's showing select nothing.
     fn select(&mut self) {
-        if let Some(file) = self.entry().map(|e| e.file.clone()) {
+        if let Some(file) = self
+            .entry()
+            .filter(|_| !self.guest())
+            .map(|e| e.file.clone())
+        {
             self.kept = file;
         }
         // The load mode's buttons show the save's difficulty, and the rating is its (E27 M4 T4b1:
@@ -2207,6 +2231,10 @@ impl Scenario {
         if self.saving.is_some() {
             return self.confirm();
         }
+        // A network game's (E24 M8 T7d): the server's to begin.
+        if let Some(did) = self.network_begin() {
+            return did;
+        }
         // stub: CLT-STUB-12
         // The load mode's Load (E27 M4 T4b2): the screen ends over a selected save. The hot
         // seat's in the client's profile refuses as Begin does where a name holds no colour (E27
@@ -2266,8 +2294,9 @@ impl Scenario {
     /// open edit's text taken first ([`Advanced::begun`]).
     #[must_use]
     pub fn begun(&self) -> Option<Begun> {
-        // The load mode's Load begins no new game (E27 M4 T4b2: [`Scenario::loaded`]).
-        if self.loading.is_some() {
+        // The load mode's Load begins no new game (E27 M4 T4b2: [`Scenario::loaded`]), nor does a
+        // network game's screen: the server begins it (E24 M8 T7d).
+        if self.loading.is_some() || self.network.is_some() {
             return None;
         }
         let entry = self.entry().filter(|_| !self.random.chosen())?;
@@ -2314,12 +2343,14 @@ impl Scenario {
     /// its items, then with the list its bar and its rows.
     #[must_use]
     pub fn draws(&self, players: &str) -> Vec<Draw> {
+        let network = self.network_shown();
+        let shown = network.as_ref().unwrap_or(&self.shown);
         let mut draws = if self.stale() {
             // The partial redraw (CLT-Q138, the original's profile): the items it leaves as the
             // last whole redraw drew them (the size mark's frame then), then those it draws again
             // over them (0x585A06: the panel, the title, the filters, the columns; the redraw's
             // own).
-            let (mut rest, mut again) = (self.shown.clone(), self.shown.clone());
+            let (mut rest, mut again) = (shown.clone(), shown.clone());
             for item in &self.dialog.items {
                 let id = item.id();
                 hide(if redrawn(id) { &mut rest } else { &mut again }, id);
@@ -2334,7 +2365,7 @@ impl Scenario {
             for (id, state) in DIFFICULTIES.into_iter().zip(self.drawn_difficulties) {
                 rest.states.insert(id, state);
             }
-            rest.states.insert(RATING, self.shown.state(RATING));
+            rest.states.insert(RATING, shown.state(RATING));
             rest.texts.insert(RATING, self.drawn_rating.clone());
             // The description's lines as last drawn (E27 M3 T2c: the select reset them, undrawn).
             let drawn = String::from(self.description.drawn_text());
@@ -2343,21 +2374,36 @@ impl Scenario {
             draws.extend(self.dialog.draws(&again, players));
             draws
         } else {
-            self.dialog.draws(&self.shown, players)
+            self.dialog.draws(shown, players)
         };
         let stale = self.stale();
-        draws.extend(self.description.bar_draws(self.dialog.place, stale));
+        // (Not under a network game's chat, E24 M8 T7d.)
+        if !self.chatting() {
+            draws.extend(self.description.bar_draws(self.dialog.place, stale));
+        }
         if self.showing {
             draws.extend(self.bar.draws(self.dialog.place));
-            draws.extend(self.row_draws());
+            // A network game's guest's is disabled (E24 M8 T7d: 0x580C1A): dimmed, *inferred*
+            // as a load's duration's bar.
+            if self.guest() {
+                let [x, y] = self.dialog.place;
+                let ([left, top], [w, h]) = (self.look.bar.at, self.look.bar.size);
+                draws.push(Draw::Darken {
+                    rect: [x + left, y + top, w, h],
+                });
+            }
+            if !self.rereading() {
+                draws.extend(self.row_draws());
+            }
         }
         if let Some(advanced) = &self.advanced {
             let map = self.players();
-            draws.extend(advanced.draws(&map, &self.dialog, &self.shown, players));
+            draws.extend(advanced.draws(&map, &self.dialog, shown, players));
             // The name's edit drawn as the edit where the dialog draws its items too (E27 M3 T3c1).
             advanced.place_edit(&mut draws);
         }
         self.place_save_edit(&mut draws);
+        self.network_draws(&mut draws);
         draws
     }
 
@@ -2466,6 +2512,10 @@ impl Scenario {
     /// The popup open over the screen, if any.
     #[must_use]
     pub fn box_draws(&self, players: &str) -> Vec<Draw> {
+        // A network game's guests' wait at Begin (E24 M8 T7d).
+        if let Some(draws) = self.wait_draws(players) {
+            return draws;
+        }
         match &self.over {
             Over::Help(id) => self
                 .texts
@@ -2491,6 +2541,9 @@ impl Scenario {
     /// holds follows it (its sample as it comes back); nothing else shows a hover.
     pub fn moved(&mut self, point: [i32; 2]) -> Did {
         self.pointer = point;
+        if let Some(did) = self.chat_bar(Some(point)) {
+            return did;
+        }
         if self.bar.held() {
             let value = self.bar.moved(self.inside(point));
             self.scrolled(value);
@@ -2513,7 +2566,7 @@ impl Scenario {
             Over::Nothing => {
                 // The flags' hover (E27 M3 T3c1), unless a button's own loop holds the mouse.
                 let hovered = !self.input.holds_button() && self.hover(point);
-                let dialog = mouse_dialog(&self.dialog, &self.shown);
+                let dialog = self.network_dialog(mouse_dialog(&self.dialog, &self.shown));
                 let mut did = Did::held(self.input.moved(&dialog, &mut self.shown, point));
                 did.changed |= hovered;
                 did
@@ -2544,6 +2597,9 @@ impl Scenario {
             Over::Popup(_) => return Did::default(),
             Over::Notice(open) => return Did::box_press(open.press(point)),
         }
+        if let Some(did) = self.network_press(point) {
+            return did;
+        }
         let inside = self.inside(point);
         if self.showing && self.row.is_none() && self.bar.contains(inside) {
             let value = self.bar.press(inside);
@@ -2555,7 +2611,7 @@ impl Scenario {
             let changed = advanced.bar_press(inside, &mut self.shown);
             return self.duration_scrolled(changed);
         }
-        if self.row.is_none() && self.description.press(inside) {
+        if self.row.is_none() && !self.chatting() && self.description.press(inside) {
             return self.described();
         }
         if let Some(row) = self.row_at(point) {
@@ -2570,7 +2626,7 @@ impl Scenario {
             }
             _ => {}
         }
-        let dialog = mouse_dialog(&self.dialog, &self.shown);
+        let dialog = self.network_dialog(mouse_dialog(&self.dialog, &self.shown));
         let hidden = dialog
             .item_at(point)
             .is_some_and(|item| self.shown.state(item.id()).hidden || !self.takes(item.id()));
@@ -2583,6 +2639,9 @@ impl Scenario {
     /// The left button released: the bar let go, a row clicked (in the original's profile
     /// wherever the mouse is, in the client's over the row), a button clicked.
     pub fn release(&mut self) -> Did {
+        if let Some(did) = self.chat_bar(None) {
+            return did;
+        }
         if self.bar.held() {
             let value = self.bar.release();
             self.scrolled(value);
@@ -2652,17 +2711,21 @@ impl Scenario {
             || self.bar.held()
             || self.description.held()
             || self.duration_held()
+            || self.chat_held()
+            || self.held_still()
         {
             return Did::default();
         }
         let inside = self.inside(point);
-        let on_bar = self.showing && self.bar.contains(inside);
+        let on_bar = self.showing && !self.guest() && self.bar.contains(inside);
         let on_duration = self.advanced.as_ref().is_some_and(|a| a.on_bar(inside));
         // The item there, shown and enabled (a single player's handicap is not, E27 M3 T3c2: the
         // panel under it has no hint; the item's own press sends it, `dialog_proc_default`
         // 0x5FF820: the random map's count above its cap, disabled, too, T5b), the bars' own.
         let id = if on_bar {
             Some(BAR)
+        } else if let Some(bar) = self.chat_bar_at(inside) {
+            Some(bar)
         } else if on_duration {
             Some(advanced::BAR)
         } else {
@@ -2785,7 +2848,8 @@ impl Scenario {
     /// The right button released: the popup closed; the bar or a button the mouse holds released
     /// as by the left button (the bar's loop ends at either release, 0x596607).
     pub fn right_release(&mut self) -> Did {
-        if self.bar.held() || self.description.held() || self.duration_held() {
+        let held = self.bar.held() || self.description.held() || self.duration_held();
+        if held || self.chat_held() {
             return self.release();
         }
         match &mut self.over {
@@ -2808,7 +2872,8 @@ impl Scenario {
     /// clicks); the list's keys while it shows. None while the bar is held (its loop takes no
     /// key). The name's edit while it shows first (E27 M3 T3c1).
     pub fn key(&mut self, scan: Option<Scan>, command: Option<Command>, by: &str) -> Did {
-        if self.bar.held() || self.description.held() || self.duration_held() {
+        let held = self.bar.held() || self.description.held() || self.duration_held();
+        if held || self.chat_held() {
             return Did::default();
         }
         if let Over::Notice(open) = &mut self.over {
@@ -2816,6 +2881,15 @@ impl Scenario {
                 Some(Command::Message(key)) => Did::box_press(open.key(key, by)),
                 _ => Did::default(),
             };
+        }
+        // A network game's (E24 M8 T7d): nothing during the wait at Begin; the chat's edit first.
+        if self.held_still() {
+            return Did::default();
+        }
+        if self.over == Over::Nothing
+            && let Some(did) = self.chat_key(scan, command)
+        {
+            return did;
         }
         if self.over == Over::Nothing
             && let Some(taken) = self.edit_key(scan, command)
@@ -2834,9 +2908,7 @@ impl Scenario {
             // Scenarios, Random Map or Advanced Options, so S, R and A do nothing there), nor a
             // disabled one (T4b2: Load over no saves, Enter nothing; `scn-load-last` enter).
             (Over::Nothing, Some(Command::Dialog(id)))
-                if self.has(id)
-                    && !self.shown.state(id).hidden
-                    && !self.shown.state(id).disabled =>
+                if self.has(id) && !self.state(id).hidden && !self.state(id).disabled =>
             {
                 Did::held(self.input.key(&mut self.shown, id, by))
             }
@@ -2860,16 +2932,17 @@ impl Scenario {
                     return Did::default();
                 }
                 let list = !matches!(scroll, Scroll::Left | Scroll::Right);
+                let moves = self.showing && !self.list_still();
                 // The description's bar steps at the key's release (E27 M3 T2c); in the client's
                 // profile it takes no list key while the list shows, Left and Right always
                 // (CLT-Q140 (b)).
-                if !(list && self.showing && self.bugs == Bugs::Fixed) {
+                if !(list && moves && self.bugs == Bugs::Fixed) {
                     self.description.key_down(scroll, by);
                 }
-                if self.showing {
+                if moves {
                     self.scroll(scroll);
                 }
-                if self.showing && list {
+                if moves && list {
                     Did::CHANGED
                 } else {
                     Did::default()
@@ -2912,7 +2985,10 @@ impl Scenario {
     pub fn typing(&self) -> bool {
         self.bugs == Bugs::Fixed
             && self.over == Over::Nothing
-            && (self.saving.is_some() || self.advanced.as_ref().is_some_and(Advanced::editing))
+            && !self.held_still()
+            && (self.saving.is_some()
+                || self.chatting()
+                || self.advanced.as_ref().is_some_and(Advanced::editing))
     }
 
     /// Where a key down is asked for its command, in order: an edit's own keys while the name's
@@ -2932,7 +3008,7 @@ impl Scenario {
         if !self.typing() {
             return Did::default();
         }
-        let changed = match self.save_typed(c) {
+        let changed = match self.chat_typed(c).or_else(|| self.save_typed(c)) {
             Some(changed) => changed,
             None => self.advanced.as_mut().is_some_and(|a| a.edit_typed(c)),
         };
@@ -2985,7 +3061,7 @@ impl Scenario {
             .items
             .iter()
             .rev()
-            .filter(|item| item.id() < OWN && !self.shown.state(item.id()).hidden)
+            .filter(|item| item.id() < OWN && !self.state(item.id()).hidden)
             .find(|item| {
                 item.area().is_some_and(|([left, top], [w, h])| {
                     (left..left.saturating_add(w)).contains(&x)
@@ -3054,7 +3130,15 @@ impl Scenario {
                 self.over = Over::Nothing;
                 // The overwrite question's OK ends the save mode's screen (E27 M5 T4a).
                 let saved = self.asked == Asked::Overwrite && id == crate::message::YES;
+                // A network game's end (E24 M8 T7d).
+                let ended = self.asked.ended();
                 self.closed(id);
+                if ended.is_some() {
+                    return Did {
+                        ended,
+                        ..Did::CHANGED
+                    };
+                }
                 if saved {
                     return Did::CHANGED.with(self.saved());
                 }
@@ -3078,6 +3162,9 @@ impl Scenario {
         let Some(id) = clicked else {
             return did;
         };
+        if let Some(network) = self.network_click(id) {
+            return did.with(network);
+        }
         if id == LIST || (id == random::SHOW && self.random.showing()) {
             self.toggle_list(id != LIST);
             did.changed = true;

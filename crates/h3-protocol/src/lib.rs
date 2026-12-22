@@ -675,7 +675,13 @@ pub mod wire;
 /// v156 (E12 T46, the adventure lane's, `cross-lane`; GAM-MAN-004): a specialist's upgrade away
 /// from a town, `wire::game::Manage::Upgrade` (the hero, the slot of its army, the creature the
 /// stack becomes) with its refusal `ManageReject::NoUpgrade`; its events are the town upgrade's.
-pub const PROTOCOL_VERSION: u32 = 156;
+/// v157 (E24 M8 T8b, the map client lane, `cross-lane` server; design-m8 §8.50, MCL-Q150 (a)): what
+/// a running game's other seats are told of a seat, all unnumbered and unrecorded as `Said`:
+/// `ServerMessage::SeatAway` (it lost its connection, the grace left before the server's computer
+/// takes its player over) and `SeatBack` (it is held again), a joiner told those away; and
+/// `ServerMessage::GameHost`, the player the host's role passed on to when the host's own was
+/// handed over or defeated.
+pub const PROTOCOL_VERSION: u32 = 157;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

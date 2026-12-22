@@ -82,12 +82,16 @@ use crate::held::Read;
 use crate::host::{Auto, AutoPlayed, Host, Told};
 use crate::hot_seat::{Seat, Seats, number, question_of};
 
+mod leave;
 mod link;
+mod presence;
 #[cfg(test)]
 pub(crate) mod tests;
 
+pub use leave::Pausing;
 pub use link::{Anew, Gone, News};
 use link::{Failed, IN_PLACE, Link, Unanswered};
+pub use presence::Presence;
 
 /// The program's name in the hello.
 pub const PROGRAM: &str = concat!("h3-map-view ", env!("CARGO_PKG_VERSION"));
@@ -195,6 +199,10 @@ pub struct Remote {
     answered: RefCell<Vec<(GameQuery, Option<GameAnswer>)>>,
     /// The other players' chat lines come and not taken yet ([`Remote::heard`]), oldest first.
     heard: RefCell<Vec<Heard>>,
+    /// What the server told of the others' seats and not taken yet ([`Remote::presence`]; E24 M8
+    /// T8b), and the player it told last hosts the game.
+    presence: RefCell<Vec<Presence>>,
+    hosted_by: Cell<Option<PlayerId>>,
     /// The chat's ping sent last and not answered yet (E24 M8 T5b2c4b, MCL-Q106 (b)): its nonce
     /// and when it went; the round trips come and not taken yet ([`Remote::pinged`]), ms.
     ping: Cell<Option<(u32, Sent)>>,
@@ -318,6 +326,8 @@ impl Remote {
             sent: RefCell::new(VecDeque::new()),
             answered: RefCell::new(Vec::new()),
             heard: RefCell::new(Vec::new()),
+            presence: RefCell::new(Vec::new()),
+            hosted_by: Cell::new(None),
             ping: Cell::new(None),
             pings: Cell::new(0),
             pinged: RefCell::new(Vec::new()),
@@ -391,8 +401,7 @@ impl Remote {
         while let Some(incoming) = self.polled() {
             match incoming {
                 Incoming::Message(message) => {
-                    let said = |m: &ServerMessage| matches!(m, ServerMessage::Said { .. });
-                    let message = self.came(*message).filter(said);
+                    let message = self.came(*message).filter(presence::once);
                     self.pending.borrow_mut().extend(message);
                 }
                 Incoming::Heard => {}
@@ -779,8 +788,8 @@ impl Remote {
                     self.pinged.borrow_mut().push(ms);
                 }
             }
-            // A query's answer come late.
-            _ => {}
+            // The others' seats' (E24 M8 T8b); a query's answer come late.
+            m => self.attend(&m),
         }
         Ok(())
     }
@@ -1432,7 +1441,7 @@ fn fetch(connection: &Connection, seq: u32, last: &[ServerMessage]) -> Result<Fe
     }
     let later = held.into_iter().filter(|m| match number(m) {
         Some(k) => k > n,
-        None => matches!(m, ServerMessage::Said { .. }),
+        None => presence::once(m),
     });
     let had = last.last().and_then(number).unwrap_or(0);
     // A message of the record in the place of another of the client's.

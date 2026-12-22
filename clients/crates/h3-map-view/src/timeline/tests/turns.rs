@@ -108,6 +108,7 @@ fn next(turn: Turn) -> NextTurn {
         open: false,
         cover: None,
         before: None,
+        days: None,
     }
 }
 
@@ -125,7 +126,7 @@ fn town() -> TownBoxes {
 /// the map's heroes and the selected one by the mouse-over's facts, the question and the turns;
 /// each kingdom hero's choice its map hero by the facts (the binary's loop finds it through the
 /// mouse-over), its window the live part's; since E24 M4 T2a2 the boxes of a turn without a town.
-fn turning(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn turning(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let entry = TURNING.iter().find(|(t, ..)| *t == id).unwrap();
     started(entry)
 }
@@ -349,7 +350,7 @@ fn the_weeks_message_steps_the_date_behind_it() {
 
 /// A loop on the 36-tile map with Red's two heroes (the first selected, able to move), Move
 /// Reminder `asks`, the question and `turns`.
-fn ended(asks: bool, turns: Vec<NextTurn>, live: bool) -> Loop {
+pub(super) fn ended(asks: bool, turns: Vec<NextTurn>, live: bool) -> Loop {
     let (start, ..) = turning("turn-question");
     let start = Start {
         move_reminder: asks,
@@ -361,7 +362,7 @@ fn ended(asks: bool, turns: Vec<NextTurn>, live: bool) -> Loop {
 }
 
 /// The `turn-question` sequence's turn, its date `date`, its selection `selected`.
-fn turn_on(date: Date, selected: Selected) -> NextTurn {
+pub(super) fn turn_on(date: Date, selected: Selected) -> NextTurn {
     let (start, ..) = turning("turn-question");
     let mut turn = start.turns[0].turn.clone();
     turn.kingdom.date = date;
@@ -369,7 +370,7 @@ fn turn_on(date: Date, selected: Selected) -> NextTurn {
     next(turn)
 }
 
-const WEEK: Date = Date {
+pub(super) const WEEK: Date = Date {
     month: 1,
     week: 2,
     day: 1,

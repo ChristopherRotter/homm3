@@ -231,8 +231,7 @@ impl Outbox {
         !self.waiting.is_empty() || !self.list.is_empty()
     }
 
-    /// Whether nothing waits and all sent is answered but lines (a test's).
-    #[cfg(test)]
+    /// Whether nothing waits and all sent is answered but lines.
     pub fn settled(&self) -> bool {
         !self.waits() && self.sent.iter().all(|a| a.request == Request::Say)
     }

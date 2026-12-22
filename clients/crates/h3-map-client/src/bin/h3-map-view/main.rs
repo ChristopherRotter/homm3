@@ -350,9 +350,10 @@ commands:
           [--duration <minutes>|unlimited] [--begin-when <n>] | --join <id|name>)
           [--town <t>] [--hero <type>] [--bonus <b>] [--say <line>]…) [--name <display>]
           [--pins <file>] [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>]
-          [--drop-battle <day>] [--lose <day>] [--record <file>] [--window [--install <dir>] [--map <dir>] [--keys <file>]
-          [--scale <n>] [--mute] [--bugs fixed|original] [--check <s> | --measure <s>]
-          [--drawn-cursor] [--pressed]]
+          [--drop-battle <day>] [--lose <day>] [--resign <day> | --leave <day>] [--seats <file>]
+          [--record <file>] [--window [--install <dir>] [--map <dir>] [--keys <file>] [--scale <n>]
+          [--mute] [--bugs fixed|original] [--check <s> | --measure <s>] [--drawn-cursor]
+          [--pressed]]
           a seat of a server's whole game, headless (E24 M8 T4a): dials the server, checks its
           welcome (its key pinned per address in --pins, default pins.txt), creates a game of the
           map file under the server's rules for hosts' maps (--upload, --rules) or of its offer
@@ -368,10 +369,14 @@ commands:
           record (E24 M8 T4c); --drop-battle does so inside its first battle from that day on, once
           a command of its own was answered there. A connection lost by itself is dialed again until
           the seat is back (E24 M8 T8a: five minutes at most without --window); --lose closes it so
-          at a day, for two seconds. At the end it checks the seat's record against the server's (the
-          part the server keeps, byte for byte), writes it to --record and tells the other
-          players' chat lines it heard (E24 M8 T5c3: `heard from player <k>: <line>`, a whisper
-          `whispered by …`). With --window (E24 M8 T5a) the seat is played by hand in a window
+          at a day, for two seconds. The seat's token is kept in --seats (default seats.toml beside
+          --pins) and taken from there when --game is joined without --token, forgotten once it
+          takes nothing (E24 M8 T8b); in its first turn from day --resign on the seat gives its
+          player up for good, from day --leave on it leaves the server, its token good. At the end
+          it checks the seat's record against the server's (the part the server keeps, byte for
+          byte), writes it to --record and tells the other players' chat lines it heard (E24 M8
+          T5c3: `heard from player <k>: <line>`, a whisper `whispered by …`). With --window (E24 M8
+          T5a) the seat is played by hand in a window
           (play's window flags, the rules compiled from --packs): its view opens at the seat's
           turn and stays through the other players' turns (End Turn waits for its next turn, the
           others' turns then played as a computer's; the reach and the hall's offer asked without

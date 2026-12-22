@@ -892,9 +892,14 @@ impl Dialogs for Lent<'_, '_> {
         in_play::for_play(&self.poked())
     }
 
-    fn system_options(&mut self, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+    fn system_options(
+        &mut self,
+        colour: u8,
+        now: u64,
+        online: bool,
+    ) -> Result<Box<dyn Dialog + '_>, String> {
         self.take_pokes();
-        self.dialogs.system_options(colour, now)
+        self.dialogs.system_options(colour, now, online)
     }
 
     fn save(&mut self, game: &Game, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
@@ -1067,7 +1072,7 @@ const fn requested(end: &End) -> Option<Request> {
         End::MainMenu => Some(Request::MainMenu),
         End::Quit => Some(Request::Quit),
         End::Restart(_) => Some(Request::Restart),
-        End::Over(_) => None,
+        End::Over(_) | End::Eliminated { .. } => None,
     }
 }
 
@@ -1079,6 +1084,7 @@ fn ended(end: &End) -> &'static str {
         End::Restart(_) => "restart",
         End::Quit => "quit",
         End::Over(_) => "over",
+        End::Eliminated { .. } => "eliminated",
     }
 }
 

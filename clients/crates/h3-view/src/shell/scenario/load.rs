@@ -90,6 +90,12 @@ pub(super) enum Asked {
     /// The save mode's overwrite question (E27 M5 T4a: GENRLTXT 494): its OK ends the screen
     /// with the name.
     Overwrite,
+    /// A network game's session lost (E24 M8 T7d: GENRLTXT 329): its OK ends the screen for the
+    /// main menu.
+    Lost,
+    /// A network game begun without this player (GENRLTXT 525): its OK ends the screen for New
+    /// Game's menu.
+    Late,
 }
 
 impl Scenario {
@@ -160,7 +166,7 @@ impl Scenario {
                 self.enable_load(false);
                 self.whole();
             }
-            Asked::Told | Asked::Delete | Asked::Overwrite => {}
+            Asked::Told | Asked::Delete | Asked::Overwrite | Asked::Lost | Asked::Late => {}
         }
     }
 

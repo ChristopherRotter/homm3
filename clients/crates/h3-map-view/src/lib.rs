@@ -68,6 +68,7 @@ pub mod creature;
 pub mod damage;
 pub mod director;
 pub mod draw;
+pub mod ending;
 pub mod engine;
 pub mod finds;
 pub mod garrison;
