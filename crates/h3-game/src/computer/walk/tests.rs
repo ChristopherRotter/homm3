@@ -16,7 +16,7 @@ use h3_kernel::{Rng, StreamId};
 use super::*;
 use crate::computer::memory::{Marks, Memory, Pass, Plan, Plans, Turn, ZEROED};
 use crate::computer::objects::tests::{self as fixture, object};
-use crate::computer::plan::tests::{jump_rules, jump_rules_with, spell, worn};
+use crate::computer::plan::tests::{jump_rules, jump_rules_edited, jump_rules_with, spell, worn};
 use crate::computer::plan::{Candidate, Danger};
 use crate::computer::start::Record;
 use crate::computer::trace::TraceEvent;
@@ -92,7 +92,14 @@ fn turn() -> Turn {
 }
 
 /// One call of `walk` in red's `turn` with its `plans`.
-fn call(
+fn call(reads: (&GameState, &GameRuleset), kept: (&mut Turn, &mut Plans), walk: Walk) -> Resumed {
+    call_in(SearchFog::Computer, reads, kept, walk)
+}
+
+/// [`call`] in the variant whose fog is `fog` (the faithful's [`SearchFog::Computer`], the fair
+/// one's [`SearchFog::Human`]).
+fn call_in(
+    fog: SearchFog,
     (state, rules): (&GameState, &GameRuleset),
     (turn, plans): (&mut Turn, &mut Plans),
     walk: Walk,
@@ -105,7 +112,7 @@ fn call(
         turn,
         plans,
         rng: &mut rng,
-        fog: SearchFog::Computer,
+        fog,
     };
     walk.resume(&mut ctx)
 }
@@ -284,7 +291,8 @@ fn a_stretch_the_hero_cannot_pay_or_onto_a_hidden_tile_ends_the_walk_with_no_poi
         (over, short.spent),
         (Resumed::Over(HERO), vec![(HERO, ZEROED)])
     );
-    // A tile red has not explored (AI-STUB-24).
+    // A tile red, a human's seat, has not explored (ADV-MOV-008; the original's computer's:
+    // `the_original_s_computer_alone_walks_into_the_fog`).
     let mut hidden = turn();
     assert!(!state.adventure().is_explored(RED, p(11, 10)));
     let far = vec![node(p(11, 10), STEP, 100)];
@@ -304,6 +312,67 @@ fn a_stretch_the_hero_cannot_pay_or_onto_a_hidden_tile_ends_the_walk_with_no_poi
         kept(&exact).phase,
         Phase::Moved { last: true, .. }
     ));
+}
+
+// covers: CPU-WLK-003, ADV-MOV-015
+#[test]
+fn the_original_s_computer_alone_walks_into_the_fog() {
+    // E12 T38 (`ADV-QUIRK-89`): a stretch with tiles red has not explored is moved, and the
+    // engine takes the move, for a computer's seat with the flag on in the faithful variant; a
+    // human's seat, the flag off or the fair variant (`SearchFog::Human`) end the walk there with
+    // the points 0, as does a hidden tile that refuses the hero whoever plays it.
+    let fogged = |on: bool| {
+        fixture::rules_edited("t:faithful", |pack| {
+            let flag = "quirk.adventure.computer_moves_into_the_fog";
+            let faithful = crate::tests::key("t:faithful");
+            let mut profiles = pack.profiles.iter_mut();
+            let profile = profiles.find(|p| p.key == faithful).unwrap();
+            profile.quirks.push((flag.into(), on));
+        })
+    };
+    let game = |rules: &GameRuleset, human: bool, tree: Option<u16>| {
+        let objects = tree.map(|x| blocker(p(x, 0))).into_iter().collect();
+        fixture::game(rules, objects, |s| {
+            s.heroes[1].pos = p(11, 11);
+            s.players[0].human = human;
+        })
+    };
+    let faithful = fogged(true);
+    let state = game(&faithful, false, None);
+    let first = (1..12).find(|&x| !state.adventure().is_explored(RED, p(x, 0)));
+    let first = first.expect("a tile of the row in the fog");
+    // One stretch: no place before the hidden tile.
+    let far: Vec<Pos> = (1..=first).map(|x| p(x, 0)).collect();
+    let nodes = || {
+        let mut nodes: Vec<Node> = (far.iter().zip(1_u16..))
+            .map(|(&pos, n)| node(pos, REACHED, n * 100))
+            .collect();
+        nodes[0].marks |= FROM_PLACE;
+        nodes.last_mut().unwrap().marks |= PLACE;
+        nodes
+    };
+    let ended = (Resumed::Over(HERO), vec![(HERO, ZEROED)]);
+    for (on, human) in [(true, false), (true, true), (false, false), (false, true)] {
+        let rules = fogged(on);
+        let mut state = game(&rules, human, None);
+        for fog in [SearchFog::Human, SearchFog::Computer] {
+            let (mut turn, mut plans) = (turn(), Plans::default());
+            let kept = (&mut turn, &mut plans);
+            let next = call_in(fog, (&state, &rules), kept, walk(nodes()));
+            if on && !human && fog == SearchFog::Computer {
+                assert_eq!((next, turn.spent), (moving(&far), vec![]));
+                fixture::play(&mut state, &rules, fixture::walk(&far));
+                assert_eq!(state.adventure().hero(HERO).unwrap().pos, p(first, 0));
+            } else {
+                assert_eq!((next, turn.spent), ended.clone(), "{on} {human} {fog:?}");
+            }
+        }
+    }
+    let blocked = game(&faithful, false, Some(first));
+    let (mut turn, mut plans) = (turn(), Plans::default());
+    let kept = (&mut turn, &mut plans);
+    let next = call((&blocked, &faithful), kept, walk(nodes()));
+    assert_eq!((next, turn.spent), ended);
 }
 
 // covers: CPU-WLK-001
@@ -1159,12 +1228,23 @@ fn a_water_walk_casts_water_walk_unless_the_hero_has_it_then_crosses_the_water()
 /// The jumps' fixture's 12 × 12 grass, red's hero on (0, 1) knowing the Door with `mana` spell
 /// points, `objects`, the rules `rules`.
 fn door_game(rules: &GameRuleset, mana: u16, objects: Vec<ObjectSetup>) -> GameState {
+    door_game_of(rules, mana, objects, true)
+}
+
+/// [`door_game`], red's seat a human's or a computer's.
+fn door_game_of(
+    rules: &GameRuleset,
+    mana: u16,
+    objects: Vec<ObjectSetup>,
+    human: bool,
+) -> GameState {
     let rows = [".........#.."; 12];
     let air = rules.core().skill_by_key("t:air_magic").unwrap();
     let mut state = jumps_game(rules, (&rows, p(0, 1)), objects, |s| {
         s.heroes[0].details.spells = Some(vec![spell(rules, "t:door")]);
         s.heroes[0].details.skills = Some(vec![(air, 1)]);
         s.heroes[1].pos = p(11, 11);
+        s.players[0].human = human;
     });
     state.set_mana(HERO, mana);
     state
@@ -1244,6 +1324,76 @@ fn the_door_jumps_a_leg_to_the_farthest_place_beyond_it_for_one_cast() {
     let reads = (&blocked, &rules);
     let walked = call(reads, (&mut refused, &mut plans), walk(onto_blocker));
     assert_eq!(walked, moving(&[p(1, 1)]));
+}
+
+// covers: CPU-WLK-005, ADV-SPL-007
+#[test]
+fn the_original_s_computer_takes_the_door_without_points_and_out_of_a_garrison() {
+    // E12 T38 (`ADV-QUIRK-92`; `ai_walk_dimension_door` 0x430AB0 asks neither): with AI-QUIRK-1's
+    // flag a computer's seat casts the Door with no movement points left and in an anti-magic
+    // garrison, and keeps its points. A human's seat, the flag off (the human's cast) and the
+    // fair variant (a human's rules) walk on: out of the garrison, or nowhere without points.
+    let legs = || {
+        vec![
+            node(p(1, 1), STEP, 100),
+            node(p(2, 1), REACHED | DOOR | FROM_PLACE, 100),
+            node(p(3, 1), REACHED | DOOR | PLACE, 400),
+        ]
+    };
+    let garrison = |rules: &GameRuleset| ObjectSetup {
+        holds: h3_adventure::Holds::Garrison {
+            army: vec![],
+            removable: true,
+        },
+        owner: Some(RED),
+        ..typed(rules, "t:anti_garrison", p(0, 1))
+    };
+    for (slips, human) in [(true, false), (true, true), (false, false), (false, true)] {
+        let rules = jump_rules_edited(64, [1; 4], |pack| {
+            if !slips {
+                crate::computer::tests::without_slips(pack);
+            }
+        });
+        for guarded in [true, false] {
+            let objects = guarded.then(|| garrison(&rules)).into_iter().collect();
+            let mut state = door_game_of(&rules, 45, objects, human);
+            if !guarded {
+                // Back and forth beside its tile until no point is left (ADV-MOV-006).
+                for x in [1, 0].into_iter().cycle().take(99) {
+                    if state.adventure().hero(HERO).unwrap().movement > 0 {
+                        fixture::play(&mut state, &rules, fixture::walk(&[p(x, 1)]));
+                    }
+                }
+            }
+            let hero = state.adventure().hero(HERO).unwrap().clone();
+            assert_eq!(hero.movement > 0, guarded);
+            let legs = if hero.pos == p(0, 1) {
+                legs()
+            } else {
+                legs()[1..].to_vec()
+            };
+            for fog in [SearchFog::Human, SearchFog::Computer] {
+                let (mut turn, mut plans) = (turn(), Plans::default());
+                let kept = (&mut turn, &mut plans);
+                let next = call_in(fog, (&state, &rules), kept, walk(legs.clone()));
+                let case = (slips, human, guarded, fog);
+                if slips && !human && fog == SearchFog::Computer {
+                    assert_eq!(next, door_to(&rules, p(3, 1)), "{case:?}");
+                    let Resumed::Command(cast) = next else {
+                        panic!("{next:?}");
+                    };
+                    fixture::play(&mut state, &rules, cast);
+                    let landed = state.adventure().hero(HERO).unwrap();
+                    assert_eq!((landed.pos, landed.movement), (p(3, 1), hero.movement));
+                } else if guarded {
+                    assert_eq!(next, moving(&[p(1, 1)]), "{case:?}");
+                } else {
+                    let ended = (Resumed::Over(HERO), vec![(HERO, ZEROED)]);
+                    assert_eq!((next, turn.spent), ended, "{case:?}");
+                }
+            }
+        }
+    }
 }
 
 // covers: CPU-WLK-005

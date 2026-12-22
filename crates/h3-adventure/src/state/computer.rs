@@ -2,11 +2,16 @@
 //! the game's build draws (GAM-SET-005) and the static map keeps beside the teams, the seats'
 //! human flag as the game's hand-over and take-over leave it, and the bonus they give a player's
 //! heroes on every day's maximum (`hero_max_land_movement` 0x4E4990 at 0x4E4B55 to 0x4E4BA4, after
-//! every other term, land and sea alike).
+//! every other term, land and sea alike). Since E12 T38 also what the original lets its computer
+//! alone do on the map, by the same flag: the move into the fog (ADV-MOV-015) and the free
+//! Dimension Door (ADV-SPL-007).
 
 use alloc::sync::Arc;
 
-use h3_content::{COMPUTER_BONUS_FIRST_SIX_COLOURS, Ruleset};
+use h3_content::{
+    COMPUTER_BONUS_FIRST_SIX_COLOURS, COMPUTER_MOVES_INTO_THE_FOG, ORIGINAL_COMPUTER_SLIPS,
+    QuirkFlag, Ruleset,
+};
 use h3_contracts::PlayerId;
 
 use super::AdventureState;
@@ -67,6 +72,40 @@ impl AdventureState {
         (part.starting_resources().get(usize::from(self.difficulty))).map_or(0, |row| {
             row.computer_movement(self.map.kinds[owner.index()])
         })
+    }
+
+    /// Whether `player`'s moves are checked as if every tile were explored (ADV-MOV-015, E12 T38;
+    /// `ADV-QUIRK-89`, design note `E12-design.md` §55): its seat no human's now and the flag on.
+    /// The original's fog lives in its computer's search alone: its step (`ai_hero_step` 0x42FC50,
+    /// `hero_move_step` 0x4805E0, `hero_step_allowed` 0x481BE0) asks no tile whether it is
+    /// explored. `MoveHero`, a walk and [`Self::move_points`] take it; the reachable tiles, the
+    /// route and every listing keep the explored tiles, so that whoever plays such a seat is
+    /// offered none of these moves (`docs/06-security.md`). A player not in the game never.
+    // rule: ADV-MOV-015
+    pub fn computer_moves_into_the_fog(&self, core: &Ruleset, player: PlayerId) -> bool {
+        self.computer_alone(core, player, COMPUTER_MOVES_INTO_THE_FOG)
+    }
+
+    /// Whether `player`'s Dimension Door takes the original computer's form (ADV-SPL-007, E12
+    /// T38; `ADV-QUIRK-92`, design note §58): its seat no human's now and AI-QUIRK-1's flag on (no
+    /// flag of its own, as Town Portal's form, TWN-TPT-004). The original's walk
+    /// (`ai_walk_dimension_door` 0x430AB0) relocates the hero, spends the spell points and counts
+    /// the day's cast, and neither asks for movement points nor takes any, nor asks for an
+    /// anti-magic garrison under the hero (the game's test, GAM-SPL-001). Everything else is the
+    /// human's. A player not in the game never.
+    // rule: ADV-SPL-007
+    pub fn computer_door(&self, core: &Ruleset, player: PlayerId) -> bool {
+        self.computer_alone(core, player, ORIGINAL_COMPUTER_SLIPS)
+    }
+
+    /// Whether `player` may do what `flag` gives the original's computer alone: its seat in the
+    /// game and no human's as it stands now ([`crate::Seat::human`], the game's own mark, never
+    /// a payload's: [`Self::set_human`]), and the flag on.
+    fn computer_alone(&self, core: &Ruleset, player: PlayerId, flag: QuirkFlag) -> bool {
+        self.seats[..usize::from(self.players)]
+            .get(player.index())
+            .is_some_and(|seat| !seat.human)
+            && core.quirks().is_enabled(flag)
     }
 }
 

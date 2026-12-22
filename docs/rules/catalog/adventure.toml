@@ -286,7 +286,7 @@ id       = "ADV-MOV-008"
 title    = "A path uses explored tiles only"
 context  = "adventure"
 status   = "verified"
-summary  = "A hero steps only onto tiles its owner has explored, an empty one included; the fringe's tiles are unexplored. `MoveHero` checks every step against the tiles explored when the command is given (the reveals of its own steps do not open the rest of its path) and tests a step's tile for being explored before anything else about it, so a rejection tells nothing about a hidden tile; the reachable-tiles query keeps to explored tiles too. The original lets a computer player step one tile into the unexplored (or anywhere at some setting); the engine has no computer players: every player follows the human player's rule. E08 T8a. Amended by E08 T142b (increment 15's design note section 11.1; ADV-QUIRK-15, batch E15's E15-13, E15-14): a walker, a water walker (D-78: not over hidden water either) and a boat keep the rule in every profile; a flight passes over an unexplored tile and never stops there (ADV-MOV-009). With the flag on (faithful) the passage reads what lies there (rock refused, and water an object is visited from, D-46, as on the step up off a closed top: the original's same point; the rest priced as it stands); off (strict-fixed, the compromise) every unexplored tile is assumed a pass priced as over a blocked tile, the step off it reading nothing of it, so the reach, a path's acceptance and its price depend only on what the player knows; the walk then checks each step onto or off such a tile against what it reveals and ends on the last stop node before a step the revealed tile forbids (decision 407: charged up to that node, the passes after it undone and free, their reveals kept, the tile that stopped it revealed, the rest dropped, a guard there attacking). `Fog`, `StaticTile::HIDDEN`, `AdventureState::hidden_passage`, `revealed_fits`."
+summary  = "A hero steps only onto tiles its owner has explored, an empty one included; the fringe's tiles are unexplored. `MoveHero` checks every step against the tiles explored when the command is given (the reveals of its own steps do not open the rest of its path) and tests a step's tile for being explored before anything else about it, so a rejection tells nothing about a hidden tile; the reachable-tiles query keeps to explored tiles too. The original's computer moves onto unexplored tiles; here a player whose seat is no human's does so under ADV-QUIRK-89 alone, and only where it asks for the move (ADV-MOV-015, E12 T38): every query and listing, and every other player, keeps this rule. E08 T8a. Amended by E08 T142b (increment 15's design note section 11.1; ADV-QUIRK-15, batch E15's E15-13, E15-14): a walker, a water walker (D-78: not over hidden water either) and a boat keep the rule in every profile; a flight passes over an unexplored tile and never stops there (ADV-MOV-009). With the flag on (faithful) the passage reads what lies there (rock refused, and water an object is visited from, D-46, as on the step up off a closed top: the original's same point; the rest priced as it stands); off (strict-fixed, the compromise) every unexplored tile is assumed a pass priced as over a blocked tile, the step off it reading nothing of it, so the reach, a path's acceptance and its price depend only on what the player knows; the walk then checks each step onto or off such a tile against what it reveals and ends on the last stop node before a step the revealed tile forbids (decision 407: charged up to that node, the passes after it undone and free, their reveals kept, the tile that stopped it revealed, the rest dropped, a guard there attacking). `Fog`, `Side`, `StaticTile::HIDDEN`, `AdventureState::hidden_passage`, `revealed_fits`."
 numeric  = "integer"
 
   [[rule.source]]
@@ -521,6 +521,32 @@ numeric  = "integer"
   ref        = "trace T-B (E31 T5h, docs/epics/E31-log.md T5h; the capture harness's h3trace.py --trace b with xdd.c section 12's hooks, Complete 4.0 Heroes3.exe under Wine, hot seat, Expert, the generator seeded 1 and 2, the destination noise forced to the engine's draws, the setup's draws written as the engine's (Tan's kind and its heroes' day's points among them); map experiments/specs/E31-trace-b.toml, a Grail at (3, 10), Obelisks (4, 5) and (30, 2)): days 1 to 7 against h3 ai trace, two original runs agreeing event for event, every row equal; the computer's heroes' day's points on Expert with kind 2 (1 685 = 1 560 + 125 on land) and every walk's points after"
   retrieved  = "2026-12-10"
   confidence = "high"
+
+[[rule]]
+id       = "ADV-MOV-015"
+title    = "The original computer's move into the fog"
+context  = "adventure"
+status   = "implemented"
+summary  = "`MoveHero` and `Walk` of a player whose seat is no human's now (`Seat::human`, the game's own mark, as its hand-over and take-over leave it; never a payload), with ADV-QUIRK-89 on (`quirk.adventure.computer_moves_into_the_fog`: on in `faithful`, off in `strict-fixed`), are checked as if every tile were explored: a walk, a water walk, a flight's stops and its end, a boat's step, a boarding and a landing take a hidden tile as an explored one (ADV-MOV-007 to -011, ADV-OBJ-003, -004, ADV-SEA-002 to -004), with its true price, visit, guard and event, and are refused for what it holds as there; ADV-QUIRK-15's two settings do not apply to such a move (neither the pass alone nor the compromise's cut). The points a move would leave (`move_points`) are that check's. Off, or for a human's seat, ADV-MOV-008 as it stands. **Nothing offers such a move**: the reachable tiles, the human's route (ADV-MOV-012), `legal_commands` and `legal_moves` keep to the explored tiles for every player, so whoever plays such a seat from outside is told no more than a human; the acceptance or refusal of a move it asks for tells what the tile holds (docs/06-security.md). The original computer's walk asks for them (CPU-WLK-003; the fair variant never). E12 T38: `AdventureState::computer_moves_into_the_fog`, `AdventureState::sight`, `Side::revealed` (no layer of explored tiles asked, in `passage` and `check_step`)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T1b survey section 3.6 row 9, read again at E12 T36a; design note E12-design.md section 55; A-74): the fog is the search's alone: pathfinder_fog_test 0x4B25D4 to 0x4B263C makes an unexplored tile a flight's only for a human, for a computer only when the step comes from an unexplored tile and the player owns a town; the step tests no explored bit for the move: ai_hero_step 0x42FC50, hero_move_step 0x4805E0, hero_step_allowed 0x481BE0"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5 moves its AI's heroes by its human rules (CGameHandler::moveHero for every player; the fog in lib/pathfinder/PathfinderUtil.h evaluateAccessibility): none of the original computer's own rule, so the reading decides"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/lib/pathfinder/PathfinderUtil.h"
+  retrieved  = "2026-12-21"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decision 82 (the user, ADV-Q76): copied with a flag of its own, a computer-only ability, so fairness; the wiki says nothing of it. Measured at T36a over 160 shipped maps: 72 of 1 254 012 stretches met the fog, 56 of them flights"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/computer_fog.rs (four ways: a computer's seat and a human's, faithful and strict-fixed); crates/h3-game/src/computer/walk/tests.rs, the_original_s_computer_alone_walks_into_the_fog; the plans' oracles in h3-map (into_the_fog)."
 
 [[rule]]
 id       = "ADV-FOG-001"
@@ -5804,7 +5830,7 @@ id       = "ADV-SPL-007"
 title    = "Dimension Door's limits: movement points above 0, 1 to 4 casts a day"
 context  = "adventure"
 status   = "verified"
-summary  = "Dimension Door is refused, free, with no movement points left (GENRLTXT 126, `CastError::NoPoints`: the points not above 0; a hero with 1 point casts it) and then with the day's casts at the mastery's count (GENRLTXT 339, `NoCastsLeft`: the core spell's effect column, 1, 2, 3, 4 from None to Expert), both before the target's tests. Every accepted cast, an arrival or a charged failure, counts one cast of the day (`DaySpells::doors`, cleared at the new day, ADV-SPL-002) and takes `[params.spells]` `door_points` at the mastery (300, 300, 300, 200) from the movement points, at least to 0. E08 T143b: `AdventureState::check_door`, `dimension_door`."
+summary  = "Dimension Door is refused, free, with no movement points left (GENRLTXT 126, `CastError::NoPoints`: the points not above 0; a hero with 1 point casts it) and then with the day's casts at the mastery's count (GENRLTXT 339, `NoCastsLeft`: the core spell's effect column, 1, 2, 3, 4 from None to Expert), both before the target's tests. Every accepted cast, an arrival or a charged failure, counts one cast of the day (`DaySpells::doors`, cleared at the new day, ADV-SPL-002) and takes `[params.spells]` `door_points` at the mastery (300, 300, 300, 200) from the movement points, at least to 0. E08 T143b: `AdventureState::check_door`, `dimension_door`. **The original computer's form** (E12 T38; ADV-QUIRK-92, E12 decision 84): for a player whose seat is no human's now (`Seat::human`; never a payload), with AI-QUIRK-1's `quirk.computer.original_ai_slips` on (`faithful`; no flag of its own, as TWN-TPT-004), the cast asks for no movement points (none left is no refusal) and takes none, an arrival or a charged failure, and passes an anti-magic garrison's ground (GAM-SPL-001's test 6; Cursed Ground's stays); the spell known, its cost, the casts of the day, the window and the target (ADV-SPL-008, -009) are the human's. The cast is listed so for such a player, whoever plays the seat (`cast_targets`, `check_cast_ready`). Else, `strict-fixed` or a human's seat, the human's cast. `AdventureState::computer_door`."
 numeric  = "integer"
 
   [[rule.source]]
@@ -5825,6 +5851,17 @@ numeric  = "integer"
   url        = "https://github.com/vcmi/vcmi/blob/1.7.5/config/spells/adventure.json"
   retrieved  = "2026-11-21"
   confidence = "medium"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E31 T2j, its tests and its end read whole again at E12 T36a; design note E12-design.md section 58; A-77): the computer's walk casts by ai_walk_dimension_door 0x430AB0, not adventure_spell_cast 0x41D090: the spell available, Cursed Ground alone of the grounds, the cost plus 20, the day's casts (0x430ACF to 0x430B8B), then hero_relocate 0x41D930, the spell points and +0x10D (0x430F34 to 0x430F60); +0x4D neither read nor written"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decision 84 (the user, ADV-Q76): copied under AI-QUIRK-1 with a ledger row and no flag of its own (E09 decision 323). Measured at T36a over 160 shipped maps: 76 computer's Doors, 7 with fewer than 300 points left"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/door.rs, the_original_computer_s_door_asks_for_no_points_and_takes_none; crates/h3-game/src/tests/casts.rs, the_original_computer_s_door_leaves_an_anti_magic_garrison_and_spends_no_movement (both four ways); crates/h3-game/src/computer/walk/tests.rs, the_original_s_computer_takes_the_door_without_points_and_out_of_a_garrison; the plans' oracle in h3-map's play/casts.rs."
 
 [[rule]]
 id       = "ADV-SPL-008"
