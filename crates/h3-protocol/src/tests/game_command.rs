@@ -63,7 +63,7 @@ pub(super) fn every_command() -> Vec<GameCommand> {
             hero,
             path: vec![at, h3_adventure::Pos::new(5, 6, 1)],
         }),
-        // E12 T39 (v152): a flight with its stop.
+        // E12 T39 (v153): a flight with its stop.
         GameCommand::Adventure(AdventureCommand::FlyTo {
             hero,
             path: vec![at, h3_adventure::Pos::new(5, 6, 1)],
@@ -993,7 +993,7 @@ fn the_commands_json_is_serdes_default_form() {
         text(&step),
         r#"{"System":{"command":{"Step":{"player":2}}}}"#
     );
-    // E12 T39 (v152): a flight with its stop.
+    // E12 T39 (v153): a flight with its stop.
     let flight = w::GameCommand::Adventure {
         command: w::AdventureCommand::FlyTo {
             hero: 1,

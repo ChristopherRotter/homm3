@@ -1852,7 +1852,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             hero: HeroId::new(6),
             part: h3_game::HiredPart::Spell(Handle::from_raw(30)),
         },
-        // E12 T40 (v153): the patrol it kept, last.
+        // E12 T40 (v154): the patrol it kept, last.
         GameEvent::HiredPartSeen {
             player: P0,
             hero: HeroId::new(6),

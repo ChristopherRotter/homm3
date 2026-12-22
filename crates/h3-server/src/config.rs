@@ -41,10 +41,14 @@
 //! ping_timeout_ms = 30000            # nothing heard within it, not even a pong, closes it
 //! hello_timeout_ms = 10000           # no hello within it closes the connection
 //! lobby_timeout_ms = 60000           # in no game for this long closes the connection
+//! lobby_listing_ms = 3600000         # one that asks for the games again and again: after this long
+//! lines_per_second = 3               # chat lines passed on, per connection
 //! outbound_queue = 256               # frames waiting for a slow client; full drops it
 //! outbound_bytes = 2097152           # bytes waiting for a slow client; full drops it
 //! record_bytes = 524288              # a viewer's record: its latest messages within this
 //! replays_kept = 10000               # finished games' replays kept, listed and closed each
+//! replay_maps_bytes = 1073741824     # the hosts' maps kept beside them, listed and closed each;
+//!                                    # beyond, the oldest replays lose theirs
 //! games = 16                         # games not over, in total
 //! games_per_address = 2              # games not over, created from one address
 //! failed_logins_per_address = 10     # a minute; beyond, the address's logins close
@@ -57,12 +61,14 @@
 //! whole_grace_ms = 300000            # a whole game's seat away longer is the computer's (0: never)
 //! host_map_file_bytes = 1048576      # a host's map file (E24 M8 T2c1), at most `h3_map::Limits`';
 //!                                    # its fetch, base64 in one frame, within outbound_bytes
-//! host_map_bytes = 16777216          # a host's map inflated, at most `h3_map::Limits`'
+//! host_map_bytes = 4194304           # a host's map inflated, at most `h3_map::Limits`' (16 MiB)
 //! host_map_uploads = 4               # hosts' maps uploading at once (E24 M8 T2c2a), in total
 //! host_map_uploads_per_address = 1   # and from one address
 //! host_map_upload_rate = 1048576     # bytes a second read of one upload (its pieces: no message
-//!                                    # rate); a file of host_map_file_bytes within the time below
+//!                                    # rate), each piece a whole max_frame; a file of
+//!                                    # host_map_file_bytes within the time below
 //! host_map_upload_ms = 60000         # an upload not finished within it ends
+//! host_map_piece_ms = 10000          # an upload that brings no piece within it ends
 //! setup_list_entries = 512           # a game in setup's host's list of maps (E24 M8 T7b1)
 //! setup_durations = 11               # its turn durations (`turndur.txt`'s records)
 //! setup_ms = 14400000                # a game in setup not begun within it ends
@@ -484,6 +490,17 @@ pub struct MapOffer {
 /// (`turn_duration_texts`, `docs/epics/E16-timer-survey.md`) but unlimited.
 pub const TURN_MINUTES: [u8; 10] = [1, 2, 4, 6, 8, 10, 15, 20, 25, 30];
 
+/// The record of `turndur.txt` a turn of `turn_ms` milliseconds is (E24 M8 T9: a game in setup's
+/// first duration, its rules'): the longest of [`TURN_MINUTES`] within it, the first at least; the
+/// last, unlimited, for none.
+pub(crate) fn turn_record(turn_ms: Option<u32>) -> u8 {
+    let within = |ms: u32| {
+        let fits = |&minutes: &u8| u32::from(minutes) * 60_000 <= ms;
+        TURN_MINUTES.iter().rposition(fits).unwrap_or(0)
+    };
+    u8::try_from(turn_ms.map_or(TURN_MINUTES.len(), within)).unwrap_or(u8::MAX)
+}
+
 /// One `[[host_rules]]` (E24 M8 T2c1; ADR-0018 point 11 as amended at E24 M8 T2): a ruleset a
 /// host's own map may be played on, as the host names it, and how its games are set up and timed.
 /// A `[[map]]` but its file: the host provides the map. *Provisional*: the difficulty and the
@@ -739,6 +756,14 @@ pub struct Limits {
     /// A connection in no game for this many milliseconds after its hello, or after it left one
     /// (a refused join), is closed (E16 M2 T5b).
     pub lobby_timeout_ms: u64,
+    /// The longest a connection in no game that keeps asking for the server's games (`ListGames`,
+    /// each asked before its `lobby_timeout_ms`) stays (E24 M8 T9: the original's stage 2, which
+    /// asks once a second for as long as its player looks; *provisional*, an hour): it holds one
+    /// of its address's `connections_per_address` meanwhile, as one that dials again would.
+    pub lobby_listing_ms: u64,
+    /// The chat lines the server passes on from one connection in a second (E24 M8 T9;
+    /// *provisional*, 3): one beyond is `TooManyLines` and goes nowhere, the connection stays.
+    pub lines_per_second: u32,
     /// Frames waiting for a connection; a full queue drops it.
     pub outbound_queue: usize,
     /// Bytes waiting for a connection (E16 M2 T5c); a queue that would hold more drops it.
@@ -748,6 +773,10 @@ pub struct Limits {
     /// Finished games' replays kept in the archive (E16 M2 T5d), the listed and the closed ones
     /// each: beyond, the oldest go.
     pub replays_kept: usize,
+    /// The bytes of the hosts' maps kept beside those replays, in each part (E24 M8 T9,
+    /// *provisional*, 1 GiB; a map up to `host_map_file_bytes`): beyond, the oldest replays lose
+    /// theirs and stay.
+    pub replay_maps_bytes: u64,
     /// Games not over, in total.
     pub games: usize,
     /// Games not over, created from one address.
@@ -794,8 +823,9 @@ pub struct Limits {
     /// (`h3_protocol::upload::map_file_frame`): 1 MiB by default (*provisional*; the largest real
     /// map seen, a HotA map, is 480 KB, the base game's 123 KB).
     pub host_map_file_bytes: usize,
-    /// The largest map a host may provide, inflated, in bytes: at most `h3_map::Limits`' (16 MiB,
-    /// its default).
+    /// The largest map a host may provide, inflated, in bytes: at most `h3_map::Limits`' (16 MiB). 4
+    /// MiB by default (E24 M8 T9, *provisional*): eight times the largest shipped map (525 124
+    /// bytes, `docs/formats/h3m.md`), as a game keeps the map's texts and pictures for its life.
     pub host_map_bytes: usize,
     /// Hosts' maps uploading at once, in total (E24 M8 T2c2a): each holds its file in memory until
     /// its game is created or it is refused, and its acceptance (the parse, the import, the
@@ -805,11 +835,15 @@ pub struct Limits {
     pub host_map_uploads_per_address: usize,
     /// The bytes of a host's map the server reads of one upload a second (E24 M8 T2c2a): an
     /// upload's pieces are outside the message rates (the user, at T2c2's cut), and its connection's
-    /// next message is read only when its pieces so far are within this pace. A file of
-    /// `host_map_file_bytes` must fit `host_map_upload_ms` at it.
+    /// next message is read only when its pieces so far are within this pace, each counted as a
+    /// whole `max_frame` (E24 M8 T9: what a short one costs the server too). A file of
+    /// `host_map_file_bytes` in full pieces must fit `host_map_upload_ms` at it.
     pub host_map_upload_rate: u64,
     /// An upload not finished within this many milliseconds of its opening ends (E24 M8 T2c2a).
     pub host_map_upload_ms: u64,
+    /// An upload that brings no piece within this many milliseconds of the last one's reading, or of
+    /// its opening, ends (E24 M8 T9, *provisional*): an open one keeps its place from the others.
+    pub host_map_piece_ms: u64,
     /// The most entries of a game in setup's host's list of maps (E24 M8 T7b1, design-m8 §8.42;
     /// *provisional*, 512): each a summary within the frame bound, the list held in memory and
     /// sent whole to each joiner.
@@ -835,10 +869,13 @@ impl Default for Limits {
             ping_timeout_ms: 30_000,
             hello_timeout_ms: 10_000,
             lobby_timeout_ms: 60_000,
+            lobby_listing_ms: 3_600_000,
+            lines_per_second: 3,
             outbound_queue: 256,
             outbound_bytes: 2 << 20,
             record_bytes: 512 << 10,
             replays_kept: 10_000,
+            replay_maps_bytes: 1 << 30,
             games: 16,
             games_per_address: 2,
             spectators_per_game: 8,
@@ -852,11 +889,12 @@ impl Default for Limits {
             system_commands_per_battle: CommandBounds::DEFAULT.system_per_battle,
             whole_grace_ms: 300_000,
             host_map_file_bytes: 1 << 20,
-            host_map_bytes: h3_map::Limits::default().max_map_bytes,
+            host_map_bytes: 4 << 20,
             host_map_uploads: 4,
             host_map_uploads_per_address: 1,
             host_map_upload_rate: 1 << 20,
             host_map_upload_ms: 60_000,
+            host_map_piece_ms: 10_000,
             setup_list_entries: 512,
             setup_durations: 11,
             setup_ms: 4 * 3_600_000,
@@ -899,6 +937,13 @@ impl Limits {
             ("ping_timeout_ms", self.ping_timeout_ms, 100, 86_400_000),
             ("hello_timeout_ms", self.hello_timeout_ms, 100, 86_400_000),
             ("lobby_timeout_ms", self.lobby_timeout_ms, 100, 86_400_000),
+            ("lobby_listing_ms", self.lobby_listing_ms, 100, 86_400_000),
+            (
+                "lines_per_second",
+                u64::from(self.lines_per_second),
+                1,
+                u64::MAX,
+            ),
             ("outbound_queue", wide(self.outbound_queue), 1, 1 << 20),
             (
                 "outbound_bytes",
@@ -908,6 +953,7 @@ impl Limits {
             ),
             ("record_bytes", wide(self.record_bytes), 4 << 10, 256 << 20),
             ("replays_kept", wide(self.replays_kept), 1, 10_000_000),
+            ("replay_maps_bytes", self.replay_maps_bytes, 0, 1 << 50),
             ("games", wide(self.games), 1, 4096),
             ("games_per_address", wide(self.games_per_address), 1, 4096),
             (
@@ -986,6 +1032,12 @@ impl Limits {
                 1000,
                 86_400_000,
             ),
+            (
+                "host_map_piece_ms",
+                self.host_map_piece_ms,
+                1000,
+                86_400_000,
+            ),
             ("setup_list_entries", wide(self.setup_list_entries), 1, 4096),
             ("setup_durations", u64::from(self.setup_durations), 1, 255),
             ("setup_ms", self.setup_ms, 1000, 86_400_000),
@@ -1012,8 +1064,11 @@ impl Limits {
             )));
         }
         // The largest host's map uploads within its time at the pace (E24 M8 T2c2a).
-        let pace_ms =
-            wide(self.host_map_file_bytes).saturating_mul(1000) / self.host_map_upload_rate;
+        // In full pieces, each a whole frame (E24 M8 T9): the frame's bound holds one.
+        let piece = h3_protocol::upload::piece_bytes(self.max_frame);
+        let frames = self.host_map_file_bytes.div_ceil(piece);
+        let pace_ms = wide(frames.saturating_mul(self.max_frame)).saturating_mul(1000)
+            / self.host_map_upload_rate;
         if pace_ms > self.host_map_upload_ms {
             return Err(Error(format!(
                 "limits.host_map_upload_ms = {}: a file of host_map_file_bytes = {} takes {pace_ms} \

@@ -38,7 +38,8 @@ use h3_adventure::search::marks::{
     BOAT, CASTLE_GATE, FLY, PLACE, STOP, TOWN_PORTAL, VISIT_HERE, WATER_WALK,
 };
 use h3_adventure::{
-    AdventureCommand, AdventureCommandError, AdventureSpell, HeroOnMap, Pos, SearchFog, SearchMode,
+    AdventureCommand, AdventureCommandError, AdventureSpell, HeroOnMap, MovePoints, Pos, SearchFog,
+    SearchMode,
 };
 use h3_content::STOPPED_FLIGHT_UNGUARDED;
 use h3_contracts::{HeroId, PlayerId, TownId};
@@ -160,6 +161,15 @@ pub(super) struct Walk {
     pub(super) marks: Vec<Pos>,
     /// Where it stands.
     pub(super) phase: Phase,
+}
+
+/// How a flyer's walk goes on past a tile a monster guards ([`Walk::passing`]; E12 T39).
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Past {
+    /// This `FlyTo`, stopped on the tile.
+    Stopped(AdventureCommand),
+    /// The move along this path, which visits the node of this index from the tile.
+    Visiting(Vec<Pos>, usize),
 }
 
 /// What a call of the walk gives.
@@ -563,25 +573,32 @@ impl Walk {
                 .move_points(reads, (ctx.player, hero.id), &path, at)
         };
         // A step not paid, or in the fog whatever refuses the hero there.
-        let refused = |priced: &Result<Vec<u32>, AdventureCommandError>| match priced {
+        let refused = |priced: &Result<MovePoints, AdventureCommandError>| match priced {
             Err(AdventureCommandError::TooFewPoints { .. }) => true,
             Err(_) => hidden,
             Ok(_) => false,
         };
-        let lefts = priced(points);
+        let course = priced(points);
         if (hidden && !ctx.enters_the_fog())
-            || refused(&lefts)
+            || refused(&course)
             || (hero.movement != points && refused(&priced(hero.movement)))
         {
             ctx.zero(hero.id);
             return Next::End;
         }
         // Another refusal is the engine's to give (none expected): the move as it is.
-        let lefts = lefts.unwrap_or_default();
+        let course = course.unwrap_or_default();
+        // An event on the way ends the engine's move on its tile, from which the walk goes on (or
+        // whose guard fights first): the stretch ends there, what lies past it not reached.
+        let end = if course.cut_short() {
+            (i + course.len()).saturating_sub(1).max(i)
+        } else {
+            end
+        };
         let before = i64::from(self.before);
         let live = |j: usize| {
             j.checked_sub(i + 1)
-                .map_or(points, |at| lefts.get(at).copied().unwrap_or(0))
+                .map_or(points, |at| course.left(at).unwrap_or(0))
         };
         let stood = |j: usize| {
             j.checked_sub(1)
@@ -595,22 +612,25 @@ impl Walk {
         });
         let node = self.path[end];
         // A step that leaves no points is the last for the guard's test (0x481198).
-        let met = last || lefts.last() == Some(&0);
+        let met = last || course.left(end - i) == Some(0);
         let mut ending = ending((state, rules), hero, (node, flies, met), goal);
-        let mut command = None;
-        // The tile the engine's move ends on: an event on the way ends it there.
-        let ends = path[..lefts.len()].last().copied().unwrap_or(node.pos);
-        if flies && ending == Ending::Plain && guarded((state, rules), ends) {
-            command = (ends == node.pos)
-                .then(|| self.passing((state, rules), hero, (&path, end)))
-                .flatten();
-            if command.is_none() {
-                ending = Ending::Guard;
+        let (mut path, mut end, mut command) = (path, end, None);
+        if flies && ending == Ending::Plain && guarded((state, rules), node.pos) {
+            let past = (!course.cut_short()).then(|| self.passing(ctx, hero, (&path, end)));
+            match past.flatten() {
+                Some(Past::Stopped(flight)) => command = Some(flight),
+                Some(Past::Visiting(whole, visited)) => {
+                    (path, end, ending) = (whole, visited, Ending::Visit);
+                }
+                None => ending = Ending::Guard,
             }
         }
         // E31 T4c: the attacker's split first, when the move starts a battle with a human side.
         let split = (!armed && ending == Ending::Visit)
-            .then(|| battle::before_attack(state, rules, (ctx.player, hero.id), node.pos))
+            .then(|| {
+                let visited = self.path[end].pos;
+                battle::before_attack(state, rules, (ctx.player, hero.id), visited)
+            })
             .flatten();
         if let Some(errand) = split {
             self.phase = Phase::Armed;
@@ -644,47 +664,81 @@ impl Walk {
             .map_or(self.path.len() - 1, |at| from + at)
     }
 
-    /// The flight along `path` onto the node `end`, a tile a monster guards from which the walk
-    /// goes on, that meets no guard there (CPU-WLK-003, ADV-MOV-016; E12 T39): `FlyTo` along
-    /// `path` and the walk's next stretch, stopped at `end`. Its walk must be one the engine takes
-    /// and stops there, short of its end, so where the next stretch only visits from that tile (a
-    /// treasure beside the monster), or goes on by a jump, a step to the first tile around that
-    /// makes one stands for it: the rest of the path is never flown. None where the hero's own
-    /// points do not pay the next stretch, where no walk is stopped there (an event fires on the
-    /// tile, whose guard the engine then has attack; no step is open) and without `ADV-QUIRK-72`
-    /// (every stop's guard attacks). The original's flyer meets no guard there in any of these: it
-    /// steps on, and where a step is not paid it stays with no points (`ADV-QUIRK-91`).
+    /// How a flyer gets past the node `end`, a tile a monster guards at the end of `path` from
+    /// which its walk goes on, without that guard (CPU-WLK-003, ADV-MOV-016; E12 T39). The
+    /// original's steps on: a flyer meets a guard only at its destination and its last step. The
+    /// engine's by, in order:
+    ///
+    /// - [`Past::Stopped`], `FlyTo` along `path` and the walk's next stretch, stopped at `end`,
+    ///   where the engine's walk along them may be stopped on that very tile
+    ///   ([`MovePoints::stops_after`]). Not so where the next stretch only visits from it (a
+    ///   treasure beside the monster) or is a jump, nor where the tile is one the player has not
+    ///   explored and the next stretch leads to one it has, so that the whole is a flight over what
+    ///   the player knows and the tile only flown over: then a step to the first tile around that
+    ///   makes such a walk stands for the next stretch. What lies past the stop is never flown;
+    /// - [`Past::Visiting`], where no tile around does, the next stretch's visit from it by one
+    ///   move, which enters no guarded tile last (without the replan there).
+    ///
+    /// None, the guard's fight, where the hero's own points do not pay the next stretch (the
+    /// original's stays over the tile it cannot leave, with no points: `ADV-QUIRK-91`), where
+    /// neither way is open, and without `ADV-QUIRK-72` (every stop's guard attacks). A walk that
+    /// may not enter the fog ([`Ctx::enters_the_fog`]: the fair variant's, a human's seat's) names
+    /// no tile its player has not explored.
     // rule: CPU-WLK-003
     #[cold]
     #[inline(never)]
     fn passing(
         &self,
-        (state, rules): (&GameState, &GameRuleset),
+        ctx: &Ctx<'_>,
         hero: &HeroOnMap,
         (path, end): (&[Pos], usize),
-    ) -> Option<AdventureCommand> {
+    ) -> Option<Past> {
+        let (state, rules) = (ctx.state, ctx.rules);
         if !rules.core().quirks().is_enabled(STOPPED_FLIGHT_UNGUARDED) {
             return None;
         }
+        let (adventure, fog) = (state.adventure(), ctx.enters_the_fog());
         let reads = (rules.core(), rules.adventure(), state.heroes());
         let mover = (hero.owner, hero.id);
         let along = |rest: &[Pos]| {
-            let whole = [path, rest].concat();
-            let lefts = (state.adventure()).move_points(reads, mover, &whole, hero.movement)?;
-            Ok((lefts.len() > path.len()).then_some(whole))
+            let known = |&pos: &Pos| fog || adventure.is_explored(hero.owner, pos);
+            rest.iter().all(known).then(|| {
+                let whole = [path, rest].concat();
+                adventure
+                    .move_points(reads, mover, &whole, hero.movement)
+                    .map(|course| (course, whole))
+            })
         };
-        let next = end + 1..=self.stretch_end(end + 1, true);
-        let next: Vec<Pos> = self.path[next].iter().map(|node| node.pos).collect();
-        let whole = match along(&next) {
-            Ok(Some(whole)) => whole,
-            Err(AdventureCommandError::TooFewPoints { .. }) => return None,
-            _ => around(self.path[end].pos).find_map(|pos| along(&[pos]).ok().flatten())?,
+        let stop = path.len() - 1;
+        let flight = |path| {
+            Past::Stopped(AdventureCommand::FlyTo {
+                hero: hero.id,
+                path,
+                stop: u32::try_from(stop).unwrap_or(u32::MAX),
+            })
         };
-        Some(AdventureCommand::FlyTo {
-            hero: hero.id,
-            path: whole,
-            stop: u32::try_from(path.len() - 1).unwrap_or(u32::MAX),
-        })
+        let visited = self.stretch_end(end + 1, true);
+        let next: Vec<Pos> = (self.path[end + 1..=visited].iter())
+            .map(|node| node.pos)
+            .collect();
+        let own = match along(&next) {
+            Some(Err(AdventureCommandError::TooFewPoints { .. })) => return None,
+            own => own.and_then(Result::ok),
+        };
+        let stopped = |(course, whole): &(MovePoints, Vec<Pos>)| {
+            course.stops_after(stop).then(|| flight(whole.clone()))
+        };
+        own.as_ref()
+            .and_then(stopped)
+            .or_else(|| {
+                around(self.path[end].pos)
+                    .filter_map(|pos| along(&[pos])?.ok())
+                    .find_map(|beside| stopped(&beside))
+            })
+            .or_else(|| {
+                own.filter(|(course, _)| course.len() == path.len())
+                    .map(|(_, whole)| Past::Visiting(whole, visited))
+            })
     }
 
     /// After the stretch's move (`ai_hero_step` 0x42FE48.. and `ai_hero_walk` 0x4302EA..0x4303BE;

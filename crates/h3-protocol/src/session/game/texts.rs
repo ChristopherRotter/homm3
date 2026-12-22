@@ -17,12 +17,16 @@
 //! `object_named`: the one a step visits). The texts are bounded as the frames are (ADR-0018 point
 //! 9; a host's map is untrusted input): each told text at most [`TEXT_BYTES`] (cut at a
 //! character's boundary; the shipped maps' longest string is 1 314 bytes, `docs/formats/h3m.md`),
-//! a message's texts at most [`MESSAGE_TEXT_BYTES`] in all, the rest told as none.
+//! a message's texts at most [`MESSAGE_TEXT_BYTES`] in all, the rest told as none. A host keeps no
+//! more of a text than is ever told ([`cut_text`]), and the session reads the host's own copy (E24
+//! M8 T9).
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
+use super::pictures::MapPictures;
 use crate::wire::game::{AdventureEvent, Decision, GameEvent, OfferKind, Pos};
 
 /// A game's map's texts as its host gives them to the session (`h3_map::texts` in the protocol's
@@ -69,11 +73,20 @@ pub const TEXT_BYTES: usize = 4 << 10;
 /// The most bytes of the texts one message tells in all: past them, a text is told as none.
 pub const MESSAGE_TEXT_BYTES: usize = 64 << 10;
 
+/// `text` as far as it is ever told: whole, or cut at a character's boundary to [`TEXT_BYTES`].
+pub fn cut_text(text: &str) -> &str {
+    let mut end = text.len().min(TEXT_BYTES);
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
+}
+
 /// The session's reading of a game's texts: each object's by what names it.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub(super) struct Teller {
-    /// The texts.
-    texts: MapTexts,
+    /// The host's pictures, whose texts are told ([`MapPictures::texts`]).
+    pictures: Arc<MapPictures>,
     /// An object's text by its kind, object type and anchor (level, row, column): its index in
     /// [`MapTexts::objects`].
     named: BTreeMap<(TextKind, u16, u8, u16, u16), usize>,
@@ -82,22 +95,23 @@ pub(super) struct Teller {
 }
 
 impl Teller {
-    /// The reading of `texts` for a map whose static objects stand at `anchors` with `types`
+    /// The reading of the texts of `pictures`, no object's named yet ([`Teller::name`]).
+    pub(super) const fn new(pictures: Arc<MapPictures>) -> Self {
+        Self {
+            pictures,
+            named: BTreeMap::new(),
+            events: BTreeMap::new(),
+        }
+    }
+
+    /// Names the objects' texts for a map whose static objects stand at `anchors` with `types`
     /// (none for scenery), by index.
     ///
     /// # Errors
     /// The index of the first text whose object is not in the static layer, or names one twice.
-    pub(super) fn new(
-        texts: &MapTexts,
-        anchors: &[Pos],
-        types: &[Option<u16>],
-    ) -> Result<Self, usize> {
-        let mut teller = Self {
-            texts: texts.clone(),
-            ..Self::default()
-        };
+    pub(super) fn name(&mut self, anchors: &[Pos], types: &[Option<u16>]) -> Result<(), usize> {
         let mut last = None;
-        for (i, o) in texts.objects.iter().enumerate() {
+        for (i, o) in self.pictures.texts.objects.iter().enumerate() {
             let index = usize::try_from(o.index).unwrap_or(usize::MAX);
             let a = anchors.get(index).ok_or(i)?;
             if last >= Some(index) {
@@ -106,23 +120,23 @@ impl Teller {
             last = Some(index);
             match (o.kind, types.get(index).copied().flatten()) {
                 (TextKind::Event, _) => {
-                    teller.events.insert((a.level, a.y, a.x), i);
+                    self.events.insert((a.level, a.y, a.x), i);
                 }
                 (kind, Some(t)) => {
-                    teller.named.insert((kind, t, a.level, a.y, a.x), i);
+                    self.named.insert((kind, t, a.level, a.y, a.x), i);
                 }
                 // An untyped object's text is never asked for.
                 (_, None) => {}
             }
         }
-        Ok(teller)
+        Ok(())
     }
 
     /// The text of kind `kind` of the object of type `object_type` at `anchor`, if any.
     fn named(&self, kind: TextKind, object_type: u16, anchor: Pos) -> Option<&str> {
         let key = (kind, object_type, anchor.level, anchor.y, anchor.x);
         let &i = self.named.get(&key)?;
-        Some(self.texts.objects[i].text.as_str())
+        Some(self.pictures.texts.objects[i].text.as_str())
     }
 
     /// Tells a decision's texts: an offer's object's own (one message's budget).
@@ -149,12 +163,13 @@ impl Teller {
     /// Tells the texts of one message's events.
     pub(super) fn events(&self, events: &mut [GameEvent]) {
         let mut budget = Budget::new();
+        let texts = &self.pictures.texts;
         for event in events {
             let told = match event {
                 GameEvent::TimedEventFired {
                     event: index, text, ..
                 } => {
-                    let found = self.texts.timed.get(usize::from(*index));
+                    let found = texts.timed.get(usize::from(*index));
                     Some((text, found.map(String::as_str)))
                 }
                 GameEvent::TownEventFired {
@@ -163,7 +178,7 @@ impl Teller {
                     text,
                     ..
                 } => {
-                    let found = (self.texts.towns.get(usize::from(*town)))
+                    let found = (texts.towns.get(usize::from(*town)))
                         .and_then(|events| events.get(usize::from(*index)));
                     Some((text, found.map(String::as_str)))
                 }
@@ -183,7 +198,7 @@ impl Teller {
                     event: AdventureEvent::EventFired { tile, text, .. },
                 } => {
                     let found = (self.events.get(&(tile.level, tile.y, tile.x)))
-                        .map(|&i| self.texts.objects[i].text.as_str());
+                        .map(|&i| texts.objects[i].text.as_str());
                     Some((text, found))
                 }
                 _ => None,
@@ -212,12 +227,7 @@ impl Budget {
     /// `text` as told: none for none or an empty one, cut to [`TEXT_BYTES`], none past the
     /// budget.
     fn take(&mut self, text: Option<&str>) -> Option<String> {
-        let text = text.filter(|t| !t.is_empty())?;
-        let mut end = text.len().min(TEXT_BYTES);
-        while !text.is_char_boundary(end) {
-            end -= 1;
-        }
-        let cut = &text[..end];
+        let cut = cut_text(text.filter(|t| !t.is_empty())?);
         self.left = self.left.checked_sub(cut.len())?;
         Some(String::from(cut))
     }
@@ -260,7 +270,18 @@ mod tests {
         };
         let anchors = [at(1), at(2), at(2), at(3), at(4), at(5)];
         let types = [Some(6), Some(91), Some(91), None, Some(26), Some(79)];
-        Teller::new(&texts, &anchors, &types).unwrap()
+        reading(texts, &anchors, &types).unwrap()
+    }
+
+    /// The reading of `texts`, whose objects stand at `anchors` with `types`.
+    fn reading(texts: MapTexts, anchors: &[Pos], types: &[Option<u16>]) -> Result<Teller, usize> {
+        let mut teller = Teller::new(Arc::new(MapPictures {
+            tiles: Vec::new(),
+            templates: Vec::new(),
+            objects: Vec::new(),
+            texts,
+        }));
+        teller.name(anchors, types).map(|()| teller)
     }
 
     fn offer(object_type: u16, anchor: Pos, kind: OfferKind) -> Option<Decision> {
@@ -412,7 +433,7 @@ mod tests {
             timed: vec![long.clone()],
             ..MapTexts::default()
         };
-        let t = Teller::new(&texts, &[], &[]).unwrap();
+        let t = reading(texts, &[], &[]).unwrap();
         let many = MESSAGE_TEXT_BYTES / TEXT_BYTES;
         let mut events = vec![timed(0); many + 1];
         t.events(&mut events);
@@ -437,7 +458,7 @@ mod tests {
         };
         let anchors = [at(1), at(2)];
         let types = [Some(91), Some(91)];
-        let read = |indices: &[u32]| Teller::new(&texts(indices), &anchors, &types).map(|_| ());
+        let read = |indices: &[u32]| reading(texts(indices), &anchors, &types).map(|_| ());
         assert_eq!(read(&[0, 1]), Ok(()));
         assert_eq!(read(&[2]), Err(0));
         assert_eq!(read(&[1, 1]), Err(1));

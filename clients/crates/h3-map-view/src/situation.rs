@@ -26,8 +26,9 @@ use h3_map::writer::{
     ARMY_SLOTS, ARTIFACT_OBJECT, ARTIFACT_SLOTS, AnyObject, AnyTown, EVENT_OBJECT, Event, Extras,
     GARRISON_OBJECT, GivenTile, Guards, Hero, HeroArtifacts, Map, MapObject, Message, Monster,
     ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player, RewardBody,
-    RewardObject, RiverKind, Road, RoadKind, SHRINE_OBJECTS, Teams, Terrain, TimedEvent, Town,
-    TownBuildings, TownEvent, Underground, VERTICAL_GARRISON_OBJECT, WITCH_HUT_OBJECT,
+    RewardObject, RiverKind, Road, RoadKind, SHRINE_OBJECTS, SIGN_OBJECTS, Teams, Terrain,
+    TimedEvent, Town, TownBuildings, TownEvent, Underground, VERTICAL_GARRISON_OBJECT,
+    WITCH_HUT_OBJECT,
 };
 
 use serde::Deserialize;
@@ -453,6 +454,11 @@ pub struct ObjectSpec {
     /// `true`. Any other class refuses it.
     #[serde(default)]
     pub removable: Option<bool>,
+    /// The text of a Sign (91), an Ocean Bottle (59) or, with its `rewards`, an event without
+    /// guards (26; E24 M8 T9), our own words, Latin-1; empty for a sign's and a bottle's the
+    /// game's own.
+    #[serde(default)]
+    pub message: Option<String>,
 }
 
 /// A wandering monster's body (E24 M4 T2b1; the writer's `Monster`): no message or treasure,
@@ -511,6 +517,7 @@ impl ObjectSpec {
             || self.monster.is_some()
             || self.guards.is_some()
             || self.removable.is_some()
+            || self.message.is_some()
     }
 
     /// Its body as the writer takes it (E24 M4 T2a1), on its template: a pile's amount, a
@@ -538,6 +545,33 @@ impl ObjectSpec {
                 guards: Some(army),
             })
         };
+        // E24 M8 T9: a sign's and a bottle's text alone, an event's without guards.
+        if let Some(said) = &self.message {
+            let alone = guards.is_none()
+                && self.amount.is_none()
+                && self.spell.is_none()
+                && self.skills.is_none()
+                && self.monster.is_none();
+            return match &self.rewards {
+                None if alone && SIGN_OBJECTS.contains(&class) => {
+                    reward(RewardBody::Sign(said.clone()))
+                }
+                Some(r) if alone && class == EVENT_OBJECT => reward(RewardBody::Event(Event {
+                    message: Some(Message {
+                        text: said.clone(),
+                        guards: None,
+                    }),
+                    rewards: r.writer(),
+                    players: 0xFF,
+                    computer: false,
+                    removed_after_visit: true,
+                })),
+                _ => Err(format!(
+                    "{} at {:?}: a message its class {class} does not take, or with another body",
+                    self.def, self.at
+                )),
+            };
+        }
         let garrison = matches!(class, GARRISON_OBJECT | VERTICAL_GARRISON_OBJECT);
         if self.removable.is_some() && !garrison {
             return Err(format!(

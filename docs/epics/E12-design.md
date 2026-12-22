@@ -1832,6 +1832,11 @@ loop rule (AGENTS.md) and the skill `homm3-bench-regression`, against a built `m
 the same explored grid, so `Fog`'s three modes stay with `passage`. Under half the aim it is closed
 with its numbers (E12's exit criterion 6).
 
+**Built at T42** (`E12-log.md`): −56 %, −40 % and −38 %, `reach-xl-144` −0.00 %. Not a test inline at
+each step, as this section has it, but once a tile (`Ground` in `reach.rs`), since the profile
+showed that three steps in four could improve nothing: what the tile is says which one node the step
+could make, and the most points it could leave are known before anything is read.
+
 ### 68. Versions, rule ids, stubs, quirks, replays
 
 Each version is `master`'s next at the design (21a3231: core v56 with 94 quirk positions, adventure
@@ -1894,6 +1899,7 @@ the number, never the change.
 | 3 | **T43** | The small fixes (§66): the three seeds of `h3-map`, the four regions of `setup.rs` |
 | 3 | **T44** | The exchange without an index (§66, decision 88): `ArmyRef::MapGarrison`, the view, the events, the wire, the replay's lines, the policy's bars, the map client's match (`cross-lane` ai, server, map-client) |
 | 4 | **T45** | The audit: §71's criteria, increment 4's and E12's; the sweep again; the ADRs and the security doc as built; increment 4 and E12 closed (`shared/`: the README, the backlog) |
+| 4 | **T46** | From the audit (decision 92): a specialist's upgrade away from a town, `TWN-STUB-32` (GAM-MAN-004; `cross-lane` server, ai, the clients' matches) |
 
 T37 first, T45 last; the rest in any order, but T42 after T38 and T39 (they touch the passage) and
 T44 after T39 (the replay format). Each
@@ -1937,8 +1943,11 @@ gates of the four increments.
   cut, the drafts and `cross-lane` as written (89). Told, not asked (90): the boat from afar and the
   explorer's points closed (§59, §65), a split into an ally's slot stays a gift, a Trading Post's
   trader the human's (§64, §66).
+- **After the audit** (the user, 2026-12-22): `FlyTo` as built (decision 91, §56), `TWN-STUB-32` built
+  as T46 (92), the last six tasks in one pull request (93).
 - **`faithful` moves for every computer's game:** the core's hash once (T37), the policy's version at
-  each task. The ai lane's traces of the original (E31 T5d) are compared again after T38 to T41.
+  each task. The ai lane's traces of the original (E31 T5d) are compared again after T38 to T41
+  (done by T45: the engine's side unmoved).
 - **An agent on a computer-only colour** plays under the computer's rules in `faithful` (the free
   Door, an ally's army, no tight formation), as it already has the computer's market. A training
   setup that wants a human's rules sets the seat's flag, which the setup gives.

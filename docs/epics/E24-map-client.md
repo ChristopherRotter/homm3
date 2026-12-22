@@ -525,8 +525,17 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   setup phase's wire and server, Begin aside; protocol v150; design-m8 §8.42); **T7b2** cut in two by the user:
   **T7b2a done** 2026-12-21 (the game made from the setup and the host's file, off the wire;
   §8.43), **T7b2b done** 2026-12-21 (Begin on the wire: the setup becomes the whole game on its
-  own thread and connections; protocol v151; §8.44): **T7b2 done**; next **T7b3** (the headless
-  client), then T7c stage 2, T7d the network scenario screen, T7e Begin into play.
+  own thread and connections; protocol v151; §8.44): **T7b2 done**; **T7b3 done** 2026-12-22
+  (`cross-lane`: the client's setup link, `connect --host` and `--join`, a runner of two headless
+  seats through the setup to day 2; §8.45): **T7b done**. **The rest of M8 in parallel, whole** (the
+  user, 2026-12-22; the queue): T7c stage 2, T7d the network scenario screen, T7e Begin into play,
+  T8 and T9. **T8** cut in two: **T8a done** 2026-12-22 (the session under play: battles in a row, a
+  lost connection dialed again, a re-join inside a battle, the view opened again; `cross-lane`;
+  `MCL-STUB-32`, `-38`, `-39` lifted; §8.50; the original read, §8.49), T8b (leaving and the end) next.
+  **T9**: the review and its **fixes done** 2026-12-22 (`cross-lane`: a host's map stored by its
+  SHA-256, the whole journal's format 3, the setup phase and the session's findings, protocol v152;
+  the running map's told facts, the others' turns and the view's clock; R4-4 with M6's closure;
+  §8.51); left the kit `m8a`, the hand test and the closure.
 
 ### The parallel plan (the user, 2026-12-04)
 
