@@ -28,12 +28,18 @@ budget held); their tasks in
 - **E31 increment 7** (fair against faithful head to head, the closure; refined 2026-12-21, AI-Q94;
   the epic file's "Increment 7": its decisions and task table). Done: T7a, T7b, T7c1 to T7c4 (the
   fair variant's lost games read, four faults fixed; three guesses of its world changed; the audit),
-  T7d1 to T7d8 (the rules and stubs built before the full run) and T7f1. In this order now:
-  - **T7c5**, the final measurement (`TRAPS.md`, "The duel"), **in progress**: the full run, both
-    variants' turn costs against ADR-0030 point 13 (Good to Go watched), the new baseline of
-    `computer-turns-towns-36` (its games moved, T7d8), the checkpoint on the gap with the user. For
-    generated maps quote seeds 100 on, never 0 to 99, where the word's middle was chosen (T7c4).
-  - **T7e**, the callers' defaults: **held for the user**.
+  T7c5 to T7c7 (the scores of policy 33 and 40, the turns' cost cut), T7d1 to T7d8 (the rules and
+  stubs built before the full run), T7d12 (the fair player pays for what its seat is given, AI-Q101)
+  and T7f1. In this order now:
+  - **T7c7**'s rest, **in progress**: both variants' turn times over the shipped maps against ADR-0030
+    point 13 (`h3 ai sweep`, alone on the machine; Good to Go watched), written into the log's gap.
+    For generated maps quote seeds 100 on, never 0 to 99, where the guesses were chosen (T7c4).
+  - **T7d13**, **in progress** (`wip/e31-speed`): a gate or monolith with one exit closed to a hero
+    that came back through it (AI-Q102). It moves choices: `POLICY_VERSION`, `MEMORY_ENCODING_VERSION`.
+    After it, once: the new baseline of `computer-turns-towns-36` (its games moved at T7d8, its cost
+    at T7c6: past the threshold by improvement).
+  - **T7e**, the callers' defaults: **the user's, on the turn times' condition** (AI-Q100); the lane's
+    part is ready on `wip/e31-t7e`.
   - **T7f**, the closure.
 - **After E12's increment 4** (the adventure lane's T38 to T41, `docs/lanes/adventure/QUEUE.md`):
   **the computer policy's half**. Its pull requests change the policy's code themselves
@@ -56,18 +62,29 @@ budget held); their tasks in
     bit a tile would end the second: `MEMORY_ENCODING_VERSION` up. Neither fix would have moved that
     map's score.
   - The fair variant's refused dig on an event's tile, seen in one game of 400: **AI-Q98**, open
-    (the next free question id is AI-Q100). If the user takes (c), with the same step of the memory's
+    (the next free question id is AI-Q103). If the user takes (c), with the same step of the memory's
     encoding.
   - Large maps with empty map garrisons nobody owns (Warlords has 16): since T7c3 they look manned
     until the player's first Tavern; none was played. A look at the next sweep.
   - Not measured alone at T7c2: the fair battle AI's seat, the treasuries, the Grail, the merchants'
     stock, unseen land; not tried since T7c1's fixes: a bank guessed at a higher level, Pandora's
     Box, the word's top. Only if a later duel shows a gap.
+  - T7c6's levers, only if a game goes over its budget again: the search's read-ahead over the whole
+    map (`h3-adventure`'s `search.rs`, needs consent), the fights kept from one command to the next,
+    the world's static part kept by the host; glibc's trim and mmap thresholds, a host's setting.
+  - `hire.rs`'s `.under(hiring.fog)` (T7d12): no test notices when it is gone.
   - Not covered by T7c4's audit: whether the observation shows more than the original's windows do
     (compared by reading only); a battle's masteries, damage bonuses and defences; XL maps and games
     past day 56.
 
 ## Inbox
+
+- 2026-12-22 (this lane, E31 T7d12; **a small decision, for whoever next touches the towns' values**): under
+  `strict-fixed`, and any rules without `TWN-QUIRK-40`'s flag, the **faithful** variant's value of an own
+  town still counts the Statue of Legion parts the hero could hand its garrison hero
+  (`computer/towns.rs`, `town_value`, CPU-TWN-005), though the engine admits no such exchange there
+  (CPU-TWN-026). The fair variant leaves the term out in every profile since AI-Q101. Decide whether the
+  fixed side does too; it moves choices, so `POLICY_VERSION`.
 
 - 2026-12-22 (the adventure lane, E12 T47, `adventure/e12-t47`, `cross-lane` with the user's
   consent, E12 decisions 94 and 95; **changed in your paths, for your review; nothing to do**): a computer's
