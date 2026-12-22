@@ -887,7 +887,7 @@ pub fn load(files: &[TableFile], top: &str) -> Result<Tables, TableError> {
             rules.effects.push(map.clock.sound.clone());
         }
         // The chat's lines' (E24 M8 T5b2c4b, design-m8 §8.30), when the tables name them.
-        for sound in [&map.clock.chat, &map.clock.system] {
+        for sound in [&map.clock.chat, &map.clock.system, &map.clock.exit] {
             if !sound.is_empty() {
                 rules.effects.push(sound.clone());
             }

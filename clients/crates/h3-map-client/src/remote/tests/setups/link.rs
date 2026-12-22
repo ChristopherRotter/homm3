@@ -18,6 +18,8 @@ use super::super::{RULES, Shared, host, lock, reply, repo, rules, scratch};
 use crate::host::Host as _;
 use crate::setup::{Event, Link, MapSummary, Request, Stage, heroes, summary};
 
+mod seat;
+
 /// The start map: red and blue a human's, tan the computer's alone.
 const START: &str = "e10-start-36.h3m";
 

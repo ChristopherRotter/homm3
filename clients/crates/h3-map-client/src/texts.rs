@@ -19,8 +19,8 @@ use h3_formats::lod::LodArchive;
 use h3_formats::text::TextTable;
 use h3_map_view::asks::Traits;
 use h3_map_view::{
-    army, asks, book, casts, clock, creature, finds, garrison, hero, hill_fort, hover, levels,
-    market, meeting, notice, panels, recruit, shipyard, split, status, tavern, town, turn,
+    army, asks, book, casts, clock, creature, ending, finds, garrison, hero, hill_fort, hover,
+    levels, market, meeting, notice, panels, recruit, shipyard, split, status, tavern, town, turn,
     university, world,
 };
 use h3_ui::text::Catalogue;
@@ -160,7 +160,8 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
 /// [`shipyard::KEYS`]; since E24 M6 T6b the University's dialog's, [`university::KEYS`]; since
 /// E24 M6 T6c1b the tavern dialog's, [`tavern::KEYS`]; since E24 M6 T6d1 the market window's,
 /// [`market::KEYS`]; since E24 M6 T6e a Hill Fort's, [`hill_fort::KEYS`]; since E24 M6 T6g the
-/// view of the world's, [`world::TEXTS`]), each
+/// view of the world's, [`world::TEXTS`]; since E24 M8 T8b the eliminations' and the end's,
+/// [`ending::KEYS`]), each
 /// one it must
 /// hold, and its families' ([`FAMILIES`]) over as many
 /// ids as `ids` gives each.
@@ -192,6 +193,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(turn::KEYS)
         .chain(clock::KEYS)
         .chain(clock::CHAT_KEYS)
+        .chain(ending::KEYS)
         .chain(finds::KEYS)
         .chain(asks::KEYS)
         .chain(levels::KEYS)
@@ -424,6 +426,7 @@ mod tests {
                 .chain(turn::KEYS)
                 .chain(clock::KEYS)
                 .chain(clock::CHAT_KEYS)
+                .chain(ending::KEYS)
                 .chain(finds::KEYS)
                 .chain(asks::KEYS)
                 .chain(levels::KEYS)

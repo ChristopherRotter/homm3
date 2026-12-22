@@ -17,7 +17,8 @@ $H3_INSTALL, else the one remembered, else one found in the usual places; the fi
 it when there is none. The settings, keys, scores, saves and accounts are kept in your own folder
 (Windows: %APPDATA%\\homm3; Linux: ~/.local/share/homm3), but a file of theirs in the working
 directory is used in place of the folder's: settings.toml, keys.toml, scores.toml, accounts.txt,
-pins.txt, and games with saves in it.
+pins.txt, and games with saves in it. seats.toml, the seats you hold in servers' games, lies
+beside pins.txt.
 
 commands:
   install [<folder>]
@@ -42,8 +43,9 @@ commands:
           resource or random), every other colour the computer's; --duration the turn's
           (turndur.txt's record, default 10: unlimited).
   shell [--script <file> | --steps <file> --frames <dir> [--pointer <x>,<y>] [--input-step <ms>]
-        | --window [--scale <n>] [--keys <file>] [--scores <file>]] [--games <dir>] [--no-intro]
-        [--install <dir>]
+        | --window [--scale <n>] [--keys <file>] [--scores <file>] [--server <address>]
+                   [--online <connect's arguments>] [--check <s>]]
+        [--games <dir>] [--no-intro] [--install <dir>]
           the game shell's frame (E27 M2 T3a, T4). Headless by words: prints the screen on (the
           start's clips, or with --no-intro the main menu), the task that builds it and the
           words it takes; each word read (a line of standard input, or of <file>, echoed) ends
@@ -57,9 +59,16 @@ commands:
           --window: the built screens drawn in a window (the others black), the words still
           read from standard input; High Scores' tables from the scores file (default
           your scores.toml; E27 M4 T1b), written as Reset resets them. The load mode lists
-          the saves of --games (default your games; a replay's games here; E27 M4 T4b1). The
-          assets from <dir> (default $H3_INSTALL; else a window's as above, a replay's a
-          checkout's original-data/install).
+          the saves of --games (default your games; a replay's games here; E27 M4 T4b1).
+          Multiplayer's TCP/IP lists, hosts and joins the games in setup of the server at
+          <address> (a name or an address, its port 7878 unless given, or ws://…, wss://…;
+          default your settings.toml's [network] server, else the one Search names; E24 M8 T7c).
+          --online plays a seat of a server's game at once, by the arguments of `h3-map-view
+          connect` in one word (its address, the game and the seat; a part in quotes kept whole;
+          not its window's; E24 M8 T7e). --check: a server's game's view with each frame read
+          back and checked, and its record compared with the server's, for at most <s> seconds
+          (the runners'). The assets from <dir> (default $H3_INSTALL; else a window's as above, a
+          replay's a checkout's original-data/install).
   version show the program's version, its commit and its protocol
   help    show this message
 ";

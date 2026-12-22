@@ -63,6 +63,7 @@ fn art(templates: Vec<TemplateArt>, objects: &[(u8, u8, u8, usize)]) -> MapArt {
             .collect(),
         order: Vec::new(),
         hero_names: BTreeMap::new(),
+        player_names: BTreeMap::new(),
         town_names: Vec::new(),
     }
 }
