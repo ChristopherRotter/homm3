@@ -299,3 +299,57 @@ fn a_connection_cut_inside_a_battle_comes_back_and_the_battle_is_fought_on() {
     let record = online.record(RED).unwrap();
     assert_eq!(record.matches("\"GameSnapshot\"").count(), 2);
 }
+
+#[test]
+fn an_attack_from_beside_after_another_hero_s_walk_is_handed_over() {
+    // E24 M8 T8a step 5 (`MCL-STUB-39` lifted): Blue, a human, walks one hero in Red's sight, then
+    // attacks Red's hero with another that stands beside it: no step of the attacker's. The battle
+    // lies on a walk of no hero, which the waiting view hands it over at.
+    use crate::hot_seat::tests::walk;
+    use crate::play::view_due;
+    use crate::remote::tests::uploaded_pair;
+    let map = "size = 36\nterrain = \"grass\"\n\
+         heroes = [{ at = [5, 5], class = 2, map_army = [[0, 20]] }, \
+         { at = [6, 5], owner = 1, map_army = [[12, 5]] }, \
+         { at = [8, 6], owner = 1, map_army = [[12, 1]] }]\n\
+         towns = [{ at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }, \
+         { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }]\n\
+         view = [0, 0, 0]\n";
+    let file = MapFile::with("fights-beside", map, &[CASTLE]);
+    let (mut online, blue, _host) = uploaded_pair("fights-beside", &file.0, None);
+    let mut blue = blue.seated();
+    let blue_p = PlayerId::new(1);
+    assert!(view_due(&mut blue, blue_p).unwrap().is_none());
+    let rules = host_rules();
+    let map = PathBuf::from("game 1");
+    let (_, attacked_at) = hero(&online, RED);
+    let mut kept = Kept::default();
+    let mut viewed = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
+    assert!(viewed.tick(1_000).unwrap());
+    assert_eq!(viewed.end_turn(1_000).unwrap(), Ended::Waits);
+    let own = |blue: &crate::remote::Online, x: u16| {
+        let view = blue.seat(blue_p).unwrap().view.as_ref().unwrap();
+        let mut heroes = view.adventure.heroes.iter().filter(|h| h.owner == 1);
+        heroes.find(|h| h.pos.x == x).map(|h| (h.id, h.pos))
+    };
+    // Its hero stands a tile west of its drawn place, as the map writes heroes.
+    let (far, at) = own(&blue, attacked_at.x + 3).unwrap();
+    let away = WirePos { x: at.x + 1, ..at };
+    while blue.turn() != Some(blue_p) {
+        blue.host().wait(crate::remote::SILENCE).unwrap();
+        blue.listen().unwrap();
+    }
+    assert_eq!(blue.play(blue_p, walk(far, vec![away])).unwrap(), None);
+    let (near, _) = own(&blue, attacked_at.x + 1).unwrap();
+    let onto = walk(near, vec![attacked_at]);
+    assert_eq!(blue.play(blue_p, onto).unwrap(), None);
+    begun(&mut viewed, 1_500, 1);
+    let played = played_now(&viewed);
+    let defended = &played.defended[0];
+    let turn = (played.others.iter()).find(|o| o.turn == defended.turn);
+    let walks = &turn.unwrap().walks;
+    assert_eq!((walks.len(), defended.walk, defended.moves), (2, 1, 0));
+    assert!(walks[0].hero == far && walks[1].bare());
+    let seat = viewed.battle(2_000, defended.started).unwrap();
+    assert!(!seat.over());
+}

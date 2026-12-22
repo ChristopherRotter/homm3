@@ -261,8 +261,19 @@ impl OtherEnd {
 }
 
 impl OtherWalk {
+    /// The walk of no hero ([`OtherWalk::bare`]).
+    const fn none() -> Self {
+        Self {
+            hero: u16::MAX,
+            came: None,
+            steps: Vec::new(),
+            ends: Vec::new(),
+        }
+    }
+
     /// Whether it is no hero's walk but what the turn told before its first step in sight (E24 M8
-    /// T9, *provisional*): no step, its [`OtherWalk::ends`] alone.
+    /// T9, *provisional*): no step, its [`OtherWalk::ends`] alone; since E24 M8 T8a also what an
+    /// attack on the viewer without a walk of its hero's in sight lies on ([`Defended::walk`]).
     #[must_use]
     pub fn bare(&self) -> bool {
         self.steps.is_empty() && self.hero == u16::MAX
@@ -293,6 +304,8 @@ struct OtherOpen {
     apart: bool,
     /// The hero last told coming into sight and its boat then (E24 M8 T9, R3-6).
     sighted: Option<(u16, Option<u8>)>,
+    /// The viewer was attacked in it (E24 M8 T8a): a turn to show, its walks in sight or not.
+    attacked: bool,
 }
 
 impl OtherOpen {
@@ -305,6 +318,7 @@ impl OtherOpen {
             stepped: false,
             apart: false,
             sighted: None,
+            attacked: false,
         }
     }
 
@@ -318,12 +332,7 @@ impl OtherOpen {
     /// step in sight a walk of none ([`OtherWalk::bare`]).
     fn aside(&mut self) -> &mut OtherEnd {
         if self.walks.is_empty() {
-            self.walks.push(OtherWalk {
-                hero: u16::MAX,
-                came: None,
-                steps: Vec::new(),
-                ends: Vec::new(),
-            });
+            self.walks.push(OtherWalk::none());
         }
         let last = self.walks.len() - 1;
         let walk = &mut self.walks[last];
@@ -351,9 +360,23 @@ impl OtherOpen {
         }
     }
 
-    /// Whether the viewer sees a step of the turn.
-    fn walked(&self) -> bool {
-        self.walks.iter().any(|w| !w.bare())
+    /// The place among its walks of the one the attack of the hero `attacker` on the viewer comes in
+    /// and that walk's moves before it (E24 M8 T8a, design-m8 §8.50 step 5): the last walk where it
+    /// is the attacker's, else one of no hero behind it ([`OtherWalk::bare`]: an attack from beside
+    /// after another hero walked, or by a hero never in sight, MCL-Q53 (c)).
+    fn attack(&mut self, attacker: Option<u16>) -> (usize, usize) {
+        let own = |w: &OtherWalk| w.bare() || Some(w.hero) == attacker;
+        if !self.walks.last().is_some_and(own) {
+            self.walks.push(OtherWalk::none());
+        }
+        self.attacked = true;
+        let last = self.walks.len() - 1;
+        (last, self.walks[last].ends.len())
+    }
+
+    /// Whether the viewer sees a step of the turn or is attacked in it.
+    fn seen(&self) -> bool {
+        self.attacked || self.walks.iter().any(|w| !w.bare())
     }
 
     /// Its turn as the place `turn` among the tables, `open` if the record ends in it.
@@ -516,9 +539,10 @@ pub struct Defended {
     /// [`Played::levels`].
     pub levels: Vec<usize>,
     /// The attacker's walk it comes in (E24 M8 T6b1, design-m8 §8.36, *provisional*): its place
-    /// among its turn's [`OtherTurn::walks`], the last one then; none where the turn's last walk
-    /// is another hero's (an attack from beside with no step in sight first) or there is none.
-    pub walk: Option<usize>,
+    /// among its turn's [`OtherTurn::walks`], the last one then; since E24 M8 T8a (design-m8 §8.50)
+    /// one of no hero ([`OtherWalk::bare`]) where the turn's last walk is another hero's (an attack
+    /// from beside with no step in sight first) or there is none.
+    pub walk: usize,
     /// The moves of that walk before it ([`OtherWalk::ends`] then; E24 M8 T6b1): its hero may
     /// walk on after it.
     pub moves: usize,
@@ -1027,16 +1051,14 @@ pub fn played_drawn(
                             }
                             if let Some(walk) = open.as_mut() {
                                 walk.battle.get_or_insert(*n);
-                            } else if let Some(o) = &other {
+                            } else if let Some(o) = &mut other {
                                 // A battle the viewer defends (E24 M5 T6c, design §5.34): in
                                 // another player's turn (none of the viewer's answers begins
                                 // it: a level-up of an earlier one answered), its end read
                                 // below. Since E24 M8 T6b1 its place in its attacker's walk.
                                 answering = false;
                                 defending = Some(defended.len());
-                                let walk = o.walks.len().checked_sub(1);
-                                let walk = walk.filter(|&w| Some(o.walks[w].hero) == heroes[0]);
-                                let moves = walk.map_or(0, |w| o.walks[w].ends.len());
+                                let (walk, moves) = o.attack(heroes[0]);
                                 defended.push(Defended {
                                     player: o.colour,
                                     started: *n,
@@ -1101,7 +1123,7 @@ pub fn played_drawn(
                         }
                         GameEvent::TurnEnded { player } => {
                             if let Some(o) = other.take_if(|o| o.player == *player) {
-                                if !o.walked() {
+                                if !o.seen() {
                                     // Nothing in sight but what it told: the next table's.
                                     let ends = o.walks.into_iter().flat_map(|w| w.ends);
                                     ends.for_each(|end| extend(&mut due, end));

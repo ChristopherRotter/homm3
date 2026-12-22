@@ -2106,6 +2106,11 @@ pub struct Defend {
     /// Hidden (E24 M8 T6c, design-m8 §8.39: the waiting human's Quick Combat): its boxes over
     /// the waiting view in place of the switch ([`Hidden`]: live, its result the host's end's).
     pub hidden: Option<Hidden>,
+    /// The tile the view goes to before the switch (E24 M8 T8a, design-m8 §8.50 step 5): the
+    /// attacked hero's or town's, of an attack with no walk of its hero's in sight (its defender gets
+    /// it as a message and selects what is attacked, `network_battle` 0x4ACD70); none: the view as
+    /// the attacker's walk left it.
+    pub at: Option<Pos>,
 }
 
 /// A computer's move's end (E24 M4 T6, the reviewer's R1-3, R1-5, *provisional*: a record's, one
@@ -6145,11 +6150,12 @@ impl Loop {
             if let Some(walk) = ai.walks.pop_front() {
                 // What the turn told before its first hero's step in sight (E24 M8 T9): no hero
                 // chosen, its ends' changes alone.
+                // An attack on the waiting viewer with no walk of its hero's in sight (E24 M8 T8a) too.
                 if walk.bare() {
                     ai.steps.clear();
                     ai.ends = walk.ends.into();
                     (ai.begun, ai.done, ai.taken) = (ai.begun + 1, 0, 0);
-                    ai.defends.clear();
+                    ai.defends = walk.defends.into();
                     ai.defended = 0;
                     ai.judged = walk.seen;
                     continue;
@@ -11329,14 +11335,19 @@ impl Loop {
         self.rules.standing.get(n).copied().unwrap_or(0)
     }
 
-    /// The view centred on the selected hero: its tile less the view's middle (never clamped).
+    /// The view centred on the selected hero ([`Loop::centred`]).
     fn centre(&mut self) {
+        self.view = self.hero.map_or(self.view, |hero| self.centred(hero.at));
+    }
+
+    /// The view centred on the tile `at`: it less the view's middle (never clamped).
+    fn centred(&self, at: Pos) -> ViewAt {
         let [mx, my] = self.rules.middle;
-        self.view = self.hero.map_or(self.view, |hero| ViewAt {
-            x: i32::from(hero.at.x) - mx,
-            y: i32::from(hero.at.y) - my,
-            z: hero.at.z,
-        });
+        ViewAt {
+            x: i32::from(at.x) - mx,
+            y: i32::from(at.y) - my,
+            z: at.z,
+        }
     }
 
     /// The tile one step from `at` that way, if it lies on the map.

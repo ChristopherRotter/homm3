@@ -3320,7 +3320,7 @@ fn a_record_s_battles_the_viewer_defends() {
                 lost: vec![tile(12, 10)],
                 flagged: vec![(tile(6, 10), 1)],
                 levels: Vec::new(),
-                walk: Some(0),
+                walk: 0,
                 moves: 2,
                 turn: 0,
                 hidden: false,
@@ -3334,7 +3334,7 @@ fn a_record_s_battles_the_viewer_defends() {
                 lost: Vec::new(),
                 flagged: vec![(tile(6, 10), 0)],
                 levels: vec![0],
-                walk: Some(0),
+                walk: 0,
                 // What the first's end told of the map is an end of its own (E24 M8 T9).
                 moves: 3,
                 turn: 0,
@@ -3349,7 +3349,8 @@ fn a_record_s_battles_the_viewer_defends() {
                 lost: Vec::new(),
                 flagged: Vec::new(),
                 levels: Vec::new(),
-                walk: None,
+                // A walk of no hero behind the other's (E24 M8 T8a).
+                walk: 2,
                 moves: 0,
                 turn: 0,
                 hidden: false,
@@ -3357,6 +3358,92 @@ fn a_record_s_battles_the_viewer_defends() {
         ]
     );
     assert_eq!(played.levels[0].chosen, Some(0));
+    let bare: Vec<bool> = (played.others[0].walks.iter()).map(|w| w.bare()).collect();
+    assert_eq!(bare, [false, false, true]);
+}
+
+#[test]
+fn an_attack_with_no_walk_of_its_hero_s_in_sight_lies_on_one_of_no_hero() {
+    // E24 M8 T8a (design-m8 §8.50 step 5, `MCL-STUB-39` lifted): another player's hero attacks the
+    // viewer's from beside after another hero of its walked, and one the viewer never saw (MCL-Q53
+    // (c)) attacks at a turn's start: each battle lies on a walk of no hero, what its end tells on
+    // the map after it; the attacker's walk on is a new one. The second's turn, with no step in
+    // sight, is told all the same.
+    use h3_protocol::wire::game::{AdventureEvent, GameCommand, GameEvent, Pos};
+    use h3_protocol::wire::{Outcome, Side};
+    let g = game();
+    let hero = |owner| {
+        let mut heroes = g.observation.adventure.heroes.iter();
+        heroes.find(|h| h.owner == owner).unwrap().id
+    };
+    let (red, blue) = (hero(0), hero(1));
+    let pos = |x, y| Pos { x, y, level: 0 };
+    let event = |event| GameEvent::Adventure { event };
+    let step = |hero, from, to| {
+        event(AdventureEvent::HeroStepped {
+            hero,
+            from: Some(from),
+            to: Some(to),
+            points: None,
+        })
+    };
+    let started = |attacker| GameEvent::BattleStarted {
+        heroes: [Some(attacker), Some(red)],
+        tile: pos(10, 10),
+        hidden: false,
+    };
+    let ended = |attacker| GameEvent::BattleEnded {
+        heroes: [Some(attacker), Some(red)],
+        result: Outcome::Victory {
+            side: Side::Defender,
+        },
+    };
+    let flagged = event(AdventureEvent::ObjectFlagged {
+        object_type: 53,
+        anchor: pos(6, 10),
+        owner: 1,
+    });
+    let passes = |from, to| {
+        let ended = GameEvent::TurnEnded { player: from };
+        events(vec![ended, GameEvent::TurnStarted { player: to }])
+    };
+    let messages = [
+        snapshot(&g.observation),
+        accepted(GameCommand::EndTurn {}),
+        passes(0, 1),
+        events(vec![step(blue, pos(12, 10), pos(11, 10))]),
+        // The viewer's own as the hero that walked last: any other's.
+        events(vec![step(red, pos(20, 10), pos(21, 10))]),
+        events(vec![started(blue)]),
+        events(vec![ended(blue)]),
+        events(vec![flagged.clone()]),
+        events(vec![step(blue, pos(11, 10), pos(11, 9))]),
+        passes(1, 2),
+        events(vec![started(900)]),
+        events(vec![ended(900)]),
+        passes(2, 0),
+    ];
+    let record = text(&g.header, &messages);
+    let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+    let [first, second] = &played.others[..] else {
+        panic!("two others' turns: {:?}", played.others);
+    };
+    let laid: Vec<_> = (played.defended.iter())
+        .map(|d| (d.turn, d.walk, d.moves, d.winner))
+        .collect();
+    let won = Some(1);
+    assert_eq!(laid, [(first.turn, 2, 0, won), (second.turn, 0, 0, won)]);
+    let walkers: Vec<(bool, u16)> = (first.walks.iter()).map(|w| (w.bare(), w.hero)).collect();
+    let none = (true, u16::MAX);
+    assert_eq!(walkers, [(false, blue), (false, red), none, (false, blue)]);
+    assert_eq!(first.walks[2].ends.len(), 1);
+    assert_eq!((second.walks.len(), second.open), (1, false));
+    assert!(second.walks[0].bare());
+    // As the timeline takes them: no hero, nothing seen of it.
+    let ids = [(blue, 1), (red, 0)];
+    let steps = h3_map_view::turn::record_walks(second, &ids, &[], &|_| None).unwrap();
+    assert!(steps[0].bare());
 }
 
 #[test]

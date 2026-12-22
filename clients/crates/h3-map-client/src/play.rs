@@ -3535,7 +3535,7 @@ pub(crate) mod tests {
             .iter()
             .find(|o| o.turn == defended.turn)
             .unwrap();
-        let walk = &other.walks[defended.walk.unwrap()];
+        let walk = &other.walks[defended.walk];
         assert!(other.open && defended.moves == walk.ends.len() && defended.moves > 0);
         defended
     }

@@ -760,6 +760,7 @@ pub fn live_defended(
         moves: Some(defended.moves),
         // A hidden one's result window the host's (E24 M8 T6c, `crate::hidden`).
         hidden: defended.hidden.then(Hidden::default),
+        at: None,
     }))
 }
 
@@ -2551,6 +2552,7 @@ impl<'a> Painter<'a> {
                 moves: None,
                 // A hidden one's boxes the record's (E24 M8 T6c, `crate::hidden::record`).
                 hidden: battle.hidden.then(Hidden::default),
+                at: None,
             };
             if let Some(walk) = turns[k].walks.last_mut() {
                 walk.defends.push(defend);
@@ -2565,23 +2567,22 @@ impl<'a> Painter<'a> {
     /// each without its box (a
     /// network game shows none, design §5.34) and its end left to the host: the battle is open
     /// when its walk is told ([`live_defended`] lays its end out after it), so every reading of
-    /// the record lays the same.
+    /// the record lays the same. One in a walk of no hero (E24 M8 T8a, `MCL-STUB-39` lifted: no step
+    /// of its attacker's in sight) has the view go to what it attacks first ([`Defend::at`]).
     ///
     /// # Errors
-    /// A battle with no walk of its attacker's in sight to end.
+    /// A battle whose turn or walk the record does not list.
     fn live_defends(turns: &mut [NextTurn], played: &Played) -> Result<(), String> {
         for battle in &played.defended {
             let walk = (turns.get_mut(battle.turn))
-                .zip(battle.walk)
-                .and_then(|(turn, w)| turn.walks.get_mut(w));
-            // stub: MCL-STUB-39 (an attack on the waiting viewer with no walk of its hero's last)
-            let Some(walk) = walk else {
-                return Err(format!(
-                    "a battle colour {} begins against the viewer (the record's events {}): the \
-                     turn's last walk in sight is not its attacker's (MCL-STUB-39)",
-                    battle.player, battle.started
-                ));
-            };
+                .and_then(|turn| turn.walks.get_mut(battle.walk))
+                .ok_or_else(|| {
+                    format!(
+                        "a battle colour {} begins against the viewer (the record's events {}): no \
+                         walk of its turn's to lay it on",
+                        battle.player, battle.started
+                    )
+                })?;
             walk.defends.push(Defend {
                 battle: battle.started,
                 winner: -1,
@@ -2591,6 +2592,7 @@ impl<'a> Painter<'a> {
                 flags: Vec::new(),
                 moves: Some(battle.moves),
                 hidden: battle.hidden.then(Hidden::default),
+                at: battle.tile.filter(|_| walk.bare()),
             });
         }
         Ok(())
