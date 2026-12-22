@@ -145,5 +145,8 @@ fn the_service_and_its_page_know_the_exit_code_of_a_refused_configuration() {
     assert!(unit.lines().any(|line| line == set), "{set}");
     let page = read("README.md");
     assert!(page.contains(&format!("`status={code}`")));
-    assert!(page.lines().any(|line| line.starts_with(&format!("| {code} |"))));
+    assert!(
+        page.lines()
+            .any(|line| line.starts_with(&format!("| {code} |")))
+    );
 }
