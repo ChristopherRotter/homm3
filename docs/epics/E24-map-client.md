@@ -655,9 +655,8 @@ questions, 14 stubs.
 9. **An artifact on the pointer** is the window's alone: the game gets one move, at the drop. A swapped
    artifact therefore stays, for the game, where the held one came from until it is dropped too, and
    a combination is asked before the move is made (§6.12 to §6.14).
-10. **Opened from a meeting, the army dialog or a garrison's exchange,** its list of heroes opens every
-    hero, but one the dialog does not hold is shown only, its controls off; the original takes its
-    moves too (§6.54).
+10. *(made the original's at T9, §6.60: opened from a meeting, the army dialog or a garrison's exchange,
+    its list of heroes takes every hero's moves)*
 
 **Spell book and casts**
 

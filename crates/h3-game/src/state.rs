@@ -341,8 +341,9 @@ impl Decision {
 }
 
 /// What a player's management commands may name together (ADR-0017 point 6, GAM-MAN-001; E08
-/// T51b): one hero at a time without an open decision, a meeting's two heroes, an army dialog's
-/// hero and its group, or since E08 T114a2 an exchange's hero and stationary army.
+/// T51b): nothing without an open decision, a meeting's two heroes, an army dialog's hero and its
+/// group, or since E08 T114a2 an exchange's hero and stationary army; one hero of the player's
+/// always (since E24 M6 T9 beside each of them too).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Together {
     /// No decision open: each command names one hero.

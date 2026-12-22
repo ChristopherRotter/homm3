@@ -503,8 +503,7 @@ pub struct Screen {
     /// slots, Split, Dismiss, Loose, Tight and Tactics disabled, no artifact picked up; the
     /// backpack's arrows disabled too and a worn combination's right press only its description
     /// (MCL-Q103 (a), the user: the original's take no test of the turn). The host's ([`of`]
-    /// gives none). Since E24 M6 T8 (design §6.54) a hero the viewer's open decision does not hold
-    /// the same ([`managed`]: the engine takes no change of it).
+    /// gives none).
     pub waiting: bool,
     /// The view-only screen (`hero_screen_view_only` 0x6AA9D8; E24 M6 T6c1b, design-m6 §6.34: a
     /// tavern hero's, [`tavern`]): the kingdom's list and its frame hidden.
@@ -848,23 +847,6 @@ pub fn quick(
     let listed = kingdom(view).into_iter().find(|(h, _)| h.id == hero);
     let listed = listed.or_else(|| garrisoned.as_ref().map(|(h, info)| (h, *info)))?;
     quick_of(sources, view, listed, large)
-}
-
-/// Whether the engine takes changes of the viewer's hero `hero` in `view` (GAM-MAN-001; E24 M6 T8,
-/// design §6.54): any without an open decision; with a meeting its two heroes, with an army dialog
-/// or a map garrison's exchange its hero, with any other decision none. A hero screen over such a
-/// window lists the whole kingdom, as the original's (0x4DE358), which takes the others' changes
-/// too; ours shows them as on another player's turn ([`Screen::waiting`]).
-#[must_use]
-pub fn managed(view: &GameObservation, hero: u16) -> bool {
-    match &view.decision {
-        None => true,
-        Some(Decision::Meeting { heroes }) => heroes.contains(&hero),
-        Some(Decision::ArmyDialog { hero: held, .. } | Decision::Exchange { hero: held, .. }) => {
-            *held == hero
-        }
-        Some(_) => false,
-    }
 }
 
 /// The viewer's garrison hero `hero` in `view` as a hero on the map (E24 M7 T8, R3-1: the town

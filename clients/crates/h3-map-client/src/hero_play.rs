@@ -170,9 +170,9 @@ fn shown(
         (&fixed.layout.hero, portraits, visiting),
     )
     .ok_or_else(|| format!("no hero screen of hero {hero} in the view"))?;
-    // A hero the open decision does not hold (a list's row over the meeting or the army dialog)
-    // shows as on another player's turn: the engine takes no change of it (E24 M6 T8, R3-3).
-    screen.waiting = fixed.waiting || !hero::managed(&view, hero);
+    // Every row of the list over a meeting, an army dialog or a garrison's exchange takes its
+    // hero's changes, as the engine does (GAM-MAN-001; E24 M6 T9, design §6.60).
+    screen.waiting = fixed.waiting;
     if !fixed.sod {
         // The combinations' questions are SoD's (the game's +0x1F698 from 2 on, 0x4DDC13): before
         // it a worn combination's or part's right press its description alone (E24 M6 T8, R2-4).

@@ -1,13 +1,14 @@
 //! The management commands (GAM-MAN-001; E08 T51a, T51b; increment 6's design note §10 in
 //! `E08-log.md`): a player's commands on its heroes on the map in its turn, outside a decision one
-//! hero at a time; a command between two armies needs them together, a meeting's two heroes
+//! hero at a time (since E24 M6 T9 beside an open meeting, army dialog or exchange too); a command
+//! between two armies needs them together, a meeting's two heroes
 //! (GAM-DEC-003), a hero and its army dialog's group (GAM-DEC-004) or, since E08 T114a2, a hero
 //! and the map garrison of its exchange (GAM-DEC-009), since E09 T28a a town's two bars outside a
 //! decision (TWN-ROW-001), since E09 T89a the original computer's own town's two heroes' artifacts
-//! outside a decision (TWN-ROW-006), and while one is open the commands name only what it holds. The game checks the actor, the turn and the decision, which
-//! armies are together, then the context's rules (the adventure's for armies, ADR-0016 point 3;
-//! `h3-heroes`' for artifacts, ADR-0013 point 14) before anything changes, then tells the owner
-//! alone; since E10 T3b1 a meeting with an ally's hero allows gifts onto it alone (GAM-TEM-003),
+//! outside a decision (TWN-ROW-006), and while one is open only what it holds. The game checks the
+//! actor, the turn and the decision, which armies are together, then the context's rules (the
+//! adventure's for armies, ADR-0016 point 3; `h3-heroes`' for artifacts, ADR-0013 point 14) before
+//! anything changes, then tells the owner alone; since E10 T3b1 a meeting with an ally's hero allows gifts onto it alone (GAM-TEM-003),
 //! each told to its owner too, but since E12 T41 the original computer's, which takes as from its
 //! own (`ADV-QUIRK-90`, [`GameState::takes_from_allies`]).
 
@@ -28,11 +29,13 @@ use crate::{GameRuleset, garrisons};
 
 impl GameState {
     /// `Manage`: a management command of `player` (GAM-MAN-001; E08 T51a, T51b): in its turn, on
-    /// its heroes on the map, without an open decision one hero at a time; with a meeting open on
-    /// its two heroes, also between them; with an army dialog open on its hero and the group, also
-    /// between them; with an exchange open on its hero and a map garrison, also between them (E08
-    /// T114a2, the one owner rule the adventure's) ([`Self::check_managing`],
-    /// [`Together::admits`]). The army commands
+    /// its heroes on the map, one hero at a time; with a meeting open also between its two heroes;
+    /// with an army dialog open also between its hero and the group; with an exchange open also
+    /// between its hero and a map garrison (E08 T114a2, the one owner rule the adventure's)
+    /// ([`Self::check_managing`], [`Together::admits`]). Since E24 M6 T9 any one hero of the
+    /// player's while one of these three is open too, as without a decision: the hero screen over
+    /// them lists the whole kingdom, and the original takes every move of each hero there
+    /// (`hero_screen_proc` 0x4DE358). The army commands
     /// change the adventure's armies and the group, each slot named told (`StackChanged`); the
     /// formation and the flag the hero on the map (`FormationSet`, `TacticsSet`); the artifact
     /// commands the heroes' details through `h3-heroes`' changes, each told (`HeroChanged`). Seen
@@ -44,8 +47,8 @@ impl GameState {
     ///
     /// # Errors
     ///
-    /// [`Self::check_managing`]'s, `DecisionOpen` for a hero the open decision does not hold,
-    /// then [`ManageError`], since E12 T46 also [`GameCommandError::CannotPay`]; nothing changed.
+    /// [`Self::check_managing`]'s, `DecisionOpen` for a command between two armies or two heroes
+    /// the open decision does not hold both of, then [`ManageError`], since E12 T46 also [`GameCommandError::CannotPay`]; nothing changed.
     // rule: GAM-MAN-001
     pub(crate) fn manage<S: Sink>(
         &mut self,
@@ -67,12 +70,13 @@ impl GameState {
             }
             Manage::Dismiss { .. } => {}
             Manage::Army(army) => self.admits_army(player, together, army.armies())?,
-            Manage::Artifact { from, to } => together.admits_heroes([from.0, to.0].into_iter())?,
-            Manage::Formation { hero, .. }
-            | Manage::Tactics { hero, .. }
-            | Manage::Assemble { hero, .. }
-            | Manage::Disassemble { hero, .. }
-            | Manage::Upgrade { hero, .. } => together.admits_heroes(core::iter::once(hero))?,
+            Manage::Artifact { from, to } => together.admits_heroes(from.0, to.0)?,
+            // One hero's own: any of the player's, whatever the open decision holds (E24 M6 T9).
+            Manage::Formation { .. }
+            | Manage::Tactics { .. }
+            | Manage::Assemble { .. }
+            | Manage::Disassemble { .. }
+            | Manage::Upgrade { .. } => {}
         }
         self.manage_checked(rules, player, together, command, sink)
     }
@@ -554,22 +558,26 @@ impl GameState {
 }
 
 impl Together {
-    /// Checks that a command may name `heroes` (E08 T51b): any outside a decision (each one's
-    /// owner checked after), else only heroes the open meeting, army dialog or exchange holds.
-    ///
-    /// # Errors
-    ///
-    /// `DecisionOpen` for a hero it does not hold.
-    pub(crate) fn admits_heroes(
-        self,
-        mut heroes: impl Iterator<Item = HeroId>,
-    ) -> Result<(), GameCommandError> {
-        let held = |hero: HeroId| match self {
+    /// Whether the open meeting, army dialog or exchange holds `hero` (E08 T51b); any outside a
+    /// decision.
+    pub(crate) fn holds(self, hero: HeroId) -> bool {
+        match self {
             Self::Alone => true,
             Self::Meeting(held) => held.contains(&hero),
             Self::Dialog(held) | Self::Exchange { hero: held, .. } => held == hero,
-        };
-        if heroes.all(held) {
+        }
+    }
+
+    /// Checks that a command may name the heroes `from` and `to` (E08 T51b), each one's owner
+    /// checked after: one hero always (since E24 M6 T9 also beside an open decision that does not
+    /// hold it, the hero screen's own), two any outside a decision, else only two the open
+    /// decision holds.
+    ///
+    /// # Errors
+    ///
+    /// `DecisionOpen` for two of which it does not hold one.
+    pub(crate) fn admits_heroes(self, from: HeroId, to: HeroId) -> Result<(), GameCommandError> {
+        if from == to || (self.holds(from) && self.holds(to)) {
             Ok(())
         } else {
             Err(GameCommandError::DecisionOpen)
@@ -581,8 +589,9 @@ impl Together {
     /// armies `NotTogether`, since E08 T114a2 a map garrison alone `NotTogether` too); in a
     /// meeting its two heroes' (the group is `NoGroup`); in an army dialog its hero's and the
     /// group; in an exchange (GAM-DEC-009, E08 T114a2) its hero's and its stationary army (the
-    /// group is `NoGroup`); a map garrison in another open decision is `DecisionOpen`; then
-    /// that the open decision holds each hero named ([`Self::admits_heroes`]).
+    /// group is `NoGroup`); a map garrison in another open decision is `DecisionOpen`; then, of a
+    /// command between two armies, that the open decision holds each hero named ([`Self::holds`]):
+    /// one hero's army alone is any of the player's (E24 M6 T9).
     ///
     /// # Errors
     ///
@@ -612,11 +621,12 @@ impl Together {
             (Self::Meeting(_) | Self::Exchange { .. }, _) => None,
         };
         error.map_or(Ok(()), Err)?;
-        let heroes = [Some(from), to].into_iter().flatten();
-        self.admits_heroes(heroes.filter_map(|army| match army {
-            ArmyRef::Hero(hero) => Some(hero),
-            ArmyRef::Group | ArmyRef::Garrison(_) | ArmyRef::MapGarrison => None,
-        }))
+        // What the decision does not hold: a hero, the others refused or held above.
+        let apart = |army| matches!(army, ArmyRef::Hero(hero) if !self.holds(hero));
+        if to.is_some_and(|to| apart(from) || apart(to)) {
+            return Err(GameCommandError::DecisionOpen);
+        }
+        Ok(())
     }
 
     /// [`Self::admits`]' refusal of a command naming the open exchange's map garrison (E08

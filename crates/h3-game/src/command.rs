@@ -411,8 +411,9 @@ pub enum GameCommandError {
     /// The actor's turn is not running.
     NotYourTurn(PlayerId),
     /// The actor has an open decision: its only legal commands are the answers (GAM-DEC-001),
-    /// and with a meeting or an army dialog open the management commands on the heroes it holds
-    /// (GAM-MAN-001, E08 T51b): a command naming another hero is refused with this.
+    /// and with a meeting, an army dialog or an exchange open the management commands (GAM-MAN-001,
+    /// E08 T51b): one between two armies or two heroes it does not hold together is refused with
+    /// this (since E24 M6 T9 one hero's own is any of its heroes'), and a hero's dismissal.
     DecisionOpen,
     /// An answer, but the actor has no open decision.
     NoDecision,

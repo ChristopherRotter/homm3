@@ -785,10 +785,10 @@ const fn row(k: i32) -> At {
 }
 
 #[test]
-fn a_hero_the_meeting_does_not_hold_shows_and_changes_nothing() {
-    // R3-3: over the meeting a portrait's hero screen lists the whole kingdom; the third hero's
-    // screen shows as on another player's turn: no selection, no pick-up, no command sent. The
-    // meeting's other hero's row and the first's take theirs.
+fn a_hero_the_meeting_does_not_hold_takes_its_changes_there() {
+    // E24 M6 T9 (design §6.60): over the meeting a portrait's hero screen lists the whole kingdom,
+    // and the third hero's row takes its moves as the meeting's two do (0x4DE358, 0x4DE369); no
+    // row while a stack is selected or an artifact held.
     let text = trio();
     with_game(&text, "trio", UNLIMITED, |drawn_with, s| {
         let hero = entered(s, EAST);
@@ -815,16 +815,26 @@ fn a_hero_the_meeting_does_not_hold_shows_and_changes_nothing() {
         let lines = window.report();
         assert!(told(&lines, &shows), "{lines:?}");
         drawn(&mut *window);
-        // Its first stack onto its fourth slot, its helm, the formation's and the tactics' keys.
+        // Its first stack onto its fourth slot (another row's press meanwhile nothing), its helm
+        // picked up (the same) and put back, the formation's and the tactics' keys.
         click(&mut *window, BEGAN + 120, HERO_SLOT);
+        click(&mut *window, BEGAN + 125, row(first));
         click(&mut *window, BEGAN + 130, (108 + 66 * 3, 524));
+        assert_eq!(sent(&plan), 1, "{:?} {:?}", plan.sent, window.report());
         click(&mut *window, BEGAN + 140, HELM);
+        assert!(window.artifact().is_some());
+        click(&mut *window, BEGAN + 143, row(first));
+        assert!(window.artifact().is_some());
+        click(&mut *window, BEGAN + 146, HELM);
         assert_eq!(window.artifact(), None);
         key(&mut *window, BEGAN + 150, Key::T);
-        key(&mut *window, BEGAN + 160, Key::B);
-        assert_eq!(sent(&plan), 0, "{:?}", plan.sent);
+        key(&mut *window, BEGAN + 160, Key::L);
+        assert_eq!(sent(&plan), 3, "{:?}", plan.sent);
+        // Every one the third hero's, taken.
+        let lines = window.report();
+        assert!(!told(&lines, "refused"), "{lines:?}");
         // Its stack's creature dialog held as before.
-        window.input(&point(HERO_SLOT), BEGAN + 170);
+        window.input(&point((108 + 66 * 3, 524)), BEGAN + 170);
         right(&mut *window, true);
         assert!(window.hides_cursor());
         right(&mut *window, false);
@@ -835,7 +845,7 @@ fn a_hero_the_meeting_does_not_hold_shows_and_changes_nothing() {
         click(&mut *window, BEGAN + 200, HELM);
         assert_eq!(window.artifact(), None);
         key(&mut *window, BEGAN + 210, Key::T);
-        assert_eq!(sent(&plan), 1, "{:?}", plan.sent);
+        assert_eq!(sent(&plan), 4, "{:?}", plan.sent);
         drawn(&mut *window);
         assert_eq!(window.closed(), None);
     });

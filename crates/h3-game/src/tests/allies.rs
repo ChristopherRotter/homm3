@@ -1069,7 +1069,7 @@ fn a_computer_takes_from_an_ally_s_hero_only_while_its_meeting_is_open_and_the_s
     });
     assert_eq!(
         refused(&mut own, &rules, RED_ACTOR, blues),
-        GameCommandError::DecisionOpen
+        manage_error(ManageError::NotYourHero(BLUE_HERO))
     );
 }
 

@@ -4533,7 +4533,8 @@ nothing recorded. Every rule and name here *provisional* (the agent's).
 `R3-3` to `R3-6`), MCL-Q215's answer, the University's Escape and what F3 left. The map client only; the
 shapes *provisional*, the original's behaviour as read.
 
-**A hero the open decision does not hold** (R3-3; `h3_map_view::hero::managed`). Over the meeting, the army
+**A hero the open decision does not hold** (R3-3; `h3_map_view::hero::managed`; **replaced at T9,
+§6.60: the engine takes its changes, as the original**). Over the meeting, the army
 dialog or a garrison's exchange a portrait's hero screen lists the whole kingdom, and the original
 switches to any of its heroes and takes their moves (0x4DE358 and 0x4DE369 test only a selection and a
 held artifact). The engine manages the decision's own heroes alone (GAM-MAN-001), so the list stays the
@@ -4769,3 +4770,29 @@ answers it now. The `expect` lines (§6.52) end eighteen of the twenty-one (not 
 `gain`, `visits`, `hero-screen` and `hero-artifacts` have theirs from this run.
 
 **Sounds:** none of its own.
+
+## 6.60 What the meeting's engine allows: a third hero, a hot seat's team-mate, resources sent (M6 T9, 2026-12-22)
+
+The review list's items 10 and 25 and MCL-Q214, made the original's by the user's policy of 2026-12-22
+(18:40). `cross-lane` with his consent (the adventure lane's `h3-game`, the server lane's wire). The
+network meeting is §6.61.
+
+**A hero the open decision does not hold** (item 10; it replaces §6.54's "A hero the open decision does
+not hold"). Read again for this: `hero_screen_proc`'s kingdom case 0x4DE358 to 0x4DE3D1 tests a selection
+and a held artifact alone, sets the screen's hero (0x698B20) to the row's and refreshes; every case after
+it works on that hero, whatever opened the screen (`hero_screen_show`'s callers: the map, the army
+dialog's and the town's bars 0x5D4EBF, the meeting's portraits 0x5B00DB). Only Dismiss is kept off
+(`hero_screen_no_dismiss` 0x698A90, passed by all but the map).
+
+- **The engine** (GAM-MAN-001, -002, GAM-DEC-003, -004, -009 amended; `Together::admits`,
+  `admits_heroes`): beside an open meeting, army dialog or garrison's exchange a command on **one** hero
+  takes any of the player's, as without a decision (its army's moves, splits and dismissals of a stack,
+  the formation, the tactics flag, an artifact's move, an assembly, a disassembly, a specialist's
+  upgrade); between two armies or two heroes only what the decision holds together, as before; the
+  hero's own dismissal never (`DecisionOpen`, GAM-MAN-003). The listing gives such a hero what it gives
+  without a decision. A hero not the player's is `NotYourHero` there now, no more `DecisionOpen`.
+- **The client:** `hero::managed` and its limit are gone; a hero screen shows as on another player's
+  turn on another player's turn alone.
+- **Tests:** `h3-game`'s `a_hero_the_open_decision_does_not_hold_is_managed_as_without_one` (a meeting, an
+  ally's, an army dialog), its twin in `garrisons.rs`, the specialist's in `specialty.rs`;
+  `play/tests/hosted.rs`' `a_hero_the_meeting_does_not_hold_takes_its_changes_there`.

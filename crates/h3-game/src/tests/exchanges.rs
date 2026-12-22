@@ -281,7 +281,7 @@ fn in_a_meeting_stacks_and_artifacts_move_between_its_two_heroes() {
         (army(to_garrison), GameCommandError::DecisionOpen),
         (
             GameCommand::Manage(blue_flag),
-            GameCommandError::DecisionOpen,
+            manage_error(ManageError::NotYourHero(BLUE_HERO)),
         ),
         (
             artifact_move(
@@ -433,13 +433,101 @@ fn a_meetings_listing_and_split_query_reach_the_other_hero() {
         from: (SECOND, ArtifactPlace::Backpack(0)),
         to: (RED_HERO, ArtifactPlace::Backpack(2))
     }));
-    // None for another player's hero or a hero the meeting does not hold.
+    // None for another player's hero.
     assert_eq!(legal_management(&game, &rules, RED_ACTOR, BLUE_HERO), []);
     let range = |from, to| split_range(&game, &rules, RED_ACTOR, (from, to));
     assert_eq!(range(slot(RED_HERO, 1), slot(SECOND, 4)), Some(1..=4));
     assert_eq!(range(slot(SECOND, 0), slot(RED_HERO, 1)), Some(1..=7));
     assert_eq!(range(slot(RED_HERO, 1), slot(BLUE_HERO, 4)), None);
     assert_eq!(range(slot(RED_HERO, 1), group(4)), None);
+}
+
+/// Checks that red's hero `apart`, which `game`'s open decision does not hold with `held` (its
+/// slot 0 holding a stack), is managed as `before`, the same game without the decision: the same
+/// listing but the dismissal, each command accepted; nothing between it and `held`, nor its
+/// dismissal (GAM-MAN-003).
+pub(super) fn managed_beside(
+    (before, game): (&GameState, &GameState),
+    rules: &GameRuleset,
+    (apart, held): (HeroId, ArmyRef),
+) {
+    let dismissal = Manage::Dismiss { hero: apart };
+    let mut alone = legal_management(before, rules, RED_ACTOR, apart);
+    alone.retain(|&command| command != dismissal);
+    assert!(alone.iter().any(|m| matches!(m, Manage::Artifact { .. })));
+    assert!(alone.iter().any(|m| matches!(m, Manage::Army(_))));
+    assert_eq!(listed(game, rules, apart, None), alone);
+    let within = (slot(apart, 0), slot(apart, 1));
+    let range = split_range(before, rules, RED_ACTOR, within);
+    assert!(range.is_some());
+    assert_eq!(split_range(game, rules, RED_ACTOR, within), range);
+    let mut game = game.clone();
+    let mut refused = |command| refused(&mut game, rules, RED_ACTOR, command);
+    let there = ArmySlot {
+        army: held,
+        slot: 1,
+    };
+    for (from, to) in [(within.0, there), (there, within.0)] {
+        assert_eq!(
+            refused(army(ArmyCommand::Move { from, to })),
+            GameCommandError::DecisionOpen
+        );
+        assert_eq!(split_range(before, rules, RED_ACTOR, (from, to)), None);
+    }
+    assert_eq!(
+        refused(GameCommand::Manage(dismissal)),
+        GameCommandError::DecisionOpen
+    );
+    if let ArmyRef::Hero(other) = held {
+        let places = [apart, other].map(|hero| (hero, ArtifactPlace::Backpack(0)));
+        for command in [
+            artifact_move(places[0], places[1]),
+            artifact_move(places[1], places[0]),
+        ] {
+            assert_eq!(refused(command), GameCommandError::DecisionOpen);
+        }
+    }
+}
+
+// covers: GAM-MAN-001, GAM-MAN-002, GAM-DEC-003, GAM-DEC-004
+#[test]
+fn a_hero_the_open_decision_does_not_hold_is_managed_as_without_one() {
+    // E24 M6 T9: the hero screen over a meeting or an army dialog lists the whole kingdom, and
+    // the original takes each hero's moves there (`hero_screen_proc` 0x4DE358).
+    let rules = manage_rules();
+    let third = HeroId::new(3);
+    let mut setup = manage_setup(&rules);
+    setup.heroes.push(GameHeroSetup {
+        pos: Pos::new(3, 3, 0),
+        army: HeroArmy::Custom(vec![imp(0, 5)]),
+        ..setup.heroes[0].clone()
+    });
+    let before = GameState::new(&rules, &setup, 1).unwrap();
+    let mut met = before.clone();
+    meet(&mut met, &rules);
+    for held in [RED_HERO, SECOND] {
+        managed_beside((&before, &met), &rules, (third, ArmyRef::Hero(held)));
+    }
+    // With an ally's hero met too.
+    setup.players[1].team = setup.players[0].team;
+    setup.heroes[2].owner = BLUE;
+    let before = GameState::new(&rules, &setup, 1)
+        .unwrap()
+        .endless_if_one_team();
+    let mut met = before.clone();
+    meet(&mut met, &rules);
+    assert_eq!(met.meeting_ally_of(RED), Some(SECOND));
+    managed_beside((&before, &met), &rules, (third, ArmyRef::Hero(RED_HERO)));
+    // An army dialog's.
+    let mut setup = manage_setup(&rules);
+    setup.heroes[0].army = HeroArmy::Custom(vec![gogs(0, 2), gogs(1, 5), gogs(2, 1), gogs(3, 1)]);
+    setup.map.objects = vec![object(&rules, "t:monster", Pos::new(1, 1, 0), JOINING)];
+    let before = GameState::new(&rules, &setup, 7).unwrap();
+    let mut asked = before.clone();
+    join(&mut asked, &rules);
+    assert!(asked.army_dialog(RED).is_some());
+    managed_beside((&before, &asked), &rules, (SECOND, ArmyRef::Group));
+    managed_beside((&before, &asked), &rules, (SECOND, ArmyRef::Hero(HERO)));
 }
 
 /// An object of type `key` at `anchor`, blocking and visited there.
@@ -467,6 +555,17 @@ const fn gogs(slot: u8, count: u32) -> ArmyStack {
     }
 }
 
+/// 4 imps that join any hero.
+const JOINING: MonsterSetup = MonsterSetup {
+    creature: Some(IMP),
+    count: 4,
+    disposition: 0,
+    never_flees: false,
+    no_growth: false,
+    treasure: Vec::new(),
+    artifact: None,
+};
+
 /// Red's hero (0) with `army` in a two-slot army, beside 4 friendly imps (aggression 0) at
 /// (1, 1) with a treasure of 100 gold.
 fn dialog_game(rules: &GameRuleset, army: Vec<ArmyStack>) -> GameState {
@@ -477,13 +576,8 @@ fn dialog_game(rules: &GameRuleset, army: Vec<ArmyStack>) -> GameState {
         "t:monster",
         Pos::new(1, 1, 0),
         MonsterSetup {
-            creature: Some(IMP),
-            count: 4,
-            disposition: 0,
-            never_flees: false,
-            no_growth: false,
             treasure: vec![(GOLD, 100)],
-            artifact: None,
+            ..JOINING
         },
     )];
     GameState::new(rules, &setup, 7).unwrap()
@@ -636,7 +730,7 @@ fn a_join_without_room_is_offered_and_opens_the_army_dialog() {
     };
     assert_eq!(
         refused(&mut game, &rules, RED_ACTOR, GameCommand::Manage(blue)),
-        GameCommandError::DecisionOpen
+        manage_error(ManageError::NotYourHero(BLUE_HERO))
     );
     let from_blue = ArmyCommand::Move {
         from: slot(BLUE_HERO, 0),
