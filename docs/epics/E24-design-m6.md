@@ -3835,10 +3835,11 @@ day has its whole minute, as the original's (`turn_timer_start` 0x4C78F0 at each
 server's clock runs on (MCL-Q167). A hot seat down to one human still leaves the view (its next is
 covered).
 
-**Played** (2026-12-22, release build, `--drawn-cursor`, every `expect` met, the map's frames read back
-exact): market 64 of 64, guild 38, black 37, tavern 58, university 63, meeting 46, garrison-exchange
-49, book 58 (its second half, dead since T5f1, again: Summon Boat's refusal's box is closed now),
-turn-ends @TE@.
+**Played** (2026-12-22, release build at 5a542ff5f, `--drawn-cursor`, every `expect` met, the map's frames
+read back exact; the counts vary by a few with the machine): market 64, guild 38, black 39, tavern 60,
+university 67, meeting 49, garrison-exchange 48, book 58 (its second half, dead since T5f1, again:
+Summon Boat's refusal's box is closed now), turn-ends 175 (three days run out, one box each, each next
+day its whole minute).
 
 **A new hosted window** draws through `decoded::paint`, keeps a `Hands` where it reads the mouse or a
 modifier, ends its popup at the left button too and lets a key go under it, and says `hides_cursor`
