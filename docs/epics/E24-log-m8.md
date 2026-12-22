@@ -2179,3 +2179,28 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   for 5.2 s: the clip's 71 changes at our times, two stills exact but the cursor.
 - **Left:** MCL-Q188's answer; another player's pickup dissolves on the waiting machine, where the
   original takes the object off at once; the mouse and the clips on the user's Windows by his hand.
+
+### M8 T10, the lobby's and the battle's client items (2026-12-22)
+
+- **The start:** the queue's "E24 M8 T10", items 8, 9, 11, 18, `MCL-STUB-87` and the second gap of E22's try;
+  `map-client/e24-m8-t10-lobby` on the second hand test's branch (ef48a7f87); `cross-lane` client (`h3-view`,
+  `h3-ui`, `h3-battle-client`, `h3-client`), no server or protocol change.
+- **Read again:** `battle_controls_state` 0x4782D0 and `battle_loop_turn` 0x4740D0 (the stop is read only while
+  the side to act is played here, 0x474195; the network's messages in the battle's loop alone, 0x4743F7),
+  `edit_key` 0x5BAC50's end (the line count of the text before the character), `dplay_error_text` 0x497C50.
+- **Built** (design-m8 §8.58): the options and Auto Combat's switch on a turn a human plays elsewhere
+  (`Auto::against`, `Autoplay::away`, `Battle::away_turn`, `takes_button`), the opponent's actions waiting behind
+  the options; the chat behind a dialog as it was drawn last, a key typed under Auto Combat its stop
+  (`MCL-STUB-87` lifted); the second box after a join refused on a server Search found (`multiplayer::Reason`);
+  the Host's and Search's edits by the original's line count (`Form::wrapped`); the setup's ping under "Server";
+  a begun game open in the list to the holder of a kept seat, Join taking it again (`Network::take_again`).
+- **Found while building:** in a network battle of two humans Auto Combat is offered at all, where the original
+  disables it in every battle of two humans (MCL-Q197).
+- **Tests:** `h3-view`'s `auto`, `panel`, `scene`, `shell/multiplayer` and `form` tests (the coverage's);
+  `h3-battle-client`'s `the_options_and_auto_combat_are_the_player_s_while_a_human_elsewhere_acts` and
+  `a_key_typed_in_the_chat_stops_auto_combat_and_is_no_letter` (on the installation); `h3-map-client`'s
+  `a_battle_without_a_limit_holds_the_turn_and_both_talk_in_its_chat` (Blue's chat behind a dialog); `h3-client`'s
+  `a_join_refused_on_a_server_search_found_says_why_in_a_second_box` and
+  `a_game_begun_is_open_to_its_seat_s_holder_and_join_takes_the_seat_again`.
+- **Checks:** CHECKS
+- **Left:** MCL-Q196, MCL-Q197; a refused Host says nothing (MCL-Q127).
