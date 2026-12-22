@@ -3,6 +3,16 @@
 //! 2's cells. This file is the seam between the generation (`generate`, `layout`) and the search:
 //! the search lives in the modules below it and knows nothing of the steps.
 
+// Not called yet: T2d's search brings them in.
+#[allow(dead_code)]
+pub mod cut;
+#[allow(dead_code)]
+pub mod model;
+#[allow(dead_code)]
+mod points;
+#[allow(dead_code)]
+pub mod problem;
+
 use alloc::vec::Vec;
 
 use h3_kernel::Rng;
@@ -16,7 +26,7 @@ use crate::template::KeptConnection;
 
 /// What a layout is made from.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct PlacementInput<'a> {
+pub struct PlacementInput<'a> {
     /// The kept template's zones, by zone generator.
     pub zones: &'a [Zone],
     /// Its connections.
