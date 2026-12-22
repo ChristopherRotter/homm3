@@ -1725,7 +1725,8 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   closed with its texts, the server stopped (459, stage 2 without a network, Search open). The
   shots looked at one by one.
 - **Checks:** GitHub's Clients run on 2731c2e60 (fmt, clippy, every test, deny, coverage 100 %);
-  `h3shell.py drawn --group network,multiplayer`: 217 shots drawn, 217 exact, before the last two
-  commits (they change no drawing). Left to the lead's run on the merged branch: `verify`, `drawn` in full.
+  `h3shell.py drawn --group network,multiplayer`: 217 shots drawn, 217 exact, on that
+  head; with the user's data here: h3-battle-client's 200 tests and h3-client's 79; check-docs,
+  check-stubs, check-exe-map. Left to the lead's run on the merged branch: `verify`, `drawn` in full.
 - **Left:** a list with rows compared with the original (the user's hand kit's shots); the player's
   name of 20 characters, which the server takes at 19.
