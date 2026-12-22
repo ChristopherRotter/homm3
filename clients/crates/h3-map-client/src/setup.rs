@@ -353,8 +353,14 @@ impl Link {
         self.view.as_ref().is_some_and(|view| view.host == view.you)
     }
 
-    /// Whether every request made is answered (E24 M8 T7d: the scenario screen then shows the state
-    /// as it is), a chat line needing none.
+    /// The requests about the setup the server has not answered yet, in the order it takes them,
+    /// the later pieces of a list and of a map's heroes left out (E24 M8 T7e): with them done to
+    /// [`Link::view`], the scenario screen shows its own presses at once. None outside a setup.
+    pub fn unanswered(&self) -> impl Iterator<Item = Request> {
+        self.outbox.open()
+    }
+
+    /// Whether every request made is answered, a chat line needing none.
     #[must_use]
     pub fn settled(&self) -> bool {
         self.outbox.settled()

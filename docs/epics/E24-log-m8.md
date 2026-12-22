@@ -2072,3 +2072,30 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   are Linux'.
 - **Left:** nothing in CI runs the clients' tests on Windows (the client lane's inbox). The user's
   other notes on the lobby: `map-client/e24-m8-lobby`, design-m8 §8.52.
+
+### M8, the first hand test's lobby (kit m8a) (2026-12-22)
+
+- **The start:** the kit's fix of the seconds of delay on Windows (`map-client/e24-m8-kit-fixes`,
+  1888e65); `cross-lane` client (`h3-view`, `h3-client`, `h3-sdl`), no server or protocol change.
+- **Built** (design-m8 §8.52): the network scenario screen's presses shown at once, the asks open by
+  the link's word done to the server's last setup by its rules (`scenario/network/judge.rs`,
+  `Link::unanswered`); the host's loading screen from Begin's press on; the hourglass while the
+  Multiplayer dialog's network lets wait (`Multiplayer::busy`); the mouse wheel over the setup's chat
+  (`h3_sdl::Event::Wheel`, `Scenario::wheel`); no transfer window over the loading screen, its bar
+  growing with the host's file (`MCL-STUB-54` rewritten); the player's name in `settings.toml`'s
+  `[network]` (`h3_client::network::name`).
+- **Found while building:** Begin by a double press on a row went out before the row's selection;
+  a host's press on a guest's handicap asked for its bonus too; an ask was taken as answered by
+  another player's state that happened to show it.
+- **Tests:** `h3-view`'s `network/tests/late.rs` (quick presses against late answers, a refusal in the
+  middle, another's change in between, the host leaving with asks open, what the rules refuse),
+  `network/tests/chat.rs` (the wheel), `multiplayer/tests.rs` (the late answer, the name kept);
+  `h3-client`'s `network/setup/tests/late.rs` (the screens over `h3_protocol::setup`'s core, random
+  presses), `network/name.rs`; `h3-map-client`'s `setup/tests.rs` (what is open, the pace's joining).
+- **Checks:** CI's `clients.yml` by hand on 75af957 (run 51119636033: fmt, clippy, every test, the
+  coverage 100 %): passed. `h3shell.py drawn --group network,multiplayer`: 13 recipes, 217 shots drawn,
+  all exact, none not as recorded. `begin.online.window.sh` (the list, release) whole: both seats'
+  records the server's, the refused Begin's box, no window over the loading screen on its stills, "Ann"
+  and "Bob" in the two players' `settings.toml`.
+- **Left:** the hand kit's shots `net-17` to `net-19` for the transfer's window; a guest's share of its
+  first view (`MCL-STUB-54`: the server's word); the hourglass and the wheel by the user's hand.

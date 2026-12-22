@@ -151,6 +151,19 @@ impl Asked {
     }
 }
 
+/// Whether `choice` made after `last` of the same colour leaves nothing of it: a town takes the
+/// hero back to Random.
+const fn covers(choice: SetupChoice, last: SetupChoice) -> bool {
+    use SetupChoice::{Bonus, Handicap, Hero, Town};
+    matches!(
+        (choice, last),
+        (Town(_), Town(_) | Hero(_))
+            | (Hero(_), Hero(_))
+            | (Bonus(_), Bonus(_))
+            | (Handicap(_), Handicap(_))
+    )
+}
+
 /// Whether the server may refuse `request` for `reason`.
 const fn may_be(request: Request, reason: Refusal) -> bool {
     use Request::{Begin, Colours, Join, List, Look, Maps, Open, Options, Panel, Say, Select, Set};
@@ -231,18 +244,38 @@ impl Outbox {
         !self.waiting.is_empty() || !self.list.is_empty()
     }
 
+    /// The requests about the setup not answered yet, in the order the server takes them (E24 M8
+    /// T7e: what the scenario screen shows ahead of the answers). A list's or a map's heroes' later
+    /// pieces are left out: they change nothing a state shows.
+    pub fn open(&self) -> impl Iterator<Item = Request> {
+        let shows = |a: &&Asked| match (&a.request, &a.message) {
+            (Request::Maps, ClientMessage::SetupMaps { from, .. }) => *from == 0,
+            (Request::Select(_), message) => matches!(message, ClientMessage::SetupSelect { .. }),
+            (request, _) => a.stated() || *request == Request::Begin,
+        };
+        let all = self.sent.iter().chain(&self.waiting);
+        all.filter(shows).map(|a| a.request)
+    }
+
     /// Whether nothing waits and all sent is answered but lines.
     pub fn settled(&self) -> bool {
         !self.waits() && self.sent.iter().all(|a| a.request == Request::Say)
     }
 
     /// `asked` after what waits; one that replaces the last waiting (the options, the list's look,
-    /// a selection's pieces) in its place.
+    /// a selection's pieces, the same field of the same colour's record: E24 M8 T7e) in its place.
     pub fn push(&mut self, asked: Asked) {
         let replaced = |last: &Asked| match asked.request {
             Request::Options { .. } => matches!(last.request, Request::Options { .. }),
             Request::Panel(_) => matches!(last.request, Request::Panel(_)),
             Request::Look(_) => matches!(last.request, Request::Look(_)),
+            Request::Set { colour, choice } => match last.request {
+                Request::Set {
+                    colour: before,
+                    choice: last,
+                } => before == colour && covers(choice, last),
+                _ => false,
+            },
             Request::Select(_) => {
                 matches!(asked.message, ClientMessage::SetupSelect { .. })
                     && matches!(last.request, Request::Select(_))
