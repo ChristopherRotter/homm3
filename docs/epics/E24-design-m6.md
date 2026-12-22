@@ -4841,7 +4841,7 @@ recordings' profile alike, and the answers that change play, where the recording
   combination to the end of its hero's backpack, else of the other's when that one is full, then the held
   artifact onto the position; the combination is on the cursor, off that place. Which positions take it so,
   and where the combination goes, the engine's read tells with the rest of the held artifact's
-  (`h3_game::HeldLift`, the wire's `Held::lifts` since the join with §6.61, `Read::lifts`, `Screen::lifts`),
+  (`h3_game::HeldLift`, the wire's `Held::lifts`, protocol v162, since the join with §6.61, `Read::lifts`, `Screen::lifts`),
   for the player's own hero alone: an ally's or a trade partner's gives nothing. A question waits with both moves. A move refused sends none after it. With 64 artifacts
   in both backpacks the position stays dark (`MCL-STUB-142`). Within one hero the swap always fits back: the
   combination's other positions are the ones it frees.

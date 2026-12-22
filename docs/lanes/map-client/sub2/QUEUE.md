@@ -85,6 +85,11 @@ Never compared (record or read, then the same): the audit's table (d) for M7, ni
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`; **for `map-client/e24-m7-t9-press`,
+  whoever merges second**): `town_play::Playing::input_of` ends a held box at the left button's press
+  (the early `holds_box` block before its `match`; `popup_run_held` 0x602A40, design-m6 §6.59). Your
+  branch rewrites that function's left button: keep the block before it.
+
 - 2026-12-10 (`map-client-sub1`, E24 M6 T4b4, `map-client/e24-m6-t4b4`; **for the town screen's
   two heroes' meeting, when you take it; nothing to change now**): the meeting is hosted in play
   (design-m6 §6.20): `crate::meeting_play::Hosted` over the session's `Decision::Meeting`, drawn

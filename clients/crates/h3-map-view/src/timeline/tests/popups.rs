@@ -5,6 +5,7 @@ use super::*;
 
 use h3_ui::message::Style;
 
+use crate::clock::Said;
 use crate::popup::{Popup, PopupAsked, PopupOf};
 use crate::replay::Replay;
 
@@ -186,6 +187,44 @@ fn another_players_turn_shows_popups_too() {
     assert!(l.popup_asked().is_some());
     l.run(60, &[Action::RightRelease]).unwrap();
     assert!(l.boxed.is_none());
+}
+
+#[test]
+fn a_message_from_the_server_closes_a_popup_held_on_another_players_turn() {
+    // E24 M8's kept message (design-m8 §8.28) over a popup, shown or still asked of the server: gone
+    // as at its button's release, the mouse shown again; a player's line under it closes nothing.
+    // An answer come after it shows nothing.
+    let start = hosted(true);
+    let mut waits = waiting_start();
+    waits.hover = start.hover.clone();
+    waits.view = start.view;
+    if let Some(host) = &mut waits.host {
+        host.popups = true;
+    }
+    for answered in [true, false] {
+        let mut l = waiting(&waits);
+        l.run(50, &right(cell([3, 3]))).unwrap();
+        let popup = |at| Popup {
+            asked: 50,
+            at,
+            laid: Some(laid("popup", Style::Popup)),
+        };
+        if answered {
+            l.give_popup(popup(50));
+        }
+        l.hear(55, Said::Turn(1));
+        l.run(55, &[]).unwrap();
+        assert_eq!(l.chat.shown().last(), Some(&Said::Turn(1)));
+        assert_eq!(l.drawn().message.is_some(), answered);
+        assert!(l.popup_held() && !l.cursor.shown);
+        l.keep(60);
+        l.run(60, &[]).unwrap();
+        assert!(l.boxed.is_none() && l.cursor.shown && l.ai.is_some());
+        assert!(l.popup_asked().is_none());
+        l.give_popup(popup(61));
+        l.run(61, &[Action::RightRelease]).unwrap();
+        assert!(l.boxed.is_none() && l.drawn().message.is_none());
+    }
 }
 
 #[test]

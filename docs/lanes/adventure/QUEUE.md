@@ -8,6 +8,12 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`, `cross-lane` with the user's consent;
+  **for your review, nothing to do**): `h3_game::HeldArtifact::lifts` (`HeldLift`; `held.rs`), the positions of
+  the player's own other hero that take a held artifact by two moves, what they hold going to a backpack's end
+  first since it does not fit back (`MoveError::CannotReturn`; the original's swap leaves it on the cursor,
+  `docs/epics/E24-design-m6.md` §6.57). A read, no rule, state or hash changed. The ledger's `ADV-QUIRK-94`
+  (MCL-Q285 (a)): a dismissed hero's visits' morale and luck end with its service, as your decision 307 has it.
 - 2026-12-22 (`map-client-sub1`, E24 M6 T8; **one line of your survey, when you are next in it**):
   `docs/rules/surveys/E08-army.md`'s Scholar paragraph leaves its message's texts (GENRLTXT 140 to 143, 148
   and 149) to "batch E6"; `meeting_scholar` 0x4A2940 is read to its end now, the box with them:

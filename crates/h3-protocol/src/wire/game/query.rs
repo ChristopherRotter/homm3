@@ -252,7 +252,7 @@ pub struct Held {
     /// The positions of the hero it goes to that take it, ascending.
     pub takes: Vec<u16>,
     /// The positions of the player's own hero it goes to that take it by two moves alone,
-    /// ascending.
+    /// ascending (v162).
     pub lifts: Vec<HeldLift>,
     /// Why that hero's backpack refuses it, if it does.
     pub refusal: Option<HeldRefusal>,
@@ -261,7 +261,7 @@ pub struct Held {
 }
 
 /// A position that takes a held artifact once what it holds has gone to a backpack's end
-/// (`h3_game::HeldLift`; v161).
+/// (`h3_game::HeldLift`; v162).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HeldLift {

@@ -17,6 +17,10 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`, `cross-lane` with the user's consent;
+  **for your review, nothing to do**): protocol **v162**: `wire::game::Held::lifts` (`HeldLift`), beside `takes`
+  in a held artifact's answer: the positions of the asking player's own other hero that take it by two moves,
+  and the backpack's place what they hold goes to first. Nothing of an ally's or a trade partner's hero.
 - 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **what the client needs from the
   server, the user's answers of the day: "as the original's"**; each decision in
   `docs/lanes/map-client/QUESTIONS-ANSWERED.md`). For E24 M8 T10, best in one protocol version: a turn's time from the

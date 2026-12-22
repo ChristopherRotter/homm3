@@ -88,7 +88,7 @@ pub fn held_artifact(
         .map(Position)
         .filter(|&at| goes(ArtifactPlace::Worn(at)))
         .collect();
-    // rule: HER-ART-005 (the target's artifact goes back to the source's place)
+    // rule: HER-ART-005
     let lift = |at: Position| {
         let to = ArtifactPlace::Worn(at);
         let moved = ArtifactMove { from: place, to };
