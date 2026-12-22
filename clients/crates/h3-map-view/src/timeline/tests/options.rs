@@ -141,6 +141,8 @@ fn computer(speed: usize) -> Options {
             speed,
             blackout: speed == 5,
         },
+        // `ai-walk`'s End Turn asks nothing (the harness's settings).
+        move_reminder: false,
         ..FIRST
     }
 }
