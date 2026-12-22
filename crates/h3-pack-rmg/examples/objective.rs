@@ -5,11 +5,12 @@
 //!
 //! ```text
 //! cargo run --release -p h3-pack-rmg --example objective -- --players 2 --seeds 8 \
-//!     [--every 1] [--preset sod:default] [--work 1] [--tries N] [--whole] \
+//!     [--every 1] [--preset sod:default] [--presets FILE] [--work 1] [--tries N] [--whole] \
 //!     [--only original|objective] [--baseline docs/rules/surveys/E30-baseline.md]
 //! ```
 //!
-//! `--every` takes each so-many-th case; `--work` scales the preset's work, `--tries` replaces its
+//! `--every` takes each so-many-th case; `--presets` reads the preset from another file of the
+//! packs' format, so that values can be tried without a build; `--work` scales the preset's work, `--tries` replaces its
 //! tries. It prints the cost and each objective's mean score in per cent (over the maps with
 //! something to measure) by all, by size, by water and by template, a template marked where the
 //! objective generator's cost is not under the original's, then exit (c)'s verdict. With `--whole`
@@ -45,6 +46,8 @@ struct Args {
     players: Option<u8>,
     seeds: u64,
     preset: String,
+    /// A presets' file in place of the packs' own.
+    presets: Option<String>,
     work: f64,
     tries: Option<u8>,
     whole: bool,
@@ -59,6 +62,7 @@ fn args() -> Option<Args> {
         players: None,
         seeds: 1,
         preset: DEFAULT_PRESET.to_owned(),
+        presets: None,
         work: 1.0,
         tries: None,
         whole: false,
@@ -77,6 +81,7 @@ fn args() -> Option<Args> {
             "--players" => out.players = Some(value.parse().ok().filter(|p| (2..=8).contains(p))?),
             "--seeds" => out.seeds = value.parse().ok()?,
             "--preset" => out.preset = value,
+            "--presets" => out.presets = Some(value),
             "--work" => out.work = value.parse().ok().filter(|&w| w >= 0.0)?,
             "--tries" => out.tries = Some(value.parse().ok()?),
             "--only" => {
@@ -392,7 +397,22 @@ fn main() -> ExitCode {
     };
     let packs = compile_with_core(&ORIGINAL_PACKS, "base:faithful");
     let (core, part) = packs.expect("the packs compile");
-    let known = presets(&ORIGINAL_PRESETS).expect("the presets parse");
+    let known = match &args.presets {
+        None => presets(&ORIGINAL_PRESETS).map_err(|e| e.to_string()),
+        Some(file) => std::fs::read_to_string(file)
+            .map_err(|e| e.to_string())
+            .and_then(|text| {
+                let packs = ORIGINAL_PRESETS.map(|(core, _)| (core, text.as_str()));
+                presets(&packs).map_err(|e| e.to_string())
+            }),
+    };
+    let known = match known {
+        Ok(known) => known,
+        Err(e) => {
+            eprintln!("the presets: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
     let Some(preset) = known.iter().find(|p| p.key == args.preset) else {
         eprintln!("no preset `{}`", args.preset);
         return ExitCode::FAILURE;
