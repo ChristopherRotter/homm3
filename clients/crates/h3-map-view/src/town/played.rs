@@ -933,6 +933,10 @@ pub fn lay_in(view: &mut GameObservation, town: u16, ally: &AllyHero) {
         view.heroes.len() - 1
     });
     let info = &mut view.heroes[at];
+    // Told whole, its quick view is made of it as an own hero's.
+    if details.is_some() {
+        info.quick = None;
+    }
     (info.details, info.facts) = (details, Some(facts));
     let own = OwnMapHero {
         army: ally.army.clone(),

@@ -149,4 +149,5 @@ id = "castle-ally"
 situation = "castle-ally"
 town = [20, 20]
 seed = 1
+digest = "11e1546bf4b778b8"
 opens = "message"
