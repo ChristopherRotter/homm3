@@ -219,7 +219,12 @@ under `fixtures/replays/`, the C ABI smoke test, its benchmark workloads) and `c
 a `shared/` or cross-lane branch its `check-lane` step fails by design: CI's run on the pull
 request checks the lanes (with the label `cross-lane`) and runs the full verify.
 CI runs the full verify on every pull request whose code it has not verified yet (`05-testing.md`,
-"CI"). Each benchmark workload has its own baseline file,
+"CI"). **A pushed branch's full verify can be dispatched on GitHub** before its pull request, when
+the sandbox is the bottleneck (several agents on one, a stack of branches; the map-client lane and
+E12's increment 4 did): `gh api -X POST repos/ChristopherRotter/homm3/actions/workflows/ci.yml/dispatches
+-f ref=<branch>` (`clients.yml` for the clients), about half an hour on four machines; a newer
+dispatch cancels the branch's older run, and a green one records the code's fingerprint, so that
+the pull request's own run is the light one. It runs no original data. Each benchmark workload has its own baseline file,
 `benches/<lane>/<workload>.toml`, so each lane's +2 % gate is its own (`benches/README.md`).
 
 **Checkpoints.** The domain lanes (battle, adventure) close increments at a checkpoint with the
