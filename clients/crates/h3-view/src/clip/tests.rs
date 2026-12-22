@@ -172,7 +172,7 @@ fn a_frame_takes_its_blocks_chroma_and_decodes_as_a_clip() {
         16,
         [&alloc::vec![Block::Unknown(9); 4], &skip(0), &skip(0)],
     );
-    assert!(Video::decode(&file(&header, &[bad.clone()]), Bugs::Fixed).is_err());
+    assert!(Video::decode(&file(&header, core::slice::from_ref(&bad)), Bugs::Fixed).is_err());
     // A frame that fails is the last: those after it are told from it.
     let mut reel = Reel::open(file(&header, &[bad]), Bugs::Fixed).unwrap();
     assert!(reel.next_frame().unwrap().is_err() && reel.next_frame().is_none());

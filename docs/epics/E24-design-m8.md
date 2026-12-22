@@ -2509,7 +2509,7 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   against 50 Royal Griffins whose retreat question the server asks (the hero given 2000
   experience, BAT-AI-024's floor), its OK the Retreat; the offer needs an enemy hero (none in a
   battle against monsters). The reference: the original's result window over the map is ours
-  pixel for pixel but the clip's slot, where the original plays the clip (`MCL-STUB-41`); a hot
+  pixel for pixel but the clip's slot, where the original plays the clip (since §8.54 ours too); a hot
   seat's hidden question stays out of its record (`MCL-STUB-40`).
 
 **The tests** (by stage):

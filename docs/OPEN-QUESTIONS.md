@@ -1052,6 +1052,17 @@ once, the heroes at their ends; the result window's time still counts. **Recomme
 of the others' moves is lost to the eye, and the bound keeps a slow or hostile seat from holding the
 game; (c) until then if walks are felt to cost much in the hand test. Built: (a). Blocks nothing.
 
+#### MCL-Q188 — The black before the lost scenario's clip (E24 M8, the second hand test; a cross-lane call)
+
+After a lost game the original is black for 2.2 s: `scenario_lose_screen` 0x4EE2B0 sleeps three times
+500 ms with nothing but the music served (E27 design §5.4), and the clip's own first six frames are
+black (0.7 s with its first wait). The user met it in the network game: "the window stayed black for
+way too long". Options: (a) the original's whole 2.2 s; (b) in the client's profile no sleep: the
+clip and `UltimateLose` start at the end of the fade, the first picture 0.7 s after it, a key or a
+click skips it from then on; (c) as (b), the clip begun at its first picture too (its sound's first
+0.6 s cut). **Recommended (b)**: the sleep shows and tells nothing, the clip stays whole. Built: (b)
+(`h3_view::shell::lost::slept`; the original's profile and the replays keep (a)). Blocks nothing.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
