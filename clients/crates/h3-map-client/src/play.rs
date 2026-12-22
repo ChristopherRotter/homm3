@@ -5696,7 +5696,8 @@ pub(crate) mod tests {
     fn play_s_town_screen_hosts_the_shipyard_and_the_university() {
         // E24 M7 T6e1 (design-m7 §7.68): the Shipyard's boat dialog over the town screen, its
         // boat stepped at the screen's ticks, Build the engine's `BuildBoat` (the ship's show,
-        // then the price), the boat in the view; on another player's turn Build disabled. The
+        // then the price: `tests::town`'s `a_boat_s_price_shows_at_its_show_s_end_*`), the boat in
+        // the view; on another player's turn Build disabled. The
         // University's dialog of the engine's decision for the visitor: a known skill's box, Air
         // Magic bought, OK; on another player's turn (E24 M7 T6e2, MCL-STUB-208 lifted) laid out
         // read-only from the view: Water's page with Buy disabled, OK closing it with nothing
@@ -5857,10 +5858,16 @@ pub(crate) mod tests {
                 let after = viewed.view().unwrap();
                 assert_eq!(before.treasury[6] - after.treasury[6], 2_000);
             }
-            // On another player's turn (Blue's): the ship built stands over the Shipyard's dock
-            // at the next opening (the screen's answer: a click there nothing, the original's
-            // click map); the University read-only. (Build disabled then: `shipyard::town`'s
-            // unit test.)
+            // On another player's turn (Blue's): the Shipyard's dialog with Build disabled, in a
+            // game of its own (T6E-9: the ship built above stands over the dock and takes the
+            // click); the University read-only.
+            let mut fresh = HotSeat::start(&game, &rules).unwrap();
+            let mut fresh_kept = Kept::default();
+            let mut viewed = if name == "town-shipyard" {
+                red_view(&mut fresh, (&file.0, &rules), &mut fresh_kept)
+            } else {
+                viewed
+            };
             assert_eq!(viewed.end_turn(0).unwrap(), Ended::Left);
             let (chain, kit, halls) = open(&viewed);
             let s: &mut dyn window::Session = &mut viewed;
@@ -5871,8 +5878,15 @@ pub(crate) mod tests {
             if name == "town-shipyard" {
                 click(&mut town, 500, (552, 210));
                 let lines = town.report();
-                assert!(told(&lines, "ship true"), "{lines:?}");
-                assert!(!told(&lines, "the Shipyard's dialog"), "{lines:?}");
+                assert!(told(&lines, "the Shipyard's dialog opened"), "{lines:?}");
+                town.draw(&mut pixels).unwrap();
+                town.sounds();
+                click(&mut town, 600, (309, 433));
+                assert!(town.sounds().is_empty(), "Build disabled: no press");
+                key(&mut town, 700, Key::Escape);
+                let lines = town.report();
+                assert!(!told(&lines, "BuildBoat"), "{lines:?}");
+                assert!(town.screen().window().is_none());
             } else {
                 click(&mut town, 500, (195, 224));
                 let lines = town.report();
@@ -6045,9 +6059,15 @@ pub(crate) mod tests {
         let after = viewed.view().unwrap();
         assert_eq!(before.treasury[6] - after.treasury[6], 2_500);
         assert_eq!(after.hero_list.len(), before.hero_list.len() + 1);
-        // On another player's turn (Blue's): no rumour, Recruit disabled (the town's visitor
-        // too), Cancel closes it with nothing sent.
+        // On another player's turn (Blue's), in a game of its own (T6E-9: the hired hero is the
+        // town's visitor, which refuses Recruit by itself): no rumour, Recruit refused by the turn
+        // alone, the Thieves' Guild's button disabled (`MCL-Q326` (a): no click, no T, no press
+        // sample), Cancel closes it with nothing sent.
+        let mut fresh = HotSeat::start(&game, &rules).unwrap();
+        let mut fresh_kept = Kept::default();
+        let mut viewed = red_view(&mut fresh, (&file.0, &rules), &mut fresh_kept);
         assert_eq!(viewed.end_turn(0).unwrap(), Ended::Left);
+        assert_eq!(viewed.view().unwrap().hero_list, before.hero_list);
         let (chain, kit, halls) = open(&viewed);
         let s: &mut dyn window::Session = &mut viewed;
         let given = (s, fixed(&halls, true));
@@ -6058,10 +6078,16 @@ pub(crate) mod tests {
         assert!(told(&lines, "rumour None"), "{lines:?}");
         assert!(told(&lines, "Recruit refused"), "{lines:?}");
         town.draw(&mut pixels).unwrap();
+        drop(town.sounds());
         click(&mut town, 600, (522, 430));
-        click(&mut town, 700, (544, 491));
+        click(&mut town, 650, (256, 491));
+        town.tick(660);
         let lines = town.report();
         assert!(!told(&lines, "Hire {"), "{lines:?}");
+        assert!(!told(&lines, "Thieves' Guild"), "{lines:?}");
+        assert!(town.sounds().is_empty(), "disabled buttons press nothing");
+        click(&mut town, 700, (544, 491));
+        let lines = town.report();
         assert!(told(&lines, "the tavern dialog closed"), "{lines:?}");
         town.draw(&mut pixels).unwrap();
     }

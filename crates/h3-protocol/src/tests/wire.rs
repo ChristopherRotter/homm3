@@ -1499,6 +1499,18 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                             payable: false,
                         },
                     ],
+                    // v159 (MCL-Q315): its merchants.
+                    merchants: Some(game::Merchants {
+                        hero: 3,
+                        stock: vec![game::StockEntry {
+                            artifact: Some(40),
+                            prices: vec![game::Amount {
+                                resource: 6,
+                                amount: 900,
+                            }],
+                        }],
+                        artifact_sales: vec![],
+                    }),
                 }),
             },
         },

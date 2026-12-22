@@ -26,7 +26,9 @@ added to the engine's view (the adventure and server lanes'). Each window replac
 ### E24 M6 T8 — M6's closure
 
 - **Scope left:** the rest of M6's review list (the epic, "Review lists") read with the user, what
-  changes cut with him; M6 archived (`E24-archive.md`), the README's E24 row (a `shared/` pull request).
+  changes cut with him; by his rule of the same day (`docs/08-work-process.md`, "Faithful to the
+  original") each **known** difference the list still calls *provisional* built as the original's, or a
+  stub with the task that closes it, before M6 closes; M6 archived (`E24-archive.md`), the README's E24 row (a `shared/` pull request).
 - **Acceptance:** the exit; the user's checkpoint.
 - **Depends on:** nothing. **Status:** the reviewers' 65 findings fixed, asked or stubbed and every
   branch merged 2026-12-22 (`map-client/e24-m6-closure`; design §6.50 to §6.56, the log's "M6 T8");

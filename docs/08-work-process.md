@@ -243,6 +243,19 @@ first (a test, a recording, a run under Xvfb or Wine) and its fix verified the s
 next kit; one that cannot be reproduced there is reported so, with what was tried, before a kit is
 built for it.
 
+**Faithful to the original** (the user, 2026-12-22, at E24 M6's closure: known differences had reached the
+review list as "provisional choices"). It binds every lane whose work a player sees:
+
+- **A known difference from the original is never a provisional choice.** It is built as the original's, or
+  registered as a stub that says what is missing and which task closes it. *Provisional* is for inner
+  structure alone (names, types, test layout) and for what could not be compared yet.
+- **Exceptions** only for a bug or slip of the original, an **exploit**, or security (hidden information,
+  trust in a client), and only with the user's answer to an open question; until he answers, the original's
+  stands (exploits and state-corrupting bugs are fixed at once, as ever: the quirks ledger).
+- **The review list** holds what no recording or reading could settle and choices with a lasting cost
+  (formats, dependencies), each by itself, and says for each what the original does or that it is unknown. A
+  milestone does not close while a known difference is neither built, stubbed nor answered.
+
 **Sounds** (the user, 2026-12-16, after E24 M7's hand test found presses, builds and the level-up
 silent: no task, review or kit had listed sounds). Three rules for the client lanes:
 
@@ -311,7 +324,7 @@ fetch; if the user pushed to the branch in between, their commits win: rebase on
 
 ## Releases
 
-A release is one commit of `master` for everything (E22, decisions 4 to 9): the server's and the client's archives, the image and their source, built, tried and drafted by `.github/workflows/release.yml`, which the user starts by hand and approves. **No agent tags, publishes, or starts it with `publish` on.** What the numbers promise, below 1.0 and from then on: ADR-0033. The first release waits for the client to join a server (SRV-Q47) and for the project's name (Q2).
+A release is one commit of `master` for everything (E22, decisions 4 to 9): the server's and the client's archives, the image and their source, built, tried and drafted by `.github/workflows/release.yml`, which the user starts by hand and approves. **No agent tags, publishes, or starts it with `publish` on.** What the numbers promise, below 1.0 and from then on: ADR-0033. The first release waits for the client to join a server (SRV-Q47: built, the user's hand test open) and for the project's name (Q2).
 
 **A pull request that changes `.github/workflows/`, `packaging/` or `.github/CODEOWNERS` is merged only with the user's approval of that pull request** (the user, 2026-12-22, SRV-Q44): the agent that opened it asks, names these files and waits. GitHub enforces it once the user has set the ruleset for it (E22's epic, M3, step 5); until then this rule is all there is.
 

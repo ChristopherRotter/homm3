@@ -259,8 +259,8 @@ fn the_mouses_moves_during_the_load_and_a_switch_keep_its_point_alone() {
     // The next move hovers.
     screen.play(&inputs, 300).unwrap();
     assert_eq!(screen.status, "Castle");
-    // A switch's moves: no refusal, no hover; its load hovers at the mouse, its cursor comes back
-    // there.
+    // A switch's moves: no refusal, no hover, its load none either (E24 M7 T6e4: the last hover's
+    // text sent again); its cursor comes back at the mouse; the next move hovers there.
     let (t, names) = (
         bar_texts(),
         ["Ashford", "Briarwood", "Coldpeak"].map(String::from),
@@ -273,9 +273,37 @@ fn the_mouses_moves_during_the_load_and_a_switch_keep_its_point_alone() {
         ("View Ashford", None)
     );
     screen.play(&inputs, 550).unwrap();
-    assert_eq!(screen.hovered, Some(9));
+    assert_eq!(
+        (screen.status.as_str(), screen.hovered),
+        ("View Ashford", None)
+    );
     screen.play(&inputs, 650).unwrap();
     assert_eq!(at(&screen, 650)[0], "cursor 1 0 10 21");
+    assert_eq!(screen.status, "");
+    screen.play(&[pointer(700, [12, 21])], 700).unwrap();
+    assert_eq!(screen.hovered, Some(9));
+}
+
+#[test]
+fn a_move_within_the_last_moves_item_hovers_nothing_again() {
+    // E24 M7 T6e4 (`town_screen_proc` 0x5D48BD, the manager's +0x194; recorded, `gate-jump`): after
+    // a switch's end emptied the status bar a move within the slot clicked names nothing, one onto
+    // another item its text, then the slot again its own.
+    let (p, b, t) = (panel(), bar(), bar_texts());
+    let names = ["Ashford", "Briarwood", "Coldpeak"].map(String::from);
+    let mut screen = listed_three(&[0], (3, 0, Some(1)), (&p, &b, &t), &names);
+    let inputs = [
+        timed(400, Input::Click([768, 446])),
+        pointer(700, [769, 446]),
+        pointer(710, [768, 478]),
+        pointer(720, [768, 446]),
+    ];
+    screen.play(&inputs, 705).unwrap();
+    assert_eq!(screen.status, "");
+    screen.play(&inputs, 715).unwrap();
+    assert_eq!(screen.status, "View Briarwood");
+    screen.play(&inputs, 725).unwrap();
+    assert_eq!(screen.status, "View Ashford");
 }
 
 #[test]
