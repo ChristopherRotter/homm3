@@ -4220,6 +4220,18 @@ server's snapshot (its log empty) and is fought on; then the map. No command is 
 always there. `Defend::at` is the tile the view goes to before the switch, the attacked hero's or
 town's (§8.49), only for such a walk: after a walk in sight the view stays where that left it.
 
+**Two found by the runner:**
+- **A reach asked as a view opens** (`Replay::start_again`): with the mouse over the map as a view opens
+  (a view opened again, a host's window) the selected hero's reach is asked at 0, and an answer given to
+  the loop shows from 1 on at the earliest: the first frames had the arrow for the horse until the
+  mouse moved, and the headless check differed. The replay starts again from the start with the
+  answer; the frame at 0 waits for it as every change does.
+- **A clock told before a view opens** (a battle fought first, a level-up answered) is stamped as the
+  view opens, not at its first pass: its first turn's time left was four seconds short.
+
+**A second battle told before the first returned** (`window::unloaded`; fm2's note in §8.51): the first
+frame of the next is loaded once the first came back; before, a later graft's load replaced the first's.
+
 **The runner** `rejoin.online.window.sh`: `duel.online.toml`'s place with eight Angels and 300 Pikemen
 (some rounds of battle), both windows pressed. The server is stopped by two SIGTERMs (the first only
 drains it) after Red's second command, whose number shows that the drop is over.

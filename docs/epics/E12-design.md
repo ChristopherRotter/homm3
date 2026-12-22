@@ -1522,8 +1522,11 @@ Written by T36a (the movement half, §54 to §59) and T36b (the rest, the drafts
 2026-12-21 (decisions 27 and 81). Inputs: E12's survey §4.1 Q2 and §5.3; E31's survey §1.2 to §1.4,
 §1.9 to §1.11, §3.4 to §3.6, §5.3; `AI-STUB-5`, `-24`, `-25`, `-39`; the engine on `master` a01932e
 (T36a) and 21a3231 (T36b); the executable read again at the sites each section names; VCMI 1.7.5.
-Quirk candidates A-74 to A-80. Each section ends in a recommendation; **the checkpoint's answers
-are in §72**, and where one differs from a recommendation it is the answer that holds.
+Quirk candidates A-74 to A-80, all closed at the checkpoint (their ledger rows: §68; A-75
+`ADV-QUIRK-72`'s). Each section ends in a recommendation; **the checkpoint's answers
+are in §72**, and where one differs from a recommendation it is the answer that holds. Drafts
+(applied by T37, 2026-12-22, then deleted): `docs/lanes/adventure/adr-drafts/` `0016-`,
+`0017-e12-increment-4.md`.
 
 ### 54. The movement rules in short, and how often they matter
 
@@ -1569,6 +1572,16 @@ stays as built.
 - **Recommended:** copied, with a flag of its own (a computer-only ability, so fairness by E09
   decision 323), on in `faithful`, off in `strict-fixed`, where the walk ends as today. Other
   choices: under AI-QUIRK-1's flag; not copied (72 walks in 160 games stay cut short).
+- **Built at T38** (ADV-MOV-015): the explored rule first, then, where it refuses the move,
+  `plan_into_the_fog`: the same check for `Side::revealed`, a side that asks no explored layer,
+  whatever the way to move. Not the second check alone: the reachable tiles offer a flight over
+  hidden tiles as `ADV-QUIRK-15` passes them (down onto an object not visited from above too, which
+  an explored tile refuses), and a listed move must be taken as listed (met by the plans' garrison
+  test). So a flight that only crosses hidden tiles (3 of the sweep's 56) passes an event on one
+  without firing it, where the original's would fire. `Fog::Revealed` went into the side: `Fog` is a flight's alone, a water walk and a boat carry
+  none. `Walk::stretch` ends the walk before a hidden tile no more, but where what lies there refuses
+  the hero (water an object is visited from, D-46) and in the fair variant, whose world holds only
+  a guess of such a tile.
 
 ### 56. A flyer's guard at a stop on its way (A-75; `AI-STUB-24`'s second part)
 
@@ -1637,6 +1650,11 @@ stays as built.
 - **Recommended:** copied under AI-QUIRK-1 with a ledger row and no flag of its own, as
   `TWN-QUIRK-38` (decision 323: a slip in the computer's own computation of a human's action).
   Other choices: a flag of its own; not copied.
+- **Built at T38** (ADV-SPL-007): `AdventureState::computer_door` is the one test, the adventure's
+  for the points asked and taken, the game's for the anti-magic garrison (`GameState::check_cast`,
+  `cast_targets`, `check_cast_ready`). The fair variant casts the Door only where a human's cast
+  would be taken (points left, no such garrison); a computer's seat pays nothing for it either way,
+  the rule being the seat's.
 
 ### 59. A boat from afar (row 3): nothing to build
 

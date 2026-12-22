@@ -248,8 +248,8 @@ pub(crate) fn window<'r>(
 /// merchants' price; `TWN-QUIRK-38`) when `player`'s setup is not human ([`GameState::human`])
 /// and AI-QUIRK-1's `quirk.computer.original_ai_slips` is on (`faithful`; decision 323: no flag of
 /// its own); else the human ([`Trader::Human`], ADV-MKT-002). Read at every window and listing,
-/// never kept: the trades are the town's window's only (a map market's window is the human's,
-/// the adventure lane's call).
+/// never kept: the trades are the town's window's only. Since E12 T41 a Black Market's window has it
+/// too (`GameState::market_window`, ADV-MKT-007, `ADV-QUIRK-92`); a Trading Post's stays the human's.
 // rule: TWN-MKT-006
 pub(crate) fn trader(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Trader {
     let slips = || rules.core().quirks().is_enabled(ORIGINAL_COMPUTER_SLIPS);

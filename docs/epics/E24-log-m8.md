@@ -1859,8 +1859,23 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   battle, a fresh client, a cut record, the question kept, asked again and lost, a restart in the
   window's session and the headless one's, a decision open), `play/tests/fights.rs`, `hot_seat/tests/
   fights.rs`, the engine's and the timeline's for the attack without a walk.
-- **Runner:** `clients/map/games/rejoin.online.window.sh`. RUNNERS
-- **Checks:** CHECKS2
+- **Runner:** `clients/map/games/rejoin.online.window.sh`. Under Xvfb,
+  on 63b55fe7e (a test and docs alone changed since), each window's frames read back exact and
+  the same as the headless loop's: `rejoin` (Blue's drop inside the battle, the server stopped and
+  started again in it, both views opened again, the battle fought on; 45, 376, 45 and 994 changes),
+  `battle` (346), `defend` (72), `duel` (424 and 772), `levelup` (607 and 869), `quick` (167),
+  `judgement-day` in windows (488) and headless with a drop on day 5 (both records the server's). By hand: `defend` with two
+  attacks in one computer's turn (84; the second battle told as the first returned, its load then
+  waited for 79 ms), a Lookout Tower built in play (its 977 tiles shown once the town screen closed),
+  `book-casts` (Town Portal's tiles shown with the landing, 175), `town-build`, `town-ship`,
+  `town-portal` (no tile opens in these three).
+- **Checks:** `clients.yml` green on bf4af2c42 (fmt, clippy, every test, the coverage gate), `ci.yml` on
+  d6e5e33ab (nothing under `crates/` changed since). With the original data: `h3-map-client`'s 276
+  tests on bf4af2c42; `h3map.py drawn` in full, every situation and sequence the same (its 20 recorded
+  from the engine's play need `target/debug/h3` built, else they count as not the same). `verify-once`
+  not run (the lead's).
+- **Left:** `MCL-STUB-58` and `MCL-Q172` (a decision open as a view opens). The reveal at a town
+  screen's close has no test of its own: only the run by hand showed it.
 
 ### M8 T8b — leaving seats, the eliminations and the game's end (2026-12-22)
 

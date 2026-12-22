@@ -100,9 +100,14 @@ fixes, the session under play), C (T7c to T7e), D (leaving and the end, the mile
 
 ### E24 M8 T8 — drops, leaving seats, the game's end (in progress)
 
-The original's drops, leavings and end read, the cases designed (branch `map-client/e24-m8-t8`); two
-builds: T8a (a seat's lost connection and its re-join, B) and T8b (leaving, eliminations and each
-seat's end, D).
+The original's drops, leavings and end read (design-m8 §8.49), the cases designed (§8.50; MCL-Q146 to
+Q152, each built as recommended meanwhile), two builds:
+
+- **T8a done** 2026-12-22 (in B; `cross-lane`: `GameSession::tell`, `GameSeat::ask_again`; the log's "M8
+  T8a", two parts): the session under play. Battles held in a row, a lost connection dialed again,
+  a re-join inside a battle, the view opened again after a restart or a cut record, an attack
+  without a walk (`MCL-STUB-32`, `-38`, `-39` lifted, `-58` new; MCL-Q171, Q172).
+- **T8b (next pull request)**: leaving, the eliminations' boxes, each seat's end (§8.50's b1 to b8).
 
 ### E24 M8 T9 — the closure (in progress)
 
@@ -111,8 +116,11 @@ seat's end, D).
 - **The server's fixes done** 2026-12-22 (`cross-lane` server; design-m8 §8.51, the log's "M8 T9"):
   fs1 (R2: a host's map stored by its SHA-256, the whole journal's format 3, the upload's bounds)
   and fs2 (R7 and the session's of R3, R5, R6: the setup phase, protocol v152).
-- **The map view's fixes** (`map-client/e24-m8-t9-map`, `-t9-turns`) in B; then the kit `m8a`, the hand
-  test and the milestone's closure in D.
+- **The map view's fixes done** 2026-12-22 (in B; design-m8 §8.51): fm1 (R3: the running map's told
+  facts, compared with the folded view after every turn; `MCL-STUB-14` narrowed, `-70`, `-71` new) and
+  fm2 (R4, R5, R6: the others' turns, the grafts, the screens as the turn passes, the view's
+  clock; MCL-Q167, Q168). **R4-4 is open** until the sub-lane sub1's `f8b1e8bba` is merged (the inbox).
+- **Left:** the kit `m8a`, the hand test and the milestone's closure (D).
 
 ## Inbox
 
@@ -124,6 +132,13 @@ seat's end, D).
   Proposed: the view adds the last step from the reach's guarded tiles and the walk's command leaves
   it out (`MoveHero` refuses a step after a guard's); the engine unchanged. A player meets it in
   every game. The test: `play.rs`, `a_monster_s_own_tile_is_reached_from_beside_it_alone`.
+- 2026-12-22 (this lane, E24 M8 T9 fm2, **#1770**; **for `map-client-sub1`, with M6's closure**): the
+  review's R4-4 (what is open as the viewer's own time runs out) is not fixed on M8's side: your
+  `f8b1e8bba` (`map-client/e24-m6-t8-host`) fixes it whole (`dialogs::Attended`), the town screen, the
+  hero screen and the host's dialogs too; it closes M8's finding when it merges. A trial merge of
+  that branch with B conflicts in five files: `play.rs` (keep both mod lines), `play/tests/town.rs`
+  (`with_drawn` as the base, `with_game` on it), `town_play.rs`'s `tick` (yours, with its tavern pass
+  and fm2's `list_moved` check kept), `h3-map-view`'s `timeline/tests.rs` and `docs/stubs.toml`.
 - 2026-12-21 (the client lane, E28 and E32 refined, CLT-Q188, CLT-Q189; **informational until
   their tasks run**): (1) E28 M1 T1 moves the default place of `settings.toml`, `keys.toml`, the
   saves, `accounts.txt` and `pins.txt` to a folder of the player's (a file in the working directory

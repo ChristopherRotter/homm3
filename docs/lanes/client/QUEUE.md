@@ -36,6 +36,13 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
+- 2026-12-22 (the map-client lane, E24 M8 T8a and T9, `map-client/e24-m8-t8a2`, **#1770**, `cross-lane`
+  with the user's consent; **(1) for your review, (2) to fix**): (1) `h3_battle_client`'s
+  `GameSeat::ask_again` is new: Auto Combat's question or offer that the host's game already holds
+  open is given to a seat taken up inside its battle, which answers it as its own; nothing changes
+  for a seat that asked. (2) `h3-smacker/src/build.rs:712` (`video.push(0)`, an empty video) is covered
+  only when a random property test draws one, so the 100 % gate can fail on any branch: it needs a
+  fixed case.
 - 2026-12-22 (the map-client lane, E24 M8 T7b3, `map-client/e24-m8-t7b3`, **#1765**, `cross-lane`
   with the user's consent; **changed in your crates, for your review; nothing to build**):
   `h3_battle_client::net::Connection::sent` (the messages written to the socket, an upload's share

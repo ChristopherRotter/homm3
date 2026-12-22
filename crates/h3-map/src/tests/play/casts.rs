@@ -157,8 +157,9 @@ fn drawn_cast(state: &GameState, n: u16) -> Option<GameCommand> {
 
 /// The step's casts and new day (E08 T144b; increment 15's design note §17, exit criteria 4 and
 /// 7): an accepted Dimension Door (its `SpellCast` of the door, arrived or failed) leaves its hero
-/// the points before less the door's points at the mastery it tells, at least 0 (ADV-SPL-007), on
-/// the arrival's tile or its own; and a new day's start leaves no hero with a day spell
+/// the points before less the door's points at the mastery it tells, at least 0 (ADV-SPL-007; none
+/// for a player that is not human with AI-QUIRK-1's flag on, the original computer's form, E12
+/// T38), on the arrival's tile or its own; and a new day's start leaves no hero with a day spell
 /// (ADV-SPL-002). (E09 T84) An accepted Town Portal as `travel::check_portal` reads it.
 pub(super) fn check_casts_step(
     rules: &GameRuleset,
@@ -187,6 +188,10 @@ pub(super) fn check_casts_step(
             before.adventure().hero(hero).unwrap(),
             after.adventure().hero(hero).unwrap(),
         );
+        let computer = before.human(was.owner) == Some(false)
+            && (rules.core().quirks()).is_enabled(h3_content::ORIGINAL_COMPUTER_SLIPS);
+        let points = if computer { 0 } else { points };
+        prop_assert!(computer || was.movement > 0);
         prop_assert_eq!(is.movement, was.movement.saturating_sub(points));
         let failed = events
             .iter()

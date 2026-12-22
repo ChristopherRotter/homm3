@@ -14,7 +14,7 @@ use h3_content::SecondarySkillDef;
 use super::revisits::{revisit, revisitable};
 use super::teleporters::{BLUE, HERO, RED, Rules, p, stack, walk};
 use super::*;
-use crate::army::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot};
+use crate::army::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot, Beside};
 use crate::command::{BattleStart, Defender, Exchange};
 use crate::ruleset::{BONUS_DAYS, ObjectKindDef, ObjectTypeDef, Visit};
 use crate::testing::{
@@ -622,7 +622,7 @@ fn manage(
     command: ArmyCommand,
 ) -> Result<(Vec<ArmyStack>, Vec<ArmyStack>), ArmyCommandError> {
     let before = state.clone();
-    let result = state.manage_army(&rules.1, RED, &command, None);
+    let result = state.manage_army(&rules.1, RED, &command, Beside::Nothing);
     if result.is_err() {
         assert_eq!(*state, before);
     }
@@ -703,10 +703,15 @@ fn an_own_removable_garrison_takes_the_army_dialog_s_full_rules() {
         Err(ArmyCommandError::LastStack)
     );
     // The listing and the split's range follow the same rules.
-    let listed = state.army_commands(&rules.1, RED, (RED_ARMY, Some(GARRISON)), None);
+    let listed = state.army_commands(&rules.1, RED, (RED_ARMY, Some(GARRISON)), Beside::Nothing);
     assert!(listed.iter().all(|c| matches!(c, ArmyCommand::Move { .. })));
     assert_eq!(listed.len(), 6, "{listed:?}");
-    let range = state.split_range(&rules.1, RED, (at(RED_ARMY, 0), at(GARRISON, 4)), None);
+    let range = state.split_range(
+        &rules.1,
+        RED,
+        (at(RED_ARMY, 0), at(GARRISON, 4)),
+        Beside::Nothing,
+    );
     assert_eq!(range, Some(1..=29));
 }
 
@@ -809,21 +814,27 @@ fn a_bar_not_the_player_s_only_takes_stacks_into_its_empty_slots() {
         // The listing: the hero's moves into the garrison's empty slots alone (its last stack
         // stays), none of the garrison's own; no split from it or onto its stacks.
         assert_eq!(
-            state.army_commands(&rules.1, RED, (GARRISON, Some(RED_ARMY)), None),
+            state.army_commands(&rules.1, RED, (GARRISON, Some(RED_ARMY)), Beside::Nothing),
             []
         );
-        let listed = state.army_commands(&rules.1, RED, (RED_ARMY, Some(GARRISON)), None);
+        let listed =
+            state.army_commands(&rules.1, RED, (RED_ARMY, Some(GARRISON)), Beside::Nothing);
         assert!(listed.iter().all(|c| matches!(
             c,
             ArmyCommand::Move { from, to } if from.army == RED_ARMY
                 && (to.army == RED_ARMY || [1, 3, 5].contains(&to.slot))
         )));
-        let range = |from, to| state.split_range(&rules.1, RED, (from, to), None);
+        let range = |from, to| state.split_range(&rules.1, RED, (from, to), Beside::Nothing);
         assert_eq!(range(at(GARRISON, 2), at(RED_ARMY, 3)), None);
         assert_eq!(range(at(RED_ARMY, 0), at(GARRISON, 0)), None);
         let mut more = state.clone();
         more.heroes[0].army = vec![stack(0, PIKEMAN, 4)];
-        let range = more.split_range(&rules.1, RED, (at(RED_ARMY, 0), at(GARRISON, 1)), None);
+        let range = more.split_range(
+            &rules.1,
+            RED,
+            (at(RED_ARMY, 0), at(GARRISON, 1)),
+            Beside::Nothing,
+        );
         assert_eq!(range, Some(1..=3));
     }
 }
@@ -923,7 +934,7 @@ fn an_army_command_names_a_map_garrison_by_its_object_index() {
             &rules.1,
             RED,
             (at(GARRISON, 2), at(ArmyRef::MapGarrison(index), 0)),
-            None,
+            Beside::Nothing,
         );
         assert_eq!(range, None);
     }
