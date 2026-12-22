@@ -9,6 +9,7 @@
 //! key = "sod:default"                     # pack:name, the pack's own
 //! tries = 1                               # whole layouts measured after step 6, 1 to 16
 //! sea = { normal = 2000, islands = 5000 } # level 0's share of water, in ten-thousandths
+//! gate_room = 60                          # cells a gate's two zones share, 0 (none) to 400
 //!
 //! [preset.work]                           # the whole run's site pairs, on one level and on two
 //! small = [1_500_000, 2_500_000]
@@ -57,6 +58,7 @@ struct PresetDto {
     key: String,
     tries: u8,
     sea: SeaDto,
+    gate_room: u16,
     work: WorkDto,
     objectives: BTreeMap<String, ObjectiveDto>,
 }
@@ -109,6 +111,7 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         weights,
         bounds,
         sea: [p.sea.normal, p.sea.islands],
+        gate_room: p.gate_room,
         work: [
             p.work.small,
             p.work.medium,

@@ -145,6 +145,8 @@ impl<'a> StepTwo<'a> {
             tables: self.input.tables,
             zones: &now.zones,
             polygons: &now.out.polygons,
+            // Nor are its maps repaired: that is for the layout chosen.
+            repair: None,
         };
         let fault = shapes(&mut stream, &terrain, &mut now.gens, &mut now.cells);
         fault.is_none().then_some(())

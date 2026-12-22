@@ -1,7 +1,7 @@
 //! The objective generator's tries (E30, ADR-0032 points 2, 3 and 5): the zones' town types drawn
 //! once, then so many layouts, each taken through the ported steps 2 to 6 from the same state of
-//! the original's stream and measured there; the run goes on from the state the best one left, so
-//! nothing runs twice.
+//! the original's stream, its borders repaired on the way ([`Repair`]), and measured there; the run
+//! goes on from the state the best one left, so nothing runs twice.
 
 use alloc::vec::Vec;
 
@@ -15,6 +15,7 @@ use crate::objective::LayoutMeasure;
 use crate::objectives::{LayoutReport, Objectives};
 use crate::placement::{PlacementInput, place};
 use crate::probe::StepTwo;
+use crate::repair::Repair;
 use crate::settings::SettingsError;
 use crate::template::KeptTemplate;
 
@@ -61,6 +62,7 @@ pub(crate) fn best_of_tries<T: Trace>(
     let mut probe = StepTwo::new(&input, step_2, &zones, start);
     let mut layouts = Rng::for_stream(frame.seed.into(), StreamId::MAP_LAYOUT);
     let work = objectives.work / u64::from(objectives.tries.max(1));
+    let sea = objectives.sea_target(input.water);
     let mut kept: Option<Kept> = None;
     // Without a try, which `Settings::check` refuses, its error.
     let mut first = GenerateError::Settings(SettingsError::Tries(0));
@@ -72,10 +74,14 @@ pub(crate) fn best_of_tries<T: Trace>(
         stream.trace.try_begins(number, &layout, &mut probe);
         let mut gens = Vec::new();
         place_at(stream, &input, &zones, &layout, &mut gens);
-        match frame.to_step_6(stream, template.clone(), gens, cells.clone()) {
+        let repair = Repair {
+            seed: rng.next_u64(),
+            sea,
+            gate_room: objectives.gate_room,
+        };
+        match frame.to_step_6(stream, template.clone(), gens, cells.clone(), Some(&repair)) {
             Ok(laid) => {
                 // Never without a measure: step 6 has made its connections.
-                let sea = objectives.sea_target(input.water);
                 let state = laid.state(input.positions);
                 let layout = LayoutMeasure::new(&state, sea).unwrap_or_default();
                 let report = objectives.report(layout, number);

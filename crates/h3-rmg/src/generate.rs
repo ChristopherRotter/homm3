@@ -45,6 +45,7 @@ use crate::partition::{
 };
 use crate::placement::{Placement, Probe};
 use crate::plan::{Connected, PlanInput, plan, rejoin};
+use crate::repair::Repair;
 use crate::rivers::{RiverFault, RiverInput, rivers};
 use crate::roads::{RoadFault, RoadInput, roads};
 use crate::rock::{shores, underground};
@@ -148,6 +149,10 @@ pub trait Trace {
     /// [`Trace::try_kept`] are its own. `probe` draws any layout's map without the run noticing.
     /// The original's generator has no tries.
     fn try_begins(&mut self, _number: u8, _layout: &[Placement], _probe: &mut dyn Probe) {}
+    /// An objective map about to be repaired: what `step`, 2 or with islands 3, drew as the original's
+    /// does, which is what the probe shows of the layout. The step's end follows with the repair in
+    /// it.
+    fn before_repair(&mut self, _step: u8, _cells: &Cells, _zones: &[ZoneGenerator]) {}
     /// The try the run goes on from, once every one was made: steps 7 to 15 are its own.
     fn try_kept(&mut self, _report: &LayoutReport) {}
     /// Whether the trace answers [`Trace::sites`], [`Trace::bend`] and [`Trace::redraw`] (feature
@@ -519,14 +524,16 @@ impl Frame<'_> {
     }
 
     /// From step 1's end to step 6's: `zones` laid out for `template` on the empty map `cells`,
-    /// through the ported steps 2 to 6. Both generators' path; the caller asks the trace whether
-    /// the run stops after step 6 ([`Stream::stop`]), since one try of several does not end it.
+    /// through the ported steps 2 to 6. Both generators' path, an objective map's with its `repair`
+    /// after step 2's cells and step 3's coasts; the caller asks the trace whether the run stops
+    /// after step 6 ([`Stream::stop`]), since one try of several does not end it.
     pub(crate) fn to_step_6<T: Trace>(
         &self,
         stream: &mut Stream<'_, T>,
         mut template: KeptTemplate,
         mut zones: Vec<ZoneGenerator>,
         mut cells: Cells,
+        repair: Option<&Repair>,
     ) -> Result<Laid, GenerateError> {
         let (part, tables, quirks, run) = (self.part, self.tables, self.quirks, self.run);
         stream.end(
@@ -541,6 +548,10 @@ impl Frame<'_> {
             &mut zones,
             &mut cells,
         )?;
+        if let Some(repair) = repair {
+            stream.trace.before_repair(2, &cells, &zones);
+            repair.zones(run.water, &template, &zones, &partition.rock, &mut cells);
+        }
         stream.end(
             2,
             StepState::new(&template, self.positions, &cells, &zones, &[], None),
@@ -553,6 +564,7 @@ impl Frame<'_> {
                 tables,
                 zones: &template.zones,
                 polygons: &partition.polygons,
+                repair,
             },
             &mut zones,
             &mut cells,
@@ -678,6 +690,10 @@ impl Frame<'_> {
 /// every draw of the generation; the colours from the start zones with towns, a team per
 /// flagged colour among those with room).
 ///
+/// The objective generator ([`Generator::Objective`], ADR-0032) makes its tries of steps 2 to 6, step
+/// 2 with its borders repaired and with islands step 3 with their coasts, and goes on from the best;
+/// step 15 leaves out a river it cannot finish.
+///
 /// # Errors
 ///
 /// A [`GenerateError`]: refused settings, a part of another core or without the generator's
@@ -799,7 +815,8 @@ pub fn generate<T: Trace>(
     let (laid, report) = match &run.generator {
         Generator::Original => {
             let zones = lay_out(&mut stream, &frame.layout_input(&template))?;
-            (frame.to_step_6(&mut stream, template, zones, cells)?, None)
+            let laid = frame.to_step_6(&mut stream, template, zones, cells, None)?;
+            (laid, None)
         }
         Generator::Objective(objectives) => {
             let kept = best_of_tries(&mut stream, &frame, objectives, &template, &cells)?;
@@ -1007,6 +1024,7 @@ pub fn generate<T: Trace>(
                 &RiverInput {
                     delta_bound: quirks.is_enabled(RMG_DELTA_BOUND),
                     cosmetic: quirks.is_enabled(RMG_COSMETIC),
+                    leaves_out: report.is_some(),
                 },
                 &mut objects,
                 &mut cells,
