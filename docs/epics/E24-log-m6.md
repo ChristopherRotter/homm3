@@ -2448,5 +2448,20 @@ builder's merge on `map-client/e24-m6-closure` (T6f, T6h, T7, `-t8` and `master`
   step; two models' tests that pinned the old popup rule corrected.
 @LOG@
 - **Sounds:** none new (`exe.py sounds --check`: 156 sites, no `missing` row of M6's).
-- **Left:** the checkpoint: the review list (the epic, "Review lists") read with the user, the hand test
-  of the kit `m6a`, its findings, M6's archive and the README's row (a `shared/` pull request).
+- **Left:** the rest of the review list (the epic, "Review lists") read with the user, M6's archive and
+  the README's row (a `shared/` pull request).
+
+### M6 T8's hand test — the kit `m6a` (2026-12-22, 17:18 to 17:35)
+
+The user played `m6a` on Windows, built from b07b865bc (before MCL-Q200's, Q206's and Q207's changes): two
+games, `m6a.cmd` (parts 1 to 5, two humans) and `m6a-timer.cmd` (part 6, a turn of a minute). **All six
+parts passed**, five of them "all good": an artifact on the pointer, the Altar with a level-up over it, a
+meeting then Dismiss, the spell book and the walk after Town Portal, the University and the Tavern's film,
+the time running out with a window open. His notes, the report and the records: the user's
+`clients/out/win/m6a/`.
+
+- **Dismiss** (part 3's question): as he knows it from the original; nothing of it is recorded.
+- **"Slider buttons had no click sound, but that might be correct"** (part 2, the Altar's bar): it is. The
+  original's slider plays no sample: none of the 156 sites that play one (`docs/exe/sounds.toml`) lies in
+  its code (0x596050 to 0x597150), and its press and release (`scrollbar_press` 0x596980,
+  `scrollbar_release` 0x596AF0) call no `button_press`. Nothing to change.

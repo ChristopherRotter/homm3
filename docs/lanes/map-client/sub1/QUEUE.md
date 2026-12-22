@@ -25,14 +25,13 @@ added to the engine's view (the adventure and server lanes'). Each window replac
 
 ### E24 M6 T8 — M6's closure
 
-- **Scope left:** M6's review list (the epic, "Review lists") read with the user; the kit `m6a` (prepared:
-  its parts play Red's and Blue's windows and a timed game) and its notes in the user's
-  `clients/out/win/`; the hand test's findings cut with the user; M6 archived (`E24-archive.md`), the
-  README's E24 row (a `shared/` pull request).
+- **Scope left:** the rest of M6's review list (the epic, "Review lists") read with the user, what
+  changes cut with him; M6 archived (`E24-archive.md`), the README's E24 row (a `shared/` pull request).
 - **Acceptance:** the exit; the user's checkpoint.
 - **Depends on:** nothing. **Status:** the reviewers' 65 findings fixed, asked or stubbed and every
   branch merged 2026-12-22 (`map-client/e24-m6-closure`; design §6.50 to §6.56, the log's "M6 T8");
-  the checkpoint next.
+  the kit `m6a`'s hand
+  test passed the same day (the log's "M6 T8's hand test").
 
 ## Inbox
 
