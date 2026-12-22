@@ -587,7 +587,7 @@ impl fmt::Display for GameCommandError {
             Self::Human(p) => write!(f, "player {} is human", p.raw()),
             Self::AllyHero(hero) => write!(
                 f,
-                "hero {} is an ally's: only gifts into its empty places",
+                "hero {} is an ally's: only gifts into its empty places, none of its settings",
                 hero.raw()
             ),
         }

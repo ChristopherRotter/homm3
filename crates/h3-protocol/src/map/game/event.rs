@@ -592,7 +592,7 @@ fn event(e: &EngineEvent) -> GameEvent {
             event,
             text: None,
         },
-        // E24 M7 R6 (v152).
+        // E24 M7 R6 (v153).
         EngineEvent::TownCreaturesAdded {
             player,
             town,

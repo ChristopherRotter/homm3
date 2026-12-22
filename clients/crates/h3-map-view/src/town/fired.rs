@@ -11,11 +11,11 @@
 //!   (`TownBuilt` with the event, TWN-EVT-003) by its original id with the boxes the town's heroes
 //!   took from it (its visits' events after it, [`visit::boxes`]: the Stables' week mark from
 //!   anywhere in the start, the engine telling it at the command's end); the creatures it added
-//!   (`TownCreaturesAdded`, TWN-EVT-004, protocol v152: E24 M7 R6), one per line, in the engine's
+//!   (`TownCreaturesAdded`, TWN-EVT-004, protocol v153: E24 M7 R6), one per line, in the engine's
 //!   order.
 //!
 //! The first day's (E24 M7 T8b, `MCL-STUB-8` lifted; MCL-Q311 (a)): the game's start tells them
-//! whole in its `GameStartEvents` (protocol v143; since v152 with the Stables' week mark at its
+//! whole in its `GameStartEvents` (protocol v143; since v153 with the Stables' week mark at its
 //! end), told, not folded: its snapshot already shows what they made. [`of`] reads every change
 //! from the events, of the view only what they leave as it is (the towns' names and factions,
 //! their heroes), so the snapshot serves as well as a view before them (R6: until then the view

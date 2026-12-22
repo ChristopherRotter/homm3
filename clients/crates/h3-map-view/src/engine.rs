@@ -79,6 +79,7 @@ use crate::tables::{CAPITOL, FORT, TownArt};
 use crate::timeline::Sighted;
 
 mod after;
+mod changes;
 mod creatures;
 mod hover;
 mod panels;
@@ -91,7 +92,7 @@ pub use panels::portal_towns;
 
 pub use played::{
     Battled, Command, Defended, Held, Leveled, OtherEnd, OtherStep, OtherTurn, OtherWalk, Played,
-    REVISIT, Visit, leveled, pickup, played, told_level,
+    REVISIT, Visit, leveled, pickup, played, played_drawn, told_level,
 };
 
 /// A random hero (class 70): the import places it as a hero, not a static object.
@@ -104,6 +105,8 @@ const RANDOM_RESOURCE: u32 = 76;
 const PILE: u32 = 79;
 /// A wandering monster (class 54), what a random monster becomes.
 const MONSTER: u32 = 54;
+/// A Hole a dig leaves (class 124).
+const HOLE: u32 = 124;
 /// The random monsters' classes: any level, levels 1 to 4 (71 to 75), 5 to 7 (162 to 164).
 const RANDOM_MONSTERS: [u32; 8] = [71, 72, 73, 74, 75, 162, 163, 164];
 /// The DEF a random resource's copy names, by resource (0x677958).
@@ -576,6 +579,28 @@ pub fn start(
     Ok(Start { table, seen })
 }
 
+/// The art the view `observation` was told (E24 M8 T2b3a, [`ToldArt::of`]), with the objects added
+/// in play it shows (E24 M8 T9, the review's R3-7: a creature month's monsters, dug Holes; no
+/// picture of the map's is told for one), drawn from the game's `templates` under `rules`, the
+/// creatures numbered by `creatures`.
+///
+/// # Errors
+/// [`ToldArt::of`]'s.
+pub fn told(
+    observation: &GameObservation,
+    (rules, creatures, templates): (&GameRuleset, &Creatures, &[ObjectTemplate]),
+) -> Result<ToldArt, ArtError> {
+    let mut told = ToldArt::of(&observation.adventure)?;
+    let by = changes::Drawing {
+        rules,
+        creatures,
+        templates,
+        towns: None,
+    };
+    changes::add_missing(&mut told, &observation.adventure.objects, by);
+    Ok(told)
+}
+
 /// What a view shows of a map's objects, one each by the art's index (E24 M8 T2b3b2: a file's
 /// objects or those its frames told), as [`start`]'s table gives them.
 struct Shown<'a> {
@@ -692,10 +717,12 @@ fn file_shown<'a>(
 /// *provisional*): each of the view's objects the told one it is ([`ToldArt::find`]: its type and
 /// anchor, as the session tells them), drawn as the view shows it; a told typed object the view
 /// does not show gone (a view is told a typed object when it shows it, so it was taken since);
-/// scenery drawn as told; no owner but the view's.
+/// scenery drawn as told; no owner but the view's. Since E24 M8 T9 (R3-7) an object it was not
+/// told is not drawn, in place of a refused view, which ended play: the server tells every
+/// object of the map's, and [`told`] adds those come in play.
 ///
 /// # Errors
-/// [`Refused::Object`]: the view shows an object it was not told; [`Refused::Player`].
+/// [`Refused::Player`].
 fn told_shown<'a>(
     told: &ToldArt,
     observation: &'a GameObservation,
@@ -716,10 +743,10 @@ fn told_shown<'a>(
     let mut owners = vec![Value::Integer(-1); count];
     let mut seen = vec![false; count];
     for object in &observation.adventure.objects {
-        let index = told.find(object, &seen).ok_or_else(|| {
-            let a = object.anchor;
-            Refused::Object(object.object_type, [a.x, a.y, u16::from(a.level)])
-        })?;
+        // stub: MCL-STUB-71 (an object neither told nor drawn from the game's templates)
+        let Some(index) = told.find(object, &seen) else {
+            continue;
+        };
         seen[index] = true;
         views[index] = Some(object);
         owners[index] = Value::Integer(object.owner.map_or(Ok(-1), colour)?);
@@ -798,6 +825,14 @@ fn find(
     pick(&|e| is(e, object, None)).or_else(|| pick(&|e| is(e, object, Some(shift))))
 }
 
+/// Whether the import's `entry` is the object of the type `object_type` on `anchor`, as an event
+/// names it (E24 M8 T9).
+fn is_at(entry: &ObjectSetup, object_type: u16, anchor: h3_protocol::wire::game::Pos) -> bool {
+    let e = entry.anchor;
+    (e.x, e.y, e.level) == (anchor.x, anchor.y, anchor.level)
+        && entry.object_type.map(ObjectTypeId::raw) == Some(object_type)
+}
+
 /// Whether `object` is the import's `entry`: without `shift` its type, anchor and masks; with it
 /// drawn when the game was built at its anchor, or as far left of it as `shift` allows ([`find`]).
 fn is(
@@ -849,8 +884,7 @@ fn kept(art: &MapArt) -> Vec<usize> {
 /// ([`became`]: a random monster its creature's picture by the original's number, `creatures`,
 /// from the game's templates `templates`), and a monster gives the mouse-over its word (the
 /// start's: the first count of the view's size word). Each as the start pairs a view's object with
-/// the file's ([`find`]); one it does not pair, nothing. *Provisional:* one the engine shows
-/// unowned keeps the file's owner (a defeated player's, never seen in M5).
+/// the file's ([`find`]); one it does not pair, nothing.
 pub(crate) fn sighted(
     (raw, entries, kept): (&RawMap, &[ObjectSetup], &[usize]),
     art: &MapArt,
@@ -884,8 +918,9 @@ pub(crate) fn sighted(
             .owner
             .and_then(|p| observation.players.get(usize::from(p)))
             .map(|p| p.colour);
+        // One unowned now that the file gives an owner too (E24 M8 T9, R3-2: a beaten player's).
         let file = raw.objects.get(index).and_then(|o| owner(&o.body));
-        if let Some(colour) = colour.filter(|&c| Some(c) != file) {
+        if colour != file {
             sighted.owners.push((index, colour));
         }
         let class = objects::template(art, index).map(|t| t.class);
@@ -917,21 +952,33 @@ pub(crate) fn sighted(
 /// its objects taken meanwhile); each object the reveal newly shows (`shown`) takes its owner's
 /// colour, a random one becomes what a start's becomes ([`became`]), a monster gives the
 /// mouse-over its word. Each by the told object it is ([`ToldArt::find`]); one not told, nothing.
+/// Since E24 M8 T9 a town is drawn by its view as a start's ([`town_picture`], where `by` names the
+/// towns' pictures), and an object told before (`held` of them: hidden and shown again) loses an
+/// owner it lost meanwhile.
 pub(crate) fn sighted_told(
-    told: &ToldArt,
-    (rules, creatures, templates): (&GameRuleset, &Creatures, &[ObjectTemplate]),
+    (told, held): (&ToldArt, usize),
+    by: changes::Drawing<'_>,
     (observation, shown): (&GameObservation, &[Object]),
     before: &[WireU64],
 ) -> Sighted {
+    let changes::Drawing {
+        rules,
+        creatures,
+        templates,
+        towns,
+    } = by;
     let art = &told.art;
     let stride = usize::from(observation.adventure.stride);
     let now = &observation.adventure.explored;
     let mut sighted = Sighted::default();
     let objects = &observation.adventure.objects;
-    let none = vec![false; art.objects.len()];
+    // Each object its own told one, of alike ones on one anchor too (E24 M8 T9, R3-4: two special
+    // grounds, as [`told_shown`] pairs them).
     let mut in_view = vec![false; art.objects.len()];
-    for i in objects.iter().filter_map(|object| told.find(object, &none)) {
-        in_view[i] = true;
+    for object in objects {
+        if let Some(i) = told.find(object, &in_view) {
+            in_view[i] = true;
+        }
     }
     for index in art.in_order() {
         let typed = told.types.get(index).copied().flatten().is_some();
@@ -941,19 +988,24 @@ pub(crate) fn sighted_told(
             sighted.gone.push(index);
         }
     }
-    let told_ones = shown
-        .iter()
-        .filter_map(|object| told.find(object, &none).map(|index| (object, index)));
-    for (object, index) in told_ones {
+    let mut taken = vec![false; art.objects.len()];
+    for object in shown {
+        let Some(index) = told.find(object, &taken) else {
+            continue;
+        };
+        taken[index] = true;
         let colour = object
             .owner
             .and_then(|p| observation.players.get(usize::from(p)))
             .map(|p| p.colour);
-        if let Some(colour) = colour {
+        if colour.is_some() || index < held {
             sighted.owners.push((index, colour));
         }
         let class = objects::template(art, index).map(|t| t.class);
-        let became = class.and_then(|c| became(c, object, (rules, creatures), templates));
+        let town = towns.and_then(|towns| town_picture(observation, object, towns));
+        let town = town.map(|(def, faction)| (String::from(def), TOWN_CLASS, faction));
+        let became = || class.and_then(|c| became(c, object, (rules, creatures), templates));
+        let became = town.or_else(became);
         let class = became.as_ref().map_or(class, |&(_, c, _)| Some(c));
         if let Some((def, class, subclass)) = became {
             let drawn = Drawn {

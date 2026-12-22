@@ -718,7 +718,7 @@ fn a_town_screen_goes_by_its_parts() {
         legion: counts(8, 0, 5),
         dwellings: counts(24, 7, 2),
     };
-    // E24 M7 R6 (v152): an upgrade of each bar, its price's resources by handle.
+    // E24 M7 R6 (v153): an upgrade of each bar, its price's resources by handle.
     let creature = h3_content::CreatureTypeId::from_raw;
     let offer = |army, slot, payable| h3_game::UpgradeOffer {
         army,

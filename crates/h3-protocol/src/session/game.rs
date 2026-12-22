@@ -234,7 +234,7 @@ pub use bounds::CommandBounds;
 pub use clock::{Allowance, Clock, ELAPSED_EVERY_MS};
 use pictures::Painter;
 pub use pictures::{MapPictures, PicturesError};
-pub use texts::{MESSAGE_TEXT_BYTES, MapTexts, ObjectText, TEXT_BYTES, TextKind};
+pub use texts::{MESSAGE_TEXT_BYTES, MapTexts, ObjectText, TEXT_BYTES, TextKind, cut_text};
 
 /// A frame for a player: the host delivers it to the player's client.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1098,7 +1098,7 @@ impl<'r> GameSession<'r> {
             quests: Vec::new(),
         };
         let mut clock = clock::Timers::new(options.clock, state.players());
-        clock.sync(&state, None);
+        clock.sync(&state, (None, false));
         let mut counts = bounds::Counts::new(options.commands, state.players());
         counts.sync(&state, None);
         let mind = || Mind {
@@ -1166,7 +1166,7 @@ impl<'r> GameSession<'r> {
     /// T92a, MCL-Q311 (a)): what the first group's turn start told inside the build, whose turn
     /// starts there with no sink (`h3_game::GameState::start_events`: day 1's timed and town
     /// events with the treasury's changes, the builds, their views and visits, the creatures added
-    /// and their views, since v152 last its heroes' movement and marks they changed, but its
+    /// and their views, since v153 last its heroes' movement and marks they changed, but its
     /// `TurnStarted`, which the turn under way tells), goes to every viewer as a
     /// later turn start's does ([`told_events`]), in the order it fired, in one `GameStartEvents`
     /// (v143; until v142 each town event's `TownEventFired` alone in a `GameEvents`), after its
@@ -1255,12 +1255,14 @@ impl<'r> GameSession<'r> {
                 out.push(goodbye(conn, GoodbyeReason::Left));
             }
             // A battle's: a whole game is none, nor a seat of one; nor a game in setup's (E24 M8
-            // T7b1).
+            // T7b1), a join too: one that waited behind the file its setup began with (T9, R7-1).
             ClientMessage::Join { .. }
+            | ClientMessage::JoinSetup { .. }
             | ClientMessage::SetupMaps { .. }
             | ClientMessage::SetupSelect { .. }
             | ClientMessage::SetupHeroes { .. }
-            | ClientMessage::SetupColour { .. }
+            | ClientMessage::SetupColours { .. }
+            | ClientMessage::SetupLook { .. }
             | ClientMessage::SetupSet { .. }
             | ClientMessage::SetupOptions { .. }
             | ClientMessage::SetupPanel { .. }
@@ -1293,8 +1295,7 @@ impl<'r> GameSession<'r> {
             | ClientMessage::Query { .. }
             | ClientMessage::ProposePause { .. }
             | ClientMessage::AnswerPause { .. }
-            | ClientMessage::OpenSetup { .. }
-            | ClientMessage::JoinSetup { .. } => {}
+            | ClientMessage::OpenSetup { .. } => {}
         }
     }
 
@@ -2501,9 +2502,12 @@ impl<'r> GameSession<'r> {
         sink: &mut impl Sink,
     ) -> Result<(), GameCommandError> {
         let actor = origin.actor();
-        // The side a battle command commands, for its chess clock's increment (E16 M5 T16).
+        // A command the host plays for a connection's seat (a hidden battle's; E24 M8 T6c).
+        let played = matches!((origin, &self.seats), (Origin::Host(_), Seats::Taken(_)));
+        // The side a battle command commands, for its chess clock's increment (E16 M5 T16): one
+        // played for it took no time of its own (T9, R6-8).
         let commander = match (&command, actor) {
-            (h3_game::GameCommand::Battle(_), Actor::Player(player)) => Some(player),
+            (h3_game::GameCommand::Battle(_), Actor::Player(player)) => (!played).then_some(player),
             (h3_game::GameCommand::System(SystemCommand::Battle { player, .. }), _) => {
                 Some(*player)
             }
@@ -2513,11 +2517,12 @@ impl<'r> GameSession<'r> {
             .and_then(|player| own_battle(&self.state, player))
             .map(|own| (BattleKey::of(own), own.1));
         let counted = bounds::Counts::of(&self.state, actor, &command);
+        let setting = matches!(command, h3_game::GameCommand::QuickCombat { .. });
         h3_game::apply(&mut self.state, self.rules, actor, command.clone(), sink)?;
         // The time counted so far precedes the command, which may change what runs; it counted
         // in the state before it.
         self.flush();
-        self.clock.sync(&self.state, commanded);
+        self.clock.sync(&self.state, (commanded, setting));
         self.counts.sync(&self.state, counted);
         self.sync_autos();
         for seat in self.taken_mut() {
@@ -2553,18 +2558,23 @@ impl<'r> GameSession<'r> {
                 &events,
                 player,
             );
-            let started = events
-                .iter()
-                .any(|e| matches!(e, GameEvent::BattleStarted { .. }));
+            // The battle its events start last: the snapshot after them is that battle's.
+            let started = events.iter().rev().find_map(|e| match e {
+                GameEvent::BattleStarted { heroes, tile, .. } => Some((*heroes, *tile)),
+                _ => None,
+            });
             // The fold ends a view's battle at its end (`GameObservation::fold`); the battle's
             // last view follows the events.
             let held = viewer.battle.filter(|held| {
                 !(ended.iter()).any(|(owner, key, _)| *owner == player && key == held)
             });
             viewer.post(player, |n| ServerMessage::GameEvents { n, events }, out);
-            let last = ended
-                .iter()
-                .filter(|(owner, _, _)| *owner == player && !started);
+            // Not where the same events started another since, whose own snapshot opens it; the
+            // battle they started and ended (over before its first command: a siege's towers on a
+            // lone weak stack) has no other (E24 M8 T8a).
+            let last = ended.iter().filter(|(owner, key, _)| {
+                *owner == player && started.is_none_or(|battle| key.wire() == battle)
+            });
             for (_, _, observation) in last {
                 let observation = observation.clone();
                 viewer.post(player, |n| ServerMessage::Snapshot { n, observation }, out);
@@ -2667,9 +2677,10 @@ impl<'r> GameSession<'r> {
     }
 
     /// If `player` may act, its legal commands but those the host's bounds refuse (E16 M5 T18)
-    /// and, while its battle side is to act, the spells its hero may cast; nothing in a battle
-    /// once its turn or its side's chess clock ran out (T19): the computer plays its side then,
-    /// and a battle's legal commands are all battle commands.
+    /// and, while its battle side is to act, the spells its hero may cast; nothing once its turn
+    /// ran out (T19 in a battle; E24 M8 T9, R6-6, after it too): the system plays what is left of
+    /// it, a battle's side the computer's, its level-ups' default answers, its end; nor in a
+    /// battle once its side's chess clock did.
     fn turn(&mut self, player: PlayerId, out: &mut Vec<GameOutbound>) {
         if let Some((legal, castable)) = self.legal(player) {
             self.viewers[player.index()].post(
@@ -2688,9 +2699,9 @@ impl<'r> GameSession<'r> {
         // A side the host plays, or one waiting for its question's answer (E24 M8 T6c).
         if self.computer_plays(player)
             || self.hosted(player)
-            || own_battle(state, player).is_some_and(|(battle, side)| {
-                self.clock.turn_out(state, player) || self.clock.side_out(battle, side)
-            })
+            || self.clock.turn_out(state, player)
+            || own_battle(state, player)
+                .is_some_and(|(battle, side)| self.clock.side_out(battle, side))
         {
             return None;
         }
@@ -2723,6 +2734,12 @@ impl BattleKey {
     /// The key of an open battle, with the side the viewer owns there.
     fn of((battle, _): (&OpenBattle, BattleSide)) -> Self {
         Self::open(battle)
+    }
+
+    /// The battle as `BattleStarted` names it on the wire.
+    fn wire(&self) -> ([Option<u16>; 2], crate::wire::game::Pos) {
+        let heroes = self.heroes.map(|hero| hero.map(HeroId::raw));
+        (heroes, map::game::pos(self.tile))
     }
 
     /// The key of an open battle.

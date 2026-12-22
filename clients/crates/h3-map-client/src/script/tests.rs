@@ -40,10 +40,10 @@ fn verified(hot: &HotSeat<'_>, game: &Game, rules: &GameRuleset) -> (usize, u32,
 #[test]
 fn a_script_s_lines_read_with_their_numbers() {
     let text = "# Red first\n\n0 to 3 5,3,0 # two tiles east\n1 move 1 30,29,0 30,28,0\n\
-                0 end-turn\n  1 auto  \n0 battle defend\n0 answer offer accept\n";
+                0 end-turn\n  1 auto  \n0 battle defend\n0 answer offer accept\n1  say 1  more\n";
     let lines = parse(text).unwrap();
     let numbers: Vec<usize> = lines.iter().map(|l| l.number).collect();
-    assert_eq!(numbers, [3, 4, 5, 6, 7, 8]);
+    assert_eq!(numbers, [3, 4, 5, 6, 7, 8, 9]);
     assert_eq!(
         lines[0].step,
         Step::To {
@@ -67,6 +67,8 @@ fn a_script_s_lines_read_with_their_numbers() {
         Step::Command(RED, EngineCommand::Battle(_))
     ));
     assert_eq!(lines[5].step.player(), RED);
+    assert_eq!(lines[6].step, Step::Say(BLUE, "1  more".to_owned()));
+    assert_eq!(lines[6].step.player(), BLUE);
 }
 
 #[test]
@@ -149,6 +151,10 @@ fn a_line_out_of_turn_or_out_of_reach_stops_the_script() {
     );
     assert_eq!(error("5 end-turn"), "line 1: player 5 is no human");
     assert_eq!(error("0 auto"), "line 1 (colour 0): no battle is held");
+    assert_eq!(
+        error("0 say hello"),
+        "line 1 (colour 0): no chat here: a server's game's alone"
+    );
     assert_eq!(
         error("0 battle defend"),
         "line 1 (colour 0): no battle is held"
@@ -639,7 +645,7 @@ fn told_as_drawn(hot: &HotSeat<'_>, map: &std::path::Path, rules: &GameRuleset) 
             assert_eq!(words, theirs.words, "colour {k}: {what}'s words");
             let owners: Vec<_> = (ours.owners.iter())
                 .map(|&(i, c)| (index[i], c))
-                .filter(|&(j, c)| owner_of(j) != Some(c))
+                .filter(|&(j, c)| owner_of(j) != c)
                 .collect();
             assert_eq!(owners, theirs.owners, "colour {k}: {what}'s owners");
         };
@@ -1046,7 +1052,7 @@ fn a_hot_seat_s_first_day_s_boxes_are_its_opening_cover_s() {
         let cover = first.cover.as_ref().unwrap();
         assert!(first.first && cover.opening && !cover.replay && first.before.is_none());
         // The timed event's, the town event's message, the visitor's Stables (its week mark told by
-        // the start since protocol v152, E24 M7 R6), the buildings', the creatures'.
+        // the start since protocol v153, E24 M7 R6), the buildings', the creatures'.
         let (each, sum) = added(&cover.events);
         assert_eq!(each.len(), 5, "{each:?}");
         assert_eq!(each[0], [0, 0, 0, 0, 0, 0, 500]);
@@ -1123,7 +1129,7 @@ fn a_single_game_s_first_day_s_boxes_open_at_its_start() {
 fn a_first_day_s_town_event_s_creatures_alone_are_shown() {
     // E24 M7 T8b: a town event of day 1 that adds creatures and builds nothing, the Guardhouse
     // standing from the start (its 14 Pikemen): its creatures' box shows the 5 Pikemen it added
-    // (told so since protocol v152, E24 M7 R6), not the 19 the snapshot holds.
+    // (told so since protocol v153, E24 M7 R6), not the 19 the snapshot holds.
     with_assets(|assets| {
         let map = TOWN_EVENTS.replace("bits = [3]", "bits = [3, 22]").replace(
             r#"{ message = "A town event.", resources = [-30, 0, -5, 0, 0, 0, 1000], players = [0], day = 2, bits = [6, 7, 8, 20, 22, 32], creatures = [5, 0, 3, 2, 0, 0, 0] }"#,

@@ -9,6 +9,15 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 
 ## Inbox
 
+- 2026-12-22 (the adventure lane, E12 T41, `adventure/e12-t41`, `cross-lane`): (1) informational:
+  `town::market::trader` is asked by a Black Market's window too (ADV-MKT-007, `ADV-QUIRK-92`); your
+  TWN-MKT-006's last lines say so now. (2) **For you to weigh** (TWN-SIE-001's *agent's call*, a
+  town's garrison without a hero in the town's formation, the map's byte): the original's
+  `battle_war_machine_stacks` 0x463600 takes the tight table only for a side **with a hero** (0x463671:
+  no hero, loose), so every town's garrison fights loose there. T41 made a computer's and a neutral
+  town's loose under AI-QUIRK-1's flag (GAM-BAT-001: any side whose player is not human); a human's
+  tight town still defends tight.
+
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 
@@ -27,7 +36,7 @@ where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.
 
 - 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
   consent; **the ask of 2026-12-16 here answered; built in your paths, for your review, nothing to
-  do**): design-m7 §7.85, §7.86, **protocol v152**. In your paths: `h3-game`'s `town/upgrade.rs`
+  do**): design-m7 §7.85, §7.86, **protocol v153**. In your paths: `h3-game`'s `town/upgrade.rs`
   (the command and the town screen's offers one derivation: `row`, `offers`, `offered`, the public
   `UpgradeOffer`), `town/screen.rs` (`TownScreenView::upgrades`, no longer `Copy`),
   `town/events.rs` (each line's creatures told, `GameEvent::TownCreaturesAdded`, before the town's

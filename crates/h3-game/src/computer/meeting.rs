@@ -5,7 +5,8 @@
 //! frame (`super::errand`) that answers the engine's open meeting or exchange with the human's
 //! management commands, then closes it:
 //!
-//! - a meeting of two of the player's heroes (after the Scholar's spells, the game's): the hero
+//! - a meeting of the player's hero with another of its own or an ally's (after the Scholar's
+//!   spells, the game's): the hero
 //!   of the larger primary sum takes the other's army (`ai_army_exchange_apply` 0x42C3B0,
 //!   `super::armies::exchange` with the other hero's army as the other army and the difference of
 //!   the sums as the advantage; equal sums: no army exchange) and its formation follows
@@ -16,8 +17,11 @@
 //!   army (the advantage its whole sum), then its formation; a team-mate's or a fixed one gets
 //!   nothing (where a human gets the dialog).
 //!
-//! An ally's hero met is left at once (`AI-STUB-39`: the original's visitor decides for both, as
-//! with its own, where the engine lets a human give it gifts alone, GAM-TEM-003). The garrison's
+//! An ally's hero, a human's too, is met as an own one (E12 T41, `AI-STUB-39` lifted: the
+//! original's visitor decides for both, `ADV-QUIRK-90`) where the engine lets a computer's meeting
+//! take from it (GAM-TEM-003, `GameState::takes_from_allies`: `faithful`, a seat that is no
+//! human's); else, and in the fair variant, it is left at once ([`Meeting::left`]: gifts alone
+//! pass, which the original's exchange is not). The garrison's
 //! test of RoE's campaigns (none below index 7) has no counterpart: the engine plays no campaign.
 
 #[cfg(test)]
@@ -83,6 +87,16 @@ impl Meeting {
         }
     }
 
+    /// The meeting of `visitor` with what it `met` closed with nothing exchanged (E12 T41): an
+    /// ally's hero the player may give gifts alone (GAM-TEM-003).
+    pub(super) const fn left(visitor: HeroId, met: Met) -> Self {
+        Self {
+            visitor,
+            met,
+            stage: Stage::Close,
+        }
+    }
+
     /// The next batch (CPU-ANS-010; `Errand::resume` gives it), false at its end: the module's
     /// steps, each a stage that ends in the next one, then the close (`Answer::Close`).
     // rule: CPU-ANS-010
@@ -124,8 +138,8 @@ impl Meeting {
     }
 
     /// Who takes (`ai_meeting` 0x525DC0, `ai_garrison_visit` 0x524370): at an own garrison whose
-    /// troops may be taken out the visitor (its primary sum the advantage); at an own hero the one
-    /// of the larger primary sum (the original compares the other's with the visitor's, 0x525DE5;
+    /// troops may be taken out the visitor (its primary sum the advantage); at another hero, an
+    /// own or an ally's, the one of the larger primary sum (the original compares the other's with the visitor's, 0x525DE5;
     /// without AI-QUIRK-1 the heroes' own skills', survey §5.5 #86, `meeting_sum_of`), equal sums
     /// none (the artifacts next); else nothing (the close).
     fn start(&self, ctx: &Ctx<'_>) -> Stage {
@@ -154,14 +168,6 @@ impl Meeting {
                 }
             }
             Met::Hero(other) => {
-                let ally = state
-                    .adventure()
-                    .hero(other)
-                    .is_some_and(|h| h.owner != player);
-                // stub: AI-STUB-39
-                if ally {
-                    return Stage::Close;
-                }
                 let (mine, theirs) = (met_sum(self.visitor), met_sum(other));
                 match theirs.cmp(&mine) {
                     core::cmp::Ordering::Less => {
@@ -246,15 +252,17 @@ impl Meeting {
 
 /// The exchange of the taker (its id and its primary advantage) with the army of `side`: the
 /// plan's flags as `ai_army_exchange_apply` 0x42C3B0 reads them (the Alliance's flag of the
-/// player, `player_hero_wears_artifact` 129; the taker's own morale; the advantage as a word).
+/// taker's owner, `player_hero_wears_artifact` 129 of its +0x22 at 0x525DEA and 0x525E1F: an
+/// ally's when the ally's hero takes; the taker's own morale; the advantage as a word).
 fn exchange(ctx: &Ctx<'_>, (taker, advantage): (HeroId, u16), side: Side) -> Stage {
     let state = ctx.state;
     let found = state.adventure().hero(taker).zip(state.hero(taker));
-    let morale = found.map_or(0, |(on_map, details)| {
-        towns::morale(state, ctx.rules, Fighter { on_map, details })
+    let (alliance, morale) = found.map_or((false, 0), |(on_map, details)| {
+        let morale = towns::morale(state, ctx.rules, Fighter { on_map, details });
+        (wears_alliance(state, on_map.owner), morale)
     });
     let flags = (
-        wears_alliance(state, ctx.player),
+        alliance,
         morale,
         i16::from_ne_bytes(advantage.to_ne_bytes()),
     );

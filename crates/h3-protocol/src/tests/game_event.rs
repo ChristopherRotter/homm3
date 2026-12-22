@@ -2035,7 +2035,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             town: TownId::new(1),
             event: 4,
         },
-        // E24 M7 R6 (v152).
+        // E24 M7 R6 (v153).
         GameEvent::TownCreaturesAdded {
             player: P0,
             town: TownId::new(1),

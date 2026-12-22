@@ -34,8 +34,9 @@
 //! and the Artifact Merchants' paid with trades first, `super::trades::Payment`), the upgrades
 //! `TownCommand::Upgrade`, the book `BuySpellBook`, the
 //! machines `BuyWarMachine`, the skills the University's decision, the artifacts the market
-//! window's purchases at the human's prices (survey §5.3 row 7: the computer's are one unit less
-//! at most, the town lane's to build), the arrangement the hero's artifact moves. The engine gives a step's visit of the town's buildings at the
+//! window's purchases at the window's trader's prices (survey §5.3 row 7: the original computer's,
+//! one unit less than the human's at most, TWN-MKT-006), the arrangement the hero's artifact
+//! moves. The engine gives a step's visit of the town's buildings at the
 //! step that enters it (TWN-ONC-001, the town lane's), before the computer's purchases; the
 //! original at the visit's end.
 
@@ -835,8 +836,8 @@ impl Visit {
 /// The price the computer pays for `artifact` at a market of `count` Marketplaces as `trader`
 /// (`ai_artifact_market_price` 0x524550's choice; CPU-TWN-023): the window's trader's prices
 /// (`MarketParams::trader_artifact_price`: since E09 T89b2 a town's merchants give a computer
-/// player the original computer's own, one unit less at most, TWN-MKT-006; a Black Market's
-/// window the human's, ADV-MKT-002): in gold (the market's cost resource) its price; then, for
+/// player the original computer's own, one unit less at most, TWN-MKT-006, since E12 T41 a Black
+/// Market's window too, ADV-MKT-007): in gold (the market's cost resource) its price; then, for
 /// each other resource in order whose price the treasury `stock` holds, that one when its weighed
 /// worth is not above the cheapest so far (the later on ties). None without a price in gold (no
 /// market parameters, no cost).

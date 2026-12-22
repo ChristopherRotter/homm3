@@ -6,7 +6,7 @@
 //! since v74 (E09 T39b2) the Thieves' Guild (`h3_game::thieves_guild`), since v111 (F4,
 //! MCL-Q88) a hero's route to a tile past today's reach (`h3_game::legal_route`, [`Route`]) and
 //! since v125 (E09 T81b1) the player's puzzle map (`h3_game::puzzle`, [`Puzzle`]), since v139
-//! (E09 T90a) a town screen's facts (`h3_game::town_screen`, [`TownScreen`]; since v152, E24 M7
+//! (E09 T90a) a town screen's facts (`h3_game::town_screen`, [`TownScreen`]; since v153, E24 M7
 //! R6, its bars' stacks' upgrades, [`UpgradeOffer`]), since v144 (E12
 //! T31) what Visions shows of a wandering monster by a hero (`h3_game::monster_glance`,
 //! [`MonsterGlance`]), since v145 (E24 M6 T5f2) a cast's targets
@@ -73,7 +73,7 @@ pub enum GameQuery {
         hero: u16,
     },
     /// What the screen of the player's town `town` shows beside its view (`h3_game::town_screen`;
-    /// TWN-VEW-008, v139): the ship, the growth box's parts and since v152 the bars' stacks'
+    /// TWN-VEW-008, v139): the ship, the growth box's parts and since v153 the bars' stacks'
     /// upgrades (E24 M7 R6), asked at each load of the screen
     /// and after each command sent from it, in the player's turn or not; for an ally's town while
     /// the player's hero visits it too.
@@ -599,7 +599,7 @@ fn unpack(step: u32) -> (usize, usize) {
 
 /// What a town's screen shows beside the town's view (E09 T90a, v139; TWN-VEW-008,
 /// `h3_game::TownScreenView`; MCL-Q300, MCL-Q303): never kept or told, asked. The three arrays are
-/// vectors so that a town tree of another length (E18) moves no wire. Since v152 (E24 M7 R6) the
+/// vectors so that a town tree of another length (E18) moves no wire. Since v153 (E24 M7 R6) the
 /// bars' stacks' upgrades.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -617,14 +617,14 @@ pub struct TownScreen {
     pub legion: Vec<u16>,
     /// What each creature index grows more by the owner's dwellings on the map.
     pub dwellings: Vec<u16>,
-    /// The upgrades of the bars' stacks the player may give (v152, E24 M7 R6; TWN-UPG-001,
+    /// The upgrades of the bars' stacks the player may give (v153, E24 M7 R6; TWN-UPG-001,
     /// `h3_game::UpgradeOffer`): the upper bar's of its own town, then its visitor's, in slot
     /// order, a specialist's target before the town's; exactly those `TownCommand::Upgrade` takes
     /// in the player's turn.
     pub upgrades: Vec<UpgradeOffer>,
 }
 
-/// An upgrade of a stack of a town's bars (`h3_game::UpgradeOffer`; E24 M7 R6, v152): what
+/// An upgrade of a stack of a town's bars (`h3_game::UpgradeOffer`; E24 M7 R6, v153): what
 /// `TownCommand::Upgrade` names, with the stack it is offered for, so that a client holds an
 /// answer older than the army apart from it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

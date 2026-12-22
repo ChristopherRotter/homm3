@@ -508,7 +508,7 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   engine change may change the record: `frames --only <id> --reuse` the 13 scripted sequences,
   ten `game-*` and three `battle-*`, again). Since M4 T6 (R6-12) `engine`, `drawn` and `frames`'
   frame check say a missing binary once, up front (`h3map.check_engine`), and warn on stderr of
-  binaries older than the newest `crates/**/*.rs` or `Cargo.toml`. Without them a full `drawn` reports the 20 scripted sequences "not the same" rather than failing (M6 T6d1): build first, or draw those again one by one.
+  binaries older than the newest `crates/**/*.rs` or `Cargo.toml`. Without them a full `drawn` reports the 20 scripted sequences "not the same" rather than failing (M6 T6d1, again at M8 T8a: `h3-cli` alone missing is enough): build first, or draw those again one by one.
 - **A record's gaps are listed** (M4 T4a2): a scripted sequence's timeline differs from the
   original's by `timelines/<id>-gaps.txt` exactly; a gap lifted or new (MCL-Q39 or MCL-Q40
   answered, a fact the record gains) reports "a gap CHANGED": the run's `gaps.txt` under
@@ -960,9 +960,23 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `Data` once first (`cat original-data/install/Data/* > /dev/null`) or run again.
 - **An untimed server game's headless seat waits for ever after the window quits** (M8 T6c): the
   plain player leaves only once its view's day passes `--days`, so a window that quits in its own
-  turn before that day starts leaves it waiting until the server's idle timeout (`goodbye:
-  IdleTimeout`, 300 s, a failed seat); the window ends its last day's turn before it quits (a
-  timed game's turns run out by themselves).
+  turn before that day starts leaves it waiting; the window ends its last day's turn before it
+  quits (a timed game's turns run out by themselves). **Since E24 M8 T8a nothing else ends it:** a
+  waiting seat keeps its connection (`Remote::keep_alive` in a wait), where the server's idle
+  timeout closed it after 300 s: every script's wait and every runner needs an end of its own.
+- **One SIGTERM only drains `h3-server`, the second stops it** (E24 M8 T8a): a runner that restarts
+  the server sends two, waits for the process, then starts it on the same data directory.
+- **Attaching gdb to a client breaks its connection** (E24 M8 T8a): the process stands still, the
+  connection is taken for lost, and what follows is the re-join, not the fault looked for. Read the
+  journal and the report, or print.
+- **Never merge in a worktree a runner builds from** (E24 M8 T8a): the runner compiles and reads the
+  tree (scripts, tables, situations) as it goes, so it runs a mix of both sides: merge before it
+  starts or in another worktree.
+- **A told fact goes into `timeline::Sighted` alone** (E24 M8 T9 fm1, design-m8 §8.51; an event's by
+  `engine::changes::object_told`): play, the grafts and the record player take it from there, and
+  `paint::running` compares the running map with its folded view after every turn.
+- **A live record is laid on `Painter::at_0`** (E24 M8 T9 fm2), never on the live part as last drawn:
+  the draws moved its objects and facings since.
 - **Over the wire an answer is something that came** (M8 T6a): the battle seat's targets are
   asked without waiting, and a loop that waits for "something" between passes (`script::ready`)
   must wake at their answer: `Remote::wait` ends at one (`Remote::arrived`); a new read path
@@ -981,9 +995,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   (`script::ready`). The battle client's seat numbers its commands from 1 per battle: never send
   them as the seat's numbers (`Host::seat_number`). Two scripted clients on one `h3-server`
   outrun its message rates: the runner raises them. A script line that waits for a battle or a
-  turn that never comes waits on while frames come: a drifted online script (`judgement-day.
-  online.txt`, the server's computer plays Purple) shows as a hang; rewrite it from a `--keep`
-  run's journal (`data/whole/1.journal`), the plain player fighting a battle without lines.
+  turn that never comes waits on while frames come. An online script goes stale when the computer
+  player changes (`judgement-day.online.txt`: the server's plays Purple): rewrite its battle lines
+  from a `--keep` run's journal (`data/whole/1.journal`), the plain player fighting a battle
+  without lines. Since E24 M8 T8a a battle line without its battle fails at once in the player's
+  own turn; before, it showed as a hang.
 - **A seat's record is the server's, byte for byte** (E24 M8 T4c, design-m8 §8.18): the seat
   encodes its frames again as told (`Seats::record`) and `connect` checks them at its end against
   `FetchRecord` (the span the server keeps: past its bound, `[limits] record_bytes` 512 KiB, the
@@ -1003,6 +1019,27 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   lays out an empty reach for good. A server's view waits through the others' turns
   (`Ended::Waits`): its `tick` gives `true` meanwhile, or the run loop takes the wait for an
   expired turn and leaves the view.
+- **A setup's refusal names no request** (E24 M8 T7b3, design-m8 §8.45): the link tells whose it is
+  by order (`setup::ask`: a state that shows nothing new answers the first request, one that does
+  the first whose change it shows, a refusal the first that may be refused so). A new setup request
+  or refusal needs its row there, or another request is told as refused. An upload the server ends
+  leaves pieces under way, each answered `NoUpload`: they answer nothing.
+- **A timed game's record is never `h3-server record`'s** (E24 M8 T7b3): it holds `GameClock` frames
+  no replay has. A runner that compares records begins its game with an unlimited duration.
+- **A change of `MapSummary`'s shape or of a shipped map's reading** (E24 M8 T7b3): Begin refuses a map
+  whose summary the server reads otherwise (`OtherMap`), and the two workspaces share no reading:
+  each checks its own against `crates/h3-server/shipped-summaries.txt` with the original data staged
+  (CI does not). Print it again with the server's example (`original_data --print-summaries`).
+- **A test that rewrites a whole game's journal** (E24 M8 T9 fs1; another seed, difficulty or player)
+  sets its first line's `final_hash` to the new start's state hash, or the restore voids the game
+  (`h3-server`'s `tests::whole::reseeded`).
+- **An upload has two clocks** (E24 M8 T9 fs1): the next piece within 10 s (`host_map_piece_ms`), each
+  paced as a whole frame whatever it holds; and a refused host keeps the lobby's first deadline
+  (60 s from its hello), so a refusal late in it is followed by `Goodbye { IdleTimeout }`.
+- **The server's tests' data are all `/tmp/h3-server-*`** (E24 M8 T9 fs1), every worktree's alike:
+  never remove them by that pattern while another builder tests; remove your own by name.
+- **`check-arch` keeps the word `sort` for sorts** (E24 M8 T9 fs2): a field of that name in a logic
+  crate fails it as a sort without a tie-breaker (`SetupLook::key`).
 - **The shipped game is pinned by its hash** (M5 T8, R6-5): `script::tests::judgement_day_s_game…`
   holds the replay's final hash, the window game's (`judgement-day.window.txt`); it runs only with
   the installation staged (CI skips it). After a change of the engine's rules (a `master` merge

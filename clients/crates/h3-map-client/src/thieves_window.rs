@@ -57,6 +57,7 @@ use crate::creature::{Begun, begin};
 use crate::files;
 use crate::hall::differences;
 use crate::town::load_town_layout;
+use h3_battle_client::writes;
 
 /// The screen's size.
 const SCREEN: [u32; 2] = [800, 600];
@@ -679,9 +680,10 @@ fn draw(options: &Options) -> Result<(), String> {
     }
     let out = &options.out;
     if let Some(dir) = out.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    fs::write(out, h3_render::png::encode(&screen)).map_err(|e| format!("{}: {e}", out.display()))
+    writes::write(out, h3_render::png::encode(&screen))
+        .map_err(|e| format!("{}: {e}", out.display()))
 }
 
 #[cfg(test)]

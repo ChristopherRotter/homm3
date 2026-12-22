@@ -130,7 +130,7 @@ use h3_map_view::layout::AdventureLayout;
 use h3_map_view::live::Date;
 use h3_map_view::notice::Notice;
 use h3_map_view::panels;
-use h3_map_view::reach::TownOpened;
+use h3_map_view::reach::{TownAsked, TownOpened};
 use h3_map_view::split::{self, Shared};
 use h3_map_view::status::StatusArt;
 use h3_map_view::tables::ViewArt;
@@ -182,6 +182,10 @@ const CLOSE_QUARTER: u32 = 100;
 const CLOSE_END: u32 = 150;
 /// The resource bar's items the town screen's press takes (amounts, the date, the areas).
 const BAR_ITEMS: core::ops::RangeInclusive<u16> = 1001..=1015;
+
+/// Why a screen ends whose viewer's towns are no more those it opened with (E24 M8 T9, R4-2; for
+/// play's report).
+pub(crate) const LIST_MOVED: &str = "the viewer's towns changed";
 
 /// What play's town screen reads besides the engine's view, read at play's start.
 pub(crate) struct Sources<'a> {
@@ -460,6 +464,40 @@ impl Halls {
             creature_frame: layout.creature_frame,
         })
     }
+}
+
+/// What opened the town screen `asked` in the session's view `view` (E24 M8 T9, R4-6): a list's
+/// slot by its town's entrance, whose place there the view shown may be behind of (a town lost
+/// since on another player's turn); none for a town the viewer's list no longer holds.
+pub(crate) fn asked_town(
+    view: &GameObservation,
+    asked: &TownAsked,
+    sources: &Sources<'_>,
+) -> Option<TownOpened> {
+    let (TownOpened::Listed(_), Some(door)) = (asked.opened, asked.door) else {
+        return Some(asked.opened);
+    };
+    let door = [i32::from(door.x), i32::from(door.y), i32::from(door.z)];
+    let list = listed(view, sources);
+    let place = list.iter().position(|l| l.entrance == Some(door));
+    place.map(TownOpened::Listed)
+}
+
+/// The viewer's towns in `view` in its list's order ([`played::list`]).
+fn listed(view: &GameObservation, sources: &Sources<'_>) -> Vec<Listed> {
+    let creatures = Creatures::new(sources.rules);
+    let played = played::Sources {
+        rules: sources.rules,
+        art: sources.tables,
+        map: sources.map,
+        tables: sources.battle,
+        creatures: &creatures,
+        texts: sources.texts,
+        picks: sources.picks,
+        town: &sources.town.0,
+        screens: &[],
+    };
+    played::list(view, &played)
 }
 
 /// The id of the town `opened` opened in the view `view` (its object's anchor a town's of the
@@ -3449,9 +3487,24 @@ impl<'f, 's> Hosted<'f, 's> {
         }
     }
 
+    /// Whether the viewer's towns are not those the screen opened with (E24 M8 T9, R4-2: one lost
+    /// to another player under a waiting screen): its places name others then.
+    fn list_moved(&self) -> bool {
+        let own = &self.facts.list[..self.facts.listed];
+        let same = |now: Vec<u16>| own.iter().map(|l| l.town).eq(now);
+        !self.s.towns().is_none_or(same)
+    }
+
     /// The facts of the town at `place` from the session's view as it is with the town screen's
     /// answers `screens` (E24 M7 T3b's, since the T90 read-in with the answers).
+    ///
+    /// # Errors
+    /// No view; the viewer's towns moved since ([`Self::list_moved`]: the screen ends at its next
+    /// pass); facts that do not lay out.
     fn facts_with(&self, place: usize, screens: &[(u16, TownScreen)]) -> Result<Facts, String> {
+        if self.list_moved() {
+            return Err(LIST_MOVED.to_owned());
+        }
         let view = (self.s.view()).ok_or_else(|| "the session gives no view".to_owned())?;
         let sources = self.fixed.sources(self.s.rules(), screens);
         Facts::of(
@@ -4018,6 +4071,11 @@ impl Dialog for Hosted<'_, '_> {
                 Ok(Some(kept)) => self.cancel(t, kept.told()),
                 Err(why) => self.cancel(t, &why),
             }
+        }
+        // A town of the viewer's lost since (E24 M8 T9, R4-2): the screen holds its opening's
+        // places.
+        if self.end.is_none() && self.list_moved() {
+            self.cancel(t, LIST_MOVED);
         }
         if self.end.is_some_and(|end| t >= end + CLOSE_END) {
             self.closed = true;

@@ -814,6 +814,52 @@ fn a_step_onto_a_town_its_garrison_defends_starts_its_siege_from_the_tile_before
     }
 }
 
+// covers: GAM-BAT-001, TWN-SIE-001
+#[test]
+fn adv_quirk_92_a_computer_s_or_a_neutral_town_s_garrison_stands_loose() {
+    // E12 T41: a tight town's garrison without a hero, AI-QUIRK-1's flag on and off, blue's seat a
+    // computer's or a human's, or no owner: loose with the flag unless a human's.
+    for slips in [true, false] {
+        let rules = siege_rules_with(|core| {
+            let quirk = "quirk.computer.original_ai_slips".into();
+            core.profiles[0].quirks = vec![(quirk, slips)];
+        });
+        for (neutral, human) in [(false, false), (false, true), (true, true)] {
+            let mut setup = garrisoned(&rules, neutral, true);
+            setup.players[1].human = human;
+            let game = GameState::new(&rules, &setup, 7).unwrap();
+            let mut after = game.clone();
+            step_onto_gate(&rules, &mut after);
+            let mut start = siege_start(&game, Some(T1));
+            if neutral {
+                start.defender = Defender::Guards {
+                    army: garrison(&game).to_vec(),
+                };
+            }
+            let mut expected = expected_setup(&game, &rules, &start, (ROCK, None));
+            assert_eq!(expected.0.formations[1], Formation::Tight);
+            if slips && (neutral || !human) {
+                expected.0.formations[1] = Formation::Loose;
+            }
+            let fought = after.battle(RED).unwrap().state().clone();
+            assert_eq!(
+                fought,
+                battle(&rules, &expected),
+                "{slips} {neutral} {human}"
+            );
+            expected.0.formations[1] = match expected.0.formations[1] {
+                Formation::Loose => Formation::Tight,
+                Formation::Tight => Formation::Loose,
+            };
+            assert_ne!(
+                fought,
+                battle(&rules, &expected),
+                "{slips} {neutral} {human}"
+            );
+        }
+    }
+}
+
 // covers: TWN-SIE-001, TWN-CAP-003, TWN-VIS-001
 #[test]
 fn a_siege_a_step_started_is_played_and_captures_the_town_with_the_attacker_outside() {

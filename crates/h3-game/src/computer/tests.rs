@@ -35,13 +35,18 @@ mod fair;
 /// The flag of the original computer's slips (AI-QUIRK-1, ADR-0030 point 10).
 const SLIPS: &str = "quirk.computer.original_ai_slips";
 
+/// The computer's meeting takes from an ally's hero (E12 T41, `ADV-QUIRK-90`).
+const TAKES: &str = "quirk.adventure.computer_takes_from_allies";
+
 /// `pack`'s profile `t:faithful` with the original computer's slips on, as the shipped packs'
-/// `faithful` has them (E31 T4d1a), and a profile `t:fixed` without them: the computer's own
+/// `faithful` has them (E31 T4d1a), and since E12 T41 the computer's exchange with an ally's hero,
+/// and a profile `t:fixed` without them: the computer's own
 /// fixtures keep the slips as read, and a test of a slip's fixed side compiles `t:fixed`.
 pub(in crate::computer) fn with_slips(pack: &mut h3_content::ContentPack) {
     let faithful = crate::tests::key("t:faithful");
     for profile in pack.profiles.iter_mut().filter(|p| p.key == faithful) {
         profile.quirks.push((SLIPS.into(), true));
+        profile.quirks.push((TAKES.into(), true));
     }
     pack.profiles.push(h3_content::ProfileDef {
         key: crate::tests::key("t:fixed"),

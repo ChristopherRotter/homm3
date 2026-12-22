@@ -30,7 +30,6 @@
 //! situation's Red steps onto Blue's of its team): its army and artifacts as Red's view gives
 //! them while the meeting is open (`h3_map_view::hero::met`), after the close in its owner's.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -55,6 +54,7 @@ use crate::hero::{
     Input, Run, artifacts_after, held_cursor, input, load, parts, shown_at, told_box,
 };
 use crate::{files, held};
+use h3_battle_client::writes;
 
 /// The command's arguments.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -568,9 +568,9 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
 
 fn write_png(out: &Path, png: &[u8]) -> Result<(), String> {
     if let Some(dir) = out.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    fs::write(out, png).map_err(|e| format!("{}: {e}", out.display()))
+    writes::write(out, png).map_err(|e| format!("{}: {e}", out.display()))
 }
 
 #[cfg(test)]

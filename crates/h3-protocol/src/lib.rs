@@ -646,7 +646,19 @@ pub mod wire;
 /// whole game under the same id with each coloured slot seated (`GameJoined`, `GameSnapshot`); the
 /// refusals `SetupBeginning`, `NoSelection`, `NoColour`, `TooFewPlayers` and `OtherMap`;
 /// `GoodbyeReason::NoColour` (a slot without a colour at Begin).
-/// v152 (E24 M7 R6, the map client lane's sub-lane 2, `cross-lane`; TWN-UPG-001, TWN-VEW-008,
+/// v152 (E24 M8 T9, the map client lane, `cross-lane` server; design-m8 §8.51): the setup phase as
+/// its review and its screens asked: a slot's own record (`wire::setup::SetupSlot::record`) apart
+/// from the computers' by colour (`SetupView::computers`, in place of `records`); the selected
+/// map's heroes out of the state, `ServerMessage::SetupHeroes`; `ClientMessage::SetupColours` (all
+/// eight slots', in place of `SetupColour`) and `SetupLook` (`SetupView::look`); `last` in
+/// `SetupMaps` and `SetupList`; `SetupSelect` of no entry; the colours given by the server at a
+/// selection and a join, a selection keeping the bonuses and handicaps; a request that changes
+/// nothing answered to its sender alone; `Begin`'s refusals before its upload's; the lobby's row of
+/// a game begun from a setup (`wire::game::MapGameInfo::setup`, `wire::setup::BegunSetup`); a
+/// `JoinSetup` a game already begun takes refused (`NoSuchGame`); the refusal `TooManyLines` (a
+/// connection's chat past the server's bound). In play, a turn run out tells no `GameTurn` for a
+/// level-up after its battle (the server answers it).
+/// v153 (E24 M7 R6, the map client lane's sub-lane 2, `cross-lane`; TWN-UPG-001, TWN-VEW-008,
 /// TWN-EVT-004): `wire::game::TownScreen::upgrades`, the upgrades of the bars' stacks the asking
 /// player may give (`wire::game::UpgradeOffer`: exactly those `TownCommand::Upgrade` takes in its
 /// turn, each with its price and whether its treasury holds it; `h3_game::UpgradeOffer`);
@@ -654,7 +666,7 @@ pub mod wire;
 /// town's view, the owner's alone; and last in `ServerMessage::GameStartEvents` the movement and
 /// marks day 1's events' visits gave a viewer's own heroes (`AdventureEvent::MovementChanged`,
 /// `TimedMarkChanged`: the Stables'), as after a command.
-pub const PROTOCOL_VERSION: u32 = 152;
+pub const PROTOCOL_VERSION: u32 = 153;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
