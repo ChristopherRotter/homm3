@@ -1522,8 +1522,11 @@ Written by T36a (the movement half, §54 to §59) and T36b (the rest, the drafts
 2026-12-21 (decisions 27 and 81). Inputs: E12's survey §4.1 Q2 and §5.3; E31's survey §1.2 to §1.4,
 §1.9 to §1.11, §3.4 to §3.6, §5.3; `AI-STUB-5`, `-24`, `-25`, `-39`; the engine on `master` a01932e
 (T36a) and 21a3231 (T36b); the executable read again at the sites each section names; VCMI 1.7.5.
-Quirk candidates A-74 to A-80. Each section ends in a recommendation; **the checkpoint's answers
-are in §72**, and where one differs from a recommendation it is the answer that holds.
+Quirk candidates A-74 to A-80, all closed at the checkpoint (their ledger rows: §68; A-75
+`ADV-QUIRK-72`'s). Each section ends in a recommendation; **the checkpoint's answers
+are in §72**, and where one differs from a recommendation it is the answer that holds. Drafts
+(applied by T37, 2026-12-22, then deleted): `docs/lanes/adventure/adr-drafts/` `0016-`,
+`0017-e12-increment-4.md`.
 
 ### 54. The movement rules in short, and how often they matter
 
