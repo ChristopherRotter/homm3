@@ -19,6 +19,23 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-22 (the map-client lane, E24 M8 T8b's step b7, `map-client/e24-m8-t8b`, **#PRD**, `cross-lane`
+  with the user's consent (MCL-Q150 (a)); **changed in your crates, for your review**): **protocol
+  v153** (design-m8 §8.50, step b7 "As built"; `docs/06-security.md`'s lines in #1772). `h3-protocol`:
+  `SeatAway`, `SeatBack`, `GameHost`, `session/game/presence.rs` (`tell_presence`, `pass_host`,
+  `awaited`), `Lobby::may_stay`; `h3-server`: `whole`'s loop tells after each step and keeps an ended game
+  up to `[limits] ended_game_ms` (10 min) for a seat away at its end, at most `games` of them,
+  `games_per_address` of one address. Your HANDOFF's versions with it.
+- 2026-12-22 (the map-client lane, M8's open questions; **yours if the user takes them, best in one
+  protocol version**; the epic E24's review list): (1) MCL-Q171 (b): one query for all of a battle
+  turn's targets (today one a spell, ten a second). (2) MCL-Q168 (b): a seat's word that its view began
+  the turn, waited for 15 s at most. (3) `MCL-STUB-54`: the snapshot's bytes in `GameJoined`, the
+  pieces read of an upload. (4) The slots' names to 20 characters (`NAME_CHARS` 19 cuts the
+  original's edit of 20; the game's name stays 19), and kept after Begin for a client started again.
+  (5) The map's edition told (`Hosting::sod_map` is always true over the wire). Without the wire:
+  MCL-Q130 (b), a joiner alone seated (one condition in `Setup`); `paused_game_ms` 30 days; no turn's time
+  while no seat is held; MCL-Q177 (b) once somebody meets it. MCL-Q131 (b), the ping's word, is the
+  client's.
 - 2026-12-22 (the map-client lane, E24 M8 T8a, `map-client/e24-m8-t8a2`, **#1770**, `cross-lane` with the
   user's consent; **changed in your crate, for your review; nothing to build**):
   `h3-protocol`'s `GameSession::tell` tells the last `Snapshot` of a battle that starts and ends in the
