@@ -106,6 +106,7 @@ use crate::world_play;
 use h3_battle_client::writes;
 
 pub(crate) mod before;
+mod options;
 pub(crate) mod talk;
 use talk::Talk;
 
@@ -874,9 +875,9 @@ pub(crate) trait Session {
     fn dialog_closed(&mut self, _closed: Closed) -> Result<Option<End>, String> {
         Ok(None)
     }
-    /// The host's settings as last read (E27 M5 T1b); none without its dialogs. Of their effects
-    /// on the map the volumes are built ([`Session::volumes`]) and Quick Combat; the speeds and
-    /// the flags are not (the map client's).
+    /// The host's settings as last read (E27 M5 T1b); none without its dialogs. The map's play
+    /// takes the volumes ([`Session::volumes`]), Quick Combat and Town Outlines from them, since
+    /// E24 M8 T10 the speeds, Show Route and Move Reminder too (`window::options`).
     fn settings(&self) -> Option<Settings> {
         None
     }
@@ -2344,6 +2345,8 @@ pub(crate) fn reported(
             others: session.as_deref().is_some_and(|s| s.online()),
             ..Hosted::default()
         });
+        // The host's system options (E24 M8 T10, design-m8 §8.60).
+        options::begin(&mut start, session.as_deref().and_then(Session::settings));
     }
     // The battles' first frames the switches fade in (E24 M4 T5b2, design §5.21).
     if let Some(list) = &battles {
@@ -2772,7 +2775,10 @@ pub(crate) fn reported(
                     // a move's (F4-7).
                     let (x, y) = (clamp(x, look.frame[0]), clamp(y, look.frame[1]));
                     (mouse, pointer) = (Some([x, y]), None);
-                    input.push(if down {
+                    input.push(if down && held.ctrl.contains(&true) {
+                        // With Ctrl a tile's path shows, never walked (E24 M8 T10, Show Route).
+                        Action::PathPress([x, y])
+                    } else if down {
                         Action::Press([x, y])
                     } else {
                         Action::Release([x, y])
@@ -2966,6 +2972,7 @@ pub(crate) fn reported(
                     Action::Pointer(_) => 2,
                     Action::Click(_)
                     | Action::Press(_)
+                    | Action::PathPress(_)
                     | Action::Release(_)
                     | Action::RightPress
                     | Action::RightRelease => 3,
@@ -3505,6 +3512,12 @@ pub(crate) fn reported(
                     s.settings()
                 ));
             }
+            // What the map reads of them from the close on (E24 M8 T10, design-m8 §8.60).
+            options::closed(
+                (&mut start, &mut replay),
+                closed_at.unwrap_or(t),
+                s.settings(),
+            );
             // What the bars set stays, or what a kept message closed goes (E24 M8, design-m8
             // §8.53).
             if let (Some((_, player)), Some((music, effects))) = (&mut *audio, s.volumes()) {

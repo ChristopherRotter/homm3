@@ -3296,6 +3296,7 @@ mod hosted;
 mod levels;
 mod moves;
 mod notices;
+mod options;
 mod played;
 mod played_targets;
 mod replies;

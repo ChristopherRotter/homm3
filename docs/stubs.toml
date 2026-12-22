@@ -270,6 +270,13 @@ epic   = "E16"
 # reason = "The attacker's turn's time after a battle against another player's side (E24 M8 T6b2, design-m8 sections 8.37 and 8.56) runs on from the battle's end on the server, so the box of a defender who left (up to 15 s, E24 M8 T10) and the result window cost it; the original pauses the turn's timer from the battle's start until the map is back (`adventure_battle` 0x4AD4AC to 0x4AE942, the winner's level-ups too). Lifted by the server's timer waiting there for the seat's word again (`TurnBegun` as the view's battle returned, `Clock::begin_ms` at most), as at a turn's start"
 # epic   = "E24"
 
+# MCL-STUB-96, a comment for the same reason; its marker `// stub: MCL-STUB-96` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-96"
+# where  = "clients/crates/h3-map-client/src/window/options.rs::of"
+# reason = "Animate SpellBook (E24 M8 T10, design-m8 section 8.60) is set and kept and changes nothing: the spell book, on the map and in a battle, turns its pages at once whatever it says, where the original, with it on (its first run's value), plays `PgTrnLft` or `PgTrnRgh` over the open book before a page turned by a corner or an arrow key, a tab or a bookmark taken (`spell_book_proc` 0x59D1E0 to 0x59D69A: `video_play_fullscreen` 0x5972D0 with the clips 0x24 and 0x25 at the book's place + (13, 14)). Lifted by the book (`h3_ui::book`) telling its host the turn and the hosts (`h3-map-client`'s `book_play` and `hero_play`, the battle client) playing the clip (Smacker, `battle-videos.vid`; `h3_view::clip::Reel` decodes such a clip already), the input held to its end"
+# epic   = "E24"
+
 # MCL-STUB-58, a comment for the same reason; its marker `// stub: MCL-STUB-58` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-58"

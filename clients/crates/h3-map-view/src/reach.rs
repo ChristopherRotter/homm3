@@ -261,6 +261,10 @@ pub struct Hosted {
     /// What the host told of the map in the viewer's own turns that no walk, answer or cast shows
     /// (E24 M8 T9, the review's R3-1: [`crate::timeline::Loop::learn`]), each at its millisecond.
     pub learnt: Vec<(u32, timeline::Sighted)>,
+    /// The system options play's map reads (E24 M8 T10, design-m8 §8.60), each set by the
+    /// millisecond they hold from: at 0 the view's start's, later a hosted dialog's close's
+    /// ([`crate::timeline::Loop::set_options`]); none: the start's own fields (a recording's).
+    pub options: Vec<(u32, timeline::Options)>,
 }
 
 /// A hosted dialog's close as the host tells it (E27 M5 T2b1, CLT-Q182 (b); since E27 M5 T7,
