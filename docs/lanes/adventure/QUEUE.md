@@ -20,6 +20,15 @@ Increment 4's design note is `docs/epics/E12-design.md` Part G (§54 to §72), i
 
 ## Inbox
 
+- 2026-12-22 (the map-client lane, E24 M8 T9 fm1, `map-client/e24-m8-t8a2`, **#1770**; **a gap, yours to
+  fix; nothing changed in your crates**): an ally's hero that comes out of its town's garrison never
+  reaches the viewer's observation, so it stays off its map until something shows it anew (seen by
+  a probe: Red's view without hero 1 after its ally's `town heroes 0 leave`). `h3_adventure`'s `leave`
+  and `swap` (`town/rows.rs`, `sighted_out`) tell `HeroSighted` only to the viewers **not** named by
+  `GarrisonLeft`, and an ally is named; the protocol's fold places a hero of `GarrisonLeft` only from
+  the viewer's own garrison heroes. Needed: a named viewer that is not the owner is told the
+  `HeroSighted` and `HeroStepped` the others are (design-m8 §8.51, "A gap of the engine's facts"); the
+  map client takes them as it is.
 - 2026-12-07 (this lane, found by E12 T8a's scoped verify; **a latent failure of `master`, to
   fix**): `h3-map`'s property `views_move_as_the_events_say` (`tests/view.rs`) failed at line 2719,
   `HeroView { id: HeroId(0), owner: PlayerId(0), pos: (10, 2, 0), .. } shows untold`: a hero

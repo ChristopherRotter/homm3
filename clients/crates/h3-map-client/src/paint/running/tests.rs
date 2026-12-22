@@ -190,7 +190,7 @@ fn shown_as_told(name: &str, (text, script): (&str, &str), seats: &[u8]) {
 #[test]
 fn an_ally_s_walk_opens_the_viewer_s_map() {
     // R3-1 (a): Red and Blue one team (GAM-TEM-002: one explored layer), Tan another. Blue's walk
-    // opens Red's map, Red's own hero then walks there; Blue's Lookout Tower too.
+    // opens Red's map, Red's own hero then walks there, and Blue's hero walks on.
     let map = "size = 36\nterrain = \"grass\"\n\
         heroes = [{ at = [10, 16] }, { at = [16, 16], owner = 1 }, \
         { at = [32, 32], owner = 2, class = 9 }]\n\

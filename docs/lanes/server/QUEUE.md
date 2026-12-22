@@ -19,6 +19,12 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-22 (the map-client lane, E24 M8 T8a, `map-client/e24-m8-t8a2`, **#1770**, `cross-lane` with the
+  user's consent; **changed in your crate, for your review; nothing to build**):
+  `h3-protocol`'s `GameSession::tell` tells the last `Snapshot` of a battle that starts and ends in the
+  same events (a siege's towers on a lone weak stack), which was withheld whenever the events held a
+  start; now only where another battle started after it. Its owner and the spectators get one message
+  more there; no message is new, so `PROTOCOL_VERSION` stays 152 (design-m8 §8.50; yours to judge).
 - 2026-12-22 (the map-client lane, E24 M8 T7b3 and T9, `map-client/e24-m8-t7b3`, **#1765**, `cross-lane`
   with the user's consent; **changed in your crates, for your review**): M8's review's fixes on the
   server (design-m8 §8.51) and the client's setup link (§8.45). `docs/06-security.md`'s and
