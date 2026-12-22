@@ -305,6 +305,29 @@ fn a_click_with_ctrl_shows_the_path_and_never_walks_it() {
 }
 
 #[test]
+fn a_press_with_ctrl_is_a_press_to_all_but_the_path() {
+    let aim = Action::PathPress(tile(21, 17));
+    assert_eq!((aim.point(), aim.ends_walk()), (Some(tile(21, 17)), true));
+    // During a walk: the mouse's point at once, the walk ended after its step.
+    let mut l = walking(3, vec![east()]);
+    for t in [1, 2] {
+        l.run(t, &[Action::Click(tile(21, 17))]).unwrap();
+    }
+    l.run(3, &[Action::PathPress([700, 300])]).unwrap();
+    assert_eq!(l.pointer, [700, 300]);
+    run(&mut l, 4, 400);
+    assert_eq!(l.hero.map(|h| h.at), Some(at(18, 17)));
+    // During a computer's turn: the point alone.
+    let (mut l, ..) = steps_of(&others_walk(computer(3), false, false), 200);
+    l.run(201, &[Action::PathPress([310, 300])]).unwrap();
+    assert_eq!((l.pointer, l.player), ([310, 300], 1));
+    // On a panel's button: held down as by any press.
+    let mut l = looped_from(&playing(FIRST, Vec::new()));
+    l.run(1, &[Action::PathPress([695, 212])]).unwrap();
+    assert!(l.held.is_some());
+}
+
+#[test]
 fn a_hero_that_cannot_move_shows_its_path_with_show_route_off() {
     // 0x40A986: `hero_can_move` first, so its click shows the path as with it on.
     let mut start = playing(
