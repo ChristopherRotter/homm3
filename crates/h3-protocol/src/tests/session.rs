@@ -557,14 +557,17 @@ fn a_whole_games_messages_are_no_battles() {
         to: None,
         text: "hi".to_string(),
     };
-    assert_eq!(
-        to(&send(&mut s, A, line), A),
-        [ServerMessage::GameRejected {
-            n: 0,
-            seq: 0,
-            code: crate::wire::game::GameReject::NotSeated {}
-        }]
-    );
+    // Its turn's word too (E24 M8 T10).
+    for message in [line, ClientMessage::TurnBegun { day: 1 }] {
+        assert_eq!(
+            to(&send(&mut s, A, message), A),
+            [ServerMessage::GameRejected {
+                n: 0,
+                seq: 0,
+                code: crate::wire::game::GameReject::NotSeated {}
+            }]
+        );
+    }
     assert_eq!(s.state_hash(), hash);
     assert!(
         drained(&mut s)

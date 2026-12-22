@@ -2233,3 +2233,35 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
   game's row open, Join, the map on day 2, his turn): both records the server's, every frame exact.
   `duel.online.window.sh` whole: the chat's lines, warnings and run-out as before, both records the server's.
 - **Left:** MCL-Q196, MCL-Q197; a refused Host says nothing (MCL-Q127).
+
+### M8 T10, the server's items: a turn's time, a turn's targets, a leaving defender, computer-only colours (items 12 to 15) (2026-12-22)
+
+- **The start:** the user's answers of 2026-12-22 (MCL-Q168 (b) with Q167 (a), Q171 (b), Q152, Q100);
+  branch `map-client/e24-m8-t10-server` on the second hand test's fixes; `cross-lane` server
+  (`h3-protocol`, `h3-server`, protocol **v162**), engine (`h3-game`, `h3-battle`) and client
+  (`h3-battle-client`).
+- **Read:** `network_player_left` 0x47A500 whole again, `battle_experience` 0x46A350 (the 500 off after any
+  retreat), `adventure_battle`'s end of a computer's attack whose defender dropped (0x4AE156: no retreat
+  flag, the hero gone: MCL-Q192); the rest as §8.49 and E27's design have it.
+- **Built** (design-m8 §8.56): `TurnBegun`, `GameClock::begins`, `Clock::begin_ms` and the journal's
+  `Begun`; `GameQuery::BattleTargets`, one question a turn from the battle's seat; GAM-END-010
+  (`h3_battle::forfeit`, `GameState::side_command`, `GameSession::due`), the box GENRLTXT 417 before the
+  attacker's result window, the chat's line after the battle; `whole::kinds`, `MapOffer::kinds`; the
+  headless host's stall of the inbox (`headless::coloured`).
+- **Old journals:** open as they were timed and played (no wait, a handed-over defender's side the
+  computer's); no replay format, state hash or golden replay changed.
+- **Tests:** `h3-protocol`'s `game_word.rs` (the word, the bound, a command and a setting, a restore, no
+  seat), `game_leave.rs` (a resigning and an absent defender, an attacker fought on for, a journal cut
+  between the two commands and one from before), `game_query.rs` (the whole turn's targets against the
+  single queries over the golden battles, their bound with every spell in the book), `lobby.rs`;
+  `h3-game`'s `battles.rs` and `aftermath.rs`; `h3-server`'s `clock.rs` (the word over the wire and in the
+  journal), `host_map_store.rs` (the colours' kinds), `journal/whole.rs`; `h3-map-client`'s
+  `play/tests/word.rs` and `duel.rs` (`a_defender_who_leaves_the_game_has_retreated_and_is_told_in_the_
+  battle_first`), `setup/tests.rs`; `h3-battle-client`'s `a_leaver_s_box_closes_by_its_ok_or_by_itself_
+  the_battle_going_on`.
+- **Checks:** on 5f8555a8b, by hand on GitHub: `ci.yml` (run 51181786463: the gates, coverage 100 %, replays,
+  bench) passed; `clients.yml` on 6c579116e (run 51175953330: fmt, clippy, every test, coverage 100 %) passed.
+  Locally on the installation: the leaving defender's run (design-m8 §8.56, "Run by hand"); `exe.py check` and
+  `cited`. The last head's runs: the task's report.
+- **Left:** MCL-Q192 (a human who leaves under a computer's attack); `MCL-STUB-90` (the attacker's time
+  under his result window); the runners that lost their `--computer 2` run by the lead with the merge.

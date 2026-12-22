@@ -263,6 +263,13 @@ epic   = "E16"
 # reason = "A hot seat's hidden battle (E24 M8 T6c, design-m8 section 8.39, Quick Combat) asks its question by the in-process host's `Told::Asked`, which is no frame of the player's record (a server's `GameAsked` with no number is): the window shows the box and plays the answer, but a hot seat's record holds neither, so its record player shows the battle's result window alone. Lifted with a record message for the in-process host's question (the server's `GameAsked` with no number), when a hot seat's record must replay one"
 # epic   = "E24"
 
+# MCL-STUB-90, a comment for the same reason; its marker `// stub: MCL-STUB-90` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-90"
+# where  = "clients/crates/h3-map-client/src/window.rs::reported"
+# reason = "The attacker's turn's time after a battle against another player's side (E24 M8 T6b2, design-m8 sections 8.37 and 8.56) runs on from the battle's end on the server, so the box of a defender who left (up to 15 s, E24 M8 T10) and the result window cost it; the original pauses the turn's timer from the battle's start until the map is back (`adventure_battle` 0x4AD4AC to 0x4AE942, the winner's level-ups too). Lifted by the server's timer waiting there for the seat's word again (`TurnBegun` as the view's battle returned, `Clock::begin_ms` at most), as at a turn's start"
+# epic   = "E24"
+
 # MCL-STUB-58, a comment for the same reason; its marker `// stub: MCL-STUB-58` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-58"

@@ -616,6 +616,24 @@ battle of two humans; of MCL-Q178 (b) the options alone remain. (c) The host's o
 server may want none (the computer then plays a player's stacks well, and in no time). **Recommended (a)** for
 now, (c) once ranked games are played with it. Built: (a). Blocks nothing.
 
+#### MCL-Q192 — A human who leaves while the computer attacks him (E24 M8 T10, §8.56, a reading)
+
+MCL-Q152's answer (a defender who leaves counts as retreated) is the original's between two humans. When
+the **computer** attacks a human on another machine, the original's attacking machine only waits for the
+result, so when the defender leaves it knows nothing of the fight (0x4AE156): the computer has won, its
+army whole as before the battle, no experience, and the defender's hero is **gone for good** (between
+humans he is back in his owner's tavern). Options:
+
+- **(a) A retreat there too** (built): the battle as it stood ends, the computer keeps its losses and gets
+  the experience, the hero is in the tavern of the colour the computer now plays.
+- **(b) As the original's:** the computer's army as before the battle, no experience, the hero gone.
+
+**Recommended (a):** one rule for every battle; the original's comes from its machine not knowing the
+fight, where our server does. The one who left sees neither. A small part of the same rule: a garrison
+without a hero whose player leaves costs the winner 500 experience in the original, which can take
+experience away from him; ours takes it from the battle's sum only, never below 0. Blocks nothing.
+
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

@@ -5583,6 +5583,7 @@ pub(crate) fn reported(
             // by it at the hand-over, kept for the headless check as the host's other facts. A
             // battle against another player's side stopped it (E24 M8 T6b2, SRV-Q32): resumed at
             // its end with what it had left, only the time since (its result window's) taken.
+            // stub: MCL-STUB-90 (the original's stands until the map is back)
             let ran = s.battle_ran(host_ms(win));
             let stopped = talk.as_ref().is_some_and(Talk::against_a_player);
             let left = stopped.then(|| s.turn_left(host_ms(win))).flatten();

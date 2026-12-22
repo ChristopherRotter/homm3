@@ -5,7 +5,7 @@ use h3_game::{GameRuleset, GameSetup};
 use h3_protocol::session::game::{
     Clock, CommandBounds, GameOptions, GameOutbound, GameSession, Spectators,
 };
-use h3_protocol::wire::game::{GameEvent, GameReject, MapIdentity};
+use h3_protocol::wire::game::{GameAnswer, GameEvent, GameQuery, GameReject, MapIdentity};
 use h3_protocol::wire::{Outcome, WireU64};
 
 use super::*;
@@ -198,16 +198,13 @@ impl Host {
                         Err(_) => self.refused += 1,
                     }
                 }
-                ToHost::Query { seq, query, side } => {
+                ToHost::Targets { seq, side } => {
                     let player = self.player_of(side);
-                    let state = self.session.state();
-                    let Some(battle) = state.battle(player) else {
-                        continue;
+                    let answer = self.session.query(player, GameQuery::BattleTargets);
+                    let Ok(GameAnswer::BattleTargets { spells, creature }) = answer else {
+                        panic!("{answer:?}")
                     };
-                    let side = battle.side_of(player).unwrap();
-                    let targets =
-                        h3_protocol::map::query(battle.state(), self.rules.battle(), side, query);
-                    seat.answer(seq, targets);
+                    seat.answer(seq, TurnTargets { spells, creature });
                 }
                 ToHost::Auto { seq, side, .. } => {
                     if core::mem::take(&mut self.ask_once) {
@@ -292,7 +289,7 @@ fn a_host_s_game_s_battle_is_played_through_the_seat_to_its_end() {
     host.serve(&mut seat);
     assert!(seat.opened());
     assert_eq!(seat.seat(), Seat::Attacker);
-    // The turn waits for its queries' answers, which the next pass brings.
+    // The turn waits for its question's answer, which the next pass brings.
     assert_eq!(seat.poll(0), Ok(true));
     assert_eq!(seat.poll(0), Ok(false));
     assert!(seat.turn().is_none());
@@ -332,8 +329,13 @@ fn a_host_s_game_s_battle_is_played_through_the_seat_to_its_end() {
     assert_eq!(seat.in_game().and_then(|at| at.ended), Some((n, result)));
     assert_eq!(seat.turn(), None);
     // An answer to no query of the turn's is dropped.
-    seat.answer(9_999, Vec::new());
-    assert!(!seat.answers.contains_key(&9_999));
+    let before = seat.targets.clone();
+    let stray = TurnTargets {
+        spells: Vec::new(),
+        creature: vec![Target::Hex { hex: 200 }],
+    };
+    seat.answer(9_999, stray);
+    assert_eq!(seat.targets, before);
     let battles = host.battles();
     assert_eq!(battles.len(), 1);
     assert_eq!(seat.record(), Some(&battles[0].record));
@@ -530,7 +532,7 @@ fn a_seat_over_both_humans_plays_each_side_s_turns() {
         if seat.over() {
             break;
         }
-        // The turn's queries go out for its side.
+        // The turn's question goes out for its side.
         let acting = seat.acting();
         let side = if acting == Seat::Defender {
             Side::Defender
@@ -539,7 +541,7 @@ fn a_seat_over_both_humans_plays_each_side_s_turns() {
         };
         assert!(
             (seat.outgoing.iter())
-                .all(|o| matches!(o, ToHost::Query { side: s, .. } if *s == side))
+                .all(|o| matches!(o, ToHost::Targets { side: s, .. } if *s == side))
         );
         let Some((legal, _)) = seat.turn() else {
             continue;

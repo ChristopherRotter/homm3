@@ -710,7 +710,16 @@ pub mod wire;
 /// `ManageReject::NoTrade` and `NotActing`. GAM-HER-004: `wire::game::GameQuery::Held` answered by
 /// `GameAnswer::Held` (`wire::game::Held`), what the hero screens show while the player holds an
 /// artifact.
-pub const PROTOCOL_VERSION: u32 = 161;
+///
+/// v162 (E24 M8 T10, the map client lane, `cross-lane` server; design-m8 §8.56): a turn's time starts
+/// as its player's screen begins the turn (MCL-Q168 (b)): `ClientMessage::TurnBegun` by its day,
+/// waited for 15 s at most (`wire::game::GameClock::begins`); a battle turn's targets whole in one
+/// query (MCL-Q171 (b): `wire::game::GameQuery::BattleTargets`, `GameAnswer::BattleTargets`,
+/// `wire::game::SpellTargets`); a defender whose seat is handed over in its battle retreats
+/// (MCL-Q152, GAM-END-010: the battle's end told as any retreat's after `PlayerHandedOver`); a
+/// map's colour no human may play has no seat, whatever the creator names (MCL-Q100), and naming
+/// one only a human may play the computer's is refused (`Refusal::NoSuchSeat`).
+pub const PROTOCOL_VERSION: u32 = 162;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -91,7 +91,7 @@
 use std::collections::{BTreeSet, VecDeque};
 
 use h3_battle_client::battle::Remote as _;
-use h3_battle_client::game_seat::{GameSeat, ToHost};
+use h3_battle_client::game_seat::{GameSeat, ToHost, TurnTargets};
 use h3_battle_client::live::Question;
 use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
@@ -104,7 +104,7 @@ use h3_protocol::wire::game::{
     GameObservation, GameQuery, GameQuestion, GameRecordHeader, GameReject, GameResult, HeroFacts,
     Pos,
 };
-use h3_protocol::wire::{Query, ServerMessage, Side};
+use h3_protocol::wire::{ServerMessage, Side};
 use h3_sim::adventure::replay::Replay;
 
 use crate::held::Read;
@@ -464,10 +464,10 @@ struct Fight {
     /// The number of the request that question answers where a frame alone told it (E24 M8 T8a: told
     /// again after a re-join): put to the battle's seat at its next pass.
     retold: Option<u32>,
-    /// The battle seat's queries a server answers later (E24 M8 T6a, design-m8 §8.35: sent
-    /// without waiting, as the window's other queries since E24 M8 T5a), each by the seat's own
-    /// number and its side's player, in the order asked.
-    queries: Vec<(u32, PlayerId, Query)>,
+    /// The battle seat's question of its turn's targets not answered yet (E24 M8 T6a, design-m8
+    /// §8.35: sent without waiting, as the window's other queries since E24 M8 T5a; one a turn
+    /// since T10), by the seat's own number and its side's player.
+    asks: Option<(u32, PlayerId)>,
 }
 
 impl Fight {
@@ -483,7 +483,7 @@ impl Fight {
             may_ask: true,
             asked: None,
             retold: None,
-            queries: Vec::new(),
+            asks: None,
         }
     }
 
@@ -498,6 +498,19 @@ impl Fight {
         self.humans.contains(&Some(player))
     }
 
+    /// The colour of the side `player` fights (E24 M8 T10), as its first view of the battle tells
+    /// it; none for a neutral one's.
+    fn against(&self, player: PlayerId) -> Option<u8> {
+        let own = self.messages.iter().filter(|(to, _)| *to == player);
+        let mut views = own.filter_map(|(_, message)| match message {
+            ServerMessage::Snapshot { observation, .. } => Some(observation),
+            ServerMessage::GameSnapshot { observation, .. } => observation.battle.as_ref(),
+            _ => None,
+        });
+        let view = views.next()?;
+        view.sides[usize::from(view.viewer == Side::Attacker)].colour
+    }
+
     /// The number of the message `player` was told its start by (E24 M8 T8a: the battle as a
     /// record's reader names it); none for a player who does not fight it.
     fn began(&self, player: PlayerId) -> Option<u32> {
@@ -508,14 +521,24 @@ impl Fight {
 
 /// The kept `messages` handed to a battle's `seat`, in order: `player`'s (the record shown) as its
 /// own, the other human's of a battle of two as the other's (E24 M5 T6c, `GameSeat::both`); each
-/// answer's number as the battle seat's (`numbered`, the host's [`Host::seat_number`]).
+/// answer's number as the battle seat's (`numbered`, the host's [`Host::seat_number`]); a player who
+/// left the game told by its colour (`colours`, by player; E24 M8 T10).
 fn hand(
     seat: &mut GameSeat,
     player: PlayerId,
     messages: &[(PlayerId, ServerMessage)],
-    numbered: &dyn Fn(u32) -> u32,
+    (numbered, colours): (&dyn Fn(u32) -> u32, &[u8]),
 ) {
     for (to, message) in messages {
+        if let ServerMessage::GameEvents { events, .. } = message
+            && *to == player
+        {
+            let left = events.iter().filter_map(|e| match e {
+                GameEvent::PlayerHandedOver { player } => colours.get(usize::from(*player)),
+                _ => None,
+            });
+            left.for_each(|colour| seat.leaves(*colour));
+        }
         // An answer numbered as the battle seat numbered its command (E24 M8 T4b: a server's
         // connection numbers it otherwise).
         let own = match message {
@@ -768,7 +791,7 @@ impl<H: Host> Seats<H> {
             let colour = self.seat(player).map_or(player.raw(), |s| s.colour);
             return Err(format!("colour {colour}: not the human in turn"));
         }
-        self.forget(player);
+        self.forget(player, |_| true);
         let mut told = Vec::new();
         let played = self.host.play(player, None, command, &mut told);
         self.deliver(told)?;
@@ -923,6 +946,21 @@ impl<H: Host> Seats<H> {
         self.fights.front().and_then(Fight::player)
     }
 
+    /// The colour of the other side of the human `player`'s battle held and shown whose player
+    /// left the game since it began (E24 M8 T10); none without one.
+    #[must_use]
+    pub fn leaver(&self, player: PlayerId) -> Option<u8> {
+        let fight = self.fights.front().filter(|f| f.holds(player))?;
+        let against = fight.against(player)?;
+        let colours = self.colours(player);
+        let left = |event: &GameEvent| {
+            matches!(event, GameEvent::PlayerHandedOver { player }
+                if colours.get(usize::from(*player)) == Some(&against))
+        };
+        let told = |(_, message): &(PlayerId, ServerMessage)| matches!(message, ServerMessage::GameEvents { events, .. } if events.iter().any(left));
+        fight.messages.iter().any(told).then_some(against)
+    }
+
     /// The battle client's seat for the human's battle held (E24 M5 T6a, design §5.33): made from
     /// the player's record's header and fed every message kept since the battle's start, so that
     /// it opened (`GameSeat::opened`: the window loads it,
@@ -969,6 +1007,12 @@ impl<H: Host> Seats<H> {
         self.seat_of(at)
     }
 
+    /// The players' colours by index, as `player`'s view tells them.
+    fn colours(&self, player: PlayerId) -> Vec<u8> {
+        let view = self.seat(player).and_then(|s| s.view.as_ref());
+        view.map_or_else(Vec::new, |v| v.players.iter().map(|p| p.colour).collect())
+    }
+
     /// The battle client's seat for the battle `at` in the row ([`Seats::battle`]).
     fn seat_of(&mut self, at: usize) -> Option<GameSeat> {
         let fight = self.fights.get(at)?;
@@ -979,10 +1023,10 @@ impl<H: Host> Seats<H> {
             Some(other) => GameSeat::both(&header, &self.header(other)),
             None => GameSeat::new(&header),
         };
+        let colours = self.colours(player);
         let fight = self.fights.get_mut(at)?;
-        hand(&mut seat, player, &fight.messages, &|seq| {
-            self.host.seat_number(seq)
-        });
+        let numbered = |seq| self.host.seat_number(seq);
+        hand(&mut seat, player, &fight.messages, (&numbered, &colours));
         fight.handed = fight.messages.len();
         // Auto Combat's question a client that kept nothing finds open (E24 M8 T8a): the new seat's
         // to answer.
@@ -994,8 +1038,8 @@ impl<H: Host> Seats<H> {
 
     /// A host pass for the battle's `seat` (E24 M5 T6a, as `h3_battle_client`'s test host's): each
     /// command it sent played as its player's, with the seat's own number (the in-process session
-    /// only echoes it: the host's numbers stay apart); each query answered from the battle's
-    /// state ([`Host::targets`]: the targets the rules allow the player's side); each Auto Combat
+    /// only echoes it: the host's numbers stay apart); its turn's targets asked
+    /// (`GameQuery::BattleTargets`: those the rules allow the player's side); each Auto Combat
     /// turn and answer the host's ([`Host::auto`]); the host's own steps after them
     /// ([`Host::settle`]: the unowned side's turns, the computers' once the battle's end passed the
     /// turn on); the player's messages since the last pass handed to the seat. The engine's
@@ -1032,19 +1076,15 @@ impl<H: Host> Seats<H> {
                     self.deliver(told)?;
                     refused.extend(self.unless_away(played)?.and_then(Result::err));
                 }
-                ToHost::Query { seq, query, side } => {
+                // Asked below without waiting (E24 M8 T6a): an in-process host answers at once, a
+                // server at a later pass.
+                ToHost::Targets { seq, side } => {
                     let Some(player) = by(side) else { continue };
-                    // Over the wire asked without waiting (E24 M8 T6a): answered at a later pass.
-                    if !self.host.whole() {
-                        if let Some(fight) = self.fights.front_mut() {
-                            fight.queries.push((seq, player, query));
-                        }
-                        continue;
+                    // An earlier turn's answer, not come yet, is none of this one's.
+                    self.forget(player, |q| q == GameQuery::BattleTargets);
+                    if let Some(fight) = self.fights.front_mut() {
+                        fight.asks = Some((seq, player));
                     }
-                    let Some(targets) = self.host.targets(player, query) else {
-                        continue;
-                    };
-                    seat.answer(seq, targets);
                 }
                 // Auto Combat's turn and its question's answer (E24 M5 T6d): the computer's
                 // command played as the player's with the seat's number, or a question asked.
@@ -1077,6 +1117,7 @@ impl<H: Host> Seats<H> {
         if self.renewed != renewed {
             return Ok(refused);
         }
+        let colours = first.map_or_else(Vec::new, |player| self.colours(player));
         if let Some(fight) = self.fights.front_mut()
             && let Some(player) = fight.player()
         {
@@ -1085,7 +1126,7 @@ impl<H: Host> Seats<H> {
                 seat,
                 player,
                 fight.messages.get(fight.handed..).unwrap_or_default(),
-                &|seq| host.seat_number(seq),
+                (&|seq| host.seat_number(seq), &colours),
             );
             fight.handed = fight.messages.len();
             // A question told by its frame alone (E24 M8 T8a: the request's answer lost with the
@@ -1160,30 +1201,26 @@ impl<H: Host> Seats<H> {
         self.host.down()
     }
 
-    /// The battle seat's queries a server answers later (E24 M8 T6a, design-m8 §8.35;
-    /// [`Fight::queries`]): each asked of the host without waiting ([`Seats::ask`]: sent the
-    /// first time, its answer once it came), the targets handed to `seat` by its own number; a
+    /// The battle seat's turn's targets (E24 M8 T6a, design-m8 §8.35; one question a turn since T10,
+    /// §8.56, MCL-Q171 (b); [`Fight::asks`]): asked of the host without waiting ([`Seats::ask`]:
+    /// sent the first time, its answer once it came), handed to `seat` by its own number; a
     /// rejection's none answers nothing (the seat asks again at its next turn). Kept until
     /// answered.
     ///
     /// # Errors
     /// The connection dropped; a frame does not fold.
     fn targets(&mut self, seat: &mut GameSeat) -> Result<(), String> {
-        let queries = self
-            .fights
-            .front_mut()
-            .map(|f| std::mem::take(&mut f.queries))
-            .unwrap_or_default();
-        let mut waiting = Vec::new();
-        for (seq, player, query) in queries {
-            match self.ask(player, GameQuery::Battle { query })? {
-                None => waiting.push((seq, player, query)),
-                Some(Some(GameAnswer::Battle { targets })) => seat.answer(seq, targets),
-                Some(_) => {}
-            }
+        let Some((seq, player)) = self.fights.front().and_then(|f| f.asks) else {
+            return Ok(());
+        };
+        let Some(answer) = self.ask(player, GameQuery::BattleTargets)? else {
+            return Ok(());
+        };
+        if let Some(GameAnswer::BattleTargets { spells, creature }) = answer {
+            seat.answer(seq, TurnTargets { spells, creature });
         }
         if let Some(fight) = self.fights.front_mut() {
-            fight.queries = waiting;
+            fight.asks = None;
         }
         Ok(())
     }
@@ -1445,13 +1482,13 @@ impl<H: Host> Seats<H> {
         Ok(answer)
     }
 
-    /// `player`'s queries asked and not answered, or answered and not taken, no longer wanted
-    /// (E24 M8 T5a): its command changes what they ask about.
-    fn forget(&mut self, player: PlayerId) {
+    /// `player`'s queries `which` asked and not answered, or answered and not taken, no longer
+    /// wanted (E24 M8 T5a): its command, or a battle's next turn, changes what they ask about.
+    fn forget(&mut self, player: PlayerId, which: impl Fn(GameQuery) -> bool) {
         for asked in &mut self.asked {
-            asked.2 &= asked.0 != player;
+            asked.2 &= asked.0 != player || !which(asked.1);
         }
-        self.answered.retain(|&(p, _, _)| p != player);
+        (self.answered).retain(|&(p, query, _)| p != player || !which(query));
     }
 
     /// The host's clock reads `now`, in milliseconds ([`Host::elapse`]): a turn whose time ran out
@@ -1707,7 +1744,7 @@ impl<H: Host> Seats<H> {
         player: PlayerId,
         command: GameCommand,
     ) -> Result<Option<GameReject>, String> {
-        self.forget(player);
+        self.forget(player, |_| true);
         let mut told = Vec::new();
         let played = self.host.play(player, None, command, &mut told);
         self.deliver(told)?;

@@ -82,6 +82,12 @@ pub trait Remote: core::fmt::Debug {
     fn seat(&self) -> Seat;
     /// Whether the seat's record holds the battle's end.
     fn over(&self) -> bool;
+    /// Whether the other side's player left the game in this battle (E24 M8 T10): its side then
+    /// retreats. Told by a whole game's host ([`GameSeat::leaves`]); a battle's server ends its
+    /// game otherwise.
+    fn left(&self) -> bool {
+        false
+    }
     /// The battle sides a human plays here (E24 M5 T6c): the seat's own ([`seat_humans`]); both,
     /// a host's seat over a battle of two of its humans (`GameSeat::both`).
     fn humans(&self) -> [bool; 2] {
@@ -975,6 +981,8 @@ pub struct Battle<'g> {
     /// The result window was closed (E17 M5 T4b1): the battle's screen is done (since E17 M6 T5c
     /// after Eagle Eye's message, when it shows one).
     result_closed: bool,
+    /// The other side's player's leaving was told ([`Battle::open_left`]; E24 M8 T10).
+    left_told: bool,
     /// The boxes of Eagle Eye's message still to open after the result window (E17 M6 T5c,
     /// design §12.21), each with its pickup sound's N: laid out as the window opened.
     eagle_eye: Vec<(MessageBox, u8)>,
@@ -1317,6 +1325,7 @@ impl<'g> Battle<'g> {
             audio: false,
             speed: ground.speed,
             result_closed: false,
+            left_told: false,
             eagle_eye: Vec::new(),
             pickup: None,
             window_behind: None,
@@ -3654,6 +3663,36 @@ impl<'g> Battle<'g> {
         }
     }
 
+    /// Opens the box of the other side's player's leaving once `at` reaches the battle's end
+    /// (E24 M8 T10, the map client lane's design-m8 §8.56; `network_player_left` 0x47A500:
+    /// GENRLTXT 417 as the battle ends by that side's retreat), before the result window. Once a
+    /// battle; whether it opened.
+    pub fn open_left(&mut self, at: u32) -> bool {
+        let left = match self.fight.as_ref() {
+            Some(Fight::Server(online)) => online.borrow().left(),
+            _ => false,
+        };
+        if !left || self.left_told || self.result_closed || self.message.is_some() {
+            return false;
+        }
+        let Some((ended, _)) = self.timeline().ended.filter(|&(t, _)| t <= at) else {
+            return false;
+        };
+        let Some(writer) = self.ground.writer.as_ref() else {
+            return false;
+        };
+        let text = (writer.catalogue).text("battle.left", &h3_ui::text::Args::new());
+        self.left_told = self.tell(ended, &text, (Style::Ok, None), Asked::Left);
+        self.left_told
+    }
+
+    /// The box [`Battle::open_left`] opened closed without its OK ([`crate::boxes::LEFT_MS`] past);
+    /// whether it was open.
+    pub fn close_left(&mut self) -> bool {
+        let open = |(_, _, asked): &mut (h3_view::message::Open, u32, Asked)| *asked == Asked::Left;
+        self.message.take_if(open).is_some()
+    }
+
     /// Opens the battle's result window once `at` reaches the battle's end (E17 M5 T4b1; design
     /// §7.20): as `battle_end` 0x477470 opens it as the battle is decided, over the whole screen
     /// darkened, the battle standing as it ended; from the engine's outcome of the battle fought
@@ -4731,6 +4770,33 @@ pub(crate) mod tests {
         assert_eq!(timeline.turns.last().map(|&(_, s)| s), Some(dwarves));
         let asked = battle.asked_at.unwrap();
         assert_eq!(timeline.outlines.last(), Some(&(asked, Some(dwarves))));
+    }
+
+    #[test]
+    fn a_leaver_s_box_closes_by_its_ok_or_by_itself_the_battle_going_on() {
+        // E24 M8 T10 (the map client lane's design-m8 §8.56): the box before the result window.
+        use h3_view::message::{OK, Open, Outcome};
+        let Some(source) = staged("seq-auto-retreat.toml", [true, false]) else {
+            return;
+        };
+        let ground = Ground::load(&source).unwrap();
+        let mut battle = Battle::new(&ground).unwrap();
+        let ok = crate::spellbook::tests::one_button(OK);
+        assert!(!battle.open_left(u32::MAX), "nobody left");
+        for closed_by_itself in [false, true] {
+            battle.message = Some((Open::new(ok.clone()), 100, Asked::Left));
+            if closed_by_itself {
+                assert!(battle.close_left());
+            } else {
+                let did = battle.message_did(|_| Outcome::Closed(OK));
+                assert_eq!(did, MessageDid::Changed);
+            }
+            assert!(battle.message.is_none() && !battle.result_closed());
+            assert!(!battle.close_left());
+        }
+        // Another box is none of it.
+        battle.message = Some((Open::new(ok), 100, Asked::Told));
+        assert!(!battle.close_left() && battle.message.is_some());
     }
 
     #[test]
