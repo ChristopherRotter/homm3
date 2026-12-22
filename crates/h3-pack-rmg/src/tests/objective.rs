@@ -12,7 +12,7 @@ use h3_rmg::{
 use proptest::prelude::*;
 
 use super::generate::{
-    any_choices, choices, judging, lone, one_template, original, settings, with_town, zone_row,
+    any_choices, choices, lone, one_template, original, settings, with_town, zone_row,
 };
 use super::*;
 
@@ -126,11 +126,16 @@ pub(super) fn with(objectives: Objectives, s: Settings) -> Settings {
 }
 
 /// `s` with the default preset's objectives, but a part of its work: the search's whole one takes
-/// long without the optimiser, and nothing here hangs on how good a layout is.
+/// long without the optimiser, and nothing here hangs on how good a layout is. No limit on the look
+/// either: a made table's maps have none to be compared with.
 pub(super) fn by_default(s: Settings) -> (Objectives, Settings) {
     let objectives = default_preset().objectives(s.size, s.two_levels);
     let work = objectives.work / 10;
-    let objectives = Objectives { work, ..objectives };
+    let objectives = Objectives {
+        work,
+        look: None,
+        ..objectives
+    };
     (objectives, with(objectives, s))
 }
 
@@ -840,7 +845,7 @@ fn a_refused_try_is_lost_and_all_refused_end_the_run() {
     let packs = plain_dirt();
     let mut base = settings(&choices(MapSize::Small, 1, 1));
     base.water = Water::Normal;
-    let mut objectives = default_preset().objectives(MapSize::Small, false);
+    let (mut objectives, _) = by_default(base);
     (objectives.work, objectives.tries) = (0, 4);
     objectives.sea[0] = 4_500;
     let s = with(objectives, base);
@@ -943,7 +948,7 @@ proptest! {
         seed in any::<u32>(),
         fixed in any::<bool>(),
     ) {
-        let packs = judging(if fixed { "base:strict-fixed" } else { "base:faithful" });
+        let packs = original(if fixed { "base:strict-fixed" } else { "base:faithful" });
         let Ok(s) = resolve_random(&c, &mut CrtRand::new(seed)) else {
             return Ok(());
         };

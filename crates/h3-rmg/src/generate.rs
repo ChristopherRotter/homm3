@@ -211,6 +211,9 @@ pub enum GenerateError {
     },
     /// The rmg part has no generator's tables (a ruleset without `sod`, ADR-0029 point 5).
     NoGenerator,
+    /// A limit on the look ([`Objectives::look`]) and a part without the table it is judged by
+    /// ([`RmgRuleset::look`]): the gate would let every map pass.
+    NoLook,
     /// No template fits the settings (the original's code 3, GENRLTXT 752).
     NoTemplate,
     /// The template the objective generator was asked for is not among those the settings keep
@@ -319,6 +322,9 @@ impl fmt::Display for GenerateError {
                 "the rmg part was compiled on core {part:#018x}, not on {core:#018x}"
             ),
             Self::NoGenerator => f.write_str("the rmg part has no generator's tables"),
+            Self::NoLook => {
+                f.write_str("a limit on the look, and the rmg part has no table to judge it by")
+            }
             Self::NoTemplate => f.write_str("no template fits the settings"),
             Self::TemplateNotKept { template } => {
                 write!(f, "template {template} does not fit the settings")
@@ -706,7 +712,7 @@ impl Frame<'_> {
 /// # Errors
 ///
 /// A [`GenerateError`]: refused settings, a part of another core or without the generator's
-/// tables, no template kept, the drawn template's positions outside the original's arrays, the
+/// tables or, with a limit on the look, without its table, no template kept, the drawn template's positions outside the original's arrays, the
 /// steps' divisions by zero (RMG-QUIRK-3), reads and writes outside the original's arrays
 /// (RMG-QUIRK-4), step 6's zone without an empty cell before any had one (RMG-QUIRK-5) and its
 /// object faults, step 7's junction faults, step 8's object faults, step 9's zone without an
@@ -730,6 +736,11 @@ pub fn generate<T: Trace>(
         });
     }
     let tables = part.generator().ok_or(GenerateError::NoGenerator)?;
+    if let Generator::Objective(Objectives { look: Some(_), .. }) = settings.generator
+        && part.look().is_none()
+    {
+        return Err(GenerateError::NoLook);
+    }
     let quirks = core.quirks();
     let mut run = *settings;
     run.towns = run.towns_in_format(quirks.is_enabled(RMG_FORMAT_CONTENT));

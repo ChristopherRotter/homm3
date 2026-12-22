@@ -23,6 +23,8 @@
 //! $look quantiles REFERENCE SCALE packs/sod/rmg-look.toml
 //! $look verdicts REFERENCE SCALE TEST MAPS...
 //! $look refused MAPS...
+//! $look attempts --out FILE [--again 9] [--every 1] [--players 2]
+//! $look missed FILE...
 //! ```
 //!
 //! `measure` makes the baseline's cases (the example `layouts`) each `way` and writes their
@@ -31,7 +33,9 @@
 //! `report` compares the measured maps of its files with the originals of REFERENCE, the score's scale
 //! set by the originals of SCALE and the false alarms counted on those of TEST. `quantiles` writes the
 //! table of the short form in integers, `verdicts` compares that form, on its table, with the one in
-//! floats, `refused` says which maps it refuses and why. `damage.rs` has the ways, `stats.rs` the
+//! floats, `refused` says which maps it refuses and why. `attempts` makes the cases' custom maps as play
+//! does, by the default preset with its gates, and writes how each attempt was judged; `missed` counts
+//! the maps that no attempt of the first one to four gave. `damage.rs` has the ways, `stats.rs` the
 //! statistics, `score.rs` the distance, `guise.rs` the integer form's part.
 // An adapter's tool: threads and floats, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
@@ -74,7 +78,8 @@ mod refine;
 mod score;
 mod shape;
 mod stats;
-mod witness;
+#[path = "../../src/tests/look/witness.rs"]
+mod witness; // The test of the pack's table makes the same maps.
 
 use canvas::Canvas;
 use cases::{Case, SIZES, WATERS, cases, mix, shared_out};
@@ -182,6 +187,18 @@ fn features(map: &Canvas) -> Vec<stats::Features> {
     }
     guise::note(map, &mut out);
     out
+}
+
+/// How the attempts at each case's custom map were judged, a line a map as they are done.
+fn attempts(rules: &Rules, args: &Args) {
+    let cases = chosen(rules, args);
+    let file = Mutex::new(File::create(&args.out).expect("written"));
+    shared_out(&cases, |case| {
+        let line = guise::attempts(&rules.core, &rules.part, case);
+        let mut file = file.lock().expect("no panic");
+        file.write_all(line.as_bytes()).expect("written");
+    });
+    println!("{} maps: {}", cases.len(), args.out);
 }
 
 /// The statistics of each case's map made each way.
@@ -781,6 +798,7 @@ fn main() -> ExitCode {
         "critic" if rest.len() > 3 => critic::critic(rest),
         "verdicts" if rest.len() > 2 => guise::verdicts(rest),
         "refused" if !rest.is_empty() => guise::refused(rest),
+        "missed" if !rest.is_empty() => guise::missed(rest),
         _ => {
             let (core, part) = match compile_with_core(&ORIGINAL_PACKS, "base:faithful") {
                 Ok(rules) => rules,
@@ -799,6 +817,7 @@ fn main() -> ExitCode {
             };
             match what.as_str() {
                 "measure" => measure(&rules, &args),
+                "attempts" => attempts(&rules, &args),
                 "files" => files(&rules, &args),
                 "borders" => borders_early(&rules, &args),
                 "cost" => cost(&rules, &args),

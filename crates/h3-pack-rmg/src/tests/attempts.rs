@@ -7,9 +7,7 @@ use h3_rmg::{
     Refusal, SITE_TEMPLATE, Settings,
 };
 
-use super::generate::{
-    choices, judging, lone, one_template, original, settings, with_town, zone_row,
-};
+use super::generate::{choices, lone, one_template, original, settings, with_town, zone_row};
 use super::objective::{Tries, by_default, plain_dirt, traced, with};
 use super::*;
 
@@ -161,11 +159,12 @@ fn a_refused_attempt_is_made_again() {
 
 // covers: RMG-AIM-049
 /// Under a limit no map of the custom generator's reaches, the one most like the original's is kept
-/// of all the attempts, and the scores of the others are above its own; without a limit, or without a
-/// table, the map is the first attempt's and nothing is measured.
+/// of all the attempts, and the scores of the others are above its own; without a limit the map is the
+/// first attempt's and nothing is measured. A limit on a part without a table is refused before
+/// anything is drawn.
 #[test]
 fn the_map_most_like_the_originals_is_kept() {
-    let packs = judging("base:faithful");
+    let packs = original("base:faithful");
     let base = settings(&choices(MapSize::Small, 2, 0));
     let run = |packs, limit, n, seed| {
         let Generator::Objective(o) = attempts(n, base).generator else {
@@ -200,16 +199,19 @@ fn the_map_most_like_the_originals_is_kept() {
         // Nothing to hold it to: the first attempt's map.
         let free = run(packs, None, 3, seed);
         assert_eq!(free.finished, Some(FinishedReport::default()));
-        assert_eq!(
-            asked(
-                run(original("base:faithful"), Some(0), 3, seed),
-                free.settings
-            ),
-            free
-        );
         let first = run(packs, Some(10_000), 3, seed);
         assert_eq!(first.finished.as_ref().unwrap().attempt, 0);
         assert_eq!(first.cells, free.cells);
     }
     assert!(later > 0);
+    let pairs = ORIGINAL_PACKS.map(|p| (p.core, p.rmg));
+    let bare = compile_with_core(&pairs, "base:faithful").unwrap();
+    assert!(bare.1.look().is_none() && bare.1.content_hash() == packs.1.content_hash());
+    let objectives = Objectives {
+        look: Some(10_000),
+        ..by_default(base).0
+    };
+    let (map, trace) = traced(&bare, &with(objectives, base), 0, None);
+    assert_eq!(map, Err(GenerateError::NoLook));
+    assert!(trace.draws.is_empty());
 }

@@ -9,7 +9,6 @@ use h3_rmg::{
 use super::generate::{choices, original, settings};
 use super::*;
 
-#[path = "../../examples/look/witness.rs"]
 mod witness;
 
 /// The synthetic table as written: a map by its hand-made numbers.
@@ -120,17 +119,31 @@ fn the_packs_look_belongs_to_the_statistics() {
     assert_eq!(witness::witness(core, part), look.witness);
 }
 
-/// The table joins the rmg part beside its hash, and judges an original map as an ordinary one.
+/// The packs' part has the table, outside its hash, and it judges an original map as an ordinary one;
+/// the last pack's table judges, and one that does not parse is the packs' error.
 #[test]
 fn the_look_is_no_part_of_the_rmg_parts_hash() {
     let (core, part) = original("base:faithful");
-    assert_eq!(part.look(), None);
     let look = parse_look(SOD_LOOK).unwrap().unwrap().table;
-    let hash = part.content_hash();
-    let judging = part.clone().with_look(look.clone());
-    assert_eq!(judging.content_hash(), hash);
-    assert_eq!(judging.look(), Some(&look));
+    assert_eq!(part.look(), Some(&look));
+    let compiled = |base, sod| {
+        let mut packs = ORIGINAL_PACKS;
+        (packs[0].look, packs[2].look) = (base, sod);
+        compile(&packs, "base:faithful")
+    };
+    let made = parse_look(SYNTHETIC_LOOK).unwrap().unwrap().table;
+    for (base, sod, found) in [
+        ("", "", None),
+        (SYNTHETIC_LOOK, "", Some(&made)),
+        (SYNTHETIC_LOOK, SOD_LOOK, Some(&look)),
+    ] {
+        let other = compiled(base, sod).unwrap();
+        assert_eq!(other.look(), found);
+        assert_eq!(other.content_hash(), part.content_hash());
+    }
+    let broken = compiled("", "version = 1");
+    assert!(matches!(broken, Err(RmgPackError::Syntax(_))));
     let settings = settings(&choices(MapSize::Small, 2, 0));
-    let map = generate(core, &judging, &settings, 7, &mut NoTrace).unwrap();
+    let map = generate(core, part, &settings, 7, &mut NoTrace).unwrap();
     assert!(look.score(&LookMeasure::new(&map)).score <= 1_000);
 }

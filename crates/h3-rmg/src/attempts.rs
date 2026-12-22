@@ -87,7 +87,7 @@ pub struct FinishedReport {
     /// The other attempts made, in their order.
     pub thrown: Vec<Thrown>,
     /// How far the kept map is from the original's look; none without a limit to hold it to
-    /// ([`Objectives::look`]) or a table to compare it with ([`crate::RmgRuleset::look`]).
+    /// ([`Objectives::look`]).
     pub look: Option<LookScore>,
 }
 

@@ -1,6 +1,6 @@
 //! A few of the original's maps whose statistics the look's table names by their digest: when a
-//! statistic changes and the table was not written again, the digest tells (`src/tests/look.rs`
-//! takes this file in).
+//! statistic changes and the table was not written again, the digest tells. The lab that writes the
+//! table (`examples/look/`) takes this file in.
 
 use h3_content::Ruleset;
 use h3_rmg::{

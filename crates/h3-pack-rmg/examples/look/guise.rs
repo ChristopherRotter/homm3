@@ -7,12 +7,14 @@ use std::fmt::Write as _;
 use h3_content::Ruleset;
 use h3_rmg::scene::{LookKind, LookLevel, LookScene, LookThing};
 use h3_rmg::{
-    GeneratedMap, LOOK_BLOCKS, LOOK_STATISTICS, LOOK_VERSION, LookColumn, LookMeasure, LookRow,
-    LookScale, LookScales, LookStatistic, LookTable, RmgRuleset,
+    GeneratedMap, Generator, LOOK_BLOCKS, LOOK_STATISTICS, LOOK_VERSION, LookColumn, LookMeasure,
+    LookRow, LookScale, LookScales, LookScore, LookStatistic, LookTable, NoTrace, Refusal,
+    RmgRuleset, generate,
 };
 
 use crate::canvas::Canvas;
-use crate::cases::{SIZES, WATERS};
+use crate::cases::{Case, SIZES, WATERS};
+use crate::damage::preset;
 use crate::record::Record;
 use crate::score::Reference;
 use crate::stats::Features;
@@ -376,4 +378,99 @@ pub fn refused(files: &[String]) {
             );
         }
     }
+}
+
+/// Why an attempt at `case`'s custom map was not taken, in one word, and how it looks where that was
+/// asked.
+fn verdict(refusals: &[Refusal], look: Option<LookScore>) -> String {
+    let look = look.map_or("-".to_owned(), |l| l.score.to_string());
+    match refusals {
+        [] => format!("taken:{look}"),
+        [Refusal::Look { look, .. }] => format!("look:{}", look.score),
+        [Refusal::NoStart { .. }] => "start:-".to_owned(),
+        [Refusal::Failed(_)] => "failed:-".to_owned(),
+        more => panic!("{more:?}"),
+    }
+}
+
+/// The attempts at `case`'s map by the default preset, each a word of [`verdict`]'s.
+pub fn attempts(core: &Ruleset, part: &RmgRuleset, case: &Case) -> String {
+    let mut settings = case.settings();
+    settings.generator = Generator::Objective(preset(&settings));
+    let words: Vec<String> = match generate(core, part, &settings, case.seed, &mut NoTrace) {
+        Ok(map) => {
+            let kept = map.finished.expect("an objective map's");
+            let mut all: Vec<(u8, String)> = (kept.thrown.iter())
+                .map(|t| (t.number, verdict(&t.refusals, None)))
+                .collect();
+            all.push((kept.attempt, verdict(&kept.refusals, kept.look)));
+            all.sort();
+            all.into_iter().map(|(_, word)| word).collect()
+        }
+        Err(e) => vec![format!("none:{}", e.to_string().replace(' ', "_"))],
+    };
+    let players = settings.players + settings.computers;
+    format!(
+        "{} {} {} {} {players} {} {}\n",
+        case.template,
+        SIZES[case.size].1,
+        WATERS[case.water].1,
+        1 + u8::from(settings.two_levels),
+        case.seed,
+        words.join(" ")
+    )
+}
+
+/// What [`attempts`] wrote: of the maps of each water and size, those no attempt gave by the limits
+/// after one to four of them, and the attempts made in the mean.
+pub fn missed(files: &[String]) {
+    let lines: Vec<String> = (files.iter())
+        .flat_map(|f| {
+            let text = std::fs::read_to_string(f).expect("read");
+            text.lines().map(str::to_owned).collect::<Vec<_>>()
+        })
+        .collect();
+    let maps: Vec<Vec<&str>> = lines.iter().map(|l| l.split(' ').collect()).collect();
+    println!(
+        "| maps | of them | no start | look | failed | after 1 | after 2 | after 3 | after 4 | attempts, mean |"
+    );
+    println!("|---|{}", "---:|".repeat(9));
+    let row = |name: &str, of: &dyn Fn(&[&str]) -> bool| {
+        let of: Vec<&[&str]> = maps.iter().map(|m| &m[..]).filter(|m| of(m)).collect();
+        if of.is_empty() {
+            return;
+        }
+        let share = |n: usize| format!("{n} ({:.1} %)", 100.0 * n as f64 / of.len() as f64);
+        // The attempts' words begin after the six of the case.
+        let first = |what: &str| share(of.iter().filter(|m| m[6].starts_with(what)).count());
+        let after = |n: usize| {
+            let taken = |m: &&&[&str]| !m[6..].iter().take(n).any(|w| w.starts_with("taken"));
+            share(of.iter().filter(taken).count())
+        };
+        let made: usize = of.iter().map(|m| m.len() - 6).sum();
+        println!(
+            "| {name} | {} | {} | {} | {} | {} | {} | {} | {} | {:.3} |",
+            of.len(),
+            first("start"),
+            first("look"),
+            first("failed"),
+            after(1),
+            after(2),
+            after(3),
+            after(4),
+            made as f64 / of.len() as f64
+        );
+    };
+    for size in SIZES {
+        row(size.1, &|m| m[1] == size.1);
+    }
+    for water in WATERS {
+        row(water.1, &|m| m[2] == water.1);
+    }
+    for players in 2..=8 {
+        row(&format!("{players} players"), &|m| {
+            m[4] == players.to_string()
+        });
+    }
+    row("all", &|_| true);
 }

@@ -166,7 +166,12 @@ impl Treatment {
         };
         let mut settings = case.settings();
         if self.way == Way::Custom {
-            settings.generator = Generator::Objective(preset(&settings));
+            // One attempt, whatever it looks like: what the limit is there to judge.
+            settings.generator = Generator::Objective(Objectives {
+                attempts: 1,
+                look: None,
+                ..preset(&settings)
+            });
         }
         let map = generate(core, part, &settings, case.seed, &mut maker).ok()?;
         Some(Canvas {
@@ -177,7 +182,7 @@ impl Treatment {
 }
 
 /// The default preset for a map's settings.
-fn preset(settings: &Settings) -> Objectives {
+pub fn preset(settings: &Settings) -> Objectives {
     let presets = h3_pack_rmg::presets(&h3_pack_rmg::ORIGINAL_PRESETS).expect("the packs' own");
     let default = presets
         .iter()

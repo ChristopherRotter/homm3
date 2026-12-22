@@ -42,6 +42,7 @@
 use std::path::PathBuf;
 
 use h3_content::Ruleset;
+use h3_pack_rmg::PackTexts;
 use h3_rmg::{
     Choices, CrtRand, FinishedReport, Generator, LayoutReport, MapFormat, MapSize, Monsters,
     NoTrace, RMG_GENERATOR_VERSION, RMG_RULESET_HASH_VERSION, RmgRuleset, Settings, Water,
@@ -433,21 +434,12 @@ fn resolved(
 /// An invalid pack id, an unreadable pack file, the packs' compile error.
 fn compile(options: &GenerateOptions) -> Result<(Ruleset, RmgRuleset), String> {
     let texts = pack_texts(options, "rmg.toml")?;
-    let packs: Vec<(&str, &str)> = texts
-        .iter()
-        .map(|(core, rmg)| (core.as_str(), rmg.as_str()))
+    let looks = pack_texts(options, "rmg-look.toml")?;
+    let packs: Vec<PackTexts<'_>> = (texts.iter().zip(&looks))
+        .map(|((core, rmg), (_, look))| PackTexts { core, rmg, look })
         .collect();
-    let fail = |e| format!("{}: {e}", options.packs_dir.display());
-    let (core, mut part) =
-        h3_pack_rmg::compile_with_core(&packs, &options.profile).map_err(fail)?;
-    // Each table is of its pack's own maps; the last pack's judges. Read for the original's
-    // generator too: its maps are never judged, but a broken file is one for both.
-    for (_, text) in pack_texts(options, "rmg-look.toml")? {
-        if let Some(look) = h3_pack_rmg::parse_look(&text).map_err(fail)? {
-            part = part.with_look(look.table);
-        }
-    }
-    Ok((core, part))
+    h3_pack_rmg::compile_with_core(&packs, &options.profile)
+        .map_err(|e| format!("{}: {e}", options.packs_dir.display()))
 }
 
 /// Per pack of `options` its `core.toml` and its file `name` (`""` for a pack without one).
