@@ -24,6 +24,11 @@ fn seats_are_kept_replaced_and_forgotten() {
     let seats = Seats::beside(&dir.join("pins.txt"));
     assert_eq!(seats, Seats::at(dir.join("seats.toml")));
     assert_eq!(seats.read().unwrap(), []);
+    let mut odd = seat(9, 7, "t\"o\\k");
+    odd.name = "a \t \u{7f} Ä".to_owned();
+    seats.keep(odd.clone()).unwrap();
+    assert_eq!(seats.read().unwrap(), [odd]);
+    seats.forget("ws://h:1", 9, 7).unwrap();
     seats.keep(seat(1, 0, "a")).unwrap();
     seats.keep(seat(1, 1, "b")).unwrap();
     seats.keep(seat(1, 0, "c")).unwrap();
@@ -40,13 +45,18 @@ fn seats_are_kept_replaced_and_forgotten() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt as _;
-        let mode = std::fs::metadata(dir.join("seats.toml")).unwrap().permissions();
+        let mode = std::fs::metadata(dir.join("seats.toml"))
+            .unwrap()
+            .permissions();
         assert_eq!(mode.mode() & 0o777, 0o600);
     }
     // A file that is no seats' names itself, its text never.
     std::fs::write(dir.join("seats.toml"), "token = \"secret\"\n").unwrap();
     let why = seats.read().unwrap_err();
-    assert!(why.contains("seats.toml") && !why.contains("secret"), "{why}");
+    assert!(
+        why.contains("seats.toml") && !why.contains("secret"),
+        "{why}"
+    );
     assert!(seats.keep(seat(1, 0, "a")).is_err() && seats.forget("a", 1, 0).is_err());
     std::fs::remove_dir_all(&dir).unwrap();
 }
@@ -62,9 +72,21 @@ fn a_seat_s_token_is_forgotten_once_it_takes_nothing() {
     ] {
         assert!(lost(None, gone.as_ref(), false), "{gone:?}");
     }
-    for gone in [None, Some(Gone::Paused), Some(Gone::Replaced), Some(Gone::Fault)] {
-        assert!(!lost(Some(&End::MainMenu), gone.as_ref(), false), "{gone:?}");
+    for gone in [
+        None,
+        Some(Gone::Paused),
+        Some(Gone::Replaced),
+        Some(Gone::Fault),
+    ] {
+        assert!(
+            !lost(Some(&End::MainMenu), gone.as_ref(), false),
+            "{gone:?}"
+        );
         assert!(lost(None, gone.as_ref(), true));
-        assert!(lost(Some(&End::Eliminated { day: 3 }), gone.as_ref(), false));
+        assert!(lost(
+            Some(&End::Eliminated { day: 3 }),
+            gone.as_ref(),
+            false
+        ));
     }
 }

@@ -131,9 +131,9 @@ pub struct Options {
     /// The cursor drawn into the frames, no hardware cursor (`--drawn-cursor`; since E24 M6
     /// T3c2b2 play's too).
     pub(crate) drawn_cursor: bool,
-    bugs: Bugs,
-    install: PathBuf,
-    map: PathBuf,
+    pub(crate) bugs: Bugs,
+    pub(crate) install: PathBuf,
+    pub(crate) map: PathBuf,
     /// Unattended for this many seconds; whether each frame is read back.
     pub(crate) run: Option<(u32, bool)>,
     /// No sound (E24 M2 T5).
@@ -3017,7 +3017,7 @@ pub(crate) fn window(
             && let Some(t) = replay.dialog_asked()
             && t <= clock.ms(win.ticks_ns())
         {
-            let mut save = false;
+            let (mut save, online) = (false, s.online());
             let run = loop {
                 let opened = if save {
                     s.save(host_ms(win))
@@ -3086,7 +3086,7 @@ pub(crate) fn window(
                         .map_or_else(|| "not closed".to_owned(), |c| format!("closed: {c:?}"))
                 ));
                 // Over a server no screen (E24 M8 T8b, MCL-Q148 (b)): a question over the map.
-                if run.closed == Some(Closed::Save) && !save && s.online() {
+                if run.closed == Some(Closed::Save) && !save && online {
                     ending.ask_to_stop();
                     break Some(run);
                 }

@@ -134,7 +134,8 @@ impl Standing {
     /// The standing known from a seat's first look: every player out of the game in `view`, and
     /// nothing of the seat of `player` before its message `n` told again.
     pub fn begin(&mut self, player: u8, n: u32, view: Option<&GameObservation>) {
-        self.out.extend(view.into_iter().flat_map(out).map(|(p, _)| p));
+        self.out
+            .extend(view.into_iter().flat_map(out).map(|(p, _)| p));
         self.seats.insert(player, (n, None));
         self.turned(player, view);
     }
@@ -234,6 +235,16 @@ pub struct Words<'a> {
     pub creature: &'a dyn Fn(u16) -> u16,
 }
 
+impl core::fmt::Debug for Words<'_> {
+    /// Its viewer and its kind of game.
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("Words")
+            .field("viewer", &self.viewer)
+            .field("online", &self.online)
+            .finish_non_exhaustive()
+    }
+}
+
 impl Words<'_> {
     /// The box of `fact` (`scenario_condition_met` 0x4F2CE0): the last town's (GENRLTXT 7), a
     /// player's defeat: its own (96: in a network game whatever the reason, `network_player_
@@ -331,9 +342,12 @@ impl Words<'_> {
             Goal::Upgrade { .. } => ("upgrade", args, true, true),
             Goal::Grail { .. } => ("grail", args, true, true),
             Goal::Hero { .. } if !won => return None,
-            Goal::Hero { hero_type } => {
-                ("hero", args.text("hero", &self.hero(hero_type)), false, false)
-            }
+            Goal::Hero { hero_type } => (
+                "hero",
+                args.text("hero", &self.hero(hero_type)),
+                false,
+                false,
+            ),
             Goal::Capture { town } => {
                 ("capture", args.text("town", &self.town(town)), false, false)
             }

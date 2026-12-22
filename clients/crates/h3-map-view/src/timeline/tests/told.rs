@@ -8,7 +8,7 @@ use super::*;
 use h3_ui::message::Style;
 
 use super::computers::computing;
-use super::turns::{WEEK, ended, laid, turn_on};
+use super::turns::{WEEK, ended, laid, turn_on, turning};
 use super::waiting::{waiting, waiting_start};
 use crate::reach::Hosted;
 use crate::replay::Replay;
@@ -132,10 +132,7 @@ fn the_last_town_s_warning_opens_before_the_turn_s_change() {
     for again in [true, false] {
         let mut l = ended(false, Vec::new(), true);
         l.host = Some(Arc::default());
-        let end = [
-            Action::Key(Hotkey::EndTurn),
-            Action::KeyUp(Hotkey::EndTurn),
-        ];
+        let end = [Action::Key(Hotkey::EndTurn), Action::KeyUp(Hotkey::EndTurn)];
         l.run(1, &end).unwrap();
         assert_eq!(l.turns_asked(), Some(1));
         assert!(!l.settled(1));
@@ -146,7 +143,10 @@ fn the_last_town_s_warning_opens_before_the_turn_s_change() {
             l.add_turns(&[turn_on(WEEK, Selected::Hero(0))]);
         }
         l.run(1, &end).unwrap();
-        assert_eq!((shown(&l).as_deref(), l.turns_asked()), (Some("No town"), None));
+        assert_eq!(
+            (shown(&l).as_deref(), l.turns_asked()),
+            (Some("No town"), None)
+        );
         let day = l.kingdom.date;
         run(&mut l, 1, 30);
         assert_eq!(l.kingdom.date, day);
@@ -166,10 +166,7 @@ fn the_days_left_are_told_at_the_turn_s_start_before_the_week_s_message() {
     let mut next = turn_on(WEEK, Selected::Hero(0));
     next.days = Some((6, laid("6 days left", Style::Ok)));
     let mut l = ended(false, vec![next], false);
-    let end = [
-        Action::Key(Hotkey::EndTurn),
-        Action::KeyUp(Hotkey::EndTurn),
-    ];
+    let end = [Action::Key(Hotkey::EndTurn), Action::KeyUp(Hotkey::EndTurn)];
     l.run(1, &end).unwrap();
     assert_eq!(shown(&l).as_deref(), Some("6 days left"));
     l.run(2, &ENTER).unwrap();
@@ -178,7 +175,7 @@ fn the_days_left_are_told_at_the_turn_s_start_before_the_week_s_message() {
 
 #[test]
 fn the_replay_tells_the_host_s_boxes_and_a_start_that_holds_them_plays_them_alike() {
-    let (mut start, ..) = super::turns::turning("turn-question");
+    let (mut start, ..) = turning("turn-question");
     start.move_reminder = false;
     (start.turns, start.live) = (Vec::new(), true);
     let rules = || rules(Bugs::Original);
@@ -213,10 +210,7 @@ fn the_replay_tells_the_host_s_boxes_and_a_start_that_holds_them_plays_them_alik
     let mut again = Replay::new(rules(), &start, replay.actions().clone()).unwrap();
     assert_eq!(again.at(4_000).unwrap(), change);
     // A warning's: the End Turn asked again at its close.
-    let end = [
-        Action::Key(Hotkey::EndTurn),
-        Action::KeyUp(Hotkey::EndTurn),
-    ];
+    let end = [Action::Key(Hotkey::EndTurn), Action::KeyUp(Hotkey::EndTurn)];
     for action in end {
         replay.give(4_010, action);
     }

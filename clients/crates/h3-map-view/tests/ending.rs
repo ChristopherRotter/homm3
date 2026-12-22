@@ -70,7 +70,9 @@ fn catalogue() -> Catalogue {
     let mut groups: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     let mut plain = Vec::new();
     let line = |name: &str| {
-        let args = ["player", "town", "hero", "artifact", "amount", "creature", "resource"];
+        let args = [
+            "player", "town", "hero", "artifact", "amount", "creature", "resource",
+        ];
         let used: Vec<String> = (args.iter())
             .filter(|a| takes(name, a))
             .map(|a| format!("{{{{{a}}}}}"))
@@ -89,7 +91,11 @@ fn catalogue() -> Catalogue {
             None => plain.push(format!(r#""{rest}": "{}""#, line(rest))),
         }
     }
-    plain.extend(groups.iter().map(|(g, forms)| format!(r#""{g}": {{ {} }}"#, forms.join(", "))));
+    plain.extend(
+        groups
+            .iter()
+            .map(|(g, forms)| format!(r#""{g}": {{ {} }}"#, forms.join(", "))),
+    );
     let json = format!(
         r#"{{ "map": {{ "end": {{ {} }}, "turn": {{ "town-lost": "7[{{{{player}}}}]" }} }},
             "artifact": {{ "5": "the Axe" }}, "resource": {{ "6": "Gold" }},
@@ -221,7 +227,10 @@ fn a_defeat_is_told_once_and_the_last_town_only_in_the_viewer_s_own_turn() {
     // Another seat of the machine is told no defeat again; its own turn's by its own events.
     let blue = 1;
     standing.begin(blue, 0, Some(&view));
-    assert_eq!(standing.tell(blue, 4, &[defeated(2), defeated(0)], None), [out(0)]);
+    assert_eq!(
+        standing.tell(blue, 4, &[defeated(2), defeated(0)], None),
+        [out(0)]
+    );
     // A defeat only a snapshot tells (the seat was away).
     let mut view = view;
     let why = DefeatReason::DaysOut;
@@ -232,7 +241,10 @@ fn a_defeat_is_told_once_and_the_last_town_only_in_the_viewer_s_own_turn() {
     view.players[1].acting = true;
     standing.turned(blue, Some(&view));
     let own = GameEvent::LastTownLost { player: 1 };
-    assert_eq!(standing.tell(blue, 2, &[own], None), [Fact::TownLost { ended: false }]);
+    assert_eq!(
+        standing.tell(blue, 2, &[own], None),
+        [Fact::TownLost { ended: false }]
+    );
     standing.turned(7, Some(&view));
     assert_eq!(standing.looked(7), 0);
     // Known at the start, none is told.
@@ -270,6 +282,8 @@ fn an_elimination_s_box_by_who_reads_it() {
     assert_eq!((own.told.text.as_str(), own.ms), ("banished[Red]", None));
     // A player the view does not hold: no crest.
     let stray = told(&view, 0, true, |w| w.fact(out(3, beaten)));
+    let named = told(&view, 0, true, |w| format!("{w:?}"));
+    assert_eq!(named, "Words { viewer: 0, online: true, .. }");
     assert_eq!(stray.told.pictures, []);
 }
 

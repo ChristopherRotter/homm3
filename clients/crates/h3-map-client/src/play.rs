@@ -462,10 +462,12 @@ pub(crate) fn without_turn<H: GameHost>(hot: &Seats<H>, last: Option<PlayerId>) 
     let day = views.first().map_or(0, |(_, _, v)| v.day);
     // A human here of the winning team (E24 M8 T8b).
     let humans = hot.seats().iter().filter(|s| s.human);
-    let won = humans.filter_map(|s| Some((s.player, s.view.as_ref()?))).any(|(p, v)| {
-        let team = v.players.get(p.index()).map(|p| p.team);
-        team.is_some() && result.winner == team
-    });
+    let won = humans
+        .filter_map(|s| Some((s.player, s.view.as_ref()?)))
+        .any(|(p, v)| {
+            let team = v.players.get(p.index()).map(|p| p.team);
+            team.is_some() && result.winner == team
+        });
     let score = views
         .iter()
         .find_map(|&(_, colour, v)| v.score.map(|s| (colour, s)));
@@ -2366,7 +2368,11 @@ pub(crate) fn online_viewed(
     };
     kept.asked = told;
     // What was told before the view is its past (E24 M8 T8b).
-    (kept.standing).begin(player.raw(), told, online.seat(player).and_then(|s| s.view.as_ref()));
+    (kept.standing).begin(
+        player.raw(),
+        told,
+        online.seat(player).and_then(|s| s.view.as_ref()),
+    );
     // The machine's Quick Combat for the seat's player at its view's first snapshot (E24 M8 T6c,
     // design-m8 §8.39: `game_main` 0x4EFE03 sends it at a network game's start), where it differs.
     if let Some(settings) = kept.settings {

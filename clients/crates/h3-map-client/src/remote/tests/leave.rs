@@ -105,7 +105,10 @@ fn a_seat_that_left_is_taken_again_by_its_token() {
         ..dial
     };
     let again = Remote::join(&dial, &mut Vec::new()).unwrap();
-    assert_eq!((again.player(), again.address()), (PlayerId::new(0), &*address));
+    assert_eq!(
+        (again.player(), again.address()),
+        (PlayerId::new(0), &*address)
+    );
     assert!(again.wait(SILENCE).unwrap());
 }
 

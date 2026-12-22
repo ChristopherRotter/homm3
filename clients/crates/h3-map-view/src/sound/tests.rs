@@ -347,8 +347,16 @@ fn the_tables_with_and_without_sound() {
         .replace("exit = \"playexit.wav\"", "exit = \"\"");
     let quiet = tables::load(&[tables::parse(&silent).unwrap()], "base").unwrap();
     assert_eq!(quiet.sounds().len(), 124);
-    assert!(["CHAT", "SYSMSG", "PLAYEXIT"].iter().all(|s| sounds.contains(*s)));
-    assert!(!["CHAT", "SYSMSG", "PLAYEXIT"].iter().any(|s| quiet.sounds().contains(*s)));
+    assert!(
+        ["CHAT", "SYSMSG", "PLAYEXIT"]
+            .iter()
+            .all(|s| sounds.contains(*s))
+    );
+    assert!(
+        !["CHAT", "SYSMSG", "PLAYEXIT"]
+            .iter()
+            .any(|s| quiet.sounds().contains(*s))
+    );
     // The terrains' nine and (E24 M4 T6, the reviewer's R6-2) a computer's turn's three.
     assert_eq!(t.tracks().len(), 12);
     assert!((0..3).all(|i| t.tracks().contains(&format!("AITheme{i}"))));

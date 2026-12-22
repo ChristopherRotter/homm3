@@ -168,6 +168,9 @@ pub struct Played {
     /// Since E24 M7 T6c4: what each of the viewer's turns' starts fired, by its place among the
     /// turn tables (`engine::Played::fired`); play's boxes ([`Painter::played_starts`]).
     pub fired: Vec<(usize, Vec<Fired>)>,
+    /// Since E24 M8 T8b: the days left to take a town told at the viewer's turns' starts, each by
+    /// its place among the turn tables (`engine::Played::left`).
+    pub left: Vec<(usize, u8)>,
     /// Since E24 M7 T8b: what the game's start fired (`engine::Played::opening_fired`); play's
     /// first day's boxes ([`Painter::opening_starts`]).
     pub opening: Vec<Fired>,
@@ -234,6 +237,7 @@ pub fn played_of(
         names: game.names,
         told: game.told,
         fired: game.fired,
+        left: game.left,
         opening: game.opening_fired,
     })
 }

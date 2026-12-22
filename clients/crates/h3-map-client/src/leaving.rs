@@ -16,22 +16,22 @@ use std::path::{Path, PathBuf};
 
 use h3_battle_client::connect::write_private;
 use h3_protocol::wire::Refusal;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 use crate::play::End;
 use crate::remote::{Gone, Online};
 
 pub(crate) mod gone;
-mod view;
 #[cfg(test)]
 mod tests;
+mod view;
 
 pub use gone::words as gone_words;
 pub(crate) use view::{Ending, Leaving, Pass, pass, warned};
 
 /// A seat taken on a server: where, the game and the player by the server's numbers, the token
 /// that takes it again, and the name it was taken under.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Seat {
     /// The server's address as dialed.
@@ -67,7 +67,7 @@ impl Seat {
 }
 
 /// The file's shape: a table a seat.
-#[derive(Debug, Default, Serialize, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct File {
     #[serde(default, rename = "seat")]
@@ -146,9 +146,33 @@ impl Seats {
     }
 
     fn write(&self, seats: Vec<Seat>) -> Result<(), String> {
-        let text = toml::to_string(&File { seats }).map_err(|e| e.to_string())?;
+        let mut text = String::new();
+        for seat in seats {
+            text.push_str(&format!(
+                "[[seat]]\naddress = {}\ngame = {}\nplayer = {}\ntoken = {}\nname = {}\n\n",
+                quoted(&seat.address),
+                seat.game,
+                seat.player,
+                quoted(&seat.token),
+                quoted(&seat.name)
+            ));
+        }
         write_private(&self.path, &text)
     }
+}
+
+/// `text` as a TOML basic string.
+fn quoted(text: &str) -> String {
+    let mut out = String::from("\"");
+    for c in text.chars() {
+        match c {
+            '"' | '\\' => out.extend(['\\', c]),
+            c if c.is_control() => out.push_str(&format!("\\u{:04X}", u32::from(c))),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
 }
 
 /// The seat of `online` kept in `seats` after its join (none for a seat without a token, an

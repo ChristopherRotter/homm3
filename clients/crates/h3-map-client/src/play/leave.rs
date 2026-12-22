@@ -36,7 +36,8 @@ where
         if self.hot.result().is_some() {
             return Some("the game is over".to_owned());
         }
-        self.out().then(|| "the player is out of the game".to_owned())
+        self.out()
+            .then(|| "the player is out of the game".to_owned())
     }
 
     /// What the viewer is told since its last look, those an End Turn before left to it first;
@@ -167,6 +168,8 @@ where
         let players = players.map_or(&[][..], |v| v.players.as_slice());
         let left = before.iter().zip(&now).zip(players).enumerate();
         let left = left.filter(|&(k, ((was, is), _))| *was && !is && k != self.player.index());
-        self.kept.link.extend(left.map(|(_, (_, p))| Linked::Left(p.colour)));
+        self.kept
+            .link
+            .extend(left.map(|(_, (_, p))| Linked::Left(p.colour)));
     }
 }

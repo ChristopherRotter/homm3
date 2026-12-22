@@ -166,7 +166,9 @@ mod tests {
     fn a_widened_pixel_narrows_back() {
         let widening = h3_render::screen::Widening::new(super::FORMAT);
         let mut screen = super::Screen::new(3, 1, super::FORMAT).unwrap();
-        screen.pixels_mut().copy_from_slice(&[0x1234, 0xFFFF, 0x07E0]);
+        screen
+            .pixels_mut()
+            .copy_from_slice(&[0x1234, 0xFFFF, 0x07E0]);
         let mut out = Vec::new();
         widening.widen(&screen, &mut out);
         let back: Vec<u16> = out.into_iter().map(narrow).collect();

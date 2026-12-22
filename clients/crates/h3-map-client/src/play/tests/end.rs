@@ -70,25 +70,21 @@ fn kept(seat: &Online) -> Kept {
     kept
 }
 
-/// A side of a battle over the wire: its view and its battle seat.
-type Side<'s, 'v> = (
-    &'s mut Viewed<'v, crate::remote::Remote>,
-    &'s mut GameSeat,
-);
+/// A pass of `viewed`'s side of its battle `seat`, its turn struck: whether the seat saw the end.
+fn side_pass(viewed: &mut Viewed<'_, crate::remote::Remote>, seat: &mut GameSeat) -> bool {
+    assert!(viewed.serve(seat).unwrap().is_empty());
+    seat.poll(0).unwrap();
+    if let Some((legal, _)) = seat.turn() {
+        let command = strike(legal);
+        seat.send(command).unwrap();
+    }
+    seat.over()
+}
 
-/// Both sides' passes of their battle until both seats saw its end, each side striking.
-fn fought(red: Side<'_, '_>, blue: Side<'_, '_>) {
-    let mut sides = [red, blue];
+/// Both sides' passes of their battle until both saw its end.
+fn fought(mut red: impl FnMut() -> bool, mut blue: impl FnMut() -> bool) {
     for _ in 0..4_000 {
-        for (viewed, seat) in &mut sides {
-            assert!(viewed.serve(seat).unwrap().is_empty());
-            seat.poll(0).unwrap();
-            if let Some((legal, _)) = seat.turn() {
-                let command = strike(legal);
-                seat.send(command).unwrap();
-            }
-        }
-        if sides.iter().all(|(_, seat)| seat.over()) {
+        if [red(), blue()] == [true, true] {
             return;
         }
         std::thread::sleep(Duration::from_millis(5));
@@ -138,7 +134,10 @@ fn a_conquest_in_the_winner_s_own_turn_ends_both_views_after_what_they_were_told
     let mut red_seat = red.shown_battle(2_000).unwrap();
     waited(&mut loser, 2_000, |v| v.hot.fighting() == Some(blue_p));
     let mut blue_seat = loser.shown_battle(2_000).unwrap();
-    fought((&mut red, &mut red_seat), (&mut loser, &mut blue_seat));
+    fought(
+        || side_pass(&mut red, &mut red_seat),
+        || side_pass(&mut loser, &mut blue_seat),
+    );
     // Red's return: the view goes on, its commands refused, no expiry.
     assert!(red.returned(3_000).unwrap());
     assert!(red.tick(3_000).unwrap());
@@ -146,7 +145,10 @@ fn a_conquest_in_the_winner_s_own_turn_ends_both_views_after_what_they_were_told
         winner: Some(0),
         why: EndReason::Conquest,
     };
-    let out = Fact::Defeated { player: 1, why: OUT };
+    let out = Fact::Defeated {
+        player: 1,
+        why: OUT,
+    };
     assert_eq!(red.told(false), [out]);
     assert_eq!(red.told(false), []);
     assert_eq!(red.leaving(), Some(Leaving::Over(result)));
@@ -210,9 +212,15 @@ fn a_seat_out_of_a_game_that_goes_on_leaves_it_and_the_others_play_on() {
     let mut red_seat = red.shown_battle(1_000).unwrap();
     waited(&mut loser, 1_000, |v| v.hot.fighting() == Some(blue_p));
     let mut blue_seat = loser.shown_battle(1_000).unwrap();
-    fought((&mut red, &mut red_seat), (&mut loser, &mut blue_seat));
+    fought(
+        || side_pass(&mut red, &mut red_seat),
+        || side_pass(&mut loser, &mut blue_seat),
+    );
     assert!(red.returned(2_000).unwrap());
-    let out = Fact::Defeated { player: 1, why: OUT };
+    let out = Fact::Defeated {
+        player: 1,
+        why: OUT,
+    };
     assert_eq!((red.told(false), red.leaving()), (vec![out], None));
     assert!(loser.returned(2_000).unwrap());
     waited(&mut loser, 2_000, |v| v.leaving().is_some());
@@ -283,7 +291,10 @@ struct HotSeatEnd {
 fn a_hot_seat_s_conquest_is_told_over_the_winner_s_map() {
     let file = MapFile::with("seat-end", &end_map(false), &[CASTLE]);
     let left = seat_fought(&file, |viewed, _| {
-        let out = Fact::Defeated { player: 1, why: OUT };
+        let out = Fact::Defeated {
+            player: 1,
+            why: OUT,
+        };
         assert_eq!(viewed.told(false), [out]);
         assert!(matches!(viewed.leaving(), Some(Leaving::Over(_))));
         let refused = viewed.manage(3, GameCommand::EndTurn {}).unwrap();
@@ -307,7 +318,10 @@ fn a_hot_seat_s_human_out_in_its_own_turn_leaves_its_map_by_its_end_turn() {
         .replace("faction = 0, owner = 0", "faction = 0, owner = 1");
     let file = MapFile::with("seat-out", &map, &[CASTLE]);
     let left = seat_fought(&file, |viewed, ours| {
-        let out = Fact::Defeated { player: 0, why: OUT };
+        let out = Fact::Defeated {
+            player: 0,
+            why: OUT,
+        };
         assert_eq!(viewed.told(false), [out]);
         assert_eq!(viewed.leaving(), Some(Leaving::Out));
         let refused = viewed.revisit(3, ours).unwrap();

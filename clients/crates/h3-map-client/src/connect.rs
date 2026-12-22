@@ -372,7 +372,13 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
             if let Game::Join(game) = &options.game {
                 seats.forget(&options.address, *game, options.player)?;
             }
-            Remote::join(&Dial { token: None, ..dial }, lines)?
+            Remote::join(
+                &Dial {
+                    token: None,
+                    ..dial
+                },
+                lines,
+            )?
         }
         (joined, _) => joined?,
     };

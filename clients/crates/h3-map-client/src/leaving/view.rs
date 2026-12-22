@@ -103,7 +103,11 @@ fn say(
 ) -> Result<(), String> {
     let dialog = painter.told_box(told)?;
     let said = replay.say_box(t, dialog, ms);
-    start.host.get_or_insert_with(Default::default).boxes.push(said);
+    start
+        .host
+        .get_or_insert_with(Default::default)
+        .boxes
+        .push(said);
     Ok(())
 }
 
@@ -121,12 +125,23 @@ pub(crate) fn pass(
 ) -> Result<Pass, String> {
     let mut facts = std::mem::take(&mut ending.queue);
     facts.extend(s.told(false));
-    let mut did = stop(s, (&mut *painter, &mut *replay, &mut *start), (t, now), &mut ending.stop, lines)?;
+    let mut did = stop(
+        s,
+        (&mut *painter, &mut *replay, &mut *start),
+        (t, now),
+        &mut ending.stop,
+        lines,
+    )?;
     for fact in facts {
         let Some(notice) = words(s, painter, |w| w.fact(fact)) else {
             continue;
         };
-        say((&mut *painter, &mut *replay, &mut *start), t, &notice.told, notice.ms)?;
+        say(
+            (&mut *painter, &mut *replay, &mut *start),
+            t,
+            &notice.told,
+            notice.ms,
+        )?;
         lines.push(format!("{t} ms: told: {fact:?}"));
         did = Pass::Said;
     }
