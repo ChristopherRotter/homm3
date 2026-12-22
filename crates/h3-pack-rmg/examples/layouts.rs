@@ -29,7 +29,8 @@ use std::time::Instant;
 use h3_content::Ruleset;
 use h3_pack_rmg::{ORIGINAL_PACKS, compile_with_core};
 use h3_rmg::{
-    GenerateError, LayoutMeasure, LayoutObjective, RmgRuleset, StepState, Trace, Way, generate,
+    GenerateError, LayoutMeasure, LayoutObjective, RmgRuleset, SEA_TARGETS, StepState, Trace, Way,
+    generate, sea_target,
 };
 
 mod cases;
@@ -44,6 +45,8 @@ struct Measure {
     template: usize,
     bases: Vec<i32>,
     layout: Option<LayoutMeasure>,
+    /// The sea's target.
+    sea: Option<u16>,
 }
 
 impl Trace for Measure {
@@ -53,7 +56,7 @@ impl Trace for Measure {
         if step == 6 {
             self.template = state.template.index;
             self.bases = state.template.zones.iter().map(|z| z.base_size).collect();
-            self.layout = LayoutMeasure::new(&state);
+            self.layout = LayoutMeasure::new(&state, self.sea);
         }
     }
 
@@ -66,7 +69,10 @@ type Outcome = Result<Measure, String>;
 
 fn measure(core: &Ruleset, part: &RmgRuleset, case: &Case) -> Outcome {
     let s = case.settings();
-    let mut trace = Measure::default();
+    let mut trace = Measure {
+        sea: sea_target(s.water, SEA_TARGETS),
+        ..Measure::default()
+    };
     match generate(core, part, &s, case.seed, &mut trace) {
         Err(GenerateError::Stopped { .. }) => {
             assert_eq!(trace.template, case.template, "the template sought");

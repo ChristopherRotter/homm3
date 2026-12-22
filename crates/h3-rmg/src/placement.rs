@@ -1,4 +1,4 @@
-//! The objective generator's layout (E30, the ADR draft's points 2, 4 and 6): where the original's
+//! The objective generator's layout (E30, ADR-0032 points 2, 4 and 6): where the original's
 //! step 1 places the zones greedily (RMG-ZON-002 to -006), a search over an integer model of step
 //! 2's cells. This file is the seam between the generation (`generate`, `layout`) and the search:
 //! the search lives in the modules below it and knows nothing of the steps.
