@@ -255,6 +255,17 @@ impl GameSeat {
         }
     }
 
+    /// The question or offer the host's game has open for the player's turn, which another seat of
+    /// the battle asked for (E24 M8 T8a: a client that took the seat up inside its battle finds it
+    /// open): waits for the human's answer ([`Remote::reply`]) as one this seat asked for; nothing
+    /// where a request of its own waits.
+    pub fn ask_again(&mut self, question: Question) {
+        if self.asked.is_none() {
+            self.asked = Some(self.next_seq());
+            self.question = Some(question);
+        }
+    }
+
     /// Whether the battle followed opened: the host may load the battle then
     /// (`crate::battle::Ground::load_game`). A seat not loaded follows the battle opened last
     /// (E17 M7 T4, R3-3): fed on past that battle's end, it still has it until another opens.

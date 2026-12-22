@@ -1,7 +1,7 @@
 //! A host's own map on the server (E24 M8 T2c1; ADR-0018 points 11 and 12 as amended at E24 M8
 //! T2): refused whole with nothing touched (each bound, a hostile file, rules not allowed, a map the
 //! rules do not import, a game that does not start); a whole game created from it, the map stored
-//! by its content hash before the journal that names it; restored from its stored file after a
+//! by its digest before the journal that names it; restored from its stored file after a
 //! restart on a server that offers no map; void when the file is missing or another, or its rules
 //! are gone. The tests call the registry; the upload over the wire is `upload.rs`' (T2c2a).
 
@@ -22,7 +22,7 @@ use crate::config::{self, Config, Limits};
 use crate::game::{ToGame, os_u64, outbox};
 use crate::journal::whole as journal;
 use crate::registry::{self, lock};
-use crate::whole::host::{self, HostRules, Refused};
+use crate::whole::host::{self, HostRules, Key, Refused};
 use crate::{Running, start};
 
 /// The duel map of the golden adventure replays: two players, AB's and SoD's content.
@@ -66,8 +66,9 @@ fn a_hosts_map_is_refused_whole_and_touches_nothing() {
     let limits = Limits::default();
     let bytes = duel();
     // Accepted: an offer under the rules' id, the map's own name and players, every one a seat;
-    // its file named by its content hash; nothing written.
-    let map = host::accept(&rules, "custom", bytes.clone(), (&limits, &data)).unwrap();
+    // a replay's file named by its content hash; nothing written.
+    let file = (bytes.clone(), &[][..]);
+    let map = host::accept(&rules, "custom", file, (&limits, &data)).unwrap();
     let hash = map_content_hash(&bytes);
     assert_eq!(
         (map.offer.id.as_str(), map.offer.info.players.len()),
@@ -81,7 +82,7 @@ fn a_hosts_map_is_refused_whole_and_touches_nothing() {
     assert_eq!(*map.bytes, *bytes);
     // Each refusal is the whole answer.
     let accept = |rules: &[Arc<HostRules>], named: &str, bytes: &[u8], limits: &Limits| {
-        host::accept(rules, named, bytes.to_vec(), (limits, &data)).map(|_| ())
+        host::accept(rules, named, (bytes.to_vec(), &[]), (limits, &data)).map(|_| ())
     };
     let unreadable = |r: Result<(), Refused>| matches!(r, Err(Refused::Unreadable(_)));
     assert_eq!(
@@ -202,11 +203,11 @@ async fn a_game_of_a_hosts_map_is_stored_journaled_and_restored_from_its_file() 
     let data = config.server.data.clone();
     let running = start(&config).await.unwrap();
     let bytes = duel();
-    let map = registry::accept_host_map(&running.registry, "custom", bytes.clone()).unwrap();
+    let map = registry::accept_host_map(&running.registry, ("custom", &[]), bytes.clone()).unwrap();
     let hash = map.offer.map.content_hash;
     assert!(!host::dir(&data).exists(), "accepted, nothing stored yet");
     assert_eq!(
-        registry::accept_host_map(&running.registry, "other", bytes.clone()).map(|_| ()),
+        registry::accept_host_map(&running.registry, ("other", &[]), bytes.clone()).map(|_| ()),
         Err(Refused::NoSuchRules)
     );
     // Its creator (a connection of the test's own) takes the first seat: the game's thread
@@ -224,15 +225,15 @@ async fn a_game_of_a_hosts_map_is_stored_journaled_and_restored_from_its_file() 
             .any(|g| g.game == game && g.offer == "custom" && g.open == [1])
     })
     .await;
-    assert_eq!(fs::read(host::file(&data, hash)).unwrap(), bytes);
+    let key = Key::of(&bytes);
+    assert_eq!(fs::read(host::file(&data, key)).unwrap(), bytes);
     let path = journal::dir(&data).join(format!("{game}.journal"));
     let read = journal::read(&path).unwrap();
-    let hex = format!("{hash:#018x}");
     assert_eq!(
         (read.start.format, read.start.offer.as_str()),
         (journal::GAME_JOURNAL_FORMAT_VERSION, "custom")
     );
-    assert_eq!(read.start.map.as_deref(), Some(hex.as_str()));
+    assert_eq!(read.start.map, Some(key.text()));
     let replay = h3_files::adventure::parse_replay(&read.start.replay).unwrap();
     assert_eq!(
         (replay.map.content_hash, replay.map.path.as_str()),
@@ -254,7 +255,8 @@ async fn a_game_of_a_hosts_map_is_stored_journaled_and_restored_from_its_file() 
     a.send(&join(game, 0, Some(t0.clone()))).await.unwrap();
     joined(&mut a, 0).await;
     // A second game of the same map shares its file.
-    let again = registry::accept_host_map(&running.registry, "custom", bytes.clone()).unwrap();
+    let again =
+        registry::accept_host_map(&running.registry, ("custom", &[]), bytes.clone()).unwrap();
     let (to, _from_second) = outbox(64, 1 << 20);
     let asked = (again, (1, Vec::new()), false);
     let (second, _) = registry::create_host_map(
@@ -280,11 +282,11 @@ async fn a_game_of_a_hosts_map_is_stored_journaled_and_restored_from_its_file() 
     // A stored map that is missing, or whose bytes are another's, voids the game at a restart; so
     // do rules the server no longer has.
     let missing = copied(&crashed, "missing");
-    fs::remove_file(host::file(&missing, hash)).unwrap();
+    fs::remove_file(host::file(&missing, key)).unwrap();
     let changed = copied(&crashed, "changed");
     let mut other = bytes.clone();
     other.push(0);
-    fs::write(host::file(&changed, hash), other).unwrap();
+    fs::write(host::file(&changed, key), other).unwrap();
     let ruleless = Config {
         host_rules: vec![],
         ..config.clone()
@@ -376,13 +378,15 @@ fn rules_for_hosts_maps_and_their_bounds_are_configured() {
         assert!(parse(&text).is_err(), "{why}");
     }
     // The bounds of a host's map: `h3_map::Limits`' by default but for the file's, 1 MiB (E24 M8
-    // T2c3b: its fetch in one frame within `outbound_bytes`); lower ones allowed, higher not.
+    // T2c3b: its fetch in one frame within `outbound_bytes`), and the inflated map's, 4 MiB (E24 M8
+    // T9: a game keeps its texts); lower ones allowed, higher not.
     let defaults = h3_map::Limits::default();
     let limits = Limits::default();
     assert_eq!(
         limits.host_map(),
         h3_map::Limits {
             max_file_bytes: 1 << 20,
+            max_map_bytes: 4 << 20,
             ..defaults
         }
     );
@@ -390,7 +394,11 @@ fn rules_for_hosts_maps_and_their_bounds_are_configured() {
     // base64 in one frame, must fit it.
     let whole = format!("host_map_file_bytes = {}", defaults.max_file_bytes);
     assert!(parse(&format!("{rules}[limits]\n{whole}\n")).is_err());
-    let room = format!("{whole}\noutbound_bytes = {}", 6 << 20);
+    let room = format!(
+        "{whole}\nhost_map_bytes = {}\noutbound_bytes = {}",
+        defaults.max_map_bytes,
+        6 << 20
+    );
     let room = parse(&format!("{rules}[limits]\n{room}\n")).unwrap();
     assert_eq!(room.limits.host_map(), defaults);
     let lower = parse(&format!(
@@ -406,6 +414,10 @@ fn rules_for_hosts_maps_and_their_bounds_are_configured() {
         format!("host_map_bytes = {}", defaults.max_map_bytes + 1),
         String::from("host_map_file_bytes = 0"),
         String::from("host_map_bytes = 0"),
+        String::from("host_map_piece_ms = 999"),
+        // A file of 1 MiB fits its minute at the pace in full pieces, each a whole frame (E24 M8
+        // T9): 346 frames of 4 KiB here, not the file's bytes alone.
+        String::from("host_map_upload_rate = 20000"),
     ] {
         assert!(
             parse(&format!("{rules}[limits]\n{bound}\n")).is_err(),
