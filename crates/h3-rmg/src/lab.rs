@@ -8,9 +8,13 @@ use alloc::vec::Vec;
 
 use h3_kernel::rng::CrtRand;
 
+mod aims;
 mod made;
+mod piles;
 
-pub use made::{LabMap, LabPainted};
+pub use aims::LabAims;
+pub use made::{LabHeld, LabMap, LabPainted};
+pub use piles::{Groups, LabPile};
 
 use crate::cells::Cells;
 use crate::generate::{NoTrace, Stream, Trace};

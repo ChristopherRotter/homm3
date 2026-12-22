@@ -90,12 +90,12 @@ pub struct Mined {
 }
 
 /// The step's work.
-struct Mining<'s, 'a, 't, T: Trace> {
-    stream: &'s mut Stream<'t, T>,
-    input: &'s MineInput<'a>,
-    cells: &'s mut Cells,
-    objects: &'s mut Objects,
-    out: Mined,
+pub(crate) struct Mining<'s, 'a, 't, T: Trace> {
+    pub(crate) stream: &'s mut Stream<'t, T>,
+    pub(crate) input: &'s MineInput<'a>,
+    pub(crate) cells: &'s mut Cells,
+    pub(crate) objects: &'s mut Objects,
+    pub(crate) out: Mined,
 }
 
 impl<T: Trace> Mining<'_, '_, '_, T> {
@@ -117,7 +117,7 @@ impl<T: Trace> Mining<'_, '_, '_, T> {
     /// first ore of a start zone (type 0 or 1) with a town (+0x3C) are tried near the town (a
     /// failure there ends the resource too); then [`Mining::by_density`].
     // rule: RMG-MIN-001
-    fn zone_mines(&mut self, g: usize) {
+    pub(crate) fn zone_mines(&mut self, g: usize) {
         let zone = self.zone(g);
         let (kind, least) = (zone.kind, zone.mines);
         let start = matches!(kind, ZoneKind::HumanStart | ZoneKind::ComputerStart);

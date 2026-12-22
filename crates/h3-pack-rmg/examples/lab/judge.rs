@@ -36,10 +36,10 @@ pub struct Judged {
     /// The look's score, 0 the originals' median, [`ORDINARY`] their 95th percentile; under 0 kept,
     /// over [`WORST`] cut. Then its families' and the whole's.
     pub look: f64,
-    blocks: [f64; BLOCKS],
+    pub blocks: [f64; BLOCKS],
     /// The balance's total and its objectives, in per cent.
     pub balance: f64,
-    aims: [f64; AIMS],
+    pub aims: [f64; AIMS],
 }
 
 impl Judge {
@@ -88,7 +88,7 @@ fn mean(of: &[f64]) -> f64 {
 }
 
 /// The mean and its standard error.
-fn sure(of: &[f64]) -> String {
+pub fn sure(of: &[f64]) -> String {
     let (m, n) = (mean(of), of.len() as f64);
     let squares: f64 = of.iter().map(|v| (v - m).powi(2)).sum();
     format!("{m:+.1} ± {:.1}", (squares / (n - 1.0).max(1.0) / n).sqrt())

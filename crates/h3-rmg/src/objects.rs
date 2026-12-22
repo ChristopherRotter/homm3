@@ -604,6 +604,22 @@ impl Objects {
         cells.renumber(index as u32);
     }
 
+    /// The placed objects `a` and `b`, of one footprint, in each other's place (feature `lab`).
+    #[cfg(feature = "lab")]
+    pub(crate) fn exchange(&mut self, cells: &mut Cells, a: usize, b: usize) {
+        let (at, to) = (self.placed[a].position, self.placed[b].position);
+        let shape = self.prototypes[self.placed[a].prototype].shape;
+        for (from, was, now) in [(at, a, b), (to, b, a)] {
+            cells.relist(&shape, from, was as u32, now as u32 | RELISTED);
+        }
+        for from in [at, to] {
+            for now in [a, b] {
+                cells.relist(&shape, from, now as u32 | RELISTED, now as u32);
+            }
+        }
+        (self.placed[a].position, self.placed[b].position) = (to, at);
+    }
+
     /// `rmg_prototype_outline` 0x532C80 on `prototype`: its outline ([`outline`]), computed while
     /// it is empty. A footprint past the masks' bits leaves it empty, the fault recorded
     /// ([`ObjectFault::MaskBit`]: the original throws `std::bitset`'s range error; only
@@ -758,6 +774,10 @@ impl Objects {
         Ok(zone.water == (cell.land() == u32::from(WATER)))
     }
 }
+
+/// An index already exchanged ([`Objects::exchange`]).
+#[cfg(feature = "lab")]
+const RELISTED: u32 = 1 << 31;
 
 /// `rmg_prototype_draw` 0x546040 for `terrain` (0 to 9, a cell's land): the prototypes of class
 /// group `class` in its vector's order whose template's subclass is `subclass` and whose page

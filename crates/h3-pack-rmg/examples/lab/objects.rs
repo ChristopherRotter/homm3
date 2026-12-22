@@ -5,18 +5,26 @@
 //! `--objects steps:32`: how far the balance moves when everything after a step is drawn again, up to 32
 //! times a case, everything before it held; which measures move. The rows of `obstacles`' table are
 //! the same draws.
+//!
+//! `--objects "original;own;swaps;tries=8,treasures=4,guards"`: maps made in several ways side by side, a
+//! way each between semicolons ([`h3_rmg::LabAims`]): `original` the original's own map, `own` the
+//! variant's layout with the original's objects. With each what it holds of the template's
+//! promises, less `own`'s.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use h3_content::Ruleset;
 use h3_rmg::{
-    BalanceMeasure, BalanceObjective, Fairness, GenerateError, GeneratedMap, LabCell, LabInput, LabMap,
-    LabPainted, LabPartition, LabSite, RmgRuleset, StepState, Trace, ZoneGenerator, generate,
+    BalanceMeasure, BalanceObjective, Fairness, GenerateError, GeneratedMap, LabAims, LabCell,
+    LabHeld, LabInput, LabMap, LabPainted, LabPartition, LabSite, RmgRuleset, StepState, Trace,
+    Travels, ZoneGenerator, generate,
 };
 
 use crate::borders::Style;
 use crate::cases::{Case, mix, shared_out};
+use crate::judge::{self, Judge, Judged};
+use crate::score::ORDINARY;
 use crate::{Lab, Laid, ORIGINAL_MS, PAIRS_PER_MS, Variant, name};
 
 const AIMS: usize = BalanceObjective::ALL.len();
@@ -25,10 +33,51 @@ const AIMS: usize = BalanceObjective::ALL.len();
 pub enum Plan {
     /// The steps' share in the balance, by so many draws a case.
     Steps(u64),
+    /// Maps made in several ways.
+    Ways(Vec<(String, Way)>),
+}
+
+/// How a map is made.
+#[derive(Clone, Copy)]
+pub enum Way {
+    /// The original's own.
+    Original,
+    /// On the variant's layout, its objects placed so; from another state of the stream than the
+    /// run's where a number is given.
+    Aimed(LabAims, u32),
+}
+
+impl Way {
+    fn new(name: &str) -> Option<Self> {
+        if name == "original" {
+            return Some(Self::Original);
+        }
+        let (mut aims, mut salt) = (LabAims::default(), 0);
+        for part in name.split(',') {
+            let (what, n) = part.split_once('=').unwrap_or((part, "1"));
+            let n: u32 = n.parse().ok()?;
+            match what {
+                "own" => {}
+                "tries" => aims.tries = n,
+                "mines" => aims.mines = n,
+                "treasures" => aims.treasures = n,
+                "reach" => aims.reach = n,
+                "swaps" => aims.swaps = n > 0,
+                "guards" => aims.guards = n > 0,
+                "salt" => salt = n,
+                _ => return None,
+            }
+        }
+        Some(Self::Aimed(aims, salt))
+    }
 }
 
 impl Plan {
     pub fn new(what: &str) -> Option<Self> {
+        if what.contains(';') {
+            let ways = what.split(';').map(|w| Some((w.to_owned(), Way::new(w)?)));
+            return ways.collect::<Option<_>>().map(Self::Ways);
+        }
         let (what, n) = what.split_once(':').unwrap_or((what, "32"));
         match what {
             "steps" => Some(Self::Steps(n.parse().ok()?)),
@@ -173,12 +222,17 @@ fn print_steps(all: &[(usize, Case, Balance, Vec<Row>)], draws: u64) {
         .map(BalanceObjective::name)
         .join(" | ");
     let head = |what: &str| {
-        println!("\n| {what} | total | {names} |\n|---|{}", "---:|".repeat(1 + AIMS));
+        println!(
+            "\n| {what} | total | {names} |\n|---|{}",
+            "---:|".repeat(1 + AIMS)
+        );
     };
     println!("\n{} cases, {draws} draws each", all.len());
     let least = |row: &Row, n: usize| -> Balance {
         let first = row.iter().take(n);
-        *first.min_by(|a, b| a.total.total_cmp(&b.total)).expect("a map")
+        *first
+            .min_by(|a, b| a.total.total_cmp(&b.total))
+            .expect("a map")
     };
     let line = |name: &str, of: &[Balance]| {
         let part: [f64; AIMS] = std::array::from_fn(|k| mean(of.iter().map(|b| b.aims[k])));
@@ -208,6 +262,193 @@ fn print_steps(all: &[(usize, Case, Balance, Vec<Row>)], draws: u64) {
     }
 }
 
+/// A map made: its balance, its look, what it holds.
+struct Made {
+    judged: Option<Judged>,
+    balance: Balance,
+    held: LabHeld,
+}
+
+/// The value of a zone's piles per hundred land cells, over the map.
+fn density(held: &LabHeld) -> f64 {
+    let value: i64 = held.value.iter().sum();
+    let land: u32 = held.land.iter().sum();
+    value as f64 / f64::from(land.max(1)) * 100.0
+}
+
+fn make(
+    map: &LabPainted<'_>,
+    case: &Case,
+    way: Way,
+    judge: Option<&Judge>,
+) -> Result<Made, String> {
+    let mut made = map.map();
+    let mut aims = LabAims::default();
+    if let Way::Aimed(asked, salt) = way {
+        aims = asked;
+        if salt > 0 {
+            made.reseed(seed(case, 3, 1_000 + u64::from(salt)));
+        }
+    }
+    made.aimed(&aims, &Fairness::default(), seed(case, 3, 999))
+        .map_err(|e| e.to_string())?;
+    let travels = Travels::new(made.map(), &Fairness::default().pace);
+    Ok(Made {
+        judged: judge.map(|j| j.judge(case, made.map())),
+        balance: Balance::of(made.map()),
+        held: made.held(&travels),
+    })
+}
+
+impl Made {
+    /// Its line, by tabs: the balance and its objectives, the look and its families, what it holds.
+    fn line(&self) -> String {
+        let list = |of: &[f64]| {
+            (of.iter().map(|v| format!("{v:.1}")))
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        let look = self.judged.map_or_else(String::new, |j| {
+            format!("{:.0}\t{}", j.look, list(&j.blocks))
+        });
+        let h = &self.held;
+        let mines: Vec<u32> = h.mines.iter().map(|m| m.iter().sum()).collect();
+        format!(
+            "{:.2}\t{}\t{look}\t{:?}\t{mines:?}\t{:?}\t{:?}\t{:?} {} {:?}",
+            self.balance.total,
+            list(&self.balance.aims),
+            h.towns,
+            h.value,
+            h.land,
+            h.guards,
+            h.bare,
+            h.lost
+        )
+    }
+}
+
+fn print_ways(names: &[(String, Way)], all: &[(usize, Case, Vec<Option<Made>>)]) {
+    let whole: Vec<&(usize, Case, Vec<Option<Made>>)> = all
+        .iter()
+        .filter(|a| a.2.iter().all(Option::is_some))
+        .collect();
+    let objectives = BalanceObjective::ALL
+        .map(BalanceObjective::name)
+        .join(" | ");
+    println!(
+        "\n{} cases, {} of them made in every way",
+        all.len(),
+        whole.len()
+    );
+    println!("\n| way | balance | {objectives} | less `own` | look: median | 90 % | above 1 000 |");
+    println!("|---|{}", "---:|".repeat(5 + AIMS));
+    let own = names.iter().position(|n| n.0 == "own");
+    for (w, (name, _)) in names.iter().enumerate() {
+        let of = |value: &dyn Fn(&Made) -> f64| -> Vec<f64> {
+            whole
+                .iter()
+                .filter_map(|a| a.2[w].as_ref())
+                .map(value)
+                .collect()
+        };
+        let part: [f64; AIMS] =
+            std::array::from_fn(|k| mean(of(&|m| m.balance.aims[k]).into_iter()));
+        let less = own.map_or_else(String::new, |own| {
+            let less = whole.iter().filter_map(|a| {
+                Some(a.2[w].as_ref()?.balance.total - a.2[own].as_ref()?.balance.total)
+            });
+            judge::sure(&less.collect::<Vec<_>>())
+        });
+        let mut looks = of(&|m| m.judged.map_or(0.0, |j| j.look));
+        looks.sort_by(f64::total_cmp);
+        let at = |q: f64| looks[((looks.len() - 1) as f64 * q) as usize].max(0.0);
+        let above = mean(looks.iter().map(|&l| f64::from(u8::from(l > ORDINARY))));
+        println!(
+            "| `{name}` | {:.1} | {} | {less} | {:.0} | {:.0} | {:.0} % |",
+            mean(of(&|m| m.balance.total).into_iter()),
+            aims(part),
+            at(0.5),
+            at(0.9),
+            100.0 * above
+        );
+    }
+    println!(
+        "\n| way | towns | mines | piles' value per 100 land cells | guards | out of their range | made for another value | unguarded past the rule | sites | nobody reaches |"
+    );
+    println!("|---|{}", "---:|".repeat(9));
+    for (w, (name, _)) in names.iter().enumerate() {
+        let of = |value: &dyn Fn(&Made) -> f64| -> f64 {
+            mean(
+                (whole.iter().filter_map(|a| a.2[w].as_ref()).map(value))
+                    .collect::<Vec<_>>()
+                    .into_iter(),
+            )
+        };
+        let mines = |m: &Made| f64::from(m.held.mines.iter().flatten().sum::<u32>());
+        println!(
+            "| `{name}` | {:.2} | {:.2} | {:.0} | {:.1} | {:.2} | {:.2} | {:.2} | {:.1} | {:.2} |",
+            of(&|m| f64::from(m.held.towns.iter().sum::<u32>())),
+            of(&mines),
+            of(&|m| density(&m.held)),
+            of(&|m| f64::from(m.held.guards[2])),
+            of(&|m| f64::from(m.held.guards[0])),
+            of(&|m| f64::from(m.held.guards[1])),
+            of(&|m| f64::from(m.held.bare)),
+            of(&|m| f64::from(m.held.lost[1])),
+            of(&|m| f64::from(m.held.lost[0])),
+        );
+    }
+}
+
+/// Every case made in every way, the variant's layout found once.
+fn ways(
+    (core, part): (&Ruleset, &RmgRuleset),
+    cases: &[(usize, Case)],
+    how: (Variant, Style),
+    plan: crate::Plan,
+    ways: &[(String, Way)],
+) {
+    let original = (Variant::Original, Style::default());
+    let out = shared_out(cases, |(k, case)| {
+        let made = |ours: bool| {
+            let variant = if ours { how } else { original };
+            painted(core, part, case, variant, plan, |map| {
+                let one = |w: &(String, Way)| {
+                    let mine = matches!(w.1, Way::Aimed(..)) == ours;
+                    mine.then(|| make(map, case, w.1, plan.judge))
+                };
+                ways.iter().map(one).collect::<Vec<_>>()
+            })
+        };
+        let of = |ours: bool| made(ours).map_err(|e| eprintln!("{k}\trefused: {e}")).ok();
+        let (first, second) = (of(true), of(false));
+        let mut row = Vec::new();
+        let none = || ways.iter().map(|_| None).collect::<Vec<_>>();
+        let both = first
+            .unwrap_or_else(none)
+            .into_iter()
+            .zip(second.unwrap_or_else(none));
+        for ((a, b), (name, _)) in both.zip(ways) {
+            let line = |what: &str| {
+                eprintln!("{k}\t{}\t{name}\t{what}", crate::name(part, case));
+            };
+            row.push(match a.or(b) {
+                Some(Ok(m)) => {
+                    line(&m.line());
+                    Some(m)
+                }
+                Some(Err(e)) => {
+                    line(&format!("refused: {e}"));
+                    None
+                }
+                None => None,
+            });
+        }
+        (*k, *case, row)
+    });
+    print_ways(ways, &out);
+}
+
 pub fn report(
     core: &Ruleset,
     part: &RmgRuleset,
@@ -216,9 +457,15 @@ pub fn report(
     plan: crate::Plan,
     what: &Plan,
 ) {
-    let Plan::Steps(draws) = *what;
     for (variant, how) in variants {
         println!("\n{variant}");
+        let draws = match what {
+            Plan::Steps(draws) => *draws,
+            Plan::Ways(all) => {
+                ways((core, part), cases, *how, plan, all);
+                continue;
+            }
+        };
         let out = shared_out(cases, |(k, case)| {
             let made = painted(core, part, case, *how, plan, |map| steps(map, case, draws));
             let made = made.and_then(|m| m);

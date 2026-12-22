@@ -447,6 +447,8 @@ impl<T: Trace> Treasuring<'_, '_, '_, T> {
             self.banned,
         ) {
             let index = self.objects.add(self.cells, chosen.object.prototype, at);
+            #[cfg(feature = "lab")]
+            self.out.groups.replaced(index, chosen.value);
             self.out.treasures.push(Treasure {
                 object: index,
                 generator: chosen.generator,

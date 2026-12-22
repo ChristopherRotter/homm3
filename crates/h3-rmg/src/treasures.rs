@@ -52,15 +52,15 @@ pub const SITE_PILE_OFFSET: u32 = 0x0054_72F0;
 
 /// A zone's treasure bands (`rmg.txt` columns 67 to 75; the template zone's +0xA0, 12 bytes
 /// each: low, high, density).
-const BANDS: usize = 3;
+pub(crate) const BANDS: usize = 3;
 
 /// The least high value of a band that counts (`rmg_zone_treasures_place` 0x5473F0: 0x64).
-const BAND_LEAST_HIGH: i32 = 100;
+pub(crate) const BAND_LEAST_HIGH: i32 = 100;
 
 /// The spacing's numerator, r = trunc(sqrt(800 / S)) (0x5474A1: 0x320), a water zone's
 /// (0x547486: 0x640).
-const SPACING: i32 = 800;
-const WATER_SPACING: i32 = 1_600;
+pub(crate) const SPACING: i32 = 800;
+pub(crate) const WATER_SPACING: i32 = 1_600;
 
 /// A pick's tries per filter: three without the density filter, then three with it (0x547656,
 /// 0x547748).
@@ -134,6 +134,9 @@ pub struct Treasured {
     pub border_guards: Vec<usize>,
     /// The piles the bands placed (the hooks' piles not counted).
     pub piles: usize,
+    /// The piles' treasures and guards (feature `lab`).
+    #[cfg(feature = "lab")]
+    pub(crate) groups: crate::lab::Groups,
 }
 
 impl Treasured {
@@ -149,6 +152,8 @@ impl Treasured {
             less(&mut s.artifact);
         }
         self.border_guards.iter_mut().for_each(less);
+        #[cfg(feature = "lab")]
+        self.groups.removed(index);
     }
 }
 
@@ -207,7 +212,7 @@ impl<T: Trace> Treasuring<'_, '_, '_, T> {
     /// ([`Treasuring::pile`]) three times without the density filter, then three times with it,
     /// up to the first placed; none placed: the band is exhausted. Ends when every band is.
     // rule: RMG-TRS-001
-    fn zone_treasures(&mut self, zone: &PileZone<'_>, pile: &mut Pile) {
+    pub(crate) fn zone_treasures(&mut self, zone: &PileZone<'_>, pile: &mut Pile) {
         let bands = zone.zone.treasure;
         let mut exhausted = [true; BANDS];
         let (mut sum, mut product) = (0i32, 1i32);
@@ -283,6 +288,8 @@ impl<T: Trace> Treasuring<'_, '_, '_, T> {
     /// hook that removed its object moves the later hooks' objects down by one.
     // rule: RMG-TRS-008, RMG-TRS-009, RMG-TRS-010
     pub(crate) fn committed(&mut self, placement: Placement) {
+        #[cfg(feature = "lab")]
+        self.out.groups.committed(&placement);
         for c in placement.objects {
             match c.item {
                 Item::Treasure(chosen) => self.out.treasures.push(Treasure {
@@ -345,7 +352,7 @@ impl PileZone<'_> {
     }
 
     /// What the placing tests read of it: its zone's id, its terrain water.
-    fn place(&self) -> PlaceZone {
+    pub(crate) fn place(&self) -> PlaceZone {
         PlaceZone {
             id: self.zone.id,
             water: self.generator.terrain == i32::from(WATER),

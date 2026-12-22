@@ -286,6 +286,22 @@ impl Cells {
         Ok(())
     }
 
+    /// The object `was` of `shape` at (x, y, z) called `now` on its cells' lists (feature `lab`).
+    #[cfg(feature = "lab")]
+    pub(crate) fn relist(&mut self, shape: &Shape, [x, y, z]: [i32; 3], was: u32, now: u32) {
+        for r in 0..shape.height {
+            for c in 0..shape.width {
+                let taken = shape.cell(c, r).is_some_and(|(open, way)| !open || way);
+                let Some(i) = self.index(x - c, y - r, z).filter(|_| taken) else {
+                    continue;
+                };
+                for o in self.objects[i].iter_mut().filter(|o| **o == was) {
+                    *o = now;
+                }
+            }
+        }
+    }
+
     /// Placed object `removed` taken out of the placed objects: every later object's index on
     /// the cells' lists less 1 (the original's lists hold pointers).
     pub(crate) fn renumber(&mut self, removed: u32) {

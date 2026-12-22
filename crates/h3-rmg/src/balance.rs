@@ -206,7 +206,7 @@ fn guards(map: &GeneratedMap) -> Vec<(usize, u32)> {
 /// halves it by hand (a Seer's creatures, two thirds) the creatures' AI value. A Keymaster's
 /// Tent gives nothing: what it opens is counted where it stands.
 // rule: RMG-AIM-021
-fn worth(map: &GeneratedMap, content: &Content, generator: usize, subclass: u32) -> u32 {
+pub(crate) fn worth(map: &GeneratedMap, content: &Content, generator: usize, subclass: u32) -> u32 {
     let generators = &map.generators;
     let creatures = |creature: i32, count| generators.worth(creature.cast_unsigned(), count);
     match *content {
@@ -228,20 +228,29 @@ impl Travels {
     /// Floods `map` from every start at `pace`.
     // rule: RMG-AIM-020
     pub fn new(map: &GeneratedMap, pace: &Pace) -> Self {
-        Self::on(map, pace, FREE)
+        Self::on(map, pace, FREE, &guards(map))
     }
 
     /// Floods a map whose obstacles are planned, not yet built (feature `lab`): what the plan keeps
     /// free is walked, nothing else.
     #[cfg(feature = "lab")]
     pub fn planned(map: &GeneratedMap, pace: &Pace) -> Self {
-        Self::on(map, pace, FREE | crate::cells::KEPT)
+        Self::on(map, pace, FREE | crate::cells::KEPT, &guards(map))
     }
 
-    /// Floods `map` over the cells that have all of `open`.
-    fn on(map: &GeneratedMap, pace: &Pace, open: u32) -> Self {
+    /// Floods `map` as if nobody guarded a mine or a treasure (feature `lab`).
+    #[cfg(feature = "lab")]
+    pub fn unguarded(map: &GeneratedMap, pace: &Pace) -> Self {
+        let mut guards = guards(map);
+        guards.retain(|g| map.connected.monsters.iter().any(|m| m.object == g.0));
+        Self::on(map, pace, FREE, &guards)
+    }
+
+    /// Floods `map` over the cells that have all of `open`, past the monsters `guards`, each its
+    /// object and its strength.
+    fn on(map: &GeneratedMap, pace: &Pace, open: u32, guards: &[(usize, u32)]) -> Self {
         let objects = &map.objects;
-        let land = Land::new(&map.cells, objects, &guards(map), pace, open);
+        let land = Land::new(&map.cells, objects, guards, pace, open);
         let starts = starts(map, pace);
         let times: Vec<Vec<u32>> = starts.iter().map(|s| land.flood(s.cell, s.home)).collect();
         let class = |object: usize| objects.placed().get(object).map_or(0, |o| o.subclass);
@@ -337,6 +346,25 @@ fn claims(times: &[u32], contest: u32) -> Vec<u32> {
     times.iter().map(weight).collect()
 }
 
+/// What each start gains of a place worth `worth` it takes at `times`, in thousandths: its share
+/// ([`claims`]) for the days that are left of those that count.
+// rule: RMG-AIM-021, RMG-AIM-022, RMG-AIM-023
+pub(crate) fn gains(times: &[u32], worth: u32, fairness: &Fairness) -> impl Iterator<Item = u64> {
+    let pace = &fairness.pace;
+    let horizon = pace.days(fairness.horizon);
+    let weights = claims(times, pace.days(fairness.contest));
+    let all: u128 = weights.iter().map(|&w| u128::from(w)).sum();
+    weights.into_iter().zip(times).map(move |(weight, &time)| {
+        let whole = u128::from(worth) * SCALE * u128::from(weight);
+        left(time, horizon, whole).checked_div(all).unwrap_or(0) as u64
+    })
+}
+
+/// The part of `days` left at `time`, of `whole`.
+fn left(time: u32, days: u32, whole: u128) -> u128 {
+    u128::from(days.saturating_sub(time)) * whole / u128::from(days.max(1))
+}
+
 impl BalanceMeasure {
     /// Measures `map` as `fairness` judges.
     pub fn new(map: &GeneratedMap, fairness: &Fairness) -> Self {
@@ -348,11 +376,7 @@ impl BalanceMeasure {
     // rule: RMG-AIM-027, RMG-AIM-028
     pub fn of(travels: &Travels, fairness: &Fairness) -> Self {
         let pace = &fairness.pace;
-        let (horizon, contest) = (pace.days(fairness.horizon), pace.days(fairness.contest));
-        // The part of `days` left at `time`, of `whole`.
-        let left = |time: u32, days: u32, whole: u128| {
-            u128::from(days.saturating_sub(time)) * whole / u128::from(days.max(1))
-        };
+        let horizon = pace.days(fairness.horizon);
         let mut starts: Vec<StartMeasure> = (0..travels.starts.len())
             .map(|k| {
                 let first = |kind: u32| {
@@ -377,20 +401,17 @@ impl BalanceMeasure {
             })
             .collect();
         for site in &travels.sites {
-            let weights = claims(&site.times, contest);
-            let all: u128 = weights.iter().map(|&w| u128::from(w)).sum();
-            for ((s, &weight), &time) in starts.iter_mut().zip(&weights).zip(&site.times) {
-                let part = |worth: u32| {
-                    let worth = u128::from(worth) * SCALE * u128::from(weight);
-                    left(time, horizon, worth).checked_div(all).unwrap_or(0) as u64
-                };
-                match site.prize {
-                    Prize::Treasure(value) => s.treasure += part(value),
-                    Prize::Mine(kind) => {
-                        s.mines += part(fairness.mines[kind as usize % fairness.mines.len()]);
-                    }
-                    Prize::Town => s.towns += part(1),
-                }
+            let worth = match site.prize {
+                Prize::Treasure(value) => value,
+                Prize::Mine(kind) => fairness.mines[kind as usize % fairness.mines.len()],
+                Prize::Town => 1,
+            };
+            for (s, gain) in starts.iter_mut().zip(gains(&site.times, worth, fairness)) {
+                *match site.prize {
+                    Prize::Treasure(_) => &mut s.treasure,
+                    Prize::Mine(_) => &mut s.mines,
+                    Prize::Town => &mut s.towns,
+                } += gain;
             }
         }
         let apart = pace.days(fairness.apart);

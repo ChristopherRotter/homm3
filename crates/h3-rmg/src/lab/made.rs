@@ -3,6 +3,9 @@
 //! each from any state of the original's stream. The steps are the ported ones; only who calls them
 //! is the lab's, so a map made here from the run's own state is the run's.
 
+use alloc::vec;
+use alloc::vec::Vec;
+
 use h3_content::{
     RMG_BORDER_GUARD_BOTH_SIDES, RMG_COSMETIC, RMG_DELTA_BOUND, RMG_KEYMASTER_COLOUR_UNSET,
     RMG_LEAST_TOWN_SKIPPED, RMG_MONOLITH_CHANNELS_SHARED, RMG_NEUTRAL_TOWN_VALUE,
@@ -16,12 +19,14 @@ use crate::cells::Cells;
 use crate::choose::ChooseInput;
 use crate::generate::{Frame, GenerateError, GeneratedMap, NoTrace, Stream};
 use crate::generators::{GeneratorInput, ObjectGenerators};
+use crate::guards::guard_value;
 use crate::hooks::quest_artifacts;
 use crate::junctions::{JunctionInput, junctions};
 use crate::layout::ZoneGenerator;
 use crate::mines::{MineInput, Mined, mines};
 use crate::objects::Objects;
 use crate::obstacles::{ObstacleInput, obstacles};
+use crate::part::GUARD_STRENGTHS;
 use crate::partition::Partition;
 use crate::plan::{Connected, PlanInput, plan, rejoin};
 use crate::rivers::{RiverInput, rivers};
@@ -93,6 +98,26 @@ impl<'a> LabPainted<'a> {
             },
         }
     }
+}
+
+/// What a finished map holds of what its template promises, per zone generator.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LabHeld {
+    /// Its towns; its mines by resource; its piles' value, as they were filled, and its land.
+    pub towns: Vec<u32>,
+    /// The mines.
+    pub mines: Vec<[u32; 7]>,
+    /// The piles' value.
+    pub value: Vec<i64>,
+    /// The land cells.
+    pub land: Vec<u32>,
+    /// The guards whose count is outside what the original may draw for what they guard, those of
+    /// piles whose value asks for another guard than they were made for, and all.
+    pub guards: [u32; 3],
+    /// The piles without a guard whose value asks for one.
+    pub bare: u32,
+    /// The towns, mines and treasures no start reaches, and all.
+    pub lost: [u32; 2],
 }
 
 /// The counts the original may give a guard monster (RMG-CON-021): the guarded value's worth of
@@ -318,6 +343,89 @@ impl LabMap<'_> {
             let mut draw = || rand.rand().cast_signed() % (range.spread + 1);
             let count = range.middle + draw() - draw();
             *monster = count;
+        }
+    }
+
+    /// What the map holds of its template's promises, and whether all of it can be reached.
+    pub fn held(&self, travels: &crate::Travels) -> LabHeld {
+        let m = &self.map;
+        let zones = m.zones.len();
+        let mut out = LabHeld {
+            towns: vec![0; zones],
+            mines: vec![[0; 7]; zones],
+            value: vec![0; zones],
+            land: vec![0; zones],
+            ..LabHeld::default()
+        };
+        for c in m.cells.cells() {
+            let zone = usize::from(c.zone_byte());
+            if let Some(land) = out.land.get_mut(zone).filter(|_| c.land() < 8) {
+                *land += 1;
+            }
+        }
+        for t in &m.placed.towns {
+            out.towns[t.zone] += 1;
+        }
+        let at = |object: usize| {
+            let o = m.objects.placed()[object];
+            let shape = m.objects.prototypes()[o.prototype].shape;
+            let [x, y, z] = o.position;
+            let cell = m
+                .cells
+                .get(x - shape.entrance[0], y - shape.entrance[1], z)?;
+            Some(usize::from(cell.zone_byte())).filter(|&z| z < zones)
+        };
+        for &mine in &m.mined.mines {
+            if let Some(zone) = at(mine) {
+                out.mines[zone][m.objects.placed()[mine].subclass as usize % 7] += 1;
+            }
+        }
+        let creatures = self.frame.guards.creatures;
+        let lists = [
+            &m.connected.monsters,
+            &m.mined.monsters,
+            &m.treasured.monsters,
+        ];
+        for g in lists.into_iter().flatten() {
+            out.guards[2] += 1;
+            let creature = m.objects.placed()[g.object].subclass as usize;
+            let ai = creatures.get(creature).map_or(0, |c| c.ai_value);
+            let value = m.objects.guard_value(g.serial);
+            let pile = m.treasured.groups.piles().iter();
+            let pile = pile.rev().find(|p| p.guard == Some(g.object));
+            let asked = pile.and_then(|p| Some(self.asked(p.value(), at(g.object)?)));
+            if asked.is_some() && asked != value {
+                out.guards[1] += 1;
+            }
+            let counts = asked.or(value).and_then(|v| Counts::of(v, ai));
+            if counts.is_none_or(|c| (g.count - c.middle).abs() > c.spread) {
+                out.guards[0] += 1;
+            }
+        }
+        for p in m.treasured.groups.piles() {
+            let Some(zone) = p.treasures.first().and_then(|t| at(t.0)) else {
+                continue;
+            };
+            out.value[zone] += i64::from(p.value());
+            out.bare += u32::from(p.guard.is_none() && self.asked(p.value(), zone) > 0);
+        }
+        for s in &travels.sites {
+            out.lost[0] += u32::from(s.times.iter().all(|&t| t == crate::NEVER));
+            out.lost[1] += 1;
+        }
+        out
+    }
+
+    /// The guard value a pile of `value` asks for in zone generator `zone` (RMG-TRS-006); 0 none.
+    pub(super) fn asked(&self, value: i32, zone: usize) -> i32 {
+        let zone = &self.map.template.zones[self.map.zones[zone].zone];
+        let guards = &self.frame.guards;
+        match zone.strength.value() {
+            0 => 0,
+            strength => {
+                let index = (strength + guards.strength - 3).clamp(0, GUARD_STRENGTHS as i32 - 1);
+                guard_value(value, index, guards.values)
+            }
         }
     }
 
