@@ -6,7 +6,7 @@
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- \
 //!     [--seeds 1] [--players 2] [--every 1] [--variants original,input,hybrid,warm] [--work 1.0] \
 //!     [--tries 1] [--tune border=6,hot=0.03] [--templates] [--whole]
-//!     [--mixed]
+//!     [--mixed] [--salt 0] [--dump FILE]
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --svg DIR --case 100 ...
 //! ```
 //!
@@ -16,7 +16,8 @@
 //! step 6's end, costs least. `--templates` adds the table by template, `--whole` the kept layouts' whole
 //! maps (what the later steps place on them). `--mixed` keeps to the
 //! templates whose zones differ in base size. `--svg` draws one case, a
-//! file per variant. A variant's draws hang on the case alone, so a run repeats.
+//! file per variant. A variant's draws hang on the case and `--salt` alone, so a run repeats.
+//! `--dump` writes the maps one by one ([`dump`]).
 // An adapter's tool: threads and the wall-clock time, reported, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
@@ -33,10 +34,15 @@ use h3_rmg::{
 
 #[path = "../cases/mod.rs"]
 mod cases;
+mod drawn;
+mod dump;
 mod input;
 mod model;
 mod refine;
+mod search;
 mod svg;
+
+use drawn::Drawn;
 
 use cases::{Case, SIZES, WATERS, cases, mix, shared_out};
 use model::{Cutter, Expected, Layout, Problem, Tuning, expected, meetings};
@@ -80,13 +86,16 @@ enum Variant {
     Hybrid,
     /// Step 1's own layout, then the annealing on the objectives.
     Warm,
+    /// `hybrid` from several starts, then a descent on the maps step 2 draws ([`search`]).
+    Drawn,
 }
 
-const VARIANTS: [(&str, Variant); 4] = [
+const VARIANTS: [(&str, Variant); 5] = [
     ("original", Variant::Original),
     ("input", Variant::Input),
     ("hybrid", Variant::Hybrid),
     ("warm", Variant::Warm),
+    ("drawn", Variant::Drawn),
 ];
 
 /// The trace that lays the zones out by a variant and measures step 6's end.
@@ -99,6 +108,9 @@ struct Lab<'a> {
     title: Option<&'a str>,
     ms: f64,
     expected: (Expected, Vec<[bool; 2]>),
+    /// The map step 2 draws, for the dump alone.
+    drawn: Option<(Drawn, Expected)>,
+    dumped: bool,
     layout: Option<LayoutMeasure>,
     /// Level 0's share of water.
     sea: f64,
@@ -107,12 +119,11 @@ struct Lab<'a> {
     stop: Option<u8>,
 }
 
-impl Trace for Lab<'_> {
-    fn draw(&mut self, _site: u32, _value: u32) {}
-
-    fn lay_out(&mut self, input: LabInput<'_>, zones: &mut [ZoneGenerator]) {
+impl Lab<'_> {
+    /// The zones laid out by the variant.
+    fn place(&mut self, input: &LabInput<'_>, zones: &mut [ZoneGenerator]) {
         let start = Instant::now();
-        let mut problem = Problem::new(&input, zones, self.tuning);
+        let mut problem = Problem::new(input, zones, self.tuning);
         let layout = match self.variant {
             Variant::Original => {
                 problem.size = zones.iter().map(|g| f64::from(g.size)).collect();
@@ -129,12 +140,29 @@ impl Trace for Lab<'_> {
                 let from = Layout::of(zones, &problem);
                 refine::refine(&problem, from, self.work, self.seed)
             }
+            Variant::Drawn => search::lay_out(&problem, input, zones, self.work, self.seed),
         };
         self.ms = start.elapsed().as_secs_f64() * 1e3;
         layout.write(&problem, zones);
         self.expected = expect(&problem, &Layout::of(zones, &problem));
     }
+}
 
+impl Trace for Lab<'_> {
+    fn draw(&mut self, _site: u32, _value: u32) {}
+
+    fn lay_out(&mut self, input: LabInput<'_>, zones: &mut [ZoneGenerator]) {
+        self.place(&input, zones);
+        if self.dumped {
+            let problem = Problem::new(&input, zones, self.tuning);
+            let layout = Layout::of(zones, &problem);
+            self.drawn = (input.probe.draw(zones)).map(|(cells, _)| {
+                let drawn = Drawn::new(&problem, &layout, &cells);
+                let e = drawn.expected(&problem, &layout, search::LEAST);
+                (drawn, e)
+            });
+        }
+    }
     fn step_end(&mut self, step: u8, state: StepState<'_>) {
         if step == 6 {
             self.layout = LayoutMeasure::new(&state);
@@ -172,6 +200,7 @@ const PAIRS_PER_MS: f64 = 100_000.0;
 struct Outcome {
     ms: f64,
     expected: (Expected, Vec<[bool; 2]>),
+    drawn: Option<(Drawn, Expected)>,
     layout: LayoutMeasure,
     sea: f64,
     picture: Option<String>,
@@ -194,6 +223,9 @@ struct Plan {
     tries: u64,
     tuning: Tuning,
     whole: bool,
+    /// Another run of the same cases.
+    salt: u64,
+    dumped: bool,
 }
 
 /// A case's map by `variant`: of the plan's tries the one of the least cost.
@@ -217,10 +249,12 @@ fn run(
         variant,
         tuning: plan.tuning,
         work: (work / plan.tries as f64) as u64,
-        seed: mix(k << 40 | u64::from(case.seed) << 8 | variant as u64),
+        seed: mix(plan.salt << 48 | k << 40 | u64::from(case.seed) << 8 | variant as u64),
         title,
         ms: 0.0,
         expected: Default::default(),
+        drawn: None,
+        dumped: plan.dumped,
         layout: None,
         sea: 0.0,
         picture: None,
@@ -239,6 +273,7 @@ fn run(
             Err(GenerateError::Stopped { .. }) => Ok(Outcome {
                 ms: 0.0,
                 expected: lab.expected,
+                drawn: lab.drawn,
                 layout: lab.layout.expect("measured at step 6"),
                 sea: lab.sea,
                 picture: lab.picture,
@@ -367,6 +402,7 @@ struct Args {
     templates: bool,
     mixed: bool,
     svg: Option<(String, usize)>,
+    dump: Option<String>,
 }
 
 fn args() -> Option<Args> {
@@ -380,10 +416,13 @@ fn args() -> Option<Args> {
             tries: 1,
             tuning: Tuning::default(),
             whole: false,
+            salt: 0,
+            dumped: false,
         },
         templates: false,
         mixed: false,
         svg: None,
+        dump: None,
     };
     let (mut dir, mut case) = (None, None);
     let mut args = std::env::args().skip(1);
@@ -417,6 +456,11 @@ fn args() -> Option<Args> {
                     let (name, v) = pair.split_once('=')?;
                     out.plan.tuning.set(name, v.parse().ok()?)?;
                 }
+            }
+            "--salt" => out.plan.salt = value.parse().ok()?,
+            "--dump" => {
+                out.plan.dumped = true;
+                out.dump = Some(value);
             }
             "--svg" => dir = Some(value),
             "--case" => case = Some(value.parse().ok()?),
@@ -487,8 +531,14 @@ fn main() -> ExitCode {
             .map(|(_, v)| run(&core, &part, case, *v, args.plan, None))
             .collect::<Vec<_>>()
     });
+    let mut dumped = String::new();
     for ((k, case), row) in taken.iter().zip(outcomes) {
         for (v, outcome) in row.into_iter().enumerate() {
+            if let (Some(_), Ok(o)) = (&args.dump, &outcome) {
+                let head = format!("{k}\t{}\t{}", args.variants[v].0, name(&part, case));
+                let (model, drawn) = (&o.expected, o.drawn.as_ref());
+                dumped += &dump::lines(&head, cost(&o.layout), o.ms, &o.layout, model, drawn);
+            }
             let tallies = [
                 all.entry(v).or_default(),
                 settings.entry((case.water, case.levels, v)).or_default(),
@@ -503,6 +553,9 @@ fn main() -> ExitCode {
                 }
             }
         }
+    }
+    if let Some(path) = &args.dump {
+        std::fs::write(path, dumped).expect("written");
     }
     println!(
         "{} cases, work {}, {} tries, {:?}",

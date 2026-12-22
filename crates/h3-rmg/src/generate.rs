@@ -356,6 +356,18 @@ impl<'t, T: Trace> Stream<'t, T> {
         self.trace
     }
 
+    /// Step 2 to come, tried out from here ([`crate::lab::Probe`]).
+    #[cfg(feature = "lab")]
+    pub(crate) const fn probe<'a>(&self, input: &'a LayoutInput<'a>) -> crate::lab::Probe<'a> {
+        crate::lab::Probe::new(self.rand, input)
+    }
+
+    /// A stream going on from `rand`, reporting to `trace` (the lab's probe).
+    #[cfg(feature = "lab")]
+    pub(crate) const fn from(rand: CrtRand, trace: &'t mut T) -> Self {
+        Self { rand, trace }
+    }
+
     /// `step`'s end reported with what it left; the run stops here if the trace asks.
     fn end(&mut self, step: u8, state: StepState<'_>) -> Result<(), GenerateError> {
         self.trace.step_end(step, state);
@@ -496,6 +508,15 @@ pub fn generate<T: Trace>(
     let levels = 1 + i32::from(run.two_levels);
     let mut cells = Cells::new(side, levels);
     stream.end(0, StepState::new(&template, &cells, &[], &[], None))?;
+    let partition_input = PartitionInput {
+        levels,
+        water: run.water,
+        tables,
+        memory_model: quirks.is_enabled(RMG_ZONE_MEMORY_MODEL),
+        partition_units: quirks.is_enabled(RMG_PARTITION_UNITS),
+        fill_start_on_border: quirks.is_enabled(RMG_FILL_START_ON_BORDER),
+        edge_walk_chord: quirks.is_enabled(RMG_EDGE_WALK_CHORD),
+    };
     let mut zones = lay_out(
         &mut stream,
         &LayoutInput {
@@ -509,21 +530,15 @@ pub fn generate<T: Trace>(
             format: run.format,
             tables,
             all_four: quirks.is_enabled(RMG_TERRAIN_TOWNS_COUNT),
+            #[cfg(feature = "lab")]
+            partition: partition_input,
         },
     )?;
     stream.end(1, StepState::new(&template, &cells, &zones, &[], None))?;
     let mut template = template;
     let partition = partition(
         &mut stream,
-        &PartitionInput {
-            levels,
-            water: run.water,
-            tables,
-            memory_model: quirks.is_enabled(RMG_ZONE_MEMORY_MODEL),
-            partition_units: quirks.is_enabled(RMG_PARTITION_UNITS),
-            fill_start_on_border: quirks.is_enabled(RMG_FILL_START_ON_BORDER),
-            edge_walk_chord: quirks.is_enabled(RMG_EDGE_WALK_CHORD),
-        },
+        &partition_input,
         &mut template.zones,
         &mut template.connections,
         &mut zones,

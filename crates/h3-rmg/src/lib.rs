@@ -62,6 +62,8 @@ mod generators;
 mod guards;
 mod hooks;
 mod junctions;
+#[cfg(feature = "lab")]
+mod lab;
 mod layout;
 mod mines;
 mod objective;
@@ -107,7 +109,7 @@ pub use hooks::{
 };
 pub use junctions::{JunctionFault, SITE_JUNCTION_JITTER};
 #[cfg(feature = "lab")]
-pub use layout::LabInput;
+pub use lab::{LabInput, Probe};
 pub use layout::{
     SITE_ZONE_POSITION, SITE_ZONE_TERRAIN, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE,
     ZoneGenerator,

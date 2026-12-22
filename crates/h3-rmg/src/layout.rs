@@ -82,22 +82,9 @@ pub(crate) struct LayoutInput<'a> {
     /// `quirk.rmg.terrain_towns_count` (RMG-QUIRK-12): the second town type drawn among all four
     /// entries of the terrain's row.
     pub all_four: bool,
-}
-
-/// What a layout of the lab's is made from (feature `lab`, [`Trace::lay_out`]).
-#[cfg(feature = "lab")]
-#[derive(Debug, Clone, Copy)]
-pub struct LabInput<'a> {
-    /// The kept template's zones, by zone generator.
-    pub zones: &'a [Zone],
-    /// Its connections.
-    pub connections: &'a [KeptConnection],
-    /// The map's side.
-    pub side: i32,
-    /// Its levels.
-    pub levels: i32,
-    /// Its water.
-    pub water: Water,
+    /// Step 2's, for the lab's probe ([`crate::lab::Probe`]).
+    #[cfg(feature = "lab")]
+    pub partition: crate::partition::PartitionInput<'a>,
 }
 
 /// `trunc(sqrt(n))` as `crt_sqrt` and `crt_ftol` give it for an `i32`: the integer square root
@@ -510,18 +497,24 @@ pub(crate) fn lay_out<T: Trace>(
         };
     }
     #[cfg(feature = "lab")]
-    stream.lab().lay_out(
-        LabInput {
-            zones: input.zones,
-            connections: input.connections,
-            side: input.side,
-            levels: input.levels,
-            water: input.water,
-        },
-        &mut layout.gens,
-    );
-    for k in 0..n {
-        let mut g = layout.gens[k];
+    {
+        let probe = stream.probe(input);
+        stream.lab().lay_out(probe.input(), &mut layout.gens);
+    }
+    terrains(stream, input, &mut layout.gens);
+    Ok(layout.gens)
+}
+
+/// Step 1's end: per zone its terrain and its second town type, by its level.
+// rule: RMG-ZON-007, RMG-ZON-008
+pub(crate) fn terrains<T: Trace>(
+    stream: &mut Stream<'_, T>,
+    input: &LayoutInput<'_>,
+    gens: &mut [ZoneGenerator],
+) {
+    let tables = input.tables;
+    for slot in gens {
+        let mut g = *slot;
         let zone = &input.zones[g.zone];
         g.terrain = terrain_drawn(stream, zone, &g, &tables.native_terrains);
         let row = usize::try_from(g.terrain)
@@ -529,7 +522,6 @@ pub(crate) fn lay_out<T: Trace>(
             .and_then(|t| tables.terrain_towns.get(t).copied())
             .unwrap_or([-1; TERRAIN_TOWNS]);
         g.town_type_2 = second_town_type(stream, &g, row, input.all_four, input.format);
-        layout.gens[k] = g;
+        *slot = g;
     }
-    Ok(layout.gens)
 }
