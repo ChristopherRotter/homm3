@@ -908,7 +908,12 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
         h3_battle_client::assets::ALL,
     )?;
     let names = hero_names(&situation, &texts);
-    let name_of = |hero: i32| u8::try_from(hero).ok().and_then(|h| names.get(&h).cloned());
+    // A hero not the situation's (a tavern's hire) by its type's name.
+    let name_of = |hero: i32| {
+        let ty = u8::try_from(hero).ok()?;
+        let own = names.get(&ty).cloned();
+        Some(own.unwrap_or_else(|| texts.text(&hero_key(ty), &Args::new())))
+    };
     // Each kept town (E24 M7 T2c3: a switch's new town by its place in Red's list), as the screen
     // shows it (E24 M7 T3a: the facts play takes from the engine's view the same way).
     let kept = stills

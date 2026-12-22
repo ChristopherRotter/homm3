@@ -2424,8 +2424,8 @@ status bar's text, a switch's list top, nor a part kept before T2c2b's creatures
 when the replay fails (its error's `notes:` line). Since E24 M7 T8 the run is gated: a sequence is
 exact when every frame is and no fact differs; a sequence's `engine` key in `sequences.toml` names
 why play's is known not to be the original's (`h3map.TOWN_ENGINE_REASONS`: the harness's written
-heroes, its written treasury, the visitor's random starting army, MCL-Q38's list order,
-the engine's level draws; "; " between two). Each line ends in its outcome (`[exact]`,
+heroes, its written treasury, the visitor's random starting army, MCL-Q38's list order;
+"; " between two). Each line ends in its outcome (`[exact]`,
 `[expected: <reasons>]`, `[UNEXPECTED: …]`), the last lines count them (`played: <n> exact, <n>
 expected, <n> unexpected`) and list each reason's sequences; the function returns the count
 unexpected (the command's exit status): a sequence not exact without the key, exact with it (drop

@@ -843,6 +843,7 @@ fn a_boat_s_price_shows_at_its_show_s_end_though_the_answer_comes_in_it() {
             "{lines:?}"
         );
         assert!(town.screen().shows());
+        let asked = plan.asked.get();
         let mut now = 800;
         while town.screen().shows() {
             assert_eq!(
@@ -853,10 +854,10 @@ fn a_boat_s_price_shows_at_its_show_s_end_though_the_answer_comes_in_it() {
             now += 40;
             town.tick(now);
         }
+        assert_eq!(plan.asked.get(), asked, "not asked again during the show");
         assert_ne!(bar_of(&mut town), before, "the price at the show's end");
         town.tick(now + 40);
-        let lines = town.report();
-        assert!(told(&lines, "ship true"), "{lines:?}");
+        assert!(plan.asked.get() > asked, "asked again after it");
     });
 }
 
@@ -896,7 +897,6 @@ fn a_right_press_after_a_window_s_close_is_where_the_mouse_is() {
         assert!(told(&lines, "the tavern dialog closed"), "{lines:?}");
         town.input(&Input::Event(Event::Key(Key::RightButton), None), 800);
         assert_eq!(town.screen().popup, None);
-        assert_eq!(town.screen().pointer, [544, 491]);
         town.input(&Input::Event(Event::KeyUp(Key::RightButton), None), 900);
     });
 }

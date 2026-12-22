@@ -1,5 +1,4 @@
 use alloc::vec;
-use alloc::vec::Vec;
 
 use h3_protocol::wire::game::{AdventureEvent, GameEvent, HeroChange};
 

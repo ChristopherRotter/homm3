@@ -1693,3 +1693,19 @@ agent, the lead's PR and closing docs). Read, recorded, drawn and in play (desig
 - **Commits:** e16d444 (recorded), 890b4be (drawn and in play, MCL-STUB-208), 5e3668e (the play
   game, stubs, ledgers, MCL-Q313), 140d187 (docs), f93a518 and 15e8183 (`master` merged),
   63d0052 and 57e92c0 (coverage), f7c0899 (this entry) and its numbers after the second merge.
+
+### M7 leftovers — MCL-STUB-206, MCL-STUB-207, R8 (a), the review of T6e1 and T6e2 (2026-12-22)
+
+On `map-client/e24-m7-leftovers`, one worker of a parallel run (design §7.82 to §7.84).
+
+- **Read:** `hall_dialog_proc`'s press on the kingdom bar (0x4620D5 to 0x462186);
+  `town_visit_buildings`' two owners and `player_id_is_human_here`; for the findings
+  `town_university_open`, `town_skeleton_transformer_open`, `town_garrison_click`'s select,
+  `town_tavern_click`, the Tavern's guild button (0x5D7BE0).
+- **Recorded:** `hall-bar` (`rampart-few`), twice `ok`.
+- **Built:** the hall's bar's boxes (`Screen::hall_box`, `hall_bar_at`, `Kit::compose_hall`);
+  `town_frames::heroes::Staged` and the build's visit with `--engine`, a sequence's `engine_seed`;
+  `visit::VisitedTown`, `levels::here`; T6E-1 to T6E-11.
+- **Questions and stubs:** MCL-Q325 (an ally's hero's boxes in a hot seat), MCL-Q326 with
+  `MCL-STUB-215` (the guild on another player's turn); `MCL-STUB-206`, `-207` lifted.
+- **Checked:** CHECKEDLOG

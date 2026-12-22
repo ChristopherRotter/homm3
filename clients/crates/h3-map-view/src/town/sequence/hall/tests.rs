@@ -7,6 +7,7 @@ use h3_render::Bugs;
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 
+use crate::garrison::Bar;
 use crate::town::dwelling::TownCreatures;
 use crate::town::hover::ClickMap;
 use crate::town::panel::TownLayout;
@@ -1185,7 +1186,7 @@ fn a_hired_hero_s_visit_ends_with_the_click_s_refresh_and_no_hover() {
                 .map(|p| p.counter)
                 .collect()
         };
-        let before = counters(&s);
+        let (before, status) = (counters(&s), s.status.clone());
         play(&mut s, 900, Input::KeyDown(Key::Return)).unwrap();
         play(&mut s, 910, Input::KeyUp(Key::Return)).unwrap();
         let end = if steps.len() == 2 {
@@ -1201,7 +1202,7 @@ fn a_hired_hero_s_visit_ends_with_the_click_s_refresh_and_no_hover() {
         assert_ne!(counters(&s), before, "the refresh");
         assert_eq!(s.changes().last(), Some(&end));
         assert!(s.deadline() > end, "the overdue steps run");
-        assert_ne!(s.hovered, None, "no hover off the building at the end");
+        assert_eq!(s.status, status, "no hover");
         assert_eq!(s.seen, s.pointer);
     }
 }
