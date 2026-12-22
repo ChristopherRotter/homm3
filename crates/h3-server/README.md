@@ -6,7 +6,8 @@ working detail is in `docs/epics/E16-design.md`; this page is for the operator.
 ## Running
 
 ```sh
-h3-server server.toml                       # serves until SIGINT/SIGTERM
+h3-server server.toml                       # serves until SIGTERM, or SIGINT (Ctrl-C) and a drain
+h3-server check server.toml                 # any time: would it start, which open games go on
 h3-server rebind server.toml <login> <key>  # while stopped: an account's new key (a forgotten password)
 h3-server card server.toml                  # while it runs: its signed card, for a web page
 h3-server --version                         # which build this is
@@ -21,8 +22,11 @@ server (or one `rebind`) on it at a time; keep it readable by the server's user 
 
 **The server's key** (`server.key`, ADR-0021 point 1) is written at the first start and is the
 server's identity: every welcome carries the public key and a signature by it, and clients pin
-the key on first contact, as SSH does. It is the data directory's one secret: whoever holds it can
-speak as the server (not as a player). Back it up; a lost key is a new identity, whose welcome
+the key on first contact, as SSH does. It is a secret: whoever holds it can speak as the server
+(not as a player). It is not the data directory's only one: the journals of open and void games
+hold their games' seeds and seats' tokens (whoever reads one can take an anonymous seat and
+foresee the game's chances), and a replay its game's seed. A copy of the directory is as secret
+as the directory. Back the key up; a lost key is a new identity, whose welcome
 every client that pinned the old one refuses. A start stops at a key file it cannot read or
 parse, and never writes a new one over it.
 
@@ -113,9 +117,40 @@ and so plays less like the original elsewhere too (luck without a hero, among ot
 example hosts its ladder, where results count, on `synthetic:strict-fixed`, and its offers on
 the scenarios' `faithful` (the user, 2026-10-19).
 
-The first signal drains the server (no new game,
-the running ones play on), a second stops it at once; the journals stay, and the next start
-restores the running and paused games.
+**Stopping.** SIGTERM, which `systemctl stop` and `docker stop` send once, stops the server at
+once: every connection hears `Goodbye { Shutdown }`, the journals stay, and the next start
+restores the running and paused games. It takes a few seconds at most (the games' threads and the
+connections have 3 s each, side by side), well within docker's 10 s and systemd's 90 s. SIGINT, a
+console's Ctrl-C, drains the server first: no new game, the waiting ones end, the running battles
+play on, and once none runs it stops; any second signal stops it at once. A drain does not wait
+for the running whole games, which may last days: it says how many there are, and the next start
+restores them. To drain a service: `systemctl kill -s INT h3-server`, `docker kill -s INT
+<container>`. On Windows Ctrl-C drains as SIGINT does; Ctrl-Break, closing the console and the
+system's shutdown stop at once.
+
+**Before a start or an upgrade: `h3-server check server.toml`** says on standard output whether
+this build starts on the configuration and the data directory, naming every fault it finds, and
+what becomes of each open game: a line with its id, offer, seats (an account's login name,
+`anonymous`, `bot`, `computer` or `free`), state and commands, then `kept` or `void:` and why. It
+re-runs each game's journal, as the start does, so the answer is the start's own and the check
+takes as long as the start's restore will (well under a second a game, as a rule). It changes
+nothing and may run beside a running server: run the *new* build's `check` before stopping the
+old one. Run it as the server's user, who can read the data directory. It cannot see whether the
+address is free or the directory writable, and it dials no peer.
+
+| exit code | meaning |
+|---|---|
+| 0 | the server starts and every game that started goes on |
+| 1 | the server would not start: the faults are listed, no game was looked at |
+| 3 | the server starts, but at least one open game would be void |
+
+(2 is a wrong command line.) A service's `ExecStartPre=` must let 3 pass, or a void game keeps the
+server down.
+
+**Which games survive an upgrade.** A journal is re-run only by a build of the engine's identity
+that wrote it: the version `0.x.y`'s is `0.x` (from 1.0 on the major number alone), so a new `y`
+keeps every open game and a new `x` voids them all: drain first, or accept it. A void game's
+journal moves to `<data>/void/`.
 
 ## Which build this is
 
@@ -128,8 +163,8 @@ h3-server 0.1.0 (commit <40 hex digits>, protocol 151, battle journal 8, game jo
 - **The commit** is the source the program was built from, with `-dirty` behind it when that source
   was changed; `unknown` for a plain `cargo build`. Name the line in a report of a bug.
 - **The protocol**: before 1.0 a server greets only clients and peers of its own.
-- **The journals' formats**, a battle's and a whole game's: a game in progress whose journal has
-  another format does not survive an upgrade.
+- **The journals' formats**, a battle's and a whole game's: a journal of another format is void, as
+  one of another `0.x` is ("Which games survive an upgrade", above).
 
 A program for another machine is built from a checkout with
 `packaging/build-server.sh <target>`: `x86_64-unknown-linux-musl` or `aarch64-unknown-linux-musl`,

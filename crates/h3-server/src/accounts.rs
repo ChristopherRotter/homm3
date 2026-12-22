@@ -32,6 +32,7 @@ use h3_protocol::connection::AccountRequest;
 use h3_protocol::wire::Refusal;
 
 use crate::Error;
+use crate::open::Opener;
 use crate::players::{Account, Event, Hex, Players};
 
 /// What checks an account's signatures (ADR-0019 point 1: the one seam of the scheme).
@@ -80,11 +81,22 @@ pub(crate) struct Accounts {
 }
 
 impl Accounts {
-    /// The accounts the data directory's player log holds, checked by `authenticator`.
+    /// [`Accounts::opened`] by a start.
+    #[cfg(test)]
     pub(crate) fn open(data: &Path, authenticator: Box<dyn Authenticator>) -> Result<Self, Error> {
+        Self::opened(data, authenticator, &Opener::start())
+    }
+
+    /// The accounts the data directory's player log holds, checked by `authenticator`, opened `by`
+    /// a start or a check (E22 M1 T2), which writes nothing.
+    pub(crate) fn opened(
+        data: &Path,
+        authenticator: Box<dyn Authenticator>,
+        by: &Opener,
+    ) -> Result<Self, Error> {
         Ok(Self {
             authenticator,
-            players: Mutex::new(Players::open(data).map_err(Error)?),
+            players: Mutex::new(Players::opened(data, by).map_err(Error)?),
         })
     }
 

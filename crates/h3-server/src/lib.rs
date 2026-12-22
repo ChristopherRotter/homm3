@@ -23,6 +23,9 @@
 //! - `ladders`: the ranked game configurations, their scenario pools and results logs, and
 //!   [`rating`], Glicko-2 (E16 M4 T1); `ids`, the game ids unique for the server's life (E16 M4
 //!   T3b);
+//! - `open`, what a start opens before it hosts a game, and `fate`, what it makes of an open game's
+//!   journal, `engine`, whose journals are this build's: shared with [`check`], the operator's look
+//!   before a start (E22 M1 T2);
 //! - [`client`]: a headless client for tests and tools;
 //! - [`record`]: an adventure replay run through the whole game's session, each player's record
 //!   written (`h3-server record`, E16 M5 T6);
@@ -49,8 +52,11 @@ mod accounts;
 mod archive;
 pub mod bench;
 mod card;
+pub mod check;
 pub mod client;
 pub mod config;
+mod engine;
+mod fate;
 pub mod game;
 mod ids;
 mod journal;
@@ -59,6 +65,7 @@ mod ladders;
 mod lists;
 pub mod measure;
 mod net;
+mod open;
 mod peers;
 mod players;
 pub mod rating;
@@ -117,6 +124,15 @@ pub struct Running {
     _lock: File,
 }
 
+/// What the operator asks of a running server ([`Running::until_stopped`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Asked {
+    /// To let its battles end first.
+    Drain,
+    /// To stop at once, its games' journals kept.
+    Stop,
+}
+
 /// How often a draining or stopping server looks at its games.
 const POLL: Duration = Duration::from_millis(20);
 
@@ -127,8 +143,9 @@ impl Running {
     /// Drains the server (E16 M2 T5a; `E16-design.md` §7): no game is created any more
     /// (`Refused { Draining }`), a game that waits for its players ends (`Goodbye { Shutdown }`),
     /// the running ones play on and paused ones may resume; [`drained`](Self::drained) resolves
-    /// once none waits or runs, but for the running whole games (E16 M5 T9b: they never end before
-    /// E10; they play on until the stop, which keeps their journals for the next start).
+    /// once none waits or runs, but for the running whole games (E16 M5 T9b): they end (E16 M7
+    /// T2), but may take days, so a drain does not wait for them; they play on until they end or
+    /// the stop, which keeps their journals for the next start.
     pub fn drain(&self) {
         registry::lock(&self.registry).drain();
     }
@@ -136,6 +153,42 @@ impl Running {
     /// How many games wait or run: a paused game and one that is over do not count.
     pub fn in_play(&self) -> usize {
         registry::lock(&self.registry).in_play()
+    }
+
+    /// Serves until the operator stops the server (E22 M1 T2), `asked` giving what it is asked for,
+    /// each time it is awaited (the binary's: the process's signals): [`Asked::Stop`] stops it at
+    /// once ([`shutdown`](Self::shutdown)), [`Asked::Drain`] once it is drained
+    /// ([`drain`](Self::drain)), and whatever is asked for during a drain at once.
+    pub async fn until_stopped(self, mut asked: impl AsyncFnMut() -> Asked) {
+        if asked().await == Asked::Drain {
+            let (waited, whole) = {
+                let mut registry = registry::lock(&self.registry);
+                registry.drain();
+                // Before the waiting games' threads end them.
+                let waited = registry.to_end();
+                (waited, registry.in_play().saturating_sub(waited))
+            };
+            eprintln!(
+                "h3-server: draining: no new game; it stops once {waited} waiting and running \
+                 games ended; a second signal stops it now"
+            );
+            if whole > 0 {
+                eprintln!(
+                    "h3-server: the drain does not wait for {whole} running whole games: the next \
+                     start restores them"
+                );
+            }
+            tokio::select! {
+                () = self.drained() => eprintln!("h3-server: drained"),
+                _ = asked() => {}
+            }
+        }
+        eprintln!(
+            "h3-server: stopping: {} games in play; the running ones go on at the next start",
+            self.in_play()
+        );
+        self.shutdown().await;
+        eprintln!("h3-server: stopped");
     }
 
     /// The ladder `ladder`'s current season (E16 M4 T1), if the server has it.
@@ -194,72 +247,20 @@ pub(crate) async fn launch(
     config: &Config,
     roots: fn() -> rustls::RootCertStore,
 ) -> Result<Running, Error> {
-    use h3_protocol::connection::Signer as _;
     let lock = lock(&config.server.data)?;
-    // The server's identity (E16 M6 T1): its key, written at the first start.
-    let key = key::ServerKey::open(&config.server.data)?;
-    // The servers it vouches for, whose cards it fetches (E16 M6 T3).
-    let peers = Arc::new(peers::Peers::new(
-        &config.peers,
-        &config.discovery,
-        key.key(),
-    )?);
-    let tls = peers::Tls::new(roots)?;
-    let accounts = Arc::new(accounts::Accounts::open(
-        &config.server.data,
-        Box::new(accounts::Ed25519),
-    )?);
-    // The ladders' bots are accounts of their own (E16 M4 T5), before the ladders name them.
-    let bots = (config.ladders.iter().flat_map(|ladder| &ladder.bots))
-        .map(|bot| (bot.login.as_str(), bot.display.as_str()));
-    accounts.bots(bots)?;
-    let known = |login: &str| accounts.get(login).is_some();
-    let ladders = Arc::new(ladders::Ladders::open(
-        &config.ladders,
-        &config.content.packs,
-        &config.server.data,
-        &known,
-    )?);
-    let offers = config
-        .offers
-        .iter()
-        .map(|offer| game::Offer::load(offer, &config.content.packs).map(Arc::new))
-        .collect::<Result<Vec<_>, _>>()?;
-    let maps = (config.maps.iter())
-        .map(|map| whole::MapOffer::load(map, &config.content.packs).map(Arc::new))
-        .collect::<Result<Vec<_>, _>>()?;
-    // The rules hosts' maps may play on (E24 M8 T2c1), compiled once.
-    let hosts = (config.host_rules.iter())
-        .map(|rules| whole::host::HostRules::load(rules, &config.content.packs).map(Arc::new))
-        .collect::<Result<Vec<_>, _>>()?;
+    let opened = open::open(config, roots, &open::Opener::start()).map_err(open::first)?;
+    let stores = opened.stores;
+    let (accounts, ladders) = (Arc::clone(&stores.accounts), Arc::clone(&stores.ladders));
+    let stored = Arc::clone(&stores.maps);
     // Beyond every game the ladders' logs name, should `next-game` be lost (E16 M4 T7).
-    let ids = ids::GameIds::open(&config.server.data)?;
-    (ids.reach(ladders.last_game())).map_err(|e| {
+    (stores.ids.reach(ladders.last_game())).map_err(|e| {
         Error(format!(
             "{}: {e}",
             config.server.data.join("next-game").display()
         ))
     })?;
-    // The rulesets the server's card names (E16 M6 T2).
-    let content = card_content(&offers, &ladders);
-    // The hosts' stored maps (E24 M8 T2c3a), the shipped ones never kept beside a replay.
-    let shipped = shipped::Shipped::load()?;
-    #[cfg(test)]
-    let shipped = shipped.with(&config.server.test_shipped);
-    let file_bytes = config.limits.host_map_file_bytes;
-    let stored = Arc::new(whole::host::Store::new(
-        &config.server.data,
-        shipped,
-        file_bytes,
-    ));
-    let stores = game::Stores {
-        accounts: Arc::clone(&accounts),
-        ladders: Arc::clone(&ladders),
-        ids: Arc::new(ids),
-        maps: Arc::clone(&stored),
-    };
     let registry = Arc::new(Mutex::new(Registry::new(
-        (offers, maps, hosts),
+        (opened.offers, opened.maps, opened.hosts),
         &config.limits,
         config.server.clone(),
         stores,
@@ -274,24 +275,16 @@ pub(crate) async fn launch(
     let address = listener
         .local_addr()
         .map_err(|e| Error(format!("bind {}: {e}", config.server.bind)))?;
-    // The server's id: its public URL, else the address it listens on (E16 M3 T2a).
-    if config.server.public_url.is_none()
-        && (address.ip().is_unspecified() || !config.server.trusted_proxies.is_empty())
-    {
-        eprintln!(
-            "h3-server: no [server] public_url: logins sign ws://{address}, which clients that \
-             dial another address refuse to sign (E16 M3's review)"
-        );
+    if let Some(note) = unnamed(&config.server, address) {
+        eprintln!("h3-server: {note}");
     }
-    let id = (config.server.public_url.clone()).unwrap_or_else(|| format!("ws://{address}"));
-    let template = card_template(config, &id, &key, content);
-    let discovery = (config.discovery.card_ms, config.discovery.counts);
-    let card = card::Cards::new(template, discovery, ladders.cards())?;
+    let id = id(&config.server, address);
+    let card = cards(config, &id, (&opened.key, opened.content), &ladders)?;
     let server = Arc::new(net::Service {
         program: server_name(),
         id,
         addresses: config.server.addresses.clone(),
-        key,
+        key: opened.key,
         anonymous: config.server.anonymous,
         accounts,
         sessions: Mutex::default(),
@@ -300,12 +293,12 @@ pub(crate) async fn launch(
             .collect(),
         ladders: Arc::clone(&ladders),
         card,
-        peers: Arc::clone(&peers),
+        peers: Arc::clone(&opened.peers),
         counts: Arc::default(),
     });
     let fetcher = tokio::spawn(peers::fetch_every(
-        Arc::clone(&peers),
-        tls,
+        Arc::clone(&opened.peers),
+        opened.tls,
         config.discovery,
         server.id.clone(),
         config.server.data.join(lists::LISTS_DIR),
@@ -340,10 +333,40 @@ pub(crate) async fn launch(
         matcher,
         fetcher,
         #[cfg(test)]
-        peers,
+        peers: opened.peers,
         ladders,
         _lock: lock,
     })
+}
+
+/// The server's id (E16 M3 T2a): its public URL, else the address `address` it listens on.
+fn id(server: &config::Server, address: SocketAddr) -> String {
+    (server.public_url.clone()).unwrap_or_else(|| format!("ws://{address}"))
+}
+
+/// The operator's note that a server listening on `address` has an id its clients do not dial
+/// (E16 M3's review), if it has.
+fn unnamed(server: &config::Server, address: SocketAddr) -> Option<String> {
+    let elsewhere = address.ip().is_unspecified() || !server.trusted_proxies.is_empty();
+    (server.public_url.is_none() && elsewhere).then(|| {
+        format!(
+            "no [server] public_url: logins sign ws://{address}, which clients that dial another \
+             address refuse to sign (E16 M3's review)"
+        )
+    })
+}
+
+/// The cards of the server at `id`, its key `key`, with the rulesets `content` (E16 M6 T2); why
+/// not, if one could break a card's bounds.
+fn cards(
+    config: &Config,
+    id: &str,
+    (key, content): (&key::ServerKey, Vec<CardContent>),
+    ladders: &ladders::Ladders,
+) -> Result<card::Cards, Error> {
+    let template = card_template(config, id, key, content);
+    let discovery = (config.discovery.card_ms, config.discovery.counts);
+    card::Cards::new(template, discovery, ladders.cards())
 }
 
 /// Each ruleset of the offers `offers` and of the ladders' pools once, as the server's card names
