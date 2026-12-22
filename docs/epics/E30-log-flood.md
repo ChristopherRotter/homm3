@@ -142,9 +142,11 @@ instructions. "× original" is by the original's whole run on that case at its n
 
 ### For the coordinator
 
-- `e30/flood` changes in `balance.rs` the module list, the imports and `Travels::new`, whose body went to `frame.rs`. It merges
-  with `e30/fair` as of 9cff75781 without a conflict; I did not build that merge.
-- `e30/joined-flood` is `e30/joined-fill` with `e30/flood` merged in; the lab's own `Crossing` and `TravelFrame` gave way to these.
+- `e30/flood` changes in `balance.rs` the module list, the imports and `Travels::new`, whose body went to `frame.rs`. With
+  `e30/fair` (5defc7f39) one conflict: the names `lib.rs` exports from `balance`; keep both sides'. Tried and thrown away: that merge
+  builds, clippy is clean and `h3-rmg`'s tests pass.
+- `e30/joined-flood` is `e30/joined-fill` with `e30/flood` merged in; the lab's own `Crossing` and `TravelFrame` gave way to these. The same
+  gates pass there (the example `travel` was not run again).
 - No version moves: no map and no score is another.
 
 ### Agent decisions (change freely)
