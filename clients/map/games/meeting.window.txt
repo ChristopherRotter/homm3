@@ -50,3 +50,13 @@ click 764 582
 wait 2
 shot closed
 quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect the meeting of hero 0 with hero 1 opened
+expect command: Move
+expect the meeting holds Some
+expect manage: Artifact
+expect the hero screen of hero 0 opened
+expect the hero screen closed
+expect the meeting closed
+expect the meeting dialog hosted

@@ -129,7 +129,7 @@ VERBS = {"click": 2, "rclick": 2, "rdown": 2, "rup": 0, "move": 2, "key": 1, "ty
 # What play's report says of a command or a window that did not go as asked (`h3_map_client`'s hosts
 # and its window: the words of their lines), in a file with an `expect`.
 AMISS = ("refused", "did not open", "not opened", "not laid out", "not drawn", "not decoded",
-         "in no archive", "not closed")
+         "in no archive", "not closed", "before the view began it")
 
 
 def parse(line):

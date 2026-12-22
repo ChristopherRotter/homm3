@@ -958,7 +958,8 @@ closure or after it: rare, but a skill chosen by nobody is felt for the whole ga
 "Your time has expired." stands until its OK, at most 15 s (the original's: `dialog_default_proc`
 0x4F0FC0), and holds the view's End Turn. On a server the turn is over already: with quick opponents
 (the computers) the viewer's next turn comes in the same second and its minute runs under the box, 45
-of 60 s left in the runs to a player who does not press OK. The original has no such case: its next
+of 60 s left in the runs to a player who does not press OK. A timed game of one human against
+computers in play is the same case (`turn-ends.window.txt`). The original has no such case: its next
 player's turn begins only at the box's close. Options: (a) as the original's: its OK or 15 s, the
 time the player's to lose; (b) the viewer's next turn, a battle or the game's end closes it, as they
 close every other open screen (MCL-Q104 (b)), but not before it stood 3 s: at once it would only

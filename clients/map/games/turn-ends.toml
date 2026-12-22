@@ -14,4 +14,6 @@ towns = [
 objects = [{ def = "AVXpost0.def", at = [11, 9] }]
 bonus = "gold"
 resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [6, 30] }
+reselect = [11, 10]
 view = [3, 6, 0]

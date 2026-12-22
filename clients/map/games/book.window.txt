@@ -84,3 +84,14 @@ key Return
 wait 1.5
 shot closed
 quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect the spell book opened: adventure 15 0
+expect the spell book opened a box Ok
+expect the spell book closed on spell 0
+expect spell 0 refused: Adventure { error: NoWater }
+expect the spell book opened: adventure 15 0
+expect the spell book hosted
+expect the hero screen's spell book opened: adventure 2 0
+expect the hero screen opened Told
+expect the hero screen closed
