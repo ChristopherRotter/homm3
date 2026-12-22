@@ -2168,7 +2168,11 @@ Five questions opened (MCL-Q235 to MCL-Q239), none blocks.
   press on the texts and the bar, the cursor after the switch, the modal creature type's
   creature's step (now read and given to ours) and the harness's own reading of a closed window;
   fixed before the two kept runs. **Not recorded:** design-m6 §6.45 "Not recorded".
-- **Played:** `clients/map/games/altar.window.txt`: @@PLAYED@@
+- **Played:** `clients/map/games/altar.window.txt` (`--drawn-cursor`, on `altar-both`'s map; design-m6
+  §6.45 "Played"): one level over the window from an artifact, one creature sacrifice without,
+  Done with an artifact on the cursor and one worn elsewhere, the window again, Escape and Enter:
+  **76 of 76 frames read back exact, 87 of 87 made afresh the same, 76 of 76 changes the
+  headless loop's**.
 - **Told:** `MCL-STUB-7` narrowed, `MCL-STUB-115` (the Spell Book pressed at the Altar) in
   `docs/stubs.toml`; the sound ledger's `button_press` and `hero_level_up` rows name the Altar.
 - **Sounds:** `button.wav` at each DEF button's down (none for a press on a picture, the bar or a
