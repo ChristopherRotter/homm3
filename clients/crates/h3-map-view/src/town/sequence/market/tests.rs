@@ -1,5 +1,5 @@
 use super::super::tests::{at, bar, panel, zone};
-use super::super::{Ask, Input, Key, Opening, Shows, Timed, Town, Window, WindowKit};
+use super::super::{Ask, Input, Key, Opening, Shows, Timed, Town, WindowKit};
 use super::*;
 use alloc::format;
 use alloc::string::ToString;
@@ -305,6 +305,9 @@ fn the_window_holds_the_screen_and_its_close_ends_the_click() {
     play(&mut s, 400, Input::Click(SECOND));
     assert_eq!(s.window(), Some(Window::Market));
     assert!(at(&s, 400).contains(&"top market".to_string()));
+    let [x, y] = s.cursor.at;
+    assert!(at(&s, 400).contains(&format!("cursor 1 0 {x} {y}")));
+    assert_eq!([x, y], [210, 21], "the cursor at the mouse at once");
     assert_eq!(s.next_due(), None);
     let due = s.deadline();
     s.play(&[], due + 500).unwrap();

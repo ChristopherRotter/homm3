@@ -495,7 +495,7 @@ impl<'a> Screen<'a> {
                 Ok(())
             }
             (Ask::Market(_), _) => {
-                self.open_service(t, Window::Market);
+                self.open_market(t);
                 Ok(())
             }
             (Ask::Smith(_), Some(Given::Smith(facts))) => {

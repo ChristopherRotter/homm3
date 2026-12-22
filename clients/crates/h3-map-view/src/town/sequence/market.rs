@@ -24,7 +24,7 @@ use alloc::string::String;
 use h3_ui::market::Screen as Page;
 use h3_ui::text::Args;
 
-use super::{MARKETPLACE, Popup, Screen, Unmodelled};
+use super::{ADVENTURE, ARROW, Cursor, MARKETPLACE, Popup, Screen, Unmodelled, Window, drawn_at};
 use crate::town::{describe, smith};
 
 /// The Artifact Merchants' building (17) and the factions it is in (the original's codes: the
@@ -96,6 +96,19 @@ impl Screen<'_> {
     /// close).
     pub(super) fn market_refused(&self, building: u8) -> bool {
         self.market_refusal(building).is_some()
+    }
+
+    /// The market's window opened at `t` (the host's): as every service's, the arrow cursor set
+    /// and drawn at the mouse at once (`market_window_run` 0x5EA185: recorded, `market-trade`'s
+    /// 400; the others' screens set none).
+    pub(super) fn open_market(&mut self, t: u32) {
+        self.open_service(t, Window::Market);
+        self.cursor = Cursor {
+            kind: ADVENTURE,
+            frame: ARROW,
+            at: drawn_at(self.opening.bugs, self.pointer),
+        };
+        self.cursor_line(t);
     }
 
     /// The market's window closed at `t`, the visitor's army or artifacts changed by it (`took`:

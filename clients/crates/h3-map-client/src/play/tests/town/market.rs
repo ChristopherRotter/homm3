@@ -69,7 +69,7 @@ fn right(town: &mut dyn Dialog, now: u64, at: Option<(i32, i32)>) {
 /// Red's visitor's army in `view`, its counts by slot.
 fn army(view: &GameObservation) -> Vec<(u8, u32)> {
     (view.adventure.heroes.iter())
-        .filter(|h| (h.at.x, h.at.y) == (18, 20))
+        .filter(|h| (h.pos.x, h.pos.y) == (18, 20))
         .filter_map(|h| h.own.as_ref())
         .flat_map(|own| own.army.iter().map(|s| (s.slot, s.count)))
         .collect()
