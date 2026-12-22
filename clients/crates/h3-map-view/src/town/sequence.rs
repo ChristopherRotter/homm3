@@ -1850,8 +1850,10 @@ impl<'a> Screen<'a> {
     /// while it holds its dialog, gone at that millisecond (`castle-return`'s step at 450).
     fn close(&mut self, t: u32) {
         self.closed = Some(t);
-        self.lines
-            .retain(|(at, kind, _)| *at != t || !matches!(kind.as_str(), "due" | "counters"));
+        // Exit's state drawn up at its click's release neither (`hold-list`'s 1 550).
+        self.lines.retain(|(at, kind, _)| {
+            *at != t || !matches!(kind.as_str(), "due" | "counters" | "item 30720")
+        });
         self.line("top", String::from("map"));
     }
 

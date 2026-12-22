@@ -25,8 +25,9 @@ use h3_map_view::town::sequence::Book;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
-    Amount, ArmyRef, ArmySlot, GameCommand, GameObservation, GarrisonStack, HeroLook, HeroQuickView,
-    MapIdentity, OwnLook, TownArmy, TownCommand, TownOffer, TownScreen, UpgradeOffer,
+    Amount, ArmyRef, ArmySlot, GameCommand, GameObservation, GarrisonStack, HeroLook,
+    HeroQuickView, MapIdentity, OwnLook, TownArmy, TownCommand, TownOffer, TownScreen,
+    UpgradeOffer,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
@@ -398,8 +399,8 @@ fn a_garrison_hero_a_visitor_an_upgrade_a_portal_a_pond_and_a_silo() {
         let hero = o.heroes.iter().find(|h| h.id == id).unwrap();
         Picture::Portrait(portraits[usize::from(hero.hero_type)].clone())
     };
-    assert_eq!(town.panel.facts().garrison.picture, of_type(first.id));
-    assert_eq!(town.panel.facts().visitor.picture, of_type(visitor));
+    assert_eq!(*town.panel.facts().garrison.picture, of_type(first.id));
+    assert_eq!(*town.panel.facts().visitor.picture, of_type(visitor));
     o.hero_looks.heroes.push(OwnLook {
         hero: visitor,
         look: HeroLook {
@@ -408,9 +409,9 @@ fn a_garrison_hero_a_visitor_an_upgrade_a_portal_a_pond_and_a_silo() {
         },
     });
     let town = played::of(&o, (&list, 0, 0), &sources).unwrap();
-    assert_eq!(town.panel.facts().garrison.picture, of_type(first.id));
+    assert_eq!(*town.panel.facts().garrison.picture, of_type(first.id));
     assert_eq!(
-        town.panel.facts().visitor.picture,
+        *town.panel.facts().visitor.picture,
         Picture::Portrait(portraits[3].clone())
     );
     // The Dungeon's Portal of Summoning (22) standing with a creature: a cell of its own, "+0".

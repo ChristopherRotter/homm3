@@ -1854,3 +1854,16 @@ user's answer (a)). Design §7.88; protocol **v159**; `MCL-STUB-209` lifted.
   `h3-map-client`, clippy `-D warnings` over the changed crates, `cargo check` of both workspaces,
   `check-arch`, `-stubs`, `-docs`, `-rules`, `check-lane --cross-lane`. No play game by hand and
   no recording (no network game under Wine); coverage and the long verify the integrator's.
+
+### M7 T9: the press — the town screen's buttons, boxes, portraits and shows made the original's (2026-12-22)
+
+On `map-client/e24-m7-t9-press` (one worker, from `map-client/e24-m7-merchants`): the queue's items 2,
+3, 4, 5, 6 and 8. Design §7.89 to §7.92; no question, no stub.
+
+- **Built:** the buttons the mouse holds (`town/sequence/held.rs`) and the boxes' OK, Yes and No by
+  the mouse; every other press at the press; a release's move; the input a switch or a show holds up
+  taken after it; the shows' wait for `buildtwn`; the Transformer's sound cut (`Cue::EffectEnd`); the
+  bars' own portraits. Item 8 had gone with MCL-Q321 (a).
+- **Found beside the list:** the town screen's presses acted at the release (the view's buildings, the
+  bars, the hall's slots, the Transformer's); the input during a switch or a show was dropped.
+@@RESULTS@@

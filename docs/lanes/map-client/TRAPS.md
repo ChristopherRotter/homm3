@@ -322,6 +322,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A hosted dialog states its samples** (E24 M7 T8b): `Dialog::sounds()` has no default; a
   model's buttons give the press sample through `h3_ui::press` (`docs/08-work-process.md`,
   "Sounds"); its rows in `docs/exe/sounds.toml` set in the same pull request.
+- **A mouse button's release moves the mouse** (E24 M7 T9, design-m7 §7.89): the game releases the
+  mouse's capture at every button up, so the topmost dialog gets a move at the point and hovers
+  there: a status text that changes at a release in a recording is that, not the button's.
+- **What a press does, it does at the press** (E24 M7 T9, design-m7 §7.89): only a DEF button waits
+  for its release (its own loop). Give a model `Input::Press` and `Input::Release` as they come; a
+  click in one millisecond (`Input::Click`, the harness's `click`) hides the difference, so record
+  a new window once with `press` and `release` apart.
+- **The game queues the input a load or a show holds up** (E24 M7 T9, design-m7 §7.89): it is taken
+  after it, not dropped; only a dialog's start and the town screen's opening empty the queue.
 - **A town window's 0x200/5 on Exit draws Exit disabled under it** (E24 M7 T6e1, design-m7
   §7.66): the Shipyard's dialog and the ship's show; the timeline's `item 30720` line shows only
   while the town is the topmost dialog (the show). After a boat is built the ship (20) stands

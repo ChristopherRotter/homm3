@@ -698,6 +698,7 @@ fn convert_plays_the_last_changed_stack_s_death_sound() {
     // The dialog's end cuts what is left of it (E24 M7 T9: `transformer_dialog_destroy`
     // 0x565FB7), once; so does the screen's end for a message kept.
     let cancel = button(&f, transformer::id::CANCEL);
+    s.give(town(&f, 4, (Some(&ARMY), None)));
     play(&mut s, 1100, Input::Click(cancel)).unwrap();
     assert!(s.window_open().is_none());
     assert_eq!(s.ended(), ["gdrgkill.wav"]);
