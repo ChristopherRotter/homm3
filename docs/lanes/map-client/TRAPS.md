@@ -981,7 +981,7 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   drops the held ones of its kind first.
 - **A seat taken again opens where the game stands** (E24 M8 T7e, `Seats::opening`): only a seat in its
   game's opening starts at its record's start; a client started anew otherwise showed day 1 again.
-- **The server's presence messages are no part of a record** (E24 M8 T8b7, protocol v153): `SeatAway`,
+- **The server's presence messages are no part of a record** (E24 M8 T8b7, protocol v157): `SeatAway`,
   `SeatBack` and `GameHost` are unnumbered, told afresh at each join; a hand-over or a defeat ends an
   absence with no `SeatBack`. A test host calls `GameSession::tell_presence` after each step, or tells
   none.

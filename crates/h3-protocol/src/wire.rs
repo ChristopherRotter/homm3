@@ -2706,7 +2706,7 @@ pub enum ServerMessage {
         /// The line.
         text: String,
     },
-    /// Another player's seat lost its connection in the running game (E24 M8 T8b, v153;
+    /// Another player's seat lost its connection in the running game (E24 M8 T8b, v157;
     /// design-m8 §8.50, MCL-Q150 (a)), however it went: unnumbered and unrecorded, as `Said`. To
     /// every connection that holds another seat, once; to a joiner after its `GameJoined` for each
     /// seat away then. Never of a defeated player's or a handed-over one's (its hand-over is its
@@ -2721,13 +2721,13 @@ pub enum ServerMessage {
         /// however long.
         grace_ms: Option<u32>,
     },
-    /// The seat a `SeatAway` told away is held again (E24 M8 T8b, v153): to every connection it
+    /// The seat a `SeatAway` told away is held again (E24 M8 T8b, v157): to every connection it
     /// was told to, unnumbered and unrecorded.
     SeatBack {
         /// The player whose seat it is.
         player: u8,
     },
-    /// The host's role passed on (E24 M8 T8b, v153; the original's 1015, GENRLTXT 471 in the new
+    /// The host's role passed on (E24 M8 T8b, v157; the original's 1015, GENRLTXT 471 in the new
     /// host's chat): the host's player was handed over or defeated, and the next human in the game
     /// by index hosts it, whose `Pause` pauses it. To every connection that holds a seat, after
     /// the command's messages; to a joiner after its `GameJoined` once the role passed on, before

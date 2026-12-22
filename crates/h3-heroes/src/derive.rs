@@ -462,7 +462,8 @@ pub fn join_bonus(details: &HeroDetails, ruleset: &Ruleset) -> u8 {
 /// Sharpshooters, Dracon's Monks, Zealots, Mages and Arch Mages into Enchanters), never the target
 /// itself; none for a hero without one. The original reads the hero's specialty record alone
 /// (`creature_dialog` 0x4C6D66: `hero_specialty_pointer` 0x679C80 by the hero's type, +0x1A), no
-/// skill or artifact; where the upgrade is offered and its price are the town's (TWN-UPG-001).
+/// skill or artifact. The game offers the upgrade in a town (TWN-UPG-001) and, since E12 T46,
+/// wherever the hero's army may be managed (GAM-MAN-004), at the town upgrade's price.
 #[must_use]
 #[inline]
 pub fn upgrade_specialty<'a>(

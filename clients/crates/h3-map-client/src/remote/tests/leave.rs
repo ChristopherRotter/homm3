@@ -86,7 +86,7 @@ fn attended(seat: &mut Online) -> Vec<Presence> {
 
 #[test]
 fn a_seat_is_told_the_other_s_away_and_back_and_the_host_once() {
-    // Step b7's half (v153): without a grace, then with one; a re-join is told it anew.
+    // Step b7's half (v157): without a grace, then with one; a re-join is told it anew.
     let (mut red, blue, shared) = hosted_pair("away", None);
     let blue_p = PlayerId::new(1);
     let token = blue.token().map(str::to_owned);

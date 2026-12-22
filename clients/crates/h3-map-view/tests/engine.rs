@@ -2379,6 +2379,29 @@ fn a_record_s_walks_short_of_their_paths() {
     assert_eq!(played.moves[1].points, [None, Some(1600)]);
     let visited: Vec<_> = played.visits.iter().map(|v| v.at).collect();
     assert_eq!(visited, [at(10, 9), at(10, 7), at(10, 7)]);
+    // E12 T39 (ADV-MOV-016, protocol v153): a flight with its stop reads as the walk up to it.
+    let read = |walk| {
+        let steps = vec![
+            step(p(10, 10), p(10, 9)),
+            step(p(10, 9), p(10, 8)),
+            points(1600),
+        ];
+        let record = text(&g.header, &[snapshot(&g.observation), walk, events(steps)]);
+        let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+        let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+        format!(
+            "{:?} {:?} {:?}",
+            played.moves, played.visits, played.commands
+        )
+    };
+    let flight = accepted(GameCommand::Adventure {
+        command: AdventureCommand::FlyTo {
+            hero: red,
+            path: vec![p(10, 9), p(10, 8), p(10, 7)],
+            stop: 1,
+        },
+    });
+    assert_eq!(read(flight), read(walk(vec![p(10, 9), p(10, 8)])));
 }
 
 #[test]

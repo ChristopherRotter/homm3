@@ -1,5 +1,5 @@
 //! What a running game's server tells a seat of the others' connections and of the host's role
-//! (E24 M8 T8b, `docs/epics/E24-design-m8.md` §8.50 step b7, protocol v153, *provisional*,
+//! (E24 M8 T8b, `docs/epics/E24-design-m8.md` §8.50 step b7, protocol v157, *provisional*,
 //! MCL-Q150 (a)): a seat away with what is left of its grace, one held again, the player who hosts
 //! the game from now on. Without a number and in no record, so neither told the seat's view nor
 //! asked for again: kept until a call takes them, as the chat's lines. A re-join is told those away

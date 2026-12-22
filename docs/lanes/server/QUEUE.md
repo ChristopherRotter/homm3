@@ -18,9 +18,9 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
-- 2026-12-22 (the map-client lane, E24 M8 T8b's step b7, `map-client/e24-m8-t8b`, **#PRD**, `cross-lane`
+- 2026-12-22 (the map-client lane, E24 M8 T8b's step b7, `map-client/e24-m8-t8b`, **#1778**, `cross-lane`
   with the user's consent; built as MCL-Q150 (a) recommends, its answer still the user's; **changed in
-  your crates, for your review**): **protocol v153** (design-m8 §8.50, step b7 "As built"; `docs/06-security.md`'s lines merged
+  your crates, for your review**): **protocol v157** (design-m8 §8.50, step b7 "As built"; `docs/06-security.md`'s lines merged
   with #1772). `h3-protocol`:
   `SeatAway`, `SeatBack`, `GameHost`, `session/game/presence.rs` (`tell_presence`, `pass_host`,
   `awaited`), `Lobby::may_stay`; `h3-server`: `whole`'s loop tells after each step and keeps an ended game
@@ -36,6 +36,33 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   MCL-Q130 (b), a joiner alone seated (one condition in `Setup`); `paused_game_ms` 30 days; no turn's time
   while no seat is held; MCL-Q177 (b) once somebody meets it. MCL-Q131 (b), the ping's word, is the
   client's.
+- 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
+  consent, E12 decision 92; **changed in your crate, for your review; nothing to do**): protocol
+  **v156**: `wire::game::Manage::Upgrade { hero, slot, target }`, a specialist's upgrade of a stack
+  of its own army away from a town too (GAM-MAN-004), its refusal `ManageReject::NoUpgrade`. No new
+  event: `ResourcePaid` and `StackChanged`, as `TownCommand::Upgrade`'s. A journal's or a record's
+  replay line is `upgrade <hero> <slot> <creature>` (adventure replay format v44).
+
+- 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
+  consent, E12 decisions 88 and 89; **changed in your crate, for your review; nothing to do**):
+  protocol **v155**: `wire::game::Decision::Exchange` and the event `ExchangeOpened` lose
+  `garrison` (the object index; the garrison stays named by type and anchor), the army slot is
+  `ArmyRef::MapGarrison {}` (the actor's open exchange's garrison), the fold puts its stacks into
+  the open `Decision::Exchange`. A journal's or a record's replay line writes `m:<slot>` (adventure
+  replay format v43).
+
+- 2026-12-22 (the adventure lane, E12 T40, `adventure/e12-t40`, `cross-lane` under E12 decision 89;
+  **for your review**): protocol v154: a hero's patrol, its owner's alone
+  (`wire::game::OwnMapHero::patrol`, `wire::game::Patrol`), and `HiredPart::Patrol`, the last part
+  told of a hired or freed hero that has one (the fold puts it into its own view on the map, not its
+  details). Map import v42.
+
+- 2026-12-22 (the adventure lane, E12 T39, `cross-lane` with the user's consent (E12 decision 89);
+  **changed in your crate, for your review; nothing to build**): protocol **v153**:
+  `wire::game::AdventureCommand::FlyTo { hero, path, stop }` (ADV-MOV-016: a flying hero's `Walk`,
+  the host's steps up to `stop` and `Answer::Stop` in one command), `AdventureReject::NotFlying`.
+  Never listed; it leaves, tells and refuses what those commands do, all at once, not streamed.
+
 - 2026-12-22 (E22 M1 T6, what a host misses; the README says each is missing; **none is needed for a release**, the first two are the user's to want): (1) commands to list, rename, ban and delete an account (a rename or a ban is a new line in `players.log`, whose format then rises); (2) an invitation or an approval of new accounts: `anonymous = false` still lets anyone register; (3) metrics, and connections and logins in the log: an operator cannot see who fills the limits (what may be logged: `docs/06-security.md`); (4) `Type=notify` in the unit, `READY=1` once it listens, so that `systemctl start` fails visibly on a refused configuration and the page's `sleep 3` goes (one message to a Unix socket, for which the unit's `RestrictAddressFamilies` must gain `AF_UNIX`).
 - 2026-12-22 (the map-client lane, E24 M8 T8a, `map-client/e24-m8-t8a2`, **#1770**, `cross-lane` with the
   user's consent; **changed in your crate, for your review; nothing to build**):

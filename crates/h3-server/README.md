@@ -602,7 +602,7 @@ cargo run --release -p h3-map-client -- connect wss://h3.example.org \
 `h3-server --version` prints one line, and the start's log line names the same:
 
 ```text
-h3-server 0.1.0 (commit <40 hex digits>, protocol 153, battle journal 8, game journal 3)
+h3-server 0.1.0 (commit <40 hex digits>, protocol 157, battle journal 8, game journal 3)
 ```
 
 Name the line in a report of a bug. The commit is the source the program was built from, `-dirty`

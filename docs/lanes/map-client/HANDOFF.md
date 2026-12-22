@@ -15,7 +15,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   verified here before another kit. **M8** (live play against the server; the epic's M8 section,
   design `E24-design-m8.md`, log `E24-log-m8.md`): **all its tasks built**
   (T1 to T8; design-m8 §8.2 to §8.50; the runners `clients/map/games/*.online*.sh`): two players set a
-  game up from the main menu over a local `h3-server` and play it to its end. **Protocol v153**, game
+  game up from the main menu over a local `h3-server` and play it to its end. **Protocol v157**, game
   state hash v50, the whole journal's format 3. **Next: T9's rest**, the user's part (the queue): the
   review list (the epic's "Review lists", 44 items, ten marked **[LOOK]**), the hand tests (the kits
   `clients/out/win/m8a/` and `m8-net/`), R4-4 with sub1's M6 closure, then M8's archive.
@@ -38,8 +38,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (Random Map in a network game), `-54` (the transfer's shares), `-55` (a monster's own tile, the
   inbox), `-58` (a decision open as a view opens), `-70`, `-71` (objects added in play). Next ids
   **MCL-Q180**, **MCL-STUB-80** (some below stay unused).
-- **Open pull request** (2026-12-22): **#PRD** (`map-client/e24-m8-t8b`, `cross-lane` server and
-  client: T7c to T7e, T8b): watch it until it merges (#1772, the security doc's lines for v153, is in).
+- **Open pull request** (2026-12-22): **#1778** (`map-client/e24-m8-t8b`, `cross-lane` server and
+  client: T7c to T7e, T8b): watch it until it merges (#1772, the security doc's lines for v157, is in).
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` and the scratch
   branch `map-client/fm1-cov-tmp` are not for merging. Merged branches are the user's to delete
   (the proxy refuses it).
@@ -68,7 +68,7 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 - **2026-12-22, E24 M8's rest in parallel** (the user's instruction: T7b3 to T9 at once, whole; server and
   protocol changes consented; MCL-Q115 to Q117 answered). A lead coordinated a builder a task, seven
-  reviewers and four fixers, in worktrees on one VM; #1765, #1770 and #PRD (design-m8 §8.45 to §8.51).
+  reviewers and four fixers, in worktrees on one VM; #1765, #1770 and #1778 (design-m8 §8.45 to §8.51).
   **What worked:** tickets for the two build slots (`b`, `heavy`, one display at a time); GitHub's
   workflows started by hand on pushed branches for clippy, tests, coverage and the full verify, the
   slots left to what needs the original's files; ids and design sections given out by range; the

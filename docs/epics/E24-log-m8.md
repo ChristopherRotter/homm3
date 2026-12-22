@@ -1890,7 +1890,7 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   facts, their boxes, the end's), the host's boxes over the map (`timeline/notices.rs`), the days
   left at a turn's start. `h3-view`, `h3-client`: the options in a server's game, the lost screen of
   an eliminated seat.
-- **After b7 and T7e** (merged: protocol v153, the shell's `--online`): the client's half of b7
+- **After b7 and T7e** (merged: protocol v157, the shell's `--online`): the client's half of b7
   (`Remote::presence`: a seat away with its minutes, back, the new host's 471), and **b8, the
   runners** on `seats.sh`: `end.online.sh`, `end.online.window.sh`, `leave.online.window.sh`,
   `exit.online.window.sh`; two hot-seat scripts of the boxes.
@@ -1901,7 +1901,7 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   finds: a seat taken again by another run of the program knew no difficulty and its won screen said
   "Easy" (now read from the score's own factor, `shell::scored_at`); a monster another player beat in
   a waiting viewer's sight stays drawn (gone since fm1's `Sighted`: a test alone, `play/tests/graft.rs`).
-- **Merged here:** b7 (v153), T7e's branch (T7c, T7d), pull request B (T8a whole, fm1, fm2, T7b3), `master`
+- **Merged here:** b7 (v157), T7e's branch (T7c, T7d), pull request B (T8a whole, fm1, fm2, T7b3), `master`
   daf142cdc. By hand: `play.rs`' `online_viewed` (T8a's loop of views, each view's failure of a gone
   seat told by `gone_told`), a message kept closes no box the host told, T8a's `start_again` for a
   reach asked as the view opens.
@@ -1923,7 +1923,11 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   **`rejoin.online.window.sh` ends 1, twice alike:** Red's planned drop (`--drop-battle 1`) is never made
   in its window; the rest of its expectations hold (the server's restart inside the battle, both views
   opened again, the records). The same flag drops headless (`end.online.sh`'s game) and in
-  `play/tests/rejoin.rs`. Last passed on 63b55fe7e (T8a); the cause is not found.
+  `play/tests/rejoin.rs`. **The cause, fixed (2e71ba808):** a window's seat (`connect/seat.rs`, T7e) took
+  its options' plans one by one and lacked the battle's drop; both paths take them from `Options::plan`
+  now. Then `rejoin` (263 s), `end` (59 s), `leave` (62 s) and `begin`'s list (147 s) end 0, CI's full
+  verify and Clients green on that head (`master` with M6's T6e).
+- **Protocol v157** at the pull request (E12's increment 4 took v153 to v156 meanwhile).
 - **Left:** `MCL-STUB-4` narrowed to the days' count in a record. MCL-Q148 to Q151 and Q174 wait for
   the user.
 
@@ -2030,7 +2034,7 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 
 - **The start:** `map-client/e24-m8-t9-setup` (v152) with T8's design merged; `cross-lane` server and
   protocol by the user's consent of this day (MCL-Q150 (a)).
-- **Built** (**protocol v153**; design-m8 §8.50, step b7, "As built"): `h3-protocol`:
+- **Built** (**protocol v157**; design-m8 §8.50, step b7, "As built"): `h3-protocol`:
   `ServerMessage::SeatAway`, `SeatBack` and `GameHost`, `session/game/presence.rs`
   (`GameSession::tell_presence`, `pass_host`, `awaited`), `Lobby::may_stay`. `h3-server`: `whole`'s
   loop tells after each step and keeps an ended game for a seat that was away at its end, `[limits]

@@ -4048,7 +4048,7 @@ protocol +1 (v152 or the next); nothing of T8a and b1 to b6 waits for it).
 - `06-security.md`'s lines (`shared/`): who learns of a seat's absence (every seat of the game; the
   account and address never), the bound on a client that drops and joins often (the join's own rate
   limits), the role's rule. Tests: `h3-protocol`'s session tests, `h3-server`'s `tests/whole_leave.rs`.
-- **As built** (T8b7, 2026-12-22, protocol **v153**; `session/game/presence.rs`; *provisional*):
+- **As built** (T8b7, 2026-12-22, protocol **v157**; `session/game/presence.rs`; *provisional*):
   - `GameSession::tell_presence(&mut self, out)`, called by `whole`'s loop once after each step,
     compares each held seat's `Presence` (the seats it was told away, the host it was told) with
     the seats as they stand: so whatever took or freed a seat within one step is told once, a seat
@@ -4291,7 +4291,7 @@ drains it) after Red's second command, whose number shows that the drop is over.
 - **What T7e calls** (b6): after its join `leaving::keep`, play by `play::online_viewed`'s path with
   the shell's `Dialogs`, then `leaving::closing`; `End::Eliminated` and a lost `Over` are the lost
   screen, a won one the won screen with `Over::score`.
-- **The client's half of b7** (protocol v153; `remote/presence.rs`): `Remote::presence` gives what the
+- **The client's half of b7** (protocol v157; `remote/presence.rs`): `Remote::presence` gives what the
   server told of the others' seats and of the host's role since the last call (unnumbered, in no
   record; one that came and was not told yet outlives its connection, as a chat line). In play
   (`Viewed::leavings`), in the chat or a battle's log: `map.seat.away` with the grace in whole minutes

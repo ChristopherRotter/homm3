@@ -1598,7 +1598,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             whisper: true,
             text: "Ally?".to_string(),
         },
-        // E24 M8 T8b (v153): a seat away with its grace left and without one, one back, the
+        // E24 M8 T8b (v157): a seat away with its grace left and without one, one back, the
         // host's role passed on.
         ServerMessage::SeatAway {
             player: 1,
@@ -1785,7 +1785,7 @@ fn the_json_is_serdes_default_enum_form() {
         .unwrap(),
         r#"{"Said":{"from":1,"whisper":true,"text":"hi"}}"#
     );
-    // E24 M8 T8b (v153): the seats' presence and the host's role.
+    // E24 M8 T8b (v157): the seats' presence and the host's role.
     let told = [
         ServerMessage::SeatAway {
             player: 1,

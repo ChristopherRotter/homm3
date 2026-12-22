@@ -511,7 +511,7 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
     to Q117 answered, Q122 to Q131 and Q140 open; `CLT-STUB-6` narrowed.
   - **T8 done** 2026-12-22, drops, leaving seats and the end (the original's §8.49, the cases §8.50): **T8a**
     the session under play, **T8b** leaving, the eliminations and the ends, its step b7 on the server
-    (v153); MCL-Q146 to Q152, Q171, Q172, Q174, Q177.
+    (v157); MCL-Q146 to Q152, Q171, Q172, Q174, Q177.
   - **T9 in progress**, the closure: seven reviewers and their findings' fixes **done** 2026-12-22
     (§8.51; R4-4 comes with M6's closure). **Left:** the user's reading of the review list (below), the
     hand tests (the kits `m8a` and `m8-net`), M8's archive.

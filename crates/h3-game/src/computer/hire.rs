@@ -280,8 +280,9 @@ fn hire_of(hiring: &Hiring<'_>, offer: &Offered<'_>, worth: i32) -> Option<Hire>
 /// ([`Plan::prospect`]: the exchange, the formation and the run on the treasury without trades);
 /// the hero put on the town's entrance with that army and its points, and its candidates listed
 /// from there (`ai_hero_candidates` 0x42EDD0 with the budget 0x7FFF, the cost 10 000, the mode
-/// flag clear and no turn's flag; no danger, no boat marks), the values reading the treasury the
-/// run left (`Valued::paying`). Over the candidates in order: on an own hero's tile its value
+/// flag clear and no turn's flag; no danger, no boat marks; inside the patrol an offer beaten
+/// before keeps from the map, GAM-HER-007), the values reading the treasury the run left
+/// (`Valued::paying`). Over the candidates in order: on an own hero's tile its value
 /// becomes that node's key; else a candidate whose node's key is at least 0, or whose path met no
 /// guard, adds its value to S; behind a guard (key below 0) its value is added to the guard's
 /// node's key, the guard taken once (its node's reached flag cleared). Each guard taken whose key

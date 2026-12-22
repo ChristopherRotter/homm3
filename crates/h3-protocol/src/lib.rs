@@ -658,13 +658,30 @@ pub mod wire;
 /// `JoinSetup` a game already begun takes refused (`NoSuchGame`); the refusal `TooManyLines` (a
 /// connection's chat past the server's bound). In play, a turn run out tells no `GameTurn` for a
 /// level-up after its battle (the server answers it).
-/// v153 (E24 M8 T8b, the map client lane, `cross-lane` server; design-m8 §8.50, MCL-Q150 (a)): what
+/// v153 (E12 T39, the adventure lane's, `cross-lane`; ADV-MOV-016, ADV-Q78, E12 decision 83): a
+/// flying hero's walk with its stop in one command, `wire::game::AdventureCommand::FlyTo` (what
+/// `Walk`, the host's steps up to `stop` and `Answer::Stop` leave, refused as that `Walk`; never
+/// listed), refused `AdventureReject::NotFlying` for a hero that does not fly.
+/// v154 (E12 T40, the adventure lane, `cross-lane`; GAM-HER-007, E12's increment 4 design note
+/// §61): a hero's patrol from the map, `wire::game::OwnMapHero::patrol` (`wire::game::Patrol`: its
+/// centre and radius; its owner's alone, an ally sees none), told of a hero that joins its owner
+/// in the game (a hire, a freed prisoner) as the last `HiredPartSeen`, `HiredPart::Patrol`, only
+/// when it has one.
+/// v155 (E12 T44, the adventure lane's, `cross-lane`; E12 decision 88): a map garrison's exchange
+/// without the garrison's object index, which told how many objects the map holds before it:
+/// `wire::game::Decision::Exchange` and the event `ExchangeOpened` name the garrison by type and
+/// anchor alone, and the army slots of the commands and of `StackChanged` name it as the actor's
+/// open exchange's (`wire::game::ArmyRef::MapGarrison {}`).
+/// v156 (E12 T46, the adventure lane's, `cross-lane`; GAM-MAN-004): a specialist's upgrade away
+/// from a town, `wire::game::Manage::Upgrade` (the hero, the slot of its army, the creature the
+/// stack becomes) with its refusal `ManageReject::NoUpgrade`; its events are the town upgrade's.
+/// v157 (E24 M8 T8b, the map client lane, `cross-lane` server; design-m8 §8.50, MCL-Q150 (a)): what
 /// a running game's other seats are told of a seat, all unnumbered and unrecorded as `Said`:
 /// `ServerMessage::SeatAway` (it lost its connection, the grace left before the server's computer
 /// takes its player over) and `SeatBack` (it is held again), a joiner told those away; and
 /// `ServerMessage::GameHost`, the player the host's role passed on to when the host's own was
 /// handed over or defeated.
-pub const PROTOCOL_VERSION: u32 = 153;
+pub const PROTOCOL_VERSION: u32 = 157;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -42,7 +42,7 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
-- 2026-12-22 (the map-client lane, E24 M8 T7c, T7d, T7e and T8b, `map-client/e24-m8-t8b`, **#PRD**,
+- 2026-12-22 (the map-client lane, E24 M8 T7c, T7d, T7e and T8b, `map-client/e24-m8-t8b`, **#1778**,
   `cross-lane` with the user's consent; **changed in your crates, for your review; (3) is yours next**):
   the shell's network play over `h3-server` (design-m8 §8.46 to §8.48, §8.50).
   (1) `h3-view`: `shell/multiplayer.rs` with `sessions` and `form` (stage 2 under TCP/IP, the dialogs with

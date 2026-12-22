@@ -345,6 +345,25 @@ fn a_move_onto_an_ally_s_stack_of_its_creature_merges_another_is_refused() {
         refused(&mut game, &rules, RED_ACTOR, army(onto(0))),
         GameCommandError::AllyHero(SECOND)
     );
+    // From a map garrison, whose exchange is not open (E12 T44): onto blue's stack the same, no
+    // creature told; into an empty slot the meeting's `DecisionOpen`.
+    let from_garrison = |to| {
+        army(ArmyCommand::Move {
+            from: ArmySlot {
+                army: ArmyRef::MapGarrison,
+                slot: 0,
+            },
+            to: slot(SECOND, to),
+        })
+    };
+    assert_eq!(
+        refused(&mut game, &rules, RED_ACTOR, from_garrison(0)),
+        GameCommandError::AllyHero(SECOND)
+    );
+    assert_eq!(
+        refused(&mut game, &rules, RED_ACTOR, from_garrison(1)),
+        GameCommandError::DecisionOpen
+    );
     // The imps onto blue's imps: merged, red's slot emptied, each told to its owner.
     let told = |player, at, stack| GameEvent::StackChanged { player, at, stack };
     let events = run(&mut game, &rules, RED_ACTOR, army(onto(1))).unwrap();
@@ -714,6 +733,12 @@ fn every_command(game: &GameState) -> Vec<Manage> {
             .chain([true, false].map(|on| Manage::Tactics { hero, on }))
             .chain(combined)
             .chain([Manage::Dismiss { hero }])
+            // E12 T46: of a hero with no upgrade specialty (`tests::specialty` has one's).
+            .chain((0..7).map(move |slot| Manage::Upgrade {
+                hero,
+                slot,
+                target: CreatureTypeId::from_raw(1),
+            }))
     });
     moves
         .chain(dismissals)
@@ -752,7 +777,8 @@ fn no_gift(game: &GameState, command: &Manage) -> bool {
         | Manage::Tactics { hero, .. }
         | Manage::Assemble { hero, .. }
         | Manage::Disassemble { hero, .. }
-        | Manage::Dismiss { hero } => hero == SECOND,
+        | Manage::Dismiss { hero }
+        | Manage::Upgrade { hero, .. } => hero == SECOND,
     }
 }
 
@@ -766,7 +792,8 @@ fn never(command: &Manage) -> bool {
         | Manage::Tactics { hero, .. }
         | Manage::Assemble { hero, .. }
         | Manage::Disassemble { hero, .. }
-        | Manage::Dismiss { hero } => hero == SECOND,
+        | Manage::Dismiss { hero }
+        | Manage::Upgrade { hero, .. } => hero == SECOND,
     }
 }
 
