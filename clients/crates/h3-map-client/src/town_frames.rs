@@ -241,6 +241,11 @@ struct Entry {
     /// searched from the fort's recorded draws; the start's draws are the original's own).
     #[serde(default)]
     generator: u32,
+    /// The engine game's seed with `--engine` (E24 M7's leftovers, design-m7 §7.83): one whose
+    /// heroes' level seeds give the recorded level-ups' draws (searched, as `generator` is; the
+    /// original's new game's draws are its own); none: every situation's
+    /// ([`crate::creature::SEED`]).
+    engine_seed: Option<u64>,
 }
 
 /// A heroes' move refused as `sequences.toml` writes it: the click's millisecond and its box's
@@ -452,17 +457,17 @@ impl Engine {
     /// The game of the situation `path` begun, the `kept` facts written into its setup first
     /// (E24 M7 T6d3, [`heroes::kept_setup`]), the garrison heroes of `staged` and their visitors
     /// brought into their towns by Red's own commands (E24 M7's leftovers, design-m7 §7.83; none
-    /// without `--engine`), and Red's `Open` played: unless the opened town's visitor's walk in is
+    /// without `--engine`; `seed` the game's), and Red's `Open` played: unless the opened town's visitor's walk in is
     /// the opening's visit ([`heroes::Staged::visits`]: a hero's entry sends no `Open`).
     fn begin(
         options: &Options,
-        (path, kept, staged): (&Path, &KeptSetup<'_>, &[heroes::Staged]),
+        (path, kept, staged, seed): (&Path, &KeptSetup<'_>, &[heroes::Staged], u64),
         place: usize,
         given: (&AdventureLayout, &ViewArt, &Catalogue),
         battle: &h3_view::tables::Tables,
     ) -> Result<Self, String> {
         let install = (options.install.as_path(), options.packs.as_path());
-        let begun = crate::creature::begin_with(path, install, 0, kept)?;
+        let begun = crate::creature::begin_with(path, install, (0, seed), kept)?;
         let raw = h3_map::read(&begun.bytes, &Limits::default()).map_err(|e| e.to_string())?;
         let map = MapArt::from_raw(&raw).map_err(|e| e.to_string())?;
         let town = (load_table(&options.map)?, load_town_layout(&options.map)?);
@@ -945,6 +950,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
         heroes::kept_setup(setup, keys, (first, &battle_tables, &experience));
     };
     let staged = heroes::staged(&situation);
+    let engine_seed = entry.engine_seed.unwrap_or(crate::creature::SEED);
     let mut engine = if options.engine {
         let place = kept.first().and_then(|k| k.place).unwrap_or(0);
         let written = |setup: &mut GameSetup, keys: &[String]| {
@@ -957,7 +963,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
         };
         Some(Engine::begin(
             options,
-            (&situation_path, &written, &staged),
+            (&situation_path, &written, &staged, engine_seed),
             place,
             given,
             &battle_tables,
@@ -1602,7 +1608,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     let place = kept.first().and_then(|k| k.place).unwrap_or(0);
                     engine = Some(Engine::begin(
                         options,
-                        (&situation_path, &kept_facts, &[]),
+                        (&situation_path, &kept_facts, &[], crate::creature::SEED),
                         place,
                         given,
                         &battle_tables,
