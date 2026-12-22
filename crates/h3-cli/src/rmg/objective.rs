@@ -7,8 +7,8 @@
 //! not given is 0, nothing is bounded, the sea's targets are the original's means, and `--work` and
 //! `--tries` are needed: nothing else says how long the search may take.
 //!
-//! - `--template`: a template's name; `name#k`, the k-th of that name from 1 (two are both named
-//!   6LM10); or its index in the part's table, `41` or `#41`.
+//! - `--template`: a template's name, its words with one space between; `name#k`, the k-th of that
+//!   name from 1 (two are both named 6LM10); or its index in the part's table, `41` or `#41`.
 //! - `--weight name=n,…` and `--bound name=n|none,…`: per objective ([`LayoutObjective`]), each as
 //!   often as wanted, a later value over an earlier one.
 //! - `--sea n` or `--sea normal,islands`: the sea's targets, with one value both.
@@ -157,7 +157,9 @@ fn template(part: &RmgRuleset, asked: &str) -> Result<u16, String> {
         Some(index).filter(|&index| index < all.len())
     } else {
         let of = |name: &str| -> Vec<usize> {
-            let named = all.iter().enumerate().filter(|(_, t)| t.name == name);
+            let name = words(name);
+            let named = all.iter().enumerate();
+            let named = named.filter(|(_, t)| words(&t.name) == name);
             named.map(|(k, _)| k).collect()
         };
         match of(asked)[..] {
@@ -183,6 +185,11 @@ fn template(part: &RmgRuleset, asked: &str) -> Result<u16, String> {
         .ok_or_else(|| format!("--template: no template `{asked}`"))
 }
 
+/// A template's name on one line: some of the table's have a line break ("Ready or Not").
+fn words(name: &str) -> String {
+    name.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 /// A generation's error for the user: a named template the settings refuse by its name.
 pub(super) fn refusal(part: &RmgRuleset, error: &GenerateError) -> String {
     match error {
@@ -190,7 +197,7 @@ pub(super) fn refusal(part: &RmgRuleset, error: &GenerateError) -> String {
             let named = part.templates().get(usize::from(*template));
             format!(
                 "--template: `{}` (index {template}) does not fit the settings",
-                named.map_or("", |t| t.name.as_str())
+                named.map_or(String::new(), |t| words(&t.name))
             )
         }
         e => format!("the generation: {e}"),

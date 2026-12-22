@@ -29,7 +29,7 @@ use h3_content::Ruleset;
 use h3_pack_rmg::{DEFAULT_PRESET, ORIGINAL_PACKS, ORIGINAL_PRESETS, compile_with_core, presets};
 use h3_rmg::{
     COST_WHOLE, GenerateError, Generator, LayoutMeasure, LayoutObjective, LayoutReport, Objectives,
-    Preset, RmgRuleset, Settings, StepState, Trace, generate,
+    Preset, RmgRuleset, Settings, StepState, Template, Trace, generate,
 };
 
 mod cases;
@@ -372,8 +372,8 @@ fn verdict(all: &Pair, templates: &BTreeMap<usize, Pair>, name: impl Fn(usize) -
 
 /// Per template its name, numbered where several share it.
 fn names(part: &RmgRuleset) -> Vec<String> {
-    let name = |k: usize| part.templates()[k].name.replace('\n', " ");
-    let all: Vec<String> = (0..part.templates().len()).map(name).collect();
+    let name = |t: &Template| t.name.split_whitespace().collect::<Vec<_>>().join(" ");
+    let all: Vec<String> = part.templates().iter().map(name).collect();
     (all.iter().enumerate())
         .map(|(k, name)| {
             let of = |list: &[String]| list.iter().filter(|n| *n == name).count();
