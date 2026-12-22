@@ -85,6 +85,7 @@ pub(super) fn hover_of(live: &str) -> Arc<Hover> {
         objects: Vec::new(),
         order: Vec::new(),
         hero_names: BTreeMap::new(),
+        player_names: BTreeMap::new(),
         town_names: Vec::new(),
     };
     let live = Live {
