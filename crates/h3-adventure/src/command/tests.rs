@@ -388,6 +388,8 @@ fn errors_display() {
         (E::BackpackFull, "the hero's backpack is full"),
         (E::Water, "the hero is at sea"),
         (E::NotDiggable, "the hero's tile cannot be dug"),
+        // E12 T39: a flight's (ADV-MOV-016).
+        (E::NotFlying, "the hero does not fly"),
     ];
     for (error, text) in shown {
         assert_eq!(error.to_string(), text);
