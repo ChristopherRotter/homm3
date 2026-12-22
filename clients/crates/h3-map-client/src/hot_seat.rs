@@ -920,14 +920,19 @@ impl<H: Host> Seats<H> {
         self.fights.front().and_then(Fight::player)
     }
 
-    /// The colour the human `player` fights in the battle held and shown (E24 M8 T10); none without
-    /// one, or against no player's side.
+    /// The colour of the other side of the human `player`'s battle held and shown whose player
+    /// left the game since it began (E24 M8 T10); none without one.
     #[must_use]
-    pub fn against(&self, player: PlayerId) -> Option<u8> {
-        self.fights
-            .front()
-            .filter(|f| f.holds(player))?
-            .against(player)
+    pub fn leaver(&self, player: PlayerId) -> Option<u8> {
+        let fight = self.fights.front().filter(|f| f.holds(player))?;
+        let against = fight.against(player)?;
+        let colours = self.colours(player);
+        let left = |event: &GameEvent| {
+            matches!(event, GameEvent::PlayerHandedOver { player }
+                if colours.get(usize::from(*player)) == Some(&against))
+        };
+        let told = |(_, message): &(PlayerId, ServerMessage)| matches!(message, ServerMessage::GameEvents { events, .. } if events.iter().any(left));
+        fight.messages.iter().any(told).then_some(against)
     }
 
     /// The battle client's seat for the human's battle held (E24 M5 T6a, design §5.33): made from

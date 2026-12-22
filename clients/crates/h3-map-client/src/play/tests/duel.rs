@@ -250,7 +250,7 @@ fn a_defender_who_leaves_the_game_has_retreated_and_is_told_in_the_battle_first(
     let mut red = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept_red);
     let mut defender = online_view(&mut blue, (&map, &rules), (BLUE, 1), &mut kept_blue);
     let (mut red_seat, _blue_seat) = met(&mut red, &mut defender, ours, &host);
-    assert_eq!(red.hot.against(RED), Some(1));
+    assert_eq!(red.hot.leaver(RED), None);
     let left = Said::Link(Linked::Left(1));
     assert!(!red.heard().contains(&left) && !red_seat.left());
     assert_eq!(defender.hot.host().resign().unwrap(), None);
@@ -270,10 +270,11 @@ fn a_defender_who_leaves_the_game_has_retreated_and_is_told_in_the_battle_first(
     });
     let side = Side::Defender;
     assert_eq!(result, Some(Outcome::Retreat { side }));
+    assert_eq!(red.hot.leaver(RED), Some(1));
     assert!(!red.heard().contains(&left));
     // Back on the map, Red's turn running on: the line.
     assert!(red.returned(12_000).unwrap());
-    assert_eq!(red.hot.against(RED), None);
+    assert_eq!(red.hot.leaver(RED), None);
     assert!(red.heard().contains(&left));
 }
 

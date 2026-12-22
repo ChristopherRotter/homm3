@@ -189,12 +189,13 @@ where
         }
         let players = self.hot.seat(self.player).and_then(|s| s.view.as_ref());
         let players = players.map_or(&[][..], |v| v.players.as_slice());
-        // The other side of the viewer's battle told in it (E24 M8 T10: its box, GENRLTXT 417), in
-        // the chat once the battle returned (the original keeps the leaving's 1014 for the map).
-        let fought = self.hot.against(self.player);
-        if let (Some(fought), Some(before)) = (fought, &self.kept.human) {
+        // The other side of the viewer's battle, gone in it, is told by the battle (E24 M8 T10: its
+        // box, GENRLTXT 417), in the chat once it returned (the original keeps the leaving's 1014
+        // for the map).
+        let leaver = self.hot.leaver(self.player);
+        if let (Some(leaver), Some(before)) = (leaver, &self.kept.human) {
             for ((is, was), p) in now.iter_mut().zip(before).zip(players) {
-                *is |= *was && p.colour == fought;
+                *is |= *was && p.colour == leaver;
             }
         }
         let Some(before) = self.kept.human.replace(now.clone()) else {
