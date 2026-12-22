@@ -14,11 +14,23 @@ use crate::template::KeptTemplate;
 /// The measure of the map of `levels` ([`drawn`]'s letters), whose zone k has base size
 /// `bases[k]`, stands on the level holding its digit (none: level 0) and has its cells' box,
 /// with the connections `ways` (their zones and the ways made); `water` zones have water terrain.
+/// No sea is asked for ([`aimed`]).
 fn measured(
     levels: &[&[&str]],
     bases: &[i32],
     ways: &[([usize; 2], &[Way])],
     water: &[usize],
+) -> LayoutMeasure {
+    aimed(levels, bases, ways, water, None)
+}
+
+/// [`measured`] with the sea's target.
+fn aimed(
+    levels: &[&[&str]],
+    bases: &[i32],
+    ways: &[([usize; 2], &[Way])],
+    water: &[usize],
+    sea: Option<u16>,
 ) -> LayoutMeasure {
     let cells = drawn(levels);
     let template = KeptTemplate {
@@ -65,7 +77,7 @@ fn measured(
         ..Connected::default()
     };
     let state = StepState::new(&template, &cells, &zones, &[], Some(&connected));
-    LayoutMeasure::new(&state).unwrap()
+    LayoutMeasure::new(&state, sea).unwrap()
 }
 
 /// `objective` as (value, of, score).
@@ -93,7 +105,8 @@ fn the_objectives_are_listed_in_order_with_names_of_their_own() {
             "spread",
             "pieces",
             "levels",
-            "no_zone"
+            "no_zone",
+            "sea"
         ]
     );
 }
@@ -319,6 +332,44 @@ fn land_off_its_zones_largest_piece_and_cells_of_no_zone_are_counted() {
     assert_eq!(of(&m, Aim::NoZone).2, WORST);
 }
 
+// covers: RMG-AIM-012
+#[test]
+fn the_sea_is_held_against_its_target() {
+    // The sea of the map of `levels` against `target`.
+    let at_sea = |levels: &[&[&str]], target: u16| {
+        let m = aimed(levels, &[10], &[], &[], Some(target));
+        of(&m, Aim::Sea)
+    };
+    // 5 of 25 cells: a fifth, a zone's own sea and no zone's alike.
+    let fifth = ["0~000", "00w00", "0000~", "w00~0", "00000"];
+    assert_eq!(at_sea(&[&fifth], 2_000), (0, 10_000, 0));
+    // Half of the target and twice it are as far off.
+    assert_eq!(at_sea(&[&fifth], 4_000), (5_000, 10_000, 5_000));
+    assert_eq!(at_sea(&[&fifth], 1_000), (5_000, 10_000, 5_000));
+    // No water at all is the worst, with a target of nothing right, and any water then the worst.
+    let dry = ["00", ".0"];
+    assert_eq!(at_sea(&[&dry], 2_000).2, WORST);
+    assert_eq!(at_sea(&[&dry], 0).2, 0);
+    assert_eq!(at_sea(&[&fifth], 0).2, WORST);
+    // Level 0 alone counts.
+    assert_eq!(at_sea(&[&fifth, &["~~~~~"; 5]], 2_000).2, 0);
+    // No target (no water): nothing to measure.
+    assert_eq!(
+        of(&measured(&[&fifth], &[10], &[], &[]), Aim::Sea),
+        (0, 0, 0)
+    );
+}
+
+// covers: RMG-AIM-012
+#[test]
+fn a_map_with_water_has_a_target_for_its_sea() {
+    let of = |water| sea_target(water, SEA_TARGETS);
+    assert_eq!(of(Water::None), None);
+    assert_eq!(of(Water::Normal), Some(2_000));
+    assert_eq!(of(Water::Islands), Some(5_000));
+    assert_eq!(of(Water::Random), None);
+}
+
 // covers: RMG-AIM-001
 #[test]
 fn before_step_6_there_is_nothing_to_measure() {
@@ -329,5 +380,5 @@ fn before_step_6_there_is_nothing_to_measure() {
     };
     let cells = Cells::new(2, 1);
     let state = StepState::new(&template, &cells, &[], &[], None);
-    assert_eq!(LayoutMeasure::new(&state), None);
+    assert_eq!(LayoutMeasure::new(&state, None), None);
 }

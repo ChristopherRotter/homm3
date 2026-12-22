@@ -118,7 +118,8 @@ pub use mines::{
     Mined, RESOURCE_KINDS, SITE_MINE_PROTOTYPE, SITE_MINE_RESOURCE_CELL, SITE_MINE_SITE,
 };
 pub use objective::{
-    ConnectionMeasure, LayoutMeasure, LayoutObjective, Measured, WORST, ZoneMeasure,
+    ConnectionMeasure, LayoutMeasure, LayoutObjective, Measured, SEA_TARGETS, WORST, ZoneMeasure,
+    sea_target,
 };
 pub use objectives::{
     AIMS, COST_WHOLE, Generator, LayoutReport, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MissedBound,

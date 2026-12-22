@@ -1,5 +1,5 @@
 //! The custom generator's objectives (E30), measured: phase 1's, the quality of a map's layout
-//! ([`LayoutObjective`], RMG-AIM-001 to -011), over what the generation holds at step 6's end
+//! ([`LayoutObjective`], RMG-AIM-001 to -012), over what the generation holds at step 6's end
 //! ([`StepState`]): the zones laid out and drawn (steps 1 and 2), their land painted (step 3) and
 //! the connections made (step 6). One definition for the original's own layouts (the baseline),
 //! the lab's variants and the objective generator (E30's epic, decision 2 and the agent
@@ -18,9 +18,27 @@ use crate::generate::StepState;
 use crate::layout::ZoneGenerator;
 use crate::painter::{ROCK, WATER};
 use crate::plan::Way;
+use crate::settings::Water;
 
 /// The worst score, a whole in ten-thousandths; the best is 0.
 pub const WORST: u32 = 10_000;
+
+/// The sea's targets unless the settings say otherwise (RMG-AIM-012), level 0's share of water in
+/// ten-thousandths: with normal water, with islands. The means of the original's maps (E30's epic,
+/// decision 13).
+pub const SEA_TARGETS: [u16; 2] = [2_000, 5_000];
+
+/// The sea's target for a map's `water` among `targets` (with normal water, with islands); none
+/// without water, where there is no sea to aim at. ([`Water::Random`] is drawn before a map has
+/// any.)
+// rule: RMG-AIM-012
+pub const fn sea_target(water: Water, targets: [u16; 2]) -> Option<u16> {
+    match water {
+        Water::Normal => Some(targets[0]),
+        Water::Islands => Some(targets[1]),
+        Water::None | Water::Random => None,
+    }
+}
 
 /// Phase 1's objectives (E30): what a good layout has little of.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -47,11 +65,13 @@ pub enum LayoutObjective {
     Levels,
     /// RMG-AIM-011: cells of no zone.
     NoZone,
+    /// RMG-AIM-012: the error of level 0's share of water against a target.
+    Sea,
 }
 
 impl LayoutObjective {
     /// Every objective, in the order of the ids ([`LayoutMeasure::measured`]'s).
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::Teleports,
         Self::Shipyards,
         Self::Unmade,
@@ -63,6 +83,7 @@ impl LayoutObjective {
         Self::Pieces,
         Self::Levels,
         Self::NoZone,
+        Self::Sea,
     ];
 
     /// Its name, as tables and presets give it.
@@ -79,6 +100,7 @@ impl LayoutObjective {
             Self::Pieces => "pieces",
             Self::Levels => "levels",
             Self::NoZone => "no_zone",
+            Self::Sea => "sea",
         }
     }
 }
@@ -90,7 +112,7 @@ pub struct Measured {
     /// What is wrong.
     pub value: u64,
     /// The most that could be; 0 when the map has nothing to measure (no connection of the kind,
-    /// one level).
+    /// one level, no water).
     pub of: u64,
 }
 
@@ -330,9 +352,10 @@ fn connection_measures(state: &StepState<'_>, ways: &[Vec<Way>]) -> Vec<Connecti
 
 impl LayoutMeasure {
     /// The layout of what step 6 (or a later step before 11, whose rock takes the underground's
-    /// land) left; none before step 6, whose connections it measures.
+    /// land) left; none before step 6, whose connections it measures. `sea` is the target of level
+    /// 0's share of water in ten-thousandths ([`sea_target`]), none with no water.
     // rule: RMG-AIM-002, RMG-AIM-011
-    pub fn new(state: &StepState<'_>) -> Option<Self> {
+    pub fn new(state: &StepState<'_>, sea: Option<u16>) -> Option<Self> {
         let zones = zone_measures(state);
         let connections = connection_measures(state, &state.connected?.ways);
         let all = || connections.iter();
@@ -352,6 +375,7 @@ impl LayoutMeasure {
             },
             LayoutObjective::Levels => levels(state, &zones),
             LayoutObjective::NoZone => count(state.cells.cells().iter(), |c| c.zone_index() < 0),
+            LayoutObjective::Sea => sea.map_or_else(Measured::default, |s| sea_error(state, s)),
         });
         Some(Self {
             measured,
@@ -427,6 +451,19 @@ fn levels(state: &StepState<'_>, zones: &[ZoneMeasure]) -> Measured {
         error(land_0 * asked_1, land_1 * asked_0)
     };
     errors([error].into_iter())
+}
+
+/// Level 0's water against `target` ten-thousandths of the level: the sea is one more region with a
+/// size to meet, so its error is the zones' ([`error`]): the worst without any, half at half or at
+/// twice the target.
+// rule: RMG-AIM-012
+fn sea_error(state: &StepState<'_>, target: u16) -> Measured {
+    let (w, h, _) = state.cells.size();
+    let level = w.unsigned_abs() as usize * h.unsigned_abs() as usize;
+    let surface = || state.cells.cells().iter().take(level);
+    let water = surface().filter(|c| c.land() == u32::from(WATER)).count();
+    let asked = u128::from(target) * surface().count() as u128;
+    errors([error(water as u128 * u128::from(WORST), asked)].into_iter())
 }
 
 #[cfg(test)]
