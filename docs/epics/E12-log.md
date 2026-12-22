@@ -2384,3 +2384,90 @@ rule took is the same move; no golden's computer casts a Door. The bots' records
 (battles). **Verify** (phase A): the lib tests of `h3-adventure`, `h3-game`, `h3-map`, `h3-sim`,
 `h3-protocol` and `h3-server`, clippy on the touched crates, `cargo check --workspace
 --all-targets`, `check-docs`.
+### T41, the ally's hero, the loose side, the Black Market's price (2026-12-22, `adventure/e12-t41`, `cross-lane` ai)
+
+Decisions 85, 87, 90; design note §62 to §64, §66; `ADV-QUIRK-90`, `ADV-QUIRK-92`; `AI-STUB-39`
+closed. On T37's branch (0ef57d1c4), beside the other builders of increment 4.
+
+**The exchange with an ally's hero** (GAM-TEM-003, ADV-GAR-003, GAM-MAN-001, -002 amended). In a
+meeting whose visitor's owner is not human (`GameState::human`), with
+`quirk.adventure.computer_takes_from_allies` on, the ally's hero counts as the visitor's owner's
+own for the army commands and the artifacts' moves; its settings, its dismissal and its stacks'
+stay `AllyHero`.
+- `h3-adventure`: the group argument of `manage_army`, `army_commands` and `split_range` became
+  `Beside<G>` (`Nothing`, `Group(G)`, `Ally(HeroId)`): what the player's one open decision puts
+  beside its own armies, named by the game with each command (T44 adds the exchange's garrison).
+  The ally's hero named so is `Held::Taken`: its bar the acting player's, its last stack kept
+  (ADV-ARM-002), no stack of it dismissed (`NotOwn`). It is found by the cold lookups after
+  `held` refused it, so a hero's own lookup and `check_bar_owners` are as before.
+- `h3-game`: `GameState::takes_from_allies` (the seat and the flag, read at each command, listing
+  and split range, never kept: a take-over ends it, a hand-over starts it), `GameState::beside`;
+  `check_gift` takes both sides, and the listing of a meeting with an ally keeps what that check
+  takes (its own copy of the gifts' test, `gifts_only`, gone); `legal_management` of the ally's hero
+  lists its moves. Each change is told as a gift's: to the ally's owner as its own, to the
+  visitor's.
+- **A leak closed** (found by T44's review; on `master` since E24 M6 T4b3b): the merge onto an
+  ally's stack was tested on whatever slot the command named before the decision's own check, so
+  a move from an enemy's slot onto the ally's imps answered `DecisionOpen` when it held imps and
+  `AllyHero` when not. The merge is now the player's own hero's alone.
+- **The policy** (CPU-ANS-010, CPU-ART-014; `POLICY_VERSION` 34): `Meeting::start` without its ally
+  branch; `turn::meet` closes the meeting at once (`Meeting::left`) where the engine takes gifts
+  alone and always in the fair variant (ADR-0030 points 11 and 14), told by its fog. Read again in
+  the executable: the plan's Alliance flag is the taker's own player's (0x525DEA, 0x525E1F), and an
+  artifact's resource value and the Alliance of a hero's value read that hero's owner (0x433CB8,
+  0x432D20). So each hero is valued by its owner's reads: a computer ally's weights computed on the
+  state now (`start::weights`, as CPU-TWN-015's gifts), a human's zeros (its record is never
+  written, survey §5.5 #62).
+
+**A computer's side always loose** (GAM-BAT-001, A-80): `GameState::start_battle` sets the loose
+formation for every side whose `human` is false, after the siege's setup. *Agent's call:* so also
+the garrison without a hero of a computer's or a neutral town whose map byte is tight (3 shipped
+towns are tight): the rule's words, and the original's (no hero: loose, 0x463671). A human's
+tight town still defends tight, the town lane's call (told in its inbox).
+
+**The Black Market's price** (ADV-MKT-002, -007): `GameState::market_window` gives a window with
+the buy screen `town::market::trader`; the view, the listing, the answer and the policy read the
+window's. A Trading Post's stays the human's.
+
+**GAM-TEM-003's split** (decision 90): a split into an ally's empty slot stays a gift; the rule
+says why (a human reaches the same in two moves the original takes).
+
+**Tests:** `h3-adventure` `state/tests/teams.rs`; `h3-game` `tests/allies.rs` (the flag on and off,
+the visitor's seat and the ally's each a computer's and a human's: every management command of
+both heroes against the refusals and the listing; the events; a take-over and a hand-over in the
+open meeting; a hero not met; the leak), `tests/battles.rs`, `town/tests/siege.rs`,
+`tests/markets.rs`; the policy's in `computer/meeting`, `equip` and `shop`. The game's test battle
+part had one table for both formations, so no test could tell a tight side: the tight one now
+starts a row lower.
+
+**Bench** (against `master` dfd2e55 built in the same VM; per function the same shape):
+
+| Workload | `master` | branch |
+|---|---|---|
+| computer-turns-towns-36 | 23 571 213 300 | 23 616 842 743 (+0.19 %) |
+| manage-army-12 | 415 495 621 | 418 147 645 (+0.64 %) |
+
+Of the first's +45.6 M, `_int_malloc` is +26.8 M, `malloc_consolidate` +7.1 M, `plan_army` +1.5 M;
+nothing re-baselined.
+
+**The sweep** (a throwaway print, never committed; `h3 ai sweep`, `base:faithful`, difficulty 3, 56
+days): the 51 shipped maps with teams of more than one player and Unholy Quest, 15 008 computer
+turns, no problem, no errand dropped.
+
+| | §60, §64 (160 games) | T41 (52 games) |
+|---|---|---|
+| Meetings with an ally's hero | 1, left at once | 3, each played: Caught in the Middle (day 56, 13 army commands, no artifact), Crimson and CloverA (day 18, equal sums: 3 artifact moves), Tovar's Fortress (Allies) (day 37, 7 army commands, 3 artifact moves, one given back) |
+| Tight sides of a computer | 2 of 17 029 | 2 of 10 954, both Unholy Quest's hero, now loose; no tight town's garrison met |
+| Choices at a Black Market's stock | 805: 406 the same one unit cheaper, 19 another, 114 only at the computer's price, 266 none | 250 on 30 maps: 143, 5, 7, 95 |
+
+The third kind fell from 14 % to 3 %: a purchase the human's price withheld was asked, and counted,
+again at every later visit; now it is made at the first.
+
+**Replays:** no golden moves: `h3 adventure verify` passes all 186, so none meets one of the
+three rules.
+
+**On the stack** (after T38, before T39): rebased, `POLICY_VERSION` 34. **Verify:** CI's full verify
+dispatched on the branch (9e76777b6) passes, coverage and `bench-check` included; `h3 adventure
+verify` passes all 186 again; both bots' records regenerated and the same (`h3 ai eval`, report-v1
+and neutral-v1). The bench and the sweep above were measured before T38's rules. The scoped verify
+with the original data runs once at the stack's tip.

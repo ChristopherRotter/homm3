@@ -459,29 +459,37 @@ pub(super) fn leave_guards(state: &GameState, player: PlayerId) -> Option<GameCo
 /// The exchange of an open meeting or map garrison's exchange of `player`'s (`ai_meeting`
 /// 0x525DC0, `ai_garrison_visit` 0x524370; CPU-ANS-010): the meeting's errand
 /// (`super::meeting::Meeting`) begun with its first command; none for any other decision or
-/// outside its turn (the default then closes it).
+/// outside its turn (the default then closes it). An ally's hero as an own one where the engine
+/// takes it (GAM-TEM-003, `GameState::takes_from_allies`: a seat that is no human's), else left at
+/// once; always left by the fair variant, which `fog` tells, as it plays by a human's rules (E12
+/// T41, ADR-0030 points 11 and 14).
 pub(super) fn meet(
     state: &GameState,
     rules: &GameRuleset,
     player: PlayerId,
     memory: &mut Memory,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
+    let own = || {
+        state.meeting_ally_of(player).is_none()
+            || fog == SearchFog::Computer && state.takes_from_allies(rules, player)
+    };
     let met = state
         .meeting(player)
-        .map(|[visitor, other]| (visitor, Met::Hero(other)))
+        .map(|[visitor, other]| {
+            if own() {
+                Meeting::new(visitor, Met::Hero(other))
+            } else {
+                Meeting::left(visitor, Met::Hero(other))
+            }
+        })
         .or_else(|| {
             state
                 .exchange(player)
-                .map(|exchange| (exchange.hero, Met::Garrison(exchange.garrison)))
+                .map(|exchange| Meeting::new(exchange.hero, Met::Garrison(exchange.garrison)))
         });
-    let ((visitor, met), turn) = met.zip(memory.today(state.day()))?;
-    begin(
-        state,
-        rules,
-        player,
-        turn,
-        Routine::Meeting(Meeting::new(visitor, met)),
-    )
+    let (meeting, turn) = met.zip(memory.today(state.day()))?;
+    begin(state, rules, player, turn, Routine::Meeting(meeting))
 }
 
 /// The answer in an open purchase's window of `player`'s (`super::shop::answer`; CPU-ANS-006 to

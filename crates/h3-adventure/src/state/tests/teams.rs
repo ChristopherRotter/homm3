@@ -4,6 +4,7 @@
 use h3_contracts::PlayerId;
 
 use super::{allies, build, error, setup};
+use crate::army::Beside;
 use crate::setup::{Pos, SetupError};
 
 const RED: PlayerId = PlayerId::new(0);
@@ -84,8 +85,17 @@ fn manage(
     state: &mut crate::AdventureState,
     command: crate::ArmyCommand,
 ) -> Result<(), crate::ArmyCommandError> {
+    manage_beside(state, command, Beside::Nothing)
+}
+
+/// [`manage`] with what red's open decision puts beside its armies.
+fn manage_beside(
+    state: &mut crate::AdventureState,
+    command: crate::ArmyCommand,
+    beside: Beside<&mut alloc::vec::Vec<h3_contracts::ArmyStack>>,
+) -> Result<(), crate::ArmyCommandError> {
     let before = state.clone();
-    let result = state.manage_army(&crate::testing::rules().1, RED, &command, None);
+    let result = state.manage_army(&crate::testing::rules().1, RED, &command, beside);
     if result.is_err() {
         assert_eq!(*state, before);
     }
@@ -181,11 +191,11 @@ fn a_command_s_target_may_be_an_ally_s_hero_onto_its_empty_slots_alone() {
     // The split's range: into an empty slot of blue's, none onto a stack of it.
     let part = crate::testing::rules().1;
     assert_eq!(
-        state.split_range(&part, RED, (at(red, 0), at(blue, 1)), None),
+        state.split_range(&part, RED, (at(red, 0), at(blue, 1)), Beside::Nothing),
         Some(1..=4)
     );
     assert_eq!(
-        state.split_range(&part, RED, (at(red, 0), at(blue, 0)), None),
+        state.split_range(&part, RED, (at(red, 0), at(blue, 0)), Beside::Nothing),
         None
     );
     // The listed commands onto blue's army are the moves into its two empty slots and the merge
@@ -194,7 +204,7 @@ fn a_command_s_target_may_be_an_ally_s_hero_onto_its_empty_slots_alone() {
         &part,
         RED,
         (ArmyRef::Hero(red), Some(ArmyRef::Hero(blue))),
-        None,
+        Beside::Nothing,
     );
     let onto_blue: alloc::vec::Vec<_> = listed
         .iter()
@@ -448,4 +458,125 @@ mod knowledge {
             assert_eq!(known(&rules, &s, BLUE), [], "{k}");
         }
     }
+}
+
+// covers: GAM-TEM-003, ADV-GAR-003, ADV-ARM-002
+#[test]
+fn an_ally_s_hero_a_computer_s_meeting_takes_from_counts_as_its_own_but_for_a_dismissal() {
+    use crate::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot};
+    use h3_contracts::HeroId;
+
+    use super::{GOG, IMP, stack};
+    // E12 T41 (`ADV-QUIRK-90`): red's hero 1 with imps in slot 0 and gogs in slot 1, blue's hero
+    // 5, an ally's, with imps in slot 0 and gogs in slot 2 (of the rules' three); the game names blue's hero beside.
+    let (red, blue) = (HeroId::new(1), HeroId::new(5));
+    let at = |hero, slot| ArmySlot {
+        army: ArmyRef::Hero(hero),
+        slot,
+    };
+    let mut armed = setup();
+    armed.heroes[0].army = alloc::vec![stack(0, IMP, 12), stack(2, GOG, 3)];
+    armed.heroes[1].army = alloc::vec![stack(0, IMP, 5), stack(1, GOG, 2)];
+    let ally = allies(armed.clone());
+    let army = |state: &crate::AdventureState, hero| state.hero(hero).unwrap().army.clone();
+    let part = crate::testing::rules().1;
+    let to = |from, to| ArmyCommand::Move { from, to };
+    let split = |from, to, count| ArmyCommand::Split { from, to, count };
+    // Each on a fresh state: a stack taken into an empty slot, a swap from either side, a merge,
+    // a part taken, a stack moved and one merged within blue's own army.
+    for (command, reds, blues) in [
+        (
+            to(at(blue, 2), at(red, 2)),
+            &[stack(0, IMP, 5), stack(1, GOG, 2), stack(2, GOG, 3)][..],
+            &[stack(0, IMP, 12)][..],
+        ),
+        (
+            to(at(red, 1), at(blue, 0)),
+            &[stack(0, IMP, 5), stack(1, IMP, 12)],
+            &[stack(0, GOG, 2), stack(2, GOG, 3)],
+        ),
+        (
+            to(at(blue, 0), at(red, 1)),
+            &[stack(0, IMP, 5), stack(1, IMP, 12)],
+            &[stack(0, GOG, 2), stack(2, GOG, 3)],
+        ),
+        (
+            to(at(blue, 0), at(red, 0)),
+            &[stack(0, IMP, 17), stack(1, GOG, 2)],
+            &[stack(2, GOG, 3)],
+        ),
+        (
+            split(at(blue, 0), at(red, 2), 4),
+            &[stack(0, IMP, 5), stack(1, GOG, 2), stack(2, IMP, 4)],
+            &[stack(0, IMP, 8), stack(2, GOG, 3)],
+        ),
+        (
+            split(at(red, 0), at(blue, 0), 13),
+            &[stack(0, IMP, 4), stack(1, GOG, 2)],
+            &[stack(0, IMP, 13), stack(2, GOG, 3)],
+        ),
+        (
+            to(at(blue, 0), at(blue, 1)),
+            &[stack(0, IMP, 5), stack(1, GOG, 2)],
+            &[stack(1, IMP, 12), stack(2, GOG, 3)],
+        ),
+    ] {
+        let mut state = build(&ally).unwrap();
+        manage_beside(&mut state, command, Beside::Ally(blue)).unwrap();
+        assert_eq!(
+            (&army(&state, red)[..], &army(&state, blue)[..]),
+            (reds, blues),
+            "{command:?}"
+        );
+    }
+    // Blue's last stack never leaves it (ADV-ARM-002) but by a swap, and no stack of it is
+    // dismissed.
+    let mut state = build(&ally).unwrap();
+    manage_beside(&mut state, to(at(blue, 2), at(red, 1)), Beside::Ally(blue)).unwrap();
+    let last = to(at(blue, 0), at(red, 2));
+    assert_eq!(
+        manage_beside(&mut state, last, Beside::Ally(blue)),
+        Err(ArmyCommandError::LastStack)
+    );
+    let mut state = build(&ally).unwrap();
+    let dismiss = ArmyCommand::Dismiss { at: at(blue, 0) };
+    assert_eq!(
+        manage_beside(&mut state, dismiss, Beside::Ally(blue)),
+        Err(ArmyCommandError::NotOwn)
+    );
+    // Listed from blue's hero: its two stacks onto every other slot of its army and onto every
+    // slot of red's, no dismissal.
+    let armies = (ArmyRef::Hero(blue), Some(ArmyRef::Hero(red)));
+    let listed = state.army_commands(&part, RED, armies, Beside::Ally(blue));
+    let moves: alloc::vec::Vec<_> = [0, 2]
+        .into_iter()
+        .flat_map(|from| {
+            let within = (0..3)
+                .filter(move |&to| to != from)
+                .map(move |to| (blue, to));
+            within
+                .chain((0..3).map(|to| (red, to)))
+                .map(move |(hero, slot)| to(at(blue, from), at(hero, slot)))
+        })
+        .collect();
+    assert_eq!(listed, moves);
+    // The splits' ranges both ways: into an empty slot, onto a stack of the creature.
+    let range = |from, to| state.split_range(&part, RED, (from, to), Beside::Ally(blue));
+    assert_eq!(range(at(blue, 0), at(red, 2)), Some(1..=11));
+    assert_eq!(range(at(blue, 0), at(red, 0)), Some(1..=16));
+    assert_eq!(range(at(red, 0), at(blue, 0)), Some(1..=16));
+    assert_eq!(range(at(blue, 0), at(red, 1)), None);
+    // Only the hero named, and only an ally's: another beside, and blue on another team, leave
+    // blue's hero not red's.
+    let mut other = build(&ally).unwrap();
+    let mut apart = build(&armed).unwrap();
+    let take = to(at(blue, 2), at(red, 2));
+    let refused = Err(ArmyCommandError::NotYourHero(blue));
+    let red_named = Beside::Ally(red);
+    assert_eq!(manage_beside(&mut other, take, red_named), refused);
+    assert_eq!(manage_beside(&mut apart, take, Beside::Ally(blue)), refused);
+    assert_eq!(
+        apart.army_commands(&part, RED, armies, Beside::Ally(blue)),
+        []
+    );
 }
