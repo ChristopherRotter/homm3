@@ -579,12 +579,12 @@ impl Held {
         built
             .into_iter()
             .filter_map(|combination| {
-                let parts = &core.artifact(combination)?.parts;
+                let parts = core.artifact(combination).map_or(&[][..], |a| &a.parts);
                 let part = |item: &Option<ArtifactInstance>| {
                     item.is_some_and(|item| parts.contains(&item.artifact))
                 };
-                let at = details.worn.iter().rposition(part)?;
-                Some(Step::Assemble(hero, Position(at)))
+                let last = details.worn.iter().rposition(part);
+                last.map(|at| Step::Assemble(hero, Position(at)))
             })
             .collect()
     }

@@ -191,8 +191,8 @@ fn held(state: &GameState, player: PlayerId) -> Vec<(HeroId, Held)> {
     let mut held: Vec<(HeroId, Held)> = on_map
         .chain(garrisoned)
         .filter_map(|hero| {
-            let details = state.hero(hero.id)?;
-            Some((hero.id, Held::of(details, false)))
+            let details = state.hero(hero.id);
+            details.map(|details| (hero.id, Held::of(details, false)))
         })
         .collect();
     // A hero is on the map or in one garrison: each once.
