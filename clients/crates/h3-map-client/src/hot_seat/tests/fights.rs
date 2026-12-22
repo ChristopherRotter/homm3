@@ -28,10 +28,6 @@ impl Host for Frames {
         None
     }
 
-    fn targets(&self, _: PlayerId, _: Query) -> Option<Vec<h3_protocol::wire::Target>> {
-        None
-    }
-
     fn manifest(&self) -> &GameManifest {
         &self.0
     }

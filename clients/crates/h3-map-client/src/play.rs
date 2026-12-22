@@ -571,6 +571,16 @@ pub(crate) trait Hosting {
         Ok(())
     }
 
+    /// The viewer's screen begins its turn of `day` (E24 M8 T10, design-m8 §8.56: a server's turn's
+    /// time waits for that word, [`crate::remote::Remote::begin_turn`]); a hot seat's session is
+    /// held until then ([`window::Session::started`]).
+    ///
+    /// # Errors
+    /// The connection dropped.
+    fn begin_turn(&mut self, _day: u32) -> Result<(), String> {
+        Ok(())
+    }
+
     /// Each side's time at a battle's start against another player's side, ms, as the game's
     /// clock was listed (E24 M8 T6b2: the allowance's base, SRV-Q32); none in a hot seat, without a
     /// limit (the default since E24 M8) or not listed.
@@ -679,6 +689,10 @@ impl Hosting for crate::remote::Online {
 
     fn heard(&mut self) -> (Vec<crate::remote::Heard>, Vec<u32>) {
         (self.host().heard(), self.host().pinged())
+    }
+
+    fn begin_turn(&mut self, day: u32) -> Result<(), String> {
+        self.host().begin_turn(day)
     }
 
     fn presence(&mut self) -> Vec<crate::remote::Presence> {
@@ -1231,6 +1245,15 @@ where
 
     fn started(&mut self, now: u64) {
         self.kept.release(now);
+        // The view's turn's timer starts (E24 M8 T10, design-m8 §8.56): what came before it was
+        // shown (the others' walks, a battle's result, the last turn's expiry's box). A server's
+        // turn's time waits for the word; one that passed on already has none to begin.
+        let view = self.hot.seat(self.player).and_then(|s| s.view.as_ref());
+        let day = view.map(|v| v.day).filter(|_| self.shows());
+        if let Some(day) = day {
+            // A connection lost meanwhile: said again at the re-join, or the seat gone.
+            let _ = self.hot.begin_turn(day);
+        }
     }
 
     fn battle(&mut self, now: u64, battle: u32) -> Option<GameSeat> {
@@ -1306,7 +1329,8 @@ where
         let clock = self.hot.seat(self.player).and_then(|s| s.clock);
         let fights = self.hot.fighting() == Some(self.player);
         let held = clock.is_some_and(|c| {
-            let stopped = c.turn.is_some_and(|t| !t.running);
+            // A timer that waits for the view's own word is no hold (E24 M8 T10).
+            let stopped = c.turn.is_some_and(|t| !t.running) && !c.begins;
             stopped && (c.level_up.is_some() || c.waits || fights)
         });
         held && self.hot.online() && self.shows()
@@ -2805,6 +2829,7 @@ pub(crate) mod tests {
     mod rejoin;
     mod screens;
     mod town;
+    mod word;
 
     use h3_map_view::clock::Linked;
     use h3_map_view::engine::parse;

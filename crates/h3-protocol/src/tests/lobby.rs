@@ -12,7 +12,7 @@ use crate::map;
 use crate::map::game::offer_clock;
 use crate::session::game::Clock;
 use crate::wire::game::{
-    Computer, HostRules, MapGameInfo, MapIdentity, MapOffer, OfferClock, SeatedPlayer,
+    Computer, HostRules, MapGameInfo, MapIdentity, MapOffer, OfferClock, SeatKind, SeatedPlayer,
 };
 use crate::wire::setup::{BegunSetup, SetupInfo};
 use crate::wire::{GameInfo, Offer, Phase, Refusal, Seat, Seated, ServerMessage, WireU64};
@@ -25,7 +25,7 @@ fn offers() -> Vec<Offer> {
     ]
 }
 
-/// A map offer of two players (by hand: the lobby reads only its id and players).
+/// A map offer of two players (by hand: the lobby reads only its id and its players' kinds).
 fn maps() -> Vec<MapOffer> {
     vec![MapOffer {
         id: "duel".to_string(),
@@ -33,6 +33,7 @@ fn maps() -> Vec<MapOffer> {
         size: 36,
         levels: 2,
         players: vec![0, 1],
+        kinds: vec![SeatKind::Any; 2],
         difficulty: 1,
         packs: vec![],
         profile: "base:faithful".to_string(),
@@ -382,6 +383,7 @@ fn whole_games_are_created_from_map_offers_and_listed() {
     let restored = MapGameInfo {
         clock: offer_clock(&Clock {
             turn_ms: Some(60_000),
+            begin_ms: None,
             ..Clock::UNLIMITED
         }),
         phase: Phase::Running,
@@ -438,6 +440,7 @@ fn the_computers_colours_are_other_players_of_the_map_each_once_and_no_seat() {
     let hosted = MapOffer {
         id: "custom".to_string(),
         players: vec![0, 1, 2],
+        kinds: vec![SeatKind::Any; 3],
         ..maps()[0].clone()
     };
     let mut lobby = lobby(9, 9);
@@ -466,13 +469,41 @@ fn the_computers_colours_are_other_players_of_the_map_each_once_and_no_seat() {
 }
 
 #[test]
+fn a_colour_no_human_may_play_is_no_seat_and_one_only_a_human_may_no_computers() {
+    // E24 M8 T10 (v161, MCL-Q100): the map's kinds, red anyone's, blue a human's alone, tan the
+    // computer's alone.
+    let hosted = MapOffer {
+        id: "custom".to_string(),
+        players: vec![0, 1, 2],
+        kinds: vec![SeatKind::Any, SeatKind::Human, SeatKind::Computer],
+        ..maps()[0].clone()
+    };
+    let mut lobby = lobby(9, 9);
+    let refused = |lobby: &mut Lobby<u8>, player, computers: &[u8]| {
+        (lobby.create_hosted(1, (&hosted, player, computers), false)).unwrap_err()
+    };
+    assert_eq!(refused(&mut lobby, 2, &[]), Refusal::NoSuchSeat);
+    assert_eq!(refused(&mut lobby, 0, &[1]), Refusal::BadComputers);
+    // Named the computer's or not, tan's seat is none.
+    for computers in [&[][..], &[2]] {
+        let created = lobby.create_hosted(1, (&hosted, 0, computers), false);
+        assert!(created.is_ok(), "{computers:?}");
+    }
+    assert!(lobby.create_hosted(1, (&hosted, 1, &[0]), false).is_ok());
+    let open: Vec<_> = (map_games(&lobby).iter()).map(|g| g.open.clone()).collect();
+    assert_eq!(open, [vec![0, 1], vec![0, 1], vec![1]]);
+}
+
+#[test]
 fn whole_games_of_hosts_maps_are_listed_beside_the_offers_games() {
     // A host's map (E24 M8 T2c1): its rules' id, three players, no lobby offer of its own.
     let hosted = MapOffer {
         id: "custom".to_string(),
         players: vec![0, 1, 2],
+        kinds: vec![SeatKind::Any; 3],
         clock: offer_clock(&Clock {
             turn_ms: Some(120_000),
+            begin_ms: None,
             ..Clock::UNLIMITED
         }),
         ..maps()[0].clone()

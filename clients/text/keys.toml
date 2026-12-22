@@ -4270,6 +4270,12 @@ original = [{ at = "GENRLTXT:33", printf = ["hero", "price"] }]
 id = "battle.surrender.poor"
 original = [{ at = "GENRLTXT:30" }]
 
+# The other side's player left the game in the battle, whose side then retreats (E24 M8 T10, the map
+# client lane's design-m8 §8.56; `network_player_left` 0x47A5AC: record 417, an OK box of 15 s).
+[[key]]
+id = "battle.left"
+original = [{ at = "GENRLTXT:417" }]
+
 # Auto Combat's question to the human whose stack plays itself when the computer's retreat test
 # says yes, once a battle (E17 M6 T5b2a; design §12.19: 0x477F56, record 414 with the side's own
 # hero's name), and the offer after its OK (0x478160: record 130 with the hero's name and the

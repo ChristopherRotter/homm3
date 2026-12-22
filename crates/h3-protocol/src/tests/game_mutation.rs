@@ -129,7 +129,8 @@ static QUERIES: LazyLock<Vec<Vec<u8>>> = LazyLock::new(|| {
         Query::SecondTargets { spell: 63, target },
         Query::CreatureCastTargets {},
     ];
-    let battle = battle.into_iter().map(|query| GameQuery::Battle { query });
+    let battle = (battle.into_iter().map(|query| GameQuery::Battle { query }))
+        .chain([GameQuery::BattleTargets]);
     heroes
         .chain(towns)
         .chain(battle)

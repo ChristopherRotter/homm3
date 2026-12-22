@@ -33,6 +33,7 @@ const P1: PlayerId = PlayerId::new(1);
 /// A minute a turn, 20 s a level-up, 30 s and 5 s a command in a battle between players.
 const CLOCK: Clock = Clock {
     turn_ms: Some(60_000),
+    begin_ms: None,
     level_up_ms: Some(20_000),
     battle: Some(Allowance {
         base_ms: 30_000,

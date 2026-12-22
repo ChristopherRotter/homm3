@@ -957,6 +957,7 @@ impl<'g> Prepared<'g> {
             clock,
             // The clock is held under a notice's box (E17 M5 T5a).
             notice_held: false,
+            left_until: None,
             opening_until,
             shown: None,
             next,
@@ -1121,6 +1122,8 @@ pub struct Hosted<'g> {
     changes: Changes,
     clock: Clock,
     notice_held: bool,
+    /// When the box of a player who left closes by itself, the host's time (ns; E24 M8 T10).
+    left_until: Option<u64>,
     opening_until: Option<u64>,
     shown: Option<Frame>,
     next: Option<Frame>,
@@ -1186,8 +1189,20 @@ impl<'g> Hosted<'g> {
         self.pass = Pass::default();
         // The box open as the pass starts, to tell one that opens in it (E17 M5 T8b2).
         let box_before = box_shown(&self.battle);
-        // The result window opens at the battle's end (E17 M5 T4b1).
         let ms = self.clock.ms(ticks_ns());
+        // The other side's player left the game (E24 M8 T10): its box first, 15 s without its OK.
+        let ticks = ticks_ns();
+        if self.battle.open_left(ms) {
+            lines.push(format!(
+                "the other player left the game: its box opened at {ms} ms"
+            ));
+            self.left_until = Some(ticks + u64::from(crate::boxes::LEFT_MS) * 1_000_000);
+            self.pass.book_changed = true;
+        }
+        if self.left_until.take_if(|until| *until <= ticks).is_some() && self.battle.close_left() {
+            self.pass.book_changed = true;
+        }
+        // The result window opens at the battle's end (E17 M5 T4b1).
         if self.battle.open_result(ms) {
             lines.push(format!("the result window opened at {ms} ms"));
             self.pass.book_changed = true;

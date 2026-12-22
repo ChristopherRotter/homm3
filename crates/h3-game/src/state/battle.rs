@@ -520,11 +520,43 @@ impl GameState {
         command: Command,
         sink: &mut S,
     ) -> Result<(), GameCommandError> {
+        self.owned_command(rules, (player, false), command, sink)
+    }
+
+    /// The system's `Battle` for `player`'s side (GAM-SYS-003): as the player's own
+    /// ([`Self::battle_command`]); since E24 M8 T10 (MCL-Q152, GAM-END-010) the Retreat that one
+    /// refuses is taken for the defending side of a colour that is no human's (handed over): the
+    /// original's `network_player_left` 0x47A500, which ends the battle as the retreat of a
+    /// defender who left the game, whichever side acts, with or without a hero, in a town too.
+    ///
+    /// # Errors
+    ///
+    /// [`Self::battle_command`]'s; the state is then unchanged.
+    // rule: GAM-SYS-003, GAM-END-010
+    pub(crate) fn side_command<S: Sink>(
+        &mut self,
+        rules: &GameRuleset,
+        player: PlayerId,
+        command: Command,
+        sink: &mut S,
+    ) -> Result<(), GameCommandError> {
+        let leaves = command == Command::Retreat && self.human(player) == Some(false);
+        self.owned_command(rules, (player, leaves), command, sink)
+    }
+
+    /// [`Self::battle_command`] and [`Self::side_command`]: whether its player `leaves` the game.
+    fn owned_command<S: Sink>(
+        &mut self,
+        rules: &GameRuleset,
+        (player, leaves): (PlayerId, bool),
+        command: Command,
+        sink: &mut S,
+    ) -> Result<(), GameCommandError> {
         self.players
             .get(player.index())
             .ok_or(GameCommandError::UnknownPlayer(player))?;
         let at = self.first(player).ok_or(GameCommandError::NoBattle)?;
-        self.command_battle(rules, (at, Some(player)), command, sink)
+        self.command_battle(rules, (at, Some(player), leaves), command, sink)
     }
 
     /// `Battle` from the system actor (ADR-0017 point 2; E08 T20b2): a command to the first open
@@ -549,7 +581,7 @@ impl GameState {
             .iter()
             .position(|d| d.battle().is_some_and(|b| b.unowned_to_act()))
             .ok_or(GameCommandError::NoBattle)?;
-        self.command_battle(rules, (at, None), command, sink)
+        self.command_battle(rules, (at, None, false), command, sink)
     }
 
     /// The first open battle, in the decisions' order, whose side to act no player owns: the
@@ -565,11 +597,13 @@ impl GameState {
     }
 
     /// A command to the battle of the decision at `at`, for the side `owner` owns (none: an
-    /// unowned side) while it is to act ([`Self::battle_command`], [`Self::system_battle_command`]).
+    /// unowned side) while it is to act ([`Self::battle_command`], [`Self::system_battle_command`]);
+    /// for a defender who `leaves` the game its retreat, where the battle refuses its command
+    /// ([`Self::side_command`]).
     fn command_battle<S: Sink>(
         &mut self,
         rules: &GameRuleset,
-        (at, owner): (usize, Option<PlayerId>),
+        (at, owner, leaves): (usize, Option<PlayerId>, bool),
         command: Command,
         sink: &mut S,
     ) -> Result<(), GameCommandError> {
@@ -588,16 +622,30 @@ impl GameState {
             .state
             .side_to_act()
             .filter(|side| battle.owners[side.index()] == owner)
-            .ok_or(GameCommandError::NotYourSide)?;
-        h3_battle::validate(&battle.state, rules.battle(), side, command)
-            .map_err(GameCommandError::Battle)?;
+            .ok_or(GameCommandError::NotYourSide)
+            .and_then(|side| {
+                h3_battle::validate(&battle.state, rules.battle(), side, command)
+                    .map_err(GameCommandError::Battle)
+                    .map(|()| side)
+            });
+        let leaves = leaves && battle.owners[BattleSide::Defender.index()] == owner;
+        if !leaves {
+            side?;
+        }
         let open = Arc::make_mut(battle);
         let mut events = BattleSink {
             sink: &mut *sink,
             owners: open.owners,
         };
-        // Validated: the command applies.
-        let _ = h3_battle::apply(&mut open.state, rules.battle(), side, command, &mut events);
+        match side {
+            // Validated: the command applies.
+            Ok(side) => {
+                let _ =
+                    h3_battle::apply(&mut open.state, rules.battle(), side, command, &mut events);
+            }
+            // rule: GAM-END-010
+            Err(_) => h3_battle::forfeit(&mut open.state, BattleSide::Defender, &mut events),
+        }
         self.settle(rules, at, sink);
         Ok(())
     }
@@ -925,6 +973,11 @@ impl GameState {
         let base = battle_experience(rules, &outcome.stacks[l], defeated);
         // rule: TWN-SIE-006
         let base = town::siege_experience(base, siege && w == BattleSide::Attacker);
+        // rule: GAM-END-010
+        // A side without a hero flees only as its player leaves the game: the original takes the
+        // hero's 500 off all the same (0x46A3FC), below 0 too (a slip: held at 0).
+        let left = matches!(outcome.result, BattleResult::Retreat(_)) && heroes[l].is_none();
+        let base = base.saturating_sub(if left { DEFEATED_HERO_EXPERIENCE } else { 0 });
         let gained = self
             .hero(hero)
             .map_or(0, |d| gained_experience(d, core, base));

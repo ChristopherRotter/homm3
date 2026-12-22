@@ -269,6 +269,36 @@ fn a_retreat_or_a_surrender_gives_no_artifacts_and_no_500() {
     }
 }
 
+// E24 M8 T10: the original's sum of a retreat takes 500 off, a hero there or not.
+// covers: GAM-END-010
+#[test]
+fn a_garrison_whose_player_left_costs_the_winner_500_never_below_none() {
+    let rules = rules();
+    let game = GameState::new(&rules, &setup(), 5).unwrap();
+    let sides = (
+        [Some(RED), Some(BLUE)],
+        [Some(RED_HERO), None],
+        Pos::new(0, 0, 0),
+    );
+    let mut left = outcome(BattleResult::Retreat(BattleSide::Defender));
+    left.heroes[1] = None;
+    let gained = |left: &BattleOutcome| {
+        let (_, changes) = end(&game, &rules, sides, left);
+        changes.iter().find_map(|&(_, _, c)| match c {
+            HeroChange::GainExperience(points) => Some(points),
+            _ => None,
+        })
+    };
+    let killed = hp(&rules, IMP, 4) + hp(&rules, GOG, 2) + hp(&rules, IMP, 2);
+    assert!(killed < 500);
+    assert_eq!(gained(&left), None);
+    let more = &mut left.stacks[1][0];
+    (more.start, more.end) = (1_000, 0);
+    let more = more.creature;
+    let killed = gained(&left).unwrap() + 500;
+    assert!(killed >= hp(&rules, more, 1_000));
+}
+
 // covers: GAM-BAT-002
 #[test]
 fn a_draw_gives_no_experience_but_spends_mana_and_machines() {

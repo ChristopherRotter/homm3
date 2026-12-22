@@ -12,7 +12,8 @@
 //! T31) what Visions shows of a wandering monster by a hero (`h3_game::monster_glance`,
 //! [`MonsterGlance`]), since v145 (E24 M6 T5f2) a cast's targets
 //! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`) and since v149 (E24 M6 T6c1a)
-//! the tavern's rumour (`h3_game::rumour`, [`Rumour`]).
+//! the tavern's rumour (`h3_game::rumour`, [`Rumour`]) and since v161 (E24 M8 T10, MCL-Q171 (b))
+//! a battle turn's targets whole ([`GameQuery::BattleTargets`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
 //! it would have left there, and the path to it as its node's chain of steps, the paths' common
@@ -55,6 +56,11 @@ pub enum GameQuery {
         /// The question.
         query: Query,
     },
+    /// Every target of the player's battle turn (E24 M8 T10, v161; MCL-Q171 (b)): what
+    /// [`Query::CastTargets`] answers for each spell its hero may cast now and
+    /// [`Query::CreatureCastTargets`] for its active stack, in one message, so that a hero with
+    /// many spells does not wait on a message each.
+    BattleTargets,
     /// The Thieves' Guild the player may open now (`h3_game::thieves_guild`; TWN-TAV-007, v74).
     ThievesGuild,
     /// The player's hero `hero`'s route to `to`, past today's reach (`h3_game::legal_route`;
@@ -136,6 +142,14 @@ pub enum GameAnswer {
         /// without a battle of the player's.
         targets: Vec<Target>,
     },
+    /// A battle turn's targets (v161), at most `h3_battle::MAX_CAST_TARGETS` a spell.
+    BattleTargets {
+        /// Those of each spell the hero may cast now, in the spells' order (`GameTurn`'s
+        /// `castable`): none without a battle of the player's whose side is to act.
+        spells: Vec<SpellTargets>,
+        /// Those of the active stack's own cast.
+        creature: Vec<Target>,
+    },
     /// The Thieves' Guild (v74).
     ThievesGuild {
         /// The guild at the player's level: none outside its turn, or without a town with a
@@ -213,6 +227,16 @@ pub enum GameAnswer {
         /// (`h3_game::rumour`).
         rumour: Option<Rumour>,
     },
+}
+
+/// A spell's targets in a battle turn (E24 M8 T10, v161; [`GameAnswer::BattleTargets`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpellTargets {
+    /// The spell, by handle.
+    pub spell: u16,
+    /// Where its hero may cast it now, as a battle's `QueryResult` gives them.
+    pub targets: Vec<Target>,
 }
 
 /// The tavern's rumour (E24 M6 T6c1a, v149; GAM-RUM-001 to -005; `h3_game::Rumour`): its kind and

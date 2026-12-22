@@ -211,14 +211,19 @@ async fn a_journal_that_does_not_read_keeps_every_stored_map() {
 
 /// A map of 36 tiles a side with `objects`, both players anyone's, any town allowed, as a file.
 fn written(objects: Vec<MapObject>) -> Vec<u8> {
-    let player = writer::Player {
-        human: true,
-        computer: true,
-        towns: 0x1ff,
-    };
+    written_for(&[(true, true); 2], objects)
+}
+
+/// [`written`] for the first colours, each whether a human and whether the computer may play it.
+fn written_for(kinds: &[(bool, bool)], objects: Vec<MapObject>) -> Vec<u8> {
     let mut players = [const { None }; 8];
-    players[0] = Some(player.clone());
-    players[1] = Some(player);
+    for (player, &(human, computer)) in players.iter_mut().zip(kinds) {
+        *player = Some(writer::Player {
+            human,
+            computer,
+            towns: 0x1ff,
+        });
+    }
     let map = writer::Map {
         name: String::from("Host"),
         description: String::new(),
@@ -260,6 +265,39 @@ fn accepted(rules: &Arc<HostRules>, bytes: &[u8]) -> Result<HostMap, Refused> {
     let host = (&Limits::default(), Path::new("/nonexistent-h3-data"));
     let rules = std::slice::from_ref(rules);
     host::accept(rules, "custom", (bytes.to_vec(), &[]), host)
+}
+
+#[test]
+fn a_colour_no_human_may_play_is_the_computers() {
+    // E24 M8 T10 (MCL-Q100): red anyone's, blue a human's alone, tan the computer's alone.
+    let rules = compiled();
+    let heroes = || {
+        let tiles = [(4, 4), (14, 14), (24, 24)];
+        (0..3).zip(tiles).map(|(p, tile)| random_hero(p, tile))
+    };
+    let seated = |kinds: &[(bool, bool)]| {
+        let map = writer::gzip(&written_for(kinds, heroes().collect()));
+        let offer = accepted(&rules, &map).unwrap().offer;
+        let humans: Vec<bool> = offer.setup.players.iter().map(|p| p.human).collect();
+        (humans, offer.info.kinds.clone())
+    };
+    use h3_protocol::wire::game::SeatKind;
+    assert_eq!(
+        seated(&[(true, true), (true, false), (false, true)]),
+        (
+            vec![true, true, false],
+            vec![SeatKind::Any, SeatKind::Human, SeatKind::Computer]
+        )
+    );
+    // No colour for a human: the first is one's, as the original's single game's.
+    let computer = SeatKind::Computer;
+    assert_eq!(
+        seated(&[(false, true); 3]),
+        (
+            vec![true, false, false],
+            vec![SeatKind::Any, computer, computer]
+        )
+    );
 }
 
 #[test]

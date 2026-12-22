@@ -632,6 +632,7 @@ impl MapOffer {
         }
         Clock {
             turn_ms: (self.turn_minutes).map(|minutes| u64::from(minutes) * 60_000),
+            begin_ms: self.turn_minutes.map(|_| Clock::BEGIN_MS),
             level_up_ms: Some(u64::from(self.level_up_ms)).filter(|&ms| ms > 0),
             battle: (self.battle_ms > 0).then(|| Allowance {
                 base_ms: u64::from(self.battle_ms),
