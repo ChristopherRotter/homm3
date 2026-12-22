@@ -444,6 +444,8 @@ fn its_windows_take_every_input_until_they_close() {
     assert_eq!(open.boxes(), [[74, 126, 652, 348]]);
     let alone = open.draws("player.pal").len();
     let (hero, angel) = (at(&open, PORTRAIT), at(&open, CREATURES + 2));
+    // A move onto an item tells its text, a second one there nothing.
+    assert!(open.moved(angel) && !open.moved(angel));
     // Nothing held: a release and a key without a window do nothing.
     assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.right_release(), Answer::Nothing);
@@ -489,6 +491,7 @@ fn its_windows_take_every_input_until_they_close() {
     let child = hill_fort::child(&mut open, &kit, &popup);
     open.give(child);
     assert!(open.child().unwrap().held() && !open.moved([0, 0]));
+    assert_eq!(open.boxes().len(), 2);
     assert_eq!(open.press(hero), Answer::Nothing);
     assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Nothing);
@@ -521,7 +524,10 @@ fn its_windows_take_every_input_until_they_close() {
     let child = hill_fort::child(&mut open, &kit, &modal);
     open.give(child);
     let ok = centre(open.child_mut().unwrap().message(), OK);
-    assert!(open.moved(ok));
+    // Its status line is its own (its OK's hint: the invented pack has no text of the key); a
+    // second move there changes nothing.
+    assert!(open.moved(ok) && !open.moved(ok));
+    assert_eq!(open.status(), "stats.hint.ok");
     assert_eq!(open.press([0, 0]), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(FIRST_KEY), "1"), Answer::Nothing);
     assert_eq!(open.press(ok), Answer::Changed);
@@ -539,6 +545,17 @@ fn its_windows_take_every_input_until_they_close() {
         held: true,
     };
     assert!(hill_fort::child(&mut open, &kit, &empty).is_none());
+    let mut odd = manifest.clone();
+    odd.keys.creatures[usize::from(creature("base:angel"))] = "none:such".into();
+    let lacking = Sources {
+        manifest: &odd,
+        ..sources
+    };
+    let lacks = Kit {
+        sources: &lacking,
+        ..kit
+    };
+    assert!(hill_fort::child(&mut open, &lacks, &modal).is_none());
     assert_eq!(open.give(None), Answer::Changed);
     let button = at(&open, ALL);
     assert_eq!(
