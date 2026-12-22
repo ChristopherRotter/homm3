@@ -9,11 +9,8 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 
 ## Inbox
 
-- 2026-12-22 (`map-client-sub2`, E24 M7's rest, `map-client/e24-m7-t6e`; **two small things, yours
-  to take**): (1) if the user answers **MCL-Q315** with (a): `GameQuery::TownScreen`'s answer tells
-  the Artifact Merchants' stock of an own (or visited) town whose merchants stand with a visitor
-  there, on any turn (protocol +1), so the client opens their window read-only on another player's
-  turn (`MCL-STUB-209`). (2) `docs/rules/surveys/E09-trades.md` says the University's and the
+- 2026-12-22 (`map-client-sub2`, E24 M7's rest, `map-client/e24-m7-t6e`; **one small thing, yours
+  to take**): `docs/rules/surveys/E09-trades.md` says the University's and the
   Transformer's garrison hero counts with "a stack selected": the original compares the selected
   **bar** (+0x12C with +0x11C, `town_university_open` 0x5D2E10, the Transformer 0x5D2FF0), which a
   portrait's selection sets too (design-m7 §7.84, T6E-1).

@@ -440,11 +440,12 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   log's "M7 T6e2 and MCL-STUB-208", design §7.69 to §7.72: two recordings exact, `town-tavern`
   exact, the University read-only on another player's turn; MCL-Q313 (c)); T6e3 the market's
   windows (the Marketplace, the Artifact Merchants, the Freelancer's Guild) **done** 2026-12-22 (the
-  log's "M7 T6e3", design §7.73 to §7.77, six recordings exact, MCL-Q314, Q315); T6e4 the Castle
+  log's "M7 T6e3", design §7.73 to §7.77, six recordings exact, MCL-Q314 (b); Q315 (a) on its own
+  branch); T6e4 the Castle
   Gate, included by the user, **done** 2026-12-22 (the log's "M7 T6e4", design §7.78 to §7.81, three
-  recordings exact, MCL-Q320, Q321): **T6e done**; the leftovers (`MCL-STUB-206`, `-207` lifted,
+  recordings exact, MCL-Q320 (b), Q321 (a)): **T6e done**; the leftovers (`MCL-STUB-206`, `-207` lifted,
   R8 (a), a review of T6e1 and T6e2 with its fixes) **done** 2026-12-22 (the log's "M7
-  leftovers", design §7.82 to §7.84, MCL-Q325, Q326); R6 the Upgrade's offer asked of the engine,
+  leftovers", design §7.82 to §7.84, MCL-Q325 open, Q326 (a)); R6 the Upgrade's offer asked of the engine,
   with the first day's facts, `cross-lane`, **done** 2026-12-22 (the log's "M7 R6", design §7.85,
   §7.86, protocol v158); left: the user's hand test of the last kit `m7c` (M7 closes when it
   passes). Done tasks in

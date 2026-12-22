@@ -23,11 +23,11 @@ lane HANDOFF's (three sessions).
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
   blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q327**, **MCL-STUB-216**
   (Q316 to Q319, Q322 to Q324, STUB-210, -211, -213, -214 unused); protocol **v158** (R6).
-  **Open for the user:** MCL-Q310 (the tactic line, the town lane's), MCL-Q314 (a Conflux's
-  Marketplace without the merchants' button), MCL-Q315 (the merchants on another's turn), MCL-Q320
-  (the town list after a gate), MCL-Q321 (Split at a town's change), MCL-Q325 (an ally's hero's
-  visit boxes), MCL-Q326 (the guild on another's turn). Open stubs: `MCL-STUB-209` (Q315), `-212`
-  (the sent hero's path), `-215` (Q326).
+  **Open:** MCL-Q310 (the tactic line, the town lane's), MCL-Q325 (an ally's hero's visit boxes in
+  a hot seat; as built unless the user misses them). Answered by the user 2026-12-22 and built:
+  MCL-Q314 (b), Q320 (b), Q321 (a), Q326 (a); MCL-Q315 (a) on its own branch
+  `map-client/e24-m7-merchants` (`cross-lane` town and server, consent given; `MCL-STUB-209`). Open
+  stubs: `MCL-STUB-209`, `-212` (the sent hero's path).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
 - **Open pull requests:** @@PRS@@

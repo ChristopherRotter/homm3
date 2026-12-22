@@ -23,9 +23,12 @@ T7's entries in `QUEUE-ARCHIVE.md`).
     read-only from the view).
   - **T6e3** the market's screens over the town screen (the Marketplace, the Freelancer's Guild, the
     Artifact Merchants): **done** 2026-12-22 (the log's "M7 T6e3", design §7.73 to §7.77;
-    MCL-Q314, MCL-Q315 with `MCL-STUB-209`).
+    MCL-Q314 (b), built).
+  - **MCL-Q315 (a)** (the user, 2026-12-22): the Artifact Merchants' stock told with the town screen's
+    facts, their window read-only on another player's turn (`MCL-STUB-209`): in progress on
+    `map-client/e24-m7-merchants`, its own `cross-lane` pull request.
   - **T6e4** the Castle Gate (the user, 2026-12-22: included): **done** 2026-12-22 (the log's "M7
-    T6e4", design §7.78 to §7.81; MCL-Q320, MCL-Q321, `MCL-STUB-212`).
+    T6e4", design §7.78 to §7.81; MCL-Q320 (b), MCL-Q321 (a), `MCL-STUB-212`).
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test (taken whole by
   the user 2026-12-16; T6e after it). **The reviewers and their fixes done** 2026-12-16 (the
   log's "M7 T8", design §7.62). **The checkpoint done** 2026-12-16 evening: the user's hand test
@@ -40,7 +43,8 @@ T7's entries in `QUEUE-ARCHIVE.md`).
   - **R6** (the Upgrade's offer asked of the engine) with the first day's facts and a first day's
     dwelling's base: **done** 2026-12-22 (the log's "M7 R6", design §7.85, §7.86).
   - **R8 (a)** (the Vortex's box to the town's owner), `MCL-STUB-206`, `-207` and the review of T6e1
-    and T6e2 (eleven findings, ten fixed; T6E-3 is MCL-Q326 with `MCL-STUB-215`): **done**
+    and T6e2 (eleven findings, ten fixed; T6E-3 is MCL-Q326 (a): the guild's button
+    disabled on another's turn): **done**
     2026-12-22 (the log's "M7 leftovers", design §7.82 to §7.84; MCL-Q325 open).
   - **The last kit, `m7c`** (built 2026-12-22 with T6e's windows, `m7b`'s parts 2 and 7, the hall's
     bar's boxes and the bars' Upgrade): the user's hand test; its findings fixed; M7 closes when it
@@ -48,16 +52,6 @@ T7's entries in `QUEUE-ARCHIVE.md`).
     `docs/08-work-process.md` says).
 
 ## Inbox
-
-- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **for your T6e3
-  and the town's bars; nothing to change now**): (1) a creature dialog's morale and luck text held
-  by the right button over it is ready for the town screen's bars (`MCL-STUB-126`):
-  `h3_map_view::creature::Open`'s `describe` (the text and picture under a point), `hold` (the box
-  laid out by `h3-map-client`'s `creature::popup`) and `right_release`; the step missing is
-  `town_play::Over::step`'s (design-m6 §6.49, the pattern `army_play`). (2) SoD's combination
-  question after a purchase from the Artifact Merchants comes with the market window you host
-  (`crate::market_play`, `market::Answer::Asked`; design-m6 §6.48): its yes is `Manage::Assemble`
-  once the market's decision is closed.
 
 - 2026-12-10 (`map-client-sub1`, E24 M6 T4b4, `map-client/e24-m6-t4b4`; **for the town screen's
   two heroes' meeting, when you take it; nothing to change now**): the meeting is hosted in play

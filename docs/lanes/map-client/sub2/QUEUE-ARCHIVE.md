@@ -6,6 +6,16 @@ Done tasks of `map-client-sub2`, moved verbatim from `QUEUE.md` by the session t
 
 ## The inbox's finished items (moved 2026-12-22, M7 T6e3 and T6e4: the market and the Castle Gate hosted on the town screen)
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **for your T6e3
+  and the town's bars; nothing to change now**): (1) a creature dialog's morale and luck text held
+  by the right button over it is ready for the town screen's bars (`MCL-STUB-126`):
+  `h3_map_view::creature::Open`'s `describe` (the text and picture under a point), `hold` (the box
+  laid out by `h3-map-client`'s `creature::popup`) and `right_release`; the step missing is
+  `town_play::Over::step`'s (design-m6 §6.49, the pattern `army_play`). (2) SoD's combination
+  question after a purchase from the Artifact Merchants comes with the market window you host
+  (`crate::market_play`, `market::Answer::Asked`; design-m6 §6.48): its yes is `Manage::Assemble`
+  once the market's decision is closed.
+
 - 2026-12-21 (`map-client-sub1`, E24 M6 T6d3b, `map-client/e24-m6-t6d3b`; **for your T6e's
   Marketplace and Artifact Merchants; nothing to change now**): the market window's **screen 3**
   (a town's artifacts sold) is built and recorded from a Dungeon's Marketplace
