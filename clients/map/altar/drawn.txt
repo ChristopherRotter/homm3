@@ -5,6 +5,7 @@
 # pointer kept (`-`: parked) and the group and frame of a creature type's dialog's
 # creature (`-` none).
 # `<id> <x>,<y> <level>:<primary>:<left>,<right>[;...]|- <16 digits>@<x>,<y>|-@<g>,<f>|- ...`.
+ab 100,3 - 393b09c699c66a63@-@-
 all 100,3 - 58d79ec246a10d0e@-@- 58d79ec246a10d0e@-@- 042afd072cd4a012@401,539@- b5bfa9d3ee49a960@-@-
 all-creatures 100,3 - f94317eec4a52388@-@- 2e68b78b5540a534@-@- 20d84b0bb1276177@-@-
 all-selected 100,3 - 39e231540ea0e9a5@-@- 353b7183ab0060f0@-@-
@@ -30,6 +31,7 @@ place 100,3 - b8211613f5374f8d@-@- 2d1089fc30f1c8bd@436,75@- b9dfc72471859ea3@43
 presses 100,3 - 670905c56b005799@-@- 670905c56b005799@-@- 670905c56b005799@-@- 1f2a482a1dd0503e@-@- 1f2a482a1dd0503e@-@-
 rights 100,3 - c4b9703f1c35ec48@265,43@- 577e707abfe39249@253,377@- 020a9f21ba277f2f@436,75@- 489b55a4f8969cb4@401,465@- a5529eae764b86bc@647,538@- 736b692178db3cd4@278,539@- 7667310c7091327b@524,539@- 42470ebc1f1fa869@647,440@- a32a32333aa4c192@401,539@- a4a8f9ebc749816b@131,378@- 690a02279f8cf856@265,93@- ac802225f46ea9a1@400,299@- b57b96d0770dd792@366,324@- a01315e5967b5aac@-@-
 rights-held 100,3 - 87e468d03f2b18da@436,75@- 6adb098bde13add9@265,144@- 63aa95c874aac719@436,75@- d9e6c6d9f783b97f@401,465@- 06db536431033234@402,503@- e18b79963aa1f7f0@436,108@- 074aca2bd050907e@490,108@- 59781fa00b0344e0@-@-
+roe 100,3 - 393b09c699c66a63@-@- b57402826851009b@-@- b2c0c5946a6d21f6@265,93@- 4e5edd798103d71c@-@-
 sacrifice 100,3 - 4a1a424c3583e1be@-@- 4a1a424c3583e1be@-@- b88cbdd9cf73e95a@-@-
 sacrifice-closed 100,3 - 6bbf1a6804f1b02b@-@- 9959b2fb0baddfd6@-@- 31769a8244754b00@-@-
 sacrifice-creatures 100,3 - c5c7ef8a09e1d31d@-@- 11f6b7b105d98e74@-@- 9394094850eb7793@-@-

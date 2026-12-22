@@ -33,8 +33,8 @@
 //! - **Read-only** (+0x4C, `dwelling_offer_hire` 0x4ABA50): a source another player owns (an
 //!   ally's dwelling, ADV-DWL-004; a town of another player's) as the view tells its owner.
 //! - **The frame's town** is the creature's by the rules; the original's neutral frame for the
-//!   four elementals in a map of RoE (`map_kind` 0, `sub_54FB90`) is not built (*provisional*, as
-//!   the split dialog's: the view does not tell a map's kind).
+//!   four elementals in a game of RoE's version (`map_kind` 0, `recruit_card_create` 0x54FBD7) is
+//!   an RoE campaign's alone, as the split dialog's.
 
 use alloc::format;
 use alloc::string::String;

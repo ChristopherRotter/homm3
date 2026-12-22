@@ -839,6 +839,27 @@ fn the_town_screens_own_right_presses_hold_their_boxes() {
             assert!(!town.hides_cursor(), "{at:?}");
             now += 200;
         }
+        // The left button's press ends one too and does nothing else (E24 M6 T9, design-m6 §6.59),
+        // nor the right button's release after it.
+        town.input(&point((99, 432)), now);
+        town.input(&Input::Event(Event::Key(Key::RightButton), None), now);
+        assert!(town.hides_cursor());
+        let at = (99, 432);
+        town.input(
+            &Input::Event(Event::Click { down: true, at }, None),
+            now + 20,
+        );
+        assert_eq!(town.screen().popup, None);
+        town.input(
+            &Input::Event(Event::Click { down: false, at }, None),
+            now + 40,
+        );
+        town.input(
+            &Input::Event(Event::KeyUp(Key::RightButton), None),
+            now + 60,
+        );
+        assert!(town.screen().popup.is_none() && town.screen().hall_open().is_none());
+        now += 200;
         town.input(&point((760, 555)), now);
         town.input(&Input::Event(Event::Key(Key::RightButton), None), now);
         assert_eq!(town.screen().popup, None);

@@ -531,14 +531,11 @@ struct Viewed<'h, H> {
 
 /// What play's view asks of its game beyond the seats' side (E24 M8 T5a, *provisional*): whether
 /// it is a server's (whose other players' turns the view waits through), and the hot seat's own
-/// reads (its map file's kind, a default answer, Save's game, Restart's setup), which a server's
+/// reads (a default answer, Save's game, Restart's setup), which a server's
 /// game answers as it can.
 pub(crate) trait Hosting {
     /// Whether the game is a server's: the other players' turns run there, the view waits.
     fn online(&self) -> bool;
-
-    /// Whether the game's map is SoD's ([`window::Session::sod`]).
-    fn sod_map(&self) -> bool;
 
     /// `player`'s first open decision answered by default ([`window::Session::answer_default`]):
     /// whether it had one.
@@ -650,10 +647,6 @@ impl Hosting for HotSeat<'_> {
         false
     }
 
-    fn sod_map(&self) -> bool {
-        self.sod()
-    }
-
     fn default_answer(&mut self, player: PlayerId) -> Result<bool, String> {
         self.answer_default(player)
     }
@@ -718,12 +711,6 @@ impl Hosting for crate::remote::Online {
 
     fn dropped(&mut self, lines: &mut Vec<String>) -> Result<bool, String> {
         crate::remote::Online::dropped(self, lines)
-    }
-
-    /// The wire names no map kind (*provisional*, as a session without a file).
-    fn sod_map(&self) -> bool {
-        // stub: MCL-STUB-137 (every map SoD's over a server)
-        true
     }
 
     /// The seat's first legal answer (*provisional*: the plain player's, `crate::connect::plain`;
@@ -899,10 +886,6 @@ where
 {
     fn map(&self) -> &Path {
         self.map
-    }
-
-    fn sod(&self) -> bool {
-        self.hot.sod_map()
     }
 
     fn rules(&self) -> &GameRuleset {
@@ -2183,6 +2166,9 @@ pub struct Options {
     /// The cursor drawn into the frames in place of the hardware cursor (E24 M6 T3c2b2, the
     /// window's `--drawn-cursor`: an unattended run's frames read back hold it).
     drawn_cursor: bool,
+    /// An unattended run's map frames written here as they show (E24 M6 T9, `h3play.py against`:
+    /// compared with a recording of the original).
+    frames: Option<PathBuf>,
     /// Headless: this many End Turns of the humans in turn, no window.
     turns: Option<u32>,
     /// Headless: the script's file (E24 M5 T7a, `crate::script`), no window.
@@ -2214,6 +2200,7 @@ impl Options {
         let (mut duration, mut turns, mut records) = (hot_seat::UNLIMITED, None, None);
         let (mut cues, mut script, mut replay, mut by_hand) = (None, None, None, false);
         let (mut drawn_cursor, mut quick_combat) = (false, false);
+        let mut frames = None;
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -2250,6 +2237,7 @@ impl Options {
                 "--mute" => mute = true,
                 "--by-hand" => by_hand = true,
                 "--drawn-cursor" => drawn_cursor = true,
+                "--frames" => frames = Some(PathBuf::from(value()?)),
                 "--quick-combat" => quick_combat = true,
                 "--bugs" => {
                     bugs = match value()?.as_str() {
@@ -2278,6 +2266,9 @@ impl Options {
         if by_hand && run.is_none() {
             return Err("play: --by-hand is for an unattended run (--check or --measure)".into());
         }
+        if frames.is_some() && run.is_none() {
+            return Err("play: --frames is for an unattended run (--check or --measure)".into());
+        }
         Ok(Self {
             map: map.ok_or("play: needs a map file")?,
             seed,
@@ -2296,6 +2287,7 @@ impl Options {
             run,
             by_hand,
             drawn_cursor,
+            frames,
             turns,
             script,
             replay,
@@ -2452,6 +2444,10 @@ fn in_window(
     window_options.cues.clone_from(&options.cues);
     window_options.by_hand = options.by_hand;
     window_options.drawn_cursor = options.drawn_cursor;
+    if let Some(dir) = &options.frames {
+        writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        window_options.frames = Some(dir.clone());
+    }
     let host = (&mut win, &mut sound, None);
     let (mut lines, ok, end) = played(game, rules, hot, host, &window_options)?;
     // The sound handed back (the shell's to use again), as play promises.
@@ -3154,6 +3150,12 @@ pub(crate) mod tests {
         assert!(o.drawn_cursor);
         // E24 M8 T6c: the machine's Quick Combat on from the start.
         assert!(!o.quick_combat);
+        let o = Options::parse(&args(&["m.h3m", "--check", "60", "--frames", "f"])).unwrap();
+        assert_eq!(o.frames, Some(PathBuf::from("f")));
+        assert_eq!(
+            Options::parse(&args(&["m.h3m", "--frames", "f"])),
+            Err("play: --frames is for an unattended run (--check or --measure)".into())
+        );
         let o = Options::parse(&args(&["m.h3m", "--check", "60", "--quick-combat"])).unwrap();
         assert!(o.quick_combat);
         assert_eq!(

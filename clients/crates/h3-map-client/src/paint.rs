@@ -58,7 +58,7 @@ use h3_map_view::timeline::{
 use h3_map_view::town::events::{self as town_events, EventTowns};
 use h3_map_view::town::fired::Fired;
 use h3_map_view::town::visit;
-use h3_map_view::{clock, engine, gained, scholar, shipyard, status, timeline, turn};
+use h3_map_view::{clock, engine, gained, panels, scholar, shipyard, status, timeline, turn};
 use h3_protocol::wire::game::{Decision, GameEvent, OfferKind};
 use h3_render::Bugs;
 use h3_render::screen::{Screen, Widening};
@@ -2135,8 +2135,8 @@ impl<'a> Painter<'a> {
             return Ok(());
         }
         // The told objects name the told templates by their numbers: the painter's must be those
-        // (the template `render::apply_live` adds for a random dwelling is a file's start's alone:
-        // a told one's is drawn by its `Drawn::own`).
+        // (the template `render::apply_live` adds for a random dwelling is a file's start's alone;
+        // a told one's lies in the told art, `ToldArt::resolve`).
         let held = self.art.templates.len();
         if art.templates.get(..held) != Some(&self.art.templates[..]) {
             return Err("the painter's templates are not the ones its view was told".to_owned());
@@ -4110,6 +4110,11 @@ impl<'a> Painter<'a> {
                     found.first = vec![(self.told(&said)?, Gain::default())];
                     found.town = (notice == Notice::Town).then_some(o);
                 }
+                // What Scholar taught before a record's meeting (E24 M6 T9, design-m6 §6.59).
+                Visited::Scholar(taught) => {
+                    let said = scholar::told(&taught, texts);
+                    found.first = vec![(self.pictured(&said)?, Gain::default())];
+                }
                 // A Den of Thieves' guild (E24 M7 T6b4, design-m7 §7.44; `visit_object`'s case
                 // 97): ADVEVENT 142's box (style 1, no picture), then the guild's window where the
                 // host takes it (`Found::thieves`), every visit alike.
@@ -5219,7 +5224,12 @@ impl<'a> Painter<'a> {
             None => self.view(before, buttons)?.clone(),
         };
         if let Some(from) = &dissolve.from {
-            screen.copy_rect(self.view(from, buttons)?, dissolve.rect);
+            let minimap = self.old_minimap(from, before);
+            let old = self.view(from, buttons)?;
+            screen.copy_rect(old, dissolve.rect);
+            if let Some(area) = minimap {
+                screen.copy_rect(old, area);
+            }
         }
         let after = Draw {
             dissolve: None,
@@ -5228,6 +5238,18 @@ impl<'a> Painter<'a> {
         let now = self.view(&after, buttons)?;
         screen.dissolve_rect(now, dissolve.rect, dissolve.step);
         Ok(screen)
+    }
+
+    /// The minimap's area (left, top, right, bottom) while a dissolve goes to the other level
+    /// (E24 M6 T9, design-m6 §6.59, recorded: `cast-portal-below`): the old level's until its end,
+    /// where the original draws the minimap again; the underground's button is the new level's.
+    fn old_minimap(&self, from: &Draw, before: &Draw) -> Option<[i64; 4]> {
+        let ([x, y], [w, h]) = (self.assets.layout.dialog.item(panels::id::MINIMAP))
+            .filter(|_| from.view.z != before.view.z)
+            .and_then(Item::area)?;
+        let [left, top] = self.assets.layout.dialog.place;
+        let (x, y) = (left.saturating_add(x), top.saturating_add(y));
+        Some([x, y, x.saturating_add(w), y.saturating_add(h)].map(i64::from))
     }
 
     /// [`Painter::dissolved`] composed afresh, with no frame kept.
@@ -5243,7 +5265,11 @@ impl<'a> Painter<'a> {
             None => self.composed(before, buttons)?,
         };
         if let Some(from) = &dissolve.from {
-            screen.copy_rect(&self.composed(from, buttons)?, dissolve.rect);
+            let old = self.composed(from, buttons)?;
+            screen.copy_rect(&old, dissolve.rect);
+            if let Some(area) = self.old_minimap(from, before) {
+                screen.copy_rect(&old, area);
+            }
         }
         let after = Draw {
             dissolve: None,

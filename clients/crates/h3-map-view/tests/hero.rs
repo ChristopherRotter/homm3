@@ -1399,11 +1399,12 @@ fn the_screen_tells_the_biography_scrolls_questions_and_quick_views() {
     }
     details.backpack[0] = Artifact {
         artifact: 1,
-        spell: Some(16),
+        spell: Some(61),
     };
+    // By the original's numbers (Blind's 62: E24 M6 T9).
     let scrolls = screen_of(&scrolled, &manifest, ranger).unwrap();
     assert_eq!(scrolls.scrolls[0], Some(15));
-    assert_eq!(scrolls.backpack_scrolls[..2], [Some(16), None]);
+    assert_eq!(scrolls.backpack_scrolls[..2], [Some(62), None]);
     // An artifact the rules lack: no question.
     let details = scrolled.heroes[i].details.as_mut().unwrap();
     for a in details.worn.iter_mut().flatten() {

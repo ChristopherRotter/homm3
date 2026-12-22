@@ -62,6 +62,10 @@ pub struct Sequence {
     /// Whether the viewer draws it yet (E24 M7 T6c2: none or true; false for one recorded before
     /// the viewer draws what it shows, which the harness's `drawn` passes by).
     pub drawn: Option<bool>,
+    /// The engine's two offers written into Red's tavern before 0 (E24 M6 T9, design-m6 §6.59: a
+    /// map Tavern's hire; the harness's: the viewer plays none of it).
+    #[serde(default)]
+    pub offers: Option<bool>,
     /// The rolls the harness forces (E24 M4 T1a: the week's and the month's draws by name, each
     /// draw's value): the viewer takes their outcome from the live part's `[[turn]]`, so it only
     /// accepts them.

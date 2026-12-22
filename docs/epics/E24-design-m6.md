@@ -4557,13 +4557,13 @@ screen.
 - **The teller** is the hero of the greater Scholar level, the visitor on a tie (0x4A29AC). The text:
   GENRLTXT 140 with its name; what it learned: 141, the list, 143 with the other's name; between both
   "," (0x660DB4) and 142; what it taught: 148, the list, 149; "." (0x6603EC). A list is sorted by the
-  spells' levels, then their names' bytes (0x4AFCB0), ", " (0x66032C) between two and 142 before the last.
+  spells' levels, the highest first (corrected by a recording, §6.59), then their names' bytes (0x4AFCB0), ", " (0x66032C) between two and 142 before the last.
 - **The box** is `message_box_pictures` 0x4F7690's, centred: the teller's Scholar (type 20, 56 plus its
   level), then of the learned at most the greater of 4 and 7 less the taught, then of the taught at most
   the greater of 3 and 7 less the learned (type 9): never past the box's eight.
 - Ours: the visit's `LearnSpell`s before its `MeetingOpened` (`scholar::of`, kept with the visit,
   `Visit::scholar`), the box before the question's window (`Found::first`), its OK opening the meeting.
-  A record drawn has it too (no recording holds a Scholar). With an ally's hero the visitor's own half
+  A record drawn has it since §6.59 (`visits::Told::Scholar`: the box alone). With an ally's hero the visitor's own half
   alone (`MCL-STUB-136`: the ally's lessons are told to its owner).
 
 **An ally's backpack** (R3-5). The arrows (`swap_button_click` 0x5B10D0, no owner test) reorder the ally's
@@ -4573,8 +4573,8 @@ that place of the engine's order, and one taken before the first artifact shown 
 it, so that what shows stays.
 
 **Before SoD** (R2-4) no worn combination or part asks on a right press (the game's +0x1F698 below 2,
-§6.9): the hosts clear `Screen::asks`; play knows SoD's combinations on every map. **Over a server every
-map is SoD's** (R2-11, `MCL-STUB-137`: the wire tells no map kind).
+§6.9): the hosts clear `Screen::asks`; play knows SoD's combinations on every map. *Corrected by §6.59:*
+that version is never the map's format; every game play hosts, a server's too, is SoD's.
 
 **The creature dialog over a window** (R2-6; `h3-map-client`'s `creature_steps::Clock`, one for the hero
 screen, the army dialog and the meeting): its creature steps at each 100 ms of the host's clock from its
@@ -5037,3 +5037,118 @@ the monsters' and the heroes' popups, on any player's turn.
 
 **Sounds:** the casts' own, their rows set (`docs/exe/sounds.toml`), the ocean's loop started again by the
 lift as the book opens (`hero_select` 0x4180FF: compared since T9); the page turns, V and the popups none.
+
+## 6.59 M6's review list: what was never compared with the original (M6 T9, 2026-12-22)
+
+The user accepted the review list's items only where they are the original's (2026-12-22 17:51, again
+18:40). This part settles the ones no recording had shown: each by a recording, by the code where none
+can show it, and ours made the same. *Provisional* are the names and shapes alone.
+
+**No window fades (item 5).** Recorded on the running clock, a screen kept at every millisecond that
+changed it (the spell book, the hero screen, the army dialog, the meeting) or at every input, the
+millisecond after it and every redraw (the hire, the University, the market, the Hill Fort, the Altar,
+a map's Tavern): each window shows whole in the millisecond of the input that opens it and is gone
+whole in the one that closes it, the map drawn again under it at once; the next change is the view's
+redraw 180 ms after the close. The book closes at Escape's press, the others at their button's
+release. By the code the fade is `window_manager_state` 0x602C50's and `modal_loop` 0x602520's third
+argument (0x6025AF): of the map's windows only the puzzle map (from the view of the world), the kingdom
+overview and a town's screen call the first, and every `dialog_run_modal` 0x5FF460 of M6's passes 0.
+Ours was the same.
+
+**A held box's end (item 3).** Recorded over the hero screen (`popup_run_held` 0x602A40): a box held by
+the right button is gone at the left button's press, 100 ms before the right's release, which then does
+nothing. With a button held down by the mouse a right press shows no box (the button only comes up,
+the pointer off it). A key let go under a held box leaves its button drawn pressed until the next press:
+the original's slip, ours lets it go without a click by the user's answer CLT-Q39 (b).
+
+**The Scholar's box (item 16)** was wrong in one thing: **each list tells its highest level first**, then
+by name (`spells_sort` 0x4AFCB0's test takes the greater level, 0x4AFD4F's `setg`; §6.54 read it the
+other way round, so the pictured four and three were the lowest). Recorded between two own heroes, as
+scripted games: `game-scholar` (the visitor tells: three learned, three taught, all six pictured) and
+`game-scholar-many` (the visited hero's Expert Scholar tells: six and five in the text, four and three
+pictured).
+
+**The map's kind (items 27 and 28, `MCL-STUB-137`): every map is played by SoD's version.** Ours took the
+older hero screen, meeting and Altar (another background, four miscellaneous places, no combination's
+question) on a map of The Restoration of Erathia or Armageddon's Blade, by its file's version. The
+original does not: `map_kind` (game +0x1F698) comes from the scenario dialog's version, which the
+players' editions give and the map's format never lowers (`new_game_start` 0x58C570, `new_game_heroes`
+0x4BFF09; E08-trades' E14-14, E08-rewards' E7-7), so it is 2 in every single scenario and hot seat of
+this build; only an RoE's or AB's campaign has 0 or 1 (0x4BFF24), and no client plays one. Recorded: an
+AB map's hero screen with the fifth place and its set's part's question, 48 418 pixels off ours. Now
+`window::Session::sod` is true for every game, the hosts' tests of it wait for the campaigns, the
+server lane's request for the map's kind is withdrawn and the stub gone. **The four elementals** of an RoE
+map therefore stand on the Conflux's frame, as ours drew them: the review list was wrong there.
+
+**A spell's number (found under item 16).** The Scholar's box told Blind as Forgetfulness: ours named and
+pictured a spell by the engine's handle as the original's number, which holds for the first 57 alone.
+Titan's Lightning Bolt (57) is SoD's pack's, loaded after the base game's, so in play every window was one
+off from Counterstrike (58) to the Air Elemental (69): the spell book, a Spell Scroll's box and hint (the
+hero screen, the meeting, the markets, the Altar), a Shrine's hint, a visit's and an event's box of spells
+learned, the Scholar's box and a town's Mage Guild. No recording held a spell above 54, so none showed it.
+`h3_map_view::spells::number` gives the original's number, as `engine::Creatures` the creatures'; every
+one of these reads it (the battle's client always did, `spell_original`).
+
+**A hero dismissed (item 8).** Recorded (`dismiss`) from the selected hero's screen: at its close at once
+the list without the hero, the date's window and an empty status bar; the hero alone dissolves off the map
+in eight steps of 65 ms, the view's palettes going on; at the end the minimap without it and the hint of
+the item under the mouse. Ours differed in two things, both made so:
+- the status bar went on naming the hero that had left while it dissolved: empty now, then MCL-Q22 (b)'s
+  hint of the mouse's item, over the view the tile's as it is without the hero;
+- the hero dissolved as it stood. `hero_leave_game` 0x4D9EC0 first lifts the selected hero and centres the
+  view on it (`mobilize_hero` 0x4D9FD9 with 0, 0, 1) and clears its shown path (`path_cancel` 0x4D9FE7),
+  and the view draws a lifted hero once more at half strength (pass 9), which drops each channel's low bit
+  (`Loop::dismissed`). So with another hero dismissed from the screen's list the view centres on the
+  selected one.
+
+In play against the recording (`dismiss.window.txt`, `h3play.py against`): 0 pixels differing in the whole
+frame at each of the eleven moments in the second after the close.
+
+**A hero hired on the map (item 22).** Recorded (`tavern-hire`): with the Tavern's window gone the new hero
+stands on the Tavern's entrance facing right at once (no dissolve), the visitor below it turned to it and
+still selected, the new hero's row in the list, the minimap, the gold, the hero buttons. Ours was the same
+(`hire.window.txt` with the seed that offers the recording's Darkstorn): 0 pixels differing in the whole
+frame once the flags' and the smoke's phases meet. The original's status bar stays empty there until the
+mouse moves, its slip that MCL-Q22 (b) mends in play.
+
+**The Tavern's film (item 24).** It stands under the Thieves' Guild (whose window is modal) and under a hero
+held by the right button; at the return its next frame shows at once and the rest follow a period apart.
+Recorded for the guild now (`tavern guild`, ten frames), for the held hero before (`popup`). Ours was the
+same.
+
+**A random dwelling (item 27).** `random_dwellings_resolve` 0x502B60 gives it the game's template of the
+dwelling it became before the map's objects are placed, so it has that template's one entrance and no other
+of the file's: ours read the file's. Made so for a view's start and a later sight alike
+(`ToldArt::resolve`). **A record's Shipyard (item 27):** the original plays no records back; ours now shows
+the dialog with the record's answer, as every other question of a record, where it told the flag alone.
+
+**Town Portal (item 28).** Every town visited: the town list opens empty, its OK disabled, closed by Escape
+or Cancel (`cast-portal-list-none`): ours was the same. To the other level (`cast-portal-below`): the
+underground's button turns at once and the minimap stays the old level's until the view has dissolved into
+the landing; ours showed the new level's minimap from the start, made so (`Painter::old_minimap`).
+
+**A held box in a town (item 3).** The town screen's own held boxes, its hall's and its bars' went only with
+the right button; the original's one loop ends each at the left button's press: so now
+(`town_play::Hosted::holds_box`).
+
+**A press let go over another item (item 28).** Neither acts. The status line of the hero screen then names
+the item the mouse is over (`press-over-another`: Tight let go over Tactics); ours kept the pressed
+button's, made so. The same rule holds for its click (`tactics-off`), why the original looks again there is
+not found in its code (no capture of the mouse is set or let go, `input_post_mouse_move` 0x4ECC00 has no such caller).
+The meeting's line, a stack's press let go over a slot and an artifact's over a place were the same.
+
+**Were the same (item 28), each recorded:** bad morale's and bad luck's boxes and the bad morale's hint
+(`box-morale-bad`, `box-luck-bad`, `hover-morale-bad`), a Spell Scroll's box (`box-scroll-held`), an
+anti-magic garrison's dialog (`garrison-magic`), a University's visitor with eight skills (`skilled`,
+`skilled-click`: every skill's button disabled), a map of RoE's or AB's hero screen, meeting and Altar
+(`roe`, `ab` of each).
+
+**The harness:** a sequence's `offers` (the engine's Tavern offers written into the original's), a hero
+screen's and a meeting's `press` and `release` apart, a hero's `step` before its screen, a Tavern's shot
+of the guild over it, no frame check for a sequence the viewer does not draw; `h3play.py run --frames`,
+`--seed` and `--bugs`, `against` with `close` (`clients/capture/README.md`, "Play against a recording").
+
+**Not recorded, still:** a random dwelling's entrance and a record's Shipyard in play (by the code and a
+test each); Town Portal to an ally's town; Dimension Door from a boat.
+
+**Sounds:** none new.

@@ -46,8 +46,8 @@
 //!   read; the recruit dialog's cards at [`TYPE_AT`]): [`of_type`] and [`open_type`], no stack:
 //!   the creature's own numbers twice, its plural, no count, no morale and luck, no Dismiss nor
 //!   Upgrade (`h3_ui::stats::Form::Type`); run modally with its OK or held by the right button.
-//!   The four elementals' neutral frame in a map of RoE (0x5F4421) is not built (*provisional*,
-//!   as the recruit dialog's cards: the view does not tell a map's kind).
+//!   The four elementals' neutral frame of a game of RoE's version (0x5F4421) is an RoE campaign's
+//!   alone, which no client plays: an RoE map is played by SoD's version (E24 M6 T9, §6.59).
 
 use alloc::format;
 use alloc::string::String;

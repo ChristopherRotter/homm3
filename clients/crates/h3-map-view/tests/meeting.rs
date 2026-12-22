@@ -2237,13 +2237,14 @@ fn an_ally_s_backpack_turns_in_the_window_alone_and_takes_a_gift_where_it_shows(
 }
 
 /// Two of Red's heroes, both with the Spell Book: the Knight (Basic Scholar, Basic Wisdom) with
-/// three spells, the Ranger (Advanced Scholar) with two.
+/// three spells, the Ranger (Advanced Scholar) with two (Blind, whose handle is not its number: E24
+/// M6 T9).
 const STUDIED: &str = r#"
 size = 36
 terrain = "grass"
 heroes = [
     { at = [10, 10], class = 0, map_army = [[0, 10]], map_secondary = [[18, 1], [7, 1]], spells = [53, 5, 16] },
-    { at = [11, 10], class = 2, map_army = [[14, 5]], map_secondary = [[18, 2]], spells = [41, 1] },
+    { at = [11, 10], class = 2, map_army = [[14, 5]], map_secondary = [[18, 2]], spells = [62, 1] },
     { at = [30, 30], owner = 1, class = 9 },
 ]
 view = [0, 0, 0]
@@ -2256,7 +2257,8 @@ fn what_scholar_taught_is_the_original_s_box() {
     let (state, _, told) = stepped(STUDIED, (10, 10), [1, 0]);
     let view = seen(&state);
     let taught = scholar::of(&view, &told, rules()).unwrap();
-    // The greater Scholar's hero tells, the visited one here; each list by level, then name.
+    // The greater Scholar's hero tells, the visited one here; each list by level, the highest
+    // first (recorded: E24 M6 T9, `game-scholar`), then name.
     assert_eq!(taught.level, 2);
     let [ranger, knight] = taught
         .heroes
@@ -2267,13 +2269,13 @@ fn what_scholar_taught_is_the_original_s_box() {
     assert_eq!(
         said.text,
         format!(
-            "{ranger}: learns spell 5, spell 53 and spell 16 from {knight}, and teaches spell 41 \
-             and spell 1 to {knight}."
+            "{ranger}: learns spell 16, spell 5 and spell 53 from {knight}, and teaches spell 1 \
+             and spell 62 to {knight}."
         )
     );
     assert_eq!(
         said.pictures,
-        [(20, 58), (9, 5), (9, 53), (9, 16), (9, 41), (9, 1)]
+        [(20, 58), (9, 16), (9, 5), (9, 53), (9, 1), (9, 62)]
     );
     // The same step told of nothing learned, or of no meeting: no box.
     let opened = |e: &GameEvent| matches!(e, GameEvent::MeetingOpened { .. });
@@ -2300,6 +2302,49 @@ fn what_scholar_taught_is_the_original_s_box() {
         }
     }
     assert_eq!(scholar::of(&view, &strange, rules()), None);
+}
+
+#[test]
+fn a_record_s_meeting_tells_what_scholar_taught_alone() {
+    // E24 M6 T9 (design §6.59, recorded: `game-scholar`): a record's visit to another hero lays the
+    // Scholar's box out on the visited hero's tile, from beside it, whatever lies there; the
+    // meeting's window is not a record's. Without lessons nothing; live, the meeting's own.
+    use engine::visits::{self, NO_OBJECT, Told};
+    let (state, _, told) = stepped(STUDIED, (10, 10), [1, 0]);
+    let taught = scholar::of(&seen(&state), &told, rules());
+    let mut visit = engine::Visit {
+        at: h3_map::model::Pos { x: 11, y: 10, z: 0 },
+        walk: 2,
+        hero: 0,
+        hero_type: None,
+        held: engine::Held::default(),
+        levels: Vec::new(),
+        flag: None,
+        events: Vec::new(),
+        answers: Vec::new(),
+        revealed: Vec::new(),
+        battle: None,
+        scholar: taught.clone(),
+    };
+    let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml");
+    let text = std::fs::read_to_string(assets).unwrap();
+    let base = h3_map_view::tables::parse(&text).unwrap();
+    let art = h3_map_view::tables::load(&[base], "base")
+        .unwrap()
+        .map
+        .finds;
+    let lay = |visit: &engine::Visit, open: Option<&[(usize, Decision)]>| {
+        let visits = core::slice::from_ref(visit);
+        visits::lay(visits, open, |_| None, &art, |_| String::new())
+    };
+    let laid = lay(&visit, None);
+    assert_eq!(laid.len(), 1);
+    assert_eq!((laid[0].at, laid[0].object), (visit.at, NO_OBJECT));
+    assert!(laid[0].blocks && laid[0].walk == 2);
+    assert_eq!(laid[0].told, Told::Scholar(taught.unwrap()));
+    assert_eq!(lay(&visit, Some(&[])), Vec::new());
+    visit.scholar = None;
+    assert_eq!(lay(&visit, None), Vec::new());
 }
 
 #[test]

@@ -397,13 +397,6 @@ epic   = "E16"
 # reason = "The Scholar's box before a meeting with an ally's hero tells the visitor's lessons alone, and none shows where the ally's hero alone learned (E24 M6 T8, R3-4, design-m6 section 6.54): the original's `meeting_scholar` 0x4A2940 names what both learned, but the engine tells the ally's `LearnSpell`s to their owner alone (GAM-TEM-003, `h3_game::GameState::meet`) and the visitor's owner sees the ally's hero only as it stands after them. Lifted when the engine tells the visitor's owner what it taught (the ally's lessons also to the player that meets it, or a part of `MeetingPartSeen`), which `scholar::of` then reads as its own hero's"
 # epic   = "E24"
 
-# MCL-STUB-137, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-137` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-137"
-# where  = "clients/crates/h3-map-client/src/play.rs::sod_map"
-# reason = "A server's game shows every map as SoD's (E24 M8 T5a; found again at E24 M6 T8, R2-11, design-m6 section 6.54): the hero screen, the meeting and a tavern's hero take SoD's background and fifth misc position and ask SoD's combinations' questions on a RoE or an AB map too, where a hot seat, which has the map's file, shows the older screens. Lifted by the server lane's map kind in the manifest (its inbox, 2026-12-22)"
-# epic   = "E24"
-
 # MCL-STUB-142, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-142` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-142"

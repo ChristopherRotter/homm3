@@ -2557,3 +2557,33 @@ original, or a stub, or a question for a slip of its own); beside two other part
   row (`exe.py sounds --check`: 156 sites).
 - **Checks:** `ci-clients` green on c776b770d (run 51171994603: tests, clippy, 100 % coverage); `exe.py check` and `cited`, `test_h3map.py`, `test_h3play.py`.
 - **Left:** nothing of these entries but the three stubs and the two questions.
+
+### M6 T9 (originals) — what was never compared with the original (2026-12-22)
+
+The review list's items 3, 5, 8, 16, 22, 24, 27 and 28, each settled by a recording, by the code where none
+can show it (design-m6 §6.59).
+
+- **Read:** `mobilize_hero`'s call in `hero_leave_game`, `hero_loss_effect` and `hero_screen_show`'s end
+  again, `spells_sort`'s test, `random_dwellings_resolve`, `modal_loop`'s fade argument, `map_kind`'s
+  writers; `button_press` and `input_post_mouse_move`'s callers for the hint after a click (not found).
+- **Built, made the original's:** the Scholar's lists highest level first; a spell by the original's
+  number in every window (58 to 69 were one off in play: the book, scrolls, Shrines, visits, the Mage
+  Guild); every map on Shadow of Death's hero screen, meeting and Altar (`MCL-STUB-137` gone, the server
+  lane's request withdrawn); a dismissed hero lifted before it dissolves, the status bar empty meanwhile;
+  a random dwelling's one entrance; a record's Scholar's box and Shipyard dialog; the old level's minimap
+  while Town Portal's landing dissolves; the hero screen's hint after a press let go off its button; a
+  town screen's held boxes ending at the left press.
+- **Were the same:** no fade (ten kinds of window), a held box's end, the Tavern's film, a hire on the map,
+  the four elementals, bad morale's and luck's boxes, a Spell Scroll's, an anti-magic garrison, a
+  University visitor of eight skills, Town Portal with every town visited.
+- **Recorded,** each exact twice: 27 set entries (hero 14, meeting 5, Altar 2, hire 2, army 1, University 2,
+  Tavern 1) and six sequences (`game-scholar`, `game-scholar-many`, `cast-portal-below`,
+  `cast-portal-list-none`; `dismiss` and `tavern-hire`, whose windows only play hosts).
+- **Played:** `dismiss.window.txt` and `hire.window.txt` against their recordings: 0 pixels differing.
+- **Told:** nothing asked; what the map shows with another hero than the selected dismissed (the view
+  centres on the selected one) is the original's.
+- **Sounds:** none new.
+- **Checks:** `ci-clients` (the last commit's run in the report), `exe.py check`, `cited`, `sounds
+  --check`, the harness's Python tests. `drawn` in full and the scoped verify are the join's.
+- **Left:** Town Portal to an ally's town and Dimension Door from a boat not recorded; a random dwelling's
+  entrance and a record's Shipyard seen by tests alone.

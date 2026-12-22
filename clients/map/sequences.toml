@@ -3515,3 +3515,84 @@ inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
     { at = 800, keydown = "Return" }, { at = 860, keyup = "Return" },
 ]
+
+# The Scholar's box before a meeting (E24 M6 T9, design-m6 §6.59; `meeting_scholar` 0x4A2940): scripted
+# games up to the box; its OK opens the meeting's window, which `h3map.py meeting` compares.
+[[sequence]]
+id = "game-scholar"
+situation = "game-scholar"
+ms = 900
+hero_speed = 4
+seed = 7
+why = "Red's Cleric with Basic Scholar steps onto Red's Druid: three spells learned and three taught told in one box, each list its highest level first, then by name; the teller's skill and the six spells pictured"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+]
+script = ["0 move 0 13,12,0"]
+
+[[sequence]]
+id = "game-scholar-many"
+situation = "game-scholar-many"
+ms = 900
+hero_speed = 4
+seed = 7
+why = "the visited Druid's Expert Scholar tells: six learned and five taught in the text, the first four and the first three of them pictured"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+]
+script = ["0 move 0 13,12,0"]
+
+# Town Portal's two cases never recorded before (E24 M6 T9, design-m6 §6.59).
+[[sequence]]
+id = "cast-portal-below"
+situation = "seq-cast-portal-below"
+ms = 1200
+hero_speed = 2
+why = "Town Portal lands on Red's only town, on the other level: the view dissolved into it, the minimap's level and the underground's button with it"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+]
+
+[[sequence]]
+id = "cast-portal-list-none"
+situation = "seq-cast-portal-list-none"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "Town Portal from Advanced with every town of Red's visited: the town list empty, its OK disabled, closed by Escape"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 700, keydown = "Escape" }, { at = 760, keyup = "Escape" },
+]
+
+# What the map shows once a window closed that changed it (E24 M6 T9, design-m6 §6.59): the viewer's
+# sequences host no window (`drawn = false`); play's frames are compared with these
+# (`h3play.py against`, `map/games/dismiss.window.txt` and `hire.window.txt`).
+[[sequence]]
+id = "dismiss"
+situation = "game-dismiss"
+ms = 2000
+seed = 7
+drawn = false
+why = "the selected hero's screen opened from the list (100), D and its yes by Enter (960): the lists, the date's window and the empty status bar at once, the hero dissolved off the map in eight steps of 65 ms, the minimap and the hint at its end"
+inputs = [
+    { at = 100, press = [641, 228] }, { at = 160, release = [641, 228] }, { at = 161, pointer = [700, 300] },
+    { at = 500, keydown = "d" }, { at = 560, keyup = "d" },
+    { at = 900, keydown = "Return" }, { at = 960, keyup = "Return" },
+]
+
+[[sequence]]
+id = "tavern-hire"
+situation = "game-hire"
+ms = 1600
+hero_speed = 4
+seed = 7
+offers = true
+drawn = false
+why = "a step up to a Tavern (100), its Recruit by Enter (760): the new hero on the Tavern's entrance facing right, the visitor turned to it and still selected, the list's third row, the gold, the minimap, no dissolve"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]

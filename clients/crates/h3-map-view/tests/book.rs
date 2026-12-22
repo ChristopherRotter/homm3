@@ -121,8 +121,13 @@ fn layout() -> AdventureLayout {
 
 /// The engine's game on the writer's `MAP`, Red's view and the manifest.
 fn game() -> (GameState, GameObservation, GameManifest) {
+    game_of(MAP)
+}
+
+/// [`game`] on the map of the situation `text`.
+fn game_of(text: &str) -> (GameState, GameObservation, GameManifest) {
     let rules = rules();
-    let (map, extras) = h3_map_view::situation::Situation::parse(MAP)
+    let (map, extras) = h3_map_view::situation::Situation::parse(text)
         .unwrap()
         .build(&BTreeMap::new(), &[])
         .unwrap();
@@ -211,6 +216,52 @@ fn place(k: i32) -> [i32; 2] {
 const COMBAT: [i32; 2] = [90 + 237, 2 + 427];
 const FIRE: [i32; 2] = [90 + 564, 2 + 226];
 const CLOSE: [i32; 2] = [90 + 495, 2 + 428];
+
+/// Every spell a hero can hold (a map file's bits, the original's numbers 0 to 69, through the
+/// import) is named, told and pictured by the original's number, which is its handle no longer from
+/// Titan's Lightning Bolt (57, SoD's pack's) on (E24 M6 T9, design-m6 §6.59: `game-scholar` told
+/// Blind as Forgetfulness).
+#[test]
+fn a_spell_is_named_and_pictured_by_the_original_s_number() {
+    let all: Vec<u32> = (0..70).collect();
+    let own = "spells = [0, 6, 8, 15, 17, 41, 53]";
+    assert!(MAP.contains(own));
+    let (state, view, manifest) = game_of(&MAP.replace(own, &format!("spells = {all:?}")));
+    let texts = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &texts,
+    };
+    let hero = at(&view, 10, 10);
+    let facts = book::facts(&sources, &view, hero, &wire(&state, hero), &layout().book).unwrap();
+    let mut numbers: Vec<u32> = facts.hero.spells.iter().map(|s| s.original).collect();
+    numbers.sort_unstable();
+    assert_eq!(numbers, all);
+    let key = |key: &str| rules().core().spell_by_key(key).unwrap().raw();
+    for (key, handle, number) in [
+        (key("base:frenzy"), 56, 56),
+        (key("base:counterstrike"), 57, 58),
+        (key("base:blind"), 61, 62),
+        (key("sod:titans_lightning_bolt"), 80, 57),
+    ] {
+        assert_eq!(key, handle);
+        let shown = facts.hero.spells.iter().find(|s| s.handle == key).unwrap();
+        assert_eq!(shown.original, number);
+        assert_eq!(shown.name, format!("spell {number}"));
+        assert_eq!(
+            shown
+                .description
+                .split('\n')
+                .next()
+                .unwrap()
+                .split(' ')
+                .nth(1),
+            Some(&*number.to_string())
+        );
+    }
+}
 
 #[test]
 fn the_facts_are_the_engine_s_book_as_the_layout_orders_its_schools() {

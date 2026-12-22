@@ -21,6 +21,7 @@ garrison-fixed-twice 6f5f44b45118eeeb 125,102 246,260
 garrison-held f19a087896289c4b 125,102 308,260 2,0
 garrison-hover-lower 573baaee5a54b6da 125,102 308,356
 garrison-hover-upper d82181a9d480a56f 125,102 246,260
+garrison-magic 5587681176aa70f3 125,102 -
 garrison-swap 487f00ab12522207 125,102 246,260
 garrison-view 5a3a2add52e418f5 125,102 - 2,4
 guards baec9d8b627d3ba4 125,102 -

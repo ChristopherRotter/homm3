@@ -39,6 +39,7 @@ use h3_map_view::hero::{Told, engine_worn};
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::levels::{self, Offer};
 use h3_map_view::scene::{Draw, Scene};
+use h3_map_view::spells;
 use h3_map_view::tables::ViewArt;
 use h3_protocol::map::game::{command_to_engine, events, observe, reject};
 use h3_protocol::wire::game::{
@@ -129,8 +130,9 @@ impl Laying<'_> {
                 (self.told(&Told::plain(text.clone()), Style::Popup)).map(Child::Held)
             }
             Opening::Artifact { artifact, spell } => {
+                let spell = spell.map(|s| spells::number(rules.core(), s));
                 let told =
-                    h3_map_view::hero::artifact_box(self.catalogue, u32::from(*artifact), *spell);
+                    h3_map_view::hero::artifact_box(self.catalogue, u32::from(*artifact), spell);
                 self.told(&told, Style::Popup).map(Child::Held)
             }
             Opening::Creature { creature, held } => {

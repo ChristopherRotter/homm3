@@ -100,6 +100,7 @@ pub mod sequence;
 pub mod shipyard;
 pub mod situation;
 pub mod sound;
+pub mod spells;
 pub mod split;
 pub mod status;
 pub mod tables;

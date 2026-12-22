@@ -14,8 +14,8 @@
 //! - Everything else (the turns, tabs, bookmarks, hints, cursor and keys) is the battle's book's.
 //!
 //! The boxes are laid out by the host ([`Answer::Open`], given back with [`Book::give`]), as the
-//! hero screen's are. *Provisional* (the agent's): a spell's original number is its handle (the
-//! map's convention, the Spell Scroll's and the Mage Guild's); a school's mastery is the hero's
+//! hero screen's are. A spell's name, words and picture are by the original's number
+//! ([`crate::spells`], E24 M6 T9). *Provisional* (the agent's): a school's mastery is the hero's
 //! secondary skill `<school>_magic` of the school's pack (`hero_best_school` 0x4E51C0 reads the
 //! four magic skills).
 
@@ -40,6 +40,7 @@ use crate::creature::Sources;
 use crate::finds::SPELL;
 use crate::hero::Told;
 use crate::page_turn::{self, Clip, Playing};
+use crate::spells;
 
 /// The string catalogue's keys the book shows (`clients/text/keys.toml`; the spells' names and
 /// descriptions are the `spell` and `spell-text` families').
@@ -184,9 +185,9 @@ pub fn facts(
             })
             .fold(0u8, |b, i| b | (1 << i));
         let mastery = entry.mastery.min(3);
-        let n = entry.spell;
+        let n = spells::number(core, entry.spell);
         shown.push(Spell {
-            handle: n,
+            handle: entry.spell,
             original: u32::from(n),
             name: texts
                 .known(&format!("spell.{n}"), &Args::new())
@@ -202,7 +203,7 @@ pub fn facts(
             cost: entry.cost,
         });
         if let Some(d) = entry.damage {
-            damage.insert(n, d);
+            damage.insert(entry.spell, d);
         }
     }
     Some(Facts {

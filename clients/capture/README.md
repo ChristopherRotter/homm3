@@ -1533,7 +1533,8 @@ python3 capture/h3map.py drawn [--only <id>] [--record]          # ours from the
 ```
 
 A situation (`map/situations/<id>.toml`, its format in `h3_map_view::situation`) is a writer's
-map (tiles given, or copied from a rectangle of a shipped map in `original-data/install/Maps`,
+map (since E24 M6 T9 of an earlier `kind`, `"roe"` or `"ab"`, whose file holds less and whose windows
+differ; its `underground` may hold `towns`; tiles given, or copied from a rectangle of a shipped map in `original-data/install/Maps`,
 with the objects anchored there when the copy says `objects = true`; objects given by their
 template's DEF, its line of the game's `Objects.txt`), its heroes (T5a: each with its tile and
 optionally its owner, class, facing and walk; Red's and another colour's at least; one of Red's
@@ -2078,6 +2079,17 @@ enabled, the result window's OK (582, 542) once shown: `await <x> <y> <rrggbb> <
 pixel's colour (`fff7de` the enabled button's, `e7cb6b` the OK's), where the file cannot time an
 end (a press on the battle while Auto Combat plays stops it; one before a human's turn is
 dropped).
+
+**Play against a recording** (E24 M6 T9, design-m6 §6.59): with `--frames <dir>` (and
+`--drawn-cursor`) play writes each frame of its map as it shows (`t<ms>.xrgb`), and `h3play.py
+against <dir> <the recording's folder> --at <original's ms>:<ours>` compares them with the screens
+`h3map.py frames` kept, aligned at a millisecond of each (a window's close: the input's in the
+recording, `close` in play: the map's first frame after its longest pause), at every change of
+either after it. The flags' phase is the redraws' count's (eight a round): another phase alone reads
+as a difference on them (`close+180` and on, or play again). What the map shows
+once a hosted window closed (`dismiss.window.txt`, `hire.window.txt`) is compared so, since the
+viewer's `sequences` host no window. A frame play passes over (a slow machine) reads as a
+difference: look at the times, or play once more.
 
 **A server's seat's window** (E24 M8 T5c3, design-m8 §8.34, *provisional*): `h3play.py run
 <commands> --connect "<connect's arguments>" [--install <dir>] [--out <dir>] [--seconds <s>]`
@@ -2822,6 +2834,9 @@ Since T3c2b1 (design §6.13) the right button may be pressed and released anywhe
 (`rclick:<x>,<y>`: a combination's question stays, modal, for a click on its yes or no); while a
 drop's question shows, the original's hero wears the dropped artifact already, and ours prints its
 artifacts with the drop's move applied to a copy of the engine's state.
+Since T9 (design §6.59) the left button may go down and up apart (`press:<x>,<y>`, `release:<x>,<y>`:
+a press let go over another item), and an entry's `step` (an arrow) first steps the hero onto an
+object beside it (an event's luck, a Spell Scroll), its boxes closed by Enter in the original.
 
 **The meeting** (E24 M6 T4b1, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.16): from
 `clients/`, after `cargo build --release -p h3-map-client`,
