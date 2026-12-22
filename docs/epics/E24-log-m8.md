@@ -1721,6 +1721,16 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Read again:** the list's draw, the dialog's procedure and click, the Host dialog, Join and
   TCP/IP's start; the bar's ticks one short (MCL-Q125).
 - **Questions:** MCL-Q122 to Q128. **Stubs:** MCL-STUB-45 (T7d lifts it); `CLT-STUB-6` narrowed.
+- **By hand:** the window under Xvfb (24 bits) against a local `h3-server` (v152) with headless hosts
+  (`h3-map-view connect --host`): two games listed, a row selected, a third game arriving with the
+  selection kept, Search at a closed port (463, the list again), Join and Back (the slot freed),
+  Host and Back (the server's setup ended with its last slot), a game begun by two others shown
+  closed with its texts, the server stopped (459, stage 2 without a network, Search open). The
+  shots looked at one by one.
+- **Checks:** GitHub's Clients run on 2731c2e60 (fmt, clippy, every test, deny, coverage 100 %);
+  `h3shell.py drawn --group network,multiplayer`: 217 shots drawn, 217 exact, on that
+  head; with the user's data here: h3-battle-client's 200 tests and h3-client's 79; check-docs,
+  check-stubs, check-exe-map. Left to the lead's run on the merged branch: `verify`, `drawn` in full.
 - **Left:** a list with rows compared with the original (the user's hand kit's shots); the player's
   name of 20 characters, which the server takes at 19.
 
