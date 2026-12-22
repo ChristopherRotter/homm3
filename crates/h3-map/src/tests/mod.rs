@@ -33,6 +33,7 @@ mod guild_map;
 mod import;
 mod magi_map;
 mod moves_map;
+mod patrols_map;
 mod pictures;
 mod play;
 mod prisons;
