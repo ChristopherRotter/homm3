@@ -1236,9 +1236,6 @@ async fn an_abandoned_game_pauses_then_goes_void_at_its_deadlines() {
     let (a, game, _) = created(&running, "bot", Seat::Attacker).await;
     let (mut watcher, _) = (greeted(&running).await, ());
     watcher.join(game, Seat::Spectator, None).await.unwrap();
-    // Its player gone, the running game pauses at its deadline: the spectator hears it.
-    a.close().await;
-    listed_as(&running, game, Some(Phase::Paused)).await;
     assert!(matches!(
         watcher.recv().await,
         Some(ServerMessage::Joined { .. })
@@ -1247,6 +1244,9 @@ async fn an_abandoned_game_pauses_then_goes_void_at_its_deadlines() {
         watcher.recv().await,
         Some(ServerMessage::Snapshot { .. })
     ));
+    // Its player gone, the running game pauses at its deadline: the spectator hears it.
+    a.close().await;
+    listed_as(&running, game, Some(Phase::Paused)).await;
     assert_eq!(goodbye(&mut watcher).await, GoodbyeReason::Paused);
     // Paused, nobody resumes it: it goes void, its journal moved aside.
     listed_as(&running, game, None).await;
