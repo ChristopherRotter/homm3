@@ -604,7 +604,11 @@ fn parts(files: &[String]) {
         for r in &maps {
             for (name, part, place) in reference.score(r).parts {
                 let sum = of.entry(name).or_default();
-                (sum[0], sum[1], sum[2]) = (sum[0] + part, sum[1] + place, sum[2] + 1.0);
+                sum[0] += part;
+                // One that is missing has no place.
+                if !place.is_nan() {
+                    (sum[1], sum[2]) = (sum[1] + place, sum[2] + 1.0);
+                }
             }
         }
         let mut of: Vec<_> = of.into_iter().collect();
@@ -614,11 +618,8 @@ fn parts(files: &[String]) {
             maps.len()
         );
         for (name, [part, place, n]) in of.iter().take(12) {
-            println!(
-                "- {name}: {:.0}, {:+.1}",
-                part / maps.len() as f64,
-                place / n
-            );
+            let part = part / maps.len() as f64;
+            println!("- {name}: {part:.0}, {:+.1}", place / n.max(1.0));
         }
     }
 }

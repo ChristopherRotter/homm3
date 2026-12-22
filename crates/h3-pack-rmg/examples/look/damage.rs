@@ -11,7 +11,7 @@ use h3_rmg::{
 
 use crate::canvas::{Canvas, Cover, Kind, ROCK, WATER};
 use crate::cases::{Case, mix};
-use crate::hybrid;
+use crate::hybrid::{self, Rule};
 use crate::model::Rng;
 use crate::shape::{Grid, distances};
 
@@ -20,7 +20,7 @@ use crate::shape::{Grid, distances};
 pub enum Way {
     /// The original's generator.
     Original,
-    /// The lab's `hybrid` layout; the strength its size factor.
+    /// The lab's `hybrid` layout; the strength its size factor, the sea no objective.
     Hybrid,
     /// The original's layout, step 2's size words times the strength.
     Size,
@@ -56,9 +56,13 @@ pub enum Way {
     Straight,
     /// The cells beside a border given to the zone across at this rate.
     Rough,
+    // Last: a way's draws hang on its place here.
+    /// The lab's `hybrid` with the sea an objective (T2a); the strength the factor its search starts
+    /// from, under 1 also the greatest.
+    Sea,
 }
 
-pub const WAYS: [(&str, Way); 18] = [
+pub const WAYS: [(&str, Way); 19] = [
     ("original", Way::Original),
     ("hybrid", Way::Hybrid),
     ("size", Way::Size),
@@ -77,6 +81,7 @@ pub const WAYS: [(&str, Way); 18] = [
     ("roads", Way::Roads),
     ("straight", Way::Straight),
     ("rough", Way::Rough),
+    ("sea", Way::Sea),
 ];
 
 /// A way and its strength.
@@ -137,7 +142,8 @@ impl Treatment {
     /// The case's map made this way, before what [`Treatment::changed`] does.
     pub fn make(&self, core: &Ruleset, part: &RmgRuleset, case: &Case) -> Option<Canvas> {
         let layout = match self.way {
-            Way::Hybrid => Some(hybrid::best(core, part, case, self.strength)?),
+            Way::Hybrid => Some(hybrid::best(core, part, case, Rule::Fixed(self.strength))?),
+            Way::Sea => Some(hybrid::best(core, part, case, Rule::Sea(self.strength))?),
             _ => None,
         };
         let (layout, factor) = layout.unzip();

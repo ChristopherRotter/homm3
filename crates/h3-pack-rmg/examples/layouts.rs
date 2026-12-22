@@ -1,4 +1,4 @@
-//! E30 T1b's baseline: phase 1's objectives (`h3_rmg::LayoutMeasure`, RMG-AIM-001 to -011) on the
+//! E30 T1b's baseline: phase 1's objectives (`h3_rmg::LayoutMeasure`, RMG-AIM-001 to -012) on the
 //! original's own layouts, and the original's time per map size. Port-only, `base:faithful`, the
 //! SoD format, the packs' whole template table.
 //!
@@ -13,7 +13,7 @@
 //! or, without it, each seed a count of 2 to 8 the template is kept for (with computer-only
 //! players beside them where it is kept for none without). It prints the tables of
 //! `docs/rules/surveys/E30-baseline.md`: the objectives' mean scores in per cent by water and
-//! levels and by template, the connections made by each way against whether their zones meet, the
+//! levels and by template, level 0's share of water, the connections made by each way against whether their zones meet, the
 //! growth of a zone's land with its base size, the runs refused. The cases depend on their index
 //! alone; the threads only share them out.
 //!
@@ -34,7 +34,7 @@ use h3_rmg::{
 
 mod cases;
 
-use cases::{Case, SIZES, WATERS, cases, mix, settings, shared_out};
+use cases::{Case, SIZES, WATERS, cases, mix, settings, shared_out, water};
 
 const AIMS: usize = LayoutObjective::ALL.len();
 
@@ -44,6 +44,9 @@ struct Measure {
     template: usize,
     bases: Vec<i32>,
     layout: Option<LayoutMeasure>,
+    /// The sea's target, level 0's share of water.
+    target: Option<u16>,
+    sea: f64,
 }
 
 impl Trace for Measure {
@@ -53,7 +56,8 @@ impl Trace for Measure {
         if step == 6 {
             self.template = state.template.index;
             self.bases = state.template.zones.iter().map(|z| z.base_size).collect();
-            self.layout = LayoutMeasure::new(&state);
+            self.layout = LayoutMeasure::new(&state, self.target);
+            self.sea = water(&state);
         }
     }
 
@@ -66,7 +70,10 @@ type Outcome = Result<Measure, String>;
 
 fn measure(core: &Ruleset, part: &RmgRuleset, case: &Case) -> Outcome {
     let s = case.settings();
-    let mut trace = Measure::default();
+    let mut trace = Measure {
+        target: case.sea(),
+        ..Measure::default()
+    };
     match generate(core, part, &s, case.seed, &mut trace) {
         Err(GenerateError::Stopped { .. }) => {
             assert_eq!(trace.template, case.template, "the template sought");
@@ -168,6 +175,7 @@ fn baseline(core: &Ruleset, part: &RmgRuleset, seeds: u64, players: Option<u8>) 
     // (islands, across, meets) -> connections by land, shipyard, gates, monoliths, broken alone.
     let mut ways: BTreeMap<(bool, bool, bool), [u32; 6]> = BTreeMap::new();
     let mut growth = [Growth::default(), Growth::default()];
+    let mut seas: BTreeMap<(usize, usize), Vec<f64>> = BTreeMap::new();
     for (case, outcome) in cases.iter().zip(outcomes) {
         let (m, layout) = match &outcome {
             Ok(m) => (m, m.layout.as_ref().expect("measured")),
@@ -186,6 +194,10 @@ fn baseline(core: &Ruleset, part: &RmgRuleset, seeds: u64, players: Option<u8>) 
             .or_default()
             .add(layout);
         growth[usize::from(islands)].add(m, layout);
+        if case.sea().is_some() {
+            let of = seas.entry((case.water, case.levels)).or_default();
+            of.push(100.0 * m.sea);
+        }
         for c in &layout.connections {
             let row = ways.entry((islands, c.across, c.meets)).or_default();
             row[0] += 1;
@@ -203,6 +215,24 @@ fn baseline(core: &Ruleset, part: &RmgRuleset, seeds: u64, players: Option<u8>) 
     header("water, levels");
     for ((water, levels), t) in &settings {
         println!("| {}, {} | {} |", WATERS[*water].1, levels + 1, t.row());
+    }
+    println!(
+        "\n| the sea: water, levels | mean % | least | quarter | median | three quarters | greatest | maps under 1 % |"
+    );
+    println!("|---|{}", "---:|".repeat(7));
+    for ((water, levels), shares) in &mut seas {
+        shares.sort_by(f64::total_cmp);
+        let n = shares.len();
+        let mean = shares.iter().sum::<f64>() / n as f64;
+        let at = [0, n / 4, n / 2, 3 * n / 4, n - 1].map(|k| format!("{:.1}", shares[k]));
+        let dry = shares.iter().filter(|s| **s < 1.0).count();
+        println!(
+            "| {}, {} | {mean:.1} | {} | {:.0} |",
+            WATERS[*water].1,
+            levels + 1,
+            at.join(" | "),
+            100.0 * dry as f64 / n as f64
+        );
     }
     for islands in [false, true] {
         header(if islands {

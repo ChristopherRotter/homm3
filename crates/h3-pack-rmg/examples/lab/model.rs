@@ -2,7 +2,7 @@
 //! without running the ported steps. The cells are cut as polygons and hold what step 2 adds: the
 //! points around the zones (RMG-ZON-010, -011) on the underground and, with water, on level 0.
 
-use h3_rmg::{LabInput, Water, Zone, ZoneGenerator, ZoneKind};
+use h3_rmg::{LabInput, SEA_TARGETS, WORST, Water, Zone, ZoneGenerator, ZoneKind, sea_target};
 
 use crate::cases::mix;
 
@@ -24,8 +24,16 @@ pub struct Tuning {
     pub ground: f64,
     /// The least land, in cells, a zone's target is raised to.
     pub floor: f64,
-    /// A zone's size word as a share of its disc's radius.
+    /// The factor of the zones' size words a layout starts from ([`Layout::factor`]). Without water
+    /// it stays there.
     pub size: f64,
+    /// With water the range the search keeps the factor in, and the share of its moves that change
+    /// it.
+    pub least: f64,
+    pub most: f64,
+    pub scale: f64,
+    /// The sea's weight, the search's and the cost's.
+    pub sea: f64,
     /// `hybrid`'s share of the work for the input's stage 1.
     pub split: f64,
     /// The refinement's temperatures, in the score's unit, and its weight of the risk.
@@ -41,6 +49,10 @@ impl Default for Tuning {
             ground: 100.0,
             floor: 0.0,
             size: 1.0,
+            least: 0.25,
+            most: 1.25,
+            scale: 0.1,
+            sea: 1.0,
             split: 0.5,
             hot: 0.03,
             cold: 0.001,
@@ -57,6 +69,10 @@ impl Tuning {
             "ground" => &mut self.ground,
             "floor" => &mut self.floor,
             "size" => &mut self.size,
+            "least" => &mut self.least,
+            "most" => &mut self.most,
+            "scale" => &mut self.scale,
+            "sea" => &mut self.sea,
             "split" => &mut self.split,
             "hot" => &mut self.hot,
             "cold" => &mut self.cold,
@@ -80,9 +96,10 @@ pub struct Problem {
     pub share: Vec<f64>,
     /// The radius of the disc its share asks for: the discs together cover the map.
     pub radius: Vec<f64>,
-    /// The size its zone generator gets, in cells: how far step 2's points stand off, how far its
-    /// borders' jags go.
+    /// The size word its zone generator gets at the factor 1 ([`Layout::size`]), in cells.
     pub size: Vec<f64>,
+    /// The sea's target, a share of level 0 (RMG-AIM-012); none without water.
+    pub sea: Option<f64>,
     /// The connections between two different zones.
     pub links: Vec<[usize; 2]>,
     /// Whether a zone may stand on level 1.
@@ -110,10 +127,8 @@ impl Problem {
             side,
             levels: input.levels as usize,
             water: input.water,
-            size: radius
-                .iter()
-                .map(|r| (r * tuning.size).round().max(1.0))
-                .collect(),
+            size: radius.clone(),
+            sea: sea_target(input.water, SEA_TARGETS).map(|t| f64::from(t) / f64::from(WORST)),
             radius,
             share,
             base,
@@ -136,11 +151,15 @@ impl Problem {
     }
 }
 
-/// Where the zones stand.
+/// Where the zones stand, and how large step 2 takes them.
 #[derive(Clone)]
 pub struct Layout {
     pub at: Vec<Point>,
     pub level: Vec<usize>,
+    /// The common factor of the zones' size words. A size is how far step 2's points stand off (two
+    /// sizes) and how far its borders jag, so a smaller factor puts the points nearer: more of
+    /// level 0 is water zones' (the sea), more of level 1 no zone's.
+    pub factor: f64,
 }
 
 impl Layout {
@@ -154,6 +173,7 @@ impl Layout {
             level: (0..n)
                 .map(|k| usize::from(problem.anywhere[k] && rng.unit() < 0.5))
                 .collect(),
+            factor: problem.tuning.size,
         }
     }
 
@@ -164,9 +184,15 @@ impl Layout {
                 .map(|g| [0, 1].map(|k| f64::from(g.position[k])))
                 .collect(),
             level: zones.iter().map(|g| g.position[2] as usize).collect(),
+            factor: problem.tuning.size,
         };
         layout.clamp(problem);
         layout
+    }
+
+    /// Zone `k`'s size word, in cells.
+    pub fn size(&self, problem: &Problem, k: usize) -> f64 {
+        (problem.size[k] * self.factor).round().max(1.0)
     }
 
     pub fn clamp(&mut self, problem: &Problem) {
@@ -189,7 +215,7 @@ impl Layout {
                     (0..=last).contains(&p[0]) && (0..=last).contains(&p[1]) && !taken.contains(p)
                 });
             g.position = free.expect("fewer zones than cells");
-            g.size = problem.size[k] as i32;
+            g.size = self.size(problem, k) as i32;
             taken.push(g.position);
         }
     }
@@ -199,6 +225,8 @@ impl Layout {
 #[derive(Clone, Default)]
 pub struct Cell {
     pub area: f64,
+    /// The land step 3 makes of it, about ([`GROWTH`], [`ISLAND`]).
+    pub land: f64,
     pub perimeter: f64,
     /// 1 − A² / (2π I), I the second moment about the centroid (RMG-AIM-008).
     pub spread: f64,
@@ -250,6 +278,8 @@ pub struct Cutter {
     /// A level's sites: its zones, then step 2's points.
     sites: Vec<Point>,
     ids: Vec<usize>,
+    /// The zones' size words, by site.
+    sizes: Vec<f64>,
     /// The pairs of sites looked at so far: the work a budget counts (decision 6).
     pub pairs: u64,
 }
@@ -257,6 +287,13 @@ pub struct Cutter {
 /// What a cell costs beside its pairs, about, in pairs.
 const CELL_PAIRS: u64 = 16;
 const EDGE: u32 = u32::MAX;
+/// How far the land grows over its coast with step 2's points, in cells: the border's jags and the
+/// painter fill the water between them. Fitted to the maps ([`Expected::water`]).
+const GROWTH: f64 = 1.6;
+/// An island's land (RMG-TER-002: the cell's corners moved a quarter of the way to its centre, which
+/// leaves 9/16 of its area, more where the corners are near): the part of the cell's area, what its
+/// jags and the painter add per cell of its perimeter, and what the corners take. Fitted likewise.
+const ISLAND: [f64; 3] = [0.5625, 2.9, 150.0];
 
 fn squared(a: Point, b: Point) -> f64 {
     let (dx, dy) = (a[0] - b[0], a[1] - b[1]);
@@ -268,10 +305,12 @@ impl Cutter {
     fn gather(&mut self, problem: &Problem, layout: &Layout, level: usize) {
         self.sites.clear();
         self.ids.clear();
+        self.sizes.clear();
         for k in 0..problem.zones() {
             if layout.level[k] == level {
                 self.sites.push(layout.at[k]);
                 self.ids.push(k);
+                self.sizes.push(layout.size(problem, k));
             }
         }
         if level == 0 && problem.water == Water::None {
@@ -293,7 +332,7 @@ impl Cutter {
         let side = problem.side;
         for i in 0..self.ids.len() {
             let [x, y] = self.sites[i];
-            let s = problem.size[self.ids[i]];
+            let s = self.sizes[i];
             for [c, d] in around {
                 self.pairs += self.sites.len() as u64 / 4;
                 let (half, p) = ([x + s * c, y + s * d], [x + 2.0 * s * c, y + 2.0 * s * d]);
@@ -316,7 +355,7 @@ impl Cutter {
     }
 
     /// Site `i`'s cell.
-    fn cell(&mut self, i: usize, problem: &Problem) -> Cell {
+    fn cell(&mut self, i: usize, problem: &Problem, level: usize) -> Cell {
         let (p, side) = (self.sites[i], problem.side);
         self.pairs += self.sites.len() as u64 + CELL_PAIRS;
         self.polygon.clear();
@@ -363,6 +402,8 @@ impl Cutter {
         };
         // Area, centroid and second moment about the site by the shoelace sums.
         let (mut cx, mut cy, mut moment) = (0.0, 0.0, 0.0);
+        // Its border with step 2's points.
+        let mut coast = 0.0;
         let n = self.polygon.len();
         for k in 0..n {
             let (a, across) = self.polygon[k];
@@ -377,8 +418,11 @@ impl Cutter {
             }
             if across != EDGE {
                 // The border's middle moves by up to half its length or the lesser size's half.
-                let size = |i: usize| self.ids.get(i).map_or(f64::MAX, |&z| problem.size[z]);
+                let size = |i: usize| self.sizes.get(i).copied().unwrap_or(f64::MAX);
                 let jag = length.min(size(i)).min(size(across as usize)) / 2.0;
+                if across as usize >= self.ids.len() {
+                    coast += length;
+                }
                 let off = squared(p, self.sites[across as usize]).sqrt() / 2.0;
                 cell.risk = cell.risk.max(jag / off.max(0.5));
             }
@@ -396,6 +440,14 @@ impl Cutter {
             cell.corners = self.polygon.iter().map(|(v, _)| *v).collect();
         }
         let area = cell.area.max(1e-9);
+        cell.land = match problem.water {
+            Water::Normal if level == 0 => cell.area + GROWTH * coast,
+            Water::Islands if level == 0 => {
+                let [part, border, less] = ISLAND;
+                (part * cell.area + border * cell.perimeter - less).clamp(0.0, cell.area)
+            }
+            _ => cell.area,
+        };
         let inertia = moment - (cx * cx + cy * cy) / area;
         cell.spread = (1.0 - area * area / (std::f64::consts::TAU * inertia.max(1e-9))).max(0.0);
         cell
@@ -416,7 +468,7 @@ impl Cutter {
             }
             self.gather(problem, layout, level);
             for i in 0..self.ids.len() {
-                cells[self.ids[i]] = self.cell(i, problem);
+                cells[self.ids[i]] = self.cell(i, problem, level);
             }
         }
     }
@@ -445,6 +497,9 @@ pub struct Expected {
     pub spread: f64,
     pub levels: f64,
     pub no_zone: f64,
+    /// Level 0's share of water, and its error against the target (RMG-AIM-012).
+    pub water: f64,
+    pub sea: f64,
     /// The zones' mean risk of an empty fill beyond a safe half ([`Cell::risk`]).
     pub risk: f64,
 }
@@ -471,9 +526,10 @@ pub fn expected(problem: &Problem, layout: &Layout, cells: &[Cell]) -> Expected 
         }
     }
     let links = problem.links.len().max(1) as f64;
-    let (mut land, mut demand) = ([0.0; 2], [0.0; 2]);
+    let (mut land, mut area, mut demand) = ([0.0; 2], [0.0; 2], [0.0; 2]);
     for (k, cell) in cells.iter().enumerate() {
-        land[layout.level[k]] += cell.area;
+        land[layout.level[k]] += cell.land;
+        area[layout.level[k]] += cell.area;
         demand[layout.level[k]] += problem.share[k];
     }
     let n = cells.len() as f64;
@@ -484,7 +540,7 @@ pub fn expected(problem: &Problem, layout: &Layout, cells: &[Cell]) -> Expected 
     };
     for (k, cell) in cells.iter().enumerate() {
         let level = layout.level[k];
-        let target = land[level] * problem.share[k] / demand[level];
+        let target = area[level] * problem.share[k] / demand[level];
         let error = 1.0 - cell.area.min(target) / cell.area.max(target).max(1e-9);
         out.size += error / n;
         out.worst = out.worst.max(error);
@@ -492,6 +548,10 @@ pub fn expected(problem: &Problem, layout: &Layout, cells: &[Cell]) -> Expected 
         out.risk += (2.0 * cell.risk - 1.0).clamp(0.0, 1.0) / n;
     }
     let level = problem.side * problem.side;
+    if let Some(target) = problem.sea {
+        out.water = (1.0 - land[0] / level).max(0.0);
+        out.sea = 1.0 - out.water.min(target) / out.water.max(target);
+    }
     if problem.levels > 1 {
         let per = [0, 1].map(|l| {
             if demand[l] > 0.0 {
@@ -502,7 +562,7 @@ pub fn expected(problem: &Problem, layout: &Layout, cells: &[Cell]) -> Expected 
         });
         out.levels = 1.0 - per[0].min(per[1]) / per[0].max(per[1]).max(1e-9);
         // On level 0 step 2's points are water zones; the underground's are no zone.
-        out.no_zone = (1.0 - land[1] / level) / 2.0;
+        out.no_zone = (1.0 - area[1] / level) / 2.0;
     }
     out
 }
