@@ -549,6 +549,31 @@ numeric  = "integer"
   note       = "Regression tests: crates/h3-adventure/src/state/tests/computer_fog.rs (four ways: a computer's seat and a human's, faithful and strict-fixed); crates/h3-game/src/computer/walk/tests.rs, the_original_s_computer_alone_walks_into_the_fog, a_take_over_ends_the_computer_s_rules_and_a_hand_over_starts_them; the plans' oracles in h3-map (into_the_fog)."
 
 [[rule]]
+id       = "ADV-MOV-016"
+title    = "A flight with its stop in one command"
+context  = "adventure"
+status   = "implemented"
+summary  = "`FlyTo { hero, path, stop }` (E12 T39, decision 83 as built by ADV-Q78; design note E12-design.md §56) is a flying hero's `Walk` along `path` (GAM-DEC-014), the host's steps up to the step `stop` and its owner's `Stop` there (ADV-MOV-013) in one command: `AdventureState::fly_to` runs `walk`, `walk_step`, `walk_on` and `walk_stopped`, so it leaves the state, the events and the outcome those leave, and a player gains nothing by it. The whole path is checked and priced as `Walk`'s: a stop is given only where the hero could fly on (each step past it payable, the path's end a stop or a visit), so where no walk could go on, the tile's guard attacks as a move's (one step onto a tile beside a monster with too few points for any step off it is `MoveHero`'s, its guard met). Nothing past the stop is entered, revealed or told. The stop is short of the path's end (`NoStop` else); over water, a blocked tile, an object or a hero the flight goes on to the next tile it may stand on; nothing is visited, a garrison of the team crossed without its exchange; the tile's guard (ADV-MON-005) does not attack while ADV-QUIRK-72 is on and attacks with it off. A walk that ends by the stop (an event, the compromise's cut, a visit from that tile, which is the walk's end and no step) ends as it does, so no refusal tells of an event or of a hidden tile. Refused (`NotFlying`) for a hero that does not fly today or is in a boat; `Walk`'s refusals for the same path. Any player's command, in no listing of legal commands and with no action in the env's encoding. The original computer's walk goes on past a monster's tiles so (CPU-WLK-003)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E12 T36a, T39): after_step_guard_check 0x480090 tests a flyer not in a boat (fly_power +0x112 not -1 or the artifact 72, 0x480112 to 0x480136) only with the step's last flag (0x48013C) or on the destination +0x35 to +0x3D (0x480147 to 0x4801F0), no test of the seat; a human's flight is stopped between two steps of a path built within the day's points (hero_move_loop 0x407B80; 0x407D9E passes +0x4D as the path's bound), so it never stands on its path's last tile unattacked; hero_move_step 0x4805E0 raises the last flag where the points fall below the cheapest step (0x481191, 0x481198)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "server/CGameHandler.cpp, CGameHandler::moveHero: a flyer's transit step ignores the guards and visits nothing, so a flight ended on it leaves the flyer on a guarded tile unattacked"
+  url        = "https://github.com/vcmi/vcmi/blob/1.7.5/server/CGameHandler.cpp"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "ADV-Q76 (the user, 2026-12-21; E12 decision 83: one command, open to every player, a human has the same by Walk and Stop); ADV-Q78 (built as exactly that)"
+  confidence = "high"
+
+[[rule]]
 id       = "ADV-FOG-001"
 title    = "The scouting radius of a hero"
 context  = "adventure"
@@ -1361,7 +1386,7 @@ id       = "ADV-MON-006"
 title    = "A step onto a guarded tile"
 context  = "adventure"
 status   = "verified"
-summary  = "A step that enters a tile a monster guards (ADV-MON-005) is the path's last (a later step is refused, PastVisit) and visits the guard first, before the tile's own entered object; a hero standing on a guarded tile may leave it. The reachable tiles end there: the query reports a guarded tile as a destination and goes on only from the hero's own tile. The guard's visit is the monster's answer (ADV-MON-007, E08 T20b1): its offer or its battle, which reads the hero as it stepped; the tile's own object is visited after it, once the guard's offer is answered (a join, with its army dialog when the group finds no room; a flight let go) or its battle and the winner's levels are over, for a hero still on the map (E08 T103d, decision 279; the game holds it as a rest of the visit, GAM-DEC-007, as an event's on a guarded tile, ADV-OBJ-007): a mine is flagged and a Learning Stone gives its experience and levels after the won battle (batch E11c's E11-21, E11-22), a dwelling asks its hire question, a Cartographer makes its offer, a town is entered or captured; a teleporter's jump follows the beaten guard (E11-19; a monolith's and a gate's since E08 T105a1). A teleporter's arrival tests no guard (ADV-TEL-004). From E08 T20b1 to T103d the engine visited the object first and its guard after the whole visit (the original's order was never read; batch E11's E11-19 refuted it); before E08 T63a the monster's answer dropped all but the object's resources. A visit from the neighbouring tile (a pickup, another monster, a hero: the hero stays) tests no guard, even from a guarded tile: the original tests the hero's tile only after a step that changed it (E08 T20b3a). Flying: only the move's last tile is tested; a hero at sea: a water monster attacks at each step's stop, a landing's guards after the landing (E08 T73). E08 T20a2b: `MoveHero`, `Reach`; T20b1: the guard's answer; T63b: the rest; T103d: `AdventureOutcome::visit_after`, `AdventureState::visit_held`."
+summary  = "A step that enters a tile a monster guards (ADV-MON-005) is the path's last (a later step is refused, PastVisit) and visits the guard first, before the tile's own entered object; a hero standing on a guarded tile may leave it. The reachable tiles end there: the query reports a guarded tile as a destination and goes on only from the hero's own tile. The guard's visit is the monster's answer (ADV-MON-007, E08 T20b1): its offer or its battle, which reads the hero as it stepped; the tile's own object is visited after it, once the guard's offer is answered (a join, with its army dialog when the group finds no room; a flight let go) or its battle and the winner's levels are over, for a hero still on the map (E08 T103d, decision 279; the game holds it as a rest of the visit, GAM-DEC-007, as an event's on a guarded tile, ADV-OBJ-007): a mine is flagged and a Learning Stone gives its experience and levels after the won battle (batch E11c's E11-21, E11-22), a dwelling asks its hire question, a Cartographer makes its offer, a town is entered or captured; a teleporter's jump follows the beaten guard (E11-19; a monolith's and a gate's since E08 T105a1). A teleporter's arrival tests no guard (ADV-TEL-004). From E08 T20b1 to T103d the engine visited the object first and its guard after the whole visit (the original's order was never read; batch E11's E11-19 refuted it); before E08 T63a the monster's answer dropped all but the object's resources. A visit from the neighbouring tile (a pickup, another monster, a hero: the hero stays) tests no guard, even from a guarded tile: the original tests the hero's tile only after a step that changed it (E08 T20b3a). Flying: only the move's last tile is tested, not one its owner stops the flight on (a stopped walk, ADV-MOV-013, or its one command `FlyTo`, ADV-MOV-016; ADV-QUIRK-72); a hero at sea: a water monster attacks at each step's stop, a landing's guards after the landing (E08 T73). E08 T20a2b: `MoveHero`, `Reach`; T20b1: the guard's answer; T63b: the rest; T103d: `AdventureOutcome::visit_after`, `AdventureState::visit_held`; E12 T39: `FlyTo`."
 numeric  = "integer"
 
   [[rule.source]]

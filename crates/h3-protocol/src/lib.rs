@@ -646,7 +646,11 @@ pub mod wire;
 /// whole game under the same id with each coloured slot seated (`GameJoined`, `GameSnapshot`); the
 /// refusals `SetupBeginning`, `NoSelection`, `NoColour`, `TooFewPlayers` and `OtherMap`;
 /// `GoodbyeReason::NoColour` (a slot without a colour at Begin).
-pub const PROTOCOL_VERSION: u32 = 151;
+/// v152 (E12 T39, the adventure lane's, `cross-lane`; ADV-MOV-016, ADV-Q78, E12 decision 83): a
+/// flying hero's walk with its stop in one command, `wire::game::AdventureCommand::FlyTo` (what
+/// `Walk`, the host's steps up to `stop` and `Answer::Stop` leave, refused as that `Walk`; never
+/// listed), refused `AdventureReject::NotFlying` for a hero that does not fly.
+pub const PROTOCOL_VERSION: u32 = 152;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -2470,3 +2470,57 @@ three rules.
 tests, clippy of the two crates (`-D warnings`, all targets), `cargo check --workspace
 --all-targets`, `check-docs`, `check-lane --cross-lane`. Not yet: the scoped verify with coverage
 and the original data, the bots' records (phase B, on the stack).
+### T39, `FlyTo`: a flight with its stop in one command (2026-12-22, `adventure/e12-t39`, `cross-lane` ai, server and map-client)
+
+Decision 83, design note §56 and §57 (A-75, A-76); **ADV-MOV-016** new, ADV-MON-006 and CPU-WLK-003
+amended; `AI-STUB-24` closed; **ADV-Q78** (the command's form, for the user to confirm). Built beside
+T37, T38, T40, T41, T43 and T44 (the user's consent for this session) from `master` dfd2e55b7.
+
+**The command.** Built first as §56 writes it, `FlyTo { hero, path }` with the path's last tile the
+stop. The independent review found that a human then gets what no `Walk` and `Stop` give: a stop
+beside a monster, unattacked, with too few points for any step off it (250 points, one step at Fly's
+140 on snow or desert: 110 left; or an islet), where `MoveHero` meets the guard and the original's
+path, bounded by the day's points (0x407D9E), makes that tile the destination. So `AdventureCommand::FlyTo
+{ hero, path, stop }` **is** `Walk` along `path`, the host's steps up to `stop` and `Stop`:
+`AdventureState::fly_to` calls `walk`, `walk_step`, `walk_on`, `walk_stopped` or `walk_end`, and has two
+checks of its own, both on what the player knows (`NotFlying`; a `stop` short of the path's end,
+`NoStop`). A pass node is no refusal (the walk goes on to the next stop), nor is a walk that ends by
+the stop (an event, the compromise's cut, a visit from that tile): a refusal there would tell of it.
+`plan_move` and `passage` are untouched.
+
+**The wire, the files.** Protocol v152 (`FlyTo`, `AdventureReject::NotFlying`), the adventure replay
+format v42 (`<player> fly-to <hero> <stop> <x>,<y>,<level> …`), `h3-map-view`'s two match arms (a walk
+as far as its stop). `h3-sim`'s encoding gives no action for it, as for `Walk`; `legal_commands` never
+lists it.
+
+**The computer's walk** (`POLICY_VERSION` 34). `Walk::stretch` stays a `MoveHero` but where a flyer goes
+on from a tile a monster guards: `Walk::passing` (cold, out of line) names the walk's next stretch as
+the rest of the path and stops between the two. Where that walk would end on the tile itself (the
+next stretch a treasure visited from there) or is none (a jump), a step to the first tile around that
+the engine takes stands for it. Where the engine has no such walk, the move, its guard's fight and a
+guard's end (the plan dropped). A flight that leaves no points is a guard's end too (0x481198). An
+unguarded stop stays a `MoveHero`: the two leave the same there.
+
+**What the original does where the engine still fights** (its flyer meets no guard at a place that is
+neither its destination nor its last step): (a) the hero's points do not pay the next stretch although
+the search says so: it steps on and stays over the tile it cannot leave with no points (A-76's
+neighbour, `ADV-QUIRK-91`); (b) an event for the computer on the tile: read again, `ai_hero_step`
+passes `hero_move_step` 1 as its fifth argument (0x42FDF6), which skips the last-step flag at 0x4811B8,
+so an event exposes a human's flyer alone (§56, `docs/exe/map.toml` and `ADV-QUIRK-72`'s row
+corrected; not copied); (c) a pocket no tile around opens. Counted in the sweep below.
+
+**§57** (`ADV-QUIRK-91`, behaviour as built): `no_hero_is_ever_left_in_mid_flight` (every point count, both
+settings of `ADV-QUIRK-72`, both kinds of seat; no command ends over water or an obstacle).
+
+**Tests.** `testing::flies_as_it_walks_and_stops`: for every stop of every accepted move of the flight,
+sea, event, walk and command tests, `FlyTo` against `Walk`, its steps and its stop, one command at a
+time (state, events, outcome), or refused; the plans' random games the same at the game's level (322
+of 891 held walks flown); the review's two cases refused; the day's Fly spell; the compromise's cut; an
+event before, on and past the stop; the walk over a monster's three tiles four ways; the treasure, the
+pocket, the event, the unpaid next stretch. The map `e12-moves-36.h3m` (`moves_map.rs`; room left for
+T40's patrolling hero) and the golden `moves-flight-s1`.
+
+**Replays.** Every golden verifies with its `format` line alone changed (186 of 186, in a copy): no
+recorded command changed its effect. The lines are rewritten on the stack.
+
+T39-MEASURES
