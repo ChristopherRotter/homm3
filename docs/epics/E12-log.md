@@ -2691,11 +2691,11 @@ the two things run. Docs only, no engine change.
 | # | Holds | By |
 |---|---|---|
 | 1 decision 27's rows | yes | the table below; `AI-STUB-5`, `-24`, `-25`, `-39` gone from `docs/stubs.toml`, no marker left in the code |
-| 2 the seat's own mark, four ways | yes | the second table; no human's command, listing or price moved: of the 186 goldens before the increment only the header's lines moved (`ruleset_hash`, `import_version`, `format`), nine command lines written anew (`m:<slot>`) and `adventures-of-jared-haret-s1`'s hashes (its map's patrols are in the map's content hash) |
+| 2 the seat's own mark, four ways | yes | the second table; no human's command, listing or price moved: of the 186 goldens before the increment only the header's lines moved (`ruleset_hash`, `import_version`, `format`), nine command lines written anew (`m:<slot>`) and `adventures-of-jared-haret-s1`'s hashes (its map's patrols are in the map's content hash). Two refusals of a human's give another reason, both leaks closed in a meeting with an ally's hero: a move from an enemy's army (T41) and from a map garrison (T44) onto its stack |
 | 3 the sweep | (to come: running on the whole stack) | below |
 | 4 the views, no index | yes | the patrol to its owner alone (`patrols.rs`, `its_owner_alone_sees_a_heros_patrol_not_an_enemy_nor_an_ally`), the ally told its hero's changes alone (`allies.rs`, `what_a_computer_takes_from_an_ally_s_hero_is_told_to_its_owner_as_its_own`), the fog's moves offered by no query (`computer_fog.rs`), `FlyTo` telling nothing past its stop (`flight.rs`, `a_flight_stopped_before_the_unexplored_tells_nothing_of_it`); the index: T44's search, its review's and T45's agree, every index field of `h3-adventure`'s outcomes and visits stops at the game (`HireSeen`, `MarketSeen` and the views' type and anchor), the wire has none; two exchanges at once (`garrisons.rs`, `each_of_two_open_exchanges_names_its_own_player_s_garrison`) |
 | 5 the tuning | yes, inside its aim | T42: `reach-lifted-xl-144` −56 % (aim −20), `random-play-duel-36` −40 % (−15), `random-play-sea-36` −38 % (−12), `reach-xl-144` −0.00 % |
-| 6 the gates | yes | ADV-MOV-015, -016 and GAM-HER-007 with their sources, `rule:` and `covers:`; the amended rules' rows; the ledger's 89 to 93 each name tests that exist; each task's full verify on GitHub; the ADRs and the security doc as built (`shared/e12-t45`) |
+| 6 the gates | yes | ADV-MOV-015, -016 and GAM-HER-007 with their sources, `rule:` and `covers:`; the amended rules' rows; the ledger's 89 to 93 each name tests that exist; each task's full verify on GitHub (*to be confirmed at the stack's tip*); the ADRs and the security doc as built (`shared/e12-t45`) |
 
 | Decision 27's row | Closed by | Rule, quirk |
 |---|---|---|
