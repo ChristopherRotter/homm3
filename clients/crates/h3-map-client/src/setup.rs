@@ -313,7 +313,8 @@ impl Link {
         &self.list
     }
 
-    /// Whether the host's list is whole, by the host's word (the host's own always).
+    /// Whether the host's list is whole, by the host's word (the host's own unless the server refused
+    /// a part of it).
     #[must_use]
     pub const fn listed(&self) -> bool {
         self.listed
@@ -843,6 +844,7 @@ impl Link {
             Some((request, told, took)) => {
                 if let Some(took) = took {
                     self.list.truncate(took);
+                    self.listed = false;
                 }
                 if request == Request::Begin {
                     self.upload = None;

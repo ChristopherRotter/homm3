@@ -10,7 +10,7 @@ use std::time::Duration;
 use h3_battle_client::maps;
 use h3_contracts::PlayerId;
 use h3_protocol::session::ConnId;
-use h3_protocol::wire::setup::{SetupBonus, SetupCause, SetupChoice, SetupHeroes};
+use h3_protocol::wire::setup::{SetupBonus, SetupCause, SetupChoice, SetupHeroes, SetupLook};
 use h3_protocol::wire::{GoodbyeReason, Refusal, ServerMessage};
 use h3_view::shell::scenario::Entry;
 
@@ -106,17 +106,24 @@ fn settle(clients: &mut [&mut Client]) {
 }
 
 /// `client` opened a setup named "Duel night" as Ann with the start map and another listed, the
-/// start map selected and slot 0 blue: its id.
+/// start map selected and slot 0 blue, the advanced options shown (a guest then takes the first
+/// colour free): its id.
 fn opened(client: &mut Client) -> u32 {
     client.link.open_setup(RULES, "Duel night", "Ann");
     client.until("the setup", |e| matches!(e, Event::Opened(_)));
     let game = client.link.view().unwrap().game;
     let entries = [map(START).1, map(OTHER).1];
+    client.link.show_panel(2);
     client.link.send_list(entries.iter().map(summary).collect());
-    client.link.select(0, heroes(&entries[0].heroes));
-    client.link.give_colour(0, Some(1));
+    client.link.select(Some(0), heroes(&entries[0].heroes));
+    client.link.give_colours(colours([Some(1), None, None]));
     client.shows("Ann's blue", |v| slot_colour(v, 0) == Some(1));
     game
+}
+
+/// The first slots' colours `first`, the others none.
+fn colours(first: [Option<u8>; 3]) -> [Option<u8>; 8] {
+    std::array::from_fn(|k| first.get(k).copied().flatten())
 }
 
 /// The colour `slot` holds.
@@ -162,7 +169,11 @@ fn a_setup_is_opened_joined_chosen_in_and_begun_into_its_seats() {
     let start = map(START).1;
     assert_eq!(bob.link.list(), [summary(&start), summary(&map(OTHER).1)]);
     assert_eq!(bob.link.selected(), Some(&summary(&start)));
-    assert_eq!(bob.link.view().unwrap().heroes, heroes(&start.heroes));
+    assert!(bob.link.listed() && ann.link.listed());
+    bob.until("the heroes", |e| *e == Event::Heroes);
+    assert_eq!(bob.link.heroes(), &heroes(&start.heroes));
+    // The server gave Bob the colour free.
+    assert_eq!(bob.link.colour(), Some(0));
     assert!(!bob.link.is_host());
     let arrived = ann.until("Bob", |e| {
         matches!(
@@ -177,20 +188,32 @@ fn a_setup_is_opened_joined_chosen_in_and_begun_into_its_seats() {
         panic!("{arrived:?}")
     };
     assert_eq!(name.as_deref(), Some("Bob"));
-    // The choices: Bob's red, his bonus; the host's options, panel and the computer's handicap.
-    ann.link.give_colour(1, Some(0));
-    settle(&mut [&mut ann]);
-    bob.shows("Bob's red", |v| slot_colour(v, 1) == Some(0));
+    // The choices: Bob's bonus; the host's options, panel, list's look and the computer's
+    // handicap; the two colours exchanged and back, Bob's bonus his own through it.
+    let look = SetupLook {
+        sort: 1,
+        descending: true,
+        size: 36,
+        top: 0,
+    };
+    ann.link.show_list(look);
     bob.link.set(0, SetupChoice::Bonus(SetupBonus::Gold));
     ann.link.set_options(3, 9);
-    ann.link.show_panel(2);
+    ann.link.show_panel(3);
     ann.link.set(2, SetupChoice::Handicap(1));
     settle(&mut [&mut ann, &mut bob]);
+    for held in [[Some(0), Some(1), None], [Some(1), Some(0), None]] {
+        ann.link.give_colours(colours(held));
+        settle(&mut [&mut ann]);
+        for client in [&mut ann, &mut bob] {
+            client.shows("the exchange", |v| slot_colour(v, 1) == held[1]);
+        }
+    }
     for client in [&mut ann, &mut bob] {
         client.shows("the choices", |v| {
-            v.records[0].bonus == SetupBonus::Gold
-                && (v.difficulty, v.duration, v.panel) == (3, 9, 2)
-                && v.records[2].handicap == 1
+            v.record(0).bonus == SetupBonus::Gold
+                && (v.difficulty, v.duration, v.panel) == (3, 9, 3)
+                && (v.record(2).handicap, v.look) == (1, look)
         });
     }
     // The chat: told the others with the sayer's name; the ping back to the sayer.
@@ -276,34 +299,37 @@ fn each_refused_request_is_told_with_its_reason_and_changes_nothing() {
     ann.link.open_setup(RULES, "Another", "Ann");
     assert_eq!(ann.refused(), (Some(Request::Open), Refusal::AlreadyJoined));
     let start = map(START);
-    let blank = Request::Colour {
-        slot: 0,
-        colour: Some(1),
-    };
-    ann.link.give_colour(0, Some(1));
-    assert_eq!(ann.refused(), (Some(blank), Refusal::BadChoice));
+    let blue = colours([Some(1), None, None]);
+    ann.link.give_colours(blue);
+    let request = Some(Request::Colours(blue));
+    assert_eq!(ann.refused(), (request, Refusal::BadChoice));
     ann.link.send_list(vec![summary(&start.1)]);
-    ann.link.select(4, SetupHeroes::default());
-    assert_eq!(
-        ann.refused(),
-        (Some(Request::Select(4)), Refusal::BadChoice)
-    );
-    ann.link.select(0, heroes(&start.1.heroes));
+    ann.link.select(Some(4), SetupHeroes::default());
+    let request = Some(Request::Select(Some(4)));
+    assert_eq!(ann.refused(), (request, Refusal::BadChoice));
+    ann.link.show_panel(2);
+    ann.link.select(Some(0), heroes(&start.1.heroes));
+    ann.link.give_colours([None; 8]);
     ann.link.begin(start.0.clone());
     assert_eq!(ann.refused(), (Some(Request::Begin), Refusal::NoColour));
-    ann.link.give_colour(0, Some(1));
+    ann.link.give_colours(blue);
     ann.link.begin(start.0.clone());
     assert_eq!(
         ann.refused(),
         (Some(Request::Begin), Refusal::TooFewPlayers)
     );
     // The computer's tan is no human's.
-    ann.link.give_colour(0, Some(2));
-    let tan = Request::Colour {
-        slot: 0,
-        colour: Some(2),
+    let tan = colours([Some(2), None, None]);
+    ann.link.give_colours(tan);
+    let request = Some(Request::Colours(tan));
+    assert_eq!(ann.refused(), (request, Refusal::BadChoice));
+    let look = SetupLook {
+        size: 50,
+        ..SetupLook::default()
     };
-    assert_eq!(ann.refused(), (Some(tan), Refusal::BadChoice));
+    ann.link.show_list(look);
+    let request = Some(Request::Look(look));
+    assert_eq!(ann.refused(), (request, Refusal::BadChoice));
     ann.link.set_options(9, 0);
     let options = Request::Options {
         difficulty: 9,
@@ -314,21 +340,21 @@ fn each_refused_request_is_told_with_its_reason_and_changes_nothing() {
     assert_eq!(ann.refused(), (Some(Request::Panel(4)), Refusal::BadChoice));
     // A guest's: the host's requests, another's record, a hero not offered.
     let mut bob = joined(&address, (1, "Bob"), &dir);
-    ann.link.give_colour(1, Some(0));
-    settle(&mut [&mut ann]);
+    settle(&mut [&mut ann, &mut bob]);
     bob.shows("Bob's red", |v| slot_colour(v, 1) == Some(0));
     let before = bob.link.view().cloned();
     let host_only = Refusal::NotSetupHost;
     bob.link.send_list(vec![summary(&start.1)]);
     assert_eq!(bob.refused(), (Some(Request::Maps), host_only));
-    bob.link.select(0, SetupHeroes::default());
-    assert_eq!(bob.refused(), (Some(Request::Select(0)), host_only));
-    bob.link.give_colour(0, None);
-    let colour = Request::Colour {
-        slot: 0,
-        colour: None,
-    };
-    assert_eq!(bob.refused(), (Some(colour), host_only));
+    bob.link.select(Some(0), SetupHeroes::default());
+    let request = Some(Request::Select(Some(0)));
+    assert_eq!(bob.refused(), (request, host_only));
+    bob.link.give_colours([None; 8]);
+    let request = Some(Request::Colours([None; 8]));
+    assert_eq!(bob.refused(), (request, host_only));
+    bob.link.show_list(SetupLook::default());
+    let request = Some(Request::Look(SetupLook::default()));
+    assert_eq!(bob.refused(), (request, host_only));
     bob.link.set_options(1, 1);
     let options = Request::Options {
         difficulty: 1,
@@ -418,16 +444,20 @@ fn a_slot_leaves_the_host_passes_on_and_a_slot_without_a_colour_is_dismissed() {
     assert!(bob.link.is_host() && !cy.link.is_host());
     let (file, entry) = map(START);
     bob.link.send_list(vec![summary(&entry)]);
-    bob.link.select(0, heroes(&entry.heroes));
+    bob.link.show_panel(2);
+    bob.link.select(Some(0), heroes(&entry.heroes));
     settle(&mut [&mut bob]);
     cy.until("Bob's list", |e| *e == Event::List(0));
     assert_eq!(cy.link.list(), [summary(&entry)]);
-    // Di back, by the same link; Bob begins with Cy: Di's slot holds no colour.
+    // Di back, by the same link; the two colours are Bob's and Cy's: Bob begins, Di's slot
+    // without one.
     di.link.join_setup(game, "Di");
     di.until("its slot", |e| *e == Event::Joined(game));
     assert_eq!(di.link.slot(), Some(0));
-    bob.link.give_colour(1, Some(0));
-    bob.link.give_colour(2, Some(1));
+    settle(&mut [&mut bob]);
+    bob.shows("the colours", |v| {
+        [1, 2, 0].map(|k| slot_colour(v, k)) == [Some(0), Some(1), None]
+    });
     bob.link.begin(file);
     bob.until("its seat", |e| matches!(e, Event::Seated { .. }));
     di.until("the goodbye", |e| {
@@ -440,6 +470,12 @@ fn a_slot_leaves_the_host_passes_on_and_a_slot_without_a_colour_is_dismissed() {
     di.until("the list", |e| *e == Event::Listed);
     let lobby = di.link.lobby().unwrap();
     assert_eq!((lobby.setups.len(), lobby.games[0].game), (0, game));
+    // The begun game keeps its row.
+    let row = lobby.games[0].setup.as_ref().unwrap();
+    assert_eq!(
+        (row.name.as_str(), row.host.as_str()),
+        ("Duel night", "Bob")
+    );
 }
 
 #[test]
@@ -449,10 +485,9 @@ fn what_comes_before_the_server_is_ready_does_not_stop_the_file() {
     let mut ann = Client::new(&address, "ann", &dir);
     let game = opened(&mut ann);
     let mut bob = joined(&address, (game, "Bob"), &dir);
-    ann.link.give_colour(1, Some(0));
     ann.shows("Bob's red", |v| slot_colour(v, 1) == Some(0));
     let mut state = ann.link.view().unwrap().clone();
-    state.records[0].bonus = SetupBonus::Gold;
+    state.computers[2].bonus = SetupBonus::Gold;
     lock(&shared).setups.before_ready = vec![
         ServerMessage::SetupState {
             cause: SetupCause::Changed {},
@@ -496,7 +531,7 @@ fn a_long_list_goes_at_the_server_s_pace_and_a_selection_waits_for_its_map() {
     let mut bob = joined(&address, (1, "Bob"), &dir);
     ann.link.send_list(list.clone());
     assert_eq!(ann.link.list().len(), 36);
-    ann.link.select(20, heroes(&entry.heroes));
+    ann.link.select(Some(20), heroes(&entry.heroes));
     // The options overtake the list.
     ann.link.set_options(4, 0);
     ann.shows("the selection", |v| v.selection == Some(20));
@@ -508,7 +543,57 @@ fn a_long_list_goes_at_the_server_s_pace_and_a_selection_waits_for_its_map() {
         bob.until("the list", |e| matches!(e, Event::List(_)));
     }
     assert_eq!(bob.link.list(), list);
+    assert!(bob.link.listed());
     assert_eq!(ann.link.stage(), Stage::Setup);
+}
+
+#[test]
+fn a_list_or_a_selection_refused_in_its_middle_is_told_once() {
+    let (address, _shared, dir) = hosted("middle");
+    let mut ann = Client::new(&address, "ann", &dir);
+    ann.link.open_setup(RULES, "Duel night", "Ann");
+    ann.until("the setup", |e| matches!(e, Event::Opened(_)));
+    let entry = map(START).1;
+    let mut list: Vec<MapSummary> = (0..8)
+        .map(|k| MapSummary {
+            name: format!("Map {k}"),
+            description: "a".repeat(1000),
+            ..summary(&entry)
+        })
+        .collect();
+    // The server takes no map of that side: the pieces after its own do not fit either.
+    list[3].size = 300;
+    ann.link.send_list(list);
+    ann.link.set_options(3, 3);
+    let refusals = |events: &[Event]| {
+        let refused = |e: &&Event| matches!(e, Event::Refused { .. });
+        events.iter().filter(refused).cloned().collect::<Vec<_>>()
+    };
+    settle(&mut [&mut ann]);
+    let told = [Event::Refused {
+        request: Some(Request::Maps),
+        reason: Refusal::BadChoice,
+    }];
+    assert_eq!(refusals(&ann.came), told);
+    ann.came.clear();
+    let listed = ann.link.list().len();
+    assert!((1..=3).contains(&listed) && !ann.link.listed(), "{listed}");
+    let view = ann.link.view().unwrap();
+    assert_eq!((view.difficulty, view.duration), (3, 3));
+    // A list anew, a selection of several pieces past it.
+    ann.link.send_list(vec![summary(&entry)]);
+    let mut many = heroes(&entry.heroes);
+    many.offers = std::array::from_fn(|_| std::array::from_fn(|_| (140..156).collect()));
+    ann.link.select(Some(7), many);
+    ann.link.show_panel(9);
+    settle(&mut [&mut ann]);
+    let refused = |request| Event::Refused {
+        request: Some(request),
+        reason: Refusal::BadChoice,
+    };
+    let told = [Request::Select(Some(7)), Request::Panel(9)].map(refused);
+    assert_eq!(refusals(&ann.came), told);
+    assert!(ann.link.listed());
 }
 
 #[test]
