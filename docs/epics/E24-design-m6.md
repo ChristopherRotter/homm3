@@ -3696,5 +3696,8 @@ host_s_dialog`, `timeline/tests/timeouts.rs`, `played_targets.rs`, `hosted.rs`' 
 
 **Sounds:** none of its own (the shut dialogs' buttons are not pressed).
 
-**Left:** the turn's end in a recording (no recording lets a turn run out with a window open); the
+**Left:** `clients/map/games/turn-ends.window.txt` (the minute run out under a market window, Town
+Portal's list and a held artifact; `h3play.py --duration 0`) written and not played yet, so what the
+window's own loop does after such a close (the visit's find laid out again from a record that holds
+the turn's end, the expiry's box over it) is read, not run; the turn's end in a recording (no recording lets a turn run out with a window open); the
 decision asked at a view's start (`MCL-STUB-128`); the held artifacts over a server (`MCL-STUB-106`).

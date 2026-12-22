@@ -1,3 +1,5 @@
+# NOT PLAYED YET (2026-12-22: written without a release build at hand; its points are the other
+# games', its waits and what it says it shows are expected, not seen; take this out once it ran).
 # E24 M6 T8 (design-m6 §6.50): the turn's time run out under play's windows, on `turn-ends.toml`'s
 # map: write it with `h3-map-view situation map/games/turn-ends.toml --out <m>.h3m`, gzip it
 # (`gzip -c`), then `h3play.py run clients/map/games/turn-ends.window.txt --map <m>.gz --humans 0
