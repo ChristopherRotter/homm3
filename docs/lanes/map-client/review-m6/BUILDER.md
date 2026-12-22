@@ -101,3 +101,21 @@ Your model's exact name; the branch head; what is built, recorded (n exact twice
 gates with their results and the `verify-once` line verbatim; questions (id, one line each, your
 recommendation) and stubs; traps worth keeping (one line each: symptom, cause, rule); what is
 left; what another lane or sub-lane must be told.
+
+## Changed 2026-12-22 10:55 (the VM's two CPUs were the limit; this replaces what is above)
+
+- **GitHub runs the heavy client gates:** `ci-clients` (in `/home/claude/bin`, on the PATH) starts the
+  Clients workflow (fmt, clippy, tests, deny, 100 % coverage) on your branch's pushed head, waits and
+  prints what failed (the whole log's path too). Run it with `nohup … > log 2>&1 &` and one wait on
+  its pid; go on working meanwhile. It replaces local `verify-once.sh`, coverage and workspace clippy:
+  run none of those here. Use it early: a pushed "not built yet" commit gets its compile errors from
+  there while your own build waits.
+- **Local:** `cargo check`/narrow tests of what you are changing (`-p`, a test filter), the release
+  build for recordings and games, Wine. `h3map.py drawn` only `--drawn` of your own set; `drawn` in
+  full, the scoped verify and check-lane run **once**, by the lead, on all branches merged.
+- **Slots:** plain `cargo` queues by itself, first come, first served; for a build and its tests in one
+  turn use `slot <command>`. Never hold a slot (or `heavy`, `winelock`) while waiting for an edit.
+  Release builds take `h3-map-view` and `h3-map-client` at opt-level 1 now (faster to build).
+- So "Done means" 4 is: your narrow tests, your recordings exact twice, your window game, the harness's
+  Python tests, `exe.py check`/`cited`/`sounds --check`, and a green `ci-clients` on your last code
+  commit (put its line, with the run's number, into the log's Checks).
