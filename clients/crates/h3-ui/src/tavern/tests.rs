@@ -129,6 +129,13 @@ fn a_missing_offer_and_the_second_portraits_slip() {
     let fixed = opened(&second, Bugs::Fixed);
     assert_eq!(fixed.window.shown.pictures[&(PORTRAITS + 1)], "HPLB.pcx");
     assert!(!fixed.window.shown.state(PORTRAITS + 1).hidden);
+    // Recruit's hint by the slot last pressed, none pressed here: empty, the original's; the
+    // fixed profile's the selected offer's (E24 M6 T8, R5-9).
+    for (bugs, hint) in [(Bugs::Original, ""), (Bugs::Fixed, "Recruit B the Knight")] {
+        let mut open = opened(&second, bugs);
+        open.hover(on(ON_RECRUIT));
+        assert_eq!(open.status(), hint, "{bugs:?}");
+    }
     let first = opened(&tavern([Some("A"), None], None), Bugs::Original);
     assert_eq!(first.window.shown.pictures[&PORTRAITS], "HPLA.pcx");
     assert!(first.window.shown.state(PORTRAITS + 1).hidden);

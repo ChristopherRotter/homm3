@@ -570,7 +570,11 @@ impl Open {
                 Some(Refusal::Poor) => t.refusals[0].clone(),
                 Some(Refusal::Full) => t.refusals[1].clone(),
                 Some(Refusal::Visitor) => t.refusals[2].clone(),
-                None => offer(self.slot).map_or_else(String::new, |o| o.recruit.clone()),
+                None => (match self.bugs {
+                    Bugs::Original => offer(self.slot),
+                    Bugs::Fixed => self.selected.and_then(offer),
+                })
+                .map_or_else(String::new, |o| o.recruit.clone()),
             },
             _ => String::new(),
         }
