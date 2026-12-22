@@ -6,7 +6,7 @@
 
 use alloc::vec::Vec;
 
-use super::cut::{AREA_CELL, Cell, Cutter, ONE, Shape, Site, edge};
+use super::cut::{AREA_CELL, Cell, Cutter, Level, ONE, Shape, Site};
 use super::points::{AROUND, Points, Zones};
 use super::problem::{Layout, Problem};
 use crate::objective::LayoutObjective;
@@ -176,6 +176,26 @@ struct State {
     estimate: Estimate,
 }
 
+impl State {
+    /// Site `id` of `level`: a zone, or one of step 2's points; none when it is not there.
+    fn site(&self, id: u16, level: u8) -> Option<Site> {
+        let n = self.sizes.len();
+        let k = usize::from(id);
+        let (zone, point) = match k.checked_sub(n) {
+            None => (k, None),
+            Some(point) => (point / AROUND, Some(point % AROUND)),
+        };
+        if *self.layout.level.get(zone)? != level {
+            return None;
+        }
+        let at = match point {
+            None => self.layout.at[zone],
+            Some(point) => self.points.get(zone, point)?,
+        };
+        Some(Site { id, at })
+    }
+}
+
 /// The model.
 #[derive(Debug, Clone)]
 pub struct Model<'a> {
@@ -293,109 +313,75 @@ impl<'a> Model<'a> {
             sizes: &self.now.sizes,
         };
         (self.now.points).update(self.problem, now, moved, levels);
-        self.gather(moved, levels);
+        self.gather(levels);
         self.recut(moved, levels);
         self.meet();
         self.estimate_all();
     }
 
     /// The sites of the `levels` a change touches, and those it brought.
-    fn gather(&mut self, moved: u128, levels: [bool; 2]) {
+    fn gather(&mut self, levels: [bool; 2]) {
         let n = self.problem.zones();
-        for list in self.sites.iter_mut().chain(&mut self.fresh) {
-            list.clear();
-        }
-        let (now, before) = (&self.now, &self.before);
-        for (k, (&at, &level)) in now.layout.at.iter().zip(&now.layout.level).enumerate() {
-            let site = Site { id: k as u16, at };
-            self.sites[usize::from(level)].push(site);
-            if moved >> k & 1 != 0 {
-                self.fresh[usize::from(level)].push(site);
-            }
-        }
-        for level in [0, 1].into_iter().filter(|&l| levels[l]) {
-            let sites = &mut self.sites[level];
+        for level in [0, 1].into_iter().filter(|&l| levels[usize::from(l)]) {
+            let (sites, fresh) = (
+                &mut self.sites[usize::from(level)],
+                &mut self.fresh[usize::from(level)],
+            );
+            sites.clear();
+            sites.extend((0..n as u16).filter_map(|id| self.now.site(id, level)));
             let zones = sites.len();
-            if self.problem.has_points(level as u8) {
+            if self.problem.has_points(level) {
                 for i in 0..zones {
-                    // A zone that only changed its level takes its points along.
-                    let k = usize::from(sites[i].id);
-                    for site in now.points.of(k, n) {
-                        sites.push(site);
-                        if moved >> k & 1 != 0 || before.points.get(site.id, n) != Some(site) {
-                            self.fresh[level].push(site);
-                        }
-                    }
+                    let first = n as u16 + sites[i].id * AROUND as u16;
+                    let points = first..first + AROUND as u16;
+                    sites.extend(points.filter_map(|id| self.now.site(id, level)));
                 }
                 // Each point tried looks at a quarter of the sites, those kept before it among
-                // them.
-                self.pairs += (2 * zones * zones + zones * (sites.len() - zones)) as u64;
+                // them (the lab's count, its divisions' losses taken off).
+                self.pairs += (zones * (zones + sites.len()).saturating_sub(3)) as u64;
             }
             self.pairs += zones as u64 * (sites.len() as u64 + CELL_PAIRS);
+            fresh.clear();
+            let new = |s: &&Site| self.before.site(s.id, level) != Some(**s);
+            fresh.extend(sites.iter().filter(new));
         }
     }
 
     /// The cells a change can touch, cut again: a moved zone's, one that had a border with a site
     /// that is gone, one a new site may cut.
     fn recut(&mut self, moved: u128, levels: [bool; 2]) {
-        let n = self.problem.zones();
         let (now, before) = (&self.now, &self.before);
         let layout = &now.layout;
         self.changed.clear();
         for (k, (cell, is_changed)) in self.cells.iter().zip(&mut self.is_changed).enumerate() {
-            let level = usize::from(layout.level[k]);
-            *is_changed = false;
-            if !levels[level] {
-                continue;
-            }
-            let gone = |id: u16| {
-                let points = n..n * (1 + AROUND);
-                points.contains(&usize::from(id)) && {
-                    let point = usize::from(id) - n;
-                    moved >> (point / AROUND) & 1 != 0
-                        || now.points.get(id, n) != before.points.get(id, n)
-                }
-            };
-            let at = layout.at[k];
-            let from = |s: &Site| [s.at[0] - at[0], s.at[1] - at[1]];
-            if moved >> k & 1 != 0
-                || cell.loses(moved)
-                || cell.sites().any(gone)
-                || self.fresh[level].iter().any(|s| cell.may_lose_to(from(s)))
-            {
+            let (at, level) = (layout.at[k], layout.level[k]);
+            let gone = |id: u16| before.site(id, level) != now.site(id, level);
+            let fresh = &self.fresh[usize::from(level)];
+            *is_changed = levels[usize::from(level)]
+                && (moved >> k & 1 != 0
+                    || cell.loses(moved)
+                    || cell.loses_site(gone)
+                    || (fresh.iter())
+                        .any(|s| cell.may_lose_to([s.at[0] - at[0], s.at[1] - at[1]])));
+            if *is_changed {
                 self.changed.push(k as u8);
-                *is_changed = true;
             }
         }
         for (&k, former) in self.changed.iter().zip(&mut self.former) {
-            let k = usize::from(k);
-            let level = layout.level[k];
-            core::mem::swap(&mut self.cells[k], former);
-            let at = layout.at[k];
-            let neighbour = |id: u16| {
-                if let Some(edge) = edge(id, self.problem.side, at) {
-                    return Some(edge);
-                }
-                let k = usize::from(id);
-                let zone = if k < n { k } else { (k - n) / AROUND };
-                if layout.level[zone] != level {
-                    None
-                } else if k < n {
-                    let at = layout.at[k];
-                    Some(Site { id, at })
-                } else {
-                    now.points.get(id, n)
-                }
+            let cell = &mut self.cells[usize::from(k)];
+            core::mem::swap(cell, former);
+            let level = layout.level[usize::from(k)];
+            let of = Level {
+                side: self.problem.side,
+                sites: &self.sites[usize::from(level)],
+                sizes: &now.sizes,
             };
-            self.cutter.cell(
-                self.problem.side,
-                at,
-                now.sizes[k],
-                former.sites().filter_map(neighbour),
-                &self.sites[usize::from(level)],
-                &now.sizes,
-                &mut self.cells[k],
-            );
+            let centre = Site {
+                id: k.into(),
+                at: layout.at[usize::from(k)],
+            };
+            self.cutter
+                .cell(of, centre, former, |id| now.site(id, level), cell);
         }
     }
 

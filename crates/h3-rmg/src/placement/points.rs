@@ -4,7 +4,6 @@
 
 use alloc::vec::Vec;
 
-use super::cut::Site;
 use super::problem::{Layout, Problem, UNIT};
 
 /// The points a zone gets at most.
@@ -109,15 +108,10 @@ impl Points {
         self.all.clone_from(&other.all);
     }
 
-    /// The kept point of site `id`, `zones` the number of zones, whose ids come first.
-    pub fn get(&self, id: u16, zones: usize) -> Option<Site> {
-        let point = self.all[usize::from(id) - zones];
-        point.kept.then_some(Site { id, at: point.at })
-    }
-
-    /// Zone `k`'s kept points.
-    pub fn of(&self, k: usize, zones: usize) -> impl Iterator<Item = Site> + '_ {
-        (k * AROUND..(k + 1) * AROUND).filter_map(move |i| self.get((zones + i) as u16, zones))
+    /// Zone `k`'s point `i`, when step 2 keeps it.
+    pub fn get(&self, k: usize, i: usize) -> Option<[i32; 2]> {
+        let point = self.all[k * AROUND + i];
+        point.kept.then_some(point.at)
     }
 
     /// The points once the zones in `moved` (a bit each) stand where `now` has them. `levels`: those

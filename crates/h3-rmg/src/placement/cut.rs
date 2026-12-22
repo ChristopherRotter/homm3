@@ -2,55 +2,74 @@
 //! before its borders are jagged (RMG-ZON-012, -013), measured.
 //!
 //! A side of a cell is the line halfway to a neighbour, a corner where two such lines meet. Whether
-//! a site cuts a corner off is decided on the exact corner, a ratio of integers, so a cell depends
-//! on the sites alone, never on the order they are tried in: an incremental model gives what a
-//! fresh one does. A corner is rounded once, to the nearest unit of the map, so the cells of a
-//! level share their corners and tile the map without a gap. The map's edges are the lines halfway
-//! to the centre's mirror images.
+//! a site cuts a corner off is decided on the exact corner, a ratio of integers, so a cell hangs on
+//! the sites alone, never on the order they are tried in: a model that cuts only the cells a move
+//! touches says what a fresh one does. A corner is rounded once, to the nearest unit of the map,
+//! so the cells of a level share their corners and tile the map without a gap. The map's edges are
+//! the lines halfway to the centre's mirror images.
 //!
 //! The bounds (S the side in units, under 2^15.2): a centre stands on the map and a site less than
-//! S off it (step 2's points), so a difference is under 2 S = 2^16.2, a squared distance under
-//! 2^33.4, a cross product too, an exact corner's numerators under 2^50.6; only the test of a corner
-//! (2^67) needs `i128`. Rounded corners lie on the map: under S from the centre.
+//! S off it (step 2's points), so a difference is under 2 S = 2^16.2, a squared distance or a cross
+//! product under 2^33.4, an exact corner's numerators under 2^50.6. Only the test of a corner
+//! (2^67) needs `i128`. A rounded corner lies on the map: under S from the centre.
 
 use alloc::vec::Vec;
 
 use super::problem::UNIT;
 
-/// A whole of a share or a score, in the model's fixed point: finer than a ten-thousandth by a
-/// hundred.
+/// A whole of a share or a score in the model's fixed point, a hundred times finer than a
+/// ten-thousandth.
 pub const ONE: i64 = 1 << 20;
-/// A cell of the map in the unit of [`Cell::area`].
-pub const AREA_CELL: i64 = 2 * (UNIT as i64) * (UNIT as i64);
+/// A cell of the map in the unit of [`Shape::area`]: areas are kept doubled.
+pub const AREA_CELL: i64 = 2 * square(1);
 /// The least side, in cells, taken for a common border: step 2's lines are jagged (the lab's
 /// tuning).
 const BORDER: i64 = 6;
 /// The least side, in cells, of any common border at all (RMG-AIM-004).
 const TOUCH: i64 = 1;
 
-/// The sites' ids from here on are the map's edges, counterclockwise from the right one.
-const EDGES: u16 = u16::MAX - 3;
+/// The square of a length in cells, in square units.
+const fn square(cells: i64) -> i64 {
+    let units = cells * UNIT as i64;
+    units * units
+}
 
-/// A point cells are cut between: a zone, or one of step 2's points.
+/// `a` · `b`. Products of `i32` fit, and so does the sum of two.
+fn dot(a: [i32; 2], b: [i32; 2]) -> i64 {
+    let by = |k: usize| i64::from(a[k]) * i64::from(b[k]);
+    by(0).wrapping_add(by(1))
+}
+
+/// `a` × `b`, above 0 when `b` lies left of `a`.
+fn cross(a: [i32; 2], b: [i32; 2]) -> i64 {
+    let by = |k: usize, l: usize| i64::from(a[k]) * i64::from(b[l]);
+    by(0, 1).wrapping_sub(by(1, 0))
+}
+
+fn minus(a: [i32; 2], b: [i32; 2]) -> [i32; 2] {
+    [a[0] - b[0], a[1] - b[1]]
+}
+
+/// A point cells are cut between: a zone, one of step 2's points, or a map edge as the centre's
+/// mirror image.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Site {
-    /// The zone's index, or from the number of zones on a point's.
+    /// The zones by their index, then the points, then the edges.
     pub id: u16,
     /// Where it stands, in units.
     pub at: [i32; 2],
 }
 
-/// The site whose side of the cell around `at` is edge `id` of a map of `side` units: the centre's
-/// mirror image. None for another site.
-pub fn edge(id: u16, side: i32, at: [i32; 2]) -> Option<Site> {
-    let [x, y] = at;
-    let at = match id.checked_sub(EDGES)? {
-        0 => [2 * side - x, y],
-        1 => [x, 2 * side - y],
-        2 => [-x, y],
-        _ => [x, -y],
-    };
-    Some(Site { id, at })
+/// The map's edges as sites of the cell around `at`, on a map of `side` units, counterclockwise
+/// from the right one; their ids from `first` on.
+fn edges(first: u16, side: i32, [x, y]: [i32; 2]) -> [Site; 4] {
+    let site = |k: u16, at| Site { id: first + k, at };
+    [
+        site(0, [2 * side - x, y]),
+        site(1, [x, 2 * side - y]),
+        site(2, [-x, y]),
+        site(3, [x, -y]),
+    ]
 }
 
 /// A side of the polygon under the knife, and the corner it ends in, counterclockwise.
@@ -68,20 +87,10 @@ struct Side {
     site: u16,
 }
 
-/// `a` · `b`: under 2^33.4 for what stands on the map or a site away from it.
-fn dot(a: [i32; 2], b: [i32; 2]) -> i64 {
-    i64::from(a[0]) * i64::from(b[0]) + i64::from(a[1]) * i64::from(b[1])
-}
-
-/// `a` × `b`, above 0 when `b` lies left of `a`.
-fn cross(a: [i32; 2], b: [i32; 2]) -> i64 {
-    i64::from(a[0]) * i64::from(b[1]) - i64::from(a[1]) * i64::from(b[0])
-}
-
 impl Side {
     /// `site`'s side of the cell around `at`.
-    fn new(site: &Site, at: [i32; 2]) -> Self {
-        let to = [site.at[0] - at[0], site.at[1] - at[1]];
+    fn new(site: Site, at: [i32; 2]) -> Self {
+        let to = minus(site.at, at);
         Self {
             to,
             far: dot(to, to),
@@ -112,14 +121,6 @@ impl Side {
     }
 }
 
-/// A corner of a finished cell, and the site across the side that ends in it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Corner {
-    site: u16,
-    /// Seen from the centre, in units.
-    at: [i32; 2],
-}
-
 /// What the objectives see of a zone, on the model's cells or on a map.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Shape {
@@ -134,6 +135,14 @@ pub struct Shape {
     pub risk: i64,
 }
 
+/// A corner of a finished cell, and the site across the side that ends in it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Corner {
+    site: u16,
+    /// Seen from the centre, in units.
+    at: [i32; 2],
+}
+
 /// A zone's cell.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Cell {
@@ -141,15 +150,22 @@ pub struct Cell {
     pub shape: Shape,
     /// Its box on the map, in units: least x, y, greatest x, y.
     pub bounds: [i32; 4],
-    /// The zones it has a border with, of [`BORDER`] cells or more, a bit each.
+    /// The zones it has a border with that step 2's jags leave one, of six cells or more, a bit
+    /// each.
     pub borders: u128,
-    /// Those it has any border with, of [`TOUCH`] or more.
+    /// The zones it has any border with, of a cell or more.
     pub touches: u128,
     /// All zones across its sides.
     zones: u128,
     /// The greatest distance squared of a corner from the centre.
     reach: i64,
     corners: Vec<Corner>,
+}
+
+/// The least distance squared of a site that no corner within `reach` can be nearer to than to the
+/// centre: twice the corner's, whose rounding is less than a unit, 2 cells² more than made up for.
+const fn horizon(reach: i64) -> i64 {
+    4 * (reach + AREA_CELL)
 }
 
 /// Whether a site at `to` from the centre, `far` its distance squared, may be nearer to one of the
@@ -160,21 +176,15 @@ fn may_cut(mut corners: impl Iterator<Item = [i32; 2]>, to: [i32; 2], far: i64) 
     corners.any(|near| dot(near, to) > half)
 }
 
-/// The least distance squared of a site that no corner within `reach` can be cut off at: a rounded corner
-/// is less than a unit nearer than the exact one, so 2 cells² more than make up for it.
-const fn horizon(reach: i64) -> i64 {
-    4 * (reach + AREA_CELL)
-}
-
 impl Cell {
     /// Whether one of the zones in `gone` is across a side.
     pub fn loses(&self, gone: u128) -> bool {
         self.zones & gone != 0
     }
 
-    /// The sites across its sides, in order, the map's edges among them ([`edge`]).
-    pub fn sites(&self) -> impl Iterator<Item = u16> + '_ {
-        self.corners.iter().map(|c| c.site)
+    /// Whether one of the sites across its sides is among the `gone`.
+    pub fn loses_site(&self, gone: impl Fn(u16) -> bool) -> bool {
+        self.corners.iter().any(|c| gone(c.site))
     }
 
     /// Whether a site at `to` from the centre may cut the cell; no only when it does not.
@@ -182,20 +192,31 @@ impl Cell {
         let far = dot(to, to);
         far < horizon(self.reach) && may_cut(self.corners.iter().map(|c| c.at), to, far)
     }
-}
 
-impl Cell {
-    /// The area both boxes cover, in square units; 0 or less when they do not overlap.
+    /// The area both boxes cover, in square units; 0 when they do not overlap.
     pub fn common_box(&self, other: &Self) -> i64 {
         let (p, q) = (self.bounds, other.bounds);
         let [w, h] = [0, 1].map(|k| i64::from(p[k + 2].min(q[k + 2]) - p[k].max(q[k])));
-        if w > 0 && h > 0 { w * h } else { 0 }
+        w.max(0) * h.max(0)
     }
+}
+
+/// What a level's cells are cut from.
+#[derive(Debug, Clone, Copy)]
+pub struct Level<'a> {
+    /// The map's side, in units.
+    pub side: i32,
+    /// The level's zones and points.
+    pub sites: &'a [Site],
+    /// Every zone's size, in cells.
+    pub sizes: &'a [i32],
 }
 
 /// Cuts cells, its buffers kept.
 #[derive(Debug, Clone, Default)]
 pub struct Cutter {
+    /// The map's edges' ids from here on, counterclockwise from the right one.
+    edges: u16,
     polygon: Vec<Side>,
     cut: Vec<Side>,
     ring: Vec<Side>,
@@ -207,43 +228,41 @@ pub struct Cutter {
 }
 
 impl Cutter {
-    /// For sites below `ids`.
+    /// For zones and points of ids below `ids`.
     pub fn new(ids: usize) -> Self {
         Self {
-            tried: alloc::vec![0; ids],
+            edges: ids as u16,
+            tried: alloc::vec![0; ids + 4],
             ..Self::default()
         }
     }
 
-    /// Makes the polygon of the sides in `ring`, when they go around the centre in order, once: a
-    /// side that others have cut off is dropped from the end or the start, as the sides come sorted.
-    /// Whether they do, and close.
+    /// Makes the polygon of the sides in `ring`, when they go around the centre in order, once;
+    /// whether they do. A side the later ones cut off goes from the end or the start, as the sides
+    /// come sorted.
     fn close(&mut self) -> bool {
-        self.polygon.clear();
-        let mut start = 0;
         let lower = |s: &Side| s.to[1] < 0 || (s.to[1] == 0 && s.to[0] < 0);
         let mut turns = 0;
-        let Some(mut before) = self.ring.last() else {
-            return false;
-        };
-        for side in &self.ring {
+        for (k, side) in self.ring.iter().enumerate() {
+            let before = &self.ring[k.checked_sub(1).unwrap_or(self.ring.len() - 1)];
             if cross(before.to, side.to) <= 0 {
                 return false;
             }
             turns += u32::from(lower(before) && !lower(side));
-            before = side;
         }
         if turns != 1 {
             return false;
         }
+        self.polygon.clear();
+        let mut start = 0;
         for side in &self.ring {
-            while let [.., one, _] = &self.polygon[start..]
-                && one.beyond(side)
+            while let [.., last, _] = &self.polygon[start..]
+                && last.beyond(side)
             {
                 self.polygon.pop();
             }
-            while let [one, _, ..] = &self.polygon[start..]
-                && one.beyond(side)
+            while let [first, _, ..] = &self.polygon[start..]
+                && first.beyond(side)
             {
                 start += 1;
             }
@@ -252,13 +271,13 @@ impl Cutter {
             }
             self.polygon.push(*side);
         }
-        while let [first, _, .., one, _] = &self.polygon[start..]
-            && one.beyond(first)
+        while let [first, .., last, _] = &self.polygon[start..]
+            && last.beyond(first)
         {
             self.polygon.pop();
         }
-        while let [one, _, .., last] = &self.polygon[start..]
-            && one.beyond(last)
+        while let [first, .., last] = &self.polygon[start..]
+            && first.beyond(last)
         {
             start += 1;
         }
@@ -267,7 +286,7 @@ impl Cutter {
         if let Some(last) = self.polygon.last_mut() {
             last.end_at(&first);
         }
-        self.polygon.len() > 2 && self.polygon.iter().all(|s| s.over > 0)
+        true
     }
 
     /// Cuts the polygon by `site`'s side; whether it lost anything.
@@ -296,13 +315,13 @@ impl Cutter {
             self.cut.extend_from_slice(&self.polygon[..=first]);
         }
         let next = self.cut[0];
-        if let Some(last) = self.cut.last_mut() {
-            last.end_at(&site);
+        for side in [site, next] {
+            if let Some(last) = self.cut.last_mut() {
+                last.end_at(&side);
+            }
+            self.cut.push(side);
         }
-        self.cut.push(site);
-        if let Some(last) = self.cut.last_mut() {
-            last.end_at(&next);
-        }
+        self.cut.pop();
         core::mem::swap(&mut self.polygon, &mut self.cut);
         true
     }
@@ -312,11 +331,8 @@ impl Cutter {
         let mut reach = 0;
         for side in &mut self.polygon {
             if !side.rounded {
-                let (twice, [x, y]) = (2 * side.over, side.corner);
-                side.near = [
-                    (x + side.over).div_euclid(twice) as i32,
-                    (y + side.over).div_euclid(twice) as i32,
-                ];
+                let nearest = |v: i64| (v + side.over).div_euclid(2 * side.over) as i32;
+                side.near = [nearest(side.corner[0]), nearest(side.corner[1])];
                 side.rounded = true;
             }
             reach = reach.max(dot(side.near, side.near));
@@ -324,82 +340,66 @@ impl Cutter {
         reach
     }
 
-    /// The cell of the centre `at` among `sites` on a map of `side` units, `sizes` the zones' sizes
-    /// in cells, `size` the centre's own. `ring`: sites tried first, at best the cell's neighbours
-    /// in order, the map's edges ([`edge`]) among them; it changes the time, not the cell. The
-    /// centre itself may be among both.
+    /// The cell of the zone `centre` on `level`, where `site` finds a site by its id. `former`: a
+    /// cell whose neighbours are tried first; it changes the time, not the cell.
     pub fn cell(
         &mut self,
-        side: i32,
-        at: [i32; 2],
-        size: i32,
-        ring: impl Iterator<Item = Site>,
-        sites: &[Site],
-        sizes: &[i32],
+        level: Level<'_>,
+        centre: Site,
+        former: &Cell,
+        site: impl Fn(u16) -> Option<Site>,
         out: &mut Cell,
     ) {
+        let at = centre.at;
+        let edges = edges(self.edges, level.side, at);
         self.round += 1;
-        let mut edges = [true; 4];
         self.ring.clear();
-        for s in ring.filter(|s| s.at != at) {
-            match s.id.checked_sub(EDGES) {
-                Some(k) => edges[usize::from(k)] = false,
-                None => self.tried[usize::from(s.id)] = self.round,
+        for id in former.corners.iter().map(|c| c.site) {
+            let edge = id.checked_sub(self.edges).map(|k| edges[usize::from(k)]);
+            // The centre has a cell of its own, and a site on it no side.
+            if let Some(s) = edge.or_else(|| site(id)).filter(|s| s.at != at) {
+                self.tried[usize::from(s.id)] = self.round;
+                self.ring.push(Side::new(s, at));
             }
-            self.ring.push(Side::new(&s, at));
         }
         if !self.close() {
             // From the whole map on.
             let ring = core::mem::take(&mut self.ring);
-            self.ring.extend(
-                (EDGES..=u16::MAX)
-                    .filter_map(|id| edge(id, side, at))
-                    .map(|s| Side::new(&s, at)),
-            );
+            self.ring.extend(edges.map(|s| Side::new(s, at)));
             self.close();
-            ring.iter().for_each(|s| {
-                self.cut(*s);
-            });
+            for side in &ring {
+                self.cut(*side);
+            }
             self.ring = ring;
-            edges = [false; 4];
         }
         let mut reach = self.round_corners();
-        let left = (EDGES..=u16::MAX).zip(edges).filter(|(_, left)| *left);
-        let left = left.filter_map(|(id, _)| edge(id, side, at));
-        for s in left {
-            let s = Side::new(&s, at);
-            if s.far < horizon(reach) && self.cut(s) {
-                reach = self.round_corners();
-            }
-        }
-        for s in sites {
-            let to = [s.at[0] - at[0], s.at[1] - at[1]];
+        for s in edges.iter().chain(level.sites) {
+            let to = minus(s.at, at);
             let far = dot(to, to);
-            if far >= horizon(reach) || self.tried[usize::from(s.id)] == self.round {
-                continue;
-            }
-            if may_cut(self.polygon.iter().map(|c| c.near), to, far) && self.cut(Side::new(s, at)) {
+            if far < horizon(reach)
+                && self.tried[usize::from(s.id)] != self.round
+                && may_cut(self.polygon.iter().map(|c| c.near), to, far)
+                && self.cut(Side::new(*s, at))
+            {
                 reach = self.round_corners();
             }
         }
         out.reach = reach;
-        self.measure(at, size, sizes, out);
+        self.measure(centre, level.sizes, out);
     }
 
     /// The finished polygon's measures.
     // rule: RMG-AIM-008
-    fn measure(&self, at: [i32; 2], size: i32, sizes: &[i32], out: &mut Cell) {
-        let unit = i64::from(UNIT);
-        let square = |cells: i64| (cells * unit) * (cells * unit);
-        out.corners.clear();
-        (out.borders, out.touches, out.zones) = (0, 0, 0);
-        // Twice the area (at most 2^31.4), six times the area's integrals of x and y (2^48.2),
-        // twelve times that of x² + y² by 16 (2^61.2).
+    fn measure(&self, centre: Site, sizes: &[i32], out: &mut Cell) {
+        let own = square(sizes[usize::from(centre.id)].into());
+        // Twice the area (at most 2^31.4), six times its integrals of x and y (2^48.2), twelve
+        // times that of x² + y² by 16 (2^59.7).
         let (mut area, mut first, mut second) = (0, [0; 2], 0);
-        // The greatest of the borders' reach over the way to the centre, squared, of 2^30.
+        // The greatest reach of a border's jags over the way to the centre, squared, of 2^30.
         let mut jag = 0;
         let mut bounds = [i32::MAX, i32::MAX, i32::MIN, i32::MIN];
-        let own = square(size.into());
+        (out.borders, out.touches, out.zones) = (0, 0, 0);
+        out.corners.clear();
         let mut a = self.polygon.last().map_or([0; 2], |s| s.near);
         for s in &self.polygon {
             let b = s.near;
@@ -407,32 +407,32 @@ impl Cutter {
                 site: s.site,
                 at: b,
             });
-            let along = [b[0] - a[0], b[1] - a[1]];
+            let along = minus(b, a);
             let length = dot(along, along);
-            if s.site < EDGES {
-                let across = sizes.get(usize::from(s.site));
-                if across.is_some() {
-                    let bit = 1 << s.site;
-                    out.zones |= bit;
-                    if length >= square(TOUCH) {
-                        out.touches |= bit;
-                    }
-                    if length >= square(BORDER) {
-                        out.borders |= bit;
-                    }
+            // A border's middle moves by up to half its length or half the lesser size
+            // (RMG-ZON-012; a point's does not count); the way to it is half the way to the site,
+            // half a cell at least.
+            let mut moves = length.min(own);
+            if let Some(&size) = sizes.get(usize::from(s.site)) {
+                let bit = 1 << s.site;
+                out.zones |= bit;
+                if length >= square(TOUCH) {
+                    out.touches |= bit;
                 }
-                // A border's middle moves by up to half its length or half the lesser size (RMG-ZON-012);
-                // the way to it is half the way to the site, half a cell at least.
-                let other = across.map_or(i64::MAX, |&s| square(s.into()));
-                let (moves, way) = (length.min(own).min(other), s.far.max(unit * unit));
-                if 4 * moves > way {
-                    let share = if moves < way {
-                        (moves << 30) / way
-                    } else {
-                        1 << 30
-                    };
-                    jag = jag.max(share);
+                if length >= square(BORDER) {
+                    out.borders |= bit;
                 }
+                moves = moves.min(square(size.into()));
+            }
+            let way = s.far.max(square(1));
+            if 4 * moves > way && s.site < self.edges {
+                // Under 2^31.4 while less than a whole.
+                let share = if moves < way {
+                    (moves << 30) / way
+                } else {
+                    1 << 30
+                };
+                jag = jag.max(share);
             }
             bounds = [
                 bounds[0].min(b[0]),
@@ -447,12 +447,11 @@ impl Cutter {
             second += (twice >> 4) * (dot(a, a) + dot(a, b) + dot(b, b));
             a = b;
         }
-        // A corner's rounding can turn a sliver over; a whole cell of nothing is still nothing.
-        let area = area.max(1);
-        let [x0, y0, x1, y1] = bounds;
-        let [x, y] = at;
+        let ([x, y], [x0, y0, x1, y1]) = (centre.at, bounds);
         out.bounds = [x + x0, y + y0, x + x1, y + y1];
-        // The moment about the centroid, over twice the area: 12 I / (16 × 2 A).
+        // Two zones a unit apart can leave a sliver whose rounded corners hold nothing.
+        let area = area.max(1);
+        // Twelve times the moment about the centroid, over 16 and twice the area.
         let about = |v: i64| (v >> 12) * ((v << 8) / area);
         let moment = (second - (about(first[0]) + about(first[1])) * 2 / 3) / area;
         // A² / (2 π I), π being 355 / 113.
@@ -463,11 +462,12 @@ impl Cutter {
             risk: (((jag.isqrt() << 1) - (1 << 15)) << 5).clamp(0, ONE),
         };
     }
-    /// The area two cells on two levels share, each with its centre, in [`Cell::shape`]'s unit.
+
+    /// The area two cells on two levels share, each with its centre, in [`Shape::area`]'s unit.
     pub fn common(&mut self, [(p, at), (q, there)]: [(&Cell, [i32; 2]); 2]) -> i64 {
         // Seen from the second's centre: under 2^16.2, the products below under 2^34.4 and 2^51.6.
         let [left, cut] = &mut self.ground;
-        let off = [at[0] - there[0], at[1] - there[1]];
+        let off = minus(at, there);
         left.clear();
         left.extend(
             p.corners
@@ -478,16 +478,16 @@ impl Cutter {
         for corner in &q.corners {
             // What lies left of the side.
             let to = corner.at;
-            let side = [to[0] - from[0], to[1] - from[1]];
-            let inside = |v: [i32; 2]| cross(side, [v[0] - from[0], v[1] - from[1]]);
+            let side = minus(to, from);
+            let inside = |v: [i32; 2]| cross(side, minus(v, from));
             cut.clear();
             let mut u = left.last().copied().unwrap_or_default();
             let mut fu = inside(u);
             for &v in left.iter() {
                 let fv = inside(v);
                 if (fu >= 0) != (fv >= 0) {
-                    let way = |k: usize| i64::from(v[k] - u[k]) * fu / (fu - fv);
-                    cut.push([u[0] + way(0) as i32, u[1] + way(1) as i32]);
+                    let way = |k: usize| (i64::from(v[k] - u[k]) * fu / (fu - fv)) as i32;
+                    cut.push([u[0] + way(0), u[1] + way(1)]);
                 }
                 if fv >= 0 {
                     cut.push(v);
@@ -497,12 +497,12 @@ impl Cutter {
             core::mem::swap(left, cut);
             from = to;
         }
+        let mut twice = 0;
         let mut a = left.last().copied().unwrap_or_default();
-        let twice = |&b: &[i32; 2]| {
-            let twice = cross(a, b);
+        for &b in left.iter() {
+            twice += cross(a, b);
             a = b;
-            twice
-        };
-        left.iter().map(twice).sum()
+        }
+        twice
     }
 }
