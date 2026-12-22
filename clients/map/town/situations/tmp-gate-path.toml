@@ -1,0 +1,15 @@
+size = 36
+terrain = "grass"
+explored = "start"
+view = [4, 4, 0]
+heroes = [
+    { at = [6, 8], map_army = [[0, 10]], path = [6, 12] },
+    { at = [33, 33], owner = 1, map_army = [[0, 10]] },
+]
+towns = [
+    { at = [8, 8], faction = 3, owner = 0, buildings = "fort", name = "Ashford", bits = [6, 19, 22] },
+    { at = [18, 18], faction = 3, owner = 0, buildings = "fort", name = "Elmgrave", bits = [6, 19, 22] },
+]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [6, 8] }

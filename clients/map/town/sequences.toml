@@ -1402,3 +1402,19 @@ inputs = [
     { at = 700, keydown = "Return" },
     { at = 750, keyup = "Return" },
 ]
+
+# TEMP probes (not committed)
+[[sequence]]
+id = "tmp-gate-path"
+situation = "tmp-gate-path"
+town = [8, 8]
+ms = 1300
+every = [[1000, 1300]]
+why = "probe"
+inputs = [
+    { at = 400, click = [258, 215] },
+    { at = 500, click = [392, 230] },
+    { at = 600, click = [294, 482] },
+    { at = 1000, click = [768, 559] },
+]
+

@@ -2368,6 +2368,10 @@ keeps its items as the services' with its boat's frame apart (`boat`, item 6, ou
 pictures; its deadline run as the Blacksmith's) and the University's (`university`,
 `university_buy` with its purchase's page) by `hero_over_items` (its ids share the town
 dialog's); a sequence through the ship's show takes its screens by `every`.
+Since E24 M7 T6e4 (design-m7 §7.79) the Castle Gate's town list (`gate`) keeps its items with the
+services' labels and a line `gate <first row's place> <selected or -1> <count>`; after its OK a
+live part's `town` (the game's index), not its `place` (the list's own, left on the town gone
+from), names the town shown.
 Since E24 M7 T6a2 (design §7.38) the town's services' dialogs over the town screen have their
 kinds: `smith` (the Blacksmith's and the Ballista Yard's, `h3adv.SMITH_VTABLE`) and `transformer`
 (the Skeleton Transformer's): their items kept with the frames of their DEF pictures, slots and

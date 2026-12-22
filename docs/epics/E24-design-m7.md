@@ -4040,3 +4040,71 @@ labels (kind `gate`) and a line `gate <first row's place> <selected> <count>`.
 - **`gate-none`:** GENRLTXT 127's box at (240, 204), 320 × 192; Enter's release at 750: the click's
   text kept in the status line (no hover), the step overdue at once.
 - **Sounds:** as §7.78 (the captures keep the volume 0).
+
+### 7.80 The Inferno's Castle Gate drawn (M7 T6e4, 2026-12-22)
+
+All three exact (@@DRAWN@@), their digests in `timelines/drawn.txt`.
+
+- **The model** (`town::sequence::gate`): a click on an Inferno's 22 with a visitor asks `Ask::Gate`
+  and opens the host's window (`Window::Gate`, top `gate`, the town's deadline kept), without one
+  the screen's own box (`map.town.gate.no-visitor`, no hover at its close). Its close: Cancel's the
+  view drawn again, the hover after a click, the steps due; the OK's (`window_closed` with the
+  facts of the town gone to given, `Screen::give`, the visit's steps by `Screen::visit`) a switch
+  begun with the list's top and place as they were (`switch_begun`, a list's switch's too), the
+  visit's boxes at its end before the first frame step. `Screen::shown_place` is the town the panel
+  shows, `Screen::list` the list's own (the frame's).
+- **Two corrections of the switch** the recording forced: **no hover at the load** (`loaded`:
+  `town_screen_refresh` sends the last hover's text again; before, ours hovered at the mouse, the
+  same text in every recording till now), and **a mouse's move within the item the last move found
+  hovers nothing** (`Screen::mouse_over`, `moved_over`: `town_screen_proc` 0x5D48BD compares the
+  item, or the building of the view, with the manager's +0x194, which a bar's click's end alone
+  sets back to −1, 0x5D5112): the gate clicked again after the jump leaves the status line empty
+  (1 600). Under a box the screen sees no move.
+- **The list** (`h3_map_view::town::gate`): the towns (`targets`: the view's, each judged by the
+  engine's own test, `h3_towns::castle_gate_built`, with no hero on its entrance), whether the
+  engine sends the visitor (`sends`: the viewer's own, an ally's from the viewer's town with
+  `TWN-QUIRK-29`'s flag), the dialog (`list`); `h3_ui::town_gate::Open::wait` (another player's
+  turn: the OK never enabled). Hosted as `town_play::Over::Gate` (`town_play::gate::Gate`), play's
+  and the replay's.
+- **The replay** (`town_frames::gate`): the OK played in its engine game (`CastleGate`), the
+  arrival's boxes its events' in both modes, the facts the next kept live part (`--engine`: play's);
+  a kept part's town by its index in the game (`Still::town`: its `place` is the list's own, the
+  town's left).
+- **Sounds:** as §7.78.
+
+### 7.81 The Inferno's Castle Gate in play (M7 T6e4, 2026-12-22)
+
+`town_play::Hosted` hosts the list in place of `Notice::TownWindow` (`MCL-STUB-7` narrowed).
+
+- **The jump** (`Hosted::jump`): the OK sends `TownCommand::CastleGate { town, target }` through the
+  session (a refusal told, the list closed as by Cancel); the facts of the town gone to from the
+  view after it with its screen's facts asked, given to the model and kept for the panel's from
+  the load (`Jumped`: the old town's screen fades out with the facts it had); the arrival's boxes
+  and level-ups by `levels::visiting` for the visitor alone. No `Switch` is sent (the engine's
+  arrival teaches). A server's late answer waits for the load and the visit's last box
+  (`jump_pending`).
+- **A visitor the engine does not send** (an ally's hero under `strict-fixed`, or in the ally's own
+  town): the box of a gate without a visitor instead of the list, told in the report
+  (*provisional*: the original sends it, no box of its own exists).
+- **Another player's turn:** the list opens, a row selects, nothing is sent; a kept message drops
+  it with the screen (`Hosted::cancel`).
+- **The map at the close** (`reach::TownAfter::moved`, `revealed`; `engine::town_after`): each hero
+  both views hold on different tiles, and the tiles explored since the opening (a build's reveal
+  too). The loop puts the same map hero on its new tile facing as it did (`Loop::sent`), its path
+  from the old tile gone, and explores the tiles; then the close chooses the visitor of the town
+  shown last or, without one, the hero sent last (`Hosted::visitor`: `hero_relocate`'s
+  `hero_select`; seen in `gate-jump`'s local frames after the close). *Not built:* in that second
+  case the original leaves Sleep and Cast a Spell drawn disabled until the next choice
+  (`hero_select` with its last flag clear draws no button); ours draws them for the hero.
+  @@PATH@@
+- **The play game** (release build): `town-gate.window.txt` on `inferno-gates` (the list, Cancel,
+  Briarwood with its box, on to Elmgrave, Exit: the hero chosen on Elmgrave's entrance, two tiles
+  south on foot): @@PLAY@@.
+- **Tests:** play's `play/tests/town/gate.rs` (installation-gated: the jump, the box, the list's
+  place, the hero selected at the close with no visitor shown, +1 Spell Power; another player's
+  turn on a fresh game; a refusal and a late answer; the box without a visitor); the model's
+  `sequence/gate/tests.rs`, `a_move_within_the_last_moves_item_hovers_nothing_again`;
+  `tests/town_gate.rs` (the towns listed, the visitor sent under both profiles against the engine,
+  the hero sent and the reveal, into and out of the other garrison); the loop's
+  `a_hero_the_castle_gate_sent_*`; `h3_ui::town_gate`'s `on_another_players_turn_*`.
+- **Sounds:** as §7.78: the list's OK and Cancel through `Over::sounds`, the box's OK the model's.
