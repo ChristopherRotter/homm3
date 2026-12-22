@@ -419,6 +419,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   found by its situation's anchor, never by its kept list place in the engine's view
   (`castle-hall`'s Ashford is the original's second, play's first); facts play builds after a
   change keep the screen's list (`TownShown::keep_panel`).
+- **An owner's test may sit in the caller** (E24 M7 T9, design-m7 §7.93): `town_hero_hover` and
+  `town_garrison_hover` test no owner for the portraits' modes, `town_screen_hover` 0x5C77A0, which
+  calls them, does (and for one bar, not the other). Before a reading says "no owner test", read the
+  callers, and record the case before anything another player's is put on the wire.
+- **An ally's hero on the bars is laid into a copy of the view** (E24 M7 T9; `played::with_allies`):
+  only what the town's last answer tells, a garrison hero with details, a visitor with facts and none;
+  a new reader of the bars' heroes takes that copy, never `observation.heroes` for them.
+- **A new worktree records only with `original-data/wine`** (E24 M7 T9): `rec` sets `H3_RUN` to the
+  main checkout's, the harness still looks under its own tree: symlink it (gitignored).
 - **The engine's standing set is not the original's** (E24 M7 T8, R4-1): `h3_towns::Town::standing`
   drops a dwelling its base horde supersedes, the original keeps both standing; read the town's
   standing set through `town::played::standing` (play, the replay, `town-window`), and hire
