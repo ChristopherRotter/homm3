@@ -2886,7 +2886,7 @@ engine's traces and the sweep are the two things run. Docs only, no engine chang
 |---|---|---|
 | 1 decision 27's rows | yes | the table below; `AI-STUB-5`, `-24`, `-25`, `-39` gone from `docs/stubs.toml`, no marker left in the code |
 | 2 the seat's own mark, four ways | yes | the second table; no human's command, listing or price moved: of the 186 goldens before the increment only the header's lines moved (`ruleset_hash`, `import_version`, `format`), nine command lines written anew (`m:<slot>`) and `adventures-of-jared-haret-s1`'s hashes (its map's patrols are in the map's content hash). Two refusals of a human's give another reason, both leaks closed in a meeting with an ally's hero: a move from an enemy's army (T41) and from a map garrison (T44) onto its stack |
-| 3 the sweep | @@SWEEP: yes or no@@ | below |
+| 3 the sweep | yes, since T39's last fix | below |
 | 4 the views, no index | yes | the patrol to its owner alone (`patrols.rs`, `its_owner_alone_sees_a_heros_patrol_not_an_enemy_nor_an_ally`), the ally told its hero's changes alone (`allies.rs`, `what_a_computer_takes_from_an_ally_s_hero_is_told_to_its_owner_as_its_own`), the fog's moves offered by no query (`computer_fog.rs`), `FlyTo` telling nothing past its stop (`flight.rs`, `a_flight_stopped_before_the_unexplored_tells_nothing_of_it`); the index: T44's search, its review's and T45's agree, every index field of `h3-adventure`'s outcomes and visits stops at the game (`HireSeen`, `MarketSeen` and the views' type and anchor), the wire has none; two exchanges at once (`garrisons.rs`, `each_of_two_open_exchanges_names_its_own_player_s_garrison`) |
 | 5 the tuning | yes, inside its aim | T42: `reach-lifted-xl-144` −56 % (aim −20), `random-play-duel-36` −40 % (−15), `random-play-sea-36` −38 % (−12), `reach-xl-144` −0.00 % |
 | 6 the gates | yes | ADV-MOV-015, -016 and GAM-HER-007 with their sources, `rule:` and `covers:`; the amended rules' rows; the ledger's 89 to 93 each name tests that exist; @@CI: the full verify and the clients' run green on the integration branch, at which commit@@; the reviews (below); the ADRs and the security doc as built |
@@ -2919,7 +2919,30 @@ A take-over ends the rules and a hand-over starts them:
 `a_take_over_ends_the_computer_s_rules_and_a_hand_over_starts_them` (the fog, the Door), `allies.rs`'
 `a_computer_takes_from_an_ally_s_hero_only_while_its_meeting_is_open_and_the_seat_its_own`.
 
-**The sweep** (criterion 3): @@SWEEP: the 160 maps on the whole stack, the table against §54's and §60's numbers, T39's three counts@@
+**The sweep** (criterion 3; a second agent's, a throwaway print, never committed; `h3 ai sweep`,
+`base:faithful`, difficulty 3, 160 maps, 56 days, 41 664 computer turns; §54 played 40 of its maps for
+28 days only):
+
+| | §54, §60 | T45 |
+|---|---|---|
+| Problems (refused, stalled, hung, panicked) | none | 1 refused command, none since T39's last fix |
+| Stretches, flights among them | 1 254 012, 1 209 | 1 427 321, 2 082 on 18 maps |
+| With a hidden tile | 72, each cut short by the fog | 32 on 16 maps, each moved: **0 cut short** |
+| Flights stopped beside a monster and going on | 13, each fought | 28 by `FlyTo` on 6 maps: **0 fought**, no `MoveHero` in its place |
+| Flights not paid | 5 | 16, each at its first step: **none in mid-flight** |
+| Dimension Doors | 76, each paid for | 130 on 19 maps: **0 paid for**, 12 with fewer than 300 points left |
+| Patrolling heroes (17 on 10 maps) | not kept | 1 424 searches: **0 destinations outside**; the 6 of radius 0 never moved |
+| Meetings with an ally's hero | 1, left at once | 2, both exchanged |
+| A computer's or neutral sides tight by the map | 2, tight | 3: **0 stood tight** |
+| Choices at a Black Market | 805: 406 the same one unit cheaper, 19 another, 114 only at the computer's price | 745: 402, 19, 22 (T41's reason: bought at the first visit) |
+
+- **The refused command** (*Search for the Grail*, day 32): a flight over the water a Derelict Ship is
+  entered from (T39's entry; ADV-Q80). By reading, `master` dfd2e55 has the same lines, so it is older
+  than the increment. No refusal with af23860cc, the same final hash.
+- **Which code:** the 160 maps ran on T40's head (dcba6f4a6). @@REPLAY@@
+- **The rules off** (24 maps, 28 days): `strict-fixed` ends every flight into the fog, fights at every
+  stop, pays each Door, leaves the ally and keeps the human's price; no problem. The fair variant: no
+  problem, but it met only the patrol, so it shows nothing of the other rules (the fixed tests do).
 
 **The original's traces** (§72: to be compared again after T38 to T41, E31 T5d's): the original's
 three runs are not in the repository, so the engine's side was compared with the engine they were
