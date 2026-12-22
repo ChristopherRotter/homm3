@@ -62,7 +62,7 @@ The quests' missions, Seer's Huts / Quest Guards: level 22 / 29, primary skills 
 
 ## Decisions during the epic
 
-Decisions 31 to 44 were increment 1's, 45 to 58 increment 2's, 59 to 80 increment 3's and 81 to 93 increment 4's: `E12-archive.md` (cited as "E12 decision N"; `git grep -n '^88\.' docs/epics/E12-archive.md`).
+Decisions 31 to 44 were increment 1's, 45 to 58 increment 2's, 59 to 80 increment 3's and 81 to 95 increment 4's: `E12-archive.md` (cited as "E12 decision N"; `git grep -n '^88\.' docs/epics/E12-archive.md`).
 
 ## Exit criteria
 
@@ -93,7 +93,7 @@ Exit criterion 1 holds after increment 3 (the listed blockers are E12's own five
 
 - **T1** the survey, whole (decisions 4, 5): **done** 2026-12-06 (`adventure/e12-t1`): `docs/rules/surveys/E12-objects.md` §0 to §7 (five families by five sub-agents, the synthesis and the proposed cut by the runner); D-95 to D-97, A-68 to A-71, batch MOB-1's rows 1 to 5, rule ids proposed `ADV-QST-001` to `-013`, `ADV-INF-001` to `-013`, `ADV-OBJ-009` to `-012`; ADV-Q70 for T2; no code. Record: `E12-log.md`.
 - **T2** the cut at the user's checkpoint: **done** 2026-12-06 (`adventure/e12-t2`, docs only): the twenty questions in five rounds (ADV-Q70), decisions 10 to 30, the four increments, increment 1's tasks T3 to T11 queued, every inbox note placed (`QUEUE-ARCHIVE.md`) and the notes for the town, ai and map-client lanes in their inboxes. Record: `E12-log.md`.
-- **T3 to T11**: increment 1, closed. **T12 to T20**: increment 2, closed. **T21 to T35**: increment 3, closed. **T36 to T46**: increment 4, closed (each in `E12-archive.md`).
+- **T3 to T11**: increment 1, closed. **T12 to T20**: increment 2, closed. **T21 to T35**: increment 3, closed. **T36 to T47**: increment 4, closed, T47 after it (each in `E12-archive.md`).
 
 ## Inputs
 

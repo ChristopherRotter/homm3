@@ -27,6 +27,23 @@
     "link": {
       "lost": "The connection to the server is lost.  Trying again.",
       "back": "Connected again."
+    },
+    "save": {
+      "host": "The server keeps this game.  Stop here for everyone and go on another day?",
+      "asked": "{{name}} asks the host to stop here for today."
+    },
+    "gone": {
+      "held": "Another player's hero gains a level.  Leave when the game goes on.",
+      "handed": "You were away too long.  The computer plays your colour now.",
+      "paused": "The game stops here for today.  The server keeps it: join it again to go on.",
+      "replaced": "Your seat was taken on another connection.",
+      "void": "The server ended this game: it reached its limit without an end.",
+      "over": "This game is over."
+    },
+    "seat": {
+      "away": "{{name}} is away.  The computer takes over in {{minutes}} min.",
+      "waits": "{{name}} is away.  The game waits.",
+      "back": "{{name}} is back."
     }
   }
 }

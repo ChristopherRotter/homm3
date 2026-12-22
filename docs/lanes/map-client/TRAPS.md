@@ -976,6 +976,40 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   quits (a timed game's turns run out by themselves). **Since E24 M8 T8a nothing else ends it:** a
   waiting seat keeps its connection (`Remote::keep_alive` in a wait), where the server's idle
   timeout closed it after 300 s: every script's wait and every runner needs an end of its own.
+- **An online window runner waits for a fact, never for a time** (E24 M8 T7e, T8b): a line of `seats.sh`'s
+  files waits for what a window's report or the journal says (`<seat> report <regex>`, `<seat> journal
+  <n> <regex>`), `begin.online.windows.txt`'s for a pixel: on a loaded machine a key sent before its
+  box is open is lost. `h3play.py do` finds its window by `H3PLAY_DISPLAY` and `H3PLAY_TITLE`;
+  `slow_wire.py` between makes a wait last.
+- **An online window runner builds in release** (E24 M8 T8b): a view's check takes a reach's answer as
+  come at its ask (`Session::moves`), so a window slower than the server's answers (a debug build's)
+  fails it.
+- **What an ended or lost seat says is a box, not an error** (E24 M8 T8b): any error of the view, or of
+  what comes before one opens, with `Online::gone` set becomes a box over play's last frame
+  (`leaving/gone.rs`, `play::gone_told`), then the main menu; the report has the cause, the frames of a
+  view ended so are not checked. After play every host calls `leaving::closing`, or a dead seat's token stays
+  in `seats.toml`.
+- **An answer held from before is taken for the next one's** (E24 M8 T8b): an ask to pause read an older
+  ask still held as its answer (`remote/leave.rs`): a request that waits for an unnumbered message
+  drops the held ones of its kind first.
+- **A seat taken again opens where the game stands** (E24 M8 T7e, `Seats::opening`): only a seat in its
+  game's opening starts at its record's start; a client started anew otherwise showed day 1 again.
+- **The server's presence messages are no part of a record** (E24 M8 T8b7, protocol v157): `SeatAway`,
+  `SeatBack` and `GameHost` are unnumbered, told afresh at each join; a hand-over or a defeat ends an
+  absence with no `SeatBack`. A test host calls `GameSession::tell_presence` after each step, or tells
+  none.
+- **An ended game counts for no creation** (E24 M8 T8b7): whatever keeps one alive needs a bound of its own
+  (`Lobby::may_stay`), or one address piles up threads.
+- **The setup's last flag press can leave a name without a colour** (E24 M8 T7e, CLT-Q94's rule): Begin is
+  then refused with too few players: a script counts the flag's presses.
+- **A guest sorts the host's list by the order it came in** (E24 M8 T7d): ties need that order, so its rows
+  carry made-up file names; sort a list of your own by them and it differs from the host's.
+- **A player's text in a drawn row needs its braces out** (E24 M8 T7c): the text drawer reads them as its
+  colour switch, and the server takes them in names (`network::rows`).
+- **A bigger shell screen can overflow a test's stack** (E24 M8 T7d): a replay held two scenario screens by
+  value and a test's thread has 2 MiB: box the large ones (`Replay::menus`).
+- **A Smacker clip's frames count from 1** (E24 M8 T7e): `SmackGoto`'s share of *n* twentieths is the *n*-th
+  frame, none and one both the first.
 - **One SIGTERM only drains `h3-server`, the second stops it** (E24 M8 T8a): a runner that restarts
   the server sends two, waits for the process, then starts it on the same data directory.
 - **Attaching gdb to a client breaks its connection** (E24 M8 T8a): the process stands still, the

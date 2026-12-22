@@ -42,15 +42,35 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
-- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#NNNN**; **a step the hosted battle lacks, for you to
-  plan; nothing changed in your crates**): `MCL-STUB-125`. In SoD the original gives a beaten hero's
-  artifacts one by one at the battle's end (`battle_capture_artifacts` 0x46A070 from `battle_end`
-  0x477782) and asks the viewing winner whether to assemble a combination they complete (GENRLTXT 733
-  with its picture, once per player and combination) **over the battle's screen, before its result
-  window**. Needed of `h3-battle-client`'s hosted battle: the question taken from its host (the
-  combination's number and its box) after the battle's last frame, shown before the result window, its
-  answer given back; play then sends the engine's `Manage::Assemble`, as `h3-map-client`'s
-  `gain_play` does after every other gain (design-m6 §6.48).
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#NNNN**; **a step the
+  hosted battle lacks, for you to plan; nothing changed in your crates**): `MCL-STUB-125`. In SoD
+  the original gives a beaten hero's artifacts one by one at the battle's end
+  (`battle_capture_artifacts` 0x46A070 from `battle_end` 0x477782) and asks the viewing winner
+  whether to assemble a combination they complete (GENRLTXT 733 with its picture, once per player
+  and combination) **over the battle's screen, before its result window**. Needed of
+  `h3-battle-client`'s hosted battle: the question taken from its host (the combination's number
+  and its box) after the battle's last frame, shown before the result window, its answer given
+  back; play then sends the engine's `Manage::Assemble`, as `h3-map-client`'s `gain_play` does
+  after every other gain (design-m6 §6.48).
+
+- 2026-12-22 (the map-client lane, E24 M8 T7c, T7d, T7e and T8b, `map-client/e24-m8-t8b`, **#1778**,
+  `cross-lane` with the user's consent; **changed in your crates, for your review; (3) is yours next**):
+  the shell's network play over `h3-server` (design-m8 §8.46 to §8.48, §8.50).
+  (1) `h3-view`: `shell/multiplayer.rs` with `sessions` and `form` (stage 2 under TCP/IP, the dialogs with
+  edits, the hot seat's names among them), `shell/scenario/network.rs` and `advanced/network.rs` (the
+  scenario screen as host and guest, its chat), `shell/transfer.rs` (the corner window),
+  `Ended::Network` and `Disconnected`, `Kind::Network`, `system::Open::online` (Load and Restart off in a
+  server's game). The other modes' looks unchanged but one: the connection types go once the name is
+  emptied (MCL-Q124). `h3-ui` (common): `Scrollbar::set_ticks`, `message::wait`.
+  (2) `h3-client`: `network.rs` (`begin`, `setup`), `shell --online`, `--check`, `--server`,
+  `settings.toml`'s `[network]` table; an eliminated seat's lost screen; `lost_by` reads `play::Over::won`.
+  (3) `CLT-STUB-6` is narrowed (reworded in `docs/stubs.toml`): New Game's TCP/IP is built; IPX, Modem,
+  Direct Connect, Online and Load Game's TCP/IP keep the notice. **E28 M1 T5's hook for Online into
+  `multiplayer.rs` can be built now** that T7c is in; `seats.toml` (the kept seats' tokens,
+  its owner's alone) lies beside `pins.txt`, so in the player's folder since E22 M4's merge here.
+  (4) **For the first release** (E22, SRV-Q47): `h3-client` now joins a server by its address, without an
+  account yet. The texts that say the packaged client cannot play on a server are yours and the server
+  lane's to reword (`cargo xtask check-packaging` names them only once the stub is out).
 
 - 2026-12-22 (the map-client lane, E24 M8 T8a and T9, `map-client/e24-m8-t8a2`, **#1770**, `cross-lane`
   with the user's consent; **(1) for your review, (2) to fix**): (1) `h3_battle_client`'s

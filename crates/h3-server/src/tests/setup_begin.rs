@@ -299,8 +299,15 @@ async fn a_game_in_setup_begins_and_its_slots_play_it() {
     turn(&mut ann).await;
     asks(&mut ann, 11, bytes.len()).await;
     refused(&mut ann, Refusal::NoSuchGame).await;
-    // Dropped, red comes back with its token, blue as its account.
+    // Dropped, red comes back with its token, blue as its account; blue is told of red's going
+    // as in any game (E24 M8 T8b).
     bob.close().await;
+    let gone = |m| match m {
+        ServerMessage::SeatAway { player, grace_ms } => Some((player, grace_ms)),
+        _ => None,
+    };
+    let grace = u32::try_from(config.limits.whole_grace_ms).unwrap();
+    assert_eq!(next(&mut ann, gone).await, (0, Some(grace)));
     ann.close().await;
     retaken(&running, (game, &red)).await;
     running.shutdown().await;

@@ -239,7 +239,8 @@ fn named(names: &[&str], value: &str) -> Option<u8> {
 }
 
 /// The seat of the game begun from the setup `entering` names, on the server at `address`, this
-/// client called `name`, the servers' keys in `pins`. What happened goes to `lines`.
+/// client called `name`, the servers' keys in `pins`; with it the setup's last state (its slots'
+/// names: E24 M8 T7e). What happened goes to `lines`.
 ///
 /// # Errors
 /// The map file does not read; the dial or the connection failed; the server said goodbye; a
@@ -248,7 +249,7 @@ pub fn enter(
     (address, name, pins): (&str, &str, &Path),
     entering: &Entering,
     lines: &mut Vec<String>,
-) -> Result<Remote, String> {
+) -> Result<(Remote, SetupView), String> {
     let map = match &entering.way {
         Way::Host(hosting) => Some(Map::read(&hosting.map, hosting.colour)?),
         Way::Join(_) => None,
@@ -277,7 +278,12 @@ pub fn enter(
             lines.push(format!("the game's turns: {}", turns(remote.clock())));
             let (game, player) = (remote.game(), remote.player().raw());
             lines.push(format!("joined game {game} as player {player}"));
-            return Ok(remote);
+            let view = seat
+                .link
+                .view()
+                .cloned()
+                .ok_or("a seat without its setup")?;
+            return Ok((remote, view));
         }
         seat.acts(lines)?;
     }
