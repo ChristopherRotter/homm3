@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use std::thread;
 
 use h3_rmg::{
-    Choices, CrtRand, Fit, MapFormat, MapSize, Monsters, RmgRuleset, Settings, Water,
-    kept_templates, resolve_random,
+    Choices, CrtRand, Fit, MapFormat, MapSize, Monsters, RmgRuleset, SEA_TARGETS, Settings,
+    StepState, Water, kept_templates, resolve_random, sea_target,
 };
 
 pub const SIZES: [(MapSize, &str); 4] = [
@@ -140,6 +140,22 @@ impl Case {
         let (size, water) = (SIZES[self.size].0, WATERS[self.water].0);
         settings(size, self.levels == 1, water, self.players)
     }
+
+    /// The sea's default target (RMG-AIM-012).
+    pub fn sea(&self) -> Option<u16> {
+        sea_target(WATERS[self.water].0, SEA_TARGETS)
+    }
+}
+
+/// Water's terrain, as the cells hold it.
+const WATER_LAND: u32 = 8;
+
+/// Level 0's share of water.
+pub fn water(state: &StepState<'_>) -> f64 {
+    let (w, h, _) = state.cells.size();
+    let level = &state.cells.cells()[..(w * h) as usize];
+    let water = level.iter().filter(|c| c.land() == WATER_LAND).count();
+    water as f64 / level.len() as f64
 }
 
 #[allow(dead_code)] // The lab's alone.

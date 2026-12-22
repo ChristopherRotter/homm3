@@ -2595,3 +2595,17 @@ numeric  = "integer"
   kind       = "design"
   ref        = "E30 decision 2 (RMG-Q4) and T1a: docs/epics/E30-custom-map-generator.md; the log's T1a (docs/epics/E30-log.md)"
   confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-012"
+title    = "Layout: the sea"
+context  = "rmg"
+status   = "implemented"
+summary  = "Unit: ten-thousandths, 10 000 with water (normal or islands), nothing to measure without. The error 1 - min / max of level 0's water against its target: its cells of water, a zone's own (an island's shallows), a water zone's or no zone's alike, over a target share of the level's cells, 20 % with normal water and 50 % with islands unless the settings say otherwise (the means of the original's maps). The sea is so held to a size as a zone is (RMG-AIM-006): half the target and twice it are as wrong, no sea at all is the worst."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 13 (RMG-Q5) and T2a: docs/epics/E30-custom-map-generator.md; the log's T2a (docs/epics/E30-log.md)"
+  confidence = "high"

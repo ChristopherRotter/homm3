@@ -106,6 +106,7 @@ pub fn lay_out(problem: &Problem, tuning: &Tuning, work: u64, seed: u64) -> Layo
             let e = expected(problem, layout, cells);
             4.0 * (e.miss + 0.5 * e.apart)
                 + tuning.sized * (2.0 * e.size + e.worst)
+                + problem.tuning.sea * e.sea
                 + tuning.spread * e.spread
                 + levels(problem, tuning, layout, cells)
                 + tuning.risk * e.risk
@@ -184,6 +185,7 @@ pub fn weighted(problem: &Problem, tuning: &Tuning, work: u64, seed: u64) -> Lay
         let e = expected(problem, layout, cells);
         4.0 * (e.miss + 0.5 * e.apart)
             + tuning.sized * (2.0 * e.size + e.worst)
+            + problem.tuning.sea * e.sea
             + tuning.spread * e.spread
             + levels(problem, tuning, layout, cells)
     };
