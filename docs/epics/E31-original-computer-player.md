@@ -109,8 +109,8 @@ a pilot) a draw, half a point each.
 | T7a | AI-STUB-45 lifted: the player's world keeps the landing an event refuses on a coast tile its team explored (ADV-SEA-003, the path's fact), as an event that fires for nobody and gives nothing (`cross-lane`, `h3_adventure`'s `state/world.rs`; the adventure lane told) |
 | T7b1 | The host with a variant per seat (AI-Q95): ADR-0030 point 14 amended in a `shared/` pull request (the neutral side by the variant of the hero it fights; no memory passes between variants), `h3_sim::computer::Host::seated`; tests |
 | T7b2 | The head-to-head harness: `h3 ai duel` (or a sweep mode) on the 1v1 maps above (the generated ones made in-process), each game to its end (E10's verdict) or the day limit, resumable as the sweep, its summary the score with its interval by profile, difficulty and map set, both variants' turn times; tests |
-| T7c | **In progress** (the guesses and the final measurement open). The measurement: a pilot for the day limit and the number of generated maps, the full run, both variants' turn costs against point 13 (Good to Go watched, the host's cache only if a game is over); the checkpoint on the gap. T7c1 done: the fair variant's faults read from its lost games |
-| T7d | The guesses: AI-STUB-44's market window (opened before the fair variant decides, or the guess kept and the stub closed, by a measure of fair against fair) and the guesses T7c's games single out; cut at T7c's checkpoint. Built so far, before the full run, as T7d1 to T7d8: AI-STUB-44, -37, -42 and -38; the hero fight factors (AI-STUB-8), the defender's split and the quick battle (AI-Q96); AI-STUB-27; the merge. The guesses T7c's games single out stay open with T7c |
+| T7c | **In progress** (the final measurement open, T7c5). The measurement: a pilot for the day limit and the number of generated maps, the full run, both variants' turn costs against point 13 (Good to Go watched, the host's cache only if a game is over); the checkpoint on the gap. Done: T7c1, the fair variant's faults read from its lost games; T7c2 and T7c3, three guesses of its world changed; T7c4, the audit |
+| T7d | The guesses: AI-STUB-44's market window (opened before the fair variant decides, or the guess kept and the stub closed, by a measure of fair against fair) and the guesses T7c's games single out; cut at T7c's checkpoint. Built so far, before the full run, as T7d1 to T7d8: AI-STUB-44, -37, -42 and -38; the hero fight factors (AI-STUB-8), the defender's split and the quick battle (AI-Q96); AI-STUB-27; the merge. The guesses T7c's games singled out were built with T7c (T7c2, T7c3) |
 | T7e | The callers' defaults switched to the fair variant by their lanes (the server's offer, the shell, the env's seats; the ai lane's own `h3 ai` defaults), each lane's inbox told |
 | T7f | The closure: the exit's audit, the archive, the README and BACKLOG (`shared/`), ADR-0030's last amendments, the checkpoint |
 
@@ -132,13 +132,23 @@ a pilot) a draw, half a point each.
   difficulty; the sweep's resumable runner shared (`ai/games.rs`). A trial run of 320 games: the
   fair variant 0.242 ± 0.046 on 99 generated maps, 0.217 ± 0.047 on the shipped ones (no win in
   120 games): T7c's to confirm and explain. `E31-log.md` T7b2.
-- **T7c, in progress:** the guesses and the final measurement open.
+- **T7c, in progress:** the final measurement (T7c5) open.
   - **T7c1** (2026-12-22): the fair variant's lost games read, four faults fixed (CPU-TRN-007): it
     came back to what its own visits had emptied, never explored, never took a gate or monolith
     whose exit it had not seen, and stood still without a town. Generated maps 0.242 ± 0.046 to
     0.369 ± 0.056, shipped 0.217 ± 0.047 to 0.354 ± 0.060; the rest is lost fights. The duel's
     summary shows beside the score its mean with a draw lost by a player already out. `E31-log.md`
     T7c1.
+  - **T7c2** (2026-12-22, `cross-lane`): the gap left on generated maps was one guess of the
+    player's world, a count known by its word taken at the word's least: now its middle, and a
+    week's growth for a garrison known by its creatures (CPU-TRN-007). On fresh generated maps 0.500
+    ± 0.057, parity; shipped 0.388 ± 0.060 (the merged batch included). `E31-log.md` T7c2.
+  - **T7c3** (2026-12-22, `cross-lane`): a map garrison nobody owns stands manned in the player's
+    world where the game shows nothing of it: Fort Noxis 0.225 to 0.450, the six shipped maps 0.442
+    ± 0.028 on four seeds a setting; the rest is mostly the price of the fog, left alone. The fair
+    player's refused dig is AI-Q98. `E31-log.md` T7c3.
+  - **T7c4** (2026-12-22): the audit found no leak of a hidden fact into the fair player's play, and
+    an even harness; one test kept. `E31-log.md` T7c4.
 - **T7d1** (2026-12-22, `cross-lane`): AI-STUB-44 closed: the fair variant opens the merchants'
   window before it buys (CPU-TWN-029), values a stock it never saw at its mean and one it saw at
   what was left (CPU-OBJ-017); built on fidelity, no gain in strength shown. `E31-log.md` T7d1.
@@ -157,7 +167,7 @@ a pilot) a draw, half a point each.
   row 8). `E31-log.md` T7d5.
 - **T7d6** (2026-12-22, `cross-lane`, AI-Q96): the quick battle: in `faithful` a battle with no
   human side is decided at its start by the simulation (GAM-BAT-018, AI-QUIRK-7, survey §3.6 row 1);
-  the spoils' direction is AI-Q97. `E31-log.md` T7d6.
+  the spoils' direction is AI-Q97. `E31-log.md` T7d6 (its fix after the merge there too).
 - **T7d7** (2026-12-22): AI-STUB-27 lifted: the env's town map test in scripts, one a feature, and
   one random game, resting on no rare seed (tests only). `E31-log.md` T7d7.
 - **T7d8** (2026-12-22, `cross-lane`): the batch merged: `POLICY_VERSION` 33, `Memory` v22, the

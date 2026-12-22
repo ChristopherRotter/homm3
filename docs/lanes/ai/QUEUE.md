@@ -26,12 +26,13 @@ budget held); their tasks in
 `QUEUE-ARCHIVE.md` or `E31-archive.md`, their records in `E31-log.md`.
 
 - **E31 increment 7** (fair against faithful head to head, the closure; refined 2026-12-21, AI-Q94;
-  the epic file's "Increment 7": its decisions and task table). Done: T7a, T7b, T7c1 (the fair
-  variant's lost games read, four faults fixed), T7d1 to T7d8 (the rules and guesses built before
-  the full run, AI-Q96) and T7f1. In this order now:
-  - **T7c**, the measurement (`TRAPS.md`, "The duel"), **in progress**: the guesses behind the fair
-    variant's attacks, then the full run, both variants' turn costs against ADR-0030 point 13 (Good
-    to Go watched), the checkpoint on the gap with the user.
+  the epic file's "Increment 7": its decisions and task table). Done: T7a, T7b, T7c1 to T7c4 (the
+  fair variant's lost games read, four faults fixed; three guesses of its world changed; the audit),
+  T7d1 to T7d8 (the rules and stubs built before the full run) and T7f1. In this order now:
+  - **T7c5**, the final measurement (`TRAPS.md`, "The duel"), **in progress**: the full run, both
+    variants' turn costs against ADR-0030 point 13 (Good to Go watched), the new baseline of
+    `computer-turns-towns-36` (its games moved, T7d8), the checkpoint on the gap with the user. For
+    generated maps quote seeds 100 on, never 0 to 99, where the word's middle was chosen (T7c4).
   - **T7e**, the callers' defaults: **held for the user**.
   - **T7f**, the closure.
 - **After E12's increment 4** (the adventure lane's T38 to T41, `docs/lanes/adventure/QUEUE.md`):
@@ -49,8 +50,22 @@ budget held); their tasks in
     (Q30), then, if it holds, the slip under AI-QUIRK-1's flag and AI-STUB-42 closed.
   - AI-STUB-38: a guarded dwelling's trades come before its fight here, after it in the original;
     the stub names the rest.
-  - The fair variant takes ground hidden again by a Cover of Darkness for new and, without a town,
-    walks to and fro (T7c1). A remembered bit a tile would end it: `MEMORY_ENCODING_VERSION` up.
+  - The fair variant's start without a town (Knee Deep in the Dead, T7c1, T7c3), two small faults:
+    in 9 of 40 games its hero stood still all week, shut in by monsters it thought too strong; and
+    ground hidden again by a Cover of Darkness counts as new, so it walks to and fro. A remembered
+    bit a tile would end the second: `MEMORY_ENCODING_VERSION` up. Neither fix would have moved that
+    map's score.
+  - The fair variant's refused dig on an event's tile, seen in one game of 400: **AI-Q98**, open
+    (the next free question id is AI-Q99). If the user takes (c), with the same step of the memory's
+    encoding.
+  - Large maps with empty map garrisons nobody owns (Warlords has 16): since T7c3 they look manned
+    until the player's first Tavern; none was played. A look at the next sweep.
+  - Not measured alone at T7c2: the fair battle AI's seat, the treasuries, the Grail, the merchants'
+    stock, unseen land; not tried since T7c1's fixes: a bank guessed at a higher level, Pandora's
+    Box, the word's top. Only if a later duel shows a gap.
+  - Not covered by T7c4's audit: whether the observation shows more than the original's windows do
+    (compared by reading only); a battle's masteries, damage bonuses and defences; XL maps and games
+    past day 56.
 
 ## Inbox
 

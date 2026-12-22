@@ -4142,7 +4142,7 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
 
 - **Commits** (the ai lane's paths alone, not `cross-lane`): `84e7c51`, `1be973f`, `13c81e0`,
   `ca86121`, `42f6e52`, merged at `227d763`; the duel's second mean `5a90c5d`, merged at `156d3e2`.
-  T7c's guesses and its final measurement are not in this section: still open.
+  T7c's guesses are T7c2 and T7c3, its final measurement T7c5.
 - **The answer:** about half of the gap was the variant's fault, not the hidden information's. Four
   faults, one cause behind them: the original plans on a map it sees whole, and the port under the
   human's fog (`SearchFog::Human`, AI-Q41) kept its values while what they rest on was gone.
@@ -4873,6 +4873,28 @@ battle: both its map's colours count as human; the random-play and siege workloa
 seats); sizes XL and other difficulties in the sweep; the rule against the running original (one
 executable read twice, no trace of a quick battle).
 
+**The fix, after the merge** (`cross-lane`: adventure, `h3-adventure`'s `command.rs`, `observe.rs`,
+`state.rs`, `state/jumps.rs` and tests, `h3-game`'s `state/quick.rs` and tests, `game.toml`,
+`h3-map`'s `tests/{play,view}.rs`; town, a line of `h3-game`'s `town/tests/siege.rs`): `a8eed07`,
+`e73e407`, merged at `130baae`. Ten of `h3-map`'s random-plan tests failed under the quick battle.
+Nine assumed that a battle opens in the command that begins it; one had found a fault.
+
+- **The fault:** a jump explores the exit it leads to and tells no event of the enemy hero that
+  stands there. A battle decided at its start may take that hero off the map in the same command, so
+  its viewers were told the removal of a hero they had never been shown. `BattleStart::newly` now
+  names the players that see the defender only since that jump, and the quick battle tells them
+  `HeroSighted` before it (`AdventureState::tell_seen`; GAM-BAT-018, ADV-FOG-004). A *fought*
+  battle's events are unchanged: there too the start names a hero no view has shown until the
+  command ends (on `master` as well; read, not met in a test). A `HeroSighted` there would change
+  human games' events, so it is left to the lanes that own them (their inboxes).
+- **The tests:** the plans' oracles follow a battle decided in its command (`decided_battles`), the
+  fought ones keep theirs, and five tests count decided battles of their kind, won and lost:
+  `the_plans_play_battles_to_a_victory`, `the_plans_capture_and_besiege_towns`,
+  `the_plans_jump_through_teleporters`, `the_plans_cross_fight_and_exchange_at_garrisons`,
+  `the_plans_visit_and_fight_the_banks`. `the_plans_capture_and_besiege_towns` plays 1 344 cases for
+  768: its games changed, and its rarest case (a market's window at a count of two or more) comes
+  first after the 1 280th.
+
 ## T7d7 — the town map's test without a rare seed: AI-STUB-27 lifted, tests only (2026-12-22, increment 7)
 
 **Commit** (the ai lane's paths and `docs/stubs.toml`, not `cross-lane`): `39abc6b`.
@@ -4951,6 +4973,341 @@ pass.
   `cross-lane`: adventure, `game.toml`); `h3-cli`'s
   `a_battle_past_the_sweeps_bound_ends_its_game` under `strict-fixed`, since `faithful` fights no
   battle between computers any more (`2e88805`).
-- **Not in this section:** a duel of the changes together and the turn times (T7c), the new baseline
-  of `computer-turns-towns-36`, whose games move with T7d3 and T7d4 (T7d2's are the same games; both
-  its colours count as human, so T7d5 and T7d6 do not meet it).
+- **Not in this section:** a duel of the changes together (T7c2) and the turn times (T7c5), the new
+  baseline of `computer-turns-towns-36`, whose games move with T7d3 and T7d4 (T7d2's are the same
+  games; both its colours count as human, so T7d5 and T7d6 do not meet it).
+
+## T7c2 — where the gap comes from, the two guesses changed (2026-12-22, increment 7)
+
+- **Commit** (`cross-lane`: adventure, `h3-adventure`'s `ruleset.rs`, `state/world.rs` (a comment),
+  `state/world/contents.rs`, `state/tests/{world,world_contents,world_towns}.rs`; `h3-game`'s
+  `state/world.rs`, `tests/{dwellings,glance,monsters,rewards}.rs`): `ccd92e9`.
+- **The answer.** After T7c1's four faults the gap left on generated maps was one bad guess. A count
+  the game shows only as a word ("lots", 20 to 49) stood in the fair player's world at the word's
+  *least*, 20. It read as caution and was the opposite: the port attacks what it takes for weak. At
+  the word's *middle* no gap is left there that can be measured; knowing the true counts gains no
+  more than that.
+- **The figure to quote for generated maps is 0.500 ± 0.057** (maps 100 to 199, 100 pairs, never
+  used while building; `faithful` and `strict-fixed`, 112 days, policy 33, before T7c3's guess,
+  which changed no game of generated maps 0 to 99). The 0.578 below is biased: the guess was chosen
+  on those same maps among about a dozen variants (T7c4).
+- **The duel** (100 generated maps, 6 shipped, 112 days, policy 33; 0.5 is parity):
+
+  | | generated, maps 0 to 99 (99 pairs) | shipped (60 pairs) |
+  |---|---|---|
+  | policy 32 | 0.242 ± 0.046 | 0.217 ± 0.047 |
+  | T7c1's four faults fixed | 0.369 ± 0.056 | 0.354 ± 0.060 |
+  | the merged batch (T7d8) and the two guesses | 0.578 ± 0.058 | **0.388 ± 0.060** |
+  | paired by map to the row above | +0.210 ± 0.083 | +0.033 ± 0.072 |
+
+  No refusal, stall or endless battle in 320 games. The last row is not the guesses' gain alone: the
+  batch also holds the fight factors, the quick battle and the splits, which move both seats, and it
+  was not duelled without the guesses. On the shipped maps the gap stayed, about 0.11: T7c3.
+
+**The ablation**
+
+- **How.** A throwaway switch (never merged) shows the fair player's world the truth for one group
+  of facts, or tries another guess. 100 maps, seed 0, both colours, each run paired by map with the
+  unchanged variant. The **day-28 score** is the winner if the game is over by day 28, else the fair
+  side's share of both sides' army value; it correlates 0.73 to 0.95 with the final score. It leaves
+  out mines and towns. An effect under about 0.05 is noise here.
+- **Sound:** no refusal, stall or endless battle in any run. With everything shown, the two colours
+  of a game end in the same state (20 of 20 maps on the fixed variant, 19 of 20 on policy 32). The
+  census itself changes no play. Map 94 gives one player no town and is left out.
+
+  **With the four faults fixed** (unchanged: 0.364 ± 0.047; to day 112 on 200 maps 0.387 ± 0.042):
+
+  | the fair world | day-28 score | paired difference |
+  |---|---|---|
+  | *the truth of* | | |
+  | all contents (monsters, banks, guards, dwellings, what objects give) | 0.514 | **+0.150 ± 0.062** |
+  | monsters' counts alone | 0.508 | **+0.144 ± 0.062** |
+  | the fog, for the searches | 0.374 | +0.011 ± 0.059 |
+  | the fog and all contents | 0.495 | +0.131 ± 0.058 |
+  | the other towns | 0.397 | +0.034 ± 0.046 |
+  | the other heroes, their armies and details | 0.347 | -0.016 ± 0.046 |
+  | *another guess* | | |
+  | the word's middle, everywhere | 0.543 | **+0.179 ± 0.067** |
+  | the word's middle, monsters and named guards only | 0.544 | **+0.180 ± 0.064** |
+  | the word's middle, garrisons' and heroes' armies only | 0.348 | -0.015 ± 0.044 |
+  | a week's growth for a garrison known by its creatures | 0.372 | +0.009 ± 0.036 |
+  | both of the built ones (middle everywhere, week's growth) | 0.539 | **+0.175 ± 0.072** |
+  | two small stacks in a town that shows nothing | 0.361 | -0.003 ± 0.010 |
+  | an unknown artifact at the mean artifact's value | 0.357 | -0.007 ± 0.011 |
+
+  **Policy 32, before the fixes** (unchanged: 0.376 ± 0.038):
+
+  | the fair world | day-28 score | paired difference |
+  |---|---|---|
+  | the truth of all contents | 0.466 | +0.090 ± 0.050 |
+  | the fog, for the searches | 0.375 | -0.002 ± 0.052 (to day 112: +0.038 ± 0.059) |
+  | the fog and all contents | 0.495 | +0.118 ± 0.057 |
+  | the fog and monsters' counts | 0.440 | +0.064 ± 0.056 |
+  | everything but the contents | 0.366 | -0.011 ± 0.048 |
+
+- **Not measured alone:** the battle seat (the fair battle AI against the all-seeing one), the
+  treasuries, the Grail, the merchants' stock, unseen land. On policy 32 all of them together gained
+  nothing. Not run on the fixed variant: a bank guessed at a higher level, Pandora's Box, the word's
+  top instead of its middle.
+- **The causes, ranked** (generated maps):
+  1. *The variant's faults:* the four of T7c1, +0.126 ± 0.062 of the final score.
+  2. *A guess worse than what the player knows:* the monsters' word, +0.18 by day 28.
+  3. *The honest price of the fog:* none measurable once those two are gone.
+- **By day 28** (means, fair / faithful; all but the last row over the games still running, 79 and
+  105 of 198):
+
+  | | unchanged | middle everywhere |
+  |---|---|---|
+  | army value | 18.9k / 25.7k | 25.1k / 25.0k |
+  | towns | 1.8 / 2.2 | 2.1 / 1.9 |
+  | mines | 6.0 / 6.0 | 6.3 / 6.0 |
+  | explored tiles | 1147 / 1111 | 1212 / 1156 |
+  | fights with neutrals lost | 0.9 / 0.1 | 0.2 / 0.1 |
+  | fights with monsters, won and lost | 1034, 103 / 893, 11 | 908, 14 / 1051, 14 |
+
+  So it was neither the economy nor the scouting: the fair player walked its armies into monsters.
+
+**The lost attacks on the other player's towns**
+
+- **The rate with the four faults fixed,** to day 28: fair 107 of 231 lost (46 %), faithful 31 of
+  210 (15 %). Attacks on a town with nobody in it are no battle and are not counted.
+- **Which guess:** mostly not "an empty town". What the game shows of a garrison depends on how many
+  Taverns the player owns, and the world followed each:
+
+  | the player's Taverns | the game shows | the world held | fair attacks won, lost | believed / true value (median) |
+  |---|---|---|---|---|
+  | 0 | nothing | no garrison | 4, 14 | 0 |
+  | 1 | the creatures | **one of each** | 55, **61** | 0.17 without a hero inside, 0.12 with |
+  | 2 or more | creatures and words | the word's least | 65, 32 | 0.65, 0.67 |
+
+  In 77 of the 107 lost attacks a hero stood inside; the game shows his army as the town's garrison.
+- **What the public facts say.** To day 29 of the 100 games the median stack was one week's growth
+  of its creature in a neutral town (quartiles 0.7 and 1.1), under a hero inside (0.8 and 2.0) and
+  in a player's garrison without one (0.3 and 1.3). The median stayed near one from the third week
+  on (the first two weeks 0.5 to 1.2), so days since the start add little.
+- **After** (share of attacks lost):
+
+  | | unchanged | middle | middle and week's growth | the faithful one |
+  |---|---|---|---|---|
+  | the other player's towns | 46 % | 24 % | **13 %** | 15 to 20 % |
+  | neutral towns | 15 % | 11 % | **2 %** | 4 % |
+  | the other player's heroes in the field | 17 % | 10 % | 8 % | 2 to 6 % |
+
+**What was built** (CPU-TRN-007)
+
+- **The middle.** `MonsterParams::count_middle(word)` replaces `count_floor`: the mean of the word's
+  least and most counts, **rounded up**; the last word has no most, so twice its least stands for
+  it. Base pack: 3, 7, 15, 35, 75, 175, 375, 750, 1 500. It is always a count of its own word, so
+  the player's view of the world stays its view of the game, and the world of a world is itself.
+- **Where:** a wandering monster; the guards of a mine or bank named by a word; the guards a
+  question names (an artifact's, a scroll's, a dwelling's); a garrison's stacks at two Taverns;
+  another hero's army in its quick view.
+- **Armies too, though they gained nothing alone** (-0.015 ± 0.044). With the monsters' middle they
+  cost nothing (0.543 against 0.544) and fewer attacks are lost (towns 24 % against 28 %, heroes in
+  the field 10 % against 18 %). One rule for every word also needs no second function.
+- **One Tavern:** each stack is a week's growth of its creature, at least one. Growth is public and
+  is the median above. It gained nothing in the score; it is built because one of each is plainly
+  wrong and it cut the lost attacks as shown.
+- **Not in `computer/`:** the world hands out the counts, and a correction afterwards would have to
+  tell a guessed count from a known one. So the change is in the world.
+- **Versions:** none. No memory byte changed; policy 33, not on `master` yet, covers it.
+
+**Checked:** `h3-adventure` 855 and `h3-game` 1 160 lib tests; `h3-sim`'s `computer` 19; clippy on
+`h3-adventure` and `h3-game` with `-D warnings`; the four changed source files at 100 % of lines and
+regions. **Not checked:** determinism, the benches, the server's tests, turn times on a quiet
+machine (the duel ran at a load of 7 to 10).
+
+**Dropped:** the artifact's mean value and a garrison for a town that shows nothing: neither gained
+anything (above).
+
+## T7c3 — the six shipped maps: one more fault, and what is left (2026-12-22, increment 7)
+
+- **Commit** (`cross-lane`: adventure, `h3-adventure`'s `state/world/contents.rs`,
+  `state/tests/{garrisons,world_contents}.rs`): `3c55bd5`, merged at `677c7e8`.
+- **The answer.** More than a third of the gap on the shipped maps was one bad guess. **Fort Noxis**
+  has three manned map garrisons, and while a player owns no Tavern the game shows nothing of them.
+  The fair player's world held them *empty*, so it walked its first army into them: 33 of its 111
+  attacks on garrisons were lost, the median one on day 4, against 1 of 92 of the faithful one's.
+  With the garrisons shown true, Fort Noxis goes from 0.225 to 0.537: they were the whole gap there.
+- **Built:** a garrison nobody owns stands in the world as maps man them. **Fort Noxis 0.450 ±
+  0.088, +0.225 ± 0.111 paired.** Every other game of the duel, the 200 on generated maps included,
+  is the same to the state hash.
+- **The rest is mostly the price of the fog,** left alone: 0.442 ± 0.028 over the six maps.
+
+  | score, 0.5 is parity | before | after | paired |
+  |---|---|---|---|
+  | the agreed duel, shipped (60 pairs) | 0.388 ± 0.060 | 0.417 ± 0.057 | +0.029 ± 0.029 |
+  | the same with four seeds a setting (240 pairs) | 0.404 ± 0.028 | **0.442 ± 0.028** | +0.037 ± 0.018 |
+  | the same, the maps taken as a sample | ± 0.099 | ± 0.037 | ± 0.096 |
+  | the agreed duel, generated maps 0 to 99 (99 pairs) | 0.578 ± 0.058 | 0.578 ± 0.058 | 0 (200 of 200 games equal) |
+
+- **How the intervals are computed.** The first row is the duel's own (all pairs as independent).
+  *Maps fixed* (row 2, and every per-map figure below): the mean of the six maps' means, its
+  variance the sum of each map's variance over its pairs, over 36: what other seeds on these maps
+  would give. *Maps as a sample* (row 3): a t interval on the six means, what other maps would give.
+  By that one the gain is **not** established beyond Fort Noxis, since it is one map in six. It is
+  relevant elsewhere: 40 of the installed maps have garrisons nobody owns, and 30 of them man them.
+- **Seeds.** The harness gives a shipped map one seed a setting. The throwaway instrument adds three
+  (seed = setting + 10, 20, 30); its first seed repeats the agreed duel's games exactly (100 of
+  100). A Warm and Familiar Place always draws, so it was not replayed and counts as 0.5.
+
+**Map by map** (40 pairs each, before the fix)
+
+| map | fair | as first / second | usually over | what decides |
+|---|---|---|---|---|
+| Fort Noxis | 0.225 ± 0.086 | 0.14 / 0.31 | day 42 | **the fault above** |
+| Dungeon Keeper | 0.406 ± 0.091 | 0.15 / 0.66 | day 43 | sieges; the first seat is the weaker one for both |
+| Knee Deep in the Dead | 0.406 ± 0.055 | 0.00 / 0.81 | day 7 | the first seat starts without a town |
+| Key to Victory | 0.438 ± 0.049 | 0.85 / 0.03 | day 32 | the seat |
+| Twins | 0.450 ± 0.083 | 0.53 / 0.38 | day 98 | even |
+| A Warm and Familiar Place | 0.5 | | day 113 | always a draw (GAM-VIC-015) |
+
+The 0.33 and 0.35 of Dungeon Keeper and Knee Deep in the Dead in T7c2's duel were ten pairs each,
+partly noise.
+
+**The switches** (paired with the unchanged variant, 40 pairs a map)
+
+| shown true | Fort Noxis | Dungeon Keeper | Key to Victory | Knee Deep |
+|---|---|---|---|---|
+| the map garrisons | **+0.312 ± 0.122** | | | |
+| the map garrisons and the towns | +0.319 ± 0.107 | | | |
+| the towns | | +0.044 ± 0.063 | | |
+| the towns, enemy heroes and their armies | | +0.062 ± 0.105 | | |
+| all contents and guards | | **+0.150 ± 0.117** | **+0.081 ± 0.067** | +0.006 ± 0.059 |
+| of these, monsters' counts alone | | +0.069 ± 0.123 | +0.062 ± 0.078 | |
+| of these, what objects give, dwellings | | +0.062 ± 0.124 | 0.000 ± 0.050 | |
+| of these, banks, mines' and other guards | | +0.013 ± 0.072 | 0.000 ± 0.000 | |
+| the map under the fog, heroes and towns on it | | -0.225 ± 0.108 | -0.081 ± 0.073 | -0.025 ± 0.063 |
+
+| another guess | Fort Noxis | Dungeon Keeper |
+|---|---|---|
+| three weeks' growth where the creatures are shown | +0.081 ± 0.090 | |
+| that, and a usual army where nothing is shown (**built**) | **+0.225 ± 0.111** | |
+| a town's stacks growing with the weeks | -0.019 (on top) | +0.019 ± 0.032 |
+
+No stall or endless battle in any run; the one game with refusals is below. The last row of the
+first table shows more and scores less: the port walks to what it now sees with contents still
+guessed. So the price is not the scouting; the row says no more than that.
+
+**The honest price, left alone**
+
+- **Contents, Dungeon Keeper and Key to Victory** (about 0.1). No single group carries it. The
+  counts already stand at their word's middle; what remains is not knowing them exactly.
+- **The townless start, Knee Deep in the Dead** (0.09 of that map's score). The original without a
+  town searches the whole map through the fog, and the faithful player had a town in time in 16 of
+  40 games. The fair one has to find one and never did (0 of 40). Two small faults show there, not
+  fixed: in 9 of the 40 its hero stood still all week, shut in by monsters it thought too strong;
+  and an enemy Cover of Darkness hides ground again each night, which it then explores again. Of the
+  31 that did move none found the town, so neither fix would have moved the score.
+- **Sieges, Dungeon Keeper.** With one Tavern and a hero inside, the fair player lost 16 of 50
+  attacks, the faithful one 1 of 45. A guess that grows with the weeks lost 12 of 46 and gained
+  nothing.
+
+**What was built** (CPU-TRN-007)
+
+- **A map garrison nobody owns:** nothing shown (no Tavern): three stacks of three weeks' growth of
+  the core's first creature of level 3; its creatures shown (one Tavern): three weeks' growth of
+  each. At two Taverns the word's middle, as before.
+- **Why these numbers:** the medians of the manned ones on the installed maps: three stacks, level
+  3, 2.8 weeks' growth. They were not fitted to Fort Noxis, whose garrisons hold two stacks and
+  about 60 % of that value. An agent decision, cheap to change (`POSTED`, `POSTED_WEEKS` in
+  `contents.rs`).
+- **A garrison a player owns** stays as a town's: none, then one week. In play whoever took it beat
+  its army and leaves little (nothing in six of ten, on Fort Noxis). A first version gave it three
+  weeks too; it changed ten games on Twins and Knee Deep in the Dead without a gain, so it was taken
+  back.
+- **The cost:** an empty garrison now looks manned until the first Tavern. On Twins, whose two are
+  empty, no game of 80 changed. Larger maps with empty ones (Warlords has 16) were not played.
+- **On Fort Noxis after it:** no garrison attack lost (43 of 43 won); by day 29 the first seat's
+  armies are level (83 200 fair, 83 800 faithful; before 61 000 and 105 600).
+- **Versions:** none; policy 33, not on `master` yet, covers it.
+
+**Checked:** `h3-adventure` 856 and `h3-game` 1 160 lib tests; clippy on both with `-D warnings`;
+`contents.rs` at 100 % of lines and regions. `h3-sim`'s `computer` 19 on the first version; on the
+final one only the test of the played maps' worlds. The production binary plays the instrument's
+games exactly on the three maps with garrisons (60 of 60 by state hash), so the 40-pair figures hold
+for it. **Not checked:** determinism, the benches, turn times, the server's tests. The fight counts
+come from `strict-fixed` games only: under `faithful` the quick battle decides them and the census
+does not see it. The scores use both.
+
+**Found on the way, not fixed: the fair player can give a refused command** (**AI-Q98**). Twins,
+`strict-fixed`, difficulty 2, seed 32, day 55: its hero digs for the Grail at (22, 26) underground,
+where an event lies that no player is shown. The world has no event there, so it takes the dig; the
+game refuses it (`NotDiggable`), twice. One game in 400.
+
+## T7c4 — the audit: does the fair player see what it should not? (2026-12-22, increment 7)
+
+- **Commit** (the ai lane's paths alone, not `cross-lane`): `0d61e2a` (one test), merged at
+  `f5d1f2b`. Audited: T7d8's batch with T7c2's guesses, before T7c3's.
+- **Verdict.** *No leak found:* hidden facts changed at random in played games never changed a fair
+  command, its memory or its stream. *The harness is even:* one variant in both seats scores exactly
+  0.500, and the neutral sides favour nobody. *0.578 does not hold up:* on maps 100 to 199 the score
+  is 0.500 ± 0.057; the reading that fits is chance and the choice of the guess on maps 0 to 99. How
+  sure: high for the harness and for every fact listed below; for leaks, as far as the observation
+  itself is right.
+
+**Leaks**
+
+- **By reading.** `choose_fair` reads the real state in three places: `plays` (whose turn, open
+  decision, own errand), `GameState::world`, and `in_game` (a map garrison's index renumbered).
+  `Memory` is filled from worlds only. The world's seed is a draw of the seat's own policy stream;
+  the engine's streams have other ids. So a leak could sit only in `world()`.
+- **What the older tests did not cover.** `world.rs` checks that the world shows the same and that
+  the world of a world is itself. Neither sees a leak: a true count left in the world passes both.
+  Only "two games, one world" does, and it ran on small fixtures; `fair.rs` moved only the other
+  player's gold.
+- **The end-to-end test** (throwaway, never merged). In played games, every seat fair but one
+  faithful control:
+  1. *Everything hidden changed at once*, 20 groups, each undone if the player's observation or
+     puzzle showed it; then the fair seat is asked again with the same memory. 22 123 fair commands
+     asked again (generated maps 0 to 79 to day 56 and 210 to 217 to day 42, the 70 smallest shipped
+     maps to day 21; in generated 40 to 79 the battles too): no other command, no other memory or
+     stream. The faithful control gave another command 783 times in 14 538.
+  2. *Turns side by side* on both games while the player sees the same: 1 647 turns, 21 878
+     commands, 525 turns to their end, none parted. One had at first: the comparison left out the
+     puzzle, and an Obelisk's visit had shown the moved Grail's ground.
+  3. *Single changes:* one random thing changed, only the observation and the puzzle deciding
+     whether it shows. 32 975 of 43 740 changes were not shown. The world differed in 397, the
+     command or memory in none. The 397: the player's own sea points (the merchants' record holds
+     them), 335; its own visit marks and knowledge set by hand, 59; an emptied mark on an object of
+     a kind the engine never empties, 1; an object moved, 2: one an event on or to a coast tile, the
+     landing it refuses kept on purpose (AI-Q94), the other from a run that did not record the kind
+     of object (in the run that did, 2 304 hidden moves of other objects and 8 of other events gave
+     none).
+- **The test's own control: planted leaks.** A monster's true count left in the world: found at
+  1 155 of 1 158 positions. Every seen town's buildings: *missed* by the first test, which asked the
+  world's own `town_shown` what is hidden; the third was written for that and finds it. So for towns
+  the third proves something, the first nothing.
+- **Kept:** `a_fair_player_plays_alike_in_two_games_it_cannot_tell_apart`
+  (`computer/tests/fair.rs`): two fixture games with other monster counts and natures, piles, army,
+  town and treasury, played side by side until one shows. With the true count planted it fails and
+  the four older tests of the file pass. It covers part of one turn, not whole turns.
+
+**The harness**
+
+- *One variant in both seats* (maps 200 to 219, 112 days): fair 0.500 ± 0.000, faithful 0.500 ±
+  0.000, 20 pairs each; the two games of a pair end in the same hash, 20 of 20 for both.
+- *Neutral sides.* Each player's neutral foes fight as its own variant does; this matters under
+  `strict-fixed` only. 811 such battles, each played out four times a pairing: the army value kept
+  is 0.8665 against faithful neutrals, 0.8663 against fair ones (-0.0003 ± 0.0002).
+- *Faults:* 518 generated-map and shipped games, no refusal, no stall. *Scoring* recomputed from the
+  result files: 0.578 (99 pairs), 0.388 (60), 0.500 (100), as the summaries say.
+
+**The two sets of generated maps.** Maps 0 to 99: 0.578 ± 0.058. Maps 100 to 199: 0.500 ± 0.057.
+Difference 0.078 ± 0.081 (z 1.9), so chance alone could nearly do it; and the first set is not
+neutral, since the word's middle was chosen on it. The fresh set is the number to quote; the pooled
+0.539 ± 0.041 carries that bias. T7c2's ablation fits parity: the true counts and the lifted fog
+gain the fair player nothing measurable over its guesses.
+
+**Not checked:** whether the observation shows more than the original's windows do (it is the
+yardstick of every test here; compared with the survey's list by reading only); a battle's hidden
+part beyond book, funds, pits and stream (changed in 303 fair battle commands; masteries, damage
+bonuses and defences were not); terrain under the fog, the Grail and allies' heroes, which could
+often not be changed without showing; shipped maps in fresh duels, games over 56 days in the leak
+test, XL maps. Two known small facts in the world, judged harmless and not measured: the towns
+numbered below the highest seen one exist as placeholders (AI-Q82), another town's build mark of the
+day where its view shows it.
+
+## T7c5 — the final measurement
+
+(in progress)

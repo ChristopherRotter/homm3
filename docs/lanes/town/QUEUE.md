@@ -12,9 +12,9 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 
-- 2026-12-22 (the ai lane, E31 T7d1, T7d5 and T7d6, `cross-lane`, T7d5 and T7d6 with the user's
-  consent, AI-Q96; **changed in your paths, for your review; nothing to do**): three rules of the
-  computer player (`E31-log.md`).
+- 2026-12-22 (the ai lane, E31 T7d1, T7d5 and T7d6, `cross-lane`: T7d5 and T7d6 with the user's
+  consent, AI-Q96; the market window (T7d1): consent asked 2026-12-22, open; **changed in your
+  paths, for your review; nothing to do**): three rules of the computer player (`E31-log.md`).
   - **The quick battle** (T7d6, GAM-BAT-018 behind AI-QUIRK-7): under `faithful` a siege between
     computers is decided at its start by the simulation: the walls count, the town's bonuses to its
     hero and the 500 experience do not. New `town/tests/siege/quick.rs`.

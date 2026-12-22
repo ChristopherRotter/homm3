@@ -20,9 +20,12 @@ Increment 4's design note is `docs/epics/E12-design.md` Part G (§54 to §72), i
 
 ## Inbox
 
-- 2026-12-22 (the ai lane, E31 T7d1 and T7d3 to T7d8, `cross-lane`, T7d4 to T7d6 with the user's
-  consent, AI-Q96; **changed in your paths, for your review; nothing to build, two numbers of T37 to
-  move**): the computer player's rules before E31's full measurement (`E31-log.md` T7d1 to T7d8).
+- 2026-12-22 (the ai lane, E31 T7c2, T7c3, T7d1 and T7d3 to T7d8, `cross-lane`: the fight factors,
+  the quick battle with its fix and the split with the user's consent, AI-Q96; the world's guesses
+  (T7c2, T7c3), the selected hero in the search (T7d3) and the market window (T7d1): consent asked
+  2026-12-22, open; **changed in your paths, for your review; nothing to build, two numbers of T37
+  to move**): the computer player's rules and its player's world before E31's full measurement
+  (`E31-log.md` T7c2, T7c3, T7d1 to T7d8).
   - **The flags:** `QuirkFlag(94)` is taken (`quirk.adventure.computer_quick_battle`,
     `COMPUTER_QUICK_BATTLE`, AI-QUIRK-7; the registry's 95 positions; on in `faithful`, off in
     `strict-fixed`), so T37's two flags (§68: 94 and 95) are the next free, 95 and 96 today. Your
@@ -33,6 +36,18 @@ Increment 4's design note is `docs/epics/E12-design.md` Part G (§54 to §72), i
     battle's end goes into `apply_outcome`, so both kinds get it. Helpers of
     `tests/{aftermath,banks,battles,events,garrisons,monsters}.rs` are `pub(super)`; new
     `tests/quick_battles.rs`. The spoils' direction is open (AI-Q97).
+  - **A hero a jump's exit shows** (T7d6's fix): `BattleStart::newly`, the players that see the
+    defending hero only since the jump that met it (`state/jumps.rs`; none in every other battle).
+    The quick battle tells them `HeroSighted` first (`AdventureState::tell_seen`), since the hero
+    may leave the map in the same command. A fought battle's events did not change: its start still
+    names a hero no view has shown until the command ends (on `master` too; found by reading). Asked
+    of the server, client and map-client lanes, whose humans' games a `HeroSighted` there would
+    change.
+  - **`h3-map`'s random plans** (T7d6's fix, `tests/play.rs`, `tests/view.rs`): the oracles follow a
+    battle decided in its command (`decided_battles`, `from_battle`), the fought ones keep theirs;
+    five tests count decided battles, won and lost. `the_plans_capture_and_besiege_towns` plays 1344
+    cases for 768 and counts its rarest case, a market's window at a count of two or more, only
+    after case 1280: the next change of its games may need more cases or a plan of its own.
   - **The defender's split** (T7d5, CPU-ANS-012): `start_battle` gives a computer's defending hero
     with the better Tactics a human's attack with its army merged and split
     (`computer::defending_split`), and it keeps the army so; GAM-BAT-001 says it in one sentence. A
@@ -49,6 +64,15 @@ Increment 4's design note is `docs/epics/E12-design.md` Part G (§54 to §72), i
     window is closed, where it had empty ones (built in the town lane's `town/merchants.rs`; in your
     `state/world/contents.rs` the documentation, in `state/tests/world_contents.rs` the test). A
     Black Market's was so already.
+  - **The world, a count known by its word** (T7c2, CPU-TRN-007): the word's middle count,
+    `MonsterParams::count_middle`, which replaces `count_floor` (gone): monsters, guards, garrisons
+    at two Taverns, another hero's army in its quick view. A new fact shown by a count word uses it.
+  - **The world, a garrison known by its creatures alone** (T7c2): a week's growth of each, one of
+    each before (`state/world/contents.rs`, `TOWN_WEEKS`).
+  - **The world, a map garrison nobody owns** (T7c3): manned as maps man them where the viewer's
+    level shows nothing of it (`posted`: three stacks of three weeks' growth of the core's first
+    creature of level 3), three weeks' growth of a creature shown without its word (`POSTED_WEEKS`).
+    No rule of the game, view or encoding changed by the three.
   - **The replays:** the headers of the golden games re-recorded for the two hashes (adventure
     0x34d5601679d5445b, `faithful`'s core 0x87cb52b5668c7788); every checkpoint reproduces.
 
