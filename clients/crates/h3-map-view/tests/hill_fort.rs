@@ -622,6 +622,10 @@ fn its_windows_take_every_input_until_they_close() {
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Changed);
     assert_eq!(open.key_up("Return"), Answer::Changed);
     assert!(open.child().is_none());
+    // A description given with no creature's dialog: nothing shows.
+    let popup = hill_fort::child(&mut open, &kit, &popup).unwrap();
+    open.describe(popup.message().clone());
+    assert_eq!(open.boxes().len(), 1);
     // An empty slot's or an unknown creature's dialog does not lay out.
     let empty = Opening::Creature {
         slot: 1,

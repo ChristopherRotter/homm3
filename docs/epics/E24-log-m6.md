@@ -2523,4 +2523,19 @@ One of T9's four builders, beside the casts, the originals and the network: the 
   Python tests; `exe.py check`, `cited` (0 not covered). Not run here: `drawn` in full, the scoped verify,
   `check-lane` (the lead's, on T9's four branches joined).
 - **Left:** the two questions, the three stubs; held descriptions over a card's creature dialog
-  (`MCL-STUB-126`); over a server no artifact is held at all (`MCL-STUB-106`).
+  (`MCL-STUB-126`, built right after: below); over a server no artifact is held at all (`MCL-STUB-106`).
+
+### M6 T9, `MCL-STUB-126` — the descriptions over a creature type's dialog (2026-12-22)
+
+Added by the coordinator after the windows' items; branch `map-client/e24-m6-t9-126`. Design §6.49.
+
+- **Built:** a right press over the creature dialog the recruit dialog, the Hill Fort and the Altar run holds
+  the description of the item there. The popup's rules moved into the one dialog every host runs
+  (`h3_ui::stats::Modal`), `creature::Open`'s own copy gone; a town's hire has it with the recruit dialog.
+- **Found and mended:** the creature went on stepping under a description over the army dialog, the hero
+  screen and the meeting (since T8 gave it its clock); it stands now, as in the original.
+- **Recorded:** @REC126@
+- **Tests:** `h3_ui`'s `a_held_description_takes_every_input_of_the_dialog`, the three models', play's
+  `a_description_is_held_over_every_window_s_creature_dialog` (six windows).
+- **Sounds:** none (the popup plays none).
+- **Checks:** @CI126@

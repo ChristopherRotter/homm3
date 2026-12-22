@@ -878,6 +878,9 @@ fn the_creatures_are_given_slot_by_slot() {
     open.key(Scan::plain(ESCAPE), "Escape");
     open.key_up(rules().core(), "Escape");
     assert!(open.child().is_none());
+    // A description given with no creature dialog: nothing shows.
+    open.describe(laid());
+    assert_eq!(open.boxes().len(), 1);
 }
 
 #[test]

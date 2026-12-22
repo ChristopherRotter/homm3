@@ -3,10 +3,11 @@
 # write its map with `h3-map-view situation map/recruit/recruit-golems.toml --out <m>.h3m`, gzip it
 # (`gzip -c`), then `h3play.py run clients/map/games/factory.window.txt --map <m>.gz --humans 0
 # --drawn-cursor`. Up onto the factory: its question, the hire dialog; the first card pressed: its
-# creature's dialog, whose creature moves (two shots half a second apart), Enter closes it; the
+# creature's dialog, whose creature moves (two shots half a second apart), the right button held on
+# its attack (the description over both, the creature standing: two shots) and let go, Enter closes it; the
 # Stone Golems bought (M, Enter): the dialog stays open, the map's status window shows them at once
 # while the resource bar still has the gold of before; Escape closes it: the bar too. Points at
-# scale 1: the first card (221, 146).
+# scale 1: the first card (221, 146), the creature dialog's attack (279, 82).
 wait 4
 key Up
 wait 1.5
@@ -20,6 +21,14 @@ wait 1
 shot creature
 wait 0.5
 shot creature-later
+rdown 279 82
+wait 0.5
+shot described
+wait 0.5
+shot described-later
+rup
+wait 0.5
+shot released
 key Return
 wait 1
 # every Stone Golem bought: the dialog open, the status window changed under it
