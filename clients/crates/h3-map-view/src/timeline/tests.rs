@@ -1786,6 +1786,7 @@ fn the_minimap_drawn_again_by_a_scroll_a_lift_and_each_steps_end() {
         index: None,
         owners: Arc::new(Vec::new()),
         walked: Arc::default(),
+        fogged: Arc::default(),
     };
     let run = |l: &mut Loop, from: u32, to: u32| {
         for t in from..=to {
@@ -2194,7 +2195,7 @@ fn the_day_s_window_plays_its_sound_when_built() {
 }
 
 /// The middle of the tile (x, y) of a view from (0, 0).
-pub(crate) fn on(x: i32, y: i32) -> [i32; 2] {
+fn on(x: i32, y: i32) -> [i32; 2] {
     [x * 32 + 16, y * 32 + 16]
 }
 
@@ -2205,7 +2206,7 @@ fn hovering(live: bool, bugs: Bugs) -> Loop {
 }
 
 /// [`hovering`]'s start (E24 M5 T4b: a replay's).
-pub(crate) fn hovering_start(live: bool) -> Start {
+fn hovering_start(live: bool) -> Start {
     let (_, _, hover) = hover::tests::fixture(false);
     let mut kingdom = hover::tests::kingdom();
     kingdom.heroes[0].points = 100;
@@ -3281,6 +3282,7 @@ mod computers;
 mod defends;
 mod dialogs;
 mod director;
+mod ends;
 mod finds;
 mod flags;
 mod gates;
@@ -3291,6 +3293,7 @@ mod notices;
 mod played;
 mod played_targets;
 mod replies;
+mod run_outs;
 mod seats;
 mod shipyards;
 mod targets;

@@ -864,33 +864,6 @@ clock among the same 110 creatures, a different one each run (the window's check
 pick from the client's seeded picks (`Hosted::picks`: the same creature for the same game); (c) one
 fixed creature. **Built (a)**, as the original's meanwhile. **Recommended (a)**. Blocks nothing.
 
-#### MCL-Q115 — A session lost in the setup, or a failed game receive, ends the program (E24 M8 T7a, a reading)
-
-The original shows GENRLTXT 329 and calls `game_shutdown` (the program ends) when DirectPlay says
-the session is lost in the scenario screen (1076) or a guest's receive of the game fails
-(`network_game_join` 0x589B20; §8.40). Options: (a) the original's: the client ends; (b) the box,
-then the main menu. **Recommended (b)**: nothing is left to save, the server keeps the game.
-Built at T7d and T7e.
-
-#### MCL-Q116 — The passwords and the list's selection (E24 M8 T7a, a reading)
-
-The Host dialog's second edit is the session's password (GENRLTXT 454); Join asks it only for a
-session that needs one (458 a wrong one); Search's copy shows one (462) but never sends it (an
-original oddity); our server has no password (a seat's token, an account: E28). The list's
-selection follows the row's index across the refresh each second (`multiplayer_dialog_proc`), so
-it moves to another session when the rows change. Options: (a) the password edits shown and their
-text unused (as Search's already is), no row marked with a password (`muGstat` frame 2 never),
-the selection kept by the game's id; (b) passwords made real on the server (a game's password
-checked at join, 458), the selection by id; (c) all as the original's (the selection by index).
-**Recommended (a)**: private games are E28's with accounts. Built at T7c.
-
-#### MCL-Q117 — The guests' waits drop other guests' messages (E24 M8 T7a, a reading)
-
-The guests' wait dialog at Begin (1082 with GENRLTXT 731, 1045 with 534; `scenario_wait_proc`
-0x5891B0) closes at the host's next message and drops any other machine's meanwhile: a chat line
-another guest sends then is lost to every guest. Options: (a) kept: the lines shown once the wait
-ends; (b) the original's: dropped. **Recommended (a)**. Built at T7e.
-
 #### MCL-Q122 — The address's line says "your" address (E24 M8 T7c, a mapping)
 
 Stage 2's line under TCP/IP is GENRLTXT 460, "Your IP Address:" and the machine's own address, for
@@ -1068,6 +1041,42 @@ three a second. Options: (a) as it is, every change told at once; (b) the server
 changes at most once a second, the last state told late if it changed meanwhile; (c) the client
 shows a seat's lines at most once in some seconds. **Recommended (a)** until somebody meets it, then
 (b): it costs the session a deadline of its own. Built (a).
+
+#### MCL-Q172 — A choice open when a seat comes back to another view (E24 M8 T8a)
+
+After a server's restart, or with a client that kept only its seat's token, the map opens anew. A
+question the game holds open then (a level-up's two skills, a chest, a School) has no box, because
+the view lays one out only at the visit it saw. The original has no such case: its lost machine never
+comes back. Options: (a) as built: answered at once with its closing answer, the level-up with its
+first offer, so the player loses the choice; (b) the box laid out at the view's start, the choice the
+player's (the timeline takes a question with no visit before it). **Recommended (b)**, with the
+closure or after it: rare, but a skill chosen by nobody is felt for the whole game. Built meanwhile:
+(a) (`MCL-STUB-58`). Blocks nothing.
+
+#### MCL-Q167 — The expiry's box stands over the viewer's next turn (E24 M8 T9, the review list's item 14)
+
+"Your time has expired." stands until its OK, at most 15 s (the original's: `dialog_default_proc`
+0x4F0FC0), and holds the view's End Turn. On a server the turn is over already: with quick opponents
+(the computers) the viewer's next turn comes in the same second and its minute runs under the box, 45
+of 60 s left in the runs to a player who does not press OK. The original has no such case: its next
+player's turn begins only at the box's close. Options: (a) as the original's: its OK or 15 s, the
+time the player's to lose; (b) the viewer's next turn, a battle or the game's end closes it, as they
+close every other open screen (MCL-Q104 (b)), but not before it stood 3 s: at once it would only
+flash; (c) as (b), at once. **Recommended (b)**. Built: (a). Blocks nothing.
+
+#### MCL-Q168 — A turn's time runs while the view still shows what came before it (E24 M8 T9, the review list's item 14)
+
+A server starts a turn's timer as the turn before ends. The viewer's screen may still show the
+others' walks (the server's computers move all at once, the view plays them step by step at Enemy
+speed), or the result window of a battle between two players (the original's pause holds through
+it): that time comes off the player's turn, and a long enough queue of walks takes all of it (the
+expiry's box then opens as the turn begins). Options: (a) as built: the time runs; (b) the server
+waits for the seat's word that its view began the turn (the walks shown, the result window closed),
+at most 15 s: a small message on the wire and a bound in the server's rules (`cross-lane`, a new
+protocol version); (c) the client alone: once the viewer's turn came the walks left are shown at
+once, the heroes at their ends; the result window's time still counts. **Recommended (b)**: nothing
+of the others' moves is lost to the eye, and the bound keeps a slow or hostile seat from holding the
+game; (c) until then if walks are felt to cost much in the hand test. Built: (a). Blocks nothing.
 
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 

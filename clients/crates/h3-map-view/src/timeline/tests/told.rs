@@ -1,227 +1,327 @@
-//! The boxes the host tells over the map (E24 M8 T8b, design-m8 §8.50 steps b3 and b4): opened once
-//! nothing holds the loop and what was told before was shown, closed by their OK or their own time
-//! and never by a message kept; the last town's warning before the turn's change; the days left at
-//! its start; the map idle once all was shown.
+//! What a record or the host tells of the map apart from the walks (E24 M8 T9, the review's R3-1
+//! to R3-8; design-m8 §8.51): [`Sighted`]'s facts laid over the map, on another's turn at their
+//! place, in the viewer's own once the map waits ([`Loop::learn`]).
 
 use super::*;
 
-use h3_ui::message::Style;
-
-use super::computers::computing;
-use super::turns::{WEEK, ended, laid, turn_on, turning};
 use super::waiting::{waiting, waiting_start};
+use crate::live::{Boat, Drawn, Facing, LiveBoat, LiveHero};
 use crate::reach::Hosted;
 use crate::replay::Replay;
-use crate::timeline::notices::told;
+use crate::timeline::{Added, End, SeenHero, Steps};
 
-/// The box "`text`." told at `at` after `after` parts of the turns, closing by itself after `ms`.
-fn said(text: &str, (at, after): (u32, usize), ms: Option<u32>) -> HostBox {
-    HostBox {
-        at,
-        after,
-        dialog: laid(text, Style::Ok),
-        ms,
+fn at(x: u8, y: u8) -> Pos {
+    Pos { x, y, z: 0 }
+}
+
+/// A hero of type `id` on `at`, in a boat of Blue's of kind `boat`.
+fn seen(id: u8, at: Pos, boat: Option<u8>) -> SeenHero {
+    SeenHero {
+        hero: LiveHero {
+            at,
+            class: 3,
+            owner: 1,
+            facing: Facing::Right,
+            boat: boat.map(|kind| Boat { kind, colour: 1 }),
+        },
+        id,
+        own_name: false,
     }
 }
 
-/// The text of the box shown.
-fn shown(l: &Loop) -> Option<String> {
-    let message = l.drawn().message.as_ref()?;
-    message.shown.texts.values().next().cloned()
+/// [`hovering`]'s map with the mouse-over's three heroes standing on it.
+pub(super) fn standing() -> Loop {
+    let mut start = hovering_start(true);
+    start.heroes = [(4, 3), (7, 3), (3, 2)]
+        .map(|(x, y)| Hero {
+            at: at(x, y),
+            facing: Direction::South,
+        })
+        .to_vec();
+    start.boats.sailed = vec![None; 3];
+    start.index = Some(0);
+    Loop::start(rules(Bugs::Fixed), &start).unwrap()
 }
 
-/// `l` run through the milliseconds after `from` up to `to`, nothing given.
-fn run(l: &mut Loop, from: u32, to: u32) {
-    for t in from + 1..=to {
+fn explored(l: &Loop, at: Pos) -> bool {
+    let at = [i32::from(at.x), i32::from(at.y), i32::from(at.z)];
+    l.hover.as_ref().unwrap().explored(at)
+}
+
+/// The map's hero `index`'s tile, none for one off it.
+fn stands(l: &Loop, index: usize) -> Option<Pos> {
+    (!l.left.contains(&index)).then(|| l.heroes[index].at)
+}
+
+#[test]
+fn a_hero_sighted_again_or_where_another_stood_is_its_own() {
+    // R3-5: a hero told on the tile another was last seen on is added, the stale one off the map
+    // and the mouse-over; R3-6: one told again elsewhere is taken there, in its boat; told twice
+    // nothing changes.
+    let mut l = standing();
+    let count = l.heroes.len();
+    let first = l.see(&seen(40, at(0, 6), None));
+    assert_eq!(first, count);
+    let second = l.see(&seen(41, at(0, 6), Some(2)));
+    assert_eq!((second, stands(&l, first)), (count + 1, None));
+    assert_eq!(l.hover.as_ref().unwrap().hero_at(at(0, 6)), Some(41));
+    assert_eq!(l.boats.sailed[second], Some(Boat { kind: 2, colour: 1 }));
+    // The first told again: added anew, its old place left.
+    let third = l.see(&seen(40, at(1, 6), None));
+    assert_eq!(third, count + 2);
+    // The second told on another tile, on land: the same figure.
+    let again = seen(41, at(2, 6), None);
+    assert!(l.shown_at(&again));
+    assert_eq!(l.see(&again), second);
+    assert_eq!(
+        (stands(&l, second), l.boats.sailed[second]),
+        (Some(at(2, 6)), None)
+    );
+    assert!(!l.shown_at(&again));
+    let heroes = l.heroes.clone();
+    assert_eq!(l.see(&again), second);
+    assert_eq!(l.heroes, heroes);
+    // A start without its heroes' boats (a recording's): its tile alone.
+    l.boats.sailed.clear();
+    assert_eq!(l.see(&seen(41, at(3, 6), None)), second);
+    assert_eq!(stands(&l, second), Some(at(3, 6)));
+}
+
+#[test]
+fn every_told_fact_changes_the_map_once() {
+    // R3-1, R3-2, R3-7, R3-8: tiles explored and hidden again, an owner freed, a monster and a
+    // Hole come onto the map, a word, a town's picture, a hero gone, boats put and gone; the same
+    // told twice changes nothing.
+    let mut l = standing();
+    let picture = |def: &str| Drawn {
+        def: def.into(),
+        own: None,
+        class: 98,
+        subclass: 0,
+    };
+    let monster = Added {
+        object: 20,
+        at: at(4, 5),
+        class: 54,
+        subclass: 139,
+    };
+    let hole = Added {
+        object: 21,
+        at: at(4, 4),
+        class: 124,
+        subclass: 0,
+    };
+    let boat = LiveBoat {
+        at: at(1, 1),
+        kind: 0,
+        facing: Facing::Right,
+    };
+    l.boats.empty = vec![LiveBoat {
+        at: at(2, 1),
+        ..boat
+    }];
+    let told = Sighted {
+        explored: vec![at(0, 6)],
+        owners: vec![(2, None)],
+        pictures: vec![(0, picture("AVCcast0.def"))],
+        words: vec![(3, 100)],
+        added: vec![monster, hole],
+        lost: vec![20],
+        heroes: vec![seen(40, at(0, 6), None)],
+        boats: vec![boat],
+        sunk: vec![at(2, 1)],
+        gone: vec![4],
+        ..Sighted::default()
+    };
+    assert!(l.sight(&told));
+    let h = l.hover.clone().unwrap();
+    assert!(explored(&l, at(0, 6)) && l.walked_tiles.contains(&at(0, 6)));
+    assert_eq!((h.owner(2), h.base([3, 4, 0]).unwrap().owner), (None, None));
+    assert_eq!(*l.owners, [(2, None)]);
+    assert_eq!(h.facts().words[3], Some(100));
+    let tile = |x| h.base([4, x, 0]).map(|t| (t.object, t.class, t.entrance));
+    assert_eq!(tile(5), Some((Some(20), 54, true)));
+    assert_eq!(tile(4), Some((Some(21), 124, false)));
+    assert_eq!(*l.drawn.added, [20, 21]);
+    assert_eq!(h.hero_at(at(7, 3)), None);
+    assert_eq!(l.boats.empty, [boat]);
+    assert!(l.drawn.gone.contains(&4));
+    let before = l.clone();
+    assert!(!l.sight(&told));
+    assert!(l == before);
+    // A later picture of the town, and the tile hidden again: explored no more, told again.
+    let later = Sighted {
+        pictures: vec![(0, picture("AVCcasx0.def"))],
+        hidden: vec![at(0, 6)],
+        ..Sighted::default()
+    };
+    assert!(l.sight(&later) && !explored(&l, at(0, 6)));
+    assert_eq!(
+        (l.drawn.pictures.len(), &l.fogged[..]),
+        (2, &[at(0, 6)][..])
+    );
+    assert!(!l.hide(&[at(0, 6)]) && !l.walked_tiles.contains(&at(0, 6)));
+    assert!(l.explore(&[at(0, 6)]) && l.fogged.is_empty());
+    // An owner the map does not know, and one its start gives.
+    assert!(l.own(3, Some(4)) && !l.own(3, Some(4)) && !l.own(1, h.owner(1)));
+    // Without the mouse-over's facts: the owners, the pictures and what comes, no fog.
+    l.hover = None;
+    assert!(l.own(6, None) && !l.own(6, None) && !l.hide(&[at(0, 6)]));
+    let bare = Sighted {
+        pictures: vec![(1, picture("AVCcasx0.def"))],
+        added: vec![Added {
+            object: 22,
+            ..monster
+        }],
+        ..Sighted::default()
+    };
+    assert!(l.sight(&bare) && !l.sight(&bare));
+    assert_eq!(*l.drawn.added, [20, 21, 22]);
+}
+
+#[test]
+fn facts_told_one_after_another_leave_the_later() {
+    let boat = LiveBoat {
+        at: at(1, 1),
+        kind: 0,
+        facing: Facing::Right,
+    };
+    let mut told = Sighted {
+        explored: vec![at(0, 0), at(0, 1)],
+        lost: vec![40],
+        boats: vec![boat],
+        ..Sighted::default()
+    };
+    assert!(!told.is_empty() && Sighted::default().is_empty());
+    told.add(Sighted {
+        hidden: vec![at(0, 1)],
+        heroes: vec![seen(40, at(0, 0), None)],
+        sunk: vec![at(1, 1)],
+        ..Sighted::default()
+    });
+    assert_eq!(
+        (&told.explored[..], &told.hidden[..]),
+        (&[at(0, 0)][..], &[at(0, 1)][..])
+    );
+    assert!(told.lost.is_empty() && told.boats.is_empty());
+    told.add(Sighted {
+        explored: vec![at(0, 1)],
+        lost: vec![40],
+        boats: vec![boat],
+        ..Sighted::default()
+    });
+    assert!(told.hidden.is_empty() && told.heroes.is_empty() && told.sunk.is_empty());
+    assert_eq!(
+        (told.explored.len(), &told.lost[..], told.boats.len()),
+        (2, &[40][..], 1)
+    );
+}
+
+#[test]
+fn the_host_s_facts_show_once_the_viewer_s_map_waits() {
+    // R3-1: told at 40 while the hero steps, shown at the step's end, the view and the minimap
+    // drawn; a turn's start takes what was told before it, and nothing of it again after.
+    let mut start = hovering_start(true);
+    start.moves = Some(vec![Move {
+        tiles: vec![at(4, 4)],
+        points: vec![Some(0)],
+        revealed: vec![Vec::new()],
+        ..director::east_walk()
+    }]);
+    let told = Sighted {
+        explored: vec![at(0, 6)],
+        ..Sighted::default()
+    };
+    let mut replay = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    replay.give(10, Action::Step(Direction::South));
+    replay.learn(40, &told);
+    let before = replay.at(40).unwrap();
+    assert!(before.drawn.walked.is_empty() && !replay.map().idle());
+    replay.at(1_000).unwrap();
+    let l = replay.map();
+    assert_eq!(
+        (&l.drawn.walked[..], &l.drawn.minimap.walked[..]),
+        (&told.explored[..], &told.explored[..])
+    );
+    assert_eq!(l.learnt, 1);
+    // Left where a turn's start came first.
+    let mut l = hovering(true, Bugs::Fixed);
+    assert_eq!(l.hover(), l.hover.as_deref());
+    l.learn(5, told.clone());
+    l.learn(500, told.clone());
+    l.learn(500, told);
+    l.now = 6;
+    l.learnt_since();
+    assert_eq!(l.learnt, 1);
+    l.learn_now(400);
+    assert!(l.walked_tiles.is_empty());
+    l.learn_now(500);
+    // The same told twice: the second changes nothing.
+    assert_eq!((l.learnt, l.walked_tiles.len()), (3, 1));
+}
+
+#[test]
+fn another_s_turn_tells_its_facts_at_their_place_without_a_hero() {
+    // A turn under way that tells a hire before any step in sight: a walk of none, no hero chosen,
+    // its end's facts shown and the view drawn; the hero hired then walks as the one added.
+    let mut start = waiting_start();
+    start.heroes.push(Hero {
+        at: at(3, 2),
+        facing: Direction::South,
+    });
+    start.boats.sailed = vec![None; 3];
+    let hired = seen(40, at(0, 6), None);
+    let bare = Steps {
+        hero: usize::MAX,
+        came: None,
+        slot: 0,
+        steps: Vec::new(),
+        unseen: Vec::new(),
+        sea: Vec::new(),
+        ends: vec![
+            End {
+                told: Sighted {
+                    heroes: vec![hired],
+                    ..Sighted::default()
+                },
+                ..End::default()
+            },
+            End::default(),
+        ],
+        seen: Some(false),
+        defends: Vec::new(),
+    };
+    assert!(bare.bare());
+    let south = Hero {
+        at: at(1, 6),
+        facing: Direction::East,
+    };
+    let walk = Steps {
+        came: Some(hired),
+        steps: vec![south],
+        unseen: vec![0],
+        sea: vec![(0, Sea::Seen(Some(1)))],
+        ends: Vec::new(),
+        ..bare.clone()
+    };
+    start.turns[0].walks = vec![bare, walk];
+    let count = start.heroes.len();
+    let mut l = waiting(&start);
+    for t in 3..=10 {
         l.run(t, &[]).unwrap();
     }
-}
-
-const ENTER: [Action; 2] = [Action::BoxKey(Key::Ok), Action::BoxKeyUp(Key::Ok)];
-
-#[test]
-fn a_box_of_the_host_s_waits_its_turn_and_closes_by_its_ok_or_its_time() {
-    // The viewer's own turn, a server's view without a clock.
-    let mut l = ended(false, Vec::new(), true);
-    assert!(l.settled(0) && !l.box_told());
-    l.say_box(said("One", (5, 0), None));
-    l.say_box(said("Two", (6, 0), Some(100)));
-    assert!(!l.settled(1));
-    run(&mut l, 0, 4);
-    assert_eq!(shown(&l), None);
-    run(&mut l, 4, 60);
-    assert_eq!(shown(&l).as_deref(), Some("One"));
-    assert!(l.box_told());
-    l.run(61, &ENTER).unwrap();
-    // Its close told, the next opened after it, for its hundred milliseconds.
-    assert_eq!(l.boxes_closed(), [(0, 61, boxes::OK)]);
-    run(&mut l, 61, 62);
-    assert_eq!(shown(&l).as_deref(), Some("Two"));
-    run(&mut l, 62, 161);
-    assert!(l.box_told() && !l.settled(161));
-    run(&mut l, 161, 162);
-    assert_eq!(shown(&l), None);
-    assert_eq!(l.boxes_closed()[1..], [(1, 162, boxes::OK)]);
-    assert!(l.settled(162));
-}
-
-#[test]
-fn a_box_of_the_host_s_stays_through_a_message_kept_on_another_s_turn() {
-    let start = waiting_start();
-    let mut l = waiting(&start);
-    let after = l.told_turns();
-    assert_eq!(after, told(&start.turns));
-    assert!(l.settled(2));
-    l.say_box(said("Out", (3, after), None));
-    run(&mut l, 2, 3);
-    assert_eq!(shown(&l).as_deref(), Some("Out"));
-    // (`Loop::keep` closes the viewer's own boxes alone.)
-    l.keep(5);
-    run(&mut l, 3, 20);
-    assert_eq!(shown(&l).as_deref(), Some("Out"));
-    l.run(21, &ENTER).unwrap();
-    assert_eq!(shown(&l), None);
-    assert!(l.settled(21));
-    // Under a dialog of the host's nothing is told over the map.
-    l.say_box(said("Late", (22, after), None));
-    l.dialog_asked = Some(22);
-    assert!(!l.settled(22));
-    run(&mut l, 21, 40);
-    assert_eq!(shown(&l), None);
-}
-
-#[test]
-fn a_box_told_after_a_walk_waits_until_the_walk_was_shown() {
-    // `ai-walk`'s computer's turn as a server's view grafts it: its walk told, then a defeat it
-    // ended in. In a single machine's view (no input on the turn) the box holds the turn too.
-    for others in [true, false] {
-        let (mut open, actions, ..) = computing("ai-walk");
-        open.turns.truncate(1);
-        open.turns[0].open = true;
-        open.host = Some(Hosted {
-            others,
-            ..Hosted::default()
-        });
-        let mut l = Loop::start(rules(Bugs::Original), &open).unwrap();
-        let after = l.told_turns();
-        assert_eq!(after, 1 + open.turns[0].walks.len());
-        l.say_box(said("Beaten", (1, after), Some(50)));
-        let (mut stepped, mut opened) = (0, None);
-        for t in 1..=6_000 {
-            l.run(t, &actions.get(&t).cloned().unwrap_or_default())
-                .unwrap();
-            if l.ai_step.is_some() {
-                assert!(opened.is_none(), "{t} ms");
-                stepped = t;
-            }
-            if l.box_told() && opened.is_none() {
-                opened = Some(t);
-                assert!(!l.settled(t));
-            }
-        }
-        assert!(stepped > 0 && opened.is_some_and(|t| t > stepped));
-        assert!(l.settled(6_000), "{others}");
-        assert_eq!(l.boxes_closed().len(), 1);
-    }
-}
-
-#[test]
-fn the_last_town_s_warning_opens_before_the_turn_s_change() {
-    // The End Turn asks the host; its warning given with the next day, the day starts at the box's
-    // close; given with none (a hot seat's next human's turn), the change is asked again there.
-    for again in [true, false] {
-        let mut l = ended(false, Vec::new(), true);
-        l.host = Some(Arc::default());
-        let end = [Action::Key(Hotkey::EndTurn), Action::KeyUp(Hotkey::EndTurn)];
-        l.run(1, &end).unwrap();
-        assert_eq!(l.turns_asked(), Some(1));
-        assert!(!l.settled(1));
-        let mut l = ended(false, Vec::new(), true);
-        l.warn_turns(1, laid("No town", Style::Ok));
-        assert_eq!(l.turns_asked(), None);
-        if again {
-            l.add_turns(&[turn_on(WEEK, Selected::Hero(0))]);
-        }
-        l.run(1, &end).unwrap();
-        assert_eq!(
-            (shown(&l).as_deref(), l.turns_asked()),
-            (Some("No town"), None)
-        );
-        let day = l.kingdom.date;
-        run(&mut l, 1, 30);
-        assert_eq!(l.kingdom.date, day);
-        l.run(31, &ENTER).unwrap();
-        if again {
-            assert_eq!((l.kingdom.date, l.turns_asked()), (WEEK, None));
-            assert_eq!(shown(&l).as_deref(), Some("Week of the Rat."));
-        } else {
-            assert_eq!((l.kingdom.date, l.turns_asked()), (day, Some(31)));
-            assert_eq!(shown(&l), None);
-        }
-    }
-}
-
-#[test]
-fn the_days_left_are_told_at_the_turn_s_start_before_the_week_s_message() {
-    let mut next = turn_on(WEEK, Selected::Hero(0));
-    next.days = Some((6, laid("6 days left", Style::Ok)));
-    let mut l = ended(false, vec![next], false);
-    let end = [Action::Key(Hotkey::EndTurn), Action::KeyUp(Hotkey::EndTurn)];
-    l.run(1, &end).unwrap();
-    assert_eq!(shown(&l).as_deref(), Some("6 days left"));
-    l.run(2, &ENTER).unwrap();
-    assert_eq!(shown(&l).as_deref(), Some("Week of the Rat."));
-}
-
-#[test]
-fn the_replay_tells_the_host_s_boxes_and_a_start_that_holds_them_plays_them_alike() {
-    let (mut start, ..) = turning("turn-question");
-    start.move_reminder = false;
-    (start.turns, start.live) = (Vec::new(), true);
-    let rules = || rules(Bugs::Original);
-    let mut replay = Replay::new(rules(), &start, BTreeMap::new()).unwrap();
-    assert_eq!(replay.settled(40), Ok(true));
-    // Told at a millisecond the loop ran past: it runs again from before it.
-    let one = replay.say_box(20, laid("One", Style::Ok), None);
-    let two = replay.say_box(20, laid("Two", Style::OkCancel), Some(80));
-    assert_eq!((one.at, one.after, one.ms), (20, 0, None));
-    assert_eq!(replay.settled(40), Ok(false));
-    assert!(replay.box_told());
-    assert_eq!(replay.box_closed(0, 40), None);
-    for action in ENTER {
-        replay.give(50, action);
-    }
-    replay.at(60).unwrap();
-    assert_eq!(replay.box_closed(0, 60), Some((50, boxes::OK)));
-    assert_eq!(replay.box_closed(0, 49), None);
-    // The second closes by itself; the loop ran past its close, the clock not.
-    replay.after(60, 5_000).unwrap();
-    replay.at(4_000).unwrap();
-    let (at, id) = replay.box_closed(1, 4_000).unwrap();
-    assert!(at > 100 && id == boxes::OK, "{at}, {id}");
-    assert_eq!(replay.box_closed(1, at - 1), None);
-    assert_eq!(replay.settled(4_000), Ok(true));
-    let change = replay.at(4_000).unwrap();
-    // The headless check's: the same start holding them, the same inputs.
-    start.host = Some(Hosted {
-        boxes: vec![one, two],
-        ..Hosted::default()
-    });
-    let mut again = Replay::new(rules(), &start, replay.actions().clone()).unwrap();
-    assert_eq!(again.at(4_000).unwrap(), change);
-    // A warning's: the End Turn asked again at its close.
-    let end = [Action::Key(Hotkey::EndTurn), Action::KeyUp(Hotkey::EndTurn)];
-    for action in end {
-        replay.give(4_010, action);
-    }
-    replay.at(4_020).unwrap();
-    assert_eq!(replay.turns_asked(), Some(4_010));
-    replay.warn_turns(4_010, &laid("No town", Style::Ok));
-    replay.at(4_020).unwrap();
-    assert_eq!(replay.turns_asked(), None);
-    for action in ENTER {
-        replay.give(4_030, action);
-    }
-    replay.at(4_040).unwrap();
-    assert_eq!(replay.turns_asked(), Some(4_030));
+    assert_eq!(l.heroes.len(), count + 1);
+    assert_eq!(l.index, Some(count));
+    assert_eq!(l.hero.map(|h| h.at), Some(at(1, 6)));
+    assert_eq!(l.boats.sailed[count], Some(Boat { kind: 1, colour: 1 }));
+    // Told already: the turn's start with the same nothing more, its other facts taken.
+    let mut start = waiting_start();
+    start.turns[0].told = Sighted {
+        explored: vec![at(0, 6)],
+        ..Sighted::default()
+    };
+    assert!(explored(&waiting(&start), at(0, 6)));
+    // A host kept by the start.
+    let hosted = start.host.get_or_insert_with(Hosted::default);
+    assert!(hosted.learnt.is_empty());
 }

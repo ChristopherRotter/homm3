@@ -100,10 +100,10 @@ struct Shared {
     /// Whether that computer asks Auto Combat's question of a human's side (E24 M8 T6c,
     /// [`Asker`]).
     asking: bool,
-    /// The games in setup (E24 M8 T7b3: [`setups`]).
-    setups: setups::Setups,
     /// What it does to its connections besides (E24 M8 T8a).
     faults: faults::Faults,
+    /// The games in setup (E24 M8 T7b3: [`setups`]).
+    setups: setups::Setups,
 }
 
 /// The host's computer for the battles' unowned sides (E24 M8 T6a), as the server's
@@ -207,8 +207,8 @@ fn host() -> (String, Arc<Mutex<Shared>>) {
         pings: BTreeMap::new(),
         computer: false,
         asking: false,
-        setups: setups::Setups::default(),
         faults: faults::Faults::default(),
+        setups: setups::Setups::default(),
     }));
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("ws://127.0.0.1:{}", listener.local_addr().unwrap().port());
@@ -682,6 +682,7 @@ fn options(address: &str, game: Game, player: u8, dir: &Path, days: u32) -> Opti
         computers: Vec::new(),
         script: None,
         drop: None,
+        drop_battle: None,
         lose: None,
         record: None,
         quick_combat: None,

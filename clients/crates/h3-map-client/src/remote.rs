@@ -217,6 +217,9 @@ pub struct Remote {
     /// The day its view reaches when the connection is dropped and the seat re-taken (E24 M8
     /// T4c, the window's since T5c2: [`Online::dropped`]); none: never.
     drop: Option<u32>,
+    /// The day of the same inside a battle of the seat's (E24 M8 T8a, `connect --drop-battle`:
+    /// [`Host::drop_in_battle`]); none: never.
+    drop_battle: Option<u32>,
     /// The day its view reaches when the machine's Quick Combat is turned on (E24 M8 T6c,
     /// `connect --quick-combat`: [`Online::quick_combat_due`]); none: never.
     quick: Option<u32>,
@@ -332,6 +335,7 @@ impl Remote {
             keep_alive: Cell::new(KEEP_ALIVE),
             redial,
             drop: None,
+            drop_battle: None,
             quick: None,
             lose: None,
             pace: RefCell::new(Pace::default()),
@@ -357,6 +361,13 @@ impl Remote {
     /// new connection dialed as this one was ([`Online::dropped`]); none: never.
     pub const fn plan_drop(&mut self, day: Option<u32>) {
         self.drop = day;
+    }
+
+    /// The connection planned to drop inside the first battle of the seat's on or after `day`, once
+    /// a command of its own was answered there (E24 M8 T8a, `connect --drop-battle`:
+    /// [`Seats::battle_dropped`]), the seat re-taken as [`Remote::plan_drop`]'s; none: never.
+    pub const fn plan_battle_drop(&mut self, day: Option<u32>) {
+        self.drop_battle = day;
     }
 
     /// The machine's Quick Combat planned to be turned on once the seat's view shows `day` (E24 M8
@@ -406,6 +417,30 @@ impl Remote {
             lines.extend(back);
         }
         Ok(())
+    }
+
+    /// The planned drop on `day`: [`Remote::rejoin`] over a connection dialed as this one was.
+    ///
+    /// # Errors
+    /// [`Remote::rejoin`]'s.
+    fn drop_now(&mut self, day: u32, lines: &mut Vec<String>) -> Result<(), String> {
+        lines.push(format!("day {day}: dropped the connection"));
+        let Redial {
+            address,
+            name,
+            pins,
+        } = self.redial.clone();
+        let ask = Ask::Join(self.game);
+        let dial = Dial {
+            address: &address,
+            ask: &ask,
+            player: self.player.raw(),
+            computers: &[],
+            token: None,
+            name: &name,
+            pins: &pins,
+        };
+        self.rejoin(&dial, lines)
     }
 
     /// The seat's record as the server keeps it (`FetchRecord`, E24 M8 T4c), the frames that came
@@ -886,7 +921,7 @@ impl Online {
         }
         // The setting planned comes at the same moment (E24 M8 T6c).
         self.quick_combat_due(lines)?;
-        // stub: MCL-STUB-32 (a re-join inside the seat's battle: E24 M8 T8).
+        // Inside a battle of its a drop is planned apart (E24 M8 T8a, [`Seats::battle_dropped`]).
         let fights = self.fighting() == Some(player);
         if !fights && self.host().lose.is_some_and(|day| today >= day) {
             let remote = self.host_mut();
@@ -901,23 +936,7 @@ impl Online {
         }
         let remote = self.host_mut();
         remote.drop = None;
-        lines.push(format!("day {today}: dropped the connection"));
-        let Redial {
-            address,
-            name,
-            pins,
-        } = remote.redial.clone();
-        let ask = Ask::Join(remote.game);
-        let dial = Dial {
-            address: &address,
-            ask: &ask,
-            player: player.raw(),
-            computers: &[],
-            token: None,
-            name: &name,
-            pins: &pins,
-        };
-        remote.rejoin(&dial, lines)?;
+        remote.drop_now(today, lines)?;
         Ok(true)
     }
 
@@ -1086,6 +1105,16 @@ impl Host for Remote {
 
     fn down(&self) -> bool {
         Self::down(self)
+    }
+
+    /// None while the seat is away by itself: what is planned waits until it is back.
+    fn drop_in_battle(&mut self, day: u32, lines: &mut Vec<String>) -> Result<bool, String> {
+        if Self::down(self) || self.drop_battle.is_none_or(|planned| day < planned) {
+            return Ok(false);
+        }
+        self.drop_battle = None;
+        self.drop_now(day, lines)?;
+        Ok(true)
     }
 
     /// None: no query asks it over the wire (`MCL-STUB-106`).

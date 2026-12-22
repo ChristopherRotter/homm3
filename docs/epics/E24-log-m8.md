@@ -1809,9 +1809,29 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   line now fails at once in the player's own turn (`a_battle_line_without_its_battle_is_an_error_not_a_
   wait`); the lines of days 4 and 8 are written anew from the journal, the expectations with them. Run
   with the drop on days 3, 5 and 7: every line played, both records the server's, 18 s each.
-- **Checks:** CHECKS
+- **Checks:** CI by hand: `clients.yml` on 9a7c4b3c5 (fmt, clippy, every test, the coverage gate) and
+  `ci.yml` on c7b0d8e4c (the engine workspace's gates, coverage, replays, bench; nothing under
+  `crates/` changed since), both green. `judgement-day.online.sh` as above. Not run in this part: the
+  window runners (`battle`, `defend`, `duel`), a real loss, silence or server restart in a window; the
+  second builder's branch runs them once for both. The spectators' copy of the new last `Snapshot`
+  was read, not tested.
 - **Left:** steps 3 to 6 (a second builder): a re-join inside a battle whole, the view opened again
   (`MCL-STUB-38`), an attack without a walk, the runner. `MCL-Q171` waits for the user.
+
+### M8 T8a, part 2 — a re-join inside a battle, the view opened again, an attack without a walk (2026-12-22)
+
+- **Built** (branch `map-client/e24-m8-t8a2`; design-m8 §8.50 steps 3 to 6, "part 2 as built" at its
+  end): `h3-map-client`: `Seats::renew`, `past`, `battle_dropped`, a battle held from the game's
+  snapshot, Auto Combat's question told again; `window/before.rs` (a battle and a decision open as a
+  view opens), `online_viewed`'s loop over the views, `connect --drop-battle`. `h3-map-view`: an attack
+  on a walk of no hero, `Defend::at`. `h3-battle-client` (`cross-lane`): `GameSeat::ask_again`.
+- **Lifted:** `MCL-STUB-32`, `-38`, `-39`; **new:** `MCL-STUB-58`, `MCL-Q172`.
+- **Tests:** `play/tests/rejoin.rs` (the kept client on either side, a side away from two humans'
+  battle, a fresh client, a cut record, the question kept, asked again and lost, a restart in the
+  window's session and the headless one's, a decision open), `play/tests/fights.rs`, `hot_seat/tests/
+  fights.rs`, the engine's and the timeline's for the attack without a walk.
+- **Runner:** `clients/map/games/rejoin.online.window.sh`. RUNNERS
+- **Checks:** CHECKS2
 
 ### M8 T8b — leaving seats, the eliminations and the game's end (2026-12-22)
 
@@ -1842,6 +1862,47 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   (the lead's, on the merged branch): the scoped verify, `h3map.py drawn` whole, the online runners.
 - **Left:** `MCL-STUB-4` narrowed to the days' count in a record. MCL-Q148 to Q151 and Q174 wait for
   the user.
+
+### M8 T9 fm1 — the running map and its seat's told facts (2026-12-22)
+
+- **The start:** `master` b86ddf6; the review's R3 (`map-client/e24-m8-t9-map`), one of the
+  closure's fixers beside fm2 (the others' turns, the screens), fs1 and fs2 (the server).
+- **Built** (design-m8 §8.51, "fm1"): the missing comparison first (`paint::running`, R3-9), which
+  failed as the review said; then `Sighted` as the packet of every told fact, `engine::changes`,
+  an end of its own for another player's stepless command, `Played::loose` and `Replay::learn` for
+  the viewer's own turn, `ToldArt::add` for a monster or a hole added in play, `Sea::Seen`; the
+  texts of a Sign, an Ocean Bottle and an unguarded event (`Told::Event`).
+- **Stubs:** `MCL-STUB-14` narrowed (a guarded event's text and rewards), `MCL-STUB-70`,
+  `MCL-STUB-71` new. Map: `grant_rewards` 0x49FA90's last test (0x4A09FD).
+- **Merged:** fm2's branch (`map-client/e24-m8-t9-turns`), whose pass over the viewer's own removals
+  and flags (R5-2) the packet of told facts replaced.
+- **Checks:** the clients workflow by hand on the merged head (fmt, clippy, every test, cargo-deny,
+  coverage 100 %); by hand with the installation `paint::running` and the grafts, and the twenty
+  recordings played from an engine record (`h3map.py drawn`: `game-*`, `battle-*`, `seat-*`), every
+  frame the same.
+- **Left:** an ally's hero coming out of a garrison is not told to its allies' views (§8.51): the
+  adventure lane's or the server lane's.
+
+### M8 T9 fm2 — the others' turns, the grafts, the screens as the turn passes, the view's clock (2026-12-22)
+
+- **The start:** `master` b86ddf6; the reviewers' R4-1 to R4-8, R5-2, R5-3, R5-7, R6-2, R6-4, R6-5
+  and the review list's item 14. `master` b500055 merged in (M7 T6e2 among it; no conflict).
+- **Built** (the map client only; design-m8 §8.51, fm2): the live record laid at 0; a walk's battles
+  a list; each day's town choices, a day never dropped; the hero and town screens asked by who; a
+  town screen ended by a lost town; none opened once the viewer's turn came; the hotkeys let up at
+  the turn's end; the viewer's own removals and flags with the next turn told; a run-out told at the
+  turn's start; a hidden battle on the map's clock, its offer in a record; the window's runner
+  checking the time left and the other's line (`connect --script`: `say`).
+- **Not built here:** R4-4 (what is open as the viewer's own time runs out) is M6's closure's
+  (`dialogs::Attended`, design-m6 §6.50), the town screen's part too.
+- **Asked:** MCL-Q167, MCL-Q168 (item 14).
+- **Checks:** GitHub's clients workflow on `a8f0b23a5` (run 50951852241) whole, coverage 100 %; with
+  the original data `h3-map-client`'s 208 tests and 13 recordings (`h3map.py drawn --only`), every
+  frame the same; `quick.online.window.sh` and `defend.online.window.sh` pass.
+  `judgement-day.online.window.sh` failed at `a8f0b23a5`: the time left (59348, 59125, 45468 ms) and
+  Blue's line came as expected, but Red's day-1 walks and chat line did not. Its command file dates
+  from before M7 T8b (`b5f67e4b4`), since when the map's day-1 event's box opens Red's turn and takes
+  the inputs. The file now closes it with an Enter; **not run since**.
 
 ### M8 T9, fs1 — a host's map on the server: the review's fixes (2026-12-22)
 

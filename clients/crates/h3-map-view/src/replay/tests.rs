@@ -362,40 +362,6 @@ fn its_cues_are_handed_out_once() {
 }
 
 #[test]
-fn a_reach_asked_as_the_view_opened_gives_the_pointer_its_cursor_at_once() {
-    // E24 M8 T8b: over a server the answer comes after the first frame; the pointer rests on a
-    // tile the hero reaches, and no move of it follows. As a start that knew the reach.
-    use crate::reach::{Hosted, Reach};
-    use crate::timeline::tests::{hovering_start, on};
-    let mut start = hovering_start(true);
-    start.pointer = on(5, 3);
-    start.heroes = start.hero.into_iter().collect();
-    start.index = Some(0);
-    start.host = Some(Hosted::default());
-    let new = |start: &Start| Replay::new(rules(Bugs::Fixed), start, BTreeMap::new()).unwrap();
-    let mut r = new(&start);
-    let before = r.at(300).unwrap().cursor;
-    let (t, stand) = r.reach_asked().unwrap();
-    assert_eq!(t, 0);
-    let reach = Arc::new(Reach {
-        costs: [((5, 3), 100)].into_iter().collect(),
-        ..Reach::default()
-    });
-    r.add_reach(t, stand, &reach);
-    assert_eq!((r.reach_asked(), r.ran()), (None, 0));
-    start.host = Some(Hosted {
-        reaches: alloc::vec![(stand, reach)],
-        ..Hosted::default()
-    });
-    let mut known = new(&start);
-    for t in [0, 300] {
-        let change = r.at(t).unwrap();
-        assert_eq!(change, known.at(t).unwrap());
-        assert_ne!(change.cursor, before);
-    }
-}
-
-#[test]
 fn the_host_s_answers_play_the_actions_again_from_before_them() {
     use crate::reach::{Hosted, Reach};
     use crate::timeline::tests::{east, tile, walking_start};
@@ -452,7 +418,7 @@ fn the_host_s_answers_play_the_actions_again_from_before_them() {
         battle: None,
         boats: Vec::new(),
         stops: None,
-        sighted: crate::timeline::Sighted::default(),
+        sighted: Sighted::default(),
     };
     r.add_walks(40, &[south], &[]);
     assert_eq!(r.at(400).unwrap().drawn.hero.unwrap().at, at(17, 18));
