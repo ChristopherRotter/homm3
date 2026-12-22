@@ -297,6 +297,7 @@ fn busy(offer: &MapOffer, options: &Options) -> Result<Replay, Error> {
         players: Vec::new(),
         // The env's game: endless (above).
         endless: env.state().is_endless(),
+        networked: env.state().is_networked(),
         commands,
         checkpoint_every: options.checkpoint_every,
         checkpoints,
@@ -385,6 +386,7 @@ fn prefix(replay: &Replay, (commands, day, hash): (usize, u32, u64)) -> Replay {
         difficulty: replay.difficulty,
         players: replay.players.clone(),
         endless: replay.endless,
+        networked: replay.networked,
         commands: replay.commands[..commands].to_vec(),
         checkpoint_every: replay.checkpoint_every,
         checkpoints: replay.checkpoints[..checkpoints].to_vec(),

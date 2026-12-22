@@ -69,9 +69,9 @@ use h3_map_view::timeline::{
 use h3_map_view::town::played;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, BookSpell, CastReject, ChestChoice, ChoiceKind,
-    Consent, Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, Moves,
-    Pos as WirePos, Rumour, SchoolChoice, SkillOffer, ThievesGuild, TownCommand, TownOffer,
-    TownScreen,
+    Consent, Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HeroInfo, HireTarget,
+    MapHero, Moves, Pos as WirePos, Rumour, SchoolChoice, SkillOffer, ThievesGuild, TownCommand,
+    TownOffer, TownScreen, Trade,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -361,6 +361,21 @@ pub(crate) trait Session {
     fn kept(&mut self, _now: u64) -> Result<Option<KeptMessage>, String> {
         Ok(None)
     }
+    /// The viewer's trade in a network game and what its seat's view shows of the two heroes now
+    /// (GAM-TEM-005; E24 M6 T9, design-m6 §6.61): the hosted meeting lays itself out again as it
+    /// changes, and closes with it. None without one.
+    fn trade(&self) -> Option<Traded> {
+        None
+    }
+    /// Whether an ally's hero met the viewer's on another player's turn and its meeting is not
+    /// shown yet (E24 M6 T9): the view hosts it once the map stands idle, what the viewer had open
+    /// closed by [`KeptMessage::Trade`].
+    fn trade_due(&self) -> bool {
+        false
+    }
+    /// That meeting shown (E24 M6 T9), so due no more; or, not `shown`, closed by a message while
+    /// the trade goes on: due again.
+    fn trade_shown(&mut self, _shown: bool) {}
     /// The viewer's towns by their ids as its seat's view lists them now (E24 M8 T9, R4-2: an open
     /// town screen ends once they are not those it opened with); none without a host.
     fn towns(&self) -> Option<Vec<u16>> {
@@ -568,7 +583,7 @@ pub(crate) trait Session {
         false
     }
     /// What the viewer's hero `.0`'s screen reads of the engine while the artifact `held` is on
-    /// its cursor, dropped on hero `.1` (E24 M6 T3c2b2: `Host::artifact_held`, `MCL-STUB-106`; the
+    /// its cursor, dropped on hero `.1` (E24 M6 T3c2b2; since T9 the host's `GameQuery::Held`; the
     /// hero itself on the hero screen, since E24 M6 T4b4 either hero of a meeting); none for a hero
     /// not its own, or without a host (each source but play's).
     fn artifact_held(
@@ -898,6 +913,16 @@ pub(crate) trait Session {
     }
 }
 
+/// The viewer's trade as its seat's view has it ([`Session::trade`]): who acts, and the two heroes'
+/// place, army and facts, the visitor's first.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Traded {
+    /// The trade.
+    pub trade: Trade,
+    /// The heroes as the view shows them, on the map and their details.
+    pub heroes: Vec<(MapHero, Option<HeroInfo>)>,
+}
+
 /// What a view's End Turn did ([`Session::end_turn`]; E24 M5 T3b).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Ended {
@@ -938,6 +963,8 @@ pub(crate) enum KeptMessage {
     /// The seat re-joined and its view opens again (E24 M8 T8a, [`Session::anew`]; the original
     /// has none).
     Anew,
+    /// An ally's hero met the viewer's (1064, a trade: E24 M6 T9, design-m6 §6.61).
+    Trade,
 }
 
 impl KeptMessage {
@@ -949,6 +976,7 @@ impl KeptMessage {
             Self::End => "the game ended",
             Self::Drop => "the player in turn handed over",
             Self::Anew => "the view opens again",
+            Self::Trade => "an ally's hero met the viewer's",
         }
     }
 }
@@ -3295,13 +3323,49 @@ pub(crate) fn reported(
         // design §4.3); a dialog that does not open told and the map going on. Then the
         // timeline told it closed, the mouse's point given again, the frame whole; an end ends
         // play.
+        // Hosted the same way, asked by no button: an ally's hero that met the viewer's on another
+        // player's turn in a network game (E24 M6 T9, design-m6 §6.61: message 1064 at the map's
+        // listener), once the map stands idle, its visitor's walk shown.
+        let host_t = clock.ms(win.ticks_ns());
+        let asked = replay.dialog_asked().filter(|&t| t <= host_t);
+        let trade = asked.is_none()
+            && waits
+            && session.as_deref().is_some_and(|s| s.trade_due())
+            && replay.settled(host_t).map_err(unplayable)?;
+        let traded_at =
+            (shown.as_ref()).map_or(host_t, |f| f.change.t.saturating_add(1).max(host_t));
         if let Some(s) = session.as_deref_mut()
-            && let Some(t) = replay.dialog_asked()
-            && t <= clock.ms(win.ticks_ns())
+            && let Some(t) = asked.or_else(|| trade.then_some(traded_at))
         {
             let (mut save, online) = (false, s.online());
+            let view_before = s.view().filter(|_| trade);
             let run = loop {
-                let opened = if save {
+                let opened = if trade {
+                    s.trade_shown(true);
+                    match &army_sources {
+                        Some((battle_tables, manifest)) => {
+                            let fixed = hero_play::Fixed {
+                                layout: &layout,
+                                archives: &archives,
+                                tables: battle_tables,
+                                art: &tables.map,
+                                catalogue: &tables.texts,
+                                manifest,
+                                visitors: &[],
+                                sod: sod_map(&*s),
+                                no_dismiss: true,
+                                player: s.colour(),
+                                bugs: options.bugs,
+                                // Its portrait's hero screen shows, as on another player's turn.
+                                waiting: true,
+                                keys: &keys,
+                            };
+                            meeting_play::Hosted::open(&mut *s, fixed)
+                                .map(|d| Box::new(d) as Box<dyn Attended + '_>)
+                        }
+                        None => Err("no battle's tables".to_owned()),
+                    }
+                } else if save {
                     s.save(host_ms(win))
                 } else {
                     s.system_options(host_ms(win))
@@ -3362,7 +3426,11 @@ pub(crate) fn reported(
                 drop(dialog);
                 lines.push(format!(
                     "{t} ms: the host's {} hosted, {} frames shown, {}",
-                    if save { "save" } else { "system options" },
+                    match (trade, save) {
+                        (true, _) => "meeting",
+                        (false, true) => "save",
+                        (false, false) => "system options",
+                    },
                     run.frames,
                     (run.closed.as_ref())
                         .map_or_else(|| "not closed".to_owned(), |c| format!("closed: {c:?}"))
@@ -3406,12 +3474,26 @@ pub(crate) fn reported(
                 },
                 _ => None,
             };
+            // What the meeting changed of the viewer's heroes, as after its own (`others_changed`).
+            let after = (view_before.as_ref().zip(s.closing_view()))
+                .filter(|(before, view)| {
+                    h3_map_view::engine::others_changed(before, view, u16::MAX)
+                })
+                .map(|(before, view)| {
+                    let creatures = Creatures::new(s.rules());
+                    Arc::new(h3_map_view::engine::town_after(
+                        (before, &view, &[]),
+                        (painter.art(), &tables.map.towns),
+                        picks,
+                        (s.rules(), &creatures),
+                    ))
+                });
             let closing = run.as_ref().map(|_| Closing {
                 at: clock.ms(win.ticks_ns()),
                 point: mouse.unwrap_or(OFF),
                 told,
                 select: None,
-                after: None,
+                after,
                 music: None,
             });
             let host = hosted(&mut start);

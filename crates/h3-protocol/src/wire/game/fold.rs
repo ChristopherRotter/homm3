@@ -543,6 +543,17 @@ impl GameObservation {
             // A town event's message is the client's; what it gave came as `ResourceGained` and
             // `ResourceLost` before it, what it built as `TownBuilt` and `TownChanged` after it.
             GameEvent::TownEventFired { .. } => {}
+            // The trade (v161, GAM-TEM-005): the visited hero's owner's view of the visitor ends
+            // with it, the visitor's owner's of the visited hero with its decision.
+            GameEvent::TradeOpened { player: _, trade } => self.trade = Some(trade),
+            GameEvent::TradePassed { player: _, visited } => {
+                if let Some(trade) = &mut self.trade {
+                    trade.visited = visited;
+                }
+            }
+            GameEvent::TradeClosed { player: _ } => self.close_trade(),
+            // Who sent it (v161): its gain came before it.
+            GameEvent::ResourceSent { .. } => {}
             // The new counts come as the owner's `TownChanged` after it.
             GameEvent::TownCreaturesAdded { .. } => {}
             // E10 T4 (v92, GAM-END-002): the viewer's days, told to it alone. Set to 7 by a
@@ -573,6 +584,7 @@ impl GameObservation {
                 self.players.iter_mut().for_each(|view| view.acting = false);
                 let decision = self.decision.take();
                 self.forget_met(decision.as_ref());
+                self.close_trade();
                 self.battle = None;
             }
             // E10 T6a (v94, GAM-END-008): the player a computer from then; its turn, decisions
@@ -1337,8 +1349,25 @@ impl GameObservation {
     fn forget_met(&mut self, decision: Option<&Decision>) {
         if let Some(&Decision::Meeting { heroes: [_, met] }) = decision
             && self.own_mut(met).is_none()
-            && let Some(info) = self.heroes.iter_mut().find(|info| info.id == met)
         {
+            self.forget(met);
+        }
+    }
+
+    /// The viewer's trade ended (v161, GAM-TEM-005), at its close or the game's end: the visited
+    /// hero's owner sees the visitor whole no more (the visitor's owner's view of the visited hero
+    /// is its decision's).
+    fn close_trade(&mut self) {
+        let trade = self.trade.take();
+        if let Some(trade) = trade.filter(|trade| trade.players[1] == self.viewer) {
+            self.forget(trade.heroes[0]);
+        }
+    }
+
+    /// The details and the facts of the ally's hero `met` seen no more ([`Self::forget_met`]; since
+    /// v161 the visitor's at a trade's end, GAM-TEM-005).
+    fn forget(&mut self, met: u16) {
+        for info in self.heroes.iter_mut().filter(|info| info.id == met) {
             info.details = None;
             info.facts = None;
         }

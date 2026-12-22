@@ -356,13 +356,6 @@ epic   = "E16"
 # reason = "The hero screen's Quest Log (button 128, its hotkey Q: `quest_log_open` 0x52E430 from 0x4DD5BF) opens nothing (E24 M6 T3c1a, design section 6.10): the quest log is unplaced (M6 T0, with the kingdom overview and the adventure options); since E24 M6 T4b2b the meeting's two (85, 86: `swap_button_click` 0x5B1170, `h3_map_view::meeting::Open::clicked`) too. Lifted when a milestone places the quest log"
 # epic   = "E24"
 
-# MCL-STUB-106, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-106` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-106"
-# where  = "clients/crates/h3-map-client/src/host.rs::Local::artifact_held"
-# reason = "What the hero screen reads of the engine while an artifact is held on its cursor (E24 M6 T3c2b2, design section 6.14: the hero without it, the worn positions that take it, the backpack's refusal, where it goes back at the close; since E24 M6 T4b4, design-m6 section 6.20, the meeting's too: of the hero it is dropped on, an own one or an ally's met, and where it goes when given to the visitor) is the in-process host's own read of the engine (`Host::artifact_held`, G): no query asks it over the wire, so a client of a server takes no artifact move on the hero screen nor at a meeting (`Session::artifact_moves` false there since E24 M6 T8: before, a press closed the screen; `meeting::Open::with_artifact_moves` off, the backpacks' arrows with it, so the sixth carried artifact on is not seen). Lifted by a `GameQuery` of the held artifact's reads (E24 M8, with the server lane)"
-# epic   = "E24"
-
 # MCL-STUB-108, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-108` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-108"
@@ -430,6 +423,27 @@ epic   = "E16"
 # id     = "MCL-STUB-137"
 # where  = "clients/crates/h3-map-client/src/play.rs::sod_map"
 # reason = "A server's game shows every map as SoD's (E24 M8 T5a; found again at E24 M6 T8, R2-11, design-m6 section 6.54): the hero screen, the meeting and a tavern's hero take SoD's background and fifth misc position and ask SoD's combinations' questions on a RoE or an AB map too, where a hot seat, which has the map's file, shows the older screens. Lifted by the server lane's map kind in the manifest (its inbox, 2026-12-22)"
+# epic   = "E24"
+
+# MCL-STUB-151, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-151` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-151"
+# where  = "clients/crates/h3-map-client/src/leaving/view.rs::pass"
+# reason = "A box another machine's message brings (a gift of resources, 1074; a player out of the game, 1018) opens at once in the original, over the dialog or the town screen that runs, whose loop reads the network on (E24 M6 T9, design-m6 section 6.60; design-m8 section 8.25); ours is told by the map's pass, so it waits for a hosted window's close. Lifted by a box of the host's own over a hosted window (dialogs::host, the town screen's pass)"
+# epic   = "E24"
+
+# MCL-STUB-152, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-152` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-152"
+# where  = "clients/crates/h3-map-view/src/ending.rs::Fact"
+# reason = "A computer ally's requests for resources (ai_ally_resource_share 0x4294FB, a share below 0: GENRLTXT 360 with one resource, 361 with several, 15 s where a turn timer runs, a network game's message 1075) are not told: the engine's computer computes the shares it gives alone (CPU-TWN-015) and tells no request (E24 M6 T9, design-m6 section 6.60). Lifted by an event of the ai lane's beside ResourceSent and a Fact of ending's"
+# epic   = "E24"
+
+# MCL-STUB-153, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-153` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-153"
+# where  = "clients/crates/h3-map-view/src/meeting.rs::Open::key"
+# reason = "The chat in the exchange screen, every game's (E24 M6 T9, design-m6 section 6.61): Tab opens the edit 300 over the status line, room for 127 characters, with the map's keys and whispers (swap_chat_send 0x5AE370, design-m8 section 8.29), and the text 301 at (325, 250), 148 x 306, shows up to 20 lines bottom up, 20 s each; the hover writes nothing while the edit is open. Ours draws the edit's picture over the status line after a press and takes no Tab; a line another player sends meanwhile shows on the map after the screen's close. Lifted by the map's chat (timeline's, h3_map_view::clock::Said) taken by the meeting's model and its host"
 # epic   = "E24"
 
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
