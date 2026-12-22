@@ -470,6 +470,17 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    Statue of Legion's share, the heroes' Legion pieces, the owner's dwellings; MCL-Q300, -Q303).
    Nothing is told by events; a client asks at each load of its town screen and after each command
    sent from it.
+   **E12's increment 4** (design note `E12-design.md` §56, §58):
+   - **`AdventureCommand::FlyTo { hero, path }`** (ADV-MOV-016; E12 T39): a flying hero's `MoveHero`
+     whose end is a stop on the way: the same checks, prices, reveals and events, its last tile a
+     stop node (`NoStop` else), nothing visited there. It ends as a stopped walk ends (point 13):
+     the tile's guard attacks only with `ADV-QUIRK-72` off, or when no points are left. Refused for
+     a hero that does not fly. Not listed: the env's action encoding stays. In the adventure replay
+     format v42 (`<player> fly-to <hero> <path>`).
+   - **Dimension Door in the computer's form** (ADV-SPL-007, `ADV-QUIRK-92`; E12 T38): for a player
+     whose `human` is false, with AI-QUIRK-1's flag on, the cast asks for no movement points, takes
+     none and passes an anti-magic garrison's ground; everything else as the human's. The listing
+     follows. As Town Portal's and the Castle Gate's computer forms (TWN-TPT-004, TWN-CGT-002).
 2. **Actors and viewers.** `Actor::Player(PlayerId)` for every player command, also a bot's;
    `Actor::System` for the trusted layer that hosts the game only (the server's session layer,
    the env), never for a player, with its own closed set of commands (end a player's turn,
@@ -1375,6 +1386,17 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    decision's tag 13; no version moves: no older state holds one); the computer completes a
    guard's at once (CPU-ANS-005) and a hut's when the reward's value less the price is above 0
    (`computer::objects::seer`, CPU-OBJ-015), the price valued as CPU-OBJ-014.
+   **E12's increment 4** (design note `E12-design.md` §62; E12 T41): in the meeting a computer's
+   hero opened with an ally's, with `quirk.adventure.computer_takes_from_allies` on
+   (`ADV-QUIRK-90`), the visitor's owner moves the stacks and the artifacts of both heroes as its
+   own (ADR-0016 point 3); the ally is told its hero's changes, as before. A human's meeting with an
+   ally's hero stays gifts only.
+   A Black Market's window (design note §64; `ADV-QUIRK-92`; E12 T41) has the computer's trader
+   (`MarketWindow::trader`) for a player whose `human` is false, with AI-QUIRK-1's flag on, by the
+   test the town's windows use (TWN-MKT-006). A Trading Post's trader is the human's for everyone.
+   The `Exchange` (GAM-DEC-009) is told and commanded without the garrison's object index from E12
+   T44 (E12 decision 88; ADR-0016 point 3): `DecisionView::Exchange` and `ExchangeOpened` name it by
+   type and anchor, its stacks and commands by `ArmyRef::MapGarrison`. The decision keeps the index.
    **E09's increment 9** (GAM-DEC-008 amended; MCL-Q308; E09 decision 328; design note
    `E09-design.md` §168.4): **a town's hire closes after any purchase** (`HireSource::Town`), as
    the original's recruit dialog of a town's dwelling and VCMI's town window; a map dwelling's hire
@@ -2216,6 +2238,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     let flee, joined) sets a monster quest's first player. *As built (T16):* `end_battle` records
     once the outcome is applied and before the losers leave the map (`record_defeats`, the
     original's order at 0x4AE45A); the join's and the let-go's records are the adventure's own.
+    **E12's increment 4** (GAM-BAT-001; `ADV-QUIRK-92`; design note `E12-design.md` §63; E12 T41):
+    with AI-QUIRK-1's flag on, a side whose `human` flag is false gets the loose formation, whatever
+    its hero's.
 12. **A hero's route past today's reach** (F4, MCL-Q88; the user at F4's checkpoint, 2026-12-05;
     ADV-MOV-012). `h3_adventure::AdventureState::route` answers a hero's path to a tile: the
     original's mouse search (`pathfinder_run` 0x56B440 in mode 0, run by the computer's port,
@@ -2264,6 +2289,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
        as a whole walk's. Short of it (`walk_stopped`) nothing is visited, a garrison of the team
        is crossed without its exchange (D-59), the hero keeps its last step's points and the rest
        of the path is dropped; the guard of the tile attacks only with `ADV-QUIRK-72` off.
+       **`FlyTo`** (E12's increment 4, point 1; E12 T39) ends a flight there in one command: what
+       `Walk` and a `Stop` on that tile leave.
     5. **Each step tells its points** (MCL-Q39 (a)): `HeroStepped` gains the hero's points left
        after the step, in both commands, to its owner alone (its `owner`; `None` in another
        viewer's projection). A sink that keeps no events spares the move their record
@@ -2830,3 +2857,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   world's guess (E12 T33's calls, confirmed); `monster_glance`'s types; `WorldViewed` a head, the
   view built by the session with its pictures (protocol v147); the env's entries; increment 3's
   versions; the Cover's outcome.
+- 2026-12-22 (E12 T37 `shared/`; E12 decisions 27, 81 to 90; ADV-Q76): points 1, 6, 11 and 13 for
+  E12's increment 4: `FlyTo`, the computer's Dimension Door, exchange with an ally's hero, Black
+  Market price and loose side, the exchange without an index. Drafted in E12 T36b (design note
+  `E12-design.md` Part G), accepted at ADV-Q76; to be built by E12 T38, T39, T41 and T44, rewritten
+  as built by the audit (T45).
