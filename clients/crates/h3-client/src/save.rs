@@ -378,7 +378,7 @@ pub struct Unwritten {
 /// The save's writer's, or the file does not write ([`Unwritten::no_room`] when the drive is
 /// full).
 pub fn write_save(path: &Path, save: &Save) -> Result<(), Unwritten> {
-    write_save_by(path, save, h3_battle_client::window::write_whole)
+    write_save_by(path, save, h3_battle_client::writes::write_whole)
 }
 
 /// [`write_save`] with the file written by `write` (E27 M5 T7, B7: a test's want of room;

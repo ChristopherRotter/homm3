@@ -25,6 +25,7 @@ use h3_bink::{Clip, Decoder, Frame, Reading, Target};
 use h3_smacker::check::{Format, original_16};
 
 use crate::connect::printable;
+use crate::writes;
 
 /// The clips' format the command decodes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -421,9 +422,9 @@ fn play(name: &str, bytes: &[u8], kind: Kind) -> Result<(), String> {
 fn video(options: &Options) -> Result<bool, String> {
     if let Some(path) = &options.tables {
         if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+            writes::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
         }
-        fs::write(path, h3_bink::check::sound_tables())
+        writes::write(path, h3_bink::check::sound_tables())
             .map_err(|e| format!("{}: {e}", path.display()))?;
         if options.names.is_empty() && options.samples.is_empty() {
             return Ok(true);
@@ -467,12 +468,12 @@ fn video(options: &Options) -> Result<bool, String> {
         };
         return Err(format!("no {format} file asked for is in the archive"));
     }
-    fs::create_dir_all(&options.out).map_err(|e| format!("{}: {e}", options.out.display()))?;
+    writes::create_dir_all(&options.out).map_err(|e| format!("{}: {e}", options.out.display()))?;
     let mut good = !refused;
     for (name, bytes) in &files {
         let stem = name.rsplit_once('.').map_or(name.as_str(), |(s, _)| s);
         let write = |path: PathBuf, bytes: &[u8]| {
-            fs::write(&path, bytes).map_err(|e| format!("{}: {e}", path.display()))
+            writes::write(&path, bytes).map_err(|e| format!("{}: {e}", path.display()))
         };
         write(options.out.join(name), bytes)?;
         // Each output: its extension, its bytes, the frames it holds.

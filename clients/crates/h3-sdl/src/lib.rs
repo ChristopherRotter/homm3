@@ -1664,18 +1664,14 @@ impl Drop for Audio {
     }
 }
 
-/// The folder of the user's own that programs named `app` keep their files in, made if it is not
-/// there yet, readable by the user alone where it is made here (E22 M4, ADR-0024): SDL's choice
-/// (`SDL_GetPrefPath`: `%APPDATA%\<app>` on Windows, `$XDG_DATA_HOME/<app>`, else
-/// `~/.local/share/<app>`, on Linux). It needs no window and no `SDL_Init`.
+/// The folder of the user's own that programs named `app` keep their files in (E22 M4, ADR-0024),
+/// SDL's choice (`SDL_GetPrefPath`): `%APPDATA%\<app>`, made if it is not there yet. It needs no
+/// window and no `SDL_Init`.
 ///
 /// # Errors
 /// The system names no such folder, or it cannot be made.
+#[cfg(not(unix))]
 pub fn user_folder(app: &str) -> Result<std::path::PathBuf, String> {
-    // SDL 3.4 reads before an empty value's start, and the specification takes one as unset.
-    if cfg!(unix) && std::env::var_os("XDG_DATA_HOME").is_some_and(|v| v.is_empty()) {
-        return Err("XDG_DATA_HOME is set to nothing".to_owned());
-    }
     let app = CString::new(app).map_err(|_| "a NUL in the program's name".to_owned())?;
     // SAFETY: `app` is NUL-terminated and outlives the call, a null organisation is allowed; the
     // string handed back is SDL's own allocation, copied and freed here.
@@ -1689,6 +1685,37 @@ pub fn user_folder(app: &str) -> Result<std::path::PathBuf, String> {
         text.map(std::path::PathBuf::from)
             .map_err(|_| "SDL_GetPrefPath: not UTF-8".to_owned())
     }
+}
+
+/// The folder of the user's own that programs named `app` keep their files in (E22 M4), there or
+/// not: `$XDG_DATA_HOME/<app>`, else `~/.local/share/<app>`, `SDL_GetPrefPath`'s choice. SDL is
+/// not asked itself: it takes a relative `$XDG_DATA_HOME` from the working directory, reads before
+/// the start of an empty one (3.4.18), and makes the folder before anybody can look at where it is.
+/// The specification (freedesktop.org's base directories) takes an empty one as unset and has a
+/// relative one ignored.
+///
+/// # Errors
+/// Neither variable names a folder from the root.
+#[cfg(unix)]
+pub fn user_folder(app: &str) -> Result<std::path::PathBuf, String> {
+    data_folder(std::env::var_os("XDG_DATA_HOME"), std::env::var_os("HOME"))
+        .map(|data| data.join(app))
+}
+
+/// The user's data folder by the variables' values.
+#[cfg(unix)]
+fn data_folder(
+    data: Option<std::ffi::OsString>,
+    home: Option<std::ffi::OsString>,
+) -> Result<std::path::PathBuf, String> {
+    let absolute = |value: Option<std::ffi::OsString>| {
+        value
+            .map(std::path::PathBuf::from)
+            .filter(|p| p.is_absolute())
+    };
+    absolute(data)
+        .or_else(|| absolute(home).map(|home| home.join(".local/share")))
+        .ok_or_else(|| "neither HOME nor XDG_DATA_HOME names a folder".to_owned())
 }
 
 /// A WAV as SDL's own loader decodes it (`SDL_LoadWAV_IO`; E17 M2 T5b's reference for the

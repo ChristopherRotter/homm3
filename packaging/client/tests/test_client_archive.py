@@ -3,6 +3,7 @@
 
 import hashlib
 import importlib.util
+import re
 import struct
 import subprocess
 import sys
@@ -82,6 +83,13 @@ class Archives(unittest.TestCase):
     def test_a_good_archive_passes(self):
         for target in (LINUX, WINDOWS):
             self.assertEqual(script.check(pack(self.work / target, good(target), target)), [])
+
+    def test_the_program_asks_for_the_same_files(self):
+        """`h3-client check` calls a package whole by its own list: this one's `data/`."""
+        source = (CLIENT.parents[1] / "clients/crates/h3-battle-client/src/assets.rs").read_text()
+        block = source.split("pub const FILES:", 1)[1].split("];", 1)[0]
+        named = re.findall(r'"([^"]+)"', block)
+        self.assertEqual(sorted(named), sorted(n.removeprefix("data/") for n in script.FILES if n.startswith("data/")))
 
     def test_the_libraries_are_read(self):
         self.assertEqual(script.elf_needs(elf("libc.so.6", "libm.so.6")), ["libc.so.6", "libm.so.6"])

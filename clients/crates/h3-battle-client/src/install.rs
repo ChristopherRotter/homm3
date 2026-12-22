@@ -64,8 +64,9 @@ impl fmt::Display for How {
 /// Why there is no installation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Missing {
-    /// The one the player named is none.
-    Wrong(String),
+    /// The one the player named is none: how it was named ([`How::Given`] or
+    /// [`How::Variable`]), what it lacks.
+    Wrong(How, String),
     /// None named, none found; what the one remembered lacks, if there is one.
     Unknown(Option<String>),
 }
@@ -73,7 +74,10 @@ pub enum Missing {
 impl fmt::Display for Missing {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Wrong(why) => f.write_str(why),
+            Self::Wrong(How::Variable, why) => {
+                write!(f, "the variable {INSTALL_VAR} names {why}")
+            }
+            Self::Wrong(_, why) => f.write_str(why),
             Self::Unknown(gone) => {
                 if let Some(why) = gone {
                     writeln!(f, "the installation remembered is gone: {why}")?;
@@ -101,7 +105,7 @@ pub fn find(given: Option<&Path>) -> Result<(PathBuf, How), Missing> {
     if let Some((dir, how)) = named {
         return match check(&dir) {
             Ok(()) => Ok((dir, how)),
-            Err(why) => Err(Missing::Wrong(why)),
+            Err(why) => Err(Missing::Wrong(how, why)),
         };
     }
     let kept = folder::own()
@@ -134,8 +138,9 @@ fn search(
         .ok_or(Missing::Unknown(gone))
 }
 
-/// `$H3_INSTALL`, when it is set to something.
-fn variable() -> Option<PathBuf> {
+/// `$H3_INSTALL`, when it is set to something: it comes before the installation remembered.
+#[must_use]
+pub fn variable() -> Option<PathBuf> {
     std::env::var_os(INSTALL_VAR)
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
@@ -174,7 +179,8 @@ pub fn check(dir: &Path) -> Result<(), String> {
 }
 
 /// The installation the player's words name: quotes and spaces around them left out (a folder
-/// dragged into a console), the folder of a file named in it (`Heroes3.exe`), the parent of its
+/// dragged into a console), a `~` before it the user's home as in a shell (which has not read what
+/// is typed at the question), the folder of a file named in it (`Heroes3.exe`), the parent of its
 /// `Data`; whole from the root.
 ///
 /// # Errors
@@ -184,7 +190,7 @@ pub fn typed(words: &str) -> Result<PathBuf, String> {
     if words.is_empty() {
         return Err("no folder named".to_owned());
     }
-    let named = Path::new(words);
+    let named = &from_home(words, std::env::var_os("HOME"));
     let dir = std::path::absolute(named).map_err(|e| format!("{}: {e}", named.display()))?;
     let dir = if dir.is_file() {
         dir.parent().unwrap_or(&dir).to_path_buf()
@@ -199,6 +205,18 @@ pub fn typed(words: &str) -> Result<PathBuf, String> {
         _ => dir,
     };
     check(&dir).map(|()| dir)
+}
+
+/// `words` with a `~` that stands for the user's home in its place (not on Windows, where it is a
+/// name like another).
+fn from_home(words: &str, home: Option<std::ffi::OsString>) -> PathBuf {
+    let rest = words
+        .strip_prefix('~')
+        .filter(|rest| cfg!(not(windows)) && (rest.is_empty() || rest.starts_with('/')));
+    match (rest, home.filter(|home| !home.is_empty())) {
+        (Some(rest), Some(home)) => Path::new(&home).join(rest.trim_start_matches('/')),
+        _ => PathBuf::from(words),
+    }
 }
 
 /// Keeps `dir` as the installation in the player's folder; the file written.
@@ -277,23 +295,34 @@ const FOLDERS: [&str; 7] = [
 #[cfg(windows)]
 #[must_use]
 pub fn usual() -> Vec<PathBuf> {
-    let system = std::env::var_os("SystemRoot").map(PathBuf::from);
-    let mut places: Vec<PathBuf> = system
+    let mut places: Vec<PathBuf> = REGISTRY
         .iter()
-        .flat_map(|root| REGISTRY.map(|(key, value)| (root, key, value)))
-        .filter_map(|(root, key, value)| {
-            // The 32-bit view: the installers are 32-bit programs.
-            let out = std::process::Command::new(root.join("System32").join("reg.exe"))
-                .args(["query", key, "/v", value, "/reg:32"])
-                .stdin(std::process::Stdio::null())
-                .output()
-                .ok()?;
-            registry_value(&String::from_utf8_lossy(&out.stdout), value).map(PathBuf::from)
-        })
+        .filter_map(|(key, value)| exported(&export(key)?, value).map(PathBuf::from))
         .collect();
     let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".to_owned());
     places.extend(FOLDERS.map(|f| PathBuf::from(format!("{drive}/{f}"))));
     places
+}
+
+/// The registry's key `key` as `reg export` writes it to a file: UTF-16, where `reg query` answers
+/// in the console's code page, which has not every letter of a folder's name.
+#[cfg(windows)]
+fn export(key: &str) -> Option<Vec<u8>> {
+    let root = PathBuf::from(std::env::var_os("SystemRoot")?);
+    let file = std::env::temp_dir().join(format!("homm3-install-{}.reg", std::process::id()));
+    // The 32-bit view: the installers are 32-bit programs.
+    let done = std::process::Command::new(root.join("System32").join("reg.exe"))
+        .args(["export", key])
+        .arg(&file)
+        .args(["/y", "/reg:32"])
+        .stdin(std::process::Stdio::null())
+        .output();
+    let bytes = done
+        .is_ok_and(|out| out.status.success())
+        .then(|| std::fs::read(&file).ok())
+        .flatten();
+    let _ = crate::writes::remove_file(&file);
+    bytes
 }
 
 /// The usual places elsewhere: Wine's and Lutris' drives.
@@ -332,14 +361,40 @@ const REGISTRY: [(&str, &str); 2] = [
     ),
 ];
 
-/// The text of the value `name` in `reg query`'s answer: after its type on its line.
+/// The text of the value `name` of the first key in a file of `reg export`'s (UTF-16 with its
+/// mark; `"name"="text"`, a backslash and a quote in either behind a backslash).
 #[cfg_attr(not(windows), allow(dead_code))]
-fn registry_value(answer: &str, name: &str) -> Option<String> {
-    answer.lines().find_map(|line| {
-        let (before, text) = line.split_once("REG_SZ")?;
-        let text = text.trim();
-        (before.trim().eq_ignore_ascii_case(name) && !text.is_empty()).then(|| text.to_owned())
-    })
+fn exported(file: &[u8], name: &str) -> Option<String> {
+    let units: Vec<u16> = file
+        .chunks_exact(2)
+        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+        .collect();
+    let text = String::from_utf16(&units).ok()?;
+    text.lines()
+        .skip_while(|line| !line.starts_with('['))
+        .skip(1)
+        .take_while(|line| !line.starts_with('['))
+        .find_map(|line| {
+            let (key, rest) = quoted(line)?;
+            let (value, _) = quoted(rest.strip_prefix('=')?)?;
+            (key.eq_ignore_ascii_case(name) && !value.trim().is_empty())
+                .then(|| value.trim().to_owned())
+        })
+}
+
+/// The quoted text `line` begins with, its escapes read, and what follows it.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn quoted(line: &str) -> Option<(String, &str)> {
+    let mut chars = line.strip_prefix('"')?.char_indices();
+    let mut text = String::new();
+    while let Some((at, c)) = chars.next() {
+        match c {
+            '"' => return Some((text, &line[at + 2..])),
+            '\\' => text.push(chars.next()?.1),
+            c => text.push(c),
+        }
+    }
+    None
 }
 
 #[cfg(test)]
@@ -464,7 +519,13 @@ mod tests {
         );
         // The player's word is never passed over.
         let wrong = find(Some(&root)).unwrap_err();
-        assert!(matches!(wrong, Missing::Wrong(_)), "{wrong:?}");
+        assert!(matches!(wrong, Missing::Wrong(How::Given, _)), "{wrong:?}");
+        // The variable's told as its own: naming another would not help.
+        let stale = Missing::Wrong(How::Variable, "/gone: none".to_owned());
+        assert_eq!(
+            stale.to_string(),
+            "the variable H3_INSTALL names /gone: none"
+        );
         fs::remove_dir_all(&root).unwrap();
     }
 
@@ -486,16 +547,43 @@ mod tests {
     }
 
     #[test]
-    fn the_registry_s_answer_gives_the_folder() {
-        let answer = "\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\GOG.com\\Games\\1207658787\r\n    \
-                      path    REG_SZ    C:\\GOG Games\\HoMM 3 Complete\r\n\r\n";
+    fn the_registry_s_file_gives_the_folder_in_any_letters() {
+        let file = |text: &str| -> Vec<u8> {
+            let text = format!("\u{feff}Windows Registry Editor Version 5.00\r\n\r\n{text}");
+            text.encode_utf16().flat_map(u16::to_le_bytes).collect()
+        };
+        let key = "[HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\GOG.com\\Games\\1207658787]\r\n";
+        let export = file(&format!(
+            "{key}\"gameName\"=\"a \\\"b\\\"\"\r\n\"size\"=dword:00000001\r\n\
+             \"path\"=\"D:\\\\Spiele für Žofie\\\\Герои\"\r\n\r\n{key}\"other\"=\"x\"\r\n"
+        ));
+        let found = |name| exported(&export, name);
         assert_eq!(
-            registry_value(answer, "PATH").as_deref(),
-            Some("C:\\GOG Games\\HoMM 3 Complete")
+            found("PATH").as_deref(),
+            Some("D:\\Spiele für Žofie\\Герои")
         );
-        assert_eq!(registry_value(answer, "AppPath"), None);
-        assert_eq!(registry_value("    path    REG_SZ    \r\n", "path"), None);
-        assert_eq!(registry_value("ERROR: not found\r\n", "path"), None);
+        assert_eq!(found("gameName").as_deref(), Some("a \"b\""));
+        for none in ["size", "AppPath", "other"] {
+            assert_eq!(found(none), None, "{none}");
+        }
+        assert_eq!(
+            exported(&file(&format!("{key}\"path\"=\" \"\r\n")), "path"),
+            None
+        );
+        assert_eq!(exported(b"ERROR", "path"), None);
+        assert_eq!(exported(&[], "path"), None);
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn a_tilde_typed_is_the_home() {
+        let at = |words: &str| from_home(words, Some("/home/a".into()));
+        assert_eq!(at("~/Games/h3"), Path::new("/home/a/Games/h3"));
+        assert_eq!(at("~"), Path::new("/home/a"));
+        for other in ["/x/~/y", "~b/x", "x"] {
+            assert_eq!(at(other), Path::new(other));
+        }
+        assert_eq!(from_home("~/x", None), Path::new("~/x"));
     }
 
     #[cfg(not(windows))]
