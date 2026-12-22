@@ -305,10 +305,14 @@ enum Kind {
 impl Made {
     /// Creates the directory `path`, owner-only on Unix; its parent must be there.
     fn dir(&mut self, path: &Path) -> Result<(), Error> {
-        let mut builder = fs::DirBuilder::new();
         #[cfg(unix)]
-        std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
-        builder.create(path).map_err(|e| failed(path, &e))?;
+        let made = {
+            let mut builder = fs::DirBuilder::new();
+            std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700).create(path)
+        };
+        #[cfg(not(unix))]
+        let made = fs::create_dir(path);
+        made.map_err(|e| failed(path, &e))?;
         self.made.push((path.to_path_buf(), Kind::Dir));
         self.dirs.insert(path.to_path_buf());
         Ok(())
