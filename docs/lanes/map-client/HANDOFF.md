@@ -38,9 +38,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (Random Map in a network game), `-54` (the transfer's shares), `-55` (a monster's own tile, the
   inbox), `-58` (a decision open as a view opens), `-70`, `-71` (objects added in play). Next ids
   **MCL-Q180**, **MCL-STUB-80** (some below stay unused).
-- **Open pull requests** (2026-12-22): **#PRD** (`map-client/e24-m8-t8b`, `cross-lane` server and
-  client: T7c to T7e, T8b) and **#1772** (`shared/e24-m8-t8-security`, `docs/06-security.md`; merged with
-  or before it): watch both until they merge.
+- **Open pull request** (2026-12-22): **#PRD** (`map-client/e24-m8-t8b`, `cross-lane` server and
+  client: T7c to T7e, T8b): watch it until it merges (#1772, the security doc's lines for v153, is in).
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` and the scratch
   branch `map-client/fm1-cov-tmp` are not for merging. Merged branches are the user's to delete
   (the proxy refuses it).

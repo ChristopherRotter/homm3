@@ -20,7 +20,8 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 - 2026-12-22 (the map-client lane, E24 M8 T8b's step b7, `map-client/e24-m8-t8b`, **#PRD**, `cross-lane`
   with the user's consent; built as MCL-Q150 (a) recommends, its answer still the user's; **changed in
-  your crates, for your review**): **protocol v153** (design-m8 §8.50, step b7 "As built"; `docs/06-security.md`'s lines in #1772). `h3-protocol`:
+  your crates, for your review**): **protocol v153** (design-m8 §8.50, step b7 "As built"; `docs/06-security.md`'s lines merged
+  with #1772). `h3-protocol`:
   `SeatAway`, `SeatBack`, `GameHost`, `session/game/presence.rs` (`tell_presence`, `pass_host`,
   `awaited`), `Lobby::may_stay`; `h3-server`: `whole`'s loop tells after each step and keeps an ended game
   up to `[limits] ended_game_ms` (10 min) for a seat away at its end, at most `games` of them,
