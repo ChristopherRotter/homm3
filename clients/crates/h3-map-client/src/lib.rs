@@ -42,6 +42,7 @@ mod book_play;
 mod cast_play;
 pub mod connect;
 pub mod creature;
+mod decoded;
 mod dialogs;
 mod files;
 pub mod gate;

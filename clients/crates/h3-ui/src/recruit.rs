@@ -728,6 +728,13 @@ impl Open {
         self.answer(outcome)
     }
 
+    /// Lets what the key `by` holds go without its click (a release a held popup took: CLT-Q39
+    /// (b)).
+    pub fn let_go(&mut self, by: &str) -> Answer {
+        let outcome = self.window.let_go(Some(by));
+        self.answer(outcome)
+    }
+
     /// The mouse moved to `point`: over another item than the one it was last over (the item
     /// that takes the mouse there: a disabled button is not, so the disabled Recruit's hint never
     /// shows; recorded), the status line's text that item's ([`Hints`]: Max's, Recruit's,

@@ -188,8 +188,9 @@ pub struct Hosted {
     /// The host's first graphics option (E27 M5 T7, decision 116, CLT-Q184; *provisional*, the
     /// agent's name): under its dialogs the objects step and the idle redraws run. Off (the
     /// default, the comparisons'): the map stands still under them, as the original's
-    /// (`system_options_proc` runs `adventure_tick` alone); the edge scroll and the turn's expiry
-    /// wait for the close either way.
+    /// (`system_options_proc` runs `adventure_tick` alone); the edge scroll waits for the close
+    /// either way, and so does the turn's expiry's box (the host closes its dialog as the turn's
+    /// time runs out: E24 M6 T8, `crate::timeline::Loop::expire`).
     pub animated_under_dialogs: bool,
     /// The host takes the town screen (E24 M7 T3a: play's window hosts it): the selected town's
     /// slot and a town of the viewer's clicked on the map ask it
@@ -221,6 +222,11 @@ pub struct Hosted {
     /// (E27 M5 T7: a run again from before the close keeps the map still from the ask to it):
     /// [`Closing`] ([`crate::timeline::Loop::close_dialog`]).
     pub closes: Vec<(u32, Closing)>,
+    /// The questions whose window ([`timeline::Question::window`]) the host could not open (E24 M6
+    /// T8, design-m6 §6.50), each by its find and its place among its visit's
+    /// ([`AnswerKey::find`], [`AnswerKey::nth`]): each opens its box, its window's notice, whose
+    /// OK asks the answer ([`crate::timeline::Loop::window_failed`]).
+    pub unopened: Vec<(usize, u8)>,
     /// The milliseconds at which a server's session kept a message on another player's turn while
     /// a box the viewer opened showed (E24 M8 T5b2c3c, design-m8 §8.28; MCL-Q104 (b)): the box
     /// open then closes there with its cancel ([`crate::timeline::Loop::keep`]).

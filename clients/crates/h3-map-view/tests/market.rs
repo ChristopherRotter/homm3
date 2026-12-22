@@ -531,20 +531,25 @@ fn a_right_press_on_a_slot_holds_its_creature_dialog() {
         shown: Shown::default(),
     };
     let drawn = open.draws("players.pal").len();
-    open.hold(held);
+    open.hold(held.clone());
     assert!(open.holds());
     assert_eq!(open.boxes(), [[100, 3, 601, 593], [119, 20, 300, 400]]);
     assert!(open.draws("players.pal").len() > drawn);
-    // While held the window takes nothing; a second right press holds nothing more.
+    // While held the window takes no move and no key; a second right press holds nothing more.
     assert!(!open.moved(centre(&open, ui::TRADE)));
-    assert_eq!(open.press(centre(&open, ui::TRADE)), Answer::Nothing);
-    assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(ESCAPE), "esc"), Answer::Nothing);
     assert_eq!(open.right_press(centre(&open, ui::SLOTS)), None);
-    // The release drops it.
+    // The release drops it; so does a left press or a left release, the click dropped
+    // (`popup_run_held` 0x602A40, R6-5): Trade's button is not down after it.
     assert_eq!(open.right_release(), Answer::Changed);
     assert!(!open.holds());
     assert_eq!(open.boxes().len(), 1);
+    open.hold(held.clone());
+    assert_eq!(open.press(centre(&open, ui::TRADE)), Answer::Changed);
+    assert!(!open.holds() && !open.window.holds_mouse());
+    open.hold(held);
+    assert_eq!(open.release(), Answer::Changed);
+    assert!(!open.holds());
 }
 
 /// `view` with a Black Market open (kind 2: screen 2 alone) for Red's hero: a Ring of Vitality

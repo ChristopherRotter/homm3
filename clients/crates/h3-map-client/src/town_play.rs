@@ -161,7 +161,7 @@ use h3_ui::stats::{self, Memory, Steps};
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog as Panel, Draw, Item};
 
-use crate::dialogs::{Closed, Dialog, Input as Given};
+use crate::dialogs::{Attended, Closed, Dialog, Input as Given};
 use crate::hall::REQUIREMENTS_FONT;
 use crate::hero_play::{self, HeroScreen};
 use crate::recruit_play::{self, Recruit};
@@ -2777,9 +2777,11 @@ impl<'f, 's> Hosted<'f, 's> {
     }
 
     /// Ended at the model's `t` with its cancel, `why` (told), for a message the session kept on
-    /// another player's turn or its error (E24 M8 T5b2c3c, design-m8 §8.28): the windows over it
-    /// gone (no command is open then: every change disabled, E24 M8 T5b2c3b), the model's end as
-    /// Exit's ([`Screen::cancel`]), the town without them composed again for the fade out.
+    /// another player's turn or its error (E24 M8 T5b2c3c, design-m8 §8.28), since E24 M6 T8
+    /// (design-m6 §6.50) for the viewer's own turn's end too (`town_screen_proc` 0x5D3281, its
+    /// exit 0x7800): the windows over it gone (a decision of theirs is the session's: it answered
+    /// it at the turn's end), the model's end as Exit's ([`Screen::cancel`]), the town without
+    /// them composed again for the fade out.
     fn cancel(&mut self, t: u32, why: &str) {
         if let Err(e) = self.screen.play(&[], t) {
             self.lines.push(e.to_string());
@@ -2788,9 +2790,13 @@ impl<'f, 's> Hosted<'f, 's> {
         self.pending = None;
         self.creature = None;
         self.remains = None;
-        // A portrait's hero screen too (E24 M7 T6d4: its own pass closed it first on a kept
-        // message, its memories kept; the session's error drops it).
-        self.hero = None;
+        // A portrait's hero screen too (E24 M7 T6d4), its memories kept.
+        if let Some(mut hero) = self.hero.take() {
+            hero.shut(&mut *self.s, why);
+            let at = self.screen.now();
+            let lines = hero.report().into_iter();
+            self.lines.extend(lines.map(|l| format!("at {at} ms: {l}")));
+        }
         self.pending_hero = None;
         self.hire = None;
         self.pending_hire = None;
@@ -2802,7 +2808,7 @@ impl<'f, 's> Hosted<'f, 's> {
         self.pending_tavern = None;
         self.after_hire = None;
         self.after_show = None;
-        // The visit's level-ups (E24 M7 T6d4 part b: never on another's turn; a session's error).
+        // The visit's level-ups (E24 M7 T6d4 part b).
         self.levels.clear();
         self.level_up = None;
         self.held = None;
@@ -4036,6 +4042,19 @@ fn key_of(key: SdlKey) -> Option<Key> {
     }
 }
 
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    /// Nothing once it ends (its fade out).
+    fn shut(&mut self, why: &str, now: u64) {
+        if self.end.is_none() {
+            self.cancel(self.ms(now), why);
+        }
+    }
+}
+
 impl Dialog for Hosted<'_, '_> {
     fn input(&mut self, input: &Given, now: u64) {
         self.given(input, now);
@@ -4055,13 +4074,11 @@ impl Dialog for Hosted<'_, '_> {
         if self.end.is_none() && self.tavern.is_some() {
             self.tavern_input(t, None, now);
         }
-        // A portrait's hero screen's pass (E24 M7 T6d4): its spell book's facts asked again; on
-        // another player's turn a kept message closes it first (its memories kept), then the
-        // town screen below.
+        // A portrait's hero screen's pass (E24 M7 T6d4): its spell book's facts asked again.
         if self.end.is_none()
             && let Some(hero) = self.hero.as_mut()
         {
-            hero.tick(&mut *self.s, now);
+            hero.tick(&mut *self.s);
             let (lines, closed) = (hero.report(), hero.closed());
             let at = self.screen.now();
             self.lines
@@ -4069,15 +4086,6 @@ impl Dialog for Hosted<'_, '_> {
             if closed {
                 self.hero_closed(at);
                 self.read();
-            }
-        }
-        // On another player's turn the session read on (E24 M8 T5b2c3c, design-m8 §8.28;
-        // MCL-Q104 (b)): a message it kept, or its error, ends the screen with its cancel.
-        if self.fixed.waiting && self.end.is_none() {
-            match self.s.kept(now) {
-                Ok(None) => {}
-                Ok(Some(kept)) => self.cancel(t, kept.told()),
-                Err(why) => self.cancel(t, &why),
             }
         }
         // A town of the viewer's lost since (E24 M8 T9, R4-2): the screen holds its opening's

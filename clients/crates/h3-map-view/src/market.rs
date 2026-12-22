@@ -864,9 +864,9 @@ impl Open {
         hovered || answer != ui::Answer::Nothing
     }
 
-    /// The left button pressed at `point`: a pick, the bar, a button down (nothing while a
-    /// dialog is held; the OK box's button while it is over the window); its event a move there
-    /// too after it.
+    /// The left button pressed at `point`: a pick, the bar, a button down (a held dialog closed
+    /// and the press dropped, [`Self::right_release`]; the OK box's button while it is over the
+    /// window); its event a move there too after it.
     pub fn press(&mut self, point: [i32; 2]) -> Answer {
         self.mouse = point;
         if let Some(told) = &mut self.told {
@@ -874,7 +874,7 @@ impl Open {
             return self.boxed(outcome);
         }
         if self.held.is_some() {
-            return Answer::Nothing;
+            return self.right_release();
         }
         let answer = self.window.press(point);
         let answer = self.answer(answer);
@@ -883,15 +883,15 @@ impl Open {
     }
 
     /// The left button released: the bar's step, a button's click (Trade's trade, transfer or
-    /// sale, Max, a screen, an arrow, OK's leave; nothing while a dialog is held; the OK box's
-    /// click closes it); its event a move at the mouse too after it.
+    /// sale, Max, a screen, an arrow, OK's leave; a held dialog closed and the release dropped;
+    /// the OK box's click closes it); its event a move at the mouse too after it.
     pub fn release(&mut self) -> Answer {
         if let Some(told) = &mut self.told {
             let outcome = told.release();
             return self.boxed(outcome);
         }
         if self.held.is_some() {
-            return Answer::Nothing;
+            return self.right_release();
         }
         let answer = self.window.release();
         let answer = self.answer(answer);
@@ -961,8 +961,9 @@ impl Open {
         self.told.is_some()
     }
 
-    /// The right button released: the dialog it held dropped, or a button the mouse holds clicks
-    /// as by the left one (nothing while the OK box is over the window).
+    /// The right button released: the dialog it held dropped (so by a left press or release under
+    /// it: `popup_run_held` 0x602A40, design §6.52), or a button the mouse holds clicks as by the
+    /// left one (nothing while the OK box is over the window).
     pub fn right_release(&mut self) -> Answer {
         if self.held.take().is_some() {
             return Answer::Changed;

@@ -853,12 +853,29 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
     assert!(matches!(open.child(), Some(Child::Held(_))));
     assert_eq!(open.boxes().len(), 2);
     assert!(!open.moved(ok, &texts));
-    assert_eq!(open.press(at, (false, false), &texts), Answer::Nothing);
-    assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "r"), Answer::Nothing);
     assert_eq!(open.key_up("r"), Answer::Nothing);
     assert_eq!(open.right_release(), Answer::Changed);
     assert_eq!(open.right_release(), Answer::Nothing);
+    // A left press or release ends it too, the click dropped (`popup_run_held`, R6-5).
+    for press in [true, false] {
+        let pressed = open.press(at, (true, false), &texts);
+        give(&mut open, pressed);
+        let ended = if press {
+            open.press(at, (false, false), &texts)
+        } else {
+            open.release()
+        };
+        assert_eq!(ended, Answer::Changed);
+        assert!(open.child().is_none());
+        assert_eq!(open.right_release(), Answer::Nothing);
+    }
+    // OK's key held as the right press comes and let go under the box: no click (R5-1).
+    assert_eq!(open.key(Scan::plain(RETURN), "r"), Answer::Changed);
+    let pressed = open.press(at, (true, false), &texts);
+    give(&mut open, pressed);
+    assert_eq!(open.key_up("r"), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
     assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key_up("r"), Answer::Nothing);
     // A combination's question: modal by either button, its no closing it.
@@ -1570,6 +1587,11 @@ fn every_artifact_move_is_the_original_s() {
             ..helm
         };
         assert_eq!((open.held(), open.cursor()), (Some((0, &skull)), Some(20)));
+        // The move refused (the turn's time ran out before it; E24 M6 T8, R2-8): none is held, neither
+        // the one dropped nor the one the swap took off its position.
+        let mut refused = open.clone();
+        refused.move_refused();
+        assert_eq!((refused.held(), refused.cursor()), (None, None));
         // An ally's hero's artifact neither swapped nor picked up, nor its carried ones; the
         // Skull Helmet back on the knight's head.
         let mut ally = swapping.clone();

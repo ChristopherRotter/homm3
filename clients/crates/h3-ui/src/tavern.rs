@@ -768,6 +768,13 @@ impl Open {
         self.clicked(did.clicked, did.changed)
     }
 
+    /// Lets what the key `by` holds go without its click (a release the held hero screen took:
+    /// CLT-Q39 (b), as [`crate::university::Open::let_go`]).
+    pub fn let_go(&mut self, by: &str) -> Answer {
+        let did = self.input.let_go(&mut self.window.shown, Some(by));
+        Self::changed(did.changed)
+    }
+
     /// A button's click: Recruit the selected offer's hire, the guild's window, Cancel the close.
     fn clicked(&self, clicked: Option<u16>, changed: bool) -> Answer {
         match (clicked, self.selected) {

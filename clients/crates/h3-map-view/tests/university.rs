@@ -279,11 +279,21 @@ fn its_answers_are_the_engine_s() {
     assert_eq!(open.boxes().len(), 2);
     assert!(open.draws("PLAYERS.PAL").len() > 20);
     assert!(!open.moved(at([160, 315])));
-    assert_eq!(open.press(at([160, 315])), Answer::Nothing);
-    assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key(scan(ESCAPE), "Escape"), Answer::Nothing);
     assert_eq!(open.key_up("Escape"), Answer::Nothing);
+    // A left press or release ends it too, the click dropped (`popup_run_held`, R6-5).
+    let held = open.child().cloned().unwrap();
+    assert_eq!(open.press(at([160, 315])), Answer::Changed);
+    assert!(open.child().is_none());
+    open.give(held.clone());
+    assert_eq!(open.release(), Answer::Changed);
+    assert!(open.child().is_none());
+    // Cancel's key held as the right press comes and let go under it: no click (R5-1).
+    assert_eq!(open.key(scan(ESCAPE), "Escape"), Answer::Changed);
+    open.give(held);
+    assert_eq!(open.key_up("Escape"), Answer::Changed);
     assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.dialog.chosen(), Some(0));
     // A popup of no picture (gold's).
     let Answer::Open(opening) = open.right_press(at([220, 215])) else {
         panic!("gold's popup")

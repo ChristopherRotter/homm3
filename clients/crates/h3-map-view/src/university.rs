@@ -490,7 +490,7 @@ impl Open {
                 let outcome = open.press(point);
                 self.box_outcome(outcome)
             }
-            Some(Child::Held(_)) => Answer::Nothing,
+            Some(Child::Held(_)) => self.right_release(),
             None => {
                 let answer = Self::answer(self.dialog.press(point));
                 let hovered = self.dialog.hover(point);
@@ -507,7 +507,7 @@ impl Open {
                 let outcome = open.release();
                 self.box_outcome(outcome)
             }
-            Some(Child::Held(_)) => Answer::Nothing,
+            Some(Child::Held(_)) => self.right_release(),
             None => {
                 let answer = Self::answer(self.dialog.release());
                 let hovered = self.dialog.hover(self.mouse);
@@ -533,8 +533,9 @@ impl Open {
         Self::answer(self.dialog.right_press(point))
     }
 
-    /// The right button released: the popup it held closes; else a button the mouse holds ends
-    /// its loop.
+    /// The right button released: the popup it held closes (so does a left press or release under
+    /// it, the click dropped: `popup_run_held` 0x602A40, design §6.52); else a button the mouse
+    /// holds ends its loop.
     pub fn right_release(&mut self) -> Answer {
         match &self.child {
             Some(Child::Held(_)) => {
@@ -572,7 +573,8 @@ impl Open {
                 let outcome = open.key_up(by);
                 self.box_outcome(outcome)
             }
-            Some(Child::Held(_)) => Answer::Nothing,
+            // The key's button let go without its click (CLT-Q39 (b)).
+            Some(Child::Held(_)) => Self::answer(self.dialog.let_go(by)),
             None => Self::answer(self.dialog.key_up(by)),
         }
     }

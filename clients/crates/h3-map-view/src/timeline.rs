@@ -1819,7 +1819,8 @@ pub struct Question {
     /// The host's window in place of its box (E24 M6 T1c2, *provisional*: the army dialog, which
     /// play hosts over the map, `crate::army`): live and hosted it opens no box, its OK's answer
     /// asked of the host at once ([`Loop::answer_asked`]), the map standing still under the
-    /// host's window until the answer ([`Loop::close_dialog`] then, as a hosted dialog's close).
+    /// host's window until the answer ([`Loop::close_dialog`] then, as a hosted dialog's close);
+    /// its box where the host could not open the window ([`Loop::window_failed`]).
     pub window: bool,
     /// A Shipyard's boat dialog in place of its box (E24 M6 T6a, design-m6 §6.31: laid out and
     /// open as its run starts, `h3_ui::shipyard`): its Build the question's OK, its Cancel its
@@ -4196,6 +4197,17 @@ impl Loop {
         self.window_open = false;
     }
 
+    /// The window of the question `asked` could not be opened by the host (E24 M6 T8, design-m6
+    /// §6.50): run again from before it, the question opens its box, the window's notice
+    /// ([`crate::notice`]), whose button then asks the answer; the question cleared.
+    pub fn window_failed(&mut self, asked: AnswerKey) {
+        if let Some(host) = &mut self.host {
+            Arc::make_mut(host).unopened.push((asked.find, asked.nth));
+        }
+        self.answer_asked = None;
+        self.window_open = false;
+    }
+
     /// The level-up's offer asked of the host (E24 M5 T4b, design §5.27): a hosted level-up's
     /// dialog ([`LevelBox::hosted`]) closed by its OK with an offer chosen; the click changes
     /// nothing until the host answers. None since [`Loop::add_level`].
@@ -4508,6 +4520,11 @@ impl Loop {
         }
         // A box timed out by the turn's clock (E24 M5 T5 part five, design §5.32).
         match self.box_timeout(t) {
+            Ok(false) => {}
+            done => return done.map(|_| ()),
+        }
+        // One of the loop's own dialogs closed by it (E24 M6 T8, design-m6 §6.50).
+        match self.dialog_timeout(t) {
             Ok(false) => {}
             done => return done.map(|_| ()),
         }
@@ -7402,8 +7419,11 @@ impl Loop {
             self.choose(t, true);
         }
         // The host's window (E24 M6 T1c2): no box, its OK's answer asked at once; the map still
-        // until the host answers (`Loop::under_dialog`).
-        if question.window && question.hosted.is_some() && self.host.is_some() {
+        // until the host answers (`Loop::under_dialog`). One the host could not open (E24 M6 T8,
+        // design-m6 §6.50): its box.
+        let opens = (self.host.as_ref().zip(question.hosted))
+            .is_some_and(|(host, nth)| !host.unopened.contains(&(i, nth)));
+        if question.window && opens {
             let failed = self.answer(t, i, question, boxes::OK).err();
             self.off_record = self.off_record.take().or(failed);
             self.window_open = self.answer_asked.is_some();
@@ -9135,13 +9155,12 @@ impl Loop {
             Some(CastBox::ScuttleFailed) if cast.spell == SCUTTLE_BOAT => {
                 self.cast_told(t, *cast, 338)
             }
-            Some(_) => Err(Unplayable::Spell(cast.spell)),
-            // Play's answer showing nothing (E24 M6 T5f2: a refusal with no box of the
-            // original's): the dialog closed free, as Town Portal's list's cancel; since E24 M6
-            // T8 (R4-7) a charged miss no box shows, its cost spent.
-            None if cast.played && cast.to.is_none() && cast.scuttled.is_empty() => {
-                self.cast_closed(t, &cast)
+            // Play's refusal (E24 M6 T5f2: one with no box of the original's; since E24 M6 T8
+            // one with a box too, and (R4-7) a charged miss no box shows, its cost spent).
+            _ if cast.played && cast.to.is_none() && cast.scuttled.is_empty() => {
+                self.refused_cast(t, *cast)
             }
+            Some(_) => Err(Unplayable::Spell(cast.spell)),
             None if cast.spell == DIMENSION_DOOR => {
                 let at = cast.to.map(|p| [i32::from(p.x), i32::from(p.y)]);
                 if at.is_none() || at != tile {
@@ -9150,6 +9169,16 @@ impl Loop {
                 self.relocate(t, *cast)
             }
             None => self.scuttle(t, cast, tile),
+        }
+    }
+
+    /// Play's cast refused at the target chosen in its dialog or Town Portal's list (E24 M6 T8,
+    /// design-m6 §6.50: by the engine, or by the host once the turn's time ran out): the
+    /// original's box of the refusal, else closed free as the list's cancel.
+    fn refused_cast(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
+        match cast.told {
+            Some(record) => self.cast_told(t, cast, record),
+            None => self.cast_closed(t, &cast),
         }
     }
 
@@ -9269,9 +9298,14 @@ impl Loop {
     /// Town Portal's town list closed by its OK with the town `chosen` (its place in the list):
     /// the dialog gone (the screen under it shown again), then the landing on its entrance as
     /// below Advanced ([`Loop::relocate`], `hero_relocate_spell` 0x41D798 on); the facts' `to`
-    /// that town's entrance, else refused.
+    /// that town's entrance, else refused; play's answer with no landing (E24 M6 T8, design-m6
+    /// §6.50: the engine or the host refused the town) its box, or the list closed free, as the
+    /// target dialog's ([`Loop::refused_cast`]).
     fn gate_chosen(&mut self, t: u32, cast: Cast, chosen: usize) -> Result<(), Unplayable> {
         self.drawn.gate = None;
+        if cast.played && cast.to.is_none() {
+            return self.refused_cast(t, cast);
+        }
         let entrance = cast
             .gate
             .as_ref()

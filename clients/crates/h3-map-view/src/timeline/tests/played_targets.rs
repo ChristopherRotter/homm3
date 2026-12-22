@@ -218,3 +218,69 @@ fn town_portal_s_choice_is_asked_and_its_cancel_is_free() {
     assert_eq!(&replay.at(700).unwrap().drawn, recorded.drawn());
     assert_eq!(replay.target_asked(), None);
 }
+
+/// The town list's cast at the book's close at 300 of `id` and the list laid out.
+fn listed(id: &str) -> (Cast, Option<Arc<TownGate>>) {
+    let (start, ..) = casting(id);
+    let towns = start.casts[0].gate.clone();
+    let given = casts::targeting((TOWN_PORTAL, 300, start.casts[0].mana), None, towns);
+    (given, start.cast_gates[0].clone())
+}
+
+#[test]
+fn a_refused_town_closes_the_list_free_or_with_its_box() {
+    // E24 M6 T8 (R7-1, R4-2; design-m6 §6.50): `cast-portal-list`'s town OK'd at 500 refused with
+    // nothing of the original's to show (the host's words: the turn's time ran out): the list
+    // closed free, the map going on, where it ended play; refused with a box (GENRLTXT 126, the
+    // points): the box, free.
+    let id = "cast-portal-list";
+    let (given, gate) = listed(id);
+    let refused = |told: Option<u16>| {
+        let mut replay = replayed(id, &given, (None, gate.clone()));
+        assert!(replay.at(560).is_ok());
+        let asked = replay.target_asked().unwrap();
+        let cast = Cast {
+            answered: true,
+            told,
+            ..given.clone()
+        };
+        let laid = told.map(|_| laid("126", Style::Ok));
+        replay.add_target(&asked, &cast, laid.as_ref());
+        let shown = replay.at(700).unwrap();
+        assert!(shown.drawn.gate.is_none());
+        assert_eq!(replay.target_asked(), None);
+        assert!(!replay.box_keys());
+        (shown.drawn.message.clone(), laid)
+    };
+    assert_eq!(refused(None), (None, None));
+    let (shown, laid) = refused(Some(126));
+    assert!(laid.is_some());
+    assert_eq!(shown, laid);
+}
+
+#[test]
+fn a_refused_target_shows_its_box() {
+    // The door's target refused with a box that comes before the dialog (GENRLTXT 126: the points
+    // gone since): the box, free, where it ended play; a recording's own facts with it refused.
+    let id = "cast-door-lands";
+    let given = door(id, vec![tile(13, 10)]);
+    let mut replay = replayed(id, &given, (None, None));
+    assert!(replay.at(700).is_ok());
+    let asked = replay.target_asked().unwrap();
+    let cast = Cast {
+        answered: true,
+        told: Some(126),
+        ..given
+    };
+    let tired = laid("126", Style::Ok);
+    replay.add_target(&asked, &cast, Some(&tired));
+    assert_eq!(replay.at(800).unwrap().drawn.message, Some(tired));
+    let mut l = run_with(id, 699, Bugs::Original, |_| {});
+    if let Some(targeting) = &mut l.targeting {
+        targeting.cast.told = Some(126);
+    }
+    assert_eq!(
+        l.run(700, &[Action::Click([340, 148])]),
+        Err(Unplayable::Spell(DIMENSION_DOOR))
+    );
+}

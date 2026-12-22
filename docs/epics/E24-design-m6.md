@@ -2898,10 +2898,9 @@ dialog's are T6c1b's thirteen).
   found: the slot bare, told in play's report.
 - **The held view-only hero screen:** an offer's right press (`Answer::Held`) lays out
   `hero::tavern` with `tavern::facts` (§6.34's *provisional* facts) by `hero::layout` in the
-  viewer's colours and the map's kind, drawn over the dialog until the right button's release.
-  *Provisional* (not recorded): while it shows, only that release reaches the dialog (the
-  pointer's moves, keys and left presses dropped: the original's held screen runs its own loop);
-  the cursor stays the arrow over it.
+  viewer's colours and the map's kind, drawn over the dialog until the right button's release or
+  the left button's press or release, the mouse hidden (`popup_run_held`, §6.52; corrected at M6
+  T8: this said the arrow stayed and only the right button ended it).
 - **Recruit** (its click or Enter) is the session's `TavernAnswer::Hire` of the selected offer;
   **Cancel** (its click or Escape) its `Close`; the dialog closes with the engine's decision (none
   open after the answer). *Provisional*: a refusal is told in play's report and the dialog stays
@@ -3299,8 +3298,8 @@ as T6d1's. No question opened.
   battle's asset tables through the manifest), `army`, `of` and `open` with `(catalogue, numbers)`,
   `screen(MarketScreen::Sell)`; `Open::right_press`, `hold`, `holds` (the creature dialog laid out
   by the host, `crate::creature::open` unmodal at `HERO_SCREEN` in the viewer's colours: the hero
-  screen's held one), the window taking no other input while it is held (`popup_run_held`'s own
-  loop), `draws` and `boxes` with it; `after` giving the window the army the view tells. A
+  screen's held one), its loop's rule while it is held (`popup_run_held`, §6.52: the left button
+  ends it too, corrected at M6 T8), `draws` and `boxes` with it; `after` giving the window the army the view tells. A
   stack whose creature has no original number is left out of the army (*provisional*).
   `h3-map-view market` (the harness's ours: `slot:<k>`, the right press's held dialog, the `army`
   line at a guild's close); `h3map.py market` (`slot:<k>`, the first screen whichever, a held
@@ -3626,6 +3625,91 @@ engine change, no question (MCL-Q229 not needed), no stub.
   the town screen: `sub2/QUEUE.md`'s inbox), a purchase's combination question (`MCL-STUB-111`),
   the turn's time's close.
 
+## 6.50 M6's closure: the windows and the session (M6 T8, fixer F1, 2026-12-22)
+
+**The task.** The reviewers' findings on what a hosted window and the session under it do to each
+other (`R1-3`, `R1-7`, `R1-8`, `R2-2`, `R2-3`, `R2-10`, `R3-1`, `R3-2`, `R3-8`, `R4-2`, `R5-2`,
+`R5-6`, `R5-7`, `R6-3`, `R6-6`, `R7-1`, `R7-4`, `R7-5`, `R7-9`): one shared part in place of a fix
+per window. The map client only; every choice below *provisional*.
+
+**The original's** (read again for the callers, `scripts/exe.py callers`): `dialog_proc_base` 0x41B1C0
+ends its dialog once `turn_timer_expired` 0x557AA0 says so, or on a message kept from the network
+(design-m8 §8.25), through the dialog's vtable +0x38. Its 30 callers are every dialog M6 and the
+shell's host show in play: the hero screen, the garrison's dialog, the creature and split dialogs, the
+spell book, the University (the Transformer's procedure), the Tavern, the four market screens, the
+Thieves' Guild, the Shipyard, Town Portal's list, both target dialogs, the system options and Save's
+screen; the recruit dialog, the exchange screen, the town screen, the message boxes and the level-up
+test the timer themselves (survey `E16-timer-survey.md` §4, §5). What the close answers: 0x7801,
+the Cancel, for most (`dialog_end_on_time_expired` 0x41B190); 0 for the University
+(`dialog_close_on_time_expired` 0x5F1180) and the two target dialogs (0x491AC0, 0x491EB0: no tile
+taken, so 732's box). Town Portal's list has no close of its own: its caller takes 0x7801 for the
+town's place in the list and reads past it (a memory error of the original's at the turn's end, not
+followed).
+
+**The session under a window** (`crate::dialogs`): `host` takes an `Attended`: a `Dialog` that also
+says what the session tells it (`passed`, a window's `Session::passed`) and how it is shut from
+outside (`shut`). Each pass of the host, after the dialog's own tick, `attend` reads the session: a
+message kept on another player's turn (`Session::kept`, as §8.28) or the turn the window was opened in
+over (`Session::tick`: its time ran out, the game ended, the viewer's next turn begun) shuts it with
+its cancel and a line in play's report; so does the session's error. Reading a server's session also
+drains its frames and sends the seat's keep-alive (§8.33's "Not covered" lifted). A battle of the
+viewer's or its next turn then waits for the view alone: MCL-Q104 (b) holds for a window that
+outlives its own turn too. The hero screen's and the town screen's own readings on another's turn
+moved here; the host's dialogs (`play::Watched`) close at the viewer's own turn's end too (E27 M5 T1b
+left it, "the original's not read").
+
+- **Nothing is sent at such a close.** The turn is over: the session answered an open decision with
+  the engine's default as the turn ended, and takes no command of the viewer's. The window's closing
+  answer is sent only while the decision it opened on is open (`window::settled`, for every window).
+- **An artifact held on the cursor** at that moment stays where the engine has it, where it was picked
+  up: the pick-up was never told. The original gives it to the hero's first free position or the
+  backpack's end (the hero screen), to the visitor (the meeting). The combinations asked of are kept.
+- **The spell book** closes on no spell, one whose targets were still asked too.
+
+**The loop's own dialogs** (`Loop::dialog_timeout`): the host's expiry closes a cast's target dialog
+and Town Portal's list free (`cast_closed`; the target dialogs' 732 box is not shown, as play's expiry
+closes any box at once) and a Shipyard's dialog with its visit's end, then the expiry's box opens.
+**A target refused** (`Loop::refused_cast`): the engine's or the host's refusal of the tile or the town
+chosen shows the original's box of it, else closes the dialog or the list free; Town Portal's list had
+no such branch and ended play.
+
+**A window that does not open** (`Hosted::unopened`, `Replay::window_failed`): the question's box, its
+window's notice (`crate::notice`), opens in the window's place; its OK closes the decision with the
+notice's closing answer. Before, the decision was closed at once with nothing shown.
+
+**A decision open as a view begins**: a server's seat re-taken with a window's decision open closes it
+with the engine's default and a line in the report before its record is read, since nothing of the view
+asks it and the engine refuses all else. E24 M8 T8a built the same beside this section
+(`window::before::close_open`, `MCL-STUB-58`, design-m8 §8.50; a battle its default begins fought first);
+the merge keeps that one, and this section's own (`MCL-STUB-128`) is gone.
+
+**The view opened again under a window** (design-m8 §8.50: a re-join whose messages do not follow the
+view's): `KeptMessage::Anew` closes the window on the viewer's own turn too, not only on another's; its
+closing answer is refused by the session (`play::link::ANEW`), and the next view closes the decision.
+
+**A server's view takes no pick-up** (`Session::artifact_moves` false over a server, `MCL-STUB-106`):
+a press on an artifact closed the hero screen or the meeting. **A garrison hero's** held artifact is
+read as one's on the map (`crate::held::read`).
+
+**A new hosted window** implements `Dialog` and `Attended` (`passed` its session's, `shut` its cancel)
+and is boxed as an `Attended` in `crate::window`: without them it does not compile. It gets the turn's
+end, the kept messages, the keep-alive, the notice where it does not open and the one closing answer;
+a line of `WINDOWS` in `play/tests/hosted.rs` puts it through the shared tests.
+
+**Tests:** `play/tests/hosted.rs` (every window: the turn's end, the connection's drop, a refused and a
+late answer, the held artifact, one closing answer; a Black Market's over the loopback server: the
+keep-alive, the turn's end, the seat re-taken), `play::tests::the_viewer_s_own_turn_s_end_closes_the_
+host_s_dialog`, `timeline/tests/timeouts.rs`, `played_targets.rs`, `hosted.rs`' window's question.
+
+**Sounds:** none of its own (the shut dialogs' buttons are not pressed).
+
+**Played** (M6 T8, F3): `clients/map/games/turn-ends.window.txt` (the minute run out under a market
+window, Town Portal's list and a held artifact; `h3play.py --duration 0`): each closed by itself at
+the minute, nothing traded or cast, the box over the map, the helmet in the backpack on day 4 (§6.52).
+
+**Left:** the turn's end in a recording (no recording lets a turn run out with a window open); the
+decision asked at a view's start (`MCL-STUB-58`); the held artifacts over a server (`MCL-STUB-106`).
+
 ## 6.51 M6's closure: the map after a cast or a window (M6 T8, 2026-12-21)
 
 The reviewers' findings R4-1, R4-3 to R4-8 and R7-3 on what the map holds once a cast's or a hosted
@@ -3681,6 +3765,95 @@ alone is changed, but for the mouse-over's boats. Every rule and name here *prov
   of 204 and 250 of 250 frames read back exact, as many changes the headless loop's, 257 and 301 made
   afresh the same; `meeting.window.txt` ends with the Ranger chosen in the hero list, its status window
   with the twelve Pikemen and the helm's defense the meeting gave it (64 of 64 exact, 74 afresh).
+
+## 6.52 M6's closure: the windows' input, keys and cursor (M6 T8, fixer F3, 2026-12-22)
+
+**The task.** The reviewers' findings on what a hosted window does with the mouse, the keys, the
+cursor and its pictures (`R1-5`, `R1-6`, `R2-1`, `R2-8`, `R3-7`, `R5-1`, `R5-4`, `R6-1`, `R6-4`, `R6-5`,
+`R7-2`, `R7-6`, `R7-8`), each in the part the windows share where there is one. The map client, `h3-ui`
+and `h3-sdl`; the shapes *provisional*, the original's behaviour as read.
+
+**What a frame draws it decodes** (`crate::decoded`, R2-1). The creature dialog's Dismiss puts its
+question up as a mere change of the drawing, so no answer had its box's pictures decoded, and the next
+frame ended play. `decoded::paint` draws a window's draw list and decodes first what its batch lacks:
+the nine windows draw through it. What a host decodes before (`decoded::draws`, as a window opens) only
+finds a missing asset early. **A frame that cannot be drawn** closes its window with its cancel and a
+line in play's report (`dialogs::undrawn`); play goes on. That holds for every dialog `dialogs::host`
+runs, the host's own too.
+
+**A held popup** (`popup_run_held` 0x602A40, read again: its loop ends at the message type 0x40, the
+right button's release, 8, the left's press, or 0x10, the left's release; every other is taken and
+dropped, the mouse hidden meanwhile). In every window with one (the army dialog, the recruit dialog,
+the hero screen and the spell book over it or alone, the meeting, the University, the Tavern, the
+markets, the Thieves' Guild): the left button's press or release ends it and its click is dropped; a
+key let go under it lets the window's button it holds go without its click (the client's rule,
+CLT-Q39 (b), as the battle's: `Open::let_go`; before, the release was lost, the button stayed held and
+the dialog took no press until that key was hit again, which in the Tavern hires); the cursor hides
+(the markets', `Market::hides_cursor`, was missing, their OK box's default cursor too,
+`Market::boxed`). The models hold the rule (`h3_map_view`'s `right_release`, called by the left
+button's inputs; `hero::Done::Ended` and `LetGo` for the hero screen and the meeting), the Tavern and
+the guild their hosts. Not here: the town screen's own popups (`h3_map_view::town::sequence`, M7's).
+
+**The hands** (`dialogs::Hands`, R3-7, R1-6): the mouse's point and either key of Shift and Ctrl,
+followed by a host's every input before anything else reads it, whichever of its windows takes it, and
+handed to a portrait's hero screen as it opens (`HeroScreen::handed`). A window that opens over the
+map is given the modifiers held then as its first inputs after the mouse (`dialogs::give_modifiers`).
+In the army dialog and an exchange Ctrl splits as Shift does (R1-5, 0x5D05F0, §6.3); in the hero screen
+and the meeting Shift alone.
+
+**The keys a window took** (`h3_sdl::Window::held`, `window::HeldKeys::follow`, R7-2): the window keeps
+the keys down whoever waits for its events, and the main loop brings its own reading up to date with
+them before each wait. A key that went down in a hosted dialog or a battle and is still down after it
+repeats on the map as a held key (Escape held over the spell book, which closes at its press, quit
+play at its first repeat after); one let go there is let go on the map, Ctrl too (each plain hotkey was
+dead until Ctrl was hit again).
+
+**A refused artifact move** (`move_refused` of the hero screen's and the meeting's models, R2-8): the
+model takes the swapped artifact onto the cursor at the press, before the session answers. Refused
+(the turn's time ran out before it), every artifact is where the engine has it: none is held, the
+screen is given again from the engine's view. A question's assembly refused after its move was taken
+keeps what the move left on the cursor.
+
+**The bar's products** (`h3_ui::scrollbar`, R6-4) in 64 bits: a market's bar has a tick for each unit
+of the treasury, and 89 pixels times 24 129 030 is past 32.
+
+**The scripted window games** (R7-8): an `expect <text>` line in a command file (`h3play.py`) names a
+line of play's report, in order, and a file with one is checked whole: a refused command, a window
+that did not open or lay out, a frame not drawn that no `expect` names fails the run. *What the
+read-back holds:* "n of n frames exact" is said of the map's frames; no frame of a hosted window is
+read back (§6.11 to §6.39 read as if they were), so the windows' pictures are the recordings' and the
+shots', their answers the report's.
+
+**A lone human's day after a run-out** (found by `turn-ends`, the first timed game of one human played
+in a window; a fault since M5 T8's `R1-1`): the view was left at the expiry's box's close and the next
+one set up from before the new day, whose start only a hot seat's cover begins. So the player played
+day 2 on day 1's map and date, and at that day's box's close the start played into a turn already over
+(since design-m8 §8.51 with a second box). Now it is the next day in place, as after an End Turn
+(`Viewed::end_turn`; the timeline keeps an expiry a turn since E24 M8 T5c1). The session's clock is held
+from the run-out, or from an End Turn, to the new day's start on the screen, as a hot seat's is: the
+day has its whole minute, as the original's (`turn_timer_start` 0x4C78F0 at each human's start). A
+server's clock runs on (MCL-Q167). A hot seat down to one human still leaves the view (its next is
+covered).
+
+**Played** (2026-12-22, release build, `--drawn-cursor`, every `expect` met, the map's frames read back
+exact): market 64 of 64, guild 38, black 37, tavern 58, university 63, meeting 46, garrison-exchange
+49, book 58 (its second half, dead since T5f1, again: Summon Boat's refusal's box is closed now),
+turn-ends @TE@.
+
+**A new hosted window** draws through `decoded::paint`, keeps a `Hands` where it reads the mouse or a
+modifier, ends its popup at the left button too and lets a key go under it, and says `hides_cursor`
+and `boxed`; a line of `WINDOWS` in `play/tests/hosted.rs` tests the popup's rule, the cursor and the
+keys on the first point where a right press holds something.
+
+**Tests:** `play/tests/hosted.rs` (`a_held_popup_hides_the_cursor_until_…`, `a_key_let_go_under_a_
+held_popup_…`, `a_creature_dialog_s_dismiss_draws_its_question_…`, `shift_and_the_mouse_are_the_same_
+hands_…`, `ctrl_splits_in_the_army_dialog_alone`, `a_refused_swap_holds_nothing_…`), `dialogs/tests.rs`,
+`window::tests::a_key_a_window_took_is_held_on_the_map_after_it`,
+`play::tests::a_turn_run_out_with_one_human_is_followed_by_its_next_day_in_place`, the models' tests, `h3_ui`'s
+`scrollbar`, `tavern` and `university`, `h3_sdl`'s `the_window_keeps_the_keys_down_…`,
+`capture/test_h3play.py`.
+
+**Sounds:** none of its own (a button let go plays none; the popup's end none).
 
 ## 6.53 M6's closure: the visits and the facts (M6 T8, 2026-12-22)
 
