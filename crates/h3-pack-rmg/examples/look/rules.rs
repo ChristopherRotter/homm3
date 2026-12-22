@@ -13,7 +13,11 @@ pub struct Rules {
     pub part: RmgRuleset,
 }
 
-const PROFILES: [(&str, bool); 2] = [("base:faithful", true), ("base:strict-fixed", false)];
+/// The game's profiles, and how they have all flags of the rmg context.
+pub const PROFILES: [(&str, bool); 2] = [("base:faithful", true), ("base:strict-fixed", false)];
+
+/// The flags that move the look (`moved` says which): what a table names as its maps' rules.
+pub const MOVERS: [&str; 2] = ["cosmetic", "partition_units"];
 
 /// The rmg context's flags, as the profile names them, without `quirk.rmg.`.
 pub fn flags() -> Vec<String> {

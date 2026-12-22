@@ -2927,8 +2927,8 @@ id       = "RMG-AIM-047"
 title    = "Look: a statistic's place among the original's maps"
 context  = "rmg"
 status   = "implemented"
-summary  = "The table holds, for each statistic, seven quantiles (2.5, 10, 25, 50, 75, 90, 97.5 per cent) of the original's own maps, on the surface by size and water, underground by size. A value's place is that of a normal variable: between two quantiles linear between -1.960, -1.282, -0.674, 0, 0.674, 1.282 and 1.960, on several equal quantiles their middle, beyond the last ones onwards by the group's deviation (the way between the second and the last but one, over 2.563; at least the statistic's floor), at most 40. How far it is counts in the statistic's limit, the place one of the original's maps in a hundred reaches. A statistic the map lacks where all but one in a hundred have it counts one and a half limits."
-quirks   = []
+summary  = "A map is compared with the original's own maps under the same rules: there is a table for each way the quirk flags that move the look are set together in the game's profiles (`rules` in the pack's `rmg-look.toml`; today both on as in `faithful` or both off as in `strict-fixed`); rules between these have none. A table holds, for each statistic, seven quantiles (2.5, 10, 25, 50, 75, 90, 97.5 per cent) of these maps, on the surface by size and water, underground by size. A value's place is that of a normal variable: between two quantiles linear between -1.960, -1.282, -0.674, 0, 0.674, 1.282 and 1.960, on several equal quantiles their middle, beyond the last ones onwards by the group's deviation (the way between the second and the last but one, over 2.563; at least the statistic's floor), at most 40. How far it is counts in the statistic's limit, the place one of the original's maps in a hundred reaches. A statistic the map lacks where all but one in a hundred have it counts one and a half limits."
+quirks   = ["RMG-QUIRK-14", "RMG-QUIRK-21"]
 numeric  = "integer"
 
   [[rule.source]]
@@ -2955,7 +2955,7 @@ id       = "RMG-AIM-049"
 title    = "Gate: the look"
 context  = "rmg"
 status   = "implemented"
-summary  = "The gate after the start's (RMG-AIM-029): a finished objective map whose look's score (RMG-AIM-048) is above the configuration's limit (0 to 10 000; none: every look passes) is refused, its excess the score less the limit; it can be kept if no attempt is better. A configuration with a limit on a rmg part without a table is refused before anything is drawn. The table is pack data beside the part, not in its hash: it changes which attempt is kept, never an attempt, and no map of the original's."
+summary  = "The gate after the start's (RMG-AIM-029): a finished objective map whose look's score (RMG-AIM-048) is above the configuration's limit (0 to 10 000; none: every look passes) is refused, its excess the score less the limit; it can be kept if no attempt is better. A configuration with a limit on a rmg part without a table, or whose rules no table is of, is refused before anything is drawn: judged by other rules' maps it would refuse the original's own, and judged by none it would let every map pass. The table is pack data beside the part, not in its hash: it changes which attempt is kept, never an attempt, and no map of the original's."
 quirks   = []
 numeric  = "integer"
 

@@ -20,11 +20,12 @@
 //! $look patches --out - [--again 4] [--every 2] [--ways ...]
 //! $look blind --out DIR [--maps 24] [--ways ...]
 //! $look eye REFERENCE SCALE KEY MARKS
-//! $look quantiles REFERENCE SCALE packs/sod/rmg-look.toml
-//! $look verdicts REFERENCE SCALE TEST MAPS...
-//! $look refused MAPS...
-//! $look places STATISTIC MAPS...
-//! $look attempts --out FILE [--again 9] [--every 1] [--players 2]
+//! $look moved --out - [--again 3] [--every 8] [--profile base:strict-fixed] [--flip cosmetic]
+//! $look quantiles REFERENCE SCALE REFERENCE SCALE packs/sod/rmg-look.toml
+//! $look verdicts [--profile base:strict-fixed] REFERENCE SCALE TEST MAPS...
+//! $look refused [--profile base:strict-fixed] MAPS...
+//! $look places [--profile base:strict-fixed] STATISTIC MAPS...
+//! $look attempts --out FILE [--again 9] [--every 1] [--players 2] [--seas fixed]
 //! $look missed FILE...
 //! ```
 //!
@@ -32,8 +33,10 @@
 //! statistics; `--again` takes other seeds of the same templates and settings, `--every` each
 //! so-many-th case, `--players` those of so many players. `files` measures the map files of a folder in their place (a second corpus).
 //! `report` compares the measured maps of its files with the originals of REFERENCE, the score's scale
-//! set by the originals of SCALE and the false alarms counted on those of TEST. `quantiles` writes the
-//! table of the short form in integers, `verdicts` compares that form, on its table, with the one in
+//! set by the originals of SCALE and the false alarms counted on those of TEST. `moved` says which quirk
+//! flag of the rmg context moves the look; every command that makes maps takes a profile and flags that
+//! are not as it has them (`rules.rs`). `quantiles` writes the tables of the short form in integers, of
+//! `faithful`'s maps and then of `strict-fixed`'s, `verdicts` compares that form, on its table, with the one in
 //! floats, `refused` says which maps it refuses and why. `places` shows where one statistic stands. `attempts` makes the cases' custom maps as play
 //! does, by the default preset with its gates, and writes how each attempt was judged; `missed` counts
 //! the maps that no attempt of the first one to four gave. `damage.rs` has the ways, `stats.rs` the
@@ -105,6 +108,7 @@ struct Args {
     maps: String,
     profile: String,
     flips: Vec<String>,
+    fixed_seas: bool,
 }
 
 fn args(rest: &[String]) -> Option<Args> {
@@ -120,6 +124,7 @@ fn args(rest: &[String]) -> Option<Args> {
         maps: String::new(),
         profile: "base:faithful".to_owned(),
         flips: Vec::new(),
+        fixed_seas: false,
     };
     for pair in rest.chunks(2) {
         let [name, value] = pair else { return None };
@@ -138,6 +143,7 @@ fn args(rest: &[String]) -> Option<Args> {
             "--players" => out.players = Some(value.parse().ok()?),
             "--maps" => out.maps = value.clone(),
             "--profile" => out.profile = value.clone(),
+            "--seas" if value == "fixed" => out.fixed_seas = true,
             "--flip" => out.flips = value.split(',').map(str::to_owned).collect(),
             _ => return None,
         }
@@ -196,7 +202,7 @@ fn attempts(rules: &Rules, args: &Args) {
     let cases = chosen(rules, args);
     let file = Mutex::new(File::create(&args.out).expect("written"));
     shared_out(&cases, |case| {
-        let line = guise::attempts(&rules.core, &rules.part, case);
+        let line = guise::attempts(&rules.core, &rules.part, case, args.fixed_seas);
         let mut file = file.lock().expect("no panic");
         file.write_all(line.as_bytes()).expect("written");
     });
@@ -800,14 +806,10 @@ fn main() -> ExitCode {
         "critic" if rest.len() > 3 => critic::critic(rest),
         "verdicts" if rest.len() > 2 => guise::verdicts(rest),
         "refused" if !rest.is_empty() => guise::refused(rest),
-        "places" if rest.len() > 1 => guise::places(&rest[0], &rest[1..]),
+        "places" if rest.len() > 1 => guise::places(rest),
+        "quantiles" if rest.len() == 5 => guise::quantiles(rest),
         "missed" if !rest.is_empty() => guise::missed(rest),
         _ => {
-            if what == "quantiles" && rest.len() == 3 {
-                let rules = Rules::new("base:faithful", &[]).expect("the packs");
-                guise::quantiles(&rules.core, &rules.part, rest);
-                return ExitCode::SUCCESS;
-            }
             let Some(args) = args(rest) else {
                 return usage();
             };

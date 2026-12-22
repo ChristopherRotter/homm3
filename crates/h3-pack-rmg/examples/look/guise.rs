@@ -16,6 +16,7 @@ use crate::canvas::Canvas;
 use crate::cases::{Case, SIZES, WATERS};
 use crate::damage::preset;
 use crate::record::Record;
+use crate::rules::{MOVERS, PROFILES, Rules};
 use crate::score::Reference;
 use crate::stats::Features;
 use crate::witness::witness;
@@ -218,17 +219,26 @@ fn list(items: impl IntoIterator<Item = String>) -> String {
     format!("[{}]", items.into_iter().collect::<Vec<_>>().join(", "))
 }
 
-fn written(columns: &Columns, scales: &[LookScales; 2], witness: u64) -> String {
+const HEAD: &str = "\
+# The look of the original generator's maps (E30 T4d, RMG-AIM-047; format:
+# crates/h3-pack-rmg/src/look.rs), a table for each profile whose rules make them look otherwise.
+# Written by the example `look`, `quantiles`, from its maps, never by hand (the command:
+# docs/epics/E30-log-guise.md). A change of a statistic in crates/h3-rmg/src/look/ or of a flag the
+# rules name needs it written again.
+";
+
+/// A table as text: the maps' `rules`, the flags that move the look with `value`.
+fn written(value: bool, columns: &Columns, scales: &[LookScales; 2], witness: u64) -> String {
+    let rules = MOVERS
+        .iter()
+        .map(|f| format!("\"quirk.rmg.{f}\" = {value}"));
+    let rules = rules.collect::<Vec<_>>().join(", ");
     let mut out = format!(
-        "# The look of the original generator's maps (E30 T4d, RMG-AIM-047; format:\n\
-         # crates/h3-pack-rmg/src/look.rs). Written by the example `look`, `quantiles`, from its\n\
-         # maps, never by hand (the command: docs/epics/E30-log-guise.md). A change of a statistic\n\
-         # in crates/h3-rmg/src/look/ needs it written again.\n\
-         version = {LOOK_VERSION}\nwitness = \"{witness:016x}\"\n"
+        "\n[[table]]\nrules = {{ {rules} }}\nversion = {LOOK_VERSION}\nwitness = \"{witness:016x}\"\n"
     );
     for (name, scales) in ["one_level", "two_levels"].iter().zip(scales) {
         let pair = |s: &LookScale| format!("[{}, {}]", s.median, s.way);
-        let _ = writeln!(out, "\n[{name}]");
+        let _ = writeln!(out, "\n[table.{name}]");
         let blocks = |level: usize| list(scales.blocks[level].iter().map(pair));
         let _ = writeln!(out, "surface = {}", blocks(0));
         if *name == "two_levels" {
@@ -243,7 +253,7 @@ fn written(columns: &Columns, scales: &[LookScales; 2], witness: u64) -> String 
             let rarely = rarely.filter(|(_, r)| r.is_some_and(|r| !r.always));
             let _ = write!(
                 out,
-                "\n[[statistic]]\nname = \"{}\"\nlevel = \"{level}\"\nfloor = {}\nlimit = {}\n\
+                "\n[[table.statistic]]\nname = \"{}\"\nlevel = \"{level}\"\nfloor = {}\nlimit = {}\n\
                  rarely = {}\nquantiles = [\n",
                 statistic.name(),
                 c.floor,
@@ -260,31 +270,41 @@ fn written(columns: &Columns, scales: &[LookScales; 2], witness: u64) -> String 
     out
 }
 
-/// Writes the table of the originals of REFERENCE and SCALE to OUT.
-pub fn quantiles(core: &Ruleset, part: &RmgRuleset, files: &[String]) {
-    let [reference, scale, out] = files else {
-        panic!("REFERENCE SCALE OUT")
-    };
+/// Writes the tables to OUT: per profile, in [`PROFILES`]' order, of the originals of a REFERENCE and
+/// a SCALE.
+pub fn quantiles(files: &[String]) {
+    let (out, maps) = files.split_last().expect("OUT");
     let of = |path: &str| -> Vec<LookMeasure> { load(path).iter().map(measure).collect() };
-    let (columns, scales) = learn(&of(reference), &of(scale));
-    let text = written(&columns, &scales, witness(core, part));
+    let mut text = HEAD.to_owned();
+    for ((profile, value), maps) in PROFILES.iter().zip(maps.chunks(2)) {
+        let (columns, scales) = learn(&of(&maps[0]), &of(&maps[1]));
+        let rules = Rules::new(profile, &[]).expect("the packs");
+        let witness = witness(&rules.core, &rules.part);
+        text += &written(*value, &columns, &scales, witness);
+    }
     std::fs::write(out, text).expect("written");
     println!("{out}");
 }
 
-fn table() -> LookTable {
-    let look = h3_pack_rmg::parse_look(h3_pack_rmg::SOD_LOOK).expect("the pack's table");
-    look.expect("a table").table
+/// The table the maps of `args` are judged by, that of `--profile NAME` or else `faithful`'s, and the
+/// other arguments.
+fn judged(args: &[String]) -> (LookTable, &[String]) {
+    let (profile, rest) = match args {
+        [flag, profile, rest @ ..] if flag == "--profile" => (profile.as_str(), rest),
+        _ => (PROFILES[0].0, args),
+    };
+    let rules = Rules::new(profile, &[]).expect("the packs");
+    (rules.part.look().expect("a table").clone(), rest)
 }
 
 /// The pack's table's verdicts on the maps of files of `measure`, beside the lab's short form in
 /// floats, learnt from REFERENCE and SCALE; and which statistics refuse them.
-pub fn verdicts(files: &[String]) {
+pub fn verdicts(args: &[String]) {
+    let (table, files) = judged(args);
     let [reference, scale, test, maps @ ..] = files else {
         panic!("REFERENCE SCALE TEST MAPS...")
     };
     let floats = Reference::new(&load(reference), &load(scale));
-    let table = table();
     let of = |maps: &[Record]| -> Vec<[f64; 2]> {
         (maps.iter())
             .map(|r| {
@@ -325,8 +345,8 @@ pub fn verdicts(files: &[String]) {
 
 /// The pack's table on measured maps by way, water and size: how many are off, and by which
 /// statistics.
-pub fn refused(files: &[String]) {
-    let table = table();
+pub fn refused(args: &[String]) {
+    let (table, files) = judged(args);
     for (way, maps) in files.iter().flat_map(|f| by_way(load(f))) {
         println!(
             "\n{way}, off / all:\n\n| water | S | M | L | XL | all |\n|---|---:|---:|---:|---:|---:|"
@@ -382,8 +402,9 @@ pub fn refused(files: &[String]) {
 
 /// The places of the statistic `name` on the measured maps by level, water and size: the median in
 /// deviations, and how many of how many maps lie beyond its limit.
-pub fn places(name: &str, files: &[String]) {
-    let table = table();
+pub fn places(args: &[String]) {
+    let (table, args) = judged(args);
+    let (name, files) = args.split_first().expect("a statistic's name");
     let all = LookStatistic::ALL.iter();
     let k = (all.map(|s| s.name()).position(|n| n == name)).expect("a statistic's name");
     for (way, maps) in files.iter().flat_map(|f| by_way(load(f))) {
@@ -417,23 +438,49 @@ pub fn places(name: &str, files: &[String]) {
     }
 }
 
-/// Why an attempt at `case`'s custom map was not taken, in one word, and how it looks where that was
-/// asked.
-fn verdict(refusals: &[Refusal], look: Option<LookScore>) -> String {
-    let look = look.map_or("-".to_owned(), |l| l.score.to_string());
-    match refusals {
-        [] => format!("taken:{look}"),
-        [Refusal::Look { look, .. }] => format!("look:{}", look.score),
-        [Refusal::NoStart { .. }] => "start:-".to_owned(),
-        [Refusal::Failed(_)] => "failed:-".to_owned(),
-        more => panic!("{more:?}"),
+/// Why an attempt at `case`'s custom map was not taken, in one word a reason, and how it looks where
+/// that is known.
+fn verdict(refusals: &[Refusal], mut look: Option<LookScore>) -> String {
+    let mut why = Vec::new();
+    for refusal in refusals {
+        why.push(match refusal {
+            Refusal::Look { look: score, .. } => {
+                look = Some(*score);
+                "look"
+            }
+            Refusal::NoStart { .. } => "start",
+            Refusal::Unfair { .. } => "unfair",
+            Refusal::Failed(_) => "failed",
+        });
     }
+    if why.is_empty() {
+        why.push("taken");
+    }
+    let look = look.map_or("-".to_owned(), |l| l.score.to_string());
+    format!("{}:{look}", why.join("+"))
 }
 
-/// The attempts at `case`'s map by the default preset, each a word of [`verdict`]'s.
-pub fn attempts(core: &Ruleset, part: &RmgRuleset, case: &Case) -> String {
+/// The least and the greatest sea with normal water, by size and levels, of the middle eight in ten
+/// of the original's maps under `strict-fixed`: there every one has a sea (`partition_units` off),
+/// where the presets' chances are `faithful`'s.
+const FIXED_SEAS: [[[u16; 2]; 2]; 4] = [
+    [[2_100, 4_100], [2_800, 5_300]],
+    [[3_400, 6_300], [3_200, 6_400]],
+    [[2_900, 5_800], [3_600, 6_900]],
+    [[3_400, 6_000], [4_200, 6_900]],
+];
+
+/// The attempts at `case`'s map by the default preset, with [`FIXED_SEAS`] if `fixed_seas`, each a
+/// word of [`verdict`]'s.
+pub fn attempts(core: &Ruleset, part: &RmgRuleset, case: &Case, fixed_seas: bool) -> String {
     let mut settings = case.settings();
-    settings.generator = Generator::Objective(preset(&settings));
+    let mut objectives = preset(&settings);
+    if fixed_seas {
+        let [least, most] = FIXED_SEAS[case.size][usize::from(settings.two_levels)];
+        (objectives.sea_chance, objectives.sea_least) = (10_000, least);
+        objectives.sea[0] = most;
+    }
+    settings.generator = Generator::Objective(objectives);
     let words: Vec<String> = match generate(core, part, &settings, case.seed, &mut NoTrace) {
         Ok(map) => {
             let kept = map.finished.expect("an objective map's");
@@ -469,9 +516,9 @@ pub fn missed(files: &[String]) {
         .collect();
     let maps: Vec<Vec<&str>> = lines.iter().map(|l| l.split(' ').collect()).collect();
     println!(
-        "| maps | of them | no start | look | failed | after 1 | after 2 | after 3 | after 4 | attempts, mean |"
+        "| maps | of them | no start | unfair | look | failed | after 1 | after 2 | after 3 | after 4 | attempts, mean |"
     );
-    println!("|---|{}", "---:|".repeat(9));
+    println!("|---|{}", "---:|".repeat(10));
     let row = |name: &str, of: &dyn Fn(&[&str]) -> bool| {
         let of: Vec<&[&str]> = maps.iter().map(|m| &m[..]).filter(|m| of(m)).collect();
         if of.is_empty() {
@@ -479,16 +526,17 @@ pub fn missed(files: &[String]) {
         }
         let share = |n: usize| format!("{n} ({:.1} %)", 100.0 * n as f64 / of.len() as f64);
         // The attempts' words begin after the six of the case.
-        let first = |what: &str| share(of.iter().filter(|m| m[6].starts_with(what)).count());
+        let first = |what: &str| share(of.iter().filter(|m| m[6].contains(what)).count());
         let after = |n: usize| {
             let taken = |m: &&&[&str]| !m[6..].iter().take(n).any(|w| w.starts_with("taken"));
             share(of.iter().filter(taken).count())
         };
         let made: usize = of.iter().map(|m| m.len() - 6).sum();
         println!(
-            "| {name} | {} | {} | {} | {} | {} | {} | {} | {} | {:.3} |",
+            "| {name} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {:.3} |",
             of.len(),
             first("start"),
+            first("unfair"),
             first("look"),
             first("failed"),
             after(1),
