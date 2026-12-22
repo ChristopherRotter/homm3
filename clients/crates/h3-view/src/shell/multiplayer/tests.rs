@@ -934,6 +934,9 @@ fn a_late_answer_shows_on_the_cursor_until_it_comes() {
     let arrow = |m: &Multiplayer| Front::Multiplayer(Box::new(m.clone())).arrow();
     let mut m = opened(Bugs::Fixed);
     typed(&mut m, "Anna");
+    // (The wheel scrolls nothing here.)
+    let wheel = Front::Multiplayer(Box::new(m.clone())).wheel([350, 300], 1);
+    assert_eq!(wheel, Did::default());
     // Stage 1 asks nothing.
     assert_eq!((m.clock(5), m.clock(900)), Default::default());
     // The first connection: a quarter of a second from the first reading on.

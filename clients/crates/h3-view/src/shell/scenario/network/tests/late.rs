@@ -289,6 +289,12 @@ fn what_the_server_refuses_changes_nothing_here() {
     // A random town offers no hero.
     let random = done(&guest, set(1, Change::Town(None)));
     same(&random, vec![set(1, Change::Hero(Some(2)))]);
+    // A selection past the list as it came so far (never the server's).
+    let past = Setup {
+        selection: Some(9),
+        ..guest.clone()
+    };
+    same(&past, vec![set(1, Change::Town(None))]);
     // Nothing is selected: no record to change.
     let none = done(&host, Ask::Select(None, Box::default()));
     assert_eq!(none.colours(), [None; 8]);
