@@ -380,6 +380,43 @@ pub fn refused(files: &[String]) {
     }
 }
 
+/// The places of the statistic `name` on the measured maps by level, water and size: the median in
+/// deviations, and how many of how many maps lie beyond its limit.
+pub fn places(name: &str, files: &[String]) {
+    let table = table();
+    let all = LookStatistic::ALL.iter();
+    let k = (all.map(|s| s.name()).position(|n| n == name)).expect("a statistic's name");
+    for (way, maps) in files.iter().flat_map(|f| by_way(load(f))) {
+        println!("\n{way}, {name}:\n\n| | S | M | L | XL |\n|---|---:|---:|---:|---:|");
+        let rows = [
+            ("dry", 0, Some(0)),
+            ("a sea", 0, Some(1)),
+            ("islands", 0, Some(2)),
+            ("surface", 0, None),
+            ("underground", 1, None),
+        ];
+        for (row, level, water) in rows {
+            let cells = [0, 1, 2, 3].map(|size| {
+                let of = |r: &&Record| {
+                    let water = water.is_none_or(|w| w == r.case.water);
+                    r.case.size == size && water && r.levels.len() > level
+                };
+                let places = maps.iter().filter(of);
+                let places = places.map(|r| table.places(&measure(r), level)[k]);
+                let mut of: Vec<_> = places.filter_map(|p| Some((p.place?, p.far))).collect();
+                of.sort_unstable();
+                let Some(&(median, _)) = of.get(of.len() / 2) else {
+                    return "-".to_owned();
+                };
+                let beyond = of.iter().filter(|p| p.1 > LIMIT).count();
+                let median = f64::from(median) / 1_000.0;
+                format!("{median:+.2}, {beyond} / {}", of.len())
+            });
+            println!("| {row} | {} |", cells.join(" | "));
+        }
+    }
+}
+
 /// Why an attempt at `case`'s custom map was not taken, in one word, and how it looks where that was
 /// asked.
 fn verdict(refusals: &[Refusal], look: Option<LookScore>) -> String {
