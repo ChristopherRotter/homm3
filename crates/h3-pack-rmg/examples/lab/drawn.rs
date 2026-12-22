@@ -3,9 +3,8 @@
 //! Voronoi cells. It costs as much as some dozens of the model's estimates, a small part of steps 3
 //! to 6.
 
-use h3_rmg::{Cell, Cells, LabProbe, Placement, Water, ZoneGenerator};
+use h3_rmg::{Cell, Cells, LabProbe, LabRepair, Placement, Probe, Water, ZoneGenerator};
 
-use crate::borders::Borders;
 use crate::model::{Expected, Layout, Problem};
 
 /// The common cells from which a connection is safe: on one level, among islands (a shipyard needs
@@ -48,6 +47,18 @@ pub fn placements(zones: &[ZoneGenerator]) -> Vec<Placement> {
         size: g.size,
     };
     zones.iter().map(place).collect()
+}
+
+/// The map of `layout` as step 2, with islands step 3 too, and then `repair` leave it.
+pub fn cells<'a>(
+    layout: &[Placement],
+    probe: &'a mut LabProbe<'_>,
+    repair: Option<&LabRepair>,
+) -> Option<&'a Cells> {
+    match repair {
+        Some(repair) => probe.repaired(layout, repair),
+        None => probe.draw(layout).map(|map| map.cells),
+    }
 }
 
 /// Per cell of the level its template zone and whether it is land of it, [`SEA`] a water zone's.
@@ -169,15 +180,15 @@ impl Drawn {
         out
     }
 
-    /// The layout drawn, if step 2 takes it, its borders as `borders` moves them.
+    /// The layout drawn, if step 2 takes it, its borders as `repair` leaves them, if any.
     pub fn draw(
         problem: &Problem,
         layout: &Layout,
         probe: &mut LabProbe<'_>,
         zones: &[ZoneGenerator],
-        borders: &mut Borders,
+        repair: Option<&LabRepair>,
     ) -> Option<Self> {
-        let cells = probe.draw_by(&placed(problem, layout, zones), borders)?;
+        let cells = cells(&placed(problem, layout, zones), probe, repair)?;
         Some(Self::new(problem, cells))
     }
 
