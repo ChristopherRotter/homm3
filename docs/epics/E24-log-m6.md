@@ -2336,7 +2336,8 @@ change: the engine asks nothing at a gain by design (`E08-rewards.md` §8.3) and
   row names the market's); `message_box` and `popup_run_held` play none; no new site.
 - **Checks:** on the branch merged with T6g's (T6e's in it; the pull request stacks on them) and
   `master` be586d2254: **GitHub's Clients workflow green** on abb6b2e34 (`ci-clients`, run
-  51045254410: fmt, clippy, the tests, deny, coverage 100 % of regions, lines and functions; its
+  51045254410) and on its last head 81a69fa6f (run 51060891808), and after the merge of T6f's branch
+  and `master` e17d9bb on f691a036f (run 51066055952: fmt, clippy, the tests, deny, coverage 100 % of regions, lines and functions; its
   first measure found four regions of `gained`, `engine::gains` and `market` no input reached: two
   restructured, two tested), only the sequences' digests and docs after it; locally `h3-map-view`
   and `h3-map-client`'s library with the installation (before the last merge); the harness's Python
@@ -2346,6 +2347,11 @@ change: the engine asks nothing at a gain by design (`E08-rewards.md` §8.3) and
   run); the four games again on the merged code (the same hashes, every frame exact); `exe.py
   check` and `cited` (0 not covered), `exe.py sounds --check` (156 sites), `check-stubs` (34). The
   lead runs `drawn` in full, the scoped verify and `check-lane` once on every branch merged.
+- **After T6f's merge** (the integrator, on f691a036f): `h3-map-client`'s 284 tests with the
+  installation; `--drawn` of the army dialog, the hero screen, the meeting, the market, the Altar, the
+  Hill Fort and the view of the world (629) and of the three sequences, all the same;
+  `gain.window.txt` again: 161 of 161 frames read back exact, 185 of 185 made afresh the same, the
+  same hash.
 - **Left:** `MCL-STUB-125` (a battle's spoils ask nothing), `MCL-STUB-126` (the recruit dialog's,
   the Hill Fort's and the town bars' creature dialogs hold no description), design-m6 §6.48's "Not
   recorded, not built".

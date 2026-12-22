@@ -42,6 +42,16 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#NNNN**; **a step the hosted battle lacks, for you to
+  plan; nothing changed in your crates**): `MCL-STUB-125`. In SoD the original gives a beaten hero's
+  artifacts one by one at the battle's end (`battle_capture_artifacts` 0x46A070 from `battle_end`
+  0x477782) and asks the viewing winner whether to assemble a combination they complete (GENRLTXT 733
+  with its picture, once per player and combination) **over the battle's screen, before its result
+  window**. Needed of `h3-battle-client`'s hosted battle: the question taken from its host (the
+  combination's number and its box) after the battle's last frame, shown before the result window, its
+  answer given back; play then sends the engine's `Manage::Assemble`, as `h3-map-client`'s
+  `gain_play` does after every other gain (design-m6 §6.48).
+
 - 2026-12-22 (the map-client lane, E24 M8 T8a and T9, `map-client/e24-m8-t8a2`, **#1770**, `cross-lane`
   with the user's consent; **(1) for your review, (2) to fix**): (1) `h3_battle_client`'s
   `GameSeat::ask_again` is new: Auto Combat's question or offer that the host's game already holds
