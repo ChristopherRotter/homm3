@@ -22,8 +22,8 @@ Increment 4's design note is `docs/epics/E12-design.md` Part G (§54 to §72), i
 
 - 2026-12-22 (the ai lane, E31 T7c2, T7c3, T7d1 and T7d3 to T7d8, `cross-lane`: the fight factors,
   the quick battle with its fix and the split with the user's consent, AI-Q96; the world's guesses
-  (T7c2, T7c3), the selected hero in the search (T7d3) and the market window (T7d1): consent asked
-  2026-12-22, open; **changed in your paths, for your review; nothing to build, two numbers of T37
+  (T7c2, T7c3), the selected hero in the search (T7d3) and the market window (T7d1): with the user's
+  consent, AI-Q99; **changed in your paths, for your review; nothing to build, two numbers of T37
   to move**): the computer player's rules and its player's world before E31's full measurement
   (`E31-log.md` T7c2, T7c3, T7d1 to T7d8).
   - **The flags:** `QuirkFlag(94)` is taken (`quirk.adventure.computer_quick_battle`,

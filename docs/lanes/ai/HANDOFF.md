@@ -24,7 +24,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 33 and memory
   encoding v22 (`MEMORY_ENCODING_VERSION`), both for the batch of 2026-12-22
-  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q98, AI-QUIRK-8 (AI-QUIRK-1 reserved for the
+  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q100, AI-QUIRK-8 (AI-QUIRK-1 reserved for the
   slips), AI-STUB-46; CPU-SIM-015, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-016,
   CPU-ARM-011, CPU-TWN-030, CPU-OBJ-018, CPU-PTH-010, CPU-PLN-012, CPU-WLK-016, CPU-TRN-008,
   CPU-TRD-006, CPU-ANS-014, GAM-BAT-019 (the adventure lane's file); the survey's §5.5 #92, §5.2 #47.
