@@ -12,8 +12,9 @@ lane HANDOFF's (three sessions).
 - **E24 M7** (the town screen: the epic's M7 section and "The parallel plan"): **every task is
   done** (each in `docs/epics/E24-log-m7.md`, the design `E24-design-m7.md` §7): T1 to T7, T8's
   reviewers and checkpoint, T6e whole (T6e3 the market, §7.73 to §7.77; T6e4 the Castle Gate,
-  §7.78 to §7.81), the leftovers (§7.82 to §7.84), R6 (§7.85, §7.86). **Left: the user's hand test
-  of the kit `m7c`** and what it finds, then M7's closure (the QUEUE's last item). No building's
+  §7.78 to §7.81), the leftovers (§7.82 to §7.84), R6 (§7.85, §7.86). **Left: T9** (the review list's
+  known differences built as the original's, the user, 2026-12-22: the QUEUE) and **the user's hand
+  test of the kit `m7c`**, then M7's closure. No building's
   window of the town screen is a notice any more.
 - **Sounds** (the user, 2026-12-16): every client task names its sounds and sets its rows in
   `docs/exe/sounds.toml` (`docs/08-work-process.md`, "Sounds"); the town's rows are this
@@ -29,9 +30,8 @@ lane HANDOFF's (three sessions).
   sent hero's path).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#1793** (`map-client/e24-m7-t6e`: T6e3, T6e4, the leftovers, the answers;
-  **#1791** its `shared/` security line for MCL-Q315's), then `map-client/e24-m7-merchants`
-  (MCL-Q315 (a), protocol v159, `cross-lane`; contains #1793). R6's #1782 and #1781 merged 2026-12-22.
+- **Open pull requests:** `map-client/e24-m7-merchants`'s (MCL-Q315 (a), protocol v159,
+  `cross-lane`): watch it until it merges. #1781, #1782, #1791 and #1793 merged 2026-12-22.
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
   since T6d3 `castle-morale` (MCL-Q312's); all five in `drawn` since T6d3 (the replay takes the
