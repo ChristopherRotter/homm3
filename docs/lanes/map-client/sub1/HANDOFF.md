@@ -14,39 +14,41 @@ lane HANDOFF's (three sessions).
   recruit dialog, the hero screen, the meeting and a garrison's exchange, the spell book and the
   casts, the other visit windows). Each piece in the epic's M6 task list; this file's older record
   in `QUEUE-ARCHIVE.md`.
-- **T6's last pieces**, 2026-12-22, built in parallel by the user's instruction of 2026-12-21:
-  **T6e** the Hill Fort (design §6.41), **T6f** the Altar of Sacrifice (§6.43 to §6.45), **T6g**
-  the view of the world (§6.46, §6.47), **T6h** the combination's question after a gain and the
-  descriptions held over the creature dialog (§6.48, §6.49). No engine change. Their questions
-  (MCL-Q229 to Q231, Q235 to Q239, Q245 to Q249) answered and built, but MCL-Q249 (b), queued ("The
-  profiles' next pass"). **Open to the user:** MCL-Q255 (Pandora's and an event's combination
-  question comes before the box that shows the artifact; (a) the original's, as built, recommended)
-  and MCL-Q215 (the meeting's background with an ally).
-- **Stubs of T6 left:** `MCL-STUB-115` (the Spell Book pressed at the Altar), `-120` (the
-  footprints on the view of the world's minimap: the adventure and server lanes'), `-121` (the
-  puzzle map's button), `-125` (a beaten hero's artifacts ask nothing: needs the client lane's
-  battle), `-126` (the recruit dialog, the Hill Fort and the town's bars hold no morale and luck
-  text).
-- **In progress in parallel** (a builder a branch, one integrator; the queue's T7 and T8): **T7**
-  the whole game (`map-client/e24-m6-t7`), **the closure's fixes** (`-t8-host`, `-t8-map`).
-  **Next:** their pull requests as they finish, then T8's rest (the closure).
+- **T7 done** 2026-12-22: a hot-seat game that opens every window of M6, by a script and by hand in the
+  window (`clients/map/games/windows-game*`; design §6.55). **T8, the closure**: seven reviewers' 65
+  findings fixed, asked or stubbed, every branch merged (`map-client/e24-m6-closure`; §6.50 to §6.54,
+  §6.56; the log's "M6 T8"). No engine change.
+- **The hand test of the kit `m6a` passed** in all six parts (2026-12-22; the log's "M6 T8's hand test").
+  **Next:** the rest of M6's review list (the epic, "Review lists", before M7's: 29 choices, 8 open
+  questions, 14 stubs) read with the user, who answered three of its questions the same day (MCL-Q200,
+  Q206, Q207: built), its known differences built or stubbed (his rule of the same day,
+  `docs/08-work-process.md`, "Faithful to the original"), then M6 archived (`QUEUE.md`'s T8). Beside it, waiting: "The profiles' next pass"
+  (MCL-Q249 (b)).
+- **Stubs of M6 left** (the review list tells each): `MCL-STUB-7`, `-102`, `-103`, `-106`, `-108`, `-115`,
+  `-120`, `-121`, `-125`, `-126`, `-134` to `-137`; `-106`, `-120`, `-134`, `-136` and `-137` need the
+  engine's or the server's lane (asked in their inboxes where a field is missing).
 - **Left for M7** (told in sub2's inbox): a Conflux's Marketplace has no button 18 in the original,
   ours shows it.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q280**, **MCL-STUB-140**
-  (the free numbers below them are the parallel branches'). Done tasks in full:
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q280**, **MCL-STUB-140**. Done tasks in full:
   `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6); the queue's done tasks:
   `QUEUE-ARCHIVE.md`.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests**, stacked, none `cross-lane`: T6g's **#1779** (`map-client/e24-m6-t6g`),
-  T6f's **#1783** (`-t6f`, contains #1779), T6h's **#1785** (`-t6h`, contains #1783): watch them
-  until they merge, then correct this line (T6e's #1777 merged 2026-12-22).
+- **Open pull requests:** the closure's (`map-client/e24-m6-closure`, not `cross-lane`): watch it
+  until it merges, then correct this line (T6e's #1777, T6g's #1779, T6f's #1783, T6h's #1785 and
+  #1786 merged 2026-12-22).
 
 ## Recent sessions
+
+- **2026-12-22, M6 T7 and T8** (a lead, seven reviewers, five fixers, one builder of T7 and of the
+  merge; the server stopped once, nothing lost). T7's game found nothing new. The merge put the Hill
+  Fort, the Altar and the view of the world through the fixers' shared pass, and every window game was
+  played again on it: one script (`hero-screen`) fell to M8 T8b's last town box, answered now, its
+  sibling `hero-artifacts` too. MCL-Q215 (b) and MCL-Q255 (a) answered by the user.
 
 - **2026-12-21 night to 12-22, M6 T6e to T6h** (in parallel with T7 and the closure's fixes, by the
   user's instruction; one VM, a worktree and a Wine instance each). **T6e:** one builder made T6e
@@ -74,13 +76,3 @@ lane HANDOFF's (three sessions).
   verify-once clients verified code 08f99c8 on d807b7d. The lead: six traps (one merged into "The
   sandbox's disk fills"), HANDOFF/QUEUE/epic line, the PR. A slip at the start: `git log` and
   `status` in the user's repo folder (no lock: checked at once; `.git/index` rewritten).
-
-- **2026-12-21, M6 T6d3a** (from 08:58 to ~17:30, a stop between). The PC's originals staged
-  first (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`);
-  #1735 found merged (`master` 13a850a); the clients baseline verified there (light gates); Wine
-  set up with the three video archives. **T6d3 cut by the user by screen** (three offered):
-  T6d3a the Black Market this session, T6d3b the town's screen 3 next. One worker built it
-  (design §6.39, the log's "M6 T6d3a"): stopped mid-run by the account's usage limit and a VM
-  restart (its work pushed), resumed with `SendMessage` for the checks. MCL-Q227 (its question)
-  answered (a) by the user; five traps by the lead. A slip at the start: `git log` and `status`
-  in the user's repo folder (no new lock: checked at once).

@@ -459,7 +459,7 @@ impl Open {
         let outcome = match &mut self.child {
             Some(Child::Box(open)) => open.press(point),
             Some(Child::Creature(modal)) => modal.press(point),
-            Some(Child::Popup(_) | Child::Held(_)) => return Answer::Nothing,
+            Some(Child::Popup(_) | Child::Held(_)) => return self.right_release(),
             None => return Self::answer(self.dialog.press(point)),
         };
         self.child_outcome(outcome)
@@ -470,7 +470,7 @@ impl Open {
         let outcome = match &mut self.child {
             Some(Child::Box(open)) => open.release(),
             Some(Child::Creature(modal)) => modal.release(),
-            Some(Child::Popup(_) | Child::Held(_)) => return Answer::Nothing,
+            Some(Child::Popup(_) | Child::Held(_)) => return self.right_release(),
             None => return Self::answer(self.dialog.release()),
         };
         self.child_outcome(outcome)
@@ -486,8 +486,9 @@ impl Open {
         Self::answer(self.dialog.right_press(point))
     }
 
-    /// The right button released: what it held closes; else a button the mouse holds ends its
-    /// loop.
+    /// The right button released: what it held closes (so does a left press or release under it, the
+    /// click dropped: `popup_run_held` 0x602A40, design §6.52); else a button the mouse holds ends
+    /// its loop.
     pub fn right_release(&mut self) -> Answer {
         match &self.child {
             Some(child) if child.held() => {
@@ -522,7 +523,10 @@ impl Open {
         let outcome = match &mut self.child {
             Some(Child::Box(open)) => open.key_up(by),
             Some(Child::Creature(modal)) => modal.key_up(by),
-            Some(Child::Popup(_) | Child::Held(_)) => return Answer::Nothing,
+            // The key's button let go without its click (CLT-Q39 (b)).
+            Some(Child::Popup(_) | Child::Held(_)) => {
+                return Self::answer(self.dialog.let_go(by));
+            }
             None => return Self::answer(self.dialog.key_up(by)),
         };
         self.child_outcome(outcome)

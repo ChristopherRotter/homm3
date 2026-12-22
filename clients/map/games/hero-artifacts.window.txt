@@ -47,6 +47,9 @@ wait 0.5
 key Return
 wait 1.5
 shot closed
+# Red has no town: told after the turn's first command (GENRLTXT 7, since E24 M8 T8b); its OK
+key Return
+wait 1
 # the screen again: picked up and put back, no question
 click 641 228
 wait 1.5
@@ -68,3 +71,13 @@ key Return
 wait 1.5
 shot given
 quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect the hero screen of hero 0 opened
+expect to: ArtifactAt { hero: 0, place: Worn { position: 2 } } } } taken
+expect the hero screen closed
+expect told: TownLost
+expect the hero screen of hero 0 opened
+expect the hero screen shows hero 1
+expect to: ArtifactAt { hero: 1, place: Worn { position: 2 } } } } taken
+expect the hero screen closed

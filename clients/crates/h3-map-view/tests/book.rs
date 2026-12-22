@@ -409,16 +409,22 @@ fn the_cast_button_s_book_casts_refuses_describes_and_holds_its_help() {
     assert!(book.draws("PLAYERS.PAL").len() > book.open.dialog_draws(&layout.book, "P", 0).len());
     assert!(!book.moved(&mut memory, &texts, place(1)));
     assert_eq!(
-        book.press(&mut memory, &texts, (place(1), false)),
-        Answer::Nothing
-    );
-    assert_eq!(
         book.key(&mut memory, &texts, (ESCAPE, "e")),
         Answer::Nothing
     );
-    assert_eq!(book.release(), Answer::Nothing);
     assert_eq!(book.right_release(), Answer::Changed);
     assert_eq!(book.right_release(), Answer::Nothing);
+    // A left press or release ends it too, the click dropped (`popup_run_held`, R6-5).
+    for press in [true, false] {
+        book.give(Some(laid(&held, Style::Popup)), Style::Popup);
+        let ended = if press {
+            book.press(&mut memory, &texts, (place(1), false))
+        } else {
+            book.release()
+        };
+        assert_eq!(ended, Answer::Changed);
+        assert!(book.over().is_none());
+    }
     // The book's keys: a turn, nothing, the close; a key it does not know nothing.
     assert_eq!(book.key(&mut memory, &texts, (0x4B, "l")), Answer::Nothing);
     assert_eq!(book.key(&mut memory, &texts, (0x1E, "a")), Answer::Changed);

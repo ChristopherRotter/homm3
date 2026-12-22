@@ -25,8 +25,10 @@
 //!   in words (the turn's time ran out, a level-up holds the game) or whose answer shows nothing:
 //!   the close with no spell (`h3_map_view::casts::CLOSED`), drawn as a recording's.
 
+use h3_content::SpellId;
+use h3_game::GameRuleset;
 use h3_map::model::Pos;
-use h3_map_view::casts::{self, Answered, DIMENSION_DOOR, SCUTTLE_BOAT, TOWN_PORTAL};
+use h3_map_view::casts::{self, Answered, TOWN_PORTAL};
 use h3_map_view::live::{Cast, TownName};
 use h3_map_view::reach::TargetAsked;
 use h3_map_view::status;
@@ -36,18 +38,13 @@ use h3_ui::text::{Args, Catalogue};
 use crate::window::{Refusal, Session, Targets};
 use crate::world_play;
 
-/// Town Portal's mastery from which it asks for a town (Advanced: its town list, M6 T5f2).
-const ADVANCED: u8 = 2;
-
-/// Whether the original's `spell` at `mastery` casts at a target play's dialog or list chooses
-/// (E24 M6 T5f2): Dimension Door, Scuttle Boat, Town Portal from Advanced; its targets asked as
+/// Whether `spell` at `mastery` casts at a target play's dialog or list chooses (E24 M6 T5f2):
+/// as the engine's `rules` have it (since E24 M6 T8, R4-8: `AdventureSpell::targets_at`; the
+/// packs' Dimension Door, Scuttle Boat and, from Advanced, Town Portal); its targets asked as
 /// the book closes on it (`crate::book_play`).
-pub(crate) fn targeted(spell: u16, mastery: u8) -> bool {
-    match u8::try_from(spell) {
-        Ok(DIMENSION_DOOR | SCUTTLE_BOAT) => true,
-        Ok(TOWN_PORTAL) => mastery >= ADVANCED,
-        _ => false,
-    }
+pub(crate) fn targeted(rules: &GameRuleset, spell: u16, mastery: u8) -> bool {
+    (rules.adventure().adventure_spell(SpellId::from_raw(spell)))
+        .is_some_and(|effect| effect.targets_at(mastery))
 }
 
 /// What the hosted book's close plays: the cast given to the loop, the view of the world its host
@@ -97,13 +94,13 @@ pub(crate) fn closed(
             vec![format!("spell {spell}: none of the original's")],
         ));
     };
+    let at_target = targeted(s.rules(), spell, mastery);
     match original {
-        DIMENSION_DOOR | SCUTTLE_BOAT => {
-            return dialog(&*s, (original, at, hero), targets, None);
-        }
-        TOWN_PORTAL if mastery >= ADVANCED => {
+        // Town Portal's targets in its list of the towns, the others' on the map.
+        TOWN_PORTAL if at_target => {
             return dialog(&*s, (original, at, hero), targets, Some(towns));
         }
+        _ if at_target => return dialog(&*s, (original, at, hero), targets, None),
         _ => {}
     }
     let before = s.view().ok_or("the session gives no view")?;

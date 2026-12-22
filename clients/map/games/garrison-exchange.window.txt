@@ -51,3 +51,8 @@ click 556 431
 wait 2
 shot closed
 quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect army: MapGarrison, slot: 0 }, to: ArmySlot { army: Hero { hero: 0 }, slot: 3 } } } } taken
+expect army: Hero { hero: 0 }, slot: 1 }, to: ArmySlot { army: MapGarrison, slot: 1 } } } } taken
+expect the army dialog hosted

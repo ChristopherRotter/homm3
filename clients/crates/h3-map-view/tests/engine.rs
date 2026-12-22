@@ -219,12 +219,21 @@ fn snapshot(observation: &GameObservation) -> ServerMessage {
 
 /// The start of `observation`'s record on the game's map.
 fn start(g: &Game, observation: &GameObservation) -> Result<engine::Start, Refused> {
+    start_with(g, observation, &templates())
+}
+
+/// [`start`] with the game's templates `templates`.
+fn start_with(
+    g: &Game,
+    observation: &GameObservation,
+    templates: &[ObjectTemplate],
+) -> Result<engine::Start, Refused> {
     let record = text(&g.header, &[snapshot(observation)]);
     let loaded = engine::load(&record, &g.bytes, rules())?;
     engine::start(
         &loaded,
         Art::File(&g.art),
-        &templates(),
+        templates,
         &town_art(),
         records(),
         rules(),
@@ -422,6 +431,100 @@ fn a_random_dwelling_moved_right() {
         let defs = start.table["defs"].as_array().unwrap();
         assert_eq!(defs[dwelling].as_str(), Some("avrcgen0.def"));
     }
+}
+
+/// The class and subclass `game()`'s random dwelling became, by the type its view tells.
+fn became_dwelling(observation: &GameObservation) -> (u32, u32) {
+    let shown = observation
+        .adventure
+        .objects
+        .iter()
+        .find(|o| (o.anchor.x, o.anchor.y) == (8, 15))
+        .unwrap();
+    let id = ObjectTypeId::from_raw(shown.object_type);
+    let key = &rules().adventure().object_type(id).unwrap().key;
+    engine::dwelling_class(key.as_str()).unwrap()
+}
+
+/// [`templates`] with the game's last template of `class` and `subclass`, `DW.def`, and one before
+/// it of another picture.
+fn with_dwelling((class, subclass): (u32, u32)) -> Vec<ObjectTemplate> {
+    let mut templates = templates();
+    for def in ["DWold.def", "DW.def"] {
+        let line = format!(
+            "{def} 0{} 1{} 111111111 011111111 {class} {subclass} 0 0",
+            "1".repeat(47),
+            "0".repeat(47)
+        );
+        templates.push(ObjectTemplate::from_objects_txt(&line).unwrap());
+    }
+    templates
+}
+
+#[test]
+fn every_dwelling_type_s_class_is_the_import_s() {
+    // E24 M6 T8 (R1-1, design-m6 §6.53): the view's table of the dwellings' classes against the
+    // import: each placed dwelling of class 17 and 20 imported, its type's key the class's again.
+    let kinds: Vec<(u32, u32)> = (0..80).map(|s| (17, s)).chain([(20, 0), (20, 1)]).collect();
+    let at = |i: usize| (3 + i % 11 * 3, 3 + i / 11 * 3);
+    let mut text = String::from(
+        "size = 36\nterrain = \"grass\"\nheroes = [{ at = [1, 34] }, { at = [34, 34], owner = 1 }]\nview = [0, 0, 0]\n",
+    );
+    let mut templates = templates();
+    for (i, (class, subclass)) in kinds.iter().enumerate() {
+        let line = format!(
+            "D{class}n{subclass}.def 0{} 1{} 111111111 011111111 {class} {subclass} 0 0",
+            "1".repeat(47),
+            "0".repeat(47)
+        );
+        templates.push(ObjectTemplate::from_objects_txt(&line).unwrap());
+        let (x, y) = at(i);
+        text.push_str(&format!(
+            "[[objects]]\ndef = \"D{class}n{subclass}.def\"\nat = [{x}, {y}]\n"
+        ));
+    }
+    let (map, extras) = Situation::parse(&text)
+        .unwrap()
+        .build(&BTreeMap::new(), &templates)
+        .unwrap();
+    let bytes = writer::gzip(&writer::write_with(&map, &extras).unwrap());
+    let raw = h3_map::read(&bytes, &Limits::default()).unwrap();
+    let setup = h3_map::import(&raw, rules()).unwrap();
+    let mut checked = 0;
+    for o in &setup.map.objects {
+        let here = (usize::from(o.anchor.x), usize::from(o.anchor.y));
+        let Some(i) = (0..kinds.len()).find(|&i| at(i) == here) else {
+            continue;
+        };
+        let t = rules()
+            .adventure()
+            .object_type(o.object_type.unwrap())
+            .unwrap();
+        assert_eq!(engine::dwelling_class(t.key.as_str()), Some(kinds[i]));
+        checked += 1;
+    }
+    assert_eq!(checked, kinds.len());
+    assert_eq!(engine::dwelling_class("base:refugee_camp"), None);
+}
+
+#[test]
+fn a_random_dwelling_is_drawn_and_named_as_what_it_became() {
+    // E24 M6 T8 (R1-1, design-m6 §6.53): the view tells the dwelling's drawn type (E08 T94a), so
+    // the start gives the game's last template of its class and subclass, as `random_dwellings_
+    // resolve` 0x502B60 does, and the mouse-over, the visit and the names read a placed one's.
+    let g = game();
+    let (class, subclass) = became_dwelling(&g.observation);
+    let templates = with_dwelling((class, subclass));
+    let start = start_with(&g, &g.observation, &templates).unwrap();
+    let dwelling = object(&g, "avrcgen0.def");
+    assert_eq!(
+        start.table["defs"].as_array().unwrap()[dwelling].as_str(),
+        Some("DW.def")
+    );
+    assert_eq!(
+        numbers(&start.table["classes"].as_array().unwrap()[dwelling]),
+        [i64::from(class), i64::from(subclass)]
+    );
 }
 
 #[test]
@@ -3626,6 +3729,7 @@ fn what_a_record_s_visits_tell() {
         revealed: Vec::new(),
         battle: None,
         flag: None,
+        scholar: None,
     };
     let found = |class, events| visits::told(&visit(events), [class, 0], "Rion");
     let find = |told: Option<Told>| match told {
@@ -4253,6 +4357,7 @@ fn what_the_record_tells_play() {
         revealed: Vec::new(),
         battle: None,
         flag: None,
+        scholar: None,
     };
     let revealed = GameEvent::Adventure {
         event: AdventureEvent::TilesRevealed {
@@ -4380,6 +4485,7 @@ fn what_a_record_s_box_tells() {
         revealed: Vec::new(),
         battle: None,
         flag: None,
+        scholar: None,
     };
     let Some(Told::Ask {
         ask: Ask::OpenBox { rewards, hero, .. },
@@ -4498,6 +4604,7 @@ fn a_record_s_visits_laid_out_each_on_its_own() {
             revealed: Vec::new(),
             battle: None,
             flag: None,
+            scholar: None,
         }
     };
     let mut visits = vec![
@@ -4722,6 +4829,7 @@ fn a_record_s_object_taken_alone() {
         answers: Vec::new(),
         revealed: Vec::new(),
         battle: None,
+        scholar: None,
     };
     assert_eq!(visits::told(&visit, [81, 0], "Rion"), Some(Told::Taken));
     assert_eq!(visits::told(&visit, [26, 0], "Rion"), None);
@@ -4791,6 +4899,7 @@ fn what_a_record_s_flags_tell() {
         answers,
         revealed: Vec::new(),
         battle: None,
+        scholar: None,
     };
     let told = |v: &engine::Visit, class, subclass| visits::told(v, [class, subclass], "Rion");
     let flag = |told: Option<Told>| match told {
@@ -5274,7 +5383,8 @@ fn a_walk_s_reveal_draws_a_random_object_as_what_it_became() {
     // it (ADV-FOG-005: Judgement Day's Royal Griffins on Blue's day 3); both shown: each becomes
     // what a start with both in sight makes of it (the pile of its resource, the picture of its
     // creature), and the monster gives the mouse-over the start's word. An object the file does
-    // not hold there gives nothing.
+    // not hold there gives nothing. Since E24 M6 T8 (R1-1) a random dwelling on the fringe too,
+    // its own template's picture whole.
     use h3_protocol::wire::game::{
         AdventureCommand, AdventureReveal, GameCommand, GameReveal, Pos, RevealedArea,
         RevealedView, Tile,
@@ -5293,12 +5403,14 @@ fn a_walk_s_reveal_draws_a_random_object_as_what_it_became() {
         let a = g.art.objects[i].anchor;
         (u16::from(a.x), u16::from(a.y))
     };
-    let hidden = [anchor(resource), anchor(monster)];
+    let dwelling = object(&g, "avrcgen0.def");
+    let hidden = [anchor(resource), anchor(monster), anchor(dwelling)];
+    let templates = with_dwelling(became_dwelling(&g.observation));
     let mut fogged = g.observation.clone();
     let a = &mut fogged.adventure;
     let at = |o: &Object| o.anchor.level == 0 && hidden.contains(&(o.anchor.x, o.anchor.y));
     let shown: Vec<Object> = a.objects.iter().filter(|o| at(o)).cloned().collect();
-    assert_eq!(shown.len(), 2);
+    assert_eq!(shown.len(), 3);
     a.objects.retain(|o| !at(o));
     for &(x, y) in &hidden {
         let (x, y) = (usize::from(x), usize::from(y));
@@ -5361,9 +5473,9 @@ fn a_walk_s_reveal_draws_a_random_object_as_what_it_became() {
         ],
     );
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
-    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
-    // What the start makes of both in sight.
-    let t = start(&g, &g.observation).unwrap().table;
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates).unwrap();
+    // What the start makes of the three in sight.
+    let t = start_with(&g, &g.observation, &templates).unwrap().table;
     let drawn = |i: usize| {
         let class = numbers(&t["classes"][i]);
         Drawn {
@@ -5379,7 +5491,17 @@ fn a_walk_s_reveal_draws_a_random_object_as_what_it_became() {
     assert_eq!(
         played.moves[0].sighted,
         Sighted {
-            pictures: vec![(resource, drawn(resource)), (monster, drawn(monster))],
+            pictures: vec![
+                (resource, drawn(resource)),
+                (monster, drawn(monster)),
+                (
+                    dwelling,
+                    Drawn {
+                        own: Some("DW.def".to_owned()),
+                        ..drawn(dwelling)
+                    }
+                ),
+            ],
             words: vec![(monster, first)],
             ..Sighted::default()
         }
@@ -6028,6 +6150,7 @@ fn what_a_record_s_battles_tell() {
             army: None,
             hidden: false,
         }),
+        scholar: None,
     };
     let fight =
         |ended: Vec<GameEvent>| match visits::told(&visit(ended, Vec::new()), [54, 139], "Rion") {
@@ -6525,6 +6648,7 @@ fn a_live_visit_asks_the_question_of_the_decision_held_open() {
         answers: Vec::new(),
         revealed: Vec::new(),
         battle: None,
+        scholar: None,
     };
     let text = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
@@ -6726,6 +6850,28 @@ fn a_hire_s_question_is_asked_on_its_sources() {
         assert_eq!(ask.as_ref(), Some(&asked), "{class:?}");
         assert!(asked.asks(), "{asked:?}");
         assert_eq!(asked.style(), Style::OkCancel);
+    }
+    // E24 M6 T8 (R1-1): a random dwelling the view could not resolve (a type of a pack's own, or
+    // no template of the game's) is asked by its offer all the same, never a visit's notice, whose
+    // OK declines it; its name none, not the random template's subclass's.
+    for class in 216..=218 {
+        let one = visits::opened(&hire(vec![0]), [class, 3], None, "");
+        assert!(
+            matches!(
+                one,
+                Some(Ask::Hire { dwelling: u32::MAX, joins, .. }) if joins.creature == 0
+            ),
+            "{class}: {one:?}"
+        );
+        let four = visits::opened(&hire(vec![32, 33, 116, 117]), [class, 3], None, "");
+        assert_eq!(
+            four,
+            Some(Ask::Recruit(Recruit::Four {
+                dwelling: u32::MAX,
+                creatures: [32, 33, 116, 117],
+            })),
+            "{class}"
+        );
     }
 }
 
@@ -6982,6 +7128,7 @@ fn a_live_shipyard_s_dialog_and_its_boxes() {
         answers,
         revealed: Vec::new(),
         battle: None,
+        scholar: None,
     };
     let told = |v: &engine::Visit| match visits::live(v, &boat, ([87, 0], None), "Rion") {
         Some(Told::Ask { ask, answered, .. }) => Some((ask, answered)),
@@ -7107,6 +7254,7 @@ fn a_live_visit_s_notice_of_a_decision_the_view_does_not_ask() {
         answers,
         revealed: Vec::new(),
         battle: None,
+        scholar: None,
     };
     let decline = Answer::Offer {
         consent: Consent::Decline,
@@ -7358,6 +7506,7 @@ fn a_den_of_thieves_tells_its_guild() {
         revealed: Vec::new(),
         battle: None,
         flag: None,
+        scholar: None,
     };
     assert_eq!(
         visits::told(&visit(events.clone()), [97, 0], "Rion"),
@@ -7544,6 +7693,7 @@ fn a_live_visit_s_guards_question() {
         answers,
         revealed: Vec::new(),
         battle,
+        scholar: None,
     };
     let text = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
@@ -7679,6 +7829,7 @@ fn a_record_s_guards_question_as_play_s() {
             army: None,
             hidden: false,
         }),
+        scholar: None,
     };
     let fought = visit(
         vec![(answer(Consent::Accept), vec![started.clone()])],
@@ -7889,6 +8040,147 @@ fn a_record_s_dwelling_guards_by_its_battle() {
 }
 
 #[test]
+fn a_live_hire_s_yes_shows_what_became_of_its_free_creatures() {
+    // E24 M6 T8 (R1-2, design-m6 §6.53): a level-1 dwelling's hire accepted in play: its creatures
+    // joined, none left or no room for them, each its box (GENRLTXT 424, 423, 426); the hire
+    // dialog opened instead (a level-2 one's), or declined, none.
+    use h3_map_view::asks::Ask;
+    use h3_map_view::engine::visits::{self, Answered, Told};
+    use h3_map_view::live::Stack;
+    use h3_protocol::wire::game::{
+        AdventureEvent, Answer, Consent, Decision, GameEvent, Offer, OfferKind, Pos as WirePos,
+    };
+    use h3_ui::text::Catalogue;
+    let hire = Decision::Offer {
+        offer: Offer {
+            hero: 0,
+            object_type: 1,
+            anchor: WirePos {
+                x: 5,
+                y: 4,
+                level: 0,
+            },
+            kind: OfferKind::Hire { creatures: vec![0] },
+        },
+    };
+    let answered = |consent, after: Vec<GameEvent>| {
+        let visit = engine::Visit {
+            at: h3_map::model::Pos { x: 5, y: 4, z: 0 },
+            walk: 0,
+            hero: 0,
+            hero_type: None,
+            held: engine::Held::default(),
+            levels: Vec::new(),
+            flag: None,
+            events: Vec::new(),
+            answers: vec![(Answer::Offer { consent }, after)],
+            revealed: Vec::new(),
+            battle: None,
+            scholar: None,
+        };
+        match visits::live(&visit, &hire, ([17, 56], None), "Rion") {
+            Some(Told::Ask { ask, answered, .. }) => (ask, answered),
+            told => panic!("{told:?}"),
+        }
+    };
+    let asked = |count, free, room| Ask::Hire {
+        dwelling: 56,
+        joins: Stack { creature: 0, count },
+        free,
+        room,
+        flag: false,
+    };
+    let event = |event| {
+        vec![
+            GameEvent::DayStarted { day: 1 },
+            GameEvent::Adventure { event },
+        ]
+    };
+    let joined = event(AdventureEvent::CreaturesJoined {
+        hero: 0,
+        creature: 0,
+        count: 14,
+    });
+    let refused = event(AdventureEvent::JoinRefused {
+        hero: 0,
+        creature: 0,
+        count: 14,
+    });
+    let none = event(AdventureEvent::NoneToRecruit {
+        object_type: 1,
+        anchor: WirePos {
+            x: 5,
+            y: 4,
+            level: 0,
+        },
+        creature: 0,
+    });
+    let text = include_str!("../../../map/assets/base.toml");
+    let tables = tables::load(&[tables::parse(text).unwrap()], "base").unwrap();
+    let (art, texts) = (tables.map.finds, Catalogue::default());
+    for (after, ask, boxes) in [
+        (joined, asked(14, true, true), 1),
+        (refused, asked(14, true, false), 1),
+        (none, asked(0, true, true), 1),
+        (Vec::new(), asked(0, false, true), 0),
+    ] {
+        let (told, by) = answered(Consent::Accept, after);
+        assert_eq!((&told, by), (&ask, Answered::Yes));
+        let reply = told.yes(&art, &texts);
+        assert_eq!(reply.map_or(0, |r| r.boxes.len()), boxes, "{ask:?}");
+    }
+    assert_eq!(
+        answered(Consent::Decline, Vec::new()),
+        (asked(0, false, true), Answered::No)
+    );
+}
+
+#[test]
+fn a_deserted_refugee_camp_is_a_find() {
+    // E24 M6 T8 (R1-4, design-m6 §6.53): a Refugee Camp with no creature left asks nothing and
+    // tells `ObjectEmpty` (`visit_refugee_camp` 0x4A4600): ADVEVENT 44's box, in play and in a
+    // record; without the event, or at another object, nothing.
+    use h3_map_view::engine::visits::{self, Told};
+    use h3_map_view::finds::{Find, Gain};
+    use h3_protocol::wire::game::{AdventureEvent, GameEvent, Pos as WirePos};
+    let visit = |events| engine::Visit {
+        at: h3_map::model::Pos { x: 5, y: 4, z: 0 },
+        walk: 0,
+        hero: 0,
+        hero_type: None,
+        held: engine::Held::default(),
+        levels: Vec::new(),
+        flag: None,
+        events,
+        answers: Vec::new(),
+        revealed: Vec::new(),
+        battle: None,
+        scholar: None,
+    };
+    let empty = GameEvent::Adventure {
+        event: AdventureEvent::ObjectEmpty {
+            object_type: 9,
+            anchor: WirePos {
+                x: 5,
+                y: 4,
+                level: 0,
+            },
+        },
+    };
+    assert_eq!(
+        visits::told(&visit(vec![empty.clone()]), [78, 0], ""),
+        Some(Told::Find {
+            find: Find::Deserted,
+            gain: Gain::default(),
+            taken: false,
+            flag: None,
+        })
+    );
+    assert_eq!(visits::told(&visit(Vec::new()), [78, 0], ""), None);
+    assert_eq!(visits::told(&visit(vec![empty]), [106, 0], ""), None);
+}
+
+#[test]
 fn a_live_visit_s_answer_is_the_record_s() {
     // E24 M5 T4b (design §5.27): the button by the engine's answer, the question's facts brought
     // up to what the answer told.
@@ -7933,6 +8225,7 @@ fn a_live_visit_s_answer_is_the_record_s() {
         answers,
         revealed: Vec::new(),
         battle: None,
+        scholar: None,
     };
     let told = |v: &engine::Visit, d: &Decision, class| match visits::live(
         v,
@@ -8426,6 +8719,7 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
             army: None,
             hidden: false,
         }),
+        scholar: None,
     };
     let text = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
@@ -8612,6 +8906,7 @@ fn a_battle_against_another_player_s_hero_or_town_is_its_fight() {
             army: None,
             hidden: false,
         }),
+        scholar: None,
     };
     let text = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml"),
@@ -8786,6 +9081,7 @@ fn what_a_won_guards_battle_leaves() {
             army: None,
             hidden: false,
         }),
+        scholar: None,
     };
     let fought = |ended: Vec<GameEvent>| visit(vec![(accept, Vec::new())], ended);
     // The battle's own part, then the rest.
@@ -9109,6 +9405,131 @@ fn a_later_snapshot_and_a_reveal_tell_more_objects() {
     .unwrap();
     let gone = start.table.get("gone").and_then(Value::as_array).unwrap();
     assert!(gone.contains(&Value::Integer(i64::try_from(fake).unwrap())));
+}
+
+#[test]
+fn a_cast_s_reveal_is_the_cast_s_not_the_next_walk_s() {
+    // E24 M6 T8 (R4-3, design-m6 section 6.51): Red's walk north told as a cast's command in play's
+    // record: what its reveal shows is the cast's, an empty boat with it, and a walk after it
+    // tells none of it again. In a record on its map's file no cast is told: the next walk's.
+    use h3_protocol::wire::game::{AdventureCommand, Boat, GameCommand, Pos};
+    let g = game_on(map_file(&north_map()));
+    let text = hosted_records(&g, 1, true).swap_remove(0);
+    let record = engine::parse(&text).unwrap();
+    let live = |record| engine::live(record, rules(), engine::Live::default()).unwrap();
+    let walked = live(record.clone());
+    let told = ToldArt::of(&walked.first().unwrap().adventure).unwrap();
+    let played = |loaded: &engine::Loaded| {
+        engine::played(loaded, Art::Told(&told), rules(), &templates()).unwrap()
+    };
+    let shown = played(&walked).moves[0].sighted.clone();
+    assert!(!shown.pictures.is_empty());
+    assert!(played(&walked).casts.is_empty());
+    let mut cast = record.clone();
+    let boat = Boat {
+        tile: Pos {
+            x: 9,
+            y: 4,
+            level: 0,
+        },
+        kind: 1,
+        facing: 2,
+    };
+    let mut at = 0;
+    for (i, message) in cast.messages.iter_mut().enumerate() {
+        match message {
+            ServerMessage::GameAccepted { command, .. } => {
+                if let GameCommand::Adventure {
+                    command: AdventureCommand::MoveHero { hero, .. },
+                } = *command
+                {
+                    *command = GameCommand::Cast {
+                        hero,
+                        spell: 8,
+                        target: None,
+                    };
+                }
+            }
+            ServerMessage::GameReveal { reveal, .. } if at == 0 => {
+                reveal.adventure.boats.push(boat);
+                at = i;
+            }
+            _ => {}
+        }
+    }
+    // The same walk after it, its events and its reveal none of the cast's.
+    cast.messages.truncate(at + 1);
+    cast.messages.push(accepted(GameCommand::Adventure {
+        command: AdventureCommand::MoveHero {
+            hero: red_hero(&g),
+            path: vec![Pos {
+                x: 10,
+                y: 7,
+                level: 0,
+            }],
+        },
+    }));
+    let cast = played(&live(cast));
+    assert_eq!(cast.casts.len(), 1);
+    assert_eq!(cast.casts[0].sighted, shown);
+    let boats: Vec<_> = cast.casts[0]
+        .boats
+        .iter()
+        .map(|b| (b.at.x, b.at.y))
+        .collect();
+    assert_eq!(boats, [(9, 4)]);
+    assert_eq!(cast.moves[0].sighted, Sighted::default());
+    assert!(cast.moves[0].boats.is_empty());
+}
+
+/// Red's hero of `g`.
+fn red_hero(g: &Game) -> u16 {
+    (g.observation.adventure.heroes.iter())
+        .find(|h| h.owner == 0)
+        .unwrap()
+        .id
+}
+
+#[test]
+fn a_walk_flies_by_fly_or_a_worn_artifact_on_land() {
+    // E24 M6 T8 (R4-5, design-m6 section 6.51): Fly's level on for the day or Angel Wings worn, on
+    // land; no other artifact, a combination without such a part or a hero in a boat.
+    use h3_protocol::wire::game::{AdventureCommand, Artifact, GameCommand, Pos};
+    let g = game();
+    let red = red_hero(&g);
+    let walk = accepted(GameCommand::Adventure {
+        command: AdventureCommand::MoveHero {
+            hero: red,
+            path: vec![Pos {
+                x: 11,
+                y: 10,
+                level: 0,
+            }],
+        },
+    });
+    let flying = |fly: Option<u8>, worn: Option<&str>, boat: Option<u8>| {
+        let mut view = g.observation.clone();
+        let hero = (view.adventure.heroes.iter_mut())
+            .find(|h| h.id == red)
+            .unwrap();
+        hero.own.as_mut().unwrap().spells.fly = fly;
+        hero.boat = boat;
+        let info = view.heroes.iter_mut().find(|h| h.id == red).unwrap();
+        let details = info.details.as_mut().unwrap();
+        details.worn[0] = worn.map(|key| Artifact {
+            artifact: rules().core().artifact_by_key(key).unwrap().raw(),
+            spell: None,
+        });
+        let record = text(&g.header, &[snapshot(&view), walk.clone()]);
+        let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+        let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+        played.moves[0].flying
+    };
+    assert!(!flying(None, None, None));
+    assert!(flying(Some(0), None, None));
+    assert!(flying(None, Some("base:angel_wings"), None));
+    assert!(!flying(None, Some("sod:admirals_hat"), None));
+    assert!(!flying(Some(3), Some("base:angel_wings"), Some(1)));
 }
 
 #[test]

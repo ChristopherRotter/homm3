@@ -345,6 +345,30 @@ fn a_horizontal_bar_s_thumb_is_sixteen_wide_for_a_page() {
 }
 
 #[test]
+fn a_bar_of_every_tick_a_treasury_holds_takes_its_value_a_press_and_a_move() {
+    // R6-4 (E24 M6 T8): the market's bar, 137 long with buttons of 16 (its travel 89), over
+    // `i32::MAX` ticks: 89 times a value from 24 129 030 on was past `i32`, which panics.
+    let mut bar = Scrollbar::new(Look {
+        id: 1,
+        at: [0, 0],
+        size: [137, 16],
+        def: String::from("IGPCRDIV.def"),
+        track: String::from("slider.pcx"),
+        button: 16,
+        step: 0,
+    });
+    bar.reset(i32::MAX);
+    bar.set_value(i32::MAX - 1);
+    assert_eq!(bar.value(), i32::MAX - 1);
+    assert_eq!(frames_x(&bar)[2], (4, 16 + 89));
+    // The track's last pixel: the most again, reported since it was not yet; its middle: half.
+    assert_eq!(bar.press([120, 8]), Some(i32::MAX - 1));
+    let half = bar.moved([68, 8]).unwrap();
+    assert!((half - i32::MAX / 2).abs() < i32::MAX / 89, "{half}");
+    assert_eq!(bar.moved([16, 8]), Some(0));
+}
+
+#[test]
 fn a_new_count_of_ticks_keeps_the_value_clamped() {
     // `scrollbar_set_ticks` 0x5970B0 (E24 M8 T7c): the Multiplayer dialog's list each second.
     let mut bar = duration(10);

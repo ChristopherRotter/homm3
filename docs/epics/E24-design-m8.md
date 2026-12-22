@@ -1703,7 +1703,8 @@ Judgement Day under 1-minute turns, Purple the server's computer, no drop; `--ch
   `Ping` ("keep the connection alive"), its nonce the chat's next and its `Pong` another pong,
   never a round trip of the chat's. **Not covered:** a dialog held over the viewer's own turn for
   over 5 minutes (the window's dialogs read no session then); a keep-alive that never waits
-  belongs to the connection's I/O thread, the client lane's.
+  belongs to the connection's I/O thread, the client lane's. (Covered since E24 M6 T8,
+  design-m6 §6.50: each pass of a hosted dialog reads the session.)
 
 **Run** (the same recipe, built; not kept): both windows idle for `--check 330`, Red's turns run
 out at 57 940, 177 831 and 297 961 ms, Blue's at 118 203 and 238 350; every frame exact (1 544 and
