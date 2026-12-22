@@ -2092,7 +2092,10 @@ fn an_open_decision_manages_the_heroes_it_holds_alone() {
     let (mut view, _) = game();
     assert!(hero::managed(&view, 4) && hero::managed(&view, 9));
     view.decision = Some(Decision::Meeting { heroes: [4, 9] });
-    assert_eq!([4, 9, 5].map(|h| hero::managed(&view, h)), [true, true, false]);
+    assert_eq!(
+        [4, 9, 5].map(|h| hero::managed(&view, h)),
+        [true, true, false]
+    );
     view.decision = Some(Decision::ArmyDialog {
         hero: 9,
         group: Vec::new(),

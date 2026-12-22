@@ -1998,7 +1998,11 @@ fn an_ally_s_backpack_turns_in_the_window_alone_and_takes_a_gift_where_it_shows(
     assert_eq!(shown(&open), [8, 13, 19, 25, 31]);
     click(&mut open, RIGHT + 1);
     assert_eq!(shown(&open), [13, 19, 25, 31, 46]);
-    for five in [[8, 13, 19, 25, 31], [20, 8, 13, 19, 25], [46, 20, 8, 13, 19]] {
+    for five in [
+        [8, 13, 19, 25, 31],
+        [20, 8, 13, 19, 25],
+        [46, 20, 8, 13, 19],
+    ] {
         assert_eq!(click(&mut open, LEFT + 1), Answer::Changed);
         assert_eq!(shown(&open), five);
     }
@@ -2072,7 +2076,10 @@ fn what_scholar_taught_is_the_original_s_box() {
     let taught = scholar::of(&view, &told, rules()).unwrap();
     // The greater Scholar's hero tells, the visited one here; each list by level, then name.
     assert_eq!(taught.level, 2);
-    let [ranger, knight] = taught.heroes.each_ref().map(|h| format!("hero {}", h.hero_type));
+    let [ranger, knight] = taught
+        .heroes
+        .each_ref()
+        .map(|h| format!("hero {}", h.hero_type));
     assert_ne!(ranger, knight);
     let said = scholar::told(&taught, &texts);
     assert_eq!(

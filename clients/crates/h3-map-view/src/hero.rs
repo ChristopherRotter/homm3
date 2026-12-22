@@ -61,8 +61,8 @@ use alloc::vec::Vec;
 use h3_content::ArtifactSlotId;
 use h3_kernel::Handle;
 use h3_protocol::wire::game::{
-    ArmyStack, ArtifactPlace, Decision, Formation, GameObservation, HeroDetails, HeroFacts, HeroInfo, Loss,
-    MapHero, OfferLevels, OwnMapHero, Pos,
+    ArmyStack, ArtifactPlace, Decision, Formation, GameObservation, HeroDetails, HeroFacts,
+    HeroInfo, Loss, MapHero, OfferLevels, OwnMapHero, Pos,
 };
 use h3_ui::message::MessageBox;
 use h3_ui::stats::{HeroList, describe};
