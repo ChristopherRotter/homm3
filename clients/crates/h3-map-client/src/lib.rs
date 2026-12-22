@@ -45,6 +45,8 @@ pub mod held;
 pub mod hero;
 mod hero_play;
 mod hidden;
+pub mod hill_fort;
+mod hill_fort_play;
 pub mod host;
 pub mod hot_seat;
 pub mod market;

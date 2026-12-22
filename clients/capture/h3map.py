@@ -191,6 +191,14 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       square masked when kept); closed: the hero's skills and the treasury after. `ok`,
       `CHANGED`, `new`; `--record` and `--drawn` as recruit's. <dir> defaults to
       clients/out/university.
+  h3map.py hill-fort [--only <id>] [--out <dir>] [--record] [--drawn]
+      a Hill Fort's window (E24 M6 T6e; clients/map/hill-fort/set.toml; h3hillfort.py; the
+      runbook's "The Hill Fort"): each recording's situation staged, Red's one hero stepped by
+      the arrow key onto it, the clock frozen at the window, then the entry's inputs
+      (`h3-map-view hill-fort`'s: hover, click, press, rpress, release, rrelease, key; a point
+      from the window's corner, an item's name, `row:<i>` and the like). Open: the screen
+      compared inside the boxes, the rows' states too; closed: the hero's army and the treasury
+      after. `--record` and `--drawn` as recruit's. <dir> defaults to clients/out/hill-fort.
   h3map.py altar [--only <id>] [--out <dir>] [--record] [--drawn]
       every recording of clients/map/altar/set.toml (or one; E24 M6 T6f, h3altar.py): the
       Altar of Sacrifice's window in the original against ours (`h3-map-view altar`)
@@ -269,6 +277,7 @@ import numpy as np
 import h3adv
 import h3cap
 import h3drive
+import h3hillfort
 import h3lod
 import h3mem
 
@@ -2675,6 +2684,9 @@ def run_drawn(rest):
         un_failed, un_broken = drawn_university(base / "university", record)
         failed += un_failed
         broken += un_broken
+        hf_failed, hf_broken = h3hillfort.drawn(sys.modules[__name__], base / "hill-fort", record)
+        failed += hf_failed
+        broken += hf_broken
         mk_failed, mk_broken = drawn_market(base / "market", record)
         failed += mk_failed
         broken += mk_broken
@@ -4239,9 +4251,11 @@ TOWN_KEYS = ("Up", "Down", "space", "Return", "Escape")
 # `visit` (E24 M7 T3a2): the visit's boxes ours shows at the opening (the recording's own come by
 # themselves: `town_visit_buildings` at `town_screen_init`'s end); `build_visit` (E24 M7 T7c1) a
 # build's from the hall (`town_build_effects` inside the build's show), ours alone too.
+# `tavern` (E24 M7 T6e2): the engine's tavern offers and rumour written into the original's game
+# at the staging (`town_tavern_offers`: a town's Tavern shows ours').
 TOWN_SEQUENCE_KEYS = {"id", "situation", "town", "ms", "why", "inputs", "outlines", "every",
                       "music", "drawn", "visit", "build_visit", "refused", "seed", "generator",
-                      "engine"}
+                      "engine", "tavern"}
 TOWN_SEQUENCE_LIMIT = 20_000
 # Every millisecond's screen is dumped until the opening is over (the fades change the screen
 # with nothing in memory: design §7.9); after it only where the state read or an input says the
@@ -4418,10 +4432,12 @@ def town_state(mem, t0, own):
             stepped = {i["at"] for i in items if i["id"] == SHIPYARD_BOAT}
             items = [i for i in items if i["id"] != SHIPYARD_BOAT]
         # E24 M7 T6e1: the University's items share the town dialog's ids (from 100), so a DEF
-        # frame is kept for a picture's or a button's alone, as the hero screen's.
+        # frame is kept for a picture's or a button's alone, as the hero screen's. E24 M7 T6e2:
+        # the tavern dialog's and the Thieves' Guild's (their ids from 0) the services' labels.
         over = (hall_over_items(items, own) if kind in ("hall", "build")
                 else window_over_items(items, own) if kind in ("fort", "guild")
-                else service_over_items(items, own) if kind in ("smith", "transformer", "boat")
+                else service_over_items(items, own)
+                if kind in ("smith", "transformer", "boat", "tavern", "thieves")
                 else hero_over_items(items, own)
                 if kind in ("hero", "university", "university_buy")
                 else town_items(items, own))
@@ -4494,6 +4510,26 @@ def town_lines(t, before, now):
             flat = value if isinstance(value, list) else [value]
             lines.append(f"{t} {key} " + " ".join(map(str, flat)))
     return lines
+
+
+def town_tavern_offers(mem, path):
+    """E24 M7 T6e2 (design-m7 §7.70): the engine's two tavern offers and its rumour of the
+    situation `path` (ours' `tavern --offers`, the game begun as the replay begins it) written into
+    the original's game: the offers into Red's tavern and their heroes' records
+    (`tavern_write_offers`: the original's own draw differs), the rumour's text (RandTvrn.txt's
+    row; none an empty one) into game +0x4E419; another kind of rumour fails the staging."""
+    lines = run(MAP_VIEW, "tavern", str(path), "--offers").splitlines()
+    tavern_write_offers(mem, tavern_offers(lines), None)
+    told = next((line.split(" ", 1)[1] for line in lines if line.startswith("rumour ")), "None")
+    row = re.fullmatch(r"Some\(Text \{ row: (\d+) \}\)", told)
+    if told == "None":
+        text = b""
+    elif row:
+        rows = [r[0] if r else "" for r in h3lod.table("RANDTVRN.TXT")]
+        text = rows[int(row[1])].encode("cp1252")
+    else:
+        raise RuntimeError(f"{path.stem}: the engine's rumour {told} is no text rumour")
+    mem.write_bytes(mem.game() + TAVERN_RUMOUR, text + b"\0")
 
 
 def town_overdue(mem, t0, i):
@@ -4577,6 +4613,8 @@ def town_sequence(entry, out, full=False):
     try:
         if music and game.ack(need=True)[19] != 1:
             raise RuntimeError("xdd.dll did not hook play_music (a stale xdd.dll? setup.sh)")
+        if entry.get("tavern"):
+            town_tavern_offers(mem, path)
         x, y = entry["town"]
         town = mem.town_at(x - 2, y, 0)
         if town is None or town["owner"] != mem.current_player():
@@ -8544,6 +8582,8 @@ def main(args):
         return run_recruit(args[1:])
     if args[:1] == ["university"]:
         return run_university(args[1:])
+    if args[:1] == ["hill-fort"]:
+        return h3hillfort.run(sys.modules[__name__], args[1:])
     if args[:1] == ["market"]:
         return run_market(args[1:])
     if args[:1] == ["altar"]:  # E24 M6 T6f (h3altar.py)

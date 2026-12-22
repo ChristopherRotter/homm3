@@ -3624,6 +3624,114 @@ engine change, no question (MCL-Q229 not needed), no stub.
   the town screen: `sub2/QUEUE.md`'s inbox), a purchase's combination question (`MCL-STUB-111`),
   the turn's time's close.
 
+## 6.41 The Hill Fort's window (M6 T6e, read 2026-12-21)
+
+T6's fifth window, the map's alone (no town shares it). E08 T127a2 read its rules (the rows, the
+prices, the clicks: `E08-trades.md` §13); this task the rest, whole: `hill_fort_dialog_create`
+0x4E75F0 (its items), `hill_fort_rows` 0x4E7EB0's messages to them, `hill_fort_dialog_proc`
+0x4E8850 (the moves, the presses), `hill_fort_item_press` 0x4E8690 (new), `hill_fort_dialog_destroy`
+0x4E7E10 and the map's call (`visit_object`'s case 35, 0x4A9172 to 0x4A91DD). The engine agrees
+with every rule (E08 T130, D-74); its view (`HillFortWindow`: each stack's row with its upgrade,
+price and state, the whole's price and state) gives every fact the window shows.
+
+- **The window** (flags 2: no shadow): 652 × 348, built at (50, 50), centred by `dialog_place`
+  (−1, −1) before it shows: **(74, 126)**; the arrow cursor set and shown first (`mouse_set_cursor`
+  0, 1). Its items in order:
+  - 200 `APhlftBk.pcx` (0, 0) whole, **in its own colours**: the viewing player's (0x200/0xD to id
+    200) go to the newer item 200, OK's box, which has none (MCL-Q231; recorded: blue for Red);
+    202 the object's name (OBJNAMES 35, "Hill Fort") (0, 20, 652, 348) in `bigfont.fnt` colour 7;
+    203 the hero's large portrait (30, 60), 58 × 64; **201 the status line** on `APhlftrt.pcx` (7,
+    322, 637, 19) in `smalfont.fnt` colour 1; 200 again, `Box64x30.pcx` (293, 274); **0x7802 OK**
+    `iOkay.def` (294, 275), 64 × 30, **Escape and Enter**.
+  - For each slot i, x = 104 + 76i: 205 + i the creature's portrait `TwCrPort.def` frame creature +
+    2 at (x + 3, 60), 58 × 64; 212 + i the count in `Verd10B.fnt` colour 1, right, in a box 58 × 64
+    at (x + 3, **107**: 124 less the height of `Calli10R.fnt`, 17, not its own font's 18), so its
+    box reaches from the portrait's foot to beside the button; 219 + i `smalres.def` frame 6 (gold)
+    at (x, 128) and 226 + i its text in the same box 62 × 18, `smalfont.fnt`, right; 233 + i and
+    240 + i a second resource's, 20 below.
+  - For each resource r, at (104 + 76r, 237), 62 × 20: 247 + r `smalres.def` frame r, 254 + r its
+    amount in the sum, right.
+  - 261 + i the slot's button (x + 3, 171), 58 × 29, **the keys 1 to 7**; **204 All** (30, 232),
+    58 × 29, **A**.
+- **A stack's row:** its portrait, its count (`%d`), the gold's picture whatever the price with the
+  text of the price (`%d`), GENRLTXT **345 "Free"** (level 1) or **346 "N/A"** (no upgrade); the
+  second resource the **last** of the other six the price has, its picture and amount; its button's
+  DEF by the state (`hill_fort_row_buttons` 0x63EB34: `aphlf1y.def`, `aphlf1g.def`, `aphlf1r.def`
+  for 0, 1, 2), enabled in every state. **An empty slot:** its portrait, count and pictures hidden,
+  its button disabled (frame 2) in the constructor's DEF, the third. **The sum:** each resource's
+  amount above 0 with its picture, neither at 0; All's DEF by the whole's state
+  (`hill_fort_all_buttons` 0x63EB40: `aphlf4y.def`, `aphlf4g.def`, `aphlf4r.def`).
+- **The second amount left behind** (0x4E81BC; **MCL-Q229**): a row without a second resource hides
+  the picture 233 + i and leaves the text 240 + i as it was, so an upgraded Angel's row reads "N/A"
+  with "2" under it (recorded: `upgrade-second`, `all`).
+- **A click** (0x200/0xD): a slot's by its state: 1 the stack upgraded and paid, 0 GENRLTXT **314**
+  ("already upgraded", a neutral creature's too), 2 **315**, each in a box of style 1 (an OK, no
+  picture, centred); All's by the whole's: 1 every row in slot order without a message, 0 **316**,
+  2 **317**; after either, a box's too, the rows computed again and the window drawn whole and
+  shown. OK ends the dialog; the visit then sets the team's kind mark. A box's OK takes Enter alone
+  (its one hotkey; recorded: `told-none-escape`).
+- **The hover** (the procedure's type 4; `dialog_item_id_at`: the newest item shown and not
+  disabled): on another item than the last (`hill_fort_hovered` 0x67F184) the default cursor's
+  frame 1 and its text into 201, drawn and shown: 203 GENRLTXT **16** with the hero's name and its
+  class, 204 **433** "Upgrade All Creatures", 205 + i the creature's plural, 261 + i **319** with
+  it; any other item, and none (off the window), the frame 0 and the empty text. So a portrait's
+  foot (from 47 below its top, the count's box) names nothing, and an empty slot's button is the
+  title's box. The text is not written again while the mouse stays on an item (an upgraded
+  stack's button keeps its creature's old name). **The item outlives the dialog** (**MCL-Q230**):
+  the global is −1 at the program's start alone, so the next window's first move onto the item the
+  last one was left on (by a key's close) names nothing.
+- **A press of either button** (0x200/0xC, 0xE at the press; `hill_fort_item_press` 0x4E8690): 203
+  the hover's text in `message_box`, the left's an OK box, the right's a popup held (style 4); a
+  creature's portrait or its count's box **the creature's own dialog** (`creature_type_dialog_create`
+  0x5F4210 centred, (251, 144), 298 × 311), the left's modal with its OK, the right's held; nothing
+  on an empty slot and any other item (a price, the sum, a button's right press).
+- **Sounds:** `button.wav` at each DEF button's down (`button_press` 0x4568B8, the ledger's row:
+  the slots', All's, OK's, a box's and the creature dialog's OK; none for an empty slot's); the
+  window's functions play none (`scripts/exe.py sounds`: no site from 0x4E75F0 to 0x4E8BB8), an
+  upgrade neither.
+- **Seen** (the recordings): every reading above as read, **every recording exact at its first
+  run**: the background blue for Red, the empty slot's button grey in the third DEF's frame 2, the
+  counts at y 107, the stale "2" and the Angels' "8", the button whose gems the first upgrade
+  spent turned red (`upgrade-dear`), the message box's cursor put back, the creature's dialog
+  centred.
+- **Recorded** (`h3map.py hill-fort`, the runbook's "The Hill Fort"; `clients/map/hill-fort/`, each
+  twice, every box and every row's state exact, 0 pixels differing): three situations, Red's Ranger
+  below a Hill Fort at Normal's start: `fort-mixed` (Pikemen × 20 free, Archers × 10 for 125 gold,
+  Wood Elves × 3 for 37, Pegasi × 3 for 56, an Angel for 2 000 gold and 2 gems, Rogues × 5 without
+  an upgrade, a slot empty), `fort-dear` (Angels × 4 and Giants × 3, each affordable alone, not
+  both; Pegasi × 3 000 for 56 250; Marksmen) and `fort-none`. Thirty-nine recordings: `open`,
+  `open-dear`, `open-none`; the hovers `hover-hero`, `-all`, `-creature`, `-count`, `-row`,
+  `-empty`, `-off`; the presses `hero-box`, `hero-popup`, `creature`, `creature-closed`,
+  `creature-held`, `creature-count`, `rpress-gold`, `press-row`, `press-all`, `press-empty`; the
+  refusals `told-none`, `-none-closed`, `-none-escape`, `-dear`, `-all-none`, `-all-dear`; the
+  upgrades `upgrade-free`, `-second`, `-key`, `-hover`, `-dear`, `-dear-told`, `all`; six closing
+  ones compared by the hero's army and Red's treasury after: `leave-ok`, `-enter`, `-escape`,
+  `upgrade-closed`, `all-closed`, `dear-closed`.
+- **Not recorded:** the last window's item kept over two visits (MCL-Q230), two other resources in
+  one price (no town creature's upgrade has them: the last alone would show), another player's
+  colours, a press and a release apart over two items, the turn's time expiring with the window
+  open, a game of version 0 (`E08-trades.md` §21).
+- **Built** (E24 M6 T6e, *provisional*, the agent's choices): **`h3_ui::hill_fort`** (common,
+  additive): `HillFortLayout` (the layout's `[hill_fort]`), `Standing`, `Price`, `Row`, `HillFort`,
+  `Texts` (the host's facts and texts), `layout` (the items in the executable's order, OK's box a
+  distinct id), `Open` (`hover`, `cursor`, `hovered` the item kept for the next window, `press`,
+  `moved`, `release`, `right_press`, `right_release`, `key` by the scan code, `key_up`, `let_go`,
+  `again` the rows after an upgrade; `Answer::Told`, `Popup`, `Creature`, `Upgrade`, `All`,
+  `Leave`), `PLACE`, `SIZE`. **`h3_map_view::hill_fort`**: the keys `map.hill-fort.*` (GENRLTXT 314
+  to 317, 319, 345, 346, 433; the title `object.35`, the hero's text the hero screen's), `of` (the
+  engine's rows by slot, "Free" an upgrade without a price, the second resource the price's last),
+  `open`, `Kit`, `child` (a box, a popup, the creature's dialog by `creature::open_type` at
+  `CREATURE_AT`), `Open` (its child, the engine's commands, `after`). `h3-map-view hill-fort` (the
+  harness's ours); `h3hillfort.py` (`h3map.py hill-fort`). `h3_sdl::Key`'s `Digit3` to `Digit7`
+  (common, additive).
+- **In play** (`MCL-STUB-7` narrowed): the engine's `Decision::HillFort` is hosted over the map in
+  place of its notice (`HostedWindow::HillFort`, `crate::hill_fort_play`, `paint::hosts_window`): a
+  slot's button and All the session's `HillFortAnswer::Upgrade` and `All`, the window given the
+  view after each (the rows, the sum, the states), OK, Enter and Escape its `Leave`; the default
+  cursor's frame 1 over an item with a text (`Dialog::cursor_frame`); the two oddities as the
+  original's until answered (`hill_fort_play::ODDITIES`, MCL-Q229 and Q230).
+- **Left:** nothing of the Hill Fort; the turn's time's close (every hosted window's).
+
 ## 6.43 The Altar of Sacrifice's window: the frame and the artifacts' screen (M6 T6f, read 2026-12-21)
 
 The largest window of T6 (the user's order: read, drawn, recorded, in play in one piece, in three

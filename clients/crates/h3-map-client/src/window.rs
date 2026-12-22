@@ -87,6 +87,7 @@ use crate::cast_play;
 use crate::dialogs::{self, Closed, Dialog, Graphics, Settings};
 use crate::files;
 use crate::hero_play;
+use crate::hill_fort_play;
 use crate::market_play;
 use crate::meeting_play;
 use crate::paint::{self, Assets, Painter, Setup, Widened};
@@ -1116,6 +1117,8 @@ enum HostedWindow {
     Tavern(u16),
     /// A Trading Post's market window (`crate::market_play`), with its visitor (E24 M6 T6d1).
     Market(u16),
+    /// A Hill Fort's window (`crate::hill_fort_play`), with its visitor (E24 M6 T6e).
+    HillFort(u16),
     /// The Altar of Sacrifice's window (`crate::altar_play`), with its visitor (E24 M6 T6f).
     Altar(u16),
 }
@@ -1130,6 +1133,7 @@ impl HostedWindow {
             Self::University(_) => "University",
             Self::Tavern(_) => "tavern",
             Self::Market(_) => "market",
+            Self::HillFort(_) => "Hill Fort",
             Self::Altar(_) => "Altar",
         }
     }
@@ -1144,6 +1148,7 @@ impl HostedWindow {
             | Self::University(hero)
             | Self::Tavern(hero)
             | Self::Market(hero)
+            | Self::HillFort(hero)
             | Self::Altar(hero) => hero,
         }
     }
@@ -2056,6 +2061,9 @@ pub(crate) fn window(
     // facts give (`Gain::shown`).
     let mut visitor: Option<u16> = None;
     let mut mouse_again = false;
+    // The item a Hill Fort's window left entered (E24 M6 T6e, `hill_fort_hovered` 0x67F184: kept
+    // over the game's windows, MCL-Q230).
+    let fort_hovered = std::cell::Cell::new(None);
     let mut hosting = Hosting::default();
     let Setup {
         mut painter,
@@ -3210,6 +3218,8 @@ pub(crate) fn window(
                     // art lent to them while the painter draws the map under the screen.
                     let chain = town_play::Chain::new(facts);
                     let art = painter.art().clone();
+                    // The town's Tavern's clip (E24 M7 T6e2), as a map Tavern's.
+                    let videos = crate::tavern::archives_of(&options.install);
                     let fixed = town_play::Fixed {
                         layout: &layout,
                         tables: &tables.map,
@@ -3224,6 +3234,7 @@ pub(crate) fn window(
                         halls: &halls,
                         waiting: asked.waiting,
                         keys: &keys,
+                        videos: &videos,
                     };
                     let opened = town_play::Hosted::open(
                         &chain,
@@ -4055,6 +4066,12 @@ pub(crate) fn window(
                 {
                     market.hero.map(HostedWindow::Market)
                 }
+                // A Hill Fort's window (E24 M6 T6e, design-m6 §6.41), with its visitor.
+                Some((_, Decision::HillFort { fort }))
+                    if matches!(s.decision(), Some(Decision::HillFort { .. })) =>
+                {
+                    Some(HostedWindow::HillFort(fort.hero))
+                }
                 // The Altar of Sacrifice's window (E24 M6 T6f, design-m6 §6.45), with its visitor.
                 Some((_, Decision::Altar { altar }))
                     if matches!(s.decision(), Some(Decision::Altar { .. })) =>
@@ -4179,6 +4196,23 @@ pub(crate) fn window(
                             market_play::Hosted::open(&mut *s, fixed)
                                 .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
                         }
+                        // A Hill Fort's window (E24 M6 T6e), the item its last one left entered
+                        // kept as the original's.
+                        HostedWindow::HillFort(_) => {
+                            let fixed = hill_fort_play::Fixed {
+                                layout: &layout,
+                                archives: &archives,
+                                tables: battle_tables,
+                                portraits: &tables.map.status.portraits,
+                                catalogue: &tables.texts,
+                                manifest,
+                                player,
+                                bugs: options.bugs,
+                                hovered: &fort_hovered,
+                            };
+                            hill_fort_play::Hosted::open(&mut *s, fixed)
+                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                        }
                         // The Altar of Sacrifice's window (E24 M6 T6f).
                         HostedWindow::Altar(_) => {
                             let laying = altar::Laying {
@@ -4211,6 +4245,7 @@ pub(crate) fn window(
                                     sod,
                                     player,
                                     bugs: options.bugs,
+                                    place: tavern_play::Place::Map,
                                 };
                                 tavern_play::Hosted::open(&mut *s, fixed, host_ms(win))
                                     .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
@@ -4364,6 +4399,10 @@ pub(crate) fn window(
                     // A Trading Post's OK (E24 M6 T6d1: `MarketAnswer::Leave`).
                     Some(HostedWindow::Market(_)) => {
                         !matches!(s.decision(), Some(Decision::Market { .. }))
+                    }
+                    // A Hill Fort's OK (E24 M6 T6e: `HillFortAnswer::Leave`).
+                    Some(HostedWindow::HillFort(_)) => {
+                        !matches!(s.decision(), Some(Decision::HillFort { .. }))
                     }
                     // The Altar's Done (E24 M6 T6f: `AltarAnswer::Leave`).
                     Some(HostedWindow::Altar(_)) => {

@@ -14,7 +14,12 @@
 //!   (`SetupSelect`, its heroes completed by `SetupHeroes`), colours (`SetupColour`), options
 //!   (`SetupOptions`) and panel (`SetupPanel`); a record's town, hero and bonus by the slot that
 //!   holds its colour (a colour no slot holds: its town and bonus by the host), any handicap by
-//!   the host (`SetupSet`). The summaries are the host's word until Begin (T7b2).
+//!   the host (`SetupSet`). The summaries are the host's word until Begin.
+//! - **Begin** (T7b2b, §8.44): the host's alone, on the original's conditions ([`Setup::begin`]: a
+//!   selection, the host's own colour, two slots with one); the setup then holds still while the
+//!   selected map's file comes (its connection's upload, not this core's), refusing every join and
+//!   request but a line and a leaving (`SetupBeginning`); its host takes what the game is made of
+//!   ([`Setup::begun`]), or it goes on ([`Setup::resume`]).
 //! - **A reset** (a new list or selection, the host's leaving): every record Random town, hero and
 //!   bonus, handicap 0; each slot keeps its colour where a human may play it on the selected map,
 //!   else none (the original re-runs `scenario_players_init`).
@@ -80,6 +85,27 @@ pub struct Setup {
     selection: Option<u32>,
     heroes: SetupHeroes,
     panel: u8,
+    /// Whether it begins: the host's file on its way ([`Setup::begin`]).
+    beginning: bool,
+}
+
+/// What a game in setup begins with ([`Setup::begun`]; E24 M8 T7b2b): its host makes the whole
+/// game of it and the selected map's file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Begun {
+    /// The rules for hosts' maps it is played under: their id.
+    pub rules: String,
+    /// The host's summary of the selected map, as the guests saw it.
+    pub summary: MapSummary,
+    /// The records by colour, red first.
+    pub records: [SetupRecord; SLOTS],
+    /// The game's difficulty.
+    pub difficulty: u8,
+    /// The turn's duration: a record of `turndur.txt`.
+    pub duration: u8,
+    /// Each held slot's connection and colour, the host's first, then in the slots' order: the
+    /// first seated is the whole game's host.
+    pub seats: Vec<(ConnId, Option<u8>)>,
 }
 
 /// Whether `text` is a game in setup's name or a slot's (`OpenSetup`, `JoinSetup`): 1 to
@@ -159,6 +185,7 @@ impl Setup {
             selection: None,
             heroes: SetupHeroes::default(),
             panel: 0,
+            beginning: false,
         }
     }
 
@@ -166,9 +193,23 @@ impl Setup {
     /// slot, the setup's requests are checked against the sender's slot, `Say` is the chat,
     /// `Leave` empties the slot and closes. A game's messages are answered as by a connection in
     /// no game (`NotSeated` numbered 0, a join or a watch `NoSuchGame`: a game in setup is none);
-    /// the connection's and the lobby's are not the setup's: ignored here.
+    /// the connection's and the lobby's are not the setup's: ignored here, `SetupBegin` too, whose
+    /// file is the connection's to take (its task asks [`Setup::begin`]). While it begins, a join
+    /// and every request of the setup's is `SetupBeginning`.
     pub fn handle(&mut self, conn: ConnId, message: ClientMessage, out: &mut Vec<Outbound>) {
         match message {
+            ClientMessage::JoinSetup { .. }
+            | ClientMessage::SetupMaps { .. }
+            | ClientMessage::SetupSelect { .. }
+            | ClientMessage::SetupHeroes { .. }
+            | ClientMessage::SetupColour { .. }
+            | ClientMessage::SetupSet { .. }
+            | ClientMessage::SetupOptions { .. }
+            | ClientMessage::SetupPanel { .. }
+                if self.beginning =>
+            {
+                out.push(refused(conn, Refusal::SetupBeginning));
+            }
             ClientMessage::JoinSetup { player, .. } => self.join(conn, player, out),
             ClientMessage::SetupMaps { from, entries } => self.maps(conn, from, entries, out),
             ClientMessage::SetupSelect { entry, heroes } => self.select(conn, entry, heroes, out),
@@ -215,6 +256,7 @@ impl Setup {
             | ClientMessage::CreateMapGame { .. }
             | ClientMessage::UploadMap { .. }
             | ClientMessage::MapPiece { .. }
+            | ClientMessage::SetupBegin { .. }
             | ClientMessage::ListReplays { .. }
             | ClientMessage::FetchArchived { .. }
             | ClientMessage::FetchArchivedMap { .. }
@@ -234,7 +276,8 @@ impl Setup {
     /// The connection `conn` is gone (a dropped connection is a leaving: the setup holds no
     /// token): its slot is emptied and its colour freed, the others told (`Left`); the host's
     /// passes to the lowest held slot, the list and the selection gone, the records reset
-    /// (`HostLeft`). Nothing for a connection without a slot, nor once no slot is left.
+    /// (`HostLeft`), and its Begin over. Nothing for a connection without a slot, nor once no slot
+    /// is left.
     pub fn disconnected(&mut self, conn: ConnId, out: &mut Vec<Outbound>) {
         let Some(left) = self.slot_of(conn) else {
             return;
@@ -251,12 +294,76 @@ impl Setup {
             self.selection = None;
             self.heroes = SetupHeroes::default();
             self.panel = 0;
+            self.beginning = false;
             self.reset();
             SetupCause::HostLeft { slot }
         } else {
             SetupCause::Left { slot }
         };
         self.tell(cause, out);
+    }
+
+    /// `SetupBegin` of connection `conn` (E24 M8 T7b2b; the original's conditions in its order,
+    /// `scenario_begin_tail` 0x58BFC0): the host's, a map selected, its own slot with a colour, two
+    /// slots with one at least; else why not, nothing changed. It begins then, every slot told
+    /// (`Beginning`), until [`Setup::begun`] makes the game or [`Setup::resume`] ends it.
+    pub fn begin(&mut self, conn: ConnId, out: &mut Vec<Outbound>) -> Result<(), Refusal> {
+        if !self.is_host(conn) {
+            return Err(Refusal::NotSetupHost);
+        }
+        if self.beginning {
+            return Err(Refusal::SetupBeginning);
+        }
+        self.placed()?;
+        self.beginning = true;
+        self.tell(SetupCause::Beginning {}, out);
+        Ok(())
+    }
+
+    /// Whether it begins by connection `conn`'s request, its host's: whose file it waits for.
+    pub fn begins(&self, conn: ConnId) -> bool {
+        self.beginning && self.is_host(conn)
+    }
+
+    /// What it begins with, its file come: its state now, the conditions checked again (a slot may
+    /// have left since [`Setup::begin`]).
+    pub fn begun(&self) -> Result<Begun, Refusal> {
+        let summary = self.placed()?.clone();
+        let slots = || self.slots.iter().enumerate();
+        let host = slots().filter(|&(at, _)| at == self.host);
+        let guests = slots().filter(|&(at, _)| at != self.host);
+        let seats = host.chain(guests).filter_map(|(_, slot)| slot.as_ref());
+        Ok(Begun {
+            rules: self.rules.clone(),
+            summary,
+            records: self.records,
+            difficulty: self.difficulty,
+            duration: self.duration,
+            seats: seats.map(|slot| (slot.conn, slot.colour)).collect(),
+        })
+    }
+
+    /// Its Begin ends without a game: the host refused for `reason`, if its connection was not told
+    /// already (a piece's refusal), and the state told to every slot (`Changed`): it goes on.
+    pub fn resume(&mut self, reason: Option<Refusal>, out: &mut Vec<Outbound>) {
+        let host = self.slots[self.host].as_ref().map(|slot| slot.conn);
+        out.extend(host.zip(reason).map(|(host, reason)| refused(host, reason)));
+        self.beginning = false;
+        self.tell(SetupCause::Changed {}, out);
+    }
+
+    /// The selected map, if the setup may begin with its slots as they stand: the host's holds a
+    /// colour and two at least do.
+    fn placed(&self) -> Result<&MapSummary, Refusal> {
+        let selected = self.selected().ok_or(Refusal::NoSelection)?;
+        let coloured = |slot: &Slot| slot.colour.is_some();
+        if !self.slots[self.host].as_ref().is_some_and(coloured) {
+            return Err(Refusal::NoColour);
+        }
+        if self.slots.iter().flatten().filter(|s| coloured(s)).count() < 2 {
+            return Err(Refusal::TooFewPlayers);
+        }
+        Ok(selected)
     }
 
     /// Whether connection `conn` holds a slot.
@@ -270,7 +377,7 @@ impl Setup {
     }
 
     /// What the lobby lists of it: its id, name and rules, its host slot's name, the slots taken
-    /// and whether every one is.
+    /// and whether it takes no joiner (every slot taken, or it begins).
     pub fn info(&self) -> SetupInfo {
         let taken = self.slots.iter().flatten().count();
         let host = self.slots[self.host].as_ref();
@@ -280,7 +387,7 @@ impl Setup {
             rules: self.rules.clone(),
             host: host.map(|slot| slot.name.clone()).unwrap_or_default(),
             slots: index(taken),
-            full: taken == SLOTS,
+            full: self.beginning || taken == SLOTS,
         }
     }
 
@@ -328,6 +435,7 @@ impl Setup {
             selection: self.selection,
             heroes: self.heroes.clone(),
             panel: self.panel,
+            beginning: self.beginning,
         }
     }
 

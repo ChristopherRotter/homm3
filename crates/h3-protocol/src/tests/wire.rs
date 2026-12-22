@@ -206,6 +206,11 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             duration: 10,
         },
         ClientMessage::SetupPanel { panel: 3 },
+        // E24 M8 T7b2b (v151): its Begin.
+        ClientMessage::SetupBegin {
+            seq: 24,
+            size: 4096,
+        },
     ];
     out.extend(
         [
@@ -834,6 +839,11 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             Refusal::BadComputers,
             // E24 M8 T5b2c4a (v140).
             Refusal::BadLine,
+            Refusal::SetupBeginning,
+            Refusal::NoSelection,
+            Refusal::NoColour,
+            Refusal::TooFewPlayers,
+            Refusal::OtherMap,
         ]
         .map(|reason| ServerMessage::Refused { reason }),
     );
@@ -890,6 +900,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             GoodbyeReason::CommandLimit,
             GoodbyeReason::Abandoned,
             GoodbyeReason::HandedOver,
+            GoodbyeReason::NoColour,
         ]
         .map(|reason| ServerMessage::Goodbye { reason }),
     );
@@ -1618,6 +1629,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             setup::SetupCause::Left { slot: 2 },
             setup::SetupCause::HostLeft { slot: 0 },
             setup::SetupCause::Changed {},
+            setup::SetupCause::Beginning {},
         ]
         .map(|cause| ServerMessage::SetupState {
             cause,

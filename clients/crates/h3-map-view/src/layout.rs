@@ -104,6 +104,8 @@ pub struct AdventureLayout {
     /// 0 and 1, since E24 M6 T6d2 screen 4, §6.38; shared with the town screen's Marketplace and
     /// Freelancer's Guild).
     pub market: h3_ui::market::MarketLayout,
+    /// A Hill Fort's window (E24 M6 T6e, design-m6 §6.41: `hill_fort_dialog_create` 0x4E75F0).
+    pub hill_fort: h3_ui::hill_fort::HillFortLayout,
     /// The Altar of Sacrifice's window (E24 M6 T6f, design-m6 §6.43: `altar_dialog_create`
     /// 0x55FDD0).
     pub altar: crate::altar::AltarLayout,
@@ -453,6 +455,21 @@ impl AdventureLayout {
             (k.bar.def.as_str(), ".DEF"),
             (k.bar.track.as_str(), ".PCX"),
         ]);
+        // A Hill Fort's window (E24 M6 T6e).
+        let h = &self.hill_fort;
+        out.extend([
+            (h.background.as_str(), ".PCX"),
+            (h.status.as_str(), ".PCX"),
+            (h.title_font.as_str(), ".FNT"),
+            (h.count_font.as_str(), ".FNT"),
+            (h.font.as_str(), ".FNT"),
+            (h.font_palette.as_str(), ".PAL"),
+            (h.creatures.as_str(), ".DEF"),
+            (h.resources.as_str(), ".DEF"),
+            (h.ok_box.as_str(), ".PCX"),
+            (h.ok.as_str(), ".DEF"),
+        ]);
+        out.extend((h.rows.iter().chain(&h.all)).map(|b| (b.as_str(), ".DEF")));
         // The Altar of Sacrifice's window (E24 M6 T6f).
         let a = &self.altar;
         out.extend([
