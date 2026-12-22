@@ -233,11 +233,7 @@ pub(super) fn reaches(state: &GameState, rules: &GameRuleset, player: PlayerId) 
                     open: false,
                 };
                 // No hero is selected during the folds, so none is lifted.
-                let threat = Threat {
-                    gates: &gates,
-                    lifted: None,
-                };
-                adventure.computer_search(core, part, state.heroes(), &start, &threat)
+                Threat::new(&gates, None).search(state, rules, &start)
             });
         let reached: Vec<TownId> = own
             .iter()

@@ -63,14 +63,14 @@ pub(super) fn grail(
     let mut first: Option<(Pos, PuzzleOrigin)> = None;
     let mut several = false;
     let mut unknown = None;
-    // Once the fits lay the view at several places and one of them shows nothing known, the
-    // place is that one: the scan stops.
+    // Once the fits lay the view at several places, only a fit that shows nothing known can still
+    // change the place; and at the first of those the scan stops.
     'scan: for level in 0..map.levels() {
         for y in 0..map.height() {
             for x in 0..map.width() {
                 let (column, row) = params.origin((x, y));
                 let origin = PuzzleOrigin { column, row, level };
-                let Some(blind) = fits((map, &known), &shown, origin, columns) else {
+                let Some(blind) = fits((map, &known), &shown, (origin, columns), several) else {
                     continue;
                 };
                 let pos = Pos::new(x, y, level);
@@ -94,21 +94,24 @@ pub(super) fn grail(
 /// on the map `map` as its viewer sees it (`known`: whether it knows a tile's terrain, the
 /// adventure state's `ground_known`): `Some(true)` when no tile it shows with a terrain lies where
 /// the viewer knows the terrain, `Some(false)` when every such one has its terrain there, none
-/// when a tile lies on the wrong side of the map's edge or shows another terrain.
+/// when a tile lies on the wrong side of the map's edge or shows another terrain. With `blind`
+/// only a view that shows nothing known is asked for: none at the first known tile too.
 fn fits(
     (map, known): (&StaticMap, &impl Fn(Pos) -> bool),
     shown: &[(usize, Option<TerrainId>)],
-    origin: PuzzleOrigin,
-    columns: usize,
+    (origin, columns): (PuzzleOrigin, usize),
+    blind: bool,
 ) -> Option<bool> {
-    shown.iter().try_fold(true, |blind, &(at, terrain)| {
+    shown.iter().try_fold(true, |unknown, &(at, terrain)| {
         let tile = (origin.tile(at, columns))
             .map(|(x, y)| Pos::new(x, y, origin.level))
             .and_then(|pos| map.tile(pos).map(|tile| (pos, tile)));
         match (tile, terrain) {
-            (None, None) => Some(blind),
-            (Some((pos, _)), Some(_)) if !known(pos) => Some(blind),
-            (Some((_, tile)), Some(terrain)) => (tile.terrain == terrain).then_some(false),
+            (None, None) => Some(unknown),
+            (Some((pos, _)), Some(_)) if !known(pos) => Some(unknown),
+            (Some((_, tile)), Some(terrain)) => {
+                (!blind && tile.terrain == terrain).then_some(false)
+            }
             (Some(_), None) | (None, Some(_)) => None,
         }
     })

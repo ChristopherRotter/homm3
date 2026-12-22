@@ -18,6 +18,7 @@
 //! caller hands it the hero with its points less the overlay; its colleagues' through
 //! [`Planner::spent`]) and the turn's boat marks (CPU-WLK-007).
 
+mod boxed;
 mod danger;
 mod field;
 pub(super) mod gates;
