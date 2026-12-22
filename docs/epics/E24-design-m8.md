@@ -3492,16 +3492,22 @@ protocol change. Names, flags and the bar's steps are *provisional*.
   window behind the loading screen, then the same way. `--check <s>`: a server's game's view with
   every frame read back and its record compared with the server's (the runners').
 
-**A guest's share** (`MCL-STUB-54`): the first view is one message whose size nothing tells before,
-so its window shows 0 % until it is there. It needs the snapshot's bytes in `GameJoined`.
+**The shares** (`MCL-STUB-54`): a guest's first view is one message whose size nothing tells before,
+so its window shows 0 % until it is there. It needs the snapshot's bytes in `GameJoined`. The host's
+counts the file's pieces (about 3 kB each) the socket took, not those the server has: the system's
+buffer takes a small file at once, so that its window shows 100 % while the guests still wait. It
+needs the server's word on the pieces read.
 
 **The runner** `clients/map/games/begin.online.window.sh [--search] [--slow]`: two windows of the
 player's program on displays of their own, driven in turn by `begin.online.windows.txt`'s lines from
-the main menu to day 2 (`h3play.py do`, its display and title by `H3PLAY_DISPLAY`, `H3PLAY_TITLE`);
-the installation linked with three of its maps. The two exchange their colours and back; the first
-Begin is refused (the host's file is another map's by then: the server's `OtherMap`), its box shown,
-the wait over, and the setup goes on to the second. `--slow` puts `slow_wire.py` between, so that the
-stills show the transfer on its way.
+the main menu to day 2 and back to the menu (`h3play.py do`, its display and title by
+`H3PLAY_DISPLAY`, `H3PLAY_TITLE`); the installation linked with three of its maps. The two exchange
+their colours and back; the first Begin is refused (the host's file is another map's by then: the
+server's `OtherMap`), its box shown, the wait over, and the setup goes on to the second. `--slow`
+puts `slow_wire.py` between, so that the guest's wait lasts. What a step waits for is awaited by a
+pixel, never timed: on a loaded machine a key sent before its box is open is lost. Not in it: a slot
+without a colour (525 needs a third seat) and a line said during the wait (the host's screen is the
+loading screen by then); both have their tests.
 
 **Sounds:** the three rows above built (nothing asked); the screens' own are T7d's and play's.
 

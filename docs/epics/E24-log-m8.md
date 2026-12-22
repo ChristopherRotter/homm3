@@ -1781,7 +1781,18 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   (`network/begin/tests.rs`); the wait's lines; over the loopback host a begun game's two seats taken to
   the point where play opens, with names, lines, map and difficulty, each record the server's, and a
   seat dialed by `connect`'s arguments (`remote/tests/setups/link/seat.rs`); the chat's names drawn.
-- **Checks:** GitHub's `clients.yml` on the branch (fmt, clippy, every test, cargo-deny, coverage 100 %).
+- **Merged** with T8b's branch (T8a, fm1, fm2 and b7 in it): a seat begun from the shell keeps its
+  token in `leaving::Seats` and ends by `leaving::closing`.
+- **By hand** (`begin.online.window.sh`, and with `--search --slow`, on the merged branch; every still
+  looked at): menu, Host, the map, Join by the list and by an address, the colours exchanged and
+  back, Bob's Rampart, a refused Begin with its box and the guest's wait over, the wait's box (534),
+  the loading screens with their corner windows, both maps, "Ann: Go" and "It's Bob's turn." in the
+  chat, both End Turns, day 2, the main menu, Quit. Every frame read back exact, made afresh the same
+  and the headless loop's; both seats' records the server's.
+- **Found by the runs:** a press on the last name's flag leaves it without a colour (CLT-Q94's rule), so
+  Begin is refused with too few players; the host's share is 100 % at once for a small map (design).
+- **Checks:** GitHub's `clients.yml` on the merged branch, 6cb30ea45 (run 51003789043: fmt, clippy,
+  every test, coverage 100 %).
 - **Question:** MCL-Q140 (the wait's lines on the map). **Stub:** MCL-STUB-54 (a guest's share).
 
 ### M8 T8 — drops, leaving seats, the game's end: the reading and the design (2026-12-22)

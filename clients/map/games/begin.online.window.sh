@@ -12,9 +12,11 @@
 #   clients/map/games/begin.online.window.sh [--search] [--slow] [--keep]
 #
 # --slow puts a slow wire between the clients and the server (SLOW_BYTES a second up and down,
-# "3000 60000"): the stills then show the file's share and a guest's view on its way. The maps offered are
-# the three of MAPS below, so that the list is short and the same everywhere. A first Begin is
-# refused: the host's file is another map's by then (the server's `OtherMap`), the setup goes on.
+# "3000 60000"): the guest's wait then lasts, its box on several stills. (The host's share is 100 %
+# on them all the same: it counts what the socket took, and the system's buffer takes these files
+# whole.) The maps offered are the three of MAPS below, so that the list is short and the same
+# everywhere. A first Begin is refused: the host's file is another map's by then (the server's
+# `OtherMap`), the setup goes on.
 #
 # Needs the installation's files (`original-data/install`, or INSTALL=<dir>), xdotool, Xvfb and
 # ImageMagick; builds `h3-server` (the root's workspace) and `h3-client` (the clients'; PROFILE=
