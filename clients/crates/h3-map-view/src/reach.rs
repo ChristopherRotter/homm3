@@ -82,7 +82,8 @@ pub struct Stand {
     /// The turns' starts taken so far.
     pub turns: usize,
     /// The host's answers taken so far (E24 M5 T4b: a reach asked under a decision the engine
-    /// held open is none, and an answer may change it).
+    /// held open is none, and an answer may change it), a town screen's close that told a hero
+    /// its Castle Gate sent among them (E24 M7 T6e4: the hero stands on another tile).
     pub answers: usize,
     /// The battles handed over whose results the host gave (E24 M5 T8, R2-1: a reach asked at a
     /// walk's plain cut, the engine holding its battle open, is none, and the battle changes it).
