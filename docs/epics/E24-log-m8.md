@@ -2104,7 +2104,7 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 
 - **The start:** the user's word on part 3 of kit `m8a` (`blue.txt`: 2.2 minutes at 44 s in, then a line a
   second from 9 to 1 in the battle's log); `map-client/e24-m8-hand-time` on the lobby's branch;
-  `cross-lane` server (`h3-protocol`, `h3-server`, protocol v159) and client (`h3-view`, `h3-ui`,
+  `cross-lane` server (`h3-protocol`, `h3-server`, protocol v160) and client (`h3-view`, `h3-ui`,
   `h3-battle-client`).
 - **Read:** the battle's chat (`combat_dialog_create`'s text and edit, 0x472600 to 0x472850, 0x473290),
   against §8.30 and §8.37, which had the chat frozen through a battle; the turn's warnings' schedule again
@@ -2126,5 +2126,7 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   the battle): the line in both windows' chats, ten warnings and the run-out in Red's, the last six of them
   on the map after the battle, Red's turn on with the time it had, both records the server's; every frame exact and the
   headless loop's the same.
+- **The number:** built as protocol v159; `master` took that for M7's Artifact Merchants (#1797), so it is v160
+  since the merge.
 - **Left:** the host's control (MCL-Q190); Escape's kept line (MCL-Q191); the chat behind a dialog over the
   battle and Auto Combat while a line is typed (`MCL-STUB-87`).

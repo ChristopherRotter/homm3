@@ -479,7 +479,10 @@ T87 to T91 implement it, each with its view tests.
   rule), else none; that ally sees the owner's Statue of Legion share and dwellings by creature, as
   the original's box shows them at the visit. Its upgrades (E24 M7 R6) are the asking player's own:
   its own town's bars and its visitor's stacks, an ally's visitor never the upper bar's, payable by
-  its own treasury. A query changes nothing and draws nothing.
+  its own treasury. Its Artifact Merchants (MCL-Q315) are told on any turn to the player whose own
+  market window there would show them (its visitor at its own town or an ally's): the stock with its
+  prices and that hero's own artifacts' sale prices; never to the owner for an ally's visitor, nor
+  to anyone else. A query changes nothing and draws nothing.
 - **`Switch { town }`** is the owner's, checked as `Open` (the turn, no decision, `UnknownTown`,
   `NotOwner`); it teaches the town's visitor and garrison hero the guild's spells, each
   `HeroChanged` to the hero's owner, and visits no building.

@@ -334,6 +334,12 @@ impl<'a> University<'a> {
         self.play(s, answer, now)
     }
 
+    /// The mouse at `at`, where the click that opened it left it (T6E-5: a right press before any
+    /// move is there); no hover, nothing moved.
+    pub(crate) const fn mouse_at(&mut self, at: [i32; 2]) {
+        self.mouse = at;
+    }
+
     /// `input` at the host's `now`, its answers through the session `s` (an error told, the dialog
     /// closed); nothing once closed.
     pub(crate) fn input<A: Answers + ?Sized>(&mut self, s: &mut A, input: &Input, now: u64) {

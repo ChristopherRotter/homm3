@@ -5,7 +5,7 @@
 //! the client's own clock.
 //!
 //! A map offer shows how its games are timed (E16 M5 T17, v60: [`OfferClock`]), before anyone
-//! joins; since v159 (E24 M8) with no limit in a battle where none is set.
+//! joins; since v160 (E24 M8) with no limit in a battle where none is set.
 //!
 //! Provisional (the 2b review list): the shapes; a player told only its own timers (another
 //! player's turn timer would show where it fights: its timer stops in a battle between players);
@@ -65,7 +65,7 @@ pub struct OfferClock {
     /// A level-up's time while it holds the game; `None`: the game waits for it.
     pub level_up_ms: Option<u32>,
     /// Each side's time at the start of a battle between two players' sides, under a limited
-    /// turn duration; `None` (v159, E24 M8): such a battle has no limit.
+    /// turn duration; `None` (v160, E24 M8): such a battle has no limit.
     pub battle_ms: Option<u32>,
     /// The time a side gains after each of its battle commands there; 0 without a limit.
     pub increment_ms: u32,

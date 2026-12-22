@@ -1217,7 +1217,8 @@ the five kept messages):
 | Hire (`recruit_dialog_show` 0x550294, `recruit_dialog_select` 0x550605) | Recruit and Max disabled at the opening, Recruit, Max and the bar at each selection (both in a network game) |
 | Castle Gate's list (`town_gate_dialog_proc` 0x5C28F3) | a row selected, OK never enabled |
 | Artifact Merchants 17, Freelancer's Guild 21, University 21 (Conflux), Skeleton Transformer 22 (Necropolis) | **no test of the turn** in their opening or set-up; the trades take `current_player_record` (the other player's on that turn); their buttons not read (MCL-Q103) |
-| The Thieves' Guild, the fort, the descriptions, the town list | as on the own turn |
+| The fort, the descriptions, the town list | as on the own turn |
+| The Tavern's Thieves' Guild (0x5D7BE0) | opens as on the own turn in the original; **ours the button disabled**, its hint an empty line (MCL-Q326 answered (a), 2026-12-22; design-m7 §7.69): the engine answers the guild only in the viewer's turn |
 
 **For T5b2c3** (the agent's proposal, *provisional* until it starts): the hero screen and the town
 screen open on another's turn as the table says, each changing control disabled as the
@@ -4672,7 +4673,7 @@ line warns": *"Not enough for testing and recording results, and it would probab
 chat rather than the battle log to display it. Also, it should default to unlimited time in battles,
 unless specifically set by the host or server (ranked)"*.
 
-**No limit by default** (the server; protocol **v159**, `cross-lane`): `Clock::battle` is an
+**No limit by default** (the server; protocol **v160**, `cross-lane`): `Clock::battle` is an
 `Option<Allowance>`, none by default, also under a limited turn. Only `battle_ms` above 0 in a `[[map]]`
 or a `[[host_rules]]` sets one (0 or absent: none; `battle_increment_ms` counts with it, 10 s where it is
 left out). Set, all is as before (SRV-Q32: under a limited turn, Fischer's). What follows:

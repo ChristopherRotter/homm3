@@ -22,6 +22,9 @@
 //! - **The towns' pictures** (E24 M7 T4d2, §7.30): each town of the view whose picture by its fort
 //!   and Capitol (`super::town_drawn`, a start's) the screen changed, by its object in the art.
 //! - **The resources** (E24 M7 T4d2): the kingdom's after the screen (a build's cost spent).
+//! - **The heroes sent** (E24 M7 T6e4, §7.81): the heroes both views hold on different tiles (a
+//!   town's Castle Gate alone moves one while its screen shows), by their types with the tile the
+//!   view after gives, and the tiles explored since the view before.
 //! - **The boats** (E24 M7 T6e1): the empty boats the view after holds on tiles the view before
 //!   held none (the town's Shipyard's boat on its spot).
 
@@ -29,11 +32,13 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_game::GameRuleset;
+use h3_map::model::Pos;
 use h3_protocol::wire::game::{Boat as WireBoat, GameObservation};
 use toml::Table;
 
 use super::{Creatures, panels, played};
 use crate::art::MapArt;
+use crate::casts::{explored_since, tile};
 use crate::live::{Chosen, Drawn, Kingdom, LiveBoat, TOWN_CLASS};
 use crate::reach::TownAfter;
 use crate::tables::TownArt;
@@ -117,7 +122,25 @@ pub fn town_after(
         resources: Some(kingdom.resources),
         dismissed: None,
         boats: boats((before, after)),
+        moved: moved((before, after, placed)),
+        revealed: explored_since(before, after),
     }
+}
+
+/// The heroes of `before` that `after` holds on another tile (E24 M7 T6e4: a Castle Gate's jump),
+/// by their types with that tile, but those the screen `placed` on the map again (gone and come,
+/// [`town_after`]).
+fn moved((before, after, placed): (&GameObservation, &GameObservation, &[u16])) -> Vec<(u8, Pos)> {
+    (before.adventure.heroes.iter())
+        .filter(|h| !placed.contains(&h.id))
+        .filter_map(|h| {
+            let mut now = after.adventure.heroes.iter();
+            let now = now.find(|n| n.id == h.id && n.pos != h.pos)?;
+            let info = after.heroes.iter().find(|i| i.id == h.id);
+            info.and_then(|i| u8::try_from(i.hero_type).ok())
+                .zip(tile(now.pos))
+        })
+        .collect()
 }
 
 /// The empty boats of `after` on a tile where `before` had none (E24 M7 T6e1: the town's

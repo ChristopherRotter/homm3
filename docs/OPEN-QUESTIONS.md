@@ -1302,6 +1302,21 @@ computer's) — the town lane's, protocol +1, `cross-lane`. **(a) built** meanwh
 T6b4). **Recommended (a)** until `TWN-STUB-18` is lifted, then the engine's. Blocks nothing;
 noted in the town lane's inbox.
 
+#### MCL-Q325 — An ally's hero's visit boxes in a hot seat (E24 M7's leftovers, R8 (a), a reading)
+
+At a town's opening (and an entry's, a build's, a hire's visit) the original shows each visit's
+box but the Vortex's to the hero's owner when that player is human here (`town_visit_buildings`
+0x5BD9FD, 0x5BDAB1 and on): in a hot seat Red, opening its own town with its human ally Blue's hero
+on the entrance, sees Blue's hero's Stables, Wall of Knowledge, Academy, … boxes (and the Academy's
+level-up). The engine tells a hero's changes to its owner alone (`docs/06-security.md`), so Red's
+view shows none of them (the Vortex's box is the town's owner's, told by its own town's flag, and
+shows: design-m7 §7.84), nor does Blue's later view. Options: (a) as built: none, the view hides
+an ally's hero's gains; (b) the hot seat's host lends the ally's own events of the command to the
+screen (the machine holds both seats; a server's seat never), the boxes as the original's; (c) the
+engine tells a team's players the visit's gains (a change of `docs/06-security.md`, the town
+lane's). **(a) built.** **Recommended (b)** if the user misses them, else (a): nothing is lost to
+the players' rules, Blue's hero has its gains either way. Blocks nothing.
+
 ### RMG lane (`RMG-Q<n>`)
 
 #### RMG-Q6 — E30 increment 2's checkpoint, increment 3's cut

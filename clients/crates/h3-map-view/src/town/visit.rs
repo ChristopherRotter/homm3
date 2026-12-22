@@ -8,6 +8,9 @@
 //! (33, Spell Power), the Academy of Battle Scholars' 584 (17, the experience, its points), the
 //! Hall of Valhalla's 585 (31, Attack) and the Cage of Warlords' 586 (32, Defense).
 //!
+//! "Human here" is `player_id_is_human_here` 0x4CE970: every human of a single or a hot seat game,
+//! the machine's own in a network game ([`VisitedTown`], E24 M7's leftovers, R8 (a), design-m7 §7.84).
+//!
 //! [`boxes`] reads them from the engine's events of the visit (the opening's `TownCommand::Open`,
 //! a hero's entry's walk): the Vortex's `SetSpellPoints`, the Stables' week mark taken
 //! (`TimedMarkChanged` of the engine's Stables object type, [`stables`]: the engine tells it at the
@@ -18,7 +21,7 @@ use alloc::vec::Vec;
 
 use h3_adventure::ObjectKind;
 use h3_game::GameRuleset;
-use h3_protocol::wire::game::{AdventureEvent, GameEvent, HeroChange};
+use h3_protocol::wire::game::{AdventureEvent, GameEvent, GameObservation, HeroChange};
 use h3_towns::BuildingRoles;
 use h3_ui::text::{Args, Catalogue};
 
@@ -140,26 +143,82 @@ pub fn stables_points(rules: &GameRuleset) -> Option<u32> {
     })
 }
 
-/// The boxes `events` tell of the visit of the heroes `heroes` (the garrison hero's id, then the
-/// visitor's, each none without one), in the original's order: each hero's Vortex, Stables (the
-/// week mark of the object type `stables`, [`stables`]) and building visited once. A hero's own
-/// boxes alone are told it (the events name its owner: the view's), so another player's hero shows
-/// none (*provisional*: the original's "human here").
-#[must_use]
-pub fn boxes(events: &[GameEvent], heroes: [Option<u16>; 2], stables: Option<u16>) -> Vec<Visited> {
-    let mut out = Vec::new();
-    for hero in heroes.into_iter().flatten() {
-        let changes = || {
-            events.iter().filter_map(move |e| match e {
-                GameEvent::HeroChanged {
-                    hero: changed,
-                    change,
-                    ..
-                } if *changed == hero => Some(change),
-                _ => None,
+/// The town of a visit as the Mana Vortex's box asks for it (`town_visit_buildings` 0x5BD952 to
+/// 0x5BD964: the town's owner human here, whoever's hero takes the points; design-m7 §7.84).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct VisitedTown {
+    /// The town.
+    pub town: u16,
+    /// Its owner is a human at this machine.
+    pub here: bool,
+    /// Its Vortex's week flag was set before the visit, as far as its owner is told: a flag cleared
+    /// by the visit's events with no hero told its points is an ally's visitor's.
+    pub full: bool,
+}
+
+impl VisitedTown {
+    /// The town `town` of `view` with the colours `here` of the humans at this machine, its
+    /// Vortex's flag the view's (`view` as the visit found it: its owner alone is told the flag).
+    #[must_use]
+    pub fn of(view: &GameObservation, town: u16, here: &[u8]) -> Self {
+        let seen = view.towns.iter().find(|t| t.town == town);
+        let owner = (seen.and_then(|t| t.owner)).and_then(|p| view.players.get(usize::from(p)));
+        Self {
+            town,
+            here: owner.is_some_and(|p| here.contains(&p.colour)),
+            full: (seen.and_then(|t| t.buildings.as_ref())).is_some_and(|b| b.vortex),
+        }
+    }
+
+    /// Whether `events` clear the flag it was [`Self::full`] of.
+    fn emptied(self, events: &[GameEvent]) -> bool {
+        self.full
+            && events.iter().any(|e| {
+                matches!(
+                    e,
+                    GameEvent::TownChanged {
+                        town,
+                        buildings: Some(b),
+                        ..
+                    } if *town == self.town && !b.vortex
+                )
             })
-        };
-        if changes().any(|c| matches!(c, HeroChange::SetSpellPoints { .. })) {
+    }
+}
+
+/// The boxes `events` tell of the visit of the heroes `heroes` (the garrison hero's id, then the
+/// visitor's, each none without one) in the town `place`, each hero's own list, in the original's
+/// order: its Vortex, Stables (the week mark of the object type `stables`, [`stables`]) and
+/// building visited once.
+///
+/// The Vortex's is the town's owner's when human here: an own hero's in an ally's town none where
+/// the ally is not (a computer's, a server's other seat's), an ally's visitor's in the viewer's own
+/// town told by the town's flag. The others are the hero's owner's, and the events name an own
+/// hero's alone: an ally's hero shows none, in a hot seat neither, where the original shows an
+/// ally's human's (`MCL-Q325`).
+#[must_use]
+pub fn boxes(
+    events: &[GameEvent],
+    heroes: [Option<u16>; 2],
+    place: VisitedTown,
+    stables: Option<u16>,
+) -> [Vec<Visited>; 2] {
+    let changes = |hero: u16| {
+        events.iter().filter_map(move |e| match e {
+            GameEvent::HeroChanged {
+                hero: changed,
+                change,
+                ..
+            } if *changed == hero => Some(change),
+            _ => None,
+        })
+    };
+    let raised = |hero: u16| changes(hero).any(|c| matches!(c, HeroChange::SetSpellPoints { .. }));
+    // An ally's visitor's: only it can stand in the viewer's town unseen by the events.
+    let ally = place.emptied(events) && !heroes.into_iter().flatten().any(raised);
+    let of = |hero: u16, visitor: bool| {
+        let mut out = Vec::new();
+        if place.here && (raised(hero) || visitor && ally) {
             out.push(Visited::Vortex);
         }
         let stables = events.iter().any(|e| {
@@ -177,7 +236,7 @@ pub fn boxes(events: &[GameEvent], heroes: [Option<u16>; 2], stables: Option<u16
         if stables {
             out.push(Visited::Stables);
         }
-        for change in changes() {
+        for change in changes(hero) {
             match change {
                 HeroChange::GainPrimary { primary } => {
                     if let Some(skill) = primary.iter().position(|&raised| raised > 0) {
@@ -188,8 +247,13 @@ pub fn boxes(events: &[GameEvent], heroes: [Option<u16>; 2], stables: Option<u16
                 _ => {}
             }
         }
-    }
-    out
+        out
+    };
+    let [garrison, visitor] = heroes;
+    [
+        garrison.map_or_else(Vec::new, |hero| of(hero, false)),
+        visitor.map_or_else(Vec::new, |hero| of(hero, true)),
+    ]
 }
 
 #[cfg(test)]

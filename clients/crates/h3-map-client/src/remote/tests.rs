@@ -1477,10 +1477,10 @@ fn a_seat_s_queries_go_without_waiting_and_their_answers_come_in_order() {
     let view = online.seat(red).and_then(|s| s.view.clone()).unwrap();
     let hero = view.hero_list[0];
     let (moves, offer) = (GameQuery::Moves { hero }, GameQuery::TownOffer { town: 0 });
-    // Sent, not waited for: none yet; asked again, not sent again.
+    // Sent, not waited for: none yet; asked again, not sent again (its answer may be here already).
     assert_eq!(online.ask(red, moves).unwrap(), None);
     assert_eq!(online.ask(red, offer).unwrap(), None);
-    assert_eq!(online.ask(red, moves).unwrap(), None);
+    let early = online.ask(red, moves).unwrap();
     // A query waited for between them takes its own answer; theirs, read past it, kept in order.
     let waited = online.query(red, GameQuery::Moves { hero: hero + 1 });
     assert!(matches!(waited, Some(GameAnswer::Moves { hero: h, .. }) if h == hero + 1));
@@ -1489,7 +1489,7 @@ fn a_seat_s_queries_go_without_waiting_and_their_answers_come_in_order() {
         matches!(given, Some(Some(GameAnswer::TownOffer { town: 0, .. }))),
         "{given:?}"
     );
-    let given = online.ask(red, moves).unwrap();
+    let given = early.or_else(|| online.ask(red, moves).unwrap());
     assert!(
         matches!(given, Some(Some(GameAnswer::Moves { hero: h, moves: Some(_) })) if h == hero),
         "{given:?}"
