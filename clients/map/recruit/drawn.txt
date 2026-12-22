@@ -39,6 +39,8 @@ no-room-ok f0da07fc96cec7f4 143,16 - 0,1
 no-room-one 35925487ad8318cd 143,16 - 0,4
 open 728a1d7740e20746 143,16 - 0,4
 poor 698a45960a0af4e4 143,16 - 0,4
+roe-elemental-held 301c75e1e4181e5f 143,16 331,146 3,6;1,6;2,4;1,4 2,0
+roe-elementals e2f8688ad5890d96 143,16 - 3,2;0,5;0,4;1,6
 typed b1e0859f6872537b 143,16 - 21,0
 typed-back 89dab2b245758c65 143,16 - 0,2
 typed-over 3631c29210cb97c7 143,16 - 0,0

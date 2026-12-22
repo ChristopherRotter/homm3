@@ -1312,7 +1312,7 @@ why = "Bad morale's text in the status line."
 id = "box-scroll-held"
 situation = "hero-scroll"
 step = "right"
-inputs = ["rpress:404,164"]
+inputs = ["rpress:340,157"]
 differing = 0
 why = "A worn Spell Scroll's box: its spell named in the description."
 

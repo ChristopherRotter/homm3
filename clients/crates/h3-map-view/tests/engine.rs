@@ -5134,6 +5134,41 @@ fn a_record_s_flags_in_their_owners_colours() {
 }
 
 #[test]
+fn a_spell_learned_on_a_walk_is_the_original_s_number() {
+    // E24 M6 T9 (design-m6 §6.59): a visit's box pictures the spell its events tell by the
+    // original's number (Blind's 62, its handle 61), as their creatures'.
+    use h3_protocol::wire::game::{AdventureCommand, GameCommand, GameEvent, HeroChange, Pos};
+    let g = game();
+    let heroes = &g.observation.adventure.heroes;
+    let red = heroes.iter().find(|h| h.owner == 0).unwrap().id;
+    let learnt = |spell| GameEvent::HeroChanged {
+        player: 0,
+        hero: red,
+        change: HeroChange::LearnSpell { spell },
+    };
+    let record = text(
+        &g.header,
+        &[
+            snapshot(&g.observation),
+            accepted(GameCommand::Adventure {
+                command: AdventureCommand::MoveHero {
+                    hero: red,
+                    path: vec![Pos {
+                        x: 5,
+                        y: 4,
+                        level: 0,
+                    }],
+                },
+            }),
+            events(vec![learnt(61)]),
+        ],
+    );
+    let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+    let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+    assert_eq!(played.visits[0].events, [learnt(62)]);
+}
+
+#[test]
 fn a_walk_s_reveal_shows_the_engine_s_objects_over_the_map_s() {
     // E24 M5 T8 (the reviewer's R2-10): the view's start with the wood pile's and the sawmill's
     // tiles unexplored (both as the file has them, under the fog); the walk's reveal explores

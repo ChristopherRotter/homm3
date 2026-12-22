@@ -706,8 +706,8 @@ questions, 14 stubs.
    and the window stays open as it was (for example Recruit in a Tavern with a hero on its tile). A
    refused artifact move puts the artifact back (§6.11, §6.35, §6.52).
 3. **A box held by the right button** ends at that button's release or at a left click, which does
-   nothing else (the original's). A key let go meanwhile lets its button go without a click; the
-   original leaves it pressed. The town screen's own held boxes end at the release alone (§6.52).
+   nothing else (the original's, recorded at T9, §6.59). A key let go meanwhile lets its button go
+   without a click; the original leaves it pressed (CLT-Q39 (b)). The town screen's own held boxes end at the release alone (§6.52).
 4. **The creature in its dialog** moves over the hero screen, the army dialog, the meeting, the Altar
    and the Hill Fort, as the original's; opened from the hire dialog it stands still (§6.4, §6.54).
 5. **No fade:** the windows open and close at once, the map standing still under them and drawn again
