@@ -151,7 +151,7 @@ fn a_conquest_in_the_winner_s_own_turn_ends_both_views_after_what_they_were_told
         player: 1,
         why: OUT,
     };
-    assert_eq!(red.told(false), [out.clone()]);
+    assert_eq!(red.told(false), std::slice::from_ref(&out));
     assert_eq!(red.told(false), []);
     assert_eq!(red.leaving(), Some(Leaving::Over(result)));
     let refused = red.walk(3_000, ours, vec![at]).unwrap();
@@ -226,7 +226,7 @@ fn a_seat_out_of_a_game_that_goes_on_leaves_it_and_the_others_play_on() {
     assert_eq!((red.told(false), red.leaving()), (vec![out.clone()], None));
     assert!(loser.returned(2_000).unwrap());
     waited(&mut loser, 2_000, |v| v.leaving().is_some());
-    assert_eq!(loser.told(false), [out.clone()]);
+    assert_eq!(loser.told(false), std::slice::from_ref(&out));
     assert_eq!(loser.leaving(), Some(Leaving::Eliminated));
     assert_eq!(loser.end_turn(2_000).unwrap(), Ended::Over);
     waited(&mut third, 2_000, |v| {

@@ -411,6 +411,13 @@ epic   = "E16"
 # reason = "A computer ally's requests for resources (ai_ally_resource_share 0x4294FB, a share below 0: GENRLTXT 360 with one resource, 361 with several, 15 s where a turn timer runs, a network game's message 1075) are not told: the engine's computer computes the shares it gives alone (CPU-TWN-015) and tells no request (E24 M6 T9, design-m6 section 6.60). Lifted by an event of the ai lane's beside ResourceSent and a Fact of ending's"
 # epic   = "E24"
 
+# MCL-STUB-153, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-153` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-153"
+# where  = "clients/crates/h3-map-view/src/meeting.rs::Open::key"
+# reason = "The chat in the exchange screen, every game's (E24 M6 T9, design-m6 section 6.61): Tab opens the edit 300 over the status line, room for 127 characters, with the map's keys and whispers (swap_chat_send 0x5AE370, design-m8 section 8.29), and the text 301 at (325, 250), 148 x 306, shows up to 20 lines bottom up, 20 s each; the hover writes nothing while the edit is open. Ours draws the edit's picture over the status line after a press and takes no Tab; a line another player sends meanwhile shows on the map after the screen's close. Lifted by the map's chat (timeline's, h3_map_view::clock::Said) taken by the meeting's model and its host"
+# epic   = "E24"
+
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-200.
 

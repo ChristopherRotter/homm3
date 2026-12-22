@@ -2465,3 +2465,27 @@ the time running out with a window open. His notes, the report and the records: 
   original's slider plays no sample: none of the 156 sites that play one (`docs/exe/sounds.toml`) lies in
   its code (0x596050 to 0x597150), and its press and release (`scrollbar_press` 0x596980,
   `scrollbar_release` 0x596AF0) call no `button_press`. Nothing to change.
+
+### M6 T9 — the network meeting (2026-12-22, `cross-lane`: adventure, server, client; branch `map-client/e24-m6-t9-network`)
+
+The user's policy of 18:40 (faithful to the original but for its slips, security and exploits) on the
+review list's items 10, 19 and 25 and MCL-Q214, with his consent to the engine's and the wire's part.
+
+- **A third hero from the meeting** (item 10): any own hero is managed while a meeting, an army dialog or
+  an exchange is open, as without one; between two heroes only those the decision holds (GAM-MAN-001,
+  design-m6 §6.60). `hero::managed` gone.
+- **A hot seat's team-mate** (MCL-Q214): (a) by the user, an exploit; nothing built.
+- **Resources sent** (item 25): `ResourceSent` to the receiver alone (ADV-MKT-004), his box with the
+  giver's name for 15 s in a network game (§6.60). `MCL-STUB-151`, `-152`.
+- **The network meeting** (item 19; §6.61): read whole first; the engine's trade (GAM-TEM-005), protocol
+  **v159**, replay format **45** (only the `format` line of the goldens moved, no hash), the held
+  artifact's query (`MCL-STUB-106` lifted, so a server's client moves artifacts at all), the screen for
+  both players and play's hosting of it. MCL-Q256 (b) and MCL-Q257 (b) answered by the user the same
+  evening. `MCL-STUB-153`: the exchange screen's chat.
+- **Found:** `GameState` had one spare byte left (`grail_finder`'s): a second `bool` grew it and the
+  `fork-*` benches by 2.1 %, so the host's two switches share a byte (`switches`), their bits the hash's.
+  A player's world lacked a decision it is the other side of (`state/world.rs`): the trade is kept there.
+- **Not recorded:** no network game runs under Wine; everything of §6.60 and §6.61 rests on the code.
+- **Sounds:** the button's press is the common one (`h3_ui::press`); no sample of its own is read in
+  `swap_button_click`.
+- **Checks:** @CHECKS@

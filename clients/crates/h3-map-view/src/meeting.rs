@@ -78,7 +78,7 @@
 //!   back where it was (the user, with MCL-Q257).
 //!
 //! *Not built:* the chat (the text 301 and
-//! the edit 300 over the status line: drawn as the line's picture), a campaign's refusal of the
+//! the edit 300 over the status line: drawn as the line's picture; `MCL-STUB-153`), a campaign's refusal of the
 //! Grail (`swap_worn_click` 0x5AF7F0) and the Quest Log (`MCL-STUB-103`).
 //! *Deviation* (MCL-Q214 (a), the user): a hot seat's team-mate's hero gifts-only as every ally's.
 
@@ -1858,6 +1858,7 @@ impl Open {
             let done = child.key(scan, by);
             return self.done(done);
         }
+        // stub: MCL-STUB-153 (the exchange screen's chat: Tab's edit 300, the lines' text 301)
         if scan.code != RETURN {
             return Answer::Nothing;
         }

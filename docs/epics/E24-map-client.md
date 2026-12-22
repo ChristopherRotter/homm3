@@ -681,10 +681,12 @@ questions, 14 stubs.
     back on the giver: the place stays dark, no message; by way of the backpack it goes. The original
     swaps it (§6.54).
 18. **An ally's backpack,** turned by its arrows, turns in the window alone and is as before at the next
-    meeting; the original reorders the ally's own (§6.54). His creatures' morale counts the Angelic
+    meeting; the original reorders the ally's own (§6.54; kept so by the user, 2026-12-22). His creatures' morale counts the Angelic
     Alliance only when the hero met wears it: we are told of no other of his heroes (§6.19).
-19. **In a network game** the meeting has no chat and none of the original's trade arrows and button,
-    and the other player sees nothing of it (§6.16; design-m8 §8.28).
+19. **In a network game** the meeting is open on both players' machines, as the original's: the arrow of
+    who acts, the button that hands the action over, both giving their own hero's things (T9, §6.61). Left:
+    the exchange screen's chat (`MCL-STUB-153`), and an artifact on the acting player's pointer still
+    shows at its place to the other.
 
 **Altar, Hill Fort, view of the world, combinations**
 
@@ -757,8 +759,6 @@ None blocks anything; (a) is what is built and recommended.
 - **MCL-STUB-102:** a hero's biography written by the map's author is not shown (his type's, or his
   name); the engine's view lacks it.
 - **MCL-STUB-103:** the Quest Log button does nothing on the hero screen and at the meeting.
-- **MCL-STUB-106:** over a server no artifact can be moved on the hero screen or at a meeting, nor the
-  backpack turned (the sixth artifact on is not seen); the server needs a query (M8).
 - **MCL-STUB-108:** the map's spell book does not remember the page the battle's was left on.
 - **MCL-STUB-115:** the Spell Book pressed at the Altar opens nothing; the original opens the book.
 - **MCL-STUB-120:** the view of the world's minimap marks an unexplored mine or town by its entrance
@@ -776,6 +776,10 @@ None blocks anything; (a) is what is built and recommended.
   where only the ally's did; the engine tells an ally's lessons to him alone.
 - **MCL-STUB-137:** over a server every map is shown as a Shadow of Death map (its hero screen, the
   fifth misc place, the combinations' questions); the server is to tell the map's kind.
+- **MCL-STUB-151:** a box another player's message brings (resources sent, a player out of the game) waits
+  for the window that is open to close; the original shows it over the window at once.
+- **MCL-STUB-152:** a computer ally's requests for resources are not told; the engine makes none yet.
+- **MCL-STUB-153:** the exchange screen has no chat (Tab's line, the lines between the armies).
 
 The town's market screens (the Conflux's button to the Artifact Merchants, a town's Freelancer's Guild)
 are M7's T6e3's to host, and on M7's list. No `missing` row of M6's in `docs/exe/sounds.toml`.

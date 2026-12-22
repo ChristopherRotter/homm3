@@ -4896,3 +4896,49 @@ Nothing recorded (no network game runs under Wine).
   (the visitor's machine sends 1065 first); another player's drop only its chat line.
 - **Bugs besides:** 1070 handled under an open dialog draws the whole screen over it; a combination
   assembled by the player who does not act stays on his machine.
+
+
+### Ours
+
+- **The engine** (GAM-TEM-005; `h3-game`'s `state/trade.rs`): `GameState::networked`, the host's word on
+  a game of connections (a server's; hashed only with allies, so no other game's hash moves), makes the
+  meeting of two humans' heroes a trade. The meeting stays the visitor's owner's decision; both see the
+  trade and each other's hero whole. `Manage` is taken of the player that acts alone (`NotActing`),
+  whosever turn it is, and of the visited hero's player only its met hero's stacks and artifacts, by the
+  visitor's player's rule (MCL-Q256 (b)); `Pass` hands the action over; nobody takes from the other's hero
+  (GAM-TEM-003). What the acting player changes of its own hero is told to the other too. A seat given to
+  the computer ends the trade. The player's world (`state/world.rs`) keeps a trade it is visited in.
+- **The wire** (protocol v159): `GameObservation::trade`, `TradeOpened`, `TradePassed`, `TradeClosed`,
+  `Manage::Pass`, `NoTrade`, `NotActing`; a seat's commands outside its turn are numbered, bounded and
+  journaled as any (`CommandBounds::per_turn`); a replay says `networked` (format 45, `<player> pass`).
+- **A held artifact over a server** (`MCL-STUB-106` lifted): what a screen shows with an artifact on the
+  cursor is `h3_game::held_artifact`, asked by `GameQuery::Held` in-process and over a server alike
+  (`crate::held::Read`), so the hero screen's and every meeting's artifacts move in a network game, the
+  backpacks' arrows too.
+- **The screen** (`h3_map_view::meeting`: `Meeting::trade`, `Meeting::own`, `PASS`, `Open::synced`): the
+  arrow of the player that acts, the button for him alone; his selection stays through the pass, its
+  frame gone, as the original's. Who waits looks, turns either backpack in his window and leaves; the
+  other's change gives both backpacks unturned, as the original's record written over his.
+- **Play** (`crate::meeting_play::Hosted::follow`): the visitor's window as its decision's; the visited
+  hero's player's opens on the other's turn once the visitor's walk is shown and the map stands idle
+  (`Session::trade_due`), and closes what he had open (`KeptMessage::Trade`, as a battle's message does).
+  Each pass reads the session and lays the screen out again where the trade changed; it closes with the
+  trade: the visitor's OK, his turn's time, a seat handed over, the connection's loss.
+- **OK by the visited hero's player** closes his own screen alone; with the action he passes it first
+  (MCL-Q257 (b)). He does not get it back until the next meeting, as in the original.
+- **An artifact on the cursor** as the action is passed or the screen closes, by either's OK, the turn's
+  time or a lost connection, stays with its hero where it was picked up: nothing is sent (the user,
+  2026-12-22). The original's goes to the visitor, or is lost or doubled.
+
+**Differences left**, each the original's slip, the server's way or a stub:
+
+- One arrow is laid out where the original lays both out and hides one: the same picture.
+- The other player sees each change as the engine takes it; the original's at the end of the press, and a
+  portrait's hero screen's all at its close. An artifact on the acting player's cursor still shows at its
+  place to the other, whom the original shows it gone; an own hero's backpack turned shows at once in both.
+- A right press by the player who waits on his own worn combination shows its description alone: the
+  original asks, and its yes changes his machine's copy only.
+- The hero screen of the visited hero's player looks only, as on another player's turn (design-m8 §8.25).
+- A lost connection is the server's: the seat is kept for its grace (SRV-Q39), and the trade ends as it
+  goes to the computer, not at the loss.
+- **The chat** in the exchange screen (the text 301, the edit 300; every game's): `MCL-STUB-153`.
