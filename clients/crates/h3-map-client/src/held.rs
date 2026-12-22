@@ -69,11 +69,11 @@ pub fn read(
             .iter()
             .any(|h| h.id == hero && h.facts.is_some())
     };
-    let own = view
-        .adventure
-        .heroes
-        .iter()
-        .any(|h| h.id == off && h.owner == view.adventure.viewer);
+    // The viewer's on the map, or in a town's garrison (E24 M6 T8, R2-3: the view's
+    // `garrison_heroes` are the viewer's alone; the town screen opens their hero screens).
+    let seen = &view.adventure;
+    let own = (seen.heroes.iter()).any(|h| h.id == off && h.owner == seen.viewer)
+        || seen.garrison_heroes.iter().any(|h| h.id == off);
     if !own || !shown(off) || !shown(onto) {
         return None;
     }

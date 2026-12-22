@@ -1188,11 +1188,12 @@ where
     }
 
     fn artifact_moves(&self) -> bool {
-        true
+        // The engine's own reads (E24 M6 T3c2b2, MCL-STUB-106): no query asks them over the wire,
+        // so a server's view takes no pick-up (E24 M6 T8, R3-1: one closed the screen).
+        !self.hot.online()
     }
 
     fn artifact_held(&self, heroes: (u16, u16), held: &Held) -> Option<Read> {
-        // The engine's own reads (E24 M6 T3c2b2, MCL-STUB-106): no query asks them over the wire.
         self.hot.artifact_held(self.player, heroes, held)
     }
 
@@ -4016,6 +4017,48 @@ pub(crate) mod tests {
         assert_eq!(red_seat.play(red, GameCommand::EndTurn {}), Ok(None));
         let mut waited = Ended::Waits;
         for _ in 0..500 {
+        drop(dialog);
+        // A server's session reads no artifact held on a hero screen's cursor (MCL-STUB-106), so
+        // its screens take no pick-up (E24 M6 T8, R3-1, R2-2: one closed the screen).
+        assert!(!viewed.artifact_moves());
+    }
+
+    #[test]
+    fn the_viewer_s_own_turn_s_end_closes_the_host_s_dialog() {
+        // E24 M6 T8 (R7-4; design-m6 §6.50): a hot seat's one-minute turn run out with the system
+        // options or Save's screen open: the dialog closed with its cancel (Return) at the pass
+        // past it, told, and the view left as at any run-out: where it stood before Red's next
+        // day, which the lone human's session began.
+        use crate::window::Session as _;
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::new("options-clock", TWO);
+        let game = begin(&file.0, Some(&[0][..]), (4, 0), &rules).unwrap();
+        let red = PlayerId::new(0);
+        for save in [false, true] {
+            let mut hot = HotSeat::start(&game, &rules).unwrap();
+            let mut kept = Kept::default();
+            let mut host = Staying::default();
+            let mut view = viewed(&mut hot, (&game, &rules), red, Some(60_000), &mut kept);
+            view.dialogs = Some(&mut host);
+            assert!(view.artifact_moves());
+            assert!(view.tick(1_000).unwrap());
+            let mut dialog = match save {
+                false => view.system_options(1_100).unwrap(),
+                true => view.save(1_100).unwrap(),
+            };
+            crate::dialogs::attend(&mut *dialog, 60_990);
+            assert_eq!(dialog.closed(), None);
+            crate::dialogs::attend(&mut *dialog, 61_000);
+            assert_eq!(dialog.closed(), Some(Closed::Return));
+            let line = "the host's dialog closed: the turn is over";
+            assert_eq!(dialog.report(), [line]);
+            crate::dialogs::attend(&mut *dialog, 61_010);
+            assert!(dialog.report().is_empty());
+            drop(dialog);
+            assert!(!view.tick(61_020).unwrap());
+            assert!(view.ran_out.is_some());
+            assert_eq!(view.end_turn(61_030).unwrap(), Ended::Left);
+        }
             waited = viewed.waited(1_000).unwrap();
             if waited == Ended::Again {
                 break;
