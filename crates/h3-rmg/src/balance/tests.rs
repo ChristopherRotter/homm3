@@ -6,6 +6,10 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
+mod crossings;
+mod floods;
+mod model;
+
 use super::travel::Land;
 use super::*;
 use crate::cells::{Cells, FREE};

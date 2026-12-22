@@ -100,8 +100,8 @@ mod tries;
 
 pub use attempts::{BalanceReport, FinishedReport, MAX_ATTEMPTS, Refusal, Thrown};
 pub use balance::{
-    BalanceMeasure, BalanceObjective, Fairness, MAX_DAYS, NEVER, Pace, Prize, Site, Start,
-    StartMeasure, Travels,
+    BalanceMeasure, BalanceObjective, Crossing, Fairness, MAX_DAYS, NEVER, Pace, Prize, Site,
+    Start, StartMeasure, TravelFrame, Travels,
 };
 pub use cells::{Cell, Cells};
 pub use choose::SITE_OBJECT_WEIGHT;
