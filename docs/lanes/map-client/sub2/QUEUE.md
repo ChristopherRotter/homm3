@@ -37,15 +37,11 @@ T7's entries in `QUEUE-ARCHIVE.md`).
   samples, the music at the close, the map's clicks on an own town and its entrance's hero, a
   turn's first selection, play's wake at the town's deadline, the screen's dead clicks, the
   Portal's hire, a hero out of the garrison, an event's Shipyard. **Left of T8:**
-  - **R6** the Upgrade's offer asked of the engine (the user's choice at the review list): waits
-    for the town lane's query (its inbox, 2026-12-16), then read in.
+  - **R6** (the Upgrade's offer asked of the engine) with the first day's facts and a first day's
+    dwelling's base: **done** 2026-12-22 (the log's "M7 R6", design §7.85, §7.86).
   - **R8 (a)**, open and minor: a visit's boxes at an opening go to the hero's owner, the Vortex's
     to the town's (the original's "human here"); ours the viewer's own hero's alone: they differ
     with an ally's hero only (design-m7 §7.63).
-  - **A first day's dwelling's base**, minor (found by T8b's coverage test): a start event that
-    builds an upgraded dwelling also sets its base's bit in the engine's view with no `TownBuilt`
-    of the base, so `town::fired::before_start` leaves the base built in the view before the
-    start (the test `the_view_before_the_start_s_events_undoes_what_they_made` pins today's).
   - **The kit `m7b`**: the user's hand test 2026-12-21 (parts 1, 6, 8), its two findings fixed
     by **T8c** (design §7.64, done). **A last kit** once T6e is done: parts as `m7b`'s with part
     2 (a build's visit) and part 7 (the first day's boxes), not yet run by hand, and T6e's
