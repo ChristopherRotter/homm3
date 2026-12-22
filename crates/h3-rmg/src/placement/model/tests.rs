@@ -5,6 +5,7 @@ use h3_kernel::Rng;
 use super::*;
 use crate::settings::Water;
 use crate::starts::Starts;
+use crate::starts::tests::first_three;
 
 /// `bases` zones on a map of `side`, joined by `links`.
 pub(crate) fn problem(
@@ -62,7 +63,8 @@ fn a_walk_gives_what_a_fresh_model_does() {
                 let links: Vec<[u8; 2]> = (1..n)
                     .map(|k| [k as u8, rng.below(k as u32) as u8])
                     .collect();
-                let problem = problem(side, levels, water, &bases, &links);
+                let mut problem = problem(side, levels, water, &bases, &links);
+                problem.starts = first_three(&links);
                 let mut layout = drawn(&problem, &mut rng);
                 let mut model = Model::new(&problem, &layout);
                 for step in 0..60 {
@@ -108,7 +110,12 @@ fn a_walk_gives_what_a_fresh_model_does() {
                             .filter(|(_, l)| **l == 0)
                             .map(|(c, _)| c.shape.area)
                             .sum();
-                        if next.level.contains(&0) {
+                        // Two zones on one spot, in a corner say, have the same cell each.
+                        let upper = (next.at.iter().zip(&next.level)).filter(|(_, l)| **l == 0);
+                        let mut spots: Vec<[i32; 2]> = upper.map(|(at, _)| *at).collect();
+                        spots.sort_unstable();
+                        let alone = spots.windows(2).all(|w| w[0] != w[1]);
+                        if alone && next.level.contains(&0) {
                             assert_eq!(sum, i64::from(side * side) * AREA_CELL);
                         }
                     }
@@ -296,7 +303,8 @@ fn ties_do_not_hang_on_the_way_there() {
         let water = [Water::None, Water::Normal, Water::Islands][round / 3 % 3];
         let bases: Vec<i32> = (0..n).map(|_| 5 + rng.below(30) as i32).collect();
         let links: Vec<[u8; 2]> = (1..n).map(|k| [k, k - 1]).collect();
-        let problem = problem(side, 1 + round % 2, water, &bases, &links);
+        let mut problem = problem(side, 1 + round % 2, water, &bases, &links);
+        problem.starts = first_three(&links);
         let mut layout = drawn(&problem, &mut rng);
         let mut model = Model::new(&problem, &layout);
         for _ in 0..80 {

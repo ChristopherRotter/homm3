@@ -20,6 +20,7 @@ fn zones(all: &[(ZoneKind, i32, i32)]) -> Vec<Zone> {
         .collect()
 }
 
+/// Players at the positions 0, 1 and 7.
 fn starts(all: &[(ZoneKind, i32, i32)], connections: &[[usize; 2]]) -> Starts {
     let connections: Vec<KeptConnection> = (connections.iter())
         .map(|&[a, b]| connection(a, b, false))
@@ -27,6 +28,12 @@ fn starts(all: &[(ZoneKind, i32, i32)], connections: &[[usize; 2]]) -> Starts {
     let mut positions = [None; COLOURS];
     (positions[0], positions[1], positions[7]) = (Some(4), Some(0), Some(1));
     Starts::new(&zones(all), &connections, &positions)
+}
+
+/// The first three of zones joined by `links` as three players' starts, of one base size.
+pub(crate) fn first_three(links: &[[u8; 2]]) -> Starts {
+    let links: Vec<[usize; 2]> = links.iter().map(|l| l.map(usize::from)).collect();
+    starts(&[0, 1, 7].map(|p| (HumanStart, p, 10)), &links)
 }
 
 /// The land and the ways of zones of (cells, middle in cells), without cells no land.

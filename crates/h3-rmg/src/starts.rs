@@ -112,4 +112,4 @@ fn apart(whole: u32, all: impl Iterator<Item = u128>) -> Option<u32> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
