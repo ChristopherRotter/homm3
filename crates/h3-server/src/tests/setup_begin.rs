@@ -350,7 +350,7 @@ async fn paired(running: &Running) -> (Client, Client, u32) {
 async fn a_begin_whose_file_does_not_come_in_time_is_over() {
     // The one short time: nothing else of this server's waits for it.
     let limits = Limits {
-        host_map_upload_ms: 1000,
+        host_map_piece_ms: 1000,
         ..fast()
     };
     let running = start(&hosting(limits)).await.unwrap();

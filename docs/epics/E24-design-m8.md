@@ -3220,6 +3220,53 @@ given for T7b, the server lane reviewing the pull request). Names and bounds are
 
 ### 8.51 The closure's fixes (M8 T9, 2026-12-22)
 
+#### fs1: a host's map on the server (review R2)
+
+- **A stored map is named by its SHA-256** (R2-1; `whole::host::Key`, `sha2`, which `ed25519-dalek`
+  already takes). The content hash that named it (`map_content_hash`) is FNV-1a over 64 bits: 24
+  chosen bytes in a gzip header's extra field give one map file another's hash, computed in half a
+  second by a lattice's reduction (the test holds such a pair), and an upload of it replaced the
+  file a live game's journal named. The journal's first line now names the map as `sha256:` and 64
+  hex digits, the file is `<data>/maps/<digits>.h3m`: **the whole journal's format 3**. A journal
+  of format 2 still reads, its map by the content hash under its old name, where no upload writes
+  any more. The wire, the replays and `MapRef` keep the content hash (no protocol change).
+- **A restore checks the start** (R2-1): the rebuilt game's state hash against the one the journal's
+  first line holds, before the re-run, for every whole game: a journal short of its first checkpoint
+  (250 commands) went on as another game before.
+- **A map is judged as the game it then is** (R2-8): its seeds are drawn at the acceptance and kept
+  in the offer, which is that one game's; its computers' colours are set for the judging too. A
+  stored map is read without starting a game of its own: the re-run starts the journal's. An
+  operator's `[[map]]` is still checked at the seed 0 alone; a game of it that does not start at its
+  own seed is told in the log now.
+- **The import's cost** (R2-2): before the import, a map with more heroes and prisoners than the
+  ruleset has hero types (no game starts with one type twice) or with more than 256 towns (the
+  original holds 48) is `MapCannotStart`. Bounded on the server, the import unchanged (the
+  product's own cost read, not measured). The other kinds measured, 40 000 objects of one kind each
+  on a tile of its own, the whole acceptance in a debug build: under 2 s, but the random dwellings
+  (15 s, growing with their count) and the Subterranean Gates (8 s, growing with its square); two
+  typed objects on one tile are refused early.
+- **Texts** (R2-3): a game keeps each text as far as it is ever told (`cut_text`, 4 KiB), once: the
+  session's `Teller` reads the offer's `Arc<MapPictures>` in place of a clone. `host_map_bytes`'
+  default is 4 MiB (was 16; the largest shipped map inflates to 525 124 bytes).
+- **An upload's pace** (R2-4): each piece costs a whole `max_frame` at `host_map_upload_rate`,
+  whatever it holds, so a file in one-byte pieces reads no faster than full frames. The
+  configuration's check that the largest file fits `host_map_upload_ms` counts so (346 frames of 4
+  KiB for 1 MiB: 1.4 s at the default rate).
+- **Idle uploads** (R2-5): `[limits] host_map_piece_ms` (10 s): an upload that brings no piece within
+  it ends (`UploadExpired`). An upload's end without a game leaves the lobby's deadline as it was
+  (as a refused join). An address with an upload still judged keeps its entry, so its next
+  connection has no second place.
+- **Only what is known to be unnamed goes** (R2-6): a directory or a journal that does not read, or
+  that names its map as no version of this server does, keeps every stored map until a start at
+  which all read. A first line that is no journal's names none.
+- **Leftovers** (R2-7): a failed `replace_bytes` removes its `.part`; the start's sweep removes a
+  crash's in `maps/`; a new `maps/` is synced into the data directory.
+- **The archive's bytes** (R2-9): `[limits] replay_maps_bytes` (1 GiB, the listed and the closed
+  each): beyond, the oldest replays lose the map beside them and stay. `void/` has no bound: the
+  operator's.
+- *Provisional:* 256 towns, 4 MiB, 10 s, 1 GiB.
+- Sounds: none (no screen).
+
 #### fs2: the setup phase and the session, server side
 
 `cross-lane` server by the user's consent of 2026-12-22, **protocol v152** (one version for all of
@@ -3261,8 +3308,9 @@ network branch 0x584D9A), `scenario_new_player` 0x589FA0 (from 0x58A0E9), `scena
   sorts and filters its own copy. A new list sets the top row to 0.
 - **A begun game's row** (R7-6 (2)): `MapGameInfo::setup` (`BegunSetup`: the setup's name, its host's
   name, the slots seated at Begin), as the original's list keeps a closed session; in the journal's
-  first line too (format 2 still, additive), so a restart lists it. The count stays as at Begin.
-- **Not carried: a network game from a save** (R7-6 (4); 1024's load mode): the server restores its games from its own journals, and their seats are re-taken.
+  first line too (additive: its format unchanged by it), so a restart lists it. The count stays as at Begin.
+- **Not carried: a network game from a save** (R7-6 (4); 1024's load mode): the server restores its
+  games from its own journals, and their seats are re-taken.
 - **A join behind the judged file** (R7-1): the whole game's session answers `JoinSetup` with
   `NoSuchGame`, so its connection leaves the game's binding at that refusal, as after any refused
   join.
