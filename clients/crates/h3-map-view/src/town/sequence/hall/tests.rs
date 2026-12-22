@@ -513,8 +513,8 @@ fn a_right_press_on_a_slot_holds_its_building_s_popup_until_the_release() {
 #[test]
 fn a_press_on_the_hall_s_kingdom_bar_shows_its_help_box() {
     // E24 M7's leftovers (`MCL-STUB-206` lifted; design-m7 §7.82, recorded `hall-bar`): the hover
-    // at the press, then the box: left an OK box closed by Enter's release, right a held one; no
-    // hover at its close.
+    // at the press, then the box: left an OK box closed by Enter's release with no hover, right a
+    // held one whose release hovers where the mouse is.
     let f = Fixture::new();
     let mut s = screen(
         &f,
@@ -589,7 +589,7 @@ fn a_press_on_the_hall_s_kingdom_bar_shows_its_help_box() {
     play(&mut s, 380, Input::RightRelease(TAVERN)).unwrap();
     assert!(s.popup.is_none());
     assert_eq!(at(&s, 380).first(), Some(&"top hall".to_string()));
-    assert_eq!(status(&s), hovered);
+    assert_ne!(status(&s), hovered, "the slot under the release hovered");
     // A left press elsewhere is not the model's (play gives a click at the release), nor one on
     // the bar under a building's dialog.
     assert!(play(&mut s, 390, Input::Press(BACKGROUND)).is_err());

@@ -3989,12 +3989,15 @@ DirectPlay); checked by the unit and play tests instead.
   wood's area pressed at 1 000, the mouse moved over the Tavern's slot under the box (its cursor
   follows, the status bar does not), Enter's release at 1 350: **no hover at the close**, the
   status bar keeps "Wood" until the next move. The gold's area held by the right button at 1 500,
-  the mouse moved onto the date, the release at 1 800: the same, "Gold" kept; the date held at
-  2 000. A town screen's own OK box hovers at its close (§7.17): its host's loop, not the hall's.
+  the mouse moved onto the date, the release at 1 800: the hall again **with the hover there**
+  ("Date": the screen is the date's own release's at 2 200), the button's message reaching the hall
+  after the box as at a window's close by the mouse (§7.67); the date held at 2 000. A town
+  screen's own OK box hovers at its close (§7.17). In play a click on the OK is its Enter (as over
+  the town), so no hover until the next move (*provisional*).
 - **The model** (`town::sequence::hall`): `Input::Press` (or a click) on the bar's items shows
   `Screen::popup`, over the hall now too, by `resource_box`; `hall_box` takes every input while it
   shows (Enter the OK, the right button's release the held one, the rest dropped, Escape too: an
-  OK alone takes Enter), `hall_box_gone` gives the hall back without a hover. `Kit::compose_hall`
+  OK alone takes Enter), `hall_box_gone` gives the hall back, the right button's release with its hover. `Kit::compose_hall`
   draws the box over the bar and a building's dialog's place; the cursor hides under the held one
   as under the town's.
 - **In play** (`town_play::Hosted::input_of`): the left button over the bar is given at its press

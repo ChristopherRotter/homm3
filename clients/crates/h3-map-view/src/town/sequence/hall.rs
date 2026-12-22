@@ -410,7 +410,7 @@ impl<'a> Screen<'a> {
         };
         // The kingdom bar's box over the hall takes every input (its own loop).
         if self.popup.is_some() {
-            self.hall_box(t, input);
+            self.hall_box(t, input, &mut open);
             self.hall = Some(open);
             return Ok(());
         }
@@ -549,11 +549,11 @@ impl<'a> Screen<'a> {
         self.show(t, Popup::centred(held, text));
     }
 
-    /// An input at `t` while the kingdom bar's box shows over the hall: the OK box's OK
+    /// An input at `t` while the kingdom bar's box shows over the hall `open`: the OK box's OK
     /// pressed by Enter and gone at its release, the held one gone at the right button's release;
     /// every other input the box's (the release of the press that showed it, a press elsewhere,
     /// Escape: an OK alone takes Enter), the mouse's point kept.
-    fn hall_box(&mut self, t: u32, input: Input) {
+    fn hall_box(&mut self, t: u32, input: Input, open: &mut Open<'a>) {
         let (held, ok) = (self.popup.as_ref()).map_or((false, false), |p| (p.held, p.ok));
         match input {
             Input::KeyDown(Key::Return) if !held => {
@@ -564,9 +564,12 @@ impl<'a> Screen<'a> {
                 self.changed(t);
             }
             Input::KeyUp(Key::Return) if ok => self.hall_box_gone(t),
+            // The button's message reaches the hall after the box: its hover there (recorded,
+            // `hall-bar` at 1 800), as a window's close by the mouse's button.
             Input::RightRelease(point) if held => {
                 self.pointer = point;
                 self.hall_box_gone(t);
+                self.hall_hover(t, open, point);
             }
             Input::Pointer(point)
             | Input::Click(point)
@@ -579,8 +582,8 @@ impl<'a> Screen<'a> {
     }
 
     /// The kingdom bar's box gone at `t`: the hall the topmost again, the map's arrow at the
-    /// mouse; no hover (recorded, `hall-bar`: the status bar keeps the pressed item's text where
-    /// the mouse moved under the box, until its next move).
+    /// mouse; by Enter no hover (recorded, `hall-bar` at 1 350: the status bar keeps the pressed
+    /// item's text where the mouse moved under the box, until its next move).
     fn hall_box_gone(&mut self, t: u32) {
         self.popup = None;
         self.line("top", String::from("hall"));
