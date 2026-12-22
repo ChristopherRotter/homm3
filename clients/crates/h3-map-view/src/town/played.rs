@@ -284,6 +284,9 @@ pub fn fort(
     })
 }
 
+/// A town as its guild is asked for: its id, its garrison hero and its visitor, the towns' answers.
+type Asked<'a> = (u16, [Option<u16>; 2], &'a [(u16, TownScreen)]);
+
 /// The Mage Guild's facts of the town `id` in `observation` and the spell book's offer before it
 /// (E24 M7 T5d1, design-m7 §7.35): each level's slots the engine's of its buildings by `rules`
 /// ([`guild::slots`]), its spells the view's (`TownBuildings::guild`, the engine's draw), the
@@ -295,7 +298,7 @@ pub fn fort(
 /// The town is not in the view or its buildings not shown, its faction no town's of the rules.
 pub fn guild(
     observation: &GameObservation,
-    (id, heroes, screens): (u16, [Option<u16>; 2], &[(u16, TownScreen)]),
+    (id, heroes, screens): Asked<'_>,
     rules: &GameRuleset,
     colour: u8,
 ) -> Result<(GuildFacts, Option<Book>), String> {
@@ -331,7 +334,7 @@ pub fn guild(
 #[must_use]
 pub fn book_offer(
     observation: &GameObservation,
-    (id, [garrison, visitor], screens): (u16, [Option<u16>; 2], &[(u16, TownScreen)]),
+    (id, [garrison, visitor], screens): Asked<'_>,
     rules: &GameRuleset,
 ) -> Option<Book> {
     let buyer = visitor.or(garrison)?;
