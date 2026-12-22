@@ -2603,6 +2603,10 @@ compares each built one with its body.
 its map has no patrol). The first cut filtered the claims' nodes by an iterator adapter: +0.83 %,
 the walk of the reached nodes gone out of line (`ComputerSearch::reached`'s map +278 M, `candidates`
 −85 M); the test in the loop is flat.
+CI's whole set then found the build: `build-banks-xl-144` +2.4 % over T39's (`AdventureState::new`
+207 000 Ir, 5 a tile), only because the loop over the map's tiles, inlined with everything else the
+build does, lost its registers to the new table's inputs. The loop is now a function of its own
+(`static_tiles`).
 
 **The sweep:** the shipped maps with a patrolling hero (17 heroes, 10 maps: §60's census left
 `Tutorial.tut` out), 56 days, `base:faithful`, difficulty 3, a throwaway print of the policy's trace
