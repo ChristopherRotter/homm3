@@ -1590,6 +1590,7 @@ fn the_dismissed_hero_dissolves_off_the_map_then_the_close_updates_the_map() {
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = hero_closed(&start, &after, 20);
     assert_eq!(l.left, [0]);
@@ -1628,6 +1629,7 @@ fn the_dismissed_hero_dissolves_off_the_map_then_the_close_updates_the_map() {
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = hero_closed(&start, &after, end);
     assert_eq!(l.left, [1]);
@@ -1680,6 +1682,7 @@ fn the_visitor_into_the_garrison_leaves_the_map_and_the_list_at_the_close() {
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = town_closed(&start, after, None);
     assert_eq!(l.left, [0]);
@@ -1826,7 +1829,7 @@ fn a_hero_the_castle_gate_alone_selected_is_shown_with_the_buttons_as_they_were(
     for (l, off) in [(&hero, false), (&l, true)] {
         assert_eq!((l.index, l.kingdom.selected), (Some(1), Selected::Hero(1)));
         assert_eq!((l.buttons.off, l.reach_asked()), (off, None));
-        let disabled = crate::panels::disabled(&l.kingdom, l.buttons, 1);
+        let disabled = panels::disabled(&l.kingdom, l.buttons, 1);
         assert_eq!((disabled[2].1, disabled[4].1), (off, off));
     }
     // The next choice draws them.
@@ -1925,6 +1928,7 @@ fn the_selected_hero_keeps_its_choice_where_the_list_moved_it() {
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = town_closed(&start, after, None);
     assert_eq!(l.kingdom.selected, Selected::Hero(0));
@@ -1971,6 +1975,7 @@ fn the_garrison_hero_out_stands_after_the_map_s_heroes_and_is_chosen() {
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = town_closed(&start, after, Some([4, 3, 0]));
     assert_eq!(l.heroes.len(), 4);
@@ -2019,6 +2024,7 @@ fn a_town_s_stacks_moves_alone_build_its_window_again() {
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = town_closed(&start, after, None);
     assert_eq!(l.kingdom.selected, Selected::Town(0));
@@ -2046,6 +2052,7 @@ fn without_the_mouse_over_s_facts_a_town_s_moves_know_no_hero() {
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = town_closed(&start, after, None);
     assert!(l.left.is_empty());
@@ -2095,6 +2102,7 @@ fn a_sleeping_hero_stays_asleep_through_the_close() {
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = town_closed(&start, after, None);
     let asleep: Vec<bool> = l.kingdom.heroes.iter().map(|h| h.asleep).collect();
@@ -2216,6 +2224,7 @@ fn a_hero_back_out_of_the_garrison_faces_right() {
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let second = TownAfter {
         gone: Vec::new(),
@@ -2232,6 +2241,7 @@ fn a_hero_back_out_of_the_garrison_faces_right() {
         boats: Vec::new(),
         moved: Vec::new(),
         revealed: Vec::new(),
+        unshown: false,
     };
     let l = towns_closed(&start, first, second);
     assert_eq!(l.left, [0]);

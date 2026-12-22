@@ -878,6 +878,7 @@ pub fn apply_live(
                 move_hero,
                 next_hero,
                 left: false,
+                off: false,
             }),
             _ => return Err(failed("`buttons` is not [move, next], each 0 or 1")),
         };

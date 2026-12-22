@@ -53,7 +53,6 @@ use alloc::vec::Vec;
 
 use h3_assets::fnt::Font;
 use h3_content::{CreatureFlag, CreatureInfo, FactionId};
-use h3_contracts::Siege;
 use h3_game::GameRuleset;
 use h3_game::facts::{
     ANGELIC_ALLIANCE, SPIRIT_OF_OPPRESSION, alliance_factions, base_morale, stack_luck,
@@ -471,7 +470,7 @@ pub fn of(
 ) -> Option<Stats> {
     let army = army_of(view, whose)?;
     let stack = army.iter().find(|s| s.slot == slot)?;
-    let siege = match whose {
+    let town = match whose {
         Whose::InTown(_, town) | Whose::Garrison(town) => town_siege(sources.rules, view, town),
         _ => None,
     };
@@ -490,7 +489,7 @@ pub fn of(
                     in_town(
                         sources,
                         (army, stack, facts),
-                        (*now, bonus(siege.as_ref()), worn, spirit),
+                        (*now, bonus(town.as_ref()), worn, spirit),
                     )
                 }
                 _ => *now,
@@ -509,8 +508,7 @@ pub fn of(
                 .into_iter()
                 .filter(|_| worn)
                 .collect();
-            let town = bonus(siege.as_ref());
-            let facts = group_facts(sources, army, stack, (&join, town))?;
+            let facts = group_facts(sources, army, stack, (&join, bonus(town.as_ref())))?;
             (facts, &[][..], worn)
         }
     };
@@ -566,8 +564,8 @@ pub fn of(
         luck: i32::from(now.luck),
         effects: Vec::new(),
         account: Account {
-            siege_morale: siege_buildings(sources, siege.as_ref(), Kind::Morale),
-            siege_luck: siege_buildings(sources, siege.as_ref(), Kind::Luck),
+            siege_morale: siege_buildings(sources, town.as_ref(), Kind::Morale),
+            siege_luck: siege_buildings(sources, town.as_ref(), Kind::Luck),
             ..account(sources, (effects, army, worn), (info, &this))
         },
         ability: Some(catalogue.text(&format!("creature-ability.{number}"), &Args::new())),
@@ -696,7 +694,7 @@ fn group_facts(
 /// built) and to the descriptions (0x44B960, 0x44C1C0), as a siege does for its defender: the
 /// engine's (`h3_towns::siege`, TWN-SIE-003), not a copy; none for a town whose buildings the
 /// view does not show.
-fn town_siege(rules: &GameRuleset, view: &GameObservation, town: u16) -> Option<(u16, Siege)> {
+fn town_siege(rules: &GameRuleset, view: &GameObservation, town: u16) -> Option<Gives> {
     let town = view.towns.iter().find(|t| t.town == town)?;
     let buildings = town.buildings.as_ref()?;
     let set = crate::town::played::set_of;
@@ -705,32 +703,45 @@ fn town_siege(rules: &GameRuleset, view: &GameObservation, town: u16) -> Option<
         set(buildings.built.0),
         set(buildings.forbidden.0),
     );
-    Some((town.faction, h3_towns::siege(&built, rules.towns())))
+    let siege = h3_towns::siege(&built, rules.towns());
+    Some(Gives {
+        faction: town.faction,
+        morale: siege.morale(),
+        luck: siege.luck(),
+        buildings: (siege.bonuses.iter())
+            .map(|b| (b.building, [b.morale, b.luck]))
+            .collect(),
+    })
 }
 
-/// The morale and the luck `siege` ([`town_siege`]) gives; 0 without one.
-fn bonus(siege: Option<&(u16, Siege)>) -> (i32, i32) {
-    siege.map_or((0, 0), |(_, siege)| (siege.morale(), siege.luck()))
+/// What a town gives the stacks on its bars ([`town_siege`]): the morale and the luck summed, and
+/// each building that changes one (its index in the faction's record) with its two changes.
+struct Gives {
+    faction: u16,
+    morale: i32,
+    luck: i32,
+    buildings: Vec<(u8, [i8; 2])>,
 }
 
-/// The buildings of `siege` ([`town_siege`]) that `kind`'s description names (`stats.building`'s
-/// lines), in the original's order, by their keys in the faction's town record: the battle's
-/// dialog's rule (`h3_battle_client::stats`), on the engine's [`h3_contracts::TownBonuses`].
-fn siege_buildings(
-    sources: &Sources<'_>,
-    siege: Option<&(u16, Siege)>,
-    kind: Kind,
-) -> Vec<Building> {
-    let Some((faction, siege)) = siege else {
+/// The morale and the luck `town` gives; 0 without one.
+fn bonus(town: Option<&Gives>) -> (i32, i32) {
+    town.map_or((0, 0), |town| (town.morale, town.luck))
+}
+
+/// The buildings of `town` that `kind`'s description names (`stats.building`'s lines), in the
+/// original's order, by their keys in the faction's town record: the battle's dialog's rule
+/// (`h3_battle_client::stats`), on the engine's bonuses.
+fn siege_buildings(sources: &Sources<'_>, town: Option<&Gives>, kind: Kind) -> Vec<Building> {
+    let Some(town) = town else {
         return Vec::new();
     };
-    let keys = (sources.manifest.game_keys.buildings).get(usize::from(*faction));
-    let changing: Vec<&str> = (siege.bonuses.iter())
-        .filter(|b| match kind {
-            Kind::Morale => b.morale != 0,
-            Kind::Luck => b.luck != 0,
+    let keys = (sources.manifest.game_keys.buildings).get(usize::from(town.faction));
+    let changing: Vec<&str> = (town.buildings.iter())
+        .filter(|(_, [morale, luck])| match kind {
+            Kind::Morale => *morale != 0,
+            Kind::Luck => *luck != 0,
         })
-        .filter_map(|b| Some(keys?.get(usize::from(b.building))?.as_str()))
+        .filter_map(|&(building, _)| Some(keys?.get(usize::from(building))?.as_str()))
         .collect();
     let order: &[(&str, Building)] = match kind {
         Kind::Morale => &[

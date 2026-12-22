@@ -718,7 +718,7 @@ fn a_heros_stack_in_a_town_shows_the_towns_morale() {
 /// The town's morale and luck on its bars' creature dialogs (E24 M7 T9, design-m7 §7.97:
 /// `creature_dialog_create` passes the town to the numbers and the descriptions): a Rampart's
 /// Fountain of Fortune gives its own garrison's stacks and its visitor's +2 luck, the Tavern +1
-/// morale, a Castle's Brotherhood of the Sword +2, each named by the description; the Hourglass of
+/// morale, a Castle's Brotherhood of the Sword over it +2, each named by the description; the Hourglass of
 /// the Evil Hour on the visitor sets its luck to 0, the town's too; a town unseen nothing.
 #[test]
 fn a_town_s_luck_and_its_buildings_show_on_its_bars() {
@@ -773,8 +773,8 @@ fn a_town_s_luck_and_its_buildings_show_on_its_bars() {
     built(&mut castle, 0, both);
     for whose in bars {
         let account = of(&castle, whose).account;
-        let named = [Building::Tavern, Building::Brotherhood];
-        assert_eq!(account.siege_morale, named, "{whose:?}");
+        // (Standing over the Tavern, whose +1 its own replaces: MCL-Q312.)
+        assert_eq!(account.siege_morale, [Building::Brotherhood], "{whose:?}");
     }
     // The visitor's Hourglass: the garrison's luck its town's as before.
     let artifact = (manifest.keys.artifacts.iter())

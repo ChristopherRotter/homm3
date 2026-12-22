@@ -330,7 +330,7 @@ fn it_shows_the_hero_s_details_facts_army_and_kingdom() {
     // Its flag on all the same (a new hero's).
     assert_eq!(
         (first.place, first.knows_tactics, first.tactics, first.tight),
-        (0, false, true, false)
+        (Some(0), false, true, false)
     );
     assert!(!first.more);
 }
@@ -479,7 +479,7 @@ fn an_own_garrison_hero_shows_its_screen_and_its_quick_view() {
     assert_eq!(garrisoned.owner, shown.owner);
     assert_eq!(garrisoned.army, shown.army);
     assert_eq!(
-        (garrisoned.primary, garrisoned.skills),
+        (garrisoned.primary, garrisoned.skills.clone()),
         (shown.primary, shown.skills)
     );
     assert_eq!(garrisoned.list.len(), 1);

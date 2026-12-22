@@ -1127,6 +1127,7 @@ impl Buttons {
             move_hero: selected && path.iter().any(|a| (1..=GREEN).contains(&a.arrow)),
             next_hero: kingdom.next_hero(),
             left: false,
+            off: false,
         }
     }
 }
