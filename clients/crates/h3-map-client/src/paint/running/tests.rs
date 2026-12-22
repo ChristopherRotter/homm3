@@ -408,19 +408,27 @@ fn a_sign_a_bottle_and_an_event_say_their_texts_in_play() {
         let (record, live) = hot.since(red, None).unwrap();
         let label = || "the texts".to_owned();
         let (setup, _) = paint::for_live(assets, (record, &rules, live), label()).unwrap();
-        let (mut painter, hover) = (setup.painter, setup.start.hover);
+        let (mut painter, mut start) = (setup.painter, setup.start);
         let mut run = Run::start(&hot);
-        let script = "0 move 0 11,12,0 12,12,0\n0 move 0 12,11,0 12,10,0 12,9,0\n\
+        let script = "0 move 0 11,12,0 12,12,0\n0 to 0 12,9,0\n\
             0 end-turn\n1 end-turn\n0 to 0 14,12,0\n0 move 0 14,13,0\n0 move 0 14,14,0\n\
             0 end-turn\n1 end-turn\n0 to 0 14,16,0\n0 end-turn\n1 end-turn\n0 to 0 18,18,0\n";
+        let mut finds = Vec::new();
         for line in &parse(script).unwrap() {
             run.step(&mut hot, line).unwrap();
+            // Each reply laid out over what the view was told before it, then grafted on.
+            let (record, live) = hot.since(red, None).unwrap();
+            let over = (start.hover.as_deref(), &[][..]);
+            let walks = (record, &rules, live);
+            finds = paint::live_walks(&mut painter, walks, over, label())
+                .unwrap()
+                .1;
+            if let Some(grown) = painter.grown().unwrap() {
+                start.tell(&grown);
+            }
         }
         assert_eq!(run.played().refused, 0, "{:#?}", run.played().lines);
         let (record, live) = hot.since(red, None).unwrap();
-        let walks = (record.clone(), &rules, live.clone());
-        let over = (hover.as_deref(), &[][..]);
-        let (_, finds) = paint::live_walks(&mut painter, walks, over, label()).unwrap();
         let (setup, _) =
             paint::for_live(assets, (record.clone(), &rules, live.clone()), label()).unwrap();
         for finds in [&finds, &setup.start.finds] {
