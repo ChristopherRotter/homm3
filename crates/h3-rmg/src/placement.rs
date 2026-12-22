@@ -44,6 +44,9 @@ pub struct PlacementInput<'a> {
     pub levels: i32,
     /// Its water, drawn ([`Water::Random`] never comes here).
     pub water: Water,
+    /// `quirk.rmg.partition_units` (RMG-QUIRK-14): a zone keeps step 2's points off by its base
+    /// size, else by its size word.
+    pub partition_units: bool,
 }
 
 /// Where a zone stands: what the layout writes into its zone generator.

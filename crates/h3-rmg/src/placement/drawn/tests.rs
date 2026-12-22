@@ -72,6 +72,18 @@ fn a_drawn_map_is_measured() {
     );
 }
 
+// covers: RMG-AIM-011
+/// A water zone's cells are of no template zone, but of a zone, whatever its number.
+#[test]
+fn a_water_zones_cells_are_of_a_zone() {
+    let p = problem(4, 1, Water::Normal, &[10], &[]);
+    let e = judged(&p, &[0], &["AAAA", "AA~~", "~~~~", "~..."], false);
+    assert_eq!(
+        (e.no_zone, e.sea),
+        (3 * ONE / 16, Some(ONE - 2_000 * ONE / 6_250))
+    );
+}
+
 // covers: RMG-AIM-004
 /// A border of less than eight common cells is doubted; a common corner is no border.
 #[test]

@@ -37,7 +37,7 @@ fn boxed(cells: &Cells, n: usize) -> Vec<ZoneGenerator> {
 }
 
 /// A probe that draws one picture whatever the layout: per cell a capital for a zone's land, its
-/// small letter for its water, a dot for no zone; without rows none.
+/// small letter for its water, `~` for water zone 200, a dot for no zone; without rows none.
 pub(crate) struct Picture {
     cells: Option<Cells>,
     zones: Vec<ZoneGenerator>,
@@ -49,7 +49,9 @@ impl Picture {
             let mut cells = Cells::new(row.len() as i32, levels as i32);
             let letters = rows.iter().flat_map(|row| row.bytes());
             for (cell, letter) in cells.cells_mut().iter_mut().zip(letters) {
-                if letter != b'.' {
+                if letter == b'~' {
+                    cell.mark(200, false);
+                } else if letter != b'.' {
                     let land = letter.is_ascii_uppercase();
                     cell.mark(letter.to_ascii_lowercase() - b'a', land);
                 }
@@ -161,6 +163,7 @@ impl Template {
             side,
             levels,
             water,
+            partition_units: true,
         }
     }
 }
