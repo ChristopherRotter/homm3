@@ -89,6 +89,15 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
 17. **Phase 1 closes** at a census cost of at most 4 %, better than the original's on every template and, over
     all, on every weighted objective, within the budget.
 
+**At increment 4's start (the user, 2026-12-22, on the research's proposals in chat):**
+
+18. **The balance is measured by all seven measures** (RMG-AIM-020 to -028) with the weights 3, 2, 2, 2, 2, 1, 4 for
+    treasure, mines, towns, basics, rush, close and shut; heroes may buy boats, allies count as one side by
+    their mean, a template unfair by nature is still asked for equal starts. How fast armies grow stays an
+    estimate until increment 7. A map on which a player has no usable start is thrown away.
+19. **The look is a limit, not an aim:** a finished map farther from the original generator's maps than all but 5 %
+    of these are (a score above 1 000) is thrown away; no optimiser is paid for a lower score.
+
 **Agent decisions** (change freely):
 
 - The objective generator lives in `h3-rmg` (decision 5's setting dispatches inside `generate`), in
@@ -145,12 +154,12 @@ Scope: the two prototypes that won in the lab, ported in this order, and decisio
 
 ## Phase 2 — obstacles and objects (sketched; refined when phase 1 closes)
 
-- **4 — The measures:** a quantified measure of a map that looks like the original's (candidates:
-  statistics of the obstacle mask, object spacing and terrain against corpora of the original's
-  generated maps and the shipped maps, a distance between their distributions; a learned critic
-  later) and strategic balance objectives (each start's reach to mines, treasure and towns, the
-  guards on the way, the distances between starts), measured by E14's floods in `h3-rmg` and checked
-  by the game's own pathfinding in an adapter.
+- **4 — The measures** (started 2026-12-22, decisions 18 and 19; on branches until increment 3's pull request is
+  out): a finished custom map is judged, by its balance and its look, and made again when it fails.
+  - T4a, T4b, the research: done (`docs/rules/surveys/E30-look.md`, `E30-balance.md`, with their branches).
+  - **T4c — The balance** (`e30/fair`): the loop of attempts, `Fairness` in the presets, the report, the numbers.
+  - **T4d — The look** (`e30/guise`): the statistics in integers, their table in the packs, the limit.
+  - **T4e — Review, price, the checkpoint.**
 - **5 — Obstacles:** the obstacle plan (step 6's lanes and walls, step 13's fill) optimised under the
   balance objectives and the look's measure; reaction–diffusion among the lab's candidates.
 - **6 — Objects:** mines, treasure, towns and guards placed or rebalanced under the balance
