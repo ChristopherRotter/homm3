@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """The text of SOURCE.txt: where the source of a program handed out in binary form is (E22 M1 T4;
-GPL version 2, section 3).
+GPL version 3, section 6).
 
     packaging/source.py --target x86_64-unknown-linux-musl --release v0.1.0 --out SOURCE.txt
     packaging/source.py --target x86_64-unknown-linux-musl --out -
 
 With `--release TAG` the binary belongs to that release of the repository, whose assets hold the
 complete source beside it as `homm3-<version>-source.tar.gz`: the release workflow attaches it, or
-the text is not true. Without, the text says that the build is a trial and not to be passed on.
+the text is not true. Without, the text says that the build is a trial and has no such archive.
 
 The commit is git's HEAD and the version the manifest's, unless `--commit` and `--version` name
 them. A checkout with local changes says so, and is refused for a release. Python 3.11 or later.
@@ -35,10 +35,10 @@ def text(data, program, target, version, commit, release=None, changed=False):
     if release and changed:
         raise notices.Problem("a release is not built from a checkout with local changes")
     out = [f"homm3 {program} {version} for {target}", ""]
+    out += [*notices.statement(data), ""]
     out += notices.paragraphs(
-        "This program is free software under the GNU General Public License, version 2 or later: "
-        "LICENSE. You may have its complete source, change it, and pass both on under the same "
-        "terms. The source of this very build is the commit"
+        "You may have its complete source, change it, and pass both on under version 3 of that "
+        "licence. The source of this very build is the commit"
     )
     out += [
         "",
@@ -57,13 +57,15 @@ def text(data, program, target, version, commit, release=None, changed=False):
         out += ["", f"    {REPOSITORY}/releases/tag/{release}", ""]
         out += notices.paragraphs(
             "It stays there for as long as the package does. Who passes the package on owes the "
-            "source too (section 3 of the licence): pass that file on with it."
+            "source too (section 6 of the licence): pass that file on with it."
         )
     else:
         out += [
             "",
             *notices.paragraphs(
-                "This is a trial build and belongs to no release: do not pass it on."
+                "This is a trial build and belongs to no release: no archive of its source lies "
+                "beside it. Who passes it on owes the source too (section 6 of the licence), the "
+                "libraries' with it."
             ),
         ]
     if changed:

@@ -1238,19 +1238,29 @@ fn command_leave() -> Answer {
 #[test]
 fn a_town_s_window_opens_on_the_screen_asked_with_its_faction_s_buttons() {
     // E24 M7 T6e3: the merchants' entry on screen 2; the button to it on screens 0 and 1 a Tower's
-    // and a Dungeon's alone (0x5EAAE1, 0x5EB2D3), a Conflux's never (MCL-Q314).
+    // and a Dungeon's alone in the original (0x5EAAE1, 0x5EB2D3), a Conflux's in the client's
+    // profile too (MCL-Q314 (b)).
     let mut view = game();
     merchants(&mut view, &[]);
-    let (layout, sale) = (layout(), sources(Bugs::Original));
+    let layout = layout();
+    let (sale, fixed) = (sources(Bugs::Original), sources(Bugs::Fixed));
     let texts = catalogue();
-    let at = |view: &GameObservation, first, faction| {
+    let with = |sale: &Sale, view: &GameObservation, first, faction| {
         market::open_at(
-            (&texts, &numbers, &sale),
+            (&texts, &numbers, sale),
             view,
             (&layout.market, 0),
             (first, faction),
         )
     };
+    let at = |view: &GameObservation, first, faction| with(&sale, view, first, faction);
+    for to in [0, 1] {
+        let mut open = with(&fixed, &view, Screen::Buy, 8).unwrap();
+        click(&mut open, ui::TO_SCREEN + to);
+        assert!(!open.window.window.shown.state(ui::TO_SCREEN + 2).hidden);
+        click(&mut open, ui::TO_SCREEN + 2);
+        assert_eq!(open.window.screen(), Screen::Buy, "the way back");
+    }
     for (faction, shown) in [(2, true), (5, true), (8, false)] {
         let mut open = at(&view, Screen::Buy, faction).unwrap();
         assert_eq!(open.window.screen(), Screen::Buy);

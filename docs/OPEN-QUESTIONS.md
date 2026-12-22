@@ -12,9 +12,18 @@ The repo is `homm3`; crates use the provisional prefix `h3-`. "Heroes of Might a
 
 **2026-10-24 (Q59):** asked before the repository goes public, the user had no preference: it goes public as `homm3` with the prefix `h3-`, and the README says the project is not affiliated. A later rename stays possible (it then also moves links and forks).
 
-**2026-12-21 (SRV-Q42):** `homm3` and `h3` stay for the 0.x releases; the name is decided before 1.0 or before clients are published. What hangs on it in the client: CLT-Q190.
+**2026-12-21 (SRV-Q42):** `homm3` and `h3` stay for the 0.x releases; the name is decided before 1.0 or before clients are published. *Replaced by the next day's answer, since the first release holds the client.*
 
-**2026-12-22 (E22 M4 T7):** the first release now holds the client, so this question **stops it, the server's part too** (`packaging/release/names.sh`), together with CLT-Q190. "The working names stay for every 0.x, the client's too" is an answer.
+**2026-12-22 (the user, with E22's questions):** **the project gets a name of its own before the first release.** The links' scheme and the player's folder follow it (CLT-Q190, answered the same day). **Open: which name.** An agent may prepare suggestions; the choice is the user's. Not chosen: the working names for every 0.x.
+
+This entry **stops the first release, the server's part too**: `packaging/release/names.sh` lets nothing be published while its heading stands here. It looks at this file only, not at the code, so **the entry moves to the answered ones only in the pull request that has renamed**:
+
+- **the links' scheme**, `h3` today: `link::SCHEME` in `clients/crates/h3-client/src/link.rs`, **letters only** (a Linux desktop that `xdg-open` does not know refuses one with a digit); beside it there the desktop entry's file and name, Windows' description (`OURS`), and the words in `h3-client`'s help and in `packaging/client/README.txt`. The links of E21 and E28 take the same scheme;
+- **the player's folder**, `homm3` today: `APP` in `clients/crates/h3-battle-client/src/folder.rs`, and where the help and the package's README name it;
+- **what a download is called**: the archives and the image (`homm3-server-…`, `homm3-client-…`, `packaging/`), the texts that call `homm3` and `h3` working names (`README.md`, `CHANGELOG.md`);
+- **the copyright line**, "the authors of homm3" today: `LEGAL_NOTICE` in `crates/h3-server/src/version.rs` and in `clients/crates/h3-battle-client/src/version.rs`, and the program's words in `packaging/notices.toml` (`test_licence.py` holds the three together).
+
+With the name the user also says whether the repository (its address stands in the downloads' check), the programs (`h3-server`, `h3-client`) and the crates' prefix `h3-` are renamed. Those can come later at a smaller price (a registered link and an installed service name the program's file); the first two cannot: a renamed folder leaves settings, saves and account keys behind, a renamed scheme every link.
 
 ### Q4 — Confirm local compute
 
@@ -125,55 +134,7 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Server lane (`SRV-Q<n>`)
 
-SRV-Q43 to Q47 are E22's (packaging and hosting, built 2026-12-21/22); with Q2 and CLT-Q190 they can be answered in one sitting, SRV-Q47 (when) first. **Three stop the first release, server and client alike: Q2 and CLT-Q190 (the names) and SRV-Q43 (a licence)**; the release's workflow refuses to publish until they are answered. The lists of everything an agent decided: the epic's "Review list for the checkpoint" of each milestone (`docs/epics/E22-packaging-hosting.md`).
-
-#### SRV-Q43 — The licences in what a release passes on (E22 M1 T4; blocks the first release)
-
-**(1) A file under Apache-2.0 alone in the x86_64 programs.** The TLS library graviola holds one source file, the SHA-3 of its post-quantum key exchange (`sha3_keccak_f1600.rs`), under Apache-2.0 alone, which GPL version 2 does not go with (ADR-0009 point 3); its manifest does not say so. It is in the server's and the client's programs for x86_64, Linux and Windows; not in aarch64's. TLS here is only what these programs **dial**: peers' cards at `wss://`, a client's server; TLS served to players is the reverse proxy's.
-
-- **(a) Leave the post-quantum key exchange out** (*recommended*): X25519, P-256 and P-384 alone, three lines in the server's `peers.rs` and the client's `net.rs`. Tried on x86_64 Linux: the file's code is gone, the 22 peers' tests pass. The price: a connection recorded today could be read by a future quantum computer; no password crosses it (ADR-0019), a game does.
-- (b) Pass the programs on under GPL version 3, which our "or later" and the ported code's (VCMI, FFmpeg) allow: no technical change; ADR-0009 point 3 amended, GPL 3's text in the archives.
-- (c) Patch graviola with a portable SHA-3: a fork to maintain. (d) Ask its authors for a second licence: slow, and the text is OpenSSL's.
-
-*Built meanwhile:* the entry is `open` in `packaging/notices.toml`: trial archives are built, `--release` refuses.
-
-**(2) GCC's runtime (libgcc) in the Windows program.** Its exception lets us pass the program on under our terms and asks for no source. Read strictly, GPL version 2 section 3 still wants the source of "all modules it contains", and VCMI's and FFmpeg's code is not ours to except. (a) Leave it out of the release's source archive and name gcc.gnu.org, as is common practice (*recommended; built so*: `SOURCE.txt` names it). (b) Add GCC 13's source to the archive. Unverified: that the FSF's FAQ accepts the source beside the binary, or behind a clear link as the image has it; that is from memory (www.gnu.org is not reachable from the sandbox) and worth a look before the first image.
-
-**(3) The Khronos headers of EGL and Vulkan in the client.** SDL is compiled against its copies of them, most under Apache-2.0 alone too. Unlike (1) no code of theirs is in the programs: the two headers with functions in them are included by no file, what is used are constants, types and declarations. (a) Accept it, as no code of theirs is included (*recommended; built so*: `NOTICES.txt` names them, `--release` does not stop at it). (b) An SDL built without its EGL and Vulkan parts: a build of our own to keep, untried, and on Linux perhaps slower drawing.
-
-#### SRV-Q44 — The rules around a release (E22 M3; before the first release)
-
-1. **Which releases get fixes?** (a) The newest only, and until 1.0 a fix may come in a release that ends the games in progress (*recommended*; `SECURITY.md`'s new sentence is ready in the epic, M3 "The user's steps"); (b) the last `0.x` too, for a while: a branch per release to keep.
-2. **Release immutability** (GitHub, Settings → General → Releases)? (a) On (*recommended*): a published release's files and tag can never be changed, also not by a stolen token; a mistake needs a new version. (b) Off. The workflow works either way.
-3. **Who approves changes to `.github/workflows/` and `packaging/`?** `master` takes a pull request without an approval (its ruleset asks for 0), and the agents' sessions merge as your account: a workflow merged there passes the check a download's user runs. (a) An approval by a code owner for these two folders (*recommended*); GitHub does not let anyone approve their own pull request, so the agents would need an account of their own, or you a bypass. (b) As it is, and you read these two folders' changes before each release.
-
-*Built meanwhile:* nothing depends on the answers.
-
-#### SRV-Q45 — E22 M1's checkpoint: a server from an archive
-
-Built, and tried on GitHub's Linux (x86_64, aarch64) and Windows machines; two agents that knew nothing of the project, one after the other, ran a server from the download and its page alone, and the page's service commands pass on GitHub's own systemd. The Windows start on your computer (M1 T6: unpack, `h3-server.exe example.toml`, Ctrl-C) belongs to it. Each point is built as the recommendation says:
-
-1. **What a stop does.** (a) SIGTERM (`systemctl stop`, `docker stop`) stops at once, every player told, the games kept for the next start; SIGINT (Ctrl-C) lets the running battles end first, a second signal stops at once; on Windows Ctrl-C drains, closing the window stops (*recommended*: a service manager sends one SIGTERM and kills after a while). (b) Both drain, as before.
-2. **`h3-server check`'s exit code 3** for "it starts, but a game would end", beside 0 and 1 (*recommended*: a script can stop an upgrade there), or 0 with the games named only. With it the server's own **78** for a start that fails until somebody repairs something, at which the service stays down instead of trying again (*recommended*).
-3. **The shipped `server.toml` lets players start whole games on map files of their own** (`[[host_rules]]`), the only way a download hosts a whole game, since no map can be shipped; on an uploaded file's risk see `docs/06-security.md`, "A host's map". (a) On (*recommended*; loopback until the operator changes the address); (b) there, commented out.
-4. **Four invented scenarios and a ladder** on the original's creatures (a field, a siege, two mirror battles; the numbers ours): as they are (*recommended*), or other battles you name.
-5. **The Linux service**: a fixed user `h3-server`, the program in `/opt/h3-server`, the data in `/var/lib/h3-server` (*recommended*), or systemd's dynamic user (the operator's commands could then not write beside it).
-6. **One static program for every Linux** costs about 1.3 times the processor time per command, up to 2.2 times for the session alone (`E22-log.md`, "M1 T1"). (a) Accept it (*recommended*: a core still carries about 2 600 commands a second); (b) about 60 lines of unsafe code of our own for the copies, most of the difference; (c) an allocator in C besides (a heavy dependency).
-7. **The ADR draft** `docs/lanes/server/adr-drafts/releases-and-engine-identity.md` (what a version number promises, which build may go on with whose games): accepted, it gets the next number.
-
-#### SRV-Q46 — E22 M2's checkpoint: backup, restore, upgrade
-
-The way of working is in the server's README ("Backup, restore, upgrade"): a backup is a plain directory taken while the server runs, as secret as the server; a restore fills an empty directory only; back to an older version only by the backup. Recommended: as built. The one choice that was in it, the manifest's SHA-256 by 70 lines of our own or by `sha2`, is settled: `master` took `sha2` as a direct dependency of `h3-server` (E24 M8 T9, #1765, merged on 2026-12-22), so the backup uses it too and our own lines are gone.
-
-#### SRV-Q47 — When is the first public release? (E22 M3, M4)
-
-The release is built whole: the server's archives and image, the client for Windows and Linux. But **the packaged client cannot join a server yet** (`CLT-STUB-6`: its TCP/IP and Online are not built; E24 M8 T7c to T7e and E28): it plays on one machine, against the computer or in turns. Only the viewers, built from the source, play on a server.
-
-- **(a) Wait until the client can join a server** (*recommended*): a server nobody can join with the client beside it helps no outsider, and the first impression is made once. Meanwhile the packages are built and tried every week, and the dry run (M3 T4) needs no release.
-- (b) Server and client now, the limit stated as it is today on the page, in the changelog and in both READMEs. Gains real hosts' and players' reports early. Needs Q2, CLT-Q190 and SRV-Q43 answered and your Windows look first.
-- (c) A server alone as 0.1.0 now. Needs SRV-Q43 and a change: the client's jobs and files out of `package.yml` and `collect.sh` for that release, and with them the names' check.
-
-*Built meanwhile:* (b)'s form, unpublished; the texts that state the limit are tied to the stub by a test. Blocks: M3 T5 and T6, nothing else.
+(no open questions; next SRV-Q48)
 
 ### AI lane (`AI-Q<n>`)
 
@@ -204,16 +165,6 @@ client's standard error (built); (b) the client's profile keeps the entry and sh
 (the client's own words) when the file does not delete, the original's for the comparisons;
 (c) (b) without the message. **Recommended (a)** (a failure is rare, and the next opening shows
 the truth; (b) adds a box of the client's own). Built as (a). Blocks nothing.
-
-#### CLT-Q190 — The names the player's client leaves on a machine (E22 M4; with Q2; stops the first release)
-
-Three names are built and *provisional*; the first two are hard to change after a release (a renamed folder strands settings, saves and account keys, a renamed scheme every link).
-
-1. **The links' scheme**, `h3` (`h3://…`, E21's and E28's links; one constant, `link::SCHEME`). It has a digit: `xdg-open` in its generic mode (a desktop it does not know) takes only letters in a scheme and refuses `h3://`; GNOME's own opener works (GLib tried), KDE's was not tried. Options: (a) decide it with the project's name (Q2), letters only (*recommended*); (b) `h3` for good; (c) `homm3`, which has the digit too.
-2. **The player's folder**, `homm3` (`%APPDATA%\homm3`, `~/.local/share/homm3`; `folder.rs`): the project's name, whatever Q2 makes of it (*recommended*), or a name for good now.
-3. **GOG's registry number**, 1207658787, by which the client finds GOG's installation on Windows: from GOG's shop, never seen on a machine. The Windows start (the epic, M4 T6) shows whether it is right; without it the default folders and the first start's question still work.
-
-*Built meanwhile:* the names above, in the package and its README; nothing is published. Blocks: **the first release, the server's part too**, since the two go out together (SRV-Q42's point 1; `packaging/release/names.sh`; a server alone: SRV-Q47 (c)).
 
 ### Map client lane (`MCL-Q<n>`)
 
@@ -1321,45 +1272,6 @@ computer's) — the town lane's, protocol +1, `cross-lane`. **(a) built** meanwh
 T6b4). **Recommended (a)** until `TWN-STUB-18` is lifted, then the engine's. Blocks nothing;
 noted in the town lane's inbox.
 
-#### MCL-Q314 — A Conflux's Marketplace shows no button to its Artifact Merchants (E24 M7 T6e3, a reading and a recording)
-
-The market window's screens 0 and 1 show the button to the merchants' screens only in a Tower or a
-Dungeon (`market_resources_redraw` 0x5EAAE1, `market_transfer_redraw` 0x5EB2D3), though a Conflux's
-17 is the Artifact Merchants too: from its Marketplace the merchants are not reached, from the
-merchants' own click one leaves to screens 0 and 1 and cannot come back (recorded:
-`conflux-merchants`; `E09-trades.md` §2.2; design-m7 §7.73). A slip of the window with no effect on
-the rules (the merchants' building opens the same window). Options: (a) the original's in every
-profile (as built: `h3_map_view::market::town_buttons`); (b) the button shown in the client's
-profile, the original's for the comparisons (`h3_render::Bugs`), as MCL-Q217 (b). **Recommended
-(b)**: the button is the engine's own screen (its window offers the purchase there) and the
-player's click saved; **(a) built** meanwhile. Blocks nothing.
-
-#### MCL-Q320 — The town list keeps the town a Castle Gate left (E24 M7 T6e4, a reading and a recording)
-
-`town_castle_gate` 0x5D8480 changes the screen's town without writing the list's place
-(`town_screen_list_place` 0x6AAA50, which the opening and the three switches write), so after a
-jump the town list's gold frame stays on the town the hero left; its slot then does nothing (the
-place is already it), the slot of the town shown loads that town again, and Up and Down step from
-the town left, until a switch by the list sets the place again (design-m7 §7.78; recorded,
-`gate-jump`: the frame on Ashford's slot under Briarwood's and Elmgrave's screens, Ashford's slot
-dead at 2 300, Down to Briarwood at 2 550). Harmless, but the way back to the town just left needs
-two switches. Options: (a) the original's everywhere (built); (b) the client's profile moves the
-frame to the town shown (and the list's top so that it shows), the original's for the comparisons
-(`h3_render::Bugs`); (c) an option. **Recommended (b)** (a slip no player can want, one line in the
-model). Blocks nothing.
-
-#### MCL-Q321 — Split's mode on at a change of town ends the original (E24 M7 T6e4, a reading and a run)
-
-A switch by the list and a Castle Gate's jump clear the selected bar (+0x12C, `town_screen_load`
-0x5C6D1D) and keep Split's mode (+0x1C4) on; the load's `town_screen_refresh` then reads the
-selected bar's army for the split's frames (0x5D54B0 to 0x5D54BF) from the address 0 + 0x6C: an
-access violation, so a stack selected, Split clicked and a town changed ends the game (run under
-Wine by a switch: the page fault at 0x5D54BC, read of 0x6C, at the load's millisecond). Ours cannot
-follow it: the mode ends with the selection at the load (built, both profiles; before, ours kept it
-on after a switch, with nothing selected). Options: (a) as built; (b) another state the user
-prefers (the mode kept, waiting for a stack). **Recommended (a)** (a crash is always fixed). Blocks
-nothing.
-
 #### MCL-Q325 — An ally's hero's visit boxes in a hot seat (E24 M7's leftovers, R8 (a), a reading)
 
 At a town's opening (and an entry's, a build's, a hire's visit) the original shows each visit's
@@ -1374,23 +1286,6 @@ screen (the machine holds both seats; a server's seat never), the boxes as the o
 engine tells a team's players the visit's gains (a change of `docs/06-security.md`, the town
 lane's). **(a) built.** **Recommended (b)** if the user misses them, else (a): nothing is lost to
 the players' rules, Blue's hero has its gains either way. Blocks nothing.
-
-#### MCL-Q326 — The Thieves' Guild on another player's turn (E24 M7's leftovers, T6E-3, a fact)
-
-The town's Tavern opened on another player's turn (a server's game) has its Thieves' Guild button
-enabled, and the original opens the guild with no test of the turn (0x5D7BE0 to 0x5D7C2C; the
-player's own count of Taverns). The engine answers `GameQuery::ThievesGuild` only while the
-viewer's turn runs or its tavern decision is open (TWN-TAV-007, `TWN-Q18` decision 119;
-`docs/06-security.md`), so the button does nothing. Who may ask the guild, and when, is a security
-rule: the guild ranks every player's treasury, heroes and strength as they stand, and asked at any
-moment of another's turn it would tell each of that player's purchases and battles as they happen
-(a script could poll it; the original's window is a snapshot a hand opens). Options: (a) the gate
-stays; the client disables the button then, as the other controls of MCL-Q103 (a) are; (b) the
-engine answers the waiting viewer the guild as it stood at the end of its own last turn; (c) the
-engine answers at any time, as the original does. **Meanwhile:** the button as the original's,
-nothing opens, `MCL-STUB-215`. **Recommended (a)** (no new thing told; the original's window is
-lost on another's turn only). (b) and (c) are the town lane's and change `docs/06-security.md`.
-Blocks nothing.
 
 ### RMG lane (`RMG-Q<n>`)
 

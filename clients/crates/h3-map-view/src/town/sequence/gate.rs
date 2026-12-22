@@ -14,11 +14,15 @@
 //!   hover at no item, `busy_cursor_stop`), then the arriving visitor's boxes
 //!   (`town_visit_buildings`, the visitor alone). **The town list's place (0x6AAA50) is not
 //!   written**: its frame stays on the town left, whose slot then does nothing, and Up and Down
-//!   step from it, until the list's next switch (MCL-Q320: the original's slip, copied).
+//!   step from it, until the list's next switch: the original's slip, kept for the comparisons
+//!   ([`Bugs::Original`]); the client's list goes to the town shown (MCL-Q320 (b), the user,
+//!   2026-12-22: [`listed`]).
 
 use alloc::string::String;
 
-use super::{Screen, Unmodelled};
+use h3_render::Bugs;
+
+use super::{LIST_SLOTS, Screen, Unmodelled};
 use crate::town::hover::Facts;
 
 /// The Inferno (the original's code) and its Castle Gate's original id.
@@ -39,6 +43,23 @@ pub(super) fn sends(facts: &Facts<'_>, building: u8) -> bool {
     stands(facts, building) && facts.visitor.hero.is_some()
 }
 
+/// The town list's top and place, `before` a jump to the town at `place` of it (none for one not
+/// in it), after it: as they were with the original's `bugs` (0x6AAA50 is not written), else the
+/// town's, the list moved as little as shows it (MCL-Q320 (b)).
+fn listed(
+    before: (usize, Option<usize>),
+    place: Option<usize>,
+    bugs: Bugs,
+) -> (usize, Option<usize>) {
+    match (bugs, place) {
+        (Bugs::Fixed, Some(at)) => {
+            let last = usize::from(LIST_SLOTS) - 1;
+            (before.0.clamp(at.saturating_sub(last), at), place)
+        }
+        _ => before,
+    }
+}
+
 impl Screen<'_> {
     /// The Castle Gate's town list closed at `t`: its Cancel (the screen drawn again), or its OK
     /// taken (`took`: the facts of the town the visitor went to given, [`Screen::give`], its visit's
@@ -56,8 +77,9 @@ impl Screen<'_> {
                 what: String::from("the Castle Gate's jump without the facts after it"),
                 window: None,
             })?;
-            // The list's top and place as they were (0x6AAA50 is not written).
-            self.switch_begun(t, next, (self.top, self.place));
+            let before = (self.top, self.place);
+            (self.top, self.place) = listed(before, next.place, self.opening.bugs);
+            self.switch_begun(t, next, before);
             return Ok(());
         }
         self.draw_view();

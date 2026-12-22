@@ -1218,7 +1218,7 @@ the five kept messages):
 | Castle Gate's list (`town_gate_dialog_proc` 0x5C28F3) | a row selected, OK never enabled |
 | Artifact Merchants 17, Freelancer's Guild 21, University 21 (Conflux), Skeleton Transformer 22 (Necropolis) | **no test of the turn** in their opening or set-up; the trades take `current_player_record` (the other player's on that turn); their buttons not read (MCL-Q103) |
 | The fort, the descriptions, the town list | as on the own turn |
-| The Tavern's Thieves' Guild (0x5D7BE0) | opens as on the own turn in the original; **ours nothing** (corrected at design-m7 §7.84): the engine answers the guild only in the viewer's turn (MCL-Q326, `MCL-STUB-215`) |
+| The Tavern's Thieves' Guild (0x5D7BE0) | opens as on the own turn in the original; **ours the button disabled**, its hint an empty line (MCL-Q326 answered (a), 2026-12-22; design-m7 §7.69): the engine answers the guild only in the viewer's turn |
 
 **For T5b2c3** (the agent's proposal, *provisional* until it starts): the hero screen and the town
 screen open on another's turn as the table says, each changing control disabled as the

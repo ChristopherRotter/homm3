@@ -32,9 +32,22 @@ TARGETS = {
     "x86_64-pc-windows-gnu": ("zip", "h3-server.exe", None),
 }
 
+# The GPL's versions 3, the program's, and 2, its source's: every archive holds both, word for word.
+LICENCES = {
+    "LICENSE-GPL-3.txt": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+    "LICENSE-GPL-2.txt": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+}
+# What each text that says something of the licence says, whatever its lines and marks: the words of
+# packaging/notices.toml's [licence]. And what none may say: it was the programs' licence once.
+UNDER = (
+    "free software under the GNU General Public License, version 3 (LICENSE-GPL-3.txt), without any warranty.",
+    "own source is under version 2 of that licence or, at your option, any later version (LICENSE-GPL-2.txt).",
+)
+NO_LONGER = re.compile(r"version 2 or (?:later|\(at your option\))", re.I)
+
 # The files every archive has, beside the program and, on Linux, the unit.
 REQUIRED = {
-    "server.toml", "example.toml", "README.md", "LICENSE", "NOTICES.txt", "SOURCE.txt", "Cargo.lock",
+    "server.toml", "example.toml", "README.md", "NOTICES.txt", "SOURCE.txt", "Cargo.lock", *LICENCES,
     "scenarios/field.toml",
     *(f"packs/{pack}/{part}.toml" for pack in ("base", "ab", "sod", "synthetic") for part in ("core", "battle", "adventure")),
     "packs/synthetic/scenarios/duel.toml",
@@ -44,7 +57,7 @@ REQUIRED = {
 ALLOWED = [re.compile(pattern) for pattern in (
     r"scenarios/[a-z0-9-]+\.toml",
     r"packs/README\.md",
-    r"packs/(base|ab|sod|synthetic|synthetic-ext)/(core|battle|adventure|towns|rmg)\.toml",
+    r"packs/(base|ab|sod|synthetic|synthetic-ext)/(core|battle|adventure|towns|rmg|rmg-presets)\.toml",
     r"packs/synthetic/scenarios/[a-z0-9-]+\.toml",
     # The portal (E21): no picture or font yet, so none is allowed.
     r"web/([A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.(html|js|css|svg|json|txt|webmanifest)",
@@ -183,11 +196,27 @@ def check(archive, forbidden=(), release=False, local=False):
         say("SOURCE.txt: built from a changed checkout")
     if "/releases/tag/" not in source and release:
         say("SOURCE.txt: names no release")
-    if b"Version 2, June 1991" not in files.get("LICENSE", b""):
-        say("LICENSE: not the GPL's version 2")
+    wrong += licence(files, ("README.md", "NOTICES.txt", "SOURCE.txt"), local)
     if len(files.get("NOTICES.txt", b"")) < (1 if local else 10_000):
         say("NOTICES.txt: too short to hold every library's licence")
     return wrong
+
+
+def licence(files, texts, local=False):
+    """What is wrong with the licences' texts among `files`, and with what `texts` say of them; a
+    missing file is told elsewhere. A stand-in for the notices (`local`) says nothing."""
+    for name, wanted in LICENCES.items():
+        if name in files and hashlib.sha256(files[name]).hexdigest() != wanted:
+            yield f"{name}: not the licence's text"
+    for name in texts:
+        said = " ".join(files.get(name, b"").decode(errors="replace").replace("`", "").split())
+        if local and name == "NOTICES.txt" and len(said) < 10_000:
+            continue
+        for words in UNDER:
+            if words not in said:
+                yield f"{name}: does not say {words!r}"
+        if old := NO_LONGER.search(said):
+            yield f"{name}: says {old[0]!r} of a program"
 
 
 def main():

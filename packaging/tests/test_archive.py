@@ -25,13 +25,20 @@ CONFIG = b'[server]\nbind = "127.0.0.1:1"\n[content]\npacks = "packs"\n'
 ELF = b"\x7fELF\x02\x01" + bytes(12) + struct.pack("<H", 62) + bytes(44)
 PE = b"MZ" + bytes(58) + struct.pack("<I", 64) + b"PE\0\0\x64\x86" + bytes(8)
 
+# What the archive's texts say of the licence, and the licences' own.
+UNDER = f"It is {script.UNDER[0]} Its {script.UNDER[1]}\n".encode()
+LICENCES = {
+    "LICENSE-GPL-3.txt": (PACKAGING / "licences/gpl-3.0.txt").read_bytes(),
+    "LICENSE-GPL-2.txt": (PACKAGING.parent / "LICENSE").read_bytes(),
+}
+
 
 def good(target):
     """The files of an archive with nothing wrong."""
-    source = f"homm3 server 1.2.3 for {target}\n\n    {'a' * 40}\n".encode()
+    source = f"homm3 server 1.2.3 for {target}\n\n    {'a' * 40}\n".encode() + UNDER
     program = {"h3-server": ELF, "h3-server.service": b"[Unit]\n"} if target == LINUX else {"h3-server.exe": PE}
-    return {name: b"a text\n" for name in script.REQUIRED} | program | {
-        "SOURCE.txt": source, "NOTICES.txt": b"n" * 10_000, "LICENSE": b"Version 2, June 1991\n",
+    return {name: b"a text\n" for name in script.REQUIRED} | program | LICENCES | {
+        "SOURCE.txt": source, "NOTICES.txt": UNDER + b"n" * 10_000, "README.md": UNDER,
         "server.toml": CONFIG, "example.toml": CONFIG}  # fmt: skip
 
 
@@ -102,7 +109,7 @@ class Archives(unittest.TestCase):
             "scenarios/field.toml: missing": {"scenarios/field.toml": None},
             "h3-server: a path of the machine": {"h3-server": ELF + b"/home/somebody/homm3/src"},
             "h3-server: holds '/build/here'": {"h3-server": ELF + b"/build/here"},
-            "README.md: a text with NUL or carriage returns": {"README.md": b"a\r\n"},
+            "README.md: a text with NUL or carriage returns": {"README.md": UNDER + b"\r\n"},
             "h3-server: not a Linux program": {"h3-server": PE},
             "server.toml: it does not listen on this machine alone": {
                 "server.toml": CONFIG.replace(b"127.0.0.1", b"0.0.0.0")},
@@ -110,8 +117,17 @@ class Archives(unittest.TestCase):
                 "server.toml": CONFIG + b'[[offer]]\nid = "a"\nscenario = "scenarios/no.toml"\n'},
             "SOURCE.txt: built from a changed checkout": {
                 "SOURCE.txt": good(LINUX)["SOURCE.txt"] + b"LOCAL CHANGES\n"},
-            "SOURCE.txt: does not name this version": {"SOURCE.txt": b"somewhere\n"},
-            "NOTICES.txt: too short": {"NOTICES.txt": b"n"},
+            "SOURCE.txt: does not name this version": {"SOURCE.txt": b"somewhere\n" + UNDER},
+            "NOTICES.txt: too short": {"NOTICES.txt": UNDER},
+            "LICENSE-GPL-3.txt: not the licence's text": {"LICENSE-GPL-3.txt": LICENCES["LICENSE-GPL-2.txt"]},
+            "LICENSE-GPL-2.txt: not the licence's text": {"LICENSE-GPL-2.txt": LICENCES["LICENSE-GPL-2.txt"] + b"\n"},
+            "LICENSE: not expected": {"LICENSE": LICENCES["LICENSE-GPL-2.txt"]},
+            "README.md: does not say 'free software under": {
+                "README.md": UNDER.replace(b"version 3", b"version 2")},
+            "SOURCE.txt: does not say 'own source is under": {
+                "SOURCE.txt": good(LINUX)["SOURCE.txt"].replace(b"any later", b"no later")},
+            "NOTICES.txt: says 'version 2 or later' of a program": {
+                "NOTICES.txt": good(LINUX)["NOTICES.txt"] + b"\nunder the GPL, version 2\nor later"},
         }  # fmt: skip
         for i, (wrong, change) in enumerate(cases.items()):
             files = {name: data for name, data in (good(LINUX) | change).items() if data is not None}

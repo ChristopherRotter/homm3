@@ -5906,8 +5906,8 @@ pub(crate) mod tests {
         assert_eq!(after.hero_list.len(), before.hero_list.len() + 1);
         // On another player's turn (Blue's), in a game of its own (T6E-9: the hired hero is the
         // town's visitor, which refuses Recruit by itself): no rumour, Recruit refused by the turn
-        // alone, the Thieves' Guild not answered (the engine's rule: `MCL-Q326`, `MCL-STUB-215`),
-        // Cancel closes it with nothing sent.
+        // alone, the Thieves' Guild's button disabled (`MCL-Q326` (a): no click, no T, no press
+        // sample), Cancel closes it with nothing sent.
         let mut fresh = HotSeat::start(&game, &rules).unwrap();
         let mut fresh_kept = Kept::default();
         let mut viewed = red_view(&mut fresh, (&file.0, &rules), &mut fresh_kept);
@@ -5923,12 +5923,14 @@ pub(crate) mod tests {
         assert!(told(&lines, "rumour None"), "{lines:?}");
         assert!(told(&lines, "Recruit refused"), "{lines:?}");
         town.draw(&mut pixels).unwrap();
+        drop(town.sounds());
         click(&mut town, 600, (522, 430));
         click(&mut town, 650, (256, 491));
         town.tick(660);
         let lines = town.report();
         assert!(!told(&lines, "Hire {"), "{lines:?}");
-        assert!(told(&lines, "Thieves' Guild: none answered"), "{lines:?}");
+        assert!(!told(&lines, "Thieves' Guild"), "{lines:?}");
+        assert!(town.sounds().is_empty(), "disabled buttons press nothing");
         click(&mut town, 700, (544, 491));
         let lines = town.report();
         assert!(told(&lines, "the tavern dialog closed"), "{lines:?}");

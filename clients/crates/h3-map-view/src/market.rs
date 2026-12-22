@@ -48,10 +48,10 @@
 //! - **Over a town's screen** (E24 M7 T6e3, design-m7 §7.73): [`open_at`] opens it on the screen
 //!   the clicked building's entry does (`market_screen` 0x6AAAA4), with the original's test of the
 //!   button to the merchants (screens 0 and 1: 0x5EAAE1, 0x5EB2D3: a Tower's and a Dungeon's
-//!   alone, never a Conflux's: MCL-Q314); on another player's turn the Freelancer's Guild's and
-//!   (MCL-Q315 (a)) the Artifact Merchants' are laid out from the view and the engine's told stock
-//!   with no engine's decision ([`waiting`], [`open_waiting`]: MCL-Q103 (a)), its Trade disabled
-//!   on every screen, its OK the host's close.
+//!   alone; in the client's profile a Conflux's too: MCL-Q314 (b)); on another player's turn the
+//!   Freelancer's Guild's and (MCL-Q315 (a)) the Artifact Merchants' are laid out from the view and
+//!   the engine's told stock with no engine's decision ([`waiting`], [`open_waiting`]: MCL-Q103
+//!   (a)), its Trade disabled on every screen, its OK the host's close.
 //! - **The press sample** (`h3_ui::press`): Trade's, Max's, the screens' buttons' and OK's
 //!   ([`Open::sounds`]); none for a disabled one, a pick or the bar.
 
@@ -721,9 +721,11 @@ const ARTIFACTS_BUTTON: [u8; 2] = [2, 5];
 
 /// `market`'s buttons as the original shows them in a town of `faction` (the original's code):
 /// screens 0's and 1's button to the merchants only where the faction test passes
-/// ([`ARTIFACTS_BUTTON`]; a Conflux's never, MCL-Q314), every other the window's screens'.
-fn town_buttons(market: &mut Market, faction: u8) {
-    if !ARTIFACTS_BUTTON.contains(&faction) {
+/// ([`ARTIFACTS_BUTTON`]; a Conflux's never), every other the window's screens'; the client shows
+/// it wherever the engine's window has the merchants, a Conflux's too (MCL-Q314 (b), the user,
+/// 2026-12-22), the original's for the comparisons alone ([`Bugs::Original`]).
+fn town_buttons(market: &mut Market, faction: u8, bugs: Bugs) {
+    if bugs == Bugs::Original && !ARTIFACTS_BUTTON.contains(&faction) {
         market
             .buttons
             .retain(|&(on, to)| to != 2 || !matches!(on, Screen::Resources | Screen::Transfer));
@@ -744,7 +746,7 @@ pub fn open_at(
 ) -> Option<Open> {
     let window = market(view)?;
     let (mut market, shown) = of((texts, numbers, sale), view, window);
-    town_buttons(&mut market, faction);
+    town_buttons(&mut market, faction, sale.bugs);
     let reaches = window.screens.iter().any(|&s| screen(s) == Some(first));
     reaches.then(|| {
         laid(
@@ -859,7 +861,7 @@ pub fn open_waiting(
     (first, faction): (Screen, u8),
 ) -> Open {
     let (mut market, shown) = of((texts, numbers, sale), view, window);
-    town_buttons(&mut market, faction);
+    town_buttons(&mut market, faction, sale.bugs);
     let mut open = laid(
         (numbers, sale),
         (view, window),

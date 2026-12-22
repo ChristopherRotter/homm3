@@ -1496,7 +1496,8 @@ inputs = [
 
 # E24 M7 T6e4 (design-m7 §7.78, §7.79): the Inferno's Castle Gate (22) over the town screen: the
 # town list dialog (247, 65), the jump to the town chosen (its load as a switch's, `every` over
-# its fades), the arriving visitor's box; the town list's frame stays on the town left (MCL-Q320).
+# its fades), the arriving visitor's box; the town list's frame stays on the town left (the original's;
+# play's goes to the town shown: MCL-Q320 (b)).
 [[sequence]]
 id = "gate-jump"
 situation = "inferno-gates"

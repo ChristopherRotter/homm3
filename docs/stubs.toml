@@ -386,13 +386,6 @@ epic   = "E16"
 # reason = "The map after a town's Castle Gate sent a hero (E24 M7 T6e4, design-m7 section 7.81) leaves two of the original's details out. A path laid before the town screen: `hero_relocate` 0x41D930 cancels none with its flags clear, so the close's `hero_select` lays it again from the new entrance to the old destination (+0x35) where one leads there; ours drops it (the loop knows a path by its tiles, `remade`, and asks its host no reach at the close). Recorded once by a probe whose destination lay behind the fog from the new town (no path shown, as ours). And with no visitor in the town shown last the original draws Sleep and Cast a Spell disabled until the next choice (`hero_select` with its last flag clear draws no button), ours for the hero selected. Lifted when the close asks the host the sent hero's reach and lays the path to the kept destination, and the buttons keep the drawn state"
 # epic   = "E24"
 
-# MCL-STUB-215, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-215` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-215"
-# where  = "clients/crates/h3-map-client/src/tavern_play.rs::Tavern::ask_guild"
-# reason = "On another player's turn the Thieves' Guild button of a town's Tavern opens nothing (E24 M7's leftovers, T6E-3; design-m7 sections 7.69 and 7.84): the original opens the guild's window with no test of the turn (0x5D7BE0 to 0x5D7C2C), while the engine answers `GameQuery::ThievesGuild` only while the viewer's turn runs (TWN-TAV-007, E09 decision 119; docs/06-security.md, a security rule), so play's dialog gets none and says so in its report alone. Not worked around in the client. Lifted when MCL-Q326 is answered: the engine answers the guild on another player's turn too, or the button is disabled then"
-# epic   = "E24"
-
 # --- town (TWN-STUB-<n>) ---
 
 [[stub]]

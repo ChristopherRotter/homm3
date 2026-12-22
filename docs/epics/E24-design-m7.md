@@ -3876,8 +3876,9 @@ window over it) over the town screen. Read: `town_screen_proc`'s building 5 case
   shared message buffer's last text; §8.25 had read the offer's name and class, corrected there):
   **ours an empty line** (**MCL-Q313** answered (c) by the user, 2026-12-22: `h3_ui::tavern`'s
   `hint`). The guild opens there as on the own turn in the original (0x5D7BE0: no turn test);
-  **ours opens nothing** (corrected at §7.84, T6E-3): the engine answers the guild's query only
-  while the viewer's turn runs (**MCL-Q326**, `MCL-STUB-215`).
+  **ours has its button disabled** (corrected at §7.84, T6E-3): the engine answers the guild's
+  query only while the viewer's turn runs (**MCL-Q326** answered (a) by the user, 2026-12-22: no
+  press, no T, no sample, an empty hint; `MCL-STUB-215` lifted).
 - **Sounds:** the dialog's Recruit, Thieves' Guild and Cancel presses and the guild window's Exit
   (`button.wav` through `h3_ui::press`, the ledger's `button_press` row: `Tavern::sounds`); the
   hire's `buildtwn.82M` (the ledger's 0x5D83D1, built now); no other site (`exe.py sounds`: none in
@@ -4002,8 +4003,9 @@ town screen. Read: `town_screen_proc`'s cases 14 (0x5D3869, named `town_marketpl
 - **The window** at (100, 3), kind 0, the arrow cursor set and shown once, as it opens
   (`market_window_run` 0x5EA185: drawn at the mouse at once), no clock (the town's frame deadline
   kept). Its buttons at a town (E09 survey §2.2): screens 0's and 1's to the merchants only for
-  factions 2 and 5 (0x5EAAE1, 0x5EB2D3: **a Conflux's never**, **MCL-Q314**), 0's to the guild for
-  6, 2's, 3's and 4's always.
+  factions 2 and 5 (0x5EAAE1, 0x5EB2D3: **a Conflux's never**; in the client's profile shown there
+  too, **MCL-Q314** answered (b) by the user, 2026-12-22, the original's for the comparisons:
+  `Bugs`), 0's to the guild for 6, 2's, 3's and 4's always.
 - **Another player's turn** (design-m8 §8.25's rows): the Marketplace's click nothing; the guild and
   the merchants open in the original, their trades the current player's: ours the guild's window
   read-only (MCL-Q103 (a)), the merchants' click nothing (**MCL-STUB-209**, **MCL-Q315**: their stock
@@ -4107,8 +4109,9 @@ and the same; with `--engine` all six exact too. `town_play::Hosted` hosts the w
 
 ### 7.77 What T6e3 leaves (M7 T6e3, 2026-12-22)
 
-- **MCL-Q314** (a Conflux's Marketplace without its merchants' button: the original's built) and
-  **MCL-Q315** with **MCL-STUB-209** (the merchants on another player's turn: the stock is in no view).
+- **MCL-Q314** (a Conflux's Marketplace without its merchants' button: answered (b), built, §7.73)
+  and **MCL-Q315** with **MCL-STUB-209** (the merchants on another player's turn: the stock is in no
+  view).
 - *Provisional:* an ally's visitor at an own town shows the refusal's box (the engine serves none);
   with `quirk.town.visitor_only_trades` off (strict-fixed) the garrison hero trades by the engine's
   rule once the Marketplace's window is open, while the merchants' and the guild's clicks still show
@@ -4147,11 +4150,12 @@ the three switches at the points below.
 - **The list's place is not written** (`town_screen_list_place` 0x6AAA50: the opening and the three
   switches alone write it): the town list's frame stays on the town left, whose slot then does
   nothing (0x5D42D4), the shown town's slot loads it again, Up and Down step from the town left.
-  **MCL-Q320**; (a) the original's built.
+  **MCL-Q320** answered (b) by the user, 2026-12-22: the client's list goes to the town shown, the
+  original's kept for the comparisons (§7.80).
 - **Split's mode** (+0x1C4) is not cleared by a switch nor by the jump, while the load clears the
   selected bar (+0x12C): the load's refresh reads that bar's army (0x5D54B0: the address 0 +
   0x6C) and the original ends there (run by a switch: a page fault at 0x5D54BC). Ours ends the mode with the selection at the load, a switch's
-  too (**MCL-Q321**; before, a switch kept it).
+  too (**MCL-Q321** answered (a), 2026-12-22: a crash is always fixed; before, a switch kept it).
 - **Another player's turn** (design-m8 §8.25): the list opens, a row selects, the OK never enabled.
 - **Sounds:** the list's OK and Cancel, the box's OK (`button.wav`, the ledger's `button_press`
   row: `h3_ui::press`); the jump's load asks the Inferno's track (0x5C6CFA, the playing one: it
@@ -4206,6 +4210,9 @@ town sequences exact with the same digests (after the two corrections below).
   item, or the building of the view, with the manager's +0x194, which a bar's click's end alone
   sets back to −1, 0x5D5112): the gate clicked again after the jump leaves the status line empty
   (1 600). Under a box the screen sees no move.
+- **The list's frame** in the client's profile goes to the town shown from its load, the list moved
+  as little as shows it (`gate::listed`; MCL-Q320 (b)); with `Bugs::Original` (the recordings) it
+  stays on the town left.
 - **What the OK leaves:** the original restores the list's shadow alone, so the list stays on the old
   screen through its fade out, without the selection's frame and its buttons up (recorded, 900 to
   1 049; at a Cancel the refresh draws over it): `h3_ui::town_gate::Open::left`, the host's until
@@ -4366,7 +4373,8 @@ the original, all confirmed):
   `map.toml`'s two entries corrected.
 - **T6E-2:** a tavern's hire ends the split mode (+0x1C4, 0x5D83DE), the selection kept.
 - **T6E-3:** the Tavern's Thieves' Guild on another player's turn: the engine answers none, a
-  security rule: **MCL-Q326**, **`MCL-STUB-215`**; §7.69 and design-m8 §8.25 corrected.
+  security rule: **MCL-Q326** answered (a) by the user, 2026-12-22: the button disabled then
+  (`h3_ui::tavern`), `MCL-STUB-215` lifted; §7.69 and design-m8 §8.25 corrected.
 - **T6E-4** (*provisional*): the student is a hero of the viewer's own (the engine refuses an
   ally's, E10 decision 24, where the original teaches it); with none left the description's box.
 - **T6E-5:** the host notes the mouse for every window it hosts in one place

@@ -17,6 +17,10 @@ A server is one folder and nothing to install: no database, no library, no file 
 game (its players' programs use the installation each of them owns). homm3 is an unofficial engine,
 made without the owners of Heroes of Might and Magic and not supported by them.
 
+This program is free software under the GNU General Public License, version 3 (`LICENSE-GPL-3.txt`),
+without any warranty. Its own source is under version 2 of that licence or, at your option, any later
+version (`LICENSE-GPL-2.txt`).
+
 | In the folder | |
 |---|---|
 | `h3-server` (`h3-server.exe`) | the server, for the system in the archive's name |
@@ -25,7 +29,8 @@ made without the owners of Heroes of Might and Magic and not supported by them.
 | `example.toml` | a server on invented creatures to try, and every setting explained |
 | `packs/` | the creatures, spells, heroes and rules as data |
 | `h3-server.service` | the service for a Linux with systemd |
-| `LICENSE`, `NOTICES.txt`, `SOURCE.txt`, `Cargo.lock` | the licences, and where the source is |
+| `LICENSE-GPL-3.txt`, `LICENSE-GPL-2.txt`, `NOTICES.txt` | the licences: this program's, its source's, and those of what is built in |
+| `SOURCE.txt`, `Cargo.lock` | where the source is |
 
 **On Linux** (`x86_64` for PCs and most rented servers, `aarch64` for ARM machines, a Raspberry Pi
 with a 64-bit system among them; any distribution), in the folder of the download, the release's
@@ -602,7 +607,7 @@ cargo run --release -p h3-map-client -- connect wss://h3.example.org \
 `h3-server --version` prints one line, and the start's log line names the same:
 
 ```text
-h3-server 0.1.0 (commit <40 hex digits>, protocol 157, battle journal 8, game journal 3)
+h3-server 0.1.0 (commit <40 hex digits>, protocol 158, battle journal 8, game journal 3)
 ```
 
 Name the line in a report of a bug. The commit is the source the program was built from, `-dirty`

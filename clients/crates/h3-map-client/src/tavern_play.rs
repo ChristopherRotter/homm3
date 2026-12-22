@@ -422,9 +422,8 @@ impl<'a> Tavern<'a> {
             return Ok(());
         };
         self.thieves = None;
-        // On another player's turn the engine answers none (its query is the acting player's
-        // alone, `docs/06-security.md`), where the original opens the guild (`MCL-Q326`).
-        // stub: MCL-STUB-215 (the town's Tavern's Thieves' Guild on another player's turn)
+        // The engine answers the acting player alone (`docs/06-security.md`): on another player's
+        // turn the button is disabled (`MCL-Q326` (a)).
         let Some(guild) = answer else {
             self.lines
                 .push("the tavern dialog's Thieves' Guild: none answered, nothing opens".into());
