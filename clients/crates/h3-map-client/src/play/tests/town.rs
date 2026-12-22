@@ -237,6 +237,10 @@ impl Session for Late<'_, '_> {
         self.inner.view()
     }
 
+    fn closing_view(&self) -> Option<GameObservation> {
+        self.inner.closing_view()
+    }
+
     fn facts(&self, hero: u16) -> Option<HeroFacts> {
         self.inner.facts(hero)
     }

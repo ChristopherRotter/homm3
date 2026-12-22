@@ -546,6 +546,10 @@ const ARMY_SLOTS: [At; 3] = [(246, 356), (246 + 62, 356), (246 + 62 * 5, 356)];
 const ARMY_PORTRAIT: At = (182, 356);
 const MEETING_SLOTS: [At; 2] = [(85, 147), (503 + 36 * 3, 147)];
 const MEETING_PORTRAIT: At = (286, 45);
+/// A worn helm and weapon on the hero screen, and the visitor's helm at the meeting.
+const HELM: At = (530, 51);
+const WEAPON: At = (404, 90);
+const MEETING_HELM: At = (196, 202);
 
 #[test]
 fn a_creature_dialog_s_dismiss_draws_its_question_and_dismisses_the_stack() {
@@ -681,6 +685,238 @@ fn a_refused_swap_holds_nothing_and_shows_every_artifact_where_it_is() {
         drawn(window);
         click(window, BEGAN + 300, carried);
         assert_eq!(window.artifact(), held, "{:?}", window.report());
+    });
+}
+
+/// Three of Red's heroes: [`PAIR`]'s two and a Cleric with two stacks and a helm.
+fn trio() -> String {
+    let third = "    { at = [14, 14], class = 1, experience = 100, map_army = [[0, 3], [2, 2]], \
+                 worn = [[0, 19]] },\n    { at = [32, 32]";
+    let text = PAIR.replacen("    { at = [32, 32]", third, 1);
+    assert_ne!(text, PAIR);
+    text
+}
+
+/// The hero screen's kingdom's list's row `k`.
+const fn row(k: i32) -> At {
+    (699, 110 + 54 * k)
+}
+
+#[test]
+fn a_hero_the_meeting_does_not_hold_shows_and_changes_nothing() {
+    // R3-3: over the meeting a portrait's hero screen lists the whole kingdom; the third hero's
+    // screen shows as on another player's turn: no selection, no pick-up, no command sent. The
+    // meeting's other hero's row and the first's take theirs.
+    let text = trio();
+    with_game(&text, "trio", UNLIMITED, |drawn_with, s| {
+        let hero = entered(s, EAST);
+        let view = s.view().unwrap();
+        let Some(Decision::Meeting { heroes }) = view.decision else {
+            panic!("{:?}", view.decision)
+        };
+        let place = |id: u16| view.hero_list.iter().position(|&h| h == id).unwrap();
+        let third = (0..3).find(|&k| !heroes.contains(&view.hero_list[k]));
+        let third = i32::try_from(third.unwrap()).unwrap();
+        let first = i32::try_from(place(heroes[0])).unwrap();
+        let plan = Plan::default();
+        let mut late = Late {
+            inner: s,
+            plan: &plan,
+        };
+        let mut window = meeting(drawn_with, &mut late, hero).unwrap();
+        click(&mut *window, BEGAN + 100, MEETING_PORTRAIT);
+        click(&mut *window, BEGAN + 110, row(third));
+        let shows = format!(
+            "the hero screen shows hero {}",
+            view.hero_list[usize::try_from(third).unwrap()]
+        );
+        let lines = window.report();
+        assert!(told(&lines, &shows), "{lines:?}");
+        drawn(&mut *window);
+        // Its first stack onto its fourth slot, its helm, the formation's and the tactics' keys.
+        click(&mut *window, BEGAN + 120, HERO_SLOT);
+        click(&mut *window, BEGAN + 130, (108 + 66 * 3, 524));
+        click(&mut *window, BEGAN + 140, HELM);
+        assert_eq!(window.artifact(), None);
+        key(&mut *window, BEGAN + 150, Key::T);
+        key(&mut *window, BEGAN + 160, Key::B);
+        assert_eq!(sent(&plan), 0, "{:?}", plan.sent);
+        // Its stack's creature dialog held as before.
+        window.input(&point(HERO_SLOT), BEGAN + 170);
+        right(&mut *window, true);
+        assert!(window.hides_cursor());
+        right(&mut *window, false);
+        // The visitor's row again: its helm goes onto the cursor, its formation is the engine's.
+        click(&mut *window, BEGAN + 180, row(first));
+        click(&mut *window, BEGAN + 190, HELM);
+        assert!(window.artifact().is_some(), "{:?}", window.report());
+        click(&mut *window, BEGAN + 200, HELM);
+        assert_eq!(window.artifact(), None);
+        key(&mut *window, BEGAN + 210, Key::T);
+        assert_eq!(sent(&plan), 1, "{:?}", plan.sent);
+        drawn(&mut *window);
+        assert_eq!(window.closed(), None);
+    });
+}
+
+#[test]
+fn before_sod_a_set_worn_whole_asks_nothing() {
+    // R2-4: a hero wearing both parts of the Admiral's Hat: on SoD's map a right press on one asks
+    // the assembly (a box, modal), before SoD it holds the part's description; at the meeting too.
+    let whole = "worn = [[0, 123], [2, 71]]";
+    let alone = CARRIED.replacen("worn = [[0, 123]], backpack = [71]", whole, 1);
+    let pair = PAIR.replacen("worn = [[0, 19], [3, 7], [6, 94]]", whole, 1);
+    assert!(alone != CARRIED && pair != PAIR);
+    let runs: [(&str, &str, At, Option<[i32; 2]>); 2] = [
+        ("hero", &alone, HELM, None),
+        ("meeting", &pair, MEETING_HELM, EAST),
+    ];
+    for (name, text, helm, step) in runs {
+        for sod in [true, false] {
+            with_game(
+                text,
+                &format!("era-{name}-{sod}"),
+                UNLIMITED,
+                |drawn_with, s| {
+                    let hero = entered(s, step);
+                    let fixed = hero_play::Fixed {
+                        sod,
+                        ..screen(drawn_with)
+                    };
+                    let mut window: Box<dyn Attended + '_> = match step {
+                        None => Box::new(hero_play::Hosted::open(s, fixed, hero).unwrap()),
+                        Some(_) => Box::new(meeting_play::Hosted::open(s, fixed).unwrap()),
+                    };
+                    window.input(&point(helm), BEGAN + 50);
+                    right(&mut *window, true);
+                    let shows = (window.boxed(), window.hides_cursor());
+                    assert_eq!(shows, (sod, !sod), "{name}: {:?}", window.report());
+                    drawn(&mut *window);
+                },
+            );
+        }
+    }
+}
+
+#[test]
+fn a_creature_dialog_over_a_window_steps_and_sets_the_default_cursor() {
+    // R2-6: the creature dialog run modally over the hero screen, the army dialog, the meeting and
+    // a portrait's hero screen: its creature steps on the host's clock, 100 ms after the first
+    // pass and so on, the cursor the dialog's (frame 1 over an item, 0 off it); neither steps nor
+    // wakes the host once its Dismiss asks or it closed.
+    let hero = Hosts {
+        name: "hero-steps",
+        text: PAIR,
+        step: None,
+        opens: hero,
+    };
+    let runs: [(&Hosts, Option<At>, At); 4] = [
+        (&hero, None, HERO_SLOT),
+        (window("army"), None, ARMY_SLOTS[0]),
+        (window("meeting"), None, MEETING_SLOTS[0]),
+        (window("meeting"), Some(MEETING_PORTRAIT), HERO_SLOT),
+    ];
+    for (hosts, portrait, slot) in runs {
+        let name = hosts.name;
+        with_window(hosts, UNLIMITED, |window, _| {
+            if let Some(at) = portrait {
+                click(window, BEGAN + 100, at);
+            }
+            click(window, BEGAN + 110, slot);
+            pass(window, BEGAN + 110);
+            assert_eq!(
+                (window.due(), window.cursor_frame()),
+                (None, None),
+                "{name}"
+            );
+            click(window, BEGAN + 120, slot);
+            pass(window, BEGAN + 120);
+            assert_eq!(
+                window.due(),
+                Some(BEGAN + 220),
+                "{name}: {:?}",
+                window.report()
+            );
+            window.input(&point((400, 300)), BEGAN + 130);
+            assert!(window.cursor_frame().is_some(), "{name}");
+            window.input(&point((2, 2)), BEGAN + 130);
+            assert_eq!(window.cursor_frame(), Some(0), "{name}");
+            let still = pixels(window);
+            pass(window, BEGAN + 219);
+            assert!(!window.changed(), "{name}");
+            pass(window, BEGAN + 220);
+            assert!(window.changed(), "{name}");
+            assert_ne!(pixels(window), still, "{name}: the creature stands");
+            assert_eq!(window.due(), Some(BEGAN + 320), "{name}");
+            // A pass come late: the next step from it.
+            pass(window, BEGAN + 1_000);
+            assert_eq!(window.due(), Some(BEGAN + 1_000), "{name}");
+            click(window, BEGAN + 1_010, DISMISS);
+            assert!(window.boxed(), "{name}");
+            pass(window, BEGAN + 1_500);
+            drawn(window);
+            assert_eq!(window.due(), None, "{name}");
+            pass(window, BEGAN + 1_600);
+            assert!(!window.changed(), "{name}");
+            key(window, BEGAN + 1_700, Key::Escape);
+            assert!(!window.boxed(), "{name}");
+            pass(window, BEGAN + 1_700);
+            assert_eq!(window.due(), Some(BEGAN + 1_700), "{name}");
+            key(window, BEGAN + 1_710, Key::Return);
+            pass(window, BEGAN + 1_710);
+            assert_eq!(
+                (window.due(), window.cursor_frame()),
+                (None, None),
+                "{name}"
+            );
+        });
+    }
+}
+
+/// `window` drawn over a frame: its pixels.
+fn pixels(window: &mut dyn Attended) -> Vec<u16> {
+    let format = h3_map_view::compose::FORMAT;
+    let mut frame = h3_render::screen::Screen::new(800, 600, format).unwrap();
+    window.draw(&mut frame).unwrap();
+    frame.pixels().to_vec()
+}
+
+#[test]
+fn a_creature_dialog_counts_no_artifact_held_on_the_cursor() {
+    // R2-7: the Knight's Centaur's Axe (attack) picked up: its stack's creature dialog tells the
+    // attack without it, as the hero's own after the axe went into the backpack.
+    with_game(PAIR, "axe", UNLIMITED, |drawn_with, s| {
+        let hero = entered(s, None);
+        let texts = |screen: &hero_play::HeroScreen<'_>| {
+            let Some(h3_map_view::hero::Child::Held(held)) = screen.child() else {
+                panic!("no creature dialog held")
+            };
+            held.shown.texts.clone()
+        };
+        let view = |screen: &mut hero_play::HeroScreen<'_>, s: &mut dyn Session, now: u64| {
+            let right = Key::RightButton;
+            screen.input(s, &point(HERO_SLOT), now);
+            screen.input(s, &Input::Event(Event::Key(right), None), now);
+            let texts = texts(screen);
+            screen.input(s, &Input::Event(Event::KeyUp(right), None), now);
+            texts
+        };
+        let press = |screen: &mut hero_play::HeroScreen<'_>, s: &mut dyn Session, at, now| {
+            screen.input(s, &point(at), now);
+            for down in [true, false] {
+                screen.input(s, &Input::Event(Event::Click { at, down }, None), now);
+            }
+        };
+        let mut open = hero_play::HeroScreen::open(&*s, screen(drawn_with), hero).unwrap();
+        let worn = view(&mut open, s, BEGAN + 100);
+        press(&mut open, s, WEAPON, BEGAN + 200);
+        assert_eq!(open.artifact(), Some(7), "{:?}", open.report());
+        let held = view(&mut open, s, BEGAN + 300);
+        assert_ne!(held, worn);
+        // Dropped into the backpack: the engine's hero without it, the same numbers.
+        press(&mut open, s, (424, 386), BEGAN + 400);
+        assert_eq!(open.artifact(), None, "{:?}", open.report());
+        assert_eq!(view(&mut open, s, BEGAN + 500), held);
     });
 }
 

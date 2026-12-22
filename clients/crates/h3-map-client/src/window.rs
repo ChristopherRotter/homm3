@@ -532,6 +532,13 @@ pub(crate) trait Session {
     fn view(&self) -> Option<GameObservation> {
         None
     }
+    /// The viewer's game as a window's close tells it to the map (E24 M6 T8, design-m6 §6.54): as
+    /// [`Session::view`], or as the shown turn left it where its time ran out under the window with
+    /// the viewer's next turn running (that day's income and movement are told as it begins, after
+    /// the expiry's box).
+    fn closing_view(&self) -> Option<GameObservation> {
+        self.view()
+    }
     /// The viewer's hero `hero`'s facts as its seat was told them (E24 M6 T3a, MCL-Q65: the
     /// status window's primary skills, morale and luck after a reply; since E24 M8 T3c its
     /// `GameFacts`, `MCL-STUB-100` lifted); none for a hero not its own, or without a host (each
@@ -3534,9 +3541,10 @@ pub(crate) fn window(
                             // map hero of the view's after the close (`Loop::see`), for its walks.
                             let came = before
                                 .as_ref()
-                                .zip(s.view())
+                                .zip(s.closing_view())
                                 .map(|(before, view)| come_out(before, &view, &placed));
-                            let after = before.as_ref().zip(s.view()).map(|(before, view)| {
+                            let after = before.as_ref().zip(s.closing_view());
+                            let after = after.map(|(before, view)| {
                                 let rules = s.rules();
                                 let creatures = Creatures::new(rules);
                                 Arc::new(h3_map_view::engine::town_after(
@@ -3739,7 +3747,7 @@ pub(crate) fn window(
                     // record's index. None on another player's turn (E24 M8 T5b2c3a): its
                     // changes disabled, the view's lists and status window the turn's.
                     let before = before.filter(|_| !asked.waiting);
-                    let after = before.as_ref().zip(s.view()).map(|(before, view)| {
+                    let after = before.as_ref().zip(s.closing_view()).map(|(before, view)| {
                         let rules = s.rules();
                         let creatures = Creatures::new(rules);
                         let mut after = h3_map_view::engine::town_after(
@@ -4527,7 +4535,8 @@ pub(crate) fn window(
                     // the Tavern's visitable tile, the hero list, the treasury, as a town
                     // screen's heroes come out (`map_tavern_hire`'s `hero_place`, then
                     // `visit_and_update`'s lists and bars).
-                    let changed = (view_before.as_ref().zip(s.view())).filter(|(before, view)| {
+                    let changed = view_before.as_ref().zip(s.closing_view());
+                    let changed = changed.filter(|(before, view)| {
                         h3_map_view::engine::others_changed(before, view, window.hero())
                     });
                     came = (changed.as_ref())
@@ -4678,7 +4687,7 @@ pub(crate) fn window(
             // bar's order the handles'.
             if matches!(window, Some(HostedWindow::Recruit(_)))
                 && let (Some(before), Some(after)) =
-                    (&treasury_before, s.view().map(|v| v.treasury))
+                    (&treasury_before, s.closing_view().map(|v| v.treasury))
             {
                 for (slot, (b, a)) in
                     (shown.gain.resources.iter_mut()).zip(before.iter().zip(&after))

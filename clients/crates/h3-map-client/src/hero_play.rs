@@ -717,6 +717,12 @@ impl<'a> HeroScreen<'a> {
         book.open.cursor
     }
 
+    /// What shows over the screen, if anything.
+    #[cfg(test)]
+    pub(crate) const fn child(&self) -> Option<&Child> {
+        self.open.child()
+    }
+
     /// The spell book over the screen, if it shows.
     #[cfg(test)]
     pub(crate) fn book(&self) -> Option<&h3_map_view::book::Book> {

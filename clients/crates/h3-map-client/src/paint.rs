@@ -5575,6 +5575,7 @@ mod tests {
                 answers: Vec::new(),
                 revealed: Vec::new(),
                 battle: None,
+                scholar: None,
             }
         }
 

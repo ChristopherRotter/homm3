@@ -1275,6 +1275,11 @@ where
         self.hot.seat(self.player)?.view.clone()
     }
 
+    fn closing_view(&self) -> Option<GameObservation> {
+        let left = self.ran_out.as_ref().map(|left| left.view.clone());
+        left.or_else(|| self.view())
+    }
+
     fn manage(&mut self, now: u64, command: GameCommand) -> Result<Option<String>, String> {
         self.command(now, command)
     }
@@ -4705,7 +4710,7 @@ pub(crate) mod tests {
             );
         }
         assert!(screen.book().is_some());
-        screen.tick(&mut viewed);
+        screen.tick(&mut viewed, 0);
         assert!(!screen.closed());
         // (The session's pass under a hosted dialog: `dialogs::attend`, E24 M6 T8.)
         viewed.waits = true;
@@ -4719,7 +4724,7 @@ pub(crate) mod tests {
             "{lines:?}"
         );
         assert!(viewed.book_memory().is_some());
-        screen.tick(&mut viewed);
+        screen.tick(&mut viewed, 0);
         assert!(screen.report().is_empty());
     }
 
@@ -6019,6 +6024,10 @@ pub(crate) mod tests {
         assert!(view.tick(60_990).unwrap());
         assert!(!view.tick(61_000).unwrap());
         assert_eq!((view.hot.turn(), day(view.hot)), (Some(red), 2));
+        // What a window closed by it tells the map: day 1 as it ended (E24 M6 T8, F3's leftover:
+        // the resource bar showed day 2's income under the expiry's box).
+        let told = |view: &Viewed<'_, _>| view.closing_view().unwrap().day;
+        assert_eq!((told(&view), view.view().unwrap().day), (1, 2));
         let east = WirePos { x: at.x + 1, ..at };
         let refused = view.walk(62_000, ours, vec![east]).unwrap();
         assert_eq!(refused.as_deref(), Some("the turn's time ran out"));
@@ -6034,6 +6043,7 @@ pub(crate) mod tests {
         view.leave(vec![(ours, 3)]);
         let left = view.left.take().unwrap();
         assert_eq!((left.view.day, &left.facings[..]), (2, &[(ours, 3)][..]));
+        assert_eq!(told(&view), 2);
         // Its minute from its start on the screen; day 3 in place by its own End Turn, held to
         // its start too.
         view.started(76_000);
