@@ -182,7 +182,7 @@ impl Session for Late<'_, '_> {
         self.inner.keep_chat(lines, ms, now);
     }
 
-    fn chat_samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 2]) -> [Option<u32>; 2] {
+    fn chat_samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 3]) -> [Option<u32>; 3] {
         self.inner.chat_samples(read)
     }
 

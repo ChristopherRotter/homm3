@@ -5,7 +5,7 @@
 use super::seats::{CHATS, recorded_samples, samples, seated};
 use super::*;
 
-use crate::clock::{Line, Said};
+use crate::clock::{Line, Linked, Said};
 
 /// The test rules with the ping's word (the tables' catalogue holds no original text).
 fn chat_rules() -> Rules {
@@ -188,6 +188,20 @@ fn a_line_from_outside_shows_at_its_millisecond_with_its_sound() {
     // The first's chat.wav alone: the others while it plays.
     let cues = samples(&l.take_cues());
     assert_eq!(cues, [alloc::format!("3 {} 1", seats::CHAT_SAMPLES[0])]);
+}
+
+#[test]
+fn a_player_s_leaving_sounds_its_own_sample() {
+    // E24 M8 T8b (`chat_message_leave` 0x553B60): playexit.wav, a line while it plays none.
+    let (start, ..) = seated("chat-typing");
+    let mut l = Loop::start(chat_rules(), &start).unwrap();
+    let left = Said::Link(Linked::Left(1));
+    l.hear(1, left.clone());
+    l.hear(2, Said::Turn(0));
+    (1..=2).for_each(|t| l.run(t, &[]).unwrap());
+    assert_eq!(l.chat.shown(), [left, Said::Turn(0)]);
+    let cues = samples(&l.take_cues());
+    assert_eq!(cues, [alloc::format!("1 {} 1", seats::CHAT_SAMPLES[2])]);
 }
 
 #[test]

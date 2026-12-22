@@ -83,10 +83,12 @@ use crate::held::Read;
 use crate::host::{Auto, AutoPlayed, Host, Told};
 use crate::hot_seat::{Seat, Seats, number, question_of};
 
+mod leave;
 mod link;
 #[cfg(test)]
 pub(crate) mod tests;
 
+pub use leave::Pausing;
 pub use link::{Gone, News};
 use link::{Failed, IN_PLACE, Link, Unanswered};
 

@@ -443,9 +443,9 @@ pub(crate) trait Session {
     }
     /// The view's screen chat `lines` as it is left at its millisecond `ms`, the host's `now`.
     fn keep_chat(&mut self, _lines: Vec<ChatLine>, _ms: u32, _now: u64) {}
-    /// The chat's sounds' lengths, ms (`chat.wav`, `sysmsg.wav`), by `read` the first time play
+    /// The chat's sounds' lengths, ms (`chat.wav`, `sysmsg.wav`, `playexit.wav`), by `read` the first time play
     /// asks (E24 M8 T5b2c4b; none: unknown).
-    fn chat_samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 2]) -> [Option<u32>; 2] {
+    fn chat_samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 3]) -> [Option<u32>; 3] {
         read()
     }
     /// The colours of the human players (E24 M8 T5b2c4b: a whisper's addressee named, else
@@ -2078,9 +2078,9 @@ pub(crate) fn window(
         start.chat.humans = s.humans();
         let clock = &tables.map.clock;
         start.chat.samples = s.chat_samples(&mut || {
-            let names = [clock.chat.as_str(), clock.system.as_str()];
+            let names = [&clock.chat, &clock.system, &clock.exit].map(String::as_str);
             let read = paint::sample_lengths(&options.install, names);
-            let mut lengths = [None; 2];
+            let mut lengths = [None; 3];
             for ((length, read), name) in lengths.iter_mut().zip(read).zip(names) {
                 *length = read
                     .map_err(|e| lines.push(format!("sound {name}: {e}; its length unknown")))

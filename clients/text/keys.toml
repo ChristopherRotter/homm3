@@ -2268,6 +2268,12 @@ id = "map.chat.turn"
 args = { name = "text" }
 original = [{ at = "GENRLTXT:352", printf = ["name"] }]
 
+# A player who left (E24 M8 T8b, design-m8 §8.49: `chat_message_leave` 0x553B60).
+[[key]]
+id = "map.chat.left"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:470", printf = ["name"] }]
+
 [[key]]
 id = "map.chat.pinging"
 original = [{ at = "GENRLTXT:75" }]

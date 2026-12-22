@@ -1179,10 +1179,10 @@ pub struct TurnClock {
 pub struct ChatStart {
     /// Its lines (play: the view before's, carried over, MCL-Q70).
     pub lines: Vec<ChatLine>,
-    /// A player's line's sound's length and a system line's, ms (`chat.wav`, `sysmsg.wav`: a line
-    /// while the chat's last sample still plays sounds none, `chat_add_line` 0x55391D,
-    /// `chat_message` 0x553AA0); none: no sound.
-    pub samples: [Option<u32>; 2],
+    /// A player's line's sound's length, a system line's and (E24 M8 T8b) a player's leaving's, ms
+    /// (`chat.wav`, `sysmsg.wav`, `playexit.wav`: a line while the chat's last sample still plays
+    /// sounds none, `chat_add_line` 0x55391D, `chat_message` 0x553AA0); none: no sound.
+    pub samples: [Option<u32>; 3],
     /// The colours of the players human (a whisper's addressee named, else `???`: `chat_send`
     /// 0x5548CB, `player_is_human`).
     pub humans: Vec<u8>,
@@ -2652,7 +2652,7 @@ pub struct Loop {
     chat_sample: Option<u32>,
     /// The chat's sounds' lengths and the human players ([`Start::chat`]; E24 M8 T5b2c4b), the
     /// chat edit while a line is typed (none: closed) and the lines typed not taken yet.
-    chat_samples: [Option<u32>; 2],
+    chat_samples: [Option<u32>; 3],
     chat_humans: Vec<u8>,
     edit: Option<Edit>,
     typed: Vec<(u32, Typed)>,

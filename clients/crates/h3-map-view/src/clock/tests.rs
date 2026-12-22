@@ -11,7 +11,9 @@ fn texts() -> Catalogue {
         r#""chat": { "line": "{{name}}: {{text}}", "to": "{{name}}: ({{word}}:{{to}}) {{text}}", "#,
         r#""whisper-to": "whisper to", "whispered": "({{word}}) {{text}}", "whisper": "whisper", "#,
         r#""unknown": "???", "turn": "It's {{name}}'s turn.", "pinging": "pinging everyone...", "#,
-        r#""pinging-one": "pinging {{name}}...", "ping": "ping={{ms}}ms", "ping-word": "ping" } } }"#,
+        r#""pinging-one": "pinging {{name}}...", "ping": "ping={{ms}}ms", "ping-word": "ping", "#,
+        r#""left": "{{name}} left." }, "link": { "lost": "Lost.", "back": "Back." } }, "#,
+        r#""player-colour": { "1": "blue" } }"#,
     );
     Catalogue {
         packs: vec![Pack::from_json("en", json).unwrap()],
@@ -244,6 +246,11 @@ fn a_chat_line_shows_its_sender_and_a_whisper_its_word() {
     assert_eq!(said(Said::Pinging(Some(0))), "<S>:pinging Red...");
     assert_eq!(said(Said::Ping(37)), "<S>:ping=37ms");
     assert_eq!(said(Said::Warning(Warning::Minute)), "<S>:1 minute.");
+    // The connection's, and another player who left (E24 M8 T8a, T8b).
+    assert_eq!(said(Said::Link(Linked::Lost)), "<S>:Lost.");
+    assert_eq!(said(Said::Link(Linked::Back)), "<S>:Back.");
+    assert_eq!(said(Said::Link(Linked::Left(1))), "<S>:Blue left.");
+    assert!(Said::Link(Linked::Left(1)).system());
     assert!(player("x").clone() != Said::Turn(0) && !player("x").system());
     assert!(Said::Ping(1).system());
 }

@@ -6,7 +6,8 @@
 //! runs them; the adapter lays the box out and the scene draws the chat's text item (the
 //! adventure dialog's 37) with the texts given here. Since E24 M8 T5b2c4b (design-m8 §8.30) the
 //! chat's other lines ([`Said`]): a player's (chat.wav; past its life the next of them 10 s more,
-//! `chat_expire`), another human's turn and a ping (system lines, sysmsg.wav). *Not built:* the
+//! `chat_expire`), another human's turn and a ping (system lines, sysmsg.wav); since E24 M8 T8b a
+//! player who left (a system line, playexit.wav). *Not built:* the
 //! chat frozen by a battle (`chat_freeze` 0x554050), the wrapped lines' count of the text built
 //! (`chat_text_build` 0x553EE0: each line taken as one; `MCL-STUB-36`).
 
@@ -39,6 +40,8 @@ pub struct ClockArt {
     pub chat: String,
     /// A system line's sound (`sysmsg.wav`, the chat's +0x38: `chat_message` 0x553AA0).
     pub system: String,
+    /// A player's leaving's sound (`playexit.wav`, `chat_message_leave` 0x553B60; E24 M8 T8b).
+    pub exit: String,
     /// A box's deadline when opened with less than it left in the turn, ms (15 000:
     /// `message_box_build` 0x4F6990, `turn_timer_ends_within(15 000)`; the expiry's box so).
     pub deadline: u32,
@@ -55,6 +58,7 @@ impl Default for ClockArt {
             more: 0,
             chat: String::new(),
             system: String::new(),
+            exit: String::new(),
             deadline: 0,
         }
     }
@@ -88,17 +92,25 @@ pub enum Linked {
     Lost,
     /// The seat re-joined.
     Back,
+    /// Another player left the game, its colour (given) the computer's from then (E24 M8 T8b:
+    /// `chat_message_leave` 0x553B60 at a player's leaving).
+    Left(u8),
 }
 
-/// The connection's line ([`Linked`]): the client's own text after GENRLTXT 54, a system line of
-/// the chat, or a line of a battle's log.
+/// The connection's line ([`Linked`]): the client's own text after GENRLTXT 54, or GENRLTXT 470
+/// with the name of the player who left (its colour's own, MCL-Q107 (c)); a system line of the
+/// chat, or a line of a battle's log.
 #[must_use]
 pub fn link_text(texts: &Catalogue, linked: Linked) -> String {
-    let key = match linked {
-        Linked::Lost => "map.link.lost",
-        Linked::Back => "map.link.back",
+    let said = match linked {
+        Linked::Lost => texts.text("map.link.lost", &Args::new()),
+        Linked::Back => texts.text("map.link.back", &Args::new()),
+        Linked::Left(c) => {
+            let name = crate::finds::colour(texts, i32::from(c));
+            texts.text("map.chat.left", &Args::new().text("name", &name))
+        }
     };
-    system(texts, &texts.text(key, &Args::new()))
+    system(texts, &said)
 }
 
 /// A warning's text by the time left (`turn_timer_poll`'s GENRLTXT 627 to 630).
@@ -317,7 +329,8 @@ pub enum Said {
     /// The server's round trip in ms (MCL-Q106 (b): GENRLTXT 67, a system line where the original
     /// shows each machine's answer as a player's line, `network_system_message` 0x552DB0).
     Ping(u32),
-    /// The seat's connection lost or back (E24 M8 T8a, [`link_text`]).
+    /// The seat's connection lost or back (E24 M8 T8a), another player who left (T8b)
+    /// ([`link_text`]).
     Link(Linked),
     /// A player's line (`chat_add_line` 0x553840 by `chat_send` and `chat_received`).
     Player(Line),
@@ -348,7 +361,7 @@ pub struct Line {
 }
 
 /// The string catalogue's keys a chat line shows besides the clock's (`clients/text/keys.toml`).
-pub const CHAT_KEYS: [&str; 11] = [
+pub const CHAT_KEYS: [&str; 12] = [
     "map.chat.line",
     "map.chat.to",
     "map.chat.whisper-to",
@@ -356,6 +369,7 @@ pub const CHAT_KEYS: [&str; 11] = [
     "map.chat.whisper",
     "map.chat.unknown",
     "map.chat.turn",
+    "map.chat.left",
     "map.chat.pinging",
     "map.chat.pinging-one",
     "map.chat.ping",

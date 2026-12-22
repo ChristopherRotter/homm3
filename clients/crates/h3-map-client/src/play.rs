@@ -698,7 +698,7 @@ struct Kept {
     /// [`window::Session::warning_sample`]).
     warning: Option<Option<u32>>,
     /// The chat's sounds' lengths once read (E24 M8 T5b2c4b, [`window::Session::chat_samples`]).
-    chat_samples: Option<[Option<u32>; 2]>,
+    chat_samples: Option<[Option<u32>; 3]>,
     /// The other human players acting as the chat last looked, by colour (E24 M8 T5b2c4b: another
     /// human's turn's line as it begins, `network_message`'s 1016); none before it looked.
     acting: Option<Vec<u8>>,
@@ -1019,7 +1019,7 @@ where
             .collect();
     }
 
-    fn chat_samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 2]) -> [Option<u32>; 2] {
+    fn chat_samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 3]) -> [Option<u32>; 3] {
         *self.kept.chat_samples.get_or_insert_with(read)
     }
 

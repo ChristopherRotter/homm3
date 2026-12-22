@@ -435,9 +435,10 @@ pub fn for_sequence<'a>(
             [
                 Some(sample_length(install, &clock.chat)?),
                 Some(sample_length(install, &clock.system)?),
+                Some(sample_length(install, &clock.exit)?),
             ]
         } else {
-            [None; 2]
+            [None; 3]
         },
         humans: if humans.is_empty() {
             Vec::from([painter.live.viewer])
