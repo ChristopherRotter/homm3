@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# bld <command…>: runs a compile or test job in one of two CPU slots, never beside a recording (rec).
+set -u
+exec 7>/home/claude/locks/slot1 8>/home/claude/locks/slot2
+fd=; jobs=2
+while :; do
+  if flock -n 7; then fd=7; if flock -n 8; then flock -u 8; else jobs=1; fi; break; fi
+  if flock -n 8; then fd=8; jobs=1; break; fi
+  sleep 3
+done
+export CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-$jobs}"
+nice -n 10 "$@" 7>&- 8>&-; rc=$?
+exit $rc

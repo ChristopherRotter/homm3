@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# rec <command…>: runs a recording of the original under Wine alone (both CPU slots), with the
+# shared Wine run directory, and a ballast file sized for the game's disk check, removed after.
+set -u
+exec 7>/home/claude/locks/slot1 8>/home/claude/locks/slot2
+flock 7; flock 8
+# Fair to the builds: right after another recording, waiting builds go first once.
+if [ -e /home/claude/locks/last-rec ] && [ $(( $(date +%s) - $(stat -c %Y /home/claude/locks/last-rec) )) -lt 20 ] && ps -eo args | grep -q '^bash /home/claude/bin/bld'; then
+  flock -u 8; flock -u 7; sleep 12; flock 7; flock 8
+fi
+b=/home/claude/ballast.bin; rm -f "$b"
+free=$(df --output=avail -B1 / | tail -1); G=$((1<<32)); want=$((1400*1024*1024))
+size=$(( ( (free % G) - want + G ) % G )); [ "$size" -gt 0 ] && fallocate -l "$size" "$b"
+export H3_RUN=/home/claude/homm3/original-data/wine WINEPREFIX=/root/.wine-h3
+unset TMPDIR
+"$@" 7>&- 8>&-; rc=$?
+rm -f "$b"; touch /home/claude/locks/last-rec
+exit $rc

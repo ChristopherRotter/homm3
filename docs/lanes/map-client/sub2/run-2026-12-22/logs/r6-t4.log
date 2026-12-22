@@ -1,0 +1,49 @@
+ Downloading crates ...
+  Downloaded tokio-macros v2.7.2
+  Downloaded anes v0.1.6
+  Downloaded ciborium-io v0.2.2
+  Downloaded is-terminal v0.4.17
+  Downloaded clap_lex v1.1.1
+  Downloaded ciborium-ll v0.2.2
+  Downloaded errno v0.3.14
+  Downloaded same-file v1.0.6
+  Downloaded futures-sink v0.3.34
+  Downloaded futures-core v0.3.34
+  Downloaded openssl-probe v0.2.1
+  Downloaded futures-task v0.3.34
+  Downloaded anstyle v1.0.14
+  Downloaded cast v0.3.0
+  Downloaded ciborium v0.2.2
+  Downloaded slab v0.4.12
+  Downloaded tokio-rustls v0.26.6
+  Downloaded signal-hook-registry v1.4.8
+  Downloaded tokio-tungstenite v0.30.0
+  Downloaded walkdir v2.5.0
+  Downloaded oorandom v11.1.5
+  Downloaded pin-project-lite v0.2.17
+  Downloaded criterion-plot v0.5.0
+  Downloaded either v1.18.0
+  Downloaded tinytemplate v1.2.1
+  Downloaded sha2 v0.11.0
+  Downloaded socket2 v0.6.5
+  Downloaded clap v4.6.7
+  Downloaded half v2.7.1
+  Downloaded futures-util v0.3.34
+  Downloaded mio v1.2.4
+  Downloaded criterion v0.5.1
+  Downloaded itertools v0.10.5
+  Downloaded zerocopy-derive v0.8.59
+  Downloaded regex v1.13.1
+  Downloaded aho-corasick v1.1.5
+  Downloaded clap_builder v4.6.7
+  Downloaded regex-automata v0.4.18
+  Downloaded tokio v1.54.1
+  Downloaded graviola v0.4.1
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [unoptimized] target(s) in 2m 56s
+check-arch: ok
+check-stubs: 36 registered stub(s)
+check-stubs: ok
+check-docs: ok (bytes: docs/HANDOFF.md: 5758 of 6000, battle: 4737 of 10000, adventure: 6088 of 10000, town: 4858 of 10000, rmg: 4868 of 10000, hota: 3474 of 10000, wog: 3904 of 10000, server: 6193 of 10000, client: 8085 of 10000, map-client: 9250 of 10000, web: 1881 of 10000, ai: 7581 of 10000)
+check-lane: ok: cross-lane change (lane `adventure`: 6, lane `map-client`: 12, lane `server`: 14, lane `town`: 11, common: 3), against origin/master
+T4DONE

@@ -1,0 +1,27 @@
+    Finished `test` profile [unoptimized] target(s) in 1m 53s
+     Running unittests src/lib.rs (target/debug/deps/h3_map_view-166f8cac715b3fb7)
+
+running 1037 tests
+
+test result: ok. 1037 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 117.31s
+
+    Finished `test` profile [unoptimized] target(s) in 2m 49s
+     Running unittests src/lib.rs (target/debug/deps/h3_map_client-c60b7956640341cc)
+
+running 205 tests
+
+test result: ok. 205 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 49.34s
+
+     Running unittests src/bin/h3-map-view/main.rs (target/debug/deps/h3_map_view-01d7c1e6b1a4eebc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests h3_map_client
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+C2DONE

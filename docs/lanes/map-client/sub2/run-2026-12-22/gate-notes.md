@@ -1,0 +1,15 @@
+# gate notes (worker "gate", E24 M7 T6e4)
+- started 2026-12-22; docs read; exe: town_castle_gate 0x5D8480 read whole. 0x6AAA50 (list place) NOT set by the gate => list frame stays on the old town (oddity -> MCL-Q320)
+- wrote situations inferno-gates(.toml), inferno-gates-many; sequences gate-jump, gate-list, gate-none (end of sequences.toml); h3map.py town_state `gate` kind; symlink original-data/wine -> homm3's (gitignored)
+- plan: sequence/gate.rs (Ask::Gate, Window::Gate, Screen::gated jump = switch keeping list place/top, visit at its end), town_play/gate.rs (Over::Gate), TownAfter.moved + revealed; path: remade() drops it (stub 212?)
+- coordinator: avoid findings T6E-2,-4,-5,-6,-8,-9 (briefs/findings-t6e12.md) in the gate
+- exe: town_screen_load with split mode +0x1C4 on and its selected bar cleared: refresh 0x5D54B0 reads [0+0x6C] = the original crashes at a switch/jump with Split on => ours clears split in `loaded`
+- design decided: model: Ask::Gate/Window::Gate (top "gate"), `Screen::shown_place()` (town shown) apart from `list()` (stale place after a jump); loaded() clears split; clock's switch end runs visit_next; host: Over::Gate, facts after jump swapped at the load (as after_hire), poll_screen guarded; replay town_frames the same
+- recordings started in bg: gate-jump then gate-list (logs clients/out/rec-gate-*.log); gate-none recorded once ("new"; needs timeline copied + second run)
+- code written (uncompiled at 09:40): h3-map-view town/gate.rs, sequence/gate.rs, engine/after.rs moved+revealed, reach TownAfter fields, timeline `sent`; h3-ui town_gate wait(); client town_play/gate.rs, town_frames/gate.rs, texts KEYS, keys.toml 3 keys. Next: compile, unit tests, drawn exact, play game town-gate, docs
+- gate-jump recorded once (timeline copied); 2nd run with every+[3000,3300] queued (out/rec-gate-jump2.log), then gate-none 2nd; gate-list first run in progress
+- helper: bash briefs/gate-commit.sh '<subject>' commits all but tmp- probes and pushes; coordinator wants pushes at every step
+- 10:07 server restarted, my jobs survived. gate-list ok x2, gate-none ok x2; gate-jump: 3rd run in out/town-frames3 (2nd run raced a line at 2100/2101) -> copy its timeline + lives, then a run for `ok`
+- found: a mouse move within the same item hovers nothing (proc 0x5D48BD, +0x194) & no hover at a load: modelled as Screen::mouse_over, loaded() without hover; design 7.78/7.79 drafted; probes tmp-gate-path (path after gate at the close), tmp-gate-split (crash) queued
+- todo: check/clippy/tests (briefs/gate-check.sh, out/check.log), drawn all town sequences, play game map/games/town-gate.window.txt, design 7.80/7.81, log, TRAPS, runbook, stubs 212.., ledger done, MCL-Q320/321 written
+- 10:46 told main that rec holds slot1 while waiting; gate-check.sh still queued (pid 9885); my gate-jump confirm run withdrawn, requeue after builds; design 7.80/7.81 drafted with @@DRAWN@@ @@PATH@@ @@PLAY@@ to fill

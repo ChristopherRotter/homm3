@@ -1,0 +1,29 @@
+    Finished `test` profile [unoptimized] target(s) in 1m 38s
+     Running unittests src/lib.rs (target/debug/deps/h3_protocol-46219fd29e428a64)
+
+running 320 tests
+test tests::game_event::every_event_maps_back_for_its_viewers_and_round_trips ... FAILED
+test tests::game_bounds::the_games_frames_and_records_keep_their_bounds_on_the_xl_fixtures has been running for over 60 seconds
+test tests::game_fold::the_fold_against_observe_over_the_golden_replays has been running for over 60 seconds
+test tests::game_query::a_heros_moves_on_the_wire_are_its_reach_before_every_move_of_the_golden_replays has been running for over 60 seconds
+test tests::game_session::the_golden_replays_run_through_the_session has been running for over 60 seconds
+
+failures:
+
+---- tests::game_event::every_event_maps_back_for_its_viewers_and_round_trips stdout ----
+
+thread 'tests::game_event::every_event_maps_back_for_its_viewers_and_round_trips' (9080) panicked at crates/h3-protocol/src/tests/game_event.rs:2553:5:
+assertion `left == right` failed: {"Adventure", "AltarOpened", "ArmyDialogOpened", "Battle", "BattleEnded", "BattleStarted", "CastFailed", "ChoiceOpened", "CreaturesRaised", "DayStarted", "DaysLeft", "DecisionClosed", "ExchangeOpened", "FormationSet", "GameOver", "GarrisonChanged", "GarrisonStackSeen", "GroupLost", "GuildPartSeen", "HeroChanged", "HeroGlanced", "HeroHired", "HeroStackGlanced", "HillFortOpened", "HireOpened", "HiredPartSeen", "LastTownLost", "LeaveGuardsOpened", "LevelGained", "LevelUpOpened", "MarketOpened", "MeetingOpened", "MeetingPartSeen", "MonthStarted", "OfferAnswered", "OfferOpened", "OfferRefused", "PlayerDefeated", "PlayerHandedOver", "PlayerTakenOver", "PrisonEmptied", "PrisonFull", "PrisonerFreed", "PrisonerPartSeen", "QuickCombatSet", "ResourceGained", "ResourceLost", "ResourcePaid", "SpellCast", "StackChanged", "TacticsSet", "TavernOffered", "TavernOpened", "TavernPartSeen", "ThievesGuildSeen", "TimedEventFired", "TownBuilt", "TownChanged", "TownCreaturesAdded", "TownEventFired", "TownIncomeSeen", "TownStackSeen", "TurnEnded", "TurnStarted", "UniversityOpened", "WalkOpened", "WeekStarted"}
+  left: 67
+ right: 66
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::game_event::every_event_maps_back_for_its_viewers_and_round_trips
+
+test result: FAILED. 319 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 693.13s
+
+error: test failed, to rerun pass `-p h3-protocol --lib`
+    Finished `dev` profile [unoptimized] target(s) in 1m 19s
+T3DONE

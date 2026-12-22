@@ -1,0 +1,9 @@
+town-frames merchants-none: as recorded to 1100 ms; 13 frames
+town-frames guild-none: as recorded to 900 ms; 8 frames
+town-frames market-trade: the timeline is not the recorded one:
+  400 cursor: ours 1 0 232 470, recorded 1 0 714 354
+town-frames guild-sale: the timeline is not the recorded one:
+  400 cursor: ours 1 0 232 470, recorded 1 0 510 306
+town-frames merchants: /home/claude/homm3/clients/crates/h3-battle-client/../../map/town/timelines/merchants-live.toml: No such file or directory (os error 2)
+town-frames conflux-merchants: /home/claude/homm3/clients/crates/h3-battle-client/../../map/town/timelines/conflux-merchants-live.toml: No such file or directory (os error 2)
+done-ours
