@@ -150,7 +150,7 @@ impl Case {
 
 /// Water's terrain, as the cells hold it.
 #[allow(dead_code)] // Not `objective`'s.
-const WATER_LAND: u32 = 8;
+pub const WATER_LAND: u32 = 8;
 
 /// Level 0's share of water.
 #[allow(dead_code)] // Not `objective`'s.
