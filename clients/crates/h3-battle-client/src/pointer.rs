@@ -8,7 +8,7 @@ use h3_protocol::wire::{Command, Manifest, Observation, Side, Stack};
 use h3_render::Bugs;
 use h3_ui::text::Catalogue;
 use h3_view::anim::Timeline;
-use h3_view::auto::{Acting, Auto, Cast, turn_at};
+use h3_view::auto::{Acting, Auto, Cast, Stacks, turn_at};
 use h3_view::layout::BattleLayout;
 use h3_view::mouse::aim::Aim;
 use h3_view::mouse::track::{self, Input, Lens, Shown, Start, Turn};
@@ -940,7 +940,7 @@ impl<'l> Follower<'l> {
     pub fn shown(
         &mut self,
         timeline: &Timeline,
-        (inputs, switches, stacks): (&[Input], &[Input], (&[Option<u32>], &[bool])),
+        (inputs, switches, stacks): (&[Input], &[Input], Stacks<'_>),
         (layout, name, bugs): (&'l BattleLayout, Name<'_>, Bugs),
     ) -> (Lens, Shown) {
         let auto = Auto::against(switches, &self.starts, stacks, &self.casts);
@@ -986,7 +986,7 @@ impl<'l> Follower<'l> {
 pub fn auto(
     inputs: &[Input],
     (timeline, human): (&Timeline, [bool; 2]),
-    stacks: (&[Option<u32>], &[bool]),
+    stacks: Stacks<'_>,
 ) -> Auto {
     let starts: Vec<u32> = core::iter::once(0)
         .chain(timeline.turns.iter().map(|&(t, _)| t))

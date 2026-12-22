@@ -93,6 +93,10 @@ impl Acting {
     }
 }
 
+/// The turns' stacks to Auto Combat ([`Auto::against`]): from when each plays itself under it
+/// ([`itself`]), and which a human plays elsewhere (none past its end).
+pub type Stacks<'a> = (&'a [Option<u32>], &'a [bool]);
+
 /// A box change: the turn whose dialog's close made it (0 the opening's), its time, the boxes
 /// after it.
 pub type BoxChange = (usize, u32, [bool; 5]);
@@ -261,7 +265,7 @@ impl Auto {
     pub fn against(
         inputs: &[Input],
         starts: &[u32],
-        (itself, away): (&[Option<u32>], &[bool]),
+        (itself, away): Stacks<'_>,
         casts: &[Option<Cast>],
     ) -> Self {
         let mut turns = Vec::with_capacity(starts.len());
