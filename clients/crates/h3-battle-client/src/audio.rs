@@ -533,7 +533,7 @@ impl HostSound {
     /// The host's window has the focus or not, told as often as it looks (E24 M8, design-m8
     /// §8.53: the shell's screens, whose sound played on behind another window; and whatever a
     /// game played on this sound left it as, the focus of now): the music as [`HostSound::focus`];
-    /// the clips' sounds playing silent meanwhile, going on with their pictures (*provisional*: the
+    /// the clips' sounds playing silent meanwhile, going on with their pictures (`MCL-STUB-83`: the
     /// original stops its samples, 0x599CF9, and its clips with them, `videos_pause` 0x5977A0).
     /// One started meanwhile is heard, as the original starts a sample anew (a chat's tone).
     /// Whether it changed since last told here.
@@ -541,6 +541,7 @@ impl HostSound {
         self.focus(on);
         let changed = core::mem::replace(&mut self.unfocused, !on) == on;
         if changed {
+            // stub: MCL-STUB-83
             for (&stream, &volume) in &self.clips {
                 self.out.set_gain(stream, gain(if on { volume } else { 0 }));
             }

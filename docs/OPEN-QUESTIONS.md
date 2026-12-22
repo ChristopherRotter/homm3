@@ -1088,8 +1088,9 @@ While another player's turn runs, the original's sound manager takes no request 
 design-m8 §8.53), the focus's loss among them (`sound_focus_lost` 0x599C61): the tune of that turn
 (`AITheme0` to `AITheme2`) plays on behind other windows, where on the own turn and in the menus the
 music fades out. Options: (a) the client's: silent without the focus on every turn; (b) the
-original's. **Recommended (a)**: the user's note asks for silence without the focus, and the
-original's reads as a slip of the shared switch. Built (a), in both profiles. Blocks nothing.
+original's. **Recommended (a)**: the original's reads as a slip of the shared switch, and two windows on
+one PC would sound at once. Built since M3: (a), left so meanwhile because the user's note of this
+test asks for silence without the focus. Blocks nothing.
 
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 

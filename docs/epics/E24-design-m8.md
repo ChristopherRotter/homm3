@@ -4713,10 +4713,10 @@ still decoding, which held the music's thread (`Track::Decoding`) through the wh
 
 - `h3_map_view::sound`: `Sound::heard` (the flag), `others_turn` (the loops and the step ended, the
   tune, then nothing), `own_turn`, `defended` (0x4AE1BB: the viewer's battle on another's turn is
-  heard), `always` (a press, the chat). The timeline: `Loop::others_sound` at another's start, at a map
-  entered in one and at the return from the viewer's battle in one (`computer_turn_music` 0x4AE8D8, the
-  ledger's *missing* row; *provisional*: after another human's attack too, where the original asks
-  nothing), `Loop::own_sound` before the own start's redraw, in a server's view with `sysmsg.wav` first.
+  heard), `always` (a press, the chat). The timeline: `Loop::others_sound` at another's start and at a
+  map entered in one, `Loop::defended_sound` at the return from the viewer's battle in one (a
+  computer's: `computer_turn_music` 0x4AE8D8, the ledger's *missing* row; after another human's attack
+  nothing asked and the map heard on, as the original), `Loop::own_sound` before the own start's redraw, in a server's view with `sysmsg.wav` first.
 - `h3-map-client`: `audio::Levels` through `sound_volume`; `Cue::Volumes` from a hosted dialog
   (`Dialog::volumes`, told once a change); `Session::volumes` at a view's start, after the system
   options and after every battle (`Dialogs::read_again`: the combat options write the same file); the
@@ -4729,11 +4729,22 @@ still decoding, which held the music's thread (`Track::Decoding`) through the wh
 - **The logs say what played:** `<ms> ms: the music <track>` in every view's report, `the music
   <track>, volume <v> of 127` in the shell's; `connect --window --cues <file>`.
 
-*Provisional:* at volume 0 the music's model goes on silent (the original asks nothing at 0 and asks
-again for the track it silenced); a clip without the focus goes on silent (the original's pauses).
+**Known differences,** each registered: the way back from a volume of 0 (`MCL-STUB-82`), the shell's
+clips without the focus (`MCL-STUB-83`), the "your turn" box (`MCL-STUB-81`, MCL-Q186), the other
+players' tune without the focus (MCL-Q187: silent as on every other turn since M3, and as the user's
+note asks; his answer is open). *Not comparable:* whether the own turn's second `AITheme` sounds for its
+0.9 s before the terrain's track, a race of two threads in the original; here it does not.
 
 **Sounds:** `sysmsg.wav` at the own turn's start in a server's game; `docs/exe/sounds.toml`: 0x408935,
 0x419D04, 0x4C6F76, 0x4C6FB6 built, 0x419DC8 `MCL-STUB-81`.
 
-**Left:** the "your turn" box and the window's raising (`MCL-STUB-81`, MCL-Q186); the other settings of
-the system options on the map (the speeds, Show Route, the reminder) are still read by nothing there.
+**Checked in two windows** (Xvfb, SDL's dummy sound; the kit's map, both programs' own logs): from the
+menus through the lobby and Begin into two days; the focus taken from Red in the lobby (`MainMenu` out
+and back) and from Blue at Begin (held from its map's start); a guest's map starts with `AITheme1`
+alone; each own turn `Grass` again, a step's hooves and a pickup in the cues' log; the music from 1 to
+6 in System Options and at 6 in the main menu after Save's end; two processes begun in play
+(`--online`), Red's box closed without the focus, Blue's settings both 0 at its start and 9 set there:
+both main menus ask for `MainMenu` at the volume set.
+
+**Left:** the three stubs and MCL-Q185 to Q187; the other settings of the system options on the map (the
+speeds, Show Route, the reminder) are still read by nothing there.

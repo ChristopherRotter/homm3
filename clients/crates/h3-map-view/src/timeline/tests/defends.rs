@@ -467,6 +467,34 @@ fn a_network_game_s_attack_switches_at_the_walk_s_end_without_a_box() {
 }
 
 #[test]
+fn an_attack_on_another_s_turn_is_heard_and_a_computer_s_tune_comes_back_after_it() {
+    // E24 M8 (design-m8 §8.53; `adventure_battle` 0x4AE1BB, 0x4AE8BA to 0x4AE8D8): the viewer's hero
+    // beaten in the computer's turn leaves with its sound, then the turn's tune again and nothing
+    // more until the own start; after another human's attack no tune, the map heard on.
+    use crate::sound::{self, Cue};
+    let (start, actions, end) = network(None);
+    let (_, _, mut given, actions) = hosted_attack(start, actions, &end, 8000);
+    let tiles = sound::tests::tiles(36, |_, _| 2, |_, _| None);
+    given.sound = Some(sound::tests::sound(tiles));
+    let heard = |given: &Start| {
+        let (_, cues) = play_heard(rules(Bugs::Original), given, &actions, 8000).unwrap();
+        let after: Vec<Cue> = (cues.into_iter())
+            .filter(|(t, _)| *t > 1910)
+            .map(|(_, cue)| cue)
+            .collect();
+        let own = Cue::Effect("sysmsg.wav".into());
+        let own = after.iter().position(|c| *c == own).unwrap();
+        after[..own].to_vec()
+    };
+    let killfade = Cue::Effect(rules(Bugs::Original).finds.killfade);
+    let cues = heard(&given);
+    assert_eq!(cues.first(), Some(&killfade));
+    assert!(matches!(&cues[1..], [Cue::Music(m)] if m.starts_with("AITheme")));
+    given.chat.humans = vec![given.turns[0].turn.player];
+    assert_eq!(heard(&given), [killfade]);
+}
+
+#[test]
 fn a_network_game_s_attack_mid_walk_its_attacker_walking_on_from_a_later_graft() {
     // E24 M8 T6b1: the attack after the first of the walk's two moves (five steps), told with them
     // while the turn is open; the attacker wins and walks on, its other ten steps grafted on with

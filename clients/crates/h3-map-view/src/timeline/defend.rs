@@ -91,7 +91,7 @@ impl Loop {
         self.keep_hero();
         self.set_cursor(DEFAULT_CURSOR, 0);
         // The map's sounds heard from here (0x4AE1BB, cover or none; E24 M8, design-m8 §8.53)
-        // until the battle's return to the other's turn ([`Loop::others_sound`]).
+        // until the battle's return to the other's turn ([`Loop::defended_sound`]).
         if let Some(sound) = &mut self.sound {
             sound.defended();
         }
@@ -238,6 +238,16 @@ impl Loop {
         }
     }
 
+    /// The sounds of the other's turn going on at `t` after the battle (`adventure_battle` 0x4AE8BA;
+    /// E24 M8, design-m8 §8.53): a computer's its tune again (`computer_turn_music` 0x4AE8D8); after
+    /// another human's attack in a server's game nothing is asked and the map's sounds stay heard
+    /// (its +0x84 as the battle set it) until the next turn.
+    fn defended_sound(&mut self, t: u32) {
+        if !(self.drawn.waiting && self.chat_humans.contains(&self.player)) {
+            self.others_sound(t);
+        }
+    }
+
     /// What the battle's end changes on the map at `t`, after the defender's level-ups: the flags
     /// raised; a beaten hero (the first of them on the map) leaving with its dissolve, the
     /// computer's turn going on at its end; else the turn going on at once.
@@ -257,7 +267,7 @@ impl Loop {
         });
         let Some(beaten) = beaten else {
             self.defending = None;
-            self.others_sound(t);
+            self.defended_sound(t);
             return self.ai_on(t).map(|_| ());
         };
         self.step_objects(t);
@@ -313,7 +323,7 @@ impl Loop {
         self.draw_minimap();
         self.draw_lists();
         self.defending = None;
-        self.others_sound(t);
+        self.defended_sound(t);
         self.ai_on(t).map(|_| ())
     }
 }

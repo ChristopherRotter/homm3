@@ -38,10 +38,9 @@
 //! whatever the player set), the music's fades scaling its samples: the host's settings at the
 //! map's start, then as the system options' bars set them ([`Cue::Volumes`]) and as a battle's
 //! combat options left them ([`Player::set_volumes`]). The music and the effects (the step and
-//! ambient sounds) can be switched off, which holds their gains at 0. *Provisional*: at a setting
-//! of 0 the music's model plays on silent, so that a volume above 0 brings back the track of now
-//! (the original asks for nothing at 0, `play_music` 0x59ACED, and the bar asks again for the
-//! track it silenced, `music_volume_tail` 0x5994B0). A sound that is missing
+//! ambient sounds) can be switched off, which holds their gains at 0. At a setting of 0 the
+//! music's model and the loops go on unheard, which the original does not (`MCL-STUB-82`). A
+//! sound that is missing
 //! or does not decode costs that sound, noted in the report. An adapter: it reads files and
 //! drives the audio device.
 
@@ -473,6 +472,7 @@ impl Player {
     /// The settings `music` and `effects` (0 to 9) from now on (E24 M8, design-m8 §8.53): every
     /// effect playing at its volume through its setting at once, the music from the next service.
     pub fn set_volumes(&mut self, music: u8, effects: u8) {
+        // stub: MCL-STUB-82
         self.levels = Levels {
             music,
             effects,
