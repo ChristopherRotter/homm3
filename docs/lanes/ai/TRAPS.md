@@ -401,7 +401,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   learned by its own visit and the game no longer shows (an emptied Windmill, a dwelling's
   creatures) is full again in the next call's world, so the variant remembers it itself
   (`computer::left`, E31 T7c) or walks back to it all day; a new object whose emptied state
-  `GameState::world` hides joins `left::forgotten`.
+  `GameState::world` hides joins `left::forgotten`, a stock that is never drawn anew goes to
+  `stock::Seen` (kept for the whole game).
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).
