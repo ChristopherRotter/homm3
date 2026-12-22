@@ -185,3 +185,6 @@ impl Points {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
