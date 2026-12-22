@@ -2504,4 +2504,13 @@ review list's items 10, 19 and 25 and MCL-Q214, with his consent to the engine's
 - **Not recorded:** no network game runs under Wine; everything of §6.60 and §6.61 rests on the code.
 - **Sounds:** the button's press is the common one (`h3_ui::press`); no sample of its own is read in
   `swap_button_click`.
-- **Checks:** @CHECKS@
+- **Tested over a server** (`play/tests/trade.rs`, on the installation's archives, two seats' windows on
+  the loopback server): both windows, an artifact picked up and given, the action handed over with one
+  held, a stack given back, both kinds of OK, the trade's end. It found two gates of the client that
+  refused the visited hero's player out of his turn (`Viewed::command`, `Seats::play`).
+- **Not run:** two real windows on a server. That the visited player's window opens after the visitor's
+  walk (`window.rs`, the trade beside the host's dialog) is read and compiled, not played: for the hand
+  test: that it opens, and that a town screen or a box the player has open closes for it.
+- **Checks:** GitHub on e97fff800 (`master` with #1799 in it): the core run 51169727481 (gates, coverage
+  100 % on twelve crates, replays, bench) and the clients' 51169757128 all green; here the map client's
+  360 unit tests with the installation. The last commit's runs are in the pull request.
