@@ -311,7 +311,8 @@ pub(crate) trait Session {
     /// The viewer's colour.
     fn colour(&self) -> u8;
     /// The players' own names by their colours, those without one shown by their colour's (E24 M8
-    /// T7e, MCL-Q107 (c): a network game's from its setup). None by default.
+    /// T7e, MCL-Q107 (c): a network game's from its setup; since E24 M6 T9 a hot seat's typed
+    /// ones). None by default.
     fn names(&self) -> BTreeMap<u8, String> {
         BTreeMap::new()
     }
@@ -396,6 +397,14 @@ pub(crate) trait Session {
             return Ok(Some(kept.told()));
         }
         Ok((!self.tick(now)?).then_some(TURN_OVER))
+    }
+    /// The host's last millisecond of the turn the view shows, where its time has run out by `now`
+    /// and the session's clock was not read since (E24 M6 T9, design-m6 §6.57): a command given at
+    /// it is the turn's last, before [`Session::passed`]'s reading ends the turn (the artifact a
+    /// screen's cursor holds given back). None while the turn runs, in a game without a timer, and
+    /// over a server, whose own clock ends the turn (stub: `MCL-STUB-106`).
+    fn last_moment(&self, _now: u64) -> Option<u64> {
+        None
     }
     /// The view left with its heroes' facings (by hero id), the turn passed from it.
     fn leave(&mut self, facings: Vec<(u16, u8)>);
@@ -4799,6 +4808,7 @@ pub(crate) fn reported(
                             "not closed"
                         }
                     ));
+                    hosted(&mut start).enlisted.extend(run.enlisted);
                     mouse = run.pointer.or(mouse);
                     if run.quit {
                         end = End::Quit;
@@ -6023,14 +6033,14 @@ fn mouse_after(pointer: Option<(i32, i32)>, frame: [u32; 2]) -> [i32; 2] {
 /// *provisional*: read after each reply the host gives, `Session::facts`; since E24 M8 T3c the
 /// seat's `GameFacts`): what the status window shows once the reply's gains and level-ups are
 /// shown (`Gain::shown`); none without a hero or its facts.
-fn status_of(s: &dyn Session, hero: Option<u16>) -> Option<HeroShown> {
+pub(crate) fn status_of(s: &dyn Session, hero: Option<u16>) -> Option<HeroShown> {
     hero.and_then(|hero| s.facts(hero))
         .map(|facts| HeroShown::of(&facts))
 }
 
 /// `stacks` by slot (E24 M5 T6a), each creature by the original's number (`creatures`: a wire
 /// creature is a content handle, the lane's TRAPS).
-fn by_slot(stacks: &[ArmyStack], creatures: &Creatures) -> [Option<Stack>; 7] {
+pub(crate) fn by_slot(stacks: &[ArmyStack], creatures: &Creatures) -> [Option<Stack>; 7] {
     let mut army = [None; 7];
     for stack in stacks {
         if let Some(slot) = army.get_mut(usize::from(stack.slot)) {

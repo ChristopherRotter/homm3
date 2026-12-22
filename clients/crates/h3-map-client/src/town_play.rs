@@ -4035,6 +4035,9 @@ fn key_of(key: SdlKey) -> Option<Key> {
 
 impl Attended for Hosted<'_, '_> {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        if let Some(screen) = &mut self.hero {
+            screen.time_out(&mut *self.s, now);
+        }
         self.s.passed(now)
     }
 

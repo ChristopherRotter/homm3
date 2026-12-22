@@ -3042,7 +3042,10 @@ impl<'a> Painter<'a> {
         let texts = &self.assets.tables.texts;
         let (viewer, days) = (self.live.viewer, i32::from(days));
         let told = match self.names.get(&viewer) {
-            Some(name) => finds::days_named(texts, (viewer, name), days),
+            Some(name) => {
+                let name = turn::seat_name(texts, viewer, Some(name));
+                finds::days_named(texts, (viewer, &name), days)
+            }
             None => finds::days_left(texts, viewer, days, self.assets.bugs == Bugs::Original),
         };
         self.told(&told)

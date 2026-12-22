@@ -261,6 +261,10 @@ pub struct Hosted {
     /// What the host told of the map in the viewer's own turns that no walk, answer or cast shows
     /// (E24 M8 T9, the review's R3-1: [`crate::timeline::Loop::learn`]), each at its millisecond.
     pub learnt: Vec<(u32, timeline::Sighted)>,
+    /// What a window over the map showed in the map's status window while it stayed open (E24 M6
+    /// T9, design-m6 §6.57: a hire's purchase), each at its millisecond
+    /// ([`crate::timeline::Loop::enlist`]).
+    pub enlisted: Vec<(u32, crate::finds::Gain)>,
 }
 
 /// A hosted dialog's close as the host tells it (E27 M5 T2b1, CLT-Q182 (b); since E27 M5 T7,

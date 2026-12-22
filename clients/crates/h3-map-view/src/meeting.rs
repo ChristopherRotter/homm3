@@ -95,7 +95,7 @@ use crate::creature::{self, At, HERO_SCREEN, Sources};
 use crate::hero::{
     self, ArmyClick, Asked, BOOK_AT, CATAPULT_AT, Child, Done, Held, HeroLayout, Kit, PLACES,
     POSITIONS, Portraits, SKILL_PLACES, Screen, Told, army_click, asked_after, assembly, described,
-    framed, refused, rotation,
+    framed, moves, refused, rotation,
 };
 use crate::split::{self, Shared};
 
@@ -1237,10 +1237,10 @@ impl Open {
             .map(|(_, held)| held.artifact)
     }
 
-    /// The drop's move a question waits for (the original's hero wears the artifact while it
+    /// The drop's moves a question waits for (the original's hero wears the artifact while it
     /// shows), none while no drop's question shows.
     #[must_use]
-    pub fn pending(&self) -> Option<GameCommand> {
+    pub fn pending(&self) -> Vec<GameCommand> {
         self.asked.pending()
     }
 
@@ -1528,7 +1528,8 @@ impl Open {
     /// (0x5AF7D4): nothing where it does not go (`hero_can_replace_artifact` 0x4E2840:
     /// [`Screen::lit`]) or onto an artifact of a hero not the viewer's; back where it was off,
     /// no command; else the engine's move from its place, the position's artifact going back
-    /// there, which the original holds on the cursor instead (a swap, 0x5AF94B). In SoD
+    /// there, which the original holds on the cursor instead (a swap, 0x5AF94B); since E24 M6 T9
+    /// (design §6.57) in two moves where it does not go back there ([`Screen::lifts`]). In SoD
     /// (0x5AF88D, 0x5AF946: `combination_prompt_after_equip` 0x4DC100) the hero screen's
     /// question, the move sent at its answer. The selection reset after it. *Not built:* a
     /// campaign's refusal of the Grail (0x5AF7F0).
@@ -1552,9 +1553,26 @@ impl Open {
                 self.artifact_at(side, ArtifactPlace::Worn { position }),
             )
         });
+        // The position's artifact out of the way first, where the held one's position does not take
+        // it (E24 M6 T9, [`Screen::lifts`]): it is held there then.
+        let lifts = moved.and_then(|_| screen.lifts.get(p).copied().flatten());
+        let lifted = lifts.map(|to| {
+            let position = ArtifactPlace::Worn { position };
+            (self.artifact_at(side, position), to)
+        });
         self.held = moved
             .and_then(|_| held.swapped(screen, p))
-            .map(|swapped| (from_side, swapped));
+            .map(|swapped| match lifts {
+                Some(ArtifactAt { hero, place }) => (
+                    usize::from(hero != self.meeting.heroes[0].hero),
+                    Held {
+                        place,
+                        at: None,
+                        ..swapped
+                    },
+                ),
+                None => (from_side, swapped),
+            });
         self.reset = true;
         // MCL-Q213: a gift to an ally's hero that completes its set asks nothing and remembers
         // nothing (the engine refuses assembly on an ally's hero; the original's
@@ -1567,17 +1585,22 @@ impl Open {
             .filter(|_| self.own(side));
         if let Some(whole) = asked_after(dropped, &mut self.combinations) {
             self.asked = Asked::Dropped {
+                lifted,
                 moved,
                 hero: screen.hero,
                 at: position,
             };
             return Answer::Open(Opening::Told(assembly(texts, whole), Style::OkCancel));
         }
-        moved.map_or(Answer::Refresh, |(from, to)| {
-            Answer::Command(GameCommand::Manage {
-                manage: Manage::Artifact { from, to },
-            })
-        })
+        let mut commands = moves([lifted, moved]);
+        match commands.pop() {
+            None => Answer::Refresh,
+            Some(command) if commands.is_empty() => Answer::Command(command),
+            Some(command) => {
+                commands.push(command);
+                Answer::Commands(commands)
+            }
+        }
     }
 
     /// The left press on backpack place `k` of `side` (`swap_backpack_click` 0x5AF990): with an

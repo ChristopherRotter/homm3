@@ -28,7 +28,7 @@ use alloc::vec::Vec;
 use core::iter;
 
 use crate::clock::{ChatLine, Said};
-use crate::finds::HeroShown;
+use crate::finds::{Gain, HeroShown};
 use h3_ui::message::MessageBox;
 use h3_ui::town_gate::Open as TownGate;
 
@@ -366,6 +366,14 @@ impl Replay {
     /// on, it runs again from the latest change kept before `t`.
     pub fn learn(&mut self, t: u32, told: &Sighted) {
         self.each(|l| l.learn(t, told.clone()));
+        self.again_from(t.max(1));
+    }
+
+    /// What a window over the map changed in the map's status window at `t` while it stays open
+    /// (E24 M6 T9, [`Loop::enlist`]): known to the loop from 0 on, it runs again from the latest
+    /// change kept before `t`.
+    pub fn enlist(&mut self, t: u32, gain: Gain) {
+        self.each(|l| l.enlist(t, gain));
         self.again_from(t.max(1));
     }
 

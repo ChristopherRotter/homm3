@@ -41,6 +41,10 @@
 //!   (`After::Closed`); its own `Close` after the purchase dropped at E24 M7's T90 read-in
 //!   (design-m7 §7.56).
 //!
+//! - **A purchase that leaves it open** (several creatures: a Golem Factory, a War Machine
+//!   Factory; E24 M6 T9): the map's status window shows the hero's army after it at once
+//!   ([`Dialog::enlisted`]), the resource bar at the close, as the original's.
+//!
 //! *Provisional* (the agent's): a refusal other than the no-room one is told in play's report and
 //! the dialog drawn again from the view as it is; the session's error closes the dialog (told).
 
@@ -52,10 +56,13 @@ use h3_game::GameRuleset;
 use h3_kernel::Handle;
 use h3_map_view::batch::Batch;
 use h3_map_view::creature::Sources;
+use h3_map_view::engine::Creatures;
+use h3_map_view::finds::Gain;
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::recruit::{self, After, Answer, Child, Kit, Open, Opening};
 use h3_protocol::wire::game::{
-    Answer as WireAnswer, GameCommand, GameManifest, GameObservation, Hire, HireAnswer,
+    Answer as WireAnswer, Decision, GameCommand, GameManifest, GameObservation, Hire, HireAnswer,
+    HireTarget,
 };
 use h3_render::Bugs;
 use h3_render::screen::Screen;
@@ -69,7 +76,7 @@ use h3_view::tables::Tables;
 use crate::creature_steps;
 use crate::decoded::{self, decode};
 use crate::dialogs::{Attended, Closed, Dialog, Input};
-use crate::window::Session;
+use crate::window::{Session, by_slot, status_of};
 
 /// What the hosted dialog is laid out and drawn with: the map client's layout and archives, the
 /// battle's asset tables, the catalogue, the game's manifest, the viewer's colour and the
@@ -109,6 +116,8 @@ pub(crate) struct Recruit<'a> {
     mouse: [i32; 2],
     changed: bool,
     bought: bool,
+    /// A purchase was taken since the map last asked ([`Hosted::enlisted`]).
+    paid: bool,
     /// Opened on another player's turn (E24 M8 T5b2c3b, [`Recruit::open_waiting`]): no decision
     /// of the engine's open, so its close sends nothing.
     waiting: bool,
@@ -221,6 +230,7 @@ impl<'a> Recruit<'a> {
             mouse: [0, 0],
             changed: true,
             bought: false,
+            paid: false,
             waiting,
             closed: None,
             lines: Vec::new(),
@@ -362,6 +372,7 @@ impl<'a> Recruit<'a> {
                     };
                     if refused.is_none() && wire != close {
                         self.bought = true;
+                        self.paid = true;
                     }
                     let view = hire_view(&*s)?;
                     let sources = sources(&self.fixed, &*s);
@@ -644,6 +655,25 @@ impl Dialog for Hosted<'_, '_> {
 
     fn cursor_frame(&self) -> Option<u32> {
         Some(self.recruit.cursor())
+    }
+
+    /// After a purchase that leaves the dialog open: the visitor's army and status as the engine
+    /// has them now.
+    fn enlisted(&mut self) -> Option<Gain> {
+        let paid = core::mem::replace(&mut self.recruit.paid, false);
+        let Some(Decision::Hire { hire }) = self.s.decision().filter(|_| paid) else {
+            return None;
+        };
+        let HireTarget::Hero { hero } = hire.target else {
+            return None;
+        };
+        let army = self.s.army(hero)?;
+        Some(Gain {
+            army: by_slot(&army, &Creatures::new(self.s.rules())),
+            slotted: true,
+            shown: status_of(&*self.s, Some(hero)),
+            ..Gain::default()
+        })
     }
 
     fn sounds(&mut self) -> Vec<String> {

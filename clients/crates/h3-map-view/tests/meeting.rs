@@ -1584,7 +1584,7 @@ fn every_artifact_move_is_the_original_s() {
         assert_eq!(open.combinations(), &BTreeSet::from([5]));
         assert_eq!(
             (open.held(), open.cursor(), open.pending()),
-            (None, None, None)
+            (None, None, Vec::new())
         );
         // An empty position nothing; the Catapult's and the Spell Book's an OK box, centred.
         assert_eq!(press(&mut open, WORN + 1, false), Answer::Changed);
@@ -1666,6 +1666,50 @@ fn every_artifact_move_is_the_original_s() {
         let mut refused = open.clone();
         refused.move_refused();
         assert_eq!((refused.held(), refused.cursor()), (None, None));
+        // Where the Skull Helmet does not go back to the knight's head (E24 M6 T9, design §6.57):
+        // to a backpack first, the ranger's or the knight's, then the helm; held there. With a
+        // question both moves wait for its answer.
+        let from = |hero: u16, place| ArtifactAt { hero, place };
+        let end = carried(3);
+        for (side, bag) in [(1, ranger), (0, knight)] {
+            for asks in [None, Some(Dropped::Completes(137))] {
+                let mut lifting = swapping.clone();
+                lifting.heroes[1].lifts[0] = Some(from(bag, end));
+                lifting.heroes[1].dropped[0] = asks;
+                open.update(laid(&shown), shown.clone());
+                press(&mut open, WORN, false);
+                open.update(laid(&lifting), lifting.clone());
+                let answer = press(&mut open, WORN + 19, false);
+                let moves = vec![
+                    manage(Manage::Artifact {
+                        from: from(ranger, worn(1, 0)),
+                        to: from(bag, end),
+                    }),
+                    moved(worn(0, 0), worn(1, 0)),
+                ];
+                if asks.is_some() && side == 1 {
+                    assert!(matches!(answer, Answer::Open(Opening::Told(..))));
+                    assert_eq!(open.pending(), moves);
+                    opened(&mut open, kit, &view, answer);
+                    let no = over(&open, message::NO);
+                    assert_eq!(click_at(&mut open, no), Answer::Commands(moves));
+                } else {
+                    // The second asking: the player was asked of it already.
+                    assert_eq!(answer, Answer::Commands(moves));
+                }
+                let held = Held {
+                    place: end,
+                    at: None,
+                    ..skull
+                };
+                assert_eq!(open.held(), Some((side, &held)));
+                open.move_refused();
+            }
+        }
+        open.update(laid(&shown), shown.clone());
+        press(&mut open, WORN, false);
+        open.update(laid(&swapping), swapping.clone());
+        press(&mut open, WORN + 19, false);
         // An ally's hero's artifact neither swapped nor picked up, nor its carried ones; the
         // Skull Helmet back on the knight's head.
         let mut ally = swapping.clone();
@@ -1691,7 +1735,7 @@ fn every_artifact_move_is_the_original_s() {
         open.update(laid(&asking), asking.clone());
         let answer = press(&mut open, WORN + 19 + 2, false);
         assert!(matches!(&answer, Answer::Open(Opening::Told(t, Style::OkCancel)) if t.asks));
-        assert_eq!(open.pending(), Some(moved(worn(0, 0), worn(1, 2))));
+        assert_eq!(open.pending(), [moved(worn(0, 0), worn(1, 2))]);
         assert!(open.combinations().contains(&136));
         opened(&mut open, kit, &view, answer);
         assert_eq!(open.cursor(), None);

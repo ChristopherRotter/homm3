@@ -280,7 +280,9 @@ fn the_rumours_kinds() {
     let (view, manifest) = game();
     with_sources(&manifest, |sources| {
         let map = [String::from("the map's own")];
-        let names = [None, Some(String::from("Ann"))];
+        let names = [(1, "Ann"), (2, "bo"), (3, "player")];
+        let names = names.map(|(c, n)| (c, String::from(n)));
+        let names = std::collections::BTreeMap::from(names);
         let told = |rumour: Rumour| tavern::rumour(sources, &view, &rumour, (&map, &names));
         assert_eq!(
             told(Rumour::Text { row: 12 }).as_deref(),

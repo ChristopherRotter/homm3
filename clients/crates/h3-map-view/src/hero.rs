@@ -61,8 +61,8 @@ use alloc::vec::Vec;
 use h3_content::ArtifactSlotId;
 use h3_kernel::Handle;
 use h3_protocol::wire::game::{
-    ArmyStack, ArtifactPlace, Decision, Formation, GameObservation, HeroDetails, HeroFacts,
-    HeroInfo, Loss, MapHero, OfferLevels, OwnMapHero, Pos,
+    ArmyStack, ArtifactAt, ArtifactPlace, Decision, Formation, GameObservation, HeroDetails,
+    HeroFacts, HeroInfo, Loss, MapHero, OfferLevels, OwnMapHero, Pos,
 };
 use h3_ui::message::MessageBox;
 use h3_ui::stats::{HeroList, describe};
@@ -490,6 +490,10 @@ pub struct Screen {
     /// (`hero_can_replace_artifact` 0x4E2840; T3c2a, design §6.12): the host's, from the engine's
     /// hero model; none lit when none is held.
     pub lit: [bool; POSITIONS],
+    /// Where the artifact worn at a position goes first when the held one is dropped there, in
+    /// the original's order (E24 M6 T9, design §6.57: the meeting's, a combination that does not
+    /// go back to the held one's position): the host's; none where the engine's one move does it.
+    pub lifts: [Option<ArtifactAt>; POSITIONS],
     /// Why the backpack refuses the artifact held on the cursor (`hero_give_backpack_artifact`
     /// 0x4E2F90; T3c2a): the host's, from the engine's hero model; none when it takes it or none
     /// is held.
@@ -1162,6 +1166,7 @@ fn screen(
         positions,
         carried: details.backpack.len(),
         lit: [false; POSITIONS],
+        lifts: [None; POSITIONS],
         refusal: None,
         dropped: [None; POSITIONS],
         waiting: false,
@@ -2075,5 +2080,5 @@ pub fn quick_view(art: &StatusArt, quick: &Quick, texts: &Catalogue) -> Shown {
 mod open;
 pub use open::{Answer, Child, Done, Held, Kit, Open, Opening, child};
 pub(crate) use open::{
-    ArmyClick, Asked, army_click, asked_after, described, framed, refused, rotation,
+    ArmyClick, Asked, army_click, asked_after, described, framed, moves, refused, rotation,
 };

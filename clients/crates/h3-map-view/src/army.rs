@@ -119,6 +119,8 @@ pub const STATUS_BACK: u16 = 200;
 pub const STATUS: u16 = 201;
 /// Split (`iDv6432.def`), disabled until a stack is selected.
 pub const SPLIT: u16 = 0x9A;
+/// Split's hotkey's scan code, D (`garrison_dialog_create`'s `def_button_create` at 0x5CFF32).
+pub const SPLIT_KEY: u8 = 0x20;
 /// OK (`iOK6432.def`, Enter): it closes the dialog.
 pub const OK: u16 = message::OK;
 /// The title (added by `army_full_dialog_create` after the rest; an exchange's by
@@ -771,16 +773,8 @@ impl Open {
             }
             None => {}
         }
-        match self.window.release() {
-            Outcome::Closed(SPLIT) => {
-                self.split = true;
-                self.frames();
-                Answer::Changed
-            }
-            Outcome::Closed(_) => Answer::Ok,
-            Outcome::Changed => Answer::Changed,
-            Outcome::Nothing => Answer::Nothing,
-        }
+        let outcome = self.window.release();
+        self.window_answer(outcome)
     }
 
     /// The right button pressed at `point` (`garrison_dialog_proc` 0x5D0959): on a slot's frame
@@ -844,7 +838,8 @@ impl Open {
     /// A key down by the original's scan code `scan` (`by` the key whose release clicks): the
     /// split dialog's (its edits', its OK's and Cancel's), else Enter the OK's and Escape the
     /// Cancel's of what shows over the dialog (the creature dialog's OK takes both), else Enter
-    /// the dialog's own OK. Split's hotkey (`D`) is not built (*provisional*).
+    /// the dialog's own OK and D its Split ([`SPLIT_KEY`], E24 M6 T9: down with the key, its click
+    /// at the key's release; none while it is disabled).
     pub fn key(&mut self, scan: Scan, by: &str) -> Answer {
         let key = match scan.code {
             RETURN => Some(Key::Ok),
@@ -872,10 +867,14 @@ impl Open {
                 None => Answer::Nothing,
             },
             Some(Child::Held(_)) => Answer::Nothing,
-            None => match key {
-                Some(Key::Ok) => Self::window_answer(self.window.key(Key::Ok, by)),
-                _ => Answer::Nothing,
-            },
+            None => {
+                let outcome = match key {
+                    Some(Key::Ok) => self.window.key(Key::Ok, by),
+                    None if scan.code == SPLIT_KEY => self.window.key_on(SPLIT, by),
+                    _ => Outcome::Nothing,
+                };
+                self.window_answer(outcome)
+            }
         }
     }
 
@@ -896,8 +895,14 @@ impl Open {
                 self.notice_answer(outcome)
             }
             // The key's button let go without its click (CLT-Q39 (b)).
-            Some(Child::Held(_)) => Self::window_answer(self.window.let_go(Some(by))),
-            None => Self::window_answer(self.window.key_up(by)),
+            Some(Child::Held(_)) => {
+                let outcome = self.window.let_go(Some(by));
+                self.window_answer(outcome)
+            }
+            None => {
+                let outcome = self.window.key_up(by);
+                self.window_answer(outcome)
+            }
         }
     }
 
@@ -914,9 +919,15 @@ impl Open {
         }
     }
 
-    /// The dialog's own button's `outcome` (the OK alone takes a key).
-    const fn window_answer(outcome: Outcome) -> Answer {
+    /// The dialog's own button's `outcome`: Split's click the split mode (0x200/13 on 0x9A,
+    /// `garrison_dialog_proc` 0x5D0A06), the OK's the close.
+    fn window_answer(&mut self, outcome: Outcome) -> Answer {
         match outcome {
+            Outcome::Closed(SPLIT) => {
+                self.split = true;
+                self.frames();
+                Answer::Changed
+            }
             Outcome::Closed(_) => Answer::Ok,
             Outcome::Changed => Answer::Changed,
             Outcome::Nothing => Answer::Nothing,

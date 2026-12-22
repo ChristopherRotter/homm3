@@ -119,6 +119,7 @@ fn laid(
                     ..*h
                 };
                 screen.lit = crate::held::lit(&read.takes, &own, &screen.positions);
+                crate::held::lift(screen, &read.lifts);
                 screen.refusal = read.refusal;
                 if fixed.sod {
                     screen.dropped = hero::dropped(&sources, &screen.artifacts, h.artifact);
@@ -164,6 +165,8 @@ pub(crate) struct Hosted<'s, 'a> {
     closed: Option<Closed>,
     hero: Option<HeroScreen<'a>>,
     creature: Clock,
+    /// The artifact held given at the turn's last moment ([`Hosted::time_out`]).
+    gave: bool,
     lines: Vec<String>,
     heard: Vec<String>,
 }
@@ -227,6 +230,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             right: false,
             changed: true,
             closed: None,
+            gave: false,
             hero: None,
             creature: Clock::default(),
             lines: vec![line],
@@ -367,12 +371,20 @@ impl<'s, 'a> Hosted<'s, 'a> {
     }
 
     /// `commands` played by the session in order at the host's `now`, then the screen laid out
-    /// again from the engine's view (whether the engine took them or not).
+    /// again from the engine's view (whether the engine took them or not). A move of an artifact
+    /// refused sends none after it (a swap's second, [`crate::held::lifts_onto`]; an assembly).
     fn managed(&mut self, commands: Vec<GameCommand>, now: u64) -> Result<(), String> {
+        let mut refused_move = false;
         for command in commands {
+            if refused_move {
+                self.lines
+                    .push(format!("the meeting's {command:?} not sent"));
+                continue;
+            }
             let refused = self.s.manage(now, command.clone())?;
             if refused.is_some() && crate::held::moves(&command) {
                 self.open.move_refused();
+                refused_move = true;
             }
             self.lines.push(match refused {
                 None => format!("the meeting's {command:?} taken"),
@@ -380,6 +392,38 @@ impl<'s, 'a> Hosted<'s, 'a> {
             });
         }
         self.update()
+    }
+
+    /// Before the session is read at the host's `now` (E24 M6 T9, design-m6 §6.57): where the
+    /// turn's time has run out with an artifact on the cursor, the turn's last command gives it to
+    /// the visitor as OK's close does ([`Hosted::give_back`]), a drop whose combination is asked
+    /// made first (as the hero screen's, `HeroScreen::time_out`); what fails told. Whether it did,
+    /// now or before.
+    fn time_out(&mut self, now: u64) -> bool {
+        if self.gave || self.open.held().is_none() {
+            return self.gave;
+        }
+        let Some(last) = self.s.last_moment(now) else {
+            return false;
+        };
+        self.gave = true;
+        if let Err(why) = self.put_away(last) {
+            self.lines
+                .push(format!("the meeting's artifact not given: {why}"));
+        }
+        true
+    }
+
+    /// [`Hosted::time_out`]'s moves at the host's `last` millisecond of the turn.
+    fn put_away(&mut self, last: u64) -> Result<(), String> {
+        if !self.open.pending().is_empty() {
+            for event in [Event::Key(Key::Escape), Event::KeyUp(Key::Escape)] {
+                self.take(&Input::Event(event, None), last)?;
+            }
+            // The time closes the box, no button of it.
+            self.open.sounds();
+        }
+        self.give_back(last)
     }
 
     /// OK's close (`swap_manager_close` 0x5AED20): the artifact held on the cursor given to the
@@ -491,12 +535,16 @@ impl<'s, 'a> Hosted<'s, 'a> {
 
 impl Attended for Hosted<'_, '_> {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        match &mut self.hero {
+            Some(screen) => screen.time_out(&mut *self.s, now),
+            None => self.time_out(now),
+        };
         self.s.passed(now)
     }
 
     /// A portrait's hero screen with it (its memories kept). An artifact held on the cursor stays
-    /// with its hero, the engine never told of the pick-up (*provisional*, design-m6 §6.50: the
-    /// original's close gives it to the visitor; no command is taken any more).
+    /// with its hero, the engine never told of the pick-up, but at the turn's end by its time
+    /// ([`Hosted::time_out`]).
     fn shut(&mut self, why: &str, _now: u64) {
         match self.hero.take() {
             Some(mut screen) => {
@@ -504,6 +552,7 @@ impl Attended for Hosted<'_, '_> {
                 self.lines.extend(screen.report());
                 self.heard.extend(screen.sounds());
             }
+            None if self.gave => {}
             None => self.s.remember(self.open.combinations().clone()),
         }
         self.lines.push(format!("the meeting closed: {why}"));
@@ -514,7 +563,7 @@ impl Attended for Hosted<'_, '_> {
 
 impl Dialog for Hosted<'_, '_> {
     fn input(&mut self, input: &Input, now: u64) {
-        if self.closed.is_some() {
+        if self.closed.is_some() || (self.hero.is_none() && self.time_out(now)) {
             return;
         }
         if let Err(why) = self.take(input, now) {

@@ -216,6 +216,8 @@ pub(crate) struct HeroScreen<'a> {
     closed: bool,
     dismissed: Option<u16>,
     moved: bool,
+    /// The artifact held given back at the turn's last moment ([`HeroScreen::time_out`]).
+    gave: bool,
     creature: Clock,
     lines: Vec<String>,
     heard: Vec<String>,
@@ -283,6 +285,7 @@ impl<'a> HeroScreen<'a> {
             closed: false,
             dismissed: None,
             moved: false,
+            gave: false,
             creature: Clock::default(),
             lines: vec![format!("the hero screen of hero {hero} opened")],
             heard: Vec::new(),
@@ -522,14 +525,47 @@ impl<'a> HeroScreen<'a> {
     /// another player's turn, E24 M8 T5b2c3c, design-m8 §8.28, MCL-Q104 (b); since E24 M6 T8 the
     /// end of the viewer's own turn), `why` (a line), whatever is over it with it: the memories
     /// kept by the session. An artifact held on the cursor is where it was, the engine never told
-    /// of the pick-up (*provisional*, design-m6 §6.50: the original's close gives it to the hero's
-    /// first free position; no command is taken any more).
+    /// of the pick-up, but at the turn's end by its time ([`HeroScreen::time_out`]).
     pub(crate) fn shut(&mut self, s: &mut dyn Session, why: &str) {
-        s.remember(self.open.combinations().clone());
+        if !self.gave {
+            s.remember(self.open.combinations().clone());
+        }
         s.keep_book(self.open.book_memory());
         self.lines.push(format!("the hero screen closed: {why}"));
         self.closed = true;
         self.changed = true;
+    }
+
+    /// Before the session `s` is read at the host's `now` (E24 M6 T9, design-m6 §6.57): where the
+    /// turn's time has run out with an artifact on the cursor, the turn's last command gives it
+    /// back as the close does ([`HeroScreen::give_back`]), a drop whose combination is asked made
+    /// first (its box closed with its No: the original's drop was made before it asked); what
+    /// fails told. Whether it did, now or before: no input is the screen's any more.
+    pub(crate) fn time_out(&mut self, s: &mut dyn Session, now: u64) -> bool {
+        if self.gave || self.closed || self.open.held().is_none() {
+            return self.gave;
+        }
+        let Some(last) = s.last_moment(now) else {
+            return false;
+        };
+        self.gave = true;
+        if let Err(why) = self.put_away(s, last) {
+            self.lines
+                .push(format!("the hero screen's artifact not given back: {why}"));
+        }
+        true
+    }
+
+    /// [`HeroScreen::time_out`]'s moves at the host's `last` millisecond of the turn.
+    fn put_away(&mut self, s: &mut dyn Session, last: u64) -> Result<(), String> {
+        if !self.open.pending().is_empty() {
+            for event in [Event::Key(Key::Escape), Event::KeyUp(Key::Escape)] {
+                self.take(s, &Input::Event(event, None), last)?;
+            }
+            // The time closes the box, no button of it.
+            self.open.sounds();
+        }
+        self.give_back(s, last)
     }
 
     /// The close (Exit's, before Dismiss's dismissal; T3c2b2, design §6.14): the artifact held on
@@ -649,7 +685,7 @@ impl<'a> HeroScreen<'a> {
     /// `input` at the host's `now` through the session `s`; the session's error closes the screen
     /// (told).
     pub(crate) fn input(&mut self, s: &mut dyn Session, input: &Input, now: u64) {
-        if self.closed {
+        if self.closed || self.time_out(s, now) {
             return;
         }
         if let Err(why) = self.take(s, input, now) {
@@ -789,6 +825,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
 
 impl Attended for Hosted<'_, '_> {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.screen.time_out(&mut *self.s, now);
         self.s.passed(now)
     }
 

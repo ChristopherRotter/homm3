@@ -396,26 +396,28 @@ impl<'a> Run<'a> {
             .ok_or_else(|| format!("hero {hero} holds no artifact at {:?}", held.place))
     }
 
-    /// [`Self::view`] on a copy of the engine's state after `command` (a drop's move a question
+    /// [`Self::view`] on a copy of the engine's state after `commands` (a drop's moves a question
     /// waits for, T3c2b1).
     pub(crate) fn view_after(
         &self,
-        command: GameCommand,
+        commands: Vec<GameCommand>,
         hero: u16,
         held: Option<&Held>,
     ) -> Result<GameObservation, String> {
         let begun = &*self.begun;
         let mut state = begun.state.clone();
         let red = PlayerId::new(0);
-        let engine = command_to_engine(command).map_err(|e| format!("{e:?}"))?;
-        h3_game::apply(
-            &mut state,
-            &begun.rules,
-            Actor::Player(red),
-            engine,
-            &mut NoopSink,
-        )
-        .map_err(|e| format!("the drop's move refused: {e:?}"))?;
+        for command in commands {
+            let engine = command_to_engine(command).map_err(|e| format!("{e:?}"))?;
+            h3_game::apply(
+                &mut state,
+                &begun.rules,
+                Actor::Player(red),
+                engine,
+                &mut NoopSink,
+            )
+            .map_err(|e| format!("the drop's move refused: {e:?}"))?;
+        }
         match held {
             Some(held) => held::view(&state, &begun.rules, red, hero, held)
                 .ok_or_else(|| format!("hero {hero} holds no artifact at {:?}", held.place)),
@@ -784,10 +786,12 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     // The first hero's, the recording's (a kingdom row's press shows another).
     lines.extend(after(run.begun, &tables, hero_id));
     let held = shown.as_ref().and_then(Open::held);
-    let view = match shown.as_ref().and_then(Open::pending) {
-        // A drop's question shows (T3c2b1): the original's hero wears the artifact already.
-        Some(command) => run.view_after(command, hero_id, held)?,
-        None => run.view(hero_id, held)?,
+    // A drop's question shows (T3c2b1): the original's hero wears the artifact already.
+    let pending = shown.as_ref().map(Open::pending).unwrap_or_default();
+    let view = if pending.is_empty() {
+        run.view(hero_id, held)?
+    } else {
+        run.view_after(pending, hero_id, held)?
     };
     let cursor = shown.as_ref().and_then(Open::cursor);
     lines.extend(artifacts_after(&view, hero_id, &positions, cursor));

@@ -225,6 +225,8 @@ fn laid(
                 ..*h
             };
             screen.lit = held::lit(&takes, &own, &screen.positions);
+            let lifts = held::lifts_onto(&begun.state, &begun.rules, (off, onto), h);
+            held::lift(screen, &lifts);
             screen.refusal = held::refusal_onto(&begun.state, &begun.rules, (off, onto), h);
             screen.dropped = hero::dropped(run.sources, &screen.artifacts, h.artifact);
         }
@@ -253,9 +255,11 @@ fn after(
 ) -> Result<Vec<String>, String> {
     let held = held_of(open).filter(|_| !closed);
     let (off, held) = (held.map_or(0, |(off, _)| off), held.map(|(_, h)| h));
-    let view = match open.pending().filter(|_| !closed) {
-        Some(command) => run.view_after(command, off, held.as_ref())?,
-        None => run.view(off, held.as_ref())?,
+    let pending = if closed { Vec::new() } else { open.pending() };
+    let view = if pending.is_empty() {
+        run.view(off, held.as_ref())?
+    } else {
+        run.view_after(pending, off, held.as_ref())?
     };
     let mut lines = Vec::new();
     for (side, name) in ["left", "right"].into_iter().enumerate() {

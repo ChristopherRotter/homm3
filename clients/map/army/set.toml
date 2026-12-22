@@ -204,6 +204,22 @@ differing = 0
 why = "The Split clicked: every empty slot's frame and every other Archers' in both bars, the selected none."
 
 [[dialog]]
+id = "split-key"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "key:d"]
+differing = 0
+why = "Split by its key D (E24 M6 T9): the split mode, as its click's."
+
+[[dialog]]
+id = "split-key-none"
+situation = "army-guards"
+step = "up"
+inputs = ["key:d"]
+differing = 0
+why = "D with nothing selected: the disabled Split takes no key."
+
+[[dialog]]
 id = "split-mode-hover"
 situation = "army-guards"
 step = "up"

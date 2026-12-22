@@ -6,7 +6,7 @@
 //! answer. On the installation's archives (skipped without them).
 
 use h3_contracts::PlayerId;
-use h3_protocol::wire::game::{Answer, Consent, Decision, Pos as WirePos};
+use h3_protocol::wire::game::{Answer, Artifact, Consent, Decision, Pos as WirePos};
 use h3_sdl::{Event, Key};
 
 use super::town::{Drawn, Late, Plan, click, key, open_first, point, told, with_game};
@@ -383,7 +383,10 @@ fn entered(s: &mut dyn Session, step: Option<[i32; 2]>) -> u16 {
 /// `hosts`' window opened in a game of turns timed by `timer` over a session planned by a new
 /// [`Plan`], given to `test`.
 fn with_window(hosts: &Hosts, timer: u8, test: impl FnOnce(&mut dyn Attended, &Plan)) {
-    let file = format!("hosted-{}-{timer}", hosts.name);
+    // A file of its own: tests that open the same window run beside each other.
+    static FILES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let n = FILES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let file = format!("hosted-{}-{timer}-{n}", hosts.name);
     with_game(hosts.text, &file, timer, |drawn, s| {
         let hero = entered(s, hosts.step);
         let plan = Plan::default();
@@ -999,6 +1002,40 @@ fn a_card_s_creature_dialog_steps_its_creature_and_the_cards_go_on_after_it() {
     });
 }
 
+#[test]
+fn a_hire_that_leaves_its_dialog_open_tells_the_map_the_army_at_once() {
+    // E24 M6 T9 (`recruit_dialog_proc` 0x550CDE): a Golem Factory's purchase: the visitor's army
+    // told the map once, the dialog open; none at its opening, a selection or its close.
+    let golems = Hosts {
+        name: "golems",
+        text: include_str!("../../../../../map/recruit/recruit-golems.toml"),
+        step: UP,
+        opens: recruit,
+    };
+    with_window(&golems, UNLIMITED, |window, _| {
+        assert!(window.enlisted().is_none());
+        key(window, BEGAN + 100, Key::M);
+        assert!(window.enlisted().is_none());
+        key(window, BEGAN + 200, Key::Return);
+        let told = window.enlisted().expect("the army");
+        assert!(told.slotted && told.shown.is_some());
+        assert_eq!(told.army.iter().flatten().count(), 2, "{told:?}");
+        assert_eq!((told.resources, told.emptied), ([0; 7], 0));
+        assert!(window.closed().is_none(), "{:?}", window.report());
+        assert!(window.enlisted().is_none());
+        key(window, BEGAN + 300, Key::Escape);
+        assert!(window.enlisted().is_none());
+        assert_eq!(window.closed(), Some(Closed::Return));
+    });
+    // A source of one creature closes with its purchase: the close shows it.
+    with_window(window("recruit"), UNLIMITED, |window, _| {
+        key(window, BEGAN + 100, Key::M);
+        key(window, BEGAN + 200, Key::Return);
+        assert_eq!(window.closed(), Some(Closed::Return));
+        assert!(window.enlisted().is_none());
+    });
+}
+
 /// `window` drawn over a frame: its pixels.
 fn pixels(window: &mut dyn Attended) -> Vec<u16> {
     let format = h3_map_view::compose::FORMAT;
@@ -1056,55 +1093,166 @@ fn sent(plan: &Plan) -> usize {
     plan.sent.borrow().len()
 }
 
+/// Each of the viewer's heroes' worn artifacts by position and its backpack.
+type Wears = Vec<(Vec<Option<Artifact>>, Vec<Artifact>)>;
+
+/// The viewer's heroes' artifacts as the session `s` has them.
+fn artifacts(s: &dyn Session) -> Wears {
+    let view = s.view().unwrap();
+    let details = |id: &u16| {
+        let info = view.heroes.iter().find(|h| h.id == *id).unwrap();
+        let details = info.details.clone().unwrap();
+        (details.worn, details.backpack)
+    };
+    view.hero_list.iter().map(details).collect()
+}
+
 #[test]
-fn an_artifact_held_at_the_turn_s_end_stays_with_its_hero() {
-    // R7-4: the helm picked up off the Knight at the meeting, the necklace off the backpack on the
-    // hero screen, held as the time runs out: nothing is sent, and the engine has each where it
-    // was; over the meeting a portrait's hero screen goes with it.
-    let held = |name: &str, at: (i32, i32), portrait: Option<(i32, i32)>| {
-        let hosts = window(name);
-        with_game(
-            hosts.text,
-            &format!("held-{name}"),
-            MINUTE,
-            |drawn_with, s| {
+fn an_artifact_held_at_the_turn_s_end_goes_where_the_close_gives_it() {
+    // R7-4, E24 M6 T9 (`hero_screen_destroy` 0x4E1550, `swap_manager_close` 0x5AED20): the
+    // artifact on the cursor as the time runs out is given back by the turn's last command: on the
+    // hero screen to the hero's first free position, else the backpack's end; at the meeting to
+    // the visitor, whoever wore it; a drop whose combination is asked stays where it was dropped.
+    // An input come with the end is not the screen's.
+    let neck_filled = |before: &Wears, after: &Wears| {
+        let mut want = before.clone();
+        let necklace = want[0].1.remove(0);
+        let filled: Vec<usize> = (0..want[0].0.len())
+            .filter(|&k| after[0].0[k] != want[0].0[k])
+            .collect();
+        assert_eq!(filled.len(), 1, "{after:?}");
+        want[0].0[filled[0]] = Some(necklace);
+        want
+    };
+    let same = |before: &Wears, _: &Wears| before.clone();
+    let to_the_end = |before: &Wears, _: &Wears| {
+        let mut want = before.clone();
+        want[0].1.rotate_left(1);
+        want
+    };
+    let (carried, neck, ranger) = ((424, 386), (530, 101), (628, 202));
+    type Want<'w> = &'w dyn Fn(&Wears, &Wears) -> Wears;
+    let runs: [(&str, &[At], usize, Want<'_>); 5] = [
+        ("hero", &[carried], 1, &neck_filled),
+        ("hero", &[carried, neck], 1, &neck_filled),
+        ("meeting", &[MEETING_HELM], 0, &same),
+        ("meeting", &[MEETING_HELM, ranger, ranger], 2, &same),
+        ("meeting", &[MEETING_PORTRAIT, carried], 1, &to_the_end),
+    ];
+    for (place, (name, clicks, sends, want)) in runs.into_iter().enumerate() {
+        for late_input in [false, true] {
+            let hosts = window(name);
+            let file = format!("held-{place}-{late_input}");
+            with_game(hosts.text, &file, MINUTE, |drawn_with, s| {
                 let hero = entered(s, hosts.step);
-                let of = |s: &dyn Session| {
-                    let view = s.view().unwrap();
-                    let info = view.heroes.iter().find(|h| h.id == hero).unwrap();
-                    let details = info.details.clone().unwrap();
-                    (details.worn, details.backpack)
-                };
-                let before = of(s);
+                let before = artifacts(s);
                 let plan = Plan::default();
                 let mut late = Late {
                     inner: &mut *s,
                     plan: &plan,
                 };
                 let mut window = (hosts.opens)(drawn_with, &mut late, hero).unwrap();
-                if let Some(portrait) = portrait {
-                    click(&mut *window, BEGAN + 100, portrait);
+                for (&at, now) in clicks.iter().zip(BEGAN + 100..) {
+                    click(&mut *window, now, at);
                     drawn(&mut *window);
                 }
-                click(&mut *window, BEGAN + 200, at);
-                assert!(window.artifact().is_some(), "{name}: {:?}", window.report());
-                drawn(&mut *window);
+                let asked = window.boxed();
+                assert_eq!(asked, clicks == [carried, neck], "{place}");
+                assert!(
+                    asked || window.artifact().is_some(),
+                    "{place}: {:?}",
+                    window.report()
+                );
+                window.sounds();
+                if late_input {
+                    click(&mut *window, OVER, carried);
+                    assert_eq!(sent(&plan), sends, "{place}");
+                }
                 pass(&mut *window, OVER);
-                assert_eq!(window.closed(), Some(Closed::Return), "{name}");
+                assert_eq!(window.closed(), Some(Closed::Return), "{place}");
+                assert!(window.sounds().is_empty(), "{place}");
                 let lines = window.report();
                 assert!(
                     told(&lines, "closed: the turn is over"),
-                    "{name}: {lines:?}"
+                    "{place}: {lines:?}"
                 );
-                assert_eq!(sent(&plan), 0, "{name}");
+                assert_eq!(sent(&plan), sends, "{place}: {lines:?}");
+                assert!(!told(&lines, "refused"), "{place}: {lines:?}");
                 drop(window);
-                assert_eq!(of(s), before, "{name}");
-            },
-        );
+                let after = artifacts(s);
+                assert_eq!(after, want(&before, &after), "{place}");
+            });
+        }
+    }
+}
+
+#[test]
+fn a_worn_artifact_goes_onto_a_combination_its_hero_cannot_take_back() {
+    // E24 M6 T9 (`swap_worn_click` 0x5AF7E3 to 0x5AF951): the Knight's axe onto the Cleric's
+    // Angelic Alliance, for which the Knight's helm leaves no room: two moves, the Alliance on the
+    // cursor; OK gives it to the visitor, whose backpack's end takes it. Through the Knight's
+    // backpack where the Cleric's is full; with both full the position stays dark. The first move
+    // refused, the second is not sent.
+    let swap = include_str!("../../../../../map/meeting/meeting-swap.toml");
+    let full = |text: &str, held: &str| {
+        let most = format!("backpack = [{}]", ["8"; 64].join(", "));
+        let changed = text.replace(held, &most);
+        assert_ne!(changed, text);
+        changed
     };
-    held("meeting", (196, 202), None);
-    held("hero", (424, 386), None);
-    held("meeting", (424, 386), Some((286, 45)));
+    let one = full(swap, "backpack = [8]");
+    let both = full(&one, "backpack = [20]");
+    let (axe, alliance_at) = ((70, 241), (502, 241));
+    // Each hero's worn and carried artifacts counted: the visitor's, the visited's.
+    let counts = |s: &dyn Session| {
+        let count = |(worn, bag): (Vec<Option<Artifact>>, Vec<Artifact>)| {
+            (worn.into_iter().flatten().count(), bag.len())
+        };
+        artifacts(s).into_iter().map(count).collect::<Vec<_>>()
+    };
+    let runs: [(&str, String, bool, usize); 4] = [
+        ("swap", swap.to_owned(), false, 2),
+        ("swap-refused", swap.to_owned(), true, 1),
+        ("swap-full", one, false, 2),
+        ("swap-both", both, false, 0),
+    ];
+    for (name, text, refused, sends) in runs {
+        with_game(&text, name, UNLIMITED, |drawn_with, s| {
+            let hero = entered(s, EAST);
+            let before = counts(s);
+            let plan = Plan::default();
+            let mut late = Late {
+                inner: &mut *s,
+                plan: &plan,
+            };
+            let mut window = meeting(drawn_with, &mut late, hero).unwrap();
+            click(&mut *window, BEGAN + 100, axe);
+            let held = window.artifact();
+            assert!(held.is_some(), "{name}: {:?}", window.report());
+            drawn(&mut *window);
+            plan.refused.set(refused.then_some(|_| true));
+            click(&mut *window, BEGAN + 200, alliance_at);
+            plan.refused.set(None);
+            drawn(&mut *window);
+            assert_eq!(sent(&plan), sends, "{name}: {:?}", window.report());
+            let holds = match (refused, sends) {
+                (true, _) => None,
+                (_, 0) => held,
+                _ => Some(129),
+            };
+            assert_eq!(window.artifact(), holds, "{name}");
+            key(&mut *window, BEGAN + 300, Key::Return);
+            assert_eq!(window.closed(), Some(Closed::Return), "{name}");
+            drop(window);
+            let mut want = before.clone();
+            if holds == Some(129) {
+                // The axe the Cleric's in the Alliance's place, the Alliance carried.
+                want[0].0 -= 1;
+                want[0].1 += 1;
+            }
+            assert_eq!(counts(s), want, "{name}: {:?}", plan.sent);
+        });
+    }
 }
 
 #[test]
@@ -1232,6 +1380,140 @@ fn a_refused_answer_keeps_the_window_and_its_ok_answers_once() {
             },
         );
     }
+}
+
+/// A situation of the windows' folders, its text included.
+macro_rules! situation {
+    ($path:literal) => {
+        ($path, include_str!(concat!("../../../../../map/", $path)))
+    };
+}
+
+/// How many games each situation of [`no_input_of_a_window_is_refused_by_the_engine`] is played
+/// in, and how many inputs each is given at most.
+const MONKEYS: (u32, u32) = (4, 250);
+
+#[test]
+fn no_input_of_a_window_is_refused_by_the_engine() {
+    // E24 M6 T9 (design-m6 §6.57): what the engine refuses no window offers, as the original's
+    // never does (a button disabled, a box, a press that does nothing). Clicks, right presses,
+    // Shift's clicks and keys at places drawn by a seed, over each window in the states its
+    // recordings hold: no report tells a refusal.
+    let runs: [(Opens, Option<[i32; 2]>, (&str, &str)); 43] = [
+        (army, UP, situation!("army/army-guards.toml")),
+        (army, UP, situation!("army/army-last.toml")),
+        (army, EAST, situation!("army/army-one.toml")),
+        (army, EAST, situation!("army/army-room.toml")),
+        (army, UP, situation!("army/garrison-ally.toml")),
+        (army, UP, situation!("army/garrison-fixed.toml")),
+        (army, UP, situation!("army/garrison-own.toml")),
+        (meeting, EAST, situation!("meeting/meeting-ally.toml")),
+        (meeting, EAST, situation!("meeting/meeting-full.toml")),
+        (meeting, EAST, situation!("meeting/meeting-locks.toml")),
+        (meeting, EAST, situation!("meeting/meeting-pair.toml")),
+        (meeting, EAST, situation!("meeting/meeting-parts.toml")),
+        (meeting, EAST, situation!("meeting/meeting-swap.toml")),
+        (hero, None, situation!("hero/hero-army.toml")),
+        (hero, None, situation!("hero/hero-artifacts.toml")),
+        (hero, None, situation!("hero/hero-carried-part.toml")),
+        (hero, None, situation!("hero/hero-pack-worn.toml")),
+        (hero, None, situation!("hero/hero-parts.toml")),
+        (hero, None, situation!("meeting/meeting-full.toml")),
+        (hero, None, situation!("meeting/meeting-locks.toml")),
+        (recruit, UP, situation!("recruit/recruit-archers.toml")),
+        (recruit, UP, situation!("recruit/recruit-angels.toml")),
+        (recruit, UP, situation!("recruit/recruit-camp.toml")),
+        (recruit, UP, situation!("recruit/recruit-factory.toml")),
+        (recruit, UP, situation!("recruit/recruit-full.toml")),
+        (recruit, UP, situation!("recruit/recruit-golems.toml")),
+        (recruit, UP, situation!("recruit/recruit-poor.toml")),
+        (
+            university,
+            UP,
+            situation!("university/university-full.toml"),
+        ),
+        (
+            university,
+            UP,
+            situation!("university/university-poor.toml"),
+        ),
+        (
+            university,
+            UP,
+            situation!("university/university-wizard.toml"),
+        ),
+        (tavern, UP, situation!("tavern/tavern-full.toml")),
+        (tavern, UP, situation!("tavern/tavern-poor.toml")),
+        (tavern, UP, situation!("tavern/tavern-red.toml")),
+        (market, UP, situation!("market/market-black.toml")),
+        (market, UP, situation!("market/market-guild.toml")),
+        (market, UP, situation!("market/market-lone.toml")),
+        (market, UP, situation!("market/market-poor.toml")),
+        (market, UP, situation!("market/market-post.toml")),
+        (hill_fort, UP, situation!("hill-fort/fort-dear.toml")),
+        (hill_fort, UP, situation!("hill-fort/fort-mixed.toml")),
+        (sacrifices, UP, situation!("altar/altar-both.toml")),
+        (sacrifices, UP, situation!("altar/altar-full.toml")),
+        (sacrifices, UP, situation!("altar/altar-lone.toml")),
+    ];
+    let mut refused: Vec<String> = Vec::new();
+    for (opens, step, (name, text)) in runs {
+        for game in 0..MONKEYS.0 {
+            let file = format!("monkey-{}-{game}", name.replace(['/', '.'], "-"));
+            let mut seed = game.wrapping_mul(7_919).wrapping_add(1);
+            let mut draw = |n: u32| {
+                seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                (seed >> 16) % n
+            };
+            with_game(text, &file, UNLIMITED, |drawn_with, s| {
+                let hero = entered(s, step);
+                let mut window = opens(drawn_with, s, hero).unwrap();
+                let mut given: Vec<String> = Vec::new();
+                for (_, now) in (0..MONKEYS.1).zip((BEGAN + 100..).step_by(10)) {
+                    let mut at = || {
+                        let [x, y] = [800, 600].map(|n| i32::try_from(draw(n)).unwrap());
+                        (x, y)
+                    };
+                    let at = at();
+                    let kind = draw(20);
+                    given.push(format!("{kind}@{at:?}"));
+                    match kind {
+                        0..13 => click(&mut *window, now, at),
+                        13..15 => {
+                            window.input(&point(at), now);
+                            right(&mut *window, true);
+                            right(&mut *window, false);
+                        }
+                        15..17 => {
+                            key_at(&mut *window, Key::LeftShift, true);
+                            click(&mut *window, now, at);
+                            key_at(&mut *window, Key::LeftShift, false);
+                        }
+                        // A box's answer, and the windows' own keys (no close of a window's).
+                        _ if window.boxed() => {
+                            let k = [Key::Return, Key::Escape][usize::from(kind == 19)];
+                            key(&mut *window, now, k);
+                        }
+                        17 => key(&mut *window, now, Key::D),
+                        18 => key(&mut *window, now, Key::M),
+                        _ => window.input(&Input::Typed('3'), now),
+                    }
+                    pass(&mut *window, now + 5);
+                    let lines = window.report();
+                    if told(&lines, "refused") {
+                        let last = given.len().saturating_sub(4);
+                        refused.push(format!("{name} {game}: {lines:?} by {:?}", &given[last..]));
+                    }
+                    if window.closed().is_some() {
+                        break;
+                    }
+                }
+            });
+        }
+    }
+    // A map Tavern's own line tells Recruit disabled as it opens.
+    refused.retain(|line| !line.contains("Recruit refused"));
+    assert!(refused.is_empty(), "{refused:#?}");
 }
 
 #[test]
