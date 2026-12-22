@@ -1,12 +1,14 @@
 //! `--dump FILE`: a run's maps one by one, tab-separated, so two runs or two variants compare case
 //! by case (a mean over some hundred cases moves by less than its noise). A line `M` a map, a line
-//! `C` a connection.
+//! `Z` a zone, a line `C` a connection, a line `F` the motion of the map its layout keeps and how
+//! alike the players are served.
 
 use std::fmt::Write;
 
 use h3_rmg::{LayoutMeasure, LayoutObjective};
 
 use crate::drawn::Drawn;
+use crate::fair::Fair;
 use crate::model::Expected;
 
 /// The objectives the cost takes, in the dump's order.
@@ -70,4 +72,12 @@ pub fn lines(
         );
     }
     out
+}
+
+/// A map's line `F`.
+pub fn fair(head: &str, motion: Option<&str>, f: Option<Fair>) -> String {
+    let f = f.unwrap_or_default();
+    let shares = [f.land, f.around, f.near, f.apart, f.distance];
+    let shares = shares.map(|v| format!("{:.2}", 100.0 * v)).join("\t");
+    format!("F\t{head}\t{}\t{shares}\n", motion.unwrap_or("none"))
 }

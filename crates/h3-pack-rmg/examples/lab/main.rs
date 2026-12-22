@@ -702,6 +702,7 @@ fn main() -> ExitCode {
                     model,
                     drawn,
                 );
+                dumped += &dump::fair(&head, o.symmetry.as_deref(), o.fair);
             }
             if args.plan.dumped {
                 let made = outcome.as_ref().ok();
