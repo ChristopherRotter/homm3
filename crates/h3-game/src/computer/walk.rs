@@ -44,6 +44,7 @@ use h3_kernel::Rng;
 pub(super) use boats::{marks, purchase};
 
 use super::battle;
+use super::equip::Held;
 use super::errand::Errand;
 use super::fight::Fighter;
 use super::grail;
@@ -157,6 +158,9 @@ pub(super) struct Walk {
     pub(super) marks: Vec<Pos>,
     /// Where it stands.
     pub(super) phase: Phase,
+    /// The hero's artifacts before the move given last, for what it gives (CPU-ART-015): dealt
+    /// with at the next call, before the step's bookkeeping, as the original does inside the visit.
+    pub(super) held: Option<Held>,
 }
 
 /// What a call of the walk gives.
@@ -170,7 +174,8 @@ pub(super) enum Resumed {
     /// (`ai_town_visit` 0x5253D0, E31 T3e); the walk goes on at the next call after it.
     Visit(HeroId, TownId),
     /// The errand to run before the walk goes on (E31 T4c: the attacker's split before its
-    /// move); the walk goes on at the next call after it.
+    /// move; since `AI-STUB-37` was narrowed the builds and the arrangement after a gain); the walk
+    /// goes on at the next call after it.
     Errand(Box<Errand>),
 }
 
@@ -263,6 +268,7 @@ impl Walk {
                 reveal,
                 marks,
                 phase: Phase::Dig,
+                held: None,
             };
         }
         let built = path::build(search.as_ref(), hero.pos, destination.pos);
@@ -284,6 +290,7 @@ impl Walk {
             reveal,
             marks,
             phase: Phase::Start,
+            held: None,
         }
     }
 
@@ -312,8 +319,9 @@ impl Walk {
         }
     }
 
-    /// The walk's phases from where it stands: the next command, a town's visit, or its end.
-    // rule: CPU-WLK-001
+    /// The walk's phases from where it stands: the next command, a town's visit, or its end; before
+    /// any of them what follows the last move's gains ([`Held::errand`], CPU-ART-015).
+    // rule: CPU-WLK-001, CPU-ART-015
     fn go(&mut self, ctx: &mut Ctx<'_>) -> Next {
         loop {
             let adventure = ctx.state.adventure();
@@ -323,6 +331,12 @@ impl Walk {
             else {
                 return Next::End;
             };
+            let gained = self.held.take().zip(ctx.state.hero(hero.id));
+            let follows = gained
+                .and_then(|(held, details)| held.errand(ctx.rules.core(), (hero.id, details)));
+            if let Some(errand) = follows {
+                return Next::Errand(Box::new(errand));
+            }
             let next = match self.phase {
                 Phase::Start => self.begin(ctx, hero),
                 Phase::Node => self.node(ctx, hero),
@@ -583,6 +597,9 @@ impl Walk {
             maximum: hero.max_movement,
             boat: hero.boat.is_some(),
         };
+        self.held = arranges(ctx, node.pos)
+            .zip(state.hero(hero.id))
+            .map(|(arranges, details)| Held::of(details, arranges));
         Next::Command(GameCommand::Adventure(AdventureCommand::MoveHero {
             hero: hero.id,
             path,
@@ -708,7 +725,8 @@ impl Walk {
     /// the start, 1 a node, 2 walking, 3 the step, 4 moved and its end u32, its last u8 0 or 1, its
     /// ending u8 0 plain, 1 a visit, 2 a guard, the day maximum before the move u32 and the boat
     /// before u8 0 or 1 (E31 T4e2); 5 over; 6 visited and its end u32, the points before the
-    /// visit's gain u32 (E31 T4e2); 7 armed, E31 T4c; 8 the dig, 9 dug, E31 T5g).
+    /// visit's gain u32 (E31 T4e2); 7 armed, E31 T4c; 8 the dig, 9 dug, E31 T5g); the artifacts
+    /// before the move given last (u8 0 none, else 1 and them, [`Held::encode`]).
     pub(super) fn encode(&self, out: &mut Vec<u8>) {
         out.extend_from_slice(&self.hero.raw().to_le_bytes());
         write_count(out, self.path.len());
@@ -766,6 +784,8 @@ impl Walk {
             Phase::Dig => out.push(8),
             Phase::Dug => out.push(9),
         }
+        out.push(u8::from(self.held.is_some()));
+        self.held.iter().for_each(|held| held.encode(out));
     }
 
     /// The walk [`Self::encode`] wrote, read from `reader`: none for bytes of no walk's (an index
@@ -834,6 +854,11 @@ impl Walk {
             9 => Phase::Dug,
             _ => return None,
         };
+        let held = if reader.flag()? {
+            Some(Held::decode(reader)?)
+        } else {
+            None
+        };
         (next <= path.len()).then_some(Self {
             hero,
             path,
@@ -846,6 +871,7 @@ impl Walk {
             reveal,
             marks,
             phase,
+            held,
         })
     }
 }
@@ -872,6 +898,34 @@ fn lifted(ctx: &Ctx<'_>, hero: &HeroOnMap) -> (bool, bool) {
 /// the Fly effect or Angel Wings): [`lifted`]'s first.
 fn flies(ctx: &Ctx<'_>, hero: &HeroOnMap) -> bool {
     lifted(ctx, hero).0
+}
+
+/// Whether the original arranges the artifacts a step onto `pos` gives (CPU-ART-015): none (no
+/// gain to deal with) onto a hero of the player's team, whose meeting's exchange puts its artifacts
+/// on itself (`ai_meeting` 0x525DC0, `hero_equip_artifact` 0x4E2A00: no build); not after a hero's
+/// or a town's battle (`battle_capture_artifacts` 0x46A070), a bank's (`bank_battle_reward`
+/// 0x4ABDC0), a Black Market's purchases (`ai_buy_stock_artifacts` 0x524400 arranges them itself:
+/// `super::turn::shop`) or the War Machine Factory's (0x524FC0): those give and build alone; else
+/// it does (`ai_artifact_received` 0x433B40's other 18 call sites: the artifacts and scrolls lying
+/// on the map, guarded or not, the chests, the corpse, the wagon, the tomb, the survivor, a
+/// monster's treasure, a Pandora's Box, an event, a Seer's Hut).
+// rule: CPU-ART-015
+fn arranges(ctx: &Ctx<'_>, pos: Pos) -> Option<bool> {
+    let at = objects::at(ctx.state, ctx.rules, pos);
+    let friend = |owner| ctx.state.adventure().allied(owner, ctx.player);
+    match at {
+        Some(objects::At::Hero(other)) if friend(other.owner) => None,
+        at => Some(!at.is_some_and(|at| {
+            matches!(
+                at.class(),
+                Class::Hero
+                    | Class::Town
+                    | Class::Bank
+                    | Class::BlackMarket
+                    | Class::WarMachineFactory
+            )
+        })),
+    }
 }
 
 /// What the end of a stretch at `node` is for `hero` (`hero_move_step` 0x4805E0's object and out

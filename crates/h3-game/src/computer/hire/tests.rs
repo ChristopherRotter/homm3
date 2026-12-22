@@ -103,6 +103,7 @@ fn turn_of(state: &GameState, record: Record) -> Turn {
         fold: None,
         marks: Marks::default(),
         gated: Vec::new(),
+        held: Vec::new(),
     }
 }
 
