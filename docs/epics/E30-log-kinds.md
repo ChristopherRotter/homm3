@@ -144,7 +144,7 @@ Tried in the engine, since both hang on step 2's whole cells; 188 cases a trial.
 - **Every sea is alike now:** the repair brings each to 36 to 45 %, where the original's run from 1 to 74 %,
   the middle half of them 34 to 53 %. A target drawn from a range would vary them
   (built since, not switched on: "The seas by map size").
-- One map of 680 meant to have a sea still has none.
+- One map of 680 meant to have a sea still has none (traced since: "Meant to have a sea, without one" below).
 
 ### For the user
 
@@ -160,8 +160,9 @@ Recommendation: (a). It gives what the user saw and chose in `look`'s trial (30 
 
 ## The seas by map size (2026-12-22, increment 4)
 
-T4d's limit on finished maps found small maps with normal water odd: a third have a sea, always about 43 %, where
-nine of ten of the original's are dry. Decision 15 stays the default until the user has it otherwise; this is the choice prepared.
+T4d's limit on finished maps found small maps with normal water odd: a third have a sea, always about
+43 %, where nine of ten of the original's are dry. Decision 15 stays the default until the user has it
+otherwise; this is the choice prepared.
 
 - **Built:** the preset's `[preset.sea]` gives the chance by map size and levels and the target by size, the
   least and the greatest (`Preset::sea_chance`, `sea`, `islands`; new `Objectives::sea_least`). A map meant
@@ -236,6 +237,30 @@ that no attempt brought under the limit.
 - The greatest seas come out smaller than drawn: nine tenths 50 % for 54 drawn on M, 55 for 62 on XL.
 - The dry small maps are over the limit twice as often as the original's (8 % for 4), 13 % on one level:
   no matter of the sea, and what is left on S under (c). Not looked into.
+
+### Meant to have a sea, without one
+
+The review found 2 of 1 145 maps meant to have a sea with none, both S on two levels, template 0 ("Small
+Ring", eight equal starts and no other zone). **The cause:** a start stands underground only with an
+underground town (RMG-ZON-004), and the room rule counts both levels for every zone. The one looked at (8
+players, seed 90) has seven of its eight starts on level 0, where they get 70 % of their sizes, not the 92 %
+the rule reckons with; so has the one more that seeds 101 to 140 gave. The other of the two was not looked at. The towns were set by hand to see it, 24 seeds each, every map meant to have a sea,
+one attempt:
+
+| starts bound to level 0 | their sizes there | 45 % sea: refused, a player without a start | made without a sea | 3 to 15 % sea: refused | made without a sea |
+|---:|---:|---:|---:|---:|---:|
+| 8 | 65 % | 19 | 4 of 5 | 0 | 0 |
+| 7 | 70 % | 10 | 0 | 0 | 0 |
+| 6 | 75 % | 4 | 0 | 0 | 0 |
+
+- **(c) does not make these maps dry, but its small seas fit on them:** none of 72 was refused or without a
+  sea. Under (a) and (b) the fault stays. More attempts hide the refusals, for each draws its towns
+  anew: with random towns 4 of the 40 seeds were refused after one attempt, none after four.
+- **The room rule stays as it is.** It cannot ask for the towns: the kind is drawn once for the map, the
+  towns by each attempt after it. Tried and taken out: counting every start as bound to level 0. It also dries
+  the maps whose towns leave room, 53 of 686 small ones and 6 of 263 medium ones under (a). There it brings the
+  small maps over the look's limit from 22 to 18 %; under (c) it changes nothing (7 %).
+- If (a) or (b) stays, the exact cure is an attempt that turns dry when its own towns leave no room. Not built.
 
 ### For the user
 
