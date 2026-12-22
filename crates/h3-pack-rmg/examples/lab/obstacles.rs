@@ -10,14 +10,13 @@
 //!   follows, 12 the fill, the roads and the rivers).
 //! - `plan`: step 6's lanes drawn again round the objects as placed ([`replan`]), steps 11 to 15 after
 //!   them.
-//! - `gaps`: a search over the finished obstacles ([`gaps`]), set by `--gaps name=value,…`; its two passes
-//!   make the map twice, the first for the guards and sites it judges by.
 //!
 //! - `plain+tight`: as it is, but no way over the cells left to chance leads round a passage's guard
 //!   ([`gaps::bypasses`]): what would is marked for obstacles before step 13.
 //! - `plain+free`: as it is, but the plan's ways lead past the guards of piles and mines
 //!   ([`gaps::detours`]): the shortest way round each is kept free.
 //! - `plain+holes`: for each such guard the search [`gaps::holes`] settles which, set by `--gaps`.
+//! - `plain+search`: a search over the finished obstacles ([`gaps`]), set by `--gaps name=value,…`.
 //! - `plain+rd`: a reaction–diffusion field ([`turing`], `--rd`) settles the cells left to chance.
 //! - `plain+maze`: such a field in place of the lanes: all but the zones' walls and what is by an object, a
 //!   passage or water; joined as step 9 joins the lanes.
@@ -56,7 +55,6 @@ pub enum Way {
     Original,
     After(u8),
     Plan,
-    Gaps,
 }
 
 /// What is done to a plan before step 13.
@@ -67,6 +65,7 @@ pub struct Mend {
     holes: bool,
     rd: bool,
     maze: bool,
+    search: bool,
 }
 
 impl Mend {
@@ -77,6 +76,7 @@ impl Mend {
             (self.holes, "+holes"),
             (self.rd, "+rd"),
             (self.maze, "+maze"),
+            (self.search, "+search"),
         ];
         parts.iter().filter(|p| p.0).map(|p| p.1).collect()
     }
@@ -95,6 +95,7 @@ impl Way {
                 "holes" => &mut mend.holes,
                 "rd" => &mut mend.rd,
                 "maze" => &mut mend.maze,
+                "search" => &mut mend.search,
                 _ => return None,
             } = true;
         }
@@ -109,7 +110,6 @@ impl Way {
             "original" => Self::Original,
             "after" => Self::After(value),
             "plan" => Self::Plan,
-            "gaps" => Self::Gaps,
             _ => return None,
         })
     }
@@ -666,16 +666,6 @@ pub fn report(
                         maker.lanes = Some(seed(case, 64, k));
                         maker.reseed = Some((10, seed(case, 10, k)));
                     }
-                    Way::Gaps => {
-                        maker.search = Some(Gaps {
-                            frame: TravelFrame::new(&plain, &Fairness::default().pace),
-                            passages: TravelFrame::new(&plain, &gaps::guarded_pace())
-                                .passages(&plain),
-                            options: ask.gaps,
-                            seed: draw,
-                            did: Did::default(),
-                        });
-                    }
                 }
                 // The original's own map, and one drawn before the objects, has other sites.
                 let same = !matches!(way, Way::Original | Way::After(..10));
@@ -693,11 +683,20 @@ pub fn report(
                         filled: plain.cells.cells().iter().map(free).collect(),
                     });
                 }
-                if mend.tight || mend.free || mend.holes {
+                if mend.tight || mend.free || mend.holes || mend.search {
                     // The guards are read off the map it would be.
                     let mut open = maker.again(&|layout| Maker::new(case, plan, layout, style));
                     if let Ok(map) = make(&mut open) {
                         let frame = TravelFrame::new(&map, &gaps::guarded_pace());
+                        if mend.search {
+                            maker.search = Some(Gaps {
+                                frame: TravelFrame::new(&map, &Fairness::default().pace),
+                                passages: frame.clone().passages(&map),
+                                options: ask.gaps,
+                                seed: draw,
+                                did: Did::default(),
+                            });
+                        }
                         if mend.free {
                             maker.freed = gaps::detours(&map, &frame, &open.marks);
                         }

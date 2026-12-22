@@ -34,6 +34,8 @@ pub struct Options {
     pub heat: f64,
     /// What a move without heat must win at least: moves that win nothing only wear the look.
     pub least: f64,
+    /// Whether [`holes`] settles every cell left to chance, the rest as chance had it, or its rings alone.
+    pub exact: f64,
     /// What a cell of land blocked more or less than at the start costs, in per cent of the total per
     /// per cent of the land.
     pub dense: f64,
@@ -50,6 +52,7 @@ impl Default for Options {
             close: 0.25,
             heat: 0.0,
             least: 0.0,
+            exact: 0.0,
             dense: 0.0,
         }
     }
@@ -66,6 +69,7 @@ impl Options {
             "close" => &mut self.close,
             "heat" => &mut self.heat,
             "least" => &mut self.least,
+            "exact" => &mut self.exact,
             "dense" => &mut self.dense,
             _ => return None,
         } = value;
@@ -196,7 +200,23 @@ pub fn bypasses(map: &GeneratedMap, frame: &TravelFrame, marks: &Marks) -> Vec<u
             }
         }
     }
-    (0..cells.len()).filter(|&i| closed[i]).collect()
+    // What chance opens and no way of the plan reaches, land behind a shore, stays open: the closed cells
+    // by the water are given up first, then all.
+    let seen = frame.flood(&map.cells, &map.objects, &pace);
+    let shore = |i: usize| {
+        let steps = (-2..=2).flat_map(|b| (-2..=2).map(move |a| [a, b]));
+        let base = i / n * n;
+        let mut to = steps.filter_map(|d| grid.step(i - base, d));
+        to.any(|j| cells[base + j].land() == obstacles::WATER)
+    };
+    let all: Vec<usize> = (0..cells.len()).filter(|&i| closed[i]).collect();
+    let dry: Vec<usize> = all.iter().copied().filter(|&i| !shore(i)).collect();
+    let keeps = |closed: &Vec<usize>| {
+        let mut cells = map.cells.clone();
+        closed.iter().for_each(|&i| cells.close(i, true));
+        all_reached(&seen, &frame.flood(&cells, &map.objects, &pace))
+    };
+    [all, dry].into_iter().find(keeps).unwrap_or_default()
 }
 
 /// Union-find by the least index.
@@ -406,13 +426,20 @@ pub fn holes(
         of.dedup();
         of
     };
-    let mut closed = closed.to_vec();
+    let (mut closed, mut freed) = (closed.to_vec(), all(false));
     closed.extend(all(true));
-    Settled {
-        closed,
-        freed: all(false),
-        did,
+    if options.exact > 0.0 {
+        // Every other cell left to chance as chance had it: the map is the one judged here.
+        let decided: std::collections::BTreeSet<usize> =
+            closed.iter().chain(&freed).copied().collect();
+        for i in (0..marks.mark.len()).filter(|i| !decided.contains(i)) {
+            if marks.mark[i] == Some(PlanMark::Loose) {
+                let shut = cells.cells()[i].tile_data & obstacles::FREE == 0;
+                if shut { &mut closed } else { &mut freed }.push(i);
+            }
+        }
     }
+    Settled { closed, freed, did }
 }
 
 /// Whether every site a start reaches in `from` it reaches in `to`.
@@ -564,7 +591,8 @@ impl Search<'_> {
             let targets = ring.map_or_else(|| vec![middle], |r| rings[r].1.clone());
             if open {
                 clear.extend(targets.iter().filter(|&&i| {
-                    marks.mark[i] == Some(PlanMark::Loose) && !marks.closed[i] && blocked(fill, i)
+                    let stays = marks.shut[i] || marks.closed[i];
+                    marks.mark[i].is_some() && !stays && blocked(fill, i)
                 }));
             } else if close {
                 wall.extend(targets.iter().filter(|&&i| closes(fill, marks, i)));
@@ -623,7 +651,9 @@ impl Search<'_> {
             let density = |more: i64| o.dense * 100.0 * (more as f64 / land).abs();
             let heat = o.heat * 0.05f64.powf(f64::from(k) / f64::from(moves));
             let worse = new.total + density(more + change) - now - density(more);
-            let take = worse < -o.least || (heat > 0.0 && rng.unit() < (-worse / heat).exp());
+            // A move that changes nothing would only wear the look.
+            let warm = heat > 0.0 && worse > 0.0 && rng.unit() < (-worse / heat).exp();
+            let take = worse < -o.least || warm;
             let same = |(a, b): (&Vec<u32>, &Vec<u32>)| {
                 let mut pairs = a.iter().zip(b).enumerate();
                 pairs.all(|(i, (a, b))| a == b || near.contains(&i))
