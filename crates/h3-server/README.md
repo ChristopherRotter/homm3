@@ -182,3 +182,42 @@ bind = "127.0.0.1:7878"
 public_url = "wss://h3.example.org"
 trusted_proxies = ["127.0.0.1"]
 ```
+
+## The image
+
+`ghcr.io/christopherrotter/homm3-server:<version>` (from the first release on) is the Linux
+archive as a container image, for x86_64 and aarch64: the archive's folder at `/opt/h3-server`,
+root certificates, and nothing else, no shell either. It runs as user 65532 and writes to
+`/opt/h3-server/data` alone, a volume. A trial on this machine, open to nobody else:
+
+```sh
+docker run --rm -p 127.0.0.1:7878:7878 -v homm3-data:/opt/h3-server/data \
+    ghcr.io/christopherrotter/homm3-server:0.1.0
+```
+
+**On the internet** take the release's compose example, `homm3-server-<version>-compose.tar.gz`
+(in the source `packaging/image/`): the server behind Caddy, which gets the TLS certificate by
+itself. The server's port is not published, only Caddy's 80 and 443; both containers run with a
+read-only file system and without privileges. You change your name in `Caddyfile` and in
+`server.toml` (`public_url`), then
+
+```sh
+docker compose run --rm h3-server check server.toml      # reads everything, changes nothing
+docker compose up -d
+docker compose exec h3-server h3-server card server.toml  # any other command: in the container
+docker compose logs h3-server
+```
+
+- `server.toml` is the archive's but for two settings: `bind` is every address of the container,
+  and `trusted_proxies` the network the compose file gives the two containers, so that the limits
+  count each player's own address. Put nothing else into that network, and publish no port of the
+  server on it.
+- A map or a scenario of yours is mounted beside `server.toml`, at `/opt/h3-server/maps/…`, and
+  named there as in the archive.
+- The key, the accounts, the games and the ratings are in the volume `data`; a directory of the
+  host in its place must belong to user 65532 (`chown 65532:65532`). `docker compose down` keeps
+  the volume, `--volumes` deletes it.
+- The image has a health check, `h3-server card`: `docker ps` shows it. `docker stop` ends the
+  running connections with a goodbye at once; the games are in their journals.
+- There is no `latest`: a new `0.x` ends the games in progress, so you raise the version yourself,
+  after reading the release's notes.

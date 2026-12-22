@@ -1,0 +1,17 @@
+# The TLS proxy in front of h3-server (compose.yaml). Replace the name by yours: it must point to
+# this machine, whose ports 80 and 443 the certificate's authority reaches. Caddy sets
+# `X-Forwarded-For` itself and passes WebSockets through.
+h3.example.org {
+	reverse_proxy h3-server:7878
+
+	# The web portal's place (E21; no release has it yet): its files for everyone who does not open
+	# a WebSocket, the server for who does.
+	#
+	# @socket {
+	# 	header Connection *Upgrade*
+	# 	header Upgrade websocket
+	# }
+	# reverse_proxy @socket h3-server:7878
+	# root * /srv/web
+	# file_server
+}
