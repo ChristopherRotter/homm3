@@ -137,8 +137,8 @@ impl Prepared {
                     self.setup.disconnected(conn, &mut out);
                 }
                 // A task that is gone hears nothing: its connection's `Closed` follows.
-                ToGame::Begin { conn, asked } => {
-                    let _ = asked.send(self.setup.begin(conn, &mut out));
+                ToGame::Begin { conn, file, asked } => {
+                    let _ = asked.send(self.setup.begin(conn, file, &mut out));
                 }
                 // The host's that began it: one that left meanwhile ended its Begin.
                 ToGame::File { conn, file } if self.setup.begins(conn) => {

@@ -198,9 +198,13 @@ fn index(i: impl TryInto<u8>) -> u8 {
 
 impl Setup {
     /// A game in setup `game` named `name` on the rules for hosts' maps `rules`, at `difficulty`
-    /// (the rules', first), within `bounds`, with no slot held: its opening's join comes first
-    /// and takes the host's slot.
-    pub fn new((game, name, rules): (u32, String, String), difficulty: u8, bounds: Bounds) -> Self {
+    /// and the turn's `duration` (the rules', first; the last its bounds allow at most), within
+    /// `bounds`, with no slot held: its opening's join comes first and takes the host's slot.
+    pub fn new(
+        (game, name, rules): (u32, String, String),
+        (difficulty, duration): (u8, u8),
+        bounds: Bounds,
+    ) -> Self {
         Self {
             game,
             name,
@@ -210,7 +214,7 @@ impl Setup {
             host: 0,
             computers: [SetupRecord::default(); SLOTS],
             difficulty,
-            duration: bounds.durations.saturating_sub(1),
+            duration: duration.min(bounds.durations.saturating_sub(1)),
             list: Vec::new(),
             whole: false,
             look: SetupLook::default(),
@@ -369,9 +373,15 @@ impl Setup {
 
     /// `SetupBegin` of connection `conn` (E24 M8 T7b2b; the original's conditions in its order,
     /// `scenario_begin_tail` 0x58BFC0): the host's, a map selected, its own slot with a colour, two
-    /// slots with one at least; else why not, nothing changed. It begins then, every slot told
-    /// (`Beginning`), until [`Setup::begun`] makes the game or [`Setup::resume`] ends it.
-    pub fn begin(&mut self, conn: ConnId, out: &mut Vec<Outbound>) -> Result<(), Refusal> {
+    /// slots with one at least; then `file`, what its connection's upload says of the file named;
+    /// else why not, nothing changed. It begins then, every slot told (`Beginning`), until
+    /// [`Setup::begun`] makes the game or [`Setup::resume`] ends it.
+    pub fn begin(
+        &mut self,
+        conn: ConnId,
+        file: Result<(), Refusal>,
+        out: &mut Vec<Outbound>,
+    ) -> Result<(), Refusal> {
         if !self.is_host(conn) {
             return Err(Refusal::NotSetupHost);
         }
@@ -379,6 +389,7 @@ impl Setup {
             return Err(Refusal::SetupBeginning);
         }
         self.placed()?;
+        file?;
         self.beginning = true;
         self.tell(SetupCause::Beginning {}, out);
         Ok(())

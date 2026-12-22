@@ -293,6 +293,7 @@ async fn a_whole_game_is_created_joined_and_played_its_journal_ahead() {
         seated: vec![],
         // No spectators before E16 M5 T22b hosts them.
         spectators: false,
+        setup: None,
     };
     listed_until(&running, |games| games == [waiting.clone()]).await;
     // The second seat taken: the game starts, the first player acts.
