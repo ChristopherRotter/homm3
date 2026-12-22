@@ -4155,7 +4155,7 @@ restart from the journal, bounded records and commands.
 - Step 4 reads `Hosting::anew` in place of `Viewed::follows`' error; `Remote::anew` gives each reason
   once. A restart gives `Afresh` always, so step 6's runner needs step 4.
 
-#### T8b as built: b1 to b5 (2026-12-22, *provisional* throughout)
+#### T8b as built: b1 to b5, b7's client half, b8 (2026-12-22, *provisional* throughout)
 
 - **Leaving calls** (`remote/leave.rs`): `Remote::resign` (none, or the game's refusal; the seat
   gone `HandedOver`), `pause` (`Pausing::Paused`, `Asked`, `Refused`), `part` (`Leave`, the server's
@@ -4207,9 +4207,36 @@ restart from the journal, bounded records and commands.
 - **What T7e calls** (b6): after its join `leaving::keep`, play by `play::online_viewed`'s path with
   the shell's `Dialogs`, then `leaving::closing`; `End::Eliminated` and a lost `Over` are the lost
   screen, a won one the won screen with `Over::score`.
-- **Left:** b6 (T7e), b7 (the server's), b8 (the runners). *Not built:* the town's name in a goal's
-  or a loss's box where the viewer never saw the town (empty); the count of the days in a record
-  (`MCL-STUB-4`).
+- **The client's half of b7** (protocol v153; `remote/presence.rs`): `Remote::presence` gives what the
+  server told of the others' seats and of the host's role since the last call (unnumbered, in no
+  record; one that came and was not told yet outlives its connection, as a chat line). In play
+  (`Viewed::leavings`), in the chat or a battle's log: `map.seat.away` with the grace in whole minutes
+  begun, `map.seat.waits` where the server sets none, `map.seat.back` (our words), and **GENRLTXT 471
+  on the new host's machine alone** (`Linked::Hosts`); after a leaving's 470. The report has a line
+  for every seat's, the host's for everyone ("player 1 hosts the game"). A re-join is told those away
+  anew, so the client keeps no list; the host's role is told once (`Remote::hosted_by`). The names
+  are the chat's own (T7e's: `link_text` takes them now).
+- **The runners, b8** (`clients/map/games/`), all on `seats.sh`: a local server, windows of the game's
+  own program at its seats (`h3-client shell --online`), each on a display and in a folder of its
+  own, one file of lines for all of them in turn. A line waits for what a window's report or the
+  server's journal says (`<seat> report <regex>`, `<seat> journal <n> <regex>`), not for a time.
+  - `end.online.sh`, headless: Red beats Blue's last hero on day 2: "won" with its score, "lost"; both
+    records the server's; the tokens forgotten; the archive's replay verified by `h3 adventure
+    verify`.
+  - `end.online.window.sh`: the same game in two windows: Blue's seven days (ArrayTxt 128), the battle
+    in both, Blue's defeat (96 on its machine, the crest's box on Red's), 660, the won screen, the
+    entry, High Scores; the lost screen; the main menus.
+  - `leave.online.window.sh`, three seats: Purple gives up by Main Menu; Blue's Save asks, Red's stops
+    the game; both seats taken again by the tokens kept; Blue away and back; Red, the host, gives up
+    and Blue hosts.
+  - `exit.online.window.sh`: **the exit's run**, Judgement Day to day 8 in two windows, a minute a turn
+    (its own file, not `judgement-day.online.window.sh` with `EXIT=1`).
+  They build in release: a view's check takes the server's answers as come at once, so a window
+  that draws a frame before a reach's answer (a debug build's) fails it (T5a's, `Session::moves`).
+- **Two hot-seat scripts** of the same boxes: `end.window.txt`, `eliminated.window.txt` (their heads
+  say how they run).
+- **Left:** *not built:* the town's name in a goal's or a loss's box where the viewer never saw the
+  town (empty); the count of the days in a record (`MCL-STUB-4`).
 
 ### 8.51 The closure's fixes (M8 T9, 2026-12-22)
 

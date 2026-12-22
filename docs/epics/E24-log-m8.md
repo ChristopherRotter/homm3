@@ -1824,6 +1824,10 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   facts, their boxes, the end's), the host's boxes over the map (`timeline/notices.rs`), the days
   left at a turn's start. `h3-view`, `h3-client`: the options in a server's game, the lost screen of
   an eliminated seat.
+- **After b7 and T7e** (merged: protocol v153, the shell's `--online`): the client's half of b7
+  (`Remote::presence`: a seat away with its minutes, back, the new host's 471), and **b8, the
+  runners** on `seats.sh`: `end.online.sh`, `end.online.window.sh`, `leave.online.window.sh`,
+  `exit.online.window.sh`; two hot-seat scripts of the boxes.
 - **A hot seat gains** the eliminations' boxes, the end's box over the map, a human out in its own
   turn keeping its map until its End Turn.
 - **Found on the way:** the original joins three winners' names "A, & B, & C" (an off-by-one of its
@@ -1836,9 +1840,8 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   coverage 100 %); locally with the original's files: `h3-client`'s tests, `h3-map-client`'s of the
   texts, the leavings and the ends; `exe.py sounds --check`, `exe.py cited`; WINDOWS. Not run here
   (the lead's, on the merged branch): the scoped verify, `h3map.py drawn` whole, the online runners.
-- **Left:** b6 (T7e), b7 (the server's messages), b8 (the online runners of an elimination and an
-  end). `MCL-STUB-4` narrowed to the days' count in a record. MCL-Q148 to Q151 and Q174 wait for the
-  user.
+- **Left:** `MCL-STUB-4` narrowed to the days' count in a record. MCL-Q148 to Q151 and Q174 wait for
+  the user.
 
 ### M8 T9, fs1 — a host's map on the server: the review's fixes (2026-12-22)
 
