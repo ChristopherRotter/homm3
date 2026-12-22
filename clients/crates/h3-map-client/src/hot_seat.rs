@@ -747,8 +747,8 @@ impl<H: Host> Seats<H> {
     /// computers' turns ended after it.
     ///
     /// # Errors
-    /// `player` is not the human in turn; a frame does not read or fold; a computer attacked a
-    /// human (`MCL-STUB-13`); a computer may not end its turn.
+    /// `player` is not the human in turn nor in a trade; a frame does not read or fold; a computer
+    /// attacked a human (`MCL-STUB-13`); a computer may not end its turn.
     pub fn play(
         &mut self,
         player: PlayerId,
@@ -756,8 +756,15 @@ impl<H: Host> Seats<H> {
     ) -> Result<Option<GameReject>, String> {
         // Its turn told since another's command, whose `GameTurn` comes a frame behind its events
         // (E24 M8 T8a, the review's R1-4), waited for: at once in-process.
-        self.await_turn(player)?;
-        if self.turn() != Some(player) {
+        // The visited hero's player manages it in a trade, on the other's turn (E24 M6 T9,
+        // GAM-TEM-005): the server takes what its rules allow.
+        let trade = |seat: &Seat| seat.view.as_ref().is_some_and(|v| v.trade.is_some());
+        let trades =
+            matches!(command, GameCommand::Manage { .. }) && self.seat(player).is_some_and(trade);
+        if !trades {
+            self.await_turn(player)?;
+        }
+        if !trades && self.turn() != Some(player) {
             let colour = self.seat(player).map_or(player.raw(), |s| s.colour);
             return Err(format!("colour {colour}: not the human in turn"));
         }
