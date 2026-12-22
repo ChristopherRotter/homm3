@@ -1314,7 +1314,7 @@ impl Open {
     /// acts at once, the bar takes it, a button goes down; its event a move there too after it.
     pub fn press(&mut self, rules: &Ruleset, point: [i32; 2]) -> Answer {
         self.mouse = point;
-        if let Some(answer) = self.over(|child| child.press(point), |level| level.press(point)) {
+        if let Some(answer) = self.over(&|child| child.press(point), &|level| level.press(point)) {
             return answer;
         }
         if self.input.held().is_some() || self.bar.held() {
@@ -1481,7 +1481,9 @@ impl Open {
     /// names the item under it, the bar or the button held follows it. Whether anything changed.
     pub fn moved(&mut self, rules: &Ruleset, point: [i32; 2]) -> bool {
         self.mouse = point;
-        let over = self.over(|child| child.moved(point), |level| level.open.moved(point));
+        let over = self.over(&|child| child.moved(point), &|level| {
+            level.open.moved(point)
+        });
         if let Some(answer) = over {
             return answer != Answer::Nothing;
         }
@@ -1499,7 +1501,7 @@ impl Open {
     /// The left button released: what shows over the window takes it; else the bar let go or the
     /// button held clicks; its event a move at the mouse too after it.
     pub fn release(&mut self, rules: &Ruleset) -> Answer {
-        if let Some(answer) = self.over(Child::release, |level| level.open.release()) {
+        if let Some(answer) = self.over(&Child::release, &|level| level.open.release()) {
             return answer;
         }
         if self.bar.held() {
@@ -1589,7 +1591,7 @@ impl Open {
             FIRST | SECOND => level.choose(usize::from(scan.code - FIRST)),
             _ => key.map_or(Outcome::Nothing, |_| level.open.key(Key::Ok, by)),
         };
-        if let Some(answer) = self.over(|child| child.key(key, by), offer) {
+        if let Some(answer) = self.over(&|child| child.key(key, by), &offer) {
             return answer;
         }
         if key != Some(Key::Ok) || self.input.held().is_some() || self.bar.held() {
@@ -1601,7 +1603,7 @@ impl Open {
 
     /// A key up (`by`): the button its key held clicks.
     pub fn key_up(&mut self, rules: &Ruleset, by: &str) -> Answer {
-        if let Some(answer) = self.over(|child| child.key_up(by), |level| level.open.key_up(by)) {
+        if let Some(answer) = self.over(&|child| child.key_up(by), &|level| level.open.key_up(by)) {
             return answer;
         }
         let did = self.input.key_up(&mut self.window.shown, by);
@@ -1794,8 +1796,8 @@ impl Open {
     /// answered); none with nothing over the window.
     fn over(
         &mut self,
-        child: impl FnOnce(&mut Child) -> Outcome,
-        level: impl FnOnce(&mut LevelBox) -> Outcome,
+        child: &dyn Fn(&mut Child) -> Outcome,
+        level: &dyn Fn(&mut LevelBox) -> Outcome,
     ) -> Option<Answer> {
         let outcome = match (&mut self.child, self.levels.front_mut()) {
             (Some(open), _) => child(open),
