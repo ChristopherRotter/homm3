@@ -1,6 +1,7 @@
 # A release (E22 M3, M4 T7; docs/epics/E22-packaging-hosting.md, decisions 4 to 9): the server's and
-# the client's archives, the image and their source from one commit of master, tried, then, only when a person asked for it
-# and a person approved it, published. By hand alone: Actions, "Release", "Run workflow".
+# the client's archives, the image and their source from one commit of master, tried, then, only
+# when a person asked for it and a person approved it, published. By hand alone: Actions, "Release",
+# "Run workflow".
 #
 #   version   what Cargo.toml says, e.g. 0.1.0
 #   publish   off (the default): a dry run. Everything is built and tried, and the files, the

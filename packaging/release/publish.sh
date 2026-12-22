@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The two steps of a release that write to GitHub (E22 M3). Only the workflow's job `publish` runs
-# them, after a person approved it (.github/workflows/release.yml); never by hand:
+# The three steps of a release that write to GitHub (E22 M3). Only the workflow runs them
+# (.github/workflows/release.yml), never a person by hand: the first two its job `publish`, the third
+# its job `image-version`, each job after a person approved it:
 #
 #   packaging/release/publish.sh image <image.tar> <name>
 #       pushes the OCI archive to <name>, bit for bit as it was tried, under its digest alone, and
