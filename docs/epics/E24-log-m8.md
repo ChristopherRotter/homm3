@@ -2173,9 +2173,30 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   turn, a pickup in sight; `Loop::mouse_held` after every millisecond of every timeline test: six
   tests failed by it before the fix), `clips.rs`; `h3-view`'s `clip/tests.rs`, `shell/lost/tests.rs`;
   `h3-map-client`'s `remote/tests/leave.rs`; `h3-client`'s `black.rs`.
-- **Checks:** CI's `clients.yml` by hand (run RUNID: fmt, clippy, every test, the coverage 100 %):
+- **Checks:** CI's `clients.yml` by hand (run 51160579720: fmt, clippy, every test, the coverage 100 %):
   passed. `end.online.window.sh` and `quick.online.window.sh` (release) whole: every frame read back,
   afresh and headless the same, the records the server's. The original's `battle-won-quick` recorded
   for 5.2 s: the clip's 71 changes at our times, two stills exact but the cursor.
 - **Left:** MCL-Q188's answer; another player's pickup dissolves on the waiting machine, where the
   original takes the object off at once; the mouse and the clips on the user's Windows by his hand.
+
+### M8 T9 — the hand test of the kit `m8a`, the user's results (2026-12-22)
+
+On the user's Windows 10 PC, a server and two windows; his notes and the programs' logs in his
+`clients/out/win/m8a-run1` to `-run3`.
+
+- **First run** (the kit before, protocol v153): Begin refused (`UploadExpired`), every press ten
+  seconds late: the socket's read timeout on Windows (above, "each message waited for the server").
+- **Second run** (989c2e0, v158): the lobby, Begin, both days, the other's walks, the chat, a battle of two
+  humans in both windows: well. Found: the menus' music through the lobby and the map, the volumes without effect
+  outside battles, the map unheard on Blue's turn (§8.53); the mouse unseen under the elimination's box, the black
+  before the defeat's film, no film in Quick Combat's result window (§8.54); three minutes a side in a battle too
+  little, unlimited wanted unless the host or a (ranked) server sets it, the warnings in the chat (§8.55). Part 4
+  could not be played: Blue's hero stood in its town as it was beaten, so the town fell too (the sheet's fault).
+- **Third run** (the same kit, `n`): a closed window back in its seat, the server killed for ten seconds and both
+  windows back by themselves, Save for another day and back, Main Menu, the town taken, the end: well. Found: no
+  music in the main menu after Save (§8.53). Each window tells the other's short absence after a server's restart
+  ("no harm", the user: left).
+- **His answers:** Save as it is, since the server keeps every move anyway (MCL-Q148 (b) stands); Main Menu gives
+  the seat up, a closed window keeps it for five minutes (MCL-Q149 (a) stands).
+- **Left:** the second look with the fixes (the kit's new sheet, 15 minutes), the optional week on Judgement Day.
