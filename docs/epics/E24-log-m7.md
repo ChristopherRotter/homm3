@@ -1819,4 +1819,7 @@ user's answer (a)). Design §7.88; protocol **v159**; `MCL-STUB-209` lifted.
   `TownScreenView::merchants`; `wire::game::Merchants`; `h3_map_view::market::waiting` with the told
   merchants, the model's merchants' click without the turn's test, `market_play::Place::Waiting`'s
   `merchants`.
-- **Checked:** @@CHECKED@@
+- **Checked:** the unit tests of `h3-game`, `h3-protocol`, `h3-server`, `h3-map-view` and
+  `h3-map-client`, clippy `-D warnings` over the changed crates, `cargo check` of both workspaces,
+  `check-arch`, `-stubs`, `-docs`, `-rules`, `check-lane --cross-lane`. No play game by hand and
+  no recording (no network game under Wine); coverage and the long verify the integrator's.

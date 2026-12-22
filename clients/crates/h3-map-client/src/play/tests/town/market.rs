@@ -6,7 +6,7 @@
 use h3_protocol::wire::game::{GameObservation, MarketScreen};
 use h3_sdl::{Event, Key};
 
-use super::{AT, Drawn, click, key, open_first, point, told, with_town};
+use super::{AT, Drawn, Late, Plan, click, key, open_first, point, told, with_town};
 use crate::dialogs::{Dialog, Input};
 use crate::town_play::{Fixed, Hosted};
 use crate::window::{Ended, Session};
@@ -297,23 +297,33 @@ fn on_another_players_turn_the_guild_and_the_merchants_are_read_only() {
 
 #[test]
 fn the_merchants_not_told_open_no_window_on_another_players_turn() {
-    // MCL-Q315: a server's answer not come yet (no facts asked): the click told, nothing shown.
+    // MCL-Q315: a server's answer not come yet: the click told and no window, the town at once
+    // again; once it came the next click opens it.
     with_town(DUNGEON, "market-waiting-untold", |drawn, s| {
         assert_eq!(s.end_turn(0).unwrap(), Ended::Left);
         let (chain, kit, halls) = drawn.opened(&*s, &[]);
+        let plan = Plan::default();
+        plan.screens.set(u32::MAX);
+        let mut late = Late {
+            inner: s,
+            plan: &plan,
+        };
         let fixed = Fixed {
             waiting: true,
             ..drawn.fixed(&halls)
         };
+        let given = (&mut late as &mut dyn Session, fixed);
         let bugs = h3_render::Bugs::Original;
-        let mut town = Hosted::open(&chain, kit, (s, fixed), AT, (true, bugs), &[]).unwrap();
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, bugs), &[]).unwrap();
         town.tick(400);
         click(&mut town, 500, MERCHANTS);
         let lines = town.report();
         assert!(told(&lines, "stock is not told"), "{lines:?}");
-        // The town again at once: it takes the next click.
-        click(&mut town, 600, MERCHANTS);
-        assert!(told(&town.report(), "stock is not told"));
+        plan.screens.set(0);
+        town.tick(600);
+        click(&mut town, 700, MERCHANTS);
+        let lines = town.report();
+        assert!(told(&lines, "opened on Buy"), "{lines:?}");
     });
 }
 

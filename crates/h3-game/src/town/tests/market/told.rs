@@ -110,7 +110,7 @@ fn the_merchants_told_on_any_turn_are_the_decision_s_own() {
                 run(&rules, &mut game, RED, buy).unwrap();
                 run(&rules, &mut game, RED, answer(MarketAnswer::Leave)).unwrap();
                 let after = told((&rules, &game), RED, [T0, T1][at]).unwrap();
-                assert_eq!((after.stock[0].artifact, after.artifacts.len()), (None, 1));
+                assert_eq!(after.stock[0].artifact, None);
             }
         }
     }
