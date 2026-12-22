@@ -253,14 +253,10 @@ const ROWS: [([i32; 2], i32); 5] = [
 
 /// The corner of the altar's place `k`.
 fn place_at(k: usize) -> [i32; 2] {
-    let mut k = i32::try_from(k).unwrap_or(0);
-    for ([x, y], count) in ROWS {
-        if k < count {
-            return [x + 54 * k, y];
-        }
-        k -= count;
-    }
-    ROWS[0].0
+    (ROWS.iter())
+        .flat_map(|&([x, y], count)| (0..count).map(move |i| [x + 54 * i, y]))
+        .nth(k)
+        .unwrap_or_default()
 }
 
 /// The corner of army slot `s` from the left column `x` (`altar_creatures_create` 0x5610F0's rows
@@ -548,7 +544,7 @@ fn hero(d: &wire::HeroDetails) -> HeroDetails {
             .collect(),
         worn: d.worn.iter().map(|a| a.as_ref().map(item)).collect(),
         backpack: d.backpack.iter().map(item).collect(),
-        spells: d.spells.iter().map(|&s| SpellId::from_raw(s)).collect(),
+        spells: d.spells.iter().copied().map(SpellId::from_raw).collect(),
         mana: d.mana,
     }
 }
@@ -880,8 +876,8 @@ pub fn open(
     (layout_of, player, bugs): (&AltarLayout, u8, Bugs),
 ) -> Option<Open> {
     let id = altar(view)?.hero;
-    let facts = of((texts_of, numbers), view)?;
     let info = view.heroes.iter().find(|h| h.id == id)?;
+    let facts = of((texts_of, numbers), view)?;
     let name = (view.hero_looks.of(info.id, info.hero_type).name)
         .unwrap_or_else(|| texts_of.text(&format!("hero.{}", info.hero_type), &Args::new()));
     let names = (facts.hero.worn.iter().flatten())

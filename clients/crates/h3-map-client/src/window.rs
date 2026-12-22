@@ -4392,7 +4392,7 @@ pub(crate) fn window(
                 Some(answer) => s.answer(host_ms(win), answer)?,
                 None => Some("no answer of the decision takes the button".to_owned()),
             };
-            let (mut shown, mut levels) = match refused {
+            let (mut shown, levels) = match refused {
                 Some(why) => {
                     lines.push(format!("{t} ms: the answer {:?} refused: {why}", key.pick));
                     let levels = start.finds.get(key.find).map(|f| f.levels.clone());
@@ -4410,7 +4410,11 @@ pub(crate) fn window(
                     let found = finds
                         .into_iter()
                         .find(|f| f.walk.is_some() && f.walk == walk);
-                    let levels = found.as_ref().map(|f| f.levels.clone()).unwrap_or_default();
+                    // The Altar's level-ups (E24 M6 T6f) shown over its window: none again here.
+                    let over = answered && matches!(window, Some(HostedWindow::Altar(_)));
+                    let levels = (found.as_ref().filter(|_| !over))
+                        .map(|f| f.levels.clone())
+                        .unwrap_or_default();
                     let at = found.as_ref().map(|f| f.at);
                     // The first question's answer as the visit's find lays it out; a next one's
                     // from the record alone.
@@ -4457,10 +4461,6 @@ pub(crate) fn window(
                     (shown, levels)
                 }
             };
-            // The Altar's level-ups (E24 M6 T6f): shown over its window, none again on the map.
-            if answered && matches!(window, Some(HostedWindow::Altar(_))) {
-                levels = Vec::new();
-            }
             // The army dialog's moves (E24 M6 T1c2; since E24 M6 T4b4 the meeting's, its visitor's):
             // its hero's army as the seat's view holds it after the close, every slot (the
             // record's moves are no visit's events).

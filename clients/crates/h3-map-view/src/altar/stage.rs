@@ -181,7 +181,9 @@ impl Stage {
 
     /// The artifact worn at the original's position `p` taken onto the empty cursor.
     pub fn take_worn(&mut self, p: usize) {
-        let place = (self.positions.get(p)).and_then(|&q| self.worn.get_mut(q)?.take());
+        let place = (self.positions.get(p))
+            .and_then(|&q| self.worn.get_mut(q))
+            .and_then(Option::take);
         self.held = place.map(|from| Taken { from, at: Some(p) });
     }
 
@@ -228,12 +230,11 @@ impl Stage {
         if self.bag.len() >= most {
             return Err(Refused::Full);
         }
-        let artifact = at(&self.hero, place).ok_or(Refused::Large)?;
-        let change = HeroChange::PlaceArtifact {
-            artifact,
-            at: ArtifactPlace::Backpack(i),
-        };
-        check_change(&self.left(), rules, change).map_err(|_| Refused::Large)
+        let at = ArtifactPlace::Backpack(i);
+        (self.artifact(place))
+            .map(|artifact| HeroChange::PlaceArtifact { artifact, at })
+            .and_then(|change| check_change(&self.left(), rules, change).ok())
+            .ok_or(Refused::Large)
     }
 
     /// The altar's place `k` pressed (`altar_place_click` 0x563A80): its artifact and the
@@ -306,8 +307,9 @@ impl Stage {
                 .filter(|&p| self.worn(p).is_none() && self.fits(rules, t.from, p))
                 .and_then(|p| self.positions.get(p).copied());
             let any = || {
-                let artifact = self.kind(t.from)?;
-                first_position(&self.left(), rules, artifact).map(|p| p.0)
+                (self.kind(t.from))
+                    .and_then(|artifact| first_position(&self.left(), rules, artifact))
+                    .map(|p| p.0)
             };
             let carried = || self.carries(rules, t.from, self.bag.len()).is_ok();
             let to = match t.at {
@@ -422,9 +424,9 @@ impl Track {
         let worn = (self.worn.iter().position(|&w| w == Some(place)))
             .map(|q| ArtifactPlace::Worn(Position(q)));
         let carried = || (self.bag.iter().position(|&b| b == place)).map(ArtifactPlace::Backpack);
-        if let Some(from) = worn.or_else(carried) {
-            self.shift(rules, from, to);
-        }
+        let from = worn.or_else(carried);
+        from.into_iter()
+            .for_each(|from| self.shift(rules, from, to));
     }
 
     /// The artifact at `from` moved to `to` (HER-ART-005: the target's goes back to `from`), if
@@ -450,7 +452,7 @@ impl Track {
     /// What `place` holds, taken off it.
     fn off(&mut self, place: ArtifactPlace) -> Option<ArtifactPlace> {
         match place {
-            ArtifactPlace::Worn(p) => self.worn.get_mut(p.0)?.take(),
+            ArtifactPlace::Worn(p) => self.worn.get_mut(p.0).and_then(Option::take),
             ArtifactPlace::Backpack(i) => (i < self.bag.len()).then(|| self.bag.remove(i)),
         }
     }

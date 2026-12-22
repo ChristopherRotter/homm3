@@ -155,9 +155,9 @@ commands:
           press:<spot>, rpress:<spot>, release, rrelease (a spot worn:<p>, backpack:<i>,
           place:<k>, slot:<s>, side:<s>, an item's name, bar-left, bar-right, or <x>,<y>),
           key:<enter|escape|1|2>; --level-up <level>:<primary>:<left>,<right> the original's own
-          draw of a level-up's dialog, --shown a creature type's dialog's creature. Open: alone on a black screen, the original's profile, its
-          boxes, what it holds, the hero as it leaves it and the cursor printed; closed: the
-          hero.
+          draw of a level-up's dialog, --shown a creature type's dialog's creature. Open: alone
+          on a black screen, the original's profile, its boxes, what it holds, the hero as it
+          leaves it and the cursor printed; closed: the hero.
   market <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
           [--input <input>]... [--install <dir>] [--map <dir>] [--packs <dir>]
           draws the map's market window (E24 M6 T6d1) the engine opens when Red's hero <k>

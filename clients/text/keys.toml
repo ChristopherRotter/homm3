@@ -5088,6 +5088,7 @@ table = "ARTSLOTS"
 first = 0
 count = 19
 column = 0
+optional = true
 
 # A normal month's and a normal week's names (ARRAYTXT.TXT's records after its "gMonthNames" and
 # "gWeekNames" rows, as `arraytxt_load` 0x5B9CC0 copies them; E24 M4 T1a): the month's message,

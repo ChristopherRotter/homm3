@@ -5,4 +5,12 @@
 # pointer kept (`-`: parked) and the group and frame of a creature type's dialog's
 # creature (`-` none).
 # `<id> <x>,<y> <level>:<primary>:<left>,<right>[;...]|- <16 digits>@<x>,<y>|-@<g>,<f>|- ...`.
-level-up-creatures 100,3 - 3f97a1dfacf69249@-@-
+all 100,3 - 58d79ec246a10d0e@-@- 58d79ec246a10d0e@-@- 042afd072cd4a012@401,539@- b5bfa9d3ee49a960@-@-
+arrows 100,3 - 62b20769c98bf7db@-@- 6d82ff67c132cc8c@-@- 1405d63214b066bd@-@- 754e9cc7ca983e18@-@- 754e9cc7ca983e18@-@- 754e9cc7ca983e18@-@-
+from-backpack 100,3 - 42e4b4cfa87540ad@-@- 42e4b4cfa87540ad@-@- 41a25315520ba9b9@-@-
+full 100,3 - 00c0c3522df912da@-@- 9d37bb6db6c0f295@-@-
+hovers 100,3 - c2b13e15503fdde5@265,43@- 690a02279f8cf856@265,93@- 2d66232ddc3697fe@209,377@- 020a9f21ba277f2f@436,75@- e122a907a8b7d79d@436,108@- 8cbd05344116d10b@401,465@- 08cb6ad127bb476a@402,503@- aada0841e1127a55@278,539@- 15aace55f9c65458@524,539@- 15aed43a190153ce@647,538@- 9083565295b4b6a6@647,440@- 15aed43a190153ce@647,538@- 042afd072cd4a012@401,539@- 15aed43a190153ce@647,538@- 487688333b16ecd3@375,378@- 15aed43a190153ce@647,538@- 04b2a2940c9c3bb1@366,135@- 7a286c3de9c9e523@366,324@- 063e9deb9ca3b40e@137,308@- ac802225f46ea9a1@400,299@- 670905c56b005799@40,303@-
+machine 100,3 - 1cb04bf9d9868355@-@- 7659d74fdc97cbfb@-@- e2ae850f2f1515aa@-@- 9d0c14fbef3aa4c6@-@- 243f1f0130492947@-@0,0 98dee9df6de97c99@-@-
+open 100,3 - 1f2a482a1dd0503e@-@-
+place 100,3 - b8211613f5374f8d@-@- 2d1089fc30f1c8bd@436,75@- b9dfc72471859ea3@436,108@- 2630dffaded8f30c@-@- 90f3e264fdfe556d@-@- a7ed9d54c5ff46b8@-@- ea92a9816bb59989@-@- 7ce2346d0382cd5c@-@-
+take 100,3 - b5bfa9d3ee49a960@-@- b564d69da0e988bf@401,465@- f165ff2450910207@402,503@- 60aed94131eb6f37@-@- 17449423bcc583b7@-@- 78d460fa5eaf8d1d@-@- 22bb82b2029f3a89@-@- ece7a9256b151a81@-@- bfd6891deac4e067@139,82@- b3ca9d0203b1d4b2@-@- 7ed57ba63ad2bb91@-@-

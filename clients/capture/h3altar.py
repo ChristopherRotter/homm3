@@ -50,6 +50,7 @@ ALTAR_INDEXED = {"worn": (102, 2), "backpack": (139, 1), "place": (147, 2),
                  "place-text": (146, 2), "slot": (204, 3), "slot-text": (202, 3),
                  "side": (225, 3), "side-text": (223, 3)}
 ALTAR_BAR = 248
+ALTAR_CREATURE_SIZE = [298, 311]  # a creature type's dialog's (creature_type_dialog_create)
 # The lines both sides give: the window's (while it is topmost), the hero's (always).
 WINDOW_FACTS = ("altar", "places", "amounts")
 HERO_FACTS = ("artifacts", "bag", "army", "experience")
@@ -141,10 +142,10 @@ def altar_level_up(box):
 def altar_creature(mem):
     """The group and frame of the creature in the creature type's dialog on top (its item 201,
     which its idle ticks step), None without one."""
-    items = [] if mem.altar() else mem.dialog_items()  # the window has an item 201 too
-    at = next((i["at"] for i in items if i["id"] == h3map.CREATURE_PICTURE), None)
-    if at is None:
+    top = mem.dialog()
+    if not top or top["box"][2:] != ALTAR_CREATURE_SIZE:  # other dialogs have an item 201 too
         return None
+    at = next(i["at"] for i in mem.dialog_items() if i["id"] == h3map.CREATURE_PICTURE)
     return [mem.i32(at + h3map.CREATURE_GROUP), mem.i32(at + h3map.CREATURE_FRAME)]
 
 

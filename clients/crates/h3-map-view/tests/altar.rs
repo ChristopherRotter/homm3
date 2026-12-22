@@ -333,6 +333,16 @@ fn a_good_hero_s_altar_opens_on_the_artifacts() {
         d,
         Draw::Picture { picture, .. } if picture == "AltarArt.pcx"
     )));
+    assert!(open.stage().worn(18).is_none() && open.stage().positions() == 18);
+    // Without its hero or its hero's details none; a creature the client does not know not shown.
+    let mut gone = game.view.clone();
+    gone.heroes[0].details = None;
+    assert!(self::open(&gone, Bugs::Original).is_none());
+    gone.heroes.clear();
+    assert!(self::open(&gone, Bugs::Original).is_none());
+    assert!(altar::of((&catalogue(), &numbers), &gone).is_none());
+    let facts = altar::of((&catalogue(), &|_| None), &game.view).unwrap();
+    assert!(facts.army.iter().all(Option::is_none));
     assert_eq!(altar::number(1_234_567), "1,234,567");
     assert_eq!(altar::number(123), "123");
 }
@@ -361,6 +371,13 @@ fn an_artifact_goes_between_the_hero_the_cursor_and_the_altar() {
     // An empty position, an empty backpack's place and an empty altar's place nothing.
     assert_eq!(click(&mut open, worn(2)), Answer::Nothing);
     assert_eq!(click(&mut open, place(5)), Answer::Nothing);
+    assert_eq!(
+        right(&mut open, altar::BACKPACK),
+        Answer::Open(Opening::Artifact {
+            artifact: 12,
+            spell: None
+        })
+    );
     // Pressed without a move before it: its event's move writes its hint.
     let at = centre(&open, worn(0));
     open.moved(rules().core(), centre(&open, altar::DONE));
@@ -488,6 +505,7 @@ fn the_buttons_lay_the_backpack_and_everything() {
     assert!(disabled(&open, altar::LEFT) && !disabled(&open, altar::FROM_BACKPACK));
     assert_eq!(frame(&open, altar::BACKPACK), None);
     assert_eq!(hover(&mut open, altar::BACKPACK), "");
+    assert_eq!(click(&mut open, altar::BACKPACK), Answer::Nothing);
     // The worn ones but the Catapult, the book and the fifth misc position after them.
     click(&mut open, altar::ALL);
     assert_eq!(
@@ -514,7 +532,10 @@ fn the_buttons_lay_the_backpack_and_everything() {
         assert_eq!(right(&mut open, id), Answer::Nothing, "{id}");
     }
     open.sounds();
+    let alone = open.draws("P", "G").len();
     open.give(Some(Child::Held(laid())));
+    assert_eq!(open.boxes(), [[100, 3, 600, 593], [0, 0, 100, 50]]);
+    assert!(open.draws("P", "G").len() > alone);
     assert_eq!(open.press(rules().core(), [15, 15]), Answer::Nothing);
     assert_eq!(open.release(rules().core()), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Nothing);
@@ -559,6 +580,13 @@ fn more_artifacts_than_places_stay() {
     assert!((0..22).all(|k| frame(&open, place(k)).is_some()));
     assert_eq!(open.stage().bag().len(), 6);
     click(&mut open, altar::ALL);
+    // The Helm worn again and one more laid: a full altar takes no worn one either.
+    click(&mut open, place(0));
+    click(&mut open, worn(0));
+    click(&mut open, altar::FROM_BACKPACK);
+    click(&mut open, altar::ALL);
+    assert_eq!(frame(&open, worn(0)), Some(19));
+    assert_eq!(open.stage().bag().len(), 5);
     click(&mut open, altar::FROM_BACKPACK);
     // One more on the cursor: the engine's 23.
     click(&mut open, altar::BACKPACK);
@@ -569,13 +597,34 @@ fn more_artifacts_than_places_stay() {
     game.play(command).unwrap();
     assert_eq!(game.experience(), all);
     open.sacrificed((&catalogue(), &numbers), rules().core(), &game.view);
-    assert_eq!((open.cursor(), open.stage().bag().len()), (None, 5));
+    assert_eq!((open.cursor(), open.stage().bag().len()), (None, 4));
     // The total as it was until the Altar is given again.
     assert_eq!(open.total(), all);
     let (worn, bag) = game.hero();
     assert_eq!(listed(&open.stage().left()), (worn, bag));
     // The level-ups' decision: no Altar yet.
     assert!(!open.again((&catalogue(), &numbers), rules().core(), &game.view));
+    // Its hero gone from the view: the window's own kept.
+    let mut gone = game.view.clone();
+    gone.heroes.clear();
+    open.sacrificed((&catalogue(), &numbers), rules().core(), &gone);
+    assert_eq!(open.stage().bag().len(), 4);
+}
+
+#[test]
+fn a_full_backpack_refuses() {
+    let carried = vec!["49"; 64].join(", ");
+    let spec =
+        format!("experience = 0, map_army = [[0, 10]], worn = [[0, 19]], backpack = [{carried}]");
+    let game = Game::new(0, &spec);
+    let mut open = open(&game.view, Bugs::Original).unwrap();
+    assert_eq!(open.stage().bag().len(), 64);
+    click(&mut open, worn(0));
+    assert_eq!(
+        click(&mut open, altar::BACKPACK),
+        Answer::Open(Opening::Told("153".into()))
+    );
+    assert_eq!(open.cursor(), Some(19));
 }
 
 /// A neutral hero: a Barbarian's two screens.
@@ -790,7 +839,7 @@ fn a_sacrifice_s_level_ups_show_over_the_window() {
     open.level_up(level(2, true));
     open.level_up(level(0, false));
     assert_eq!(open.boxes().len(), 2);
-    assert!(open.level().is_some());
+    assert!(open.level().is_some() && open.draws("P", "G").len() > 20);
     assert_eq!(right(&mut open, worn(3)), Answer::Nothing);
     assert_eq!(open.right_release(rules().core()), Answer::Nothing);
     // No choice yet: the OK disabled; the keys 1 and 2, a press on a picture, elsewhere nothing.
@@ -806,6 +855,7 @@ fn a_sacrifice_s_level_ups_show_over_the_window() {
         .unwrap();
     let second = [x + at[0] + size[0] / 2, y + at[1] + size[1] / 2];
     assert_eq!(open.press(rules().core(), second), Answer::Changed);
+    assert_eq!(open.press(rules().core(), second), Answer::Nothing);
     assert_eq!(open.press(rules().core(), [x + 5, y + 5]), Answer::Nothing);
     assert!(!open.moved(rules().core(), second));
     open.sounds();
@@ -895,6 +945,27 @@ fn the_stage_gives_back_and_moves_as_the_hero_model_takes_it() {
     let mut stage = Stage::new(details(&[(0, 19)], &full), positions());
     stage.take_worn(0);
     assert_eq!(stage.carry(core, 0), Err(Refused::Full));
+    assert!(stage.worn(99).is_none() && !stage.lit(core, 99));
+    // One off a backpack filled up again behind it: worn where it goes.
+    let mut stage = Stage::new(
+        details(&[(9, 46)], &[vec![19], vec![49; 63]].concat()),
+        positions(),
+    );
+    stage.take_carried(0);
+    stage.exchange(0);
+    stage.take_worn(9);
+    assert_eq!(stage.carry(core, 0), Ok(()));
+    stage.give_back(core);
+    let left = listed(&stage.left());
+    assert_eq!((left.0, left.1.len()), (vec![(0, 19), (16, 3)], 64));
+    // Worn on an earlier position of its kind: one move; where it does not go: none.
+    let mut stage = Stage::new(details(&[(12, 46)], &[19]), positions());
+    stage.take_worn(12);
+    stage.wear(9);
+    assert_eq!(stage.moves(core).len(), 1);
+    stage.take_carried(0);
+    stage.wear(3);
+    assert_eq!(stage.moves(core).len(), 1);
     // Off the backpack onto the altar and a machine worn elsewhere: each where it goes.
     let mut stage = Stage::new(details(&[(9, 46)], &[49, 47]), positions());
     stage.take_worn(9);
