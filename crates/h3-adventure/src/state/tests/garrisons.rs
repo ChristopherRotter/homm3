@@ -966,31 +966,30 @@ fn an_army_command_names_the_map_garrison_handed_in_beside_it() {
         to: at(RED_ARMY, 3),
     };
     let before = state.clone();
+    // Nothing given, an object that is none or past the objects, the group, an ally's hero.
     let group = [stack(0, PIKEMAN, 5)];
-    for beside in [
-        Beside::Nothing,
-        Beside::Group(&group[..]),
-        Beside::Garrison(1),
-        Beside::Garrison(3),
-        Beside::Garrison(usize::MAX),
-    ] {
-        let mut group = group.to_vec();
-        let given = match beside {
-            Beside::Nothing => Beside::Nothing,
-            Beside::Group(_) => Beside::Group(&mut group),
-            Beside::Garrison(index) => Beside::Garrison(index),
-        };
+    let mut changed = group.to_vec();
+    let given = [
+        (Beside::Nothing, Beside::Nothing),
+        (Beside::Garrison(1), Beside::Garrison(1)),
+        (Beside::Garrison(3), Beside::Garrison(3)),
+        (Beside::Garrison(usize::MAX), Beside::Garrison(usize::MAX)),
+        (Beside::Ally(HERO), Beside::Ally(HERO)),
+        (Beside::Group(&group[..]), Beside::Group(&mut changed)),
+    ];
+    for (read, change) in given {
         assert_eq!(
-            state.manage_army(&rules.1, RED, &moved, given),
+            state.manage_army(&rules.1, RED, &moved, change),
             Err(ArmyCommandError::NoGarrison),
-            "{beside:?}"
+            "{read:?}"
         );
-        assert_eq!((&state, &group[..]), (&before, &[stack(0, PIKEMAN, 5)][..]));
+        assert_eq!(state, before);
         let slots = (at(RED_ARMY, 0), at(GARRISON, 0));
-        assert_eq!(state.split_range(&rules.1, RED, slots, beside), None);
+        assert_eq!(state.split_range(&rules.1, RED, slots, read), None);
         let armies = (GARRISON, Some(RED_ARMY));
-        assert_eq!(state.army_commands(&rules.1, RED, armies, beside), []);
+        assert_eq!(state.army_commands(&rules.1, RED, armies, read), []);
     }
+    assert_eq!(changed, group);
     // Nor is the group given with it.
     let armies = (ArmyRef::Group, Some(RED_ARMY));
     assert_eq!(
