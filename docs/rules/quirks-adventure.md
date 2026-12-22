@@ -1162,13 +1162,13 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 
 ### ADV-QUIRK-93 — A patrolling hero keeps its patrol past a defeat and a hire
 - Class: preserve, no flag (it is the map's data; the user, 2026-12-21, E12 decision 86, ADV-Q76, as recommended; A-78)
-- Context / rules affected: game and adventure, GAM-HER-007 (a hero's patrol; E12 T40); the policy's planning (CPU-TRN-003, -004, CPU-PLN-002, -003, -008, -009; `AI-STUB-5`)
-- Original behavior: `placed_hero_setup` 0x4D8B30 keeps the map's patrol byte as the hero's radius (+0x46) and its tile as the centre (+0x44, +0x45); nothing clears them but a new game (`hero_reset` 0x4D8720), so a patrolling hero beaten and hired again, by any computer, still keeps to its old centre, and at radius 0 stands in the town that hired it.
+- Context / rules affected: game and adventure, GAM-HER-007 (a hero's patrol; E12 T40); the policy's planning (CPU-TRN-003, -004, CPU-PLN-002, -003, -008, -009, CPU-TWN-014, CPU-WLK-011; `AI-STUB-5`, closed by E12 T40)
+- Original behavior: `placed_hero_setup` 0x4D8B30 keeps the map's patrol byte as the hero's radius (+0x46) and its tile as the centre (+0x44, +0x45); in play nothing clears them (`hero_reset` 0x4D8720 at a new game; a campaign's `carried_hero_setup` 0x486590, a load and the record copies write them too), so a patrolling hero beaten and hired again, by any computer, still keeps to its old centre, and at radius 0 stands in the town that hired it.
 - Intended/expected behavior: a patrol ends with the hero's first defeat: it is the map maker's order to that hero in that place.
-- Impact: small: 16 shipped heroes on 9 maps have a patrol, every one on a computer-only colour; the hire's prospects read the same candidates, so such a hero is rarely hired; no sweep met the case.
+- Impact: small: 17 shipped heroes on 10 maps have a patrol, every one on a computer-only colour, and one prisoner has one (`h3-map`'s `original_data` example counts them); the hire's prospects read the same candidates, so such a hero is rarely hired; no sweep met the case.
 - Community status: not documented (VCMI 1.7.5's `initializePatrol` bounds a non-human owner's hero's path by the map's radius; the wiki is silent).
 - Sources: code reading (E31 T1a, read again whole at each site by E12 T36b; design note `E12-design.md` §60, §61).
 - Flag: none (the patrol is a table of the map by hero, never state: ADR-0016 point 1)
 - Defaults: the original's in every profile
-- Regression test: E12 T40's (a patrolling hero defeated and hired keeps its patrol)
-- Decided by / date: the user 2026-12-21 (E12 decision 86, ADV-Q76)
+- Regression test: `a_patrolling_hero_beaten_and_hired_by_another_player_keeps_its_patrol` (`crates/h3-game/src/town/tests/hire.rs`), `a_beaten_heros_prospects_lie_inside_the_patrol_it_keeps` (`crates/h3-game/src/computer/hire/tests.rs`)
+- Decided by / date: the user 2026-12-21 (E12 decision 86, ADV-Q76); built by E12 T40 (2026-12-22)

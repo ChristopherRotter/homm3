@@ -704,7 +704,11 @@ and audited by T45.
   what they do. Its own two refusals read the player's hero and the command alone, and a walk that
   an event or a hidden tile ends before the stop ends as it does, never refused for it; it names no
   object.
-- **A hero's patrol** (T40) is its owner's alone, as its marks.
+- **A hero's patrol** (T40) is its owner's alone, as its marks: in the observation, and in the
+  events for a hero that joins it (`HiredPart::Patrol`). A patrol outlives a defeat
+  (`ADV-QUIRK-93`), so a player who hires a beaten computer's hero, or frees a prisoner, learns the
+  tile that hero started on, perhaps one it has not explored: the map's data of its own hero, never
+  what stands there now, and allowed.
 - **A computer's exchange with an ally's hero** (`ADV-QUIRK-90`; T41) names the two heroes of the
   open meeting, by the trusted actor; the ally's owner is told each change of its hero as its own,
   never the meeting.
