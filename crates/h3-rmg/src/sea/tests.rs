@@ -33,6 +33,7 @@ fn map(zones: &[Zone], levels: i32, water: Water) -> PlacementInput<'_> {
     PlacementInput {
         zones,
         connections: &[],
+        positions: &[None; 8],
         town_types: &[],
         side: 36,
         levels,

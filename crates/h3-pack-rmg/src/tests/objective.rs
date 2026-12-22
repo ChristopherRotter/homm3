@@ -6,8 +6,8 @@ use h3_rmg::{
     AIMS, COST_WHOLE, Cells, CrtRand, Fit, GenerateError, GeneratedMap, Generator, LayoutMeasure,
     LayoutObjective, LayoutReport, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MapFormat,
     MapSize, NoTrace, Objectives, Placement, Preset, Probe, SEA_TARGETS, SITE_TEMPLATE,
-    SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, Water, ZoneGenerator, generate,
-    kept_templates, resolve_random,
+    SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, WORST, Water, ZoneGenerator,
+    generate, kept_templates, resolve_random,
 };
 use proptest::prelude::*;
 
@@ -137,8 +137,10 @@ fn traced_on(
     (generate(core, part, s, seed, &mut trace), trace)
 }
 
-/// The default preset (E30 decision 10): the lab's weights, no bound, the original's two kinds
-/// of maps with normal water and its mean sea with islands (decision 15), one try (E30 T2e), more work the larger the map. Every size's configuration is accepted.
+/// The default preset (E30 decision 10): the lab's weights, the equal starts' 1 beside them, no
+/// bound, the original's two kinds of maps with normal water and its mean sea with islands
+/// (decision 15), one try (E30 T2e), more work the larger the map. Every size's configuration is
+/// accepted.
 #[test]
 fn the_default_preset_is_the_labs() {
     let preset = default_preset();
@@ -155,10 +157,11 @@ fn the_default_preset_is_the_labs() {
             "spread",
             "levels",
             "no_zone",
-            "sea"
+            "sea",
+            "starts"
         ]
         .map(weight),
-        [4, 4, 2, 1, 1, 1, 1, 1]
+        [4, 4, 2, 1, 1, 1, 1, 1, 1]
     );
     assert_eq!(
         ["shipyards", "apart", "ungated", "pieces"].map(weight),
@@ -404,6 +407,37 @@ fn ground(cells: &Cells, surface: bool) -> Vec<(u8, bool)> {
     cells.cells()[..area].iter().map(of).collect()
 }
 
+impl Probed {
+    /// A level drawn alone is the whole map's.
+    fn levels(&self, layout: &[Placement], probe: &mut dyn Probe) {
+        // Level 1's zones in each other's places, level 0's as they were.
+        let mut below = layout.to_vec();
+        let on: Vec<usize> = (0..below.len())
+            .filter(|&k| below[k].position[2] == 1)
+            .collect();
+        for (&from, &to) in on.iter().zip(on.iter().rev()) {
+            below[to] = layout[from];
+        }
+        probe.draw(layout);
+        let above = probe.above(layout).cloned();
+        let under = probe.below(&below).cloned();
+        let whole = probe.draw(&below).map(|d| d.cells.clone());
+        if on.is_empty() {
+            assert_eq!(above.as_ref(), self.map.as_ref().map(|m| &m.0));
+            return;
+        }
+        assert_eq!(under, whole);
+        if let (Some(above), Some((map, _))) = (above, &self.map) {
+            let (first, second) = above.cells().split_at(map.cells().len() / 2);
+            assert!(second.iter().all(|c| *c == h3_rmg::Cell::RESET));
+            for (a, b) in first.iter().zip(map.cells()) {
+                assert_eq!(a.zone_byte(), b.zone_byte());
+                assert!(self.islands || a == b);
+            }
+        }
+    }
+}
+
 impl Trace for Probed {
     fn draw(&mut self, site: u32, value: u32) {
         self.draws.push((site, value));
@@ -420,6 +454,7 @@ impl Trace for Probed {
         other.reverse();
         draw(&other);
         assert_eq!(draw(layout), self.map);
+        self.levels(layout, probe);
         self.seen[0] += 1;
         self.seen[1] += usize::from(self.map.is_some());
     }
@@ -494,20 +529,30 @@ fn the_probe_draws_the_map_the_layout_gets() {
     assert!(seen[0] == 96 && seen[2] > 70 && seen[3] > 10, "{seen:?}");
 }
 
-/// Asks the probe for the first try's layout with every size `size`, then for the layout itself:
-/// whether each has a map.
+/// Asks the probe for the first try's layout with every size of a level the one of `sizes`, then for
+/// the layout itself: whether each has a map, whole, of level 0 and below the last whole one's; at
+/// last whether the resized one has one below the layout itself.
 struct Resized {
-    size: i32,
-    drawn: Option<[bool; 2]>,
+    sizes: [Option<i32>; 2],
+    drawn: Option<[bool; 7]>,
 }
 
 impl Trace for Resized {
     fn draw(&mut self, _site: u32, _value: u32) {}
 
     fn try_begins(&mut self, _number: u8, layout: &[Placement], probe: &mut dyn Probe) {
-        let size = self.size;
-        let resized: Vec<Placement> = layout.iter().map(|&p| Placement { size, ..p }).collect();
-        self.drawn = Some([&resized[..], layout].map(|l| probe.draw(l).is_some()));
+        let resized: Vec<Placement> = (layout.iter())
+            .map(|&p| Placement {
+                size: self.sizes[p.position[2] as usize].unwrap_or(p.size),
+                ..p
+            })
+            .collect();
+        let mut has = |l: &[Placement]| {
+            let whole = probe.draw(l).is_some();
+            [whole, probe.above(l).is_some(), probe.below(l).is_some()]
+        };
+        let ([a, b, c], [d, e, f]) = (has(&resized), has(layout));
+        self.drawn = Some([a, b, c, d, e, f, probe.below(&resized).is_some()]);
     }
 
     fn step_end(&mut self, _step: u8, _state: StepState<'_>) {}
@@ -518,22 +563,34 @@ impl Trace for Resized {
 }
 
 /// A layout the run would refuse has no map: a border's limit of 0 in step 2, a coast's in step 3
-/// (RMG-QUIRK-3). The probe draws the next layout all the same.
+/// (RMG-QUIRK-3), on the level that has it. The probe draws the next layout all the same. On one
+/// level nothing is drawn below, and below a level 0 that is refused neither.
 #[test]
 fn a_layout_a_step_refuses_has_no_map() {
     let packs = original("base:faithful");
-    for (water, size, drawn) in [
-        (Water::None, 0, [false, true]),
-        (Water::None, 1, [true, true]),
-        (Water::Islands, 1, [false, true]),
+    let (yes, no) = (true, false);
+    let (one, two) = ([Some(0), None], [None, Some(0)]);
+    let coast = [Some(1), None];
+    for (two_levels, water, sizes, drawn) in [
+        (false, Water::None, one, [no, no, no, yes, yes, no, no]),
+        (false, Water::None, coast, [yes, yes, no, yes, yes, no, no]),
+        (false, Water::Islands, coast, [no, no, no, yes, yes, no, no]),
+        (true, Water::None, one, [no, no, no, yes, yes, yes, yes]),
+        (true, Water::None, two, [no, yes, no, yes, yes, yes, no]),
+        (
+            true,
+            Water::Islands,
+            coast,
+            [no, no, no, yes, yes, yes, yes],
+        ),
     ] {
         let mut base = settings(&choices(MapSize::Small, 2, 0));
-        base.water = water;
+        (base.water, base.two_levels) = (water, two_levels);
         let (_, s) = by_default(base);
-        let mut trace = Resized { size, drawn: None };
+        let mut trace = Resized { sizes, drawn: None };
         let map = generate(&packs.0, &packs.1, &s, 5, &mut trace);
         assert_eq!(map, Err(GenerateError::Stopped { step: 1 }));
-        assert_eq!(trace.drawn, Some(drawn), "{water:?} {size}");
+        assert_eq!(trace.drawn, Some(drawn), "{two_levels} {water:?} {sizes:?}");
     }
 }
 
@@ -553,13 +610,16 @@ fn a_layout_of_256_zones_has_no_map() {
         ..default_preset().objectives(MapSize::Large, false)
     };
     let mut trace = Resized {
-        size: 1,
+        sizes: [Some(1), None],
         drawn: None,
     };
     let s = with(objectives, base);
     let map = generate(&packs.0, &packs.1, &s, 5, &mut trace);
     assert_eq!(map, Err(GenerateError::Stopped { step: 1 }));
-    assert_eq!(trace.drawn, Some([false, true]));
+    assert_eq!(
+        trace.drawn,
+        Some([false, false, false, true, true, false, false])
+    );
 }
 
 /// A bound outweighs the cost, in the search and among the tries, and a missed one is reported, not
@@ -606,6 +666,31 @@ fn a_bound_chooses_the_try_and_a_missed_one_is_reported() {
     let a = generate(&packs.0, &packs.1, &with(loose, s), 1, &mut NoTrace).unwrap();
     let b = generate(&packs.0, &packs.1, &with(objectives, s), 1, &mut NoTrace).unwrap();
     assert_eq!((a.report, a.cells), (b.report, b.cells));
+}
+
+// covers: RMG-AIM-013
+/// A weight on equal starts makes them more alike.
+#[test]
+fn equal_starts_are_searched_for() {
+    let packs = original("base:faithful");
+    let s = settings(&choices(MapSize::Small, 2, 0));
+    let starts = |weight: u16| -> [u64; 2] {
+        let (mut objectives, _) = by_default(s);
+        objectives.weights[LayoutObjective::Starts as usize] = weight;
+        let each = (0..6).map(|seed| {
+            let (_, trace) = traced(packs, &with(objectives, s), seed, Some(6));
+            let layout = trace.kept.unwrap().layout;
+            let measured = layout.get(LayoutObjective::Starts);
+            let both = layout.starts.into_iter().flatten();
+            assert_eq!(measured.value, both.clone().map(u64::from).sum::<u64>());
+            assert_eq!(measured.of, both.count() as u64 * u64::from(WORST));
+            [measured.score().into(), measured.of]
+        });
+        each.fold([0; 2], |a, b| [a[0] + b[0], a[1] + b[1]])
+    };
+    let [free, asked] = [0, 20].map(starts);
+    assert_eq!(free[1], 12 * u64::from(WORST));
+    assert!(3 * asked[0] < 2 * free[0], "{free:?} {asked:?}");
 }
 
 /// The template by its index (E30 decision 12): made whatever the draw, which is still the

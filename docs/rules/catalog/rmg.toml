@@ -2665,3 +2665,17 @@ numeric  = "integer"
   kind       = "design"
   ref        = "E30 decisions 13 (RMG-Q5) and 15 (RMG-Q6), T2a and T3c: docs/epics/E30-custom-map-generator.md; the logs of T2a (docs/epics/E30-log.md) and T3c (docs/epics/E30-log-kinds.md)"
   confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-013"
+title    = "Layout: equal starts"
+context  = "rmg"
+status   = "implemented"
+summary  = "How differently the players are served, over their start zones: the human and computer starts whose position has a colour (RMG-TPL-008). Two spreads, each 1 - min / max between those zones in ten-thousandths, and the unit is 10 000 a spread: of their land for their demand, the square of the base size (RMG-AIM-006), so that a template's larger start may stay larger; and of their ways, each zone's mean of the straight ways from its land's centroid to those of the template zones it is connected with, each once, in cells on the plan whatever the levels. A zone without land has no centroid: no way leads to it, and one without any way does not count for the ways. A spread needs two zones to compare; nothing to measure with fewer than two players."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 16 (RMG-Q6) and T3b: docs/epics/E30-custom-map-generator.md; the record docs/epics/E30-log-search.md"
+  confidence = "high"
