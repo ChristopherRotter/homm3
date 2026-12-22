@@ -16,7 +16,12 @@
 //! - **The rows** ([`rows`]): the games in setup, and those begun from one, closed with their
 //!   texts as they were (protocol v152), in the ids' order, so that a game keeps its row when it
 //!   begins. A whole game made without a setup (the tests', the runners') is left out.
-//! - **The failures**: the dialog's boxes; why goes to standard error.
+//! - **A seat taken again** (E24 M8 T10, §8.58, the client's own: MCL-Q196): a game begun whose
+//!   seat this machine keeps (`h3_map_client::leaving::Seats`) is open in the list, and Join takes
+//!   the seat by its token, dialed beside the window; its place is then play's loading screen
+//!   ([`Network::take_again`]), as `--online`'s.
+//! - **The failures**: the dialog's boxes; why goes to standard error, and for a join on a server
+//!   Search found into a second box ([`reason_of`]), as the original's Search names its error.
 //!
 //! **The hand-over** ([`Entered`]): Host and Join end the Multiplayer dialog
 //! (`h3_view::shell::Ended::Network`) with the shell on `Screen::Scenario(Game::New,
@@ -31,9 +36,13 @@ use std::io::ErrorKind;
 use std::net::Ipv6Addr;
 use std::path::Path;
 
-use h3_map_client::setup::{Event, Link, Lobby, Request};
+use h3_map_client::connect::Options;
+use h3_map_client::leaving::{Seat, Seats};
+use h3_map_client::setup::{Event, Link, Lobby, Refusal, Request};
 use h3_view::shell::menu::Did;
-use h3_view::shell::multiplayer::{Ask, Failure, Multiplayer, Row, Told};
+use h3_view::shell::multiplayer::{Ask, Failure, Multiplayer, Reason, Row, Told};
+
+use begin::Launch;
 
 pub mod begin;
 pub mod name;
@@ -154,6 +163,9 @@ struct Dialed<L> {
 /// How a link is dialed: by its address.
 type Dial<L> = Box<dyn FnMut(&str) -> Result<L, String>>;
 
+/// How a seat kept is taken again.
+type Retake = Box<dyn FnMut(&Seat) -> Result<Launch, String>>;
+
 /// The shell's connection to a server.
 pub struct Network<L = Link> {
     /// The server TCP/IP dials: the configured one, or the last one a search found.
@@ -162,9 +174,16 @@ pub struct Network<L = Link> {
     link: Option<Dialed<L>>,
     /// The server Search asked for, until it answers.
     search: Option<Dialed<L>>,
+    /// Whether a search found the server: a join refused there says why (the original's Search).
+    found: bool,
     /// When the lobby's list was asked last (ms on the window's clock).
     asked: u32,
     entered: Option<Entered<L>>,
+    /// The seats of servers' games this machine keeps.
+    seats: Seats,
+    retake: Retake,
+    /// A seat being taken again.
+    again: Option<Launch>,
 }
 
 impl<L: fmt::Debug> fmt::Debug for Network<L> {
@@ -174,33 +193,41 @@ impl<L: fmt::Debug> fmt::Debug for Network<L> {
             .field("link", &self.link)
             .field("search", &self.search)
             .field("entered", &self.entered)
+            .field("again", &self.again)
             .finish_non_exhaustive()
     }
 }
 
 impl Network {
     /// No connection yet, `server` the address TCP/IP dials (none: Search names one), the
-    /// servers' keys in the file `pins`.
+    /// servers' keys in the file `pins`, the seats kept beside it.
     #[must_use]
     pub fn new(server: Option<String>, pins: &Path) -> Self {
-        let pins = pins.to_owned();
+        let (pins, keys) = (pins.to_owned(), pins.to_owned());
         Self::over(
             server,
-            Box::new(move |address| Link::dial(address, HELLO, &pins)),
+            Box::new(move |address| Link::dial(address, HELLO, &keys)),
+            Seats::beside(&pins),
+            Box::new(move |seat| Launch::dialing(kept_seat(seat, &pins)?)),
         )
     }
 }
 
 impl<L: Lobbied> Network<L> {
-    /// No connection yet, the links dialed by `dial`.
-    fn over(server: Option<String>, dial: Dial<L>) -> Self {
+    /// No connection yet, the links dialed by `dial`, the seats kept in `seats` taken again by
+    /// `retake`.
+    fn over(server: Option<String>, dial: Dial<L>, seats: Seats, retake: Retake) -> Self {
         Self {
             server,
             dial,
             link: None,
             search: None,
+            found: false,
             asked: 0,
             entered: None,
+            seats,
+            retake,
+            again: None,
         }
     }
 
@@ -209,6 +236,13 @@ impl<L: Lobbied> Network<L> {
         self.link = None;
         self.search = None;
         self.entered = None;
+        self.again = None;
+    }
+
+    /// The seat of a game begun Join took again, once, for play behind its loading screen; the
+    /// dialog ended with it as with a game joined.
+    pub fn take_again(&mut self) -> Option<Launch> {
+        self.again.take_if(|again| again.taken())
     }
 
     /// The game in setup Host or Join entered, once, for its scenario screen.
@@ -228,6 +262,7 @@ impl<L: Lobbied> Network<L> {
         }
         let mut told = self.searched(now);
         told.extend(self.polled(now));
+        told.extend(self.retaken());
         for told in told {
             did = did.with(dialog.told(told));
         }
@@ -258,6 +293,9 @@ impl<L: Lobbied> Network<L> {
             }
             Ask::Host { player, game } => return self.host(&player, &game),
             Ask::Join { player, game } => {
+                if let Some(seat) = self.held(game, &player) {
+                    return self.retakes(&seat);
+                }
                 // The link lives while Join is enabled, but may have gone since.
                 if let Some(at) = &mut self.link {
                     at.player = cut(&player);
@@ -266,6 +304,63 @@ impl<L: Lobbied> Network<L> {
             }
         }
         Vec::new()
+    }
+
+    /// The seat this machine keeps of the game `game` begun on the open server: the one taken under
+    /// `player`'s name if there are more, else the newest. None for a game in setup, whatever an
+    /// older game's seat of its number says.
+    fn held(&self, game: u32, player: &str) -> Option<Seat> {
+        let at = self.link.as_ref()?;
+        if !at.link.lobby()?.games.iter().any(|g| g.game == game) {
+            return None;
+        }
+        let mut seats = kept(&self.seats, &at.address);
+        seats.retain(|seat| seat.game == game);
+        let named = seats.iter().rposition(|seat| seat.name == cut(player));
+        named.map_or_else(|| seats.pop(), |k| Some(seats.swap_remove(k)))
+    }
+
+    /// The seat `seat` dialed to be taken again.
+    fn retakes(&mut self, seat: &Seat) -> Vec<Told> {
+        match (self.retake)(seat) {
+            Ok(launch) => {
+                self.again = Some(launch);
+                Vec::new()
+            }
+            Err(why) => self.not_retaken(&why),
+        }
+    }
+
+    /// The seat being taken again, polled: taken, the dialog ends and its links close; refused or
+    /// lost, 456's box and why, the server's network open again.
+    fn retaken(&mut self) -> Vec<Told> {
+        let Some(again) = &mut self.again else {
+            return Vec::new();
+        };
+        if again.taken() {
+            return Vec::new();
+        }
+        let went = again.pass();
+        tell(&went.notes);
+        if let Some(why) = went.lost {
+            return self.not_retaken(&why);
+        }
+        if !again.taken() {
+            return Vec::new();
+        }
+        (self.link, self.search) = (None, None);
+        vec![Told::Entered]
+    }
+
+    /// The seat not taken again: why it is to standard error.
+    fn not_retaken(&mut self, why: &str) -> Vec<Told> {
+        eprintln!("h3-client shell: the seat kept: {why}");
+        self.again = None;
+        let mut told = vec![Told::Refused(Some(Reason::Seat))];
+        if let Some(at) = self.link.as_ref().filter(|at| at.welcomed) {
+            told.extend(opened(at, &self.seats));
+        }
+        told
     }
 
     /// Host's OK: a game in setup named `game` asked for under the server's first rules for
@@ -310,7 +405,7 @@ impl<L: Lobbied> Network<L> {
         self.search = None;
         let mut told = vec![Told::Failed(Failure::NotFound)];
         if let Some(at) = self.link.as_ref().filter(|at| at.welcomed) {
-            told.extend(opened(at));
+            told.extend(opened(at, &self.seats));
         }
         told
     }
@@ -325,10 +420,12 @@ impl<L: Lobbied> Network<L> {
                 Event::Welcomed(lines) => {
                     tell(&lines);
                     self.server = Some(at.address.clone());
+                    self.found = true;
                     at.welcomed = true;
                     self.link = self.search.take();
                     self.asked = now;
-                    return self.link.iter().flat_map(opened).collect();
+                    let seats = &self.seats;
+                    return self.link.iter().flat_map(|at| opened(at, seats)).collect();
                 }
                 Event::Goodbye(reason) => {
                     eprintln!("h3-client shell: {}: {reason:?}", at.address);
@@ -365,10 +462,10 @@ impl<L: Lobbied> Network<L> {
                     self.asked = now;
                     at.welcomed = true;
                     if !searching {
-                        told.extend(opened(at));
+                        told.extend(opened(at, &self.seats));
                     }
                 }
-                Event::Listed if !searching => told.extend(at.link.lobby().map(listed)),
+                Event::Listed if !searching => told.extend(games(at, &self.seats)),
                 Event::Opened(game) | Event::Joined(game) => {
                     let host = matches!(event, Event::Opened(_));
                     let kept = events.collect();
@@ -394,8 +491,8 @@ impl<L: Lobbied> Network<L> {
                     match request {
                         Some(Request::Open) => told.push(Told::NotHosted),
                         Some(Request::Join(_)) => {
-                            told.push(Told::Failed(Failure::Refused));
-                            told.extend(opened(at));
+                            told.push(Told::Refused(self.found.then(|| reason_of(reason))));
+                            told.extend(opened(at, &self.seats));
                         }
                         _ => {}
                     }
@@ -416,23 +513,68 @@ impl<L: Lobbied> Network<L> {
 }
 
 /// The network of `at` told open, its line the address without what every plain one starts with,
-/// and its games as last listed.
-fn opened<L: Lobbied>(at: &Dialed<L>) -> Vec<Told> {
+/// and its games as last listed, those whose seats `seats` keeps open.
+fn opened<L: Lobbied>(at: &Dialed<L>, seats: &Seats) -> Vec<Told> {
     let shown = at.address.strip_prefix("ws://").unwrap_or(&at.address);
     let mut told = vec![Told::Opened(Some(shown.trim_end_matches('/').to_owned()))];
-    told.extend(at.link.lobby().map(listed));
+    told.extend(games(at, seats));
     told
 }
 
-/// The lobby's list told.
-fn listed(lobby: &Lobby) -> Told {
-    Told::Games(rows(lobby))
+/// The lobby's list of `at` told, once it came.
+fn games<L: Lobbied>(at: &Dialed<L>, seats: &Seats) -> Option<Told> {
+    let held: Vec<u32> = (kept(seats, &at.address).iter().map(|s| s.game)).collect();
+    (at.link.lobby()).map(|lobby| Told::Games(rows(lobby, &held)))
+}
+
+/// The seats `seats` keeps of the server at `address`, oldest first; none (told on standard error)
+/// where the file does not read.
+fn kept(seats: &Seats, address: &str) -> Vec<Seat> {
+    let mut kept = seats.read().unwrap_or_else(|why| {
+        eprintln!("h3-client shell: the seats kept: {why}");
+        Vec::new()
+    });
+    kept.retain(|seat| seat.address == address);
+    kept
+}
+
+/// How `h3-map-view connect` names the seat `seat`, its token read from the seats beside `pins`.
+///
+/// # Errors
+/// As [`Options::parse`]'s.
+fn kept_seat(seat: &Seat, pins: &Path) -> Result<Options, String> {
+    let (game, player) = (seat.game.to_string(), seat.player.to_string());
+    let pins = pins.display().to_string();
+    let args = [
+        &seat.address,
+        "--game",
+        &game,
+        "--player",
+        &player,
+        "--name",
+        &seat.name,
+        "--pins",
+        &pins,
+    ];
+    Options::parse(&args.map(String::from))
+}
+
+/// Why the server refused a join, as the second box says it.
+const fn reason_of(refusal: Refusal) -> Reason {
+    match refusal {
+        Refusal::NoSuchGame => Reason::Gone,
+        Refusal::SetupFull => Reason::Full,
+        Refusal::BadName => Reason::Name,
+        Refusal::NotLoggedIn => Reason::Account,
+        Refusal::Draining => Reason::Closed,
+        _ => Reason::Other,
+    }
 }
 
 /// The list's rows: the games in setup, open while they take a player, and the games begun from
-/// one, closed, in the ids' order.
+/// one, closed but to the holder of a seat of theirs (`held`: MCL-Q196), in the ids' order.
 #[must_use]
-pub fn rows(lobby: &Lobby) -> Vec<Row> {
+pub fn rows(lobby: &Lobby, held: &[u32]) -> Vec<Row> {
     let waiting = lobby.setups.iter().map(|s| Row {
         game: s.game,
         name: s.name.clone(),
@@ -447,7 +589,7 @@ pub fn rows(lobby: &Lobby) -> Vec<Row> {
             name: setup.name.clone(),
             host: setup.host.clone(),
             players: setup.slots,
-            open: false,
+            open: held.contains(&g.game),
         })
     });
     let mut rows: Vec<Row> = waiting.chain(begun).collect();

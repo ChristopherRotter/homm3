@@ -7,9 +7,10 @@
 # line of the chat, Begin. Blue: the same up to TCP/IP, then the game by the list and Join (or with
 # --search by its address: Search, then Join), its town, a line. Begin: the loading screen on Red's
 # side, the wait, then the loading screen on Blue's, both on the map; Red's
-# End Turn, Blue's, day 2; each quits. Then both start again with the seats they kept (`--online`, by
-# `begin.online.again.windows.txt`): Red's window opens on its day 2, Blue's waiting; Red's End Turn,
-# Blue's turn; each quits.
+# End Turn, Blue's, day 2; each quits. Then both start again with the seats they kept (by
+# `begin.online.again.windows.txt`): Red's window by `--online`, open on its day 2; Blue's from the
+# main menu (E24 M8 T10, design-m8 §8.58): the begun game's row in the Multiplayer dialog's list, open
+# to its seat's holder, and Join; it opens waiting. Red's End Turn, Blue's turn; each quits.
 #
 #   clients/map/games/begin.online.window.sh [--search] [--slow] [--keep]
 #
@@ -219,11 +220,8 @@ EOF
 [ "$failed" = 0 ] || exit 1
 
 # Both started again on the seats they kept, the game on day 2: each opens where the game stands.
-for player in 0 1; do
-    seats=(red blue)
-    starts "${seats[$player]}" -again \
-        --online "ws://$address --game 1 --player $player --packs $root/packs"
-done
+starts red -again --online "ws://$address --game 1 --player 0 --packs $root/packs"
+starts blue -again --server "$address"
 played "$root/clients/map/games/begin.online.again.windows.txt" -again
 [ "$failed" = 0 ] && echo "== the two windows' game: both seats' records are the server's"
 exit "$failed"

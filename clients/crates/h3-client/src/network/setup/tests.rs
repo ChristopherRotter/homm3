@@ -114,6 +114,7 @@ fn texts() -> Texts {
             new_host: line(" hosts"),
             now_host: "you host".to_owned(),
             ping_word: "ping".to_owned(),
+            server: "Server".to_owned(),
             ping: format!("{SAID} ms"),
             lost: None,
             late: None,
