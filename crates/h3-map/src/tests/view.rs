@@ -2876,7 +2876,12 @@ fn check_told(
     // (E12 T43, the inbox's seed of 2026-12-07) Or by any reveal it is told of in another's
     // command (`TilesRevealed`): its own town's Lookout Tower, built by a town event at its turn
     // start the same day (TWN-SGT-001, TWN-EVT-003), or a visit held after a battle (GAM-DEC-007).
-    // The hero then stands on one of the tiles told, no more of them explored than told.
+    // The hero then stands on one of the tiles told, no more of them explored than told. Two cases
+    // no command of the plans makes today: (1) a Cover of Darkness object's visit (ADV-INF-003)
+    // hides tiles, then explores around every hero again with its Scouting now, untold: who adds
+    // the object to the plans allows the tiles a grown Scouting explores then; (2) another
+    // player's hero stepping onto a tile told revealed earlier in the same command passes as shown
+    // by the reveal, were its step not told.
     let shown = own || after.day != before.day || captor;
     let explored: u32 = (before.adventure.explored.iter())
         .zip(&after.adventure.explored)
