@@ -2098,3 +2098,52 @@ object reaches screen 3): M7's town screen hosts it (`sub2/QUEUE.md`'s inbox tol
 - **Left:** design-m6 §6.40's "Left": M7's T6e (the town's Marketplace, Artifact Merchants and
   Freelancer's Guild on the town screen, `sub2/QUEUE.md`'s inbox), a purchase's combination
   question (`MCL-STUB-111`), the turn's time's close.
+
+### M6 T6g — the view of the world: View Earth and View Air cast in play, read, drawn, recorded and played (2026-12-22)
+
+On `map-client/e24-m6-t6g` (from the queue's inbox: E12 T35 and T34b's entries; taken whole). One
+worker agent read, built, recorded, played and checked it; the lead opens the pull request and
+writes the closing docs. **No engine change:** protocol v147's `AdventureEvent::WorldViewed` gives
+every symbol and Expert View Earth's ground; one fact is missing, a mine's and a town's footprint on
+the minimap (`MCL-STUB-120`). `MCL-STUB-109` lifted.
+
+- **Read** (design-m6 §6.46; `docs/exe/map.toml`): `view_world_run` 0x5FBF90 whole, its dialog
+  0x5FA600 (named `view_world_create`) and procedure 0x5FCB10 (`view_world_proc`, before
+  `puzzle_opening_proc`), the part's laying out 0x5FC240, the zooms 0x5FC7A0, the minimap's point
+  0x5FC8F0, the level's callbacks 0x5FBDF0 and 0x5FBEC0, the draw 0x5FC4C0 and its nine passes with
+  their small copy 0x5F9D90, the symbol 0x5F73B0 whole, `minimap_draw`'s boxes 0x4132C5. **Corrected
+  against E12-design §48:** nothing revealed is seen on the minimap after the close (the full
+  update draws over it first); the shadows' and the fog's passes draw nothing.
+- **Built** (design-m6 §6.46 "Ours", §6.47, *provisional* where the agent chose):
+  `h3_map_view::world` (the layout `[world]`, the reveals with the spell a parameter, the part, the
+  picture, the window's input, the canvas) and `world::told` (the engine's symbols and ground beside
+  play's view, two symbols on a tile under `strict-fixed`), `compose::reduced` (the small tiles),
+  `scene::cells` (a tile's pieces pass by pass from the view's own code), `ToldArt::world`,
+  `Loop::world_closed`; `crate::world_play` (the window hosted over the map at the book's close),
+  `cast_play::Closed` with the world's view (its cast always given now), `Painter::kept`;
+  `Notice::Puzzle` in place of `Notice::World`; the harness's `h3-map-view world` and `h3map.py
+  world` (`clients/capture/h3world.py`), the runbook's "The view of the world". The client's
+  profile corrects three of the original's drawing slips (MCL-Q245 to MCL-Q247), `Bugs::Original`
+  has them.
+- **Recorded** (each twice under Wine, the whole screen compared; `clients/map/world/`, five
+  situations): thirty-five recordings (design-m6 §6.46 "Recorded"), thirty-two with 0 pixels
+  differing, the three on the one-level 108 × 108 map with the level's button's 1 024 (MCL-Q248: the
+  original shows it by a field nothing wrote): both casts at Basic, Advanced and Expert from the
+  book, the zooms, the levels, the minimap pressed and dragged past its edges, held buttons and
+  keys, maps of 36, 72, 108 and 144, the closes by OK, Enter and Escape with the points and the
+  explored tiles after. The first comparison found the symbols' cut read short (what the clip
+  leaves is drawn from the unclipped corner), read again and drawn so.
+- **Played:** `clients/map/games/world.window.txt` (four casts, both spells, all three masteries,
+  the zooms, the minimap, the levels, the puzzle map's notice, each close) 102 of 102 frames exact,
+  102 of 102 changes the headless loop's; `book-casts.window.txt` again with View Earth's window
+  in place of its notice, 172 of 172.
+- **Told:** `MCL-STUB-120` and `MCL-STUB-121` in `docs/stubs.toml`; MCL-Q245 to MCL-Q249 in
+  `docs/OPEN-QUESTIONS.md`; what the wire lacks is for the server and adventure lanes' inboxes (the
+  lead's).
+- **Sounds:** `view.wav` as the window opens (`adventure_spell` 0x41C5D4 and 0x41C685, both rows
+  built), `button.wav` at each button's down (`button_press` 0x4568B8); none at the minimap's press;
+  the terrain's track after the puzzle map (0x5FCB55) with `MCL-STUB-121`. `exe.py sounds --check`
+  covers all 156 sites.
+- **Checks:** (the final gates run on the merge with T6e)
+- **Left:** design-m6 §6.47's "Left": the footprints (`MCL-STUB-120`), the puzzle map
+  (`MCL-STUB-121`), V and the adventure options' buttons in play (M6 T0), MCL-Q249.
