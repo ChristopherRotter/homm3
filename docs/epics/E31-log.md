@@ -5344,4 +5344,138 @@ day where its view shows it.
 - **By shipped map** (10 pairs each): A Warm and Familiar Place 0.500 (always a draw), Dungeon Keeper
   0.325 ± 0.147, Fort Noxis 0.325 ± 0.180, Key to Victory 0.450 ± 0.098, Knee Deep in the Dead
   0.350 ± 0.131, Twins 0.550 ± 0.160. T7c3's four seeds a setting are the better reading of a map.
-- **The turn times** (point 13's budget, `h3 ai sweep` to day 28): (in progress)
+- **The turn times** (point 13's budget, `h3 ai sweep` to day 28): over it, 20 games of 1 600 and 5
+  turns past 1 s: T7c6. Policy 40's score and times: T7c7.
+
+## T7c6 — the speed: what the fair player's turns cost, cut (2026-12-22, increment 7)
+
+- **Why.** Policy 33's fair sweep of the shipped maps (1 600 games to day 28) broke ADR-0030 point
+  13's budget: 20 games over their size's mean (S 8: Fort Noxis and Good to Go; M 6; L 2; XL 4) and
+  5 turns over 1 s, the longest 1 679 ms. Its faithful sweep was stopped at 131 games.
+- **The wall clock was no measure that day:** the same binary on the same games read up to 40 % apart,
+  and the build of policy 32, from before this increment's work, was over it too (10 of 36 on the nine
+  worst maps). So the work went by instruction counts (callgrind), and every step had to give the old
+  state hashes.
+- **Commits.** The planning: `82866ecdd`, `818bef859`, `94ed7f13d` (`computer/` alone). The world:
+  `d8daecfec`, `478bcbe68`, `08c125f4d` (`cross-lane`: adventure; AI-Q99) and `d569fa806`
+  (`h3-adventure`'s `state.rs`, asked apart; it reverts alone). Merged at `f59965e80`, `6af3af62c`.
+
+**Where the time went, and what was done**
+
+| Waste | Now |
+|---|---|
+| `GameState::world` was 51 % (S) to 58 % (XL) of `choose_fair`; it built the whole observation to read a few facts | it asks the parts' own functions (`views_of`, `garrison_views`, `quick_view`, `tavern::views`, `AdventureState::ground_known`) |
+| each object tested against the sight, tile by tile | two more planes in `Sight`: one bit an anchor tells an object wholly out of sight or wholly in it |
+| the world's static map hashed for nobody | `StaticMap`'s hash is an `Option`, computed when asked |
+| a search weighed the same monsters again from every neighbouring tile, in up to five runs | the fights kept a planning, by ground and army (`fight::Once`, `Fights`), a search's by kept destination and tile (`Valued::answers`) |
+| each run searched the whole map for every colleague's claims | only where a claimed class is met, once a planning (`Valued::reaches`), in a box as wide as the bound lets plain ground go, the whole map only if the search reaches the box's edge |
+
+**Instructions, before and after** (the two halves each on its own branch, not counted together):
+
+| The planning (whole process) | before | after | |
+|---|---|---|---|
+| Good to Go, a fair game under `faithful`, d3 | 53.79 G | 18.51 G | -65.6 % |
+| Fort Noxis, a fair game under `faithful`, d3 | 25.22 G | 20.56 G | -18.5 % |
+| Hold the middle, its longest turn | 10.79 G | 2.64 G | -75.6 % |
+| War of the Mighty (Allies), its longest turn | 8.27 G | 6.24 G | -24.5 % |
+| Dragon Orb, its longest turn | 14.29 G | 11.02 G | -22.9 % |
+| `computer-turns-towns-36` (`choose` alone) | 24.58 G | 19.97 G | -18.7 % |
+
+| The world (inside `choose_fair`) | before | after | |
+|---|---|---|---|
+| S, Fort Noxis, 4 days: `choose_fair` | 1.63 G | 1.05 G | -35.8 % |
+| XL, Myth and Legend, 2 days: `choose_fair` | 20.98 G | 10.78 G | -48.6 % |
+| one world, S / XL | 2.08 M / 12.48 M | 0.63 M / 1.96 M | |
+
+**The wall clock, on one machine** (release, two threads):
+
+| | policy 33 | policy 39's code, both halves |
+|---|---|---|
+| the nine worst maps, d3 and d4, both profiles (36 games), hours apart | 3.17 ms a command, 23 games over, 5 turns over 1 s | 1.08 ms, **none over**, the longest turn 551 ms |
+| five of them, `faithful`, d3 and d4 (10 games), one run right after the other | 2.08 ms a command, 7 over | 0.86 ms, none over |
+
+In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policies differ (17 of the
+36 games end in the same state), so the figures by the command are the ones to compare.
+
+- **No choice changed:** 32 games of 28 days (the world), 20 games and the five long turns (the
+  planning) end in the old hashes; 2 643 worlds equal the old ones. No version moved.
+- **A long turn that is a fault, not a cost:** Dragon Orb, `faithful`, d3, day 22: hero 4 goes 581
+  times through one monolith and back. AI-Q102, T7d13.
+- **The gated workload** is past its threshold by improvement (19.97 G for the recorded 23.42 G; the
+  world is not in it). Not re-baselined: once, after T7d13.
+- **Left, not built:** the search's read-ahead over the whole map (12 to 21 % of these runs, the hero's
+  own searches alone; `h3-adventure`'s `search.rs`: needs consent); the fights kept from one command
+  to the next (8 to 14 %); the world's buffers or its static part kept by the host. For a host to set:
+  glibc's `MALLOC_TRIM_THRESHOLD_=67108864 MALLOC_MMAP_THRESHOLD_=33554432` take 15 to 21 % of the
+  fair variant's CPU time off on XL, the page faults of freed buffers, for memory kept by the process.
+
+## T7c7 — the final measurement of policy 40 (2026-12-22, increment 7)
+
+- **The score** (`h3 ai duel`, day 112, two threads, built at `ac368b2c8`; 720 games, 718 scored: map 94's
+  two are not playable, since the generator made it for one player; 0.5 is parity, pairs in brackets):
+
+  | | generated, maps 100 to 199 | generated, maps 200 to 299 | **both, 100 to 299** | generated, maps 0 to 99 | the six shipped maps |
+  |---|---|---|---|---|---|
+  | all | 0.512 ± 0.056 (100) | 0.565 ± 0.055 (100) | **0.539 ± 0.039** (200) | 0.586 ± 0.058 (99) | **0.412 ± 0.053** (60) |
+  | `base:faithful` | 0.535 ± 0.074 | 0.570 ± 0.074 | 0.552 ± 0.052 | 0.607 ± 0.082 | 0.467 ± 0.065 |
+  | `base:strict-fixed` | 0.490 ± 0.085 | 0.560 ± 0.081 | 0.525 ± 0.059 | 0.565 ± 0.081 | 0.358 ± 0.080 |
+  | difficulty 0 | 0.450 ± 0.091 | 0.512 ± 0.056 | 0.481 ± 0.054 | 0.500 ± 0.112 | 0.458 ± 0.133 |
+  | difficulty 1 | 0.450 ± 0.104 | 0.412 ± 0.130 | 0.431 ± 0.082 | 0.625 ± 0.144 | 0.417 ± 0.152 |
+  | difficulty 2 | 0.487 ± 0.144 | 0.688 ± 0.106 | 0.588 ± 0.094 | 0.461 ± 0.126 | 0.375 ± 0.113 |
+  | difficulty 3 | 0.600 ± 0.115 | 0.613 ± 0.126 | 0.606 ± 0.084 | 0.650 ± 0.140 | 0.375 ± 0.113 |
+  | difficulty 4 | 0.575 ± 0.159 | 0.600 ± 0.148 | 0.588 ± 0.108 | 0.688 ± 0.100 | 0.438 ± 0.088 |
+
+- **What to quote:** generated maps **0.539 ± 0.039** (maps 100 to 299, computed from the 200 pairs), at
+  parity or a little above it: the interval begins at 0.499. Maps 200 to 299 were played here for the
+  first time, 100 to 199 by policy 33 at T7c5; no guess was chosen on either. The two sets differ by
+  0.053 ± 0.078, which chance explains. Never quote maps 0 to 99, where the guesses were chosen (T7c2, T7c4). On
+  the six shipped maps the fair player stays below the faithful one, **0.412 ± 0.053** (T7c3 says why).
+- **Against policy 33** (T7c5), paired by map: +0.013 ± 0.013 (100 to 199), +0.008 ± 0.013 (0 to 99),
+  -0.004 ± 0.032 (shipped). 438 of the 518 games end in the same state. So the fair player's own
+  account (T7d12) and `master`'s rules merged since cost it nothing that shows.
+- **By shipped map** (10 pairs each): A Warm and Familiar Place and Key to Victory 0.500 (every pair
+  even), Dungeon Keeper 0.325 ± 0.147, Fort Noxis 0.375 ± 0.167, Knee Deep in the Dead 0.350 ± 0.131,
+  Twins 0.425 ± 0.180. With a draw counted as lost by a player already out: 0.388 ± 0.058 (35 draws;
+  the fair player out in 13, the faithful in 7). No player was out in a generated draw (83 draws).
+- **Sound:** no refusal, stall or endless battle in the 718 games.
+- **The turn times** (ADR-0030 point 13, `h3 ai sweep` to day 28, both variants): **GAP, to be filled
+  from `sweep40-fair` and `sweep40-faithful`** (games over by size, turns over 1 s, the slowest means,
+  the longest turn). The duel's own times are no measure of the budget: they run to day 112.
+
+## T7d12 — the fair player pays for what the engine gives its seat (AI-Q101; 2026-12-22, increment 7)
+
+- **Why.** The engine gives a computer's seat abilities no human has: the free Dimension Door
+  (ADV-SPL-007, since E12 T38), Town Portal's own form (TWN-TPT-004), the exchange in a town
+  (TWN-ROW-006). The fair player sits on such a seat and asked for all three, though ADR-0030 point 11
+  said it asks for none. The user: AI-Q101.
+- **Commits:** `47bf7c32b` (the Door), `9796f21a1` (Portal, exchange, the texts), merged at `a86e74927`;
+  `computer/`, `computer.toml` and `TRAPS.md` alone. `POLICY_VERSION` 40 (39 on its branch); no
+  encoding, hash or protocol.
+- **The Door** (CPU-WLK-005, -011): where the engine takes no points, the walk puts its price (at most
+  the points left) on the policy's own account, `Turn::spent`. The planner, the walk, the order of heroes
+  and the dig read the points through `Turn::points`. No cast at 0 points of the account.
+- **Town Portal** (CPU-PLN-011, CPU-WLK-014): cast only where a human's cast would be taken and lead to
+  the same town, and only with the price on the account; else the hero waits a day.
+- **The town exchange** (CPU-TWN-026): none between a town's visitor and its garrison hero, so an own
+  town's value leaves out the Statue of Legion parts it would hand over (CPU-TWN-005).
+- **What stays, since the engine does it without asking:** the merchants' and the Black Market's price, at
+  most one unit lower (TWN-MKT-006, ADV-MKT-007); the bad morale let off (BAT-MOR-004); the defending
+  hero's split army (CPU-ANS-012). The quick battle (GAM-BAT-018) favours neither variant.
+- **Limits.** The state still shows the points paid away; a memory lost, or a seat handed to a human,
+  in mid-turn forgets the debt; boarding and landing convert the state's points only. A human reaches
+  the town exchange for about a step's points by a meeting outside; the fair player does not try.
+- **Not taken:** a mark on the seat that the engine reads (`PlayerSetup`, the replay format, 14 files of
+  literals), a paying flag on the command (a payload naming its own price), a host's flag outside the
+  state (a replay would differ).
+- **Measured** (40 shipped maps, difficulties 1 to 4, 28 days, before and after): the fair variant's
+  Doors 2 and 2, Portals 0 and 0, artifacts moved in towns 51 and 0; 15 of 40 games end in another
+  state; the faithful variant's 80 games are unchanged. The score: T7c7. No game cast Town Portal, so
+  that part rests on its tests.
+- **Tests:** `h3-game` 1 229 at the branch, coverage without a gap. One mutation no test catches:
+  `.under(hiring.fog)` in `hire.rs`, the prospects' value of a hero for hire.
+- **Found, left:** the Legion term under `strict-fixed` in the faithful variant (the lane's inbox).
+
+## T7d13 — a gate closed to a hero that came back through it (AI-Q102; increment 7)
+
+**GAP: being built** (branch `wip/e31-speed`); the record is its worker's to give. The decision and the
+turn it comes from: AI-Q102 and T7c6.

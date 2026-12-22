@@ -68,6 +68,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   the workload against the first build's (a throwaway harness): do the same for a speed change.
   What it cannot compute is the caller's (`SearchAsks`: the danger map, `ai_fight_answer`, the
   boat marks; `SearchJumps`: mode 4's castable jumps and levels, as `pathfinder_run` sets them).
+- **What a planning keeps** (E31 T7c6, `Valued`'s `fights`, `answers`, `reaches`, each a `fight::Once`):
+  a fight by the ground and the army, a search's fight answer by the kept destination and the tile,
+  a colleague's reach by its search's start and whether the hero stands shown; the rest they read
+  is the hero's own in one state. An estimate that comes to read something else puts it into the key, and a
+  builder that changes a read (`Valued::paying`, `under`) empties what depends on it; else the
+  second question gets the first one's answer, and no refusal shows it. Check: the state hashes of
+  a dozen `h3 ai sweep` games before and after. Measure by instructions: the sandbox's wall clock
+  reads the same games up to 40 % apart from run to run.
 - The search's town travel (E31 T6c1, `search/gate.rs`, CPU-PTH-008, -009) asks
   `SearchAsks::castle_gate` at every passage through a town of the hero's team from mode 3 (the
   threat fold's searches too) and once per other own town of each such passage: the answers are
@@ -382,8 +390,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   uses them, never `on_fringe` or a mask's 48 offsets per object. Measure a world with `h3 ai
   computer --worlds true` on Myth and Legend at Impossible (XL) and callgrind's
   `<h3_game::state::GameState>::world`; the slowest game's mean (that map, faithful profile,
-  Impossible) held 280 ms of XL's 300 in T6g's sweep. What is left is the game's observation (about half)
-  and `StaticMap::finish`'s hash: the next cut is the host's cache (`E31-design.md` §5). **The
+  Impossible) held 280 ms of XL's 300 in T6g's sweep. Since T7c6 `GameState::world` asks the
+  observation's parts one by one, never `observe` (XL 12.5 M to 2.0 M Ir a world): a fact a player is
+  shown that `observe` alone adds does not reach the world. The next cut is the host's cache
+  (`E31-design.md` §5). **The
   world against the game** (T6g's sweep): a command names no object by its index (since E12 T44 a map
   garrison's is the open exchange's, `ArmyRef::MapGarrison`), so `choose_fair` maps nothing back; a
   command field that held one would name another object of the game; a world's derived structure that a rule
