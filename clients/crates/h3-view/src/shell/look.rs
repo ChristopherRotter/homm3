@@ -26,7 +26,7 @@ use serde::Deserialize;
 use super::credits::CreditsLook;
 use super::menu::{Arrow, Front, Kind, Stale, TITLE};
 use super::play::LoadingLook;
-use super::scenario::{DescriptionLook, ListLook, Scenario, TeamsLook};
+use super::scenario::{ChatLook, DescriptionLook, ListLook, Scenario, TeamsLook};
 use super::scores::ScoresLook;
 use super::system::SystemLayout;
 use super::won::WonLook;
@@ -92,6 +92,8 @@ pub struct ScenarioLayout {
     pub description: DescriptionLook,
     /// The advanced options (E27 M3 T3a).
     pub advanced: super::scenario::AdvancedLook,
+    /// A network game's chat and waits (E24 M8 T7d).
+    pub chat: ChatLook,
     /// Load's DEF on Begin in the load mode (E27 M4 T4b1: `scnrlod.def`).
     pub load_begin: String,
     /// Save's DEF on Begin in the save mode (E27 M5 T4a: `scnrsav.def`).
@@ -373,6 +375,7 @@ pub fn names(layout: &ShellLayout) -> Vec<String> {
         &layout.scenario.description,
     ));
     names.extend(super::scenario::advanced_names(&layout.scenario.advanced));
+    names.extend(super::scenario::chat_names(&layout.scenario.chat));
     let m = &layout.message;
     names.extend(
         [

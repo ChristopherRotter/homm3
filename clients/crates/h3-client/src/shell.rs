@@ -1028,6 +1028,8 @@ fn menus(
             )
             // The random map's tab (T5b).
             .chain(scenario::RANDOM_HELPED.iter().copied())
+            // A network game's chat (E24 M8 T7d).
+            .chain(scenario::CHAT_HELPED.iter().copied())
             .map(|(id, name)| {
                 let key = format!("shell.scenario.help.{name}");
                 (id, laid(&key, Style::Popup))
@@ -1113,6 +1115,12 @@ fn menus(
         }),
         // E27 M5 T4b: the save's box with no room (GENRLTXT 709).
         no_room: Some(laid("shell.scenario.no-room", Style::Ok)),
+        // E24 M8 T7d: a network game's chat, waits and boxes.
+        chat: Some(crate::network::setup::chat_texts(
+            &layout.scenario.chat,
+            &catalogue,
+            &|key: &str| laid(key, Style::Ok),
+        )),
     };
     // High Scores (E27 M4 T1a), the scores file's error box at a failed write named after the
     // window's file (T6, the review's item 7: `file_error_box`, GENRLTXT 11, style 1; the

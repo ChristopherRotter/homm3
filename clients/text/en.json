@@ -4,7 +4,6 @@
       "campaigns": "{Campaign}\n\nThe campaigns are not available yet.",
       "tutorial": "{Tutorial}\n\nThe tutorial is not available yet.",
       "network": "{Network Play}\n\nPlaying over a network is not available yet.",
-      "network-setup": "{Network Game}\n\nThe game waits on the server, but choosing its scenario is not available yet.",
       "scenario": "{Scenario Selection}\n\nThe scenario selection is not available yet.",
       "random-map": "{Random Map}\n\nMaking a random map is not available yet.",
       "play": "{Begin}\n\nThe game is set up, but playing it is not available yet.",

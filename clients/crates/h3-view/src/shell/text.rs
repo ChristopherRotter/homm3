@@ -57,6 +57,7 @@ pub const fn word(ended: Ended) -> &'static str {
         Ended::Multiplayer(false) => "cancel",
         Ended::Network => "network",
         Ended::Scenario(true) => "begin",
+        Ended::Disconnected => "disconnected",
         Ended::Play(PlayEnd::Lost) => "lost",
         Ended::Play(PlayEnd::Won) => "won",
     }

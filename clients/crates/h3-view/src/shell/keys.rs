@@ -15,7 +15,8 @@
 //!   T6b): Enter its OK (503).
 //! - **The scenario screen** (`scenario_dialog_create` 0x579960; E27 M3 T1a): S Show Available
 //!   Scenarios (128), R Random Map (130), A Show Advanced Options (129), Enter Begin (186),
-//!   Escape Back (188); its list's (`scenario_dialog_proc` 0x587D00, its scan codes 0x48, 0x50,
+//!   Escape Back (188), in a network game Tab the chat's switch (131: 0xF at 0x57A5A9; E24 M8
+//!   T7d); its list's (`scenario_dialog_proc` 0x587D00, its scan codes 0x48, 0x50,
 //!   0x49 and 0x51; E27 M3 T1b1): Up and Down the selection by a row, Page Up and Page Down the
 //!   top by a page, at the key's press; the description's scroll bar's (E27 M3 T2c, its arrows'
 //!   keys: 0x48 to 0x51) at the key's release: Up and Left a line back, Down and Right a line
@@ -148,7 +149,7 @@ pub const GAME_TYPE: [(Choice, &str, &str); 5] = [
 /// (`multiplayer_dialog_init` 0x50E050, `hot_seat_dialog_init` 0x511E20: the buttons' scan
 /// codes 1 and 0x1C; E27 M3 T1a, `scenario_dialog_create` 0x579960: the panel buttons' 0x1F, 0x13
 /// and 0x1E, Begin's 0x1C, Back's 1) and their dialog.
-pub const DIALOGS: [(u16, &str, &str, Context); 9] = [
+pub const DIALOGS: [(u16, &str, &str, Context); 10] = [
     (124, "multiplayer-cancel", "Escape", Context::Multiplayer),
     (519, "hot-seat-ok", "Return", Context::HotSeat),
     (520, "hot-seat-cancel", "Escape", Context::HotSeat),
@@ -158,6 +159,7 @@ pub const DIALOGS: [(u16, &str, &str, Context); 9] = [
     (129, "scenario-advanced", "A", Context::Scenario),
     (186, "scenario-begin", "Return", Context::Scenario),
     (188, "scenario-back", "Escape", Context::Scenario),
+    (131, "scenario-chat", "Tab", Context::Scenario),
 ];
 
 /// High Scores' buttons with a key (E27 M4 T1a), by id, with their names and the original's keys

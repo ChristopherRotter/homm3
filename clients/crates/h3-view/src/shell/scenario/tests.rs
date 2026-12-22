@@ -128,6 +128,7 @@ pub(crate) fn texts(bugs: Bugs) -> Texts {
             None,
             (BOX_PLAYER, bugs),
         )),
+        chat: None,
     }
 }
 

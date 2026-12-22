@@ -5747,6 +5747,60 @@ original = [{ at = "GENRLTXT:531" }]
 id = "shell.scenario.too-few"
 original = [{ at = "GENRLTXT:83" }]
 
+# A network game's scenario screen (E24 M8 T7d; design-m8 §8.40, §8.47): the chat's switch
+# (`scenario_chat_hide` 0x58CBF0, `scenario_chat_show` 0x58CA80), a guest's wait for the host's list
+# (0x584586) and the new host's (0x581060), the chat's system lines (each behind GENRLTXT 54, the
+# client's `map.clock.system`: an arrival 0x58A253, a leaving 0x588A0D, the new host's name 0x58B5AC,
+# this player the new host 0x58B132), the guests' wait at Begin (0x588F67), the session lost
+# (0x58899A) and the game begun without this player (0x588935). The lines, the ping's word and its
+# answer are `map.chat.*`.
+[[key]]
+id = "shell.scenario.chat.show"
+original = [{ at = "GENRLTXT:533" }]
+
+[[key]]
+id = "shell.scenario.chat.hide"
+original = [{ at = "GENRLTXT:532" }]
+
+[[key]]
+id = "shell.scenario.network.waiting"
+original = [{ at = "GENRLTXT:510" }]
+
+[[key]]
+id = "shell.scenario.network.rereading"
+original = [{ at = "GENRLTXT:503" }]
+
+[[key]]
+id = "shell.scenario.network.joined"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:526", printf = ["name"] }]
+
+[[key]]
+id = "shell.scenario.network.left"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:527", printf = ["name"] }]
+
+[[key]]
+id = "shell.scenario.network.new-host"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:529", printf = ["name"] }]
+
+[[key]]
+id = "shell.scenario.network.now-host"
+original = [{ at = "GENRLTXT:471" }]
+
+[[key]]
+id = "shell.scenario.network.launching"
+original = [{ at = "GENRLTXT:534" }]
+
+[[key]]
+id = "shell.scenario.network.lost"
+original = [{ at = "GENRLTXT:329" }]
+
+[[key]]
+id = "shell.scenario.network.late"
+original = [{ at = "GENRLTXT:525" }]
+
 # The scenario list (E27 M3 T1b1; design §3.2, §3.4; `scenario_dialog_redraw` 0x584550): the title
 # of a new game's screen (`scenario_titles` 0x6A8098: ArrayTxt.txt 229), the sizes' label, the
 # players column ("%d/%d", 0x679DC8: the colours anyone plays and those a human may), the size
@@ -6088,6 +6142,31 @@ original = [{ at = "HELP:257:1" }]
 [[key]]
 id = "shell.scenario.help.duration-bar"
 original = [{ at = "HELP:255:1" }]
+
+# A network game's chat's (E24 M8 T7d).
+[[key]]
+id = "shell.scenario.help.chat"
+original = [{ at = "HELP:48:1" }]
+
+[[key]]
+id = "shell.scenario.help.chat-lines"
+original = [{ at = "HELP:96:1" }]
+
+[[key]]
+id = "shell.scenario.help.chat-edit"
+original = [{ at = "HELP:97:1" }]
+
+[[key]]
+id = "shell.scenario.help.chat-plug"
+original = [{ at = "HELP:98:1" }]
+
+[[key]]
+id = "shell.scenario.help.chat-names"
+original = [{ at = "HELP:99:1" }]
+
+[[key]]
+id = "shell.scenario.help.chat-bar"
+original = [{ at = "HELP:253:1" }]
 
 [[key]]
 id = "shell.scenario.help.kind"
@@ -6658,10 +6737,6 @@ id = "shell.stub.tutorial"
 # over the game type menu it is reached from.
 [[key]]
 id = "shell.stub.network"
-
-# E24 M8 T7c: a network game hosted or joined, until its scenario screen (T7d, MCL-STUB-45).
-[[key]]
-id = "shell.stub.network-setup"
 
 [[key]]
 id = "shell.stub.scenario"
