@@ -5593,6 +5593,10 @@ In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policie
   Not run here: `deny` (CI's) and the original-data step (no LOD archives in the sandbox).
 - **After `master` 1563941** (E24 M8's fixes, protocol 160): the tests of `h3-protocol`, `h3-server`,
   `h3-cli` and `h3-ffi`, clippy over the workspace and over every client crate pass.
+- **Two gaps in `h3-map`'s step property**, met by #1805's CI and by further rounds here (one round in
+  ten): the Whirlpool's and the garrisons' checks took a command to hold one battle at most, its last;
+  since GAM-BAT-018 a guard's battle is decided first and what waited for it follows. The checks
+  read each decided battle by its place; both seeds kept. The engine was right in both.
 - **Three baselines set anew**, every other workload inside its threshold, the lane-only ones too:
 
   | workload | before | now | why |
