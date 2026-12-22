@@ -733,6 +733,12 @@ fn every_command(game: &GameState) -> Vec<Manage> {
             .chain([true, false].map(|on| Manage::Tactics { hero, on }))
             .chain(combined)
             .chain([Manage::Dismiss { hero }])
+            // E12 T46: of a hero with no upgrade specialty (`tests::specialty` has one's).
+            .chain((0..7).map(move |slot| Manage::Upgrade {
+                hero,
+                slot,
+                target: CreatureTypeId::from_raw(1),
+            }))
     });
     moves
         .chain(dismissals)
@@ -771,7 +777,8 @@ fn no_gift(game: &GameState, command: &Manage) -> bool {
         | Manage::Tactics { hero, .. }
         | Manage::Assemble { hero, .. }
         | Manage::Disassemble { hero, .. }
-        | Manage::Dismiss { hero } => hero == SECOND,
+        | Manage::Dismiss { hero }
+        | Manage::Upgrade { hero, .. } => hero == SECOND,
     }
 }
 
@@ -785,7 +792,8 @@ fn never(command: &Manage) -> bool {
         | Manage::Tactics { hero, .. }
         | Manage::Assemble { hero, .. }
         | Manage::Disassemble { hero, .. }
-        | Manage::Dismiss { hero } => hero == SECOND,
+        | Manage::Dismiss { hero }
+        | Manage::Upgrade { hero, .. } => hero == SECOND,
     }
 }
 

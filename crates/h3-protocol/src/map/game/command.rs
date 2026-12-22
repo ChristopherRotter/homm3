@@ -335,6 +335,12 @@ fn manage(m: EngineManage) -> Manage {
             at: position(at),
         },
         EngineManage::Dismiss { hero } => Manage::Dismiss { hero: hero.raw() },
+        // E12 T46 (v156).
+        EngineManage::Upgrade { hero, slot, target } => Manage::Upgrade {
+            hero: hero.raw(),
+            slot,
+            target: target.raw(),
+        },
     }
 }
 
@@ -705,6 +711,11 @@ fn manage_to_engine(m: Manage) -> EngineManage {
         Manage::Dismiss { hero } => EngineManage::Dismiss {
             hero: HeroId::new(hero),
         },
+        Manage::Upgrade { hero, slot, target } => EngineManage::Upgrade {
+            hero: HeroId::new(hero),
+            slot,
+            target: Handle::from_raw(target),
+        },
     }
 }
 
@@ -1028,5 +1039,6 @@ fn manage_reject(error: ManageError) -> ManageReject {
         ManageError::InTown => ManageReject::InTown {},
         ManageError::Critical => ManageReject::Critical {},
         ManageError::LastHero => ManageReject::LastHero {},
+        ManageError::NoUpgrade => ManageReject::NoUpgrade {},
     }
 }

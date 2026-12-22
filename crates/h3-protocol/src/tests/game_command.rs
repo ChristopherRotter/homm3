@@ -181,6 +181,12 @@ pub(super) fn every_command() -> Vec<GameCommand> {
             at: Position(0),
         },
         Manage::Dismiss { hero },
+        // E12 T46 (v156).
+        Manage::Upgrade {
+            hero,
+            slot: 6,
+            target: CreatureTypeId::from_raw(137),
+        },
     ];
     commands.extend(manage.map(GameCommand::Manage));
     commands.push(GameCommand::Town(TownCommand::Build {
@@ -411,6 +417,8 @@ fn every_rejection() -> Vec<GameCommandError> {
             ManageError::LastHero,
             // E10 T10b2 (v98).
             ManageError::Critical,
+            // E12 T46 (v156).
+            ManageError::NoUpgrade,
         ]
         .map(E::Manage),
     );
@@ -672,6 +680,7 @@ fn manage_back(error: w::ManageReject) -> ManageError {
         w::ManageReject::InTown {} => ManageError::InTown,
         w::ManageReject::LastHero {} => ManageError::LastHero,
         w::ManageReject::Critical {} => ManageError::Critical,
+        w::ManageReject::NoUpgrade {} => ManageError::NoUpgrade,
     }
 }
 
@@ -900,8 +909,9 @@ fn every_rejection_maps_back_and_round_trips() {
     // game's, 5 of the spell's own; T143a: `NoWater`, `OutOfWindow`, `NoBoat`; T143b: `NoPoints`,
     // `NoCastsLeft`, `NotFree`, `WrongKind`, `NotBuilt` gone; E09 T78: `NoTown`, `Occupied`,
     // `NotDestination`); E10 T3b1: a hire's `ReadOnly`, the game's `AllyHero`; E10 T4: the game's
-    // `Defeated`, `GameOver`; E10 T6a: `NotHuman`; E12 T9b: `Human`; E12 T39: `NotFlying`.
-    assert_eq!(errors.len(), 198);
+    // `Defeated`, `GameOver`; E10 T6a: `NotHuman`; E12 T9b: `Human`; E12 T39: `NotFlying`;
+    // E12 T46: a specialist's `NoUpgrade`.
+    assert_eq!(errors.len(), 199);
     let wire: BTreeSet<String> = errors.iter().map(|&e| kinds(&reject(e))).collect();
     assert_eq!(wire.len(), errors.len(), "distinct on the wire");
     for e in errors {

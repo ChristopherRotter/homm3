@@ -13,7 +13,7 @@
 use alloc::vec::Vec;
 use core::ops::RangeInclusive;
 
-use h3_content::Formation;
+use h3_content::{CreatureTypeId, Formation};
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 
 use super::{AdventureState, HeroOnMap};
@@ -547,5 +547,26 @@ impl AdventureState {
     ) -> Result<(), ArmyCommandError> {
         self.own_record_mut(player, hero)?.tactics = on;
         Ok(())
+    }
+
+    /// Replaces the creature of the stack in `slot` of `hero`'s army, a hero on the map or a
+    /// town's garrison hero, by `creature` (GAM-MAN-004, E12 T46: a hero's upgrade specialty away
+    /// from a town; TWN-UPG-001, TWN-TRF-001: [`Self::transform_stack`]), the slot's type alone
+    /// written as in the original's `creature_dialog` (0x4C6F19): the count kept, nothing merged,
+    /// the army's last stack allowed. The game checked the hero, a stack in the slot and the
+    /// creature for this state as it stands, and tells the slot returned (`StackChanged`); no
+    /// adventure event.
+    // rule: GAM-MAN-004
+    pub fn turn_stack(&mut self, hero: HeroId, slot: u8, creature: CreatureTypeId) -> ArmySlot {
+        // The checked hero and stack: none only defensively, so no branch.
+        self.hero_or_held_mut(hero)
+            .into_iter()
+            .flat_map(|on| on.army.iter_mut())
+            .filter(|stack| stack.slot == slot)
+            .for_each(|stack| stack.creature = creature);
+        ArmySlot {
+            army: ArmyRef::Hero(hero),
+            slot,
+        }
     }
 }

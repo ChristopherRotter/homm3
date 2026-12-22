@@ -39,6 +39,15 @@ budget held); their tasks in
 
 ## Inbox
 
+- 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
+  consent, E12 decision 92; **nothing changed in your paths; for you to know**): `Manage::Upgrade
+  { hero, slot, target }` (GAM-MAN-004): Gelu and Dracon upgrade their stacks anywhere, not only in a
+  town (`TWN-STUB-32` lifted). It is listed per hero (`legal_management`), as every management
+  command, so `legal_commands`, the env's actions and its masks are as they were: a policy of the
+  env reaches it only in a town (`TOWN_UPGRADE`). The original's computer has none: no function of
+  its reads the specialty table 0x679C80 (survey `E09-hero-buildings.md` §8.5), so `h3_game::computer`
+  gives none.
+
 - 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
   consent, E12 decisions 88 and 89; **changed in your paths, for your review; nothing to do**):
   a map garrison's exchange names its garrison without an object index. `ArmyRef::MapGarrison` is a

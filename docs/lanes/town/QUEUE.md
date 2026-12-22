@@ -21,6 +21,14 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 
+- 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
+  consent, E12 decision 92; **changed in your paths, for your review; nothing to do**):
+  `TWN-STUB-32` lifted: a specialist's upgrade away from a town is `h3_game::Manage::Upgrade`
+  (GAM-MAN-004). In your paths: `town/upgrade.rs`' payment and write are now `pay_and_turn`, which
+  both commands call, and `holds` is `pub(crate)`; `h3_adventure`'s `transform_stack` writes a
+  hero's stack by the new `AdventureState::turn_stack`. `TownCommand::Upgrade` accepts, refuses and
+  tells what it did; for a hero in a town the two do the same to the specialty's target.
+
 - 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
   consent, E12 decisions 88 and 89; **the reference you agreed to at E09 decision 67; nothing
   to do**): `h3_adventure::ArmyRef::MapGarrison` has no object index any more: it means the garrison

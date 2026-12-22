@@ -451,7 +451,8 @@ pub enum GameCommandError {
     SlotClosed,
     /// A University's purchase the treasury cannot pay (GAM-DEC-006, E08 T63a); since E08 T84b2
     /// also a `BuildBoat` (ADV-SHY-003), checked after the adventure's own checks; since E08 T95b
-    /// a hire dialog's purchase (GAM-DEC-008), checked after the map's ([`Self::Hire`]).
+    /// a hire dialog's purchase (GAM-DEC-008), checked after the map's ([`Self::Hire`]); since E12
+    /// T46 a specialist's upgrade (GAM-MAN-004).
     CannotPay,
     /// A hire dialog's purchase the map refused (GAM-DEC-008, ADV-HIR-002; E08 T95b), in this
     /// order: the creature not the source's, the amount 0 or above its count, no room in the army
@@ -549,6 +550,12 @@ impl fmt::Display for MapCastError {
 }
 
 impl core::error::Error for MapCastError {}
+
+impl From<ManageError> for GameCommandError {
+    fn from(error: ManageError) -> Self {
+        Self::Manage(error)
+    }
+}
 
 impl fmt::Display for GameCommandError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

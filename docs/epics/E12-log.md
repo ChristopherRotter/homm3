@@ -2804,6 +2804,63 @@ than its step (free boarding) keeps the `Met` tiles from the cut. The review's o
 the former search: 71 285 queries on 20 000 random maps, no difference. The random games of the three workloads are `master`'s (the
 same steps and queries). **Replays:** all 186 adventure goldens verify, none moved.
 
+### T46, a specialist's upgrade away from a town (2026-12-22, `adventure/e12-t46`, `cross-lane` server, ai, town, map-client)
+
+The one stub E12 still held, `TWN-STUB-32`, found by the audit and built on the user's answer
+(ADV-Q79 (a), decision 92): Gelu and Dracon upgrade their stacks wherever the original's creature
+dialog opens with the hero, not only in a town.
+
+**The reading, a second look** (survey `E09-hero-buildings.md` §8.5; the address map): the four callers
+that pass the hero and no town (0x4DDA3F the hero screen, 0x5AF459 the meeting, 0x51F02A the Kingdom
+Overview's heroes page, 0x5D4D21 the garrison dialogs) pass the hero in whose army the clicked stack
+stands. So in a meeting each hero's specialty meets its own stacks alone; an army dialog's group and
+a Garrison object's army have no hero and are offered nothing; a garrison hero has it from the hero
+screen its town opens (0x5D4F23), not from the Overview, whose list is the heroes on the map
+(0x51EA30). `creature_dialog` reads no tile, boat, day or movement point, and the button is the
+acting human's alone (0x5F47F0), never open in a battle. VCMI 1.7.5 is the same rule (a hero's army
+anywhere, the owner's alone); the wiki has the prices and is silent on the place. **The computer** has
+none: `docs/exe/map.toml` names its upgrades at the Hill Fort (`ai_hill_fort_visit`) and in a town
+(`ai_town_upgrades`) alone, no hero army's, and none of the 30 functions that read the specialty table
+0x679C80 is the computer's; nothing built for it.
+
+**Built** (GAM-MAN-004): `Manage::Upgrade { hero, slot, target }`, a management command, so given
+exactly when the hero's army may be managed (`check_managing`, `Together::admits_heroes`: the turn, or
+a meeting, a dialog or an exchange that holds the hero) and listed per hero (`legal_management`, before
+the dismissal). Checked in `state/specialty.rs`: the hero the actor's, on the map or in a town's
+garrison, the slot and its stack (the army commands' refusals), the target its specialty's
+(`ManageError::NoUpgrade`), the price held (`CannotPay`). The price, the payment, the write and what is
+told are the town's own: `town::upgrade::pay_and_turn`, which both commands call; a hero's stack is
+written by `h3_adventure`'s new `turn_stack` (`transform_stack` calls it). `manage_checked` gives the
+game's error now (`From<ManageError>`), as this is the one management command with a price. Protocol
+**v156**, the adventure replay format **v44** (`<player> upgrade <hero> <slot> <creature>`). No event,
+no hash and no policy version is new. The env has no management command, so none for this one: its
+policies reach a specialty's target in a town alone, as before. The clients never match a `Manage`
+whole: nothing changed there, and the button is the map client's to draw (its inbox).
+
+**A call of its own** (A-87): in a hot seat the original's exchange selects a team-mate's stack too
+(0x5AF31F to 0x5AF364), so the acting player may dismiss it or upgrade an ally's specialist's at its own
+price; in every other game type the owner must be the viewer. Refused always (`AllyHero`), also to the
+computer that takes from an ally (`ADV-QUIRK-90`): one rule for every ally, as decision 90.
+
+**Tests:** `h3-game`'s `tests/specialty.rs`: alone, at sea, without a point, the last stack, the whole
+treasury as the price; the meeting (each its own, a stack lent and given back), the exchange, the army
+dialog, an open offer; an ally's specialist four ways (the flag, the seat), its owner told red's
+hero's view; every listing equal to what `apply` accepts of 24 slots and targets; and a visitor and a
+garrison hero, event for event the town command's. `h3-map`: the oracles of the random games
+(`check_specialist`, the price in `check_conservation`), an arbitrary upgrade in 4 of 256 commands,
+the specialist's map. The wire's round trips, the replay text and its bad lines.
+
+**Replays:** the new map `e12-specialist-36.h3m` and its golden `specialist-upgrades-s1` (four upgrades
+alone, in a meeting and in an exchange, 6 100 gold); every other golden's header at format 44, one
+line each; all 189 of `fixtures/replays/adventure` and `original` verify, no hash moved, no random game
+either (`legal_commands` is as it was). **Measured** (CI's bench on this branch against its run on T44's
+head): `manage-army-12` 417 482 681 Ir for 417 434 931 (+0.01 %, one lookup of the specialty a
+listing), `legal-trades-36` 88 348 853 for 88 346 117 (0.00 %).
+
+**The review** (a fresh agent, by reading and in the executable): the rule right; the files and texts
+then still missing, the refusal's text, the equality of listing and check, the ally's view and the hot
+seat's clause added on it.
+
 ### T45, the audit of increment 4 and of E12 (2026-12-22, `adventure/e12-t45`)
 
 Written on T44's head, beside the last fixes of T39 to T44 and T42, finished on the integration

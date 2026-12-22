@@ -38,12 +38,14 @@ impl GameState {
     /// commands the heroes' details through `h3-heroes`' changes, each told (`HeroChanged`). Seen
     /// by the owner alone (ADR-0016 point 6). Since E09 T38b2 a dismissal (GAM-MAN-003), only
     /// outside a decision (else `DecisionOpen`): the town lane's leave (`town::leave::dismiss`),
-    /// its `HeroRemoved` seen by its owner and the players that see its tile.
+    /// its `HeroRemoved` seen by its owner and the players that see its tile. Since E12 T46 a
+    /// specialist's upgrade away from a town (GAM-MAN-004, [`Self::upgrade_by_specialty`]), the one
+    /// command here that costs.
     ///
     /// # Errors
     ///
     /// [`Self::check_managing`]'s, `DecisionOpen` for a hero the open decision does not hold,
-    /// then [`ManageError`]; nothing changed.
+    /// then [`ManageError`], since E12 T46 also [`GameCommandError::CannotPay`]; nothing changed.
     // rule: GAM-MAN-001
     pub(crate) fn manage<S: Sink>(
         &mut self,
@@ -69,10 +71,10 @@ impl GameState {
             Manage::Formation { hero, .. }
             | Manage::Tactics { hero, .. }
             | Manage::Assemble { hero, .. }
-            | Manage::Disassemble { hero, .. } => together.admits_heroes(core::iter::once(hero))?,
+            | Manage::Disassemble { hero, .. }
+            | Manage::Upgrade { hero, .. } => together.admits_heroes(core::iter::once(hero))?,
         }
         self.manage_checked(rules, player, together, command, sink)
-            .map_err(GameCommandError::Manage)
     }
 
     /// The ally's hero of `player`'s open meeting `together`, if it holds one (GAM-TEM-003; E10
@@ -141,8 +143,8 @@ impl GameState {
     ///
     /// # Errors
     ///
-    /// [`GameCommandError::AllyHero`]: its formation, flag, assembly, disassembly, dismissal or a
-    /// stack of it dismissed; unless `taken`, a stack or an artifact taken from it, a stack onto an
+    /// [`GameCommandError::AllyHero`]: its formation, flag, assembly, disassembly, dismissal, a
+    /// stack of it dismissed or upgraded by its specialty (E12 T46); unless `taken`, a stack or an artifact taken from it, a stack onto an
     /// occupied slot but a merge, an artifact onto an occupied position.
     // rule: GAM-TEM-003
     #[cold]
@@ -191,7 +193,8 @@ impl GameState {
             | Manage::Tactics { hero, .. }
             | Manage::Assemble { hero, .. }
             | Manage::Disassemble { hero, .. }
-            | Manage::Dismiss { hero } => hero == ally,
+            | Manage::Dismiss { hero }
+            | Manage::Upgrade { hero, .. } => hero == ally,
         };
         if refused {
             Err(GameCommandError::AllyHero(ally))
@@ -271,7 +274,7 @@ impl GameState {
         together: Together,
         command: Manage,
         sink: &mut S,
-    ) -> Result<(), ManageError> {
+    ) -> Result<(), GameCommandError> {
         let core = rules.core();
         match command {
             Manage::Army(command) => {
@@ -313,7 +316,7 @@ impl GameState {
                     && !(together == Together::Alone
                         && crate::town::exchange::admits(self, rules, player, (from.0, to.0)))
                 {
-                    return Err(ManageError::NotTogether);
+                    return Err(ManageError::NotTogether.into());
                 }
                 let moved = ArtifactMove {
                     from: from.1,
@@ -343,6 +346,10 @@ impl GameState {
             // rule: GAM-MAN-003
             Manage::Dismiss { hero } => {
                 crate::town::leave::dismiss(self, rules, (player, hero), sink)?;
+            }
+            // rule: GAM-MAN-004
+            Manage::Upgrade { hero, slot, target } => {
+                self.upgrade_by_specialty(rules, player, (hero, slot, target), sink)?;
             }
         }
         Ok(())

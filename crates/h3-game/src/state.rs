@@ -59,6 +59,7 @@ mod market;
 mod prison;
 mod rests;
 pub(crate) mod score;
+mod specialty;
 mod walk;
 pub(crate) mod world;
 

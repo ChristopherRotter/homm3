@@ -690,9 +690,9 @@ T21, accepted at ADV-Q75; built by T24a to T34c and audited by T35 (as built bel
 ### The original computer's own map rules (E12 increment 4)
 
 ADR-0016 points 1, 3, 4 and 6, ADR-0017 points 1, 6, 11 and 13 (E12 decisions 27, 81 to 90; the
-design note `epics/E12-design.md` §54 to §69; rules ADV-MOV-015, ADV-MOV-016, GAM-HER-007 and the
-amended ones of §68). Designed in E12 T36a and T36b, accepted at ADV-Q76; as built by T38 to T41 and
-T44 (audited by E12 T45).
+design note `epics/E12-design.md` §54 to §69; rules ADV-MOV-015, ADV-MOV-016, GAM-HER-007, GAM-MAN-004 and the
+amended ones of §68). Designed in E12 T36a and T36b, accepted at ADV-Q76; as built by T38 to T41,
+T44 and T46 (audited by E12 T45).
 
 - **Every rule of this increment for a computer reads the server's own mark of the seat**
   (`Seat::human`, `GameState::human`), never a payload; a client's seat is human. A take-over
@@ -721,6 +721,12 @@ T44 (audited by E12 T45).
   the actor's open exchange). The object index, which would count the objects before it, stays in
   the game's decision; a command that names the garrison without an open exchange is refused, the
   state untouched.
+- **A specialist's upgrade away from a town** (`Manage::Upgrade`, GAM-MAN-004; E12 decision 92;
+  T46) names the hero, a slot and the creature it becomes; the hero is checked to be the trusted
+  actor's and held by the open decision, the target against the hero's specialty, and the price is
+  the core's. An ally's hero is never upgraded, whoever plays the seat. The payment and the slot are
+  told to the actor alone, a garrison hero's town's changed view to each viewer at its level; the
+  listing answers for the actor's own heroes, so no refusal and no list tells of another's army.
 
 ### A cast's targets (E24 M6 T5f2)
 

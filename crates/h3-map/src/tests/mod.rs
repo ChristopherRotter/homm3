@@ -46,6 +46,7 @@ mod sea;
 mod sea_map;
 mod sea_xl_map;
 mod signs;
+mod specialist_map;
 mod spells_map;
 mod start_map;
 mod strategy;

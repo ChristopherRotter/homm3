@@ -90,8 +90,10 @@ use super::rollout::choose;
 /// GAM-BAT-017); version 42 (E12 T39): a flight with its stop
 /// (`h3_adventure::AdventureCommand::FlyTo` by its hero, stop and path, ADV-MOV-016); version 43
 /// (E12 T44): the management commands name a map garrison as the player's open exchange's, without
-/// version 13's object index. A replay of another version is refused ([`ReplayHeader::check`]).
-pub const REPLAY_FORMAT_VERSION: u32 = 43;
+/// version 13's object index; version 44 (E12 T46): a specialist's upgrade away from a town
+/// (`h3_game::Manage::Upgrade` by its hero, slot and target, GAM-MAN-004). A replay of another
+/// version is refused ([`ReplayHeader::check`]).
+pub const REPLAY_FORMAT_VERSION: u32 = 44;
 
 /// Identity of the rules and algorithms a replay depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]
