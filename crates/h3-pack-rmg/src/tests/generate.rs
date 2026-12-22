@@ -1126,8 +1126,6 @@ proptest! {
             // Step 8: each mine an object of class 53 after step 6's, of a resource; each of its
             // guards one of class 54, its serial the next after step 6's; the objects of class
             // 79 its resources, at most three a mine.
-            let first = map.mined.mines.first().copied().unwrap_or(objects.len());
-            prop_assert!(objects[..first].iter().all(|o| ![53, 79].contains(&o.class)));
             for &o in &map.mined.mines {
                 prop_assert_eq!(objects[o].class, 53);
                 prop_assert!(objects[o].subclass < 7);
@@ -1159,6 +1157,9 @@ proptest! {
             // asked for once (+0x1024); the Border Guards of class 9, in `strict-fixed` only
             // (RMG-QUIRK-27).
             let from = objects.len() - step_10.len();
+            // No mine and no resource before the first mine; without one, before step 10's.
+            let first = map.mined.mines.first().copied().unwrap_or(from);
+            prop_assert!(objects[..first].iter().all(|o| ![53, 79].contains(&o.class)));
             prop_assert_eq!(step_10, (from..objects.len()).collect::<Vec<_>>());
             prop_assert!(treasured.monsters.len() <= treasured.piles);
             for s in &treasured.seers {

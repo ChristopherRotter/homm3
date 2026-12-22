@@ -15,6 +15,7 @@
 //! edges are cut one may lie far off ([`FAR`]).
 
 use alloc::vec::Vec;
+use core::cmp::Ordering;
 
 use super::problem::UNIT;
 use crate::settings::Water;
@@ -139,11 +140,19 @@ impl Side {
         self.rounded = false;
     }
 
-    /// Whether its corner is nearer to `site` than to the centre.
-    fn beyond(&self, site: &Self) -> bool {
+    /// Its corner against the side of `site`: greater when it is nearer to `site` than to the
+    /// centre, equal on the line between them.
+    fn against(&self, site: &Self) -> Ordering {
         let product = |a: i64, b: i64| i128::from(a) * i128::from(b);
-        product(self.corner[0], site.to[0].into()) + product(self.corner[1], site.to[1].into())
-            > product(site.far, self.over)
+        let along = product(self.corner[0], site.to[0].into());
+        let up = product(self.corner[1], site.to[1].into());
+        (along + up).cmp(&product(site.far, self.over))
+    }
+
+    /// Whether the side of `site` cuts its corner off or runs through it. A side that would end
+    /// where it begins goes, so three lines through one point leave the same cell in any order.
+    fn ends_at(&self, site: &Self) -> bool {
+        self.against(site).is_ge()
     }
 }
 
@@ -197,12 +206,12 @@ const fn horizon(reach: i64) -> i64 {
     4 * (reach + AREA_CELL)
 }
 
-/// Whether a site at `to` from the centre, `far` its distance squared, may be nearer to one of the
-/// rounded corners than the centre is; no only when it is nearer to none: a corner is half a unit
-/// off at most on both axes. The centre itself, and a site on it, cut nothing.
+/// Whether a site at `to` from the centre, `far` its distance squared, may be as near to one of the
+/// rounded corners as the centre is; no only when it is nearer to none and on no neighbour's spot
+/// ([`Cutter::cut`]): a corner is half a unit off at most on both axes. The centre itself, and a site on it, cut nothing.
 fn may_cut(mut corners: impl Iterator<Item = [i32; 2]>, to: [i32; 2], far: i64) -> bool {
     let half = (far - i64::from(to[0].abs() + to[1].abs())) >> 1;
-    corners.any(|near| dot(near, to) > half)
+    corners.any(|near| dot(near, to) >= half)
 }
 
 impl Cell {
@@ -288,12 +297,12 @@ impl Cutter {
         let mut start = 0;
         for side in &self.ring {
             while let [.., last, _] = &self.polygon[start..]
-                && last.beyond(side)
+                && last.ends_at(side)
             {
                 self.polygon.pop();
             }
             while let [first, _, ..] = &self.polygon[start..]
-                && first.beyond(side)
+                && first.ends_at(side)
             {
                 start += 1;
             }
@@ -303,7 +312,7 @@ impl Cutter {
             self.polygon.push(*side);
         }
         while let [first, .., last, _] = &self.polygon[start..]
-            && last.beyond(first)
+            && last.ends_at(first)
         {
             self.polygon.pop();
         }
@@ -314,31 +323,29 @@ impl Cutter {
         true
     }
 
-    /// Cuts the polygon by `site`'s side; whether it lost anything.
+    /// Cuts the polygon by `site`'s side; whether it lost anything. Of two sites on one spot the
+    /// one of the lesser id has the side, whichever came first.
     fn cut(&mut self, mut site: Side) -> bool {
         let n = self.polygon.len();
-        let Some(first) = self.polygon.iter().position(|s| s.beyond(&site)) else {
+        let is_beyond = |s: &Side| s.against(&site).is_gt();
+        let Some(first) = self.polygon.iter().position(is_beyond) else {
+            for side in &mut self.polygon {
+                if side.to == site.to {
+                    side.site = side.site.min(site.site);
+                }
+            }
             return false;
         };
-        // The corners cut off are neighbours: from `first` to before `end`, or, when the very first
-        // is among them, from `back` before the last around to `end`.
-        let more = self.polygon[first + 1..].iter();
-        let end = first + 1 + more.take_while(|s| s.beyond(&site)).count();
-        let back = if first == 0 {
-            let last = self.polygon[end..].iter().rev();
-            last.take_while(|s| s.beyond(&site)).count()
-        } else {
-            0
-        };
+        // The corners cut off are neighbours, some before `first`, some after it, around the end.
+        let around = |k: usize| if k < n { k } else { k - n };
+        let goes = |k: &usize| self.polygon[around(*k)].ends_at(&site);
+        let before = (first + 1..first + n).rev().take_while(goes).count();
+        let after = (first + 1..first + n).take_while(goes).count();
         // The sides kept: from the one whose end is the first corner kept, around to the one whose
         // end is the first cut off, which keeps its beginning.
         self.cut.clear();
-        if back > 0 {
-            self.cut.extend_from_slice(&self.polygon[end..=n - back]);
-        } else {
-            self.cut.extend_from_slice(&self.polygon[end..]);
-            self.cut.extend_from_slice(&self.polygon[..=first]);
-        }
+        let kept = first + after + 1..=first + n - before;
+        (self.cut).extend(kept.map(|k| self.polygon[around(k)]));
         let last = self.cut.len() - 1;
         self.cut[last].end_at(&site);
         site.end_at(&self.cut[0]);
