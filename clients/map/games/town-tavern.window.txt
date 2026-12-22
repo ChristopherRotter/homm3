@@ -1,0 +1,52 @@
+# E24 M7 T6e2 (design-m7 §7.71): the town's Tavern in play, on the town set's `castle-tavern`
+# situation's map (Red's Castle Ashford with the Tavern and no hero in it, 20 000 gold): write it
+# with `h3-map-view situation map/town/situations/castle-tavern.toml --out <m>.h3m`, gzip it
+# (`gzip -c`), then `h3play.py run clients/map/games/town-tavern.window.txt --map <m>.gz`.
+# Ashford opened from the town list, its Tavern's dialog (the engine's rumour and two offers, its
+# clip), the first offer's hero screen held by the right button, the second offer selected, the
+# Thieves' Guild over the dialog (Red's one Tavern: level 1) and its Exit, Recruit
+# (`TownCommand::Hire`: the hired hero dissolved into the lower bar, 17 500 gold); the town's
+# Exit: the hired hero on the map at the town's entrance. Points at scale 1: the town list's first
+# slot (771, 228), the Tavern (28, 293), the offers' portraits (303, 379) and (393, 379), the
+# Thieves' Guild's button (256, 491), its window's Exit (747, 556), Recruit (522, 430), the
+# town's Exit (760, 555).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Ashford chosen, then its slot again: the town screen
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+shot town-open
+# the Tavern: its dialog with the rumour and the offers
+click 28 293
+wait 1.5
+shot tavern-open
+# the first offer's hero screen held, then released
+rdown 303 379
+wait 1
+shot tavern-held
+rup
+wait 1
+# the second offer selected
+click 393 379
+wait 1
+shot tavern-second
+# the Thieves' Guild over the dialog, its Exit
+click 256 491
+wait 1.5
+shot tavern-thieves
+click 747 556
+wait 1
+# Recruit: the hired hero into the lower bar, the price on the resource bar
+click 522 430
+wait 1.5
+shot tavern-hired
+# the town's Exit: the map with the hired hero on the town's entrance
+click 760 555
+wait 1.5
+shot map-back
+quit

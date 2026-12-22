@@ -409,6 +409,13 @@ impl<'a> Screen<'a> {
         if facts.faction == super::CONFLUX && building == super::UNIVERSITY {
             return self.student().map(|bar| (kit, Ask::University(bar)));
         }
+        // Since E24 M7 T6e2 (design-m7 §7.69) the tavern dialog: the Tavern of every faction and
+        // a Castle's Brotherhood of the Sword (no owner, hero or turn test before it).
+        if building == super::TAVERN
+            || (facts.faction == super::CASTLE && building == super::BROTHERHOOD)
+        {
+            return Some((kit, Ask::Tavern));
+        }
         let visitor = facts.visitor.hero.is_some();
         let given = self.transformer_bar();
         view_ask(building, (visitor, given), facts.creatures).map(|ask| (kit, ask))
@@ -476,6 +483,10 @@ impl<'a> Screen<'a> {
             }
             (Ask::University(_), _) => {
                 self.open_service(t, Window::University);
+                Ok(())
+            }
+            (Ask::Tavern, _) => {
+                self.open_service(t, Window::Tavern);
                 Ok(())
             }
             (Ask::Smith(_), Some(Given::Smith(facts))) => {
