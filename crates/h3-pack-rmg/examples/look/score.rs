@@ -1,17 +1,19 @@
 //! The distance: a map's statistics against the originals' of the same size, levels and water, as one
-//! score, 0 an ordinary original, with each statistic's part in it.
+//! score, 0 an ordinary original, with each family's and each statistic's part in it.
 //!
-//! A statistic becomes its place among the originals' (its normal score by seven quantiles, the
-//! original's bell curve gone on beyond them), the places are weighed against each other by how the
+//! A statistic becomes its place among the group's originals (its normal score by seven quantiles, the
+//! bell curve's scale gone on beyond them). The places are weighed against each other by how the
 //! originals' go together (the inverse of their correlations): two statistics that always move together
-//! and now do not are as telling as one far out. The sum of the squares, per level, less what an
-//! ordinary original has, over the way from there to the 95th percentile, times 1 000.
+//! and now do not are as telling as one far out. That sum of squares is taken over each family of
+//! statistics by itself and over all of them; each is measured from the originals' median in ways to
+//! their 95th percentile, averaged over the map's levels, and the farthest one counts. So a map without
+//! its roads is not excused by its good walls, and what no family sees alone the whole may.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use crate::record::Record;
-use crate::stats::{Features, HISTOGRAMS};
+use crate::stats::{Family, Features, HISTOGRAMS};
 
 /// The quantiles kept per group, level and statistic, and a normal variable's own.
 const QUANTILES: [f64; 7] = [0.025, 0.1, 0.25, 0.5, 0.75, 0.9, 0.975];
@@ -20,14 +22,22 @@ const NORMAL: [f64; 7] = [-1.96, -1.2816, -0.6745, 0.0, 0.6745, 1.2816, 1.96];
 const FARTHEST: f64 = 6.0;
 /// How far the correlations are drawn towards none: the matrix is of a sample.
 const SHRUNK: f64 = 0.2;
+/// The least variance of a statistic's places to be weighed.
+const LEAST_VARIANCE: f64 = 0.04;
 /// The score of the originals' 95th percentile, and the greatest.
 pub const ORDINARY: f64 = 1000.0;
 pub const WORST: f64 = 10_000.0;
 
 type Group = [usize; 3];
 
-/// Per statistic its quantiles; none where most of the group has none.
-type Rows = Vec<Option<[f64; 7]>>;
+/// What a missing statistic adds to its family's sum of squares where the whole group has it: a map
+/// without roads has no bends to be far out.
+const MISSING: f64 = 9.0;
+
+/// A statistic's quantiles in a group, and whether all of the group has it.
+type Row = ([f64; 7], bool);
+/// Per statistic; none where most of the group has none.
+type Rows = Vec<Option<Row>>;
 
 /// What the originals' levels of one kind, the surface's or the underground's, look like.
 #[derive(Default)]
@@ -39,6 +49,16 @@ struct Level {
     rows: BTreeMap<Group, Rows>,
     /// Per statistic the least scale it is measured by.
     floor: Vec<f64>,
+    /// The families' and the whole's.
+    blocks: Vec<Block>,
+}
+
+/// Statistics weighed together: a family's, or all.
+#[derive(Default)]
+struct Block {
+    columns: Vec<usize>,
+    /// What a missing statistic adds: [`MISSING`], nothing to the whole.
+    missing: f64,
     /// The inverse of the correlations.
     weights: Vec<Vec<f64>>,
     /// By the map's levels less 1 the originals' median sum and its way to the 95th percentile.
@@ -47,6 +67,9 @@ struct Level {
 
 pub struct Reference {
     levels: [Level; 2],
+    /// By the map's levels less 1 the originals' median farthest block and its way to the 95th
+    /// percentile.
+    usual: [(f64, f64); 2],
 }
 
 /// A map's score and what it is made of.
@@ -56,10 +79,15 @@ pub struct Score {
     pub score: f64,
     /// Before the cuts at 0 and 10 000: for ranks.
     pub raw: f64,
-    /// Per statistic (`s.` the surface's, `u.` the underground's) its part of the score and its
+    /// By [`BLOCKS`] each block's own, on the same scale.
+    pub blocks: [f64; BLOCKS],
+    /// Per statistic (`s.` the surface's, `u.` the underground's) its part of its family's and its
     /// place in standard deviations.
     pub parts: Vec<(String, f64, f64)>,
 }
+
+/// The families, in their order, and the whole.
+pub const BLOCKS: usize = Family::ALL.len() + 1;
 
 fn quantile(sorted: &[f64], q: f64) -> f64 {
     let at = q * (sorted.len() - 1) as f64;
@@ -103,23 +131,43 @@ impl Level {
         }
     }
 
-    /// The level's statistics as their places among the group's.
-    fn places(&self, group: Group, f: &Features) -> Vec<f64> {
+    /// The level's statistics as their places among the group's; none for one that is missing and
+    /// should not be.
+    fn places(&self, group: Group, f: &Features) -> Vec<Option<f64>> {
         let rows = &self.rows[&group];
         (0..self.names.len())
             .map(|k| match (&rows[k], self.value(f, k)) {
-                (Some(q), Some(v)) => place(v, q, self.floor[k]),
-                _ => 0.0,
+                (Some((q, _)), Some(v)) => Some(place(v, q, self.floor[k])),
+                (Some((_, true)), None) => None,
+                _ => Some(0.0),
+            })
+            .collect()
+    }
+}
+
+impl Block {
+    /// The parts of the sum of the squares.
+    fn parts(&self, places: &[Option<f64>]) -> Vec<f64> {
+        let of = || self.columns.iter().map(|&k| places[k]);
+        let z: Vec<f64> = of().map(Option::unwrap_or_default).collect();
+        (of().zip(&self.weights))
+            .map(|(place, row)| match place {
+                Some(a) => a * row.iter().zip(&z).map(|(w, b)| w * b).sum::<f64>(),
+                None => self.missing,
             })
             .collect()
     }
 
-    /// The parts of the sum of the squares.
-    fn parts(&self, places: &[f64]) -> Vec<f64> {
-        (places.iter().zip(&self.weights))
-            .map(|(z, row)| z * row.iter().zip(places).map(|(w, y)| w * y).sum::<f64>())
-            .collect()
+    fn sum(&self, places: &[Option<f64>]) -> f64 {
+        self.parts(places).iter().sum()
     }
+}
+
+/// The median of `values` and the way from there to the 95th percentile.
+fn usual(mut values: Vec<f64>) -> (f64, f64) {
+    values.sort_by(f64::total_cmp);
+    let median = quantile(&values, 0.5);
+    (median, quantile(&values, 0.95) - median)
 }
 
 /// A value's normal score by its group's quantiles.
@@ -171,44 +219,69 @@ impl Reference {
     pub fn new(maps: &[Record], others: &[Record]) -> Self {
         let mut out = Self {
             levels: [Level::default(), Level::default()],
+            usual: [(0.0, 1.0); 2],
         };
         for (z, level) in out.levels.iter_mut().enumerate() {
-            let of = |maps: &[Record]| -> Vec<(Group, usize, Features)> {
-                (maps.iter())
-                    .filter_map(|r| Some((r.group(), r.levels.len() - 1, r.levels.get(z)?.clone())))
-                    .collect()
-            };
-            let (maps, others) = (of(maps), of(others));
-            level.learn(&maps);
+            let of: Vec<(Group, &Features)> = (maps.iter())
+                .filter_map(|r| Some((r.group(), r.levels.get(z)?)))
+                .collect();
+            level.learn(&of);
             for two in z..2 {
-                let mut sums: Vec<f64> = (others.iter())
-                    .filter(|o| o.1 == two)
-                    .map(|o| level.parts(&level.places(o.0, &o.2)).iter().sum())
+                let places: Vec<_> = (others.iter())
+                    .filter(|r| r.levels.len() == two + 1)
+                    .map(|r| level.places(r.group(), &r.levels[z]))
                     .collect();
-                sums.sort_by(f64::total_cmp);
-                let median = quantile(&sums, 0.5);
-                level.usual[two] = (median, quantile(&sums, 0.95) - median);
+                for block in &mut level.blocks {
+                    block.usual[two] = usual(places.iter().map(|p| block.sum(p)).collect());
+                }
             }
+        }
+        for two in 0..2 {
+            let of = others.iter().filter(|r| r.levels.len() == two + 1);
+            let farthest = of.map(|r| farthest(&out.blocks(r)));
+            out.usual[two] = usual(farthest.collect());
         }
         out
     }
 
+    /// Each block's sum in ways from the originals' median to their 95th percentile, the mean of the
+    /// map's levels.
+    fn blocks(&self, map: &Record) -> [f64; BLOCKS] {
+        let mut out = [(0.0, 0.0); BLOCKS];
+        for (level, f) in self.levels.iter().zip(&map.levels) {
+            let places = level.places(map.group(), f);
+            for (block, (sum, of)) in level.blocks.iter().zip(&mut out) {
+                // The underground has no sea.
+                if !block.columns.is_empty() {
+                    let (median, way) = block.usual[map.levels.len() - 1];
+                    *sum += (block.sum(&places) - median) / way;
+                    *of += 1.0;
+                }
+            }
+        }
+        out.map(|(sum, of)| sum / of)
+    }
+
     pub fn score(&self, map: &Record) -> Score {
         let n = map.levels.len();
-        let (mut raw, mut parts) = (0.0, Vec::new());
+        let (median, way) = self.usual[n - 1];
+        let blocks = self.blocks(map).map(|b| (b - median) / way * ORDINARY);
+        let raw = farthest(&blocks);
+        let mut parts = Vec::new();
         for ((level, f), prefix) in self.levels.iter().zip(&map.levels).zip(["s", "u"]) {
             let places = level.places(map.group(), f);
-            let (median, way) = level.usual[n - 1];
-            let scale = ORDINARY / way / n as f64;
-            let of = level.parts(&places);
-            raw += (of.iter().sum::<f64>() - median) * scale;
-            for ((name, part), z) in level.names.iter().zip(of).zip(places) {
-                parts.push((format!("{prefix}.{name}"), part * scale, z));
+            for block in &level.blocks[..BLOCKS - 1] {
+                let scale = ORDINARY / way / block.usual[n - 1].1 / n as f64;
+                for (part, &k) in block.parts(&places).into_iter().zip(&block.columns) {
+                    let name = format!("{prefix}.{}", level.names[k]);
+                    parts.push((name, part * scale, places[k].unwrap_or(f64::NAN)));
+                }
             }
         }
         Score {
             score: raw.clamp(0.0, WORST),
             raw,
+            blocks,
             parts,
         }
     }
@@ -221,7 +294,7 @@ impl Reference {
                 continue;
             };
             for (name, row) in level.names.iter().zip(rows) {
-                if let Some(q) = row {
+                if let Some((q, _)) = row {
                     let _ = writeln!(
                         out,
                         "| {prefix}.{name} | {:.3} | {:.3} | {:.3} |",
@@ -242,7 +315,9 @@ impl Reference {
     pub fn places(&self, map: &Record) -> Vec<f64> {
         (self.levels.iter().enumerate())
             .flat_map(|(z, level)| match map.levels.get(z) {
-                Some(f) => level.places(map.group(), f),
+                Some(f) => (level.places(map.group(), f).into_iter())
+                    .map(Option::unwrap_or_default)
+                    .collect(),
                 None => vec![0.0; level.names.len()],
             })
             .collect()
@@ -256,11 +331,11 @@ impl Reference {
 }
 
 impl Level {
-    fn learn(&mut self, maps: &[(Group, usize, Features)]) {
+    fn learn(&mut self, maps: &[(Group, &Features)]) {
         // The pooled histograms, each map the same weight; the mix by its obstacles.
         for k in 0..HISTOGRAMS.len() {
             let mut pool: BTreeMap<u32, f64> = BTreeMap::new();
-            for (_, _, f) in maps {
+            for (_, f) in maps {
                 let all: u32 = f.histograms[k].values().sum();
                 let each = if k == 3 { 1.0 } else { f64::from(all.max(1)) };
                 for (&key, &n) in &f.histograms[k] {
@@ -277,25 +352,26 @@ impl Level {
         }
         let mut names: Vec<String> = maps
             .iter()
-            .flat_map(|m| m.2.stats.keys().cloned())
+            .flat_map(|m| m.1.stats.keys().cloned())
             .collect();
         names.sort();
         names.dedup();
         names.extend(HISTOGRAMS.map(|(n, family)| format!("{}.{n}", family.name())));
         self.names = names;
         let mut groups: BTreeMap<Group, Vec<&Features>> = BTreeMap::new();
-        for (group, _, f) in maps {
+        for (group, f) in maps {
             groups.entry(*group).or_default().push(f);
         }
-        let values: BTreeMap<Group, Vec<Vec<f64>>> = (groups.into_iter())
+        let values: BTreeMap<Group, Vec<(Vec<f64>, bool)>> = (groups.into_iter())
             .map(|(group, of)| {
                 let column = |k: usize| {
                     let mut v: Vec<f64> = of.iter().filter_map(|f| self.value(f, k)).collect();
                     v.sort_by(f64::total_cmp);
+                    let all = 100 * v.len() >= 99 * of.len();
                     if 2 * v.len() > of.len() {
-                        v
+                        (v, all)
                     } else {
-                        Vec::new()
+                        (Vec::new(), false)
                     }
                 };
                 (group, (0..self.names.len()).map(column).collect())
@@ -303,7 +379,10 @@ impl Level {
             .collect();
         // A statistic that hardly varies within a group is measured by a share of its spread over all.
         let spread = |k: usize| {
-            let all: Vec<f64> = values.values().flat_map(|v| v[k].iter().copied()).collect();
+            let all: Vec<f64> = values
+                .values()
+                .flat_map(|v| v[k].0.iter().copied())
+                .collect();
             let n = all.len().max(1) as f64;
             let mean = all.iter().sum::<f64>() / n;
             let square = all.iter().map(|v| (v - mean) * (v - mean)).sum::<f64>() / n;
@@ -312,11 +391,18 @@ impl Level {
         self.floor = (0..self.names.len()).map(spread).collect();
         self.rows = (values.into_iter())
             .map(|(group, columns)| {
-                let row = |v: Vec<f64>| (!v.is_empty()).then(|| QUANTILES.map(|q| quantile(&v, q)));
+                let row = |(v, all): (Vec<f64>, bool)| {
+                    (!v.is_empty()).then(|| (QUANTILES.map(|q| quantile(&v, q)), all))
+                };
                 (group, columns.into_iter().map(row).collect())
             })
             .collect();
-        let places: Vec<Vec<f64>> = maps.iter().map(|(g, _, f)| self.places(*g, f)).collect();
+        let places: Vec<Vec<f64>> = (maps.iter())
+            .map(|(g, f)| {
+                let of = self.places(*g, f).into_iter();
+                of.map(Option::unwrap_or_default).collect()
+            })
+            .collect();
         let (n, m) = (self.names.len(), places.len() as f64);
         let mut together = vec![vec![0.0; n]; n];
         for z in &places {
@@ -326,16 +412,34 @@ impl Level {
                 }
             }
         }
-        for (i, row) in together.iter_mut().enumerate() {
-            for (k, v) in row.iter_mut().enumerate() {
-                if i == k {
-                    // A statistic that never varies stays out of the others' way.
-                    *v = v.max(0.05);
-                } else {
-                    *v *= 1.0 - SHRUNK;
+        let family = |k: usize| {
+            let name = self.names[k].split_once('.').expect("a family").0;
+            Family::ALL.iter().position(|f| f.name() == name)
+        };
+        self.blocks = (0..BLOCKS)
+            .map(|b| {
+                // One that hardly ever varies says nothing.
+                let varies = (0..n).filter(|&k| together[k][k] > LEAST_VARIANCE);
+                let columns: Vec<usize> = varies
+                    .filter(|&k| b == BLOCKS - 1 || family(k) == Some(b))
+                    .collect();
+                let shrunk =
+                    |i: usize, k: usize| together[i][k] * if i == k { 1.0 } else { 1.0 - SHRUNK };
+                let matrix = (columns.iter())
+                    .map(|&i| columns.iter().map(|&k| shrunk(i, k)).collect())
+                    .collect();
+                Block {
+                    missing: if b == BLOCKS - 1 { 0.0 } else { MISSING },
+                    weights: inverse(matrix),
+                    columns,
+                    ..Block::default()
                 }
-            }
-        }
-        self.weights = inverse(together);
+            })
+            .collect();
     }
+}
+
+/// The farthest of the blocks.
+fn farthest(blocks: &[f64; BLOCKS]) -> f64 {
+    blocks.iter().copied().fold(f64::NEG_INFINITY, f64::max)
 }

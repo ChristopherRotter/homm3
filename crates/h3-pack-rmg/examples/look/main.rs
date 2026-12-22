@@ -59,7 +59,7 @@ use canvas::Canvas;
 use cases::{Case, SIZES, WATERS, cases, mix, shared_out};
 use damage::Treatment;
 use record::Record;
-use score::{ORDINARY, Reference};
+use score::{BLOCKS, ORDINARY, Reference};
 use stats::Family;
 
 struct Rules {
@@ -400,24 +400,23 @@ fn report(files: &[String]) {
     );
     let families = Family::ALL.map(Family::name).join(" | ");
     println!(
-        "\n| maps made | maps | score: 10 % | median | 90 % | above {ORDINARY} | AUC | {families} |"
+        "\n| maps made | maps | score: 10 % | median | 90 % | above {ORDINARY} | AUC | {families} | all |"
     );
-    println!("|---|{}", "---:|".repeat(6 + Family::ALL.len()));
+    println!("|---|{}", "---:|".repeat(6 + BLOCKS));
     let row = |way: &str, maps: &[Record]| {
         let mut raws = raw(maps);
         let auc = auc(&base, &raws);
         raws.sort_by(f64::total_cmp);
         let at = |q: f64| raws[((raws.len() - 1) as f64 * q) as usize].clamp(0.0, score::WORST);
         let above = raws.iter().filter(|&&v| v > ORDINARY).count() as f64 / raws.len() as f64;
-        let mut parts = [0.0; Family::ALL.len()];
+        // How often each block alone is above the ordinary.
+        let mut parts = [0.0; BLOCKS];
         for r in maps {
-            for (name, part, _) in reference.score(r).parts {
-                let family = name.split('.').nth(1).expect("a family");
-                let k = Family::ALL.iter().position(|f| f.name() == family);
-                parts[k.expect("known")] += part / maps.len() as f64;
+            for (part, block) in parts.iter_mut().zip(reference.score(r).blocks) {
+                *part += f64::from(u8::from(block > ORDINARY)) / maps.len() as f64;
             }
         }
-        let parts = parts.map(|p| format!("{p:.0}")).join(" | ");
+        let parts = parts.map(|p| format!("{:.0} %", 100.0 * p)).join(" | ");
         println!(
             "| {way} | {} | {:.0} | {:.0} | {:.0} | {:.1} % | {auc:.3} | {parts} |",
             maps.len(),
