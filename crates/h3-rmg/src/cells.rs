@@ -45,6 +45,9 @@ pub struct Cell {
 }
 
 impl Cell {
+    /// The zone byte of a cell of no zone.
+    pub(crate) const NO_ZONE: u8 = 0xFF;
+
     /// The zone byte, +0x20 bits 16-23 (0xFF none).
     pub const fn zone_byte(&self) -> u8 {
         (self.zone >> 16) as u8
