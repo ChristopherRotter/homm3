@@ -5,13 +5,13 @@
 //! (0x4DDA3F), a meeting (0x5AF459), the Kingdom Overview's heroes page (0x51F02A), an army
 //! dialog and a Garrison object's exchange (0x5D4D21). Each passes the hero whose army the clicked
 //! stack stands in, so a specialist upgrades its own stacks alone: not the met hero's, nor the
-//! garrison's, whose bar has no hero. One deviation (A-87, survey §8.5): in a hot seat the original's
-//! exchange opens the dialog over a team-mate's stack too (its select asks the team there,
-//! 0x5AF31F to 0x5AF364; the owner in every other game), so the acting player may upgrade an ally's
-//! specialist's stack at its own price; here an ally's hero is refused always (`AllyHero`,
-//! GAM-TEM-003), as every other change of it. No test of a tile, a boat, the movement points or a day: the
-//! hero's whole stack, any number a turn, for the price the current player holds. The town's
-//! upgrade, with the same target for a hero in a town, is `town::upgrade`.
+//! garrison's, whose bar has no hero. One deviation (A-87, survey §8.5): in a hot seat the
+//! original's exchange opens the dialog over a team-mate's stack too (its select asks the team
+//! there, 0x5AF31F to 0x5AF364; the owner in every other game), so the acting player may upgrade an
+//! ally's specialist's stack at its own price; here an ally's hero is refused always (`AllyHero`,
+//! GAM-TEM-003), as every other change of it. No test of a tile, a boat, the movement points or a
+//! day: the hero's whole stack, any number a turn, for the price the current player holds. The
+//! town's upgrade, with the same target for a hero in a town, is `town::upgrade`.
 
 use alloc::vec::Vec;
 

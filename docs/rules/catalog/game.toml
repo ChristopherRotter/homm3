@@ -1362,7 +1362,7 @@ quirks   = ["TWN-QUIRK-26"]
   [[rule.source]]
   kind       = "wiki"
   ref        = "Heroes 3 wiki, Gelu: the four creatures and the prices, 300, 250, 200 and 175 gold, which are the cost differences to the Sharpshooter's 400; silent on where the upgrade is made"
-  url        = "https://heroes.thelazy.net/index.php/Gelu"
+  url        = "https://heroes.v.thelazy.net/index.php/Gelu"
   retrieved  = "2026-12-22"
   confidence = "medium"
 

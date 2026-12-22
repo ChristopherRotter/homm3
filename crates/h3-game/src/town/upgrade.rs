@@ -100,9 +100,9 @@ pub(crate) fn upgrade<S: Sink>(
 /// GAM-MAN-004's away from a town): the price ([`h3_towns::upgrade_price`], the core's) within
 /// `player`'s treasury, then paid (`ResourcePaid` per resource, the price's order), the slot's
 /// creature written by `turn`, `StackChanged` of its slot to `player`, then each view of `towns`
-/// that it made told to its viewer ([`Told`]): the town the command names, or the one whose garrison
-/// hero's army it changes; none for a hero on the map, a visitor too, whose army no town's view
-/// shows.
+/// that it made told to its viewer ([`Told`]): the town the command names, or the one whose
+/// garrison hero's army it changes; none for a hero on the map, a visitor too, whose army no
+/// town's view shows.
 ///
 /// # Errors
 ///
@@ -155,8 +155,9 @@ pub(super) fn specialty_upgrading(
         })
 }
 
-/// Whether `treasury` holds the price of upgrading `stack` into `target` ([`h3_towns::upgrade_price`];
-/// since E12 T46 the listing of an upgrade away from a town asks it too, GAM-MAN-004).
+/// Whether `treasury` holds the price of upgrading `stack` into `target`
+/// ([`h3_towns::upgrade_price`]; since E12 T46 the listing of an upgrade away from a town asks it
+/// too, GAM-MAN-004).
 pub(crate) fn holds(
     core: &Ruleset,
     (stack, target): (&ArmyStack, CreatureTypeId),
