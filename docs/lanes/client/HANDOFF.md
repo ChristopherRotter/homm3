@@ -19,7 +19,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `clients/README.md`, "The player's program, its folders and its package"): the user's Windows machine
   (T6) is open; the names (Q2, CLT-Q190) stop the first release, and when it is (SRV-Q47) hangs on
   `h3-client` joining a server (`CLT-STUB-6`); on `claude/adoring-clarke-bi2fzu` with the server lane's
-  E22 (its HANDOFF). E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
+  E22 (its HANDOFF), no pull request open yet. E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
   the closure", the queue's inbox). Workspace `clients/` (`clients/README.md`), gates
   `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`), ADR-0024; the harness
   `clients/capture/README.md`.
@@ -59,8 +59,8 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
   player's folder (E28 M1 T1), the program's own files without a build path, the installation found
   or asked once, `h3://` registered, the packages for Windows and Linux with their notices, in the
   release's workflow. No original data: nothing of it was seen with the game; GitHub's Windows started
-  it without a window. A fresh review's ten findings fixed (`writes`: no write into an installation); a
-  second round's were being fixed when this was written.
+  it without a window. Two fresh reviews' findings fixed: no write into an installation, whatever names the
+  place (`writes`, and `clients/clippy.toml`, which bans one around it).
 - **2026-12-21, E28 and E32 refined (docs only; `claude/tender-volta-vs07os`, #1751).** Two of the
   four backlog sketches refined in one go with the user, E28 in a session of its own: seven answers
   (CLT-Q188) and four (CLT-Q189); their M1s in the queue. Read in the code: the client sends no

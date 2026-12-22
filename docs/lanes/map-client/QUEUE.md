@@ -105,7 +105,7 @@ M8's T7** (not a milestone of its own):
   found whatever their names' case: what you add does the same, and whatever starts a client in a test
   sets `H3_PLAYER_DIR`. **Since its review every write goes through `h3_battle_client::writes`** (21 files of
   `h3-map-client`, a line or two each: `fs::write` to `writes::write`), which refuses one into an installation;
-  a test finds any other. Your T7c to T7e are what the first public release may wait for (SRV-Q47: the
+  clippy bans any other (`clients/clippy.toml`). Your T7c to T7e are what the first public release may wait for (SRV-Q47: the
   packaged client cannot join a server); if they take `CLT-STUB-6` out, `cargo xtask check-packaging` names the
   release's texts to change. E28 M1 T5 hooks Online into `h3-view`'s `multiplayer.rs`, after your T7c. Later, E28
   M4: a whole game's seat re-taken by account. (2) E32 M1 T1 moves `Graphics` from
