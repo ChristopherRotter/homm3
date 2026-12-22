@@ -89,7 +89,7 @@ use h3_protocol::session::{Asking, Bot, ConnId, Outbound};
 use h3_protocol::wire::game::{
     Computer, GameQuestion, MapGameInfo, MapIdentity, SeatedPlayer, TemplatePicture, TilePicture,
 };
-use h3_protocol::wire::{GoodbyeReason, Phase, WireU64};
+use h3_protocol::wire::{ClientMessage, GoodbyeReason, Phase, Refusal, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::Instant;
@@ -102,6 +102,7 @@ use crate::game::{
 use crate::journal::whole::{self as journal, GAME_JOURNAL_FORMAT_VERSION, GameRead, GameStart};
 use crate::journal::{Writer, void};
 use crate::registry::{Hosted, Shared, lock};
+use crate::setup::Bound;
 use crate::{Error, config};
 
 pub(crate) mod begin;
@@ -815,6 +816,13 @@ impl Prepared {
 }
 
 impl Hosting for Prepared {
+    /// The game's loop from its first connection's opening ([`Prepared::run`]).
+    fn host(self, inbox: mpsc::Receiver<ToGame>, registry: &Shared) {
+        self.run(inbox, registry, (Bound::default(), Vec::new()));
+    }
+}
+
+impl Prepared {
     /// The game's loop: one message at a time through the session, each call's entries made
     /// durable before its frames are sent (a journal that does not write stops the game: its
     /// players are told the server shuts down, its journal stays). After each, the lobby hears
@@ -822,15 +830,34 @@ impl Hosting for Prepared {
     /// all empty again is abandoned: it leaves the lobby and its journal goes. A game that paused
     /// (its host's pause, or its seats empty beyond `empty_game_ms` at a sweep's tick, E16 M5
     /// T9b) closes its connections and ends, listed as paused.
-    fn host(mut self, mut inbox: mpsc::Receiver<ToGame>, registry: &Shared) {
+    ///
+    /// A game in setup's Begin (E24 M8 T7b2b) hosts it on the setup's thread and inbox with the
+    /// connections `bound` to it already, `seats` their players: their joins come before anything
+    /// the inbox holds.
+    pub(crate) fn run(
+        mut self,
+        mut inbox: mpsc::Receiver<ToGame>,
+        registry: &Shared,
+        (bound, mut seats): (Bound, Vec<(ConnId, u8)>),
+    ) {
         let (game, offer) = (self.game, Arc::clone(&self.offer));
+        // How many messages each connection passed the game (E16 M2 T5b).
+        let Bound {
+            outboxes: mut conns,
+            mut passed,
+            logins,
+        } = bound;
         let begun = match std::mem::replace(&mut self.begin, Begin::New) {
             Begin::New => self.create(&offer, registry),
             Begin::Restored(restored) => self.resume(&offer, restored, registry),
         };
         let Some((mut session, journal)) = begun else {
+            close_all(&conns, &[], GoodbyeReason::Shutdown);
             return turn_away(&mut inbox, GoodbyeReason::Shutdown);
         };
+        for (conn, login) in logins {
+            session.logged_in(conn, login);
+        }
         // None once the game ended and its thread finished it (E16 M7 T2): it journals nothing
         // more.
         let mut journal = Some(journal);
@@ -870,14 +897,13 @@ impl Hosting for Prepared {
         elapse(&mut session, &mut out);
         if let Err(e) = append(&mut journal, &mut session) {
             eprintln!("h3-server: game {game}: the journal does not write ({e}): it stops");
-            return stop(&BTreeMap::new(), registry, game);
+            return stop(&conns, registry, game);
         }
         // A restored game whose journal ends at the command that voided it, or one the computer's
         // first steps void (E16 M5 T20): no seat is held yet.
         if session.void() {
             let host = (self.data.as_path(), registry);
-            let none = (&BTreeMap::new(), &[][..]);
-            return too_long(game, none, journal, host, (&mut inbox, STALLED));
+            return too_long(game, (&conns, &[]), journal, host, (&mut inbox, STALLED));
         }
         let timer = tokio::runtime::Builder::new_current_thread()
             .enable_time()
@@ -886,12 +912,9 @@ impl Hosting for Prepared {
             Ok(timer) => timer,
             Err(e) => {
                 eprintln!("h3-server: game {game}: no timer ({e}): it stops");
-                return stop(&BTreeMap::new(), registry, game);
+                return stop(&conns, registry, game);
             }
         };
-        let mut conns: BTreeMap<ConnId, Outbox> = BTreeMap::new();
-        // How many messages each connection passed the game (E16 M2 T5b).
-        let mut passed: BTreeMap<ConnId, u64> = BTreeMap::new();
         // Whether it takes spectators too (E16 M5 T22b: the host's `SetSpectators`).
         let status = |s: &GameSession<'_>| (s.phase(), s.open_seats(), s.takes_spectators());
         let mut reported = status(&session);
@@ -899,8 +922,9 @@ impl Hosting for Prepared {
         let mut named = owned(&session);
         let mut empty_since = (!session.seated()).then(Instant::now);
         loop {
-            // `None` at the session's deadline (E16 M5 T17).
+            // `None` at the session's deadline (E16 M5 T17), and first for a begun setup's seats.
             let event = match session.deadline() {
+                _ if !seats.is_empty() => Some(None),
                 Some(at) => {
                     let due = begun + Duration::from_millis(at);
                     // The timer is made inside its runtime.
@@ -915,8 +939,20 @@ impl Hosting for Prepared {
             };
             let mut left = None;
             match event {
-                // A timer's end, or the time counted to journal: the system's steps.
-                None => elapse(&mut session, &mut out),
+                // A timer's end, or the time counted to journal: the system's steps. A begun setup's
+                // slots take their seats, all in one step.
+                None => {
+                    elapse(&mut session, &mut out);
+                    for (conn, player) in seats.drain(..) {
+                        let token = None;
+                        let join = ClientMessage::GameJoin {
+                            game,
+                            player,
+                            token,
+                        };
+                        session.handle(conn, join, &mut out);
+                    }
+                }
                 // Nothing changes for the session until the connection's join.
                 Some(ToGame::Open { conn, to, login }) => {
                     conns.insert(conn, to);
@@ -938,6 +974,12 @@ impl Hosting for Prepared {
                     passed.remove(&conn);
                     session.disconnected(conn);
                 }
+                // A whole game is in no setup (E24 M8 T7b2b): its Begin came late, or none's.
+                Some(ToGame::Begin { asked, .. }) => {
+                    let _ = asked.send(Err(Refusal::NoSuchGame));
+                    continue;
+                }
+                Some(ToGame::File { .. }) => continue,
                 // A running game whose seats stayed empty pauses (E16 M5 T9b), its time counted
                 // first.
                 Some(ToGame::Tick) => {

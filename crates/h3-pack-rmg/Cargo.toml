@@ -16,6 +16,14 @@ h3-rmg.workspace = true
 serde.workspace = true
 toml.workspace = true
 
+[features]
+# The example `lab` (E30 T1c): the generator's entry for another layout.
+lab = ["h3-rmg/lab"]
+
+[[example]]
+name = "lab"
+required-features = ["lab"]
+
 [lints]
 workspace = true
 

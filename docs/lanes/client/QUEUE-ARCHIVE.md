@@ -4,6 +4,17 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-21 (E28 refined, CLT-Q188; its input, moved verbatim):
+  - 2026-12-05 (the map-client lane, E24 M8 T0, the user's decisions; **for E28's refinement**):
+    how network play enters the shell is decided (`CLT-STUB-6`'s condition): the original's
+    Multiplayer → TCP/IP path against an `h3-server`: stage 2's Search asks the server's address,
+    its rows list the server's whole games, Join takes a seat, Host opens the scenario screen as a
+    network host (the single and hot-seat one re-applied, the guests' choices relayed through the
+    server), Begin starts the game, the host's map transferred to the server. The map-client lane
+    builds the shell's parts in `cross-lane` pull requests at E24 M8 T7 (Host, Join, Search and the
+    network scenario screen read and recorded under Wine first), each for your review; E28's
+    server browser, login and ladders come on top. The epic's M8 section, design §8.1
+    (`docs/epics/E24-design-m8.md`).
 - 2026-12-04 (E27 M5 T7, `client/e27-m5-t7`: T7's queue entry, done, and the coverage item
   (reviewed: the client workspace's coverage at 100 % of lines and regions), moved verbatim):
   - **M5 T7, M5's closure and E27's.** **Acceptance:** fresh reviewers, M5's review list accepted,

@@ -59,12 +59,13 @@ RMG-QUIRK-4's kind), and in section 4's run the 28 cases of 2SM2i(2) with three 
    whole run takes, about 20 ms on S to 0.7 s on two-level XL; the original spends 10 to 15 % of
    its time up to step 6.
 
-**The target's squares, for the checkpoint.** 39 of the 53 templates have equal base sizes, where the
-definition of the target does not matter. Where they differ (up to 8 to 1, South of Hell) the squares
-make the least zone small at the template's smallest size: 58 cells in South of Hell, 64 in Dragons,
-94 in 6LM10 (one level, no water), every other template's at least 109; shares by the base size itself
-would give those three 280, 154 and 221. A layout near its targets may need a floor for the smallest
-zones (a town, its mines, the lanes) or shares between the two; T1c's lab can show which.
+**The target's squares, for the checkpoint.** 39 of the 53 templates have equal base sizes, where
+the definition of the target does not matter. Where they differ (up to 8 to 1, South of Hell) the
+squares make the least zone small at the template's smallest size: 58 cells in South of Hell, 64 in
+Dragons, 94 in 6LM10 (one level, no water), every other template's at least 109; shares by the base
+size itself would give those three 280, 154 and 221. T1c's lab then showed that they need no floor:
+maps nearer these targets hold as many towns and mines as the original's, but for an odd one in
+Dragons and Meeting in Muzgob (`docs/epics/E30-log.md`, `## T1c`).
 
 ## 2. Two players, by water and levels
 

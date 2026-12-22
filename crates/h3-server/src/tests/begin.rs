@@ -1,7 +1,7 @@
 //! A game in setup begun (E24 M8 T7b2a; design-m8 §8.43): the host's file refused unless it is the
 //! map its summary shows and its game starts with the records' choices; the game that begins has
 //! them, and keeps them through its journal, a restart and its archived replay. The tests call the
-//! registry; Begin over the wire is T7b2b's.
+//! registry; Begin over the wire: `setup_begin`.
 
 use std::fs;
 use std::net::{IpAddr, Ipv4Addr};
@@ -34,7 +34,7 @@ use crate::whole::host::{self, HostMap, HostRules, Refused};
 use crate::{Running, start};
 
 /// The map file `name` of the fixtures.
-fn fixture(name: &str) -> Vec<u8> {
+pub(super) fn fixture(name: &str) -> Vec<u8> {
     fs::read(root().join("fixtures/maps").join(name)).unwrap()
 }
 
@@ -45,7 +45,7 @@ fn raw(bytes: &[u8]) -> RawMap {
 
 /// The choices of a setup on the map `bytes`, its texts `name` and `description`: the colours
 /// `held` held, every record Random, normal, an unlimited turn.
-fn choices(bytes: &[u8], (name, description): (&str, &str), held: &[usize]) -> Choices {
+pub(super) fn choices(bytes: &[u8], (name, description): (&str, &str), held: &[usize]) -> Choices {
     let mut humans = [false; SLOTS];
     held.iter().for_each(|&colour| humans[colour] = true);
     Choices {
@@ -75,7 +75,7 @@ fn begun(rules: &[Arc<HostRules>], bytes: &[u8], choices: &Choices) -> Result<Ho
 }
 
 /// The description of a fixture map.
-fn description(bytes: &[u8]) -> String {
+pub(super) fn description(bytes: &[u8]) -> String {
     String::from_utf8(raw(bytes).header.description.as_bytes().to_vec()).unwrap()
 }
 

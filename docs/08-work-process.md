@@ -85,9 +85,10 @@ time per lane**. A lane owns paths; everything else it may not change in its own
   E12 and E13.
 - **rmg** (since 2026-11-21; the user opened it at E14's refinement, RMG-Q1): the original's
   random map generator, E14, and the custom generator, E30: the pure crate `h3-rmg` and its pack
-  adapter `h3-pack-rmg` (made by E14 T2a, ADR-0029), each pack's `rmg.toml`, the RMG rules and its quirks ledger
-  `docs/rules/quirks-rmg.md`, E14's epic, surveys and experiments. It writes maps through the
-  adventure lane's `h3_map::writer`; a gap there goes to that lane's inbox.
+  adapter `h3-pack-rmg` (made by E14 T2a, ADR-0029), each pack's `rmg.toml` and `rmg-presets.toml`
+  (E30's presets, ADR-0032), the RMG rules and its quirks ledger `docs/rules/quirks-rmg.md`,
+  E14's and E30's epics and surveys, E14's experiments. It writes maps through the adventure
+  lane's `h3_map::writer`; a gap there goes to that lane's inbox.
 - **hota** (since 2026-11-30; the user opened it at E34's refinement, HTA-Q1): HotA's content,
   E34: the epic, its survey and experiments, the reading of `HotA.dll` (its address files in
   `docs/exe/` are shared). HotA's code and the `hota` pack are built by the domain lanes from their
@@ -112,7 +113,7 @@ time per lane**. A lane owns paths; everything else it may not change in its own
   `benches/ai/`, the epics E05, E06, E25, E13 and E31 (AI-Q21). The battle lane still changes rules that the encodings
   show: such a change (a new observation feature, a new action entry) is a `cross-lane` pull
   request from the battle lane, with the AI lane's version bumps in it.
-- **server:** the new adapter crates `h3-protocol` and `h3-server`, `benches/server/`, E16.
+- **server:** the new adapter crates `h3-protocol` and `h3-server`, `benches/server/`, E16 and E22.
 - **client:** the battle client, E17: `clients/`, a separate Cargo workspace with its own
   lockfile and CI job (`clients/README.md`), but for the map-client lane's paths and the client
   workspace's common ones (below).
@@ -120,6 +121,9 @@ time per lane**. A lane owns paths; everything else it may not change in its own
   CLT-Q18): the adventure map client, E24: its crates in the client workspace
   (`clients/crates/h3-map…`) and its data folder `clients/map/`. What it needs of the client
   lane's `h3-view` moves into a common crate (a `lanes.toml` change).
+- **web** (since 2026-12-21; the user opened it at E21's refinement, WEB-Q1): the web portal, E21:
+  `web/`, a workspace of its own beside `clients/` with its own checks and CI job (from its M1 T1).
+  What it needs of the server or of the native client goes to those lanes' inboxes.
 - **Later lanes:** formats/tools when needed. Opening a lane is a `lanes.toml` change, with the
   lane's `HANDOFF.md` and `QUEUE.md` in the same pull request (`check-docs`).
 - **Shared** (a small, separate pull request that merges first): `h3-kernel`, `h3-contracts`,

@@ -1262,7 +1262,8 @@ impl<'r> GameSession<'r> {
             | ClientMessage::SetupColour { .. }
             | ClientMessage::SetupSet { .. }
             | ClientMessage::SetupOptions { .. }
-            | ClientMessage::SetupPanel { .. } => out.push(refused(conn, Refusal::NoSuchGame)),
+            | ClientMessage::SetupPanel { .. }
+            | ClientMessage::SetupBegin { .. } => out.push(refused(conn, Refusal::NoSuchGame)),
             ClientMessage::Command { seq, .. } => out.push(unseated(conn, seq)),
             ClientMessage::Hello { .. }
             | ClientMessage::Ping { .. }
