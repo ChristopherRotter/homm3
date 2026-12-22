@@ -139,44 +139,22 @@ whose `hybrid` halves the original's cost (6.4 for 13.1), the ADR draft accepted
 
 ### Increment 2 — the objective layout (closed 2026-12-22, RMG-Q6)
 
-Scope: ADR-0032 built (`docs/adr/0032-objective-map-generator.md`; its points cited as
-"D1" to "D10"): the generator selected in the settings, the lab's winner ported in integers, configured
-by presets, its maps scored against the baseline. The original's maps do not move.
+T2a to T2e; its scope and tasks in `E30-archive.md`, its records in `E30-log.md`. What it left: ADR-0032 built, the
+generator chosen in the settings, `packs/<pack>/rmg-presets.toml`, the search in integers judged by the map step 2
+draws: 5.8 % for the original's 15.2 % on 4 736 two-player cases.
 
-- **T2a — The sea: done** (2026-12-22). RMG-AIM-012, the zones' common size factor in the search, the lab's
-  tables with the sea at weight 1 (`hybrid` confirmed: 7.0 % for the original's 15.0 %).
-- **T2b — The settings and the tries: done** (2026-12-22; the shared part #1761). `Settings::generator`,
-  `Objectives`, `packs/<pack>/rmg-presets.toml`, the tries, the report, `RMG_OBJECTIVE_VERSION` 1.
-- **T2c — The integer model: done** (2026-12-22). `placement/{problem,points,cut,model,estimate}.rs`.
-- **T2d — The search: done** (2026-12-22). Starts, an annealing on the model, then a descent judged by the map
-  step 2 really draws (decision 14). An independent review found five faults, all
-  fixed (the log's `## Review`).
-- **T2e — The budget, the census: done** (2026-12-22), exit (a) to (d) met: 5.8 % for the original's 15.2 % on
-  4 736 two-player cases, under it on all 48 templates; 1.49 to 1.89 times its instructions per size, one try.
-- **The checkpoint: held** (2026-12-22, RMG-Q6; decisions 14 to 17). Increment 2 is closed.
+### Increment 3 — the layout refined (closed 2026-12-22)
 
-Exit: (a) the same map for the same inputs on the supported targets, no panic (property tests), the
-original's maps unchanged (the oracle's digests); (b) weights, bounds, the sea's target, the work, the
-tries and the template set by a preset or by hand, a missed bound reported, all of it in the
-provenance; (c) on the census the objective generator's cost under the original's for every template,
-and the unwanted teleports, the sizes and the sea nearer their aims over all; (d) a whole run within
-twice the original's instructions per size; (e) the checkpoint held.
+T3a to T3d and a cheaper step 13; its scope in `E30-archive.md`, its records `E30-log-{repair,search,kinds,fill,close3}.md`.
+Zones of their size and in one piece, a better search with equal starts, a sea or none, rivers and gates that never
+refuse a map. **Phase 1 is closed by decision 17's thresholds:** 3.3 % on 4 736 cases (3.1 without the sea, the original
+14.0), under the original on every template, nearer its aim on all nine weighted objectives, 0.94 to 1.48 times the
+original's old instructions per size. Its open question, the seas, is decision 23.
 
-### Increment 3 — the layout refined (cut 2026-12-22, RMG-Q6)
+## Phase 2 — obstacles and objects (decisions 18 to 24)
 
-Scope: the two prototypes that won in the lab, ported in this order, and decision 15's sea.
-
-- **T3a — The borders' repair** *(done, `E30-log-repair.md`)* in step 2, for objective maps (`e30/borders`, its record's "For the port"):
-  the zones' sizes with the sea's target, the islands' coasts, the rivers' rule, the gates' ground.
-- **T3b — The search's next step** *(done, `E30-log-search.md`)* (`e30/optimisers`, its record's "For the port"): the starts by `embed`, two
-  levels drawn one at a time, the soft misses; then the small weight for equal starts.
-- **T3c — The sea drawn first** *(done, `E30-log-kinds.md`)* (decision 15; the lab's `--tune kinds=0.6,bare=1`).
-- **T3d — The budget again, the census, the checkpoint** with decision 17's thresholds.
-
-## Phase 2 — obstacles and objects (sketched; refined when phase 1 closes)
-
-- **4 — The measures** (started 2026-12-22, decisions 18 and 19; on branches until increment 3's pull request is
-  out): a finished custom map is judged, by its balance and its look, and made again when it fails.
+- **4 — The measures** (started 2026-12-22, decisions 18, 19, 22 and 23; on `e30/inc4` until increment 3's
+  pull request is merged): a finished custom map is judged, by its balance and its look, and made again when it fails.
   - T4a, T4b, the research: done (`docs/rules/surveys/E30-look.md`, `E30-balance.md`, with their branches).
   - **T4c — The balance** (`e30/fair`): the loop of attempts, `Fairness` in the presets, the report, the numbers.
   - **T4d — The look** (`e30/guise`): the statistics in integers, their table in the packs, the limit.

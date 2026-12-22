@@ -4,13 +4,14 @@ Pre-refined tasks of the rmg lane, in order, then the inbox of discovered work. 
 
 ## Tasks
 
-E30 (the custom map generator): **increment 2** is closed (2026-12-22; `docs/epics/E30-log.md`), increment 3
-cut at its checkpoint (RMG-Q6, decisions 14 to 17 of `docs/epics/E30-custom-map-generator.md`):
+E30 (the custom map generator): increments 1 to 3 are closed; the rest by decisions 18 to 24 of
+`docs/epics/E30-custom-map-generator.md`, in this order:
 
-- **E30 T3d — The budget, the census, the checkpoint,** phase 1's closing thresholds (decision 17). Depends on:
-  none open. Status: in progress (`e30/close3`) (its checkpoint waits for the user).
-- **E30 increment 4** (the measures): `e30/look` and `e30/balance` hold both, their questions in their records;
-  `e30/balance` needs `arch.toml` in a `shared/` pull request. Its refinement with the user comes first. Status: `blocked`.
+- **E30 T4e — increment 4 out:** its review's findings, `e30/seas` and `e30/coasts` merged into `e30/inc4`, `lanes.toml`'s row for the
+  packs' `rmg-look.toml` (a `shared/` pull request), the bench baselines, the pull request, the checkpoint. Status: in progress.
+- **E30 increment 6 — the fairest of several maps** (`e30/fairest`). Status: in progress.
+- **E30 increment 5 — the obstacles** (`e30/thicket`). Depends on: increment 6 for its last part. Status: in progress.
+- **E30 increment 7 — simulated games.** Depends on: E31 and E10's game end. Status: `blocked`.
 
 ## Inbox
 
