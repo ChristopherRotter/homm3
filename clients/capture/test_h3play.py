@@ -144,6 +144,11 @@ class Runs(unittest.TestCase):
         opts.duration = 0
         args, _ = h3play.play_args(Path("/bin/play"), opts)
         self.assertEqual(args[-2:], ["--duration", "0"])
+        # E24 M6 T9: the engine's seed and the original's slips.
+        self.assertFalse({"--seed", "--bugs"} & set(args))
+        opts.seed, opts.bugs = 1, "original"
+        args, _ = h3play.play_args(Path("/bin/play"), opts)
+        self.assertEqual(args[-4:], ["--seed", "1", "--bugs", "original"])
 
     def test_a_seat_s_window_is_connect_s_with_play_s_window_flags(self):
         # E24 M8 T5c3: `run --connect` runs a server's seat in a window: connect's own arguments
@@ -162,6 +167,15 @@ class Runs(unittest.TestCase):
         args, _ = h3play.connect_args(Path("/bin/view"), opts)
         self.assertNotIn("--check", args)
         self.assertEqual(args[-3:], ["--measure", "300", "--drawn-cursor"])
+
+    def test_our_moment_is_a_number_or_the_close_after_the_longest_pause(self):
+        # E24 M6 T9: the map shows no frame under a window.
+        times = [0, 180, 360, 4100, 4280]
+        self.assertEqual(h3play.our_moment("360", times), 360)
+        self.assertEqual(h3play.our_moment("close", times), 4100)
+        self.assertEqual(h3play.our_moment("close+180", times), 4280)
+        with self.assertRaises(SystemExit):
+            h3play.our_moment("close", [0])
 
     def test_play_s_frames_against_a_recording_s(self):
         # E24 M6 T9 (design-m6 §6.59): aligned at a moment of each, compared at every change of

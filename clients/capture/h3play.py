@@ -7,6 +7,7 @@ window (`h3-map-view connect --window`, `run --connect`).
   h3play.py run <commands> [--map <map.h3m>] [--install <dir>] [--out <dir>] [--seconds <s>]
                 [--upto <n>] [--keep] [--measure] [--drawn-cursor] [--humans <colours>]
                 [--quick-combat] [--duration <n>] [--frames <dir>]
+                [--seed <n>] [--bugs fixed|original]
                 [--connect "<connect's arguments>"]
       Starts the display (its own Xvfb), then play on the map (default the shipped `Judgement
       Day.h3m` of original-data/install) with `--mute --scale 1 --check <s> --by-hand --records
@@ -25,7 +26,8 @@ window (`h3-map-view connect --window`, `run --connect`).
       else the map's own (E24 M7 T6c4). With --quick-combat play's machine has Quick Combat on
       from the start (E24 M8 T6c: the hot seat's battles hidden). With --duration play's turns are
       timed (E24 M6 T8: the turn timer's setting, 0 a minute). With --frames play writes each
-      frame of its map as it shows into <dir> (E24 M6 T9, for `against`). With --connect "<connect's arguments>" (E24 M8 T5c3) the
+      frame of its map as it shows into <dir> (E24 M6 T9, for `against`); --seed is the engine's
+      (a Tavern's offers), --bugs original draws the original's slips the client mends. With --connect "<connect's arguments>" (E24 M8 T5c3) the
       window is a server's seat's in place of play's: `h3-map-view connect <arguments> --window
       --install <dir> --mute --scale 1 --check <s>` (the arguments shell-split: the server's
       address and the seat's, its --drop and --record among them; --map and --humans are play's),
@@ -40,9 +42,13 @@ window (`h3-map-view connect --window`, `run --connect`).
                     [--mask <x0>,<y0>,<x1>,<y1>]...
       Play's frames (`run --frames`, `--drawn-cursor`) against the screens a recording of the
       original kept (`h3map.py frames`' `<out>/<id>`), aligned at a millisecond of each (E24 M6
-      T9, design-m6 §6.59: a window's close, which `<out>/play.txt` names): at every change of
-      either up to <n> ms after it (default the recording's last), the pixels that differ outside
-      the masks and their box; exit 1 where any does.
+      T9, design-m6 §6.59). Ours may be `close`, the map's first frame after its longest pause: a
+      window's close (the map shows no frame under a window, and <out>/play.txt names the ask); with
+      `close+<ms>` so much later. At every change of either up to <n> ms after it (default the
+      recording's last), the pixels that differ outside the masks and their box; exit 1 where any
+      does. The flags and the animated objects step at each redraw (180 ms, eight steps a round):
+      where they alone differ, their phase does; run again, or a still map from `close+180`,
+      `close+360` and on.
   h3play.py stop
       Play and the display stopped.
 
@@ -321,6 +327,17 @@ def frame_ms(folder, suffix):
     return sorted((int(p.name[1:].split(".")[0]), p) for p in Path(folder).glob(f"t*.{suffix}"))
 
 
+def our_moment(told, times):
+    """Play's millisecond of `against --at`: a number, or `close` (`close+<ms>`), the first of the
+    map's frames' `times` after their longest pause."""
+    if not told.startswith("close"):
+        return int(told)
+    if len(times) < 2:
+        raise SystemExit("no pause between fewer than two of the map's frames")
+    _, closed = max(zip(times, times[1:]), key=lambda two: two[1] - two[0])
+    return closed + int(told[len("close"):] or 0)
+
+
 def shown_at(frames, ms):
     """The frame showing at `ms`: the last at or before it; none before the first."""
     return next((p for t, p in reversed(frames) if t <= ms), None)
@@ -332,7 +349,8 @@ def against(opts):
 
     theirs = frame_ms(Path(opts.recording) / "frames", "npz")
     ours = frame_ms(opts.frames, "xrgb")
-    at, mine = (int(v) for v in opts.at.split(":"))
+    at, mine = opts.at.split(":")
+    at, mine = int(at), our_moment(mine, [t for t, _ in ours])
     last = theirs[-1][0] - at if opts.ms is None else opts.ms
     moments = sorted({t - at for t, _ in theirs} | {t - mine for t, _ in ours})
     differ = 0

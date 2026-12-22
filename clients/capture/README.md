@@ -2081,7 +2081,9 @@ dropped).
 `--drawn-cursor`) play writes each frame of its map as it shows (`t<ms>.xrgb`), and `h3play.py
 against <dir> <the recording's folder> --at <original's ms>:<ours>` compares them with the screens
 `h3map.py frames` kept, aligned at a millisecond of each (a window's close: the input's in the
-recording, `<out>/play.txt`'s line in play), at every change of either after it. What the map shows
+recording, `close` in play: the map's first frame after its longest pause), at every change of
+either after it. The flags' phase is the redraws' count's (eight a round): another phase alone reads
+as a difference on them (`close+180` and on, or play again). What the map shows
 once a hosted window closed (`dismiss.window.txt`, `hire.window.txt`) is compared so, since the
 viewer's `sequences` host no window. A frame play passes over (a slow machine) reads as a
 difference: look at the times, or play once more.

@@ -227,9 +227,9 @@ class UniversitySet(unittest.TestCase):
     """E24 M6 T6b (docs/epics/E24-design-m6.md §6.32): the University's recordings' list and
     the engine's four skills written into the original's University."""
 
-    def test_the_set_holds_thirty_and_refuses_an_unknown_input(self):
+    def test_the_set_reads_and_refuses_an_unknown_input(self):
         entries = h3map.university_entries()
-        self.assertEqual(len(entries), 30)
+        self.assertEqual(len(entries), 32)
         self.assertTrue(all(e["step"] == "up" for e in entries))
         bad = [{"id": "x", "situation": "s", "step": "up", "inputs": ["fly:1"]}]
         with mock.patch.object(h3map.tomllib, "loads", return_value={"dialog": bad}):
@@ -318,9 +318,9 @@ class TavernSet(unittest.TestCase):
     engine's offers read from ours and written into the original's, ours' shots and the cursor's
     masks."""
 
-    def test_the_set_holds_thirteen_and_refuses_a_bad_entry(self):
+    def test_the_set_reads_and_refuses_a_bad_entry(self):
         entries = h3map.tavern_entries()
-        self.assertEqual(len(entries), 13)
+        self.assertEqual(len(entries), 14)
         self.assertTrue(all(e["step"] == "up" and e["shots"] for e in entries))
         for bad in ({"inputs": ["1:fly:recruit"]}, {"inputs": ["5:hover:recruit", "1:release"]},
                     {"inputs": ["1:release:x"]}, {"inputs": ["1:key:f1"]},
@@ -1389,7 +1389,7 @@ class HeroScreens(unittest.TestCase):
         base = 'id = "a"\nsituation = "s"\n'
         self.assertEqual(self.entries(f'[[screen]]\n{base}open = "list"\n')[0]["open"], "list")
         for rest, why in [("other = 1\n", "unknown"), ('open = "town"\n', "`open`"),
-                          ('inputs = ["press:1,2"]\n', "no input"),
+                          ('inputs = ["tap:1,2"]\n', "no input"),
                           ('inputs = ["hover:1"]\n', "no input"),
                           ('inputs = ["rpress:1,2", "click:3,4"]\n', "comes last"),
                           ('pointer = "away"\n', "`pointer`")]:
@@ -1399,6 +1399,9 @@ class HeroScreens(unittest.TestCase):
         # E24 M6 T3c2b1: a right click anywhere (its question's box modal).
         clicked = self.entries(f'[[screen]]\n{base}inputs = ["rclick:1,2", "click:3,4"]\n')
         self.assertEqual(clicked[0]["inputs"][0], "rclick:1,2")
+        # E24 M6 T9: a press and its release apart, over another item.
+        apart = self.entries(f'[[screen]]\n{base}inputs = ["press:1,2", "release:3,4"]\n')
+        self.assertEqual(apart[0]["inputs"], ["press:1,2", "release:3,4"])
 
     def test_the_inputs_points_and_the_kept_pointer(self):
         # E24 M6 T3b2a: a point from the screen's corner (64, 7); the pointer kept at the last.

@@ -2,10 +2,9 @@
 # (`clients/map/sequences.toml`), on its situation: write its map with `h3-map-view situation
 # map/situations/game-dismiss.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
 # clients/map/games/dismiss.window.txt --map <m>.gz --humans 0 --drawn-cursor --frames <f>` and
-# `h3play.py against <f> <the recording's out folder> --at <its close>:<play's>` (the report's "the
-# hero screen closed"): the hero screen from the list, D and its yes by Enter; the lists, the date
-# and the empty status bar at once, the hero dissolved off the map, the minimap and the hint at
-# its end.
+# `h3play.py against <f> <the recording's out folder> --at 960:close`: the hero screen from the
+# list, D and its yes by Enter; the lists, the date and the empty status bar at once, the hero
+# dissolved off the map, the minimap and the hint at its end.
 
 wait 3.36
 move 700 300

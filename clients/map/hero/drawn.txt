@@ -81,6 +81,7 @@ box-part-held aedadb434e00446c
 box-power a2c10acf4ec6df3d
 box-power-zero 7020fcfdd531bfe0
 box-quests-held 74927288e674e982
+box-scroll-held 942c9bd76037af10
 box-skill fbc3a113a3036495
 box-skill-level-held 7b9d97bd56106e4d
 box-skill-name-held 2ba6b288f91790ce
@@ -156,6 +157,7 @@ magic 55aaea4a634276bf
 map fc69b77f6297b30d
 press-artifact-over-place 5caae99d698b83ab
 press-off-and-back f5c494364b4fd3f0
+press-over-another 03aeac28ab31aa92
 press-stack-over-slot ccda2e1f9af464d9
 right-assemble-no e51daa5cd3c1d28b
 right-assemble-yes 7c63a5b35b4cbb80
