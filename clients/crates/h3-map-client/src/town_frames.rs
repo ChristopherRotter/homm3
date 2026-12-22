@@ -1186,6 +1186,10 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
     let manifest = std::cell::OnceCell::new();
     let mut tavern: Option<Tavern<'_>> = None;
     let mut pending_tavern: Option<Tavern<'_>> = None;
+    // The market's window over the screen (E24 M7 T6e3), and the one laid out for the click that
+    // asked it.
+    let mut market: Option<market::Shown<'_>> = None;
+    let mut pending_market: Option<market::Shown<'_>> = None;
     for t in 1..=ms {
         let here: Vec<Timed> = inputs.iter().filter(|i| i.at == t).copied().collect();
         // A hire over the screen takes the millisecond's inputs, the screen the mouse's point and
@@ -1330,6 +1334,45 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 screen.window_top(t, shown_top);
             } else if changed {
                 screen.window_changed(t);
+            }
+        } else if let Some(open) = market.as_mut() {
+            // The market's window (E24 M7 T6e3) takes the millisecond's inputs, the screen the
+            // mouse's point; its answers the engine game's; at its close the resource bar from the
+            // engine's treasury and, after a sale of the visitor's army, the facts after it (the
+            // next kept part's, with `--engine` play's).
+            screen.play(&here, t).map_err(|e| e.to_string())?;
+            let engine = engine.as_mut().ok_or("a market without the engine")?;
+            if let market::Did::Closed { sent, army } =
+                open.step(engine, (&here, t), &mut screen, notes)
+            {
+                let before = open.before;
+                market = None;
+                if sent {
+                    let paid = charged(treasury_now, (before, engine.treasury()))?;
+                    treasury_now = Some(paid);
+                    let shown_bar = panels::resource_bar_of(
+                        &layout,
+                        0,
+                        Some(&paid),
+                        date,
+                        &texts,
+                        Bugs::Original,
+                    );
+                    bar_draws = layout
+                        .resource_bar
+                        .draws(&shown_bar, &layout.player_palette);
+                }
+                let took = if options.engine { sent } else { army };
+                if took && options.engine {
+                    let after = engine.facts(given, &battle_tables)?;
+                    let mut ours = played(&after, Some(engine.place), shown.len(), notes)?;
+                    ours.keep_panel(shown.last().ok_or("no facts shown")?);
+                    let music = kit.music(ours.faction).to_owned();
+                    let link = chain.push((ours, music));
+                    shown.push(&link.item.0);
+                    screen.give(town_of(&mut kit, &link.item, &towns)?);
+                }
+                screen.window_closed(t, took).map_err(|e| e.to_string())?;
             }
         } else if let Some((open, before)) = university.as_mut() {
             // The Magic University's dialog (E24 M7 T6e1) takes the millisecond's inputs, the
@@ -1843,6 +1886,24 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     pending_tavern = Some(opened);
                     continue;
                 }
+                // The market's window (E24 M7 T6e3): the engine's `Market` of the town, play's
+                // window of its decision on the screen the building opens.
+                if let Ask::Market(first) = ask {
+                    let manifest = manifest.get_or_init(|| engine.begun.manifest.clone());
+                    let fixed = crate::market_play::Fixed {
+                        layout: &layout,
+                        archives: &archives,
+                        tables: &battle_tables,
+                        art: &tables.map,
+                        manifest,
+                        catalogue: &texts,
+                        player: 0,
+                        bugs: Bugs::Original,
+                    };
+                    let town = (bars.town, faction, bars.heroes[1]);
+                    pending_market = Some(market::Shown::open(engine, town, first, fixed)?);
+                    continue;
+                }
                 // The Magic University (E24 M7 T6e1): the engine's `University` for the bar's
                 // hero, M6's dialog of its decision.
                 if let Ask::University(bar) = ask {
@@ -2002,6 +2063,11 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     Some(opened) => tavern = Some(opened),
                     None => screen.window_closed(t, false).map_err(|e| e.to_string())?,
                 }
+            } else if screen.window() == Some(Window::Market) && market.is_none() {
+                match pending_market.take() {
+                    Some(opened) => market = Some(opened),
+                    None => screen.window_closed(t, false).map_err(|e| e.to_string())?,
+                }
             } else if screen.window() == Some(Window::University) && university.is_none() {
                 match pending_university.take() {
                     Some(opened) => university = Some(opened),
@@ -2017,6 +2083,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 && hire.is_none()
                 && university.is_none()
                 && tavern.is_none()
+                && market.is_none()
             {
                 match pending.take().flatten() {
                     Some(mut window) => {
@@ -2081,10 +2148,15 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
         if let Some(open) = tavern.as_mut() {
             open.draw(&mut pixels)?;
         }
+        // The market's window (E24 M7 T6e3).
+        if let Some(open) = market.as_mut() {
+            open.draw(&mut pixels)?;
+        }
         // None under the University's held popup (E24 M7 T6e1: a held box hides the mouse), nor
         // under the tavern's held hero screen or its guild's held boxes (E24 M7 T6e2).
         let held = (university.as_ref()).is_some_and(|(open, _)| open.hides_cursor())
-            || tavern.as_ref().is_some_and(Tavern::hides_cursor);
+            || tavern.as_ref().is_some_and(Tavern::hides_cursor)
+            || market.as_ref().is_some_and(market::Shown::hides_cursor);
         if let Some((cursor, [cx, cy])) = kit.cursor(&screen).filter(|_| !held) {
             let [cx, cy] = at.unwrap_or([cx, cy]);
             cursor.draw(&mut pixels, cx, cy);
@@ -2149,6 +2221,7 @@ fn university_inputs(input: Input) -> Vec<crate::dialogs::Input> {
 
 mod heroes;
 mod levels;
+mod market;
 mod windows;
 
 #[cfg(test)]

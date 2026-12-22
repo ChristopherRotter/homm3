@@ -416,6 +416,11 @@ impl<'a> Screen<'a> {
         {
             return Some((kit, Ask::Tavern));
         }
+        // Since E24 M7 T6e3 (design-m7 §7.73) the market's window at the Marketplace, the Artifact
+        // Merchants and the Freelancer's Guild ([`Screen::market_at`]).
+        if let Some(page) = self.market_at(building) {
+            return Some((kit, Ask::Market(page)));
+        }
         let visitor = facts.visitor.hero.is_some();
         let given = self.transformer_bar();
         view_ask(building, (visitor, given), facts.creatures).map(|ask| (kit, ask))
@@ -487,6 +492,10 @@ impl<'a> Screen<'a> {
             }
             (Ask::Tavern, _) => {
                 self.open_service(t, Window::Tavern);
+                Ok(())
+            }
+            (Ask::Market(_), _) => {
+                self.open_service(t, Window::Market);
                 Ok(())
             }
             (Ask::Smith(_), Some(Given::Smith(facts))) => {

@@ -1344,3 +1344,127 @@ inputs = [
     { at = 600, pointer = [522, 430] },
     { at = 800, click = [544, 491] },
 ]
+
+# E24 M7 T6e3 (design-m7 §7.73, §7.74): the market's window over the town screen, at (100, 3):
+# the Marketplace (14: screen 0), the Artifact Merchants (17: screen 2) and the Freelancer's Guild
+# (21: screen 4). Its items' points: the left panel's resources (174 + 83c, 218 + 79r), the right
+# one's and the stock's (462 + 83c, 218 + 79r), gold each panel's seventh; Trade (438, 539), on
+# screens 2 and 3 (400, 539); Max (360, 539); OK (647, 539); the buttons to screen 0 (647, 470), 1
+# (150, 540), 2 and 3 (150, 470), 4 (647, 470). `merchants`: the engine's stock of the Artifact
+# Merchants written into the original's game at the staging (the harness's `town_merchants_stock`).
+[[sequence]]
+id = "market-trade"
+situation = "dungeon-market"
+town = [20, 20]
+seed = 1
+ms = 2000
+why = "The Marketplace (14) with a visitor: screen 0 (its buttons to the transfer and the artifacts), wood for gold with Max and Trade, the transfer's hint and page, ore given to Blue with Max and Trade, back to screen 0, OK's click: the resource bar drawn again, the hover where the click was."
+inputs = [
+    { at = 400, click = [714, 354] },
+    { at = 600, click = [174, 218] },
+    { at = 700, click = [545, 376] },
+    { at = 800, click = [360, 539] },
+    { at = 900, click = [438, 539] },
+    { at = 1000, pointer = [150, 540] },
+    { at = 1100, click = [150, 540] },
+    { at = 1200, click = [340, 218] },
+    { at = 1300, click = [462, 129] },
+    { at = 1400, click = [360, 539] },
+    { at = 1500, click = [438, 539] },
+    { at = 1600, click = [647, 470] },
+    { at = 1700, click = [647, 539] },
+]
+
+[[sequence]]
+id = "guild-sale"
+situation = "stronghold-market"
+town = [20, 20]
+seed = 1
+ms = 2200
+why = "The Freelancer's Guild (21) with a visitor: screen 4, a right press held on a slot (its creature dialog over the window), a stack sold whole for gold, most of another for wood, the button to screen 0 (its button to the guild) and back, Escape: the visitor's bar and the resource bar drawn again, no hover."
+inputs = [
+    { at = 400, click = [511, 306] },
+    { at = 600, rpress = [257, 158] },
+    { at = 700, rrelease = [257, 158] },
+    { at = 800, click = [174, 158] },
+    { at = 900, click = [545, 376] },
+    { at = 1000, click = [360, 539] },
+    { at = 1100, click = [438, 539] },
+    { at = 1200, click = [340, 158] },
+    { at = 1300, click = [462, 218] },
+    { at = 1400, click = [360, 539] },
+    { at = 1500, click = [438, 539] },
+    { at = 1600, click = [647, 470] },
+    { at = 1700, click = [647, 470] },
+    { at = 1900, keydown = "Escape" },
+    { at = 1950, keyup = "Escape" },
+]
+
+[[sequence]]
+id = "merchants"
+situation = "dungeon-market"
+town = [20, 20]
+seed = 1
+merchants = true
+ms = 2300
+why = "The Artifact Merchants (17) with a visitor whose stack is selected: screen 2 with the seven for sale, one bought for gold, a right press held on an entry (its box), the button to screen 3, the Helm sold for gold, the Catapult's refusal (GENRLTXT 22's OK box, Enter), OK's click: the selection cleared, the resource bar drawn again."
+inputs = [
+    { at = 350, click = [334, 515] },
+    { at = 500, click = [771, 312] },
+    { at = 700, click = [257, 376] },
+    { at = 800, click = [462, 218] },
+    { at = 900, click = [400, 539] },
+    { at = 1000, rpress = [545, 218] },
+    { at = 1100, rrelease = [545, 218] },
+    { at = 1200, click = [150, 470] },
+    { at = 1300, click = [270, 101] },
+    { at = 1400, click = [545, 376] },
+    { at = 1500, click = [400, 539] },
+    { at = 1600, click = [371, 193] },
+    { at = 1700, keydown = "Return" },
+    { at = 1750, keyup = "Return" },
+    { at = 1900, click = [647, 539] },
+]
+
+[[sequence]]
+id = "merchants-none"
+situation = "dungeon-market-none"
+town = [20, 20]
+seed = 1
+ms = 1100
+why = "No hero in the town: with the garrison's stack selected the merchants' click shows GENRLTXT 274 with the building's name in an OK box, no window; Enter: the click's end clears the selection."
+inputs = [
+    { at = 350, click = [334, 419] },
+    { at = 500, click = [771, 312] },
+    { at = 700, keydown = "Return" },
+    { at = 750, keyup = "Return" },
+    { at = 900, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "guild-none"
+situation = "stronghold-all"
+town = [20, 20]
+seed = 1
+ms = 900
+why = "No hero in the town: the Freelancer's Guild's click shows GENRLTXT 274 with its name in an OK box, no window (Enter)."
+inputs = [
+    { at = 400, click = [511, 306] },
+    { at = 600, keydown = "Return" },
+    { at = 650, keyup = "Return" },
+]
+
+[[sequence]]
+id = "conflux-merchants"
+situation = "conflux-market"
+town = [20, 20]
+seed = 1
+merchants = true
+ms = 1300
+why = "The Conflux's Artifact Merchants (17): screen 2, then screens 0 and 1 without their button back to the merchants (0x5EAAE1's factions 2 and 5), OK."
+inputs = [
+    { at = 400, click = [319, 285] },
+    { at = 600, click = [647, 470] },
+    { at = 800, click = [150, 540] },
+    { at = 1000, click = [647, 539] },
+]

@@ -1,0 +1,95 @@
+# E24 M7 T6e3 (design-m7 §7.76): the Marketplace and the Artifact Merchants in play, on the town
+# set's `dungeon-market` situation's map (Red's Dungeon Fenhollow with both, Red's Knight on its
+# entrance wearing the Helm of the Alabaster Unicorn): write it with
+# `h3-map-view situation map/town/situations/dungeon-market.toml --out <m>.h3m`, gzip it
+# (`gzip -c`), then `h3play.py run clients/map/games/town-market.window.txt --map <m>.gz`.
+# Fenhollow opened from the town list; the Marketplace (`TownCommand::Market`: the engine's
+# decision) on screen 0: wood for gold (Max, Trade), the transfer's page: ore to Blue, OK (the
+# resource bar after it); the merchants on screen 2: an entry's box held, an artifact bought,
+# screen 3: the Helm sold, the Catapult's box, OK; the visitor's bar and the town's Exit. Points at
+# scale 1 as `sequences.toml`'s `market-trade` and `merchants`.
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Fenhollow chosen, then its slot again: the town screen
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+shot town-open
+# the Marketplace: screen 0
+click 714 354
+wait 1
+shot market-open
+# wood for gold: Max, Trade
+click 174 218
+wait 0.5
+click 545 376
+wait 0.5
+click 360 539
+wait 1
+shot market-pair
+click 438 539
+wait 1
+shot market-traded
+# the transfer: ore to Blue
+click 150 540
+wait 1
+click 340 218
+wait 0.5
+click 462 129
+wait 0.5
+click 360 539
+wait 0.5
+click 438 539
+wait 1
+shot market-given
+# OK: the resource bar after both
+click 647 539
+wait 1
+shot market-closed
+# the Artifact Merchants: screen 2, the second entry's box held
+click 771 312
+wait 1
+shot merchants-open
+rdown 545 218
+wait 1
+shot merchants-held
+rup 545 218
+wait 0.5
+# the first entry for gold
+click 257 376
+wait 0.5
+click 462 218
+wait 0.5
+shot merchants-pair
+click 400 539
+wait 1
+shot merchants-bought
+# screen 3: the Helm for gold
+click 150 470
+wait 1
+click 270 101
+wait 0.5
+click 545 376
+wait 0.5
+click 400 539
+wait 1
+shot merchants-sold
+# the Catapult can't be traded: its box, its OK
+click 371 193
+wait 1
+shot merchants-refused
+key Return
+wait 1
+# OK: the town
+click 647 539
+wait 1
+shot merchants-closed
+# the town's Exit: the map
+click 760 555
+wait 1.5
+shot map-back
+quit

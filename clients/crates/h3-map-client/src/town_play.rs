@@ -112,6 +112,9 @@
 //!   visit there). Since E24 M7 T7c2 (design-m7 §7.60) a build's visit too: the boxes and
 //!   level-ups the events of the hall's `TownCommand::Build` tell of the town's heroes, the
 //!   model's build show running them before its dissolve (`Screen::build_visit`).
+//! - **The market's window** (E24 M7 T6e3, design-m7 §7.75; `MCL-STUB-7` narrowed): the
+//!   Marketplace, the Artifact Merchants and the Freelancer's Guild open M6's market window
+//!   ([`market`]).
 //!
 //! An adapter: it decodes the archives' parts.
 
@@ -163,6 +166,7 @@ use h3_ui::ui::{Dialog as Panel, Draw, Item};
 use crate::dialogs::{Closed, Dialog, Input as Given};
 use crate::hall::REQUIREMENTS_FONT;
 use crate::hero_play::{self, HeroScreen};
+use crate::market_play::Market;
 use crate::recruit_play::{self, Recruit};
 use crate::tavern_play::{self, Place, Tavern};
 use crate::town_screen::Kit;
@@ -170,6 +174,7 @@ use crate::university_play::{self, University};
 use crate::window::Session;
 
 pub(crate) mod levels;
+mod market;
 
 /// The map's fade out at the opening (§7.13): ½ from here…
 const MAP_HALF: u32 = 50;
@@ -695,7 +700,8 @@ impl Bars {
             | Ask::Transform { .. }
             | Ask::Shipyard
             | Ask::University(_)
-            | Ask::Tavern => None,
+            | Ask::Tavern
+            | Ask::Market(_) => None,
         }
     }
 
@@ -1449,6 +1455,10 @@ pub(crate) struct Hosted<'f, 's> {
     /// over it its own), and the one laid out for the click that asked it.
     tavern: Option<Tavern<'f>>,
     pending_tavern: Option<Tavern<'f>>,
+    /// The market's window over the screen (E24 M7 T6e3: M6's, the session's decision), and the one
+    /// laid out for the click that asked it ([`market`]).
+    market: Option<Market<'f>>,
+    pending_market: Option<Market<'f>>,
     /// The facts after a tavern's hire and the model's count of facts taken at which the panel
     /// shows them (E24 M7 T6e2: the hire's dissolve's first step, `Screen::taken`).
     after_hire: Option<(&'f Facts, usize)>,
@@ -1641,6 +1651,8 @@ impl<'f, 's> Hosted<'f, 's> {
             pending_university: None,
             tavern: None,
             pending_tavern: None,
+            market: None,
+            pending_market: None,
             after_hire: None,
             after_show: None,
             levels: visiting.levels,
@@ -1835,6 +1847,17 @@ impl<'f, 's> Hosted<'f, 's> {
                                 self.lines.push(why.to_string());
                             }
                         }
+                    }
+                }
+            }
+            // The market's window (E24 M7 T6e3), as its ask laid it out.
+            Some(sequence::Window::Market) => {
+                if self.market.is_none() {
+                    self.market = self.pending_market.take();
+                    if self.market.is_none()
+                        && let Err(why) = self.screen.window_closed(at, false)
+                    {
+                        self.lines.push(why.to_string());
                     }
                 }
             }
@@ -2759,6 +2782,9 @@ impl<'f, 's> Hosted<'f, 's> {
         // The tavern dialog's (E24 M7 T6e2: on another player's turn it sends nothing).
         self.tavern = None;
         self.pending_tavern = None;
+        // The market's (E24 M7 T6e3: its decision the session drops with the turn's end).
+        self.market = None;
+        self.pending_market = None;
         self.after_hire = None;
         self.after_show = None;
         // The visit's level-ups (E24 M7 T6d4 part b: never on another's turn; a session's error).
@@ -2866,6 +2892,12 @@ impl<'f, 's> Hosted<'f, 's> {
             // and Thieves' Guild the session's, its Recruit the town's hire.
             Ask::Tavern => {
                 self.tavern_open(at, now);
+                return true;
+            }
+            // The market's window (E24 M7 T6e3, design-m7 §7.75): M6's over the screen, its trades
+            // the session's.
+            Ask::Market(first) => {
+                self.market_open(at, first, now);
                 return true;
             }
             _ => {}
@@ -3504,6 +3536,11 @@ impl<'f, 's> Hosted<'f, 's> {
         let Some(town) = self.awaited else {
             return;
         };
+        // Nor while the market's window shows (E24 M7 T6e3): its trades reach the resource bar at
+        // its close alone.
+        if self.market.is_some() {
+            return;
+        }
         if self.screen.switching() || self.bar_after_box.is_some() {
             return;
         }
@@ -3921,6 +3958,11 @@ impl<'f, 's> Hosted<'f, 's> {
             self.tavern_input(t, Some(input), now);
             return;
         }
+        // And the market's window (E24 M7 T6e3).
+        if self.market.is_some() && self.end.is_none() {
+            self.market_input(t, input, now);
+            return;
+        }
         let Given::Event(event, _) = *input else {
             return;
         };
@@ -3956,6 +3998,9 @@ impl<'f, 's> Hosted<'f, 's> {
         }
         if let Some(tavern) = &mut self.tavern {
             self.heard.extend(tavern.sounds());
+        }
+        if let Some(market) = &mut self.market {
+            self.heard.extend(market.sounds());
         }
         if let Some(hero) = &mut self.hero {
             self.heard.extend(hero.sounds());
@@ -4038,6 +4083,7 @@ impl Dialog for Hosted<'_, '_> {
             || self.hire.as_ref().is_some_and(Recruit::changed)
             || self.university.as_ref().is_some_and(University::changed)
             || self.tavern.as_ref().is_some_and(Tavern::changed)
+            || self.market.as_ref().is_some_and(Market::changed)
             || self.hero.as_ref().is_some_and(HeroScreen::changed)
     }
 
@@ -4074,6 +4120,10 @@ impl Dialog for Hosted<'_, '_> {
                 // The tavern dialog (E24 M7 T6e2), its clip's frame and its guild's window.
                 if let Some(tavern) = &mut self.tavern {
                     tavern.draw(screen)?;
+                }
+                // The market's window (E24 M7 T6e3), its own assets decoded by it.
+                if let Some(market) = &mut self.market {
+                    market.draw(screen)?;
                 }
             }
         }
@@ -4148,6 +4198,7 @@ impl Dialog for Hosted<'_, '_> {
                 .as_ref()
                 .is_some_and(University::hides_cursor)
             || self.tavern.as_ref().is_some_and(Tavern::hides_cursor)
+            || self.market.as_ref().is_some_and(Market::hides_cursor)
     }
 
     fn busy(&self) -> bool {

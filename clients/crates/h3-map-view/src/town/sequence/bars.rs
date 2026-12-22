@@ -157,6 +157,10 @@ pub enum Ask {
     /// (M6's `h3_ui::tavern` with the town's visitor, [`Window::Tavern`]), its Recruit the
     /// engine's `TownCommand::Hire`.
     Tavern,
+    /// The market's window on the screen it opens (E24 M7 T6e3, design-m7 §7.73: a left click on
+    /// the Marketplace 14, the Artifact Merchants 17 or the Freelancer's Guild 21; the host's, M6's
+    /// `h3_ui::market` of the engine's `TownCommand::Market`, [`Window::Market`]).
+    Market(h3_ui::market::Screen),
     /// The Skeleton Transformer's work, asked at its Cancel's click when the given army changed
     /// (E24 M7 T6a4, design-m7 §7.40): the engine's commands on the army of the bar it was given
     /// (its holding army is no state of the game: [`crate::town::transformer::Transformer::work`]),
@@ -206,6 +210,10 @@ pub enum Window {
     /// deadline kept: recorded, `tavern-visitor`), its clip the host's; what shows over it the
     /// host's to tell ([`Screen::window_top`]: an offer's held hero screen, the Thieves' Guild).
     Tavern,
+    /// The market's window (E24 M7 T6e3, design-m7 §7.73): modal, no tick (the town's frames'
+    /// deadline kept); what shows over it the host's to tell ([`Screen::window_top`]: a held
+    /// creature dialog or artifact's box, GENRLTXT 22's OK box).
+    Market,
 }
 
 impl Window {
@@ -220,6 +228,7 @@ impl Window {
             Self::Shipyard => "boat",
             Self::University => "university",
             Self::Tavern => "tavern",
+            Self::Market => "market",
         }
     }
 }
@@ -523,6 +532,10 @@ impl Screen<'_> {
         if window == Window::Hire {
             self.window = None;
             return self.hire_closed(t, took);
+        }
+        // The market's (E24 M7 T6e3): the click's end at its close.
+        if window == Window::Market {
+            return self.market_closed(t, took);
         }
         // The Shipyard's boat dialog and the Magic University's (E24 M7 T6e1, design-m7 §7.65):
         // the town the topmost again and nothing more of the click (their cases end at 0x5D4217:

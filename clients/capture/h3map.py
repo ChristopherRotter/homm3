@@ -4234,9 +4234,11 @@ TOWN_KEYS = ("Up", "Down", "space", "Return", "Escape")
 # build's from the hall (`town_build_effects` inside the build's show), ours alone too.
 # `tavern` (E24 M7 T6e2): the engine's tavern offers and rumour written into the original's game
 # at the staging (`town_tavern_offers`: a town's Tavern shows ours').
+# `merchants` (E24 M7 T6e3): the engine's stock of the Artifact Merchants written into the
+# original's game at the staging (`town_merchants_stock`: the new game draws its own).
 TOWN_SEQUENCE_KEYS = {"id", "situation", "town", "ms", "why", "inputs", "outlines", "every",
                       "music", "drawn", "visit", "build_visit", "refused", "seed", "generator",
-                      "engine", "tavern"}
+                      "engine", "tavern", "merchants"}
 TOWN_SEQUENCE_LIMIT = 20_000
 # Every millisecond's screen is dumped until the opening is over (the fades change the screen
 # with nothing in memory: design §7.9); after it only where the state read or an input says the
@@ -4415,10 +4417,14 @@ def town_state(mem, t0, own):
         # E24 M7 T6e1: the University's items share the town dialog's ids (from 100), so a DEF
         # frame is kept for a picture's or a button's alone, as the hero screen's. E24 M7 T6e2:
         # the tavern dialog's and the Thieves' Guild's (their ids from 0) the services' labels.
+        # E24 M7 T6e3: the market window's too, its shown items alone (its screens hold up to 110:
+        # M6's `market` recordings keep the hidden ones' states).
+        if kind == "market":
+            items = [i for i in items if i["state"] & 0x4]
         over = (hall_over_items(items, own) if kind in ("hall", "build")
                 else window_over_items(items, own) if kind in ("fort", "guild")
                 else service_over_items(items, own)
-                if kind in ("smith", "transformer", "boat", "tavern", "thieves")
+                if kind in ("smith", "transformer", "boat", "tavern", "thieves", "market")
                 else hero_over_items(items, own)
                 if kind in ("hero", "university", "university_buy")
                 else town_items(items, own))
@@ -4513,6 +4519,20 @@ def town_tavern_offers(mem, path):
     mem.write_bytes(mem.game() + TAVERN_RUMOUR, text + b"\0")
 
 
+def town_merchants_stock(mem, path, town, out):
+    """E24 M7 T6e3 (design-m7 §7.74): the engine's seven of the Artifact Merchants in the situation
+    `path` (ours' `market --town`'s `stock` line: the town anchored at `town` with a visitor, the
+    game begun as the replay begins it) written into the original's game (game +0x1F664), whose
+    new game drew its own."""
+    x, y = town
+    lines = run(MAP_VIEW, "market", str(path), "--town", f"{x},{y}", "--out",
+                str(out / "stock.png")).splitlines()
+    stock = market_stock(lines)
+    if stock is None:
+        raise RuntimeError(f"{path.stem}: the engine's market shows no stock: {lines}")
+    mem.write_stock(stock)
+
+
 def town_overdue(mem, t0, i):
     """Whether the town screen's next frame step is due by the millisecond `i` after the click
     while its dialog is the topmost (E24 M7 T1b2b): the game has yet to run it."""
@@ -4596,6 +4616,8 @@ def town_sequence(entry, out, full=False):
             raise RuntimeError("xdd.dll did not hook play_music (a stale xdd.dll? setup.sh)")
         if entry.get("tavern"):
             town_tavern_offers(mem, path)
+        if entry.get("merchants"):
+            town_merchants_stock(mem, path, entry["town"], out)
         x, y = entry["town"]
         town = mem.town_at(x - 2, y, 0)
         if town is None or town["owner"] != mem.current_player():

@@ -1,0 +1,73 @@
+# E24 M7 T6e3 (design-m7 §7.76): the Freelancer's Guild in play, on the town set's
+# `stronghold-market` situation's map (Red's Stronghold Gorsedge with the Marketplace and the
+# guild, Red's hero on its entrance with three stacks): write it with
+# `h3-map-view situation map/town/situations/stronghold-market.toml --out <m>.h3m`, gzip it
+# (`gzip -c`), then `h3play.py run clients/map/games/town-guild.window.txt --map <m>.gz`.
+# Gorsedge opened from the town list, the visitor's first stack selected, the guild
+# (`TownCommand::Market`) on screen 4: a slot's creature dialog held, the first stack sold whole for
+# gold, most of the third for wood, screen 0 and back by its button, Escape: the visitor's bar and
+# the resource bar after the sales; the stack selected again, the town's Exit. Points at scale 1 as
+# `sequences.toml`'s `guild-sale`.
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Gorsedge chosen, then its slot again: the town screen
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+# the visitor's first stack selected
+click 334 515
+wait 1
+shot town-open
+# the guild: screen 4
+click 511 306
+wait 1
+shot guild-open
+rdown 257 158
+wait 1
+shot guild-held
+rup 257 158
+wait 0.5
+# the first stack whole for gold
+click 174 158
+wait 0.5
+click 545 376
+wait 0.5
+click 360 539
+wait 1
+shot guild-pair
+click 438 539
+wait 1
+shot guild-sold
+# most of the third for wood
+click 340 158
+wait 0.5
+click 462 218
+wait 0.5
+click 360 539
+wait 0.5
+click 438 539
+wait 1
+shot guild-sold-wood
+# screen 0, its button back to the guild
+click 647 470
+wait 1
+shot guild-resources
+click 647 470
+wait 1
+# Escape: the town, both bars after the sales
+key Escape
+wait 1
+shot guild-closed
+# the second stack selected in the bar
+click 396 515
+wait 1
+shot town-selected
+# the town's Exit: the map
+click 760 555
+wait 1.5
+shot map-back
+quit

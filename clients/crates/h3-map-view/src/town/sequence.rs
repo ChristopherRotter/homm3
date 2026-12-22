@@ -42,6 +42,7 @@ use crate::garrison::{self, Bar, Hints, Mode, Named, Place, Selection};
 
 mod bars;
 mod hall;
+mod market;
 mod services;
 mod windows;
 
@@ -474,6 +475,8 @@ pub struct Screen<'a> {
     /// The box over the screen is a click's on the view or the Blacksmith's purchase's (E24 M7
     /// T6a3): at its close no hover runs.
     clicked_box: bool,
+    /// That box is the market's refusal (E24 M7 T6e3): the click's end at its close.
+    refusal: bool,
     /// The original's generator's state (`rand()`'s: the fort's rows' groups drawn).
     generator: u32,
     /// On another player's turn in a server's view (E24 M8 T5b2c3b, [`Self::wait`]).
@@ -545,6 +548,7 @@ impl<'a> Screen<'a> {
             opened: None,
             offer: false,
             clicked_box: false,
+            refusal: false,
             generator: 0,
             waiting: false,
             lines: Vec::new(),
@@ -1161,11 +1165,15 @@ impl<'a> Screen<'a> {
                                 None => match building.and_then(|b| self.left_box(b)) {
                                     Some(popup) => {
                                         self.clicked_box = true;
+                                        self.refusal =
+                                            building.is_some_and(|b| self.market_refused(b));
                                         self.show(t, popup);
                                     }
                                     // The Marketplace on another's turn (E24 M8 T5b2c3b,
-                                    // 0x5D388A: a human current player's alone): nothing.
-                                    None if self.waiting && building == Some(MARKETPLACE) => {}
+                                    // 0x5D388A: a human current player's alone) or of an ally's
+                                    // town, the merchants on another's turn (E24 M7 T6e3):
+                                    // nothing.
+                                    None if building.is_some_and(|b| self.market_nothing(b)) => {}
                                     // No building there, or one whose left click opens nothing
                                     // (E24 M7 T8b, K9: the view's click map 0, 0x5D34CC;
                                     // [`describe::left_nothing`]): nothing, silently.
@@ -1490,6 +1498,10 @@ impl<'a> Screen<'a> {
     fn left_box(&self, building: u8) -> Option<Popup> {
         let o = &self.opening;
         let facts = &o.town.facts;
+        // The Artifact Merchants or the Freelancer's Guild without a visitor (E24 M7 T6e3).
+        if let Some(refusal) = self.market_refusal(building) {
+            return Some(refusal);
+        }
         // A Dungeon's Portal of Summoning that holds nothing (E24 M7 T8b, R4: `town_portal_hire`
         // 0x5D2A0C, TCOMMAND 30 in an OK box, no dialog); one that holds a creature opens its
         // hire ([`Screen::windows_at`]).
@@ -1662,6 +1674,10 @@ impl<'a> Screen<'a> {
         // close (recorded: `smith-castle`'s status bar keeps the click's text where the mouse moved
         // during the dialog).
         if core::mem::take(&mut self.clicked_box) {
+            // The market's refusal (E24 M7 T6e3, 0x5D3D67): the click's end after it.
+            if core::mem::take(&mut self.refusal) {
+                self.end_click(t);
+            }
             return;
         }
         if !held {
@@ -1695,6 +1711,7 @@ impl<'a> Screen<'a> {
         self.exit_pressed = false;
         self.ending = None;
         self.clicked_box = false;
+        self.refusal = false;
         self.close(t);
     }
 

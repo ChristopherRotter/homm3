@@ -895,3 +895,19 @@ fn screen_2_s_hover_names_entries_and_a_right_press_holds_an_entry() {
 }
 
 mod sale;
+
+#[test]
+fn a_waiting_window_s_trade_stays_disabled_on_every_screen() {
+    // E24 M7 T6e3 (a town's on another player's turn): the picks, Max and the screens as ever.
+    let mut open = opened(Screen::Resources);
+    open.wait();
+    click(&mut open, GIVE);
+    click(&mut open, TAKE + 6);
+    click(&mut open, MAX);
+    assert!(open.amount() > 0);
+    assert!(state(&open, TRADE).disabled);
+    assert!(!state(&open, MAX).disabled);
+    assert_eq!(click(&mut open, TRADE), Answer::Nothing);
+    open.switch(Screen::SellArtifact);
+    assert!(state(&open, TRADE).disabled);
+}

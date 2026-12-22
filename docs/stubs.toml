@@ -346,6 +346,13 @@ epic   = "E16"
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-200.
 
+# MCL-STUB-209, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-209` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-209"
+# where  = "clients/crates/h3-map-view/src/town/sequence/market.rs::Screen::market_nothing"
+# reason = "A left click on a town's Artifact Merchants with a visitor does nothing on another player's turn (E24 M7 T6e3; design-m7 section 7.73): the original opens its screen 2 then (design-m8 section 8.25: no test of the turn), and MCL-Q103 (a) lets such a window open with its changing controls disabled, as the Freelancer's Guild's is (`h3_map_view::market::waiting`, laid out from the view), but the merchants' stock is told only inside the engine's own `Decision::Market` (MCL-Q315). Lifted when the engine tells the stock outside it and the window is laid out read-only"
+# epic   = "E24"
+
 # MCL-STUB-207, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-207` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-207"
