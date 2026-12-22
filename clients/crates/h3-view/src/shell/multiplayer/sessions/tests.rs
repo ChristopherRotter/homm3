@@ -146,7 +146,7 @@ fn a_row_is_selected_at_its_release() {
     assert_eq!(s.release(Some(ROW), false), Some(false));
     // A box over the list takes the release.
     assert!(s.press(Some(ROW)));
-    s.let_go();
+    s.close();
     assert_eq!(s.release(Some(ROW), false), None);
 }
 
