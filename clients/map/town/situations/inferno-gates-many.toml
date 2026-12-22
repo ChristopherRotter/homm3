@@ -1,0 +1,31 @@
+# E24 M7 T6e4 (design-m7 §7.79): twelve Infernos of Red's, each with the Castle Gate (22: the
+# map's bit 19), Red's hero on the first's entrance: eleven destinations, so that the town list
+# scrolls (nine rows). Every army given by the map; a second hero of Red's selected.
+size = 72
+terrain = "grass"
+explored = "start"
+view = [4, 4, 0]
+heroes = [
+    { at = [8, 10], map_army = [[0, 10]] },
+    { at = [5, 60], map_army = [[0, 10]] },
+    { at = [66, 66], owner = 1, map_army = [[0, 10]] },
+]
+towns = [
+    { at = [10, 10], faction = 3, owner = 0, buildings = "fort", name = "Ashford", bits = [6, 19, 22] },
+    { at = [24, 10], faction = 3, owner = 0, buildings = "fort", name = "Briarwood", bits = [6, 19, 22] },
+    { at = [38, 10], faction = 3, owner = 0, buildings = "fort", name = "Coldpeak", bits = [6, 19, 22] },
+    { at = [52, 10], faction = 3, owner = 0, buildings = "fort", name = "Duskmoor", bits = [6, 19, 22] },
+    { at = [10, 24], faction = 3, owner = 0, buildings = "fort", name = "Elmgrave", bits = [6, 19, 22] },
+    { at = [24, 24], faction = 3, owner = 0, buildings = "fort", name = "Fernhollow", bits = [6, 19, 22] },
+    { at = [38, 24], faction = 3, owner = 0, buildings = "fort", name = "Greywater", bits = [6, 19, 22] },
+    { at = [52, 24], faction = 3, owner = 0, buildings = "fort", name = "Hollowford", bits = [6, 19, 22] },
+    { at = [10, 38], faction = 3, owner = 0, buildings = "fort", name = "Ironvale", bits = [6, 19, 22] },
+    { at = [24, 38], faction = 3, owner = 0, buildings = "fort", name = "Juniper", bits = [6, 19, 22] },
+    { at = [38, 38], faction = 3, owner = 0, buildings = "fort", name = "Kingsmoor", bits = [6, 19, 22] },
+    { at = [52, 38], faction = 3, owner = 0, buildings = "fort", name = "Larkspur", bits = [6, 19, 22] },
+]
+# The start's bonus gold and the resources written (the bonus a new game's draw: the digests the
+# same in every run).
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 60] }

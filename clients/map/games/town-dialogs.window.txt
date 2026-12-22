@@ -11,7 +11,8 @@
 # dialog with the town's morale, no buttons); the garrison's Pikemen's dialog: Upgrade (gold
 # alone), its question, Yes (`TownCommand::Upgrade`: Halberdiers, the resource bar's gold less
 # 150); the Angels' likewise (gold 4 000 and gems 4); the visitor's Angels' dialog, Upgrade
-# disabled (12 gems against 6 left), Enter; the town's Exit: the map. Points at scale 1 (the
+# disabled (12 gems against 6 left), the right button held on its morale (163, 228) (its
+# description over the dialog, no cursor: design-m7 §7.87), let go, Enter; the town's Exit: the map. Points at scale 1 (the
 # recorded `hero-screen`'s and `castle-upgrade`'s): the town list's first slot (771, 228), the
 # visitor's portrait (270, 515), the hero screen's army slots 1 (174, 524) and 3 (306, 524), the
 # upper bar's slots at (334 + 62 k, 419), the lower bar's at (334 + 62 k, 515), the creature
@@ -81,12 +82,19 @@ shot angels-question
 key Return
 wait 1
 shot angels-upgraded
-# the visitor's Angels: Upgrade disabled (12 gems against 6 left); Enter closes the dialog
+# the visitor's Angels: Upgrade disabled (12 gems against 6 left); its morale's description held
+# and let go; Enter closes the dialog
 click 334 515
 wait 0.5
 click 334 515
 wait 1
 shot visitor-angels
+rdown 163 228
+wait 1
+shot visitor-described
+rup
+wait 1
+shot visitor-released
 key Return
 wait 1
 shot visitor-closed

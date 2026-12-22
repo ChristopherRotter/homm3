@@ -37,7 +37,7 @@ use crate::files;
 use h3_battle_client::writes;
 
 /// The engine's seed for the game begun (its draws touch nothing the dialog shows of Red's own).
-const SEED: u64 = 1;
+pub(crate) const SEED: u64 = 1;
 
 /// The packs and the profile the game is played by (as the recordings' original: Complete).
 const PACKS: [&str; 3] = ["base", "ab", "sod"];
@@ -223,7 +223,7 @@ pub(crate) fn begin(
     (install, packs): (&Path, &Path),
     hero: usize,
 ) -> Result<Begun, String> {
-    begin_with(path, (install, packs), hero, &|_, _| {})
+    begin_with(path, (install, packs), (hero, SEED), &|_, _| {})
 }
 
 /// What a replay writes into an engine game's setup before it is built ([`begin_with`]): the
@@ -233,11 +233,11 @@ pub(crate) type KeptSetup<'a> = dyn Fn(&mut GameSetup, &[String]) + 'a;
 /// [`begin`] with `kept` applied to the map's setup before the game is built (E24 M7 T6d3,
 /// design-m7 §7.52: a town sequence's replay writes the facts the harness wrote into the
 /// original's game, its heroes' armies and experience), given the game's creature keys by handle
-/// (the manifest's).
+/// (the manifest's), the game's seed `seed` ([`SEED`]; a sequence's own since E24 M7's leftovers).
 pub(crate) fn begin_with(
     path: &Path,
     (install, packs): (&Path, &Path),
-    hero: usize,
+    (hero, seed): (usize, u64),
     kept: &KeptSetup<'_>,
 ) -> Result<Begun, String> {
     let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -271,7 +271,7 @@ pub(crate) fn begin_with(
     };
     let manifest = manifest(&rules, identity);
     kept(&mut setup, &manifest.keys.creatures);
-    let state = GameState::new(&rules, &setup, SEED).map_err(|e| e.to_string())?;
+    let state = GameState::new(&rules, &setup, seed).map_err(|e| e.to_string())?;
     let red = PlayerId::new(0);
     let view = observe(&state, &rules, Viewer::Player(red));
     let hero = *view

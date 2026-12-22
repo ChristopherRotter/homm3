@@ -21,6 +21,7 @@
 
 use alloc::string::String;
 
+use h3_game::GameRuleset;
 use h3_map::model::Pos;
 use h3_ui::shipyard::{Shipyard, ShipyardLayout, Texts};
 use h3_ui::text::{Args, Catalogue};
@@ -164,7 +165,8 @@ pub fn dialog(layout: &ShipyardLayout, frames: u32, price: [u32; 2]) -> Shipyard
 
 /// A town's dialog's facts (E24 M7 T6e1, design-m7 §7.65: `town_screen_proc` 0x5D36F4 passes the
 /// town's faction): the faction's boat (none for a faction without a Shipyard) with its `frames`
-/// in its group, the original's price ([`PRICE`]: its code, the dialog's fixed strings), Build
+/// in its group, the `price` (gold, wood: the rules', [`town_price`]; the original's its code's
+/// and the dialog's fixed strings, [`PRICE`]), Build
 /// enabled while the viewer's `treasury` (wood to gold) holds the price (0x5D2473, 0x5D2491: the
 /// town's own test, no treasury test before the dialog) and the turn is the viewer's (`waiting`
 /// another player's: the original's 0x5D2433, a current player not human; E24 M8 T5b2c3b).
@@ -172,7 +174,7 @@ pub fn dialog(layout: &ShipyardLayout, frames: u32, price: [u32; 2]) -> Shipyard
 pub fn town(
     layout: &ShipyardLayout,
     (faction, frames): (u8, u32),
-    treasury: &[i32; 7],
+    (treasury, price): (&[i32; 7], [u32; 2]),
     waiting: bool,
 ) -> Shipyard {
     let holds = |resource: usize, price: u32| {
@@ -183,9 +185,24 @@ pub fn town(
     Shipyard {
         boat: layout.boat(faction).map(String::from),
         frames,
-        price: PRICE,
-        build: !waiting && holds(GOLD, PRICE[0]) && holds(WOOD, PRICE[1]),
+        price,
+        build: !waiting && holds(GOLD, price[0]) && holds(WOOD, price[1]),
     }
+}
+
+/// The price of a town's boat in `rules` (gold, wood), as the engine charges it (TWN-SHY-001:
+/// the town part's `boat_price`; T6E-10); the original's without a town part. Another resource's
+/// amount has no place in the dialog (none in the original's packs).
+#[must_use]
+pub fn town_price(rules: &GameRuleset) -> [u32; 2] {
+    rules.towns().params().map_or(PRICE, |params| {
+        [GOLD, WOOD].map(|resource| {
+            (params.boat_price.iter())
+                .filter(|(of, _)| usize::from(of.raw()) == resource)
+                .map(|&(_, amount)| amount)
+                .sum()
+        })
+    })
 }
 
 #[cfg(test)]

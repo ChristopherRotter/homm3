@@ -29,9 +29,15 @@
 //! - **The press sample**: the model's (`h3_map_view::market::Open::sounds`: Trade's, Max's, the
 //!   screens' buttons' and OK's; none for a disabled one), taken after each input and played by
 //!   play as its own buttons' (`Dialog::sounds`).
-//! - **Over the town screen** (M7's Marketplace): [`Market`] holds no session (each call lends
-//!   it), so the town screen hosts it as the map hosts [`Hosted`]; the engine names its place
-//!   (`MarketSeen::Town`: the Marketplace's title).
+//! - **Over the town screen** (E24 M7 T6e3, design-m7 §7.75): [`Market`] holds no session (each
+//!   call lends it), so the town screen hosts it as the map hosts [`Hosted`] ([`Market::open_on`],
+//!   [`Place::Town`]: the screen the clicked building opens, the original's buttons of the town's
+//!   faction); the engine names its place (`MarketSeen::Town`: the Marketplace's title);
+//!   [`Market::top`] what shows topmost for the town screen's timeline, [`Market::sent`] whether a
+//!   trade was sent. On another player's turn ([`Place::Waiting`]) laid out from the view, its
+//!   Trade disabled, its OK closing it with nothing sent.
+//! - **The cursor** hides while a right press holds a box over the window (E24 M7 T6e3: recorded,
+//!   `guild-sale` and `merchants`; `popup_run_held` hides the mouse).
 //!
 //! *Provisional* (the agent's): a refused answer is told in play's report and the window drawn
 //! again from the view as it is, its picks kept (since E24 M6 T6d3a; MCL-Q227); the session's
@@ -48,11 +54,14 @@ use h3_map_view::layout::AdventureLayout;
 use h3_map_view::market::{self, After, Answer, Held, Open, Sale};
 use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::tables::ViewArt;
-use h3_protocol::wire::game::{GameCommand, GameManifest, GameObservation};
+use h3_protocol::wire::game::{
+    Answer as WireAnswer, GameCommand, GameManifest, GameObservation, MarketAnswer,
+};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
 use h3_ui::edit::{ESCAPE, LEFT, RETURN, RIGHT, Scan};
+use h3_ui::market::Screen as Page;
 use h3_ui::message::Style;
 use h3_ui::stats::Memory;
 use h3_ui::text::Catalogue;
@@ -78,6 +87,33 @@ pub(crate) struct Fixed<'a> {
     pub bugs: Bugs,
 }
 
+/// Where the window opens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Place {
+    /// Over the map: the engine's market on its first screen.
+    Map,
+    /// Over the screen of a town of the faction (the original's code) in its player's turn (E24 M7
+    /// T6e3): the engine's market on the screen the clicked building opens.
+    Town {
+        /// The screen.
+        first: Page,
+        /// The town's faction.
+        faction: u8,
+    },
+    /// The same on another player's turn: no engine's market, laid out read-only from the view for
+    /// the town and its visitor.
+    Waiting {
+        /// The screen.
+        first: Page,
+        /// The town's faction.
+        faction: u8,
+        /// The town.
+        town: u16,
+        /// Its visitor.
+        hero: u16,
+    },
+}
+
 /// The original number of the creature of `handle` in the game of `fixed`'s manifest (the
 /// battle's asset tables' `original`).
 fn original(fixed: &Fixed<'_>, handle: u16) -> Option<u16> {
@@ -91,6 +127,12 @@ fn original(fixed: &Fixed<'_>, handle: u16) -> Option<u16> {
 /// samples its inputs started not taken yet.
 pub(crate) struct Market<'a> {
     fixed: Fixed<'a>,
+    /// Laid out on another player's turn ([`Place::Waiting`]): nothing is sent.
+    waits: bool,
+    /// An answer but the leave was sent (E24 M7 T6e3).
+    sent: bool,
+    /// What a right press's held box is on the timeline (its `top`).
+    held: &'static str,
     open: Open,
     batch: Batch,
     mouse: [i32; 2],
@@ -133,11 +175,21 @@ fn view(s: &dyn Session) -> Result<GameObservation, String> {
 
 impl<'a> Market<'a> {
     /// The viewer's market in the session's view `s`, laid out with `fixed` and both screens'
-    /// assets decoded (before its first frame).
+    /// assets decoded (before its first frame), over the map ([`Self::open_on`]).
     ///
     /// # Errors
     /// No view, no market the client draws in it, or an asset that does not decode.
     pub(crate) fn open(s: &dyn Session, fixed: Fixed<'a>) -> Result<Self, String> {
+        Self::open_on(s, fixed, Place::Map)
+    }
+
+    /// The viewer's market in the session's view `s` opened at `place`, laid out with `fixed` and
+    /// its screens' assets decoded (before its first frame).
+    ///
+    /// # Errors
+    /// No view, no market the client draws in it (at a town none on the screen asked, or no hero's
+    /// facts on another player's turn), or an asset that does not decode.
+    pub(crate) fn open_on(s: &dyn Session, fixed: Fixed<'a>, place: Place) -> Result<Self, String> {
         let view = view(s)?;
         let numbers = |handle: u16| original(&fixed, handle);
         let sale = Sale {
@@ -145,11 +197,19 @@ impl<'a> Market<'a> {
                 .unwrap_or_default(),
             bugs: fixed.bugs,
         };
-        let open = market::open(
-            (fixed.catalogue, &numbers, &sale),
-            &view,
-            (&fixed.layout.market, fixed.player),
-        )
+        let texts = (fixed.catalogue, &numbers as market::Numbers<'_>, &sale);
+        let laid = (&fixed.layout.market, fixed.player);
+        let open = match place {
+            Place::Map => market::open(texts, &view, laid),
+            Place::Town { first, faction } => market::open_at(texts, &view, laid, (first, faction)),
+            Place::Waiting {
+                first,
+                faction,
+                town,
+                hero,
+            } => market::waiting(&view, s.rules(), (town, hero))
+                .map(|w| market::open_waiting(texts, (&view, &w), laid, (first, faction))),
+        }
         .ok_or_else(|| format!("no market drawn in the view: {:?}", view.decision))?;
         let mut batch = Batch::default();
         let m = &fixed.layout.market;
@@ -176,6 +236,9 @@ impl<'a> Market<'a> {
         }
         let mut opened = Self {
             fixed,
+            waits: matches!(place, Place::Waiting { .. }),
+            sent: false,
+            held: "message",
             open,
             batch,
             mouse: [0, 0],
@@ -216,6 +279,15 @@ impl<'a> Market<'a> {
                 self.decode_shown()
             }
             Answer::Command(command) => {
+                // On another player's turn its OK alone answers (its Trade disabled): closed.
+                if self.waits {
+                    self.closed = Some(Closed::Return);
+                    return Ok(());
+                }
+                let leave = WireAnswer::Market {
+                    answer: MarketAnswer::Leave {},
+                };
+                self.sent |= command != GameCommand::Answer { answer: leave };
                 let GameCommand::Answer { answer: wire } = command else {
                     return Err(format!("not an answer: {command:?}"));
                 };
@@ -315,6 +387,7 @@ impl<'a> Market<'a> {
         )
         .ok_or_else(|| format!("no creature dialog of {at:?}"))?;
         self.open.hold(dialog.modal.open.message);
+        self.held = "creature";
         self.lines
             .push(format!("the creature dialog of slot {} held", at.slot));
         self.changed = true;
@@ -339,6 +412,7 @@ impl<'a> Market<'a> {
         )
         .ok_or_else(|| format!("no box of the artifact {artifact}"))?;
         self.open.hold(laid);
+        self.held = "message";
         self.lines
             .push(format!("the box of the artifact {artifact} held"));
         self.changed = true;
@@ -442,6 +516,37 @@ impl<'a> Market<'a> {
         Ok(())
     }
 
+    /// The mouse is at `point` as the window opens over the town screen: no move's hover, the next
+    /// press's place ([`Open::pointed`]).
+    pub(crate) const fn pointed(&mut self, point: [i32; 2]) {
+        self.mouse = point;
+        self.open.pointed(point);
+    }
+
+    /// What shows topmost, as a town sequence's timeline names it (E24 M7 T6e3): the window
+    /// `market`, a right press's held creature dialog `creature`, an artifact's held box or
+    /// GENRLTXT 22's OK box `message`.
+    pub(crate) const fn top(&self) -> &'static str {
+        if self.open.tells() {
+            "message"
+        } else if self.open.holds() {
+            self.held
+        } else {
+            "market"
+        }
+    }
+
+    /// Whether the cursor hides over it: a right press holds a box.
+    pub(crate) const fn hides_cursor(&self) -> bool {
+        self.open.holds()
+    }
+
+    /// Whether an answer but its leave was sent (a trade, a transfer, a sale or a purchase): the
+    /// town screen takes the facts after it at the close.
+    pub(crate) const fn sent(&self) -> bool {
+        self.sent
+    }
+
     /// How it closed; none while it shows.
     pub(crate) fn closed(&self) -> Option<Closed> {
         self.closed.clone()
@@ -487,7 +592,7 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn hides_cursor(&self) -> bool {
-        false
+        self.market.hides_cursor()
     }
 
     fn sounds(&mut self) -> Vec<String> {
