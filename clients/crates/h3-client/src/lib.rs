@@ -18,6 +18,9 @@
 //!   `h3-client save`, the harness's made saves (M4 T4b1).
 //! - `in_play`: the shell's dialogs play hosts over its map (E27 M5 T1b, decision 79): the system
 //!   options (M5 T2b), Save's screen (T4a) and the game it writes (T4b).
+//! - [`network`]: the Multiplayer dialog's stage 2 against a server and its hand-over to the
+//!   network scenario screen (E24 M8 T7c), that screen on its connection (T7d) and its Begin into
+//!   play (T7e).
 //! - `replay_play`: a capture recipe's replay on into play (E27 M5 T1c1, decision 87): play in a
 //!   window with no display, its waits the recipe's steps on the harness's clock.
 //!
@@ -29,6 +32,7 @@
 
 pub mod begin;
 mod in_play;
+pub mod network;
 mod replay_play;
 pub mod save;
 pub mod saves;

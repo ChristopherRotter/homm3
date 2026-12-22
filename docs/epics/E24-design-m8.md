@@ -183,7 +183,6 @@ the map's texts and names play still reads from the file.
   projection, which has no pictures; the seat keeps the pictures it was told (the frames of the
   same call brought its tiles).
 
-
 ### 8.4 Play's view on its told objects (M8 T2b3b2, 2026-12-07)
 
 T2b3b2 kept whole by the user at its start (2026-12-07): play's view drawn from its frames, no
@@ -3217,6 +3216,289 @@ given for T7b, the server lane reviewing the pull request). Names and bounds are
   wait in its inbox.
 - **Left:** the random map's choices and its wait (1082, GENRLTXT 731) with E14's generator in the
   shell; the headless client, T7b3.
+
+### 8.45 The client's setup link and the headless client (M8 T7b3, 2026-12-22)
+
+The client's side of §8.42 to §8.44, on protocol v152 (§8.51): one connection from the dial to the
+begun game's seat, on which the shell's stage 2 (T7c), its network scenario screen (T7d), Begin into
+play (T7e) and `h3-map-view connect`'s new ways stand. Names, paces and flags are *provisional*.
+
+- **The link** (`h3_map_client::setup::Link`): **polled, never waited for** (`poll` each frame; `wait`
+  is a headless caller's). It asks (the lobby's list, a setup opened or joined, the host's list,
+  selection, colours, look, options and panel, a record's change, a line, Begin, leaving) and tells
+  what came as `Event`s in order; what it knows is read whenever drawn (`lobby`, `view`, `list`,
+  `listed`, `heroes`, `slot`, `colour`, `is_host`, `uploaded`). The dial, the welcome's checks and the
+  pins are the seat's (`remote::Greeting`, shared with `Remote::join`).
+- **A refusal is told with its request.** The wire's `Refused` names none, so the link keeps what it
+  sent: the server answers in order, an accepted request by a state. A state that shows nothing new
+  was told this client alone (v152) and answers its first request; one that does answers the first
+  whose change it is the first to show; a refusal is the first request's that may be refused so
+  (`setup::ask`). Begin's answer comes on another way inside the server, so Begin waits until every
+  request before it is answered. A list or selection in several messages is refused once.
+  `NoUpload` is dropped: it answers a piece under way when the server ended the upload.
+- **The pace.** The server closes a connection past 20 messages a second; the link sends six at
+  once, then ten a second, a keep-alive after a minute's quiet. The host's list goes behind its
+  other requests, a selection as soon as its own entry went. The 159 shipped maps are 69 messages,
+  so **about seven seconds** until a guest has the whole list (`listed`; the original's guests wait
+  for theirs too, 1025).
+- **Pieces** fit `DEFAULT_MAX_CLIENT_FRAME`: the welcome does not say the server's own `max_frame`, so
+  one set below 4 KiB would close a host's connection.
+- **The file** goes up sixteen pieces ahead of the socket (`net::Connection::sent`, new, counts the
+  messages written), so `uploaded` is what left, and an upload the server ends stops there.
+- **The seat:** at `GameJoined` the connection becomes a `Remote` (`Remote::begun`: nothing missed, the
+  frames after it told as after a join; the clock the setup's duration with the rules' other times),
+  which a drop re-takes by its token as any.
+- **A connection that ends:** leaving a setup, or the lobby's time over, dials again for the lobby by
+  itself; any other goodbye, a loss or a minute's silence is the link's end until `again`.
+- **The conversions** (`setup::convert`) between `h3-view`'s rows and the wire's. `scenario::Entry` has
+  its `levels` now, which the wire tells and no screen shows. Begin refuses a map whose summary the
+  server reads otherwise (§8.43), and the two workspaces share no reading: each checks its own
+  against `crates/h3-server/shipped-summaries.txt` (a hash per shipped map of its summary, texts to
+  200 characters) where the original data are staged, the server in its `original_data` example, the
+  client in its tests. All 159 agree. A change of `MapSummary`'s shape needs the file printed again
+  (`original_data --print-summaries`).
+- **`connect --host <name> --map <file>`** (`setup::headless`; `--rules`, else the server's first;
+  `--colour`, `--difficulty`, `--duration <minutes>|unlimited`, `--begin-when <n>`, 2 by default) and
+  **`connect --join <id or name>`**, both with `--name`, `--town`, `--hero <type>`, `--bonus` and
+  `--say <line>`; every arrival, leaving, choice, line and refusal a line of the report, then the
+  seat plays on by the command's other flags. The host shows the advanced options, so that the
+  server gives a guest the first colour free and moves nobody else, and begins once enough slots
+  hold a colour and nothing came for a second. A refused choice is reported and the setup goes on; a
+  guest left as the host has no map and ends. With `--host`, `--map` is the map's file, not the
+  window's folder.
+- **The runner** `clients/map/games/setup.online.sh`: Ann hosts Judgement Day on a local server under
+  its own limits, Bob joins by the name, sets the one town the map gives and a bonus, a line each way,
+  Begin, both play to day 2; the journal holds the setup's choices, and both records are `h3-server
+  record`'s of the journal's commands, byte for byte (a game without a clock: a timed one's record
+  holds `GameClock`s that no replay has).
+- **For T7c and T7d:** a guest's `Heroes` may come one poll before the state with their selection; the
+  server does not echo a line to its sender.
+- **Left:** the list's pieces outside the message rate, as an upload's are, would show a guest the
+  whole list at once (the server lane's to weigh); an account's login on the link (E28).
+- **Sounds:** none (no screen).
+
+### 8.46 The shell's stage 2 against the server (M8 T7c, 2026-12-22)
+
+The Multiplayer dialog's TCP/IP built over §8.40's reading: the server's games listed, Host, Join
+and Search, up to the network scenario screen (§8.47). `cross-lane` client (`h3-view`, `h3-ui`,
+`h3-client`); no server or protocol change. MCL-Q116 (a) is the user's (2026-12-22): the password
+edits shown and unused, the selection by the game's id. The rest is *provisional*.
+
+- **The model** (`h3_view::shell::multiplayer`, pure, no protocol type): the dialog on either
+  stage, `multiplayer::sessions` the list (rows, selection, bar, draw), `multiplayer::form` the
+  dialogs with edits (the hot seat's names, the Host dialog and Search's are one shape: a ring, an
+  OK, a Cancel, a status line). It asks (`Ask`: open, host, join, search, close) and is told
+  (`Told`: open with an address, the rows, a failure, not hosted, entered), so nothing in it waits:
+  until an answer comes Host and Join are disabled, and Search, Cancel and the name stay alive.
+- **Recorded again, with one recipe more** (`network.toml`'s `net-stages`, 19 shots). It settles
+  three readings, each a question: the types disabled once the name is empty (not Wine's
+  DirectPlay, as E27 §6.2 had it: MCL-Q124), the address's line gone at the second TCP/IP
+  (MCL-Q123), Escape leaving the status line (CLT-Q101).
+- **Exact:** every shot of `net-host` (33), `net-search` (25), `net-stages` (19) and `mp-tcp` (21)
+  against the original's digests, the address masked as in the recipes. The replay answers the
+  dialog as the harness's Wine answers the original (`Replay::network`): open with an address, no
+  session, Open refused, a search finding none.
+- **Not compared:** a list with rows (Wine 9.0 lists none). Drawn from the reading: the marks, the
+  three cells centred both ways, the selected row's colour 5. For the user's hand kit (§8.40,
+  "Recordings"): its part 1's guest's list with the session and its row selected, to be compared
+  with ours once the shots are there; its part 2's password's mark ours never shows.
+- **The rows** (`h3_client::network::rows`): the games in setup, open while they take a player, and
+  those begun from one (`MapGameInfo::setup`, protocol v152) closed with their texts as they were,
+  in the ids' order, so a game keeps its row at its Begin. A whole game made without a setup is
+  left out. A name's braces are left out (the text drawer's colour switch; the server takes them).
+- **The selection:** the first row's when a list comes with none before it (the original's index
+  0); a selected game that goes away leaves none, so Join never takes the row that moved up.
+- **The Host dialog and Search's:** Enter presses an enabled OK in the client's profile (CLT-Q107's
+  rule). Their boxes are 198 pixels and hold 19 characters, of which the widest would need 247: the
+  client refuses a character past the box (the original wraps the text, not built). Search's
+  address takes more than the original's 19 there, for a name and a port.
+- **The connection** (`h3_client::network::Network`, over T7b3's link, polled in the window's loop):
+  - *The server:* `--server <address>`, else `settings.toml`'s `[network]` table's `server`
+    (written by hand; the system options' writing keeps it), else none: stage 2 then waits for
+    Search. A bare name or address gets `ws://` and port 7878. Keys pinned in `pins.txt` here.
+  - *The list* asked again a second after the last ask while the stage shows.
+  - *Search* dials beside the open link: found, it is the shell's server for the run and its games
+    are the list (MCL-Q126); not, GENRLTXT 463 and the old server's list again.
+  - *Down or lost:* GENRLTXT 459, then stage 2 without a network (MCL-Q128). *A join refused:* 456.
+    *A game not opened:* the dialog ends with no box, as the original's (MCL-Q127). The reason goes
+    to standard error each time.
+  - *Host* opens under the server's first rules for hosts' maps (a choice of rules has no place in
+    the original's dialog).
+- **The hand-over** (`h3_client::network::Entered`: the link, host or guest, the game, the player's
+  name, the address, what came with the entry): the dialog ends with `Ended::Network` on
+  `Screen::Scenario(Game::New, Kind::Network)`. That screen polls it; Back drops it (the server
+  frees the slot) for New Game's menu, as the original's. Until T7d (§8.47)
+  the screen was a notice (`MCL-STUB-45`). Load Game's TCP/IP keeps the network notice
+  (`CLT-STUB-6`, narrowed): the server loads no save.
+- **The words** (`h3-client shell` without a window): `network` ends New Game's Multiplayer dialog,
+  then `begin` and `back`; in a window that word is refused (a game comes from Host or Join).
+- **Sounds:** the DEF buttons' `button.wav` (`h3_ui::input`), the boxes' too; the screen plays no
+  other sample, so no row of `docs/exe/sounds.toml` is its own.
+- **Known:** the name's edit holds 20 characters, the server takes 19 (`NAME_CHARS`): the client
+  cuts the last. A server change would lift it (the slots' names to 20, the game's name kept at
+  19).
+- **Left:** `Network Default Name` as a setting (the name starts empty, E27 §16.4); a page to edit
+  the server's address; Search's second box with the error's text (it joins nothing).
+
+### 8.47 The network scenario screen, as host and as guest (M8 T7d, 2026-12-22)
+
+The original's scenario screen in a network game (§8.40) over the server's setup (§8.41, §8.42;
+protocol v152): the single and hot-seat screen's model and drawing with a role and a plain state.
+Names are *provisional*.
+
+**Read for it** (`Heroes3.exe`, on top of §8.40; the facts in `docs/exe/map.toml`):
+
+- *The chat's switch* 131 is a caption button (622, 81, 128, 20) with the hotkey **Tab** (0xF,
+  0x57A5A9), its caption GENRLTXT 532 with the chat shown, 533 without. A network game **opens with
+  the chat shown** (0x57C5E9). Shown, it hides the description's label (105) and text, and the
+  victory's and the loss's marks and texts are not drawn (`scenario_info_draw` 0x5842FE): the
+  names' panel covers them. The focus goes to the edit (`scenario_chat_show` 0x58CA80), so every
+  key but Tab is the edit's: Enter sends, Escape empties it, B and Escape begin and leave nothing.
+  F1 to F8 send too, to everyone (the handler ignores the colour).
+- *The lines:* the newest **8** wrapped lines up to the bar's (0x58AE96), 20 held, none expiring;
+  the bar 336 has a tick a line held, its callback (0x57C7D0) moves the last line shown.
+- *The edit's strip:* `ircentry.pcx` is 70 wide, the edit's box 334. `edit_draw` hands the box to
+  `pcx8_draw_to_pcx16` 0x44FC70, which clips to the screen alone, so the rows read on into the next
+  ones; the picture is of one colour, so the strip is whole (drawn here as the picture repeated).
+- *Every system line* (526, 527, 529, 471) stands behind GENRLTXT 54, the system's mark;
+  `sub_553C30` plays `playcome.wav`, `sub_553B60` `playexit.wav`, `chat_message` `sysmsg.wav`, a
+  player's line `chat.wav`; `sub_553FE0` answers a ping under the answering machine's name.
+- *The guest's wait for the list:* GENRLTXT 510 at (433, 46, 210, 23) (0x584586). *A re-read's*
+  notice: 503 at (123, 122, 184, 25), colour 4, alignment 5.
+- *A leaving host* gives both 527 (it left) and 529 (the new one) on a guest, 527 and 471 on the
+  machine made host, whose list opens anew (row 0, the top 0) and whose guests close their list
+  and options and wait again (`scenario_new_host` 0x58B510), their chat shown again.
+- *The seats' colours:* `scenario_players_init` 0x584C40's network branch gives each colour a
+  human may play, in order, to the next held slot at every selection. At an arrival the host's
+  options decide (0x58A1AC): shown, the newcomer alone gets the first free colour; hidden, all are
+  seated anew (MCL-Q130). Both are the server's in v152 (its panel 2 is the options shown).
+- *A guest's controls* are disabled by the item's own call (vtable +0x24 with 0): Begin, the
+  difficulty, the panels, the filters, the columns, the list's bar and the duration's; its
+  handicap buttons keep their picture and take no press; its flags do not highlight (0x58821D).
+  *Inferred:* a disabled bar is drawn dimmed, as in E27's single screen's lists.
+- *The wait at Begin* (`scenario_wait_proc` 0x5891B0): a creature of 0 to 111 but 54 and 55, a step
+  each 200 ms: the level-up's wait (§8.38), so its box is one function now (`h3_ui::message::wait`).
+- *The edition check* at the options' opening (744 to 747) has no case here: every slot plays the
+  host's file as the server holds it.
+
+**The screen** (`h3_view::shell::scenario::network`, no protocol type):
+
+- `Setup` is the original's records and setup block as plain values: eight human records by slot
+  (name and record), eight computer ones by colour, the difficulty, the duration, the selection,
+  the list's look (key, direction, filter, top), the panel, `beginning`, `listed` (the host's list
+  whole). `Scenario::opened_network` opens it, `set_up` takes the next one with its cause.
+- **The screen asks, the server answers** (`Ask`, `take_asks`): `List`, `Select`, `View`, `Panel`,
+  `Colours`, `Set`, `Options`, `Say`, `Ping`, `Begin`. What an ask would change shows once the
+  setup comes back with it. A press made before the answer reckons with what was asked
+  (`Network::base`), so two quick presses of an arrow are two steps; a refusal or a settled link
+  drops what was asked, and the screen is the server's again.
+- **The host's list is its own machine's:** sort, filter, top, selection, panel and the
+  duration's drag show at once and are told after (`settle`): one message a pass at most.
+- **A state may come at any time:** mid-press (the button held stays held; its release acts on the
+  new state), with a popup or a box open (it stays, the screen behind it redrawn), while typing
+  (the edit untouched).
+- *Mapped otherwise than the original's wire:* a guest's own town, bonus and hero are asked of the
+  server like everything else, where the original's guest changes them at once and tells the others
+  (1044, 1037); the difference is one round trip.
+- **The ends:** the session lost: the box 329, then the main menu (MCL-Q115 (b),
+  `Ended::Disconnected`); the game begun without a colour: 525, then New Game's menu; Back: New
+  Game's menu, the link closed.
+
+**On the link** (`h3_client::network::setup`): `Room` turns the link's events into the screen's
+answers and its asks into the link's requests, once a pass of the window's loop, never waiting. The
+host reads its maps as the single screen does; made host, it sends its own list. `Room::pass`
+returns the lines' samples and whether the game began. **Begin** hands over to play: §8.48.
+
+**Random Map** in a network game shows the client's notice (`MCL-STUB-50`): its choices are not on
+the wire (§8.44's "Left").
+
+**Sounds:** `chat.wav` a line, `playcome.wav` an arrival, `playexit.wav` a leaving, `sysmsg.wav`
+the host's change (each only when the chat's last sample has ended, `ChatSound`); every button
+`button.wav` through `h3-ui`'s press. `docs/exe/sounds.toml`: 0x553C02 and 0x553CD2 built.
+
+**No recording shows these** (§8.40: Wine's DirectPlay opens no session). Each is drawn from the
+reading and waits for the hand kit's shots (§8.40's list): the host's screen with the chat shown,
+the switch's two captions, the names' panel and its columns, the lines and their bar (`net-01` on);
+the host's options with a row a player and the flags; the guest's list with its bar, filters and
+columns disabled, its row the host's; the guest's wait for the list (510); the guest's screen with
+Begin, the difficulty and the panels disabled; the arrival's line and its mark; the difficulty and
+the guest's town relayed; the lines of both; the wait at Begin (534); the leaving's line; the
+guest made host (471 and 503) (`net-31`). *To look at first there:* the disabled bars' look, the
+system's mark before the lines, the name columns' order.
+
+### 8.48 Begin into the map client's play (M8 T7e, 2026-12-22)
+
+A network game from the scenario screen's Begin to its ends in the shell, and §8.50's step b6 (the
+shell plays a seat of a server's game). `cross-lane` client (`h3-view`, `h3-client`); no server or
+protocol change. Names, flags and the bar's steps are *provisional*.
+
+**Read for it** (`Heroes3.exe`, `docs/exe/map.toml`; on top of §8.40):
+
+- *The transfer asks for no music.* The ledger's three rows (0x4CB062 in `network_game_send`,
+  0x4CBDD3 and 0x4CC716 in `network_game_receive`) call `music_track_play` with −1, and with the
+  sound manager's +0x80, which only its constructor writes (−1): nothing. The menus' track plays on
+  through the loading screen until the map asks for its terrain's, as after a single game's Begin.
+- *The chat is emptied as the scenario screen closes* (`scenario_dialog_close` 0x587BC0, the
+  dialog's vtable +0x38: `chat_clear` at 0x587C0C in a network game): the map's chat starts empty.
+- *The map fades in* in every game but a hot seat's (`adventure_manager_start` 0x4076C7), a waiting
+  guest's too.
+- *The corner's clip* has 20 frames; `SmackGoto` counts them from 1, so a share of *n* twentieths
+  shows the *n*-th, none and one the first. The percentage is `"\n%0.0f%%"` of the share.
+
+**The map client's play on a seat its host hands it** (`h3_map_client::connect`, `connect/seat.rs`):
+
+- `Taken` is a seat on its way into play: the connection's seat, the game's rules, compiled of the
+  server's manifest on a thread of their own, and `Shown`, what no frame tells (the players' names,
+  the chat's first lines, the map's name and the difficulty for the won screen). `Taken::begun`
+  makes it of the setup's link after `Seated`; `dialed` of `connect`'s options, on a caller's thread.
+- `Taken::waits` is polled: the seat's first view (`view_opens`' rule, §8.23) and the rules. So the
+  window that lends itself never waits, and play opens its view at once.
+- **`play_seat`** plays it in the host's window, on its sound, with its dialogs. One function: the
+  window of `connect --window` (its own window opened first), the shell from Begin, the shell's
+  `--online`. `Taken::close` ends it: the record compared with the server's where asked.
+- **The names** (MCL-Q107 (c)): the setup's slots' by the colours they held, in the map's chat
+  (`MapArt::player_names`, `turn::seat_name`'s rule: none, or "Player", the colour's name). A seat
+  re-taken from the command line shows the colours': the server keeps no name after Begin.
+
+**From Begin** (`h3_client::network::begin`, `network::setup::Room`):
+
+| Step | The host | A guest |
+|---|---|---|
+| Begin pressed | the scenario screen, held | — |
+| the server's `Beginning` | the loading screen over it, the corner window: GENRLTXT 99, the file's bytes gone of its size | the wait's box (534) over the screen |
+| a refusal | the scenario screen again with its box | the wait ends, its kept lines shown |
+| `GameJoined` | the same loading screen goes on, the file whole | the loading screen, the corner window: GENRLTXT 100, 0 % |
+| the first view, the rules | a piece of the bar each, 100 % for the guest | the same |
+| both there | the bar full, the corner window gone, the fade | the same |
+| the black | `play_seat`: the map faded in | the same |
+
+- **The lines of the wait** (MCL-Q117 (a)): kept by the room with their slots; the game begun, they
+  open the map's chat, each with its player's name (`Kept::of_setup`); a line of a slot without a
+  colour is no player's and is dropped. The setup's other lines are not carried over, as the
+  original's are not (MCL-Q140).
+- **Without a colour:** 525 and New Game's menu (T7d's). **The session lost** before Begin's end:
+  329 over the screen (T7d's); after it, behind the loading screen, 329 over the main menu.
+- **The ends** are the shell's as for a game of its own: the last frame faded, then the won screen
+  with the engine's score, the lost one, the main menu or the end. The options' Save, Load and
+  Restart in a server's game are T8b's (§8.50 b5).
+- **`h3-client shell --window --online "<connect's arguments>"`** (b6): the seat dialed beside the
+  window behind the loading screen, then the same way. `--check <s>`: a server's game's view with
+  every frame read back and its record compared with the server's (the runners').
+
+**A guest's share** (`MCL-STUB-54`): the first view is one message whose size nothing tells before,
+so its window shows 0 % until it is there. It needs the snapshot's bytes in `GameJoined`.
+
+**The runner** `clients/map/games/begin.online.window.sh [--search] [--slow]`: two windows of the
+player's program on displays of their own, driven in turn by `begin.online.window.txt`'s lines from
+the main menu to day 2 (`h3play.py do`, its display and title by `H3PLAY_DISPLAY`, `H3PLAY_TITLE`);
+the installation linked with three of its maps. `--slow` puts `slow_wire.py` between, so that the
+stills show the transfer on its way.
+
+**Sounds:** the three rows above built (nothing asked); the screens' own are T7d's and play's.
+
+**No recording shows these** (§8.40): for the hand kit's shots `net-18` to `net-21`: the sending
+window's clip and text over the loading screen, the bar under it (how many pieces the original has
+drawn by then: not read), the wait's box, the receiving window, both maps' first frames.
 
 ### 8.49 The original's drops, leavings and end in a network game (M8 T8, 2026-12-22)
 

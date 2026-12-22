@@ -5861,6 +5861,129 @@ original = [{ at = "HELP:288:0" }]
 id = "shell.multiplayer.help.cancel"
 original = [{ at = "HELP:288:1" }]
 
+# The Multiplayer dialog's stage 2 under TCP/IP (E24 M8 T7c; docs/epics/E24-design-m8.md §8.40,
+# §8.46): Host, Join, Search and the scroll bar (Help.txt 264 + id - 100), the headings (GENRLTXT
+# 41, 42), the address's line (460: its address, two lines), the Host dialog's labels (Help.txt
+# 564's hint, GENRLTXT 454), its session's name (453), Search's labels (179, 462), the two dialogs'
+# hints (Help.txt 562, 563, 565, 560, 561, each its help too, their right-click texts empty) and
+# the failures' boxes (GENRLTXT 459, 463, 456).
+[[key]]
+id = "shell.multiplayer.hint.host"
+original = [{ at = "HELP:271:0" }]
+
+[[key]]
+id = "shell.multiplayer.help.host"
+original = [{ at = "HELP:271:1" }]
+
+[[key]]
+id = "shell.multiplayer.hint.join"
+original = [{ at = "HELP:272:0" }]
+
+[[key]]
+id = "shell.multiplayer.help.join"
+original = [{ at = "HELP:272:1" }]
+
+[[key]]
+id = "shell.multiplayer.hint.search"
+original = [{ at = "HELP:273:0" }]
+
+[[key]]
+id = "shell.multiplayer.help.search"
+original = [{ at = "HELP:273:1" }]
+
+[[key]]
+id = "shell.multiplayer.hint.scroll-bar"
+original = [{ at = "HELP:286:0" }]
+
+[[key]]
+id = "shell.multiplayer.help.scroll-bar"
+original = [{ at = "HELP:286:1" }]
+
+[[key]]
+id = "shell.multiplayer.heading.game"
+original = [{ at = "GENRLTXT:41" }]
+
+[[key]]
+id = "shell.multiplayer.heading.host"
+original = [{ at = "GENRLTXT:42" }]
+
+[[key]]
+id = "shell.multiplayer.address"
+args = { address = "text" }
+original = [{ at = "GENRLTXT:460", printf = ["address"] }]
+
+[[key]]
+id = "shell.multiplayer.host.label.session"
+original = [{ at = "HELP:564:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.label.password"
+original = [{ at = "GENRLTXT:454" }]
+
+[[key]]
+id = "shell.multiplayer.host.session"
+original = [{ at = "GENRLTXT:453" }]
+
+[[key]]
+id = "shell.multiplayer.search.label.address"
+original = [{ at = "GENRLTXT:179" }]
+
+[[key]]
+id = "shell.multiplayer.search.label.password"
+original = [{ at = "GENRLTXT:462" }]
+
+[[key]]
+id = "shell.multiplayer.host.hint.session"
+original = [{ at = "HELP:562:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.help.session"
+original = [{ at = "HELP:562:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.hint.password"
+original = [{ at = "HELP:563:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.help.password"
+original = [{ at = "HELP:563:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.hint.address"
+original = [{ at = "HELP:565:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.help.address"
+original = [{ at = "HELP:565:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.hint.ok"
+original = [{ at = "HELP:560:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.help.ok"
+original = [{ at = "HELP:560:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.hint.cancel"
+original = [{ at = "HELP:561:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.help.cancel"
+original = [{ at = "HELP:561:0" }]
+
+[[key]]
+id = "shell.multiplayer.failure.connection"
+original = [{ at = "GENRLTXT:459" }]
+
+[[key]]
+id = "shell.multiplayer.failure.not-found"
+original = [{ at = "GENRLTXT:463" }]
+
+[[key]]
+id = "shell.multiplayer.failure.refused"
+original = [{ at = "GENRLTXT:456" }]
+
 # The hot seat's names (E27 M2 T7; §2.7): the title (GENRLTXT 447), each edit's hint and help
 # (Help.txt 559), OK's and Cancel's hints (560, 561), their help their hint (their right-click
 # texts are empty: dialog_right_click falls back to the hint).
@@ -6013,6 +6136,70 @@ original = [{ at = "GENRLTXT:531" }]
 [[key]]
 id = "shell.scenario.too-few"
 original = [{ at = "GENRLTXT:83" }]
+
+# A network game's scenario screen (E24 M8 T7d; design-m8 §8.40, §8.47): the chat's switch
+# (`scenario_chat_hide` 0x58CBF0, `scenario_chat_show` 0x58CA80), a guest's wait for the host's list
+# (0x584586) and the new host's (0x581060), the chat's system lines (each behind GENRLTXT 54, the
+# client's `map.clock.system`: an arrival 0x58A253, a leaving 0x588A0D, the new host's name 0x58B5AC,
+# this player the new host 0x58B132), the guests' wait at Begin (0x588F67), the session lost
+# (0x58899A) and the game begun without this player (0x588935). The lines, the ping's word and its
+# answer are `map.chat.*`.
+[[key]]
+id = "shell.scenario.chat.show"
+original = [{ at = "GENRLTXT:533" }]
+
+[[key]]
+id = "shell.scenario.chat.hide"
+original = [{ at = "GENRLTXT:532" }]
+
+[[key]]
+id = "shell.scenario.network.waiting"
+original = [{ at = "GENRLTXT:510" }]
+
+[[key]]
+id = "shell.scenario.network.rereading"
+original = [{ at = "GENRLTXT:503" }]
+
+[[key]]
+id = "shell.scenario.network.joined"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:526", printf = ["name"] }]
+
+[[key]]
+id = "shell.scenario.network.left"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:527", printf = ["name"] }]
+
+[[key]]
+id = "shell.scenario.network.new-host"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:529", printf = ["name"] }]
+
+[[key]]
+id = "shell.scenario.network.now-host"
+original = [{ at = "GENRLTXT:471" }]
+
+[[key]]
+id = "shell.scenario.network.launching"
+original = [{ at = "GENRLTXT:534" }]
+
+[[key]]
+id = "shell.scenario.network.lost"
+original = [{ at = "GENRLTXT:329" }]
+
+[[key]]
+id = "shell.scenario.network.late"
+original = [{ at = "GENRLTXT:525" }]
+
+# A network game's transfer over the loading screen (`progress_step` 0x5574B0; E24 M8 T7e): the
+# host's, a guest's, the percentage on the next line.
+[[key]]
+id = "shell.transfer.sending"
+original = [{ at = "GENRLTXT:99" }]
+
+[[key]]
+id = "shell.transfer.receiving"
+original = [{ at = "GENRLTXT:100" }]
 
 # The scenario list (E27 M3 T1b1; design §3.2, §3.4; `scenario_dialog_redraw` 0x584550): the title
 # of a new game's screen (`scenario_titles` 0x6A8098: ArrayTxt.txt 229), the sizes' label, the
@@ -6355,6 +6542,31 @@ original = [{ at = "HELP:257:1" }]
 [[key]]
 id = "shell.scenario.help.duration-bar"
 original = [{ at = "HELP:255:1" }]
+
+# A network game's chat's (E24 M8 T7d).
+[[key]]
+id = "shell.scenario.help.chat"
+original = [{ at = "HELP:48:1" }]
+
+[[key]]
+id = "shell.scenario.help.chat-lines"
+original = [{ at = "HELP:96:1" }]
+
+[[key]]
+id = "shell.scenario.help.chat-edit"
+original = [{ at = "HELP:97:1" }]
+
+[[key]]
+id = "shell.scenario.help.chat-plug"
+original = [{ at = "HELP:98:1" }]
+
+[[key]]
+id = "shell.scenario.help.chat-names"
+original = [{ at = "HELP:99:1" }]
+
+[[key]]
+id = "shell.scenario.help.chat-bar"
+original = [{ at = "HELP:253:1" }]
 
 [[key]]
 id = "shell.scenario.help.kind"

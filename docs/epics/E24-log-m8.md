@@ -232,7 +232,6 @@ answered (a) in the same cut: the wire's objects in the map's order among those 
   walk, a battle won, two humans' battle) and on Judgement Day's scripted game (day 8, with the
   installation); `views_are_the_engine_s` compares the views without their pictures.
 
-
 ### M8 T2b3b1 — the wire's objects in the map's order (2026-12-06)
 
 T2b3b cut by the user at its start (2026-12-06): **T2b3b1** the wire's order (MCL-Q99 (a)),
@@ -1671,6 +1670,101 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   check --workspace --all-targets` here and in `clients/`. Not run locally: the clients' tests
   (no client file changed; CI's Clients).
 - **Next:** T7b3 (the headless client).
+
+### M8 T7b3 — the client's setup link and the headless client (2026-12-22)
+
+- **The start:** `master` b86ddf6 (#1758, T7b2b, merged). Built by one of several builders in
+  parallel (the user's instruction of the day); the link's API first, for T7c to T7e, then taken to
+  protocol v152 (the review's fixes of the setup phase, branch `map-client/e24-m8-t9-setup`, merged
+  in), then the headless ways, the tests and the runner.
+- **Built** (design-m8 §8.45): `h3_map_client::setup` (`Link`, `Event`, `Request`, `Lobby`, `Stage`;
+  `setup::ask`, the pace and the answers; `setup::convert`, the rows' conversions and the pieces;
+  `setup::headless`, `connect --host` and `--join`); `remote::Greeting` and `Remote::begun`, taken out
+  of the dial and `Remote::join`; `net::Connection::sent`; `scenario::Entry::levels`; `connect`'s
+  `Game::Setup`, a script's lines filtered by the seat's player once it is known. `cross-lane` server,
+  no behaviour changed: `h3_server::shipped::summary_hash` and `SUMMARIES`, `original_data`'s check of
+  them and `--print-summaries`, `crates/h3-server/shipped-summaries.txt`.
+- **Found:** an upload the server ends leaves pieces under way, each answered `NoUpload`: the link
+  took the first for the next Begin's refusal and dropped its file (now ignored). A timed game's
+  records hold `GameClock` frames, so they are never `h3-server record`'s.
+- **Tests:** the loopback host has games in setup now (`remote::tests::setups`: the server's own core
+  `h3_protocol::setup::Setup`, its lobby and Begin written as `h3-server`'s, a message rate when
+  asked): the whole way to two seats, every request's refusal told with its request, the leavings
+  and the host passed on, a state and a line before `UploadReady` (the review's R7-2), a long list
+  at the server's rate, a list and a selection refused in their middle, the lobby's time over, the
+  keep-alive, a silent server; two headless seats by flags to day 3 with a drop and re-join; the
+  flags; the conversions and pieces; the 159 shipped maps' summaries (with the original data).
+- **The runner** `clients/map/games/setup.online.sh` (§8.45): run four times on the real server, each
+  time both records `h3-server record`'s; with a town the map does not give (`TOWN=castle`) it
+  fails as it should.
+- **Checks:** local, before the last merge: fmt, clippy `-D warnings --all-targets` and the tests of
+  h3-map-client (221), h3-battle-client, h3-client and h3-view; with the original data: the 159
+  summaries on both sides, the runner. After merging the review's server lines: the workspace's
+  clippy, tests, cargo-deny and coverage gate by GitHub's Clients job on the branch.
+- **Left:** §8.45's "Left". No question and no stub.
+- **Next:** T7c, T7d and T7e on the link.
+
+### M8 T7c — the shell's stage 2 against the server (2026-12-22)
+
+- **The start:** `master` b86ddf6 (T7b2b, merged), one of several builders in parallel; T7b3's link
+  merged in twice (its first commit, then protocol v152). `cross-lane` client.
+- **Built** (design-m8 §8.46; no server or protocol change): `h3_view::shell::multiplayer` with
+  stage 2 (`multiplayer/sessions.rs` the list, `multiplayer/form.rs` the dialogs with edits, the hot
+  seat's names among them), `Ask` and `Told`, the shell's `Ended::Network` and `Kind::Network`,
+  `Context::HostDialog` and `Context::Ring`, `Replay::network`; `h3_ui`'s `Scrollbar::set_ticks`;
+  `h3_client::network` (`Network`, `Entered`, `configured`, `address_of`), `--server`,
+  `settings.toml`'s `[network]` table.
+- **Recorded:** `net-host`, `net-search`, `mp-tcp` and `mp-modem` again under an instance of its own
+  (every digest as kept), and `net-stages` (19 shots), new. It corrects E27 §6.2: the types disabled
+  after a stage 2 come from the empty name (`multiplayer_session_list_draw`), not from Wine.
+- **Read again:** the list's draw, the dialog's procedure and click, the Host dialog, Join and
+  TCP/IP's start; the bar's ticks one short (MCL-Q125).
+- **Questions:** MCL-Q122 to Q128. **Stubs:** MCL-STUB-45 (T7d lifts it); `CLT-STUB-6` narrowed.
+- **Left:** a list with rows compared with the original (the user's hand kit's shots); the player's
+  name of 20 characters, which the server takes at 19.
+
+### M8 T7d — the network scenario screen, as host and as guest (2026-12-22)
+
+- **The start:** T7a's to T7b2b's `master`; the server's v152 (the setup's review fixes, §8.51), T7b3's link
+  and T7c's hand-over merged as each stood. Built by a builder of the session beside T7c and T7e.
+- **Read for it** (§8.47): the chat's switch and its key Tab, the chat shown at the opening, the
+  lines' and the bar's counts, the system's mark, the wait's and the re-read's places, what a leaving
+  host does, how colours are given at an arrival and at a selection. Two of these changed the
+  server's rules in v152 (it seats the colours itself; the options shown decide who moves).
+- **Built** (design-m8 §8.47): `h3_view::shell::scenario::network` (the setup as plain values, the asks,
+  host and guest, the chat, the waits, the ends) and `advanced::network` (whose rows may change);
+  `h3_ui::message::wait` (the waits' box, the level-up's until then the map client's own);
+  `h3_client::network::setup` (`Room`: the link's events to the screen, its asks to the link) and
+  the window's pass; `[scenario.chat]` in `layouts/shell.toml`, the texts' keys;
+  `Ended::Disconnected`. `Link::settled` is public now.
+- **Sounds:** `chat.wav`, `playcome.wav`, `playexit.wav`, `sysmsg.wav` (§8.47); the ledger's 0x553C02 and
+  0x553CD2 built.
+- **Lifted:** `MCL-STUB-45`. **New:** `MCL-STUB-49` (the seat to play: T7e), `MCL-STUB-50` (Random Map in
+  a network game). **Asked:** MCL-Q130, MCL-Q131.
+- **Traps:** a replay of the shell held two scenario screens by value and its tests' frames overflowed
+  the 2 MiB of a test's thread once the screen grew (`Replay::menus` is boxed now); a guest's sort
+  ties need the order the host sent, so its rows carry made-up file names.
+
+### M8 T7e — Begin into the map client's play (2026-12-22)
+
+- **The start:** T7d's branch at 55a49d76e (T7b3's link, T7c's hand-over in it). `cross-lane` client
+  by the epic's M8 section; no server or protocol change.
+- **Read** (design-m8 §8.48; `docs/exe/map.toml`: `scenario_dialog_close` new, seven entries more):
+  the transfer's three music sites ask for track −1, nothing; the setup's chat emptied as the
+  scenario screen closes; the map faded in in a network game; the progress clip's 20 frames counted
+  from 1.
+- **Built:** `h3_map_client::connect::{Taken, Shown, Waits, dialed, play_seat}`
+  (`connect/seat.rs`), `connect --window` over them; the players' names in the map's chat
+  (`MapArt::player_names`, `Session::names`) and the wait's lines at its start (`Kept::of_setup`);
+  `h3_view::shell::transfer` and the layout's `[transfer]`; `h3_client::network::begin` (`Launch`,
+  `Hosting`), the room's `sending` and `seat`, the shell's `Handed`, `--online` and `--check`.
+  `MCL-STUB-49` lifted.
+- **Tests:** the transfer's share and words; a seat's parts, its loss, its dial beside the window
+  (`network/begin/tests.rs`); the wait's lines; over the loopback host a begun game's two seats taken to
+  the point where play opens, with names, lines, map and difficulty, each record the server's, and a
+  seat dialed by `connect`'s arguments (`remote/tests/setups/link/seat.rs`); the chat's names drawn.
+- **Checks:** GitHub's `clients.yml` on the branch (fmt, clippy, every test, cargo-deny, coverage 100 %).
+- **Question:** MCL-Q140 (the wait's lines on the map). **Stub:** MCL-STUB-54 (a guest's share).
 
 ### M8 T8 — drops, leaving seats, the game's end: the reading and the design (2026-12-22)
 

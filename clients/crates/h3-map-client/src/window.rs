@@ -300,6 +300,11 @@ pub(crate) trait Session {
     fn rules(&self) -> &GameRuleset;
     /// The viewer's colour.
     fn colour(&self) -> u8;
+    /// The players' own names by their colours, those without one shown by their colour's (E24 M8
+    /// T7e, MCL-Q107 (c): a network game's from its setup). None by default.
+    fn names(&self) -> BTreeMap<u8, String> {
+        BTreeMap::new()
+    }
     /// The viewer's record since its view was last left, and the facts the host saw.
     ///
     /// # Errors
@@ -1965,6 +1970,8 @@ pub(crate) fn window(
             };
             // A hot seat's hand-over (E24 M5 T5): the view's turn covered first.
             let mut setup = setup;
+            let names = s.names();
+            setup.painter.name_players(&mut setup.start, names)?;
             if let Some(seated) = s.seated() {
                 setup.painter.play_seat(&mut setup.start, seated)?;
             }

@@ -5,10 +5,11 @@
 //! - **The pace** ([`EVERY`], [`BURST`]): a server closes a connection past its messages a second
 //!   (20 by default), so the link sends a few at once, then ten a second. A list of maps goes
 //!   behind the other requests, but a selection waits for the piece with its map.
-//! - **The answers:** the server answers in order, an accepted change by the whole state told every
-//!   slot, a refused one by its reason to the sender alone. Another slot's change tells a state
-//!   too, so a state answers the first request sent whose change it is the first to show
-//!   ([`Asked::shown`]); a line is answered by nothing, the list, the opening and Begin by their
+//! - **The answers:** the server answers in order, an accepted request by the whole state (told
+//!   every slot when it changed, else the sender alone), a refused one by its reason to the sender
+//!   alone. Another slot's change tells a state too, so a state answers the first request sent
+//!   whose change it is the first to show, or, when it shows nothing new, the first there is
+//!   ([`Outbox::told`]); a line is answered by nothing, the list, the opening and Begin by their
 //!   own messages. A refusal is the first request's that may be refused so ([`may_be`]).
 //! - **Begin waits** until every request before it is answered (its own answer comes on another
 //!   way inside the server and would overtake theirs), a second at most.
@@ -16,7 +17,7 @@
 use std::collections::VecDeque;
 use std::time::Duration;
 
-use h3_protocol::wire::setup::{SetupChoice, SetupHeroes, SetupRecord, SetupView};
+use h3_protocol::wire::setup::{SLOTS, SetupChoice, SetupLook, SetupView};
 use h3_protocol::wire::{ClientMessage, Refusal};
 
 use crate::remote::Sent;
@@ -42,15 +43,12 @@ pub enum Request {
     Join(u32),
     /// The host's list of maps.
     Maps,
-    /// The host's selection of the list's entry.
-    Select(u32),
-    /// The host gives a slot a colour, or none.
-    Colour {
-        /// The slot.
-        slot: u8,
-        /// Its colour, none.
-        colour: Option<u8>,
-    },
+    /// The host's selection of the list's entry, or of none.
+    Select(Option<u32>),
+    /// The host gives each slot its colour, or none.
+    Colours([Option<u8>; SLOTS]),
+    /// How the host's screen shows its list.
+    Look(SetupLook),
     /// A colour's record changed.
     Set {
         /// The colour.
@@ -78,8 +76,6 @@ pub enum Request {
 pub(super) struct Asked {
     pub request: Request,
     pub message: ClientMessage,
-    /// The heroes the state shows once the server has this piece of a selection's.
-    pub heroes: Option<Box<SetupHeroes>>,
     /// Its refusal is not told: the first piece's of the same request was.
     quiet: bool,
 }
@@ -89,48 +85,58 @@ impl Asked {
         Self {
             request,
             message,
-            heroes: None,
             quiet: false,
         }
     }
 
-    /// Whether `state`, a change told after `before`, answers this request: it shows what was asked,
-    /// which `before` did not (or changes nothing, as a request for what is already so).
+    /// Whether the server answers it with a state.
+    const fn stated(&self) -> bool {
+        !matches!(
+            self.request,
+            Request::List | Request::Open | Request::Join(_) | Request::Say | Request::Begin
+        )
+    }
+
+    /// Whether `state`, told after `before` and not alike, may answer this request: it shows what
+    /// was asked, which `before` did not. A new list or a selection starts the colours and records
+    /// afresh besides: it may answer them though `before` showed the same one.
     fn shown(&self, before: Option<&SetupView>, state: &SetupView) -> bool {
-        self.holds(state) && before.is_none_or(|before| !self.holds(before) || before == state)
+        let afresh = matches!(
+            self.message,
+            ClientMessage::SetupMaps { from: 0, .. } | ClientMessage::SetupSelect { .. }
+        );
+        self.holds(state) && (afresh || before.is_none_or(|before| !self.holds(before)))
     }
 
     /// Whether `state` is as the request asks.
     fn holds(&self, state: &SetupView) -> bool {
-        let at = |i: u8| usize::from(i);
-        let reset = || state.records == [SetupRecord::default(); 8];
+        let mut records = (state.slots.iter().flatten())
+            .map(|slot| &slot.record)
+            .chain(&state.computers);
+        let mut unpicked = || records.all(|r| r.town.is_none() && r.hero.is_none());
         match self.request {
             Request::Maps => match self.message {
-                // A new list: no selection (an appended piece changes nothing the state shows).
-                ClientMessage::SetupMaps { from: 0, .. } => state.selection.is_none() && reset(),
+                // A new list: no selection. A piece more changes nothing the state shows.
+                ClientMessage::SetupMaps { from: 0, .. } => state.selection.is_none() && unpicked(),
                 _ => true,
             },
-            Request::Select(entry) => {
-                let heroes = self.heroes.as_deref();
-                let first = matches!(self.message, ClientMessage::SetupSelect { .. });
-                state.selection == Some(entry)
-                    && heroes.is_none_or(|heroes| *heroes == state.heroes)
-                    && (!first || reset())
+            Request::Select(entry) => match self.message {
+                ClientMessage::SetupSelect { .. } => state.selection == entry && unpicked(),
+                _ => true,
+            },
+            Request::Colours(colours) => {
+                let held = state.slots.iter().zip(colours);
+                { held }.all(|(slot, colour)| slot.as_ref().is_none_or(|s| s.colour == colour))
             }
-            Request::Colour { slot, colour } => {
-                let slot = state.slots.get(at(slot)).and_then(Option::as_ref);
-                slot.is_some_and(|slot| slot.colour == colour)
-            }
+            Request::Look(look) => state.look == look,
             Request::Set { colour, choice } => {
-                state
-                    .records
-                    .get(at(colour))
-                    .is_some_and(|record| match choice {
-                        SetupChoice::Town(town) => record.town == town && record.hero.is_none(),
-                        SetupChoice::Hero(hero) => record.hero == hero,
-                        SetupChoice::Bonus(bonus) => record.bonus == bonus,
-                        SetupChoice::Handicap(handicap) => record.handicap == handicap,
-                    })
+                let record = state.record(colour);
+                match choice {
+                    SetupChoice::Town(town) => record.town == town && record.hero.is_none(),
+                    SetupChoice::Hero(hero) => record.hero == hero,
+                    SetupChoice::Bonus(bonus) => record.bonus == bonus,
+                    SetupChoice::Handicap(handicap) => record.handicap == handicap,
+                }
             }
             Request::Options {
                 difficulty,
@@ -147,9 +153,9 @@ impl Asked {
 
 /// Whether the server may refuse `request` for `reason`.
 const fn may_be(request: Request, reason: Refusal) -> bool {
-    use Request::{Begin, Colour, Join, List, Maps, Open, Options, Panel, Say, Select, Set};
+    use Request::{Begin, Colours, Join, List, Look, Maps, Open, Options, Panel, Say, Select, Set};
     match reason {
-        Refusal::BadLine => matches!(request, Say),
+        Refusal::BadLine | Refusal::TooManyLines => matches!(request, Say),
         Refusal::NotYourRecord => matches!(request, Set { .. }),
         Refusal::NoSuchRules => matches!(request, Open),
         Refusal::SetupFull => matches!(request, Join(_)),
@@ -159,11 +165,11 @@ const fn may_be(request: Request, reason: Refusal) -> bool {
         Refusal::TooManyGames | Refusal::Draining => matches!(request, Open | Begin),
         Refusal::BadChoice => matches!(
             request,
-            Maps | Select(_) | Colour { .. } | Set { .. } | Options { .. } | Panel(_)
+            Maps | Select(_) | Colours(_) | Look(_) | Set { .. } | Options { .. } | Panel(_)
         ),
         Refusal::NotSetupHost => matches!(
             request,
-            Maps | Select(_) | Colour { .. } | Options { .. } | Panel(_) | Begin
+            Maps | Select(_) | Colours(_) | Look(_) | Options { .. } | Panel(_) | Begin
         ),
         Refusal::NoSuchGame | Refusal::SetupBeginning => !matches!(request, List | Open | Say),
         // An upload's, a host's map's and Begin's own conditions.
@@ -215,12 +221,9 @@ impl Outbox {
         }
     }
 
-    /// Whether a request like `request` waits or is not answered yet.
-    pub fn asks(&self, request: Request) -> bool {
-        self.waiting
-            .iter()
-            .chain(&self.sent)
-            .any(|a| a.request == request)
+    /// Whether a request `like` this waits or is not answered yet.
+    pub fn any(&self, like: impl Fn(Request) -> bool) -> bool {
+        (self.waiting.iter().chain(&self.sent)).any(|a| like(a.request))
     }
 
     /// Whether anything waits to go.
@@ -228,12 +231,18 @@ impl Outbox {
         !self.waiting.is_empty() || !self.list.is_empty()
     }
 
-    /// `asked` after what waits; one that replaces the last waiting (the options, a selection's
-    /// pieces) in its place.
+    /// Whether nothing waits and all sent is answered but lines.
+    pub fn settled(&self) -> bool {
+        !self.waits() && self.sent.iter().all(|a| a.request == Request::Say)
+    }
+
+    /// `asked` after what waits; one that replaces the last waiting (the options, the list's look,
+    /// a selection's pieces) in its place.
     pub fn push(&mut self, asked: Asked) {
         let replaced = |last: &Asked| match asked.request {
             Request::Options { .. } => matches!(last.request, Request::Options { .. }),
             Request::Panel(_) => matches!(last.request, Request::Panel(_)),
+            Request::Look(_) => matches!(last.request, Request::Look(_)),
             Request::Select(_) => {
                 matches!(asked.message, ClientMessage::SetupSelect { .. })
                     && matches!(last.request, Request::Select(_))
@@ -264,7 +273,7 @@ impl Outbox {
         }
         let ready = match self.waiting.front().map(|a| a.request) {
             // Its entry's piece first, unless none comes any more (refused then).
-            Some(Request::Select(entry)) => {
+            Some(Request::Select(Some(entry))) => {
                 let listed = usize::try_from(entry).is_ok_and(|e| e < self.listed);
                 listed || self.list.is_empty()
             }
@@ -286,7 +295,7 @@ impl Outbox {
         } else {
             self.list.pop_front()?
         };
-        if let ClientMessage::SetupMaps { from, entries } = &asked.message {
+        if let ClientMessage::SetupMaps { from, entries, .. } = &asked.message {
             let from = usize::try_from(*from).unwrap_or(usize::MAX);
             self.listed = from.saturating_add(entries.len());
         }
@@ -307,7 +316,10 @@ impl Outbox {
     /// A change's `state` came after `before`: the request it answers is forgotten, those before it
     /// too (answered already, or lines).
     pub fn told(&mut self, before: Option<&SetupView>, state: &SetupView) {
-        if let Some(at) = self.sent.iter().position(|a| a.shown(before, state)) {
+        // Nothing new: told the sender alone, so it answers one of its own.
+        let same = before == Some(state);
+        let answered = |a: &Asked| a.stated() && (same || a.shown(before, state));
+        if let Some(at) = self.sent.iter().position(answered) {
             let begin = |a: &Asked| matches!(a.request, Request::Begin | Request::List);
             let kept: Vec<Asked> = self.sent.drain(..=at).filter(begin).collect();
             kept.into_iter().rev().for_each(|a| self.sent.push_front(a));

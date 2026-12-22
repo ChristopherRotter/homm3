@@ -7,6 +7,7 @@ use h3_map::model::Pos;
 
 use h3_map::Limits;
 use h3_map::writer::{self, AnyObject, Extras, GivenTile, RiverKind, RoadKind, Terrain};
+use h3_ui::text::pack::Pack;
 
 use crate::art::tests::{map, raw, template};
 use crate::live::{Arrow, Attacking, Boat, Moment};
@@ -207,6 +208,37 @@ fn the_chat_edit_draws_over_the_status_bar_and_a_player_s_line_its_name() {
             if item.id == 37 && text.contains("map.chat.line"))
     });
     assert!(chat);
+}
+
+#[test]
+fn a_network_game_s_chat_names_its_players_by_their_own_names() {
+    // E24 M8 T7e (MCL-Q107 (c)): the names its host gives, a colour without one its own name.
+    let (mut art, mut live) = art_with(vec![]);
+    art.player_names = BTreeMap::from([(0, "Ann".into()), (2, "Player".into())]);
+    live.chat = [0, 1, 2].map(clock::Said::Turn).to_vec();
+    let mut tables = tables();
+    let texts = r#"{"map": {"chat": {"turn": "{{name}}"}, "clock": {"system": ""}},
+        "player-colour": {"1": "blue", "2": "tan"}}"#;
+    tables.texts.packs = vec![Pack::from_json("en", texts).unwrap()];
+    let shapes = shapes_of(&art);
+    let scene = scene(
+        &art,
+        &live,
+        &tables,
+        &layout(),
+        &shapes,
+        at(0, 0),
+        Bugs::Fixed,
+    )
+    .unwrap();
+    let chat = scene.draws.iter().find_map(|d| match d {
+        // (The dialog's own item first, empty.)
+        Draw::Dialog(ui::Draw::Label { item, text, .. }) if item.id == 37 && !text.is_empty() => {
+            Some(text.as_str())
+        }
+        _ => None,
+    });
+    assert_eq!(chat, Some("Ann\nBlue\nTan"));
 }
 
 #[test]
