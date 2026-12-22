@@ -25,8 +25,8 @@ use h3_map_view::world::{Part, Picture, Reveals, Source, Told};
 use h3_protocol::codec;
 use h3_protocol::map::game::manifest;
 use h3_protocol::session::game::{Clock, CommandBounds, GameOptions, GameSession, Spectators};
-use h3_protocol::wire::{ServerMessage, WireU64};
 use h3_protocol::wire::game::{AdventureEvent, GameCommand, GameEvent, GameObservation, WorldView};
+use h3_protocol::wire::{ServerMessage, WireU64};
 use h3_render::Bugs;
 
 /// Red's hero in the south-west with the book of both views at Expert, all he has not explored in
@@ -128,7 +128,8 @@ fn cast(raw: &RawMap, rules: &GameRuleset, spell: u16) -> (WorldView, u8, GameOb
         .unwrap()
         .launch(&mut out);
     let red = PlayerId::new(0);
-    let view = h3_protocol::map::game::observe(session.state(), rules, h3_game::Viewer::Player(red));
+    let view =
+        h3_protocol::map::game::observe(session.state(), rules, h3_game::Viewer::Player(red));
     let command = GameCommand::Cast {
         hero: view.hero_list[0],
         spell,

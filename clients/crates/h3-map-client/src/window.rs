@@ -3697,32 +3697,33 @@ pub(crate) fn window(
                                     bugs: options.bugs,
                                 };
                                 // The map's cues and the focus as under the host's dialogs.
-                                let mut serve = |replay: &mut Replay,
-                                                 ms: u32,
-                                                 first: Vec<sound::Cue>,
-                                                 focus: &[bool]|
-                                 -> Result<(), String> {
-                                    dialogs::follow_focus(focus, &mut focused, |on| {
-                                        if let Some((library, player)) = &mut *audio {
-                                            player.focus(library, on, &mut lines);
+                                let mut serve =
+                                    |replay: &mut Replay,
+                                     ms: u32,
+                                     first: Vec<sound::Cue>,
+                                     focus: &[bool]|
+                                     -> Result<(), String> {
+                                        dialogs::follow_focus(focus, &mut focused, |on| {
+                                            if let Some((library, player)) = &mut *audio {
+                                                player.focus(library, on, &mut lines);
+                                            }
+                                        });
+                                        let Some((library, player)) = &mut *audio else {
+                                            return Ok(());
+                                        };
+                                        for cue in first {
+                                            player.cue(library, ms, &cue, &mut lines);
                                         }
-                                    });
-                                    let Some((library, player)) = &mut *audio else {
-                                        return Ok(());
+                                        for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                                            player.cue(library, t, &cue, &mut lines);
+                                            if options.cues.is_some() {
+                                                cue_lines
+                                                    .push(format!("{ms} {}", sound::line(t, &cue)));
+                                            }
+                                        }
+                                        player.service(library, &mut lines);
+                                        Ok(())
                                     };
-                                    for cue in first {
-                                        player.cue(library, ms, &cue, &mut lines);
-                                    }
-                                    for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
-                                        player.cue(library, t, &cue, &mut lines);
-                                        if options.cues.is_some() {
-                                            cue_lines
-                                                .push(format!("{ms} {}", sound::line(t, &cue)));
-                                        }
-                                    }
-                                    player.service(library, &mut lines);
-                                    Ok(())
-                                };
                                 let sound = &tables.map.cast.view_world;
                                 if !sound.is_empty() {
                                     let cue = sound::Cue::Effect(sound.clone());

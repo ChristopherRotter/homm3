@@ -261,10 +261,7 @@ fn render(options: &Options) -> Result<String, String> {
 
 /// [`render`], with `over` drawn over the screen (E24 M6 T6g: the view of the world's window,
 /// `crate::world`).
-pub(crate) fn rendered(
-    options: &Options,
-    over: Option<&mut Over<'_>>,
-) -> Result<String, String> {
+pub(crate) fn rendered(options: &Options, over: Option<&mut Over<'_>>) -> Result<String, String> {
     let mut tables = files::load_tables(&options.map)?;
     let layout = files::load_layout(&options.map)?;
     let path = &options.map_file;
