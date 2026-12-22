@@ -154,5 +154,36 @@
   the original leaves 6 801 cells of land on both levels, ours 13 523 (level 0: 5 421 and 9 340 of 11 664),
   and the later steps fill every cell of it.
 - **Judged by the worst map instead** (nine maps per size) nothing would be left for L with two levels and
-  2 to 10 million pairs for M and XL with two levels. Read off the curve above (partly past its end) that costs 0.7 to 2.2 points
-  there, and on L with two levels nearly the whole gain.
+  2 to 10 million pairs for M and XL with two levels. Read off the curve above (partly past its end) that
+  costs 0.7 to 2.2 points there, and on L with two levels nearly the whole gain.
+- **The preset's work,** `sod:default`, one try. Instructions in millions a map over the maps measured (every
+  number of players, the three waters, seeds from 1; the search's price from the reviewed search):
+
+  | size, levels | maps | original | ours | search | a try | rest | a pair | work, million pairs | ratio | worst map | work at 1.9 |
+  |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+  | S, 1 | 45 | 242 | 453 | 234 | 29 | 190 | 138 | 1.7 | 1.87 | 2.75 | 1.75 |
+  | S, 2 | 45 | 396 | 728 | 368 | 50 | 309 | 123 | 3.0 | 1.84 | 2.63 | 3.21 |
+  | M, 1 | 27 | 1244 | 2049 | 789 | 196 | 1064 | 126 | 6.25 | 1.65 | 3.28 | 8.74 |
+  | M, 2 | 27 | 1587 | 2560 | 897 | 261 | 1402 | 113 | 7.95 | 1.61 | 3.54 | 11.99 |
+  | L, 1 | 21 | 2984 | 4462 | 1504 | 438 | 2519 | 114 | 13.25 | 1.49 | 2.83 | 23.90 |
+  | L, 2 | 21 | 4315 | 8173 | 3383 | 1082 | 3708 | 97 | 35.0 | 1.89 | 4.16 | 35.26 |
+  | XL, 1 | 18 | 5846 | 11060 | 5059 | 1417 | 4583 | 97 | 52.0 | 1.89 | 3.52 | 52.48 |
+  | XL, 2 | 18 | 8260 | 13948 | 5065 | 2106 | 6777 | 85 | 59.5 | 1.69 | 2.94 | 80.01 |
+
+  "Ours", "search" and both ratios are put together from the parts (the original, a try and the rest over all
+  maps, a pair's price over the 9 to 12 a row of the build of e2227d923, where the probe stopped connecting
+  the water). M and L
+  with one level keep T1c's work, where more wins at most 0.2 points; XL with two levels keeps the largest
+  work whose gain was measured. The seeds are `benches/rmg/budget.sh --each --maps 3` and, with `--seed 4`,
+  `--maps 12` (S), `6` (M), `4` (L), `3` (XL).
+- **Strict-fixed** (the review's case; L, one level, normal water, 8XM8, eight players, T1c's work): 5.22
+  times the original's before the review's fixes, 897 instructions a pair; after them 1.76 and 108.
+  Faithful's same map: 1.21 and 71 (`--sizes l --levels 1 --waters normal --maps 1 --template 8XM8 -- --players
+  8`, for the first with `--profile base:strict-fixed`).
+- **The review's last three commits leave faithful's maps alone:** 27 maps (S, M, L, each water, three seeds)
+  written by the builds before and after them are the same bytes.
+- **Traps:**
+  - Nine maps a size are too few for five per cent of room: S with one level and 2.0 million
+    pairs stood at 1.9 by seeds 1 to 3 and at 2.1 on the next 36 maps.
+  - `h3 rmg bench` ends at the first seed the generator refuses, for example one whose template has fewer
+    starts than the players drawn; the budget's tool passes such seeds over.
