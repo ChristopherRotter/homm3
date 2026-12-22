@@ -48,20 +48,14 @@ impl Starts {
         let all = zones.iter().enumerate().filter(|(_, z)| has_player(z));
         Self(
             all.map(|(zone, z)| {
-                let mut beside: Vec<usize> = (connections.iter())
-                    .filter_map(|c| match c.zones {
-                        [a, b] if a == b => None,
-                        [a, b] if a == zone => Some(b),
-                        [a, b] if b == zone => Some(a),
-                        _ => None,
-                    })
-                    .collect();
-                beside.sort_unstable();
-                beside.dedup();
+                let joined = |b: &usize| {
+                    let ends = [[zone, *b], [*b, zone]];
+                    *b != zone && connections.iter().any(|c| ends.contains(&c.zones))
+                };
                 Start {
                     zone,
                     demand: u128::from(z.base_size.max(1).unsigned_abs()).pow(2),
-                    beside,
+                    beside: (0..zones.len()).filter(joined).collect(),
                 }
             })
             .collect(),
