@@ -297,6 +297,8 @@ def run(opts):
     time.sleep(3.0)
     for k, line in enumerate(lines, 1):
         if play.poll() is not None:
+            if parse(line) == ("over", []):
+                break
             fail(f"play ended before line {k}: {out / 'play.txt'}")
         try:
             command(line, out)

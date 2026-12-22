@@ -9,52 +9,66 @@
 #
 # `<seat> report <regex>` waits for a line of the seat's report. The view's frame (its gold at (5, 5)) is awaited where a map opens or comes back; the main menu's
 # Quit (643, 520), its question's OK Enter.
+#
+# A key or a click a box takes is given once the box shows: awaited by a pixel of its frame (242, 205;
+# (242, 141) and (274, 173) with a crest), a question's Cancel (446, 341), a single OK (412, 338), a
+# result window's frame (171, 24), the options' (638, 58); the seat's own turn by End Turn (712, 377),
+# a battle's turn by its options button (21, 579); a day by its digit (774, 584).
 
 red await 5 5 ad9252 300
 blue await 5 5 ad9252 300
-red wait 3
+red await 712 377 c6beb5 60
+red wait 2
 red shot red-01-day1
 blue shot blue-01-waits
 red key e
-red wait 2
+red await 446 341 ffefb5 30
 red key Return
-blue wait 6
+# Blue's days without a town, told as its turn starts
+blue await 242 141 efd77b 60
 blue shot blue-02-days
 blue key Return
-blue wait 2
+blue wait 1
 blue key e
-blue wait 2
+blue await 446 341 ffefb5 30
 blue key Return
-red wait 6
+# day 2
+red await 774 584 ffffff 60
+red wait 1
 red shot red-02-day2
 red key Right
 red wait 2
 red key Right
 red wait 2
 red key Right
-red wait 10
+red await 21 579 efd794 90
+red wait 1
 red shot red-03-battle
 blue shot blue-03-battle
 red key d
-red wait 4
+blue await 21 579 efd794 60
+blue wait 1
 blue shot blue-04-battle
 blue key r
-blue wait 2
+blue await 274 205 efd77b 30
 blue shot blue-05-retreat
 blue key Return
-blue wait 5
+red await 171 24 f7e77b 60
+blue await 171 24 f7e77b 60
+red wait 1
 red shot red-04-result
 blue shot blue-06-result
 red key Return
-blue key Return
-red wait 4
+# Blue's crest and defeat on Red's map (it closes by itself after five seconds), then the end's own
+red await 274 173 efd77b 30
 red shot red-05-defeated
-red key Return
-red wait 2
+red await 242 205 efd77b 30
 red shot red-06-won
+red key Return
+blue key Return
+blue await 242 205 efd77b 30
 blue shot blue-07-defeated
 blue key Return
-red key Return
 # Each window's view left, its check and its record's told, then the end's screens
 red report ^won
 red wait 4
@@ -72,10 +86,10 @@ blue wait 3
 blue shot blue-08-lost
 blue key Return
 blue report ^main-menu
-blue wait 2
+blue await 548 190 ffffb5 60
 blue shot blue-09-menu
 red report ^main-menu
-red wait 2
+red await 548 190 ffffb5 60
 red shot red-10-menu
 red click 643 520
 blue click 643 520

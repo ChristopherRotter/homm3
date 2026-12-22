@@ -6,58 +6,68 @@
 # turn the server's computer's. Day 2, Red's turn: Blue's Save (566, 378) asks to stop, Red reads
 # who asks; Red's Save stops the game: both windows tell why over their last frame, then the main
 # menu. All quit (643, 520).
+#
+# A key or a click a box takes is given once the box shows: awaited by a pixel of its frame (242, 205;
+# (242, 141) and (274, 173) with a crest), a question's Cancel (446, 341), a single OK (412, 338), a
+# result window's frame (171, 24), the options' (638, 58); the seat's own turn by End Turn (712, 377),
+# a battle's turn by its options button (21, 579); a day by its digit (774, 584).
 
 red await 5 5 ad9252 300
 blue await 5 5 ad9252 300
 purple await 5 5 ad9252 300
-red wait 3
+red await 712 377 c6beb5 60
+purple wait 1
 purple shot purple-01-waits
 purple click 727 308
-purple wait 2
+purple await 638 58 f7df7b 30
 purple shot purple-02-options
 purple click 566 437
-purple wait 1
+purple await 242 205 efd77b 30
 purple shot purple-03-question
 purple key Return
 purple report ^main-menu
-purple wait 2
+purple await 548 190 ffffb5 60
 purple shot purple-04-menu
 red shot red-01-left
 blue shot blue-01-left
 red key e
-red wait 2
+red await 446 341 ffefb5 30
 red key Return
-blue wait 6
+blue await 712 377 c6beb5 60
+blue wait 1
 blue shot blue-02-turn
 blue key e
-blue wait 2
+blue await 446 341 ffefb5 30
 blue key Return
-red wait 10
+# day 2, Purple's turn before it the computer's
+red await 774 584 ffffff 60
+red wait 1
 red shot red-02-day2
 blue click 727 308
-blue wait 2
+blue await 638 58 f7df7b 30
 blue shot blue-03-options
 blue click 566 378
-blue wait 2
+blue await 446 341 ffefb5 30
 blue shot blue-04-question
 blue key Return
 blue wait 3
 blue shot blue-05-asked
 red shot red-03-asked
 red click 727 308
-red wait 2
+red await 638 58 f7df7b 30
 red click 566 378
-red wait 2
+red await 446 341 ffefb5 30
 red shot red-04-question
 red key Return
-red wait 3
+red await 412 338 decf8c 30
+blue await 412 338 decf8c 30
 red shot red-05-paused
 blue shot blue-06-paused
 red key Return
 blue key Return
 red report ^main-menu
 blue report ^main-menu
-red wait 2
+red await 548 190 ffffb5 60
 red shot red-06-menu
 red click 643 520
 blue click 643 520
