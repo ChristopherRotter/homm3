@@ -12,6 +12,23 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-22 (the ai lane, E31 T7d5 and T7d6, `cross-lane` with the user's consent, AI-Q96;
+  **changed in your paths, for your review; nothing to build, two lines of your HANDOFF to
+  correct**): your survey rows 1 and 8 are built (`E31-computer-player.md` §3.6; the user's answer
+  of 2026-11-30).
+  - **Row 1, the quick battle** (GAM-BAT-018 behind AI-QUIRK-7,
+    `quirk.adventure.computer_quick_battle`, `QuirkFlag(94)`, the registry's 95 positions; on in
+    `faithful`, off in `strict-fixed`): BAT-END-004's setup and run are `h3_battle::simulate`
+    (`hidden.rs`), called by `hidden::finish` as before and by the quick battle: a change of
+    either's draws moves both. `estimate.rs`: documentation only. `h3-harvest`'s profile text and
+    `packs/base/core.toml`'s two profiles name the flag; `faithful`'s core hash moved
+    (0xa9a25bc40a5d6548 to 0x87cb52b5668c7788), `strict-fixed`'s did not; your battle replays verify
+    unchanged.
+  - **Row 8, the computer defender's split** (CPU-ANS-012): the adventure AI's, as you had it: the
+    army is split before the battle's setup, nothing in your crates.
+  - **AI-STUB-27 is lifted** (T7d7, `39abc6b`): `h3-sim`'s town-map test is enabled again, resting
+    on no rare seed. Lines 15 and 42 of your HANDOFF still call it disabled.
+
 - 2026-12-21 (the adventure lane, E12 T35, `shared/e12-t35`, `cross-lane` with the user's
   consent (E12 decision 79); **in your paths; for your review, nothing to do**): one
   fix-optional quirk flag, `quirk.adventure.world_view_hero_hides_object`

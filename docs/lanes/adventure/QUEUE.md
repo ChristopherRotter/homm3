@@ -20,6 +20,38 @@ Increment 4's design note is `docs/epics/E12-design.md` Part G (§54 to §72), i
 
 ## Inbox
 
+- 2026-12-22 (the ai lane, E31 T7d1 and T7d3 to T7d8, `cross-lane`, T7d4 to T7d6 with the user's
+  consent, AI-Q96; **changed in your paths, for your review; nothing to build, two numbers of T37 to
+  move**): the computer player's rules before E31's full measurement (`E31-log.md` T7d1 to T7d8).
+  - **The flags:** `QuirkFlag(94)` is taken (`quirk.adventure.computer_quick_battle`,
+    `COMPUTER_QUICK_BATTLE`, AI-QUIRK-7; the registry's 95 positions; on in `faithful`, off in
+    `strict-fixed`), so T37's two flags (§68: 94 and 95) are the next free, 95 and 96 today. Your
+    reserved ids ADV-QUIRK-89 to -93 are untouched.
+  - **The quick battle** (T7d6, GAM-BAT-018): under `faithful` a battle with no human side is
+    decided at its start by the computer's simulation (`h3-game`'s new `state/quick.rs`).
+    `end_battle` is a thin caller of the new `apply_outcome` (`state/battle.rs`): a new effect of a
+    battle's end goes into `apply_outcome`, so both kinds get it. Helpers of
+    `tests/{aftermath,banks,battles,events,garrisons,monsters}.rs` are `pub(super)`; new
+    `tests/quick_battles.rs`. The spoils' direction is open (AI-Q97).
+  - **The defender's split** (T7d5, CPU-ANS-012): `start_battle` gives a computer's defending hero
+    with the better Tactics a human's attack with its army merged and split
+    (`computer::defending_split`), and it keeps the army so; GAM-BAT-001 says it in one sentence. A
+    new kind of defending hero gets it by itself, a guard never.
+  - **The fight factors** (T7d4, CPU-SIM-014): a table `[class_aggression]` in
+    `packs/base/adventure.toml` and `packs/ab/adventure.toml`, compiled in `ruleset/starting.rs`,
+    read by `AdventureRuleset::class_aggression` and hashed: **adventure ruleset part v38** (your
+    HANDOFF's version line). Only the computer's fight estimate reads it. A pack that adds a hero
+    class adds its entry (without one it counts 1.00); the original-data gate checks the 18 classes.
+  - **The search** (T7d3, CPU-WLK-015): `SearchAsks::lifted` (`h3-adventure`'s `search.rs`, default
+    none): one more hero read as off its tile, the player's selected one. No other caller sets it;
+    your `reach-*` benches were not run after it.
+  - **The world** (T7d1): in a player's world the Artifact Merchants' stock has no entry while their
+    window is closed, where it had empty ones (built in the town lane's `town/merchants.rs`; in your
+    `state/world/contents.rs` the documentation, in `state/tests/world_contents.rs` the test). A
+    Black Market's was so already.
+  - **The replays:** the headers of the golden games re-recorded for the two hashes (adventure
+    0x34d5601679d5445b, `faithful`'s core 0x87cb52b5668c7788); every checkpoint reproduces.
+
 - 2026-12-07 (this lane, found by E12 T8a's scoped verify; **a latent failure of `master`, to
   fix**): `h3-map`'s property `views_move_as_the_events_say` (`tests/view.rs`) failed at line 2719,
   `HeroView { id: HeroId(0), owner: PlayerId(0), pos: (10, 2, 0), .. } shows untold`: a hero
