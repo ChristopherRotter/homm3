@@ -1671,3 +1671,25 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   check --workspace --all-targets` here and in `clients/`. Not run locally: the clients' tests
   (no client file changed; CI's Clients).
 - **Next:** T7b3 (the headless client).
+
+### M8 T7d — the network scenario screen, as host and as guest (2026-12-22)
+
+- **The start:** T7a's to T7b2b's `master`; the server's v152 (the setup's review fixes, §8.51), T7b3's link
+  and T7c's hand-over merged as each stood. Built by a builder of the session beside T7c and T7e.
+- **Read for it** (§8.47): the chat's switch and its key Tab, the chat shown at the opening, the
+  lines' and the bar's counts, the system's mark, the wait's and the re-read's places, what a leaving
+  host does, how colours are given at an arrival and at a selection. Two of these changed the
+  server's rules in v152 (it seats the colours itself; the options shown decide who moves).
+- **Built** (design-m8 §8.47): `h3_view::shell::scenario::network` (the setup as plain values, the asks,
+  host and guest, the chat, the waits, the ends) and `advanced::network` (whose rows may change);
+  `h3_ui::message::wait` (the waits' box, the level-up's until then the map client's own);
+  `h3_client::network::setup` (`Room`: the link's events to the screen, its asks to the link) and
+  the window's pass; `[scenario.chat]` in `layouts/shell.toml`, the texts' keys;
+  `Ended::Disconnected`. `Link::settled` is public now.
+- **Sounds:** `chat.wav`, `playcome.wav`, `playexit.wav`, `sysmsg.wav` (§8.47); the ledger's 0x553C02 and
+  0x553CD2 built.
+- **Lifted:** `MCL-STUB-45`. **New:** `MCL-STUB-49` (the seat to play: T7e), `MCL-STUB-50` (Random Map in
+  a network game). **Asked:** MCL-Q130, MCL-Q131.
+- **Traps:** a replay of the shell held two scenario screens by value and its tests' frames overflowed
+  the 2 MiB of a test's thread once the screen grew (`Replay::menus` is boxed now); a guest's sort
+  ties need the order the host sent, so its rows carry made-up file names.
