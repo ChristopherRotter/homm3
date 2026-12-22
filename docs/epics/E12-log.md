@@ -3028,7 +3028,12 @@ off and a human's seat.
 **Tests.** `computer_fog.rs`: four ways (the seat, the flag) by `MoveHero`, `Walk` and `FlyTo` at every
 stop; the points as over plain water; a stop on the tile, a water walker, a pickup's and a monster's
 water refused; the reachable tiles the same for both seats; with the fog's flag the four combinations on
-one path, the ship's own tile hidden too. The policy: the strait four ways (across on the first day;
+one path, the ship's own tile hidden too; a Whirlpool's water and a hero in refuge on a Sanctuary
+refused as before. The policy: the strait four ways (across on the first day;
 else the walk ends, on by another path or standing), the fair variant beside a monster and in the open.
 A probe with a monster on the water of a channel one tile wide: the search plans no way past it, so no
 refusal of that kind is left.
+
+**Replays.** All 189 adventure goldens verify, none moved. *Search for the Grail* again (faithful,
+Expert, 56 days): no refused command, final hash `0xe538873125ae1d46`
+(before, whether the command was refused or the walk ended there: `0x1b8cdda42f6cc572`).

@@ -10,10 +10,11 @@ use h3_heroes::HeroDetails;
 
 use super::*;
 use crate::command::{AdventureCommand, AdventureCommandError};
+use crate::ruleset::{ObjectKindDef, ObjectTypeDef, Visit};
 use crate::setup::ObjectSetup;
 use crate::testing::{
     CHART, FLYING, MONSTER, PEASANT, WATER_WALKING, WOOD_PILE, coasted, hero_at, hero_details,
-    hero_rules, hero_skills, movement_rules_with, stream, walks_as_it_moved, world,
+    hero_rules, hero_skills, key, movement_rules_with, stream, walks_as_it_moved, world,
 };
 
 type Rules = (Ruleset, AdventureRuleset);
@@ -311,14 +312,29 @@ fn a_move_the_explored_rule_takes_stays_as_the_query_offers_it() {
     }
 }
 
-/// `t:strict` with `flags` on, 16 tiles a side at most, and [`hero_skills`].
+/// `t:strict` with `flags` on, 16 tiles a side at most, [`hero_skills`], a Whirlpool and a
+/// Sanctuary.
 fn flagged(flags: &[&str]) -> Rules {
     let edit = |core: &mut h3_content::ContentPack| {
         core.skills = hero_skills();
         let on = flags.iter().map(|&flag| (flag.into(), true));
         core.profiles[1].quirks.extend(on);
     };
-    movement_rules_with(false, 16, edit, |_| {})
+    movement_rules_with(false, 16, edit, |part| {
+        for (k, kind) in [
+            ("t:whirlpool", ObjectKindDef::Whirlpool { divisor: 2 }),
+            ("t:sanctuary", ObjectKindDef::Sanctuary),
+        ] {
+            part.object_types.push(ObjectTypeDef {
+                key: key(k),
+                name: "Object".into(),
+                visit: Visit::Enter,
+                from_above: false,
+                kind_mark: false,
+                kind,
+            });
+        }
+    })
 }
 
 const SLIPS: &str = "quirk.computer.original_ai_slips";
@@ -400,6 +416,47 @@ fn a_computer_s_flight_passes_over_the_water_an_object_is_entered_from() {
         // past neither a pickup's nor, here, a monster's.
         for ty in [WOOD_PILE, MONSTER] {
             assert_eq!(moved(&mut on(ty), &rules, &flyer, &over), Err(closed));
+        }
+    }
+}
+
+// covers: ADV-MOV-009, CPU-PTH-005, ADV-OBJ-011
+#[test]
+fn a_computer_s_flight_passes_no_whirlpool_and_no_hero_in_refuge() {
+    // Entered from their own tiles too, but by rules of their own: a Whirlpool's water, which the
+    // original's search goes through to its exits and never past (CPU-PTH-006), and on land a
+    // Sanctuary's entrance with another owner's hero on it (E12 decision 43). With the hero gone
+    // the flight passes the Sanctuary, as any.
+    let rules = flagged(&[SLIPS]);
+    let flyer = store(Some(FLYING));
+    let closed = Err(AdventureCommandError::Blocked {
+        step: 1,
+        error: StandError::Blocked,
+    });
+    let ty = |k| rules.1.object_type_by_key(k).unwrap();
+    let mut pool = ship(
+        &rules,
+        &["g~~~gggggggggggg"],
+        (ty("t:whirlpool"), p(2, 0)),
+        false,
+    );
+    assert_eq!(moved(&mut pool, &rules, &flyer, &row(5)), closed);
+    for refuge in [true, false] {
+        let heroes = vec![
+            hero_at(1, 0, p(0, 0), &[PEASANT]),
+            hero_at(2, 1, p(if refuge { 2 } else { 9 }, 0), &[PEASANT]),
+        ];
+        let mut setup = world(&["gggggggggggg"], 1, heroes);
+        let mut object = world(&["C"], 1, vec![]).map.objects.remove(0);
+        (object.anchor, object.object_type) = (p(2, 0), Some(ty("t:sanctuary")));
+        setup.map.objects.push(object);
+        setup.seats[0].human = false;
+        let mut state = crate::testing::started(&rules, &setup).unwrap();
+        let over = moved(&mut state, &rules, &flyer, &row(5));
+        if refuge {
+            assert_eq!(over, closed);
+        } else {
+            assert!(over.is_ok());
         }
     }
 }
