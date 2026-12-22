@@ -6,7 +6,7 @@
 # list, D and its yes by Enter; the lists, the date and the empty status bar at once, the hero
 # dissolved off the map, the minimap and the hint at its end.
 
-wait 3.36
+wait 2.82
 move 700 300
 wait 1
 click 641 228
