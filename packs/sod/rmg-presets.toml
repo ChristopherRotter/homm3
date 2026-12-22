@@ -6,19 +6,21 @@
 # The default (E30 decision 10): the lab's weights, no bound. An objective not named is off.
 [[preset]]
 key = "sod:default"
-# Whole layouts, each taken through steps 2 to 6 and measured there, the best one kept (T1c: four
-# tries at half the work beat one long search).
-tries = 4
+# Whole layouts, each taken through steps 2 to 6 and measured there, the best one kept. One: two at
+# the same instructions gain nothing (E30 T2e).
+tries = 1
 # Level 0's share of water in ten-thousandths, the original's means (E30 decision 13).
 sea = { normal = 2000, islands = 5000 }
 
-# The whole run's site pairs, on one level and on two: half of the original's median time per map
-# (docs/rules/surveys/E30-baseline.md section 5) at the lab's 100 000 pairs a ms. E30 T2e tunes them.
+# The whole run's site pairs, on one level and on two (E30 T2e, docs/epics/E30-log-settings.md):
+# over the maps of a size a whole run takes at most twice the original's instructions, five per cent
+# of room left (benches/rmg/budget.sh). Less where the next step won at most 0.2 points of the cost
+# (medium, and large on one level).
 [preset.work]
-small = [1_100_000, 1_800_000]
+small = [1_700_000, 3_000_000]
 medium = [6_250_000, 7_950_000]
-large = [13_250_000, 19_000_000]
-extra_large = [25_750_000, 34_450_000]
+large = [13_250_000, 35_000_000]
+extra_large = [52_000_000, 59_500_000]
 
 [preset.objectives]
 teleports = { weight = 4 }
