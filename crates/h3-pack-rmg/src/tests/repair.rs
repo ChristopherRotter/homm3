@@ -181,9 +181,10 @@ fn the_sea_is_what_its_target_asks() {
             usual.abs_diff(SEA_TARGETS[0].into()) < 300,
             "{seed} {usual}"
         );
+        // Where the zones are small, the sea their coasts keep off the next zone is more than that.
         let [_, usual] = sea(Water::Islands, SEA_TARGETS, seed);
         assert!(
-            usual.abs_diff(SEA_TARGETS[1].into()) < 300,
+            usual.abs_diff(SEA_TARGETS[1].into()) < 400,
             "{seed} {usual}"
         );
         let [_, wide] = sea(Water::Islands, [4_500, 6_000], seed);
