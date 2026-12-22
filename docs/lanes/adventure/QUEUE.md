@@ -10,7 +10,6 @@ Increment 4's design note is `docs/epics/E12-design.md` Part G (§54 to §72), i
 
 - **E12 T42** the layered step's tuning (§67; decision 29 (b); skill `homm3-bench-regression`, one narrow side task): the common cases of `expand_layered` inline, no replay moved; the aims in §67, under half of them closed with its numbers; T38 left `passage` about 1 Ir a call dearer (`Side::sees_every_tile`). **Depends on:** T39 (T38 done).
 - **E12 T43** small fixes (§66): the three seeds of the inbox's 2026-12-07 note; the four regions of `h3-game`'s `setup.rs` (the Catapult wear, the closure of a hero with custom artifacts) that only other crates' tests run: a test core with a catapult (a creature with `war_machine` and `catapult`, its artifact, the battle row). **Status:** ready.
-- **E12 T44** the exchange without an index (§66; decision 88): `ArmyRef::MapGarrison` a unit, the index in the game's decision alone, handed to the adventure's `manage`; `DecisionView::Exchange`, `ExchangeOpened`, the wire, the replay's `m:<slot>` (format v43, nine goldens' files to look at), the policy's `Bar` and its memory's encoding, `choose_fair`'s mapping, the map client's `Whose`; `06-security.md`'s line. **Depends on:** T39.
 - **E12 T45** the audit (§71): increment 4's and E12's exit criteria, the sweep over the 160 maps again, the ADRs and the security doc as built, both archived, the README and the backlog (`shared/`). **Depends on:** all.
 
 ## Inbox
