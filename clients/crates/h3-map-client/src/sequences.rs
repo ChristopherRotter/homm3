@@ -29,6 +29,7 @@ use h3_render::screen::Screen;
 use crate::battles::{self, Battles};
 use crate::files;
 use crate::paint::{self, Assets};
+use h3_battle_client::writes;
 
 /// The command's options.
 #[derive(Debug, PartialEq, Eq)]
@@ -272,7 +273,7 @@ impl Context<'_> {
         };
         let ours = self.options.frames.as_ref().map(|d| d.join("ours"));
         if let Some(dir) = &ours {
-            fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+            writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         }
         // The screen the `screen` lines look at: outside the panels' mask (E24 M3 T2a).
         let masked = files::load_masks(&self.options.map)?;
@@ -311,14 +312,14 @@ impl Context<'_> {
                 && (new || wanted.contains(&s.t))
             {
                 let png = dir.join(format!("t{:05}.png", s.t));
-                fs::write(&png, h3_render::png::encode(frame))
+                writes::write(&png, h3_render::png::encode(frame))
                     .map_err(|e| format!("{}: {e}", png.display()))?;
             }
         }
         let lines = timeline::lines(&states, &screens);
         if let Some(dir) = &self.options.frames {
             let out = dir.join("ours.txt");
-            fs::write(&out, lines.join("\n") + "\n")
+            writes::write(&out, lines.join("\n") + "\n")
                 .map_err(|e| format!("{}: {e}", out.display()))?;
         }
         let Some(recorded) = recorded else {
@@ -336,7 +337,7 @@ impl Context<'_> {
         let gaps = differences(&lines, &theirs);
         if let Some(dir) = &self.options.frames {
             let out = dir.join("gaps.txt");
-            fs::write(&out, gaps.join("\n") + "\n")
+            writes::write(&out, gaps.join("\n") + "\n")
                 .map_err(|e| format!("{}: {e}", out.display()))?;
         }
         let listed_path = options
@@ -394,7 +395,7 @@ impl Context<'_> {
         if let Some(dir) = &self.options.frames {
             let out = dir.join("ours-sounds.txt");
             let text: String = ours.iter().map(|s| line(s) + "\n").collect();
-            fs::write(&out, text).map_err(|e| format!("{}: {e}", out.display()))?;
+            writes::write(&out, text).map_err(|e| format!("{}: {e}", out.display()))?;
         }
         for k in 0..ours.len().max(theirs.len()) {
             let (a, b) = (ours.get(k), theirs.get(k));

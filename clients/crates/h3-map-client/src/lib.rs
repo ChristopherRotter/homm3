@@ -25,6 +25,13 @@
 //! drives the window and the audio device through `h3-sdl`. Left out of the coverage gate as the
 //! binaries are (`clients/scripts/check.sh`); `h3-map-view window --check`, `drawn` and the
 //! harness exercise it, beside its own tests.
+#![cfg_attr(
+    test,
+    allow(
+        clippy::disallowed_methods,
+        reason = "the tests write their own scratch folders (clients/clippy.toml)"
+    )
+)]
 
 pub mod altar;
 mod altar_play;
@@ -62,6 +69,7 @@ pub mod remote;
 pub mod render;
 pub mod script;
 pub mod sequences;
+pub mod setup;
 pub mod situation;
 mod sounds;
 pub mod split;
@@ -80,3 +88,5 @@ mod university_play;
 pub mod window;
 pub mod world;
 mod world_play;
+
+pub use files::check_data;

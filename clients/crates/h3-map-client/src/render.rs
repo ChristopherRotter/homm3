@@ -31,6 +31,7 @@ use h3_map_view::timeline::Rules;
 use h3_render::Bugs;
 
 use crate::files;
+use h3_battle_client::writes;
 
 /// The command's options.
 #[derive(Debug, PartialEq, Eq)]
@@ -261,10 +262,7 @@ fn render(options: &Options) -> Result<String, String> {
 
 /// [`render`], with `over` drawn over the screen (E24 M6 T6g: the view of the world's window,
 /// `crate::world`).
-pub(crate) fn rendered(
-    options: &Options,
-    over: Option<&mut Over<'_>>,
-) -> Result<String, String> {
+pub(crate) fn rendered(options: &Options, over: Option<&mut Over<'_>>) -> Result<String, String> {
     let mut tables = files::load_tables(&options.map)?;
     let layout = files::load_layout(&options.map)?;
     let path = &options.map_file;
@@ -436,9 +434,9 @@ pub(crate) fn rendered(
     }
     let out = options.out();
     if let Some(dir) = out.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    fs::write(&out, h3_render::png::encode(&screen))
+    writes::write(&out, h3_render::png::encode(&screen))
         .map_err(|e| format!("{}: {e}", out.display()))?;
     Ok(format!("wrote {}", out.display()))
 }

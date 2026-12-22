@@ -4,6 +4,10 @@
 //! carries the header, no source file relaxes a denied lint or brings `std` in outside the tests,
 //! and each pure crate depends only on what its allowlist names (a dependency's I/O would be
 //! reachable from a `no_std` crate too).
+#![expect(
+    clippy::disallowed_methods,
+    reason = "a test's own scratch folder (clients/clippy.toml)"
+)]
 
 use std::fs;
 use std::path::{Path, PathBuf};

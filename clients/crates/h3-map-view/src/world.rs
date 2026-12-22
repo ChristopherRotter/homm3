@@ -41,7 +41,7 @@ use crate::compose::ComposeError;
 use crate::compose::reduced::{self, Cell, Reduced};
 use crate::layout::AdventureLayout;
 use crate::live::{Explored, Live};
-use crate::minimap::{Colour, divided, scaled};
+use crate::minimap::{self, Colour, divided, scaled};
 use crate::objects::Shapes;
 use crate::panels;
 use crate::scene::cells::{On, Tiles};
@@ -446,17 +446,18 @@ impl Source<'_> {
             let place = part.place(world, zoom, [x, y]);
             let explored = self.live.explored.explored(x, y, z);
             let pieces = if explored {
-                Some(own.passes(x, y, true)?)
+                Some(own.passes(x, y, true))
             } else if !reveals.ground {
                 None
             } else if self.told.is_none() {
-                Some(own.passes(x, y, false)?)
+                Some(own.passes(x, y, false))
             } else {
                 match &ground {
-                    Some((told, tiles)) if told.shows(x, y, z) => Some(tiles.passes(x, y, false)?),
+                    Some((told, tiles)) if told.shows(x, y, z) => Some(tiles.passes(x, y, false)),
                     _ => None,
                 }
             };
+            let pieces = pieces.transpose()?;
             for (pass, pieces) in passes.iter_mut().zip(pieces.into_iter().flatten()) {
                 if !pieces.is_empty() {
                     pass.push((place, pieces));
@@ -484,9 +485,8 @@ impl Source<'_> {
         let mut over: Vec<Draw> = self.minimap(&own, part, zoom, reveals);
         over.extend(symbols.into_iter().filter_map(|(tile, frame, owner)| {
             let at = part.place(world, zoom, tile);
-            let ([x, y], clip) =
-                world.symbol_at(at.map(|v| v.saturating_sub(zoom.shift)), self.bugs)?;
-            Some(Draw::Piece {
+            let cut = world.symbol_at(at.map(|v| v.saturating_sub(zoom.shift)), self.bugs);
+            cut.map(|([x, y], clip)| Draw::Piece {
                 // The plain drawer's literal pixels, its runs skipped (0x47BCF0), as the gems'.
                 pass: Pass::Path,
                 def: world.symbols.clone(),
@@ -602,9 +602,12 @@ impl Source<'_> {
                 }
             }
         }
-        let Some(mut shown) = tiles.minimap(explored) else {
-            return Vec::new();
-        };
+        (tiles.minimap(explored)).map_or_else(Vec::new, |shown| self.mapped(shown, part, zoom))
+    }
+
+    /// The minimap's draws from the tiles `shown`, with what the engine told of the others.
+    fn mapped(&self, mut shown: minimap::Tiles, part: &Part, zoom: &Zoom) -> Vec<Draw> {
+        let z = part.corner.z;
         // stub: MCL-STUB-120 (a revealed mine's and town's entrance alone on play's minimap)
         if let Some(told) = self.told {
             let side = shown.look.side;
@@ -890,26 +893,28 @@ impl Open {
                 self.items();
                 Answer::Drawn(Showing::All)
             }
-            Some(id) => match self.layout.zooms.iter().position(|z| z.button == id) {
-                Some(zoom) => {
-                    self.zoom = zoom;
-                    self.mark();
-                    self.around(self.part.middle());
-                    Answer::Drawn(Showing::All)
+            other => {
+                let zoomed = |id| self.layout.zooms.iter().position(|z| z.button == id);
+                match other.and_then(zoomed) {
+                    Some(zoom) => {
+                        self.zoom = zoom;
+                        self.mark();
+                        self.around(self.part.middle());
+                        Answer::Drawn(Showing::All)
+                    }
+                    None if did.changed => Answer::Changed,
+                    None => Answer::Nothing,
                 }
-                None if did.changed => Answer::Changed,
-                None => Answer::Nothing,
-            },
-            None if did.changed => Answer::Changed,
-            None => Answer::Nothing,
+            }
         }
     }
 
     /// The part around `middle` at the zoom.
     fn around(&mut self, middle: ViewAt) {
-        if let Some(zoom) = self.layout.zooms.get(self.zoom) {
-            self.part = Part::around(&self.layout, zoom, self.side, middle);
-        }
+        let zoom = self.layout.zooms.get(self.zoom);
+        self.part = zoom.map_or(self.part, |zoom| {
+            Part::around(&self.layout, zoom, self.side, middle)
+        });
     }
 
     /// The part centred on the minimap's tile under `point` (0x5FC8F0), held inside the area (its

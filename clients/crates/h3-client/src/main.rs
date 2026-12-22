@@ -3,14 +3,34 @@
 //! `h3-view`'s (`h3-view shell`, `h3-view save`); nothing in them changed with the move. An
 //! adapter: it reads files, measures time, prints and opens the window (through `h3-sdl`).
 
+use std::io::IsTerminal as _;
 use std::process::ExitCode;
 
-use h3_client::{saves, shell};
+use h3_client::{install, link, saves, shell};
 
 const USAGE: &str = "\
-usage: h3-client <command> [options]
+usage: h3-client [<command> [options]]
+
+Without a command: the game, in its window (`shell --window`). It needs your own installation of
+Heroes of Might and Magic III Complete, which it only reads: the one of
+$H3_INSTALL, else the one remembered, else one found in the usual places; the first start asks for
+it when there is none. The settings, keys, scores, saves and accounts are kept in your own folder
+(Windows: %APPDATA%\\homm3; Linux: ~/.local/share/homm3), but a file of theirs in the working
+directory is used in place of the folder's: settings.toml, keys.toml, scores.toml, accounts.txt,
+pins.txt, and games with saves in it.
 
 commands:
+  install [<folder>]
+          remembers the installation in <folder>; without it, prints the one in use.
+  check   reads the program's own files (its tables, layouts, texts and packs) and says whether
+          they are whole; it needs no installation.
+  register-link
+          has your system start this program for h3:// links (for you alone, no administrator's
+          rights); again after moving the program.
+  unregister-link
+          takes that back.
+  open <link>
+          opens an h3:// link: not yet, a later version's.
   save --map <file> --difficulty <0-4> [--day <n>] [--player <p>]... [--duration <0-10>]
        --name <name> --out <file> [--install <dir>]
           a saved game of the shell (E27 M4 T4b1: the harness's made saves): a single game
@@ -36,18 +56,32 @@ commands:
           step the viewer cannot take (h3shell.py drawn compares them with the original's).
           --window: the built screens drawn in a window (the others black), the words still
           read from standard input; High Scores' tables from the scores file (default
-          scores.toml here; E27 M4 T1b), written as Reset resets them. The load mode lists
-          the saves of --games (default games here; E27 M4 T4b1). The assets from <dir>
-          (default $H3_INSTALL, then original-data/install).
+          your scores.toml; E27 M4 T1b), written as Reset resets them. The load mode lists
+          the saves of --games (default your games; a replay's games here; E27 M4 T4b1). The
+          assets from <dir> (default $H3_INSTALL; else a window's as above, a replay's a
+          checkout's original-data/install).
+  version show the program's version, its commit and its protocol
   help    show this message
 ";
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    // What is no text comes from a link or a mistyped path: refused where it is read, no panic.
+    let args: Vec<String> = (std::env::args_os().skip(1))
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect();
     match args.split_first() {
-        None => help(),
+        None => start(),
         Some((command, rest)) => match command.as_str() {
             "help" | "--help" | "-h" => help(),
+            "version" | "--version" | "-V" => {
+                println!("{}", h3_battle_client::version::line("h3-client"));
+                ExitCode::SUCCESS
+            }
+            "install" => install::run(rest),
+            "check" => ended("check", shell::check().map(|line| println!("{line}"))),
+            "register-link" => link::run(true, rest),
+            "unregister-link" => link::run(false, rest),
+            "open" => ended("open", link::open(rest)),
             "save" => match saves::Options::parse(rest) {
                 Ok(options) => saves::run(&options),
                 Err(message) => usage_error(&message),
@@ -59,6 +93,26 @@ fn main() -> ExitCode {
             other => usage_error(&format!("unknown command `{other}`")),
         },
     }
+}
+
+/// The player's start: the game in its window.
+fn start() -> ExitCode {
+    ended("start", shell::start())
+}
+
+/// The exit code of a command the system itself may have started (a double click, a link), its
+/// error told: on Windows the console opened for it closes with the program, so the error waits
+/// there for Enter.
+fn ended(command: &str, done: Result<(), String>) -> ExitCode {
+    let Err(e) = done else {
+        return ExitCode::SUCCESS;
+    };
+    eprintln!("h3-client {command}: {e}");
+    if cfg!(windows) && std::io::stdin().is_terminal() {
+        eprintln!("Press Enter to close.");
+        let _ = std::io::stdin().read_line(&mut String::new());
+    }
+    ExitCode::FAILURE
 }
 
 fn help() -> ExitCode {

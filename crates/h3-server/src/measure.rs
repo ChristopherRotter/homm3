@@ -219,7 +219,7 @@ pub fn run(options: &Options, meter: &dyn Meter) -> Result<(Played, Vec<Mark>), 
 /// The offer of the map, as a server's `[[map]]` loads it: the three packs, the faithful profile,
 /// normal difficulty, untimed.
 fn load(options: &Options) -> Result<MapOffer, Error> {
-    let root = (options.map.parent()).unwrap_or_else(|| Path::new("."));
+    let root = crate::parent(&options.map);
     let name = (options.map.file_name().and_then(|name| name.to_str()))
         .ok_or_else(|| Error(format!("{}: not a file's name", options.map.display())))?;
     let (_, map) = h3_files::adventure::read_map(root, name).map_err(|e| Error(e.to_string()))?;
@@ -417,6 +417,7 @@ fn measure(
         replay: h3_files::adventure::replay_to_toml(&prefix(replay, (0, 1, hash)))
             .map_err(|e| err("the start's replay", &e))?,
         clock: Clock::UNLIMITED.into(),
+        setup: None,
     };
     let written = entries(replay, players, cut.commands);
     let count = written.len();

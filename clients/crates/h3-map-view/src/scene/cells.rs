@@ -50,6 +50,13 @@ pub(crate) enum On {
     Object(Record, Option<u8>),
 }
 
+/// A flat piece without its owner's colour (`def_draw_flagged_plain`, 0x5F9ED0).
+pub(crate) fn plain(draw: &mut Draw) {
+    if let Draw::Piece { flag, .. } = draw {
+        *flag = None;
+    }
+}
+
 impl<'a> Tiles<'a> {
     /// Level `index.level()`'s tiles, every object of an unexplored one drawn when `decorations`
     /// is none, else those of its classes.
@@ -150,11 +157,7 @@ impl<'a> Tiles<'a> {
             });
         }
         view.flat(x, y, place, &mut out[3]);
-        for draw in &mut out[3] {
-            if let Draw::Piece { flag, .. } = draw {
-                *flag = None;
-            }
-        }
+        out[3].iter_mut().for_each(plain);
         self.bodies(x, y, explored, &mut out[4]);
         Ok(out)
     }
@@ -164,9 +167,7 @@ impl<'a> Tiles<'a> {
     fn bodies(&self, x: i32, y: i32, explored: bool, out: &mut Vec<Draw>) {
         let view = &self.view;
         let place = self.corner();
-        let Some(clip) = view.clip(place, 0) else {
-            return;
-        };
+        let clip = view.clip(place, 0).unwrap_or_default();
         let entries = view.index.lists.at(x, y);
         if entries.is_empty() && explored {
             view.standing(x, y, place, out, Pass::Body, 0..SLOTS);
@@ -232,8 +233,8 @@ impl<'a> Tiles<'a> {
             lists,
             view.at.z,
             view.bugs,
-        )?;
-        Some(base.tiles(&live, view.tables, None))
+        );
+        base.map(|base| base.tiles(&live, view.tables, None))
     }
 
     /// A scene of `draws` with no view, drawn with the tables' flag palette and the moment's

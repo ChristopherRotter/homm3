@@ -76,22 +76,26 @@ fn casters() -> (h3_game::GameRuleset, GameSetup, Replay, MapPictures) {
     let plains = rules.adventure().object_type_by_key("base:magic_plains");
     assert!(plains.is_some_and(|ty| rules.adventure().is_flat(ty)));
     let anchor = EnginePos::new(34, 34, 0);
-    setup.map.objects.push(ObjectSetup {
-        anchor,
-        blocked: TileMask::default(),
-        visitable: TileMask::default(),
-        object_type: plains,
-        amount: None,
-        drawn: TileMask::from_bits(1 << 47),
-        monster: None,
-        guards: None,
-        scenery: Scenery::Other,
-        holds: Holds::Nothing,
-        owner: None,
-    });
-    let template = u32::try_from(pictures.templates.len()).unwrap();
-    pictures.templates.push(pictures.templates[0].clone());
-    pictures.objects.push(Some(template));
+    // Two on one anchor, in two pictures (E08 T113b: the shipped maps hold nine such pairs).
+    for (at, bit) in [(0, 47), (1, 46)] {
+        setup.map.objects.push(ObjectSetup {
+            anchor,
+            blocked: TileMask::default(),
+            visitable: TileMask::default(),
+            object_type: plains,
+            amount: None,
+            drawn: TileMask::from_bits(1 << bit),
+            monster: None,
+            guards: None,
+            scenery: Scenery::Other,
+            holds: Holds::Nothing,
+            owner: None,
+        });
+        let template = u32::try_from(pictures.templates.len()).unwrap();
+        pictures.templates.push(pictures.templates[at].clone());
+        pictures.objects.push(Some(template));
+    }
+    assert_ne!(pictures.templates[0], pictures.templates[1]);
     (rules, setup, replay, pictures)
 }
 
@@ -102,6 +106,49 @@ fn cast(rules: &h3_game::GameRuleset, hero: u16, key: &str) -> crate::wire::game
         spell: rules.core().spell_by_key(key).unwrap(),
         target: None,
     })
+}
+
+// E24 M8 T9 (R3-4): each of the two is told with its own picture, where the view shows both.
+#[test]
+fn two_grounds_on_one_anchor_are_each_told_with_their_picture() {
+    let (rules, mut setup, replay, pictures) = casters();
+    let start = replay.new_game(&rules, &setup).unwrap();
+    let hero = start.adventure().hero(HeroId::new(0)).unwrap();
+    let count = setup.map.objects.len();
+    // On the hero's tile, the second on the one left of it too.
+    for (ground, drawn) in setup.map.objects[count - 2..].iter_mut().zip([0b1, 0b11]) {
+        ground.anchor = hero.pos;
+        ground.drawn = TileMask::from_bits(drawn);
+    }
+    let mut out = Vec::new();
+    let prepared = GameSession::prepare(
+        &rules,
+        &setup,
+        replay.seed,
+        manifest(&rules, MAP),
+        options(0),
+        replay.endless,
+    );
+    let session = prepared.unwrap().pictured(Arc::new(pictures.clone()));
+    let _ = session.unwrap().launch(&mut out);
+    let view =
+        (out.iter().filter(|o| o.to == hero.owner)).find_map(|o| {
+            match codec::decode_server(o.frame.as_bytes(), usize::MAX).unwrap() {
+                ServerMessage::GameSnapshot { observation, .. } => Some(observation.adventure),
+                _ => None,
+            }
+        });
+    let view = view.unwrap();
+    let here = crate::map::game::pos(hero.pos);
+    let plains = rules.adventure().object_type_by_key("base:magic_plains");
+    let plains = plains.map(|ty| ty.raw());
+    let shown = |o: &&crate::wire::game::Object| o.anchor == here && Some(o.object_type) == plains;
+    assert_eq!(view.objects.iter().filter(shown).count(), 2);
+    let told: Vec<_> = (view.pictures.objects.iter())
+        .filter(|o| o.anchor() == here && o.object_type() == plains)
+        .map(|o| view.pictures.templates[o.template() as usize].clone())
+        .collect();
+    assert_eq!(told, pictures.templates[..2]);
 }
 
 // covers: ADV-INF-010, ADV-INF-011
@@ -174,15 +221,16 @@ fn a_world_view_is_told_its_caster_s_owner_with_the_map_s_pictures_of_its_ground
         s.kind,
         SightKind::Pile { .. } | SightKind::Mine { .. } | SightKind::AbandonedMine
     )));
-    // The plains, flat and out of sight.
+    // The plains, two on one anchor, flat and out of sight.
     let corner = Pos {
         x: 34,
         y: 34,
         level: 0,
     };
-    assert!(view.flat.iter().any(|f| f.anchor == corner));
+    let flat = view.flat.iter().filter(|f| f.anchor == corner);
+    assert_eq!(flat.count(), 2);
     let plains = (map.objects().iter()).position(|o| o.anchor == anchor_of(corner));
-    assert_eq!(plains, Some(map.objects().len() - 1));
+    assert_eq!(plains, Some(map.objects().len() - 2));
     // The pictures: each shown tile's record whole, nothing elsewhere.
     let told = &view.pictures;
     for i in 0..tiles {

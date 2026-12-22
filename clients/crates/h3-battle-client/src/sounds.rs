@@ -13,6 +13,7 @@ use h3_assets::snd::SndArchive;
 use h3_assets::wav::{Pcm, decode_wav};
 
 use crate::gate::find_ci;
+use crate::writes;
 
 /// The sound archives, in the order the viewer searches them (their common entries are equal in
 /// the user's files: the game's order is not read).
@@ -104,9 +105,9 @@ pub fn check(data: &Path, out: &Path, names: &BTreeSet<String>) -> Result<String
     }
     let path = out.join("gate").join("sounds.tsv");
     if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    fs::write(&path, listing).map_err(|e| format!("{}: {e}", path.display()))?;
+    writes::write(&path, listing).map_err(|e| format!("{}: {e}", path.display()))?;
     let path = fs::canonicalize(&path).unwrap_or(path);
     let present: BTreeSet<String> = verdicts
         .iter()

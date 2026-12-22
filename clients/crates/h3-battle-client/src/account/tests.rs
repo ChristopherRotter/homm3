@@ -53,8 +53,11 @@ fn the_options_name_the_login_and_the_files() {
         }
     );
     let plain = Options::parse(&args("bob")).unwrap();
+    // By default the player's folder's (E22 M4: no such file in the working directory here).
     let files = (plain.change, plain.accounts, plain.pins);
-    assert_eq!(files, (false, ACCOUNTS.into(), "pins.txt".into()));
+    let own = folder::own().unwrap();
+    let kept = (false, own.join("accounts.txt"), own.join("pins.txt"));
+    assert_eq!(files, kept);
     for (bad, why) in [
         ("--change", "needs the login name"),
         ("bob --pins", "needs a value"),

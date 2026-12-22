@@ -76,3 +76,12 @@ id = "map.stub.trade"
 # plays the side on.
 [[key]]
 id = "map.clock.battle-expired"
+
+# The connection to the server lost and dialed again, and the seat back (E24 M8 T8a, design-m8
+# §8.50, MCL-Q146, *provisional*): system lines of the chat, in a battle its log's; the original
+# drops the player instead.
+[[key]]
+id = "map.link.lost"
+
+[[key]]
+id = "map.link.back"

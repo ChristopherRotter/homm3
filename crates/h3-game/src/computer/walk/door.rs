@@ -40,9 +40,12 @@ const MANA_CLASSES: [u8; 2] = [49, 48];
 /// marked [`DOOR`] (a leg: the path needs the jump) the walk's end, the points 0 at the path's
 /// first node; else on. Else the target ([`target`]); none: on. The engine's cast (its legal
 /// targets, `crate::legal_cast_targets`) moves the hero and ends the walk; a target it refuses
-/// is walked on to. The original relocates the hero for no movement points (`hero_relocate`
-/// 0x41D930, the mana spent, +0x10D raised), where the engine's cast, the human's, takes 300
-/// (200 at Expert, ADV-SPL-007): `AI-STUB-25`.
+/// is walked on to. The original relocates the hero for no movement points and asks for none
+/// (`hero_relocate` 0x41D930, the mana spent, +0x10D raised), out of an anti-magic garrison
+/// too: with AI-QUIRK-1's flag the engine's cast for a computer's seat (ADV-SPL-007,
+/// `ADV-QUIRK-92`; E12 T38, `AI-STUB-25` until then), else the human's, 300 points (200 at
+/// Expert). The fair variant casts it only where a human's cast would be taken
+/// ([`Ctx::original`]).
 // rule: CPU-WLK-005
 pub(super) fn door(ctx: &mut Ctx<'_>, walk: &mut Walk, hero: &HeroOnMap) -> Next {
     let (state, rules) = (ctx.state, ctx.rules);
@@ -99,10 +102,10 @@ pub(super) fn door(ctx: &mut Ctx<'_>, walk: &mut Walk, hero: &HeroOnMap) -> Next
     };
     let pos = walk.path[at].pos;
     let targets = legal_cast_targets(state, rules, Actor::Player(ctx.player), (hero.id, spell));
-    if !targets.contains(&pos) {
+    let garrison = || state.adventure().anti_magic(rules.adventure(), hero.pos);
+    if !targets.contains(&pos) || (!ctx.original() && (hero.movement == 0 || garrison())) {
         return Next::On;
     }
-    // stub: AI-STUB-25
     walk.phase = Phase::Over;
     Next::Command(GameCommand::Cast {
         hero: hero.id,
