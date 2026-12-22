@@ -117,17 +117,18 @@ sudo nano /opt/h3-server/server.toml   # data = "/var/lib/h3-server", and the li
 sudo cp /opt/h3-server/h3-server.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now h3-server
-systemctl status h3-server             # does it run?
+sleep 3; systemctl status h3-server    # does it run?
 sudo journalctl -u h3-server           # what it logged, and why it does not
 ```
 
 After a change of `server.toml`, ask first whether it is right, then restart. A restart prints
-nothing, not even when the server then refuses to start: look at its status.
+nothing, not even when the server then refuses to start: look at its status, a few seconds later (at
+once it says `active (running)` in any case).
 
 ```sh
 sudo -u h3-server /opt/h3-server/h3-server check /opt/h3-server/server.toml
 sudo systemctl restart h3-server
-systemctl status h3-server
+sleep 3; systemctl status h3-server
 ```
 
 - **Every command on this page runs as the server's user**, `sudo -u h3-server` as above, or the
@@ -375,7 +376,7 @@ sudo ln -sfn $new /opt/h3-server
 sudo cp $new/h3-server.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl start h3-server
-systemctl status h3-server
+sleep 3; systemctl status h3-server
 ```
 
 The new version reads every older log and carries the accounts, the ratings, the replays and the key
