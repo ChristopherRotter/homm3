@@ -1,0 +1,7 @@
+# Whoever changes what is published needs the owner's approval (SRV-Q44, E22): the workflows, the
+# packages' and the release's scripts, and this file. GitHub reads it from the branch a pull request
+# goes to and asks the owner for a review; the approval is a condition only once the ruleset of
+# `master` has "Require review from Code Owners" (docs/epics/E22-packaging-hosting.md, M3).
+/.github/workflows/ @ChristopherRotter
+/.github/CODEOWNERS @ChristopherRotter
+/packaging/ @ChristopherRotter

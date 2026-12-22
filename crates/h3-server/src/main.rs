@@ -7,7 +7,7 @@
 //!
 //! `h3-server --version`: prints the build's version, commit, protocol and journal formats in one
 //! line on standard output (E22 M1 T1, `h3_server::version`); the start's log line names them too.
-//! `h3-server --help` (`-h`): prints the usage there. Both exit with 0; a command line that is none
+//! `h3-server --help` (`-h`): prints the usage and the licence there. Both exit with 0; a command line that is none
 //! of these prints the usage on standard error and exits with 2.
 //!
 //! `h3-server rebind <config.toml> <login> <public-key>`: the operator binds an account to a new
@@ -108,10 +108,14 @@ fn main() -> ExitCode {
     }
 }
 
-/// The usage, with the developers' command, and which build this is.
+/// The usage, with the developers' command, which build this is and what it is passed on under.
 fn usage() -> String {
     let record = h3_server::record::RECORD_USAGE;
-    format!("{USAGE}\n       {record}\n{}", h3_server::version())
+    format!(
+        "{USAGE}\n       {record}\n{}\n\n{}",
+        h3_server::version(),
+        h3_server::LEGAL_NOTICE
+    )
 }
 
 /// The configuration at `path`, or why not (on standard error).

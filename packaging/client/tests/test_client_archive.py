@@ -51,14 +51,22 @@ def pe(*libraries):
     return head + b".idata\0\0" + struct.pack("<IIII", len(data), 0x1000, len(data), start) + bytes(16) + data
 
 
+# What the archive's texts say of the licence, and the licences' own.
+UNDER = f"It is {script.server.UNDER[0]} Its {script.server.UNDER[1]}\n".encode()
+LICENCES = {
+    "LICENSE-GPL-3.txt": (CLIENT.parent / "licences/gpl-3.0.txt").read_bytes(),
+    "LICENSE-GPL-2.txt": (CLIENT.parents[1] / "LICENSE").read_bytes(),
+}
+
+
 def good(target):
     """The files of an archive with nothing wrong."""
-    source = f"homm3 client 1.2.3 for {target}\n\n    {'a' * 40}\n".encode()
+    source = f"homm3 client 1.2.3 for {target}\n\n    {'a' * 40}\n".encode() + UNDER
     windows = target == WINDOWS
-    return {name: b"a text\n" for name in script.FILES} | {
+    return {name: b"a text\n" for name in script.FILES} | LICENCES | {
         script.TARGETS[target][1]: pe("KERNEL32.dll", "msvcrt.dll") if windows else elf("libc.so.6", more=b"GLIBC_2.30\0"),
-        "SOURCE.txt": source, "NOTICES.txt": b"n" * 10_000, "LICENSE": b"Version 2, June 1991\n",
-        "README.txt": b"YOU NEED THE GAME, not affiliated, unknown publisher\n"}  # fmt: skip
+        "SOURCE.txt": source, "NOTICES.txt": UNDER + b"n" * 10_000,
+        "README.txt": b"YOU NEED THE GAME, not affiliated, unknown publisher\n" + UNDER}  # fmt: skip
 
 
 def pack(work, files, target=LINUX):
@@ -113,11 +121,14 @@ class Archives(unittest.TestCase):
             "h3-client: asks for glibc 2.39": {"h3-client": program + b"GLIBC_2.4\0GLIBC_2.39\0"},
             "h3-client: needs libSDL3.so.0": {"h3-client": elf("libc.so.6", "libSDL3.so.0")},
             "README.txt: a text with NUL or carriage returns": {"README.txt": good(LINUX)["README.txt"] + b"\r\n"},
-            "README.txt: does not say 'unknown publisher'": {"README.txt": b"YOU NEED THE GAME, not affiliated\n"},
+            "README.txt: does not say 'unknown publisher'": {"README.txt": b"YOU NEED THE GAME, not affiliated\n" + UNDER},
             "SOURCE.txt: built from a changed checkout": {
                 "SOURCE.txt": good(LINUX)["SOURCE.txt"] + b"LOCAL CHANGES\n"},
-            "SOURCE.txt: does not name this version": {"SOURCE.txt": b"somewhere\n"},
-            "NOTICES.txt: too short": {"NOTICES.txt": b"n"},
+            "SOURCE.txt: does not name this version": {"SOURCE.txt": b"somewhere\n" + UNDER},
+            "NOTICES.txt: too short": {"NOTICES.txt": UNDER},
+            "LICENSE-GPL-3.txt: missing": {"LICENSE-GPL-3.txt": None},
+            "README.txt: says 'version 2 or later' of a program": {
+                "README.txt": good(LINUX)["README.txt"] + b"under the GPL, version 2 or later"},
         }  # fmt: skip
         for i, (wrong, change) in enumerate(cases.items()):
             files = {name: data for name, data in (good(LINUX) | change).items() if data is not None}
