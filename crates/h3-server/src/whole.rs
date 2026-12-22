@@ -827,7 +827,7 @@ impl Prepared {
     /// durable before its frames are sent (a journal that does not write stops the game: its
     /// players are told the server shuts down, its journal stays). After each, the lobby hears
     /// where the game is and who holds its seats. A game that never started and whose seats are
-    /// all empty again is abandoned: it leaves the lobby and its journal goes. A game that paused
+    /// all empty again is abandoned: its journal goes and it leaves the lobby. A game that paused
     /// (its host's pause, or its seats empty beyond `empty_game_ms` at a sweep's tick, E16 M5
     /// T9b) closes its connections and ends, listed as paused.
     ///
@@ -996,8 +996,7 @@ impl Prepared {
                 Some(ToGame::Drain | ToGame::Stop) => {
                     let started = session.started();
                     settle(&mut session, &mut journal);
-                    shut_down(game, (&conns, started, journal), registry, &mut inbox);
-                    return self.released_unless(started);
+                    return self.shut_down((&conns, started, journal), registry, &mut inbox);
                 }
             }
             empty_since = if session.seated() {
@@ -1054,10 +1053,10 @@ impl Prepared {
                 // A joiner whose join is still on its way hears it; a connection whose join it
                 // refused leaves at its refusal and never reads the goodbye.
                 close_all(&conns, &closed, GoodbyeReason::Abandoned);
+                // Its files first: a game the lobby no longer lists has left none. Outside the
+                // registry's lock (E16 M2 T5e): a removal is file I/O.
+                self.discard(journal);
                 lock(registry).leave(game);
-                // Outside the registry's lock (E16 M2 T5e): a removal is file I/O.
-                journal.into_iter().for_each(Writer::remove);
-                self.released();
                 turn_away(&mut inbox, GoodbyeReason::Abandoned);
                 return eprintln!("h3-server: game {game} abandoned before it started");
             }
@@ -1087,8 +1086,7 @@ impl Prepared {
             let started = session.started();
             if matches!(signal, Some(ToGame::Stop)) || (signal.is_some() && !started) {
                 settle(&mut session, &mut journal);
-                shut_down(game, (&conns, started, journal), registry, &mut inbox);
-                return self.released_unless(started);
+                return self.shut_down((&conns, started, journal), registry, &mut inbox);
             }
         }
         lock(registry).leave(game);
@@ -1104,12 +1102,25 @@ impl Prepared {
         }
     }
 
-    /// [`Prepared::released`] after a stop's `shut_down`, which removes the journal of a game that
-    /// never `started`.
-    fn released_unless(&self, started: bool) {
+    /// The game ends without having started: its journal goes, then a host's stored map
+    /// ([`Prepared::released`]). Before it leaves the lobby.
+    fn discard(&self, journal: Option<Writer>) {
+        journal.into_iter().for_each(Writer::remove);
+        self.released();
+    }
+
+    /// The server stops, or drains and the game never `started` ([`shut_down`]): the files of one
+    /// that never started go first.
+    fn shut_down(
+        &self,
+        (conns, started, mut journal): (&BTreeMap<ConnId, Outbox>, bool, Option<Writer>),
+        registry: &Shared,
+        inbox: &mut mpsc::Receiver<ToGame>,
+    ) {
         if !started {
-            self.released();
+            self.discard(journal.take());
         }
+        shut_down(self.game, (conns, started, journal), registry, inbox);
     }
 
     /// A new game's session for connections, its journal created with its first line (E16 M5
