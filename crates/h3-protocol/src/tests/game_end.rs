@@ -31,10 +31,10 @@ const OPTIONS: GameOptions = GameOptions {
     clock: Clock {
         turn_ms: Some(60_000),
         level_up_ms: None,
-        battle: Allowance {
+        battle: Some(Allowance {
             base_ms: 0,
             increment_ms: 0,
-        },
+        }),
     },
     commands: CommandBounds::NONE,
     spectators: Spectators::NONE,

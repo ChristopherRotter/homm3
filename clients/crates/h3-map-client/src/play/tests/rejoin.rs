@@ -17,8 +17,8 @@ use h3_protocol::wire::ServerMessage;
 use h3_protocol::wire::game::{Decision, GameCommand, Pos as WirePos};
 
 use super::{
-    CASTLE, MapFile, PEASANTS, attack, attacked, fought_online, online_view, peasants, played_now,
-    snapshots, waited_on,
+    CASTLE, MapFile, PEASANTS, attack, attacked, fought_online, links, online_view, peasants,
+    played_now, snapshots, waited_on,
 };
 use crate::hot_seat::tests::{hero, strike, walk};
 use crate::play::{Kept, Viewed, view_begins, view_due};
@@ -99,7 +99,7 @@ fn a_server_s_view_dropped_in_its_battle_re_joins_and_fights_on() {
         "{lines:?}"
     );
     // A planned drop is not told the player.
-    assert_eq!(viewed.link_said(), []);
+    assert_eq!(links(&mut viewed), []);
     assert!(seat.over() && viewed.returned(2_000).unwrap());
     let commands = struck(&host, RED);
     let accepted = seat.record().unwrap().commands().count();
@@ -204,7 +204,7 @@ fn a_side_away_from_two_humans_battle_takes_up_what_it_missed() {
             red_seat.poll(0).unwrap();
             defender.serve(&mut blue_seat).unwrap();
             blue_seat.poll(0).unwrap();
-            told.extend(defender.link_said());
+            told.extend(links(&mut defender));
             if !defender.hot.down() && blue_seat.turn().is_some() {
                 struck_once(&mut blue_seat);
             }
@@ -367,7 +367,7 @@ fn auto_combat_s_open_question_is_asked_again_after_a_re_join() {
             host.cut(red);
             for _ in 0..600 {
                 viewed.serve(&mut seat).unwrap();
-                if viewed.link_said().contains(&Linked::Back) {
+                if links(&mut viewed).contains(&Linked::Back) {
                     break;
                 }
                 std::thread::sleep(Duration::from_millis(5));

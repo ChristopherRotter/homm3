@@ -51,7 +51,7 @@ pub(super) fn duel_map() -> config::MapOffer {
         computer: config::Computer::Fair,
         turn_minutes: None,
         level_up_ms: 60_000,
-        battle_ms: 180_000,
+        battle_ms: 0,
         battle_increment_ms: 10_000,
         seeds: None,
         test_clock: None,
@@ -223,14 +223,15 @@ fn a_map_offer_is_configured() {
         refused(&format!("{map}computer = \"human\"\n")).is_err(),
         "no such computer"
     );
-    // E16 M5 T17: the clock, untimed turns and the session's other defaults without; a turn one
-    // of the original's durations, a battle's allowance not 0.
+    // E16 M5 T17: the clock, untimed turns and the session's level-up time without; a turn one of
+    // the original's durations. E24 M8 (the user, 2026-12-22): a battle between players has no
+    // limit without `battle_ms`, under a limited turn too, nor with 0; with it 10 s a command.
     assert_eq!(
         m.clock(),
         Clock {
             turn_ms: None,
             level_up_ms: Some(60_000),
-            battle: Allowance::DEFAULT,
+            battle: None,
         }
     );
     let timed = "turn_minutes = 4\nlevel_up_ms = 0\nbattle_ms = 90000\nbattle_increment_ms = 0\n";
@@ -240,12 +241,22 @@ fn a_map_offer_is_configured() {
         Clock {
             turn_ms: Some(240_000),
             level_up_ms: None,
-            battle: Allowance {
+            battle: Some(Allowance {
                 base_ms: 90_000,
                 increment_ms: 0,
-            },
+            }),
         }
     );
+    let battle = |text: &str| {
+        let text = format!("[content]\npacks = \"p\"\n{map}turn_minutes = 1\n{text}");
+        Config::parse(&text, &base).unwrap().maps[0].clock().battle
+    };
+    assert_eq!([battle(""), battle("battle_ms = 0\n")], [None, None]);
+    let limited = Allowance {
+        base_ms: 180_000,
+        increment_ms: 10_000,
+    };
+    assert_eq!(battle("battle_ms = 180000\n"), Some(limited));
     for minutes in config::TURN_MINUTES {
         let ok = Config::parse(
             &format!("[content]\npacks = \"p\"\n{map}turn_minutes = {minutes}\n"),
@@ -256,7 +267,6 @@ fn a_map_offer_is_configured() {
     for (text, why) in [
         ("turn_minutes = 3\n", "not the original's"),
         ("turn_minutes = 0\n", "unlimited is no number"),
-        ("battle_ms = 0\n", "a side run out at once"),
         ("level_up_ms = -1\n", "no negative time"),
     ] {
         let error = refused(&format!("{map}{text}"));

@@ -40,6 +40,7 @@
 )]
 
 pub mod begin;
+mod black;
 mod in_play;
 pub mod install;
 pub mod link;
