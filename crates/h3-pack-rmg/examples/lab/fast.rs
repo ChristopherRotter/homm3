@@ -101,6 +101,8 @@ fn shared(a: &Polygon, b: &Polygon, left: &mut Polygon, spare: &mut Polygon) -> 
 
 /// A zone's cell before the last move.
 type Undo = (usize, Polygon, Cell);
+/// The layout before it, each level's points, where the sites stood, whether they did.
+type Before = (Layout, [Vec<u32>; 2], Vec<Point>, Vec<bool>);
 
 /// A layout with its cells.
 pub struct Faces<'a> {
@@ -122,7 +124,7 @@ pub struct Faces<'a> {
     misses: Vec<f64>,
     undo: Vec<Undo>,
     undone: Vec<(usize, f64)>,
-    before: Option<(Layout, [Vec<u32>; 2], Vec<Point>, Vec<bool>)>,
+    before: Option<Before>,
     spare: [Polygon; 2],
     pub work: f64,
 }
@@ -244,20 +246,15 @@ impl<'a> Faces<'a> {
             self.on[k] = true;
         }
         // Both levels' points off before either's new ones: a zone may take its to the other.
-        for level in 0..2 {
-            for &key in self.points[level].iter().filter(|_| levels[level]) {
-                self.on[key as usize] = false;
-            }
+        let touched: Vec<usize> = (0..2).filter(|&l| levels[l]).collect();
+        for &key in touched.iter().flat_map(|&l| &self.points[l]) {
+            self.on[key as usize] = false;
         }
-        for level in 0..2 {
-            if levels[level] {
-                self.points(level);
-            }
+        for &level in &touched {
+            self.points(level);
         }
-        for level in 0..2 {
-            if levels[level] {
-                self.recut(level, &old, &points[level], &at, &on);
-            }
+        for level in touched {
+            self.recut(level, &old, &points[level], &at, &on);
         }
         self.before = Some((old, points, at, on));
         self.links();
@@ -300,12 +297,12 @@ impl<'a> Faces<'a> {
             .map(|k| k as u32)
             .chain(self.points[level].iter().copied())
             .collect();
-        for z in 0..n {
+        for (z, &stood_at) in at[..n].iter().enumerate() {
             if self.now.level[z] != level {
                 continue;
             }
             let p = self.at[z];
-            let stood = old.level[z] == level && at[z] == p && !self.polygons[z].is_empty();
+            let stood = old.level[z] == level && stood_at == p && !self.polygons[z].is_empty();
             let whole =
                 stood && (self.polygons[z].iter()).all(|&(_, k)| k == EDGE || !gone[k as usize]);
             let corners = self.polygons[z].len() as f64;

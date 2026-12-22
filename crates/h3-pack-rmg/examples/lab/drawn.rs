@@ -1,4 +1,4 @@
-//! A layout judged by the map step 2 draws from it ([`h3_rmg::Probe`]), its borders' jags included:
+//! A layout judged by the map step 2 draws from it ([`h3_rmg::LabProbe`]), its borders' jags included:
 //! the objectives' estimate from the cells themselves, where [`crate::model`] has it from the
 //! Voronoi cells. It costs as much as some dozens of the model's estimates, a small part of steps 3
 //! to 6.

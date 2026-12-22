@@ -1,5 +1,5 @@
 //! What the lab gets of the generation (feature `lab`, off in play; E30 decision 4): a layout's
-//! input ([`crate::Trace::lay_out`]) and the [`Probe`], step 2 tried out on a layout before it is
+//! input ([`crate::Trace::lay_out`]) and the [`LabProbe`], step 2 tried out on a layout before it is
 //! chosen. Step 2 draws its borders' jags from the original's stream, whose state at its start is
 //! known once step 1 has placed the zones: the probe goes on from a copy of it, so what it shows
 //! is the map the layout gets.
@@ -33,17 +33,17 @@ pub struct LabInput<'a> {
     /// Its water.
     pub water: Water,
     /// Step 2 on a layout.
-    pub probe: Probe<'a>,
+    pub probe: LabProbe<'a>,
 }
 
 /// Step 2 on a layout, and the islands' coasts of step 3, from the stream's state at step 1's end.
 #[derive(Debug, Clone, Copy)]
-pub struct Probe<'a> {
+pub struct LabProbe<'a> {
     rand: CrtRand,
     input: &'a LayoutInput<'a>,
 }
 
-impl<'a> Probe<'a> {
+impl<'a> LabProbe<'a> {
     pub(crate) const fn new(rand: CrtRand, input: &'a LayoutInput<'a>) -> Self {
         Self { rand, input }
     }
@@ -73,12 +73,12 @@ impl<'a> Probe<'a> {
     }
 
     /// Step 2 on level 0 alone: what level 1 goes on from.
-    pub fn above(&self, zones: &[ZoneGenerator]) -> Option<Half> {
+    pub fn above(&self, zones: &[ZoneGenerator]) -> Option<LabHalf> {
         let mut trace = NoTrace;
         let mut stream = Stream::from(self.rand, &mut trace);
         let mut gens = zones.to_vec();
         terrains(&mut stream, self.input, &mut gens);
-        let mut half = Half {
+        let mut half = LabHalf {
             rand: stream.rand(),
             cells: Cells::new(self.input.side, self.input.levels),
             zones: self.input.zones.to_vec(),
@@ -92,7 +92,7 @@ impl<'a> Probe<'a> {
     }
 
     /// The map of `above` with level 1's zones where `zones` has them.
-    pub fn below(&self, above: &Half, zones: &[ZoneGenerator]) -> Option<Cells> {
+    pub fn below(&self, above: &LabHalf, zones: &[ZoneGenerator]) -> Option<Cells> {
         let mut half = above.clone();
         for (g, z) in half.gens.iter_mut().zip(zones) {
             (g.position, g.size) = (z.position, z.size);
@@ -104,7 +104,7 @@ impl<'a> Probe<'a> {
 
 /// Step 2 under way: a level drawn, the next to come.
 #[derive(Debug, Clone)]
-pub struct Half {
+pub struct LabHalf {
     rand: CrtRand,
     cells: Cells,
     zones: Vec<Zone>,
@@ -114,8 +114,8 @@ pub struct Half {
     waters: usize,
 }
 
-impl Half {
-    fn level(&mut self, probe: &Probe<'_>, z: i32) -> Option<()> {
+impl LabHalf {
+    fn level(&mut self, probe: &LabProbe<'_>, z: i32) -> Option<()> {
         let mut trace = NoTrace;
         let mut stream = Stream::from(self.rand, &mut trace);
         partition_level(
@@ -135,7 +135,7 @@ impl Half {
     }
 
     /// With islands their coasts, as step 3 draws them from here.
-    pub fn finish(mut self, probe: &Probe<'_>) -> Option<(Cells, Vec<ZoneGenerator>)> {
+    pub fn finish(mut self, probe: &LabProbe<'_>) -> Option<(Cells, Vec<ZoneGenerator>)> {
         let input = probe.input;
         if input.water == Water::Islands {
             let terrain = TerrainInput {

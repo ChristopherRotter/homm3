@@ -356,10 +356,10 @@ impl<'t, T: Trace> Stream<'t, T> {
         self.trace
     }
 
-    /// Step 2 to come, tried out from here ([`crate::lab::Probe`]).
+    /// Step 2 to come, tried out from here ([`crate::lab::LabProbe`]).
     #[cfg(feature = "lab")]
-    pub(crate) const fn probe<'a>(&self, input: &'a LayoutInput<'a>) -> crate::lab::Probe<'a> {
-        crate::lab::Probe::new(self.rand, input)
+    pub(crate) const fn probe<'a>(&self, input: &'a LayoutInput<'a>) -> crate::lab::LabProbe<'a> {
+        crate::lab::LabProbe::new(self.rand, input)
     }
 
     /// A stream going on from `rand`, reporting to `trace` (the lab's probe).

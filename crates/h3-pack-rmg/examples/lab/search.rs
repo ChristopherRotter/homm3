@@ -187,8 +187,9 @@ impl Run<'_> {
         let mut held = [codes(p, &cells, 0), codes(p, &cells, 1)].to_vec();
         let first = now.clone();
         let mut half = half;
-        // Half a draw a move.
-        let moves = 2 * draws;
+        // Half a draw a move, and one for level 1 below the level 0 found. What a round starts from is
+        // drawn again here; a port keeps it, so it is not counted.
+        let moves = (2 * draws).saturating_sub(1);
         let above = (moves as f64 * o.above) as usize;
         let mut cost_now = self.value(&Drawn::of(p, &held), &now);
         for (z, from, count) in [(0, 0, above), (1, above, moves - above)] {

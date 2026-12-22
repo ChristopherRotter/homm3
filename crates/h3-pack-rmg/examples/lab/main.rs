@@ -6,7 +6,7 @@
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- \
 //!     [--seeds 1] [--players 2] [--every 1] [--from 0] [--variants original,input,drawn] \
 //!     [--work 1.0] [--tries 1] [--tune border=6,hot=0.03] [--templates] [--whole]
-//!     [--fast] [--mixed] [--wet] [--only NAME;NAME] [--salt 0] [--dump FILE]
+//!     [--charge] [--fast] [--mixed] [--wet] [--only NAME;NAME] [--salt 0] [--dump FILE]
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --svg DIR --case 100 ...
 //! ```
 //!
@@ -14,13 +14,14 @@
 //! starting at the case `--from` (`--seeds 2 --every 2 --from 1`: second seeds alone). `--work`
 //! scales the variants' work (1.0: about the original's own time per map size, decision 6's
 //! budget). `--tries` splits that work into so many layouts and keeps the one whose map, measured at
-//! step 6's end, costs least. `--templates` adds the table by template, `--whole` the kept layouts' whole
-//! maps (what the later steps place on them). `--mixed` keeps to the
-//! templates whose zones differ in base size, `--wet` to the maps with water, `--only`
-//! to the templates named (two of one name are both taken). `--svg` draws one case, a
+//! step 6's end, costs least; with `--charge` the tries after the first pay for their steps 3 to 6 out
+//! of that work. `--templates` adds the table by template, `--whole` the kept layouts' whole maps (what
+//! the later steps place on them). `--mixed` keeps to the templates whose zones differ in base size,
+//! `--wet` to the maps with water, `--only` to the templates named (two of one name are both taken). `--svg` draws one case, a
 //! file per variant. A variant's draws hang on the case and `--salt` alone, so a run repeats.
 //! `--fast` stops a map after step 2 and takes its measure from there ([`drawn`]): some times
-//! faster, nearly the same numbers, for tuning. `--dump` writes the maps one by one ([`dump`]).
+//! faster, nearly the same numbers, for tuning; it adds how alike the players are served ([`fair`]),
+//! by the motion of the map the variant `symmetric` keeps ([`symmetry`]). `--dump` writes the maps one by one ([`dump`]).
 // An adapter's tool: threads and the wall-clock time, reported, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
@@ -229,6 +230,15 @@ const ORIGINAL_MS: [[f64; 2]; 4] = [[22.0, 36.0], [125.0, 159.0], [265.0, 380.0]
 /// The site pairs a layout looks at per ms, about, on the baseline's machine.
 const PAIRS_PER_MS: f64 = 100_000.0;
 
+/// What steps 3 to 6 cost, about, in site pairs, by size and levels: a try after the first runs
+/// them once more (callgrind's instructions, 130 of them a pair).
+const STEPS_PAIRS: [[f64; 2]; 4] = [
+    [0.2e6, 0.4e6],
+    [0.8e6, 1.9e6],
+    [3.0e6, 4.8e6],
+    [5.5e6, 8.5e6],
+];
+
 struct Outcome {
     ms: f64,
     expected: (Expected, Vec<[bool; 2]>),
@@ -259,6 +269,8 @@ struct Plan {
     whole: bool,
     /// Stop after step 2, measure there.
     fast: bool,
+    /// The tries after the first pay for their steps 3 to 6 out of the work.
+    charged: bool,
     /// Another run of the same cases.
     salt: u64,
     dumped: bool,
@@ -273,7 +285,11 @@ fn run(
     plan: Plan,
     title: Option<&str>,
 ) -> Result<Outcome, String> {
-    let work = plan.work * ORIGINAL_MS[case.size][case.levels] * PAIRS_PER_MS;
+    let mut work = plan.work * ORIGINAL_MS[case.size][case.levels] * PAIRS_PER_MS;
+    if plan.charged {
+        let steps = STEPS_PAIRS[case.size][case.levels] * (plan.tries - 1) as f64;
+        work = (work - steps).max(0.0);
+    }
     let mut best: Result<(u64, Outcome), String> = Err("no try".to_owned());
     let mut ms = 0.0;
     // The original's next tries are other seeds' maps of the same template and settings.
@@ -531,6 +547,7 @@ fn args() -> Option<Args> {
             tuning: Tuning::default(),
             whole: false,
             fast: false,
+            charged: false,
             salt: 0,
             dumped: false,
         },
@@ -550,6 +567,10 @@ fn args() -> Option<Args> {
         }
         if arg == "--fast" {
             (out.plan.fast, out.plan.dumped) = (true, true);
+            continue;
+        }
+        if arg == "--charge" {
+            out.plan.charged = true;
             continue;
         }
         if arg == "--mixed" {

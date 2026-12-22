@@ -82,7 +82,7 @@ pub(crate) struct LayoutInput<'a> {
     /// `quirk.rmg.terrain_towns_count` (RMG-QUIRK-12): the second town type drawn among all four
     /// entries of the terrain's row.
     pub all_four: bool,
-    /// Step 2's, for the lab's probe ([`crate::lab::Probe`]).
+    /// Step 2's, for the lab's probe ([`crate::lab::LabProbe`]).
     #[cfg(feature = "lab")]
     pub partition: crate::partition::PartitionInput<'a>,
 }
