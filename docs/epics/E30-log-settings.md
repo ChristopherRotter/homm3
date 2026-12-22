@@ -1,4 +1,4 @@
-# E30 — log: the settings and the tries (T2b)
+# E30 — log: the settings and the tries (T2b), the budget and the census (T2e)
 
 ## T2b — the settings and the tries (2026-12-22, increment 2)
 
@@ -80,3 +80,44 @@
   - The lab's `cost` (`examples/lab/main.rs`) keeps its own seven weights, the sea not among them;
     `Objectives::cost` can replace it once the lab's branches are merged.
 - **For the user:** nothing to decide.
+
+## T2e, part 1 — the command line, the census, the budget's tool (2026-12-22, increment 2)
+
+- **Built:**
+  - **`h3 rmg generate` and `h3 rmg bench`** take `--preset`, `--template`, `--weight`, `--bound`,
+    `--sea`, `--work` and `--tries` (`crates/h3-cli/src/rmg/objective.rs`, the forms in its head). Any of
+    them turns the objective generator on; the values given go over the preset's. The provenance gains the
+    version (`objective:  1`) and the resolved values written as these options again, so that its lines
+    give the same map whatever becomes of the preset (a test runs them); after it the layout's report:
+    the kept try, the tries lost, the cost, each score with its weight and bound, a missed bound marked
+    `MISSED by`. Without these options every line is the old one.
+  - **The census** (`cargo run --release -p h3-pack-rmg --example objective`, its head has the options):
+    both generators over the baseline's cases, to step 6 or whole, judged by one preset; the cost and each
+    objective by all, size, water and template, a template not beaten marked, exit (c)'s verdict.
+    `--baseline FILE` looks the original's rows up in the baseline, `--presets FILE` tries other values
+    without a build.
+  - **`benches/rmg/budget.sh`:** both generators' whole runs in instructions, map by map, per size and
+    levels: the search, a try's steps 2 to 6 and the rest apart, the mean and the worst ratio, and the work
+    at which the worst map takes twice the original's with 1, 2 and 4 tries.
+  - **Exit (a)'s property test** (`arbitrary_objectives_never_panic`): random choices, configurations,
+    seeds and named templates, half of them kept ones; the same end twice, the report equal to a fresh
+    measure of the kept try. A game is set up on an objective map of RoE, AB and SoD.
+- **Agent decisions** (change freely):
+  - **Without a preset `--work` and `--tries` must be given,** weights not named are 0, nothing is
+    bounded, the sea's targets are the originals' means. Nothing else could say how long to search.
+  - **A template is asked for by its name's words** (the table breaks some over two lines), by `name#k`
+    where two share it, or by its index; an ambiguous name is refused with each form. The provenance
+    names the index, which needs no quotes.
+  - **The budget's tool is a script beside the workloads,** not an `xtask`: the gate stays one count,
+    `rmg/objective-xl`; the table is for whoever tunes the work.
+- **`rmg/generate-xl`** after T2b's restructuring: 12 344 706 310 instructions against the recorded
+  12 349 639 133 (-0.04 %; `cargo xtask bench-check --workload generate-xl`).
+- **The original's rows** of the census are the baseline's: 102 of 102 (`--players 2 --seeds 8 --only
+  original --baseline docs/rules/surveys/E30-baseline.md`).
+- **Traps:**
+  - The property test costs two minutes of CPU in debug for 16 cases: a whole map of a large size is
+    most of it, so those make one try.
+  - A generation asked for random water draws it itself: a trace that measures the sea needs the map's
+    water, not the settings'.
+  - The provenance's `template:` line breaks where the table's name does ("Ready or Not"); it did so for
+    the original's maps and is left alone.
