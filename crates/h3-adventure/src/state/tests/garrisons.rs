@@ -15,7 +15,7 @@ use super::revisits::{revisit, revisitable};
 use super::teleporters::{BLUE, HERO, RED, Rules, p, stack, walk};
 use super::*;
 use crate::army::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot, Beside};
-use crate::command::{BattleStart, Defender, Exchange};
+use crate::command::{AdventureCommand, AdventureCommandError, BattleStart, Defender, Exchange};
 use crate::ruleset::{BONUS_DAYS, ObjectKindDef, ObjectTypeDef, Visit};
 use crate::testing::{
     FLYING, GNOLL, PIKEMAN, WOLF, hero_at, hero_details, hero_skills, key, movement_rules_with,
@@ -223,6 +223,36 @@ fn after_steps(events: &[AdventureEvent]) -> Vec<AdventureEventKind> {
 }
 
 const GNOLLS: [ArmyStack; 1] = [stack(2, GNOLL, 30)];
+
+// covers: ADV-MOV-016, ADV-GAR-004
+#[test]
+fn a_flight_stopped_on_its_team_s_garrison_opens_no_exchange() {
+    // A move that ends on red's own garrison visits it (D-59); a flight stopped there does not
+    // (ADV-MOV-013's stop). Blue's is no stop: the flight goes on over it to the next tile.
+    let rules = garrison_rules_with(hero_skills());
+    let details = [
+        Arc::new(hero_details(&[])),
+        Arc::new(hero_details(&[(FLYING, 3)])),
+    ];
+    for (owner, to) in [(RED, ENTRANCE), (BLUE, p(4, 1))] {
+        let object = garrison(&rules, "t:garrison", ENTRANCE, Some(owner), &GNOLLS);
+        let mut state = corridor(&rules, vec![object]);
+        let command = AdventureCommand::FlyTo {
+            hero: HERO,
+            path: east(5),
+            stop: 2,
+        };
+        let turn = (RED, Weekday::FIRST, &mut stream());
+        let mut events = Vec::new();
+        let outcome = state.apply(&rules.0, &rules.1, &details, turn, &command, &mut events);
+        let short = AdventureOutcome {
+            dropped: 5 - usize::from(to.x),
+            ..AdventureOutcome::default()
+        };
+        assert_eq!(outcome, Ok(short));
+        assert_eq!(state.hero(HERO).unwrap().pos, to);
+    }
+}
 
 // covers: ADV-GAR-004, ADV-OBJ-003
 #[test]

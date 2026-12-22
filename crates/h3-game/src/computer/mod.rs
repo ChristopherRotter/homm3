@@ -199,8 +199,11 @@ fn slips(rules: &GameRuleset) -> bool {
 /// (`ADV-QUIRK-90`) a meeting with an ally's hero exchanges as with an own one (CPU-ANS-010,
 /// AI-STUB-39 lifted), and with AI-QUIRK-1 the Black Market's purchases are planned at the
 /// original computer's own price, as its window now gives them (CPU-ANS-009, ADV-MKT-007,
-/// `ADV-QUIRK-92`); without them, and in the fair variant's meetings, as before.
-pub const POLICY_VERSION: u32 = 34;
+/// `ADV-QUIRK-92`); without them, and in the fair variant's meetings, as before; v35 (E12 T39, the
+/// adventure lane's, `cross-lane`): a flyer's walk stops beside a monster it goes on from by
+/// `FlyTo`, the guard not met there as the original's is not (ADV-MOV-016); where it cannot, or
+/// the flight leaves no points, the stop ends as a guard's fight (CPU-WLK-003, AI-STUB-24 lifted).
+pub const POLICY_VERSION: u32 = 35;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

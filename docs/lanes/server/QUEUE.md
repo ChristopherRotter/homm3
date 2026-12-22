@@ -19,6 +19,12 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-22 (the adventure lane, E12 T39, `cross-lane` with the user's consent (E12 decision 89);
+  **changed in your crate, for your review; nothing to build**): protocol **v152**:
+  `wire::game::AdventureCommand::FlyTo { hero, path, stop }` (ADV-MOV-016: a flying hero's `Walk`,
+  the host's steps up to `stop` and `Answer::Stop` in one command), `AdventureReject::NotFlying`.
+  Never listed; it leaves, tells and refuses what those commands do, all at once, not streamed.
+
 - 2026-12-22 (the adventure lane, E12 T37, `shared/e12-t37`, `cross-lane` with the user's
   consent (E12 decision 89); **changed in your crate, for your review; nothing to do**): two
   fix-optional quirk flags for the original computer's own map rules,

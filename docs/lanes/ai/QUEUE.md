@@ -39,6 +39,15 @@ budget held); their tasks in
 
 ## Inbox
 
+- 2026-12-22 (the adventure lane, E12 T39, `cross-lane` with the user's consent (E12 decision 89);
+  **changed in your paths, for your review; nothing to do**): `AdventureCommand::FlyTo` (ADV-MOV-016),
+  a flyer's `Walk` and its stop in one command. `computer::walk`: `Walk::passing` gives it for a
+  flyer's stretch onto a tile beside a monster its walk goes on from; where the engine has no such
+  walk, or the step leaves no points, the stop is a guard's end (CPU-WLK-003 amended); `AI-STUB-24`
+  closed; `POLICY_VERSION` 35, the memory's encoding unchanged. `h3-sim`: the adventure replay
+  format v42; `FlyTo` is in no listing, so the env's action encoding stays (`encode` gives none for
+  it, as for `Walk`).
+
 - 2026-12-22 (the adventure lane, E12 T41, `adventure/e12-t41`, `cross-lane` with the user's
   consent (E12 decisions 88, 89); **changed in your paths, for your review; nothing to do**):
   `AI-STUB-39` lifted. (1) A meeting with an ally's hero exchanges as with an own one

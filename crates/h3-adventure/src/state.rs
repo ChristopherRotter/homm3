@@ -2127,6 +2127,10 @@ impl AdventureState {
             AdventureCommand::Walk { hero, path } => {
                 self.walk((core, part, heroes), (player, *hero), path, turn, sink)
             }
+            AdventureCommand::FlyTo { hero, path, stop } => {
+                let flight = (&path[..], *stop);
+                self.fly_to((core, part, heroes), (player, *hero), flight, turn, sink)
+            }
             AdventureCommand::BuildBoat {
                 object_type,
                 anchor,

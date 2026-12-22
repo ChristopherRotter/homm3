@@ -221,6 +221,16 @@ fn commands_round_trip_through_their_text() {
             }),
             "5 walk 12 3,4,0 4,5,1",
         ),
+        // Format v42 (E12 T39, ADV-MOV-016): a flight with its stop.
+        (
+            PlayerId::new(2),
+            GameCommand::Adventure(AdventureCommand::FlyTo {
+                hero,
+                path: vec![Pos::new(3, 4, 0), Pos::new(4, 5, 1)],
+                stop: 6,
+            }),
+            "2 fly-to 12 6 3,4,0 4,5,1",
+        ),
         (
             PlayerId::new(7),
             GameCommand::Adventure(AdventureCommand::MoveHero {
@@ -763,6 +773,10 @@ fn commands_round_trip_through_their_text() {
         "0 walk",
         "0 walk h1",
         "0 walk 1 3,4",
+        "0 fly-to",
+        "0 fly-to 1",
+        "0 fly-to 1 3,4,0",
+        "0 fly-to 1 0 3,4",
         "0 answer stop now",
         "0 army",
         "0 army jump 1:0",

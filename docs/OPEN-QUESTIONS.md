@@ -117,7 +117,11 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Adventure lane (`ADV-Q<n>`)
 
-(no open questions; next ADV-Q76)
+#### ADV-Q78 — `FlyTo` as exactly a walk and its stop (E12 T39; decision 83 as built; to confirm)
+
+**Context.** Decision 83 (ADV-Q76) took one command for a flight that ends beside a monster without its attack, open to every player "since a human has the same by `Walk` and `Stop`". The design's form, `FlyTo { hero, path }` with the path's last tile the stop, does not keep that premise (the task's independent review): a `Walk` needs a path that goes on past the stop, each step payable and its end a stop or a visit, and `FlyTo` asked for neither. A human could so park a flyer beside a monster, unattacked, with its last points: on snow or desert with Fly at Basic, one step from 250 points leaves 110 and no step off is payable, where `MoveHero` meets the guard and no `Walk` exists; or on an islet whose next shore is too far. The original gives neither: its path is built within the day's points (0x407D9E), so that tile is the flight's destination and the guard attacks (0x480147). **Built.** `FlyTo { hero, path, stop }`: `Walk` along `path`, the steps up to `stop`, `Stop`, in one command and by the same functions, so what a human gets by it is what the two commands give, nothing past the stop is entered or told, and a refusal is `Walk`'s (ADV-MOV-016). The computer names its next stretch as the rest of the path; where the engine has no such walk (the next stretch not payable, an event on the tile) it moves there and the guard attacks, which the original's does not (E12-log.md, T39: how often). **Options.** (a) As built. (b) The design's form, the difference accepted and written into ADV-MOV-016. (c) The design's form, refused where no neighbouring step is payable: closes the first case, not the islet. (d) `FlyTo` for a computer's seat alone. **Recommendation.** (a): the premise of decision 83, true by construction. **Blocked:** nothing (built as (a)).
+
+(next ADV-Q79)
 
 ### Server lane (`SRV-Q<n>`)
 

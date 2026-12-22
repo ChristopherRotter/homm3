@@ -95,6 +95,12 @@ M8's T7** (not a milestone of its own):
 
 ## Inbox
 
+- 2026-12-22 (the adventure lane, E12 T39, `cross-lane` with the user's consent (E12 decision 89);
+  **changed in your crate, for your review; nothing to draw**): protocol v152's
+  `AdventureCommand::FlyTo` (ADV-MOV-016), which the computer's flyers use where they fly on:
+  `h3-map-view`'s `engine::played` reads an echoed one as a walk up to its stop (two match arms). The
+  route's click stays `MoveHero` or `Walk`: `FlyTo` gives a player nothing they do not.
+
 - 2026-12-21 (the client lane, E28 and E32 refined, CLT-Q188, CLT-Q189; **informational until
   their tasks run**): (1) E28 M1 T1 moves the default place of `settings.toml`, `keys.toml`, the
   saves, `accounts.txt` and `pins.txt` to a folder of the player's (a file in the working directory

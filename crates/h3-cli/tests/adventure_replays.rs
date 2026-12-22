@@ -1194,6 +1194,18 @@
 //!   nobody (ADV-OBJ-011's flyer half: since E12 decision 43, batch MOB-1's row 7, no flight
 //!   over her).
 //!
+//! **Moves** (E12 T39; E12's increment 4 design note `E12-design.md` §56, §68), on
+//! `fixtures/maps/e12-moves-36.h3m` (written by `h3_map::writer`; `fixtures/maps/README.md`): SoD,
+//! 36 × 36 of grass, Red human and Blue the computer's alone, without towns; Red's Tyris (3, 4)
+//! and Blue's Adela (28, 20) wearing Angel Wings, savage Gnolls beside the way of each, a treasure
+//! chest beyond Blue's. Recorded with `h3 adventure run --map
+//! fixtures/maps/e12-moves-36.h3m --seed 1 --script <commands>`; Blue's commands are those the
+//! original's computer player gives there (`moves_map.rs`' test plays them):
+//!
+//! - `moves-flight-s1`: Tyris stops his flight beside his Gnolls (`FlyTo`), unattacked, and flies on
+//!   past them (ADV-MOV-016, `ADV-QUIRK-72`); Adela flies past hers to the chest, three stops
+//!   beside them, and takes it (CPU-WLK-003).
+//!
 //! **Quests** (E12 T19; E12's increment 2 design note `E12-design.md` §31), on
 //! `fixtures/maps/e12-quests-36.h3m` (written by `h3_map::writer`; `fixtures/maps/README.md`):
 //! SoD, 36 × 36 of grass, a wall of rock down column 20 but for its Quest Guard on (20, 20), Red

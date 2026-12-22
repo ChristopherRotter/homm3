@@ -87,7 +87,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   engine's cast's, the human's: a change to TWN-TPT-001 or -002 (the ground, the destination below
   Advanced) must move `portal::refused` and `portal::destination` with it, or the walk zeroes
   heroes the plan sent there (no refusal, but a hero that waits every day).
-- The walk (E31 T2j, `computer::walk`) issues `MoveHero` over stretches that end only where the
+- The walk (E31 T2j, `computer::walk`) issues `MoveHero` (a flyer's where it goes on: `FlyTo`, E12
+  T39; `Walk::stretch` picks it by `ending`) over stretches that end only where the
   engine stands a hero (`ADV-MOV-009`; since F4 and E31 T5b every place of the search, a flight's
   up off an object not visited from above too), and a move the engine
   would refuse is never issued (`apply` refuses it whole: the property tests fail). A new

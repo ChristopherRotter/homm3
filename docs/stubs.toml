@@ -436,12 +436,6 @@ where  = "crates/h3-game/src/computer/objects/fights.rs::garrison"
 reason = "The original's computer player (E31 T2h): an own garrison's exchange is worth 0 in a campaign whose id is below 7 (ai_object_value 0x528A8D: campaign_game 0x69774C and game +0x1F45C), RoE's campaigns; the engine has no campaigns until E20"
 epic   = "E20"
 [[stub]]
-id     = "AI-STUB-24"
-where  = "crates/h3-game/src/computer/walk.rs::Walk::stretch"
-reason = "The original's computer player (E31 T2j, T5f3): a flying hero's move ends on each place of its path, where the engine tests a guard at a move's end (ADV-MON-006), which the original's flyer meets only at its walk's last step or its destination, or where its points run out or an event stops it (after_step_guard_check 0x480090 at 0x480122..0x4801F2): the walk goes on after such a fight. And a flight with a step the hero cannot pay (hero_move_step 0x4805E0 at 0x480864, the points 0 where the original's flyer stays over the tile it was crossing, or ai_hero_walk's last step at 0x4302D4 on such a tile) is not moved, or ends at its place. Both E12 T39's (`FlyTo`, ADV-MOV-016; the flyer stranded in mid-flight, ADV-QUIRK-91, exploit-fix); the third part, the walk into the fog, lifted at E12 T38 (ADV-MOV-015)"
-epic   = "E12"
-
-[[stub]]
 id     = "AI-STUB-27"
 where  = "crates/h3-sim/src/adventure/tests/towns.rs::the_env_plays_the_town_map_to_its_end_of_days"
 reason = "Disabled by the user (2026-12-01, the battle lane's #1292): the test needs one random 21-day game on the town map that meets every feature at once (an undefended capture, a siege with the garrison merged into a visitor and one without, a siege won and one lost, a war machine bought, ...). #1288's battle fixes moved its seed 128's games (no undefended capture, no siege won), red on master since a39bc45, and no seed of 1 to 4 400 meets them all (the merged siege about 0.7 % of games). To be restructured by the ai lane so that it does not rest on a rare seed (scripted or targeted setups per feature, or several seeds each asserting what it meets). Handed on to E31 at E09's close (E09 T92, decision 335)"

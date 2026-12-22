@@ -1587,7 +1587,9 @@ stays as built.
 
 - **The original.** `after_step_guard_check` 0x480090 has a guard attack a flyer (not in a boat)
   only: on its destination (+0x35); on the walk's last step; where the step leaves it 0 points
-  (0x481198 raises the last-step flag); where an event stops it (0x4811C0). At a place with an
+  (0x481198 raises the last-step flag); where an event stops it (0x4811C0; corrected by T39: a human's
+  alone, since `ai_hero_step` passes `hero_move_step` 1 as its fifth argument, 0x42FDF6, which skips
+  it at 0x4811B8). At a place with an
   entrance `ai_hero_step` makes the place the destination for that one step (0x42FDA4), so the
   flyer visits there. Anywhere else it may stand beside a monster, plan again and fly on. The
   code tests no seat: a human's flight is the same, and a human who stops one on a guarded tile
@@ -1606,6 +1608,10 @@ stays as built.
   listed, so the env's action encoding stays. The port's `ending` also has to call a place where
   the points run out a guard's end (CPU-WLK-003 reads `last` from the search's costs; not met in
   the sweep).
+- **As built (T39, ADV-Q78):** the form above gave a human more than `Walk` and `Stop`: a stop
+  beside a monster with too few points to fly on, which no walk has. So the command is
+  `FlyTo { hero, path, stop }`, that walk and its stop itself, by construction. The computer names
+  its next stretch as the rest of the path (CPU-WLK-003).
 - **Recommended:** `FlyTo`, open to every player since a human has the same by `Walk` and `Stop`.
   Other choices: `Walk` and `Stop` themselves (the host would have to drive a computer's walk
   step by step and hand the policy the stop: more commands a turn and more code); left as it is,

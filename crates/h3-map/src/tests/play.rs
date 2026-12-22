@@ -4881,12 +4881,14 @@ pub(super) fn into_the_fog(state: &GameState, rules: &GameRuleset, command: &Gam
 fn as_move(command: &GameCommand) -> Option<(HeroId, &[TilePos])> {
     match command {
         GameCommand::Adventure(AdventureCommand::MoveHero { hero, path }) => Some((*hero, path)),
-        // F5: a walk (never the plans') takes its first step alone.
+        // F5: a walk (never the plans') takes its first step alone; E12 T39: a flight with its
+        // stop is a walk (never the plans' either).
         GameCommand::Adventure(
             AdventureCommand::BuildBoat { .. }
             | AdventureCommand::Revisit { .. }
             | AdventureCommand::Dig { .. }
-            | AdventureCommand::Walk { .. },
+            | AdventureCommand::Walk { .. }
+            | AdventureCommand::FlyTo { .. },
         )
         | GameCommand::EndTurn
         | GameCommand::Answer(_)

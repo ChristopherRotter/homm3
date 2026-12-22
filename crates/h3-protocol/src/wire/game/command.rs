@@ -297,6 +297,17 @@ pub enum AdventureCommand {
         /// The tiles it steps onto, in order, its own tile not included.
         path: Vec<Pos>,
     },
+    /// A flying hero's `Walk` with its stop in one command (ADV-MOV-016; E12 T39, v152): the
+    /// steps of `path` up to `stop`, then [`Answer::Stop`]; checked and refused as that `Walk`.
+    /// Never listed among the legal commands.
+    FlyTo {
+        /// The hero.
+        hero: u16,
+        /// The tiles of the whole walk, in order, its own tile not included.
+        path: Vec<Pos>,
+        /// The step it is stopped after, an index of `path` short of its last.
+        stop: u32,
+    },
 }
 
 /// An answer to a pending decision, typed by the decision's kind (`h3_game::Answer`).
@@ -1057,6 +1068,8 @@ pub enum AdventureReject {
     PastVisit { step: u32 },
     /// The step lands where the hero may not stop.
     NoStop { step: u32 },
+    /// The hero told to fly does not fly today (E12 T39, v152).
+    NotFlying {},
     /// The step costs more than the points left.
     TooFewPoints { step: u32, cost: u32, points: u32 },
     /// The step goes onto an empty boat from water.
