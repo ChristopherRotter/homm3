@@ -23,6 +23,12 @@ pub struct Options {
     pub near: f64,
     /// The descent's temperature at its start, in the score's unit (0: a plain descent).
     pub warm: f64,
+    /// What drawing and measuring a cell costs, about, in site pairs.
+    pub cell: f64,
+    /// The candidates of a move the model looks at before one is drawn.
+    pub looks: f64,
+    /// Whether the last part of the draws moves level 1's zones alone: its share.
+    pub under: f64,
     /// The start by [`crate::embed`]'s energy in place of the input's stage 1 (1: on), and that
     /// energy's shape.
     pub embed: f64,
@@ -44,9 +50,12 @@ impl Default for Options {
             kept: 4.0,
             drawn: 4.0,
             draws: 0.5,
-            far: 0.05,
-            near: 0.01,
+            far: 0.1,
+            near: 0.03,
             warm: 0.0,
+            cell: 6.0,
+            looks: 1.0,
+            under: 0.0,
             embed: 1.0,
             shrink: 0.9,
             edge: 0.8,
@@ -70,6 +79,9 @@ impl Options {
             "draws" => &mut self.draws,
             "far" => &mut self.far,
             "near" => &mut self.near,
+            "cell" => &mut self.cell,
+            "looks" => &mut self.looks,
+            "under" => &mut self.under,
             "warm" => &mut self.warm,
             "embed" => &mut self.embed,
             "shrink" => &mut self.shrink,
@@ -86,9 +98,6 @@ impl Options {
         Some(())
     }
 }
-
-/// What drawing and measuring a cell costs, about, in site pairs.
-const CELL_PAIRS: f64 = 6.0;
 
 /// The lab's own cost of an estimate, the weights of [`crate::WEIGHTS`], a missed connection's
 /// distance a tie-breaker.
@@ -114,16 +123,34 @@ impl Run<'_> {
         let o = self.problem.tuning.search;
         let n = self.problem.zones();
         let (mut now, mut cost) = start;
+        let start_level = now.level.clone();
         let (mut best, mut least) = (now.clone(), cost);
+        let below: Vec<usize> = (0..n).filter(|&k| start_level[k] == 1).collect();
         for k in 0..draws {
             let left = 1.0 - k as f64 / draws as f64;
             let step = self.problem.side * o.near * (o.far / o.near).powf(left);
-            let mut next = now.clone();
-            let a = self.rng.below(n);
-            for v in &mut next.at[a] {
-                *v += (self.rng.unit() + self.rng.unit() - 1.0) * step;
+            let mut found: Option<(Layout, f64)> = None;
+            for _ in 0..o.looks.max(1.0) as usize {
+                let mut next = now.clone();
+                let a = if left < o.under && !below.is_empty() {
+                    below[self.rng.below(below.len())]
+                } else {
+                    self.rng.below(n)
+                };
+                for v in &mut next.at[a] {
+                    *v += (self.rng.unit() + self.rng.unit() - 1.0) * step;
+                }
+                next.clamp(self.problem);
+                let hope = if o.looks > 1.0 {
+                    word(self.problem, &next)
+                } else {
+                    0.0
+                };
+                if found.as_ref().is_none_or(|(_, h)| hope < *h) {
+                    found = Some((next, hope));
+                }
             }
-            next.clamp(self.problem);
+            let (next, _) = found.expect("a look");
             let new = self.draw(&next);
             if new <= cost
                 || o.warm > 0.0 && self.rng.unit() < ((cost - new) / (o.warm * left)).exp()
@@ -184,7 +211,7 @@ pub fn lay_out(
     }
     pool.sort_by(|a, b| a.1.total_cmp(&b.1));
     pool.truncate(o.drawn.max(1.0) as usize);
-    let cell = problem.side * problem.side * problem.levels as f64 * CELL_PAIRS;
+    let cell = problem.side * problem.side * problem.levels as f64 * o.cell;
     let draws = (work as f64 * o.draws / cell) as usize;
     for (layout, cost) in &mut pool {
         *cost = run.draw(layout);

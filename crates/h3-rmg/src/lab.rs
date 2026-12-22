@@ -77,6 +77,9 @@ impl<'a> Probe<'a> {
             &mut cells,
         )
         .ok()?;
+        if self.input.water != Water::Islands {
+            return Some((cells, gens));
+        }
         let input = TerrainInput {
             water: self.input.water,
             cosmetic: false,

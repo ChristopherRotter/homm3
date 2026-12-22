@@ -160,7 +160,7 @@ impl Trace for Lab<'_> {
             let problem = Problem::new(&input, zones, self.tuning);
             let layout = Layout::of(zones, &problem);
             self.drawn = (input.probe.draw(zones)).map(|(cells, _)| {
-                let drawn = Drawn::new(&problem, &layout, &cells);
+                let drawn = Drawn::new(&problem, &cells);
                 let e = drawn.expected(&problem, &layout);
                 (drawn, e)
             });

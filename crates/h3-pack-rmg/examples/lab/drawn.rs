@@ -22,6 +22,9 @@ fn doubt(water: Water, across: bool, common: u32) -> f64 {
     (1.0 - f64::from(common) / safe).max(0.0).powi(2)
 }
 
+/// A cell of no template zone.
+const NONE: u8 = u8::MAX;
+
 /// What the drawn map has of the template's zones and connections.
 #[derive(Clone, Default, Debug)]
 pub struct Drawn {
@@ -37,7 +40,7 @@ pub struct Drawn {
 }
 
 impl Drawn {
-    pub fn new(problem: &Problem, layout: &Layout, cells: &Cells) -> Self {
+    pub fn new(problem: &Problem, cells: &Cells) -> Self {
         let n = problem.zones();
         let (w, h, levels) = cells.size();
         let (w, h) = (w as usize, h as usize);
@@ -45,58 +48,78 @@ impl Drawn {
             land: vec![[0; 4]; n],
             ..Self::default()
         };
-        let all = cells.cells();
-        // Per cell its template zone, land or water.
-        let mut zone = vec![u8::MAX; all.len()];
-        for (z, (cell, c)) in zone.iter_mut().zip(all).enumerate() {
-            let k = usize::from(c.zone_byte());
-            if c.zone_byte() >= 0x80 {
-                out.no_zone += 1;
-            }
-            if k < n {
-                *cell = k as u8;
-            }
-            if k < n && c.is_land() {
-                let (x, y) = ((z % w) as u64, (z / w % h) as u64);
-                let sums = &mut out.land[k];
-                sums[0] += 1;
-                sums[1] += x;
-                sums[2] += y;
-                sums[3] += x * x + y * y;
-            } else if z < w * h {
-                out.sea += u32::from(c.zone_byte() < 0x80);
-            }
+        // Per cell its template zone and whether it is land of it.
+        const LAND: u8 = 0x80;
+        let mut code = Vec::with_capacity(w * h * levels as usize);
+        for (k, c) in cells.cells().iter().enumerate() {
+            let zone = c.zone_byte();
+            out.no_zone += u32::from(zone >= 0x80);
+            let template = usize::from(zone) < n;
+            let land = template && c.is_land();
+            out.sea += u32::from(!land && zone < 0x80 && k < w * h);
+            code.push(match (template, land) {
+                (true, true) => zone | LAND,
+                (true, false) => zone,
+                _ => NONE,
+            });
         }
         let mut pairs = vec![0u32; n * n];
         let mut pair = |a: u8, b: u8| {
-            if a != b && a != u8::MAX && b != u8::MAX {
+            let (a, b) = (a & !LAND, b & !LAND);
+            if a != b && a != NONE & !LAND && b != NONE & !LAND {
                 pairs[usize::from(a.min(b)) * n + usize::from(a.max(b))] += 1;
             }
         };
-        for z in 0..levels as usize {
-            let level = &zone[z * w * h..(z + 1) * w * h];
-            for y in 0..h {
-                for x in 0..w {
-                    let a = level[y * w + x];
-                    if x + 1 < w {
-                        pair(a, level[y * w + x + 1]);
+        for (y, row) in code.chunks_exact(w).enumerate() {
+            // Its runs of one code: their land's sums, then the cells beside other codes.
+            let mut from = 0;
+            while from < w {
+                let a = row[from];
+                let run = row[from..].iter().take_while(|&&c| c == a).count();
+                let to = from + run;
+                if a & LAND != 0 && a != NONE {
+                    let sums = &mut out.land[usize::from(a & !LAND)];
+                    let (n, first, last) = (run as u64, from as u64, to as u64 - 1);
+                    let y = (y % h) as u64;
+                    let squares = |v: u64| v * (v + 1) * (2 * v + 1) / 6;
+                    sums[0] += n;
+                    sums[1] += (first + last) * n / 2;
+                    sums[2] += n * y;
+                    sums[3] += squares(last + 1) - squares(first) - (last + 1).pow(2)
+                        + first.pow(2)
+                        + n * y * y;
+                }
+                if to < w {
+                    pair(a, row[to]);
+                }
+                from = to;
+            }
+            if y % h + 1 == h {
+                continue;
+            }
+            let next = &code[(y + 1) * w..(y + 2) * w];
+            for x in 0..w {
+                if row[x] != next[x] {
+                    pair(row[x], next[x]);
+                }
+                if x + 1 < w {
+                    if row[x] != next[x + 1] {
+                        pair(row[x], next[x + 1]);
                     }
-                    if y + 1 < h {
-                        for v in x.saturating_sub(1)..(x + 2).min(w) {
-                            pair(a, level[(y + 1) * w + v]);
-                        }
+                    if row[x + 1] != next[x] {
+                        pair(row[x + 1], next[x]);
                     }
                 }
             }
         }
         if levels > 1 {
-            for k in 0..w * h {
-                if all[k].is_land() && all[w * h + k].is_land() {
-                    pair(zone[k], zone[w * h + k]);
+            let (above, below) = code.split_at(w * h);
+            for (&a, &b) in above.iter().zip(below) {
+                if a & b & LAND != 0 && a != NONE && b != NONE {
+                    pair(a, b);
                 }
             }
         }
-        let _ = layout;
         out.common = (problem.links.iter())
             .map(|&[a, b]| pairs[a.min(b) * n + a.max(b)])
             .collect();
@@ -113,7 +136,7 @@ impl Drawn {
         let mut gens = zones.to_vec();
         layout.write(problem, &mut gens);
         let (cells, _) = input.probe.draw(&gens)?;
-        Some(Self::new(problem, layout, &cells))
+        Some(Self::new(problem, &cells))
     }
 
     /// The objectives as the drawn map has them; a connection whose zones have little in common
