@@ -120,12 +120,13 @@ fn moving(path: &[Pos]) -> Resumed {
     Resumed::Command(fixture::walk(path))
 }
 
-/// Red's hero's flight along `path` to a stop on its way (E12 T39).
-fn flying(path: &[Pos]) -> Resumed {
-    Resumed::Command(GameCommand::Adventure(AdventureCommand::FlyTo {
+/// Red's hero's walk along `path` stopped after its step `stop` in one command (E12 T39).
+fn flying(path: &[Pos], stop: usize) -> GameCommand {
+    GameCommand::Adventure(AdventureCommand::FlyTo {
         hero: HERO,
         path: path.to_vec(),
-    }))
+        stop,
+    })
 }
 
 /// Sets the map of `setup` from `rows` (`.` grass, `#` rock, `~` water).
@@ -1064,7 +1065,7 @@ fn the_walk_s_last_step_is_tested_at_each_node_of_a_flight_on_the_live_points() 
         (&mut on, &mut plans),
         flight([100, 200, 300, 300]),
     );
-    assert_eq!(moved, flying(&[p(1, 1), p(2, 1), p(3, 1)]));
+    assert_eq!(moved, moving(&[p(1, 1), p(2, 1), p(3, 1)]));
     assert!(matches!(kept(&on).phase, Phase::Moved { last: false, .. }));
 }
 
@@ -1686,8 +1687,6 @@ fn a_replan_reads_the_boat_marks_and_takes_no_node_dearer_by_its_surcharges() {
     assert_ne!(destination, Some(p(1, 3)));
 }
 
-/// The jumps' fixture with winged red on the entrance of a well not visited from above on
-/// (1, 2), a pile on (2, 1).
 /// The four ways a rule of a flyer's stop is tested: `ADV-QUIRK-72` on or off, red's seat a
 /// computer's or a human's.
 const FOUR_WAYS: [(bool, bool); 4] = [(true, false), (true, true), (false, false), (false, true)];
@@ -1721,86 +1720,12 @@ fn ringed(
     })
 }
 
-/// The row from (1, 0) to (5, 0) at these costs, each tile a place.
-fn along(costs: [u16; 5]) -> Vec<Node> {
-    (1..=5)
+/// The row from (1, 0) on at these costs, each tile a place.
+fn along(costs: &[u16]) -> Vec<Node> {
+    (1..)
         .zip(costs)
-        .map(|(x, cost)| node(p(x, 0), STEP, cost))
+        .map(|(x, &cost)| node(p(x, 0), STEP, cost))
         .collect()
-}
-
-// covers: CPU-WLK-003, ADV-MOV-016, ADV-MON-006
-#[test]
-fn a_flyer_s_walk_stops_beside_a_monster_and_flies_on() {
-    // The monster on (3, 1) guards (2, 0) to (4, 0). With `ADV-QUIRK-72` the walk goes on over
-    // all three, each stop a `FlyTo`, to its last step, a move; without it the first of them is
-    // the guard's fight and the walk's end, its plan dropped. Whoever holds the seat.
-    let kept_plan = Plan {
-        destination: p(5, 0),
-        beyond: 0,
-        must_go: true,
-    };
-    for (parks, human) in FOUR_WAYS {
-        let rules = ring_rules(parks);
-        let mut state = ringed(&rules, vec![monster(&rules, p(3, 1))], human, |_| {});
-        let (mut turn, mut plans) = (turn(), Plans::default());
-        plans.set(HERO, Some(kept_plan));
-        let path = along([100, 200, 300, 400, 500]);
-        let mut told = Vec::new();
-        let mut resumed = call((&state, &rules), (&mut turn, &mut plans), walk(path));
-        while let Resumed::Command(command) = resumed.clone() {
-            told.push(resumed);
-            fixture::play(&mut state, &rules, command);
-            let w = turn.walk.take().unwrap();
-            resumed = call((&state, &rules), (&mut turn, &mut plans), w);
-        }
-        assert_eq!(resumed, Resumed::Over(HERO));
-        let at = state.adventure().hero(HERO).unwrap().pos;
-        let fly = |x| flying(&[p(x, 0)]);
-        if parks {
-            assert_eq!(told, [fly(1), fly(2), fly(3), fly(4), moving(&[p(5, 0)])]);
-            assert_eq!((at, state.has_decision(RED)), (p(5, 0), false));
-            assert_eq!(plans.get(HERO), Some(kept_plan));
-        } else {
-            assert_eq!(told, [fly(1), moving(&[p(2, 0)])]);
-            assert_eq!((at, state.has_decision(RED)), (p(2, 0), true));
-            assert_eq!(plans.get(HERO), None);
-        }
-    }
-}
-
-// covers: CPU-WLK-003, ADV-MON-006
-#[test]
-fn a_flight_that_leaves_no_points_beside_a_monster_is_a_guard_s_end() {
-    // From 200 points: 100 left on (1, 0), then the step onto the guarded (2, 0) leaves none
-    // (0x481198), though the search's next cost (the same) is not more than the 100 before it:
-    // not the walk's last step, but the guard's fight.
-    let rules = ring_rules(true);
-    let mut state = ringed(&rules, vec![monster(&rules, p(3, 1))], false, |_| {});
-    let own = state.adventure().hero(HERO).unwrap().movement;
-    let mut plans = Plans::default();
-    let mut turn = Turn {
-        spent: vec![(HERO, own - 200)],
-        ..turn()
-    };
-    let path = along([100, 200, 200, 200, 200]);
-    let first = call((&state, &rules), (&mut turn, &mut plans), walk(path));
-    assert_eq!(first, flying(&[p(1, 0)]));
-    let Resumed::Command(command) = first else {
-        panic!("no flight")
-    };
-    fixture::play(&mut state, &rules, command);
-    let w = turn.walk.take().unwrap();
-    let second = call((&state, &rules), (&mut turn, &mut plans), w);
-    assert_eq!(second, moving(&[p(2, 0)]));
-    assert!(matches!(
-        kept(&turn).phase,
-        Phase::Moved {
-            last: false,
-            ending: Ending::Guard,
-            ..
-        }
-    ));
 }
 
 /// `command` of `actor` on `state`.
@@ -1813,10 +1738,172 @@ fn ordered(
     crate::apply(state, rules, actor, command, &mut Vec::new())
 }
 
+/// Red's hero's walk along `path` from `state` to its end or its first open decision, in `turn`
+/// with `plans`: its commands.
+fn walked(
+    (state, rules): (&mut GameState, &GameRuleset),
+    (turn, plans): (&mut Turn, &mut Plans),
+    path: Vec<Node>,
+) -> Vec<GameCommand> {
+    let mut told = Vec::new();
+    let mut resumed = call((state, rules), (turn, plans), walk(path));
+    while let Resumed::Command(command) = resumed {
+        told.push(command.clone());
+        ordered(state, rules, Actor::Player(RED), command).unwrap();
+        let w = turn.walk.take().unwrap();
+        resumed = call((state, rules), (turn, plans), w);
+    }
+    assert_eq!(resumed, Resumed::Over(HERO));
+    told
+}
+
+/// The hero's tile, and whether red has an open decision.
+fn stands(state: &GameState) -> (Pos, bool) {
+    let hero = state.adventure().hero(HERO).unwrap();
+    (hero.pos, state.has_decision(RED))
+}
+
+// covers: CPU-WLK-003, ADV-MOV-016, ADV-MON-006
+#[test]
+fn a_flyer_s_walk_goes_on_past_the_tiles_a_monster_guards() {
+    // The monster on (3, 1) guards (2, 0) to (4, 0). With `ADV-QUIRK-72` the walk stops on each
+    // of the three by a `FlyTo` along its next stretch and goes on, to its last step; without it
+    // the first of them is the guard's fight and the walk's end, its plan dropped. Whoever holds
+    // the seat.
+    let kept_plan = Plan {
+        destination: p(5, 0),
+        beyond: 0,
+        must_go: true,
+    };
+    let step = |x| fixture::walk(&[p(x, 0)]);
+    for (parks, human) in FOUR_WAYS {
+        let rules = ring_rules(parks);
+        let mut state = ringed(&rules, vec![monster(&rules, p(3, 1))], human, |_| {});
+        let (mut turn, mut plans) = (turn(), Plans::default());
+        plans.set(HERO, Some(kept_plan));
+        let path = along(&[100, 200, 300, 400, 500]);
+        let told = walked((&mut state, &rules), (&mut turn, &mut plans), path);
+        if parks {
+            let past = |x| flying(&[p(x, 0), p(x + 1, 0)], 0);
+            assert_eq!(told, [step(1), past(2), past(3), past(4), step(5)]);
+            assert_eq!(stands(&state), (p(5, 0), false));
+            assert_eq!(plans.get(HERO), Some(kept_plan));
+        } else {
+            assert_eq!(told, [step(1), step(2)]);
+            assert_eq!(stands(&state), (p(2, 0), true));
+            assert_eq!(plans.get(HERO), None);
+        }
+    }
+}
+
+// covers: CPU-WLK-003, ADV-MOV-016
+#[test]
+fn a_flyer_beside_a_monster_takes_the_pile_there_unattacked_but_from_a_pocket() {
+    // The pile on (3, 0) is visited from the guarded (2, 0): a walk to it ends there with its
+    // visit, so the stop is a walk's one step on, the first open tile around (2, 0). In a pocket
+    // (no tile around to stop on) no walk is stopped there: the move's guard fights.
+    let rules = ring_rules(true);
+    let path = || {
+        let mut path = along(&[100, 200, 300]);
+        path[2].marks |= STOP;
+        path
+    };
+    let objects = || vec![monster(&rules, p(3, 1)), object(&rules, "t:pile", p(3, 0))];
+    let mut state = ringed(&rules, objects(), false, |_| {});
+    let (mut turn, mut plans) = (turn(), Plans::default());
+    let told = walked((&mut state, &rules), (&mut turn, &mut plans), path());
+    let step = |x| fixture::walk(&[p(x, 0)]);
+    assert_eq!(told, [step(1), flying(&[p(2, 0), p(1, 0)], 0), step(3)]);
+    assert_eq!(stands(&state), (p(2, 0), false));
+    let mut pocket = objects();
+    pocket.extend([p(1, 0), p(1, 1), p(2, 1)].map(blocker));
+    let mut state = ringed(&rules, pocket, false, |_| {});
+    let mut turn = self::turn();
+    let mut over = path();
+    over[0].marks = REACHED | FROM_PLACE;
+    let told = walked((&mut state, &rules), (&mut turn, &mut plans), over);
+    assert_eq!(told, [fixture::walk(&[p(1, 0), p(2, 0)])]);
+    assert_eq!(stands(&state), (p(2, 0), true));
+}
+
+// covers: CPU-WLK-003, ADV-MOV-011, ADV-MOV-016
+#[test]
+fn a_flyer_s_stop_on_an_event_beside_a_monster_is_a_guard_s_end() {
+    // The event on (2, 0) ends any walk there, its guard first, so no walk is stopped on the
+    // tile: the guard's fight, the plan dropped (the original's computer goes on unattacked).
+    let rules = ring_rules(true);
+    let event = ObjectSetup {
+        holds: h3_adventure::Holds::Event(Box::new(h3_adventure::EventSetup {
+            record: h3_adventure::RewardRecord::default(),
+            colours: 1,
+            computer: true,
+            remove: true,
+        })),
+        ..object(&rules, "t:event", p(2, 0))
+    };
+    let mut state = ringed(&rules, vec![monster(&rules, p(3, 1)), event], false, |_| {});
+    let (mut turn, mut plans) = (turn(), Plans::default());
+    let path = along(&[100, 200, 300, 400]);
+    let told = walked((&mut state, &rules), (&mut turn, &mut plans), path);
+    let step = |x| fixture::walk(&[p(x, 0)]);
+    assert_eq!(told, [step(1), step(2)]);
+    assert_eq!(stands(&state), (p(2, 0), true));
+}
+
+// covers: CPU-WLK-003, ADV-MON-006
+#[test]
+fn a_flight_that_leaves_no_points_or_too_few_for_the_next_is_a_guard_s_end() {
+    // From 200 points: 100 left on (1, 0), then the step onto the guarded (2, 0) leaves none
+    // (0x481198), though the search's next cost (the same) is not more than the 100 before it:
+    // not the walk's last step, but the guard's fight.
+    let rules = ring_rules(true);
+    let start = ringed(&rules, vec![monster(&rules, p(3, 1))], false, |_| {});
+    let own = start.adventure().hero(HERO).unwrap().movement;
+    let step = |x| fixture::walk(&[p(x, 0)]);
+    let guards_end = |turn: &Turn| {
+        matches!(
+            kept(turn).phase,
+            Phase::Moved {
+                last: false,
+                ending: Ending::Guard,
+                ..
+            }
+        )
+    };
+    let mut state = start.clone();
+    let mut plans = Plans::default();
+    let mut spent = Turn {
+        spent: vec![(HERO, own - 200)],
+        ..turn()
+    };
+    let path = along(&[100, 200, 200, 200]);
+    let first = call((&state, &rules), (&mut spent, &mut plans), walk(path));
+    assert_eq!(first, Resumed::Command(step(1)));
+    ordered(&mut state, &rules, Actor::Player(RED), step(1)).unwrap();
+    let w = spent.walk.take().unwrap();
+    let second = call((&state, &rules), (&mut spent, &mut plans), w);
+    assert_eq!(second, Resumed::Command(step(2)));
+    assert!(guards_end(&spent));
+    // A next stretch the hero's points do not pay (to the row's end and back and forth over the
+    // next, 100 a step where the search priced none): no walk along it, so the move.
+    let mut path = along(&[100, 200]);
+    let far =
+        (1..5).flat_map(|y: u16| (0..12).map(move |x| p(if y % 2 == 1 { 11 - x } else { x }, y)));
+    let along = (3..12).map(|x| p(x, 0)).chain(far);
+    path.extend(along.map(|pos| node(pos, REACHED, 200)));
+    path.last_mut().unwrap().marks |= PLACE;
+    let mut state = start;
+    let mut turn = turn();
+    let told = walked((&mut state, &rules), (&mut turn, &mut plans), path);
+    assert_eq!(told, [step(1), step(2)]);
+    assert_eq!(stands(&state), (p(2, 0), true));
+}
+
 // covers: ADV-MOV-016, ADV-MOV-013, GAM-DEC-014
 #[test]
-fn a_flight_to_a_stop_is_any_player_s_never_listed_and_leaves_what_a_stopped_walk_leaves() {
+fn a_flight_with_its_stop_is_any_player_s_never_listed_and_leaves_what_the_walk_s_stop_leaves() {
     let red = Actor::Player(RED);
+    let row: Vec<Pos> = (1..=5).map(|x| p(x, 0)).collect();
     for (parks, human) in FOUR_WAYS {
         let rules = ring_rules(parks);
         let start = ringed(&rules, vec![monster(&rules, p(3, 1))], human, |_| {});
@@ -1826,34 +1913,33 @@ fn a_flight_to_a_stop_is_any_player_s_never_listed_and_leaves_what_a_stopped_wal
                 GameCommand::Adventure(AdventureCommand::FlyTo { .. })
             )
         }));
-        // Walked to (2, 0) and stopped there, or flown to it: the same state, the guard's visit
-        // open only without `ADV-QUIRK-72`.
-        let mut walked = start.clone();
-        let far = GameCommand::Adventure(AdventureCommand::Walk {
-            hero: HERO,
-            path: (1..=5).map(|x| p(x, 0)).collect(),
-        });
-        let step = GameCommand::System(crate::SystemCommand::Step { player: RED });
-        ordered(&mut walked, &rules, red, far).unwrap();
-        ordered(&mut walked, &rules, Actor::System, step).unwrap();
-        let stop = GameCommand::Answer(crate::Answer::Stop);
-        ordered(&mut walked, &rules, red, stop).unwrap();
-        let fly = |path: &[Pos]| match flying(path) {
-            Resumed::Command(command) => command,
-            _ => unreachable!(),
-        };
-        let mut flown = start.clone();
-        ordered(&mut flown, &rules, red, fly(&[p(1, 0), p(2, 0)])).unwrap();
-        assert_eq!(flown.state_hash(), walked.state_hash());
-        assert_eq!(flown, walked);
-        assert_eq!(flown.has_decision(RED), !parks);
-        // The monster's own tile is no stop; nothing changes.
+        for stop in 0..4 {
+            // The walk, the host's steps, its stop; or the one command: the same state, a guard's
+            // visit open only without `ADV-QUIRK-72`.
+            let mut walked = start.clone();
+            let far = GameCommand::Adventure(AdventureCommand::Walk {
+                hero: HERO,
+                path: row.clone(),
+            });
+            ordered(&mut walked, &rules, red, far).unwrap();
+            for _ in 0..stop {
+                let step = GameCommand::System(crate::SystemCommand::Step { player: RED });
+                ordered(&mut walked, &rules, Actor::System, step).unwrap();
+            }
+            let answer = GameCommand::Answer(crate::Answer::Stop);
+            ordered(&mut walked, &rules, red, answer).unwrap();
+            let mut flown = start.clone();
+            ordered(&mut flown, &rules, red, flying(&row, stop)).unwrap();
+            assert_eq!(flown.state_hash(), walked.state_hash());
+            assert_eq!(flown, walked);
+            assert_eq!(stands(&flown), (row[stop], !parks && stop > 0));
+        }
+        // No stop at the path's end; nothing changes.
         let mut refused = start.clone();
+        let error = AdventureCommandError::NoStop { step: 1 };
         assert_eq!(
-            ordered(&mut refused, &rules, red, fly(&[p(1, 0), p(2, 0), p(3, 1)])),
-            Err(crate::GameCommandError::Adventure(
-                AdventureCommandError::NoStop { step: 2 }
-            ))
+            ordered(&mut refused, &rules, red, flying(&row[..2], 1)),
+            Err(crate::GameCommandError::Adventure(error))
         );
         assert_eq!(refused, start);
     }
@@ -1867,14 +1953,17 @@ fn no_hero_is_ever_left_in_mid_flight() {
     // whole flight or none of it, the points then 0 where the original's hero stays over the
     // tile it could not leave (0x480864); and no command ends in between.
     let rows = [".~.~..", "......", "......", "......", "......"];
+    let row: Vec<Pos> = (1..=5).map(|x| p(x, 0)).collect();
+    let red = Actor::Player(RED);
     for (parks, human) in FOUR_WAYS {
         let rules = ring_rules(parks);
         let state = ringed(&rules, vec![blocker(p(2, 0))], human, |s| ground(s, &rows));
         let own = state.adventure().hero(HERO).unwrap().movement;
         let flight = || {
             let marks = [FROM_PLACE, 0, 0, PLACE, PLACE | FROM_PLACE];
-            let path = (1..=5).zip([90, 180, 270, 360, 450]).zip(marks);
-            path.map(|((x, cost), marks)| node(p(x, 0), REACHED | FLY | marks, cost))
+            let costs = [90, 180, 270, 360, 450];
+            let path = row.iter().zip(costs).zip(marks);
+            path.map(|((&pos, cost), marks)| node(pos, REACHED | FLY | marks, cost))
                 .collect()
         };
         let (mut flew, mut stayed) = (0, 0);
@@ -1887,8 +1976,8 @@ fn no_hero_is_ever_left_in_mid_flight() {
             match call((&state, &rules), (&mut turn, &mut plans), walk(flight())) {
                 Resumed::Command(command) => {
                     let mut moved = state.clone();
-                    ordered(&mut moved, &rules, Actor::Player(RED), command).unwrap();
-                    assert_eq!(moved.adventure().hero(HERO).unwrap().pos, p(4, 0));
+                    ordered(&mut moved, &rules, red, command).unwrap();
+                    assert_eq!(stands(&moved).0, p(4, 0));
                     assert!(points >= 400);
                     flew += 1;
                 }
@@ -1901,26 +1990,25 @@ fn no_hero_is_ever_left_in_mid_flight() {
             }
         }
         assert_eq!((flew, stayed), (21, 40));
+        // A move that ends over the water or the blocked tile is refused, a flight's stop there
+        // goes on to the shore.
         for to in 1..=3 {
-            let path: Vec<Pos> = (1..=to).map(|x| p(x, 0)).collect();
-            for command in [moving(&path), flying(&path)] {
-                let Resumed::Command(command) = command else {
-                    unreachable!()
-                };
-                let mut refused = state.clone();
-                let error = AdventureCommandError::NoStop {
-                    step: usize::from(to) - 1,
-                };
-                assert_eq!(
-                    ordered(&mut refused, &rules, Actor::Player(RED), command),
-                    Err(crate::GameCommandError::Adventure(error))
-                );
-                assert_eq!(refused, state);
-            }
+            let mut refused = state.clone();
+            let error = AdventureCommandError::NoStop { step: to - 1 };
+            assert_eq!(
+                ordered(&mut refused, &rules, red, fixture::walk(&row[..to])),
+                Err(crate::GameCommandError::Adventure(error))
+            );
+            assert_eq!(refused, state);
+            let mut flown = state.clone();
+            ordered(&mut flown, &rules, red, flying(&row, to - 1)).unwrap();
+            assert_eq!(stands(&flown).0, p(4, 0));
         }
     }
 }
 
+/// The jumps' fixture with winged red on the entrance of a well not visited from above on
+/// (1, 2), a pile on (2, 1).
 fn perched(rules: &GameRuleset) -> GameState {
     let rows = ["....."; 5];
     let objects = vec![
@@ -1949,10 +2037,8 @@ fn a_flight_up_off_a_closed_top_stands_at_the_place_as_the_engine_does() {
         vec![up, node(p(2, 1), REACHED | FLY | PLACE | STOP, 200)],
     ] {
         let mut turn = turn();
-        let on = path.len() > 1;
         let flight = call((&state, &rules), (&mut turn, &mut plans), walk(path));
-        let to = if on { flying } else { moving };
-        assert_eq!(flight, to(&[p(1, 1)]));
+        assert_eq!(flight, moving(&[p(1, 1)]));
         assert!(turn.spent.is_empty());
         let Resumed::Command(command) = flight else {
             panic!("no move")

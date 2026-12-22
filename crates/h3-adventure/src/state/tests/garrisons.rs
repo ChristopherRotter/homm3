@@ -226,42 +226,32 @@ const GNOLLS: [ArmyStack; 1] = [stack(2, GNOLL, 30)];
 
 // covers: ADV-MOV-016, ADV-GAR-004
 #[test]
-fn a_flight_to_a_stop_on_its_team_s_garrison_opens_no_exchange() {
-    // A move that ends on red's own garrison visits it (D-59); a flight that stops there does
-    // not (ADV-MOV-013's stop), and flies on; blue's is no stop of a flight's.
+fn a_flight_stopped_on_its_team_s_garrison_opens_no_exchange() {
+    // A move that ends on red's own garrison visits it (D-59); a flight stopped there does not
+    // (ADV-MOV-013's stop). Blue's is no stop: the flight goes on over it to the next tile.
     let rules = garrison_rules_with(hero_skills());
     let details = [
         Arc::new(hero_details(&[])),
         Arc::new(hero_details(&[(FLYING, 3)])),
     ];
-    let fly = |state: &mut AdventureState, path: Vec<Pos>| {
-        let command = AdventureCommand::FlyTo { hero: HERO, path };
+    for (owner, to) in [(RED, ENTRANCE), (BLUE, p(4, 1))] {
+        let object = garrison(&rules, "t:garrison", ENTRANCE, Some(owner), &GNOLLS);
+        let mut state = corridor(&rules, vec![object]);
+        let command = AdventureCommand::FlyTo {
+            hero: HERO,
+            path: east(5),
+            stop: 2,
+        };
         let turn = (RED, Weekday::FIRST, &mut stream());
         let mut events = Vec::new();
-        state.apply(&rules.0, &rules.1, &details, turn, &command, &mut events)
-    };
-    let mut state = corridor(
-        &rules,
-        vec![garrison(&rules, "t:garrison", ENTRANCE, Some(RED), &GNOLLS)],
-    );
-    assert_eq!(fly(&mut state, east(3)), Ok(AdventureOutcome::default()));
-    assert_eq!(state.hero(HERO).unwrap().pos, ENTRANCE);
-    let on = vec![p(4, 1), p(5, 1)];
-    assert_eq!(fly(&mut state, on), Ok(AdventureOutcome::default()));
-    let mut other = corridor(
-        &rules,
-        vec![garrison(
-            &rules,
-            "t:garrison",
-            ENTRANCE,
-            Some(BLUE),
-            &GNOLLS,
-        )],
-    );
-    assert_eq!(
-        fly(&mut other, east(3)),
-        Err(AdventureCommandError::NoStop { step: 2 })
-    );
+        let outcome = state.apply(&rules.0, &rules.1, &details, turn, &command, &mut events);
+        let short = AdventureOutcome {
+            dropped: 5 - usize::from(to.x),
+            ..AdventureOutcome::default()
+        };
+        assert_eq!(outcome, Ok(short));
+        assert_eq!(state.hero(HERO).unwrap().pos, to);
+    }
 }
 
 // covers: ADV-GAR-004, ADV-OBJ-003

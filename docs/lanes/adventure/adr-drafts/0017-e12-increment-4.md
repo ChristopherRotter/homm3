@@ -10,12 +10,12 @@ Inputs: the design note `docs/epics/E12-design.md` Part G (§54 to §72).
 ### Point 1 (one entry point), after the adventure commands
 
 > **E12's increment 4** (design note `E12-design.md` §56, §58):
-> - **`AdventureCommand::FlyTo { hero, path }`** (ADV-MOV-016): a flying hero's `MoveHero` whose end
->   is a stop on the way: the same checks, prices, reveals and events, its last tile a stop node
->   (`NoStop` else), nothing visited there. It ends as a stopped walk ends (point 13): the tile's
->   guard attacks only with `ADV-QUIRK-72` off, or when no points are left. Refused for a hero that
->   does not fly. Not listed: the env's action encoding stays. In the adventure replay format v42
->   (`<player> fly-to <hero> <path>`).
+> - **`AdventureCommand::FlyTo { hero, path, stop }`** (ADV-MOV-016; as built by T39, ADV-Q78): a
+>   flying hero's `Walk` along `path`, the host's steps up to the step `stop` and its owner's
+>   `Stop` (point 13) in one command, by the same functions: the same state, events and refusals,
+>   nothing past the stop entered or told. `stop` is short of the path's end (`NoStop` else).
+>   Refused for a hero that does not fly (`NotFlying`). Not listed: the env's action encoding stays.
+>   In the adventure replay format v42 (`<player> fly-to <hero> <stop> <path>`).
 > - **Dimension Door in the computer's form** (ADV-SPL-007): for a player whose `human` is false,
 >   with AI-QUIRK-1's flag on, the cast asks for no movement points, takes none and passes an
 >   anti-magic garrison's ground; everything else as the human's. The listing follows. As Town
@@ -43,8 +43,7 @@ Inputs: the design note `docs/epics/E12-design.md` Part G (§54 to §72).
 
 ### Point 13 (a walk streamed and stopped), item 4, appended
 
-> **`FlyTo`** (E12's increment 4) ends a flight there in one command: what `Walk` and a `Stop` on
-> that tile leave.
+> **`FlyTo`** (E12's increment 4) is a flyer's `Walk`, its steps and that `Stop` in one command.
 
 ### ADR-0030, point 11 (the difficulty and `human`), appended
 

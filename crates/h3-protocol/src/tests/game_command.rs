@@ -63,10 +63,11 @@ pub(super) fn every_command() -> Vec<GameCommand> {
             hero,
             path: vec![at, h3_adventure::Pos::new(5, 6, 1)],
         }),
-        // E12 T39 (v152): a flight to a stop on its way.
+        // E12 T39 (v152): a flight with its stop.
         GameCommand::Adventure(AdventureCommand::FlyTo {
             hero,
             path: vec![at, h3_adventure::Pos::new(5, 6, 1)],
+            stop: 0,
         }),
         GameCommand::Battle(h3_battle::Command::Wait),
         GameCommand::Battle(h3_battle::Command::Move { to: Hex(17) }),
@@ -982,16 +983,17 @@ fn the_commands_json_is_serdes_default_form() {
         text(&step),
         r#"{"System":{"command":{"Step":{"player":2}}}}"#
     );
-    // E12 T39 (v152): a flight to a stop.
+    // E12 T39 (v152): a flight with its stop.
     let flight = w::GameCommand::Adventure {
         command: w::AdventureCommand::FlyTo {
             hero: 1,
             path: vec![at],
+            stop: 3,
         },
     };
     assert_eq!(
         text(&flight),
-        r#"{"Adventure":{"command":{"FlyTo":{"hero":1,"path":[{"x":3,"y":1,"level":0}]}}}}"#
+        r#"{"Adventure":{"command":{"FlyTo":{"hero":1,"path":[{"x":3,"y":1,"level":0}],"stop":3}}}}"#
     );
     let ticked = r#"{"Adventure":{"command":{"Walk":{"hero":1,"path":[],"tick":2}}}}"#;
     assert!(serde_json::from_str::<w::GameCommand>(ticked).is_err());

@@ -8,8 +8,8 @@
 //! hero's owner (GAM-DEC-014): the host takes each next step ([`AdventureState::walk_step`],
 //! GAM-SYS-004), the last one followed by the plan's end ([`AdventureState::walk_end`]); the
 //! owner's stop ends it where the hero may stand ([`AdventureState::walk_on`],
-//! [`AdventureState::walk_stopped`]; ADV-MOV-013). `FlyTo` (E12 T39, ADV-MOV-016) is what a
-//! flight's `Walk` and such a stop leave, in one command ([`AdventureState::fly_to`]).
+//! [`AdventureState::walk_stopped`]; ADV-MOV-013). `FlyTo` (E12 T39, ADV-MOV-016) is a flyer's
+//! `Walk`, its steps up to a stop and that stop in one command ([`AdventureState::fly_to`]).
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;
@@ -22,7 +22,7 @@ use h3_kernel::{CanonicalHash, Rng, StateHasher};
 use super::passage::Node;
 use super::{AdventureState, Meets, StepVisit};
 use crate::command::{AdventureCommandError, AdventureOutcome, Sink};
-use crate::movement::{details_of, hero_radius};
+use crate::movement::{day_movement, details_of, hero_radius};
 use crate::ruleset::{AdventureRuleset, ObjectTypeId, Visit, Weekday};
 use crate::setup::Pos;
 
@@ -381,7 +381,7 @@ impl AdventureState {
         turn: (Weekday, &mut Rng),
         sink: &mut S,
     ) -> Result<AdventureOutcome, AdventureCommandError> {
-        let plan = self.plan_move(rules, (player, id), path, (true, None, false))?;
+        let plan = self.plan_move(rules, (player, id), path, (true, None))?;
         if plan.walked <= 1 {
             return Ok(self.run_plan(rules, (player, id), path, plan, turn, sink));
         }
@@ -425,7 +425,7 @@ impl AdventureState {
         path: &[Pos],
         points: u32,
     ) -> Result<Vec<u32>, AdventureCommandError> {
-        let plan = self.plan_move(rules, (player, id), path, (true, Some(points), false))?;
+        let plan = self.plan_move(rules, (player, id), path, (true, Some(points)))?;
         Ok(plan.steps.iter().map(|&(left, _)| left).collect())
     }
 
@@ -543,55 +543,52 @@ impl AdventureState {
         }
     }
 
-    /// `FlyTo` (E12 T39, ADV-MOV-016; the design note's §56): a flying hero's move along `path`
-    /// that ends on a stop on its way. `MoveHero`'s plan with no step the move's last
-    /// ([`Self::plan_move`], [`Self::flight_stop`]), run as `MoveHero`'s: the same checks, prices,
-    /// reveals and events (one that fires, on the last tile too, ends it as a move's, its guard
-    /// first), the compromise's cut over the unexplored too. What a `Walk` along a longer path
-    /// leaves when its player stops it there ([`Self::walk_stopped`]), but the rest of that path.
+    /// `FlyTo` (E12 T39, ADV-MOV-016, ADV-Q78; the design note's §56): a flying hero's `Walk`
+    /// along `path` ([`Self::walk`]: its checks and errors, its first step), the steps after it up
+    /// to the step `stop` ([`Self::walk_step`]) and its owner's stop there ([`Self::walk_on`],
+    /// [`Self::walk_stopped`]). By construction it leaves what those commands leave, so a player
+    /// gains nothing by it, and it is refused for no reason that reads a tile but `Walk`'s own: a
+    /// walk that ends by `stop` (an event, the compromise's cut, a visit from that tile) ends as
+    /// it does ([`Self::walk_end`]), told by no refusal.
     ///
     /// # Errors
     ///
-    /// `MoveHero`'s, [`AdventureCommandError::NotFlying`] and [`AdventureCommandError::NoStop`]
-    /// for a last tile the hero only passes over; the state is then unchanged.
+    /// [`AdventureCommandError::NotYourHero`]; [`AdventureCommandError::NotFlying`] for a hero
+    /// without a flying level today or in a boat; [`AdventureCommandError::NoStop`] for a `stop`
+    /// not short of the path's last step; then `Walk`'s. The state is then unchanged.
     // rule: ADV-MOV-016
     pub(crate) fn fly_to<S: Sink>(
         &mut self,
         rules: Rules<'_>,
         (player, id): (PlayerId, HeroId),
-        path: &[Pos],
-        turn: (Weekday, &mut Rng),
+        (path, stop): (&[Pos], usize),
+        (weekday, draws): (Weekday, &mut Rng),
         sink: &mut S,
     ) -> Result<AdventureOutcome, AdventureCommandError> {
-        let plan = self.plan_move(rules, (player, id), path, (S::RECORDS, None, true))?;
-        Ok(self.run_plan(rules, (player, id), path, plan, turn, sink))
-    }
-
-    /// The guard a flight's stop at `at` meets, by object index and type (ADV-MOV-016), the
-    /// flight's last step, `step`, having left it a node of kind `node` and `points` points: none
-    /// while `ADV-QUIRK-72` is on and points are left (`after_step_guard_check` 0x480090 tests a
-    /// flyer at its destination alone, 0x480122 to 0x4801F0); the tile's with the flag off, as a
-    /// stopped walk's ([`Self::walk_stopped`]), or with none left: a step that leaves none is the
-    /// walk's last (0x481191, 0x481198), tested as one (0x48013C).
-    ///
-    /// # Errors
-    ///
-    /// [`AdventureCommandError::NoStop`] on a tile the hero only passes over.
-    // rule: ADV-MOV-016, ADV-MON-006
-    #[inline(never)]
-    pub(super) fn flight_stop(
-        &self,
-        (core, part): (&Ruleset, &AdventureRuleset),
-        (at, node): (Pos, Node),
-        points: u32,
-        step: usize,
-    ) -> Result<Option<(usize, ObjectTypeId)>, AdventureCommandError> {
-        if node == Node::Pass {
-            return Err(AdventureCommandError::NoStop { step });
+        let hero = self.hero(id).filter(|hero| hero.owner == player);
+        let hero = hero.ok_or(AdventureCommandError::NotYourHero(id))?;
+        let spells = self.day_spells(id);
+        let flying = day_movement(rules.0, details_of(rules.2, id), spells).flying;
+        if flying.is_none() || hero.boat.is_some() {
+            return Err(AdventureCommandError::NotFlying);
         }
-        if points > 0 && core.quirks().is_enabled(STOPPED_FLIGHT_UNGUARDED) {
-            return Ok(None);
+        if stop >= path.len().saturating_sub(1) {
+            return Err(AdventureCommandError::NoStop { step: stop });
         }
-        Ok(self.guard_at(part, at))
+        let turn = (weekday, &mut *draws);
+        let first = self.walk(rules, (player, id), path, turn, sink)?;
+        let Some(walk) = first.walk else {
+            return Ok(first);
+        };
+        let taken = walk.len().min(stop + 1);
+        for step in 1..taken {
+            self.walk_step(rules, player, &walk, step, sink);
+        }
+        let taken = self.walk_on(rules, player, &walk, taken, sink);
+        Ok(if taken < walk.len() {
+            self.walk_stopped(rules, &walk, taken)
+        } else {
+            self.walk_end(rules, player, &walk, (weekday, draws), sink)
+        })
     }
 }

@@ -63,9 +63,10 @@ pub fn command(command: &EngineCommand) -> GameCommand {
                     path: path.iter().map(|&p| pos(p)).collect(),
                 },
                 // E12 T39 (v152).
-                EngineAdventure::FlyTo { hero, path } => AdventureCommand::FlyTo {
+                EngineAdventure::FlyTo { hero, path, stop } => AdventureCommand::FlyTo {
                     hero: hero.raw(),
                     path: path.iter().map(|&p| pos(p)).collect(),
+                    stop: step(*stop),
                 },
             },
         },
@@ -421,9 +422,10 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
                 path: path.into_iter().map(pos_to_engine).collect(),
             },
             // E12 T39 (v152).
-            AdventureCommand::FlyTo { hero, path } => EngineAdventure::FlyTo {
+            AdventureCommand::FlyTo { hero, path, stop } => EngineAdventure::FlyTo {
                 hero: HeroId::new(hero),
                 path: path.into_iter().map(pos_to_engine).collect(),
+                stop: usize::try_from(stop).unwrap_or(usize::MAX),
             },
         }),
         GameCommand::Answer { answer } => EngineCommand::Answer(answer_to_engine(answer)),

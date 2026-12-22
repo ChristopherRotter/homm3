@@ -36,6 +36,7 @@ use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_kernel::Rng;
 
 pub(super) use danger::{Danger, danger_map};
+pub(super) use field::around;
 use field::{Unnoised, noised};
 pub(super) use gates::{Gates, Threat};
 pub(super) use reach::{class_number, raise_at, spell_of, summons};

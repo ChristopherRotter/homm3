@@ -191,9 +191,9 @@ fn slips(rules: &GameRuleset) -> bool {
 /// (E31 T7a, AI-Q94): the fair variant's world keeps the landing an event refuses on a coast tile
 /// its player explored (`h3_adventure`'s world, AI-STUB-45 lifted), so a fair boat no longer
 /// plans a landing there (CPU-TRN-007); the faithful one's choices unchanged; v34 (E12 T39, the
-/// adventure lane's, `cross-lane`): a flyer's walk stops where it goes on from by `FlyTo`, its
-/// guard not met there as the original's is not (ADV-MOV-016), and a flight that leaves no points
-/// ends as a guard's fight beside a monster (CPU-WLK-003, AI-STUB-24 lifted).
+/// adventure lane's, `cross-lane`): a flyer's walk stops beside a monster it goes on from by
+/// `FlyTo`, the guard not met there as the original's is not (ADV-MOV-016); where it cannot, or
+/// the flight leaves no points, the stop ends as a guard's fight (CPU-WLK-003, AI-STUB-24 lifted).
 pub const POLICY_VERSION: u32 = 34;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`

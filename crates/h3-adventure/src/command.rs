@@ -55,21 +55,24 @@ pub enum AdventureCommand {
         /// The tiles it steps onto, in order, without the one it stands on.
         path: Vec<Pos>,
     },
-    /// A flying hero's move that ends on a stop on its way (E12 T39, ADV-MOV-016; the design
-    /// note's §56): checked and priced as [`Self::MoveHero`], but its last tile is one the hero
-    /// stops on and flies on from: a tile it may stand on ([`AdventureCommandError::NoStop`]
-    /// else: over water, a blocked tile, a tile an object or a hero is visited from), nothing
-    /// visited there. It ends as a walk its player stops there ([`AdventureState::walk_stopped`],
-    /// ADV-MOV-013): the tile's guard attacks only with `ADV-QUIRK-72` off, or when no points are
-    /// left. An event on the way ends it as `MoveHero`'s does. Refused for a hero that does not
-    /// fly ([`AdventureCommandError::NotFlying`]). Any player's, in no listing of legal commands:
-    /// the original computer's walk stops so where it plans again (CPU-WLK-003), a human's by
-    /// [`Self::Walk`] and its stop.
+    /// A flying hero's walk with its stop in one command (E12 T39, ADV-MOV-016, ADV-Q78; the
+    /// design note's §56): [`Self::Walk`] along `path`, checked whole with its errors, the host's
+    /// steps up to the step `stop`, then its owner's stop ([`AdventureState::walk_on`],
+    /// [`AdventureState::walk_stopped`]; ADV-MOV-013), so that it leaves what those leave and
+    /// tells no more: the hero stands where step `stop` left it, or on the next tile it may stand
+    /// on, nothing visited, the tile's guard not met while `ADV-QUIRK-72` is on, the rest of the
+    /// path unseen; a walk that ends before (an event, the compromise's cut, a visit from that
+    /// tile) ends as it does. Refused for a hero that does not fly
+    /// ([`AdventureCommandError::NotFlying`]) and for a `stop` not short of the path's end
+    /// ([`AdventureCommandError::NoStop`]). Any player's, in no listing of legal commands: the
+    /// original computer's walk goes on so from a tile beside a monster (CPU-WLK-003).
     FlyTo {
         /// The hero.
         hero: HeroId,
-        /// The tiles it flies over, in order, without the one it stands on, the last its stop.
+        /// The tiles of the whole walk, in order, without the one the hero stands on.
         path: Vec<Pos>,
+        /// The step the walk is stopped after, an index of `path` short of its last.
+        stop: usize,
     },
     /// Builds a boat at one of the player's or an ally's Shipyards without a visit (ADV-SHY-003,
     /// E08 T84b2; increment 9's design note §8; survey `E08-economy.md` §5.3: the original's
@@ -153,8 +156,8 @@ pub enum AdventureCommandError {
     /// A flying or water-walking hero's path ends on a tile it only passes over (blocked, water,
     /// an object's tile flown over, a tile entered by a step up off the visitable tile of an
     /// object not visited from above), or a visit is made from such a tile (ADV-MOV-009,
-    /// ADV-MOV-010; E08 T41): a move ends only where the hero may stop (D-25). A `FlyTo` ends on
-    /// no tile an object or a hero is visited from either (ADV-MOV-016): the hero passes over it.
+    /// ADV-MOV-010; E08 T41): a move ends only where the hero may stop (D-25). A `FlyTo`'s stop
+    /// is not short of its path's end (ADV-MOV-016).
     NoStop {
         /// The step.
         step: usize,

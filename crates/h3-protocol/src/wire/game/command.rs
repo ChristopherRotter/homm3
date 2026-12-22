@@ -297,14 +297,16 @@ pub enum AdventureCommand {
         /// The tiles it steps onto, in order, its own tile not included.
         path: Vec<Pos>,
     },
-    /// A flying hero's `MoveHero` that ends on a stop on its way (ADV-MOV-016; E12 T39, v152):
-    /// nothing visited there, no guard met but with no points left (or `ADV-QUIRK-72` off).
+    /// A flying hero's `Walk` with its stop in one command (ADV-MOV-016; E12 T39, v152): the
+    /// steps of `path` up to `stop`, then [`Answer::Stop`]; checked and refused as that `Walk`.
     /// Never listed among the legal commands.
     FlyTo {
         /// The hero.
         hero: u16,
-        /// The tiles it flies over, in order, its own tile not included, the last its stop.
+        /// The tiles of the whole walk, in order, its own tile not included.
         path: Vec<Pos>,
+        /// The step it is stopped after, an index of `path` short of its last.
+        stop: u32,
     },
 }
 

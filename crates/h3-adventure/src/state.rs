@@ -2127,8 +2127,9 @@ impl AdventureState {
             AdventureCommand::Walk { hero, path } => {
                 self.walk((core, part, heroes), (player, *hero), path, turn, sink)
             }
-            AdventureCommand::FlyTo { hero, path } => {
-                self.fly_to((core, part, heroes), (player, *hero), path, turn, sink)
+            AdventureCommand::FlyTo { hero, path, stop } => {
+                let flight = (&path[..], *stop);
+                self.fly_to((core, part, heroes), (player, *hero), flight, turn, sink)
             }
             AdventureCommand::BuildBoat {
                 object_type,
@@ -2214,7 +2215,7 @@ impl AdventureState {
         turn: (Weekday, &mut Rng),
         sink: &mut S,
     ) -> Result<AdventureOutcome, AdventureCommandError> {
-        let plan = self.plan_move(rules, (player, id), path, (S::RECORDS, None, false))?;
+        let plan = self.plan_move(rules, (player, id), path, (S::RECORDS, None))?;
         Ok(self.run_plan(rules, (player, id), path, plan, turn, sink))
     }
 
@@ -2223,20 +2224,17 @@ impl AdventureState {
     /// fires, the compromise's cut, a visit, a guard, a boarding or a landing), with nothing
     /// written and nothing drawn. With `record`, each step's points left and node too
     /// ([`Plan::steps`]: a sink that keeps events, a walk). `start` the points the hero starts
-    /// with, its own when `None` (E31 T5f3: [`Self::move_points`]). `stops` for a flight that ends
-    /// on a stop on its way (E12 T39, ADV-MOV-016: [`Self::fly_to`]): no step is the move's last,
-    /// so none visits, meets a guard or a garrison; the end is [`Self::flight_stop`]'s.
+    /// with, its own when `None` (E31 T5f3: [`Self::move_points`]).
     ///
     /// # Errors
     ///
-    /// `MoveHero`'s [`AdventureCommandError`]s; with `stops` [`AdventureCommandError::NotFlying`]
-    /// too.
+    /// `MoveHero`'s [`AdventureCommandError`]s.
     pub(crate) fn plan_move<'p>(
         &self,
         (core, part, heroes): (&Ruleset, &'p AdventureRuleset, &[Arc<HeroDetails>]),
         (player, id): (PlayerId, HeroId),
         path: &[Pos],
-        (record, start, stops): (bool, Option<u32>, bool),
+        (record, start): (bool, Option<u32>),
     ) -> Result<Plan<'p>, AdventureCommandError> {
         let index = self
             .heroes
@@ -2252,9 +2250,6 @@ impl AdventureState {
         let spells = self.day_spells(id);
         let movement = day_movement(core, details, spells);
         let mode = Mode::of(&movement, hero.boat, Fog::of(core));
-        if stops && !mode.flies() {
-            return Err(AdventureCommandError::NotFlying);
-        }
         let pricing = Pricing::new(core, part, &hero.army, (&movement, spells));
         // The compromise's flight (`ADV-QUIRK-15` off; increment 15's design note §11.1): the
         // path is checked and priced over what the player knows, then the steps onto and off
@@ -2281,7 +2276,7 @@ impl AdventureState {
             }
             let direction =
                 direction(at, next).ok_or(AdventureCommandError::NotNeighbour { step })?;
-            let last = !stops && step + 1 == path.len();
+            let last = step + 1 == path.len();
             let (to, met, kind) = if mode == Mode::Walk {
                 let (to, met) = self.check_step(part, player, id, (at, next), direction, step)?;
                 (to, met, Node::Stop)
@@ -2340,9 +2335,6 @@ impl AdventureState {
                     .map(|event| (step, event, points));
             }
             visit = met;
-        }
-        if stops {
-            guard = self.flight_stop((core, part), (at, node), points, path.len() - 1)?;
         }
         // An event before the cut ends the move first; one after it is never reached.
         let fired = fired.filter(|&(step, ..)| cut.is_none_or(|cut| step < cut));

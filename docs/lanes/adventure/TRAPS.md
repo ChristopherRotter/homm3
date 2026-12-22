@@ -119,6 +119,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   owner alone; `check_isolation`'s `revealed`, `view.rs`' count, the town lane's seed of E09 T56);
   an empty boat a hero left on a Whirlpool's tile is boarded, no visit; an enemy hero on another
   tile of the entrance's own Whirlpool is a candidate (survey §4.1).
+- `FlyTo` (E12 T39, ADV-MOV-016, ADV-Q78) is `Walk`, its steps and its stop run in one command:
+  change the walk (`walk`, `walk_step`, `walk_on`, `walk_stopped`), never the flight alone. A
+  refusal of its own that depends on where the walk ends would tell of an event or a hidden tile
+  on the way; a stop checked by itself (the form first designed) gave a human a guard-free tile no
+  walk gives. `testing::flies_as_it_walks_and_stops` holds the two together at every stop.
 - A flight's walk under `strict-fixed` may stop short of its path (E08 T142b, `ADV-QUIRK-15` off:
   the last stop node before a step a tile hidden at the command forbids once revealed): an
   oracle that walks a reported path accepts the cut only then, the hero on its last stepped tile

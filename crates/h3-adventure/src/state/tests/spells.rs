@@ -161,6 +161,37 @@ fn fly_sets_the_flying_level_its_steps_and_reach_read() {
     assert_eq!(at(&state), (p(5, 0), 720));
 }
 
+// covers: ADV-SPL-006, ADV-MOV-016
+#[test]
+fn a_flight_with_its_stop_is_the_day_s_fly_s_too() {
+    // E12 T39: refused before the cast, taken at the level's 120 a step after it (100 from
+    // grass), refused again the next day.
+    let rules = hero_rules(true);
+    let none = store(&[]);
+    let mut state = spell_world(&rules, &["gBB~gggg", "gggggggg"], p(0, 0));
+    let fly_to = |state: &mut AdventureState| {
+        let command = AdventureCommand::FlyTo {
+            hero: HERO,
+            path: row(6),
+            stop: 0,
+        };
+        let turn = (RED, Weekday::FIRST, &mut stream());
+        let mut events = Vec::<AdventureEvent>::new();
+        state.apply(&rules.0, &rules.1, &none, turn, &command, &mut events)
+    };
+    let grounded = Err(AdventureCommandError::NotFlying);
+    assert_eq!(fly_to(&mut state), grounded);
+    cast(&mut state, &rules, &none, (AdventureSpell::Fly, 2)).unwrap();
+    let short = AdventureOutcome {
+        dropped: 2,
+        ..AdventureOutcome::default()
+    };
+    assert_eq!(fly_to(&mut state), Ok(short));
+    assert_eq!(at(&state), (p(4, 0), 1300 - 100 - 3 * 120));
+    state.start_day(&rules.0, &rules.1, &none);
+    assert_eq!(fly_to(&mut state), grounded);
+}
+
 // covers: ADV-SPL-006, ADV-MOV-010
 #[test]
 fn water_walk_sets_the_water_walking_level_its_steps_read() {

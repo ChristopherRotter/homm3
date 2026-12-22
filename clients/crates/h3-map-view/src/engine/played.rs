@@ -633,13 +633,13 @@ pub fn played(
                 resting = resting.filter(|_| levelling);
                 rested = resting.is_some();
                 match command {
-                    // A flight to a stop on its way (E12 T39, ADV-MOV-016, v152) is drawn as a walk.
+                    // A flight with its stop (E12 T39, ADV-MOV-016, v152) is drawn as a walk.
                     GameCommand::Adventure {
                         command:
-                            AdventureCommand::MoveHero { hero, path }
-                            | AdventureCommand::FlyTo { hero, path },
+                            command @ (AdventureCommand::MoveHero { hero, path }
+                            | AdventureCommand::FlyTo { hero, path, .. }),
                     } => {
-                        let tiles = path
+                        let tiles = path[..steps(command, path.len())]
                             .iter()
                             .map(|p| tile(p.x, p.y, p.level))
                             .collect::<Option<Vec<_>>>()
@@ -1206,13 +1206,25 @@ fn in_battle(command: &GameCommand) -> bool {
     )
 }
 
+/// The steps of `command`'s path, `len` long, that its walk takes by its own word: a flight's up
+/// to its stop (E12 T39), any other's whole.
+fn steps(command: &AdventureCommand, len: usize) -> usize {
+    match command {
+        AdventureCommand::FlyTo { stop, .. } => {
+            usize::try_from(*stop).map_or(len, |stop| len.min(stop.saturating_add(1)))
+        }
+        _ => len,
+    }
+}
+
 /// A command echoed as the map's [`Command`].
 fn command_of(command: &GameCommand) -> Command {
     match command {
         GameCommand::Adventure {
             command:
-                AdventureCommand::MoveHero { hero, path } | AdventureCommand::FlyTo { hero, path },
-        } => path
+                command @ (AdventureCommand::MoveHero { hero, path }
+                | AdventureCommand::FlyTo { hero, path, .. }),
+        } => path[..steps(command, path.len())]
             .last()
             .and_then(|p| tile(p.x, p.y, p.level))
             .map_or(Command::Other, |to| Command::Walk { hero: *hero, to }),

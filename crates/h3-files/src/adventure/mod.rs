@@ -63,8 +63,9 @@
 //! (GAM-END-009); v39 `dig <hero>`, a hero's dig on its tile, E09 T82 (TWN-DIG-001); v40 `town
 //! switch <town>`, a town screen's switch to the town, its heroes learning the guild's spells
 //! where a visitor stands, E09 T90b (TWN-GLD-005); v41 `<player> quick-combat on|off`, a player's
-//! Quick Combat setting, E24 M8 T6c (GAM-BAT-017); v42 `<player> fly-to <hero>
-//! <x>,<y>,<level> …`, a flight ended on a stop on its way, E12 T39 (ADV-MOV-016)):
+//! Quick Combat setting, E24 M8 T6c (GAM-BAT-017); v42 `<player> fly-to <hero> <stop>
+//! <x>,<y>,<level> …`, a walk along the path stopped after its step `<stop>` (from 0), a flyer's,
+//! E12 T39 (ADV-MOV-016)):
 //!
 //! ```toml
 //! commands = [                        # the game commands in order, each after its actor:
@@ -72,7 +73,7 @@
 //!     "0 end-turn",                   #   without the hero's own tile), `<player> end-turn`
 //!     "0 walk 1 5,7,0 6,8,0",         #   `walk`: the move streamed (format 36), then
 //!     "system for 0 step",            #   the host's steps and `answer stop`
-//!     "0 fly-to 1 5,7,0 6,8,0",       #   `fly-to`: a flight to a stop on its way (format 42)
+//!     "0 fly-to 1 0 5,7,0 6,8,0",     #   `fly-to`: the walk and its stop at once (format 42)
 //!     "1 answer offer accept",        #   `<player> answer <kind> …`: an answer to the
 //!     "1 answer level-up first",      #   player's open decision, of its kind
 //!     "0 answer hire buy 2 14",       #   (a hire dialog's: `buy <creature> <amount>`,
@@ -481,8 +482,8 @@ pub fn format_command(actor: Actor, command: &GameCommand) -> String {
             format_path(format!("{player} walk {}", hero.raw()), path)
         }
         // Format v42 (E12 T39, ADV-MOV-016).
-        GameCommand::Adventure(AdventureCommand::FlyTo { hero, path }) => {
-            format_path(format!("{player} fly-to {}", hero.raw()), path)
+        GameCommand::Adventure(AdventureCommand::FlyTo { hero, path, stop }) => {
+            format_path(format!("{player} fly-to {} {stop}", hero.raw()), path)
         }
         // Format v8 (E08 T84b2).
         GameCommand::Adventure(AdventureCommand::BuildBoat {
@@ -984,13 +985,18 @@ pub fn parse_command(text: &str) -> Result<(Actor, GameCommand)> {
         Some("battle") => GameCommand::Battle(parse_battle(words.by_ref()).ok_or_else(bad)?),
         // Format v14 (E16 M5 T14): the system actor's own commands.
         Some("for") => GameCommand::System(parse_system(words.by_ref()).ok_or_else(bad)?),
-        // Format v36 (F5): `walk`, a streamed move; format v42 (E12 T39): `fly-to`.
+        // Format v36 (F5): `walk`, a streamed move; format v42 (E12 T39): `fly-to`, with its stop
+        // before the path.
         Some(word @ ("move" | "walk" | "fly-to")) => {
             let hero = words
                 .next()
                 .and_then(|w| w.parse().ok())
                 .map(HeroId::new)
                 .ok_or_else(bad)?;
+            let stop = match word {
+                "fly-to" => words.next().and_then(|w| w.parse().ok()).ok_or_else(bad)?,
+                _ => 0,
+            };
             let path = words
                 .by_ref()
                 .map(parse_pos)
@@ -998,7 +1004,7 @@ pub fn parse_command(text: &str) -> Result<(Actor, GameCommand)> {
                 .ok_or_else(bad)?;
             GameCommand::Adventure(match word {
                 "walk" => AdventureCommand::Walk { hero, path },
-                "fly-to" => AdventureCommand::FlyTo { hero, path },
+                "fly-to" => AdventureCommand::FlyTo { hero, path, stop },
                 _ => AdventureCommand::MoveHero { hero, path },
             })
         }

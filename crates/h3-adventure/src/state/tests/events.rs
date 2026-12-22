@@ -356,29 +356,38 @@ fn a_flyer_stopped_on_a_guarded_event_meets_its_guard() {
 
 // covers: ADV-MOV-016, ADV-MOV-011, ADV-MON-006
 #[test]
-fn a_flight_to_a_stop_ends_on_an_event_as_a_move_does() {
-    // §56: the event on (4, 1) ends a flight to a stop there or beyond as it ends a move, fired
-    // at once, or with a guard beside it after the guard's visit (0x4811C0).
+fn a_flight_stopped_before_an_event_tells_nothing_of_it_and_one_past_it_ends_there() {
+    // Toward (6, 1) over the event on (4, 1): stopped on (3, 1) the flight is the same with and
+    // without it; stopped on its tile or past it the event ends it as a move's, its guard first.
     let rules = rules(true);
     let flyer = store(hero_details(&[(FLYING, 3)]));
+    let fly = |state: &mut AdventureState, stop| {
+        let mut events = Vec::new();
+        let command = AdventureCommand::FlyTo {
+            hero: HERO,
+            path: row(2..=6),
+            stop,
+        };
+        let turn = (RED, Weekday::FIRST, &mut stream());
+        let outcome = state.apply(&rules.0, &rules.1, &flyer, turn, &command, &mut events);
+        (outcome.unwrap(), events)
+    };
     for guarded in [false, true] {
-        let mut objects = vec![event(&rules, 4, RED_ONLY, false, true)];
-        objects.extend(guarded.then(|| pikemen(&rules)));
+        let mut objects: Vec<_> = guarded.then(|| pikemen(&rules)).into_iter().collect();
+        let mut bare = map(&rules, objects.clone(), true);
+        objects.push(event(&rules, 4, RED_ONLY, false, true));
         let fresh = map(&rules, objects, true);
-        for to in [4, 6] {
-            let mut moved = fresh.clone();
-            let whole = walk(&rules, &mut moved, &flyer, &row(2..=to));
-            assert_eq!(whole.0.battle.is_some(), guarded);
-            assert_eq!(whole.0.dropped, usize::from(to) - 4);
+        let mut before = fresh.clone();
+        let short = fly(&mut before, 1);
+        assert_eq!(short, fly(&mut bare, 1));
+        assert_eq!(standing(&before).0, Pos::new(3, 1, 0));
+        assert_eq!((short.0.dropped, fired(&short.1).len()), (3, 0));
+        let mut moved = fresh.clone();
+        let whole = walk(&rules, &mut moved, &flyer, &row(2..=6));
+        assert_eq!((whole.0.battle.is_some(), whole.0.dropped), (guarded, 2));
+        for stop in [2, 3] {
             let mut flown = fresh.clone();
-            let mut events = Vec::new();
-            let command = AdventureCommand::FlyTo {
-                hero: HERO,
-                path: row(2..=to),
-            };
-            let turn = (RED, Weekday::FIRST, &mut stream());
-            let outcome = flown.apply(&rules.0, &rules.1, &flyer, turn, &command, &mut events);
-            assert_eq!((outcome, events), (Ok(whole.0), whole.1));
+            assert_eq!(fly(&mut flown, stop), whole);
             assert_eq!(flown, moved);
         }
     }
