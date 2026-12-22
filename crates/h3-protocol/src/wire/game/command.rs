@@ -602,7 +602,7 @@ pub enum Manage {
     },
     /// Upgrades the stack in a slot of a hero's army into its upgrade specialty's target, its
     /// count kept, for the cost difference times the count, wherever the hero is (GAM-MAN-004;
-    /// v155).
+    /// v156).
     Upgrade {
         /// The hero, whose specialty it is.
         hero: u16,
@@ -1155,7 +1155,7 @@ pub enum ManageReject {
     Critical {},
     /// The hero to dismiss is the actor's one hero on the map, and it owns no town (GAM-MAN-003).
     LastHero {},
-    /// The hero's specialty does not upgrade the stack into the target (GAM-MAN-004; v155).
+    /// The hero's specialty does not upgrade the stack into the target (GAM-MAN-004; v156).
     NoUpgrade {},
 }
 

@@ -181,7 +181,7 @@ pub(super) fn every_command() -> Vec<GameCommand> {
             at: Position(0),
         },
         Manage::Dismiss { hero },
-        // E12 T46 (v155).
+        // E12 T46 (v156).
         Manage::Upgrade {
             hero,
             slot: 6,
@@ -417,7 +417,7 @@ fn every_rejection() -> Vec<GameCommandError> {
             ManageError::LastHero,
             // E10 T10b2 (v98).
             ManageError::Critical,
-            // E12 T46 (v155).
+            // E12 T46 (v156).
             ManageError::NoUpgrade,
         ]
         .map(E::Manage),

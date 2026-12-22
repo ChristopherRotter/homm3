@@ -14,6 +14,7 @@ use super::manage::{
     BLUE, BLUE_HERO, RED, RED_HERO, SECOND, army, group, imp, manage_error, manage_rules_edited,
     manage_setup, refused, run, slot,
 };
+use super::system::system;
 use super::*;
 
 const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
@@ -346,15 +347,19 @@ fn in_an_army_dialog_the_hero_s_stacks_alone_are_upgraded_and_with_its_offer_ope
 }
 
 /// A meeting of red's Orrin with blue's, an ally's, both specialists with imps, red's seat a
-/// human's or a computer's (`human`).
+/// human's or handed over to the computer (`human`), so that it holds a human's 2 000 gold.
 fn allies(rules: &GameRuleset, human: bool) -> GameState {
     let mut setup = manage_setup(rules);
     setup.heroes[2].owner = BLUE;
     setup.players[1].team = 0;
-    setup.players[0].human = human;
     let mut game = GameState::new(rules, &setup, 1)
         .unwrap()
         .endless_if_one_team();
+    if !human {
+        let hand_over = SystemCommand::HandOver { player: RED };
+        system(&mut game, rules, hand_over).unwrap();
+    }
+    assert_eq!(game.human(RED), Some(human));
     let meet = move_hero(0, &[Pos::new(1, 0, 0)]);
     run(&mut game, rules, RED_ACTOR, meet).unwrap();
     assert_eq!(game.meeting_ally_of(RED), Some(SECOND));

@@ -335,7 +335,7 @@ fn manage(m: EngineManage) -> Manage {
             at: position(at),
         },
         EngineManage::Dismiss { hero } => Manage::Dismiss { hero: hero.raw() },
-        // E12 T46 (v155).
+        // E12 T46 (v156).
         EngineManage::Upgrade { hero, slot, target } => Manage::Upgrade {
             hero: hero.raw(),
             slot,
