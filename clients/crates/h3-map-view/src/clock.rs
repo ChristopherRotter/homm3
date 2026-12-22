@@ -74,11 +74,7 @@ pub const KEYS: [&str; 6] = [
 /// The map client's own keys the clock shows (`clients/text/map/keys.toml`): a battle's chess
 /// clock's run-out (E24 M8 T6b2, [`duel_text`]); the server's connection lost and back (E24 M8
 /// T8a, [`link_text`]).
-pub const OWN_KEYS: [&str; 3] = [
-    "map.clock.battle-expired",
-    "map.link.lost",
-    "map.link.back",
-];
+pub const OWN_KEYS: [&str; 3] = ["map.clock.battle-expired", "map.link.lost", "map.link.back"];
 
 /// What happened to the seat's connection to its server (E24 M8 T8a, design-m8 §8.50, MCL-Q146,
 /// *provisional*: the original drops a silent player from the game, no machine re-joins it).

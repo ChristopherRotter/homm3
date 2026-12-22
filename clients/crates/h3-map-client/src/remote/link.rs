@@ -22,7 +22,7 @@ use h3_battle_client::net::Connection;
 use h3_contracts::PlayerId;
 use h3_protocol::wire::{ClientMessage, GoodbyeReason, Refusal, ServerMessage};
 
-use super::{Ask, Dial, Joined, Redial, Remote, Sent, fetch, open};
+use super::{Ask, Dial, Fetched, Joined, KEPT, Redial, Remote, Sent, fetch, open};
 use crate::hot_seat::number;
 
 /// The least time between two dials of a lost connection (the battle client's).
@@ -127,6 +127,18 @@ impl Failed {
     }
 }
 
+/// Why the seat's view must open again (E24 M8 T8a, [`Remote::anew`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Anew {
+    /// The server cut the seat's record while it was away: it begins at a snapshot past a gap.
+    Cut,
+    /// The server restarted and told the game afresh: another record, numbered from 1.
+    Afresh,
+    /// The server took a command the seat had given up at a loss, of which the view laid out
+    /// nothing.
+    Taken,
+}
+
 /// The seat's link to its server.
 #[derive(Debug)]
 pub(super) enum Link {
@@ -150,7 +162,7 @@ struct Taken {
     connection: Connection,
     joined: Joined,
     /// What it missed ([`fetch`]).
-    missed: Vec<ServerMessage>,
+    fetched: Fetched,
     /// What happened, a line each.
     lines: Vec<String>,
 }
@@ -191,9 +203,9 @@ struct Redialed {
     game: u32,
     player: u8,
     token: String,
-    /// The seat's last number taken, and the number of the last message it has.
+    /// The seat's last number taken, and the last messages it has.
     seq: u32,
-    after: u32,
+    last: Vec<ServerMessage>,
 }
 
 /// The seat of `ask` re-taken by its token over a new connection, what it missed fetched.
@@ -211,11 +223,11 @@ fn redial(ask: &Redialed) -> Result<Taken, Failed> {
     };
     let (connection, joined) = open(&dial, &mut lines)?;
     let seq = ask.seq.max(joined.last.unwrap_or(0));
-    let missed = fetch(&connection, seq.saturating_add(1), ask.after)?;
+    let fetched = fetch(&connection, seq.saturating_add(1), &ask.last)?;
     Ok(Taken {
         connection,
         joined,
-        missed,
+        fetched,
         lines,
     })
 }
@@ -245,11 +257,10 @@ impl Remote {
         matches!(*self.link.borrow(), Link::Down(_))
     }
 
-    /// Whether the view must open again (E24 M8 T8a): the server took a command the seat had left
-    /// ([`Unanswered`]), of which the view laid out nothing.
-    #[must_use]
-    pub fn anew(&self) -> bool {
-        self.anew.get()
+    /// Why the view must open again since the last call (E24 M8 T8a), none where it goes on: the
+    /// seat's messages do not follow those it laid out.
+    pub fn anew(&self) -> Option<Anew> {
+        self.anew.take()
     }
 
     /// What happened to the connection since the last call, in order.
@@ -390,7 +401,7 @@ impl Remote {
             player: self.player.raw(),
             token: token.ok_or("a seat without a token: E28's accounts")?,
             seq: self.seq.get(),
-            after: self.had(),
+            last: self.had(),
         };
         let (done, dialed) = mpsc::channel();
         std::thread::Builder::new()
@@ -403,10 +414,21 @@ impl Remote {
         Ok(dialed)
     }
 
-    /// The number of the last message the seat has: told, or kept to tell.
-    fn had(&self) -> u32 {
-        let kept = self.pending.borrow().iter().filter_map(number).max();
-        kept.unwrap_or(0).max(self.told.get())
+    /// The last messages the seat has: told, then kept to tell.
+    fn had(&self) -> Vec<ServerMessage> {
+        let mut had: Vec<_> = self.told.borrow().iter().cloned().collect();
+        let pending = self.pending.borrow();
+        had.extend(pending.iter().filter(|m| number(m).is_some()).cloned());
+        had
+    }
+
+    /// `message`, a numbered frame, told the seat.
+    pub(super) fn remember(&self, message: &ServerMessage) {
+        let mut told = self.told.borrow_mut();
+        if told.len() == KEPT {
+            told.pop_front();
+        }
+        told.push_back(message.clone());
     }
 
     /// The seat re-taken: the new connection its own, its numbers going on from the later of its own
@@ -417,11 +439,18 @@ impl Remote {
         let Taken {
             connection,
             joined,
-            missed,
+            fetched: Fetched { missed, renewed },
             mut lines,
         } = taken;
-        let after = self.had();
+        let after = self.had().last().and_then(number).unwrap_or(0);
         let since = missed.iter().filter(|m| number(m).is_some()).count();
+        if renewed == Some(Anew::Afresh) {
+            // Another record: what was kept of the one before is not told (its chat lines are).
+            (self.pending.borrow_mut()).retain(|m| number(m).is_none());
+            self.told.borrow_mut().clear();
+            self.afresh.set(true);
+            lines.push("the game told afresh: the server restarted".to_owned());
+        }
         self.clock.set(joined.clock.or(self.clock.get()));
         let last = joined.last.unwrap_or(0);
         self.seq.set(self.seq.get().max(last));
@@ -442,15 +471,20 @@ impl Remote {
         // The command left: the server had it, or it is the battle seat's to send again.
         let left = self.unanswered.take();
         let mut again = None;
+        let mut anew = renewed;
         match left {
             Some(left) if self.answered_for(left.seq) => {
-                self.anew.set(self.anew.get() || !left.battle);
+                anew = anew.or((!left.battle).then_some(Anew::Taken));
             }
             Some(left) if left.battle => again = Some(left.message),
             // Never sent again: its number is the next command's.
-            Some(left) => self.seq.set(self.seq.get().min(left.seq.saturating_sub(1)).max(last)),
+            Some(left) => self
+                .seq
+                .set(self.seq.get().min(left.seq.saturating_sub(1)).max(last)),
             None => {}
         }
+        self.renewed.set(renewed.is_some());
+        self.anew.set(self.anew.take().or(anew));
         for query in sent {
             self.post(query)?;
         }
@@ -477,7 +511,9 @@ impl Remote {
 
     /// The loss of the connection with `message`, a command numbered `seq`, under way: the seat
     /// re-taken within [`IN_PLACE`], the command sent again with the same number unless the server
-    /// had it (its answers are then among the missed). `battle`: a battle seat's.
+    /// had it. Whether it had it and tells its answer no more (the record began anew since): the
+    /// game took it, the snapshot after it shows it. Else its answers come, among the missed or
+    /// later. `battle`: a battle seat's.
     ///
     /// # Errors
     /// `why`, the loss, when no connection came in time: the command is left ([`Unanswered`]); the
@@ -486,7 +522,7 @@ impl Remote {
         &self,
         (seq, message, battle): (u32, &ClientMessage, bool),
         why: String,
-    ) -> Result<(), String> {
+    ) -> Result<bool, String> {
         if !self.unlinked() {
             return Err(why);
         }
@@ -496,8 +532,9 @@ impl Remote {
         }
         if !self.answered_for(seq) {
             self.put(message.clone())?;
+            return Ok(false);
         }
-        Ok(())
+        Ok(self.renewed.take())
     }
 
     /// The command `given` (its number, the message, whether a battle seat's) sent. On a connection
@@ -514,7 +551,8 @@ impl Remote {
         }
         match self.put(message.clone()) {
             Ok(()) => Ok(()),
-            Err(why) => self.under_way(given, why),
+            // Not sent before: the server cannot have had it.
+            Err(why) => self.under_way(given, why).map(|_| ()),
         }
     }
 

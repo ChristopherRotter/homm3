@@ -4,7 +4,7 @@
 //! takes no new one, a command's connection cut around it, a turn's message late.
 
 use std::collections::{BTreeSet, VecDeque};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use h3_contracts::PlayerId;
 use h3_protocol::codec;
@@ -12,7 +12,10 @@ use h3_protocol::session::game::CommandBounds;
 use h3_protocol::wire::{GoodbyeReason, ServerMessage};
 use tungstenite::Message;
 
-use super::{Ask, Dial, Loopback, OFFER, Online, Remote, SILENCE, host, lock, scratch};
+use super::{
+    Ask, Dial, Loopback, OFFER, Online, Remote, SILENCE, Sent, Shared, computer_of, host, hosted,
+    lock, paired_on, scratch,
+};
 use crate::host::Host as _;
 
 /// What the host does so, by its connections' numbers; nothing unless a test asks.
@@ -48,6 +51,8 @@ pub(crate) struct Faults {
 pub(crate) enum Cut {
     Before,
     After,
+    /// After, the host then restarted ([`restarted`]): every connection cut.
+    Restart,
 }
 
 /// What a connection does at a look at the faults.
@@ -63,14 +68,14 @@ pub(super) enum Act {
 
 /// A connection's own times.
 pub(super) struct Times {
-    pinged: Instant,
-    spoke: Instant,
-    recent: VecDeque<Instant>,
+    pinged: Sent,
+    spoke: Sent,
+    recent: VecDeque<Sent>,
 }
 
 impl Times {
     pub(super) fn new() -> Self {
-        let now = Instant::now();
+        let now = Sent::now();
         Self {
             pinged: now,
             spoke: now,
@@ -89,8 +94,11 @@ impl Times {
         if faults.idle.is_some_and(|idle| self.spoke.elapsed() >= idle) {
             return Act::Goodbye(GoodbyeReason::IdleTimeout);
         }
-        if faults.ping.is_some_and(|every| self.pinged.elapsed() >= every) {
-            self.pinged = Instant::now();
+        if faults
+            .ping
+            .is_some_and(|every| self.pinged.elapsed() >= every)
+        {
+            self.pinged = Sent::now();
             return Act::Ping;
         }
         Act::Nothing
@@ -98,7 +106,7 @@ impl Times {
 
     /// A message came on connection `n`: what it does before the game has it.
     pub(super) fn message(&mut self, faults: &mut Faults, n: u64, text: &str) -> Act {
-        let now = Instant::now();
+        let now = Sent::now();
         self.spoke = now;
         self.recent.push_back(now);
         let second = Duration::from_secs(1);
@@ -116,13 +124,29 @@ impl Times {
     }
 }
 
-/// Whether the message `text`, which the game has now, was the one connection `n` is cut after.
-pub(super) fn cut_after(faults: &mut Faults, n: u64, text: &str) -> bool {
-    let cut = faults.trap == Some((n, Cut::After)) && command(text);
-    if cut {
-        faults.trap = None;
+/// How connection `n` is cut after the message `text`, which the game has now, if it is.
+pub(super) fn cut_after(faults: &mut Faults, n: u64, text: &str) -> Option<Cut> {
+    let (at, cut) = faults.trap?;
+    if at != n || cut == Cut::Before || !command(text) {
+        return None;
     }
-    cut
+    faults.trap = None;
+    Some(cut)
+}
+
+/// The host restarted, as `h3-server` restores its games (`GameSession::reopen`): game `game`
+/// hosted again from its journal, told its players afresh into their records; every connection cut.
+pub(super) fn restarted(shared: &mut Shared, game: u32) {
+    let (bytes, setup, entries) = shared.played[&game].clone();
+    let mut session = hosted(shared, game, (&bytes, &setup));
+    session = session.reopened(&entries).unwrap();
+    // The re-run's own entries, which the journal has.
+    session.drain_entries().for_each(drop);
+    computer_of(shared, &mut session);
+    shared.games.insert(game, session);
+    shared.seated.clear();
+    let all: Vec<u64> = shared.gates.keys().copied().collect();
+    shared.faults.cut.extend(all);
 }
 
 /// Whether the client's frame `text` is a command of the game's.
@@ -154,6 +178,11 @@ impl Loopback {
     /// Connection `n`'s socket closed with nothing said.
     pub(crate) fn cut(&self, n: u64) {
         self.faults(|f| f.cut.insert(n));
+    }
+
+    /// The host restarted ([`restarted`]), game `game` hosted again.
+    pub(crate) fn restart(&self, game: u32) {
+        restarted(&mut lock(&self.0), game);
     }
 
     /// `message` sent on connection `n`, closed after it where `close`.
@@ -189,4 +218,13 @@ pub(crate) fn bounded_alone(name: &str, per_turn: u32) -> (Online, Loopback) {
         online.listen().unwrap();
     }
     (online, Loopback(shared))
+}
+
+/// A pair of seats of the offer's game whose records the host bounds at `bytes`, and the host.
+pub(crate) fn recorded_pair(name: &str, bytes: usize) -> (Online, Remote, Loopback) {
+    let (address, shared) = host();
+    lock(&shared).record_bytes = bytes;
+    let ask = Ask::Offer(OFFER.to_owned());
+    let (online, blue, shared) = paired_on(name, (address, shared), &ask);
+    (online, blue, Loopback(shared))
 }

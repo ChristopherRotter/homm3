@@ -300,7 +300,13 @@ fn connection(stream: TcpStream, n: u64, shared: &Mutex<Shared>, (key, id): (&Ke
                     _ => {}
                 }
                 receive(&mut lock(shared), n, text.as_bytes(), &welcome);
-                if faults::cut_after(&mut lock(shared).faults, n, text.as_str()) {
+                let after = faults::cut_after(&mut lock(shared).faults, n, text.as_str());
+                if after == Some(faults::Cut::Restart) {
+                    let mut shared = lock(shared);
+                    let game = shared.seated[&n];
+                    faults::restarted(&mut shared, game);
+                }
+                if after.is_some() {
                     return cut();
                 }
             }
@@ -456,16 +462,33 @@ fn create(
     (player, computers): (u8, &[u8]),
     out: &mut Vec<(u64, String, bool)>,
 ) {
-    let rules = shared.rules;
     let game = u32::try_from(shared.games.len()).unwrap() + 1;
     let raw = h3_map::read(bytes, &h3_map::Limits::default()).unwrap();
-    let mut setup = h3_map::import(&raw, rules).unwrap();
+    let mut setup = h3_map::import(&raw, shared.rules).unwrap();
     for player in &mut setup.players {
         player.human = true;
     }
     for &computer in computers {
         setup.players[usize::from(computer)].human = false;
     }
+    let mut session = hosted(shared, game, (bytes, &setup));
+    computer_of(shared, &mut session);
+    shared.games.insert(game, session);
+    (shared.played).insert(game, (bytes.to_vec(), setup, Vec::new()));
+    out.push(reply(n, &ServerMessage::GameCreated { seq, game }));
+    shared.seated.insert(n, game);
+    let join = ClientMessage::GameJoin {
+        game,
+        player,
+        token: None,
+    };
+    play(shared, (n, game), join, out);
+}
+
+/// Game `game` of the map file `.0` and its setup `.1` as the host hosts it, nothing of it run.
+fn hosted(shared: &Shared, game: u32, (bytes, setup): (&[u8], &GameSetup)) -> GameSession<'static> {
+    let rules = shared.rules;
+    let raw = h3_map::read(bytes, &h3_map::Limits::default()).unwrap();
     let identity = MapIdentity {
         content_hash: WireU64(h3_sim::adventure::replay::map_content_hash(bytes)),
         import_version: h3_map::MAP_IMPORT_VERSION,
@@ -479,31 +502,26 @@ fn create(
         spectators: Spectators::NONE,
     };
     let token = |p: PlayerId| format!("token-{game}-{}", p.raw());
-    let mut session = GameSession::new(rules, &setup, 7, manifest(rules, identity), options, token)
+    GameSession::new(rules, setup, 7, manifest(rules, identity), options, token)
         .unwrap()
         .pictured(Arc::new(map_pictures(&raw).unwrap()))
-        .unwrap();
-    if shared.computer {
-        let rng = h3_kernel::Rng::for_stream(7, h3_kernel::StreamId::AGENT);
-        // The handed-over colours' computer player the faithful one, as before E31 T6f2.
-        let faithful = h3_game::computer::Variant::Faithful;
-        let bot: Box<dyn h3_protocol::session::Bot + Send> = if shared.asking {
-            Box::new(Asker(BattleAi(rng)))
-        } else {
-            Box::new(BattleAi(rng))
-        };
-        session.computer(bot, 7, faithful, &mut Vec::new());
+        .unwrap()
+}
+
+/// `session` given the host's computer where a test asks for it.
+fn computer_of(shared: &Shared, session: &mut GameSession<'static>) {
+    if !shared.computer {
+        return;
     }
-    shared.games.insert(game, session);
-    (shared.played).insert(game, (bytes.to_vec(), setup, Vec::new()));
-    out.push(reply(n, &ServerMessage::GameCreated { seq, game }));
-    shared.seated.insert(n, game);
-    let join = ClientMessage::GameJoin {
-        game,
-        player,
-        token: None,
+    let rng = h3_kernel::Rng::for_stream(7, h3_kernel::StreamId::AGENT);
+    // The handed-over colours' computer player the faithful one, as before E31 T6f2.
+    let faithful = h3_game::computer::Variant::Faithful;
+    let bot: Box<dyn h3_protocol::session::Bot + Send> = if shared.asking {
+        Box::new(Asker(BattleAi(rng)))
+    } else {
+        Box::new(BattleAi(rng))
     };
-    play(shared, (n, game), join, out);
+    session.computer(bot, 7, faithful, &mut Vec::new());
 }
 
 /// The lobby's list numbered `seq` (E24 M8 T5c1): the offer, the rules for hosts' maps and each
@@ -1344,6 +1362,15 @@ fn paired(
     lock(&shared).clock = clock;
     lock(&shared).computer = computer;
     lock(&shared).asking = asking;
+    paired_on(name, (address, shared), ask)
+}
+
+/// [`paired`]'s on the host `(address, shared)`, set as its test needs.
+fn paired_on(
+    name: &str,
+    (address, shared): (String, Arc<Mutex<Shared>>),
+    ask: &Ask,
+) -> (Online, Remote, Arc<Mutex<Shared>>) {
     let dir = scratch(name);
     let pins = dir.join("pins.txt");
     let dial = |ask: &Ask, player| {
@@ -1675,6 +1702,9 @@ fn the_options_parse_one_game_and_a_player() {
         (parsed.drop, parsed.record),
         (Some(4), Some(PathBuf::from("r.jsonl")))
     );
+    // E24 M8 T8a: the day its connection is closed under it.
+    let parsed = Options::parse(&args("ws://h:1 --game 1 --player 1 --lose 3"));
+    assert_eq!(parsed.unwrap().lose, Some(3));
     // E24 M8 T5a: the window and its flags.
     let parsed = Options::parse(&args(
         "ws://h:1 --game 1 --player 1 --window --install i --map m --keys k --scale 2 --mute \

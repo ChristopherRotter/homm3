@@ -959,6 +959,16 @@ is, the leaving told in the battle's log (470); (b) the defender's hand-over end
 retreat (417); (c) (b) and the attacker's turn undone (416). **Recommended (a)**: no one gains or
 loses by a leaving but the leaver. Built so.
 
+#### MCL-Q171 — A hero with many spells waits for its turn over a server (E24 M8 T8a)
+
+The aims need each castable spell's targets from the server's rules, a query each; a server closes a
+connection past twenty messages a second, so the client sends ten a second. A hero with twenty
+castable spells can act two seconds after its turn began (the same in the battle client, E17). In the
+original no such wait exists. Options: (a) as it is; (b) one message that asks a turn's targets whole
+(a protocol change: a new query and its answer), no wait; (c) the client's pace raised near the
+server's limit, which an operator may lower. **Recommended (b)**, small, with the next protocol
+version of the server lane. Built meanwhile: (a).
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

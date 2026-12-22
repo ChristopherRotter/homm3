@@ -10,10 +10,10 @@ use h3_protocol::session::game::GameEntry;
 use h3_protocol::wire::game::{GameAnswer, GameCommand, GameQuery};
 use h3_protocol::wire::{GoodbyeReason, Refusal, ServerMessage};
 
-use super::faults::Cut;
+use super::faults::{Cut, recorded_pair};
 use super::{Loopback, answered, hear, hosted_pair, lock};
 use crate::host::Host as _;
-use crate::remote::{Gone, Heard, News, Online, Remote, SILENCE};
+use crate::remote::{Anew, Gone, Heard, News, Online, Remote, SILENCE};
 
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
@@ -45,9 +45,7 @@ fn back(news: &[News]) -> bool {
 
 /// `player`'s End Turns in `host`'s journal.
 fn ended(host: &Loopback, player: PlayerId) -> usize {
-    let end = |e: &GameEntry| {
-        matches!(e, GameEntry::Numbered(p, _, EngineCommand::EndTurn) if *p == player)
-    };
+    let end = |e: &GameEntry| matches!(e, GameEntry::Numbered(p, _, EngineCommand::EndTurn) if *p == player);
     host.journal(1).iter().filter(|e| end(e)).count()
 }
 
@@ -67,18 +65,24 @@ fn a_waiting_seat_speaks_before_the_server_s_idle_timeout() {
     // its idle timeout; a seat in a wait with nothing to tell (a creator before the others joined,
     // a headless seat through a human's long turn) hears the pings alone, and must speak meanwhile.
     let (online, _blue, host) = pair("lost-idle");
-    online.host().keep_alive_after(Duration::from_millis(60));
+    online.host().keep_alive_after(Duration::from_millis(150));
     // Blue's own connection does not speak: it is not under test.
     let blue = host.seats()[1];
     let spoke = |host: &Loopback| lock(&host.0).pings.values().sum::<u32>();
     host.faults(|f| {
         f.silent.insert(blue);
         f.ping = Some(Duration::from_millis(10));
-        f.idle = Some(Duration::from_millis(400));
     });
-    let began = std::time::Instant::now();
-    while began.elapsed() < Duration::from_millis(1_200) {
+    // From its first word on, the idle time counts (the pair's joins took longer).
+    while spoke(&host) == 0 {
         assert_eq!(online.host().wait(SILENCE), Ok(true));
+        online.host().drain(&mut Vec::new()).unwrap();
+    }
+    host.faults(|f| f.idle = Some(Duration::from_millis(600)));
+    let began = crate::remote::Sent::now();
+    while began.elapsed() < Duration::from_millis(1_800) {
+        let waited = online.host().wait(SILENCE);
+        assert_eq!(waited, Ok(true), "{:?}", online.host().news());
         // Read: its own pongs.
         let mut told = Vec::new();
         online.host().drain(&mut told).unwrap();
@@ -95,7 +99,9 @@ fn a_burst_of_queries_goes_at_the_client_s_pace() {
     let (mut online, _blue, host) = pair("lost-pace");
     host.faults(|f| f.rate = Some(20));
     let hero = (online.seat(RED).and_then(|s| s.view.clone()).unwrap()).hero_list[0];
-    let queries: Vec<GameQuery> = (0..25).map(|k| GameQuery::Moves { hero: hero + k }).collect();
+    let queries: Vec<GameQuery> = (0..25)
+        .map(|k| GameQuery::Moves { hero: hero + k })
+        .collect();
     for &query in &queries {
         assert_eq!(online.ask(RED, query).unwrap(), None);
     }
@@ -145,9 +151,12 @@ fn a_connection_cut_re_joins_by_itself_and_the_record_stays_whole() {
         last.starts_with("re-joined after message ") && last.contains(" since, "),
         "{lines:?}"
     );
-    assert!(!online.down() && !online.host().anew());
+    assert!(!online.down() && online.host().anew().is_none());
     let (_, answer) = answered(&mut online, RED, moves);
-    assert!(matches!(answer, Some(GameAnswer::Moves { moves: Some(_), .. })));
+    assert!(matches!(
+        answer,
+        Some(GameAnswer::Moves { moves: Some(_), .. })
+    ));
     let line = Heard {
         from: RED,
         whisper: false,
@@ -183,7 +192,7 @@ fn a_command_whose_answer_was_cut_off_is_not_sent_again() {
     assert_eq!(online.play(RED, GameCommand::EndTurn {}).unwrap(), None);
     assert_eq!(ended(&host, RED), 1);
     assert_ne!(online.turn(), Some(RED));
-    assert!(!online.host().anew());
+    assert_eq!(online.host().anew(), None);
     whole(&mut online);
 }
 
@@ -192,7 +201,10 @@ fn a_command_left_at_a_long_loss_is_known_at_the_re_join() {
     // The connection does not come back while the command waits: it is given up as an error of a
     // seat that is down. The server had it (its view must open again), or never got it (never sent
     // again, its number the next one's).
-    for (name, cut) in [("lost-left-had", Cut::After), ("lost-left-not", Cut::Before)] {
+    for (name, cut) in [
+        ("lost-left-had", Cut::After),
+        ("lost-left-not", Cut::Before),
+    ] {
         let (mut online, _blue, host) = pair(name);
         let red = host.seats()[0];
         online.host().times(SILENCE, Duration::from_millis(50));
@@ -202,7 +214,7 @@ fn a_command_left_at_a_long_loss_is_known_at_the_re_join() {
         host.faults(|f| f.deaf = false);
         until(&mut online, |_, news| back(news));
         let had = cut == Cut::After;
-        assert_eq!(online.host().anew(), had, "{name}");
+        assert_eq!(online.host().anew(), had.then_some(Anew::Taken), "{name}");
         assert_eq!(ended(&host, RED), usize::from(had), "{name}");
         if !had {
             assert_eq!(online.play(RED, GameCommand::EndTurn {}).unwrap(), None);
@@ -225,10 +237,15 @@ fn a_battle_seat_s_command_left_at_a_long_loss_goes_at_the_re_join() {
     let given = online.host_mut().play(RED, Some(7), end(), &mut told);
     assert!(given.is_err() && online.down());
     // Another given while down waits alike, at once.
-    assert!(online.host_mut().play(RED, Some(8), end(), &mut told).is_err());
+    assert!(
+        online
+            .host_mut()
+            .play(RED, Some(8), end(), &mut told)
+            .is_err()
+    );
     host.faults(|f| f.deaf = false);
     until(&mut online, |o, _| o.turn() != Some(RED) && !o.down());
-    assert!(!online.host().anew());
+    assert_eq!(online.host().anew(), None);
     assert_eq!(ended(&host, RED), 1);
 }
 
@@ -259,7 +276,10 @@ fn a_lost_seat_answers_a_wait_and_a_blocking_query_once_it_is_back() {
     let hero = (online.seat(RED).and_then(|s| s.view.clone()).unwrap()).hero_list[0];
     host.cut(host.seats()[0]);
     let moves = online.query(RED, GameQuery::Moves { hero });
-    assert!(matches!(moves, Some(GameAnswer::Moves { moves: Some(_), .. })));
+    assert!(matches!(
+        moves,
+        Some(GameAnswer::Moves { moves: Some(_), .. })
+    ));
     // The server's record too.
     host.cut(*host.seats().last().unwrap());
     assert!(online.host().fetch_record().is_ok());
@@ -371,7 +391,10 @@ fn a_chat_line_around_a_re_join_is_heard() {
     let mut lines = Vec::new();
     blue.rejoin(&dial, &mut lines).unwrap();
     assert!(
-        lines.last().unwrap().starts_with("re-joined after message "),
+        lines
+            .last()
+            .unwrap()
+            .starts_with("re-joined after message "),
         "{lines:?}"
     );
     // A planned drop is no loss the player is told of.
@@ -380,4 +403,103 @@ fn a_chat_line_around_a_re_join_is_heard() {
     blue.settle(&mut told).unwrap();
     let texts: Vec<String> = blue.heard().into_iter().map(|h| h.text).collect();
     assert_eq!(texts, ["before", "between"]);
+}
+
+#[test]
+fn a_headless_session_s_connection_lost_at_a_day_comes_back_and_plays_on() {
+    // `connect --lose 2`: Blue's connection closed under it at day 2, for two seconds; the report
+    // tells the loss and the re-join, both play to the day limit, the record the server's.
+    use super::{Game, OFFER, hosts, options, scratch, spawned};
+    let (address, shared) = super::host();
+    let dir = scratch("lost-headless");
+    let creator = spawned(options(&address, Game::Offer(OFFER.to_owned()), 0, &dir, 3));
+    hosts(&shared, 1);
+    let mut joined = options(&address, Game::Join(1), 1, &dir, 3);
+    joined.lose = Some(2);
+    let mut lines = Vec::new();
+    let blue = crate::connect::session(&joined, &mut lines);
+    let (red, red_lines) = creator.join().unwrap();
+    for done in [red.unwrap(), blue.unwrap()] {
+        assert_eq!((done.turns, done.day), (3, 4), "{red_lines:?} {lines:?}");
+    }
+    let at = |line: &str| {
+        let at = lines.iter().position(|l| l.starts_with(line));
+        at.unwrap_or_else(|| panic!("{line}: {lines:?}"))
+    };
+    let closed = at("day 2: closed the connection");
+    assert_eq!(
+        at("the connection was lost: closed by `--lose`"),
+        closed + 1
+    );
+    // The dial's lines behind it: the welcome, the clock, the join.
+    let joined = at("re-joined after message ");
+    assert!(joined >= closed + 5, "{lines:?}");
+    assert_eq!(lines[joined - 1], "joined game 1 as player 1");
+    assert!(
+        lines
+            .last()
+            .unwrap()
+            .starts_with("the seat's record: the server's, ")
+    );
+}
+
+#[test]
+fn a_server_s_restart_tells_the_game_afresh_and_the_seat_plays_on() {
+    // The server restarts and restores its games: their numbers and records begin again from 1.
+    // The re-join finds another record in place of its own: the seat's begins again too, the view
+    // to be opened again; a command under way that the journal has is not given twice.
+    let (mut online, _blue, host) = pair("lost-restart");
+    // Restarted with nothing played, the record is the seat's own.
+    host.restart(1);
+    until(&mut online, |_, news| back(news));
+    assert_eq!(online.host().anew(), None);
+    whole(&mut online);
+    for on in [true, false] {
+        assert_eq!(online.quick_combat(on), Ok((1, None)));
+    }
+    host.restart(1);
+    let news = until(&mut online, |_, news| back(news));
+    let [News::Lost(_), News::Back(lines)] = &news[..] else {
+        panic!("{news:?}")
+    };
+    assert!(
+        lines.contains(&"the game told afresh: the server restarted".to_owned()),
+        "{lines:?}"
+    );
+    until(&mut online, |o, _| o.turn() == Some(RED));
+    assert_eq!(online.host().anew(), Some(Anew::Afresh));
+    assert_eq!(online.host().anew(), None);
+    assert_eq!(online.first(RED), Some(1));
+    whole(&mut online);
+    // Its End Turn journaled, its answer lost with the server.
+    let red = *host.seats().first().unwrap();
+    host.faults(|f| f.trap = Some((red, Cut::Restart)));
+    assert_eq!(online.play(RED, GameCommand::EndTurn {}), Ok(None));
+    assert_eq!(online.host().anew(), Some(Anew::Afresh));
+    assert_eq!(ended(&host, RED), 1);
+    assert_ne!(online.turn(), Some(RED));
+    whole(&mut online);
+}
+
+#[test]
+fn a_record_cut_while_the_seat_was_away_begins_anew_at_its_snapshot() {
+    // The server's record bounded: what Blue missed is gone, its record begins past a gap at a
+    // snapshot, which the seat folds; the view must open again.
+    let (mut online, blue, host) = recorded_pair("lost-cut-record", 4 << 10);
+    let mut blue = blue.seated();
+    until(&mut blue, |o, _| o.seat(BLUE).unwrap().view.is_some());
+    let before = blue.seat(BLUE).unwrap().told();
+    host.faults(|f| f.deaf = true);
+    host.cut(host.seats()[1]);
+    // Red's settings, each told Blue's seat too: its record past its bound.
+    for k in 0..60 {
+        assert_eq!(online.quick_combat(k % 2 == 0), Ok((1, None)));
+    }
+    host.faults(|f| f.deaf = false);
+    until(&mut blue, |_, news| back(news));
+    assert_eq!(blue.host().anew(), Some(Anew::Cut));
+    assert!(blue.first(BLUE) > Some(before + 1));
+    let mut lines = Vec::new();
+    crate::connect::checked(&mut blue, &mut lines).unwrap();
+    assert!(lines[0].starts_with("the seat's record: the server's, "));
 }
