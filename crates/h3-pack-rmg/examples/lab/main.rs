@@ -8,6 +8,7 @@
 //!     [--tries 1] [--tune border=6,hot=0.03] [--templates] [--whole]
 //!     [--mixed]
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --svg DIR --case 100 ...
+//! cargo run --release -p h3-pack-rmg --features lab --example lab -- --integer [--every 1] [--work 1.0]
 //! ```
 //!
 //! The cases are the baseline's (the example `layouts`); `--every` takes each so-many-th. `--work`
@@ -16,7 +17,7 @@
 //! step 6's end, costs least. `--templates` adds the table by template, `--whole` the kept layouts' whole
 //! maps (what the later steps place on them). `--mixed` keeps to the
 //! templates whose zones differ in base size. `--svg` draws one case, a
-//! file per variant. A variant's draws hang on the case alone, so a run repeats.
+//! file per variant. `--integer` compares the port's model with the lab's ([`integer`]). A variant's draws hang on the case alone, so a run repeats.
 // An adapter's tool: threads and the wall-clock time, reported, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
@@ -34,6 +35,7 @@ use h3_rmg::{
 #[path = "../cases/mod.rs"]
 mod cases;
 mod input;
+mod integer;
 mod model;
 mod refine;
 mod svg;
@@ -367,6 +369,8 @@ struct Args {
     templates: bool,
     mixed: bool,
     svg: Option<(String, usize)>,
+    integer: bool,
+    integer_moves: Option<u32>,
 }
 
 fn args() -> Option<Args> {
@@ -384,6 +388,8 @@ fn args() -> Option<Args> {
         templates: false,
         mixed: false,
         svg: None,
+        integer: false,
+        integer_moves: None,
     };
     let (mut dir, mut case) = (None, None);
     let mut args = std::env::args().skip(1);
@@ -394,6 +400,10 @@ fn args() -> Option<Args> {
         }
         if arg == "--mixed" {
             out.mixed = true;
+            continue;
+        }
+        if arg == "--integer" {
+            out.integer = true;
             continue;
         }
         if arg == "--whole" {
@@ -418,6 +428,7 @@ fn args() -> Option<Args> {
                     out.plan.tuning.set(name, v.parse().ok()?)?;
                 }
             }
+            "--integer-moves" => out.integer_moves = Some(value.parse().ok()?),
             "--svg" => dir = Some(value),
             "--case" => case = Some(value.parse().ok()?),
             _ => return None,
@@ -477,6 +488,15 @@ fn main() -> ExitCode {
         .filter(|(_, case)| !args.mixed || mixed(case))
         .step_by(args.every)
         .collect();
+    if args.integer {
+        integer::report(&core, &part, &taken, args.plan.work);
+        return ExitCode::SUCCESS;
+    }
+    if let Some(moves) = args.integer_moves {
+        let integers = args.variants[0].1 == Variant::Original;
+        integer::moves(&core, &part, &taken, moves, integers);
+        return ExitCode::SUCCESS;
+    }
     let mut all: BTreeMap<usize, Tally> = BTreeMap::new();
     let mut settings: BTreeMap<(usize, usize, usize), Tally> = BTreeMap::new();
     let mut sizes: BTreeMap<(usize, usize, usize), Tally> = BTreeMap::new();

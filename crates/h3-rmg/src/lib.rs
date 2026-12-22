@@ -139,6 +139,14 @@ pub use part::{
 pub use partition::{
     MemoryZone, Partition, PartitionFault, SITE_BORDER_JITTER, UNREACHED, ZoneMemory,
 };
+/// The integer model of a layout (E30 T2c), for the lab's comparison with its own.
+#[cfg(feature = "lab")]
+pub mod integer {
+    pub use crate::placement::cut::{AREA_CELL, Cell, ONE, Shape};
+    pub use crate::placement::model::{Estimate, Meeting, Model};
+    pub use crate::placement::problem::{Layout, Problem, UNIT};
+    pub use crate::placement::{Placement, PlacementInput};
+}
 pub use pile::{SITE_PILE_OBJECT_CELL, SITE_PILE_TARGET};
 pub use plan::{
     Connected, SITE_GATE_PROTOTYPE, SITE_GATE_SITE, SITE_ISLET_CENTRE, SITE_ISLET_HEIGHTS,

@@ -3,6 +3,11 @@
 //! 2's cells. This file is the seam between the generation (`generate`, `layout`) and the search:
 //! the search lives in the modules below it and knows nothing of the steps.
 
+pub mod cut;
+pub mod model;
+mod points;
+pub mod problem;
+
 use alloc::vec::Vec;
 
 use h3_kernel::Rng;
@@ -14,7 +19,7 @@ use crate::template::KeptConnection;
 
 /// What a layout is made from.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct PlacementInput<'a> {
+pub struct PlacementInput<'a> {
     /// The kept template's zones, by zone generator.
     pub zones: &'a [Zone],
     /// Its connections.
@@ -32,7 +37,7 @@ pub(crate) struct PlacementInput<'a> {
 
 /// Where a zone stands: what the layout writes into its zone generator.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Placement {
+pub struct Placement {
     /// x and y on the map, the level; no two zones of a level on one cell.
     pub position: [i32; 3],
     /// The size word, in cells: how far step 2's added points stand off and its borders jag.
@@ -67,3 +72,6 @@ pub(crate) fn place(
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests;
