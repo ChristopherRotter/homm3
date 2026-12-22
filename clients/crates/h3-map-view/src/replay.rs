@@ -362,6 +362,14 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// The chat as the battle handed over at `t` left it (E24 M8, [`Loop::chat_left`]): given
+    /// before the battle's result ([`Replay::add_battle`]) or without one, it is known to the loop
+    /// from 0 on, which runs again from the latest change kept before `t`.
+    pub fn chat_left(&mut self, t: u32, lines: &[ChatLine]) {
+        self.each(|l| l.chat_left(t, lines.to_vec()));
+        self.again_from(t.max(1));
+    }
+
     /// What the host told of the map at `t` (E24 M8 T9, [`Loop::learn`]): known to the loop from 0
     /// on, it runs again from the latest change kept before `t`.
     pub fn learn(&mut self, t: u32, told: &Sighted) {

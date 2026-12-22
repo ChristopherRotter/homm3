@@ -81,6 +81,7 @@ use h3_protocol::wire::{Command, Target};
 use h3_render::Bugs;
 use h3_render::screen::{Screen, Widening};
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
+use h3_ui::chat::Sent;
 use h3_ui::clock::Clock;
 use h3_ui::cursor::Cursor;
 use h3_ui::keys::Window as Own;
@@ -974,6 +975,8 @@ impl<'g> Prepared<'g> {
             ctrl: Control::default(),
             skipped: 0,
             pass: Pass::default(),
+            chats: false,
+            sent: Vec::new(),
             moved: false,
         })
     }
@@ -1134,6 +1137,9 @@ pub struct Hosted<'g> {
     pass: Pass,
     /// The mouse moved where the cursor shows in the last input ([`Hosted::take_moved`]).
     moved: bool,
+    /// The host has a chat ([`Hosted::chat`]), and the lines typed for it not taken yet.
+    chats: bool,
+    sent: Vec<Sent>,
 }
 
 impl core::fmt::Debug for Hosted<'_> {
@@ -1381,7 +1387,7 @@ impl<'g> Hosted<'g> {
                     self.battle.message_open(),
                     (self.battle.stats_open(), self.battle.options_open()),
                     self.battle.book_open(),
-                    self.battle.aiming(),
+                    (self.battle.aiming(), self.typing()),
                 );
                 if self.ctrl.released()
                     && !self.unattended
@@ -1483,7 +1489,7 @@ impl<'g> Hosted<'g> {
                     self.battle.message_open(),
                     (self.battle.stats_open(), self.battle.options_open()),
                     self.battle.book_open(),
-                    self.battle.aiming(),
+                    (self.battle.aiming(), self.typing()),
                 );
                 let ctrl_held = self.ctrl.held();
                 // The tactics phase's panel's keys first, then the battle's (E17 M5 T4c2b).
@@ -1667,6 +1673,14 @@ impl<'g> Hosted<'g> {
                     Do::StatsOk => {
                         self.pass.book_changed |=
                             self.battle.stats_key(key.name()) != StatsDid::Nothing;
+                    }
+                    // The chat's edit (E24 M8, design-m8 §8.55), on every turn; none of a host
+                    // without a chat.
+                    Do::Chat(k) => {
+                        if self.chats {
+                            self.sent.extend(self.battle.chat.edit.key(k));
+                            self.pass.book_changed = true;
+                        }
                     }
                     // The acting stack's stats dialog (E17 M6 T2a2a).
                     Do::Stats => {
@@ -2133,28 +2147,39 @@ impl<'g> Hosted<'g> {
         Ok(())
     }
 
-    /// A line the host writes into the battle's log at the host's time `ticks_ns` (E24 M8 T6b2,
-    /// the map client lane's request, *provisional*: a network battle's chess clock's warnings;
-    /// the original's battle writes none), an entry as the battle's own lines are, and `sample`
-    /// played once with it where the battle plays sound (at the file's volume, through the
-    /// effects' setting). Called after [`Hosted::before`] in a pass: its [`Hosted::after`] makes
-    /// the frame again.
-    ///
-    /// # Errors
-    /// The panel's.
-    pub fn say(
-        &mut self,
-        line: &str,
-        sample: Option<&Pcm>,
-        ticks_ns: &dyn Fn() -> u64,
-    ) -> Result<(), String> {
-        let at = self.clock.ms(ticks_ns());
-        self.battle.host_line(at, line)?;
+    /// The host's chat's lines from now on, oldest first, each as shown (E24 M8, design-m8 §8.55:
+    /// the original's battle draws the adventure map's own screen chat over the battlefield);
+    /// given at all, the battle takes a line typed too (Tab, [`Hosted::typing`]). Called after
+    /// [`Hosted::before`] in a pass: its [`Hosted::after`] makes the frame again.
+    pub fn chat(&mut self, lines: Vec<String>) {
+        self.battle.chat.lines = lines;
+        self.chats = true;
         self.pass.book_changed = true;
-        if let (Some(p), Some(clip)) = (self.player.as_mut(), sample) {
+    }
+
+    /// A sound of the host's played once where the battle plays sound (at the file's volume,
+    /// through the effects' setting; E24 M8 T6b2: the chat's).
+    pub fn sample(&mut self, clip: &Pcm) {
+        if let Some(p) = self.player.as_mut() {
             p.sample(clip, h3_view::sound::FILE_VOLUME);
         }
-        Ok(())
+    }
+
+    /// Whether a line is being typed in the chat's edit: the host's window gives its text input
+    /// ([`Hosted::typed`]).
+    pub fn typing(&self) -> bool {
+        self.battle.chat.edit.open().is_some()
+    }
+
+    /// The window's text input gave `c`, before the event after it.
+    pub fn typed(&mut self, c: char) {
+        self.battle.chat.edit.typed(c);
+        self.pass.book_changed = true;
+    }
+
+    /// The lines typed and sent since the last call, the host's to show and to send.
+    pub fn take_sent(&mut self) -> Vec<Sent> {
+        core::mem::take(&mut self.sent)
     }
 
     /// The battle's time at the host's time `now` (ns).
