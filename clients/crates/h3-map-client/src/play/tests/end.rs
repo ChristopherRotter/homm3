@@ -11,7 +11,8 @@ use h3_contracts::PlayerId;
 use h3_map_view::clock::{Linked, Said};
 use h3_map_view::ending::Fact;
 use h3_protocol::wire::game::{
-    DefeatReason, EndReason, GameCommand, GameReject, GameResult, Pos as WirePos,
+    Answer, DefeatReason, EndReason, GameCommand, GameReject, GameResult, MarketAnswer,
+    Pos as WirePos,
 };
 
 use super::{CASTLE, MapFile, links, online_view};
@@ -57,13 +58,13 @@ fn listened(seat: &mut Online, until: impl Fn(&Online) -> bool) {
 }
 
 /// `seat`'s first observation come.
-fn seen(seat: &mut Online) {
+pub(super) fn seen(seat: &mut Online) {
     let me = seat.host().player();
     listened(seat, |s| s.seat(me).is_some_and(|s| s.view.is_some()));
 }
 
 /// The kept of a view that begins now: what its seat was told before is its past.
-fn kept(seat: &Online) -> Kept {
+pub(super) fn kept(seat: &Online) -> Kept {
     let me = seat.host().player();
     let own = seat.seat(me).unwrap();
     let mut kept = Kept::default();
@@ -150,7 +151,7 @@ fn a_conquest_in_the_winner_s_own_turn_ends_both_views_after_what_they_were_told
         player: 1,
         why: OUT,
     };
-    assert_eq!(red.told(false), [out]);
+    assert_eq!(red.told(false), std::slice::from_ref(&out));
     assert_eq!(red.told(false), []);
     assert_eq!(red.leaving(), Some(Leaving::Over(result)));
     let refused = red.walk(3_000, ours, vec![at]).unwrap();
@@ -222,10 +223,10 @@ fn a_seat_out_of_a_game_that_goes_on_leaves_it_and_the_others_play_on() {
         player: 1,
         why: OUT,
     };
-    assert_eq!((red.told(false), red.leaving()), (vec![out], None));
+    assert_eq!((red.told(false), red.leaving()), (vec![out.clone()], None));
     assert!(loser.returned(2_000).unwrap());
     waited(&mut loser, 2_000, |v| v.leaving().is_some());
-    assert_eq!(loser.told(false), [out]);
+    assert_eq!(loser.told(false), std::slice::from_ref(&out));
     assert_eq!(loser.leaving(), Some(Leaving::Eliminated));
     assert_eq!(loser.end_turn(2_000).unwrap(), Ended::Over);
     waited(&mut third, 2_000, |v| {
@@ -430,4 +431,63 @@ fn a_last_town_s_loss_is_told_at_the_viewer_s_own_end_turn() {
     let none = || (vec![], vec![]);
     assert_eq!(facts, [(vec![], warned), none(), none(), none()]);
     assert_eq!(days, [vec![], vec![], vec![7], vec![6]]);
+}
+
+/// Red's hero beside a Trading Post, Blue's and Red's towns and heroes far off.
+const POST_MAP: &str = "size = 36\nterrain = \"grass\"\n\
+     heroes = [{ at = [11, 10], class = 2 }, { at = [30, 30], owner = 1 }]\n\
+     towns = [{ at = [25, 20], faction = 0, owner = 0, buildings = \"fort\" }, \
+     { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }]\n\
+     objects = [{ def = \"AVXpost0.def\", at = [11, 9] }]\nview = [0, 0, 0]\n";
+
+/// Red's gifts to Blue at the post: 500 gold, then two wood.
+fn sent(red: &mut dyn crate::window::Session, ours: u16, at: WirePos) {
+    let path = vec![WirePos { y: at.y - 1, ..at }];
+    assert_eq!(red.walk(1, ours, path).unwrap(), None);
+    for (resource, amount) in [(6, 500), (0, 2)] {
+        let answer = MarketAnswer::Transfer {
+            resource,
+            amount,
+            to: 1,
+        };
+        assert_eq!(red.answer(1, Answer::Market { answer }).unwrap(), None);
+    }
+}
+
+// E24 M6 T9 (design-m6 §6.60): `market_transfer_proc` 0x5ED610's message 1074.
+#[test]
+fn resources_sent_are_told_the_receiver_as_it_waits_over_a_server() {
+    let post = format!(
+        "AVXpost0.def 0{} 1{} 111111111 000000001 221 0 4 0",
+        "1".repeat(47),
+        "0".repeat(47)
+    );
+    let file = MapFile::with("gift", POST_MAP, &[&post, CASTLE]);
+    let gift = |resource, amount| Fact::Sent {
+        from: 0,
+        gifts: vec![(resource, amount)],
+    };
+    let map = PathBuf::from("game 1");
+    let rules = host_rules();
+    let (red_p, blue_p) = (PlayerId::new(0), PlayerId::new(1));
+    let (mut online, blue, _host) = uploaded_pair("gift", &file.0, None);
+    let mut blue = blue.seated();
+    seen(&mut blue);
+    let (ours, at) = hero(&online, red_p);
+    let (mut kept_red, mut kept_blue) = (kept(&online), kept(&blue));
+    let mut red = online_view(&mut online, (&map, &rules), (red_p, 0), &mut kept_red);
+    let mut other = online_view(&mut blue, (&map, &rules), (blue_p, 1), &mut kept_blue);
+    assert!(red.tick(0).unwrap() && other.tick(0).unwrap());
+    sent(&mut red, ours, at);
+    assert_eq!(red.told(false), []);
+    let mut told = Vec::new();
+    for _ in 0..1_000 {
+        other.waited(2).unwrap();
+        told.extend(other.told(false));
+        if told.len() == 2 {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(told, [gift(6, 500), gift(0, 2)]);
 }

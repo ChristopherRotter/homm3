@@ -84,7 +84,7 @@ use crate::host::Host as GameHost;
 use crate::hot_seat::{self, HotSeat, Left, Seats};
 use crate::paint::Seated;
 use crate::window::before::Before;
-use crate::window::{self, Ended, Host, KeptMessage, Refusal, Source};
+use crate::window::{self, Ended, Host, KeptMessage, Refusal, Source, Traded};
 use h3_battle_client::writes;
 use h3_map_view::clock::{ChatLine, Line, Said};
 use h3_map_view::timeline::Typed;
@@ -804,6 +804,9 @@ struct Kept {
     /// its clock ran out, SRV-Q32; the battle's end may come in the same read, its clocks then
     /// told none, [`window::Session::side_clock`]).
     duel: (bool, bool),
+    /// How many of the trades told the viewer's seat were shown (E24 M6 T9, design-m6 §6.61:
+    /// [`window::Session::trade_due`]).
+    trades: u32,
     /// The report's lines of the connection's and of a setting not taken (E24 M8 T8a, `play/
     /// link.rs`), told with [`window::Session::dropped`]'s.
     notes: Vec<String>,
@@ -975,6 +978,28 @@ where
         let viewer = view.adventure.viewer;
         let own = view.towns.iter().filter(|t| t.owner == Some(viewer));
         Some(own.map(|t| t.town).collect())
+    }
+
+    fn trade(&self) -> Option<Traded> {
+        let view = self.hot.seat(self.player)?.view.as_ref()?;
+        let trade = view.trade?;
+        let heroes = (trade.heroes.iter())
+            .filter_map(|&hero| {
+                let on = view.adventure.heroes.iter().find(|h| h.id == hero)?;
+                let info = view.heroes.iter().find(|h| h.id == hero);
+                Some((on.clone(), info.cloned()))
+            })
+            .collect();
+        Some(Traded { trade, heroes })
+    }
+
+    fn trade_due(&self) -> bool {
+        self.waits && trade_due(self.hot, self.player, self.kept.trades)
+    }
+
+    fn trade_shown(&mut self, shown: bool) {
+        let told = self.hot.seat(self.player).map_or(0, hot_seat::Seat::trades);
+        self.kept.trades = told.saturating_sub(u32::from(!shown));
     }
 
     fn dropped(&mut self, now: u64) -> Result<Vec<String>, String> {
@@ -1372,9 +1397,8 @@ where
     }
 
     fn artifact_moves(&self) -> bool {
-        // The engine's own reads (E24 M6 T3c2b2, MCL-STUB-106): no query asks them over the wire,
-        // so a server's view takes no pick-up (E24 M6 T8, R3-1: one closed the screen).
-        !self.hot.online()
+        // A query of the host's (E24 M6 T9: a server's answers it too, MCL-STUB-106 lifted).
+        true
     }
 
     fn artifact_held(&self, heroes: (u16, u16), held: &Held) -> Option<Read> {
@@ -1730,6 +1754,15 @@ fn kept_in<H: GameHost>(
     )
 }
 
+/// Whether a trade is open with `player`'s seat in `hot` past the first `shown` told it (E24 M6 T9,
+/// design-m6 §6.61).
+fn trade_due<H: GameHost>(hot: &Seats<H>, player: PlayerId, shown: u32) -> bool {
+    hot.seat(player).is_some_and(|seat| {
+        let open = seat.view.as_ref().is_some_and(|v| v.trade.is_some());
+        open && seat.trades() > shown
+    })
+}
+
 /// The message the view of `player` keeps (E24 M8 T5b2c3c): the game `over`; a battle it
 /// `fights`; its next turn (the player in `turn` and its seat's turns' starts past those it
 /// showed, as [`window::Session::waited`] finds it); the player in turn human `before` and not
@@ -1812,7 +1845,9 @@ where
         if !self.waits {
             return Ok(None);
         }
-        Ok(kept_in(self.hot, self.player, self.shown, self.humans))
+        let trade = trade_due(self.hot, self.player, self.clock.trades);
+        Ok(kept_in(self.hot, self.player, self.shown, self.humans)
+            .or_else(|| trade.then_some(KeptMessage::Trade)))
     }
 
     /// [`window::Session::tick`]: whether the turn the view shows runs at the host's `now`.
@@ -2122,8 +2157,8 @@ where
     }
 
     /// The viewer's `command` at the host's `now` (E24 M5 T8, F1, R2-6): the session's clock read
-    /// first, as End Turn's; played as the viewer's while the turn the view shows runs, else
-    /// refused here (its time ran out: the view shows the expiry's box at its next tick). Why it
+    /// first, as End Turn's; played as the viewer's while the turn the view shows runs, or in its
+    /// trade, else refused here (its time ran out: the view shows the expiry's box at its next tick). Why it
     /// was refused, none when the game took it.
     ///
     /// # Errors
@@ -2133,7 +2168,11 @@ where
         if let Some(why) = self.held_refusal() {
             return Ok(Some(why));
         }
-        if !self.shows() {
+        // In a trade the visited hero's player's too, on the other's turn (E24 M6 T9, GAM-TEM-005).
+        let trades = matches!(command, GameCommand::Manage { .. })
+            && self.waits
+            && window::Session::trade(self).is_some();
+        if !self.shows() && !trades {
             return Ok(Some("the turn's time ran out".into()));
         }
         Ok(self.given(command)?.map(Refused::text))
@@ -2892,6 +2931,7 @@ pub(crate) mod tests {
     mod rejoin;
     mod screens;
     mod town;
+    mod trade;
 
     use h3_map_view::clock::Linked;
     use h3_map_view::engine::parse;
@@ -4523,9 +4563,8 @@ pub(crate) mod tests {
         crate::dialogs::attend(&mut *dialog, 70);
         assert_eq!(dialog.closed(), None);
         drop(dialog);
-        // A server's session reads no artifact held on a hero screen's cursor (MCL-STUB-106), so
-        // its screens take no pick-up (E24 M6 T8, R3-1, R2-2: one closed the screen).
-        assert!(!viewed.artifact_moves());
+        // A server's screens take a pick-up too (E24 M6 T9).
+        assert!(viewed.artifact_moves());
     }
 
     #[test]

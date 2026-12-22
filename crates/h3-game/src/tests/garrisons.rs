@@ -13,7 +13,8 @@ use h3_adventure::{
 };
 
 use super::decisions::{after_steps, move_hero, play, revisit};
-use super::manage::imp;
+use super::exchanges::managed_beside;
+use super::manage::{SECOND, imp, manage_rules, manage_setup};
 use super::mines::{adventure, fight};
 use super::rewards::{answered, win};
 use super::*;
@@ -422,7 +423,9 @@ fn a_team_s_garrison_opens_the_exchange_whose_commands_name_both_armies() {
     });
     assert_eq!(
         play(&mut state, &rules, RED, blue),
-        Err(GameCommandError::DecisionOpen)
+        Err(GameCommandError::Manage(ManageError::NotYourHero(
+            HeroId::new(1)
+        )))
     );
     // Its close only closes: the garrison keeps what the commands left there.
     let events = play(&mut state, &rules, RED, answered(Answer::Close)).unwrap();
@@ -446,6 +449,29 @@ fn a_team_s_garrison_opens_the_exchange_whose_commands_name_both_armies() {
             GameEvent::StackChanged { .. }
         ]
     ));
+}
+
+// covers: GAM-DEC-009, GAM-MAN-001, GAM-MAN-002
+#[test]
+fn a_hero_the_open_exchange_does_not_hold_is_managed_as_without_one() {
+    // E24 M6 T9, as beside a meeting (`exchanges`).
+    let rules = manage_rules();
+    let anchor = Pos::new(1, 1, 0);
+    let mut setup = manage_setup(&rules);
+    setup.map.objects = vec![garrison(
+        &rules,
+        "t:garrison",
+        anchor,
+        Some(RED),
+        vec![imp(0, 20)],
+    )];
+    let before = GameState::new(&rules, &setup, 7).unwrap();
+    let mut state = before.clone();
+    play(&mut state, &rules, RED, move_hero(0, &[anchor])).unwrap();
+    assert!(state.exchange(RED).is_some());
+    for held in [GARRISON, RED_ARMY] {
+        managed_beside((&before, &state), &rules, (SECOND, held));
+    }
 }
 
 // covers: GAM-DEC-009, GAM-MAN-001, ADV-GAR-003
