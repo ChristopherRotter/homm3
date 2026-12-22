@@ -218,9 +218,9 @@ impl<'a> Market<'a> {
                 });
                 let view = view(&*s)?;
                 let after = if refused.is_some() {
-                    self.open.refused(&view)
+                    self.open.refused(self.fixed.catalogue, &view)
                 } else {
-                    self.open.after(&view)
+                    self.open.after(self.fixed.catalogue, &view)
                 };
                 self.changed = true;
                 if after == After::Closed {

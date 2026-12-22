@@ -341,9 +341,9 @@ impl Run<'_> {
         self.lines.push(format!("command {command:?}"));
         let after = if let Some(why) = self.apply(command)? {
             self.lines.push(format!("refused {why}"));
-            open.refused(&self.begun.view)
+            open.refused(self.kit.catalogue, &self.begun.view)
         } else {
-            open.after(&self.begun.view)
+            open.after(self.kit.catalogue, &self.begun.view)
         };
         Ok(after == After::Closed)
     }
