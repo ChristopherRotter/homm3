@@ -158,8 +158,8 @@ worst, so more starts stand higher at the same quality.
 
 ### What was checked
 
-- `cargo fmt`, clippy with and without `lab`, `check-arch`, `check-rules`, `check-stubs`, `check-docs`; the tests of `h3-rmg` (@@A@@,
-  with `lab` @@B@@) and `h3-pack-rmg` (@@C@@, the oracle's digests among them). `RMG_GENERATOR_VERSION` stays 2.
+- `cargo fmt`, clippy with and without `lab`, `check-arch`, `check-rules`, `check-stubs`, `check-docs`; the tests of `h3-rmg` (388,
+  with `lab` 389) and `h3-pack-rmg` (71, the oracle's digests among them). `RMG_GENERATOR_VERSION` stays 2.
 - Not run: the coverage, the scoped verify, `bench-check` (its baselines wait for `e30/fill`'s change).
 
 ### Agent decisions (change freely)
