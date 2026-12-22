@@ -17,7 +17,6 @@ use h3_game::{Actor, GameRuleset, GameState};
 use super::command::{army_to_wire, artifact_place, place_to_engine};
 use super::{amounts, artifact_sales, hero_details, hero_facts, pos, stock_entries, thieves_guild};
 use crate::map::{castable, query as battle_query};
-use crate::wire::WireU64;
 use crate::wire::game::{
     BookSpell, FactsTold, GameAnswer, GameQuery, GlanceAnswer, Held, HeldRefusal, LeaderStatistic,
     Merchants, MonsterGlance, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle,
