@@ -864,33 +864,6 @@ clock among the same 110 creatures, a different one each run (the window's check
 pick from the client's seeded picks (`Hosted::picks`: the same creature for the same game); (c) one
 fixed creature. **Built (a)**, as the original's meanwhile. **Recommended (a)**. Blocks nothing.
 
-#### MCL-Q115 — A session lost in the setup, or a failed game receive, ends the program (E24 M8 T7a, a reading)
-
-The original shows GENRLTXT 329 and calls `game_shutdown` (the program ends) when DirectPlay says
-the session is lost in the scenario screen (1076) or a guest's receive of the game fails
-(`network_game_join` 0x589B20; §8.40). Options: (a) the original's: the client ends; (b) the box,
-then the main menu. **Recommended (b)**: nothing is left to save, the server keeps the game.
-Built at T7d and T7e.
-
-#### MCL-Q116 — The passwords and the list's selection (E24 M8 T7a, a reading)
-
-The Host dialog's second edit is the session's password (GENRLTXT 454); Join asks it only for a
-session that needs one (458 a wrong one); Search's copy shows one (462) but never sends it (an
-original oddity); our server has no password (a seat's token, an account: E28). The list's
-selection follows the row's index across the refresh each second (`multiplayer_dialog_proc`), so
-it moves to another session when the rows change. Options: (a) the password edits shown and their
-text unused (as Search's already is), no row marked with a password (`muGstat` frame 2 never),
-the selection kept by the game's id; (b) passwords made real on the server (a game's password
-checked at join, 458), the selection by id; (c) all as the original's (the selection by index).
-**Recommended (a)**: private games are E28's with accounts. Built at T7c.
-
-#### MCL-Q117 — The guests' waits drop other guests' messages (E24 M8 T7a, a reading)
-
-The guests' wait dialog at Begin (1082 with GENRLTXT 731, 1045 with 534; `scenario_wait_proc`
-0x5891B0) closes at the host's next message and drops any other machine's meanwhile: a chat line
-another guest sends then is lost to every guest. Options: (a) kept: the lines shown once the wait
-ends; (b) the original's: dropped. **Recommended (a)**. Built at T7e.
-
 #### MCL-Q122 — The address's line says "your" address (E24 M8 T7c, a mapping)
 
 Stage 2's line under TCP/IP is GENRLTXT 460, "Your IP Address:" and the machine's own address, for

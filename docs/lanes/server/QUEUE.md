@@ -19,6 +19,28 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-22 (the map-client lane, E24 M8 T7b3 and T9, `map-client/e24-m8-t7b3`, **#1765**, `cross-lane`
+  with the user's consent; **changed in your crates, for your review**): M8's review's fixes on the
+  server (design-m8 §8.51) and the client's setup link (§8.45). `docs/06-security.md`'s and
+  ADR-0018's lines in #1764.
+  - **Protocol v152:** a slot's own record and the computers' by colour, `SetupColours` (all eight in
+    one request, for `SetupColour`), `SetupLook`, `SetupHeroes` out of the state, the list's `last`,
+    `MapGameInfo::setup`, `Refusal::TooManyLines`; a request that changes nothing is answered to its
+    sender alone. In play: `Timers::sync` (a level-up's time), no `GameTurn` after a run-out
+    battle, a hidden battle's chess clocks, two grounds on one anchor.
+  - **The whole journal's format 3:** a host's map stored and named by its SHA-256 (`whole::host::Key`;
+    `sha2` a direct dependency); format 2 still reads; a restore checks the start's state hash
+    first. An older server reads no journal of format 3.
+  - **New `[limits]`:** `host_map_piece_ms` (10 s), `replay_maps_bytes` (1 GiB), `lobby_listing_ms` (an
+    hour), `lines_per_second` (3); `host_map_bytes` is 4 MiB by default (was 16), and a
+    `host_map_upload_rate` that only just fitted `host_map_upload_ms` is refused at the start.
+  - `crates/h3-server/shipped-summaries.txt` with `shipped::summary_hash`: `original_data` checks it
+    (`--print-summaries` prints it anew after a change of `MapSummary`).
+  - **Yours:** your HANDOFF still names `PROTOCOL_VERSION` 150 and the whole journal's older format;
+    `<data>/void/` has no bound and a client can push replays out of the archive by their count.
+    **To weigh:** a host's list goes under the message rates (the 159 shipped maps are 69 messages:
+    about seven seconds until a guest has it whole); its pieces outside them, as an upload's are,
+    would show it at once.
 - 2026-12-21 (the map-client lane, E24 M8 T7b2b, `map-client/e24-m8-t7b2b`, **#1758**, `cross-lane`
   with the user's consent; **changed in your crates, for your review; nothing to build**): Begin on
   the wire (design-m8 §8.44), **protocol v151**. `h3-protocol`: `SetupBegin`, five refusals,
