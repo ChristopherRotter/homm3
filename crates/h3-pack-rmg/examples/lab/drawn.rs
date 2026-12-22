@@ -3,7 +3,7 @@
 //! Voronoi cells. It costs as much as some dozens of the model's estimates, a small part of steps 3
 //! to 6.
 
-use h3_rmg::{Cell, Cells, LabInput, Water, ZoneGenerator};
+use h3_rmg::{Cell, Cells, LabProbe, Placement, Water, ZoneGenerator};
 
 use crate::borders::Borders;
 use crate::model::{Expected, Layout, Problem};
@@ -33,6 +33,22 @@ const SEA: u8 = 0x7F;
 
 /// A template zone's cell that is its land.
 const LAND: u8 = 0x80;
+
+/// The layout as the engine's probe takes it.
+pub fn placed(problem: &Problem, layout: &Layout, zones: &[ZoneGenerator]) -> Vec<Placement> {
+    let mut gens = zones.to_vec();
+    layout.write(problem, &mut gens);
+    placements(&gens)
+}
+
+/// What the zone generators have of a layout.
+pub fn placements(zones: &[ZoneGenerator]) -> Vec<Placement> {
+    let place = |g: &ZoneGenerator| Placement {
+        position: g.position,
+        size: g.size,
+    };
+    zones.iter().map(place).collect()
+}
 
 /// Per cell of the level its template zone and whether it is land of it, [`SEA`] a water zone's.
 pub fn codes(problem: &Problem, cells: &Cells, level: usize) -> Vec<u8> {
@@ -157,14 +173,12 @@ impl Drawn {
     pub fn draw(
         problem: &Problem,
         layout: &Layout,
-        input: &LabInput<'_>,
+        probe: &mut LabProbe<'_>,
         zones: &[ZoneGenerator],
         borders: &mut Borders,
     ) -> Option<Self> {
-        let mut gens = zones.to_vec();
-        layout.write(problem, &mut gens);
-        let (cells, _) = input.probe.draw(&gens, borders)?;
-        Some(Self::new(problem, &cells))
+        let cells = probe.draw_by(&placed(problem, layout, zones), borders)?;
+        Some(Self::new(problem, cells))
     }
 
     /// The objectives as the drawn map has them; a connection whose zones have little in common

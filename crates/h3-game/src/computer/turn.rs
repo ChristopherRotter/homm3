@@ -21,8 +21,10 @@
 //! turn on its own town's entrance and a walk's move into its own town visit the town first
 //! (`super::visit`, CPU-TWN-016, an errand; [`visit`]), the hero's turn going on after it.
 //!
-//! What the frame calls and the engine or E31 has not built yet is stubbed: the patrol
-//! (`AI-STUB-5`: no patrol in the game state).
+//! Since E12 T40 a hero with a patrol from the map (GAM-HER-007,
+//! `h3_adventure::AdventureState::patrol`) plays after the free ones and, at radius 0, never moves;
+//! the planning (`super::plan`) keeps its destinations inside. The policy keeps to it on every seat
+//! it plays, a human's too: no rule of the engine reads a patrol.
 
 use alloc::vec::Vec;
 
@@ -486,7 +488,7 @@ pub(super) fn meet(
         .or_else(|| {
             state
                 .exchange(player)
-                .map(|exchange| Meeting::new(exchange.hero, Met::Garrison(exchange.garrison)))
+                .map(|exchange| Meeting::new(exchange.hero, Met::Garrison))
         });
     let (meeting, turn) = met.zip(memory.today(state.day()))?;
     begin(state, rules, player, turn, Routine::Meeting(meeting))
@@ -538,14 +540,14 @@ pub(super) enum Pick<'s> {
 /// 0x526000; survey §1.2; CPU-TRN-003): the hero a garrison just sent out, if it stands on the
 /// map; else among its heroes on the map with points left (the overlay's, CPU-WLK-011) and not
 /// done, the least sum of the primary skills ([`primary_sum`]), a tie to the earlier in its list
-/// of heroes (GAM-HER-003), the alone flag when it alone qualified. A free hero before a
-/// patrolling one: the engine has no patrol, every hero is free (`AI-STUB-5`). With none the
-/// player's selected hero none (0x526B9A, 0x5260F9: the selection and its danger map dropped,
-/// CPU-WLK-010); then with fewer than eight heroes on the map,
-/// the first of its towns (in `TownId` order, the engine's order of a player's towns) whose
-/// garrison hero carries creatures, has points and is not done, with no hero on its entrance:
-/// that hero sent out, if the engine allows the move (`TownHeroChange::Leave`; the original's
-/// `town_garrison_to_visitor` 0x5BE390 tests nothing more).
+/// of heroes (GAM-HER-003), the alone flag when it alone qualified. Before the sum a hero without
+/// a patrol comes before one with (0x526B42, the copy's 0x5260A2; GAM-HER-007, E12 T40), whatever
+/// its radius. With none the player's selected hero none (0x526B9A, 0x5260F9: the selection and its
+/// danger map dropped, CPU-WLK-010); then with fewer than eight heroes on the map, the first of its
+/// towns (in `TownId` order, the engine's order of a player's towns) whose garrison hero carries
+/// creatures, has points and is not done, with no hero on its entrance: that hero sent out, if the
+/// engine allows the move (`TownHeroChange::Leave`; the original's `town_garrison_to_visitor`
+/// 0x5BE390 tests nothing more).
 // rule: CPU-TRN-003
 pub(super) fn next_hero<'s>(
     state: &'s GameState,
@@ -557,8 +559,7 @@ pub(super) fn next_hero<'s>(
     if let Some(hero) = turn.next.take().and_then(|hero| adventure.hero(hero)) {
         return Pick::Hero(hero, false);
     }
-    // stub: AI-STUB-5
-    let mut best: Option<((u16, u32), &HeroOnMap)> = None;
+    let mut best: Option<((bool, u16, u32), &HeroOnMap)> = None;
     let mut qualifying = 0_usize;
     for hero in adventure
         .heroes()
@@ -566,7 +567,8 @@ pub(super) fn next_hero<'s>(
         .filter(|hero| hero.owner == player && turn.points(hero) > 0 && !turn.is_asleep(hero.id))
     {
         qualifying += 1;
-        let key = (primary_sum(state, rules, hero.id), hero.listed);
+        let patrols = adventure.patrol(hero.id).is_some();
+        let key = (patrols, primary_sum(state, rules, hero.id), hero.listed);
         if best.is_none_or(|(least, _)| key < least) {
             best = Some((key, hero));
         }
@@ -641,12 +643,13 @@ pub(super) fn counted(value: u8, floor: u16) -> u16 {
 /// `hero`'s turn (`ai_hero_turn` 0x5261F0; survey §1.3; CPU-TRN-004), `alone` its alone flag:
 /// first, unless `visited` (its turn going on after it), a visit of its own town on whose entrance
 /// it stands (`ai_town_visit` 0x5253D0 at 0x526262, at every pick; [`visit`], CPU-TWN-016): the
-/// visit's errand, the hero kept to go on ([`Turn::visit`]); and the patrol of radius 0 that never
-/// moves (`AI-STUB-5`); then with points left (the visit spends none, but its victory town's hold
-/// sets them to 0, CPU-TWN-024) the selection and the danger map
-/// ([`select`]), the boat marks (`walk::marks`) and the search ([`search_and_walk`]): a
-/// destination starts the walk, which the frame resumes, its garrison step after it; else the
-/// hero is done and [`garrison`]'s step.
+/// visit's errand, the hero kept to go on ([`Turn::visit`]); then a hero with a patrol of radius 0
+/// (GAM-HER-007, E12 T40) loses its points and its turn ends, no selection, search or garrison
+/// step (0x526267 to 0x526281): it never moves; then with points left (the visit spends none, but
+/// its victory town's hold sets them to 0, CPU-TWN-024) the selection and the danger map
+/// ([`select`]), the boat marks (`walk::marks`) and the search ([`search_and_walk`]): a destination
+/// starts the walk, which the frame resumes, its garrison step after it; else the hero is done and
+/// [`garrison`]'s step.
 // rule: CPU-TRN-004
 fn hero_turn(
     state: &GameState,
@@ -669,7 +672,12 @@ fn hero_turn(
             return visit(state, rules, player, turn, (hero.id, town));
         }
     }
-    // stub: AI-STUB-5
+    // The points the overlay's (CPU-WLK-011), so the hero is not picked again in either pass.
+    let patrol = state.adventure().patrol(hero.id);
+    if patrol.is_some_and(|patrol| patrol.radius == 0) {
+        turn.spend(hero.id, ZEROED);
+        return None;
+    }
     let alone = select(state, rules, turn, (hero, alone));
     let marks = walk::marks(state, rules, player);
     match search_and_walk(

@@ -53,8 +53,11 @@
 //! ([`Open::give`]); every input is theirs until they close ([`Child`]). The garrison logic's texts
 //! and modes are shared with the town screen since M7 T2c3 ([`garrison::Hints`], [`Mode`]; the
 //! selection's frames `garrison::frames`); the clicks they lead to stay each dialog's.
-//! *Provisional* (the agent's): Split's hotkey (`D`) and a right press over a window it opens
-//! (`MCL-STUB-101`) are not built.
+//! - **A right press over its creature dialog** (E24 M6 T6h, design §6.49): the description of the
+//!   item there ([`Answer::Described`]), laid out by the host and held over both while the button
+//!   is ([`Open::describe`]).
+//!
+//! *Provisional* (the agent's): Split's hotkey (`D`) is not built.
 
 use alloc::format;
 use alloc::string::String;
@@ -213,11 +216,9 @@ impl Stack {
 }
 
 /// A map garrison's exchange's upper bar (E24 M6 T4a; `garrison_exchange_dialog` 0x5D1130): the
-/// garrison and the bar's owner.
+/// bar's owner (the garrison is the open exchange's, without an index: E12 T44).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Garrison {
-    /// The garrison's object index (the army commands' `ArmyRef::MapGarrison`).
-    pub index: u32,
     /// The bar's owner: the record's colour when its troops may be taken out, none (−1) when
     /// not (the crest hidden, the bar no player's).
     pub owner: Option<u8>,
@@ -359,6 +360,9 @@ pub enum Answer {
     /// then gives the dialog the engine's view again ([`Open::refresh`]) whether the engine took
     /// it or not: the click ends there.
     Command(GameCommand),
+    /// The creature dialog's description under a right press (its text and picture): the host lays
+    /// it out as a popup (style 4) and gives it back ([`Open::describe`]).
+    Described(String, Option<message::Picture>),
     /// The OK closed it: the host sends the decision's `Close`.
     Ok,
 }
@@ -585,7 +589,7 @@ impl Open {
     const fn at(&self, (bar, slot): (Bar, u8)) -> At {
         let whose = match (bar, self.army.garrison) {
             (Bar::Upper, None) => Whose::Group,
-            (Bar::Upper, Some(g)) => Whose::MapGarrison(g.index),
+            (Bar::Upper, Some(_)) => Whose::MapGarrison,
             (Bar::Lower, _) => Whose::Hero(self.army.hero),
         };
         At { whose, slot }
@@ -782,10 +786,16 @@ impl Open {
     /// The right button pressed at `point` (`garrison_dialog_proc` 0x5D0959): on a slot's frame
     /// that slot becomes the hovered one and, holding a stack, its creature dialog is held there
     /// (no Dismiss); on the portrait the click in the hover's mode, as a left press's; nothing
-    /// else (nor while something shows over the dialog: the creature dialog's own descriptions
-    /// held over it are not built, `MCL-STUB-101`).
-    // stub: MCL-STUB-101 (a held description over the army dialog's creature dialog)
+    /// else. While its creature dialog runs over it, that dialog's description of the item there
+    /// ([`Answer::Described`]; E24 M6 T6h, design §6.49); nothing over its other windows.
     pub fn right_press(&mut self, point: [i32; 2], shift: bool) -> Answer {
+        if let Some(Child::Creature(open)) = &self.child {
+            return open
+                .describe(point)
+                .map_or(Answer::Nothing, |(text, picture)| {
+                    Answer::Described(text, picture)
+                });
+        }
         if self.child.is_some() || self.window.holds_mouse() {
             return Answer::Nothing;
         }
@@ -807,8 +817,22 @@ impl Open {
         })
     }
 
-    /// The right button released: the creature dialog it held closes.
+    /// The description `popup` laid out by the host for [`Answer::Described`], held over the
+    /// creature dialog.
+    pub fn describe(&mut self, popup: MessageBox) -> Answer {
+        if let Some(Child::Creature(open)) = &mut self.child {
+            open.hold(popup);
+        }
+        Answer::Changed
+    }
+
+    /// The right button released: the creature dialog it held closes, or the description held
+    /// over the one that runs.
     pub fn right_release(&mut self) -> Answer {
+        if let Some(Child::Creature(open)) = &mut self.child {
+            let answer = open.right_release();
+            return self.creature_answer(answer);
+        }
         if matches!(self.child, Some(Child::Held(_))) {
             self.child = None;
             return Answer::Changed;
@@ -1122,10 +1146,7 @@ impl Open {
         let boxed = |m: &MessageBox| m.dialog.draws(&m.shown, players);
         match &self.child {
             Some(Child::Creature(open) | Child::Held(open)) => {
-                draws.extend(boxed(&open.modal.open.message));
-                if let Some(asked) = &open.asked {
-                    draws.extend(boxed(&asked.message));
-                }
+                draws.extend(open.boxes().flat_map(boxed));
             }
             Some(Child::Split(open)) => draws.extend(open.dialog.draws(players)),
             Some(Child::Notice(open)) => draws.extend(boxed(&open.message)),
@@ -1146,10 +1167,7 @@ impl Open {
         let mut boxes = vec![rect(&self.window.message, Some(SIZE))];
         match &self.child {
             Some(Child::Creature(open) | Child::Held(open)) => {
-                boxes.push(rect(&open.modal.open.message, None));
-                if let Some(asked) = &open.asked {
-                    boxes.push(rect(&asked.message, None));
-                }
+                boxes.extend(open.boxes().map(|shown| rect(shown, None)));
             }
             Some(Child::Split(open)) => boxes.push(rect(&open.dialog.window.message, None)),
             Some(Child::Notice(open)) => boxes.push(rect(&open.message, None)),
@@ -1220,7 +1238,7 @@ pub fn child(
 /// each stack named by the catalogue, the hero's owner and its large portrait (`portraits` by
 /// its look's portrait, else by its type: E24 M6 T3a, MCL-Q61), the title; since E24 M6 T4a a
 /// map garrison's exchange (`Decision::Exchange`): the garrison's army above, its title, the
-/// garrison by index with its bar's owner (the view's garrison's owner when its troops may be
+/// garrison with its bar's owner (the view's garrison's owner when its troops may be
 /// taken out, else none: `garrison_exchange_dialog` 0x5D1130). None without such a decision, a
 /// stack the tables lack, or an exchange's garrison the view does not show.
 #[must_use]
@@ -1236,7 +1254,6 @@ pub fn of(sources: &Sources<'_>, view: &GameObservation, portraits: &[String]) -
         }
         Some(Decision::Exchange {
             hero,
-            garrison,
             object,
             removable,
             army,
@@ -1246,11 +1263,7 @@ pub fn of(sources: &Sources<'_>, view: &GameObservation, portraits: &[String]) -
                 .iter()
                 .find(|g| g.object_type == object.object_type && g.anchor == object.anchor)?;
             let owner = shown.owner.filter(|_| *removable);
-            let garrison = Garrison {
-                index: *garrison,
-                owner,
-            };
-            (*hero, army, Title::Garrison, Some(garrison))
+            (*hero, army, Title::Garrison, Some(Garrison { owner }))
         }
         _ => return None,
     };

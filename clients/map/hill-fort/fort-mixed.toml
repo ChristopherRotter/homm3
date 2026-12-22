@@ -1,0 +1,19 @@
+# A Hill Fort (E24 M6 T6e; docs/epics/E24-design-m6.md §6.41) whose every upgrade Red pays: Red's
+# Ranger below a Hill Fort anchored at (11, 9), its entrance the anchor itself, with Pikemen x 20
+# (free), Archers x 10 (125 gold), Wood Elves x 3 (37), Pegasi x 3 (56), an Angel (2 000 gold and 2
+# gems) and Rogues x 5 (no upgrade), the seventh slot empty; Blue's hero far off; a town of Red's
+# out of the way; Red's treasury Normal's start (the engine's difficulty).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [11, 10], class = 2, map_army = [[0, 20], [2, 10], [18, 3], [20, 3], [12, 1], [143, 5]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVXhilg0.def", at = [11, 9] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [24, 24] }
+reselect = [11, 10]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

@@ -115,6 +115,23 @@ impl<O: Ord> Lobby<O> {
         self.games.values().filter(ends).count()
     }
 
+    /// Whether the game `game`, over with no connection in it, may stay for a seat that was away at
+    /// its end (E24 M8 T8b; design-m8 §8.50): while the lobby lists fewer games that are over and
+    /// older (by id) than it takes games, in total and of its origin. A game over counts for no
+    /// creation, so without this bound one origin's ended games would pile up for as long as they
+    /// may stay.
+    pub fn may_stay(&self, game: u32) -> bool {
+        let Some(origin) = self.origin(game) else {
+            return false;
+        };
+        let older = self.games.range(..game).map(|(_, entry)| entry);
+        let over = older.filter(|e| e.info.phase() == Phase::Over);
+        let (total, here) = over.fold((0, 0), |(total, here), e| {
+            (total + 1, here + usize::from(e.origin == *origin))
+        });
+        total < self.limits.games && here < self.limits.games_per_origin
+    }
+
     /// The answer to `ListGames`: the offers and the games, by id; the map offers and the whole
     /// games, by id (E16 M5 T9a); the rules for hosts' maps (E24 M8 T2c2b); the games in setup,
     /// by id (E24 M8 T7b1).

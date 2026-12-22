@@ -170,6 +170,16 @@ pub enum Key {
     Digit1,
     /// The 2 above the letters (E24 M4 T2c: a level-up's right offer, scan code 3).
     Digit2,
+    /// The 3 above the letters (E24 M6 T6e: a Hill Fort's third row, scan code 4).
+    Digit3,
+    /// The 4 above the letters (E24 M6 T6e, T6g: the view of the world's third zoom, scan code 5).
+    Digit4,
+    /// The 5 above the letters (E24 M6 T6e, scan code 6).
+    Digit5,
+    /// The 6 above the letters (E24 M6 T6e, scan code 7).
+    Digit6,
+    /// The 7 above the letters (E24 M6 T6e: a Hill Fort's last row, scan code 8).
+    Digit7,
     /// The keypad's 1 (E24 M2 T4b: in either NumLock state, as SDL 3 names them).
     Keypad1,
     /// The keypad's 2 (E24 M2 T4b: in either NumLock state, as SDL 3 names them).
@@ -251,6 +261,11 @@ impl Key {
             SDLK_F12 => Self::F12,
             SDLK_1 => Self::Digit1,
             SDLK_2 => Self::Digit2,
+            SDLK_3 => Self::Digit3,
+            SDLK_4 => Self::Digit4,
+            SDLK_5 => Self::Digit5,
+            SDLK_6 => Self::Digit6,
+            SDLK_7 => Self::Digit7,
             SDLK_KP_1 => Self::Keypad1,
             SDLK_KP_2 => Self::Keypad2,
             SDLK_KP_3 => Self::Keypad3,
@@ -320,6 +335,11 @@ impl Key {
             Self::F12 => "F12",
             Self::Digit1 => "1",
             Self::Digit2 => "2",
+            Self::Digit3 => "3",
+            Self::Digit4 => "4",
+            Self::Digit5 => "5",
+            Self::Digit6 => "6",
+            Self::Digit7 => "7",
             Self::Keypad1 => "Keypad1",
             Self::Keypad2 => "Keypad2",
             Self::Keypad3 => "Keypad3",
@@ -334,7 +354,7 @@ impl Key {
     }
 
     /// Every key a table may name, in the enum's order: all but [`Key::Other`].
-    pub const ALL: [Self; 62] = [
+    pub const ALL: [Self; 67] = [
         Self::Escape,
         Self::Space,
         Self::Right,
@@ -388,6 +408,11 @@ impl Key {
         Self::F12,
         Self::Digit1,
         Self::Digit2,
+        Self::Digit3,
+        Self::Digit4,
+        Self::Digit5,
+        Self::Digit6,
+        Self::Digit7,
         Self::Keypad1,
         Self::Keypad2,
         Self::Keypad3,
@@ -2058,6 +2083,10 @@ mod tests {
         // E24 M4 T2c: the level-up's 1 and 2.
         assert_eq!(Key::of(SDLK_1).map(Key::name), Some("1"));
         assert_eq!(Key::from_name("2"), Some(Key::Digit2));
+        // E24 M6 T6e: a Hill Fort's rows' 3 to 7.
+        let rows = [SDLK_3, SDLK_4, SDLK_5, SDLK_6, SDLK_7];
+        let named = rows.map(|k| Key::of(k).map_or("", Key::name));
+        assert_eq!(named, ["3", "4", "5", "6", "7"]);
         // A key no table names (E17 M5 T8b2): after every named one, found by no name.
         assert!(Key::ALL.iter().all(|&k| k < Key::Other));
         assert_eq!(Key::from_name(Key::Other.name()), None);

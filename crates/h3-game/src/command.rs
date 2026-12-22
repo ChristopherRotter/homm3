@@ -451,7 +451,8 @@ pub enum GameCommandError {
     SlotClosed,
     /// A University's purchase the treasury cannot pay (GAM-DEC-006, E08 T63a); since E08 T84b2
     /// also a `BuildBoat` (ADV-SHY-003), checked after the adventure's own checks; since E08 T95b
-    /// a hire dialog's purchase (GAM-DEC-008), checked after the map's ([`Self::Hire`]).
+    /// a hire dialog's purchase (GAM-DEC-008), checked after the map's ([`Self::Hire`]); since E12
+    /// T46 a specialist's upgrade (GAM-MAN-004).
     CannotPay,
     /// A hire dialog's purchase the map refused (GAM-DEC-008, ADV-HIR-002; E08 T95b), in this
     /// order: the creature not the source's, the amount 0 or above its count, no room in the army
@@ -549,6 +550,12 @@ impl fmt::Display for MapCastError {
 }
 
 impl core::error::Error for MapCastError {}
+
+impl From<ManageError> for GameCommandError {
+    fn from(error: ManageError) -> Self {
+        Self::Manage(error)
+    }
+}
 
 impl fmt::Display for GameCommandError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -923,16 +930,14 @@ pub enum GameEvent {
     },
     /// A map garrison's exchange opened (GAM-DEC-009, ADV-GAR-003; E08 T114a2, increment 12's
     /// design note §13): its owner's army commands name the hero's army and the garrison's
-    /// (`h3_adventure::ArmyRef::MapGarrison`) until its `Close`; the garrison's stacks follow as
-    /// [`Self::StackChanged`], one event per stack in slot order (none for an empty garrison), and
-    /// its commands' changes as theirs. Seen by the owner.
+    /// (`h3_adventure::ArmyRef::MapGarrison`, no index: E12 T44) until its `Close`; the garrison's
+    /// stacks follow as [`Self::StackChanged`], one event per stack in slot order (none for an
+    /// empty garrison), and its commands' changes as theirs. Seen by the owner.
     ExchangeOpened {
         /// The hero's owner.
         player: PlayerId,
         /// The visiting hero, on the garrison's entrance.
         hero: HeroId,
-        /// The garrison's object index, which the army commands name.
-        garrison: u32,
         /// The garrison's type.
         object_type: ObjectTypeId,
         /// The garrison's anchor.
@@ -1369,6 +1374,24 @@ pub enum GameEvent {
         /// names its message (the text is the client's).
         event: u16,
     },
+    /// Creatures a town event added to its town's dwellings (TWN-EVT-004; E24 M7 R6): one per
+    /// line it added to, in the record's order, after its buildings' [`Self::TownBuilt`] and
+    /// before the owner's view with the new counts ([`Self::TownChanged`]), so a client shows what
+    /// came without a view of the counts before it (day 1's fire inside the build:
+    /// [`crate::GameState::start_events`]). Creatures lost for want of a dwelling are not told.
+    /// Seen by the owner.
+    TownCreaturesAdded {
+        /// The town's owner.
+        player: PlayerId,
+        /// The town.
+        town: TownId,
+        /// The event, by its place in the town's list, as its [`Self::TownEventFired`]'s.
+        event: u16,
+        /// The creature whose count rose: the line's highest step whose dwelling is ever built.
+        creature: CreatureTypeId,
+        /// How many came.
+        count: u16,
+    },
     /// A player not defeated has heroes and no town at a check whose days were not counting
     /// (GAM-END-002; E10 T4, design note §10, §15): its days set to 7. Seen by the player; the
     /// clients show the original's GENRLTXT 7 only when the player is the one acting (A-55,
@@ -1686,6 +1709,7 @@ fn run<S: Sink>(
                 } => Some(state.boat_price(rules, player, *object_type, *anchor)?),
                 AdventureCommand::MoveHero { .. }
                 | AdventureCommand::Walk { .. }
+                | AdventureCommand::FlyTo { .. }
                 | AdventureCommand::Revisit { .. }
                 | AdventureCommand::Dig { .. } => None,
             };

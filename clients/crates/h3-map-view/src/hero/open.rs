@@ -142,6 +142,10 @@ pub enum Answer {
     Changed,
     /// Open this over the screen: the host lays it out and gives it back ([`Open::give`]).
     Open(Opening),
+    /// The creature dialog's description under a right press (its text and picture; E24 M6 T6h,
+    /// design §6.49): the host lays it out as a popup (style 4) and gives it back
+    /// ([`Open::describe`]).
+    Described(String, Option<message::Picture>),
     /// The engine's command the host sends (a move, a split or a stack's dismissal; the
     /// formation; the tactics flag; an artifact's move, a combination's assembly or
     /// disassembly), then gives the screen the engine's view again ([`Open::refresh`]) whether
@@ -671,7 +675,7 @@ impl Open {
         }
         if let Some(child) = &mut self.child {
             if right {
-                return Answer::Nothing;
+                return described(child, point, Answer::Described, Answer::Nothing);
             }
             let done = child.press(point);
             return self.done(done, texts);
@@ -1028,7 +1032,15 @@ impl Open {
         self.hover(id, texts);
     }
 
-    /// The right button released: the box or dialog it held closes (the book's box over the book).
+    /// The description `popup` laid out by the host for [`Answer::Described`], held over the
+    /// creature dialog.
+    pub fn describe(&mut self, popup: MessageBox) -> Answer {
+        (self.child.iter_mut()).for_each(|child| child.hold(popup.clone()));
+        Answer::Changed
+    }
+
+    /// The right button released: the box or dialog it held closes (the book's box over the book),
+    /// or the description held over the creature dialog.
     pub fn right_release(&mut self) -> Answer {
         if let Some(book) = &mut self.book {
             let answer = book.right_release();
@@ -1038,7 +1050,10 @@ impl Open {
             self.child = None;
             return Answer::Changed;
         }
-        Answer::Nothing
+        match self.child.as_mut().map(Child::right_release) {
+            Some(Done::Changed) => Answer::Changed,
+            _ => Answer::Nothing,
+        }
     }
 
     /// A key down by the original's scan code `scan` (`by` the key whose release clicks): the
@@ -1421,7 +1436,50 @@ fn split(open: &split::Open, answer: SplitAnswer) -> Done {
     }
 }
 
+/// What a right press at `point` over `child` answers its screen's host (E24 M6 T6h, design
+/// §6.49): the creature dialog's description there by `as_described`, else `nothing`.
+pub(crate) fn described<A>(
+    child: &Child,
+    point: [i32; 2],
+    as_described: impl FnOnce(String, Option<message::Picture>) -> A,
+    nothing: A,
+) -> A {
+    let Child::Creature(open) = child else {
+        return nothing;
+    };
+    match open.describe(point) {
+        Some((text, picture)) => as_described(text, picture),
+        None => nothing,
+    }
+}
+
 impl Child {
+    /// The description `popup` held over the creature dialog (nothing over another window).
+    pub fn hold(&mut self, popup: MessageBox) {
+        if let Self::Creature(open) = self {
+            open.hold(popup);
+        }
+    }
+
+    /// The right button released: the creature dialog's held description closes.
+    pub fn right_release(&mut self) -> Done {
+        match self {
+            Self::Creature(open) => viewed(open.right_release()),
+            _ => Done::Nothing,
+        }
+    }
+
+    /// Whether the right button holds something over the screen (a held one, or the creature
+    /// dialog's description): the cursor hidden (`popup_run_held` 0x602A40).
+    #[must_use]
+    pub fn holds(&self) -> bool {
+        match self {
+            Self::Held(_) => true,
+            Self::Creature(open) => open.describes(),
+            Self::Told(_) | Self::Split(_) => false,
+        }
+    }
+
     /// The press samples its buttons started since they were last taken (E24 M7 T8b,
     /// `h3_ui::press`): a box's, the creature dialog's and its question's, the split dialog's OK
     /// and Cancel; a held one has none.
@@ -1521,7 +1579,7 @@ impl Child {
         }
     }
 
-    /// Its draw list (a creature dialog's with its question over it), the player's colours from
+    /// Its draw list (a creature dialog's with what shows over it), the player's colours from
     /// `players` (the meeting's too, T4b2a).
     #[must_use]
     pub fn draws(&self, players: &str) -> Vec<Draw> {
@@ -1529,19 +1587,13 @@ impl Child {
         match self {
             Self::Told(open) => boxed(&open.message),
             Self::Held(held) => boxed(held),
-            Self::Creature(open) => {
-                let mut draws = boxed(&open.modal.open.message);
-                if let Some(asked) = &open.asked {
-                    draws.extend(boxed(&asked.message));
-                }
-                draws
-            }
+            Self::Creature(open) => open.boxes().flat_map(boxed).collect(),
             Self::Split(open) => open.dialog.draws(players),
         }
     }
 
     /// Its boxes (`[x, y, width, height]`, each by its shadow's size): a creature dialog's
-    /// question after it.
+    /// question and held description after it.
     #[must_use]
     pub fn boxes(&self) -> Vec<[i32; 4]> {
         let rect = |m: &MessageBox| {
@@ -1552,13 +1604,7 @@ impl Child {
         match self {
             Self::Told(open) => vec![rect(&open.message)],
             Self::Held(held) => vec![rect(held)],
-            Self::Creature(open) => {
-                let mut boxes = vec![rect(&open.modal.open.message)];
-                if let Some(asked) = &open.asked {
-                    boxes.push(rect(&asked.message));
-                }
-                boxes
-            }
+            Self::Creature(open) => open.boxes().map(rect).collect(),
             Self::Split(open) => vec![rect(&open.dialog.window.message)],
         }
     }

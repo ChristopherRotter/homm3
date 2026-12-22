@@ -2480,7 +2480,8 @@ pub enum ServerMessage {
     /// What the game's start told the viewer (E09 T92a, v143; MCL-Q311 (a)): the first group's
     /// day-1 turn start, which runs inside the game's build (`h3_game::GameState::start_events`:
     /// the treasury's changes, `TimedEventFired` and `TownEventFired` with their texts, each town
-    /// event's `TownBuilt` with its views and visits, the creatures' views), as the viewer may see
+    /// event's `TownBuilt` with its views and visits, the creatures added and their views, since
+    /// v158 last its own heroes' movement and marks they changed), as the viewer may see
     /// it and as a later turn start's `GameEvents` tells it, but its `TurnStarted` (the snapshot
     /// shows the turn under way). Once, when the game starts, right after the viewer's first
     /// `GameSnapshot` (and its `GameClock`), before the turns, to a viewer that may see any of it;
@@ -2705,6 +2706,36 @@ pub enum ServerMessage {
         whisper: bool,
         /// The line.
         text: String,
+    },
+    /// Another player's seat lost its connection in the running game (E24 M8 T8b, v157;
+    /// design-m8 §8.50, MCL-Q150 (a)), however it went: unnumbered and unrecorded, as `Said`. To
+    /// every connection that holds another seat, once; to a joiner after its `GameJoined` for each
+    /// seat away then. Never of a defeated player's or a handed-over one's (its hand-over is its
+    /// `PlayerHandedOver`, its defeat its `PlayerDefeated`: neither is a `SeatBack`), never after
+    /// the end; nothing of the connection itself (no address, no account).
+    SeatAway {
+        /// The player whose seat it is: its index among the map's players.
+        player: u8,
+        /// What is left of its grace as the message goes, in milliseconds (at most `u32::MAX`):
+        /// past it the server's computer takes the player over. It runs while another seat is held
+        /// (the receiver's is). None: a server without a grace, whose seats wait for their players
+        /// however long.
+        grace_ms: Option<u32>,
+    },
+    /// The seat a `SeatAway` told away is held again (E24 M8 T8b, v157): to every connection it
+    /// was told to, unnumbered and unrecorded.
+    SeatBack {
+        /// The player whose seat it is.
+        player: u8,
+    },
+    /// The host's role passed on (E24 M8 T8b, v157; the original's 1015, GENRLTXT 471 in the new
+    /// host's chat): the host's player was handed over or defeated, and the next human in the game
+    /// by index hosts it, whose `Pause` pauses it. To every connection that holds a seat, after
+    /// the command's messages; to a joiner after its `GameJoined` once the role passed on, before
+    /// that the host is the game's creator. Unnumbered and unrecorded.
+    GameHost {
+        /// The player who hosts the game now: its index among the map's players.
+        player: u8,
     },
     /// The server's computer asks the player's side, a human's, Auto Combat's question or its
     /// offer (E24 M8 T6c, v148; design-m8 §8.39): in reply to the seat's `GameAuto` or

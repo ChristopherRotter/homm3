@@ -66,6 +66,7 @@ use h3_protocol::wire::game::{
 use h3_protocol::wire::{Observation, ServerMessage, Side, WireU64};
 use toml::{Table, Value};
 
+use super::gains::{Gained, Gains};
 use super::visits::winner;
 use super::{Art, Creatures, Loaded, Refused, changes, int, panels, row};
 use crate::art::MapArt;
@@ -154,11 +155,16 @@ pub struct Played {
     /// timed events and its towns' events, `crate::town::fired`), with its place among
     /// [`Played::turns`]; the game's first day's are [`Played::opening_fired`].
     pub fired: Vec<(usize, Vec<Fired>)>,
+    /// The days left to take a town the viewer was told at its turns' starts (E24 M8 T8b: its
+    /// `DaysLeft`), each with its place among [`Played::turns`].
+    pub left: Vec<(usize, u8)>,
     /// What the game's start fired for the viewer (E24 M7 T8b, `MCL-STUB-8` lifted: the record's
-    /// `GameStartEvents`, protocol v143, told, not folded), read on the view before them
-    /// (`town::fired::before_start`); none where the record tells none (a later view's record, a
-    /// viewer the start fired nothing for).
+    /// `GameStartEvents`, protocol v143, told, not folded: `town::fired::of`); none where the
+    /// record tells none (a later view's record, a viewer the start fired nothing for).
     pub opening_fired: Vec<Fired>,
+    /// The visits' gains' combination questions with the record's answers (E24 M6 T6h, design-m6
+    /// §6.48; a record of a SoD map's file alone: play asks its host).
+    pub gains: Vec<Gained>,
 }
 
 /// One of the viewer's commands in a record (E24 M4 T4c, *provisional*), as a record played
@@ -732,7 +738,13 @@ pub fn played_drawn(
     let mut armied: Option<usize> = None;
     // What each of the viewer's turns' starts fired (E24 M7 T6c4), and the game's start (T8b).
     let mut fired = Vec::new();
+    let mut left = Vec::new();
     let mut opening_fired = Vec::new();
+    // The gains' combination questions (E24 M6 T6h): SoD's (`hero_give_artifact` 0x4E30AB), a
+    // record's file's.
+    let mut gains = (loaded.file.as_ref())
+        .filter(|file| file.raw.header.version == h3_map::model::Version::Sod)
+        .map(|_| Gains::default());
     for (i, message) in loaded.record.messages.iter().enumerate().skip(1) {
         let art = told.as_ref().map_or(file_art, |t| &t.art);
         match message {
@@ -761,10 +773,13 @@ pub fn played_drawn(
                 resting = resting.filter(|_| levelling);
                 rested = resting.is_some();
                 match command {
+                    // A flight with its stop (E12 T39, ADV-MOV-016, v153) is drawn as a walk.
                     GameCommand::Adventure {
-                        command: AdventureCommand::MoveHero { hero, path },
+                        command:
+                            command @ (AdventureCommand::MoveHero { hero, path }
+                            | AdventureCommand::FlyTo { hero, path, .. }),
                     } => {
-                        let tiles = path
+                        let tiles = path[..steps(command, path.len())]
                             .iter()
                             .map(|p| tile(p.x, p.y, p.level))
                             .collect::<Option<Vec<_>>>()
@@ -848,6 +863,12 @@ pub fn played_drawn(
                     // follows it (the reward's experience, its level-ups).
                     GameCommand::Manage { .. } if army => {}
                     _ => visiting = false,
+                }
+                if let Some(gains) = &mut gains {
+                    let k = visits.len();
+                    let visit = (visits.last().filter(|_| visiting))
+                        .map(|v| (k - 1, v.hero, v.answers.len()));
+                    gains.command(command, visit, (&observation, rules.core()));
                 }
             }
             ServerMessage::GameEvents { n, events } => {
@@ -1159,6 +1180,13 @@ pub fn played_drawn(
                     // What its start fired (E24 M7 T6c4, design-m7 §7.49).
                     let picks = loaded.live.as_ref().and_then(|l| l.picks);
                     let numbers = (rules, &loaded.creatures);
+                    for event in started.iter().flat_map(|(k, _)| &events[*k..]) {
+                        if let GameEvent::DaysLeft { player, days } = event
+                            && *player == viewer
+                        {
+                            left.push((turns.len() - 1, *days));
+                        }
+                    }
                     fired.extend(started.take().map(|(k, before)| {
                         let of = town::fired::of(&events[k..], &before, art, numbers, picks);
                         (turns.len() - 1, of)
@@ -1272,16 +1300,20 @@ pub fn played_drawn(
             }
             // E24 M8 T3e1 (v130): its own heroes' details as the session told them (a new day's
             // spell points, an added artifact's place, a level-up's offered levels).
-            ServerMessage::GameDetails { details, .. } => observation.details_told(details),
+            ServerMessage::GameDetails { details, .. } => {
+                observation.details_told(details);
+                if let Some(gains) = &mut gains {
+                    gains.details(&observation, rules.core());
+                }
+            }
             // E12 T17 (v136): its quest log as the session told it, whole.
             ServerMessage::GameQuests { quests, .. } => observation.quests_told(quests),
             // The game's start's events (E24 M7 T8b, `MCL-STUB-8` lifted): told, not folded (the
-            // snapshot shows what they made), read on the view before them.
+            // snapshot shows what they made).
             ServerMessage::GameStartEvents { events, .. } => {
-                let before = town::fired::before_start(&observation, events, rules);
                 let picks = loaded.live.as_ref().and_then(|l| l.picks);
                 let numbers = (rules, &loaded.creatures);
-                opening_fired = town::fired::of(events, &before, art, numbers, picks);
+                opening_fired = town::fired::of(events, &observation, art, numbers, picks);
             }
             ServerMessage::GameTurn { .. } => close(
                 &mut open,
@@ -1381,7 +1413,9 @@ pub fn played_drawn(
         names: super::hero_names(&observation),
         told,
         fired,
+        left,
         opening_fired,
+        gains: gains.map(|g| g.found).unwrap_or_default(),
     })
 }
 
@@ -1435,12 +1469,25 @@ fn in_battle(command: &GameCommand) -> bool {
     )
 }
 
+/// The steps of `command`'s path, `len` long, that its walk takes by its own word: a flight's up
+/// to its stop (E12 T39), any other's whole.
+fn steps(command: &AdventureCommand, len: usize) -> usize {
+    match command {
+        AdventureCommand::FlyTo { stop, .. } => {
+            usize::try_from(*stop).map_or(len, |stop| len.min(stop.saturating_add(1)))
+        }
+        _ => len,
+    }
+}
+
 /// A command echoed as the map's [`Command`].
 fn command_of(command: &GameCommand) -> Command {
     match command {
         GameCommand::Adventure {
-            command: AdventureCommand::MoveHero { hero, path },
-        } => path
+            command:
+                command @ (AdventureCommand::MoveHero { hero, path }
+                | AdventureCommand::FlyTo { hero, path, .. }),
+        } => path[..steps(command, path.len())]
             .last()
             .and_then(|p| tile(p.x, p.y, p.level))
             .map_or(Command::Other, |to| Command::Walk { hero: *hero, to }),

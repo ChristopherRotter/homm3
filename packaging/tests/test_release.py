@@ -25,6 +25,8 @@ import changelog  # noqa: E402
 import versions  # noqa: E402
 
 REPOSITORY = "someone/homm3"
+# The words every page has of what the programs are passed on under.
+LICENCE = tomllib.loads((ROOT / "packaging/notices.toml").read_text("utf-8"))["licence"]
 
 # `gh api <path> [--jq <filter>]` answers with the file's value for the path, 404 without one;
 # `gh release download` writes the file's versions.json, or with --dir all of its `assets` folder;
@@ -671,6 +673,9 @@ class Scripts(unittest.TestCase):
         notes = (out / "notes.md").read_text()
         for text in ("**Unofficial.**", "The first.", "gh attestation verify oci://ghcr.io/", *names[1:]):
             self.assertIn(text, notes)
+        said = " ".join(notes.replace("`", "").split())
+        for words in ("words", "source"):
+            self.assertIn(" ".join(LICENCE[words].split()), said)
 
         code, said = self.run_script(
             "publish.sh", "draft", self.version, "b" * 40, out / "files", out / "notes.md"

@@ -11,8 +11,8 @@ use h3_adventure::{
 use h3_content::HeroTypeId;
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_game::{
-    Actor, ArmyRef, ArmySlot, DecisionView, GameCommand, GameEvent, GameObservation, GameRuleset,
-    GameState, GarrisonStackView, GarrisonView, HeroInfo, HeroQuickView, HiredPart, LevelUpView,
+    Actor, ArmyRef, DecisionView, GameCommand, GameEvent, GameObservation, GameRuleset, GameState,
+    GarrisonStackView, GarrisonView, HeroInfo, HeroQuickView, HiredPart, LevelUpView,
     MapGarrisonView, OWNER_LEVEL, TAVERN_LEVELS, TavernHeroView, TavernPart, TownBuildingsView,
     TownOwnerView, TownView, Viewer, apply, legal_commands, legal_moves, observe, project,
 };
@@ -1007,10 +1007,13 @@ fn check_hired(
         }
     }
     let mut spells = Vec::new();
+    let mut patrol = None;
     for part in &parts[1..] {
         match *part {
             HiredPart::Carried(artifact) => backpack.push(artifact),
             HiredPart::Spell(spell) => spells.push(spell),
+            // E12 T40 (GAM-HER-007): its own view's on the map, told when it has one.
+            HiredPart::Patrol(held) => patrol = Some(held),
             HiredPart::Details { .. } => {
                 return Err(TestCaseError::fail(format!("{part:?} twice")));
             }
@@ -1038,6 +1041,8 @@ fn check_hired(
         ..folded
     };
     prop_assert_eq!(details, Some(&folded));
+    let own = own_view(after, hero);
+    prop_assert_eq!(own.and_then(|own| own.patrol), patrol);
     Ok(())
 }
 
@@ -1366,8 +1371,13 @@ enum Open {
     University(HeroId, h3_game::UniversityPlace),
     // E08 T95b: a hire dialog, named by its army and its source.
     Hire(h3_game::HireTarget, h3_game::HireSeen),
-    // E08 T114a2: a map garrison's exchange, its hero, the garrison and its army.
-    Exchange(HeroId, u32, Vec<ArmyStack>),
+    // E08 T114a2: a map garrison's exchange, its hero, the garrison by type and anchor (E12 T44:
+    // never by index) and its army.
+    Exchange(
+        HeroId,
+        (h3_adventure::ObjectTypeId, TilePos),
+        Vec<ArmyStack>,
+    ),
     // E09 T39a: a map Tavern, named by the hero and the object.
     Tavern(HeroId, h3_adventure::ObjectTypeId, TilePos),
     // E08 T133b: a market, named by the hero and the object.
@@ -1475,11 +1485,8 @@ fn check_told(
         DecisionView::University { visit: v, .. } => Open::University(v.hero, v.place),
         DecisionView::Hire(view) => Open::Hire(view.target, view.source),
         DecisionView::Exchange {
-            hero,
-            garrison,
-            army,
-            ..
-        } => Open::Exchange(*hero, *garrison, army.clone()),
+            hero, object, army, ..
+        } => Open::Exchange(*hero, *object, army.clone()),
         DecisionView::Tavern {
             hero,
             object_type,
@@ -2332,7 +2339,8 @@ fn check_told(
             GameEvent::TownBuilt { player, .. } => prop_assert_eq!(player, viewer),
             // E09 T18c: a town event, its owner's; no plan's town has one before E09 T19 (the
             // writer's events), what it gives and builds told around it as above.
-            GameEvent::TownEventFired { player, .. } => prop_assert_eq!(player, viewer),
+            GameEvent::TownEventFired { player, .. }
+            | GameEvent::TownCreaturesAdded { player, .. } => prop_assert_eq!(player, viewer),
             // E09 T39b2: a Den of Thieves' Thieves' Guild, the visitor's owner's alone; a snapshot
             // no view holds. Since E09 T40b the plans lay out Dens (`taverns`): the comparison
             // ends when the viewer is shown one (below).
@@ -2380,9 +2388,9 @@ fn check_told(
                 }
                 // E08 T114a2: a slot of the open exchange's garrison, at its opening and by its
                 // commands.
-                if let ArmyRef::MapGarrison(index) = at.army {
+                if at.army == ArmyRef::MapGarrison {
                     let open = match &mut decision {
-                        Some(Open::Exchange(_, open, army)) if *open == index => Some(army),
+                        Some(Open::Exchange(_, _, army)) => Some(army),
                         _ => None,
                     };
                     prop_assert!(open.is_some(), "{:?} without its open exchange", event);
@@ -2502,12 +2510,13 @@ fn check_told(
             GameEvent::ExchangeOpened {
                 player,
                 hero,
-                garrison,
+                object_type,
+                anchor,
                 ..
             } => {
                 prop_assert_eq!(player, viewer);
                 prop_assert!(decision.is_none());
-                decision = Some(Open::Exchange(hero, garrison, Vec::new()));
+                decision = Some(Open::Exchange(hero, (object_type, anchor), Vec::new()));
             }
             GameEvent::TavernOpened {
                 player,
@@ -2868,7 +2877,12 @@ fn check_told(
     // (E12 T43, the inbox's seed of 2026-12-07) Or by any reveal it is told of in another's
     // command (`TilesRevealed`): its own town's Lookout Tower, built by a town event at its turn
     // start the same day (TWN-SGT-001, TWN-EVT-003), or a visit held after a battle (GAM-DEC-007).
-    // The hero then stands on one of the tiles told, no more of them explored than told.
+    // The hero then stands on one of the tiles told, no more of them explored than told. Two cases
+    // no command of the plans makes today: (1) a Cover of Darkness object's visit (ADV-INF-003)
+    // hides tiles, then explores around every hero again with its Scouting now, untold: who adds
+    // the object to the plans allows the tiles a grown Scouting explores then; (2) another
+    // player's hero stepping onto a tile told revealed earlier in the same command passes as shown
+    // by the reveal, were its step not told.
     let shown = own || after.day != before.day || captor;
     let explored: u32 = (before.adventure.explored.iter())
         .zip(&after.adventure.explored)
@@ -4271,52 +4285,6 @@ proptest! {
                         )
                     })
             };
-            // E08 T116b2's stress: a map garrison's exchange names its garrison by its object
-            // index too (`docs/06-security.md`'s one exception: it tells the map's order), which
-            // the objects `vary` removes and adds before it move. The viewer's own exchange opened
-            // at a garrison of other indices in the two games tells the same but the index, and
-            // the comparison ends (its later commands name the first game's index).
-            let indexed = |events: &[GameEvent]| -> Vec<GameEvent> {
-                (events.iter())
-                    .map(|&e| match e {
-                        GameEvent::ExchangeOpened {
-                            player,
-                            hero,
-                            object_type,
-                            anchor,
-                            removable,
-                            ..
-                        } => GameEvent::ExchangeOpened {
-                            player,
-                            hero,
-                            garrison: 0,
-                            object_type,
-                            anchor,
-                            removable,
-                        },
-                        GameEvent::StackChanged {
-                            player,
-                            at:
-                                ArmySlot {
-                                    army: ArmyRef::MapGarrison(_),
-                                    slot,
-                                },
-                            stack,
-                        } => GameEvent::StackChanged {
-                            player,
-                            at: ArmySlot {
-                                army: ArmyRef::MapGarrison(0),
-                                slot,
-                            },
-                            stack,
-                        },
-                        other => other,
-                    })
-                    .collect()
-            };
-            if actor == Actor::Player(viewer) && ta != tb && indexed(&ta) == indexed(&tb) {
-                break;
-            }
             let learned =
                 known(&a, viewer) != known_before.0 || known(&b, viewer) != known_before.1;
             if actor == Actor::Player(viewer)

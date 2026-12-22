@@ -41,6 +41,9 @@ spread = { weight = 1 }
 levels = { weight = 1 }
 no_zone = { weight = 1 }
 sea = { weight = 1 }
+# Small (decision 16): the starts' ways are half as unlike as without it, for under a tenth of a
+# point of the others' cost (E30 T3b, docs/epics/E30-log-search.md).
+starts = { weight = 1 }
 
 # How fair a finished map is (RMG-AIM-020 to -028; E30, the user's decisions of 2026-12-22;
 # docs/rules/surveys/E30-balance.md). No bounds: a map is made again only for a missing start.

@@ -388,7 +388,7 @@ fn a_run_stops_after_the_step_its_trace_names() {
     );
 }
 
-// covers: RMG-AIM-001, RMG-AIM-004, RMG-AIM-006, RMG-AIM-011, RMG-AIM-012
+// covers: RMG-AIM-001, RMG-AIM-004, RMG-AIM-006, RMG-AIM-011, RMG-AIM-012, RMG-AIM-013
 /// The original's own layouts measured at step 6's end (E30 T1a), some of the corpus's smaller
 /// cases, dry, with water, islands and two levels: each objective's score in the order of
 /// [`LayoutObjective::ALL`]. The maps are the original's (the phase oracle's tests), so a score
@@ -421,23 +421,33 @@ fn the_originals_layouts_are_measured() {
         scores.insert(*id, layout.measured.map(h3_rmg::Measured::score));
     }
     let expected = BTreeMap::from([
-        ("s1-2p", [0, 0, 0, 0, 0, 3369, 5363, 1985, 8, 0, 8, 9961]),
-        ("s1-2p-dry", [0, 0, 0, 0, 0, 1376, 2865, 2505, 0, 0, 0, 0]),
+        (
+            "s1-2p",
+            [0, 0, 0, 0, 0, 3369, 5363, 1985, 8, 0, 8, 9961, 2120],
+        ),
+        (
+            "s1-2p-dry",
+            [0, 0, 0, 0, 0, 1376, 2865, 2505, 0, 0, 0, 0, 1692],
+        ),
         (
             "s1-2p-c1-islands",
-            [3750, 7500, 0, 2500, 0, 1509, 2924, 1071, 12, 0, 0, 3071],
+            [
+                3750, 7500, 0, 2500, 0, 1509, 2924, 1071, 12, 0, 0, 3071, 2851,
+            ],
         ),
         (
             "s2-2p",
-            [1333, 0, 0, 1111, 1667, 1711, 3761, 2675, 0, 3354, 15, 9961],
+            [
+                1333, 0, 0, 1111, 1667, 1711, 3761, 2675, 0, 3354, 15, 9961, 1023,
+            ],
         ),
         (
             "m1-4p-t2",
-            [1818, 0, 0, 1818, 0, 3452, 7452, 2430, 23, 0, 6, 0],
+            [1818, 0, 0, 1818, 0, 3452, 7452, 2430, 23, 0, 6, 0, 3675],
         ),
         (
             "m2-2p",
-            [250, 0, 0, 0, 588, 3886, 8083, 2051, 0, 458, 15, 9990],
+            [250, 0, 0, 0, 588, 3886, 8083, 2051, 0, 458, 15, 9990, 5122],
         ),
     ]);
     assert_eq!(scores, expected);

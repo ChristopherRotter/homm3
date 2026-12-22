@@ -14,7 +14,7 @@ use h3_rmg::{
 use crate::borders::Style;
 use crate::cases::{Case, water};
 use crate::outline::{self, Look};
-use crate::{Outcome, Plan, Sea, Whole, integer, mix, rim, strays, svg};
+use crate::{Outcome, Plan, Sea, Whole, integer, rim, strays, svg};
 
 /// The trace that keeps the kept try's measure and the time the layouts took.
 struct Watch<'a> {
@@ -81,18 +81,17 @@ pub fn run(
     if style != Style::default() {
         return Err("`port` repairs its borders itself: no style".into());
     }
+    let mut objectives = integer::objectives(&plan.tuning);
+    // In quarters of the lab's weights: the mean of the others does not change.
+    objectives.weights = objectives.weights.map(|w| 4 * w);
+    objectives.weights[LayoutObjective::Starts as usize] = (4.0 * plan.tuning.search.fair) as u16;
     let settings = Settings {
         generator: Generator::Objective(Objectives {
             work,
             tries: plan.tries as u8,
-            ..integer::objectives(&plan.tuning)
+            ..objectives
         }),
         ..case.settings()
-    };
-    // Another run of the case: another seed, whose zones and jags are others too.
-    let seed = match plan.salt {
-        0 => case.seed,
-        salt => mix(salt << 48 | u64::from(case.seed)) as u32,
     };
     let mut watch = Watch {
         mark: Instant::now(),
@@ -101,6 +100,11 @@ pub fn run(
         kept: None,
         title,
         stop: (!plan.whole).then_some(6),
+    };
+    // Its draws hang on the map's seed alone: another run takes another seed of the case.
+    let seed = match plan.salt {
+        0 => case.seed,
+        salt => case.again(part, salt),
     };
     let whole = match generate(core, part, &settings, seed, &mut watch) {
         Err(GenerateError::Stopped { .. }) => None,

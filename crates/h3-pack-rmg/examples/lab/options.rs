@@ -21,7 +21,7 @@ pub struct Options {
     /// alone; the rest move level 1's below it, that level alone drawn (0: both levels a draw).
     pub above: f64,
     /// The weight, in the drawn maps' score, of how unlike the players are served
-    /// ([`crate::fair::Fair::mean`]).
+    /// ([`crate::fair::Fair::mean`]); of the port, of its own measure (RMG-AIM-013).
     pub fair: f64,
     /// With a variant's repair ([`crate::borders`]): the part of the draws' work spent, at the end, on
     /// maps already repaired, and what a cell's repair costs beside its draw, in site pairs.

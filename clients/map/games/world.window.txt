@@ -1,0 +1,80 @@
+# E24 M6 T6g (design-m6 §6.47): the view of the world in play, on the world set's `world-play`
+# situation (Red's three Elementalists with Earth and Air Magic at Basic, Advanced and Expert and
+# the book of View Earth and View Air, a 72 x 72 map with an underground, most of it unexplored):
+# write its map with `h3-map-view situation map/world/world-play.toml --out <m>.h3m`, gzip it
+# (`gzip -c`), then `h3play.py run clients/map/games/world.window.txt --map <m>.gz --drawn-cursor`.
+# The Expert's View Earth from the book opens the window over the map on what the engine told (the
+# ground, the piles, the mines): x1 by its key, x4 by its button, the minimap pressed, the
+# underground and back, the puzzle map's button its notice (MCL-STUB-121), Escape; his View Air (the
+# artifact, the heroes, the towns), OK; the Basic's View Earth (the piles alone), Enter; the
+# Advanced's View Air (no town), Escape: the spell points spent at each close. Points at scale 1: the
+# hero list's slots (641, 228), (641, 260), (641, 292); the book's first two places (246, 123) and
+# (332, 123); the window's x4 (765, 234), level (702, 554), puzzle (645, 554), OK (759, 554).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+shot start
+# the Expert: View Earth
+click 641 292
+wait 1
+key c
+wait 1.5
+shot book
+click 332 123
+wait 2
+shot earth-3
+key 1
+wait 0.7
+shot earth-3-x1
+click 765 234
+wait 0.7
+shot earth-3-x4
+click 720 130
+wait 0.7
+shot earth-3-map
+click 702 554
+wait 0.7
+shot earth-3-under
+click 702 554
+wait 0.7
+click 645 554
+wait 0.7
+shot puzzle
+key Return
+wait 0.7
+key Escape
+wait 1
+shot earth-3-closed
+# his View Air, closed by OK
+key c
+wait 1.5
+click 246 123
+wait 2
+shot air-3
+click 759 554
+wait 1
+shot air-3-closed
+# the Basic: View Earth, Enter
+click 641 228
+wait 1
+key c
+wait 1.5
+click 332 123
+wait 2
+shot earth-1
+key Return
+wait 1
+# the Advanced: View Air, Escape
+click 641 260
+wait 1
+key c
+wait 1.5
+click 246 123
+wait 2
+shot air-2
+key Escape
+wait 1
+shot end
+quit

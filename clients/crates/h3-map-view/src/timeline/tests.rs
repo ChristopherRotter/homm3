@@ -483,6 +483,9 @@ fn the_walks_frames_are_m2_t3bs() {
             "game-day",
             "game-finds",
             "game-asks",
+            "game-gain-yes",
+            "game-gain-no",
+            "game-gain-box",
             "game-level",
             "game-flags",
             "game-boats",
@@ -3282,6 +3285,7 @@ mod computers;
 mod defends;
 mod dialogs;
 mod director;
+mod ends;
 mod finds;
 mod flags;
 mod gates;

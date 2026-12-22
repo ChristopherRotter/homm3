@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, VecDeque};
 
 use h3_content::Ruleset;
 use h3_rmg::{
-    Generator, LabInput, Objectives, ObstaclePlan, PlanMark, RmgRuleset, Settings, StepState,
-    Trace, ZoneGenerator, generate,
+    Generator, LabInput, LabProbe, Objectives, ObstaclePlan, PlanMark, RmgRuleset, Settings,
+    StepState, Trace, ZoneGenerator, generate,
 };
 
 use crate::canvas::{Canvas, Cover, Kind, ROCK, WATER};
@@ -203,7 +203,12 @@ impl Trace for Maker {
     fn draw(&mut self, _site: u32, _value: u32) {}
     fn step_end(&mut self, _step: u8, _state: StepState<'_>) {}
 
-    fn lay_out(&mut self, _input: LabInput<'_>, zones: &mut [ZoneGenerator]) {
+    fn lay_out(
+        &mut self,
+        _input: LabInput<'_>,
+        zones: &mut [ZoneGenerator],
+        _probe: &mut LabProbe<'_>,
+    ) {
         if self.treatment.way == Way::Size {
             for g in zones.iter_mut() {
                 g.size = (f64::from(g.size) * self.treatment.strength).round() as i32;

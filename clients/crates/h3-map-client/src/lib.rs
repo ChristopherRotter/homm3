@@ -33,6 +33,8 @@
     )
 )]
 
+pub mod altar;
+mod altar_play;
 pub mod army;
 mod army_play;
 mod audio;
@@ -44,14 +46,18 @@ pub mod connect;
 pub mod creature;
 mod dialogs;
 mod files;
+mod gain_play;
 pub mod gate;
 pub mod hall;
 pub mod held;
 pub mod hero;
 mod hero_play;
 mod hidden;
+pub mod hill_fort;
+mod hill_fort_play;
 pub mod host;
 pub mod hot_seat;
+pub mod leaving;
 pub mod market;
 mod market_play;
 pub mod meeting;
@@ -82,5 +88,7 @@ pub mod town_window;
 pub mod university;
 mod university_play;
 pub mod window;
+pub mod world;
+mod world_play;
 
 pub use files::check_data;

@@ -79,6 +79,8 @@ pub struct StepState<'a> {
     /// The drawn template as kept (from step 2 on its water zones and their connections
     /// appended).
     pub template: &'a KeptTemplate,
+    /// Each start position's colour (RMG-TPL-008).
+    pub positions: &'a [Option<u8>; COLOURS],
     /// The generator's map.
     pub cells: &'a Cells,
     /// The zone generators.
@@ -92,6 +94,7 @@ pub struct StepState<'a> {
 impl<'a> StepState<'a> {
     pub(crate) const fn new(
         template: &'a KeptTemplate,
+        positions: &'a [Option<u8>; COLOURS],
         cells: &'a Cells,
         zones: &'a [ZoneGenerator],
         objects: &'a [Object],
@@ -99,6 +102,7 @@ impl<'a> StepState<'a> {
     ) -> Self {
         Self {
             template,
+            positions,
             cells,
             zones,
             objects,
@@ -131,9 +135,15 @@ pub trait Trace {
     /// The lab's own layout (feature `lab`, off in play; E30 decision 4): step 1's zone generators
     /// scaled to the map, before their terrains are drawn, whose positions, levels and sizes a
     /// variant may replace. Nothing checks what it leaves: each position on the map and, on its
-    /// level, no other zone's.
+    /// level, no other zone's. `probe` draws any layout's map without the run noticing.
     #[cfg(feature = "lab")]
-    fn lay_out(&mut self, _input: crate::LabInput<'_>, _zones: &mut [ZoneGenerator]) {}
+    fn lay_out(
+        &mut self,
+        _input: crate::LabInput<'_>,
+        _zones: &mut [ZoneGenerator],
+        _probe: &mut crate::LabProbe<'_>,
+    ) {
+    }
     /// The objective generator's attempt `number` (from 0) begins, a whole run whose tries and steps
     /// follow (RMG-AIM-029). The original's generator has no attempts.
     fn attempt_begins(&mut self, _number: u8) {}
@@ -436,21 +446,9 @@ impl<'t, T: Trace> Stream<'t, T> {
         self.trace
     }
 
-    /// Step 2 to come, tried out from here ([`crate::lab::LabProbe`]).
-    #[cfg(feature = "lab")]
-    pub(crate) const fn probe<'a>(&self, input: &'a LayoutInput<'a>) -> crate::lab::LabProbe<'a> {
-        crate::lab::LabProbe::new(self.rand, input)
-    }
-
     /// A stream going on from `rand`, reporting to `trace` (the probe).
     pub(crate) const fn from(rand: CrtRand, trace: &'t mut T) -> Self {
         Self { rand, trace }
-    }
-
-    /// Where it stands.
-    #[cfg(feature = "lab")]
-    pub(crate) const fn rand(&self) -> CrtRand {
-        self.rand
     }
 
     /// `step`'s end reported with what it left; the run stops here if the trace asks.
@@ -487,7 +485,7 @@ pub(crate) struct Frame<'a> {
     quirks: Quirks,
     pub(crate) run: &'a Settings,
     pub(crate) seed: u32,
-    positions: &'a [Option<u8>; COLOURS],
+    pub(crate) positions: &'a [Option<u8>; COLOURS],
     spells: &'a [GeneratorSpell],
     pictures: &'a Pictures,
     guards: GuardInput<'a>,
@@ -508,9 +506,10 @@ pub(crate) struct Laid {
 
 impl Laid {
     /// The map as the comparison seam reads it from step 6's end on.
-    pub(crate) fn state(&self) -> StepState<'_> {
+    pub(crate) fn state<'a>(&'a self, positions: &'a [Option<u8>; COLOURS]) -> StepState<'a> {
         StepState::new(
             &self.template,
+            positions,
             &self.cells,
             &self.zones,
             self.objects.placed(),
@@ -566,7 +565,10 @@ impl Frame<'_> {
         repair: Option<&Repair>,
     ) -> Result<Laid, GenerateError> {
         let (part, tables, quirks, run) = (self.part, self.tables, self.quirks, self.run);
-        stream.end(1, StepState::new(&template, &cells, &zones, &[], None))?;
+        stream.end(
+            1,
+            StepState::new(&template, self.positions, &cells, &zones, &[], None),
+        )?;
         let partition = partition(
             stream,
             &self.partition_input(),
@@ -579,7 +581,10 @@ impl Frame<'_> {
             stream.trace.before_repair(2, &cells, &zones);
             repair.zones(run.water, &template, &zones, &partition.rock, &mut cells);
         }
-        stream.end(2, StepState::new(&template, &cells, &zones, &[], None))?;
+        stream.end(
+            2,
+            StepState::new(&template, self.positions, &cells, &zones, &[], None),
+        )?;
         paint(
             stream,
             &TerrainInput {
@@ -593,7 +598,10 @@ impl Frame<'_> {
             &mut zones,
             &mut cells,
         )?;
-        stream.end(3, StepState::new(&template, &cells, &zones, &[], None))?;
+        stream.end(
+            3,
+            StepState::new(&template, self.positions, &cells, &zones, &[], None),
+        )?;
         let mut objects = Objects::new(
             part.object_templates(),
             &tables.object_settings,
@@ -629,7 +637,14 @@ impl Frame<'_> {
             )?;
             stream.end(
                 step,
-                StepState::new(&template, &cells, &zones, objects.placed(), None),
+                StepState::new(
+                    &template,
+                    self.positions,
+                    &cells,
+                    &zones,
+                    objects.placed(),
+                    None,
+                ),
             )?;
         }
         let connected = plan(
@@ -662,7 +677,7 @@ impl Frame<'_> {
             placed,
             connected,
         };
-        stream.trace.step_end(6, laid.state());
+        stream.trace.step_end(6, laid.state(self.positions));
         Ok(laid)
     }
 }
@@ -806,7 +821,10 @@ pub fn generate<T: Trace>(
     })?;
     let levels = 1 + i32::from(run.two_levels);
     let cells = Cells::new(run.size.side(), levels);
-    stream.end(0, StepState::new(&template, &cells, &[], &[], None))?;
+    stream.end(
+        0,
+        StepState::new(&template, &positions, &cells, &[], &[], None),
+    )?;
     let creatures = guard_creatures(core);
     let spells = generator_spells(core);
     let pictures = Pictures::new(tables);
@@ -886,6 +904,7 @@ pub(crate) fn finish<T: Trace>(
             7,
             StepState::new(
                 &template,
+                &positions,
                 &cells,
                 &zones,
                 objects.placed(),
@@ -908,6 +927,7 @@ pub(crate) fn finish<T: Trace>(
             8,
             StepState::new(
                 &template,
+                &positions,
                 &cells,
                 &zones,
                 objects.placed(),
@@ -927,6 +947,7 @@ pub(crate) fn finish<T: Trace>(
             9,
             StepState::new(
                 &template,
+                &positions,
                 &cells,
                 &zones,
                 objects.placed(),
@@ -965,6 +986,7 @@ pub(crate) fn finish<T: Trace>(
             10,
             StepState::new(
                 &template,
+                &positions,
                 &cells,
                 &zones,
                 objects.placed(),
@@ -986,6 +1008,7 @@ pub(crate) fn finish<T: Trace>(
                 11,
                 StepState::new(
                     &template,
+                    &positions,
                     &cells,
                     &zones,
                     objects.placed(),
@@ -1001,6 +1024,7 @@ pub(crate) fn finish<T: Trace>(
             12,
             StepState::new(
                 &template,
+                &positions,
                 &cells,
                 &zones,
                 objects.placed(),
@@ -1022,6 +1046,7 @@ pub(crate) fn finish<T: Trace>(
                 13,
                 StepState::new(
                     &template,
+                    &positions,
                     &cells,
                     &zones,
                     objects.placed(),
@@ -1046,6 +1071,7 @@ pub(crate) fn finish<T: Trace>(
                 14,
                 StepState::new(
                     &template,
+                    &positions,
                     &cells,
                     &zones,
                     objects.placed(),
@@ -1068,6 +1094,7 @@ pub(crate) fn finish<T: Trace>(
                 15,
                 StepState::new(
                     &template,
+                    &positions,
                     &cells,
                     &zones,
                     objects.placed(),

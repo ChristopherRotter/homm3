@@ -3,7 +3,7 @@
 
 use h3_content::Ruleset;
 use h3_rmg::{
-    LabInput, LayoutMeasure, LayoutObjective, RmgRuleset, StepState, Trace, WORST, Water,
+    LabInput, LabProbe, LayoutMeasure, LayoutObjective, RmgRuleset, StepState, Trace, WORST, Water,
     ZoneGenerator, generate,
 };
 
@@ -112,7 +112,12 @@ struct Try {
 impl Trace for Try {
     fn draw(&mut self, _site: u32, _value: u32) {}
 
-    fn lay_out(&mut self, input: LabInput<'_>, zones: &mut [ZoneGenerator]) {
+    fn lay_out(
+        &mut self,
+        input: LabInput<'_>,
+        zones: &mut [ZoneGenerator],
+        _probe: &mut LabProbe<'_>,
+    ) {
         let tuning = self.rule.tuning();
         let mut problem = Problem::new(&input, zones, tuning);
         problem.sea = self.target;

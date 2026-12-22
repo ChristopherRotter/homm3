@@ -12,9 +12,18 @@ The repo is `homm3`; crates use the provisional prefix `h3-`. "Heroes of Might a
 
 **2026-10-24 (Q59):** asked before the repository goes public, the user had no preference: it goes public as `homm3` with the prefix `h3-`, and the README says the project is not affiliated. A later rename stays possible (it then also moves links and forks).
 
-**2026-12-21 (SRV-Q42):** `homm3` and `h3` stay for the 0.x releases; the name is decided before 1.0 or before clients are published. What hangs on it in the client: CLT-Q190.
+**2026-12-21 (SRV-Q42):** `homm3` and `h3` stay for the 0.x releases; the name is decided before 1.0 or before clients are published. *Replaced by the next day's answer, since the first release holds the client.*
 
-**2026-12-22 (E22 M4 T7):** the first release now holds the client, so this question **stops it, the server's part too** (`packaging/release/names.sh`), together with CLT-Q190. "The working names stay for every 0.x, the client's too" is an answer.
+**2026-12-22 (the user, with E22's questions):** **the project gets a name of its own before the first release.** The links' scheme and the player's folder follow it (CLT-Q190, answered the same day). **Open: which name.** An agent may prepare suggestions; the choice is the user's. Not chosen: the working names for every 0.x.
+
+This entry **stops the first release, the server's part too**: `packaging/release/names.sh` lets nothing be published while its heading stands here. It looks at this file only, not at the code, so **the entry moves to the answered ones only in the pull request that has renamed**:
+
+- **the links' scheme**, `h3` today: `link::SCHEME` in `clients/crates/h3-client/src/link.rs`, **letters only** (a Linux desktop that `xdg-open` does not know refuses one with a digit); beside it there the desktop entry's file and name, Windows' description (`OURS`), and the words in `h3-client`'s help and in `packaging/client/README.txt`. The links of E21 and E28 take the same scheme;
+- **the player's folder**, `homm3` today: `APP` in `clients/crates/h3-battle-client/src/folder.rs`, and where the help and the package's README name it;
+- **what a download is called**: the archives and the image (`homm3-server-…`, `homm3-client-…`, `packaging/`), the texts that call `homm3` and `h3` working names (`README.md`, `CHANGELOG.md`);
+- **the copyright line**, "the authors of homm3" today: `LEGAL_NOTICE` in `crates/h3-server/src/version.rs` and in `clients/crates/h3-battle-client/src/version.rs`, and the program's words in `packaging/notices.toml` (`test_licence.py` holds the three together).
+
+With the name the user also says whether the repository (its address stands in the downloads' check), the programs (`h3-server`, `h3-client`) and the crates' prefix `h3-` are renamed. Those can come later at a smaller price (a registered link and an installed service name the program's file); the first two cannot: a renamed folder leaves settings, saves and account keys behind, a renamed scheme every link.
 
 ### Q4 — Confirm local compute
 
@@ -121,59 +130,11 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Adventure lane (`ADV-Q<n>`)
 
-(no open questions; next ADV-Q76)
+(no open questions; next ADV-Q82)
 
 ### Server lane (`SRV-Q<n>`)
 
-SRV-Q43 to Q47 are E22's (packaging and hosting, built 2026-12-21/22); with Q2 and CLT-Q190 they can be answered in one sitting, SRV-Q47 (when) first. **Three stop the first release, server and client alike: Q2 and CLT-Q190 (the names) and SRV-Q43 (a licence)**; the release's workflow refuses to publish until they are answered. The lists of everything an agent decided: the epic's "Review list for the checkpoint" of each milestone (`docs/epics/E22-packaging-hosting.md`).
-
-#### SRV-Q43 — The licences in what a release passes on (E22 M1 T4; blocks the first release)
-
-**(1) A file under Apache-2.0 alone in the x86_64 programs.** The TLS library graviola holds one source file, the SHA-3 of its post-quantum key exchange (`sha3_keccak_f1600.rs`), under Apache-2.0 alone, which GPL version 2 does not go with (ADR-0009 point 3); its manifest does not say so. It is in the server's and the client's programs for x86_64, Linux and Windows; not in aarch64's. TLS here is only what these programs **dial**: peers' cards at `wss://`, a client's server; TLS served to players is the reverse proxy's.
-
-- **(a) Leave the post-quantum key exchange out** (*recommended*): X25519, P-256 and P-384 alone, three lines in the server's `peers.rs` and the client's `net.rs`. Tried on x86_64 Linux: the file's code is gone, the 22 peers' tests pass. The price: a connection recorded today could be read by a future quantum computer; no password crosses it (ADR-0019), a game does.
-- (b) Pass the programs on under GPL version 3, which our "or later" and the ported code's (VCMI, FFmpeg) allow: no technical change; ADR-0009 point 3 amended, GPL 3's text in the archives.
-- (c) Patch graviola with a portable SHA-3: a fork to maintain. (d) Ask its authors for a second licence: slow, and the text is OpenSSL's.
-
-*Built meanwhile:* the entry is `open` in `packaging/notices.toml`: trial archives are built, `--release` refuses.
-
-**(2) GCC's runtime (libgcc) in the Windows program.** Its exception lets us pass the program on under our terms and asks for no source. Read strictly, GPL version 2 section 3 still wants the source of "all modules it contains", and VCMI's and FFmpeg's code is not ours to except. (a) Leave it out of the release's source archive and name gcc.gnu.org, as is common practice (*recommended; built so*: `SOURCE.txt` names it). (b) Add GCC 13's source to the archive. Unverified: that the FSF's FAQ accepts the source beside the binary, or behind a clear link as the image has it; that is from memory (www.gnu.org is not reachable from the sandbox) and worth a look before the first image.
-
-**(3) The Khronos headers of EGL and Vulkan in the client.** SDL is compiled against its copies of them, most under Apache-2.0 alone too. Unlike (1) no code of theirs is in the programs: the two headers with functions in them are included by no file, what is used are constants, types and declarations. (a) Accept it, as no code of theirs is included (*recommended; built so*: `NOTICES.txt` names them, `--release` does not stop at it). (b) An SDL built without its EGL and Vulkan parts: a build of our own to keep, untried, and on Linux perhaps slower drawing.
-
-#### SRV-Q44 — The rules around a release (E22 M3; before the first release)
-
-1. **Which releases get fixes?** (a) The newest only, and until 1.0 a fix may come in a release that ends the games in progress (*recommended*; `SECURITY.md`'s new sentence is ready in the epic, M3 "The user's steps"); (b) the last `0.x` too, for a while: a branch per release to keep.
-2. **Release immutability** (GitHub, Settings → General → Releases)? (a) On (*recommended*): a published release's files and tag can never be changed, also not by a stolen token; a mistake needs a new version. (b) Off. The workflow works either way.
-3. **Who approves changes to `.github/workflows/` and `packaging/`?** `master` takes a pull request without an approval (its ruleset asks for 0), and the agents' sessions merge as your account: a workflow merged there passes the check a download's user runs. (a) An approval by a code owner for these two folders (*recommended*); GitHub does not let anyone approve their own pull request, so the agents would need an account of their own, or you a bypass. (b) As it is, and you read these two folders' changes before each release.
-
-*Built meanwhile:* nothing depends on the answers.
-
-#### SRV-Q45 — E22 M1's checkpoint: a server from an archive
-
-Built, and tried on GitHub's Linux (x86_64, aarch64) and Windows machines; two agents that knew nothing of the project, one after the other, ran a server from the download and its page alone, and the page's service commands pass on GitHub's own systemd. The Windows start on your computer (M1 T6: unpack, `h3-server.exe example.toml`, Ctrl-C) belongs to it. Each point is built as the recommendation says:
-
-1. **What a stop does.** (a) SIGTERM (`systemctl stop`, `docker stop`) stops at once, every player told, the games kept for the next start; SIGINT (Ctrl-C) lets the running battles end first, a second signal stops at once; on Windows Ctrl-C drains, closing the window stops (*recommended*: a service manager sends one SIGTERM and kills after a while). (b) Both drain, as before.
-2. **`h3-server check`'s exit code 3** for "it starts, but a game would end", beside 0 and 1 (*recommended*: a script can stop an upgrade there), or 0 with the games named only. With it the server's own **78** for a start that fails until somebody repairs something, at which the service stays down instead of trying again (*recommended*).
-3. **The shipped `server.toml` lets players start whole games on map files of their own** (`[[host_rules]]`), the only way a download hosts a whole game, since no map can be shipped; on an uploaded file's risk see `docs/06-security.md`, "A host's map". (a) On (*recommended*; loopback until the operator changes the address); (b) there, commented out.
-4. **Four invented scenarios and a ladder** on the original's creatures (a field, a siege, two mirror battles; the numbers ours): as they are (*recommended*), or other battles you name.
-5. **The Linux service**: a fixed user `h3-server`, the program in `/opt/h3-server`, the data in `/var/lib/h3-server` (*recommended*), or systemd's dynamic user (the operator's commands could then not write beside it).
-6. **One static program for every Linux** costs about 1.3 times the processor time per command, up to 2.2 times for the session alone (`E22-log.md`, "M1 T1"). (a) Accept it (*recommended*: a core still carries about 2 600 commands a second); (b) about 60 lines of unsafe code of our own for the copies, most of the difference; (c) an allocator in C besides (a heavy dependency).
-7. **The ADR draft** `docs/lanes/server/adr-drafts/releases-and-engine-identity.md` (what a version number promises, which build may go on with whose games): accepted, it gets the next number.
-
-#### SRV-Q46 — E22 M2's checkpoint: backup, restore, upgrade
-
-The way of working is in the server's README ("Backup, restore, upgrade"): a backup is a plain directory taken while the server runs, as secret as the server; a restore fills an empty directory only; back to an older version only by the backup. Recommended: as built. The one choice that was in it, the manifest's SHA-256 by 70 lines of our own or by `sha2`, is settled: `master` took `sha2` as a direct dependency of `h3-server` (E24 M8 T9, #1765, merged on 2026-12-22), so the backup uses it too and our own lines are gone.
-
-#### SRV-Q47 — When is the first public release? (E22 M3, M4)
-
-The release is built whole: the server's archives and image, the client for Windows and Linux. But **the packaged client cannot join a server yet** (`CLT-STUB-6`: its TCP/IP and Online are not built; E24 M8 T7c to T7e and E28): it plays on one machine, against the computer or in turns. Only the viewers, built from the source, play on a server.
-
-- **(a) Wait until the client can join a server** (*recommended*): a server nobody can join with the client beside it helps no outsider, and the first impression is made once. Meanwhile the packages are built and tried every week, and the dry run (M3 T4) needs no release.
-- (b) Server and client now, the limit stated as it is today on the page, in the changelog and in both READMEs. Gains real hosts' and players' reports early. Needs Q2, CLT-Q190 and SRV-Q43 answered and your Windows look first.
-- (c) A server alone as 0.1.0 now. Needs SRV-Q43 and a change: the client's jobs and files out of `package.yml` and `collect.sh` for that release, and with them the names' check.
-
-*Built meanwhile:* (b)'s form, unpublished; the texts that state the limit are tied to the stub by a test. Blocks: M3 T5 and T6, nothing else.
+(no open questions; next SRV-Q48)
 
 ### AI lane (`AI-Q<n>`)
 
@@ -204,16 +165,6 @@ client's standard error (built); (b) the client's profile keeps the entry and sh
 (the client's own words) when the file does not delete, the original's for the comparisons;
 (c) (b) without the message. **Recommended (a)** (a failure is rare, and the next opening shows
 the truth; (b) adds a box of the client's own). Built as (a). Blocks nothing.
-
-#### CLT-Q190 — The names the player's client leaves on a machine (E22 M4; with Q2; stops the first release)
-
-Three names are built and *provisional*; the first two are hard to change after a release (a renamed folder strands settings, saves and account keys, a renamed scheme every link).
-
-1. **The links' scheme**, `h3` (`h3://…`, E21's and E28's links; one constant, `link::SCHEME`). It has a digit: `xdg-open` in its generic mode (a desktop it does not know) takes only letters in a scheme and refuses `h3://`; GNOME's own opener works (GLib tried), KDE's was not tried. Options: (a) decide it with the project's name (Q2), letters only (*recommended*); (b) `h3` for good; (c) `homm3`, which has the digit too.
-2. **The player's folder**, `homm3` (`%APPDATA%\homm3`, `~/.local/share/homm3`; `folder.rs`): the project's name, whatever Q2 makes of it (*recommended*), or a name for good now.
-3. **GOG's registry number**, 1207658787, by which the client finds GOG's installation on Windows: from GOG's shop, never seen on a machine. The Windows start (the epic, M4 T6) shows whether it is right; without it the default folders and the first start's question still work.
-
-*Built meanwhile:* the names above, in the package and its README; nothing is published. Blocks: **the first release, the server's part too**, since the two go out together (SRV-Q42's point 1; `packaging/release/names.sh`; a server alone: SRV-Q47 (c)).
 
 ### Map client lane (`MCL-Q<n>`)
 
@@ -926,6 +877,87 @@ clock among the same 110 creatures, a different one each run (the window's check
 pick from the client's seeded picks (`Hosted::picks`: the same creature for the same game); (c) one
 fixed creature. **Built (a)**, as the original's meanwhile. **Recommended (a)**. Blocks nothing.
 
+#### MCL-Q122 — The address's line says "your" address (E24 M8 T7c, a mapping)
+
+Stage 2's line under TCP/IP is GENRLTXT 460, "Your IP Address:" and the machine's own address, for
+the other players to type into Search. With our server the address to pass on is the server's, so
+the line names the server it dialed under the original's words. Options: (a) the original's text
+with the server's address; (b) the client's own words ("Server:" and the address); (c) no line.
+**Recommended (b)**. Built (a) meanwhile.
+
+#### MCL-Q123 — The address's line only at the first TCP/IP (E24 M8 T7c, a reading and a recording)
+
+The original makes the line's item once a dialog (`multiplayer_tcp_start` 0x5113F0) and hides it
+with stage 1; nothing shows it again, so after Cancel and TCP/IP again there is no address
+(`net-stages`, `second`). Options: (a) as the original's; (b) shown each time (fixed).
+**Recommended (b)**: a slip with no effect on play. Built (a) meanwhile (`Multiplayer::address_line`).
+
+#### MCL-Q124 — The connection types disabled without a name, but not at the opening (E24 M8 T7c, a reading and a recording)
+
+`multiplayer_session_list_draw` 0x50F0F0 disables Hot Seat, IPX, TCP/IP, Modem and Direct Connect
+while the name's edit is empty; it runs at each key the edit takes and at a stage's change, not at
+the opening. So the dialog opens with them enabled and an empty name, and they go once a name was
+typed and removed, or after a stage 2 left without one (`net-stages`, `unnamed`; E27 §6.2 took it
+for Wine's DirectPlay). Options: (a) as the original's; (b) enabled always; (c) disabled at the
+opening too. **Recommended (a)**: harmless, and a name is a character away. Built (a), in both
+profiles (E27's client kept them enabled).
+
+#### MCL-Q125 — The last session of a list longer than twelve is never shown (E24 M8 T7c, a reading)
+
+The list shows twelve rows and its bar gets the sessions less twelve as its ticks (0x50F9DE, 0x511632),
+one short of the shell's other lists (the rows less the shown ones, plus one), so the last session
+cannot be scrolled to. Options: (a) as the original's; (b) one tick more (fixed). **Recommended (b)**:
+a server can hold more than twelve games, and the hidden one can be the one looked for. Built (a)
+meanwhile (one constant: `sessions::UNREACHED`).
+
+#### MCL-Q126 — What Search does with a server's games (E24 M8 T7c, a mapping)
+
+The original joins the first session it finds at the typed address, at once. A host's machine has
+one; a server has many, or none yet. Options: (a) Search opens that server's list in stage 2, for
+this run, and the player picks, or hosts there; (b) the first open game joined at once, GENRLTXT 463
+without one. **Recommended (a)**: with (b) nobody could host on a server they searched. Built (a).
+
+#### MCL-Q127 — A game that cannot be opened closes the dialog with no word (E24 M8 T7c, a reading and a recording)
+
+After the Host dialog's OK a failure to open the session ends the whole Multiplayer dialog with no
+box (`multiplayer_dialog_click`'s Host; `net-host`, `open-refused`). On our server that is a refusal
+(too many games, a drain, no rules for hosts' maps). Options: (a) as the original's, the reason on
+standard error; (b) Join's failure box (GENRLTXT 456, an error connecting) with stage 2 staying.
+**Recommended (b)**. Built (a) meanwhile.
+
+#### MCL-Q128 — No connection: the dialog closed, or Search left (E24 M8 T7c, a mapping)
+
+GENRLTXT 459 means the machine's own network layer failed, and the original then closes the dialog.
+Ours means the configured server is down. Options: (a) the box, then stage 2 stays with Host and
+Join disabled, so that Search can name another server; (b) the dialog closed as the original's (a
+player whose configured server is down could never search another). **Recommended (a)**. Built (a).
+
+#### MCL-Q130 — A newcomer re-seats everyone while the host's options are closed (E24 M8 T7d, a reading)
+
+In the original an arrival gives the newcomer the first free colour only while the host has the
+advanced options open; with them closed every player is seated anew by the slots' order
+(0x58A1AC, `scenario_players_init` 0x584C40), so the colours the host gave by the flags are lost,
+the towns and heroes chosen with them. The server does so (protocol v152). Options: (a) as the
+original's; (b) the newcomer alone seated, always. **Recommended (b)**: a slip that undoes the
+players' choices without a word; one condition on the server. Built (a) meanwhile.
+
+#### MCL-Q131 — Who answers the ping typed in the chat (E24 M8 T7d, a mapping)
+
+GENRLTXT 73 typed alone asks the other machines for the time; each that answers shows a line with
+its player's name and the round trip. Our clients talk to the server alone, so one answer comes.
+Options: (a) one line under this player's own name with the round trip to the server; (b) the same
+under a word for the server; (c) the server passes the ping to the others and each answers.
+**Recommended (b)**: it says what was measured; the word is the client's. Built (a) meanwhile.
+
+#### MCL-Q140 — Where the lines of the wait at Begin show once the game began (E24 M8 T7e, a reading)
+
+MCL-Q117 (a) keeps the chat lines that come while the guests wait at Begin and shows them once the
+wait ends. A refused Begin ends it on the scenario screen, whose chat shows them. A game begun ends it
+on the map, and the original empties the chat as the scenario screen closes (0x587C0C), so its map
+starts with none. Options: (a) the wait's lines alone open the map's chat; (b) the whole setup's
+chat goes on there; (c) none, as the original's. **Recommended (a)**: nobody has seen these lines
+yet, everyone has seen the others. Built (a).
+
 #### MCL-Q146 — How a seat's own lost connection shows (E24 M8 T8, a design)
 
 The original's machine that loses the session shows GENRLTXT 329 and ends (design-m8 §8.49). Over a
@@ -944,45 +976,6 @@ fighting. Options: (a) not reproduced: our client dials again inside a battle as
 the server is the host; (b) the original's: nothing done in a battle. **Recommended (a)**: a
 hang, state-corrupting in effect, which the project always fixes.
 Built so (T8a).
-
-#### MCL-Q148 — What Save does in a server's game (E24 M8 T8, a reading)
-
-In the original every player of a network game may save, to its own folder, nobody told; any of them
-hosts the file later (§8.49). Our server alone holds the game: it keeps every command anyway, and a
-client may not have the state. Options: (a) Save disabled as Load and Restart are; (b) Save stops
-the game for another day: after a question of the client's own the host's `Pause` (every seat back at
-the main menu, any seat's return goes on; the server keeps it three days by default), another
-seat's asks the host, told in everyone's chat; (c) Save tells "the server keeps this game" and does
-nothing. **Recommended (b)**: the one way for a group to stop tonight and go on tomorrow, with the
-server's messages as they are. Built so meanwhile (T8b).
-
-#### MCL-Q149 — What Main Menu and Quit mean in a server's game (E24 M8 T8, a reading)
-
-The original's: GENRLTXT 579, then the player is gone for good, its colour the computer's at once
-(§8.49). SRV-Q39 (a) gave the server both: a resign (handed over at once) and a lost seat (kept for
-the grace, five minutes). Options: (a) their OK resigns, as the original's; the window closed, the
-quit key, a crash or a cut line keep the seat for the grace, and the client's kept token takes it
-again; (b) their OK only leaves: the others wait out the grace; (c) a second question of the
-client's own: give up for good, or keep the seat. **Recommended (a)**: the others never wait for one
-who said it leaves; a group that stops together uses Save (MCL-Q148 (b)). Built so meanwhile (T8b).
-
-#### MCL-Q150 — Whether the others learn that a seat lost its connection (E24 M8 T8, a reading)
-
-The original tells GENRLTXT 470 and gives the colour to the computer at once. The server tells
-nobody: a lost seat's turn just lasts until its timer, or up to five minutes, then
-`PlayerHandedOver`. Options: (a) the server tells it (`SeatAway` with the grace left, `SeatBack`; a
-protocol change, unrecorded as the chat's lines), the others' chat says who lost the connection and
-when the computer takes over, 470 kept for the hand-over; (b) nothing until the hand-over; (c) the
-original's: no grace. **Recommended (a)**, `cross-lane` server (T8b's step b7, which also passes the
-host's role on when the host leaves and keeps an ended game for a seat that was away).
-
-#### MCL-Q151 — An eliminated player watches on, or leaves (E24 M8 T8, a reading)
-
-The original closes the eliminated machine's network first, then GENRLTXT 96, the lost screen, the
-main menu: it never watches on, and an ally's later victory is not its (§8.49). Options: (a) the
-original's; (b) a question after 96: watch the game on (its view as the engine shows a defeated
-player) until it leaves or the game ends, then its team's result. **Recommended (a)** now; (b)
-with a spectator's view (E24 "Later"). Built (a) meanwhile (T8b).
 
 #### MCL-Q152 — A battle whose other human leaves (E24 M8 T8, a reading)
 
@@ -1003,6 +996,25 @@ original no such wait exists. Options: (a) as it is; (b) one message that asks a
 (a protocol change: a new query and its answer), no wait; (c) the client's pace raised near the
 server's limit, which an operator may lower. **Recommended (b)**, small, with the next protocol
 version of the server lane. Built meanwhile: (a).
+
+#### MCL-Q174 — Three winners' names in a network game's lost box (E24 M8 T8b, a reading)
+
+`team_names_text` 0x4F1460 joins the winning team's names (its players not defeated) for the lost
+box of a special goal in a network game (GENRLTXT 633, 635, …): two as "A & B"; from three on ", "
+while the names joined are fewer than their count less two, then ", & " for the last **two** joints:
+"A, & B, & C" where "A, B, & C" was meant (an off-by-one). Options: (a) the original's; (b) the last
+joint alone ", & ". **Recommended (b)** (a text's slip, no rule). Built (a) meanwhile
+(`h3_map_view::ending::Words::team`).
+
+#### MCL-Q177 — A seat that drops and joins again and again (E24 M8 T8b7)
+
+Each drop and each return of a seat is told to the others (`SeatAway`, `SeatBack`: a chat line
+each). A player who does it on purpose is held only by the join's own limits: about twenty rounds a
+second from one address (two of its 40 messages a second each), where its typed lines are held to
+three a second. Options: (a) as it is, every change told at once; (b) the server tells one seat's
+changes at most once a second, the last state told late if it changed meanwhile; (c) the client
+shows a seat's lines at most once in some seconds. **Recommended (a)** until somebody meets it, then
+(b): it costs the session a deadline of its own. Built (a).
 
 #### MCL-Q172 — A choice open when a seat comes back to another view (E24 M8 T8a)
 
@@ -1210,6 +1222,17 @@ built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §
 the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
 match. Blocks nothing.
 
+#### MCL-Q255 — A reward's combination question comes before the box that shows its part (E24 M6 T6h, a reading and a recording)
+
+`grant_rewards` 0x49FA90 (Pandora's Box, an event) gives each artifact as it lists it for the box
+it is still gathering, and `hero_give_artifact` 0x4E3070 asks SoD's assembly (GENRLTXT 733) inside
+the gift: the player is asked to assemble a combination before the box says which artifact the
+reward gave (recorded, `game-gain-box`; design-m6 §6.48). Every other visit asks after its box.
+Options: (a) the original's order; (b) the question after the reward's artifacts' box, as at every
+other visit, the original's for the comparisons only. **Recommended (a)**, as built: the box
+names the combination, nothing is lost by either answer, the hero screen's right press assembles
+later, and the order is what players of the original know. Blocks nothing.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.
@@ -1251,7 +1274,19 @@ noted in the town lane's inbox.
 
 ### RMG lane (`RMG-Q<n>`)
 
-(no open questions)
+#### RMG-Q7 — What "twice the original's time" is measured against (E30 increment 3)
+
+E30's decision 6 keeps a custom map within twice the original's instructions, as an average per map size (decision 14).
+Step 13, which both generators run, now costs 85 to 94 % less with the same maps (`docs/epics/E30-log-fill.md`), so every
+map is cheaper: the original's by 20 to 71 %, a custom one by 9 to 45 %. The original gained more, so the ratio rose from 1.2
+to 1.9 to **1.6 to 3.1**, though a custom map takes 0.75 to 1.43 times what an original's took before.
+
+- *(a)* The limit hangs on the original's cost before this change (fixed numbers per size). The search keeps its work.
+- *(b)* It hangs on the original's cost today: the search's work is cut until the ratio is 2 again, with worse layouts
+  on S, M and XL.
+- *(c)* A limit of its own per size, set at increment 3's checkpoint from the census.
+
+**Recommendation:** (a): nobody waits longer than was agreed. Blocks: T3d's budget gate (built as (a) until answered).
 
 ### Town lane (`TWN-Q<n>`)
 

@@ -199,15 +199,13 @@ pub enum DecisionView {
     /// with their counts and costs, answered `Hire`.
     Hire(HireView),
     /// A map garrison's exchange (GAM-DEC-009, E08 T114a2; increment 12's design note §13),
-    /// closed with `Close`; meanwhile the viewer manages the hero's army and the garrison's, also
-    /// between them, by the one owner rule (ADV-GAR-003).
+    /// closed with `Close`; meanwhile the viewer manages the hero's army and the garrison's
+    /// (`h3_adventure::ArmyRef::MapGarrison`), also between them, by the one owner rule
+    /// (ADV-GAR-003).
     Exchange {
         /// The visiting hero, on the garrison's entrance.
         hero: HeroId,
-        /// The garrison's object index, which the army commands name
-        /// (`h3_adventure::ArmyRef::MapGarrison`).
-        garrison: u32,
-        /// The garrison by type and anchor.
+        /// The garrison by type and anchor, never by index (ADR-0016 point 6, E12 T44).
         object: (ObjectTypeId, Pos),
         /// Whether the viewer may take its troops back (its removable flag).
         removable: bool,
@@ -586,7 +584,6 @@ pub fn decision(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Opt
             let adventure = state.adventure();
             Some(DecisionView::Exchange {
                 hero: exchange.hero,
-                garrison: exchange.garrison,
                 object: (exchange.object_type, exchange.anchor),
                 removable: adventure.garrison_removable(index).unwrap_or_default(),
                 army: adventure.garrison_army(index).to_vec(),
@@ -890,6 +887,7 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
         | GameEvent::ResourcePaid { player: owner, .. }
         | GameEvent::TownBuilt { player: owner, .. }
         | GameEvent::TownEventFired { player: owner, .. }
+        | GameEvent::TownCreaturesAdded { player: owner, .. }
         | GameEvent::TownChanged { player: owner, .. }
         | GameEvent::TownStackSeen { player: owner, .. }
         | GameEvent::TownIncomeSeen { player: owner, .. }

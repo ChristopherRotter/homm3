@@ -211,6 +211,7 @@ pub(crate) fn attempts<T: Trace>(
         zones: &template.zones,
         connections: &template.connections,
         town_types: &[],
+        positions: frame.positions,
         side: frame.run.size.side(),
         levels: 1 + i32::from(frame.run.two_levels),
         water: frame.run.water,

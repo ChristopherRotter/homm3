@@ -29,7 +29,7 @@ use h3_protocol::wire::game::{
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
-use h3_ui::message::{self, MessageBox};
+use h3_ui::message::{self, MessageBox, Style};
 use h3_ui::stats::{self, Memory};
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
@@ -489,11 +489,54 @@ fn the_windows_a_click_opens_take_every_input_until_they_close() {
         centre(&c.modal.open.message, stats::OK),
         centre(&c.modal.open.message, stats::DISMISS),
     );
-    // Its Dismiss asks the question over it; Escape its no, then its yes by Enter dismisses.
+    // E24 M6 T6h (design §6.49): a right press on its morale gives its description, held over both
+    // until the button's release; every other input dropped, a second press too.
+    let morale = centre(&c.modal.open.message, stats::MORALE);
+    let popup = |open: &mut army::Open| {
+        let Answer::Described(text, picture) = open.right_press(morale, false) else {
+            panic!("no description");
+        };
+        assert_eq!(picture.as_ref().map(|p| p.def.as_str()), Some("imrl82.def"));
+        let bugs = (0, Bugs::Fixed);
+        let fonts = (&font, &font);
+        let popup = message::layout(
+            &layout.message,
+            fonts,
+            &text,
+            Style::Popup,
+            picture.as_ref(),
+            bugs,
+        );
+        assert_eq!(open.describe(popup.clone()), Answer::Changed);
+        popup
+    };
+    let alone = open.draws("PLAYERS.PAL").len();
+    let shown = popup(&mut open);
+    let [x, y] = shown.dialog.place;
+    let [w, h] = shown.dialog.shadow.unwrap();
+    assert_eq!(open.boxes()[2..], [[x, y, w, h]]);
+    assert!(open.draws("PLAYERS.PAL").len() > alone);
+    assert_eq!(open.right_press(morale, false), Answer::Nothing);
+    assert!(!open.moved(ok, false));
+    assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Nothing);
+    assert_eq!(open.key_up("Return"), Answer::Nothing);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.boxes().len(), 2);
+    assert_eq!(open.right_release(), Answer::Nothing);
+    // The left button's press or release ends it and is taken (`popup_run_held` 0x602A40).
+    popup(&mut open);
+    assert_eq!(open.press(ok, false), Answer::Changed);
+    assert_eq!(open.release(), Answer::Nothing);
+    popup(&mut open);
+    assert_eq!(open.release(), Answer::Changed);
+    assert_eq!(open.boxes().len(), 2);
+    // Its Dismiss asks the question over it, which describes nothing; Escape its no, then its yes
+    // by Enter dismisses.
     open.moved(button, false);
     assert_eq!(open.press(button, false), Answer::Changed);
     assert_eq!(open.release(), Answer::Changed);
     assert_eq!(open.boxes().len(), 3);
+    assert_eq!(open.right_press(morale, false), Answer::Nothing);
     assert!(!open.draws("PLAYERS.PAL").is_empty());
     assert_eq!(open.key(Scan::plain(ESCAPE), "Escape"), Answer::Changed);
     assert_eq!(open.key_up("Escape"), Answer::Changed);
@@ -502,6 +545,9 @@ fn the_windows_a_click_opens_take_every_input_until_they_close() {
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Changed);
     assert_eq!(open.key_up("Return"), dismiss(ArmyRef::Hero { hero }, 0));
     assert!(open.child().is_none());
+    // A description given once its dialog closed shows nowhere.
+    assert_eq!(open.describe(shown), Answer::Changed);
+    assert_eq!(open.boxes().len(), 1);
     // The engine's view again: the click's end there (the decision as it was here).
     army::again(&mut open, &sources, &view, (&layout.army, &portraits));
     assert!(open.window.message.shown.state(army::SPLIT).disabled);
@@ -682,7 +728,7 @@ objects = [{ def = "AVCgar10.def", class = 33, at = [13, 10], owner = 0, guards 
 view = [0, 0, 0]
 "#;
 
-/// Red's view with the exchange of its garrison (its index 3, `removable`) open.
+/// Red's view with the exchange of its garrison (`removable`) open.
 fn exchanged(removable: bool) -> (GameObservation, GameManifest) {
     // The garrison's template (Objects.txt's line: its masks, class 33).
     let garrison = "AVCgar10.def 000111111111111111111111111111111111111111111111 \
@@ -696,7 +742,6 @@ fn exchanged(removable: bool) -> (GameObservation, GameManifest) {
         .clone();
     view.decision = Some(Decision::Exchange {
         hero: view.hero_list[0],
-        garrison: 3,
         object: ObjectRef {
             object_type: shown.object_type,
             anchor: shown.anchor,
@@ -723,13 +768,7 @@ fn an_exchange_shows_the_garrison_above_its_owner_by_its_removable_flag() {
     };
     let shown = army::of(&sources, &view, &portraits()).unwrap();
     assert_eq!(shown.title, "garrison");
-    assert_eq!(
-        shown.garrison,
-        Some(army::Garrison {
-            index: 3,
-            owner: Some(0)
-        })
-    );
+    assert_eq!(shown.garrison, Some(army::Garrison { owner: Some(0) }));
     assert_eq!(
         shown.upper[2].as_ref().map(|s| (s.creature, s.count)),
         Some((24, 6))
@@ -764,7 +803,7 @@ fn an_exchange_shows_the_garrison_above_its_owner_by_its_removable_flag() {
 }
 
 #[test]
-fn the_garrison_s_stacks_show_their_own_numbers_by_its_index() {
+fn the_garrison_s_stacks_show_their_own_numbers() {
     let (view, manifest) = exchanged(true);
     let catalogue = catalogue();
     let sources = Sources {
@@ -773,28 +812,27 @@ fn the_garrison_s_stacks_show_their_own_numbers_by_its_index() {
         tables: tables(),
         catalogue: &catalogue,
     };
-    let at = |index, slot| At {
-        whose: Whose::MapGarrison(index),
+    let at = |slot| At {
+        whose: Whose::MapGarrison,
         slot,
     };
     assert_eq!(
-        at(3, 2).slot(),
+        at(2).slot(),
         ArmySlot {
-            army: ArmyRef::MapGarrison { garrison: 3 },
+            army: ArmyRef::MapGarrison {},
             slot: 2
         }
     );
     // No hero, no town: the creature's own numbers, no luck.
-    let stats = creature::of(&sources, &view, at(3, 2), true, (true, None)).unwrap();
+    let stats = creature::of(&sources, &view, at(2), true, (true, None)).unwrap();
     assert_eq!(stats.count, 6);
     assert_eq!(stats.attack.own, stats.attack.now);
     assert_eq!(stats.luck, 0);
-    // Another garrison's index, an empty slot, no exchange: none.
-    assert!(creature::of(&sources, &view, at(4, 2), true, (true, None)).is_none());
-    assert!(creature::of(&sources, &view, at(3, 0), true, (true, None)).is_none());
+    // An empty slot, no exchange: none.
+    assert!(creature::of(&sources, &view, at(0), true, (true, None)).is_none());
     let closed = GameObservation {
         decision: None,
         ..view
     };
-    assert!(creature::of(&sources, &closed, at(3, 2), true, (true, None)).is_none());
+    assert!(creature::of(&sources, &closed, at(2), true, (true, None)).is_none());
 }

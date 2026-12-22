@@ -583,6 +583,7 @@ impl Open {
     /// The right button pressed at `point`: on a card its creature dialog held (nothing while
     /// something shows over the dialog).
     pub fn right_press(&mut self, point: [i32; 2]) -> Answer {
+        // stub: MCL-STUB-126 (a held description over the modal creature dialog)
         if self.child.is_some() {
             return Answer::Nothing;
         }

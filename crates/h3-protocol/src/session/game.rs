@@ -35,7 +35,8 @@
 //!   (`GameJoined`'s `last`). The in-process host's commands ([`GameSession::play`]) are not
 //!   numbered: it vouches for them.
 //! - **Pause** (E16 M5 T8b, as a battle's). In a running game the *host*, the seat taken first (a
-//!   created game's creator), pauses it with `Pause`; another seat's ask is told to every player
+//!   created game's creator; since E24 M8 T8b the next human once its player is handed over or
+//!   defeated), pauses it with `Pause`; another seat's ask is told to every player
 //!   (`GamePauseAsked`), for the host to decide, once until the game moves on (then `GameRejected
 //!   { AlreadyAsked }`). A pause is an entry; every holder gets `Goodbye { Paused }`, and the host
 //!   may then drop the session: a paused game is its journal ([`GameSession::paused`]). A seat's
@@ -160,6 +161,12 @@
 //!   is journaled ([`GameEntry::Memory`]) when a call that asked it ends with nothing due, at a
 //!   pause and at the host's stop, and a restore plays on from the last (ADR-0030 point 5); its
 //!   stream is the host's secret, drawn afresh at each hosting as the battle computer's.
+//! - **The seats' presence and the host's role** (E24 M8 T8b; [`presence`]'s own text). The held
+//!   seats are told which other seats lost their connections, with what is left of their graces,
+//!   and which came back (`SeatAway`, `SeatBack`), and whom the host's role passed on to
+//!   (`GameHost`), whenever the host asks for it ([`GameSession::tell_presence`]): unnumbered and
+//!   unrecorded. An ended game knows whether a seat that was away at its end did not come since
+//!   ([`GameSession::awaited`]).
 //! - **Auto Combat and the hidden battle** (E24 M8 T6c; [`auto`]'s own text). A seat's `GameAuto`
 //!   has the host's computer decide its battle side as of a human's side ([`Bot::human`]), played
 //!   as the seat's numbered command or asking Auto Combat's question (`GameAsked`), which
@@ -219,6 +226,7 @@ mod bounds;
 mod chat;
 mod clock;
 mod pictures;
+mod presence;
 mod texts;
 
 use crate::RECORD_FORMAT_VERSION;
@@ -456,6 +464,8 @@ struct Viewer {
     /// Its quest log as it was last told it, by its snapshot or a `GameQuests` (E12 T17, v136;
     /// ADV-QST-011): the log [`map::game::quests`] compares with after a command.
     quests: Vec<QuestLogEntry>,
+    /// What its connection was told of the other seats' (E24 M8 T8b).
+    presence: presence::Presence,
 }
 
 impl Viewer {
@@ -590,6 +600,9 @@ struct SeatState {
     away: u64,
     /// Of `away`, the milliseconds not journaled yet ([`GameEntry::Absent`]).
     pending: u64,
+    /// Whether its player's end came while no connection held it, and none did since (E24 M8 T8b,
+    /// [`GameSession::awaited`]).
+    missed: bool,
 }
 
 /// How many answers a seat keeps for resends (E16 M5 T8b, provisional): its last this many
@@ -677,8 +690,11 @@ pub struct GameSession<'r> {
     seats: Seats,
     /// Whether every seat was held at once: the game runs (E16 M5 T8a).
     started: bool,
-    /// The player whose seat was taken first: the host, who pauses the game (E16 M5 T8b).
+    /// The host, who pauses the game (E16 M5 T8b): the player whose seat was taken first, or the
+    /// one its role passed on to (E24 M8 T8b, [`presence`]).
     host: Option<PlayerId>,
+    /// Whether the host's role passed on (E24 M8 T8b).
+    passed: bool,
     /// Whether the game paused and no seat was taken since (E16 M5 T8b).
     paused: bool,
     /// The login names of the logged-in connections, as the host said (E16 M5 T8a).
@@ -855,6 +871,7 @@ impl<'r> GameSession<'r> {
                 asked: false,
                 away: 0,
                 pending: 0,
+                missed: false,
             });
         session.seats = Seats::Taken(seats.collect());
         session.started = false;
@@ -1096,6 +1113,7 @@ impl<'r> GameSession<'r> {
             facts: (FactsInputs::default(), Vec::new()),
             met: None,
             quests: Vec::new(),
+            presence: presence::Presence::default(),
         };
         let mut clock = clock::Timers::new(options.clock, state.players());
         clock.sync(&state, (None, false));
@@ -1126,6 +1144,7 @@ impl<'r> GameSession<'r> {
             seats: Seats::Host,
             started: true,
             host: None,
+            passed: false,
             paused: false,
             logins: BTreeMap::new(),
             computer: None,
@@ -1165,8 +1184,9 @@ impl<'r> GameSession<'r> {
     /// The game's start's events (E16 M5 T11, as a battle's start's, CLT-Q20; whole since E09
     /// T92a, MCL-Q311 (a)): what the first group's turn start told inside the build, whose turn
     /// starts there with no sink (`h3_game::GameState::start_events`: day 1's timed and town
-    /// events with the treasury's changes, the builds, their views and visits, the creatures'
-    /// views, but its `TurnStarted`, which the turn under way tells), goes to every viewer as a
+    /// events with the treasury's changes, the builds, their views and visits, the creatures added
+    /// and their views, since v158 last its heroes' movement and marks they changed, but its
+    /// `TurnStarted`, which the turn under way tells), goes to every viewer as a
     /// later turn start's does ([`told_events`]), in the order it fired, in one `GameStartEvents`
     /// (v143; until v142 each town event's `TownEventFired` alone in a `GameEvents`), after its
     /// `GameSnapshot`, which shows what they made (told, not folded), and before any turn; a
@@ -1430,6 +1450,9 @@ impl<'r> GameSession<'r> {
         // Its stretch away ends (E16 M7 T3): what it counted and did not journal yet goes with it.
         seat.pending = 0;
         let back = core::mem::take(&mut seat.away) > 0;
+        // It hears its end, if it missed it, and of the other seats afresh (E24 M8 T8b).
+        seat.missed = false;
+        self.viewers[usize::from(player)].presence = presence::Presence::default();
         // Every human's seat (E24 M8 T4b: a colour built as the computer's has no holder).
         let mut players = seats.iter().zip(players());
         let held = players
@@ -2524,6 +2547,8 @@ impl<'r> GameSession<'r> {
         self.clock.sync(&self.state, (commanded, setting));
         self.counts.sync(&self.state, counted);
         self.sync_autos();
+        // The host's player handed over or defeated: another hosts (E24 M8 T8b).
+        self.pass_host();
         for seat in self.taken_mut() {
             seat.asked = false;
         }
@@ -2550,6 +2575,8 @@ impl<'r> GameSession<'r> {
     /// and a battle's snapshot when one opens for it; then each player that may act its turn.
     fn tell(&mut self, told: Told<'_>, out: &mut Vec<GameOutbound>) {
         let Told { events, ended, .. } = told;
+        // A seat away at its player's end has not heard it (E24 M8 T8b).
+        self.miss(&events);
         for (player, viewer) in players().zip(&mut self.viewers) {
             let engine_viewer = EngineViewer::Player(player);
             let events = told_events(

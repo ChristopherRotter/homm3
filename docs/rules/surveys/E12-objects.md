@@ -1010,6 +1010,11 @@ the flight is to end (`FlyTo`, under `ADV-QUIRK-72`); A-76 a step not paid in mi
 AI-QUIRK-1's flag); A-78 a patrol kept past a defeat (`ADV-QUIRK-93`, `preserve`); A-79 its exchange
 with an ally's hero (`ADV-QUIRK-90`, `fix-optional`); A-80 its side always loose (`ADV-QUIRK-92`).
 
+**A-87** (E12 T46; a reading, no batch; survey `E09-hero-buildings.md` §8.5): in a hot seat the
+exchange opens the creature dialog over a team-mate's stack too, so the acting player may dismiss it
+or, a specialist's, upgrade it at its own price; refused by the engine as every change of an ally's
+hero (`AllyHero`, GAM-TEM-003), the original's rule in every other game type and VCMI's.
+
 **Batch MOB-1** (decision 6: only the disputes): rows 1 to 5 above, on the capture harness
 (`docs/experiments/README.md`), with the harness check's growth the client lane offered (§4 #36:
 offers, a guarded pile, the underground) if a row needs it. Each row decides its increment's

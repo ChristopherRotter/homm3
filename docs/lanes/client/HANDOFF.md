@@ -17,9 +17,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `docs/epics/E32-graphics-options.md`), which can start at any time; E29 (refined 2026-11-30) after
   E24. **E22 M4, the player's package, is built**, in the release too (2026-12-22, `E22-log.md`;
   `clients/README.md`, "The player's program, its folders and its package"): the user's Windows machine
-  (T6) is open; the names (Q2, CLT-Q190) stop the first release, and when it is (SRV-Q47) hangs on
-  `h3-client` joining a server (`CLT-STUB-6`); on `claude/adoring-clarke-bi2fzu` with the server lane's
-  E22 (its HANDOFF), its pull request open. E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
+  (T6) is open. **The first public release waits until `h3-client` can join a server** (`CLT-STUB-6`: the
+  map-client lane's T7c to T7e or your E28; the user, SRV-Q47) and for the project's name (Q2), which the
+  links' scheme and the player's folder then take (CLT-Q190). Merged with #1771, with the server lane's
+  E22 (its HANDOFF); a pull request that changes `packaging/` waits for the user's approval (SRV-Q44). E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
   the closure", the queue's inbox). Workspace `clients/` (`clients/README.md`), gates
   `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`), ADR-0024; the harness
   `clients/capture/README.md`.
@@ -29,8 +30,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **Checkpoints** per milestone (below), a fresh reviewer agent first (at M1 T3: one per area, the
   shots as contact sheets). **Open:** CLT-Q158 (after Reset the creatures' frame 0; built as the
   original's, blocks nothing), CLT-Q159 (Delete's unchecked failure; built as the original's,
-  blocks nothing), CLT-Q190 (the links' scheme and the player's folder, with
-  Q2; stops the first release). Answered, waiting on other lanes: CLT-Q63 (a), Q65 (b), Q69 (a) (the queue's inbox,
+  blocks nothing). Answered, waiting on other lanes: CLT-Q63 (a), Q65 (b), Q69 (a) (the queue's inbox,
   "E17's leftovers"). `CLT-STUB-1` (a server's seat lacks the other hero's Orb and Cloak),
   and `CLT-STUB-6` (the Multiplayer dialog's network
   modes), `CLT-STUB-7` and `-8` (Campaign, Tutorial), `CLT-STUB-9` (the starting bonus), `CLT-STUB-10` (the handicap), `CLT-STUB-12` (the random map's generation), and `CLT-STUB-13` (a load whose names change the save's humans: the engine's step) are commented in `docs/stubs.toml` until

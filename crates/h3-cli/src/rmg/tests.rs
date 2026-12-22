@@ -469,7 +469,8 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
         let mut report = report.clone();
         report.sea = sea;
         let text = objective::report_text(&objectives, &report);
-        assert!(text.lines().last().unwrap().ends_with(end), "{text}");
+        let sea = text.lines().find(|l| l.starts_with("  sea "));
+        assert!(sea.unwrap().ends_with(end), "{text}");
     }
     // A map kept above its limit, whatever is farthest on it.
     let args = Args::parse(&s1_2p(&dir)).unwrap();

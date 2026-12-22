@@ -92,8 +92,8 @@ use serde::Deserialize;
 use crate::creature::{self, At, HERO_SCREEN, Sources};
 use crate::hero::{
     self, ArmyClick, Asked, BOOK_AT, CATAPULT_AT, Child, Done, Held, HeroLayout, Kit, PLACES,
-    POSITIONS, Portraits, SKILL_PLACES, Screen, Told, army_click, asked_after, assembly, framed,
-    refused, rotation,
+    POSITIONS, Portraits, SKILL_PLACES, Screen, Told, army_click, asked_after, assembly, described,
+    framed, refused, rotation,
 };
 use crate::split::{self, Shared};
 
@@ -941,6 +941,10 @@ pub enum Answer {
     /// Open this over the screen: the host lays it out ([`child`]) and gives it back
     /// ([`Open::give`]).
     Open(Opening),
+    /// The creature dialog's description under a right press (its text and picture; E24 M6 T6h,
+    /// design §6.49): the host lays it out as a popup (style 4) and gives it back
+    /// ([`Open::describe`]).
+    Described(String, Option<message::Picture>),
     /// This side's hero's screen: the host shows it over the meeting (Dismiss disabled), then
     /// gives the meeting the engine's view again at its close ([`Open::refresh`]).
     Hero(usize),
@@ -1273,7 +1277,7 @@ impl Open {
     ) -> Answer {
         if let Some(child) = &mut self.child {
             if right {
-                return Answer::Nothing;
+                return described(child, point, Answer::Described, Answer::Nothing);
             }
             let done = child.press(point);
             return self.done(done);
@@ -1674,13 +1678,24 @@ impl Open {
         }
     }
 
-    /// The right button released: the box or dialog it held closes.
+    /// The description `popup` laid out by the host for [`Answer::Described`], held over the
+    /// creature dialog.
+    pub fn describe(&mut self, popup: MessageBox) -> Answer {
+        (self.child.iter_mut()).for_each(|child| child.hold(popup.clone()));
+        Answer::Changed
+    }
+
+    /// The right button released: the box or dialog it held closes, or the description held over
+    /// the creature dialog.
     pub fn right_release(&mut self) -> Answer {
         if matches!(self.child, Some(Child::Held(_))) {
             self.child = None;
             return Answer::Changed;
         }
-        Answer::Nothing
+        match self.child.as_mut().map(Child::right_release) {
+            Some(Done::Changed) => Answer::Changed,
+            _ => Answer::Nothing,
+        }
     }
 
     /// A key down by the original's scan code `scan` (`by` the key whose release clicks): what

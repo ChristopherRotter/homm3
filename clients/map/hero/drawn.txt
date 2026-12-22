@@ -18,6 +18,7 @@ army-split-swap f113a2b2dce18849
 army-swap a12b5c86bf1a78f5
 army-view ccda77efe988f89f 2 2
 army-view-dismiss 1794124a9115ceee 2 4
+army-view-morale abb1fe7025d15c74 2 4
 arrow-held ef262ad28853d2c2
 arrow-held-drop abe8337d3a901e60
 arrow-left 6a843e0bc529fa43

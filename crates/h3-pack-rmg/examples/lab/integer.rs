@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use h3_content::Ruleset;
 use h3_rmg::integer::{AREA_CELL, Aims, Layout as Whole, Model, ONE, PlacementInput, UNIT};
 use h3_rmg::{
-    AIMS, GenerateError, LabInput, LayoutMeasure, Objectives, RmgRuleset, SEA_TARGETS, StepState,
-    Trace, ZoneGenerator, generate, integer, sea_target,
+    AIMS, GenerateError, LabInput, LabProbe, LayoutMeasure, Objectives, RmgRuleset, SEA_TARGETS,
+    StepState, Trace, ZoneGenerator, generate, integer, sea_target,
 };
 
 use crate::cases::{Case, SIZES, WATERS, mix, shared_out};
@@ -133,6 +133,7 @@ fn whole(input: &LabInput<'_>, zones: &[ZoneGenerator]) -> integer::Problem {
     let input = PlacementInput {
         zones: input.zones,
         connections: input.connections,
+        positions: input.positions,
         town_types: &town_types,
         side: input.side,
         levels: input.levels,
@@ -271,7 +272,21 @@ fn compare(
             row.apart[5].add(*x, f64::from(y) / unit);
         }
     }
-    let (e, m) = (expected(problem, &floats, &cells), model.estimate());
+    let (mut e, m) = (expected(problem, &floats, &cells), model.estimate());
+    // The port's misses are the square of what is lacking, its distances those of zones that have
+    // nothing in common. From 12 cells of a border and 150 of ground on it calls a connection sure.
+    let tuning = problem.tuning;
+    (problem.tuning.border, problem.tuning.ground) = (12.0, 150.0);
+    let links = problem.links.len().max(1) as f64;
+    (e.miss, e.apart) = (0.0, 0.0);
+    for &[a, b] in &problem.links {
+        let part = common(problem, &floats, &cells, [a, b]);
+        e.miss += (1.0 - part).max(0.0).powi(2) / links;
+        if part == 0.0 {
+            let (p, q) = (floats.at[a], floats.at[b]);
+            e.apart += (p[0] - q[0]).hypot(p[1] - q[1]) / problem.side / links;
+        }
+    }
     let two = f64::from(u8::from(problem.levels > 1));
     let wet = f64::from(u8::from(problem.sea.is_some()));
     let cost = (4.0 * (e.miss + e.apart / 2.0)
@@ -310,7 +325,7 @@ fn compare(
         .map(|(_, &link)| (common(problem, &floats, &cells, link) - 1.0).abs())
         .reduce(f64::max);
     row.differ = words.iter().zip(&port).filter(|(a, b)| a != b).count() as u32;
-    problem.size = own;
+    (problem.size, problem.tuning) = (own, tuning);
     (row, words, port)
 }
 
@@ -328,7 +343,12 @@ struct Both {
 impl Trace for Both {
     fn draw(&mut self, _site: u32, _value: u32) {}
 
-    fn lay_out(&mut self, input: LabInput<'_>, zones: &mut [ZoneGenerator]) {
+    fn lay_out(
+        &mut self,
+        input: LabInput<'_>,
+        zones: &mut [ZoneGenerator],
+        _probe: &mut LabProbe<'_>,
+    ) {
         let mut problem = Problem::new(&input, zones, Tuning::default());
         let port = whole(&input, zones);
         let factor;
@@ -463,7 +483,12 @@ struct Moves {
 impl Trace for Moves {
     fn draw(&mut self, _site: u32, _value: u32) {}
 
-    fn lay_out(&mut self, input: LabInput<'_>, zones: &mut [ZoneGenerator]) {
+    fn lay_out(
+        &mut self,
+        input: LabInput<'_>,
+        zones: &mut [ZoneGenerator],
+        _probe: &mut LabProbe<'_>,
+    ) {
         let mut problem = Problem::new(&input, zones, Tuning::default());
         let port = whole(&input, zones);
         problem.size = (0..port.zones())

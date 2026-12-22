@@ -19,7 +19,7 @@
       "army": "{Army}\n\nArranging the troops is not available yet. Creatures without a place in the army are left behind.",
       "garrison": "{Garrison}\n\nExchanging troops with the garrison is not available yet.",
       "visit": "{Visit}\n\nThis visit's question is not available yet. Its default answer is taken.",
-      "world": "{View of the World}\n\nViewing the world is not available yet. No spell is cast."
+      "puzzle": "{Puzzle Map}\n\nThe puzzle map is not available yet."
     },
     "clock": {
       "battle-expired": "Your time has expired.  The computer plays your side."
@@ -27,6 +27,23 @@
     "link": {
       "lost": "The connection to the server is lost.  Trying again.",
       "back": "Connected again."
+    },
+    "save": {
+      "host": "The server keeps this game.  Stop here for everyone and go on another day?",
+      "asked": "{{name}} asks the host to stop here for today."
+    },
+    "gone": {
+      "held": "Another player's hero gains a level.  Leave when the game goes on.",
+      "handed": "You were away too long.  The computer plays your colour now.",
+      "paused": "The game stops here for today.  The server keeps it: join it again to go on.",
+      "replaced": "Your seat was taken on another connection.",
+      "void": "The server ended this game: it reached its limit without an end.",
+      "over": "This game is over."
+    },
+    "seat": {
+      "away": "{{name}} is away.  The computer takes over in {{minutes}} min.",
+      "waits": "{{name}} is away.  The game waits.",
+      "back": "{{name}} is back."
     }
   }
 }

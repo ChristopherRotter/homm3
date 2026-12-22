@@ -28,8 +28,6 @@ const BESIDE: [i32; 2] = [3, 20];
 /// map sides, the factor's.
 const NUDGE: [i64; 2] = [ONE / 50, ONE / 5];
 const SCALE: [i64; 2] = [ONE / 50, ONE * 3 / 10];
-/// What a connection across the levels costs to look at, about, in site pairs.
-const GROUND_PAIRS: u64 = 30;
 
 /// A layout and what it is worth.
 #[derive(Debug, Clone)]
@@ -47,11 +45,6 @@ pub fn anneal(
     rng: &mut Rng,
 ) -> Candidate {
     let mut model = Model::new(problem, start);
-    let grounds = if problem.levels > 1 {
-        GROUND_PAIRS * problem.links.len() as u64
-    } else {
-        0
-    };
     let temperatures = COOLING.values();
     let mut worth = aims.worth(model.estimate());
     let mut best = Candidate {
@@ -62,7 +55,7 @@ pub fn anneal(
     // Beside the model's pairs; at least one a move, so that every search ends.
     let mut spent = 0;
     while model.pairs + spent < work {
-        spent += 1 + grounds;
+        spent += 1;
         let done = model.pairs + spent;
         next.copy_from(model.layout());
         change(&mut next, problem, left(done, work), rng);
@@ -89,7 +82,7 @@ fn left(done: u64, work: u64) -> i64 {
 }
 
 /// `least + more × left²`, of [`ONE`].
-const fn reach([least, more]: [i64; 2], left: i64) -> i64 {
+pub const fn reach([least, more]: [i64; 2], left: i64) -> i64 {
     least + ((((left * left) >> ONE.ilog2()) * more) >> ONE.ilog2())
 }
 
@@ -123,7 +116,7 @@ fn change(layout: &mut Layout, problem: &Problem, left: i64, rng: &mut Rng) {
 
 /// Zones `a` and `b` swapped, if both may stand where the other does.
 // rule: RMG-ZON-004
-fn swap(layout: &mut Layout, problem: &Problem, a: usize, b: usize) {
+pub fn swap(layout: &mut Layout, problem: &Problem, a: usize, b: usize) {
     if layout.level[a] == layout.level[b] || problem.anywhere[a] && problem.anywhere[b] {
         layout.at.swap(a, b);
         layout.level.swap(a, b);
@@ -156,7 +149,7 @@ pub fn nudge(layout: &mut Layout, a: usize, most: i32, rng: &mut Rng) {
 }
 
 /// The sizes' common factor changed by at most `most`.
-pub fn scale(layout: &mut Layout, problem: &Problem, most: i32, rng: &mut Rng) {
+fn scale(layout: &mut Layout, problem: &Problem, most: i32, rng: &mut Rng) {
     let least = problem.least_factor();
     layout.factor = (layout.factor + jump(rng, most)).clamp(least, FACTORS[1]);
 }

@@ -21,6 +21,21 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 
+- 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
+  consent, E12 decision 92; **changed in your paths, for your review; nothing to do**):
+  `TWN-STUB-32` lifted: a specialist's upgrade away from a town is `h3_game::Manage::Upgrade`
+  (GAM-MAN-004). In your paths: `town/upgrade.rs`' payment and write are now `pay_and_turn`, which
+  both commands call, and `holds` is `pub(crate)`; `h3_adventure`'s `transform_stack` writes a
+  hero's stack by the new `AdventureState::turn_stack`. `TownCommand::Upgrade` accepts, refuses and
+  tells what it did; for a hero in a town the two do the same to the specialty's target.
+
+- 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
+  consent, E12 decisions 88 and 89; **the reference you agreed to at E09 decision 67; nothing
+  to do**): `h3_adventure::ArmyRef::MapGarrison` has no object index any more: it means the garrison
+  of the actor's open exchange, which the game hands in beside the command (`Beside::Garrison`, the
+  last parameter of `manage_army`, `army_commands` and `split_range`; your calls give
+  `Beside::Nothing`). A town's garrison stays `ArmyRef::Garrison(TownId)`.
+
 - 2026-12-17 (`map-client-sub1`, E24 M6 T6c1a, `map-client/e24-m6-t6c1`, `cross-lane` with the
   user's consent, MCL-Q222, MCL-Q223; **built in your paths; for your review, nothing to do**):
   the tavern's rumour (design-m6 §6.33; GAM-RUM-001 to -005). In your paths:
@@ -34,18 +49,17 @@ where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.
   amendment noted in `E09-archive.md`, ADR-0017 point 2 and `docs/06-security.md` in
   `shared/e24-m6-t6c1`).
 
-- 2026-12-16 (`map-client-sub2`, E24 M7's review list read with the user; **for you**): the town
-  screen's Upgrade offer (a stack's targets and price, a specialist's target included) is settled
-  by the client over the view (`h3_towns::upgrade_targets`/`upgrade_price` on the view's
-  `HeroInfo` and ever-built set, design-m7 §7.53, §7.61); the user wants it asked of the engine
-  instead (review item R6). Asked: a query (or the town screen's facts) giving each bar stack's
-  upgrade offer as the engine would take `TownCommand::Upgrade`, so the client shows exactly what
-  the engine accepts; the map client reads it in M7 once it lands (protocol bump, the server's
-  inbox as usual). Two more from the first day's boxes (E24 M7 T8b, `MCL-STUB-8` lifted on
-  `GameStartEvents`, design-m7 §7.63): a town event that adds creatures and builds nothing leaves
-  the client no view of the counts before it (it re-implements TWN-GRO-005 from the setup's: a
-  `TownChanged` before, or the counts added, would do), and the start sends no Stables mark for a
-  town's visitor (a day-1 Stables' box cannot be laid out).
+- 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
+  consent; **the ask of 2026-12-16 here answered; built in your paths, for your review, nothing to
+  do**): design-m7 §7.85, §7.86, **protocol v158**. In your paths: `h3-game`'s `town/upgrade.rs`
+  (the command and the town screen's offers one derivation: `row`, `offers`, `offered`, the public
+  `UpgradeOffer`), `town/screen.rs` (`TownScreenView::upgrades`, no longer `Copy`),
+  `town/events.rs` (each line's creatures told, `GameEvent::TownCreaturesAdded`, before the town's
+  view; `h3_towns::added_creatures`), the build's start events ending with its heroes' movement and
+  marks (`GameState::new`: the day-1 Stables' mark), `town.toml`'s TWN-VEW-008, TWN-EVT-001 and
+  TWN-EVT-004. No rule, refusal, state, hash or replay changed; the map client's own derivation
+  of the offer and of the first day's counts is gone. `docs/06-security.md`'s two lines come in a
+  `shared/` pull request.
 
 - 2026-12-16 (the adventure lane, E12 T32, `adventure/e12-t32`, `cross-lane` with the user's
   consent; **changed in your tests, for your review; nothing to do**): the hero quick view

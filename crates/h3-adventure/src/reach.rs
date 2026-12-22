@@ -34,7 +34,9 @@
 //! walk only goes on (`AdventureState::passage`'s table). Each node is replaced only by a strictly
 //! better one of its kind, and records the kind of the node it was entered from (the original's
 //! bit 11, 0x4B1B15), so that a path follows each node's predecessor of its kind. A flying hero's
-//! search goes on over guarded tiles (0x56BBCE). Its destinations are the stop nodes. A walking
+//! search goes on over guarded tiles (0x56BBCE). Its destinations are the stop nodes. What most
+//! tiles are to it does not depend on the step (a free land tile a stop, plain water a pass): the
+//! search looks at each tile once ([`Ground`], E12 T42) and asks `passage` for the rest. A walking
 //! hero's search keeps its one node per tile and its own loop (`bench-check`).
 //!
 //! Boats (E08 T73b; ADV-SEA-002 to -005, increment 8's design note §9). A hero in a boat is
@@ -63,11 +65,11 @@ use crate::movement::{
     DIRECTIONS, Pricing, converted_points, day_movement, day_points, details_of, sea_day_points,
 };
 use crate::persistent::BitGrid;
-use crate::ruleset::AdventureRuleset;
+use crate::ruleset::{AdventureRuleset, Passage};
 use crate::setup::Pos;
 use crate::state::{
-    AdventureState, Fog, HeroOnMap, Meets, Mode, Node, Side, StaticMap, StaticTile, VisitMarks,
-    enterable_terrain,
+    AdventureState, Entry, Fog, HeroOnMap, Meets, Mode, Node, Side, StaticMap, StaticTile,
+    VisitMarks, enterable_terrain,
 };
 
 /// What a search reads besides its window: the state, the rules, the hero's pricing and owner,
@@ -162,12 +164,75 @@ impl Search<'_> {
 }
 
 impl Search<'_> {
+    /// What the tile `pos` of the slot `slot` is to a flight (`flies`) or a water walk
+    /// ([`Ground`]): [`AdventureState::passage`]'s rows, by the tile as it stands now. A tile no
+    /// object is visited from has no top to step across (ADV-OBJ-004), and a hero or an empty boat
+    /// there is `occupied` (a town's besieged visitor, unmarked there, stands on a visitable tile).
+    // rule: ADV-MOV-007, ADV-MOV-008, ADV-MOV-009, ADV-MOV-010
+    fn ground(&self, slot: usize, pos: Pos, flies: bool) -> Ground {
+        if !self.state.explored_by(self.side, pos) {
+            return Ground::Hidden;
+        }
+        let tile = self.state.live(pos, self.map.at(pos));
+        if self.occupied[slot] || tile.visitable {
+            return Ground::Met;
+        }
+        match self.part.passage(tile.terrain) {
+            Some(Passage::Land(_)) if !tile.blocked => Ground::Free,
+            Some(Passage::Land(_)) if flies => Ground::Over,
+            Some(Passage::Water(_)) if flies || !tile.blocked => Ground::Over,
+            _ => Ground::Closed,
+        }
+    }
+
+    /// The prices of the steps from `from` with `points` left ([`Pricing::step`]), by whether the
+    /// target has a road, then by whether the step is diagonal: a step reads nothing else of its
+    /// target (ADV-MOV-003, D-2), so a node's eight steps are priced at once.
+    fn prices(&self, from: &StaticTile, points: u32) -> [[u32; 2]; 2] {
+        let onto = |to: &StaticTile| {
+            [false, true].map(|diagonal| self.pricing.step(from, to, diagonal, points))
+        };
+        let plain = onto(&StaticTile {
+            road: None,
+            ..*from
+        });
+        match from.road {
+            Some(_) => [plain, onto(from)],
+            None => [plain; 2],
+        }
+    }
+
     /// Whether a monster guards `pos` (ADV-MON-005), out of the search's hot loop.
     #[cold]
     #[inline(never)]
     fn guarded(&self, pos: Pos) -> bool {
         self.state.may_guard(pos) && self.state.guard_of(self.part, pos).is_some()
     }
+}
+
+/// What a tile is to a flying or a water-walking hero's search (E12 T42, `bench-check`): which of
+/// its two nodes a step onto it may make, found when the search first meets the tile and kept for
+/// the other steps onto it (nothing it reads changes during a query). [`Self::Free`],
+/// [`Self::Over`] and [`Self::Closed`] are [`AdventureState::passage`]'s rows that read neither the
+/// step's direction nor the kind of its source node, but for a water walk's step up off an
+/// object's tile (`expand_layered`'s `across`); the rest stays the passage's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ground {
+    /// Not met yet.
+    Unmet,
+    /// An explored land tile with no object, hero or boat on it: a stop node.
+    Free,
+    /// Explored, and only passed over: water with nothing to meet on it, or a tile an object
+    /// blocks for a flight.
+    Over,
+    /// Explored rock, or a tile an object blocks for a water walk: never entered.
+    Closed,
+    /// Not explored: a pass node at the most, which the passage decides (`Fog`). True of the side
+    /// a search has ([`AdventureState::side`]), never of [`Side::revealed`], which no explored
+    /// layer tells and the passage reads every tile as explored for.
+    Hidden,
+    /// A hero, a boat or a visited object on it: the passage decides.
+    Met,
 }
 
 /// The bit of a node's direction byte that says its predecessor is a pass node (a flying or
@@ -575,13 +640,17 @@ impl Reach {
 
     /// A flying or water-walking hero's search (E08 T41): Dijkstra's over the nodes (tile, kind),
     /// the most points first (ties by slot, then the stop node first), from the hero's tile as a
-    /// stop node with `points`.
+    /// stop node with `points`. Out of line: inlined into [`Self::search`], its tiles' grounds
+    /// moved the walking loop's code there (+1.8 %, `reach-xl-144`; E12 T42, `bench-check`).
+    #[inline(never)]
     fn search_layered(&mut self, search: &Search<'_>, mode: Mode, points: u32) {
         let size = self.points.len();
         self.passing = vec![None; size];
         self.passing_via = vec![0; size];
+        let mut grounds = vec![Ground::Unmet; size];
         let mut queue = BinaryHeap::new();
-        self.expand_layered(search, &mut queue, mode, (self.start, Node::Stop), points);
+        let start = (self.start, Node::Stop);
+        self.expand_layered((search, &mut grounds), &mut queue, mode, start, points);
         while let Some((points, Reverse(index))) = queue.pop() {
             let node = (
                 index / 2,
@@ -594,7 +663,7 @@ impl Reach {
             if self.node_points(node) != Some(points) {
                 continue;
             }
-            self.expand_layered(search, &mut queue, mode, node, points);
+            self.expand_layered((search, &mut grounds), &mut queue, mode, node, points);
         }
     }
 
@@ -611,11 +680,14 @@ impl Reach {
     /// allows, priced from and to the tiles as they stand now, makes the step's stop node, its
     /// pass node or both; a node reached with more points than before goes on the queue unless a
     /// visit ends the path there, or a guard does for a hero that does not fly (ADV-MON-006: a
-    /// flight goes on over guarded tiles, 0x56BBCE).
+    /// flight goes on over guarded tiles, 0x56BBCE). `grounds` holds what the search knows of its
+    /// tiles ([`Ground`], E12 T42): a step that could leave its target's only node no more points
+    /// than it has is passed over before anything is read, and the passage is asked only where
+    /// the ground does not say.
     // rule: ADV-MOV-009, ADV-MOV-010, ADV-MON-006
     fn expand_layered(
         &mut self,
-        search: &Search<'_>,
+        (search, grounds): (&Search<'_>, &mut [Ground]),
         queue: &mut BinaryHeap<(u32, Reverse<usize>)>,
         mode: Mode,
         (slot, kind): (usize, Node),
@@ -631,15 +703,42 @@ impl Reach {
             state.live(at, search.map.at(at))
         };
         let mover = (search.side, search.hero, mode);
+        let prices = search.prices(&from, points);
+        // The most points a straight and a diagonal step can leave, if one can be paid.
+        let most = [0, 1].map(|odd| points.checked_sub(prices[0][odd].min(prices[1][odd])));
+        // Up off an object's tile only the passage tells a water walk's steps (ADV-OBJ-004).
+        let across = from.visitable && !mode.flies();
         for (dir, &(dx, dy)) in DIRECTIONS.iter().enumerate() {
-            let Some(next) = self.neighbour(slot, dx, dy) else {
+            let (Some(next), Some(most)) = (self.neighbour(slot, dx, dy), most[dir % 2]) else {
                 continue;
             };
+            if grounds[next] == Ground::Unmet {
+                grounds[next] = search.ground(next, self.pos(next), mode.flies());
+            }
+            let ground = grounds[next];
+            // What the step could improve; a boarding may leave more than the step does.
+            let best = match ground {
+                Ground::Closed => continue,
+                Ground::Free => self.points[next],
+                Ground::Over | Ground::Hidden => self.passing[next],
+                Ground::Met | Ground::Unmet => None,
+            };
+            if best.is_some_and(|best| most <= best) {
+                continue;
+            }
             let pos = self.pos(next);
-            let Ok(entry) = state.passage(part, mover, (at, kind), pos, dir, 0) else {
-                continue;
+            let entry = match ground {
+                Ground::Free | Ground::Over if !(across && dy < 0) => Entry {
+                    tile: state.live(pos, search.map.at(pos)),
+                    stop: (ground == Ground::Free).then_some(None),
+                    pass: ground == Ground::Over,
+                },
+                _ => match state.passage(part, mover, (at, kind), pos, dir, 0) {
+                    Ok(entry) => entry,
+                    Err(_) => continue,
+                },
             };
-            let price = pricing.step(&from, &entry.tile, dir % 2 == 1, points);
+            let price = prices[usize::from(entry.tile.road.is_some())][dir % 2];
             let Some(price_left) = points.checked_sub(price) else {
                 continue;
             };

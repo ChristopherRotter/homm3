@@ -625,6 +625,7 @@ impl Expected {
             measured,
             zones: Vec::new(),
             connections: Vec::new(),
+            starts: [None; 2],
         }
     }
 }

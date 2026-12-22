@@ -29,8 +29,8 @@
 //! - **The Upgrade** (M7's seam): its caller says whether it is offered and enabled (`upgrade`,
 //!   [`Form::Map`]). A town's caller answers its click ([`Answer::Closed`] with
 //!   `h3_ui::stats::UPGRADE`) with `TownCommand::Upgrade { town, army, slot, target }` (protocol
-//!   v101), whose legal listing names each affordable upgrade with its target; nothing here sends
-//!   it.
+//!   v101); its offer the engine's own, asked with the town screen's facts ([`upgrade`]; E24 M7
+//!   R6); nothing here sends it.
 //!
 //! - **Recorded** (T1b1 part two, `h3map.py creature`: eight recordings over the original's hero
 //!   screen, each exact): the name the plural for any count (the record's +0x18, 0x5F3D44; the
@@ -62,7 +62,7 @@ use h3_kernel::Handle;
 use h3_protocol::wire::MoraleLuck;
 use h3_protocol::wire::game::{
     ArmyCommand, ArmyRef, ArmySlot, ArmyStack, Decision, GameCommand, GameManifest,
-    GameObservation, HeroFacts, Manage, StackFacts, TownArmy, TownCommand,
+    GameObservation, HeroFacts, Manage, StackFacts, TownArmy, TownCommand, UpgradeOffer,
 };
 use h3_render::Bugs;
 use h3_ui::message::{self, MessageBox, MessageLayout, Outcome, Picture, Style};
@@ -234,10 +234,10 @@ pub enum Whose {
     /// Town `0`'s own garrison (E24 M7 T3b, the town screen's upper bar without a garrison hero:
     /// `creature_dialog` with no hero, its numbers the creature's own as the group's).
     Garrison(u16),
-    /// The map garrison of object index `0` whose exchange is open (E24 M6 T4a,
-    /// `Decision::Exchange`'s army: the exchange's upper bar, `creature_dialog` with neither a
-    /// hero nor a town, its numbers the creature's own as the group's).
-    MapGarrison(u32),
+    /// The map garrison whose exchange is open (E24 M6 T4a, `Decision::Exchange`'s army: the
+    /// exchange's upper bar, `creature_dialog` with neither a hero nor a town, its numbers the
+    /// creature's own as the group's; without its object index since E12 T44).
+    MapGarrison,
     /// The army the Thieves' Guild copied for its own best creature (E24 M7 T6b3,
     /// `thieves_guild_proc` 0x5C9930: `creature_dialog` with neither a hero nor a town, its
     /// numbers the creature's own as the group's): own hero `0`'s.
@@ -279,7 +279,7 @@ impl At {
             }
             Whose::Group => ArmyRef::Group {},
             Whose::Garrison(town) | Whose::CopiedGarrison(town) => ArmyRef::Garrison { town },
-            Whose::MapGarrison(garrison) => ArmyRef::MapGarrison { garrison },
+            Whose::MapGarrison => ArmyRef::MapGarrison {},
         };
         ArmySlot {
             army,
@@ -310,8 +310,8 @@ pub(crate) fn army_of(view: &GameObservation, whose: Whose) -> Option<&[ArmyStac
             .iter()
             .find(|t| t.town == town)
             .and_then(|t| t.garrison.army.as_deref()),
-        Whose::MapGarrison(index) => match &view.decision {
-            Some(Decision::Exchange { garrison, army, .. }) if *garrison == index => Some(army),
+        Whose::MapGarrison => match &view.decision {
+            Some(Decision::Exchange { army, .. }) => Some(army),
             _ => None,
         },
     }
@@ -493,7 +493,7 @@ pub fn of(
             };
             (now, &facts.morale_luck[..], worn)
         }
-        Whose::Group | Whose::MapGarrison(_) | Whose::CopiedHero(_) | Whose::CopiedGarrison(_) => {
+        Whose::Group | Whose::MapGarrison | Whose::CopiedHero(_) | Whose::CopiedGarrison(_) => {
             (group_facts(sources, army, stack, (&[], 0))?, &[][..], false)
         }
         // A town's own garrison (E24 M7 T3b): no hero passed, but the town and its owner's
@@ -776,7 +776,7 @@ pub struct Upgrade {
     /// The creature the stack becomes (a content handle).
     pub target: u16,
     /// The price: each resource (its handle, the treasury's index) with its amount, in the core's
-    /// order, none at 0 (`h3_towns::upgrade_price`: the difference times the count).
+    /// order, none at 0 (the engine's: the difference times the count).
     pub price: Vec<(u16, u32)>,
     /// Whether the treasury holds every amount of the price (else the button disabled: state 14,
     /// recorded, `castle-upgrade`'s visitor's Angels).
@@ -807,27 +807,20 @@ impl Upgrade {
 }
 
 /// The Upgrade the creature dialog of stack `at` on a town's bar offers (E24 M7 T6d3, design-m7
-/// §7.53, *the agent's call*: the engine's legal listing names an affordable upgrade alone, so the
-/// offer is read apart from it, by the engine's own town rule over the view): the town's upgrade
-/// of the stack's creature (`h3_towns::town_upgrades` of the town's ever-built buildings the view
-/// shows, TWN-UPG-001: the town faction's base creature of a level whose upgraded dwelling was
-/// ever built), its price (`h3_towns::upgrade_price`) enabled while `treasury` (wood to gold)
-/// holds it, its command naming `army` (the upper bar's or the visitor's). None for a stack of
-/// another army than a town bar's ([`Whose::InTown`], [`Whose::Garrison`]), an empty slot, a town
-/// whose buildings the view does not show, a creature neither the town nor the row's hero
-/// upgrades. A hero's stack ([`Whose::InTown`]: the garrison hero's or the visitor's) whose
-/// specialty upgrades its creature (HER-ADV-010: Gelu's Archers and Wood Elves and their upgrades
-/// into Sharpshooters, Dracon's Monks and Mages and theirs into Enchanters) is offered the
-/// specialty's target in place of the town's, whatever the town's faction and dwellings, as the
-/// original's town screen, which passes the row's hero (`creature_dialog` 0x4C6D5B to 0x4C6DEB;
-/// the town lane's E09 T92d, `h3_towns::upgrade_targets`, `TWN-STUB-23` lifted): the engine's
-/// `TownCommand::Upgrade` takes it.
+/// §7.53; since R6, §7.85, the engine's own offer): of `offers`, the town screen's
+/// (`GameQuery::TownScreen`'s `upgrades`, protocol v158: every upgrade of the bars' stacks that
+/// `TownCommand::Upgrade` takes, with its price and whether the viewer's treasury holds it), the
+/// first of the stack in `army` (the upper bar's or the visitor's): a specialist's target (Gelu's,
+/// Dracon's) before the town's, as the original's town screen, which passes the row's hero
+/// (`creature_dialog` 0x4C6D5B to 0x4C6DEB). None for a stack of another army than a town bar's
+/// ([`Whose::InTown`], [`Whose::Garrison`]), an empty slot, a stack the engine offers nothing, and
+/// where the offer is for another stack than the view shows there (its creature or its count: a
+/// server's answer older than the last move, asked again after it).
 #[must_use]
 pub fn upgrade(
-    sources: &Sources<'_>,
     view: &GameObservation,
     (at, army): (At, TownArmy),
-    treasury: &[i32; 7],
+    offers: &[UpgradeOffer],
 ) -> Option<Upgrade> {
     let town = match at.whose {
         Whose::InTown(_, town) | Whose::Garrison(town) => town,
@@ -836,72 +829,22 @@ pub fn upgrade(
     let stack = army_of(view, at.whose)?
         .iter()
         .find(|s| s.slot == at.slot)?;
-    let (faction, built) = view
-        .towns
-        .iter()
-        .find(|t| t.town == town)
-        .and_then(|t| t.buildings.as_ref().map(|b| (t.faction, b)))?;
-    let set = crate::town::played::set_of;
-    let record = h3_towns::Town::new(
-        FactionId::from_raw(faction),
-        set(built.built.0),
-        set(built.forbidden.0),
-    );
-    let rules = sources.rules;
-    let creature = Handle::from_raw(stack.creature);
-    let upgrades = h3_towns::town_upgrades(&record, rules.towns());
-    let hero = match at.whose {
-        Whose::InTown(hero, _) => specialist(view, hero),
-        _ => None,
-    };
-    let [specialty, town_target] =
-        h3_towns::upgrade_targets(&upgrades, hero.as_ref(), rules.core(), creature);
-    let target = specialty.or(town_target)?;
-    let price: Vec<(u16, u32)> =
-        h3_towns::upgrade_price(rules.core(), (creature, target), stack.count)
-            .map(|(resource, amount)| (resource.raw(), amount))
-            .collect();
-    let enabled = price.iter().all(|&(resource, amount)| {
-        treasury
-            .get(usize::from(resource))
-            .is_some_and(|&have| i64::from(have) >= i64::from(amount))
-    });
+    let of = (army, at.slot, stack.creature, stack.count);
+    let offer = (offers.iter()).find(|o| (o.army, o.slot, o.creature, o.count) == of)?;
     Some(Upgrade {
-        target: target.raw(),
-        price,
-        enabled,
+        target: offer.target,
+        price: (offer.price.iter())
+            .map(|a| (a.resource, a.amount))
+            .collect(),
+        enabled: offer.payable,
         command: GameCommand::Town {
             command: TownCommand::Upgrade {
                 town,
                 army,
                 slot: at.slot,
-                target: target.raw(),
+                target: offer.target,
             },
         },
-    })
-}
-
-/// Own hero `hero`'s details as the engine's specialty reads them
-/// (`h3_heroes::upgrade_specialty`: the hero type's specialty alone), from the view's
-/// `HeroInfo`: its type and, where the view gives them, its level and experience; the rest
-/// empty, read by nothing here. None for a hero the view does not list.
-fn specialist(view: &GameObservation, hero: u16) -> Option<h3_heroes::HeroDetails> {
-    let info = view.heroes.iter().find(|h| h.id == hero)?;
-    let (level, experience) = info
-        .details
-        .as_ref()
-        .map_or((1, 0), |d| (d.level, d.experience));
-    Some(h3_heroes::HeroDetails {
-        hero_type: Handle::from_raw(info.hero_type),
-        level,
-        experience,
-        offered: h3_heroes::OfferLevels::default(),
-        primary: [0; 4],
-        skills: Vec::new(),
-        worn: Vec::new(),
-        backpack: Vec::new(),
-        spells: Vec::new(),
-        mana: 0,
     })
 }
 
@@ -978,8 +921,10 @@ pub enum Answer {
 /// press, the moves, the release and the keys go to the dialog until its Dismiss clicks, then to
 /// the question over it ("dismiss this army?", a yes/no box) until its yes (the dismissal:
 /// [`Answer::Dismissed`]) or its no (back to the dialog). The hints, the descriptions and their
-/// popup are the dialog's own ([`Self::hover`], [`Modal::describe`], [`Modal::held_input`]): none
-/// while the question is asked.
+/// popup are the dialog's own ([`Self::hover`], [`Self::describe`], [`Self::hold`]): none while
+/// the question is asked; while a description is held every input but its ends is dropped
+/// (`popup_run_held` 0x602A40: the right button's release, a left press or release; E24 M6 T6h,
+/// design-m6 §6.49).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Open {
     /// The dialog and what its input did to it.
@@ -1047,9 +992,59 @@ impl Open {
         sounds
     }
 
+    /// The description a right press at `point` holds over the dialog ([`Modal::describe`]): its
+    /// text and picture, which the host lays out as a popup (style 4, centred, the viewing
+    /// player's colours) and gives back ([`Self::hold`]); none while the question is asked or one
+    /// is held already.
+    #[must_use]
+    pub fn describe(&self, point: [i32; 2]) -> Option<(String, Option<Picture>)> {
+        if self.asked.is_some() || self.describes() {
+            return None;
+        }
+        self.modal.describe(point)
+    }
+
+    /// The description `popup` held over the dialog until an input ends it.
+    pub fn hold(&mut self, popup: MessageBox) {
+        self.modal.popup = Some(popup);
+    }
+
+    /// Whether a description is held over the dialog (the cursor hidden).
+    #[must_use]
+    pub const fn describes(&self) -> bool {
+        self.modal.popup.is_some()
+    }
+
+    /// The right button released: the description held closes.
+    pub fn right_release(&mut self) -> Answer {
+        self.held(true, None).unwrap_or(Answer::Nothing)
+    }
+
+    /// An input while a description is held ([`Modal::held_input`]: `ends` it, or a key's release
+    /// `key_up`): its answer, none while none is held.
+    fn held(&mut self, ends: bool, key_up: Option<&str>) -> Option<Answer> {
+        self.describes().then(|| {
+            if self.modal.held_input(ends, key_up) {
+                Answer::Changed
+            } else {
+                Answer::Nothing
+            }
+        })
+    }
+
+    /// The boxes it shows, in their order: the dialog's, its question's, a held description's.
+    pub fn boxes(&self) -> impl Iterator<Item = &MessageBox> {
+        core::iter::once(&self.modal.open.message)
+            .chain(self.asked.iter().map(|asked| &asked.message))
+            .chain(&self.modal.popup)
+    }
+
     /// The left button pressed at `point`: a button of the question's, else the dialog's (its
-    /// OK, Dismiss or Upgrade; a disabled one takes no press), goes down.
+    /// OK, Dismiss or Upgrade; a disabled one takes no press), goes down; a held description ends.
     pub fn press(&mut self, point: [i32; 2]) -> Answer {
+        if let Some(answer) = self.held(true, None) {
+            return answer;
+        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.press(point),
             None => self.modal.press(point),
@@ -1059,6 +1054,9 @@ impl Open {
 
     /// The mouse moved to `point`: the button held follows it on or off.
     pub fn moved(&mut self, point: [i32; 2]) -> Answer {
+        if let Some(answer) = self.held(false, None) {
+            return answer;
+        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.moved(point),
             None => self.modal.moved(point),
@@ -1068,6 +1066,9 @@ impl Open {
 
     /// The left button released: the button held clicks when the mouse is still over it.
     pub fn release(&mut self) -> Answer {
+        if let Some(answer) = self.held(true, None) {
+            return answer;
+        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.release(),
             None => self.modal.release(),
@@ -1079,6 +1080,9 @@ impl Open {
     /// or no (Escape) while asked, else the dialog's OK (Enter and Escape alike, its
     /// `iOKAY.def`'s).
     pub fn key(&mut self, key: message::Key, by: &str) -> Answer {
+        if let Some(answer) = self.held(false, None) {
+            return answer;
+        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.key(key, by),
             None => self.modal.key(by),
@@ -1088,6 +1092,9 @@ impl Open {
 
     /// A key up: the button its key held clicks.
     pub fn key_up(&mut self, by: &str) -> Answer {
+        if let Some(answer) = self.held(false, Some(by)) {
+            return answer;
+        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.key_up(by),
             None => self.modal.key_up(by),
@@ -1098,7 +1105,7 @@ impl Open {
     /// The mouse moved to `point` over the dialog: its status line and cursor follow the item
     /// under it ([`Modal::hover`]); nothing while the question is asked. Whether anything changed.
     pub fn hover(&mut self, memory: &mut Memory, point: [i32; 2]) -> bool {
-        self.asked.is_none() && self.modal.hover(memory, point)
+        self.asked.is_none() && !self.describes() && self.modal.hover(memory, point)
     }
 
     /// The input's `outcome` as the host's answer: the Dismiss's click asks the question, its yes

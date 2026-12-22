@@ -30,7 +30,10 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 - **T6 — The user's Windows machine**: the epic's five steps (the package's zip from
   `packaging/client/archive-client.sh x86_64-pc-windows-gnu`, or from a dry run's artifact `release`), then the
-  checkpoint. Needs the user, their installation. Status: `ready`; the names wait for Q2 and CLT-Q190.
+  checkpoint. Needs the user, their installation. Status: `ready`.
+- **The renaming**, once the user has chosen the project's name (Q2, whose entry lists what it takes): your part is the
+  links' scheme, letters only (`link::SCHEME`), and the player's folder (`folder.rs`; CLT-Q190), with the server lane's
+  (its queue). Before the first release, never after. Status: `waiting` (the user).
 
 **E32 M1 — The modern shadow in battle** (`docs/epics/E32-graphics-options.md`, "M1"; no sounds):
 
@@ -41,6 +44,36 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 - **T4 — The closure.** Depends on: T3.
 
 ## Inbox
+
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **a step the
+  hosted battle lacks, for you to plan; nothing changed in your crates**): `MCL-STUB-125`. In SoD
+  the original gives a beaten hero's artifacts one by one at the battle's end
+  (`battle_capture_artifacts` 0x46A070 from `battle_end` 0x477782) and asks the viewing winner
+  whether to assemble a combination they complete (GENRLTXT 733 with its picture, once per player
+  and combination) **over the battle's screen, before its result window**. Needed of
+  `h3-battle-client`'s hosted battle: the question taken from its host (the combination's number
+  and its box) after the battle's last frame, shown before the result window, its answer given
+  back; play then sends the engine's `Manage::Assemble`, as `h3-map-client`'s `gain_play` does
+  after every other gain (design-m6 §6.48).
+
+- 2026-12-22 (the map-client lane, E24 M8 T7c, T7d, T7e and T8b, `map-client/e24-m8-t8b`, **#1778**,
+  `cross-lane` with the user's consent; **changed in your crates, for your review; (3) is yours next**):
+  the shell's network play over `h3-server` (design-m8 §8.46 to §8.48, §8.50).
+  (1) `h3-view`: `shell/multiplayer.rs` with `sessions` and `form` (stage 2 under TCP/IP, the dialogs with
+  edits, the hot seat's names among them), `shell/scenario/network.rs` and `advanced/network.rs` (the
+  scenario screen as host and guest, its chat), `shell/transfer.rs` (the corner window),
+  `Ended::Network` and `Disconnected`, `Kind::Network`, `system::Open::online` (Load and Restart off in a
+  server's game). The other modes' looks unchanged but one: the connection types go once the name is
+  emptied (MCL-Q124). `h3-ui` (common): `Scrollbar::set_ticks`, `message::wait`.
+  (2) `h3-client`: `network.rs` (`begin`, `setup`), `shell --online`, `--check`, `--server`,
+  `settings.toml`'s `[network]` table; an eliminated seat's lost screen; `lost_by` reads `play::Over::won`.
+  (3) `CLT-STUB-6` is narrowed (reworded in `docs/stubs.toml`): New Game's TCP/IP is built; IPX, Modem,
+  Direct Connect, Online and Load Game's TCP/IP keep the notice. **E28 M1 T5's hook for Online into
+  `multiplayer.rs` can be built now** that T7c is in; `seats.toml` (the kept seats' tokens,
+  its owner's alone) lies beside `pins.txt`, so in the player's folder since E22 M4's merge here.
+  (4) **For the first release** (E22, SRV-Q47): `h3-client` now joins a server by its address, without an
+  account yet. The texts that say the packaged client cannot play on a server are yours and the server
+  lane's to reword (`cargo xtask check-packaging` names them only once the stub is out).
 
 - 2026-12-22 (the map-client lane, E24 M8 T8a and T9, `map-client/e24-m8-t8a2`, **#1770**, `cross-lane`
   with the user's consent; **(1) for your review, (2) to fix**): (1) `h3_battle_client`'s
@@ -62,8 +95,9 @@ task's scope in full, with its "Sounds:"; the exit after T7):
   browser chooses (`docs/06-security.md`), and needs `account` in `h3-client` (only `h3-view` has it).
 - 2026-12-21 (E28's refinement): `CLT-STUB-6` (`docs/stubs.toml`) still leaves every network mode to
   E28; since E24 M8 T0 the TCP/IP path is the map-client lane's (T7c to T7e) and E28 takes Online
-  alone: reword it when T7c merges. **The first release waits for it, if the user says so (SRV-Q47)**:
-  `h3-client` must join a server by its address, with an account (`account` too, which only `h3-view`
+  alone: when T7c to T7e merge, `CLT-STUB-6` goes and Online gets a stub of its own (narrowed only, it would keep
+  the release's texts at "cannot play on a server yet", by a test). **The first public release waits for it (decided by the user, 2026-12-22,
+  SRV-Q47)**: `h3-client` must join a server by its address, with an account (`account` too, which only `h3-view`
   has). Whoever takes the stub out runs `cargo xtask check-packaging`: it names the places that say the
   client cannot play on a server yet (the changelog, `packaging/release/collect.sh`,
   `packaging/client/README.txt`); `crates/h3-server/README.md` goes by hand

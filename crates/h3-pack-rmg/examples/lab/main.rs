@@ -45,7 +45,7 @@ use std::time::Instant;
 use h3_content::Ruleset;
 use h3_pack_rmg::{ORIGINAL_PACKS, compile_with_core};
 use h3_rmg::{
-    GenerateError, GeneratedMap, LabCell, LabInput, LabPartition, LabSite, LayoutMeasure,
+    GenerateError, GeneratedMap, LabCell, LabInput, LabPartition, LabProbe, LabSite, LayoutMeasure,
     LayoutObjective, RmgRuleset, StepState, Trace, WORST, Water, Way, ZoneGenerator, generate,
 };
 
@@ -256,7 +256,12 @@ type Laid = RefCell<BTreeMap<(u8, u64, Style), (Layout, Option<String>)>>;
 
 impl Lab<'_> {
     /// The zones laid out by the variant.
-    fn place(&mut self, input: &LabInput<'_>, zones: &mut [ZoneGenerator]) {
+    fn place(
+        &mut self,
+        input: &LabInput<'_>,
+        zones: &mut [ZoneGenerator],
+        probe: &mut LabProbe<'_>,
+    ) {
         let start = Instant::now();
         let mut problem = Problem::new(input, zones, self.tuning);
         problem.sea = self.target;
@@ -289,7 +294,7 @@ impl Lab<'_> {
                 let alike = self.variant == Variant::Symmetric;
                 let (work, seed) = (self.work, self.seed);
                 let start = (input, &*zones, &self.borders);
-                let (layout, symmetry) = search::lay_out(&problem, start, alike, work, seed);
+                let (layout, symmetry) = search::lay_out(&problem, start, probe, alike, work, seed);
                 self.symmetry = symmetry.map(|s| s.name());
                 layout
             }
@@ -306,14 +311,20 @@ impl Lab<'_> {
 impl Trace for Lab<'_> {
     fn draw(&mut self, _site: u32, _value: u32) {}
 
-    fn lay_out(&mut self, input: LabInput<'_>, zones: &mut [ZoneGenerator]) {
-        self.place(&input, zones);
+    fn lay_out(
+        &mut self,
+        input: LabInput<'_>,
+        zones: &mut [ZoneGenerator],
+        probe: &mut LabProbe<'_>,
+    ) {
+        self.place(&input, zones, probe);
         if self.dumped {
             let problem = Problem::new(&input, zones, self.tuning);
             let layout = Layout::of(zones, &problem);
             let mut borders = self.borders.again();
-            self.drawn = (input.probe.draw(zones, &mut borders)).map(|(cells, _)| {
-                let drawn = Drawn::new(&problem, &cells);
+            let cells = probe.draw_by(&drawn::placements(zones), &mut borders);
+            self.drawn = cells.map(|cells| {
+                let drawn = Drawn::new(&problem, cells);
                 let e = drawn.expected(&problem, &layout);
                 self.fair = fair::fair(&problem, &drawn);
                 (drawn, e)
