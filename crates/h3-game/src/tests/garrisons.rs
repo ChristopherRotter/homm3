@@ -448,6 +448,100 @@ fn a_team_s_garrison_opens_the_exchange_whose_commands_name_both_armies() {
     ));
 }
 
+// covers: GAM-DEC-009, GAM-MAN-001, ADV-GAR-003
+#[test]
+fn each_of_two_open_exchanges_names_its_own_player_s_garrison() {
+    // E12 T44: the command names the actor's open exchange's garrison, never another player's
+    // open beside it. Red and blue act in one group, each with a garrison of its own: red's
+    // twenty imps in slot 0 (object 0), blue's seven in slot 1 (object 1).
+    let rules = rules();
+    let (near, far) = (Pos::new(1, 0, 0), Pos::new(3, 2, 0));
+    let mut setup = setup();
+    setup.heroes[0].army = HeroArmy::Custom(vec![imp(1, 9)]);
+    setup.heroes[1].army = HeroArmy::Custom(vec![imp(0, 5)]);
+    setup.map.objects = vec![
+        garrison(&rules, "t:garrison", near, Some(RED), vec![imp(0, 20)]),
+        garrison(&rules, "t:garrison", far, Some(BLUE), vec![imp(1, 7)]),
+    ];
+    let mut state = GameState::new(&rules, &setup, 7).unwrap();
+    state.set_schedule(&rules, vec![vec![RED, BLUE]]);
+    let blue_hero = HeroId::new(1);
+    let blue_army = ArmyRef::Hero(blue_hero);
+    // Two imps of the garrison's stack split onto the hero's empty slot.
+    let (red_slots, blue_slots) = (
+        (at(GARRISON, 0), at(RED_ARMY, 0)),
+        (at(GARRISON, 1), at(blue_army, 1)),
+    );
+    let split = |(from, to)| army(ArmyCommand::Split { from, to, count: 2 });
+    let range =
+        |state: &GameState, player, slots| split_range(state, &rules, Actor::Player(player), slots);
+    let dismissals = |state: &GameState, player, hero| -> Vec<u8> {
+        legal_management(state, &rules, Actor::Player(player), hero)
+            .into_iter()
+            .filter_map(|command| match command {
+                Manage::Army(ArmyCommand::Dismiss { at }) if at.army == GARRISON => Some(at.slot),
+                _ => None,
+            })
+            .collect()
+    };
+    let armies =
+        |state: &GameState| [0, 1].map(|index| state.adventure().garrison_army(index).to_vec());
+    // Red's alone open: blue has none to name (`play`: nothing changed or told).
+    play(&mut state, &rules, RED, move_hero(0, &[near])).unwrap();
+    assert_eq!(
+        play(&mut state, &rules, BLUE, split(blue_slots)),
+        Err(GameCommandError::Manage(ManageError::NotTogether))
+    );
+    assert_eq!(range(&state, BLUE, blue_slots), None);
+    assert_eq!(dismissals(&state, BLUE, blue_hero), []);
+    // Both open: each player's queries and commands are its own garrison's.
+    play(&mut state, &rules, BLUE, move_hero(1, &[far])).unwrap();
+    assert_eq!(
+        [RED, BLUE].map(|player| state.exchange(player).map(|open| open.garrison)),
+        [Some(0), Some(1)]
+    );
+    world::holds(&state, &rules);
+    assert_eq!(range(&state, RED, red_slots), Some(1..=19));
+    assert_eq!(range(&state, BLUE, blue_slots), Some(1..=6));
+    assert_eq!(dismissals(&state, RED, RED_HERO), [0]);
+    assert_eq!(dismissals(&state, BLUE, blue_hero), [1]);
+    let told = |player, at, stack| GameEvent::StackChanged {
+        player,
+        at,
+        stack: Some(stack),
+    };
+    let events = play(&mut state, &rules, BLUE, split(blue_slots)).unwrap();
+    assert_eq!(
+        events[..2],
+        [
+            told(BLUE, blue_slots.0, imp(1, 5)),
+            told(BLUE, blue_slots.1, imp(1, 2)),
+        ]
+    );
+    assert_eq!(armies(&state), [vec![imp(0, 20)], vec![imp(1, 5)]]);
+    let events = play(&mut state, &rules, RED, split(red_slots)).unwrap();
+    assert_eq!(
+        events[..2],
+        [
+            told(RED, red_slots.0, imp(0, 18)),
+            told(RED, red_slots.1, imp(0, 2)),
+        ]
+    );
+    assert_eq!(armies(&state), [vec![imp(0, 18)], vec![imp(1, 5)]]);
+    // Every garrison's view told is the acting player's garrison's.
+    assert!(events.iter().all(|event| match event {
+        GameEvent::GarrisonChanged { anchor, .. } => *anchor == near,
+        _ => true,
+    }));
+    // Red's closed: blue's stays open and its own.
+    play(&mut state, &rules, RED, answered(Answer::Close)).unwrap();
+    assert_eq!(
+        play(&mut state, &rules, RED, split(red_slots)),
+        Err(GameCommandError::Manage(ManageError::NotTogether))
+    );
+    assert_eq!(range(&state, BLUE, blue_slots), Some(1..=4));
+}
+
 // covers: GAM-DEC-009, ADV-GAR-003
 #[test]
 fn a_non_removable_garrison_s_exchange_only_takes_stacks_into_its_empty_slots() {

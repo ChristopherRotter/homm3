@@ -1808,7 +1808,12 @@ explorer; `AI-QUIRK-6`'s colours). The wiki's "50 more movement points" is that 
   (the garrison stays named by type and anchor); the replay writes `m:<slot>`; the policy's `Bar`,
   its memory's encoding and `choose_fair`'s mapping back lose the index (ADR-0030 point 14's "the
   only object index a command holds" goes), and the map client's `Whose` with them. Behaviour
-  unchanged: the same checks, refusals and states.
+  unchanged: the same checks, refusals and states. *As built (T44):* the index is handed in as a
+  variant of what an open decision puts beside the player's armies, `h3_adventure::Beside`
+  (`Nothing`, the dialog's `Group`, the exchange's `Garrison(usize)`; T41's `Ally` joins them),
+  built by `GameState::beside`; the refusal of a second garrison is gone with
+  its name, and in a meeting with an ally's hero a move from a map garrison onto its stack is
+  `AllyHero` whatever the garrison holds (`DecisionOpen` before when the creatures were alike).
 - **The two CI cases of 2026-12-21** (the hygiene property, the take-over): classified and closed
   by T36b (`adventure/e12-hygiene-walk`, `QUEUE-ARCHIVE.md`): no leak, no engine bug.
 - **Left for a build task** (§70, T43): the three seeds of `h3-map`'s properties of 2026-12-07 that

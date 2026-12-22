@@ -340,10 +340,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   public): `obelisks()` lists the kept ones alone. A pair of
   the property of one projection, one world moves only what the world replaces. Another player's
   heroes' points are recomputed on the world (`start_turn`), so a pair may move their points spent
-  or week marks, and another computer's kind (row 46, 0 in a world). Property 1 has two stated gaps
-  (the tests' `comparable`): another player's garrison hero is never in a world, so the popup's
-  top-level mark of one reads false (T6e3); an open garrison exchange's view names its garrison by
-  object index (renumbered). A question's guards are told by the object's kind
+  or week marks, and another computer's kind (row 46, 0 in a world). Property 1's stated gaps
+  are the tests' `comparable` and the head of `h3-game`'s `state/world.rs`: another player's
+  garrison hero is never in a world, so the popup's top-level mark of one reads false (T6e3; the
+  open garrison exchange's object index is gone with E12 T44). A question's guards are told by the object's kind
   (`question_guards(part, offer)`), since a world's artifacts carry none. `h3-sim`'s
   `computer/tests.rs` checks properties 1 and 3 on five played fixture maps; `h3-game`'s coverage
   counts only its own tests. **Its cost** (E31 T6g: a world a fair command, so the fair variant's
