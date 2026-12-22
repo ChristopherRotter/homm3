@@ -135,8 +135,15 @@ impl Standing {
     /// The standing known from a seat's first look: every player out of the game in `view`, and
     /// nothing of the seat of `player` before its message `n` told again.
     pub fn begin(&mut self, player: PlayerId, n: u32, view: Option<&GameObservation>) {
-        let acting = view.map(|view| {
-            self.out.extend(out(view).map(|(p, _)| p));
+        self.out.extend(view.into_iter().flat_map(out).map(|(p, _)| p));
+        self.seats.insert(player.raw(), (n, None));
+        self.turned(player, view);
+    }
+
+    /// Whose turn runs for the seat of `player` read from `view` (its messages told afresh, no
+    /// event followed); unknown without a view.
+    pub fn turned(&mut self, player: PlayerId, view: Option<&GameObservation>) {
+        let turn = view.map(|view| {
             let own = view.players.get(player.index());
             if own.is_some_and(|p| p.acting) {
                 Turn::Own
@@ -144,7 +151,9 @@ impl Standing {
                 Turn::Other
             }
         });
-        self.seats.insert(player.raw(), (n, acting));
+        if let Some((_, of)) = self.seats.get_mut(&player.raw()) {
+            *of = turn;
+        }
     }
 
     /// The number of the last message of `player`'s seat looked at (none looked at yet: 0).

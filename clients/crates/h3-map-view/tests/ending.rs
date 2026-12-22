@@ -228,6 +228,13 @@ fn a_defeat_is_told_once_and_the_last_town_only_in_the_viewer_s_own_turn() {
     view.players[1].defeated = Some(Defeat { day: 3, why });
     let facts = standing.tell(blue, 5, &[], Some(&view));
     assert_eq!(facts, [Fact::Defeated { player: 1, why }]);
+    // Told afresh: whose turn runs is the view's.
+    view.players[1].acting = true;
+    standing.turned(blue, Some(&view));
+    let own = GameEvent::LastTownLost { player: 1 };
+    assert_eq!(standing.tell(blue, 2, &[own], None), [Fact::TownLost { ended: false }]);
+    standing.turned(PlayerId::new(7), Some(&view));
+    assert_eq!(standing.looked(PlayerId::new(7)), 0);
     // Known at the start, none is told.
     let mut standing = Standing::default();
     standing.begin(blue, 5, Some(&view));

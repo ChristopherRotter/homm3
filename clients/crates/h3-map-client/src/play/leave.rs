@@ -59,13 +59,20 @@ where
             std::mem::take(&mut self.kept.facts)
         };
         let after = self.kept.standing.looked(self.player);
-        if upto <= after {
+        if upto == after {
             return facts;
         }
-        let events = self.hot.events_since(self.player, after, upto);
         let seat = self.hot.seat(self.player);
         let view = seat.and_then(|s| s.view.as_ref()).filter(|_| upto == now);
         let standing = &mut self.kept.standing;
+        // Told afresh, from number 1 (a restarted server's): the past told again, its defeats known
+        // to the machine already; what the view alone tells, below.
+        let events = if upto < after {
+            standing.turned(self.player, view);
+            Vec::new()
+        } else {
+            self.hot.events_since(self.player, after, upto)
+        };
         for fact in standing.tell(self.player, upto, &events, view) {
             if passed && fact != (Fact::TownLost { ended: true }) {
                 self.kept.facts.push(fact);
@@ -142,8 +149,9 @@ where
         if !self.hot.online() {
             return;
         }
-        let asks = self.hot.asks_since(self.player, self.kept.asked);
-        self.kept.asked = self.told_now();
+        let now = self.told_now();
+        let asks = self.hot.asks_since(self.player, self.kept.asked.min(now));
+        self.kept.asked = now;
         let asks: Vec<Linked> = (asks.into_iter())
             .filter_map(|p| self.colour_of(p).map(Linked::Asked))
             .collect();
