@@ -905,14 +905,24 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
     let name_of = |hero: i32| u8::try_from(hero).ok().and_then(|h| names.get(&h).cloned());
     // Each kept town (E24 M7 T2c3: a switch's new town by its place in Red's list), as the screen
     // shows it (E24 M7 T3a: the facts play takes from the engine's view the same way).
-    // The place in Red's list of a kept part's town: by the game's index (the situation's order)
-    // where that is Red's (after a Castle Gate's jump the list's own place stays the town's left,
-    // E24 M7 T6e4), else the list's place.
-    let place_of = |still: &Still| {
-        let own = still.town.and_then(|i| situation.towns.get(i));
-        own.and_then(|spec| red.iter().position(|t| t.at == spec.at))
-            .or_else(|| usize::try_from(still.place).ok())
-    };
+    // The place in Red's list of each kept part's town: the list's own, but after a Castle Gate's
+    // jump (another town under the same place of the list's, E24 M7 T6e4: the list keeps the town
+    // left) the town's by the game's index, the situation's order there.
+    let mut places: Vec<Option<usize>> = Vec::new();
+    for (n, still) in stills.iter().enumerate() {
+        let listed = usize::try_from(still.place).ok();
+        let before = n
+            .checked_sub(1)
+            .and_then(|p| stills.get(p).zip(places.last()));
+        places.push(match before {
+            Some((last, _)) if last.place == still.place && last.town != still.town => still
+                .town
+                .and_then(|i| situation.towns.get(i))
+                .and_then(|spec| red.iter().position(|t| t.at == spec.at)),
+            Some((last, place)) if last.place == still.place => *place,
+            _ => listed,
+        });
+    }
     let kept = stills
         .iter()
         .enumerate()
@@ -920,7 +930,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             let spec = if n == 0 {
                 town_spec
             } else {
-                place_of(still)
+                places[n]
                     .and_then(|place| red.get(place).copied())
                     .ok_or_else(|| format!("live part {}: its town is not Red's", n + 1))?
             };
@@ -935,7 +945,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 [name_of(still.garrison_hero), name_of(still.visitor)],
             );
             Ok(TownShown {
-                place: place_of(still),
+                place: places[n],
                 ..shown
             })
         })
