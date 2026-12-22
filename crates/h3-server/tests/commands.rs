@@ -150,3 +150,42 @@ fn the_service_and_its_page_know_the_exit_code_of_a_refused_configuration() {
             .any(|line| line.starts_with(&format!("| {code} |")))
     );
 }
+
+/// The card asked of a running server: for a person, and as it is signed for a program.
+#[test]
+fn the_running_servers_card_is_shown_and_with_an_option_signed() {
+    use std::io::BufRead as _;
+    let dir = folder("card");
+    configured(&dir, "bind = \"127.0.0.1:0\"\nname = \"Ann's\"");
+    let mut server = Command::new(env!("CARGO_BIN_EXE_h3-server"))
+        .arg(dir.join("server.toml"))
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let log = std::io::BufReader::new(server.stderr.take().unwrap());
+    let address = (log.lines().map_while(Result::ok))
+        .find_map(|line| Some(line.split_once("listening on ws://")?.1.to_owned()))
+        .unwrap();
+    // The same data directory, at the port the server got.
+    configured(&dir, &format!("bind = \"{address}\"\nname = \"Ann's\""));
+    let shown = run(&dir, &["card", "server.toml"]);
+    let signed = run(&dir, &["card", "--signed", "server.toml"]);
+    server.kill().unwrap();
+    server.wait().unwrap();
+    let gone = run(&dir, &["card", "server.toml"]);
+    let shown_text = text(&shown.stdout);
+    assert_eq!(shown.status.code(), Some(0), "{}", text(&shown.stderr));
+    assert!(shown_text.starts_with("name     Ann's\naddress  ws://127.0.0.1:"));
+    assert!(
+        shown_text.contains("\nplayers  0\ngames    0\n"),
+        "{shown_text}"
+    );
+    assert_eq!(signed.status.code(), Some(0), "{}", text(&signed.stderr));
+    assert!(
+        text(&signed.stdout).starts_with("{\"card\":\"{"),
+        "{}",
+        text(&signed.stdout)
+    );
+    assert_eq!(gone.status.code(), Some(1), "{}", text(&gone.stdout));
+    std::fs::remove_dir_all(dir).unwrap();
+}

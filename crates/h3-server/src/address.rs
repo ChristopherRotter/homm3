@@ -50,6 +50,18 @@ pub(crate) fn usual(url: &str) -> Option<String> {
     (usual != url).then_some(usual)
 }
 
+/// The host and the port, if it names one, of an address `url` without encryption (`ws://`), which
+/// [`check`] took.
+pub(crate) fn plain(url: &str) -> Option<(&str, Option<&str>)> {
+    host_port(url).filter(|_| url.starts_with("ws://"))
+}
+
+/// Whether the host `host` of an address is the machine of whoever dials it.
+pub(crate) fn is_this_machine(host: &str) -> bool {
+    let ip = host.trim_start_matches('[').trim_end_matches(']').parse();
+    host.eq_ignore_ascii_case("localhost") || ip.is_ok_and(|ip: std::net::IpAddr| ip.is_loopback())
+}
+
 /// The host of `url` and its port as they are written, if it has a scheme.
 fn host_port(url: &str) -> Option<(&str, Option<&str>)> {
     let (_, rest) = url.split_once("://")?;

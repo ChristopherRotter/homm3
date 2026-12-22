@@ -10,7 +10,7 @@
 [server]
 # The address it listens on: this machine's own, so that nobody else reaches it. It speaks without
 # encryption; on the internet leave this line and put a TLS proxy in front (README.md, "On the
-# internet"). For a home network without the internet: "0.0.0.0:7878" (README.md, "At home").
+# internet"). TO DO at home, without the internet: "0.0.0.0:7878" (README.md, "At home").
 bind = "127.0.0.1:7878"
 
 # TO DO: the address your players type, letter by letter: their programs refuse a server that calls

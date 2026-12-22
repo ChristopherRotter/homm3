@@ -142,6 +142,42 @@ pub(crate) fn verify(signed: &SignedCard, now: u64) -> Result<ServerCard, CardEr
     })
 }
 
+/// The card `card`, fetched from the running server, as its operator reads it (E22 M1 T6): a line
+/// for each thing, its name first. The connection that asked for the card is not a player.
+/// Provisional: the lines.
+pub fn shown(card: &ServerCard) -> String {
+    let count = |n: Option<u32>| n.map_or_else(|| String::from("not counted"), |n| n.to_string());
+    let others = card.players_online.map(|n| n.saturating_sub(1));
+    let mut lines = vec![("name", card.name.clone())];
+    lines.extend(card.addresses.iter().map(|at| ("address", at.clone())));
+    lines.extend([
+        (
+            "version",
+            format!("{}, protocol {}", card.engine, card.protocol),
+        ),
+        ("players", count(others)),
+        ("games", count(card.games_open)),
+    ]);
+    lines.extend(card.ladders.iter().map(|ladder| {
+        let (name, season) = (&ladder.name, ladder.season);
+        (
+            "ladder",
+            format!(
+                "{name}, season {season}, players: {}",
+                count(ladder.players)
+            ),
+        )
+    }));
+    if !card.operator.is_empty() {
+        lines.push(("operator", card.operator.clone()));
+    }
+    lines.push(("key", card.key.clone()));
+    // A name or a contact is one line, as the configuration has it; no terminal's commands in it.
+    let line =
+        |(name, text): (&str, String)| format!("{name:<9}{}", crate::shown(&text, MAX_CARD_BYTES));
+    lines.into_iter().map(line).collect::<Vec<_>>().join("\n")
+}
+
 /// The wall clock: milliseconds since the Unix epoch (0 before it). The issue and expiry times of
 /// cards and of lists of servers are the server's one use of it; its games, timers and limits run
 /// on `tokio`'s clock.

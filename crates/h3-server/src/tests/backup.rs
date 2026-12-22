@@ -676,6 +676,13 @@ fn a_backup_goes_into_a_new_or_empty_directory_and_follows_no_link() {
     assert_eq!(files(&to), copied, "as it was");
     let why = refused(backup(&path, &data.join("backup")));
     assert!(why.contains("inside the data directory"), "{why}");
+    // The folder that is missing is named, not the one the backup makes.
+    let nowhere = dir.join("backups");
+    let why = refused(backup(&path, &nowhere.join("2026-12-31")));
+    assert_eq!(
+        why,
+        format!("{}: no such directory: make it first", nowhere.display())
+    );
     assert!(!data.join("backup").exists());
     // A file the configuration names that is not there; the target is gone again.
     let empty = dir.join("empty");

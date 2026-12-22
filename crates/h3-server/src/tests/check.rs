@@ -592,8 +592,49 @@ async fn a_check_doubts_an_address_players_would_not_type_and_a_proxy_nobody_nam
         Vec::<String>::new(),
         "on this machine alone"
     );
-    config.server.public_url = Some(String::from("ws://192.168.1.5:7878"));
-    assert_eq!(noted(&config), Vec::<String>::new(), "at home");
+    // At home: nobody reaches an address that the server does not listen on, whether the shipped
+    // `trusted_proxies` is there or not.
+    let near = vec![std::net::IpAddr::from([127, 0, 0, 1]).into()];
+    for proxies in [Vec::new(), near.clone()] {
+        config.server.trusted_proxies = proxies;
+        config.server.bind = String::from("127.0.0.1:7878");
+        config.server.public_url = Some(String::from("ws://192.168.1.5"));
+        let notes = noted(&config);
+        assert_eq!(notes.len(), 2, "{notes:?}");
+        assert!(
+            notes[0].contains("this machine alone")
+                && notes[0].ends_with("bind = \"0.0.0.0:7878\""),
+            "{notes:?}"
+        );
+        assert!(
+            notes[1].contains("write \"ws://192.168.1.5:7878\""),
+            "{notes:?}"
+        );
+        config.server.bind = String::from("0.0.0.0:7878");
+        let notes = noted(&config);
+        assert!(
+            notes.len() == 1 && notes[0].contains("names no port"),
+            "{notes:?}"
+        );
+        config.server.public_url = Some(String::from("ws://192.168.1.5:7878"));
+        assert_eq!(noted(&config), Vec::<String>::new(), "right");
+        config.server.bind = String::from("[::1]:7878");
+        assert!(noted(&config)[0].ends_with("bind = \"[::]:7878\""));
+        for here in [
+            "ws://localhost:7878",
+            "ws://127.0.0.1:7878",
+            "ws://[::1]:7878",
+        ] {
+            config.server.public_url = Some(String::from(here));
+            assert_eq!(noted(&config), Vec::<String>::new(), "{here}");
+        }
+    }
+    // A proxy at another address may pass it on, on a port of its own.
+    config.server.trusted_proxies = vec![std::net::IpAddr::from([172, 31, 78, 2]).into()];
+    config.server.public_url = Some(String::from("ws://h3.example.org"));
+    assert_eq!(noted(&config), Vec::<String>::new(), "behind its proxy");
+    config.server.trusted_proxies.clear();
+    config.server.bind = String::from("127.0.0.1:0");
 
     config.server.public_url = Some(String::from("wss://H3.example.org/"));
     config.server.addresses = vec![String::from("wss://h3.example.org:443")];
@@ -615,7 +656,7 @@ async fn a_check_doubts_an_address_players_would_not_type_and_a_proxy_nobody_nam
 
     config.server.public_url = Some(String::from("wss://h3.example.org"));
     config.server.addresses.clear();
-    config.server.trusted_proxies = vec![std::net::IpAddr::from([127, 0, 0, 1]).into()];
+    config.server.trusted_proxies = near;
     assert_eq!(noted(&config), Vec::<String>::new(), "behind its proxy");
     config.server.public_url = None;
     let notes = noted(&config);

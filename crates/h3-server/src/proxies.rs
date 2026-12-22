@@ -60,6 +60,11 @@ impl TrustedProxy {
     pub fn contains(&self, peer: IpAddr) -> bool {
         within(self.address, self.prefix, peer.to_canonical())
     }
+
+    /// Whether it is on this machine, as the shipped configuration's.
+    pub(crate) fn is_this_machine(&self) -> bool {
+        self.address.is_loopback()
+    }
 }
 
 impl From<IpAddr> for TrustedProxy {

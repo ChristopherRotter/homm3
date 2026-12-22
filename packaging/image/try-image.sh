@@ -111,9 +111,9 @@ begin() {
     docker logs "$name" >&2
     fail "it does not serve"
 }
-# The key the card is signed with, the card being JSON in a JSON string.
+# The key the card is signed with.
 key() {
-    grep -E -o '\\"key\\":\\"[0-9a-f]{64}' "$work/card" | head -n 1 | tail -c 65 ||
+    grep -E '^key +[0-9a-f]{64}$' "$work/card" | tail -c 65 ||
         fail "its card names no key: $(cat "$work/card")"
 }
 

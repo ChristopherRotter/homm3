@@ -55,7 +55,7 @@ use crate::journal::JOURNAL_FORMAT_VERSION;
 use crate::journal::whole::GAME_JOURNAL_FORMAT_VERSION;
 use crate::ladders::LADDER_LOG_FORMAT_VERSION;
 use crate::players::PLAYER_LOG_FORMAT_VERSION;
-use crate::{Error, key, shown};
+use crate::{Error, key, parent, shown};
 
 mod restore;
 mod sha256;
@@ -371,7 +371,11 @@ impl Made {
         };
         #[cfg(not(unix))]
         let made = fs::create_dir(path);
-        made.map_err(|e| failed(path, &e))?;
+        made.map_err(|e| match e.kind() {
+            // Not the directory it makes: the one it would make it in.
+            io::ErrorKind::NotFound => failed(parent(path), &"no such directory: make it first"),
+            _ => failed(path, &e),
+        })?;
         self.made.push((path.to_path_buf(), Kind::Dir));
         self.dirs.insert(path.to_path_buf());
         Ok(())
@@ -502,7 +506,6 @@ fn utc(ms: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::parent;
 
     #[test]
     fn moments_are_written_in_utc() {
