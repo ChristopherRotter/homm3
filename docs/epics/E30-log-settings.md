@@ -187,3 +187,48 @@
     pairs stood at 1.9 by seeds 1 to 3 and at 2.1 on the next 36 maps.
   - `h3 rmg bench` ends at the first seed the generator refuses, for example one whose template has fewer
     starts than the players drawn; the budget's tool passes such seeds over.
+- **The census** (exit (c)), the default preset on every one of the baseline's 4 736 two-player cases (`cargo run
+  --release -p h3-pack-rmg --example objective -- --players 2 --seeds 8 --baseline
+  docs/rules/surveys/E30-baseline.md`), the original → ours, in per cent:
+
+  | group | maps | cost | teleports | size | worst size | spread | levels | no zone | sea |
+  |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+  | all | 4736 | 15.2 → 5.8 | 11.5 → 2.1 | 21.6 → 8.3 | 44.8 → 18.0 | 18.2 → 12.9 | 34.2 → 11.5 | 10.1 → 8.9 | 53.3 → 17.8 |
+  | S, 1 | 504 | 14.8 → 6.1 | 14.4 → 3.3 | 20.0 → 7.9 | 40.7 → 15.4 | 22.0 → 15.2 | – → – | 0.8 → 2.0 | 61.4 → 33.5 |
+  | S, 2 | 616 | 14.8 → 6.5 | 5.9 → 2.1 | 18.7 → 6.2 | 39.7 → 13.0 | 22.6 → 14.1 | 42.0 → 19.8 | 4.6 → 12.7 | 70.2 → 23.0 |
+  | M, 1 | 784 | 14.6 → 4.1 | 11.9 → 1.4 | 22.7 → 6.3 | 46.5 → 13.6 | 20.4 → 12.3 | – → – | 2.9 → 4.5 | 54.9 → 12.5 |
+  | M, 2 | 872 | 14.9 → 5.8 | 8.0 → 1.6 | 17.2 → 6.8 | 39.0 → 15.0 | 16.5 → 12.7 | 34.6 → 10.8 | 26.1 → 17.1 | 51.9 → 14.9 |
+  | L, 1 | 648 | 14.6 → 5.5 | 14.8 → 2.1 | 22.6 → 9.4 | 44.9 → 20.3 | 15.8 → 11.4 | – → – | 3.2 → 4.6 | 44.1 → 15.7 |
+  | L, 2 | 440 | 17.0 → 7.2 | 11.4 → 2.8 | 25.3 → 11.2 | 52.5 → 25.4 | 16.3 → 13.8 | 25.8 → 5.8 | 20.6 → 12.5 | 53.1 → 21.5 |
+  | XL, 1 | 552 | 14.8 → 5.2 | 15.7 → 1.9 | 22.9 → 9.2 | 45.4 → 20.9 | 14.2 → 10.9 | – → – | 2.9 → 4.8 | 42.3 → 12.4 |
+  | XL, 2 | 320 | 18.6 → 7.5 | 12.3 → 2.7 | 29.4 → 13.9 | 61.5 → 30.7 | 17.4 → 14.3 | 29.4 → 5.2 | 20.4 → 11.7 | 51.7 → 13.9 |
+  | none, 1 | 760 | 14.5 → 4.5 | 12.2 → 1.3 | 28.5 → 8.8 | 57.0 → 19.2 | 24.6 → 16.3 | – → – | 0.6 → 0.2 | – → – |
+  | none, 2 | 744 | 15.4 → 5.4 | 7.9 → 1.6 | 24.4 → 8.6 | 52.4 → 18.8 | 22.2 → 16.7 | 43.8 → 9.3 | 15.4 → 7.6 | – → – |
+  | normal, 1 | 760 | 18.4 → 6.9 | 14.1 → 1.6 | 24.4 → 10.0 | 49.5 → 21.1 | 19.6 → 13.8 | – → – | 3.0 → 5.0 | 78.2 → 30.2 |
+  | normal, 2 | 744 | 17.6 → 7.1 | 8.2 → 2.2 | 21.6 → 9.6 | 46.7 → 21.1 | 19.1 → 14.0 | 25.0 → 7.6 | 16.2 → 13.5 | 79.7 → 22.3 |
+  | islands, 1 | 968 | 11.9 → 4.2 | 15.3 → 3.0 | 15.4 → 6.0 | 31.2 → 12.9 | 11.9 → 8.1 | – → – | 3.8 → 6.4 | 28.2 → 7.3 |
+  | islands, 2 | 760 | 14.4 → 7.0 | 10.0 → 2.6 | 16.9 → 7.3 | 36.3 → 16.3 | 13.7 → 10.0 | 33.8 → 17.4 | 23.3 → 21.5 | 34.5 → 14.3 |
+
+  - **The cost is under the original's for all 48 templates,** with no water and normal water as with islands.
+    The least is won on Dragons (18.8 → 13.7), 6LM10#1 (26.0 → 15.6) and 6LM10#2 (24.5 → 13.3); everywhere else
+    the cost is at most half. On those the zones' sizes stay far off (worst size 60 to 64 % on Dragons and
+    6LM10#1). Over all the unwanted teleports, the sizes and the sea are nearer their aims.
+  - **Worse than the original's:** `no_zone` on S (4.6 → 12.7 with two levels) and on every one-level size;
+    the shipyards (16.8 → 20.3), which have no weight; on Dragons the connections without a gate between the
+    levels (`ungated`, 2.7 → 8.8 without islands), no weight either.
+  - None of our maps was refused and no try lost; the original loses one (step 6, `Outside`), as in the
+    baseline. Its rows are the baseline's, 102 of 102.
+- **Whole maps of every number of players** (`--seeds 6 --every 8 --whole`, 484 cases): cost 15.7 → 6.0, under the
+  original's for all 53 templates; none of ours is refused after step 6, two of the original's are (step 15,
+  the rivers, `Outside`). Three cases end for both before a layout (fewer starts than players). Ours have 7.4
+  towns, 30.2 mines and 2 082 objects a map for 7.3, 30.0 and 1 881.
+- **The workload** `rmg/objective-xl`: 26 530 505 251 instructions, 2.15 times `rmg/generate-xl`'s 12 351 933 802
+  (+0.02 % on its record after the review's fixes). Two maps are no measure of the budget: their size stands at
+  1.69 over 18.
+- **For the user** (at the checkpoint):
+  - **More work than the budget's room?** S, L with two levels and XL with one take nearly all of it; the
+    others leave room (up to 80 million pairs on XL with two levels) for at most 0.2 points on M and L, not
+    measured beyond 59.5 on XL. Recommended: leave it, a map done sooner is worth more.
+  - **The worst map** takes up to 4.2 times the original's instructions (L with two levels), because the original
+    floods such maps and has little to fill. The rule holds over a size, not for each map. Holding it for
+    each map would leave no search on L with two levels. Recommended: the rule as it is.
