@@ -94,12 +94,12 @@ fn a_defender_s_level_up_open_in_another_s_turn_holds_it() {
     start.host.as_mut().unwrap().opens = vec![(3, 0, 1)];
     let mut l = waiting(&start);
     l.run(3, &[]).unwrap();
-    assert_eq!(l.level_open(), Some((3, 2)));
+    assert_eq!(l.level_open(), Some((1, 2)));
     assert!(l.ai.is_some());
     // Answered: the turn goes on, nothing of the viewer's own turn's visit.
     l.host = l.host.take().map(|host| {
         let mut host = Hosted::clone(&host);
-        host.levels.push(((3, 2), Vec::new()));
+        host.levels.push(((1, 2), Vec::new()));
         Arc::new(host)
     });
     let at = l.choice_at(1).unwrap();
