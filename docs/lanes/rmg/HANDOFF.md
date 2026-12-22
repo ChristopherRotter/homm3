@@ -20,7 +20,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   for the user), `close3` (T3d). A branch without new commits of its own is not pushed.
 - **E14** (the original's generator, the same map per seed): **done** (2026-12-03, decision 39;
   `docs/epics/E14-original-map-generator.md`, its archive and log; ADR-0029).
-- **Open pull requests:** increment 3's, from `claude/funny-mayer-ky65j0`.
+- **Open pull requests:** increment 3's, from `claude/funny-mayer-ky65j0`; ChristopherRotter/homm3#1803 (`shared/e30-increment-4`: the look tables in `lanes.toml`, ADR-0032 point 7, the status rows), to be merged after it.
 - **Owns** (`lanes.toml`): `crates/h3-rmg/`, `crates/h3-pack-rmg/`, `h3-map`'s `src/generated*`, `h3-cli`'s `src/rmg/`, `benches/rmg/`, the packs' `rmg.toml` and `rmg-presets.toml`, the RMG rules and quirks, E14's and E30's epics, surveys and experiments, this folder.
 - **Versions:** `RMG_RULESET_HASH_VERSION` 8, `RMG_GENERATOR_VERSION` 2 (T7e: `strict-fixed`'s maps moved); the core's `RULESET_HASH_VERSION` 54 (shared). `CrtRand` has none. `RMG_OBJECTIVE_VERSION` 2 (raise it when the same inputs give another objective map, once a map of it is in use).
 - **Ids:** questions `RMG-Q<n>` (next 8; none open), quirks `RMG-QUIRK-<n>` (next 35; **none open**), stubs `RMG-STUB-<n>` (next 6; none open), E14's decisions closed at 39, E30's at 24; objectives `RMG-AIM-<nnn>` (next 014; 020 to 029 the balance's and the attempts', 040 to 049 the look's, on `e30/inc4`). Registry: 80 of 128 positions taken (52, 53, 56 to 72, 74 to 79 the rmg lane's flags, 73 the town lane's); `faithful`'s core hash `0x6b2b44bcc8ee8b09` (E14 T7e), `strict-fixed`'s `0x0bd901a144728cc7`.
