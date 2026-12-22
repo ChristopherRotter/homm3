@@ -23,13 +23,14 @@ use h3_map_view::levels::{self, LevelUp};
 use h3_map_view::status::hero_key;
 use h3_map_view::tables::ViewArt;
 use h3_map_view::town::sequence::{Input, Key, Visit};
-use h3_map_view::town::visit::{self, Visited};
+use h3_map_view::town::visit::{self, Visited, VisitedTown};
 use h3_protocol::wire::game::{GameEvent, GameObservation, SkillOffer};
 use h3_ui::message::{self, Outcome};
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Draw, Item};
 
 use crate::town_screen::Kit;
+use crate::window::Session;
 
 /// A level-up of the visit (E24 M7 T6d4 part b): its hero (the engine's id), its dialog's facts
 /// (the engine's, [`engine::told_level`]), and whether its OK answers the engine's open decision
@@ -92,13 +93,22 @@ pub(crate) struct Visiting {
     pub boxes: Vec<Visited>,
 }
 
-/// The visit `events` tell of `heroes` (the garrison hero's id, then the visitor's), its boxes'
-/// texts from `texts` (`town_visit_buildings`' order, [`visit::boxes`]: each hero's Vortex,
-/// Stables and building visited once), each hero's level-ups after its boxes from `view` (the
-/// view after them, none without one) and `rules`.
+/// The colours of the humans at this machine (the original's "human here", 0x4CE970): a hot
+/// seat's, else the viewer alone (a server's other seats sit elsewhere).
+pub(crate) fn here(s: &dyn Session) -> Vec<u8> {
+    s.seated().map_or_else(
+        || vec![s.colour()],
+        |seated| seated.names.iter().map(|&(colour, _)| colour).collect(),
+    )
+}
+
+/// The visit `events` tell of `heroes` (the garrison hero's id, then the visitor's) in the town
+/// `place`, its boxes' texts from `texts` (`town_visit_buildings`' order, [`visit::boxes`]: each
+/// hero's Vortex, Stables and building visited once), each hero's level-ups after its boxes from
+/// `view` (the view after them, none without one) and `rules`.
 pub(crate) fn visiting(
     events: &[GameEvent],
-    heroes: [Option<u16>; 2],
+    (heroes, place): ([Option<u16>; 2], VisitedTown),
     (view, rules): (Option<&GameObservation>, &GameRuleset),
     texts: &Catalogue,
 ) -> Visiting {
@@ -108,8 +118,11 @@ pub(crate) fn visiting(
         levels: VecDeque::new(),
         boxes: Vec::new(),
     };
-    for hero in heroes.into_iter().flatten() {
-        let boxes = visit::boxes(events, [Some(hero), None], stables);
+    let shown = visit::boxes(events, heroes, place, stables);
+    for (hero, boxes) in heroes.into_iter().zip(shown) {
+        let Some(hero) = hero else {
+            continue;
+        };
         out.steps.extend(super::boxes(&boxes, texts));
         out.boxes.extend(boxes);
         let levels = view.map_or_else(Vec::new, |view| {

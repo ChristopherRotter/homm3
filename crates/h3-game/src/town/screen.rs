@@ -14,6 +14,7 @@ use h3_towns::Counts;
 
 use super::command::access;
 use super::growth::inputs_of;
+use super::market::{MerchantsView, merchants};
 use super::upgrade::{UpgradeOffer, offered};
 use crate::{GameRuleset, GameState};
 
@@ -41,6 +42,10 @@ pub struct TownScreenView {
     /// `TownCommand::Upgrade` takes them in its turn: its own town's upper bar's and visitor's, at
     /// an ally's its visitor's alone; each with its price and whether its treasury holds it.
     pub upgrades: Vec<UpgradeOffer>,
+    /// The Artifact Merchants as the asking player's market window there shows them (MCL-Q315
+    /// (a)): the stock with its prices and what its hero sells there, on any turn; none where its
+    /// `TownCommand::Market` would show no stock (no visitor of its, no merchants standing).
+    pub merchants: Option<MerchantsView>,
 }
 
 /// A town's growth inputs as its screen lists them (TWN-GRO-001, TWN-VEW-008; E09 T90a): the
@@ -75,9 +80,9 @@ impl GrowthInputs {
 /// §168.2): `None` for a town the game does not have, and unless `player` owns the town or plays
 /// the ally's hero that is its visitor (the town screen's viewers, TWN-VEW-004's buildings rule:
 /// `command::access`). In its turn or not, as [`GameState::town_offer`]; a pure function of the
-/// state: nothing is drawn, kept or told. Every fact but the upgrades (E24 M7 R6) is the town's,
-/// the same for both viewers.
-// rule: TWN-VEW-008, TWN-SHY-001, TWN-GRO-001, TWN-UPG-001
+/// state: nothing is drawn, kept or told. Every fact but the upgrades (E24 M7 R6) and the
+/// merchants (MCL-Q315) is the town's, the same for both viewers.
+// rule: TWN-VEW-008, TWN-SHY-001, TWN-GRO-001, TWN-UPG-001, TWN-MKT-004
 #[must_use]
 pub fn town_screen(
     state: &GameState,
@@ -102,5 +107,6 @@ pub fn town_screen(
         growth,
         inputs,
         upgrades: offered(state, rules, player, (town, record)),
+        merchants: merchants(state, rules, (town, player)),
     })
 }

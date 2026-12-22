@@ -39,6 +39,11 @@ budget held); their tasks in
 
 ## Inbox
 
+- 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **MCL-Q310 answered by the user: the
+  original's**): the Thieves' Guild names each computer's style (Warrior, Builder, Explorer: the original's ai_type,
+  `TWN-STUB-18`, E31's); E24 M7 T9 shows it once a computer has one. Also asked of the adventure lane (its inbox), in
+  your `h3_game::computer`: MCL-Q43, Q45 and Q46, what a viewer is told of a computer's turn.
+
 - 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **with the
   adventure lane, whose inbox has the whole entry; nothing changed in your paths**): the original's
   computer heroes build a completed combination artifact at once at every gift

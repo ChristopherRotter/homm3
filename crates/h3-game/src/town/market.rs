@@ -8,11 +8,14 @@
 //! purchase (TWN-MKT-004, `AdventureState::merchants_stock`) and since E09 T58b the window's
 //! hero's artifacts for the sale (TWN-MKT-005). Since E09 T89b2 the window's trader
 //! ([`trader`]): a computer player's trades and merchants' purchases at the original computer's
-//! own lot, gain and price (TWN-MKT-006, `TWN-QUIRK-38`).
+//! own lot, gain and price (TWN-MKT-006, `TWN-QUIRK-38`). Since MCL-Q315 the merchants' screens
+//! told on any turn with the town screen's facts ([`merchants`]).
+
+use alloc::vec::Vec;
 
 use h3_adventure::{
-    HeroOnMap, MarketError, MarketParams, MarketPlace, MarketScreen, MarketVisit, MarketWindow,
-    Trader,
+    ArtifactSaleOffer, HeroOnMap, MarketError, MarketParams, MarketPlace, MarketScreen,
+    MarketVisit, MarketWindow, StockEntry, Trader,
 };
 use h3_content::{ORIGINAL_COMPUTER_SLIPS, VISITOR_ONLY_TRADES};
 use h3_contracts::{HeroId, PlayerId, TownId};
@@ -82,27 +85,70 @@ pub(crate) fn open<S: Sink>(
     town: TownId,
     sink: &mut S,
 ) -> Result<(), GameCommandError> {
+    let visit = visit_at(state, rules, (town, player)).map_err(GameCommandError::Town)?;
+    state.open_market(player, visit, sink);
+    Ok(())
+}
+
+/// The window `player`'s `TownCommand::Market` opens at `town` ([`open`]'s steps 1 to 4), the turn
+/// not asked: one derivation with [`merchants`] (MCL-Q315).
+fn visit_at(
+    state: &GameState,
+    rules: &GameRuleset,
+    (town, player): (TownId, PlayerId),
+) -> Result<MarketVisit, TownCommandError> {
     let record = state
         .towns()
         .get(town)
-        .ok_or(GameCommandError::Town(TownCommandError::UnknownTown))?;
-    let access = access(state, town, player).map_err(GameCommandError::Town)?;
+        .ok_or(TownCommandError::UnknownTown)?;
+    let access = access(state, town, player)?;
     let hero = match access {
         Access::Own => window_hero(state, rules, (town, player)),
         Access::Visit(visitor) => Some(visitor),
     };
-    let offer = h3_towns::check_market(record, rules.towns(), hero.is_some())
-        .map_err(GameCommandError::Town)?;
+    let offer = h3_towns::check_market(record, rules.towns(), hero.is_some())?;
     // E10 T3c2: an ally's Marketplace alone opens nothing to a visitor.
     if access != Access::Own && !(offer.merchants || offer.freelancers) {
-        return Err(GameCommandError::Town(TownCommandError::NoMarket));
+        return Err(TownCommandError::NoMarket);
     }
-    let visit = MarketVisit {
+    Ok(MarketVisit {
         hero,
         place: MarketPlace::Town(town),
-    };
-    state.open_market(player, visit, sink);
-    Ok(())
+    })
+}
+
+/// What a town's Artifact Merchants show the asking player's hero there (TWN-VEW-008, TWN-MKT-004,
+/// -005; MCL-Q315 (a)): the merchants' two screens of the market window its `TownCommand::Market`
+/// opens in its turn ([`crate::MarketView`]'s `offers`), told on any turn.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MerchantsView {
+    /// The window's hero: the visitor (with `TWN-QUIRK-15`'s flag off the garrison hero without
+    /// one).
+    pub hero: HeroId,
+    /// The stock, each entry's artifact (none once bought) and price per resource.
+    pub stock: Vec<StockEntry>,
+    /// Each place of the hero's that sells, its artifact and price per resource.
+    pub artifacts: Vec<ArtifactSaleOffer>,
+}
+
+/// The Artifact Merchants of `town` as `player`'s window there shows them (MCL-Q315 (a)): the
+/// offers of the window [`open`] would open ([`visit_at`], `GameState::market_view`: the decision's
+/// own view) where it has the merchants' screens; none where it would open none but for the turn,
+/// and none for a window without them.
+// rule: TWN-VEW-008, TWN-MKT-002, TWN-MKT-004, TWN-MKT-005
+pub(super) fn merchants(
+    state: &GameState,
+    rules: &GameRuleset,
+    (town, player): (TownId, PlayerId),
+) -> Option<MerchantsView> {
+    let visit = visit_at(state, rules, (town, player)).ok()?;
+    let offers = state.market_view(rules, player, &visit).offers;
+    let hero = (visit.hero).filter(|_| offers.screens.contains(&MarketScreen::Buy));
+    hero.map(|hero| MerchantsView {
+        hero,
+        stock: offers.stock,
+        artifacts: offers.artifacts,
+    })
 }
 
 /// The window's hero at `player`'s `town` (TWN-MKT-002; design §101 call 2, ADR-0028 point 6, T-28,

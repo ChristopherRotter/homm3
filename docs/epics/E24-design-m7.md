@@ -1460,7 +1460,7 @@ the original's in effect then, and every number its timeline holds), no `drawn =
   still only), the kingdom bar's boxes, the dialog's keys. *Since T8 (R2-2):* the popup (held until
   the right button's release, the hall's hover at the mouse then, no cursor) and the dialog's keys
   (Enter presses an enabled Build, Escape Cancel, each acting at the release, as the Blacksmith's)
-  are modelled and played, provisional (M7's review list); the kingdom bar's boxes `MCL-STUB-206`.
+  are modelled and played, provisional (M7's review list); the kingdom bar's boxes since §7.82.
 
 ### 7.29 The hall in play (M7 T4d1, 2026-12-08)
 
@@ -2084,8 +2084,8 @@ targets, Convert's and Cancel's work) are E09's (`E09-trades.md` §4, §7; E09 d
 **The Skeleton Transformer's dialog** (a Necropolis's 22)
 
 - **The way in** (`town_skeleton_transformer_open` 0x5D2F90, E09 T52): the visitor's army, else the
-  upper bar's (the garrison hero's, else the town's); a stack selected in the upper bar gives the
-  upper bar's even with a visitor. Run modally; at its end the screen's selections cleared, both
+  upper bar's (the garrison hero's, else the town's); the upper bar's selection (a stack or the
+  portrait: §7.84's T6E-1) gives the upper bar's even with a visitor. Run modally; at its end the screen's selections cleared, both
   bars redrawn, `town_screen_refresh`. No hero or owner test.
 - **The dialog** at (100, 67), 600 × 485, flags 0x12, `SkTrnBk.pcx` in the viewing player's
   colours; `smalfont.fnt` colour 7 centred GENRLTXT 486 "Holding Area" at (25, 21) and 487
@@ -3655,7 +3655,7 @@ section); the fixes by one agent at a time on `map-client/e24-m7-t8b`.
   asked); the start sends no Stables mark for a town's visitor, so a day-1 Stables gives no box
   (the town lane asked). Judgement Day's window file takes Red's day-1 box with one Enter
   (0xc41d50f53810521c unchanged).
-- **Open (R8 (a), minor):** at an opening the original gives the Vortex's box to the town's owner
+- **Open (R8 (a), minor; built at §7.84):** at an opening the original gives the Vortex's box to the town's owner
   and the other visit boxes to the hero's owner, each when that player is "human here" (every
   human in a hot seat); ours the viewer's own hero's alone (§7.21): they differ with an ally's
   hero only. A computer's turn out of sight shows none in both.
@@ -3732,8 +3732,9 @@ the Conflux's `town_university_click` 0x5D3AEF) and `town_university_open` 0x5D2
   the ship's click zone covers the dock's, so the click reaches the ship and does nothing).
   **The engine's 64 boats are no limit** (ADV-QUIRK-32): GENRLTXT 52's box never shows in ours.
 - **The University** (`town_university_click`): `town_university_open`, then `resource_bar_redraw`
-  whatever it showed. The student: the visitor, else the garrison hero; a stack of the upper bar
-  selected (+0x12C equal to +0x11C) makes the garrison hero the student when there is one. No
+  whatever it showed. The student: the visitor, else the garrison hero; the upper bar's selection
+  (+0x12C equal to +0x11C, the slot +0x130 not read: a stack or, since §7.84's T6E-1, the
+  portrait) makes the garrison hero the student when there is one (an ally's hero: §7.84, T6E-4). No
   hero: building 21's description by `message_box` style 1 at (−1, −1) with the picture 22 +
   faction, 21 (the right press's box as an OK box, as §7.37's description boxes). Else
   `university_dialog` with Fire, Air, Water and Earth Magic and the flag 1 (at (135, 206), the
@@ -3874,7 +3875,10 @@ window over it) over the town screen. Read: `town_screen_proc`'s building 5 case
   the map never reached; changed); its hint not written at all (0x5D79D9: the status line the
   shared message buffer's last text; §8.25 had read the offer's name and class, corrected there):
   **ours an empty line** (**MCL-Q313** answered (c) by the user, 2026-12-22: `h3_ui::tavern`'s
-  `hint`). The guild as on the own turn.
+  `hint`). The guild opens there as on the own turn in the original (0x5D7BE0: no turn test);
+  **ours has its button disabled** (corrected at §7.84, T6E-3): the engine answers the guild's
+  query only while the viewer's turn runs (**MCL-Q326** answered (a) by the user, 2026-12-22: no
+  press, no T, no sample, an empty hint; `MCL-STUB-215` lifted).
 - **Sounds:** the dialog's Recruit, Thieves' Guild and Cancel presses and the guild window's Exit
   (`button.wav` through `h3_ui::press`, the ledger's `button_press` row: `Tavern::sounds`); the
   hire's `buildtwn.82M` (the ledger's 0x5D83D1, built now); no other site (`exe.py sounds`: none in
@@ -3920,7 +3924,8 @@ sequences exact and the same. `town_play::Hosted` hosts the dialog in place of
   taken, the view drawn again, `buildtwn` started, the panel the facts after it from the first of
   eight 33 ms steps (`Screen::taken`), `Display::Blend` over the lower bar (241, 483 to 735,
   547), at its end the hired hero's visit's steps (`build_visit`'s, *provisional*: not recorded),
-  then the refresh, the hover and the steps due.
+  then the refresh, the hover and the steps due (after a visit's steps the refresh and the steps
+  due since §7.84, T6E-8: until then neither ran).
 - **The dialog** (`tavern_play::Tavern`, M6's): `Place::Town { visitor, waiting }` (no decision;
   the visitor's refusal; on another player's turn no rumour asked and Recruit disabled), Recruit
   closing it with its slot (`Tavern::hired`) and Cancel with nothing sent, `Tavern::top` for the
@@ -3932,8 +3937,8 @@ sequences exact and the same. `town_play::Hosted` hosts the dialog in place of
   from the view), gives it the window's inputs and passes (`tavern_input`: its rumour and guild
   asked again, its clip's frames, `Dialog::due` its next frame), draws it over the town, at its
   close sends `TownCommand::Hire` through the session (`hire_hero`: the facts after it given to
-  the model and the panel's from the dissolve's first step, the hire's events' visit by
-  `levels::visiting`); the hired hero reaches the map at the close as the screen's heroes come
+  the model and the panel's from the dissolve's first step, the resource bar's at the close since
+  §7.84's T6E-7, the hire's events' visit by `levels::visiting`); the hired hero reaches the map at the close as the screen's heroes come
   out (`engine::town_after`). The replay (`town_frames`) the same on its engine game (the price
   on the resource bar at the close).
 - **The play game** (release build): `town-tavern.window.txt` on `castle-tavern` (the dialog, an
@@ -3969,6 +3974,422 @@ DirectPlay); checked by the unit and play tests instead.
   `play_s_town_screen_hosts_the_shipyard_and_the_university` (Blue's turn: the dialog opened,
   Water's page with Buy disabled, OK closing it, no command).
 - **Sounds:** the University's own (§7.65); nothing more.
+
+### 7.73 The market's windows over the town screen read (M7 T6e3, 2026-12-22)
+
+T6e3 taken whole (the user's cut of T6e, 2026-12-21; this run's worker "market"): M6's market window
+(design-m6 §6.37 to §6.40: `h3_ui::market`, `h3_map_view::market`, `market_play::Market`) over the
+town screen. Read: `town_screen_proc`'s cases 14 (0x5D3869, named `town_marketplace_click`), 17
+(0x5D3CDC, `town_artifact_merchants_click`) and 21's Stronghold (0x5D3B0A,
+`town_freelancers_guild_click`) to their shared end, `town_marketplace_trade` 0x5E9FE0,
+`town_artifact_merchants_trade` 0x5E9D20 and `town_freelancers_guild_trade` 0x5E9EA0 whole,
+`market_window_run`'s opening and end again; the rules are E09's survey (`E09-trades.md` §2).
+
+- **The Marketplace (14,** every faction's): a left press for a human current player who owns the town
+  (0x5D387F, 0x5D3896; else nothing, no message), the window on screen 0 with the town's visitor, or
+  without a hero.
+- **The Artifact Merchants (17** of the Tower, the Dungeon and the Conflux) on screen 2 and **the
+  Freelancer's Guild (21** of the Stronghold) on screen 4: no owner and no turn test. Without a
+  visitor (the town's +0x10) **GENRLTXT 274 with BLDGSPEC's name of the building** by `message_box`
+  style 1 at (−1, −1), no picture (0x5E9D2E, 0x5E9EAF: the Blacksmith's box, §7.37), no window. Every
+  other faction's 17 and 21 as before (§7.37; the Conflux's University §7.65).
+- **Which hero counts:** the visitor alone, in all three; neither the garrison hero nor the bar
+  selected (+0x12C, a stack or a portrait) is read (unlike the University's and the Transformer's).
+- **The end** all three share (0x5D38A1, 0x5D3B0F, 0x5D3D67 to 0x5D3DEB), whatever the entry showed, the
+  refusal's box too: `resource_bar_redraw` (1, 1), then the click's end as `town_garrison_click`'s
+  (both bars' selected places −2, **the split mode +0x1C4 off**, both bars drawn again from their
+  heroes' armies, the selection and the target cleared, Split disabled), then the switch's end
+  0x5D4217: **no `town_screen_refresh`** (no counters' step), no hover of its own.
+- **The window** at (100, 3), kind 0, the arrow cursor set and shown once, as it opens
+  (`market_window_run` 0x5EA185: drawn at the mouse at once), no clock (the town's frame deadline
+  kept). Its buttons at a town (E09 survey §2.2): screens 0's and 1's to the merchants only for
+  factions 2 and 5 (0x5EAAE1, 0x5EB2D3: **a Conflux's never**; in the client's profile shown there
+  too, **MCL-Q314** answered (b) by the user, 2026-12-22, the original's for the comparisons:
+  `Bugs`), 0's to the guild for 6, 2's, 3's and 4's always.
+- **Another player's turn** (design-m8 §8.25's rows): the Marketplace's click nothing; the guild and
+  the merchants open in the original, their trades the current player's: ours the guild's window
+  read-only (MCL-Q103 (a)), the merchants' too since §7.88 (**MCL-Q315** (a): their stock
+  told with the town screen's facts).
+- **An ally's visitor at an own town** is served in the original and by the engine never (E10
+  decision 24): ours shows the refusal's box, never a dead click (*provisional*); at an ally's town
+  the viewer's visitor opens the merchants and the guild (`TownCommand::Market`: E10 T3c2).
+- **Sounds:** the press sample (`button.wav`) of the window's Trade, Max, its screens' buttons, the
+  backpack's arrows and OK, and of the boxes' OK (the ledger's `button_press` row, `h3_ui::press`
+  through `h3_map_view::market::Open::sounds` and the town screen's own box); no other site
+  (`exe.py sounds`: none in the three cases, the three entries nor the window's functions).
+
+### 7.74 The market's windows over the town screen recorded (M7 T6e3, 2026-12-22)
+
+Four situations (`dungeon-market`: a Dungeon with the Marketplace and the Artifact Merchants, Red's
+Knight on its entrance with two stacks, wearing the Helm of the Alabaster Unicorn;
+`dungeon-market-none`: the same with no hero and a garrison stack; `stronghold-market`: a
+Stronghold with the Marketplace and the Freelancer's Guild, the visitor with three stacks;
+`conflux-market`; Red's treasury Normal's start, every army the map's) and six sequences, each
+recorded twice `ok`. The harness writes the engine's seven of the merchants into the original's
+game at the staging (a sequence's `merchants = true`: `town_merchants_stock`, ours' `market --town`'s
+`stock` line into game +0x1F664: the new game draws its own); the window's items are kept with the
+services' labels, the shown ones alone (its hidden frames' states are M6's `market` recordings').
+
+- **`market-trade`** (`dungeon-market`): the Marketplace's click at 400 (`top market`, box (100, 3),
+  601 × 593; **the arrow cursor drawn at the mouse at once**; no item entered: the status line empty
+  until the mouse moves), wood picked at 600, gold at 700, Max, Trade at 900 (20 wood for 500 gold: one
+  Marketplace), the transfer's hint and page at 1 100 (**a new screen's status line empty until the
+  mouse moves**, no cursor set), 20 ore to Blue, screen 0 again, OK's click at 1 700: `top town`, the
+  resource bar's 20 500 gold at once, the hover where the click was (GENRLTXT 508), the overdue
+  step at once (`due 1850`), **no counters' step more** (no refresh).
+- **`guild-sale`** (`stronghold-market`): the guild's click at 400, a slot's right press at 600 (`top
+  creature`, the map's creature dialog at (119, 20), the cursor hidden to the release), the first
+  stack sold whole for gold, four of the third for wood, screen 0 and back by its button 20, Escape's
+  release at 1 950: `top town`, the visitor's bar after the sales and the resource bar at once, no
+  hover.
+- **`merchants`** (`dungeon-market`): the visitor's stack selected, the merchants' click at 500
+  (screen 2), an artifact bought for gold, an entry's box held (`top message`, the cursor hidden),
+  screen 3, the Helm sold, the Catapult's GENRLTXT 22 (`top message`, the default cursor), OK's
+  click at 1 900: the selection cleared, the bar.
+- **`merchants-none`** (`dungeon-market-none`), **`guild-none`** (`stronghold-all`): GENRLTXT 274's box
+  at (240, 204), 320 × 192; Enter's release: the selected garrison stack's frame gone, Split
+  disabled, no hover (the status line the click's).
+- **`conflux-merchants`** (`conflux-market`): screen 2, then screens 0 and 1 without the button to the
+  merchants (MCL-Q314), OK.
+- **Sounds:** as §7.73 (the captures keep the volume 0).
+
+### 7.75 The market's windows over the town screen drawn and hosted (M7 T6e3, 2026-12-22)
+
+All six exact (30, 30, 31, 13, 8 and 13 screens), their digests in `timelines/drawn.txt`; the other 74 drawn town sequences exact
+and the same; with `--engine` all six exact too. `town_play::Hosted` hosts the window in place of `Notice::TownWindow` (`MCL-STUB-7` narrowed).
+
+- **The model** (`town::sequence::market`, its own module): a left click on the three buildings asks
+  `Ask::Market(screen)` (`market_at`), shows the refusal's box (`market_refusal`) or does nothing
+  (`market_nothing`), as §7.73; the host's `Window::Market` (top `market`) with the town's procedure
+  held and its deadline kept (`open_market`: `open_service` and the arrow cursor at the mouse);
+  what shows over it the host's (`Screen::window_top`: `creature`, `message`). Its close
+  (`market_closed`): the town again, the click's end, the facts after a trade, the hover after a
+  click, the steps due; the refusal's box's close the click's end alone (`Screen::refusal`).
+- **The window** (M6's, additive): `h3_map_view::market::open_at` opens the engine's decision on
+  the screen the building opens with the original's buttons of the town's faction
+  (`town_buttons`); `waiting` and `open_waiting` lay the guild's out from the view on another
+  player's turn (the lots by the engine's own `MarketParams` at the viewer's count of
+  Marketplaces; checked against the engine's decision field by field), read-only by
+  `h3_ui::market::Open::wait` (Trade disabled on every screen); `Open::pointed` (the mouse at the
+  opening, no hover); after a screen's button no hover until the mouse moves (the map's too now).
+  `market_play::Market::open_on` with `Place` (`Map`, `Town`, `Waiting`), `top`, `hides_cursor` (a
+  held box hides it, the map's window's too now), `sent`.
+- **The hosts:** play's `town_play::market` (own module) sends `TownCommand::Market` through the
+  session, lays the window out, gives it every input (the mouse kept for the press after the close),
+  and at its close after a trade gives the facts after it from the view (both bars, the resource
+  bar in the same pass); a late town screen's answer waits for the close (`poll_screen`). The replay
+  (`town_frames::market`) the same on its engine game, lent to the window as a `Session` (`Lent`);
+  after a sale of the visitor's army the next kept part's facts, with `--engine` play's.
+- **On another player's turn:** §7.73's; a kept message drops the window (`Hosted::cancel`).
+- **Sounds:** as §7.73, taken by `Hosted::hear` and at the close.
+
+### 7.76 The market's windows in play (M7 T6e3, 2026-12-22)
+
+- **The play games** (release build): `town-market.window.txt` on `dungeon-market` (the
+  Marketplace: 20 wood for 500 gold, 20 ore to Blue; the merchants: an entry's box held, one bought,
+  the Helm sold, the Catapult's box; the resource bar after each close): read back 43 of 43 frames
+  exact, afresh 52 of 52, headless 44 of 44; `town-guild.window.txt` on `stronghold-market` (a slot's
+  creature dialog held, a stack sold whole for gold and most of another for wood, screen 0 and
+  back, Escape: the visitor's bar after them): 42 of 42, 51 of 51, 43 of 43.
+- **Tests:** play's `town::market` (installation-gated, each on a game of its own): the
+  Marketplace's trade and transfer, the merchants' purchase and sale through its button, the mouse
+  after the close; the guild's sale and its held dialog; the refusal's box and the Marketplace
+  without a hero; on another player's turn the guild read-only with nothing sent, the
+  Marketplace's and the merchants' clicks nothing. The model's `market::tests` (each building's
+  screen, an ally's town and visitor, another's turn, the refusal with a stack or a portrait
+  selected, the close with Split's mode on, by a click and by a key);
+  `tests/market.rs`'s `on_another_players_turn_a_guild_s_window_is_the_engine_s_own_read_only` and
+  `a_town_s_window_opens_on_the_screen_asked_with_its_faction_s_buttons`; `h3_ui::market`'s
+  `a_waiting_window_s_trade_stays_disabled_on_every_screen`; the harness's
+  `test_the_merchants_stock_written_is_the_engine_s`.
+- **Not recorded:** an ally's town and an ally's visitor (no two humans on one team under Wine), another
+  player's turn (TRAPS: Wine's DirectPlay), a town's window at two or more Marketplaces (the rates the
+  engine's, E09 T54), a purchase that completes a combination (M6's T6h), the turn's time
+  expiring with the window open.
+
+### 7.77 What T6e3 leaves (M7 T6e3, 2026-12-22)
+
+- **MCL-Q314** (a Conflux's Marketplace without its merchants' button: answered (b), built, §7.73)
+  and **MCL-Q315** (the merchants on another player's turn: answered (a), built, §7.88).
+- *Provisional:* an ally's visitor at an own town shows the refusal's box (the engine serves none);
+  with `quirk.town.visitor_only_trades` off (strict-fixed) the garrison hero trades by the engine's
+  rule once the Marketplace's window is open, while the merchants' and the guild's clicks still show
+  the original's box (as the Blacksmith's).
+- The town screen's last notice is the Castle Gate's (T6e4).
+
+### 7.78 The Inferno's Castle Gate read (M7 T6e4, 2026-12-22)
+
+T6e4 taken by the user (2026-12-22): the town list dialog M6 built for Town Portal (design-m6
+§6.28, `h3_ui::town_gate`) opened by a click on an Inferno's building 22 over the town screen, in
+place of its notice. Read whole again: `town_screen_proc`'s building 22 case for the Inferno
+(`town_castle_gate_click` 0x5D3B6D), `town_castle_gate` 0x5D8480, `hero_relocate` 0x41D930 for its
+flags (0, 0, 0, 0), `town_screen_refresh` 0x5D5410; the list's slots, `town_screen_load`'s end and
+the three switches at the points below.
+
+- **The click:** the right flag the description (as every case); without a visitor (+0x10 −1)
+  GENRLTXT 127 in an OK box (style 1, no picture, centred), the garrison hero never sent; else
+  `town_castle_gate`. No owner and no turn test. Both end at 0x5D4217: no click's end, no hover.
+- **The list:** `town_gate_dialog_create` with 0 (the picture `hallinfr.def` frame 22, 150 × 70 at
+  (78, 40)), the static texts of kind 0x18 (JKTEXT 40 the title, 41 the line); each town of the
+  screen player's list, in its order (+0x40), but the screen's, of the Inferno, with 22 ever built
+  and no visitor (a garrison hero no obstacle); an empty list opens too. Every row listed takes the
+  hero (the rows' own test is the same); the run and the rows as Town Portal's (§6.28).
+- **Cancel** (the window manager's +0x38 −1): `town_screen_refresh`: every piece stepped and drawn,
+  the resource bar, both bars, the panel, the whole screen shown.
+- **OK:** the screen's town (+0x38) := the chosen; the old town's visitor `hero_relocate`d to its
+  entrance with no sound and every flag clear: `view_shown` 0 through it, so nothing of the map is
+  drawn or dissolved, no path cancelled, no music; `hero_select` (hero, 0, 0, 0) makes it the
+  player's selected hero, the view's corner the entrance less (9, 8), the tile written,
+  `reveal_disk` round it, then `adventure_hero_stop` shows it on the entrance (the town's visitor),
+  its facing kept; `town_heroes_learn_spells` with 0 (both heroes); then a switch's steps:
+  `busy_cursor_start`, `town_screen_pieces`, `town_screen_load` with 1 (the fades, the music, the
+  bars with nothing selected), the hover at item −1, `busy_cursor_stop`; last
+  `town_visit_buildings` for the new visitor alone (an Inferno's: the Order of Fire's box; no
+  level-up). No points, no mana, no victory test.
+- **The list's place is not written** (`town_screen_list_place` 0x6AAA50: the opening and the three
+  switches alone write it): the town list's frame stays on the town left, whose slot then does
+  nothing (0x5D42D4), the shown town's slot loads it again, Up and Down step from the town left.
+  **MCL-Q320** answered (b) by the user, 2026-12-22: the client's list goes to the town shown, the
+  original's kept for the comparisons (§7.80).
+- **Split's mode** (+0x1C4) is not cleared by a switch nor by the jump, while the load clears the
+  selected bar (+0x12C): the load's refresh reads that bar's army (0x5D54B0: the address 0 +
+  0x6C) and the original ends there (run by a switch: a page fault at 0x5D54BC). Ours ends the mode with the selection at the load, a switch's
+  too (**MCL-Q321** answered (a), 2026-12-22: a crash is always fixed; before, a switch kept it).
+- **Another player's turn** (design-m8 §8.25): the list opens, a row selects, the OK never enabled.
+- **Sounds:** the list's OK and Cancel, the box's OK (`button.wav`, the ledger's `button_press`
+  row: `h3_ui::press`); the jump's load asks the Inferno's track (0x5C6CFA, the playing one: it
+  goes on); `hero_relocate`'s sample and track sites pass none. No other site (`exe.py sounds`).
+
+### 7.79 The Inferno's Castle Gate recorded (M7 T6e4, 2026-12-22)
+
+Two situations (`inferno-gates`: Red's six towns, Ashford opened with Red's hero in it, its
+destinations Briarwood (with the Order of Fire) and Elmgrave, the others not listed: a Castle, an
+Inferno whose entrance another hero holds, one without the gate; `inferno-gates-many`: twelve
+Infernos with the gate) and three sequences. The harness keeps the list's items with the services'
+labels (kind `gate`) and a line `gate <first row's place> <selected> <count>`.
+
+- **`gate-jump`** (`every` over the fades and the close): the list at the click's millisecond
+  (400: `top gate`, box (247, 65), 306 × 469), the cursor kept (none set) and moved at the poll,
+  the town's deadline kept, the OK disabled (state 38) until a row's press (600: the frame shown,
+  the OK enabled at once); its click at 900: the dialog's place restored, the new town's pieces, the
+  busy cursor, `list` unchanged; the old screen ½ at 950, ¼ at 1 000, Briarwood's load at 1 050
+  (its track asked again), whole at 1 150 with the Order of Fire's box over it in that millisecond
+  (GENRLTXT 583); Enter's release at 1 450: the steps due at once (the counters two on, `due
+  1600`), the status line empty. The gate again at 1 600, the second row, Enter: the OK at its
+  release (1 850), Elmgrave whole at 2 100 with its late steps. Ashford's slot at 2 300 nothing
+  (`155 7 8`, its state alone); Down's release at 2 550: `list 1 1`, Briarwood, no visitor there and
+  no box. Exit at 3 000: the map (seen in the local frames, not compared): the hero chosen with its
+  status window, on Elmgrave's entrance at the view's middle though the town shown last has no
+  visitor; Sleep and Cast a Spell still drawn disabled (the town selected before).
+- **`gate-list`:** eleven towns: the bar's bottom arrow (500: the first row 1), the last row selected
+  (600), the top arrow (700: its frame out of view, the OK still enabled); Cancel's click at 900:
+  the town, the view's counters two steps on (the refresh and the step overdue), the hover at the
+  click's point; Escape's release at 1 450 closes it again, no hover.
+- **`gate-none`:** GENRLTXT 127's box at (240, 204), 320 × 192; Enter's release at 750: the click's
+  text kept in the status line (no hover), the step overdue at once.
+- **Sounds:** as §7.78 (the captures keep the volume 0).
+
+### 7.80 The Inferno's Castle Gate drawn (M7 T6e4, 2026-12-22)
+
+All three exact (42, 21 and 8 screens), their digests in `timelines/drawn.txt`; the other 74 drawn
+town sequences exact with the same digests (after the two corrections below).
+
+- **The model** (`town::sequence::gate`): a click on an Inferno's 22 with a visitor asks `Ask::Gate`
+  and opens the host's window (`Window::Gate`, top `gate`, the town's deadline kept), without one
+  the screen's own box (`map.town.gate.no-visitor`, no hover at its close). Its close: Cancel's the
+  view drawn again, the hover after a click, the steps due; the OK's (`window_closed` with the
+  facts of the town gone to given, `Screen::give`, the visit's steps by `Screen::visit`) a switch
+  begun with the list's top and place as they were (`switch_begun`, a list's switch's too), the
+  visit's boxes at its end before the first frame step. `Screen::shown_place` is the town the panel
+  shows, `Screen::list` the list's own (the frame's).
+- **Two corrections of the switch** the recording forced: **no hover at the load** (`loaded`:
+  `town_screen_refresh` sends the last hover's text again; before, ours hovered at the mouse, the
+  same text in every recording till now), and **a mouse's move within the item the last move found
+  hovers nothing** (`Screen::mouse_over`, `moved_over`: `town_screen_proc` 0x5D48BD compares the
+  item, or the building of the view, with the manager's +0x194, which a bar's click's end alone
+  sets back to −1, 0x5D5112): the gate clicked again after the jump leaves the status line empty
+  (1 600). Under a box the screen sees no move.
+- **The list's frame** in the client's profile goes to the town shown from its load, the list moved
+  as little as shows it (`gate::listed`; MCL-Q320 (b)); with `Bugs::Original` (the recordings) it
+  stays on the town left.
+- **What the OK leaves:** the original restores the list's shadow alone, so the list stays on the old
+  screen through its fade out, without the selection's frame and its buttons up (recorded, 900 to
+  1 049; at a Cancel the refresh draws over it): `h3_ui::town_gate::Open::left`, the host's until
+  the load.
+- **The list** (`h3_map_view::town::gate`): the towns (`targets`: the view's, each judged by the
+  engine's own test, `h3_towns::castle_gate_built`, with no hero on its entrance), whether the
+  engine sends the visitor (`sends`: the viewer's own, an ally's from the viewer's town with
+  `TWN-QUIRK-29`'s flag), the dialog (`list`); `h3_ui::town_gate::Open::wait` (another player's
+  turn: the OK never enabled). Hosted as `town_play::Over::Gate` (`town_play::gate::Gate`), play's
+  and the replay's.
+- **The replay** (`town_frames::gate`): the OK played in its engine game (`CastleGate`), the
+  arrival's boxes its events' in both modes, the facts the next kept live part (`--engine`: play's);
+  a kept part's town by its index in the game (`Still::town`: its `place` is the list's own, the
+  town's left).
+- **Sounds:** as §7.78.
+
+### 7.81 The Inferno's Castle Gate in play (M7 T6e4, 2026-12-22)
+
+`town_play::Hosted` hosts the list in place of `Notice::TownWindow` (`MCL-STUB-7` narrowed).
+
+- **The jump** (`Hosted::jump`): the OK sends `TownCommand::CastleGate { town, target }` through the
+  session (a refusal told, the list closed as by Cancel); the facts of the town gone to from the
+  view after it with its screen's facts asked, given to the model and kept for the panel's from
+  the load (`Jumped`: the old town's screen fades out with the facts it had); the arrival's boxes
+  and level-ups by `levels::visiting` for the visitor alone. No `Switch` is sent (the engine's
+  arrival teaches). A server's late answer waits for the load and the visit's last box
+  (`jump_pending`).
+- **A visitor the engine does not send** (an ally's hero under `strict-fixed`, or in the ally's own
+  town): the box of a gate without a visitor instead of the list, told in the report
+  (*provisional*: the original sends it, no box of its own exists).
+- **Another player's turn:** the list opens, a row selects, nothing is sent; a kept message drops
+  it with the screen (`Hosted::cancel`).
+- **The map at the close** (`reach::TownAfter::moved`, `revealed`; `engine::town_after`): each hero
+  both views hold on different tiles, and the tiles explored since the opening (a build's reveal
+  too). The loop puts the same map hero on its new tile facing as it did (`Loop::sent`), its path
+  from the old tile gone, and explores the tiles; then the close chooses the visitor of the town
+  shown last or, without one, the hero sent last (`Hosted::visitor`: `hero_relocate`'s
+  `hero_select`; seen in `gate-jump`'s local frames after the close). *Not built:* in that second
+  case the original leaves Sleep and Cast a Spell drawn disabled until the next choice
+  (`hero_select` with its last flag clear draws no button); ours draws them for the hero. Nor is
+  a path laid before the town screen laid again from the new entrance (**`MCL-STUB-212`**; a probe
+  whose destination lay behind the fog showed none, as ours). The sent hero's reach is asked again
+  (`Stand::answers`: found by the play game, whose walk after the gate did nothing before).
+- **The play game** (release build): `town-gate.window.txt` on `inferno-gates` (the list, Cancel,
+  Briarwood with its box, on to Elmgrave, Exit: the hero chosen on Elmgrave's entrance, two tiles
+  south on foot; four commands): read back 77 of 77 frames exact, afresh 91 of 91, headless 78 of
+  78.
+- **Tests:** play's `play/tests/town/gate.rs` (installation-gated: the jump, the box, the list's
+  place, the hero selected at the close with no visitor shown, +1 Spell Power; another player's
+  turn on a fresh game; a refusal and a late answer; the box without a visitor); the model's
+  `sequence/gate/tests.rs`, `a_move_within_the_last_moves_item_hovers_nothing_again`;
+  `tests/town_gate.rs` (the towns listed, the visitor sent under both profiles against the engine,
+  the hero sent and the reveal, into and out of the other garrison); the loop's
+  `a_hero_the_castle_gate_sent_*`; `h3_ui::town_gate`'s `on_another_players_turn_*`.
+- **Sounds:** as §7.78: the list's OK and Cancel through `Over::sounds`, the box's OK the model's.
+
+### 7.82 The hall's kingdom resource bar's boxes (M7's leftovers, `MCL-STUB-206` lifted, 2026-12-22)
+
+- **Read** (`hall_dialog_proc` 0x461AB0's press, 0x461FF6 to 0x462186): the message's item less
+  1001 through the table 0x462208: the amounts and the date (1001 to 1008) and the areas (1009 to
+  1015), each its pair's long text (`adventure_hints`' second field by `resource_bar_hint_pairs`
+  0x642E70, §7.8's) through `message_buffer` into `message_box` 0x4F6570 at (−1, −1) with no
+  picture: style 4 for the right button (the message's +0xC bit 0x200), else 1. Nothing after it:
+  the procedure returns, no refresh and no hover.
+- **Recorded** (`hall-bar` on `rampart-few`, a town the engine begins as the original's; twice, the
+  second `ok`): the mercury pressed at 550 (the hover first: its name in the hall's status bar; the
+  box's cursor at the press's point), its release the box's, Enter pressed at 800 (the OK's
+  pressed frame) and released at 850: the hall the topmost again, the arrow at the mouse. The
+  wood's area pressed at 1 000, the mouse moved over the Tavern's slot under the box (its cursor
+  follows, the status bar does not), Enter's release at 1 350: **no hover at the close**, the
+  status bar keeps "Wood" until the next move. The gold's area held by the right button at 1 500,
+  the mouse moved onto the date, the release at 1 800: the hall again **with the hover there**
+  ("Date": the screen is the date's own release's at 2 200), the button's message reaching the hall
+  after the box as at a window's close by the mouse (§7.67); the date held at 2 000. A town
+  screen's own OK box hovers at its close (§7.17). In play a click on the OK is its Enter (as over
+  the town), so no hover until the next move (*provisional*).
+- **The model** (`town::sequence::hall`): `Input::Press` (or a click) on the bar's items shows
+  `Screen::popup`, over the hall now too, by `resource_box`; `hall_box` takes every input while it
+  shows (Enter the OK, the right button's release the held one, the rest dropped, Escape too: an
+  OK alone takes Enter), `hall_box_gone` gives the hall back, the right button's release with its hover. `Kit::compose_hall`
+  draws the box over the bar and a building's dialog's place; the cursor hides under the held one
+  as under the town's.
+- **In play** (`town_play::Hosted::input_of`): the left button over the bar is given at its press
+  (`Screen::hall_bar_at`), as the town screen's bar, every other press over the hall at its release.
+- **Checked:** `hall-bar` drawn exact (21 screens) and, with `--engine`, exact with play's facts;
+  the hall's other sequences the same. `town-build.window.txt` presses the bar twice (an OK box, a
+  held one): 42 of 42 frames read back exact.
+  Tests: the model's `a_press_on_the_hall_s_kingdom_bar_shows_its_help_box`, play's
+  `a_press_on_the_halls_resource_bar_shows_its_box`.
+- **Sounds:** the box's OK's press (`button.wav`, the ledger's `button_press` row, `h3_ui::press`);
+  the bar's press itself none (areas and texts, no button); no other site in `hall_dialog_proc`
+  (`exe.py sounds`).
+
+### 7.83 A build's visit and the harness's heroes with `--engine` (M7's leftovers, `MCL-STUB-207` lifted, 2026-12-22)
+
+The replay with play's facts (`town-frames <id> --engine`) began the situation's engine game
+without the garrison hero, a write of the harness into the original's town record no map holds.
+
+- **The heroes staged** (`town_frames::heroes::Staged`): for each town of Red's with a garrison
+  hero (the harness's `garrison_hero`, or a hero its walk's `enter` puts in) the engine game's
+  setup holds that hero on the town's entrance and the visitor on the tile below it; Red's own
+  commands bring them in, `TownHeroChange::Enter`, then the visitor's one step. No engine change:
+  a setup has no place for a garrison hero. A visitor on the entrance from the map's start has not
+  visited the town in the original when the screen opens, so its step in is the opening's visit
+  (a hero's entry's, no `Open` after it); one the harness walked in took its boxes then, its step's
+  events are dropped and `Open` follows. In these games alone the heroes' armies and experience
+  are the kept part's, as without `--engine` (`kept_setup`: the original's random starting armies).
+- **The build's visit** (`Ask::Build`): the build's events give it as play's host does
+  (`town_play::levels::visiting` with `Bars::of` the view after it), its level-ups the engine's,
+  answered at each OK.
+- **The level-ups' draws:** the skills a level offers follow the hero's level seed, a byte the new
+  game draws, so the engine's game at its usual seed offers others than the recording. A
+  sequence's `engine_seed` (new key, ours alone) is a game's seed whose two heroes draw the
+  recorded offers: 11 156 for `hall-build-scholars` and `dungeon-levels` (the same heroes, both at
+  level 1), found by trying the seeds from 1 upward on the engine alone.
+- **Results** (`h3map.played_town_sequences`): `hall-build-stables`, `hall-build-scholars` and
+  `dungeon-levels` exact with play's facts and boxes; so are seven that were expected not to be
+  (`castle-panel-hover`, `castle-panel-right`, `castle-split`, `castle-exit`, `castle-visit`,
+  `castle-swap`, `hero-right`), their `engine` keys dropped. Two keep "the harness's written
+  heroes", each difference the write's own: `castle-space` (the kept part after Space has no
+  visitor and no lower bar where the engine's swap has both) and `hero-screen` (the hero screen's
+  list still holds the written garrison hero, (675, 202) and (675, 94)). Two unexpected on
+  `master` too: `shipyard-poor`, whose
+  5 wood are the harness's (the engine's treasury pays: "the harness's written treasury" added);
+  `tavern-hire`, a fault of the replay (the kept hired hero, none of the situation's, had no
+  name: its type's now).
+- **Tests:** `town_frames::heroes`' `a_situations_garrison_hero_and_its_visitor`; the played
+  sequences themselves.
+- **Sounds:** none (the replay plays none).
+
+### 7.84 The visit's boxes by "human here", and the review of T6e1 and T6e2 (M7's leftovers, 2026-12-22)
+
+**R8 (a)** (§7.63's "Open"). Read again: `town_visit_buildings` 0x5BD8E0 asks
+`player_id_is_human_here` 0x4CE970 (both human flags of a player's record: every human of a single
+or a hot seat game, this machine's own in a network game) of the **town's owner** for the Mana
+Vortex's box (0x5BD952) and of the **hero's owner** for every other (0x5BD9FD, 0x5BDAB1 and the
+four after it); no test of the screen's player.
+
+- **Built** (`h3_map_view::town::visit`: `boxes` with a `VisitedTown`): the Vortex's box shows when
+  the town's owner sits here (`town_play::levels::here`: a hot seat's humans, else the viewer
+  alone), whoever's hero took the points. An own hero's in an ally's town: none where the ally is a
+  computer or another machine's (ours showed it), shown where it is a hot seat's human. An ally's
+  hero's in the viewer's own town: the engine tells the points to the hero's owner alone, but the
+  town's owner its own flag cleared (`TownChanged`'s `buildings.vortex`, TWN-VEW-004), so the box
+  shows from that (ours showed none). An `Open` changes nothing else of a town's view; a build's
+  flag is compared with the view before it.
+- **What the view cannot tell:** an ally's hero's other boxes and its level-up, the original's in a
+  hot seat with a human ally: **MCL-Q325** (none shown, as before).
+- **The town events' visits** (`town::fired`, a turn's start) by the same rule.
+- **Tests:** `tests/town_visit.rs` on the engine's own events (both allied cases), the unit
+  tests of `boxes`, play's `an_ally_s_hero_s_vortex_shows_its_box_in_the_viewer_s_town`.
+
+**The review's findings** (T6e1 with T8c, #1741, and T6e2, #1762; each checked against the code and
+the original, all confirmed):
+
+- **T6E-1:** the University's student and the Transformer's army read the upper bar's selection by
+  the bar alone, a portrait's too (`Screen::upper_chosen`); §7.65's and §7.37's sentences and
+  `map.toml`'s two entries corrected.
+- **T6E-2:** a tavern's hire ends the split mode (+0x1C4, 0x5D83DE), the selection kept.
+- **T6E-3:** the Tavern's Thieves' Guild on another player's turn: the engine answers none, a
+  security rule: **MCL-Q326** answered (a) by the user, 2026-12-22: the button disabled then
+  (`h3_ui::tavern`), `MCL-STUB-215` lifted; §7.69 and design-m8 §8.25 corrected.
+- **T6E-4** (*provisional*): the student is a hero of the viewer's own (the engine refuses an
+  ally's, E10 decision 24, where the original teaches it); with none left the description's box.
+- **T6E-5:** the host notes the mouse for every window it hosts in one place
+  (`Hosted::given`), so a right press after a window's close is where the mouse is; the
+  University's dialog starts with the click's point (`University::mouse_at`).
+- **T6E-6, T6E-7:** the boat's price waits for the ship's show's end though a server's answer comes
+  in it (`poll_screen` waits as for a box); a hire's price shows at the close, its panel from the
+  dissolve's first step.
+- **T6E-8** (*provisional*, not recorded): the hired hero's visit's end runs the case's refresh and
+  the overdue steps; no hover, as a build's visit's recorded end (§7.59).
+- **T6E-9:** Blue's turn in the Tavern's and the Shipyard's play tests is a game of its own (no
+  hired visitor, no ship over the dock); the prices' moments tested by the bar's pixels.
+- **T6E-10:** the town's boat's price is the rules' (`shipyard::town_price`, `TownParams`'
+  `boat_price`); the map's Shipyard's was the engine's offer's already.
+- **T6E-11:** the log's line of T6e2 corrected (an empty line).
+- **Sounds:** none new (the ledger's rows unchanged).
 
 ### 7.85 The Upgrade's offer asked of the engine (M7 R6, 2026-12-22)
 
@@ -4033,3 +4454,62 @@ ai lanes' paths): what the first day's boxes needed of the counts and the marks 
   the plans (`check_added`); `town_fired.rs` (the same boxes on the view before and after, day 1's
   as a later day's, the creatures alone); play's two first-day tests now five boxes (the Stables').
 - **Sounds:** none new.
+
+### 7.87 The creature dialog's descriptions over the town's bars (M7, the inbox's T6h read-in, 2026-12-22)
+
+M6's T6h (design-m6 §6.49) held the morale's and the luck's text over the creature dialog of the
+army dialog, the hero screen and the meeting; the town bars' dialog is the same procedure
+(`creature_dialog_proc` 0x5F4850), so nothing new was read or recorded.
+
+- **Built:** a right press over the running creature dialog (`town_play::Over::step`) gives its item's
+  text and picture (`Done::Described`, `creature::Open::describe`); `drive` lays it out
+  (`crate::creature::popup`) and holds it over the dialog, told to the model as the dialog's
+  question is (`Screen::window_asks`: the topmost a message, the creature's idle steps waiting, the
+  cursor back after it), no cursor meanwhile; the right button's release or a left one ends it.
+  Play's and the replay's one path. A dialog held by the right button has none.
+- **`MCL-STUB-126`** keeps the recruit dialog's and the Hill Fort's creature dialogs alone.
+- **The combination's question** (the same entry's second point; design-m6 §6.48) needed no change:
+  a purchase at a town's Artifact Merchants asks it over the hosted window, its yes assembled once
+  OK left the market, the town's facts after it (`market_closed` runs after the window's last
+  answer).
+- **Tests:** `play/tests/town.rs` `a_creature_dialogs_description_is_held_over_the_town_s_bars`;
+  `play/tests/town/market.rs` `a_purchase_that_completes_a_combination_asks_and_assembles_it_at_the_close`
+  (the Ring of the Magi); played: `town-dialogs.window.txt` holds the visitor's Angels' morale.
+- **Sounds:** none (`message_box` 0x4F6570 and `popup_run_held` play none; no button).
+
+### 7.88 The Artifact Merchants on another player's turn (M7, MCL-Q315 (a), `MCL-STUB-209` lifted, 2026-12-22)
+
+The original's entry to the merchants (0x5D3CDC) tests no turn (design-m8 §8.25, §7.73); ours did
+nothing on another player's turn, their stock told only inside the engine's `Decision::Market`. The
+user's answer (a), `cross-lane` for the town, adventure and server lanes' paths. Nothing new read
+or recorded (no network game under Wine: TRAPS).
+
+- **The engine** (`h3-game`'s `town/market.rs`): `visit_at` is the window `TownCommand::Market` opens
+  with the turn not asked (its four tests, the window's hero); the command opens it, and
+  `merchants` takes of its view (`GameState::market_view`, the decision's own) the stock with its
+  prices and what the hero sells there: `h3_game::MerchantsView { hero, stock, artifacts }`, the
+  town screen's (`TownScreenView::merchants`). None where the command would be refused but for the
+  turn or its window has no merchants' screen: no visitor of the asker's, no merchants standing,
+  another's town, an ally's visitor at an own town (E10 decision 24).
+- **The wire:** `TownScreen::merchants` (`wire::game::Merchants`, **protocol v159**), each part mapped
+  as the market window's.
+- **What is told beside the stock** (*the agent's call*): the prices of the hero's own artifacts,
+  so that the window's screen 3 needs no price computed in the client.
+- **The client:** the merchants' click on another player's turn asks for the window as on one's own
+  (`town::sequence::market`: only the Marketplace's click tests the turn);
+  `town_play::market` lays it out from the town screen's answer (`market_play::Place::Waiting`'s
+  `merchants`, `h3_map_view::market::waiting` with the screens 0, 1, 2 and 3), its Trade disabled
+  on every screen, OK, Enter and Escape its close, nothing sent; `Hosted::cancel` drops it as it
+  drops every market. A stock not told for the visitor in the view (a server's answer not come yet)
+  opens no window, told in the report (*provisional*: the next click finds it).
+- **Tests:** `h3-game`'s `town/tests/market/told.rs` (a table: two profiles, seven sets of
+  buildings, five places of the hero, before and after a purchase: the told equals the decision's
+  on the asker's turn and on the next player's, none where the command shows none); `h3-protocol`'s
+  town screen's and message tests; `h3-map-view`'s `tests/market.rs`
+  (`on_another_players_turn_the_merchants_window_is_the_engine_s_own_read_only`: the told window is
+  the decision's field by field) and the model's
+  `an_ally_s_marketplace_and_one_on_another_s_turn_open_nothing`; play's
+  `on_another_players_turn_the_guild_and_the_merchants_are_read_only` (a fresh game each: the picks
+  a purchase and a sale take in one's own turn send nothing; dropped by a kept message) and
+  `the_merchants_not_told_open_no_window_on_another_players_turn`.
+- **Sounds:** the market window's own (§7.75); nothing more.

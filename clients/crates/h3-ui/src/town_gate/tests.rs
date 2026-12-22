@@ -211,3 +211,42 @@ fn a_held_button_or_bar_takes_no_other_press_and_the_held_bar_follows_the_mouse(
     // A move with nothing held: nothing.
     assert_eq!(open.moved(row_point(2)), Answer::Nothing);
 }
+
+/// On another player's turn (E24 M7 T6e4, design-m8 §8.25) a row selects its town and the OK
+/// stays disabled: neither its press, Enter nor its click chooses; the Cancel cancels.
+#[test]
+fn on_another_players_turn_a_row_selects_and_the_ok_is_never_enabled() {
+    let mut open = open(3);
+    open.wait();
+    assert_eq!(open.press(row_point(1)), Answer::Changed);
+    assert_eq!(open.selected(), Some(1));
+    assert!(!state(&open, SELECTION).hidden);
+    assert!(state(&open, OK).disabled);
+    let ok = [PLACE[0] + 47, PLACE[1] + 417];
+    assert_eq!(open.press(ok), Answer::Nothing);
+    assert_eq!(open.release(), Answer::Nothing);
+    assert_eq!(open.key(Key::Ok, "Return"), Answer::Nothing);
+    assert_eq!(open.key_up("Return"), Answer::Nothing);
+    assert_eq!(open.key(Key::Cancel, "Escape"), Answer::Changed);
+    assert_eq!(open.key_up("Escape"), Answer::Cancel);
+}
+
+/// What the Castle Gate's OK leaves on the screen (E24 M7 T6e4, recorded, `gate-jump`): the dialog
+/// as it opened but for its OK enabled, without its shadow and the selection's frame.
+#[test]
+fn the_ok_leaves_the_dialog_without_its_shadow_and_the_selections_frame() {
+    let mut chosen = open(3);
+    chosen.press(row_point(1));
+    chosen.key(Key::Ok, "Return");
+    let mut bare = open(3);
+    bare.window.message.dialog.shadow = None;
+    bare.window
+        .message
+        .shown
+        .states
+        .entry(OK)
+        .or_default()
+        .disabled = false;
+    assert_eq!(chosen.left("PLAYERS.PAL"), bare.draws("PLAYERS.PAL"));
+    assert!(chosen.draws("PLAYERS.PAL").len() > bare.draws("PLAYERS.PAL").len());
+}
