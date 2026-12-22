@@ -108,7 +108,7 @@ islands' zones still moved** (see "Which figures are older"). Good for the order
 1. **The repair:** nearly all of the gain.
 2. **The coasts,** which touch islands alone: 0.5 over all the maps.
 3. **The gates' ground:** maps with a teleport on two levels without water 19 → 12 %.
-4. **The sea's target:** 0.4 over all the maps (3.7 to 3.3 on the sea's lab, commit `f83c03163`), 1.1 on
+4. **The sea's target:** 0.4 over all the maps (3.7 to 3.3 on the sea's lab, commit `08daf6120`), 1.1 on
    normal water at one level.
 5. **Not worth it:** the biased borders (0.1 to 0.3), `meet` (a common border made for zones that nearly
    touch: a few more zones meet, as many maps have a teleport), `level` (the underground's rock at 25 %).
@@ -247,6 +247,15 @@ In this order, each a task of its own, each switched on by the objective generat
 probe** (`StepTwo`) runs `partition()` on candidates: with the repair in it the search sees the true map but pays
 the price per candidate; start with it off there and measure. **Not to port:** the bias, `meet`, `level`, the
 power diagram.
+
+### Checked
+
+- Formatting, clippy with and without the feature, the tests with and without it (the oracle's digests hold with
+  the hooks compiled in and unanswered), `check-arch`, `check-rules`, `check-stubs`, `check-docs`: green on
+  `102ee68d8`; only this record changed after it.
+- Coverage of the play build: `partition.rs`, `terrain.rs` and `triangulation.rs` at 100 %. The one file with
+  uncovered lines is `placement.rs` (44 to 69), increment 2's stub at the merged commit; `generate.rs` and
+  `towns.rs` miss regions, in code this branch did not change.
 
 ### Agent decisions (change freely)
 
