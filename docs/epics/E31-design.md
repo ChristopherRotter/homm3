@@ -156,13 +156,16 @@ ones seen, the explored layers, the viewer's flags and knowledge, rows 1 to 3, 5
 
 **Built at T6e2** (AI-Q84: whole; `state/world/contents.rs`, its module documentation the record):
 every hidden part of a seen object, its observation's fact or a plain guess, the viewer's own
-knowledge kept: a monster at its word's least count, every guard none but a mine's (its owner's
-team's, else what its hint shows) and a bank's (the level its team's hint names); a map garrison
-at the viewer's level; what an object gives its least or none (a placed artifact's identity
-too: the observation names none); the mines', Shipyards', quests' and Black Markets' parts; the
-weekly, dwelling, camp, fountain, spring, merchant, emptied and sold blocks. What the game shows
-beside the map (a map garrison's level, an open window) is the caller's (`WorldShown`, AI-Q84);
-rows 9, 10, 12 to 16, 22, 32 to 37 and the new rows 41 to 45 are built; row 27 moved to T6e4.
+knowledge kept: a monster at its word's middle count (E31 T7c2; the least before), every guard none
+but a mine's (its owner's team's, else what its hint shows) and a bank's (the level its team's hint
+names); a map garrison at the viewer's level (its words' middle counts at two Taverns, a week's
+growth of each creature at one: E31 T7c2; one nobody owns three weeks' growth at one, and three such
+stacks of level 3 where nothing is shown: E31 T7c3); what an object gives its least or none (a
+placed artifact's identity too: the observation names none); the mines', Shipyards', quests' and
+Black Markets' parts; the weekly, dwelling, camp, fountain, spring, merchant, emptied and sold
+blocks. What the game shows beside the map (a map garrison's level, an open window) is the caller's
+(`WorldShown`, AI-Q84); rows 9, 10, 12 to 16, 22, 32 to 37 and the new rows 41 to 45 are built; row
+27 moved to T6e4.
 
 **Built at T6e3** (AI-Q85: whole; `h3_towns`' `world.rs`, `Towns::world` and `TownShown`, and
 the towns' arms of `h3_adventure`'s `world.rs` and `world/contents.rs`; their module
@@ -209,18 +212,18 @@ view, which names its garrison by object index (a leak of an index, the adventur
 until T6e4b row 27's guards. Rows 11's and 28's details, 25 and 39 are built.
 
 **Built at T6e4b1** (AI-Q87: T6e4b cut in two; the module documentation of `h3_game`'s
-`state/world.rs`, `h3_adventure`'s `state/world.rs` and `world/contents.rs` the record): every
-other player's heroes' points (row 31) their world's day maximum, none spent
-(`AdventureState::start_turn` on the world: their world's details and army, no week marks, the
-towns' sea points 0 and the seen Lighthouses' flags); another computer's kind (row 46, new: the
-original's +0x34, never shown, its heroes' movement bonus) its seat's start, 0. The viewer's open
-offer is the adventure part's (`WorldShown::offer`, the caller's): a guarded artifact's or scroll's
-named stack alone at its word's least count, a monster's price to join its count, a dwelling's
-guards' creature and word its week's guards alone at the word's least (row 27). For the world of a
-world to keep the question's guards, `question_guards` tells an artifact or scroll by its kind,
-not by what it carries (equivalent in every game: `visit_artifact` takes one that carries none
-unasked); property 1's row-27 gap is closed, two remain (T6e3's garrison-hero mark, the open
-exchange's index).
+`state/world.rs`, `h3_adventure`'s `state/world.rs` and `world/contents.rs` the record): every other
+player's heroes' points (row 31) their world's day maximum, none spent (`AdventureState::start_turn`
+on the world: their world's details and army, no week marks, the towns' sea points 0 and the seen
+Lighthouses' flags); another computer's kind (row 46, new: the original's +0x34, never shown, its
+heroes' movement bonus) its seat's start, 0. The viewer's open offer is the adventure part's
+(`WorldShown::offer`, the caller's): a guarded artifact's or scroll's named stack alone at its
+word's middle count, a monster's price to join its count, a dwelling's guards' creature and word its
+week's guards alone at the word's middle (row 27; the least before E31 T7c2). For the world of a
+world to keep the question's guards, `question_guards` tells an artifact or scroll by its kind, not
+by what it carries (equivalent in every game: `visit_artifact` takes one that carries none unasked);
+property 1's row-27 gap is closed, two remain (T6e3's garrison-hero mark, the open exchange's
+index).
 
 **Built at T6e4b2** (AI-Q88: whole; `h3_game`'s `state/world/grail.rs`, its module documentation
 the record; the design's "else its target" read the hidden Grail and was replaced): rows 4 and 19.
@@ -277,13 +280,20 @@ measured, better ones later):
 
 The difficulty and the players' `human` flags are public (setup facts; the difficulty has no field
 of the observation yet) and stay. **Guesses that change the play** (kept in the first version,
-measured at T6g and in increment 7's head-to-head): an empty Pandora's Box is worth 0, a garrison at
-level 0 looks free, an unvisited Seer's Hut is worth its floor and an unvisited Quest Guard never
-opens, a placed artifact is worth the least, an unknown bank is its first level, start-sized enemy
-armies underestimate the threats; another team's town is its standard set with what it shows (no
-Castle Gate, no dwelling past the second, no guild spells), its garrison hero dropped. (A boat's
-landing on an event's tile, AI-STUB-45: lifted at T7a, the world keeping the refusal on the explored
-coast.)
+measured at T6g and in increment 7's head-to-head): an empty Pandora's Box is worth 0, a town's or a
+player's garrison at level 0 looks free, an unvisited Seer's Hut is worth its floor and an unvisited
+Quest Guard never opens, a placed artifact is worth the least, an unknown bank is its first level,
+start-sized enemy armies underestimate the threats; another team's town is its standard set with
+what it shows (no Castle Gate, no dwelling past the second, no guild spells), its garrison hero
+dropped. Three of the first version's guesses were replaced at T7c, measured by ablation: a count
+known by its word (its least, now its middle: +0.18 of the day-28 score on generated maps 0 to 99,
+where it was chosen; on fresh maps the variant then plays even, `E31-log.md` T7c2, T7c4), a garrison
+known by its creatures (one of each, now a week's growth: no gain in score, attacks lost on the
+other player's towns 24 to 13 %) and a map garrison nobody owns (empty where nothing is shown, now
+manned as maps man them: Fort Noxis 0.225 to 0.450, no other game of the duel changed, T7c3). A
+guess for a town's garrison at level 0 and a placed artifact at the mean value were tried and gained
+nothing. A dig's refusal on an event's tile is not in the world (AI-Q98). (A boat's landing on an
+event's tile, AI-STUB-45: lifted at T7a, the world keeping the refusal on the explored coast.)
 
 **What the policy remembers for its world** (E31 T7c1, T7d1). The Artifact Merchants' and a Black
 Market's stock has no entry in the world while its window is closed to the player; a sold-out one
