@@ -496,7 +496,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
         }),
         ..FinishedReport::default()
     };
-    assert_eq!(part.look(), Some(&table), "the pack's table is attached");
+    assert_eq!(part.look(), Some(table), "the pack's table is attached");
     let text = objective::look_text(&part, &objectives, &finished);
     let lines: Vec<&str> = text.lines().collect();
     assert_eq!(

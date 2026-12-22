@@ -13,8 +13,9 @@ one side only.
   - **The table** (`look/table.rs`, RMG-AIM-047, -048): seven quantiles a statistic and group, the
     place among them in thousandths of a deviation, the score from 0 to 10 000 with the three statistics
     farthest out. A table's numbers are bounded when it is made (`LookTable::new`), so nothing overflows.
-  - **The pack data** (`packs/sod/rmg-look.toml`, 813 lines; the format: `crates/h3-pack-rmg/src/look.rs`; the
-    synthetic pack has a tiny one). `compile` attaches the last pack's table to the part it builds
+  - **The pack data** (`packs/sod/rmg-look.toml`, since "The limit under `strict-fixed`" below two tables; the
+    format: `crates/h3-pack-rmg/src/look.rs`; the synthetic pack has a tiny one). `compile` attaches the last
+    pack's table to the part it builds
     (`PackTexts`, `RmgRuleset::with_look`), **outside the part's content hash**: a table changes which
     attempt is kept, never an attempt.
   - **The gate** (`attempts.rs`, RMG-AIM-049): after the start's. `Objectives.look` and `Preset.look`, at most
@@ -32,7 +33,10 @@ one side only.
   look="cargo run --release -p h3-pack-rmg --features lab --example look --"
   $look measure --out ref.txt   --seeds 4        # 2 561 maps
   $look measure --out scale.txt --again 1        # 644 of other seeds: the scales
-  $look quantiles ref.txt scale.txt packs/sod/rmg-look.toml
+  fixed="--profile base:strict-fixed"
+  $look measure --out sref.txt   --seeds 4 $fixed            # 2 580 maps
+  $look measure --out sscale.txt --seeds 4 --again 1 $fixed  # 2 580 of other seeds
+  $look quantiles ref.txt scale.txt sref.txt sscale.txt packs/sod/rmg-look.toml
   ```
 
 ### Against the lab's short form in floats
@@ -198,8 +202,8 @@ hundred of the original's is.
 - **T3b's search** changes the layouts; the last two tables are to be made once more with it.
 - **Checked:** the tests of `h3-rmg` and `h3-pack-rmg` whole, `h3-cli`'s before the last two changes in tests;
   coverage 100 % of lines and regions in `look*`, `attempts.rs` and `objectives.rs`.
-- The table is of the original's own maps in `base:faithful` and SoD. Other profiles and formats are judged by it
-  as they are; I have not measured how many of their originals it would refuse.
+- **Other formats:** the tables are of the original's maps in SoD. RoE's and AB's are judged by them as they are; I
+  have not measured how many of their originals they would refuse. (The profiles: below.)
 
 ### For the user
 
@@ -207,3 +211,103 @@ hundred of the original's is.
    a sea there; S with normal water then looks like S without. (b) Keep decision 15 on S: one in
    eight of those maps (13 of 98) stays above the limit after four attempts. (c) Keep it and lift the limit
    on S with normal water. *Recommended: (a),* since the look decided on is the original's.
+
+## T4d — the limit under `strict-fixed` (2026-12-22)
+
+The review of increment 4: the table held `faithful`'s maps only, and by it most of the original's own small
+maps under `strict-fixed` are unlike the original's.
+
+- **Which flags move the look** (`$look moved --out - --again 3 --every 8`, 80 maps, `faithful` with one flag of
+  the 25 off at a time; above 1 000 are 6 of 80 with none off):
+  - `quirk.rmg.cosmetic` (RMG-QUIRK-21): 25 of 80. The suspicion was right: with the Overlap column read
+    step 13 sets many more one-celled obstacles (`small_obstacles` at AUC 0.96).
+  - `quirk.rmg.partition_units` (RMG-QUIRK-14): 7 of 15 on S, as before on M to XL. Nobody suspected it: with
+    the zones' sizes in one unit the water zones find room on every size, so **with normal water every map of
+    the original has a sea** (1 664 of 1 664; by `faithful` one in ten on S, 52 to 64 % on M to XL).
+  - The other 23 leave the number above 1 000 between 5 and 8. Some shift a statistic under ground
+    (`terrain_towns_count`, `pile_guard_shift`: AUC 0.3 to 0.7), none of them refuses maps.
+- **These two are enough:** 645 fresh maps a row (`--again 21`), above 1 000 by the table of
+
+  | the original's maps under | `faithful` | `strict-fixed` |
+  |---|---:|---:|
+  | `faithful` | 46 | 259 |
+  | `strict-fixed` | **332** | 38 |
+  | `faithful`, the two flags off | - | 40 |
+  | `strict-fixed`, the two flags on | 42 | - |
+
+- **Built:** `rmg-look.toml` has a list of tables, each with the `rules` its maps were made by: the values of the
+  two flags. `compile` attaches the one that suits the core's quirks (`PackLook::suits`); `h3-rmg` still knows
+  one table, that of its part. Other quantiles for one or two statistics would not
+  do: the two flags move the obstacles' numbers and pictures, the sea, the roads and what stands at a wall,
+  and with them the scales. The numbers of `faithful`'s table are the same as before,
+  so no verdict there moved.
+- **Rules between the profiles** (one of the two flags on, the other off) have no table: a limit on the look
+  is then `NoLook` before anything is drawn, `look: None` (`--look none`) goes on as ever. No limit instead
+  would let every map pass without a word; the nearest table refuses the original's own maps. No
+  profile of the packs is such a one. The other 23 flags may be as they like.
+- **The scales of `strict-fixed` are from four times the maps:** from 645 (`--again 1`) they gave 54, 51 and 45 of
+  645 fresh maps above 1 000, 7.8 %; what one in twenty reaches is badly known from so few. From 2 580: 38, 36
+  and 35. `faithful`'s stay as they are (46, 39 and 40 of 645, 6.5 %).
+- **Tests** (`h3-pack-rmg`, `tests/look.rs`): `the_originals_maps_are_ordinary_by_either_profile` (the review's; with
+  `faithful`'s table for both 2 and 19 of 20 maps are above 1 000, with `strict-fixed`'s for both 20 and 0),
+  `the_packs_look_belongs_to_the_statistics` (a witness a profile), `rules_no_table_is_of_have_none`.
+
+### The numbers
+
+The original's maps, held out, above 1 000 (`--again 21` to `23`, all player counts; `$look refused [$fixed]`):
+
+| profile | S | M | L | XL | all |
+|---|---:|---:|---:|---:|---:|
+| `faithful` | 31 / 420 | 35 / 639 | 29 / 483 | 30 / 393 | **125 / 1 935, 6.5 %** |
+| `strict-fixed` | 15 / 420 | 41 / 639 | 25 / 483 | 28 / 393 | **109 / 1 935, 5.6 %** |
+
+Two players, fresh (`--again 24 --players 2`, 592 cases), with the seas by map size (decision 23) and the rougher
+borders in. The look at the first attempt above 1 000, the original's beside it:
+
+| profile, generator | S | M | L | XL | all |
+|---|---:|---:|---:|---:|---:|
+| `faithful`, original | 12 / 140 | 5 / 207 | 10 / 136 | 7 / 109 | 34 / 592, 5.7 % |
+| `faithful`, custom | 14 / 140 | 7 / 207 | 4 / 136 | 5 / 109 | **30 / 592, 5.1 %** |
+| `strict-fixed`, original | 7 / 140 | 6 / 207 | 8 / 136 | 5 / 109 | 26 / 592, 4.4 % |
+| `strict-fixed`, custom | 58 / 140 | 36 / 207 | 24 / 136 | 19 / 109 | **137 / 592, 23.1 %** |
+| - its maps without water | 3 / 49 | 2 / 72 | 1 / 39 | 0 / 28 | 6 / 188 |
+| - with normal water | **44 / 49** | **32 / 72** | **21 / 39** | **13 / 28** | **110 / 188** |
+| - with islands | 11 / 42 | 2 / 63 | 2 / 58 | 6 / 53 | 21 / 216 |
+
+No attempt of the first n passed all gates (`$look attempts`, `$look missed`; the balance's gate, shut starts,
+refuses some 3 % of the first attempts in both profiles):
+
+| profile, maps | after 1 | after 2 | after 3 | after 4 | attempts, mean |
+|---|---:|---:|---:|---:|---:|
+| `faithful`, S | 10.0 % | 3.6 % | 1.4 % | 0 | 1.15 |
+| `faithful`, M | 5.8 % | 1.0 % | 1.0 % | 0.5 % | 1.08 |
+| `faithful`, L | 8.1 % | 2.2 % | 1.5 % | 1.5 % | 1.12 |
+| `faithful`, XL | 10.1 % | 3.7 % | 2.8 % | 2.8 % | 1.17 |
+| **`faithful`, all** | 8.1 % | 2.4 % | 1.5 % | 1.0 % | **1.12** |
+| `strict-fixed`, S | 41.4 % | 34.3 % | 31.4 % | 31.4 % | 2.07 |
+| `strict-fixed`, M | 18.4 % | 15.9 % | 15.5 % | 15.5 % | 1.50 |
+| `strict-fixed`, L | 19.9 % | 16.2 % | 16.2 % | 16.2 % | 1.52 |
+| `strict-fixed`, XL | 22.0 % | 14.7 % | 11.9 % | 11.9 % | 1.49 |
+| **`strict-fixed`, all** | 24.8 % | 20.1 % | 18.8 % | 18.8 % | **1.64** |
+| - without the maps with normal water | 9.2 % | 2.7 % | 1.0 % | 1.0 % | 1.13 |
+
+- **What is left under `strict-fixed` is no fault of the measure but the preset's dry maps.** The chances of a
+  sea with normal water (decision 23) are the original's by `faithful`. By `strict-fixed` the original never
+  leaves such a map dry, so a map meant dry is unlike it, on every attempt.
+  **Tried in the lab** (`$look attempts ... --water normal --seas fixed`): with a sea on every map, as large as
+  the original's middle eight of ten there, the same 188 cases are above 1 000 at the first attempt 6 times for
+  110, none fails four times for 107, 1.09 attempts for 2.73.
+- **To decide** (decision 23 was taken on `faithful`'s maps): shall the preset's seas follow the rules
+  as the table does? The numbers, by size and levels, are `FIXED_SEAS` in `examples/look/guise.rs`. Else
+  `strict-fixed` keeps its dry maps, and they should not be held to this limit. Not changed here: it is the
+  presets' format and the user's decision.
+- **Islands are the same, milder:** the original's sea there is 62 to 70 % of the surface, the preset's 50; 11 of 42
+  small maps are refused at first, none after four attempts.
+
+### Traps
+
+- **A new quirk flag of the rmg context, or a changed one,** may move the look: `$look moved` says so. If
+  it does, it joins `MOVERS` (`examples/look/rules.rs`), and the tables are written again. A table knows
+  only the flags it names; the witness test catches a change of what the two profiles do.
+- **A test or a tool with a ruleset between the profiles** and `sod:default` gets `NoLook` if it is one of the two
+  flags that differs.
