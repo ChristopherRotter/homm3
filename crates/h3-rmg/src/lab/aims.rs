@@ -191,7 +191,8 @@ impl LabMap<'_> {
 
     /// The map from here to step 15's end, then `stages` of tries, each from the best map so far:
     /// everything after a step made again from other draws ([`LabStage::After`]), or the finished
-    /// map changed a little; what costs least is kept.
+    /// map changed a little; what costs least is kept: `cost` and, where more than the guards'
+    /// counts changed, `look`.
     ///
     /// # Errors
     ///
@@ -203,6 +204,7 @@ impl LabMap<'_> {
         fairness: &Fairness,
         seed: u32,
         cost: &mut dyn FnMut(&GeneratedMap) -> u64,
+        look: &mut dyn FnMut(&GeneratedMap) -> u64,
     ) -> Result<(), GenerateError> {
         // The best map after each step some stage starts from.
         let mut at: Vec<(u8, Self)> = Vec::new();
@@ -229,7 +231,8 @@ impl LabMap<'_> {
             at.push((self.step, self.clone()));
         }
         at.extend(make(self)?);
-        let mut least = cost(&self.map);
+        let mut looks = look(&self.map);
+        let mut least = cost(&self.map) + looks;
         for (k, &(stage, tries)) in stages.iter().enumerate() {
             for t in 0..tries {
                 let seed = mixed(seed, k, t);
@@ -259,9 +262,13 @@ impl LabMap<'_> {
                         Vec::new()
                     }
                 };
-                let now = cost(&one.map);
+                let look = match stage {
+                    LabStage::Counts(_) => looks,
+                    LabStage::After(_) | LabStage::Swap => look(&one.map),
+                };
+                let now = cost(&one.map) + look;
                 if now < least {
-                    least = now;
+                    (least, looks) = (now, look);
                     *self = one;
                     for (step, map) in kept {
                         at.retain(|a| a.0 != step);

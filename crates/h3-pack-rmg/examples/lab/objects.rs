@@ -85,17 +85,21 @@ pub enum Look {
     Term(f64),
 }
 
+/// A balance point in a search's cost.
+const POINT: f64 = 1_000.0;
+
 impl Look {
-    fn cost(self, balance: f64, look: impl FnOnce() -> f64) -> u64 {
-        let balance = match self {
-            Self::Free => balance,
+    /// What a score costs.
+    fn cost(self, look: impl FnOnce() -> f64) -> u64 {
+        let points = match self {
+            Self::Free => 0.0,
             Self::Gate => {
                 let past = (look() - ORDINARY).max(0.0);
-                balance + if past > 0.0 { 1_000.0 + past } else { 0.0 }
+                if past > 0.0 { 1_000.0 + past } else { 0.0 }
             }
-            Self::Term(weight) => balance + weight * look().max(0.0) / 1_000.0,
+            Self::Term(weight) => weight * look().max(0.0) / 1_000.0,
         };
-        (balance * 1_000.0) as u64
+        (points * POINT) as u64
     }
 }
 
@@ -106,6 +110,8 @@ fn stages(of: &str) -> Option<[Option<(LabStage, u32)>; 6]> {
         let (what, tries) = part.split_once(':')?;
         let what = match what {
             "counts" => LabStage::Counts(6),
+            "few" => LabStage::Counts(24),
+            "one" => LabStage::Counts(100),
             "swaps" => LabStage::Swap,
             step => LabStage::After(step.parse().ok()?),
         };
@@ -408,15 +414,20 @@ fn make(
         }
         Way::Searched(search) => {
             let stages: Vec<_> = search.stages.into_iter().flatten().collect();
-            made.searched(&stages, &search.aims, &fairness, from, &mut |map| {
-                let balance = if search.robust {
+            let mut balance = |map: &GeneratedMap| {
+                let total = if search.robust {
                     by_armies(map, &PACES)
                 } else {
                     Balance::of(map).total
                 };
+                (total * POINT) as u64
+            };
+            let mut look = |map: &GeneratedMap| {
                 let look = || judge.map_or(0.0, |j| j.judge(case, map).look);
-                search.look.cost(balance, look)
-            })
+                search.look.cost(look)
+            };
+            let costs = (&mut balance, &mut look);
+            made.searched(&stages, &search.aims, &fairness, from, costs.0, costs.1)
         }
     }
     .map_err(|e| e.to_string())?;
@@ -683,7 +694,15 @@ fn ways(
                 ways.iter().map(one).collect::<Vec<_>>()
             })
         };
-        let of = |ours: bool| made(ours).map_err(|e| eprintln!("{k}\trefused: {e}")).ok();
+        // Neither layout is made where no way asks for it.
+        let asked = |ours: bool| {
+            let mut all = ways.iter();
+            all.any(|w| !matches!(w.1, Way::Original) == ours)
+        };
+        let of = |ours: bool| {
+            let made = asked(ours).then(|| made(ours))?;
+            made.map_err(|e| eprintln!("{k}\trefused: {e}")).ok()
+        };
         let (first, second) = (of(true), of(false));
         let mut row = Vec::new();
         let mut drawn = Vec::new();
