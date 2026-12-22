@@ -18,8 +18,8 @@ Unpack the archive into a folder of your own and keep it together: the program n
 
   Windows   Start h3-client.exe. Windows warns of an unknown publisher the first time ("Windows
             protected your PC"), because the program carries no bought certificate: "More info",
-            then "Run anyway". Before that, compare the archive with the .sha256 file beside it on
-            the download page if you want to be sure (PowerShell: Get-FileHash <archive>).
+            then "Run anyway". Before that, compare the archive with its line in SHA256SUMS on the
+            download page if you want to be sure (PowerShell: Get-FileHash <archive>).
             Needs 64-bit Windows 10 or later. A console window opens with the game: it tells what
             goes wrong.
 
