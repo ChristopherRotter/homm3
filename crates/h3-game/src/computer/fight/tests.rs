@@ -371,13 +371,8 @@ fn a_fight_is_estimated_once_by_its_ground_and_army() {
     };
     let asked = [ask(&few), ask(&many), ask(&few)];
     assert_eq!(asked, [anew(&few), anew(&many), anew(&few)]);
-    // The third is the first's: a kept value is not asked again.
-    let kept = fights.of(
-        |(_, army)| *army == few,
-        || unreachable!(),
-        || unreachable!(),
-    );
-    assert_eq!(kept, asked[0]);
+    // The third is the first's: a kept fight is not fought again.
+    assert_eq!(fights.0.borrow().len(), 2);
 }
 
 fn defeat(hero: u16) -> Victory {
