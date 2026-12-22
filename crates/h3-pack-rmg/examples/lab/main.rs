@@ -28,8 +28,8 @@ use std::time::Instant;
 use h3_content::Ruleset;
 use h3_pack_rmg::{ORIGINAL_PACKS, compile_with_core};
 use h3_rmg::{
-    GenerateError, LabInput, LayoutMeasure, LayoutObjective, RmgRuleset, StepState, Trace, Water,
-    ZoneGenerator, generate,
+    GenerateError, LabInput, LayoutMeasure, LayoutObjective, RmgRuleset, SEA_TARGETS, StepState,
+    Trace, Water, ZoneGenerator, generate, sea_target,
 };
 
 #[path = "../cases/mod.rs"]
@@ -102,8 +102,9 @@ struct Lab<'a> {
     ms: f64,
     expected: (Expected, Vec<[bool; 2]>),
     layout: Option<LayoutMeasure>,
-    /// Level 0's share of water.
+    /// Level 0's share of water, and its target.
     sea: f64,
+    target: Option<u16>,
     picture: Option<String>,
     /// The step the run stops after.
     stop: Option<u8>,
@@ -139,7 +140,7 @@ impl Trace for Lab<'_> {
 
     fn step_end(&mut self, step: u8, state: StepState<'_>) {
         if step == 6 {
-            self.layout = LayoutMeasure::new(&state);
+            self.layout = LayoutMeasure::new(&state, self.target);
             let (w, h, _) = state.cells.size();
             let level = &state.cells.cells()[..(w * h) as usize];
             let water = level.iter().filter(|c| c.land() == WATER_LAND).count();
@@ -225,6 +226,7 @@ fn run(
         expected: Default::default(),
         layout: None,
         sea: 0.0,
+        target: sea_target(case.settings().water, SEA_TARGETS),
         picture: None,
         stop,
     };

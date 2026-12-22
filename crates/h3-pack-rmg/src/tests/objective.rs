@@ -5,8 +5,8 @@
 use h3_rmg::{
     AIMS, COST_WHOLE, Cells, CrtRand, GenerateError, GeneratedMap, Generator, LayoutMeasure,
     LayoutObjective, LayoutReport, MAX_TRIES, MapSize, NoTrace, Objectives, Placement, Preset,
-    Probe, SITE_TEMPLATE, SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, Water,
-    ZoneGenerator, generate, resolve_random,
+    Probe, SEA_TARGETS, SITE_TEMPLATE, SITE_ZONE_POSITION, Settings, SettingsError, StepState,
+    Trace, Water, ZoneGenerator, generate, resolve_random,
 };
 use proptest::prelude::*;
 
@@ -26,6 +26,8 @@ struct Tries {
     kept: Option<LayoutReport>,
     after: Vec<u8>,
     stop: Option<u8>,
+    /// The sea's target.
+    sea: Option<u16>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -60,7 +62,7 @@ impl Trace for Tries {
                 t.steps.push(step);
                 match step {
                     1 => t.zones = state.zones.to_vec(),
-                    6 => t.layout = LayoutMeasure::new(&state),
+                    6 => t.layout = LayoutMeasure::new(&state, self.sea),
                     _ => {}
                 }
             }
@@ -97,8 +99,13 @@ fn traced(
     seed: u32,
     stop: Option<u8>,
 ) -> (Result<GeneratedMap, GenerateError>, Tries) {
+    let sea = match s.generator {
+        Generator::Objective(objectives) => objectives.sea_target(s.water),
+        Generator::Original => None,
+    };
     let mut trace = Tries {
         stop,
+        sea,
         ..Tries::default()
     };
     (generate(core, part, s, seed, &mut trace), trace)
@@ -121,17 +128,18 @@ fn the_default_preset_is_the_labs() {
             "worst_size",
             "spread",
             "levels",
-            "no_zone"
+            "no_zone",
+            "sea"
         ]
         .map(weight),
-        [4, 4, 2, 1, 1, 1, 1]
+        [4, 4, 2, 1, 1, 1, 1, 1]
     );
     assert_eq!(
         ["shipyards", "apart", "ungated", "pieces"].map(weight),
         [0; 4]
     );
     assert_eq!(preset.bounds, [None; AIMS]);
-    assert_eq!((preset.sea, preset.tries), ([2_000, 5_000], 4));
+    assert_eq!((preset.sea, preset.tries), (SEA_TARGETS, 4));
     assert!(preset.work.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
     assert!(preset.work.iter().all(|w| w[0] < w[1]));
 }
@@ -498,6 +506,32 @@ fn a_named_template_is_taken_if_the_settings_keep_it() {
             format!("template {template} does not fit the settings")
         );
     }
+}
+
+/// The sea's target is the configuration's, by the map's water (RMG-AIM-012): the same layouts
+/// against other targets are other scores, and without water there is nothing to measure.
+#[test]
+fn the_seas_target_is_the_configurations() {
+    let packs = original("base:faithful");
+    let sea = |water, targets| {
+        let mut base = settings(&choices(MapSize::Small, 2, 0));
+        base.water = water;
+        let (objectives, _) = by_default(base);
+        let o = Objectives {
+            sea: targets,
+            tries: 1,
+            ..objectives
+        };
+        let (_, trace) = traced(packs, &with(o, base), 5, Some(6));
+        trace.kept.unwrap().layout.get(LayoutObjective::Sea)
+    };
+    assert_eq!(sea(Water::None, SEA_TARGETS).of, 0);
+    let (low, high) = ([1_000, 0], [9_000, 0]);
+    assert!(sea(Water::Normal, low).of > 0);
+    assert_ne!(sea(Water::Normal, low), sea(Water::Normal, high));
+    // With islands the first target says nothing.
+    assert_eq!(sea(Water::Islands, low), sea(Water::Islands, high));
+    assert_ne!(sea(Water::Islands, low), sea(Water::Islands, SEA_TARGETS));
 }
 
 /// The configuration is checked with the settings, before anything runs.

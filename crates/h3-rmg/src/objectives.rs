@@ -7,7 +7,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::objective::{LayoutMeasure, LayoutObjective, Measured, WORST};
+use crate::objective::{LayoutMeasure, LayoutObjective, Measured, WORST, sea_target};
 use crate::settings::{MapSize, SettingsError, Water};
 
 /// The objective generator's version (ADR-0032 point 8): bumped whenever the same rmg part,
@@ -121,14 +121,9 @@ impl Objectives {
         Ok(())
     }
 
-    /// The sea's target with `water`, in ten-thousandths; none without a sea (and for
-    /// [`Water::Random`], which a generation has drawn before it lays anything out).
+    /// The sea's target with `water` ([`sea_target`]), in ten-thousandths; none without a sea.
     pub const fn sea_target(&self, water: Water) -> Option<u16> {
-        match water {
-            Water::None | Water::Random => None,
-            Water::Normal => Some(self.sea[0]),
-            Water::Islands => Some(self.sea[1]),
-        }
+        sea_target(water, self.sea)
     }
 
     /// A layout's cost, the one number layouts are compared by: the weighted mean of its scores,

@@ -28,3 +28,4 @@ worst_size = { weight = 1 }
 spread = { weight = 1 }
 levels = { weight = 1 }
 no_zone = { weight = 1 }
+sea = { weight = 1 }
