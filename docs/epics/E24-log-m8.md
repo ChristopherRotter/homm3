@@ -1719,6 +1719,21 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Left:** steps 3 to 6 (a second builder): a re-join inside a battle whole, the view opened again
   (`MCL-STUB-38`), an attack without a walk, the runner. `MCL-Q171` waits for the user.
 
+### M8 T8a, part 2 — a re-join inside a battle, the view opened again, an attack without a walk (2026-12-22)
+
+- **Built** (branch `map-client/e24-m8-t8a2`; design-m8 §8.50 steps 3 to 6, "part 2 as built" at its
+  end): `h3-map-client`: `Seats::renew`, `past`, `battle_dropped`, a battle held from the game's
+  snapshot, Auto Combat's question told again; `window/before.rs` (a battle and a decision open as a
+  view opens), `online_viewed`'s loop over the views, `connect --drop-battle`. `h3-map-view`: an attack
+  on a walk of no hero, `Defend::at`. `h3-battle-client` (`cross-lane`): `GameSeat::ask_again`.
+- **Lifted:** `MCL-STUB-32`, `-38`, `-39`; **new:** `MCL-STUB-58`, `MCL-Q172`.
+- **Tests:** `play/tests/rejoin.rs` (the kept client on either side, a side away from two humans'
+  battle, a fresh client, a cut record, the question kept, asked again and lost, a restart in the
+  window's session and the headless one's, a decision open), `play/tests/fights.rs`, `hot_seat/tests/
+  fights.rs`, the engine's and the timeline's for the attack without a walk.
+- **Runner:** `clients/map/games/rejoin.online.window.sh`. RUNNERS
+- **Checks:** CHECKS2
+
 ### M8 T9 fm1 — the running map and its seat's told facts (2026-12-22)
 
 - **The start:** `master` b86ddf6; the review's R3 (`map-client/e24-m8-t9-map`), one of the

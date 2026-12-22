@@ -969,6 +969,17 @@ original no such wait exists. Options: (a) as it is; (b) one message that asks a
 server's limit, which an operator may lower. **Recommended (b)**, small, with the next protocol
 version of the server lane. Built meanwhile: (a).
 
+#### MCL-Q172 — A choice open when a seat comes back to another view (E24 M8 T8a)
+
+After a server's restart, or with a client that kept only its seat's token, the map opens anew. A
+question the game holds open then (a level-up's two skills, a chest, a School) has no box, because
+the view lays one out only at the visit it saw. The original has no such case: its lost machine never
+comes back. Options: (a) as built: answered at once with its closing answer, the level-up with its
+first offer, so the player loses the choice; (b) the box laid out at the view's start, the choice the
+player's (the timeline takes a question with no visit before it). **Recommended (b)**, with the
+closure or after it: rare, but a skill chosen by nobody is felt for the whole game. Built meanwhile:
+(a) (`MCL-STUB-58`). Blocks nothing.
+
 #### MCL-Q167 — The expiry's box stands over the viewer's next turn (E24 M8 T9, the review list's item 14)
 
 "Your time has expired." stands until its OK, at most 15 s (the original's: `dialog_default_proc`

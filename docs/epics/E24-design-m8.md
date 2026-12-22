@@ -3514,7 +3514,7 @@ T8a's step 2 defines `Gone` in its first commit, pushed at once, so that T8b mat
   events are its past). Headless: `script::Run::fight` already fights a held battle first.
 - **A decision open as a view opens** (`Viewed`, both kinds of client): answered at once with the
   closing answer (`notice::closing`), a level-up with `answer_default`, a report line each; a new
-  stub `MCL-STUB-42` (no box asks a decision open at the view's start).
+  stub `MCL-STUB-58` (no box asks a decision open at the view's start).
 - Tests: `a_server_s_view_dropped_in_its_battle_re_joins_and_fights_on` (Red's battle against
   monsters, dropped after its first command: its targets come again, the battle won, the turn runs
   on, the record the server's, one snapshot more); the same for the waiting defender (Red alone
@@ -3577,7 +3577,7 @@ each loss and re-join, no `Err`. The other runners unchanged and run again (`def
 **T8a's gates:** `cargo xtask verify --scope map-client --summary --with-original-data`; the
 clients' tests of `h3-map-client`, `h3-map-view`, `h3-battle-client` (the loopback's on two CPUs:
 one test binary at a time); the runners above; `MCL-STUB-32`, `-38`, `-39` out of `docs/stubs.toml`,
-`-42` in. The label `cross-lane` for `GameSeat::ask_again` alone. No server and no protocol
+`-58` in. The label `cross-lane` for `GameSeat::ask_again` alone. No server and no protocol
 change.
 
 #### The cases (T8b's ground; T8a's among them)
@@ -3590,7 +3590,7 @@ seat"). *Client today*: the window (W, `connect --window`) and the headless seat
 |---|---|---|---|---|
 | **Own connection lost**, own turn or waiting | the seat has no holder, nobody told; its turn's timer runs; after `whole_grace_ms` (300 s, counted while another seat is held) handed over | W, H: play ends with an error | 1076: GENRLTXT 329, the program ends | dialed again, told: a2 |
 | … inside a battle, either side | its duel clock runs, then the computer plays its side; the grace as above | the same error; the planned drop waits for the battle's end (`MCL-STUB-32`) | not read there: fights on alone (`MCL-Q147`) | a2, a3 |
-| … a level-up or a decision open | the level-up's own time, then the default; another decision waits for the turn's timer or the grace | the same error | the level-up: the computer picks | the kept client's dialog lives on, its answer goes again: a2; a fresh client: a3 (`MCL-STUB-42`) |
+| … a level-up or a decision open | the level-up's own time, then the default; another decision waits for the turn's timer or the grace | the same error | the level-up: the computer picks | the kept client's dialog lives on, its answer goes again: a2; a fresh client: a3 (`MCL-STUB-58`) |
 | **Re-joins within the grace** | `GameJoined`, its record, a fresh snapshot, its clock and turn; `Back` journaled | W, H: planned drops only, by the token in memory | no way back | a1 to a4; a token kept over the program's end: b1 |
 | … its record cut meanwhile | the record begins at the snapshot | W: error (`MCL-STUB-38`); H folds it | — | a4 |
 | **Comes back past the grace** | `Refused { HandedOver }` | error text | — | the reason in a box, then the menu: b5 |
@@ -3848,6 +3848,56 @@ restart from the journal, bounded records and commands.
 - `Fight::key` is `None` for a battle whose start is not known; no one opens such a one yet.
 - Step 4 reads `Hosting::anew` in place of `Viewed::follows`' error; `Remote::anew` gives each reason
   once. A restart gives `Afresh` always, so step 6's runner needs step 4.
+
+#### T8a, part 2 as built: a re-join inside a battle, the view opened again, an attack without a walk (M8 T8a, 2026-12-22)
+
+Steps 3 to 6 above, on part 1's head with fm2's grafts merged in (§8.51). *Provisional*, as every
+shape here. `MCL-STUB-32`, `-38`, `-39` lifted, `MCL-STUB-58` new.
+
+**A re-join inside a battle** (`hot_seat.rs`).
+- **A client that kept its battle seat** goes on with it: the missed frames and the fresh snapshot
+  are messages of the battle held. `--drop-battle <day>` (`Seats::battle_dropped`, `Host::
+  drop_in_battle`) drops inside the first battle from that day on, once a command of the seat's was
+  answered there.
+- **A battle known from the game's snapshot alone** (`Seats::keep`): a `GameSnapshot` that holds the
+  seat's battle opens one with no start (`Fight::key` none) where none is held open; its number
+  is the battle's name.
+- **The messages begun anew** (`Seats::renew`: a snapshot past a gap, `Told::Afresh`): the battles
+  held for the player go, those of the new messages come. `Seats::renewed` counts it: a battle seat
+  made before is of no battle held, so `serve` gives it nothing and `script::Run` makes another. The
+  battles over in a record told whole are nobody's (`Seats::past`).
+- **Auto Combat's question** told again (`GameAsked` with its number): the seat that shows it keeps
+  it; one whose question was lost with the connection is asked it (`Fight::retold`); a new seat gets
+  it by `GameSeat::ask_again` (`h3-battle-client`, `cross-lane`). It is forgotten once the battle's
+  next events come.
+
+**The view opened again.** `Viewed::follows` keeps why (`Kept::anew`); until the view is left its
+commands are refused, `waited` grafts nothing, a screen open on another's turn closes
+(`KeptMessage::Anew`), the battle hosted returns (`Served::left`). The window leaves right after `tick`
+(`window::left_anew`: the chat and the facings kept); `online_viewed` is a loop over the views, each
+after the first from where the last was left, an unattended run's seconds counted over all, its cues in
+files of their own.
+
+**Before a view** (`window/before.rs`, called by that loop): the battle the game holds open is hosted
+first with the map's own host pass (`window::serving`), a hidden one waited for with its question
+answered Cancel, then the decisions open are closed (`MCL-STUB-58`); after either the view is set up from
+the seat as it stands. It loads the texts and the battle's files itself, so `window()` is unchanged but
+for the two places that leave it.
+
+**What a restart does to a player** in a battle: the battle's screen closes, opens again from the
+server's snapshot (its log empty) and is fought on; then the map. No command is lost or played twice.
+
+**An attack without a walk** (`engine/played.rs`, `timeline.rs`): laid on fm2's walk of no hero
+(`OtherWalk::bare`, `Steps::bare`), one behind the last walk where that is another hero's
+(`OtherOpen::attack`); a turn with an attack and no step in sight keeps its table. `Defended::walk` is
+always there. `Defend::at` is the tile the view goes to before the switch, the attacked hero's or
+town's (§8.49), only for such a walk: after a walk in sight the view stays where that left it.
+
+**The runner** `rejoin.online.window.sh`: `duel.online.toml`'s place with eight Angels and 300 Pikemen
+(some rounds of battle), both windows pressed. The server is stopped by two SIGTERMs (the first only
+drains it) after Red's second command, whose number shows that the drop is over.
+
+**Sounds:** none new (the chat's `sysmsg.wav` in the battle's log, part 1's).
 
 ### 8.51 The closure's fixes (M8 T9, 2026-12-22)
 

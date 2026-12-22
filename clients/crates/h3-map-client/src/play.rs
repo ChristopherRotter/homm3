@@ -2348,8 +2348,7 @@ pub(crate) fn online_viewed(
             }
             options.run = Some((u32::try_from(rest).unwrap_or(seconds), read));
         }
-        // The battles over are the past's, as the view's start is.
-        online.past(player);
+        view_begins(online, player);
         kept.opened = kept.clock(window.ticks_ns() / 1_000_000);
         let facings = from.as_ref().map(|l| l.facings.clone());
         let mut viewed = Viewed {
@@ -2440,6 +2439,13 @@ pub(crate) fn online_viewed(
             return Ok((lines, ok, end));
         }
     }
+}
+
+/// A view of `online`'s seat `player` about to be set up from where it stands (E24 M8 T8a): its
+/// battles over are the past's, and so is a re-join its messages did not go on from.
+fn view_begins(online: &mut crate::remote::Online, player: PlayerId) {
+    online.past(player);
+    online.host().anew();
 }
 
 /// The frames of `online` waited for headless until its seat `player` can open its view (E24 M8
