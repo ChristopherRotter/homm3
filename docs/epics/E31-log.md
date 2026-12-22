@@ -5540,7 +5540,9 @@ In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policie
   | XL | 300 ms | 30 520 | 46.7 ms | 114 ms (Serpents Treasure) | 356 ms (Race for Ardintinny) |
 
   Policy 33 (T7c5): mean 65.4 ms, 20 games over, the longest turn 1.68 s.
-- **The faithful variant's: GAP** (running).
+- **The faithful variant's, the same way** (1600 games): inside the budget in every game too, no refusal or
+  stall. Mean 31.2 ms; the slowest games' means 32 (The Newcomers), 132 (Hoard), 131 (Noahs Ark) and
+  180 ms (Race for Ardintinny) on S, M, L and XL; the longest turn 526 ms (War of the Mighty).
 - **What is left** in such turns: the worlds (38 % of War's), the read-ahead of the hero's own searches
   (`h3-adventure`'s), the turn start's Grail target (0.16 G a turn on South).
 

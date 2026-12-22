@@ -52,9 +52,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   gives its seat (T7d12, AI-Q101), a gate closed to a hero that came back through it (T7d13, AI-Q102).
   **The score of policy 41** (T7c8): 0.541 ± 0.038 on 200 generated maps (0.5 is parity), 0.412 ± 0.049
   on the six shipped ones.
-  **Next:** the faithful variant's turn times (T7c9, running), the new baseline of
-  `computer-turns-towns-36`, then T7f, the closure. The fair variant is the default (T7e, AI-Q100): name
-  `--variant faithful` where the original is meant. It holds the turn budget on every shipped map (T7c9).
+  **Next:** T7f, the closure. The fair variant is the default (T7e, AI-Q100): name
+  `--variant faithful` where the original is meant. Both variants
+  hold the turn budget on every shipped map (T7c9).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -73,7 +73,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   0.242 to parity on generated maps. Its turns broke the budget, so the world and the planning were
   cut by instruction counts (the wall clock of the shared machine was no measure). Records:
   `E31-log.md` T7c1 to T7f1.
-  **In progress:** the faithful variant's turn times, the whole tests on the merged switch, T7f.
+  **In progress:** the whole tests on the merged switch, T7f.
 
 ### 2026-12-21 (night) — E31 T7b2: the head-to-head harness
 
