@@ -9,3 +9,6 @@
 - 21:46 replay: all old town sequences same+exact, hold-split, hold-hall exact, hold-list one line (fixed: close()); t5.sh clippy+tests running; then rebuild release, play games
 - 22:10 t6.sh (tests, release) then t7.sh (all town games -> press/games.log); recordings hold-smith.. waiting in rec.sh
 - 22:36 hold-smith: step before the click added (message_steps); t8.sh tests then release after the games
+- 23:05 hold-transformer exact; rec2.sh: second runs of all six after hold-fort (rec2.log); t9.sh: after t8's release build all replays (draw.log), games smith, fort, game (games2.log)
+- 00:07 (23.12.) resumed; jobs alive: games.sh (last: town-visit, town-windows), t8 (release after it), t9 (draw, games2), t10 (played), rec.sh second runs. New: item 12 (town list order, MCL-Q38)
+- 00:25 item 12 built (viewer_towns by tile, MCL-STUB-216, design 7.92); t11.sh tests; then clippy, release, draw+played+engine starts, town-game
