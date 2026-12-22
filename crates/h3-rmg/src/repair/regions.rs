@@ -11,6 +11,7 @@ use alloc::collections::{BTreeMap, BinaryHeap, VecDeque};
 use alloc::vec::Vec;
 use core::cmp::Reverse;
 
+use h3_kernel::order::sort_by_unique_key;
 use h3_kernel::rng::SplitMix64;
 
 use crate::cells::Cell;
@@ -369,7 +370,8 @@ impl Regions {
                 return;
             }
             let mut flow = self.flow(target, free);
-            flow.sort_unstable_by_key(|&(a, b, cells)| (Reverse(cells.abs()), a, b));
+            // A border is in the flow once.
+            let _ = sort_by_unique_key(&mut flow, |&(a, b, cells)| (Reverse(cells.abs()), a, b));
             let lines = self.lines();
             for (a, b, cells) in flow {
                 let pair = if cells > 0 { (a, b) } else { (b, a) };
@@ -419,7 +421,8 @@ impl Regions {
             }
             out.push(piece);
         }
-        out.sort_unstable_by_key(|p| (Reverse(p.len()), p[0]));
+        // A cell is in one piece.
+        let _ = sort_by_unique_key(&mut out, |p| (Reverse(p.len()), p[0]));
         out
     }
 
@@ -609,7 +612,7 @@ pub(super) fn share_ground(
         let [u, v] = p.place(c).map(i64::from);
         [x + u, y + v]
     });
-    both.sort_unstable_by_key(|&c| {
+    let _ = sort_by_unique_key(&mut both, |&c| {
         let [u, v] = p.place(c).map(i64::from);
         ((n * u - x).pow(2) + (n * v - y).pow(2), c)
     });
