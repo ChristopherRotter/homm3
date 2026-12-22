@@ -96,8 +96,8 @@ while read -r url; do
     if [ -n "$have" ] && [ -f "$have/$file" ]; then
         cp "$have/$file" "$folder/runtime/$file"
     else
-        curl --fail --silent --show-error --location --proto '=https' --retry 5 --max-time 300 \
-            --output "$folder/runtime/$file" "$url" || fail "$url"
+        curl --fail --silent --show-error --location --proto '=https' --connect-timeout 20 \
+            --retry 5 --max-time 300 --output "$folder/runtime/$file" "$url" || fail "$url"
     fi
 done < "$work/archives"
 (cd "$folder/runtime" && sha256sum --check --quiet --ignore-missing "$here/source-archives.sha256" &&
