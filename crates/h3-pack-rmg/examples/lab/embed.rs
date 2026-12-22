@@ -5,6 +5,7 @@
 //! comparisons only: no root, no logarithm.
 
 use crate::model::{Layout, Point, Problem, Rng};
+use crate::symmetry::Symmetry;
 
 /// What a step costs, in site pairs: a zone looked at, a pair of connections looked at.
 const ZONE_PAIRS: f64 = 0.5;
@@ -30,14 +31,16 @@ fn side(a: Point, b: Point, c: Point) -> bool {
 }
 
 impl Embed<'_> {
-    /// The energy's part that hangs on the zones a and b (one zone: twice the same).
-    fn at(&self, l: &Layout, [a, b]: [usize; 2]) -> f64 {
+    /// The energy's part that hangs on the zones of `moved`.
+    fn at(&self, l: &Layout, moved: &[usize]) -> f64 {
         let p = self.p;
         let o = p.tuning.search;
         let mut sum = 0.0;
-        for z in if a == b { vec![a] } else { vec![a, b] } {
+        for (i, &z) in moved.iter().enumerate() {
+            // A pair of two moved zones counts at its first.
+            let before = &moved[..i];
             for k in 0..p.zones() {
-                if k == z || (k == a && z == b) || l.level[k] != l.level[z] {
+                if k == z || l.level[k] != l.level[z] || before.contains(&k) {
                     continue;
                 }
                 // Two discs into each other: from 0 touching to 1 one on the other.
@@ -57,10 +60,10 @@ impl Embed<'_> {
             }
             for &i in &self.of[z] {
                 let link = self.links[i];
-                if a != b && z == b && link.contains(&a) {
+                if before.iter().any(|b| link.contains(b)) {
                     continue;
                 }
-                sum += self.pull(l, link) + self.crossings(l, i, [a, b]);
+                sum += self.pull(l, link) + self.crossings(l, i, moved);
             }
         }
         sum
@@ -79,8 +82,8 @@ impl Embed<'_> {
     }
 
     /// The connections of its level that cross the connection i; a pair of two connections that
-    /// both hang on the moved zones counts half each time.
-    fn crossings(&self, l: &Layout, i: usize, moved: [usize; 2]) -> f64 {
+    /// both hang on moved zones counts half each time.
+    fn crossings(&self, l: &Layout, i: usize, moved: &[usize]) -> f64 {
         let [a, b] = self.links[i];
         if l.level[a] != l.level[b] {
             return 0.0;
@@ -114,7 +117,8 @@ impl Embed<'_> {
 }
 
 /// `work` site pairs' worth of moves from random positions: the last layout, cold.
-pub fn embed(p: &Problem, work: f64, rng: &mut Rng) -> Layout {
+/// With a symmetry a zone moves with its images.
+pub fn embed(p: &Problem, work: f64, symmetry: Option<&Symmetry>, rng: &mut Rng) -> Layout {
     let n = p.zones();
     let mut links = p.links.clone();
     links.iter_mut().for_each(|l| l.sort_unstable());
@@ -133,7 +137,15 @@ pub fn embed(p: &Problem, work: f64, rng: &mut Rng) -> Layout {
         of,
     };
     let o = p.tuning.search;
-    let mut l = Layout::random(p, rng);
+    let mut l = match symmetry {
+        Some(s) => s.random(p, rng),
+        None => Layout::random(p, rng),
+    };
+    let orbits: Vec<Vec<usize>> = (0..n)
+        .map(|k| symmetry.map_or(vec![k], |s| s.orbit(k)))
+        .collect();
+    let mut moved: Vec<usize> = Vec::new();
+    let mut was: Vec<(Point, usize)> = Vec::new();
     let under =
         |l: &Layout| -> f64 { (0..n).filter(|&k| l.level[k] == 1).map(|k| e.part[k]).sum() };
     let mut demand = under(&l);
@@ -148,7 +160,8 @@ pub fn embed(p: &Problem, work: f64, rng: &mut Rng) -> Layout {
         let (mut flip, mut swap) = (false, false);
         if draw < 0.15 && n > 1 {
             b = (a + 1 + rng.below(n - 1)) % n;
-            swap = l.level[a] == l.level[b] || p.anywhere[a] && p.anywhere[b];
+            swap = (l.level[a] == l.level[b] || p.anywhere[a] && p.anywhere[b])
+                && !orbits[a].contains(&b);
             if !swap {
                 spent += 1.0;
                 continue;
@@ -165,17 +178,22 @@ pub fn embed(p: &Problem, work: f64, rng: &mut Rng) -> Layout {
             let step = p.side * (0.03 + 0.4 * left * left);
             next = next.map(|v| v + (rng.unit() + rng.unit() - 1.0) * step);
         }
+        moved.clone_from(&orbits[a]);
+        if swap {
+            moved.extend(&orbits[b]);
+        }
         // Of two levels half of the zones and connections are passed over.
         let looked = if p.levels > 1 { 0.6 } else { 1.0 };
-        spent += (n as f64 * ZONE_PAIRS
-            + (e.of[a].len() + if b == a { 0 } else { e.of[b].len() }) as f64
-                * e.links.len() as f64
-                * CROSS_PAIRS)
+        let degree: usize = moved.iter().map(|&k| e.of[k].len()).sum();
+        spent += ((moved.len() * n) as f64 * ZONE_PAIRS
+            + (degree * e.links.len()) as f64 * CROSS_PAIRS)
             * 2.0
             * looked
             + 4.0;
-        let before = e.at(&l, [a, b]) + e.balance(demand);
-        let (old, level, other) = (l.at[a], l.level[a], l.level[b]);
+        let before = e.at(&l, &moved) + e.balance(demand);
+        was.clear();
+        was.extend(moved.iter().map(|&k| (l.at[k], l.level[k])));
+        let levels = swap && l.level[a] != l.level[b] || flip;
         if swap {
             l.at.swap(a, b);
             l.level.swap(a, b);
@@ -185,19 +203,27 @@ pub fn embed(p: &Problem, work: f64, rng: &mut Rng) -> Layout {
                 l.level[a] = 1 - l.level[a];
             }
         }
-        let now = if flip || swap && level != other {
-            under(&l)
-        } else {
-            demand
+        if let Some(s) = symmetry {
+            s.settle(p, &mut l, a);
+            if swap {
+                s.settle(p, &mut l, b);
+            }
+        }
+        let back = |l: &mut Layout| {
+            for (&k, &(at, level)) in moved.iter().zip(&was) {
+                (l.at[k], l.level[k]) = (at, level);
+            }
         };
-        let rise = e.at(&l, [a, b]) + e.balance(now) - before;
+        if levels && symmetry.is_some() && !Symmetry::allows(p, &l) {
+            back(&mut l);
+            continue;
+        }
+        let now = if levels { under(&l) } else { demand };
+        let rise = e.at(&l, &moved) + e.balance(now) - before;
         if rise <= 0.0 || rng.unit() < (-rise / t).exp() {
             demand = now;
-        } else if swap {
-            l.at.swap(a, b);
-            l.level.swap(a, b);
         } else {
-            (l.at[a], l.level[a]) = (old, level);
+            back(&mut l);
         }
     }
     l

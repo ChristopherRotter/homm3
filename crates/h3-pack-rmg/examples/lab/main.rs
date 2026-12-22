@@ -39,14 +39,17 @@ mod cases;
 mod drawn;
 mod dump;
 mod embed;
+mod fair;
 mod fast;
 mod input;
 mod model;
 mod refine;
 mod search;
 mod svg;
+mod symmetry;
 
 use drawn::Drawn;
+use fair::Fair;
 
 use cases::{Case, SIZES, WATERS, cases, mix, shared_out, water};
 use model::{Cutter, Expected, Layout, Problem, Tuning, expected, meetings};
@@ -96,14 +99,18 @@ enum Variant {
     Warm,
     /// `hybrid` from several starts, then a descent on the maps step 2 draws ([`search`]).
     Drawn,
+    /// The same among the layouts that treat the players alike ([`symmetry`]), where the
+    /// template's graph has any.
+    Symmetric,
 }
 
-const VARIANTS: [(&str, Variant); 5] = [
+const VARIANTS: [(&str, Variant); 6] = [
     ("original", Variant::Original),
     ("input", Variant::Input),
     ("hybrid", Variant::Hybrid),
     ("warm", Variant::Warm),
     ("drawn", Variant::Drawn),
+    ("symmetric", Variant::Symmetric),
 ];
 
 /// The trace that lays the zones out by a variant and measures step 6's end.
@@ -121,6 +128,9 @@ struct Lab<'a> {
     /// The map step 2 draws, for the dump alone.
     drawn: Option<(Drawn, Expected)>,
     dumped: bool,
+    /// The motions of the map a symmetric layout keeps.
+    symmetry: Option<String>,
+    fair: Option<Fair>,
     layout: Option<LayoutMeasure>,
     /// Level 0's share of water, and the factor of the zones' sizes.
     sea: f64,
@@ -150,7 +160,13 @@ impl Lab<'_> {
                 let from = Layout::of(zones, &problem);
                 refine::refine(&problem, from, self.work, self.seed)
             }
-            Variant::Drawn => search::lay_out(&problem, input, zones, self.work, self.seed),
+            Variant::Drawn | Variant::Symmetric => {
+                let alike = self.variant == Variant::Symmetric;
+                let (work, seed) = (self.work, self.seed);
+                let (layout, symmetry) = search::lay_out(&problem, input, zones, alike, work, seed);
+                self.symmetry = symmetry.map(|s| s.name());
+                layout
+            }
         };
         self.ms = start.elapsed().as_secs_f64() * 1e3;
         layout.write(&problem, zones);
@@ -170,6 +186,7 @@ impl Trace for Lab<'_> {
             self.drawn = (input.probe.draw(zones)).map(|(cells, _)| {
                 let drawn = Drawn::new(&problem, &cells);
                 let e = drawn.expected(&problem, &layout);
+                self.fair = fair::fair(&problem, &drawn);
                 (drawn, e)
             });
         }
@@ -215,6 +232,8 @@ struct Outcome {
     ms: f64,
     expected: (Expected, Vec<[bool; 2]>),
     drawn: Option<(Drawn, Expected)>,
+    symmetry: Option<String>,
+    fair: Option<Fair>,
     layout: LayoutMeasure,
     sea: f64,
     factor: f64,
@@ -273,6 +292,8 @@ fn run(
         expected: Default::default(),
         drawn: None,
         dumped: plan.dumped,
+        symmetry: None,
+        fair: None,
         layout: None,
         sea: 0.0,
         factor: 1.0,
@@ -305,6 +326,8 @@ fn run(
                     _ => lab.sea,
                 },
                 drawn: lab.drawn,
+                symmetry: lab.symmetry,
+                fair: lab.fair,
                 factor: lab.factor,
                 picture: lab.picture,
                 whole: None,
@@ -581,7 +604,10 @@ fn main() -> ExitCode {
             .collect::<Vec<_>>()
     });
     let mut dumped = String::new();
+    let mut fairness = fair::Table::default();
     for ((k, case), row) in taken.iter().zip(outcomes) {
+        let motion = |o: &Result<Outcome, String>| o.as_ref().ok()?.symmetry.clone();
+        let motion = row.iter().find_map(motion).unwrap_or("none".to_owned());
         for (v, outcome) in row.into_iter().enumerate() {
             if let (Some(_), Ok(o)) = (&args.dump, &outcome) {
                 let head = format!("{k}\t{}\t{}", args.variants[v].0, name(&part, case));
@@ -594,6 +620,11 @@ fn main() -> ExitCode {
                     model,
                     drawn,
                 );
+            }
+            if args.plan.dumped {
+                let made = outcome.as_ref().ok();
+                let cost = made.map_or(0.0, |o| cost(&o.layout, args.plan.tuning.sea));
+                fairness.add(&motion, v, cost, made.is_none(), made.and_then(|o| o.fair));
             }
             let tallies = [
                 all.entry(v).or_default(),
@@ -696,6 +727,9 @@ fn main() -> ExitCode {
             variant(v),
             row.join(" | ")
         );
+    }
+    if args.plan.dumped {
+        fairness.print(variant);
     }
     header("all");
     for (v, t) in &mut all {

@@ -225,4 +225,34 @@ impl Drawn {
             f64::from(self.no_zone) / (problem.side * problem.side * problem.levels as f64);
         out
     }
+
+    /// Per zone its part in the cost: its size's error, the worst one's in full, its spread, its
+    /// connections' doubt.
+    pub fn blame(&self, problem: &Problem, layout: &Layout) -> Vec<f64> {
+        let n = problem.zones();
+        let (mut land, mut demand) = ([0.0; 2], [0.0; 2]);
+        for k in 0..n {
+            land[layout.level[k]] += self.land[k][0] as f64;
+            demand[layout.level[k]] += problem.share[k];
+        }
+        let error = |k: usize| {
+            let level = layout.level[k];
+            let (a, target) = (
+                self.land[k][0] as f64,
+                land[level] * problem.share[k] / demand[level],
+            );
+            1.0 - a.min(target) / a.max(target).max(1e-9)
+        };
+        let worst = (0..n).map(error).fold(0.0, f64::max);
+        let mut out: Vec<f64> = (0..n)
+            .map(|k| 2.0 * error(k) / n as f64 + if error(k) >= worst { worst } else { 0.0 })
+            .collect();
+        for (&[a, b], &common) in problem.links.iter().zip(&self.common) {
+            let across = layout.level[a] != layout.level[b];
+            let miss = 4.0 * doubt(problem.water, across, common) / problem.links.len() as f64;
+            out[a] += miss;
+            out[b] += miss;
+        }
+        out
+    }
 }

@@ -110,6 +110,8 @@ pub struct Problem {
     pub links: Vec<[usize; 2]>,
     /// Whether a zone may stand on level 1.
     pub anywhere: Vec<bool>,
+    /// Whether it is a player's start.
+    pub player: Vec<bool>,
 }
 
 impl Problem {
@@ -141,6 +143,13 @@ impl Problem {
             links: (input.connections.iter())
                 .map(|c| c.zones)
                 .filter(|[a, b]| a != b)
+                .collect(),
+            player: (input.zones.iter())
+                .map(|z| {
+                    let position = usize::try_from(z.ownership.wrapping_sub(1)).ok();
+                    let colour = position.and_then(|k| input.positions.get(k).copied().flatten());
+                    start(z) && colour.is_some()
+                })
                 .collect(),
             anywhere: (zones.iter())
                 .map(|g| {

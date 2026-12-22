@@ -3,6 +3,7 @@
 //! is [`crate::refine`]'s, its connections' part kept likewise. `--variants drawn` searches on it.
 
 use crate::model::{Cell, Layout, Point, Problem, Rng};
+use crate::symmetry::Symmetry;
 use h3_rmg::Water;
 
 const EDGE: u32 = u32::MAX;
@@ -533,7 +534,14 @@ impl<'a> Faces<'a> {
 }
 
 /// [`crate::refine::refine`] on [`Faces`]: `work` site pairs from `start`, the best met.
-pub fn refine(p: &Problem, start: Layout, work: f64, seed: u64) -> (Layout, f64) {
+/// With a symmetry a zone moves with its images.
+pub fn refine(
+    p: &Problem,
+    start: Layout,
+    work: f64,
+    symmetry: Option<&Symmetry>,
+    seed: u64,
+) -> (Layout, f64) {
     let (hot, cold) = (p.tuning.hot, p.tuning.cold);
     let mut rng = Rng(seed);
     let n = p.zones();
@@ -546,8 +554,10 @@ pub fn refine(p: &Problem, start: Layout, work: f64, seed: u64) -> (Layout, f64)
         let mut next = faces.now.clone();
         let a = rng.below(n);
         let draw = rng.unit();
+        let mut other = a;
         if draw < 0.1 && n > 1 {
             let b = (a + 1 + rng.below(n - 1)) % n;
+            other = b;
             if next.level[a] != next.level[b] && !(p.anywhere[a] && p.anywhere[b]) {
                 faces.work += 1.0;
                 continue;
@@ -586,6 +596,16 @@ pub fn refine(p: &Problem, start: Layout, work: f64, seed: u64) -> (Layout, f64)
             }
         }
         next.clamp(p);
+        if let Some(s) = symmetry {
+            s.settle(p, &mut next, a);
+            if other != a && !s.orbit(a).contains(&other) {
+                s.settle(p, &mut next, other);
+            }
+            if !Symmetry::allows(p, &next) {
+                faces.work += 1.0;
+                continue;
+            }
+        }
         faces.change(next);
         let new = faces.score();
         if new <= cost || rng.unit() < ((cost - new) / t).exp() {

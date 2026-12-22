@@ -13,7 +13,7 @@ use crate::generate::{NoTrace, Stream};
 use crate::layout::{LayoutInput, ZoneGenerator, terrains};
 use crate::part::Zone;
 use crate::partition::{Partition, partition_level};
-use crate::settings::Water;
+use crate::settings::{COLOURS, Water};
 use crate::template::KeptConnection;
 use crate::terrain::{TerrainInput, shapes};
 
@@ -24,6 +24,8 @@ pub struct LabInput<'a> {
     pub zones: &'a [Zone],
     /// Its connections.
     pub connections: &'a [KeptConnection],
+    /// Each start position's colour: a start zone of position `ownership` − 1 is that player's.
+    pub positions: &'a [Option<u8>; COLOURS],
     /// The map's side.
     pub side: i32,
     /// Its levels.
@@ -51,6 +53,7 @@ impl<'a> Probe<'a> {
         LabInput {
             zones: self.input.zones,
             connections: self.input.connections,
+            positions: self.input.positions,
             side: self.input.side,
             levels: self.input.levels,
             water: self.input.water,

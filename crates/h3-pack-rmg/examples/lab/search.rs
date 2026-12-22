@@ -7,6 +7,7 @@ use h3_rmg::{LabInput, Water, ZoneGenerator};
 
 use crate::drawn::{Drawn, codes};
 use crate::model::{Cutter, Expected, Layout, Problem, Rng, expected};
+use crate::symmetry::{Symmetry, symmetries};
 use crate::{embed, fast, input, refine};
 
 /// What `--tune` sets of this variant.
@@ -21,20 +22,18 @@ pub struct Options {
     /// The step of the last descent's moves, a share of the map's side: its first and its last.
     pub far: f64,
     pub near: f64,
-    /// The descent's temperature at its start, in the score's unit (0: a plain descent).
-    pub warm: f64,
     /// What drawing and measuring a cell costs, about, in site pairs.
     pub cell: f64,
     /// With water the share of the moves that change the sizes' factor too, and by how much.
     pub scaled: f64,
     pub scaling: f64,
-    /// The candidates of a move the model looks at before one is drawn.
-    pub looks: f64,
-    /// Whether the last part of the draws moves level 1's zones alone: its share.
-    pub under: f64,
     /// On two levels a round's share of the draws that move level 0's zones and draw that level
     /// alone; the rest move level 1's below it, that level alone drawn (0: both levels a draw).
     pub above: f64,
+    /// So many zones drawn for a move of the descent, the one with the greatest part in the cost
+    /// taken (1: the one drawn), for this share of the moves.
+    pub pick: f64,
+    pub blamed: f64,
     /// The refinement on cells kept from move to move ([`crate::fast`]; 1: on), a connection's lack
     /// of a common border as a slope there (1: on).
     pub kept_cells: f64,
@@ -66,13 +65,12 @@ impl Default for Options {
             draws: 0.5,
             far: 0.1,
             near: 0.03,
-            warm: 0.0,
             cell: 2.5,
             scaled: 0.0,
             scaling: 0.1,
-            looks: 1.0,
-            under: 0.0,
             above: 0.5,
+            pick: 1.0,
+            blamed: 0.5,
             kept_cells: 1.0,
             soft: 1.0,
             border: 12.0,
@@ -103,10 +101,9 @@ impl Options {
             "cell" => &mut self.cell,
             "scaled" => &mut self.scaled,
             "scaling" => &mut self.scaling,
-            "looks" => &mut self.looks,
-            "under" => &mut self.under,
             "above" => &mut self.above,
-            "warm" => &mut self.warm,
+            "pick" => &mut self.pick,
+            "blamed" => &mut self.blamed,
             "keep" => &mut self.kept_cells,
             "soft" => &mut self.soft,
             "line" => &mut self.border,
@@ -153,10 +150,30 @@ impl Run<'_> {
         })
     }
 
+    /// The zone of `zones` a move takes, `blame` its part in the cost.
+    fn pick(&mut self, zones: &[usize], blame: &[f64]) -> usize {
+        let o = self.problem.tuning.search;
+        let mut found = zones[self.rng.below(zones.len())];
+        if o.pick > 1.0 && self.rng.unit() < o.blamed {
+            for _ in 1..o.pick as usize {
+                let k = zones[self.rng.below(zones.len())];
+                if blame[k] > blame[found] {
+                    found = k;
+                }
+            }
+        }
+        found
+    }
+
     /// [`Run::descend`] on two levels a level at a time, at half a draw's price each: first level
     /// 0's zones over level 1's cells as they were drawn last (its jags change with every draw of
     /// level 0, so they are only near), then level 1's below the level 0 found, exactly.
-    fn descend_levels(&mut self, start: (Layout, f64), draws: usize) -> (Layout, f64) {
+    fn descend_levels(
+        &mut self,
+        start: (Layout, f64),
+        symmetry: Option<&Symmetry>,
+        draws: usize,
+    ) -> (Layout, f64) {
         let o = self.problem.tuning.search;
         let (p, probe) = (self.problem, &self.input.probe);
         let (mut now, cost) = start;
@@ -203,15 +220,19 @@ impl Run<'_> {
                     None => cost_now = f64::MAX,
                 }
             }
+            let mut blame = Drawn::of(p, &held).blame(p, &now);
             for k in 0..count {
                 let left = 1.0 - k as f64 / count as f64;
                 let step = p.side * o.near * (o.far / o.near).powf(left);
                 let mut next = now.clone();
-                let a = zones[self.rng.below(zones.len())];
+                let a = self.pick(&zones, &blame);
                 for v in &mut next.at[a] {
                     *v += (self.rng.unit() + self.rng.unit() - 1.0) * step;
                 }
                 next.clamp(p);
+                if let Some(s) = symmetry {
+                    s.settle(p, &mut next, a);
+                }
                 let drawn = if z == 0 {
                     (probe.above(&gens(&next)))
                         .and_then(|h| h.finish(probe))
@@ -225,6 +246,9 @@ impl Run<'_> {
                 let new = word(&next, &drawn);
                 if new <= cost_now {
                     (now, held, cost_now) = (next, drawn, new);
+                    if o.pick > 1.0 {
+                        blame = Drawn::of(p, &held).blame(p, &now);
+                    }
                 }
             }
         }
@@ -236,57 +260,48 @@ impl Run<'_> {
     }
 
     /// `draws` small moves from `start`, each judged by its drawn map.
-    fn descend(&mut self, start: (Layout, f64), draws: usize) -> (Layout, f64) {
-        let o = self.problem.tuning.search;
-        if self.problem.levels > 1 && o.above > 0.0 {
-            return self.descend_levels(start, draws);
+    fn descend(
+        &mut self,
+        start: (Layout, f64),
+        symmetry: Option<&Symmetry>,
+        draws: usize,
+    ) -> (Layout, f64) {
+        let p = self.problem;
+        let t = p.tuning;
+        let o = t.search;
+        let apart = symmetry.is_none_or(|s| !s.under());
+        if p.levels > 1 && o.above > 0.0 && apart {
+            return self.descend_levels(start, symmetry, draws);
         }
-        let n = self.problem.zones();
+        let zones: Vec<usize> = (0..p.zones()).collect();
         let (mut now, mut cost) = start;
-        let start_level = now.level.clone();
-        let (mut best, mut least) = (now.clone(), cost);
-        let below: Vec<usize> = (0..n).filter(|&k| start_level[k] == 1).collect();
+        let mut blame = vec![0.0; zones.len()];
         for k in 0..draws {
             let left = 1.0 - k as f64 / draws as f64;
-            let step = self.problem.side * o.near * (o.far / o.near).powf(left);
-            let mut found: Option<(Layout, f64)> = None;
-            for _ in 0..o.looks.max(1.0) as usize {
-                let mut next = now.clone();
-                if self.problem.sea.is_some() && self.rng.unit() < o.scaled {
-                    let t = self.problem.tuning;
-                    let by = (self.rng.unit() + self.rng.unit() - 1.0) * o.scaling * left.sqrt();
-                    next.factor = (now.factor + by).clamp(t.least, t.most);
-                }
-                let a = if left < o.under && !below.is_empty() {
-                    below[self.rng.below(below.len())]
-                } else {
-                    self.rng.below(n)
-                };
-                for v in &mut next.at[a] {
-                    *v += (self.rng.unit() + self.rng.unit() - 1.0) * step;
-                }
-                next.clamp(self.problem);
-                let hope = if o.looks > 1.0 {
-                    word(self.problem, &next)
-                } else {
-                    0.0
-                };
-                if found.as_ref().is_none_or(|(_, h)| hope < *h) {
-                    found = Some((next, hope));
-                }
+            let step = p.side * o.near * (o.far / o.near).powf(left);
+            let mut next = now.clone();
+            if p.sea.is_some() && self.rng.unit() < o.scaled {
+                let by = (self.rng.unit() + self.rng.unit() - 1.0) * o.scaling * left.sqrt();
+                next.factor = (now.factor + by).clamp(t.least, t.most);
             }
-            let (next, _) = found.expect("a look");
-            let new = self.draw(&next);
-            if new <= cost
-                || o.warm > 0.0 && self.rng.unit() < ((cost - new) / (o.warm * left)).exp()
-            {
+            let a = self.pick(&zones, &blame);
+            for v in &mut next.at[a] {
+                *v += (self.rng.unit() + self.rng.unit() - 1.0) * step;
+            }
+            next.clamp(p);
+            if let Some(s) = symmetry {
+                s.settle(p, &mut next, a);
+            }
+            let Some(drawn) = Drawn::draw(p, &next, self.input, self.zones) else {
+                continue;
+            };
+            let new = score(&drawn.expected(p, &next), t.sea);
+            if new <= cost {
+                blame = drawn.blame(p, &next);
                 (now, cost) = (next, new);
-                if cost < least {
-                    (best, least) = (now.clone(), cost);
-                }
             }
         }
-        (best, least)
+        (now, cost)
     }
 }
 
@@ -297,13 +312,28 @@ fn word(problem: &Problem, layout: &Layout) -> f64 {
     score(&expected(problem, layout, &cells), problem.tuning.sea)
 }
 
+/// A layout under way: its symmetry, if it keeps one, and what it is worth.
+struct Start {
+    layout: Layout,
+    cost: f64,
+    symmetry: Option<Symmetry>,
+}
+
+fn best_first(pool: &mut Vec<Start>, kept: usize) {
+    pool.sort_by(|a, b| a.cost.total_cmp(&b.cost));
+    pool.truncate(kept.max(1));
+}
+
+/// The best layout of `work` site pairs; with `symmetric` among those that treat the players
+/// alike, where the template has any.
 pub fn lay_out(
     problem: &Problem,
     input: &LabInput<'_>,
     zones: &[ZoneGenerator],
+    symmetric: bool,
     work: u64,
     seed: u64,
-) -> Layout {
+) -> (Layout, Option<Symmetry>) {
     let o = problem.tuning.search;
     let mut run = Run {
         problem,
@@ -311,36 +341,56 @@ pub fn lay_out(
         zones,
         rng: Rng(seed ^ 0x5EA7),
     };
+    // One symmetry a start, each motion of the map in its turn.
+    let mut motions: Vec<Vec<Symmetry>> = Vec::new();
+    for s in if symmetric {
+        symmetries(problem, input)
+    } else {
+        Vec::new()
+    } {
+        match motions.iter_mut().find(|m| m[0].name() == s.name()) {
+            Some(m) => m.push(s),
+            None => motions.push(vec![s]),
+        }
+    }
+    let first = run.rng.below(motions.len().max(1));
     let model = work as f64 * (1.0 - o.draws);
     // The starts, the better ones by the model's word refined, the better of those drawn.
     let starts = o.starts.max(1.0) as u64;
-    let mut pool: Vec<(Layout, f64)> = (0..starts)
+    let mut pool: Vec<Start> = (0..starts)
         .map(|k| {
             let seed = seed.wrapping_add(k.wrapping_mul(0x9E37_79B9));
             let each = model * problem.tuning.split / starts as f64;
-            let layout = if o.embed > 0.0 {
-                embed::embed(problem, each, &mut Rng(seed))
+            let symmetry = (!motions.is_empty()).then(|| {
+                let of = &motions[(first + k as usize) % motions.len()];
+                of[run.rng.below(of.len())].clone()
+            });
+            let layout = if o.embed > 0.0 || symmetry.is_some() {
+                embed::embed(problem, each, symmetry.as_ref(), &mut Rng(seed))
             } else {
                 input::connected(problem, each as u64, seed)
             };
             let cost = word(problem, &layout);
-            (layout, cost)
+            Start {
+                layout,
+                cost,
+                symmetry,
+            }
         })
         .collect();
-    pool.sort_by(|a, b| a.1.total_cmp(&b.1));
-    pool.truncate(o.kept.max(1.0) as usize);
-    let each = (model * (1.0 - problem.tuning.split) / pool.len() as f64) as u64;
-    for (k, (layout, cost)) in pool.iter_mut().enumerate() {
+    best_first(&mut pool, o.kept as usize);
+    let each = model * (1.0 - problem.tuning.split) / pool.len() as f64;
+    for (k, s) in pool.iter_mut().enumerate() {
         let seed = seed ^ (k as u64) << 32;
-        if o.kept_cells > 0.0 {
-            (*layout, *cost) = fast::refine(problem, layout.clone(), each as f64, seed);
+        let from = s.layout.clone();
+        if o.kept_cells > 0.0 || s.symmetry.is_some() {
+            (s.layout, s.cost) = fast::refine(problem, from, each, s.symmetry.as_ref(), seed);
         } else {
-            *layout = refine::refine(problem, layout.clone(), each, seed);
-            *cost = word(problem, layout);
+            s.layout = refine::refine(problem, from, each as u64, seed);
+            s.cost = word(problem, &s.layout);
         }
     }
-    pool.sort_by(|a, b| a.1.total_cmp(&b.1));
-    pool.truncate(o.drawn.max(1.0) as usize);
+    best_first(&mut pool, o.drawn as usize);
     // The islands' coasts of step 3 cost as much again as half of step 2.
     let islands = if problem.water == Water::Islands {
         1.4
@@ -349,18 +399,24 @@ pub fn lay_out(
     };
     let cell = problem.side * problem.side * problem.levels as f64 * o.cell * islands;
     let draws = (work as f64 * o.draws / cell) as usize;
-    for (layout, cost) in &mut pool {
-        *cost = run.draw(layout);
+    for s in &mut pool {
+        s.cost = run.draw(&s.layout);
     }
     let mut left = draws.saturating_sub(pool.len());
     // Halving: a round's share of the draws over the layouts left, the better half kept.
-    while pool.len() > 1 {
-        let each = left / 2 / pool.len();
+    loop {
+        let last = pool.len() == 1;
+        let each = if last { left } else { left / 2 / pool.len() };
         left -= each * pool.len();
-        pool = pool.into_iter().map(|l| run.descend(l, each)).collect();
-        pool.sort_by(|a, b| a.1.total_cmp(&b.1));
-        pool.truncate(pool.len().div_ceil(2));
+        for s in &mut pool {
+            let start = (s.layout.clone(), s.cost);
+            (s.layout, s.cost) = run.descend(start, s.symmetry.as_ref(), each);
+        }
+        if last {
+            let s = pool.swap_remove(0);
+            return (s.layout, s.symmetry);
+        }
+        let half = pool.len().div_ceil(2);
+        best_first(&mut pool, half);
     }
-    let first = pool.swap_remove(0);
-    run.descend(first, left).0
 }
