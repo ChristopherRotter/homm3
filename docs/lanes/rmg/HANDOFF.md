@@ -8,16 +8,17 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   phase 1 the layout (increments 1 to 3), phase 2 obstacles and objects (4 to 6), the verdict by
   simulated games (7, after E31 and E10). **Increment 2 is closed** (T2a to T2e, 2026-12-22, RMG-Q6): `h3 rmg generate
   --preset sod:default` makes maps at a layout cost of 5.8 % for the original's 15.2 %.
-- **Next:** **increment 3, T3a** (`QUEUE.md`), once #1774 has merged.
+- **Next:** **increment 3**: T3a, T3b and T3c in progress side by side (`e30/repair`, `e30/search`, `e30/kinds`),
+  merged in this order, then T3d (`QUEUE.md`).
 - **Research branches on GitHub** (no pull requests; the user allowed the four): `e30/borders`,
   `e30/optimisers` (increment 3's ports, the second holds both), `e30/look`, `e30/balance` (increment 4's
   measures). Each has its record `docs/epics/E30-log-<name>.md`, folded into the log when its code is merged.
-- **Half-done, in the session's sandbox only** (stopped by the usage limit, 2026-12-22): `e30/research` (all four
+- **Half-done, on branches of their own** (backups, no pull requests; as of 2026-12-22): `e30/research` (all four
   joined, tested, with a table of layout, look and balance), `e30/obstacles` and `e30/objects` (prototypes for
-  increments 5 and 6, not tested, no numbers yet).
+  increments 5 and 6, their last commits not built or tested, no numbers yet).
 - **E14** (the original's generator, the same map per seed): **done** (2026-12-03, decision 39;
   `docs/epics/E14-original-map-generator.md`, its archive and log; ADR-0029).
-- **Open pull requests:** #1774 (`shared/e30-increment-3`: ADR-0032 by RMG-Q6, the epic's rows, `arch.toml`). Watch it until it merges.
+- **Open pull requests:** none.
 - **Owns** (`lanes.toml`): `crates/h3-rmg/`, `crates/h3-pack-rmg/`, `h3-map`'s `src/generated*`, `h3-cli`'s `src/rmg/`, `benches/rmg/`, the packs' `rmg.toml` and `rmg-presets.toml`, the RMG rules and quirks, E14's and E30's epics, surveys and experiments, this folder.
 - **Versions:** `RMG_RULESET_HASH_VERSION` 8, `RMG_GENERATOR_VERSION` 2 (T7e: `strict-fixed`'s maps moved); the core's `RULESET_HASH_VERSION` 54 (shared). `CrtRand` has none. `RMG_OBJECTIVE_VERSION` 1 (raise it when the same inputs give another objective map, once a map of it is in use).
 - **Ids:** questions `RMG-Q<n>` (next 7; none open), quirks `RMG-QUIRK-<n>` (next 35; **none open**), stubs `RMG-STUB-<n>` (next 6; none open), E14's decisions closed at 39, E30's at 17; objectives `RMG-AIM-<nnn>` (next 013; 020 to 028 are `e30/balance`'s, 040 on the look's). Registry: 80 of 128 positions taken (52, 53, 56 to 72, 74 to 79 the rmg lane's flags, 73 the town lane's); `faithful`'s core hash `0x6b2b44bcc8ee8b09` (E14 T7e), `strict-fixed`'s `0x0bd901a144728cc7`.
@@ -28,7 +29,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ### 2026-12-22 — E30 increment 2, the research for 3 and 4 (`claude/funny-mayer-ky65j0`)
 
-A coordinator with parallel workers, as the user asked; #1761 (the shared part) and #1773 merged; nothing staged. T2a to T2e
+A coordinator with parallel workers, as the user asked; #1761, #1774 (the shared parts) and #1773 merged; nothing staged. T2a to T2e
 built and reviewed: the sea, the settings with presets and tries, the integer model, the search with a descent on
 drawn maps, the budget and the census. An independent review found five faults, one a hang (a 256th zone). The
 lab beside it: the borders' repair, a better search, a measure of the look, seven of balance, all on their own

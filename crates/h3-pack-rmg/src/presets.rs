@@ -11,6 +11,7 @@
 //! # Level 0's share of water, in ten-thousandths: with normal water that of the maps that are meant
 //! # to have a sea, by a chance in ten-thousandths, the others meant dry; with islands.
 //! sea = { chance = 6000, normal = 4500, islands = 5000 }
+//! gate_room = 60                          # cells a gate's two zones share, 0 (none) to 400
 //!
 //! [preset.work]                           # the whole run's site pairs, on one level and on two
 //! small = [1_500_000, 2_500_000]
@@ -59,6 +60,7 @@ struct PresetDto {
     key: String,
     tries: u8,
     sea: SeaDto,
+    gate_room: u16,
     work: WorkDto,
     objectives: BTreeMap<String, ObjectiveDto>,
 }
@@ -113,6 +115,7 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         bounds,
         sea_chance: p.sea.chance,
         sea: [p.sea.normal, p.sea.islands],
+        gate_room: p.gate_room,
         work: [
             p.work.small,
             p.work.medium,

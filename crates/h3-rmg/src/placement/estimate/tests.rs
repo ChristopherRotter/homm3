@@ -10,6 +10,7 @@ const NOTHING: Objectives = Objectives {
     bounds: [None; AIMS],
     sea_chance: 10_000,
     sea: SEA_TARGETS,
+    gate_room: 0,
     work: 0,
     tries: 1,
 };

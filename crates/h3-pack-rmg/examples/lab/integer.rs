@@ -118,6 +118,7 @@ pub fn objectives(tuning: &Tuning) -> Objectives {
         bounds: [None; AIMS],
         sea_chance,
         sea: [normal, SEA_TARGETS[1]],
+        gate_room: 60,
         work: 0,
         tries: 1,
     }

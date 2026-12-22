@@ -226,8 +226,8 @@ impl Region {
 }
 
 /// Whether zone generator `g` is the template's: step 2's water zones alone are water.
-fn of_template(g: &ZoneGenerator) -> bool {
-    g.terrain != i32::from(WATER)
+pub(crate) const fn of_template(g: &ZoneGenerator) -> bool {
+    g.terrain != WATER as i32
 }
 
 /// The template zone of a land cell (neither water nor rock).

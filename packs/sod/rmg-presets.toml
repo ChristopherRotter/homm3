@@ -13,6 +13,9 @@ tries = 1
 # maps: 54 % next to dry, 38 % over 30 % water. So a map is meant to have a sea of `normal` by the
 # chance, else to be dry (E30 decision 15); with islands the original's mean (decision 13).
 sea = { chance = 6000, normal = 4500, islands = 5000 }
+# The cells two connected zones on two levels get one above the other, room for a gate; 0: as the
+# layout leaves them (E30 decision 16; what it wins and costs: docs/epics/E30-log-borders.md).
+gate_room = 60
 
 # The whole run's site pairs, on one level and on two (E30 T2e, docs/epics/E30-log.md):
 # over the maps of a size a whole run takes at most twice the original's instructions, five per cent

@@ -117,9 +117,10 @@ impl Problem {
         level == 1 || self.water != Water::None
     }
 
-    /// Whether the map is meant dry: its zones' sizes on level 0 keep it so ([`Problem::size`]).
+    /// Whether the map is meant dry: its zones' sizes on level 0 keep it so ([`Problem::size`]). Not
+    /// with islands: they have their shallows whatever the sizes, so there the factor is searched.
     pub fn dry(&self) -> bool {
-        self.sea == Some(0)
+        self.sea == Some(0) && self.water == Water::Normal
     }
 
     /// Whether the search may change the sizes' factor: it steers the sea, where there is one to

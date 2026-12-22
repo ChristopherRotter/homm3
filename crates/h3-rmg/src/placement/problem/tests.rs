@@ -83,6 +83,12 @@ fn a_dry_maps_sizes_keep_the_sea_off() {
     }
     let none = made(None, true);
     assert!(!none.dry() && !none.scales());
+    // Islands have a sea whatever is asked for: its size is searched, to none too.
+    let mut islands = input(&all, &[], 2);
+    islands.water = Water::Islands;
+    let least = Problem::new(&islands, Some(0));
+    assert!(!least.dry() && least.scales());
+    assert_eq!(sizes(&least, 0, UNIT), [13, 26]);
 }
 
 // covers: RMG-ZON-010
