@@ -232,7 +232,7 @@ impl Painter {
             types: Vec::with_capacity(objects.len()),
             typed: BTreeMap::new(),
             cover: BTreeMap::new(),
-            texts: Teller::default(),
+            texts: Teller::new(Arc::clone(&pictures)),
         };
         for (i, (object, &template)) in objects.iter().zip(&pictures.objects).enumerate() {
             let index = u32::try_from(i).unwrap_or(u32::MAX);
@@ -269,8 +269,7 @@ impl Painter {
                 }
             }
         }
-        painter.texts = Teller::new(&pictures.texts, &painter.anchors, &painter.types)
-            .map_err(PicturesError::Text)?;
+        (painter.texts.name(&painter.anchors, &painter.types)).map_err(PicturesError::Text)?;
         Ok(painter)
     }
 
