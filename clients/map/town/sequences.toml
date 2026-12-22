@@ -1659,7 +1659,7 @@ town = [20, 20]
 seed = 1
 tavern = true
 ms = 1700
-every = [[600, 1600]]
+every = [[400, 1600]]
 why = "A hero hired in the town's Tavern with the Stables standing: the visit's box after the lower bar's dissolve, Enter: the refresh, the hover and the frame step after it."
 inputs = [
     { at = 400, click = [28, 293] },
