@@ -2,7 +2,7 @@
 //! flood over land, roads, objects, guards, teleporters, Border Guards and water, each time
 //! counted by hand from the game's prices, then the measures over hand-made travels.
 
-use alloc::string::String;
+use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -466,6 +466,7 @@ fn finished(
     GeneratedMap {
         settings: crate::tests::settings(),
         report: None,
+        finished: None,
         seed: 0,
         template: KeptTemplate {
             index: 0,
@@ -515,6 +516,117 @@ fn finished(
         teams: Teams::default(),
         cells: world.cells,
         objects: world.objects,
+    }
+}
+
+/// A finished map for two players: red's town in column 0, blue's in column `blue`, or none.
+pub(crate) fn a_map(blue: Option<i32>) -> GeneratedMap {
+    let mut world = World::new(&["........"; 8]);
+    let mut towns = vec![(world.put((98, 7), [0, 1, 0]), 0)];
+    if let Some(x) = blue {
+        towns.push((world.put((98, 7), [x, 1, 0]), 1));
+    }
+    let mut map = finished(world, towns, Vec::new(), Vec::new(), Vec::new());
+    map.colours.computer[3..].fill(false);
+    map
+}
+
+/// A judge from outside is refused for its first weight, bound or number out of range, or for
+/// armies that shrink; the ranges' ends are in.
+#[test]
+fn a_judge_no_measure_could_work_with_is_refused() {
+    let ok = Fairness::default();
+    assert_eq!(ok.check(), Ok(()));
+    let ends = |k: usize| Fairness {
+        pace: Pace {
+            day: super::DAY[k],
+            land: [PRICE[k]; 8],
+            water: PRICE[k],
+            roads: [PRICE[k]; 3],
+            native: PRICE[k],
+            pickup: PICKUP[k],
+            boats: true,
+            homes: [HOME[k]; 9],
+            beats: [ARMY[k]; 5],
+        },
+        horizon: DAYS[k],
+        contest: DAYS[k],
+        basics: DAYS[k],
+        apart: DAYS[k],
+        mines: [INCOME[k]; 7],
+        weights: [[0, 1_000][k]; 7],
+        bounds: [Some([0, 10_000][k]); 7],
+    };
+    assert_eq!((ends(0).check(), ends(1).check()), (Ok(()), Ok(())));
+    let refused = |set: &dyn Fn(&mut Fairness)| {
+        let mut judge = ok;
+        set(&mut judge);
+        judge.check().unwrap_err()
+    };
+    type Set<'a> = &'a dyn Fn(&mut Fairness);
+    let cases: [(Set<'_>, &str); 18] = [
+        (
+            &|f| f.weights[1] = 1_001,
+            "the weight 1001 of `mines`: at most 1000",
+        ),
+        (
+            &|f| f.bounds[6] = Some(10_001),
+            "the bound 10001 of `shut`: at most 10000 ten-thousandths",
+        ),
+        (&|f| f.horizon = 0, "the balance's `horizon` 0: 1 to 112"),
+        (
+            &|f| f.horizon = 113,
+            "the balance's `horizon` 113: 1 to 112",
+        ),
+        (&|f| f.contest = 0, "the balance's `contest` 0: 1 to 112"),
+        (&|f| f.basics = 0, "the balance's `basics` 0: 1 to 112"),
+        (&|f| f.apart = 113, "the balance's `apart` 113: 1 to 112"),
+        (
+            &|f| f.mines[6] = 1_000_001,
+            "the balance's `mines` 1000001: 0 to 1000000",
+        ),
+        (&|f| f.pace.day = 0, "the balance's `day` 0: 1 to 100000"),
+        (
+            &|f| f.pace.land[7] = 0,
+            "the balance's `land` 0: 1 to 10000",
+        ),
+        (&|f| f.pace.water = 0, "the balance's `water` 0: 1 to 10000"),
+        (
+            &|f| f.pace.roads[2] = 10_001,
+            "the balance's `roads` 10001: 1 to 10000",
+        ),
+        (
+            &|f| f.pace.native = 0,
+            "the balance's `native` 0: 1 to 10000",
+        ),
+        (
+            &|f| f.pace.pickup = 11,
+            "the balance's `pickup` 11: 1 to 10",
+        ),
+        (&|f| f.pace.homes[0] = 8, "the balance's `homes` 8: 0 to 7"),
+        (
+            &|f| f.pace.beats[4] = 1_000_000_001,
+            "the balance's `armies` 1000000001: 0 to 1000000000",
+        ),
+        (
+            &|f| f.pace.beats[1] = 1_499,
+            "the balance's `armies` [1500, 1499, 15000, 30000, 50000]: none less than the one \
+             before",
+        ),
+        // The weights before the numbers.
+        (
+            &|f| (f.horizon, f.weights[0]) = (0, 2_000),
+            "the weight 2000 of `treasure`: at most 1000",
+        ),
+    ];
+    for (set, message) in cases {
+        assert_eq!(refused(set).to_string(), message);
+    }
+    // At either end a map is measured.
+    for judge in [ends(0), ends(1)] {
+        let measure = BalanceMeasure::new(&a_map(Some(7)), &judge);
+        assert_eq!(measure.starts.len(), 2);
+        assert!(measure.scores.iter().all(|&s| s <= WORST));
     }
 }
 

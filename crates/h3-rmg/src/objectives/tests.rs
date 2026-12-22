@@ -24,6 +24,9 @@ fn plain() -> Objectives {
         gate_room: 60,
         work: 1_000,
         tries: 4,
+        attempts: 1,
+        fairness: Fairness::default(),
+        look: None,
     }
 }
 
@@ -47,8 +50,15 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         sea_chance: 10_000,
         sea: [0, 10_000],
         gate_room: MAX_GATE_ROOM,
-        work: MAX_WORK,
+        work: MAX_WORK / u64::from(MAX_ATTEMPTS),
         tries: MAX_TRIES,
+        attempts: MAX_ATTEMPTS,
+        fairness: Fairness {
+            weights: [MAX_WEIGHT.into(); 7],
+            bounds: [Some(10_000); 7],
+            ..Fairness::default()
+        },
+        look: Some(10_000),
     };
     assert_eq!(edge.check(), Ok(()));
     let idle = Objectives {
@@ -119,7 +129,26 @@ fn a_configuration_no_search_could_work_with_is_refused() {
                 ..ok
             },
             SettingsError::Work(MAX_WORK + 1),
-            "the work 1000000001: at most 1000000000 site pairs",
+            "the work 1000000001 of all attempts: at most 1000000000 site pairs",
+        ),
+        (
+            Objectives {
+                work: MAX_WORK / 2,
+                attempts: 3,
+                ..ok
+            },
+            SettingsError::Work(1_500_000_000),
+            "the work 1500000000 of all attempts: at most 1000000000 site pairs",
+        ),
+        (
+            Objectives { attempts: 0, ..ok },
+            SettingsError::Attempts(0),
+            "0 attempts: 1 to 8",
+        ),
+        (
+            Objectives { attempts: 9, ..ok },
+            SettingsError::Attempts(9),
+            "9 attempts: 1 to 8",
         ),
         (
             Objectives { tries: 0, ..ok },
@@ -130,6 +159,14 @@ fn a_configuration_no_search_could_work_with_is_refused() {
             Objectives { tries: 17, ..ok },
             SettingsError::Tries(17),
             "17 tries: 1 to 16",
+        ),
+        (
+            Objectives {
+                look: Some(10_001),
+                ..ok
+            },
+            SettingsError::Look(10_001),
+            "the look's limit 10001: at most 10000",
         ),
     ];
     for (objectives, error, message) in refused {
@@ -241,6 +278,13 @@ fn a_preset_is_resolved_for_the_maps_size() {
         gate_room: 3,
         work: [[1, 2], [3, 4], [5, 6], [7, 8]],
         tries: 5,
+        attempts: 6,
+        fairness: Fairness {
+            horizon: 9,
+            ..Fairness::default()
+        },
+        apart: [1, 2, 3, 4],
+        look: Some(9),
     };
     let sizes = [
         MapSize::Small,
@@ -258,6 +302,13 @@ fn a_preset_is_resolved_for_the_maps_size() {
         gate_room: 3,
         work: 4,
         tries: 5,
+        attempts: 6,
+        fairness: Fairness {
+            horizon: 9,
+            apart: 2,
+            ..Fairness::default()
+        },
+        look: Some(9),
         ..plain()
     };
     assert_eq!(preset.objectives(MapSize::Medium, true), resolved);

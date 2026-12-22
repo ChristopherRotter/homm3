@@ -688,7 +688,9 @@ fn a_gated_override_applies_only_with_its_flag_off() {
         template("Gated", &[&connection([1, 2]), &connection([5, 6])])
     );
     let zones = |profile| {
-        compile(&[(LONE_CORE, &rmg)], profile).unwrap().templates()[0]
+        compile(&[(LONE_CORE, rmg.as_str())], profile)
+            .unwrap()
+            .templates()[0]
             .connections
             .iter()
             .map(|c| c.zones)
@@ -696,8 +698,8 @@ fn a_gated_override_applies_only_with_its_flag_off() {
     };
     assert_eq!(zones("lone:on"), [[1, 2], [5, 6]]);
     assert_eq!(zones("lone:off"), [[1, 2], [8, 9]]);
-    let on = compile(&[(LONE_CORE, &rmg)], "lone:on").unwrap();
-    let off = compile(&[(LONE_CORE, &rmg)], "lone:off").unwrap();
+    let on = compile(&[(LONE_CORE, rmg.as_str())], "lone:on").unwrap();
+    let off = compile(&[(LONE_CORE, rmg.as_str())], "lone:off").unwrap();
     assert_ne!(on.content_hash(), off.content_hash());
 }
 
@@ -1014,7 +1016,10 @@ fn object_lines_past_sods_classes_are_refused() {
         compile(
             &[
                 (SYNTHETIC_CORE, SYNTHETIC_RMG),
-                (SYNTHETIC_EXT_CORE, &format!("object_templates = [{line}]")),
+                (
+                    SYNTHETIC_EXT_CORE,
+                    format!("object_templates = [{line}]").as_str(),
+                ),
             ],
             PROFILE,
         )
@@ -1044,11 +1049,12 @@ fn object_lines_past_sods_classes_are_refused() {
         compile(
             &[(
                 LONE_CORE,
-                &format!(
+                format!(
                     "object_templates = [{}]",
                     line("", "m.def")
                         .replace("class = 5, subclass = 1", "class = 54, subclass = 200")
                 )
+                .as_str()
             )],
             "lone:on"
         )
@@ -1073,7 +1079,8 @@ fn a_template_past_127_zones_is_refused() {
             .map(|id| format!("{}}}", zone.replacen("id = 1,", &format!("id = {id},"), 1)))
             .collect();
         let text = format!("{head}zones = [{}]\n{tail}", list.join(", "));
-        compile(&[(LONE_CORE, &text)], "lone:on").map(|part| part.templates()[0].zones.len())
+        compile(&[(LONE_CORE, text.as_str())], "lone:on")
+            .map(|part| part.templates()[0].zones.len())
     };
     assert_eq!(zones(MAX_ZONES), Ok(127));
     assert_eq!(
@@ -1180,7 +1187,7 @@ fn every_error_has_a_message() {
 /// the obstacles.
 #[test]
 fn the_original_tables_are_the_surveys() {
-    let counts = |packs: &[(&str, &str)]| {
+    let counts = |packs: &[PackTexts<'_>]| {
         let part = compile(packs, "base:faithful").unwrap();
         let zones = part.templates().iter().flat_map(|t| &t.zones);
         let mut kinds = [0; 4];
@@ -1236,7 +1243,7 @@ fn the_original_tables_are_the_surveys() {
 /// continued in `strict-fixed` (the gated override of the AB pack), in AB's table and SoD's.
 #[test]
 fn eight_xm8s_zone_ids_follow_the_flag() {
-    let first_zones = |packs: &[(&str, &str)], profile| {
+    let first_zones = |packs: &[PackTexts<'_>], profile| {
         let part = compile(packs, profile).unwrap();
         let [t] = part
             .templates()
@@ -1263,8 +1270,10 @@ fn eight_xm8s_zone_ids_follow_the_flag() {
     }
 }
 
+mod attempts;
 mod digest;
 mod game;
 mod generate;
+mod look;
 mod objective;
 mod repair;

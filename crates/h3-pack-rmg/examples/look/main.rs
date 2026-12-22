@@ -6,7 +6,8 @@
 //! ```text
 //! look="cargo run --release -p h3-pack-rmg --features lab --example look --"
 //! $look pictures --out DIR [--size M] [--maps 3] [--ways original,hybrid:1]
-//! $look measure --out FILE [--seeds 1] [--again 0] [--every 1] [--water normal] [--ways original,noise:0.5]
+//! $look measure --out FILE [--seeds 1] [--again 0] [--every 1] [--water normal] [--players 2] \
+//!     [--ways original,noise:0.5]
 //! $look same --out - [--every 40]
 //! $look files --out FILE --maps DIR
 //! $look report REFERENCE SCALE TEST MAPS...
@@ -19,14 +20,23 @@
 //! $look patches --out - [--again 4] [--every 2] [--ways ...]
 //! $look blind --out DIR [--maps 24] [--ways ...]
 //! $look eye REFERENCE SCALE KEY MARKS
+//! $look quantiles REFERENCE SCALE packs/sod/rmg-look.toml
+//! $look verdicts REFERENCE SCALE TEST MAPS...
+//! $look refused MAPS...
+//! $look attempts --out FILE [--again 9] [--every 1] [--players 2]
+//! $look missed FILE...
 //! ```
 //!
 //! `measure` makes the baseline's cases (the example `layouts`) each `way` and writes their
 //! statistics; `--again` takes other seeds of the same templates and settings, `--every` each
-//! so-many-th case. `files` measures the map files of a folder in their place (a second corpus).
+//! so-many-th case, `--players` those of so many players. `files` measures the map files of a folder in their place (a second corpus).
 //! `report` compares the measured maps of its files with the originals of REFERENCE, the score's scale
-//! set by the originals of SCALE and the false alarms counted on those of TEST. `damage.rs` has the
-//! ways, `stats.rs` the statistics, `score.rs` the distance.
+//! set by the originals of SCALE and the false alarms counted on those of TEST. `quantiles` writes the
+//! table of the short form in integers, `verdicts` compares that form, on its table, with the one in
+//! floats, `refused` says which maps it refuses and why. `attempts` makes the cases' custom maps as play
+//! does, by the default preset with its gates, and writes how each attempt was judged; `missed` counts
+//! the maps that no attempt of the first one to four gave. `damage.rs` has the ways, `stats.rs` the
+//! statistics, `score.rs` the distance, `guise.rs` the integer form's part.
 // An adapter's tool: threads and floats, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
@@ -49,6 +59,7 @@ mod cases;
 mod course; // The lab's name for it: `stats.rs` is read there too, beside borders of the lab's own.
 mod critic;
 mod damage;
+mod guise;
 mod hybrid;
 #[path = "../lab/input.rs"]
 #[allow(dead_code)] // The lab's variants use the rest.
@@ -67,6 +78,8 @@ mod refine;
 mod score;
 mod shape;
 mod stats;
+#[path = "../../src/tests/look/witness.rs"]
+mod witness; // The test of the pack's table makes the same maps.
 
 use canvas::Canvas;
 use cases::{Case, SIZES, WATERS, cases, mix, shared_out};
@@ -92,6 +105,7 @@ struct Args {
     out: String,
     size: Option<usize>,
     water: Option<usize>,
+    players: Option<u8>,
     maps: String,
 }
 
@@ -104,6 +118,7 @@ fn args(rest: &[String]) -> Option<Args> {
         out: String::new(),
         size: None,
         water: None,
+        players: None,
         maps: String::new(),
     };
     for pair in rest.chunks(2) {
@@ -120,6 +135,7 @@ fn args(rest: &[String]) -> Option<Args> {
             }
             "--size" => out.size = Some(SIZES.iter().position(|s| s.1 == value)?),
             "--water" => out.water = Some(WATERS.iter().position(|w| w.1 == value)?),
+            "--players" => out.players = Some(value.parse().ok()?),
             "--maps" => out.maps = value.clone(),
             _ => return None,
         }
@@ -129,7 +145,7 @@ fn args(rest: &[String]) -> Option<Args> {
 
 /// The cases asked for, in an order that spreads the large maps over the threads.
 fn chosen(rules: &Rules, args: &Args) -> Vec<Case> {
-    let all = cases(&rules.part, args.seeds, None);
+    let all = cases(&rules.part, args.seeds, args.players);
     let count = all.len() / args.every;
     let mut order: Vec<usize> = (0..all.len()).collect();
     order.sort_by_key(|&k| (mix(k as u64), k));
@@ -169,7 +185,20 @@ fn features(map: &Canvas) -> Vec<stats::Features> {
     if let Some(factor) = map.factor {
         out[0].stats.insert(FACTOR.to_owned(), factor);
     }
+    guise::note(map, &mut out);
     out
+}
+
+/// How the attempts at each case's custom map were judged, a line a map as they are done.
+fn attempts(rules: &Rules, args: &Args) {
+    let cases = chosen(rules, args);
+    let file = Mutex::new(File::create(&args.out).expect("written"));
+    shared_out(&cases, |case| {
+        let line = guise::attempts(&rules.core, &rules.part, case);
+        let mut file = file.lock().expect("no panic");
+        file.write_all(line.as_bytes()).expect("written");
+    });
+    println!("{} maps: {}", cases.len(), args.out);
 }
 
 /// The statistics of each case's map made each way.
@@ -283,6 +312,12 @@ fn same_from_file(rules: &Rules, args: &Args) {
         let read = h3_map::parse(&file, &Limits::default()).ok()?;
         let (whole, read) = (Canvas::generated(&map), Canvas::file(&read, &rules.part));
         let mut apart: BTreeMap<String, f64> = BTreeMap::new();
+        for name in guise::apart(&map, &whole) {
+            apart.insert(
+                format!("the short form's {name}, by this lab's canvas"),
+                f64::NAN,
+            );
+        }
         for (a, b) in features(&whole).iter().zip(features(&read)) {
             for (name, v) in &a.stats {
                 let w = b.stats.get(name).copied().unwrap_or(f64::NAN);
@@ -688,6 +723,16 @@ fn ranks(values: &[f64]) -> Vec<f64> {
         .collect()
 }
 
+/// How alike two lists order the same maps (Spearman).
+pub fn alike(a: &[f64], b: &[f64]) -> f64 {
+    let (a, b) = (ranks(a), ranks(b));
+    let mean = (a.len() - 1) as f64 / 2.0;
+    let sum = |a: &[f64], b: &[f64]| -> f64 {
+        a.iter().zip(b).map(|(x, y)| (x - mean) * (y - mean)).sum()
+    };
+    sum(&a, &b) / (sum(&a, &a) * sum(&b, &b)).sqrt()
+}
+
 /// The eye's marks (lines `<picture> <mark>`, 0 the original's look, 10 far from it) beside the score
 /// of `blind`'s key, and how alike the two orders are (Spearman).
 fn eye(files: &[String]) {
@@ -703,15 +748,7 @@ fn eye(files: &[String]) {
     for (k, ((r, mark), score)) in key.iter().zip(&marks).zip(&scores).enumerate() {
         println!("| {k:02} | {} | {mark} | {:.0} |", r.way, score.max(0.0));
     }
-    let (a, b) = (ranks(&marks), ranks(&scores));
-    let mean = (a.len() - 1) as f64 / 2.0;
-    let sum = |a: &[f64], b: &[f64]| -> f64 {
-        a.iter().zip(b).map(|(x, y)| (x - mean) * (y - mean)).sum()
-    };
-    println!(
-        "\nrank correlation {:.2}",
-        sum(&a, &b) / (sum(&a, &a) * sum(&b, &b)).sqrt()
-    );
+    println!("\nrank correlation {:.2}", alike(&marks, &scores));
     let of = |values: &[f64], original: bool| -> Vec<f64> {
         (key.iter().zip(values))
             .filter(|(r, _)| (r.way == "original") == original)
@@ -759,6 +796,9 @@ fn main() -> ExitCode {
         "table" if rest.len() == 2 => table(rest),
         "seas" if rest.len() > 2 => seas(rest),
         "critic" if rest.len() > 3 => critic::critic(rest),
+        "verdicts" if rest.len() > 2 => guise::verdicts(rest),
+        "refused" if !rest.is_empty() => guise::refused(rest),
+        "missed" if !rest.is_empty() => guise::missed(rest),
         _ => {
             let (core, part) = match compile_with_core(&ORIGINAL_PACKS, "base:faithful") {
                 Ok(rules) => rules,
@@ -767,12 +807,17 @@ fn main() -> ExitCode {
                     return ExitCode::FAILURE;
                 }
             };
+            if what == "quantiles" && rest.len() == 3 {
+                guise::quantiles(&core, &part, rest);
+                return ExitCode::SUCCESS;
+            }
             let rules = Rules { core, part };
             let Some(args) = args(rest) else {
                 return usage();
             };
             match what.as_str() {
                 "measure" => measure(&rules, &args),
+                "attempts" => attempts(&rules, &args),
                 "files" => files(&rules, &args),
                 "borders" => borders_early(&rules, &args),
                 "cost" => cost(&rules, &args),

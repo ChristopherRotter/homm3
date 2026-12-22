@@ -57,6 +57,7 @@
 
 extern crate alloc;
 
+mod attempts;
 mod balance;
 mod cells;
 mod choose;
@@ -68,6 +69,7 @@ mod junctions;
 #[cfg(feature = "lab")]
 mod lab;
 mod layout;
+mod look;
 mod mines;
 mod objective;
 mod objectives;
@@ -95,9 +97,10 @@ mod treasures;
 mod triangulation;
 mod tries;
 
+pub use attempts::{BalanceReport, FinishedReport, MAX_ATTEMPTS, Refusal, Thrown};
 pub use balance::{
-    BalanceMeasure, BalanceObjective, Fairness, NEVER, Pace, Prize, Site, Start, StartMeasure,
-    Travels,
+    BalanceMeasure, BalanceObjective, Fairness, MAX_DAYS, NEVER, Pace, Prize, Site, Start,
+    StartMeasure, Travels,
 };
 pub use cells::{Cell, Cells};
 pub use choose::SITE_OBJECT_WEIGHT;
@@ -122,6 +125,12 @@ pub use lab::{LabHalf, LabInput, LabProbe};
 pub use layout::{
     SITE_ZONE_POSITION, SITE_ZONE_TERRAIN, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE,
     ZoneGenerator,
+};
+#[cfg(feature = "lab")]
+pub use look::scene;
+pub use look::{
+    LOOK_BLOCKS, LOOK_STATISTICS, LOOK_VERSION, LookColumn, LookFamily, LookFault, LookMeasure,
+    LookPlace, LookRow, LookScale, LookScales, LookScore, LookStatistic, LookTable, LookValues,
 };
 pub use mines::{
     Mined, RESOURCE_KINDS, SITE_MINE_PROTOTYPE, SITE_MINE_RESOURCE_CELL, SITE_MINE_SITE,

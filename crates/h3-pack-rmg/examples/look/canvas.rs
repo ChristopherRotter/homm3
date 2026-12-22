@@ -67,7 +67,8 @@ pub struct Thing {
     pub z: i32,
     /// Its anchor, which may lie off the map.
     pub at: [i32; 2],
-    /// The offsets from the anchor of the cells it blocks, and of its first entrance.
+    /// The offsets from the anchor of the cells it blocks (its further entrances among them), and of
+    /// its first entrance.
     pub body: Vec<[i32; 2]>,
     pub entrance: Option<[i32; 2]>,
 }
@@ -135,7 +136,7 @@ impl Canvas {
                     for c in 0..shape.width {
                         match shape.cell(c, r) {
                             Some((_, true)) if entrance.is_none() => entrance = Some([-c, -r]),
-                            Some((false, false)) => body.push([-c, -r]),
+                            Some((false, _) | (_, true)) => body.push([-c, -r]),
                             _ => {}
                         }
                     }
@@ -189,9 +190,10 @@ impl Canvas {
                 let passable = bits(&t.passable) | !colour;
                 let entrances = bits(&t.visitable) & !passable;
                 let cell = |k: i32| [-(k % 8), -(k / 8)];
-                let blocked = |k: &i32| (passable | entrances) >> k & 1 == 0;
-                let body: Vec<[i32; 2]> = (0..48).filter(blocked).map(cell).collect();
-                let entrance = (0..48).find(|&k| entrances >> k & 1 != 0).map(cell);
+                let entrance = (0..48).find(|&k| entrances >> k & 1 != 0);
+                let body = |&k: &i32| passable >> k & 1 == 0 && entrance != Some(k);
+                let body: Vec<[i32; 2]> = (0..48).filter(body).map(cell).collect();
+                let entrance = entrance.map(cell);
                 (known.unwrap_or(usize::MAX), t.class, body, entrance)
             })
             .collect();
