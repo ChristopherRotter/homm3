@@ -114,13 +114,17 @@ buildings by building index, empty for a faction without a town).
   paused game nobody resumes within `paused_game_ms` is void; a whole game's alike since M5 T9b.
   Still to come: ranked, both players agree, within the ladder's limit (M4 T6, §11).
 - **Upgrades.** A drain mode refuses new games and lets open ones finish; the operator then
-  upgrades. Code since M2 T5a: the first SIGINT or SIGTERM drains (`Refused { Draining }` for a
+  upgrades. Code since M2 T5a: a drain (`Refused { Draining }` for a
   creation, a waiting game ends, running and paused ones go on; a game whose full inbox missed
-  the signal asks the registry after its next message), the server stops once none
-  waits or runs (a running whole game never ends before E10: since M5 T9b the drain does not
-  wait for it, it plays on until the stop), a second signal stops it at once; stopped, the connections hear
-  `Goodbye { Shutdown }` and the journals stay for the next start. Games left open across an upgrade whose engine or content identity changed are
-  void. When state saves exist (ADR-0004 point 9, an adventure-lane topic for long games), a
+  the signal asks the registry after its next message) stops the server once none
+  waits or runs, but for the running whole games: they end since M7 T2, but may last days, so
+  since M5 T9b the drain does not wait for them, and they play on until they end or the stop;
+  stopped, the connections hear `Goodbye { Shutdown }` and the journals stay for the next start.
+  Since E22 M1 T2 a SIGINT (Ctrl-C) drains and any second signal stops at once, and a SIGTERM
+  stops at once without a drain (`systemctl stop` and `docker stop` send one, and would kill a
+  server that drains); until then the first of either drained. Games left open across an upgrade
+  whose engine or content identity changed are void (the engine's compared since E22 M1 T2,
+  `h3-server/src/engine.rs`); `h3-server check` says which before the upgrade. When state saves exist (ADR-0004 point 9, an adventure-lane topic for long games), a
   snapshot every M commands can shorten restores; the journal stays the source of truth.
 
 ## 8. Integrity: how a corrupted game is caught
@@ -630,8 +634,8 @@ the reading's peak, freed after.
 
 **The restart.** `registry::restore` re-runs every whole journal one after another, each
 awaited, before the server listens; a paused game is re-run at the start (to list it paused)
-and again at the join that resumes it. Whole games never end before E10, so the lobby's `[limits]
-games` (16) can hold 16 of them for ever. A restart then costs the sum: at the agents'
+and again at the join that resumes it. Until M7 T2 whole games never ended, so the lobby's
+`[limits] games` (16) could hold 16 of them for ever; they end now, but may last days. A restart then costs the sum: at the agents'
 volumes 50 to 80 ms a two-seat game-year (16 games: about a second); at the bound about 0.9 s
 (0.17 reading, 0.75 re-run), so 16 two-seat games hold the start back about 15 s and 16
 eight-seat ones (four times the commands) about a minute, each restored one holding about 115

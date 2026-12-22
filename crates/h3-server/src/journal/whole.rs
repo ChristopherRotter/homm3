@@ -34,7 +34,8 @@ use crate::whole::host::parse_hash;
 
 /// The version of a whole game's journal's format: bumped when its lines change (1 since E16 M5
 /// T9a; 2 since E24 M8 T2c1: the first line may name a host's stored map, [`GameStart::map`]). A
-/// journal of format 1 still reads: its game is an offer's.
+/// journal of format 1 still reads: its game is an offer's. The engine that wrote it is told by the
+/// first line's replay, not by this number ([`super::JOURNAL_FORMAT_VERSION`]).
 pub const GAME_JOURNAL_FORMAT_VERSION: u32 = 2;
 
 /// A whole game's journal's first line: the game as it started.
