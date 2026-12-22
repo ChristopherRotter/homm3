@@ -123,8 +123,7 @@ columns are one measure. With both fills the lab prints the same balances (25 ca
   search keeps its quality); or fit the work again with `budget.sh`, at the price of worse layouts.
 - **The bench baselines** `rmg/generate-xl` and `rmg/objective-xl` are left as they were, as asked. `bench-check` fails on
   both until they are set (a drop past the threshold is a failure too), so they go in before the pull request.
-- **`e30/obstacles`** (increment 5's lab) reads the old `Fill`'s and `Kind`'s insides and will conflict here.
-  `e30/objects` conflicts only in `obstacles.rs`'s `use` lines: keep both sides.
+- **The lab's branches** are joined with it on `e30/joined-fill` (below).
 
 ### Checked
 
@@ -154,3 +153,48 @@ columns are one measure. With both fills the lab prints the same balances (25 ca
 - 64 objects a set, one machine word, and `Fill::score` beyond. With 48 the map above had 56 cells beyond.
 - The tests' random maps come from fixed seeds and not from proptest, which `h3-rmg` does not depend on. So what they
   cover never changes.
+
+## The joined lab with the fill (2026-12-22, for increments 5 and 6)
+
+`e30/fill` merged into `e30/joined` (955c8680c, the obstacles' and the objects' labs) on `e30/joined-fill`. The increment 3
+repair comes with it.
+
+- **What had to change:** the step itself only fills the map, so `Around` only added to its lines. The lab also lifts
+  obstacles, marks cells and takes both back. `Around::again` (feature `lab`) reads one cell anew, and `ObstacleFill` calls it
+  for every cell it changes. `Fill::score`, `Fill::weigh` and the rest of step 13 that play builds are `e30/fill`'s,
+  line for line.
+  The search got cheaper by that alone; no move was rewritten.
+- **`LabMap`'s rivers** keep `leaves_out: false`: an unfinished river still ends the lab's map, as before, where play's custom
+  map now leaves it out.
+- **Nothing moved,** against `e30/joined`'s own build: 13 cases (`--players 2 --seeds 5 --from 4 --every 240 --work 0.5
+  --tries 1 --variants drawn+all`, judged), `--objects` in five ways (`--rows`; `moves:300` and `gate,tight` among them) and
+  `--obstacles plain,original,plain+search,plain+tight+search,after:12 --gaps moves=1000`, 65 and 78 lines, one a map: all
+  equal, the search's counters too.
+- **Tests:** on 30 random maps with 12 rounds of lifting, growing and taking back each, the lines are those of the map read
+  afresh, and the scores those of `Fill::score`. Without any one of the four calls it fails.
+
+### What the search on the obstacles costs now
+
+`gaps::Search::run`, one call, inclusive, on the six cases of `objects`' price table (`--objects "own;search=moves:N"`), million
+instructions. "× original" is the search alone by the original's whole run on that case, before the fill was cheaper
+and after:
+
+| case | 300 moves: before | after | growing in it | × original before | × original after | 1 000 moves: before | after | growing in it | × original before | × original after |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| S, one level | 1 163 | **239** | 26 % | 0.78 | 3.15 | 4 078 | **841** | 25 % | 2.76 | 11.10 |
+| M | 1 128 | **435** | 15 % | 0.34 | 0.91 | 3 280 | **1 245** | 15 % | 0.99 | 2.61 |
+| M, two levels | 1 035 | **519** | 12 % | 0.34 | 0.79 | 2 847 | **1 298** | 15 % | 0.85 | 1.99 |
+| L | 2 253 | **1 604** | 4 % | 0.61 | 1.43 | 7 462 | **5 201** | 4 % | 1.96 | 4.65 |
+| XL | 1 561 | **665** | 11 % | 0.10 | 0.31 | 5 226 | **2 150** | 12 % | 0.32 | 1.01 |
+| XL, two levels | 1 613 | **1 264** | 3 % | 0.18 | 0.33 | 5 109 | **3 773** | 3 % | 0.53 | 0.99 |
+
+- **The search costs 22 to 79 % less.** Growing obstacles costs 89 to 94 % less and is 3 to 26 % of the search (24 to 85 %
+  before). What is left are the floods, so a cheaper move is now a cheaper flood. L is the dear one,
+  probably for whole floods by a door (`E30-log-obstacles.md`, section 6); not counted on this case.
+- **Around the search** a stage has its frames, one map's rivers and the judging: about 10 to 330 million, from S to XL on two
+  levels (the difference of whole runs, not counted by itself).
+- **300 moves beside a whole new draw of the objects** (above): 2.8 of one on S, 1.1 on M (two levels 0.7), 1.6 on L,
+  0.3 on XL (two levels 0.2).
+- One case a size: L with 1 604 and M with 435 show how much the case matters. For a budget count more of them.
+- **Gates:** fmt, clippy with and without `h3-pack-rmg/lab`, the tests of `h3-rmg` (388, with the lab 389) and `h3-pack-rmg` (71,
+  the oracle's digests among them), `check-arch`, `check-rules`, `check-stubs`, `check-docs`. Coverage was not run again.
