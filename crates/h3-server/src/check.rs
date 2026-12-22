@@ -176,7 +176,13 @@ fn directory(data: &Path, by: &Opener) -> Result<(), Error> {
         Ok(found) if found.is_dir() => Ok(()),
         Ok(_) => Err(shown(&"the data directory is no directory")),
         Err(e) if e.kind() == io::ErrorKind::NotFound => {
-            by.note(format!("a new data directory {}", data.display()));
+            // A check of a service's configuration with a forgotten `data` ends here.
+            let service = if cfg!(target_os = "linux") {
+                " (the systemd service can write to \"/var/lib/h3-server\" alone)"
+            } else {
+                ""
+            };
+            by.note(format!("a new data directory {}{service}", data.display()));
             Ok(())
         }
         Err(e) => Err(shown(&e)),

@@ -23,6 +23,7 @@
 #   packaging/archive-server.sh <target>; packaging/test-archive.py <archive>
 #   packaging/build-server.sh <target> --trial-client
 #   packaging/try-archive.sh <archive> --client <trial_client>
+#   packaging/try-service.sh <archive> --client <trial_client>
 #   packaging/client/archive-client.sh <target>; packaging/client/test-archive.py <archive>
 #   packaging/try-client.py <archive>
 name: Package
@@ -267,7 +268,8 @@ jobs:
           compression-level: 0
           retention-days: ${{ inputs.keep || 7 }}
 
-  # Each archive on a machine of its own kind: unpacked elsewhere, served from, played against.
+  # Each archive on a machine of its own kind: unpacked elsewhere, served from, played against; on
+  # one also as the service its README.md describes.
   try-archive:
     needs: archive
     strategy:
@@ -303,6 +305,13 @@ jobs:
           client=from/trial-client-$TARGET/trial_client$exe
           chmod +x "$client"
           packaging/try-archive.sh --client "$client" "from/archive-$TARGET/homm3-server-"*"-$TARGET.$kind"
+
+      # The runner's own systemd, the README's own commands.
+      - name: Try it as a service
+        if: matrix.target == 'x86_64-unknown-linux-musl'
+        run: |
+          packaging/try-service.sh --client "from/trial-client-$TARGET/trial_client" \
+            "from/archive-$TARGET/homm3-server-"*"-$TARGET.tar.gz"
 
   # Each client on a machine of its own kind, without a screen and without the game: it starts, reads
   # its own files and says what it lacks. Its window is a person's to try.

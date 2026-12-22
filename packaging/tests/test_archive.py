@@ -68,7 +68,7 @@ class Operator(unittest.TestCase):
             if line.startswith("#") and "TO DO" in line and at > 5:
                 setting = next(line for line in lines[at:] if re.match(r"(# )?\w+ = ", line))
                 asked.append(setting.removeprefix("# ").split(" = ")[0])
-        self.assertEqual(asked, ["public_url", "data", "name"])
+        self.assertEqual(asked, ["bind", "public_url", "data", "name"])
 
 
 class Archives(unittest.TestCase):

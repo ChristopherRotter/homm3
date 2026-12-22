@@ -13,9 +13,10 @@
 //! `h3-server rebind <config.toml> <login> <public-key>`: the operator binds an account to a new
 //! key while the server is stopped (E16 M3 T2b, `h3_server::rebind`). Provisional: the command.
 //!
-//! `h3-server card <config.toml>`: prints the running server's signed card on standard output, for
-//! a web page (E16 M6 T2, `h3_server::card`): the card it gives a client's `Describe`, which holds
-//! for `[discovery] card_ms`. Provisional: the command.
+//! `h3-server card <config.toml>`: prints the running server's card on standard output (E16 M6 T2,
+//! `h3_server::card`): the one it gives a client's `Describe`, a line for each thing; with
+//! `--signed` before the configuration as it is signed, in JSON, for a web page: it holds for
+//! `[discovery] card_ms`. Provisional: the command.
 //!
 //! `h3-server backup <config.toml> <directory>`: copies the data directory of the running or stopped
 //! server into a new directory, with the configuration; `h3-server restore <config.toml>
@@ -59,7 +60,8 @@ use h3_server::{Asked, Config, REFUSED, start};
 const USAGE: &str = "\
 usage: h3-server <config.toml>                       runs the server
        h3-server check <config.toml>                 would it start, and which open games go on?
-       h3-server card <config.toml>                  the running server's public description
+       h3-server card <config.toml>                  does the running server answer, and as what?
+       h3-server card --signed <config.toml>         its public description as programs read it
        h3-server backup <config.toml> <directory>    copies its data, while it runs or not
        h3-server restore <config.toml> <directory>   fills an empty data directory from a copy
        h3-server rebind <config.toml> <login> <key>  gives an account a new key, while stopped
@@ -83,7 +85,8 @@ fn main() -> ExitCode {
         // Another flag is no configuration's name.
         [path] if !path.as_encoded_bytes().starts_with(b"-") => serve(path),
         [command, path, login, key] if command == "rebind" => rebind(path, login, key),
-        [command, path] if command == "card" => card(path),
+        [command, path] if command == "card" => card(path, false),
+        [command, flag, path] if command == "card" && flag == "--signed" => card(path, true),
         [command, path] if command == "check" => check(path),
         [command, path] if command == "list-key" => {
             print_or_fail("list-key", h3_server::list_key(&PathBuf::from(path)))
@@ -186,8 +189,9 @@ fn record(args: &[OsString]) -> ExitCode {
     }
 }
 
-/// The operator's card (E16 M6 T2): the running server's, on standard output.
-fn card(path: &OsString) -> ExitCode {
+/// The operator's card (E16 M6 T2): the running server's, on standard output, for a person or as it
+/// is `signed`.
+fn card(path: &OsString, signed: bool) -> ExitCode {
     let Some(config) = load(path) else {
         return ExitCode::FAILURE;
     };
@@ -199,8 +203,12 @@ fn card(path: &OsString) -> ExitCode {
         Err(e) => Err(h3_server::Error(format!("runtime: {e}"))),
     };
     match card {
-        Ok(card) => {
-            println!("{card}");
+        Ok((_, text)) if signed => {
+            println!("{}", h3_protocol::codec::encode_text(&text));
+            ExitCode::SUCCESS
+        }
+        Ok((card, _)) => {
+            println!("{}", h3_server::card_shown(&card));
             ExitCode::SUCCESS
         }
         Err(e) => {

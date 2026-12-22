@@ -2,7 +2,8 @@
 
 A server for games of homm3 between players over the internet or a home network. This page is for
 whoever runs one, and comes with every download. Files named `docs/…`, `src/…` and `packaging/…` are
-in the source (`SOURCE.txt` says where); nobody needs them to run a server.
+in the source (`SOURCE.txt` says where); nobody needs them to run a server. **No released client can
+join one yet**: until then a server is something to try ("What your players need").
 
 In the order you need it: [start it](#from-a-download), [what your players
 need](#what-your-players-need), [at home](#at-home), [as a service](#as-a-service-linux-systemd),
@@ -54,42 +55,23 @@ you are done trying.
 
 **Your own server** is `server.toml` in place of `example.toml`: it starts as it comes, with battles
 of the original's creatures, whole games on maps the players bring, and a ladder. Open it in an
-editor and fill in the lines marked `TO DO`: the address your players dial, where the data goes, and
-the server's name.
+editor and fill in the lines marked `TO DO`.
 
 ## What your players need
 
-- **The client**, from the same page as the server: `homm3-client-<version>-…`, a `.zip` for Windows,
-  a `.tar.gz` for Linux on a PC. Before 1.0 its version must begin as the server's does: 0.1.3 plays
-  with 0.1.0, 0.2.0 does not. They unpack it and start `h3-client`; its `README.txt` has the first
-  steps.
-- **Their own Heroes of Might and Magic III Complete**, as GOG.com sells it (not the "HD Edition" on
-  Steam). The client looks for it, and asks if it finds none. To name it: `.\h3-client install
-  "<folder>"` on Windows, `./h3-client install "<folder>"` on Linux.
-- **Your address**, letter by letter as `public_url` in your `server.toml` has it:
-  `wss://h3.example.org`, at home `ws://192.168.1.5:7878`. Their program refuses a server that calls
-  itself anything else.
+**No client of this version can join a server yet**: its menu's TCP/IP and Online say that playing
+over a network is not available. Only two test programs in the source can, typed at a command line
+([how](#the-test-programs-that-can-join-a-server)). Once a release's client can, this is what to
+send your players, with your own address in it:
 
-**But this version's client cannot join a server yet**: its menu's TCP/IP and Online say that playing
-over a network is not available. Until a later release can, only the two test programs in the
-source can, typed at a command line. With the source of your release (`SOURCE.txt`), Rust, CMake and
-a C compiler, in its folder `clients`:
-
-```sh
-export H3_INSTALL="<the folder of Heroes III>"
-# An account: asks for the password, keeps its key on this computer, prints the public key.
-cargo run --release -p h3-battle-client -- account ann
-# A battle of your `[[offer]]` field, against whoever takes the other side. --register makes the
-# account at your server, the first time only; without --login one plays without an account.
-cargo run --release -p h3-battle-client -- window --server wss://h3.example.org \
-    --create field --seat attacker --login ann --register Ann
-cargo run --release -p h3-battle-client -- window --server wss://h3.example.org \
-    --game 1 --seat defender --name Bob
-# A whole game on a map of one's own, by your `[[host_rules]]` sod, without an account; the others
-# join it with --game <number> --player <their seat> --window.
-cargo run --release -p h3-map-client -- connect wss://h3.example.org \
-    --upload my-map.h3m --rules sod --player 0 --window
-```
+> 1. You need your own Heroes of Might and Magic III Complete, as GOG.com sells it (not the "HD
+>    Edition" on Steam).
+> 2. From <https://github.com/ChristopherRotter/homm3/releases> take `homm3-client-0.1.0-…`, the
+>    `.zip` for Windows or the `.tar.gz` for Linux on a PC. Its version must begin as the server's
+>    does: 0.1.3 plays with 0.1.0, 0.2.0 does not.
+> 3. Unpack it and start `h3-client`. It looks for your game and asks if it finds none; its
+>    `README.txt` has the rest.
+> 4. The server's address, letter by letter: `wss://h3.example.org`
 
 ## At home
 
@@ -101,7 +83,8 @@ public_url = "ws://192.168.1.5:7878"     # this machine's address there: `ip add
 ```
 
 Let TCP port 7878 through this machine's firewall, and have the router always give it that address.
-Nothing is encrypted: never forward the port from the internet.
+Nothing is encrypted: never forward the port from the internet. To test it, run the `curl` under "Does
+it work?" (below) on another machine, with `http://192.168.1.5:7878/`.
 
 ## As a service (Linux, systemd)
 
@@ -113,7 +96,7 @@ download:
 sudo useradd --system --user-group --home-dir /var/lib/h3-server --shell /usr/sbin/nologin h3-server
 sudo tar -xzf homm3-server-0.1.0-x86_64-unknown-linux-musl.tar.gz -C /opt
 sudo ln -sfn homm3-server-0.1.0-x86_64-unknown-linux-musl /opt/h3-server
-sudo nano /opt/h3-server/server.toml   # data = "/var/lib/h3-server", and the lines marked TO DO
+sudo nano /opt/h3-server/server.toml   # data = "/var/lib/h3-server", and the other lines marked TO DO
 sudo cp /opt/h3-server/h3-server.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now h3-server
@@ -121,9 +104,18 @@ sleep 3; systemctl status h3-server    # does it run?
 sudo journalctl -u h3-server           # what it logged, and why it does not
 ```
 
+**If you ran it by hand before**, stop it and bring its configuration and its data along, before the
+line with `nano`; else the service is a new server, without your accounts and with another key, which
+your players' programs refuse. In the old folder:
+
+```sh
+sudo cp -a server.toml scenarios /opt/h3-server/
+sudo cp -a data /var/lib/h3-server
+sudo chown -R h3-server:h3-server /var/lib/h3-server
+```
+
 After a change of `server.toml`, ask first whether it is right, then restart. A restart prints
-nothing, not even when the server then refuses to start: look at its status, a few seconds later (at
-once it says `active (running)` in any case).
+nothing, not even when the server then refuses to start: its status tells, a few seconds later.
 
 ```sh
 sudo -u h3-server /opt/h3-server/h3-server check /opt/h3-server/server.toml
@@ -132,19 +124,18 @@ sleep 3; systemctl status h3-server
 ```
 
 - **Every command on this page runs as the server's user**, `sudo -u h3-server` as above, or the
-  server cannot read what the command wrote. If you ran one as root and the service now says
-  `Permission denied`: `sudo chown -R h3-server:h3-server /var/lib/h3-server`.
+  server cannot read what the command wrote. If that happened (`Permission denied`): the `chown`
+  above.
 - **A configuration it refuses** keeps it down (`status=78`) until you repair it and restart. After a
   crash it starts again within seconds; if it crashes at every start it gives up after about a
-  minute ("Start request repeated too quickly"). You can start it again a minute or so later, or at
-  once after `sudo systemctl reset-failed h3-server`.
-- The program and its packs stay in a folder of their version, the data outside of it; the link
-  `/opt/h3-server` says which version runs ("An upgrade", below).
+  minute, until `sudo systemctl reset-failed h3-server`.
+- The program stays in a folder of its version, the data outside of it; the link `/opt/h3-server`
+  says which version runs ("An upgrade", below).
 
 ## On the internet: behind a reverse proxy
 
-The server speaks plain WebSocket (`ws://`), without encryption. On the internet a reverse proxy in
-front of it holds the certificate and speaks `wss://` with the players.
+The server speaks without encryption (`ws://`). On the internet a reverse proxy in front of it holds
+the certificate and speaks `wss://` with the players.
 
 1. **A name**: at your domain's provider, a DNS record of type A from the name (`h3.example.org`) to
    your public address (AAAA for IPv6).
@@ -159,7 +150,9 @@ front of it holds the certificate and speaks `wss://` with the players.
    trusted_proxies = ["127.0.0.1"]          # the proxy, which names each player's own address
    ```
 
-4. **The proxy.** Caddy gets the certificate by itself; its whole `Caddyfile`:
+4. **The proxy.** [Caddy](https://caddyserver.com/docs/install) gets the certificate by itself. Its
+   package for Linux reads `/etc/caddy/Caddyfile`; with this as the whole file, run `sudo systemctl
+   reload caddy`:
 
    ```caddyfile
    h3.example.org {
@@ -188,10 +181,10 @@ front of it holds the certificate and speaks `wss://` with the players.
    }
    ```
 
-**Does it work?** Ask from another network, a phone's for example. In a browser
-`https://h3.example.org` shows an error (502) or an empty page: that is right, for the server speaks
-to players' programs alone. No warning about the certificate means that name, ports and proxy are in
-order. What a player's program does first, by hand:
+**Does it work?** Ask from another network, on a laptop at a phone's hotspot for example. A browser
+shows an error (502) or an empty page at `https://h3.example.org`, for the server speaks to players'
+programs alone; if it does not warn of the certificate, name, ports and proxy are in order. Then what
+a player's program does first:
 
 ```sh
 curl --http1.1 -i --max-time 3 -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
@@ -199,19 +192,17 @@ curl --http1.1 -i --max-time 3 -H 'Connection: Upgrade' -H 'Upgrade: websocket' 
     https://h3.example.org/
 ```
 
-`HTTP/1.1 101 Switching Protocols` is the server's own answer: players get in. (curl then waits for
-more and gives up.) `502` is the proxy's, with no server behind it.
+`HTTP/1.1 101 Switching Protocols` is the server's own answer: the way is open (curl then waits for
+more and gives up). `502` is the proxy's, with no server behind it. Now compare the `address` that
+`h3-server card` prints ("Running") with what your players type: their programs do so letter by
+letter, and refuse a server that calls itself anything else. A second name goes into `addresses =
+["wss://play.example.org"]`.
 
-- **The address is compared letter by letter.** A player's program goes on only if the server calls
-  itself exactly what the player typed. So write `public_url` as people type it: small letters, no
-  `/` at the end. `check` tells you of any other spelling. If players also come by another address (a
-  second name, one at home), list it: `addresses = ["ws://192.168.1.5:7878"]`.
 - **`trusted_proxies`** are the addresses whose `X-Forwarded-For` header the server believes: a
   connection from there counts, in every limit per address, as the client the header's last entry
-  names (an IPv6 client by its /64). Without it all players share one address's limits, 8
-  connections in all. List only proxies that set the header themselves. A private network may stand
-  for a proxy in a container (`"172.18.0.0/16"`), if nothing but the proxy is in it: whoever is in it
-  escapes the limits. A public network stops the start.
+  names (an IPv6 client by its /64). List only proxies that set the header themselves. A private
+  network may stand for a proxy in a container (`"172.18.0.0/16"`), if nothing but the proxy is in
+  it: whoever is in it escapes the limits.
 - **Another proxy** must pass the WebSocket upgrade and set that header, keep a quiet connection for
   at least `idle_timeout_ms` (300 s), and pass the server's pings on rather than answer them: by a
   missing answer the server knows a player whose network is gone (`ping_timeout_ms`, 30 s).
@@ -233,26 +224,25 @@ In the server's folder (Windows: `h3-server.exe` for `./h3-server`; of a service
 
 Every setting, with its meaning and default, is in `example.toml`.
 
-**Is it well?** `card` asks the running server for its public description and exits with 0 if it
-answers as it should, else with 1: the one health check there is. It counts the open connections
-(`players_online`) and games (`games_open`). There are no other metrics and no web page. The log
-names starts and stops, games that pause, end, are restored or void, and faults; not who connects or
-logs in.
+**Is it well?** `card` asks the running server and prints its name, its address, its version, and how
+many players are connected and games open (counted within the last minute). Its exit code is 0 if the
+server answers as it should, else 1: the one health check there is, beside the log, which names
+starts and stops, games that pause, end, are restored or void, and faults; not who connects or logs
+in.
 
 **Stopping.** `systemctl stop`, `docker stop` or any SIGTERM stops the server at once: every player
 hears a goodbye, the games stay in their journals, and the next start restores them. It takes a few
 seconds at most; the service gives it 30 (`TimeoutStopSec`), docker 10. Ctrl-C (SIGINT) drains it
 first: no new game, the waiting ones end, the running battles play on, and once none runs it stops;
-a second Ctrl-C stops it at once. A drain does not wait for running whole games, which may last days:
-the next start restores them. To drain a service: `sudo systemctl kill -s INT h3-server`. On Windows
-Ctrl-Break and closing the window stop at once; stop the server before you shut Windows down. No game
-is lost in any case: every command is in its journal, on the disk, before anyone is told of it.
+a second Ctrl-C stops it at once. A drain does not wait for running whole games, which may last days.
+To drain a service: `sudo systemctl kill -s INT h3-server`. On Windows Ctrl-Break and closing the
+window stop at once; stop the server before you shut Windows down. No game is lost in any case: every
+command is in its journal, on the disk, before anyone is told of it.
 
 **`check`** says whether this program starts on the configuration and the data directory, naming
-every fault, and what becomes of each open game: a line with its id, offer, seats (an account's login
-name, `anonymous`, `bot`, `computer` or `free`), state and commands, then `kept` or `void:` and why. It
-re-runs each game as the start does (well under a second a game, as a rule), changes nothing and may
-run beside a running server. It cannot see whether the address is free or the directory writable.
+every fault, and what becomes of each open game (`kept`, or `void:` and why), which it re-runs as the
+start does, well under a second a game as a rule. It changes nothing and may run beside a running
+server. It cannot see whether the address is free or the directory writable.
 
 | exit code | of `check` | of the server |
 |---|---|---|
@@ -272,9 +262,9 @@ one plays under any name, but not on a ladder.
   server may play, and make an account; `anonymous = false` only asks everybody to make one. For
   friends alone, let only them reach it: a VPN such as WireGuard or Tailscale, used as "At home", or
   a list of addresses in the proxy or the firewall.
-- **A forgotten password**: the player chooses a new one with `account <login>` ("What your players
-  need") and sends you the public key it prints. The key is no secret, but whoever's key you enter
-  has the account: be sure who asks. Then, for a service:
+- **A forgotten password**: the player chooses a new one with a test program's `account <login>` (at
+  the end of this page) and sends you the public key it prints. The key is no secret, but whoever's
+  key you enter has the account: be sure who asks. Then, for a service:
 
   ```sh
   sudo systemctl stop h3-server
@@ -287,50 +277,14 @@ one plays under any name, but not on a ladder.
 
 ## Backup, restore, upgrade
 
-In the folder of the download, `./h3-server backup server.toml <directory>`; of a service, its folder
-for backups made once:
+Of a service (else `./h3-server backup server.toml <directory>`), its folder for backups made once:
 
 ```sh
 sudo install -d -o h3-server -g h3-server -m 700 /srv/h3-backup
 sudo -u h3-server /opt/h3-server/h3-server backup /opt/h3-server/server.toml /srv/h3-backup/2026-12-31
 ```
 
-**`backup`** copies the data directory into a new or an empty directory (its parent must be there),
-while the server runs or not; no player notices. The copy is the server at the moment the command
-began: a battle in progress is in it as far as it was then, and one that ends meanwhile is in it
-once, open or over. With it go the configuration and the scenarios and maps it names outside the
-packs (`config/`; those from outside the configuration's directory in `config/elsewhere/`). The
-packs are not in it: they are the release's, so keep the archive you installed, or your own packs.
-Whatever the data directory holds that is not the server's is named and left out. An open game that
-a newer version of the server wrote is copied as it is, and named: this version would end it.
-
-- It ends with a line that says so and exit code 0 only once every file is on the disk; the
-  `manifest.toml` is written last. A run that fails says why, exits with 1 and takes away what it
-  wrote; one that was killed leaves a directory without a manifest, which `restore` refuses:
-  delete it.
-- **A backup is as secret as the server**: the key, the seeds and the seats' tokens of the open
-  games are in it. On Unix the files are for their owner only (0600, the directories 0700; an empty
-  directory you made for it yourself keeps the rights you gave it); on Windows they get the rights
-  of the folder you put them in, so choose one only you can read.
-  Encrypt a copy you send away. If the configuration names maps of your game installation
-  (`[[map]]`), they are in it too: not yours to pass on.
-- Run it as **the server's own user**, as above, never as root: a restore can then read it, and
-  no link someone put into the data directory gets at a file the user could not read. A link found
-  inside the data directory stops the backup; the data directory itself may be one.
-- It is a plain directory: pack it, encrypt it, send it away and delete old ones with your own
-  tools. The manifest names each file's length, SHA-256 (as `sha256sum` prints it) and last write.
-  The hashes find a damaged copy, not a forged one.
-- For a backup every night, let `cron` or a timer run a script as that user, with
-  `"/srv/h3-backup/$(date +%F)"` for the directory, and watch its exit code.
-
-**`restore`** fills the data directory that the configuration names from a backup. The server is
-stopped; the data directory is new or empty (move an old one away first, nothing is overwritten),
-and not inside the backup: restore with a copy of the configuration, not with the backup's own.
-Every file is checked against the manifest before the first is written. It does not touch the
-configuration: on a new machine, unpack the release, copy what is in the backup's `config/` to its
-place, and restore with that. A restore that was cut short leaves a data directory no server starts
-on: empty it and restore again. It ends with what `check` says of the restored directory: whether a
-start would work, and which of its open games go on. Of a service:
+And back again:
 
 ```sh
 sudo systemctl stop h3-server
@@ -339,6 +293,37 @@ sudo install -d -o h3-server -g h3-server -m 700 /var/lib/h3-server
 sudo -u h3-server /opt/h3-server/h3-server restore /opt/h3-server/server.toml /srv/h3-backup/2026-12-31
 sudo systemctl start h3-server
 ```
+
+Delete `/var/lib/h3-server.before` once all is well (`sudo rm -r`): the server's secret key is in it.
+
+**`backup`** copies the data directory into a new or an empty directory, while the server runs or
+not; no player notices. The copy is the server at the moment the command began, the battles in
+progress as far as they were then. With it go the configuration and the scenarios and maps it names
+outside the packs (`config/`; those from outside the configuration's directory in
+`config/elsewhere/`). The packs are not in it: keep the archive you installed, or your own packs.
+What in the data directory is not the server's is named and left out.
+
+- Only exit code 0 means that every file is on the disk. A run that was killed leaves a directory
+  without a `manifest.toml`, which `restore` refuses: delete it.
+- **A backup is as secret as the server**: the key, the seeds and the seats' tokens of the open
+  games are in it. On Unix the files are for their owner only (an empty directory you made for it
+  yourself keeps the rights you gave it); on Windows they get the rights of the folder you put them
+  in, so choose one only you can read. Encrypt a copy you send away. If the configuration names maps
+  of your game installation (`[[map]]`), they are in it too: not yours to pass on.
+- Never run it as root: no link someone put into the data directory then gets at a file the server's
+  user could not read. A link found inside the data directory stops the backup; the data directory
+  itself may be one.
+- It is a plain directory: pack it, send it away and delete old ones with your own tools. The
+  manifest names each file's length, SHA-256 and last write; that finds a damaged copy, not a forged
+  one.
+- For a backup every night, let `cron` or a timer run a script as that user, with
+  `"/srv/h3-backup/$(date +%F)"` for the directory, and watch its exit code.
+
+**`restore`** fills the data directory that the configuration names, new or empty, from a backup,
+every file checked before the first is written. It does not touch the configuration: on a new
+machine, unpack the release, copy what is in the backup's `config/` to its place, and restore with
+that. A restore that was cut short leaves a data directory no server starts on: empty it and restore
+again. It ends with what `check` says of the restored directory.
 
 - **What came after the backup is gone**: accounts made since are free names again, a changed key
   or display name is the old one, ratings are what they were, games finished since are in progress
@@ -361,7 +346,7 @@ new=/opt/homm3-server-0.2.0-x86_64-unknown-linux-musl
 sudo tar -xzf homm3-server-0.2.0-x86_64-unknown-linux-musl.tar.gz -C /opt
 sudo mv $new/server.toml $new/server.toml.new        # to see what is new in it
 sudo cp -a $old/server.toml $old/scenarios $new/
-sudo cp -a $old/maps $new/                           # if your server.toml names maps there
+sudo cp -a $old/maps $new/                           # only if you made a folder `maps` there
 sudo -u h3-server $new/h3-server check $new/server.toml        # beside the running server
 ```
 
@@ -390,7 +375,7 @@ not know. What happened under the new one is gone then. With `old` and `new` set
 
 ```sh
 sudo systemctl stop h3-server
-sudo mv /var/lib/h3-server /var/lib/h3-server.new
+sudo mv /var/lib/h3-server /var/lib/h3-server.new    # delete it later: the secret key is in it
 sudo install -d -o h3-server -g h3-server -m 700 /var/lib/h3-server
 sudo -u h3-server $old/h3-server restore $old/server.toml /srv/h3-backup/before-0.2.0
 sudo ln -sfn $old /opt/h3-server
@@ -544,15 +529,14 @@ where results count, on `strict-fixed`, and whole games on `faithful`.
 (`[server] name`, `description`, `operator`), its addresses, protocol and version, the rulesets of
 its offers and ladders, whether anonymous play is allowed, and the number of open connections, games
 and each ladder's players (`[discovery] counts = false` leaves those out). It is signed by the
-server's key and holds for a day (`card_ms`). Any client gets it without a login; `h3-server card`
-prints it, for a web page: refresh the page's copy before it expires. A card that would break its
-bounds (8 KiB, 16 rulesets, 16 ladders, names of 64 bytes, 64 peers) stops the start.
+server's key and holds for a day (`card_ms`). Any client gets it without a login; `h3-server card
+--signed server.toml` prints it for a web page: refresh the page's copy before it expires.
 
-**Peers** are the servers you vouch for, each a `[[peer]]` with its key (its card's `key`, which its
-operator reads off `h3-server card`) and its address, letter by letter its `public_url` or one of its
-`addresses`. The server fetches their cards at start and every `[discovery] refresh_ms` (an hour),
-each within `timeout_ms` (10 s), and passes them on to any client that asks. A peer that fails is
-logged, and its last good card is passed on until it expires. A peer runs the same protocol version.
+**Peers** are the servers you vouch for, each a `[[peer]]` with its key and its address as its
+operator reads them off `h3-server card`, letter by letter. The server fetches their cards at start
+and every `[discovery] refresh_ms` (an hour), each within `timeout_ms` (10 s), and passes them on to
+any client that asks. A peer that fails is logged, and its last good card is passed on until it
+expires. A peer runs the same protocol version.
 
 With each peer's card come those the peer passes on, with the chain of keys that vouches for each,
 which a client checks. `depth` says how far: 1, the peers' own cards only; 2 (the default), also
@@ -576,11 +560,10 @@ address = "wss://h3.example.net"   # an address the server answers at, as its id
 ```
 
 and sign it with `./h3-server sign-list --key community.key community.toml > community.json` (at most
-128 servers). A server serves the lists in `<data>/lists/` (files ending in `.json`, at most 16, read
-at start and at each refresh in their names' order), fetches the cards of the servers they name as
-it fetches its peers', and passes them on marked with the list's key. It skips and logs a file that
-does not read, a list that is forged or expired, and a second list of the same key. Sign a list again
-before it expires; removing its file drops its servers at the next refresh.
+128 servers). A server serves the lists in `<data>/lists/` (at most 16 files ending in `.json`, read
+at start and at each refresh), fetches the cards of the servers they name as it fetches its peers',
+and passes them on marked with the list's key. It skips and logs a list it cannot use. Sign a list
+again before it expires; removing its file drops its servers at the next refresh.
 
 **Root certificates**: a card at `wss://` is fetched only from a server whose certificate the
 system's root certificates vouch for: on Linux those in `/etc/ssl/certs` and the like (the package
@@ -588,6 +571,26 @@ system's root certificates vouch for: on Linux those in `/etc/ssl/certs` and the
 `SSL_CERT_DIR` names. Without any, or on a processor from before about 2013 (it needs AES-NI,
 PCLMULQDQ, BMI1, ADX, AVX and AVX2, on aarch64 NEON and the AES, PMULL and SHA-2 extensions), those
 fetches fail and are logged; nothing else needs them.
+
+### The test programs that can join a server
+
+With the source of your release (`SOURCE.txt`), Rust, CMake and a C compiler, in its folder `clients`:
+
+```sh
+export H3_INSTALL="<the folder of Heroes III>"
+# An account: asks for the password, keeps its key on this computer, prints the public key.
+cargo run --release -p h3-battle-client -- account ann
+# A battle of the `[[offer]]` field, against whoever takes the other side. --register makes the
+# account at the server, the first time only; without --login one plays without an account.
+cargo run --release -p h3-battle-client -- window --server wss://h3.example.org \
+    --create field --seat attacker --login ann --register Ann
+cargo run --release -p h3-battle-client -- window --server wss://h3.example.org \
+    --game 1 --seat defender --name Bob
+# A whole game on a map of one's own, by the `[[host_rules]]` sod, without an account; the others
+# join it with --game <number> --player <their seat> --window.
+cargo run --release -p h3-map-client -- connect wss://h3.example.org \
+    --upload my-map.h3m --rules sod --player 0 --window
+```
 
 ### Which build this is
 
@@ -597,13 +600,7 @@ fetches fail and are logged; nothing else needs them.
 h3-server 0.1.0 (commit <40 hex digits>, protocol 151, battle journal 8, game journal 2)
 ```
 
-- **The commit** is the source the program was built from, with `-dirty` behind it when that source
-  was changed; `unknown` for a plain `cargo build`. Name the line in a report of a bug.
-- **The protocol**: before 1.0 a server greets only clients and peers of its own.
-- **The journals' formats**, a battle's and a whole game's: a game whose journal is of another format
-  ends, as under another `0.x`.
-
-A program for another machine is built from a checkout with `packaging/build-server.sh <target>`:
-`x86_64-unknown-linux-musl` or `aarch64-unknown-linux-musl`, one static file for any Linux of that
-processor, or `x86_64-pc-windows-gnu`, which needs nothing beside Windows. The script's head says what
-the host needs.
+Name the line in a report of a bug. The commit is the source the program was built from, `-dirty`
+if that was changed. Before 1.0 a server greets only clients and peers of its own protocol, and a
+game whose journal is of another format ends, as under another `0.x`. `packaging/build-server.sh
+<target>` in the source builds the program for another machine.

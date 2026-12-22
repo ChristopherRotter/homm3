@@ -47,7 +47,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use h3_protocol::wire::{CardContent, CardPeer, ServerCard, WireU64};
+use h3_protocol::wire::{CardContent, CardPeer, ServerCard, SignedCard, WireU64};
 use tokio::net::TcpListener;
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
@@ -89,6 +89,7 @@ pub mod whole;
 mod tests;
 
 pub use backup::{BACKUP_FORMAT_VERSION, backup, restore};
+pub use card::shown as card_shown;
 pub use config::{BotSeat, Config, Limits};
 pub use journal::JOURNAL_FORMAT_VERSION;
 pub use ladders::LADDER_LOG_FORMAT_VERSION;
@@ -439,6 +440,7 @@ fn notes(config: &Config, address: SocketAddr) -> Vec<String> {
         ));
     }
     for (key, url) in server.dialed() {
+        notes.extend(unreached(server, (key, url.as_str()), address));
         if let Some(usual) = address::usual(url) {
             notes.push(format!(
                 "[server] {key} = {url:?}: only players who type it exactly so get in, as their \
@@ -455,6 +457,46 @@ fn notes(config: &Config, address: SocketAddr) -> Vec<String> {
              connections and {} games; with the proxy on this machine write trusted_proxies = \
              [\"127.0.0.1\"]",
             limits.connections_per_address, limits.games_per_address
+        ));
+    }
+    notes
+}
+
+/// Why nobody may reach the address `url` of the setting `key` on a server that listens on
+/// `address`: it listens to this machine alone, or on another port than the one a program dials
+/// when the address names none. A hint: a proxy may stand between. One at another address than this
+/// machine's is taken for that; the shipped configuration names this machine's whether there is one
+/// or not. `wss://` always needs a proxy ([`notes`]).
+fn unreached(
+    server: &config::Server,
+    (key, url): (&str, &str),
+    address: SocketAddr,
+) -> Vec<String> {
+    let proxied = (server.trusted_proxies.iter()).any(|proxy| !proxy.is_this_machine());
+    let Some((host, port)) = address::plain(url).filter(|_| !proxied) else {
+        return Vec::new();
+    };
+    let mut notes = Vec::new();
+    if address.ip().is_loopback() && !address::is_this_machine(host) {
+        let open = SocketAddr::new(
+            match address {
+                SocketAddr::V4(_) => IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED),
+                SocketAddr::V6(_) => IpAddr::V6(std::net::Ipv6Addr::UNSPECIFIED),
+            },
+            address.port(),
+        );
+        notes.push(format!(
+            "[server] bind = {:?} takes connections from this machine alone, so nobody else \
+             reaches {key} = {url:?}: for a home network write bind = \"{open}\"",
+            server.bind
+        ));
+    }
+    let listens = address.port();
+    if port.is_none() && ![0, 80].contains(&listens) {
+        let rest = url["ws://".len()..].replacen(host, &format!("{host}:{listens}"), 1);
+        notes.push(format!(
+            "[server] {key} = {url:?} names no port, so players' programs dial port 80, but the \
+             server listens on {listens}: write \"ws://{rest}\""
         ));
     }
     notes
@@ -576,11 +618,12 @@ pub(crate) fn parent(path: &Path) -> &Path {
     }
 }
 
-/// The running server's signed card (E16 M6 T2), as the operator's `h3-server card` prints it for a
-/// web page: the card the server on the configuration's data directory gives a client's `Describe`
-/// at its `bind` address (the loopback address for an unspecified one), checked as a client checks
-/// it, its key the data directory's. The signed card's JSON text (`h3_protocol::wire::SignedCard`).
-pub async fn card(config: &Config) -> Result<String, Error> {
+/// The running server's card (E16 M6 T2), read and as it is signed: the card the server on the
+/// configuration's data directory gives a client's `Describe` at its `bind` address (the loopback
+/// address for an unspecified one), checked as a client checks it, its key the data directory's.
+/// The operator's `h3-server card` prints the first ([`card_shown`]), with `--signed` the second as
+/// JSON, for a web page.
+pub async fn card(config: &Config) -> Result<(ServerCard, SignedCard), Error> {
     use h3_protocol::connection::Signer as _;
     let key = key::ServerKey::existing(&config.server.data)?.key();
     let bind = &config.server.bind;
@@ -604,9 +647,9 @@ pub async fn card(config: &Config) -> Result<String, Error> {
     ) {
         return Err(failed(&format!("no welcome: {welcome:?}")));
     }
-    let (_, signed) = client.describe(1).await.map_err(|e| failed(&e))?;
+    let card = client.describe(1).await.map_err(|e| failed(&e))?;
     client.close().await;
-    Ok(h3_protocol::codec::encode_text(&signed))
+    Ok(card)
 }
 
 /// `text` from a file, or a file's name, fit for a line on a terminal: at most its first `most`

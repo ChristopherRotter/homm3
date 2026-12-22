@@ -86,6 +86,12 @@ class Guards(unittest.TestCase):
         text = lines("package.yml") + lines("release.yml")
         self.assertFalse([line for line in text if "continue-on-error" in line])
 
+    def test_the_service_is_tried_on_a_runner(self):
+        steps = "\n".join(self.package["try-archive"]["steps"])
+        self.assertLess(steps.index("packaging/try-archive.sh"), steps.index("packaging/try-service.sh"))
+        only = "if: matrix.target == 'x86_64-unknown-linux-musl'"
+        self.assertEqual([line for line in self.package["try-archive"]["steps"] if line.startswith("if:")], [only])
+
     def test_no_archive_leaves_unchecked(self):
         for job, script in {"archive": "packaging/test-archive.py", "client": "packaging/client/test-archive.py"}.items():
             steps = "\n".join(self.package[job]["steps"])

@@ -138,7 +138,7 @@ key() {
         ! card=$(compose exec -T h3-server h3-server card server.toml 2> /dev/null) || break
         sleep 0.2
     done
-    grep -E -o '\\"key\\":\\"[0-9a-f]{64}' <<< "$card" | head -n 1 | tail -c 65 ||
+    grep -E '^key +[0-9a-f]{64}$' <<< "$card" | tail -c 65 ||
         fail "no card with a key: $(compose logs h3-server)"
 }
 must() {
