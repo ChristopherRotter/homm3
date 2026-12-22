@@ -749,4 +749,4 @@ From T6's entry (E24 M6 T6, the other visit windows).
   to §6.45, the log's "M6 T6f"; MCL-Q235 to MCL-Q239 answered and built; `MCL-STUB-115` new);
   **T6h done** 2026-12-22 (the combination's question after a gain and the creature dialog's right
   presses; design §6.48, §6.49, the log's "M6 T6h"; `MCL-STUB-111` and `-101` lifted, `-125` and
-  `-126` new; MCL-Q255 open to the user): **T6 done.**
+  `-126` new; MCL-Q255 answered (a), as built): **T6 done.**

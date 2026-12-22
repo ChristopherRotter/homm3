@@ -2302,7 +2302,8 @@ change: the engine asks nothing at a gain by design (`E08-rewards.md` §8.3) and
   its 48 callers by the question's flag, and in each handler of a human's visit whether the gift
   comes before or after the box: after it everywhere but `grant_rewards` 0x49FA90 (Pandora's Box,
   the events), which gives each artifact as it lists it, **so its question comes before the box
-  that shows the artifact** (MCL-Q255); the market's before its redraw.
+  that shows the artifact** (MCL-Q255, answered (a) the same day: as built); the market's before
+  its redraw.
 - **Built** (*provisional* where the agent chose): `h3_map_view::gained` (what a gain completes
   from the engine's details before and after it and the player's memory; the question posed as the
   visit's next question; the assembly's position) and `engine::Gained` (a record's gains with the

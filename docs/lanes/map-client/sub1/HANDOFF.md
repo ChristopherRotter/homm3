@@ -19,9 +19,8 @@ lane HANDOFF's (three sessions).
   the view of the world (§6.46, §6.47), **T6h** the combination's question after a gain and the
   descriptions held over the creature dialog (§6.48, §6.49). No engine change. Their questions
   (MCL-Q229 to Q231, Q235 to Q239, Q245 to Q249) answered and built, but MCL-Q249 (b), queued ("The
-  profiles' next pass"). **Open to the user:** MCL-Q255 (Pandora's and an event's combination
-  question comes before the box that shows the artifact; (a) the original's, as built, recommended)
-  and MCL-Q215 (the meeting's background with an ally).
+  profiles' next pass"). MCL-Q255 (a), as built, and MCL-Q215 (b), built, are answered too
+  (2026-12-22): the questions left open are those the review list names.
 - **Stubs of T6 left:** `MCL-STUB-115` (the Spell Book pressed at the Altar), `-120` (the
   footprints on the view of the world's minimap: the adventure and server lanes'), `-121` (the
   puzzle map's button), `-125` (a beaten hero's artifacts ask nothing: needs the client lane's

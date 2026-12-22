@@ -4139,7 +4139,8 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
     resources and the levels);
   - **the rewards' (`grant_rewards`) before the box that shows the artifact**: the loop puts each
     artifact's picture in the box being gathered, gives it, and shows the box after the last (or
-    at eight pictures, before the eighth's gift);
+    at eight pictures, before the eighth's gift): the original's order, kept in play by the user's
+    answer (MCL-Q255 (a), 2026-12-22);
   - **the market's after the price is paid and before the window is drawn again** (0x5EDB11, then
     `market_wanted` −1 and the redraw at 0x5EDD12): the pair, the entry and the gold still show
     under it.
