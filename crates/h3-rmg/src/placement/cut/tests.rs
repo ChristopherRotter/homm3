@@ -193,6 +193,33 @@ fn a_cell_hangs_on_the_sites_alone() {
     }
 }
 
+/// Two former neighbours almost opposite each other: their sides meet far off the map, further than
+/// an `i32` goes, until its edge cuts them off.
+#[test]
+fn sides_may_meet_far_off_the_map() {
+    let middle = 72 * UNIT;
+    // The third site closes the ring on one side; the first two meet on the other.
+    let ring = Cell {
+        corners: [1, 3, 2].map(|site| Corner { site, at: [0; 2] }).into(),
+        ..Cell::default()
+    };
+    for more in (1..100).chain((1..60).map(|k| k * k)) {
+        let mut at = [[0; 2], [15_000 + more, 1], [-15_000, -1], [0, 5_000]];
+        for _ in 0..4 {
+            at = at.map(|[x, y]| [-y, x]);
+            let all: Vec<Site> = (0..)
+                .zip(at)
+                .map(|(id, p)| Site {
+                    id,
+                    at: p.map(|v| v + middle),
+                })
+                .collect();
+            let of = |former: &Cell| cell_from(144, &all, &[12; 4], former);
+            assert_eq!(of(&ring), of(&Cell::default()), "{at:?}");
+        }
+    }
+}
+
 /// The test for a cut errs on one side only: a site it lets go cuts nothing.
 #[test]
 fn a_site_that_cuts_is_never_passed_over() {
