@@ -25,6 +25,9 @@ services:
       - data:/opt/h3-server/data
       # Maps of yours that `server.toml` names as `file = "maps/<name>.h3m"`:
       # - ./maps:/opt/h3-server/maps:ro
+      # Where backups go, a directory of this machine that belongs to the server's user (chown
+      # 65532:65532): docker compose exec h3-server h3-server backup server.toml /backup/<day>
+      # - ./backup:/backup
     # No `ports`: only the proxy reaches the server, which speaks without encryption.
     networks: [proxy]
     read_only: true

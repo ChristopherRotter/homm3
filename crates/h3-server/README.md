@@ -217,7 +217,34 @@ docker compose logs h3-server
 - The key, the accounts, the games and the ratings are in the volume `data`; a directory of the
   host in its place must belong to user 65532 (`chown 65532:65532`). `docker compose down` keeps
   the volume, `--volumes` deletes it.
+- A backup needs a directory of the host, mounted (the commented line in `compose.yaml`):
+  `docker compose exec h3-server h3-server backup server.toml /backup/2026-12-31`. It holds the
+  server's key, as the volume does.
+- **An upgrade**: set the new version in `compose.yaml`, ask it which games it would end
+  (`docker compose run --rm --no-deps h3-server check server.toml`, beside the running server), make
+  the backup, then `docker compose up -d`.
 - The image has a health check, `h3-server card`: `docker ps` shows it. `docker stop` ends the
   running connections with a goodbye at once; the games are in their journals.
 - There is no `latest`: a new `0.x` ends the games in progress, so you raise the version yourself,
   after reading the release's notes.
+
+## Verifying a download
+
+Every file of a release, and the image, is built by the repository's own workflow
+(`.github/workflows/release.yml`) from one commit, and GitHub attests that
+([artifact attestations](https://docs.github.com/actions/concepts/security/artifact-attestations)).
+With a recent version of GitHub's command-line tool, `gh`:
+
+```sh
+gh attestation verify homm3-server-0.1.0-x86_64-unknown-linux-musl.tar.gz \
+    --repo ChristopherRotter/homm3 \
+    --signer-workflow ChristopherRotter/homm3/.github/workflows/release.yml
+gh attestation verify oci://ghcr.io/christopherrotter/homm3-server:0.1.0 \
+    --repo ChristopherRotter/homm3 \
+    --signer-workflow ChristopherRotter/homm3/.github/workflows/release.yml
+```
+
+It prints the commit and the run that made the file, and fails for any other file. `SHA256SUMS`
+beside the downloads tells only that a download is whole (`sha256sum --check --ignore-missing
+SHA256SUMS`): whoever could replace a file could replace it too. `versions.json` names the
+release's protocol, journal formats and hash versions.
