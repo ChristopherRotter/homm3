@@ -111,7 +111,7 @@ a pilot) a draw, half a point each.
 | T7b2 | The head-to-head harness: `h3 ai duel` (or a sweep mode) on the 1v1 maps above (the generated ones made in-process), each game to its end (E10's verdict) or the day limit, resumable as the sweep, its summary the score with its interval by profile, difficulty and map set, both variants' turn times; tests |
 | T7c | **In progress** (the turn times open, T7c9). The measurement: a pilot for the day limit and the number of generated maps, the full run, both variants' turn costs against point 13 (Good to Go watched, the host's cache only if a game is over); the checkpoint on the gap. Done: T7c1, the fair variant's faults read from its lost games; T7c2 and T7c3, three guesses of its world changed; T7c4, the audit; T7c5, T7c7 and T7c8, the scores (policy 33, 40, 41); T7c6 and T7c9, the turns' cost cut |
 | T7d | The guesses: AI-STUB-44's market window (opened before the fair variant decides, or the guess kept and the stub closed, by a measure of fair against fair) and the guesses T7c's games single out; cut at T7c's checkpoint. Built so far, before the full run, as T7d1 to T7d8: AI-STUB-44, -37, -42 and -38; the hero fight factors (AI-STUB-8), the defender's split and the quick battle (AI-Q96); AI-STUB-27; the merge. The guesses T7c's games singled out were built with T7c (T7c2, T7c3). Added on the way: T7d12, the fair player pays for what the engine gives its seat (AI-Q101); T7d13, a gate closed to a hero that came back through it (AI-Q102) |
-| T7e | The callers' defaults switched to the fair variant by their lanes (the server's offer, the shell, the env's seats; the ai lane's own `h3 ai` defaults), each lane's inbox told. The ai lane's part is built (`wip/e31-t7e`), held until the turn times are known (AI-Q100) |
+| T7e | The callers' defaults switched to the fair variant by their lanes (the server's offer, the shell, the env's seats; the ai lane's own `h3 ai` defaults), each lane's inbox told. The ai lane's part is built (AI-Q100) |
 | T7f | The closure: the exit's audit, the archive, the README and BACKLOG (`shared/`), ADR-0030's last amendments, the checkpoint |
 
 ### Tasks done
@@ -191,6 +191,10 @@ a pilot) a draw, half a point each.
 - **T7d13** (2026-12-22, `cross-lane`, AI-Q102): a gate or monolith with one exit is closed to a hero
   that came back through it, for its turn (CPU-PLN-012); `POLICY_VERSION` 41, `Memory` v24.
   `E31-log.md` T7d13.
+- **T7e, the ai lane's part** (2026-12-22, AI-Q100): the fair variant the default of `Variant`, `h3 ai
+  computer` and `h3 ai sweep`; the gated workload, the trace and the original-data gate name the
+  faithful one; the server, map-client and client lanes told. No choice, version or hash moved.
+  `E31-log.md` T7e.
 - **T7f1** (2026-12-22): the closure's audit found AI-QUIRK-3 without its regression test: written.
   The rest of T7f waits for the closure. `E31-log.md` T7f1.
 

@@ -5528,7 +5528,58 @@ In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policie
     box's edge or pass a teleporter or a built Castle Gate. War a further -16 %, other turns up to -31 %.
 - **After:** the two turns 0.36 to 0.40 s and 0.54 to 0.59 s (three runs, two games at once, nothing else
   running); the scan's other games over 0.7 s now 0.15 to 0.39 s.
-- **The turn times of both variants, alone on the machine: GAP** (`sweep41-fair`, `sweep41-faithful`).
+- **The turn times of the fair variant, alone on the machine** (ADR-0030 point 13; all 160 shipped maps, both
+  profiles, five difficulties, to day 28: 1600 games, 208 320 turns, two games at once): **inside the
+  budget in every game.** No refusal or stall; all 1600 end as in the first scan.
+
+  | size | budget, a game's mean | turns | mean | the slowest game's mean | the longest turn |
+  |---|---|---|---|---|---|
+  | S | 50 ms | 34 160 | 8.6 ms | 36 ms (Fort Noxis) | 148 ms (Good to Go) |
+  | M | 160 ms | 85 680 | 21.9 ms | 81 ms (Hoard(Allies)) | 261 ms (Dwarven Tunnels(Allies)) |
+  | L | 200 ms | 57 960 | 29.3 ms | 88 ms (The Gauntlet) | 361 ms (Meeting in Muzgob) |
+  | XL | 300 ms | 30 520 | 46.7 ms | 114 ms (Serpents Treasure) | 356 ms (Race for Ardintinny) |
+
+  Policy 33 (T7c5): mean 65.4 ms, 20 games over, the longest turn 1.68 s.
+- **The faithful variant's: GAP** (running).
 - **What is left** in such turns: the worlds (38 % of War's), the read-ahead of the hero's own searches
   (`h3-adventure`'s), the turn start's Grail target (0.16 G a turn on South).
 
+## T7e — the callers' defaults, the ai lane's part (2026-12-22, increment 7)
+
+- **Built** (AI-Q22, decision 3; AI-Q100, after the measured gap, T7c5): `h3_game::computer::Variant`'s default is `Fair` (it was
+  `Faithful`), and `h3 ai computer` and `h3 ai sweep` take it without `--variant`
+  (`ai/mod.rs`, `Args::variant`: `Variant::default()` in place of a named one). The help texts,
+  the module documentation of `computer.rs` and `sweep.rs`, `AdventureEnv::with_computers`'
+  and three traps say so.
+- **What keeps the faithful variant by name:** `benches/ai/computer-turns-towns-36.toml`
+  (`--variant faithful`: it counts inside `h3_game::computer::choose`, which `choose_fair` never
+  enters, so without the name the count would be 0); `h3-sim`'s original-data gate
+  (`examples/original_data.rs`, named before); `h3 ai trace`, which has no option (the
+  original's trace, compared by `clients/capture/h3trace.py`). A sweep's result without a
+  `variant` key (before T6f2) still reads as the faithful one's.
+- **For whoever repeats an old command:** a sweep's folder holds one variant, so resuming a
+  faithful folder from before T7e without `--variant faithful` is refused, not mixed. Every `h3
+  ai sweep` and `h3 ai computer` line of this log before T7e that names no variant means the
+  faithful one.
+- **No choice changed:** no `POLICY_VERSION`, no memory encoding, no hash.
+- **The other lanes:** the server's default is the fair one already (T6f2, its offers' and its
+  host rules' `Computer`); the clients' own host plays no computer turn yet (`MCL-STUB-5`), so
+  their default is a note for when it does. Inbox entries: the server's, the map-client's, the
+  client's.
+- **Tests:** `ai/tests.rs`' `the_commands_play_the_fair_variant_unless_the_faithful_one_is_named`
+  (no name, both names, a sweep's result file, the workload's arguments and its counted function);
+  `computer/tests/fair.rs`' `a_variant_chooses_as_its_entry` (the default).
+- **Verify** (by hand, not the scoped verify): `cargo fmt --check`; `h3-game`'s
+  `computer::tests::fair` and `computer::armies::arrange` (6 tests); `h3-cli`'s `ai::tests` (15);
+  `cargo clippy -p h3-cli -p h3-game -p h3-sim --all-targets -- -D warnings`; `check-rules`,
+  `check-stubs`, `check-docs`, `check-arch`: all pass. The workload's own arguments in a debug
+  build, without callgrind: 8 362 commands, 519 answers, the longest turn 133, the games T6b
+  recorded; the same line without a name (the fair variant): 6 897 commands, 537 answers, 115.
+- **On the merged code** (policy 40, `master`'s E12 T47 in it): `h3-game`'s `computer::` (440), `h3-sim`
+  (179), `h3-cli`'s `ai::` (28) and its golden replays, clippy of the three, fmt, `check-arch`,
+  `check-rules`, `check-stubs`, `check-docs` and `check-exe-map` pass. What is measured by name kept the
+  faithful player, compared with the build before the switch: the workload's arguments play the same
+  games (9 737 commands, 673 answers, the longest turn 184; without a name now 8 691, 531 and 117, what
+  `--variant fair` gave), and `h3 ai trace` prints the same bytes (Fort Noxis, seven days). No golden
+  replay takes a command from the computer player: they hold recorded commands. `bench-check` was not
+  run: its baseline is past the threshold anyway (T7c6).

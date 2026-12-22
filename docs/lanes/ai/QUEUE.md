@@ -28,15 +28,15 @@ budget held); their tasks in
 - **E31 increment 7** (fair against faithful head to head, the closure; refined 2026-12-21, AI-Q94;
   the epic file's "Increment 7": its decisions and task table). Done: T7a, T7b, T7c1 to T7c4 (the
   fair variant's lost games read, four faults fixed; three guesses of its world changed; the audit),
-  T7c5 to T7c8 (the scores of policy 33, 40 and 41, the turns' cost cut), T7c9 but its measurement, T7d1 to T7d8 (the rules and
-  stubs built before the full run), T7d12 (the fair player pays for what its seat is given, AI-Q101), T7d13 (a gate closed after a trip and back, AI-Q102)
-  and T7f1. In this order now:
-  - **T7c9**'s rest, **in progress**: both variants' turn times over the shipped maps against ADR-0030 point 13 (`h3 ai sweep`, alone on the machine; Good to Go watched), written into the log's gap.
-    For generated maps quote seeds 100 on, never 0 to 99, where the guesses were chosen (T7c4).
-  - After it, once: the new baseline of `computer-turns-towns-36` (its games moved at T7d8, its cost
-    at T7c6: past the threshold by improvement).
-  - **T7e**, the callers' defaults: **the user's, on the turn times' condition** (AI-Q100); the lane's
-    part is ready on `wip/e31-t7e`.
+  T7c5 to T7c8 (the scores of policy 33, 40 and 41, the turns' cost cut), T7c9 (the fair variant's
+  turn times, inside the budget), T7d1 to T7d8 (the rules and stubs built before the full run),
+  T7d12 (the fair player pays for what its seat is given, AI-Q101), T7d13 (a gate closed after a
+  trip and back, AI-Q102), T7e (the fair variant the default, AI-Q100) and T7f1. Left:
+  - **T7c9**'s rest, **in progress**: the faithful variant's turn times (`h3 ai sweep --variant faithful`,
+    alone on the machine), into the log's gap; then, once, the new baseline of
+    `computer-turns-towns-36` (its games moved at T7d8, its cost at T7c6: past the threshold by
+    improvement). For generated maps quote seeds 100 on, never 0 to 99, where the guesses were
+    chosen (T7c4).
   - **T7f**, the closure.
 - **After E12's increment 4** (the adventure lane's T38 to T41, `docs/lanes/adventure/QUEUE.md`):
   **the computer policy's half**. Its pull requests change the policy's code themselves

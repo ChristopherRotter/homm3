@@ -687,9 +687,54 @@ fn the_computer_plays_the_town_maps_games_the_same_whether_checked_or_not() {
     let fair = ["computer", "--map", map, "--games", "1", "--days", "1"];
     main(&words(&[&fair[..], &["--variant", "fair"]].concat())).unwrap();
     let wrong = main(&words(&[&fair[..], &["--variant", "fairest"]].concat())).unwrap_err();
-    assert!(wrong.contains("neither faithful nor fair"), "{wrong}");
+    assert!(wrong.contains("neither fair nor faithful"), "{wrong}");
     assert!(main(&words(&["computer", "--map", "nowhere.h3m"])).is_err());
     assert!(main(&words(&["computer", "--wrong", "1"])).is_err());
+}
+
+/// E31 T7e (AI-Q22, decision 3): without `--variant` the lane's commands play the fair variant, the
+/// game's own computer player; the faithful original is named, as the gated workload names it, whose
+/// count is `h3_game::computer::choose`'s.
+#[test]
+fn the_commands_play_the_fair_variant_unless_the_faithful_one_is_named() {
+    use h3_sim::computer::Variant;
+    let words = |w: &[&str]| w.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+    let variant = |w: &[&str]| super::Args::parse(&words(w)).unwrap().variant();
+    assert_eq!(variant(&[]), Ok(Variant::Fair));
+    assert_eq!(variant(&["--variant", "fair"]), Ok(Variant::Fair));
+    assert_eq!(variant(&["--variant", "faithful"]), Ok(Variant::Faithful));
+    // A sweep's result names it.
+    let out = std::env::temp_dir().join(format!("h3-ai-sweep-default-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&out);
+    let map = root().join("fixtures/maps/e09-towns-36.h3m");
+    main(&words(&[
+        "sweep",
+        map.to_str().unwrap(),
+        "--days",
+        "1",
+        "--profiles",
+        "base:faithful",
+        "--difficulties",
+        "1",
+        "--out",
+        out.to_str().unwrap(),
+    ]))
+    .unwrap();
+    let found = super::sweep::results(&out).unwrap();
+    let variants: Vec<&str> = found.iter().map(|r| r.variant.as_str()).collect();
+    assert_eq!(variants, ["fair"]);
+    let _ = std::fs::remove_dir_all(&out);
+    // The gated workload's arguments.
+    let file = root().join("benches/ai/computer-turns-towns-36.toml");
+    let baseline: toml::Table = std::fs::read_to_string(file).unwrap().parse().unwrap();
+    let args: Vec<String> = baseline["workload"]["args"].clone().try_into().unwrap();
+    assert_eq!(args[..2], ["ai", "computer"]);
+    let named = super::Args::parse(&args[2..]).unwrap().variant();
+    assert_eq!(named, Ok(Variant::Faithful));
+    assert_eq!(
+        baseline["workload"]["collect"].as_str(),
+        Some("h3_game::computer::choose")
+    );
 }
 
 /// E31 T5e1: the sweep plays `h3_sim::computer::play`'s games, resumes where its results stop,

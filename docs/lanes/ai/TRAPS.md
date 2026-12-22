@@ -29,7 +29,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   cannot happen (a town not in the store) goes through `and_then`/`zip`, not `?`.
 - `computer-turns-towns-36` is lane-only and counts inside `h3_game::computer::choose`, which
   reads the adventure state and `h3_heroes::primary_skills`: a `POLICY_VERSION` bump or a drift
-  from `master` moves it (re-baseline, naming the cause). `h3 ai computer --checked true` asks
+  from `master` moves it (re-baseline, naming the cause). It names `--variant faithful`: the
+  commands' default is the fair variant since E31 T7e (`Variant`'s default), whose `choose_fair`
+  never enters `choose`, so a count without it would be 0. `h3 ai computer --checked true` asks
   each command twice: never in the workload. It is lane-only, so CI never runs it: after another
   lane's merge, run it before trusting it (E10 T4's game end broke it unseen until E31 T3). A
   game of `h3_sim::computer::play` is built `.endless()` (E10 decisions 26, 27): an ended game
@@ -296,7 +298,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   tested against the engine with the hero's last stack in play. The decisions left to the default
   (by kind) and the drops are counted by `h3 ai sweep` (the census, E31 T5e1, below); a loop of
   meetings needs a throwaway copy counting meetings per hero and day (never committed).
-- **The sweep** (E31 T5e1, `h3 ai sweep`): build it in release (`cargo build --release -p
+- **The sweep** (E31 T5e1, `h3 ai sweep`; the fair variant unless `--variant faithful` is named,
+  since T7e: every command in `E31-log.md` before it means the faithful one where it names none):
+  build it in release (`cargo build --release -p
   h3-cli`), run it under `nohup` on `original-data/install/Maps` with `--out` outside `target/`
   if the results must survive a `cargo clean`; it resumes from its result files (`<out>/<profile>/
   d<n>/<map>.toml`), so a VM's restart or a background job lost while the session waits on the
@@ -393,7 +397,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `state/world.rs`' `Sight`, two planes built once a world, a footprint's tiles a row of eight
   columns at a time (`world_sight.rs` holds them to the tile-by-tile reads); a new reader there
   uses them, never `on_fringe` or a mask's 48 offsets per object. Measure a world with `h3 ai
-  computer --worlds true` on Myth and Legend at Impossible (XL) and callgrind's
+  computer --worlds true --variant faithful` (its games T6e4b2's and T6g's; the default's
+  `choose_fair` builds a second world a command) on Myth and Legend at Impossible (XL) and callgrind's
   `<h3_game::state::GameState>::world`; the slowest game's mean (that map, faithful profile,
   Impossible) held 280 ms of XL's 300 in T6g's sweep. Since T7c6 `GameState::world` asks the
   observation's parts one by one, never `observe` (XL 12.5 M to 2.0 M Ir a world): a fact a player is
