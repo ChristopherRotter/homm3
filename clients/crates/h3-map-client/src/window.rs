@@ -333,10 +333,8 @@ pub(crate) trait Session {
     /// host's `now` (E24 M8 T5b2c3c, design-m8 §8.28; MCL-Q104 (b)): while a screen, a box or a
     /// hosted dialog runs on another player's turn, the network read on as the original's
     /// dialogs read it; one kept closes what is open. Asking changes nothing but the frames read:
-    /// [`Session::waited`] then tells the viewer's turn or the game's end as before. On the
-    /// viewer's own turn (a hot seat's too; E24 M8 T9, R4-4) its time run out
-    /// ([`KeptMessage::Time`]) or what came since it did, [`Session::tick`] then false; none while
-    /// it runs, and none by default.
+    /// [`Session::waited`] then tells the viewer's turn or the game's end as before. None on the
+    /// viewer's own turn, and none by default (a hot seat's humans share one machine).
     ///
     /// # Errors
     /// The session's (the connection dropped, a frame that does not fold).
@@ -838,9 +836,6 @@ pub(crate) enum KeptMessage {
     /// The player in turn handed over to the computer (1014, the drop of the player in turn: a
     /// server tells no absence, only the hand-over its grace or a resignation ends in).
     Drop,
-    /// The viewer's own turn's time ran out (E24 M8 T9, R4-4: the original's dialogs' and town
-    /// screen's test of the turn's timer, 0x5D32C7).
-    Time,
 }
 
 impl KeptMessage {
@@ -851,7 +846,6 @@ impl KeptMessage {
             Self::Battle => "a battle of the viewer's",
             Self::End => "the game ended",
             Self::Drop => "the player in turn handed over",
-            Self::Time => "the turn's time ran out",
         }
     }
 }

@@ -809,12 +809,7 @@ where
 
     fn kept(&mut self, now: u64) -> Result<Option<KeptMessage>, String> {
         if !self.waits {
-            // The viewer's own turn (E24 M8 T9, R4-4): its time run out, or what came since.
-            let runs = self.tick(now)?;
-            return Ok((!runs).then(|| {
-                kept_in(self.hot, self.player, self.shown, &self.humans)
-                    .unwrap_or(KeptMessage::Time)
-            }));
+            return Ok(None);
         }
         self.elapse(self.kept.clock(now))?;
         Ok(kept_in(self.hot, self.player, self.shown, &self.humans))
@@ -1411,8 +1406,8 @@ where
         self.hot.online()
     }
 
-    // The session read on under it (E24 M8 T5b2c3c, [`Watched`]; since E24 M8 T9, R4-4, on the
-    // viewer's own turn too).
+    // On another player's turn over a server the session read on under it (E24 M8 T5b2c3c,
+    // [`Watched`]).
     fn system_options(&mut self, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
         let colour = self.colour;
         let dialog = self
@@ -1420,15 +1415,13 @@ where
             .as_deref_mut()
             .ok_or("no dialogs are lent")?
             .system_options(colour, now)?;
-        let read = Reader {
+        let read = self.waits.then(|| Reader {
             hot: &mut *self.hot,
             clock: &*self.kept,
             player: self.player,
             shown: self.shown,
             humans: self.humans.clone(),
-            waits: self.waits,
-            ran_out: &mut self.ran_out,
-        };
+        });
         Ok(Box::new(Watched::new(dialog, read)))
     }
 
@@ -1440,15 +1433,13 @@ where
             .as_deref_mut()
             .ok_or("no dialogs are lent")?
             .save(&game, colour, now)?;
-        let read = Reader {
+        let read = self.waits.then(|| Reader {
             hot: &mut *self.hot,
             clock: &*self.kept,
             player: self.player,
             shown: self.shown,
             humans: self.humans.clone(),
-            waits: self.waits,
-            ran_out: &mut self.ran_out,
-        };
+        });
         Ok(Box::new(Watched::new(dialog, read)))
     }
 
@@ -1551,109 +1542,42 @@ fn kept_of(
     dropped.then_some(KeptMessage::Drop)
 }
 
-/// What a host's dialog reads the session by (E24 M8 T5b2c3c, over another player's turn; since
-/// E24 M8 T9, R4-4, over the viewer's own too): the seats, play's clock, and the view's player,
-/// turns shown, humans as it last waited and whether it waits.
+/// What a host's dialog over another player's turn reads the session by (E24 M8 T5b2c3c): the
+/// seats, play's clock, and the view's player, turns shown and humans as it last waited.
 struct Reader<'d, H> {
     hot: &'d mut Seats<H>,
     clock: &'d Kept,
     player: PlayerId,
     shown: u32,
     humans: Vec<bool>,
-    waits: bool,
-    ran_out: &'d mut Option<Left>,
 }
 
-impl<H: GameHost> Reader<'_, H>
-where
-    Seats<H>: Hosting,
-{
-    /// The session read at the host's `now`, and the message kept since ([`kept_in`]); on the
-    /// viewer's own turn its time run out (E24 M8 T9, R4-4), where the view stood kept.
+impl<H: GameHost> Reader<'_, H> {
+    /// The frames read at the host's `now`, and the message kept since ([`kept_in`]).
     ///
     /// # Errors
     /// The session's.
     fn read(&mut self, now: u64) -> Result<Option<KeptMessage>, String> {
-        let at = self.clock.clock(now);
-        // A hot seat's in-process session read when its clock is due, as [`Viewed::tick`]'s.
-        if self.hot.online() || self.hot.deadline().is_some_and(|d| d <= at) {
-            elapsed(self.hot, (self.player, self.shown), self.ran_out, at)?;
-        }
-        if !self.waits && shows_in(self.hot, self.player, self.shown) {
-            return Ok(None);
-        }
-        let kept = kept_in(self.hot, self.player, self.shown, &self.humans);
-        Ok(kept.or((!self.waits).then_some(KeptMessage::Time)))
+        self.hot.elapse(self.clock.clock(now))?;
+        Ok(kept_in(self.hot, self.player, self.shown, &self.humans))
     }
-}
-
-/// `hot`'s clock read at `at` for a view of `player` that showed `shown` turns, where it stood
-/// kept in `ran_out` when the reading ended its turn ([`Viewed::elapse`]).
-///
-/// # Errors
-/// The session's.
-fn elapsed<H: GameHost>(
-    hot: &mut Seats<H>,
-    (player, shown): (PlayerId, u32),
-    ran_out: &mut Option<Left>,
-    at: u64,
-) -> Result<(), String>
-where
-    Seats<H>: Hosting,
-{
-    let due = hot.deadline().is_some_and(|d| d <= at) && shows_in(hot, player, shown);
-    let before = due.then(|| hot.leave(player, Vec::new())).flatten();
-    hot.elapse(at)?;
-    if !shows_in(hot, player, shown) && hot.turn() == Some(player) {
-        *ran_out = ran_out.take().or(before);
-    }
-    Ok(())
-}
-
-/// Whether the turn a view of `player` that showed `shown` turns shows is the one running in
-/// `hot` ([`Viewed::shows`]).
-fn shows_in<H: GameHost>(hot: &Seats<H>, player: PlayerId, shown: u32) -> bool
-where
-    Seats<H>: Hosting,
-{
-    // Since E24 M8 T6b3 (design-m8 §8.38) a server's game waiting for another's level-up, and
-    // the turn told after a command of the server's own in the viewer's turn (the system's
-    // default answer of its level-up) not come yet.
-    let held = hot.held_over(player).is_some() || level_waits_in(hot, player);
-    let runs = hot.turn() == Some(player) || hot.owes(player);
-    (held || runs) && hot.seat(player).map_or(0, hot_seat::Seat::turns) == shown
-}
-
-/// Whether a server's game waits for another player's level-up while `player` acts in `hot`
-/// ([`Viewed::level_waits`]).
-fn level_waits_in<H: GameHost>(hot: &Seats<H>, player: PlayerId) -> bool
-where
-    Seats<H>: Hosting,
-{
-    let seat = hot.seat(player);
-    let waits = seat.is_some_and(|s| s.clock.is_some_and(|c| c.waits));
-    let players = seat.and_then(|s| s.view.as_ref()).map(|v| &v.players);
-    let acting = players.and_then(|p| p.get(player.index()));
-    // A hot seat asks another human's level-up in the view instead (E24 M5 T9b).
-    waits && acting.is_some_and(|p| p.acting) && hot.online()
 }
 
 /// The host's dialog (the system options, Save's screen) as play hosts it (E24 M8 T5b2c3c,
-/// design-m8 §8.28): the session read on at each pass, a message kept on another player's turn
-/// over a server or the end of the viewer's own turn's time (E24 M8 T9, R4-4) closing it with its
-/// cancel (`Closed::Return`; its own close wins when both come in a pass), as the original's
-/// dialogs close on a held message and at the turn's time; a session's error closes it too (play
-/// then ends on it).
+/// design-m8 §8.28): on another player's turn over a server the session read on at each pass,
+/// a message kept closing it with its cancel (`Closed::Return`; its own close wins when both come
+/// in a pass), as the original's dialogs close on a held message; a session's error closes it
+/// too (play then ends on it). Else the dialog itself.
 struct Watched<'d, H> {
     dialog: Box<dyn Dialog + 'd>,
-    read: Reader<'d, H>,
+    read: Option<Reader<'d, H>>,
     /// Closed by a kept message or the session's error.
     shut: bool,
     lines: Vec<String>,
 }
 
 impl<'d, H> Watched<'d, H> {
-    const fn new(dialog: Box<dyn Dialog + 'd>, read: Reader<'d, H>) -> Self {
+    const fn new(dialog: Box<dyn Dialog + 'd>, read: Option<Reader<'d, H>>) -> Self {
         Self {
             dialog,
             read,
@@ -1663,10 +1587,7 @@ impl<'d, H> Watched<'d, H> {
     }
 }
 
-impl<H: GameHost> Dialog for Watched<'_, H>
-where
-    Seats<H>: Hosting,
-{
+impl<H: GameHost> Dialog for Watched<'_, H> {
     fn input(&mut self, input: &Input, now: u64) {
         self.dialog.input(input, now);
     }
@@ -1676,7 +1597,10 @@ where
         if self.shut || self.dialog.closed().is_some() {
             return;
         }
-        match self.read.read(now) {
+        let Some(read) = &mut self.read else {
+            return;
+        };
+        match read.read(now) {
             Ok(None) => {}
             Ok(Some(kept)) => {
                 self.lines
@@ -1766,14 +1690,28 @@ where
     /// E24 M5 T9b, its turn held by another human's level-up the view asks, `MCL-STUB-19`
     /// lifted), its seat's turns' starts as many as the view showed (E24 M5 T8, F1, R1-1).
     fn shows(&self) -> bool {
-        shows_in(self.hot, self.player, self.shown)
+        // Since E24 M8 T6b3 (design-m8 §8.38) a server's game waiting for another's level-up, and
+        // the turn told after a command of the server's own in the viewer's turn (the system's
+        // default answer of its level-up) not come yet.
+        let held = self.hot.held_over(self.player).is_some() || self.level_waits();
+        let runs = self.hot.turn() == Some(self.player) || self.hot.owes(self.player);
+        (held || runs) && self.turns() == self.shown
     }
 
     /// Whether a server's game waits for another player's level-up while the viewer acts (E24 M8
     /// T6b3, design-m8 §8.38: its clock's `waits`; the server tells the seat no turn and takes no
     /// command of its meanwhile): its turn held, not passed.
     fn level_waits(&self) -> bool {
-        level_waits_in(self.hot, self.player)
+        let waits = self
+            .hot
+            .seat(self.player)
+            .is_some_and(|s| s.clock.is_some_and(|c| c.waits));
+        let acting = self
+            .players()
+            .get(self.player.index())
+            .is_some_and(|p| p.acting);
+        // A hot seat asks another human's level-up in the view instead (E24 M5 T9b).
+        waits && acting && self.hot.online()
     }
 
     /// Why the viewer's own command is refused while another human's level-up holds the game in
@@ -1825,8 +1763,15 @@ where
     /// # Errors
     /// The session's.
     fn elapse(&mut self, at: u64) -> Result<(), String> {
-        elapsed(self.hot, (self.player, self.shown), &mut self.ran_out, at)?;
+        let due = self.hot.deadline().is_some_and(|d| d <= at) && self.shows();
+        let before = due
+            .then(|| self.hot.leave(self.player, Vec::new()))
+            .flatten();
+        self.hot.elapse(at)?;
         self.stamp(at);
+        if !self.shows() && self.hot.turn() == Some(self.player) {
+            self.ran_out = self.ran_out.take().or(before);
+        }
         Ok(())
     }
 
@@ -4443,6 +4388,8 @@ pub(crate) mod tests {
             );
         }
         assert!(screen.book().is_some());
+        screen.tick(&mut viewed, 0);
+        assert!(!screen.closed());
         viewed.waits = true;
         screen.tick(&mut viewed, 0);
         assert!(screen.closed());
@@ -4651,8 +4598,6 @@ pub(crate) mod tests {
         // On another player's turn (Blue's): the Archers' dialog, its Dismiss disabled, left
         // drawn after its close (*provisional*), the hero screen opened.
         assert_eq!(viewed.end_turn(0).unwrap(), Ended::Left);
-        // The view waiting as a server's would.
-        viewed.waits = true;
         let (chain, kit, halls) = open(&viewed);
         let s: &mut dyn window::Session = &mut viewed;
         let given = (s, fixed(&halls, true));
@@ -4674,6 +4619,7 @@ pub(crate) mod tests {
         // server's would): the screen's next pass closes the hero screen, then the town screen.
         let blue_ended = viewed.hot.play(PlayerId::new(1), GameCommand::EndTurn {});
         assert!(matches!(blue_ended, Ok(None)));
+        viewed.waits = true;
         let (chain, kit, halls) = open(&viewed);
         let s: &mut dyn window::Session = &mut viewed;
         let given = (s, fixed(&halls, true));
@@ -5328,8 +5274,6 @@ pub(crate) mod tests {
             // click map); the University not opened. (Build disabled then: `shipyard::town`'s
             // unit test.)
             assert_eq!(viewed.end_turn(0).unwrap(), Ended::Left);
-            // The view waiting as a server's would.
-            viewed.waits = true;
             let (chain, kit, halls) = open(&viewed);
             let s: &mut dyn window::Session = &mut viewed;
             let given = (s, fixed(&halls, true));

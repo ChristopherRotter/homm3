@@ -3797,17 +3797,19 @@ impl Dialog for Hosted<'_, '_> {
                 self.read();
             }
         }
-        // The session read on (E24 M8 T5b2c3c, design-m8 §8.28; MCL-Q104 (b)): a message it kept
-        // on another player's turn, or its error, ends the screen with its cancel; since E24 M8 T9
-        // (R4-4) the viewer's own turn's time run out too (0x5D32C7), and (R4-2) a town of its list
-        // lost or gained meanwhile, whose places the screen holds.
-        if self.end.is_none() {
+        // On another player's turn the session read on (E24 M8 T5b2c3c, design-m8 §8.28;
+        // MCL-Q104 (b)): a message it kept, or its error, ends the screen with its cancel.
+        if self.fixed.waiting && self.end.is_none() {
             match self.s.kept(now) {
-                Ok(None) if self.list_moved() => self.cancel(t, LIST_MOVED),
                 Ok(None) => {}
                 Ok(Some(kept)) => self.cancel(t, kept.told()),
                 Err(why) => self.cancel(t, &why),
             }
+        }
+        // A town of the viewer's lost since (E24 M8 T9, R4-2): the screen holds its opening's
+        // places.
+        if self.end.is_none() && self.list_moved() {
+            self.cancel(t, LIST_MOVED);
         }
         if self.end.is_some_and(|end| t >= end + CLOSE_END) {
             self.closed = true;

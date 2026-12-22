@@ -3242,12 +3242,10 @@ given for T7b, the server lane reviewing the pull request). Names and bounds are
   read): the screen holds its opening's places, so it asks the session's towns at each pass
   (`Session::towns`) and takes no facts of another list (`Hosted::list_moved`), then ends with its
   cancel ("the viewer's towns changed").
-- **The viewer's own turn's time closes what is open** (R4-4; the original's: 0x5D32C7, design-m7
-  §7): `Session::kept` answers on the viewer's own turn too, `KeptMessage::Time` once it ran out (or
-  what came since), and the town screen, the hero screen and the host's dialogs (`play::Watched`)
-  ask it at every pass, a hot seat's too. Reading the session there also sends the keep-alive
-  (§8.33's gap, for these three); a reading that ends a hot seat's turn keeps where the view stood
-  (`play::elapsed`, the main loop's too). M6's own dialogs are M6's closure's.
+- **The viewer's own turn's time closes what is open** (R4-4): M6's closure built it for every hosted
+  window at once, the town screen, the hero screen and the host's dialogs among them (design-m6
+  §6.50: `dialogs::Attended`, `Session::passed`), on its own branch; nothing of it here, so that it
+  is built once. The town's list moved (above) is the town screen's own pass beside it.
 - **The viewer's turn come while the others' walks still play** (R4-5): a notice box open then
   closes, a hero or town screen asked then does not open (it would close at once), told; until the
   view begins the turn.
@@ -3278,8 +3276,7 @@ given for T7b, the server lane reviewing the pull request). Names and bounds are
   nothing that day.
 
 **Tests:** play's `graft` (the painter's draws between the grafts; a find never closed), `screens`
-(the town lost, the turn's time under the town screen and the host's dialog, over the loopback and in
-a hot seat), the timeline's `run_outs` and `a_network_game_s_attacker_attacks_again_in_the_same_walk`,
+(a town lost under a waiting town screen, over the loopback), the timeline's `run_outs` and `a_network_game_s_attacker_attacks_again_in_the_same_walk`,
 the engine's `what_the_viewer_s_own_commands_took_comes_with_the_next_turn_told` and
 `a_viewer_s_turn_tells_its_towns_choices`; `a_hidden_battle_s_question_over_the_wire_…` and
 `a_script_s_lines_read_with_their_numbers` extended.
