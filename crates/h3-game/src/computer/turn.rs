@@ -195,7 +195,8 @@ fn held(state: &GameState, player: PlayerId) -> Vec<(HeroId, Held)> {
             Some((hero.id, Held::of(details, false)))
         })
         .collect();
-    held.sort_unstable_by_key(|&(hero, _)| hero);
+    // A hero is on the map or in one garrison: each once.
+    let _ = h3_kernel::order::sort_by_unique_key(&mut held, |&(hero, _)| hero);
     held
 }
 

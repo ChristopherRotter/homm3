@@ -349,10 +349,7 @@ fn a_part_given_that_completes_its_combination_is_built_before_the_arrangement()
 fn a_beaten_monster_s_treasure_is_arranged_a_bank_s_and_a_hero_s_only_built() {
     let rules = rules();
     let two = |count| fixture::army(&[(IMP, count)]);
-    let worn: [(&[(usize, u16)], &[GameCommand]); 2] = [
-        (&[(2, CURSE)], &[shed(2, 0)]),
-        (&[(2, OTHER)], &[assemble(3)]),
-    ];
+    let worn = [([(2, CURSE)], shed(2, 0)), ([(2, OTHER)], assemble(3))];
     // A monster's treasure and a guarded artifact, its guards' question taken.
     let monster = ObjectSetup {
         monster: Some(MonsterSetup {
@@ -375,12 +372,12 @@ fn a_beaten_monster_s_treasure_is_arranged_a_bank_s_and_a_hero_s_only_built() {
         ..object(&rules, "t:artifact", AT)
     };
     for giver in [monster, guarded] {
-        for (worn, commands) in worn {
+        for (worn, command) in worn.clone() {
             let (mut state, mut turn) = stepped(&rules, vec![giver.clone()], |s| {
-                equipped(&rules, s, (worn, &[]));
+                equipped(&rules, s, (&worn, &[]));
             });
             assert!(rings(&state, HERO).0.contains(&Some(RING)));
-            assert_eq!(follow(&mut state, &rules, &mut turn), commands);
+            assert_eq!(follow(&mut state, &rules, &mut turn), [command]);
         }
     }
     // Blue's hero there with the ring: taken by the battle's end, never arranged.
@@ -391,8 +388,9 @@ fn a_beaten_monster_s_treasure_is_arranged_a_bank_s_and_a_hero_s_only_built() {
         s.heroes[1].details.artifacts = Some(places(&rules, &[(2, RING)], &[]));
         spares(&rules, s);
     };
-    for (worn, commands) in [(worn[0].0, &[][..]), worn[1]] {
-        let (mut state, mut turn) = stepped(&rules, vec![], |s| foe(s, worn));
+    let [(curse, _), (part, build)] = worn;
+    for (worn, commands) in [(curse, vec![]), (part, vec![build])] {
+        let (mut state, mut turn) = stepped(&rules, vec![], |s| foe(s, &worn));
         assert!(state.adventure().hero(FOE).is_none());
         assert!(rings(&state, HERO).0.contains(&Some(RING)));
         assert_eq!(follow(&mut state, &rules, &mut turn), commands);
