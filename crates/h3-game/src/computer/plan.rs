@@ -38,7 +38,7 @@ use h3_kernel::Rng;
 pub(super) use danger::{Danger, danger_map};
 use field::{Unnoised, noised};
 pub(super) use gates::{Gates, Threat};
-pub(super) use reach::{class_number, frontier, raise_at, spell_of, summons};
+pub(super) use reach::{Reach, class_number, frontier, raise_at, spell_of, summons};
 
 use super::artifacts::Valued;
 use super::fight::Fighter;

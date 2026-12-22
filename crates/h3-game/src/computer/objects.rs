@@ -468,8 +468,15 @@ fn value_of(asking: Asking<'_, '_>, at: Option<At<'_>>, pos: Pos, cost: &mut i32
 // `computer-turns-towns-36` (E31 T4d1a).
 #[inline(never)]
 pub(super) fn fight_answer(asking: Asking<'_, '_>, pos: Pos) -> i32 {
-    let mut cost = 0;
-    value(asking, pos, &mut cost)
+    let asked = (asking.destination, pos);
+    (asking.asked.hero.answers).of(
+        |&kept| kept == asked,
+        || asked,
+        || {
+            let mut cost = 0;
+            value(asking, pos, &mut cost)
+        },
+    )
 }
 
 /// [`fight_answer`] at a visit (CPU-ANS-001; `hero_visit_here` 0x4ACCA0, the tile the step

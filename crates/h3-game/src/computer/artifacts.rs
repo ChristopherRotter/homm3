@@ -22,6 +22,7 @@
 
 use alloc::vec::Vec;
 
+use h3_adventure::{Pos, SearchStart};
 use h3_battle::estimate::{CasterRecord, change_value, luck_values, morale_values};
 use h3_content::{
     ArtifactSlotId, ArtifactTypeId, CreatureFlag, CreatureTypeId, FULL_BP, HeroEffect, SchoolId,
@@ -33,7 +34,8 @@ use h3_kernel::arith::{SINGLE_BITS, SignedX87, X87};
 use h3_towns::{Town, TownRecord};
 
 use super::conditions::{self, MUST};
-use super::fight::{self, Fighter, Fights};
+use super::fight::{self, Fighter, Fights, Once};
+use super::plan::Reach;
 use super::slips;
 use super::spells::{self, SpellGains};
 use super::start::Record;
@@ -414,6 +416,12 @@ pub(super) struct Valued<'a> {
     pub(super) treasury: Option<Vec<i32>>,
     /// Its fights against the map's armies estimated so far.
     pub(super) fights: Fights,
+    /// Its searches' fight answers so far, by its kept destination and the tile
+    /// (`objects::fight_answer`): a search asks a guard's at every step past it.
+    pub(super) answers: Once<(Option<Pos>, Pos)>,
+    /// What its colleagues reached on the searches of their claims so far, by the search's start and
+    /// whether the hero stands shown (`Planner::reach_of`): the runs of one planning ask the same.
+    pub(super) reaches: Once<(SearchStart, bool), Reach>,
 }
 
 impl<'a> Valued<'a> {
@@ -472,6 +480,8 @@ impl<'a> Valued<'a> {
             plain_fits,
             treasury: None,
             fights: Fights::default(),
+            answers: Once::default(),
+            reaches: Once::default(),
         }
     }
 

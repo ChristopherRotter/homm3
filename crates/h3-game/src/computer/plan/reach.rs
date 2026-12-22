@@ -4,6 +4,7 @@
 //! the candidates (`ai_hero_candidates` 0x42EDD0, CPU-PLN-003) with the claimed classes
 //! (`ai_class_tables_init` 0x428070).
 
+use alloc::rc::Rc;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -12,7 +13,7 @@ use core::cell::OnceCell;
 use h3_adventure::search::{GatePurse, GateTown};
 use h3_adventure::{
     AdventureSpell, ComputerSearch, MarketScreen, MonolithWay, ObjectKind, Passage, Pos,
-    SearchAsks, SearchFog, SearchJumps, SearchMode, SearchStart,
+    SearchAsks, SearchFog, SearchJumps, SearchMode, SearchStart, SearchWindow,
 };
 use h3_content::SpellId;
 use h3_contracts::{HeroId, PlayerId, TownId};
@@ -121,6 +122,13 @@ const DOOR_PRICES: (u32, u32) = (300, 200);
 /// Levitation (0x56B4B8), and from which Summon Boat makes a boat (Advanced, 2: 0x4E5686).
 const EXPERT: u8 = 3;
 const ADVANCED: u8 = 2;
+
+/// The places a colleague's search reached, each by its tile's index, with its cost.
+pub(in crate::computer) type Reach = Rc<[(usize, u16)]>;
+
+/// A step's price on plain ground, by which a colleague's search is first read around its start
+/// ([`Planner::reach_of`]: 100).
+const STRIDE: u32 = 100;
 
 /// The value of an unexplored tile while the player owns a town, and under the turn's flag
 /// (0x42F16A..0x42F176: 100, 100 000).
@@ -567,25 +575,72 @@ impl Planner<'_> {
                 jumps: SearchJumps::default(),
                 open: false,
             };
-            let reach = adventure.computer_search(
-                rules.core(),
-                rules.adventure(),
-                state.heroes(),
-                &start,
-                &self.marked(),
-            );
+            let asked = (start, self.shown);
+            let reach =
+                (self.valued.reaches).of(|&kept| kept == asked, || asked, || self.reach_of(&start));
             // stub: AI-STUB-5
-            for node in reach.iter().flat_map(ComputerSearch::reached) {
+            for &(at, cost) in reach.iter() {
                 let claim = if slips {
-                    node.cost.wrapping_add(offset)
+                    cost.wrapping_add(offset)
                 } else {
-                    node.cost.saturating_add(offset)
+                    cost.saturating_add(offset)
                 };
-                let slot = &mut claims[self.index(node.pos)];
+                let slot = &mut claims[at];
                 *slot = (*slot).min(claim);
             }
         }
         claims
+    }
+
+    /// A colleague's search from `start`, which moves by steps alone (mode 2 passes no teleporter,
+    /// no gate and no Door leg): read in a box around its start as wide as plain ground lets its
+    /// bound go, a step's price [`STRIDE`]. Only a node on the box's own edge, not the map's, could
+    /// go on outside; when one was reached (a road goes further), the search over the whole map.
+    /// The same nodes either way: each place it reached by its tile's index, with its cost.
+    pub(super) fn reach_of(&self, start: &SearchStart) -> Reach {
+        let (state, rules) = (self.state, self.rules);
+        let adventure = state.adventure();
+        let map = adventure.map();
+        let (width, height) = (map.width(), map.height());
+        let search = |window| {
+            let start = SearchStart { window, ..*start };
+            let (core, part) = (rules.core(), rules.adventure());
+            adventure.computer_search(core, part, state.heroes(), &start, &self.marked())
+        };
+        let within = u16::try_from(start.bound / STRIDE).unwrap_or(u16::MAX);
+        let (before, after) = (within.saturating_add(1), within.saturating_add(2));
+        let from = start.from;
+        let window = SearchWindow {
+            left: from.x.saturating_sub(before),
+            top: from.y.saturating_sub(before),
+            right: from.x.saturating_add(after).min(width),
+            bottom: from.y.saturating_add(after).min(height),
+        };
+        let near = search(Some(window));
+        let columns = [
+            (window.left > 0).then_some(window.left),
+            (window.right < width).then(|| window.right - 1),
+        ];
+        let rows = [
+            (window.top > 0).then_some(window.top),
+            (window.bottom < height).then(|| window.bottom - 1),
+        ];
+        let columns = columns.into_iter().flatten();
+        let rows = rows.into_iter().flatten();
+        let upright = columns.flat_map(|x| (window.top..window.bottom).map(move |y| (x, y)));
+        let level = rows.flat_map(|y| (window.left..window.right).map(move |x| (x, y)));
+        let mut edge = upright.chain(level);
+        let whole = near.as_ref().filter(|near| {
+            edge.any(|(x, y)| {
+                let tile = Pos::new(x, y, from.level);
+                near.node(tile).is_some() || near.pass_node(tile).is_some()
+            })
+        });
+        let reach = whole.and_then(|_| search(None)).or(near);
+        let reached = reach.iter().flat_map(ComputerSearch::reached);
+        reached
+            .map(|node| (self.index(node.pos), node.cost))
+            .collect()
     }
 
     /// The hero's candidates (`ai_hero_candidates` 0x42EDD0 but its Grail step; survey §1.9;

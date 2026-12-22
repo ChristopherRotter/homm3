@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 use h3_adventure::{
     AdventurePack, AdventureRuleset, AdventureSpell, AdventureSpellDef, BoatSetup, Holds,
     MarketScreen, Mission, ObjectKind, ObjectKindDef, ObjectSetup, ObjectTypeDef, OnceBonus,
-    QuestSetup, SearchAsks, SpellParams, TileMask, Visit,
+    QuestSetup, SearchAsks, SearchStart, SpellParams, TileMask, Visit,
 };
 use h3_content::{
     ArtifactDef, ContentPack, CreatureTypeId, HeroEffectDef, Ruleset, SecondarySkillDef,
@@ -959,6 +959,83 @@ fn a_colleague_claims_a_claimed_class_it_reaches_more_cheaply_from_its_kept_dest
         planner.claims(&search, &Plans::default())
     });
     assert!(claims.iter().all(|&c| c == u16::MAX));
+}
+
+// covers: CPU-PLN-002
+#[test]
+fn a_colleague_s_search_in_its_box_reaches_what_it_does_over_the_whole_map() {
+    let rules = fixture::rules();
+    let state = world(&rules, &[("t:campfire", p(5, 1))], |s| {
+        let mut colleague = s.heroes[0].clone();
+        colleague.pos = p(5, 0);
+        s.heroes.push(colleague);
+    });
+    let case = Case::new(&state, &rules);
+    Reads::of(&case).red((&state, &rules), |planner| {
+        let whole = |start: &SearchStart| -> Vec<(usize, u16)> {
+            let (core, part) = (rules.core(), rules.adventure());
+            let adventure = state.adventure();
+            let search =
+                adventure.computer_search(core, part, state.heroes(), start, &planner.marked());
+            let search = search.unwrap();
+            let reached = search.reached();
+            reached
+                .map(|node| (planner.index(node.pos), node.cost))
+                .collect()
+        };
+        let start = |bound| SearchStart {
+            player: RED,
+            hero: HeroId::new(2),
+            from: p(5, 0),
+            boat: false,
+            bound,
+            points: 3000,
+            mode: SearchMode::Claims,
+            fog: planner.fog,
+            window: None,
+            jumps: SearchJumps::default(),
+            open: false,
+        };
+        // 300 points: three tiles each way, inside the box; no bound: past the box's edge, the
+        // whole row and more.
+        let sizes = [300, 0].map(|bound| {
+            let start = start(bound);
+            let reached = planner.reach_of(&start);
+            assert_eq!(reached[..], whole(&start)[..], "{bound}");
+            assert!(reached.iter().all(|&(_, cost)| bound == 0 || cost <= 300));
+            reached.iter().map(|&(at, _)| at % 12).max()
+        });
+        assert_eq!(sizes, [Some(8), Some(11)]);
+    });
+}
+
+// covers: CPU-PLN-002
+#[test]
+fn the_runs_of_a_planning_search_a_colleague_s_claims_once() {
+    let rules = fixture::rules();
+    let state = world(&rules, &[("t:campfire", p(3, 0))], |s| {
+        let mut colleague = s.heroes[0].clone();
+        colleague.pos = p(2, 0);
+        s.heroes.push(colleague);
+    });
+    let case = Case::new(&state, &rules);
+    Reads::of(&case).red((&state, &rules), |planner| {
+        let claims = |budget, plans: &Plans| {
+            let search = planner.search(budget, planner.asking(None)).unwrap();
+            planner.claims(&search, plans)
+        };
+        let first = claims(1000, &Plans::default());
+        assert_eq!(claims(2000, &Plans::default()), first);
+        // From another start its own.
+        let mut plans = Plans::default();
+        let kept = Plan {
+            destination: p(5, 0),
+            beyond: 0,
+            must_go: false,
+        };
+        plans.set(HeroId::new(2), Some(kept));
+        assert_ne!(claims(2000, &plans), first);
+    });
 }
 
 // covers: CPU-WLK-015, CPU-PLN-002

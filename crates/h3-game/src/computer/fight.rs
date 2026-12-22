@@ -366,29 +366,41 @@ pub(super) fn captures(
     a.strength() > 0
 }
 
-/// The fights of one hero in one state against armies without a hero or a town ([`fight`]), each
-/// estimated once: by the tile's ground and the army, all an estimate reads beside the hero and the
-/// state. A search asks a guard's at every step past it, the guard's own value asks it again, and
-/// on the fair player's world the groups its player knows by one word are alike.
-#[derive(Debug, Default)]
-pub(super) struct Fights(RefCell<Vec<(Ground, Vec<ArmyStack>, i32)>>);
+/// What one hero's reads were asked for already, each by `K`, all it depends on beside them:
+/// computed once for the hero in its state.
+#[derive(Debug)]
+pub(super) struct Once<K, V = i32>(RefCell<Vec<(K, V)>>);
 
-impl Fights {
-    /// The value of the fight against `army` on `ground`: the one estimated before, else
-    /// `estimate`'s, kept.
-    fn once(&self, ground: Ground, army: &[ArmyStack], estimate: impl FnOnce() -> i32) -> i32 {
-        let known = |fights: &[(Ground, Vec<ArmyStack>, i32)]| {
-            let mut found = fights.iter();
-            found.find_map(|(at, of, value)| (*at == ground && of == army).then_some(*value))
-        };
-        if let Some(value) = known(&self.0.borrow()) {
-            return value;
-        }
-        let value = estimate();
-        self.0.borrow_mut().push((ground, army.to_vec(), value));
-        value
+impl<K, V> Default for Once<K, V> {
+    fn default() -> Self {
+        Self(RefCell::default())
     }
 }
+
+impl<K, V: Clone> Once<K, V> {
+    /// The value of the key `is` knows: the one kept, else `value`'s, kept by `key`.
+    pub(super) fn of(
+        &self,
+        is: impl Fn(&K) -> bool,
+        key: impl FnOnce() -> K,
+        value: impl FnOnce() -> V,
+    ) -> V {
+        let mut kept = None;
+        if let Some((_, value)) = self.0.borrow().iter().find(|(k, _)| is(k)) {
+            kept = Some(value.clone());
+        }
+        kept.unwrap_or_else(|| {
+            let value = value();
+            self.0.borrow_mut().push((key(), value.clone()));
+            value
+        })
+    }
+}
+
+/// The fights of one hero in one state against armies without a hero or a town ([`fight`]), by the
+/// tile's ground and the army: a guard's own value asks its fight again, and on the fair player's
+/// world the groups its player knows by one word are alike.
+pub(super) type Fights = Once<(Ground, Vec<ArmyStack>)>;
 
 /// What a fight of `hero` against `army`, which no hero leads and no town holds, on `pos` is worth
 /// to the computer ([`fight`]), `fights` the hero's estimated so far.
@@ -399,14 +411,19 @@ pub(super) fn fight_army(
     army: &[ArmyStack],
     pos: Pos,
 ) -> i32 {
-    fights.once(ground(state, rules, pos), army, || {
-        let opponent = Opponent {
-            hero: None,
-            army,
-            town: None,
-        };
-        fight(state, rules, (hero, factors), opponent, Some(pos))
-    })
+    let ground = ground(state, rules, pos);
+    fights.of(
+        |(on, of)| *on == ground && of == army,
+        || (ground, army.to_vec()),
+        || {
+            let opponent = Opponent {
+                hero: None,
+                army,
+                town: None,
+            };
+            fight(state, rules, (hero, factors), opponent, Some(pos))
+        },
+    )
 }
 
 /// What a fight of `hero` against `opponent` on `tile` is worth to the computer

@@ -27,7 +27,7 @@ use h3_heroes::{HeroDetails, PrimarySkill};
 use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, SignedX87, X87};
 use h3_towns::TownRuleset;
 
-use super::super::artifacts::Valued;
+use super::super::artifacts::{self, Valued};
 use super::super::conditions::{self, MUST};
 use super::super::fight::{self, Factors, Fighter, Opponent};
 use super::super::spells::SpellGains;
