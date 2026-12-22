@@ -2,7 +2,9 @@
 //! without running the ported steps. The cells are cut as polygons and hold what step 2 adds: the
 //! points around the zones (RMG-ZON-010, -011) on the underground and, with water, on level 0.
 
-use h3_rmg::{LabInput, Water, Zone, ZoneGenerator, ZoneKind};
+use h3_rmg::{
+    LabInput, LayoutMeasure, LayoutObjective, Measured, Water, Zone, ZoneGenerator, ZoneKind,
+};
 
 use crate::cases::mix;
 
@@ -450,6 +452,35 @@ pub struct Expected {
     pub no_zone: f64,
     /// The zones' mean risk of an empty fill beyond a safe half ([`Cell::risk`]).
     pub risk: f64,
+}
+
+impl Expected {
+    /// The estimate as the measure it stands for (`--fast`), without the zones and connections.
+    pub fn measure(&self, second: usize) -> LayoutMeasure {
+        let of = |v: f64| Measured {
+            value: (v * 1e4).round() as u64,
+            of: 10_000,
+        };
+        let mut measured = [Measured::default(); LayoutObjective::ALL.len()];
+        for (objective, v) in [
+            (LayoutObjective::Teleports, self.miss),
+            (LayoutObjective::Unmade, 0.0),
+            (LayoutObjective::Size, self.size),
+            (LayoutObjective::WorstSize, self.worst),
+            (LayoutObjective::Spread, self.spread),
+            (LayoutObjective::NoZone, self.no_zone),
+        ] {
+            measured[objective as usize] = of(v);
+        }
+        if second > 0 {
+            measured[LayoutObjective::Levels as usize] = of(self.levels);
+        }
+        LayoutMeasure {
+            measured,
+            zones: Vec::new(),
+            connections: Vec::new(),
+        }
+    }
 }
 
 /// Per connection of [`Problem::links`] whether its zones stand on two levels, and whether they

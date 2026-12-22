@@ -3,9 +3,24 @@
 //! Voronoi cells. It costs as much as some dozens of the model's estimates, a small part of steps 3
 //! to 6.
 
-use h3_rmg::{Cells, LabInput, ZoneGenerator};
+use h3_rmg::{Cells, LabInput, Water, ZoneGenerator};
 
 use crate::model::{Expected, Layout, Problem};
+
+/// The common cells from which a connection is safe: on one level, among islands (a shipyard needs
+/// its site on both coasts), on two levels (a gate needs its footprint in both zones).
+const SAFE: [f64; 3] = [8.0, 40.0, 60.0];
+
+/// How likely, about, a connection of `common` cells still ends in monoliths: 1 of none, 0 from
+/// [`SAFE`] on.
+fn doubt(water: Water, across: bool, common: u32) -> f64 {
+    let safe = SAFE[match (across, water) {
+        (true, _) => 2,
+        (false, Water::Islands) => 1,
+        _ => 0,
+    }];
+    (1.0 - f64::from(common) / safe).max(0.0).powi(2)
+}
 
 /// What the drawn map has of the template's zones and connections.
 #[derive(Clone, Default, Debug)]
@@ -101,17 +116,17 @@ impl Drawn {
         Some(Self::new(problem, layout, &cells))
     }
 
-    /// The objectives as the drawn map has them; a connection is missed below `least` common
-    /// cells on one level, on two.
-    pub fn expected(&self, problem: &Problem, layout: &Layout, least: [u32; 2]) -> Expected {
+    /// The objectives as the drawn map has them; a connection whose zones have little in common
+    /// is missed in part ([`doubt`]).
+    pub fn expected(&self, problem: &Problem, layout: &Layout) -> Expected {
         let n = problem.zones() as f64;
         let links = problem.links.len().max(1) as f64;
         let mut out = Expected::default();
         for (&[a, b], &common) in problem.links.iter().zip(&self.common) {
             let across = layout.level[a] != layout.level[b];
-            if common < least[usize::from(across)] {
+            out.miss += doubt(problem.water, across, common) / links;
+            if common == 0 {
                 let (p, q) = (layout.at[a], layout.at[b]);
-                out.miss += 1.0 / links;
                 out.apart += (p[0] - q[0]).hypot(p[1] - q[1]) / problem.side / links;
             }
         }

@@ -6,7 +6,7 @@
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- \
 //!     [--seeds 1] [--players 2] [--every 1] [--variants original,input,hybrid,warm] [--work 1.0] \
 //!     [--tries 1] [--tune border=6,hot=0.03] [--templates] [--whole]
-//!     [--mixed] [--salt 0] [--dump FILE]
+//!     [--fast] [--mixed] [--only NAME;NAME] [--salt 0] [--dump FILE]
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --svg DIR --case 100 ...
 //! ```
 //!
@@ -15,9 +15,11 @@
 //! budget). `--tries` splits that work into so many layouts and keeps the one whose map, measured at
 //! step 6's end, costs least. `--templates` adds the table by template, `--whole` the kept layouts' whole
 //! maps (what the later steps place on them). `--mixed` keeps to the
-//! templates whose zones differ in base size. `--svg` draws one case, a
+//! templates whose zones differ in base size, `--only` to the templates named (two of one name are
+//! both taken). `--svg` draws one case, a
 //! file per variant. A variant's draws hang on the case and `--salt` alone, so a run repeats.
-//! `--dump` writes the maps one by one ([`dump`]).
+//! `--fast` stops a map after step 2 and takes its measure from there ([`drawn`]): some times
+//! faster, nearly the same numbers, for tuning. `--dump` writes the maps one by one ([`dump`]).
 // An adapter's tool: threads and the wall-clock time, reported, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
@@ -36,6 +38,7 @@ use h3_rmg::{
 mod cases;
 mod drawn;
 mod dump;
+mod embed;
 mod input;
 mod model;
 mod refine;
@@ -158,7 +161,7 @@ impl Trace for Lab<'_> {
             let layout = Layout::of(zones, &problem);
             self.drawn = (input.probe.draw(zones)).map(|(cells, _)| {
                 let drawn = Drawn::new(&problem, &layout, &cells);
-                let e = drawn.expected(&problem, &layout, search::LEAST);
+                let e = drawn.expected(&problem, &layout);
                 (drawn, e)
             });
         }
@@ -223,6 +226,8 @@ struct Plan {
     tries: u64,
     tuning: Tuning,
     whole: bool,
+    /// Stop after step 2, measure there.
+    fast: bool,
     /// Another run of the same cases.
     salt: u64,
     dumped: bool,
@@ -261,7 +266,7 @@ fn run(
         stop,
     };
     for k in 0..plan.tries {
-        let mut lab = lab(k, Some(6));
+        let mut lab = lab(k, Some(if plan.fast { 2 } else { 6 }));
         let start = Instant::now();
         let end = generate(core, part, &case.settings(), seed(k), &mut lab);
         // The steps of one map are the original's own time.
@@ -270,11 +275,15 @@ fn run(
             _ => start.elapsed().as_secs_f64() * 1e3,
         };
         let outcome = match end {
+            Err(GenerateError::Stopped { .. }) if plan.fast && lab.drawn.is_none() => {
+                Err("step 2 refuses the layout".to_owned())
+            }
             Err(GenerateError::Stopped { .. }) => Ok(Outcome {
                 ms: 0.0,
+                layout: (lab.layout)
+                    .unwrap_or_else(|| lab.drawn.as_ref().expect("dumped").1.measure(case.levels)),
                 expected: lab.expected,
                 drawn: lab.drawn,
-                layout: lab.layout.expect("measured at step 6"),
                 sea: lab.sea,
                 picture: lab.picture,
                 whole: None,
@@ -401,6 +410,7 @@ struct Args {
     plan: Plan,
     templates: bool,
     mixed: bool,
+    only: Option<Vec<String>>,
     svg: Option<(String, usize)>,
     dump: Option<String>,
 }
@@ -416,11 +426,13 @@ fn args() -> Option<Args> {
             tries: 1,
             tuning: Tuning::default(),
             whole: false,
+            fast: false,
             salt: 0,
             dumped: false,
         },
         templates: false,
         mixed: false,
+        only: None,
         svg: None,
         dump: None,
     };
@@ -429,6 +441,10 @@ fn args() -> Option<Args> {
     while let Some(arg) = args.next() {
         if arg == "--templates" {
             out.templates = true;
+            continue;
+        }
+        if arg == "--fast" {
+            (out.plan.fast, out.plan.dumped) = (true, true);
             continue;
         }
         if arg == "--mixed" {
@@ -457,6 +473,7 @@ fn args() -> Option<Args> {
                     out.plan.tuning.set(name, v.parse().ok()?)?;
                 }
             }
+            "--only" => out.only = Some(value.split(';').map(str::to_owned).collect()),
             "--salt" => out.plan.salt = value.parse().ok()?,
             "--dump" => {
                 out.plan.dumped = true;
@@ -517,7 +534,12 @@ fn main() -> ExitCode {
         let zones = &part.templates()[case.template].zones;
         zones.iter().any(|z| z.base_size != zones[0].base_size)
     };
+    let named = |case: &Case| {
+        let name = part.templates()[case.template].name.replace('\n', " ");
+        (args.only.as_ref()).is_none_or(|only| only.iter().any(|o| o == name.trim()))
+    };
     let taken: Vec<(usize, Case)> = (cases.into_iter().enumerate())
+        .filter(|(_, case)| named(case))
         .filter(|(_, case)| !args.mixed || mixed(case))
         .step_by(args.every)
         .collect();
