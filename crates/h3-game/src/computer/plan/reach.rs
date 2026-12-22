@@ -11,11 +11,11 @@ use core::cell::OnceCell;
 
 use h3_adventure::search::{GatePurse, GateTown};
 use h3_adventure::{
-    AdventureSpell, ComputerSearch, MarketScreen, ObjectKind, Passage, Pos, SearchAsks,
+    AdventureSpell, ComputerSearch, MarketScreen, ObjectKind, Passage, Pos, SearchAsks, SearchFog,
     SearchJumps, SearchMode, SearchStart,
 };
 use h3_content::SpellId;
-use h3_contracts::TownId;
+use h3_contracts::{PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, SchoolRaise};
 
 use super::super::artifacts;
@@ -43,6 +43,43 @@ pub(super) const STEPS: [(i8, i8); 8] = [
     (-1, 0),
     (-1, -1),
 ];
+
+/// The unexplored tile a hero of `player` uncovers on the explored tile `pos`, no entrance, under
+/// the fair variant's fog (`SearchFog::Human`; CPU-TRN-007): the first of its eight neighbours the
+/// player has not explored and sees open, as the fog's edge shows it (`GameState::world` keeps the
+/// ground and the objects beside an explored tile): not blocked or an entrance, of water from
+/// water and of land from land. None from an unexplored tile, and none under the computer's fog,
+/// whose searches step onto the unexplored tile itself.
+// rule: CPU-TRN-007
+pub(in crate::computer) fn frontier(
+    state: &GameState,
+    rules: &GameRuleset,
+    (player, fog): (PlayerId, SearchFog),
+    pos: Pos,
+) -> Option<Pos> {
+    let adventure = state.adventure();
+    if fog != SearchFog::Human || !adventure.is_explored(player, pos) {
+        return None;
+    }
+    let sailed = water(state, rules, pos);
+    let mut beside = STEPS.iter().filter_map(|&(dx, dy)| {
+        let x = pos.x.checked_add_signed(dx.into())?;
+        let y = pos.y.checked_add_signed(dy.into())?;
+        Some(Pos::new(x, y, pos.level))
+    });
+    let hidden = beside.find(|&at| {
+        !adventure.is_explored(player, at)
+            && adventure.map().tile(at).is_some_and(|tile| {
+                (!tile.blocked || tile.visitable)
+                    && match rules.adventure().passage(tile.terrain) {
+                        Some(Passage::Land(_)) => !sailed,
+                        Some(Passage::Water(_)) => sailed,
+                        Some(Passage::Impassable) | None => false,
+                    }
+            })
+    });
+    hidden.filter(|_| !entrance(objects::at(state, rules, pos).as_ref()))
+}
 
 /// What the mana must hold beyond a jump's cost (0x56B539, 0x56B68E, 0x56B6E9: 20).
 const MANA_MARGIN: i32 = 20;
@@ -560,8 +597,9 @@ impl Planner<'_> {
             }
             let pos = node.pos;
             let at = objects::at(state, rules, pos);
-            let explored = self.explored(pos);
-            if !entrance(at.as_ref()) && (explored || !owns_town) {
+            // The fair variant's explored tile beside the fog stands for the unexplored one.
+            let unexplored = !self.explored(pos) || self.frontier(pos);
+            if !entrance(at.as_ref()) && !(unexplored && owns_town) {
                 continue;
             }
             // stub: AI-STUB-5
@@ -584,7 +622,7 @@ impl Planner<'_> {
             } else {
                 i32::from(node.cost2)
             };
-            let value = if !explored && owns_town {
+            let value = if unexplored && owns_town {
                 if self.flag {
                     UNEXPLORED.1
                 } else {
@@ -651,6 +689,11 @@ impl Planner<'_> {
             near: false,
             must_go: false,
         })
+    }
+
+    /// Whether the hero on `pos` uncovers an unexplored tile beside it ([`frontier`]).
+    pub(super) fn frontier(&self, pos: Pos) -> bool {
+        frontier(self.state, self.rules, (self.player(), self.fog), pos).is_some()
     }
 
     /// The asks of a search on a pathfinder of its own (the claims', the value field's): no

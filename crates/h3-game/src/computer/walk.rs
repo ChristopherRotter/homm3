@@ -49,7 +49,7 @@ use super::fight::Fighter;
 use super::grail;
 use super::memory::{Plan, Plans, Reader, Turn, ZEROED, write_count, write_maybe_pos, write_pos};
 use super::objects::{self, Class};
-use super::plan::{Candidate, Walking, entrance, spell_of};
+use super::plan::{self, Candidate, Walking, entrance, spell_of};
 use super::start;
 use super::turn::{owner, planning};
 use super::vision;
@@ -237,7 +237,8 @@ impl Walk {
     /// 350.
     // rule: CPU-WLK-001, CPU-WLK-009, CPU-WLK-012
     pub(super) fn start(
-        (state, hero, target): (&GameState, &HeroOnMap, Option<Pos>),
+        (state, rules, fog): (&GameState, &GameRuleset, SearchFog),
+        (hero, target): (&HeroOnMap, Option<Pos>),
         walking: Walking,
         (plans, points): (&mut Plans, u32),
         marks: Vec<Pos>,
@@ -247,9 +248,13 @@ impl Walk {
             mut destination,
             score,
         } = walking;
-        let reveal = destination
-            .pos
-            .filter(|&pos| !state.adventure().is_explored(hero.owner, pos));
+        let reveal = destination.pos.and_then(|pos| {
+            if state.adventure().is_explored(hero.owner, pos) {
+                plan::frontier(state, rules, (hero.owner, fog), pos)
+            } else {
+                Some(pos)
+            }
+        });
         if target == Some(hero.pos) && destination.pos == Some(hero.pos) {
             return Self {
                 hero: hero.id,
@@ -940,7 +945,9 @@ fn visit(ctx: &mut Ctx<'_>, hero: &HeroOnMap, tile: Pos, before: u32) {
     // The fair variant alone: the state holds what the faithful one's visits left.
     if ctx.fog == SearchFog::Human {
         let left = &mut ctx.turn.record.left;
-        class.into_iter().for_each(|class| left.visited(tile, class));
+        class
+            .into_iter()
+            .for_each(|class| left.visited(tile, class));
     }
     let heroes = &mut ctx.turn.record.heroes;
     state.hero(hero.id).into_iter().for_each(|details| {

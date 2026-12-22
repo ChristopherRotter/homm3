@@ -366,7 +366,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `Planner::new`): a new search of the planning passes `self.fog`, and a new path to a planner
   (beside the turn's frame, the hire's `Hiring`, the walk's `Ctx`) carries the fog from the call,
   or the fair variant plans with the computer's fog unseen (a mode-3 threat search has no fog
-  test). `plays` repeats `play`'s gates on the game so that a world is built only for a player
+  test). What the original gives an unexplored tile the fair variant gives the explored tile
+  beside it (`plan::frontier`, E31 T7c): a new read of an unexplored tile in the planning asks
+  that too, or the variant stops exploring there. `plays` repeats `play`'s gates on the game so that a world is built only for a player
   that plays: a new gate of `play` goes into `plays` too. A `Memory` carries no variant: a host
   plays each seat in one `Variant` for its life (T7b1: `Host::seated`'s, `Host::new` one for every
   seat, kept by `restarted`; the server session's from `GameSession::computer`, the offer's

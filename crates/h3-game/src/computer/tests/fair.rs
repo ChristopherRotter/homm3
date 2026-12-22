@@ -6,7 +6,7 @@
 //! level-up holding the game, gives none and draws nothing.
 
 use h3_adventure::{Holds, ObjectSetup, TileMask};
-use h3_content::ResourceId;
+use h3_content::{ResourceId, TerrainId};
 use h3_kernel::StreamId;
 
 use super::*;
@@ -43,7 +43,8 @@ fn fair(
 }
 
 /// The planning fixture's 12 × 12 town game (`plan::tests::wide_town`): red's hero on (0, 0)
-/// beside its town, blue's on (11, 11), most of the map unexplored.
+/// beside its town, blue's on (11, 11) behind rock (red's hero explores the map and would beat it),
+/// most of the map unexplored.
 fn wide() -> (GameRuleset, GameState) {
     let rules = towns::tests::rules_sized(40, 12);
     let state = towns::tests::game(&rules, 0, |s| {
@@ -53,6 +54,9 @@ fn wide() -> (GameRuleset, GameState) {
         s.map.tiles = vec![grass; 144];
         s.heroes[0].pos = Pos::new(0, 0, 0);
         s.heroes[1].pos = Pos::new(11, 11, 0);
+        for (x, y) in [(10, 10), (11, 10), (10, 11)] {
+            s.map.tiles[y * 12 + x].terrain = TerrainId::from_raw(1);
+        }
     });
     (rules, state)
 }
@@ -104,6 +108,12 @@ fn fair_turns_apply_command_by_command_and_one_projection_gives_one_command() {
     let (rules, mut state) = wide();
     let (mut red, mut blue) = (Memory::new(), Memory::new());
     let (mut red_rng, mut blue_rng) = (stream(), Rng::for_stream(9, StreamId::seat(1)));
+    let explored = |state: &GameState| {
+        let tiles = (0..144).map(|at| Pos::new(at % 12, at / 12, 0));
+        let seen = |&pos: &Pos| state.adventure().is_explored(RED, pos);
+        tiles.filter(seen).count()
+    };
+    let start = explored(&state);
     for day in 1..=3 {
         assert_eq!((state.day(), state.turn_group()), (day, &[RED][..]));
         let commands = fair_turn(&mut state, &rules, RED, (&mut red, &mut red_rng));
@@ -118,6 +128,12 @@ fn fair_turns_apply_command_by_command_and_one_projection_gives_one_command() {
         assert_eq!((&red, &red_rng), (&kept, &at));
         fair_turn(&mut state, &rules, BLUE, (&mut blue, &mut blue_rng));
     }
+    // Its hero went where the map was dark (E31 T7c), as the original's computer does.
+    assert!(
+        explored(&state) > start + 36,
+        "{start} {}",
+        explored(&state)
+    );
 }
 
 /// An empty map garrison of the test part's `t:garrison` at `anchor`, `owner`'s or neutral,
