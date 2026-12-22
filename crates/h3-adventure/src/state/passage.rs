@@ -14,7 +14,9 @@
 //! free land tile, plain water, rock and an object's blocked tile by itself (`Ground` in
 //! `reach.rs`, once a tile): a change of one of them here is made there too, and the query's
 //! tests compare the two. Since E12 T38 a side may move as if every tile were
-//! explored ([`Side::revealed`]): the original's computer into the fog (ADV-MOV-015).
+//! explored ([`Side::revealed`]): the original's computer into the fog (ADV-MOV-015). Since E12 T47
+//! a computer's flight passes over the water an object is entered from, which this table closes
+//! ([`AdventureState::over_entrance`], asked after it by the plan of a move alone).
 
 use h3_content::{FLIGHT_READS_HIDDEN, Ruleset};
 use h3_contracts::{HeroId, PlayerId};
@@ -24,6 +26,7 @@ use super::{AdventureState, Meets};
 use crate::command::AdventureCommandError;
 use crate::movement::DIRECTIONS;
 use crate::ruleset::{AdventureRuleset, Passage, Visit};
+use crate::search::goes_past;
 use crate::setup::{Pos, StandError};
 use crate::state::StaticTile;
 
@@ -82,7 +85,7 @@ impl Side {
     const EVERY_TILE: u8 = super::NO_TEAM - 1;
 
     /// `player` moving as if every tile were explored: the original's computer into the fog
-    /// (ADV-MOV-015, [`AdventureState::plan_into_the_fog`]), and [`AdventureState::revealed_fits`]'
+    /// (ADV-MOV-015, [`AdventureState::plan_of_a_computer`]), and [`AdventureState::revealed_fits`]'
     /// check of a step [`Fog::Assumed`] let through against what it reveals.
     pub(crate) const fn revealed(player: PlayerId) -> Self {
         Self {
@@ -457,6 +460,45 @@ impl AdventureState {
             stop: None,
             pass: true,
         })
+    }
+
+    /// What a step onto `pos` allows a flight of the original's computer that [`Self::passage`]
+    /// `refused` (ADV-MOV-009, `ADV-QUIRK-92`; E12 T47, asked only where
+    /// [`Self::computer_flies_over_entrances`] lets the player): over water an object is entered
+    /// from, which its search goes past ([`goes_past`]: a Derelict Ship's, a
+    /// Cartographer's), a pass, never a stop, the tile priced as it stands; D-46 closes it to every
+    /// other flight. Any other refusal stays, for water an object is visited from beside it too (a
+    /// pickup's, a monster's), as does every one of a hero that does not fly.
+    // rule: ADV-MOV-009
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn over_entrance<'p>(
+        &self,
+        part: &'p AdventureRuleset,
+        (player, mode): (PlayerId, Mode),
+        (pos, step): (Pos, usize),
+        refused: AdventureCommandError,
+    ) -> Result<Entry<'p>, AdventureCommandError> {
+        let blocked = AdventureCommandError::Blocked {
+            step,
+            error: StandError::Blocked,
+        };
+        if !mode.flies() || refused != blocked {
+            return Err(refused);
+        }
+        let tile = self.live(pos, self.map.at(pos));
+        let water = matches!(part.passage(tile.terrain), Some(Passage::Water(_)));
+        let entered = (water && tile.visitable)
+            .then(|| self.visit_at(part, player, pos))
+            .flatten()
+            .is_some_and(|visit| goes_past(self, part, &visit));
+        entered
+            .then_some(Entry {
+                tile,
+                stop: None,
+                pass: true,
+            })
+            .ok_or(refused)
     }
 
     /// Whether a flight's step that the compromise let through, onto or off a tile `player` had

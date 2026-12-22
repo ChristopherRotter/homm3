@@ -217,7 +217,8 @@ pub(super) struct Ctx<'c> {
 impl Ctx<'_> {
     /// Whether the walk asks for what the rules give the original's computer alone (the move
     /// into the fog, ADV-MOV-015; the Door a human's cast would be refused, ADV-SPL-007; E12
-    /// T38): the faithful variant's alone. The fair one ([`super::choose_fair`]) plays by a
+    /// T38; the flight over water an object is entered from, ADV-MOV-009, T47): the faithful
+    /// variant's alone. The fair one ([`super::choose_fair`]) plays by a
     /// human's rules whatever its seat, and knows of a hidden tile no more than a guess, so a
     /// move into the fog it asked for the game could refuse.
     fn original(&self) -> bool {
@@ -573,11 +574,12 @@ impl Walk {
                 .adventure()
                 .move_points(reads, (ctx.player, hero.id), &path, at)
         };
-        // A step not paid; in the fog, or on a flight, whatever refuses the hero there.
+        // A step not paid; in the fog, or on a flight, whatever refuses the hero there, or would
+        // refuse a human's (the fair variant's).
         let refused = |priced: &Result<MovePoints, AdventureCommandError>| match priced {
             Err(AdventureCommandError::TooFewPoints { .. }) => true,
             Err(_) => hidden || flies,
-            Ok(_) => false,
+            Ok(course) => course.is_a_computer_s_alone() && !ctx.original(),
         };
         let course = priced(points);
         if (hidden && !ctx.enters_the_fog())
@@ -684,7 +686,7 @@ impl Walk {
     /// original's stays over the tile it cannot leave, with no points: `ADV-QUIRK-91`), where
     /// neither way is open, and without `ADV-QUIRK-72` (every stop's guard attacks). A walk that
     /// may not enter the fog ([`Ctx::enters_the_fog`]: the fair variant's, a human's seat's) names
-    /// no tile its player has not explored.
+    /// no tile its player has not explored; the fair variant's none a human's flight is refused.
     // rule: CPU-WLK-003
     #[cold]
     #[inline(never)]
@@ -703,12 +705,10 @@ impl Walk {
         let mover = (hero.owner, hero.id);
         let along = |rest: &[Pos]| {
             let known = |&pos: &Pos| fog || adventure.is_explored(hero.owner, pos);
-            rest.iter().all(known).then(|| {
-                let whole = [path, rest].concat();
-                adventure
-                    .move_points(reads, mover, &whole, hero.movement)
-                    .map(|course| (course, whole))
-            })
+            let whole = (rest.iter().all(known)).then(|| [path, rest].concat())?;
+            let course = adventure.move_points(reads, mover, &whole, hero.movement);
+            let others = |course: &MovePoints| ctx.original() || !course.is_a_computer_s_alone();
+            (course.as_ref().map_or(true, others)).then(|| course.map(|course| (course, whole)))
         };
         let stop = path.len() - 1;
         let flight = |path| {

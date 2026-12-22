@@ -2219,9 +2219,13 @@ impl AdventureState {
     ///
     /// For a player whose seat is no human's, with `ADV-QUIRK-89` on, a move all this refuses is
     /// checked again as if every tile were explored (ADV-MOV-015, E12 T38;
-    /// [`Self::plan_into_the_fog`]), so a hero walks, sails or lands on a tile its player never saw,
+    /// [`Self::plan_of_a_computer`]), so a hero walks, sails or lands on a tile its player never saw,
     /// met, visited and priced as it stands. Only a move that is asked for: the reachable tiles
     /// and the listings offer none, and a move they offer stays the one they offer.
+    ///
+    /// So is, with AI-QUIRK-1's flag on, such a player's flight over the water a Derelict Ship or a
+    /// Cartographer is entered from (ADV-MOV-009, `ADV-QUIRK-92`; E12 T47,
+    /// [`Self::over_entrance`]): over it, never to it.
     ///
     /// Events (E08 T62b2; ADV-MOV-011, ADV-OBJ-007): the path is checked and priced as if no event
     /// lay on the map, so neither its acceptance nor its price tells of one; then the first step
@@ -2263,8 +2267,8 @@ impl AdventureState {
     /// written and nothing drawn. With `record`, each step's points left and node too
     /// ([`Plan::steps`]: a sink that keeps events, a walk). `start` the points the hero starts
     /// with, its own when `None` (E31 T5f3: [`Self::move_points`]). A move refused on what the
-    /// player has explored may still be the original computer's into the fog
-    /// ([`Self::plan_into_the_fog`], E12 T38).
+    /// player has explored, or at water an object is entered from, may still be the original
+    /// computer's ([`Self::plan_of_a_computer`], E12 T38, T47).
     ///
     /// # Errors
     ///
@@ -2276,23 +2280,29 @@ impl AdventureState {
         path: &[Pos],
         asked: (bool, Option<u32>),
     ) -> Result<Plan<'p>, AdventureCommandError> {
-        let sight = (self.side(hero.0), Fog::of(rules.0));
+        let sight = (self.side(hero.0), Fog::of(rules.0), false);
         self.plan_by(rules, hero, path, asked, sight)
-            .or_else(|refused| self.plan_into_the_fog(rules, hero, path, asked, refused))
+            .or_else(|refused| self.plan_of_a_computer(rules, hero, path, asked, refused))
     }
 
-    /// The plan of a move `refused` on what its player has explored (ADV-MOV-015, E12 T38;
-    /// `ADV-QUIRK-89`, design note `E12-design.md` §55): for a player whose seat is no human's
-    /// with the flag on ([`Self::computer_moves_into_the_fog`]) the move checked again as if every
-    /// tile were explored ([`Side::revealed`]: each hidden tile's own price, visit, guard and
-    /// event), as the original's step tests no explored bit. The explored rule comes first, so
-    /// that a move the listings offer keeps the course and the price they gave it (a flight over
-    /// hidden tiles by `ADV-QUIRK-15`'s setting). Refused there too, or for any other player, with
-    /// the explored rule's reason.
-    // rule: ADV-MOV-015
+    /// The plan of a move every player's rules `refused`, by those the original gives its computer
+    /// alone, for a player whose seat is no human's:
+    ///
+    /// - into the fog (ADV-MOV-015, E12 T38; `ADV-QUIRK-89`, design note `E12-design.md` §55):
+    ///   with the flag on ([`Self::computer_moves_into_the_fog`]) the move checked again as if
+    ///   every tile were explored ([`Side::revealed`]: each hidden tile's own price, visit, guard
+    ///   and event), as the original's step tests no explored bit;
+    /// - over the water an object is entered from (ADV-MOV-009, E12 T47; `ADV-QUIRK-92`): with
+    ///   AI-QUIRK-1's ([`Self::computer_flies_over_entrances`]) a flight passes it
+    ///   ([`Self::over_entrance`]), hidden or not.
+    ///
+    /// Every player's rules come first, so that a move the listings offer keeps the course and the
+    /// price they gave it (a flight over hidden tiles by `ADV-QUIRK-15`'s setting). Refused here
+    /// too, or for any other player, with their reason.
+    // rule: ADV-MOV-015, ADV-MOV-009
     #[cold]
     #[inline(never)]
-    fn plan_into_the_fog<'p>(
+    fn plan_of_a_computer<'p>(
         &self,
         rules: (&Ruleset, &'p AdventureRuleset, &[Arc<HeroDetails>]),
         hero: (PlayerId, HeroId),
@@ -2300,22 +2310,31 @@ impl AdventureState {
         asked: (bool, Option<u32>),
         refused: AdventureCommandError,
     ) -> Result<Plan<'p>, AdventureCommandError> {
-        if !self.computer_moves_into_the_fog(rules.0, hero.0) {
+        let over = self.computer_flies_over_entrances(rules.0, hero.0);
+        let sight = if self.computer_moves_into_the_fog(rules.0, hero.0) {
+            (Side::revealed(hero.0), Fog::Truth, over)
+        } else if over {
+            (self.side(hero.0), Fog::of(rules.0), over)
+        } else {
             return Err(refused);
-        }
-        let sight = (Side::revealed(hero.0), Fog::Truth);
+        };
         self.plan_by(rules, hero, path, asked, sight)
+            .map(|plan| Plan {
+                computers: true,
+                ..plan
+            })
             .map_err(|_| refused)
     }
 
-    /// [`Self::plan_move`] on what `side` has explored, a flight's hidden tiles by `fog`.
+    /// [`Self::plan_move`] on what `side` has explored, a flight's hidden tiles by `fog`, and with
+    /// `over` past the water an object is entered from ([`Self::over_entrance`]).
     fn plan_by<'p>(
         &self,
         (core, part, heroes): (&Ruleset, &'p AdventureRuleset, &[Arc<HeroDetails>]),
         (player, id): (PlayerId, HeroId),
         path: &[Pos],
         (record, start): (bool, Option<u32>),
-        (side, fog): (Side, Fog),
+        (side, fog, over): (Side, Fog, bool),
     ) -> Result<Plan<'p>, AdventureCommandError> {
         let index = self
             .heroes
@@ -2362,7 +2381,12 @@ impl AdventureState {
                 (to, met, Node::Stop)
             } else {
                 let entry =
-                    self.passage(part, (side, id, mode), (at, node), next, direction, step)?;
+                    match self.passage(part, (side, id, mode), (at, node), next, direction, step) {
+                        Err(refused) if over => {
+                            self.over_entrance(part, (player, mode), (next, step), refused)?
+                        }
+                        entry => entry?,
+                    };
                 match entry.stop {
                     Some(met) if last || !entry.pass => (entry.tile, met, Node::Stop),
                     _ if !last => (entry.tile, None, Node::Pass),
@@ -2447,6 +2471,7 @@ impl AdventureState {
             points,
             steps,
             end,
+            computers: false,
         })
     }
 

@@ -2,6 +2,7 @@
 //! design note `E12-design.md` §55): `MoveHero`, `Walk` and the points of a move for a computer's
 //! seat and a human's, with the flag on (`faithful`) and off, on foot, over water, in the air and
 //! in a boat; what lies on the hidden tile met as on an explored one; the reachable tiles unmoved.
+//! And of its flight over the water an object is entered from (ADV-MOV-009, `ADV-QUIRK-92`; T47).
 
 use alloc::sync::Arc;
 
@@ -11,8 +12,8 @@ use super::*;
 use crate::command::{AdventureCommand, AdventureCommandError};
 use crate::setup::ObjectSetup;
 use crate::testing::{
-    FLYING, PEASANT, WATER_WALKING, coasted, hero_at, hero_details, hero_rules, hero_skills,
-    movement_rules_with, stream, walks_as_it_moved, world,
+    CHART, FLYING, MONSTER, PEASANT, WATER_WALKING, WOOD_PILE, coasted, hero_at, hero_details,
+    hero_rules, hero_skills, movement_rules_with, stream, walks_as_it_moved, world,
 };
 
 type Rules = (Ruleset, AdventureRuleset);
@@ -307,5 +308,140 @@ fn a_move_the_explored_rule_takes_stays_as_the_query_offers_it() {
         assert_eq!(computer.hero(HERO).unwrap().pos, p(7, 0));
         let refused = Err(AdventureCommandError::NoStop { step: 6 });
         assert_eq!(moved(&mut human, &rules, &flyer, &row(7)), refused);
+    }
+}
+
+/// `t:strict` with `flags` on, 16 tiles a side at most, and [`hero_skills`].
+fn flagged(flags: &[&str]) -> Rules {
+    let edit = |core: &mut h3_content::ContentPack| {
+        core.skills = hero_skills();
+        let on = flags.iter().map(|&flag| (flag.into(), true));
+        core.profiles[1].quirks.extend(on);
+    };
+    movement_rules_with(false, 16, edit, |_| {})
+}
+
+const SLIPS: &str = "quirk.computer.original_ai_slips";
+const INTO_THE_FOG: &str = "quirk.adventure.computer_moves_into_the_fog";
+const READS_HIDDEN: &str = "quirk.adventure.flight_reads_hidden";
+
+/// The started state of `rows` with an object of `ty` on the water at `at`, red's hero 1 on (0, 0)
+/// and its hero 2, which sees the columns from 10 on, on (15, 0).
+fn ship(
+    rules: &Rules,
+    rows: &[&str],
+    (ty, at): (ObjectTypeId, Pos),
+    human: bool,
+) -> AdventureState {
+    let heroes = [(1, 0), (2, 15)].map(|(id, x)| hero_at(id, 0, p(x, 0), &[PEASANT]));
+    let mut setup = world(rows, 1, heroes.to_vec());
+    let letter = if ty == MONSTER { "M" } else { "C" };
+    let mut object = world(&[letter], 1, vec![]).map.objects.remove(0);
+    (object.anchor, object.object_type) = (at, Some(ty));
+    setup.map.objects.push(object);
+    setup.seats[0].human = human;
+    crate::testing::started(rules, &setup).unwrap()
+}
+
+/// Whether red's hero 1's move along `path`, which the rules take, is a computer's alone.
+fn alone(state: &AdventureState, (core, part): &Rules, store: &Store, path: &[Pos]) -> bool {
+    let from = state.hero(HERO).unwrap().movement;
+    let priced = state.move_points((core, part, store), (RED, HERO), path, from);
+    priced.unwrap().is_a_computer_s_alone()
+}
+
+// covers: ADV-MOV-009, ADV-MOV-015, ADV-MOV-016, ADV-MOV-012
+#[test]
+fn a_computer_s_flight_passes_over_the_water_an_object_is_entered_from() {
+    // E12 T47 (decision 94, `ADV-QUIRK-92`; the search's 0x56AF27, the step's 0x481C44), four
+    // ways: a computer's seat under AI-QUIRK-1's flag flies over the chart's water tile (2, 0),
+    // priced as the plain water beside it, by `MoveHero`, `Walk` and `FlyTo` (`moved`); a human's
+    // seat and the flag off are refused, D-46. Never a stop there, for no seat; the reachable
+    // tiles stay the human's.
+    let row_of = ["g~~~gggggggggggg"];
+    let flyer = store(Some(FLYING));
+    let (over, onto) = (row(5), row(2));
+    let closed = AdventureCommandError::Blocked {
+        step: 1,
+        error: StandError::Blocked,
+    };
+    for (slips, human) in [(true, false), (true, true), (false, false), (false, true)] {
+        let rules = flagged(if slips { &[SLIPS] } else { &[] });
+        let on = |ty| ship(&rules, &row_of, (ty, p(2, 0)), human);
+        let mut state = on(CHART);
+        assert_eq!(moved(&mut state, &rules, &flyer, &onto), Err(closed));
+        let mut other = state.clone();
+        other.set_human(RED, !human);
+        let tiles = reached(&state, &rules, &flyer);
+        assert_eq!(tiles, reached(&other, &rules, &flyer));
+        assert!(tiles.iter().all(|&(pos, _)| pos.x < 2 || pos.x > 9));
+        // Nor for a hero that does not fly.
+        let walker = store(Some(WATER_WALKING));
+        assert_eq!(moved(&mut state, &rules, &walker, &over), Err(closed));
+        if slips && !human {
+            assert!(alone(&state, &rules, &flyer, &over));
+            assert_eq!(
+                moved(&mut state, &rules, &flyer, &over),
+                Ok(AdventureOutcome::default())
+            );
+            let mut plain = crate::testing::started(&rules, &{
+                let mut setup = world(&row_of, 1, vec![hero_at(1, 0, p(0, 0), &[PEASANT])]);
+                setup.seats[0].human = human;
+                setup
+            })
+            .unwrap();
+            assert!(!alone(&plain, &rules, &flyer, &over));
+            moved(&mut plain, &rules, &flyer, &over).unwrap();
+            assert_eq!(state.hero(HERO), plain.hero(HERO));
+        } else {
+            assert_eq!(moved(&mut state, &rules, &flyer, &over), Err(closed));
+        }
+        // Water an object is visited from beside it stays closed to every flight: the search goes
+        // past neither a pickup's nor, here, a monster's.
+        for ty in [WOOD_PILE, MONSTER] {
+            assert_eq!(moved(&mut on(ty), &rules, &flyer, &over), Err(closed));
+        }
+    }
+}
+
+// covers: ADV-MOV-009, ADV-MOV-015, ADV-MOV-008
+#[test]
+fn a_computer_s_flight_over_an_entrance_and_into_the_fog_needs_each_flag() {
+    // The two rules a computer has alone on one path: over the chart's water at (2, 0) to the
+    // hidden (6, 0) with both flags, with one of them refused for the ship. With the ship's water
+    // hidden itself, at (7, 0), the flight over it to what red has explored needs AI-QUIRK-1's
+    // alone. The compromise (`ADV-QUIRK-15` off) flies over what it has not seen as before.
+    let rows = ["g~~~ggg~gggggggg"];
+    let flyer = store(Some(FLYING));
+    let blocked = |step| {
+        Err(AdventureCommandError::Blocked {
+            step,
+            error: StandError::Blocked,
+        })
+    };
+    for (slips, fog) in [(true, true), (true, false), (false, true), (false, false)] {
+        let flags = [(slips, SLIPS), (fog, INTO_THE_FOG), (true, READS_HIDDEN)];
+        let on: Vec<_> = flags.iter().filter(|f| f.0).map(|f| f.1).collect();
+        let rules = flagged(&on);
+        let mut near = ship(&rules, &rows, (CHART, p(2, 0)), false);
+        assert!(!near.is_explored(RED, p(6, 0)));
+        let landed = moved(&mut near, &rules, &flyer, &row(6));
+        if slips && fog {
+            assert!(landed.is_ok());
+            assert_eq!(near.hero(HERO).unwrap().pos, p(6, 0));
+        } else {
+            assert_eq!(landed, blocked(1));
+        }
+        let mut hidden = ship(&rules, &rows, (CHART, p(7, 0)), false);
+        assert!(!hidden.is_explored(RED, p(7, 0)) && hidden.is_explored(RED, p(10, 0)));
+        let crossed = moved(&mut hidden, &rules, &flyer, &row(10));
+        if slips {
+            assert!(crossed.is_ok());
+            assert_eq!(hidden.hero(HERO).unwrap().pos, p(10, 0));
+        } else {
+            assert_eq!(crossed, blocked(6));
+        }
+        let mut human = ship(&rules, &rows, (CHART, p(7, 0)), true);
+        assert_eq!(moved(&mut human, &rules, &flyer, &row(10)), blocked(6));
     }
 }
