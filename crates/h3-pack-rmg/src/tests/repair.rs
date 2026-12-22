@@ -159,10 +159,13 @@ fn the_zones_of_an_objective_map_have_their_sizes() {
 /// sea, takes the zones more than half of their land or stops a run.
 #[test]
 fn the_sea_is_what_its_target_asks() {
-    // The share of level 0 that is no zone's land, in ten-thousandths, before and after.
+    // The share of level 0 that is no zone's land, in ten-thousandths, before and after; every map with
+    // normal water is meant to have the target asked for.
     let sea = |water, targets, seed| {
         let kind = (MapSize::Medium, seed % 2 == 1, water);
-        let run = repaired("base:faithful", kind, seed, |o| o.sea = targets);
+        let run = repaired("base:faithful", kind, seed, |o| {
+            (o.sea_chance, o.sea) = (10_000, targets);
+        });
         let (start, drawn) = (run.before.last().unwrap(), run.after.last().unwrap());
         let share = |cells| {
             let land = land(cells, &drawn.zones, 0);

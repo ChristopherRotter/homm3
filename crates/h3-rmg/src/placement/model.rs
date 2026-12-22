@@ -83,7 +83,9 @@ impl<'a> Model<'a> {
         let n = problem.zones();
         let state = State {
             layout: layout.clone(),
-            sizes: (0..n).map(|k| problem.size(k, layout.factor)).collect(),
+            sizes: (0..n)
+                .map(|k| problem.size(k, layout.level[k], layout.factor))
+                .collect(),
             points: Points::new(n),
             meetings: alloc::vec![Meeting::default(); problem.links.len()],
             estimate: Estimate::default(),
@@ -139,9 +141,9 @@ impl<'a> Model<'a> {
         let (now, before) = (&mut self.now, &self.before);
         now.layout.copy_from(layout);
         now.sizes.clone_from(&before.sizes);
-        if layout.factor != before.layout.factor {
-            let sizes = now.sizes.iter_mut().enumerate();
-            sizes.for_each(|(k, s)| *s = self.problem.size(k, layout.factor));
+        if layout.factor != before.layout.factor || self.problem.dry() {
+            let sizes = now.sizes.iter_mut().zip(&layout.level).enumerate();
+            sizes.for_each(|(k, (s, &level))| *s = self.problem.size(k, level, layout.factor));
         }
         now.points.copy_from(&before.points);
         now.meetings.clone_from(&before.meetings);

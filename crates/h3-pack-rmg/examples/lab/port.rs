@@ -7,8 +7,8 @@ use std::time::Instant;
 
 use h3_content::Ruleset;
 use h3_rmg::{
-    GenerateError, Generator, LayoutMeasure, LayoutObjective, LayoutReport, Objectives, Placement,
-    Probe, RmgRuleset, Settings, StepState, Trace, generate,
+    GenerateError, Generator, LayoutMeasure, LayoutObjective, LayoutReport, Measured, Objectives,
+    Placement, Probe, RmgRuleset, Settings, StepState, Trace, generate,
 };
 
 use crate::borders::Style;
@@ -81,7 +81,7 @@ pub fn run(
     if style != Style::default() {
         return Err("`port` repairs its borders itself: no style".into());
     }
-    let mut objectives = integer::objectives();
+    let mut objectives = integer::objectives(&plan.tuning);
     // In quarters of the lab's weights: the mean of the others does not change.
     objectives.weights = objectives.weights.map(|w| 4 * w);
     objectives.weights[LayoutObjective::Starts as usize] = (4.0 * plan.tuning.search.fair) as u16;
@@ -110,7 +110,11 @@ pub fn run(
         Err(GenerateError::Stopped { .. }) => None,
         end => Some(Whole::of(&end.map_err(|e| e.to_string())?)),
     };
-    let kept = watch.kept.expect("a try is kept before the stop");
+    let mut kept = watch.kept.expect("a try is kept before the stop");
+    if kept.sea == Some(0) {
+        // The lab weighs a dry map's sea itself ([`crate::Tuning::dry`]).
+        kept.layout.measured[LayoutObjective::Sea as usize] = Measured::default();
+    }
     let seen = watch.seen.swap_remove(usize::from(kept.number));
     Ok(Outcome {
         ms: watch.ms,
@@ -118,7 +122,7 @@ pub fn run(
         sea: Sea {
             share: seen.share,
             rim: seen.rim,
-            target: case.sea().map(|t| f64::from(t) / 1e4),
+            target: kept.sea.map(|t| f64::from(t) / 1e4),
             model: 0.0,
             factor: 0.0,
         },

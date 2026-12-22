@@ -18,15 +18,16 @@ use crate::generate::StepState;
 use crate::layout::ZoneGenerator;
 use crate::painter::{ROCK, WATER};
 use crate::plan::Way;
+use crate::sea::DRY_WORST;
 use crate::settings::Water;
 use crate::starts::{Starts, centroid};
 
 /// The worst score, a whole in ten-thousandths; the best is 0.
 pub const WORST: u32 = 10_000;
 
-/// The sea's targets unless the settings say otherwise (RMG-AIM-012), level 0's share of water in
-/// ten-thousandths: with normal water, with islands. The means of the original's maps (E30's epic,
-/// decision 13).
+/// The sea's targets the original's own layouts are measured against (RMG-AIM-012), whatever a
+/// configuration asks of the objective maps: level 0's share of water in ten-thousandths with
+/// normal water, with islands, the means of its maps (E30's epic, decision 13).
 pub const SEA_TARGETS: [u16; 2] = [2_000, 5_000];
 
 /// The sea's target for a map's `water` among `targets` (with normal water, with islands); none
@@ -360,7 +361,8 @@ fn connection_measures(state: &StepState<'_>, ways: &[Vec<Way>]) -> Vec<Connecti
 impl LayoutMeasure {
     /// The layout of what step 6 (or a later step before 11, whose rock takes the underground's
     /// land) left; none before step 6, whose connections it measures. `sea` is the target of level
-    /// 0's share of water in ten-thousandths ([`sea_target`]), none with no water.
+    /// 0's share of water in ten-thousandths ([`sea_target`]), 0 for a map meant dry, none with no
+    /// water.
     // rule: RMG-AIM-002, RMG-AIM-011
     pub fn new(state: &StepState<'_>, sea: Option<u16>) -> Option<Self> {
         let regions = regions(state.cells, state.zones);
@@ -470,15 +472,19 @@ fn levels(state: &StepState<'_>, zones: &[ZoneMeasure]) -> Measured {
 
 /// Level 0's water against `target` ten-thousandths of the level: the sea is one more region with a
 /// size to meet, so its error is the zones' ([`error`]): the worst without any, half at half or at
-/// twice the target.
+/// twice the target. A target of 0, a map meant dry: the water's part of [`DRY_WORST`].
 // rule: RMG-AIM-012
 fn sea_error(state: &StepState<'_>, target: u16) -> Measured {
     let (w, h, _) = state.cells.size();
     let level = w.unsigned_abs() as usize * h.unsigned_abs() as usize;
     let surface = || state.cells.cells().iter().take(level);
     let water = surface().filter(|c| c.land() == u32::from(WATER)).count();
-    let asked = u128::from(target) * surface().count() as u128;
-    errors([error(water as u128 * u128::from(WORST), asked)].into_iter())
+    let (water, cells) = (water as u128 * u128::from(WORST), surface().count() as u128);
+    let error = match target {
+        0 => share(water, cells * u128::from(DRY_WORST)),
+        _ => error(water, cells * u128::from(target)),
+    };
+    errors([error].into_iter())
 }
 
 /// How unlike the players' start zones are served ([`Starts`]): by their land, and by the

@@ -83,6 +83,7 @@ mod repair;
 mod rivers;
 mod roads;
 mod rock;
+mod sea;
 mod settings;
 mod starts;
 mod strokes;

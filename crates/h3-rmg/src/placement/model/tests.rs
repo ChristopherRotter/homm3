@@ -176,7 +176,7 @@ fn two_levels_are_estimated() {
     // A disc of half the land has the radius 20.3.
     let at = [([18, 18], 0), ([18, 18], 1)];
     let model = Model::new(&p, &layout(&at, 126));
-    assert_eq!(p.size(1, 126), 10);
+    assert_eq!(p.size(1, 1, 126), 10);
     let e = *model.estimate();
     let area = model.cells()[1].shape.area as f64 / AREA_CELL as f64;
     assert!((area - 331.37).abs() < 0.1);
@@ -219,7 +219,9 @@ fn the_sea_is_held_against_its_target() {
         let mut p = problem(36, 1, water, &[10], &[]);
         p.sea = target;
         let factor = size * 65_536 / p.radius[0] + 1;
-        assert_eq!(p.size(0, factor), size);
+        if target != Some(0) {
+            assert_eq!(p.size(0, 0, factor), size);
+        }
         let e = *Model::new(&p, &layout(&at, factor)).estimate();
         assert_eq!((e.miss, e.gap), (None, 0));
         e.sea.map(parts)

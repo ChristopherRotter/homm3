@@ -26,6 +26,27 @@ fn the_annealing_finds_better_layouts() {
     }
 }
 
+/// A map meant dry has no factor to change, and where a small one leaves no sea it stays above.
+#[test]
+fn the_factor_keeps_to_what_the_sea_needs() {
+    let mut rng = Rng::from_seed(19);
+    let aims = Aims::new(&objectives(&[(Size, 1), (Sea, 1)], &[]));
+    let mut p = problem(36, 1, Water::Normal, &[10; 4], &[[0, 1], [1, 2]]);
+    let start = Layout::random(&p, &mut rng);
+    p.sea = Some(0);
+    let dry = anneal(&p, &aims, &start, 50_000, &mut rng);
+    assert_eq!(dry.layout.factor, UNIT);
+    assert_ne!(dry.layout.at, start.at);
+    p.sea = Some(4_500);
+    let least = p.least_factor();
+    assert_eq!(least, 164);
+    let mut layout = start;
+    for _ in 0..200 {
+        scale(&mut layout, &p, 40, &mut rng);
+        assert!((least..=FACTORS[1]).contains(&layout.factor));
+    }
+}
+
 /// One zone without links, on one level: every kind of move there is ends.
 #[test]
 fn one_zone_is_annealed() {

@@ -102,17 +102,22 @@ impl Row {
     }
 }
 
-/// The weights of the default preset (decisions 10 and 13).
-pub fn objectives() -> Objectives {
+/// The weights of the default preset (decisions 10 and 13), the sea by [`Tuning::kinds`].
+pub fn objectives(tuning: &Tuning) -> Objectives {
     let mut weights = [0; AIMS];
     for (o, w) in crate::WEIGHTS {
         weights[o as usize] = w as u16;
     }
+    let (sea_chance, normal) = match tuning.kinds > 0.0 {
+        true => ((tuning.kinds * 1e4) as u16, (tuning.much * 1e4) as u16),
+        false => (10_000, SEA_TARGETS[0]),
+    };
     Objectives {
         template: None,
         weights,
         bounds: [None; AIMS],
-        sea: SEA_TARGETS,
+        sea_chance,
+        sea: [normal, SEA_TARGETS[1]],
         gate_room: 60,
         work: 0,
         tries: 1,
@@ -235,7 +240,7 @@ fn compare(
         factor: 1.0,
     };
     let sizes = (0..port.zones())
-        .map(|k| f64::from(port.size(k, layout.factor)))
+        .map(|k| f64::from(port.size(k, layout.level[k], layout.factor)))
         .collect();
     let own = std::mem::replace(&mut problem.size, sizes);
     let mut cells: Vec<Cell> = Vec::new();
@@ -299,7 +304,10 @@ fn compare(
         (e.levels, one(m.levels.unwrap_or(0))),
         (e.no_zone, one(m.no_zone)),
         (e.sea, one(m.sea.unwrap_or(0))),
-        (cost, one(Aims::new(&objectives()).worth(m).cost)),
+        (
+            cost,
+            one(Aims::new(&objectives(&Tuning::default())).worth(m).cost),
+        ),
     ];
     for (apart, (a, b)) in row.apart[6..].iter_mut().zip(pairs) {
         apart.add(a, b);
@@ -481,7 +489,7 @@ impl Trace for Moves {
         let mut problem = Problem::new(&input, zones, Tuning::default());
         let port = whole(&input, zones);
         problem.size = (0..port.zones())
-            .map(|k| f64::from(port.size(k, UNIT)))
+            .map(|k| f64::from(port.size(k, 0, UNIT)))
             .collect();
         let mut rng = Rng(self.seed);
         let mut now = input::connected(&problem, 2_000_000, self.seed);
@@ -528,7 +536,7 @@ impl Trace for Moves {
 #[inline(never)]
 fn integers(port: &integer::Problem, first: &Whole, walk: &[(Whole, bool)]) -> u64 {
     let mut model = Model::new(port, first);
-    let aims = Aims::new(&objectives());
+    let aims = Aims::new(&objectives(&Tuning::default()));
     let mut sum = 0;
     for (layout, kept) in walk {
         model.go(layout);

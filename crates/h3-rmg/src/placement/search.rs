@@ -26,9 +26,9 @@ const STARTS: u64 = 4;
 const DRAWN: u64 = 2;
 const STARTED: u64 = 4;
 /// What drawing a level and measuring the map costs, about, in tenths of a site pair of 110
-/// instructions a cell: level 0
-/// without water, with it, with islands, whose coasts step 3 draws; level 1 likewise, below which
-/// the islands' coasts are drawn again.
+/// instructions a cell: level 0 without water, with it, with islands, whose coasts step 3 draws;
+/// level 1 likewise, below which the islands' coasts are drawn again. In `strict-fixed` a map of
+/// many water zones costs up to twice as much (8XM8 on L).
 const PRICE: [[u64; 3]; 2] = [[23, 25, 41], [30, 33, 64]];
 /// The greatest step of the drawn moves, map sides along each axis: from 1/10 to 3/100.
 const NUDGES: Falling = Falling::new(ONE / 10, 4_213_666_880);

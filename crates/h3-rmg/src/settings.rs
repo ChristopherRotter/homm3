@@ -227,6 +227,8 @@ pub enum SettingsError {
         /// Its bound, in ten-thousandths.
         bound: u16,
     },
+    /// The chance of a sea above certainty, in ten-thousandths.
+    SeaChance(u16),
     /// The sea's target above the whole level, in ten-thousandths.
     Sea(u16),
     /// The gates' room above [`MAX_GATE_ROOM`].
@@ -269,6 +271,12 @@ impl core::fmt::Display for SettingsError {
                 "the bound {bound} of `{}`: 0 to 10000 ten-thousandths",
                 objective.name()
             ),
+            Self::SeaChance(chance) => {
+                write!(
+                    f,
+                    "the chance of a sea {chance}: 0 to 10000 ten-thousandths"
+                )
+            }
             Self::Sea(target) => write!(f, "the sea's target {target}: 0 to 10000 ten-thousandths"),
             Self::GateRoom(cells) => {
                 write!(f, "the gates' room {cells}: at most {MAX_GATE_ROOM} cells")
