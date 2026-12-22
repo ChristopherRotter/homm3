@@ -325,6 +325,7 @@ fn sacrifices<'s>(
         art: drawn.tables,
         catalogue: drawn.texts,
         manifest: drawn.manifest,
+        roe: false,
         player: 0,
         bugs: Bugs::Fixed,
     };
