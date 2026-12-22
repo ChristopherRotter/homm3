@@ -1394,7 +1394,7 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    A Black Market's window (design note §64; `ADV-QUIRK-92`; E12 T41) has the computer's trader
    (`MarketWindow::trader`) for a player whose `human` is false, with AI-QUIRK-1's flag on, by the
    test the town's windows use (TWN-MKT-006). A Trading Post's trader is the human's for everyone.
-   The `Exchange` (GAM-DEC-009) is told and commanded without the garrison's object index from E12
+   The `Exchange` (GAM-DEC-009) is told and commanded without the garrison's object index since E12
    T44 (E12 decision 88; ADR-0016 point 3): `DecisionView::Exchange` and `ExchangeOpened` name it by
    type and anchor, its stacks and commands by `ArmyRef::MapGarrison`. The decision keeps the index.
    **E09's increment 9** (GAM-DEC-008 amended; MCL-Q308; E09 decision 328; design note
@@ -1782,6 +1782,14 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    `-83`) and 93 (T35: `ADV-QUIRK-88`; 94 positions), the core ruleset hash re-hashed each time
    (its version kept); the game
    state hash and the replay format unchanged by increment 3.
+   **E12's increment 4** *as built:* the quirk registry's positions 94 and 95 (T37: `ADV-QUIRK-89`,
+   `-90`; 96 positions), the core ruleset hash re-hashed (its version kept); map import **v42** (T40:
+   the patrols; the table enters a map's content hash only when not empty); the adventure replay
+   format **v42** (T39: `fly-to`) and **v43** (T44: the exchange's `m:<slot>`); protocol **v152**
+   (T39: `FlyTo`), **v153** (T40: the own hero's patrol) and **v154** (T44: the exchange without its
+   index), the server lane's numbers; the AI lane's `POLICY_VERSION` 33 to 37 (T38, T41, T39, T40,
+   T44) and its memory's encoding v22 (T44); the game and adventure state hashes, the adventure
+   ruleset part and the action encoding unchanged by increment 4.
    **E09's increment 9** (design note `E09-design.md` §170, §171): the game state hash **v49**
    (T88: the town's name); the protocol +1 at T88, T90 and the tree's T91e (the server lane's, each
    the next at merge); the adventure replay format **v40** (T90: `town switch <town>`); the action
@@ -2860,5 +2868,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
 - 2026-12-22 (E12 T37 `shared/`; E12 decisions 27, 81 to 90; ADV-Q76): points 1, 6, 11 and 13 for
   E12's increment 4: `FlyTo`, the computer's Dimension Door, exchange with an ally's hero, Black
   Market price and loose side, the exchange without an index. Drafted in E12 T36b (design note
-  `E12-design.md` Part G), accepted at ADV-Q76; to be built by E12 T38, T39, T41 and T44, rewritten
-  as built by the audit (T45).
+  `E12-design.md` Part G), accepted at ADV-Q76; built by E12 T38, T39, T41 and T44, each rule written
+  as built with its task.
+- 2026-12-22 (E12 T45 `shared/`; E12 decisions 82 to 88; ADV-Q78): points 1, 6, 9, 11 and 13 as built
+  for E12's increment 4 (the audit): `FlyTo` as exactly a `Walk`, its steps and its `Stop`; the
+  meeting's and the exchange's armies handed to the adventure as `Beside`; the loose side also for a
+  computer's or a neutral town's garrison without a hero; the versions.
