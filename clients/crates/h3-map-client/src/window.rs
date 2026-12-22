@@ -4112,6 +4112,9 @@ pub(crate) fn window(
                                 archives: &archives,
                                 tables: battle_tables,
                                 catalogue: &tables.texts,
+            // One that did not open (E24 M6 T8): its notice's answer now, asked at the box's OK.
+            let unopened = |h: &Hosted| h.unopened.contains(&(key.find, key.nth));
+            let window = window.filter(|_| !start.host.as_ref().is_some_and(unopened));
                                 manifest,
                                 player,
                                 bugs: options.bugs,
@@ -4312,6 +4315,14 @@ pub(crate) fn window(
                     host.closes.push((t, closing.clone()));
                     replay.close_dialog(t, Some(closing));
                     mouse_again = true;
+                // Not opened (E24 M6 T8, design-m6 §6.50): the question's box, its window's
+                // notice, in its place; the decision closed at its OK.
+                if ran.is_none() {
+                    hosted(&mut start).unopened.push((key.find, key.nth));
+                    replay.window_failed(asked);
+                    renew = true;
+                    continue;
+                }
                     maker.recycle(next.take());
                     texture.held = None;
                     hw = None;

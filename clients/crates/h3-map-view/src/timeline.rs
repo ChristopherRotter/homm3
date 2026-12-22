@@ -1739,7 +1739,8 @@ pub struct Question {
     /// The host's window in place of its box (E24 M6 T1c2, *provisional*: the army dialog, which
     /// play hosts over the map, `crate::army`): live and hosted it opens no box, its OK's answer
     /// asked of the host at once ([`Loop::answer_asked`]), the map standing still under the
-    /// host's window until the answer ([`Loop::close_dialog`] then, as a hosted dialog's close).
+    /// host's window until the answer ([`Loop::close_dialog`] then, as a hosted dialog's close);
+    /// its box where the host could not open the window ([`Loop::window_failed`]).
     pub window: bool,
     /// A Shipyard's boat dialog in place of its box (E24 M6 T6a, design-m6 §6.31: laid out and
     /// open as its run starts, `h3_ui::shipyard`): its Build the question's OK, its Cancel its
@@ -4060,6 +4061,17 @@ impl Loop {
         }
         if let Some(found) = Arc::make_mut(&mut self.finds).get_mut(asked.find) {
             found.levels = levels.to_vec();
+        }
+        self.answer_asked = None;
+        self.window_open = false;
+    }
+
+    /// The window of the question `asked` could not be opened by the host (E24 M6 T8, design-m6
+    /// §6.50): run again from before it, the question opens its box, the window's notice
+    /// ([`crate::notice`]), whose button then asks the answer; the question cleared.
+    pub fn window_failed(&mut self, asked: AnswerKey) {
+        if let Some(host) = &mut self.host {
+            Arc::make_mut(host).unopened.push((asked.find, asked.nth));
         }
         self.answer_asked = None;
         self.window_open = false;
@@ -7196,8 +7208,11 @@ impl Loop {
             self.choose(t, true);
         }
         // The host's window (E24 M6 T1c2): no box, its OK's answer asked at once; the map still
-        // until the host answers (`Loop::under_dialog`).
-        if question.window && question.hosted.is_some() && self.host.is_some() {
+        // until the host answers (`Loop::under_dialog`). One the host could not open (E24 M6 T8,
+        // design-m6 §6.50): its box.
+        let opens = (self.host.as_ref().zip(question.hosted))
+            .is_some_and(|(host, nth)| !host.unopened.contains(&(i, nth)));
+        if question.window && opens {
             let failed = self.answer(t, i, question, boxes::OK).err();
             self.off_record = self.off_record.take().or(failed);
             self.window_open = self.answer_asked.is_some();

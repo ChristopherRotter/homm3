@@ -219,6 +219,11 @@ pub struct Hosted {
     /// [`Closing`] ([`crate::timeline::Loop::close_dialog`]).
     pub closes: Vec<(u32, Closing)>,
     /// The milliseconds at which a server's session kept a message on another player's turn while
+    /// The questions whose window ([`timeline::Question::window`]) the host could not open (E24 M6
+    /// T8, design-m6 §6.50), each by its find and its place among its visit's
+    /// ([`AnswerKey::find`], [`AnswerKey::nth`]): each opens its box, its window's notice, whose
+    /// OK asks the answer ([`crate::timeline::Loop::window_failed`]).
+    pub unopened: Vec<(usize, u8)>,
     /// a box the viewer opened showed (E24 M8 T5b2c3c, design-m8 §8.28; MCL-Q104 (b)): the box
     /// open then closes there with its cancel ([`crate::timeline::Loop::keep`]).
     pub kept: Vec<u32>,

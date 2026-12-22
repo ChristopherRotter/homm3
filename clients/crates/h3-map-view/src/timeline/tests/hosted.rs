@@ -6,7 +6,7 @@
 
 use super::*;
 
-use h3_ui::message::Style;
+use h3_ui::message::{Key, Style};
 
 use super::director::east_in_order;
 use super::turns::laid;
@@ -942,6 +942,40 @@ fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
     r.add_answer(asked, &Answer::default(), &[]);
     assert_eq!(r.answer_asked(), None);
     assert!(r.at(2600).unwrap().drawn.message.is_none());
+    // A window the host could not open (E24 M6 T8, design-m6 §6.50): the question's box in its
+    // place, its OK then asking the answer as any hosted question's; given, the visit over. A
+    // loop started afresh from the facts (the window's headless check) shows the same.
+    let mut r = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    r.give(1, click);
+    r.give(2, click);
+    assert!(r.at(900).unwrap().drawn.message.is_none());
+    let asked = r.answer_asked().unwrap();
+    r.window_failed(asked);
+    let boxed = r.at(900).unwrap().drawn.message;
+    assert_eq!(boxed, Some(laid("OPEN?", Style::OkCancel)));
+    assert_eq!(r.answer_asked(), None);
+    r.give(1000, Action::BoxKey(Key::Ok));
+    r.give(1010, Action::BoxKeyUp(Key::Ok));
+    assert!(r.at(1100).is_ok());
+    let again = r.answer_asked().unwrap();
+    assert_eq!((again.at, again.asked), (1010, asked.asked));
+    r.add_answer(again, &Answer::default(), &[]);
+    assert!(r.at(1100).unwrap().drawn.message.is_none());
+    assert_eq!(r.answer_asked(), None);
+    let mut known = start.clone();
+    if let Some(host) = &mut known.host {
+        host.unopened.push((0, 0));
+    }
+    let mut afresh = Replay::new(rules(Bugs::Fixed), &known, BTreeMap::new()).unwrap();
+    afresh.give(1, click);
+    afresh.give(2, click);
+    assert_eq!(afresh.at(900).unwrap().drawn.message, boxed);
+    // Without a host's facts it changes nothing but the question.
+    let mut bare = start.clone();
+    bare.host = None;
+    let mut l = Loop::start(rules(Bugs::Fixed), &bare).unwrap();
+    l.window_failed(asked.asked);
+    assert!(l.host.is_none());
     // A question not the host's opens its box as before.
     let mut start = start.clone();
     if let Some(question) = &mut start.finds[0].ask {

@@ -565,6 +565,13 @@ impl Replay {
         self.again_from(asked.at.max(1));
     }
 
+    /// The window of the question `asked` could not be opened by the host (E24 M6 T8,
+    /// [`Loop::window_failed`]), the loop run again from before it: its box in the window's place.
+    pub fn window_failed(&mut self, asked: AnswerAsked) {
+        self.each(|l| l.window_failed(asked.asked));
+        self.again_from(asked.at.max(1));
+    }
+
     /// The level-up's offer asked of the host as far as the loop ran (E24 M5 T4b,
     /// [`Loop::level_asked`]).
     #[must_use]
