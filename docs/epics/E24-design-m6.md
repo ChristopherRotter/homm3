@@ -4262,7 +4262,7 @@ situation, a script, a command file and a test; no library code.
   | the combination question of a gain | 2, Red | the Angel Feather Arrows picked up: yes, the Bow |
   | Trading Post, its transfer | 2, Blue | wood for gold; three ore to Red |
   | Black Market | 2, Blue | its first artifact |
-  | meeting | 3, Red; 3, Blue | a stack and the Bow given; a stack given before the dismissal |
+  | meeting | 3, Red; 3, Blue | two stacks swapped, the Bow given; a stack given before the dismissal |
   | garrison's exchange | 3, Red | his Monks left, its Halberdiers taken |
   | Hill Fort | 4, Red | the Swordsmen alone, then All |
   | level-up on the map | 4, Red | after the savage Pikemen, by Auto Combat |
@@ -4280,7 +4280,7 @@ situation, a script, a command file and a test; no library code.
   commands); before each cast the book's row (the spell points then fall by its cost) and its
   target among the engine's `CastTargets`; at the Tavern the guild's rankings and the rumour; each
   seat's view the engine's `observe` after every line but while a battle is held; the replay
-  verified and pinned (89 commands, day 5, 0x2f2fea8363c01cb4: the window game's); both records
+  verified and pinned (89 commands, day 5, 0x9cf370859270f2ae: the window game's); both records
   read by the record player's reader, the views' pictures as told and, on the installation, drawn
   as on the file.
 - **Facts of the engine that shaped it:** a dwelling's, a factory's hire is a question first

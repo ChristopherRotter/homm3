@@ -9,9 +9,10 @@
 # Highspire and Lowmere (Town Portal's list), its Elementalist south of a lake (Air Magic at Basic,
 # Earth Magic at Advanced, 100 spell points, the book of Visions, View Earth, View Air, Dimension
 # Door and Town Portal) and its Wizard; a University, a Tavern, a Trading Post, a Black Market, a
-# Shipyard at the lake and six savage Goblins. Each human finds objects its start does not show
-# (the record's told objects grow, as `script::tests`' drawing check asks). The start's bonus gold;
-# the `resources` the harness's alone (the engine's start is the difficulty's).
+# Shipyard at the lake and six savage Goblins; between them, seen by neither, the Skull Helmet (View
+# Air's artifact). Each human finds objects its start does not show (the record's told objects
+# grow, as `script::tests`' drawing check asks). The start's bonus gold; the `resources` the
+# harness's alone (the engine's start is the difficulty's).
 size = 36
 terrain = "grass"
 patches = [{ terrain = "water", from = [26, 13], to = [34, 16] }]
@@ -35,6 +36,7 @@ objects = [
     { def = "avxfgld.def", at = [18, 10] },
     { def = "AVGsieg0.def", at = [14, 13] },
     { def = "AVA0062.def", at = [17, 14] },
+    { def = "AVA0020.def", at = [20, 28] },
     { def = "AVWcent0.def", at = [8, 19], monster = { count = 8, disposition = 0, never_flees = true } },
     { def = "AVMsawg0.def", at = [14, 19], owner = 0 },
     { def = "AVCgar10.def", class = 33, at = [6, 24], owner = 0, guards = { army = [[1, 8], [2, 6]] } },

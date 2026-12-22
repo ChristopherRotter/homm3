@@ -2311,7 +2311,7 @@ window.
 
 - **Built** (design-m6 §6.55, its table names each window with its day and player): the situation
   `clients/map/games/windows-game.toml`, the script `windows-game.txt` (81 lines: 87 commands
-  accepted, none refused, 2 battles; day 5; the replay 89 commands, 0x2f2fea8363c01cb4) with what
+  accepted, none refused, 2 battles; day 5; the replay 89 commands, 0x9cf370859270f2ae) with what
   each line did under it (`#=`, `#~`), and `script::tests::windows_game` (its own file), which makes
   those facts from the engine's view after each line and compares them whole. No library code.
 - **Read against the rules** (the facts as first written, by hand): the Guardhouse's 14 free

@@ -19,7 +19,7 @@ const SITUATION: &str = include_str!("../../../../../map/games/windows-game.toml
 
 /// The situation's objects' templates (`Objects.txt`'s lines, identifiers and numbers: no
 /// installation read), in its order: the Castle's and the Tower's towns, then each object's.
-const TEMPLATES: [&str; 19] = [
+const TEMPLATES: [&str; 20] = [
     "AVCcasx0.def 000001110000011110001111111111111111111111111111 \
      001000000000000000000000000000000000000000000000 011111111 011111111 \
      98 0 1 0",
@@ -44,6 +44,9 @@ const TEMPLATES: [&str; 19] = [
     "AVA0062.def 011111111111111111111111111111111111111111111111 \
      100000000000000000000000000000000000000000000000 111111111 000000001 \
      5 62 4 0",
+    "AVA0020.def 011111111111111111111111111111111111111111111111 \
+     100000000000000000000000000000000000000000000000 111111111 000000001 \
+     5 20 4 0",
     "AVWcent0.def 011111111111111111111111111111111111111111111111 \
      100000000000000000000000000000000000000000000000 111111111 000000001 \
      54 14 2 0",
@@ -459,7 +462,7 @@ fn the_windows_game_opens_each_of_m6_s_windows() {
     // change of the engine's rules or of play's input), the window file is run again.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (89, 5, 0x2f2f_ea83_63c0_1cb4)
+        (89, 5, 0x9cf3_7085_9270_f2ae)
     );
     let bytes = std::fs::read(&file.0).unwrap();
     for k in 0..2 {

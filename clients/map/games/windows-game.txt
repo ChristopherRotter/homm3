@@ -14,11 +14,12 @@
 # Each line a human's command as `h3_map_client::script` reads it (`<player> to <hero> <x,y,z>` a
 # walk as a click on the tile gives it, `<player> auto` the player's battle by Auto Combat, any
 # other an adventure replay's command line), each the command a window of M6's gives; the commands'
-# creatures and artifacts are the packs' indices. Under each line `#=` says what it changed for
-# its player, from the engine's view after it (`script::tests::windows_game` compares each line's
-# whole: the treasury, the window the engine holds open, the heroes' tiles, armies, spell points,
-# levels, skills and artifacts, the garrison's and the mine's troops, the boats seen), `#~` what
-# it changed for the other human.
+# creatures and artifacts are the packs' indices, an `assemble`'s place the last part's (as the
+# window names it). Under each line `#=` says what it changed for its player, from the engine's view
+# after it (`script::tests::windows_game` compares each line's whole: the treasury, the window the
+# engine holds open, the heroes' tiles, armies, formation, spell points, levels, skills and
+# artifacts, the garrison's and the mine's troops, the boats seen), `#~` what it changed for the
+# other human.
 
 # day 1, Red: the Knight's hero screen: the Necklace of Ocean Guidance from the backpack onto the
 # neck, the combination asked, yes: the Admiral's Hat; the Pikemen and the Archers swapped. The
@@ -28,7 +29,7 @@
 # Orc for gold.
 0 artifact 0:b0 0:w2
 #= hero 0 pack | hero 0 worn 0:123 2:71 17:3
-0 assemble 0 0
+0 assemble 0 2
 #= hero 0 worn 0:136 17:3
 0 army move 0:0 0:1
 #= hero 0 army 0:2x10 1:0x20 2:4x5 3:6x4 4:8x2 5:16x6 6:18x5
@@ -118,7 +119,7 @@
 #= window none
 0 to 1 17,14,0
 #= hero 1 at 16,14 | hero 1 worn 9:60 10:61 11:62 14:4 17:3
-0 assemble 1 9
+0 assemble 1 11
 #= hero 1 worn 9:137 14:4 17:3
 0 end-turn
 #=
@@ -141,15 +142,16 @@
 1 to 3 20,13,0
 #= hero 3 at 20,13 | window market [Buy]
 1 answer market buy 0 6
-#= gold 10650 | hero 3 worn 2:54 17:3 18:0
+#= gold 10650 | hero 3 worn 9:60 17:3 18:0
 1 answer market leave
 #= window none
 1 end-turn
 #= day 3 | gold 11650 | hero 2 mana 100
 #~ day 3 | gold 18205 | wood 24
 
-# day 3, Red: the Barbarian onto the Knight on the Sawmill: the meeting, his Goblins and the Bow
-# given. The Knight at his garrison: the exchange, his Monks left, its Halberdiers taken.
+# day 3, Red: the Barbarian onto the Knight on the Sawmill: the meeting, his Goblins for the
+# Knight's Wood Elves, the Bow given. The Knight at his garrison: the exchange, his Monks left, its
+# Halberdiers taken.
 0 to 1 13,19,0
 #= hero 1 at 14,20 | window meeting 1 0
 0 army move 1:0 0:6
