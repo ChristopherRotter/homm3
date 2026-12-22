@@ -1,3 +1,11 @@
 - 20:05 start; read briefs, model, host, exe (wait_for_sample, transformer_dialog_destroy, button_press)
 - read: def_button_message's hold loop 0x456338-0x45644B = h3_ui::input's rules; town_screen_proc takes the view's and the bars' presses at the PRESS (0x5D4AAC: 12 and 14 -> 0x5D347D), only Exit/Split at the command 13/10: ours took all at the release -> pass Press/Release through, model holds buttons (Press on button = hold, else = Click)
 - item 5: wait_for_sample 0x59A4C0: deadline = entry + 4000, ends sample; after the flash's own restore draw (outline still, plain colour); vol 0 still waits, no device no wait. item 6: destructor 0x565F60 stop_sample each. item 8: gone since T6e4 (loaded() ends split)
+- 20:15 model: sequence/held.rs (Held, hold(), give_box), press at once, host passes Press/Release; replay lays boxes out. Recording of hold-* sequences runs: /home/claude/press/rec.sh, rec.log, out /home/claude/press/rec. In work: item 4 (played.rs hero), 5 (Screen::sample_lasts, Fixed.build_ms), 6 (Cue::EffectEnd, Dialog::ended). Idea: inputs during a switch/show are queued in the original (no input_flush there), ours drops them -> queue in both drivers, sequence to record
+- 20:35 hold-list recorded (new; copied to timelines). Finding: every button up = ReleaseCapture 0x4EC359 -> a mouse move at the point: the topmost hovers there after a release (hold-list 1450). Model tests adapted, running
+- 20:50 wip committed and pushed; next: /home/claude/press/t1.sh green, recordings, docs
+- 21:12 resumed after a stop; client tests all pass but the queue's (fixed); next: release build (press/t3.sh), rec.sh for hold-split.. hold-fort, drawn town sequences
+- 21:25 design §7.89-7.92 drafted, ledger and map.toml updated (check at the end: portrait test missing)
+- 21:46 replay: all old town sequences same+exact, hold-split, hold-hall exact, hold-list one line (fixed: close()); t5.sh clippy+tests running; then rebuild release, play games
+- 22:10 t6.sh (tests, release) then t7.sh (all town games -> press/games.log); recordings hold-smith.. waiting in rec.sh
+- 22:36 hold-smith: step before the click added (message_steps); t8.sh tests then release after the games

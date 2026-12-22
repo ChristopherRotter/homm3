@@ -2,3 +2,16 @@
 - 20:05 docs read (review list, design 7.62-7.63, 7.69-7.88). Env: /home/claude/briefs/t9c-env.sh. Release build started: log /home/claude/briefs/t9c-build.log
 - 20:40 read: 7-3 settled by code (player_record_reset 0x4B9E34 clears +0x3F to 0 = the GAME's town 0, whoever's; hero_select at 0x40778C only with a hero: MCL-Q334); 7-19: held window keeps the selection (0x5D4060..0x5D41FB no write); Hourglass zeroes the town's luck too (stack_base_luck 0x44B2EB) -> fix creature.rs in_town; garrison without hero gets Fountain +2 (ours 0!) and descriptions list siege buildings (0x5F3F36, 0x5F4015 pass the town; ours none) -> fix; level-ups: `level-up-twice` recorded, second built in the ms the first closes = same; disabled Dismiss on another's turn leaves NO remnant (dialog_item_enable state 0x20 not drawn 0x5FE588; only the upgrade's state 8 is) -> fix remnant
 - sequences written (7 new, 2 situations): build-keys smith-keys transformer-right rampart-luck list-arrow-keys tavern-hire-visit garrison-hero-screen; next: record twice each
+- 21:00 code: creature.rs (Hourglass, garrison's luck, siege buildings in the descriptions; test a_town_s_luck_and_its_buildings_show_on_its_bars), town_play::remnant only for Open::poor; play.rs test fixed. Not compiled yet.
+- B: ally's visitor = E10 decision 24 (user 2026-11-30); gate = TWN-QUIRK-29/decision 279 (user 2026-12-04), faithful as the original; University bans = TWN-QUIRK-16 (faithful as the original); Q321 (a). STUB-212 try to build (path + Sleep/Cast disabled).
+- 20:16 release build ok (with the fixes); recordings running: t9c-rec.log
+- STUB-212 built: Buttons::off, TownAfter::unshown, Loop::{destinations,lay,choose_unshown}, Hosted::sent_alone; tests in timeline/tests/hosted.rs; t9c-t1.sh runs map-view tests
+- 20:42 wip committed and pushed; waiting for slots (rec, t1)
+- recordings now in t9c-rec2.sh (both runs of a sequence per rec call), log t9c-rec2.log
+- 20:45 7-33 settled by code (0x4E1BC5): the frame hidden for a hero in no row; hero.rs place Option; 7-31 by code: item 0x96 has one writer, town_screen_load = same
+- original-data/wine symlinked to the shared run dir (the harness reads GAME there)
+- 21:09 resumed after a server stop; rec2 loop still runs; release build queued
+- docs drafted: design 7.97-7.99 (@@REC@@ placeholder), Q334, Q335, map.toml; left: 7.100 recordings, 7.101 play, log, TRAPS
+- 21:57 rampart-luck twice ok, ours exact but the hover before a held description (fixed, rebuild running). smith keys (hotkeys 0x1C, 1 at 0x5D1814, 0x5D1869) and the garrison hero's frame settled by code: their sequences dropped. Modal type dialog of the Transformer has the creature dialog's clock (built). rec3: list-arrow-keys + transformer-right, then build-keys; t9c-diff.py compares pixels
+- 22:32 tavern-hire-visit exact but the clip's 533 (every from 600): re-record with every from 400, chained after build-keys in t9c-pair.sh
+- 22:55 town-gate played (75/75); recorded: a move during a switch hovers at its end (built: Switch::moved); t9-press queues the other inputs (merge: sequence.rs switch end). transformer-right recorded once; build-keys, tavern-hire-visit (again), list-arrow-switch queued in t9c-rec3.sh; delete list-arrow-keys* timelines at the end; release rebuild needed then draw all

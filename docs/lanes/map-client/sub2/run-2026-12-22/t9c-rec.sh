@@ -1,0 +1,7 @@
+. /home/claude/briefs/t9c-env.sh; cd clients
+for id in "$@"; do
+  echo "== $id $(date +%H:%M)"
+  /home/claude/bin/rec python3 capture/h3map.py town-frames --only $id 2>&1 | tail -4
+  [ -f map/town/timelines/$id.txt ] || cp out/town-frames/$id/timeline.txt map/town/timelines/$id.txt
+done
+echo done-all
