@@ -2099,3 +2099,25 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   and "Bob" in the two players' `settings.toml`.
 - **Left:** the hand kit's shots `net-17` to `net-19` for the transfer's window; a guest's share of its
   first view (`MCL-STUB-54`: the server's word); the hourglass and the wheel by the user's hand.
+
+### M8, the second hand test's sound (kit m8a) (2026-12-22)
+
+- **The start:** the user's notes on parts 1 and 2 and his later run ("After saving and closing the
+  dialog, no music played in either's main menu"); `cross-lane` client (`h3-client`,
+  `h3-battle-client`'s shared sound), no server or protocol change. Design-m8 §8.53.
+- **Found:** the map played at 127 whatever the settings, in every mode; the own turn's start asked for
+  no track, so `AITheme` went on until the terrain changed (single player and network); the shell never
+  looked at the focus, and the last change play had told stood for good after it; a guest's map began
+  as if in front; no sound device with both settings at 0; `MainMenu` still decoding held play's music.
+- **Read:** the sound manager's +0x84 (whose turn is heard) in all its places, the own turn's start
+  (`turn_start_screen`, `player_turn_start`), the music's 36 call sites for the menus and the lobby.
+- **Built:** `Sound::others_turn`, `own_turn`, `defended`, `always`; `Cue::Volumes`,
+  `audio::Levels`, `Session::volumes`, `Dialog::volumes`, `Dialogs::read_again`;
+  `HostSound::window_focus`, `forget_track`; the music in every report; `connect --window --cues`.
+- **Tests:** `h3-map-view`'s `sound/tests.rs`, `timeline/tests/computers.rs` (a map of one terrain in a
+  server's view: the tone, then the terrain's track), `timeline/tests/defends.rs`; `h3-map-client`'s
+  `audio.rs`, `dialogs/tests.rs`, `play.rs`; `h3-client`'s `in_play/tests.rs`; `h3-battle-client`'s
+  `audio.rs` (the focus after a game, a track still decoding).
+- **Checks:** three runs of two windows under Xvfb with SDL's dummy sound (design-m8 §8.53, "Checked in
+  two windows"); CI's `clients.yml` by hand on the branch's head: see the pull request.
+- **Left:** `MCL-STUB-81` to `-83`, MCL-Q185 to Q187; the user's ears on Windows.

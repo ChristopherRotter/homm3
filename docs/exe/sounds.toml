@@ -76,8 +76,8 @@ sample = "terrain track (terrain_music_tracks)"
 what = "a network game: the idle step asks for the terrain music again 6 s after a turn's start"
 area = "network"
 owner = "map-client (E24 M8)"
-status = "later"
-later = "E24 M8"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (Loop::own_sound: the terrain's track is asked at the turn's start itself, as player_turn_start does there too; this repeat 6 s later finds it playing and is dropped)"
 
 [[site]]
 va = 0x40908D
@@ -153,11 +153,11 @@ where = "clients/crates/h3-map-view/src/sound.rs (Cue::Loop)"
 va = 0x419C18
 function = "adventure_view_enter"
 sample = "terrain track (terrain_music_tracks)"
-what = "the map's screen entered (a game's start, a return)"
+what = "the map's screen entered (a game's start; each start of a human's own turn, 0x4CC88A)"
 area = "adventure"
 owner = "map-client (E24 M2)"
 status = "built"
-where = "clients/crates/h3-map-view/src/sound.rs (Sound::start)"
+where = "clients/crates/h3-map-view/src/sound.rs (Sound::start, Sound::own_turn)"
 
 [[site]]
 va = 0x419D04
@@ -166,18 +166,18 @@ sample = "SysMsg.wav"
 what = "a network game's \"your turn\" window"
 area = "network"
 owner = "map-client (E24 M8)"
-status = "later"
-later = "E24 M8"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (Loop::own_sound, waited: [map.clock] system); its box MCL-STUB-81"
 
 [[site]]
 va = 0x419DC8
 function = "network_turn_window"
 sample = "SysMsg.wav"
-what = "a network game's \"your turn\" window, its other path"
+what = "a network game's \"your turn\" window again after its 15 s without an answer"
 area = "network"
 owner = "map-client (E24 M8)"
-status = "later"
-later = "E24 M8"
+status = "stub"
+stub = "MCL-STUB-81"
 
 [[site]]
 va = 0x41A874
@@ -1153,31 +1153,31 @@ where = "clients/crates/h3-view/src/sound.rs (Sound::End)"
 va = 0x4C6F76
 function = "sub_4C6F40"
 sample = "AITheme%d (0 to 2)"
-what = "a network game: another player's turn"
+what = "a network game: the own turn's start, after its \"your turn\" window, until player_turn_start asks for the terrain's track at once after it"
 area = "network"
 owner = "map-client (E24 M8)"
-status = "later"
-later = "E24 M8"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (Loop::own_sound asks for the terrain's track alone: this request is replaced before its track opens, or fades in and out again for it, design-m8 §8.53)"
 
 [[site]]
 va = 0x4C6FB6
 function = "computer_turn_music"
 sample = "AITheme%d (0 to 2)"
-what = "the map after a battle in a computer's turn"
+what = "the map entered in another player's turn (0x4074B7); the map after a battle in a computer's turn (0x4AE8D8)"
 area = "adventure"
 owner = "map-client (E24 M5)"
-status = "missing"
-where = "not found: the client asks an AITheme only at the computer's start (timeline.rs, rules.turn.computer)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (Loop::others_sound), timeline/defend.rs"
 
 [[site]]
 va = 0x4C7542
 function = "next_player_turn"
 sample = "AITheme%d (0 to 2)"
-what = "a computer player's turn starts"
+what = "another player's turn starts (a computer's, a network game's other human's)"
 area = "adventure"
 owner = "map-client (E24 M4)"
 status = "built"
-where = "clients/crates/h3-map-view/src/timeline.rs (Sound::computer, rules.turn.computer)"
+where = "clients/crates/h3-map-view/src/timeline.rs (Loop::others_sound, rules.turn.computer)"
 
 [[site]]
 va = 0x4CA8D7

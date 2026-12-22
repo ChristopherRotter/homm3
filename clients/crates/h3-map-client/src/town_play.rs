@@ -2917,7 +2917,9 @@ impl<'f, 's> Hosted<'f, 's> {
     /// The model's lines read since the last time: the music asked for kept, its close kept.
     fn read(&mut self) {
         for (_, kind, value) in &self.screen.lines()[self.read..] {
-            if kind == "music" {
+            // (Another player's turn plays its own tune on: the request dropped there, E24 M8,
+            // design-m8 §8.53.)
+            if kind == "music" && !self.fixed.waiting {
                 self.music = value.split(' ').next().map(str::to_owned);
                 self.track.clone_from(&self.music);
             }

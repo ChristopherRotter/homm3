@@ -4663,3 +4663,88 @@ the end.
 **Sounds:** none new; the buttons through `h3-ui`'s press as before.
 
 **Left:** the shots of `net-17` to `net-19`; a guest's share (`MCL-STUB-54`).
+
+### 8.53 The second hand test's sound: whose turn, the volumes, the focus (M8, 2026-12-22)
+
+The user's second run of kit `m8a` (`red.txt`, `blue.txt`, his notes): the main theme went on without
+the focus and in the lobby; Music and Sound Volume did nothing but in a battle; on Blue's own turn a
+tune of another's turn played on and the map was not heard; after "the game stops for today" the main
+menu was silent. Five causes, none of them the network's alone:
+
+| Finding | Cause | Had it |
+|---|---|---|
+| The volumes do nothing on the map | `h3-map-client`'s `audio::Player` played at 127 whatever the settings (its header: "no settings yet"; the settings came with E27 and reached the battles alone), so Blue's music at 0 was as loud as Red's | every play: single, hot seat, network; the town and every window over the map too |
+| `AITheme` through the own turn | another's turn asked its tune, the own start asked nothing: `Loop::day_start` left the terrain's track to the hero's selection, which asks only where the terrain **differs** from the last one asked; on an all-grass map it never does | single player and network (a hot seat's cover forgets the terrain and asks) |
+| The own turn's sounds "not heard" | that tune over them: they were played (the cues' log of a run on his map: the step, its stop, the pickup), but `AITheme1` is 9 dB louder than `Grass` (−19.8 to −28.8 dB of the full scale over 20 s) and 4 dB above the hooves (`horse02.wav` −24.0), which stand 5 dB over `Grass`; and his turn began without a sound, the original's `SysMsg.wav` not built | network |
+| Music behind another window, in the menus | the shell never looked at the focus; the map took a window as in front when it began (a guest's is not: its host pressed Begin) | the shell in every mode; the map's start in every mode |
+| Silent menus after play | the last focus change play told the shared sound stood for good: a game that ends while the window is behind, or by the click that brought it to the front (that click ends the loop before its focus is read), left the music's model without the focus, and nothing in the shell gave it back | every way out of play, every mode |
+
+Two more found on the way: a process whose settings are both 0 opened no sound device, so a volume
+raised in play was never heard; and one begun in play (`--online`) lent its sound while `MainMenu` was
+still decoding, which held the music's thread (`Track::Decoding`) through the whole of play.
+
+**Read** (`docs/exe/map.toml`, the sound ledger's rows):
+
+- **The sound manager's +0x84** (a flag whose "meaning not read" stood in the map): while it is 0
+  every request is dropped, of music (`play_music` 0x59ACD6), of a sample (`play_sample` 0x59A234,
+  `play_sound_async` 0x59A5B7), of the ambient loops (0x4183E0), the volumes' and the focus's too.
+  Another player's turn clears it right after asking for one of `AITheme0` to `AITheme2`
+  (`next_player_turn` 0x4C7542, 0x4C754F: a computer's, and in a network game another human's, whose
+  record has +0xE1 clear); the request ends every sample first. A button's press, the chat's samples
+  and the system options' bars set it for their own call. So **another's turn is its tune alone**: its
+  heroes' steps, the terrains they cross, the viewer's own selections and a town screen opened
+  meanwhile are silent. Design §5.16 had read the steps' code without the flag.
+- **The own turn's start** (`player_turn_start`): +0x84 set (0x4CC867), then the map's screen entered
+  anew (0x4CC88A, `adventure_view_enter`): **the terrain's track of the view's middle asked for whatever
+  was asked before**, the ambient loops restarted; then the selection. In a network game first
+  (`turn_start_screen` 0x419E00, `network_turn_window` 0x419C80): the window restored and raised, the
+  music faded out, `SysMsg.wav`, the box "%s's turn." (15 s, then again); after it one `AITheme` more
+  (0x419FA8), which the terrain's request right behind it replaces before it opens or fades out after
+  its 0.9 s fade in; 6 s later the terrain's again (0x408935), a repeat.
+- **The menus:** `MainMenu` is asked by the main menu, New Game's and Load Game's; nothing in the
+  Multiplayer dialog, the scenario screen of a host or a guest or the loading screen asks for, stops or
+  fades music. It plays on until the map asks for its own (MCL-Q185).
+- **The focus** in the menus as everywhere: the samples stopped, the music faded out, the clips paused
+  outside a network game (0x4F7E5E to 0x4F7E96). On another's turn the loss is dropped with the rest
+  (+0x84), so its tune plays on behind other windows (MCL-Q187: not built).
+- **The volumes** (`system_options_proc` 0x5B3466, 0x5B3549): at the bar's press, each its own.
+
+**Built:**
+
+- `h3_map_view::sound`: `Sound::heard` (the flag), `others_turn` (the loops and the step ended, the
+  tune, then nothing), `own_turn`, `defended` (0x4AE1BB: the viewer's battle on another's turn is
+  heard), `always` (a press, the chat). The timeline: `Loop::others_sound` at another's start and at a
+  map entered in one, `Loop::defended_sound` at the return from the viewer's battle in one (a
+  computer's: `computer_turn_music` 0x4AE8D8, the ledger's *missing* row; after another human's attack
+  nothing asked and the map heard on, as the original), `Loop::own_sound` before the own start's redraw, in a server's view with `sysmsg.wav` first.
+- `h3-map-client`: `audio::Levels` through `sound_volume`; `Cue::Volumes` from a hosted dialog
+  (`Dialog::volumes`, told once a change); `Session::volumes` at a view's start, after the system
+  options and after every battle (`Dialogs::read_again`: the combat options write the same file); the
+  focus as the window has it at a view's start; after a hot seat's cover the music comes back only with
+  the focus. A window without a host's settings (`h3-map-view`) plays at its loudest as before.
+- `h3-client`'s shell: the device always opened; `HostSound::window_focus` on every turn of its loop
+  (the music fades, clips play silent beside their pictures; what play left is set right by the same
+  call); the presses', the chat's and the end screens' sounds by the settings of now; `MainMenu` still
+  decoding lent as missing; play's refusal box asks for `MainMenu`.
+- **The logs say what played:** `<ms> ms: the music <track>` in every view's report, `the music
+  <track>, volume <v> of 127` in the shell's; `connect --window --cues <file>`.
+
+**Known differences,** each registered: the way back from a volume of 0 (`MCL-STUB-82`), the shell's
+clips without the focus (`MCL-STUB-83`), the "your turn" box (`MCL-STUB-81`, MCL-Q186), the other
+players' tune without the focus (MCL-Q187: silent as on every other turn since M3, and as the user's
+note asks; his answer is open). *Not comparable:* whether the own turn's second `AITheme` sounds for its
+0.9 s before the terrain's track, a race of two threads in the original; here it does not.
+
+**Sounds:** `sysmsg.wav` at the own turn's start in a server's game; `docs/exe/sounds.toml`: 0x408935,
+0x419D04, 0x4C6F76, 0x4C6FB6 built, 0x419DC8 `MCL-STUB-81`.
+
+**Checked in two windows** (Xvfb, SDL's dummy sound; the kit's map, both programs' own logs): from the
+menus through the lobby and Begin into two days; the focus taken from Red in the lobby (`MainMenu` out
+and back) and from Blue at Begin (held from its map's start); a guest's map starts with `AITheme1`
+alone; each own turn `Grass` again, a step's hooves and a pickup in the cues' log; the music from 1 to
+6 in System Options and at 6 in the main menu after Save's end; two processes begun in play
+(`--online`), Red's box closed without the focus, Blue's settings both 0 at its start and 9 set there:
+both main menus ask for `MainMenu` at the volume set.
+
+**Left:** the three stubs and MCL-Q185 to Q187; the other settings of the system options on the map (the
+speeds, Show Route, the reminder) are still read by nothing there.

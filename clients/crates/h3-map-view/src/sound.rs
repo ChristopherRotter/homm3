@@ -18,6 +18,15 @@
 //! settings are taken as on (nothing plays at 0 in the original). The client keeps a bit for each
 //! ambient sound found, the comparisons the original's 32 (MCL-Q8, [`Bugs`]); the client's shore
 //! is the coast's water, the comparisons' the original's one picture more (MCL-Q9).
+//!
+//! **Another player's turn is silent but for its tune** (E24 M8, design-m8 §8.53): the sound
+//! manager's +0x84, cleared as another's turn starts (`next_player_turn` 0x4C754F, after one of
+//! `AITheme0` to `AITheme2`), drops every request of music or a sample while it is 0
+//! (`play_music` 0x59ACD6, `play_sample` 0x59A234, `play_sound_async` 0x59A5B7,
+//! `ambient_sounds_at` 0x4183E0) but a button's press and the chat's, which set it for their own
+//! sample. A human's own start sets it again (`player_turn_start` 0x4CC867) and enters the map's
+//! screen anew (`adventure_view_enter`): the terrain's music asked, the ambient sounds restarted
+//! ([`Sound::own_turn`]).
 
 use alloc::collections::BTreeMap;
 use alloc::format;
@@ -529,6 +538,15 @@ pub enum Cue {
     /// 0x59A4C0's `AIL_end_sample` after its wait, whether it waited or not): at the hand-over's
     /// start, at a defended battle's switch.
     CoverEnd,
+    /// The volume settings changed (0 to 9; `music_volume_apply` 0x59A1B0, `effects_volume_apply`
+    /// 0x59A0C0: the system options' bars at their press; E24 M8, design-m8 §8.53): what plays
+    /// takes them at once.
+    Volumes {
+        /// Music Volume.
+        music: u8,
+        /// Sound Volume.
+        effects: u8,
+    },
 }
 
 /// An ambient slot (the manager's +0x228 entries): a sound and its distance.
@@ -556,6 +574,8 @@ pub struct Sound {
     found: u128,
     /// The original's shared bits or the client's set (MCL-Q8).
     bugs: Bugs,
+    /// Whether what the map asks is played (the sound manager's +0x84): not on another's turn.
+    heard: bool,
     /// The step sound playing (`step_sound_playing` 0x6968E0) and queued (0x6968E4).
     step: Option<String>,
     next: Option<String>,
@@ -579,6 +599,7 @@ impl Sound {
             }; SLOTS],
             found: 0,
             bugs,
+            heard: true,
             step: None,
             next: None,
             cues: Vec::new(),
@@ -598,9 +619,30 @@ impl Sound {
     }
 
     /// A sound played once (`play_sound_async` 0x59A590; E24 M3 T5b2: the day's status window's,
-    /// design §4.9).
+    /// design §4.9); none on another's turn.
     pub fn effect(&mut self, t: u32, name: &str) {
+        self.cue(t, Cue::Effect(name.into()));
+    }
+
+    /// A sound played once whoever's turn it is (E24 M8, design-m8 §8.53): the chat's
+    /// (`chat_add_line` 0x55392B, `chat_message` 0x553B30) and a button's press (`button_press`
+    /// 0x45687E), which set the sound manager's +0x84 for their own sample.
+    pub fn always(&mut self, t: u32, name: &str) {
         self.cues.push((t, Cue::Effect(name.into())));
+    }
+
+    /// Whether the map's sounds are heard: not on another player's turn (the sound manager's
+    /// +0x84; E24 M8, design-m8 §8.53).
+    #[must_use]
+    pub const fn heard(&self) -> bool {
+        self.heard
+    }
+
+    /// `cue` given where the map's sounds are heard.
+    fn cue(&mut self, t: u32, cue: Cue) {
+        if self.heard {
+            self.cues.push((t, cue));
+        }
     }
 
     /// A human's visit of an object of the game's `class` (`visit_and_update` 0x4AAAA0 before
@@ -616,13 +658,14 @@ impl Sound {
     /// the tables name it.
     pub fn press(&mut self, t: u32) {
         if let Some(name) = self.rules.button.clone() {
-            self.effect(t, &name);
+            self.always(t, &name);
         }
     }
 
     /// A hot seat's cover (E24 M5 T5, design §5.31): the music faded, its terrain and track
-    /// forgotten (the start asks its own again).
+    /// forgotten (the start asks its own again); heard whatever the turn before (0x4CA8C1).
     pub fn fade(&mut self, t: u32) {
+        self.heard = true;
         self.terrain = None;
         self.asked = None;
         self.window = false;
@@ -637,6 +680,9 @@ impl Sound {
     /// A hidden battle's result's tune `track` (E24 M8 T6c, design-m8 §8.39: `battle_end`'s
     /// `play_music` with the window over the map): asked as any track, the terrain's asked again
     /// at the walk's end ([`Sound::again`]).
+    ///
+    /// Heard on another's turn too (the viewer's defended battle: `adventure_battle` sets the
+    /// sound manager's +0x84 before it, 0x4AE1BB).
     pub fn tune(&mut self, t: u32, track: &str) {
         self.asked = Some(track.into());
         self.cues.push((t, Cue::Music(track.into())));
@@ -683,15 +729,53 @@ impl Sound {
         }
     }
 
-    /// A computer player's start (`next_player_turn` 0x4C6FE0, E24 M4 T4c, design §5.1): its music
-    /// `track`; the music's terrain (+0x58) kept, so that a selection or a step's end on another
-    /// terrain asks for that terrain's.
-    pub fn computer(&mut self, t: u32, track: &str) {
-        if self.asked.as_deref() != Some(track) {
+    /// Another player's turn's start (`next_player_turn` 0x4C7542, E24 M4 T4c, design §5.1; a
+    /// server's other human's too, whose record has +0xE1 clear; the map entered in one,
+    /// `adventure_manager_start` 0x4074B7), or the map back in it after the viewer's defended
+    /// battle (`computer_turn_music` 0x4AE8D8): its music `track`, every sample ended with the
+    /// request (`play_music`'s third argument 1: the step sound, the ambient loops), then nothing
+    /// heard until the viewer's own start (E24 M8, design-m8 §8.53: before, the steps, the
+    /// selections and the terrains crossed on that turn sounded).
+    pub fn others_turn(&mut self, t: u32, track: Option<&str>) {
+        // Nothing the map asked in this millisecond was heard yet: a map entered in another's
+        // turn asks for that turn's tune first, its own track and loops dropped (0x4074B7 before
+        // 0x4075BB).
+        self.cues
+            .retain(|(at, cue)| *at != t || !matches!(cue, Cue::Music(_) | Cue::Loop { .. }));
+        self.stop_step(t);
+        for (i, slot) in self.slots.iter_mut().enumerate() {
+            if slot.sound.take().is_some() {
+                self.cues.push((t, Cue::LoopStop { slot: i }));
+            }
+            slot.distance = FAR;
+        }
+        // (A battle's tune may play since the last request: the music's own filter drops a
+        // repeat.)
+        if let Some(track) = track {
             self.asked = Some(track.into());
             self.window = false;
             self.cues.push((t, Cue::Music(track.into())));
         }
+        self.heard = false;
+    }
+
+    /// The viewer's battle on another's turn begins (`adventure_battle` 0x4AE1BB, the sound
+    /// manager's +0x84 set before its cover; E24 M8, design-m8 §8.53): what it plays over the map
+    /// is heard, until [`Sound::others_turn`] at the map's return.
+    pub fn defended(&mut self) {
+        self.heard = true;
+    }
+
+    /// A human's own turn's start (`player_turn_start` 0x4CC7D0; E24 M8, design-m8 §8.53): the
+    /// map's sounds heard again (0x4CC867) and its screen entered anew (0x4CC88A,
+    /// `adventure_view_enter`: [`Sound::start`]) around the view's `middle`, the terrain's track
+    /// fading in for another's turn's.
+    pub fn own_turn(&mut self, t: u32, middle: [i32; 3], standing: Option<Pos>) {
+        self.heard = true;
+        // (Asked with no condition: a battle's tune or a town's may play. The music's own filter
+        // drops a repeat.)
+        self.asked = None;
+        self.start(t, middle, standing);
     }
 
     /// A window over the map asked for `track` (E24 M7 T8b: the town screen's faction's at its
@@ -700,9 +784,13 @@ impl Sound {
     /// pending. Its close asks none (`town_screen_done` 0x5C71B0, `manager_run` 0x4B0C70): the
     /// window's track plays on over the map until the map asks for its own (a selection's or a
     /// step's on another terrain, the walk's end's: [`Sound::walk_music`]).
+    ///
+    /// Nothing on another's turn (its request dropped there: E24 M8, design-m8 §8.53).
     pub fn window_music(&mut self, track: &str) {
-        self.asked = Some(track.into());
-        self.window = true;
+        if self.heard {
+            self.asked = Some(track.into());
+            self.window = true;
+        }
     }
 
     /// The walk's end's request of the music's terrain's track (`hero_move_loop` 0x408141 to
@@ -724,6 +812,9 @@ impl Sound {
         let Some(name) = self.terrain.and_then(|c| self.rules.music.get(&c)).cloned() else {
             return;
         };
+        if !self.heard {
+            return;
+        }
         self.asked = Some(name.clone());
         self.window = false;
         self.cues.push((t, Cue::Again(name)));
@@ -780,6 +871,7 @@ impl Sound {
     }
 
     fn play_step(&mut self, t: u32, sound: Option<String>) {
+        let sound = sound.filter(|_| self.heard);
         if let Some(name) = &sound {
             self.cues.push((t, Cue::Step(name.clone())));
         }
@@ -799,7 +891,7 @@ impl Sound {
         let Some(name) = terrain.and_then(|c| self.rules.music.get(&c)) else {
             return;
         };
-        if self.asked.as_ref() != Some(name) {
+        if self.heard && self.asked.as_ref() != Some(name) {
             self.asked = Some(name.clone());
             self.window = false;
             self.cues.push((t, Cue::Music(name.clone())));
@@ -808,6 +900,10 @@ impl Sound {
 
     /// `ambient_sounds_at` (0x4183D0) around `middle`, the slots restarted with `stop`.
     fn ambient(&mut self, t: u32, middle: [i32; 3], stop: bool, standing: Option<Pos>) {
+        // (On another's turn its slots stand empty: 0x4183E0.)
+        if !self.heard {
+            return;
+        }
         for (i, slot) in self.slots.iter_mut().enumerate() {
             if slot.sound.is_some() {
                 if stop {
@@ -933,6 +1029,7 @@ pub fn line(t: u32, cue: &Cue) -> String {
         Cue::Fade => format!("{t} fade"),
         Cue::Cover(name) => format!("{t} cover {name}"),
         Cue::CoverEnd => format!("{t} cover-end"),
+        Cue::Volumes { music, effects } => format!("{t} volumes {music} {effects}"),
     }
 }
 

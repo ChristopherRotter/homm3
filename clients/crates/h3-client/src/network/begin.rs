@@ -195,6 +195,7 @@ impl Hosting<'_> {
             run: self.check.map(|seconds| (seconds, true)),
             drawn_cursor: false,
             pressed: false,
+            cues: None,
             fade_in: true,
         };
         let (mut lines, held, end) =

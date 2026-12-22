@@ -1675,6 +1675,14 @@ where
         self.kept.settings
     }
 
+    fn volumes(&mut self) -> Option<(u8, u8)> {
+        if let Some(dialogs) = self.dialogs.as_deref_mut() {
+            dialogs.read_again();
+            self.kept.settings = Some(dialogs.settings());
+        }
+        self.kept.settings.map(|s| (s.music, s.effects))
+    }
+
     fn player(&self) -> PlayerId {
         self.player
     }
@@ -1888,6 +1896,10 @@ impl<H: GameHost> Dialog for Watched<'_, H> {
 
     fn music(&mut self) -> Option<String> {
         self.dialog.music()
+    }
+
+    fn volumes(&self) -> Option<(u8, u8)> {
+        self.dialog.volumes()
     }
 
     fn closed(&self) -> Option<Closed> {
@@ -2401,6 +2413,8 @@ pub struct Windowed {
     /// An unattended run's battles pressed by the battle client's presser, not by hand (E24 M8
     /// T6a, `--pressed`: the runner's battles; play's default, whose `--by-hand` is the reverse).
     pub pressed: bool,
+    /// Where each view's cues are written (E24 M8, design-m8 §8.53: the window's `--cues`).
+    pub cues: Option<PathBuf>,
     /// The map faded in after the host's black (E24 M8 T7e; `adventure_manager_start` 0x4076C7
     /// fades every game's but a hot seat's): the shell's; a window of its own opens on the map.
     pub fade_in: bool,
@@ -2411,6 +2425,7 @@ impl Windowed {
     pub(crate) fn options(&self, map: &Path) -> window::Options {
         let mut options = window::Options::for_play(map, &self.folders, self.run, self.mute);
         options.drawn_cursor = self.drawn_cursor;
+        options.cues.clone_from(&self.cues);
         // An unattended run's battles by hand too: the seat is played by hand; pressed (E24 M8
         // T6a: the runner's battles) where asked.
         options.by_hand = self.run.is_some() && !self.pressed;
@@ -3175,6 +3190,9 @@ pub(crate) mod tests {
         fn settings(&self) -> Settings {
             self.settings
         }
+        fn read_again(&mut self) {
+            self.settings.music = 0;
+        }
         fn system_options(
             &mut self,
             colour: u8,
@@ -3252,6 +3270,10 @@ pub(crate) mod tests {
         assert_eq!(closed, Closed::Save);
         assert_eq!(viewed.dialog_closed(closed), Ok(None));
         assert_eq!(viewed.settings().map(|s| s.walk_speed), Some(4));
+        // The volumes read again where the host keeps them (E24 M8, design-m8 §8.53): a battle's
+        // combat options wrote theirs (the test's host's: the music 0).
+        assert_eq!(viewed.volumes(), Some((0, 5)));
+        assert_eq!(viewed.settings().map(|s| s.music), Some(0));
         // The setting changed in the system options sent where the views hold another (E24 M8
         // T6c, design-m8 §8.39): every human's of the hot seat.
         let humans = viewed.hot.seats().iter().filter(|s| s.human);
@@ -3310,7 +3332,7 @@ pub(crate) mod tests {
         assert!(!bare.dialogs());
         assert!(bare.system_options(0).is_err() && bare.save(0).is_err());
         assert_eq!(bare.dialog_closed(Closed::Return), Ok(None));
-        assert_eq!(bare.settings(), None);
+        assert_eq!((bare.settings(), bare.volumes()), (None, None));
     }
 
     #[test]

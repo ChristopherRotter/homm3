@@ -838,9 +838,16 @@ pub(crate) trait Session {
     fn dialog_closed(&mut self, _closed: Closed) -> Result<Option<End>, String> {
         Ok(None)
     }
-    /// The host's settings as last read (E27 M5 T1b); none without its dialogs. Their effects
-    /// on the map are not built (the map client's).
+    /// The host's settings as last read (E27 M5 T1b); none without its dialogs. Of their effects
+    /// on the map the volumes are built ([`Session::volumes`]) and Quick Combat; the speeds and
+    /// the flags are not (the map client's).
     fn settings(&self) -> Option<Settings> {
+        None
+    }
+    /// The volumes' settings as the host keeps them now, the music's and the effects' (0 to 9;
+    /// E24 M8, design-m8 §8.53), read again where a battle's combat options write them; none
+    /// without its dialogs: the map at its loudest.
+    fn volumes(&mut self) -> Option<(u8, u8)> {
         None
     }
     /// The viewer, by its place among the map's players (E24 M8 T8b).
@@ -2337,6 +2344,8 @@ pub(crate) fn reported(
     let mut first_cues = Vec::new();
     if let Some((library, player)) = &mut *audio {
         first_cues = replay.take_cues(0).map_err(unplayable)?;
+        // (Not on another player's turn, which hears its tune alone: E24 M8, design-m8 §8.53.)
+        let first_day = first_day.filter(|_| replay.map().hears());
         first_cues.extend(first_day.map(|name| (0, sound::Cue::Effect(name))));
         library.prepare(&first_cues, player, &mut *lines);
     }
@@ -2401,7 +2410,18 @@ pub(crate) fn reported(
     // headless check's).
     let mut mouse: Option<[i32; 2]> = host_mouse;
     // Whether the window had the focus at the last look (the edge scroll's `app_active`).
-    let mut focused = true;
+    // As a host's window stands (E24 M8, design-m8 §8.53: a guest's behind the host's as its game
+    // begins; before, taken as in front, the map played on in it until the next loss).
+    let mut focused = win.focused();
+    if let Some((library, player)) = &mut *audio {
+        if let Some((music, effects)) = session.as_deref_mut().and_then(Session::volumes) {
+            player.set_volumes(music, effects);
+        }
+        player.focus(library, focused, &mut *lines);
+        if !focused {
+            lines.push("without the focus at its start: the sound held".to_owned());
+        }
+    }
     let mut log: Vec<(Change, Option<usize>)> = Vec::new();
     // A change's held draws still to show (E24 M4 T1b2), with their places, the change's own
     // last; when the next is due on the window's clock, and the map's millisecond held meanwhile.
@@ -2748,13 +2768,12 @@ pub(crate) fn reported(
                 }
                 Some(Command::Window(Own::Music)) => {
                     if let Some((_, player)) = &mut *audio {
-                        player.music_on = !player.music_on;
+                        player.toggle_music();
                     }
                 }
                 Some(Command::Window(Own::Effects)) => {
                     if let Some((_, player)) = &mut *audio {
-                        let on = !player.effects_on;
-                        player.set_effects(on);
+                        player.toggle_effects();
                     }
                 }
                 Some(Command::Window(Own::Frame)) if clock.paused() => {
@@ -2937,9 +2956,14 @@ pub(crate) fn reported(
                 }
             }
             player.service(library, &mut *lines);
-            if options.cues.is_some() && player.playing() != heard.as_deref() {
+            // Told in the report too (E24 M8, design-m8 §8.53: a hand test's log says what played).
+            if player.playing() != heard.as_deref() {
                 heard = player.playing().map(str::to_owned);
-                cue_lines.push(format!("{ms} heard {}", heard.as_deref().unwrap_or("-")));
+                let track = heard.as_deref().unwrap_or("-");
+                lines.push(format!("{ms} ms: the music {track}"));
+                if options.cues.is_some() {
+                    cue_lines.push(format!("{ms} heard {track}"));
+                }
             }
         }
         // A hardware cursor SDL could not remake (a new scale) is drawn instead.
@@ -3354,6 +3378,11 @@ pub(crate) fn reported(
                     "{t} ms: the host's settings changed: {:?}",
                     s.settings()
                 ));
+            }
+            // What the bars set stays, or what a kept message closed goes (E24 M8, design-m8
+            // §8.53).
+            if let (Some((_, player)), Some((music, effects))) = (&mut *audio, s.volumes()) {
+                player.set_volumes(music, effects);
             }
             if run.as_ref().is_some_and(|r| r.quit) {
                 end = End::Quit;
@@ -5607,6 +5636,10 @@ pub(crate) fn reported(
                 replay.give(t, Action::BattleClosed);
             }
             maker.recycle(next.take());
+            // The volumes as the battle's combat options left them (E24 M8, design-m8 §8.53).
+            if let (Some((_, player)), Some((music, effects))) = (&mut *audio, s.volumes()) {
+                player.set_volumes(music, effects);
+            }
             let has_focus = win.focused();
             if has_focus != focused
                 && let Some((library, player)) = &mut *audio
