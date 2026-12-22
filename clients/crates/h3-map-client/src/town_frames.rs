@@ -1901,7 +1901,11 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                         bugs: Bugs::Original,
                     };
                     let town = (bars.town, faction, bars.heroes[1]);
-                    pending_market = Some(market::Shown::open(engine, town, first, fixed)?);
+                    let mut opened = market::Shown::open(engine, town, first, fixed)?;
+                    if let Input::Click(point) | Input::Press(point) = timed.input {
+                        opened.pointed(point);
+                    }
+                    pending_market = Some(opened);
                     continue;
                 }
                 // The Magic University (E24 M7 T6e1): the engine's `University` for the bar's

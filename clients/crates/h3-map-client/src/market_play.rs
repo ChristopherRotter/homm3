@@ -485,6 +485,13 @@ impl<'a> Market<'a> {
         Ok(())
     }
 
+    /// The mouse is at `point` as the window opens over the town screen: no move's hover, the next
+    /// press's place ([`Open::pointed`]).
+    pub(crate) const fn pointed(&mut self, point: [i32; 2]) {
+        self.mouse = point;
+        self.open.pointed(point);
+    }
+
     /// What shows topmost, as a town sequence's timeline names it (E24 M7 T6e3): the window
     /// `market`, a right press's held creature dialog `creature`, an artifact's held box or
     /// GENRLTXT 22's OK box `message`.

@@ -1004,6 +1004,13 @@ impl Open {
         }
     }
 
+    /// The mouse is at `point` as the window opens over a town's screen (E24 M7 T6e3): its next
+    /// press's place, no item entered yet (recorded, `market-trade`: the status line empty until
+    /// the mouse moves).
+    pub const fn pointed(&mut self, point: [i32; 2]) {
+        self.mouse = point;
+    }
+
     /// The mouse moved to `point`: the status line names the item under it, the bar or the
     /// button held follows it (nothing while a dialog is held; the OK box's button held follows
     /// it while the box is over the window). Whether anything changed.
@@ -1050,8 +1057,14 @@ impl Open {
         if self.held.is_some() {
             return Answer::Nothing;
         }
+        let screen = self.window.screen();
         let answer = self.window.release();
         let answer = self.answer(answer);
+        // Another screen's dialog has had no message yet: its status line empty until the mouse
+        // moves (E24 M7 T6e3: recorded, `guild-sale`'s screens).
+        if self.window.screen() != screen {
+            return answer;
+        }
         let hovered = self.window.hover(self.mouse);
         Self::or_changed(answer, hovered)
     }

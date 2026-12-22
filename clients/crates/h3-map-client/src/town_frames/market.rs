@@ -153,6 +153,11 @@ impl<'a> Shown<'a> {
         })
     }
 
+    /// The mouse at the click's `point` as the window opens (no hover until it moves).
+    pub const fn pointed(&mut self, point: [i32; 2]) {
+        self.window.pointed(point);
+    }
+
     /// The millisecond `t`'s inputs `here` given to the window (the screen played to it first):
     /// its answers `engine`'s, what shows topmost told to `screen`, its lines the replay's
     /// `notes` where the engine refused one.

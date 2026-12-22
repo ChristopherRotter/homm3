@@ -52,7 +52,8 @@ impl<'f> Hosted<'f, '_> {
     /// the host's `now` (the module's documentation).
     pub(super) fn market_open(&mut self, at: u32, first: Page, now: u64) {
         match self.market_laid(first, now) {
-            Ok(market) => {
+            Ok(mut market) => {
+                market.pointed(self.mouse);
                 self.lines.push(format!(
                     "at {at} ms: the market's window opened on {first:?}"
                 ));
