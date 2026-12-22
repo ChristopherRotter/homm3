@@ -313,9 +313,9 @@ commands:
   connect <ws://…|wss://…> (--upload <map.h3m> --rules <id> | --offer <id> | --game <id>)
           --player <index> [--computer <index>]… [--token <t>] [--name <display>]
           [--pins <file>] [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>]
-          [--lose <day>] [--record <file>] [--window [--install <dir>] [--map <dir>] [--keys <file>]
-          [--scale <n>] [--mute] [--bugs fixed|original] [--check <s> | --measure <s>]
-          [--drawn-cursor] [--pressed]]
+          [--lose <day>] [--resign <day> | --leave <day>] [--seats <file>] [--record <file>]
+          [--window [--install <dir>] [--map <dir>] [--keys <file>] [--scale <n>] [--mute]
+          [--bugs fixed|original] [--check <s> | --measure <s>] [--drawn-cursor] [--pressed]]
           a seat of a server's whole game, headless (E24 M8 T4a): dials the server, checks its
           welcome (its key pinned per address in --pins, default pins.txt), creates a game of the
           map file under the server's rules for hosts' maps (--upload, --rules) or of its offer
@@ -330,7 +330,10 @@ commands:
           drops its connection and re-takes the seat by its token, what it missed from the seat's
           record (E24 M8 T4c). A connection lost by itself is dialed again until the seat is back
           (E24 M8 T8a: five minutes at most without --window); --lose closes it so at a day, for
-          two seconds. At the end it checks the seat's record against the server's (the
+          two seconds. The seat's token is kept in --seats (default seats.toml beside --pins) and
+          taken from there when --game is joined without --token, forgotten once it takes nothing
+          (E24 M8 T8b); in its first turn from day --resign on the seat gives its player up for
+          good, from day --leave on it leaves the server, its token good. At the end it checks the seat's record against the server's (the
           part the server keeps, byte for byte), writes it to --record and tells the other
           players' chat lines it heard (E24 M8 T5c3: `heard from player <k>: <line>`, a whisper
           `whispered by …`). With --window (E24 M8 T5a) the seat is played by hand in a window
