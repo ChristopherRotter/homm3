@@ -169,7 +169,8 @@ fn object_hire(dialog: &HireDialog) -> Option<(HeroId, ObjectTypeId)> {
 /// camp's plan's ([`purchase`]; a dwelling's free creatures not sold: those its question gave
 /// joined, the rest found no room), where the engine sells it (`crate::hire_range`: the plan's
 /// copy merged the hero's stacks of one creature, the game's army may have no room where the
-/// preparation left it unmerged, `AI-STUB-38`), a factory's machine ([`machine`]); none: the dialog closed.
+/// preparation left it unmerged, `AI-STUB-38`), a factory's machine ([`machine`]); none: the
+/// dialog closed.
 fn hire(
     state: &GameState,
     rules: &GameRuleset,
