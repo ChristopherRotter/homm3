@@ -102,6 +102,23 @@ def git(*arguments):
     ).stdout.strip()
 
 
+# A curl that has what the file in FAKE_CURL says for an address; for any other it leaves half a file
+# and gives up, as after a timeout. It notes how it was called.
+CURL = f"""#!{sys.executable}
+import json, os, sys
+from pathlib import Path
+
+args = sys.argv[1:]
+assert args[args.index("--proto") + 1] == "=https", args
+with open(os.environ["FAKE_CURL"] + ".calls", "a") as calls:
+    print(json.dumps(args), file=calls)
+text = json.loads(Path(os.environ["FAKE_CURL"]).read_text()).get(args[-1])
+Path(args[args.index("--output") + 1]).write_text("hal" if text is None else text)
+if text is None:
+    sys.exit("curl: (28) Connection timed out")
+"""
+
+
 class Versions(unittest.TestCase):
     """The guard of decision 9: `x` is raised when what ends a game moved."""
 
@@ -298,7 +315,7 @@ class Changelog(unittest.TestCase):
 
 class Source(unittest.TestCase):
     def test_every_library_built_in_has_its_sum(self):
-        """The files source-archive.sh fetches: the notices' libraries and Rust's musl patches."""
+        """The files fetch-runtime.sh fetches: the notices' libraries and Rust's musl patches."""
         data = tomllib.loads((ROOT / "packaging/notices.toml").read_text())
         archives = [data["rust"]["archive"], *(c["archive"] for c in data["component"] if "archive" in c)]
         self.assertIn(data["rust"]["channel"], (ROOT / "rust-toolchain.toml").read_text())
@@ -307,6 +324,17 @@ class Source(unittest.TestCase):
             sorted(line.split("  ")[1] for line in sums),
             sorted(["musl.sh", *(url.rsplit("/", 1)[1] for url in archives)]),
         )
+
+    def test_a_mirror_is_of_the_same_version(self):
+        """The sum makes any mirror harmless; one forgotten at an update would only never help."""
+        data = tomllib.loads((ROOT / "packaging/notices.toml").read_text())
+        mirrors = {c["name"]: c for c in data["component"] if "mirror" in c}
+        self.assertIn("musl", mirrors)
+        for name, component in mirrors.items():
+            first, second = component["archive"], component["mirror"]
+            self.assertRegex(second, "^https://", name)
+            self.assertIn(component["version"], second.rsplit("/", 1)[1], name)
+            self.assertNotEqual(first.split("/")[2], second.split("/")[2], name)
 
     def test_every_crate_comes_with_its_sum(self):
         """source-archive.sh takes the crates from crates.io, compared with the lockfiles' sums: one
@@ -321,6 +349,108 @@ class Source(unittest.TestCase):
                 self.assertEqual(where, ("registry+https://github.com/rust-lang/crates.io-index", 64), package["name"])
         # SDL, which the client holds, is built from one of them.
         self.assertIn("sdl3-src", [package["name"] for package in others])
+
+
+class Runtime(unittest.TestCase):
+    """fetch-runtime.sh, with a list and sums of its own and the stand-in for curl."""
+
+    RUST = "https://rust.test/rust-src-1.tar.xz"
+    SCRIPT = "https://raw.githubusercontent.com/rust-lang/rust/1/src/ci/docker/scripts/musl.sh"
+    FIRST = "https://small.test/releases/musl-1.tar.gz"
+    SECOND = "https://large.test/musl/musl_1.orig.tar.gz"
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        for name in ("packaging/release", "bin", "out", "have"):
+            (self.folder / name).mkdir(parents=True)
+        shutil.copy(RELEASE / "fetch-runtime.sh", self.folder / "packaging/release")
+        (self.folder / "packaging/notices.toml").write_text(
+            f'[rust]\nchannel = "1"\narchive = "{self.RUST}"\n'
+            f'[[component]]\nname = "musl"\narchive = "{self.FIRST}"\nmirror = "{self.SECOND}"\n'
+            '[[component]]\nname = "nothing to fetch"\n'
+        )
+        self.files = {"rust-src-1.tar.xz": "rust", "musl.sh": "script", "musl-1.tar.gz": "musl"}
+        (self.folder / "packaging/release/source-archives.sha256").write_text(
+            "".join(f"{hashlib.sha256(text.encode()).hexdigest()}  {name}\n" for name, text in self.files.items())
+        )
+        (self.folder / "bin/curl").write_text(CURL)
+        (self.folder / "bin/curl").chmod(0o755)
+        self.web = {self.RUST: "rust", self.SCRIPT: "script", self.FIRST: "musl", self.SECOND: "musl"}
+
+    def fetch(self, *options):
+        """The script's success, what it said, and the addresses it asked with their patience."""
+        web = self.folder / "web"
+        web.write_text(json.dumps(self.web))
+        run = subprocess.run(
+            [self.folder / "packaging/release/fetch-runtime.sh", self.folder / "out", *options],
+            env=os.environ | {"PATH": f"{self.folder}/bin:{os.environ['PATH']}", "FAKE_CURL": str(web)},
+            capture_output=True, text=True,
+        )  # fmt: skip
+        calls = self.folder / "web.calls"
+        lines = [json.loads(line) for line in calls.read_text().splitlines()] if calls.exists() else []
+        asked = [(args[-1], int(args[args.index("--retry") + 1])) for args in lines]
+        return run.returncode == 0, run.stdout + run.stderr, asked
+
+    def got(self):
+        return {file.name: file.read_text() for file in (self.folder / "out").iterdir()}
+
+    def test_the_makers_address_is_asked_first(self):
+        good, said, asked = self.fetch()
+        self.assertTrue(good, said)
+        self.assertEqual([url for url, _ in asked], [self.RUST, self.SCRIPT, self.FIRST])
+        self.assertEqual(self.got(), self.files)
+
+    def test_a_silent_server_is_replaced_by_the_mirror(self):
+        """Under the first's name, and sooner than an only address is given up."""
+        del self.web[self.FIRST]
+        good, said, asked = self.fetch()
+        self.assertTrue(good, said)
+        self.assertEqual([url for url, _ in asked], [self.RUST, self.SCRIPT, self.FIRST, self.SECOND])
+        patience = dict(asked)
+        self.assertLess(patience[self.FIRST], patience[self.SECOND])
+        self.assertEqual(patience[self.RUST], patience[self.SECOND])
+        self.assertEqual(self.got(), self.files)
+        self.assertIn(f"musl-1.tar.gz from {self.SECOND}", said)
+
+    def test_other_bytes_are_taken_from_nowhere(self):
+        self.web[self.FIRST] = "a page that says sorry"
+        good, said, _ = self.fetch()
+        self.assertTrue(good, said)
+        self.assertIn(f"{self.FIRST}: not the file", said)
+        self.assertEqual(self.got(), self.files)
+        self.web[self.SECOND] = "musl, but not this one"
+        good, said, _ = self.fetch()
+        self.assertFalse(good)
+        self.assertIn(f"{self.SECOND}: not the file", said)
+        self.assertNotIn("musl-1.tar.gz", self.got())
+
+    def test_no_address_has_it(self):
+        del self.web[self.FIRST], self.web[self.SECOND]
+        good, said, _ = self.fetch()
+        self.assertFalse(good)
+        self.assertIn(f"musl-1.tar.gz: no address has it: {self.FIRST} {self.SECOND}", said)
+        self.assertNotIn("musl-1.tar.gz", self.got())
+
+    def test_a_file_at_hand_is_not_fetched(self):
+        have = self.folder / "have"
+        (have / "musl-1.tar.gz").write_text("musl")
+        good, said, asked = self.fetch("--have", have)
+        self.assertTrue(good, said)
+        self.assertEqual([url for url, _ in asked], [self.RUST, self.SCRIPT])
+        self.assertEqual(self.got(), self.files)
+        (have / "musl-1.tar.gz").write_text("another")
+        good, said, _ = self.fetch("--have", have)
+        self.assertFalse(good)
+        self.assertIn("have/musl-1.tar.gz: not the file", said)
+
+    def test_a_library_without_a_sum_is_refused(self):
+        (self.folder / "packaging/release/source-archives.sha256").write_text("")
+        good, said, asked = self.fetch()
+        self.assertFalse(good)
+        self.assertIn("has no sum for it", said)
+        self.assertEqual(asked, [])
 
 
 class Scripts(unittest.TestCase):

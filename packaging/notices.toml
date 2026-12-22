@@ -142,7 +142,10 @@ linked = ["libsdl3_sys.rlib"]
 channel = "1.97.0"
 licence = "MIT OR Apache-2.0"
 source = "https://github.com/rust-lang/rust/tree/1.97.0/library"
-# Its whole source, the crates and LLVM's libunwind with it (`archive`, here and below: SOURCE.txt).
+# Its whole source, the crates and LLVM's libunwind with it. `archive`, here and below, is the makers'
+# own address, for SOURCE.txt and the release's source archive; `mirror` a second one with the same
+# bytes, for when the first does not answer (packaging/release/fetch-runtime.sh). None here: this is
+# the server the toolchain itself comes from.
 archive = "https://static.rust-lang.org/dist/rust-src-1.97.0.tar.xz"
 copyright = [
     "Copyright The Rust Project Developers (see https://thanks.rust-lang.org)",
@@ -208,6 +211,7 @@ targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"]
 licence = "MIT"
 source = "https://musl.libc.org/"
 archive = "https://musl.libc.org/releases/musl-1.2.5.tar.gz"
+mirror = "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/musl/1.2.5-1/musl_1.2.5.orig.tar.gz"
 library = "self-contained/libc.a"
 why = "the C library, linked statically (Rust's build, with its patch for CVE-2025-26519)."
 texts = ["musl"]
@@ -243,6 +247,7 @@ targets = ["x86_64-pc-windows-gnu"]
 licence = "ZPL-2.1"
 source = "https://www.mingw-w64.org/"
 archive = "https://sourceforge.net/projects/mingw-w64/files/mingw-w64/mingw-w64-release/mingw-w64-v11.0.1.tar.bz2"
+mirror = "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/mingw-w64/11.0.1-3build1/mingw-w64_11.0.1.orig.tar.bz2"
 why = """the program's start and parts of the C library, linked statically: files under the ZPL 2.1 \
 or in the public domain. The Free Software Foundation lists the ZPL 2.1 as compatible with the GPL."""
 texts = ["mingw-w64"]

@@ -15,8 +15,9 @@
 #                   of them (sdl3-src), built as it is there, nothing patched
 #   runtime/        what the toolchain links into the programs beside them: the source of Rust's
 #                   standard library, of musl and of MinGW-w64's runtime, each as its makers
-#                   publish it (packaging/notices.toml names them, source-archives.sha256 pins them),
-#                   and the script Rust builds its musl with, which holds its patches
+#                   publish it (packaging/notices.toml names them, source-archives.sha256 pins them,
+#                   fetch-runtime.sh fetches them), and the script Rust builds its musl with, which
+#                   holds its patches
 #   .cargo/         makes cargo take the crates from here, so that both workspaces of homm3/ build
 #                   without a network
 #   README.txt      what this is and how to build it
@@ -92,27 +93,7 @@ for manifest in Cargo.toml clients/Cargo.toml; do
 done
 
 # The libraries the toolchain brings along, which no lockfile names.
-python3 - packaging/notices.toml > "$work/archives" <<'PYTHON'
-import sys, tomllib
-data = tomllib.load(open(sys.argv[1], "rb"))
-print(data["rust"]["archive"])
-channel = data["rust"]["channel"]
-print(f"https://raw.githubusercontent.com/rust-lang/rust/{channel}/src/ci/docker/scripts/musl.sh")
-for component in data["component"]:
-    if "archive" in component:
-        print(component["archive"])
-PYTHON
-while read -r url; do
-    file=${url##*/}
-    grep -q "  $file\$" "$here/source-archives.sha256" ||
-        fail "$url: packaging/release/source-archives.sha256 has no sum for it"
-    if [ -n "$have" ] && [ -f "$have/$file" ]; then
-        cp "$have/$file" "$folder/runtime/$file"
-    else
-        curl --fail --silent --show-error --location --proto '=https' --connect-timeout 20 \
-            --retry 5 --max-time 300 --output "$folder/runtime/$file" "$url" || fail "$url"
-    fi
-done < "$work/archives"
+"$here/fetch-runtime.sh" "$folder/runtime" ${have:+--have "$have"} || fail "runtime/"
 (cd "$folder/runtime" && sha256sum --check --quiet --ignore-missing "$here/source-archives.sha256" &&
     [ "$(find . -type f | wc -l)" -eq "$(wc -l < "$here/source-archives.sha256")" ]) ||
     fail "runtime/: not the files source-archives.sha256 names"
