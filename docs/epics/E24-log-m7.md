@@ -1719,5 +1719,5 @@ built whole (design §7.85, §7.86); protocol **v153**.
   `h3-map-view` and `h3-map-client`; clippy `-D warnings` over both workspaces; `check-lane
   --cross-lane`; `cargo xtask verify --scope town --summary` (its coverage, determinism and bench
   included) but two steps: `check-lane`, which reads the branch as the town lane's, and `h3-map`'s
-  `every_step_keeps_the_commands_invariants`, a new random seed of `master`'s own oracle (the
-  adventure lane's inbox).
+  `every_step_keeps_the_commands_invariants`, a new random seed that fails on `master`'s code the
+  same (the adventure lane's inbox); without it `h3-map`'s 327 passed.
