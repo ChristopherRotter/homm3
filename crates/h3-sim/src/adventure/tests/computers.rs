@@ -178,15 +178,14 @@ fn hosted_seats_battles_are_decided_in_faithful_and_an_outside_seat_s_fought() {
     assert!(battles.iter().all(|&(hidden, over)| hidden && !over));
     assert!(commands > 0);
     for rules in [&*FAITHFUL, &*STRICT] {
-        assert!(
-            town_setup(rules, 1)
-                .players
-                .iter()
-                .all(|player| player.human)
-        );
-        let (battles, commands) = fought(rules, 5, &[]);
-        assert!(battles.iter().all(|&battle| battle == (false, false)));
-        assert!(battles.is_empty() || commands > 0);
+        let setup = town_setup(rules, 1);
+        assert!(setup.players.iter().all(|player| player.human));
+        let games: Vec<_> = (0..4).map(|seed| fought(rules, seed, &[])).collect();
+        assert!(games.iter().any(|(battles, _)| !battles.is_empty()));
+        for (battles, commands) in games {
+            assert!(battles.iter().all(|&battle| battle == (false, false)));
+            assert!(battles.is_empty() || commands > 0);
+        }
     }
 }
 
