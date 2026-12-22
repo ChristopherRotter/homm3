@@ -3,6 +3,8 @@
 //! viewer's gold; a hot seat's human ally's visit's boxes and level-ups in the viewer's turn, a
 //! computer ally's none. On the installation's archives (skipped without them).
 
+use h3_contracts::PlayerId;
+use h3_map_view::town::played;
 use h3_protocol::wire::game::{Artifact, Manage, SkillLevel};
 
 use super::*;
@@ -133,23 +135,22 @@ fn the_guild_offers_the_book_to_an_ally_s_visitor_for_the_viewer_s_gold() {
     // `castle-ally`'s guild: GENRLTXT 215 for Blue's Knight, Yes by Enter: Red's 500 gold, the book
     // Blue's hero's; the guild; clicked again no question more. Without the town's answer (a
     // server's not come) no offer.
-    with_town(CASTLE_ALLY, "ally-book", |drawn, viewed| {
+    with_drawn(CASTLE_ALLY, "ally-book", |drawn, file| {
+        let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), drawn.rules).unwrap();
+        let mut hot = HotSeat::start(&game, drawn.rules).unwrap();
+        let mut kept = Kept::default();
+        let mut viewed = red_view(&mut hot, (&file.0, drawn.rules), &mut kept);
+        let viewed = &mut viewed;
         let town = open_first(drawn, viewed);
         let hero = blue(viewed);
-        {
-            let (chain, kit, halls) = drawn.opened(viewed, &[]);
-            let given = (&mut *viewed, drawn.fixed(&halls));
-            let mut early =
-                Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
-            let facts = &chain.item.screens;
-            assert!(facts.is_empty());
-            early.report();
-        }
+        let view = viewed.view().unwrap();
+        let (_, early) = played::guild(&view, (town, [None, Some(hero)]), drawn.rules, 0).unwrap();
+        assert_eq!(early, None);
         let gold = |s: &dyn Session| s.view().unwrap().treasury[6];
         let before = gold(viewed);
         let screens = answer(viewed, town);
         let (chain, kit, halls) = drawn.opened(viewed, &screens);
-        let given = (&mut *viewed, drawn.fixed(&halls));
+        let given = (&mut *viewed as &mut dyn Session, drawn.fixed(&halls));
         let mut hosted = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
         hosted.tick(400);
         click(&mut hosted, 450, GUILD);
@@ -197,9 +198,9 @@ fn a_hot_seat_s_ally_s_boxes_and_level_up_show_in_the_viewer_s_turn() {
             open_first(drawn, &mut viewed);
             let hero = blue(&viewed);
             let events = viewed.last_events();
-            let lent = window::Session::lent(&viewed, hero);
+            let lent = Session::lent(&viewed, hero);
             assert_eq!(lent.is_some(), human);
-            assert!(window::Session::lent(&viewed, u16::MAX).is_none());
+            assert!(Session::lent(&viewed, u16::MAX).is_none());
             let (chain, kit, halls) = drawn.opened(&viewed, &[]);
             let given = (&mut viewed as &mut dyn Session, drawn.fixed(&halls));
             let mut town =
