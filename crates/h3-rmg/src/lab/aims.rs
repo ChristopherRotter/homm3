@@ -23,7 +23,7 @@ use crate::balance::{
     BalanceMeasure, BalanceObjective, Fairness, NEVER, Prize, Travels, gains, worth,
 };
 use crate::choose::ChooseInput;
-use crate::generate::{GenerateError, NoTrace, Stream};
+use crate::generate::{GenerateError, GeneratedMap, NoTrace, Stream};
 use crate::generators::Content;
 use crate::hooks::quest_artifacts;
 use crate::layout::trunc_sqrt;
@@ -53,6 +53,17 @@ pub struct LabAims {
     pub swaps: bool,
     /// Whether the guards' counts are set.
     pub guards: bool,
+}
+
+/// A stage of [`LabMap::searched`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LabStage {
+    /// Everything after this step made again.
+    After(u8),
+    /// One in so many of the guards' counts drawn again.
+    Counts(u32),
+    /// Two treasures exchanged.
+    Swap,
 }
 
 /// The seed of draw `t` of zone `g` (splitmix64's mixing).
@@ -156,17 +167,155 @@ impl LabMap<'_> {
             self.to(7)?;
             self.mines_by_zone(aims.mines, fairness, mixed(seed, 0, 8))?;
         }
-        self.to(9)?;
-        if aims.reach > 0 {
-            self.treasures_by_place(aims.reach, fairness, mixed(seed, 0, 10))?;
-        } else if aims.treasures > 0 {
-            self.treasures_by_zone(aims.treasures, fairness, mixed(seed, 0, 10))?;
-        }
-        self.to(15)?;
+        self.on(aims, fairness, 15)?;
         if aims.swaps || aims.guards {
             self.polished(aims, fairness);
         }
         Ok(())
+    }
+
+    /// The steps up to `last`, step 10 as `aims` places the treasure.
+    fn on(&mut self, aims: &LabAims, fairness: &Fairness, last: u8) -> Result<(), GenerateError> {
+        self.to(last.min(9))?;
+        if self.step == 9 && last > 9 && (aims.reach > 0 || aims.treasures > 0) {
+            // As the stream stands: other draws before it, other draws here.
+            let seed = self.rand.rand() << 15 | self.rand.rand();
+            if aims.reach > 0 {
+                self.treasures_by_place(aims.reach, fairness, seed)?;
+            } else {
+                self.treasures_by_zone(aims.treasures, fairness, seed)?;
+            }
+        }
+        self.to(last)
+    }
+
+    /// The map from here to step 15's end, then `stages` of tries, each from the best map so far:
+    /// everything after a step made again from other draws ([`LabStage::After`]), or the finished
+    /// map changed a little; what costs least is kept.
+    ///
+    /// # Errors
+    ///
+    /// A step's own, where the first map cannot be made.
+    pub fn searched(
+        &mut self,
+        stages: &[(LabStage, u32)],
+        aims: &LabAims,
+        fairness: &Fairness,
+        seed: u32,
+        cost: &mut dyn FnMut(&GeneratedMap) -> u64,
+    ) -> Result<(), GenerateError> {
+        // The best map after each step some stage starts from.
+        let mut at: Vec<(u8, Self)> = Vec::new();
+        let steps = |from: u8| {
+            let steps = stages.iter().filter_map(|s| match s.0 {
+                LabStage::After(step) if step > from => Some(step),
+                _ => None,
+            });
+            let mut steps: Vec<u8> = steps.collect();
+            steps.sort_unstable();
+            steps.dedup();
+            steps
+        };
+        let make = |one: &mut Self| -> Result<Vec<(u8, Self)>, GenerateError> {
+            let mut kept = Vec::new();
+            for step in steps(one.step) {
+                one.on(aims, fairness, step)?;
+                kept.push((step, one.clone()));
+            }
+            one.on(aims, fairness, 15)?;
+            Ok(kept)
+        };
+        if steps(0).contains(&self.step) {
+            at.push((self.step, self.clone()));
+        }
+        at.extend(make(self)?);
+        let mut least = cost(&self.map);
+        for (k, &(stage, tries)) in stages.iter().enumerate() {
+            for t in 0..tries {
+                let seed = mixed(seed, k, t);
+                let mut one = match stage {
+                    LabStage::After(step) => match at.iter().find(|a| a.0 == step) {
+                        Some((_, map)) => map.clone(),
+                        None => continue,
+                    },
+                    _ => self.clone(),
+                };
+                let kept = match stage {
+                    LabStage::After(_) => {
+                        one.reseed(seed);
+                        match make(&mut one) {
+                            Ok(kept) => kept,
+                            Err(_) => continue,
+                        }
+                    }
+                    LabStage::Counts(part) => {
+                        one.redraw_some_guards(seed, part);
+                        Vec::new()
+                    }
+                    LabStage::Swap => {
+                        if !one.swap_one(seed) {
+                            continue;
+                        }
+                        Vec::new()
+                    }
+                };
+                let now = cost(&one.map);
+                if now < least {
+                    least = now;
+                    *self = one;
+                    for (step, map) in kept {
+                        at.retain(|a| a.0 != step);
+                        at.push((step, map));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Two treasures of one zone and one footprint, drawn from `seed`, exchanged, their piles'
+    /// guards counted for what they guard then; whether two were found.
+    fn swap_one(&mut self, seed: u32) -> bool {
+        let mut rand = CrtRand::new(seed);
+        let lying = self.lying(None);
+        let watch = self.watches();
+        let mut draw = |of: usize| {
+            let wide = rand.rand() << 15 | rand.rand();
+            wide as usize % of.max(1)
+        };
+        for _ in 0..200 {
+            let i = draw(lying.len());
+            let Some(a) = lying.get(i).filter(|a| a.free) else {
+                continue;
+            };
+            let like = |b: &&Lying| {
+                b.free
+                    && b.pile != a.pile
+                    && b.zone == a.zone
+                    && b.form == a.form
+                    && b.value != a.value
+            };
+            let others: Vec<&Lying> = lying.iter().filter(like).collect();
+            let Some(b) = others.get(draw(others.len())) else {
+                continue;
+            };
+            let (p, q) = (a.pile, b.pile);
+            let [x, y] = [a, *b].map(|l| self.pile_value(l.pile, l.object));
+            let piles = self.map.treasured.groups.piles();
+            let (to_p, to_q) = (piles[p].value() - x + y, piles[q].value() - y + x);
+            let (Some(at_p), Some(at_q)) = (
+                self.watched(&watch[p], to_p, a.zone),
+                self.watched(&watch[q], to_q, b.zone),
+            ) else {
+                continue;
+            };
+            for w in [at_p, at_q].into_iter().flatten() {
+                self.count(w.object, w.count);
+            }
+            self.exchange(a.object, b.object);
+            return true;
+        }
+        false
     }
 
     /// Steps 4 to 9, or to 7 where the mines are drawn by zone after them, `tries` times from here;
@@ -655,7 +804,7 @@ impl LabMap<'_> {
         if aims.guards {
             self.set_mine_guards(&travels, fairness);
         }
-        let mut lying = self.lying(&travels);
+        let mut lying = self.lying(Some(&travels));
         let guards = self.watches();
         let starts = travels.starts.len();
         let mut piles: Vec<i32> = (self.map.treasured.groups.piles().iter())
@@ -812,7 +961,7 @@ impl LabMap<'_> {
     }
 
     /// The treasures on the finished map.
-    fn lying(&self, travels: &Travels) -> Vec<Lying> {
+    fn lying(&self, travels: Option<&Travels>) -> Vec<Lying> {
         let m = &self.map;
         let piles = m.treasured.groups.piles();
         let one = |t: &crate::treasures::Treasure| {
@@ -839,7 +988,7 @@ impl LabMap<'_> {
                 ),
                 value: worth(m, &t.content, t.generator, o.subclass),
                 free: plain && pile.is_some(),
-                times: beside(self, travels, at, above),
+                times: travels.map_or_else(Vec::new, |t| beside(self, t, at, above)),
             })
         };
         m.treasured.treasures.iter().filter_map(one).collect()
@@ -923,6 +1072,27 @@ impl LabMap<'_> {
             let piles = m.treasured.groups.piles_mut();
             piles[p].treasures[k] = (b, values[1]);
             piles[q].treasures[l] = (a, values[0]);
+            for p in [p, q] {
+                self.revalue(p);
+            }
+        }
+    }
+
+    /// Pile `p`'s guard's value set to what the pile asks for now.
+    fn revalue(&mut self, p: usize) {
+        let m = &self.map;
+        let pile = &m.treasured.groups.piles()[p];
+        let guard = (m.treasured.monsters.iter()).find(|m| Some(m.object) == pile.guard);
+        let zone = guard.and_then(|g| {
+            let [x, y, z] = entrance(&m.objects, g.object)?.0;
+            m.cells.get(x, y, z).map(|c| usize::from(c.zone_byte()))
+        });
+        let Some((serial, zone)) = guard.map(|g| g.serial).zip(zone) else {
+            return;
+        };
+        if zone < m.zones.len() {
+            let asked = self.asked(pile.value(), zone);
+            self.map.objects.guards_value(serial, asked);
         }
     }
 

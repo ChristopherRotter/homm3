@@ -12,7 +12,7 @@ mod aims;
 mod made;
 mod piles;
 
-pub use aims::LabAims;
+pub use aims::{LabAims, LabStage};
 pub use made::{LabHeld, LabMap, LabPainted};
 pub use piles::{Groups, LabPile};
 

@@ -338,11 +338,18 @@ impl LabMap<'_> {
     /// Every guard monster's count drawn again from `seed` as the original draws it, its creature,
     /// its place and the value it guards kept.
     pub fn redraw_guards(&mut self, seed: u32) {
+        self.redraw_some_guards(seed, 1);
+    }
+
+    /// The same of one guard in `part`, which ones drawn too.
+    pub(super) fn redraw_some_guards(&mut self, seed: u32, part: u32) {
         let mut rand = CrtRand::new(seed);
         for (range, monster) in self.guards() {
             let mut draw = || rand.rand().cast_signed() % (range.spread + 1);
             let count = range.middle + draw() - draw();
-            *monster = count;
+            if part <= 1 || rand.rand() % part == 0 {
+                *monster = count;
+            }
         }
     }
 
@@ -398,7 +405,15 @@ impl LabMap<'_> {
                 out.guards[1] += 1;
             }
             let counts = asked.or(value).and_then(|v| Counts::of(v, ai));
-            if counts.is_none_or(|c| (g.count - c.middle).abs() > c.spread) {
+            let far = counts.is_none_or(|c| (g.count - c.middle).abs() > c.spread);
+            let fits = creatures
+                .get(creature)
+                .zip(asked.or(value))
+                .is_some_and(|(c, v)| {
+                    let middle = (c.counts[0] + c.counts[1]) / 2;
+                    ai.wrapping_mul(middle) <= v && v <= ai.wrapping_mul(100)
+                });
+            if far || !fits {
                 out.guards[0] += 1;
             }
         }

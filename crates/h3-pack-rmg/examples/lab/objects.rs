@@ -8,7 +8,8 @@
 //!
 //! `--objects "original;own;swaps;tries=8,treasures=4,guards"`: maps made in several ways side by side, a
 //! way each between semicolons ([`h3_rmg::LabAims`]): `original` the original's own map, `own` the
-//! variant's layout with the original's objects. With each what it holds of the template's
+//! variant's layout with the original's objects, `search=3:8/9:8/counts:16` the staged search
+//! ([`h3_rmg::LabMap::searched`]), with `gate` or `look=5` the look in its cost. With each what it holds of the template's
 //! promises, less `own`'s.
 
 use std::cell::RefCell;
@@ -17,8 +18,8 @@ use std::collections::BTreeMap;
 use h3_content::Ruleset;
 use h3_rmg::{
     BalanceMeasure, BalanceObjective, Fairness, GenerateError, GeneratedMap, LabAims, LabCell,
-    LabHeld, LabInput, LabMap, LabPainted, LabPartition, LabSite, RmgRuleset, StepState, Trace,
-    Travels, ZoneGenerator, generate,
+    LabHeld, LabInput, LabMap, LabPainted, LabPartition, LabSite, LabStage, RmgRuleset, StepState,
+    Trace, Travels, ZoneGenerator, generate,
 };
 
 use crate::borders::Style;
@@ -55,6 +56,48 @@ pub enum Way {
     /// On the variant's layout, its objects placed so; from another state of the stream than the
     /// run's where a number is given.
     Aimed(LabAims, u32),
+    /// The same searched on in stages, the look a part of the cost.
+    Searched(LabAims, [Option<(LabStage, u32)>; 6], Look),
+}
+
+/// How the look counts in a search's cost.
+#[derive(Clone, Copy)]
+pub enum Look {
+    /// Not at all.
+    Free,
+    /// A map within the gate before one past it, then the balance.
+    Gate,
+    /// So many points of balance for each 1 000 of the score above 0.
+    Term(f64),
+}
+
+impl Look {
+    fn cost(self, balance: f64, look: impl FnOnce() -> f64) -> u64 {
+        let balance = match self {
+            Self::Free => balance,
+            Self::Gate => {
+                let past = (look() - ORDINARY).max(0.0);
+                balance + if past > 0.0 { 1_000.0 + past } else { 0.0 }
+            }
+            Self::Term(weight) => balance + weight * look().max(0.0) / 1_000.0,
+        };
+        (balance * 1_000.0) as u64
+    }
+}
+
+/// The stages `3:8/9:8/counts:16/swaps:8` stands for: the step they start after, their tries.
+fn stages(of: &str) -> Option<[Option<(LabStage, u32)>; 6]> {
+    let mut out = [None; 6];
+    for (stage, part) in out.iter_mut().zip(of.split('/')) {
+        let (what, tries) = part.split_once(':')?;
+        let what = match what {
+            "counts" => LabStage::Counts(6),
+            "swaps" => LabStage::Swap,
+            step => LabStage::After(step.parse().ok()?),
+        };
+        *stage = Some((what, tries.parse().ok()?));
+    }
+    Some(out)
 }
 
 impl Way {
@@ -63,11 +106,21 @@ impl Way {
             return Some(Self::Original);
         }
         let (mut aims, mut salt) = (LabAims::default(), 0);
+        let (mut search, mut look) = (None, Look::Free);
         for part in name.split(',') {
             let (what, n) = part.split_once('=').unwrap_or((part, "1"));
+            match what {
+                "search" => {
+                    search = Some(stages(n)?);
+                    continue;
+                }
+                "gate" => look = Look::Gate,
+                "look" => look = Look::Term(n.parse().ok()?),
+                _ => {}
+            }
             let n: u32 = n.parse().ok()?;
             match what {
-                "own" => {}
+                "own" | "gate" | "look" => {}
                 "tries" => aims.tries = n,
                 "mines" => aims.mines = n,
                 "treasures" => aims.treasures = n,
@@ -78,7 +131,10 @@ impl Way {
                 _ => return None,
             }
         }
-        Some(Self::Aimed(aims, salt))
+        Some(match search {
+            Some(search) => Self::Searched(aims, search, look),
+            None => Self::Aimed(aims, salt),
+        })
     }
 }
 
@@ -314,15 +370,25 @@ fn make(
     judge: Option<&Judge>,
 ) -> Result<Made, String> {
     let mut made = map.map();
-    let mut aims = LabAims::default();
-    if let Way::Aimed(asked, salt) = way {
-        aims = asked;
-        if salt > 0 {
-            made.reseed(seed(case, 3, 1_000 + u64::from(salt)));
+    let fairness = Fairness::default();
+    let from = seed(case, 3, 999);
+    match way {
+        Way::Original => made.to(15),
+        Way::Aimed(aims, salt) => {
+            if salt > 0 {
+                made.reseed(seed(case, 3, 1_000 + u64::from(salt)));
+            }
+            made.aimed(&aims, &fairness, from)
+        }
+        Way::Searched(aims, stages, look) => {
+            let stages: Vec<_> = stages.into_iter().flatten().collect();
+            made.searched(&stages, &aims, &fairness, from, &mut |map| {
+                let balance = Balance::by(map, &fairness).total;
+                look.cost(balance, || judge.map_or(0.0, |j| j.judge(case, map).look))
+            })
         }
     }
-    made.aimed(&aims, &Fairness::default(), seed(case, 3, 999))
-        .map_err(|e| e.to_string())?;
+    .map_err(|e| e.to_string())?;
     let travels = Travels::new(made.map(), &Fairness::default().pace);
     Ok(Made {
         judged: judge.map(|j| j.judge(case, made.map())),
@@ -450,7 +516,7 @@ fn ways(
             let variant = if ours { how } else { original };
             painted(core, part, case, variant, plan, |map| {
                 let one = |w: &(String, Way)| {
-                    let mine = matches!(w.1, Way::Aimed(..)) == ours;
+                    let mine = !matches!(w.1, Way::Original) == ours;
                     mine.then(|| make(map, case, w.1, plan.judge))
                 };
                 ways.iter().map(one).collect::<Vec<_>>()
