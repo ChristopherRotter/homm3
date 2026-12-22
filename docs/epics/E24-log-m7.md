@@ -1854,3 +1854,25 @@ user's answer (a)). Design §7.88; protocol **v159**; `MCL-STUB-209` lifted.
   `h3-map-client`, clippy `-D warnings` over the changed crates, `cargo check` of both workspaces,
   `check-arch`, `-stubs`, `-docs`, `-rules`, `check-lane --cross-lane`. No play game by hand and
   no recording (no network game under Wine); coverage and the long verify the integrator's.
+
+### M7 T9: the comparisons — what M7 had never compared, and the provisional calls of 2026-12-22 (2026-12-22 to 23)
+
+On `map-client/e24-m7-t9-compare` (one worker, from `map-client/e24-m7-merchants`). Design §7.97 to
+§7.101; MCL-Q334 and MCL-Q335 (new); `MCL-STUB-212` narrowed.
+
+- **Settled** (the audit's table (d), nine items): six by the executable alone, the rest with five
+  recordings (§7.100), each twice. The same as ours: a hired hero's visit's end, the held window's
+  close, two level-ups, the hover after a build, the Blacksmith's and the hall's keys, the held popup,
+  the panel's picture. **Different and built:** the town's luck under the Hourglass, the garrison's
+  luck and the buildings' lines of the descriptions, the Dismiss's remnant (none), the list's frame
+  for a garrison hero (none), a disabled Transformer button's right press, the clock of its modal
+  type dialog, the mouse moved in a switch, the hover before a held description.
+- **The provisional calls** (§7.99): the ally's visitor is the user's decision (E10's 24, the gate's
+  `TWN-QUIRK-29`), the University's banned schools `TWN-QUIRK-16`; the sent hero's path and its
+  buttons built.
+- **Played:** `town-university` on the new `conflux-play` (the merchants' button of a Conflux) 42 of 42
+  frames, `town-gate` (Down and Up after the jump) 75 of 75, `town-dialogs` 42 of 42.
+- **Checked:** the drawn town sequences all the same and exact, the five new exact; play's facts
+  (`played_town_sequences`) without an unexpected one; `h3-map-view`'s tests, `h3-map-client`'s town and
+  hero tests, clippy `-D warnings` of both; `exe.py check`, `sounds --check` (156 sites). Not run:
+  `check.sh`, the scoped verify, coverage (the integrator's).

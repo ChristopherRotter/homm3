@@ -4615,7 +4615,14 @@ Two situations (`rampart-luck`: the Tavern and the Fountain of Fortune, a garris
 Hourglass; `castle-tavern-visit`: `castle-tavern` with the Stables) and five sequences on them and on
 kept ones, each recorded twice:
 
-@@TABLE@@
+| Sequence | Situation | What it settles | Ours |
+|---|---|---|---|
+| `build-keys` | `hall-build-stables` | 7-24, 7-29: a held popup in motion, Escape, Enter, a move during the dissolve | exact, 39 screens, as built |
+| `transformer-right` | `necropolis-transformer` | 7-25: Convert held right while disabled, the modal type dialog's steps, Escape nothing | exact, 18 screens, after two fixes |
+| `rampart-luck` | `rampart-luck` | 7-19: the garrison's luck +2, both descriptions, the Hourglass's 0, the selection after a held window | exact, 33 screens, after three fixes |
+| `list-arrow-switch` | `list-five` | 7-30: Up under the held up arrow, the mouse moved in a switch | @@LIST@@ |
+| `tavern-hire-visit` | `castle-tavern-visit` | 7-4: the visit's box after a hire, its end | exact, 24 screens, as built |
+
 - **Found on the way** (no item of the audit's): a held description over the creature dialog comes
   after the mouse's move to its item, so the default cursor's frame 1 and the status line stay after
   it (`Over::step_child`'s right press hovers first).

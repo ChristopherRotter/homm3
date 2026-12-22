@@ -281,10 +281,15 @@ fn the_mouses_moves_during_the_load_keep_its_point_a_switch_s_hover_at_its_end()
     screen.play(&inputs, 650).unwrap();
     assert_eq!(at(&screen, 650)[0], "cursor 1 0 10 21");
     assert_eq!(screen.hovered, Some(9));
-    // No move in it: the status bar emptied until the next.
+    // No move in it, or one within the slot last hovered: the status bar emptied until the next.
+    for moves in [vec![], vec![pointer(500, [769, 447])]] {
+        let mut screen = listed_three(&[0], (3, 0, Some(1)), (&p, &b, &t), &names);
+        let inputs: Vec<Timed> = inputs[..1].iter().copied().chain(moves).collect();
+        screen.play(&inputs, 650).unwrap();
+        assert_eq!((screen.status.as_str(), screen.hovered), ("", None));
+    }
     let mut screen = listed_three(&[0], (3, 0, Some(1)), (&p, &b, &t), &names);
     screen.play(&inputs[..1], 650).unwrap();
-    assert_eq!((screen.status.as_str(), screen.hovered), ("", None));
     screen.play(&[pointer(700, [12, 21])], 700).unwrap();
     assert_eq!(screen.hovered, Some(9));
 }

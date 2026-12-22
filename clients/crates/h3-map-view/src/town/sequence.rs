@@ -1054,7 +1054,7 @@ impl<'a> Screen<'a> {
             }
             if moved {
                 self.step_due(t);
-                self.hover(t, self.pointer);
+                self.mouse_over(t, self.pointer);
             }
         }
         if t == LOAD {

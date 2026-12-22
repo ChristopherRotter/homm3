@@ -122,6 +122,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `target/debug/incremental` (and run it with `CARGO_INCREMENTAL=0`). `verify-once.sh clients`'
   full run fills it too (E24 M6 T6d3b: `llvm-cov-target` ~18 GB beside `target/debug` ~29 GB):
   delete `clients/target`'s debug and `incremental` dirs before it.
+- **A worktree needs the Wine run directory's link** (E24 M7 T9): `H3_RUN` moves the game alone; the
+  harness labels a recording from `original-data/wine/game` of its own checkout and fails without it
+  after the whole wait for the slots: `ln -s <main checkout>/original-data/wine original-data/wine`.
 - **`h3play.py` without the harness's setup** (M5 T10b): it needs `xdotool`, `xdpyinfo`
   (`x11-utils`) and ImageMagick's `import` besides `Xvfb`; a sandbox set up for the client lane
   alone has only `Xvfb`: `apt-get install xdotool x11-utils imagemagick`.
@@ -194,6 +197,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   in one run and at T+251 in the other (`CHANGED` by a line). `town-frames` reads the state only
   once the step is run (`town_overdue`, up to `TOWN_OVERDUE_SETTLES` rounds more); a harness of
   another screen with fades waits the same way for its own deadline.
+  An **input** given during a switch does the same (M7 T9, `list-arrow-switch`): its hover comes at the
+  switch's end in one run and a millisecond later in another; keep the run with it at the end.
 - **A timeline's items and `cursor` are memory, not the screen** (E24 M7 T2c3, design §7.19): at
   a town switch's input the status bar's item reads "Town Screen" and the cursor the busy one,
   but the original draws neither (the screen keeps the press's hover text, the mouse hidden to
@@ -215,6 +220,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   the hall's Build, the army dialog's buttons) and a button's own 0x20 (the recruit dialog's Recruit
   at the amount 0, state 38); `hall::differences` reads either as disabled. A state a still keeps
   need not be drawn: the fort's Exit holds 14 while the hire runs, drawn as before it.
+  Setting bit 8 on an item draws it at once, before its dialog shows, so the draw is in the screen
+  the dialog restores at its close; 0x20 (`dialog_item_enable`) draws nothing (M7 T9, design-m7 §7.97:
+  0x5FE588). A right press reaches a disabled button all the same (0x4567AD).
 - **A window over the town screen is read only while it is the topmost** (E24 M7 T5c2, design-m7
   §7.34): the fort's `creatures` lines (and every dialog's items) are read where it is the topmost,
   so the step of a press's message that opens a hire (`fort-hire`'s 600) shows only at the hire's
