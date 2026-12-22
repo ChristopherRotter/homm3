@@ -11,14 +11,14 @@ use h3_rmg::{
 };
 
 use crate::cases::{Case, water};
-use crate::{Outcome, Plan, Sea, integer};
+use crate::{Outcome, Plan, Sea, integer, rim};
 
 /// The trace that keeps the kept try's measure and the time the layouts took.
 struct Watch {
     mark: Instant,
     ms: f64,
-    /// Per try begun level 0's share of water at its step 6's end.
-    water: Vec<f64>,
+    /// Per try begun level 0's share of water at its step 6's end, and its rim.
+    seas: Vec<[f64; 2]>,
     kept: Option<LayoutReport>,
 }
 
@@ -27,7 +27,7 @@ impl Trace for Watch {
 
     fn try_begins(&mut self, _number: u8, _layout: &[Placement], _probe: &mut dyn Probe) {
         self.ms += self.mark.elapsed().as_secs_f64() * 1e3;
-        self.water.push(0.0);
+        self.seas.push([0.0; 2]);
     }
 
     fn try_kept(&mut self, report: &LayoutReport) {
@@ -35,8 +35,8 @@ impl Trace for Watch {
     }
 
     fn step_end(&mut self, step: u8, state: StepState<'_>) {
-        if let (6, Some(last)) = (step, self.water.last_mut()) {
-            *last = water(&state);
+        if let (6, Some(last)) = (step, self.seas.last_mut()) {
+            *last = [water(&state), rim(&state)];
         }
         self.mark = Instant::now();
     }
@@ -65,7 +65,7 @@ pub fn run(
     let mut watch = Watch {
         mark: Instant::now(),
         ms: 0.0,
-        water: Vec::new(),
+        seas: Vec::new(),
         kept: None,
     };
     match generate(core, part, &settings, case.seed, &mut watch) {
@@ -73,12 +73,14 @@ pub fn run(
         end => return Err(end.map_or_else(|e| e.to_string(), |_| "not stopped".to_owned())),
     }
     let kept = watch.kept.expect("a try is kept before the stop");
+    let [share, rim] = watch.seas[usize::from(kept.number)];
     Ok(Outcome {
         ms: watch.ms,
         expected: Default::default(),
         sea: Sea {
-            share: watch.water[usize::from(kept.number)],
-            target: case.sea().map_or(0.0, |t| f64::from(t) / 1e4),
+            share,
+            rim,
+            target: case.sea().map(|t| f64::from(t) / 1e4),
             model: 0.0,
             factor: 0.0,
         },

@@ -8,6 +8,7 @@ use super::Probe;
 use super::cut::{AREA_CELL, ONE, Shape};
 use super::estimate::{Aims, Estimate, Ground, Meeting, Worth};
 use super::problem::{Layout, Problem, apart};
+use crate::cells::Cell;
 use crate::objective::LayoutObjective;
 use crate::settings::Water;
 
@@ -111,7 +112,7 @@ impl<'a> Judge<'a> {
         self.code.clear();
         self.code.extend(all.iter().map(|c| {
             let zone = c.zone_byte();
-            no_zone += i64::from(zone >= 0x80);
+            no_zone += i64::from(zone == Cell::NO_ZONE);
             match usize::from(zone) < n {
                 true if c.is_land() => zone | LAND,
                 true => zone,

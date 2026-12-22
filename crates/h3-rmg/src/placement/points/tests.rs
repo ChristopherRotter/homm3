@@ -18,6 +18,7 @@ fn kept(bases: &[i32], at: &[[i32; 2]], level: u8, size: i32) -> Vec<Vec<usize>>
         links: Vec::new(),
         anywhere: vec![true; bases.len()],
         sea: None,
+        partition_units: true,
     };
     let layout = Layout {
         at: at.iter().map(|p| p.map(|v| v * UNIT)).collect(),

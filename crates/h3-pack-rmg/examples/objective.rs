@@ -1,15 +1,16 @@
 //! E30's census of the objective generator beside the original's (increment 2's exit (c)): both make
 //! a map of each of the baseline's cases (the example `layouts`: the same template, settings and
 //! seed), up to step 6's end or whole, and the layouts are judged by one preset. Port-only,
-//! `base:faithful`, the SoD format.
+//! the SoD format.
 //!
 //! ```text
 //! cargo run --release -p h3-pack-rmg --example objective -- --players 2 --seeds 8 \
-//!     [--every 1] [--preset sod:default] [--presets FILE] [--work 1] [--tries N] [--whole] \
+//!     [--every 1] [--profile base:faithful] [--preset sod:default] [--presets FILE] [--work 1] [--tries N] [--whole] \
 //!     [--only original|objective] [--baseline docs/rules/surveys/E30-baseline.md]
 //! ```
 //!
-//! `--every` takes each so-many-th case; `--presets` reads the preset from another file of the
+//! `--every` takes each so-many-th case; the cases are those of `base:faithful`, whatever the
+//! `--profile`; `--presets` reads the preset from another file of the
 //! packs' format, so that values can be tried without a build; `--work` scales the preset's work, `--tries` replaces its
 //! tries. It prints the cost and each objective's mean score in per cent (over the maps with
 //! something to measure) by all, by size, by water and by template, a template marked where the
@@ -46,6 +47,8 @@ struct Args {
     players: Option<u8>,
     seeds: u64,
     preset: String,
+    /// The rules' profile.
+    profile: String,
     /// A presets' file in place of the packs' own.
     presets: Option<String>,
     work: f64,
@@ -62,6 +65,7 @@ fn args() -> Option<Args> {
         players: None,
         seeds: 1,
         preset: DEFAULT_PRESET.to_owned(),
+        profile: "base:faithful".to_owned(),
         presets: None,
         work: 1.0,
         tries: None,
@@ -81,6 +85,7 @@ fn args() -> Option<Args> {
             "--players" => out.players = Some(value.parse().ok().filter(|p| (2..=8).contains(p))?),
             "--seeds" => out.seeds = value.parse().ok()?,
             "--preset" => out.preset = value,
+            "--profile" => out.profile = value,
             "--presets" => out.presets = Some(value),
             "--work" => out.work = value.parse().ok().filter(|&w| w >= 0.0)?,
             "--tries" => out.tries = Some(value.parse().ok()?),
@@ -395,7 +400,7 @@ fn main() -> ExitCode {
         eprintln!("usage: see the example's head");
         return ExitCode::FAILURE;
     };
-    let packs = compile_with_core(&ORIGINAL_PACKS, "base:faithful");
+    let packs = compile_with_core(&ORIGINAL_PACKS, &args.profile);
     let (core, part) = packs.expect("the packs compile");
     let known = match &args.presets {
         None => presets(&ORIGINAL_PRESETS).map_err(|e| e.to_string()),

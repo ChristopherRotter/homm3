@@ -128,6 +128,7 @@ fn whole(input: &LabInput<'_>, zones: &[ZoneGenerator]) -> integer::Problem {
         side: input.side,
         levels: input.levels,
         water: input.water,
+        partition_units: true,
     };
     integer::Problem::new(&input, sea_target(input.water, SEA_TARGETS))
 }

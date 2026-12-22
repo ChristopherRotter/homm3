@@ -506,6 +506,31 @@ fn a_layout_a_step_refuses_has_no_map() {
     }
 }
 
+/// Nor has one with more zones than a cell's byte tells apart (RMG-QUIRK-4): 8XM8's 48 zones, of
+/// one cell's size in `strict-fixed`, get over 207 water zones. Every such layout is refused,
+/// whether or not the 256th zone finds a free cell and fills without end.
+#[test]
+fn a_layout_of_256_zones_has_no_map() {
+    let packs = original("base:strict-fixed");
+    let mut base = settings(&choices(MapSize::Large, 8, 0));
+    base.water = Water::Normal;
+    let template = (packs.1.templates().iter()).position(|t| t.name == "8XM8");
+    let objectives = Objectives {
+        template: template.map(|t| t as u16),
+        work: 0,
+        tries: 1,
+        ..default_preset().objectives(MapSize::Large, false)
+    };
+    let mut trace = Resized {
+        size: 1,
+        drawn: None,
+    };
+    let s = with(objectives, base);
+    let map = generate(&packs.0, &packs.1, &s, 5, &mut trace);
+    assert_eq!(map, Err(GenerateError::Stopped { step: 1 }));
+    assert_eq!(trace.drawn, Some([false, true]));
+}
+
 /// A bound outweighs the cost, in the search and among the tries, and a missed one is reported, not
 /// refused.
 #[test]
@@ -704,26 +729,6 @@ fn a_refused_try_is_lost_and_all_refused_end_the_run() {
     assert!(some > 0 && all > 0, "{some} {all}");
 }
 
-/// The search draws layouts with more zones than a cell's byte tells apart: here one of 8XM8's 48
-/// zones and 208 water zones, whose drawing never ended (RMG-QUIRK-4). It has no map, and the
-/// search goes on; the try is not lost.
-#[test]
-fn a_search_never_draws_256_zones() {
-    let packs = original("base:strict-fixed");
-    let mut base = settings(&choices(MapSize::Large, 8, 0));
-    base.water = Water::Normal;
-    let template = (packs.1.templates().iter()).position(|t| t.name == "8XM8");
-    let objectives = Objectives {
-        template: template.map(|t| t as u16),
-        work: 50_000_000,
-        tries: 1,
-        ..default_preset().objectives(MapSize::Large, false)
-    };
-    let (map, trace) = traced(packs, &with(objectives, base), 18, Some(6));
-    assert_eq!(map, Err(GenerateError::Stopped { step: 6 }));
-    assert_eq!(trace.kept.map(|kept| kept.lost), Some(0));
-}
-
 /// Configurations, one in eight with a value past its cap.
 fn any_objectives() -> impl Strategy<Value = Objectives> {
     let weight = prop_oneof![1 => Just(0u16), 2 => 1u16..=1_000];
@@ -732,7 +737,9 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
         proptest::collection::vec(weight, AIMS),
         proptest::collection::vec(proptest::option::of(0u16..=10_000), AIMS),
         [0u16..=10_000, 0u16..=10_000],
-        0u64..=20_000,
+        // Half of them search on drawn maps too: the first takes 7 776 (S) to 290 304 (XL) pairs of
+        // work.
+        prop_oneof![0u64..=20_000, 300_000u64..=2_000_000],
         1u8..5,
     );
     let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..6).prop_map(Some)];

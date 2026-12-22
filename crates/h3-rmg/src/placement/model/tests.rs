@@ -30,6 +30,7 @@ pub(crate) fn problem(
         links: links.to_vec(),
         anywhere: bases.iter().map(|_| levels > 1).collect(),
         sea: (water != Water::None).then_some(2_000),
+        partition_units: true,
     }
 }
 

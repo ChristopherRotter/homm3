@@ -118,7 +118,7 @@ impl<'a> Model<'a> {
     }
 
     /// Where `level`'s zones and points stand, the zones first.
-    #[cfg(feature = "lab")]
+    #[cfg(any(test, feature = "lab"))]
     pub fn sites(&self, level: usize) -> impl Iterator<Item = [i32; 2]> + '_ {
         self.sites[level].iter().map(|s| s.at)
     }

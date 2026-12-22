@@ -2587,7 +2587,7 @@ id       = "RMG-AIM-011"
 title    = "Layout: cells of no zone"
 context  = "rmg"
 status   = "implemented"
-summary  = "Unit: cells, of the map's. Those of no zone (the zone byte negative), of a template zone or of the water's: rock in the underground, water on the surface, land no zone uses."
+summary  = "Unit: cells, of the map's. Those of no zone (the zone byte 0xFF), neither of a template zone nor of the water's, whose numbers may pass 127: rock in the underground, water on the surface, land no zone uses."
 quirks   = []
 numeric  = "integer"
 

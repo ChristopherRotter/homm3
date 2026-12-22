@@ -46,6 +46,7 @@ pub(crate) fn best_of_tries<T: Trace>(
     let input = frame.layout_input(template);
     let zones = unplaced(stream, &input);
     let town_types: Vec<i32> = zones.iter().map(|g| g.town_type).collect();
+    let step_2 = frame.partition_input();
     let placement = PlacementInput {
         zones: input.zones,
         connections: input.connections,
@@ -53,9 +54,10 @@ pub(crate) fn best_of_tries<T: Trace>(
         side: input.side,
         levels: input.levels,
         water: input.water,
+        partition_units: step_2.partition_units,
     };
     let start = stream.rand;
-    let mut probe = StepTwo::new(&input, frame.partition_input(), &zones, start);
+    let mut probe = StepTwo::new(&input, step_2, &zones, start);
     let mut layouts = Rng::for_stream(frame.seed.into(), StreamId::MAP_LAYOUT);
     let work = objectives.work / u64::from(objectives.tries.max(1));
     let mut kept: Option<Kept> = None;

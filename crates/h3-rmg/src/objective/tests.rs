@@ -326,6 +326,9 @@ fn land_off_its_zones_largest_piece_and_cells_of_no_zone_are_counted() {
     let m = measured(&[&["0w", "w0"]], &[10], &[], &[]);
     assert_eq!((m.zones[0].land, m.zones[0].outside), (2, 0));
     assert_eq!(of(&m, Aim::NoZone), (0, 4, 0));
+    // Nor is one of the water zones whose number reads as below 0 no zone.
+    let m = measured(&[&["0W", "W."]], &[10], &[], &[]);
+    assert_eq!(of(&m, Aim::NoZone), (1, 4, 2_500));
     // No land at all.
     let m = measured(&[&["~"]], &[10], &[], &[]);
     assert_eq!(of(&m, Aim::Pieces), (0, 0, 0));
