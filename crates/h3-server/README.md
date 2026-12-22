@@ -1,7 +1,84 @@
 # h3-server
 
-Hosts the engine's battles for untrusted clients over WebSocket (E16, ADR-0018, ADR-0019, ADR-0021). The
-working detail is in `docs/epics/E16-design.md`; this page is for the operator.
+Hosts the engine's battles for untrusted clients over WebSocket (E16, ADR-0018, ADR-0019, ADR-0021).
+This page is for the operator, and comes with every download. Files named `docs/…`, `src/…` and
+`packaging/…`, and names like ADR-0021 (`docs/adr/`) and E16 (`docs/epics/`), are in the source
+(`SOURCE.txt` says where): nobody needs them to run a server.
+
+## From a download
+
+A server is one folder and nothing to install: no database, no library, no file of the original
+game (its players' programs use the installation each of them owns). homm3 is an unofficial engine,
+made without the owners of Heroes of Might and Magic and not supported by them.
+
+| In the folder | |
+|---|---|
+| `h3-server` (`h3-server.exe`) | the server, for the system in the archive's name |
+| `server.toml` | the configuration of a server for real games: the one file to edit |
+| `scenarios/` | the armies of its battles, to change or add to |
+| `example.toml` | a server on invented creatures to try, and every setting explained |
+| `packs/` | the creatures, spells, heroes and rules as data (`packs/README.md` has the format) |
+| `h3-server.service` | the service for a Linux with systemd |
+| `LICENSE`, `NOTICES.txt`, `SOURCE.txt`, `Cargo.lock` | the licences, and where the source is |
+
+**On Linux** (`x86_64` for PCs and most rented servers, `aarch64` for ARM machines, a Raspberry Pi
+with a 64-bit system among them; any distribution), in the folder of the download:
+
+```sh
+sha256sum -c homm3-server-0.1.0-x86_64-unknown-linux-musl.tar.gz.sha256
+tar -xzf homm3-server-0.1.0-x86_64-unknown-linux-musl.tar.gz
+cd homm3-server-0.1.0-x86_64-unknown-linux-musl
+./h3-server example.toml
+```
+
+**On Windows**: right-click the `.zip`, "Extract All…", open the new folder, click into its address
+bar, type `cmd` and press Enter; then, in the black window:
+
+```bat
+h3-server.exe example.toml
+```
+
+Windows may warn of an unknown publisher the first time ("More info", "Run anyway"): the program is
+not signed. `certutil -hashfile <the .zip> SHA256` prints what its `.sha256` should say.
+
+It prints `listening on ws://127.0.0.1:7878` once it serves, and Ctrl-C stops it. A server started so
+is open to its own machine alone, and what it writes is in the folder `example-data`: delete it when
+you are done trying.
+
+**Your own server** is `server.toml` in place of `example.toml`: it starts as it comes, with battles
+of the original's creatures, whole games on maps the players bring, and a ladder. Open it in an
+editor and fill in the lines marked `TO DO`: the address your players dial and the server's name.
+For players outside your home network it needs a reverse proxy with a certificate in front ("On the
+internet", below). Everything it writes goes into the folder `data`, made at the first start.
+
+### As a service (Linux, systemd)
+
+So the server starts with the machine, comes back after a crash and runs as a user of its own that
+can write to its data only. For the archive of version 0.1.0 (`x86_64`), in the folder of the
+download:
+
+```sh
+sudo useradd --system --user-group --home-dir /var/lib/h3-server --shell /usr/sbin/nologin h3-server
+sudo tar -xzf homm3-server-0.1.0-x86_64-unknown-linux-musl.tar.gz -C /opt
+sudo ln -sfn homm3-server-0.1.0-x86_64-unknown-linux-musl /opt/h3-server
+sudo nano /opt/h3-server/server.toml   # data = "/var/lib/h3-server", and the lines marked TO DO
+sudo cp /opt/h3-server/h3-server.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now h3-server
+```
+
+`systemctl status h3-server` says whether it runs, `journalctl -u h3-server` what it logged.
+`sudo systemctl restart h3-server` starts it with a changed configuration. The other commands on this
+page run as its user, or the server could not read what they write; so whether a changed
+configuration is right, before the restart:
+
+```sh
+sudo -u h3-server /opt/h3-server/h3-server check /opt/h3-server/server.toml
+```
+
+The program and its packs stay in a folder of their version, the data outside of it: the next version
+is unpacked beside this one, gets a copy of your `server.toml` and `scenarios/`, and the link
+`/opt/h3-server` moves to it.
 
 ## Running
 
@@ -14,8 +91,8 @@ h3-server backup server.toml <directory>    # while it runs or not: a copy of it
 h3-server restore server.toml <directory>   # while stopped: an empty data directory filled from one
 ```
 
-The configuration's format, every field with its default, is in `src/config.rs`; an example is
-`server.example.toml`. The data directory holds the games' journals, the finished games'
+Every setting, with its meaning and default, is in `example.toml` (in the source
+`server.example.toml`; the format's reference is `src/config.rs`). The data directory holds the games' journals, the finished games'
 replays, the player log, each ladder's results log (`ladders/<id>.log`: its seasons and the
 ratings after each rated game; a ladder whose content changed starts its next season at the next
 start, every rating carried and its deviation reset), the server's key and a lock that keeps one
@@ -168,7 +245,13 @@ terminates TLS (ADR-0019 point 10): logins are safe without TLS, a session is no
    counts, in every limit per address, as the client whose address the last entry of its
    `X-Forwarded-For` header names (without a header that reads, as the proxy). An IPv6 client
    counts by its /64. A forwarded header from any other peer is ignored, so list only proxies
-   that set the header themselves.
+   that set the header themselves. A proxy in a container beside the server gets its address from
+   its network, so a private network may stand for it (`"172.18.0.0/16"`, `"fd00::/8"`: its first
+   address and its length). Everyone in that network is then trusted to name its own address, and
+   with it escapes the limits: list a network only if nothing but the proxy is in it. A network
+   that is not private (10/8, 172.16/12, 192.168/16, 100.64/10, 127/8, 169.254/16; for IPv6 ::1,
+   fc00::/7, fe80::/10), `0.0.0.0/0` above all, stops the start; a proxy at a public address is
+   listed by that address.
 4. **Configure the proxy** to pass the WebSocket upgrade, set `X-Forwarded-For` to the client's
    address, and keep idle connections at least as long as `idle_timeout_ms` (300 s by default).
    The server pings every connection (`ping_every_ms`, 15 s) and closes one that answers
@@ -216,9 +299,12 @@ trusted_proxies = ["127.0.0.1"]
 
 ## Backup, restore, upgrade
 
+In the folder of the download, `./h3-server backup server.toml <directory>`; of a service ("As a
+service", above), its folder for backups made once:
+
 ```sh
-sudo -u h3-server h3-server backup server.toml /srv/backup/2026-12-21
-sudo -u h3-server h3-server restore server.toml /srv/backup/2026-12-21
+sudo install -d -o h3-server -g h3-server -m 700 /srv/h3-backup
+sudo -u h3-server /opt/h3-server/h3-server backup /opt/h3-server/server.toml /srv/h3-backup/2026-12-31
 ```
 
 **`backup`** copies the data directory into a new or an empty directory (its parent must be there),
@@ -238,15 +324,14 @@ Whatever the data directory holds that is not the server's is named and left out
   Windows they get the rights of the folder you put them in, so choose one only you can read.
   Encrypt a copy you send away. If the configuration names maps of your game installation
   (`[[map]]`), they are in it too: not yours to pass on.
-- Run it as **the server's own user**, as above: the files are then that user's at a restore, and
+- Run it as **the server's own user**, as above, never as root: a restore can then read it, and
   no link someone put into the data directory gets at a file the user could not read. A link inside
   the data directory stops the backup (it is never followed); the data directory itself may be one.
 - It is a plain directory: pack it, encrypt it, send it away and delete old ones with your own
   tools. The manifest names each file's length, SHA-256 (as `sha256sum` prints it) and last write.
   The hashes find a damaged copy, not a forged one.
-- For a backup every night, let `cron` or a timer run a script with
-  `h3-server backup /etc/h3-server/server.toml "/srv/backup/$(date +%F)"` as that user, and watch
-  its exit code.
+- For a backup every night, let `cron` or a timer run a script as that user, with
+  `"/srv/h3-backup/$(date +%F)"` for the directory, and watch its exit code.
 
 **`restore`** fills the data directory that the configuration names from a backup. The server is
 stopped; the data directory is new or empty (move an old one away first, nothing is overwritten).
@@ -254,7 +339,15 @@ Every file is checked against the manifest before the first is written. It does 
 configuration: on a new machine, unpack the release, copy what is in the backup's `config/` to its
 place, and restore with that. A restore that was cut short leaves a data directory no server starts
 on: empty it and restore again. It ends with what `check` says of the restored directory: whether a
-start would work, and which of its open games go on.
+start would work, and which of its open games go on. Of a service:
+
+```sh
+sudo systemctl stop h3-server
+sudo mv /var/lib/h3-server /var/lib/h3-server.before
+sudo install -d -o h3-server -g h3-server -m 700 /var/lib/h3-server
+sudo -u h3-server /opt/h3-server/h3-server restore /opt/h3-server/server.toml /srv/h3-backup/2026-12-31
+sudo systemctl start h3-server
+```
 
 - **What came after the backup is gone**: accounts made since are free names again, a changed key
   or display name is the old one, ratings are what they were, games finished since are in progress
@@ -266,17 +359,86 @@ start would work, and which of its open games go on.
 **An upgrade** to a new release (which open games survive it: "Which games survive an upgrade"
 above; before 1.0 often none):
 
-1. Unpack the new release beside the old one, and run its `check` on your configuration, beside the
-   running server: exit code 0, every open game goes on; 3, it names those that end; 1, it would
-   not start, and why.
-2. Pick the moment, and tell your players. If battles would end, drain the old server first
-   (`SIGINT`: no new game, the battles play to their end); then stop it.
-3. `backup` with the **old** program, on the stopped server.
-4. Start the new program on the same configuration and data directory. It reads every older log and
-   carries the accounts, the ratings, the replays and the key on; a game it cannot play on moves to
-   `void/`, with the reason on standard error.
+1. Unpack the new release beside the old one and copy your `server.toml` and `scenarios/` into its
+   folder. If `data` in it is a relative path (`data = "data"`), write the full path of the data
+   directory there: the new server goes on with the same one.
+2. Run the **new** program's `check` on the **new** folder's `server.toml`, beside the running
+   server: exit code 0, every open game goes on; 3, it names those that end; 1, it would not start,
+   and why. (Not on the old folder's: its `packs` are the old release's.)
+3. Pick the moment, and tell your players. If battles would end, drain the old server first
+   ("Stopping", above); then stop it.
+4. `backup` with the **old** program, on the stopped server.
+5. Start the new program (of a service: move the link `/opt/h3-server`, then start). It reads every
+   older log and carries the accounts, the ratings, the replays and the key on; a game it cannot
+   play on moves to `void/`, with the reason in its log.
 
 **Back again only by the backup.** Once the new server ran, its logs may hold lines the old one
-does not know; the old one then does not start and says which version wrote them. Move the data
-directory away, `restore` the backup of step 3 with the old program and start it: what happened
-under the new one is gone.
+does not know; the old one then does not start and says which version wrote them. Stop the new one,
+move the data directory away, `restore` the backup of step 4 with the old program and its old
+`server.toml`, and start it: what happened under the new one is gone.
+
+## The image
+
+`ghcr.io/christopherrotter/homm3-server:<version>` (from the first release on) is the Linux
+archive as a container image, for x86_64 and aarch64: the archive's folder at `/opt/h3-server`,
+root certificates, and nothing else, no shell either. It runs as user 65532 and writes to
+`/opt/h3-server/data` alone, a volume. A trial on this machine, open to nobody else:
+
+```sh
+docker run --rm -p 127.0.0.1:7878:7878 -v homm3-data:/opt/h3-server/data \
+    ghcr.io/christopherrotter/homm3-server:0.1.0
+```
+
+**On the internet** take the release's compose example, `homm3-server-<version>-compose.tar.gz`
+(in the source `packaging/image/`): the server behind Caddy, which gets the TLS certificate by
+itself. The server's port is not published, only Caddy's 80 and 443; both containers run with a
+read-only file system and without privileges. You change your name in `Caddyfile` and in
+`server.toml` (`public_url`), then
+
+```sh
+docker compose run --rm h3-server check server.toml      # reads everything, changes nothing
+docker compose up -d
+docker compose exec h3-server h3-server card server.toml  # any other command: in the container
+docker compose logs h3-server
+```
+
+- `server.toml` is the archive's but for two settings: `bind` is every address of the container,
+  and `trusted_proxies` the network the compose file gives the two containers, so that the limits
+  count each player's own address. Put nothing else into that network, and publish no port of the
+  server on it.
+- A map or a scenario of yours is mounted beside `server.toml`, at `/opt/h3-server/maps/…`, and
+  named there as in the archive.
+- The key, the accounts, the games and the ratings are in the volume `data`; a directory of the
+  host in its place must belong to user 65532 (`chown 65532:65532`). `docker compose down` keeps
+  the volume, `--volumes` deletes it.
+- A backup needs a directory of the host, mounted (the commented line in `compose.yaml`):
+  `docker compose exec h3-server h3-server backup server.toml /backup/2026-12-31`. It holds the
+  server's key, as the volume does.
+- **An upgrade**: set the new version in `compose.yaml`, ask it which games it would end
+  (`docker compose run --rm --no-deps h3-server check server.toml`, beside the running server), make
+  the backup, then `docker compose up -d`.
+- The image has a health check, `h3-server card`: `docker ps` shows it. `docker stop` ends the
+  running connections with a goodbye at once; the games are in their journals.
+- There is no `latest`: a new `0.x` ends the games in progress, so you raise the version yourself,
+  after reading the release's notes.
+
+## Verifying a download
+
+Every file of a release, and the image, is built by the repository's own workflow
+(`.github/workflows/release.yml`) from one commit, and GitHub attests that
+([artifact attestations](https://docs.github.com/actions/concepts/security/artifact-attestations)).
+With a recent version of GitHub's command-line tool, `gh`:
+
+```sh
+gh attestation verify homm3-server-0.1.0-x86_64-unknown-linux-musl.tar.gz \
+    --repo ChristopherRotter/homm3 \
+    --signer-workflow ChristopherRotter/homm3/.github/workflows/release.yml
+gh attestation verify oci://ghcr.io/christopherrotter/homm3-server:0.1.0 \
+    --repo ChristopherRotter/homm3 \
+    --signer-workflow ChristopherRotter/homm3/.github/workflows/release.yml
+```
+
+It prints the commit and the run that made the file, and fails for any other file. `SHA256SUMS`
+beside the downloads tells only that a download is whole (`sha256sum --check --ignore-missing
+SHA256SUMS`): whoever could replace a file could replace it too. `versions.json` names the
+release's protocol, journal formats and hash versions.

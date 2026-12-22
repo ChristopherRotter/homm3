@@ -2,6 +2,7 @@
 //! other and against the bot, re-take a seat, and send what a hostile client sends; the replay the
 //! server writes verifies as `h3 replay verify` does.
 
+use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -293,6 +294,31 @@ async fn a_client_plays_the_bot_on_a_field_of_random_obstacles() {
     assert!(matches!(seen.last(), Some(ServerMessage::GameEnded { .. })));
     // The obstacles came from their own seed and travel in the replay's setup.
     fetched_replay(&mut a, &config, game).await;
+}
+
+/// A siege has no random obstacles (BAT-GEO-004): a scenario that asks for them starts every time,
+/// where the terrain's would now and then lie on the walls and the game be refused (E22 M1 T5's
+/// trial met it).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_siege_draws_no_obstacles_onto_its_walls() {
+    let limits = Limits {
+        games_per_address: 16,
+        ..fast()
+    };
+    let mut config = config(limits);
+    let siege = root().join("packs/synthetic/scenarios/siege.toml");
+    let siege = std::fs::read_to_string(siege).unwrap();
+    let asked = siege.replacen("[scenario]\n", "[scenario]\nrandom_obstacles = true\n", 1);
+    std::fs::create_dir_all(&config.server.data).unwrap();
+    config.offers[0].scenario = config.server.data.join("siege.toml");
+    std::fs::write(&config.offers[0].scenario, asked).unwrap();
+    let running = start(&config).await.unwrap();
+    for _ in 0..12 {
+        // The seat and the battle's snapshot: the game's thread draws the obstacles after its
+        // `GameCreated`.
+        created(&running, "pvp", Seat::Attacker).await;
+    }
+    running.shutdown().await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1658,6 +1684,68 @@ fn the_example_configuration_loads() {
         assert!(offer.scenario.is_file(), "relative to the file");
         assert!(game::Offer::load(offer, &config.content.packs).is_ok());
     }
+}
+
+/// A download's operator has the example alone (E22 M1 T3): it names every setting.
+#[test]
+fn the_example_configuration_names_every_setting() {
+    let text = std::fs::read_to_string(root().join("crates/h3-server/server.example.toml"));
+    let text = text.unwrap();
+    // The keys of a section as its `Debug` prints them, a field a line.
+    let names = |section: String| -> Vec<String> {
+        (section.lines())
+            .filter_map(|line| line.strip_prefix("    ")?.split_once(':'))
+            .filter(|(key, _)| !key.starts_with(' ') && !key.starts_with("test_"))
+            .map(|(key, _)| key.to_owned())
+            .collect()
+    };
+    let map = "[content]\npacks = \"p\"\n[[host_rules]]\nid = \"a\"\npacks = []\nprofile = \"b\"";
+    let map = Config::parse(map, &root()).unwrap().host_rules[0].offer("m".into(), 0);
+    let sections = [
+        names(format!("{:#?}", Server::default())),
+        names(format!("{:#?}", Discovery::default())),
+        names(format!("{:#?}", Limits::default())),
+        names(format!("{:#?}", crate::config::Ladder::default())),
+        names(format!("{map:#?}")),
+    ];
+    for key in sections.concat() {
+        let named = text.lines().any(|line| {
+            let line = line.trim_start_matches("# ");
+            (line.strip_prefix(&key)).is_some_and(|rest| rest.starts_with(" ="))
+        });
+        // Tables of their own, and the seeds that make a server's games known beforehand.
+        let table = matches!(&key[..], "bots" | "options" | "seeds");
+        assert!(named || table, "`{key}` is not in the example");
+    }
+    assert!(text.contains("[[ladder.bot]]") && text.contains("[offer.options]"));
+}
+
+/// The archive's configuration of a real host (E22 M1 T3, `packaging/server/`): it loads, every
+/// battle, ladder and set of rules of it, on the harvested packs, and listens on this machine
+/// alone. The archive's script puts the files where its paths point (`packs/`, `scenarios/`).
+#[test]
+fn the_archives_configuration_loads() {
+    let folder = root().join("packaging/server");
+    let mut config = Config::load(&folder.join("server.toml")).unwrap();
+    assert_eq!(config.content.packs, folder.join("packs"));
+    config.content.packs = root().join("packs");
+    assert_eq!(config.server.data, folder.join("data"));
+    let bind: SocketAddr = config.server.bind.parse().unwrap();
+    assert!(bind.ip().is_loopback());
+    assert_eq!(config.limits, Limits::default());
+    assert!(!config.offers.is_empty() && !config.host_rules.is_empty());
+    config.server.data =
+        std::env::temp_dir().join(format!("h3-server-{:016x}", game::os_u64().unwrap()));
+    config.server.bind = String::from("127.0.0.1:0");
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    runtime.block_on(async {
+        let running = start(&config).await.unwrap();
+        for ladder in &config.ladders {
+            assert_eq!(running.season(&ladder.id), Some(1), "{}", ladder.id);
+        }
+        running.shutdown().await;
+    });
+    std::fs::remove_dir_all(&config.server.data).unwrap();
 }
 
 #[test]

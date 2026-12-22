@@ -86,6 +86,7 @@ use crate::game::{self, Frame, FromGame, ToGame};
 use crate::key::ServerKey;
 use crate::ladders::{self, Ladders};
 use crate::peers::Peers;
+use crate::proxies::TrustedProxy;
 use crate::registry::{self, Opening, Shared, ToConn, lock};
 use crate::upload::{self, Creation, File, Purpose, Upload};
 
@@ -295,7 +296,7 @@ pub(crate) struct Service {
     /// it when another connection re-keys the account (E16 M3 T3).
     pub sessions: Mutex<Sessions>,
     /// The reverse proxies whose forwarded header names the client (E16 M3 T4b).
-    pub proxies: Vec<IpAddr>,
+    pub proxies: Vec<TrustedProxy>,
     /// The ladders (E16 M4 T2): a queue goes by an account's rating on its ladder.
     pub ladders: Arc<Ladders>,
     /// The server's card (E16 M6 T2).
@@ -1714,7 +1715,7 @@ pub(crate) async fn listen(
             continue;
         };
         let peer = peer.ip().to_canonical();
-        let proxied = server.proxies.contains(&peer);
+        let proxied = server.proxies.iter().any(|proxy| proxy.contains(peer));
         let place = if proxied {
             Place::proxied(&counts, peer, &limits)
         } else {
