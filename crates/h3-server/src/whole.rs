@@ -67,11 +67,11 @@
 //! at each hosting, its config key `computer` (T10).
 
 use std::collections::BTreeMap;
+use std::fmt;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
-use std::{fmt, fs};
 
 use h3_battle::{BattleSide, BattleState, LegalCommands};
 use h3_battle_ai::{Decision, Leaving, Sight};
@@ -90,11 +90,12 @@ use h3_protocol::wire::game::{
     Computer, GameQuestion, MapGameInfo, MapIdentity, SeatedPlayer, TemplatePicture, TilePicture,
 };
 use h3_protocol::wire::{ClientMessage, GoodbyeReason, Phase, Refusal, WireU64};
-use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
-use tokio::sync::{mpsc, oneshot};
+use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayError, ReplayHeader};
+use tokio::sync::mpsc;
 use tokio::time::Instant;
 
 use crate::accounts::Accounts;
+use crate::fate::{self, Fate, Listing};
 use crate::game::{
     Frame, Hosting, Outbox, Stores, ToGame, close_all, deadline, launch, os_u64, shut_down, stop,
     token, too_long, turn_away,
@@ -103,7 +104,7 @@ use crate::journal::whole::{self as journal, GAME_JOURNAL_FORMAT_VERSION, GameRe
 use crate::journal::{Writer, void};
 use crate::registry::{Hosted, Shared, lock};
 use crate::setup::Bound;
-use crate::{Error, config};
+use crate::{Error, config, engine};
 
 pub(crate) mod begin;
 mod end;
@@ -154,7 +155,6 @@ impl MapOffer {
         // Its profile, ranking and options (E16 M7 T4): a `CompileError` refuses the offer.
         let rules = h3_files::adventure::load_rules_setup(packs, &config.packs, &config.setup())
             .map_err(|e| at(&e))?;
-        pinned_seeds("map", &config.id, config.seeds);
         let (bytes, map) = pinned(config).map_err(|e| at(&e))?;
         Self::build(config, rules, &bytes, map, &h3_map::Limits::default()).map_err(|e| at(&e))
     }
@@ -224,15 +224,15 @@ impl MapOffer {
 
 /// The operator's warning at the start that the `kind` `id`'s games take `seeds` (E24 M8 T4b:
 /// `config::MapOffer::seeds`), if it pins them: they repeat, and whoever knows the configuration
-/// knows them (ADR-0018 point 8 as amended).
-pub(crate) fn pinned_seeds(kind: &str, id: &str, seeds: Option<(u64, u64)>) {
-    if let Some((game, computer)) = seeds {
-        eprintln!(
-            "h3-server: WARNING: {kind} `{id}` pins its games' seeds (game {game}, computer \
-             {computer}): every game of it repeats and is known to whoever knows the \
-             configuration; for test and kit servers only"
-        );
-    }
+/// knows them (ADR-0018 point 8 as amended). Not the seeds: the log and a check's report
+/// (E22 M1 T2) may be read by more than the configuration is.
+pub(crate) fn pinned_seeds(kind: &str, id: &str, seeds: Option<(u64, u64)>) -> Option<String> {
+    seeds.map(|_| {
+        format!(
+            "WARNING: {kind} `{id}` pins its games' seeds: every game of it repeats and is known \
+             to whoever knows the configuration; for test and kit servers only"
+        )
+    })
 }
 
 /// The computer `kind` names, as the lobby shows it (an offer's or the rules for hosts' maps').
@@ -515,7 +515,7 @@ struct Restored {
     /// At start: the game's inbox, for the registry once the game is listed again, and what is
     /// dropped when the re-run is done, however it went. `None` for a paused game a join resumes:
     /// the registry hosts it already.
-    listing: Option<(mpsc::Sender<ToGame>, oneshot::Sender<()>)>,
+    listing: Option<Listing>,
 }
 
 impl Prepared {
@@ -584,7 +584,8 @@ impl Prepared {
 
     /// The whole game a journal holds, to restore (E16 M5 T9b): the map offer `offer` its first
     /// line names, read from `path`. Why the journal is void otherwise: its replay does not read,
-    /// its header does not match the offer's engine and content (`ReplayHeader::check`), its map
+    /// its header does not match the offer's content and this build's formats
+    /// (`ReplayHeader::check`; its engine's identity was checked as it was read), its map
     /// is not the offer's, or its seats are not the map's players. At start (`listing`), the
     /// thread drops `done` when its re-run is done, and lists the game with the inbox `to` if it
     /// goes on; without, it resumes a paused game.
@@ -593,16 +594,16 @@ impl Prepared {
         path: &Path,
         read: GameRead,
         (server, limits, stores): (&config::Server, &config::Limits, Stores),
-        listing: Option<(mpsc::Sender<ToGame>, oneshot::Sender<()>)>,
+        listing: Option<Listing>,
     ) -> Result<Self, String> {
         // The replay holds the seed: its parser's errors, which may quote it, stay out of the log
         // (as a battle's, E16 M2 T5e); the header's name a field only.
         let replay = h3_files::adventure::parse_replay(&read.start.replay)
             .map_err(|_| String::from("the journal's replay does not read"))?;
-        replay
-            .header
-            .check(&offer.rules)
-            .map_err(|e| e.to_string())?;
+        replay.header.check(&offer.rules).map_err(|e| match e {
+            ReplayError::Incompatible(field) => engine::unlike(field),
+            other => other.to_string(),
+        })?;
         let map = (replay.map.content_hash, replay.map.import_version);
         if map != (offer.map.content_hash, offer.map.import_version) {
             return Err(String::from("the journal's map is not the offer's"));
@@ -700,7 +701,87 @@ impl Prepared {
     }
 }
 
+/// What a start makes of the re-run game `session` (E22 M1 T2), as a battle's (`game::fate`).
+fn fate(session: &GameSession<'_>) -> Fate {
+    if session.over() {
+        Fate::Over
+    } else if !session.started() {
+        Fate::Unstarted
+    } else if session.void() {
+        Fate::Void(String::from(STALLED))
+    } else if session.paused() {
+        Fate::Paused
+    } else {
+        Fate::Running
+    }
+}
+
 impl Prepared {
+    /// What a start makes of the restored game (E22 M1 T2, `h3-server check`), as a battle's
+    /// (`game::Prepared::fate`). What the server's computer plays once a game is back is new play,
+    /// not the journal's, and is not told here.
+    pub(crate) fn fate(mut self, limits: &config::Limits) -> Fate {
+        let Begin::Restored(restored) = std::mem::replace(&mut self.begin, Begin::New) else {
+            return Fate::Unstarted;
+        };
+        let offer = Arc::clone(&self.offer);
+        let mut session = match self.rerun(&offer, &restored.entries) {
+            Ok(session) => session,
+            Err(why) => return Fate::Void(why),
+        };
+        match fate(&session) {
+            Fate::Over => {
+                // What the journal lacks, which the start appends before it verifies.
+                let lacks: Vec<GameEntry> = session.drain_entries().collect();
+                (end::judged(&offer, (&restored.path, &self.data), lacks, &session))
+                    .map_or_else(Fate::Void, |()| Fate::Over)
+            }
+            Fate::Paused => fate::abandoned(fate::untouched_for(&restored.path), limits)
+                .map_or(Fate::Paused, Fate::Void),
+            fate => fate,
+        }
+    }
+
+    /// The journal's entries `entries` re-run (E16 M5 T9b), or why it is void: `GameSession::reopen`
+    /// with the offer's pictures before the re-run, which tells the players into their records
+    /// (E24 M8 T2b2).
+    fn rerun<'r>(
+        &self,
+        offer: &'r MapOffer,
+        entries: &[GameEntry],
+    ) -> Result<GameSession<'r>, String> {
+        let manifest = manifest(&offer.rules, offer.info.map);
+        let token = |player: PlayerId| self.tokens[player.index()].clone();
+        let reopened = GameSession::new(
+            &offer.rules,
+            &self.setup,
+            self.seed,
+            manifest,
+            self.options,
+            token,
+        )
+        .map_err(GameRestoreError::Setup)
+        .and_then(|session| {
+            let pictured = session.pictured(Arc::clone(&offer.pictures));
+            pictured.map_err(GameRestoreError::Pictures)
+        })
+        .and_then(|session| session.reopened(entries));
+        // An entry's line in the file: after the first, counted from 1.
+        let line = |at: usize| at.saturating_add(2);
+        reopened.map_err(|e| match e {
+            GameRestoreError::Setup(e) => format!("its game does not start: {e}"),
+            GameRestoreError::Pictures(e) => format!("its map's pictures: {e}"),
+            GameRestoreError::Rejected { at, error } => format!(
+                "its journal does not re-run: the command in line {} is rejected ({error})",
+                line(at)
+            ),
+            GameRestoreError::Diverged { at } => format!(
+                "its journal does not re-run to what was played: line {} differs",
+                line(at)
+            ),
+        })
+    }
+
     /// Re-runs a restored game's journal (E16 M5 T9b, as a battle's `game::resume`) and appends
     /// what it lacks. A journal that does not re-run is void; a game that never started leaves,
     /// its journal with it. At start, a running one is listed again, its seats empty, and a paused
@@ -720,33 +801,11 @@ impl Prepared {
         let game = self.game;
         let gone = || lock(registry).leave(game);
         // A paused game's deadline counts from its pause, the journal's last write.
-        let paused_for = fs::metadata(&path)
-            .and_then(|m| m.modified())
-            .ok()
-            .and_then(|written| written.elapsed().ok())
-            .unwrap_or_default();
-        let manifest = manifest(&offer.rules, offer.info.map);
-        let token = |player: PlayerId| self.tokens[player.index()].clone();
-        // Its pictures before the re-run, which tells the players into their records (E24 M8
-        // T2b2): `GameSession::reopen` with the offer's pictures.
-        let reopened = GameSession::new(
-            &offer.rules,
-            &self.setup,
-            self.seed,
-            manifest,
-            self.options,
-            token,
-        )
-        .map_err(GameRestoreError::Setup)
-        .and_then(|session| {
-            let pictured = session.pictured(Arc::clone(&offer.pictures));
-            pictured.map_err(GameRestoreError::Pictures)
-        })
-        .and_then(|session| session.reopened(&entries));
-        let mut session = match reopened {
+        let paused_for = fate::untouched_for(&path);
+        let mut session = match self.rerun(offer, &entries) {
             Ok(session) => session,
-            Err(e) => {
-                void(&self.data, &path, &game.to_string(), &format!("{e:?}"));
+            Err(why) => {
+                void(&self.data, &path, &game.to_string(), &why);
                 gone();
                 return None;
             }
@@ -762,21 +821,26 @@ impl Prepared {
             }
         };
         // A stop between its end and its archive (E16 M7 T2): finished now, as a battle's.
-        if session.over() {
-            end::finish(
-                (offer, game, &self.data),
-                (registry, &self.stores),
-                &session,
-                journal,
-            );
-            gone();
-            return None;
-        }
-        if !session.started() {
-            journal.remove();
-            self.released();
-            gone();
-            return None;
+        let fate = fate(&session);
+        match fate {
+            Fate::Over => {
+                end::finish(
+                    (offer, game, &self.data),
+                    (registry, &self.stores),
+                    &session,
+                    journal,
+                );
+                gone();
+                return None;
+            }
+            Fate::Unstarted => {
+                journal.remove();
+                self.released();
+                gone();
+                return None;
+            }
+            // The caller voids one whose battle passed its bound.
+            Fate::Running | Fate::Paused | Fate::Void(_) => {}
         }
         let Some((to, done)) = listing else {
             eprintln!("h3-server: game {game} resumed");
@@ -793,7 +857,7 @@ impl Prepared {
             seated: seated(&named, &self.stores.accounts),
             spectators: session.takes_spectators(),
         };
-        let paused = session.paused();
+        let paused = fate == Fate::Paused;
         let hosted = if paused {
             let now = Instant::now();
             Hosted::PausedMap {
@@ -827,7 +891,7 @@ impl Prepared {
     /// durable before its frames are sent (a journal that does not write stops the game: its
     /// players are told the server shuts down, its journal stays). After each, the lobby hears
     /// where the game is and who holds its seats. A game that never started and whose seats are
-    /// all empty again is abandoned: it leaves the lobby and its journal goes. A game that paused
+    /// all empty again is abandoned: its journal goes and it leaves the lobby. A game that paused
     /// (its host's pause, or its seats empty beyond `empty_game_ms` at a sweep's tick, E16 M5
     /// T9b) closes its connections and ends, listed as paused.
     ///
@@ -996,8 +1060,7 @@ impl Prepared {
                 Some(ToGame::Drain | ToGame::Stop) => {
                     let started = session.started();
                     settle(&mut session, &mut journal);
-                    shut_down(game, (&conns, started, journal), registry, &mut inbox);
-                    return self.released_unless(started);
+                    return self.shut_down((&conns, started, journal), registry, &mut inbox);
                 }
             }
             empty_since = if session.seated() {
@@ -1054,10 +1117,10 @@ impl Prepared {
                 // A joiner whose join is still on its way hears it; a connection whose join it
                 // refused leaves at its refusal and never reads the goodbye.
                 close_all(&conns, &closed, GoodbyeReason::Abandoned);
+                // Its files first: a game the lobby no longer lists has left none. Outside the
+                // registry's lock (E16 M2 T5e): a removal is file I/O.
+                self.discard(journal);
                 lock(registry).leave(game);
-                // Outside the registry's lock (E16 M2 T5e): a removal is file I/O.
-                journal.into_iter().for_each(Writer::remove);
-                self.released();
                 turn_away(&mut inbox, GoodbyeReason::Abandoned);
                 return eprintln!("h3-server: game {game} abandoned before it started");
             }
@@ -1087,8 +1150,7 @@ impl Prepared {
             let started = session.started();
             if matches!(signal, Some(ToGame::Stop)) || (signal.is_some() && !started) {
                 settle(&mut session, &mut journal);
-                shut_down(game, (&conns, started, journal), registry, &mut inbox);
-                return self.released_unless(started);
+                return self.shut_down((&conns, started, journal), registry, &mut inbox);
             }
         }
         lock(registry).leave(game);
@@ -1104,12 +1166,25 @@ impl Prepared {
         }
     }
 
-    /// [`Prepared::released`] after a stop's `shut_down`, which removes the journal of a game that
-    /// never `started`.
-    fn released_unless(&self, started: bool) {
+    /// The game ends without having started: its journal goes, then a host's stored map
+    /// ([`Prepared::released`]). Before it leaves the lobby.
+    fn discard(&self, journal: Option<Writer>) {
+        journal.into_iter().for_each(Writer::remove);
+        self.released();
+    }
+
+    /// The server stops, or drains and the game never `started` ([`shut_down`]): the files of one
+    /// that never started go first.
+    fn shut_down(
+        &self,
+        (conns, started, mut journal): (&BTreeMap<ConnId, Outbox>, bool, Option<Writer>),
+        registry: &Shared,
+        inbox: &mut mpsc::Receiver<ToGame>,
+    ) {
         if !started {
-            self.released();
+            self.discard(journal.take());
         }
+        shut_down(self.game, (conns, started, journal), registry, inbox);
     }
 
     /// A new game's session for connections, its journal created with its first line (E16 M5
