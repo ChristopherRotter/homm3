@@ -6451,8 +6451,8 @@ impl Loop {
 
     /// The map hero of record index `id` on the tile `at` now, facing as it did (E24 M7 T6e4,
     /// design-m7 §7.81: a town's Castle Gate, `hero_relocate` 0x41D930); the path the view showed
-    /// from its old tile cleared when it is the selected one (*provisional*: a path to its
-    /// destination from the new tile is not laid, `remade`). Nothing for a hero not on the map.
+    /// from its old tile cleared when it is the selected one. Nothing for a hero not on the map.
+    // stub: MCL-STUB-212 (its path to the old destination not laid again from the new tile)
     fn sent(&mut self, id: u8, at: Pos) {
         let Some(index) = self.standing_hero(id) else {
             return;

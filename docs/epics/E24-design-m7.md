@@ -4043,7 +4043,8 @@ labels (kind `gate`) and a line `gate <first row's place> <selected> <count>`.
 
 ### 7.80 The Inferno's Castle Gate drawn (M7 T6e4, 2026-12-22)
 
-All three exact (@@DRAWN@@), their digests in `timelines/drawn.txt`.
+All three exact (42, 21 and 8 screens), their digests in `timelines/drawn.txt`; the other 74 drawn
+town sequences exact with the same digests (after the two corrections below).
 
 - **The model** (`town::sequence::gate`): a click on an Inferno's 22 with a visitor asks `Ask::Gate`
   and opens the host's window (`Window::Gate`, top `gate`, the town's deadline kept), without one
@@ -4060,6 +4061,10 @@ All three exact (@@DRAWN@@), their digests in `timelines/drawn.txt`.
   item, or the building of the view, with the manager's +0x194, which a bar's click's end alone
   sets back to −1, 0x5D5112): the gate clicked again after the jump leaves the status line empty
   (1 600). Under a box the screen sees no move.
+- **What the OK leaves:** the original restores the list's shadow alone, so the list stays on the old
+  screen through its fade out, without the selection's frame and its buttons up (recorded, 900 to
+  1 049; at a Cancel the refresh draws over it): `h3_ui::town_gate::Open::left`, the host's until
+  the load.
 - **The list** (`h3_map_view::town::gate`): the towns (`targets`: the view's, each judged by the
   engine's own test, `h3_towns::castle_gate_built`, with no hero on its entrance), whether the
   engine sends the visitor (`sends`: the viewer's own, an ally's from the viewer's town with
@@ -4095,11 +4100,14 @@ All three exact (@@DRAWN@@), their digests in `timelines/drawn.txt`.
   shown last or, without one, the hero sent last (`Hosted::visitor`: `hero_relocate`'s
   `hero_select`; seen in `gate-jump`'s local frames after the close). *Not built:* in that second
   case the original leaves Sleep and Cast a Spell drawn disabled until the next choice
-  (`hero_select` with its last flag clear draws no button); ours draws them for the hero.
-  @@PATH@@
+  (`hero_select` with its last flag clear draws no button); ours draws them for the hero. Nor is
+  a path laid before the town screen laid again from the new entrance (**`MCL-STUB-212`**; a probe
+  whose destination lay behind the fog showed none, as ours). The sent hero's reach is asked again
+  (`Stand::answers`: found by the play game, whose walk after the gate did nothing before).
 - **The play game** (release build): `town-gate.window.txt` on `inferno-gates` (the list, Cancel,
   Briarwood with its box, on to Elmgrave, Exit: the hero chosen on Elmgrave's entrance, two tiles
-  south on foot): @@PLAY@@.
+  south on foot; four commands): read back 77 of 77 frames exact, afresh 91 of 91, headless 78 of
+  78.
 - **Tests:** play's `play/tests/town/gate.rs` (installation-gated: the jump, the box, the list's
   place, the hero selected at the close with no visitor shown, +1 Spell Power; another player's
   turn on a fresh game; a refusal and a late answer; the box without a visitor); the model's
