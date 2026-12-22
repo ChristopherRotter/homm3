@@ -4,8 +4,9 @@
 //!
 //! **A pass** ([`Room::pass`], each turn of the window's loop, never waiting): what the screen asks
 //! goes to the link, what came of the server goes to the screen, and what the screen then asks (a
-//! new host's own list) goes too. The screen shows the server's state; the link paces the requests
-//! and says which are still unanswered ([`Link::settled`]).
+//! new host's own list) goes too. The screen shows the server's state with its own presses done
+//! already (E24 M8 T7e, §8.52); the link paces the requests and says which are still unanswered
+//! ([`Link::unanswered`]).
 //!
 //! - **The host's list** is the single screen's (its maps read at the shell's start), sent as
 //!   summaries; the selected map's heroes go with the selection; its file is read as Begin sends it.
@@ -60,6 +61,8 @@ trait Wire {
     fn say(&mut self, text: &str) -> Result<(), String>;
     fn ping(&mut self);
     fn begin(&mut self, file: Vec<u8>);
+    /// What was asked and is not answered yet, in order.
+    fn open(&self) -> Vec<Ask>;
 }
 
 impl Wire for Link {
@@ -93,6 +96,9 @@ impl Wire for Link {
     fn begin(&mut self, file: Vec<u8>) {
         Self::begin(self, file);
     }
+    fn open(&self) -> Vec<Ask> {
+        self.unanswered().filter_map(ask_of).collect()
+    }
 }
 
 /// What the link knows of the game in setup (a test's beside [`Link`]'s).
@@ -102,17 +108,18 @@ struct Told<'a> {
     list: &'a [MapSummary],
     listed: bool,
     heroes: &'a SetupHeroes,
-    settled: bool,
+    /// What was asked and is not answered yet, in order.
+    open: &'a [Ask],
 }
 
 impl<'a> Told<'a> {
-    fn of(link: &'a Link) -> Self {
+    fn of(link: &'a Link, open: &'a [Ask]) -> Self {
         Self {
             view: link.view(),
             list: link.list(),
             listed: link.listed(),
             heroes: link.heroes(),
-            settled: link.settled(),
+            open,
         }
     }
 }
@@ -153,9 +160,10 @@ impl Room {
     #[must_use]
     pub fn sending(&self) -> Option<(usize, usize)> {
         let link = &self.entered.link;
-        let begins = !self.over && link.is_host() && link.view().is_some_and(|v| v.beginning);
-        // (The file whole up: the server reads it.)
-        begins.then(|| link.uploaded().unwrap_or((1, 1)))
+        let begins = link.view().is_some_and(|v| v.beginning);
+        // (From the press on; the file whole up: the server reads it.)
+        let sent = link.uploaded().or_else(|| begins.then_some((1, 1)));
+        sent.filter(|_| !self.over && link.is_host())
     }
 
     /// The seat of the game begun, for play, its rules compiled of `packs`, its token kept beside
@@ -180,8 +188,10 @@ impl Room {
             fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
         };
         asked(screen, &mut self.entered.link, &maps, &mut passed);
-        for event in self.entered.poll() {
-            let link = Told::of(&self.entered.link);
+        let events = self.entered.poll();
+        let open = Wire::open(&self.entered.link);
+        for event in events {
+            let link = Told::of(&self.entered.link, &open);
             waited(&event, link.view, screen, &mut self.said);
             self.over |= heard(&event, link, screen, &mut passed);
         }
@@ -200,13 +210,16 @@ fn asked(
     maps: &dyn Fn(&str) -> Result<Vec<u8>, String>,
     passed: &mut Passed,
 ) {
-    for ask in screen.take_asks() {
+    let asks = screen.take_asks();
+    // (What is asked shows already.)
+    passed.changed |= !asks.is_empty();
+    for ask in asks {
         if let Ask::Begin(file) = &ask {
             match maps(file) {
                 Ok(bytes) => wire.begin(bytes),
                 Err(why) => {
                     passed.notes.push(why);
-                    screen.not_begun(NotBegun::Other);
+                    screen.not_begun(NotBegun::Other, wire.open());
                     passed.changed = true;
                 }
             }
@@ -251,6 +264,33 @@ fn send(ask: Ask, wire: &mut impl Wire) -> Result<(), String> {
     Ok(())
 }
 
+/// `request` as the screen asked it, without what only the server reads of it; none for one of the
+/// lobby's or a line.
+fn ask_of(request: Request) -> Option<Ask> {
+    Some(match request {
+        Request::Maps => Ask::List(Vec::new()),
+        Request::Select(entry) => Ask::Select(entry, Box::default()),
+        Request::Colours(colours) => Ask::Colours(colours),
+        Request::Look(look) => Ask::View(shown_look(look)),
+        Request::Set { colour, choice } => Ask::Set(
+            colour,
+            match choice {
+                SetupChoice::Town(town) => Change::Town(town),
+                SetupChoice::Hero(hero) => Change::Hero(hero),
+                SetupChoice::Bonus(bonus) => Change::Bonus(link::shown_bonus(bonus)),
+                SetupChoice::Handicap(handicap) => Change::Handicap(handicap),
+            },
+        ),
+        Request::Options {
+            difficulty,
+            duration,
+        } => Ask::Options(difficulty, duration),
+        Request::Panel(panel) => Ask::Panel(shown_panel(panel)),
+        Request::Begin => Ask::Begin(String::new()),
+        Request::List | Request::Open | Request::Join(_) | Request::Say => return None,
+    })
+}
+
 /// The lines `said` of the wait at Begin as `event` leaves them, `screen` before it and `view` the
 /// setup now: another line kept while the game begins, none once the setup goes on (the screen
 /// shows them then).
@@ -273,7 +313,7 @@ fn heard(event: &Event, known: Told<'_>, screen: &mut Scenario, passed: &mut Pas
     let told = |cause, screen: &mut Scenario| {
         known.view.is_some_and(|view| {
             let setup = setup(view, known.listed);
-            screen.set_up(cause, setup, known.settled).changed
+            screen.set_up(cause, setup, known.open.to_vec()).changed
         })
     };
     passed.changed |= match event {
@@ -306,10 +346,11 @@ fn heard(event: &Event, known: Told<'_>, screen: &mut Scenario, passed: &mut Pas
         Event::Refused { request, reason } => {
             let what = request.map_or_else(|| "a request".to_owned(), |r| format!("{r:?}"));
             passed.notes.push(format!("{what} refused: {reason:?}"));
+            let open = known.open.to_vec();
             match request {
                 Some(Request::Say) => false,
-                Some(Request::Begin) => screen.not_begun(not_begun(*reason)).changed,
-                _ => screen.not_taken().changed,
+                Some(Request::Begin) => screen.not_begun(not_begun(*reason), open).changed,
+                _ => screen.not_taken(open).changed,
             }
         }
         Event::Seated { game, player, .. } => {
@@ -368,19 +409,29 @@ fn setup(view: &SetupView, listed: bool) -> Setup {
         duration: view.duration,
         listed,
         selection: view.selection,
-        view: ListView {
-            key: view.look.key,
-            descending: view.look.descending,
-            filter: view.look.size,
-            top: view.look.top,
-        },
-        panel: match view.panel {
-            1 => Panel::List,
-            2 => Panel::Options,
-            3 => Panel::Random,
-            _ => Panel::None,
-        },
+        view: shown_look(view.look),
+        panel: shown_panel(view.panel),
         beginning: view.beginning,
+    }
+}
+
+/// The wire's look at the host's list as the screen has it.
+const fn shown_look(look: SetupLook) -> ListView {
+    ListView {
+        key: look.key,
+        descending: look.descending,
+        filter: look.size,
+        top: look.top,
+    }
+}
+
+/// The wire's panel `panel` as the screen has it.
+const fn shown_panel(panel: u8) -> Panel {
+    match panel {
+        1 => Panel::List,
+        2 => Panel::Options,
+        3 => Panel::Random,
+        _ => Panel::None,
     }
 }
 

@@ -4,10 +4,13 @@
 //! drawing over a setup the server holds.
 //!
 //! - **The setup** ([`Setup`]) is the original's records, setup block and selection (its messages
-//!   1039, 1026 and 1027) as the server told them last ([`Scenario::set_up`]): what the rows, the
-//!   difficulty and the duration show. A press asks ([`Ask`], [`Scenario::take_asks`]) and shows
-//!   once the setup comes back so; a refusal ([`Scenario::not_taken`]) leaves the screen as the setup
-//!   says. A press made before the last one was answered reckons with it ([`Scenario::base`]).
+//!   1039, 1026 and 1027): what the rows, the difficulty and the duration show. A press asks
+//!   ([`Ask`], [`Scenario::take_asks`]) and **shows at once**, as in the original, whose machines
+//!   change their own records and tell the others (E24 M8 T7e, §8.52): the setup shown is the one
+//!   the server told last ([`Scenario::set_up`]) with everything asked and not answered done to it in
+//!   order, by the server's own rules ([`mod@judge`]). So quick presses add up, an answer drops its
+//!   ask, a refusal ([`Scenario::not_taken`]) its own alone, and a state that comes in between (another
+//!   player's change) shows with the open asks done again.
 //! - **The host** ([`Setup::host`] is [`Setup::you`]) lists its own maps two humans may play, sorts
 //!   and filters them, opens the panels, all at once, each told to the others by an ask; it gives
 //!   the colours by the flags (as the hot seat's: `scenario_flag_click` 0x58B790), the
@@ -50,6 +53,7 @@ use crate::shell::keys::Command;
 use crate::shell::menu::Hovers;
 
 mod chat;
+mod judge;
 
 use chat::{Chat, Typed};
 pub use chat::{ChatLook, ChatSound, ChatTexts, NAMED, SAID, SWITCH as CHAT, chat_names};
@@ -162,15 +166,6 @@ impl Setup {
         self.slots.each_ref().map(colour)
     }
 
-    /// The record of `colour`: its slot's, else the computer's.
-    fn record_mut(&mut self, colour: u8) -> &mut Record {
-        let slots = self.slots.iter_mut().flatten();
-        match { slots }.find(|s| s.record.colour == Some(colour)) {
-            Some(slot) => &mut slot.record,
-            None => &mut self.computers[usize::from(colour & 7)],
-        }
-    }
-
     /// What the advanced options read of it.
     fn seated(&self) -> Seated {
         let held = || (0u8..).zip(&self.slots).filter(|(_, s)| s.is_some());
@@ -253,72 +248,6 @@ pub enum NotBegun {
 }
 
 impl Ask {
-    /// The setup as it is once this is done.
-    fn done(&self, setup: &mut Setup) {
-        match self {
-            Self::List(_) => {
-                setup.listed = true;
-                setup.selection = None;
-            }
-            Self::Select(entry, _) => {
-                setup.selection = *entry;
-                let slots = setup.slots.iter_mut().flatten().map(|s| &mut s.record);
-                for record in slots.chain(&mut setup.computers) {
-                    record.town = None;
-                    record.hero = None;
-                }
-            }
-            Self::View(view) => setup.view = *view,
-            Self::Panel(panel) => setup.panel = *panel,
-            Self::Colours(colours) => {
-                for (slot, &colour) in setup.slots.iter_mut().zip(colours) {
-                    let Some(slot) = slot else { continue };
-                    if slot.record.colour != colour {
-                        slot.record.colour = colour;
-                        slot.record.town = None;
-                        slot.record.hero = None;
-                    }
-                }
-            }
-            Self::Set(colour, change) => {
-                let record = setup.record_mut(*colour);
-                match *change {
-                    Change::Town(town) => {
-                        record.town = town;
-                        record.hero = None;
-                    }
-                    Change::Hero(hero) => record.hero = hero,
-                    Change::Bonus(bonus) => record.bonus = bonus,
-                    Change::Handicap(handicap) => record.handicap = handicap,
-                }
-            }
-            Self::Options(difficulty, duration) => {
-                setup.difficulty = *difficulty;
-                setup.duration = *duration;
-            }
-            // Begin's: a line and a ping are never reckoned with ([`Network::ask`]).
-            _ => setup.beginning = true,
-        }
-    }
-
-    /// Whether `setup` shows this done.
-    fn shown(&self, setup: &Setup) -> bool {
-        match self {
-            Self::List(_) => setup.listed,
-            Self::Select(entry, _) => setup.selection == *entry,
-            Self::Begin(_) => setup.beginning,
-            // (Not its hero: a hero's change may follow a town's.)
-            Self::Set(colour, Change::Town(town)) => {
-                setup.clone().record_mut(*colour).town == *town
-            }
-            _ => {
-                let mut done = setup.clone();
-                self.done(&mut done);
-                done == *setup
-            }
-        }
-    }
-
     /// Whether a later `ask` stands for this one too.
     const fn replaced(&self, ask: &Self) -> bool {
         matches!(
@@ -329,19 +258,35 @@ impl Ask {
                 | (Self::Options(..), Self::Options(..))
         )
     }
+
+    /// The ask kept until it is answered, without what only the server reads of it; none for one
+    /// that changes nothing of the setup.
+    fn kept(&self) -> Option<Self> {
+        match self {
+            Self::Say(_) | Self::Ping => None,
+            Self::List(_) => Some(Self::List(Vec::new())),
+            Self::Select(entry, _) => Some(Self::Select(*entry, Box::default())),
+            Self::Begin(_) => Some(Self::Begin(String::new())),
+            _ => Some(self.clone()),
+        }
+    }
 }
 
 /// A network game's part of the screen.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Network {
+    /// What shows: `told` with `open` and `asks` done ([`Network::redo`]).
     setup: Setup,
+    /// The setup as the server told it last.
+    told: Setup,
     chat: Chat,
     /// This player's own maps two humans may play, in the built order: its list as the host.
     own: Vec<Entry>,
     /// The files of the host's list, in the order sent (a guest's: the place's own number).
     sent: Vec<String>,
-    /// What was asked and is not in the setup yet, a list's entries left out.
-    pending: Vec<Ask>,
+    /// What the server was asked and has not answered, in order ([`Ask::kept`]).
+    open: Vec<Ask>,
+    /// What is asked since the asks were taken last.
     asks: Vec<Ask>,
     /// The selected map's heroes, as the host told them (a guest's).
     heroes: Heroes,
@@ -357,44 +302,41 @@ pub(super) struct Network {
 }
 
 impl Network {
-    /// The setup once everything asked is done.
-    fn base(&self) -> Setup {
-        let mut setup = self.setup.clone();
-        for ask in &self.pending {
-            ask.done(&mut setup);
+    /// What shows made anew: the setup told last with everything asked done, in order, over the
+    /// screen's maps `entries`.
+    fn redo(&mut self, entries: &[Entry]) {
+        let mut setup = self.told.clone();
+        for ask in self.open.iter().chain(&self.asks) {
+            judge::done(ask, &mut setup, (&self.sent, entries), &self.heroes);
         }
-        setup
+        self.setup = setup;
     }
 
-    /// `ask` for the server, reckoned with until the setup shows it.
-    fn ask(&mut self, ask: Ask) {
-        self.asks.retain(|a| !a.replaced(&ask));
-        self.pending.retain(|a| !a.replaced(&ask));
-        match &ask {
-            Ask::Say(_) | Ask::Ping => {}
-            Ask::List(_) => self.pending.push(Ask::List(Vec::new())),
-            Ask::Select(entry, _) => {
-                self.pending.push(Ask::Select(*entry, Box::default()));
-            }
-            _ => self.pending.push(ask.clone()),
+    /// `ask` for the server, shown done until it answers.
+    fn ask(&mut self, ask: Ask, entries: &[Entry]) {
+        if self.asks.last().is_some_and(|a| a.replaced(&ask)) {
+            self.asks.pop();
         }
         self.asks.push(ask);
+        self.redo(entries);
     }
 
-    /// What the setup shows done is reckoned with no more; nothing is with `settled`, every request
-    /// answered. A record's changes are answered in their order.
-    fn answered(&mut self, settled: bool) {
-        if settled && self.asks.is_empty() {
-            self.pending.clear();
+    /// The server's word: the setup `told` (none: as before) and what is still `open` of the asks
+    /// taken. A new host's list is on its way until it is answered; the lines kept during the wait
+    /// at Begin show once it is over.
+    fn hear(&mut self, told: Option<Setup>, open: Vec<Ask>, entries: &[Entry]) {
+        if let Some(told) = told {
+            self.told = told;
         }
-        let setup = &self.setup;
-        let mut later = false;
-        self.pending.retain(|ask| {
-            let set = matches!(ask, Ask::Set(..));
-            let kept = (set && later) || !ask.shown(setup);
-            later |= set && kept;
-            kept
-        });
+        self.open = open;
+        self.redo(entries);
+        let mut asked = self.open.iter().chain(&self.asks);
+        self.rereading &= asked.any(|a| matches!(a, Ask::List(_)));
+        if !self.setup.beginning {
+            for (line, sound) in mem::take(&mut self.kept) {
+                self.chat.add(line, sound);
+            }
+        }
     }
 
     /// Whether this player is a guest still without the host's list (+0x1834 clear).
@@ -476,10 +418,11 @@ impl Scenario {
         opened.advanced = opened.advanced.take().map(advanced::Advanced::networked);
         opened.network = Some(Box::new(Network {
             chat: Chat::new(texts.look.clone()),
+            told: setup.clone(),
             setup,
             own,
             sent: Vec::new(),
-            pending: Vec::new(),
+            open: Vec::new(),
             asks: Vec::new(),
             heroes: Heroes::default(),
             rows: None,
@@ -509,7 +452,7 @@ impl Scenario {
         self.network.as_ref().is_some_and(|n| !n.setup.hosts())
     }
 
-    /// The network game's setup as told last.
+    /// The network game's setup as it shows: as told last with this player's own asks done.
     #[must_use]
     pub fn setup(&self) -> Option<&Setup> {
         self.network.as_ref().map(|n| &n.setup)
@@ -572,8 +515,12 @@ impl Scenario {
     /// panel, its duration).
     pub fn take_asks(&mut self) -> Vec<Ask> {
         self.settle();
-        let network = self.network.as_deref_mut();
-        network.map(|n| mem::take(&mut n.asks)).unwrap_or_default()
+        let Some(network) = self.network.as_deref_mut() else {
+            return Vec::new();
+        };
+        let asks = mem::take(&mut network.asks);
+        network.open.extend(asks.iter().filter_map(Ask::kept));
+        asks
     }
 
     /// The chat's samples since the last time ([`ChatSound`]).
@@ -586,39 +533,48 @@ impl Scenario {
 
     /// The host's own changes asked: the server's setup follows the screen.
     fn settle(&mut self) {
-        let entry = self.entry().map(|e| (e.file.clone(), e.heroes.clone()));
+        let wanted = self.host_shows();
+        let duration = self.duration();
+        let heroes = self.entry().map(|e| e.heroes.clone());
+        let Some(network) = self.network.as_deref_mut() else {
+            return;
+        };
+        let Some((selected, view, panel)) = wanted.filter(|_| !network.setup.beginning) else {
+            return;
+        };
+        let asked = network.asks.len();
+        if selected != network.setup.selection {
+            let heroes = Box::new(heroes.unwrap_or_default());
+            network.ask(Ask::Select(selected, heroes), &self.entries);
+        }
+        if view != network.setup.view {
+            network.ask(Ask::View(view), &self.entries);
+        }
+        if panel != network.setup.panel {
+            network.ask(Ask::Panel(panel), &self.entries);
+        }
+        if let Some(duration) = duration.filter(|&d| d != network.setup.duration) {
+            let ask = Ask::Options(network.setup.difficulty, duration);
+            network.ask(ask, &self.entries);
+        }
+        if network.asks.len() != asked {
+            self.refreshed();
+        }
+    }
+
+    /// What the host's screen shows of its list: the selected map's place in it as sent, how it
+    /// looks at it and its panel; none on a guest's.
+    fn host_shows(&self) -> Option<(Option<u32>, ListView, Panel)> {
+        let network = self.network.as_ref().filter(|n| n.setup.hosts())?;
+        let file = self.entry().map(|e| &e.file);
+        let at = |file: &String| (0u32..).zip(&network.sent).find(|(_, f)| *f == file);
         let view = ListView {
             key: self.key,
             descending: self.descending,
             filter: self.filter,
             top: u32::try_from(self.top).unwrap_or(u32::MAX),
         };
-        let (panel, duration) = (self.panel(), self.duration());
-        let Some(network) = self.network.as_deref_mut().filter(|n| n.setup.hosts()) else {
-            return;
-        };
-        let base = network.base();
-        if base.beginning {
-            return;
-        }
-        let at = |file: &String| (0u32..).zip(&network.sent).find(|(_, f)| *f == file);
-        let selected = entry
-            .as_ref()
-            .and_then(|(file, _)| at(file))
-            .map(|(k, _)| k);
-        if selected != base.selection {
-            let heroes = entry.map(|(_, heroes)| heroes).unwrap_or_default();
-            network.ask(Ask::Select(selected, Box::new(heroes)));
-        }
-        if view != base.view {
-            network.ask(Ask::View(view));
-        }
-        if panel != base.panel {
-            network.ask(Ask::Panel(panel));
-        }
-        if let Some(duration) = duration.filter(|&d| d != base.duration) {
-            network.ask(Ask::Options(base.difficulty, duration));
-        }
+        Some((file.and_then(at).map(|(k, _)| k), view, self.panel()))
     }
 
     /// The panel that shows.
@@ -642,21 +598,21 @@ impl Scenario {
         let entries = self.entries.iter().map(bare).collect();
         if let Some(network) = self.network.as_deref_mut() {
             network.sent = sent;
-            network.ask(Ask::List(entries));
+            network.ask(Ask::List(entries), &self.entries);
         }
     }
 
     /// The setup told anew by the server, for `cause` (`scenario_network_message` 0x5887A0's
-    /// 1014, 1015, 1026, 1027, 1031, 1032, 1038 to 1040, 1043 and 1045 at once); `settled`:
-    /// nothing asked is unanswered.
-    pub fn set_up(&mut self, cause: Cause, setup: Setup, settled: bool) -> Did {
+    /// 1014, 1015, 1026, 1027, 1031, 1032, 1038 to 1040, 1043 and 1045 at once); `open`: what was
+    /// asked and is not answered yet, in order.
+    pub fn set_up(&mut self, cause: Cause, setup: Setup, open: Vec<Ask>) -> Did {
         self.settle();
         let texts = self.texts.chat.clone();
         let (Some(network), Some(texts)) = (self.network.as_deref_mut(), texts) else {
             return Did::default();
         };
         let hosts = setup.hosts();
-        let before = mem::replace(&mut network.setup, setup);
+        let hosted = network.told.hosts();
         let left = |name: &str| filled(&texts.left, name, "");
         match &cause {
             Cause::Joined(name) => {
@@ -668,11 +624,10 @@ impl Scenario {
                 let line = if hosts {
                     texts.now_host.clone()
                 } else {
-                    let host = network.setup.name(network.setup.host);
-                    filled(&texts.new_host, host, "")
+                    filled(&texts.new_host, setup.name(setup.host), "")
                 };
                 network.tell(line, ChatSound::System);
-                network.pending.clear();
+                // (What was asked goes with the selection it was asked on.)
                 network.asks.clear();
                 // (0x58B577: the guests' chat shown again.)
                 if !hosts {
@@ -681,23 +636,14 @@ impl Scenario {
             }
             Cause::Changed => {}
         }
-        network.answered(settled);
-        network.rereading &= network.pending.contains(&Ask::List(Vec::new()));
-        if !network.setup.beginning {
-            for (line, sound) in mem::take(&mut network.kept) {
-                network.chat.add(line, sound);
-            }
-        }
-        let settled = network.pending.is_empty() && network.asks.is_empty();
+        network.hear(Some(setup), open, &self.entries);
         if self.held_still() && matches!(self.over, Over::Help(_) | Over::Popup(_)) {
             self.over = Over::Nothing;
         }
-        if hosts && !before.hosts() {
+        if hosts && !hosted {
             self.now_host();
-        } else if settled || !hosts {
-            self.follow();
         } else {
-            self.refreshed();
+            self.follow();
         }
         Did::CHANGED
     }
@@ -708,7 +654,7 @@ impl Scenario {
         let Some(network) = self.network.as_deref_mut().filter(|n| !n.setup.hosts()) else {
             return Did::default();
         };
-        network.setup.listed = last;
+        network.told.listed = last;
         network.sent.truncate(from);
         let sent = &network.sent;
         self.entries.retain(|e| sent.contains(&e.file));
@@ -717,6 +663,7 @@ impl Scenario {
             network.sent.push(file.clone());
             self.entries.push(Entry { file, ..entry });
         }
+        network.redo(&self.entries);
         // (Sorted by the next told setup's view.)
         self.key = u8::MAX;
         self.follow();
@@ -730,20 +677,22 @@ impl Scenario {
         }
     }
 
-    /// The server refused what was asked: the screen as the setup says.
-    pub fn not_taken(&mut self) -> Did {
+    /// The server refused something asked: the screen as the setup says without it, with what is
+    /// still `open` of the rest ([`Scenario::set_up`]'s).
+    pub fn not_taken(&mut self, open: Vec<Ask>) -> Did {
+        self.settle();
         let Some(network) = self.network.as_deref_mut() else {
             return Did::default();
         };
-        network.asks.clear();
-        network.pending.clear();
+        network.hear(None, open, &self.entries);
         self.follow();
         Did::CHANGED
     }
 
-    /// The server refused Begin: why in the original's box over the screen, the setup going on.
-    pub fn not_begun(&mut self, why: NotBegun) -> Did {
-        let did = self.not_taken();
+    /// The server refused Begin: why in the original's box over the screen, the setup going on
+    /// with what is still `open`.
+    pub fn not_begun(&mut self, why: NotBegun, open: Vec<Ask>) -> Did {
+        let did = self.not_taken(open);
         let message = match why {
             NotBegun::NoMap => self.texts.no_maps.clone(),
             NotBegun::NoColour => self.texts.unplaced.clone(),
@@ -818,13 +767,17 @@ impl Scenario {
     }
 
     /// The screen's list, its selection and its panel as the setup says, then the rest
-    /// ([`Scenario::refreshed`]): a guest's, or the host's once the server refused it something.
+    /// ([`Scenario::refreshed`]): a guest's; the host's where it shows otherwise, once the server
+    /// refused it something.
     fn follow(&mut self) {
         let Some(network) = self.network.as_deref() else {
             return;
         };
-        let waits = network.waits();
         let setup = &network.setup;
+        if self.host_shows() == Some((setup.selection, setup.view, setup.panel)) {
+            return self.refreshed();
+        }
+        let waits = network.waits();
         let view = setup.view;
         let selected = (setup.selection)
             .and_then(|s| usize::try_from(s).ok())
@@ -869,14 +822,12 @@ impl Scenario {
         }
     }
 
-    /// The rows, the difficulty, the duration and the flags as the setup says; the duration's bar
-    /// as asked last.
+    /// The rows, the difficulty, the duration and the flags as the setup says.
     fn refreshed(&mut self) {
         let Some(network) = self.network.as_deref() else {
             return;
         };
-        let mut seated = network.setup.seated();
-        seated.duration = network.base().duration;
+        let seated = network.setup.seated();
         self.difficulty = network.setup.difficulty;
         self.chosen = true;
         let selected = self.selected.and_then(|row| self.listed.get(row).copied());
@@ -909,6 +860,8 @@ impl Scenario {
 
     /// The click of item `id` in a network game, none where the single screen's own is right.
     pub(super) fn network_click(&mut self, id: u16) -> Option<Did> {
+        // (What the host's screen shows by now is asked before the press's own.)
+        self.settle();
         let taken = self.state(id);
         let network = self.network.as_deref_mut()?;
         if id == BACK {
@@ -929,13 +882,14 @@ impl Scenario {
             return Some(Did::CHANGED);
         }
         // The host's Begin holds everything else.
-        if network.base().beginning {
+        if network.setup.beginning {
             return Some(Did::default());
         }
         if let Some(k) = DIFFICULTIES.iter().position(|&d| d == id) {
-            let duration = network.base().duration;
-            network.ask(Ask::Options(u8::try_from(k).unwrap_or(1), duration));
-            return Some(Did::default());
+            let ask = Ask::Options(u8::try_from(k).unwrap_or(1), network.setup.duration);
+            network.ask(ask, &self.entries);
+            self.refreshed();
+            return Some(Did::CHANGED);
         }
         // stub: MCL-STUB-50
         if id == RANDOM {
@@ -944,52 +898,52 @@ impl Scenario {
         }
         advanced::owns_row(id).then(|| {
             self.row_asked(id);
-            Did::default()
+            Did::CHANGED
         })
     }
 
-    /// The click of an advanced option's `id` asked: what it would change of the setup as asked
-    /// so far.
+    /// The click of an advanced option's `id` asked: what it changes of the setup shown, which
+    /// shows it at once.
     fn row_asked(&mut self, id: u16) {
         let map = self.players();
         let Some(network) = self.network.as_deref_mut() else {
             return;
         };
-        let base = network.base();
-        let Some(tried) = (self.advanced.as_mut()).and_then(|a| a.tried(id, &map, &base.seated()))
-        else {
+        let seated = network.setup.seated();
+        let Some(tried) = (self.advanced.as_mut()).and_then(|a| a.tried(id, &map, &seated)) else {
             return;
         };
-        let colours = base.colours();
+        let colours = network.setup.colours();
         let mut wanted = colours;
         for (slot, colour) in tried.colours {
             wanted[usize::from(slot & 7)] = colour;
         }
         if wanted != colours {
-            network.ask(Ask::Colours(wanted));
+            network.ask(Ask::Colours(wanted), &self.entries);
         }
         for (colour, change) in tried.changes {
-            network.ask(Ask::Set(colour, change));
+            network.ask(Ask::Set(colour, change), &self.entries);
         }
+        self.refreshed();
     }
 
     /// Begin (186) of a network game's host (`scenario_begin_tail` 0x58BFC0): the original's
     /// refusals, else asked, once. None in another game; a guest's never comes here
     /// ([`Scenario::network_click`]).
     pub(super) fn network_begin(&mut self) -> Option<Did> {
+        self.settle();
         let file = self.entry().map(|e| e.file.clone());
         let network = self.network.as_deref_mut()?;
-        let base = network.base();
-        if base.beginning {
+        if network.setup.beginning {
             return Some(Did::default());
         }
-        let colours = base.colours();
+        let colours = network.setup.colours();
         let held = colours.iter().flatten().count();
         let Some(file) = file else {
             let message = self.texts.no_maps.clone();
             return Some(self.told(message));
         };
-        let refusal = if colours[usize::from(base.you & 7)].is_none() {
+        let refusal = if colours[usize::from(network.setup.you & 7)].is_none() {
             Some(Refusal::Unplaced)
         } else {
             (held < 2).then_some(Refusal::TooFew)
@@ -998,7 +952,7 @@ impl Scenario {
             Some(Refusal::Unplaced) => self.texts.unplaced.clone(),
             Some(Refusal::TooFew) => self.texts.too_few.clone(),
             None => {
-                network.ask(Ask::Begin(file));
+                network.ask(Ask::Begin(file), &self.entries);
                 return Some(Did::default());
             }
         };
@@ -1021,7 +975,7 @@ impl Scenario {
             network.chat.bar(|bar| bar.press(inside));
             return Some(Did::CHANGED);
         }
-        let still = network.base().beginning && id != Some(BACK) && id != Some(CHAT);
+        let still = network.setup.beginning && id != Some(BACK) && id != Some(CHAT);
         (still || (guest && on_list)).then(Did::default)
     }
 
@@ -1065,13 +1019,13 @@ impl Scenario {
         };
         // `scenario_chat_line` 0x57CC00: the word that pings, its case ignored, is no line.
         if line.eq_ignore_ascii_case(&texts.ping_word) {
-            network.ask(Ask::Ping);
+            network.ask(Ask::Ping, &self.entries);
         } else {
             let name = String::from(network.setup.name(network.setup.you));
             network
                 .chat
                 .add(filled(&texts.line, &name, &line), ChatSound::Line);
-            network.ask(Ask::Say(line));
+            network.ask(Ask::Say(line), &self.entries);
         }
         Some(Did::CHANGED)
     }
@@ -1156,7 +1110,7 @@ impl Scenario {
     pub(super) fn list_still(&self) -> bool {
         self.network
             .as_ref()
-            .is_some_and(|n| !n.setup.hosts() || n.base().beginning)
+            .is_some_and(|n| !n.setup.hosts() || n.setup.beginning)
     }
 }
 

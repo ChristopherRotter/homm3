@@ -59,6 +59,9 @@ impl Wire for Asked {
     fn begin(&mut self, file: Vec<u8>) {
         self.did(format!("begin {file:?}"));
     }
+    fn open(&self) -> Vec<Ask> {
+        Vec::new()
+    }
 }
 
 /// A map two humans may play.
@@ -176,7 +179,7 @@ fn known<'a>(
         list,
         listed: true,
         heroes,
-        settled: true,
+        open: &[],
     }
 }
 
@@ -243,7 +246,7 @@ fn a_host_s_asks_go_out_in_order() {
     // Begin's file unread: told, the setup going on; read, it goes.
     let mut click = |screen: &mut Scenario, wire: &mut Asked, passed: &mut Passed, maps| {
         told.selection = Some(0);
-        screen.set_up(Cause::Changed, setup(&told, true), true);
+        screen.set_up(Cause::Changed, setup(&told, true), Vec::new());
         screen.press([500, 555]);
         screen.release();
         wire.0.clear();

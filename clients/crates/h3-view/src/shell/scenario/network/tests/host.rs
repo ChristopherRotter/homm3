@@ -111,11 +111,12 @@ fn a_selection_made_before_the_last_was_answered_replaces_it() {
     assert!(matches!(asked[..], [Ask::Select(Some(0), _)]), "{asked:?}");
     let setup = table.view(0);
     let s = table.screen(0);
-    s.set_up(Cause::Changed, setup, false);
+    let open = asked.iter().filter_map(Ask::kept).collect();
+    s.set_up(Cause::Changed, setup, open);
     assert_eq!(s.entry().unwrap().name, "Beta");
     assert!(s.take_asks().is_empty());
     // Refused, the screen goes back to what the setup says.
-    assert_eq!(s.not_taken(), Did::CHANGED);
+    assert_eq!(s.not_taken(Vec::new()), Did::CHANGED);
     assert_eq!(s.entry().unwrap().name, "Gamma");
     assert_eq!(s.panel(), Panel::None);
     assert!(s.take_asks().is_empty());
@@ -125,7 +126,7 @@ fn a_selection_made_before_the_last_was_answered_replaces_it() {
     s.take_asks();
     let setup = table.view(0);
     let s = table.screen(0);
-    s.set_up(Cause::Changed, setup, true);
+    s.set_up(Cause::Changed, setup, Vec::new());
     assert_eq!(s.panel(), Panel::None);
 }
 
@@ -140,8 +141,9 @@ fn a_flag_gives_its_colour_to_the_next_player_all_at_once() {
     // Red's flag: its holder and the next exchange (CLT-Q94's rule, one request).
     click(table.screen(0), advanced::FLAG);
     let exchanged = [Some(1), Some(0), None, None, None, None, None, None];
-    // Nothing shows before the answer.
-    assert_eq!(label(table.screen(0), 345).as_deref(), Some("Ann"));
+    // The host sees it at once, the guest at the answer.
+    assert_eq!(label(table.screen(0), 345).as_deref(), Some("Bob"));
+    assert_eq!(label(table.screen(1), 345).as_deref(), Some("Ann"));
     table.pass();
     assert_eq!(asks(&mut table), [Ask::Colours(exchanged)]);
     for k in 0..2 {
@@ -177,7 +179,8 @@ fn the_host_sets_the_difficulty_the_duration_and_the_handicaps() {
     asks(&mut table);
     let s = table.screen(0);
     click(s, 110);
-    assert_eq!((s.difficulty(), button(s, 110)), (1, Some(0)));
+    assert_eq!((s.difficulty(), button(s, 110)), (3, Some(3)));
+    assert_eq!(table.screen(1).difficulty(), 1);
     table.pass();
     assert_eq!(asks(&mut table), [Ask::Options(3, 10)]);
     for k in 0..2 {
@@ -196,7 +199,7 @@ fn the_host_sets_the_difficulty_the_duration_and_the_handicaps() {
     s.moved([78, 565]);
     let setup = table.view(0);
     let s = table.screen(0);
-    s.set_up(Cause::Changed, setup, false);
+    s.set_up(Cause::Changed, setup, Vec::new());
     assert_eq!(s.duration(), Some(0));
     s.release();
     table.pass();
@@ -321,7 +324,7 @@ fn a_refused_begin_says_why_and_the_setup_goes_on() {
         let s = table.screen(0);
         click(s, BEGIN);
         s.take_asks();
-        assert_eq!(s.not_begun(why), Did::CHANGED);
+        assert_eq!(s.not_begun(why, Vec::new()), Did::CHANGED);
         assert_eq!(boxed(s).as_deref(), Some(text));
         ok(s);
         click(s, BEGIN);
@@ -343,8 +346,10 @@ fn a_row_s_double_press_begins() {
         s.press(row);
         s.release();
     }
+    // The row's map selected first, then Begin with its file.
     let asked = s.take_asks();
-    assert_eq!(asked, [Ask::Begin(String::from("Alpha.h3m"))]);
+    assert!(matches!(asked[0], Ask::Select(Some(1), _)), "{asked:?}");
+    assert_eq!(asked[1..], [Ask::Begin(String::from("Alpha.h3m"))]);
 }
 
 #[test]
@@ -392,7 +397,7 @@ fn the_random_map_is_not_a_network_game_s_yet() {
         ..table.view(1)
     };
     let s = table.screen(1);
-    s.set_up(Cause::Changed, setup, false);
+    s.set_up(Cause::Changed, setup, Vec::new());
     assert_eq!(s.panel(), Panel::None);
 }
 
