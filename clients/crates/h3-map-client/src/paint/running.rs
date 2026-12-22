@@ -16,7 +16,7 @@ use h3_map_view::live::{Buttons, Explored, Live, LiveObject};
 use h3_map_view::objects;
 use h3_map_view::replay::Replay;
 use h3_map_view::scene::ViewAt;
-use h3_map_view::timeline::{Action, Draw, Loop, Rules, Sighted};
+use h3_map_view::timeline::{Action, Draw, Hotkey, Loop, Rules, Sighted};
 use h3_protocol::wire::ServerMessage;
 use h3_protocol::wire::game::{GameEvent, GameObservation};
 

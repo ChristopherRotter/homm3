@@ -5606,26 +5606,23 @@ fn a_record_s_boats() {
         .iter()
         .map(|(turn, end)| (*turn, end.boats.clone()))
         .collect();
-    // The viewer's before Blue's table, Blue's stepless one before the viewer's next.
-    assert_eq!(
-        between,
-        [
-            (0, vec![empty(tile(22, 22), 2, Facing::Right)]),
-            (
-                1,
-                vec![
-                    empty(tile(24, 24), 1, Facing::Right),
-                    empty(tile(33, 33), 2, Facing::Left)
-                ]
-            )
-        ]
-    );
+    // The viewer's before Blue's table; Blue's stepless ones an end of its walk's (E24 M8 T9).
+    assert_eq!(between, [(0, vec![empty(tile(22, 22), 2, Facing::Right)])]);
     let ends: Vec<Vec<LiveBoat>> = played.others[0].walks[0]
         .ends
         .iter()
         .map(|e| e.boats.clone())
         .collect();
-    assert_eq!(ends, [vec![empty(tile(23, 23), 0, Facing::Right)]]);
+    assert_eq!(
+        ends,
+        [
+            vec![empty(tile(23, 23), 0, Facing::Right)],
+            vec![
+                empty(tile(24, 24), 1, Facing::Right),
+                empty(tile(33, 33), 2, Facing::Left)
+            ]
+        ]
+    );
 }
 
 #[test]

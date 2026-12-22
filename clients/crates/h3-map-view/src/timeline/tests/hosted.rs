@@ -417,7 +417,7 @@ fn a_hero_a_walk_s_reveal_brings_into_sight_is_drawn_and_hovered() {
     // added twice.
     use crate::live::{Facing, LiveHero};
     use crate::timeline::SeenHero;
-    let mut l = super::told::standing();
+    let mut l = told::standing();
     let red = SeenHero {
         hero: LiveHero {
             at: at(0, 6),

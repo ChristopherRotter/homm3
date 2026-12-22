@@ -211,7 +211,7 @@ fn the_host_s_facts_show_once_the_viewer_s_map_waits() {
         tiles: vec![at(4, 4)],
         points: vec![Some(0)],
         revealed: vec![Vec::new()],
-        ..super::director::east_walk()
+        ..director::east_walk()
     }]);
     let told = Sighted {
         explored: vec![at(0, 6)],

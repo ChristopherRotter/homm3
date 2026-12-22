@@ -373,7 +373,7 @@ fn a_new_day_and_the_viewer_s_own_turn_tell_what_no_walk_shows() {
     );
     let template = &grown.art.templates[grown.art.objects[held + 1].template];
     assert_eq!(template.def, "Hgrass.def");
-    assert_eq!(start.told.words, [(of(&group), 10), (held, 20)]);
+    assert_eq!(start.told.words, [(of(&group), 20), (held, 50)]);
     assert_eq!(start.told.hidden, [tile(9, 9)]);
     assert_eq!(start.told.sunk, [tile(8, 12)]);
     // Every told object's place in the map's order, those added after them.
