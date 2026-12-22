@@ -1052,6 +1052,45 @@ once, the heroes at their ends; the result window's time still counts. **Recomme
 of the others' moves is lost to the eye, and the bound keeps a slow or hostile seat from holding the
 game; (c) until then if walks are felt to cost much in the hand test. Built: (a). Blocks nothing.
 
+#### MCL-Q185 — The menus' music in the network lobby (E24 M8, the second hand test; a reading)
+
+The user (2026-12-22): "I'm also rather sure it shouldn't keep playing in the lobby". Read: the
+original's menus ask for `MainMenu` at the main menu (0x4FB6F2), New Game's and Load Game's menus
+(0x4D5922) and the campaigns' dialogs alone; nothing in the Multiplayer dialog, the scenario screen
+(single, host or guest alike) or the loading screen asks for, stops or fades music. All 19 calls of
+`play_music`, the 15 functions that call `music_track_play` and the three callers of
+`music_fade_out` were looked at (the fades: the hot seat's cover, a network game's "your turn"
+window, a campaign's briefing). So the main menu's track plays on through the lobby and the loading
+screen until the map asks for its terrain's. What was wrong here was the window without the focus: the menus'
+music played on behind the other window (fixed, design-m8 §8.53; the original fades it out).
+Options: (a) as the original's: the track plays on in the lobby, silent while another window is in
+front; (b) the client fades it out as the network scenario screen opens, back at the menus.
+**Recommended (a)**: it is what the original does by this reading, and with the focus held the two
+windows of one PC no longer sound at once. Built (a). Blocks nothing.
+
+#### MCL-Q186 — A network game's "your turn" box (E24 M8, the second hand test; a reading)
+
+Each time another player's turn has ended and the viewer's comes, the original's network game brings
+its window to the front (restored if minimised), fades the music out, plays `SysMsg.wav` and shows a
+box, GENRLTXT 14 ("%s's turn.") with the player's crest; after 15 s without an answer it flashes the
+window, sounds and asks again until the turn's time is out (`network_turn_window` 0x419C80). The
+client passed the turn with neither sound nor box. Since this fix it sounds (`sysmsg.wav`, without
+the focus too) and the terrain's music comes back; the box and the window's coming to the front are
+not built (`MCL-STUB-81`). Options: (a) the original's whole: the box, the window raised; (b) the
+sound alone, and the window's button in the task bar flashing while it lacks the focus; (c) the
+sound alone. **Recommended (b)**: a player waiting in another window learns that it is his turn,
+and one who watches is not stopped by a box each turn; on one PC a window that raises itself would
+also jump over the other player's. Built (c). Blocks nothing.
+
+#### MCL-Q187 — The other players' tune without the focus (E24 M8, the second hand test; a reading)
+
+While another player's turn runs, the original's sound manager takes no request (its +0x84 is 0,
+design-m8 §8.53), the focus's loss among them (`sound_focus_lost` 0x599C61): the tune of that turn
+(`AITheme0` to `AITheme2`) plays on behind other windows, where on the own turn and in the menus the
+music fades out. Options: (a) the client's: silent without the focus on every turn; (b) the
+original's. **Recommended (a)**: the user's note asks for silence without the focus, and the
+original's reads as a slip of the shared switch. Built (a), in both profiles. Blocks nothing.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

@@ -316,6 +316,21 @@ fn a_dialog_s_samples_are_play_s_effect_cues_then_its_music() {
 }
 
 #[test]
+fn a_dialog_s_volumes_are_told_once_a_change() {
+    // E24 M8 (design-m8 §8.53): the system options' bars heard at their press, the music's and
+    // the effects' apart.
+    let mut had = Some((5, 5));
+    assert_eq!(set_volumes(&mut had, Some((5, 5))), None);
+    let cue = |music, effects| Some(Cue::Volumes { music, effects });
+    assert_eq!(set_volumes(&mut had, Some((0, 5))), cue(0, 5));
+    assert_eq!(set_volumes(&mut had, Some((0, 5))), None);
+    assert_eq!(set_volumes(&mut had, Some((0, 9))), cue(0, 9));
+    // A dialog without volumes sets none.
+    assert_eq!(set_volumes(&mut had, None), None);
+    assert_eq!(Probe::default().volumes(), None);
+}
+
+#[test]
 fn the_host_s_wait_ends_at_the_dialog_s_due_not_its_longest_wait() {
     // E24 M7 T8b (K2): a still map (no change ahead) and a dialog due 150 ms on: the wait ends
     // there, not at `WAIT_MS` (the town screen's outline and frame steps came 250 ms after the

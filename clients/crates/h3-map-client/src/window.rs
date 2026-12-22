@@ -2344,6 +2344,8 @@ pub(crate) fn reported(
     let mut first_cues = Vec::new();
     if let Some((library, player)) = &mut *audio {
         first_cues = replay.take_cues(0).map_err(unplayable)?;
+        // (Not on another player's turn, which hears its tune alone: E24 M8, design-m8 §8.53.)
+        let first_day = first_day.filter(|_| replay.map().hears());
         first_cues.extend(first_day.map(|name| (0, sound::Cue::Effect(name))));
         library.prepare(&first_cues, player, &mut *lines);
     }

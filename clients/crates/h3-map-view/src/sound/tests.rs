@@ -912,6 +912,21 @@ fn another_s_turn_plays_its_tune_alone_and_the_own_start_the_map_s_again() {
     );
     s.others_turn(13, None);
     assert_eq!(s.take(), []);
+    // A map entered in another's turn (a guest's as the game begins): its tune, not the terrain's
+    // track first; what was asked before stays.
+    let mut entered = sound(tiles(4, |_, _| 2, |x, _| (x == 2).then_some(1)));
+    entered.effect(0, "newday.wav");
+    entered.start(1, [1, 1, 0], None);
+    entered.others_turn(1, Some("AITheme2"));
+    assert_eq!(
+        names(&entered.take()),
+        [
+            "0 effect newday.wav",
+            "1 loop-volume 0 28",
+            "1 loop-stop 0",
+            "1 music AITheme2"
+        ]
+    );
     s.own_turn(20, [1, 1, 0], None);
     assert!(s.heard());
     let cues = s.take();

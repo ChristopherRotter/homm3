@@ -737,6 +737,11 @@ impl Sound {
     /// heard until the viewer's own start (E24 M8, design-m8 §8.53: before, the steps, the
     /// selections and the terrains crossed on that turn sounded).
     pub fn others_turn(&mut self, t: u32, track: Option<&str>) {
+        // Nothing the map asked in this millisecond was heard yet: a map entered in another's
+        // turn asks for that turn's tune first, its own track and loops dropped (0x4074B7 before
+        // 0x4075BB).
+        self.cues
+            .retain(|(at, cue)| *at != t || !matches!(cue, Cue::Music(_) | Cue::Loop { .. }));
         self.stop_step(t);
         for (i, slot) in self.slots.iter_mut().enumerate() {
             if slot.sound.take().is_some() {

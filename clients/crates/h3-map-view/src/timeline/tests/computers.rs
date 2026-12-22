@@ -704,6 +704,7 @@ fn a_computers_turn_s_sounds_and_unseen_steps() {
         .iter()
         .position(|(_, c)| *c == Cue::Effect("sysmsg.wav".into()));
     let own = own.expect("the own turn's tone");
+    assert!(l.hears());
     assert!(matches!(&cues[0], (160, Cue::Music(m)) if m.starts_with("AITheme")));
     assert_eq!(cues[own + 1], (cues[own].0, Cue::Music("Grass".into())));
     // In play the client's own pick (E24 M5 T4b): the track its seeded generator draws.

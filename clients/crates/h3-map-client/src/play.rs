@@ -3190,6 +3190,9 @@ pub(crate) mod tests {
         fn settings(&self) -> Settings {
             self.settings
         }
+        fn read_again(&mut self) {
+            self.settings.music = 0;
+        }
         fn system_options(
             &mut self,
             colour: u8,
@@ -3267,6 +3270,10 @@ pub(crate) mod tests {
         assert_eq!(closed, Closed::Save);
         assert_eq!(viewed.dialog_closed(closed), Ok(None));
         assert_eq!(viewed.settings().map(|s| s.walk_speed), Some(4));
+        // The volumes read again where the host keeps them (E24 M8, design-m8 §8.53): a battle's
+        // combat options wrote theirs (the test's host's: the music 0).
+        assert_eq!(viewed.volumes(), Some((0, 5)));
+        assert_eq!(viewed.settings().map(|s| s.music), Some(0));
         // The setting changed in the system options sent where the views hold another (E24 M8
         // T6c, design-m8 §8.39): every human's of the hot seat.
         let humans = viewed.hot.seats().iter().filter(|s| s.human);
@@ -3325,7 +3332,7 @@ pub(crate) mod tests {
         assert!(!bare.dialogs());
         assert!(bare.system_options(0).is_err() && bare.save(0).is_err());
         assert_eq!(bare.dialog_closed(Closed::Return), Ok(None));
-        assert_eq!(bare.settings(), None);
+        assert_eq!((bare.settings(), bare.volumes()), (None, None));
     }
 
     #[test]

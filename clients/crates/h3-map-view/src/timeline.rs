@@ -4356,6 +4356,13 @@ impl Loop {
         self.hover.as_deref()
     }
 
+    /// Whether the map's sounds are heard now ([`Sound::heard`]: not on another player's turn, nor
+    /// without the sounds' tables).
+    #[must_use]
+    pub fn hears(&self) -> bool {
+        self.sound.as_ref().is_some_and(Sound::heard)
+    }
+
     /// The sound's cues given since the last take (E24 M2 T5), with their milliseconds.
     pub fn take_cues(&mut self) -> Vec<(u32, Cue)> {
         self.sound.as_mut().map(Sound::take).unwrap_or_default()
