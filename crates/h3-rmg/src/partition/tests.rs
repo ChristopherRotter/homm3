@@ -98,6 +98,7 @@ macro_rules! level {
             out: &mut $world.out,
             z: 0,
             tri: Triangulation::new(),
+            regions: None,
             fault: None,
         }
     };
@@ -112,6 +113,7 @@ fn input(tables: &GeneratorTables, water: Water, flags: bool) -> PartitionInput<
         partition_units: flags,
         fill_start_on_border: flags,
         edge_walk_chord: flags,
+        connects_water: true,
     }
 }
 
@@ -497,5 +499,102 @@ fn the_edge_walk_goes_straight_along_one_edge_either_way() {
             level.cells.clone()
         });
         assert!(cells[0] == cells[1]);
+    }
+}
+
+/// The sines of the original's tables, of 10 000.
+fn round_tables() -> GeneratorTables {
+    let eighths = [0, 7_071, 10_000, 7_071, 0, -7_071, -10_000, -7_071];
+    let mut t = tables();
+    for d in 0..8 {
+        t.layout_sin[4 * d] = eighths[d];
+        t.layout_cos[4 * d] = eighths[(d + 2) % 8];
+    }
+    t
+}
+
+/// A zone's number goes into a cell as a byte, and 255 there means free: the 256th zone's fill
+/// would never end (RMG-QUIRK-4). 52 zones 16 cells apart get at least four water zones each.
+#[test]
+fn a_level_of_256_zones_is_refused() {
+    let t = round_tables();
+    for (zones, crowded) in [(40, false), (52, true)] {
+        let i = input(&t, Water::Normal, false);
+        let mut log = Log::default();
+        let mut stream = Stream::new(1, &mut log);
+        let mut w = World::new(144);
+        for k in 0..zones {
+            w.zone(10, 2, [8 + 16 * (k % 8), 8 + 16 * (k / 8)]);
+        }
+        let done = partition(
+            &mut stream,
+            &i,
+            &mut w.zones,
+            &mut w.connections,
+            &mut w.gens,
+            &mut w.cells,
+        );
+        assert_eq!(w.gens.len() > 255, crowded, "{}", w.gens.len());
+        let fault = PartitionFault::Crowded;
+        let refused = GenerateError::Partition { level: 0, fault };
+        assert_eq!(done.err(), crowded.then_some(refused));
+    }
+}
+
+/// The model's points are those step 2 keeps, whatever `quirk.rmg.partition_units` says: three
+/// zones of base 60 keep every point off by their bases, some by their sizes. The sizes are large:
+/// the points around a zone stand 1.53 of them apart, 1.6 are asked for, and with small ones the
+/// whole cells step 2 counts in decide, which the model does not know.
+#[test]
+fn the_models_points_are_step_2s_by_the_flag() {
+    use crate::placement::PlacementInput;
+    use crate::placement::model::Model;
+    use crate::placement::problem::{Layout, Problem, UNIT};
+    let t = round_tables();
+    for (size, flags) in [11, 18, 22, 26]
+        .into_iter()
+        .flat_map(|s| [(s, true), (s, false)])
+    {
+        let mut w = World::new(144);
+        let at = [[36, 36], [108, 36], [72, 108]];
+        for p in at {
+            w.zone(60, size, p);
+        }
+        let (zones, connections) = (w.zones.clone(), w.connections.clone());
+        let i = input(&t, Water::Normal, flags);
+        let mut log = Log::default();
+        let mut stream = Stream::new(1, &mut log);
+        partition(
+            &mut stream,
+            &i,
+            &mut w.zones,
+            &mut w.connections,
+            &mut w.gens,
+            &mut w.cells,
+        )
+        .expect("drawn");
+        let problem = Problem::new(
+            &PlacementInput {
+                zones: &zones,
+                connections: &connections,
+                town_types: &[-1; 3],
+                side: 144,
+                levels: 1,
+                water: Water::Normal,
+                partition_units: flags,
+            },
+            Some(2_000),
+        );
+        // The factor that makes the sizes these.
+        let factor = (size * UNIT * UNIT + problem.radius[0] / 2) / problem.radius[0];
+        assert_eq!(problem.size(0, factor), size);
+        let layout = Layout {
+            at: at.iter().map(|p| p.map(|v| v * UNIT)).collect(),
+            level: vec![0; 3],
+            factor,
+        };
+        let sites = Model::new(&problem, &layout).sites(0).count();
+        assert_eq!(sites, w.gens.len(), "{size} {flags}");
+        assert_eq!(sites == 3, flags);
     }
 }

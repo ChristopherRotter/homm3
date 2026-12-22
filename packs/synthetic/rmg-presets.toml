@@ -1,0 +1,23 @@
+# The synthetic pack's presets of the objective map generator (E30 T2b; format:
+# crates/h3-pack-rmg/src/presets.rs). Invented: they exercise the format.
+
+[[preset]]
+key = "synthetic:plain"
+tries = 2
+sea = { normal = 1500, islands = 4500 }
+work = { small = [1000, 2000], medium = [3000, 4000], large = [5000, 6000], extra_large = [7000, 8000] }
+
+[preset.objectives]
+teleports = { weight = 3 }
+size = { weight = 1, bound = 9000 }
+
+# Bounds no layout keeps, one of them without a weight.
+[[preset]]
+key = "synthetic:strict"
+tries = 3
+sea = { normal = 0, islands = 10000 }
+work = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
+
+[preset.objectives]
+size = { weight = 1, bound = 0 }
+spread = { bound = 0 }
