@@ -397,7 +397,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-220"
 # where  = "clients/crates/h3-map-view/src/hero/open.rs::Open::clicked"
-# reason = "The Quest Log of an ally's hero's screen in a town opens the ally's quests in the original (0x4DD5BB: the hero's owner; E24 M7 T9, MCL-Q331): ours nothing, as every Quest Log (MCL-STUB-103), and no fact tells an ally's quests. Lifted with MCL-STUB-103 by MCL-Q331's answer"
+# reason = "The Quest Log of an ally's garrison hero's screen at a visit of its town opens the ally's quests in the original (0x4DD5BB: the hero's owner; E24 M7 T9, MCL-Q331): ours nothing, as every Quest Log (MCL-STUB-103), and no fact tells an ally's quests. Lifted with MCL-STUB-103 by MCL-Q331's answer"
 # epic   = "E24"
 
 # --- town (TWN-STUB-<n>) ---

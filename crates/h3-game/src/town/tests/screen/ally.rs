@@ -6,10 +6,12 @@
 use alloc::vec::Vec;
 
 use super::super::learn::{
-    BESIDE_T1, BLUE_HERO, ENTRANCE, GUILD_SLOT, T1_ENTRANCE, rules, visit_under_garrison,
+    BESIDE_T1, BLUE_HERO, ENTRANCE, GUILD_SLOT, T1_ENTRANCE, rules, rules_with,
+    visit_under_garrison,
 };
 use h3_adventure::{ArmyCommand, ArmyRef, ArmySlot};
 use h3_content::Formation;
+use h3_towns::BuildingRoles;
 
 use super::*;
 use crate::{Actor, AllyHeroView, AllySeen, HeroArtifactsSetup, Manage, Viewer, observe};
@@ -194,5 +196,48 @@ fn another_team_s_hero_is_never_told_and_an_ally_s_never_managed() {
         let refused = run(&rules, &mut game, RED, GameCommand::Manage(manage));
         assert!(refused.is_err(), "{manage:?}");
         assert_eq!(game.state_hash(), before);
+    }
+}
+
+// covers: TWN-VEW-009, GAM-HER-005, TWN-SIE-003
+#[test]
+fn a_visitor_s_numbers_hold_the_town_s_morale_and_luck() {
+    // `creature_dialog` with the hero and the town (`stack_base_morale` 0x44AE60): the town's
+    // building's morale 2 and luck 1 over the owner's own numbers.
+    let slot = 30;
+    let rules = rules_with(
+        |_| {},
+        |buildings| {
+            let mut shrine = buildings[0].clone();
+            shrine.key = "shrine".into();
+            shrine.slot = Some(slot);
+            shrine.roles = BuildingRoles::default();
+            (shrine.roles.morale, shrine.roles.luck) = (2, 1);
+            shrine.requires.clear();
+            shrine.auto_with.clear();
+            shrine.supersedes.clear();
+            buildings.push(shrine);
+        },
+        |_| {},
+    );
+    for built in [false, true] {
+        let own: &[u8] = if built { &[slot] } else { &[] };
+        let mut setup = allied_setup(&rules, (own, &[]), true, false);
+        setup.heroes[1].pos = ENTRANCE;
+        let game = game(&rules, &setup);
+        let allies = told((&rules, &game), RED, T0);
+        let AllySeen::Visitor { stacks, .. } = &allies[0].seen else {
+            panic!("{allies:?}");
+        };
+        let view = observe(&game, &rules, Viewer::Player(BLUE));
+        let own = view.heroes.iter().find(|info| info.id == BLUE_HERO);
+        let own = &own.unwrap().facts.as_ref().unwrap().stacks;
+        let (morale, luck) = if built { (2, 1) } else { (0, 0) };
+        let pairs: Vec<_> = stacks.iter().map(|s| (s.morale, s.luck)).collect();
+        let expected: Vec<_> = (own.iter())
+            .map(|s| (s.morale + morale, s.luck + luck))
+            .collect();
+        assert_eq!(pairs, expected);
+        assert!(!pairs.is_empty());
     }
 }

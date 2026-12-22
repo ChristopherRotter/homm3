@@ -1272,32 +1272,33 @@ computer's) — the town lane's, protocol +1, `cross-lane`. **(a) built** meanwh
 T6b4). **Recommended (a)** until `TWN-STUB-18` is lifted, then the engine's. Blocks nothing;
 noted in the town lane's inbox.
 
-#### MCL-Q330 — An ally's hero managed from its hero screen in a town (E24 M7 T9, a reading)
+#### MCL-Q330 — An ally's garrison hero managed from its hero screen at a visit (E24 M7 T9, a reading and a recording)
 
-The original's hero screen opens on an ally's hero from a town's bars (`town_garrison_click` 0x5D4F0B,
-`hero_screen_show` 0x4E1800) and tests no owner anywhere: only whether the current player is a human
-here (`player_is_human_both`, for a pick-up 0x4DDEDA, 0x4DE162 and the buttons 0x4E2107). So its
-visitor's owner may there move, split, merge and **dismiss** an ally's stacks, rearrange its artifacts
-and set its formation, a computer's or another human's alike, though the meeting guards the same hero
-(gifts alone: `swap_army_click` 0x5AF2B0). Options: (a) the screen shows everything and changes
-nothing (the engine refuses each change, GAM-TEM-003, as at the meeting; its items disabled as the
-original's own on another player's turn, `hero_screen_refresh` 0x4E2107; its views, boxes and the
-Spell Book open); (b) the engine takes these commands for an ally's hero while it stands in a town
-whose screen the player may open (`cross-lane`, a change of `docs/06-security.md`: another player's
-army dismissed at will). **(a) built**, an exploit's fix (another player's hero managed), as MCL-Q214's
+At a visit of an ally's town the original's upper portrait opens the hero screen of the ally's garrison
+hero (`town_screen_hover` 0x5C797E, `hero_screen_show` 0x4E1800; an ally's **visitor** of one's own
+town has none: 0x5C7A83), and that screen tests no owner: only whether the current player is a human
+here (`player_is_human_both`, for a pick-up 0x4DDEDA, 0x4DE162 and the buttons 0x4E2107). So the
+visitor's owner may there move, split, merge and **dismiss** the ally's stacks, rearrange its
+artifacts and set its formation, a computer's or another human's alike, though the meeting guards the
+same hero (gifts alone: `swap_army_click` 0x5AF2B0). Options: (a) the screen shows everything and
+changes nothing (the engine refuses each change, GAM-TEM-003, as at the meeting; its items disabled
+as the original's own on another player's turn, `hero_screen_refresh` 0x4E2107; its views, boxes and
+the Spell Book open); (b) the engine takes these commands for an ally's garrison hero while the
+player's hero visits its town (`cross-lane`, a change of `docs/06-security.md`: another player's army
+dismissed at will). **(a) built**, an exploit's fix (another player's hero managed), as MCL-Q214's
 answer (a) of 2026-12-22 keeps a hot seat's team-mate's things its own at the meeting; the replay of
-the recordings draws the original's enabled buttons. **Recommended (a).** Blocks nothing.
+the recording draws the original's enabled buttons. **Recommended (a).** Blocks nothing.
 
-#### MCL-Q331 — The Quest Log of an ally's hero's screen (E24 M7 T9, a reading)
+#### MCL-Q331 — The Quest Log of an ally's garrison hero's screen (E24 M7 T9, a reading)
 
 The hero screen's Quest Log opens the quest log of the **hero's owner** (0x4DD5BB: +0x22 given to
-`quest_log_open` 0x52E430): from an ally's hero's screen in a town the ally's quests. Ours has no
-quest log yet (`MCL-STUB-103`), and a player's quests are its own (`docs/06-security.md`: "Not
+`quest_log_open` 0x52E430): from an ally's garrison hero's screen (MCL-Q330) the ally's quests. Ours
+has no quest log yet (`MCL-STUB-103`), and a player's quests are its own (`docs/06-security.md`: "Not
 shared"). Options, once the quest log is built: (a) the button on an ally's hero opens nothing (or
 the viewer's own log), the ally's quests staying its own; (b) the ally's quests told by a query while
-its hero stands on a town's bars the player may open, as TWN-VEW-009 tells its hero (`cross-lane`).
-**Nothing built** (`MCL-STUB-220`). **Recommended (b)**: the original shows them, to an ally, only
-there. Blocks nothing.
+a hero of the player's visits that town, as TWN-VEW-009 tells the hero (`cross-lane`). **Nothing
+built** (`MCL-STUB-220`). **Recommended (b)**: the original shows them, to an ally, only there.
+Blocks nothing.
 
 ### RMG lane (`RMG-Q<n>`)
 

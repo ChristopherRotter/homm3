@@ -1862,13 +1862,17 @@ user's decision of 2026-12-22 on M7's known differences). Design §7.93 to §7.9
 the rule **TWN-VEW-009**; MCL-Q325 answered (b); MCL-Q330 and MCL-Q331 opened; `MCL-STUB-219`, `-220`.
 
 - **Built:** an ally's hero on a town's bars told with the town screen's facts
-  (`h3_game::AllyHeroView`, `wire::game::AllyHero`, `GameQuery::Book` for it), its hero screen, quick
-  view and stacks' dialogs in play from its portrait, read-only (`played::with_allies`,
-  `HeroScreen::open_told`), an ally's garrison hero shown at its town's visit; the guild's book offered
-  to an ally's visitor of the player's own town (the engine sold it already); a hot seat's human
-  ally's visit's boxes and level-ups in the viewer's turn (`Session::lent`,
-  `Seats::since_command`).
-- **Found:** the engine held item 10 since E09 T49b: only the view lacked the hero's artifacts. An
-  ally's garrison hero was not shown at a visit at all, the crest over its army. Two level-ups open
-  at once in a hot seat were asked of the first seat, not of the one the game waits for.
+  (`h3_game::AllyHeroView`, `wire::game::AllyHero`): a visitor's army, stacks' numbers and the guild's
+  offer, a garrison hero's hero screen (`GameQuery::Book` for him); in play the visitor's quick view
+  and held dialogs, an ally's garrison hero shown at his town's visit with his hero screen, read-only
+  (`played::with_allies`, `HeroScreen::open_told`); the guild's book offered to an ally's visitor of
+  the player's own town (the engine sold it already); a hot seat's human ally's visit's boxes and
+  level-ups in the viewer's turn (`Session::lent`, `Seats::since_command`).
+- **Found:** the first recording showed the audit's item 9 half wrong: an ally's **visitor's** portrait
+  opens nothing (the owner tests sit in `town_screen_hover`, not in the functions it calls, which had
+  been read as without any). The first build had told his details to the town's owner; the telling was
+  cut to what the original shows before anything was merged. An ally's stack clicked twice opens no
+  dialog either (§7.30's sentence corrected). The engine held item 10 since E09 T49b: only the view
+  lacked it. Two level-ups open at once in a hot seat were asked of the first seat, not of the one the
+  game waits for.
 @@CHECKED@@

@@ -4,13 +4,12 @@
 # situation map/town/situations/allies-play.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py
 # run clients/map/games/town-allies.window.txt --map <m>.gz --humans 0,1`. Ashford opened from the
 # town list: the Stables' box of Blue's hero (GENRLTXT 581, its owner human here), OK. The visitor's
-# portrait twice: its hero screen, every change disabled (a stack's press, Tight: nothing), Escape;
-# the portrait held: its quick view. The guild: the book offered to it, Yes: the book for Red's 500
-# gold, Exit; its hero screen again with the book worn, the Spell Book opened from it, closed; the
-# town's Exit: the map with 19 500 gold. Points at scale 1: the town list's first slot (771, 228),
-# the portrait (270, 515), the guild (752, 172), the question's Yes (358, 413), the guild's Exit
-# (771, 576), the hero screen's first stack (108, 524) and Tight (572, 542), the town's Exit
-# (760, 555).
+# portrait clicked twice, then its first stack twice: only selected, no window; the right button on
+# each: its quick view, its stack's dialog in Blue's colours. The guild: the book offered to it, Yes:
+# the book for Red's 500 gold, Exit; the guild again: no offer more, Exit; the town's Exit: the map
+# with 19 500 gold. Points at scale 1: the town list's first slot (771, 228), the portrait (270, 515),
+# the lower bar's first slot (334, 515), the guild (752, 172), the question's Yes (358, 413), the
+# guild's Exit (771, 576), the town's Exit (760, 555).
 
 # the cover's box ("Red's turn.")
 wait 3
@@ -25,22 +24,25 @@ shot stables-box
 key Return
 wait 1
 shot town-open
-# Blue's Knight's hero screen
+# Blue's Knight: selected alone
 click 270 515
 wait 1
 click 270 515
 wait 1
-shot ally-hero
-click 108 524
+shot ally-selected
+click 334 515
 wait 0.5
-click 572 542
+click 334 515
 wait 0.5
-shot ally-unchanged
-key Escape
-wait 1
+shot ally-stack-selected
 rdown 270 515
 wait 0.5
 shot ally-quick
+rup
+wait 0.5
+rdown 334 515
+wait 0.5
+shot ally-stack
 rup
 wait 0.5
 # the guild: the book's offer, Yes
@@ -52,18 +54,11 @@ wait 1
 shot guild-bought
 click 771 576
 wait 1
-# its hero screen with the book, the Spell Book from it
-click 270 515
+# the guild again: no offer more
+click 752 172
 wait 1
-click 270 515
-wait 1
-shot ally-book-worn
-click 631 332
-wait 1
-shot ally-spells
-key Escape
-wait 0.5
-key Escape
+shot guild-again
+click 771 576
 wait 1
 click 760 555
 wait 1.5
