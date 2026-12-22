@@ -174,9 +174,9 @@ impl<'a> Crossing<'a> {
         };
         let times = &mut self.travels.times[s];
         let mut old = Vec::new();
-        // The sites a time was found anew beside.
-        let mut sites = BTreeSet::new();
-        if light && self.land.refresh(times, heroes, changed, &mut old) {
+        let sites: Vec<usize> = if light && self.land.refresh(times, heroes, changed, &mut old) {
+            // Those a time was found anew beside.
+            let mut sites = BTreeSet::new();
             for (i, time) in old {
                 let mut at = self.first[i] as usize;
                 while let Some(&[site, next]) = self.beside.get(at) {
@@ -185,13 +185,14 @@ impl<'a> Crossing<'a> {
                 }
                 self.old.push(Old::Time(s, i, time));
             }
+            sites.into_iter().collect()
         } else {
             old.into_iter().rev().for_each(|(i, t)| times[i] = t);
             let new = self.land.flood(start.cell, start.home);
             let was = core::mem::replace(times, new);
             self.old.push(Old::Flood(s, was));
-            sites.extend(0..self.travels.sites.len());
-        }
+            (0..self.travels.sites.len()).collect()
+        };
         let mut told = before != gates(&self.travels);
         for k in sites.into_iter().filter(|&k| self.owners[k] != Some(s)) {
             let site = &mut self.travels.sites[k];
