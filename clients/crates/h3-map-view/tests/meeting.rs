@@ -1587,6 +1587,11 @@ fn every_artifact_move_is_the_original_s() {
             ..helm
         };
         assert_eq!((open.held(), open.cursor()), (Some((0, &skull)), Some(20)));
+        // The move refused (the turn's time ran out before it; E24 M6 T8, R2-8): none is held, neither
+        // the one dropped nor the one the swap took off its position.
+        let mut refused = open.clone();
+        refused.move_refused();
+        assert_eq!((refused.held(), refused.cursor()), (None, None));
         // An ally's hero's artifact neither swapped nor picked up, nor its carried ones; the
         // Skull Helmet back on the knight's head.
         let mut ally = swapping.clone();

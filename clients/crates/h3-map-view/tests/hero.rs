@@ -2118,6 +2118,11 @@ fn a_worn_artifact_is_picked_up_and_dropped_where_it_goes() {
             ..held
         })
     );
+    // The move refused (the turn's time ran out before it; E24 M6 T8, R2-8): none is held, neither
+    // the one dropped nor the one the swap took off its position.
+    let mut refused = open.clone();
+    refused.move_refused();
+    assert_eq!((refused.held(), refused.cursor()), (None, None));
     // Its screen: the helm at 18, the head empty and lit; the spell points still kept. The hover
     // again after it writes nothing (one held).
     let mut swapped = without.clone();

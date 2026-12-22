@@ -611,6 +611,22 @@ fn shift_and_the_mouse_are_the_same_hands_across_a_portrait_s_hero_screen() {
 }
 
 #[test]
+fn a_portrait_s_hero_screen_opens_with_the_mouse_where_it_is() {
+    // R3-7: the right button pressed over the hero screen before any move is at the mouse, over
+    // the hero's third skill there (it was taken at the screen's corner, where nothing is).
+    let skilled = "map_secondary = [[6, 2], [1, 3], [7, 1]], map_army";
+    let text = GARRISON.replacen("map_army", skilled, 1);
+    with_game(&text, "hands-mouse", UNLIMITED, |drawn_with, s| {
+        let hero = entered(s, UP);
+        let mut window = army(drawn_with, s, hero).unwrap();
+        click(&mut *window, BEGAN + 100, ARMY_PORTRAIT);
+        right(&mut *window, true);
+        assert!(window.hides_cursor(), "{:?}", window.report());
+        drawn(&mut *window);
+    });
+}
+
+#[test]
 fn ctrl_splits_in_the_army_dialog_alone() {
     // R1-5: the garrison's dialog's split argument is Shift's or Ctrl's (0x5D05F0), the meeting's
     // Shift's alone.
