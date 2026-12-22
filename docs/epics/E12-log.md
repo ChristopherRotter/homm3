@@ -2479,7 +2479,8 @@ and the original data, the bots' records (phase B, on the stack).
 
 Decision 83, design note §56 and §57 (A-75, A-76); **ADV-MOV-016** new, ADV-MON-006 and CPU-WLK-003
 amended; `AI-STUB-24` closed; **ADV-Q78** (the command's form, for the user to confirm). Built beside
-T37, T38, T40, T41, T43 and T44 (the user's consent for this session) from `master` dfd2e55b7.
+T37, T38, T40, T41, T43 and T44 (the user's consent for this session) from `master` dfd2e55b7, then put on T41 (9e76777b6, itself
+on T38 and T37).
 
 **The command.** Built first as §56 writes it, `FlyTo { hero, path }` with the path's last tile the
 stop. The independent review found that a human then gets what no `Walk` and `Stop` give: a stop
@@ -2525,7 +2526,18 @@ event before, on and past the stop; the walk over a monster's three tiles four w
 pocket, the event, the unpaid next stretch. The map `e12-moves-36.h3m` (`moves_map.rs`; room left for
 T40's patrolling hero) and the golden `moves-flight-s1`.
 
-**Replays.** Every golden verifies with its `format` line alone changed (186 of 186, in a copy): no
-recorded command changed its effect. The lines are rewritten on the stack.
+**On the stack.** T38's second check of a refused move (`plan_into_the_fog`) serves a computer's
+`FlyTo` too, since it runs `Walk`: its stop may be a hidden tile, a human's never. T38 also has the
+walk go on from an event's tile where one ends a flight's stretch on the way: `Walk::stretch` asks for
+the guard of the tile the engine's move ends on.
 
-T39-MEASURES
+**Replays.** 187 goldens verify: the 186 older ones by their `format` line alone (41 to 42; no
+checkpoint, no final hash), and `moves-flight-s1`. The count pins 183 to 184 (`h3-protocol`'s
+`game_fold.rs` and `game_session.rs`, `h3-server`'s `record.rs`).
+
+**Bench** (`computer-turns-towns-36`, once, on the stack): 23 615 965 880 instructions against
+`master`'s 23 571 213 300 (dfd2e55), +0.19 % (T38 alone +0.18 %); no re-baseline.
+
+**The sweep** is T45's, over the 160 maps on the whole stack. To count, in `Walk::stretch` and
+`Walk::passing` (a throwaway print, never committed): flights that end on a guarded tile, those by
+`FlyTo`, and the stops where the engine still fights, by (a) to (c) above.
