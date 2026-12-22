@@ -397,6 +397,20 @@ impl ObjectGenerators {
         &self.generators
     }
 
+    /// `count` creatures of id `creature` by their AI value (E30, RMG-AIM-020); 0 without one.
+    pub(crate) fn worth(&self, creature: u32, count: i32) -> u32 {
+        let value = self.creature(creature.cast_signed()).ai_value.max(0);
+        value.cast_unsigned().saturating_mul(count.max(0).cast_unsigned())
+    }
+
+    /// A class 17 dwelling's week by its subtype (E30, RMG-AIM-020): its creature's AI value times
+    /// its growth.
+    pub(crate) fn dwelling_worth(&self, subtype: u32) -> u32 {
+        let creature = self.dwelling_creatures.get(subtype as usize).copied();
+        let creature = creature.unwrap_or(-1).cast_unsigned();
+        self.worth(creature, self.creature(creature.cast_signed()).growth)
+    }
+
     /// The creature of id `c`; past the table one without a creature.
     fn creature(&self, c: i32) -> GuardCreature {
         usize::try_from(c)

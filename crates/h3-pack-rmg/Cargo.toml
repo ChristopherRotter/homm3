@@ -32,6 +32,7 @@ workspace = true
 # (E14 T7d1): the game's rules bundle from the packs' adventure, battle and town parts.
 h3-map.workspace = true
 h3-game.workspace = true
+h3-adventure.workspace = true
 h3-pack-adventure.workspace = true
 h3-pack-battle.workspace = true
 h3-pack-towns.workspace = true
