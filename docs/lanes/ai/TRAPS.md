@@ -211,7 +211,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   least morale and luck; Attack and Defense 0 make the factor 1); `visit/tests.rs`' `tower_rules`
   inserts two factions so `t:town` is the Tower (the original's 2), its building 11 the merchants.
   What follows a gain (CPU-ART-015, `equip::Held`) is found by comparison: `Walk::held` before each
-  move, taken at the next `go`; `Turn::held` at the turn's end. A new way a hero gains artifacts
+  move, taken at the next `go`, dropped by a meeting; `Turn::held` at the turn's end, with the
+  experience: an ally's computer gives artifacts in its turn too (`ADV-QUIRK-90`), without any, and
+  builds nothing. A new way a hero gains artifacts
   inside a step needs its class in `walk::arranges` (built only, or arranged too), one outside a
   step its own snapshot; a combination locks its parts' positions, so a fixture with two ring
   positions has none free after a build of two rings.

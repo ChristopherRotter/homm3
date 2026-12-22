@@ -894,6 +894,11 @@ fn a_battle_with_no_human_side_is_hidden() {
 /// The rules of the computer defender's split (CPU-ANS-012): armies of `slots` slots, the imp
 /// worth 10, the gog 40 and a shooter, and `t:tactics` (Tactics 1 to 3).
 fn split_rules(slots: u8) -> GameRuleset {
+    split_rules_with(slots, |_| {})
+}
+
+/// [`split_rules`] with `edit` made to the pack last.
+fn split_rules_with(slots: u8, edit: impl FnOnce(&mut h3_content::ContentPack)) -> GameRuleset {
     let mut pack = core_pack(false);
     pack.creatures[0].info.ai_value = 10;
     pack.creatures[1].info.ai_value = 40;
@@ -903,6 +908,7 @@ fn split_rules(slots: u8) -> GameRuleset {
         name: "Tactics".into(),
         levels: [1, 2, 3].map(|level| vec![HeroEffect::Tactics { level }]),
     });
+    edit(&mut pack);
     let core = Arc::new(Ruleset::compile(&[pack], "t:faithful").unwrap());
     let part = part_with(&core, vec![88, 25], slots);
     let battle = battle_part(&core, 7);
@@ -1062,6 +1068,45 @@ fn a_computers_defending_hero_with_the_better_tactics_splits_its_army_for_good()
     let one = [(3, GOG, 5)];
     let game = GameState::new(&rules, &split_setup(&rules, &one, computer), 5).unwrap();
     defended(&rules, &game, Some(&[(0, GOG, 5)]));
+}
+
+/// CPU-ANS-012 with GAM-BAT-001's computer side (E31 increment 7 and E12 T41 together): the split
+/// army stands in the loose rows though its hero's formation is tight, the human attacker's as its
+/// hero's: the original reshapes the army first (0x4AE2B8), then places it (0x463679).
+// covers: CPU-ANS-012, GAM-BAT-001
+#[test]
+fn a_computers_split_army_stands_loose() {
+    let rules = split_rules_with(7, |pack| {
+        let slips = "quirk.computer.original_ai_slips".into();
+        pack.profiles[0].quirks.push((slips, true));
+    });
+    let mut setup = split_setup(&rules, &UNSPLIT, ([0, 1], [true, false]));
+    for hero in &mut setup.heroes[..2] {
+        hero.formation = Formation::Tight;
+    }
+    let game = GameState::new(&rules, &setup, 5).unwrap();
+    let mut after = game.clone();
+    let mut events = Vec::new();
+    apply(
+        &mut after,
+        &rules,
+        Actor::Player(RED),
+        attack(),
+        &mut events,
+    )
+    .unwrap();
+    let mut stream = game.stream(RED);
+    let (seed, obstacles) = (stream.next_u64(), stream.next_u64());
+    let mut expected = expected_setup(&game, &rules, obstacles);
+    let started = |expected: &BattleSetup| {
+        BattleState::start(rules.battle(), expected, seed, &mut Vec::new()).unwrap()
+    };
+    assert_eq!(expected.formations, [Formation::Tight; 2]);
+    expected.defender.stacks = stacks(&SPLIT);
+    let battle = after.battle(RED).unwrap().state();
+    assert_ne!(battle, &started(&expected));
+    expected.formations[1] = Formation::Loose;
+    assert_eq!(battle, &started(&expected));
 }
 
 /// CPU-ANS-012: no other defender's army changes (`adventure_battle` 0x4AE298 to 0x4AE2AE): blue's
