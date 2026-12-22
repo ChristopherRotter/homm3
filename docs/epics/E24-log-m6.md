@@ -2186,13 +2186,15 @@ the minimap (`MCL-STUB-120`). `MCL-STUB-109` lifted.
 - **Left:** design-m6 §6.47's "Left": the footprints (`MCL-STUB-120`), the puzzle map
   (`MCL-STUB-121`), V and the adventure options' buttons in play (M6 T0), MCL-Q249.
 
-### M6 T6h — the combination question after a gain; the army dialog's right presses (2026-12-22)
+### M6 T6h — the combination question after a gain; the creature dialog's right presses (2026-12-22)
 
-On `map-client/e24-m6-t6h` (`master` 21a3231), one of five builders in parallel by the user's
-instruction. Two loose ends of M6: `MCL-STUB-111` (SoD's combination question after a purchase, a
-pickup, a reward) and `MCL-STUB-101` (the descriptions a right press holds over the creature
-dialog the army dialog opens), **both lifted**. No engine change: the engine asks nothing at a
-gain by design (`E08-rewards.md` §8.3) and assembles by `Manage::Assemble`.
+On `map-client/e24-m6-t6h` (`master` 21a3231, then T6e's and T6g's branches merged in: stacked on
+them), one of five builders in parallel by the user's instruction. Two loose ends of M6:
+`MCL-STUB-111` (SoD's combination question after a purchase, a pickup, a reward) and
+`MCL-STUB-101` (the descriptions a right press holds over the creature dialog the army dialog
+opens; by the reviews' R2-5 the hero screen's and the meeting's too), **both lifted**. No engine
+change: the engine asks nothing at a gain by design (`E08-rewards.md` §8.3) and assembles by
+`Manage::Assemble`.
 
 - **Read** (design-m6 §6.48, §6.49; `docs/exe/map.toml`): `hero_give_artifact` 0x4E3070 whole
   again (its two flags, the viewing player's question, a computer's combination built at once),
@@ -2208,5 +2210,24 @@ gain by design (`E08-rewards.md` §8.3) and assembles by `Manage::Assemble`.
   waits while the engine holds a decision open), `market_play` (the question over the window,
   `market::Answer::Asked`), `Painter::record_gains` (the record player's); the harness's
   `h3-map-view market` (the same question). For the right presses `h3_map_view::creature::Open`'s
-  `describe`, `hold`, `right_release` and `boxes`, `army::Answer::Described`, `Open::describe`,
-  both hosts (`army_play`, `h3-map-view army`; `crate::creature::popup`).
+  `describe`, `hold`, `right_release` and `boxes`; `Answer::Described` and `Open::describe` of the
+  army dialog, the hero screen and the meeting (`hero::Child::hold`, `right_release`, `holds`);
+  their hosts in play and in the harness (`crate::creature::popup`).
+- **Recorded** (each twice under Wine, 0 pixels differing; design-m6 §6.48, §6.49 "Recorded"):
+  five market recordings (`market-gain`: the question, its yes and no, both closed and compared by
+  the hero's artifacts), three scripted sequences (`game-gain-yes`, `game-gain-no`,
+  `game-gain-box`; the first's second run caught the walk's first frame a millisecond late under
+  the machine's load, its third as the first), three army recordings, one of the hero screen, one
+  of the meeting. **Not recorded:** a beaten hero's artifacts, two combinations in one gift, an
+  event's reward, a new game's bonus.
+- **Played:** @PLAYED@
+- **Told:** (in the task's report) the adventure and AI lanes: the original's computer heroes build
+  a completed combination at every gift with the flag, the engine's never; the client lane:
+  `MCL-STUB-125`; `sub2`: the town merchants have the question with the window they lend, and what
+  the town bars' creature dialogs need (`MCL-STUB-126`).
+- **Sounds:** `button.wav` at the question's OK and Cancel (`button_press` 0x4568B8, the ledger's
+  row names the market's); `message_box` and `popup_run_held` play none; no new site.
+- **Checks:** @CHECKS@
+- **Left:** `MCL-STUB-125` (a battle's spoils ask nothing), `MCL-STUB-126` (the recruit dialog's,
+  the Hill Fort's and the town bars' creature dialogs hold no description), design-m6 §6.48's "Not
+  recorded, not built".
