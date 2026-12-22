@@ -6,7 +6,6 @@ use super::cut::{ONE, Shape};
 use super::problem::Problem;
 use crate::objective::{LayoutObjective, WORST};
 use crate::objectives::{AIMS, Objectives};
-use crate::starts::Plot;
 
 /// A connection between two zones.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -47,20 +46,18 @@ pub struct Ground {
     pub starts: Option<i64>,
 }
 
-/// How unlike the players' starts are served by zones of these shapes; none where nobody asks
-/// ([`Problem::starts`]).
+/// How unlike the players' starts are served, by the ways between zones of these shapes; none where
+/// nobody asks ([`Problem::starts`]). Of their land nothing, though it is half of the measure: the
+/// repair gives every zone its share whatever the search leaves (RMG-ZON-015, RMG-ZON-016), and a
+/// search that looks at it pays for what it gets anyway.
 // rule: RMG-AIM-013
 pub fn unequal(problem: &Problem, shape: impl Fn(usize) -> Shape) -> Option<i64> {
-    let land = |k: usize| {
+    let middle = |k: usize| {
         let Shape { land, middle, .. } = shape(k);
-        Plot {
-            area: land.unsigned_abs(),
-            middle: (land > 0).then_some(middle),
-        }
+        (land > 0).then_some(middle)
     };
-    let both = (problem.starts.unequal(ONE as u32, land).into_iter()).flatten();
-    let (sum, count) = both.fold((0, 0), |(sum, count), v| (sum + i64::from(v), count + 1));
-    i64::checked_div(sum, count)
+    let ways = problem.starts.ways(ONE as u32, middle)?;
+    Some(i64::from(ways) / 2)
 }
 
 /// What a layout is expected to score, each objective a share of its worst, of [`ONE`]; none:

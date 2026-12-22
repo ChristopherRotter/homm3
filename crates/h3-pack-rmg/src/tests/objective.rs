@@ -126,7 +126,7 @@ fn traced_on(
     (generate(core, part, s, seed, &mut trace), trace)
 }
 
-/// The default preset (E30 decision 10): the lab's weights doubled, the starts at half the least, no bound, the original's mean seas,
+/// The default preset (E30 decision 10): the lab's weights, the equal starts' 1 beside them, no bound, the original's mean seas,
 /// one try (E30 T2e), more work the larger the map. Every size's configuration is accepted.
 #[test]
 fn the_default_preset_is_the_labs() {
@@ -148,7 +148,7 @@ fn the_default_preset_is_the_labs() {
             "starts"
         ]
         .map(weight),
-        [8, 8, 4, 2, 2, 2, 2, 2, 1]
+        [4, 4, 2, 1, 1, 1, 1, 1, 1]
     );
     assert_eq!(
         ["shipyards", "apart", "ungated", "pieces"].map(weight),

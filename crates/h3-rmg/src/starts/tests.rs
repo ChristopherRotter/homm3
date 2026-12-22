@@ -29,9 +29,10 @@ fn starts(all: &[(ZoneKind, i32, i32)], connections: &[[usize; 2]]) -> Starts {
     Starts::new(&zones(all), &connections, &positions)
 }
 
-/// A zone of `area` around `at`, in cells.
-fn plot(area: u64, at: [u64; 2]) -> Plot {
-    Plot::new(area, area, at.map(|v| v * area))
+/// The land and the ways of zones of (cells, middle in cells), without cells no land.
+fn unequal(starts: &Starts, whole: u32, map: &[(u64, [u64; 2])]) -> [Option<u32>; 2] {
+    let middle = |k: usize| centroid(map[k].0, map[k].1.map(|v| v * map[k].0));
+    [starts.land(whole, |k| map[k].0), starts.ways(whole, middle)]
 }
 
 use ZoneKind::{ComputerStart, HumanStart, Junction, Treasure};
@@ -72,39 +73,36 @@ fn the_best_and_the_worst_served_are_compared() {
         (Treasure, 0, 10),
     ];
     let all = starts(&three, &[[0, 3], [3, 1], [2, 3], [0, 1]]);
-    let map = [
-        plot(50, [0, 0]),
-        plot(160, [6, 8]),
-        plot(45, [30, 0]),
-        plot(9, [0, 0]),
-    ];
+    let map = [(50, [0, 0]), (160, [6, 8]), (45, [30, 0]), (9, [0, 0])];
     // Land 50, 40 and 45 for one demand; ways 5 (of 0 and 10), 10 and 30.
-    let unequal = all.unequal(WHOLE, |k| map[k]);
-    assert_eq!(unequal, [Some(2_000), Some(8_333)]);
+    assert_eq!(unequal(&all, WHOLE, &map), [Some(2_000), Some(8_333)]);
     // As exact as it is asked for.
-    assert_eq!(all.unequal(1 << 20, |k| map[k])[0], Some(209_715));
+    assert_eq!(unequal(&all, 1 << 20, &map)[0], Some(209_715));
     // Without the middle of zone 3, one way alone is left, zone 0's and 1's.
-    let one_way = |k: usize| if k == 3 { Plot::default() } else { map[k] };
-    assert_eq!(all.unequal(WHOLE, one_way), [Some(2_000), Some(0)]);
+    let without = |k: usize| {
+        let mut map = map;
+        map[k].0 = 0;
+        unequal(&all, WHOLE, &map)
+    };
+    assert_eq!(without(3), [Some(2_000), Some(0)]);
     // A start without land is served nothing; nor has it a way.
-    let no_land = |k: usize| if k == 1 { Plot::default() } else { map[k] };
-    assert_eq!(all.unequal(WHOLE, no_land), [Some(WHOLE), Some(WHOLE)]);
-    assert_eq!(all.unequal(WHOLE, |_| Plot::default()), [Some(0), None]);
+    assert_eq!(without(1), [Some(WHOLE), Some(WHOLE)]);
+    assert_eq!(unequal(&all, WHOLE, &[(0, [0; 2]); 4]), [Some(0), None]);
 }
 
 // covers: RMG-AIM-013
 /// Nothing to compare with one player; no ways where fewer than two starts have a connection.
 #[test]
 fn one_start_is_equal_to_itself() {
-    let map = |k: usize| plot(10 + k as u64, [k as u64, 0]);
+    let map = [0, 1, 2].map(|k| (10 + k, [k, 0]));
     let one = starts(&[(HumanStart, 0, 10), (Treasure, 0, 10)], &[[0, 1]]);
-    assert_eq!(one.unequal(WHOLE, map), [None, None]);
-    assert_eq!(Starts::default().unequal(WHOLE, map), [None, None]);
+    assert_eq!(unequal(&one, WHOLE, &map), [None, None]);
+    assert_eq!(unequal(&Starts::default(), WHOLE, &map), [None, None]);
     let two = [(HumanStart, 0, 10), (HumanStart, 1, 10), (Treasure, 0, 10)];
-    let unequal = |ends: &[[usize; 2]]| starts(&two, ends).unequal(WHOLE, map);
-    assert_eq!(unequal(&[]), [Some(909), None]);
-    assert_eq!(unequal(&[[0, 2]]), [Some(909), None]);
-    assert_eq!(unequal(&[[0, 2], [1, 2]]), [Some(909), Some(5_000)]);
+    let of = |ends: &[[usize; 2]]| unequal(&starts(&two, ends), WHOLE, &map);
+    assert_eq!(of(&[]), [Some(909), None]);
+    assert_eq!(of(&[[0, 2]]), [Some(909), None]);
+    assert_eq!(of(&[[0, 2], [1, 2]]), [Some(909), Some(5_000)]);
 }
 
 /// The greatest land and demands there can be keep their room.
@@ -112,14 +110,10 @@ fn one_start_is_equal_to_itself() {
 fn the_greatest_numbers_fit() {
     let all = [(HumanStart, 0, i32::MAX), (HumanStart, 1, 1)];
     let both = starts(&all, &[[0, 1]]);
-    let most = Plot::new((1 << 40) - 1, 144 * 144, [143 * 144 * 144; 2]);
-    let map = |k: usize| {
-        if k == 0 {
-            Plot::new(1, 1, [0; 2])
-        } else {
-            most
-        }
-    };
-    assert_eq!(both.unequal(1 << 20, map), [Some(1 << 20), Some(0)]);
-    assert_eq!(most.middle, Some([143 * 256; 2]));
+    let area = |k: usize| [1, (1 << 40) - 1][k];
+    assert_eq!(both.land(1 << 20, area), Some(1 << 20));
+    let corner = centroid(144 * 144, [143 * 144 * 144; 2]);
+    assert_eq!(corner, Some([143 * 256; 2]));
+    let middle = |k: usize| [Some([0; 2]), corner][k];
+    assert_eq!(both.ways(1 << 20, middle), Some(0));
 }

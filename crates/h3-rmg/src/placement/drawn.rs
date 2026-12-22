@@ -8,11 +8,12 @@ use alloc::vec::Vec;
 use super::Probe;
 use super::cut::{AREA_CELL, ONE, Shape};
 use super::estimate::{Aims, Estimate, Ground, Meeting, Worth, doubt, unequal};
-use super::problem::{Layout, Problem, UNIT, apart};
+use super::problem::{Layout, Problem, apart};
 use crate::cells::Cell;
 use crate::layout::ZoneGenerator;
 use crate::objective::LayoutObjective;
 use crate::settings::Water;
+use crate::starts::centroid;
 
 /// The common cells from which a connection is safe: on one level, among islands (a shipyard needs
 /// its site on both coasts), on two levels (a gate needs its footprint in both zones). Fitted to
@@ -74,10 +75,9 @@ impl Land {
         self.squares += (squares(to) - squares(from)) / 6 + n * y * y;
     }
 
-    /// Its centroid, in units; where it has none, that of nothing.
+    /// Its centroid, in units; without land the map's corner.
     fn middle(&self) -> [i32; 2] {
-        self.sum
-            .map(|v| (v << UNIT.ilog2()).checked_div(self.cells).unwrap_or(0) as i32)
+        centroid(self.cells, self.sum).unwrap_or_default()
     }
 
     /// The compactness, of [`ONE`], as `h3_rmg::LayoutMeasure` has it.

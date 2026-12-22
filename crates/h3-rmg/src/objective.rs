@@ -19,7 +19,7 @@ use crate::layout::ZoneGenerator;
 use crate::painter::{ROCK, WATER};
 use crate::plan::Way;
 use crate::settings::Water;
-use crate::starts::{Plot, Starts};
+use crate::starts::{Starts, centroid};
 
 /// The worst score, a whole in ten-thousandths; the best is 0.
 pub const WORST: u32 = 10_000;
@@ -481,18 +481,18 @@ fn sea_error(state: &StepState<'_>, target: u16) -> Measured {
     errors([error(water as u128 * u128::from(WORST), asked)].into_iter())
 }
 
-/// How unlike the players' start zones are served ([`Starts::unequal`]): by their land, and by the
+/// How unlike the players' start zones are served ([`Starts`]): by their land, and by the
 /// ways to the template zones they are connected with. A zone without land has no middle, so none
 /// leads to it, nor to step 2's water zones.
 // rule: RMG-AIM-013
 fn starts(state: &StepState<'_>, regions: &[Region]) -> [Option<u32>; 2] {
     let template = state.template;
     let starts = Starts::new(&template.zones, &template.connections, state.positions);
-    let land = |k: usize| {
-        let region = regions.get(k).copied().unwrap_or_default();
-        Plot::new(region.land, region.land, region.sum)
-    };
-    starts.unequal(WORST, land)
+    let region = |k: usize| regions.get(k).copied().unwrap_or_default();
+    [
+        starts.land(WORST, |k| region(k).land),
+        starts.ways(WORST, |k| centroid(region(k).land, region(k).sum)),
+    ]
 }
 
 #[cfg(test)]

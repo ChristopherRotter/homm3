@@ -160,12 +160,11 @@ fn unlike_starts_are_seen() {
     let rows: Vec<&str> = above.into_iter().chain(below).collect();
     assert_eq!(judged(&p, &[0, 0, 1], &rows, false).starts, None);
     p.starts = Starts::new(&zones, &ends, &[Some(0); 8]);
-    // Land 8 and 6; ways 3 and, half a column aside, 2.
-    let ways = 1.0 - 4.25_f64.sqrt() / 3.0;
-    let mean = (0.25 + ways) / 2.0 * ONE as f64;
+    // Ways of 3 and, half a column aside, 2; the land, 8 and 6, is the repair's.
+    let half = (1.0 - 4.25_f64.sqrt() / 3.0) / 2.0 * ONE as f64;
     let seen = judged(&p, &[0, 0, 1], &rows, false).starts;
     let seen = seen.expect("two players") as f64;
-    assert!((seen - mean).abs() < 1e-3 * ONE as f64, "{seen} {mean}");
+    assert!((seen - half).abs() < 1e-3 * ONE as f64, "{seen} {half}");
 }
 
 // covers: RMG-AIM-009

@@ -26,24 +26,11 @@ struct Start {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Starts(Vec<Start>);
 
-/// A zone's land on a map.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct Plot {
-    /// Its area, in any unit all zones share, under 2^40.
-    pub area: u64,
-    /// Its middle, in 1/256 of a cell; none without land.
-    pub middle: Option<[i32; 2]>,
-}
-
-impl Plot {
-    /// The land of `cells` cells whose x and y sum to `sum`, of the area `area`.
-    pub fn new(area: u64, cells: u64, sum: [u64; 2]) -> Self {
-        let mean = |v: u64| (v * FINE).checked_div(cells).map(|v| v as i32);
-        Self {
-            area,
-            middle: mean(sum[0]).zip(mean(sum[1])).map(<[i32; 2]>::from),
-        }
-    }
+/// The centroid of a zone of `cells` cells whose x and y sum to `sum`, in 1/256 of a cell; none
+/// without any.
+pub fn centroid(cells: u64, sum: [u64; 2]) -> Option<[i32; 2]> {
+    let [x, y] = sum.map(|v| (v * FINE).checked_div(cells).map(|v| v as i32));
+    x.zip(y).map(<[i32; 2]>::from)
 }
 
 impl Starts {
@@ -81,22 +68,28 @@ impl Starts {
         )
     }
 
-    /// What is unequal of the starts, each a share of `whole`, half up: 1 − the least / the greatest
-    /// of the players' zones' land for their demand; and of the ways, middle to middle, from them to
-    /// the zones they are connected with, each zone's mean (across the levels as the plan shows it).
-    /// None with nothing to compare: fewer than two players, or two zones that have such a way.
+    /// How unlike the players' zones' land is for their demand, by each zone's `area` in any one
+    /// unit, under 2^40: 1 − the least / the greatest, of `whole`, half up; none with fewer than two.
     // rule: RMG-AIM-013
-    pub fn unequal(&self, whole: u32, land: impl Fn(usize) -> Plot) -> [Option<u32>; 2] {
-        // Of areas under 2^40, demands from 1 to 2^62: up to 2^104.
-        let served = (self.0.iter()).map(|s| (u128::from(land(s.zone).area) << 64) / s.demand);
-        let ways = self.0.iter().filter_map(|s| {
-            let from = land(s.zone).middle?;
+    pub fn land(&self, whole: u32, area: impl Fn(usize) -> u64) -> Option<u32> {
+        // Demands from 1 to 2^62: up to 2^104.
+        let served = |s: &Start| (u128::from(area(s.zone)) << 64) / s.demand;
+        apart(whole, self.0.iter().map(served))
+    }
+
+    /// How unlike their ways are, straight from `middle` to middle (in units of a cell's, none
+    /// without land), to the zones they are connected with, each zone's mean, across the levels as
+    /// the plan shows it: as [`Starts::land`]; none where fewer than two have a way.
+    // rule: RMG-AIM-013
+    pub fn ways(&self, whole: u32, middle: impl Fn(usize) -> Option<[i32; 2]>) -> Option<u32> {
+        let mean = |s: &Start| {
+            let from = middle(s.zone)?;
             let (sum, count) = (s.beside.iter())
-                .filter_map(|&k| land(k).middle)
+                .filter_map(|&k| middle(k))
                 .fold((0, 0), |(sum, count), to| (sum + way(from, to), count + 1));
             u64::checked_div(sum << 8, count).map(u128::from)
-        });
-        [apart(whole, served), apart(whole, ways)]
+        };
+        apart(whole, self.0.iter().filter_map(mean))
     }
 }
 
