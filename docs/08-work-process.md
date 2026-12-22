@@ -311,7 +311,7 @@ fetch; if the user pushed to the branch in between, their commits win: rebase on
 
 ## Releases
 
-A release is one commit of `master` for everything (E22, decisions 4 to 9): the server's and the client's archives, the image and their source, built, tried and drafted by `.github/workflows/release.yml`, which the user starts by hand and approves. **No agent tags, publishes, or starts it with `publish` on.** What the numbers promise, below 1.0 and from then on: ADR-0033. The first release waits for the client to join a server (SRV-Q47) and for the project's name (Q2).
+A release is one commit of `master` for everything (E22, decisions 4 to 9): the server's and the client's archives, the image and their source, built, tried and drafted by `.github/workflows/release.yml`, which the user starts by hand and approves. **No agent tags, publishes, or starts it with `publish` on.** What the numbers promise, below 1.0 and from then on: ADR-0033. The first release waits for the client to join a server (SRV-Q47: built, the user's hand test open) and for the project's name (Q2).
 
 **A pull request that changes `.github/workflows/`, `packaging/` or `.github/CODEOWNERS` is merged only with the user's approval of that pull request** (the user, 2026-12-22, SRV-Q44): the agent that opened it asks, names these files and waits. GitHub enforces it once the user has set the ruleset for it (E22's epic, M3, step 5); until then this rule is all there is.
 
