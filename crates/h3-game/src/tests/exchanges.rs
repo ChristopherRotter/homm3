@@ -520,7 +520,8 @@ fn a_hero_the_open_decision_does_not_hold_is_managed_as_without_one() {
     managed_beside((&before, &met), &rules, (third, ArmyRef::Hero(RED_HERO)));
     // An army dialog's.
     let mut setup = manage_setup(&rules);
-    setup.heroes[0].army = HeroArmy::Custom(vec![gogs(0, 2), gogs(1, 5), gogs(2, 1), gogs(3, 1)]);
+    // A full army: the imps find no slot.
+    setup.heroes[0].army = HeroArmy::Custom((0..7).map(|at| gogs(at, 2)).collect());
     setup.map.objects = vec![object(&rules, "t:monster", Pos::new(1, 1, 0), JOINING)];
     let before = GameState::new(&rules, &setup, 7).unwrap();
     let mut asked = before.clone();
