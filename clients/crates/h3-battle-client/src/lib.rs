@@ -38,8 +38,10 @@ pub mod boxes;
 #[cfg(test)]
 mod clicks;
 pub mod connect;
+pub mod folder;
 pub mod game_seat;
 pub mod gate;
+pub mod install;
 pub mod live;
 pub mod lods;
 pub mod log;
@@ -57,6 +59,7 @@ pub mod spellbook;
 pub mod sprite;
 pub mod stats;
 pub mod text;
+pub mod version;
 pub mod video;
 pub mod videos;
 pub mod window;

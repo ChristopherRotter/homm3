@@ -34,6 +34,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use h3_battle_client::assets;
+use h3_battle_client::folder;
 use h3_contracts::PlayerId;
 use h3_protocol::wire::game::GameCommand;
 use h3_render::Bugs;
@@ -222,8 +223,8 @@ impl Options {
             computers,
             token,
             name: name.unwrap_or_else(|| "player".to_owned()),
-            pins: pins.unwrap_or_else(|| PathBuf::from("pins.txt")),
-            packs: packs.unwrap_or_else(|| assets::clients_dir().join("../packs")),
+            pins: pins.map_or_else(|| folder::file(folder::PINS), Ok)?,
+            packs: packs.unwrap_or_else(assets::packs_dir),
             days,
             script,
             drop,

@@ -16,17 +16,16 @@
 //!   others black until their task, the cursor the shell's arrow; the words still read from
 //!   standard input. Closing the window ends it. The main menu takes the mouse and its hotkeys
 //!   (T6a: `h3_view::shell::menu`, the key table `h3_view::shell::keys`; since M2's review the
-//!   user's file over it as the battle window's, `--keys`, else `keys.toml` here: its `[shell]`),
-//!   New Game's and Load Game's menus theirs (T6b1), each press playing its sample
+//!   user's file over it as the battle window's, `--keys`, else the player's `keys.toml`: its
+//!   `[shell]`), New Game's and Load Game's menus theirs (T6b1), each press playing its sample
 //!   (`button.wav`); the music (`MAINMENU.MP3`, looping) is asked for as each menu opens, as
-//!   `main_menu_run` and `game_type_menu_run` ask for it (the track playing goes on). High
-//!   Scores' tables are the window's scores file's (E27 M4 T1b: `--scores`, else `scores.toml`
-//!   here; none there: `CampHigh.txt`'s defaults), written whole as Reset's OK resets them; the
-//!   replay starts from the defaults and writes none. A game begun is played (E27, "Begin calls
-//!   play"): at the loading screen's black the shell hands it to the map client's play
-//!   (`h3_map_client::play::play`, E24 M5 T2b's API) with the window and the sound lent, and
-//!   takes play's end as its own ([`play_ended`]); the replay and the words stop at play as
-//!   before.
+//!   `main_menu_run` and `game_type_menu_run` ask for it (the track playing goes on). High Scores'
+//!   tables are the window's scores file's (E27 M4 T1b: `--scores`, else the player's
+//!   `scores.toml`; none there: `CampHigh.txt`'s defaults), written whole as Reset's OK resets
+//!   them; the replay starts from the defaults and writes none. A game begun is played (E27, "Begin
+//!   calls play"): at the loading screen's black the shell hands it to the map client's play
+//!   (`h3_map_client::play::play`, E24 M5 T2b's API) with the window and the sound lent, and takes
+//!   play's end as its own ([`play_ended`]); the replay and the words stop at play as before.
 //!
 //! `--no-intro` starts at the main menu (the setting `Show Intro` off); else the start's clips
 //! play first (T5a: `h3_view::shell::start`, read from the video archives, `introrim.pcx` from the
@@ -105,6 +104,7 @@ use h3_view::shell::{Ended, Game, PlayEnd, Request, Screen, Shell, text};
 
 use h3_battle_client::assets;
 use h3_battle_client::audio::HostSound;
+use h3_battle_client::folder;
 use h3_battle_client::lods::Lods;
 use h3_battle_client::videos::Videos;
 
@@ -148,18 +148,22 @@ pub struct Options {
     bink_video: bool,
     /// The effects setting (0 to 9), when given.
     effects: Option<u8>,
+    /// The installation named (the command line's, else `$H3_INSTALL`'s); empty when none is, until
+    /// [`Options::settled`] finds one.
     install: PathBuf,
-    /// The window's key file (`--keys`; else `keys.toml` here if there is one: its `[shell]`
-    /// table, M2's review of E27, as the battle window's `[battle]`).
+    /// The window's key file (`--keys`; else the player's `keys.toml` if there is one,
+    /// `h3_battle_client::folder`: its `[shell]` table, M2's review of E27, as the battle window's
+    /// `[battle]`).
     keys: Option<PathBuf>,
-    /// The window's scores file (E27 M4 T1b: `--scores`; else `scores.toml` here, beside the
-    /// settings' and the keys', *provisional*).
+    /// The window's scores file (E27 M4 T1b: `--scores`; else the player's `scores.toml`, beside
+    /// the settings' and the keys').
     scores: Option<PathBuf>,
-    /// The saves' folder (E27 M4 T4b1: `--games`; else `games` here, *provisional*): the load
-    /// mode lists its saves, a replay's the harness's made saves.
+    /// The saves' folder (E27 M4 T4b1: `--games`; else in a window the player's
+    /// ([`crate::saves::folder`]), in a replay `games` here): the load mode lists its saves, a
+    /// replay's the harness's made saves.
     games: Option<PathBuf>,
-    /// The settings file (E27 M5 T2b1: `--settings`; else in a window `settings.toml` here, the
-    /// battle window's, *provisional*): the system options' settings read from it and written
+    /// The settings file (E27 M5 T2b1: `--settings`; else in a window the player's
+    /// `settings.toml`, the battle window's): the system options' settings read from it and written
     /// at their close after a change; a replay's the harness's (a recipe's registry). Its
     /// `[graphics]` read as each play begins in a window (E27 M5 T7, decision 116), never in a
     /// replay.
@@ -171,7 +175,8 @@ impl Options {
     /// [--input-step <ms>] [--backgrounds <n>,…] [--maps <file>] [--probes <file>] | --window [--scale <n>]
     /// [--keys <file>] [--scores <file>]] [--games <dir>] [--settings <file>] [--no-intro]
     /// [--video-quality high|low] [--effects <0..9>] [--install <dir>]`; the installation
-    /// defaults to `$H3_INSTALL`, then the repository's `original-data/install`.
+    /// defaults to `$H3_INSTALL`, else a replay's and a window's are found as they start
+    /// ([`Options::settled`]).
     ///
     /// # Errors
     /// An unknown argument, a flag without its value, or two modes.
@@ -269,15 +274,12 @@ impl Options {
             (None, None) => Mode::Words(script),
             _ => return Err("shell: --steps and --frames go together".into()),
         };
-        let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
         Ok(Self {
             mode,
             intro,
             bink_video,
             effects,
-            install: install
-                .or(env)
-                .unwrap_or_else(|| manifest.join("../../../original-data/install")),
+            install: install.or(env).unwrap_or_default(),
             keys,
             scores,
             games,
@@ -285,24 +287,72 @@ impl Options {
         })
     }
 
-    /// The saves' folder: `--games`'s, else [`crate::saves::GAMES`] in the working directory.
-    fn games(&self) -> PathBuf {
-        self.games
-            .clone()
-            .unwrap_or_else(|| PathBuf::from(crate::saves::GAMES))
+    /// The options of a player's start (E22 M4): the shell in a window, everything by default.
+    #[must_use]
+    pub fn player() -> Self {
+        let env = std::env::var_os(h3_battle_client::install::INSTALL_VAR).map(PathBuf::from);
+        Self {
+            mode: Mode::Window(None),
+            intro: true,
+            bink_video: true,
+            effects: None,
+            install: env.unwrap_or_default(),
+            keys: None,
+            scores: None,
+            games: None,
+            settings: None,
+        }
+    }
+
+    /// The options with the installation settled (E22 M4): the one named; else a replay's the
+    /// checkout's copy, as the viewers', and a window's found or asked for
+    /// ([`crate::install::settle`]).
+    ///
+    /// # Errors
+    /// A window's: the one named is none, or none is found and nobody names one.
+    fn settled(&self) -> Result<Self, String> {
+        let named = Some(self.install.as_path()).filter(|dir| !dir.as_os_str().is_empty());
+        let install = match (&self.mode, named) {
+            (Mode::Window(_), named) => crate::install::settle(named)?,
+            (_, Some(dir)) => dir.to_path_buf(),
+            (_, None) => h3_battle_client::install::default_dir(),
+        };
+        Ok(Self {
+            install,
+            ..self.clone()
+        })
+    }
+
+    /// The saves' folder: `--games`'s, else a window's the player's ([`crate::saves::folder`]),
+    /// a replay's [`crate::saves::GAMES`] in the working directory, never the player's own saves.
+    ///
+    /// # Errors
+    /// There is no folder for them.
+    fn games(&self) -> Result<PathBuf, String> {
+        match (&self.games, &self.mode) {
+            (Some(games), _) => Ok(games.clone()),
+            (None, Mode::Window(_)) => crate::saves::folder(),
+            (None, _) => Ok(PathBuf::from(crate::saves::GAMES)),
+        }
     }
 
     /// The system options' settings (E27 M5 T2b1, *provisional*): the settings file's
-    /// (`--settings`, else in a window [`SETTINGS_FILE`] here) when it is there, else a first
-    /// run's (`h3_view::shell::system::Settings::read`), each value its reading left out told on
-    /// standard error; the file the dialog writes them to (none in a replay or a script without
-    /// `--settings`).
+    /// (`--settings`, else in a window the player's, `h3_battle_client::folder`: the battle
+    /// window's, `[battle]` the combat options', `[system]` the system options', since E27 M5 T7
+    /// `[graphics]` play's graphics options, `h3_map_client::play::Graphics`) when it is there,
+    /// else a first run's (`h3_view::shell::system::Settings::read`), each value its reading left
+    /// out told on standard error; the file the dialog writes them to (none in a replay or a script
+    /// without `--settings`).
     ///
     /// # Errors
     /// The file does not read, or is not the settings' TOML.
     fn settings(&self) -> Result<(h3_view::shell::system::Settings, Option<PathBuf>), String> {
         let window = matches!(self.mode, Mode::Window(_));
-        let path = (self.settings.clone()).or_else(|| window.then(|| PathBuf::from(SETTINGS_FILE)));
+        let path = match &self.settings {
+            Some(path) => Some(path.clone()),
+            None if window => Some(folder::file(folder::SETTINGS)?),
+            None => None,
+        };
         let text = match &path {
             Some(p) => match fs::read_to_string(p) {
                 Ok(text) => Some(text),
@@ -323,15 +373,6 @@ impl Options {
         Ok((settings, path))
     }
 }
-
-/// The settings file looked for in the working directory (E27 M5 T2b1, *provisional*: the battle
-/// window's, `[battle]` the combat options', `[system]` the system options', since E27 M5 T7
-/// `[graphics]` play's graphics options, `h3_map_client::play::Graphics`).
-const SETTINGS_FILE: &str = "settings.toml";
-
-/// The window's scores file looked for in the working directory (E27 M4 T1b, *provisional*:
-/// beside `settings.toml` and `keys.toml`).
-const SCORES_FILE: &str = "scores.toml";
 
 /// The scores file's text at `path` (E27 M4 T1b): none when there is none yet (a first run's, or
 /// one never reset: the defaults).
@@ -383,36 +424,83 @@ fn point(s: &str) -> Result<[i32; 2], String> {
 /// Runs the shell as the options say.
 #[must_use]
 pub fn run(options: &Options) -> ExitCode {
-    let done = match &options.mode {
-        Mode::Words(script) => return words(options.intro, script.as_deref()),
+    if let Mode::Words(script) = &options.mode {
+        return words(options.intro, script.as_deref());
+    }
+    match drawn(options) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("h3-client shell: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// The player's start (E22 M4): the shell in its window ([`Options::player`]).
+///
+/// # Errors
+/// The program's own files, the installation, the player's folder or the window.
+pub fn start() -> Result<(), String> {
+    drawn(&Options::player())
+}
+
+/// Reads the program's own files that the window and play read, the original's aside (E22 M4:
+/// whether a package is whole): the line to tell.
+///
+/// # Errors
+/// The first that is missing or does not read.
+pub fn check() -> Result<String, String> {
+    assets::check_data()?;
+    let clients = assets::clients_dir();
+    let read = |path: PathBuf| {
+        fs::read_to_string(&path)
+            .map_err(|e| format!("{}: {e}", path.display()))
+            .map(|text| (path.display().to_string(), text))
+    };
+    let (path, text) = read(clients.join("layouts").join("shell.toml"))?;
+    look::parse_layout(&text).map_err(|e| format!("{path}: {e}"))?;
+    let tables = assets::load(&assets::default_dir(), assets::ALL)?;
+    let keys = h3_battle_client::text::default_keys();
+    let (path, text) = read(keys.clone())?;
+    let entries = h3_battle_client::text::entries(&tables);
+    let parsed =
+        h3_ui::text::keys::Keys::parse(&text, &entries).map_err(|e| format!("{path}: {e}"))?;
+    h3_battle_client::text::own_pack(&keys, &parsed)?;
+    h3_battle_client::maps::rules()?;
+    h3_map_client::check_data(&clients.join("map"))?;
+    Ok(format!(
+        "the program's own files are whole ({})",
+        clients.display()
+    ))
+}
+
+/// A replay or the window.
+fn drawn(options: &Options) -> Result<(), String> {
+    assets::check_data()?;
+    let options = &options.settled()?;
+    match &options.mode {
+        Mode::Words(_) => Ok(()),
         // A replay's High Scores start from the defaults (as the recipes' runs: no HiScore.dat)
         // and write no file.
         Mode::Replay { maps, .. } => maps_named(maps.as_deref())
             .and_then(|only| {
                 // The replay lists the saves once, at its start (E27 M4 T6, the review's B4).
-                let given = (only.as_deref(), options.games(), true);
+                let given = (only.as_deref(), options.games()?, true);
                 Drawer::load(&options.install, Bugs::Original, given, None)
             })
             .and_then(|drawer| replay_steps(options, &drawer)),
         Mode::Window(scale) => {
-            let path = options
-                .scores
-                .clone()
-                .unwrap_or_else(|| PathBuf::from(SCORES_FILE));
+            let path = match &options.scores {
+                Some(path) => path.clone(),
+                None => folder::file(folder::SCORES)?,
+            };
             scores_text(&path)
                 .and_then(|text| {
                     let file = Some((path.as_path(), text.as_deref()));
-                    let given = (None, options.games(), false);
+                    let given = (None, options.games()?, false);
                     Drawer::load(&options.install, Bugs::Fixed, given, file)
                 })
                 .and_then(|drawer| in_window(options, *scale, &drawer, &path))
-        }
-    };
-    match done {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(e) => {
-            eprintln!("h3-client shell: {e}");
-            ExitCode::FAILURE
         }
     }
 }
