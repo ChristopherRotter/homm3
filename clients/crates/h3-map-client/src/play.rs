@@ -88,6 +88,7 @@ use h3_battle_client::writes;
 use h3_map_view::clock::{ChatLine, Line, Said};
 use h3_map_view::timeline::Typed;
 
+mod leave;
 mod link;
 use link::Refused;
 
@@ -165,8 +166,16 @@ pub enum End {
     Quit,
     /// The game over (E27 M5 T1a, decision 80; GAM-END-007): its result as the engine told every
     /// player, the day and the screen's score ([`Over`]). The boxes at a scenario's end are the
-    /// map client's (not built yet), the screens after it the host's.
+    /// map client's (since E24 M8 T8b, `crate::leaving`), the screens after it the host's.
     Over(Over),
+    /// The seat's player out of a server's game that goes on (E24 M8 T8b, MCL-Q151 (a),
+    /// *provisional*: the original's machine closes its network then): told so on `day`, the view
+    /// left. The host's lost screen follows, its seat's connection closed
+    /// ([`crate::leaving::closing`]).
+    Eliminated {
+        /// The day.
+        day: u32,
+    },
 }
 
 /// The game over as play ends with it (E27 M5 T1a; the day and the score since E27 M5 T6b,
@@ -175,6 +184,9 @@ pub enum End {
 pub struct Over {
     /// The result as the engine told every player.
     pub result: GameResult,
+    /// Whether the window's players won (E24 M8 T8b): a human of the window is of the winning team
+    /// (a server's seat's own player, a hot seat's any).
+    pub won: bool,
     /// The day it ended on (`GameObservation::day`, public).
     pub day: u32,
     /// The screen's player's colour and score (GAM-SCO-001, -002; E10 T10c): the last view's
@@ -344,6 +356,10 @@ fn played(
     if humans.len() > 1 {
         kept.hold(started / 1_000_000);
     }
+    // What a loaded game's players were told before (E24 M8 T8b).
+    for seat in hot.seats().iter().filter(|s| s.human) {
+        (kept.standing).begin(seat.player.raw(), seat.told(), seat.view.as_ref());
+    }
     let mut views = 0_usize;
     loop {
         let Some(player) = hot.turn() else {
@@ -447,12 +463,25 @@ pub(crate) fn without_turn<H: GameHost>(hot: &Seats<H>, last: Option<PlayerId>) 
     let mut views: Vec<_> = views.collect();
     views.sort_by_key(|&(later, colour, _)| (later, colour));
     let day = views.first().map_or(0, |(_, _, v)| v.day);
+    // A human here of the winning team (E24 M8 T8b).
+    let humans = hot.seats().iter().filter(|s| s.human);
+    let won = humans
+        .filter_map(|s| Some((s.player, s.view.as_ref()?)))
+        .any(|(p, v)| {
+            let team = v.players.get(p.index()).map(|p| p.team);
+            team.is_some() && result.winner == team
+        });
     let score = views
         .iter()
         .find_map(|&(_, colour, v)| v.score.map(|s| (colour, s)));
     (
         format!("the game is over ({result:?}): play ends"),
-        End::Over(Over { result, day, score }),
+        End::Over(Over {
+            result,
+            won,
+            day,
+            score,
+        }),
     )
 }
 
@@ -562,10 +591,39 @@ pub(crate) trait Hosting {
         (Vec::new(), Vec::new())
     }
 
+    /// What the server told of the others' seats since the last call (E24 M8 T8b:
+    /// [`crate::remote::Remote::presence`]); nothing in a hot seat.
+    fn presence(&mut self) -> Vec<crate::remote::Presence> {
+        Vec::new()
+    }
+
     /// What happened to the connection since the last call (E24 M8 T8a, design-m8 §8.50:
     /// [`crate::remote::Remote::news`]); nothing in a hot seat.
     fn news(&mut self) -> Vec<crate::remote::News> {
         Vec::new()
+    }
+
+    /// The viewer's seat resigned from a server's game (E24 M8 T8b: [`crate::remote::Remote::
+    /// resign`]): the game's refusal, the seat kept; a hot seat's is no seat to give up.
+    ///
+    /// # Errors
+    /// The connection dropped.
+    fn resign(&mut self) -> Result<Option<GameReject>, String> {
+        Ok(None)
+    }
+
+    /// A server's game stopped for another day (E24 M8 T8b: [`crate::remote::Remote::pause`]):
+    /// paused, asked of its host, or refused; no hot seat's.
+    ///
+    /// # Errors
+    /// The connection dropped; no server's game.
+    fn pause(&mut self) -> Result<crate::remote::Pausing, String> {
+        Err("no server's game".to_owned())
+    }
+
+    /// Whether the seat is dialed no more ([`crate::remote::Remote::gone`]); never in a hot seat.
+    fn gone(&self) -> bool {
+        false
     }
 
     /// Why the view must open again ([`crate::remote::Remote::anew`]); never in a hot seat.
@@ -623,6 +681,10 @@ impl Hosting for crate::remote::Online {
         (self.host().heard(), self.host().pinged())
     }
 
+    fn presence(&mut self) -> Vec<crate::remote::Presence> {
+        self.host().presence()
+    }
+
     fn battle_base(&self) -> Option<u32> {
         self.host().clock().map(|c| c.battle_ms)
     }
@@ -633,6 +695,18 @@ impl Hosting for crate::remote::Online {
 
     fn news(&mut self) -> Vec<crate::remote::News> {
         self.host().news()
+    }
+
+    fn resign(&mut self) -> Result<Option<GameReject>, String> {
+        self.host().resign()
+    }
+
+    fn pause(&mut self) -> Result<crate::remote::Pausing, String> {
+        self.host().pause()
+    }
+
+    fn gone(&self) -> bool {
+        crate::remote::Online::gone(self).is_some()
     }
 
     fn anew(&mut self) -> Option<crate::remote::Anew> {
@@ -701,7 +775,10 @@ struct Kept {
     /// [`window::Session::warning_sample`]).
     warning: Option<Option<u32>>,
     /// The chat's sounds' lengths once read (E24 M8 T5b2c4b, [`window::Session::chat_samples`]).
-    chat_samples: Option<[Option<u32>; 2]>,
+    chat_samples: Option<[Option<u32>; 3]>,
+    /// The players' own names by their colours (E24 M8 T7e, MCL-Q107 (c): a network game's, its
+    /// setup's slots'); none, the colours'.
+    names: BTreeMap<u8, String>,
     /// The other human players acting as the chat last looked, by colour (E24 M8 T5b2c4b: another
     /// human's turn's line as it begins, `network_message`'s 1016); none before it looked.
     acting: Option<Vec<u8>>,
@@ -732,6 +809,15 @@ struct Kept {
     back: bool,
     /// What the player is to be told of the connection, in the chat or a battle's log.
     link: Vec<h3_map_view::clock::Linked>,
+    /// What this machine's players were told of the eliminations, and what an End Turn left to tell
+    /// the next view (E24 M8 T8b, `play/leave.rs`).
+    standing: h3_map_view::ending::Standing,
+    facts: Vec<h3_map_view::ending::Fact>,
+    /// The number of the last message looked at for another player's ask to stop (E24 M8 T8b).
+    asked: u32,
+    /// Which players were human as the chat last looked (E24 M8 T8b: a player handed over since
+    /// left the game); none before it looked.
+    human: Option<Vec<bool>>,
     /// Why the view must open again (E24 M8 T8a step 4, [`window::Session::anew`]), until it is left.
     anew: Option<&'static str>,
     /// When the view opened, on the session's clock (E24 M8 T8a: a server's time left told before
@@ -740,6 +826,26 @@ struct Kept {
 }
 
 impl Kept {
+    /// A server's game's as it starts (E24 M8 T7e): `shown`'s names, and the lines the chat opens
+    /// with, none drawn yet (the wait's at Begin, MCL-Q117 (a)).
+    fn of_setup(shown: &crate::connect::Shown) -> Self {
+        let line = |(from, text): &(u8, String)| {
+            let line = Line {
+                from: *from,
+                to: None,
+                whisper: false,
+                text: text.clone(),
+            };
+            (Said::Player(line), None)
+        };
+        let names = (0_u8..).zip(&shown.names);
+        Self {
+            chat: shown.said.iter().map(line).collect(),
+            names: (names.filter_map(|(colour, name)| Some((colour, name.clone()?)))).collect(),
+            ..Self::default()
+        }
+    }
+
     /// The session's clock at the host's `now` (ms): the host's less the time held.
     fn clock(&self, now: u64) -> u64 {
         let holding = self.since.map_or(0, |since| now.saturating_sub(since));
@@ -812,7 +918,12 @@ where
         // where it was left). Else the viewer's next turn is its next day in this view. One the
         // game rejects (E24 M5 T8, F3, R3-1: a decision of the viewer's open) changes nothing.
         self.elapse(self.kept.clock(now))?;
-        if let Some(why) = self.held_refusal() {
+        // Over, or the viewer out of a server's game (E24 M8 T8b): the view goes on to its end. Out
+        // of a hot seat's it leaves the map by its End Turn (`ADV-QUIRK-62`).
+        if self.hot.result().is_some() || (self.out() && self.hot.online()) {
+            return Ok(Ended::Over);
+        }
+        if let Some(why) = self.held_refusal().filter(|_| !self.out()) {
             return Ok(Ended::Refused(why));
         }
         if self.shows() {
@@ -822,8 +933,11 @@ where
             self.shown = self.turns();
         }
         if !self.runs(now) {
+            if self.hot.result().is_some() {
+                return Ok(Ended::Over);
+            }
             // A server's game (E24 M8 T5a): the view waits through the other players' turns.
-            if self.hot.online() && self.hot.result().is_none() {
+            if self.hot.online() {
                 self.waits = true;
                 self.told = self.told_now();
                 self.humans = humans(self.hot, self.player);
@@ -896,8 +1010,10 @@ where
             self.read = true;
             self.elapse(at)?;
         }
-        // Waiting through the others' turns (E24 M8 T5a) the view's turn passed by design.
-        Ok(self.waits || self.runs(now))
+        // Waiting through the others' turns (E24 M8 T5a) the view's turn passed by design; at the
+        // game's end, or the viewer's, it goes on to its own (E24 M8 T8b).
+        let runs = self.runs(now);
+        Ok(self.waits || runs || self.ends())
     }
 
     fn waited(&mut self, now: u64) -> Result<Ended, String> {
@@ -920,10 +1036,7 @@ where
             self.shown = self.turns();
             return Ok(Ended::Again);
         }
-        if self.hot.result().is_some() {
-            self.waits = false;
-            return Ok(Ended::Left);
-        }
+        // The game over (E24 M8 T8b): the view waits on to its end ([`Self::leaving`]).
         Ok(if grew { Ended::Grew } else { Ended::Waits })
     }
 
@@ -1042,8 +1155,12 @@ where
             .collect();
     }
 
-    fn chat_samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 2]) -> [Option<u32>; 2] {
+    fn chat_samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 3]) -> [Option<u32>; 3] {
         *self.kept.chat_samples.get_or_insert_with(read)
+    }
+
+    fn names(&self) -> BTreeMap<u8, String> {
+        self.kept.names.clone()
     }
 
     fn humans(&self) -> Vec<u8> {
@@ -1076,6 +1193,7 @@ where
 
     fn heard(&mut self) -> Vec<Said> {
         self.linked();
+        self.leavings();
         let (lines, pings) = self.hot.heard();
         let mut said: Vec<Said> = lines
             .into_iter()
@@ -1137,6 +1255,7 @@ where
 
     fn link_said(&mut self) -> Vec<h3_map_view::clock::Linked> {
         self.linked();
+        self.leavings();
         std::mem::take(&mut self.kept.link)
     }
 
@@ -1475,7 +1594,8 @@ where
         // turn runs on once it came; a waiting defender's level-up's too (E24 M8 T6b1).
         self.hot.await_turn(self.player)?;
         self.follows();
-        Ok(self.runs(now))
+        let runs = self.runs(now);
+        Ok(runs || self.ends())
     }
 
     fn dialogs(&self) -> bool {
@@ -1489,12 +1609,12 @@ where
     // On another player's turn over a server the session read on under it (E24 M8 T5b2c3c,
     // [`Watched`]).
     fn system_options(&mut self, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
-        let colour = self.colour;
+        let (colour, online) = (self.colour, self.hot.online());
         let dialog = self
             .dialogs
             .as_deref_mut()
             .ok_or("no dialogs are lent")?
-            .system_options(colour, now)?;
+            .system_options(colour, now, online)?;
         let read = self.waits.then(|| Reader {
             hot: &mut *self.hot,
             clock: &*self.kept,
@@ -1543,11 +1663,32 @@ where
             // 0x5B30B0 sends a network game's at its change), where the views hold another.
             self.quick_combat(settings.quick_combat)?;
         }
-        Ok(ended(closed, || self.hot.restart_of(self.game)))
+        let end = ended(closed, || self.hot.restart_of(self.game));
+        // A server's game is left first (E24 M8 T8b).
+        if end.is_some() && self.hot.online() && !self.gives_up()? {
+            return Ok(None);
+        }
+        Ok(end)
     }
 
     fn settings(&self) -> Option<Settings> {
         self.kept.settings
+    }
+
+    fn player(&self) -> PlayerId {
+        self.player
+    }
+
+    fn told(&mut self, ended: bool) -> Vec<h3_map_view::ending::Fact> {
+        self.told_facts(ended)
+    }
+
+    fn leaving(&self) -> Option<crate::leaving::Leaving> {
+        self.leaves()
+    }
+
+    fn stop(&mut self) -> Result<String, String> {
+        self.stops()
     }
 }
 
@@ -1804,6 +1945,10 @@ where
     /// expected); since E24 M8 T6b3 while a server's game waits for another player's level-up
     /// (the commands held: none sent, the wait's box modal); none else.
     fn held_refusal(&self) -> Option<String> {
+        // Since E24 M8 T8b once the game is over or the viewer out of it.
+        if let Some(why) = self.ended_refusal() {
+            return Some(why);
+        }
         // Since E24 M8 T8a while the connection is lost: no command goes until the seat is back;
         // nor on a view that opens again.
         if self.hot.down() {
@@ -2206,7 +2351,7 @@ fn in_window(
 ///
 /// # Errors
 /// The layout does not read; the window does not open; no place for the settings file.
-fn open_window(
+pub(crate) fn open_window(
     title: String,
     folders: &Folders,
     scale: Option<u32>,
@@ -2256,30 +2401,22 @@ pub struct Windowed {
     /// An unattended run's battles pressed by the battle client's presser, not by hand (E24 M8
     /// T6a, `--pressed`: the runner's battles; play's default, whose `--by-hand` is the reverse).
     pub pressed: bool,
+    /// The map faded in after the host's black (E24 M8 T7e; `adventure_manager_start` 0x4076C7
+    /// fades every game's but a hot seat's): the shell's; a window of its own opens on the map.
+    pub fade_in: bool,
 }
 
-/// The seat of a server's game `online` played in a window of its own as `windowed` says, under
-/// the game's `rules`, `map` naming it (E24 M8 T5a, `h3-map-view connect --window`): the view's
-/// report (each line headed by its colour), whether its check held and how play ended.
-///
-/// # Errors
-/// As [`online_viewed`]'s; the window does not open.
-pub(crate) fn online_in_window(
-    online: &mut crate::remote::Online,
-    rules: &GameRuleset,
-    map: &Path,
-    windowed: &Windowed,
-) -> Result<(Vec<String>, bool, End), String> {
-    let title = format!("h3-map-view connect — {}", map.display());
-    let (mut win, mut sound, folders) =
-        open_window(title, &windowed.folders, windowed.scale, windowed.mute)?;
-    let mut options = window::Options::for_play(map, &folders, windowed.run, windowed.mute);
-    options.drawn_cursor = windowed.drawn_cursor;
-    // An unattended run's battles by hand too: the seat is played by hand; pressed (E24 M8 T6a:
-    // the runner's battles) where asked.
-    options.by_hand = windowed.run.is_some() && !windowed.pressed;
-    let host = (&mut win, &mut sound, None);
-    online_viewed(online, rules, map, host, &options)
+impl Windowed {
+    /// The window's options for the game `map` names.
+    pub(crate) fn options(&self, map: &Path) -> window::Options {
+        let mut options = window::Options::for_play(map, &self.folders, self.run, self.mute);
+        options.drawn_cursor = self.drawn_cursor;
+        // An unattended run's battles by hand too: the seat is played by hand; pressed (E24 M8
+        // T6a: the runner's battles) where asked.
+        options.by_hand = self.run.is_some() && !self.pressed;
+        options.fade_in = self.fade_in;
+        options
+    }
 }
 
 /// The seat of a server's game `online` played in the host's window and on its sound with the
@@ -2296,7 +2433,7 @@ pub(crate) fn online_in_window(
 pub(crate) fn online_viewed(
     online: &mut crate::remote::Online,
     rules: &GameRuleset,
-    map: &Path,
+    shown: &crate::connect::Shown,
     (window, sound, mut dialogs): Lent<'_, '_>,
     options: &window::Options,
 ) -> Result<(Vec<String>, bool, End), String> {
@@ -2322,8 +2459,21 @@ pub(crate) fn online_viewed(
     let mut kept = Kept {
         settings: dialogs.as_deref().map(Dialogs::settings),
         clocked: clocked(online, window),
-        ..Kept::default()
+        ..Kept::of_setup(shown)
     };
+    // What was told before the first view is its past (E24 M8 T8b); what is told while a view opens
+    // again is the next's.
+    let told = online.seat(player).map_or(0, hot_seat::Seat::told);
+    kept.asked = told;
+    (kept.standing).begin(
+        player.raw(),
+        told,
+        online.seat(player).and_then(|s| s.view.as_ref()),
+    );
+    // The heroes' facings as the last view left them; none before the first of a seat in its game's
+    // opening, which its whole record sets up. A seat taken again later begins where it stands, its
+    // heroes facing right (E24 M8 T7e). Read before a command of the seat's own.
+    let mut facings: Option<Vec<(u16, u8)>> = (!online.opening(player)).then(Vec::new);
     // The machine's Quick Combat for the seat's player at its view's first snapshot (E24 M8 T6c,
     // design-m8 §8.39: `game_main` 0x4EFE03 sends it at a network game's start), where it differs.
     if let Some(settings) = kept.settings {
@@ -2333,15 +2483,15 @@ pub(crate) fn online_viewed(
     // from those the view laid out (E24 M8 T8a, design-m8 §8.50 step 4): the next is set up from the
     // seat's as it was left, an unattended run's seconds counted over them all.
     let started = window.ticks_ns();
-    // The heroes' facings as the last view left them; none before the first, which its whole record
-    // sets up.
-    let mut facings: Option<Vec<(u16, u8)>> = None;
     let mut views = 0_usize;
     loop {
         // From where the seat stands now, a battle begun last held or not its own.
         let from = match &facings {
             Some(facings) => {
-                online.await_opening(player)?;
+                if let Err(why) = online.await_opening(player) {
+                    let end = gone_told(online, window, (options, colour), why, &mut lines)?;
+                    return Ok((lines, ok, end));
+                }
                 online.leave(player, facings.clone())
             }
             None => None,
@@ -2379,7 +2529,7 @@ pub(crate) fn online_viewed(
             hot: &mut *online,
             game: None,
             dialogs: lent(&mut dialogs),
-            map,
+            map: &shown.title,
             rules,
             player,
             colour,
@@ -2400,7 +2550,14 @@ pub(crate) fn online_viewed(
             lines.push(format!("before colour {colour}'s view:"));
             lines.extend(told.into_iter().map(|line| format!("  {line}")));
         }
-        match before? {
+        let before = match before {
+            Ok(before) => before,
+            Err(why) => {
+                let end = gone_told(online, window, (&options, colour), why, &mut lines)?;
+                return Ok((lines, ok, end));
+            }
+        };
+        match before {
             Before::Nothing => {}
             Before::Went => {
                 if kept.anew.take().is_some() {
@@ -2431,10 +2588,18 @@ pub(crate) fn online_viewed(
         // with its time left (SRV-Q32), each side's chess clock's warnings and run-out in its own
         // battle's log (`window::SideClock`); since E24 M8 T6b3 (design-m8 §8.38) a level-up's own
         // time and the attacker's wait for the defender's (the wait's box).
-        let (view, view_ok, end) = window::window(&options, Source::Session(&mut viewed), host)?;
+        let mut view = Vec::new();
+        let played = window::reported(&options, Source::Session(&mut viewed), host, &mut view);
         let left = viewed.left.take();
         lines.push(format!("colour {colour}'s view:"));
         lines.extend(view.into_iter().map(|line| format!("  {line}")));
+        let (view_ok, end) = match played {
+            Ok(played) => played,
+            Err(why) => {
+                let end = gone_told(online, window, (&options, colour), why, &mut lines)?;
+                return Ok((lines, ok, end));
+            }
+        };
         ok &= view_ok;
         let Some(left) = left else {
             return Ok((lines, ok, end));
@@ -2444,6 +2609,30 @@ pub(crate) fn online_viewed(
         kept.clocked = clocked(online, window);
         facings = Some(left.facings);
     }
+}
+
+/// How play ends when the session failed with `why`: a seat gone for good (E24 M8 T8b) is told so in
+/// a box over play's last frame, whatever it showed, framed in `colour`'s colours, then the main
+/// menu; what happened to `lines`.
+///
+/// # Errors
+/// `why`, of a seat not gone.
+fn gone_told(
+    online: &crate::remote::Online,
+    window: &mut Window,
+    (options, colour): (&window::Options, u8),
+    why: String,
+    lines: &mut Vec<String>,
+) -> Result<End, String> {
+    let Some(gone) = online.gone() else {
+        return Err(why);
+    };
+    lines.push(format!("the seat is gone: {gone:?} ({why})"));
+    let told = crate::leaving::gone::told(window, options, gone, colour);
+    Ok(told.unwrap_or_else(|e| {
+        lines.push(format!("the box of it: {e}"));
+        End::MainMenu
+    }))
 }
 
 /// A view of `online`'s seat `player` about to be set up from where it stands (E24 M8 T8a): its
@@ -2474,6 +2663,19 @@ fn view_due(
         }
         online.host().wait(crate::remote::SILENCE)?;
     }
+}
+
+/// What came of `online` read without waiting (E24 M8 T7e): whether its seat's view can open
+/// ([`view_opens`]), or its game is over already.
+///
+/// # Errors
+/// The connection dropped; a frame does not fold.
+pub(crate) fn view_ready(online: &mut crate::remote::Online) -> Result<bool, String> {
+    let player = online.host().player();
+    online.listen()?;
+    let view = online.seat(player).and_then(|s| s.view.as_ref());
+    let opens = view_opens(view, online.turn() == Some(player), player);
+    Ok(opens || online.result().is_some())
 }
 
 /// Whether a server's seat `player` with its observation `view` opens its view (E24 M8 T5b2a,
@@ -2584,6 +2786,7 @@ pub(crate) mod tests {
     use std::collections::BTreeMap;
 
     mod duel;
+    mod end;
     mod fights;
     mod graft;
     mod level;
@@ -2971,7 +3174,12 @@ pub(crate) mod tests {
         fn settings(&self) -> Settings {
             self.settings
         }
-        fn system_options(&mut self, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+        fn system_options(
+            &mut self,
+            colour: u8,
+            now: u64,
+            _online: bool,
+        ) -> Result<Box<dyn Dialog + '_>, String> {
             self.opened.push(("system options", colour, now, 0));
             self.settings.walk_speed = 4;
             // E24 M8 T6c: Quick Combat on, sent for the humans at the close.
@@ -3211,7 +3419,8 @@ pub(crate) mod tests {
         // The battle's end decides what runs on (here the loser left with nothing: the game
         // over, or Red's turn on); the timer held through the battle either way.
         let runs = viewed.returned(now).unwrap();
-        assert_eq!(runs, viewed.hot.turn() == Some(red));
+        // (Over, the view goes on to its end: E24 M8 T8b.)
+        assert_eq!(runs, viewed.hot.turn() == Some(red) || viewed.ends());
         assert_eq!(viewed.kept.clock(now), 10_400);
     }
 
@@ -3338,6 +3547,30 @@ pub(crate) mod tests {
             seated: None,
             kept,
         }
+    }
+
+    /// E24 M8 T7e: a network game's view knows its players by their setup's names, and its chat
+    /// opens with the lines of the wait at Begin (MCL-Q117 (a)), none of them drawn yet.
+    #[test]
+    fn a_server_s_view_opens_with_the_setup_s_names_and_the_wait_s_lines() {
+        let names = std::array::from_fn(|k| (k == 1).then(|| "Ann".to_owned()));
+        let shown = crate::connect::Shown {
+            names,
+            said: vec![(1, "soon".to_owned()), (0, "ready".to_owned())],
+            ..crate::connect::Shown::default()
+        };
+        let kept = Kept::of_setup(&shown);
+        assert_eq!(kept.names, BTreeMap::from([(1, "Ann".to_owned())]));
+        let said = |from, text: &str| {
+            let line = Line {
+                from,
+                to: None,
+                whisper: false,
+                text: text.to_owned(),
+            };
+            (Said::Player(line), None)
+        };
+        assert_eq!(kept.chat, [said(1, "soon"), said(0, "ready")]);
     }
 
     impl<H: GameHost> Viewed<'_, H>
@@ -4083,6 +4316,7 @@ pub(crate) mod tests {
             &mut self,
             _colour: u8,
             _now: u64,
+            _online: bool,
         ) -> Result<Box<dyn Dialog + '_>, String> {
             Ok(Box::new(Stays))
         }
@@ -4463,7 +4697,7 @@ pub(crate) mod tests {
         // E24 M6 T5f2: the door's dialog on the engine's targets, no fact until its target.
         let played = (chosen, targets);
         let closed = crate::cast_play::closed(&mut viewed, 0, (300, hero), played, &[]).unwrap();
-        let door = closed.cast.unwrap();
+        let door = closed.cast;
         assert!(door.targets.as_ref().is_some_and(|t| !t.is_empty()) && !door.answered);
         assert_eq!((door.spell, door.told, door.to), (8, None, None));
         // E24 M6 T5f1 (design-m6 §6.29): what the close plays through the session; since T5f2 a
@@ -4471,44 +4705,48 @@ pub(crate) mod tests {
         let none = h3_map_view::live::Cast::closed(300);
         let played = (chosen, None);
         let closed = crate::cast_play::closed(&mut viewed, 0, (300, hero), played, &[]).unwrap();
-        assert_eq!(closed.cast.as_ref(), Some(&none));
+        assert_eq!(closed.cast, none);
         assert_eq!(closed.lines, ["spell 8: no targets came"]);
         let closed = crate::cast_play::closed(&mut viewed, 0, (300, hero), (None, None), &[]);
-        assert_eq!(
-            closed.map(|c| (c.cast, c.lines)),
-            Ok((Some(none), Vec::new()))
-        );
-        // View Earth: play's notice (MCL-STUB-109), nothing sent; Town Portal from Advanced
-        // without its targets and a spell past the original's: the close with none.
-        let closed =
-            crate::cast_play::closed(&mut viewed, 0, (400, hero), (Some((3, 0)), None), &[]);
-        assert!(closed.unwrap().cast.is_none());
+        assert_eq!(closed.map(|c| (c.cast, c.lines)), Ok((none, Vec::new())));
+        // Town Portal from Advanced without its targets and a spell past the original's: the close
+        // with none.
         for chosen in [(9, 2), (300, 0)] {
             let closed =
                 crate::cast_play::closed(&mut viewed, 0, (400, hero), (Some(chosen), None), &[]);
-            assert_eq!(
-                closed.unwrap().cast.unwrap().spell,
-                h3_map_view::casts::CLOSED
-            );
+            assert_eq!(closed.unwrap().cast.spell, h3_map_view::casts::CLOSED);
         }
         // Summon Boat on the grass: the engine's refusal, GENRLTXT 335's box, free.
         let closed =
             crate::cast_play::closed(&mut viewed, 0, (500, hero), (Some((0, 0)), None), &[])
                 .unwrap();
-        let cast = closed.cast.unwrap();
+        let (cast, world) = (closed.cast, closed.world);
         assert_eq!(
-            (cast.told, cast.spent, cast.played),
-            (Some(335), None, true)
+            (cast.told, cast.spent, cast.played, world),
+            (Some(335), None, true, None)
         );
+        // View Earth without Earth Magic (E24 M6 T6g, design-m6 §6.47): cast, its points spent
+        // at the loop's cast, the view of the world the engine told opened over the map before it.
+        let closed =
+            crate::cast_play::closed(&mut viewed, 0, (550, hero), (Some((3, 0)), None), &[])
+                .unwrap();
+        let cast = closed.cast;
+        assert_eq!(
+            (cast.spell, cast.told, cast.spent, cast.played),
+            (3, None, Some(550), true)
+        );
+        let world = closed.world.unwrap();
+        assert_eq!((world.spell, world.mastery), (3, 0));
+        assert!(closed.lines[0].starts_with("spell 3 cast, "));
         // Visions cast: GENRLTXT 66, charged at its close; the caster's name its type's.
         let before = viewed.view().unwrap();
         let closed =
             crate::cast_play::closed(&mut viewed, 0, (600, hero), (Some((2, 0)), None), &[])
                 .unwrap();
-        let cast = closed.cast.unwrap();
+        let cast = closed.cast;
         assert_eq!(
-            (cast.spell, cast.told, cast.spent),
-            (2, Some(66), Some(600))
+            (cast.spell, cast.told, cast.spent, closed.world),
+            (2, Some(66), Some(600), None)
         );
         assert!(
             closed.lines[0].starts_with("spell 2 cast, "),
@@ -4555,10 +4793,7 @@ pub(crate) mod tests {
         );
         let played = (Some((8, 1)), targets);
         let closed = crate::cast_play::closed(&mut viewed, 0, (800, hero), played, &[]);
-        assert_eq!(
-            closed.unwrap().cast.unwrap().spell,
-            h3_map_view::casts::CLOSED
-        );
+        assert_eq!(closed.unwrap().cast.spell, h3_map_view::casts::CLOSED);
         // On another player's turn (E24 M8 T5b2c3c, design-m8 §8.28): the screen with its book
         // open; the view's next turn kept (here the hot seat's: Red's day 2 after both End Turns,
         // the view waiting as a server's would): the next pass closes both with their cancel,
@@ -5849,6 +6084,41 @@ pub(crate) mod tests {
         let lines = town.report();
         assert!(told(&lines, "switched to Briarwood"), "{lines:?}");
         assert!(!told(&lines, "Switch {"), "{lines:?}");
+    }
+
+    #[test]
+    fn a_monster_s_own_tile_is_reached_from_beside_it_alone() {
+        // MCL-STUB-55: the engine's reach ends on the tiles a monster guards, so a click on the
+        // monster itself from farther away has no path (the original's goes on from a guarded tile
+        // onto its guard, 0x4B2401); the hero beside it reaches it, the tiles around it from afar.
+        use crate::hot_seat::tests::{hero, walk};
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::with("monster-tile", &peasants("[[2, 5]]", 15), &[PEASANTS]);
+        let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        let (ours, at) = hero(&hot, red);
+        let south = |rows: u16| WirePos {
+            y: at.y + rows,
+            ..at
+        };
+        let monster = WirePos { y: at.y - 1, ..at };
+        let moves = |hot: &mut HotSeat<'_>| {
+            let asked = hot.ask(red, GameQuery::Moves { hero: ours }).unwrap();
+            let Some(Some(GameAnswer::Moves { moves, .. })) = asked else {
+                panic!("not answered at once");
+            };
+            moves.unwrap()
+        };
+        assert_eq!(moves(&mut hot).path(monster), Some(vec![monster]));
+        assert_eq!(
+            hot.play(red, walk(ours, vec![south(1), south(2)])).unwrap(),
+            None
+        );
+        let moves = moves(&mut hot);
+        assert_eq!(moves.path(monster), None);
+        assert_eq!(moves.path(at), Some(vec![south(1), at]));
+        assert!(moves.guarded_tiles().contains(&at));
     }
 
     #[test]

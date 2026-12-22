@@ -213,21 +213,25 @@ fn slips(rules: &GameRuleset) -> bool {
 /// after the free heroes, never moves at radius 0, plans no destination and claims no tile outside,
 /// and searches at most its bound; every other hero as before; v37 (E12 T44, the
 /// adventure lane's, `cross-lane`): the errands name the open exchange's map garrison without its
-/// object index, the memory's encoding with them (v22); no choice moves; v38 (E31 T7c, T7d,
-/// AI-Q96). Both variants: a hero's own fight factor in the fight estimate (CPU-SIM-014,
-/// AI-STUB-8 lifted), a gain's combinations built and its artifacts arranged (CPU-ART-015), the
+/// object index, the memory's encoding with them (v22); no choice moves; v38 (E12 T47, the
+/// adventure lane's, `cross-lane`): a flight planned over the water a Derelict Ship or a
+/// Cartographer is entered from, or off the shore a monster's, is flown where the rules let the
+/// original's computer (ADV-MOV-009, AI-QUIRK-1's flag), the walk not ended before it
+/// (CPU-WLK-003); without the flag, and in the fair variant, as before; v39 (E31
+/// T7c, T7d, AI-Q96). Both variants: a hero's own fight factor in the fight estimate
+/// (CPU-SIM-014, AI-STUB-8 lifted), a gain's combinations built and its artifacts arranged (CPU-ART-015), the
 /// selected hero on or off its tile (CPU-WLK-015), a map purchase prepared before its visit
 /// (CPU-ARM-010). The fair one: what its visits emptied this week remembered, unexplored ground
 /// and blind teleporters worth a walk, without a town too (CPU-TRN-007), the merchants' window
 /// opened and a closed stock valued (CPU-TWN-029, CPU-OBJ-017). And their games' rules: a battle
-/// with no human side decided at its start under `AI-QUIRK-7` (GAM-BAT-018); v39 (AI-Q101): the
+/// with no human side decided at its start under `AI-QUIRK-7` (GAM-BAT-018); v40 (AI-Q101): the
 /// fair variant on a computer's seat pays for its Dimension Door on the points overlay, where the
 /// engine takes nothing (CPU-WLK-005, -011), casts Town Portal only where a human's cast would be
 /// taken and lead to the same town (CPU-PLN-011, CPU-WLK-014), and makes no artifact exchange
 /// between a town's two heroes, nor counts on one (CPU-TWN-026, -005); for both, a flight past a
 /// guarded tile is paid by the points less the overlay (CPU-WLK-003, no choice of the faithful
 /// variant seen to move).
-pub const POLICY_VERSION: u32 = 39;
+pub const POLICY_VERSION: u32 = 40;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

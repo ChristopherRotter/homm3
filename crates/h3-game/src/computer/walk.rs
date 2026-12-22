@@ -225,7 +225,8 @@ pub(super) struct Ctx<'c> {
 impl Ctx<'_> {
     /// Whether the walk asks for what the rules give the original's computer alone (the move
     /// into the fog, ADV-MOV-015; the Door a human's cast would be refused or charged for,
-    /// ADV-SPL-007; E12 T38, AI-Q101): the faithful variant's alone. The fair one
+    /// ADV-SPL-007; E12 T38, AI-Q101; the flight over water an object is entered from or a
+    /// monster's, ADV-MOV-009, T47): the faithful variant's alone. The fair one
     /// ([`super::choose_fair`]) plays by a human's rules whatever its seat, and knows of a hidden
     /// tile no more than a guess, so a move into the fog it asked for the game could refuse.
     fn original(&self) -> bool {
@@ -580,16 +581,18 @@ impl Walk {
     /// computer into the fog (ADV-MOV-015, `ADV-QUIRK-89`:
     /// `h3_adventure::AdventureState::computer_moves_into_the_fog`, E12 T38), unless what lies
     /// there refuses it; else (`strict-fixed`, a human's seat, the fair variant) it ends the walk
-    /// as a step not paid. So does a flight the engine refuses over tiles the player knows: the
-    /// search and the original's step (0x481C44) fly over water an object is entered from (a
-    /// Derelict Ship's, a Cartographer's), which the engine closes to a flight (D-46; ADV-Q80). Its
-    /// last step is the walk's last when it is the path's last or, at any node of it, the node
-    /// after costs more than the points left before it (0x4302B9..0x4302D4: two steps against the
-    /// live points; at a node a flyer crosses, the stretch's end, `ADV-QUIRK-91`). Its end
-    /// ([`ending`]) read now: where a flyer's step goes on (0x42FEC7) from a tile a monster guards,
-    /// which the original's meets only at its destination and its last step
-    /// (`after_step_guard_check` 0x480090), the command is [`Self::passing`]'s `FlyTo` (E12 T39,
-    /// ADV-MOV-016); where the engine has none, the `MoveHero`'s guard fights: a guard's end.
+    /// as a step not paid. So does any flight the engine refuses, or in the fair variant would
+    /// refuse a human ([`MovePoints::is_a_computer_s_alone`]): the search and the original's step
+    /// (0x481C44) fly over water an object is entered from (a Derelict Ship's, a Cartographer's)
+    /// and off the shore a monster's, which the engine opens to its computer alone (ADV-MOV-009,
+    /// `ADV-QUIRK-92`; E12 T47). Its last step is the walk's last when it is the path's last or, at
+    /// any node of it, the node after costs more than the points left before it
+    /// (0x4302B9..0x4302D4: two steps against the live points; at a node a flyer crosses, the
+    /// stretch's end, `ADV-QUIRK-91`). Its end ([`ending`]) read now: where a flyer's step goes on
+    /// (0x42FEC7) from a tile a monster guards, which the original's meets only at its destination
+    /// and its last step (`after_step_guard_check` 0x480090), the command is [`Self::passing`]'s
+    /// `FlyTo` (E12 T39, ADV-MOV-016); where the engine has none, the `MoveHero`'s guard fights: a
+    /// guard's end.
     // rule: CPU-WLK-003
     fn stretch(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap, armed: bool) -> Next {
         let (state, rules) = (ctx.state, ctx.rules);
@@ -609,11 +612,12 @@ impl Walk {
                 .adventure()
                 .move_points(reads, (ctx.player, hero.id), &path, at)
         };
-        // A step not paid; in the fog, or on a flight, whatever refuses the hero there.
+        // A step not paid; in the fog, or on a flight, whatever refuses the hero there, or would
+        // refuse a human's (the fair variant's).
         let refused = |priced: &Result<MovePoints, AdventureCommandError>| match priced {
             Err(AdventureCommandError::TooFewPoints { .. }) => true,
             Err(_) => hidden || flies,
-            Ok(_) => false,
+            Ok(course) => course.is_a_computer_s_alone() && !ctx.original(),
         };
         let course = priced(points);
         if (hidden && !ctx.enters_the_fog())
@@ -723,9 +727,11 @@ impl Walk {
     ///
     /// None, the guard's fight, where the hero's own points (less the overlay, CPU-WLK-011) do not
     /// pay the next stretch (the original's stays over the tile it cannot leave, with no points:
-    /// `ADV-QUIRK-91`), where neither way is open, and without `ADV-QUIRK-72` (every stop's guard
-    /// attacks). A walk that may not enter the fog ([`Ctx::enters_the_fog`]: the fair variant's, a
-    /// human's seat's) names no tile its player has not explored.
+    /// `ADV-QUIRK-91`; not told where that stretch crosses water every other flight is refused,
+    /// whose refusal comes first, so that a tile around is tried), where neither way is open, and
+    /// without `ADV-QUIRK-72` (every stop's guard attacks). A walk that may not enter the fog
+    /// ([`Ctx::enters_the_fog`]: the fair variant's, a human's seat's) names no tile its player has
+    /// not explored; the fair variant's none a human's flight is refused.
     // rule: CPU-WLK-003
     #[cold]
     #[inline(never)]
@@ -747,18 +753,15 @@ impl Walk {
         let points = ctx.turn.points(hero);
         let along = |rest: &[Pos]| {
             let known = |&pos: &Pos| fog || adventure.is_explored(hero.owner, pos);
-            rest.iter().all(known).then(|| {
-                let whole = [path, rest].concat();
-                let priced = |at| adventure.move_points(reads, mover, &whole, at);
-                let paid = priced(points);
-                let short = matches!(paid, Err(AdventureCommandError::TooFewPoints { .. }));
-                let course = if short || points == hero.movement {
-                    paid
-                } else {
-                    priced(hero.movement)
-                };
-                course.map(|course| (course, whole))
-            })
+            let whole = (rest.iter().all(known)).then(|| [path, rest].concat())?;
+            let priced = |at| adventure.move_points(reads, mover, &whole, at);
+            // What the hero's own points do not pay is told by their refusal, whichever it is.
+            let mut course = priced(points);
+            if course.is_ok() && points != hero.movement {
+                course = priced(hero.movement);
+            }
+            let others = |course: &MovePoints| ctx.original() || !course.is_a_computer_s_alone();
+            (course.as_ref().map_or(true, others)).then(|| course.map(|course| (course, whole)))
         };
         let stop = path.len() - 1;
         let flight = |path| {

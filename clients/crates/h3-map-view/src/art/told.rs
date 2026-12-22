@@ -36,6 +36,7 @@ use h3_map::model::{self, Pos};
 use h3_protocol::session::game::{MapPictures, MapTexts, ObjectText, TextKind};
 use h3_protocol::wire::game::{
     Adventure, Object, ObjectPicture, Pictures, Pos as WirePos, TemplatePicture, TilePicture,
+    WorldPictures,
 };
 
 use super::{ArtError, MapArt, ObjectArt, Piece, TemplateArt, TileArt, tile};
@@ -95,6 +96,7 @@ impl ToldArt {
                 objects: Vec::new(),
                 order: Vec::new(),
                 hero_names: BTreeMap::new(),
+                player_names: BTreeMap::new(),
                 town_names: Vec::new(),
             },
             told: vec![false; count],
@@ -105,6 +107,57 @@ impl ToldArt {
             typed: BTreeMap::new(),
         };
         told.view(view)?;
+        Ok(told)
+    }
+
+    /// The art of what Expert View Earth's cast told of the tiles its viewer has not explored (E24
+    /// M6 T6g, design-m6 §6.46, *provisional*; [`WorldPictures`], `crate::world`): the shown
+    /// tiles' pictures on a map of `size` and `levels`, and the decorations and flat objects drawn
+    /// there, in the map's order, none typed.
+    ///
+    /// # Errors
+    /// As [`Self::of`]'s.
+    pub fn world(
+        pictures: &WorldPictures,
+        (size, levels): (usize, usize),
+    ) -> Result<Self, ArtError> {
+        let count = size.saturating_mul(size).saturating_mul(levels);
+        let mut told = Self {
+            art: MapArt {
+                size,
+                levels,
+                tiles: vec![UNTOLD; count],
+                templates: Vec::new(),
+                objects: Vec::new(),
+                order: Vec::new(),
+                hero_names: BTreeMap::new(),
+                player_names: BTreeMap::new(),
+                town_names: Vec::new(),
+            },
+            told: vec![false; count],
+            types: Vec::new(),
+            added: Vec::new(),
+            pictures: Vec::new(),
+            numbers: Vec::new(),
+            typed: BTreeMap::new(),
+        };
+        for (i, &place) in pictures.tiles.iter().enumerate() {
+            let picture = usize::try_from(place)
+                .ok()
+                .and_then(|p| p.checked_sub(1))
+                .and_then(|p| pictures.palette.get(p));
+            if let (Some(TilePicture(t)), Some(art), Some(shown)) =
+                (picture, told.art.tiles.get_mut(i), told.told.get_mut(i))
+            {
+                *art = tile(&record(*t));
+                *shown = true;
+            }
+        }
+        told.templates(&pictures.templates, 0)?;
+        for (i, object) in pictures.objects.iter().enumerate() {
+            let a = object.anchor();
+            told.object(i, ObjectPicture(a.x, a.y, a.level, None, object.template()))?;
+        }
         Ok(told)
     }
 

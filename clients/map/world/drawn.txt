@@ -1,0 +1,38 @@
+# Ours of each view of the world recorded (h3map.py world --record), drawn with the live part
+# its last recording kept (kept/<id>.toml): the digest of the whole screen
+# (h3drive.png_digest), `<id> <sha1, 16 digits>`.
+air-1 88dc4a69b98242c0
+air-2 6919d86dc1b2ee59
+air-3 fb409b16aec9cef5
+air-3-x4-past d68d3c60f9c1c5eb
+close-enter 196c4fc866eb1c82
+close-escape 18b8f82f4c7eff51
+close-ok 3f02041f9011fb47
+close-plain d862347cb2a5f4e0
+earth-1 0206203008482b5b
+earth-2 ef1624caa1cae9e3
+earth-2-x4 146b68a039b1784d
+earth-3 491ae078489d0e84
+earth-3-x1 23091c25dfa32e56
+huge-corner fa41fa7b5f245dd8
+huge-drag-remains 72876801e1f4b908
+huge-open 1ceca446982b0d04
+huge-x1 cd78181d3a6806ad
+huge-x4 8f70fd3d24a0072f
+large-earth-2-x1 49dd21be5fa06ec5
+large-open b8293a05d4ebe536
+large-x4 3d7207e498a1ff01
+medium-air-3 3c88777a2371aa3a
+medium-earth-3 2e77c850e2e70b50
+medium-earth-3-under 39bb4fd01905538b
+medium-key-enter 74fd285f1e1af5d9
+medium-map-drag 6e618fcba491ee60
+medium-map-press 6e618fcba491ee60
+medium-open d5fe7e7989a14752
+medium-press-level 34c628b69cbde0eb
+medium-press-off e41801bb8c18aac2
+medium-press-ok 34206ddda525f87b
+medium-press-x4 7c9693dd74389a8f
+small-level 3cb4461829318806
+small-open 44eab058bf256964
+small-x4 d01d97a905316bc3

@@ -13,6 +13,7 @@ use h3_contracts::PlayerId;
 use h3_game::GameCommand as EngineCommand;
 use h3_map_view::clock::Linked;
 use h3_protocol::session::game::GameEntry;
+use h3_protocol::wire::ServerMessage;
 use h3_protocol::wire::game::{Decision, GameCommand, Pos as WirePos};
 
 use super::{
@@ -521,4 +522,89 @@ fn a_decision_open_as_a_view_opens_is_closed() {
     assert!(!close_open(&mut viewed, 1_000, &mut lines).unwrap());
     assert_eq!(viewed.end_turn(1_100).unwrap(), Ended::Waits);
     whole(&mut online, Some(1));
+}
+
+/// The first view of `online`'s seat `player` as play opens it: its record's start and its turns.
+fn first_view(online: &mut Online, player: PlayerId) -> (bool, h3_map_view::engine::Played) {
+    let rules = host_rules();
+    let map = PathBuf::from("game 1");
+    assert!(view_due(online, player).unwrap().is_none());
+    let opening = online.opening(player);
+    let from = (!opening).then(|| online.leave(player, Vec::new()).unwrap());
+    view_begins(online, player);
+    let stands = online.seat(player).unwrap().view.clone().unwrap();
+    let mut kept = Kept::default();
+    let mut viewed = online_view(online, (&map, &rules), (player, player.raw()), &mut kept);
+    viewed.from = from;
+    let (record, _) = viewed.record().unwrap();
+    let ServerMessage::GameSnapshot { observation, .. } = &record.messages[0] else {
+        panic!("no snapshot at its start");
+    };
+    if opening {
+        assert_eq!(record.header.first, 1);
+        assert_eq!(
+            record.messages,
+            viewed.hot.since(player, None).unwrap().0.messages
+        );
+    } else {
+        // Where the seat stands, and nothing of its past after it.
+        assert_eq!(*observation, stands);
+        assert_eq!(record.messages.len(), 1);
+    }
+    (opening, played_now(&viewed))
+}
+
+#[test]
+fn a_seat_taken_again_by_its_token_opens_where_the_game_stands() {
+    // A client closed on day 2 and started again with its seat's token alone (`shell --online`,
+    // `connect --window --token`): its first view shows day 2, in its own turn and waiting through
+    // another's, never the game's start with what happened since after it. A seat in its game's
+    // opening keeps its record whole: the first turns, the day's events.
+    let file = MapFile::with("rejoin-token", &peasants("[[13, 20]]", 1), &[PEASANTS]);
+    let (mut red, blue, _host) = uploaded_pair("rejoin-token", &file.0, None);
+    let mut blue = blue.seated();
+    assert!(first_view(&mut red, RED).0);
+    assert!(
+        first_view(&mut blue, BLUE).0,
+        "waiting through Red's first turn"
+    );
+    // Red walked: taken again on day 1 it does not walk again; Blue has done nothing yet.
+    let (ours, at) = hero(&red, RED);
+    let south = WirePos { y: at.y + 1, ..at };
+    assert_eq!(red.play(RED, walk(ours, vec![south])).unwrap(), None);
+    let mut red = retaken(red);
+    let (opening, played) = first_view(&mut red, RED);
+    assert!(!opening && !played.waits);
+    assert_eq!(hero(&red, RED).1, south);
+    assert_eq!(red.play(RED, GameCommand::EndTurn {}).unwrap(), None);
+    // Blue's own first turn: still its opening, the day's events not seen yet.
+    waits_for(&mut blue, BLUE);
+    assert!(first_view(&mut blue, BLUE).0);
+    // Red's first turn over, no longer an opening, whoever takes it.
+    let mut red = retaken(red);
+    let (opening, played) = first_view(&mut red, RED);
+    assert!(!opening && played.waits);
+    assert_eq!(blue.play(BLUE, GameCommand::EndTurn {}).unwrap(), None);
+    // Day 2: Red's turn, Blue waiting.
+    waits_for(&mut red, RED);
+    for (seat, player, waits) in [(red, RED, false), (blue, BLUE, true)] {
+        let mut seat = retaken(seat);
+        let (opening, played) = first_view(&mut seat, player);
+        assert!(!opening);
+        assert_eq!(played.waits, waits, "{player:?}");
+        assert_eq!(seat.seat(player).unwrap().view.as_ref().unwrap().day, 2);
+        whole(&mut seat, Some(1));
+    }
+}
+
+/// `online`'s frames read until `player`'s turn runs.
+fn waits_for(online: &mut Online, player: PlayerId) {
+    for _ in 0..600 {
+        online.listen().unwrap();
+        if online.turn() == Some(player) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    panic!("{player:?}'s turn did not come");
 }

@@ -109,7 +109,7 @@ fn the_system_options_change_the_settings_and_return_hands_them_back() {
         Some(&file),
     );
     assert_eq!(in_play.settings(), for_play(&first));
-    let mut dialog = in_play.system_options(3, 0).unwrap();
+    let mut dialog = in_play.system_options(3, 0, false).unwrap();
     assert!(dialog.changed() && dialog.closed().is_none() && !dialog.types());
     let mut screen = Pixels::new(800, 600, FORMAT).unwrap();
     dialog.draw(&mut screen).unwrap();
@@ -147,7 +147,7 @@ fn the_system_options_change_the_settings_and_return_hands_them_back() {
     assert!(text.contains("combat_speed = 2\n"));
     // Unchanged, Save's click closes it as Save, nothing written.
     fs::remove_file(&file).unwrap();
-    let mut dialog = in_play.system_options(3, 0).unwrap();
+    let mut dialog = in_play.system_options(3, 0, false).unwrap();
     click(dialog.as_mut(), (566, 378));
     assert_eq!(dialog.closed(), Some(Closed::Save));
     drop(dialog);
@@ -155,7 +155,7 @@ fn the_system_options_change_the_settings_and_return_hands_them_back() {
     // A file that cannot be written: told, the settings still the host's.
     let unwritable = PathBuf::from("/proc/no/such/settings.toml");
     in_play.file = Some(&unwritable);
-    let mut dialog = in_play.system_options(3, 0).unwrap();
+    let mut dialog = in_play.system_options(3, 0, false).unwrap();
     click(dialog.as_mut(), (421, 123));
     click(dialog.as_mut(), (566, 495));
     assert_eq!(dialog.closed(), Some(Closed::Return));
@@ -163,7 +163,7 @@ fn the_system_options_change_the_settings_and_return_hands_them_back() {
     assert!(in_play.settings.show_route);
     // No file: the host's alone.
     in_play.file = None;
-    let mut dialog = in_play.system_options(3, 0).unwrap();
+    let mut dialog = in_play.system_options(3, 0, false).unwrap();
     click(dialog.as_mut(), (421, 123));
     click(dialog.as_mut(), (566, 495));
     drop(dialog);
@@ -192,7 +192,7 @@ fn the_boxes_over_the_system_options_take_every_input_until_closed() {
         silent,
         None,
     );
-    let mut dialog = in_play.system_options(1, 0).unwrap();
+    let mut dialog = in_play.system_options(1, 0, false).unwrap();
     let mut screen = Pixels::new(800, 600, FORMAT).unwrap();
     assert!(!dialog.boxed());
     click(dialog.as_mut(), (455, 378));
@@ -261,8 +261,8 @@ fn a_question_s_ok_ends_play_by_its_button_and_restart_asks_as_the_profile_says(
             (&|d: &mut dyn Dialog| tap(d, Key::R), Closed::Restart),
             (&|d: &mut dyn Dialog| click(d, (455, 437)), Closed::Restart),
         ];
-        for (ask, end) in asked {
-            let mut dialog = in_play.system_options(2, 0).unwrap();
+        for (ask, end) in asked.clone() {
+            let mut dialog = in_play.system_options(2, 0, false).unwrap();
             ask(dialog.as_mut());
             assert!(dialog.boxed() && dialog.closed().is_none(), "{end:?}");
             // Cancel: the dialog open (the original's Restart: closed, back to the map).
@@ -271,7 +271,7 @@ fn a_question_s_ok_ends_play_by_its_button_and_restart_asks_as_the_profile_says(
             if gone {
                 assert_eq!(dialog.closed(), Some(Closed::Return));
                 drop(dialog);
-                dialog = in_play.system_options(2, 0).unwrap();
+                dialog = in_play.system_options(2, 0, false).unwrap();
             } else {
                 assert!(!dialog.boxed() && dialog.closed().is_none(), "{end:?}");
             }
@@ -285,6 +285,13 @@ fn a_question_s_ok_ends_play_by_its_button_and_restart_asks_as_the_profile_says(
             assert_eq!(drawn, !gone, "{end:?} {bugs:?}");
             tap(dialog.as_mut(), Key::Return);
             assert_eq!(dialog.closed(), Some(end), "{bugs:?}");
+        }
+        // Over a server Load and Restart ask nothing, by click or key (E24 M8 T8b, step b5).
+        for (ask, end) in asked {
+            let mut dialog = in_play.system_options(2, 0, true).unwrap();
+            ask(dialog.as_mut());
+            let asks = !matches!(end, Closed::Load | Closed::Restart);
+            assert_eq!((dialog.boxed(), dialog.closed()), (asks, None), "{end:?}");
         }
     }
 }
@@ -314,7 +321,7 @@ fn the_right_press_shows_an_item_s_help_and_the_presses_sound() {
         system::Settings::FIRST_RUN,
         None,
     );
-    let mut dialog = in_play.system_options(0, 0).unwrap();
+    let mut dialog = in_play.system_options(0, 0, false).unwrap();
     let mut screen = Pixels::new(800, 600, FORMAT).unwrap();
     dialog.draw(&mut screen).unwrap();
     let right = |dialog: &mut dyn Dialog, at: Option<(i32, i32)>| {
@@ -428,7 +435,7 @@ fn the_host_s_mouse_at_the_open_gives_a_right_press_with_no_move_its_help() {
         system::Settings::FIRST_RUN,
         None,
     );
-    let mut dialog = in_play.system_options(0, 0).unwrap();
+    let mut dialog = in_play.system_options(0, 0, false).unwrap();
     dialog.input(&event(Event::Pointer(Some((455, 378)))), 0);
     assert!(!dialog.hides_cursor());
     dialog.input(&key(Key::RightButton), 1);
@@ -461,7 +468,7 @@ fn a_move_under_a_box_over_the_dialog_is_the_next_right_press_s_point() {
         system::Settings::FIRST_RUN,
         None,
     );
-    let mut dialog = in_play.system_options(0, 0).unwrap();
+    let mut dialog = in_play.system_options(0, 0, false).unwrap();
     click(dialog.as_mut(), (455, 495));
     assert!(dialog.boxed());
     dialog.input(&event(Event::Pointer(Some((455, 378)))), 0);

@@ -343,3 +343,17 @@ fn a_horizontal_bar_s_thumb_is_sixteen_wide_for_a_page() {
     let _ = bar.release();
     assert_eq!(bar.press([60, 5]), Some(5));
 }
+
+#[test]
+fn a_new_count_of_ticks_keeps_the_value_clamped() {
+    // `scrollbar_set_ticks` 0x5970B0 (E24 M8 T7c): the Multiplayer dialog's list each second.
+    let mut bar = duration(10);
+    bar.set_ticks(20);
+    assert_eq!((bar.ticks(), bar.value()), (20, 10));
+    bar.set_ticks(20);
+    assert_eq!(bar.value(), 10);
+    bar.set_ticks(4);
+    assert_eq!((bar.ticks(), bar.value()), (4, 3));
+    bar.set_ticks(-3);
+    assert_eq!((bar.ticks(), bar.value()), (1, 0));
+}

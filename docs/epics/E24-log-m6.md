@@ -2162,3 +2162,127 @@ user 2026-12-22 and built before the pull request, "The answers" below), **no st
   same five commands and final hash. GitHub's Clients run on 8aa1766 (fmt, clippy, tests, deny,
   coverage 100 %): run 51038642848, success.
 - **Left:** nothing of the Hill Fort; the turn's time's close (every hosted window's).
+
+### M6 T6f — the Altar of Sacrifice's window with its level-ups over it, read, drawn, recorded and in play (2026-12-22)
+
+On `map-client/e24-m6-t6f` (`master` 21a3231, stacked on T6e and T6g, `master` be586d2 with them; T6 taken whole
+by the user: the queue's T6 entry). One worker agent read, built, recorded, played and checked it;
+the lead opens the pull request and writes the closing docs. No engine change: the view's
+`AltarWindow` and the hero model's `gained_experience` give every fact; what the player moves in
+the window the client holds itself and sends as `Manage::Artifact` after the leave (MCL-Q238).
+Five questions opened (MCL-Q235 to MCL-Q239), all answered by the user 2026-12-22 ("The answers"
+below).
+
+- **Read** (design-m6 §6.43 to §6.45; `docs/exe/map.toml`: 22 new entries, 13 told in full;
+  `structs.toml`: `altar_dialog`'s six more fields): every function of the Altar, 0x55FC30 to
+  0x5654C0, whole (E08 T127a2 had its rules): both screens' builders, shows and redraws, the
+  presses (the items' +0x34), the eight buttons, the bar, the hint, the run; Help.txt's group
+  568 to 587; the visit's case (the window centred). **Observed:** the bar's most kept through
+  the button for every creature, so that Max then gives the last creature (MCL-Q235); the button
+  for every artifact asking the backpack alone (MCL-Q236); no Escape (MCL-Q237); the held
+  artifact's picture kept on the cursor over the switch of the screens (MCL-Q239).
+- **Built** (design-m6 §6.43 to §6.45, *provisional* where the agent chose):
+  `h3_map_view::altar` (the window, both screens, what shows over it, the level-ups) and
+  `altar::stage` (the hero's artifacts as the window holds them, its moves); the layout's
+  `[altar]`, the keys `map.altar.*`, the family `artifact-slot`; `h3-map-view altar` and
+  `crate::altar::Laying`; play's `crate::altar_play` (`HostedWindow::Altar`,
+  `paint::hosts_window`, `Notice::Altar` a fallback); the harness's `h3altar.py` (one game, many
+  shots, the window's and the hero's facts compared), `test_h3altar.py`, the runbook's "The Altar
+  of Sacrifice".
+- **Recorded** (each twice under Wine, every box exact, 0 pixels differing, the facts and the
+  cursor equal; `clients/map/altar/`, six situations): thirty-two recordings, 201 shots
+  (design-m6 §6.45 "Recorded"). The first run differed in the disabled bar's hint, the right
+  press on the texts and the bar, the cursor after the switch, the modal creature type's
+  creature's step (now read and given to ours) and the harness's own reading of a closed window;
+  fixed, then two whole runs of the original kept, whose captures differed from ours only in the
+  right press on a text not drawn (`creatures-rights`: both alike); fixed too, each run's captures
+  compared again whole: exact. **Not recorded:** design-m6 §6.45 "Not recorded".
+- **Played:** `clients/map/games/altar.window.txt` (`--drawn-cursor`, on `altar-both`'s map; design-m6
+  §6.45 "Played"): one level over the window from an artifact, one creature sacrifice without,
+  Done with an artifact on the cursor and one worn elsewhere, the window again, Escape and Enter:
+  **69 of 69 frames read back exact, 80 of 80 made afresh the same, 69 of 69 changes the
+  headless loop's** (on the merge with T6g).
+- **Told:** `MCL-STUB-7` narrowed, `MCL-STUB-115` (the Spell Book pressed at the Altar) in
+  `docs/stubs.toml`; the sound ledger's `button_press` and `hero_level_up` rows name the Altar.
+- **Sounds:** `button.wav` at each DEF button's down (none for a press on a picture, the bar or a
+  disabled one), `nwherolv` as each level-up's dialog shows; the Altar's own functions play none
+  (`exe.py sounds`: no site there); `exe.py sounds --check` covers all 156 sites.
+- **Checks:** the tests of the crates touched (`h3-map-view`'s `tests/altar.rs` 10, `layout`,
+  `notice`; `h3-map-client`'s viewer's options and spots); the harness's Python tests
+  (`test_h3altar` 6 new, `test_h3map`, `test_h3play`, `test_h3drive`); `h3map.py altar --drawn` (32 of
+  32 the same on the merge's build) and both kept runs of the original's captures compared again
+  with it (32 exact, 32 exact); the Clients workflow by hand on GitHub (fmt, clippy, tests, deny,
+  100 % coverage) green on the last code commit: `ci-clients: map-client/e24-m6-t6f 0a5df92d0 run
+  51036570336`; `exe.py check`, `cited` (12 256 addresses, 0 not covered), `exe.py sounds --check`
+  (156 sites). `drawn` in full, the scoped verify and check-lane run by the lead on the merged
+  branches.
+- **The answers** (2026-12-22, the integrator, on the merge with T6g and `master` e17d9bb):
+  MCL-Q235 (a), MCL-Q238 (a) and MCL-Q239 (a) as built; **MCL-Q236 (b)** and **MCL-Q237 (b)** built
+  behind the same profile: in play (`Bugs::Fixed`) everything's button is enabled with anything it
+  lays, the worn artifacts too (`Stage::wears`), it and the backpack's tested after each move
+  (`Open::layable`), and Escape is Done's; the recordings' viewer keeps the original's. Tested in
+  both profiles (`tests/altar.rs` 12); `h3map.py altar --drawn` 32 of 32 the same;
+  `altar.window.txt` extended by both (three visits) and played: 90 of 90 frames read back exact,
+  113 of 113 made afresh the same, 90 of 90 changes the headless loop's (13 commands, final hash
+  0xa26d410f5950048b). GitHub's Clients run 51061933442 on dab0f46b5: green, coverage 100 %.
+- **Left:** the Spell Book over the window (`MCL-STUB-115`), the turn's time's close.
+
+### M6 T6g — the view of the world: View Earth and View Air cast in play, read, drawn, recorded and played (2026-12-22)
+
+On `map-client/e24-m6-t6g` (from the queue's inbox: E12 T35 and T34b's entries; taken whole). One
+worker agent read, built, recorded, played and checked it; the lead opens the pull request and
+writes the closing docs. **No engine change:** protocol v147's `AdventureEvent::WorldViewed` gives
+every symbol and Expert View Earth's ground; one fact is missing, a mine's and a town's footprint on
+the minimap (`MCL-STUB-120`). `MCL-STUB-109` lifted.
+
+- **Read** (design-m6 §6.46; `docs/exe/map.toml`): `view_world_run` 0x5FBF90 whole, its dialog
+  0x5FA600 (named `view_world_create`) and procedure 0x5FCB10 (`view_world_proc`, before
+  `puzzle_opening_proc`), the part's laying out 0x5FC240, the zooms 0x5FC7A0, the minimap's point
+  0x5FC8F0, the level's callbacks 0x5FBDF0 and 0x5FBEC0, the draw 0x5FC4C0 and its nine passes with
+  their small copy 0x5F9D90, the symbol 0x5F73B0 whole, `minimap_draw`'s boxes 0x4132C5. **Corrected
+  against E12-design §48:** nothing revealed is seen on the minimap after the close (the full
+  update draws over it first); the shadows' and the fog's passes draw nothing.
+- **Built** (design-m6 §6.46 "Ours", §6.47, *provisional* where the agent chose):
+  `h3_map_view::world` (the layout `[world]`, the reveals with the spell a parameter, the part, the
+  picture, the window's input, the canvas) and `world::told` (the engine's symbols and ground beside
+  play's view, two symbols on a tile under `strict-fixed`), `compose::reduced` (the small tiles),
+  `scene::cells` (a tile's pieces pass by pass from the view's own code), `ToldArt::world`,
+  `Loop::world_closed`; `crate::world_play` (the window hosted over the map at the book's close),
+  `cast_play::Closed` with the world's view (its cast always given now), `Painter::kept`;
+  `Notice::Puzzle` in place of `Notice::World`; the harness's `h3-map-view world` and `h3map.py
+  world` (`clients/capture/h3world.py`), the runbook's "The view of the world". The client's
+  profile corrects three of the original's drawing slips (MCL-Q245 to MCL-Q247), `Bugs::Original`
+  has them.
+- **Recorded** (each twice under Wine, the whole screen compared; `clients/map/world/`, five
+  situations): thirty-five recordings (design-m6 §6.46 "Recorded"), thirty-two with 0 pixels
+  differing, the three on the one-level 108 × 108 map with the level's button's 1 024 (MCL-Q248: the
+  original shows it by a field nothing wrote): both casts at Basic, Advanced and Expert from the
+  book, the zooms, the levels, the minimap pressed and dragged past its edges, held buttons and
+  keys, maps of 36, 72, 108 and 144, the closes by OK, Enter and Escape with the points and the
+  explored tiles after. The first comparison found the symbols' cut read short (what the clip
+  leaves is drawn from the unclipped corner), read again and drawn so.
+- **Played:** `clients/map/games/world.window.txt` (four casts, both spells, all three masteries,
+  the zooms, the minimap, the levels, the puzzle map's notice, each close) 102 of 102 frames exact,
+  102 of 102 changes the headless loop's; `book-casts.window.txt` again with View Earth's window
+  in place of its notice, 172 of 172.
+- **Told:** `MCL-STUB-120` and `MCL-STUB-121` in `docs/stubs.toml`; MCL-Q245 to MCL-Q249 in
+  `docs/OPEN-QUESTIONS.md`; what the wire lacks is for the server and adventure lanes' inboxes (the
+  lead's).
+- **Sounds:** `view.wav` as the window opens (`adventure_spell` 0x41C5D4 and 0x41C685, both rows
+  built), `button.wav` at each button's down (`button_press` 0x4568B8); none at the minimap's press;
+  the terrain's track after the puzzle map (0x5FCB55) with `MCL-STUB-121`. `exe.py sounds --check`
+  covers all 156 sites.
+- **Checks:** on the branch merged with T6e's (its pull request stacks on it) and `master` be586d2254:
+  **GitHub's Clients workflow green** on the last code commit ab9a1651d (`ci-clients`, run 51046091946:
+  fmt, clippy, the tests, deny, coverage 100 % of regions, lines and functions, no miss in 147 286
+  regions); the tests that need the installation locally (`world_play`, the spell book's play test,
+  `texts`), the view's (`world` with `tests/world.rs`, `layout`, `timeline::tests::played`,
+  `minimap`, `record`, `art::told`); the harness's Python tests (224, `test_h3map.WorldSet` new);
+  `h3map.py world --drawn` (35 of 35 the same) and `world.window.txt` again on the merged code;
+  `exe.py check` and `cited` (0 not covered), `exe.py sounds --check` (156 sites). The lead runs
+  `drawn` in full, the scoped verify and `check-lane` once on every branch merged. Coverage first
+  measured alone on `world`, `scene::cells` and `compose::reduced` found eleven regions no input
+  reached: restructured, two tested.
+- **Left:** design-m6 §6.47's "Left": the footprints (`MCL-STUB-120`), the puzzle map
+  (`MCL-STUB-121`), V and the adventure options' buttons in play (M6 T0), MCL-Q249 (answered (b)
+  2026-12-22, queued; MCL-Q245 to MCL-Q247 (b) and MCL-Q248 (a): as built).

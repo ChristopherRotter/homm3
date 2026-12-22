@@ -32,6 +32,29 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   a fought battle's start would change the events of human games, so nothing was changed. If you
   want it, the adventure lane builds it (the event's owner).
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6g, `map-client/e24-m6-t6g`, **#1779**; **for you with the
+  adventure lane, whose inbox has the whole entry; nothing changed in your crates**): the wire's half
+  of `MCL-STUB-120`: `wire::game::world::WorldSight` (protocol v147) needs the blocked and visitable
+  masks and the anchor of a mine, an abandoned mine and a town, as `FlatObject` carries them: a
+  protocol version.
+- 2026-12-22 (the map-client lane, E24 M8 T8b's step b7, `map-client/e24-m8-t8b`, **#1778**, `cross-lane`
+  with the user's consent; MCL-Q150 (a), the user's answer; **changed in
+  your crates, for your review**): **protocol v157** (design-m8 §8.50, step b7 "As built"; `docs/06-security.md`'s lines merged
+  with #1772). `h3-protocol`:
+  `SeatAway`, `SeatBack`, `GameHost`, `session/game/presence.rs` (`tell_presence`, `pass_host`,
+  `awaited`), `Lobby::may_stay`; `h3-server`: `whole`'s loop tells after each step and keeps an ended game
+  up to `[limits] ended_game_ms` (10 min) for a seat away at its end, at most `games` of them,
+  `games_per_address` of one address. Your HANDOFF's versions with it.
+- 2026-12-22 (the map-client lane, M8's open questions; **yours if the user takes them, best in one
+  protocol version**; the epic E24's review list): (1) MCL-Q171 (b): one query for all of a battle
+  turn's targets (today one a spell, ten a second). (2) MCL-Q168 (b): a seat's word that its view began
+  the turn, waited for 15 s at most. (3) `MCL-STUB-54`: the snapshot's bytes in `GameJoined`, the
+  pieces read of an upload. (4) The slots' names to 20 characters (`NAME_CHARS` 19 cuts the
+  original's edit of 20; the game's name stays 19), and kept after Begin for a client started again.
+  (5) The map's edition told (`Hosting::sod_map` is always true over the wire). Without the wire:
+  MCL-Q130 (b), a joiner alone seated (one condition in `Setup`); `paused_game_ms` 30 days; no turn's time
+  while no seat is held; MCL-Q177 (b) once somebody meets it. MCL-Q131 (b), the ping's word, is the
+  client's.
 - 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
   consent, E12 decision 92; **changed in your crate, for your review; nothing to do**): protocol
   **v156**: `wire::game::Manage::Upgrade { hero, slot, target }`, a specialist's upgrade of a stack

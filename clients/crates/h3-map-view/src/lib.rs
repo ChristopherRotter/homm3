@@ -54,6 +54,7 @@
 
 extern crate alloc;
 
+pub mod altar;
 pub mod army;
 pub mod art;
 pub mod asks;
@@ -67,6 +68,7 @@ pub mod creature;
 pub mod damage;
 pub mod director;
 pub mod draw;
+pub mod ending;
 pub mod engine;
 pub mod finds;
 pub mod garrison;
@@ -102,3 +104,4 @@ pub mod timeline;
 pub mod town;
 pub mod turn;
 pub mod university;
+pub mod world;

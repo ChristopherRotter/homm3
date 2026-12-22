@@ -1,0 +1,5 @@
+# A 36 x 36 map with an underground, as a new game shows it (E24 M6 T6g): the whole map at the two
+# wider zooms, no box on the minimap there.
+map = "Adventures of Jared Haret.h3m"
+explored = "start"
+view = [0, 19, 1]
