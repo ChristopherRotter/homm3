@@ -9938,6 +9938,7 @@ impl Loop {
     /// from where it stands, asked of the host at `t`: a jump only subtracts, so points below the
     /// cheapest step may be left (`hero_can_move` 0x4E5F30; a walk's rest below it the engine
     /// drops to 0, ADV-MOV-006); until the reach is given by the points alone.
+    // stub: MCL-STUB-145 (the engine's own cheapest step, whatever stands about the hero)
     fn cast_points(&mut self, t: u32, cast: &Cast) {
         let stuck = cast.points.is_some()
             && matches!(self.hosted_reach(t), Reached::Given(reach) if reach.costs.is_empty());

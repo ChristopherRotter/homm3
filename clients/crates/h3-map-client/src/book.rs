@@ -273,7 +273,7 @@ impl Run<'_> {
                 self.play(shown, pressed, &mut lines);
                 if let Some(book) = shown {
                     // The release's own message hovers too (seen after a clip a press stopped).
-                    book.moved(memory, texts, at);
+                    book.moved(&mut self.memory, texts, at);
                     let released = book.release();
                     self.play(shown, released, &mut lines);
                 }

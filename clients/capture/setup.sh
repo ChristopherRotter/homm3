@@ -147,8 +147,8 @@ key="HKEY_LOCAL_MACHINE\\SOFTWARE\\New World Computing\\Heroes of Might and Magi
     # 0x474CDF). The capture set never turns auto combat on.
     printf '"Combat Auto Creatures"=dword:00000001\r\n'
     # The spell book turns its pages without the videos (E17 M5 T3a: PgTrnLft and PgTrnRgh, which
-    # an empty VIDEO.VID lacks; 0x59D1E0; battle-videos.vid has them, Smacker): the viewer draws
-    # none.
+    # an empty VIDEO.VID lacks; 0x59D1E0; battle-videos.vid has them, Smacker): the battle's viewer
+    # draws none; the map's recordings of the turns set it on (E24 M6 T9, `h3map.py book`).
     printf '"Animate SpellBook"=dword:00000000\r\n'
     printf '"Main Game Full Screen"=dword:00000001\r\n\r\n'
     printf '[HKEY_CURRENT_USER\\Software\\Wine\\Drivers]\r\n"Audio"=""\r\n'

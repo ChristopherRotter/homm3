@@ -2888,7 +2888,11 @@ the status line), kept (`pointer = "keep"`: the cursor's square masked) or held 
 (no cursor). The book's places (its +0x7C, under a box too) are read and compared with ours'
 `places` line, and a click that closed the book on a spell names it as `cast <spell>`: the
 window manager's +0x38, or the spell whose target dialog is on top (Dimension Door's and Scuttle
-Boat's set +0x38 to −1 as they open: `BOOK_TARGETS`). Ours: `h3-map-view
+Boat's set +0x38 to −1 as they open: `BOOK_TARGETS`). **The page turns** (E24 M6 T9, design-m6 §6.58):
+an entry with `animated = true` turns the option Animate SpellBook on in memory (`setup.sh`'s registry
+has it off) once the book shows, so a turn plays its clip (the run directory's `VIDEO.VID` needs
+`battle-videos.vid`'s two); its clock is stepped by `wait:<ms>` alone, 10 ms a step (no settling after
+an input), and `pointer = "hidden"` compares the whole box: the clip hides the cursor. Ours: `h3-map-view
 book` (the situation's map begun by the engine in-process, the book of Red's hero from the
 engine's `book_spells`; alone on black, the original's profile; its lines kept in `facts.txt`),
 given the same points and the park's move; the pixels inside the boxes compared (the book's

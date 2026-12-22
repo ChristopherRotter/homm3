@@ -86,7 +86,7 @@ fn v_without_its_host_does_nothing_and_a_recording_s_is_refused() {
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
     assert_eq!(
         l.run(1, &[Action::World]),
-        Err(Unplayable::Spell(crate::casts::VIEW_EARTH))
+        Err(Unplayable::Spell(VIEW_EARTH))
     );
     // V ends a walk, as every key down.
     assert!(Action::World.ends_walk());

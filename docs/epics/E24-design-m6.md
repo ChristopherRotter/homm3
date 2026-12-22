@@ -4769,3 +4769,112 @@ answers it now. The `expect` lines (§6.52) end eighteen of the twenty-one (not 
 `gain`, `visits`, `hero-screen` and `hero-artifacts` have theirs from this run.
 
 **Sounds:** none of its own.
+
+## 6.58 The review list's casts, the book's page turns, V (M6 T9, 2026-12-22)
+
+*Provisional* where the agent chose. The user read M6's review list on 2026-12-22 (17:51) and took each
+entry only where it is identical to the original; this section is the spell book's, the casts' and the
+view of the world's part (entries 11 to 15 and 20). @RECORDED@
+
+**The casts' wait for their sound (entry 12).** `wait_for_sample` 0x59A4C0 with −1 stands in seven places,
+each on the handle `play_sound_file` 0x59A470 gave as the cast played its sound (the spell table's +0x4):
+
+| Cast | Its sound starts | The wait stands |
+|---|---|---|
+| Fly 0x41C788, Water Walk 0x41C83A, Disguise 0x41C66D | at the book's close | after the level and the cost (the hero list's slot drawn) |
+| Visions 0x41C5BC | at the book's close, before its box | after the box and the cost |
+| Summon Boat 0x41CD17 | as the new boat's box starts to dissolve | after that dissolve and the view's step (`view_show_step`), before the cost |
+| Scuttle Boat 0x41D001 | as the boat's box starts to dissolve | after the dissolve, before the cost |
+| Town Portal, Dimension Door 0x41DC66 (`hero_relocate`) | before `path_cancel` | after the dissolve, before the ambient sounds, the music, the minimap, the mouse-over, the points and the cost |
+
+- **The wait:** at most 4 000 ms from there, while the handle plays (`AIL_sample_status` 4): `pump_messages`
+  (the input goes into the queue) and `adventure_tick` (the mouse poll: the cursor drawn where the mouse
+  is; the palettes' clock). No view is drawn and no object steps; the turn's time running out shows only
+  after it. Then the sample is ended and the rest of the cast runs, the messages kept taken in order.
+- **None without a sample:** no driver, or Sound Volume 0 (`play_sample` 0x59A210), so the silent
+  recordings end where they did. A refusal's or a failed draw's box plays none.
+- **View Earth and View Air** play `view.wav` through `play_sound_async` and never wait for it.
+- **Ours** (`timeline::sounding`): `Cast::sample`, the length of the spell's sound (`casts::sound` names
+  it) as the host plays it; `Loop::spell_sound` keeps its end, `Loop::wait_sample` holds the loop there
+  (`Sounding`: the actions queued, the mouse's point read at once) and runs the cast's end after it. A sound
+  run gives it the installation's lengths (`paint`), play its player's own decoded clips
+  (`cast_play::sample`): none muted, without a device or at the host's Sound Volume 0.
+- **MCL-Q289**: on the user's Windows the same call after a hot seat's cover did not wait (MCL-Q89 (a)).
+
+**The page turns (entry 11).** With "Animate SpellBook" (0x698788, on by default; the system options' and the
+combat options' box) `spell_book_proc` 0x59D040 plays a clip through `video_play_fullscreen` 0x5972D0
+before each turn: the clip table's 0x24 `PgTrnLft` for the previous page and the combat bookmark, 0x25
+`PgTrnRgh` for the next page, every tab (by the mouse or the keys) and the adventure bookmark. Smacker
+clips of `Video.vid` (592 × 544, nine frames of 66.66 ms, no sound) at (13, 14) from the dialog's corner.
+
+- **The time:** `SmackWait` lets the first frame through a frame's time after the clip opened, so the old
+  page stands alone for 67 ms; the clip closes as its ninth frame is decoded, which is never seen: the new
+  page is drawn at once, 600 ms after the press (at the harness's 10-ms steps 630). Around the clip and
+  under it the old page stays, its hint too.
+- **The input:** the queue emptied at its start; a key down but F4, a left or a right press stops the clip
+  and is gone, the new page at once; the mouse's moves are gone too (the hint is the old one until the
+  next move or the release after a press). The mouse is hidden. A clip that does not open plays nothing.
+- **Ours:** `h3_ui::book` names each turn's clip (`Turn`, `Open::turned`) and changes nothing else: **the
+  battle's book, which plays none, is as it was** (the client lane's inbox). `h3_map_view::page_turn` has
+  the clip's header, its time (the DLL's own drift in the comparisons, its even pace in play:
+  `h3_view::shell::start::smack_wait`, CLT-Q129 (b)) and its frames' pictures as the shell's Smacker clips
+  (E27 design §10); `book::Book` shows the book as it was with the frame over it while one plays
+  (`Turning`), for the cast button's and the hero screen's book alike. Play reads the two clips once
+  (`crate::page_turn`, `Session::read_page_turns`) from the installation's `Video.vid` and gives them while
+  the host's setting is on; without the host's settings (`h3-map-view play`) they play.
+
+**After a jump, whether the hero may still move (entry 15).** `hero_can_move` 0x4E5F30: the points left at
+least `cheapest_step_from` 0x4B1880 (the straight step from the hero's tile priced against itself: its
+road's cost, else 100, on Cursed Ground the terrain's; the hero's Fly and Water Walk levels or the boat's),
+nothing about it tested. The engine has that price for the drop after a walk's step and tells no one; the
+reach the client asks agrees but for a hero with the points and no free tile about it. Not built:
+`MCL-STUB-145` says what the engine and the wire must tell.
+
+**The casts refused without a box (entry 13).** None that a player can reach in the `faithful` profile
+differs from the original:
+
+| The engine's refusal | Where a player meets it | The original there |
+|---|---|---|
+| `SpellPoints` | never at a cast: the book's press refuses first (`hero_spell_cost`, the engine's cost), and nothing spends points between the book and the target | the same test there alone, GENRLTXT 207; none at the target |
+| `Unknown`, `NotOnMap`, `NotYourHero`, `Target` | never: the book lists the engine's spells of the selected hero, and play sends a target where the ruleset has one | — |
+| Fly's, Water Walk's `AlreadyOn` | a second cast, or the artifact worn | nothing at all, free (`cast-fly-wings`): the same |
+| `NotHigher` | `strict-fixed`'s in that state | nothing at all: mapped to it now (before, the book's close with no spell) |
+| `NotFree`, `NoBoat`, `OutOfWindow`, `WrongKind`, `NotDestination`, Town Portal's `Occupied` from Advanced | never: the dialog's cursor and the list hold the engine's targets alone | the cursor stays the arrow, the click does nothing; the town is not listed |
+| the host's own words (the turn over) | the turn's time runs out | the dialog closes with its cancel (§6.50) |
+
+Town Portal's list closes with nothing where a destination is none of the view's towns: unreachable too, a
+team's explored tiles are one layer and a Cover of Darkness is followed by `reveal_owned`.
+
+**V, the plain view of the world (entry 20).** `adventure_key_down` 0x409340: at the key's down
+`view_world_run` with no spell and no mastery, before any test of a hero, a turn or the hero's points; no
+sound (`view.wav` is the spells'). The window is §6.46's with no reveal: the player's own explored map. Its
+close is View Earth's with nothing spent. Built: `Action::World`, the map's key `view-world` (V, a player's
+key file can change it), `Loop::world_asked` and `close_world`, its close given as `Cast::world`; on another
+player's turn in a server's view it opens too, leaving that turn's panel (*provisional*). The adventure
+options' first button waits for that dialog (`MCL-STUB-7`).
+
+**What Visions shows (entry 14, read alone).**
+
+- **A monster** (`monster_popup` 0x417150, `monster_quick_view_create` 0x52F8C0, both whole): a right press
+  held on it shows a 256 × 256 frame with the creature's portrait (`TwCrPort.def`) and one line: the size word
+  and **the plural, always**. When the *selected* hero sees by Visions (the day's level or a Rogue) and its
+  reach holds the tile, the line is the count and the name, **the singular for one** (from 1 000 the thousands
+  and "k"), and a second line tells its answer: join (GENRLTXT 244), join for the price (245), flee (246),
+  fight (247). It is the user's rule word for word. No hint, cursor or question reads Visions: the four
+  popups are its only callers.
+- **Another player's hero** (`hero_popup` 0x416590): the quick view with each stack's size word; from
+  Advanced Visions of *any* own hero whose reach holds it (or for an ally) the counts, the primary skills, the
+  spell points, morale and luck. A town and a garrison show their top level by Expert Visions alone.
+- **The wire tells all of it:** `GameQuery::Monster { hero, at }` (v144) answers the count and the answer with
+  its price, or nothing where the original shows the ordinary box, whose creature and size word the view's
+  monster has; `HeroInfo::quick` (v146) the hero's level, stacks and facts, Disguise applied; the towns' and
+  garrisons' views their level.
+- **The client's part:** the map's right press does nothing yet (`Action::RightPress`; no popup of the map
+  is built), so the size is the popups', not Visions': (1) the right press on the view (`tile_click_path`
+  0x40A5D0's right branch: which box a tile has) with a held box over the map and its place about the
+  click; (2) the monster's box, one dialog of three items and its query on the press; (3) the hero's quick
+  view, M6's (`hero_quick_view`, drawn at its top level) at level 1 too, over another colour. About two
+  tasks of T6's size with their recordings; the towns' and garrisons' popups and the objects' texts are the
+  same right press and would come with them.
+
+**Sounds:** the casts' own, their rows set (`docs/exe/sounds.toml`); the page turns and V none.
