@@ -18,7 +18,10 @@ jobs:
       - name: the old connection under the new test
         if: matrix.code == 'old'
         shell: bash
-        run: git show origin/master:clients/crates/h3-battle-client/src/net.rs > clients/crates/h3-battle-client/src/net.rs
+        run: |
+          git show origin/master:clients/crates/h3-battle-client/src/net.rs > clients/crates/h3-battle-client/src/net.rs
       - name: test
         shell: bash
-        run: cd clients && cargo test --locked -p h3-battle-client --lib net:: -- --nocapture
+        run: |
+          cd clients
+          cargo test --locked -p h3-battle-client --lib net:: -- --nocapture
