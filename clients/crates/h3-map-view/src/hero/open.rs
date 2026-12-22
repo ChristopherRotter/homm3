@@ -1021,11 +1021,17 @@ impl Open {
             let done = child.release();
             return self.done(done, texts);
         }
+        let held = self.window.holds_mouse();
         let outcome = self.window.release();
         let answer = self.window_answer(outcome, texts);
         // The mouse's click on a button: the hover again over what is under it once the click
-        // is done (*provisional*: observed, the recording `tactics-off`; the move's source not
-        // read, presumably the system's at the button's release of the mouse).
+        // is done (observed, the recording `tactics-off`; the move's source not read, presumably
+        // the system's at the button's release of the mouse); the same with the button let go off
+        // it (E24 M6 T9, design-m6 §6.59: `press-over-another`).
+        if held && !matches!(outcome, Outcome::Closed(_)) {
+            self.hover_point(texts);
+            return Answer::Changed;
+        }
         if matches!(outcome, Outcome::Closed(_)) {
             match answer {
                 Answer::Command(_) => self.again = true,

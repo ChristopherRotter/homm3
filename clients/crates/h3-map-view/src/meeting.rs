@@ -297,7 +297,12 @@ pub fn of(
         .and_then(|h| h.details.as_ref())
         .map(|d| {
             (d.backpack.iter())
-                .map(|a| (u32::from(a.artifact), a.spell))
+                .map(|a| {
+                    (
+                        u32::from(a.artifact),
+                        hero::scroll(sources.rules.core(), Some(*a)),
+                    )
+                })
                 .collect()
         })
         .unwrap_or_default();

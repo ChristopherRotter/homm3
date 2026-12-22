@@ -476,7 +476,7 @@ fn a_told_random_dwelling_takes_the_game_s_template_of_what_it_became() {
     let live = engine::live(record, rules(), engine::Live::default()).unwrap();
     // The game's two templates of it, the last with its entrance a column left of its corner.
     let mut game = holed();
-    for (def, entrance) in [("DWold.def", 47), ("DW.def", 46)] {
+    for (def, entrance) in [("DWold.def", 0), ("DW.def", 1)] {
         let mut cells = "0".repeat(48);
         cells.replace_range(entrance..=entrance, "1");
         let line = format!(

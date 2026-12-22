@@ -58,11 +58,11 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use h3_content::ArtifactSlotId;
+use h3_content::{ArtifactSlotId, Ruleset};
 use h3_kernel::Handle;
 use h3_protocol::wire::game::{
-    ArmyStack, ArtifactPlace, Decision, Formation, GameObservation, HeroDetails, HeroFacts,
-    HeroInfo, Loss, MapHero, OfferLevels, OwnMapHero, Pos,
+    ArmyStack, Artifact, ArtifactPlace, Decision, Formation, GameObservation, HeroDetails,
+    HeroFacts, HeroInfo, Loss, MapHero, OfferLevels, OwnMapHero, Pos,
 };
 use h3_ui::message::MessageBox;
 use h3_ui::stats::{HeroList, describe};
@@ -74,6 +74,7 @@ use serde::Deserialize;
 use crate::creature::{self, Sources, hero_list};
 use crate::finds::HeroShown;
 use crate::live::{HeroStatus, Stack};
+use crate::spells;
 use crate::status::{self, StatusArt};
 
 /// The catalogue's keys the screen shows beside its families' (`hero-screen`, `hero`,
@@ -652,7 +653,7 @@ fn worn(
     for (p, &e) in engine.iter().enumerate().take(POSITIONS) {
         let worn = details.worn.get(e).copied().flatten();
         shown[p] = worn.map(|a| u32::from(a.artifact));
-        spells[p] = worn.and_then(|a| a.spell);
+        spells[p] = scroll(core, worn);
         kinds[p] = core.artifact_slot_by_key(&positions[p].0).map(|s| s.raw());
     }
     let artifacts = shown;
@@ -674,6 +675,13 @@ fn worn(
         }
     }
     Some((shown, artifacts, spells))
+}
+
+/// The spell of `artifact`, a Spell Scroll, by the original's number (E24 M6 T9,
+/// [`crate::spells`]); none for any other or none.
+pub(crate) fn scroll(core: &Ruleset, artifact: Option<Artifact>) -> Option<u16> {
+    let spell = artifact?.spell?;
+    Some(spells::number(core, spell))
 }
 
 /// The worn positions' frames, artifacts and scrolls' spells ([`worn`]).
@@ -1144,7 +1152,7 @@ fn screen(
             .backpack
             .iter()
             .take(PLACES)
-            .map(|a| a.spell)
+            .map(|a| scroll(sources.rules.core(), Some(*a)))
             .collect(),
         more: details.backpack.len() > PLACES,
         tight: own.is_some_and(|own| own.formation == Formation::Tight),

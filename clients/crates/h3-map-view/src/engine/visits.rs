@@ -1269,7 +1269,8 @@ fn hired(visit: &Visit, subclass: u32, flag: Option<u8>) -> Option<Told> {
 
 /// A Shipyard's boat dialog with the record's answer (E24 M6 T9, design-m6 §6.59): Build the boat
 /// the answer built (`BoatBuilt`) at what it paid, Cancel neither (its price the original's: a
-/// record names an offer's price by what was paid alone); none for a visit without an answer.
+/// record names an offer's price by what was paid alone); none for a visit without an answer or
+/// whose accepted offer told no boat.
 fn boat_offered(visit: &Visit, hero: &str, flag: Option<u8>) -> Option<Told> {
     let (answer, after) = visit.answers.first()?;
     let built = after.iter().find_map(|e| match e {
@@ -1284,6 +1285,9 @@ fn boat_offered(visit: &Visit, hero: &str, flag: Option<u8>) -> Option<Told> {
             consent: Consent::Accept,
         }
     );
+    if build && built.is_none() {
+        return None;
+    }
     let paid = |handle: i32| {
         after.iter().fold(0_u32, |sum, e| match *e {
             GameEvent::ResourcePaid {

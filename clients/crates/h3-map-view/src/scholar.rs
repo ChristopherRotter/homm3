@@ -30,6 +30,7 @@ use h3_protocol::wire::game::{GameEvent, GameObservation, HeroChange};
 use h3_ui::text::{Args, Catalogue};
 
 use crate::finds::{SECONDARY, SPELL, Told};
+use crate::spells;
 
 /// The catalogue's keys the box is told with, beside the map's list's `map.hint.comma` and
 /// `map.hint.and`.
@@ -76,7 +77,7 @@ pub struct Scholar {
     pub heroes: [Named; 2],
     /// The teller's Scholar level (1 to 3).
     pub level: u8,
-    /// The spells it learned, each with its level, by the engine's order.
+    /// The spells it learned (the original's numbers), each with its level, by the engine's order.
     pub learns: Vec<(u8, u16)>,
     /// The spells the other learned.
     pub teaches: Vec<(u8, u16)>,
@@ -104,6 +105,7 @@ pub fn of(view: &GameObservation, events: &[GameEvent], rules: &GameRuleset) -> 
         Some((named, held.map_or(0, |s| s.level)))
     };
     // stub: MCL-STUB-136 (an ally's hero's lessons are told to its owner alone)
+    // The spells by the original's numbers, as the box names and pictures them.
     let learned = |hero: u16| -> Vec<(u8, u16)> {
         let spells = events[..at].iter().filter_map(|event| match event {
             GameEvent::HeroChanged {
@@ -114,7 +116,10 @@ pub fn of(view: &GameObservation, events: &[GameEvent], rules: &GameRuleset) -> 
             _ => None,
         });
         spells
-            .filter_map(|spell| Some((core.spell(SpellId::from_raw(spell))?.level, spell)))
+            .filter_map(|spell| {
+                let level = core.spell(SpellId::from_raw(spell))?.level;
+                Some((level, spells::number(core, spell)))
+            })
             .collect()
     };
     let [visitor, visited] = heroes;

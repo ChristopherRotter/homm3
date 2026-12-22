@@ -2195,6 +2195,11 @@ fn every_creature_by_the_original_s_number() {
     let handles = ["ab:pixie", "ab:peasant"].map(handle);
     assert_eq!(handles, [123, 140]);
     assert_eq!(handles.map(|h| creatures.number(h)), [118, 139]);
+    // The spells' (E24 M6 T9): the base game's past 57 one more, Titan's Lightning Bolt 57, a later
+    // pack's and one the rules do not hold their handles.
+    let number = |h| h3_map_view::spells::number(rules().core(), h);
+    assert_eq!([56, 57, 79, 80, 81].map(number), [56, 58, 80, 57, 81]);
+    assert_eq!([61, 80, 999].map(|h| creatures.spell(h)), [62, 57, 999]);
 }
 
 /// A start's creatures by the original's numbers (E24 M5 T4c, design §5.29): a hero's army, a

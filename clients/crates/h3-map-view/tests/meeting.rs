@@ -2121,13 +2121,14 @@ fn an_ally_s_backpack_turns_in_the_window_alone_and_takes_a_gift_where_it_shows(
 }
 
 /// Two of Red's heroes, both with the Spell Book: the Knight (Basic Scholar, Basic Wisdom) with
-/// three spells, the Ranger (Advanced Scholar) with two.
+/// three spells, the Ranger (Advanced Scholar) with two (Blind, whose handle is not its number: E24
+/// M6 T9).
 const STUDIED: &str = r#"
 size = 36
 terrain = "grass"
 heroes = [
     { at = [10, 10], class = 0, map_army = [[0, 10]], map_secondary = [[18, 1], [7, 1]], spells = [53, 5, 16] },
-    { at = [11, 10], class = 2, map_army = [[14, 5]], map_secondary = [[18, 2]], spells = [41, 1] },
+    { at = [11, 10], class = 2, map_army = [[14, 5]], map_secondary = [[18, 2]], spells = [62, 1] },
     { at = [30, 30], owner = 1, class = 9 },
 ]
 view = [0, 0, 0]
@@ -2153,12 +2154,12 @@ fn what_scholar_taught_is_the_original_s_box() {
         said.text,
         format!(
             "{ranger}: learns spell 16, spell 5 and spell 53 from {knight}, and teaches spell 1 \
-             and spell 41 to {knight}."
+             and spell 62 to {knight}."
         )
     );
     assert_eq!(
         said.pictures,
-        [(20, 58), (9, 16), (9, 5), (9, 53), (9, 1), (9, 41)]
+        [(20, 58), (9, 16), (9, 5), (9, 53), (9, 1), (9, 62)]
     );
     // The same step told of nothing learned, or of no meeting: no box.
     let opened = |e: &GameEvent| matches!(e, GameEvent::MeetingOpened { .. });

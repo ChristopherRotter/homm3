@@ -1685,8 +1685,8 @@ fn row(points: i32) -> KingdomHero {
 fn a_dismissed_hero_s_hint_leaves_with_it() {
     // E24 M6 T9 (design-m6 §6.59, recorded: `dismiss`): the status bar is empty while the hero
     // dissolves, not its hint of before the screen; then the mouse's item's hint again (MCL-Q22
-    // (b)), over the view the tile's, where the hero no longer stands. The original's own bar
-    // stays empty there.
+    // (b)), over the view the tile's: none where the hero stood, another hero's. The original's
+    // own bar stays empty there.
     let after = TownAfter {
         gone: vec![16],
         heroes: vec![(20, row(700), hero_status(20, true, 25))],
@@ -1695,10 +1695,11 @@ fn a_dismissed_hero_s_hint_leaves_with_it() {
         ..TownAfter::default()
     };
     let end = 20 + rules(Bugs::Fixed).finds.dissolve_ms * DISSOLVE_STEPS + 1;
-    for (bugs, point) in [
-        (Bugs::Fixed, PARK),
-        (Bugs::Fixed, on(4, 3)),
-        (Bugs::Original, on(4, 3)),
+    for (bugs, point, told) in [
+        (Bugs::Fixed, PARK, true),
+        (Bugs::Fixed, on(4, 3), false),
+        (Bugs::Fixed, on(7, 3), true),
+        (Bugs::Original, on(7, 3), false),
     ] {
         let mut l = Loop::start(rules(bugs), &town_start()).unwrap();
         l.run(1, &[Action::Pointer(on(4, 3))]).unwrap();
@@ -1725,8 +1726,8 @@ fn a_dismissed_hero_s_hint_leaves_with_it() {
             }
         }
         assert!(l.dissolving.is_none());
-        assert_ne!(l.drawn().hint, before);
-        assert_eq!(l.drawn().hint == Hint::Empty, bugs == Bugs::Original);
+        assert_ne!(l.drawn().hint, before, "{bugs:?} {point:?}");
+        assert_eq!(l.drawn().hint != Hint::Empty, told, "{bugs:?} {point:?}");
     }
 }
 
