@@ -4,24 +4,27 @@ use crate::objective::LayoutObjective::{
 };
 use crate::objective::SEA_TARGETS;
 
-const NOTHING: Objectives = Objectives {
-    template: None,
-    weights: [0; AIMS],
-    bounds: [None; AIMS],
-    sea_chance: 10_000,
-    sea: SEA_TARGETS,
-    gate_room: 0,
-    work: 0,
-    tries: 1,
-    attempts: 1,
-};
+fn nothing() -> Objectives {
+    Objectives {
+        template: None,
+        weights: [0; AIMS],
+        bounds: [None; AIMS],
+        sea_chance: 10_000,
+        sea: SEA_TARGETS,
+        gate_room: 0,
+        work: 0,
+        tries: 1,
+        attempts: 1,
+        fairness: crate::Fairness::default(),
+    }
+}
 
 /// The objectives by their weights and bounds.
 pub(crate) fn objectives(
     weights: &[(LayoutObjective, u16)],
     bounds: &[(LayoutObjective, u16)],
 ) -> Objectives {
-    let mut out = NOTHING;
+    let mut out = nothing();
     for &(o, w) in weights {
         out.weights[o as usize] = w;
     }

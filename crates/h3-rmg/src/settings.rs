@@ -10,7 +10,9 @@
 use h3_kernel::rng::CrtRand;
 
 use crate::attempts::MAX_ATTEMPTS;
+use crate::balance::BalanceObjective;
 use crate::objective::LayoutObjective;
+use crate::objective::WORST;
 use crate::objectives::{Generator, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK};
 
 /// The number of player colours (red to pink).
@@ -238,6 +240,33 @@ pub enum SettingsError {
     Attempts(u8),
     /// The objective generator's work, its attempts' together, above [`MAX_WORK`].
     Work(u64),
+    /// A weight of the balance's above [`MAX_WEIGHT`].
+    BalanceWeight {
+        /// The objective.
+        objective: BalanceObjective,
+        /// Its weight.
+        weight: u32,
+    },
+    /// A bound of the balance's above the worst score.
+    BalanceBound {
+        /// The objective.
+        objective: BalanceObjective,
+        /// Its bound, in ten-thousandths.
+        bound: u16,
+    },
+    /// Another number of the balance's ([`crate::Fairness`]) outside its range.
+    Fairness {
+        /// Which.
+        name: &'static str,
+        /// The number.
+        value: u32,
+        /// The least accepted.
+        least: u32,
+        /// The most accepted.
+        most: u32,
+    },
+    /// Armies that shrink from one week to the next ([`crate::Pace::beats`]).
+    Armies([u32; 5]),
     /// No try of the objective generator's, or more than [`MAX_TRIES`].
     Tries(u8),
 }
@@ -288,6 +317,30 @@ impl core::fmt::Display for SettingsError {
                 f,
                 "the work {work} of all attempts: at most {MAX_WORK} site pairs"
             ),
+            Self::BalanceWeight { objective, weight } => {
+                write!(
+                    f,
+                    "the weight {weight} of `{}`: at most {MAX_WEIGHT}",
+                    objective.name()
+                )
+            }
+            Self::BalanceBound { objective, bound } => write!(
+                f,
+                "the bound {bound} of `{}`: at most {WORST} ten-thousandths",
+                objective.name()
+            ),
+            Self::Fairness {
+                name,
+                value,
+                least,
+                most,
+            } => write!(f, "the balance's `{name}` {value}: {least} to {most}"),
+            Self::Armies(beats) => {
+                write!(
+                    f,
+                    "the balance's `armies` {beats:?}: none less than the one before"
+                )
+            }
             Self::Attempts(attempts) => write!(f, "{attempts} attempts: 1 to {MAX_ATTEMPTS}"),
             Self::Tries(tries) => write!(f, "{tries} tries: 1 to {MAX_TRIES}"),
         }

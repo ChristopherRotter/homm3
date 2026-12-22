@@ -23,12 +23,30 @@
 //! [preset.objectives]                     # by name (h3_rmg::LayoutObjective); one not named: off
 //! teleports = { weight = 4 }              # 0 to 1 000, one at least above 0
 //! size = { weight = 2, bound = 3000 }     # the greatest score accepted, in ten-thousandths
+//!
+//! [preset.balance]                        # how a finished map's balance is judged (h3_rmg::Fairness)
+//! horizon = 28                            # the days that count, 1 to 112, as the next three
+//! contest = 1                             # a start so many behind the first still contests a place
+//! basics = 7                              # the days the first wood and ore should come within
+//! apart = { small = 7, medium = 7, large = 7, extra_large = 7 } # enemies should be apart
+//! # A mine's worth, its day's income in gold, 0 to 1 000 000.
+//! mines = { wood = 500, mercury = 500, ore = 500, sulfur = 500, crystal = 500, gems = 500, gold = 1000 }
+//! day = 1560                              # a hero's movement points, 1 to 100 000
+//! boats = true                            # whether heroes buy boats at shipyards
+//! # The guard an army beats, its count times its AI value, on day 1 and after 1 to 4 weeks.
+//! armies = [1500, 6000, 15000, 30000, 50000]
+//!
+//! [preset.balance.objectives]             # by name (h3_rmg::BalanceObjective), as above; all may be off
+//! treasure = { weight = 3 }
+//! rush = { weight = 2, bound = 5000 }     # a map above it is made again, as often as `attempts` lets
 //! ```
+//!
+//! What a step costs is the game's, not a preset's ([`h3_rmg::Pace`]).
 
 use std::collections::BTreeMap;
 
 use h3_content::{ContentKey, PackManifest};
-use h3_rmg::{AIMS, LayoutObjective, MapSize, Preset};
+use h3_rmg::{AIMS, BalanceObjective, Fairness, LayoutObjective, MapSize, Pace, Preset};
 use serde::Deserialize;
 
 use crate::RmgPackError;
@@ -65,6 +83,42 @@ struct PresetDto {
     gate_room: u16,
     work: WorkDto,
     objectives: BTreeMap<String, ObjectiveDto>,
+    balance: BalanceDto,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BalanceDto {
+    horizon: u32,
+    contest: u32,
+    basics: u32,
+    apart: SizesDto,
+    mines: MinesDto,
+    day: u32,
+    boats: bool,
+    armies: [u32; 5],
+    objectives: BTreeMap<String, ObjectiveDto>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SizesDto {
+    small: u32,
+    medium: u32,
+    large: u32,
+    extra_large: u32,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MinesDto {
+    wood: u32,
+    mercury: u32,
+    ore: u32,
+    sulfur: u32,
+    crystal: u32,
+    gems: u32,
+    gold: u32,
 }
 
 #[derive(Deserialize)]
@@ -92,6 +146,24 @@ struct ObjectiveDto {
     bound: Option<u16>,
 }
 
+/// The weights and bounds of `objectives`, each at the place `at` finds its name; one not named is
+/// off.
+fn by_name<W: Copy + Default + From<u16>, const N: usize>(
+    key: &ContentKey,
+    objectives: BTreeMap<String, ObjectiveDto>,
+    at: impl Fn(&str) -> Option<usize>,
+) -> Result<([W; N], [Option<u16>; N]), RmgPackError> {
+    let (mut weights, mut bounds) = ([W::default(); N], [None; N]);
+    for (name, objective) in objectives {
+        let index = at(&name).ok_or_else(|| {
+            RmgPackError::Invalid(format!("the preset `{key}` names no objective `{name}`"))
+        })?;
+        weights[index] = objective.weight.into();
+        bounds[index] = objective.bound;
+    }
+    Ok((weights, bounds))
+}
+
 fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError> {
     let key = ContentKey::parse(&p.key).map_err(|e| RmgPackError::Invalid(e.to_string()))?;
     if key.pack() != manifest.id {
@@ -100,17 +172,32 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
             manifest.id
         )));
     }
-    let (mut weights, mut bounds) = ([0; AIMS], [None; AIMS]);
-    for (name, objective) in p.objectives {
-        let index = LayoutObjective::ALL
-            .iter()
-            .position(|o| o.name() == name)
-            .ok_or_else(|| {
-                RmgPackError::Invalid(format!("the preset `{key}` names no objective `{name}`"))
-            })?;
-        weights[index] = objective.weight;
-        bounds[index] = objective.bound;
-    }
+    let (weights, bounds) = by_name::<_, AIMS>(&key, p.objectives, |name| {
+        LayoutObjective::ALL.iter().position(|o| o.name() == name)
+    })?;
+    let b = p.balance;
+    let (balance, balance_bounds) = by_name(&key, b.objectives, |name| {
+        BalanceObjective::ALL.iter().position(|o| o.name() == name)
+    })?;
+    let m = b.mines;
+    let fairness = Fairness {
+        pace: Pace {
+            day: b.day,
+            boats: b.boats,
+            beats: b.armies,
+            ..Pace::default()
+        },
+        horizon: b.horizon,
+        contest: b.contest,
+        basics: b.basics,
+        // Each size's own, from `apart`.
+        apart: b.apart.small,
+        mines: [
+            m.wood, m.mercury, m.ore, m.sulfur, m.crystal, m.gems, m.gold,
+        ],
+        weights: balance,
+        bounds: balance_bounds,
+    };
     let preset = Preset {
         key: p.key,
         weights,
@@ -126,6 +213,13 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         ],
         tries: p.tries,
         attempts: p.attempts,
+        fairness,
+        apart: [
+            b.apart.small,
+            b.apart.medium,
+            b.apart.large,
+            b.apart.extra_large,
+        ],
     };
     let sizes = [
         MapSize::Small,

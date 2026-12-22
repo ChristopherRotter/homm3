@@ -122,6 +122,7 @@ pub fn objectives(tuning: &Tuning) -> Objectives {
         work: 0,
         tries: 1,
         attempts: 1,
+        fairness: h3_rmg::Fairness::default(),
     }
 }
 

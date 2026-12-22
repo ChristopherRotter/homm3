@@ -3,8 +3,8 @@
 //! what is left when none passes.
 
 use h3_rmg::{
-    FinishedReport, GenerateError, GeneratedMap, MapSize, Objectives, Refusal, SITE_TEMPLATE,
-    Settings,
+    BalanceObjective, FinishedReport, GenerateError, GeneratedMap, Generator, MapSize, Objectives,
+    Refusal, SITE_TEMPLATE, Settings,
 };
 
 use super::generate::{choices, lone, one_template, original, settings, with_town, zone_row};
@@ -36,7 +36,13 @@ fn the_first_attempt_is_the_run_without_others() {
         let run = |n| traced(packs, &attempts(n, base), seed, None);
         let ((one, alone), (map, trace)) = (run(1), run(4));
         let map = map.unwrap();
-        assert_eq!(map.finished, Some(FinishedReport::default()));
+        let finished = map.finished.as_ref().unwrap();
+        let first = FinishedReport {
+            balance: finished.balance.clone(),
+            ..FinishedReport::default()
+        };
+        assert!(finished.balance.is_some());
+        assert_eq!(finished, &first);
         assert!(trace.earlier.is_empty());
         assert_eq!(trace.draws, alone.draws);
         assert_eq!(asked(one.unwrap(), map.settings), map);
@@ -128,6 +134,36 @@ fn a_map_without_a_players_town_is_made_again() {
         assert_eq!(traced(&packs, &s, seed, None).0.unwrap(), map);
     }
     assert!(again > 0);
+}
+
+// covers: RMG-AIM-029
+/// A map above a bound of the balance is made again; with bounds no map keeps, every attempt is made
+/// and the one least above them kept.
+#[test]
+fn the_fairest_attempt_is_kept_where_none_is_fair_enough() {
+    let packs = original("base:faithful");
+    let base = settings(&choices(MapSize::Small, 2, 0));
+    let run = |n, bound| {
+        let mut s = attempts(n, base);
+        if let Generator::Objective(o) = &mut s.generator {
+            o.fairness.bounds[BalanceObjective::Treasure as usize] = Some(bound);
+        }
+        traced(packs, &s, 3, None).0.unwrap()
+    };
+    let score = |map: &GeneratedMap| {
+        let balance = map.finished.as_ref().unwrap().balance.as_ref().unwrap();
+        balance.measure.get(BalanceObjective::Treasure)
+    };
+    let best = run(4, 0);
+    let report = best.finished.as_ref().unwrap();
+    assert_eq!((report.thrown.len(), report.refusals.len()), (3, 1));
+    assert_eq!(report.excess(), Some(score(&best)));
+    let least = report.thrown.iter().map(|t| t.refusals[0].excess());
+    assert!(least.min().unwrap() >= Some(score(&best)));
+    // The bound it keeps makes it the first that does.
+    let same = run(4, u16::try_from(score(&best)).unwrap());
+    assert_eq!(same.finished.as_ref().unwrap().refusals, []);
+    assert_eq!(same.cells, best.cells);
 }
 
 // covers: RMG-AIM-029

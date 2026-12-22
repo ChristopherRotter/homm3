@@ -171,6 +171,7 @@ impl Case {
 }
 
 /// `work` on every item, shared out over the machine's threads, the results in the items' order.
+#[allow(dead_code)] // Not `fair`'s.
 pub fn shared_out<I: Sync, O: Send>(items: &[I], work: impl Fn(&I) -> O + Sync) -> Vec<O> {
     let threads = thread::available_parallelism().map_or(1, usize::from);
     let mut out: Vec<Option<O>> = items.iter().map(|_| None).collect();

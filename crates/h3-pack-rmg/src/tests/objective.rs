@@ -3,11 +3,12 @@
 //! lost ones; the refusals; arbitrary configurations.
 
 use h3_rmg::{
-    AIMS, COST_WHOLE, Cells, CrtRand, Fit, GenerateError, GeneratedMap, Generator, LayoutMeasure,
-    LayoutObjective, LayoutReport, MAX_ATTEMPTS, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK,
-    MapFormat, MapSize, NoTrace, Objectives, Placement, Preset, Probe, SEA_TARGETS, SITE_TEMPLATE,
-    SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, Water, ZoneGenerator, generate,
-    kept_templates, resolve_random,
+    AIMS, BalanceMeasure, BalanceObjective, COST_WHOLE, Cells, CrtRand, Fairness, Fit,
+    GenerateError, GeneratedMap, Generator, LayoutMeasure, LayoutObjective, LayoutReport,
+    MAX_ATTEMPTS, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MapFormat, MapSize, NoTrace,
+    Objectives, Pace, Placement, Preset, Probe, SEA_TARGETS, SITE_TEMPLATE, SITE_ZONE_POSITION,
+    Settings, SettingsError, StepState, Trace, Water, ZoneGenerator, generate, kept_templates,
+    resolve_random,
 };
 use proptest::prelude::*;
 
@@ -194,6 +195,9 @@ fn the_default_preset_is_the_labs() {
     assert_eq!(preset.bounds, [None; AIMS]);
     assert_eq!((preset.sea_chance, preset.sea), (6_000, [4_500, 5_000]));
     assert_eq!((preset.tries, preset.attempts), (1, 4));
+    // The balance as the user decided (2026-12-22), which is the measure's default; no bound.
+    assert_eq!(preset.fairness, Fairness::default());
+    assert_eq!(preset.apart, [Fairness::default().apart; 4]);
     // Room for gates between the levels (E30 decision 16).
     assert_eq!(preset.gate_room, 60);
     assert!(preset.work.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
@@ -235,10 +239,28 @@ fn the_synthetic_presets_are_as_written() {
             ],
             tries: 2,
             attempts: 3,
+            fairness: Fairness {
+                pace: Pace {
+                    day: 1_000,
+                    boats: false,
+                    beats: [100, 200, 300, 400, 500],
+                    ..Pace::default()
+                },
+                horizon: 20,
+                contest: 2,
+                basics: 5,
+                apart: 3,
+                mines: [10, 11, 12, 13, 14, 15, 16],
+                weights: [4, 0, 0, 0, 0, 0, 1],
+                bounds: [Some(9_500), None, None, None, None, None, None],
+            },
+            apart: [3, 4, 5, 6],
         }
     );
     assert_eq!(strict.key, "synthetic:strict");
     assert_eq!(strict.bounds, set(&[(size, 0), (spread, 0)]));
+    assert_eq!(strict.fairness.bounds[0], Some(0));
+    assert_eq!(strict.fairness.weights, [0; 7]);
     // A pack folder without the file has none.
     assert_eq!(presets(&[(SYNTHETIC_CORE, "")]), Ok(vec![]));
 }
@@ -260,6 +282,11 @@ fn malformed_presets_are_refused() {
         ("medium = [3000, 4000]", "medium = [3000]"),
         ("weight = 3", "weight = -3"),
         ("weight = 3", "value = 3"),
+        ("horizon = 20\n", ""),
+        ("boats = false", "boats = 0"),
+        ("[100, 200, 300, 400, 500]", "[100, 200, 300, 400]"),
+        ("extra_large = 6 }", "huge = 6 }"),
+        ("gold = 16", "gold = -16"),
     ] {
         assert!(matches!(with(from, to), RmgPackError::Syntax(_)), "{to}");
     }
@@ -274,6 +301,11 @@ fn malformed_presets_are_refused() {
             "teleports =",
             "portals =",
             "the preset `synthetic:plain` names no objective `portals`",
+        ),
+        (
+            "shut =",
+            "teleports =",
+            "the preset `synthetic:plain` names no objective `teleports`",
         ),
         (
             "synthetic:strict",
@@ -303,6 +335,11 @@ fn malformed_presets_are_refused() {
     assert_eq!(
         with("attempts = 3", "attempts = 9"),
         preset(SettingsError::Attempts(9))
+    );
+    // One size's alone.
+    assert_eq!(
+        with("extra_large = 6 }", "extra_large = 113 }").to_string(),
+        "the preset `synthetic:plain`: the balance's `apart` 113: 1 to 112"
     );
     assert_eq!(
         with("gate_room = 30", "gate_room = 401"),
@@ -868,6 +905,51 @@ fn a_refused_try_is_lost_and_all_refused_end_the_run() {
     assert!(some > 0 && all > 0, "{some} {all}");
 }
 
+/// How a balance is judged, every number within its range, its ends often.
+fn any_judge() -> impl Strategy<Value = Fairness> {
+    let number =
+        |least: u32, most: u32| prop_oneof![1 => Just(least), 1 => Just(most), 6 => least..=most];
+    let pace = (
+        number(1, 100_000),
+        proptest::collection::vec(number(1, 10_000), 13),
+        number(1, 10),
+        any::<bool>(),
+        proptest::collection::vec(number(0, 7), 9),
+        proptest::collection::vec(prop_oneof![number(0, 100_000), number(0, 1_000_000_000)], 5),
+    );
+    let pace = pace.prop_map(|(day, prices, pickup, boats, homes, mut armies)| {
+        armies.sort_unstable();
+        Pace {
+            day,
+            land: core::array::from_fn(|k| prices[k]),
+            water: prices[8],
+            roads: core::array::from_fn(|k| prices[9 + k]),
+            native: prices[12],
+            pickup,
+            boats,
+            homes: core::array::from_fn(|k| homes[k]),
+            beats: core::array::from_fn(|k| armies[k]),
+        }
+    });
+    (
+        prop_oneof![Just(Pace::default()), pace],
+        proptest::collection::vec(number(1, 112), 4),
+        proptest::collection::vec(number(0, 1_000_000), 7),
+        proptest::collection::vec(number(0, 1_000), 7),
+        proptest::collection::vec(proptest::option::weighted(0.2, 0u16..=10_000), 7),
+    )
+        .prop_map(|(pace, days, mines, weights, bounds)| Fairness {
+            pace,
+            horizon: days[0],
+            contest: days[1],
+            basics: days[2],
+            apart: days[3],
+            mines: core::array::from_fn(|k| mines[k]),
+            weights: core::array::from_fn(|k| weights[k]),
+            bounds: core::array::from_fn(|k| bounds[k]),
+        })
+}
+
 /// Configurations, one in eight with a value past its cap.
 fn any_objectives() -> impl Strategy<Value = Objectives> {
     let weight = prop_oneof![1 => Just(0u16), 2 => 1u16..=1_000];
@@ -884,10 +966,22 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
         prop_oneof![0u64..=20_000, 300_000u64..=2_000_000],
         1u8..5,
         1u8..4,
+        any_judge(),
     );
-    let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..9).prop_map(Some)];
+    let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..11).prop_map(Some)];
     (good, spoiled, 0..AIMS).prop_map(|(good, spoiled, k)| {
-        let (template, weights, bounds, sea, sea_chance, gate_room, work, tries, attempts) = good;
+        let (
+            template,
+            weights,
+            bounds,
+            sea,
+            sea_chance,
+            gate_room,
+            work,
+            tries,
+            attempts,
+            fairness,
+        ) = good;
         let mut o = Objectives {
             template,
             weights: core::array::from_fn(|k| weights[k]),
@@ -898,6 +992,7 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             work,
             tries,
             attempts,
+            fairness,
         };
         match spoiled {
             None => {}
@@ -908,6 +1003,8 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             Some(4) => o.work = MAX_WORK + 1,
             Some(5) => o.sea_chance = 10_001,
             Some(6) => o.gate_room = MAX_GATE_ROOM + 1,
+            Some(8) => o.fairness.horizon = 113,
+            Some(9) => o.fairness.pace.beats = [1, 0, 0, 0, 0],
             Some(7) => o.attempts = (k as u8 % 2) * (MAX_ATTEMPTS + 1),
             Some(_) => o.tries = (k as u8 % 2) * (MAX_TRIES + 1),
         }
@@ -936,7 +1033,7 @@ proptest! {
         };
         // A large map makes one try: the time is the ported steps'.
         if matches!(s.size, MapSize::Large | MapSize::ExtraLarge) && objectives.check().is_ok() {
-            objectives.tries = 1;
+            (objectives.tries, objectives.attempts) = (1, 1);
         }
         // Half of the named templates are among those the settings keep.
         if let (Some(template), true) = (objectives.template, kept) {
@@ -959,7 +1056,15 @@ proptest! {
         let (again, trace) = traced_on(packs, &s, seed, None, water);
         prop_assert_eq!(&again, &map);
         if let Ok(map) = map {
-            let finished = map.finished.unwrap();
+            let finished = map.finished.clone().unwrap();
+            // The balance is a fresh measure's, and what it misses is what the map was refused for.
+            let balance = finished.balance.unwrap();
+            let fairness = &objectives.fairness;
+            prop_assert_eq!(&balance.measure, &BalanceMeasure::new(&map, fairness));
+            prop_assert_eq!(balance.total, balance.measure.total(&fairness.weights));
+            let all = BalanceObjective::ALL.into_iter().zip(fairness.bounds);
+            let above = all.filter(|&(o, b)| b.is_some_and(|b| balance.measure.get(o) > b.into()));
+            prop_assert_eq!(finished.refusals.len(), above.count());
             prop_assert!(finished.attempt < objectives.attempts);
             let made = trace.earlier.len();
             prop_assert_eq!(made, finished.thrown.len());

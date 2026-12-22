@@ -2681,8 +2681,8 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
-  confidence = "medium"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
 
 [[rule]]
 id       = "RMG-AIM-021"
@@ -2695,8 +2695,8 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
-  confidence = "medium"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
 
 [[rule]]
 id       = "RMG-AIM-022"
@@ -2709,8 +2709,8 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
-  confidence = "medium"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
 
 [[rule]]
 id       = "RMG-AIM-023"
@@ -2723,8 +2723,8 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
-  confidence = "medium"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
 
 [[rule]]
 id       = "RMG-AIM-024"
@@ -2737,8 +2737,8 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
-  confidence = "medium"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
 
 [[rule]]
 id       = "RMG-AIM-025"
@@ -2751,8 +2751,8 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
-  confidence = "medium"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
 
 [[rule]]
 id       = "RMG-AIM-026"
@@ -2765,8 +2765,8 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
-  confidence = "medium"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
 
 [[rule]]
 id       = "RMG-AIM-027"
@@ -2779,29 +2779,29 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
-  confidence = "medium"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
 
 [[rule]]
 id       = "RMG-AIM-028"
 title    = "Balance: sides and total"
 context  = "rmg"
 status   = "implemented"
-summary  = "Allies are one side: a side's amount in RMG-AIM-021 to -025 is its members' mean, and an ally is no enemy in RMG-AIM-025 to -027; without teams every start is a side, and one side has nothing to compare (0). The total is the scores' weighted mean, half up; the weights proposed: treasure 3, mines, towns, wood and ore and rush 2 each, too close 1, shut in 4."
+summary  = "Allies are one side: a side's amount in RMG-AIM-021 to -025 is its members' mean, and an ally is no enemy in RMG-AIM-025 to -027; without teams every start is a side, and one side has nothing to compare (0). The total is the scores' weighted mean, half up; the default preset's weights: treasure 3, mines, towns, wood and ore and rush 2 each, too close 1, shut in 4."
 quirks   = []
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
-  confidence = "medium"
+  ref        = "E30 increment 4: proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md), decided by the user on 2026-12-22 (E30 decisions 18 to 20)"
+  confidence = "high"
 
 [[rule]]
 id       = "RMG-AIM-029"
 title    = "Gates and attempts"
 context  = "rmg"
 status   = "implemented"
-summary  = "An objective map is an attempt, a whole run of steps 1 to 15, that the gates judge when it is finished; the original's maps are not judged. A map a gate refuses is thrown away and made again, up to the configuration's number of attempts (1 to 8). Every attempt keeps the template, the water and whether the map is meant to have a sea (RMG-AIM-012), so that the gates do not change how often each comes; everything else is drawn anew. Attempt 0 draws what a run without gates draws; attempt k's layout stream is that of the seed with k above its 32 bits, whose first number seeds its copy of the original's stream. An attempt a step refuses is thrown away as well. If no attempt passes, the map with the least excess is kept, the earlier of equals, and its report names what it misses; a map without a start for a player asked for is never kept: without another the generation ends with the first attempt's error. The gates: the start (every player and computer asked for has a main town)."
+summary  = "An objective map is an attempt, a whole run of steps 1 to 15, that the gates judge when it is finished; the original's maps are not judged. A map a gate refuses is thrown away and made again, up to the configuration's number of attempts (1 to 8). Every attempt keeps the template, the water and whether the map is meant to have a sea (RMG-AIM-012), so that the gates do not change how often each comes; everything else is drawn anew. Attempt 0 draws what a run without gates draws; attempt k's layout stream is that of the seed with k above its 32 bits, whose first number seeds its copy of the original's stream. An attempt a step refuses is thrown away as well. If no attempt passes, the map with the least excess is kept, the earlier of equals, and its report names what it misses; a map without a start for a player asked for is never kept: without another the generation ends with the first attempt's error. The gates: the start (every player and computer asked for has a main town), then the balance (no score of RMG-AIM-021 to -027 above its bound in the configuration, none by default; a map's excess is the sum of what it is above them)."
 quirks   = []
 numeric  = "integer"
 

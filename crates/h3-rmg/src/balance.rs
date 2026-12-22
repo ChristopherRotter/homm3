@@ -13,8 +13,9 @@ use alloc::vec::Vec;
 use crate::generate::GeneratedMap;
 use crate::generators::{Content, Reward};
 use crate::objective::{WORST, error, share};
+use crate::objectives::MAX_WEIGHT;
 use crate::part::GeneratorKind;
-use crate::settings::COLOURS;
+use crate::settings::{COLOURS, SettingsError};
 
 mod travel;
 
@@ -70,8 +71,9 @@ impl BalanceObjective {
     }
 }
 
-/// How a map is judged: every number of the measure a preset may set, with E30's proposals as the
-/// default.
+/// How a map is judged: the numbers of the measure, of the objective generator's configuration a
+/// part ([`crate::Objectives::fairness`]). The default is E30's decision (2026-12-22), the armies'
+/// growth an estimate until simulated games say more.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Fairness {
     /// How heroes travel and armies grow.
@@ -89,6 +91,76 @@ pub struct Fairness {
     pub mines: [u32; 7],
     /// Each objective's weight in the total, in [`BalanceObjective::ALL`]'s order.
     pub weights: [u32; BalanceObjective::ALL.len()],
+    /// Each objective's greatest score accepted, in ten-thousandths: a map above it is made again
+    /// (RMG-AIM-029). None: unbounded. A bound holds without a weight too.
+    pub bounds: [Option<u16>; BalanceObjective::ALL.len()],
+}
+
+/// The most days any part of the measure may ask for: 16 weeks, four times the default's horizon.
+pub const MAX_DAYS: u32 = 112;
+
+/// The ranges of a [`Fairness`]' numbers from outside, each with its name (ADR-0008). None of the
+/// sums and products of the measure overflows inside them: an amount is a price below 2³² in
+/// thousandths times a share of the days, in `u128`, and summed over fewer places than a map
+/// has cells (41 472) below 2⁵⁸. A time past `u32` is [`NEVER`].
+const DAY: [u32; 2] = [1, 100_000];
+const PRICE: [u32; 2] = [1, 10_000];
+const PICKUP: [u32; 2] = [1, 10];
+const DAYS: [u32; 2] = [1, MAX_DAYS];
+const HOME: [u32; 2] = [0, 7];
+const INCOME: [u32; 2] = [0, 1_000_000];
+const ARMY: [u32; 2] = [0, 1_000_000_000];
+
+impl Fairness {
+    /// Checks what comes from outside: the weights, the bounds, then every number's range and
+    /// that no army shrinks from one week to the next.
+    ///
+    /// # Errors
+    ///
+    /// The first [`SettingsError`] in that order.
+    pub fn check(&self) -> Result<(), SettingsError> {
+        let objectives = || BalanceObjective::ALL.into_iter();
+        let most = u32::from(MAX_WEIGHT);
+        if let Some((objective, weight)) = objectives().zip(self.weights).find(|w| w.1 > most) {
+            return Err(SettingsError::BalanceWeight { objective, weight });
+        }
+        let above = |bound: u16| u32::from(bound) > WORST;
+        if let Some((objective, bound)) = (objectives().zip(self.bounds))
+            .find_map(|(o, bound)| Some((o, bound.filter(|&b| above(b))?)))
+        {
+            return Err(SettingsError::BalanceBound { objective, bound });
+        }
+        let pace = &self.pace;
+        let numbers: [(&'static str, &[u32], [u32; 2]); 13] = [
+            ("horizon", &[self.horizon], DAYS),
+            ("contest", &[self.contest], DAYS),
+            ("basics", &[self.basics], DAYS),
+            ("apart", &[self.apart], DAYS),
+            ("mines", &self.mines, INCOME),
+            ("day", &[pace.day], DAY),
+            ("land", &pace.land, PRICE),
+            ("water", &[pace.water], PRICE),
+            ("roads", &pace.roads, PRICE),
+            ("native", &[pace.native], PRICE),
+            ("pickup", &[pace.pickup], PICKUP),
+            ("homes", &pace.homes, HOME),
+            ("armies", &pace.beats, ARMY),
+        ];
+        for (name, values, [least, most]) in numbers {
+            if let Some(&value) = values.iter().find(|&&v| !(least..=most).contains(&v)) {
+                return Err(SettingsError::Fairness {
+                    name,
+                    value,
+                    least,
+                    most,
+                });
+            }
+        }
+        if !pace.beats.is_sorted() {
+            return Err(SettingsError::Armies(pace.beats));
+        }
+        Ok(())
+    }
 }
 
 impl Default for Fairness {
@@ -101,6 +173,7 @@ impl Default for Fairness {
             apart: WEEK,
             mines: [500, 500, 500, 500, 500, 500, 1_000],
             weights: [3, 2, 2, 2, 2, 1, 4],
+            bounds: [None; BalanceObjective::ALL.len()],
         }
     }
 }

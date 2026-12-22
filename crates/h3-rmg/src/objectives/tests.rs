@@ -25,6 +25,7 @@ fn plain() -> Objectives {
         work: 1_000,
         tries: 4,
         attempts: 1,
+        fairness: Fairness::default(),
     }
 }
 
@@ -51,6 +52,11 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         work: MAX_WORK / u64::from(MAX_ATTEMPTS),
         tries: MAX_TRIES,
         attempts: MAX_ATTEMPTS,
+        fairness: Fairness {
+            weights: [MAX_WEIGHT.into(); 7],
+            bounds: [Some(10_000); 7],
+            ..Fairness::default()
+        },
     };
     assert_eq!(edge.check(), Ok(()));
     let idle = Objectives {
@@ -263,6 +269,11 @@ fn a_preset_is_resolved_for_the_maps_size() {
         work: [[1, 2], [3, 4], [5, 6], [7, 8]],
         tries: 5,
         attempts: 6,
+        fairness: Fairness {
+            horizon: 9,
+            ..Fairness::default()
+        },
+        apart: [1, 2, 3, 4],
     };
     let sizes = [
         MapSize::Small,
@@ -281,6 +292,11 @@ fn a_preset_is_resolved_for_the_maps_size() {
         work: 4,
         tries: 5,
         attempts: 6,
+        fairness: Fairness {
+            horizon: 9,
+            apart: 2,
+            ..Fairness::default()
+        },
         ..plain()
     };
     assert_eq!(preset.objectives(MapSize::Medium, true), resolved);

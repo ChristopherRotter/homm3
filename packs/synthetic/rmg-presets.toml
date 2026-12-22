@@ -13,6 +13,20 @@ work = { small = [1000, 2000], medium = [3000, 4000], large = [5000, 6000], extr
 teleports = { weight = 3 }
 size = { weight = 1, bound = 9000 }
 
+[preset.balance]
+horizon = 20
+contest = 2
+basics = 5
+apart = { small = 3, medium = 4, large = 5, extra_large = 6 }
+mines = { wood = 10, mercury = 11, ore = 12, sulfur = 13, crystal = 14, gems = 15, gold = 16 }
+day = 1000
+boats = false
+armies = [100, 200, 300, 400, 500]
+
+[preset.balance.objectives]
+treasure = { weight = 4, bound = 9500 }
+shut = { weight = 1 }
+
 # Bounds no layout keeps, one of them without a weight.
 [[preset]]
 key = "synthetic:strict"
@@ -25,3 +39,16 @@ work = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
 [preset.objectives]
 size = { weight = 1, bound = 0 }
 spread = { bound = 0 }
+
+[preset.balance]
+horizon = 28
+contest = 1
+basics = 7
+apart = { small = 7, medium = 7, large = 7, extra_large = 7 }
+mines = { wood = 0, mercury = 0, ore = 0, sulfur = 0, crystal = 0, gems = 0, gold = 1 }
+day = 1560
+boats = true
+armies = [0, 0, 0, 0, 0]
+
+[preset.balance.objectives]
+treasure = { bound = 0 }

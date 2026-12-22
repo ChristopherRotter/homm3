@@ -38,3 +38,25 @@ spread = { weight = 1 }
 levels = { weight = 1 }
 no_zone = { weight = 1 }
 sea = { weight = 1 }
+
+# How fair a finished map is (RMG-AIM-020 to -028; E30, the user's decisions of 2026-12-22;
+# docs/rules/surveys/E30-balance.md). No bounds: a map is made again only for a missing start.
+[preset.balance]
+horizon = 28
+contest = 1
+basics = 7
+apart = { small = 7, medium = 7, large = 7, extra_large = 7 }
+mines = { wood = 500, mercury = 500, ore = 500, sulfur = 500, crystal = 500, gems = 500, gold = 1000 }
+day = 1560
+boats = true
+# E30's estimate, until simulated games (increment 7) say how fast armies grow.
+armies = [1500, 6000, 15000, 30000, 50000]
+
+[preset.balance.objectives]
+treasure = { weight = 3 }
+mines = { weight = 2 }
+towns = { weight = 2 }
+basics = { weight = 2 }
+rush = { weight = 2 }
+close = { weight = 1 }
+shut = { weight = 4 }

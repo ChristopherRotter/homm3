@@ -15,6 +15,7 @@ use alloc::vec::Vec;
 use h3_kernel::rng::CrtRand;
 use h3_kernel::{Rng, StreamId};
 
+use crate::balance::{BalanceMeasure, BalanceObjective};
 use crate::cells::Cells;
 use crate::generate::{Frame, GenerateError, GeneratedMap, Stream, Trace, finish};
 use crate::objectives::Objectives;
@@ -37,6 +38,15 @@ pub enum Refusal {
         /// How many.
         players: u8,
     },
+    /// The balance is above a bound ([`crate::Fairness::bounds`]).
+    Unfair {
+        /// The objective.
+        objective: BalanceObjective,
+        /// Its bound, in ten-thousandths.
+        bound: u16,
+        /// Its score, in ten-thousandths: above the bound.
+        score: u32,
+    },
 }
 
 impl Refusal {
@@ -45,14 +55,16 @@ impl Refusal {
     pub const fn excess(&self) -> Option<u32> {
         match self {
             Self::Failed(_) | Self::NoStart { .. } => None,
+            Self::Unfair { bound, score, .. } => Some(score.saturating_sub(*bound as u32)),
         }
     }
 
-    /// The generation's error where nothing else is left.
-    fn error(self) -> GenerateError {
+    /// The generation's error if every attempt ends so; none for a map that can be kept.
+    pub fn error(&self) -> Option<GenerateError> {
         match self {
-            Self::Failed(error) => error,
-            Self::NoStart { players } => GenerateError::NoStart { players },
+            Self::Failed(error) => Some(error.clone()),
+            &Self::NoStart { players } => Some(GenerateError::NoStart { players }),
+            Self::Unfair { .. } => None,
         }
     }
 }
@@ -66,6 +78,15 @@ pub struct Thrown {
     pub refusals: Vec<Refusal>,
 }
 
+/// A finished map's balance, as its generation judged it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BalanceReport {
+    /// The scores, and what each start gets.
+    pub measure: BalanceMeasure,
+    /// Their mean under the weights ([`BalanceMeasure::total`]).
+    pub total: u32,
+}
+
 /// What a generation says of the finished map it kept, beside its layout's
 /// [`crate::LayoutReport`].
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -76,6 +97,8 @@ pub struct FinishedReport {
     pub refusals: Vec<Refusal>,
     /// The other attempts made, in their order.
     pub thrown: Vec<Thrown>,
+    /// The kept map's balance.
+    pub balance: Option<BalanceReport>,
 }
 
 impl FinishedReport {
@@ -93,7 +116,7 @@ type Gate = fn(&GeneratedMap, &Objectives, &mut FinishedReport);
 
 /// The gates, in their order. After one whose refusal leaves nothing to keep the others are not
 /// asked.
-const GATES: [Gate; 1] = [start];
+const GATES: [Gate; 2] = [start, balance];
 
 /// Refuses a map on which a player asked for has no main town. A start zone's town may find no
 /// place; the original goes on without it.
@@ -104,6 +127,26 @@ fn start(map: &GeneratedMap, _: &Objectives, report: &mut FinishedReport) {
     if players > 0 {
         report.refusals.push(Refusal::NoStart { players });
     }
+}
+
+/// Measures the balance and refuses a map above one of its bounds.
+fn balance(map: &GeneratedMap, objectives: &Objectives, report: &mut FinishedReport) {
+    let fairness = &objectives.fairness;
+    let measure = BalanceMeasure::new(map, fairness);
+    let all = BalanceObjective::ALL.into_iter().zip(fairness.bounds);
+    let above = all.filter_map(|(objective, bound)| {
+        let (bound, score) = (bound?, measure.get(objective));
+        (score > u32::from(bound)).then_some(Refusal::Unfair {
+            objective,
+            bound,
+            score,
+        })
+    });
+    report.refusals.extend(above);
+    report.balance = Some(BalanceReport {
+        total: measure.total(&fairness.weights),
+        measure,
+    });
 }
 
 /// The stream of attempt `number`'s own draws: the map's layout stream, and for a later attempt that
@@ -218,8 +261,8 @@ fn best(
     }
     // Without an attempt, which `Settings::check` refuses, its error.
     let none = GenerateError::Settings(SettingsError::Attempts(0));
-    let first = thrown.into_iter().flat_map(|t| t.refusals).next();
-    Err(first.map_or(none, Refusal::error))
+    let mut refusals = thrown.iter().flat_map(|t| &t.refusals);
+    Err(refusals.find_map(Refusal::error).unwrap_or(none))
 }
 
 #[cfg(test)]

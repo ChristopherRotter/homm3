@@ -5,33 +5,38 @@
 //! Any of these options turns it on. `--preset` takes a pack's preset
 //! (`<packs-dir>/<id>/rmg-presets.toml`) and the others override its values. Without one, a weight
 //! not given is 0, nothing is bounded, every map is meant to have the original's mean sea, gates get
-//! no room, one attempt is made, and `--work` and `--tries` are needed: nothing else says how long the
-//! search may take.
+//! no room, one attempt is made, the finished map is judged as [`Fairness`] does by default, and
+//! `--work` and `--tries` are needed: nothing else says how long the search may take.
 //!
 //! - `--template`: a template's name, its words with one space between; `name#k`, the k-th of that
 //!   name from 1 (two are both named 6LM10); or its index in the part's table, `41` or `#41`.
-//! - `--weight name=n,…` and `--bound name=n|none,…`: per objective ([`LayoutObjective`]), each as
-//!   often as wanted, a later value over an earlier one.
+//! - `--weight name=n,…` and `--bound name=n|none,…`: per objective, the layout's
+//!   ([`LayoutObjective`]) or the finished map's balance's ([`BalanceObjective`]), each as often as
+//!   wanted, a later value over an earlier one. A map above a bound of the balance is made again.
+//! - `--judge name=n,…`: how the balance is judged: `horizon`, `contest`, `basics` and `apart` in days,
+//!   `day` in movement points, `boats=1` or `0`, `mines` (seven of them, wood, mercury, ore, sulfur,
+//!   crystal, gems, gold) and `armies` (five) with `/` between ([`Fairness`]).
 //! - `--sea [chance:]n` or `--sea [chance:]normal,islands`: the sea's targets, with one value both;
 //!   the chance that a map with normal water is meant to have it, else to be dry. Without a chance
 //!   every map is meant to have it, whatever the preset says.
 //! - `--gate-room n`: the cells two connected zones on two levels get one above the other for a gate.
 //! - `--attempts n`: whole maps, each with the work and the tries, made at most until one passes the
-//!   gates (every player has a start).
+//!   gates (every player has a start, no bound of the balance is missed).
 //!
-//! Bounds, targets and the chance are in ten-thousandths, as in the presets' file; the report is in per cent.
+//! Bounds, targets and the chance are in ten-thousandths, as in the presets' file; the report is in
+//! per cent.
 
 use std::fmt::Write as _;
 
 use h3_rmg::{
-    AIMS, COST_WHOLE, GenerateError, LayoutObjective, LayoutReport, Objectives,
-    RMG_OBJECTIVE_VERSION, RmgRuleset, SEA_TARGETS, Settings,
+    AIMS, BalanceObjective, COST_WHOLE, Fairness, GenerateError, LayoutObjective, LayoutReport,
+    Objectives, RMG_OBJECTIVE_VERSION, RmgRuleset, SEA_TARGETS, Settings,
 };
 
 use super::{Args, GenerateOptions, pack_texts};
 
 /// The options that ask for the objective generator.
-pub(super) const OPTIONS: [&str; 9] = [
+pub(super) const OPTIONS: [&str; 10] = [
     "preset",
     "template",
     "weight",
@@ -41,6 +46,7 @@ pub(super) const OPTIONS: [&str; 9] = [
     "work",
     "tries",
     "attempts",
+    "judge",
 ];
 
 /// The chance of a sea on every map.
@@ -51,7 +57,7 @@ const SURE: u16 = 10_000;
 pub struct ObjectiveOptions {
     preset: Option<String>,
     template: Option<String>,
-    /// By the objective's place in [`LayoutObjective::ALL`], in the order given.
+    /// By the objective's place in [`names`], in the order given.
     weights: Vec<(usize, u16)>,
     bounds: Vec<(usize, Option<u16>)>,
     /// The chance of a sea and its targets.
@@ -60,6 +66,8 @@ pub struct ObjectiveOptions {
     work: Option<u64>,
     tries: Option<u8>,
     attempts: Option<u8>,
+    /// The balance's numbers by their names, in the order given.
+    judge: Vec<(String, Vec<u32>)>,
 }
 
 impl ObjectiveOptions {
@@ -91,6 +99,7 @@ impl ObjectiveOptions {
                 .get("attempts")
                 .map(|_| args.number("attempts", 0))
                 .transpose()?,
+            judge: judge(args)?,
         }))
     }
 
@@ -127,16 +136,27 @@ impl ObjectiveOptions {
                 work: self.work.ok_or("--work is needed without --preset")?,
                 tries: self.tries.ok_or("--tries is needed without --preset")?,
                 attempts: 1,
+                fairness: Fairness::default(),
             },
         };
         if let Some(asked) = &self.template {
             out.template = Some(template(part, asked)?);
         }
+        // The layout's objectives come first.
         for &(k, weight) in &self.weights {
-            out.weights[k] = weight;
+            match k.checked_sub(AIMS) {
+                None => out.weights[k] = weight,
+                Some(k) => out.fairness.weights[k] = weight.into(),
+            }
         }
         for &(k, bound) in &self.bounds {
-            out.bounds[k] = bound;
+            match k.checked_sub(AIMS) {
+                None => out.bounds[k] = bound,
+                Some(k) => out.fairness.bounds[k] = bound,
+            }
+        }
+        for (name, values) in &self.judge {
+            judged(&mut out.fairness, name, values)?;
         }
         (out.sea_chance, out.sea) = self.sea.unwrap_or((out.sea_chance, out.sea));
         out.gate_room = self.gate_room.unwrap_or(out.gate_room);
@@ -147,13 +167,74 @@ impl ObjectiveOptions {
     }
 }
 
+/// Every objective's name: the layout's, then the balance's. None is in both.
+fn names() -> Vec<&'static str> {
+    let layout = LayoutObjective::ALL.map(LayoutObjective::name);
+    [
+        &layout[..],
+        &BalanceObjective::ALL.map(BalanceObjective::name),
+    ]
+    .concat()
+}
+
+/// `--judge`'s numbers, by their names.
+fn judge(args: &Args) -> Result<Vec<(String, Vec<u32>)>, String> {
+    args.all("judge")
+        .flat_map(|list| list.split(','))
+        .map(|pair| {
+            let (name, values) = (pair.split_once('='))
+                .ok_or_else(|| format!("--judge: `{pair}` is not `name=number`"))?;
+            let numbers: Option<Vec<u32>> = values.split('/').map(|v| v.parse().ok()).collect();
+            let numbers =
+                numbers.ok_or_else(|| format!("--judge: `{values}` is not a number in range"))?;
+            Ok((name.to_owned(), numbers))
+        })
+        .collect()
+}
+
+/// Sets the number `name` of `fairness`.
+fn judged(fairness: &mut Fairness, name: &str, values: &[u32]) -> Result<(), String> {
+    let pace = &mut fairness.pace;
+    let place: &mut [u32] = match name {
+        "horizon" => std::slice::from_mut(&mut fairness.horizon),
+        "contest" => std::slice::from_mut(&mut fairness.contest),
+        "basics" => std::slice::from_mut(&mut fairness.basics),
+        "apart" => std::slice::from_mut(&mut fairness.apart),
+        "mines" => &mut fairness.mines,
+        "day" => std::slice::from_mut(&mut pace.day),
+        "armies" => &mut pace.beats,
+        "boats" => {
+            pace.boats = match values {
+                [0] => false,
+                [1] => true,
+                _ => return Err("--judge: `boats` is 0 or 1".to_owned()),
+            };
+            return Ok(());
+        }
+        _ => {
+            return Err(format!(
+                "--judge: no number `{name}` (known: horizon, contest, basics, apart, mines, day, \
+                 boats, armies)"
+            ));
+        }
+    };
+    if place.len() != values.len() {
+        return Err(format!(
+            "--judge: `{name}` takes {} numbers, not {}",
+            place.len(),
+            values.len()
+        ));
+    }
+    place.copy_from_slice(values);
+    Ok(())
+}
+
 /// The `name=value,…` lists of every `--<option>` given, in order, the names as their places.
 fn by_objective<T>(
     args: &Args,
     option: &str,
     read: impl Fn(&str) -> Option<T>,
 ) -> Result<Vec<(usize, T)>, String> {
-    let names = || LayoutObjective::ALL.map(LayoutObjective::name);
     args.all(option)
         .flat_map(|list| list.split(','))
         .map(|pair| {
@@ -279,6 +360,40 @@ pub(super) fn options_line(o: &Objectives) -> String {
         let _ = write!(out, " --template {index}");
     }
     out.push('\n');
+    out
+}
+
+/// The provenance's line of how the finished map is judged, as these options too: its bounds decide
+/// which attempt is the map. What a step costs is the game's and no option's.
+pub(super) fn fairness_line(f: &Fairness) -> String {
+    let all = || BalanceObjective::ALL.into_iter();
+    let each = |values: Vec<String>| values.join(",");
+    let weights = all().zip(f.weights);
+    let weights = weights.map(|(o, w)| format!("{}={w}", o.name())).collect();
+    let bounds: Vec<String> = all()
+        .zip(f.bounds)
+        .filter_map(|(o, bound)| Some(format!("{}={}", o.name(), bound?)))
+        .collect();
+    let list = |values: &[u32]| {
+        let each: Vec<String> = values.iter().map(u32::to_string).collect();
+        each.join("/")
+    };
+    let mut out = format!("fairness:   --weight {}", each(weights));
+    if !bounds.is_empty() {
+        let _ = write!(out, " --bound {}", each(bounds));
+    }
+    let _ = writeln!(
+        out,
+        " --judge horizon={},contest={},basics={},apart={},mines={},day={},boats={},armies={}",
+        f.horizon,
+        f.contest,
+        f.basics,
+        f.apart,
+        list(&f.mines),
+        f.pace.day,
+        u8::from(f.pace.boats),
+        list(&f.pace.beats)
+    );
     out
 }
 
