@@ -1715,6 +1715,11 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   line now fails at once in the player's own turn (`a_battle_line_without_its_battle_is_an_error_not_a_
   wait`); the lines of days 4 and 8 are written anew from the journal, the expectations with them. Run
   with the drop on days 3, 5 and 7: every line played, both records the server's, 18 s each.
-- **Checks:** CHECKS
+- **Checks:** CI by hand: `clients.yml` on 9a7c4b3c5 (fmt, clippy, every test, the coverage gate) and
+  `ci.yml` on c7b0d8e4c (the engine workspace's gates, coverage, replays, bench; nothing under
+  `crates/` changed since), both green. `judgement-day.online.sh` as above. Not run in this part: the
+  window runners (`battle`, `defend`, `duel`), a real loss, silence or server restart in a window; the
+  second builder's branch runs them once for both. The spectators' copy of the new last `Snapshot`
+  was read, not tested.
 - **Left:** steps 3 to 6 (a second builder): a re-join inside a battle whole, the view opened again
   (`MCL-STUB-38`), an attack without a walk, the runner. `MCL-Q171` waits for the user.
