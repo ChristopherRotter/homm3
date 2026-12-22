@@ -236,6 +236,8 @@ name = "GCC's runtime library (libgcc)"
 targets = ["x86_64-pc-windows-gnu"]
 licence = "GPL-3.0-or-later WITH GCC-exception-3.1"
 source = "https://gcc.gnu.org/"
+# SOURCE.txt's words where the release's source archive does not hold it.
+apart = ", which the release's source archive leaves out, as its exception asks for no source"
 why = """the stack's unwinding and the start files crtbegin.o and crtend.o, linked statically. The \
 exception allows a program that contains them to be passed on under the program's own licence, here \
 the GPL version 2 or later."""

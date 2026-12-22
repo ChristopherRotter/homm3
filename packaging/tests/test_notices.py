@@ -373,7 +373,8 @@ class Source(unittest.TestCase):
 
     def test_windows_names_its_own_runtime(self):
         text = source.text(DATA, "server", "x86_64-pc-windows-gnu", "0.2.0", self.COMMIT)
-        self.assertIn("mingw-w64", text)
+        self.assertIn("/mingw-w64-v11.0.1.tar.bz2", text)
+        self.assertIn("(libgcc), which the release's source archive leaves out", text)
         self.assertNotIn("musl", text)
 
     def test_a_release_of_a_changed_checkout_is_refused(self):

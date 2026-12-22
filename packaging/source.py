@@ -85,8 +85,10 @@ def text(data, program, target, version, commit, release=None, changed=False):
     channel = data["rust"]["channel"]
     parts = [(f"Rust's standard library {channel}", data["rust"]["archive"])]
     for component in data["component"]:
-        if notices.applies(component, target) and "archive" in component:
-            parts.append((f"{component['name']} {component['version']}", component["archive"]))
+        if notices.applies(component, target):
+            name = f"{component['name']} {component.get('version', '')}".rstrip()
+            name += component.get("apart", "")
+            parts.append((name, component.get("archive", component["source"])))
     for name, url in parts:
         out += [*notices.wrap(f"{name}:", "- "), f"  {url}"]
     return "\n".join(out) + "\n"
