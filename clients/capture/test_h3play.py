@@ -41,14 +41,15 @@ class CommandFiles(unittest.TestCase):
                 h3play.parse(bad)
 
     def test_the_kept_games_read(self):
-        # Every kept command file reads whole and ends in quit (play's end, its replay written).
+        # Every kept command file reads whole and ends in quit (play's end, its replay written), or
+        # in over (E24 M8 T8b: the game ended in its lines).
         files = sorted(GAMES.glob("*.window.txt"))
         self.assertTrue(files)
         for path in files:
             lines = [h3play.parse(l) for l in path.read_text(encoding="utf-8").splitlines()]
             verbs = [l[0] for l in lines if l]
-            self.assertEqual(verbs[-1], "quit", path.name)
-            self.assertEqual(verbs.count("quit"), 1, path.name)
+            self.assertIn(verbs[-1], ("quit", "over"), path.name)
+            self.assertEqual(verbs.count("quit") + verbs.count("over"), 1, path.name)
 
 
 class Runs(unittest.TestCase):

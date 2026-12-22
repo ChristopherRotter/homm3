@@ -59,6 +59,8 @@ A command file's line (`#` starts a comment to the line's end; blank lines skipp
                    file cannot time: Auto Combat's button enabled, a battle's result window)
   shot <name>      the screen as <out>/<name>.png
   quit             Escape held 0.3 s: play's quit (MainMenu) with no box open
+  over             nothing: the last line of a game that ends in its lines, its view left by itself
+                   (E24 M8 T8b)
 
 Each command finds the window again first: play opens a new one for each view (TRAPS, "Driving
 the window"). Times are a player's: each line waits for what it starts to end before the next
@@ -122,7 +124,7 @@ def display_up():
 
 # Each verb and its arguments' count.
 VERBS = {"click": 2, "rclick": 2, "rdown": 2, "rup": 0, "move": 2, "key": 1, "type": 1,
-         "wait": 1, "await": 4, "shot": 1, "quit": 0}
+         "wait": 1, "await": 4, "shot": 1, "quit": 0, "over": 0}
 
 
 def parse(line):
@@ -176,6 +178,8 @@ def command(line, out):
             time.sleep(0.1)
             xdo("mouseup", button)
             time.sleep(0.2)
+    elif verb == "over":
+        pass
     elif verb == "rup":
         xdo("mouseup", "3")
         time.sleep(0.2)

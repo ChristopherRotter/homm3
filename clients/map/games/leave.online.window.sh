@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # E24 M8 T8b step b8 (design-m8 §8.50): the ways out of a server's game that goes on, in three
 # windows of the game's own program (`h3-client shell --online`), driven by the lines of
-# `leave.online.window.txt` and `leave.online.again.txt`, on the map of `leave.online.toml` against a
+# `leave.online.windows.txt` and `leave.online.again.windows.txt`, on the map of `leave.online.toml` against a
 # local `h3-server`: a seat given up (Main Menu), the game stopped for another day (Save: Blue asks,
 # Red, its host, stops it), both seats taken again by the tokens kept beside each window's pins, a
 # seat away and back, the host's leaving and its role passed on.
@@ -24,12 +24,12 @@ seats_window red "$address --upload $work/map.h3m --rules custom --player 0 --na
 seats_until_game 1
 joins blue
 joins purple
-seats_drive "$games/leave.online.window.txt"
+seats_drive "$games/leave.online.windows.txt"
 seats_waited red blue purple
 if [ "$failed" = 0 ]; then
     joins red
     joins blue
-    seats_drive "$games/leave.online.again.txt"
+    seats_drive "$games/leave.online.again.windows.txt"
 fi
 seats_ended red blue
 

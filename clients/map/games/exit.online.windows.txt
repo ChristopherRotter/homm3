@@ -1,5 +1,5 @@
 # E24 M8 T8b step b8 (design-m8 §8.50, "The exit's run"): the lines of `exit.online.window.sh`'s two
-# windows (`h3-client shell --online`) in turn, as `end.online.window.txt`'s: Judgement Day to day
+# windows (`h3-client shell --online`) in turn, as `end.online.windows.txt`'s: Judgement Day to day
 # 8, a turn a minute long. Red walks on day 1 (two clicks on the sulfur mine, a key's step), says a
 # line and ends each of its turns by E and Enter; its connection drops at day 5's first pass and its
 # seat is re-taken (the runner's `--drop 5`). Blue's turns run out, its expiry's box closing by
