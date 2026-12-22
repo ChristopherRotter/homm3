@@ -53,8 +53,8 @@ impl<'a> Crossing<'a> {
         let owners = travels.sites.iter();
         let owners = owners.map(|s| owner(s.object).filter(|_| s.prize == Prize::Town));
         let guards = guards.into_iter().filter_map(|(object, strength)| {
-            let cell = land.entrance(&map.objects, object)?;
-            Some((object, cell, pace.beaten(strength)))
+            let cell = land.entrance(&map.objects, object);
+            cell.map(|cell| (object, cell, pace.beaten(strength)))
         });
         Self {
             owners: owners.collect(),
