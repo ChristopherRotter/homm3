@@ -2601,9 +2601,13 @@ searches, no candidate and no chosen destination outside a patrol; the 6 heroes 
 searched and never moved; 484 moves of the others, 7 of them a stretch that ends outside on the way
 to a destination inside. The two maps of `Tovar's Fortress` (radius 1) hold theirs in place.
 
-**Replays:** of the 186 adventure goldens `original/adventures-of-jared-haret-s1` alone fails beside
-the header (its commands are end-turns: the map's content hash alone); every other one verifies with
-its import version patched to 42. Re-recorded on the stack (phase B).
+**Replays:** the `import_version` line alone in 186 of the 187 adventure goldens;
+`original/adventures-of-jared-haret-s1` re-recorded from its own commands, end-turns alone: its two
+checkpoints and its final hash moved (the map's content hash). New: `patrols-turns-s1` on
+`fixtures/maps/e12-patrols-36.h3m` (`h3-map`'s `patrols_map.rs`, whose tests play it with the
+patrols and without): a freed hero of a human walks out of its patrol, a computer's three heroes
+with radius 3, radius 0 and none. All 188 verify. The writer writes no patrol: that map's bytes are
+set in the model read back and written by the tests' encoder, as `taverns_map.rs` does.
 
 **Traps:** a fact of a hero its owner's view shows has three ways to a client: the observation, a
 reveal, and the events of a hero that joins it (`HiredPart`, or the fold lacks it); in `TRAPS.md`.
