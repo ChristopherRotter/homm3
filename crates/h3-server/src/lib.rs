@@ -96,7 +96,7 @@ pub use ladders::LADDER_LOG_FORMAT_VERSION;
 pub use lists::{list_key, sign_list};
 pub use players::PLAYER_LOG_FORMAT_VERSION;
 use registry::Registry;
-pub use version::{commit, version};
+pub use version::{LEGAL_NOTICE, commit, version};
 
 /// Why the server does not start.
 #[derive(Debug, Clone, PartialEq, Eq)]

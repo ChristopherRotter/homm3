@@ -10,8 +10,38 @@
 #   version is src/ci/docker/scripts/musl.sh's. Then link each target with a map
 #   (`-Clink-arg=-Map=FILE`, for Windows `-Clink-arg=-Wl,-Map=FILE`) and run
 #   `packaging/notices.py --map FILE --target TARGET`: it names what no entry covers.
-# - **A licence that is not GPLv2-compatible, or a doubt**, is the user's to decide: `open` holds it
-#   until then, and `--release` fails on it.
+# - **A licence outside `deny.toml`'s, or a doubt**, is the user's to decide: `open` holds it until
+#   then, and `--release` fails on it; `decided` says what was decided.
+
+# --- What the programs are passed on under ------------------------------------------------------
+# The source is GPL-2.0-or-later (LICENSE, every manifest). A program built from it is passed on under
+# version 3, whatever the target: ADR-0009, amendment 5 (SRV-Q43). Each package holds both texts.
+
+[licence]
+name = "GPL-3.0-only"
+text = "gpl-3.0"
+# The one sentence every package and page says (packaging/test-archive.py asks for it); the pages
+# written by hand hold it too, and packaging/tests/test_licence.py compares them.
+words = """
+free software under the GNU General Public License, version 3 (LICENSE-GPL-3.txt), without any \
+warranty."""
+source = """
+source is under version 2 of that licence or, at your option, any later version (LICENSE-GPL-2.txt)."""
+# The licences that go with version 3 of the GPL: whatever is linked in, and all that deny.toml
+# allows, is one of these, or `--check` fails. An `X WITH exception` counts as X, since an exception
+# only allows more. Never here: GPL-2.0-only, which version 3 does not go with.
+# - By their own words: the GPL's and the LGPL 2.1's "or any later version", and the LGPL 2.1's
+#   section 3.
+# - They ask for no more than section 7 of version 3 lets a part ask (its notices kept, changes
+#   marked, no use of names or marks, an indemnity): all others. For Apache-2.0 the Free Software
+#   Foundation and the Apache Foundation say so too, for the ZPL MinGW-w64's own files say the
+#   former does.
+goes_with = [
+    "GPL-2.0-or-later", "GPL-3.0-or-later", "LGPL-2.1-or-later",
+    "MIT", "MIT-0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "0BSD", "CC0-1.0", "Unlicense",
+    "BSL-1.0", "Unicode-3.0", "Unicode-DFS-2016", "HPND-sell-variant", "ZPL-2.1", "Apache-2.0",
+    "LicenseRef-Ooura-FFT",
+]
 
 # --- The programs -------------------------------------------------------------------------------
 
@@ -43,11 +73,14 @@ to their owners.
 # --- The notices' own words ---------------------------------------------------------------------
 
 [words]
+# After [licence]'s sentence.
 program = """
-This program is free software: you may redistribute it and change it under the terms of the GNU \
-General Public License as published by the Free Software Foundation, version 2 or (at your option) \
-any later version. It comes without any warranty. The file LICENSE holds the licence, SOURCE.txt \
-says where the source of this very build is.
+Version 3 and not 2, because graviola, a library built into most of the project's programs, holds a \
+file under the Apache License 2.0 alone: version 3 goes with that licence, version 2 does not. \
+SOURCE.txt says where the source of this very build is.
+
+Copyright (c) 2026 the authors of homm3, https://github.com/ChristopherRotter/homm3, and of the parts \
+below.
 
 It is an unofficial program for fans of Heroes of Might and Magic III. The project is not \
 affiliated with or endorsed by Ubisoft or any other owner of the Heroes of Might and Magic \
@@ -74,20 +107,23 @@ end of this file.
 [[ported]]
 name = "VCMI"
 programs = ["server", "client"]
-why = """parts of the battle's rules (a wide creature's attack directions) are ported from VCMI 1.7.5, \
-https://github.com/vcmi/vcmi, (c) VCMI authors, GPL-2.0-or-later."""
+licence = "GPL-2.0-or-later"
+why = """parts of the battle's rules (a wide creature's attack directions) were rewritten in 2026 from \
+VCMI 1.7.5, https://github.com/vcmi/vcmi, (c) VCMI authors, GPL-2.0-or-later."""
 
 [[ported]]
 name = "FFmpeg"
 programs = ["client"]
-why = """the Bink and Smacker decoders are ported from FFmpeg 6.1.1, https://ffmpeg.org, Copyright (c) \
-2006-2009 Konstantin Shishkov, (c) 2007-2011 Peter Ross, (c) 2009 Daniel Verkamp, \
-LGPL-2.1-or-later, here under the GPL-2.0-or-later as the LGPL's section 3 allows."""
+licence = "LGPL-2.1-or-later"
+why = """the Bink and Smacker decoders were rewritten in 2026 from FFmpeg 6.1.1, https://ffmpeg.org, \
+Copyright (c) 2006-2009 Konstantin Shishkov, (c) 2007-2011 Peter Ross, (c) 2009 Daniel Verkamp, \
+LGPL-2.1-or-later, whose section 3 allows the GPL in its place."""
 
 [[ported]]
 name = "Takuya Ooura's General Purpose FFT Package"
 programs = ["client"]
-why = """the Bink decoder's transform is ported from its fft8g.c, Copyright Takuya Ooura, 1996-2001, \
+licence = "LicenseRef-Ooura-FFT"
+why = """the Bink decoder's transform was rewritten in 2026 from its fft8g.c, Copyright Takuya Ooura, 1996-2001, \
 http://www.kurims.kyoto-u.ac.jp/~ooura/fft.html: "You may use, copy, modify and distribute this code \
 for any purpose (include commercial use) and without fee. Please refer to this package when you \
 modify this code.""""
@@ -108,9 +144,10 @@ path = "src/low/x86_64/sha3_keccak_f1600.rs"
 licence = "Apache-2.0"
 targets = ["x86_64-unknown-linux-musl", "x86_64-unknown-linux-gnu", "x86_64-pc-windows-gnu"]
 text = "apache-2.0"
-why = "it comes from s2n-bignum, written by Andy Polyakov for the OpenSSL project."
-open = """Apache-2.0 alone is not compatible with GPL version 2 (ADR-0009 point 3); the user decides \
-before a release (E22 M1 T4)"""
+why = """it comes from s2n-bignum, written by Andy Polyakov for the OpenSSL project; s2n-bignum's \
+NOTICE: "Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.\""""
+decided = """SRV-Q43, 2026-12-22: the programs are passed on under version 3 of the GPL, which goes \
+with Apache-2.0 (ADR-0009, amendment 5). For this file alone: deny.toml's bar stands for all else."""
 
 [[crate]]
 name = "rustls-graviola"
@@ -153,9 +190,10 @@ copyright = [
     "library/std/src/sync/mpmc: Copyright 2019 The Crossbeam Project Developers",
     "library/core/src/unicode/unicode_data.rs is under Unicode-3.0: Copyright 1991-2024 Unicode, Inc.",
     """library/compiler-builtins is under MIT AND Apache-2.0 WITH LLVM-exception: it is derived \
-from LLVM's compiler-rt and from libm, itself derived from musl. The LLVM exception makes it \
-compatible with GPL version 2.""",
+from LLVM's compiler-rt and from libm, itself derived from musl.""",
 ]
+# What of it is under another licence than its own.
+holds = ["Unicode-3.0", "Apache-2.0 WITH LLVM-exception"]
 # The toolchain's own files, under share/doc/rust.
 texts = ["licenses/MIT.txt", "licenses/Unicode-3.0.txt"]
 committed = ["rust-compiler-builtins", "rust-libm"]
@@ -228,8 +266,7 @@ name = "LLVM's libunwind and compiler-rt's start files"
 targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"]
 licence = "Apache-2.0 WITH LLVM-exception"
 source = "https://github.com/rust-lang/llvm-project"
-why = """the stack's unwinding, linked statically (Rust's build). The exception makes the licence \
-compatible with GPL version 2."""
+why = "the stack's unwinding, linked statically (Rust's build)."
 texts = ["llvm-libunwind"]
 linked = [
     "self-contained/crtbegin.o",
@@ -249,7 +286,7 @@ source = "https://www.mingw-w64.org/"
 archive = "https://sourceforge.net/projects/mingw-w64/files/mingw-w64/mingw-w64-release/mingw-w64-v11.0.1.tar.bz2"
 mirror = "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/mingw-w64/11.0.1-3build1/mingw-w64_11.0.1.orig.tar.bz2"
 why = """the program's start and parts of the C library, linked statically: files under the ZPL 2.1 \
-or in the public domain. The Free Software Foundation lists the ZPL 2.1 as compatible with the GPL."""
+or in the public domain."""
 texts = ["mingw-w64"]
 # The second line: the client's (SDL's), libraries that only name what Windows' DLLs hold, and
 # libuuid's identifiers.
@@ -264,11 +301,12 @@ name = "GCC's runtime library (libgcc)"
 targets = ["x86_64-pc-windows-gnu"]
 licence = "GPL-3.0-or-later WITH GCC-exception-3.1"
 source = "https://gcc.gnu.org/"
-# SOURCE.txt's words where the release's source archive does not hold it.
-apart = ", which the release's source archive leaves out, as its exception asks for no source"
+# SOURCE.txt's words where the release's source archive does not hold it: section 1 of version 3 does
+# not count a "System Library" to the source a program owes, and names a compiler used to make it.
+apart = """, which the release's source archive leaves out: it comes with the compiler, a System \
+Library by section 1 of the licence"""
 why = """the stack's unwinding and the start files crtbegin.o and crtend.o, linked statically. The \
-exception allows a program that contains them to be passed on under the program's own licence, here \
-the GPL version 2 or later."""
+exception allows a program that contains them to be passed on under the program's own licence."""
 texts = ["gcc-exception"]
 linked = ["crtbegin.o", "crtend.o", "libgcc.a", "libgcc_eh.a"]
 
@@ -280,7 +318,8 @@ version = "2.31"
 targets = ["x86_64-unknown-linux-gnu"]
 licence = "LGPL-2.1-or-later WITH the exception below"
 source = "https://www.gnu.org/software/libc/"
-apart = ", which the release's source archive leaves out, as their exception asks for nothing"
+apart = """, which the release's source archive leaves out: they come with the C library, System \
+Libraries by section 1 of the licence"""
 why = """the program's start (Scrt1.o, crti.o, crtn.o) and libc_nonshared.a, linked statically; the C \
 library itself is the system's. The exception lets a program that contains them be passed on without \
 any restriction from them."""
@@ -292,15 +331,21 @@ name = "GCC's start files"
 targets = ["x86_64-unknown-linux-gnu"]
 licence = "GPL-3.0-or-later WITH GCC-exception-3.1"
 source = "https://gcc.gnu.org/"
-apart = ", which the release's source archive leaves out, as its exception asks for no source"
+apart = """, which the release's source archive leaves out: they come with the compiler, System \
+Libraries by section 1 of the licence"""
 why = """crtbeginS.o and crtendS.o, linked statically; libgcc itself is the system's. The exception \
-allows a program that contains them to be passed on under the program's own licence, here the GPL \
-version 2 or later."""
+allows a program that contains them to be passed on under the program's own licence."""
 texts = ["gcc-exception"]
 linked = ["crtbeginS.o", "crtendS.o"]
 
 # --- The reviewed texts -------------------------------------------------------------------------
 # `of` names it in the notices, `from` says where it was read; `sha256` is the file's here.
+
+[text."gpl-3.0"]
+file = "licences/gpl-3.0.txt"
+of = "GNU General Public License, version 3"
+from = "Debian's base-files, /usr/share/common-licenses/GPL-3; the same bytes as automake 1.16's COPYING"
+sha256 = "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
 
 [text.graviola]
 file = "licences/graviola-isc.txt"

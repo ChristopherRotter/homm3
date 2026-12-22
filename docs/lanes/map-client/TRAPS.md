@@ -335,6 +335,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A nested window closed inside an input loses its samples unless moved** (E24 M6 T6c2b): move
   its press samples and report lines into the host's before dropping it, or a press and release in
   the same batch lose the sample.
+- **The town screen's answer is as old as its last ask** (E24 M7 R6, design-m7 §7.85): the bars'
+  Upgrade (whether payable too), the ship and the growths are the engine's answer to
+  `GameQuery::TownScreen`, kept in `Facts::screens`: a window over the town screen that changes the
+  treasury or a bar's army builds its facts after it by `Hosted::facts_after` (or `facts_now`),
+  never `facts_with` on the old answers, or the next creature dialog offers no Upgrade (another
+  stack's count) or an enabled one the engine refuses.
 - **The town screen's close asks for no music** (E24 M7 T8b, design-m7 §7.63): the town's track
   plays on over the map until a hero's selection on another terrain, a click's walk's end or a
   key's step asks; asking for the map's track at the close emptied the music's queue (m7a's cut).
@@ -515,12 +521,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   engine change may change the record: `frames --only <id> --reuse` the 13 scripted sequences,
   ten `game-*` and three `battle-*`, again). Since M4 T6 (R6-12) `engine`, `drawn` and `frames`'
   frame check say a missing binary once, up front (`h3map.check_engine`), and warn on stderr of
-  binaries older than the newest `crates/**/*.rs` or `Cargo.toml`. Without them a full `drawn` reports the 20 scripted sequences "not the same" rather than failing (M6 T6d1, again at M8 T8a: `h3-cli` alone missing is enough): build first, or draw those again one by one.
+  binaries older than the newest `crates/**/*.rs` or `Cargo.toml`. Without them a full `drawn` reports the 20 scripted sequences "not the same" rather than failing (M6 T6d1, again at M8 T8a: `h3-cli` alone missing is enough): build first, or draw those again one by one. Old ones after a merge fail with "unknown quirk flag" (E24 M6 T6h): build both again.
 - **A record's gaps are listed** (M4 T4a2): a scripted sequence's timeline differs from the
   original's by `timelines/<id>-gaps.txt` exactly; a gap lifted or new (MCL-Q39 or MCL-Q40
   answered, a fact the record gains) reports "a gap CHANGED": the run's `gaps.txt` under
   `clients/out/map-frames/<id>/` is the new list, copied in under the file's comments once
-  reviewed, with `<id>-frames.txt` and `drawn --only <id> --record`.
+  reviewed, with `<id>-frames.txt` and `drawn --only <id> --record`. A new one stays
+  "new" in `drawn`, `--record` or not, until its `-gaps.txt` is there: an empty file when it has none
+  (E24 M6 T6h).
 - **A record's find is its walk's** (M4 T6, the reviewer's R2-1, design §5.14): `Found::walk`
   ties a record's visit to the walk whose end visits it (`Visit::walk`: its place among
   `Played::moves`, not among the visits; an empty path is a walk without one); a find built for
@@ -1131,7 +1139,7 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   instantiation; the text report shows no `^0`). Find it in `cargo llvm-cov report --json`
   (regions with count 0 per instantiation); fix it by a thin generic wrapper over a `&dyn Fn` body
   (`seen_by`), not by a test fitted to one instantiation. A new function takes `&dyn Fn` from the
-  start (E24 M6 T6f met it again).
+  start, its branches in a function that is not generic (E24 M6 T6f and T6h met it again).
 - **A coverage report keeps its run's `-p`** (E24 M6 T6d3a): `cargo llvm-cov report` without
   `-p` after a `-p` run lists the dependencies' files (h3-view's) as uncovered. A `?` on an
   `Option` that is never `None` leaves an uncovered region with no line, a `let … else` never taken

@@ -483,3 +483,4 @@ fn a_specialist_in_a_town_upgrades_by_its_hero_as_by_the_town() {
 }
 
 mod ally;
+mod offered;

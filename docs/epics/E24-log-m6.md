@@ -2286,3 +2286,72 @@ the minimap (`MCL-STUB-120`). `MCL-STUB-109` lifted.
 - **Left:** design-m6 §6.47's "Left": the footprints (`MCL-STUB-120`), the puzzle map
   (`MCL-STUB-121`), V and the adventure options' buttons in play (M6 T0), MCL-Q249 (answered (b)
   2026-12-22, queued; MCL-Q245 to MCL-Q247 (b) and MCL-Q248 (a): as built).
+
+### M6 T6h — the combination question after a gain; the creature dialog's right presses (2026-12-22)
+
+On `map-client/e24-m6-t6h` (`master` 21a3231, then T6e's and T6g's branches merged in: stacked on
+them), one of five builders in parallel by the user's instruction. Two loose ends of M6:
+`MCL-STUB-111` (SoD's combination question after a purchase, a pickup, a reward) and
+`MCL-STUB-101` (the descriptions a right press holds over the creature dialog the army dialog
+opens; by the reviews' R2-5 the hero screen's and the meeting's too), **both lifted**. No engine
+change: the engine asks nothing at a gain by design (`E08-rewards.md` §8.3) and assembles by
+`Manage::Assemble`.
+
+- **Read** (design-m6 §6.48, §6.49; `docs/exe/map.toml`): `hero_give_artifact` 0x4E3070 whole
+  again (its two flags, the viewing player's question, a computer's combination built at once),
+  its 48 callers by the question's flag, and in each handler of a human's visit whether the gift
+  comes before or after the box: after it everywhere but `grant_rewards` 0x49FA90 (Pandora's Box,
+  the events), which gives each artifact as it lists it, **so its question comes before the box
+  that shows the artifact** (MCL-Q255); the market's before its redraw.
+- **Built** (*provisional* where the agent chose): `h3_map_view::gained` (what a gain completes
+  from the engine's details before and after it and the player's memory; the question posed as the
+  visit's next question; the assembly's position) and `engine::Gained` (a record's gains with the
+  record's answers, `Played::gains`); play's `crate::gain_play` (`Gains` in the window's loop: a
+  walk's visit, an answer's reward, a guards' battle's rest, Space's visit; `Assemblies`: a yes
+  waits while the engine holds a decision open), `market_play` (the question over the window,
+  `market::Answer::Asked`), `Painter::record_gains` (the record player's); the harness's
+  `h3-map-view market` (the same question). For the right presses `h3_map_view::creature::Open`'s
+  `describe`, `hold`, `right_release` and `boxes`; `Answer::Described` and `Open::describe` of the
+  army dialog, the hero screen and the meeting (`hero::Child::hold`, `right_release`, `holds`);
+  their hosts in play and in the harness (`crate::creature::popup`).
+- **Recorded** (each twice under Wine, 0 pixels differing; design-m6 §6.48, §6.49 "Recorded"):
+  five market recordings (`market-gain`: the question, its yes and no, both closed and compared by
+  the hero's artifacts), three scripted sequences (`game-gain-yes`, `game-gain-no`,
+  `game-gain-box`; the first's second run caught the walk's first frame a millisecond late under
+  the machine's load, its third as the first), three army recordings, one of the hero screen, one
+  of the meeting. **Not recorded:** a beaten hero's artifacts, two combinations in one gift, an
+  event's reward, a new game's bonus.
+- **Played:** `gain.window.txt` (new; 9 commands, final hash 0x05ebf5965ae238da): a pickup's question
+  answered no and another's yes (assembled), the Black Market's yes assembled after the leave,
+  Pandora's no; and a held description in the three games that open a creature dialog,
+  `garrison-exchange`, `hero-screen` and `meeting` (4 commands each, hashes 0x1dfc1aa9abfe6066,
+  0x72507a9d6e83459d, 0xadfad4d138d88c85); all four with `--drawn-cursor`, every frame read back
+  exact (162, 48, 59, 49), every frame made afresh the same (187, 57, 70, 56), every change the
+  headless loop's.
+- **Told:** (in the task's report) the adventure and AI lanes: the original's computer heroes build
+  a completed combination at every gift with the flag, the engine's never; the client lane:
+  `MCL-STUB-125`; `sub2`: the town merchants have the question with the window they lend, and what
+  the town bars' creature dialogs need (`MCL-STUB-126`).
+- **Sounds:** `button.wav` at the question's OK and Cancel (`button_press` 0x4568B8, the ledger's
+  row names the market's); `message_box` and `popup_run_held` play none; no new site.
+- **Checks:** on the branch merged with T6g's (T6e's in it; the pull request stacks on them) and
+  `master` be586d2254: **GitHub's Clients workflow green** on abb6b2e34 (`ci-clients`, run
+  51045254410) and on its last head 81a69fa6f (run 51060891808), and after the merge of T6f's branch
+  and `master` e17d9bb on f691a036f (run 51066055952: fmt, clippy, the tests, deny, coverage 100 % of regions, lines and functions; its
+  first measure found four regions of `gained`, `engine::gains` and `market` no input reached: two
+  restructured, two tested), only the sequences' digests and docs after it; locally `h3-map-view`
+  and `h3-map-client`'s library with the installation (before the last merge); the harness's Python
+  tests (224); `h3map.py` `--drawn` of the army dialog (65), the hero screen (156), the meeting
+  (137) and the market (165), all the same, and `drawn --only` of the three sequences (0 gaps from
+  the original's timelines, listed so in `timelines/<id>-gaps.txt`; 49 frames the same on a second
+  run); the four games again on the merged code (the same hashes, every frame exact); `exe.py
+  check` and `cited` (0 not covered), `exe.py sounds --check` (156 sites), `check-stubs` (34). The
+  lead runs `drawn` in full, the scoped verify and `check-lane` once on every branch merged.
+- **After T6f's merge** (the integrator, on f691a036f): `h3-map-client`'s 284 tests with the
+  installation; `--drawn` of the army dialog, the hero screen, the meeting, the market, the Altar, the
+  Hill Fort and the view of the world (629) and of the three sequences, all the same;
+  `gain.window.txt` again: 161 of 161 frames read back exact, 185 of 185 made afresh the same, the
+  same hash.
+- **Left:** `MCL-STUB-125` (a battle's spoils ask nothing), `MCL-STUB-126` (the recruit dialog's,
+  the Hill Fort's and the town bars' creature dialogs hold no description), design-m6 §6.48's "Not
+  recorded, not built".

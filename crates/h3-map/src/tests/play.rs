@@ -9521,7 +9521,7 @@ fn town_id(place: usize) -> TownId {
 /// 0, `TownEventFired` with its place, then each building that `h3_towns::event_buildings` gives
 /// of the town as the turn starts (with the Shipyard's water, TWN-SET-011) and that does not
 /// stand by its turn (an earlier building or event brought it), a `TownBuilt` with the event's
-/// place, in index order; its creatures no event (TWN-EVT-004). The views a build tells after its
+/// place, in index order; its creatures (TWN-EVT-004) are [`check_added`]'s. The views a build tells after its
 /// `TownBuilt` are the told-views property's (`view.rs`), left out of the comparison, and so
 /// (E09 T69a) is a `reveal` building's `TilesRevealed`, checked as told to the builder alone. Since
 /// E09 T48a each build is followed by the town's heroes learning its guild's spells (TWN-GLD-005):
@@ -9801,6 +9801,7 @@ fn check_timed(
             _ => {}
         }
     }
+    check_added(rules, before, events)?;
     let mut built = false;
     let told: Vec<GameEvent> = events[turn..]
         .iter()
@@ -9850,6 +9851,7 @@ fn check_timed(
                         GameEvent::TownChanged { .. }
                             | GameEvent::TownStackSeen { .. }
                             | GameEvent::TownIncomeSeen { .. }
+                            | GameEvent::TownCreaturesAdded { .. }
                             | GameEvent::GarrisonChanged { .. }
                             | GameEvent::GarrisonStackSeen { .. }
                     ))
@@ -9857,6 +9859,105 @@ fn check_timed(
         .copied()
         .collect();
     prop_assert_eq!(&told[..], &expected[..]);
+    Ok(())
+}
+
+/// The creatures a command's town events added (TWN-EVT-004; E24 M7 R6), against the town as its
+/// owner was last told it before them (the state's before the command until a view tells it: a
+/// week's growth, the event's buildings): each `TownEventFired` is followed, after its builds, by
+/// one `TownCreaturesAdded` per line of the event's creatures, in the record's order, whose
+/// highest step's ever built dwelling took some of them (what the bound left), told to the town's
+/// owner before its view, which holds the sums.
+fn check_added(
+    rules: &GameRuleset,
+    before: &GameState,
+    events: &[GameEvent],
+) -> Result<(), TestCaseError> {
+    let part = rules.towns();
+    // The rises of `event`'s creatures at `town` ever built as `built` with `available`.
+    let rises = |town: TownId, event: u16, (built, available): &(BuildingSet, Vec<u16>)| {
+        let faction = before.towns().get(town).unwrap().faction();
+        let record = part.town(faction).unwrap();
+        let creatures =
+            &before.towns().town_static(town).unwrap().events[usize::from(event)].creatures;
+        let mut out = Vec::new();
+        for (line, &count) in (1u8..).zip(creatures) {
+            let dwellings = record.buildings.iter().enumerate();
+            let step = dwellings
+                .filter(|&(id, _)| built.contains(BuildingId::from_index(id).unwrap()))
+                .filter_map(|(_, b)| b.roles.dwelling.filter(|d| d.line == line))
+                .map(|d| d.step)
+                .max();
+            let Some(index) = step.and_then(|step| part.index_of(line, step)) else {
+                continue;
+            };
+            let rise = count.min(h3_towns::MAX_AVAILABLE - available[index]);
+            if rise > 0 {
+                out.push((index, part.index_creature(record, index).unwrap(), rise));
+            }
+        }
+        out
+    };
+    let mut seen: Vec<(BuildingSet, Vec<u16>)> = (0..before.towns().len())
+        .map(|place| before.towns().get(town_id(place)).unwrap())
+        .map(|t| (t.built(), t.counts()[..part.indexes()].to_vec()))
+        .collect();
+    // The event under way: its owner, town and place, and what is left to tell of its creatures.
+    let mut under_way: Option<(PlayerId, TownId, u16)> = None;
+    let mut left: Option<Vec<(usize, CreatureTypeId, u16)>> = None;
+    for e in events {
+        match *e {
+            GameEvent::TownCreaturesAdded {
+                player,
+                town,
+                event,
+                creature,
+                count,
+            } => {
+                prop_assert_eq!(Some((player, town, event)), under_way);
+                let shown = &mut seen[usize::from(town.raw())];
+                let rest = left.get_or_insert_with(|| rises(town, event, shown));
+                prop_assert!(!rest.is_empty(), "{e:?}");
+                let (index, of, rise) = rest.remove(0);
+                prop_assert_eq!((creature, count), (of, rise));
+                shown.1[index] += rise;
+            }
+            GameEvent::TownChanged {
+                town,
+                buildings: Some(view),
+                ..
+            } => {
+                let shown = (view.built, view.available.as_slice().to_vec());
+                let known = &mut seen[usize::from(town.raw())];
+                if left.is_some() && under_way.is_some_and(|(_, t, _)| t == town) {
+                    prop_assert_eq!(&shown, &*known, "the view with the creatures added");
+                }
+                *known = shown;
+            }
+            GameEvent::TownEventFired { .. } | GameEvent::TurnStarted { .. } => {
+                // The one before it told all of its creatures.
+                if let Some((_, town, event)) = under_way {
+                    let shown = &seen[usize::from(town.raw())];
+                    let rest = left.take().unwrap_or_else(|| rises(town, event, shown));
+                    prop_assert!(rest.is_empty(), "{rest:?}");
+                }
+                under_way = match *e {
+                    GameEvent::TownEventFired {
+                        player,
+                        town,
+                        event,
+                    } => Some((player, town, event)),
+                    _ => None,
+                };
+            }
+            _ => {}
+        }
+    }
+    if let Some((_, town, event)) = under_way {
+        let shown = &seen[usize::from(town.raw())];
+        let rest = left.take().unwrap_or_else(|| rises(town, event, shown));
+        prop_assert!(rest.is_empty(), "{rest:?}");
+    }
     Ok(())
 }
 

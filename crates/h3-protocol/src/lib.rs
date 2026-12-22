@@ -681,7 +681,15 @@ pub mod wire;
 /// takes its player over) and `SeatBack` (it is held again), a joiner told those away; and
 /// `ServerMessage::GameHost`, the player the host's role passed on to when the host's own was
 /// handed over or defeated.
-pub const PROTOCOL_VERSION: u32 = 157;
+/// v158 (E24 M7 R6, the map client lane's sub-lane 2, `cross-lane`; TWN-UPG-001, TWN-VEW-008,
+/// TWN-EVT-004): `wire::game::TownScreen::upgrades`, the upgrades of the bars' stacks the asking
+/// player may give (`wire::game::UpgradeOffer`: exactly those `TownCommand::Upgrade` takes in its
+/// turn, each with its price and whether its treasury holds it; `h3_game::UpgradeOffer`);
+/// `GameEvent::TownCreaturesAdded`, the creatures a town event added, one per line, before its
+/// town's view, the owner's alone; and last in `ServerMessage::GameStartEvents` the movement and
+/// marks day 1's events' visits gave a viewer's own heroes (`AdventureEvent::MovementChanged`,
+/// `TimedMarkChanged`: the Stables'), as after a command.
+pub const PROTOCOL_VERSION: u32 = 158;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -138,4 +138,5 @@ view-alone 0071c6a0ece20e10 2 4
 view-dismiss 30c63864cd1f0a57 2 4
 view-hover-under 7de1e5c3dcb5c23a 2 4
 view-keep f1c886797bddea43 2 2
+view-luck c81f36b9d1c29614 2 4
 worn-to-bag-across e53d83267f32b9da

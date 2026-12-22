@@ -18,8 +18,8 @@ lane HANDOFF's (three sessions).
   town's Tavern with its Thieves' Guild button, with `MCL-STUB-208`, §7.69 to §7.72) **done**;
   **next T6e3** (the market's screens: the Marketplace, the Freelancer's Guild, the Artifact
   Merchants; screen 3, the artifacts' sale, recorded from a town by sub1's T6d3b, #1753) and
-  **T6e4** (the Castle Gate, optional). **R6** once the town lane's
-  Upgrade query lands. M7 closes when T6e is done and a last kit passes (the user; its parts 2
+  **T6e4** (the Castle Gate; the user, 2026-12-22: included). **R6** (the Upgrade's offer asked of
+  the engine, with the first day's facts, §7.85, §7.86) **done** 2026-12-22. M7 closes when T6e is done and a last kit passes (the user; its parts 2
   and 7 not yet run by hand).
 - **Sounds** (the user, 2026-12-16): every client task names its sounds and sets its rows in
   `docs/exe/sounds.toml` (`docs/08-work-process.md`, "Sounds"); the town's rows are this

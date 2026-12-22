@@ -1,8 +1,9 @@
 //! `cargo xtask check-packaging`: the release's scripts (`packaging/`, E22) pass their own tests,
-//! the guards of the release's workflows among them, and everything the server and the client link
-//! for each of their targets has its reviewed notice (`packaging/notices.py --check`): a dependency
-//! that changes here changes `packaging/notices.toml` in the same pull request, not at the next
-//! release.
+//! the guards of the release's workflows among them, every file the archives take from the checkout
+//! is decided (`packaging/archive_files.py --check`: a new pack file goes in or stays out by name),
+//! and everything the server and the client link for each of their targets has its reviewed notice
+//! (`packaging/notices.py --check`): a dependency that changes here changes `packaging/notices.toml`
+//! in the same pull request, not at the next release.
 //!
 //! The scripts are Python 3.11's and bash's and run where a release is made, on Linux; elsewhere the
 //! gate does not apply. Some of what it reads the code fingerprint leaves out (`CHANGELOG.md`, the
@@ -28,6 +29,7 @@ pub fn status() -> Result<Status, String> {
             "packages are made on Linux; CI runs their scripts' tests".to_owned(),
         ));
     }
+    python(&["packaging/archive_files.py", "--check"])?;
     for tests in ["packaging/tests", "packaging/client/tests"] {
         python(&["-m", "unittest", "discover", "--start-directory", tests])?;
     }
