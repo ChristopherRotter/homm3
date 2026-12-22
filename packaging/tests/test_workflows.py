@@ -8,6 +8,12 @@ from pathlib import Path
 
 WORKFLOWS = Path(__file__).resolve().parents[2] / ".github/workflows"
 
+# The jobs that write, each behind the approval, and all they may write.
+WRITERS = {
+    "publish": ["contents: write", "packages: write", "id-token: write", "attestations: write"],
+    "image-version": ["packages: write"],
+}
+
 
 def lines(name):
     """The file without its comments and empty lines."""
@@ -44,30 +50,30 @@ class Guards(unittest.TestCase):
 
     def test_a_person_starts_and_approves(self):
         self.assertEqual(list(blocks(blocks(lines("release.yml"), 0)["on"], 2)), ["workflow_dispatch"])
-        publish = self.release["publish"]
-        self.assertEqual(
-            publish["if"],
-            ["github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.publish"],
-        )
-        self.assertEqual(publish["environment"], ["release"])
-        first = next(line for line in publish["steps"] if line.startswith("run:"))
-        self.assertEqual(first, 'run: packaging/release/environment.sh "$GITHUB_REPOSITORY"')
+        for name in WRITERS:
+            job = self.release[name]
+            self.assertEqual(
+                job["if"],
+                ["github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.publish"],
+            )
+            self.assertEqual(job["environment"], ["release"])
+            first = next(line for line in job["steps"] if line.startswith("run:"))
+            self.assertEqual(first, 'run: packaging/release/environment.sh "$GITHUB_REPOSITORY"')
 
-    def test_only_the_publishing_job_writes(self):
+    def test_only_the_publishing_jobs_write(self):
         for name in ("release.yml", "package.yml"):
             self.assertEqual(blocks(lines(name), 0)["permissions"], ["{}"], name)
         for name, job in {**self.release, **self.package}.items():
-            rights = job["permissions"]
-            if name == "publish":
-                self.assertIn("contents: write", rights)
-            else:
-                self.assertFalse([right for right in rights if not right.endswith(": read")], name)
-        # What it writes is what was made and tried before it.
-        self.assertFalse([s for s in self.release["publish"]["steps"] if re.search(r"\b(cargo|rustc|build)\b", s)])
+            writes = [right for right in job["permissions"] if not right.endswith(": read")]
+            self.assertEqual(writes, WRITERS.get(name, []), name)
+        # What they write is what was made and tried before them.
+        for name in WRITERS:
+            self.assertFalse([s for s in self.release[name]["steps"] if re.search(r"\b(cargo|rustc|build)\b", s)])
         self.assertFalse([line for line in lines("package.yml") if "secrets" in line or "environment:" in line])
 
     def test_it_waits_for_every_trial(self):
         self.assertEqual(self.release["publish"]["needs"], ["[plan, package, collect]"])
+        self.assertEqual(self.release["image-version"]["needs"], ["[plan, publish]"])
         self.assertEqual(self.release["package"]["uses"], ["./.github/workflows/package.yml"])
         self.assertEqual(self.release["package"]["needs"], ["plan"])
         self.assertEqual(

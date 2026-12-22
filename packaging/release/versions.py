@@ -17,8 +17,9 @@ these may move while only `y` is raised.
 What is recorded: the protocol's version, the formats of the journals and of the records and
 replays in them, the state hashes' and the rulesets' hash versions (constants of the code, read
 from its text: one that is gone or renamed is an error here, not a pass), each pack's content
-without its comments, and the golden replays. A replay recorded again under its old name means that
-the engine plays its commands differently, also where no version was raised for it.
+without its comments, and the golden replays. A replay recorded again means that the engine plays its
+commands differently, also where no version was raised for it; so may one that is gone, since a new
+recording can come under another name.
 
 What it cannot see: a changed rule no golden replay plays and no version was raised for. The
 changelog is read by a person for that.
@@ -134,9 +135,13 @@ def moved(last, now):
     for file in sorted(last["packs"].keys() | now["packs"].keys()):
         if last["packs"].get(file) != now["packs"].get(file):
             lines.append(f"packs/{file}: another content")
-    # A replay added or taken away says nothing about the rules.
-    for file in sorted(last["replays"].keys() & now["replays"].keys()):
-        if last["replays"][file] != now["replays"][file]:
+    # A replay added says nothing about the rules, nor does the same one under another name.
+    here = set(now["replays"].values())
+    for file, before in sorted(last["replays"].items()):
+        if file not in now["replays"]:
+            if before not in here:
+                lines.append(f"fixtures/replays/{file}: gone, so nothing shows that it still plays")
+        elif before != now["replays"][file]:
             lines.append(f"fixtures/replays/{file}: recorded again")
     return lines
 

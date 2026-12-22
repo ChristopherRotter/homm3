@@ -6,8 +6,9 @@
 # Always: the version is the one Cargo.toml says and three numbers, no tag and no release has it,
 # the changelog has an entry for it, and it is high enough for what moved since the last release
 # (versions.py). What is only a warning without --publish, since a trial may come before it: the
-# commit is master's and unchanged, CI has verified this very code (ci-green.sh), the changelog's entry has its
-# date, and the environment `release` asks a person first (environment.sh).
+# commit is master's and unchanged, CI has verified this very code (ci-green.sh), the changelog's
+# entry has its date, SECURITY.md no longer says that there are no releases, and the environment
+# `release` asks a person first (environment.sh).
 #
 # It names every problem, not only the first, exits with 1 if there is one, and writes into DIR
 # (default target/release-plan) versions.json, this release's for the next one's check, and
@@ -103,6 +104,12 @@ if entry=$("$here/changelog.py" "$version" 2>&1); then
     fi
 else
     problem "$entry"
+fi
+
+if tr -s '[:space:]' ' ' < SECURITY.md | grep -qi 'no releases yet'; then
+    before_publishing "SECURITY.md says that there are no releases yet: say which releases get fixes"
+else
+    good "SECURITY.md speaks of releases"
 fi
 
 # The last release: the highest version among the published ones.

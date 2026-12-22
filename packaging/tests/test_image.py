@@ -42,7 +42,7 @@ class Image(unittest.TestCase):
         text = image_config.configure(SERVER)
         value, before = tomllib.loads(text), tomllib.loads(SERVER)
         self.assertEqual(value["server"].pop("bind"), "0.0.0.0:7878")
-        self.assertEqual(value["server"].pop("trusted_proxies"), [image_config.NETWORK])
+        self.assertEqual(value["server"].pop("trusted_proxies"), image_config.NETWORKS)
         del before["server"]["bind"], before["server"]["trusted_proxies"]
         self.assertEqual(value, before)
         self.assertIn('\n# public_url = "wss://h3.example.org"\n', text)
@@ -57,12 +57,17 @@ class Image(unittest.TestCase):
     def test_the_archives_own_file(self):
         file = ROOT / "packaging/server/server.toml"
         text = image_config.configure(file.read_text(encoding="utf-8"))
-        self.assertEqual(tomllib.loads(text)["server"]["trusted_proxies"], [image_config.NETWORK])
+        self.assertEqual(tomllib.loads(text)["server"]["trusted_proxies"], image_config.NETWORKS)
         self.assertRegex(text, r"(?m)^# public_url = ", "try-compose.sh and the operator change it")
 
     def test_the_compose_example_fits(self):
         text = (IMAGE / "compose.yaml").read_text(encoding="utf-8")
-        self.assertEqual(re.findall(r"subnet: (\S+)", text), [image_config.NETWORK])
+        # IPv6 is an operator's choice: without it on the machine Docker makes no such network.
+        self.assertEqual(re.findall(r"(?m)^ +- subnet: (\S+)", text), image_config.NETWORKS[:1])
+        self.assertEqual(re.findall(r"(?m)^ +# - subnet: (\S+)", text), image_config.NETWORKS[1:])
+        self.assertRegex(text, r"(?m)^ +# enable_ipv6: true$")
+        # A container gets a folder only when it is made: the backups' is there from the start.
+        self.assertIn("\n      - ./backup:/backup\n", text)
         version = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
         version = version["workspace"]["package"]["version"]
         images = re.findall(r"(?m)^ +image: (\S+)$", text)
@@ -71,6 +76,12 @@ class Image(unittest.TestCase):
         # Only the proxy is reached from outside.
         ports = re.findall(r'(?m)^ +- "(\d+:\d+)"', text)
         self.assertEqual(ports, ["80:80", "443:443"])
+
+    def test_an_upgrade_changes_the_digest_too(self):
+        """Docker takes the digest and ignores the version before it, so both places say so."""
+        for file in (IMAGE / "compose.yaml", ROOT / "crates/h3-server/README.md"):
+            text = re.sub(r"[\s#]+", " ", file.read_text(encoding="utf-8"))
+            self.assertRegex(text, r"[Cc]opy the whole `image:` line.{0,120}version and( the)? digest", file)
 
     def test_what_the_image_is_made_from_is_pinned(self):
         text = (IMAGE / "Containerfile").read_text(encoding="utf-8")

@@ -4,15 +4,21 @@
 #
 # 1. In `server.toml` set `public_url = "wss://<your name>"`, the server's name and the operator's
 #    address; in `Caddyfile` replace h3.example.org by your name.
-# 2. Try it: docker compose run --rm h3-server check server.toml
-# 3. Start it: docker compose up -d; its log: docker compose logs h3-server
+# 2. Make the folder for backups, which belongs to the server's user:
+#    sudo install -d -o 65532 -g 65532 -m 700 backup
+# 3. Try it: docker compose run --rm h3-server check server.toml
+# 4. Start it: docker compose up -d; its log: docker compose logs h3-server
 #
 # Other commands run in the container, in the folder of `server.toml`:
 #   docker compose exec h3-server h3-server card server.toml
 #
 # The accounts, the games, the ratings and the server's key are in the volume `data`: `docker
-# compose down` keeps it, `down --volumes` deletes it for good. Read the release's notes before you
-# raise the version: before 1.0 a new 0.x ends the games in progress. There is no `latest`.
+# compose down` keeps it, `down --volumes` deletes it for good.
+#
+# To upgrade, copy the whole `image:` line of h3-server from the new release's compose.yaml, the
+# version and the digest behind the `@`: with another version before the old digest Docker goes on
+# with the old image and says nothing. Read the release's notes and README.md ("The image", its
+# upgrade) first: before 1.0 a new 0.x ends the games in progress. There is no `latest`.
 name: homm3-server
 
 services:
@@ -25,9 +31,8 @@ services:
       - data:/opt/h3-server/data
       # Maps of yours that `server.toml` names as `file = "maps/<name>.h3m"`:
       # - ./maps:/opt/h3-server/maps:ro
-      # Where backups go, a directory of this machine that belongs to the server's user (chown
-      # 65532:65532): docker compose exec h3-server h3-server backup server.toml /backup/<day>
-      # - ./backup:/backup
+      # Where backups go: docker compose exec h3-server h3-server backup server.toml /backup/<day>
+      - ./backup:/backup
     # No `ports`: only the proxy reaches the server, which speaks without encryption.
     networks: [proxy]
     read_only: true
@@ -60,12 +65,19 @@ services:
 networks:
   # `server.toml` trusts everyone in this network (`trusted_proxies`): put nothing else into it. If
   # the range is taken on your machine, change it here and there.
+  #
+  # Players over IPv6: Docker names their own addresses to Caddy only if this network has IPv6 too.
+  # As it is, all of them come from the network's gateway and share the limits of one address. So
+  # give your name no AAAA record; or, on a machine with IPv6 and Docker 27 or later, take the `#`
+  # from the two lines below, before the first start or after `docker compose down`.
   proxy:
+    # enable_ipv6: true
     ipam:
       config:
         - subnet: 172.31.78.0/24
+        # - subnet: fdb9:325b:eb35::/64
 
 volumes:
-  data:
+  data: # {name: homm3-server-data-2}   # another one, for a restore (README.md, "The image")
   caddy-data:
   caddy-config:
