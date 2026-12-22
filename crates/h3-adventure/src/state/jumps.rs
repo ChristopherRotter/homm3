@@ -17,7 +17,7 @@ use h3_kernel::Rng;
 
 use super::{AdventureState, StepVisit};
 use crate::command::{
-    AdventureEvent, AdventureEventKind, AdventureOutcome, Meeting, Sink, Viewers,
+    AdventureEvent, AdventureEventKind, AdventureOutcome, BattleStart, Meeting, Sink, Viewers,
 };
 use crate::fog::reveal;
 use crate::movement::{details_of, hero_radius};
@@ -207,7 +207,8 @@ impl AdventureState {
     /// the jump held after it (the outcome's `jump_after`, given by [`Self::arrive`] after the
     /// winner's levels). A Whirlpool's exit under an enemy hero is fought the same way, on the two
     /// boats (A-37 fixed by the battle, decision 265, `ADV-QUIRK-39`: the original moves the
-    /// mover onto that hero's tile, two heroes on one tile, batch E11's E11-16).
+    /// mover onto that hero's tile, two heroes on one tile, batch E11's E11-16). The battle names
+    /// the players that see the enemy only since that reveal ([`BattleStart::newly`]).
     // rule: GAM-BAT-004, GAM-MET-001, GAM-TEM-003
     fn jump<S: Sink>(
         &mut self,
@@ -220,7 +221,10 @@ impl AdventureState {
             self.arrival(rules, (player, hero), (entrance, exit), sink);
             return AdventureOutcome::default();
         };
+        let owner = self.heroes[visited].owner;
+        let seen = self.viewers(rules.0, owner, exit);
         reveal(&mut self.explored[self.map.layer(player)], exit, 1);
+        let newly = self.viewers(rules.0, owner, exit).difference(seen);
         let other = &self.heroes[visited];
         // E10 T3b1 (GAM-TEM-003): an ally's hero is met as an own one.
         if self.allied(other.owner, player) {
@@ -235,7 +239,10 @@ impl AdventureState {
         }
         let mover = self.heroes.partition_point(|h| h.id < hero);
         AdventureOutcome {
-            battle: Some(self.battle_start(rules.1, mover, visited)),
+            battle: Some(BattleStart {
+                newly,
+                ..self.battle_start(rules.1, mover, visited)
+            }),
             jump_after: Some((hero, exit)),
             ..AdventureOutcome::default()
         }

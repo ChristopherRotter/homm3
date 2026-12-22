@@ -26,6 +26,8 @@ fn bank_rules() -> GameRuleset {
 pub(super) fn bank_rules_on(core: Ruleset, edit: impl FnOnce(&mut BattlePack)) -> GameRuleset {
     let core = Arc::new(core);
     let mut pack = adventure_pack(vec![88, 25], 7);
+    // The quick battle's tests lay a map wider than a hero sees.
+    pack.params.as_mut().unwrap().max_map_size = NonZeroU16::new(16).unwrap();
     let level = BankLevelDef {
         chance: 100,
         guards: vec![(key("t:imp"), 10)],
