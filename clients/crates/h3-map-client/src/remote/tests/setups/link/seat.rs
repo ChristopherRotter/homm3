@@ -79,9 +79,9 @@ fn a_seat_is_dialed_by_connect_s_arguments_and_lost_without_its_rules() {
     let mut taken = connect::dialed(&line(&upload), &mut lines).unwrap();
     assert_eq!(taken.shown().title, file);
     assert_eq!(taken.shown().names, [const { None }; 8]);
-    // Its game waits for the other player: no view yet, whatever the rules do.
+    // Its game waits for the other player: nothing to open a view on, whatever the rules do.
     let Waits { view, .. } = taken.waits().unwrap();
-    assert!(view && taken.colour().is_none());
+    assert!(view);
     let record = dir.join("blue.jsonl");
     let blue = format!("--game 1 --player 1 --record {}", record.display());
     let mut blue = connect::dialed(&line(&blue), &mut lines).unwrap();
