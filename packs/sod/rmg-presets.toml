@@ -9,7 +9,8 @@ key = "sod:default"
 # Whole layouts, each taken through steps 2 to 6 and measured there, the best one kept. One: two at
 # the same instructions gain nothing (E30 T2e).
 tries = 1
-# Whole maps made at most until one gives every player a start (docs/epics/E30-log-fair.md).
+# Whole maps made at most until one gives every player a start and keeps every limit below
+# (docs/epics/E30-log-fair.md).
 attempts = 4
 # How far a finished map may be from the look of the original's (rmg-look.toml), a limit and no aim
 # (the user, 2026-12-22): 1000 is what one in twenty of the original's own is beyond.
@@ -43,7 +44,7 @@ no_zone = { weight = 1 }
 sea = { weight = 1 }
 
 # How fair a finished map is (RMG-AIM-020 to -028; E30, the user's decisions of 2026-12-22;
-# docs/rules/surveys/E30-balance.md). No bounds: a map is made again only for a missing start.
+# docs/rules/surveys/E30-balance.md). No bounds: no map is made again for its balance.
 [preset.balance]
 horizon = 28
 contest = 1

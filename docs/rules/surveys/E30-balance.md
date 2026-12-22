@@ -259,9 +259,10 @@ is then.
 | 8 | 17.0 | 24.0 | 25.9 | 21.1 | 12.6 | 20.9 | 35.7 | 0.8 |
 
 - **The gain is luck,** so it comes from what luck decides: treasure, mines and towns.
-- **What it costs:** eight generations. One measure takes about 3 % of a generation (measured under
-  load, so roughly), so an optimiser that moves objects has some 270 measures in the time of eight
-  maps. It should reach less than 17.0 with them, or choosing is the better optimiser.
+- **What it costs:** eight generations. One measure takes 1.3 to 3.4 % of an original's generation with two
+  players (`docs/epics/E30-log-fair.md`), more with more starts, so an optimiser that moves objects has
+  some 250 to 600 measures in the time of eight maps. It should reach less than 17.0 with them, or
+  choosing is the better optimiser.
 - **What it is worth under another judge** says section 8: some of any optimiser's gain is only the
   judge's own error.
 
