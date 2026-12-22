@@ -108,8 +108,8 @@ surfaces, `$look borders --out - --every 8`), so a layout can be judged without 
    (`$look parts`).
 5. **The short form,** without a matrix: each place in units of what one original in a hundred reaches;
    the mean of the five farthest out, or of the three farthest of one family, whichever is farther on
-   the originals' scale. The five alone found half of the objects moved in 35 % of the maps, with the
-   families in 57 %, for 1 to 9 points less on small damages of the walls (the choosing seeds).
+   the originals' scale. Of section 5's maps the five alone put 33 % of `scatter:0.5` and 19 % of `roads:0.25` above
+   1 000, with the families it is 50 and 43 %, for up to 3 points less on the walls' damages.
 
 Tried and left (on the choosing seeds): the mean of the statistics' excess beyond their quantiles (it
 finds 0.43 of the first damages, the distance 0.67); one distance over all statistics without the
@@ -356,7 +356,7 @@ Proposed for increments 5 and 6, in integers throughout; nothing of it is built:
   quantiles, per statistic its limit; per group the scale's median and way. With one underground group
   for all, about 24 × 123 + 109 rows of 7 numbers, 21 000 in all.
 - **The place** in thousandths of a deviation by linear steps between the quantiles; **the short form**
-  is then five maxima and a mean. **The long form** adds the symmetric matrices, about 20 000 numbers in
+  is then a few maxima and means. **The long form** adds the symmetric matrices, about 20 000 numbers in
   16.16 fixed point, sums in `i64`, and an integer root per family.
 - **The cost:** all statistics take 7 to 9 % of the generation's time (`$look cost`), so a whole measure
   a candidate is too dear for a search, one a finished try is not. A search needs a few statistics it
@@ -385,8 +385,8 @@ What is recommended of these is in section 12.
 
 **Proposed:**
 
-- **The form:** the *short* form, in integers, in `h3-rmg`: it finds as much as the long one over all the
-  damages of section 5 and needs a table of quantiles, no matrix. The long form stays in the lab for
+- **The form:** the *short* form, in integers, in `h3-rmg`: over section 5's 43 damages it puts 60 %
+  of the maps above 1 000 on the average, the long one 61 %, and it needs no matrix, only quantiles. The long form stays in the lab for
   its weak places (moved objects, roads). **The patches do not go into play:** they must be trained on
   examples of what is wrong, and cost more (section 6); they stay a check of the statistics.
 - **Its cost a map:** the statistics take 7 to 9 % of the generation's time (`$look cost`), the distance next to
