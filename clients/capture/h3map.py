@@ -8228,15 +8228,18 @@ def run_meeting(rest):
 # for (its vtable 0x641DCC, `Mem.spell_book`), the clock frozen. Then `inputs` in order as the hero
 # screen's (`hover:`, `click:`, `rpress:` last alone, `rclick:` at a point from the book's corner
 # (90, 2); `key:<name>`), the frozen clock stepped after each; `pointer` "keep" leaves it at the
-# last point (its cursor's square masked), else it is parked again.
+# last point (its cursor's square masked), else it is parked again. Since E24 M6 T9 (design-m6
+# §6.58) `animated = true` turns the option Animate SpellBook on (0x698788, off in the harness):
+# a turn plays its clip (PgTrnLft, PgTrnRgh), and the clock is stepped by `wait:<ms>` alone, 10 ms a
+# step; `pointer = "hidden"`: not parked, nothing masked (the clip hides the cursor).
 BOOK = CLIENTS / "map/book"
 OUT_BOOK = CLIENTS / "out/book"
 # The book's box (`spell_book_dialog` 0x59BDF0: (90, 2), 620 x 595).
 BOOK_BOX = [90, 2, 620, 595]
 # The pointer parked off the book: no item under it.
 BOOK_PARK = (790, 595)
-BOOK_KEY_NAMES = {"id", "situation", "hero", "inputs", "pointer", "differing", "why"}
-BOOK_VERBS = ("hover", "click", "rpress", "rclick", "key")
+BOOK_KEY_NAMES = {"id", "situation", "hero", "inputs", "pointer", "animated", "differing", "why"}
+BOOK_VERBS = ("hover", "click", "rpress", "rclick", "key", "wait")
 # The book's keys (`spell_book_proc` 0x59D1B4): Enter and Escape close, A and C the bookmarks, the
 # arrows the pages and tabs; with the book closed C opens it again (the map's hotkey).
 BOOK_KEYS = {"enter": "Return", "escape": "Escape", "a": "a", "c": "c", "left": "Left",
@@ -8267,7 +8270,7 @@ def book_held(entry):
 def book_pointer(entry):
     """The pointer kept after `entry`'s inputs (`pointer = "keep"`: the last point on the screen),
     its cursor's square masked; else None."""
-    points = [s for s in entry.get("inputs", []) if not s.startswith("key:")]
+    points = [s for s in entry.get("inputs", []) if not s.startswith(("key:", "wait:"))]
     if entry.get("pointer", "park") == "keep" and points:
         return book_point(points[-1])
     return None
@@ -8290,13 +8293,17 @@ def book_entries(only=None):
         steps = e.get("inputs", [])
         for k, step in enumerate(steps):
             verb, _, spot = step.partition(":")
+            if verb == "wait":
+                if not e.get("animated") or not spot.isdigit() or int(spot) % 10:
+                    raise ValueError(f"{e['id']}: `{step}`: an animated entry's wait, tens of ms")
+                continue
             if verb not in BOOK_VERBS or (spot not in BOOK_KEYS if verb == "key"
                                           else len(spot.split(",")) != 2):
                 raise ValueError(f"{e['id']}: `{step}` is no input")
             if verb == "rpress" and k + 1 != len(steps):
                 raise ValueError(f"{e['id']}: `{step}`: a right press comes last")
-        if e.get("pointer", "park") not in ("park", "keep"):
-            raise ValueError(f"{e['id']}: `pointer` is park or keep")
+        if e.get("pointer", "park") not in ("park", "keep", "hidden"):
+            raise ValueError(f"{e['id']}: `pointer` is park, keep or hidden")
     if only:
         entries = [e for e in entries if e["id"] == only]
         if not entries:
@@ -8367,8 +8374,15 @@ def book_capture(entry, out):
             raise RuntimeError(f"{entry['id']}: the book's box {box}, not {BOOK_BOX}")
         boxes, casts = [box], []
         steps = entry.get("inputs", [])
+        animated = entry.get("animated", False)
+        if animated:
+            mem.write_u32(h3mem.ANIMATE_SPELLBOOK, 1)
         for k, step in enumerate(steps):
             verb, _, arg = step.partition(":")
+            if verb == "wait":
+                for _ in range(int(arg) // 10):
+                    game.clock("step 10")
+                continue
             before = book_top(mem)
             if verb == "key":
                 game.key(BOOK_KEYS[arg], 0.5)
@@ -8380,7 +8394,10 @@ def book_capture(entry, out):
             else:
                 x, y = book_point(step)
                 game.move(x, y)
-                creature_settle(game)
+                if animated:
+                    time.sleep(0.3)
+                else:
+                    creature_settle(game)
             if verb == "click":
                 game.click(x, y, 0.5)
             elif verb == "rpress":
@@ -8389,7 +8406,8 @@ def book_capture(entry, out):
             elif verb == "rclick":
                 h3drive.run("xdotool", "click", "3")
                 time.sleep(0.5)
-            if verb == "hover":
+            if verb == "hover" or animated:
+                # (An animated entry's clock steps by its waits alone.)
                 continue
             if k + 1 == len(steps):
                 # The last press's or key's box waited for (none: it shows nothing).
@@ -8414,7 +8432,10 @@ def book_capture(entry, out):
                 boxes.append(top)
         if book_parks(entry):
             game.move(*BOOK_PARK)
-            creature_settle(game)
+            if animated:
+                game.clock("step 10")
+            else:
+                creature_settle(game)
         places = book_places(mem)
         after = casts + ([places] if places else [])
         cap = game.settled()
@@ -8434,8 +8455,10 @@ def book_ours(entry, png):
     the pointer is parked (over a box it is the box's)."""
     args = [str(BOOK / f"{entry['situation']}.toml"), "--hero", str(entry.get("hero", 0)),
             "--out", str(png)]
+    if entry.get("animated"):
+        args.append("--animated")
     for step in entry.get("inputs", []):
-        if step.startswith("key:"):
+        if step.startswith(("key:", "wait:")):
             args += ["--input", step]
             continue
         x, y = book_point(step)

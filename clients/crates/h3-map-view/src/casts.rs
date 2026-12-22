@@ -31,6 +31,7 @@ use h3_protocol::wire::game::{
 use h3_ui::text::{Args, Catalogue};
 
 use crate::live::{Cast, Facing, GateTown, LiveBoat, Summoned, TownName};
+use crate::tables::CastArt;
 use crate::timeline::CastSeen;
 
 /// Summon Boat (the original's spell 0).
@@ -57,6 +58,26 @@ pub const TOWN_PORTAL: u8 = 9;
 /// The book closed with no spell (E24 M6 T5f1, design-m6 §6.29: the harness's `spell = -1`, the
 /// window manager's 0x7801; Escape, Enter or the book's close), a [`Cast`]'s `spell` past the 70.
 pub const CLOSED: u8 = u8::MAX;
+
+/// The sound the original plays as `spell` is cast (the spell table's +0x4, `art`'s name of it):
+/// where a cast has one, after its refusals; none for View Earth and View Air, whose `view.wav`
+/// comes with their window, for another spell and where the tables name none. The cast waits for
+/// its end (E24 M6 T9, design-m6 §6.58).
+#[must_use]
+pub fn sound(art: &CastArt, spell: u8) -> Option<&str> {
+    let name = match spell {
+        SUMMON_BOAT => &art.summon_boat,
+        SCUTTLE_BOAT => &art.scuttle_boat,
+        VISIONS => &art.visions,
+        DISGUISE => &art.disguise,
+        FLY => &art.fly,
+        WATER_WALK => &art.water_walk,
+        DIMENSION_DOOR => &art.dimension_door,
+        TOWN_PORTAL => &art.town_portal,
+        _ => return None,
+    };
+    Some(name.as_str()).filter(|name| !name.is_empty())
+}
 
 /// The string catalogue's keys the boxes show (`clients/text/keys.toml`; 685 and 748 the battle
 /// book's, the same records; since E24 M6 T5f1 Visions', design-m6 §6.29), and since E24 M6 T5e
@@ -228,7 +249,8 @@ pub enum Shown {
 
 /// The engine's refusal `reject` of the original's `spell` mapped to what the original shows
 /// after the book's close: the ground's (`Ground` 748, `AntiMagic` 685), Fly's and Summon Boat's
-/// in a boat (193, 334), Summon Boat's without water (335), a level on already nothing; Town
+/// in a boat (193, 334), Summon Boat's without water (335), a level on already nothing (the
+/// original's test; under `strict-fixed` a level the cast would not raise: `ADV-QUIRK-54`); Town
 /// Portal's (design-m6 §6.24) without its movement points (126), without a town of the team
 /// (125), in a boat (136) and with the nearest town occupied (124, at every mastery: play sends
 /// no target the dialog from Advanced does not list); Dimension Door's (design-m6 §6.27) without
@@ -244,7 +266,10 @@ pub fn refused(spell: u8, reject: &CastReject) -> Option<Shown> {
             (FLY, SpellReject::InBoat {}) => Some(Shown::Box(CastBox::FlyBoat)),
             (SUMMON_BOAT, SpellReject::InBoat {}) => Some(Shown::Box(CastBox::Afloat)),
             (SUMMON_BOAT, SpellReject::NoWater {}) => Some(Shown::Box(CastBox::NoWater)),
-            (FLY | WATER_WALK, SpellReject::AlreadyOn {}) => Some(Shown::Nothing),
+            // (`NotHigher`: `strict-fixed`'s own refusal in the same state, E24 M6 T9.)
+            (FLY | WATER_WALK, SpellReject::AlreadyOn {} | SpellReject::NotHigher {}) => {
+                Some(Shown::Nothing)
+            }
             (TOWN_PORTAL, SpellReject::NoPoints {}) => Some(Shown::Box(CastBox::Tired)),
             (TOWN_PORTAL, SpellReject::NoTown {}) => Some(Shown::Box(CastBox::NoTown)),
             (TOWN_PORTAL, SpellReject::InBoat {}) => Some(Shown::Box(CastBox::OnLand)),
@@ -346,6 +371,7 @@ pub fn played(
         targets: None,
         answered: false,
         seen: CastSeen::default(),
+        sample: None,
     };
     let events = match answered {
         Answered::Refused(reject) => {
@@ -463,6 +489,7 @@ pub fn targeting(
         targets,
         answered: false,
         seen: CastSeen::default(),
+        sample: None,
     }
 }
 

@@ -62,6 +62,10 @@ fn the_chat_edit_takes_every_key_while_it_is_open() {
     l.run(2, &keys).unwrap();
     assert_eq!(edited(&l), Some(("e 12x".into(), 5)));
     assert!(l.held.is_none());
+    // V is a letter too (E24 M6 T9).
+    let mut typing = l.clone();
+    typing.run(3, &[Action::World]).unwrap();
+    assert_eq!(edited(&typing), Some(("e 12xv".into(), 6)));
     // The direction keys: left, home, right, end move the caret; the others nothing; Tab nothing.
     l.run(3, &[Action::Step(Direction::West)]).unwrap();
     assert_eq!(edited(&l).map(|e| e.1), Some(4));

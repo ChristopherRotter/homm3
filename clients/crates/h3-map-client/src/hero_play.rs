@@ -42,7 +42,8 @@
 //!   screen (`hero::Open::open_book`, the kind 2), modal, its keys the window's table's
 //!   (`crate::book_play::scan`), its cursor the book's; the book's memory the session's
 //!   (`Session::book_memory`, shared with the cast button's book), given back at the screen's
-//!   close (`keep_book`).
+//!   close (`keep_book`). Since E24 M6 T9 (design-m6 §6.58) its turns play their clips as the cast
+//!   button's (`crate::page_turn`).
 //!
 //! *Provisional* (the agent's): an engine's refusal of a move is told in play's report and the
 //! screen drawn again from the view as it is; the session's error closes the screen (told). The
@@ -50,7 +51,7 @@
 
 use h3_formats::lod::LodArchive;
 use h3_map_view::batch::Batch;
-use h3_map_view::book::Over;
+use h3_map_view::book::{Book, Over};
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::hero::{self, Answer, Child, Held, Kit, Open, Opening, Portraits};
 use h3_map_view::keys::Keys;
@@ -71,6 +72,7 @@ use crate::creature::popup;
 use crate::creature_steps::Clock;
 use crate::decoded::{self, decode};
 use crate::dialogs::{Attended, Closed, Dialog, Hands, Input};
+use crate::page_turn::Turns;
 use crate::window::Session;
 
 /// The keys the screen takes by the original's scan codes: Enter, Escape (Exit's), Backspace (the
@@ -212,6 +214,8 @@ pub(crate) struct HeroScreen<'a> {
     hands: Hands,
     hero: u16,
     book_asked: bool,
+    /// Its spell book's turns' clips (E24 M6 T9, `crate::page_turn`).
+    turns: Turns,
     changed: bool,
     closed: bool,
     dismissed: Option<u16>,
@@ -279,6 +283,7 @@ impl<'a> HeroScreen<'a> {
             hands: Hands::default(),
             hero,
             book_asked: false,
+            turns: Turns::default(),
             changed: true,
             closed: false,
             dismissed: None,
@@ -469,6 +474,9 @@ impl<'a> HeroScreen<'a> {
         let layout = &self.fixed.layout.book;
         self.open
             .open_book(Some(facts), (layout, texts), self.fixed.player);
+        if let Some(book) = self.open.book_mut() {
+            self.turns = Turns::of(&*s, book, self.fixed.bugs);
+        }
         self.open.moved(self.hands.mouse, texts);
         if let Some(book) = self.open.book() {
             let shown = crate::book::shown(book);
@@ -492,6 +500,7 @@ impl<'a> HeroScreen<'a> {
             _ => None,
         };
         self.changed |= self.creature.tick(dialog, &self.batch, now);
+        self.turn_on(now);
         if !self.book_asked {
             return;
         }
@@ -500,9 +509,19 @@ impl<'a> HeroScreen<'a> {
         }
     }
 
-    /// The host's millisecond its creature dialog's creature steps next (`Dialog::due`), none.
+    /// A turn's clip over its spell book on to the host's `now` (E24 M6 T9).
+    fn turn_on(&mut self, now: u64) {
+        if let Some(book) = self.open.book_mut() {
+            let into = (&mut self.batch, &mut self.lines);
+            self.changed |= self.turns.pass(book, into, now);
+        }
+    }
+
+    /// The host's millisecond its creature dialog's creature steps next or its spell book's
+    /// turn's clip is looked at (`Dialog::due`), none.
     pub(crate) fn due(&self) -> Option<u64> {
-        self.creature.due(self.viewed()).filter(|_| !self.closed)
+        let turn = self.turns.due(self.open.book());
+        (self.creature.due(self.viewed()).or(turn)).filter(|_| !self.closed)
     }
 
     /// The creature dialog run modally over the screen, if it shows.
@@ -603,6 +622,7 @@ impl<'a> HeroScreen<'a> {
             .open
             .book()
             .map(|b| matches!(b.over(), Some(Over::Told(_))));
+        let turning = self.open.book().and_then(Book::turning).is_some();
         // Shift and Ctrl as the keys leave them: a press and the book's keys see them.
         self.hands.follow(input);
         let (mouse, shift) = (self.hands.mouse, self.hands.shift());
@@ -623,6 +643,11 @@ impl<'a> HeroScreen<'a> {
                 self.open.press(mouse, (true, shift), texts)
             }
             Input::Event(Event::KeyUp(Key::RightButton), _) => self.open.right_release(),
+            // A turn's clip over the book takes every key down but F4 (E24 M6 T9, 0x59742E).
+            Input::Event(Event::Key(k), _) if turning && k != Key::F4 => {
+                self.changed |= self.open.stop_turn();
+                Answer::Nothing
+            }
             // The spell book over the screen (E24 M6 T5c2): its keys by the window's table, an
             // OK box's over it.
             Input::Event(Event::Key(k), _) if book.is_some() => {
@@ -656,6 +681,7 @@ impl<'a> HeroScreen<'a> {
             self.shut(s, &why);
         }
         self.heard.extend(self.open.sounds());
+        self.turn_on(now);
     }
 
     /// The press samples its inputs started since they were last asked (E24 M7 T8b, the model's:
@@ -715,7 +741,7 @@ impl<'a> HeroScreen<'a> {
     /// Whether a held popup hides the cursor (the spell book's held box too).
     pub(crate) fn hides_cursor(&self) -> bool {
         if let Some(book) = self.open.book() {
-            return matches!(book.over(), Some(Over::Held(_)));
+            return book.turning().is_some() || matches!(book.over(), Some(Over::Held(_)));
         }
         self.open.child().is_some_and(Child::holds)
     }
@@ -739,7 +765,7 @@ impl<'a> HeroScreen<'a> {
 
     /// The spell book over the screen, if it shows.
     #[cfg(test)]
-    pub(crate) fn book(&self) -> Option<&h3_map_view::book::Book> {
+    pub(crate) fn book(&self) -> Option<&Book> {
         self.open.book()
     }
 

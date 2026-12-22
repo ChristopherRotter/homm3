@@ -177,3 +177,87 @@ situation = "book-caster"
 inputs = ["click:495,428"]
 differing = 0
 why = "The close: the book gone."
+
+# The page turns' clips (E24 M6 T9, design-m6 §6.58): `animated` turns the option Animate SpellBook
+# on; the clock at the press is 0, stepped by `wait:<ms>` alone (10 ms a step). The combat bookmark's
+# first page has a second one.
+
+[[book]]
+id = "turn-before"
+situation = "book-caster"
+animated = true
+inputs = ["click:237,427", "wait:60"]
+pointer = "hidden"
+why = "The combat bookmark: PgTrnLft opened, its first frame not due yet: the old page, the cursor gone."
+
+[[book]]
+id = "turn-left-first"
+situation = "book-caster"
+animated = true
+inputs = ["click:237,427", "wait:70"]
+pointer = "hidden"
+why = "PgTrnLft's first frame over the old page's book."
+
+[[book]]
+id = "turn-left-middle"
+situation = "book-caster"
+animated = true
+inputs = ["click:237,427", "wait:350"]
+pointer = "hidden"
+why = "PgTrnLft's fifth frame, 350 ms after the press."
+
+[[book]]
+id = "turn-left-last"
+situation = "book-caster"
+animated = true
+inputs = ["click:237,427", "wait:620"]
+pointer = "hidden"
+why = "PgTrnLft's eighth frame, the last one shown."
+
+[[book]]
+id = "turn-left-end"
+situation = "book-caster"
+animated = true
+inputs = ["click:237,427", "wait:630"]
+pointer = "keep"
+why = "The clip's end at its ninth frame, never shown: the combat page, the cursor again."
+
+[[book]]
+id = "turn-right-middle"
+situation = "book-caster"
+animated = true
+inputs = ["click:564,226", "wait:350"]
+pointer = "hidden"
+why = "The fire tab: PgTrnRgh's fifth frame."
+
+[[book]]
+id = "turn-right-end"
+situation = "book-caster"
+animated = true
+inputs = ["click:564,226", "wait:630"]
+pointer = "keep"
+why = "The fire tab after its clip."
+
+[[book]]
+id = "turn-next-previous"
+situation = "book-caster"
+animated = true
+inputs = ["key:c", "wait:630", "key:right", "wait:630", "key:left", "wait:350"]
+pointer = "hidden"
+why = "By the keys: the combat bookmark, its second page (PgTrnRgh), back (PgTrnLft's fifth frame over the second page's book)."
+
+[[book]]
+id = "turn-stopped"
+situation = "book-caster"
+animated = true
+inputs = ["click:564,226", "wait:200", "click:564,108", "wait:20"]
+pointer = "keep"
+why = "A press during the clip stops it: the fire tab at once, the press (on the air tab) taken by the clip."
+
+[[book]]
+id = "turn-key-stopped"
+situation = "book-caster"
+animated = true
+inputs = ["key:c", "wait:200", "key:a", "wait:20"]
+pointer = "park"
+why = "A key during the clip stops it: the combat page at once, A taken by the clip."

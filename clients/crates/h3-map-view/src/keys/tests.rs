@@ -201,7 +201,7 @@ fn the_spell_book_takes_its_keys_in_its_own_context() {
 #[test]
 fn every_command_has_a_name_and_the_maps_its_action() {
     let all = Command::all();
-    assert_eq!(all.len(), 68);
+    assert_eq!(all.len(), 69);
     for &command in &all {
         assert_eq!(Command::from_name(&command.name()), Some(command));
     }
@@ -225,6 +225,19 @@ fn every_command_has_a_name_and_the_maps_its_action() {
             "visit"
         ]
     );
+    // E24 M6 T9: V, the plain view of the world.
+    let world = Command::from_name("view-world").unwrap();
+    assert_eq!((names[28].as_str(), world), ("view-world", Command::World));
+    let release = Command::World.release();
+    assert_eq!(
+        (world.action(), release),
+        (Some(Action::World), Some(Action::Up))
+    );
+    assert_eq!(
+        Keys::original().command(Context::Map, false, "V"),
+        Some(Command::World)
+    );
+    let names: Vec<String> = names.into_iter().filter(|n| n != "view-world").collect();
     assert_eq!(
         names[28..32],
         ["box-ok", "box-cancel", "offer-left", "offer-right"]

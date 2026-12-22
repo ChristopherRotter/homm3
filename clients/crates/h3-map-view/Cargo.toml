@@ -32,6 +32,7 @@ h3-ui.workspace = true
 # The creature dialog (E24 M6 T1b1): the descriptions' sources both dialogs share and the
 # creatures' DEFs (`h3-view`), the creatures' flags (`h3-content`).
 h3-view.workspace = true
+h3-smacker.workspace = true
 h3-content.workspace = true
 # The experience a level needs (E24 M6 T3b2b1: the hero screen's experience box).
 h3-heroes.workspace = true

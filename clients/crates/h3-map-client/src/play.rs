@@ -56,6 +56,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::Arc;
 
 use h3_battle_client::audio::HostSound;
 use h3_battle_client::battle::Remote as _;
@@ -82,6 +83,7 @@ use crate::files;
 use crate::held::Read;
 use crate::host::Host as GameHost;
 use crate::hot_seat::{self, HotSeat, Left, Seats};
+use crate::page_turn::PageTurns;
 use crate::paint::Seated;
 use crate::window::before::Before;
 use crate::window::{self, Ended, Host, KeptMessage, Refusal, Source};
@@ -791,6 +793,8 @@ struct Kept {
     /// §6.22: one per play session, every view's and player's, as the original's one global);
     /// none before the first book.
     book: Option<BookMemory>,
+    /// The spell book's page turns' clips once read (E24 M6 T9, `crate::page_turn`).
+    turns: Option<Arc<PageTurns>>,
     /// The number of the message that last told the viewer's seat its clock and the session's
     /// clock when play first read it (E24 M8 T5c1, design-m8 §8.31: a server's time left counts
     /// down from its receipt).
@@ -1519,6 +1523,19 @@ where
 
     fn keep_book(&mut self, memory: BookMemory) {
         self.kept.book = Some(memory);
+    }
+
+    fn page_turns(&self) -> Option<Arc<PageTurns>> {
+        let on = self.kept.settings.is_none_or(|s| s.spell_book);
+        self.kept.turns.clone().filter(|_| on)
+    }
+
+    fn read_page_turns(&mut self, read: &dyn Fn() -> PageTurns) -> Vec<String> {
+        if self.kept.turns.is_some() {
+            return Vec::new();
+        }
+        let turns = self.kept.turns.insert(Arc::new(read()));
+        turns.missing.clone()
     }
 
     fn last_events(&self) -> Vec<GameEvent> {

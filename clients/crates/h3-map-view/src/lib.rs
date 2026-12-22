@@ -86,6 +86,7 @@ pub mod meeting;
 pub mod minimap;
 pub mod notice;
 pub mod objects;
+pub mod page_turn;
 pub mod panels;
 pub mod picks;
 pub mod reach;

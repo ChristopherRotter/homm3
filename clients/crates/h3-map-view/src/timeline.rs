@@ -184,6 +184,8 @@ use crate::status::{DateArt, OtherArt};
 use crate::tables::{CastArt, Tables, WalkArt};
 use crate::turn::{self, TurnArt};
 
+use sounding::{Sounded, Sounding};
+
 /// The mouse manager's type of the adventure cursor (`cursor_defs` 0x67FF38: 1, `cradvntr.def`),
 /// the timeline's `cursor` lines' first number.
 pub const CURSOR_TYPE: u32 = 1;
@@ -330,6 +332,8 @@ pub enum Action {
     /// Space (E24 M3 T6b3, design §4.15): the selected hero chosen again when it stands on its
     /// tile (the view centred on it), then the object it stands on visited.
     Visit,
+    /// V (E24 M6 T9, design-m6 §6.58): the plain view of the world, at its key down.
+    World,
     /// Another key released (a direction key's, Space's; E24 M3 T6b3): a message in the input
     /// queue (`input_key_message` 0x4EC0E0, kind 2) that does nothing on the map.
     Up,
@@ -416,6 +420,7 @@ impl Action {
                 | Self::BoxKey(_)
                 | Self::Offer(_)
                 | Self::Visit
+                | Self::World
         )
     }
 }
@@ -2598,6 +2603,8 @@ pub struct Loop {
     /// The spell book asked of the host (E24 M6 T5c2: [`Hosted::books`]); none since
     /// [`Loop::close_book`].
     book_asked: Option<BookAsked>,
+    /// The plain view of the world asked of the host, by its millisecond (E24 M6 T9).
+    world_asked: Option<u32>,
     /// The Thieves' Guild's window asked of the host (E24 M7 T6b4: [`Hosted::thieves`]); none
     /// since [`Loop::close_thieves`].
     thieves_asked: Option<ThievesAsked>,
@@ -2624,6 +2631,10 @@ pub struct Loop {
     found: Option<FoundStatus>,
     /// An object's dissolve under way (E24 M4 T2a2 part B): the map stopped until its end.
     dissolving: Option<Dissolving>,
+    /// The end of the last cast's spell's sound where its length is known, and the wait for it
+    /// under way (E24 M6 T9, `sounding`).
+    sample_end: Option<u32>,
+    sounding: Option<Sounding>,
     /// A battle's switch under way (E24 M4 T5b2, design §5.21): the map stopped until its end.
     switching: Option<Switching>,
     /// The millisecond the last battle showed whole and its winner (the timeline's `battle`).
@@ -3586,6 +3597,7 @@ impl Loop {
             town_asked: None,
             hero_asked: None,
             book_asked: None,
+            world_asked: None,
             thieves_asked: None,
             entered: None,
             boxed: None,
@@ -3598,6 +3610,8 @@ impl Loop {
             days: -1,
             found: None,
             dissolving: None,
+            sample_end: None,
+            sounding: None,
             switching: None,
             whole: None,
             switched: Vec::new(),
@@ -3945,6 +3959,24 @@ impl Loop {
         }
     }
 
+    /// The plain view of the world asked of the host (E24 M6 T9, design-m6 §6.58), by the
+    /// millisecond of V's key down: in play with [`Hosted::worlds`]; the map under it runs the tick
+    /// alone until [`Loop::close_world`].
+    #[must_use]
+    pub const fn world_asked(&self) -> Option<u32> {
+        self.world_asked
+    }
+
+    /// The plain view of the world asked at `t` closed by the host (E24 M6 T9): as the spell
+    /// book's ([`Loop::close_book`]), its close given before it as a cast's ([`Cast::world`],
+    /// [`Loop::add_cast`]).
+    pub fn close_world(&mut self, t: u32, closing: Option<Closing>) {
+        self.hosted_closed(t, closing);
+        if self.world_asked == Some(t) {
+            self.world_asked = None;
+        }
+    }
+
     /// The host's cast at the hosted book's close (E24 M6 T5f1, design-m6 §6.29): the engine's
     /// answer turned into a cast as a recording's table gives it (`crate::casts::played`; its
     /// `at` the close's millisecond, [`crate::casts::CLOSED`] for a close with no spell) and its
@@ -4024,6 +4056,7 @@ impl Loop {
             || self.hero_asked.is_some_and(|a| a.at < t)
             || self.book_asked.is_some_and(|a| a.at < t)
             || self.thieves_asked.as_ref().is_some_and(|a| a.at < t)
+            || self.world_asked.is_some_and(|at| at < t)
             || self.window_open
             || self.host.as_ref().is_some_and(|h| {
                 h.closes
@@ -4422,8 +4455,9 @@ impl Loop {
             {
                 self.dissolved(t, dissolving)?;
             }
-        } else if !self.waiting(t)? {
-            // (A hot seat's wait after its cover's OK holds the loop: E24 M5 T5.)
+        } else if !self.sounding(t)? && !self.waiting(t)? {
+            // (A cast's wait for its spell's sound, E24 M6 T9, and a hot seat's after its cover's
+            // OK, E24 M5 T5, hold the loop.)
             self.turn_of_loop(t)?;
         }
         // The hosted book closed with its cast (E24 M6 T5f1, design-m6 §6.29): after the loop's
@@ -4456,8 +4490,9 @@ impl Loop {
                 dissolving.queued.push(action);
                 continue;
             }
-            // A hot seat's wait (E24 M5 T5): the messages stay queued for the start.
-            if self.wait_input(action) {
+            // A cast's wait for its spell's sound (E24 M6 T9): the messages stay queued for its
+            // end; a hot seat's wait (E24 M5 T5): for the start.
+            if self.sounding_input(action) || self.wait_input(action) {
                 continue;
             }
             // Another player's turn that takes the input (E24 M8 T5b2c1, design-m8 §8.24): each
@@ -4775,6 +4810,7 @@ impl Loop {
             Action::Key(key) => self.key(t, key),
             Action::KeyUp(key) => self.key_up(t, key)?,
             Action::Visit => self.visit(t)?,
+            Action::World => self.world(t)?,
             // A box's keys with no box open: nothing (*provisional*: the map's own keys,
             // `adventure_key_down` 0x408C40, were not read for Enter and Escape).
             Action::Up
@@ -4845,6 +4881,8 @@ impl Loop {
                 Ok(())
             }
             Action::KeyUp(key) => self.key_up(t, key),
+            // V tests no turn (0x409340).
+            Action::World => self.world(t),
             // A direction key alone and Space step and visit with the current player's hero alone
             // (0x408C40's own test); a box's keys with none open and the record player's nothing.
             Action::Step(_)
@@ -5149,6 +5187,7 @@ impl Loop {
         self.moving.is_none()
             && (self.ai.is_none() || self.ai_waits())
             && self.dissolving.is_none()
+            && self.sounding.is_none()
             && self.switching.is_none()
             && self.boxed.is_none()
             && self.waiting.is_empty()
@@ -5494,6 +5533,20 @@ impl Loop {
             }
             id => self.unbuilt(Unplayable::Command(id)),
         }
+    }
+
+    /// The key V (`adventure_key_down` 0x409340: `view_world_run` 0x5FBF90 with no spell; E24 M6
+    /// T9, design-m6 §6.58): the plain view of the world, the viewer's own explored map, with a
+    /// hero selected or none, no sound; in play with a host that takes it ([`Hosted::worlds`]) asked
+    /// of it unless the host closed the one asked at `t` already; else not built.
+    fn world(&mut self, t: u32) -> Result<(), Unplayable> {
+        let Some(host) = self.host.as_ref().filter(|h| h.worlds) else {
+            return self.unbuilt(Unplayable::Spell(VIEW_EARTH));
+        };
+        if !host.closed.contains(&t) {
+            self.world_asked.get_or_insert(t);
+        }
+        Ok(())
     }
 
     /// The System Options button's command (`adventure_command`'s item 10, 0x409D03; E27 design
@@ -8095,9 +8148,14 @@ impl Loop {
                 });
                 self.arrive(t, cast, boat, Some(back), queued);
             }
-            Then::Cast(cast) => self.cast_end(t, &cast, queued)?,
-            Then::Scuttled(cast) => self.scuttled(t, &cast, queued)?,
-            Then::Relocated(cast) => self.relocated(t, &cast, queued)?,
+            // The cast's wait for its spell's sound (E24 M6 T9, `sounding`), then its end.
+            Then::Cast(cast) => {
+                // The view shown with the objects' step when due (`view_show_step`), before it.
+                self.step_objects(t);
+                self.wait_sample(t, queued, Sounded::Summoned(cast))?;
+            }
+            Then::Scuttled(cast) => self.wait_sample(t, queued, Sounded::Scuttled(cast))?,
+            Then::Relocated(cast) => self.wait_sample(t, queued, Sounded::Relocated(cast))?,
         }
         Ok(())
     }
@@ -9023,11 +9081,19 @@ impl Loop {
     /// (`adventure_full_update` with 1, 0: the lists, the status window built, the view and the
     /// minimap, on which nothing of the window's stays), then the cost spent (its slot of the hero
     /// list drawn) and `status_window_choose` with 1, 1, 1; the adventure cursor, which the window
-    /// set (0x5FC425), then the idle step.
+    /// set (0x5FC425), then the idle step. Since E24 M6 T9 the plain view's too ([`Cast::world`]:
+    /// V's, no cost).
     fn world_closed(&mut self, t: u32, cast: &Cast) -> Result<(), Unplayable> {
-        self.lifted = false;
+        // On another player's turn (V's alone, *provisional*) its walker is not the viewer's to put
+        // back and the status window keeps the turn's panel, as the underground's key.
+        let waiting = self.drawn.waiting;
+        if !waiting {
+            self.lifted = false;
+        }
         self.draw_lists();
-        self.choose(t, true);
+        if !waiting {
+            self.choose(t, true);
+        }
         self.draw_minimap();
         self.draw(t);
         if cast.spent.is_some() {
@@ -9507,9 +9573,7 @@ impl Loop {
         }
         self.boats.empty.retain(|b| b.at != at);
         self.cast_reveals(&cast);
-        if let Some(sound) = &mut self.sound {
-            sound.effect(t, &self.rules.cast.scuttle_boat);
-        }
+        self.spell_sound(t, &cast);
         let before = self.drawn_over(t);
         let dissolving = self.cast_dissolve(t, before, None, at, Then::Scuttled(cast));
         self.dissolve_over(t, dissolving);
@@ -9517,7 +9581,7 @@ impl Loop {
     }
 
     /// Scuttle Boat's end at its dissolve's (`scuttle_boat_cast` 0x41CFE3 on; design-m6 §6.27):
-    /// the boat out of use, the sound waited for (none here, as §5.8 left it), then the cost spent
+    /// the boat out of use, the sound waited for (E24 M6 T9, `sounding`), then the cost spent
     /// (the facts', at their millisecond, else refused: [`Loop::spend_mana`], the hero list's slot,
     /// MCL-Q14) and `adventure_cast_open`'s `status_window_choose` with 1, 1, 1; no view shown of
     /// its own (Summon Boat's `view_show_step`), no cursor set (recorded: `cast-scuttle`'s scuttle
@@ -9555,10 +9619,8 @@ impl Loop {
             .ok_or(Unplayable::Cast(t))?;
         // Visions' sound before its box (E24 M6 T5f1, design-m6 §6.29: `adventure_spell`
         // 0x41C549, the spell table's +0x4).
-        if shown == CastBox::Visions
-            && let Some(sound) = &mut self.sound
-        {
-            sound.effect(t, &self.rules.cast.visions);
+        if shown == CastBox::Visions {
+            self.spell_sound(t, &cast);
         }
         self.open_box(message, Told::Cast(Box::new(cast)));
         Ok(())
@@ -9595,9 +9657,8 @@ impl Loop {
             }
             self.spend_mana(cast.mana);
         }
-        self.choose(t, true);
-        self.idle_message(t);
-        Ok(())
+        // Visions' sound waited for after its cost (0x41C5BC; E24 M6 T9, `sounding`).
+        self.wait_sample(t, Vec::new(), Sounded::Told)
     }
 
     /// Fly or Water Walk cast (`adventure_spell` 0x41C490's cases 6 and 7; design-m6 §6.23):
@@ -9607,8 +9668,8 @@ impl Loop {
     /// its own redraw (`hero_cast_fly` 0x4E59A0), Water Walk's by `hero_spend_mana`, alike
     /// (MCL-Q14: recorded, the mana bar as before). Then the opening's `status_window_choose`
     /// with 1, 1, 1 and the adventure cursor where the mouse manager last drew one; the idle step
-    /// after it, the redraw due since the book opened. No wait for the sound (the viewer's sound
-    /// knows no lengths, design §5.8).
+    /// after it, the redraw due since the book opened; all of it once the spell's sound ended
+    /// (E24 M6 T9, `sounding`).
     fn cast_level(&mut self, t: u32, cast: &Cast) -> Result<(), Unplayable> {
         if !cast.boats.is_empty() {
             return Err(Unplayable::Spell(cast.spell));
@@ -9617,23 +9678,10 @@ impl Loop {
             if !cast.spends_at(t) {
                 return Err(Unplayable::Cast(t));
             }
-            if let Some(sound) = &mut self.sound {
-                let art = &self.rules.cast;
-                let effect = match cast.spell {
-                    FLY => &art.fly,
-                    DISGUISE => &art.disguise,
-                    _ => &art.water_walk,
-                };
-                sound.effect(t, effect);
-            }
+            self.spell_sound(t, cast);
             self.spend_mana(cast.mana);
         }
-        self.choose(t, true);
-        // Where the mouse manager last drew it (recorded: `cast-fly`'s arrow at 300 where the
-        // poll left it, not at the click's point).
-        [self.cursor.kind, self.cursor.frame] = [CURSOR_TYPE, self.rules.arrow];
-        self.idle_message(t);
-        Ok(())
+        self.wait_sample(t, Vec::new(), Sounded::Level)
     }
 
     /// The selected hero's mana set to `mana` (a cast's cost spent) and its slot drawn
@@ -9704,9 +9752,7 @@ impl Loop {
         queued: Vec<Action>,
     ) {
         self.boats.empty.push(boat.to);
-        if let Some(sound) = &mut self.sound {
-            sound.effect(t, &self.rules.cast.summon_boat);
-        }
+        self.spell_sound(t, &cast);
         let before = self.drawn_over(t);
         let mut dissolving = self.cast_dissolve(t, before, back, boat.to.at, Then::Cast(cast));
         dissolving.queued = queued;
@@ -9765,8 +9811,9 @@ impl Loop {
         ]
     }
 
-    /// Summon Boat's end at its arrival's dissolve's (design §5.8): the view shown with the
-    /// objects' step when due (`view_show_step`), the cost spent (`hero_spend_mana` 0x4D92D0:
+    /// Summon Boat's end after its arrival's dissolve (design §5.8), the view shown with the
+    /// objects' step when due (`view_show_step`) and its sound waited for (E24 M6 T9,
+    /// `sounding`): the cost spent (`hero_spend_mana` 0x4D92D0:
     /// the facts' mana, at their millisecond, else refused; the hero list's slot drawn,
     /// [`Loop::draw_slot`], MCL-Q14), the status window built again with it (the opening's
     /// `status_window_choose` with 1, 1, 1), the adventure cursor; then the actions given
@@ -9775,7 +9822,6 @@ impl Loop {
         if !cast.spends_at(t) {
             return Err(Unplayable::Cast(t));
         }
-        self.step_objects(t);
         // The window built with the hero's mana now (MCL-Q14: the slot may show another).
         self.spend_mana(cast.mana);
         self.choose(t, true);
@@ -9808,18 +9854,7 @@ impl Loop {
         };
         self.lift(t, true);
         self.draw(t);
-        if let Some(sound) = &mut self.sound {
-            let art = &self.rules.cast;
-            let door = cast.spell == DIMENSION_DOOR;
-            sound.effect(
-                t,
-                if door {
-                    &art.dimension_door
-                } else {
-                    &art.town_portal
-                },
-            );
-        }
+        self.spell_sound(t, &cast);
         self.path.clear();
         self.buttons.move_hero = false;
         self.draw(t);
@@ -9855,8 +9890,8 @@ impl Loop {
         Ok(())
     }
 
-    /// Town Portal's landing's end at its dissolve's (design-m6 §6.25; no wait for the spell's
-    /// sound, as §5.8 left it): the ambient sounds around the view's middle and the terrain's
+    /// Town Portal's landing's end after its dissolve and the wait for the spell's sound (design-m6
+    /// §6.25, E24 M6 T9, `sounding`): the ambient sounds around the view's middle and the terrain's
     /// music when it differs; the minimap at the new corner drawn and shown; the view's objects'
     /// step when due; the mouse-over done again where the mouse is (`adventure_mouse_again`
     /// 0x419570: the adventure cursor, the hint and the cursor of the tile under it). Then the
@@ -12512,6 +12547,7 @@ mod hand;
 mod hidden;
 mod hold;
 mod notices;
+mod sounding;
 
 #[cfg(test)]
 pub(crate) mod tests;

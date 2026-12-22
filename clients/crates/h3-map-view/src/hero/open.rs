@@ -492,6 +492,17 @@ impl Open {
         self.book.as_deref()
     }
 
+    /// The same, for its host's clock (E24 M6 T9: its turns' clips).
+    pub fn book_mut(&mut self) -> Option<&mut Book> {
+        self.book.as_deref_mut()
+    }
+
+    /// The clip of the spell book's turn stopped by a key down ([`Book::stop`]): whether one played.
+    pub fn stop_turn(&mut self) -> bool {
+        self.book_mut()
+            .is_some_and(|book| book.stop() != book::Answer::Nothing)
+    }
+
     /// The spell book of `facts` (the engine's, asked at an [`Opening::Book`]) opened over the
     /// screen by its Spell Book (the kind 2: [`Opener::HeroScreen`]) from `layout` in player
     /// `player`'s colours; none (no facts) opens nothing.

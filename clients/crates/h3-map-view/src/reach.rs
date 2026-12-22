@@ -209,6 +209,10 @@ pub struct Hosted {
     /// hosts it): a Den of Thieves' visit asks it after its box
     /// ([`crate::timeline::Loop::thieves_asked`]); not taken, the box alone, as before.
     pub thieves: bool,
+    /// The host takes the plain view of the world (E24 M6 T9, design-m6 §6.58: play's window hosts
+    /// it): the key V asks it ([`crate::timeline::Loop::world_asked`]); not taken, the key does
+    /// nothing, as before.
+    pub worlds: bool,
     /// The input on every turn not the viewer's (E24 M8 T5b2c1, design-m8 §8.22, §8.24): a
     /// server's view, whose other players' turns (a computer's too: the server plays them all)
     /// take the map's own input as the original's network game takes it on the machines that do

@@ -544,6 +544,8 @@ LEVEL_UP_MARKS = (0x7DC, 0x7DD, 0x7802)
 # §5.8): on the map the cast's opening (adventure_cast_open 0x41C2F0) runs it modal, and its
 # answer stays in the window manager's +0x38 (the spell, 0x7801 for none) until the next modal.
 SPELL_BOOK_VTABLE, MODAL_ANSWER = 0x641DCC, 0x38
+# E24 M6 T9 (design-m6 §6.58): the option Animate SpellBook, which setup.sh's registry has 0.
+ANIMATE_SPELLBOOK = 0x698788
 # E08 T139a (batch E15; docs/rules/surveys/E08-spells.md §8.2): the places' spells of the book's page
 # (spell_book_proc 0x59D040: place k's spell at the dialog's +0x7C + 4k, -1 an empty place;
 # observed under Wine). The target dialogs of Dimension Door (door_target_create 0x4916F0, its

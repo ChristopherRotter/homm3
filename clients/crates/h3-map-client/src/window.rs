@@ -95,6 +95,7 @@ use crate::hill_fort_play;
 use crate::leaving::{self, Leaving};
 use crate::market_play;
 use crate::meeting_play;
+use crate::page_turn::{self, PageTurns};
 use crate::paint::{self, Assets, Painter, Setup, Widened};
 use crate::play::End;
 use crate::recruit_play;
@@ -697,6 +698,16 @@ pub(crate) trait Session {
     /// The spell book's memory now `memory`, kept for the next book on the map (E24 M6 T5c2);
     /// nothing kept without a host.
     fn keep_book(&mut self, _memory: BookMemory) {}
+    /// The spell book's page turns' clips (E24 M6 T9, design-m6 §6.58) while the host's Animate
+    /// SpellBook is on; none (the turns at once) while it is off, before they are read, or without
+    /// a host (each source but play's).
+    fn page_turns(&self) -> Option<Arc<PageTurns>> {
+        None
+    }
+    /// The page turns' clips read by `read` unless they were (once a play); what to tell of them.
+    fn read_page_turns(&mut self, _read: &dyn Fn() -> PageTurns) -> Vec<String> {
+        Vec::new()
+    }
     /// The events the viewer was told of its last command, in order (E24 M7 T3a2: the town
     /// screen's visit's boxes, an `Open`'s or a hero's entry's walk's); none (each source but
     /// play's).
@@ -2304,6 +2315,11 @@ pub(crate) fn reported(
             lengths
         });
     }
+    // The spell book's page turns' clips (E24 M6 T9), read once a play.
+    if let Some(s) = session.as_deref_mut() {
+        let videos = page_turn::archives_of(&options.install);
+        lines.extend(s.read_page_turns(&|| PageTurns::read(&videos)));
+    }
     // In play the walks and the reach are the hot seat's host's (E24 M5 T4a); the screens without
     // a decision their notices (E24 M5 T4c).
     if session.is_some() {
@@ -2321,6 +2337,8 @@ pub(crate) fn reported(
             // The cast button's spell book hosted (E24 M6 T5c2, `crate::book_play`; `MCL-STUB-7`
             // narrowed).
             books: army_sources.is_some(),
+            // V's plain view of the world hosted (E24 M6 T9, `crate::world_play`).
+            worlds: true,
             // A Den of Thieves' window hosted (E24 M7 T6b4, `crate::thieves_play`; `MCL-STUB-7`
             // narrowed).
             thieves: town_tables.is_some() && army_sources.is_some(),
@@ -2866,6 +2884,7 @@ pub(crate) fn reported(
                     | Command::Hero(_)
                     | Command::Panel(_)
                     | Command::Visit
+                    | Command::World
                     | Command::Message(_)
                     | Command::Offer(_)
                     | Command::Book(_)
@@ -2935,6 +2954,7 @@ pub(crate) fn reported(
                     | Action::Offer(_)
                     | Action::BattleClosed
                     | Action::Visit
+                    | Action::World
                     | Action::Up
                     | Action::Choose(_)
                     | Action::Walk(_)
@@ -4149,6 +4169,9 @@ pub(crate) fn reported(
                                 replay.tell(&grown);
                             }
                         }
+                        // The spell's sound the map waits for (E24 M6 T9, design-m6 §6.58).
+                        let art = &tables.map.cast;
+                        cast.sample = cast_play::sample(audio.as_ref(), s.settings(), (art, cast));
                         start.casts.push(cast.clone());
                         start.cast_boxes.push(laid.clone());
                         start.cast_gates.push(gate.clone());
@@ -4176,6 +4199,118 @@ pub(crate) fn reported(
                     lines.push(format!("{t} ms: the spell book did not open: {why}"));
                     hosted(&mut start).closed.push(t);
                     replay.close_book(t, None);
+                }
+            }
+            continue;
+        }
+        // The plain view of the world asked by V (E24 M6 T9, design-m6 §6.58, `crate::world_play`):
+        // the viewer's own explored map over the adventure screen, still under it, no sound and
+        // nothing cast; then told closed, its close the spells' view's (`Cast::world`).
+        if let Some(s) = session.as_deref_mut()
+            && let Some(t) = replay.world_asked()
+            && t <= clock.ms(win.ticks_ns())
+        {
+            let ms = clock.ms(win.ticks_ns());
+            let change = replay.at(ms).map_err(unplayable)?;
+            let hidden = Cursor {
+                shown: false,
+                ..change.cursor
+            };
+            let under = painter.screen(&change.drawn, change.buttons, hidden)?;
+            let puzzle = (start.host.as_ref())
+                .and_then(|h| h.notice(Notice::Puzzle))
+                .cloned();
+            let fixed = world_play::Fixed {
+                layout: &layout,
+                archives: &archives,
+                tables: &tables,
+                puzzle: puzzle.as_deref(),
+                bugs: options.bugs,
+            };
+            let view = (change.drawn.view, &under);
+            let kept = painter.kept();
+            match world_play::Hosted::open(&mut *s, fixed, kept, None, view, host_ms(win)) {
+                Ok(mut dialog) => {
+                    let map = dialogs::Map {
+                        painter: &mut painter,
+                        replay: &mut replay,
+                        clock: &clock,
+                        frame: look.frame,
+                        hardware: look.hardware().then_some(&mut hw),
+                        bugs: options.bugs,
+                    };
+                    // The map's cues and the focus as under the host's dialogs.
+                    let mut serve = |replay: &mut Replay,
+                                     ms: u32,
+                                     first: Vec<sound::Cue>,
+                                     focus: &[bool]|
+                     -> Result<(), String> {
+                        dialogs::follow_focus(focus, &mut focused, |on| {
+                            if let Some((library, player)) = &mut *audio {
+                                player.focus(library, on, &mut *lines);
+                            }
+                        });
+                        let Some((library, player)) = &mut *audio else {
+                            return Ok(());
+                        };
+                        for cue in first {
+                            player.cue(library, ms, &cue, &mut *lines);
+                        }
+                        for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                            player.cue(library, t, &cue, &mut *lines);
+                            if options.cues.is_some() {
+                                cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
+                            }
+                        }
+                        player.service(library, &mut *lines);
+                        Ok(())
+                    };
+                    let stop = stop_ns.map(|s| started.saturating_add(s));
+                    let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
+                    lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
+                    drop(dialog);
+                    lines.push(format!(
+                        "{t} ms: the plain view of the world hosted, {} frames shown, {}",
+                        run.frames,
+                        if run.closed.is_some() {
+                            "closed"
+                        } else {
+                            "not closed"
+                        }
+                    ));
+                    mouse = run.pointer.or(mouse);
+                    if run.quit {
+                        end = End::Quit;
+                        break 'run;
+                    }
+                    let at = clock.ms(win.ticks_ns());
+                    let cast = h3_map_view::live::Cast::world(at);
+                    start.casts.push(cast.clone());
+                    start.cast_boxes.push(None);
+                    start.cast_gates.push(None);
+                    replay.add_cast(&cast, None, None);
+                    let closing = Closing {
+                        at,
+                        point: mouse.unwrap_or(OFF),
+                        told: None,
+                        select: None,
+                        after: None,
+                        music: None,
+                    };
+                    let host = hosted(&mut start);
+                    host.closed.push(t);
+                    host.closes.push((t, closing.clone()));
+                    replay.close_world(t, Some(closing));
+                    mouse_again = true;
+                    maker.recycle(next.take());
+                    texture.held = None;
+                    hw = None;
+                    after_battle = true;
+                }
+                Err(why) => {
+                    lines.push(format!("{t} ms: the view of the world did not open: {why}"));
+                    hosted(&mut start).closed.push(t);
+                    replay.close_world(t, None);
                 }
             }
             continue;
@@ -4213,6 +4348,9 @@ pub(crate) fn reported(
                     replay.tell(&grown);
                 }
             }
+            // The spell's sound the map waits for (E24 M6 T9, design-m6 §6.58).
+            let art = &tables.map.cast;
+            cast.sample = cast_play::sample(audio.as_ref(), s.settings(), (art, &cast));
             if let (Some(kept), Some(boxed)) = (
                 start.casts.get_mut(asked.cast),
                 start.cast_boxes.get_mut(asked.cast),

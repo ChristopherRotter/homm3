@@ -552,6 +552,24 @@ impl Replay {
         self.each(|l| l.add_cast(cast.clone(), laid.cloned(), gate.cloned()));
     }
 
+    /// The plain view of the world asked of the host as far as the loop ran (E24 M6 T9,
+    /// [`Loop::world_asked`]).
+    #[must_use]
+    pub const fn world_asked(&self) -> Option<u32> {
+        self.l.world_asked()
+    }
+
+    /// The plain view of the world asked at `t` closed by the host (E24 M6 T9,
+    /// [`Loop::close_world`]), the loop run again from the latest change kept before the close as
+    /// after a dialog's.
+    pub fn close_world(&mut self, t: u32, closing: Option<Closing>) {
+        let at = closing.as_ref().map(|c| c.at);
+        self.each(|l| l.close_world(t, closing.clone()));
+        if let Some(at) = at {
+            self.again_from(at.max(1));
+        }
+    }
+
     /// Whether the dialog over the map takes Enter and Escape as far as the loop ran (E24 M6 T6b,
     /// [`Loop::box_keys`]: Town Portal's town list, a cast's target dialog).
     #[must_use]

@@ -217,6 +217,10 @@ pub struct Cast {
     /// What its reveal told of the map beside [`Cast::revealed`] (E24 M6 T8, R4-3, design-m6
     /// §6.51): play's, from the session's record; nothing in a recording.
     pub seen: CastSeen,
+    /// How long the spell's sound plays, ms (E24 M6 T9, design-m6 §6.58), which the cast waits for
+    /// (`wait_for_sample` 0x59A4C0): the host's, as it plays it; none without sound (the effects at
+    /// volume 0, a silent recording).
+    pub sample: Option<u32>,
 }
 
 /// A town of Town Portal's list (E24 M6 T5e part B, design-m6 §6.28): its entrance (the landing's
@@ -311,6 +315,7 @@ impl Cast {
             targets: None,
             answered: false,
             seen: CastSeen::default(),
+            sample: None,
         })
     }
 
@@ -334,6 +339,18 @@ impl Cast {
             targets: None,
             answered: false,
             seen: CastSeen::default(),
+            sample: None,
+        }
+    }
+
+    /// The plain view of the world closed at `at` (E24 M6 T9, design-m6 §6.58: the map's V, no
+    /// spell cast): the close's drawing is View Earth's ([`crate::casts::VIEW_EARTH`]) with no
+    /// cost spent.
+    #[must_use]
+    pub fn world(at: u32) -> Self {
+        Self {
+            spell: crate::casts::VIEW_EARTH,
+            ..Self::closed(at)
         }
     }
 

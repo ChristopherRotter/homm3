@@ -339,6 +339,10 @@ impl Session for Late<'_, '_> {
         self.inner.keep_book(memory);
     }
 
+    fn page_turns(&self) -> Option<std::sync::Arc<crate::page_turn::PageTurns>> {
+        self.inner.page_turns()
+    }
+
     fn last_events(&self) -> Vec<GameEvent> {
         self.inner.last_events()
     }

@@ -65,6 +65,9 @@ impl Loop {
             Action::Visit => {
                 edit.typed(' ');
             }
+            Action::World => {
+                edit.typed('v');
+            }
             Action::Offer(n) => {
                 edit.typed(if n == 0 { '1' } else { '2' });
             }

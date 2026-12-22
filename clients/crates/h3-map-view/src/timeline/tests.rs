@@ -3300,12 +3300,14 @@ mod replies;
 mod run_outs;
 mod seats;
 mod shipyards;
+mod sounding;
 mod targets;
 mod timeouts;
 mod told;
 mod turns;
 mod visits;
 mod waiting;
+mod worlds;
 
 #[test]
 fn what_play_is_told_later_is_grafted_on_the_start_and_each_loop() {

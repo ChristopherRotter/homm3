@@ -532,7 +532,19 @@ pub fn for_sequence<'a>(
         level_ups,
         // The spells cast on the map (E24 M4 T2d3): the recording's; since E24 M6 T5d1 their
         // boxes.
-        casts: painter.live.casts.clone(),
+        casts: if sequence.sound {
+            // A sound run's casts wait for their spells' sounds (E24 M6 T9, design-m6 §6.58).
+            let art = &assets.tables.map.cast;
+            let mut casts = painter.live.casts.clone();
+            for cast in &mut casts {
+                if let Some(name) = h3_map_view::casts::sound(art, cast.spell) {
+                    cast.sample = Some(sample_length(install, name)?);
+                }
+            }
+            casts
+        } else {
+            painter.live.casts.clone()
+        },
         cast_boxes: painter.cast_boxes()?,
         cast_gates: painter.cast_gates()?,
         opening: Vec::new(),

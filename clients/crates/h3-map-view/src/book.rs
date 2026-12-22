@@ -19,6 +19,7 @@
 //! secondary skill `<school>_magic` of the school's pack (`hero_best_school` 0x4E51C0 reads the
 //! four magic skills).
 
+use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
@@ -28,7 +29,8 @@ use alloc::vec::Vec;
 use h3_content::SpellCategory;
 use h3_kernel::Handle;
 use h3_protocol::wire::game::{BookSpell, GameObservation};
-use h3_ui::book::{self, BookLayout, Help, Hero, Kind, Memory, Opener, Outcome, Spell};
+use h3_render::Bugs;
+use h3_ui::book::{self, BookLayout, Help, Hero, Kind, Memory, Opener, Outcome, Spell, Turn};
 use h3_ui::edit::{ESCAPE, RETURN};
 use h3_ui::message::{self, Key as BoxKey, MessageBox, Outcome as BoxOutcome, Style};
 use h3_ui::text::{Args, Catalogue};
@@ -37,6 +39,7 @@ use h3_ui::ui::Draw;
 use crate::creature::Sources;
 use crate::finds::SPELL;
 use crate::hero::Told;
+use crate::page_turn::{self, Clip, Playing};
 
 /// The string catalogue's keys the book shows (`clients/text/keys.toml`; the spells' names and
 /// descriptions are the `spell` and `spell-text` families').
@@ -240,7 +243,8 @@ pub enum Answer {
 }
 
 /// The book open on the map: the book (`h3_ui::book::Open`, its opener's kind), its layout, the
-/// damages its boxes name, what shows over it and the viewing player (the book's colours).
+/// damages its boxes name, what shows over it and the viewing player (the book's colours); since
+/// E24 M6 T9 (design-m6 §6.58) its turns' clips and the one playing.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Book {
     /// The book.
@@ -250,6 +254,25 @@ pub struct Book {
     damage: BTreeMap<u16, u32>,
     over: Option<Over>,
     player: u8,
+    clips: Clips,
+    turning: Option<Turning>,
+}
+
+/// The clips a turn of the book plays (`crate::page_turn`, by [`page_turn::index`]) as the host has
+/// them, in its profile; none (the default): the turns at once, the option "Animate SpellBook" off.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Clips {
+    /// The clips the host gives the pictures of; none for one that does not open.
+    pub clips: [Option<Clip>; 2],
+    /// The profile their time runs by.
+    pub bugs: Bugs,
+}
+
+/// A turn's clip playing over the book as it was before it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Turning {
+    before: Box<book::Open>,
+    playing: Playing,
 }
 
 impl Book {
@@ -268,7 +291,65 @@ impl Book {
             damage: facts.damage,
             over: None,
             player,
+            clips: Clips::default(),
+            turning: None,
         }
+    }
+
+    /// The book's turns play `clips` from now on (E24 M6 T9).
+    pub const fn animate(&mut self, clips: Clips) {
+        self.clips = clips;
+    }
+
+    /// The book as it shows: as it was before the turn whose clip plays, else as it is.
+    #[must_use]
+    pub fn showing(&self) -> &book::Open {
+        self.turning.as_ref().map_or(&self.open, |t| &t.before)
+    }
+
+    /// The profile its turns' clips play in.
+    #[must_use]
+    pub const fn profile(&self) -> Bugs {
+        self.clips.bugs
+    }
+
+    /// The turn whose clip plays over the book, if one does: the mouse is hidden, and a key down or
+    /// a press stops it ([`Book::stop`]).
+    #[must_use]
+    pub fn turning(&self) -> Option<Turn> {
+        self.turning.as_ref().map(|t| t.playing.turn())
+    }
+
+    /// The clip playing at the clock's `now` (ms; its time runs from its first tick, given in the
+    /// press's own pass): whether a frame came or the clip ended, the new page then.
+    pub fn tick(&mut self, now: u32) -> bool {
+        let Some(turning) = &mut self.turning else {
+            return false;
+        };
+        let (came, on) = turning.playing.tick(now, self.clips.bugs);
+        if !on {
+            self.turning = None;
+        }
+        came
+    }
+
+    /// The clip playing stopped by a key down or a press, which it takes (0x597420 to 0x59743A): the
+    /// new page at once.
+    pub fn stop(&mut self) -> Answer {
+        match self.turning.take() {
+            Some(_) => Answer::Changed,
+            None => Answer::Nothing,
+        }
+    }
+
+    /// A turn from the book as it was, `before`: its clip opened, if the host has it.
+    fn turned(&mut self, before: book::Open) -> Answer {
+        let clip = |turn| self.clips.clips[page_turn::index(turn)].map(|clip| (turn, clip));
+        self.turning = self.open.turned.and_then(clip).map(|(turn, clip)| Turning {
+            before: Box::new(before),
+            playing: Playing::new(turn, clip),
+        });
+        Answer::Changed
     }
 
     /// What shows over the book, if anything.
@@ -280,7 +361,7 @@ impl Book {
     /// The status line's text.
     #[must_use]
     pub fn status(&self) -> &str {
-        &self.open.status
+        &self.showing().status
     }
 
     /// The mouse moved to `point`: a box over the book takes it (an OK box's button), a held one
@@ -289,6 +370,7 @@ impl Book {
         match &mut self.over {
             Some(Over::Told(open)) => open.moved(point) != BoxOutcome::Nothing,
             Some(Over::Held(_)) => false,
+            None if self.turning.is_some() => false,
             None => self.open.hover(memory, (&self.layout, texts), point),
         }
     }
@@ -319,6 +401,7 @@ impl Book {
             }
             Some(Over::Held(_)) if !right => return self.right_release(),
             Some(_) => return Answer::Nothing,
+            None if self.turning.is_some() => return self.stop(),
             None => {}
         }
         if right {
@@ -330,9 +413,10 @@ impl Book {
                 Help::Text(text) => Answer::Open(Told::plain(text), Style::Popup),
             };
         }
+        let before = self.open.clone();
         match self.open.press(memory, (&self.layout, texts), point) {
             Outcome::Nothing => Answer::Nothing,
-            Outcome::Turned => Answer::Changed,
+            Outcome::Turned => self.turned(before),
             Outcome::Closed => Answer::Closed,
             Outcome::Chosen(handle) => Answer::Cast(handle),
             Outcome::Refused { cost, mana } => {
@@ -399,13 +483,15 @@ impl Book {
                 return boxed(&mut self.over, outcome);
             }
             Some(Over::Held(_)) => return Answer::Nothing,
+            None if self.turning.is_some() => return self.stop(),
             None => {}
         }
         let Some(key) = key_of(scan) else {
             return Answer::Nothing;
         };
+        let before = self.open.clone();
         match self.open.key(memory, key, texts) {
-            Outcome::Turned => Answer::Changed,
+            Outcome::Turned => self.turned(before),
             Outcome::Closed => Answer::Closed,
             _ => Answer::Nothing,
         }
@@ -437,9 +523,23 @@ impl Book {
     }
 
     /// The draw list of the book (its shadow, then its items as shown, in the viewing player's
-    /// colours from `players`) and of the box over it.
+    /// colours from `players`) and of the box over it; while a turn's clip plays the book as it was
+    /// before it and the clip's frame ([`page_turn::picture`], the host's).
     #[must_use]
     pub fn draws(&self, players: &str) -> Vec<Draw> {
+        if let Some(Turning { before, playing }) = &self.turning {
+            let mut draws = before.dialog_draws(&self.layout, players, self.player);
+            let [x, y] = self.layout.dialog.place;
+            let [dx, dy] = page_turn::AT;
+            draws.extend(playing.frame().map(|frame| Draw::Picture {
+                picture: page_turn::picture(playing.turn(), frame),
+                x: x + dx,
+                y: y + dy,
+                player: None,
+                size: None,
+            }));
+            return draws;
+        }
         let mut draws = self.open.dialog_draws(&self.layout, players, self.player);
         let boxed = |m: &MessageBox| m.dialog.draws(&m.shown, players);
         match &self.over {

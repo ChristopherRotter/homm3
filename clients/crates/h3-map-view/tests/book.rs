@@ -15,22 +15,23 @@ use h3_content::SpellCategory;
 use h3_contracts::{HeroId, PlayerId};
 use h3_game::{GameRuleset, GameState, Viewer};
 use h3_map::{Limits, MAP_IMPORT_VERSION, writer};
-use h3_map_view::book::{self, Answer, Book, Facts, Over};
+use h3_map_view::book::{self, Answer, Book, Clips, Facts, Over};
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::engine;
 use h3_map_view::hero::{self, BOOK_AT, Kit, Opening, Portraits, Told, WORN};
 use h3_map_view::layout::AdventureLayout;
+use h3_map_view::page_turn::{self, Clip};
 use h3_protocol::map::game::{book_spell, manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{BookSpell, GameManifest, GameObservation, MapIdentity};
 use h3_render::Bugs;
-use h3_ui::book::{Kind, Memory, Opener};
+use h3_ui::book::{Kind, Memory, Opener, Turn};
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::message::{self, MessageBox, Style};
 use h3_ui::stats;
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
-use h3_ui::ui::Item;
+use h3_ui::ui::{Draw, Item};
 use h3_view::tables::{self, Tables};
 
 /// Red's Wizard with Fire Magic at Advanced, Air Magic at Basic and Sorcery at Advanced, 10 spell
@@ -569,6 +570,13 @@ fn the_hero_screen_s_spell_book_opens_the_book_over_it() {
     assert_eq!(open.boxes().len(), 3);
     assert_eq!(open.right_release(), hero::Answer::Changed);
     assert_eq!(open.give(None, &texts), hero::Answer::Nothing);
+    // A turn's clip over it (E24 M6 T9): stopped by a key down; with none playing nothing to stop.
+    assert!(!open.stop_turn());
+    open.book_mut().unwrap().animate(clips());
+    open.press(FIRE, (false, false), &texts);
+    assert!(open.book().unwrap().turning().is_some());
+    assert!(open.stop_turn() && !open.stop_turn());
+    open.book_mut().unwrap().animate(Clips::default());
     // The combat bookmark remembered after the close; the screen's again.
     open.press(COMBAT, (false, false), &texts);
     assert_eq!(
@@ -624,4 +632,109 @@ fn its_box_s_ok_reports_its_press_sample_the_book_s_own_items_none() {
     book.press(&mut memory, &texts, (ok, false));
     assert_eq!(book.sounds(), [h3_ui::press::SAMPLE]);
     assert!(book.sounds().is_empty());
+}
+
+/// The two page turns' clips as `PgTrnLft`'s and `PgTrnRgh`'s headers give them: nine frames of
+/// 66.66 ms.
+fn clips() -> Clips {
+    let clip = Some(Clip {
+        frames: 9,
+        period: 6666,
+    });
+    Clips {
+        clips: [clip; 2],
+        bugs: Bugs::Original,
+    }
+}
+
+#[test]
+fn a_turn_plays_its_clip_over_the_old_page_until_its_end_or_an_input() {
+    // E24 M6 T9 (design-m6 §6.58), as recorded: the fire tab's clip on the frozen clock stepped 10
+    // ms: the old page alone at 60, the clip's first frame at 70, its fifth at 350, its eighth at
+    // 620, the new page at 630.
+    let (facts, _, _) = caster();
+    let texts = catalogue();
+    let layout = layout();
+    let mut memory = Memory::new(Bugs::Original);
+    let open = |memory: &mut Memory| {
+        let facts = facts.clone();
+        let mut book = Book::open(memory, facts, (&layout.book, &texts), (Opener::Cast, 0));
+        book.animate(clips());
+        book
+    };
+    let mut book = open(&mut memory);
+    assert_eq!(book.profile(), Bugs::Original);
+    assert!(book.turning().is_none() && !book.tick(0));
+    assert_eq!(book.stop(), Answer::Nothing);
+    book.moved(&mut memory, &texts, FIRE);
+    let (old, hint) = (book.draws("P"), book.status().to_owned());
+    let pressed = book.press(&mut memory, &texts, (FIRE, false));
+    assert_eq!((pressed, book.turning()), (Answer::Changed, Some(Turn::On)));
+    assert!(!book.tick(0));
+    let mut frames = Vec::new();
+    for now in (10..=630).step_by(10) {
+        let came = book.tick(now);
+        let picture = book.draws("P").last().and_then(|d| match d {
+            Draw::Picture { picture, x, y, .. } if picture.starts_with("PgTrn") => {
+                Some((picture.clone(), [*x, *y]))
+            }
+            _ => None,
+        });
+        if came {
+            frames.push((now, picture));
+        } else if now < 70 {
+            assert_eq!(book.draws("P"), old, "{now}");
+        }
+        // The old page's state meanwhile, the mouse over another item nothing.
+        if now == 350 {
+            assert_eq!(book.showing().book.tab, 15);
+            assert_eq!(book.status(), hint);
+            assert!(!book.moved(&mut memory, &texts, CLOSE));
+            assert_eq!(book.release(), Answer::Nothing);
+        }
+    }
+    let shown: Vec<_> = (0..8)
+        .map(|k| {
+            (
+                70 * (k + 1),
+                Some((page_turn::picture(Turn::On, k), [103, 16])),
+            )
+        })
+        .chain([(630, None)])
+        .collect();
+    assert_eq!(frames, shown);
+    assert!(book.turning().is_none() && book.showing().book.tab == 2);
+    // A press or a key during a clip stops it and is the clip's: the page it turned to at once.
+    book.press(&mut memory, &texts, (COMBAT, false));
+    assert_eq!(book.turning(), Some(Turn::Back));
+    let pressed = book.press(&mut memory, &texts, (CLOSE, false));
+    assert_eq!((pressed, book.turning()), (Answer::Changed, None));
+    assert_eq!(book.open.book.kind, Kind::Combat);
+    book.key(&mut memory, &texts, (0x1E, "a"));
+    assert_eq!(book.turning(), Some(Turn::On));
+    assert_eq!(
+        book.key(&mut memory, &texts, (ESCAPE, "e")),
+        Answer::Changed
+    );
+    assert_eq!(
+        (book.turning(), book.open.book.kind),
+        (None, Kind::Adventure)
+    );
+    // The client's profile keeps each frame on its time however late it is looked at; a clip the
+    // host has not turns at once.
+    book.animate(Clips {
+        clips: [None, clips().clips[1]],
+        bugs: Bugs::Fixed,
+    });
+    book.press(&mut memory, &texts, (COMBAT, false));
+    assert_eq!((book.turning(), book.open.book.kind), (None, Kind::Combat));
+    book.key(&mut memory, &texts, (0x1E, "a"));
+    book.tick(1_000);
+    assert!(book.tick(1_350) && book.turning().is_some());
+    let fifth = page_turn::picture(Turn::On, 4);
+    assert!(book.draws("P").iter().any(|d| matches!(
+        d,
+        Draw::Picture { picture, .. } if *picture == fifth
+    )));
+    assert!(book.tick(1_600) && book.turning().is_none());
 }
