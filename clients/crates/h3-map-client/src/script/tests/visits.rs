@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use h3_map_view::asks::Ask;
+use h3_map_view::asks::{Ask, Recruit};
 use h3_map_view::hover::Hover;
 use h3_map_view::reach::Pick;
 use h3_protocol::wire::game::{Answer, Decision, GameCommand, HireAnswer, Object, Pos as WirePos};
@@ -209,8 +209,8 @@ fn a_guardhouse_s_yes_tells_what_became_of_its_pikemen() {
 
 #[test]
 fn a_random_dwelling_s_hire_is_accepted_under_its_drawn_name() {
-    // R1-1: a random dwelling of level 1 and one of level 3 asked by what each became (its class
-    // 17, its own name), its OK the engine's accept: the first's creatures join with their box, the
+    // R1-1: a random dwelling of level 1 and one of level 3 asked by what each became (its class,
+    // its own name), its OK the engine's accept: the first's creatures join with their box, the
     // second's hire dialog opens. Before, a visit's notice, whose OK declined the offer.
     with_assets(|assets| {
         let rules = h3_battle_client::maps::rules().unwrap();
@@ -219,7 +219,7 @@ fn a_random_dwelling_s_hire_is_accepted_under_its_drawn_name() {
             ("visit-random-3", RANDOM_3, false),
         ] {
             let file = beside(name, template, ROOM);
-            for seed in 1..6 {
+            for seed in 1..10 {
                 let game = begin(&file.0, Some(&[0]), (seed, UNLIMITED), &rules).unwrap();
                 let mut view = View::new(assets, &game, &rules);
                 let object = view.object();
@@ -227,12 +227,19 @@ fn a_random_dwelling_s_hire_is_accepted_under_its_drawn_name() {
                 let key = &rules.adventure().object_type(id).unwrap().key;
                 let (class, subclass) = h3_map_view::engine::dwelling_class(key.as_str()).unwrap();
                 let asked = view.step(entrance(&object));
-                assert!(
-                    matches!(asked.ask, Some(Ask::Hire { dwelling, .. })
-                        if (class, dwelling) == (17, subclass)),
-                    "{key:?}: {asked:?}"
-                );
-                let family = format!("dwelling1.{subclass}");
+                // The Tower's of level 3 is the Golem Factory, of four creatures (class 20).
+                let as_drawn = match asked.ask {
+                    Some(Ask::Hire { dwelling, .. }) => (17, dwelling),
+                    Some(Ask::Recruit(Recruit::Four { dwelling, .. })) => (20, dwelling),
+                    _ => panic!("{key:?}: {asked:?}"),
+                };
+                assert_eq!(as_drawn, (class, subclass), "{key:?}");
+                let names = if class == 17 {
+                    "dwelling1"
+                } else {
+                    "dwelling4"
+                };
+                let family = format!("{names}.{subclass}");
                 let named = assets.tables.texts.text(&family, &Args::new());
                 assert!(asked.texts[0].contains(&named), "{named}: {asked:?}");
                 let boxes = view.ok(&asked);

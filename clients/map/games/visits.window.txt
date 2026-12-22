@@ -1,0 +1,61 @@
+# E24 M6 T8 (R1-1, R1-2, R1-4; design-m6 §6.53): the visits' questions and boxes in play, on
+# `visits.toml` (this folder): write its map with
+# `h3-map-view situation map/games/visits.toml --out <m>.h3m`, gzip it (`gzip -c`), then
+# `h3play.py run clients/map/games/visits.window.txt --map <m>.gz --humans 0 --drawn-cursor` (a
+# single game of Red's, play's seed 0). Up onto the random dwelling: its question under the name
+# of the dwelling it became (ADVEVENT 35; before, a visit's notice, whose OK declined the hire),
+# Enter its OK: its creatures joined, GENRLTXT 424's box. Down and Up again: none left, GENRLTXT
+# 423's. Then the Refugee Camp: its question, the hire dialog, Max, Recruit (its one creature:
+# the dialog closes); Down and Up again: deserted, ADVEVENT 44's box. Points at scale 1: Max
+# (309, 345), Recruit (387, 345).
+wait 4
+shot start
+# the random dwelling: the question, the OK, the box
+key Up
+wait 1.5
+shot question
+key Return
+wait 1.5
+shot joined
+key Return
+wait 1
+# again: none left
+key Down
+wait 1.5
+key Up
+wait 1.5
+key Return
+wait 1.5
+shot none
+key Return
+wait 1
+# the camp: its question, the hire dialog, every creature bought
+key Down
+wait 1.5
+key Right
+wait 1.2
+key Right
+wait 1.2
+key Right
+wait 1.2
+key Up
+wait 1.5
+shot camp
+key Return
+wait 2
+shot hire
+click 309 345
+wait 1
+click 387 345
+wait 2
+shot bought
+# again: deserted
+key Down
+wait 1.5
+key Up
+wait 1.5
+shot deserted
+key Return
+wait 1
+shot after
+quit
