@@ -993,6 +993,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             );
             Ok(TownShown {
                 place: places[n],
+                visitor_ally: still.visitor >= 0 && heroes::ally_on(&situation, spec.at),
                 ..shown
             })
         })
@@ -1514,10 +1515,17 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             let mut closed = false;
             for timed in &here {
                 let engine = engine.as_mut().ok_or("a hero screen without the engine")?;
+                let top = shown_hero.top();
                 closed = shown_hero.step(engine, hero_fixed, timed.input)?;
-                screen.window_changed(t);
                 if closed {
+                    screen.window_changed(t);
                     break;
+                }
+                // What a press holds over it (E24 M7 T9, `ally-garrison`'s stack).
+                if shown_hero.top() == top {
+                    screen.window_changed(t);
+                } else {
+                    screen.window_top(t, shown_hero.top());
                 }
             }
             if closed {

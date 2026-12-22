@@ -98,6 +98,14 @@ pub(super) fn staged(situation: &Situation) -> Vec<Staged> {
     out
 }
 
+/// Whether another player's hero of `situation` stands on the entrance of the town at `town` (E24 M7
+/// T9: its visitor's bar another player's, which no kept part tells).
+pub(super) fn ally_on(situation: &Situation, [x, y]: [u8; 2]) -> bool {
+    let entrance = [x.saturating_sub(2), y];
+    (situation.heroes.iter())
+        .any(|h| h.owner != 0 && h.walk.last().copied().unwrap_or(h.at) == entrance)
+}
+
 /// An ally's hero the harness writes into the record of a town of Red's as its garrison hero (E24
 /// M7 T9, design-m7 §7.93, `ally-garrison`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -208,11 +216,30 @@ pub(super) struct Screen {
     parts: Parts,
 }
 
-/// The hero a screen shows and whether a command was played in it (a move: the facts after it at
-/// its close).
+/// The hero a screen shows, whether a command was played in it (a move: the facts after it at
+/// its close) and what shows topmost (`h3adv.screen_kind`'s names, [`topmost`]).
 struct Shown {
     hero: u16,
     moved: bool,
+    top: &'static str,
+}
+
+/// What shows topmost over a hero screen after a step (E24 M7 T9, recorded, `ally-garrison`): the
+/// screen itself without a child of it (`over` false), else what the step's lines `lines` opened,
+/// a description's box where they name none, or what showed already (`before`).
+fn topmost(over: bool, lines: &[String], before: &'static str) -> &'static str {
+    if !over {
+        return "hero";
+    }
+    let opened = lines.iter().rev().find_map(|l| l.strip_prefix("opened "));
+    match opened.map(|l| l.split([' ', '(']).next().unwrap_or_default()) {
+        Some("Creature") => "creature",
+        Some("Split") => "split",
+        Some("Quick") => "other",
+        Some(_) => "message",
+        None if before == "hero" => "message",
+        None => before,
+    }
 }
 
 /// What a screen's run is laid out with beside [`Fixed`]: copies of the engine's manifest and
@@ -347,7 +374,11 @@ impl Screen {
             sizes,
             question,
         };
-        let mut shown = Shown { hero, moved: false };
+        let mut shown = Shown {
+            hero,
+            moved: false,
+            top: "hero",
+        };
         let open = run(&parts, &mut shown, (engine, fixed), |run| {
             run.show(hero, Memory::new(Bugs::Original))
         })?;
@@ -365,10 +396,18 @@ impl Screen {
         fixed: Fixed<'_>,
         input: Input,
     ) -> Result<bool, String> {
-        let open = &mut self.open;
-        run(&self.parts, &mut self.shown, (engine, fixed), |run| {
-            step_town(open, run, input)
-        })
+        let (open, before) = (&mut self.open, self.shown.top);
+        let (closed, top) = run(&self.parts, &mut self.shown, (engine, fixed), |run| {
+            let closed = step_town(open, run, input)?;
+            Ok((closed, topmost(open.child().is_some(), &run.lines, before)))
+        })?;
+        self.shown.top = top;
+        Ok(closed)
+    }
+
+    /// What shows topmost: the screen, or what is over it ([`topmost`]).
+    pub(super) const fn top(&self) -> &'static str {
+        self.shown.top
     }
 
     /// Whether a command was played in it (a move: the facts after it at its close).
@@ -443,6 +482,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn what_shows_topmost_over_a_hero_screen() {
+        let lines = |line: &str| vec![String::from("held None"), line.to_owned()];
+        let held = lines("opened Creature { slot: 0, dismiss: false, held: true }");
+        assert_eq!(topmost(true, &held, "hero"), "creature");
+        assert_eq!(topmost(true, &[], "creature"), "creature");
+        assert_eq!(topmost(false, &[], "creature"), "hero");
+        assert_eq!(topmost(true, &[], "hero"), "message");
+        for (line, top) in [
+            ("opened Quick(1)", "other"),
+            ("opened Split(Shared { .. })", "split"),
+            ("opened Told(Tight, Ok)", "message"),
+        ] {
+            assert_eq!(topmost(true, &lines(line), "hero"), top);
+        }
+    }
+
+    #[test]
     fn the_kept_hero_screens_experience_by_type() {
         // `hero-screen`'s two screens: Orrin's (the visitor, 70) and Edric's (the garrison hero,
         // 81), the original's new game's draws (seed 1).
@@ -469,7 +525,7 @@ mod tests {
     }
 
     #[test]
-    fn an_ally_s_hero_written_into_red_s_town_is_staged_by_none() {
+    fn an_ally_s_hero_on_red_s_town_is_staged_by_none() {
         let path = concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../map/town/situations/castle-ally-garrison.toml"
@@ -481,6 +537,10 @@ mod tests {
         };
         assert_eq!(written(&situation), [blue]);
         assert_eq!(staged(&situation), []);
+        assert!(!ally_on(&situation, [20, 20]));
+        let path = path.replace("-garrison", "");
+        let situation = Situation::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+        assert!(ally_on(&situation, [20, 20]) && written(&situation).is_empty());
     }
 
     #[test]

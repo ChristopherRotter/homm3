@@ -1447,8 +1447,19 @@ fn an_ally_s_hero_s_stacks_show_the_answer_s_numbers() {
     played::lay_in(&mut visited, castle, &hero(900, visitor));
     let shown = stats(&visited, 900);
     assert_eq!((shown.morale, shown.luck), (3, -2));
-    // The garrison hero of an ally's town: as the viewer's own there, and with the Alliance.
+    // The garrison hero of an ally's town: as the viewer's own there, and with the Alliance, which
+    // joins its Pikemen's faction and its Centaurs'.
     let details = info.details.clone().unwrap();
+    let centaur = (manifest.keys.creatures.iter())
+        .position(|key| {
+            battle()
+                .creatures
+                .get(key)
+                .is_some_and(|c| c.original == 14)
+        })
+        .unwrap();
+    let mut mixed = army.clone();
+    mixed[1].creature = u16::try_from(centaur).unwrap();
     let held = |alliance| {
         let mut view = view.clone();
         let town = view.towns.iter_mut().find(|t| t.town == castle).unwrap();
@@ -1465,12 +1476,17 @@ fn an_ally_s_hero_s_stacks_show_the_answer_s_numbers() {
             formation: Formation::Loose,
             tactics: false,
         };
-        played::lay_in(&mut view, castle, &hero(901, seen));
+        let told = AllyHero {
+            army: mixed.clone(),
+            ..hero(901, seen)
+        };
+        played::lay_in(&mut view, castle, &told);
         stats(&view, 901)
     };
     let mine = stats(&view, own.id);
     let plain = held(false);
     assert_eq!((plain.morale, plain.luck), (mine.morale, mine.luck));
     let joined = held(true);
-    assert_ne!(joined.account.alignments, plain.account.alignments);
+    let alignments = (plain.account.alignments, joined.account.alignments);
+    assert_eq!(alignments, (2, 1));
 }
