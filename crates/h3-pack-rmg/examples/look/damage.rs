@@ -6,7 +6,8 @@ use std::collections::{BTreeMap, VecDeque};
 
 use h3_content::Ruleset;
 use h3_rmg::{
-    LabInput, ObstaclePlan, PlanMark, RmgRuleset, StepState, Trace, ZoneGenerator, generate,
+    Generator, LabInput, Objectives, ObstaclePlan, PlanMark, RmgRuleset, Settings, StepState,
+    Trace, ZoneGenerator, generate,
 };
 
 use crate::canvas::{Canvas, Cover, Kind, ROCK, WATER};
@@ -64,9 +65,11 @@ pub enum Way {
     Kinds,
     /// The same with the maps meant dry kept from any water point.
     Bare,
+    /// The custom generator as it is played (`sod:default`); the strength means nothing.
+    Custom,
 }
 
-pub const WAYS: [(&str, Way); 21] = [
+pub const WAYS: [(&str, Way); 22] = [
     ("original", Way::Original),
     ("hybrid", Way::Hybrid),
     ("size", Way::Size),
@@ -88,6 +91,7 @@ pub const WAYS: [(&str, Way); 21] = [
     ("sea", Way::Sea),
     ("kinds", Way::Kinds),
     ("bare", Way::Bare),
+    ("custom", Way::Custom),
 ];
 
 /// A way and its strength.
@@ -114,7 +118,7 @@ impl Treatment {
     pub fn name(&self) -> String {
         let name = WAYS.iter().find(|w| w.1 == self.way).expect("listed").0;
         match self.way {
-            Way::Original => name.to_owned(),
+            Way::Original | Way::Custom => name.to_owned(),
             _ => format!("{name}:{}", self.strength),
         }
     }
@@ -160,12 +164,32 @@ impl Treatment {
             layout,
             rng: Rng(self.seed(case)),
         };
-        let map = generate(core, part, &case.settings(), case.seed, &mut maker).ok()?;
+        let mut settings = case.settings();
+        if self.way == Way::Custom {
+            // One attempt, whatever it looks like: what the limit is there to judge.
+            settings.generator = Generator::Objective(Objectives {
+                attempts: 1,
+                look: None,
+                ..preset(&settings)
+            });
+        }
+        let map = generate(core, part, &settings, case.seed, &mut maker).ok()?;
         Some(Canvas {
             factor,
             ..Canvas::generated(&map)
         })
     }
+}
+
+/// The default preset for a map's settings.
+pub fn preset(settings: &Settings) -> Objectives {
+    let presets = h3_pack_rmg::presets(&h3_pack_rmg::ORIGINAL_PRESETS).expect("the packs' own");
+    let default = presets
+        .iter()
+        .find(|p| p.key == h3_pack_rmg::DEFAULT_PRESET);
+    default
+        .expect("the default preset")
+        .objectives(settings.size, settings.two_levels)
 }
 
 /// The trace that puts a layout or an obstacle plan in the original's place.

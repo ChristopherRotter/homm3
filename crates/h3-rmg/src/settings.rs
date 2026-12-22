@@ -269,6 +269,8 @@ pub enum SettingsError {
     Armies([u32; 5]),
     /// No try of the objective generator's, or more than [`MAX_TRIES`].
     Tries(u8),
+    /// The look's limit above the worst score, 10 000.
+    Look(u16),
 }
 
 impl core::fmt::Display for SettingsError {
@@ -343,6 +345,7 @@ impl core::fmt::Display for SettingsError {
             }
             Self::Attempts(attempts) => write!(f, "{attempts} attempts: 1 to {MAX_ATTEMPTS}"),
             Self::Tries(tries) => write!(f, "{tries} tries: 1 to {MAX_TRIES}"),
+            Self::Look(limit) => write!(f, "the look's limit {limit}: at most 10000"),
         }
     }
 }

@@ -16,6 +16,7 @@ fn nothing() -> Objectives {
         tries: 1,
         attempts: 1,
         fairness: crate::Fairness::default(),
+        look: None,
     }
 }
 

@@ -1,8 +1,8 @@
 //! The objective generator's presets (E30, ADR-0032 point 7): each pack's hand-written
 //! `rmg-presets.toml`, apart from the harvested `rmg.toml` and not in the rmg part's hash. A map
 //! depends on the values a preset resolves to ([`Preset::objectives`]), which its settings hold,
-//! so a retuned preset changes no recorded map. The format, every field but `objectives`' entries
-//! and theirs required, unknown ones refused:
+//! so a retuned preset changes no recorded map. The format, every field but `look`,
+//! `objectives`' entries and theirs required, unknown ones refused:
 //!
 //! ```toml
 //! [[preset]]
@@ -12,6 +12,8 @@
 //! # Level 0's share of water, in ten-thousandths: with normal water that of the maps that are meant
 //! # to have a sea, by a chance in ten-thousandths, the others meant dry; with islands.
 //! sea = { chance = 6000, normal = 4500, islands = 5000 }
+//! look = 1000                             # the farthest a finished map may be from the look of the
+//!                                         # original's, 0 to 10 000; left out: as far as it likes
 //! gate_room = 60                          # cells a gate's two zones share, 0 (none) to 400
 //!
 //! [preset.work]                           # the attempt's site pairs, on one level and on two
@@ -79,6 +81,7 @@ struct PresetDto {
     key: String,
     tries: u8,
     attempts: u8,
+    look: Option<u16>,
     sea: SeaDto,
     gate_room: u16,
     work: WorkDto,
@@ -220,6 +223,7 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
             b.apart.large,
             b.apart.extra_large,
         ],
+        look: p.look,
     };
     let sizes = [
         MapSize::Small,

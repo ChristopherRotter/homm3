@@ -65,6 +65,7 @@ fn refusal(refusal: &Refusal) -> String {
             percent((*score).into()),
             percent((*bound).into())
         ),
+        Refusal::Look { limit, look } => format!("look {}, its limit {limit}", look.score),
     }
 }
 

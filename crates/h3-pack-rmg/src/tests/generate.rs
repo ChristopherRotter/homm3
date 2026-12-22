@@ -216,7 +216,7 @@ fn first_rand(seed: u32) -> u32 {
 
 /// The original packs' core and part in `faithful` and `strict-fixed`, compiled once.
 static ORIGINAL: LazyLock<[(Ruleset, RmgRuleset); 2]> = LazyLock::new(|| {
-    let cores: Vec<&str> = ORIGINAL_PACKS.iter().map(|(core, _)| *core).collect();
+    let cores: Vec<&str> = ORIGINAL_PACKS.iter().map(|p| p.core).collect();
     ["base:faithful", "base:strict-fixed"].map(|profile| {
         (
             core(&cores, profile),
@@ -743,7 +743,7 @@ fn generations_that_cannot_run_are_refused() {
     let without = lone("lone:on", &SYNTHETIC_RMG[..start]);
     assert_eq!(run(&without, &ok, 0).0, Err(GenerateError::NoGenerator));
     let ab = ORIGINAL_PACKS[..2].to_vec();
-    let cores: Vec<&str> = ab.iter().map(|(core, _)| *core).collect();
+    let cores: Vec<&str> = ab.iter().map(|p| p.core).collect();
     let ab = (
         core(&cores, "base:faithful"),
         compile(&ab, "base:faithful").unwrap(),
@@ -787,6 +787,7 @@ fn generations_that_cannot_run_are_refused() {
         GenerateError::Settings(SettingsError::Players(0)),
         GenerateError::Core { part: 1, core: 2 },
         GenerateError::NoGenerator,
+        GenerateError::NoLook,
         GenerateError::NoTemplate,
         GenerateError::Positions {
             template: 0,

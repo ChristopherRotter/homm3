@@ -11,7 +11,7 @@
 //!                 [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
 //!                 [--bound objective=n|none,…] [--sea [chance:]n|normal,islands] [--gate-room N]
 //!                 [--work N] [--tries N] [--attempts N] [--judge name=n,…]
-//!                 [--measure balance]
+//!                 [--look N|none] [--measure balance]
 //! h3 rmg bench [--maps N] [generate's options but --out]
 //! ```
 //!
@@ -43,6 +43,7 @@
 use std::path::PathBuf;
 
 use h3_content::Ruleset;
+use h3_pack_rmg::PackTexts;
 use h3_rmg::{
     BalanceMeasure, BalanceReport, Choices, CrtRand, Fairness, FinishedReport, Generator,
     LayoutReport, MapFormat, MapSize, Monsters, NoTrace, RMG_GENERATOR_VERSION,
@@ -69,7 +70,7 @@ pub const USAGE: &str = "usage:
                   [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
                   [--bound objective=n|none,…] [--sea [chance:]n|normal,islands] [--gate-room N]
                   [--work N] [--tries N] [--attempts N] [--judge name=n,…]
-                  [--measure balance]
+                  [--look N|none] [--measure balance]
   h3 rmg bench [--maps N] [generate's options but --out]";
 
 /// The options `generate` takes besides the objective generator's ([`objective`]).
@@ -417,6 +418,7 @@ pub fn generate_measured(
     }
     if let (Generator::Objective(o), Some(report)) = (&settings.generator, &map.finished) {
         provenance.push_str(&finished::report_text(o, report));
+        provenance.push_str(&objective::look_text(&part, o, report));
     } else if measure {
         let fairness = Fairness::default();
         let measure = BalanceMeasure::new(&map, &fairness);
@@ -464,9 +466,9 @@ fn resolved(
 /// An invalid pack id, an unreadable pack file, the packs' compile error.
 fn compile(options: &GenerateOptions) -> Result<(Ruleset, RmgRuleset), String> {
     let texts = pack_texts(options, "rmg.toml")?;
-    let packs: Vec<(&str, &str)> = texts
-        .iter()
-        .map(|(core, rmg)| (core.as_str(), rmg.as_str()))
+    let looks = pack_texts(options, "rmg-look.toml")?;
+    let packs: Vec<PackTexts<'_>> = (texts.iter().zip(&looks))
+        .map(|((core, rmg), (_, look))| PackTexts { core, rmg, look })
         .collect();
     h3_pack_rmg::compile_with_core(&packs, &options.profile)
         .map_err(|e| format!("{}: {e}", options.packs_dir.display()))

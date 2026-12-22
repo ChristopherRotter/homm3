@@ -18,6 +18,7 @@ use h3_kernel::{Rng, StreamId};
 use crate::balance::{BalanceMeasure, BalanceObjective};
 use crate::cells::Cells;
 use crate::generate::{Frame, GenerateError, GeneratedMap, Stream, Trace, finish};
+use crate::look::{LookMeasure, LookScore, LookTable};
 use crate::objectives::Objectives;
 use crate::placement::PlacementInput;
 use crate::settings::{COLOURS, SettingsError};
@@ -47,24 +48,32 @@ pub enum Refusal {
         /// Its score, in ten-thousandths: above the bound.
         score: u32,
     },
+    /// The map looks less like the original's than the run's limit asks (RMG-AIM-049).
+    Look {
+        /// The limit, [`Objectives::look`].
+        limit: u16,
+        /// The look, above it.
+        look: LookScore,
+    },
 }
 
 impl Refusal {
     /// How far the map is from being taken, in ten-thousandths; none if no map is better than this
     /// one.
-    pub const fn excess(&self) -> Option<u32> {
+    pub fn excess(&self) -> Option<u32> {
         match self {
             Self::Failed(_) | Self::NoStart { .. } => None,
-            Self::Unfair { bound, score, .. } => Some(score.saturating_sub(*bound as u32)),
+            Self::Unfair { bound, score, .. } => Some(score.saturating_sub(u32::from(*bound))),
+            Self::Look { limit, look } => Some(look.score.saturating_sub(u32::from(*limit))),
         }
     }
 
     /// The generation's error if every attempt ends so; none for a map that can be kept.
-    pub fn error(&self) -> Option<GenerateError> {
+    fn error(self) -> Option<GenerateError> {
         match self {
-            Self::Failed(error) => Some(error.clone()),
-            &Self::NoStart { players } => Some(GenerateError::NoStart { players }),
-            Self::Unfair { .. } => None,
+            Self::Failed(error) => Some(error),
+            Self::NoStart { players } => Some(GenerateError::NoStart { players }),
+            Self::Unfair { .. } | Self::Look { .. } => None,
         }
     }
 }
@@ -99,6 +108,9 @@ pub struct FinishedReport {
     pub thrown: Vec<Thrown>,
     /// The kept map's balance.
     pub balance: Option<BalanceReport>,
+    /// How far the kept map is from the original's look; none without a limit to hold it to
+    /// ([`Objectives::look`]).
+    pub look: Option<LookScore>,
 }
 
 impl FinishedReport {
@@ -110,17 +122,26 @@ impl FinishedReport {
     }
 }
 
-/// A gate: judges a finished map under the run's objectives and writes into the map's report what it
-/// measured and, if it refuses the map, why.
-type Gate = fn(&GeneratedMap, &Objectives, &mut FinishedReport);
+/// What the gates judge by.
+#[derive(Debug, Clone, Copy)]
+struct Bar<'a> {
+    /// The run's objectives, the limits among them.
+    objectives: &'a Objectives,
+    /// The original's maps the look is compared with.
+    look: Option<&'a LookTable>,
+}
+
+/// A gate: judges a finished map and writes into the map's report what it measured and, if it refuses
+/// the map, why.
+type Gate = fn(&GeneratedMap, &Bar<'_>, &mut FinishedReport);
 
 /// The gates, in their order. After one whose refusal leaves nothing to keep the others are not
 /// asked.
-const GATES: [Gate; 2] = [start, balance];
+const GATES: [Gate; 3] = [start, balance, look];
 
 /// Refuses a map on which a player asked for has no main town. A start zone's town may find no
 /// place; the original goes on without it.
-fn start(map: &GeneratedMap, _: &Objectives, report: &mut FinishedReport) {
+fn start(map: &GeneratedMap, _: &Bar<'_>, report: &mut FinishedReport) {
     let asked = map.settings.players + map.settings.computers;
     let started = (0..COLOURS).filter(|&colour| map.colours.start(colour).is_some());
     let players = asked.saturating_sub(started.count() as u8);
@@ -130,8 +151,8 @@ fn start(map: &GeneratedMap, _: &Objectives, report: &mut FinishedReport) {
 }
 
 /// Measures the balance and refuses a map above one of its bounds.
-fn balance(map: &GeneratedMap, objectives: &Objectives, report: &mut FinishedReport) {
-    let fairness = &objectives.fairness;
+fn balance(map: &GeneratedMap, bar: &Bar<'_>, report: &mut FinishedReport) {
+    let fairness = &bar.objectives.fairness;
     let measure = BalanceMeasure::new(map, fairness);
     let all = BalanceObjective::ALL.into_iter().zip(fairness.bounds);
     let above = all.filter_map(|(objective, bound)| {
@@ -147,6 +168,19 @@ fn balance(map: &GeneratedMap, objectives: &Objectives, report: &mut FinishedRep
         total: measure.total(&fairness.weights),
         measure,
     });
+}
+
+/// Refuses a map farther from the look of the original's than the limit.
+// rule: RMG-AIM-049
+fn look(map: &GeneratedMap, bar: &Bar<'_>, report: &mut FinishedReport) {
+    let Some((limit, table)) = bar.objectives.look.zip(bar.look) else {
+        return;
+    };
+    let look = table.score(&LookMeasure::new(map));
+    report.look = Some(look);
+    if look.score > u32::from(limit) {
+        report.refusals.push(Refusal::Look { limit, look });
+    }
 }
 
 /// The stream of attempt `number`'s own draws: the map's layout stream, and for a later attempt that
@@ -183,7 +217,11 @@ pub(crate) fn attempts<T: Trace>(
         partition_units: false,
     };
     let objectives = &objectives.meant(&map, &mut layouts);
-    best(objectives, &GATES, |number| {
+    let bar = Bar {
+        objectives,
+        look: frame.part.look(),
+    };
+    best(&bar, &GATES, |number| {
         if number > 0 {
             layouts = luck(frame.seed, number);
             rand = CrtRand::new(layouts.next_u32());
@@ -210,13 +248,13 @@ pub(crate) fn attempts<T: Trace>(
 /// The first attempt's if none left a map to keep: its step's error or [`GenerateError::NoStart`].
 /// [`GenerateError::Stopped`] at once: the trace stops the run, no attempt fails by it.
 fn best(
-    objectives: &Objectives,
+    bar: &Bar<'_>,
     gates: &[Gate],
     mut make: impl FnMut(u8) -> Result<GeneratedMap, GenerateError>,
 ) -> Result<GeneratedMap, GenerateError> {
     let mut kept: Option<(GeneratedMap, FinishedReport, u32)> = None;
     let mut thrown = Vec::new();
-    for number in 0..objectives.attempts {
+    for number in 0..bar.objectives.attempts {
         let map = match make(number) {
             Ok(map) => map,
             Err(stopped @ GenerateError::Stopped { .. }) => return Err(stopped),
@@ -231,7 +269,7 @@ fn best(
             ..FinishedReport::default()
         };
         for gate in gates {
-            gate(&map, objectives, &mut report);
+            gate(&map, bar, &mut report);
             if report.excess().is_none() {
                 break;
             }
@@ -261,8 +299,8 @@ fn best(
     }
     // Without an attempt, which `Settings::check` refuses, its error.
     let none = GenerateError::Settings(SettingsError::Attempts(0));
-    let mut refusals = thrown.iter().flat_map(|t| &t.refusals);
-    Err(refusals.find_map(Refusal::error).unwrap_or(none))
+    let mut errors = (thrown.into_iter().flat_map(|t| t.refusals)).filter_map(Refusal::error);
+    Err(errors.next().unwrap_or(none))
 }
 
 #[cfg(test)]

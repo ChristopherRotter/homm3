@@ -2,7 +2,8 @@ use std::path::{Path, PathBuf};
 
 use h3_game::DEFAULT_DIFFICULTY;
 use h3_rmg::{
-    BalanceObjective, GenerateError, LayoutObjective, Refusal, Start, StartMeasure, Thrown,
+    BalanceObjective, GenerateError, LayoutObjective, LookPlace, LookScore, LookStatistic,
+    Objectives, Refusal, Start, StartMeasure, Thrown,
 };
 use h3_sim::adventure::replay::RecordOptions;
 
@@ -423,7 +424,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     // Then the finished map: the attempts, the balance's scores and a line per start.
     let layout = 10 + LayoutObjective::ALL.len();
     assert_eq!(names[layout..layout + 2], ["attempts", "balance"]);
-    assert_eq!(names.len(), layout + 2 + BalanceObjective::ALL.len() + 3);
+    let looks = layout + 2 + BalanceObjective::ALL.len() + 3;
     let finished = map.finished.as_ref().unwrap();
     let made = finished.thrown.len() + 1;
     assert!(line(&map, "attempts").starts_with(&format!("{made} of {}", objectives.attempts)));
@@ -443,6 +444,18 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
          horizon=28,contest=1,basics=7,apart=7,mines=500/500/500/500/500/500/1000,day=1560,\
          boats=1,armies=1500/6000/15000/30000/50000\n"
     );
+    // Then the look's line, with the table it was judged by, and what is farthest out.
+    let look = finished.look.unwrap();
+    let far = look.farthest.iter().flatten().count();
+    assert_eq!((names[looks], names.len()), ("look", looks + 1 + far));
+    let table = h3_pack_rmg::parse_look(h3_pack_rmg::SOD_LOOK).unwrap();
+    let table = table.unwrap().table;
+    let judged = format!(
+        "{} of at most 1000, table {:#018x}",
+        look.score,
+        table.content_hash()
+    );
+    assert_eq!(line(&map, "look"), judged);
     assert!(
         names.contains(&"  levels             -  weight 1"),
         "{names:?}"
@@ -458,6 +471,51 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
         let text = objective::report_text(&objectives, &report);
         assert!(text.lines().last().unwrap().ends_with(end), "{text}");
     }
+    // A map kept above its limit, whatever is farthest on it.
+    let args = Args::parse(&s1_2p(&dir)).unwrap();
+    let part = compile(&options(&args).unwrap()).unwrap().1;
+    let place = |statistic, level, place| {
+        Some(LookPlace {
+            level,
+            statistic,
+            place,
+            far: 1_000,
+        })
+    };
+    let finished = FinishedReport {
+        look: Some(LookScore {
+            score: 1_230,
+            farthest: [
+                place(LookStatistic::Density, 0, Some(-3_190)),
+                place(LookStatistic::Sea, 1, Some(2_049)),
+                place(LookStatistic::Sea, 0, None),
+            ],
+        }),
+        ..FinishedReport::default()
+    };
+    assert_eq!(part.look(), Some(&table), "the pack's table is attached");
+    let text = objective::look_text(&part, &objectives, &finished);
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(
+        lines[0],
+        format!(
+            "look:       1230 of at most 1000, table {:#018x}, MISSED by 230",
+            table.content_hash()
+        )
+    );
+    assert_eq!(
+        lines[1..],
+        [
+            "  density          -3.1  surface",
+            "  sea              +2.0  underground",
+            "  sea              none  surface",
+        ]
+    );
+    let free = Objectives {
+        look: None,
+        ..objectives
+    };
+    assert_eq!(objective::look_text(&part, &free, &finished), "");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -546,6 +604,7 @@ fn a_finished_map_is_reported_for_a_player() {
             bound: 3_000,
             score: 4_510,
         }],
+        look: None,
         thrown: vec![
             Thrown {
                 number: 0,
@@ -553,7 +612,16 @@ fn a_finished_map_is_reported_for_a_player() {
             },
             Thrown {
                 number: 2,
-                refusals: vec![Refusal::NoStart { players: 2 }],
+                refusals: vec![
+                    Refusal::NoStart { players: 2 },
+                    Refusal::Look {
+                        limit: 1_000,
+                        look: LookScore {
+                            score: 1_230,
+                            farthest: [None; 3],
+                        },
+                    },
+                ],
             },
             Thrown {
                 number: 3,
@@ -570,7 +638,7 @@ fn a_finished_map_is_reported_for_a_player() {
         "attempts:   4 of 4, none passed: the least bad, attempt 2, is kept
   attempt 1: no start for a player
   attempt 2: treasure 45.10 %, its bound 30.00 %
-  attempt 3: no start for 2 players
+  attempt 3: no start for 2 players; look 1230, its limit 1000
   attempt 4: stopped by the trace after step 3
 balance:    12.34 % (0 % is fair)
   treasure     45.10 %  weight 3  bound 30.00 %  MISSED by 15.10 %
@@ -646,6 +714,8 @@ fn values_by_hand_and_a_named_template_are_taken() {
             "2",
             "--sea",
             "3000",
+            "--look",
+            "10000",
         ],
     ))
     .unwrap();
@@ -658,7 +728,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
         line(&map, "objectives"),
         format!(
             "--weight teleports=4,size=2,sea=3 --bound size=10000,spread=0 --sea 3000,3000 \
-             --gate-room 0 --work 1000 --tries 2 --attempts 1 --template {index}"
+             --gate-room 0 --work 1000 --tries 2 --attempts 1 --look 10000 --template {index}"
         )
     );
     assert_eq!(again(&map, &dir), map);
@@ -690,6 +760,8 @@ fn values_by_hand_and_a_named_template_are_taken() {
         "7:1,2",
         "--gate-room",
         "7",
+        "--look",
+        "none",
     ]))
     .unwrap();
     let options = GenerateOptions {
@@ -820,6 +892,12 @@ fn bad_objective_arguments_are_refused_with_a_message() {
             "--attempts",
             "9",
             "the generation: settings: 9 attempts: 1 to 8",
+        ),
+        ("--look", "x", "--look: `x` is not a number in range"),
+        (
+            "--look",
+            "10001",
+            "the generation: settings: the look's limit 10001: at most 10000",
         ),
         ("--tries", "256", "--tries: `256` is not a number in range"),
         (

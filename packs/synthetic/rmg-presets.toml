@@ -5,6 +5,7 @@
 key = "synthetic:plain"
 tries = 2
 attempts = 3
+look = 2500
 sea = { chance = 2500, normal = 1500, islands = 4500 }
 gate_room = 30
 work = { small = [1000, 2000], medium = [3000, 4000], large = [5000, 6000], extra_large = [7000, 8000] }
