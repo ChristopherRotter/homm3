@@ -41,7 +41,6 @@ use h3_contracts::HeroId;
 use h3_heroes::PrimarySkill;
 use h3_kernel::arith::{SINGLE_BITS, SignedX87};
 
-use super::artifacts;
 use super::towns::Asked;
 use super::turn::primary_sum_of;
 use crate::{GameRuleset, GameState};
@@ -624,9 +623,7 @@ fn undead(asked: Asked<'_, '_>) -> bool {
 
 /// The hero's own luck as the values ask it (`hero_luck` 0x4E36C0 with its clamp: −3 to 3).
 fn luck(asked: Asked<'_, '_>) -> i32 {
-    let (_, luck) =
-        artifacts::own_morale_and_luck(asked.state(), asked.hero.rules, asked.fighter());
-    luck.clamp(-3, 3)
+    asked.hero.luck().clamp(-3, 3)
 }
 
 /// The bare value of a morale change by `c` (`ai_morale_change` 0x435830 from the hero's own

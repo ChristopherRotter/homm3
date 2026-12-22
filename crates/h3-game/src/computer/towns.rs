@@ -84,6 +84,11 @@ const WISDOM: h3_content::SkillId = h3_content::SkillId::from_raw(7);
 /// −3 to 3, a word).
 pub(super) fn morale(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -> i16 {
     let (morale, _) = artifacts::own_morale_and_luck(state, rules, hero);
+    clamped(morale)
+}
+
+/// A hero's own morale `morale` with `hero_morale`'s clamp: −3 to 3, a word.
+fn clamped(morale: i32) -> i16 {
     i16::try_from(morale.clamp(-3, 3)).unwrap_or(0)
 }
 
@@ -145,9 +150,9 @@ impl<'a> Asked<'_, 'a> {
         self.hero.hero.on_map.owner
     }
 
-    /// The hero's own morale as the values ask it ([`morale`]).
+    /// The hero's own morale as the values ask it ([`morale`]), its reads' ([`Valued::morale`]).
     pub(super) fn morale(&self) -> i16 {
-        morale(self.state(), self.hero.rules, self.fighter())
+        clamped(self.hero.morale())
     }
 
     /// The Alliance's factions when any of the player's heroes wears the Angelic Alliance

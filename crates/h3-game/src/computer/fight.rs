@@ -13,6 +13,7 @@
 //! `super::plan`).
 
 use alloc::vec::Vec;
+use core::cell::RefCell;
 
 use h3_adventure::{HeroOnMap, Pos, army_value};
 use h3_battle::estimate::{self, EstimateHero, Ground};
@@ -363,6 +364,49 @@ pub(super) fn captures(
     );
     estimate::run(battle, &mut a, &mut b);
     a.strength() > 0
+}
+
+/// The fights of one hero in one state against armies without a hero or a town ([`fight`]), each
+/// estimated once: by the tile's ground and the army, all an estimate reads beside the hero and the
+/// state. A search asks a guard's at every step past it, the guard's own value asks it again, and
+/// on the fair player's world the groups its player knows by one word are alike.
+#[derive(Debug, Default)]
+pub(super) struct Fights(RefCell<Vec<(Ground, Vec<ArmyStack>, i32)>>);
+
+impl Fights {
+    /// The value of the fight against `army` on `ground`: the one estimated before, else
+    /// `estimate`'s, kept.
+    fn once(&self, ground: Ground, army: &[ArmyStack], estimate: impl FnOnce() -> i32) -> i32 {
+        let known = |fights: &[(Ground, Vec<ArmyStack>, i32)]| {
+            let mut found = fights.iter();
+            found.find_map(|(at, of, value)| (*at == ground && of == army).then_some(*value))
+        };
+        if let Some(value) = known(&self.0.borrow()) {
+            return value;
+        }
+        let value = estimate();
+        self.0.borrow_mut().push((ground, army.to_vec(), value));
+        value
+    }
+}
+
+/// What a fight of `hero` against `army`, which no hero leads and no town holds, on `pos` is worth
+/// to the computer ([`fight`]), `fights` the hero's estimated so far.
+pub(super) fn fight_army(
+    state: &GameState,
+    rules: &GameRuleset,
+    (hero, factors, fights): (Fighter<'_>, &Factors, &Fights),
+    army: &[ArmyStack],
+    pos: Pos,
+) -> i32 {
+    fights.once(ground(state, rules, pos), army, || {
+        let opponent = Opponent {
+            hero: None,
+            army,
+            town: None,
+        };
+        fight(state, rules, (hero, factors), opponent, Some(pos))
+    })
 }
 
 /// What a fight of `hero` against `opponent` on `tile` is worth to the computer

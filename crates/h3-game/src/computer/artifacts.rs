@@ -33,7 +33,7 @@ use h3_kernel::arith::{SINGLE_BITS, SignedX87, X87};
 use h3_towns::{Town, TownRecord};
 
 use super::conditions::{self, MUST};
-use super::fight::{self, Fighter};
+use super::fight::{self, Fighter, Fights};
 use super::slips;
 use super::spells::{self, SpellGains};
 use super::start::Record;
@@ -412,6 +412,8 @@ pub(super) struct Valued<'a> {
     plain_fits: Vec<bool>,
     /// The player's resources by resource in place of the game's, when set ([`Self::paying`]).
     pub(super) treasury: Option<Vec<i32>>,
+    /// Its fights against the map's armies estimated so far.
+    pub(super) fights: Fights,
 }
 
 impl<'a> Valued<'a> {
@@ -469,6 +471,7 @@ impl<'a> Valued<'a> {
             slips: slips(rules),
             plain_fits,
             treasury: None,
+            fights: Fights::default(),
         }
     }
 

@@ -616,7 +616,10 @@ impl Planner<'_> {
         let (state, rules) = (self.state, self.rules);
         let hero = self.on_map();
         let danger = self.danger.at(hero.pos);
-        let claims = self.claims(search, plans);
+        // Searched at the first place a claim could keep the hero from: most runs of `strict-fixed`
+        // reach none.
+        let claims = OnceCell::new();
+        let claims = || &claims.get_or_init(|| self.claims(search, plans))[..];
         let adventure = state.adventure();
         let threats = adventure.map().town_at(hero.pos).map_or(0, |town| {
             let towns = &self.record.towns;
@@ -656,7 +659,7 @@ impl Planner<'_> {
             }
             if pos == hero.pos
                 || (claimed(class_number(state, rules, pos), slips)
-                    && node.cost > claims[self.index(pos)])
+                    && node.cost > claims()[self.index(pos)])
             {
                 continue;
             }
@@ -686,7 +689,7 @@ impl Planner<'_> {
         }
         // 0x42F35D: the Grail step is skipped while one enemy hero threatens the hero's town.
         if threats == 0 {
-            list.extend(self.grail(search, &claims));
+            list.extend(self.grail(search, claims));
         }
         (danger, list)
     }
@@ -701,7 +704,11 @@ impl Planner<'_> {
     /// least the hero's day's maximum now (`hero_max_movement` 0x4E4D90) plus its points left;
     /// kept above 0 (never below 10: CPU-ART-011's least).
     // rule: CPU-PLN-009
-    fn grail(&self, search: &ComputerSearch, claims: &[u16]) -> Option<Candidate> {
+    fn grail<'c>(
+        &self,
+        search: &ComputerSearch,
+        claims: impl FnOnce() -> &'c [u16],
+    ) -> Option<Candidate> {
         let (state, rules) = (self.state, self.rules);
         let hero = self.on_map();
         let target = self.record.grail.target?;
@@ -711,7 +718,7 @@ impl Planner<'_> {
             .heroes()
             .iter()
             .any(|h| h.pos == target && h.id != hero.id);
-        if other || node.cost > claims[self.index(target)] {
+        if other || node.cost > claims()[self.index(target)] {
             return None;
         }
         let value = if matches!(conditions::goal(state), Some(Goal::Grail { .. })) {
