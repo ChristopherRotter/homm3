@@ -6,8 +6,10 @@
 //!
 //! - **Stage 1** (`multiplayer_dialog_init` 0x50E050, `multiplayer_stage_types` 0x50EFC0): its
 //!   picture, the six connection types, Cancel, the player's name (an edit with the focus,
-//!   `h3_ui::edit`, the setting `Network Default Name`: none in the client, so empty; a typed name
-//!   is not kept, `edit-keys`' `reopened`), the status line and the map's picture over the list.
+//!   `h3_ui::edit`, the setting `Network Default Name`, empty without one), the status line and
+//!   the map's picture over the list. The name is kept as the setting (E24 M8 T7e, §8.52) where a
+//!   connection type, Hot Seat, Host or Join takes it ([`Multiplayer::take_name`]), and the next
+//!   opening shows it ([`Multiplayer::with_name`]); Cancel keeps none (`edit-keys`' `reopened`).
 //!   Hot Seat opens the hot seat's names; IPX, Modem, Direct Connect and Online show the network's
 //!   notice (`CLT-STUB-6`, decision 10: a box of style 1 in the client's own words; Online never
 //!   ends the client), TCP/IP too from Load Game (the server loads no save); Cancel and Escape end
@@ -57,9 +59,8 @@
 //!
 //! The texts (the hints, the popups, the boxes, the titles) come laid out from the caller
 //! ([`Texts`]); the dialogs from the shell's layout ([`Dialogs`]). *Not built* (design §16,
-//! §8.46): the CD notice (Hot Seat then absent), the deletion of a transfer's file, the dialog's
-//! name kept as the setting, Join's password dialog (no game asks one: MCL-Q116), Search's second
-//! box with the error's text.
+//! §8.46): the CD notice (Hot Seat then absent), the deletion of a transfer's file, Join's
+//! password dialog (no game asks one: MCL-Q116), Search's second box with the error's text.
 
 use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, VecDeque};
@@ -442,6 +443,10 @@ pub struct Multiplayer {
     part: Part,
     dialogs: Dialogs,
     name: Edit,
+    /// The setting's name, as each opening shows it.
+    default_name: String,
+    /// The name taken as the setting and not handed to the caller yet.
+    taken: Option<String>,
     /// The game type menu as it left the screen.
     under: Option<Box<Menu>>,
     /// Stage 2's list, while it shows.
@@ -478,6 +483,8 @@ impl Multiplayer {
             part,
             dialogs,
             name,
+            default_name: String::new(),
+            taken: None,
             under: None,
             sessions: None,
             line: false,
@@ -498,9 +505,26 @@ impl Multiplayer {
     #[must_use]
     pub fn opened(&self, under: Menu, pointer: [i32; 2]) -> Self {
         let mut opened = Self::new(self.dialogs.clone(), self.texts.clone(), self.bugs);
+        opened.default_name.clone_from(&self.default_name);
+        opened.name.set_text(&self.default_name);
         opened.under = Some(Box::new(under));
         opened.pointer = pointer;
         opened
+    }
+
+    /// The dialog whose openings show `name` (E24 M8 T7e: the original's setting `Network Default
+    /// Name`), as much of it as the edit holds.
+    #[must_use]
+    pub fn with_name(mut self, name: &str) -> Self {
+        self.default_name = name.chars().take(LIMIT - 1).collect();
+        self
+    }
+
+    /// The name a connection type, Hot Seat, Host or Join took since the last call, for the setting;
+    /// none for the setting's own or an empty one.
+    pub fn take_name(&mut self) -> Option<String> {
+        let taken = self.taken.take();
+        taken.filter(|name| !name.is_empty() && *name != self.default_name)
     }
 
     /// The menu under the dialog.
@@ -1048,6 +1072,9 @@ impl Multiplayer {
 
     /// A button's command (`multiplayer_dialog_click` 0x50F4E0).
     fn command(&mut self, id: u16) -> Option<Ended> {
+        if [HOT_SEAT, HOST, JOIN].contains(&id) || NETWORK.contains(&id) {
+            self.taken = Some(String::from(self.name.text()));
+        }
         match id {
             CANCEL if self.sessions.is_some() => self.stage(false),
             CANCEL => return Some(Ended::Multiplayer(false)),

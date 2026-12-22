@@ -981,3 +981,42 @@ fn a_late_answer_shows_on_the_cursor_until_it_comes() {
     assert!(!m.clock(1000).changed);
     assert_eq!(buttons(&m), [false, false, true]);
 }
+
+#[test]
+fn the_name_is_kept_where_something_takes_it() {
+    // None typed, none kept; Cancel keeps none.
+    let mut m = opened(Bugs::Fixed);
+    click(&mut m, HOT);
+    assert_eq!(m.take_name(), None);
+    click(&mut m, BACK);
+    typed(&mut m, "Anna");
+    click(&mut m, CANCEL_AT);
+    assert_eq!(m.take_name(), None);
+    // A connection type, Hot Seat; then Host with the name changed on stage 2.
+    for at in [HOT, IPX, TCP] {
+        let mut m = opened(Bugs::Fixed);
+        typed(&mut m, "Anna");
+        click(&mut m, at);
+        assert_eq!(m.take_name().as_deref(), Some("Anna"));
+        assert_eq!(m.take_name(), None);
+    }
+    let menu = game_type(Game::New, Bugs::Fixed);
+    let kept = multiplayer(Bugs::Fixed).with_name("Anna");
+    let mut m = kept.opened(menu.clone(), [400, 300]);
+    assert_eq!(m.name(), "Anna");
+    click(&mut m, TCP);
+    assert_eq!(m.take_name(), None);
+    m.told(Told::Opened(None));
+    assert_eq!(buttons(&m), [true, false, true]);
+    typed(&mut m, "bel");
+    click(&mut m, HOST_AT);
+    assert_eq!(m.take_name().as_deref(), Some("Annabel"));
+    click(&mut m, HOST_CANCEL_AT);
+    // (The typed one stays the dialog's; Join the same.)
+    m.told(Told::Games(vec![row(3, true)]));
+    click(&mut m, JOIN_AT);
+    assert_eq!(m.take_name().as_deref(), Some("Annabel"));
+    // As much of it as the edit holds.
+    let long = kept.with_name("Annabella of Erathia the Second");
+    assert_eq!(long.opened(menu, [0, 0]).name(), "Annabella of Erathia");
+}

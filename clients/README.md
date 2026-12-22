@@ -526,6 +526,10 @@ the specification SDL follows but for an empty or relative variable, which count
 cannot be made the program says so and stops: the working directory never stands in for it, since it
 may be the unpacked package, which an update deletes.
 
+`settings.toml` keeps the network play's two values in its `[network]` table (E24 M8): `server`, the
+address TCP/IP dials (written by hand, `--server` before it), and `name`, the player's name of the
+Multiplayer dialog, written where the dialog takes one.
+
 - **A file in the working directory wins**, for each name by itself: if `./settings.toml` exists it
   is read *and written*, and the folder's is neither; if it does not, the folder's is read and
   written, and nothing is ever made in the working directory. `./games` wins only when a save of

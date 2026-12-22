@@ -2431,6 +2431,9 @@ fn in_window(
     // The servers' keys by address, the seats kept beside them (`leaving::Seats`): the player's.
     let pins = folder::file(folder::PINS)?;
     let mut network = Network::new(server, &pins);
+    // The player's name as the settings file keeps it (E24 M8 T7e).
+    let named = network::name::kept(settings_file.as_deref());
+    menus.multiplayer = menus.multiplayer.with_name(&named);
     // The sound (E27 M2 T5b1): the clips and the presses' samples with the effects above 0 and
     // a device, else silent (the game opens no track without a driver, and its Smacker clips
     // keep their clock); the menus' music (T6a) at the music setting with the device, opened for
@@ -2715,6 +2718,17 @@ fn in_window(
             // the original's `file_error_box` over the dialog (T6, the review's item 7).
             if let Some(Front::Scores(s)) = front.as_mut() {
                 dirty |= save_scores(s, scores, writes::write_whole);
+            }
+            // The Multiplayer dialog's name taken (E24 M8 T7e): the next opening's, and the file's.
+            if let Some(Front::Multiplayer(m)) = front.as_mut()
+                && let Some(name) = m.take_name()
+            {
+                menus.multiplayer = menus.multiplayer.with_name(&name);
+                if let Some(path) = settings_file.as_deref()
+                    && let Err(e) = network::name::keep(path, &name)
+                {
+                    eprintln!("h3-client shell: settings: {}: {e}", path.display());
+                }
             }
             // The load mode's Delete (E27 M4 T4b2): its OK deletes the file from the client's own
             // folder (the original does not check its `DeleteFileA`: a failure told).
