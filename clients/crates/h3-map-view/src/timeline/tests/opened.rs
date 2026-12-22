@@ -102,8 +102,7 @@ fn a_defender_s_level_up_open_in_another_s_turn_holds_it() {
         host.levels.push(((1, 2), Vec::new()));
         Arc::new(host)
     });
-    let at = l.choice_at(1).unwrap();
-    l.run(10, &[Action::Click(at)]).unwrap();
+    l.run(10, &[Action::Offer(1)]).unwrap();
     l.run(11, &[Action::BoxKey(Key::Ok)]).unwrap();
     l.run(12, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
     assert!(!l.boxed() && l.ai.is_some());

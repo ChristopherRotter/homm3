@@ -1132,11 +1132,12 @@ the viewer's own selection is the kingdom's (`Kingdom::selected`) alone, apart f
 
 **Not built here:** the screens (T5b2c3), the chat (T5b2c4), Save on another's turn (T8's,
 §8.2's table), an ally's town clicked (the original's `town_select` takes a town of the shown
-player's team; the viewer's list holds its own), the right button's popups (none on the map yet,
+player's team; the viewer's list holds its own; built since T10, §8.57), the right button's popups (none on the map yet,
 on any turn). **Kept as the turn's** (*provisional*, the review list): the status window keeps
 the turn's panel and the turn's music plays on when the viewer selects (`hero_select` builds the
 window and plays the terrain's music: not read on such a turn); a computer's turn shows no shield
-(the original's network game draws it at a computer's start until the next minimap draw).
+(the original's network game draws it at a computer's start until the next minimap draw; read
+again and built in T10, §8.57: it stands until the whole screen is drawn, on one machine alone).
 
 **Tests:** `timeline/tests/waiting.rs` (the hover fixture's map with a computer's open turn after
 End Turn, and `ai-walk`'s walk grafted): the cursor and hint over a town, a monster, off the map
