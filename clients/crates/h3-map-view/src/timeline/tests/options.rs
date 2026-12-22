@@ -222,6 +222,9 @@ fn move_reminder_asks_only_while_it_is_on() {
             )],
             true,
         );
+        // Without a host's facts to keep them in, none are taken.
+        l.set_options(1, FIRST);
+        assert!(l.host.is_none());
         l.host = Some(Arc::default());
         let options = Options {
             move_reminder: asks,
