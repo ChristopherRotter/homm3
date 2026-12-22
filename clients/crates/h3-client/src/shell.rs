@@ -1229,7 +1229,7 @@ fn menus(
         // E27 M5 T4b: the save's box with no room (GENRLTXT 709).
         no_room: Some(laid("shell.scenario.no-room", Style::Ok)),
         // E24 M8 T7d: a network game's chat, waits and boxes.
-        chat: Some(crate::network::setup::chat_texts(
+        chat: Some(network::setup::chat_texts(
             &layout.scenario.chat,
             &catalogue,
             &|key| laid(key, Style::Ok),
