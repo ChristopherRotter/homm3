@@ -1,0 +1,111 @@
+use alloc::vec;
+
+use super::super::estimate::tests::objectives;
+use super::super::model::tests::problem;
+use super::*;
+use crate::objective::LayoutObjective::{Sea, Size, Teleports};
+use crate::settings::Water;
+
+/// The annealing ends within its work, no worse than it began, its word the model's on what it
+/// gives.
+#[test]
+fn the_annealing_finds_better_layouts() {
+    let mut rng = Rng::from_seed(11);
+    let links = [[0, 1], [1, 2], [2, 3], [3, 0]];
+    let aims = Aims::new(&objectives(&[(Teleports, 4), (Size, 2), (Sea, 1)], &[]));
+    for (levels, water) in [(1, Water::Normal), (2, Water::None), (2, Water::Islands)] {
+        let p = problem(36, levels, water, &[10, 20, 10, 20], &links);
+        let start = Layout::random(&p, &mut rng);
+        let word = |layout: &Layout| aims.worth(Model::new(&p, layout).estimate());
+        let none = anneal(&p, &aims, &start, 0, &mut rng);
+        assert_eq!((&none.layout, none.worth), (&start, word(&start)));
+        let found = anneal(&p, &aims, &start, 100_000, &mut rng);
+        assert_eq!(found.worth, word(&found.layout));
+        assert!(found.worth.cost < ONE / 8, "{levels} {water:?} {found:?}");
+        assert_eq!(found.layout.factor == UNIT, water == Water::None);
+    }
+}
+
+/// One zone without links, on one level: every kind of move there is ends.
+#[test]
+fn one_zone_is_annealed() {
+    let p = problem(36, 1, Water::None, &[10], &[]);
+    let aims = Aims::new(&objectives(&[(Size, 1)], &[]));
+    let start = Layout::random(&p, &mut Rng::from_seed(1));
+    let found = anneal(&p, &aims, &start, 5_000, &mut Rng::from_seed(2));
+    // The ratio's rounding.
+    assert!(found.worth.cost <= 1);
+}
+
+/// The moves by their shares, and what each may touch: a zone that may not go underground never
+/// does, nobody goes in its place, the factor changes with water alone and within its bounds.
+#[test]
+fn moves_come_by_their_shares() {
+    let mut rng = Rng::from_seed(13);
+    let mut p = problem(72, 2, Water::Normal, &[10; 3], &[[0, 1], [1, 2]]);
+    p.anywhere = vec![false, true, true];
+    let from = Layout {
+        at: vec![[20 * UNIT; 2], [36 * UNIT; 2], [52 * UNIT; 2]],
+        level: vec![0, 1, 0],
+        factor: UNIT,
+    };
+    let (mut still, mut climbed, mut scaled, mut swapped, mut moved) = (0, 0, 0, 0, 0);
+    for _ in 0..10_000 {
+        let mut layout = from.clone();
+        change(&mut layout, &p, ONE, &mut rng);
+        assert_eq!(layout.level[0], 0);
+        assert!((FACTORS[0]..=FACTORS[1]).contains(&layout.factor));
+        let places = (0..3).filter(|&k| layout.at[k] != from.at[k]).count();
+        let same_level = layout.level == from.level;
+        match (places, same_level, layout.factor == from.factor) {
+            (0, true, true) => still += 1,
+            (0, false, _) => climbed += 1,
+            (0, true, false) => scaled += 1,
+            (2, ..) => swapped += 1,
+            _ => moved += 1,
+        }
+    }
+    // A tenth swaps, a third of them of zones 0 and 1, refused; a tenth climbs, a third of them of
+    // zone 0, which moves a little instead.
+    assert!((580..780).contains(&swapped), "{swapped}");
+    assert!((280..420).contains(&still), "{still}");
+    assert!((580..780).contains(&climbed), "{climbed}");
+    assert!((900..1_120).contains(&scaled), "{scaled}");
+    assert_eq!(still + climbed + scaled + swapped + moved, 10_000);
+}
+
+/// A zone jumps to within 3 twentieths of a side beside its neighbours' middle, one without
+/// neighbours anywhere.
+#[test]
+fn a_jump_goes_among_the_neighbours() {
+    let mut rng = Rng::from_seed(17);
+    let p = problem(100, 1, Water::None, &[10; 3], &[[0, 1]]);
+    let layout = Layout {
+        at: vec![[90 * UNIT; 2], [40 * UNIT, 60 * UNIT], [10 * UNIT; 2]],
+        level: vec![0; 3],
+        factor: UNIT,
+    };
+    let (mut near, mut far) = (0, false);
+    for _ in 0..500 {
+        let [x, y] = among_neighbours(&layout, &p, 0, &mut rng).map(|v| v / UNIT);
+        near += u32::from((25..=55).contains(&x) && (45..=75).contains(&y));
+        let anywhere = among_neighbours(&layout, &p, 2, &mut rng);
+        assert!(anywhere.iter().all(|v| (0..p.side).contains(v)));
+        far |= anywhere[0] > 80 * UNIT;
+    }
+    // Seven in ten, and some of the others by chance.
+    assert!((320..410).contains(&near), "{near}");
+    assert!(far);
+}
+
+#[test]
+fn steps_shrink_with_the_work_left() {
+    assert_eq!(
+        [left(0, 10), left(5, 10), left(11, 10), left(0, 0)],
+        [ONE, ONE / 2, 0, 0]
+    );
+    assert_eq!(left(1 << 40, 1 << 41), ONE / 2);
+    assert_eq!(reach([5, 100], ONE), 105);
+    assert_eq!(reach([5, 100], ONE / 2), 30);
+    assert_eq!(reach([5, 100], 0), 5);
+}
