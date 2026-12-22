@@ -270,6 +270,20 @@ pub struct OwnMapHero {
     pub timed: Vec<u16>,
     /// Its day spells (ADV-SPL-002; E08 T142a, v82).
     pub spells: DaySpells,
+    /// Its patrol, none for most (GAM-HER-007; E12 T40, v154): the map's, the same all game; the
+    /// original's computer alone keeps to it, no command is refused for it.
+    pub patrol: Option<Patrol>,
+}
+
+/// A hero's patrol (`h3_adventure::Patrol`, GAM-HER-007; E12 T40, v154): its owner's alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Patrol {
+    /// The tile the hero stood on when the game started (a prisoner's its Prison's entrance); its
+    /// level is no bound.
+    pub centre: Pos,
+    /// The radius around it, columns plus rows; 0 for a hero that never leaves its tile.
+    pub radius: u8,
 }
 
 /// A hero's spells of the day (`h3_adventure::DaySpells`, ADV-SPL-002; E08 T142a, v82; its
@@ -1065,9 +1079,8 @@ pub enum Decision {
     Exchange {
         /// The visiting hero, on the garrison's entrance.
         hero: u16,
-        /// The garrison's object index, which the army commands name ([`ArmyRef::MapGarrison`]).
-        garrison: u32,
-        /// The garrison by type and anchor.
+        /// The garrison by type and anchor, never by its object index (v155): the army commands
+        /// name it as the open exchange's (`ArmyRef::MapGarrison`).
         object: ObjectRef,
         /// Whether the viewer may take its troops back (its removable flag).
         removable: bool,
@@ -2148,6 +2161,12 @@ pub enum HiredPart {
     Spell {
         /// The spell.
         spell: u16,
+    },
+    /// The patrol it keeps from the map (GAM-HER-007; E12 T40, v154), last, none told for a hero
+    /// without one: not of its details, its [`OwnMapHero::patrol`].
+    Patrol {
+        /// The patrol.
+        patrol: Patrol,
     },
 }
 

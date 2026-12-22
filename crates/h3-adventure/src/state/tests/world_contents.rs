@@ -931,6 +931,7 @@ fn quest_map(rules: &Rules, level: u32, quests: [QuestState; 3]) -> AdventureSta
         id: HeroId::new(3),
         army: vec![stack(0, PEASANT, 1)],
         formation: Formation::Loose,
+        patrol: None,
     }];
     let mut state = started(rules, &setup).unwrap();
     state.quests = Some(quests.to_vec().into());

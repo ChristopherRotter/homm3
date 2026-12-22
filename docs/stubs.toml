@@ -392,12 +392,6 @@ where  = "crates/h3-towns/src/growth.rs::growing"
 reason = "A creature line's steps past the first upgrade are a chain (E09 T91d2a, design note E09-design.md section 169, E18's L3): each step an upgrade of the one before and above it, so a line grows and sells at its highest ever-built step, its higher step's dwelling takes the lower steps' counts and the upgrade goes into it; the garrison week (TWN-GRO-006) draws and lowers the line's base and step 1 alone and its 5 % turns a base into step 1, and a map's random garrison stack 'upgraded' is step 1 (TWN-SET-004). HotA's Sea Dog may be a branch beside the Corsair rather than its chain's next step, which needs a supersede relation of its own: E34 decides (its survey's L3)"
 epic   = "E34"
 
-[[stub]]
-id     = "TWN-STUB-32"
-where  = "crates/h3-game/src/town/upgrade.rs::upgrade"
-reason = "A hero's upgrade specialty away from a town (E09 T92d, TWN-UPG-001, HER-ADV-010): the original's creature dialog offers a type-6 specialty's upgrade (Gelu's, Dracon's) also where its caller passes the hero and no town (survey E09-hero-buildings.md section 8.1: the hero screen, hero_screen_proc 0x4DDA3F, also opened from a town; the heroes' meeting, swap_army_click 0x5AF459; the Kingdom Overview's heroes page 0x51F02A; the Garrison object 0x5D4D21), so a specialist upgrades its stacks anywhere, at any time of its turn, for the cost difference (creature_dialog 0x4C6D5B to 0x4C6DEB, upgrade_cost 0x54E750). The engine names the upgrade only as a town command (TownCommand::Upgrade at a town's visitor or garrison hero, the specialty's target accepted since E09 T92d) and has no upgrade command on the adventure map; lifted with the hero screen's commands (E12): an adventure command naming the hero and its slot, the specialty's target alone, the same price"
-epic   = "E12"
-
 # --- ai (AI-STUB-<n>) ---
 
 [[stub]]
@@ -405,12 +399,6 @@ id     = "AI-STUB-1"
 where  = "crates/h3-battle/src/world.rs::determinized"
 reason = "A search agent's world (E06 T8b, ADR-0025 point 12a) places the other side's hidden spell obstacles again by their rule, but keeps their number and value: the cast is public, while the number of pits or mines and a mine's value follow the caster's mastery, which is private. A world should take them from the guessed hero's mastery (the cast's rule) instead; the twin tests vary only the hexes. Also kept: a random caster's last drawn spell for stacks other than the active one (Casts::last), which only the computer's cast choice reads, never a rule or a search. Moved to E25 at E06's last checkpoint (the user, 2026-10-27): it matters only to a search trained on its own choices. Two more gaps found by E06 T9b's review (the user, 2026-10-27: E25's, with this one), each against ADR-0025 point 12a.2 (its third, the magic limits recomputed with the guess, closed 2026-10-28: a world keeps what the battle forbids every caster, BAT-MAG-061, BAT-MAG-062): a world keeps the true other hero's morale and luck modifiers (`BattleState::modifiers`, BAT-HER-003: built from its private effects at the start), so two battles that differ only in its artifacts give different worlds; and without a guess (a scenario batch, a hero type outside the distribution) `public` only removes war-machine control, so the other side's commanded Ballista, tent or Catapult acts automatically in every world"
 epic   = "E25"
-
-[[stub]]
-id     = "AI-STUB-5"
-where  = "crates/h3-game/src/computer/turn.rs::next_hero"
-reason = "The original's computer player (E31 T2a): the game state keeps no patrol (the map's +0x44 to +0x46: h3-map reads the field, no rule keeps it; survey section 5.4, section 3.6 row 6 in the adventure lane's inbox), so every computer hero is free: the order's free hero before a patrolling one (ai_next_hero 0x526A90), a patrolling hero of radius 0 losing its points and never moving (ai_hero_turn 0x5261F0) the search's patrol bound (0x5267B0: the cap 32 000, plan.rs::search_and_walk), the claims' and the candidates' tests of the patrol (hero_patrol_allows 0x4E56E0 in ai_hero_reach_claims 0x42F570 and ai_hero_candidates 0x42EDD0, plan/reach.rs: every tile allowed) are not ported. Lifted once the adventure lane keeps the patrol in the state (E12 increment 4, E12 decision 27)"
-epic   = "E12"
 
 [[stub]]
 id     = "AI-STUB-6"
@@ -435,12 +423,6 @@ id     = "AI-STUB-21"
 where  = "crates/h3-game/src/computer/objects/fights.rs::garrison"
 reason = "The original's computer player (E31 T2h): an own garrison's exchange is worth 0 in a campaign whose id is below 7 (ai_object_value 0x528A8D: campaign_game 0x69774C and game +0x1F45C), RoE's campaigns; the engine has no campaigns until E20"
 epic   = "E20"
-[[stub]]
-id     = "AI-STUB-24"
-where  = "crates/h3-game/src/computer/walk.rs::Walk::stretch"
-reason = "The original's computer player (E31 T2j, T5f3): a flying hero's move ends on each place of its path, where the engine tests a guard at a move's end (ADV-MON-006), which the original's flyer meets only at its walk's last step or its destination, or where its points run out or an event stops it (after_step_guard_check 0x480090 at 0x480122..0x4801F2): the walk goes on after such a fight. And a flight with a step the hero cannot pay (hero_move_step 0x4805E0 at 0x480864, the points 0 where the original's flyer stays over the tile it was crossing, or ai_hero_walk's last step at 0x4302D4 on such a tile) is not moved, or ends at its place. Both E12 T39's (`FlyTo`, ADV-MOV-016; the flyer stranded in mid-flight, ADV-QUIRK-91, exploit-fix); the third part, the walk into the fog, lifted at E12 T38 (ADV-MOV-015)"
-epic   = "E12"
-
 [[stub]]
 id     = "AI-STUB-27"
 where  = "crates/h3-sim/src/adventure/tests/towns.rs::the_env_plays_the_town_map_to_its_end_of_days"

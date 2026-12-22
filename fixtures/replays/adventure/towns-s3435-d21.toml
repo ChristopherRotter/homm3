@@ -198,7 +198,7 @@ checkpoints = [
 ]
 
 [replay]
-format = 41
+format = 44
 engine = "0.1.0"
 seed = "3435"
 difficulty = 1
@@ -231,7 +231,7 @@ checkpoint_every = 25
 [map]
 path = "fixtures/maps/e09-towns-36.h3m"
 hash = "0x2f996b94548f5ae2"
-import_version = 41
+import_version = 42
 
 [result]
 day = 22

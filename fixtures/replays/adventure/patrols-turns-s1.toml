@@ -1,0 +1,67 @@
+commands = [
+    "0 move 0 5,5,0 6,5,0 7,5,0 8,4,0",
+    "0 end-turn",
+    "1 move 3 25,30,0",
+    "1 move 3 26,30,0",
+    "1 move 3 27,30,0",
+    "1 move 1 23,6,0",
+    "1 move 1 22,6,0",
+    "1 end-turn",
+    "0 move 4 9,5,0 10,5,0 11,5,0 12,5,0",
+    "0 end-turn",
+    "1 end-turn",
+]
+checkpoints = [
+    "0x548d4371e433523e",
+    "0xedfebcd96ba9cca6",
+]
+
+[replay]
+format = 44
+engine = "0.1.0"
+seed = "1"
+difficulty = 1
+packs = [
+    [
+    "base",
+    "harvest-1",
+],
+    [
+    "ab",
+    "harvest-1",
+],
+    [
+    "sod",
+    "harvest-1",
+],
+]
+profile = "base:faithful"
+ruleset_hash = "0xcc8b571ff7f40c08"
+adventure_ruleset_hash = "0x37cafd4eb7bf5ecf"
+town_ruleset_hash = "0xfb958b4a7a88cfd7"
+rng = "xoshiro256starstar+splitmix64"
+rng_version = 1
+hash = "fnv1a64-le"
+hash_version = 1
+game_state_hash_version = 51
+adventure_state_hash_version = 36
+checkpoint_every = 5
+
+[map]
+path = "fixtures/maps/e12-patrols-36.h3m"
+hash = "0x27e0f50494b21d1e"
+import_version = 42
+
+[result]
+day = 3
+final_hash = "0x695bd816d2168a37"
+
+[[players]]
+colour = 0
+human = true
+faction = 0
+
+[[players]]
+colour = 1
+human = false
+faction = 0

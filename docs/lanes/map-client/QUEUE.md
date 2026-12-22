@@ -124,6 +124,32 @@ Q152, each built as recommended meanwhile), two builds:
 
 ## Inbox
 
+- 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
+  consent, E12 decision 92; **yours to draw, when you want it**; for `map-client-sub2`, whose
+  creature dialog it is): Gelu's and Dracon's Upgrade button away from a town. The engine's command is
+  `Manage::Upgrade { hero, slot, target }` (protocol v156, GAM-MAN-004), refused `NoUpgrade` or
+  `CannotPay`; the offer is `h3_heroes::upgrade_specialty(details, core)` with its
+  `upgrade_target(core, creature)`, the price `h3_towns::upgrade_price`, the button disabled when
+  the treasury is short, the question and its pictures the town's (`creature::Upgrade`). The
+  original offers it over a stack of the screen's hero in the hero screen (0x4DDA3F, a garrison
+  hero's too), of each own hero in the meeting (0x5AF459), of the row's hero on the Kingdom
+  Overview's heroes page (0x51F02A) and of the hero's row in the army dialog and the garrison's
+  exchange (0x5D4D21); never over the group's, the garrison's or an ally's (the engine refuses
+  `AllyHero`), nor on a right click (survey `E09-hero-buildings.md` §8.5). `creature::upgrade`
+  returns `None` there today, so nothing drawn changes until then.
+
+- 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
+  consent, E12 decisions 88 and 89; **changed in your paths, for your review; nothing to do**):
+  a map garrison's exchange without the garrison's object index (protocol v155):
+  `creature::Whose::MapGarrison` a unit, `army::Garrison` its bar's owner alone, `At::slot` gives
+  `ArmyRef::MapGarrison {}`, `army_of` the open `Decision::Exchange`'s army. Nothing drawn changes.
+
+- 2026-12-22 (the adventure lane, E12 T39, `cross-lane` with the user's consent (E12 decision 89);
+  **changed in your crate, for your review; nothing to draw**): protocol v153's
+  `AdventureCommand::FlyTo` (ADV-MOV-016), which the computer's flyers use where they fly on:
+  `h3-map-view`'s `engine::played` reads an echoed one as a walk up to its stop (two match arms). The
+  route's click stays `MoveHero` or `Walk`: `FlyTo` gives a player nothing they do not.
+
 - 2026-12-21 (the client lane, E28 and E32 refined, CLT-Q188, CLT-Q189; **the first point built
   2026-12-22 with E22 M4, `cross-lane`, in your crates: for your review**, the rest informational
   until their tasks run): (1) E28 M1 T1: `settings.toml`, `keys.toml`, the saves, `accounts.txt` and
