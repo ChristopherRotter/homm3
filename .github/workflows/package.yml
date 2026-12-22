@@ -39,6 +39,9 @@ on:
       digest:
         description: "The image's digest"
         value: ${{ jobs.image.outputs.digest }}
+  # TEMPORARY, for the first runs, before `master` has this file: revert this commit before the merge.
+  push:
+    branches: [claude/adoring-clarke-bi2fzu]
   workflow_dispatch:
   schedule:
     - cron: "47 2 * * 1"
