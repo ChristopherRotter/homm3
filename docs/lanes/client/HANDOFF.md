@@ -15,10 +15,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (ranked play in the native client, CLT-Q188: `docs/epics/E28-ranked-play.md`; its T1 is done, T2 and
   T3 are ready), beside it **E32 M1** (the modern shadow in battle, CLT-Q189:
   `docs/epics/E32-graphics-options.md`), which can start at any time; E29 (refined 2026-11-30) after
-  E24. **E22 M4, the player's package, is built** (2026-12-22, `E22-log.md`; `clients/README.md`, "The
-  player's program, its folders and its package"): the user's Windows machine (T6) and the release's
-  jobs (T7) are open, the names wait for CLT-Q190; on `claude/adoring-clarke-bi2fzu` with the server
-  lane's E22 (its HANDOFF). E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
+  E24. **E22 M4, the player's package, is built**, in the release too (2026-12-22, `E22-log.md`;
+  `clients/README.md`, "The player's program, its folders and its package"): the user's Windows machine
+  (T6) is open; the names (Q2, CLT-Q190) stop the first release, and when it is (SRV-Q47) hangs on
+  `h3-client` joining a server (`CLT-STUB-6`); on `claude/adoring-clarke-bi2fzu` with the server lane's
+  E22 (its HANDOFF). E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
   the closure", the queue's inbox). Workspace `clients/` (`clients/README.md`), gates
   `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`), ADR-0024; the harness
   `clients/capture/README.md`.
@@ -29,7 +30,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   shots as contact sheets). **Open:** CLT-Q158 (after Reset the creatures' frame 0; built as the
   original's, blocks nothing), CLT-Q159 (Delete's unchecked failure; built as the original's,
   blocks nothing), CLT-Q190 (the links' scheme and the player's folder, with
-  Q2; before clients are published). Answered, waiting on other lanes: CLT-Q63 (a), Q65 (b), Q69 (a) (the queue's inbox,
+  Q2; stops the first release). Answered, waiting on other lanes: CLT-Q63 (a), Q65 (b), Q69 (a) (the queue's inbox,
   "E17's leftovers"). `CLT-STUB-1` (a server's seat lacks the other hero's Orb and Cloak),
   and `CLT-STUB-6` (the Multiplayer dialog's network
   modes), `CLT-STUB-7` and `-8` (Campaign, Tutorial), `CLT-STUB-9` (the starting bonus), `CLT-STUB-10` (the handicap), `CLT-STUB-12` (the random map's generation), and `CLT-STUB-13` (a load whose names change the save's humans: the engine's step) are commented in `docs/stubs.toml` until
@@ -54,11 +55,12 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 ## Recent sessions
 
-- **2026-12-21/22, E22 M4 T1 to T5 (`cross-lane`, with the server lane's E22; `E22-log.md`).** The
+- **2026-12-21/22, E22 M4 T1 to T5, T7 (`cross-lane`, with the server lane's E22; `E22-log.md`).** The
   player's folder (E28 M1 T1), the program's own files without a build path, the installation found
-  or asked once, `h3://` registered, the packages for Windows and Linux with their notices. No
-  original data: nothing of it was seen with the game or on a real Windows (Wine 9 only). A fresh
-  reviewer was still at work when this was written.
+  or asked once, `h3://` registered, the packages for Windows and Linux with their notices, in the
+  release's workflow. No original data: nothing of it was seen with the game; GitHub's Windows started
+  it without a window. A fresh review's ten findings fixed (`writes`: no write into an installation); a
+  second round's were being fixed when this was written.
 - **2026-12-21, E28 and E32 refined (docs only; `claude/tender-volta-vs07os`, #1751).** Two of the
   four backlog sketches refined in one go with the user, E28 in a session of its own: seven answers
   (CLT-Q188) and four (CLT-Q189); their M1s in the queue. Read in the code: the client sends no

@@ -25,15 +25,12 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 - **T6 — Ladders and leaderboards.** As T5. Depends on: T5.
 - **T7 — The closure** (a reviewer agent, a hand-test kit, the checkpoint, M2 refined). Depends on: T6.
 
-**E22 M4 — The clients' package** (`docs/epics/E22-packaging-hosting.md`, "M4"; T1 to T5 built
+**E22 M4 — The clients' package** (`docs/epics/E22-packaging-hosting.md`, "M4"; T1 to T5 and T7 built
 2026-12-22, `E22-log.md`; no sounds):
 
 - **T6 — The user's Windows machine**: the epic's five steps (the package's zip from
-  `packaging/client/archive-client.sh x86_64-pc-windows-gnu`), then the checkpoint. Needs the user, their
-  installation. Status: `ready`; the links' names wait for CLT-Q190.
-- **T7 — The release's client jobs** (`package.yml`, `collect.sh`, the clients' crates and SDL's source in
-  `source-archive.sh`; `shared/` and the server lane's paths, `cross-lane`). Depends on: E22 M3 T5, CLT-Q190,
-  SRV-Q43.
+  `packaging/client/archive-client.sh x86_64-pc-windows-gnu`, or from a dry run's artifact `release`), then the
+  checkpoint. Needs the user, their installation. Status: `ready`; the names wait for Q2 and CLT-Q190.
 
 **E32 M1 — The modern shadow in battle** (`docs/epics/E32-graphics-options.md`, "M1"; no sounds):
 
@@ -53,7 +50,12 @@ task's scope in full, with its "Sounds:"; the exit after T7):
   browser chooses (`docs/06-security.md`), and needs `account` in `h3-client` (only `h3-view` has it).
 - 2026-12-21 (E28's refinement): `CLT-STUB-6` (`docs/stubs.toml`) still leaves every network mode to
   E28; since E24 M8 T0 the TCP/IP path is the map-client lane's (T7c to T7e) and E28 takes Online
-  alone: reword it when T7c merges.
+  alone: reword it when T7c merges. **The first release waits for it, if the user says so (SRV-Q47)**:
+  `h3-client` must join a server by its address, with an account (`account` too, which only `h3-view`
+  has). Whoever takes the stub out runs `cargo xtask check-packaging`: it names the places that say the
+  client cannot play on a server yet (the changelog, `packaging/release/collect.sh`,
+  `packaging/client/README.txt`); the last paragraph of "What your players need" in
+  `crates/h3-server/README.md`, with its commands for the viewers, goes by hand.
 - 2026-12-21 (the map-client lane, E24 M8 T7a, `map-client/e24-m8-t7a`; **informational, one
   correction for your docs**): the original's network entry read (design-m8 §8.40) and recorded
   under Wine 9.0 as far as its DirectPlay goes (`clients/capture/shell/network.toml`: `net-host`,

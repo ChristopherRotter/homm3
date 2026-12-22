@@ -530,14 +530,21 @@ run its recipes one at a time (`--only`), deleting between them. Delete
 - **A client started by a test or a harness sets `H3_PLAYER_DIR`** (E22 M4; `check.sh`, `h3drive.py` and
   `h3play.py` do), else it reads and makes `~/.local/share/homm3`. A new file of the player's goes
   through `h3_battle_client::folder` (`file`, `own`), one of the program's through `assets`, the
-  installation through `install`: never a path relative to the working directory.
+  installation through `install`: never a path relative to the working directory. A trial of the package
+  also sets `H3_INSTALL` to an empty folder: Windows names the profile's folder itself, `APPDATA` does not
+  move it.
+- **Every write of the three programs goes through `h3_battle_client::writes`** (E22 M4's review), which
+  refuses a path in an installation; `nothing_writes_around_the_guard` reads the sources for one that does
+  not. On the way to it: `Path::join("")` leaves a slash at the end, and `read_link` on `link/` follows the
+  link instead of reading it.
 - **Release builds of the client** (E22 M4): Windows' needs `g++-mingw-w64-x86-64` beside gcc's (SDL has C++
   files); 8 to 18 minutes at two jobs. A Linux one outside the container (`build-client.sh --container`)
   asks for the build machine's glibc. An SDL update fails `packaging/notices.py --check` until its entry in
   `packaging/notices.toml` is reviewed (the entry says how).
 - **The links under Wine and GLib**: Wine 9's shell does not look in `HKCU\Software\Classes`, so `start
   h3://…` finds nothing there, which says nothing about Windows. GLib does not start a desktop entry whose
-  program path holds a `%`; `register-link` refuses such a path on Windows.
+  program path holds a `%`; `register-link` refuses such a path on Windows. Wine 9 crashes ("free(): invalid
+  pointer") with `TMP`, `TEMP` or `TMPDIR` set, and needs a UTF-8 locale for a path outside ASCII.
 - **The sandbox's disk after a full capture** (E17 M6 T7a): about 43 GB usable; the 91
   sequences' `clients/out/frames` (9 GB) and `out/drawn` (3.6 GB) beside the client's targets
   left none for `check.sh`'s coverage build ("No space left on device"). Delete them once the

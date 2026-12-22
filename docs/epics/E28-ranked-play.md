@@ -202,7 +202,9 @@ freezes for the network or the key; the original's screens are as before in ever
   for them, once, for both.
 - **E22** puts the client where the system can start it, registers `h3://` to run `open <link>`,
   and leaves the player's folder alone on an update or a removal (built 2026-12-22, E22 M4; `open`
-  answers "not yet"). E28 expects no more.
+  answers "not yet"). E28 expects no more. **E22 waits for this side**: the packaged `h3-client` cannot
+  join a server (`CLT-STUB-6`), and the first release may be held back until it can (SRV-Q47); E24 M8's
+  TCP/IP path would do for that too.
 - **E24 M8** T7c to T7e change the same Multiplayer dialog (TCP/IP's stage 2). M1's T5 adds only
   what Online does; it merges after T7c or takes its merge.
 - **E32** M6's options screen follows T4's layout guide.
