@@ -4773,9 +4773,10 @@ answers it now. The `expect` lines (§6.52) end eighteen of the twenty-one (not 
 
 ## 6.58 The review list's casts, the book's page turns, V (M6 T9, 2026-12-22)
 
-*Provisional* where the agent chose. The user read M6's review list on 2026-12-22 (17:51) and took each
-entry only where it is identical to the original; this section is the spell book's, the casts' and the
-view of the world's part (entries 11 to 15 and 20). @RECORDED@
+The user read M6's review list on 2026-12-22 (17:51) and took each entry only where it is identical to the
+original (18:40: exceptions for its slips, security and the like alone, each asked); this section is the
+spell book's, the casts' and the view of the world's part (entries 11 to 15 and 20). *Provisional* is the
+inner structure alone.
 
 **The casts' wait for their sound (entry 12).** `wait_for_sample` 0x59A4C0 with −1 stands in seven places,
 each on the handle `play_sound_file` 0x59A470 gave as the cast played its sound (the spell table's +0x4):
@@ -4794,10 +4795,25 @@ each on the handle `play_sound_file` 0x59A470 gave as the cast played its sound 
   after it. Then the sample is ended and the rest of the cast runs, the messages kept taken in order.
 - **None without a sample:** no driver, or Sound Volume 0 (`play_sample` 0x59A210), so the silent
   recordings end where they did. A refusal's or a failed draw's box plays none.
+- **The focus lost** (`sound_focus_lost` 0x599C40) stops the sample (AIL_stop_sample), so the wait's loop
+  leaves at once and what is left of the sound is cut (AIL_end_sample); lost and regained before the wait,
+  the sound plays on that much later.
 - **View Earth and View Air** play `view.wav` through `play_sound_async` and never wait for it.
+- **Recorded** (`cast-fly-sound`, `cast-visions-sound`, `cast-portal-sound`, `cast-scuttle-sound`,
+  `cast-boat-sound`: sound runs on the virtual clock, each twice, every frame exact): the end 1 251 ms after
+  Fly's click, a click made at 900 handled there; Visions' box closed at 560 and the wait to 1 781; the
+  landing's to 2 562; Scuttle Boat's to 2 018; Summon Boat's from its arrival's sound at 564 to 1 764. The
+  boats' dissolves differ from run to run in their random pixels alone, as the silent ones'.
+- **What the sound runs showed besides** (the silent ones hide it, everything falling into one
+  millisecond), each built: the status window's number of spell points stands until the end
+  (`status_window_choose` alone draws it); of the view without the sunk boat only its box shows until then,
+  the lake about it at its old colours; of a landing the minimap stands; and the mouse over the map after a
+  box sets the adventure cursor's **type** too, not its frame alone (`Loop::map_cursor`: a comparison's fault,
+  play sets it at the box's close, MCL-Q217 (b)).
 - **Ours** (`timeline::sounding`): `Cast::sample`, the length of the spell's sound (`casts::sound` names
   it) as the host plays it; `Loop::spell_sound` keeps its end, `Loop::wait_sample` holds the loop there
-  (`Sounding`: the actions queued, the mouse's point read at once) and runs the cast's end after it. A sound
+  (`Sounding`: the actions queued, the mouse's point read at once) and runs the cast's end after it;
+  `Hosted::focus` has the focus's changes, `Cue::EffectEnd` cuts the sound (`audio::Player`). A sound
   run gives it the installation's lengths (`paint`), play its player's own decoded clips
   (`cast_play::sample`): none muted, without a device or at the host's Sound Volume 0.
 - **MCL-Q289**: on the user's Windows the same call after a hot seat's cover did not wait (MCL-Q89 (a)).
@@ -4829,7 +4845,8 @@ least `cheapest_step_from` 0x4B1880 (the straight step from the hero's tile pric
 road's cost, else 100, on Cursed Ground the terrain's; the hero's Fly and Water Walk levels or the boat's),
 nothing about it tested. The engine has that price for the drop after a walk's step and tells no one; the
 reach the client asks agrees but for a hero with the points and no free tile about it. Not built:
-`MCL-STUB-145` says what the engine and the wire must tell.
+`MCL-STUB-145` says what the engine and the wire must tell. **Scuttle Boat's pointer** over the sunk boat,
+the other half of that entry, is a slip the user has fixed in play (MCL-Q290 (b), §6.27).
 
 **The casts refused without a box (entry 13).** None that a player can reach in the `faithful` profile
 differs from the original:
@@ -4851,31 +4868,42 @@ team's explored tiles are one layer and a Cover of Darkness is followed by `reve
 sound (`view.wav` is the spells'). The window is §6.46's with no reveal: the player's own explored map. Its
 close is View Earth's with nothing spent. Built: `Action::World`, the map's key `view-world` (V, a player's
 key file can change it), `Loop::world_asked` and `close_world`, its close given as `Cast::world`; on another
-player's turn in a server's view it opens too, leaving that turn's panel (*provisional*). The adventure
+player's turn in a server's view it opens too, leaving that turn's panel. The adventure
 options' first button waits for that dialog (`MCL-STUB-7`).
 
-**What Visions shows (entry 14, read alone).**
+**A right press on the map, with and without Visions (entry 14).** The wire tells all of it, so it is built:
+the monsters' and the heroes' popups, on any player's turn.
 
-- **A monster** (`monster_popup` 0x417150, `monster_quick_view_create` 0x52F8C0, both whole): a right press
-  held on it shows a 256 × 256 frame with the creature's portrait (`TwCrPort.def`) and one line: the size word
-  and **the plural, always**. When the *selected* hero sees by Visions (the day's level or a Rogue) and its
-  reach holds the tile, the line is the count and the name, **the singular for one** (from 1 000 the thousands
-  and "k"), and a second line tells its answer: join (GENRLTXT 244), join for the price (245), flee (246),
-  fight (247). It is the user's rule word for word. No hint, cursor or question reads Visions: the four
-  popups are its only callers.
-- **Another player's hero** (`hero_popup` 0x416590): the quick view with each stack's size word; from
-  Advanced Visions of *any* own hero whose reach holds it (or for an ally) the counts, the primary skills, the
-  spell points, morale and luck. A town and a garrison show their top level by Expert Visions alone.
-- **The wire tells all of it:** `GameQuery::Monster { hero, at }` (v144) answers the count and the answer with
-  its price, or nothing where the original shows the ordinary box, whose creature and size word the view's
-  monster has; `HeroInfo::quick` (v146) the hero's level, stacks and facts, Disguise applied; the towns' and
-  garrisons' views their level.
-- **The client's part:** the map's right press does nothing yet (`Action::RightPress`; no popup of the map
-  is built), so the size is the popups', not Visions': (1) the right press on the view (`tile_click_path`
-  0x40A5D0's right branch: which box a tile has) with a held box over the map and its place about the
-  click; (2) the monster's box, one dialog of three items and its query on the press; (3) the hero's quick
-  view, M6's (`hero_quick_view`, drawn at its top level) at level 1 too, over another colour. About two
-  tasks of T6's size with their recordings; the towns' and garrisons' popups and the objects' texts are the
-  same right press and would come with them.
+- **The press** (`tile_click_path` 0x40A5D0's right branch, 0x40A703 to 0x40A85C; no test of the turn): the
+  tile under the mouse as the last move gave it. At the view's middle cell (9, 8) with the hero lifted, on
+  its own player's turn, that hero; else by the tile's class 34 the hero, 54 the monster; 33, 98 and every
+  other class, and a tile not explored, the popups that are not built (`MCL-STUB-146`).
+- **Held** (`dialog_show_held` 0x530D30, `popup_run_held` 0x602A40): the mouse hidden, the tick alone (the
+  palettes' clock), until the right button's release or the left's press or release, which does nothing
+  more; every other message dropped. The map's redraws due meanwhile run at its end.
+- **Its place:** its middle on (32 × the cell's column, 32 × its row), the cell's corner without the view's
+  (8, 8), kept on the screen (0x4166F6, 0x417378).
+- **A monster** (`monster_popup` 0x417150, `monster_quick_view_create` 0x52F8C0, both whole): 256 × 256 with
+  the message box's frame in its own colours, the creature's portrait (`TwCrPort.def`) and one line: the size
+  word and **the plural, always**. When the *selected* hero sees by Visions (the day's level or a Rogue) and
+  its reach holds the tile, the line is the count and the name, **the singular for one** (from 1 000 the
+  thousands and "k"), and a second line tells its answer: join (GENRLTXT 244), join for the price (245), flee
+  (246), fight (247). It is the user's rule (MCL-Q200) word for word. No hint, cursor or question reads
+  Visions: the four popups are its only callers.
+- **A hero** (`hero_popup` 0x416590): the quick view in its owner's colours. Level 1, another team's: the
+  portrait, the name and the stacks with their size words. Level 2, for the viewer's team, or by the
+  Advanced Visions of *any* own hero whose reach holds it: the counts, the primary skills, the spell
+  points, morale and luck too. Under Disguise its owner sees it as its foes do (0x52EF5C asks no viewer,
+  A-72): built, in the hero screen's list and the town screen's portraits too (**MCL-Q291**); at Expert its
+  faction's best creature needs the view to tell the owner's own faction (`MCL-STUB-147`).
+- **Ours:** `h3_map_view::popup` (what each shows and where), `timeline::popups` (the press, the box held:
+  `Told::Popup`), a comparison's `[[popup]]` tables; in play `Loop::popup_asked`, laid out by
+  `crate::popup_play` from the engine's view: `GameQuery::Monster { hero, at }` (v144) for the count and the
+  answer, `HeroInfo::quick` (v146) for another's hero, its level, stacks and Disguise applied. Over a server
+  the map stands still with the mouse hidden until the answer came.
+- **In a network game** the original closes the popup at another machine's message (0x602AE5 to 0x602B17);
+  play closes it on another player's turn at a message the session kept (`Hosted::kept`), as every box.
+@POPUPS@
 
-**Sounds:** the casts' own, their rows set (`docs/exe/sounds.toml`); the page turns and V none.
+**Sounds:** the casts' own, their rows set (`docs/exe/sounds.toml`), the ocean's loop started again by the
+lift as the book opens (`hero_select` 0x4180FF: compared since T9); the page turns, V and the popups none.

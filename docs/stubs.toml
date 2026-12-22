@@ -411,6 +411,20 @@ epic   = "E16"
 # reason = "Whether a hero can still move after a jump (Town Portal, Dimension Door) is whether the engine's reach (`GameQuery::Moves`) holds a tile, not the original's test (E24 M6 T9, design-m6 section 6.58): `hero_can_move` 0x4E5F30 compares the points left with the cheapest straight step from the hero's own tile, priced against itself (`cheapest_step_from` 0x4B1880), whatever stands around it. The two differ for a hero that has the points and no free tile about it (a door into a closed pocket): the original's Move Reminder and Next Hero still count it, play's do not. After a walk they agree (the engine drops points below that step to 0, ADV-MOV-006). Needs the engine and the wire: a `can_move: bool` beside `movement` in the own view of a hero (`h3_adventure::OwnHeroView`, the wire's own hero), true when `Pricing::left_by(mode, None, tile, movement)` of the hero's own tile leaves points (the drop's own price, with `ADV-QUIRK-17`), so that a view set up again has it too; the client then takes it in `Loop::cast_points` and `engine::panels` in place of the reach and of points above 0"
 # epic   = "E24"
 
+# MCL-STUB-146, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-146` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-146"
+# where  = "clients/crates/h3-map-view/src/timeline/popups.rs::Loop::popup_of"
+# reason = "A right press on the adventure screen shows the popups of monsters and heroes alone (E24 M6 T9, design-m6 section 6.58). Missing of the original's: every other tile's text (`object_popup_text` 0x4137C0, an unexplored tile's too), a town's popup (`town_popup` 0x4167A0 at the level the wire's town view tells) and a garrison's (`garrison_popup` 0x416F80); the hero list's and the town list's rows' quick views and the panels' items' help texts (the user's hand test of kit m7b, the lane's inbox, 2026-12-21). The press, the held box, its place and the wire's facts are there. Built by the adventure screen's next task (the lane HANDOFF's `Next`: right presses)"
+# epic   = "E24"
+
+# MCL-STUB-147, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-147` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-147"
+# where  = "clients/crates/h3-map-view/src/hero.rs::disguised"
+# reason = "An own hero's quick view under Expert Disguise shows its true army (E24 M6 T9, design-m6 section 6.58, MCL-Q291): the original shows its owner, as every viewer, each stack as the most valuable creature of the owner's chosen faction with no count (`hero_displayed_army` 0x52EFDF, game +0x1F6B0), and the wire tells no player its own resolved faction (TWN-SET-001: a Random choice is drawn at the setup). Needs the wire: `faction: Option<u16>` for the viewer's own player in its observation (`wire::game::Player`, told to that player alone); the client then passes it to `h3_game::shown_stacks`. Below Expert it is built"
+# epic   = "E24"
+
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-200.
 

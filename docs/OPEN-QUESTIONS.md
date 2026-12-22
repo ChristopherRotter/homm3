@@ -1184,6 +1184,16 @@ none after a landing. **Built:** (a), the review list's entry 12. **Recommendati
 the original on Windows with the sound on: cast Fly and click a tile at once; the path shows only when the
 sound is over, or (b) if it shows at once. Blocks nothing.
 
+#### MCL-Q291 — An own hero under Disguise shows its owner the disguise too (E24 M6 T9, a reading and a recording)
+
+The quick view (a right press on a hero on the map, in the hero screen's list, on a town screen's portrait)
+tests no viewer before it applies Disguise (`hero_displayed_army` 0x52EF5C; A-72, `ADV-QUIRK-85`, which the
+engine does not reproduce): the owner's own popup shows every stack as its strongest creature, from Advanced
+with the count 0. It can be read as meant (the owner sees what the others see) or as a slip (the true army is
+on the hero screen all the same). **Options:** (a) the original's, as built now below Expert
+(`MCL-STUB-147`); (b) the true army for its owner, as play had it. **Recommendation:** (a): nothing is lost,
+the hero screen tells the truth, and it is the only sign on the map that the spell is on. Blocks nothing.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

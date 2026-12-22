@@ -1,0 +1,32 @@
+# A right press on the map in play (E24 M6 T9; clients/map/games/popup.window.txt; design-m6 §6.58):
+# Red's hero, an Elementalist (class 17) of Power 10 with Advanced Air Magic knowing Visions and
+# Disguise, among four monsters (one creature, five, 1200, 30), a hero of Red's and Blue's hero.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [12, 14], class = 17, spells = [2, 4], map_army = [[13, 50], [0, 7]], map_primary = [1, 1, 10, 8], map_secondary = [[7, 2], [15, 2]] },
+    { at = [15, 12], class = 0, map_army = [[0, 10], [13, 2]] },
+    { at = [9, 11], owner = 1, map_army = [[0, 12], [2, 6], [13, 1200]] },
+]
+towns = [{ at = [6, 30], faction = 0, owner = 0, buildings = "fort" }]
+view = [3, 6, 0]
+
+[[objects]]
+def = "AvWPike.def"
+at = [6, 9]
+monster = { count = 1, disposition = 0 }
+
+[[objects]]
+def = "AvWPike.def"
+at = [16, 9]
+monster = { count = 5, disposition = 0 }
+
+[[objects]]
+def = "AVWpeas.def"
+at = [18, 19]
+monster = { count = 1200, disposition = 4, never_flees = true }
+
+[[objects]]
+def = "AVWpeas.def"
+at = [6, 19]
+monster = { count = 30, disposition = 3 }

@@ -661,19 +661,20 @@ questions, 14 stubs.
 
 **Spell book and casts**
 
-11. **The pages turn without their animation,** whatever "Animate SpellBook" says (on by default in the
-    original), as in the battle's book (`h3_ui::book`).
-12. **The map goes on at once after a cast;** the original waits until the spell's sound has ended (Fly,
-    Water Walk, Disguise, Visions, Town Portal's and Dimension Door's landings) (§6.23, §6.25, §6.29).
-13. **A cast refused for a reason the original has no box for** (too few points at the target's choice,
-    say) closes the book or the target's dialog with nothing shown, free of charge (§6.29, §6.50).
-14. **Visions** costs its points and shows its box, but nothing uses its level yet: a monster's box and
-    a hero's quick view come with the adventure screen's next work (§6.29).
+11. **The pages turn** with the original's animation, unless "Animate SpellBook" is off: made identical at
+    T9 (§6.58). The battle's book turns them without it still (the client lane's inbox).
+12. **After a cast** the map waits until the spell's sound has ended: made identical at T9 (§6.58); asked
+    whether the user's Windows waits (MCL-Q289).
+13. **A cast refused for a reason the original has no box for:** none that a player can meet differs from the
+    original (§6.58's table).
+14. **Visions:** a right press on a monster and on a hero shows the original's popup, the numbers under
+    Visions: made identical at T9 (§6.58; MCL-Q291). Every other tile's right press, and the lists', show
+    nothing yet (`MCL-STUB-146`).
 15. **After the cast:** Scuttle Boat's pointer gives way to the map's once the boat is sunk, as every
     other cast's (the original leaves it until the mouse reaches another tile: a slip, fixed in play
     by the user's word, MCL-Q290). After a jump that leaves
     hardly any movement, whether the hero "may still move" is what the path search reaches, not the
-    original's cheapest step (§6.27, §6.51).
+    original's cheapest step: it needs the engine and the wire (`MCL-STUB-145`, §6.58).
 
 **Meeting**
 
@@ -690,8 +691,8 @@ questions, 14 stubs.
 
 **Altar, Hill Fort, view of the world, combinations**
 
-20. **The view of the world** opens by View Earth and View Air alone: the V key and the adventure
-    options' button for the plain view are not placed yet (§6.46, §6.47).
+20. **The view of the world** opens by V too, the plain view (made identical at T9, §6.58); the adventure
+    options' button for it waits for that dialog (`MCL-STUB-7`; §6.46, §6.47).
 21. **The question to assemble a combination after a gain** (a purchase, a pickup, a reward), answered
     yes in a market or before a level-up, is carried out once that window closes; nothing on the
     screen shows the difference. Two combinations completed by one gift, more than seven artifacts in

@@ -1160,12 +1160,17 @@ def look_over_view(game, mem, sit, points):
     mem.reach = reach
     game.move(690, 212)
     game.move(*h3adv.PARK)
-    # The bar empty before the look (E24 M6 T9: a busy machine's stage can end before the parking's
-    # own item was looked at): the parking's hint now.
-    h3adv.wait_for(lambda: status_bar_text(mem) == before
-                   or before is None and status_bar_text(mem) is not None,
-                   lambda: f"the status bar's hint as before the look ({before!r}, now "
-                           f"{status_bar_text(mem)!r})", 10)
+    try:
+        h3adv.wait_for(lambda: status_bar_text(mem) == before,
+                       lambda: f"the status bar's hint as before the look ({before!r}, now "
+                               f"{status_bar_text(mem)!r})")
+    except TimeoutError as late:
+        # Before the look the bar still named the item before the parking's (E24 M6 T9: a busy
+        # machine's stage ends before the game looked at it, the minimap's hint standing): the
+        # parking's now, which the live part takes; anything else fails.
+        if [int(v) for v in mem.cursor()[2:]] != list(h3adv.PARK):
+            raise
+        print(f"the parking looked at anew: {late}", flush=True)
     manager = mem.u32(h3mem.ADVENTURE_MANAGER_POINTER)
     mem.write_u32(manager + 0xEC, 0xFFFFFFFF)
     mem.write_u32(manager + 0xF0, 0xFFFFFFFF)
