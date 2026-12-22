@@ -1356,34 +1356,53 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                                 slot: u8::try_from(slot).unwrap_or(u8::MAX),
                             },
                         };
-                        if let Some(why) = engine.apply(command)? {
-                            notes.push(format!("at {t} ms the engine refused the hire: {why}"));
-                            false
-                        } else {
-                            // The price on the resource bar at once (`town_tavern_click`'s
-                            // `town_screen_refresh` 0x5D8301 before the dissolve: recorded).
-                            let paid = charged(treasury_now, (before, engine.treasury()))?;
-                            treasury_now = Some(paid);
-                            let shown_bar = panels::resource_bar_of(
-                                &layout,
-                                0,
-                                Some(&paid),
-                                date,
-                                &texts,
-                                Bugs::Original,
-                            );
-                            bar_draws = layout
-                                .resource_bar
-                                .draws(&shown_bar, &layout.player_palette);
-                            let after = engine.facts(given, &battle_tables)?;
-                            let mut ours = played(&after, Some(engine.place), shown.len(), notes)?;
-                            let before = shown.last().ok_or("no facts shown")?;
-                            ours.keep_panel(before);
-                            let music = kit.music(ours.faction).to_owned();
-                            let link = chain.push((ours, music));
-                            shown.push(&link.item.0);
-                            screen.give(town_of(&mut kit, &link.item, &towns)?);
-                            true
+                        match engine.played(command)? {
+                            Err(why) => {
+                                notes.push(format!("at {t} ms the engine refused the hire: {why}"));
+                                false
+                            }
+                            Ok(events) => {
+                                // The price on the resource bar at once (`town_tavern_click`'s
+                                // `town_screen_refresh` 0x5D8301 before the dissolve: recorded).
+                                let paid = charged(treasury_now, (before, engine.treasury()))?;
+                                treasury_now = Some(paid);
+                                let shown_bar = panels::resource_bar_of(
+                                    &layout,
+                                    0,
+                                    Some(&paid),
+                                    date,
+                                    &texts,
+                                    Bugs::Original,
+                                );
+                                bar_draws = layout
+                                    .resource_bar
+                                    .draws(&shown_bar, &layout.player_palette);
+                                let after = engine.facts(given, &battle_tables)?;
+                                let mut ours =
+                                    played(&after, Some(engine.place), shown.len(), notes)?;
+                                let before = shown.last().ok_or("no facts shown")?;
+                                ours.keep_panel(before);
+                                let music = kit.music(ours.faction).to_owned();
+                                let link = chain.push((ours, music));
+                                shown.push(&link.item.0);
+                                screen.give(town_of(&mut kit, &link.item, &towns)?);
+                                // The hired hero's visit (`town_tavern_click` 0x5D846C), its events'
+                                // boxes as play's (`Hosted::hire_hero`; E24 M7 T9, `tavern-hire-visit`).
+                                let (view, id) = (engine.view(), engine.town_at(entry.town)?);
+                                let hired = town_play::Bars::of(&view, &after, engine.place)
+                                    .and_then(|bars| bars.heroes[1]);
+                                let visited = ([None, hired], VisitedTown::of(&view, id, &[0]));
+                                let rules = &engine.begun.rules;
+                                let visiting = town_play::levels::visiting(
+                                    &events,
+                                    visited,
+                                    (Some(&view), rules),
+                                    &texts,
+                                );
+                                engine_ups.extend(visiting.levels);
+                                screen.build_visit(visiting.steps);
+                                true
+                            }
                         }
                     }
                     None => false,
