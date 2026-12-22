@@ -31,8 +31,8 @@ budget held); their tasks in
   T7c5 to T7c8 (the scores of policy 33, 40 and 41, the turns' cost cut), T7c9 (both variants'
   turn times, inside the budget), T7d1 to T7d8 (the rules and stubs built before the full run),
   T7d12 (the fair player pays for what its seat is given, AI-Q101), T7d13 (a gate closed after a
-  trip and back, AI-Q102), T7e (the fair variant the default, AI-Q100) and T7f1. Left:
-  - The new baseline of `computer-turns-towns-36`, once.
+  trip and back, AI-Q102), T7e (the fair variant the default, AI-Q100), T7f1 and T7f2 (the full
+  checks and the benches' baselines). Left:
   - **T7f**, the closure.
 - **After E12's increment 4** (the adventure lane's T38 to T41, `docs/lanes/adventure/QUEUE.md`):
   **the computer policy's half**. Its pull requests change the policy's code themselves

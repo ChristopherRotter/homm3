@@ -72,8 +72,8 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   and AI-Q99 to AI-Q102. The fair variant's lost games gave four faults, an ablation one bad guess:
   0.242 to parity on generated maps. Its turns broke the budget, so the world and the planning were
   cut by instruction counts (the wall clock of the shared machine was no measure). Records:
-  `E31-log.md` T7c1 to T7f1.
-  **In progress:** the whole tests on the merged switch, T7f.
+  `E31-log.md` T7c1 to T7f2.
+  **In progress:** T7f, with the user: the two pull requests, AI-Q97, AI-Q98, the open stubs.
 
 ### 2026-12-21 (night) — E31 T7b2: the head-to-head harness
 

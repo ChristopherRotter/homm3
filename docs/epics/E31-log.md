@@ -5585,3 +5585,16 @@ In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policie
   `--variant fair` gave), and `h3 ai trace` prints the same bytes (Fort Noxis, seven days). No golden
   replay takes a command from the computer player: they hold recorded commands. `bench-check` was not
   run: its baseline is past the threshold anyway (T7c6).
+
+## T7f2 — the full checks on the merged branch, the baselines (2026-12-22, increment 7)
+
+- **On `b1dcfe04c`** (every task to T7e, `master` 52abbe834): 5 706 tests, clippy over the workspace,
+  coverage, determinism, `ffi-smoke`, `check-packaging`, `clients-lock` and the document checks pass.
+  Not run here: `deny` (CI's) and the original-data step (no LOD archives in the sandbox).
+- **Three baselines set anew**, every other workload inside its threshold, the lane-only ones too:
+
+  | workload | before | now | why |
+  |---|---|---|---|
+  | `computer-turns-towns-36` | 23 423 363 811 | 19 973 219 355 (-14.7 %) | the games moved (T7d), the searches boxed (T7c6, T7c9) |
+  | `build-banks-xl-144` | 8 063 621 | 7 892 716 (-2.1 %) | the compiler's layout of `StaticMap::finish` and `::put`; `master` 8 058 792 |
+  | `build-trades-xl-144` | 14 644 448 | 14 281 454 (-2.5 %) | the same; `master` 14 643 660 |

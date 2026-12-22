@@ -197,7 +197,9 @@ a pilot) a draw, half a point each.
   faithful one; the server, map-client and client lanes told. No choice, version or hash moved.
   `E31-log.md` T7e.
 - **T7f1** (2026-12-22): the closure's audit found AI-QUIRK-3 without its regression test: written.
-  The rest of T7f waits for the closure. `E31-log.md` T7f1.
+  `E31-log.md` T7f1.
+- **T7f2** (2026-12-22): the full checks on the merged branch, three baselines set anew. The rest of
+  T7f waits for the user. `E31-log.md` T7f2.
 
 ## Not in E31
 

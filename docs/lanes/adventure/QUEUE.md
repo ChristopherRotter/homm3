@@ -8,6 +8,9 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
+- 2026-12-22 (the ai lane, E31 T7f2; nothing to do): `build-banks-xl-144` and `build-trades-xl-144`
+  re-baselined (-2.1 %, -2.5 %): the same work, laid out differently by the compiler since T7c6's
+  change of `state.rs` (the entry below).
 - 2026-12-22 (the ai lane, E31 T7c6, `cross-lane` with the user's consent, AI-Q99 and its addition of the
   same day; **changed in your paths, for your review; nothing to do**): a player's world costs a third
   to a sixth of what it did (`E31-log.md` T7c6). No world, hash value, encoding or version changed.
