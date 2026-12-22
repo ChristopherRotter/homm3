@@ -23,10 +23,10 @@
 //! [`Laying`] lays out what shows over the window, for this and for play's (`crate::altar_play`).
 
 use std::collections::VecDeque;
-use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use h3_battle_client::writes;
 use h3_contracts::PlayerId;
 use h3_formats::lod::LodArchive;
 use h3_game::{Actor, GameRuleset, Viewer};
@@ -790,12 +790,15 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         None => "cursor default".into(),
     });
     let screen = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
-    if let Some(dir) = options.out.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    }
-    let png = h3_render::png::encode(&screen);
-    fs::write(&options.out, png).map_err(|e| format!("{}: {e}", options.out.display()))?;
+    write_png(&options.out, &h3_render::png::encode(&screen))?;
     Ok(lines)
+}
+
+fn write_png(out: &Path, png: &[u8]) -> Result<(), String> {
+    if let Some(dir) = out.parent() {
+        writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
+    writes::write(out, png).map_err(|e| format!("{}: {e}", out.display()))
 }
 
 #[cfg(test)]

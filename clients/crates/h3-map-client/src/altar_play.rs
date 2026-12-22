@@ -178,7 +178,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
 
     /// `answer` sent through the session: whether it was taken (told).
     fn send(&mut self, answer: WireAnswer, now: u64) -> Result<bool, String> {
-        let refused = self.s.answer(now, answer.clone())?;
+        let refused = self.s.answer(now, answer)?;
         self.lines.push(match &refused {
             None => format!("the Altar's {answer:?} taken"),
             Some(why) => format!("the Altar's {answer:?} refused: {why}"),
@@ -213,10 +213,10 @@ impl<'s, 'a> Hosted<'s, 'a> {
             }
             Answer::Level(offer) => {
                 let mut events = Vec::new();
-                if let Some(offer) = offer {
-                    if self.send(WireAnswer::LevelUp { offer }, now)? {
-                        events = self.s.last_events();
-                    }
+                if let Some(offer) = offer
+                    && self.send(WireAnswer::LevelUp { offer }, now)?
+                {
+                    events = self.s.last_events();
                 }
                 self.told(&events, true)?;
             }
