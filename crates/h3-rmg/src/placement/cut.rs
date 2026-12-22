@@ -60,6 +60,26 @@ pub struct Site {
     pub at: [i32; 2],
 }
 
+/// Edge `k` of a map of `side` units, counterclockwise from the right one, as a site seen from a
+/// centre at `at`: the centre's mirror image and its distance squared. A centre on an edge is its
+/// own image; the way out stands for it.
+fn edge(k: u16, side: i32, [x, y]: [i32; 2]) -> ([i32; 2], i64) {
+    let off = match k {
+        0 => side - x,
+        1 => side - y,
+        2 => x,
+        _ => y,
+    };
+    let out = (2 * off).max(1);
+    let to = match k {
+        0 => [out, 0],
+        1 => [0, out],
+        2 => [-out, 0],
+        _ => [0, -out],
+    };
+    (to, 4 * i64::from(off) * i64::from(off))
+}
+
 /// A side of the polygon under the knife, and the corner it ends in, counterclockwise.
 #[derive(Debug, Clone, Copy)]
 struct Side {
@@ -79,30 +99,20 @@ impl Side {
     /// `site`'s side of the cell around `at`.
     fn new(site: Site, at: [i32; 2]) -> Self {
         let to = minus(site.at, at);
+        Self::at(site.id, to, dot(to, to))
+    }
+
+    /// The side of a site at `to`, `far` its distance squared.
+    fn at(site: u16, to: [i32; 2], far: i64) -> Self {
         Self {
             to,
-            far: dot(to, to),
+            far,
             corner: [0; 2],
             over: 1,
             near: [0; 2],
             rounded: false,
-            site: site.id,
+            site,
         }
-    }
-
-    /// The map's edges around `at`, on a map of `side` units, counterclockwise from the right one,
-    /// their ids from `first` on: each halfway to the centre's mirror image. A centre on an edge is
-    /// its own; the way out stands for it.
-    fn edges(first: u16, side: i32, [x, y]: [i32; 2]) -> [Self; 4] {
-        [(1, side - x, 0), (1, side - y, 1), (-1, x, 0), (-1, y, 1)].map(|(sign, off, axis)| {
-            let mut to = [0; 2];
-            to[axis] = sign * (2 * off).max(1);
-            let id = first + axis as u16 + if sign < 0 { 2 } else { 0 };
-            Self {
-                far: 4 * i64::from(off) * i64::from(off),
-                ..Self::new(Site { id, at: to }, [0; 2])
-            }
-        })
     }
 
     /// Ends the side where `next` begins (`next` turns left of it, by less than a half).
@@ -354,23 +364,33 @@ impl Cutter {
         out: &mut Cell,
     ) {
         let at = centre.at;
-        let edges = Side::edges(self.edges, level.side, at);
-        // The centre has a cell of its own, and a site on it no side.
-        let side = |s: Site| (s.at != at).then(|| Side::new(s, at));
+        let edge = |k: u16| edge(k, level.side, at);
         self.round += 1;
         self.ring.clear();
         for id in former.corners.iter().map(|c| c.site) {
-            let edge = id.checked_sub(self.edges);
-            let edge = edge.and_then(|k| edges.get(usize::from(k)).copied());
-            if let Some(side) = edge.or_else(|| site(id).and_then(side)) {
-                self.tried[usize::from(id)] = self.round;
-                self.ring.push(side);
+            let seen = match id.checked_sub(self.edges) {
+                Some(k) => Some(edge(k)),
+                None => site(id).map(|s| {
+                    let to = minus(s.at, at);
+                    (to, dot(to, to))
+                }),
+            };
+            // The centre has a cell of its own, and a site on it no side.
+            if let Some((to, far)) = seen.filter(|(to, _)| *to != [0; 2])
+                && let Some(tried) = self.tried.get_mut(usize::from(id))
+            {
+                *tried = self.round;
+                self.ring.push(Side::at(id, to, far));
             }
         }
         if !self.close() {
             // From the whole map on.
             let ring = core::mem::take(&mut self.ring);
-            self.ring.extend(edges);
+            let first = self.edges;
+            self.ring.extend((0..4).map(|k| {
+                let (to, far) = edge(k);
+                Side::at(first + k, to, far)
+            }));
             self.close();
             for side in &ring {
                 self.cut(*side);
@@ -378,12 +398,15 @@ impl Cutter {
             self.ring = ring;
         }
         let mut reach = self.round_corners();
-        for side in edges {
-            if self.tried[usize::from(side.site)] != self.round
-                && may_cut(self.polygon.iter().map(|c| c.near), side.to, side.far)
-                && self.cut(side)
-            {
-                reach = self.round_corners();
+        for k in 0..4 {
+            let id = self.edges + k;
+            if self.tried[usize::from(id)] != self.round {
+                let (to, far) = edge(k);
+                if may_cut(self.polygon.iter().map(|c| c.near), to, far)
+                    && self.cut(Side::at(id, to, far))
+                {
+                    reach = self.round_corners();
+                }
             }
         }
         for s in level.sites {
@@ -413,16 +436,9 @@ impl Cutter {
         let mut bounds = [i32::MAX, i32::MAX, i32::MIN, i32::MIN];
         (out.borders, out.touches, out.zones) = (0, 0, 0);
         out.corners.clear();
-        // From the site of the least id on, so that equal cells are written alike.
-        let least = self.polygon.iter().enumerate().min_by_key(|(_, s)| s.site);
-        let (end, start) = self.polygon.split_at(least.map_or(0, |(k, _)| k));
-        let mut a = end.last().or(start.last()).map_or([0; 2], |s| s.near);
-        for s in start.iter().chain(end) {
+        let mut a = self.polygon.last().map_or([0; 2], |s| s.near);
+        for s in &self.polygon {
             let b = s.near;
-            out.corners.push(Corner {
-                site: s.site,
-                at: b,
-            });
             let along = minus(b, a);
             let length = dot(along, along);
             // A border's middle moves by up to half its length or half the lesser size
@@ -462,6 +478,15 @@ impl Cutter {
             first[1] += i64::from(a[1] + b[1]) * twice;
             second += (twice >> 4) * (dot(a, a) + dot(a, b) + dot(b, b));
             a = b;
+        }
+        // From the site of the least id on, so that equal cells are written alike.
+        let least = self.polygon.iter().enumerate().min_by_key(|(_, s)| s.site);
+        let (end, start) = self.polygon.split_at(least.map_or(0, |(k, _)| k));
+        for part in [start, end] {
+            out.corners.extend(part.iter().map(|s| Corner {
+                site: s.site,
+                at: s.near,
+            }));
         }
         let ([x, y], [x0, y0, x1, y1]) = (centre.at, bounds);
         out.bounds = [x + x0, y + y0, x + x1, y + y1];
