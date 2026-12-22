@@ -343,7 +343,8 @@ fn a_reach_asked_as_a_view_opens_is_shown_from_its_first_frame() {
     start.moves = Some(Vec::new());
     start.host = Some(Hosted::default());
     start.pointer = on(5, 4);
-    start.sound = Some(sound(tiles(8, |_, _| 2, |_, _| None)));
+    let tiles = crate::sound::tests::tiles(8, |_, _| 2, |_, _| None);
+    start.sound = Some(crate::sound::tests::sound(tiles));
     let mut replay = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
     assert!(!replay.take_cues(0).unwrap().is_empty());
     replay.give(5, Action::Pointer(on(6, 6)));
