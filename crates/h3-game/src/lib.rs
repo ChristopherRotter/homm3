@@ -54,6 +54,7 @@ mod end;
 pub mod facts;
 mod garrisons;
 mod glance;
+mod held;
 mod legal;
 mod looks;
 mod manage;
@@ -155,6 +156,7 @@ pub use h3_towns::{
 /// length, design §169; a [`TownScreenView`]'s too); since E09 T47b its `guild`'s slots; since E09
 /// T68b its `pond`'s week.
 pub use h3_towns::{Counts, GuildSlots, PondDraw, Summoned};
+pub use held::{HeldArtifact, HeldLift, HeldRefusal, held_artifact};
 pub use legal::{
     cast_target_refusal, default_answer, hire_range, legal_cast_targets, legal_commands,
     legal_management, legal_moves, legal_route, legal_town_management, monster_glance, split_range,
@@ -173,7 +175,7 @@ pub use setup::{
     GameSetupError, Handicap, HeroArmy, HeroArtifactsSetup, HeroDetailsSetup, PlayerSetup,
     TimedEventSetup,
 };
-pub use state::{BookSpell, GameState, MonthKind, OpenBattle};
+pub use state::{BookSpell, GameState, MonthKind, OpenBattle, Trade};
 pub use system::SystemCommand;
 pub use town::hire::{HiredPart, TavernError};
 pub use town::market::MerchantsView;

@@ -170,6 +170,58 @@ fn the_system_options_change_the_settings_and_return_hands_them_back() {
     assert!(!in_play.settings.show_route);
 }
 
+/// E24 M8 (design-m8 §8.53; the second hand test: "Music and effect volume did nothing"): the bars'
+/// volumes at their press, each its own, before the dialog closes; and the file's, which a
+/// battle's combat options write, read again.
+#[test]
+fn the_volumes_are_the_bars_at_their_press_and_the_file_s_after_a_battle() {
+    let Some((layout, batch)) = staged() else {
+        return;
+    };
+    let (keys, _) = h3_battle_client::window::load_keys::<Command>(None).unwrap();
+    let words = words();
+    let file = std::env::temp_dir().join("h3-client-in-play-volumes.toml");
+    fs::write(&file, "[battle]\nmusic_volume = 5\nsound_volume = 5\n").unwrap();
+    let mut in_play = InPlay::new(
+        (&layout.message, &batch, &layout.player_palette),
+        (&layout.system_options, &words),
+        (&keys, Bugs::Fixed, true),
+        system::Settings::FIRST_RUN,
+        Some(&file),
+    );
+    let mut dialog = in_play.system_options(0, 0, true).unwrap();
+    assert_eq!(dialog.volumes(), Some((5, 5)));
+    // The music's fourth bar (volume 3).
+    click(dialog.as_mut(), (254, 433));
+    assert_eq!(dialog.volumes(), Some((3, 5)));
+    assert!(dialog.closed().is_none());
+    tap(dialog.as_mut(), Key::Escape);
+    drop(dialog);
+    assert_eq!((in_play.settings.music, in_play.settings.effects), (3, 5));
+    // A battle's combat options' volumes in the file: the host's from the next reading.
+    let text = fs::read_to_string(&file).unwrap();
+    let text = text
+        .replace("music_volume = 3", "music_volume = 1")
+        .replace("sound_volume = 5", "sound_volume = 0");
+    fs::write(&file, text).unwrap();
+    assert_eq!(in_play.settings().music, 3);
+    in_play.read_again();
+    assert_eq!(
+        (in_play.settings().music, in_play.settings().effects),
+        (1, 0)
+    );
+    // No file, or one that does not read: the host's stay.
+    fs::write(&file, "[battle").unwrap();
+    in_play.read_again();
+    in_play.file = None;
+    in_play.read_again();
+    assert_eq!(
+        (in_play.settings().music, in_play.settings().effects),
+        (1, 0)
+    );
+    fs::remove_file(&file).unwrap();
+}
+
 #[test]
 fn the_boxes_over_the_system_options_take_every_input_until_closed() {
     // E27 M5 T3a (`opt-questions`): Load's click asks GENRLTXT 579 over the dialog, no stub; its

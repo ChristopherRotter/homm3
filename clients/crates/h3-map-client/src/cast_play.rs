@@ -37,7 +37,6 @@ use h3_protocol::wire::game::{AdventureEvent, GameEvent, GameObservation, Pos as
 use h3_ui::text::{Args, Catalogue};
 
 use crate::audio::{Library, Player};
-use crate::dialogs::Settings;
 use crate::paint;
 use crate::window::{Refusal, Session, Targets};
 use crate::world_play;
@@ -273,22 +272,16 @@ pub(crate) fn chosen(
 
 /// How long the sound of `cast`'s spell plays in play, ms (E24 M6 T9, design-m6 §6.58), which the
 /// map waits for as the original (`h3_map_view::live::Cast::sample`): none where none is heard,
-/// no device or the effects off ([`heard`]), and for a name the installation does not hold.
+/// no device or the effects at 0 ([`Player::effects_heard`]: `play_sample` 0x59A210 starts no sample
+/// then), and for a name the installation does not hold.
 pub(crate) fn sample(
     audio: Option<&(Library, Player)>,
-    settings: Option<Settings>,
     (art, cast): (&CastArt, &Cast),
 ) -> Option<u32> {
-    let (library, _) = audio.filter(|(_, player)| heard(player.effects_on, settings))?;
+    let (library, _) = audio.filter(|(_, player)| player.effects_heard())?;
     casts::sound(art, cast.spell)
         .and_then(|name| library.sample(name))
         .map(paint::length_of)
-}
-
-/// Whether the effects are heard: the window's own switch `on`, and the host's Sound Volume above 0
-/// (`play_sample` 0x59A210 starts no sample at 0, so nothing is waited for).
-fn heard(on: bool, settings: Option<Settings>) -> bool {
-    on && settings.is_none_or(|s| s.effects > 0)
 }
 
 /// The viewer's hero `hero`'s name in `view` as a cast's box writes it (GENRLTXT 334, 337): its
@@ -304,22 +297,4 @@ pub(crate) fn hero_name(view: &GameObservation, hero: u16, texts: &Catalogue) ->
     h3_map_view::engine::hero_names(view)
         .remove(&kind)
         .unwrap_or_else(|| texts.text(&status::hero_key(kind), &Args::new()))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{Settings, heard};
-
-    /// E24 M6 T9: the effects heard with the window's switch and a Sound Volume above 0 alone.
-    #[test]
-    fn a_cast_waits_for_a_sound_heard_alone() {
-        let at = |effects| {
-            Some(Settings {
-                effects,
-                ..Settings::default()
-            })
-        };
-        assert!(heard(true, None) && heard(true, at(1)));
-        assert!(!heard(true, at(0)) && !heard(false, at(5)) && !heard(false, None));
-    }
 }

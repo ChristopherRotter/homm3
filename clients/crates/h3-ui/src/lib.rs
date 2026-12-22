@@ -3,7 +3,8 @@
 //! lane's), common to both lanes as the client foundation is. [`clock`] is a viewer's clock in the
 //! window, [`cursor`] the game's mouse cursor with [`sprite`], the decoded DEF it draws; [`ui`] the
 //! dialog items a screen is made of and their draw items, [`paint`] their drawers (E24 M3 T2a);
-//! [`edit`] a dialog's edit field (its text, caret and keys), [`input`] a dialog's press, hold and release of its buttons, boxes and bars, one implementation
+//! [`edit`] a dialog's edit field (its text, caret and keys), [`chat`] a chat's edit over it (E24
+//! M8: the map's keys and the battle's line), [`input`] a dialog's press, hold and release of its buttons, boxes and bars, one implementation
 //! for the battle's dialogs and the shell's (E27 M2 T3a, decision 20), [`press`] the DEF buttons'
 //! press sample the map's dialog models report (E24 M7 T8b); [`text`] the string
 //! catalogue and its language packs; [`keys`] the table of what each key does, generic over a viewer's commands;
@@ -39,6 +40,7 @@
 extern crate alloc;
 
 pub mod book;
+pub mod chat;
 pub mod clock;
 pub mod cursor;
 pub mod edit;

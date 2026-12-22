@@ -502,54 +502,92 @@ while the names joined are fewer than their count less two, then ", & " for the 
 joint alone ", & ". **Recommended (b)** (a text's slip, no rule). Built (a) meanwhile
 (`h3_map_view::ending::Words::team`).
 
+#### MCL-Q185 — The menus' music in the network lobby (E24 M8, the second hand test; a reading)
+
+The user (2026-12-22): "I'm also rather sure it shouldn't keep playing in the lobby". Read: the
+original's menus ask for `MainMenu` at the main menu (0x4FB6F2), New Game's and Load Game's menus
+(0x4D5922) and the campaigns' dialogs alone; nothing in the Multiplayer dialog, the scenario screen
+(single, host or guest alike) or the loading screen asks for, stops or fades music. All 19 calls of
+`play_music`, the 15 functions that call `music_track_play` and the three callers of
+`music_fade_out` were looked at (the fades: the hot seat's cover, a network game's "your turn"
+window, a campaign's briefing). So the main menu's track plays on through the lobby and the loading
+screen until the map asks for its terrain's. What was wrong here was the window without the focus: the menus'
+music played on behind the other window (fixed, design-m8 §8.53; the original fades it out).
+Options: (a) as the original's: the track plays on in the lobby, silent while another window is in
+front; (b) the client fades it out as the network scenario screen opens, back at the menus.
+**Recommended (a)**: it is what the original does by this reading, and with the focus held the two
+windows of one PC no longer sound at once. Built (a). Blocks nothing.
+
+#### MCL-Q186 — A network game's "your turn" box (E24 M8, the second hand test; a reading)
+
+Each time another player's turn has ended and the viewer's comes, the original's network game brings
+its window to the front (restored if minimised), fades the music out, plays `SysMsg.wav` and shows a
+box, GENRLTXT 14 ("%s's turn.") with the player's crest; after 15 s without an answer it flashes the
+window, sounds and asks again until the turn's time is out (`network_turn_window` 0x419C80). The
+client passed the turn with neither sound nor box. Since this fix it sounds (`sysmsg.wav`, without
+the focus too) and the terrain's music comes back; the box and the window's coming to the front are
+not built (`MCL-STUB-81`). Options: (a) the original's whole: the box, the window raised; (b) the
+sound alone, and the window's button in the task bar flashing while it lacks the focus; (c) the
+sound alone. **Recommended (b)**: a player waiting in another window learns that it is his turn,
+and one who watches is not stopped by a box each turn; on one PC a window that raises itself would
+also jump over the other player's. Built (c). Blocks nothing.
+
+#### MCL-Q187 — The other players' tune without the focus (E24 M8, the second hand test; a reading)
+
+While another player's turn runs, the original's sound manager takes no request (its +0x84 is 0,
+design-m8 §8.53), the focus's loss among them (`sound_focus_lost` 0x599C61): the tune of that turn
+(`AITheme0` to `AITheme2`) plays on behind other windows, where on the own turn and in the menus the
+music fades out. Options: (a) the client's: silent without the focus on every turn; (b) the
+original's. **Recommended (a)**: the original's reads as a slip of the shared switch, and two windows on
+one PC would sound at once. Built since M3: (a), left so meanwhile because the user's note of this
+test asks for silence without the focus. Blocks nothing.
+
+#### MCL-Q190 — Where a host sets a limit for battles between players (E24 M8, §8.55)
+
+Since the user's word of 2026-12-22 such a battle has no limit unless "the host or server" sets one. The
+server can (`battle_ms`, `battle_increment_ms`); the original has no control for a host. On the scenario
+screen the only free place is in the advanced options: below the eighth player's row (y 530) stand the
+label "Player Turn Duration" (58, 534, 334 x 20), its slider (58, 557, 194 x 16) and its text (256, 556,
+134 x 18), down to the panel's end. Options:
+
+- **(a) A second slider beside the turn's**, in the client's profile alone (the original's screen stays
+  as it is under `--bugs original`): the line cut in two halves of 160 pixels, each with its label, a
+  slider of 90 and its text: left "Player Turn Duration", right "Battle Time": unlimited (the default), 1,
+  2, 3, 5, 10 or 15 minutes a side, each with 10 seconds more a command. The guests see it dimmed, as the
+  turn's; a server that sets its own shows it dimmed to the host too.
+- **(b) A choice behind the turn's text:** a press on "10 Minutes" opens a small list with both times.
+  Nothing moves on the screen, but nobody finds it unless told, and a guest does not see the battle's.
+- **(c) The server's configuration alone**, as built. Who runs the server decides; a host on somebody
+  else's server cannot, and nobody sees on the screen whether a limit holds.
+
+(a) and (b) need the same of the wire: a field in `SetupOptions` and in the setup's state (an index, none
+for unlimited), `Choices::seat` taking it in place of the rules' where the rules set none, and a new
+protocol version; about a day with the drawing. **Recommended (a)**: seen by every player before Begin,
+where the turn's time already is. Built: (c). Blocks nothing.
+
+#### MCL-Q191 — Escape while typing in a battle keeps the line (E24 M8, §8.55, an oddity of the original)
+
+On the map Escape empties the chat's line (`chat_edit_cancel` 0x402240); in a battle it only closes the
+edit (0x4727F0), and the next Tab shows the old line again. Options: (a) as the original's; (b) emptied
+in both. **Recommended (a)**: harmless, and a line put aside for the battle is not lost. Built: (a).
+Blocks nothing.
+
+#### MCL-Q188 — The black before the lost scenario's clip (E24 M8, the second hand test; a cross-lane call)
+
+After a lost game the original is black for 2.2 s: `scenario_lose_screen` 0x4EE2B0 sleeps three times
+500 ms with nothing but the music served (E27 design §5.4), and the clip's own first six frames are
+black (0.7 s with its first wait). The user met it in the network game: "the window stayed black for
+way too long". Options: (a) the original's whole 2.2 s; (b) in the client's profile no sleep: the
+clip and `UltimateLose` start at the end of the fade, the first picture 0.7 s after it, a key or a
+click skips it from then on; (c) as (b), the clip begun at its first picture too (its sound's first
+0.6 s cut). **Recommended (b)**: the sleep shows and tells nothing, the clip stays whole. Built: (b)
+(`h3_view::shell::lost::slept`; the original's profile and the replays keep (a)). Blocks nothing.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
 from MCL-Q200.
 
-#### MCL-Q214 — A hot seat's team-mate's hero at a meeting: the original lets its things be taken (E24 M6 T4b3b, a reading)
-
-The meeting's owner tests (`swap_army_click` 0x5AF31F, `swap_army_move` 0x5B0E4F,
-`swap_worn_click` 0x5AF711 and 0x5AF8AC, `swap_backpack_click` 0x5AF9E6) take in a hot seat
-(`game_type` 3) the viewing player's **team** in place of the viewing player: there a human
-team-mate's stacks are selected and moved, swapped or split onto, and its artifacts picked up and
-swapped, as one's own. The engine refuses every take from an ally's hero (GAM-TEM-003,
-`AllyHero`), so play treats every ally's hero as a computer ally's: gifts alone (design-m6 §6.19;
-recorded against a computer ally only). Options: (a) as built, gifts alone for every ally (the
-engine's rule, one for all games); (b) the engine lets a hot seat's team-mates take from each
-other's heroes at a meeting (`cross-lane`, a rule the engine would need to know the game's kind
-for); (c) (b) behind an option. **Recommended (a)**: a hot seat's team-mates share one screen and
-can each give, and the engine knows no game kind. Blocks nothing.
-
-#### MCL-Q285 — A dismissed hero keeps its visits' morale and luck in the tavern (E24 M6 T9, a reading)
-
-A visit's morale or luck "until the next battle" (the Idol of Fortune, a Buoy, a Temple and their kin)
-stands in the hero's record (+0x11A, +0x11B, and the visits' marks in +0x105) until `battle_end` or
-`sim_battle_result` clears it (`hero_battle_bonuses_clear` 0x4DA510, its only callers). The dismissal
-(`hero_leave_game` 0x4D9EC0, read whole) leaves both bytes and the marks, so a hero dismissed with one
-unspent shows it on the tavern's held hero screen and has it still when any player hires it again, weeks
-later; one that lost or fled a battle has none. The engine keeps a hero's visit bonuses for a hero on the map
-alone (`AdventureState::visit_marks`), so the hired hero starts without, and the tavern's screen shows none.
-Not recorded. Options: (a) the engine's as it is: a visit's bonus ends with the hero's service (the original's
-slip: nothing else survives a dismissal); (b) the original's: the adventure lane keeps the marks with a
-dismissed hero's details until a battle clears them, and the wire tells the offered hero's morale and luck
-(`MCL-STUB-143` says how; a game state hash bump). **Recommended (a)**: a slip that a player meets once in
-many games, against a change of the engine's state and the wire. Blocks nothing.
-
-#### MCL-Q286 — Where a swapped artifact goes when the screen closes with it on the cursor (E24 M6 T9)
-
-The user's rule (MCL-Q211 (b), 2026-12-22): an artifact on the cursor at a close goes back to the hero and
-the place it was taken from. After a **swap** that place is taken: the artifact dropped there (A) stands in
-it, and the one it displaced (B) is on the cursor. The engine's one move already holds B where A came from,
-since it never has an artifact nowhere; the cursor's picture is the client's alone until B is dropped too.
-At a meeting that can be the other hero: the Knight's helm dropped onto the Ranger's leaves the Ranger's
-helm with the Knight if OK is pressed then. The original gives B to the visitor at the meeting's OK, to the
-hero's first free position else the backpack's end on the hero screen. The two moves of a swap onto a combination
-that does not fit back (design-m6 §6.57) leave it at its own hero's backpack's end, else at the other's when that
-one is full. Options: (a) as built: B stays where A came from, an exchange of the two; (b) B to the end of the
-backpack of the hero it was taken off, by a move at the close (where that backpack is full, as (a)).
-**Recommended (a)**: the drop was the player's exchange, nothing more happens at the close, and one rule holds
-for every window. Blocks nothing.
 
 #### MCL-Q289 — A cast holds the map until its spell's sound ends (E24 M6 T9, a reading and recordings)
 
@@ -563,16 +601,6 @@ have it; (b) none, as play had it until now; (c) (a) for the casts whose sound o
 none after a landing. **Built:** (a), the review list's entry 12. **Recommendation:** (a), checked once in
 the original on Windows with the sound on: cast Fly and click a tile at once; the path shows only when the
 sound is over, or (b) if it shows at once. Blocks nothing.
-
-#### MCL-Q291 — An own hero under Disguise shows its owner the disguise too (E24 M6 T9, a reading and a recording)
-
-The quick view (a right press on a hero on the map, in the hero screen's list, on a town screen's portrait)
-tests no viewer before it applies Disguise (`hero_displayed_army` 0x52EF5C; A-72, `ADV-QUIRK-85`, which the
-engine does not reproduce): the owner's own popup shows every stack as its strongest creature, from Advanced
-with the count 0. It can be read as meant (the owner sees what the others see) or as a slip (the true army is
-on the hero screen all the same). **Options:** (a) the original's, as built now below Expert
-(`MCL-STUB-147`); (b) the true army for its owner, as play had it. **Recommendation:** (a): nothing is lost,
-the hero screen tells the truth, and it is the only sign on the map that the spell is on. Blocks nothing.
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 

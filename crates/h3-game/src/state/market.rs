@@ -129,6 +129,12 @@ impl GameState {
                 }
                 self.pay_price(player, &[(resource, amount)], sink);
                 self.gain(to, &[(resource, amount)], sink);
+                sink.emit(GameEvent::ResourceSent {
+                    player: to,
+                    from: player,
+                    resource,
+                    amount,
+                });
             }
             MarketAnswer::Sell { slot, take, lots } => {
                 let checks = (rules.core(), rules.adventure());

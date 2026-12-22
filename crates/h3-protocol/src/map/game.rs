@@ -21,7 +21,7 @@ use h3_adventure::{
     UniversityVisit as EngineVisit,
 };
 use h3_content::{CreatureTypeId, Formation as EngineFormation, HeroTypeId, ResourceId, SpellId};
-use h3_contracts::{ArmyStack as EngineStack, FortLevel, TownId};
+use h3_contracts::{ArmyStack as EngineStack, FortLevel, HeroId, PlayerId, TownId};
 use h3_game::{
     AltarView, DecisionView, GameRuleset, GameState, GarrisonStackView, GarrisonView,
     GuardsSeen as EngineGuardsSeen, GuildHero as EngineGuildHero, GuildPart as EngineGuildPart,
@@ -55,8 +55,8 @@ use crate::wire::game::{
     QuestMission, QuestMonster, QuickFacts, ResourceChange, ResourceLot, RevealedArea,
     RevealedView, Reward, SaleLots, Score, SkillLevel, SlotState, StackFacts, StartBonus,
     StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town,
-    TownBuildings, TownOwnerFacts, TradeLot, TypeLook, UniversitySeen, UniversityVisit, Victory,
-    VisitBonus, Week,
+    TownBuildings, TownOwnerFacts, Trade, TradeLot, TypeLook, UniversitySeen, UniversityVisit,
+    Victory, VisitBonus, Week,
 };
 
 mod command;
@@ -68,7 +68,7 @@ mod world;
 pub use command::{cast_reject, command, command_to_engine, reject};
 pub use event::{events, scored};
 pub use manifest::{host_rules, key_tables, manifest, map_offer, offer_clock};
-pub use query::{answer, book_spell, glance, moves, puzzle, rumour, town_screen};
+pub use query::{answer, book_spell, glance, held, moves, puzzle, rumour, town_screen};
 pub use world::{world_effect, world_view};
 
 /// What `viewer` may know of the game, on the wire (`h3_game::observe`).
@@ -226,6 +226,20 @@ pub(crate) fn reveal_view(r: &h3_game::GameReveal) -> GameReveal {
     }
 }
 
+/// A trade on the wire.
+pub(crate) fn trade_view(trade: h3_game::Trade) -> Trade {
+    let h3_game::Trade {
+        heroes,
+        players,
+        visited,
+    } = trade;
+    Trade {
+        heroes: heroes.map(HeroId::raw),
+        players: players.map(PlayerId::raw),
+        visited,
+    }
+}
+
 /// A game observation on the wire.
 pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
     let h3_game::GameObservation {
@@ -238,6 +252,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         treasury,
         events_today,
         decision,
+        trade,
         heroes,
         hero_looks,
         hero_list,
@@ -285,6 +300,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         treasury: treasury.clone(),
         events_today: events_today.clone(),
         decision: decision.as_ref().map(decision_view),
+        trade: trade.map(trade_view),
         heroes: heroes.iter().map(hero_info).collect(),
         hero_looks: looks_wire(hero_looks),
         hero_list: hero_list.iter().map(|hero| hero.raw()).collect(),
@@ -607,7 +623,7 @@ fn guild_player(EngineGuildPlayer { hero, creature }: EngineGuildPlayer) -> Guil
                  hero_type,
                  skills,
              }| GuildHero {
-                hero: hero.map(h3_contracts::HeroId::raw),
+                hero: hero.map(HeroId::raw),
                 hero_type: hero_type.raw(),
                 skills,
             },
@@ -720,7 +736,7 @@ fn decision_view(d: &DecisionView) -> Decision {
             },
         },
         DecisionView::Meeting { heroes } => Decision::Meeting {
-            heroes: heroes.map(h3_contracts::HeroId::raw),
+            heroes: heroes.map(HeroId::raw),
         },
         DecisionView::ArmyDialog { hero, group, mine } => Decision::ArmyDialog {
             hero: hero.raw(),
@@ -852,7 +868,7 @@ fn market(view: &MarketView) -> MarketWindow {
     };
     let offers = &view.offers;
     MarketWindow {
-        hero: view.hero.map(h3_contracts::HeroId::raw),
+        hero: view.hero.map(HeroId::raw),
         place: market_seen(view.place),
         screens: offers
             .screens
@@ -1315,7 +1331,7 @@ fn town(t: &TownView) -> Town {
     Town {
         town: town.raw(),
         anchor: pos(*anchor),
-        owner: owner.map(h3_contracts::PlayerId::raw),
+        owner: owner.map(PlayerId::raw),
         faction: faction.raw(),
         name: name.clone(),
         listed: listed.map(|(record, index)| ListedName {
@@ -1361,7 +1377,7 @@ fn map_garrison(v: &MapGarrisonView) -> MapGarrison {
     MapGarrison {
         object_type: object_type.raw(),
         anchor: pos(*anchor),
-        owner: owner.map(h3_contracts::PlayerId::raw),
+        owner: owner.map(PlayerId::raw),
         garrison: garrison_wire(garrison),
         removable: *removable,
     }
@@ -1801,7 +1817,7 @@ fn object(o: &ObjectView) -> Object {
                 count_word,
             },
         ),
-        owner: owner.map(h3_contracts::PlayerId::raw),
+        owner: owner.map(PlayerId::raw),
         production: production.map(amount),
         guards: guards.as_ref().map(
             |GuardsView {

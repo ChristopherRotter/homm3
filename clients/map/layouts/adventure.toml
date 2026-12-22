@@ -1239,13 +1239,15 @@ tactics = "hsbtns8.def"
 
 # The meeting's exchange screen (E24 M6 T4b1, design-m6 §6.16: `swap_screen_create` 0x5AAA80, read
 # whole): the whole screen, the visitor on the left; trade2.pcx (before SoD trade.pcx) in the viewer's
-# colours, the ally's arrow trarrowr.pcx, the executable's fonts and pictures at its places
+# colours, the ally's arrow trarrowr.pcx, a network trade's trarrowl.pcx and its button trrecb.def, the executable's fonts and pictures at its places
 # (h3_map_view::meeting builds the items); since E24 M6 T4b2b (§6.18) the army's selection's frame
 # TradeSel.pcx (swap_manager_open's +0x3C), drawn over the window by swap_army_frames 0x5AEDC0.
 [meeting]
 picture = "trade2.pcx"
 picture_before = "trade.pcx"
 arrow = "trarrowr.pcx"
+arrow_back = "trarrowl.pcx"
+pass = "trrecb.def"
 font = "smalfont.fnt"
 count_font = "tiny.fnt"
 font_palette = "game.pal"

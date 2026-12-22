@@ -5,7 +5,7 @@
 use super::seats::{CHATS, recorded_samples, samples, seated};
 use super::*;
 
-use crate::clock::{Line, Linked, Said};
+use crate::clock::{ChatLine, Line, Linked, Said};
 
 /// The test rules with the ping's word (the tables' catalogue holds no original text).
 fn chat_rules() -> Rules {
@@ -237,6 +237,43 @@ fn the_replay_gives_a_line_from_outside_again_when_it_runs_again() {
     replay.at(500).unwrap();
     assert_eq!(replay.typed().len(), 1);
     assert_eq!(replay.chat().len(), 2);
+}
+
+#[test]
+fn the_chat_a_battle_leaves_takes_the_map_s_place_at_its_hand_over() {
+    // E24 M8 (design-m8 §8.55): a line on the map at 100; the battle handed over at 300 left it
+    // and one of its own, drawn 5 s before by the map's clock, which stood still.
+    let (start, ..) = seated("chat-typing");
+    let mut replay = crate::replay::Replay::new(chat_rules(), &start, BTreeMap::new()).unwrap();
+    replay.hear(100, &Said::Turn(1));
+    replay.at(300).unwrap();
+    let mut lines = replay.chat();
+    assert_eq!(lines.len(), 1);
+    lines.push(ChatLine {
+        said: Said::Turn(2),
+        drawn: Some(-4_700),
+    });
+    replay.chat_left(300, &lines);
+    replay.hear(300, &Said::Turn(3));
+    replay.at(600).unwrap();
+    let said: Vec<Said> = replay.chat().into_iter().map(|l| l.said).collect();
+    assert_eq!(said, [1, 2, 3].map(Said::Turn));
+    assert_eq!(replay.map().drawn.chat.len(), 3, "drawn over the map");
+    // Run again from before it, and from its start with what is known: the same.
+    replay.give(350, Action::Tab);
+    replay.at(600).unwrap();
+    assert_eq!(replay.chat()[1].drawn, Some(-4_700));
+    let start = Start {
+        chat: ChatStart {
+            heard: vec![(100, Said::Turn(1)), (300, Said::Turn(3))],
+            left: vec![(300, lines)],
+            ..start.chat.clone()
+        },
+        ..start
+    };
+    let mut again = crate::replay::Replay::new(chat_rules(), &start, BTreeMap::new()).unwrap();
+    again.at(600).unwrap();
+    assert_eq!(again.chat(), replay.chat());
 }
 
 #[test]

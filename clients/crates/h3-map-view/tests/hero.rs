@@ -26,9 +26,9 @@ use h3_map_view::split::Shared;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
-    ArmyCommand, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, Decision, Formation, GameCommand,
+    ArmyCommand, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, Formation, GameCommand,
     GameManifest, GameObservation, GarrisonHero, GarrisonStack, HeroLook, HeroQuickView, Loss,
-    Manage, MapIdentity, ObjectRef, OwnLook, Pos, QuickFacts,
+    Manage, MapIdentity, OwnLook, QuickFacts,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -2215,47 +2215,6 @@ fn an_artifact_s_change_keeps_split_and_a_refresh_disables_it() {
     given(&mut open, a_screen());
     assert!(disabled(&open));
     assert_eq!(open.selection(), (Some(0), true));
-}
-
-// E24 M6 T8, R3-3 (design §6.54): `h3-game`'s `Together`, as the view's decision tells it.
-#[test]
-fn an_open_decision_manages_the_heroes_it_holds_alone() {
-    let (mut view, _) = game();
-    assert!(hero::managed(&view, 4) && hero::managed(&view, 9));
-    view.decision = Some(Decision::Meeting { heroes: [4, 9] });
-    assert_eq!(
-        [4, 9, 5].map(|h| hero::managed(&view, h)),
-        [true, true, false]
-    );
-    view.decision = Some(Decision::ArmyDialog {
-        hero: 9,
-        group: Vec::new(),
-        mine: None,
-    });
-    assert_eq!([4, 9].map(|h| hero::managed(&view, h)), [false, true]);
-    let anchor = Pos {
-        x: 1,
-        y: 1,
-        level: 0,
-    };
-    view.decision = Some(Decision::Exchange {
-        hero: 4,
-        object: ObjectRef {
-            object_type: 33,
-            anchor,
-        },
-        removable: true,
-        army: Vec::new(),
-    });
-    assert_eq!([4, 9].map(|h| hero::managed(&view, h)), [true, false]);
-    view.decision = Some(Decision::Tavern {
-        object: ObjectRef {
-            object_type: 95,
-            anchor,
-        },
-        hero: 4,
-    });
-    assert!(!hero::managed(&view, 4));
 }
 
 // T3c2a (design §6.12): `hero_screen_worn` 0x4DAF90's lit positions.

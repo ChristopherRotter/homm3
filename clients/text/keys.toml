@@ -3852,7 +3852,13 @@ original = [{ at = "ARRAYTXT:129", printf = ["player"] }]
 # without a town run out; the viewer's own; the conquest's winners and its beaten; the special
 # losses; the time's; then each special goal's (`scenario_victory_test` 0x4F15E0) to who met it
 # (`won`), a network game's teammate (`ally`: who met it), a hot seat's loser (`lost`) and a
-# network game's (`one`, `several`: the winners' names by `team_names_text` 0x4F1460).
+# network game's (`one`, `several`: the winners' names by `team_names_text` 0x4F1460). Before them
+# what a player sent another (E24 M6 T9; E24-design-m6.md §6.60: `network_gift_received` 0x406BF0).
+[[key]]
+id = "map.gift.sent"
+args = { player = "text" }
+original = [{ at = "GENRLTXT:359", printf = ["player"] }]
+
 [[key]]
 id = "map.end.vanquished"
 args = { player = "text" }

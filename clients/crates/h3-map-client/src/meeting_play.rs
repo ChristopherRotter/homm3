@@ -19,7 +19,7 @@
 //! - **The artifacts' moves** (design §6.18): with a session that reads them
 //!   (`Session::artifact_moves`) the screen takes them (`meeting::Open::with_artifact_moves`),
 //!   both heroes laid out from the session's reads while one is held
-//!   (`Session::artifact_held` with the hero dropped on: the host's G read, `MCL-STUB-106`): the
+//!   (`Session::artifact_held` with the hero dropped on: the host's answer to `GameQuery::Held`): the
 //!   hero without it, the positions lit on either hero, each backpack's refusal and, in SoD, what
 //!   a drop does there. The drop's question asked once per player and combination (the session's
 //!   memory, `Session::combinations`, `remember`; shared with the portraits' hero screens). In the
@@ -28,6 +28,15 @@
 //!   there remembered (`hero::given_back`: the hero screen's give-back, the same
 //!   `hero_give_artifact`). The cursor is the held artifact's
 //!   ([`Hosted`]'s `Dialog::artifact`) while nothing shows over the screen.
+//! - **A network game's trade** (E24 M6 T9, design §6.61; GAM-TEM-005): an ally's human's hero met
+//!   over a server, hosted on both machines: the visitor's as its decision's window, the visited
+//!   hero's player's as the trade comes on the other's turn (`Session::trade_due`), its portrait's
+//!   hero screen as on another player's turn (`Fixed::waiting`). The session's trade is read again
+//!   at each pass ([`Hosted::follow`]): what the other player changed laid out at once
+//!   (`meeting::Open::synced`), the screen closed with the trade (the visitor's OK, its turn's end,
+//!   a seat handed over). OK by the visited hero's player closes its own screen alone, the action
+//!   given back first if it has it (MCL-Q257 (b)). An artifact held at any close, or as the action is
+//!   passed, stays where it was: nothing is sent (the user, 2026-12-22).
 //! - **No freeze for loading content** (the epic's decision): the screen's fonts and pictures are
 //!   decoded as it opens, before its first frame; a window over it decodes its own as it opens.
 //! - **Input** (the window's, in the frame's coordinates): the pointer's moves, the left button's
@@ -47,7 +56,7 @@ use h3_map_view::batch::Batch;
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::hero::{self, Child, Held, Kit, Portraits};
 use h3_map_view::meeting::{self, Answer, Meeting, Open};
-use h3_protocol::wire::game::{GameCommand, GameObservation};
+use h3_protocol::wire::game::{GameCommand, GameObservation, Manage};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
@@ -60,7 +69,7 @@ use crate::creature_steps::Clock;
 use crate::decoded::{self, decode};
 use crate::dialogs::{Attended, Closed, Dialog, Hands, Input};
 use crate::hero_play::{Fixed, HeroScreen};
-use crate::window::Session;
+use crate::window::{Session, Traded};
 
 /// The sources of `fixed` and the session's rules.
 fn sources<'b>(fixed: &'b Fixed<'_>, s: &'b dyn Session) -> Sources<'b> {
@@ -151,9 +160,10 @@ fn laid(
 /// assets it decoded, the creature dialog's question and the descriptions' pictures' sizes, Shift
 /// and the mouse as the inputs left them, whether a portrait's hero screen was opened by the right
 /// button, whether its drawing changed, how it closed, the portrait's hero screen while it shows,
-/// its creature dialog's creature's clock and the lines it tells play's report, the press samples its inputs started not taken yet (E24
-/// M7 T8b: taken from the models after each input, so a window closed by a later one keeps its
-/// press's).
+/// its creature dialog's creature's clock and the lines it tells play's report, the press samples
+/// its inputs started not taken yet (E24 M7 T8b: taken from the models after each input, so a
+/// window closed by a later one keeps its press's), the trade as the screen shows it (E24 M6 T9;
+/// none in any other meeting).
 pub(crate) struct Hosted<'s, 'a> {
     s: &'s mut dyn Session,
     fixed: Fixed<'a>,
@@ -169,6 +179,7 @@ pub(crate) struct Hosted<'s, 'a> {
     creature: Clock,
     lines: Vec<String>,
     heard: Vec<String>,
+    traded: Option<Traded>,
 }
 
 impl<'s, 'a> Hosted<'s, 'a> {
@@ -219,7 +230,9 @@ impl<'s, 'a> Hosted<'s, 'a> {
         if s.artifact_moves() {
             open = open.with_artifact_moves();
         }
+        let traded = s.trade();
         let mut hosted = Self {
+            traded,
             s,
             fixed,
             open,
@@ -267,9 +280,65 @@ impl<'s, 'a> Hosted<'s, 'a> {
     fn update(&mut self) -> Result<(), String> {
         let held = self.holding();
         let (shown, window) = laid(&self.fixed, &*self.s, held.as_ref())?;
+        self.traded = self.s.trade();
         self.open.update(window, shown);
         self.decode_shown()?;
         self.changed = true;
+        Ok(())
+    }
+
+    /// What the screen shows.
+    #[cfg(test)]
+    pub(crate) const fn shown(&self) -> &Meeting {
+        &self.open.meeting
+    }
+
+    /// Whether the viewer is the visited hero's player of a trade.
+    fn visited(&self) -> bool {
+        self.traded.is_some() && self.open.meeting.ally == Some(0)
+    }
+
+    /// The session's trade read again at the host's `now` (GAM-TEM-005): over, the screen closes
+    /// (`swap_network_message` 0x5AEB00's 1065 and 1014); changed by the other player, or the
+    /// action passed (1066, 1070), the screen laid out again, under a portrait's hero screen at its
+    /// close. Nothing in any other meeting.
+    fn follow(&mut self, now: u64) -> Result<(), String> {
+        let Some(before) = self.traded.as_ref().filter(|_| self.closed.is_none()) else {
+            return Ok(());
+        };
+        let after = self.s.trade();
+        if after.as_ref() == Some(before) {
+            return Ok(());
+        }
+        if after.is_none() {
+            self.shut("the trade is over", now);
+            return Ok(());
+        }
+        self.traded = after;
+        if self.hero.is_none() {
+            let held = self.holding();
+            let (shown, window) = laid(&self.fixed, &*self.s, held.as_ref())?;
+            self.open.synced(window, shown);
+            self.decode_shown()?;
+            self.changed = true;
+            self.lines.push("the meeting laid out again".into());
+        }
+        Ok(())
+    }
+
+    /// OK in a trade: the action given back first by the visited hero's player who has it
+    /// (MCL-Q257 (b)), the artifact held left where it was, the combinations kept.
+    fn leave(&mut self, now: u64) -> Result<(), String> {
+        let acts = self.open.meeting.trade.is_some_and(|trade| trade.acts);
+        if self.visited() && acts {
+            let manage = Manage::Pass {};
+            let refused = self.s.manage(now, GameCommand::Manage { manage })?;
+            self.lines.push(match refused {
+                None => "the meeting's action given back".into(),
+                Some(why) => format!("the meeting's action not given back: {why}"),
+            });
+        }
+        self.s.remember(self.open.combinations().clone());
         Ok(())
     }
 
@@ -361,7 +430,11 @@ impl<'s, 'a> Hosted<'s, 'a> {
                 Answer::Close => {
                     self.closed = Some(Closed::Return);
                     self.changed = true;
-                    self.give_back(now)?;
+                    if self.traded.is_some() {
+                        self.leave(now)?;
+                    } else {
+                        self.give_back(now)?;
+                    }
                     self.lines.push("the meeting closed".into());
                     return Ok(());
                 }
@@ -447,6 +520,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             self.hero = None;
             self.open = self.open.clone().with_combinations(self.s.combinations());
             let (shown, window) = laid(&self.fixed, &*self.s, None)?;
+            self.traded = self.s.trade();
             self.open.refresh(window, shown, self.right);
             self.open.moved(self.hands.mouse, self.fixed.catalogue);
             self.decode_shown()?;
@@ -505,7 +579,12 @@ impl<'s, 'a> Hosted<'s, 'a> {
 
 impl Attended for Hosted<'_, '_> {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
-        self.s.passed(now)
+        let why = self.s.passed(now)?;
+        // Closed by a message while the trade goes on (the view opening again): shown again then.
+        if why.is_some() && self.visited() {
+            self.s.trade_shown(false);
+        }
+        Ok(why)
     }
 
     /// A portrait's hero screen with it (its memories kept). An artifact held on the cursor stays
@@ -537,8 +616,12 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     /// A portrait's hero screen's pass (E24 M6 T5c2: its spell book's facts asked again); the
-    /// creature dialog's creature stepped (E24 M6 T8, [`Clock`]).
+    /// creature dialog's creature stepped (E24 M6 T8, [`Clock`]); a trade read again first (E24 M6
+    /// T9).
     fn tick(&mut self, now: u64) {
+        if let Err(why) = self.follow(now) {
+            self.shut(&why, now);
+        }
         if let Some(screen) = &mut self.hero {
             screen.tick(&mut *self.s, now);
             self.lines.extend(screen.report());
@@ -556,7 +639,7 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn waits(&self) -> bool {
-        self.hero.as_ref().is_some_and(HeroScreen::waits)
+        self.traded.is_some() || self.hero.as_ref().is_some_and(HeroScreen::waits)
     }
 
     fn cursor_frame(&self) -> Option<u32> {

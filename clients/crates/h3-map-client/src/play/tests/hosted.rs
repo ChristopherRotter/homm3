@@ -140,7 +140,7 @@ const WINDOWS: [Hosts; 13] = [
 ];
 
 /// What the hero screen is laid out with, without Dismiss.
-fn screen<'a>(drawn: &'a Drawn<'a>) -> hero_play::Fixed<'a> {
+pub(super) fn screen<'a>(drawn: &'a Drawn<'a>) -> hero_play::Fixed<'a> {
     hero_play::Fixed {
         layout: drawn.layout,
         archives: drawn.archives,
@@ -400,13 +400,13 @@ fn with_window(hosts: &Hosts, timer: u8, test: impl FnOnce(&mut dyn Attended, &P
 }
 
 /// A pass of the host over `window` at `now`: its own, then the session's (`dialogs::host`).
-fn pass(window: &mut dyn Attended, now: u64) {
+pub(super) fn pass(window: &mut dyn Attended, now: u64) {
     window.tick(now);
     attend(window, now);
 }
 
 /// `window` drawn over a frame, whatever shows over it.
-fn drawn(window: &mut dyn Attended) {
+pub(super) fn drawn(window: &mut dyn Attended) {
     let format = h3_map_view::compose::FORMAT;
     let mut frame = h3_render::screen::Screen::new(800, 600, format).unwrap();
     window.draw(&mut frame).unwrap();
@@ -788,10 +788,10 @@ const fn row(k: i32) -> At {
 }
 
 #[test]
-fn a_hero_the_meeting_does_not_hold_shows_and_changes_nothing() {
-    // R3-3: over the meeting a portrait's hero screen lists the whole kingdom; the third hero's
-    // screen shows as on another player's turn: no selection, no pick-up, no command sent. The
-    // meeting's other hero's row and the first's take theirs.
+fn a_hero_the_meeting_does_not_hold_takes_its_changes_there() {
+    // E24 M6 T9 (design §6.60): over the meeting a portrait's hero screen lists the whole kingdom,
+    // and the third hero's row takes its moves as the meeting's two do (0x4DE358, 0x4DE369); no
+    // row while a stack is selected or an artifact held.
     let text = trio();
     with_game(&text, "trio", UNLIMITED, |drawn_with, s| {
         let hero = entered(s, EAST);
@@ -818,16 +818,26 @@ fn a_hero_the_meeting_does_not_hold_shows_and_changes_nothing() {
         let lines = window.report();
         assert!(told(&lines, &shows), "{lines:?}");
         drawn(&mut *window);
-        // Its first stack onto its fourth slot, its helm, the formation's and the tactics' keys.
+        // Its first stack onto its fourth slot (another row's press meanwhile nothing), its helm
+        // picked up (the same) and put back, the formation's and the tactics' keys.
         click(&mut *window, BEGAN + 120, HERO_SLOT);
+        click(&mut *window, BEGAN + 125, row(first));
         click(&mut *window, BEGAN + 130, (108 + 66 * 3, 524));
+        assert_eq!(sent(&plan), 1, "{:?} {:?}", plan.sent, window.report());
         click(&mut *window, BEGAN + 140, HELM);
+        assert!(window.artifact().is_some());
+        click(&mut *window, BEGAN + 143, row(first));
+        assert!(window.artifact().is_some());
+        click(&mut *window, BEGAN + 146, HELM);
         assert_eq!(window.artifact(), None);
         key(&mut *window, BEGAN + 150, Key::T);
-        key(&mut *window, BEGAN + 160, Key::B);
-        assert_eq!(sent(&plan), 0, "{:?}", plan.sent);
+        key(&mut *window, BEGAN + 160, Key::L);
+        assert_eq!(sent(&plan), 3, "{:?}", plan.sent);
+        // Every one the third hero's, taken.
+        let lines = window.report();
+        assert!(!told(&lines, "refused"), "{lines:?}");
         // Its stack's creature dialog held as before.
-        window.input(&point(HERO_SLOT), BEGAN + 170);
+        window.input(&point((108 + 66 * 3, 524)), BEGAN + 170);
         right(&mut *window, true);
         assert!(window.hides_cursor());
         right(&mut *window, false);
@@ -838,7 +848,7 @@ fn a_hero_the_meeting_does_not_hold_shows_and_changes_nothing() {
         click(&mut *window, BEGAN + 200, HELM);
         assert_eq!(window.artifact(), None);
         key(&mut *window, BEGAN + 210, Key::T);
-        assert_eq!(sent(&plan), 1, "{:?}", plan.sent);
+        assert_eq!(sent(&plan), 4, "{:?}", plan.sent);
         drawn(&mut *window);
         assert_eq!(window.closed(), None);
     });
@@ -1256,7 +1266,7 @@ fn a_worn_artifact_goes_onto_a_combination_its_hero_cannot_take_back() {
 
 #[test]
 fn a_session_that_reads_no_held_artifact_keeps_its_screens_open() {
-    // R3-1, R2-2: without `Session::artifact_moves` (a server's, MCL-STUB-106) a press on a worn or
+    // R3-1, R2-2: without `Session::artifact_moves` a press on a worn or
     // carried artifact takes nothing, and the meeting and the hero screen stay.
     for (name, at) in [("meeting", (196, 202)), ("hero", (424, 386))] {
         let hosts = window(name);

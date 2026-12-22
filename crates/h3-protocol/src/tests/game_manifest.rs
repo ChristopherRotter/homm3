@@ -104,10 +104,10 @@ fn a_map_offer_names_the_maps_size_players_and_rules() {
     let clock = Clock {
         turn_ms: Some(240_000),
         level_up_ms: None,
-        battle: Allowance {
+        battle: Some(Allowance {
             base_ms: u64::MAX,
             increment_ms: 10_000,
-        },
+        }),
     };
     let offer = map_offer(
         all_seeing,
@@ -134,7 +134,7 @@ fn a_map_offer_names_the_maps_size_players_and_rules() {
             clock: OfferClock {
                 turn_ms: Some(240_000),
                 level_up_ms: None,
-                battle_ms: u32::MAX,
+                battle_ms: Some(u32::MAX),
                 increment_ms: 10_000,
             },
         }
@@ -144,8 +144,8 @@ fn a_map_offer_names_the_maps_size_players_and_rules() {
     let unlimited = OfferClock {
         turn_ms: None,
         level_up_ms: None,
-        battle_ms: 180_000,
-        increment_ms: 10_000,
+        battle_ms: None,
+        increment_ms: 0,
     };
     assert_eq!(offer_clock(&Clock::UNLIMITED), unlimited);
 }
@@ -158,10 +158,10 @@ fn the_rules_for_hosts_maps_name_a_map_offers_rules_and_no_map() {
     let clock = Clock {
         turn_ms: None,
         level_up_ms: Some(u64::MAX),
-        battle: Allowance {
+        battle: Some(Allowance {
             base_ms: 180_000,
             increment_ms: 10_000,
-        },
+        }),
     };
     let listed = host_rules("custom", (rules, 3), (Computer::Fair, &clock));
     let m = manifest(rules, golden_map());
@@ -178,7 +178,7 @@ fn the_rules_for_hosts_maps_name_a_map_offers_rules_and_no_map() {
             clock: OfferClock {
                 turn_ms: None,
                 level_up_ms: Some(u32::MAX),
-                battle_ms: 180_000,
+                battle_ms: Some(180_000),
                 increment_ms: 10_000,
             },
         }

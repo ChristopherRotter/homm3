@@ -91,9 +91,11 @@ use super::rollout::choose;
 /// (`h3_adventure::AdventureCommand::FlyTo` by its hero, stop and path, ADV-MOV-016); version 43
 /// (E12 T44): the management commands name a map garrison as the player's open exchange's, without
 /// version 13's object index; version 44 (E12 T46): a specialist's upgrade away from a town
-/// (`h3_game::Manage::Upgrade` by its hero, slot and target, GAM-MAN-004). A replay of another
-/// version is refused ([`ReplayHeader::check`]).
-pub const REPLAY_FORMAT_VERSION: u32 = 44;
+/// (`h3_game::Manage::Upgrade` by its hero, slot and target, GAM-MAN-004); version 45 (E24 M6 T9):
+/// whether the game is a network game with allies ([`Replay::networked`]) and the pass of a trade's
+/// action (`h3_game::Manage::Pass`, GAM-TEM-005). A replay of another version is refused
+/// ([`ReplayHeader::check`]).
+pub const REPLAY_FORMAT_VERSION: u32 = 45;
 
 /// Identity of the rules and algorithms a replay depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -303,6 +305,10 @@ pub struct Replay {
     /// game recorded with [`RecordOptions::endless`] (the env's switch, E10 T6b); verifying builds
     /// the game so ([`Self::new_game`]).
     pub endless: bool,
+    /// Whether the game was a network game with allies (format v45, E24 M6 T9:
+    /// `h3_game::GameState::networked`, GAM-TEM-005): a server's game of connections, whose allied
+    /// humans' meetings are trades. No scripted or random game records one.
+    pub networked: bool,
     /// Accepted commands in order, each with its actor (the trusted identity `apply` checks it
     /// against).
     pub commands: Vec<(Actor, GameCommand)>,
@@ -501,6 +507,7 @@ impl Replay {
             difficulty: env.difficulty(),
             players,
             endless: env.state().is_endless(),
+            networked: env.state().is_networked(),
             commands,
             checkpoint_every: options.checkpoint_every,
             checkpoints,
@@ -586,6 +593,7 @@ impl Replay {
             difficulty: setup.difficulty,
             players: PlayerChoices::of(setup),
             endless,
+            networked: state.is_networked(),
             commands,
             checkpoint_every,
             checkpoints,
@@ -612,7 +620,8 @@ impl Replay {
     }
 
     /// The replay's game before its first command: built from `setup` (its [`Self::setup`]) with
-    /// the replay's seed, made endless when the replay's was ([`Self::endless`], E10 decision 26).
+    /// the replay's seed, made endless when the replay's was ([`Self::endless`], E10 decision 26)
+    /// and a network game when it was one ([`Self::networked`]).
     ///
     /// # Errors
     ///
@@ -623,7 +632,12 @@ impl Replay {
         setup: &GameSetup,
     ) -> Result<GameState, GameSetupError> {
         let state = GameState::new(rules, setup, self.seed)?;
-        Ok(if self.endless { state.endless() } else { state })
+        let state = if self.endless { state.endless() } else { state };
+        Ok(if self.networked {
+            state.networked()
+        } else {
+            state
+        })
     }
 
     /// Re-runs the replay through `h3-game` and compares every recorded hash and the final day.

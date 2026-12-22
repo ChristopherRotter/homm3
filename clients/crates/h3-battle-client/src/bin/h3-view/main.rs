@@ -99,12 +99,16 @@ commands:
           of commands (E24 M3 T1b, provisional): the window's own as the map window's, F2 the
           music, F3 the creatures' sounds, Ctrl+F5 pause, Ctrl+F6 a frame while paused, Ctrl+F7
           restart, Ctrl+F8 vsync, F9 the hardware or the drawn cursor, F11 fullscreen, Esc quit;
+          in a game that hosts the battle Tab types a line in its chat (E24 M8);
           Up and Down the log, F5 Creature Info's level (0, 1, 2: the status line's damage at 1
           and 2, saved at once), and the original's hotkeys above. A user's file (--keys, else
           keys.toml in the working directory, else in the player's folder, when there is one:
           clients/README.md; its [battle] table, the map window's [map])
           overrides the defaults command by command, e.g. `[battle]` then `pause = [\"P\"]`
-          (the commands: music, effects, pause, frame, restart, vsync, cursor, fullscreen, quit,
+          (the commands: chat-open, chat-send, chat-cancel, chat-whisper-1, chat-whisper-2,
+          chat-whisper-3, chat-whisper-4, chat-whisper-5, chat-whisper-6, chat-whisper-7,
+          chat-whisper-8, chat-home, chat-end, chat-left, chat-right, chat-delete, chat-backspace,
+          music, effects, pause, frame, restart, vsync, cursor, fullscreen, quit,
           log-up, log-down, dragon-spell, stats, surrender, retreat, options, auto-combat,
           spell-book, wait, defend, next-creature, start-combat, book-close, book-adventure,
           book-combat, book-previous, book-next, book-tab-up, book-tab-down, box-ok, box-cancel,

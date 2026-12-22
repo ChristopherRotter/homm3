@@ -400,14 +400,19 @@ impl<'a> Run<'a> {
     }
 
     /// The view the screen of hero `hero` shows with the artifact `held` on the cursor: the
-    /// engine's copy without it (`held::view`), else the engine's view now.
+    /// engine's without it (`held::read`), else the engine's view now.
     pub(crate) fn view(&self, hero: u16, held: Option<&Held>) -> Result<GameObservation, String> {
         let Some(held) = held else {
             return Ok(self.begun.view.clone());
         };
+        self.read((hero, hero), held).map(|read| read.view)
+    }
+
+    /// Red's reads of hero `.0` without the artifact `held`, dropped on hero `.1` (`held::read`).
+    pub(crate) fn read(&self, heroes: (u16, u16), held: &Held) -> Result<held::Read, String> {
         let begun = &*self.begun;
-        held::view(&begun.state, &begun.rules, PlayerId::new(0), hero, held)
-            .ok_or_else(|| format!("hero {hero} holds no artifact at {:?}", held.place))
+        held::read(&begun.state, &begun.rules, PlayerId::new(0), heroes, held)
+            .ok_or_else(|| format!("hero {} holds no artifact at {:?}", heroes.0, held.place))
     }
 
     /// [`Self::view`] on a copy of the engine's state after `commands` (a drop's moves a question
@@ -433,7 +438,8 @@ impl<'a> Run<'a> {
             .map_err(|e| format!("the drop's move refused: {e:?}"))?;
         }
         match held {
-            Some(held) => held::view(&state, &begun.rules, red, hero, held)
+            Some(held) => held::read(&state, &begun.rules, red, (hero, hero), held)
+                .map(|read| read.view)
                 .ok_or_else(|| format!("hero {hero} holds no artifact at {:?}", held.place)),
             None => Ok(observe(&state, &begun.rules, h3_game::Viewer::Player(red))),
         }
@@ -452,10 +458,9 @@ impl<'a> Run<'a> {
         )
         .ok_or_else(|| format!("no hero screen of hero {hero}"))?;
         if let Some(held) = held {
-            let begun = &*self.begun;
-            let takes = held::takes(&begun.state, &begun.rules, hero, held);
-            screen.lit = held::lit(&takes, held, &screen.positions);
-            screen.refusal = held::refusal(&begun.state, &begun.rules, hero, held);
+            let read = self.read((hero, hero), held)?;
+            screen.lit = held::lit(&read.takes, held, &screen.positions);
+            screen.refusal = read.refusal;
             screen.dropped = hero::dropped(self.sources, &screen.artifacts, held.artifact);
         }
         // Red's colours, the viewer's (the situations' human); every single scenario is played by
@@ -541,14 +546,13 @@ impl<'a> Run<'a> {
     }
 
     /// The artifact held on `open`'s cursor given back at the close (`hero_screen_destroy`
-    /// 0x4E1550: `held::back`'s place), when one is held.
+    /// 0x4E1550: [`held::Read::back`]), when one is held.
     fn give_back(&mut self, open: &Open) -> Result<(), String> {
         let Some(held) = open.held() else {
             return Ok(());
         };
-        let begun = &*self.begun;
-        let back = held::back(&begun.state, &begun.rules, self.hero, held);
-        if let Some(command) = back.and_then(|to| held::give_back(self.hero, held, to)) {
+        let back = self.read((self.hero, self.hero), held)?.back;
+        if let Some(command) = held::give_back(self.hero, held, back) {
             self.lines.push(format!("given back {command:?}"));
             if let Some(why) = self.apply(command)? {
                 self.lines.push(format!("refused {why}"));

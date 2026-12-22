@@ -1425,7 +1425,7 @@ to 0x5AE7E9) with `viewing_player` 0x4CEA20, `dialog_send_to_items` 0x5FEDE0 and
   the necklace worn), and a gift that completes its set asks nothing and remembers nothing (the
   original asks, `combination_prompt_after_equip` from 0x5AF88D: observed once, the Angel Feather
   Arrows onto the third misc position by the bow and the bowstring); the engine refuses the
-  assembly and disassembly on an ally's hero. Not recorded. **MCL-Q214** (not built, a note): in a
+  assembly and disassembly on an ally's hero. Not recorded. **MCL-Q214** (answered (a), the user, 2026-12-22: gifts alone, the taking exploitable; not built): in a
   hot seat the original's test takes the viewer's team, so a team-mate's stacks and artifacts
   could be taken; the engine refuses every take from an ally (GAM-TEM-003), so ours treats every
   ally's hero as gifts-only.
@@ -4540,7 +4540,8 @@ nothing recorded. Every rule and name here *provisional* (the agent's).
 `R3-3` to `R3-6`), MCL-Q215's answer, the University's Escape and what F3 left. The map client only; the
 shapes *provisional*, the original's behaviour as read.
 
-**A hero the open decision does not hold** (R3-3; `h3_map_view::hero::managed`). Over the meeting, the army
+**A hero the open decision does not hold** (R3-3; `h3_map_view::hero::managed`; **replaced at T9,
+§6.60: the engine takes its changes, as the original**). Over the meeting, the army
 dialog or a garrison's exchange a portrait's hero screen lists the whole kingdom, and the original
 switches to any of its heroes and takes their moves (0x4DE358 and 0x4DE369 test only a selection and a
 held artifact). The engine manages the decision's own heroes alone (GAM-MAN-001), so the list stays the
@@ -4838,8 +4839,10 @@ recordings' profile alike, and the answers that change play, where the recording
   is on the cursor (0x5AF91C to 0x5AF951). The engine's one move sends that one back to the held one's
   position and refuses where it does not fit (`MoveError::CannotReturn`). Ours sends two moves: the
   combination to the end of its hero's backpack, else of the other's when that one is full, then the held
-  artifact onto the position; the combination is on the cursor, off that place (`held::lifts_onto`,
-  `Screen::lifts`); a question waits with both moves. A move refused sends none after it. With 64 artifacts
+  artifact onto the position; the combination is on the cursor, off that place. Which positions take it so,
+  and where the combination goes, the engine's read tells with the rest of the held artifact's
+  (`h3_game::HeldLift`, the wire's `Held::lifts` since the join with §6.61, `Read::lifts`, `Screen::lifts`),
+  for the player's own hero alone: an ally's or a trade partner's gives nothing. A question waits with both moves. A move refused sends none after it. With 64 artifacts
   in both backpacks the position stays dark (`MCL-STUB-142`). Within one hero the swap always fits back: the
   combination's other positions are the ones it frees.
 - **A rumour's leading player** (item 23) is named as every text of the original names a player
@@ -4854,7 +4857,7 @@ recordings' profile alike, and the answers that change play, where the recording
   specialty's, as `tavern::facts` derives them. One case differs: a hero **dismissed** with a visit's morale
   or luck unspent keeps both bytes (+0x11A, +0x11B: only `battle_end` and `sim_battle_result` clear them), so
   its screen in the tavern and the hero hired again have them; the engine keeps none for a hero off the map
-  (`MCL-Q285`, `MCL-STUB-143`).
+  (the user, 2026-12-22, MCL-Q285 (a): so it stays, a slip of the original's; `ADV-QUIRK-94`).
 - **An ally's creatures' morale** (item 18's second half): the numbers were the original's already, since the
   engine sums an ally's met hero's facts with the Alliance's flag of all its owner's heroes
   (`hero_facts_of`); only the description's alignments took the flag from the hero met alone. The client
@@ -5152,3 +5155,175 @@ of the guild over it, no frame check for a sequence the viewer does not draw; `h
 test each); Town Portal to an ally's town; Dimension Door from a boat.
 
 **Sounds:** none new.
+
+## 6.60 A third hero from the meeting; resources sent in a network game (M6 T9, 2026-12-22)
+
+The review list's items 10 and 25, made the original's by the user's policy of 2026-12-22 (18:40; MCL-Q214,
+a team-mate's things taken in a hot seat, he answered (a) at 19:11: not built, exploitable). `cross-lane` with his consent (the adventure lane's `h3-game`, the server lane's wire). The
+network meeting is §6.61.
+
+**A hero the open decision does not hold** (item 10; it replaces §6.54's "A hero the open decision does
+not hold"). Read again for this: `hero_screen_proc`'s kingdom case 0x4DE358 to 0x4DE3D1 tests a selection
+and a held artifact alone, sets the screen's hero (0x698B20) to the row's and refreshes; every case after
+it works on that hero, whatever opened the screen (`hero_screen_show`'s callers: the map, the army
+dialog's and the town's bars 0x5D4EBF, the meeting's portraits 0x5B00DB). Only Dismiss is kept off
+(`hero_screen_no_dismiss` 0x698A90, passed by all but the map).
+
+- **The engine** (GAM-MAN-001, -002, GAM-DEC-003, -004, -009 amended; `Together::admits`,
+  `admits_heroes`): beside an open meeting, army dialog or garrison's exchange a command on **one** hero
+  takes any of the player's, as without a decision (its army's moves, splits and dismissals of a stack,
+  the formation, the tactics flag, an artifact's move, an assembly, a disassembly, a specialist's
+  upgrade); between two armies or two heroes only what the decision holds together, as before; the
+  hero's own dismissal never (`DecisionOpen`, GAM-MAN-003). The listing gives such a hero what it gives
+  without a decision. A hero not the player's is `NotYourHero` there now, no more `DecisionOpen`.
+- **The client:** `hero::managed` and its limit are gone; a hero screen shows as on another player's
+  turn on another player's turn alone.
+- **Tests:** `h3-game`'s `a_hero_the_open_decision_does_not_hold_is_managed_as_without_one` (a meeting, an
+  ally's, an army dialog), its twin in `garrisons.rs`, the specialist's in `specialty.rs`;
+  `play/tests/hosted.rs`' `a_hero_the_meeting_does_not_hold_takes_its_changes_there`.
+
+**Resources sent in a network game** (item 25; read: `market_transfer_proc` 0x5ED550 from 0x5ED610,
+`network_message`'s 1074 at 0x40637A, `network_gift_received` 0x406BF0, `town_network_gift_received`
+0x5C66B0, `ai_ally_resource_share` 0x429110 from 0x4293B9, `network_gift_asked` 0x406A20).
+
+- **What is sent:** the Trading Post's transfer adds the amount to its own copy of the receiver's treasury
+  and then, **in a network game alone** and to a receiver a human (either flag, `player_is_human`), sends
+  that player's machine message **1074**: the giver's colour (+0x14), the resource (+0x18), the amount
+  (+0x1C). In a hot seat, and to a computer, nothing: the receiver only finds its treasury fuller.
+- **When it is seen: at once**, whoever's turn it is and whatever is open: 1074 is none of the messages a
+  dialog keeps (design-m8 §8.25), so the listener's handler shows its box over the map or over the dialog
+  that runs. Over the exchange screen (its own listener knows no 1074) it is dropped, its amount with it.
+- **The box** (`message_box_pictures` 0x4F7690, x and y -1, centred): GENRLTXT 359 with the giver's name (a
+  computer's its colour's), one picture, the resource with the amount; it closes by itself after
+  **15 000 ms** (0x3A98), in a timed game or not. **After** it closes the amount goes to the treasury and
+  the resource bar is drawn again (the town screen's too: its own handler, 0x5C66B0). No sound of its own.
+- **A computer's gift** to a human ally (its turn's middle, CPU-TWN-015) is told in every game: on this
+  machine (both flags, so any hot seat's human) one box with every resource it gives at a time, no
+  timeout; to another machine 1074 for each resource. Its **requests** (a share below 0: 1075, GENRLTXT
+  360, or 361 for several, 15 s where a turn timer runs) are read here and not built: `MCL-STUB-152`.
+- **The engine** (`cross-lane`; ADV-MKT-004 amended, protocol v161): `ResourceSent { player, from,
+  resource, amount }` after the gain, to the receiver alone. Before, nothing named the giver.
+- **The client:** `h3_map_view::ending`'s `Fact::Sent`, its box by `Words::fact`, `Words::boxes` for who is
+  told what: over a server each resource its own box, closed by itself after `GIFT_MS`; on one machine a
+  computer's gift alone, its resources in one box until the OK. Shown by the window's pass as the
+  eliminations are (`leaving::view`), on the viewer's own turn and as it waits.
+- **Ours differs in two things:** the treasury and its bar take the amount as it is sent, not after the
+  box (the engine's state is one, the server's); and a box told while a window or the town screen is open
+  waits for its close (**`MCL-STUB-151`**, the eliminations' boxes too).
+- **Tests:** `h3-game`'s `a_transfer_gives_another_player_the_amount_one_to_one`, the random games' check of
+  each trade (`h3-map`, `play/trades.rs`), the wire's; `tests/ending.rs`' `what_a_player_sent_is_told_by_
+  who_sent_it_and_where_the_game_is_played`, `play/tests/end.rs`' `resources_sent_are_told_the_receiver_
+  as_it_waits_over_a_server`. Not recorded (no network game under Wine).
+
+**Sounds:** none of their own.
+
+## 6.61 The network meeting (M6 T9, read 2026-12-22)
+
+The review list's item 19 (the user, 2026-12-22: "build as the original"; 19:11: each player moves and
+gives **his own** hero's things only, on his own machine; no exploit). Read whole for it:
+`meeting_exchange_screen` 0x4AADF0, `swap_manager_create` 0x5AE500, `swap_manager_open` 0x5AE750's end
+(0x5AEA86), `swap_network_message` 0x5AEB00, `swap_network_sync` 0x5AFBF0, `swap_trade_show` 0x5AE430,
+`swap_button_click` 0x5B10D0, `swap_manager_proc` 0x5AFDF0's head and end (0x5AFE05 to 0x5AFFC8, 0x5B06C1
+to 0x5B0748), `swap_manager_close` 0x5AED20, `network_message`'s 1064 (0x4062A0), the four owner tests
+again, the chat edit's vtable 0x642350 with `swap_chat_send` 0x5AE370, `turn_timer_expired` 0x557AA0.
+Nothing recorded (no network game runs under Wine).
+
+### What the original does
+
+- **When:** a network game, the player in turn this machine's human (both flags), the visited hero's
+  owner another human (either flag: `player_id_is_human`), another colour. Then the visitor's machine
+  sends **1064** with both heroes' whole records to the visited's owner and opens its own exchange screen.
+  A **computer's hero**, or a dropped player's (the computer's at once, design-m8 §8.49): no message, the
+  screen of §6.19 on the one machine.
+- **The other machine:** its map or town listener copies both records into its game and opens the same
+  screen (the visitor on the left on both), or keeps the message while a dialog or the town screen runs,
+  which closes that (design-m8 §8.25, §8.28), and opens it then. So the visited hero's owner needs do
+  nothing: the screen comes up in the visitor's turn. `adventure_full_update` after its close.
+- **Who acts** (the manager's +0x5D, "this machine acts"; +0x5C "a trade of two humans"): **the visitor's
+  player at the opening**. The two big arrows between the armies show who, on both screens:
+  `trarrowr.pcx` (from the visitor to the visited) while the visitor's player acts, `trarrowl.pcx` while
+  the visited's does. **The button 302** (`trrecb.def` at (351, 189), 98 × 48, no hotkey, no hint, no
+  right-press text) is enabled on the acting machine alone: its click takes the action from this machine
+  and gives it to the other (message **1070**), which may give it back the same way, any number of times.
+  **It is a turn within the meeting, no consent**: neither player lets the other touch his hero, and
+  nothing waits for a yes; every move counts at once.
+- **What the acting player may do:** the owner tests of §6.19 with +0x5D before them (0x5AF374, 0x5AF529,
+  0x5AF763, 0x5AF8F8, 0x5AFA40, 0x5B0E94): only his own hero's stacks are selected and only its artifacts
+  picked up, so he gives and never takes, as with a computer ally. But an army's second click also asks
+  that the selected hero's owner is the player **in turn** (0x5AF46C, `current_player`): **the visited
+  hero's player, given the action, gives artifacts and cannot move a stack at all**, not even within his
+  own army (selected, nothing happens; the selected stack's dialog opens with Upgrade and Dismiss
+  disabled, `creature_dialog_run`). A slip, the user says (MCL-Q256 (b)): ours lets him. A portrait opens the own hero's screen for the acting player
+  alone (0x5B00C4); the visited's shows as on another player's turn (design-m8 §8.25).
+- **What the other may do meanwhile:** look (the boxes, the held dialogs, his worn combinations' question:
+  its yes changes his machine's copy alone), turn either backpack by its arrows (his own copy), chat, OK.
+- **What each sees:** after **every press** of the acting machine (a portrait's hero screen at its close,
+  each backpack arrow) `swap_network_sync` sends both whole records (**1066**); the other copies them over
+  its own and draws the backpacks and the screen again. So each move shows at once, an artifact on the
+  acting player's cursor as gone from where it was, and a backpack turned by the acting player turns on
+  the other's screen and in the ally's hero itself.
+- **The chat** in every game (the edit 300 and the text 301 exist always): Tab opens the edit over the
+  status line as on the map, the same keys and whispers (design-m8 §8.29) without the single game's
+  codes (0x5AE370: `chat_send` alone); the screen chat's lines show in the text (325, 250, 148 × 306),
+  bottom up, up to 20, 20 s each, between the two armies; the hover writes nothing while the edit is open.
+- **OK** (30720, Enter): the visitor's player's sends **1065** and closes; the other's screen then ends
+  by it (kept while a dialog of its own is open, which it closes). **The other player's OK closes his own
+  screen alone, nothing sent** (0x5B12E1: the player in turn is not this machine's): the visitor's stays
+  open and, had the other the action, without it for good: only OK is left there (ours gives the action
+  back first: MCL-Q257 (b)).
+- **An artifact on the cursor at the close** goes to the visitor on the machine it is on (§6.18). The other
+  machine's copy never gets it: held by the visited's player as the visitor's OK comes, or passed over
+  with the button while held, it is lost from the game or doubled (the records of one machine written
+  over the other's). A slip that corrupts the state (ours: back to where it was picked up).
+- **The turn's time** is the visitor's player's and runs on whoever acts; at its end his machine (the
+  player in turn's alone, 0x557AAE) sends 1065 and leaves, no box over it but the expiry's after.
+- **A lost connection** (1014): the other hero's owner dropped, the screen ends on this machine as by OK
+  (the visitor's machine sends 1065 first); another player's drop only its chat line.
+- **Bugs besides:** 1070 handled under an open dialog draws the whole screen over it; a combination
+  assembled by the player who does not act stays on his machine.
+
+
+### Ours
+
+- **The engine** (GAM-TEM-005; `h3-game`'s `state/trade.rs`): `GameState::networked`, the host's word on
+  a game of connections (a server's; hashed only with allies, so no other game's hash moves), makes the
+  meeting of two humans' heroes a trade. The meeting stays the visitor's owner's decision; both see the
+  trade and each other's hero whole. `Manage` is taken of the player that acts alone (`NotActing`),
+  whosever turn it is, and of the visited hero's player only its met hero's stacks and artifacts, by the
+  visitor's player's rule (MCL-Q256 (b)); `Pass` hands the action over; nobody takes from the other's hero
+  (GAM-TEM-003). What the acting player changes of its own hero is told to the other too. A seat given to
+  the computer ends the trade. The player's world (`state/world.rs`) keeps a trade it is visited in.
+- **The wire** (protocol v161): `GameObservation::trade`, `TradeOpened`, `TradePassed`, `TradeClosed`,
+  `Manage::Pass`, `NoTrade`, `NotActing`; a seat's commands outside its turn are numbered, bounded and
+  journaled as any (`CommandBounds::per_turn`); a replay says `networked` (format 45, `<player> pass`).
+- **A held artifact over a server** (`MCL-STUB-106` lifted): what a screen shows with an artifact on the
+  cursor is `h3_game::held_artifact`, asked by `GameQuery::Held` in-process and over a server alike
+  (`crate::held::Read`), so the hero screen's and every meeting's artifacts move in a network game, the
+  backpacks' arrows too.
+- **The screen** (`h3_map_view::meeting`: `Meeting::trade`, `Meeting::own`, `PASS`, `Open::synced`): the
+  arrow of the player that acts, the button for him alone; his selection stays through the pass, its
+  frame gone, as the original's. Who waits looks, turns either backpack in his window and leaves; the
+  other's change gives both backpacks unturned, as the original's record written over his.
+- **Play** (`crate::meeting_play::Hosted::follow`): the visitor's window as its decision's; the visited
+  hero's player's opens on the other's turn once the visitor's walk is shown and the map stands idle
+  (`Session::trade_due`), and closes what he had open (`KeptMessage::Trade`, as a battle's message does).
+  Each pass reads the session and lays the screen out again where the trade changed; it closes with the
+  trade: the visitor's OK, his turn's time, a seat handed over, the connection's loss.
+- **OK by the visited hero's player** closes his own screen alone; with the action he passes it first
+  (MCL-Q257 (b)). He does not get it back until the next meeting, as in the original.
+- **An artifact on the cursor** as the action is passed or the screen closes, by either's OK, the turn's
+  time or a lost connection, stays with its hero where it was picked up: nothing is sent (the user,
+  2026-12-22). The original's goes to the visitor, or is lost or doubled.
+
+**Differences left**, each the original's slip, the server's way or a stub:
+
+- One arrow is laid out where the original lays both out and hides one: the same picture.
+- The other player sees each change as the engine takes it; the original's at the end of the press, and a
+  portrait's hero screen's all at its close. An artifact on the acting player's cursor still shows at its
+  place to the other, whom the original shows it gone; an own hero's backpack turned shows at once in both.
+- A right press by the player who waits on his own worn combination shows its description alone: the
+  original asks, and its yes changes his machine's copy only.
+- The hero screen of the visited hero's player looks only, as on another player's turn (design-m8 §8.25).
+- A lost connection is the server's: the seat is kept for its grace (SRV-Q39), and the trade ends as it
+  goes to the computer, not at the loss.
+- **The chat** in the exchange screen (the text 301, the edit 300; every game's): `MCL-STUB-153`.

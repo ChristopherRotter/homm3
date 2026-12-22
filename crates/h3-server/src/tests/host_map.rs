@@ -42,7 +42,7 @@ pub(super) fn custom() -> config::HostRules {
         computer: config::Computer::Fair,
         turn_minutes: None,
         level_up_ms: 60_000,
-        battle_ms: 180_000,
+        battle_ms: 0,
         battle_increment_ms: 10_000,
         seeds: None,
         test_clock: None,
@@ -368,7 +368,6 @@ fn rules_for_hosts_maps_and_their_bounds_are_configured() {
             format!("{rules}turn_minutes = 3\n"),
             "not the original's turn",
         ),
-        (format!("{rules}battle_ms = 0\n"), "a side run out at once"),
         (
             format!("{rules}file = \"m.h3m\"\n"),
             "the host provides the file",

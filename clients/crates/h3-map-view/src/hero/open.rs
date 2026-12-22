@@ -571,8 +571,7 @@ impl Open {
     /// The screen with the artifacts' moves (T3c2a: a worn or carried artifact picked up onto the
     /// cursor, dropped, the backpack's arrows): its host reads the engine for the hero without
     /// the held artifact ([`Answer::Refresh`]) and gives it back at the close. Without them (a
-    /// session that reads no such hero: a server's, `MCL-STUB-106`) those presses and clicks take
-    /// nothing but the Catapult's box.
+    /// session that reads no such hero) those presses and clicks take nothing but the Catapult's box.
     #[must_use]
     pub const fn with_artifact_moves(mut self) -> Self {
         self.artifacts = true;

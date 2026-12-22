@@ -143,6 +143,9 @@ pub struct Seat {
     /// How many of its own turns' starts it was told (E24 M5 T8, F1, R1-1): a view knows its
     /// turn passed even when the same player's next one runs (a timed turn's end with one human).
     turns: u32,
+    /// How many trades were opened with it (E24 M6 T9, design-m6 §6.61: `TradeOpened`, a snapshot's
+    /// open one): a view knows a trade it left from the next one.
+    trades: u32,
     /// The combinations its hero screens asked of after a drop or saw equipped (E24 M6 T3c2b2,
     /// design-m6 §6.14: the original's player record bits +0xE8, the client's per session, the
     /// user's choice at T3c2b's cut; lost when a game is reloaded), by the combination's number.
@@ -164,6 +167,7 @@ impl Seat {
             clocked: 0,
             n: 0,
             turns: 0,
+            trades: 0,
             combinations: BTreeSet::new(),
         }
     }
@@ -199,6 +203,9 @@ impl Seat {
                 // setup's, the same).
                 let own = observation.players.get(self.player.index());
                 self.colour = own.map_or(self.colour, |p| p.colour);
+                let traded = self.view.as_ref().is_some_and(|v| v.trade.is_some());
+                let opened = observation.trade.is_some() && !traded;
+                self.trades = self.trades.saturating_add(u32::from(opened));
                 self.view = Some(observation);
             }
             ServerMessage::GameEvents { events, .. } => {
@@ -218,6 +225,12 @@ impl Seat {
                 self.turns = self
                     .turns
                     .saturating_add(u32::try_from(started).unwrap_or(u32::MAX));
+                let opened = (events.iter())
+                    .filter(|e| matches!(e, GameEvent::TradeOpened { player, .. } if *player == me))
+                    .count();
+                self.trades = self
+                    .trades
+                    .saturating_add(u32::try_from(opened).unwrap_or(u32::MAX));
             }
             ServerMessage::GameReveal { reveal, .. } => {
                 let unready = unready(self.colour);
@@ -293,6 +306,12 @@ impl Seat {
     #[must_use]
     pub fn turns(&self) -> u32 {
         self.turns
+    }
+
+    /// How many trades were opened with it (E24 M6 T9).
+    #[must_use]
+    pub fn trades(&self) -> u32 {
+        self.trades
     }
 
     /// The number of the message that last told its clock, 0 before any (E24 M8 T5c1).
@@ -721,8 +740,8 @@ impl<H: Host> Seats<H> {
     /// computers' turns ended after it.
     ///
     /// # Errors
-    /// `player` is not the human in turn; a frame does not read or fold; a computer attacked a
-    /// human (`MCL-STUB-13`); a computer may not end its turn.
+    /// `player` is not the human in turn nor in a trade; a frame does not read or fold; a computer
+    /// attacked a human (`MCL-STUB-13`); a computer may not end its turn.
     pub fn play(
         &mut self,
         player: PlayerId,
@@ -730,8 +749,15 @@ impl<H: Host> Seats<H> {
     ) -> Result<Option<GameReject>, String> {
         // Its turn told since another's command, whose `GameTurn` comes a frame behind its events
         // (E24 M8 T8a, the review's R1-4), waited for: at once in-process.
-        self.await_turn(player)?;
-        if self.turn() != Some(player) {
+        // The visited hero's player manages it in a trade, on the other's turn (E24 M6 T9,
+        // GAM-TEM-005): the server takes what its rules allow.
+        let trade = |seat: &Seat| seat.view.as_ref().is_some_and(|v| v.trade.is_some());
+        let trades =
+            matches!(command, GameCommand::Manage { .. }) && self.seat(player).is_some_and(trade);
+        if !trades {
+            self.await_turn(player)?;
+        }
+        if !trades && self.turn() != Some(player) {
             let colour = self.seat(player).map_or(player.raw(), |s| s.colour);
             return Err(format!("colour {colour}: not the human in turn"));
         }
@@ -1337,11 +1363,16 @@ impl<H: Host> Seats<H> {
     }
 
     /// What `player`'s own hero `.0`'s screen reads while the artifact `held` is on its cursor,
-    /// dropped on hero `.1` ([`Host::artifact_held`], E24 M6 T3c2b2, `MCL-STUB-106`; the
-    /// meeting's since E24 M6 T4b4), none for a hero not its own.
+    /// dropped on hero `.1` (E24 M6 T3c2b2; the meeting's since T4b4; since T9 the host's answer to
+    /// `GameQuery::Held` over the seat's view, waited for as a command's): none for a hero not its
+    /// own, and while the host does not answer.
     #[must_use]
     pub fn artifact_held(&self, player: PlayerId, heroes: (u16, u16), held: &Held) -> Option<Read> {
-        self.host.artifact_held(player, heroes, held)
+        let view = self.seat(player)?.view.clone()?;
+        let answer = self
+            .host
+            .query(player, crate::held::question(heroes, held))?;
+        Read::of(view, answer)
     }
 
     /// `player`'s hero screens' combinations now `combinations` ([`Seat::combinations`], E24 M6
@@ -1975,7 +2006,7 @@ pub(crate) mod tests {
 
     use h3_game::Viewer;
     use h3_protocol::map::game::observe;
-    use h3_protocol::session::game::{Allowance, Clock};
+    use h3_protocol::session::game::Clock;
 
     use super::*;
     use crate::host::tried;
@@ -2196,10 +2227,7 @@ pub(crate) mod tests {
         let e = clock(11).unwrap_err();
         assert_eq!(e, "the turn's duration 11: none (0 to 10)");
         let limited = clock(2).unwrap();
-        assert_eq!(
-            (limited.level_up_ms, limited.battle),
-            (None, Allowance::DEFAULT)
-        );
+        assert_eq!((limited.level_up_ms, limited.battle), (None, None));
     }
 
     #[test]
@@ -2297,7 +2325,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_held_artifact_s_reads_are_the_engine_s_for_its_owner_alone() {
-        // E24 M6 T3c2b2 (MCL-STUB-106): the host reads its player's hero screen without the
+        // E24 M6 T3c2b2: the host reads its player's hero screen without the
         // artifact held on the cursor, the positions that take it and where it goes back; the
         // seat keeps the player's combinations.
         use h3_protocol::wire::game::ArtifactPlace;
@@ -2346,7 +2374,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_held_artifact_s_reads_dropped_on_another_hero_are_the_meeting_s() {
-        // E24 M6 T4b4 (design-m6 §6.20, MCL-STUB-106): an artifact held off the player's hero and
+        // E24 M6 T4b4 (design-m6 §6.20): an artifact held off the player's hero and
         // dropped on another: that hero's positions, backpack and the place it goes when given;
         // an ally's hero only while the player's meeting with it is open (its facts in the view,
         // E24 M6 T4b3a), and never off another player's hero.
@@ -2640,6 +2668,7 @@ pub(crate) mod tests {
             clocked: 0,
             n: 0,
             turns: 0,
+            trades: 0,
             combinations: BTreeSet::new(),
         };
         let events = |n| ServerMessage::GameEvents {
@@ -2683,6 +2712,7 @@ pub(crate) mod tests {
             clocked: 0,
             n: red.n,
             turns: red.turns,
+            trades: 0,
             combinations: BTreeSet::new(),
         };
         assert!(seat.view.as_ref().unwrap().quests.is_empty());
