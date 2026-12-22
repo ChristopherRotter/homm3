@@ -14,7 +14,8 @@ use super::{Ended, Kept, online_view};
 use crate::dialogs::{Attended, Closed, Dialog as _, Input, attend};
 use crate::hot_seat::UNLIMITED;
 use crate::remote::tests::{rules as host_rules, uploaded_pair};
-use crate::window::{Session, close_left_open, settled};
+use crate::window::before::close_open;
+use crate::window::{Session, settled};
 use crate::{
     army_play, book_play, hero_play, market_play, meeting_play, recruit_play, tavern_play,
     thieves_play, town_play, university_play,
@@ -206,6 +207,7 @@ fn tavern<'s>(
         manifest: drawn.manifest,
         videos: Vec::new(),
         sod: true,
+        place: tavern_play::Place::Map,
         player: 0,
         bugs: Bugs::Fixed,
     };
@@ -701,18 +703,15 @@ fn a_decision_open_as_a_view_begins_is_closed() {
             inner: &mut *s,
             plan: &plan,
         };
-        close_left_open(&mut late, BEGAN + 150, &mut lines).unwrap();
+        assert!(!close_open(&mut late, BEGAN + 150, &mut lines).unwrap());
         assert_eq!(lines.len(), 1);
-        assert!(told(&lines, "its default refused"), "{lines:?}");
+        assert!(!told(&lines, "answered with its default"), "{lines:?}");
         lines.clear();
-        close_left_open(s, BEGAN + 200, &mut lines).unwrap();
+        assert!(close_open(s, BEGAN + 200, &mut lines).unwrap());
         assert_eq!(lines.len(), 1);
-        assert!(
-            told(&lines, "closed with the engine's default"),
-            "{lines:?}"
-        );
+        assert!(told(&lines, "answered with its default"), "{lines:?}");
         assert_eq!(s.decision(), None);
-        close_left_open(s, BEGAN + 250, &mut lines).unwrap();
+        assert!(!close_open(s, BEGAN + 250, &mut lines).unwrap());
         assert_eq!(lines.len(), 1);
         let ended = s.end_turn(BEGAN + 300).unwrap();
         assert!(!matches!(ended, Ended::Refused(_)), "{ended:?}");
@@ -793,11 +792,8 @@ fn a_seat_re_taken_with_a_window_s_decision_open_plays_on() {
         let mut viewed = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
         assert!(viewed.decision().is_some());
         let mut lines = Vec::new();
-        close_left_open(&mut viewed, BEGAN, &mut lines).unwrap();
-        assert!(
-            told(&lines, "closed with the engine's default"),
-            "{lines:?}"
-        );
+        assert!(close_open(&mut viewed, BEGAN, &mut lines).unwrap());
+        assert!(told(&lines, "answered with its default"), "{lines:?}");
         assert_eq!(viewed.decision(), None);
         assert_eq!(viewed.end_turn(BEGAN + 100).unwrap(), Ended::Waits);
     });

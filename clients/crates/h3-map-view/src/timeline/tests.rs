@@ -1786,6 +1786,7 @@ fn the_minimap_drawn_again_by_a_scroll_a_lift_and_each_steps_end() {
         index: None,
         owners: Arc::new(Vec::new()),
         walked: Arc::default(),
+        fogged: Arc::default(),
     };
     let run = |l: &mut Loop, from: u32, to: u32| {
         for t in from..=to {
@@ -3291,10 +3292,12 @@ mod notices;
 mod played;
 mod played_targets;
 mod replies;
+mod run_outs;
 mod seats;
 mod shipyards;
 mod targets;
 mod timeouts;
+mod told;
 mod turns;
 mod visits;
 mod waiting;

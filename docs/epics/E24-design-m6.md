@@ -3676,9 +3676,15 @@ no such branch and ended play.
 window's notice (`crate::notice`), opens in the window's place; its OK closes the decision with the
 notice's closing answer. Before, the decision was closed at once with nothing shown.
 
-**A decision open as a view begins** (`window::close_left_open`, `MCL-STUB-128`): a server's seat
-re-taken with a window's decision open closes it with the engine's default and a line in the report
-before its record is read, since nothing of the view asks it and the engine refuses all else.
+**A decision open as a view begins**: a server's seat re-taken with a window's decision open closes it
+with the engine's default and a line in the report before its record is read, since nothing of the view
+asks it and the engine refuses all else. E24 M8 T8a built the same beside this section
+(`window::before::close_open`, `MCL-STUB-58`, design-m8 §8.50; a battle its default begins fought first);
+the merge keeps that one, and this section's own (`MCL-STUB-128`) is gone.
+
+**The view opened again under a window** (design-m8 §8.50: a re-join whose messages do not follow the
+view's): `KeptMessage::Anew` closes the window on the viewer's own turn too, not only on another's; its
+closing answer is refused by the session (`play::link::ANEW`), and the next view closes the decision.
 
 **A server's view takes no pick-up** (`Session::artifact_moves` false over a server, `MCL-STUB-106`):
 a press on an artifact closed the hero screen or the meeting. **A garrison hero's** held artifact is
@@ -3700,4 +3706,4 @@ host_s_dialog`, `timeline/tests/timeouts.rs`, `played_targets.rs`, `hosted.rs`' 
 Portal's list and a held artifact; `h3play.py --duration 0`) written and not played yet, so what the
 window's own loop does after such a close (the visit's find laid out again from a record that holds
 the turn's end, the expiry's box over it) is read, not run; the turn's end in a recording (no recording lets a turn run out with a window open); the
-decision asked at a view's start (`MCL-STUB-128`); the held artifacts over a server (`MCL-STUB-106`).
+decision asked at a view's start (`MCL-STUB-58`); the held artifacts over a server (`MCL-STUB-106`).

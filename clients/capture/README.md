@@ -2321,7 +2321,11 @@ is recorded twice, the second run `ok` (the first run's `timeline.txt` copied in
 `map/timelines/` by hand). A millisecond takes
 about 125 ms (2 500 ms of `dungeon-opening` about 5 minutes); run one `--only <id>` at a time from
 a loop that marks each done (a VM restart costs one sequence). `<out>` defaults to
-`out/town-frames`.
+`out/town-frames`. Since E24 M7 T6e2 (design-m7 §7.70) a sequence's `tavern = true` writes the
+engine's two tavern offers and its rumour (ours' `h3-map-view tavern <situation> --offers`) into
+the original's game at the staging, so that a town's Tavern shows ours' (`town_tavern_offers`);
+the tavern's clip needs `setup.sh` run with `H3_VIDEOS` naming `original-data/tavern-videos.vid`
+beside the battle's and the shell's archives.
 
 Since E24 M7 T2c1 (`docs/epics/E24-design-m7.md` §7.16) `drawn` replays the town's sequences
 too, without the original: each sequence whose `drawn` is not false (`drawn = false`: one ours

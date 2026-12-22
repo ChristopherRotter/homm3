@@ -341,7 +341,10 @@ impl Registry {
     /// Reads the archive back from the data directory (E16 M2 T5d; at start, before the restore,
     /// which may finish a game).
     pub(crate) fn load_archive(&mut self) {
-        self.archive = Archive::load(&self.server.data, self.limits.replays_kept);
+        self.archive = Archive::load(
+            &self.server.data,
+            (self.limits.replays_kept, self.limits.replay_maps_bytes),
+        );
     }
 
     /// The replay just written to `path` joins the archive, listed or not (E16 M2 T5d).
@@ -853,8 +856,8 @@ pub(crate) fn create_map(
 /// Creates a whole game of the host's map `map` (E24 M8 T2c1; accepted by [`accept_host_map`])
 /// for a client at `origin`, whose creator takes `player`'s seat and names the players the
 /// server's computer plays (`computers`, E24 M8 T4b), as [`create_map`] an offer's:
-/// its thread stores the map before it creates its journal, which names the map by its content
-/// hash. The game's id and inbox, or why not. A connection's upload calls it once its map is
+/// its thread stores the map before it creates its journal, which names the map by its stored
+/// file's digest. The game's id and inbox, or why not. A connection's upload calls it once its map is
 /// accepted (E24 M8 T2c2a).
 pub(crate) fn create_host_map(
     shared: &Shared,
@@ -912,7 +915,8 @@ pub(crate) fn create_host_map(
 /// named `player`, and binds the opener to it (E24 M8 T7b1; design-m8 §8.42): the game's id and
 /// inbox, or why not (the lobby's: `Draining`, `NoSuchRules`, `TooManyGames`). As [`create_map`]:
 /// the opener's join is the setup's first message, on the setup's own thread (`crate::setup`),
-/// which holds no file; its first difficulty the rules', its bounds the server's `[limits]`.
+/// which holds no file; its first difficulty and duration the rules' (T9, R7-10), its bounds the
+/// server's `[limits]`.
 pub(crate) fn open_setup(
     shared: &Shared,
     origin: IpAddr,
@@ -926,7 +930,9 @@ pub(crate) fn open_setup(
         list_entries: limits.setup_list_entries,
         durations: limits.setup_durations,
     };
-    let setup = Setup::new((game, name, rules.to_owned()), difficulty, bounds);
+    let duration = config::turn_record(registry.lobby.turn_ms(rules));
+    let named = (game, name, rules.to_owned());
+    let setup = Setup::new(named, (difficulty, duration), bounds);
     let hosted = crate::setup::Prepared::new(game, setup, limits.setup_ms);
     let (to_game, inbox) = mpsc::channel(GAME_INBOX);
     let join = ClientMessage::JoinSetup { game, player };
@@ -950,6 +956,35 @@ pub(crate) fn open_setup(
         },
     );
     Ok((game, to_game))
+}
+
+/// Makes the game in setup `game` the whole game of its host's map `map` (E24 M8 T7b2b; design-m8
+/// §8.44; accepted by [`begin_host_map`]), the players `computers` the server's computer's: its
+/// secrets drawn, outside the lock (its id is recorded), then the lobby's entry turned into the
+/// whole game's under the same id, for the origin that opened it. The setup's own thread calls it
+/// and hosts the game (`whole::Prepared::run`), its inbox and its connections' bindings unchanged.
+/// Or why not, the setup's entry as it was.
+pub(crate) fn begin_setup(
+    shared: &Shared,
+    game: u32,
+    (map, computers): (&HostMap, &[u8]),
+) -> Result<whole::Prepared, Refusal> {
+    let (origin, server, limits, stores) = {
+        let registry = lock(shared);
+        let origin = registry.lobby.origin(game).copied();
+        let origin = origin.ok_or(Refusal::NoSuchGame)?;
+        let stores = registry.stores.clone();
+        (origin, registry.server.clone(), registry.limits, stores)
+    };
+    let offer = Arc::clone(&map.offer);
+    let host = (&server, &limits, stores);
+    let prepared = whole::Prepared::new(offer, game, (origin, false), host).map_err(|e| {
+        eprintln!("h3-server: setup {game} not begun: {e}");
+        Refusal::MapCannotStart
+    })?;
+    let begun = (&map.offer.info, computers);
+    let begun = lock(shared).lobby.begin_setup(game, begun)?;
+    Ok(prepared.of_host(map).computers(computers).of_setup(begun))
 }
 
 /// Binds a connection that joins the game in setup `game` (E24 M8 T7b1; its opening's message the
@@ -1225,30 +1260,26 @@ fn found_source(
 ) -> Result<Arc<MapOffer>, String> {
     match &start.map {
         None => found_map(maps, &start.offer),
-        Some(hash) => host::stored(hosts, (&start.offer, hash), data).map(Arc::new),
+        Some(key) => host::stored(hosts, (&start.offer, key), data).map(Arc::new),
     }
 }
 
-/// Accepts the map file `bytes` a host provides under its `[[host_rules]]` `named` (E24 M8 T2c1;
-/// `host::accept`), the server's bounds and data directory taken under the lock, the map read
-/// outside it; or why not. Nothing is stored: the game created from it stores it
-/// ([`create_host_map`]).
+/// Accepts the map file `bytes` a host provides under its `[[host_rules]]` `named`, its players
+/// `computers` the server's computer's (E24 M8 T2c1; `host::accept`), the server's bounds and data
+/// directory taken under the lock, the map read outside it; or why not. Nothing is stored: the
+/// game created from it stores it ([`create_host_map`], with the same computers).
 pub(crate) fn accept_host_map(
     shared: &Shared,
-    named: &str,
+    (named, computers): (&str, &[u8]),
     bytes: Vec<u8>,
 ) -> Result<HostMap, host::Refused> {
     let (hosts, limits, data) = accepting(shared);
-    host::accept(&hosts, named, bytes, (&limits, &data))
+    host::accept(&hosts, named, (bytes, computers), (&limits, &data))
 }
 
 /// Accepts the map file `bytes` of a game in setup's host with the setup's `choices` (E24 M8
-/// T7b2a; `host::begin`), as [`accept_host_map`]: its game is [`create_host_map`]'s with the
-/// computer's colours the choices leave.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the wire's Begin calls it (E24 M8 T7b2b)")
-)]
+/// T7b2a; `host::begin`), as [`accept_host_map`]: its game is [`begin_setup`]'s with the computer's
+/// colours the choices leave.
 pub(crate) fn begin_host_map(
     shared: &Shared,
     named: &str,

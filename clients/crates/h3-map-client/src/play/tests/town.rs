@@ -225,8 +225,8 @@ impl Session for Late<'_, '_> {
         self.inner.turn_left(now)
     }
 
-    fn battle(&mut self, now: u64) -> Option<GameSeat> {
-        self.inner.battle(now)
+    fn battle(&mut self, now: u64, battle: u32) -> Option<GameSeat> {
+        self.inner.battle(now, battle)
     }
 
     fn army(&self, hero: u16) -> Option<Vec<ArmyStack>> {
@@ -339,8 +339,8 @@ impl Session for Late<'_, '_> {
         self.inner.last_events()
     }
 
-    fn opening(&mut self) -> Option<GameSeat> {
-        self.inner.opening()
+    fn opening(&mut self, battle: u32) -> Option<GameSeat> {
+        self.inner.opening(battle)
     }
 
     fn serve(&mut self, seat: &mut GameSeat) -> Result<Vec<String>, String> {
@@ -424,8 +424,19 @@ impl Drawn<'_> {
         s: &dyn Session,
         screens: &[(u16, TownScreen)],
     ) -> (Chain<Facts>, Kit<'_>, Halls) {
+        self.opened_at(s, 0, screens)
+    }
+
+    /// [`Drawn::opened`]'s of Red's town at `place` in its list.
+    pub(super) fn opened_at(
+        &self,
+        s: &dyn Session,
+        place: usize,
+        screens: &[(u16, TownScreen)],
+    ) -> (Chain<Facts>, Kit<'_>, Halls) {
         let view = s.view().unwrap();
-        let facts = Facts::of(&view, TownOpened::Listed(0), &self.sources(screens), 0).unwrap();
+        let opened = TownOpened::Listed(place);
+        let facts = Facts::of(&view, opened, &self.sources(screens), 0).unwrap();
         let mut kit = Kit::new(
             self.town.clone(),
             (self.layout, self.tables, self.texts),
@@ -452,6 +463,7 @@ impl Drawn<'_> {
             halls,
             waiting: false,
             keys: self.keys,
+            videos: &[],
         }
     }
 }
@@ -471,6 +483,20 @@ pub(super) fn with_game(
     timer: u8,
     test: impl FnOnce(&Drawn<'_>, &mut dyn Session),
 ) {
+    with_drawn(text, name, |drawn, file| {
+        let game = begin(&file.0, None, (4, timer), drawn.rules).unwrap();
+        let mut hot = HotSeat::start(&game, drawn.rules).unwrap();
+        let mut kept = Kept::default();
+        test(
+            drawn,
+            &mut red_view(&mut hot, (&file.0, drawn.rules), &mut kept),
+        );
+    });
+}
+
+/// What the screen is drawn with on the situation `text`'s map (written as `name`), given to
+/// `test` with the map's file; nothing without the installation.
+pub(super) fn with_drawn(text: &str, name: &str, test: impl FnOnce(&Drawn<'_>, &MapFile)) {
     let install = files::default_install();
     if !install.join("Data").exists() {
         return;
@@ -499,10 +525,10 @@ pub(super) fn with_game(
     fs::write(&file.0, h3_map::writer::gzip(&bytes)).unwrap();
     let (_, raw) = crate::paint::read_map(&file.0).unwrap();
     let map = h3_map_view::art::MapArt::from_raw(&raw).unwrap();
-    let game = begin(&file.0, None, (4, timer), &rules).unwrap();
+    let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), &rules).unwrap();
     let mut hot = HotSeat::start(&game, &rules).unwrap();
     let mut kept = Kept::default();
-    let mut viewed = red_view(&mut hot, (&file.0, &rules), &mut kept);
+    let viewed = red_view(&mut hot, (&file.0, &rules), &mut kept);
     let manifest = viewed.record().unwrap().0.header.manifest;
     let drawn = Drawn {
         layout: &layout,
@@ -516,7 +542,7 @@ pub(super) fn with_game(
         map: &map,
         manifest: &manifest,
     };
-    test(&drawn, &mut viewed);
+    test(&drawn, &file);
 }
 
 /// Red's `Open` of its first town in `s`: the town.
@@ -1011,11 +1037,11 @@ fn the_host_wakes_at_the_town_screen_s_deadlines_its_outline_at_the_step_after_t
 }
 
 #[test]
-fn the_town_screen_s_dead_clicks_are_silent_a_window_not_built_its_notice() {
+fn the_town_screen_s_dead_clicks_are_silent_the_tavern_its_dialog() {
     // E24 M7 T8b (K9): `castle-mixed`'s Ashford, the only town of its list: a click on the panel's
     // picture, the hall's icon, a cell, the status bar and a press on the disabled Up: no line
-    // that the model refused them, no box; the Tavern's click (its window not built yet): its
-    // notice.
+    // that the model refused them, no box; the Tavern's click: its notice until E24 M7 T6e2, its
+    // dialog since (no notice).
     with_town(CASTLE_MIXED, "dead-clicks", |drawn, viewed| {
         open_first(drawn, viewed);
         let (chain, kit, halls) = drawn.opened(viewed, &[]);
@@ -1036,8 +1062,9 @@ fn the_town_screen_s_dead_clicks_are_silent_a_window_not_built_its_notice() {
         click(&mut town, now + 100, tavern);
         town.tick(now + 200);
         let lines = town.report();
-        assert!(told(&lines, "a building's window, its notice"), "{lines:?}");
-        assert!(town.screen().popup.is_some());
+        assert!(!told(&lines, "its notice"), "{lines:?}");
+        assert!(told(&lines, "the tavern dialog opened"), "{lines:?}");
+        assert!(town.screen().popup.is_none());
     });
 }
 

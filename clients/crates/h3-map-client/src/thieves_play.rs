@@ -32,6 +32,7 @@
 //! report.
 
 use h3_formats::lod::LodArchive;
+use h3_game::GameRuleset;
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::creature::{self, At, HERO_SCREEN, Sources, Whose};
 use h3_map_view::hero::{self, Portraits};
@@ -56,6 +57,25 @@ use h3_view::tables::Tables;
 use crate::army_play::decode;
 use crate::dialogs::{Attended, Closed, Dialog, Input};
 use crate::window::Session;
+
+/// What the window reads its facts from (E24 M7 T6e2): play's session, the town screen's replay's
+/// engine game (`crate::town_frames`, the town's Tavern's guild).
+pub(crate) trait Reads {
+    /// The view now, none to give.
+    fn view_of(&self) -> Option<GameObservation>;
+    /// The game's rules.
+    fn rules_of(&self) -> &GameRuleset;
+}
+
+impl<S: Session + ?Sized> Reads for S {
+    fn view_of(&self) -> Option<GameObservation> {
+        self.view()
+    }
+
+    fn rules_of(&self) -> &GameRuleset {
+        self.rules()
+    }
+}
 
 /// What the hosted window is laid out and drawn with: the map client's layout (the boxes', the
 /// hero screen's and the creature dialog's) and the town's (the window's, the kingdom bar's), the
@@ -202,6 +222,8 @@ pub(crate) struct Guild<'a> {
     buttons: Buttons,
     batch: Batch,
     held: Option<MessageBox>,
+    /// What the held box is, as a town sequence's timeline names it (E24 M7 T6e2, [`Guild::top`]).
+    held_top: &'static str,
     right: bool,
     mouse: [i32; 2],
     changed: bool,
@@ -237,12 +259,12 @@ impl<'a> Guild<'a> {
     ///
     /// # Errors
     /// No view, facts not in it ([`facts`]), or an asset that does not decode.
-    pub(crate) fn open(
-        s: &dyn Session,
+    pub(crate) fn open<R: Reads + ?Sized>(
+        s: &R,
         fixed: Fixed<'a>,
         guild: &ThievesGuild,
     ) -> Result<Self, String> {
-        let view = s.view().ok_or("the session gives no view")?;
+        let view = s.view_of().ok_or("the session gives no view")?;
         let small = &fixed.art.lists.portraits;
         let (facts, types) = facts(guild, &view, (small, fixed.catalogue), &|handle| {
             original(&fixed, handle)
@@ -253,7 +275,7 @@ impl<'a> Guild<'a> {
             (&facts, town.creature_frame),
             fixed.catalogue,
         );
-        let (amounts, date) = crate::town_play::kingdom_bar(&view, s.rules());
+        let (amounts, date) = crate::town_play::kingdom_bar(&view, s.rules_of());
         let bar = panels::resource_bar_shown(
             &town.kingdom_bar,
             fixed.player,
@@ -275,6 +297,7 @@ impl<'a> Guild<'a> {
             buttons: Buttons::new(fixed.bugs),
             batch,
             held: None,
+            held_top: "thieves",
             right: false,
             mouse: [0, 0],
             changed: true,
@@ -320,7 +343,7 @@ impl<'a> Guild<'a> {
     /// What a right press `shows` holds over the window: a skill's description in a box held
     /// (style 4), the viewer's own best hero's screen (no Dismiss) or its own best creature's
     /// dialog (held at (119, 20), the army the fill copied), from the session `s`'s view.
-    fn over(&mut self, s: &dyn Session, shows: Shows) -> Result<MessageBox, String> {
+    fn over<R: Reads + ?Sized>(&mut self, s: &R, shows: Shows) -> Result<MessageBox, String> {
         let fixed = self.fixed;
         let layout = fixed.layout;
         if let Shows::Skill(skill) = shows {
@@ -339,10 +362,10 @@ impl<'a> Guild<'a> {
                 (fixed.player, fixed.bugs),
             ));
         }
-        let view = s.view().ok_or("the session gives no view")?;
+        let view = s.view_of().ok_or("the session gives no view")?;
         let sources = Sources {
             manifest: fixed.manifest,
-            rules: s.rules(),
+            rules: s.rules_of(),
             tables: fixed.tables,
             catalogue: fixed.catalogue,
         };
@@ -397,7 +420,7 @@ impl<'a> Guild<'a> {
     }
 
     /// `input` (the module's documentation), a right press's answer read from the session `s`.
-    fn take(&mut self, s: &dyn Session, input: &Input) -> Result<(), String> {
+    fn take<R: Reads + ?Sized>(&mut self, s: &R, input: &Input) -> Result<(), String> {
         let bar = &self.fixed.town.kingdom_bar;
         let texts = self.fixed.catalogue;
         let shown = &mut self.window.shown;
@@ -432,6 +455,11 @@ impl<'a> Guild<'a> {
                     return Ok(());
                 }
                 if let Some(shows) = self.window.press((bar, self.mouse), &self.facts) {
+                    self.held_top = match shows {
+                        Shows::Skill(_) => "message",
+                        Shows::Hero(_) => "hero",
+                        Shows::Creature(_) => "creature",
+                    };
                     let over = self.over(s, shows)?;
                     self.held = Some(over);
                     let draws = self.draws();
@@ -466,7 +494,7 @@ impl<'a> Guild<'a> {
 
     /// `input`, a right press's answer read from the session `s` (an error told, the window
     /// closed); nothing once closed.
-    pub(crate) fn input(&mut self, s: &dyn Session, input: &Input) {
+    pub(crate) fn input<R: Reads + ?Sized>(&mut self, s: &R, input: &Input) {
         if self.closed {
             return;
         }
@@ -518,6 +546,17 @@ impl<'a> Guild<'a> {
     /// Whether it closed (Exit, or an error told).
     pub(crate) const fn closed(&self) -> bool {
         self.closed
+    }
+
+    /// What shows topmost as a town sequence's timeline names it (E24 M7 T6e2,
+    /// `h3adv.screen_kind`): a right press's held box (`message` a skill's description, `hero` the
+    /// best hero's screen, `creature` the best creature's dialog), else `thieves`.
+    pub(crate) const fn top(&self) -> &'static str {
+        if self.held.is_some() {
+            self.held_top
+        } else {
+            "thieves"
+        }
     }
 }
 

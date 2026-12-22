@@ -185,27 +185,36 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
         ClientMessage::SetupMaps {
             from: 0,
             entries: vec![super::setup::summary()],
+            last: true,
         },
         ClientMessage::SetupSelect {
-            entry: 0,
+            entry: Some(0),
             heroes: std::boxed::Box::new(super::setup::heroes()),
+        },
+        ClientMessage::SetupSelect {
+            entry: None,
+            heroes: std::boxed::Box::default(),
         },
         ClientMessage::SetupHeroes {
             heroes: std::boxed::Box::new(super::setup::more()),
         },
-        ClientMessage::SetupColour {
-            slot: 1,
-            colour: Some(0),
+        // E24 M8 T9 (v152): every slot's colour, the list's look.
+        ClientMessage::SetupColours {
+            colours: [Some(0), None, Some(7), None, None, None, None, None],
         },
-        ClientMessage::SetupColour {
-            slot: 1,
-            colour: None,
+        ClientMessage::SetupLook {
+            look: setup::SetupLook::default(),
         },
         ClientMessage::SetupOptions {
             difficulty: 2,
             duration: 10,
         },
         ClientMessage::SetupPanel { panel: 3 },
+        // E24 M8 T7b2b (v151): its Begin.
+        ClientMessage::SetupBegin {
+            seq: 24,
+            size: 4096,
+        },
     ];
     out.extend(
         [
@@ -627,6 +636,11 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     player: 0,
                     display: "Alice".to_string(),
                 }],
+                setup: Some(setup::BegunSetup {
+                    name: "Duel night".to_string(),
+                    host: "Alice".to_string(),
+                    slots: 2,
+                }),
             }],
             // E24 M8 T7b1 (v150): the games in setup.
             setups: vec![setup::SetupInfo {
@@ -834,6 +848,12 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             Refusal::BadComputers,
             // E24 M8 T5b2c4a (v140).
             Refusal::BadLine,
+            Refusal::SetupBeginning,
+            Refusal::NoSelection,
+            Refusal::NoColour,
+            Refusal::TooFewPlayers,
+            Refusal::OtherMap,
+            Refusal::TooManyLines,
         ]
         .map(|reason| ServerMessage::Refused { reason }),
     );
@@ -890,6 +910,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             GoodbyeReason::CommandLimit,
             GoodbyeReason::Abandoned,
             GoodbyeReason::HandedOver,
+            GoodbyeReason::NoColour,
         ]
         .map(|reason| ServerMessage::Goodbye { reason }),
     );
@@ -1609,8 +1630,13 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 ..super::setup::summary()
             })
             .to_vec(),
+            last: false,
         },
     ]);
+    out.extend([true, false].map(|first| ServerMessage::SetupHeroes {
+        first,
+        heroes: std::boxed::Box::new(super::setup::heroes()),
+    }));
     out.extend(
         [
             setup::SetupCause::Opened {},
@@ -1618,6 +1644,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             setup::SetupCause::Left { slot: 2 },
             setup::SetupCause::HostLeft { slot: 0 },
             setup::SetupCause::Changed {},
+            setup::SetupCause::Beginning {},
         ]
         .map(|cause| ServerMessage::SetupState {
             cause,
@@ -2196,11 +2223,10 @@ fn a_game_in_setups_json_is_serdes_default_enum_form() {
         r#"{"SetupSet":{"colour":0,"choice":{"Bonus":"Gold"}}}"#
     );
     assert_eq!(
-        text(&ClientMessage::SetupColour {
-            slot: 1,
-            colour: Some(3)
+        text(&ClientMessage::SetupColours {
+            colours: [Some(3), None, None, None, None, None, None, Some(0)]
         }),
-        r#"{"SetupColour":{"slot":1,"colour":3}}"#
+        r#"{"SetupColours":{"colours":[3,null,null,null,null,null,null,0]}}"#
     );
     // The causes and the list as a client reads them.
     let server = |m: &ServerMessage| serde_json::to_string(m).unwrap();
@@ -2211,9 +2237,10 @@ fn a_game_in_setups_json_is_serdes_default_enum_form() {
     assert_eq!(
         server(&ServerMessage::SetupList {
             from: 2,
-            entries: vec![]
+            entries: vec![],
+            last: true
         }),
-        r#"{"SetupList":{"from":2,"entries":[]}}"#
+        r#"{"SetupList":{"from":2,"entries":[],"last":true}}"#
     );
     let state = server(&ServerMessage::SetupState {
         cause: setup::SetupCause::Joined { slot: 1 },

@@ -60,7 +60,8 @@ use h3_protocol::session::{
     Bot, ConnId, Entry, GameConfig, Grace, Journal, Outbound, SeatKind, Session,
 };
 use h3_protocol::wire::{
-    self, ClientMessage, GameInfo, GoodbyeReason, Phase, Points, Seat, Seated, ServerMessage,
+    self, ClientMessage, GameInfo, GoodbyeReason, Phase, Points, Refusal, Seat, Seated,
+    ServerMessage,
 };
 use h3_protocol::{codec, map};
 use h3_sim::{Replay, ReplayError, ReplayHeader};
@@ -73,6 +74,7 @@ use crate::ids::GameIds;
 use crate::journal::{self, JOURNAL_FORMAT_VERSION, Start, Writer};
 use crate::ladders::{self, End, Ladders};
 use crate::registry::{Hosted, Shared, lock};
+use crate::upload::File;
 use crate::{Error, archive};
 
 /// The server's books a game reads and writes beside its journal: the accounts (E16 M3 T3), the
@@ -216,6 +218,24 @@ pub(crate) enum ToGame {
     Closed {
         /// The connection.
         conn: ConnId,
+    },
+    /// The connection asks to begin the game in setup it is bound to (`SetupBegin`, E24 M8 T7b2b):
+    /// whether it may upload its map is told `asked`; any other game is `NoSuchGame`.
+    Begin {
+        /// The connection.
+        conn: ConnId,
+        /// Whether its upload takes the file it names, or why not: told last (T9, R7-4).
+        file: Result<(), Refusal>,
+        /// Where its task waits for the answer.
+        asked: oneshot::Sender<Result<(), Refusal>>,
+    },
+    /// The upload the connection's [`ToGame::Begin`] opened ended (E24 M8 T7b2b): its whole file,
+    /// or none (its task told the connection why).
+    File {
+        /// The connection.
+        conn: ConnId,
+        /// The file.
+        file: Option<File>,
     },
     /// The registry's sweep (E16 M2 T5a): a running game whose seats stayed empty long enough
     /// pauses.
@@ -717,6 +737,12 @@ impl Prepared {
                         eprintln!("h3-server: game {game}: its seats stayed empty");
                     }
                 }
+                // A battle is in no setup (E24 M8 T7b2b).
+                ToGame::Begin { asked, .. } => {
+                    let _ = asked.send(Err(Refusal::NoSuchGame));
+                    continue;
+                }
+                ToGame::File { .. } => continue,
                 ToGame::Drain if session.started() => continue,
                 ToGame::Drain | ToGame::Stop => {
                     let started = session.started();

@@ -435,9 +435,12 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   track, a hero in and out of the garrison on one screen faces right); T6e cut by the user at its
   start (2026-12-21): T6e1 the town's Shipyard and the Conflux's University **done** 2026-12-21
   (the log's "M7 T6e1", design §7.65 to §7.68: four recordings exact, both play games exact,
-  `MCL-STUB-208` the University on another player's turn); left: R6 (the town lane's query), R8
-  (a), T6e's market, Tavern and Castle Gate, a last kit (M7 open until T6e is done and the kit
-  passes, the user). Done tasks in
+  `MCL-STUB-208` the University on another player's turn); T6e2 the town's Tavern with its
+  Thieves' Guild button, taken whole with `MCL-STUB-208` by the user, **done** 2026-12-22 (the
+  log's "M7 T6e2 and MCL-STUB-208", design §7.69 to §7.72: two recordings exact, `town-tavern`
+  exact, the University read-only on another player's turn; MCL-Q313 (c)); left: R6 (the town
+  lane's query), R8 (a), T6e's market and Castle Gate, a last kit (M7 open until T6e is done and
+  the kit passes, the user). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
   and opens each window through play, every command the engine's; no client table for a fact
@@ -521,8 +524,18 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   user (2026-12-21; MCL-Q113 (a), Q114 (a)): **T7b1 done** 2026-12-21 (`cross-lane` server: the
   setup phase's wire and server, Begin aside; protocol v150; design-m8 §8.42); **T7b2** cut in two by the user:
   **T7b2a done** 2026-12-21 (the game made from the setup and the host's file, off the wire;
-  §8.43), next **T7b2b** (Begin on the wire), T7b3 (the headless client), then T7c stage 2, T7d the network scenario
-  screen, T7e Begin into play.
+  §8.43), **T7b2b done** 2026-12-21 (Begin on the wire: the setup becomes the whole game on its
+  own thread and connections; protocol v151; §8.44): **T7b2 done**; **T7b3 done** 2026-12-22
+  (`cross-lane`: the client's setup link, `connect --host` and `--join`, a runner of two headless
+  seats through the setup to day 2; §8.45): **T7b done**. **The rest of M8 in parallel, whole** (the
+  user, 2026-12-22; the queue): T7c stage 2, T7d the network scenario screen, T7e Begin into play,
+  T8 and T9. **T8** cut in two: **T8a done** 2026-12-22 (the session under play: battles in a row, a
+  lost connection dialed again, a re-join inside a battle, the view opened again; `cross-lane`;
+  `MCL-STUB-32`, `-38`, `-39` lifted; §8.50; the original read, §8.49), T8b (leaving and the end) next.
+  **T9**: the review and its **fixes done** 2026-12-22 (`cross-lane`: a host's map stored by its
+  SHA-256, the whole journal's format 3, the setup phase and the session's findings, protocol v152;
+  the running map's told facts, the others' turns and the view's clock; R4-4 with M6's closure;
+  §8.51); left the kit `m8a`, the hand test and the closure.
 
 ### The parallel plan (the user, 2026-12-04)
 
@@ -642,6 +655,12 @@ building visit, T6a3, T7c1, and T8b's own below.
   time; the window games exact with more frames shown.
 - A turn's first selection (M7 T8b, *provisional* for its open case; design §7.63): a new game
   with no hero selects town 0 (the original's byte stays 0, not recorded).
+- The town's Tavern and the University on another player's turn (M7 T6e2, *provisional*;
+  design §7.71, §7.72): the hired hero's visit after the lower bar's dissolve modelled from the
+  build's visit, not recorded; the read-only University's four schools the town part's, a school
+  the scenario bans not left out; the cursor hidden over a tavern offer's held hero screen (the
+  recording's) now in M6's map Tavern in play too; Recruit for a player not human disabled, not
+  hidden, its hint an empty line (MCL-Q313 (c)) in `h3_ui::tavern` (the client foundation).
 
 - The town screen's table (M7 T1a1, *provisional*; design §7.1): `clients/map/town/base.toml` and
   `ab.toml`, per faction the background, the display pieces, the halls' companions and the

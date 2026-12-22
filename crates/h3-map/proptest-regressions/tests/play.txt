@@ -64,3 +64,5 @@ cc edce3d266e30a9558bddcd17cf976e8ac58ea943f986d7bbc9c2aa8a17855ccf # #1247's CI
 cc 5084e40cf5be73632de758648d4ce1542add0c2e753ad4e37c4168f908046fe4
 cc fb3e44d57299ce5f2f7f76335b6ce92e5ac8a2c972563ba117acda1fa4caae18
 cc b02a66a34b52f30e3fcbafd66ee526f8e6c752a29a190f1ef682ada522794b9a # E12 T34b: a move then a DaysOut defeat (the invariant took the frees as the move's)
+cc 642435f4d325af2a9bdb1bff915c30d083415243c719a749491cc095769a72b4 # E12 T43: a town event's build at a new day's start gave the town's visitor the Stables' week mark (TWN-STB-001; the oracle allowed no mark joining on a new day)
+cc fdeb5789672f0582cd2598affdfe40096954a5a3372e783f5f01b5a35725b03c # E12 T43: the same, met by #1700's CI

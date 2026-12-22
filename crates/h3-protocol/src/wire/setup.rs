@@ -2,8 +2,15 @@
 //! original's network scenario screen held by the server, which plays its host's role of judge.
 //! The lobby lists each one ([`SetupInfo`]); its state ([`SetupView`]) is told whole to every slot
 //! at each change and to a joiner; the host's list of maps travels as summaries ([`MapSummary`],
-//! MCL-Q113 (a): the host's word until Begin, T7b2), the selected map's heroes with its selection
-//! ([`SetupHeroes`]). The checks are [`crate::setup`]'s.
+//! MCL-Q113 (a): the host's word until Begin, T7b2) and the selected map's heroes
+//! ([`SetupHeroes`]) apart from it, each once. The checks are [`crate::setup`]'s.
+//!
+//! Since v152 (E24 M8 T9, §8.51) the records are the original's sixteen (1039): each slot's own,
+//! which goes with its player when the colour changes hands, and the computers' eight by colour
+//! ([`SetupView::record`]); the list's look (its sort, filter and top row) is told with the state
+//! ([`SetupLook`]); a game begun from a setup keeps its row in the lobby's list ([`BegunSetup`]).
+//! A network game from a save (the original's load mode, 1024) is not carried: the server restores
+//! its games from its own journals.
 //!
 //! *Provisional* (T7b1, the agent's names and bounds for the server lane's review): the shapes,
 //! the bounds below; the summaries' and the heroes' fields mirror `h3-view`'s
@@ -59,6 +66,17 @@ pub const HANDICAPS: u8 = 2;
 /// The largest panel the host may show (0 none, 1 to 3: the original's 128 to 130).
 pub const PANELS: u8 = 3;
 
+/// The panel of the advanced options (the original's 129): while the host shows it a joiner takes
+/// the first colour nobody holds and the other slots keep theirs.
+pub const ADVANCED: u8 = 2;
+
+/// The largest key the list is sorted by ([`SetupLook::key`]).
+pub const SORT_KEYS: u8 = 5;
+
+/// The sizes the list may show alone, 0 every one ([`SetupLook::size`]; the original's items 137
+/// to 141).
+pub const FILTER_SIZES: [u32; 5] = [0, 36, 72, 108, 144];
+
 /// A game in setup in the lobby's list (`ServerMessage::Games`' `setups`): stage 2's row and its
 /// state's frame (`muGstat`: open, or full).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -74,8 +92,23 @@ pub struct SetupInfo {
     pub host: String,
     /// The slots taken.
     pub slots: u8,
-    /// Whether every slot is taken: a join is refused (`SetupFull`).
+    /// Whether it takes no joiner: every slot is taken (`SetupFull`), or it begins (v151,
+    /// `SetupBeginning`; the original's session closed to newcomers at Begin).
     pub full: bool,
+}
+
+/// What the lobby lists of the game in setup a whole game was (`MapGameInfo::setup`; v152): the
+/// original keeps a session closed at Begin in stage 2's list, its row's texts as they were
+/// (`muGstat`'s frame 0).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BegunSetup {
+    /// Its name.
+    pub name: String,
+    /// Its host slot's name.
+    pub host: String,
+    /// The slots seated when it began.
+    pub slots: u8,
 }
 
 /// A map's format (`h3-view`'s `scenario::Format`).
@@ -202,8 +235,9 @@ pub enum SetupBonus {
     Resource,
 }
 
-/// A colour's record (the original's 1039; `h3-view`'s `advanced::Record` without its colour,
-/// which the slots hold): what its row chooses.
+/// A record (one of the original's 1039's sixteen; `h3-view`'s `advanced::Record` without its
+/// colour): what a row chooses, a slot's own ([`SetupSlot::record`]) or a computer's
+/// ([`SetupView::computers`]).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SetupRecord {
@@ -217,7 +251,7 @@ pub struct SetupRecord {
     pub handicap: u8,
 }
 
-/// A held slot of a game in setup: its name and its colour, none until the host gives one.
+/// A held slot of a game in setup: its name, its colour and its record.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SetupSlot {
@@ -225,10 +259,43 @@ pub struct SetupSlot {
     pub name: String,
     /// The colour it plays, none.
     pub colour: Option<u8>,
+    /// Its own record (v152), which it keeps whatever its colour: another colour takes its town
+    /// and hero back to Random, its bonus and handicap stay.
+    pub record: SetupRecord,
+}
+
+/// How the host's screen shows its list (v152; the original's 1031 the sort, 1032 the filter and
+/// 1027's top row), so that the guests' show it alike. The list itself stays as it was sent: a
+/// selection's entry is an index into that.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SetupLook {
+    /// The key it is sorted by (`h3-view`'s `scenario::sort_by`): 0 the name, 1 the size, 2 the
+    /// format, 3 the players, 4 the victory, 5 the loss.
+    pub key: u8,
+    /// Whether it is sorted descending.
+    pub descending: bool,
+    /// The one size shown, 0 for every one: one of [`FILTER_SIZES`].
+    pub size: u32,
+    /// The first row shown, of the rows sorted and filtered.
+    pub top: u32,
+}
+
+impl Default for SetupLook {
+    /// The list as built: by format, every size, from its first row.
+    fn default() -> Self {
+        Self {
+            key: 2,
+            descending: false,
+            size: 0,
+            top: 0,
+        }
+    }
 }
 
 /// A game in setup's state as a slot sees it (`SetupState`): the original's 1039, 1026 and 1027
-/// at once, the screen redrawn from it. The host's list is not in it (`SetupList`).
+/// at once, the screen redrawn from it. The host's list is not in it (`SetupList`), nor the
+/// selected map's heroes (`ServerMessage::SetupHeroes`; until v151 they were).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SetupView {
@@ -244,19 +311,35 @@ pub struct SetupView {
     pub host: u8,
     /// The receiver's slot.
     pub you: u8,
-    /// The records by colour, red first.
-    pub records: [SetupRecord; SLOTS],
+    /// The computers' records by colour, red first (v152): a colour's while no slot holds it.
+    pub computers: [SetupRecord; SLOTS],
     /// The game's difficulty (0 easy to 4 impossible).
     pub difficulty: u8,
     /// The turn's duration: a record of `turndur.txt`, below the server's
     /// `[limits] setup_durations`.
     pub duration: u8,
-    /// The selected entry of the host's list, none.
+    /// The selected entry of the host's list, none: then no heroes either.
     pub selection: Option<u32>,
-    /// The selected map's heroes (empty without a selection).
-    pub heroes: SetupHeroes,
+    /// How the host's screen shows its list (v152).
+    pub look: SetupLook,
     /// The host's open panel: 0 none, 1 to 3.
     pub panel: u8,
+    /// Whether it begins (E24 M8 T7b2b, v151; `SetupBegin`): the host's map on its way, the guests
+    /// waiting (GENRLTXT 534), the state held but for a slot's leaving.
+    pub beginning: bool,
+}
+
+impl SetupView {
+    /// Colour `colour`'s record as its row shows it: its slot's, else the computer's.
+    pub fn record(&self, colour: u8) -> SetupRecord {
+        let holder = self.slots.iter().flatten();
+        let mut held = holder.filter(|slot| slot.colour == Some(colour));
+        let computers = || self.computers.get(usize::from(colour)).copied();
+        held.next()
+            .map(|slot| slot.record)
+            .or_else(computers)
+            .unwrap_or_default()
+    }
 }
 
 /// Why a game in setup's state is told (`SetupState`): what the client shows.
@@ -281,8 +364,10 @@ pub enum SetupCause {
         /// The slot that left.
         slot: u8,
     },
-    /// A request changed it.
+    /// A request changed it, or its Begin ended without a game (`beginning` false again; v151).
     Changed {},
+    /// Its host began it (E24 M8 T7b2b, v151): the guests wait (GENRLTXT 534).
+    Beginning {},
 }
 
 /// What `SetupSet` changes of a colour's record.

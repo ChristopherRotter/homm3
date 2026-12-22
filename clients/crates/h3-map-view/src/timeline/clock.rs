@@ -235,10 +235,16 @@ impl Loop {
     }
 
     /// The open box and those waiting gone, nothing they do done (play: the host's session
-    /// answered them at the turn's end).
+    /// answered them at the turn's end). What a find's visit does to the map comes with the next
+    /// turn told, by its record (E24 M8 T9, R5-2: a server's view lives on; `engine::played`'s
+    /// [`between`](crate::engine::Played::between)); its marks, which no record tells, here.
     fn dismiss_box(&mut self) {
         let before = [self.cursor.kind, self.cursor.frame];
-        [self.cursor.kind, self.cursor.frame] = self.boxed.take().map_or(before, |b| b.cursor);
+        let boxed = self.boxed.take();
+        [self.cursor.kind, self.cursor.frame] = boxed.as_ref().map_or(before, |b| b.cursor);
+        if let Some(Told::Found(i, _)) = boxed.map(|b| b.told) {
+            self.mark(self.finds.get(i).and_then(|f| f.marked));
+        }
         self.drawn.message = None;
         self.waiting.clear();
     }
@@ -287,6 +293,15 @@ impl Loop {
     pub fn timer_resume(&mut self, t: u32, left: u32) {
         self.holds.retain(|&(at, l)| at != t || l.is_none());
         self.holds.push((t, Some(left)));
+    }
+
+    /// What the turn's timer running has left at `t`, ms, as the view counts it (E24 M8 T9, R6-4: a
+    /// hot seat's held through a hidden battle runs again with it); none without one.
+    #[must_use]
+    pub fn timer_rest(&self, t: u32) -> Option<u32> {
+        let (clock, timer) = self.clock.as_ref().zip(self.turn_timer)?;
+        let left = timer.start + i64::from(clock.limit) - i64::from(t);
+        Some(u32::try_from(left).unwrap_or(0))
     }
 
     /// The host's turn's timer ran `ms` through the battle `battle` it hosted (E24 M8 T6a,

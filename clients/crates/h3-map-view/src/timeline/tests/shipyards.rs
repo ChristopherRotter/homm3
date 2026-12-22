@@ -214,10 +214,10 @@ fn a_neutral_shipyard_flagged_before_its_dialog() {
     // `shipyard-flag`: Red's at 100 in memory, drawn at the dialog's close (Escape at 860).
     let l = run_to("shipyard-flag", 100);
     assert!(shown(&l).is_some());
-    assert_eq!(l.owners.to_vec(), [FLAG]);
+    assert_eq!(l.owners.to_vec(), [(FLAG.0, Some(FLAG.1))]);
     let l = run_to("shipyard-flag", 860);
     assert!(shown(&l).is_none());
-    assert_eq!(l.drawn().minimap.owners.to_vec(), [FLAG]);
+    assert_eq!(l.drawn().minimap.owners, l.owners);
 }
 
 #[test]
