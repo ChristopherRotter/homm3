@@ -7,14 +7,15 @@
 #   packaging/try-archive.sh <archive> [--client FILE] [--run-with COMMAND] [--keep]
 #
 #   --client FILE        the headless client (crates/h3-server/examples/trial_client.rs), built
-#                        for this machine; without it cargo builds it first
+#                        for this machine (packaging/build-server.sh <target> --trial-client);
+#                        without it cargo builds it first
 #   --run-with COMMAND   what runs the server, for another machine's archive, e.g.
 #                        qemu-aarch64-static
 #   --keep               leaves the unpacked folder, and prints where it is
 #
 # Both configurations are tried as they come, on a free port of this machine alone: example.toml
-# and server.toml, every battle each offers. It runs on Linux and in Git Bash on Windows; it needs
-# Python 3 only where the system has no `unzip`.
+# and server.toml, every battle each offers. It runs on Linux and in Git Bash on Windows, where it
+# needs Python 3 too (PYTHON names another than `python`).
 set -euo pipefail
 
 fail() {
@@ -61,6 +62,11 @@ fi
 [ -x "$client" ] || fail "no client $client"
 client=$(cd "$(dirname "$client")" && pwd)/$(basename "$client")
 [ ${#runner[@]} -eq 0 ] || runner[0]=$(command -v "${runner[0]}") || fail "no ${runner[0]}"
+python=
+if [ -n "$windows" ]; then
+    # Not `python3`: that may be Windows' own stub, which only names the Microsoft Store.
+    python=$(command -v "${PYTHON:-python}") || fail "no Python 3 (PYTHON names it), which stops the server on Windows"
+fi
 
 name=$(basename "$archive")
 if command -v sha256sum > /dev/null; then sums=(sha256sum); else sums=(shasum -a 256); fi
@@ -69,20 +75,25 @@ if command -v sha256sum > /dev/null; then sums=(sha256sum); else sums=(shasum -a
 # An empty place: the archive's folder, and a home, a working directory, a temporary directory and
 # a PATH that all stay empty. A Windows path is kept short of the backslashes a sed would take.
 work=$(mktemp -d)
+stop=$work/trial.stop
+# On Windows this stands between: a kill would only reach it and leave the server running.
+[ -z "$windows" ] || runner=("$python" "$root/packaging/run-console.py" "$stop")
 pid=
 finish() {
-    if [ -n "$pid" ]; then kill -9 "$pid" 2> /dev/null || true; fi
+    if [ -n "$pid" ] && [ -n "$windows" ]; then
+        : > "$stop"
+        wait "$pid" || true
+    elif [ -n "$pid" ]; then
+        kill -9 "$pid" 2> /dev/null || true
+    fi
     if [ -n "$keep" ]; then note "kept: $work"; else rm -rf "$work"; fi
 }
 trap finish EXIT
 mkdir "$work/unpacked" "$work/empty"
 case "$name" in
     *.zip)
-        if command -v unzip > /dev/null; then
-            unzip -q "$archive" -d "$work/unpacked"
-        else
-            "${PYTHON:-python3}" -m zipfile -e "$archive" "$work/unpacked"
-        fi
+        command -v unzip > /dev/null || fail "no unzip"
+        unzip -q "$archive" -d "$work/unpacked"
         ;;
     *) tar -xzf "$archive" -C "$work/unpacked" ;;
 esac
@@ -128,11 +139,10 @@ begin() {
     fail "$1: the server did not start"
 }
 
-# Asks the server to stop and checks that it does, with success, within `$1` seconds. Windows'
-# console programs know Ctrl-C only, which Git Bash sends for SIGINT; elsewhere it is SIGTERM, as
-# systemd and docker send it.
+# Asks the server to stop at once, as systemd and docker do, by SIGTERM, on Windows by Ctrl-Break,
+# and checks that it does, with success, within `$1` seconds.
 end() {
-    if [ -n "$windows" ]; then kill -INT "$pid"; else kill -TERM "$pid"; fi
+    if [ -n "$windows" ]; then : > "$stop"; else kill -TERM "$pid"; fi
     for ((i = 0; i < $1 * 10; i++)); do
         kill -0 "$pid" 2> /dev/null || break
         sleep 0.1
@@ -144,6 +154,7 @@ end() {
     local code=0
     wait "$pid" || code=$?
     pid=
+    rm -f "$stop"
     [ "$code" -eq 0 ] || {
         cat "$log" >&2
         fail "the server stopped with exit code $code"
@@ -169,23 +180,18 @@ for config in example.toml server.toml; do
         fail "$config: a battle failed"
     }
     sed 's/^/try-archive:   /' "$work/trial.battles"
-    # A stop while a battle runs ends at once with a goodbye to its players. Ctrl-C, all that a
-    # Windows console program hears, waits for the battle: there the stop comes after it.
-    if [ -z "$windows" ]; then
-        offer=$(sed -n '1s/:.*//p' "$work/trial.battles")
-        : > "$work/trial.hold"
-        "$client" "$address" --hold "$offer" >> "$work/trial.hold" 2>&1 &
-        holder=$!
-        for ((i = 0; i < 600; i++)); do
-            ! grep -q '^holding$' "$work/trial.hold" || break
-            kill -0 "$holder" 2> /dev/null || break
-            sleep 0.1
-        done
-        end 30
-        wait "$holder" || fail "$config: a stop while a battle runs: $(cat "$work/trial.hold")"
-    else
-        end 30
-    fi
+    # A stop while a battle runs ends at once with a goodbye to its players.
+    offer=$(sed -n '1s/:.*//p' "$work/trial.battles")
+    : > "$work/trial.hold"
+    "$client" "$address" --hold "$offer" >> "$work/trial.hold" 2>&1 &
+    holder=$!
+    for ((i = 0; i < 600; i++)); do
+        ! grep -q '^holding$' "$work/trial.hold" || break
+        kill -0 "$holder" 2> /dev/null || break
+        sleep 0.1
+    done
+    end 30
+    wait "$holder" || fail "$config: a stop while a battle runs: $(cat "$work/trial.hold")"
     data=$(sed -n 's/^data = "\([^"]*\)".*/\1/p' "$folder/$config")
     played=$(wc -l < "$work/trial.battles")
     kept=$(find "$folder/$data/replays" -type f | wc -l)

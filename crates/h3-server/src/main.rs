@@ -1,6 +1,9 @@
 //! `h3-server <config.toml>`: hosts the configured battles for untrusted clients over WebSocket
 //! (E16, ADR-0018); the configuration's format is in `h3_server::config`.
 //!
+//! `h3-server --version`: prints the build's version, commit, protocol and journal formats in one
+//! line on standard output (E22 M1 T1, `h3_server::version`); the start's log line names them too.
+//!
 //! `h3-server rebind <config.toml> <login> <public-key>`: the operator binds an account to a new
 //! key while the server is stopped (E16 M3 T2b, `h3_server::rebind`). Provisional: the command.
 //!
@@ -49,6 +52,10 @@ fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     match &args[..] {
         [command, rest @ ..] if command == "record" => record(rest),
+        [flag] if flag == "--version" => {
+            println!("{}", h3_server::version());
+            ExitCode::SUCCESS
+        }
         [path] => serve(path),
         [command, path, login, key] if command == "rebind" => rebind(path, login, key),
         [command, path] if command == "card" => card(path),
@@ -68,10 +75,9 @@ fn main() -> ExitCode {
         }
         _ => {
             eprintln!(
-                "usage: h3-server <config.toml>\n       h3-server rebind <config.toml> <login> <public-key>\n       h3-server card <config.toml>\n       h3-server check <config.toml>\n       h3-server backup <config.toml> <directory>\n       h3-server restore <config.toml> <directory>\n       h3-server list-key <file>\n       h3-server sign-list --key <file> <list.toml>\n       {}\n{} (protocol {})",
+                "usage: h3-server <config.toml>\n       h3-server --version\n       h3-server rebind <config.toml> <login> <public-key>\n       h3-server card <config.toml>\n       h3-server check <config.toml>\n       h3-server backup <config.toml> <directory>\n       h3-server restore <config.toml> <directory>\n       h3-server list-key <file>\n       h3-server sign-list --key <file> <list.toml>\n       {}\n{}",
                 h3_server::record::RECORD_USAGE,
-                h3_server::server_name(),
-                h3_protocol::PROTOCOL_VERSION
+                h3_server::version()
             );
             ExitCode::from(2)
         }
@@ -223,9 +229,8 @@ fn serve(path: &OsString) -> ExitCode {
         match started {
             Ok(running) => {
                 eprintln!(
-                    "h3-server: {} (protocol {}) listening on ws://{}",
-                    h3_server::server_name(),
-                    h3_protocol::PROTOCOL_VERSION,
+                    "h3-server: {} listening on ws://{}",
+                    h3_server::version(),
                     running.address
                 );
                 running.until_stopped(async || signals.next().await).await;
