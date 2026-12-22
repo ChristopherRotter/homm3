@@ -1,9 +1,10 @@
 //! `h3-server restore` (E22 M2 T2): an empty data directory filled from a backup.
 //!
-//! Every file is checked against the manifest before anything is written, and again as it is
-//! copied. While the copy runs the data directory's key file holds [`UNFINISHED`], which no build's
-//! start accepts as a key and none replaces: a restore that was cut short is never served from. The
-//! key goes in last, renamed into its place. What a start on it would do is said then, by
+//! The data directory is not one inside the backup (its configuration's own `data`, say). Every
+//! file is checked against the manifest before anything is written, and again as it is copied.
+//! While the copy runs the data directory's key file holds [`UNFINISHED`], which no build's start
+//! accepts as a key and none replaces: a restore that was cut short is never served from. The key
+//! goes in last, renamed into its place. What a start on it would do is said then, by
 //! `h3-server check`'s own look (`crate::check`).
 
 use std::collections::BTreeSet;
@@ -14,11 +15,12 @@ use serde::Deserialize;
 
 use super::{
     BACKUP_FORMAT_VERSION, Entry, Error, MANIFEST, Made, Manifest, NO_DATA, all_or_nothing, failed,
-    known, plain, read_own, sha256, sync_dir,
+    known, path_shown, plain, read_own, real, sha256, sync_dir,
 };
 use crate::card::wall_ms;
 use crate::config::Config;
 use crate::key::{self, KEY_FILE, ServerKey, UNFINISHED};
+use crate::shown;
 
 /// Fills the data directory the configuration `config` names, which holds nothing yet, from the
 /// backup in the directory `backup` (`h3-server restore`): what the operator is told. The
@@ -26,19 +28,26 @@ use crate::key::{self, KEY_FILE, ServerKey, UNFINISHED};
 pub fn restore(config: &Path, backup: &Path) -> Result<Vec<String>, Error> {
     let read = Config::load(config)?;
     let manifest = manifest(backup)?;
+    let data = &read.server.data;
+    if real(data)?.starts_with(real(backup)?) {
+        return Err(failed(
+            data,
+            &"inside the backup: put a copy of the configuration outside it and restore with that",
+        ));
+    }
     for entry in &manifest.entries {
         checked(backup, entry)?;
     }
     // One server, or one operator's command, at a time; the directory is made if it is not there.
-    let data = &read.server.data;
     let _lock = crate::lock(data)?;
     let data = fs::canonicalize(data).map_err(|e| failed(data, &e))?;
     if let Some(name) = holds(&data)? {
         return Err(failed(
             &data,
             &format!(
-                "not empty (`{name}`): a restore fills an empty data directory; move what is there \
-                 away first"
+                "not empty (`{}`): a restore fills an empty data directory; move what is there \
+                 away first",
+                shown(&name, NAME)
             ),
         ));
     }
@@ -91,6 +100,18 @@ fn holds(data: &Path) -> Result<Option<String>, Error> {
     Ok(None)
 }
 
+/// How much of a name, or of what the manifest says, is shown.
+const NAME: usize = 64;
+
+/// Where the manifest `text` does not read, and none of its words: they may be anything.
+fn unread(text: &str, e: &toml::de::Error) -> String {
+    let at = e.span().map_or(0, |span| span.start);
+    let before = text.get(..at).unwrap_or_default();
+    let line = before.matches('\n').count() + 1;
+    let column = before.chars().rev().take_while(|&c| c != '\n').count() + 1;
+    format!("no manifest this build reads (line {line}, column {column})")
+}
+
 /// The backup's file `entry`, as the manifest says it is.
 fn checked(backup: &Path, entry: &Entry) -> Result<Vec<u8>, Error> {
     let path = || backup.join(&entry.path);
@@ -124,7 +145,7 @@ fn manifest(backup: &Path) -> Result<Manifest, Error> {
         )
     })?;
     let text = String::from_utf8(found.bytes).map_err(|e| failed(&path, &e))?;
-    let head: Head = toml::from_str(&text).map_err(|e| failed(&path, &e))?;
+    let head: Head = toml::from_str(&text).map_err(|e| failed(&path, &unread(&text, &e)))?;
     if head.format > BACKUP_FORMAT_VERSION {
         return Err(failed(
             &path,
@@ -132,14 +153,19 @@ fn manifest(backup: &Path) -> Result<Manifest, Error> {
                 "a backup in format {}, by {}; this build ({}) restores formats up to \
                  {BACKUP_FORMAT_VERSION}",
                 head.format,
-                head.program,
+                shown(&head.program, NAME),
                 crate::server_name()
             ),
         ));
     }
-    let manifest: Manifest = toml::from_str(&text).map_err(|e| failed(&path, &e))?;
-    (manifest.formats.check())
-        .map_err(|e| failed(&path, &format!("by {}: {e}", manifest.program)))?;
+    let manifest: Manifest =
+        toml::from_str(&text).map_err(|e| failed(&path, &unread(&text, &e)))?;
+    (manifest.formats.check()).map_err(|e| {
+        failed(
+            &path,
+            &format!("by {}: {e}", shown(&manifest.program, NAME)),
+        )
+    })?;
     let paths: BTreeSet<&str> = manifest.entries.iter().map(|e| e.path.as_str()).collect();
     if paths.len() != manifest.files || manifest.entries.len() != manifest.files {
         return Err(failed(
@@ -154,8 +180,11 @@ fn manifest(backup: &Path) -> Result<Manifest, Error> {
     if let Some(odd) = paths.iter().find(|path| !is_backups(path)) {
         return Err(failed(&path, &format!("{odd:?}: no file of a backup's")));
     }
-    if !paths.contains(format!("data/{KEY_FILE}").as_str()) {
-        return Err(failed(&path, &format!("it names no data/{KEY_FILE}")));
+    for needed in [&format!("data/{KEY_FILE}"), &manifest.config] {
+        if !paths.contains(needed.as_str()) {
+            let why = format!("it names no {}", shown(needed, NAME));
+            return Err(failed(&path, &why));
+        }
     }
     Ok(manifest)
 }
@@ -184,8 +213,8 @@ fn told(manifest: &Manifest, (config, backup, data): (&Path, &Path, &PathBuf)) -
         "{} is restored from {}, as {} left it at {}: {open} games in progress",
         data.display(),
         backup.display(),
-        manifest.program,
-        manifest.taken,
+        shown(&manifest.program, NAME),
+        shown(&manifest.taken, NAME),
     )];
     told.push(String::from(
         "what came after the backup is gone: accounts made, keys and names changed, games played \
@@ -198,7 +227,7 @@ fn told(manifest: &Manifest, (config, backup, data): (&Path, &Path, &PathBuf)) -
     let was = backup.join(&manifest.config);
     told.push(format!(
         "the configuration then is {}; {} is as it was",
-        was.display(),
+        path_shown(&was),
         config.display()
     ));
     told

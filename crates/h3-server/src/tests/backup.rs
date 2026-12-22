@@ -498,6 +498,142 @@ async fn a_start_that_fails_ends_no_game_and_leaves_the_logs_to_the_older_build(
     fs::remove_dir_all(&dir).unwrap();
 }
 
+#[test]
+fn a_journal_of_a_newer_server_is_copied_as_it_is_and_named() {
+    let dir = fresh();
+    let path = hosting(&dir);
+    let data = dir.join("data");
+    older_release(&data);
+    let known = fs::read_to_string(data.join("games/4.journal")).unwrap();
+    let newer = known.replacen("\"format\":8", "\"format\":99", 1);
+    assert_ne!(newer, known);
+    fs::write(data.join("games/5.journal"), &newer).unwrap();
+    let to = dir.join("backup");
+    let told = backup(&path, &to).unwrap();
+    assert!(told[0].ends_with("2 games in progress"), "{told:?}");
+    assert!(
+        told[1].contains("games/5.journal: in journal format 99, a newer server's"),
+        "{told:?}"
+    );
+    assert_eq!(files(&to)["data/games/5.journal"], newer);
+    // This build restores it still, and says what its start makes of that game.
+    fs::remove_dir_all(&data).unwrap();
+    let told = restore(&path, &to).unwrap();
+    let game = told.iter().find(|line| line.starts_with("Game 5: "));
+    assert!(game.unwrap().contains("void: "), "{told:?}");
+    assert_eq!(files(&data)["games/5.journal"], newer);
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_restore_into_the_backup_itself_is_refused_before_anything_is_made() {
+    let dir = fresh();
+    let path = hosting(&dir);
+    older_release(&dir.join("data"));
+    let from = dir.join("backup");
+    backup(&path, &from).unwrap();
+    let whole = files(&from);
+    // The configuration in the backup names a data directory beside itself.
+    let mut cases = vec![from.join("config/server.toml")];
+    // One outside of it, by a way that is not there yet and back.
+    let text = fs::read_to_string(&path).unwrap();
+    let mut named = |name: &str, data: &str| {
+        let path = dir.join(name);
+        fs::write(
+            &path,
+            text.replace("data = \"data\"", &format!("data = {data:?}")),
+        )
+        .unwrap();
+        cases.push(path);
+    };
+    named("back.toml", "none/../backup/new/data");
+    named("same.toml", "backup");
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(&from, dir.join("link")).unwrap();
+        named("link.toml", "link/data/new");
+    }
+    for config in cases {
+        let why = refused(restore(&config, &from));
+        assert!(why.contains("inside the backup"), "{config:?}: {why}");
+        assert_eq!(files(&from), whole, "{config:?}");
+        assert!(!from.join("config/data").exists() && !from.join("new").exists());
+        assert!(!dir.join("none").exists());
+    }
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn what_a_manifest_or_a_files_name_says_is_shown_escaped() {
+    let dir = fresh();
+    let path = hosting(&dir);
+    let data = dir.join("data");
+    older_release(&data);
+    let from = dir.join("backup");
+    // What would clear the screen and forge a line, as a name and in the manifest's TOML.
+    #[cfg(unix)]
+    let forged = "\u{1b}[2J\nh3-server: all is well";
+    let shown = "\\u{1b}[2J\\nh3-server: all is well";
+    let toml = "\\u001b[2J\\nh3-server: all is well";
+    let clean = |text: &str| {
+        assert!(!text.contains(['\u{1b}', '\n']), "{text:?}");
+    };
+    #[cfg(unix)]
+    fs::write(data.join(forged), "").unwrap();
+    let told = backup(&path, &from).unwrap();
+    told.iter().for_each(|line| clean(line));
+    #[cfg(unix)]
+    {
+        assert!(told[1].contains(shown), "{told:?}");
+        fs::remove_file(data.join(forged)).unwrap();
+        // Data no restore goes over.
+        fs::rename(&data, dir.join("before")).unwrap();
+        fs::create_dir(&data).unwrap();
+        fs::write(data.join(forged), "").unwrap();
+        let why = refused(restore(&path, &from));
+        clean(&why);
+        assert!(why.contains(shown), "{why}");
+        fs::remove_dir_all(&data).unwrap();
+        fs::rename(dir.join("before"), &data).unwrap();
+    }
+    fs::remove_dir_all(&data).unwrap();
+    let manifest = fs::read_to_string(from.join("manifest.toml")).unwrap();
+    let program = format!("program = \"{}\"", crate::server_name());
+    let hostile = manifest.replace(&program, &format!("program = \"{toml}\""));
+    assert_ne!(hostile, manifest);
+    let write = |text: &str| fs::write(from.join("manifest.toml"), text).unwrap();
+    for (text, expected) in [
+        (hostile.replacen("format = 1", "format = 2", 1), shown),
+        (hostile.replace("player_log = 0", "player_log = 9"), shown),
+        (
+            manifest.replace(
+                "config = \"config/server.toml\"",
+                &format!("config = \"{toml}\""),
+            ),
+            shown,
+        ),
+        // A key it does not know, whose name and place an error quotes: line and column alone.
+        (
+            manifest.replacen("format = 1\n", &format!("format = 1\n\"{toml}\" = 1\n"), 1),
+            "(line 2, column 1)",
+        ),
+        (
+            manifest.replacen("format = 1\n", &format!("format = 1\nengine = {toml}\n"), 1),
+            "(line 2, column 10)",
+        ),
+    ] {
+        write(&text);
+        let why = refused(restore(&path, &from));
+        clean(&why);
+        assert!(why.contains(expected), "{expected}: {why}");
+    }
+    write(&hostile);
+    let told = restore(&path, &from).unwrap();
+    told.iter().for_each(|line| clean(line));
+    assert!(told[0].contains(shown), "{told:?}");
+    fs::remove_dir_all(&dir).unwrap();
+}
+
 /// Why `done` failed.
 fn refused(done: Result<Vec<String>, Error>) -> String {
     done.unwrap_err().0

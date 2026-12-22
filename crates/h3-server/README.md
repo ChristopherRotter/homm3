@@ -106,7 +106,8 @@ hold their games' seeds and seats' tokens (whoever reads one can take an anonymo
 foresee the game's chances), and a replay its game's seed. A copy of the directory is as secret
 as the directory. Back the key up; a lost key is a new identity, whose welcome
 every client that pinned the old one refuses. A start stops at a key file it cannot read or
-parse, and never writes a new one over it.
+parse, and never writes a new one over it. A start that finds no key file writes a new one; if the
+data directory was in use it warns of that, as `check` does before it: put the old key back then.
 
 **The server's card** (ADR-0021 point 2) describes it to players who browse: its name, description
 and operator contact (`[server] name`, `description`, `operator`; the name is the server's id
@@ -203,8 +204,10 @@ console's Ctrl-C, drains the server first: no new game, the waiting ones end, th
 play on, and once none runs it stops; any second signal stops it at once. A drain does not wait
 for the running whole games, which may last days: it says how many there are, and the next start
 restores them. To drain a service: `systemctl kill -s INT h3-server`, `docker kill -s INT
-<container>`. On Windows Ctrl-C drains as SIGINT does; Ctrl-Break, closing the console and the
-system's shutdown stop at once.
+<container>`. On Windows Ctrl-C drains as SIGINT does; Ctrl-Break and closing the console stop at
+once. Stop the server before you shut Windows down, which may end it without a word to it or its
+players. No running game is lost then either: every command is in its journal, on the disk, before
+anyone is told of it.
 
 **Before a start or an upgrade: `h3-server check server.toml`** says on standard output whether
 this build starts on the configuration and the data directory, naming every fault it finds, and
@@ -313,20 +316,22 @@ began: a battle in progress is in it as far as it was then, and one that ends me
 once, open or over. With it go the configuration and the scenarios and maps it names outside the
 packs (`config/`; those from outside the configuration's directory in `config/elsewhere/`). The
 packs are not in it: they are the release's, so keep the archive you installed, or your own packs.
-Whatever the data directory holds that is not the server's is named and left out.
+Whatever the data directory holds that is not the server's is named and left out. An open game that
+a newer version of the server wrote is copied as it is, and named: this version would end it.
 
 - It ends with a line that says so and exit code 0 only once every file is on the disk; the
   `manifest.toml` is written last. A run that fails says why, exits with 1 and takes away what it
   wrote; one that was killed leaves a directory without a manifest, which `restore` refuses:
   delete it.
 - **A backup is as secret as the server**: the key, the seeds and the seats' tokens of the open
-  games are in it. On Unix the files are for their owner only (0600, the directories 0700); on
-  Windows they get the rights of the folder you put them in, so choose one only you can read.
+  games are in it. On Unix the files are for their owner only (0600, the directories 0700; an empty
+  directory you made for it yourself keeps the rights you gave it); on Windows they get the rights
+  of the folder you put them in, so choose one only you can read.
   Encrypt a copy you send away. If the configuration names maps of your game installation
   (`[[map]]`), they are in it too: not yours to pass on.
 - Run it as **the server's own user**, as above, never as root: a restore can then read it, and
-  no link someone put into the data directory gets at a file the user could not read. A link inside
-  the data directory stops the backup (it is never followed); the data directory itself may be one.
+  no link someone put into the data directory gets at a file the user could not read. A link found
+  inside the data directory stops the backup; the data directory itself may be one.
 - It is a plain directory: pack it, encrypt it, send it away and delete old ones with your own
   tools. The manifest names each file's length, SHA-256 (as `sha256sum` prints it) and last write.
   The hashes find a damaged copy, not a forged one.
@@ -334,7 +339,8 @@ Whatever the data directory holds that is not the server's is named and left out
   `"/srv/h3-backup/$(date +%F)"` for the directory, and watch its exit code.
 
 **`restore`** fills the data directory that the configuration names from a backup. The server is
-stopped; the data directory is new or empty (move an old one away first, nothing is overwritten).
+stopped; the data directory is new or empty (move an old one away first, nothing is overwritten),
+and not inside the backup: restore with a copy of the configuration, not with the backup's own.
 Every file is checked against the manifest before the first is written. It does not touch the
 configuration: on a new machine, unpack the release, copy what is in the backup's `config/` to its
 place, and restore with that. A restore that was cut short leaves a data directory no server starts
@@ -370,7 +376,8 @@ above; before 1.0 often none):
 4. `backup` with the **old** program, on the stopped server.
 5. Start the new program (of a service: move the link `/opt/h3-server`, then start). It reads every
    older log and carries the accounts, the ratings, the replays and the key on; a game it cannot
-   play on moves to `void/`, with the reason in its log.
+   play on moves to `void/`, with the reason in its log. If it finds a fault and does not start (it
+   says which), it has changed neither the games nor the logs: the old one still starts.
 
 **Back again only by the backup.** Once the new server ran, its logs may hold lines the old one
 does not know; the old one then does not start and says which version wrote them. Stop the new one,
