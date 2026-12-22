@@ -83,7 +83,7 @@ checkpoints = [
 ]
 
 [replay]
-format = 41
+format = 44
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
@@ -116,7 +116,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e08-banks-36.h3m"
 hash = "0xda3dd80d4aa94083"
-import_version = 41
+import_version = 42
 
 [result]
 day = 5

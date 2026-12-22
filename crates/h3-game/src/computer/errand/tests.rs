@@ -219,7 +219,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
             (HeroId::new(1), ArtifactPlace::Backpack(2)),
         ),
         Step::Purchase(4, TIMBER),
-        Step::Move(At(Bar::MapGarrison(7), 2), h),
+        Step::Move(At(Bar::MapGarrison, 2), h),
         Step::Upgrade(T0, 3, IMP),
     ];
     let steps = Errand {
@@ -279,7 +279,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     // The army (7 + 6), the offers' count, then the first's creature and count.
     refused(&bytes, at + 5 + 3 + 13 + 4 + 4, 64);
     // A meeting's and an arrangement's (E31 T4b).
-    let meeting = Meeting::new(HeroId::new(0), crate::computer::meeting::Met::Garrison(3));
+    let meeting = Meeting::new(HeroId::new(0), crate::computer::meeting::Met::Garrison);
     round_trip(&gogs, &Errand::of(Routine::Meeting(meeting)));
     let arrange = Arrange::new(HeroId::new(0));
     round_trip(&gogs, &Errand::of(Routine::Arrange(arrange)));

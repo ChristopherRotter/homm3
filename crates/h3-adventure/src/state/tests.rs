@@ -49,6 +49,7 @@ fn hero(id: u16, owner: u8, pos: Pos) -> HeroSetup {
         pos,
         army: vec![stack(0, IMP, 10)],
         formation: Formation::Loose,
+        patrol: None,
     }
 }
 
@@ -939,6 +940,7 @@ mod markets;
 mod mines;
 mod monsters;
 mod obelisks;
+mod patrols;
 mod piles;
 mod portal;
 mod prisons;

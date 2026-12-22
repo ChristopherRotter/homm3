@@ -889,17 +889,16 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 
 ### ADV-QUIRK-72 — A flyer stopped on a guarded tile is not attacked
 - Class: **fix-optional** (the user, 2026-12-06, F5's checkpoint, ADV-Q69: a quirk flag; A-67)
-- Context / rules affected: adventure and game, ADV-MOV-013 (a walk stopped by its player; F5, MCL-Q87), GAM-DEC-014 (the walk in progress and its stop), ADV-MON-006 (a guard's visit)
-- Original behavior: a walk's step tests its tile's guard (`after_step_guard_check` 0x480090): a walker or a sailor on any guarded tile is attacked at once, so a walk crosses no guarded tile before its last step; a flyer is tested only at its move's destination, the planned path's last tile (the hero's +0x35 to +0x3D), so a flyer whose player stops its walk (any key-down, mouse or control message read on a tile `hero_flight_tile_test` 0x4E5CE0 accepts: `hero_move_loop` 0x407B80, 0x407F22 to 0x407FFA) on a guarded tile stands there unattacked, and the guard attacks only when a later move ends next to it or a later walk steps on.
+- Context / rules affected: adventure and game, ADV-MOV-013 (a walk stopped by its player; F5, MCL-Q87), ADV-MOV-016 (a flight with its stop in one command, `FlyTo`; A-75, E12 T39), GAM-DEC-014 (the walk in progress and its stop), ADV-MON-006 (a guard's visit), CPU-WLK-003 (the computer's walk)
+- Original behavior: a walk's step tests its tile's guard (`after_step_guard_check` 0x480090): a walker or a sailor on any guarded tile is attacked at once, so a walk crosses no guarded tile before its last step; a flyer is tested only at its move's destination, the planned path's last tile (the hero's +0x35 to +0x3D), so a flyer whose player stops its walk (any key-down, mouse or control message read on a tile `hero_flight_tile_test` 0x4E5CE0 accepts: `hero_move_loop` 0x407B80, 0x407F22 to 0x407FFA) on a guarded tile stands there unattacked, and the guard attacks only when a later move ends next to it or a later walk steps on. The computer's walk is taken a step at a time by the same test, whoever holds the seat (A-75, E12 T36a): its flyer stands beside a monster unattacked wherever it plans again and flies on (13 flights in 160 games), but where the step leaves it no points (the last-step flag, 0x481198). On an event beside a monster a human's flyer is attacked (0x4811C0) and a computer's is not (`hero_move_step`'s fifth argument, 1 from `ai_hero_step` 0x42FDF6, skips it at 0x4811B8; E12 T39): not copied, the engine's guard attacks whoever holds the seat, no flag (a computer event under a guard on a flight's stop, met in no game).
 - Intended/expected behavior: the stop is the move's end, so the guard of the tile it stops on attacks, as at the compromise's cut over the unexplored (E08 decision 407: `AdventureOutcome::dropped`'s stop).
 - Impact: a flyer may be parked beside a monster between days without a battle, and a stop is a way past a guard's attack that the planned destination would meet.
 - Community status: not documented as such; VCMI 1.7.5's `CGameHandler::moveHero` lets a flyer's transit step (its client sends a path a tile at a time) ignore the guards and visit nothing, so a walk the player stops leaves the flyer on the guarded tile unattacked there too.
 - Sources: code reading (F5, `docs/lanes/adventure/adr-drafts/0017-f5-walk.md`, "The original": 0x407F22 to 0x407F7E read for F5, 0x480090 and the destination's fields), VCMI 1.7.5 (`server/CGameHandler.cpp`, `moveHero`'s transit steps). No dispute.
 - Flag: `quirk.adventure.stopped_flight_unguarded` (`STOPPED_FLIGHT_UNGUARDED`, `QuirkFlag(82)`; registered by F5's `shared/f5-stop-flag`, read by a stopped walk's end from F5)
 - Defaults: on in `faithful` (not attacked), off in `strict-fixed` (attacked at the stop)
-- Regression test: F5's stop tests (`crates/h3-game`), both ways
-- Decided by / date: the user 2026-12-06 (F5's checkpoint, ADV-Q69; A-67)
-- With it (A-75; E12 decision 83, ADV-Q76, 2026-12-21; design note `E12-design.md` §56): the original's computer meets the same guard test when its flying hero stops on a guarded tile to plan again (`ai_hero_step` 0x42FC50 asks 0x480090 as a human's walk does: no seat tested) and flies on unattacked, unless the step left it 0 points (0x481198). `AdventureCommand::FlyTo` (ADV-MOV-016, E12 T39) says such a stop in one command, any player's: under this flag no guard attacks at it while points are left; with the flag off, or with none left, the guard attacks. Tests: E12 T39's, both ways.
+- Regression test: F5's stop tests (`crates/h3-game`), both ways; `FlyTo`'s (E12 T39), both ways: `crates/h3-adventure/src/state/tests/flight.rs`, `a_flight_stopped_beside_a_monster_is_attacked_only_with_the_flag_off`; `crates/h3-game/src/computer/walk/tests.rs`, `a_flyer_s_walk_goes_on_past_the_tiles_a_monster_guards` and `a_flight_with_its_stop_is_any_player_s_never_listed_and_leaves_what_the_walk_s_stop_leaves`
+- Decided by / date: the user 2026-12-06 (F5's checkpoint, ADV-Q69; A-67); the computer's half (A-75) the user 2026-12-21 (E12 decision 83, ADV-Q76), built by E12 T39 (ADV-Q78)
 
 ### ADV-QUIRK-73 — The Kingdom Overview dismisses a visitor's last stack
 - Class: exploit-fix (no flag: a hero with no army breaks the engine's invariant that every hero on the map holds a stack; fixed in every profile; E12 decision 30, the town lane's candidate T-33)
@@ -1137,7 +1136,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 
 ### ADV-QUIRK-91 — A computer's flyer that cannot pay a step stays over water or an obstacle
 - Class: exploit-fix (no flag: a hero standing where no hero may stop breaks the state every other rule is built on; fixed in every profile; the user, 2026-12-21, E12 decision 84, ADV-Q76, as recommended; A-76)
-- Context / rules affected: adventure, ADV-MOV-005 and -006 (the diagonal's window, the drop to 0), ADV-MOV-009 (where a flight may end); the policy's walk (CPU-WLK-003, `AI-STUB-24`'s third part)
+- Context / rules affected: adventure, ADV-MOV-005 and -006 (the diagonal's window, the drop to 0), ADV-MOV-009 (where a flight may end); the policy's walk (CPU-WLK-003)
 - Original behavior: the search prices a flight ahead and each step prices itself live; where the two differ and the hero cannot pay the step, its points go to 0 and it stays on the tile it is over (0x480864), water or an object's blocked tile; the walk's last step may fall there too (0x4302D4). It may leave on a later day onto land (`hero_step_allowed` 0x481DF3, the search 0x4B286D); only out at sea with its Fly run out it is stuck.
 - Intended/expected behavior: a hero on the map stands on a stop: the flight is priced before it starts and, when a step is not paid, is not made: the points 0, the hero on its last place (as built, E31 T5f3).
 - Impact: small: 5 flights in 160 games; the hero loses the same day's points either way.
@@ -1145,7 +1144,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Sources: code reading (E31 T5f3, read again by E12 T36a; design note `E12-design.md` §54, §57).
 - Flag: none (fixed in every profile)
 - Defaults: faithful = fixed, strict-fixed = fixed
-- Regression test: E12 T39's (a computer's flight with a step it cannot pay: the hero on its last stop, its points 0, in both profiles)
+- Regression test: `crates/h3-game/src/computer/walk/tests.rs`, `no_hero_is_ever_left_in_mid_flight` (E12 T39: a flight with a step the hero cannot pay not made, its points 0, for every count of points, a computer's seat and a human's, with `ADV-QUIRK-72` on and off)
 - Decided by / date: the user 2026-12-21 (E12 decision 84, ADV-Q76)
 
 ### ADV-QUIRK-92 — The original computer's slips in the map's rules
@@ -1163,13 +1162,13 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 
 ### ADV-QUIRK-93 — A patrolling hero keeps its patrol past a defeat and a hire
 - Class: preserve, no flag (it is the map's data; the user, 2026-12-21, E12 decision 86, ADV-Q76, as recommended; A-78)
-- Context / rules affected: game and adventure, GAM-HER-007 (a hero's patrol; E12 T40); the policy's planning (CPU-TRN-003, -004, CPU-PLN-002, -003, -008, -009; `AI-STUB-5`)
-- Original behavior: `placed_hero_setup` 0x4D8B30 keeps the map's patrol byte as the hero's radius (+0x46) and its tile as the centre (+0x44, +0x45); nothing clears them but a new game (`hero_reset` 0x4D8720), so a patrolling hero beaten and hired again, by any computer, still keeps to its old centre, and at radius 0 stands in the town that hired it.
+- Context / rules affected: game and adventure, GAM-HER-007 (a hero's patrol; E12 T40); the policy's planning (CPU-TRN-003, -004, CPU-PLN-002, -003, -008, -009, CPU-TWN-014, CPU-WLK-011; `AI-STUB-5`, closed by E12 T40)
+- Original behavior: `placed_hero_setup` 0x4D8B30 keeps the map's patrol byte as the hero's radius (+0x46) and its tile as the centre (+0x44, +0x45); in play nothing clears them (`hero_reset` 0x4D8720 at a new game; a campaign's `carried_hero_setup` 0x486590, a load and the record copies write them too), so a patrolling hero beaten and hired again, by any computer, still keeps to its old centre, and at radius 0 stands in the town that hired it.
 - Intended/expected behavior: a patrol ends with the hero's first defeat: it is the map maker's order to that hero in that place.
-- Impact: small: 16 shipped heroes on 9 maps have a patrol, every one on a computer-only colour; the hire's prospects read the same candidates, so such a hero is rarely hired; no sweep met the case.
+- Impact: small: 17 shipped heroes on 10 maps have a patrol, every one on a computer-only colour, and one prisoner has one (`h3-map`'s `original_data` example counts them); the hire's prospects read the same candidates, so such a hero is rarely hired; no sweep met the case.
 - Community status: not documented (VCMI 1.7.5's `initializePatrol` bounds a non-human owner's hero's path by the map's radius; the wiki is silent).
 - Sources: code reading (E31 T1a, read again whole at each site by E12 T36b; design note `E12-design.md` §60, §61).
 - Flag: none (the patrol is a table of the map by hero, never state: ADR-0016 point 1)
 - Defaults: the original's in every profile
-- Regression test: E12 T40's (a patrolling hero defeated and hired keeps its patrol)
-- Decided by / date: the user 2026-12-21 (E12 decision 86, ADV-Q76)
+- Regression test: `a_patrolling_hero_beaten_and_hired_by_another_player_keeps_its_patrol` (`crates/h3-game/src/town/tests/hire.rs`), `a_beaten_heros_prospects_lie_inside_the_patrol_it_keeps` (`crates/h3-game/src/computer/hire/tests.rs`)
+- Decided by / date: the user 2026-12-21 (E12 decision 86, ADV-Q76); built by E12 T40 (2026-12-22)

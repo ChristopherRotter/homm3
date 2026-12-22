@@ -11,7 +11,8 @@ use std::vec::Vec;
 use h3_adventure::{
     AdventureObservation, BoatView, ChoiceKind as EngineChoiceKind, GarrisonHeroView, GuardsView,
     HeroView, Known as EngineKnown, KnownObject, MissionView, MonsterView, ObjectView,
-    OfferKind as EngineOfferKind, OwnHeroView, StaticTile, TileMask, TileView,
+    OfferKind as EngineOfferKind, OwnHeroView, Patrol as EnginePatrol, StaticTile, TileMask,
+    TileView,
 };
 use h3_battle::BattleSide;
 use h3_content::Formation as EngineFormation;
@@ -247,6 +248,14 @@ fn own_back(o: &OwnMapHero) -> OwnHeroView {
             visions: o.spells.visions,
             disguise: o.spells.disguise,
         },
+        patrol: o.patrol.map(patrol_back),
+    }
+}
+
+pub(super) fn patrol_back(p: Patrol) -> EnginePatrol {
+    EnginePatrol {
+        centre: pos_back(p.centre),
+        radius: p.radius,
     }
 }
 
@@ -547,6 +556,11 @@ fn every_part() -> AdventureObservation {
                         visions: None,
                         disguise: Some(2),
                     },
+                    // E12 T40 (v154): a patrol around a tile it left.
+                    patrol: Some(EnginePatrol {
+                        centre: p(1, 0, 0),
+                        radius: 10,
+                    }),
                 }),
             },
             HeroView {
@@ -564,6 +578,7 @@ fn every_part() -> AdventureObservation {
                     bonuses: h3_adventure::HeroBonuses::NONE,
                     timed: Vec::new(),
                     spells: h3_adventure::DaySpells::NONE,
+                    patrol: None,
                 }),
             },
             HeroView {
@@ -633,6 +648,10 @@ fn every_part() -> AdventureObservation {
                 bonuses: h3_adventure::HeroBonuses::NONE,
                 timed: Vec::new(),
                 spells: h3_adventure::DaySpells::NONE,
+                patrol: Some(EnginePatrol {
+                    centre: p(1, 1, 1),
+                    radius: 0,
+                }),
             },
         }],
     }
@@ -955,13 +974,11 @@ fn decision_back(d: &Decision) -> DecisionView {
         }),
         Decision::Exchange {
             hero,
-            garrison,
             object,
             removable,
             army,
         } => DecisionView::Exchange {
             hero: HeroId::new(*hero),
-            garrison: *garrison,
             object: (
                 Handle::from_raw(object.object_type),
                 pos_back(object.anchor),
@@ -1863,14 +1880,12 @@ fn every_decision() -> Vec<DecisionView> {
     // E08 T114a2: a map garrison's exchange, armed and removable, and empty and not.
     out.push(DecisionView::Exchange {
         hero,
-        garrison: 41,
         object: (object_type, anchor),
         removable: true,
         army: stacks(3),
     });
     out.push(DecisionView::Exchange {
         hero,
-        garrison: 7,
         object: (object_type, anchor),
         removable: false,
         army: Vec::new(),
