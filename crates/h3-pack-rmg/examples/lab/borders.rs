@@ -105,6 +105,7 @@ impl Tuning {
             "shift" => &mut r.shift,
             "noise" => &mut r.noise,
             "lattice" => &mut r.lattice,
+            "grain" => &mut r.grain,
             "tension" => &mut r.tension,
             "rounds" => &mut r.rounds,
             _ => return None,
@@ -424,7 +425,12 @@ impl Borders {
         for (z, r) in levels.iter_mut().enumerate() {
             let target = targets(input, z as i32, &r.size, lands[z]);
             let open = |a: usize, b: usize| own(input, a) || own(input, b);
-            r.balance(&self.tuning.repair, &target, open);
+            let mut tuning = self.tuning.repair;
+            if z == 0 && input.water == Water::Islands {
+                // Under the sea step 2 draws plain lines (RMG-ZON-012), without teeth.
+                tuning.grain = 0;
+            }
+            r.balance(&tuning, &target, open);
         }
     }
 
@@ -474,6 +480,7 @@ impl Borders {
             if inside { zone } else { 0xFF }
         });
         r.fence = Some(fence.collect());
+        r.drown();
         let land = (area as f64 * (1.0 - self.tuning.sea[1])) as i64;
         let target = targets(input, 0, &r.size, self.style.sea.then_some(land));
         let sea = r.n - 1;

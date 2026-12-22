@@ -22,6 +22,8 @@ pub struct Tuning {
     /// The noise on the layers, in sixteenths of a layer, and the side of its lattice.
     pub noise: i64,
     pub lattice: i64,
+    /// Each cell's own noise beside it, in sixteenths of a layer: the borders' teeth.
+    pub grain: i64,
     /// What a taker's cell around counts, in sixteenths of a layer: it keeps the line whole.
     pub tension: i64,
     pub rounds: i64,
@@ -36,6 +38,7 @@ impl Default for Tuning {
             shift: 8,
             noise: 80,
             lattice: 5,
+            grain: 16,
             tension: 2,
             rounds: 4,
         }
@@ -224,8 +227,10 @@ impl Regions {
     /// A smooth noise, 0 to `noise` sixteenths of a layer: drawn at a lattice's points, linear
     /// between them.
     fn noise(&self, tuning: &Tuning, cell: usize) -> i64 {
+        let own = (mix(self.seed ^ (cell as u64) << 32) >> 40) as i64;
+        let grain = (own * tuning.grain) >> 24;
         if tuning.noise == 0 {
-            return 0;
+            return grain;
         }
         let l = tuning.lattice;
         let [x, y] = self.place(cell);
@@ -235,7 +240,7 @@ impl Regions {
             + u * (l - v) * at(i + 1, j)
             + (l - u) * v * at(i, j + 1)
             + u * v * at(i + 1, j + 1);
-        (sum / (l * l) * tuning.noise) >> 24
+        ((sum / (l * l) * tuning.noise) >> 24) + grain
     }
 
     /// The flow over the borders that brings each region to `target`: per pair (a, b), a < b, the
@@ -477,6 +482,17 @@ impl Regions {
                     continue;
                 }
                 self.hand_on(piece, r);
+            }
+        }
+    }
+
+    /// Every zone's land but its largest piece to the cells of no zone, which are the sea's.
+    pub fn drown(&mut self) {
+        for r in 0..self.n - 1 {
+            for piece in self.pieces(r).into_iter().skip(1) {
+                piece
+                    .into_iter()
+                    .for_each(|cell| self.give(cell, self.n - 1));
             }
         }
     }
