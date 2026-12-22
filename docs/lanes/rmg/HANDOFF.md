@@ -12,9 +12,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **Research branches on GitHub** (no pull requests; the user allowed the four): `e30/borders`,
   `e30/optimisers` (increment 3's ports, the second holds both), `e30/look`, `e30/balance` (increment 4's
   measures). Each has its record `docs/epics/E30-log-<name>.md`, folded into the log when its code is merged.
-- **Half-done, in the session's sandbox only** (stopped by the usage limit, 2026-12-22): `e30/research` (all four
+- **Half-done, on branches of their own** (backups, no pull requests; as of 2026-12-22): `e30/research` (all four
   joined, tested, with a table of layout, look and balance), `e30/obstacles` and `e30/objects` (prototypes for
-  increments 5 and 6, not tested, no numbers yet).
+  increments 5 and 6, their last commits not built or tested, no numbers yet).
 - **E14** (the original's generator, the same map per seed): **done** (2026-12-03, decision 39;
   `docs/epics/E14-original-map-generator.md`, its archive and log; ADR-0029).
 - **Open pull requests:** #1774 (`shared/e30-increment-3`: ADR-0032 by RMG-Q6, the epic's rows, `arch.toml`). Watch it until it merges.
