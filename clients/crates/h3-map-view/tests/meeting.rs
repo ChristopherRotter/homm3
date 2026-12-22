@@ -2192,6 +2192,49 @@ fn what_scholar_taught_is_the_original_s_box() {
 }
 
 #[test]
+fn a_record_s_meeting_tells_what_scholar_taught_alone() {
+    // E24 M6 T9 (design §6.59, recorded: `game-scholar`): a record's visit to another hero lays the
+    // Scholar's box out on the visited hero's tile, from beside it, whatever lies there; the
+    // meeting's window is not a record's. Without lessons nothing; live, the meeting's own.
+    use engine::visits::{self, NO_OBJECT, Told};
+    let (state, _, told) = stepped(STUDIED, (10, 10), [1, 0]);
+    let taught = scholar::of(&seen(&state), &told, rules());
+    let mut visit = engine::Visit {
+        at: h3_map::model::Pos { x: 11, y: 10, z: 0 },
+        walk: 2,
+        hero: 0,
+        hero_type: None,
+        held: engine::Held::default(),
+        levels: Vec::new(),
+        flag: None,
+        events: Vec::new(),
+        answers: Vec::new(),
+        revealed: Vec::new(),
+        battle: None,
+        scholar: taught.clone(),
+    };
+    let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../map/assets/base.toml");
+    let text = std::fs::read_to_string(assets).unwrap();
+    let base = h3_map_view::tables::parse(&text).unwrap();
+    let art = h3_map_view::tables::load(&[base], "base")
+        .unwrap()
+        .map
+        .finds;
+    let lay = |visit: &engine::Visit, open: Option<&[(usize, Decision)]>| {
+        let visits = core::slice::from_ref(visit);
+        visits::lay(visits, open, |_| None, &art, |_| String::new())
+    };
+    let laid = lay(&visit, None);
+    assert_eq!(laid.len(), 1);
+    assert_eq!((laid[0].at, laid[0].object), (visit.at, NO_OBJECT));
+    assert!(laid[0].blocks && laid[0].walk == 2);
+    assert_eq!(laid[0].told, Told::Scholar(taught.unwrap()));
+    assert_eq!(lay(&visit, Some(&[])), Vec::new());
+    visit.scholar = None;
+    assert_eq!(lay(&visit, None), Vec::new());
+}
+
+#[test]
 fn a_visitor_of_the_same_scholar_level_tells_and_the_pictures_are_eight_at_most() {
     let texts = catalogue();
     // Both Basic: the visitor tells.

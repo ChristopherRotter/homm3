@@ -4048,6 +4048,11 @@ impl<'a> Painter<'a> {
                     found.first = vec![(self.told(&said)?, Gain::default())];
                     found.town = (notice == Notice::Town).then_some(o);
                 }
+                // What Scholar taught before a record's meeting (E24 M6 T9, design-m6 §6.59).
+                Visited::Scholar(taught) => {
+                    let said = scholar::told(&taught, texts);
+                    found.first = vec![(self.pictured(&said)?, Gain::default())];
+                }
                 // A Den of Thieves' guild (E24 M7 T6b4, design-m7 §7.44; `visit_object`'s case
                 // 97): ADVEVENT 142's box (style 1, no picture), then the guild's window where the
                 // host takes it (`Found::thieves`), every visit alike.

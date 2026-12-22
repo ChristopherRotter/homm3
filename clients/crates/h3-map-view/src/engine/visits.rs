@@ -93,6 +93,7 @@ use crate::finds::{Find, FindArt, Gain};
 use crate::hover::Marks;
 use crate::live::{KingdomTown, Stack};
 use crate::notice::Notice;
+use crate::scholar::Scholar;
 
 /// A Temple's class.
 const TEMPLE: u32 = 96;
@@ -293,6 +294,9 @@ pub enum Told {
         /// What the panels show.
         gain: Gain,
     },
+    /// A record's meeting after what Scholar taught (E24 M6 T9, design-m6 §6.59): its box alone, the
+    /// meeting's window not a record's.
+    Scholar(Scholar),
     /// Live, a screen the visit opens with no decision (E24 M5 T4c, design §5.28, `MCL-STUB-7`: a
     /// hero's entry into a town, the town screen of M7): its notice, a box of its own whose OK
     /// closes it.
@@ -1610,6 +1614,7 @@ impl Kept {
             | Told::Taken
             | Told::Event { .. }
             | Told::Levels { .. }
+            | Told::Scholar(_)
             | Told::Notice(_)
             | Told::Thieves(_) => none,
         }
@@ -1677,6 +1682,19 @@ fn laid(
     art: &FindArt,
     hero: &str,
 ) -> Option<Laid> {
+    // A record's meeting (E24 M6 T9): on the visited hero's tile, from beside it.
+    if let Some(taught) = visit.scholar.as_ref().filter(|_| open.is_none()) {
+        return Some(Laid {
+            at: visit.at,
+            object: NO_OBJECT,
+            walk: visit.walk,
+            kept: Kept::default(),
+            marks: Marks::default(),
+            told: Told::Scholar(taught.clone()),
+            blocks: true,
+            levels: visit.levels.clone(),
+        });
+    }
     let Placed {
         at,
         object,
@@ -1719,6 +1737,7 @@ fn laid(
         | Told::Flagged { .. }
         | Told::Levels { .. }
         | Told::Notice(_)
+        | Told::Scholar(_)
         | Told::Event { .. }
         | Told::Thieves(_) => false,
         Told::Find { taken, .. } => *taken,

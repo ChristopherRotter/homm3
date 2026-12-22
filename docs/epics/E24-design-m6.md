@@ -4556,7 +4556,7 @@ screen.
   the greater of 3 and 7 less the learned (type 9): never past the box's eight.
 - Ours: the visit's `LearnSpell`s before its `MeetingOpened` (`scholar::of`, kept with the visit,
   `Visit::scholar`), the box before the question's window (`Found::first`), its OK opening the meeting.
-  A record drawn has it too (no recording holds a Scholar). With an ally's hero the visitor's own half
+  A record drawn has it since §6.59 (`visits::Told::Scholar`: the box alone). With an ally's hero the visitor's own half
   alone (`MCL-STUB-136`: the ally's lessons are told to its owner).
 
 **An ally's backpack** (R3-5). The arrows (`swap_button_click` 0x5B10D0, no owner test) reorder the ally's
