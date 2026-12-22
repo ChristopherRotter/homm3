@@ -21,11 +21,16 @@ lane HANDOFF's (three sessions).
   three oddities (the second price left behind, the item kept from the last window, the
   background's own blue), the recordings keep them. MCL-Q215 (the same blue at a meeting with an
   ally) is still open to the user.
+- **T6g done** 2026-12-22 (the view of the world: `h3_map_view::world`, `crate::world_play`,
+  `MCL-STUB-109` lifted, `MCL-STUB-120` the footprints on its minimap (the wire's, told to the
+  adventure and server lanes), `-121` the puzzle map's button; design §6.46, §6.47). **MCL-Q245
+  to Q247 (b) and Q248 (a) answered** by the user 2026-12-22: as built; **MCL-Q249 (b)** (an
+  explored hero's tile under `strict-fixed`) queued ("The profiles' next pass").
 - **In progress in parallel** (the user's instruction of 2026-12-21; a builder a branch, one
   integrator; the queue's T6 and T8): **T6f** the Altar of Sacrifice (`map-client/e24-m6-t6f`),
-  **T6g** the view of the world (`-t6g`), **T6h** the gain's combination question and the army
-  dialog's right presses (`-t6h`), **the closure's fixes** (`-t8-host`, `-t8-map`). **Next:** their
-  pull requests as they finish, then T7 (the whole game) and T8 (the closure).
+  **T6h** the gain's combination question and the army dialog's right presses (`-t6h`), **the
+  closure's fixes** (`-t8-host`, `-t8-map`). **Next:** their pull requests as they finish, then T7
+  (the whole game) and T8 (the closure).
 - **Left for M7** (told in sub2's inbox): a Conflux's Marketplace has no button 18 in the original,
   ours shows it.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
@@ -38,18 +43,21 @@ lane HANDOFF's (three sessions).
   `QUEUE-ARCHIVE.md`.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6e's **#1777** (`map-client/e24-m6-t6e`, not `cross-lane`): watch it
-  until it merges, then correct this line (T6d3b's #1753 merged 2026-12-21).
+- **Open pull requests:** T6g's **#NNNN** (`map-client/e24-m6-t6g`, not `cross-lane`): watch it until
+  it merges, then correct this line (T6e's #1777 merged 2026-12-22).
 
 ## Recent sessions
 
-- **2026-12-21 night to 12-22, M6 T6e** (in parallel with T6f, T6g, T6h and the closure's fixes, by
-  the user's instruction; one VM, a worktree and a Wine instance each). One builder made T6e whole
-  (the log's "M6 T6e"): 39 recordings exact twice, `hill-fort.window.txt` 36 of 36 frames exact,
-  three questions, no stub, no engine change. The integrator: their answers built (each (b)), `master` merged (#1763 to #1773; its
-  one break: the Hill Fort's viewer writes through `h3_battle_client::writes`, E22 M4's gate), five
-  traps, this file and the queue trimmed into `QUEUE-ARCHIVE.md`, the lane inbox's M6 entry taken,
-  the pull request.
+- **2026-12-21 night to 12-22, M6 T6e and T6g** (in parallel with T6f, T6h and the closure's fixes,
+  by the user's instruction; one VM, a worktree and a Wine instance each). **T6e:** one builder
+  made T6e whole (the log's "M6 T6e"): 39 recordings exact twice, `hill-fort.window.txt` 36 of 36
+  frames exact, three questions, no stub, no engine change. The integrator: their answers built
+  (each (b)), `master` merged (#1763 to #1773; its one break: the Hill Fort's viewer writes through
+  `h3_battle_client::writes`, E22 M4's gate), five traps, this file and the queue trimmed into
+  `QUEUE-ARCHIVE.md`, the lane inbox's M6 entry taken, the pull request. **T6g:** one builder (the
+  log's "M6 T6g"): 35 recordings, 32 exact, three off by the level button's 1 024 pixels
+  (MCL-Q248), `world.window.txt` 102 of 102; the integrator: T6e and `master` merged, four traps,
+  `MCL-STUB-120`'s need told, the pull request.
 
 - **2026-12-21 evening, M6 T6d3b** (17:42 to ~23:00). The PC's originals staged first (the usual
   list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`); #1736 found merged

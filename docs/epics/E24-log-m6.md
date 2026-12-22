@@ -2220,4 +2220,5 @@ the minimap (`MCL-STUB-120`). `MCL-STUB-109` lifted.
   measured alone on `world`, `scene::cells` and `compose::reduced` found eleven regions no input
   reached: restructured, two tested.
 - **Left:** design-m6 §6.47's "Left": the footprints (`MCL-STUB-120`), the puzzle map
-  (`MCL-STUB-121`), V and the adventure options' buttons in play (M6 T0), MCL-Q249.
+  (`MCL-STUB-121`), V and the adventure options' buttons in play (M6 T0), MCL-Q249 (answered (b)
+  2026-12-22, queued; MCL-Q245 to MCL-Q247 (b) and MCL-Q248 (a): as built).

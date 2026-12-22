@@ -341,7 +341,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **Coverage met by an installation-gated test is not CI's** (E24 M7 T8b, #1724): CI has no
   `original-data`, so a test that needs it skips quietly there and its lines go uncovered; before a
   PR, run the coverage command with `original-data` renamed away (and `H3_INSTALL` unset), or cover
-  new code with a test of no installation.
+  new code with a test of no installation. The other way round too (E24 M6 T6g): a green
+  `ci-clients` or Clients run hides the failure of a test that skipped; run those here (`cargo test
+  -p h3-map-client --lib`, the original data staged) before the push.
 - **A map dialog's own clock runs on the map's frame deadline** (E24 M6 T6a, design-m6 §6.31):
   the Shipyard's boat (group 7) steps every 100 ms on the map's `frame_deadline`, while the map
   itself steps every 180 ms; the map's first step after the dialog's close comes at the
@@ -357,6 +359,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A walking sequence with `explored = "start"` differs by a ring at the fog's edge** (E24 M6
   T6a): the viewer draws no step's reveal in a recording; use an explored map with `hidden`
   rectangles for a sequence that walks.
+- **The view of the world scrolls while a recording waits** (E24 M6 T6g): the pointer within 16
+  pixels of the screen's edge scrolls it, the harness's waits included; park it at (700, 580)
+  (`h3world.PARK`). And its hint differs from run to run when the clock is frozen before the game
+  took the pointer's move: wait for `mem.cursor()` to show the point first, then freeze.
 - **A dialog closed with the pointer over the map shows the move cursor** (E24 M6 T6a): its shape
   depends on a step cost the live part does not have (MCL-Q92); put water (or another spot of a
   fixed cursor) under the closing click.
@@ -1088,7 +1094,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   (`seen_by`), not by a test fitted to one instantiation.
 - **A coverage report keeps its run's `-p`** (E24 M6 T6d3a): `cargo llvm-cov report` without
   `-p` after a `-p` run lists the dependencies' files (h3-view's) as uncovered. A `?` on an
-  `Option` that is never `None` leaves an uncovered region with no line: `.map` avoids it.
+  `Option` that is never `None` leaves an uncovered region with no line, a `let … else` never taken
+  too (E24 M6 T6g): `.map`, `transpose` or `map_or_else` avoid it.
 - **A total screen enum leaves dead regions** (E24 M6 T6d3b): once every market screen was built,
   `first_screen`'s and `clicked`'s `None` paths were regions no input reaches and failed the
   region gate; remove such paths rather than testing them.
