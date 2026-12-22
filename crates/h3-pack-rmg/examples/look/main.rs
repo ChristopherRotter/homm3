@@ -13,6 +13,7 @@
 //! $look parts REFERENCE SCALE MAPS
 //! $look table REFERENCE SCALE
 //! $look borders --out - [--every 8]
+//! $look cost --out - [--every 40]
 //! $look critic REFERENCE SCALE TEST MAPS...
 //! $look patches --out - [--again 4] [--every 2] [--ways ...]
 //! $look blind --out DIR [--maps 24] [--ways ...]
@@ -202,6 +203,27 @@ fn files(rules: &Rules, args: &Args) {
     let records: Vec<Record> = records.into_iter().flatten().collect();
     record::save(&args.out, &records).expect("written");
     println!("{} maps, {refused} refused: {}", records.len(), args.out);
+}
+
+/// What the statistics cost beside the generation, one thread, by size: only the ratio means anything
+/// on a shared machine.
+fn cost(rules: &Rules, args: &Args) {
+    println!("| size | maps | the statistics' time in % of the generation's |\n|---|---:|---:|");
+    for (size, (_, name)) in SIZES.iter().enumerate() {
+        let (mut maps, mut making, mut measuring) = (0, 0.0, 0.0);
+        for case in chosen(rules, args).iter().filter(|c| c.size == size) {
+            let start = std::time::Instant::now();
+            let Some(map) = Treatment::ORIGINAL.make(&rules.core, &rules.part, case) else {
+                continue;
+            };
+            let made = start.elapsed().as_secs_f64();
+            let _ = features(&map);
+            maps += 1;
+            making += made;
+            measuring += start.elapsed().as_secs_f64() - made;
+        }
+        println!("| {name} | {maps} | {:.0} |", 100.0 * measuring / making);
+    }
 }
 
 /// A generated map written as the original's file and read again measures the same, but for what the
@@ -617,6 +639,7 @@ fn main() -> ExitCode {
                 "measure" => measure(&rules, &args),
                 "files" => files(&rules, &args),
                 "borders" => borders_early(&rules, &args),
+                "cost" => cost(&rules, &args),
                 "same" => same_from_file(&rules, &args),
                 "pictures" => pictures(&rules, &args),
                 "blind" => blind(&rules, &args),
