@@ -51,6 +51,32 @@ T7's entries in `QUEUE-ARCHIVE.md`).
     passes (then: the epic's M7 section to the archive, the README's row, the sub-lane's end as
     `docs/08-work-process.md` says).
 
+### E24 M7 T9 — the review list's known differences made the original's (the user, 2026-12-22)
+
+From the audit of 2026-12-22 by the rule "Faithful to the original" (`docs/08-work-process.md`); its tables with the evidence: `docs/lanes/map-client/review-m6/AUDIT-M7-M8.md` on the branch `map-client/e24-m6-t8-review` (not for merging). M7's list was accepted as a
+whole on 2026-12-16 without these being spelled out; the user, 2026-12-22 19:31: **build them like the
+original**. M7 closes with them built (or stubbed with what they wait for). Per item settle the original's
+first (code or a recording), then build it; each checked in the code before work starts.
+
+1. **The press sample's volume:** `button.wav` at volume 64, about half; ours full in every map and town
+   dialog (`Cue::Effect` carries no volume; §7.63; the ledger's 0x4568B8).
+2. **Buttons held by the mouse** on the town screen go down under it, up as it leaves, with the sample again on
+   coming back; ours draws none pressed (§7.20, §7.63; `Screen::down`).
+3. **An OK box over the town screen** closes by its OK button or keys alone; ours at a press anywhere (§7.20,
+   §7.35; `town_play::input_of`).
+4. **The bars' hero portraits:** the hero's own, a map's repainted one too (§7.20; `town/played.rs`).
+5. **A build's show** waits for `buildtwn` to end (at most 4 s) before the restore; the Tavern's hire and the
+   ship's show the same (§7.25 step 5, §7.63, §7.69).
+6. **The Transformer's sound** is cut when its window closes (§7.63).
+7. **The terrain's music** is asked for after the last tile's visit at a walk's end, not before (0x408153, §7.63).
+8. **The split mode after a switch:** a select draws the frame of its place alone (0x5D4C79, §7.62).
+9. **An ally's hero's portrait** in the town opens his hero screen (his details are not on the wire; §7.30).
+10. **The guild's spell book offered to an ally's hero** visiting your town, for your gold (engine and wire; R1
+    was about an ally's town; §7.35, §7.62).
+11. **A visit's boxes** go to the player they are for when he sits at this machine (R8 (a); engine; §7.21).
+
+Never compared (record or read, then the same): the audit's table (d) for M7, nine items.
+
 ## Inbox
 
 - 2026-12-10 (`map-client-sub1`, E24 M6 T4b4, `map-client/e24-m6-t4b4`; **for the town screen's

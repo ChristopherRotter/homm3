@@ -525,6 +525,32 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
     (§8.51; R4-4 comes with M6's closure). **Left:** the user's reading of the review list (below), the
     hand tests (the kits `m8a` and `m8-net`), M8's archive.
 
+### The last task — the client's gaps no milestone holds (the user, 2026-12-22)
+
+**Who:** the first lane at work on E24 (the lane with M8, `map-client-sub1` with M6, `map-client-sub2` with M7)
+that has finished its own milestone takes it, says so in its HANDOFF, and cuts it with the user at its start;
+the others may then take parts by agreement. E24 closes after it. The rule for all of it: built like the
+original ("Faithful to the original", `docs/08-work-process.md`).
+
+- **The right mouse button on the adventure screen** shows nothing on any turn (`Action::RightPress` is empty;
+  accepted with M3's list, no task since; the largest gap). In the original it holds a popup over: heroes, towns
+  and monsters (their quick views; a monster's number only under Visions, the user's rule of 2026-12-22: else the
+  size word and the plural), every object's text, the hero and town lists' rows, the minimap, the panel's buttons,
+  the resource bar (`E24-design.md` §4.14, §4.15; much is on the wire since v54, v144, v146). In steps, each
+  recorded. M6's T9 may bring the monsters' popup and the hero's quick view under Visions first.
+- **A level-up's offer:** the right press holds the skill's description (`levels.rs`; `E24-design.md` §5.5).
+- **A music track begins at once;** ours is silent until it is decoded, about 180 ms at a hand-over (`audio.rs`).
+- **Sound ledger:** the adventure rows still `missing` (0x4AAB70, 0x4C6FB6, 0x599650).
+- **Screens and data stubbed with no task:** `MCL-STUB-7` (the kingdom overview, the quest log, the adventure
+  options with dig, the puzzle map), `-102` (the map author's biographies), `-103`, `-121` (the Quest Log's and the
+  puzzle map's buttons), `-108` (the spell book's page shared with the battle's); and what of the three milestones'
+  stubs is still open when it starts.
+- **Open questions the user answers "as the original"** from the table being made for him (2026-12-22: about 30
+  whose meanwhile is not the original's; MCL-Q96, every battle's same opening sound and track, and MCL-Q108, Enter
+  on the map, among them), where no milestone's task takes them.
+- *Not built, slips of the original (the user, 2026-12-22):* the empty box of a map's timed event with neither text
+  nor resources.
+
 ### The parallel plan (the user, 2026-12-04)
 
 M5's rest and M6 to M8 split along the seam between the hero's screens, the town screen and the

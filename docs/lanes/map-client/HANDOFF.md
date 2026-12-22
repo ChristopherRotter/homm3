@@ -37,7 +37,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   hot seat's hidden question in no record), `-41` (no clip in the result window over the map), `-50`
   (Random Map in a network game), `-54` (the transfer's shares), `-55` (a monster's own tile, the
   inbox), `-58` (a decision open as a view opens), `-70`, `-71` (objects added in play). Next ids
-  **MCL-Q180**, **MCL-STUB-80** (some below stay unused).
+  **MCL-Q180**, **MCL-STUB-80** (some below stay unused; MCL-Q178 taken 2026-12-22).
 - **Open pull requests** (2026-12-22): none but these answers' own, docs only (#1778, T7c to T7e and
   T8b, merged).
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` and the scratch
