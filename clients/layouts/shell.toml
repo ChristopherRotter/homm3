@@ -1778,14 +1778,6 @@ bar = "loadprog.def"
 at = [395, 548]
 step = 18
 
-# A network game's transfer over the loading screen (E24 M8 T7e, design-m8 §8.48; `progress_place`
-# 0x557460 puts it at (622, 403), `progress_step` 0x5574B0 draws it): clip 63 of the clip table
-# (Smacker, 160 x 160, 20 frames) at the share done times 20, then GENRLTXT 99 or 100 with the
-# percentage on a second line over it.
-[transfer]
-clip = "ProgressBar.smk"
-text = { id = 1204, at = [622, 403], size = [160, 160], font = "medfont.fnt", font_palette = "game.pal", colour = 1, align = 5 }
-
 # High Scores (E27 M4 T1a; design §2.8, §34: high_scores_dialog_init 0x4E9880, high_scores_draw
 # 0x4E9E50, high_scores_proc 0x4EA1D0; h3_view::shell::scores). The tab's picture copied whole to
 # (0, 0); the headings at y 11 and the eleven rows from y 53 by 50, each 26 high in its column's

@@ -36,6 +36,9 @@ use h3_view::shell::scenario::{
 
 use super::Entered;
 
+/// The pieces of the loading screen's twenty that the host's file fills (*provisional*).
+const FILE: u8 = 10;
+
 /// What a pass left the window to do.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Passed {
@@ -155,26 +158,26 @@ impl Room {
         single.opened_network(hovers, setup(link.view()?, link.is_host() && link.listed()))
     }
 
-    /// The bytes of the host's file gone and its size while the game begins (E24 M8 T7e: the
-    /// loading screen's corner window), none for a guest or outside Begin.
+    /// The pieces of the loading screen's bar the host's file has earned while the game begins (E24
+    /// M8 T7e): one from the press on, [`FILE`] more as its bytes go; none for a guest or outside
+    /// Begin.
     #[must_use]
-    pub fn sending(&self) -> Option<(usize, usize)> {
+    pub fn sending(&self) -> Option<u8> {
         let link = &self.entered.link;
         let begins = link.view().is_some_and(|v| v.beginning);
         // (From the press on; the file whole up: the server reads it.)
         let sent = link.uploaded().or_else(|| begins.then_some((1, 1)));
-        sent.filter(|_| !self.over && link.is_host())
+        let sent = sent.filter(|_| !self.over && link.is_host());
+        sent.map(|(gone, size)| 1 + pieces(gone, size))
     }
 
     /// The seat of the game begun, for play, its rules compiled of `packs`, its token kept beside
-    /// the file `pins` (E24 M8 T8b); whether this machine was the setup's host.
+    /// the file `pins` (E24 M8 T8b).
     #[must_use]
-    pub fn seat(mut self, packs: &Path, pins: &Path) -> Option<(Taken, bool)> {
-        let link = &mut self.entered.link;
-        let hosts = link.is_host();
+    pub fn seat(mut self, packs: &Path, pins: &Path) -> Option<Taken> {
         let seats = Seats::beside(pins);
-        let seat = Taken::begun(link, &self.said, (packs, seats, &self.entered.player));
-        seat.map(|seat| (seat, hosts))
+        let kept = (packs, seats, self.entered.player.as_str());
+        Taken::begun(&mut self.entered.link, &self.said, kept)
     }
 
     /// A turn of the window's loop: the module's docs. `install` holds the maps' files.
@@ -201,6 +204,12 @@ impl Room {
         passed.sounds = screen.take_sounds();
         passed
     }
+}
+
+/// The pieces of the loading screen's bar for a file of `size` bytes with `gone` of them gone.
+fn pieces(gone: usize, size: usize) -> u8 {
+    let earned = gone.saturating_mul(usize::from(FILE)) / size.max(1);
+    u8::try_from(earned).map_or(FILE, |n| n.min(FILE))
 }
 
 /// What `screen` asks sent on `wire`, Begin with the file `maps` reads.

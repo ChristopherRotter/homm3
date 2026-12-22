@@ -104,7 +104,6 @@ use h3_view::shell::replay::{self, INPUT_STEP, Replay, Stop, Take};
 use h3_view::shell::scenario::{self, Begun, Bonus, Scenario};
 use h3_view::shell::scores::{self, Pictures, Scores, ScoresLook, Tab, Tables};
 use h3_view::shell::start::{self as clips, Header, Op, Pace, Part, Picture, Source, Start};
-use h3_view::shell::transfer::{Transfer, TransferTexts};
 use h3_view::shell::won::{self, Victory, Won};
 use h3_view::shell::{Ended, Game, Kind as ScenarioKind, PlayEnd, Request, Screen, Shell, text};
 
@@ -629,9 +628,6 @@ struct Drawer {
     /// `scenario_network_message` 0x588EB9).
     chat: std::collections::BTreeMap<String, Pcm>,
     walkers: Vec<String>,
-    /// A network game's transfer's clip's frames (E24 M8 T7e: `ProgressBar`), none when no archive
-    /// holds it: the corner window's text then stands alone.
-    transfer: Vec<h3_smacker::Frame>,
     /// The game's rules the maps are imported with (E27 M3 T3b1), the begin's setup too (T6).
     rules: GameRuleset,
     /// Play's notices in place of the stub's (T6; E27 M4 T4b2).
@@ -714,8 +710,6 @@ impl Drawer {
         let (adventure, adventure_hardware) = arrow(&layout.adventure_cursor)?;
         let (busy, busy_hardware) = arrow(&layout.busy_cursor)?;
         let videos = Videos::open(install);
-        let transfer = videos.read(&layout.transfer.clip).ok();
-        let transfer = transfer.and_then(|clip| h3_smacker::check::frames(&clip).ok());
         // The lost screen's clip (E27 M5 T6a), silent on the replay's frozen clock until the
         // caller says otherwise ([`lost_screen`]).
         let lose = videos.read(Part::Lose.file(false)).ok();
@@ -742,7 +736,6 @@ impl Drawer {
             button,
             chat,
             walkers,
-            transfer: transfer.unwrap_or_default(),
             rules,
             play,
             games,
@@ -810,19 +803,6 @@ impl Drawer {
             Arrow::Adventure => &self.adventure,
             Arrow::Busy => &self.busy,
         }
-    }
-
-    /// The corner window of `transfer` over `pixels` (E24 M8 T7e; `progress_step` 0x5574B0): its
-    /// clip's frame whole, then its text.
-    fn draw_transfer(&self, pixels: &mut Pixels, transfer: Transfer) -> Result<(), String> {
-        let look = &self.layout.transfer;
-        let place = look.text.at.map(|v| usize::try_from(v).unwrap_or(0));
-        if let Some(frame) = self.transfer.get(transfer.frame()) {
-            let format = h3_smacker::check::Format::Rgb565;
-            frame.copy_16(format, true, pixels.pixels_mut(), WIDTH as usize, place);
-        }
-        let draw = transfer.draw(look, &self.play.transfer);
-        h3_ui::paint::draw(pixels, &draw, &self.batch, self.bugs)
     }
 
     /// `arrow` drawn over `pixels` at `pointer`, if any.
@@ -1394,10 +1374,6 @@ fn menus(
     // the load refuses (E27 M4 T4b2).
     let play = PlayNotices {
         launching: text("shell.scenario.network.launching"),
-        transfer: TransferTexts {
-            sending: text("shell.transfer.sending"),
-            receiving: text("shell.transfer.receiving"),
-        },
         lost: laid("shell.scenario.network.lost", Style::Ok),
         refused: laid("shell.stub.play-refused", Style::Ok),
         loaded: laid("shell.stub.loaded", Style::Ok),
@@ -1520,9 +1496,7 @@ fn won_texts(
 struct PlayNotices {
     /// The guests' wait at Begin (E24 M8 T7d: GENRLTXT 534), laid out as the wait opens.
     launching: String,
-    /// The transfer's words over the loading screen (E24 M8 T7e: GENRLTXT 99, 100), and a server's
-    /// game lost before its play (329).
-    transfer: TransferTexts,
+    /// A server's game lost before its play (E24 M8 T7e: GENRLTXT 329).
     lost: MessageBox,
     /// `shell.stub.play-refused`: the setup's refusal, or play's.
     refused: MessageBox,
@@ -2585,7 +2559,8 @@ fn in_window(
         Some(connect) => Some(Launch::dialing((**connect).clone())?),
         None => None,
     };
-    let mut corner: Option<Transfer> = None;
+    // The pieces of the loading screen's bar the host's file gave it so far.
+    let mut given = 0;
     // The user's key file over the defaults, every key one the adapter knows (M2's review of
     // E27: the battle window's `load_keys`, the shell's `[shell]` table).
     let (keys, keys_from) =
@@ -3081,21 +3056,27 @@ fn in_window(
         if (begun || sending.is_some()) && behind.is_none() {
             let opened = menus.front(loading, front.clone(), pointer.unwrap_or(PARK));
             behind = mem::replace(&mut front, opened);
-            if let Some(Front::Play(p)) = front.as_mut() {
-                p.step();
-            }
+            given = 0;
             dirty = true;
         } else if behind.is_some() && !begun && sending.is_none() {
             front = behind.take();
             dirty = true;
         }
-        let mut transfer = sending.map(|(done, whole)| Transfer::new(true, done, whole));
+        // (A guest's bar begins with the game begun.)
+        let due = sending.or(begun.then_some(1)).unwrap_or(0);
+        if let Some(Front::Play(p)) = front.as_mut() {
+            while given < due {
+                p.step();
+                given += 1;
+                dirty = true;
+            }
+        }
         if begun {
             behind = None;
             let seat = room
                 .take()
                 .and_then(|room| room.seat(&assets::packs_dir(), &pins));
-            launched = seat.map(|(seat, hosts)| Launch::of(seat, hosts));
+            launched = seat.map(Launch::of);
             // (The link tells the game begun with its seat: never without one.)
             if let (Some(Front::Play(p)), None) = (front.as_mut(), &launched) {
                 p.notice(drawer.play.lost.clone());
@@ -3115,7 +3096,7 @@ fn in_window(
             for _ in 0..went.steps {
                 p.step();
             }
-            dirty |= went.changed || went.steps > 0;
+            dirty |= went.steps > 0;
             if let Some(why) = &went.lost {
                 eprintln!("h3-client shell: online: {why}");
                 p.notice(drawer.play.lost.clone());
@@ -3124,13 +3105,10 @@ fn in_window(
                 p.loaded(now(&win));
                 dirty = true;
             }
-            transfer = launching.transfer();
             if went.lost.is_some() {
                 launched = None;
             }
         }
-        dirty |= corner != transfer;
-        corner = transfer;
         // The Multiplayer dialog's network (E24 M8 T7c): asked and told without waiting; its
         // connection closed once neither the dialog nor the game's scenario screen is on.
         if let Some(Front::Multiplayer(dialog)) = front.as_mut() {
@@ -3391,11 +3369,7 @@ fn in_window(
             } else {
                 // (The host's loading screen stands over its scenario screen: E24 M8 T7e.)
                 let screen = behind.as_ref().map_or(shell.screen(), |_| loading);
-                let mut frame = drawer.frame(screen, pointer.filter(|_| drawn), front.as_ref())?;
-                if let Some(transfer) = corner {
-                    drawer.draw_transfer(&mut frame, transfer)?;
-                }
-                frame
+                drawer.frame(screen, pointer.filter(|_| drawn), front.as_ref())?
             };
             win.present(&frame.xrgb())?;
             dirty = false;

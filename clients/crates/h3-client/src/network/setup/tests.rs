@@ -220,6 +220,21 @@ fn the_server_s_view_is_the_screen_s_setup() {
 }
 
 #[test]
+fn the_loading_bar_grows_with_the_host_s_file() {
+    let grown = [
+        (0, 3000),
+        (299, 3000),
+        (300, 3000),
+        (2999, 3000),
+        (3000, 3000),
+    ];
+    let grown = grown.map(|(gone, size)| pieces(gone, size));
+    assert_eq!(grown, [0, 0, 1, 9, 10]);
+    // Never more, nor of nothing.
+    assert_eq!((pieces(9000, 3), pieces(0, 0)), (10, 0));
+}
+
+#[test]
 fn a_host_s_asks_go_out_in_order() {
     let mut told = view(0);
     told.selection = None;

@@ -30,7 +30,6 @@ use super::play::LoadingLook;
 use super::scenario::{ChatLook, DescriptionLook, ListLook, Scenario, TeamsLook};
 use super::scores::ScoresLook;
 use super::system::SystemLayout;
-use super::transfer::TransferLook;
 use super::won::WonLook;
 use super::{Game, Screen};
 use crate::message::MessageLayout;
@@ -71,8 +70,6 @@ pub struct ShellLayout {
     pub scenario: ScenarioLayout,
     /// The loading screen (§3.17, §32: `loading_screen_open` 0x4ED350; E27 M3 T6).
     pub loading: LoadingLook,
-    /// A network game's transfer over it (`network_game_send` 0x4CAFD0; E24 M8 T7e).
-    pub transfer: TransferLook,
     /// High Scores (§2.8, §34: `high_scores_dialog_init` 0x4E9880; E27 M4 T1a).
     pub high_scores: ScoresLook,
     /// The credits (§2.9, §36: `credits_screen` 0x4EDDA0; E27 M4 T2).
@@ -407,8 +404,6 @@ pub fn names(layout: &ShellLayout) -> Vec<String> {
     ));
     names.extend(super::scenario::advanced_names(&layout.scenario.advanced));
     names.extend(super::scenario::chat_names(&layout.scenario.chat));
-    let transfer = &layout.transfer.text;
-    names.extend([transfer.font.clone(), transfer.font_palette.clone()]);
     let m = &layout.message;
     names.extend(
         [
