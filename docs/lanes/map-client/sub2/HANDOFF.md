@@ -24,9 +24,9 @@ lane HANDOFF's (three sessions).
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
   blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q327**, **MCL-STUB-216**
   (Q316 to Q319, Q322 to Q324, STUB-210, -211, -213, -214 unused); protocol **v159** (MCL-Q315).
-  **Open:** MCL-Q310 (the tactic line, the town lane's), MCL-Q325 (an ally's hero's visit boxes in
+  **Open:** MCL-Q301, MCL-Q325 (an ally's hero's visit boxes in
   a hot seat; as built unless the user misses them). Answered by the user 2026-12-22 and built:
-  MCL-Q314 (b), Q315 (a) (§7.88), Q320 (b), Q321 (a), Q326 (a). Open stub: `MCL-STUB-212` (the
+  MCL-Q314 (b), Q315 (a) (§7.88), Q320 (b), Q321 (a), Q326 (a); to build: Q38, Q310 (T9). Open stub: `MCL-STUB-212` (the
   sent hero's path).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.

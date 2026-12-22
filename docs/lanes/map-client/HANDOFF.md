@@ -28,10 +28,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; sub2 MCL-Q300 to Q399, MCL-STUB-200 to -299,
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
-- **Open questions:** MCL-Q29 to Q35, Q37 to Q46, Q48, Q49, Q58, Q59, Q63, Q64, Q68 to Q74, Q76 to Q83,
-  Q85 to Q88, Q92, Q93, Q95, Q96, Q100, Q105, Q108, Q109; **M8's**, each in the review list: Q122 to
-  Q128 (T7c), Q130, Q131 (T7d), Q140 (T7e), Q146, Q147, Q152, Q171, Q172, Q174, Q177 (T8), Q167, Q168 (T9);
-  MCL-Q87 and Q88 asked of the engine lanes. Answered lately: Q148 (b), Q149 to Q151 (a), Q115 (b), Q116 (a), Q117 (a).
+- **Open questions:** MCL-Q29, Q31 to Q35, Q59, Q64, Q68 to Q74, Q76, Q77, Q79, Q80, Q86, Q109; **M8's**, each in
+  the review list: Q122 to Q125, Q127 (T7c), Q130 (T7d), Q174 (T8). **43 answered 2026-12-22** (20:46; with sub2's
+  Q302, Q310): 29 to build (the queue's M8 T10, sub2's M7 T9, the epic's "The last task"), 14 stay ours.
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4` (a record's days left), `-5`, `-7`, `-8`, `-11` to
   `-16`, `-20` to `-26`, `-36` (the chat's cheat codes, line check and wrapped lines' count), `-40` (a
   hot seat's hidden question in no record), `-41` (no clip in the result window over the map), `-50`
