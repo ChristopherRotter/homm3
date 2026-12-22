@@ -498,7 +498,7 @@ fn a_hero_the_open_decision_does_not_hold_is_managed_as_without_one() {
     let third = HeroId::new(3);
     let mut setup = manage_setup(&rules);
     setup.heroes.push(GameHeroSetup {
-        pos: Pos::new(3, 3, 0),
+        pos: Pos::new(3, 0, 0),
         army: HeroArmy::Custom(vec![imp(0, 5)]),
         ..setup.heroes[0].clone()
     });
