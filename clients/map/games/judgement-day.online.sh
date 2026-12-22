@@ -43,10 +43,6 @@ anonymous = true
 [content]
 packs = "$root/packs"
 
-[limits]
-messages_per_second = 2000          # two scripted clients on one address
-messages_per_address = 4000
-
 [[host_rules]]
 id = "custom"
 packs = ["base", "ab", "sod"]

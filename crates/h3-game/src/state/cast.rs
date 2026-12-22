@@ -49,7 +49,8 @@ impl GameState {
     ///    §4.1);
     /// 6. the ground: the special ground's highest spell level (Cursed Ground's 1, BAT-TER-004's
     ///    data) not below the spell's level, then no anti-magic garrison under the hero
-    ///    (ADV-GAR-005: in or on one);
+    ///    (ADV-GAR-005: in or on one; since E12 T38 not asked of the original computer's Dimension
+    ///    Door, [`Self::computer_door`]);
     /// 7. the adventure's own test ([`h3_adventure::AdventureState::check_cast`]).
     ///
     /// Since E09 T92c the original computer's Town Portal ([`town::travel::computer_portal`],
@@ -84,7 +85,8 @@ impl GameState {
         {
             return self.check_jump(rules, (player, hero), (details, cast), cost);
         }
-        self.cast_frame(rules, (pos, details.mana, ground), (spell, cost))?;
+        let door = self.computer_door(rules, player, effect);
+        self.cast_frame(rules, (pos, details.mana, ground), (spell, cost), door)?;
         self.adventure
             .check_cast((core, part), &self.heroes, (player, hero), cast)
             .map_err(MapCastError::Adventure)?;
@@ -138,7 +140,8 @@ impl GameState {
     /// ([`h3_adventure::AdventureState::check_cast_ready`]: Dimension Door's points and casts of
     /// the day, Town Portal's points, towns and boat), in the original's order: what it refuses
     /// before its target dialog or its town list opens. A human's (the original computer's Town
-    /// Portal, [`Self::check_jump`], names its own target).
+    /// Portal, [`Self::check_jump`], names its own target), Dimension Door in the seat's form
+    /// ([`Self::computer_door`], E12 T38).
     ///
     /// # Errors
     ///
@@ -155,7 +158,8 @@ impl GameState {
         if !effect.targets_at(mastery) {
             return Err(MapCastError::Target);
         }
-        self.cast_frame(rules, (pos, details.mana, ground), (spell, cost))?;
+        let door = self.computer_door(rules, player, effect);
+        self.cast_frame(rules, (pos, details.mana, ground), (spell, cost), door)?;
         let cast = Cast {
             spell,
             effect,
@@ -225,14 +229,28 @@ impl GameState {
             .ok_or(MapCastError::NotYourHero(hero))
     }
 
+    /// Whether a cast of `effect` by `player`'s hero is the original computer's Dimension Door
+    /// (ADV-SPL-007, `ADV-QUIRK-92`; E12 T38, design note `E12-design.md` §58), in the shape of
+    /// [`town::travel::computer_portal`]: the seat's mark and AI-QUIRK-1's flag, the adventure's
+    /// own test ([`h3_adventure::AdventureState::computer_door`]), which there asks for no
+    /// movement points and takes none, and here leaves out the anti-magic garrison's test alone:
+    /// `ai_walk_dimension_door` 0x430AB0 tests Cursed Ground and no other ground.
+    // rule: ADV-SPL-007
+    fn computer_door(&self, rules: &GameRuleset, player: PlayerId, effect: AdventureSpell) -> bool {
+        effect == AdventureSpell::DimensionDoor
+            && self.adventure.computer_door(rules.core(), player)
+    }
+
     /// The tests 5 and 6 of [`Self::check_cast`] of a cast of `spell` for `cost` by a hero on
     /// `pos` with `mana` spell points and `ground` under it: the cost against the points, then
-    /// the ground's highest spell level and the anti-magic garrison.
+    /// the ground's highest spell level and, but for the original computer's Dimension Door
+    /// (`door`, [`Self::computer_door`]), the anti-magic garrison.
     fn cast_frame(
         &self,
         rules: &GameRuleset,
         (pos, mana, ground): (Pos, u16, Option<&Battlefield>),
         (spell, cost): (SpellId, u16),
+        door: bool,
     ) -> Result<(), MapCastError> {
         if cost > mana {
             return Err(MapCastError::SpellPoints);
@@ -241,7 +259,7 @@ impl GameState {
         if ground.is_some_and(|field| level > field.max_spell_level) {
             return Err(MapCastError::Ground);
         }
-        if self.adventure.anti_magic(rules.adventure(), pos) {
+        if !door && self.adventure.anti_magic(rules.adventure(), pos) {
             return Err(MapCastError::AntiMagic);
         }
         Ok(())
@@ -321,7 +339,7 @@ impl GameState {
                 {
                     self.check_cast(rules, player, (hero, spell, None)).is_ok()
                 } else {
-                    self.cast_frame(rules, frame, (spell, cost)).is_ok()
+                    self.cast_frame(rules, frame, (spell, cost), false).is_ok()
                         && self
                             .adventure
                             .check_cast(parts, &self.heroes, (player, hero), cast)
@@ -433,8 +451,9 @@ impl GameState {
             }
             return targets;
         }
+        let door = self.computer_door(rules, player, effect);
         if self
-            .cast_frame(rules, (pos, details.mana, ground), (spell, cost))
+            .cast_frame(rules, (pos, details.mana, ground), (spell, cost), door)
             .is_err()
         {
             return targets;
@@ -456,7 +475,8 @@ impl GameState {
     /// [`GameEvent::SpellCast`] to the owner, the adventure makes its effect
     /// ([`h3_adventure::AdventureState::apply_cast`]: since E08 T143a Summon Boat's and Scuttle
     /// Boat's chance drawn from `player`'s stream, ADR-0017 point 4, and their boats' events;
-    /// since E08 T143b Dimension Door's arrival with its movement points), a charged failure is
+    /// since E08 T143b Dimension Door's arrival with its movement points, none in the original
+    /// computer's form, [`Self::computer_door`], since E12 T38), a charged failure is
     /// told as [`GameEvent::CastFailed`], and the hero's spell points are set
     /// to the points less the cost, at least 0, in every accepted case (`HeroChange::
     /// SetSpellPoints`, its `HeroChanged`; the original's `hero_spend_mana`) but Summon Boat's

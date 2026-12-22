@@ -594,7 +594,10 @@ async fn a_peer_with_the_servers_own_key_stops_the_start() {
         address: String::from("ws://127.0.0.1:1"),
     }];
     let error = start(&config).await.unwrap_err();
-    assert!(error.0.contains("peer 0: the server's own key"), "{error}");
+    assert!(
+        error.why.0.contains("peer 0: the server's own key"),
+        "{error}"
+    );
 }
 
 #[test]

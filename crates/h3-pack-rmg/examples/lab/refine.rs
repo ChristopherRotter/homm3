@@ -25,6 +25,7 @@ fn score(problem: &Problem, layout: &Layout, cells: &[Cell]) -> f64 {
         + SPREAD * e.spread
         + LEVELS * e.levels
         + NO_ZONE * e.no_zone
+        + problem.tuning.sea * e.sea
         + problem.tuning.risk * e.risk
 }
 
@@ -89,6 +90,12 @@ pub fn refine(problem: &Problem, start: Layout, work: u64, seed: u64) -> Layout 
                     rng.unit() * problem.side
                 };
             }
+        } else if draw < 0.3 + problem.tuning.scale && problem.sea.is_some() && !problem.bare() {
+            // The common factor of the sizes: step 2's points nearer or farther, on both levels.
+            let step = 0.02 + 0.3 * left * left;
+            next.factor = (now.factor + (rng.unit() + rng.unit() - 1.0) * step)
+                .clamp(problem.tuning.least, problem.tuning.most);
+            only = None;
         } else {
             let step = problem.side * (0.02 + 0.2 * left * left);
             for v in &mut next.at[a] {

@@ -2,6 +2,7 @@
 //! other and against the bot, re-take a seat, and send what a hostile client sends; the replay the
 //! server writes verifies as `h3 replay verify` does.
 
+use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -20,12 +21,15 @@ use crate::config::{BotSeat, Config, Content, Discovery, Limits, Offer, Server};
 use crate::{Running, bench, game, registry, start};
 
 mod accounts;
+mod backup;
 mod begin;
 mod bounds;
 mod card;
+mod check;
 mod clock;
 mod host_map;
 mod host_map_kept;
+mod host_map_store;
 mod identity;
 mod ladders;
 mod lists;
@@ -37,6 +41,7 @@ mod record;
 mod seats;
 mod setup;
 mod setup_begin;
+mod stop;
 mod upload;
 mod watch;
 mod whole;
@@ -292,6 +297,31 @@ async fn a_client_plays_the_bot_on_a_field_of_random_obstacles() {
     fetched_replay(&mut a, &config, game).await;
 }
 
+/// A siege has no random obstacles (BAT-GEO-004): a scenario that asks for them starts every time,
+/// where the terrain's would now and then lie on the walls and the game be refused (E22 M1 T5's
+/// trial met it).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_siege_draws_no_obstacles_onto_its_walls() {
+    let limits = Limits {
+        games_per_address: 16,
+        ..fast()
+    };
+    let mut config = config(limits);
+    let siege = root().join("packs/synthetic/scenarios/siege.toml");
+    let siege = std::fs::read_to_string(siege).unwrap();
+    let asked = siege.replacen("[scenario]\n", "[scenario]\nrandom_obstacles = true\n", 1);
+    std::fs::create_dir_all(&config.server.data).unwrap();
+    config.offers[0].scenario = config.server.data.join("siege.toml");
+    std::fs::write(&config.offers[0].scenario, asked).unwrap();
+    let running = start(&config).await.unwrap();
+    for _ in 0..12 {
+        // The seat and the battle's snapshot: the game's thread draws the obstacles after its
+        // `GameCreated`.
+        created(&running, "pvp", Seat::Attacker).await;
+    }
+    running.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn spectators_watch_a_hosted_game_within_its_limit() {
     let limits = Limits {
@@ -482,6 +512,10 @@ async fn two_games_are_played_at_once() {
     assert_ne!(g1, g2);
     let (b1, _) = seated(&running, g1, Seat::Defender).await;
     let (a2, _) = seated(&running, g2, Seat::Attacker).await;
+    // The lobby hears of a game's start after its players.
+    for game in [g1, g2] {
+        listed_as(&running, game, Some(Phase::Running)).await;
+    }
     let running_games: Vec<(u32, Phase, usize)> = listed(&running)
         .await
         .into_iter()
@@ -531,24 +565,22 @@ async fn two_games_are_played_at_once() {
 async fn the_lobby_refuses_with_its_reason_and_frees_a_waiting_game() {
     let limits = Limits {
         games_per_address: 1,
-        ..Limits::default()
+        ..fast()
     };
     let config = config(limits);
     let running = start(&config).await.unwrap();
     let (creator, game, _) = created(&running, "pvp", Seat::Attacker).await;
     assert!(journal_file(&config.server.data, game).exists());
-    assert_eq!(
-        listed(&running).await,
-        [GameInfo {
-            game,
-            offer: String::from("pvp"),
-            phase: Phase::Waiting,
-            open: vec![Seat::Defender],
-            spectators: true,
-            seated: vec![],
-            ladder: None,
-        }]
-    );
+    let waiting = GameInfo {
+        game,
+        offer: String::from("pvp"),
+        phase: Phase::Waiting,
+        open: vec![Seat::Defender],
+        spectators: true,
+        seated: vec![],
+        ladder: None,
+    };
+    listed_exactly(&running, &[waiting]).await;
     let mut c = greeted(&running).await;
     let mut refusal = async |message: ClientMessage| {
         c.send(&message).await.unwrap();
@@ -991,12 +1023,7 @@ async fn a_paused_game_resumes_with_a_seats_token_also_after_a_restart() {
         seated: vec![],
         ladder: None,
     };
-    let mut attempts = 0;
-    while listed(&running).await != [paused.clone()] {
-        attempts += 1;
-        assert!(attempts < 250, "the game never pauses");
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
+    listed_exactly(&running, std::slice::from_ref(&paused)).await;
     let journal = std::fs::read_to_string(journal_file(&config.server.data, game)).unwrap();
     assert!(journal.ends_with("{\"Paused\":{}}\n"));
     // Only a seat's token resumes it.
@@ -1049,6 +1076,7 @@ async fn a_draining_server_refuses_new_games_and_stops_once_none_runs() {
             reason: Refusal::Draining
         })
     );
+    listed_as(&running, waiting_game, None).await;
     assert!(!journal_file(&config.server.data, waiting_game).exists());
     // The running game plays on; once it is over the server is drained.
     let undrained = tokio::time::timeout(Duration::from_millis(100), running.drained()).await;
@@ -1207,6 +1235,18 @@ fn replay_file_exists(dir: &Path, game: u32) -> bool {
         .any(|entry| entry.is_ok_and(|e| e.path().to_string_lossy().contains(&marker)))
 }
 
+/// Waits until the lobby lists `games` and nothing else (a game tells the lobby where it is after
+/// it told its players).
+async fn listed_exactly(running: &Running, games: &[GameInfo]) {
+    for _ in 0..250 {
+        if listed(running).await == games {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(listed(running).await, games);
+}
+
 /// Waits until the lobby lists game `game` in `phase`, or no more (`None`).
 async fn listed_as(running: &Running, game: u32, phase: Option<Phase>) {
     let mut attempts = 0;
@@ -1235,9 +1275,6 @@ async fn an_abandoned_game_pauses_then_goes_void_at_its_deadlines() {
     let (a, game, _) = created(&running, "bot", Seat::Attacker).await;
     let (mut watcher, _) = (greeted(&running).await, ());
     watcher.join(game, Seat::Spectator, None).await.unwrap();
-    // Its player gone, the running game pauses at its deadline: the spectator hears it.
-    a.close().await;
-    listed_as(&running, game, Some(Phase::Paused)).await;
     assert!(matches!(
         watcher.recv().await,
         Some(ServerMessage::Joined { .. })
@@ -1246,6 +1283,9 @@ async fn an_abandoned_game_pauses_then_goes_void_at_its_deadlines() {
         watcher.recv().await,
         Some(ServerMessage::Snapshot { .. })
     ));
+    // Its player gone, the running game pauses at its deadline: the spectator hears it.
+    a.close().await;
+    listed_as(&running, game, Some(Phase::Paused)).await;
     assert_eq!(goodbye(&mut watcher).await, GoodbyeReason::Paused);
     // Paused, nobody resumes it: it goes void, its journal moved aside.
     listed_as(&running, game, None).await;
@@ -1389,18 +1429,21 @@ async fn pings_count_in_the_rate_and_an_address_shares_one() {
 }
 
 /// E16 M2 T5b: a connection that says no hello, or that is in no game, holds its place only for a
-/// moment; one in a game is not timed.
+/// moment; one in a game is not timed. One that keeps asking for the games stays longer, within
+/// its own bound (E24 M8 T9, R7-5).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_connection_without_a_hello_or_a_game_is_cut_off() {
     let limits = Limits {
         hello_timeout_ms: 200,
         lobby_timeout_ms: 400,
+        lobby_listing_ms: 1_500,
         ..Limits::default()
     };
     let running = start(&config(limits)).await.unwrap();
     let mut silent = Client::connect(running.address).await.unwrap();
     assert_eq!(goodbye(&mut silent).await, GoodbyeReason::IdleTimeout);
     let (mut seated, _, _) = created(&running, "pvp", Seat::Attacker).await;
+    let since = tokio::time::Instant::now();
     let mut browsing = greeted(&running).await;
     let mut lists = 0;
     let reason = loop {
@@ -1414,9 +1457,10 @@ async fn a_connection_without_a_hello_or_a_game_is_cut_off() {
             other => panic!("{other:?}"),
         }
         assert!(lists < 100, "never cut off");
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        tokio::time::sleep(Duration::from_millis(60)).await;
     };
-    assert_eq!(reason, GoodbyeReason::IdleTimeout, "messages do not help");
+    assert_eq!(reason, GoodbyeReason::IdleTimeout);
+    assert!(since.elapsed() >= Duration::from_millis(1_500), "its bound");
     // The creator, in its game all along, still is.
     seated
         .send(&ClientMessage::ListGames { seq: 2 })
@@ -1656,6 +1700,68 @@ fn the_example_configuration_loads() {
     }
 }
 
+/// A download's operator has the example alone (E22 M1 T3): it names every setting.
+#[test]
+fn the_example_configuration_names_every_setting() {
+    let text = std::fs::read_to_string(root().join("crates/h3-server/server.example.toml"));
+    let text = text.unwrap();
+    // The keys of a section as its `Debug` prints them, a field a line.
+    let names = |section: String| -> Vec<String> {
+        (section.lines())
+            .filter_map(|line| line.strip_prefix("    ")?.split_once(':'))
+            .filter(|(key, _)| !key.starts_with(' ') && !key.starts_with("test_"))
+            .map(|(key, _)| key.to_owned())
+            .collect()
+    };
+    let map = "[content]\npacks = \"p\"\n[[host_rules]]\nid = \"a\"\npacks = []\nprofile = \"b\"";
+    let map = Config::parse(map, &root()).unwrap().host_rules[0].offer("m".into(), 0);
+    let sections = [
+        names(format!("{:#?}", Server::default())),
+        names(format!("{:#?}", Discovery::default())),
+        names(format!("{:#?}", Limits::default())),
+        names(format!("{:#?}", crate::config::Ladder::default())),
+        names(format!("{map:#?}")),
+    ];
+    for key in sections.concat() {
+        let named = text.lines().any(|line| {
+            let line = line.trim_start_matches("# ");
+            (line.strip_prefix(&key)).is_some_and(|rest| rest.starts_with(" ="))
+        });
+        // Tables of their own, and the seeds that make a server's games known beforehand.
+        let table = matches!(&key[..], "bots" | "options" | "seeds");
+        assert!(named || table, "`{key}` is not in the example");
+    }
+    assert!(text.contains("[[ladder.bot]]") && text.contains("[offer.options]"));
+}
+
+/// The archive's configuration of a real host (E22 M1 T3, `packaging/server/`): it loads, every
+/// battle, ladder and set of rules of it, on the harvested packs, and listens on this machine
+/// alone. The archive's script puts the files where its paths point (`packs/`, `scenarios/`).
+#[test]
+fn the_archives_configuration_loads() {
+    let folder = root().join("packaging/server");
+    let mut config = Config::load(&folder.join("server.toml")).unwrap();
+    assert_eq!(config.content.packs, folder.join("packs"));
+    config.content.packs = root().join("packs");
+    assert_eq!(config.server.data, folder.join("data"));
+    let bind: SocketAddr = config.server.bind.parse().unwrap();
+    assert!(bind.ip().is_loopback());
+    assert_eq!(config.limits, Limits::default());
+    assert!(!config.offers.is_empty() && !config.host_rules.is_empty());
+    config.server.data =
+        std::env::temp_dir().join(format!("h3-server-{:016x}", game::os_u64().unwrap()));
+    config.server.bind = String::from("127.0.0.1:0");
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    runtime.block_on(async {
+        let running = start(&config).await.unwrap();
+        for ladder in &config.ladders {
+            assert_eq!(running.season(&ladder.id), Some(1), "{}", ladder.id);
+        }
+        running.shutdown().await;
+    });
+    std::fs::remove_dir_all(&config.server.data).unwrap();
+}
+
 #[test]
 fn configurations_are_checked() {
     let base = root();
@@ -1700,6 +1806,8 @@ fn configurations_are_checked() {
         "ping_timeout_ms = 0",
         "hello_timeout_ms = 0",
         "lobby_timeout_ms = 86400001",
+        "lobby_listing_ms = 86400001",
+        "lines_per_second = 0",
         "outbound_queue = 0",
         "outbound_queue = 4000000",
         "outbound_bytes = 0",
@@ -1751,6 +1859,7 @@ fn configurations_are_checked() {
         "http://h3.example",
         "wss://h3 example",
         "h3.example",
+        "ws://0.0.0.0:7878",
     ] {
         let error = refused(&format!("{offer}[server]\npublic_url = \"{url}\"")).unwrap_err();
         assert!(error.0.contains("public_url"), "{url}: {error}");

@@ -1,0 +1,281 @@
+//! The objective generator on the command line (E30 T2e; ADR-0032 points 7 to 9): the options of
+//! `h3 rmg generate` and `h3 rmg bench` that ask for it, resolved for the map, and what is printed
+//! of it: its version, the resolved values as these options again, the report.
+//!
+//! Any of these options turns it on. `--preset` takes a pack's preset
+//! (`<packs-dir>/<id>/rmg-presets.toml`) and the others override its values. Without one, a weight
+//! not given is 0, nothing is bounded, the sea's targets are the original's means, and `--work` and
+//! `--tries` are needed: nothing else says how long the search may take.
+//!
+//! - `--template`: a template's name, its words with one space between; `name#k`, the k-th of that
+//!   name from 1 (two are both named 6LM10); or its index in the part's table, `41` or `#41`.
+//! - `--weight name=n,…` and `--bound name=n|none,…`: per objective ([`LayoutObjective`]), each as
+//!   often as wanted, a later value over an earlier one.
+//! - `--sea n` or `--sea normal,islands`: the sea's targets, with one value both.
+//!
+//! Bounds and targets are in ten-thousandths, as in the presets' file; the report is in per cent.
+
+use std::fmt::Write as _;
+
+use h3_rmg::{
+    AIMS, COST_WHOLE, GenerateError, LayoutObjective, LayoutReport, Objectives,
+    RMG_OBJECTIVE_VERSION, RmgRuleset, SEA_TARGETS, Settings,
+};
+
+use super::{Args, GenerateOptions, pack_texts};
+
+/// The options that ask for the objective generator.
+pub(super) const OPTIONS: [&str; 7] = [
+    "preset", "template", "weight", "bound", "sea", "work", "tries",
+];
+
+/// What the options ask of the objective generator, before the packs are read.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ObjectiveOptions {
+    preset: Option<String>,
+    template: Option<String>,
+    /// By the objective's place in [`LayoutObjective::ALL`], in the order given.
+    weights: Vec<(usize, u16)>,
+    bounds: Vec<(usize, Option<u16>)>,
+    sea: Option<[u16; 2]>,
+    work: Option<u64>,
+    tries: Option<u8>,
+}
+
+impl ObjectiveOptions {
+    /// The arguments' objective options; none without any, when the original's generator runs.
+    pub(super) fn parse(args: &Args) -> Result<Option<Self>, String> {
+        if OPTIONS.iter().all(|name| args.get(name).is_none()) {
+            return Ok(None);
+        }
+        let number = |name: &str| args.get(name).map(|_| args.number(name, 0)).transpose();
+        Ok(Some(Self {
+            preset: args.get("preset").map(str::to_owned),
+            template: args.get("template").map(str::to_owned),
+            weights: by_objective(args, "weight", |v| v.parse().ok())?,
+            bounds: by_objective(args, "bound", |v| match v {
+                "none" => Some(None),
+                _ => v.parse().ok().map(Some),
+            })?,
+            sea: args.get("sea").map(sea).transpose()?,
+            work: number("work")?,
+            tries: args
+                .get("tries")
+                .map(|_| args.number("tries", 0))
+                .transpose()?,
+        }))
+    }
+
+    /// The configuration for a map of `settings`: the preset's for its size, then the values
+    /// given. The generation checks the values ([`Objectives::check`]) and the template's fit.
+    pub(super) fn resolve(
+        &self,
+        options: &GenerateOptions,
+        part: &RmgRuleset,
+        settings: &Settings,
+    ) -> Result<Objectives, String> {
+        let mut out = match &self.preset {
+            Some(key) => {
+                let texts = pack_texts(options, "rmg-presets.toml")?;
+                let packs: Vec<(&str, &str)> = texts
+                    .iter()
+                    .map(|(c, p)| (c.as_str(), p.as_str()))
+                    .collect();
+                let known = h3_pack_rmg::presets(&packs)
+                    .map_err(|e| format!("{}: {e}", options.packs_dir.display()))?;
+                let preset = known.iter().find(|p| p.key == *key).ok_or_else(|| {
+                    let keys: Vec<&str> = known.iter().map(|p| p.key.as_str()).collect();
+                    format!("--preset: no preset `{key}` (known: {})", keys.join(", "))
+                })?;
+                preset.objectives(settings.size, settings.two_levels)
+            }
+            None => Objectives {
+                template: None,
+                weights: [0; AIMS],
+                bounds: [None; AIMS],
+                sea: SEA_TARGETS,
+                work: self.work.ok_or("--work is needed without --preset")?,
+                tries: self.tries.ok_or("--tries is needed without --preset")?,
+            },
+        };
+        if let Some(asked) = &self.template {
+            out.template = Some(template(part, asked)?);
+        }
+        for &(k, weight) in &self.weights {
+            out.weights[k] = weight;
+        }
+        for &(k, bound) in &self.bounds {
+            out.bounds[k] = bound;
+        }
+        out.sea = self.sea.unwrap_or(out.sea);
+        out.work = self.work.unwrap_or(out.work);
+        out.tries = self.tries.unwrap_or(out.tries);
+        Ok(out)
+    }
+}
+
+/// The `name=value,…` lists of every `--<option>` given, in order, the names as their places.
+fn by_objective<T>(
+    args: &Args,
+    option: &str,
+    read: impl Fn(&str) -> Option<T>,
+) -> Result<Vec<(usize, T)>, String> {
+    let names = || LayoutObjective::ALL.map(LayoutObjective::name);
+    args.all(option)
+        .flat_map(|list| list.split(','))
+        .map(|pair| {
+            let (name, value) = (pair.split_once('='))
+                .ok_or_else(|| format!("--{option}: `{pair}` is not `objective=value`"))?;
+            let index = names().iter().position(|n| *n == name).ok_or_else(|| {
+                let known = names().join(", ");
+                format!("--{option}: no objective `{name}` (known: {known})")
+            })?;
+            let value = read(value)
+                .ok_or_else(|| format!("--{option}: `{value}` is not a number in range"))?;
+            Ok((index, value))
+        })
+        .collect()
+}
+
+/// `--sea`'s targets: one for both kinds of water, or normal water's and islands'.
+fn sea(value: &str) -> Result<[u16; 2], String> {
+    let targets: Option<Vec<u16>> = value.split(',').map(|v| v.parse().ok()).collect();
+    match targets.as_deref() {
+        Some(&[both]) => Ok([both; 2]),
+        Some(&[normal, islands]) => Ok([normal, islands]),
+        _ => Err(format!(
+            "--sea: `{value}` is neither a target nor `normal,islands`"
+        )),
+    }
+}
+
+/// The index in `part`'s table of the template `asked` for (the forms in the module's docs).
+fn template(part: &RmgRuleset, asked: &str) -> Result<u16, String> {
+    let all = part.templates();
+    let number = |text: &str| text.parse::<usize>().ok();
+    let found = if let Some(index) = number(asked.strip_prefix('#').unwrap_or(asked)) {
+        Some(index).filter(|&index| index < all.len())
+    } else {
+        let of = |name: &str| -> Vec<usize> {
+            let name = words(name);
+            let named = all.iter().enumerate();
+            let named = named.filter(|(_, t)| words(&t.name) == name);
+            named.map(|(k, _)| k).collect()
+        };
+        match of(asked)[..] {
+            [only] => Some(only),
+            [] => asked.rsplit_once('#').and_then(|(name, k)| {
+                let k = number(k)?.checked_sub(1)?;
+                of(name).get(k).copied()
+            }),
+            ref several => {
+                let each: Vec<String> = (several.iter().zip(1..))
+                    .map(|(index, k)| format!("`{asked}#{k}` (index {index})"))
+                    .collect();
+                return Err(format!(
+                    "--template: {} templates are named `{asked}`: {}",
+                    several.len(),
+                    each.join(", ")
+                ));
+            }
+        }
+    };
+    found
+        .and_then(|index| u16::try_from(index).ok())
+        .ok_or_else(|| format!("--template: no template `{asked}`"))
+}
+
+/// A template's name on one line: some of the table's have a line break ("Ready or Not").
+fn words(name: &str) -> String {
+    name.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// A generation's error for the user: a named template the settings refuse by its name.
+pub(super) fn refusal(part: &RmgRuleset, error: &GenerateError) -> String {
+    match error {
+        GenerateError::TemplateNotKept { template } => {
+            let named = part.templates().get(usize::from(*template));
+            format!(
+                "--template: `{}` (index {template}) does not fit the settings",
+                named.map_or(String::new(), |t| words(&t.name))
+            )
+        }
+        e => format!("the generation: {e}"),
+    }
+}
+
+/// The provenance's line of the generator's version (ADR-0032 point 8).
+pub(super) fn version_line() -> String {
+    format!("objective:  {RMG_OBJECTIVE_VERSION}\n")
+}
+
+/// The provenance's line of the resolved values, as these options: with the settings' line and the
+/// seed they give the same map, whatever becomes of the preset.
+pub(super) fn options_line(o: &Objectives) -> String {
+    let list = |values: Vec<(LayoutObjective, u16)>| {
+        let each = values.iter().map(|(o, v)| format!("{}={v}", o.name()));
+        each.collect::<Vec<_>>().join(",")
+    };
+    let all = || LayoutObjective::ALL.into_iter();
+    let weights = all().zip(o.weights).filter(|&(_, w)| w > 0).collect();
+    let bounds: Vec<_> = all()
+        .zip(o.bounds)
+        .filter_map(|(aim, bound)| Some((aim, bound?)))
+        .collect();
+    let mut out = format!("objectives: --weight {}", list(weights));
+    if !bounds.is_empty() {
+        let _ = write!(out, " --bound {}", list(bounds));
+    }
+    let [normal, islands] = o.sea;
+    let _ = write!(
+        out,
+        " --sea {normal},{islands} --work {} --tries {}",
+        o.work, o.tries
+    );
+    // By its index: the only form that needs no quotes in a shell for every template.
+    if let Some(index) = o.template {
+        let _ = write!(out, " --template {index}");
+    }
+    out.push('\n');
+    out
+}
+
+/// The report (ADR-0032 point 9): the kept try, its cost, then each objective's score with its
+/// weight and bound. A missed bound is marked, no error: the user decides.
+pub(super) fn report_text(o: &Objectives, report: &LayoutReport) -> String {
+    let percent = |score: u32| format!("{}.{:02} %", score / 100, score % 100);
+    let whole = COST_WHOLE / 100;
+    let bounds = o.bounds.iter().flatten().count();
+    let mut out = format!(
+        "layout:     try {} of {} ({} lost), cost {}.{:06} %",
+        report.number + 1,
+        o.tries,
+        report.lost,
+        report.cost / whole,
+        report.cost % whole,
+    );
+    if bounds > 0 {
+        let _ = write!(out, ", {} of {bounds} bounds missed", report.missed.len());
+    }
+    out.push('\n');
+    for (k, aim) in LayoutObjective::ALL.into_iter().enumerate() {
+        let measured = report.layout.get(aim);
+        let score = match measured.of {
+            0 => "-".to_owned(),
+            _ => percent(measured.score()),
+        };
+        let _ = write!(out, "  {:<10} {score:>9}", aim.name());
+        if o.weights[k] > 0 {
+            let _ = write!(out, "  weight {}", o.weights[k]);
+        }
+        if let Some(bound) = o.bounds[k] {
+            let _ = write!(out, "  bound {}", percent(bound.into()));
+        }
+        if let Some(missed) = report.missed.iter().find(|m| m.objective == aim) {
+            let above = missed.score.saturating_sub(missed.bound.into());
+            let _ = write!(out, "  MISSED by {}", percent(above));
+        }
+        out.push('\n');
+    }
+    out
+}
