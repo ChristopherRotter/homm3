@@ -5,7 +5,7 @@
   budget amended at increment 5's checkpoint (the user, 2026-12-10, AI-Q76); point 14's world
   amended at increment 6's T6d (the user, 2026-12-15, AI-Q82); point 14's hosts amended at
   increment 7's T7b1 (the user, 2026-12-21, AI-Q94, AI-Q95: a variant per seat); points 11 and 14
-  amended for E12's increment 4 (the user, 2026-12-21, ADV-Q76; E12 T37)
+  amended for E12's increment 4 (the user, 2026-12-21, ADV-Q76; E12 T37, as built T45)
 - Date: 2026-11-24
 - Deciders: the user; drafted by the ai lane's agent (E31 T1b)
 
@@ -154,8 +154,10 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
   their battle seat beside it.
 - The memory is not hashed state: a replay or a saved game carries it or rebuilds it (point 5); a
   host that loses it changes only the computer's destinations of one turn.
-- The nine rule rows (§3.6, §5.3) are the lanes' (their inboxes, E31 T1b); the policy plans as a
-  human until each lane decides (a path on explored tiles only, ADV-MOV-008), and a decided rule changes the policy's plan only where the rule is the original's.
+- The nine rule rows (§3.6, §5.3) are the lanes' (their inboxes, E31 T1b); the policy planned as a
+  human until each lane decided, and a decided rule changes the policy's plan only where the rule is
+  the original's. The map's rows are all decided: the town lane's by E09's increment 9, the
+  adventure lane's by E12's increment 4 (point 11; row 3, a boat from afar, no asymmetry).
 - The slips' flag changes the faithful ruleset hashes when it is registered (increment 2 or
   later), `cross-lane` for the replays' headers, as BAT-QUIRK-25's did.
 

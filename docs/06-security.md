@@ -691,15 +691,19 @@ T21, accepted at ADV-Q75; built by T24a to T34c and audited by T35 (as built bel
 
 ADR-0016 points 1, 3, 4 and 6, ADR-0017 points 1, 6, 11 and 13 (E12 decisions 27, 81 to 90; the
 design note `epics/E12-design.md` §54 to §69; rules ADV-MOV-015, ADV-MOV-016, GAM-HER-007 and the
-amended ones of §68). Designed in E12 T36a and T36b, accepted at ADV-Q76; to be built by T38 to T41
-and audited by T45.
+amended ones of §68). Designed in E12 T36a and T36b, accepted at ADV-Q76; as built by T38 to T41 and
+T44 (audited by E12 T45).
 
 - **Every rule of this increment for a computer reads the server's own mark of the seat**
   (`Seat::human`, `GameState::human`), never a payload; a client's seat is human. A take-over
   ends them at once, a hand-over starts them.
 - **A computer's move into the fog** (`ADV-QUIRK-89`; T38) is checked against the true tile: its
   acceptance or refusal tells the seat's player what the tile holds. Neither the listing nor the
-  reachable tiles offer such a move, so only a policy that reads the whole state asks for one.
+  reachable tiles offer such a move, so only a policy that reads the whole state asks for one. The
+  rule of the explored tiles is asked first, and where both refuse, its reason is the one given.
+- **The computer's Dimension Door, price and loose side** (`ADV-QUIRK-92`; T38, T41) show nothing
+  new: the Door is listed for such a seat as it is taken, the Black Market's price stands in the
+  window its visitor's owner alone sees, and a formation shows in its battle alone, as any.
 - **`FlyTo`** (T39, ADV-Q78) is `Walk`, its steps and its `Stop` run at once: it tells and refuses
   what they do. Its own two refusals read the player's hero and the command alone, and a walk that
   an event or a hidden tile ends before the stop ends as it does, never refused for it; it names no

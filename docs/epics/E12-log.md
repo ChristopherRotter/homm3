@@ -2514,7 +2514,7 @@ and the original data, the bots' records (phase B, on the stack).
 ### T39, `FlyTo`: a flight with its stop in one command (2026-12-22, `adventure/e12-t39`, `cross-lane` ai, server and map-client)
 
 Decision 83, design note §56 and §57 (A-75, A-76); **ADV-MOV-016** new, ADV-MON-006 and CPU-WLK-003
-amended; `AI-STUB-24` closed; **ADV-Q78** (the command's form, for the user to confirm). Built beside
+amended; `AI-STUB-24` closed; **ADV-Q78** (the command's form, confirmed by the user, decision 91). Built beside
 T37, T38, T40, T41, T43 and T44 (the user's consent for this session) from `master` dfd2e55b7, then put on T41 (9e76777b6, itself
 on T38 and T37).
 
@@ -2594,7 +2594,7 @@ beside the hero.
 **The sweep** is T45's, over the 160 maps on the whole stack. To count, in `Walk::stretch` and
 `Walk::passing` (a throwaway print, never committed): flights that end on a guarded tile, those by
 `FlyTo`, and the stops where the engine still fights, by (a) to (c) above.
-T39-MEASURES
+
 ### T40, the patrol (2026-12-22, `adventure/e12-t40`, `cross-lane` ai and server)
 
 Decision 86; design note §61; GAM-HER-007 (new); `AI-STUB-5` closed; `ADV-QUIRK-93`'s row is T37's.
@@ -2742,3 +2742,93 @@ clients' run green on the branch at T41's head (24278b740), coverage whole.
 gone, the two open exchanges' test, the texts that still named the index. An older leak met there
 (`check_gift`'s merge test read the stack of any army named before the armies are admitted) went to
 T41, which closed it.
+
+### T45, the audit of increment 4 and of E12 (2026-12-22, `adventure/e12-t45`)
+
+Written on T44's head, beside the last fixes of T39 to T44 and T42, finished on the integration
+branch `adventure/e12-increment-4` (decision 93). By reading, file and test for each criterion; the
+engine's traces and the sweep are the two things run. Docs only, no engine change.
+
+**Increment 4's criteria** (design note §71):
+
+| # | Holds | By |
+|---|---|---|
+| 1 decision 27's rows | yes | the table below; `AI-STUB-5`, `-24`, `-25`, `-39` gone from `docs/stubs.toml`, no marker left in the code |
+| 2 the seat's own mark, four ways | yes | the second table; no human's command, listing or price moved: of the 186 goldens before the increment only the header's lines moved (`ruleset_hash`, `import_version`, `format`), nine command lines written anew (`m:<slot>`) and `adventures-of-jared-haret-s1`'s hashes (its map's patrols are in the map's content hash). Two refusals of a human's give another reason, both leaks closed in a meeting with an ally's hero: a move from an enemy's army (T41) and from a map garrison (T44) onto its stack |
+| 3 the sweep | @@SWEEP: yes or no@@ | below |
+| 4 the views, no index | yes | the patrol to its owner alone (`patrols.rs`, `its_owner_alone_sees_a_heros_patrol_not_an_enemy_nor_an_ally`), the ally told its hero's changes alone (`allies.rs`, `what_a_computer_takes_from_an_ally_s_hero_is_told_to_its_owner_as_its_own`), the fog's moves offered by no query (`computer_fog.rs`), `FlyTo` telling nothing past its stop (`flight.rs`, `a_flight_stopped_before_the_unexplored_tells_nothing_of_it`); the index: T44's search, its review's and T45's agree, every index field of `h3-adventure`'s outcomes and visits stops at the game (`HireSeen`, `MarketSeen` and the views' type and anchor), the wire has none; two exchanges at once (`garrisons.rs`, `each_of_two_open_exchanges_names_its_own_player_s_garrison`) |
+| 5 the tuning | yes, inside its aim | T42: `reach-lifted-xl-144` −56 % (aim −20), `random-play-duel-36` −40 % (−15), `random-play-sea-36` −38 % (−12), `reach-xl-144` −0.00 % |
+| 6 the gates | yes | ADV-MOV-015, -016 and GAM-HER-007 with their sources, `rule:` and `covers:`; the amended rules' rows; the ledger's 89 to 93 each name tests that exist; @@CI: the full verify and the clients' run green on the integration branch, at which commit@@; the reviews (below); the ADRs and the security doc as built |
+
+| Decision 27's row | Closed by | Rule, quirk |
+|---|---|---|
+| 9, the fog | T38, copied, a flag of its own | ADV-MOV-015, `ADV-QUIRK-89` |
+| a flyer's guard at a stop | T39, `FlyTo`, for every player | ADV-MOV-016, `ADV-QUIRK-72` |
+| a step not paid in mid-flight | not copied, fixed | `ADV-QUIRK-91` |
+| 4, the free Dimension Door | T38, copied | ADV-SPL-007, `ADV-QUIRK-92` |
+| 3, a boat from afar | §59: no asymmetry, nothing to build | ADV-SHY-003 |
+| 6, the patrol | T40, copied, the map's data | GAM-HER-007, `ADV-QUIRK-93` |
+| an ally's hero met | T41, copied, a flag of its own | GAM-TEM-003, ADV-GAR-003, `ADV-QUIRK-90` |
+| a side always loose | T41, copied | GAM-BAT-001, `ADV-QUIRK-92` |
+| an explorer's 50 points | §65: built by E31 T5h | ADV-MOV-014 |
+| 5, the Castle Gate's jump | the town lane, E09 T89b1 | TWN-CGT-002, `TWN-QUIRK-38` |
+| 7, the artifacts' price | the merchants the town lane's, the Black Market T41 | ADV-MKT-007, `TWN-QUIRK-38`, `ADV-QUIRK-92` |
+
+| Rule | The mark it reads | Tested for a computer's and a human's seat, with the flag on and off |
+|---|---|---|
+| the fog | `Seat::human` (`computer_alone`) | `computer_fog.rs`, `a_computer_s_hero_moves_into_the_fog_and_a_human_s_does_not`; the walk's `the_original_s_computer_alone_walks_into_the_fog` |
+| the Door | the same | `door.rs`, `the_original_computer_s_door_asks_for_no_points_and_takes_none`; `casts.rs`, `the_original_computer_s_door_leaves_an_anti_magic_garrison_and_spends_no_movement` |
+| the ally's hero | `GameState::human` (`takes_from_allies`) | `allies.rs`, `adv_quirk_90_a_computer_s_meeting_takes_from_an_ally_s_hero_a_human_s_gives_alone`; the policy's `an_allys_hero_is_met_as_an_own_one_by_a_computers_seat_with_the_flag` |
+| the loose side | the side's `human` flag | `battles.rs`, `adv_quirk_92_a_computer_s_side_stands_loose_whatever_its_hero_s_formation`; `siege.rs`, `adv_quirk_92_a_computer_s_or_a_neutral_town_s_garrison_stands_loose` |
+| the Black Market's price | `GameState::human` (`trader`) | `markets.rs`, `adv_quirk_92_a_computer_buys_at_a_black_market_at_its_own_price_and_trades_as_a_human` |
+| `FlyTo` | none: every player's | the walk's `a_flight_with_its_stop_is_any_player_s_never_listed_and_leaves_what_the_walk_s_stop_leaves`, `no_hero_is_ever_left_in_mid_flight` |
+| the patrol | none: the policy's own, on any seat | `plan/tests/patrol.rs`, `a_patrolling_hero_s_candidates_lie_inside_its_patrol_on_any_seat`; `tests/patrol.rs`, `no_command_is_refused_or_left_out_for_a_patrol` |
+
+A take-over ends the rules and a hand-over starts them:
+`a_take_over_ends_the_computer_s_rules_and_a_hand_over_starts_them` (the fog, the Door), `allies.rs`'
+`a_computer_takes_from_an_ally_s_hero_only_while_its_meeting_is_open_and_the_seat_its_own`.
+
+**The sweep** (criterion 3): @@SWEEP: the 160 maps on the whole stack, the table against §54's and §60's numbers, T39's three counts@@
+
+**The original's traces** (§72: to be compared again after T38 to T41, E31 T5d's): the original's
+three runs are not in the repository, so the engine's side was compared with the engine they were
+equal to. `h3 ai trace` over T-A, T-B and T-C (compiled from `experiments/specs/E31-trace-*.toml`;
+seven days, their difficulties 1, 3, 2) by `master` dfd2e55 (`POLICY_VERSION` 32) and by the stack
+(37): byte-equal, so days 1 to 7 stand as E31 T3g, T4e2 and T5h left them.
+
+**E12's own criteria** (`E12-map-objects.md`):
+
+| # | Holds | By |
+|---|---|---|
+| 1 every class typed, scenery or refused | yes | `original_data` as T40 ran it (the import and the packs unchanged since): the 160 maps imported and valid; typed 99 891 objects of 127 classes, scenery 278 559 of 37, heroes 284, boats 118, the Grail 21, any other 0; an unknown class refused (ADV-OBJ-012); the generated maps by the same rule (the rmg census at T9 and T19) |
+| 2 the quests | yes, as T20 closed it | ADV-QST-001 to -013, `quests.rs`, `quest_visits.rs`, `quest_guards.rs`, `quest_records.rs`, `quest_log.rs`, the property `random_visits_complete_each_quest_once_and_take_nothing_else`, the goldens `quests-hut-s1`, `-guard-s1`, `-monster-s1` |
+| 3 the information objects and the four spells | yes, as T35 closed it | ADV-INF-001 to -008, -010 to -012, `information.rs`, `glance.rs`, `disguise.rs` with its property, `world_view.rs`, `visions.rs`, the six `magi-*` goldens |
+| 4 the stubs | yes, since T46 | `ADV-STUB-19`, `-24`, `AI-STUB-10`, `-20`, `-23` closed; E09's inheritance: `TWN-STUB-13` closed (T30), `-25` closed (E24 M6 T6c1a), **`-32` found open without a task**, closed by T46 (decision 92) |
+| 5 the inbox | yes | T1's notes placed at T2 (`QUEUE-ARCHIVE.md`), the last, the latent seeds, by T43; `QUEUE.md` under 5 KB |
+| 6 the performance notes (survey §5) | yes | the gates' pairing, the month's walk and `h3_map`'s tests in CI closed with §5's numbers (T2); the landing's points once a query T7 (`reach-sea-xl-144` −7.28 %); the layered step T42 |
+| 7 the gates of the four increments | yes | the audits T11, T20, T35 and this one |
+
+**Found and mended:**
+- the catalog named the quirk of few of E12's rules: `quirks` links for `ADV-QUIRK-72`, `-75` to `-85`,
+  `-87` to `-89`, `-91` to `-93` on the rule each belongs to;
+- ADR-0017 point 9 had no line on increment 4's versions, ADR-0030 still said that the policy plans as
+  a human until each lane decides, the security section still "to be built";
+- the lane HANDOFF named `ADV-STUB-23`, lifted by E09's Dig, as open; T39's entry here ended in a
+  placeholder.
+
+**The independent reviews** (fresh agents, by reading, two with probes): T38 to T44, each task once,
+T39 twice. T42: 71 285 queries on 20 000 random maps, the former search against the new one, 0
+differences; two test gaps (water an object blocks, a free boarding), @@T42: closed@@. T43: nits
+alone. T39's second: a must-fix in the policy, not the engine: beside a monster on a hidden tile the
+walk's `FlyTo` flew past its stop, and the next command was refused, @@T39: the fix and its tests@@.
+
+**The user's answers** (2026-12-22): `FlyTo` as built (decision 91, ADV-Q78); `TWN-STUB-32` built here
+as T46 (92, ADV-Q79); one combined pull request for T39, T40, T44, T42, T46 and T45 (93).
+
+@@T46: this audit's reading of it: the seat (none, every player's), the listing, the price from the
+state, the refusals, the view, no index, GAM-MAN-004's source and tests, the golden, the stub gone@@
+
+**The close:** increment 4 to `E12-archive.md` (decisions 81 to 93, T36 to T46), the epic done, the
+queue's task list emptied (its entries as queued: `QUEUE-ARCHIVE.md`), the HANDOFF rewritten; ADR-0016,
+-0017 and -0030, `docs/06-security.md`, the README's row (4/4), the backlog, the global HANDOFF and
+`docs/08-work-process.md` with them (decision 93).

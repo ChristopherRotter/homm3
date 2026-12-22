@@ -400,8 +400,8 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    each are taken as between two own heroes. A hero's last stack still never leaves it; the ally's
    formation, tactics flag, dismissals and assemblies stay refused (`AllyHero`). For a human's seat,
    and with the flag off, gifts only.
-   **The reference to a map garrison** (E12 decision 88; design note `E12-design.md` §66; replaces
-   E08 decision 305's by object from E12 T44): `ArmyRef::MapGarrison` names the garrison of the
+   **The reference to a map garrison** (E12 decision 88; design note `E12-design.md` §66; since
+   E12 T44, in place of E08 decision 305's by object): `ArmyRef::MapGarrison` names the garrison of the
    actor's open exchange, without an index; the game holds the index in its decision and hands it in
    beside each command (`h3_adventure::Beside::Garrison`, as the army dialog's group).
    **E09's increment 3, the garrison hero** (TWN-ROW-002 to -005; survey `E09-growth.md` §9,
@@ -1653,8 +1653,8 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    (`OwnHeroView::patrol`, and `HiredPart::Patrol` for a hero that joins it; E12 T40). A computer
    seat's move into the fog tells its player what the tile holds by its acceptance; nothing offers
    it, and no human's seat has it. An open exchange, its events and its commands name the garrison
-   by type and anchor or by the exchange, never by index (E12 decision 88; from E12 T44).
-   `docs/06-security.md` lists it (E12 T37).
+   by type and anchor or by the exchange, never by index (E12 decision 88; since E12 T44).
+   `docs/06-security.md` lists it (E12 T37; as built, E12 T45).
 
 ## Consequences
 
@@ -2114,5 +2114,11 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
 - 2026-12-22 (E12 T37 `shared/`; E12 decisions 27, 81 to 90; ADV-Q76): points 1, 3, 4 and 6 for
   E12's increment 4: the patrols, a computer's exchange with an ally's hero, its move into the fog,
   the flight's stop, the map garrison's reference without an index. Drafted in E12 T36b (design note
-  `E12-design.md` Part G), accepted at ADV-Q76; to be built by E12 T38 to T41 and T44, rewritten as
-  built by the audit (T45).
+  `E12-design.md` Part G), accepted at ADV-Q76; built by E12 T38 to T41 and T44, each rule written as
+  built with its task.
+- 2026-12-22 (E12 T45; E12 decisions 82 to 88, 91; ADV-Q78): points 1, 3, 4 and 6 as built for
+  E12's increment 4 (the audit): the explored rule asked first and a computer's refused move checked
+  again for `Side::revealed`, so that a listed move stays as listed; the flight's stop a walk and its
+  stop (`FlyTo { hero, path, stop }`), not a path's end; the patrol told to a hero's new owner
+  (`HiredPart::Patrol`); the map garrison handed in as `Beside::Garrison`, the ally's hero as
+  `Beside::Ally`.
