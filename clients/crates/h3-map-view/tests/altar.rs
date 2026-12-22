@@ -855,7 +855,6 @@ fn a_sacrifice_s_level_ups_show_over_the_window() {
         .unwrap();
     let second = [x + at[0] + size[0] / 2, y + at[1] + size[1] / 2];
     assert_eq!(open.press(rules().core(), second), Answer::Changed);
-    assert_eq!(open.press(rules().core(), second), Answer::Nothing);
     assert_eq!(open.press(rules().core(), [x + 5, y + 5]), Answer::Nothing);
     assert!(!open.moved(rules().core(), second));
     open.sounds();

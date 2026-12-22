@@ -786,11 +786,15 @@ impl LevelBox {
 
     /// A left press at `point`: an offer's choice, else the dialog's.
     fn press(&mut self, point: [i32; 2]) -> Outcome {
-        let message = &mut self.open.message;
-        let Some(n) = crate::levels::offer_at(message, point) else {
-            return self.open.press(point);
-        };
-        if crate::levels::choose(message, n, self.offers) {
+        match crate::levels::offer_at(&self.open.message, point) {
+            Some(n) => self.choose(n),
+            None => self.open.press(point),
+        }
+    }
+
+    /// The offer `n` chosen, if there is one.
+    fn choose(&mut self, n: usize) -> Outcome {
+        if crate::levels::choose(&mut self.open.message, n, self.offers) {
             Outcome::Changed
         } else {
             Outcome::Nothing
@@ -1576,14 +1580,7 @@ impl Open {
             _ => None,
         };
         let offer = |level: &mut LevelBox| match scan.code {
-            FIRST | SECOND => {
-                let n = usize::from(scan.code - FIRST);
-                if crate::levels::choose(&mut level.open.message, n, level.offers) {
-                    Outcome::Changed
-                } else {
-                    Outcome::Nothing
-                }
-            }
+            FIRST | SECOND => level.choose(usize::from(scan.code - FIRST)),
             _ => key.map_or(Outcome::Nothing, |_| level.open.key(Key::Ok, by)),
         };
         if let Some(answer) = self.over(|child| child.key(key, by), offer) {
