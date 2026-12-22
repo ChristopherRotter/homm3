@@ -317,7 +317,10 @@ impl<L: Lobbied> Network<L> {
         let mut seats = kept(&self.seats, &at.address);
         seats.retain(|seat| seat.game == game);
         let named = seats.iter().rposition(|seat| seat.name == cut(player));
-        named.map_or_else(|| seats.pop(), |k| Some(seats.swap_remove(k)))
+        match named {
+            Some(k) => Some(seats.swap_remove(k)),
+            None => seats.pop(),
+        }
     }
 
     /// The seat `seat` dialed to be taken again.

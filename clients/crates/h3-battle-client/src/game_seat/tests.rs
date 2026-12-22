@@ -66,12 +66,14 @@ impl Host {
         Self::at_battle("sea-two-boats-s1", vec![PLAYER])
     }
 
-    /// The other human's turn played as from elsewhere, by the original computer's choice.
+    /// The other human's turn played as from elsewhere, by the original computer's choice (none of
+    /// the seat's commands, not counted among them).
     pub(crate) fn opponent(&mut self) {
-        let mut out = Vec::new();
+        let (mut out, autos) = (Vec::new(), self.autos);
         self.play_ai(0, Side::Defender, &mut out);
         self.deliver(&out);
-        assert_eq!(self.refused, 0);
+        assert_eq!((self.autos, self.refused), (autos + 1, 0));
+        (self.autos, self.accepted) = (autos, self.accepted - 1);
     }
 
     /// The fixture `name`'s game at its replay's first battle command, `players`' messages kept.

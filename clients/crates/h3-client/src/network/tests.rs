@@ -607,7 +607,7 @@ fn a_game_begun_is_open_to_its_seat_s_holder_and_join_takes_the_seat_again() {
     // of 8, one of another server's 9 and one of 7's number, an older game's. 8's row is open, 9's
     // closed; Join on 8 dials the seat taken under the typed name, on 7 joins the setup.
     let dir = std::env::temp_dir().join(format!("h3-client-seats-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
+    fs::create_dir_all(&dir).unwrap();
     let seats = Seats::at(dir.join("seats.toml"));
     let seat = |address: &str, game, player, name: &str| Seat {
         address: address.to_owned(),
@@ -684,5 +684,5 @@ fn a_game_begun_is_open_to_its_seat_s_holder_and_join_takes_the_seat_again() {
     // The newest seat where none has the typed name.
     assert_eq!(n.held(8, "Cleo").map(|s| s.player), Some(1));
     assert!(n.held(9, "Anna").is_none() && n.held(7, "Anna").is_none());
-    std::fs::remove_dir_all(&dir).unwrap();
+    fs::remove_dir_all(&dir).unwrap();
 }

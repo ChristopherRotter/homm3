@@ -96,16 +96,17 @@ fn the_edits_hold_the_originals_room_and_one_character_more_than_their_box() {
         f.edit_key(Scan::plain(0x1E), &font(8, 10));
     }
     assert_eq!(f.first().len(), 19);
-    // E24 M8 T10 (`edit_key` 0x5BB05D, its off-by-one): wide letters wrap in the box of 198 with
-    // the first past it, 15 of 13 and one more; the next is taken and changes nothing, the caret
-    // keys and BackSpace work on.
+    // E24 M8 T10 (`edit_key` 0x5BB05D, its off-by-one): 15 wide letters of 13 fill the box of 198.
+    // The original's count loses the letter that breaks a word (`text_line_count`'s own bug, not in
+    // the client's profile), so the 17th wraps the text; the next is taken and changes nothing, the
+    // caret keys and BackSpace work on.
     let mut f = form(Which::Search, Bugs::Original);
     for _ in 0..30 {
         assert!(f.edit_key(Scan::plain(0x1E), &font(13, 10)));
     }
-    assert_eq!((f.first().len(), edits(&f)[0].2), (16, Some(16)));
+    assert_eq!((f.first().len(), edits(&f)[0].2), (17, Some(17)));
     assert!(f.edit_key(Scan::plain(edit::BACKSPACE), &font(13, 10)));
-    assert_eq!(f.first().len(), 15);
+    assert_eq!(f.first().len(), 16);
     let mut f = form(Which::HotSeat, Bugs::Fixed);
     f.ring(true);
     for _ in 0..30 {
