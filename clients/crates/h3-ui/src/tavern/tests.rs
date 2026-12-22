@@ -309,6 +309,15 @@ fn the_hotkeys() {
     assert_eq!(open.key_up("t"), Answer::Thieves);
     assert_eq!(open.key(0x01, "Escape"), Answer::Changed);
     assert_eq!(open.key_up("Escape"), Answer::Cancel);
+    // A key's release a held hero screen took (R5-1): its button up again, no click; another
+    // key's release lets nothing go.
+    assert_eq!(open.key(0x1C, "Return"), Answer::Changed);
+    assert_eq!(open.right_press(on(ON_FIRST)), Answer::Held(0));
+    assert_eq!(open.let_go("Escape"), Answer::Nothing);
+    assert_eq!(open.let_go("Return"), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.key(0x01, "Escape"), Answer::Changed);
+    assert_eq!(open.key_up("Escape"), Answer::Cancel);
     assert_eq!(open.key(0x39, "space"), Answer::Nothing);
     assert_eq!(open.key_up("space"), Answer::Nothing);
 }

@@ -20,12 +20,13 @@
 //!   slot bare (told).
 //! - **The held hero screen** (an offer's right press, `Answer::Held`): `h3_map_view::hero::tavern`
 //!   with its facts derived from the view (`h3_map_view::tavern::facts`), laid out
-//!   (`hero::layout`) and drawn over the dialog until the right button's release; it takes no
-//!   input.
+//!   (`hero::layout`) and drawn over the dialog until the right button's release, or a left press
+//!   or release (`popup_run_held`, design-m6 §6.52); it takes no input, a key let go under it
+//!   lets its button go without its click.
 //! - **Input** (the window's, in the frame's coordinates): the pointer's moves (the hover, the
 //!   held button following the mouse), the left button's press and release, the right button's
 //!   (`Key::RightButton`), Enter, Escape and T as the original's scan codes (`h3_ui::tavern::HOTKEYS`);
-//!   nothing but the right button's release while a hero screen is held; every input the Thieves'
+//!   nothing but what ends it while a hero screen is held; every input the Thieves'
 //!   Guild's while it shows, none while it is asked.
 //! - **The Thieves' Guild** (E24 M6 T6c2b, design-m6 §6.36; `MCL-STUB-110` lifted): its button's
 //!   click (or T: `thieves_guild_new` with −1, the viewer's tavern count, 0x5D7BE0) asks the
@@ -63,11 +64,10 @@
 use std::path::PathBuf;
 
 use h3_formats::lod::LodArchive;
-use h3_map_view::batch::{self, Batch};
+use h3_map_view::batch::Batch;
 use h3_map_view::creature::Sources;
 use h3_map_view::hero::{self, Portraits};
 use h3_map_view::layout::AdventureLayout;
-use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::tables::ViewArt;
 use h3_map_view::tavern;
 use h3_map_view::town::panel::TownLayout;
@@ -85,8 +85,8 @@ use h3_ui::text::Catalogue;
 use h3_view::clip::Video;
 use h3_view::tables::Tables;
 
+use crate::decoded;
 use crate::dialogs::{Attended, Closed, Dialog, Input};
-use crate::files;
 use crate::thieves_play::{self, Guild, Reads};
 use crate::window::Session;
 
@@ -224,21 +224,6 @@ pub(crate) struct Tavern<'a> {
 pub(crate) struct Hosted<'s, 'a> {
     s: &'s mut dyn Session,
     tavern: Tavern<'a>,
-}
-
-/// `name` decoded into `batch` from `archives` unless it is already (a DEF, a font, a picture or
-/// a palette).
-fn decode(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<(), String> {
-    let name = name.to_ascii_uppercase();
-    if batch.sprite(&name).is_some()
-        || batch.font(&name).is_some()
-        || batch.picture(&name).is_some()
-        || batch.palette(&name).is_some()
-    {
-        return Ok(());
-    }
-    let (_, data) = files::find(archives, &name)?.ok_or(format!("{name}: in no archive"))?;
-    batch.add(&name, &data).map_err(|e| e.to_string())
 }
 
 /// The session's view.
@@ -491,17 +476,13 @@ impl<'a> Tavern<'a> {
         if let Some(frame) = self.shown.as_ref().map(|s| s.open.frame(since)) {
             self.give_frame(frame);
         }
-        let scene = Scene {
-            draws: self.draw_list().into_iter().map(Draw::Dialog).collect(),
-            view: None,
-            cycles: Vec::new(),
-            flags: String::new(),
-            bugs: self.fixed.bugs,
-        };
-        for name in batch::names(&scene) {
-            decode(&mut self.batch, self.fixed.archives, &name)?;
-        }
-        Ok(())
+        let draws = self.draw_list();
+        decoded::draws(
+            &mut self.batch,
+            self.fixed.archives,
+            &draws,
+            self.fixed.bugs,
+        )
     }
 
     /// Offer `slot`'s view-only hero screen laid out from the session's view.
@@ -618,15 +599,20 @@ impl<'a> Tavern<'a> {
             return Ok(());
         };
         let open = &mut shown.open;
-        // A held hero screen takes the inputs: only the right button's release ends it.
+        // A held hero screen takes the inputs (`popup_run_held` 0x602A40, design-m6 §6.52): the
+        // right button's release, a left press or a left release ends it, a key's release lets its
+        // button go without its click (CLT-Q39 (b)), every other is dropped.
         if shown.held.is_some() {
-            if let Input::Event(Event::KeyUp(Key::RightButton), _) = *input {
-                shown.held = None;
-                open.resume(since);
-                let answer = open.right_release();
-                return self.play(s, answer, now);
-            }
-            return Ok(());
+            let answer = match *input {
+                Input::Event(Event::KeyUp(Key::RightButton) | Event::Click { .. }, _) => {
+                    shown.held = None;
+                    open.resume(since);
+                    open.right_release()
+                }
+                Input::Event(Event::KeyUp(k), _) => open.let_go(k.name()),
+                Input::Event(..) | Input::Typed(_) => Answer::Nothing,
+            };
+            return self.play(s, answer, now);
         }
         let hovered = |open: &mut Open, at: [i32; 2]| {
             let moved = open.moved(at);
@@ -767,9 +753,9 @@ impl<'a> Tavern<'a> {
             return Ok(());
         };
         self.give_frame(frame);
-        for draw in self.draw_list() {
-            h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
-        }
+        let draws = self.draw_list();
+        let from = (&mut self.batch, self.fixed.archives);
+        decoded::paint(screen, &draws, from, self.fixed.bugs)?;
         if let Some(shown) = &mut self.shown {
             shown.frame = frame;
         }

@@ -56,7 +56,7 @@ struct Hosts {
 const UP: Option<[i32; 2]> = Some([0, -1]);
 const EAST: Option<[i32; 2]> = Some([1, 0]);
 
-const WINDOWS: [Hosts; 9] = [
+const WINDOWS: [Hosts; 10] = [
     Hosts {
         name: "army",
         text: GARRISON,
@@ -90,6 +90,12 @@ const WINDOWS: [Hosts; 9] = [
     Hosts {
         name: "market",
         text: POST,
+        step: UP,
+        opens: market,
+    },
+    Hosts {
+        name: "black",
+        text: BLACK,
         step: UP,
         opens: market,
     },
@@ -415,6 +421,250 @@ fn the_town_screen_ends_as_the_turn_s_time_runs_out() {
         assert!(!told(&town.report(), "the screen ends"));
         pass(&mut town, OVER + 1_000);
         assert_eq!(town.closed(), Some(Closed::Return));
+    });
+}
+
+/// The right button (`down`: pressed) where the mouse was left.
+fn right(window: &mut dyn Attended, down: bool) {
+    let key = Key::RightButton;
+    let event = if down {
+        Event::Key(key)
+    } else {
+        Event::KeyUp(key)
+    };
+    window.input(&Input::Event(event, None), BEGAN + 60);
+}
+
+/// The key `k` of `window` pressed (`down`) or released.
+fn key_at(window: &mut dyn Attended, k: Key, down: bool) {
+    let event = if down { Event::Key(k) } else { Event::KeyUp(k) };
+    window.input(&Input::Event(event, None), BEGAN + 60);
+}
+
+/// The first point of `window` (each 12 pixels) where a right press holds a popup, which is held
+/// then; none where it holds none (a question a press asks is closed again).
+fn popup(window: &mut dyn Attended) -> Option<(i32, i32)> {
+    let mut points = (6..600)
+        .step_by(12)
+        .flat_map(|y| (6..800).step_by(12).map(move |x| (x, y)));
+    points.find(|&at| {
+        window.input(&point(at), BEGAN + 50);
+        right(window, true);
+        if window.hides_cursor() {
+            return true;
+        }
+        right(window, false);
+        if window.boxed() {
+            key(window, BEGAN + 60, Key::Escape);
+        }
+        false
+    })
+}
+
+/// The windows whose situations give a right press nothing to hold (a Trading Post's screens have
+/// no popup).
+const NO_POPUP: [&str; 1] = ["market"];
+
+#[test]
+fn a_held_popup_hides_the_cursor_until_the_right_button_s_release_or_the_left_button() {
+    // R6-1, R7-6, R5-4, R6-5 (`popup_run_held` 0x602A40): each window's own popup, its pictures
+    // decoded; the cursor hidden while it is held; the right button's release ends it, and so does
+    // a left press or a left release, its click dropped: the window stays and nothing is sent.
+    for hosts in &WINDOWS {
+        let name = hosts.name;
+        with_window(hosts, UNLIMITED, |window, plan| {
+            assert!(!window.hides_cursor(), "{name}");
+            let Some(at) = popup(window) else {
+                assert!(NO_POPUP.contains(&name), "{name}: no popup");
+                return;
+            };
+            drawn(window);
+            right(window, false);
+            assert!(!window.hides_cursor(), "{name}: the right button's release");
+            for down in [true, false] {
+                right(window, true);
+                assert!(window.hides_cursor(), "{name}");
+                window.input(&Input::Event(Event::Click { down, at }, None), BEGAN + 70);
+                assert!(!window.hides_cursor(), "{name}: the left button, {down}");
+                right(window, false);
+                window.input(
+                    &Input::Event(Event::Click { down: false, at }, None),
+                    BEGAN + 80,
+                );
+                assert!(!window.hides_cursor() && !window.boxed(), "{name}");
+                assert_eq!(window.closed(), None, "{name}: {:?}", window.report());
+                drawn(window);
+            }
+            assert_eq!(sent(plan), 0, "{name}: {:?}", plan.sent);
+        });
+    }
+}
+
+#[test]
+fn a_key_let_go_under_a_held_popup_clicks_nothing_and_blocks_nothing() {
+    // R5-1: the key of a window's own button down (the Tavern's Recruit by Enter), a popup held,
+    // the key let go under it: no click, and the window takes the next key as before. The spell
+    // book closes at a key's down, a market takes no right press while a key holds its button.
+    for hosts in &WINDOWS {
+        let name = hosts.name;
+        if name == "book" || name == "black" || NO_POPUP.contains(&name) {
+            continue;
+        }
+        with_window(hosts, UNLIMITED, |window, plan| {
+            popup(window).unwrap();
+            right(window, false);
+            for k in [Key::Return, Key::Escape] {
+                key_at(window, k, true);
+                right(window, true);
+                assert!(window.hides_cursor(), "{name} {k:?}");
+                key_at(window, k, false);
+                right(window, false);
+                assert_eq!(window.closed(), None, "{name} {k:?}: {:?}", window.report());
+                drawn(window);
+            }
+            assert_eq!(sent(plan), 0, "{name}: {:?}", plan.sent);
+            // Its own close: Escape's, or Enter's where Escape has none.
+            key(window, BEGAN + 100, Key::Escape);
+            if window.closed().is_none() {
+                key(window, BEGAN + 110, Key::Return);
+            }
+            assert_eq!(window.closed(), Some(Closed::Return), "{name}");
+        });
+    }
+}
+
+/// A point of the window.
+type At = (i32, i32);
+
+/// Points at scale 1 ([`At`]): the hero screen's slot 0 and Exit, the creature dialog's Dismiss over it (the
+/// same place over the army dialog); the army dialog's lower first, second and last slots and its
+/// portrait; the meeting's left army's first slot, the right one's empty fourth, the left portrait.
+const HERO_SLOT: At = (108, 524);
+const HERO_EXIT: At = (700, 541);
+const DISMISS: At = (162, 273);
+const ARMY_SLOTS: [At; 3] = [(246, 356), (246 + 62, 356), (246 + 62 * 5, 356)];
+const ARMY_PORTRAIT: At = (182, 356);
+const MEETING_SLOTS: [At; 2] = [(85, 147), (503 + 36 * 3, 147)];
+const MEETING_PORTRAIT: At = (286, 45);
+
+#[test]
+fn a_creature_dialog_s_dismiss_draws_its_question_and_dismisses_the_stack() {
+    // R2-1: the question's box was decoded by no answer, and its first frame ended play. A stack of
+    // several viewed and dismissed on the hero screen, over the army dialog and over a meeting's
+    // portrait's hero screen, every frame drawn.
+    let hero = Hosts {
+        name: "hero-three",
+        text: PAIR,
+        step: None,
+        opens: hero,
+    };
+    let runs: [(&Hosts, Option<At>, At); 3] = [
+        (&hero, None, HERO_SLOT),
+        (window("army"), None, ARMY_SLOTS[0]),
+        (window("meeting"), Some(MEETING_PORTRAIT), HERO_SLOT),
+    ];
+    for (hosts, portrait, slot) in runs {
+        let name = hosts.name;
+        with_window(hosts, UNLIMITED, |window, plan| {
+            for at in portrait.into_iter().chain([slot, slot, DISMISS]) {
+                click(window, BEGAN + 100, at);
+                drawn(window);
+            }
+            assert!(window.boxed(), "{name}: {:?}", window.report());
+            key(window, BEGAN + 200, Key::Return);
+            drawn(window);
+            assert!(!window.boxed(), "{name}");
+            assert_eq!(window.closed(), None, "{name}: {:?}", window.report());
+            let sent = plan.sent.borrow();
+            assert!(
+                sent.len() == 1 && sent[0].contains("Dismiss"),
+                "{name}: {sent:?}"
+            );
+        });
+    }
+}
+
+#[test]
+fn shift_and_the_mouse_are_the_same_hands_across_a_portrait_s_hero_screen() {
+    // R3-7, R1-6: Shift let go over the hero screen moves the stack whole after it; pressed there
+    // and kept, it splits.
+    let runs = [
+        ("army", ARMY_PORTRAIT, [ARMY_SLOTS[0], ARMY_SLOTS[2]]),
+        ("meeting", MEETING_PORTRAIT, MEETING_SLOTS),
+    ];
+    for (name, portrait, [from, to]) in runs {
+        for splits in [false, true] {
+            with_window(window(name), UNLIMITED, |window, plan| {
+                key_at(window, Key::LeftShift, !splits);
+                click(window, BEGAN + 100, portrait);
+                key_at(window, Key::LeftShift, splits);
+                click(window, BEGAN + 200, HERO_EXIT);
+                assert_eq!(window.closed(), None, "{name}: {:?}", window.report());
+                click(window, BEGAN + 300, from);
+                click(window, BEGAN + 400, to);
+                drawn(window);
+                assert_eq!(window.types(), splits, "{name}: {:?}", window.report());
+                assert_eq!(sent(plan), usize::from(!splits), "{name}: {:?}", plan.sent);
+            });
+        }
+    }
+}
+
+#[test]
+fn ctrl_splits_in_the_army_dialog_alone() {
+    // R1-5: the garrison's dialog's split argument is Shift's or Ctrl's (0x5D05F0), the meeting's
+    // Shift's alone.
+    let runs = [
+        ("army", [ARMY_SLOTS[0], ARMY_SLOTS[2]], true),
+        ("meeting", MEETING_SLOTS, false),
+    ];
+    for (name, [from, to], splits) in runs {
+        with_window(window(name), UNLIMITED, |window, plan| {
+            key_at(window, Key::RightCtrl, true);
+            click(window, BEGAN + 100, from);
+            click(window, BEGAN + 200, to);
+            assert_eq!(window.types(), splits, "{name}: {:?}", window.report());
+            assert_eq!(sent(plan), usize::from(!splits), "{name}");
+        });
+    }
+}
+
+#[test]
+fn a_refused_swap_holds_nothing_and_shows_every_artifact_where_it_is() {
+    // R2-8: the Cleric's carried Necklace of Ocean Guidance dropped on the neck where the Necklace
+    // of Swiftness is worn (the Admiral's Hat's question, its No), the move refused as when the
+    // turn's time ran out before it: nothing on the cursor, the engine's hero shown; the same press
+    // again picks the necklace up again.
+    let second: Opens = |drawn, s, _| {
+        let hero = s.view().unwrap().hero_list[1];
+        hero_play::Hosted::open(s, screen(drawn), hero)
+            .map(|d| Box::new(d) as Box<dyn Attended + '_>)
+    };
+    let hosts = Hosts {
+        name: "hero-second",
+        text: CARRIED,
+        step: None,
+        opens: second,
+    };
+    with_window(&hosts, UNLIMITED, |window, plan| {
+        let (carried, neck, no) = ((424, 386), (530, 101), (440, 414));
+        click(window, BEGAN + 100, carried);
+        let held = window.artifact();
+        assert!(held.is_some(), "{:?}", window.report());
+        plan.refused.set(Some(|_| true));
+        click(window, BEGAN + 200, neck);
+        if window.boxed() {
+            click(window, BEGAN + 250, no);
+        }
+        let lines = window.report();
+        assert!(
+            told(&lines, "refused: the test's host refuses it"),
+            "{lines:?}"
+        );
+        assert_eq!(window.artifact(), None, "{lines:?}");
+        drawn(window);
+        click(window, BEGAN + 300, carried);
+        assert_eq!(window.artifact(), held, "{:?}", window.report());
     });
 }
 

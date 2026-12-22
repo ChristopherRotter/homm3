@@ -194,7 +194,7 @@ impl Scrollbar {
     /// The thumb's place for the value.
     fn place_thumb(&mut self) {
         self.thumb = if self.ticks > 1 {
-            self.travel() * self.value / (self.ticks - 1) + self.look.button
+            scaled(self.travel(), self.value, 0, self.ticks - 1) + self.look.button
         } else {
             self.look.button
         };
@@ -335,7 +335,7 @@ impl Scrollbar {
         let start = self.look.at[self.axis()];
         let at = (coordinate - start - button - button / 2).clamp(0, travel.max(0));
         if travel > 0 {
-            self.value = ((self.ticks - 1) * at + travel / 2) / travel;
+            self.value = scaled(self.ticks - 1, at, travel / 2, travel);
         }
         self.place_thumb();
     }
@@ -381,6 +381,13 @@ impl Scrollbar {
             frame(4, y + self.thumb),
         ]
     }
+}
+
+/// `(a * b + plus) / by` (`by` above 0) past what `i32` holds between: a market's bar has as many
+/// ticks as the treasury holds of a resource, up to `i32::MAX` (E24 M6 T8, R6-4).
+fn scaled(a: i32, b: i32, plus: i32, by: i32) -> i32 {
+    let whole = (i64::from(a) * i64::from(b) + i64::from(plus)) / i64::from(by);
+    i32::try_from(whole).unwrap_or(i32::MAX)
 }
 
 impl Scrollbar {

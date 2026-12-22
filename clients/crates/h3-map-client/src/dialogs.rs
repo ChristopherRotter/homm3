@@ -43,12 +43,14 @@
 //!   repeats stay on (the dialogs' own keys see repeats); the composite drawn whole at each change
 //!   (no partial upload).
 
+use std::collections::BTreeSet;
+
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sound::Cue;
 use h3_map_view::timeline::{ARTIFACT_CURSOR, CURSOR_TYPE, Cursor, DEFAULT_CURSOR};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
-use h3_sdl::{Event, KeyScan, Window};
+use h3_sdl::{Event, Key, KeyScan, Window};
 use h3_ui::clock::Clock;
 
 use crate::paint::Painter;
@@ -192,6 +194,57 @@ pub enum Input {
     Event(Event, Option<KeyScan>),
     Typed(char),
 }
+
+/// The mouse's point and the modifier keys as a hosted window's inputs left them (E24 M6 T8,
+/// design-m6 §6.52: R1-6, R3-7): followed by each input before anything else reads it
+/// ([`Hands::follow`]), whichever of its windows takes it, and handed to a hero screen it opens over
+/// itself, as the original reads both with each press.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct Hands {
+    pub mouse: [i32; 2],
+    shift: [bool; 2],
+    ctrl: [bool; 2],
+}
+
+impl Hands {
+    /// The mouse and the modifiers after `input`.
+    pub(crate) const fn follow(&mut self, input: &Input) {
+        let (key, down) = match *input {
+            Input::Event(Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. }, _) => {
+                self.mouse = [x, y];
+                return;
+            }
+            Input::Event(Event::Key(key), _) => (key, true),
+            Input::Event(Event::KeyUp(key), _) => (key, false),
+            Input::Event(..) | Input::Typed(_) => return,
+        };
+        match key {
+            Key::LeftShift => self.shift[0] = down,
+            Key::RightShift => self.shift[1] = down,
+            Key::LeftCtrl => self.ctrl[0] = down,
+            Key::RightCtrl => self.ctrl[1] = down,
+            _ => {}
+        }
+    }
+
+    /// Whether either Shift key is down.
+    pub(crate) const fn shift(self) -> bool {
+        self.shift[0] || self.shift[1]
+    }
+
+    /// Whether either Control key is down.
+    pub(crate) const fn ctrl(self) -> bool {
+        self.ctrl[0] || self.ctrl[1]
+    }
+}
+
+/// The modifier keys [`Hands`] follows.
+const MODIFIERS: [Key; 4] = [
+    Key::LeftShift,
+    Key::RightShift,
+    Key::LeftCtrl,
+    Key::RightCtrl,
+];
 
 /// How a hosted dialog closed (E27 design §4.3, the system options' ids): back to the map
 /// (Return, 30722), Save's scenario screen next (Save, 106), or play ended to Load Game's menu
@@ -465,6 +518,23 @@ pub(crate) fn give_mouse(dialog: &mut dyn Dialog, mouse: Option<[i32; 2]>, now: 
     }
 }
 
+/// The modifier keys among those `held` in the window as `dialog` opens, given to it as pressed at
+/// the host's `now` (ms) after the mouse ([`give_mouse`]; E24 M6 T8, design-m6 §6.52): their downs
+/// went to the map, and the original reads them with each press.
+pub(crate) fn give_modifiers(dialog: &mut dyn Dialog, held: &BTreeSet<Key>, now: u64) {
+    for key in MODIFIERS.into_iter().filter(|key| held.contains(key)) {
+        dialog.input(&Input::Event(Event::Key(key), None), now);
+    }
+}
+
+/// What a frame of `dialog` that could not be drawn makes of it at the host's `now` (ms; E24 M6
+/// T8, design-m6 §6.52): closed with its cancel, `why` a line of its report, how it closed. Play
+/// goes on: a window's missing picture ended the whole of it (R2-1).
+pub(crate) fn undrawn(dialog: &mut dyn Attended, why: &str, now: u64) -> Closed {
+    dialog.shut(&format!("not drawn: {why}"), now);
+    dialog.closed().unwrap_or(Closed::Return)
+}
+
 /// The arrow at `at` over a hosted dialog (E27 M5 T2b1, CLT-Q182 (b)): the adventure cursor's
 /// (`system_options_open`'s `mouse_set_cursor(0, 1)` 0x41AC38: frame 0 of the type 1,
 /// `cradvntr.def`; design §4.1's reading `(0, 0)` corrected, the recordings' arrow), the default
@@ -593,8 +663,10 @@ pub(crate) struct Map<'m, 'p> {
 /// untold: the caller follows [`Window::focused`] after the run (MCL-Q91 (b), *provisional*: the
 /// original's `WM_ACTIVATEAPP` fades the music under its dialogs too).
 ///
+/// A frame that cannot be drawn closes the dialog ([`undrawn`]).
+///
 /// # Errors
-/// The map cannot be played on, a drawing fails, or `sound` fails.
+/// The map cannot be played on, a frame is not presented, or `sound` fails.
 pub(crate) fn host(
     win: &mut Window,
     dialog: &mut dyn Attended,
@@ -620,6 +692,7 @@ pub(crate) fn host(
     };
     // The mouse's point the dialog's first input (E27 M5 T7, A3, B4).
     give_mouse(dialog, mouse, win.ticks_ns() / 1_000_000);
+    give_modifiers(dialog, win.held(), win.ticks_ns() / 1_000_000);
     let mut xrgb = Vec::new();
     // The map's change shown and the next one's millisecond; a whole redraw asked.
     let (mut shown, mut next): (Option<u32>, Option<u32>) = (None, None);
@@ -649,7 +722,10 @@ pub(crate) fn host(
             let cursor = mouse
                 .filter(|_| !hardware_on && !dialog.hides_cursor())
                 .map(|at| pointer(drawn_at(at, bugs), &*dialog));
-            compose(painter, &change, dialog, cursor, &mut xrgb)?;
+            if let Err(why) = compose(painter, &change, dialog, cursor, &mut xrgb) {
+                run.closed = Some(undrawn(dialog, &why, now / 1_000_000));
+                break;
+            }
             win.present_part(&xrgb, None)?;
             run.frames += 1;
             if shown != Some(change.t) {

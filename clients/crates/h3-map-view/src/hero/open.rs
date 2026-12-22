@@ -910,6 +910,15 @@ impl Open {
         self.again = true;
     }
 
+    /// The engine refused an artifact's move of the screen's (the turn's time ran out before it;
+    /// E24 M6 T8, R2-8): every artifact is where the engine has it, so none is held any more, the
+    /// one a swap took off its position too; its host gives the screen again from the engine's
+    /// view.
+    pub fn move_refused(&mut self) {
+        self.held = None;
+        self.artifact_changed();
+    }
+
     /// The engine's move of the shown hero's artifact at `from` to `to` (`Manage::Artifact`).
     fn artifact_move(&mut self, from: ArtifactPlace, to: ArtifactPlace) -> Answer {
         self.artifact_changed();
@@ -1028,7 +1037,9 @@ impl Open {
         self.hover(id, texts);
     }
 
-    /// The right button released: the box or dialog it held closes (the book's box over the book).
+    /// The right button released: the box or dialog it held closes (the book's box over the book);
+    /// so does a left press or release under it, the click dropped (`popup_run_held` 0x602A40,
+    /// design §6.52).
     pub fn right_release(&mut self) -> Answer {
         if let Some(book) = &mut self.book {
             let answer = book.right_release();
@@ -1076,6 +1087,10 @@ impl Open {
         }
         if let Some(child) = &mut self.child {
             let done = child.key_up(by);
+            if matches!(done, Done::LetGo) {
+                let outcome = self.window.let_go(Some(by));
+                return self.window_answer(outcome, texts);
+            }
             return self.done(done, texts);
         }
         let outcome = self.window.key_up(by);
@@ -1171,8 +1186,9 @@ impl Open {
     /// split dialog's OK its command, or the press's end when it has none.
     fn done(&mut self, done: Done, texts: &Catalogue) -> Answer {
         match done {
-            Done::Nothing => Answer::Nothing,
+            Done::Nothing | Done::LetGo => Answer::Nothing,
             Done::Changed => Answer::Changed,
+            Done::Ended => self.right_release(),
             Done::Closed(id) => self.box_closed(id),
             Done::Viewed => {
                 self.child = None;
@@ -1389,6 +1405,12 @@ pub enum Done {
     Dismissed(GameCommand),
     /// The split dialog's OK (its command, none when its counts are as before) or Cancel (none).
     Split(Option<GameCommand>),
+    /// A left press or release under a held one: it goes, the click dropped (`popup_run_held`
+    /// 0x602A40, design §6.52).
+    Ended,
+    /// A key up under a held one: the screen's own button the key holds is let go without its
+    /// click (CLT-Q39 (b)).
+    LetGo,
 }
 
 /// A box's `outcome` as done.
@@ -1434,7 +1456,7 @@ impl Child {
         }
     }
 
-    /// The left button pressed at `point` (a held one takes nothing).
+    /// The left button pressed at `point` (it ends a held one).
     pub fn press(&mut self, point: [i32; 2]) -> Done {
         match self {
             Self::Told(open) => boxed(open.press(point)),
@@ -1443,11 +1465,11 @@ impl Child {
                 let answer = open.dialog.press(point);
                 split(open, answer)
             }
-            Self::Held(_) => Done::Nothing,
+            Self::Held(_) => Done::Ended,
         }
     }
 
-    /// The left button released.
+    /// The left button released (it ends a held one).
     pub fn release(&mut self) -> Done {
         match self {
             Self::Told(open) => boxed(open.release()),
@@ -1456,7 +1478,7 @@ impl Child {
                 let answer = open.dialog.release();
                 split(open, answer)
             }
-            Self::Held(_) => Done::Nothing,
+            Self::Held(_) => Done::Ended,
         }
     }
 
@@ -1480,7 +1502,7 @@ impl Child {
         }
     }
 
-    /// The key `by` released: the button it held clicks.
+    /// The key `by` released: the button it held clicks (under a held one [`Done::LetGo`]).
     pub fn key_up(&mut self, by: &str) -> Done {
         match self {
             Self::Told(open) => boxed(open.key_up(by)),
@@ -1489,7 +1511,7 @@ impl Child {
                 let answer = open.dialog.key_up(by);
                 split(open, answer)
             }
-            Self::Held(_) => Done::Nothing,
+            Self::Held(_) => Done::LetGo,
         }
     }
 

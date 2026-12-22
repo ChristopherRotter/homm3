@@ -35,11 +35,10 @@
 //! closes it (told); a close is the map's whole redraw as the other hosted windows' (the
 //! original's dialog manager restores what lay under it, the same pixels).
 
-use h3_map_view::batch::{self, Batch};
+use h3_map_view::batch::Batch;
 use h3_map_view::book::{self, Answer, Book, Facts, Over};
 use h3_map_view::creature::Sources;
 use h3_map_view::keys::{Command, Context, Keys};
-use h3_map_view::scene::{Draw, Scene};
 use h3_protocol::wire::game::BookSpell;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
@@ -47,7 +46,7 @@ use h3_ui::book::{Memory, Opener};
 use h3_ui::edit::{ESCAPE, RETURN};
 use h3_ui::message::Key as BoxKey;
 
-use crate::army_play::decode;
+use crate::decoded;
 use crate::dialogs::{Attended, Closed, Dialog, Input};
 use crate::hero_play::Fixed;
 use crate::window::{Session, Targets};
@@ -97,19 +96,8 @@ pub(crate) fn facts(
 /// # Errors
 /// One is in no archive or does not decode.
 pub(crate) fn decode_book(batch: &mut Batch, fixed: &Fixed<'_>, book: &Book) -> Result<(), String> {
-    let scene = Scene {
-        draws: (book.draws(&fixed.layout.player_palette).into_iter())
-            .map(Draw::Dialog)
-            .collect(),
-        view: None,
-        cycles: Vec::new(),
-        flags: String::new(),
-        bugs: fixed.bugs,
-    };
-    for name in batch::names(&scene) {
-        decode(batch, fixed.archives, &name)?;
-    }
-    Ok(())
+    let draws = book.draws(&fixed.layout.player_palette);
+    decoded::draws(batch, fixed.archives, &draws, fixed.bugs)
 }
 
 /// The box an [`Answer::Open`] asks laid out with `fixed` (the hero screen's boxes:
@@ -433,9 +421,9 @@ impl Dialog for Hosted<'_, '_> {
 
     fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
         if let Some(book) = self.book.as_ref().filter(|_| !self.closed) {
-            for draw in book.draws(&self.fixed.layout.player_palette) {
-                h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
-            }
+            let draws = book.draws(&self.fixed.layout.player_palette);
+            let from = (&mut self.batch, self.fixed.archives);
+            decoded::paint(screen, &draws, from, self.fixed.bugs)?;
         }
         self.changed = false;
         Ok(())

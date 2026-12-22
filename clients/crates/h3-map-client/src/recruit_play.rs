@@ -41,11 +41,10 @@
 use std::collections::BTreeMap;
 
 use h3_formats::lod::LodArchive;
-use h3_map_view::batch::{self, Batch};
+use h3_map_view::batch::Batch;
 use h3_map_view::creature::Sources;
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::recruit::{self, After, Answer, Child, Kit, Open, Opening};
-use h3_map_view::scene::{Draw, Scene};
 use h3_protocol::wire::game::{
     Answer as WireAnswer, GameCommand, GameManifest, GameObservation, Hire, HireAnswer,
 };
@@ -58,8 +57,8 @@ use h3_ui::stats::{Memory, STEP_MS, Steps};
 use h3_ui::text::Catalogue;
 use h3_view::tables::Tables;
 
+use crate::decoded::{self, decode};
 use crate::dialogs::{Attended, Closed, Dialog, Input};
-use crate::files;
 use crate::window::Session;
 
 /// The original numbers of the war machines (their own steps' weights).
@@ -111,16 +110,6 @@ pub(crate) struct Recruit<'a> {
 pub(crate) struct Hosted<'s, 'a> {
     s: &'s mut dyn Session,
     recruit: Recruit<'a>,
-}
-
-/// `name` decoded into `batch` from `archives` unless it is already.
-fn decode(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<(), String> {
-    let name = name.to_ascii_uppercase();
-    if batch.sprite(&name).is_some() || batch.font(&name).is_some() {
-        return Ok(());
-    }
-    let (_, data) = files::find(archives, &name)?.ok_or(format!("{name}: in no archive"))?;
-    batch.add(&name, &data).map_err(|e| e.to_string())
 }
 
 /// The session's view, its decision the hire as the session told it (E24 M8 T3a: its
@@ -262,17 +251,12 @@ impl<'a> Recruit<'a> {
     /// The assets of what the dialog shows decoded (a window over it as it opens).
     fn decode_shown(&mut self) -> Result<(), String> {
         let draws = self.open.draws(&self.fixed.layout.player_palette);
-        let scene = Scene {
-            draws: draws.into_iter().map(Draw::Dialog).collect(),
-            view: None,
-            cycles: Vec::new(),
-            flags: String::new(),
-            bugs: self.fixed.bugs,
-        };
-        for name in batch::names(&scene) {
-            decode(&mut self.batch, self.fixed.archives, &name)?;
-        }
-        Ok(())
+        decoded::draws(
+            &mut self.batch,
+            self.fixed.archives,
+            &draws,
+            self.fixed.bugs,
+        )
     }
 
     /// `opening` laid out over the dialog and given (the session `s`'s rules), its assets decoded.
@@ -501,10 +485,9 @@ impl<'a> Recruit<'a> {
     /// # Errors
     /// A draw's asset is not decoded.
     pub(crate) fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
-        for draw in self.draws() {
-            h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
-        }
-        Ok(())
+        let draws = self.draws();
+        let from = (&mut self.batch, self.fixed.archives);
+        decoded::paint(screen, &draws, from, self.fixed.bugs)
     }
 
     /// Whether its amount's edit takes typed digits (no window over it).

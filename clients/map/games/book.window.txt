@@ -6,8 +6,9 @@
 # bookmark, all schools, page 0); a place's hover (Fly's hint), the fire tab, all schools again;
 # Dimension Door's press over the 10 points: GENRLTXT 207's box, Enter its OK; C the combat
 # bookmark, Right its second page, A the adventure bookmark again; Summon Boat's press (8 points):
-# the book closed on it, nothing cast (MCL-STUB-107), the map again. C again: the book as the cast
-# left it; the fire tab, Escape. The hero list's slot: the hero screen; its Spell Book: the book
+# the book closed on it, the engine's refusal (this map has no water: NoWater), GENRLTXT 335's box
+# over the map, Enter (missing until M6 T8, R7-8: the box took every input up to Magic Arrow's
+# Enter). C again: the book as the cast left it; the fire tab, Escape. The hero list's slot: the hero screen; its Spell Book: the book
 # over it on the fire tab the cast button's left (the one memory); the combat bookmark, Magic
 # Arrow's press: its text with its picture in an OK box, Enter; the book's close, Enter (Exit).
 # Points at scale 1: the book's corner (90, 2), its points `map/book/set.toml`'s from it: Fly
@@ -48,10 +49,12 @@ wait 0.5
 shot page
 key a
 wait 0.5
-# Summon Boat paid: the book closed on it, nothing cast
+# Summon Boat: the book closed on it, refused (no water), its box's OK by Enter
 click 246 123
 wait 1.5
 shot cast
+key Return
+wait 1
 # C again: the book as the cast left it; the fire tab, then Escape
 key c
 wait 1.5

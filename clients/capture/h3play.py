@@ -56,6 +56,12 @@ A command file's line (`#` starts a comment to the line's end; blank lines skipp
                    file cannot time: Auto Combat's button enabled, a battle's result window)
   shot <name>      the screen as <out>/<name>.png
   quit             Escape held 0.3 s: play's quit (MainMenu) with no box open
+  expect <text>    checked once play ended (E24 M6 T8): a line of play's report holds the text (the
+                   rest of the line), after the line the expect before it found. A file with one
+                   is checked whole: a line of the report that says something did not go as asked
+                   (AMISS: a command refused, a window that did not open or was shut by an error)
+                   is one an expect names, else the run fails, exit status 1. The frames read
+                   back are the map's alone, so a window's game says here what its windows did.
 
 Each command finds the window again first: play opens a new one for each view (TRAPS, "Driving
 the window"). Times are a player's: each line waits for what it starts to end before the next
@@ -118,7 +124,12 @@ def display_up():
 
 # Each verb and its arguments' count.
 VERBS = {"click": 2, "rclick": 2, "rdown": 2, "rup": 0, "move": 2, "key": 1, "type": 1,
-         "wait": 1, "await": 4, "shot": 1, "quit": 0}
+         "wait": 1, "await": 4, "shot": 1, "quit": 0, "expect": None}
+
+# What play's report says of a command or a window that did not go as asked (`h3_map_client`'s hosts
+# and its window: the words of their lines), in a file with an `expect`.
+AMISS = ("refused", "did not open", "not opened", "not laid out", "not drawn", "not decoded",
+         "in no archive", "not closed")
 
 
 def parse(line):
@@ -128,7 +139,9 @@ def parse(line):
     if not text:
         return None
     verb, *args = text.split()
-    if VERBS.get(verb) != len(args):
+    if verb == "expect" and args:
+        return verb, [text.split(None, 1)[1]]
+    if verb == "expect" or VERBS.get(verb) != len(args):
         raise ValueError(f"`{text}`: the verbs are {', '.join(VERBS)} with their arguments")
     if verb in ("click", "rclick", "rdown", "move"):
         x, y = (int(a) for a in args)
@@ -142,6 +155,30 @@ def parse(line):
             raise ValueError(f"`{text}`: a point, a colour rrggbb and a timeout")
         int(args[2], 16)
     return verb, args
+
+
+def expects(lines):
+    """The texts the command file's `lines` expect in play's report, in order (E24 M6 T8)."""
+    parsed = (parse(line) for line in lines)
+    return [p[1][0] for p in parsed if p and p[0] == "expect"]
+
+
+def unmet(texts, report):
+    """What the lines of play's `report` lack of the expected `texts` (each on a line after the one
+    before it was found on), and its lines of [`AMISS`] that no expected text names; none of either
+    for a file that expects nothing."""
+    if not texts:
+        return []
+    why, at = [], 0
+    for text in texts:
+        found = next((k for k in range(at, len(report)) if text in report[k]), None)
+        if found is None:
+            why.append(f"expected and not in the report from its line {at + 1} on: {text}")
+        else:
+            at = found + 1
+    why += [f"not expected: {line.strip()}" for line in report
+            if any(a in line for a in AMISS) and not any(text in line for text in texts)]
+    return why
 
 
 def pixel(x, y):
@@ -201,6 +238,9 @@ def command(line, out):
             if time.monotonic() > end:
                 raise RuntimeError(f"({x}, {y}) not #{colour} after {timeout} s")
             time.sleep(0.5)
+    elif verb == "expect":
+        # Checked against the report once play ended (`unmet`).
+        pass
     elif verb == "shot":
         out.mkdir(parents=True, exist_ok=True)
         subprocess.run(["import", "-window", "root", str(out / f"{args[0]}.png")], env=env(),
@@ -307,6 +347,11 @@ def run(opts):
     stop(opts)
     text = (out / "play.txt").read_text(encoding="utf-8").splitlines()
     print("\n".join(text[-25:]))
+    texts = expects(lines)
+    if texts:
+        why = unmet(texts, text)
+        print("\n".join([f"expect: {len(texts)} of the report, {len(why)} amiss", *why]))
+        status = status or int(bool(why))
     sys.exit(status)
 
 

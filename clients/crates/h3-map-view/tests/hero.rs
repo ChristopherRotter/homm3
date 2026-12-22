@@ -1899,11 +1899,29 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     assert_eq!(open.boxes().len(), 2);
     assert!(open.draws("PLAYERS.PAL").len() > 1);
     assert!(!open.moved(skill, &texts));
-    assert_eq!(open.press(skill, (false, false), &texts), Answer::Nothing);
-    assert_eq!(open.release(&texts), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "r", &texts), Answer::Nothing);
     assert_eq!(open.key_up("r", &texts), Answer::Nothing);
     assert_eq!(open.right_release(), Answer::Changed);
+    // A left press or release ends it too, the click dropped (`popup_run_held`, R6-5).
+    for press in [true, false] {
+        let held = open.press(skill, (true, false), &texts);
+        opening(&mut open, held);
+        let ended = if press {
+            open.press(skill, (false, false), &texts)
+        } else {
+            open.release(&texts)
+        };
+        assert_eq!(ended, Answer::Changed);
+        assert!(open.child().is_none());
+        assert_eq!(open.right_release(), Answer::Nothing);
+    }
+    // Exit's key held as the right press comes and let go under the box: no click (R5-1).
+    assert_eq!(open.key(Scan::plain(RETURN), "r", &texts), Answer::Changed);
+    let held = open.press(skill, (true, false), &texts);
+    opening(&mut open, held);
+    assert_eq!(open.key_up("r", &texts), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.key_up("r", &texts), Answer::Nothing);
     // A box whose picture is not laid out: none shows.
     let catapult = item(&open, WORN + 16);
     assert_eq!(press_on(&mut open, catapult, false), Answer::Changed);

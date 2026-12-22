@@ -1600,6 +1600,12 @@ impl Open {
         })
     }
 
+    /// The engine refused an artifact's move of the meeting's (as `crate::hero::Open::
+    /// move_refused`, E24 M6 T8, R2-8): none is held any more, each is where the engine has it.
+    pub fn move_refused(&mut self) {
+        self.held = None;
+    }
+
     /// Button `id` clicked (`sub_5B10D0`, the release of the left button over it or its key's):
     /// Split the split mode on, the screen refreshed and redrawn and the frames drawn (0x5B11AD);
     /// an arrow its side's backpack rotated ([`Self::rotate`]); the Quest Log its hero's for the
@@ -1674,7 +1680,8 @@ impl Open {
         }
     }
 
-    /// The right button released: the box or dialog it held closes.
+    /// The right button released: the box or dialog it held closes; so does a left press or release
+    /// under it, the click dropped (`popup_run_held` 0x602A40, design §6.52).
     pub fn right_release(&mut self) -> Answer {
         if matches!(self.child, Some(Child::Held(_))) {
             self.child = None;
@@ -1704,6 +1711,10 @@ impl Open {
     pub fn key_up(&mut self, by: &str) -> Answer {
         if let Some(child) = &mut self.child {
             let done = child.key_up(by);
+            if matches!(done, Done::LetGo) {
+                let outcome = self.window.let_go(Some(by));
+                return self.window_answer(outcome);
+            }
             return self.done(done);
         }
         let outcome = self.window.key_up(by);
@@ -1727,8 +1738,9 @@ impl Open {
     /// or the press's end when it has none.
     fn done(&mut self, done: Done) -> Answer {
         match done {
-            Done::Nothing => Answer::Nothing,
+            Done::Nothing | Done::LetGo => Answer::Nothing,
             Done::Changed => Answer::Changed,
+            Done::Ended => self.right_release(),
             Done::Closed(id) => self.box_closed(id),
             Done::Viewed | Done::Split(None) => {
                 self.child = None;

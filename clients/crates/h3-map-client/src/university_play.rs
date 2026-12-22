@@ -33,9 +33,8 @@
 //! drawn again from the view as it is; the session's error closes the dialog (told).
 
 use h3_formats::lod::LodArchive;
-use h3_map_view::batch::{self, Batch};
+use h3_map_view::batch::Batch;
 use h3_map_view::layout::AdventureLayout;
-use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::university::{self, After, Answer, Child, Kit, Open};
 use h3_protocol::wire::game::{Answer as WireAnswer, GameCommand, GameObservation};
 use h3_render::Bugs;
@@ -44,8 +43,8 @@ use h3_sdl::{Event, Key};
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::text::Catalogue;
 
+use crate::decoded::{self, decode};
 use crate::dialogs::{Attended, Closed, Dialog, Input};
-use crate::files;
 use crate::window::Session;
 
 /// What the hosted dialog is laid out and drawn with: the map client's layout and archives, the
@@ -86,16 +85,6 @@ pub(crate) struct University<'a> {
 pub(crate) struct Hosted<'s, 'a> {
     s: &'s mut dyn Session,
     university: University<'a>,
-}
-
-/// `name` decoded into `batch` from `archives` unless it is already.
-fn decode(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<(), String> {
-    let name = name.to_ascii_uppercase();
-    if batch.sprite(&name).is_some() || batch.font(&name).is_some() {
-        return Ok(());
-    }
-    let (_, data) = files::find(archives, &name)?.ok_or(format!("{name}: in no archive"))?;
-    batch.add(&name, &data).map_err(|e| e.to_string())
 }
 
 /// What the dialog's answers go through (E24 M7 T6e1): play's session, the town screen's replay's
@@ -215,17 +204,12 @@ impl<'a> University<'a> {
     /// The assets of what the dialog shows decoded.
     fn decode_shown(&mut self) -> Result<(), String> {
         let draws = self.open.draws(&self.fixed.layout.player_palette);
-        let scene = Scene {
-            draws: draws.into_iter().map(Draw::Dialog).collect(),
-            view: None,
-            cycles: Vec::new(),
-            flags: String::new(),
-            bugs: self.fixed.bugs,
-        };
-        for name in batch::names(&scene) {
-            decode(&mut self.batch, self.fixed.archives, &name)?;
-        }
-        Ok(())
+        decoded::draws(
+            &mut self.batch,
+            self.fixed.archives,
+            &draws,
+            self.fixed.bugs,
+        )
     }
 
     /// `answer` played through: a box laid out over the dialog and its assets decoded, an answer
@@ -383,10 +367,9 @@ impl<'a> University<'a> {
     /// # Errors
     /// A draw's asset is not decoded.
     pub(crate) fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
-        for draw in self.draws() {
-            h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
-        }
-        Ok(())
+        let draws = self.draws();
+        let from = (&mut self.batch, self.fixed.archives);
+        decoded::paint(screen, &draws, from, self.fixed.bugs)
     }
 
     /// Whether a message box shows over it (a refused slot's).

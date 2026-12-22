@@ -32,10 +32,9 @@
 
 use h3_formats::lod::LodArchive;
 use h3_map_view::army::{self, Answer, Child, Kit, Open};
-use h3_map_view::batch::{self, Batch};
+use h3_map_view::batch::Batch;
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::layout::AdventureLayout;
-use h3_map_view::scene::{Draw, Scene};
 use h3_protocol::wire::game::{GameManifest, GameObservation};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
@@ -46,8 +45,9 @@ use h3_ui::stats::Memory;
 use h3_ui::text::Catalogue;
 use h3_view::tables::Tables;
 
-use crate::dialogs::{Attended, Closed, Dialog, Input};
-use crate::files;
+use crate::decoded;
+pub(crate) use crate::decoded::decode;
+use crate::dialogs::{Attended, Closed, Dialog, Hands, Input};
 use crate::hero_play::{self, HeroScreen};
 use crate::window::Session;
 
@@ -82,8 +82,7 @@ pub(crate) struct Hosted<'s, 'a> {
     batch: Batch,
     question: MessageBox,
     sizes: [[i32; 2]; 2],
-    shift: bool,
-    mouse: [i32; 2],
+    hands: Hands,
     changed: bool,
     closed: Option<Closed>,
     /// The portrait's hero screen over the dialog (E24 M6 T3c1b), while it shows.
@@ -91,21 +90,6 @@ pub(crate) struct Hosted<'s, 'a> {
     /// The lines for play's report.
     pub lines: Vec<String>,
     heard: Vec<String>,
-}
-
-/// `name` decoded into `batch` from `archives` unless it is already (since E24 M6 T3c1b the hosted
-/// hero screen's too, `crate::hero_play`).
-pub(crate) fn decode(
-    batch: &mut Batch,
-    archives: &[LodArchive<'_>],
-    name: &str,
-) -> Result<(), String> {
-    let name = name.to_ascii_uppercase();
-    if batch.sprite(&name).is_some() || batch.font(&name).is_some() {
-        return Ok(());
-    }
-    let (_, data) = files::find(archives, &name)?.ok_or(format!("{name}: in no archive"))?;
-    batch.add(&name, &data).map_err(|e| e.to_string())
 }
 
 /// The sources of `fixed` and the session's rules.
@@ -171,8 +155,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             batch,
             question,
             sizes,
-            shift: false,
-            mouse: [0, 0],
+            hands: Hands::default(),
             changed: true,
             closed: None,
             hero: None,
@@ -186,17 +169,12 @@ impl<'s, 'a> Hosted<'s, 'a> {
     /// The assets of what the dialog shows decoded (a window over it as it opens).
     fn decode_shown(&mut self) -> Result<(), String> {
         let draws = self.open.draws(&self.fixed.layout.player_palette);
-        let scene = Scene {
-            draws: draws.into_iter().map(Draw::Dialog).collect(),
-            view: None,
-            cycles: Vec::new(),
-            flags: String::new(),
-            bugs: self.fixed.bugs,
-        };
-        for name in batch::names(&scene) {
-            decode(&mut self.batch, self.fixed.archives, &name)?;
-        }
-        Ok(())
+        decoded::draws(
+            &mut self.batch,
+            self.fixed.archives,
+            &draws,
+            self.fixed.bugs,
+        )
     }
 
     /// The engine's view now.
@@ -213,7 +191,8 @@ impl<'s, 'a> Hosted<'s, 'a> {
         loop {
             // The portrait's hero screen (E24 M6 T3c1b) where the host lays it out.
             if let (Answer::Open(army::Opening::Hero), Some(fixed)) = (&answer, self.fixed.screen) {
-                let mut screen = HeroScreen::open(&*self.s, fixed, self.open.hero())?;
+                let mut screen =
+                    HeroScreen::open(&*self.s, fixed, self.open.hero())?.handed(self.hands);
                 self.lines.extend(screen.report());
                 self.hero = Some(screen);
                 self.changed = true;
@@ -307,38 +286,30 @@ impl<'s, 'a> Hosted<'s, 'a> {
 
     /// `input` given to the dialog at the host's `now` (the module's documentation).
     fn take(&mut self, input: &Input, now: u64) -> Result<(), String> {
+        // The mouse and the modifiers followed under the hero screen too.
+        self.hands.follow(input);
         if self.hero.is_some() {
             return self.take_hero(input, now);
         }
         let key = |code: u8, by: &str| (Scan::plain(code), by.to_owned());
+        // Shift or Ctrl is the split argument (`garrison_dialog_hover` 0x5D05F0, design §6.3), the
+        // hover's at the next move.
+        let (mouse, split) = (self.hands.mouse, self.hands.shift() || self.hands.ctrl());
         let answer = match *input {
-            Input::Event(Event::Pointer(Some((x, y))), _) => {
-                self.mouse = [x, y];
-                self.changed |= self.open.moved(self.mouse, self.shift);
+            Input::Event(Event::Pointer(Some(_)), _) => {
+                self.changed |= self.open.moved(mouse, split);
                 Answer::Nothing
             }
-            Input::Event(Event::Click { down, at: (x, y) }, _) => {
-                self.mouse = [x, y];
-                self.changed |= self.open.moved(self.mouse, self.shift);
+            Input::Event(Event::Click { down, .. }, _) => {
+                self.changed |= self.open.moved(mouse, split);
                 if down {
-                    self.open.press(self.mouse, self.shift)
+                    self.open.press(mouse, split)
                 } else {
                     self.open.release()
                 }
             }
-            Input::Event(Event::Key(Key::RightButton), _) => {
-                self.open.right_press(self.mouse, self.shift)
-            }
+            Input::Event(Event::Key(Key::RightButton), _) => self.open.right_press(mouse, split),
             Input::Event(Event::KeyUp(Key::RightButton), _) => self.open.right_release(),
-            // Shift as the keys leave it: the hover sees it at the next move.
-            Input::Event(Event::Key(Key::LeftShift | Key::RightShift), _) => {
-                self.shift = true;
-                Answer::Nothing
-            }
-            Input::Event(Event::KeyUp(Key::LeftShift | Key::RightShift), _) => {
-                self.shift = false;
-                Answer::Nothing
-            }
             Input::Event(Event::Key(k @ (Key::Return | Key::Escape | Key::BackSpace)), _) => {
                 let (scan, by) = match k {
                     Key::Return => key(RETURN, "Return"),
@@ -410,9 +381,9 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
-        for draw in self.open.draws(&self.fixed.layout.player_palette) {
-            h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
-        }
+        let draws = self.open.draws(&self.fixed.layout.player_palette);
+        let from = (&mut self.batch, self.fixed.archives);
+        decoded::paint(screen, &draws, from, self.fixed.bugs)?;
         if let Some(hero) = &mut self.hero {
             hero.draw(screen)?;
         }

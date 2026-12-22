@@ -42,11 +42,10 @@
 //! session's memory of the combinations goes to a portrait's hero screen and comes back at its
 //! close (one player's, design §6.13).
 
-use h3_map_view::batch::{self, Batch};
+use h3_map_view::batch::Batch;
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::hero::{self, Child, Held, Kit, Portraits};
 use h3_map_view::meeting::{self, Answer, Meeting, Open};
-use h3_map_view::scene::{Draw, Scene};
 use h3_protocol::wire::game::{GameCommand, GameObservation};
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
@@ -54,8 +53,8 @@ use h3_ui::edit::{BACKSPACE, ESCAPE, RETURN, Scan};
 use h3_ui::message::{MessageBox, Style};
 use h3_ui::stats::Memory;
 
-use crate::army_play::decode;
-use crate::dialogs::{Attended, Closed, Dialog, Input};
+use crate::decoded::{self, decode};
+use crate::dialogs::{Attended, Closed, Dialog, Hands, Input};
 use crate::hero_play::{Fixed, HeroScreen};
 use crate::window::Session;
 
@@ -150,8 +149,7 @@ pub(crate) struct Hosted<'s, 'a> {
     batch: Batch,
     question: MessageBox,
     sizes: [[i32; 2]; 2],
-    shift: bool,
-    mouse: [i32; 2],
+    hands: Hands,
     right: bool,
     changed: bool,
     closed: Option<Closed>,
@@ -215,8 +213,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             batch,
             question,
             sizes,
-            shift: false,
-            mouse: [0, 0],
+            hands: Hands::default(),
             right: false,
             changed: true,
             closed: None,
@@ -231,17 +228,12 @@ impl<'s, 'a> Hosted<'s, 'a> {
     /// The assets of what the screen shows decoded (a window over it as it opens).
     fn decode_shown(&mut self) -> Result<(), String> {
         let draws = self.open.draws(&self.fixed.layout.player_palette);
-        let scene = Scene {
-            draws: draws.into_iter().map(Draw::Dialog).collect(),
-            view: None,
-            cycles: Vec::new(),
-            flags: String::new(),
-            bugs: self.fixed.bugs,
-        };
-        for name in batch::names(&scene) {
-            decode(&mut self.batch, self.fixed.archives, &name)?;
-        }
-        Ok(())
+        decoded::draws(
+            &mut self.batch,
+            self.fixed.archives,
+            &draws,
+            self.fixed.bugs,
+        )
     }
 
     /// The artifact held on the cursor now, with both heroes and the hero it is off.
@@ -324,7 +316,8 @@ impl<'s, 'a> Hosted<'s, 'a> {
                     let hero = self.open.meeting.heroes[side].hero;
                     // The player's memory for the screen's questions: the meeting's so far.
                     self.s.remember(self.open.combinations().clone());
-                    let mut screen = HeroScreen::open(&*self.s, self.fixed, hero)?;
+                    let mut screen =
+                        HeroScreen::open(&*self.s, self.fixed, hero)?.handed(self.hands);
                     self.lines.extend(screen.report());
                     self.hero = Some(screen);
                     self.changed = true;
@@ -354,6 +347,9 @@ impl<'s, 'a> Hosted<'s, 'a> {
     fn managed(&mut self, commands: Vec<GameCommand>, now: u64) -> Result<(), String> {
         for command in commands {
             let refused = self.s.manage(now, command.clone())?;
+            if refused.is_some() && crate::held::moves(&command) {
+                self.open.move_refused();
+            }
             self.lines.push(match refused {
                 None => format!("the meeting's {command:?} taken"),
                 Some(why) => format!("the meeting's {command:?} refused: {why}"),
@@ -406,7 +402,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             self.open = self.open.clone().with_combinations(self.s.combinations());
             let (shown, window) = laid(&self.fixed, &*self.s, None)?;
             self.open.refresh(window, shown, self.right);
-            self.open.moved(self.mouse, self.fixed.catalogue);
+            self.open.moved(self.hands.mouse, self.fixed.catalogue);
             self.decode_shown()?;
             self.changed = true;
         }
@@ -415,48 +411,34 @@ impl<'s, 'a> Hosted<'s, 'a> {
 
     /// `input` given to the screen at the host's `now` (the module's documentation).
     fn take(&mut self, input: &Input, now: u64) -> Result<(), String> {
+        // The mouse and Shift followed under the hero screen too: the meeting's move at its close is
+        // there, its next press with Shift as it is then.
+        self.hands.follow(input);
         if self.hero.is_some() {
-            // The pointer followed under the hero screen too: the meeting's move at its close is
-            // there.
-            if let Input::Event(Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. }, _) =
-                *input
-            {
-                self.mouse = [x, y];
-            }
             return self.take_hero(input, now);
         }
         let texts = self.fixed.catalogue;
         let key = |code: u8, by: &str| (Scan::plain(code), by.to_owned());
+        let (mouse, shift) = (self.hands.mouse, self.hands.shift());
         let answer = match *input {
-            Input::Event(Event::Pointer(Some((x, y))), _) => {
-                self.mouse = [x, y];
-                self.changed |= self.open.moved(self.mouse, texts);
+            Input::Event(Event::Pointer(Some(_)), _) => {
+                self.changed |= self.open.moved(mouse, texts);
                 Answer::Nothing
             }
-            Input::Event(Event::Click { down, at: (x, y) }, _) => {
-                self.mouse = [x, y];
-                self.changed |= self.open.moved(self.mouse, texts);
+            Input::Event(Event::Click { down, .. }, _) => {
+                self.changed |= self.open.moved(mouse, texts);
                 if down {
                     self.right = false;
-                    self.open.press(self.mouse, (false, self.shift), texts)
+                    self.open.press(mouse, (false, shift), texts)
                 } else {
                     self.open.release()
                 }
             }
             Input::Event(Event::Key(Key::RightButton), _) => {
                 self.right = true;
-                self.open.press(self.mouse, (true, self.shift), texts)
+                self.open.press(mouse, (true, shift), texts)
             }
             Input::Event(Event::KeyUp(Key::RightButton), _) => self.open.right_release(),
-            // Shift as the keys leave it: a press sees it.
-            Input::Event(Event::Key(Key::LeftShift | Key::RightShift), _) => {
-                self.shift = true;
-                Answer::Nothing
-            }
-            Input::Event(Event::KeyUp(Key::LeftShift | Key::RightShift), _) => {
-                self.shift = false;
-                Answer::Nothing
-            }
             Input::Event(Event::Key(k @ (Key::Return | Key::Escape | Key::BackSpace)), _) => {
                 let (scan, by) = match k {
                     Key::Return => key(RETURN, "Return"),
@@ -534,9 +516,9 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
-        for draw in self.open.draws(&self.fixed.layout.player_palette) {
-            h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
-        }
+        let draws = self.open.draws(&self.fixed.layout.player_palette);
+        let from = (&mut self.batch, self.fixed.archives);
+        decoded::paint(screen, &draws, from, self.fixed.bugs)?;
         if let Some(hero) = &mut self.hero {
             hero.draw(screen)?;
         }

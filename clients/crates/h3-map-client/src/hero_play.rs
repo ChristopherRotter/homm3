@@ -49,13 +49,12 @@
 //! screen opens and closes without a fade, as the army dialog (not recorded in play).
 
 use h3_formats::lod::LodArchive;
-use h3_map_view::batch::{self, Batch};
+use h3_map_view::batch::Batch;
 use h3_map_view::book::Over;
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::hero::{self, Answer, Child, Held, Kit, Open, Opening, Portraits};
 use h3_map_view::keys::Keys;
 use h3_map_view::layout::AdventureLayout;
-use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::tables::ViewArt;
 use h3_protocol::wire::game::{GameCommand, GameManifest, GameObservation, Manage};
 use h3_render::Bugs;
@@ -68,8 +67,8 @@ use h3_ui::stats::Memory;
 use h3_ui::text::Catalogue;
 use h3_view::tables::Tables;
 
-use crate::army_play::decode;
-use crate::dialogs::{Attended, Closed, Dialog, Input};
+use crate::decoded::{self, decode};
+use crate::dialogs::{Attended, Closed, Dialog, Hands, Input};
 use crate::window::Session;
 
 /// The keys the screen takes by the original's scan codes: Enter, Escape (Exit's), Backspace (the
@@ -194,9 +193,7 @@ pub(crate) struct HeroScreen<'a> {
     batch: Batch,
     question: MessageBox,
     sizes: [[i32; 2]; 2],
-    shift: bool,
-    ctrl: bool,
-    mouse: [i32; 2],
+    hands: Hands,
     hero: u16,
     book_asked: bool,
     changed: bool,
@@ -262,9 +259,7 @@ impl<'a> HeroScreen<'a> {
             batch,
             question,
             sizes,
-            shift: false,
-            ctrl: false,
-            mouse: [0, 0],
+            hands: Hands::default(),
             hero,
             book_asked: false,
             changed: true,
@@ -278,20 +273,22 @@ impl<'a> HeroScreen<'a> {
         Ok(opened)
     }
 
+    /// The mouse and the modifiers as the window that opens it over itself had them (E24 M6 T8,
+    /// R3-7): a press before any move is at the mouse, with the Shift held.
+    pub(crate) const fn handed(mut self, hands: Hands) -> Self {
+        self.hands = hands;
+        self
+    }
+
     /// The assets of what the screen shows decoded (a window over it as it opens).
     fn decode_shown(&mut self) -> Result<(), String> {
         let draws = self.open.draws(&self.fixed.layout.player_palette);
-        let scene = Scene {
-            draws: draws.into_iter().map(Draw::Dialog).collect(),
-            view: None,
-            cycles: Vec::new(),
-            flags: String::new(),
-            bugs: self.fixed.bugs,
-        };
-        for name in batch::names(&scene) {
-            decode(&mut self.batch, self.fixed.archives, &name)?;
-        }
-        Ok(())
+        decoded::draws(
+            &mut self.batch,
+            self.fixed.archives,
+            &draws,
+            self.fixed.bugs,
+        )
     }
 
     /// `answer` played through at the host's `now`: a window laid out over the screen and its
@@ -304,10 +301,6 @@ impl<'a> HeroScreen<'a> {
                 Answer::Nothing => return Ok(()),
                 Answer::Changed => {
                     self.changed = true;
-                    // The spell book's turn: its pictures decoded before they are drawn.
-                    if self.open.book().is_some() {
-                        self.decode_shown()?;
-                    }
                     return Ok(());
                 }
                 // The Spell Book's press (E24 M6 T5c2): the book's facts asked of the session.
@@ -440,7 +433,7 @@ impl<'a> HeroScreen<'a> {
         let layout = &self.fixed.layout.book;
         self.open
             .open_book(Some(facts), (layout, texts), self.fixed.player);
-        self.open.moved(self.mouse, texts);
+        self.open.moved(self.hands.mouse, texts);
         if let Some(book) = self.open.book() {
             let shown = crate::book::shown(book);
             self.lines
@@ -525,6 +518,9 @@ impl<'a> HeroScreen<'a> {
         for command in commands {
             self.moved = true;
             let refused = s.manage(now, command.clone())?;
+            if refused.is_some() && crate::held::moves(&command) {
+                self.open.move_refused();
+            }
             self.lines.push(match refused {
                 None => format!("the hero screen's {command:?} taken"),
                 Some(why) => format!("the hero screen's {command:?} refused: {why}"),
@@ -556,47 +552,31 @@ impl<'a> HeroScreen<'a> {
             .open
             .book()
             .map(|b| matches!(b.over(), Some(Over::Told(_))));
+        // Shift and Ctrl as the keys leave them: a press and the book's keys see them.
+        self.hands.follow(input);
+        let (mouse, shift) = (self.hands.mouse, self.hands.shift());
         let answer = match *input {
-            Input::Event(Event::Pointer(Some((x, y))), _) => {
-                self.mouse = [x, y];
-                self.changed |= self.open.moved(self.mouse, texts);
+            Input::Event(Event::Pointer(Some(_)), _) => {
+                self.changed |= self.open.moved(mouse, texts);
                 Answer::Nothing
             }
-            Input::Event(Event::Click { down, at: (x, y) }, _) => {
-                self.mouse = [x, y];
-                self.changed |= self.open.moved(self.mouse, texts);
+            Input::Event(Event::Click { down, .. }, _) => {
+                self.changed |= self.open.moved(mouse, texts);
                 if down {
-                    self.open.press(self.mouse, (false, self.shift), texts)
+                    self.open.press(mouse, (false, shift), texts)
                 } else {
                     self.open.release(texts)
                 }
             }
             Input::Event(Event::Key(Key::RightButton), _) => {
-                self.open.press(self.mouse, (true, self.shift), texts)
+                self.open.press(mouse, (true, shift), texts)
             }
             Input::Event(Event::KeyUp(Key::RightButton), _) => self.open.right_release(),
-            // Shift as the keys leave it: a press sees it.
-            Input::Event(Event::Key(Key::LeftShift | Key::RightShift), _) => {
-                self.shift = true;
-                Answer::Nothing
-            }
-            Input::Event(Event::KeyUp(Key::LeftShift | Key::RightShift), _) => {
-                self.shift = false;
-                Answer::Nothing
-            }
-            Input::Event(Event::Key(Key::LeftCtrl | Key::RightCtrl), _) => {
-                self.ctrl = true;
-                Answer::Nothing
-            }
-            Input::Event(Event::KeyUp(Key::LeftCtrl | Key::RightCtrl), _) => {
-                self.ctrl = false;
-                Answer::Nothing
-            }
             // The spell book over the screen (E24 M6 T5c2): its keys by the window's table, an
             // OK box's over it.
             Input::Event(Event::Key(k), _) if book.is_some() => {
                 let boxed = book == Some(true);
-                match crate::book_play::scan(self.fixed.keys, (k, self.ctrl), boxed) {
+                match crate::book_play::scan(self.fixed.keys, (k, self.hands.ctrl()), boxed) {
                     Some(code) => self.open.key(Scan::plain(code), k.name(), texts),
                     None => Answer::Nothing,
                 }
@@ -650,9 +630,9 @@ impl<'a> HeroScreen<'a> {
     /// # Errors
     /// An asset it shows is not decoded.
     pub(crate) fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
-        for draw in self.open.draws(&self.fixed.layout.player_palette) {
-            h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
-        }
+        let draws = self.open.draws(&self.fixed.layout.player_palette);
+        let from = (&mut self.batch, self.fixed.archives);
+        decoded::paint(screen, &draws, from, self.fixed.bugs)?;
         self.changed = false;
         Ok(())
     }

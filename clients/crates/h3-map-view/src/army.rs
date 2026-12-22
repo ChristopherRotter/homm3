@@ -711,7 +711,7 @@ impl Open {
                 let answer = open.press(point);
                 return self.creature_answer(answer);
             }
-            Some(Child::Held(_)) => return Answer::Nothing,
+            Some(Child::Held(_)) => return self.right_release(),
             Some(Child::Split(open)) => {
                 let answer = open.dialog.press(point);
                 let result = split_result(open, answer);
@@ -755,7 +755,7 @@ impl Open {
                 let answer = open.release();
                 return self.creature_answer(answer);
             }
-            Some(Child::Held(_)) => return Answer::Nothing,
+            Some(Child::Held(_)) => return self.right_release(),
             Some(Child::Split(open)) => {
                 let answer = open.dialog.release();
                 let result = split_result(open, answer);
@@ -807,7 +807,8 @@ impl Open {
         })
     }
 
-    /// The right button released: the creature dialog it held closes.
+    /// The right button released: the creature dialog it held closes; so does a left press or
+    /// release under it, the click dropped (`popup_run_held` 0x602A40, design §6.52).
     pub fn right_release(&mut self) -> Answer {
         if matches!(self.child, Some(Child::Held(_))) {
             self.child = None;
@@ -870,7 +871,8 @@ impl Open {
                 let outcome = open.key_up(by);
                 self.notice_answer(outcome)
             }
-            Some(Child::Held(_)) => Answer::Nothing,
+            // The key's button let go without its click (CLT-Q39 (b)).
+            Some(Child::Held(_)) => Self::window_answer(self.window.let_go(Some(by))),
             None => Self::window_answer(self.window.key_up(by)),
         }
     }

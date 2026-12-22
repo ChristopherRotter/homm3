@@ -2896,10 +2896,9 @@ dialog's are T6c1b's thirteen).
   found: the slot bare, told in play's report.
 - **The held view-only hero screen:** an offer's right press (`Answer::Held`) lays out
   `hero::tavern` with `tavern::facts` (§6.34's *provisional* facts) by `hero::layout` in the
-  viewer's colours and the map's kind, drawn over the dialog until the right button's release.
-  *Provisional* (not recorded): while it shows, only that release reaches the dialog (the
-  pointer's moves, keys and left presses dropped: the original's held screen runs its own loop);
-  the cursor stays the arrow over it.
+  viewer's colours and the map's kind, drawn over the dialog until the right button's release or
+  the left button's press or release, the mouse hidden (`popup_run_held`, §6.52; corrected at M6
+  T8: this said the arrow stayed and only the right button ended it).
 - **Recruit** (its click or Enter) is the session's `TavernAnswer::Hire` of the selected offer;
   **Cancel** (its click or Escape) its `Close`; the dialog closes with the engine's decision (none
   open after the answer). *Provisional*: a refusal is told in play's report and the dialog stays
@@ -3297,8 +3296,8 @@ as T6d1's. No question opened.
   battle's asset tables through the manifest), `army`, `of` and `open` with `(catalogue, numbers)`,
   `screen(MarketScreen::Sell)`; `Open::right_press`, `hold`, `holds` (the creature dialog laid out
   by the host, `crate::creature::open` unmodal at `HERO_SCREEN` in the viewer's colours: the hero
-  screen's held one), the window taking no other input while it is held (`popup_run_held`'s own
-  loop), `draws` and `boxes` with it; `after` giving the window the army the view tells. A
+  screen's held one), its loop's rule while it is held (`popup_run_held`, §6.52: the left button
+  ends it too, corrected at M6 T8), `draws` and `boxes` with it; `after` giving the window the army the view tells. A
   stack whose creature has no original number is left out of the army (*provisional*).
   `h3-map-view market` (the harness's ours: `slot:<k>`, the right press's held dialog, the `army`
   line at a guild's close); `h3map.py market` (`slot:<k>`, the first screen whichever, a held
@@ -3707,3 +3706,75 @@ Portal's list and a held artifact; `h3play.py --duration 0`) written and not pla
 window's own loop does after such a close (the visit's find laid out again from a record that holds
 the turn's end, the expiry's box over it) is read, not run; the turn's end in a recording (no recording lets a turn run out with a window open); the
 decision asked at a view's start (`MCL-STUB-58`); the held artifacts over a server (`MCL-STUB-106`).
+
+## 6.52 M6's closure: the windows' input, keys and cursor (M6 T8, fixer F3, 2026-12-22)
+
+**The task.** The reviewers' findings on what a hosted window does with the mouse, the keys, the
+cursor and its pictures (`R1-5`, `R1-6`, `R2-1`, `R2-8`, `R3-7`, `R5-1`, `R5-4`, `R6-1`, `R6-4`, `R6-5`,
+`R7-2`, `R7-6`, `R7-8`), each in the part the windows share where there is one. The map client, `h3-ui`
+and `h3-sdl`; the shapes *provisional*, the original's behaviour as read.
+
+**What a frame draws it decodes** (`crate::decoded`, R2-1). The creature dialog's Dismiss puts its
+question up as a mere change of the drawing, so no answer had its box's pictures decoded, and the next
+frame ended play. `decoded::paint` draws a window's draw list and decodes first what its batch lacks:
+the nine windows draw through it. What a host decodes before (`decoded::draws`, as a window opens) only
+finds a missing asset early. **A frame that cannot be drawn** closes its window with its cancel and a
+line in play's report (`dialogs::undrawn`); play goes on. That holds for every dialog `dialogs::host`
+runs, the host's own too.
+
+**A held popup** (`popup_run_held` 0x602A40, read again: its loop ends at the message type 0x40, the
+right button's release, 8, the left's press, or 0x10, the left's release; every other is taken and
+dropped, the mouse hidden meanwhile). In every window with one (the army dialog, the recruit dialog,
+the hero screen and the spell book over it or alone, the meeting, the University, the Tavern, the
+markets, the Thieves' Guild): the left button's press or release ends it and its click is dropped; a
+key let go under it lets the window's button it holds go without its click (the client's rule,
+CLT-Q39 (b), as the battle's: `Open::let_go`; before, the release was lost, the button stayed held and
+the dialog took no press until that key was hit again, which in the Tavern hires); the cursor hides
+(the markets', `Market::hides_cursor`, was missing, their OK box's default cursor too,
+`Market::boxed`). The models hold the rule (`h3_map_view`'s `right_release`, called by the left
+button's inputs; `hero::Done::Ended` and `LetGo` for the hero screen and the meeting), the Tavern and
+the guild their hosts. Not here: the town screen's own popups (`h3_map_view::town::sequence`, M7's).
+
+**The hands** (`dialogs::Hands`, R3-7, R1-6): the mouse's point and either key of Shift and Ctrl,
+followed by a host's every input before anything else reads it, whichever of its windows takes it, and
+handed to a portrait's hero screen as it opens (`HeroScreen::handed`). A window that opens over the
+map is given the modifiers held then as its first inputs after the mouse (`dialogs::give_modifiers`).
+In the army dialog and an exchange Ctrl splits as Shift does (R1-5, 0x5D05F0, §6.3); in the hero screen
+and the meeting Shift alone.
+
+**The keys a window took** (`h3_sdl::Window::held`, `window::HeldKeys::follow`, R7-2): the window keeps
+the keys down whoever waits for its events, and the main loop brings its own reading up to date with
+them before each wait. A key that went down in a hosted dialog or a battle and is still down after it
+repeats on the map as a held key (Escape held over the spell book, which closes at its press, quit
+play at its first repeat after); one let go there is let go on the map, Ctrl too (each plain hotkey was
+dead until Ctrl was hit again).
+
+**A refused artifact move** (`move_refused` of the hero screen's and the meeting's models, R2-8): the
+model takes the swapped artifact onto the cursor at the press, before the session answers. Refused
+(the turn's time ran out before it), every artifact is where the engine has it: none is held, the
+screen is given again from the engine's view. A question's assembly refused after its move was taken
+keeps what the move left on the cursor.
+
+**The bar's products** (`h3_ui::scrollbar`, R6-4) in 64 bits: a market's bar has a tick for each unit
+of the treasury, and 89 pixels times 24 129 030 is past 32.
+
+**The scripted window games** (R7-8): an `expect <text>` line in a command file (`h3play.py`) names a
+line of play's report, in order, and a file with one is checked whole: a refused command, a window
+that did not open or lay out, a frame not drawn that no `expect` names fails the run. *What the
+read-back holds:* "n of n frames exact" is said of the map's frames; no frame of a hosted window is
+read back (§6.11 to §6.39 read as if they were), so the windows' pictures are the recordings' and the
+shots', their answers the report's.
+
+**A new hosted window** draws through `decoded::paint`, keeps a `Hands` where it reads the mouse or a
+modifier, ends its popup at the left button too and lets a key go under it, and says `hides_cursor`
+and `boxed`; a line of `WINDOWS` in `play/tests/hosted.rs` tests the popup's rule, the cursor and the
+keys on the first point where a right press holds something.
+
+**Tests:** `play/tests/hosted.rs` (`a_held_popup_hides_the_cursor_until_…`, `a_key_let_go_under_a_
+held_popup_…`, `a_creature_dialog_s_dismiss_draws_its_question_…`, `shift_and_the_mouse_are_the_same_
+hands_…`, `ctrl_splits_in_the_army_dialog_alone`, `a_refused_swap_holds_nothing_…`), `dialogs/tests.rs`,
+`window::tests::a_key_a_window_took_is_held_on_the_map_after_it`, the models' tests, `h3_ui`'s
+`scrollbar`, `tavern` and `university`, `h3_sdl`'s `the_window_keeps_the_keys_down_…`,
+`capture/test_h3play.py`.
+
+**Sounds:** none of its own (a button let go plays none; the popup's end none).

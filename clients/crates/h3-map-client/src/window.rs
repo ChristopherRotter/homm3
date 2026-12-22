@@ -1684,6 +1684,19 @@ impl HeldKeys {
         Some((repeat, command))
     }
 
+    /// Brought up to date with the keys `down` in the window (`Window::held`), those a hosted
+    /// dialog or a battle took since the map's last pass (E24 M6 T8, R7-2, design-m6 §6.52): one
+    /// still down is held here too, with no command, so that its repeats are repeats (Escape held
+    /// past the spell book's close quit play); one released there is let go, a Control key with
+    /// its state (every plain hotkey of the map was dead until it was pressed again).
+    fn follow(&mut self, down: &BTreeSet<Key>) {
+        self.keys.retain(|key, _| down.contains(key));
+        for &key in down {
+            self.keys.entry(key).or_insert(None);
+        }
+        self.ctrl = [Key::LeftCtrl, Key::RightCtrl].map(|key| down.contains(&key));
+    }
+
     /// A key's up: the command its down gave (none for a key whose down the window never saw).
     fn up(&mut self, key: Key) -> Option<Command> {
         if matches!(key, Key::LeftCtrl | Key::RightCtrl) {
@@ -2575,6 +2588,8 @@ pub(crate) fn window(
         let chatting = replay.chatting();
         win.set_text_input(chatting);
         let (events, typed) = if backlog.is_empty() {
+            // The keys a hosted dialog or a battle took since the last pass (R7-2).
+            held.follow(win.held());
             let events = win.wait(timeout);
             (events, win.typed().to_vec())
         } else {
@@ -6458,6 +6473,37 @@ mod tests {
         held.up(Key::RightCtrl);
         assert_eq!(held.down(&table, h, Context::Map), Some((true, next)));
         assert_eq!(held.up(h), next);
+    }
+
+    #[test]
+    fn a_key_a_window_took_is_held_on_the_map_after_it() {
+        // R7-2 (E24 M6 T8): Escape down in the spell book, which closes on it: its repeats after
+        // the close are repeats on the map (a first press there quits play); its up gives nothing,
+        // and the next press is one. Ctrl let go in a window is let go on the map.
+        let table = Keys::original();
+        let quit = Some(Command::Window(Own::Quit));
+        let mut held = HeldKeys::default();
+        held.follow(&BTreeSet::from([Key::Escape]));
+        assert_eq!(
+            held.down(&table, Key::Escape, Context::Map),
+            Some((true, quit))
+        );
+        assert_eq!(held.up(Key::Escape), quit);
+        assert_eq!(
+            held.down(&table, Key::Escape, Context::Map),
+            Some((false, quit))
+        );
+        held.follow(&BTreeSet::new());
+        assert_eq!(held.up(Key::Escape), None);
+        held.down(&table, Key::LeftCtrl, Context::Map);
+        held.follow(&BTreeSet::new());
+        let hero = held.down(&table, Key::H, Context::Map);
+        assert!(matches!(hero, Some((false, Some(_)))), "{hero:?}");
+        // One a window took and holds is Ctrl on the map too; a key held as before keeps its
+        // command.
+        held.follow(&BTreeSet::from([Key::H, Key::RightCtrl]));
+        assert_eq!(held.down(&table, Key::H, Context::Map), Some((true, None)));
+        assert_eq!(held.up(Key::H), hero.and_then(|(_, command)| command));
     }
 
     #[test]

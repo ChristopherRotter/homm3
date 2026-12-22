@@ -235,6 +235,17 @@ pub fn back_to(
     )
 }
 
+/// Whether `command` is an artifact's move: refused, no artifact is held any more (the hero
+/// screen's and the meeting's `move_refused`; E24 M6 T8, R2-8).
+pub(crate) const fn moves(command: &GameCommand) -> bool {
+    matches!(
+        command,
+        GameCommand::Manage {
+            manage: Manage::Artifact { .. }
+        }
+    )
+}
+
 /// The engine's move of the artifact `held` off `hero` back to `to` at the screen's close
 /// ([`back`]'s place): none where it is already.
 #[must_use]
