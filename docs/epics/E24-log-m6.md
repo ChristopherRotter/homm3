@@ -2182,7 +2182,17 @@ the minimap (`MCL-STUB-120`). `MCL-STUB-109` lifted.
   built), `button.wav` at each button's down (`button_press` 0x4568B8); none at the minimap's press;
   the terrain's track after the puzzle map (0x5FCB55) with `MCL-STUB-121`. `exe.py sounds --check`
   covers all 156 sites.
-- **Checks:** (the final gates run on the merge with T6e)
+- **Checks:** on the branch merged with T6e's (its pull request stacks on it) and `master` be586d2254:
+  **GitHub's Clients workflow green** on the code commit c779373b7 (`ci-clients`, run 51031744190:
+  fmt, clippy, the tests, deny, coverage 100 % of regions, lines and functions, no miss in 147 286
+  regions); the tests that need the installation locally (`world_play`, the spell book's play test,
+  `texts`), the view's (`world` with `tests/world.rs`, `layout`, `timeline::tests::played`,
+  `minimap`, `record`, `art::told`); the harness's Python tests (224, `test_h3map.WorldSet` new);
+  `h3map.py world --drawn` (35 of 35 the same) and `world.window.txt` again on the merged code;
+  `exe.py check` and `cited` (0 not covered), `exe.py sounds --check` (156 sites). The lead runs
+  `drawn` in full, the scoped verify and `check-lane` once on every branch merged. Coverage first
+  measured alone on `world`, `scene::cells` and `compose::reduced` found eleven regions no input
+  reached: restructured, two tested.
 - **Left:** design-m6 §6.47's "Left": the footprints (`MCL-STUB-120`), the puzzle map
   (`MCL-STUB-121`), V and the adventure options' buttons in play (M6 T0), MCL-Q249.
 
