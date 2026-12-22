@@ -65,6 +65,11 @@ pub struct HeroFacts {
     /// battle bonuses on the map (HER-BAT-003, HER-ADV-008: the `Morale`, `Luck`, `MoraleAtMost`
     /// and `LuckAtMost` effects, in their order): the right-click texts' lists.
     pub morale_luck: Vec<BattleEffect>,
+    /// Whether any hero of its owner, itself or another, wears the Angelic Alliance (GAM-HER-005;
+    /// E24 M6 T9): the flag the stacks' morale is summed with, which joins the army's alignments
+    /// in the morale's description (`army_stack_morale` 0x44B100's `player_hero_wears_artifact`
+    /// 0x4BACB0). No stack's morale tells it where a bound holds every one.
+    pub alliance: bool,
     /// Each occupied slot of its army, in its army's order.
     pub stacks: Vec<StackFacts>,
 }
@@ -158,6 +163,7 @@ pub fn hero_facts(
         luck: saturated(luck),
         mana_max: h3_heroes::max_mana(details, rules.core()),
         morale_luck,
+        alliance,
         stacks,
     }
 }

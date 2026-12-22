@@ -285,6 +285,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
                      defeated,
                      handicap,
                      bonus,
+                     faction,
                  }| Player {
                     colour,
                     team,
@@ -293,6 +294,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
                     defeated: defeated.map(defeat),
                     handicap: handicap_wire(handicap),
                     bonus: bonus.map(start_bonus),
+                    faction: faction.map(Handle::raw),
                 },
             )
             .collect(),
@@ -1195,6 +1197,7 @@ fn hero_facts(f: &EngineFacts) -> HeroFacts {
             .iter()
             .filter_map(super::morale_luck)
             .collect(),
+        alliance: f.alliance,
         stacks: f
             .stacks
             .iter()

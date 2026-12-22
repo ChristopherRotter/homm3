@@ -257,7 +257,7 @@ pub struct OwnMapHero {
     /// Its day's maximum (ADR-0016 point 3).
     pub max_movement: u32,
     /// Whether it can still move today (`h3_adventure::OwnHeroView::can_move`, ADV-MOV-017; E24 M6
-    /// T9, v162): its points left cover the cheapest straight step from its own tile, whatever
+    /// T9, v163): its points left cover the cheapest straight step from its own tile, whatever
     /// stands around it (a reach may hold no tile all the same).
     pub can_move: bool,
     /// Its army's formation in battle.
@@ -770,7 +770,7 @@ pub enum Week {
     },
 }
 
-/// A player as every viewer sees it.
+/// A player as every viewer sees it, but for its faction, which it alone is told.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Player {
@@ -792,6 +792,9 @@ pub struct Player {
     /// Its starting bonus as the build gave it, a Random choice drawn (GAM-BON-001 to -004; v110,
     /// E10 T15c): public as the handicap; none without a choice. The amounts are not told.
     pub bonus: Option<StartBonus>,
+    /// Its faction as the build resolved it, a Random choice drawn (TWN-SET-001; E24 M6 T9, v163):
+    /// told to that player alone, none for every other player.
+    pub faction: Option<u16>,
 }
 
 /// A player's handicap (`h3_game::Handicap`, GAM-HCP-001; v110, E10 T15c): the share of its
@@ -1922,6 +1925,9 @@ pub struct HeroFacts {
     /// battle bonuses on the map (HER-BAT-003: changes and caps, in their order): the right-click
     /// texts' lists.
     pub morale_luck: Vec<MoraleLuck>,
+    /// Whether any hero of its owner wears the Angelic Alliance (v163, GAM-HER-005; E24 M6 T9):
+    /// the flag its stacks' morale is summed with, which joins alignments in its description.
+    pub alliance: bool,
     /// Each occupied slot of its army, in its army's order.
     pub stacks: Vec<StackFacts>,
 }

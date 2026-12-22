@@ -1572,6 +1572,7 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
         luck: 0,
         mana_max: 10,
         morale_luck: Vec::new(),
+        alliance: false,
         stacks: Vec::new(),
     };
     v.facts_told(&met_told(Some(&(9, facts.clone()))));
@@ -3975,6 +3976,7 @@ fn a_trade_shows_the_visited_hero_s_owner_the_visitor_until_it_closes() {
         luck: 0,
         mana_max: 10,
         morale_luck: Vec::new(),
+        alliance: false,
         stacks: Vec::new(),
     };
     let known = |v: &GameObservation| {

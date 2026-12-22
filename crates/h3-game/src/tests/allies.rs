@@ -17,7 +17,8 @@ use super::exchanges::scholar_rules;
 use super::glance::{glanced, quick};
 use super::manage::{
     BLUE, BLUE_HERO, RED, RED_HERO, SECOND, army, art, artifact_move, imp, manage_error,
-    manage_rules, manage_rules_with, manage_setup, refused, run, run_glanced, slot,
+    manage_rules, manage_rules_edited, manage_rules_with, manage_setup, refused, run, run_glanced,
+    slot,
 };
 use super::system::system;
 use super::*;
@@ -157,6 +158,51 @@ fn a_step_toward_an_ally_s_hero_opens_the_visitor_s_meeting_with_that_hero_shown
             .all(|e| !matches!(e, GameEvent::MeetingOpened { .. }))
     );
     assert!(apart.battle(RED).is_some());
+}
+
+// covers: GAM-HER-005, GAM-TEM-003
+#[test]
+fn the_alliance_of_any_of_a_hero_s_owner_s_heroes_shows_with_its_facts_alone() {
+    // E24 M6 T9 (`MCL-STUB-144`): the Angelic Alliance (artifact 129) worn by blue's first hero,
+    // not the one red's hero meets. Blue's heroes' facts hold the flag, the met one's as red sees
+    // it too, since its stacks' morale is summed with it; red's own do not, and what red sees of
+    // the wearer itself tells nothing.
+    let rules = manage_rules_edited(&[], |pack| {
+        while pack.artifacts.len() < usize::from(crate::facts::ANGELIC_ALLIANCE.raw()) {
+            let at = pack.artifacts.len();
+            let key = std::format!("t:a{at}");
+            pack.artifacts.push(artifact(&key, "t:ring_slot"));
+        }
+        pack.artifacts.push(artifact("t:alliance", "t:ring_slot"));
+    });
+    let alliance = art(&rules, "t:alliance");
+    assert_eq!(alliance.artifact, crate::facts::ANGELIC_ALLIANCE);
+    for worn in [false, true] {
+        let mut setup = setup_of(&rules, true);
+        if worn {
+            setup.heroes[1].details.artifacts = Some(HeroArtifactsSetup {
+                worn: wearing(rules.core(), &[alliance]),
+                backpack: Vec::new(),
+            });
+        }
+        let mut game = GameState::new(&rules, &setup, 1)
+            .unwrap()
+            .endless_if_one_team();
+        let flag = |game: &GameState, player, hero| {
+            info(game, &rules, player, hero).facts.map(|f| f.alliance)
+        };
+        assert_eq!(flag(&game, RED, RED_HERO), Some(false));
+        assert_eq!(flag(&game, RED, SECOND), None);
+        for hero in [BLUE_HERO, SECOND] {
+            assert_eq!(flag(&game, BLUE, hero), Some(worn));
+        }
+        meet(&mut game, &rules);
+        assert_eq!(flag(&game, RED, SECOND), Some(worn));
+        assert_eq!(flag(&game, RED, RED_HERO), Some(false));
+        assert_eq!(flag(&game, RED, BLUE_HERO), None);
+        run(&mut game, &rules, RED_ACTOR, CLOSE).unwrap();
+        assert_eq!(flag(&game, RED, SECOND), None);
+    }
 }
 
 // covers: GAM-TEM-003, GAM-MAN-001, ADV-ARM-002

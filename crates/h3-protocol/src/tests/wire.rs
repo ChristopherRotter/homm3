@@ -1233,6 +1233,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                             affects: Affects::Own,
                             source: Source::Artifact { artifact: 9 },
                         }],
+                        alliance: true,
                         stacks: vec![game::StackFacts {
                             slot: 6,
                             attack: 7,

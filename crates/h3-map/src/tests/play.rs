@@ -5641,7 +5641,8 @@ fn check_can_move(
             prop_assert!(own.movement > 0 || !own.can_move, "{:?}", view);
             let levels = h3_heroes::movement(state.hero(view.id).unwrap(), core);
             let lifted = levels.flying.is_some() || levels.water_walking.is_some();
-            let excused = quirk && lifted && adventure.map().at(view.pos).no_native;
+            let ground = adventure.map().tile(view.pos);
+            let excused = quirk && lifted && ground.is_some_and(|t| t.no_native);
             let moves = reach_of(reaches, view.id).tiles().next().is_some();
             prop_assert!(own.can_move || !moves || excused, "{:?}", view);
         }

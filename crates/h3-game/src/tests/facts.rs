@@ -60,6 +60,7 @@ fn an_own_hero_s_facts_show_to_its_owner_alone() {
             luck: 0,
             mana_max: 10,
             morale_luck: vec![],
+            alliance: false,
             stacks: vec![StackFacts {
                 slot: 1,
                 attack: 3,

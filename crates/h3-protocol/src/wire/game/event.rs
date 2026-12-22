@@ -605,7 +605,7 @@ pub enum AdventureEvent {
         creature: u16,
         count: u32,
     },
-    // `can_move` since v162 (ADV-MOV-017; E24 M6 T9): told too when it alone changed.
+    // `can_move` since v163 (ADV-MOV-017; E24 M6 T9): told too when it alone changed.
     MovementChanged {
         hero: u16,
         movement: u32,

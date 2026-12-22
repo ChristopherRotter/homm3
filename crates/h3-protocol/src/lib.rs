@@ -710,12 +710,16 @@ pub mod wire;
 /// `ManageReject::NoTrade` and `NotActing`. GAM-HER-004: `wire::game::GameQuery::Held` answered by
 /// `GameAnswer::Held` (`wire::game::Held`), what the hero screens show while the player holds an
 /// artifact.
-/// v162 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
+/// v163 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
 /// ADV-MOV-017): `wire::game::OwnMapHero::can_move` and `AdventureEvent::MovementChanged`'s, whether
 /// an own hero can still move today (its points left against the cheapest straight step from its
 /// own tile, whatever stands around it), the event told too when it alone changed; the hero's
-/// owner's alone, as its points.
-pub const PROTOCOL_VERSION: u32 = 162;
+/// owner's alone, as its points. TWN-SET-001: `wire::game::Player::faction`, the viewer's own
+/// player's faction as the build resolved it, told to that player alone (a disguised hero's quick
+/// view at Expert). GAM-HER-005: `wire::game::HeroFacts::alliance`, whether a hero of its owner
+/// wears the Angelic Alliance, told with the facts whose stacks' morale it is in: the hero's
+/// owner, and the open meeting's player for its ally's hero (GAM-TEM-003).
+pub const PROTOCOL_VERSION: u32 = 163;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
