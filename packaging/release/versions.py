@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """The version guard of a release (E22 M3; the epic's decisions 6 and 9).
 
-A release `0.x.y` tells its hosts by `x` whether it ends the games in progress and shuts out the
-last release's clients: from one `0.x` to the next it may, from one `y` to the next it does not. A
-game's journal is void when a format, a state hash's version or the content differs, so none of
-these may move while only `y` is raised.
+A release `0.x.y` tells its hosts and players by `x` whether it ends the games in progress, shuts out
+the last release's clients and leaves their saved games behind: from one `0.x` to the next it may,
+from one `y` to the next it does not. A game's journal, and a client's save, is void when a format,
+a state hash's version or the content differs, so none of these may move while only `y` is raised.
 
     packaging/release/versions.py show
         This checkout's versions, as the JSON file every release carries (`versions.json`).
@@ -12,10 +12,11 @@ these may move while only `y` is raised.
         Compares this checkout with the last release's file and refuses (exit code 1, each value
         that moved named) a version that is not higher, or that raises too little for what moved.
         Without `--last` nothing is released yet: there is nothing to compare, and the file of this
-        release is the first.
+        release is the first. What it says is for the release's page, which counts the golden
+        replays; which ones they are goes to standard error, for the run's log.
 
-What is recorded: the protocol's version, the formats of the journals and of the records and
-replays in them, the state hashes' and the rulesets' hash versions (constants of the code, read
+What is recorded: the protocol's version, the formats of the journals, of the records and replays
+in them and of the client's saved games, the state hashes' and the rulesets' hash versions (constants of the code, read
 from its text: one that is gone or renamed is an error here, not a pass), each pack's content
 without its comments, and the golden replays. A replay recorded again means that the engine plays its
 commands differently, also where no version was raised for it; so may one that is gone, since a new
@@ -35,7 +36,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# What a server of another version cannot go on with, each a `u32` constant of the code. The
+# What a server or a client of another version cannot go on with, each a constant of the code. The
 # computers' policies are not among them: their commands are in the journals.
 CONSTANTS = {
     "protocol": ("crates/h3-protocol/src/lib.rs", "PROTOCOL_VERSION"),
@@ -44,6 +45,7 @@ CONSTANTS = {
     "game_journal": ("crates/h3-server/src/journal/whole.rs", "GAME_JOURNAL_FORMAT_VERSION"),
     "battle_replay": ("crates/h3-sim/src/replay.rs", "REPLAY_FORMAT_VERSION"),
     "game_replay": ("crates/h3-sim/src/adventure/replay.rs", "REPLAY_FORMAT_VERSION"),
+    "client_save": ("clients/crates/h3-client/src/save.rs", "VERSION"),
     "battle_state_hash": ("crates/h3-battle/src/state.rs", "BATTLE_STATE_HASH_VERSION"),
     "game_state_hash": ("crates/h3-game/src/lib.rs", "GAME_STATE_HASH_VERSION"),
     "adventure_state_hash": ("crates/h3-adventure/src/lib.rs", "ADVENTURE_STATE_HASH_VERSION"),
@@ -83,9 +85,9 @@ def workspace_version(root):
 
 def constant(root, file, name):
     text = (root / file).read_text(encoding="utf-8")
-    found = re.findall(rf"^pub const {name}: u32 = ([0-9_]+);", text, re.MULTILINE)
+    found = re.findall(rf"^pub const {name}: (?:u32|i64) = ([0-9_]+);", text, re.MULTILINE)
     if len(found) != 1:
-        raise Refused(f"{file} has no single `pub const {name}: u32`: was it moved? "
+        raise Refused(f"{file} has no single `pub const {name}`, a number: was it moved? "
                       "Correct CONSTANTS in packaging/release/versions.py")
     return int(found[0])
 
@@ -157,16 +159,26 @@ def compare(last, now):
     if lines and kept:
         needed = f"{after[0]}.{after[1] + 1}.0" if after[0] == 0 else f"{after[0] + 1}.0.0"
         raise Refused(
-            f"{now['version']} promises the hosts of {last['version']} that their games go on, but "
-            f"{len(lines)} of the values that void a journal or refuse a client moved. Release it "
+            f"{now['version']} promises the hosts and players of {last['version']} that their games "
+            f"go on, but {len(lines)} of the values that void a journal or a save or refuse a client moved. Release it "
             f"as {needed}:\n" + "\n".join(f"  {line}" for line in lines)
         )
     if kept:
-        return [f"{now['version']} goes on with the games and the clients of {last['version']}."]
-    head = f"{now['version']} ends the games in progress on {last['version']}"
+        return [f"{now['version']} goes on with the games, the saves and the clients of {last['version']}."]
+    head = f"{now['version']} ends the games in progress on {last['version']} and may not load its saves"
     if lines:
         return [f"{head}; moved since then:"] + [f"  {line}" for line in lines]
     return [f"{head}, though none of the compared values moved."]
+
+
+def page(lines):
+    """What `compare` says as the release's page has it: the golden replays counted, not listed."""
+    replays = [line for line in lines if line.startswith("  fixtures/replays/")]
+    kept = [line for line in lines if line not in replays]
+    if replays:
+        kept.append(f"  {len(replays)} of the golden replays: the engine plays their commands differently, "
+                    "or nothing shows that it does not")
+    return kept, replays
 
 
 def main(arguments):
@@ -185,7 +197,9 @@ def main(arguments):
             print(f"{now['version']} is the first release: nothing to compare.")
         else:
             last = json.loads(options.last.read_text(encoding="utf-8"))
-            print("\n".join(compare(last, now)))
+            lines, replays = page(compare(last, now))
+            print("\n".join(lines))
+            print("".join(f"{line}\n" for line in replays), end="", file=sys.stderr)
     except (Refused, OSError, ValueError, KeyError) as error:
         print(f"versions: {error}", file=sys.stderr)
         return 1

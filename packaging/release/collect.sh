@@ -104,6 +104,9 @@ cp "$plan/versions.json" "$out/files/versions.json"
     echo
     echo "### Files"
     echo
+    # Goes with CLT-STUB-6, when E28 gives the client the network (test_release.py says when).
+    echo "**The client cannot play on a server yet**: it plays on one machine, against the computer or in turns."
+    echo
     echo "| | |"
     echo "|---|---|"
     echo "| \`$client_windows\` | **the client**, to play: for 64-bit Windows 10 or later, which warns of an unknown publisher |"
@@ -117,21 +120,23 @@ cp "$plan/versions.json" "$out/files/versions.json"
     echo
     echo "The image, for both Linux architectures: \`$image:$version@$digest\`"
     echo
-    echo "Unpack an archive and read its \`README.txt\` (the client) or \`README.md\` (the server). Before 1.0"
-    echo "a client and a server play together only when both come from the same release."
+    echo "Unpack an archive and read its \`README.txt\` (the client) or \`README.md\` (the server)."
     echo
     echo "### Where they come from"
     echo
     echo "Each file and the image were built by this repository's release workflow from its branch"
-    echo "\`master\`, which GitHub attests (\`gh\` 2.68 or later, after \`gh auth login\`):"
+    echo "\`master\`, which GitHub attests. The check, for any of them, with its name in place of the"
+    echo "first (\`gh\` 2.68 or later, after \`gh auth login\`):"
     echo
-    echo '```sh'
-    for subject in "$client_windows" "$linux_x86" "oci://$image@$digest"; do
-        echo "gh attestation verify $subject \\"
-        echo "    --repo $repository --source-ref refs/heads/master \\"
-        echo "    --signer-workflow $repository/.github/workflows/release.yml"
-    done
-    echo "sha256sum --check --ignore-missing SHA256SUMS   # only that the download is whole"
+    # A line each: Windows' consoles do not take a command on several as a shell does.
     echo '```'
+    for subject in "$client_windows" "$linux_x86" "oci://$image@$digest"; do
+        echo "gh attestation verify $subject --repo $repository --source-ref refs/heads/master" \
+            "--signer-workflow $repository/.github/workflows/release.yml"
+    done
+    echo '```'
+    echo
+    echo "\`SHA256SUMS\` tells only that a download is whole: \`sha256sum --check --ignore-missing SHA256SUMS\`,"
+    echo "in PowerShell \`Get-FileHash <file>\` to compare with its line."
 } > "$out/notes.md"
 cat "$out/files/SHA256SUMS"

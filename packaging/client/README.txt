@@ -9,6 +9,9 @@ program reads them from your own installation of Heroes of Might and Magic III C
 GOG.com). It only reads it and never changes, adds or removes a file there. Ubisoft's "HD Edition"
 on Steam lacks the expansions' files and does not work.
 
+ONE MACHINE, SO FAR. The client cannot play on a server yet: it plays against the computer, or with
+several people who take turns at it (hot seat).
+
 
 Start
 -----
@@ -18,8 +21,9 @@ Unpack the archive into a folder of your own and keep it together: the program n
 
   Windows   Start h3-client.exe. Windows warns of an unknown publisher the first time ("Windows
             protected your PC"), because the program carries no bought certificate: "More info",
-            then "Run anyway". Before that, compare the archive with its line in SHA256SUMS on the
-            download page if you want to be sure (PowerShell: Get-FileHash <archive>).
+            then "Run anyway". To be sure first that the archive comes from this project, check it
+            with the command the download page gives ("Where they come from"). SHA256SUMS there
+            tells only that a download is whole (PowerShell: Get-FileHash <archive>).
             Needs 64-bit Windows 10 or later. A console window opens with the game: it tells what
             goes wrong.
 
@@ -73,13 +77,12 @@ are told. Register again after moving the folder.
 This version cannot open such links yet. On Windows a console says so; on Linux nothing is to be
 seen, unless you type "./h3-client open <link>" yourself.
 
-Before 1.0 a client and a server only talk to each other when they come from the same release.
-
 
 Update and removal
 ------------------
 
-Update: unpack the new version into a new folder and delete the old one. Your own files stay.
+Update: unpack the new version into a new folder and delete the old one. Your own files stay. If you
+registered the links, type register-link (above) again in the new folder.
 Removal: unregister-link (above) if you registered the links, then delete this folder, and your
 own folder (above) if you want to be rid of your saves too.
 
