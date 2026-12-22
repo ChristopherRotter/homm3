@@ -8,9 +8,9 @@ M1's T1 to T5, M2, M3's T1 to T3 and M4's T1 to T5 in one night, each by a worke
 worktree, cut from `master`'s b86ddf6 (protocol v151) and merged into `claude/adoring-clarke-bi2fzu`;
 then fresh reviewers (the server's commands, the release and the client twice each) and two strangers with
 the archive alone, their findings fixed (M1 T6, "The reviews"), and the clients in the release (M4 T7).
-No step on the wire, no journal format raised. **Nothing is published, no milestone is closed.** Every choice called
-*provisional* below is an agent's and open to change; the epic's review lists name those the user
-should look at.
+No step on the wire, no journal format raised. **Nothing is published.** Every choice called *provisional* below was an agent's; the user
+answered E22's questions on 2026-12-22 and passed M1's and M2's checkpoints ("The user's answers", at the
+end), so what still is open to change is in M3's and M4's review lists.
 
 ## M1 T1 — The build, the version, the static program measured
 
@@ -81,7 +81,7 @@ Commits 8379950, 07a2ee4, 4a5804c, 2c24230, 9bd6c3a.
   dependency), mimalloc (heavy: the user's), glibc of an old distribution (decision 10's fallback; the
   image then needs a C library). A fully static glibc is no option: peers' names are looked up through
   its loadable modules. aarch64's musl has another `memcpy`, not measured (only qemu here).
-- **The ADR draft** `docs/lanes/server/adr-drafts/releases-and-engine-identity.md`: the releases, what
+- **The ADR draft** (`docs/adr/0033-releases-and-engine-identity.md` since its acceptance): the releases, what
   raises `x`, the identity as `engine.rs` has it, the options left out.
 - **Tests**: the musl target 232 + 2 passed (the TLS test among them, at 014c9c2); glibc 232 + 2 at
   2c24230, 262 of 262 after the last merge.
@@ -686,7 +686,10 @@ The steps are in the epic (M3 T5); why:
 - **What remains after all of that**: a pushed branch or a stolen token with write access can change a draft before it
   is published (`image-version` then stops, but the page is out: take it back), publish under a tag that is not `v*`,
   and push images. Only the check with `--source-ref` refuses these, for those who run it; and a workflow merged into
-  `master` without an approval passes it too (SRV-Q44).
+  `master` without an approval passes it too.
+- **The code owner's approval** (SRV-Q44, `.github/CODEOWNERS`) closes that last hole for `.github/workflows/`, `packaging/`
+  and itself, from the day the ruleset asks for it, and only if whoever opens the pull requests cannot approve or bypass:
+  the agents work through the user's account, so an account of their own is what makes it a lock.
 - **A dropped release** leaves its attestation in Sigstore's public log.
 
 ## M4 T1 to T5 — The player's client (with E28 M1 T1)
@@ -857,3 +860,21 @@ Fresh reviewer agents over the merged work; the stranger's trial is M1 T6.
   - *Checked*: `clients/scripts/check.sh` whole, on 0df633c and again on the state merged with `master` (6565d1b); clippy and a
     build for `x86_64-pc-windows-gnu` by hand; the export and the roaming folder under Wine 9. No package was rebuilt here
     (GitHub's `client` jobs do).
+
+## The user's answers (2026-12-22)
+
+Asked interactively after the merge and the dry run; in full: `docs/lanes/server/QUESTIONS-ANSWERED.md` (SRV-Q43 to
+SRV-Q47), `docs/lanes/client/QUESTIONS-ANSWERED.md` (CLT-Q190), `docs/OPEN-QUESTIONS.md` (Q2, still open). Every
+recommendation was taken but one, the licence: GPL version 3 for the programs in place of a build without the
+post-quantum key exchange.
+
+- **M2 closed**, its section moved to `E22-archive.md`. **M1's checkpoint passed**; its one start on the user's Windows
+  machine is still to come. M3 and M4 stay open.
+- **The draft of the releases is ADR-0033**, with the user's addition: SemVer from 1.0 on. Seen while writing it in:
+  the engine's identity was the major number from 1.0 on already, in `engine.rs` and in `versions.py`; but today's
+  greeting refuses every other protocol number, so before 1.0 the protocol must learn to add, or each step on the wire is
+  a major version.
+- **What stops a release now**: the name alone among the questions (`names.sh` says "Q2" and exits 1), beside the day in
+  `CHANGELOG.md`, `SECURITY.md`'s sentence and the environment `release`. The licence stopped it too, until
+  `packaging/notices.toml` has the answer.
+- **`.github/CODEOWNERS` is new**; it asks for a review, no more, until the user turns the ruleset's switch on.

@@ -30,7 +30,10 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 - **T6 — The user's Windows machine**: the epic's five steps (the package's zip from
   `packaging/client/archive-client.sh x86_64-pc-windows-gnu`, or from a dry run's artifact `release`), then the
-  checkpoint. Needs the user, their installation. Status: `ready`; the names wait for Q2 and CLT-Q190.
+  checkpoint. Needs the user, their installation. Status: `ready`.
+- **The renaming**, once the user has chosen the project's name (Q2, whose entry lists what it takes): your part is the
+  links' scheme, letters only (`link::SCHEME`), and the player's folder (`folder.rs`; CLT-Q190), with the server lane's
+  (its queue). Before the first release, never after. Status: `waiting` (the user).
 
 **E32 M1 — The modern shadow in battle** (`docs/epics/E32-graphics-options.md`, "M1"; no sounds):
 
@@ -92,8 +95,9 @@ task's scope in full, with its "Sounds:"; the exit after T7):
   browser chooses (`docs/06-security.md`), and needs `account` in `h3-client` (only `h3-view` has it).
 - 2026-12-21 (E28's refinement): `CLT-STUB-6` (`docs/stubs.toml`) still leaves every network mode to
   E28; since E24 M8 T0 the TCP/IP path is the map-client lane's (T7c to T7e) and E28 takes Online
-  alone: reword it when T7c merges. **The first release waits for it, if the user says so (SRV-Q47)**:
-  `h3-client` must join a server by its address, with an account (`account` too, which only `h3-view`
+  alone: when T7c to T7e merge, `CLT-STUB-6` goes and Online gets a stub of its own (narrowed only, it would keep
+  the release's texts at "cannot play on a server yet", by a test). **The first public release waits for it (decided by the user, 2026-12-22,
+  SRV-Q47)**: `h3-client` must join a server by its address, with an account (`account` too, which only `h3-view`
   has). Whoever takes the stub out runs `cargo xtask check-packaging`: it names the places that say the
   client cannot play on a server yet (the changelog, `packaging/release/collect.sh`,
   `packaging/client/README.txt`); `crates/h3-server/README.md` goes by hand

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""The notices of a program this repository hands out in binary form (E22 M1 T4; ADR-0009, GPL
-version 2 section 3): everything that is linked into it for one target beside its own code, with
-its licence, its copyright lines and the whole text of the licence it is used under.
+"""The notices of a program this repository hands out in binary form (E22 M1 T4; ADR-0009; GPL
+version 3, sections 4 to 6): what the program is passed on under, and everything that is linked into
+it for one target beside its own code, with its licence, its copyright lines and the whole text of
+the licence it is used under.
 
     packaging/notices.py --bin server --target x86_64-unknown-linux-musl --out NOTICES.txt
     packaging/notices.py --check [--bin server] [--release]
@@ -23,9 +24,10 @@ What is linked comes from three places:
    licence than its package.
 
 Nothing passes silently. An error: a licence `deny.toml` does not allow, in a package's manifest or
-in one of its source files; a package without the text of its licence; C code or a prebuilt library
-nobody reviewed; a part of the standard library not listed; an entry of `notices.toml` that no
-longer applies.
+in one of its source files; anything linked, or anything `deny.toml` allows, that does not go with
+the licence the program is passed on under (`[licence]`); a package without the text of its licence;
+C code or a prebuilt library nobody reviewed; a part of the standard library not listed; an entry of
+`notices.toml` that no longer applies.
 
 cargo brings the packages that are not on this machine yet, dev-dependencies too, which a build of
 the program leaves out; with all of them here it asks no network. Python 3.11 or later, its standard
@@ -269,12 +271,36 @@ class Notices:
             if applies(component, target):
                 self.component(component)
 
+        self.fits()
+
     def problem(self, text):
         self.problems.append(f"{self.target}: {text}")
 
     def question(self, name, entry):
         if "open" in entry:
             self.open.append(f"{name}: {entry['open']}")
+
+    def fits(self):
+        """The program is passed on under one licence (`[licence]`): everything in it, and whatever
+        the allowlist lets in, goes with that one."""
+        policy = [(self.facts["deny"], self.allowed)]
+        policy += [(f"{part.name} {part.version}".rstrip(), part.taken) for part in self.crates]
+        policy += [(f"{part.name} {part.version}".rstrip(), part.taken) for part in self.platform]
+        policy += [("Rust's standard library", self.data["rust"]["holds"])]
+        for entry in self.data.get("ported", []):
+            if self.program in entry["programs"]:
+                policy.append((entry["name"], [entry["licence"]]))
+        for name, licences in policy:
+            for one in " AND ".join(licences).split(" AND "):
+                self.fit(name, one)
+
+    def fit(self, name, licence):
+        ours = self.data["licence"]
+        if not {licence, licence.split(" WITH ")[0]} & set(ours["goes_with"]):
+            self.problem(
+                f"{name}: {licence} is not known to go with {ours['name']}, which the program is "
+                f"passed on under ({DATA.name}'s [licence])"
+            )
 
     # The crates.
 
@@ -351,6 +377,14 @@ class Notices:
             if known and (covered or known["licence"] != expression):
                 self.problem(f"{name}, {path} is {expression} now: its entry is stale")
             elif known and applies(known, self.target):
+                self.fit(f"{name}, {path}", expression)
+                allowed = choose(parse_expression(expression), self.allowed) is not None
+                if not allowed and not {"open", "decided"} & set(known):
+                    self.problem(
+                        f"{name}, {path}: {expression} is not among the licences of "
+                        f"{self.facts['deny']}, so the user decides: {DATA.name}'s entry says "
+                        "`open`, then `decided`"
+                    )
                 part.lines.append(f"{path} alone is under {expression}: {known['why']}")
                 part.texts.append(self.committed(known["text"]))
                 self.question(f"{name}, {path} ({expression})", known)
@@ -533,7 +567,7 @@ class Notices:
                     texts[text][1].append(title)
         package = self.facts["package"]
         out = [f"NOTICES of {package} for {self.target}", ""]
-        out += paragraphs(self.data["words"]["program"])
+        out += [*statement(self.data), "", *paragraphs(self.data["words"]["program"])]
         for entry in self.data.get("ported", []):
             if self.program in entry["programs"]:
                 out += ["", *wrap(f"{entry['name']}: {entry['why']}", "- ")]
@@ -573,6 +607,14 @@ class Notices:
             ]
             out.append(text.rstrip("\n"))
         return "\n".join(out) + "\n"
+
+
+def statement(data, who="This program is", its="Its own"):
+    """What the program is passed on under and what its source is, in the words every package and
+    page has."""
+    return wrap(
+        f"{who} {data['licence']['words'].strip()} {its} {data['licence']['source'].strip()}", ""
+    )
 
 
 def wrap(text, first, rest=None):
@@ -690,7 +732,7 @@ def stale(data):
     texts |= {file["text"] for entry in data.get("crate", []) for file in entry.get("file", [])}
     texts |= {name for entry in data["component"] for name in entry["texts"]}
     texts |= {name for entry in data["native"] for name in entry["committed"]}
-    texts |= set(data["rust"]["committed"])
+    texts |= {*data["rust"]["committed"], data["licence"]["text"]}
     problems += [
         f"{DATA.name}'s text {name} is used by nothing"
         for name in sorted(set(data["text"]) - texts)
