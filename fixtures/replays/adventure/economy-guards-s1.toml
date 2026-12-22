@@ -48,7 +48,7 @@ checkpoints = [
 ]
 
 [replay]
-format = 41
+format = 44
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
@@ -81,7 +81,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e08-economy-36.h3m"
 hash = "0x0d7ea287c88b7469"
-import_version = 41
+import_version = 42
 
 [result]
 day = 4

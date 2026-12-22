@@ -10,7 +10,10 @@
 //! visited from closed to a flight (D-46). Since E08 T125a (increment 13's design note §9) a
 //! `coast` kind's water entrance, the Shipwreck's, has the empty boat's rows: a visit from a stop
 //! node and a flight's pass. Since E08 T142b (increment 15's design note §11.1) the unexplored
-//! row is `ADV-QUIRK-15`'s ([`Fog`]). Since E12 T38 a side may move as if every tile were
+//! row is `ADV-QUIRK-15`'s ([`Fog`]). Since E12 T42 the reachable-tiles query knows the rows of a
+//! free land tile, plain water, rock and an object's blocked tile by itself (`Ground` in
+//! `reach.rs`, once a tile): a change of one of them here is made there too, and the query's
+//! tests compare the two. Since E12 T38 a side may move as if every tile were
 //! explored ([`Side::revealed`]): the original's computer into the fog (ADV-MOV-015).
 
 use h3_content::{FLIGHT_READS_HIDDEN, Ruleset};

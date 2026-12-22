@@ -87,8 +87,13 @@ use super::rollout::choose;
 /// dig (`h3_adventure::AdventureCommand::Dig` by its hero, TWN-DIG-001); version 40 (E09 T90b): a
 /// town screen's switch (`h3_towns::TownCommand::Switch` by its town, TWN-GLD-005); version 41
 /// (E24 M8 T6c): a player's Quick Combat setting (`h3_game::GameCommand::QuickCombat`,
-/// GAM-BAT-017). A replay of another version is refused ([`ReplayHeader::check`]).
-pub const REPLAY_FORMAT_VERSION: u32 = 41;
+/// GAM-BAT-017); version 42 (E12 T39): a flight with its stop
+/// (`h3_adventure::AdventureCommand::FlyTo` by its hero, stop and path, ADV-MOV-016); version 43
+/// (E12 T44): the management commands name a map garrison as the player's open exchange's, without
+/// version 13's object index; version 44 (E12 T46): a specialist's upgrade away from a town
+/// (`h3_game::Manage::Upgrade` by its hero, slot and target, GAM-MAN-004). A replay of another
+/// version is refused ([`ReplayHeader::check`]).
+pub const REPLAY_FORMAT_VERSION: u32 = 44;
 
 /// Identity of the rules and algorithms a replay depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]
