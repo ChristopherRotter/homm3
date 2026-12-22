@@ -45,8 +45,8 @@ fn a_held_artifact_is_off_its_hero_and_goes_where_its_moves_do() {
         assert_ne!(seen.and_then(|info| info.facts), Some(*now));
     }
     // Nothing there, no place at all, a hero not the player's, none such.
-    let foreign = HeroId(1);
-    let nobody = HeroId(99);
+    let foreign = HeroId::new(1);
+    let nobody = HeroId::new(99);
     for (off, onto) in [
         ((RED_HERO, worn(1)), RED_HERO),
         ((RED_HERO, worn(99)), RED_HERO),

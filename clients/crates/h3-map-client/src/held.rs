@@ -1,4 +1,4 @@
-//! What the hero screen reads of the engine while an artifact is held on its cursor (E24 M6
+//! What the hero screen and the meeting show while an artifact is held on the cursor (E24 M6
 //! T3c2a, `docs/epics/E24-design-m6.md` §6.12). The original takes a picked-up artifact off the
 //! hero (`hero_remove_artifact` 0x4E2BD0), draws the hero without it (`hero_screen_redraw_stats`
 //! 0x4E16D0, `hero_screen_worn` 0x4DAF90), lights the positions that take it
@@ -6,233 +6,105 @@
 //! (`hero_give_backpack_artifact` 0x4E2F90, `backpack_refusal_text` 0x4E2ED0) and gives it back at
 //! the screen's close (`hero_screen_destroy` 0x4E1550: `hero_give_artifact` 0x4E3070). The
 //! engine's moves stay whole (HER-ART-005), so the held artifact stays at its place there and
-//! these reads stand in for the original's hero without it: each the engine's own derivation (the
-//! user's choice at T3c2's cut, 2026-12-08: a read, no state), in-process. Since E24 M6 T3c2b2
-//! (design §6.14) play asks them of the game's host whole ([`read`], [`Read`]: the `Host` seam's
-//! G read `Host::artifact_held`, `MCL-STUB-106`), `h3-map-view hero` of its own engine. Since E24
-//! M6 T4b2b (design §6.18) the meeting's too, an artifact held off one hero dropped on either
-//! ([`takes_onto`], [`refusal_onto`]) and given to the visitor at the close ([`back_to`],
-//! [`give_back_to`]): `h3-map-view meeting` of its own engine.
+//! the hero without it is a read (`h3_game::held_artifact`; the user's choice at T3c2's cut,
+//! 2026-12-08: a read, no state). Since E24 M6 T9 (design §6.61, protocol v159, `MCL-STUB-106`
+//! lifted) it is a query of the wire, `GameQuery::Held`, asked of the game's host in-process or
+//! over a server alike, its answer laid over the seat's own view ([`Read`]); the comparisons'
+//! sources ask the same of their own engine ([`read`]). An artifact held off one hero of a meeting
+//! is dropped on either (T4b2b, T4b4; design §6.18, §6.20): `onto`, the hero itself on its screen.
 
-use h3_contracts::{HeroId, PlayerId};
+use h3_contracts::PlayerId;
 use h3_game::{GameRuleset, GameState, Viewer};
-use h3_heroes::{ArtifactMove, ArtifactPlace as Place, Position, check_move, first_position};
 use h3_map_view::hero::{Held, POSITIONS, Refusal};
-use h3_protocol::map::game::observe;
-use h3_protocol::wire::game::{ArtifactAt, ArtifactPlace, GameCommand, GameObservation, Manage};
+use h3_protocol::map::game::{answer, observe};
+use h3_protocol::wire::game::{
+    ArtifactAt, ArtifactPlace, GameAnswer, GameCommand, GameObservation, GameQuery, HeldRefusal,
+    Manage,
+};
 
-/// What the hero screen reads of the engine while the artifact `held` is on its cursor (T3c2b2,
-/// design §6.14: the `Host` seam's G read, `MCL-STUB-106`): the viewer's view as if it were off
-/// the hero, the engine's worn positions that take it, the backpack's refusal and the place it
-/// goes back to at the screen's close. Since E24 M6 T4b4 (design §6.20) the meeting's too, of the
-/// hero it is dropped on ([`read`]'s `onto`): that hero's positions, its backpack's refusal and
-/// where it goes when given to that hero (the visitor's at the meeting's close).
+/// What a screen reads while the artifact `held` is on its cursor (T3c2b2, design §6.14; T4b4,
+/// §6.20), of the hero it is dropped on.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Read {
-    /// The viewer's view as if the artifact were off the hero ([`view`]).
+    /// The viewer's view as if the artifact were off its hero: that hero's details, and the facts
+    /// that change by it.
     pub view: GameObservation,
-    /// The engine's worn positions of the hero dropped on that take it ([`takes_onto`]),
-    /// ascending.
+    /// The engine's worn positions of the hero dropped on that take it, ascending: each where the
+    /// engine's move goes (HER-ART-001, -005), what one holds going back to its place, the
+    /// original's swap through the cursor.
     pub takes: Vec<u16>,
-    /// Why the backpack of the hero dropped on refuses it ([`refusal_onto`]), none when a drop
-    /// there goes.
+    /// Why the backpack of the hero dropped on refuses it, none when a drop there goes (one held
+    /// off that backpack always goes back).
     pub refusal: Option<Refusal>,
-    /// Where it goes when given to the hero dropped on ([`back_to`]): its own hero's place at the
-    /// hero screen's close.
+    /// Where it goes when given to the hero dropped on: its first worn position that takes it, else
+    /// its backpack's end (the original's `hero_give_artifact` 0x4E3070 at the close).
     pub back: ArtifactPlace,
 }
 
-/// The engine's place of a held artifact's wire place.
-fn place(place: ArtifactPlace) -> Place {
-    match place {
-        ArtifactPlace::Worn { position } => Place::Worn(Position(usize::from(position))),
-        ArtifactPlace::Backpack { index } => Place::Backpack(usize::from(index)),
+/// The question of the artifact `held` off hero `off`, dropped on hero `onto`.
+#[must_use]
+pub const fn question((off, onto): (u16, u16), held: &Held) -> GameQuery {
+    GameQuery::Held {
+        hero: off,
+        place: held.place,
+        onto,
     }
 }
 
-/// The reads ([`Read`]) of `viewer`'s own hero `off` with the artifact `held` off it, dropped on
-/// hero `onto` (the hero screen's: `off` itself; since E24 M6 T4b4, design §6.20, the meeting's:
-/// either hero of it); none for an `off` not its own (its facts the owner's alone, GAM-HER-004),
-/// one that holds nothing there, or an `onto` whose facts the viewer's view does not show (another
-/// player's hero, but an ally's met at the viewer's open meeting: GAM-TEM-003, E24 M6 T4b3a).
+impl Read {
+    /// The reads of `answer`, [`question`]'s, over the viewer's `view`; none when it holds none (a
+    /// hero not the viewer's own or holding nothing there, or an `onto` neither its own nor its
+    /// open meeting's ally's).
+    #[must_use]
+    pub fn of(mut view: GameObservation, answer: GameAnswer) -> Option<Self> {
+        let GameAnswer::Held {
+            hero,
+            held: Some(held),
+            ..
+        } = answer
+        else {
+            return None;
+        };
+        for info in &mut view.heroes {
+            if info.id == hero {
+                info.details = Some(held.details.clone());
+            }
+            if let Some(told) = held.facts.iter().find(|told| told.hero == info.id) {
+                info.facts.clone_from(&told.facts);
+            }
+        }
+        Some(Self {
+            view,
+            takes: held.takes,
+            refusal: held.refusal.map(|refusal| match refusal {
+                HeldRefusal::Full => Refusal::Full,
+                HeldRefusal::Large => Refusal::Large,
+            }),
+            back: held.back,
+        })
+    }
+}
+
+/// [`Read::of`] of an engine at hand for `viewer`: the comparisons' sources
+/// (`h3-map-view hero`, `meeting`).
 #[must_use]
 pub fn read(
     state: &GameState,
     rules: &GameRuleset,
     viewer: PlayerId,
-    (off, onto): (u16, u16),
+    heroes: (u16, u16),
     held: &Held,
 ) -> Option<Read> {
-    let view = view(state, rules, viewer, off, held)?;
-    let shown = |hero: u16| {
-        view.heroes
-            .iter()
-            .any(|h| h.id == hero && h.facts.is_some())
-    };
-    // The viewer's on the map, or in a town's garrison (E24 M6 T8, R2-3: the view's
-    // `garrison_heroes` are the viewer's alone; the town screen opens their hero screens).
-    let seen = &view.adventure;
-    let own = (seen.heroes.iter()).any(|h| h.id == off && h.owner == seen.viewer)
-        || seen.garrison_heroes.iter().any(|h| h.id == off);
-    if !own || !shown(off) || !shown(onto) {
-        return None;
-    }
-    Some(Read {
-        takes: takes_onto(state, rules, (off, onto), held),
-        refusal: refusal_onto(state, rules, (off, onto), held),
-        back: back_to(state, rules, (off, onto), held)?,
-        view,
-    })
-}
-
-/// `viewer`'s view as if the artifact `held` were off `hero`: the hero screen's while it is held
-/// (the engine's copy, `GameState::artifact_off`: the hero's details and facts without it); none
-/// when the hero holds nothing there.
-#[must_use]
-pub fn view(
-    state: &GameState,
-    rules: &GameRuleset,
-    viewer: PlayerId,
-    hero: u16,
-    held: &Held,
-) -> Option<GameObservation> {
-    let copy = state.artifact_off(rules, HeroId::new(hero), place(held.place))?;
-    Some(observe(&copy, rules, Viewer::Player(viewer)))
-}
-
-/// The engine's worn positions that take the artifact `held` off `hero`, ascending: each where the
-/// engine's move from its place goes (HER-ART-001, HER-ART-005: `h3_heroes::check_move`, the
-/// position's artifact going back to that place, the original's swap through the cursor).
-#[must_use]
-pub fn takes(state: &GameState, rules: &GameRuleset, hero: u16, held: &Held) -> Vec<u16> {
-    takes_onto(state, rules, (hero, hero), held)
-}
-
-/// The engine's worn positions of hero `onto` that take the artifact `held` off hero `off`,
-/// ascending (the meeting's, T4b2b: `hero_can_replace_artifact` 0x4E2840 on the hero dropped on,
-/// `swap_worn_refresh` 0x5AEF00): each where the engine's move between the two heroes goes
-/// (`h3_heroes::check_move` with the receiving hero), the same hero's as [`takes`].
-#[must_use]
-pub fn takes_onto(
-    state: &GameState,
-    rules: &GameRuleset,
-    (off, onto): (u16, u16),
-    held: &Held,
-) -> Vec<u16> {
-    let (Some(from), Some(details)) = (state.hero(HeroId::new(off)), state.hero(HeroId::new(onto)))
-    else {
-        return Vec::new();
-    };
-    let to = (off != onto).then_some(details);
-    (0..details.worn.len())
-        .filter(|&p| {
-            let move_ = ArtifactMove {
-                from: place(held.place),
-                to: Place::Worn(Position(p)),
-            };
-            check_move(from, to, rules.core(), move_).is_ok()
-        })
-        .filter_map(|p| u16::try_from(p).ok())
-        .collect()
+    let view = observe(state, rules, Viewer::Player(viewer));
+    Read::of(view, answer(state, rules, viewer, question(heroes, held)))
 }
 
 /// The worn positions lit while the artifact `held` is on the cursor, in the screen's order
 /// (`positions` the engine's position of each, `hero_screen_worn` 0x4DAF90): its own position,
-/// and each of the engine's that take it (`takes`, [`self::takes`]).
+/// and each of the engine's that take it (`takes`, [`Read::takes`]).
 #[must_use]
 pub fn lit(takes: &[u16], held: &Held, positions: &[u16; POSITIONS]) -> [bool; POSITIONS] {
     core::array::from_fn(|p| held.at == Some(p) || takes.contains(&positions[p]))
-}
-
-/// Why `hero`'s backpack refuses the artifact `held` (`hero_give_backpack_artifact` 0x4E2F90: a
-/// full backpack first, then a war machine): none when the engine's move into it goes (one held
-/// off the backpack always goes back).
-#[must_use]
-pub fn refusal(state: &GameState, rules: &GameRuleset, hero: u16, held: &Held) -> Option<Refusal> {
-    refusal_onto(state, rules, (hero, hero), held)
-}
-
-/// Why hero `onto`'s backpack refuses the artifact `held` off hero `off` (the meeting's, T4b2b:
-/// `swap_backpack_click` 0x5AFAFA, `hero_give_backpack_artifact` on the hero dropped on): its
-/// backpack full, then a war machine; the same hero's as [`refusal`] (one held off its own
-/// backpack always goes back).
-#[must_use]
-pub fn refusal_onto(
-    state: &GameState,
-    rules: &GameRuleset,
-    (off, onto): (u16, u16),
-    held: &Held,
-) -> Option<Refusal> {
-    let source = state.hero(HeroId::new(off))?;
-    let details = state.hero(HeroId::new(onto))?;
-    let from = place(held.place);
-    if off == onto && matches!(from, Place::Backpack(_)) {
-        return None;
-    }
-    let most = rules
-        .core()
-        .hero_params()
-        .map_or(0, |params| usize::from(params.backpack));
-    if details.backpack.len() >= most {
-        return Some(Refusal::Full);
-    }
-    let move_ = ArtifactMove {
-        from,
-        to: Place::Backpack(details.backpack.len()),
-    };
-    check_move(
-        source,
-        (off != onto).then_some(details),
-        rules.core(),
-        move_,
-    )
-    .is_err()
-    .then_some(Refusal::Large)
-}
-
-/// Where the artifact `held` off `hero` goes back at the screen's close (`hero_screen_destroy`
-/// 0x4E1550: `hero_give_artifact` 0x4E3070): the first worn position that takes it on the hero
-/// without it (`h3_heroes::first_position`, the original's `hero_equip_artifact` with −1), else
-/// the backpack's end; none when the hero holds nothing there.
-#[must_use]
-pub fn back(
-    state: &GameState,
-    rules: &GameRuleset,
-    hero: u16,
-    held: &Held,
-) -> Option<ArtifactPlace> {
-    back_to(state, rules, (hero, hero), held)
-}
-
-/// Where the artifact `held` off hero `off` goes when given to hero `to` (the meeting's close,
-/// T4b2b: `swap_manager_close` 0x5AED20, `hero_give_artifact` 0x4E3070 on the visitor, whichever
-/// hero it is off): the first worn position of `to` that takes it (the hero without it when it is
-/// `off`, [`back`]), else that backpack's end; none when `off` holds nothing there.
-#[must_use]
-pub fn back_to(
-    state: &GameState,
-    rules: &GameRuleset,
-    (off, to): (u16, u16),
-    held: &Held,
-) -> Option<ArtifactPlace> {
-    let id = HeroId::new(off);
-    let from = place(held.place);
-    let copy = state.artifact_off(rules, id, from)?;
-    let artifact = state.hero(id).and_then(|d| match from {
-        Place::Worn(p) => d.worn.get(p.0).copied().flatten(),
-        Place::Backpack(i) => d.backpack.get(i).copied(),
-    })?;
-    let details = copy.hero(HeroId::new(to))?;
-    Some(
-        first_position(details, rules.core(), artifact.artifact).map_or_else(
-            || ArtifactPlace::Backpack {
-                index: u16::try_from(details.backpack.len()).unwrap_or(u16::MAX),
-            },
-            |p| ArtifactPlace::Worn {
-                position: u16::try_from(p.0).unwrap_or(u16::MAX),
-            },
-        ),
-    )
 }
 
 /// Whether `command` is an artifact's move: refused, no artifact is held any more (the hero
@@ -247,14 +119,14 @@ pub(crate) const fn moves(command: &GameCommand) -> bool {
 }
 
 /// The engine's move of the artifact `held` off `hero` back to `to` at the screen's close
-/// ([`back`]'s place): none where it is already.
+/// ([`Read::back`]): none where it is already.
 #[must_use]
 pub fn give_back(hero: u16, held: &Held, to: ArtifactPlace) -> Option<GameCommand> {
     give_back_to((hero, hero), held, to)
 }
 
 /// The engine's move of the artifact `held` off hero `off` to place `to` of hero `onto` (the
-/// meeting's close, [`back_to`]'s place): none where it is already.
+/// meeting's close, [`Read::back`]): none where it is already.
 #[must_use]
 pub fn give_back_to(
     (off, onto): (u16, u16),

@@ -1075,7 +1075,7 @@ fn an_artifact_held_at_the_turn_s_end_stays_with_its_hero() {
 
 #[test]
 fn a_session_that_reads_no_held_artifact_keeps_its_screens_open() {
-    // R3-1, R2-2: without `Session::artifact_moves` (a server's, MCL-STUB-106) a press on a worn or
+    // R3-1, R2-2: without `Session::artifact_moves` a press on a worn or
     // carried artifact takes nothing, and the meeting and the hero screen stay.
     for (name, at) in [("meeting", (196, 202)), ("hero", (424, 386))] {
         let hosts = window(name);

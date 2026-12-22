@@ -29,7 +29,7 @@
 //!   that reads them (`Session::artifact_moves`) a worn or carried artifact is picked up onto the
 //!   cursor, dropped, swapped and refused as `h3-map-view hero` plays them (T3c2a, §6.12), the
 //!   screen drawn from the session's reads while one is held (`Session::artifact_held`: the
-//!   host's G read, `MCL-STUB-106`), each drop one management command (a drop's question in SoD
+//!   host's answer to `GameQuery::Held`), each drop one management command (a drop's question in SoD
 //!   asked once per player and combination, T3c2b1: the session keeps the player's memory,
 //!   `Session::combinations`, `remember`); the close (Exit's, and before Dismiss's dismissal)
 //!   gives a held artifact back by the engine's move. The cursor is the held artifact's

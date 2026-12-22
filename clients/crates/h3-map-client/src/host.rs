@@ -19,9 +19,9 @@
 //!   lifted, `HotSeat::decision`; a hero's facts since T3c from its `GameFacts`, `MCL-STUB-100`
 //!   lifted, `HotSeat::facts`; a hero's army since T3d from its `GameArmies`, `SRV-STUB-9`
 //!   lifted, `HotSeat::army`; a hero's details since T3e1 from its `GameDetails`, `SRV-STUB-7`,
-//!   `-8` lifted, so that a seat's view after its battle's end is its frames' alone): the hero
-//!   screen's reads while an artifact is held on its cursor
-//!   ([`Host::artifact_held`], `MCL-STUB-106`; E24 M6 T3c2b2).
+//!   `-8` lifted, so that a seat's view after its battle's end is its frames' alone; the screens'
+//!   reads while an artifact is held on the cursor since E24 M6 T9 a query, `GameQuery::Held`,
+//!   `MCL-STUB-106` lifted, `HotSeat::artifact_held`): none is left.
 //! - **Auto Combat** ([`Host::auto`], E24 M5 T6d; over the wire since E24 M8 T6c, design-m8
 //!   §8.39: `GameAuto`, `GameAutoAnswer`, `GameAsked`): the in-process host decides itself, as it
 //!   plays a hidden battle's human sides (Quick Combat, GAM-BAT-017: [`Host::settle`]), a question
@@ -48,7 +48,6 @@ use h3_contracts::{PlayerId, RetreatFacts};
 use h3_game::{GameRuleset, GameSetup};
 use h3_kernel::{Rng, StreamId};
 use h3_map::RawMap;
-use h3_map_view::hero::Held;
 use h3_protocol::codec;
 use h3_protocol::map::game::manifest;
 use h3_protocol::record::MAX_LINE;
@@ -61,7 +60,6 @@ use h3_protocol::wire::game::{
 use h3_protocol::wire::{Command, Query, ServerMessage, Target, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
 
-use crate::held::Read;
 use crate::play::Game;
 
 /// The original's turn durations by `turndur.txt`'s record, in minutes, 0 unlimited
@@ -240,16 +238,6 @@ pub trait Host {
     /// When the host's clock should next read (H; `GameSession::deadline`); none while no timer
     /// runs. A seat of a server's reads its `GameClock`s.
     fn deadline(&self) -> Option<u64>;
-
-    /// What `player`'s own hero `off`'s screen reads of the engine while the artifact `held` is
-    /// on its cursor, dropped on hero `onto` (G: E24 M6 T3c2b2, design-m6 §6.14;
-    /// [`crate::held::Read`]): the view as if it were off the hero, the worn positions of `onto`
-    /// that take it, its backpack's refusal and where it goes when given to `onto` (the hero
-    /// screen's: `onto` the hero itself, the place at the close; since E24 M6 T4b4, design-m6
-    /// §6.20, the meeting's: either hero of it, the visitor's place at its close); none for an
-    /// `off` not its own or holding nothing there, or an `onto` whose facts its view does not show.
-    /// No query asks it over the wire (stub: `MCL-STUB-106`).
-    fn artifact_held(&self, player: PlayerId, heroes: (u16, u16), held: &Held) -> Option<Read>;
 
     /// The battle seat's own number of a seat's answer numbered `seq` (H; E24 M8 T4b): the
     /// in-process host plays a battle seat's command with the seat's own number ([`Host::play`]),
@@ -1015,12 +1003,6 @@ impl Host for Local<'_> {
 
     fn wait(&self, _within: std::time::Duration) -> Result<bool, String> {
         Ok(false)
-    }
-
-    fn artifact_held(&self, player: PlayerId, heroes: (u16, u16), held: &Held) -> Option<Read> {
-        // stub: MCL-STUB-106 (the engine's own reads, in-process: no query asks them over the
-        // wire)
-        crate::held::read(self.session.state(), self.rules, player, heroes, held)
     }
 
     fn auto(

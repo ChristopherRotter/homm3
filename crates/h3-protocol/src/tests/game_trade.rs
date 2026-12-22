@@ -51,7 +51,7 @@ const fn archers(slot: u8, count: u32) -> ArmyStack {
 fn allies(setup: &GameSetup, by: (i32, i32)) -> GameSetup {
     let mut setup = setup.clone();
     let at = setup.heroes[0].pos;
-    let near = |v: u8, d: i32| u8::try_from(i32::from(v) + d).unwrap();
+    let near = |v: u16, d: i32| u16::try_from(i32::from(v) + d).unwrap();
     let far = setup.heroes[1].clone();
     setup.players[1].team = setup.players[0].team;
     setup.players.push(PlayerSetup {

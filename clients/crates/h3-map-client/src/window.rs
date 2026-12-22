@@ -566,7 +566,7 @@ pub(crate) trait Session {
         false
     }
     /// What the viewer's hero `.0`'s screen reads of the engine while the artifact `held` is on
-    /// its cursor, dropped on hero `.1` (E24 M6 T3c2b2: `Host::artifact_held`, `MCL-STUB-106`; the
+    /// its cursor, dropped on hero `.1` (E24 M6 T3c2b2; since T9 the host's `GameQuery::Held`; the
     /// hero itself on the hero screen, since E24 M6 T4b4 either hero of a meeting); none for a hero
     /// not its own, or without a host (each source but play's).
     fn artifact_held(

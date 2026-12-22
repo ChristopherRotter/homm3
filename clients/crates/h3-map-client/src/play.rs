@@ -1376,9 +1376,8 @@ where
     }
 
     fn artifact_moves(&self) -> bool {
-        // The engine's own reads (E24 M6 T3c2b2, MCL-STUB-106): no query asks them over the wire,
-        // so a server's view takes no pick-up (E24 M6 T8, R3-1: one closed the screen).
-        !self.hot.online()
+        // A query of the host's (E24 M6 T9: a server's answers it too, MCL-STUB-106 lifted).
+        true
     }
 
     fn artifact_held(&self, heroes: (u16, u16), held: &Held) -> Option<Read> {
@@ -4494,9 +4493,8 @@ pub(crate) mod tests {
         crate::dialogs::attend(&mut *dialog, 70);
         assert_eq!(dialog.closed(), None);
         drop(dialog);
-        // A server's session reads no artifact held on a hero screen's cursor (MCL-STUB-106), so
-        // its screens take no pick-up (E24 M6 T8, R3-1, R2-2: one closed the screen).
-        assert!(!viewed.artifact_moves());
+        // A server's screens take a pick-up too (E24 M6 T9).
+        assert!(viewed.artifact_moves());
     }
 
     #[test]

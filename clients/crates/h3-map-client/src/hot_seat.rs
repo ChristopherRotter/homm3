@@ -1344,11 +1344,16 @@ impl<H: Host> Seats<H> {
     }
 
     /// What `player`'s own hero `.0`'s screen reads while the artifact `held` is on its cursor,
-    /// dropped on hero `.1` ([`Host::artifact_held`], E24 M6 T3c2b2, `MCL-STUB-106`; the
-    /// meeting's since E24 M6 T4b4), none for a hero not its own.
+    /// dropped on hero `.1` (E24 M6 T3c2b2; the meeting's since T4b4; since T9 the host's answer to
+    /// `GameQuery::Held` over the seat's view, waited for as a command's): none for a hero not its
+    /// own, and while the host does not answer.
     #[must_use]
     pub fn artifact_held(&self, player: PlayerId, heroes: (u16, u16), held: &Held) -> Option<Read> {
-        self.host.artifact_held(player, heroes, held)
+        let view = self.seat(player)?.view.clone()?;
+        let answer = self
+            .host
+            .query(player, crate::held::question(heroes, held))?;
+        Read::of(view, answer)
     }
 
     /// `player`'s hero screens' combinations now `combinations` ([`Seat::combinations`], E24 M6
@@ -2304,7 +2309,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_held_artifact_s_reads_are_the_engine_s_for_its_owner_alone() {
-        // E24 M6 T3c2b2 (MCL-STUB-106): the host reads its player's hero screen without the
+        // E24 M6 T3c2b2: the host reads its player's hero screen without the
         // artifact held on the cursor, the positions that take it and where it goes back; the
         // seat keeps the player's combinations.
         use h3_protocol::wire::game::ArtifactPlace;
@@ -2353,7 +2358,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_held_artifact_s_reads_dropped_on_another_hero_are_the_meeting_s() {
-        // E24 M6 T4b4 (design-m6 §6.20, MCL-STUB-106): an artifact held off the player's hero and
+        // E24 M6 T4b4 (design-m6 §6.20): an artifact held off the player's hero and
         // dropped on another: that hero's positions, backpack and the place it goes when given;
         // an ally's hero only while the player's meeting with it is open (its facts in the view,
         // E24 M6 T4b3a), and never off another player's hero.

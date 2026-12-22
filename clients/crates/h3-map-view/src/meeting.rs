@@ -1163,7 +1163,7 @@ impl Open {
     /// cursor, dropped on either hero, the backpacks' arrows): its host reads the engine for both
     /// heroes without the held artifact ([`Answer::Refresh`]) and gives it to the visitor at the
     /// close (`h3-map-view meeting`'s own engine; play's session where it reads them, E24 M6
-    /// T4b4). Without them (a session that reads none: a server's, `MCL-STUB-106`) those presses
+    /// T4b4). Without them (a session that reads none) those presses
     /// and clicks take nothing but the Catapult's and the Spell Book's box (the hero screen's
     /// `hero::Open::with_artifact_moves`); the combinations' questions of a right press stay.
     #[must_use]

@@ -19,7 +19,7 @@
 //! - **The artifacts' moves** (design §6.18): with a session that reads them
 //!   (`Session::artifact_moves`) the screen takes them (`meeting::Open::with_artifact_moves`),
 //!   both heroes laid out from the session's reads while one is held
-//!   (`Session::artifact_held` with the hero dropped on: the host's G read, `MCL-STUB-106`): the
+//!   (`Session::artifact_held` with the hero dropped on: the host's answer to `GameQuery::Held`): the
 //!   hero without it, the positions lit on either hero, each backpack's refusal and, in SoD, what
 //!   a drop does there. The drop's question asked once per player and combination (the session's
 //!   memory, `Session::combinations`, `remember`; shared with the portraits' hero screens). The

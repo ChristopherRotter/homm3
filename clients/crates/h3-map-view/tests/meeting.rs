@@ -1510,8 +1510,8 @@ fn every_army_move_is_the_original_s() {
 
 #[test]
 fn without_the_artifacts_moves_nothing_is_picked_up() {
-    // E24 M6 T4b4 (design §6.20): a host that reads no held artifact (a server's session,
-    // MCL-STUB-106) takes no pick-up and no arrow (`Open::with_artifact_moves` off); the
+    // E24 M6 T4b4 (design §6.20): a host that reads no held artifact
+    // takes no pick-up and no arrow (`Open::with_artifact_moves` off); the
     // Catapult's box stays.
     let (_, shown) = the_meeting();
     let (_, layout) = layouts();
