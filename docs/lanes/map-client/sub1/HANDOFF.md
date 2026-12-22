@@ -38,7 +38,7 @@ lane HANDOFF's (three sessions).
   `QUEUE-ARCHIVE.md`.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** the closure's, **#@PR@** (`map-client/e24-m6-closure`, not `cross-lane`): watch it
+- **Open pull requests:** the closure's (`map-client/e24-m6-closure`, not `cross-lane`): watch it
   until it merges, then correct this line (T6e's #1777, T6g's #1779, T6f's #1783, T6h's #1785 and
   #1786 merged 2026-12-22).
 
