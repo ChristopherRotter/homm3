@@ -407,8 +407,8 @@ fn shows_zero(quick: &HeroQuickView) -> bool {
 
 /// The army another player's hero keeps in the world, as its quick view `quick` shows it
 /// (ADV-INF-007; E12 T32, survey §5.2's row 11): the team's by slot as it stands (GAM-TEM-004),
-/// else its stacks packed from slot 0 at their counts at the top level and at the least count of
-/// their words at level 1 (`h3_adventure::MonsterParams::count_floor`, as a map garrison's).
+/// else its stacks packed from slot 0 at their counts at the top level and at the middle count of
+/// their words at level 1 (`h3_adventure::MonsterParams::count_middle`, as a map garrison's).
 fn quick_army(part: &AdventureRuleset, quick: &HeroQuickView) -> Vec<ArmyStack> {
     if let Some(army) = &quick.army {
         return army.clone();
@@ -420,7 +420,7 @@ fn quick_army(part: &AdventureRuleset, quick: &HeroQuickView) -> Vec<ArmyStack> 
             creature: stack.creature,
             count: stack.count.unwrap_or_else(|| {
                 let word = stack.count_word.unwrap_or_default();
-                words.map_or(1, |words| words.count_floor(word))
+                words.map_or(1, |words| words.count_middle(word))
             }),
         })
         .collect()

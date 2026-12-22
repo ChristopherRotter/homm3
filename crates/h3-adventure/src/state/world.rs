@@ -97,7 +97,7 @@ pub struct WorldShown<'a> {
     /// The army the game shows the viewer of another player's hero, which the world then keeps
     /// (E31 T6e4a: an ally's as it stands, GAM-TEM-004, its open meeting's other hero's among
     /// them, GAM-TEM-003; since E12 T32 every hero's its quick view shows, ADV-INF-007: its stacks
-    /// packed from slot 0 at their counts or at their words' least, `h3_game`'s world); none: the
+    /// packed from slot 0 at their counts or at their words' middle, `h3_game`'s world); none: the
     /// world guesses it ([`guessed_army`]).
     pub army: &'a dyn Fn(HeroId) -> Option<Vec<ArmyStack>>,
     /// The level at which the viewer sees the army of the map garrison or the town at an object

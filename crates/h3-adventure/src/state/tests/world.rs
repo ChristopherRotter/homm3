@@ -20,8 +20,8 @@ use crate::setup::{
     RewardRecord, Scenery, TileMask,
 };
 use crate::testing::{
-    GNOLL, GRASS, MONSTER, PEASANT, PIKEMAN, WOOD_PILE, coasted, hero_at, key, movement_rules_with,
-    started, stream, world,
+    GNOLL, GRASS, MONSTER, PEASANT, PIKEMAN, WOLF, WOOD_PILE, coasted, hero_at, key,
+    movement_rules_with, started, stream, world,
 };
 
 type Rules = (Ruleset, AdventureRuleset);
@@ -72,6 +72,9 @@ pub(super) fn world_rules(faithful: bool) -> Rules {
         faithful,
         32,
         |core| {
+            for (creature, growth) in [(PIKEMAN, 14), (GNOLL, 12), (WOLF, 8)] {
+                core.creatures[usize::from(creature.raw())].info.growth = growth;
+            }
             core.hero_classes = vec![HeroClassDef {
                 key: key("t:knight"),
                 name: "Class".into(),
