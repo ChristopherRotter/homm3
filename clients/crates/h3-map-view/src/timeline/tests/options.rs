@@ -9,7 +9,7 @@ use alloc::collections::BTreeMap;
 use h3_ui::message::{Key, Style};
 
 use super::computers::computing;
-use super::defends::attacked;
+use super::defends::{attacked, attacked_to};
 use super::director::{east_in_order, east_walk};
 use super::turns::{ended, laid, turn_on};
 use crate::live::{Covered, KingdomHero};
@@ -580,13 +580,13 @@ fn blackout_covers_the_computer_s_turn_again_after_its_attack() {
         speed: 5,
         blackout: true,
     };
-    let l = super::defends::attacked_to(&start, &actions, 12_510);
+    let l = attacked_to(&start, &actions, 12_510);
     assert!(l.drawn().computer);
     assert!(
         l.drawn()
             .cover
             .is_some_and(|c| !c.lists && c.resources.is_some())
     );
-    let l = super::defends::attacked_to(&start, &actions, 12_610);
+    let l = attacked_to(&start, &actions, 12_610);
     assert!(l.dissolving.is_some() && l.drawn().cover.is_none());
 }

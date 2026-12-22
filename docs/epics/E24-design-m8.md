@@ -4904,3 +4904,78 @@ the archive, so it is to be looked at again by hand.
 
 **Left:** MCL-Q188's answer; the original shows another player's pickup without a dissolve on the
 waiting machine (`network_map_message` 8: the object gone at once), the client dissolves it.
+
+### 8.60 The system options on the map (M8 T10 item 19, 2026-12-22)
+
+System Options sets the hero's and the enemy's speed, the map's scroll, Show Route, Move Reminder, Town
+Outlines, and keeps them; on the map only the volumes (§8.53), Quick Combat (§8.39) and Town Outlines
+did anything. Client only: no server, engine or protocol change. Read for it: every instruction that
+names one of the globals (`scripts/exe.py refs`), so the list of readers is whole; `tile_click_path`'s left
+branch, `hero_move_loop`'s start and end, `network_hero_step` 0x481ED0.
+
+**The original's readers in play, and what the client does since:**
+
+| Setting (its values) | The original | The client |
+|---|---|---|
+| Walk Speed (1 to 4) | read at each step of a player **human here** (`hero_walk_animation` 0x480421): 4 frames of 8 pixels, 3 of 10, 12, 10, 2 of 16, each 50 ms (200, 150, 100 ms a tile); 4 draws the view once with no wait | the same; at 4 each step's one draw is shown 20 ms by the window, as a computer's was already |
+| Computer Walk Speed (2 to 5) | the same table for **every other** player: a computer and, in a network game, **another machine's human** (`player_is_human_both`: its +0xE1 is clear here) | the same: another human's walks go at the viewer's Enemy Speed, not at his own Hero Speed nor at the walker's |
+| Blackout Computer (with 5) | the steps of those same players draw nothing and take no time (`hero_move_step` 0x4806CF), their heroes' choice moves no view (`hero_select` 0x417D80), no mouse hidden (`step_seen`); at the start of a **computer's** turn on this machine the whole view is drawn unexplored, both lists empty, the shield on the minimap (`covered_view_redraw` 0x4CA633) | the same; the cover below |
+| Window Scroll Speed (0 to 2) | the tiles a scroll step moves: 1, 2, 3 (`view_scroll` 0x4195C6), by the edge and by Ctrl with an arrow; the time between two at the edge stays 70 ms | the same |
+| Show Route | below | the same |
+| Move Reminder | End Turn asks GENRLTXT 56 while a hero is awake and can move (`adventure_command` 0x409D31, not in the tutorial); off, never | the question was built (§5.1), always on; now by the setting |
+| Town Outlines | the hovered building's outline (`town_screen_piece_draw` 0x5C32A1) | already so, read as the town opens (design-m7 §7.20); checked |
+| Quick Combat | `battle_is_hidden` | already so (§8.39) |
+| Video Subtitles | the campaign's clips and `game_main` 0x4EF97A alone: nothing on the map | nothing to do |
+| Animate SpellBook | the clips `PgTrnLft`, `PgTrnRgh` at a page, a tab or a bookmark | not built: `MCL-STUB-96` |
+
+**No key sets any of them:** the only writers are the settings' own functions, this dialog and the typed
+cheat of `typed_text_command` (both speeds to 4, not saved; `MCL-STUB-36`'s).
+
+**Show Route off.** Its three readers:
+
+- *A click* on a tile the hero can reach walks there **at once** (0x40A993), no path shown before, during or
+  after. Two clicks show the path as with it on: one with **Ctrl** held (0x40A98D, with it on too: the
+  path to the destination is made again and not walked), and one while the hero cannot move
+  (0x40A986: the red path).
+- *A walk begun with a path on the map* (by Ctrl, or a hero chosen with a destination left) shows its path as
+  it goes (0x407DFA); one begun without shows none.
+- *Its end* (0x40802E): at the destination, or stopped by a key or a button, the path and the destination are
+  gone, where with it on the rest shows after a stop. Stopped short by something on the way with points
+  left, the destination is kept and not shown: choosing the hero again (Space, the list, the next day) shows
+  it, for `hero_select` does not ask the setting. Out of points, the rest shows in red whatever the
+  setting says (0x4081A6).
+
+So a player with it off sees arrows now and then; that is the original's.
+
+**From when.** The original writes the setting at the press; its dialog's loop runs `adventure_tick` alone, so
+nothing on the map reads it before the dialog closes. The client gives them to the timeline at the close's
+millisecond (`Loop::set_options`), before the close's redraw. A step under way on another's turn ends at the
+speed it began with (read at its start). At a view's start they are the host's (`Dialogs::settings`: the
+shell's `settings.toml`), in a single game, a hot seat (each human's view: the machine's setting, as the
+original's) and a network game, also after a load, a restart or a re-join.
+
+**The cover under Blackout Computer.** Kind 5's window with its sand and glass, the viewer's resources and date,
+the four buttons off, the adventure's music gone for `AITheme` as in any computer's turn; it stands until
+the next human's start draws the screen whole. The boxes before that start (a map's or a town's event) open
+over it with the minimap and the lists drawn. A computer's attack: its battle is shown (Blackout hides no
+battle), the map comes back covered, a beaten hero's dissolve shows the map, then the cover again. A
+computer's turn of a single game or a hot seat takes no time on the map's clock (`MCL-STUB-5`: they play in
+an instant), so the cover shows for one drawing of the window, 20 ms, where the original's stands while its
+computer thinks. **In a server's view there is no cover:** the original covers only the machine that plays the
+computer; a guest gets message 1016, which draws nothing, and every client of the server is one (§8.24). There
+the viewer's map stays as he left it, and the others' heroes stand where they walked to at the next redraw.
+
+**Built:** `h3-map-view`: `timeline/options.rs` (`Options`, `Loop::set_options`, Show Route's walk, the cover),
+`Hosted::options` (each set by the millisecond it holds from, so that a restart and the window's check play them
+alike), `Replay::set_options`, `Action::PathPress` (a press with Ctrl). `h3-map-client`: `window/options.rs`.
+A recording has no `Hosted::options`: its sequence's own values hold, and nothing of its frames changed.
+A record's step the engine judged seen centred the view under Blackout; it does not any more.
+
+**Provisional:** 20 ms for each draw at speed 4; Computer Walk Speed 5 without Blackout (no dialog
+sets it) one draw.
+
+**Sounds:** none new. The original loads the step sounds again after a changed Walk Speed (0x41AD21), the same
+eleven files: nothing to hear. At speed 4 and under Blackout the others' turns sound as before
+(their tune alone, §8.53).
+
+**Left:** `MCL-STUB-96`; how long the cover stands, with E31's computers in a local game (`MCL-STUB-5`).

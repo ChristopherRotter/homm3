@@ -218,7 +218,7 @@ impl Loop {
     /// message 1016, which covers nothing).
     pub(super) fn blackout_cover(&self) -> Option<Covered> {
         let computer = self.ai.as_ref().is_some_and(|ai| ai.status.value > 0);
-        (self.blackout && computer && !self.drawn.waiting).then(|| Covered {
+        (self.blackout && computer && !self.drawn.waiting).then_some(Covered {
             frame: self.framed,
             date: self.kingdom.date,
             quests: self.kingdom.quests,
