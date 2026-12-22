@@ -360,9 +360,9 @@ fn kicked(rekeyed: &Notify) -> bool {
 /// closes. A message within the idle timeout keeps it open; more messages per second than the
 /// limits (the connection's and its address's in `place`; WebSocket pings count), a frame that does
 /// not decode, no hello within its timeout or no game within the lobby's timeout after it or after
-/// leaving a game it was in (a refused join does not restart it), a full outbound queue (the game
-/// drops the queue), a write that stalls for the idle timeout, no answer to its pings (SRV-Q20) or
-/// the server's stop (`stop`) close it.
+/// leaving a game it was in (a refused join or upload does not restart it), a full outbound queue
+/// (the game drops the queue), a write that stalls for the idle timeout, no answer to its pings
+/// (SRV-Q20) or the server's stop (`stop`) close it.
 pub(crate) async fn serve<T: Transport>(
     mut transport: T,
     conn: ConnId,
@@ -424,16 +424,17 @@ pub(crate) async fn serve<T: Transport>(
         if link.bound.is_none() && unjoined.is_none() {
             unjoined = Some(Instant::now() + lobby);
         }
-        // It waits while the connection uploads a map too (E24 M8 T2c2a), whose game it creates.
+        // It waits while the connection uploads a map too (E24 M8 T2c2a), whose game it creates; an
+        // upload that ends without one leaves it as it was (E24 M8 T9: uploads refused or run out
+        // one after another would hold the connection's place for good).
         let lobby_due = if link.bound.is_some() || link.queued || link.upload.is_some() {
             None
         } else {
             unjoined
         };
         let was_queued = link.queued;
-        let was_uploading = link.upload.is_some();
         let paused = reading.filter(|&at| at > Instant::now());
-        let upload_due = link.upload.as_ref().map(|upload| upload.due);
+        let upload_due = link.upload.as_ref().map(Upload::due);
         let wake = tokio::select! {
             incoming = transport.recv(), if paused.is_none() => Wake::Client(incoming),
             frame = from_game(&mut link.bound) => Wake::Game(frame),
@@ -452,7 +453,7 @@ pub(crate) async fn serve<T: Transport>(
             heard = now;
         }
         // A piece of the open upload is outside the message rates (E24 M8 T2c2a, the user at T2c2's
-        // cut): its bytes pace the connection's reading instead.
+        // cut): a frame's length each, it paces the connection's reading instead.
         let piece = match (&wake, &link.upload) {
             (Wake::Client(Some(Incoming::Text(text))), Some(_)) => {
                 upload::piece(text.as_bytes(), limits.max_frame)
@@ -465,9 +466,12 @@ pub(crate) async fn serve<T: Transport>(
             } else {
                 deadline = now + idle;
                 match link.piece(index, &data, gate.account()).await {
-                    Pieced::More(bytes) => {
-                        let rate = limits.host_map_upload_rate;
-                        reading = Some(upload::paced(reading, now, bytes, rate));
+                    Pieced::More => {
+                        let at = upload::paced(reading, now, &limits);
+                        reading = Some(at);
+                        if let Some(open) = &mut link.upload {
+                            open.awaits(at, &limits);
+                        }
                         continue;
                     }
                     Pieced::Done(Routed::Reply(frame)) => frame,
@@ -603,7 +607,7 @@ pub(crate) async fn serve<T: Transport>(
                 }
             }
         };
-        if (was_queued && !link.queued) || (was_uploading && link.upload.is_none()) {
+        if was_queued && !link.queued {
             unjoined = Some(now + lobby);
         }
         let writing = Instant::now();
@@ -758,8 +762,8 @@ struct Link {
 
 /// What a piece of an upload did (E24 M8 T2c2a).
 enum Pieced {
-    /// It added this many bytes; more are to come.
-    More(usize),
+    /// It was added; more are to come.
+    More,
     /// It ended the upload: refused, or whole and answered as a creation.
     Done(Routed),
 }
@@ -1073,8 +1077,7 @@ impl Link {
         limits: &Limits,
         now: Instant,
     ) -> Frame {
-        let due = now + Duration::from_millis(limits.host_map_upload_ms);
-        self.upload = Some(Upload::new(purpose, size, due, held));
+        self.upload = Some(Upload::new(purpose, (size, held), now, limits));
         let piece = h3_protocol::upload::piece_bytes(limits.max_frame);
         let piece = u32::try_from(piece).unwrap_or(u32::MAX);
         text(codec::encode_text(&ServerMessage::UploadReady {
@@ -1113,8 +1116,8 @@ impl Link {
                 self.end_upload().await;
                 Pieced::Done(Routed::Reply(refused(reason)))
             }
-            Ok(bytes) if !open.whole() => Pieced::More(bytes),
-            Ok(_) => match self.upload.take().map(Upload::into_file) {
+            Ok(()) if !open.whole() => Pieced::More,
+            Ok(()) => match self.upload.take().map(Upload::into_file) {
                 Some((Purpose::Create(creation), file)) => {
                     Pieced::Done(self.create_uploaded(creation, file, login).await)
                 }
@@ -1146,8 +1149,9 @@ impl Link {
             watchable,
         } = creation;
         let shared = Arc::clone(&self.registry);
+        let named = computers.clone();
         let accepted = tokio::task::spawn_blocking(move || {
-            let accepted = registry::accept_host_map(&shared, &rules, file.bytes);
+            let accepted = registry::accept_host_map(&shared, (&rules, &named), file.bytes);
             drop(file.place);
             accepted
         });
@@ -1464,12 +1468,20 @@ fn goodbye(reason: GoodbyeReason) -> Frame {
 }
 
 /// One address's open connections and their messages per second (E16 M2 T5b), and its uploads
-/// open (E24 M8 T2c2a).
+/// open (E24 M8 T2c2a), which may outlive its connections: a setup's file is judged on the setup's
+/// thread (E24 M8 T9).
 #[derive(Debug)]
 struct Address {
     connections: usize,
     rate: Rate,
     uploads: usize,
+}
+
+impl Address {
+    /// Whether nothing of the address is open: it is forgotten.
+    const fn idle(&self) -> bool {
+        self.connections == 0 && self.uploads == 0
+    }
 }
 
 /// The open connections, in total and per address; the addresses' failed logins (E16 M3 T2a),
@@ -1662,7 +1674,7 @@ impl Drop for Place {
         }
         if let Some(a) = c.by_address.get_mut(&self.address) {
             a.connections = a.connections.saturating_sub(1);
-            if a.connections == 0 {
+            if a.idle() {
                 c.by_address.remove(&self.address);
             }
         }
@@ -1682,11 +1694,14 @@ impl Drop for UploadPlace {
     fn drop(&mut self) {
         let mut c = self.counts.lock().unwrap_or_else(PoisonError::into_inner);
         c.uploads = c.uploads.saturating_sub(1);
-        if let Some(a) = self
-            .address
-            .and_then(|address| c.by_address.get_mut(&address))
-        {
+        let Some(address) = self.address else {
+            return;
+        };
+        if let Some(a) = c.by_address.get_mut(&address) {
             a.uploads = a.uploads.saturating_sub(1);
+            if a.idle() {
+                c.by_address.remove(&address);
+            }
         }
     }
 }
@@ -2146,5 +2161,19 @@ mod tests {
         }
         drop(proxied);
         assert_eq!(counts.lock().unwrap().uploads, 0);
+        // An upload that outlives its address's connections (a setup's file, judged on the setup's
+        // thread) still counts for the address (E24 M8 T9), which is forgotten with it.
+        let judged = places[3].upload().unwrap();
+        drop((places, proxy));
+        let again = Place::take(&counts, address(3), &limits).unwrap();
+        assert!(again.upload().is_none(), "the address's is still judged");
+        drop(judged);
+        assert!(again.upload().is_some());
+        let last = again.upload().unwrap();
+        drop(again);
+        assert_eq!(counts.lock().unwrap().by_address.len(), 1);
+        drop(last);
+        let c = counts.lock().unwrap();
+        assert_eq!((c.total, c.uploads, c.by_address.len()), (0, 0, 0));
     }
 }
