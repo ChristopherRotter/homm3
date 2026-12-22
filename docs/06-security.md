@@ -770,8 +770,9 @@ Maps, archives, and saves are attacker-controlled input. `h3-formats` parsers: n
   folder is made for the owner alone. It is in no package, log or message. When that folder cannot be
   made nothing starts: a secret never falls into the working directory for want of it.
 - **The original's installation** is read, never written: every write of the three programs passes one
-  guard (`h3_battle_client::writes`), which refuses a path in an installation, links followed, however
-  it was named; a test finds a write that goes around it.
+  guard (`h3_battle_client::writes`), which refuses a path in an installation, symbolic links
+  followed; clippy finds a write that goes around it. What it cannot know (a bind mount or a network
+  share of a folder below one, folders that cannot be listed) is said at its head.
 
 ## Security regression policy
 

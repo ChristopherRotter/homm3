@@ -1450,10 +1450,9 @@ pub fn run(options: &Options) -> ExitCode {
 /// `h3_battle_client::folder`; its `[map]` table) over the defaults, every key it binds one the
 /// adapter knows; and where it came from.
 fn load_keys(path: Option<&Path>) -> Result<(Keys, String), String> {
-    let own = folder::existing(folder::KEYS)?;
-    let (keys, from) = match path.or(own.as_deref()) {
+    let (keys, from) = match folder::to_read(path, folder::KEYS)? {
         Some(path) => {
-            let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+            let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             let keys = Keys::with_file(&text).map_err(|e| format!("{}: {e}", path.display()))?;
             (keys, path.display().to_string())
         }
@@ -1968,9 +1967,13 @@ pub(crate) fn window(
     // A record's battles (E24 M4 T5b1, design §5.20): hosted where the map hands each over.
     let mut battles = match &options.record {
         Some((path, _, packs)) => {
-            let own = folder::existing(folder::KEYS)?;
-            let keys = options.keys.as_deref().or(own.as_deref());
-            Some(Battles::read(path, packs, &options.install, keys)?)
+            let keys = folder::to_read(options.keys.as_deref(), folder::KEYS)?;
+            Some(Battles::read(
+                path,
+                packs,
+                &options.install,
+                keys.as_deref(),
+            )?)
         }
         None => None,
     };
@@ -1978,10 +1981,9 @@ pub(crate) fn window(
     // session's seat, with the game's packs (play's rules', `h3_battle_client::maps::rules`).
     let mut live_battles = match &session {
         Some(_) => {
-            let own = folder::existing(folder::KEYS)?;
-            let keys = options.keys.as_deref().or(own.as_deref());
+            let keys = folder::to_read(options.keys.as_deref(), folder::KEYS)?;
             let packs = h3_battle_client::assets::packs_dir();
-            Some(Battles::live(&packs, &options.install, keys)?)
+            Some(Battles::live(&packs, &options.install, keys.as_deref())?)
         }
         None => None,
     };
@@ -5753,6 +5755,34 @@ mod tests {
         UniversityAnswer, UniversitySeen, UniversityVisit,
     };
     use h3_ui::keys::Chord;
+
+    #[test]
+    fn keys_named_need_no_folder_of_the_player_s() {
+        // A process's variables are its own: this test starts itself again with a folder that
+        // cannot be made.
+        const FILE: &str = "H3_TEST_KEYS";
+        let exe = std::env::current_exe().unwrap();
+        if let Some(file) = std::env::var_os(FILE) {
+            assert!(folder::own().is_err());
+            load_keys(Some(Path::new(&file))).unwrap();
+            assert!(load_keys(None).is_err());
+            return;
+        }
+        let file = std::env::temp_dir().join(format!("h3-map-keys-{}", std::process::id()));
+        fs::write(&file, "").unwrap();
+        let out = std::process::Command::new(&exe)
+            .args([
+                "--exact",
+                "window::tests::keys_named_need_no_folder_of_the_player_s",
+            ])
+            .env(FILE, &file)
+            .env(folder::FOLDER_VAR, exe.join("none"))
+            .output()
+            .unwrap();
+        fs::remove_file(&file).unwrap();
+        let said = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success() && said.contains("1 passed"), "{said}");
+    }
 
     #[test]
     fn the_host_s_questions_are_answered_in_their_order() {

@@ -109,7 +109,7 @@ impl Options {
                 "--name" => name = Some(value()?),
                 "--pins" => pins = Some(PathBuf::from(value()?)),
                 "--packs" => packs = Some(PathBuf::from(value()?)),
-                "--out" => out = Some(PathBuf::from(value()?)),
+                "--out" => out = Some(writes::settled(PathBuf::from(value()?))?),
                 "--drop" => drop = Some(number(value()?)?),
                 "--login" => login = Some(account::login_name(&value()?)?),
                 "--register" => register = Some(value()?),

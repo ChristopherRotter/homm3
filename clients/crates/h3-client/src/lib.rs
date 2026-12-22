@@ -28,6 +28,13 @@
 //! battle client is (`clients/scripts/check.sh`); `h3shell.py drawn` and the harness exercise it,
 //! beside its own tests.
 #![forbid(unsafe_code)]
+#![cfg_attr(
+    test,
+    allow(
+        clippy::disallowed_methods,
+        reason = "the tests write their own scratch folders (clients/clippy.toml)"
+    )
+)]
 
 pub mod begin;
 mod in_play;

@@ -6,6 +6,10 @@
 //! its allowlist names (a dependency's I/O would be reachable from a `no_std` crate too). The
 //! copy's later fixes taken over at E24 M4 T1a (the client lane's notes: E17 M6 T6a's attributes
 //! and deny block, T7b's dependency tables and exact lint names, R11-3).
+#![expect(
+    clippy::disallowed_methods,
+    reason = "a test's own scratch folder (clients/clippy.toml)"
+)]
 
 use std::fs;
 use std::path::{Path, PathBuf};
