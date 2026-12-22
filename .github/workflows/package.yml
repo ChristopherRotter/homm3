@@ -1,11 +1,12 @@
-# The server's packages, built and tried as a stranger would (E22 M1 T5, M3;
-# docs/epics/E22-packaging-hosting.md; docs/05-testing.md, "CI"): the three archives, their source
-# and the image from one commit; each archive unpacked on a machine of its own kind that builds
-# nothing, served from and played against by the headless client; the image alone and behind its
+# The packages, built and tried as a stranger would (E22 M1 T5, M3, M4 T7;
+# docs/epics/E22-packaging-hosting.md; docs/05-testing.md, "CI"): the server's three archives, the
+# client's two, their source and the image from one commit; each server unpacked on a machine of its
+# own kind that builds nothing, served from and played against by the headless client; each client
+# started there as far as that goes without a screen and the game; the image alone and behind its
 # proxy; the golden replays on the platforms CI does not play them on.
 #
 # It runs
-# - weekly and by hand (Actions, "Package", "Run workflow"), not per push: about an hour of
+# - weekly and by hand (Actions, "Package", "Run workflow"), not per push: well over an hour of
 #   runners, and what it finds beside CI is mostly the outside's change (a runner's image, a
 #   download, a base image). GitHub starts the weekly run from `master` alone, and offers a run by
 #   hand, of any branch, once `master` has this file;
@@ -22,6 +23,8 @@
 #   packaging/archive-server.sh <target>; packaging/test-archive.py <archive>
 #   packaging/build-server.sh <target> --trial-client
 #   packaging/try-archive.sh <archive> --client <trial_client>
+#   packaging/client/archive-client.sh <target>; packaging/client/test-archive.py <archive>
+#   packaging/try-client.py <archive>
 name: Package
 
 on:
@@ -128,6 +131,60 @@ jobs:
           if-no-files-found: error
           retention-days: ${{ inputs.keep || 7 }}
 
+  # The client's archives, both built on Linux: Windows' by the same mingw-w64, Linux' in a container
+  # whose glibc is old (packaging/client/Containerfile). They are built every time, as everything
+  # here, and from nothing: a client left out would count as a success of a release, and a cache is
+  # another run's word.
+  client:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-gnu
+            options: ""
+          - target: x86_64-unknown-linux-gnu
+            options: --container
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      TARGET: ${{ matrix.target }}
+      OPTIONS: ${{ matrix.options }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Toolchain
+        run: |
+          rustc -vV
+          rustup target add "$TARGET"
+
+      # SDL has C++ files for Windows; its build needs CMake, which the runner has.
+      - name: mingw-w64
+        if: matrix.target == 'x86_64-pc-windows-gnu'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
+
+      - name: Build, pack and look into it
+        run: |
+          archive=$(packaging/client/archive-client.sh "$TARGET" ${OPTIONS:+"$OPTIONS"} \
+            ${RELEASE:+--release "$RELEASE"} --out target/package)
+          packaging/client/test-archive.py ${RELEASE:+--release} "$archive"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: client-${{ matrix.target }}
+          path: |
+            target/package/homm3-client-*.tar.gz
+            target/package/homm3-client-*.zip
+            target/package/homm3-client-*.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: ${{ inputs.keep || 7 }}
+
   # The source beside the binaries (GPL version 2, section 3).
   source:
     runs-on: ubuntu-24.04
@@ -146,9 +203,11 @@ jobs:
         run: |
           rustc -vV
           rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu
-          python3 packaging/notices.py --check ${RELEASE:+--release}
-          python3 packaging/notices.py --check --release > /dev/null 2>&1 ||
-            echo "::warning::an open licence question (above): a release would stop here"
+          for program in server client; do
+            python3 packaging/notices.py --bin "$program" --check ${RELEASE:+--release}
+            python3 packaging/notices.py --bin "$program" --check --release > /dev/null 2>&1 ||
+              echo "::warning::an open licence question of the $program (above): a release would stop here"
+          done
 
       - name: Pack the source
         run: packaging/release/source-archive.sh --out target/source
@@ -244,6 +303,44 @@ jobs:
           client=from/trial-client-$TARGET/trial_client$exe
           chmod +x "$client"
           packaging/try-archive.sh --client "$client" "from/archive-$TARGET/homm3-server-"*"-$TARGET.$kind"
+
+  # Each client on a machine of its own kind, without a screen and without the game: it starts, reads
+  # its own files and says what it lacks. Its window is a person's to try.
+  try-client:
+    needs: client
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-gnu
+            runner: windows-2025
+            python: python
+            kind: zip
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+            python: python3
+            kind: tar.gz
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      PYTHON: ${{ matrix.python }}
+      KIND: ${{ matrix.kind }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: client-${{ matrix.target }}
+          path: from
+
+      - name: Try it
+        run: |
+          "$PYTHON" --version
+          "$PYTHON" -I packaging/try-client.py "from/homm3-client-"*".$KIND"
 
   # CI plays the golden replays on x86_64 Linux alone; the other two platforms play the same games.
   replays:

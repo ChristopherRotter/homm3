@@ -302,6 +302,8 @@ class Scripts(unittest.TestCase):
         self.assertEqual(code, 0, said)
         for text in ("master, not from refs/heads/a-branch", "CI has not verified", "no environment"):
             self.assertRegex(said, f"::warning title=A release would stop here::.*{text}")
+        for manifest in ("Cargo.toml", "clients/Cargo.toml"):
+            self.assertIn(f"ok: {manifest} says {self.version}\n", said)
         self.assertNotIn("::error", said)
         written = json.loads((self.folder / "plan/versions.json").read_text())
         self.assertEqual(written, versions.tree(ROOT))
@@ -316,15 +318,18 @@ class Scripts(unittest.TestCase):
     def test_a_release_that_is_ready(self):
         self.ready()
         code, said = self.plan(self.version, "--publish")
-        # The day of the release, the first one's words and a clean checkout are the only things
-        # this tree may lack.
+        # The day of the release, the first one's words, the names and a clean checkout are the only
+        # things this tree may lack.
         problems = [line for line in said.splitlines() if line.startswith("::error")]
-        may = ("has no date", "no releases yet", "local changes")
+        may = ("has no date", "no releases yet", "local changes", "names a published client keeps")
         self.assertEqual([p for p in problems if not any(m in p for m in may)], [], said)
         self.assertEqual(code, 1 if problems else 0)
         # The guard finds the sentence wherever the lines break.
         security = " ".join((ROOT / "SECURITY.md").read_text(encoding="utf-8").split())
         self.assertEqual("no releases yet" in security, any("no releases yet" in p for p in problems))
+        questions = (ROOT / "docs/OPEN-QUESTIONS.md").read_text(encoding="utf-8")
+        still = re.findall(r"^###+ (Q2|CLT-Q190) ", questions, re.M)
+        self.assertEqual([p for p in problems if f"not decided ({' '.join(still)})" in p] != [], still != [])
 
     def test_a_version_is_released_once(self):
         self.answers[f"repos/{REPOSITORY}/git/matching-refs/tags/v"] = [{"ref": f"refs/tags/v{self.version}"}]
@@ -335,7 +340,8 @@ class Scripts(unittest.TestCase):
     def test_a_version_the_code_does_not_have(self):
         code, said = self.plan("7.0.0")
         self.assertEqual(code, 1)
-        self.assertIn(f"Cargo.toml says {self.version}, not 7.0.0", said)
+        for manifest in ("Cargo.toml", "clients/Cargo.toml"):
+            self.assertIn(f"::{manifest} says {self.version}, not 7.0.0", said)
         self.assertIn("CHANGELOG.md has 0 entries for 7.0.0", said)
 
     def test_a_version_that_is_none(self):
@@ -415,14 +421,16 @@ class Scripts(unittest.TestCase):
         """The built files as the workflow's jobs leave them, with a plan."""
         built, plan = self.folder / "built", self.folder / "plan"
         digest, image = "sha256:" + "a" * 64, "ghcr.io/someone/homm3-server"
-        for target, kind in (
-            ("x86_64-unknown-linux-musl", "tar.gz"),
-            ("aarch64-unknown-linux-musl", "tar.gz"),
-            ("x86_64-pc-windows-gnu", "zip"),
+        for job, program, target, kind in (
+            ("archive", "server", "x86_64-unknown-linux-musl", "tar.gz"),
+            ("archive", "server", "aarch64-unknown-linux-musl", "tar.gz"),
+            ("archive", "server", "x86_64-pc-windows-gnu", "zip"),
+            ("client", "client", "x86_64-pc-windows-gnu", "zip"),
+            ("client", "client", "x86_64-unknown-linux-gnu", "tar.gz"),
         ):
-            folder = built / f"archive-{target}"
+            folder = built / f"{job}-{target}"
             folder.mkdir(parents=True)
-            name = f"homm3-server-{self.version}-{target}.{kind}"
+            name = f"homm3-{program}-{self.version}-{target}.{kind}"
             (folder / name).write_text(target)
             sum_ = subprocess.run(["sha256sum", name], cwd=folder, check=True, capture_output=True)
             (folder / f"{name}.sha256").write_bytes(sum_.stdout)
@@ -446,9 +454,9 @@ class Scripts(unittest.TestCase):
         code, said = self.run_script("collect.sh", self.version, *options, "--out", out)
         self.assertEqual(code, 0, said)
         names = sorted(file.name for file in (out / "files").iterdir())
-        self.assertEqual(len(names), 7)
+        self.assertEqual(len(names), 9)
         self.assertEqual(names[0], "SHA256SUMS")
-        self.assertEqual(len((out / "files/SHA256SUMS").read_text().splitlines()), 6)
+        self.assertEqual(len((out / "files/SHA256SUMS").read_text().splitlines()), 8)
         notes = (out / "notes.md").read_text()
         for text in ("**Unofficial.**", "The first.", "gh attestation verify oci://ghcr.io/", *names[1:]):
             self.assertIn(text, notes)
@@ -460,13 +468,13 @@ class Scripts(unittest.TestCase):
         created = json.loads((self.folder / "answers.json.created").read_text())
         self.assertIn("--draft", created)
         self.assertEqual(created[created.index("--target") + 1], "b" * 40)
-        self.assertEqual(len([a for a in created if a.startswith(str(out / "files"))]), 7)
+        self.assertEqual(len([a for a in created if a.startswith(str(out / "files"))]), 9)
 
         # What is checked by a stranger is the run on master, and nothing less, in both places.
         readme = (ROOT / "crates/h3-server/README.md").read_text(encoding="utf-8")
-        for text in (notes, readme):
+        for text, subjects in ((notes, 3), (readme, 2)):
             commands = re.findall(r"gh attestation verify (?:.*\\\n)+.*", text)
-            self.assertEqual(len(commands), 2)
+            self.assertEqual(len(commands), subjects)
             for command in commands:
                 self.assertIn(" --repo ChristopherRotter/homm3 ", command)
                 self.assertIn(" --source-ref refs/heads/master ", command)

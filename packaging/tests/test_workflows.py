@@ -77,7 +77,8 @@ class Guards(unittest.TestCase):
         self.assertEqual(self.release["package"]["uses"], ["./.github/workflows/package.yml"])
         self.assertEqual(self.release["package"]["needs"], ["plan"])
         self.assertEqual(
-            sorted(self.package), ["archive", "image", "replays", "source", "try-archive", "try-image"]
+            sorted(self.package),
+            ["archive", "client", "image", "replays", "source", "try-archive", "try-client", "try-image"],
         )
         # A job left out or allowed to fail would count as a success of the whole.
         for name, job in self.package.items():
@@ -86,12 +87,20 @@ class Guards(unittest.TestCase):
         self.assertFalse([line for line in text if "continue-on-error" in line])
 
     def test_no_archive_leaves_unchecked(self):
-        steps = "\n".join(self.package["archive"]["steps"])
-        check = 'packaging/test-archive.py ${RELEASE:+--release} "$archive"\n'
-        self.assertIn(check, steps)
-        self.assertLess(steps.index(check), steps.index("actions/upload-artifact@"))
+        for job, script in {"archive": "packaging/test-archive.py", "client": "packaging/client/test-archive.py"}.items():
+            steps = "\n".join(self.package[job]["steps"])
+            check = f'\n{script} ${{RELEASE:+--release}} "$archive"\n'
+            self.assertIn(check, steps)
+            self.assertLess(steps.index(check), steps.index("actions/upload-artifact@"))
+            # A release's archives are built as such, and an open licence question stops them.
+            self.assertIn('${RELEASE:+--release "$RELEASE"}', steps)
+        self.assertIn(
+            'for program in server client; do\n'
+            'python3 packaging/notices.py --bin "$program" --check ${RELEASE:+--release}\n',
+            "\n".join(self.package["source"]["steps"]),
+        )
         # The release's page is made of what these jobs kept, and `publish` takes no other files.
-        self.assertIn('pattern: "{archive-*,source,compose}"', self.release["collect"]["steps"])
+        self.assertIn('pattern: "{archive-*,client-*,source,compose}"', self.release["collect"]["steps"])
         self.assertIn('pattern: "{release,image}"', self.release["publish"]["steps"])
 
     def test_actions_are_pinned_and_jobs_end(self):
