@@ -3726,3 +3726,13 @@ nothing recorded. Every rule and name here *provisional* (the agent's).
   other name neither a `.PCX` nor a `.DEF` is refused at the parse in every table. Which of a
   picture and a DEF a key wants is checked field by field as before (`dialog_names`), not for T1's
   to T5's tables.
+- **Tested on play's own path**: `script/tests/visits.rs` (needs the installation: GitHub skips it)
+  lays a step's question out from the session's frames, answers it as the window does
+  (`paint::asked_at`, `window::wire_answer`) and lays the reply out again: a Guardhouse's three
+  boxes, random dwellings of level 1 and 3 over nine seeds (the Golem Factory's guards' question
+  among them, under its own name), a camp bought empty.
+- **Played** (`h3play.py`, `--humans 0 --drawn-cursor`, one run): `visits.window.txt` on
+  `visits.toml`: the random dwelling a Guardhouse, drawn as one and flagged Red's, "14 Pikemen join
+  your army.", then none left; the Refugee Camp's nine Lizard Warriors bought in the hire dialog,
+  then deserted: 169 of 169 frames read back exact, 199 of 199 made afresh the same, 169 of 169
+  changes the headless loop's; the shots looked at.

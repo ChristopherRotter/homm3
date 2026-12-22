@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use h3_map_view::asks::{Ask, Recruit};
+use h3_map_view::asks::Ask;
 use h3_map_view::hover::Hover;
 use h3_map_view::reach::Pick;
 use h3_protocol::wire::game::{Answer, Decision, GameCommand, HireAnswer, Object, Pos as WirePos};
@@ -227,10 +227,15 @@ fn a_random_dwelling_s_hire_is_accepted_under_its_drawn_name() {
                 let key = &rules.adventure().object_type(id).unwrap().key;
                 let (class, subclass) = h3_map_view::engine::dwelling_class(key.as_str()).unwrap();
                 let asked = view.step(entrance(&object));
-                // The Tower's of level 3 is the Golem Factory, of four creatures (class 20).
+                // The Tower's of level 3 is the Golem Factory (class 20), whose golems of level 5
+                // and 6 guard it: the guards' question first, under its own name too.
                 let as_drawn = match asked.ask {
                     Some(Ask::Hire { dwelling, .. }) => (17, dwelling),
-                    Some(Ask::Recruit(Recruit::Four { dwelling, .. })) => (20, dwelling),
+                    Some(Ask::Guarded {
+                        dwelling,
+                        several: true,
+                        ..
+                    }) => (20, dwelling),
                     _ => panic!("{key:?}: {asked:?}"),
                 };
                 assert_eq!(as_drawn, (class, subclass), "{key:?}");
@@ -242,6 +247,9 @@ fn a_random_dwelling_s_hire_is_accepted_under_its_drawn_name() {
                 let family = format!("{names}.{subclass}");
                 let named = assets.tables.texts.text(&family, &Args::new());
                 assert!(asked.texts[0].contains(&named), "{named}: {asked:?}");
+                if class == 20 {
+                    continue;
+                }
                 let boxes = view.ok(&asked);
                 assert_eq!(boxes.len(), usize::from(free), "{key:?}: {boxes:?}");
                 let open = view.hot.decision(RED);
