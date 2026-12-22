@@ -400,6 +400,7 @@ class Notices:
                 self.problem(f"{name} {version} has no {text}: its entry in {DATA.name} is stale")
                 continue
             part.texts.append((f"{name} {version}, {text}", read(folder / text)))
+        part.texts += [self.committed(text) for text in entry.get("committed", [])]
         self.question(f"{name} {version}", entry)
         self.platform.append(part)
 
@@ -536,7 +537,7 @@ class Notices:
         for entry in self.data.get("ported", []):
             if self.program in entry["programs"]:
                 out += ["", *wrap(f"{entry['name']}: {entry['why']}", "- ")]
-        out += ["", *paragraphs(self.data["words"]["packs"])]
+        out += ["", *paragraphs(self.facts.get("packs", self.data["words"]["packs"]))]
         out += ["", *paragraphs(self.data["words"]["list"])]
         for title, parts in (
             ("Rust packages", self.crates),
@@ -654,6 +655,8 @@ def check_map(data, target, text):
     for component in data["component"]:
         if applies(component, target):
             known |= set(component["linked"])
+    # C code cargo keeps in the library of the crate that brings it.
+    native = {library for entry in data["native"] for library in entry["linked"]}
     unknown = set()
     for path in map_inputs(text):
         library, _, member = path.removesuffix(")").partition("(")
@@ -666,7 +669,7 @@ def check_map(data, target, text):
             name = re.sub(r"-[0-9a-f]+\.rlib$", ".rlib", name)
             if "/self-contained/" in library:
                 name = f"self-contained/{name}"
-        if name not in known:
+        if name not in known and re.sub(r"-[0-9a-f]+\.rlib$", ".rlib", name) not in native:
             unknown.add(path if name.endswith(".rlib") else library)
     return sorted(unknown)
 
@@ -686,6 +689,7 @@ def stale(data):
     texts = {name for entry in data.get("crate", []) for name in entry.get("texts", [])}
     texts |= {file["text"] for entry in data.get("crate", []) for file in entry.get("file", [])}
     texts |= {name for entry in data["component"] for name in entry["texts"]}
+    texts |= {name for entry in data["native"] for name in entry["committed"]}
     texts |= set(data["rust"]["committed"])
     problems += [
         f"{DATA.name}'s text {name} is used by nothing"

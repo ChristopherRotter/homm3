@@ -298,12 +298,7 @@ pub fn run(options: &Options) -> ExitCode {
 pub(crate) fn archives_of(install: &Path) -> Vec<PathBuf> {
     let data = crate::sounds::find_ci(install, "Data").unwrap_or_else(|_| install.join("Data"));
     crate::sounds::find_ci(&data, "Video.vid").map_or_else(
-        |_| {
-            vec![
-                Path::new(env!("CARGO_MANIFEST_DIR"))
-                    .join("../../../original-data/tavern-videos.vid"),
-            ]
-        },
+        |_| vec![h3_battle_client::assets::original_data().join("tavern-videos.vid")],
         |p| vec![p],
     )
 }

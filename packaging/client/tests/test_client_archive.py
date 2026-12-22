@@ -1,0 +1,139 @@
+"""Tests of packaging/client/test-archive.py: `python3 -m unittest discover -s packaging/client/tests`
+(clients/scripts/check.sh). No network, no cargo, no program: a small folder in an archive's shape."""
+
+import hashlib
+import importlib.util
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+CLIENT = Path(__file__).resolve().parent.parent
+
+spec = importlib.util.spec_from_file_location("client_archive", CLIENT / "test-archive.py")
+script = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(script)
+
+LINUX, WINDOWS = script.LINUX, script.WINDOWS
+
+
+def elf(*libraries, more=b""):
+    """An ELF program for x86_64 that needs `libraries`: a segment of the whole file, its table."""
+    strings = b"\0" + b"".join(name.encode() + b"\0" for name in libraries)
+    at, tags = 1, []
+    for name in libraries:
+        tags.append((1, at))
+        at += len(name) + 1
+    table = 64 + 2 * 56 + len(strings)
+    tags += [(5, 64 + 2 * 56), (0, 0)]
+    head = b"\x7fELF\x02\x01" + bytes(12) + struct.pack("<H", 62) + bytes(12) + struct.pack("<Q", 64)
+    head += bytes(14) + struct.pack("<HH", 56, 2) + bytes(6)
+    size = table + 16 * len(tags)
+    segments = struct.pack("<IIQQQQQQ", 1, 4, 0, 0, 0, size, size, 1)
+    segments += struct.pack("<IIQQQQQQ", 2, 4, table, table, table, 16 * len(tags), 16 * len(tags), 1)
+    return head + segments + strings + b"".join(struct.pack("<qQ", *tag) for tag in tags) + more
+
+
+def pe(*libraries):
+    """A Windows program for x86_64 that imports `libraries`: one section, at 0x1000."""
+    start = 64 + 24 + 240 + 40
+    names, rows, at = b"", b"", 0x1000 + 20 * (len(libraries) + 1)
+    for name in libraries:
+        rows += struct.pack("<IIIII", 0, 0, 0, at, 0)
+        names += name.encode() + b"\0"
+        at += len(name) + 1
+    data = rows + bytes(20) + names
+    head = b"MZ" + bytes(58) + struct.pack("<I", 64) + b"PE\0\0\x64\x86" + struct.pack("<H", 1) + bytes(12)
+    head += struct.pack("<HH", 240, 0) + bytes(120) + struct.pack("<II", 0x1000, len(data)) + bytes(112)
+    return head + b".idata\0\0" + struct.pack("<IIII", len(data), 0x1000, len(data), start) + bytes(16) + data
+
+
+def good(target):
+    """The files of an archive with nothing wrong."""
+    source = f"homm3 client 1.2.3 for {target}\n\n    {'a' * 40}\n".encode()
+    windows = target == WINDOWS
+    return {name: b"a text\n" for name in script.FILES} | {
+        script.TARGETS[target][1]: pe("KERNEL32.dll", "msvcrt.dll") if windows else elf("libc.so.6", more=b"GLIBC_2.30\0"),
+        "SOURCE.txt": source, "NOTICES.txt": b"n" * 10_000, "LICENSE": b"Version 2, June 1991\n",
+        "README.txt": b"YOU NEED THE GAME, not affiliated, unknown publisher\n"}  # fmt: skip
+
+
+def pack(work, files, target=LINUX):
+    """The archive packaging/write-archive.py makes of `files`."""
+    folder = work / f"homm3-client-1.2.3-{target}"
+    for name, data in files.items():
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_bytes(data)
+    kind, program = script.TARGETS[target]
+    archive = work / f"{folder.name}.{kind}"
+    subprocess.run((sys.executable, CLIENT.parent / "write-archive.py", folder, archive, "--mtime", "1700000000",
+                    "--program", program), check=True)  # fmt: skip
+    return archive
+
+
+class Archives(unittest.TestCase):
+    def setUp(self):
+        held = tempfile.TemporaryDirectory()
+        self.addCleanup(held.cleanup)
+        self.work = Path(held.name)
+
+    def test_a_good_archive_passes(self):
+        for target in (LINUX, WINDOWS):
+            self.assertEqual(script.check(pack(self.work / target, good(target), target)), [])
+
+    def test_the_libraries_are_read(self):
+        self.assertEqual(script.elf_needs(elf("libc.so.6", "libm.so.6")), ["libc.so.6", "libm.so.6"])
+        self.assertEqual(script.pe_needs(pe("KERNEL32.dll", "ole32.dll")), ["KERNEL32.dll", "ole32.dll"])
+
+    def test_one_thing_wrong_is_named(self):
+        program = good(LINUX)["h3-client"]
+        cases = {
+            "original-data/install/x.txt: not expected": {"original-data/install/x.txt": b"x"},
+            "H3sprite.lod: not expected": {"H3sprite.lod": b"x"},
+            "data/packs/sod/x.h3m: not expected": {"data/packs/sod/x.h3m": b"x"},
+            "data/clients/layouts/frame.565: not expected": {"data/clients/layouts/frame.565": b"x"},
+            "data/clients/map/town/thieves.toml: not expected": {"data/clients/map/town/thieves.toml": b"x"},
+            "accounts.txt: not expected": {"accounts.txt": b"x"},
+            "h3-view: not expected": {"h3-view": b"x"},
+            "data/clients/text/en.json: not a text": {"data/clients/text/en.json": b"\x89PNG\xff"},
+            "data/clients/layouts/shell.toml: missing": {"data/clients/layouts/shell.toml": None},
+            "h3-client: a path of the machine": {"h3-client": program + b"/home/somebody/homm3/src"},
+            "h3-client: holds '/build/here'": {"h3-client": program + b"/build/here"},
+            "h3-client: not a Linux program": {"h3-client": pe()},
+            "h3-client: asks for glibc 2.39": {"h3-client": program + b"GLIBC_2.4\0GLIBC_2.39\0"},
+            "h3-client: needs libSDL3.so.0": {"h3-client": elf("libc.so.6", "libSDL3.so.0")},
+            "README.txt: a text with NUL or carriage returns": {"README.txt": good(LINUX)["README.txt"] + b"\r\n"},
+            "README.txt: does not say 'unknown publisher'": {"README.txt": b"YOU NEED THE GAME, not affiliated\n"},
+            "SOURCE.txt: built from a changed checkout": {
+                "SOURCE.txt": good(LINUX)["SOURCE.txt"] + b"LOCAL CHANGES\n"},
+            "SOURCE.txt: does not name this version": {"SOURCE.txt": b"somewhere\n"},
+            "NOTICES.txt: too short": {"NOTICES.txt": b"n"},
+        }  # fmt: skip
+        for i, (wrong, change) in enumerate(cases.items()):
+            files = {name: data for name, data in (good(LINUX) | change).items() if data is not None}
+            found = script.check(pack(self.work / str(i), files), forbidden=["/build/here"])
+            # A file in a folder of its own brings the folder.
+            found = [why for why in found if not why.startswith("original-data")] or found[-1:]
+            self.assertEqual(len(found), 1, found)
+            self.assertTrue(found[0].startswith(wrong), found)
+
+    def test_windows_program_brings_no_library_of_its_own(self):
+        archive = pack(self.work, good(WINDOWS) | {"h3-client.exe": pe("KERNEL32.dll", "libstdc++-6.dll")}, WINDOWS)
+        self.assertEqual(len(script.check(archive)), 1)
+
+    def test_a_release_names_itself(self):
+        archive = pack(self.work, good(LINUX))
+        self.assertEqual(script.check(archive, release=True), ["SOURCE.txt: names no release"])
+
+    def test_a_changed_archive_is_not_what_its_sum_says(self):
+        archive = pack(self.work, good(LINUX))
+        sums = archive.with_name(archive.name + ".sha256")
+        self.assertEqual(sums.read_text(), f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n")
+        sums.write_text(f"{'0' * 64}  {archive.name}\n")
+        self.assertEqual(script.check(archive), [f"{sums.name}: missing, or another file's"])
+
+
+if __name__ == "__main__":
+    unittest.main()
