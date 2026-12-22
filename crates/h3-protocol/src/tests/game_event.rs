@@ -1325,7 +1325,7 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             player: PlayerId::new(player),
             town: TownId::new(town),
             event,
-            creature: CreatureTypeId::from_raw(creature),
+            creature: Handle::from_raw(creature),
             count,
         },
         G::LastTownLost { player } => GameEvent::LastTownLost { player: p(player) },
@@ -2549,8 +2549,9 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
     // `PrisonEmptied`; T142a: `SpellCast`; T143a: `CastFailed`; E10 T3b1: `MeetingPartSeen`;
     // T3b2: `HeroStackSeen`; T4: `LastTownLost`, `DaysLeft`, `PlayerDefeated`, `GameOver`; T6a:
     // `PlayerHandedOver`; F5: `WalkOpened`; E12 T9b: `PlayerTakenOver`; E12 T32: `HeroGlanced`
-    // and `HeroStackGlanced` in `HeroStackSeen`'s place; E24 M8 T6c: `QuickCombatSet`).
-    assert_eq!(distinct.len(), 66, "{distinct:?}");
+    // and `HeroStackGlanced` in `HeroStackSeen`'s place; E24 M8 T6c: `QuickCombatSet`; M7 R6:
+    // `TownCreaturesAdded`).
+    assert_eq!(distinct.len(), 67, "{distinct:?}");
     for viewer in [P0, P1] {
         let wire = events(&all, Viewer::Player(viewer));
         check(&all, viewer, &wire);

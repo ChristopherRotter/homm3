@@ -332,6 +332,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A nested window closed inside an input loses its samples unless moved** (E24 M6 T6c2b): move
   its press samples and report lines into the host's before dropping it, or a press and release in
   the same batch lose the sample.
+- **The town screen's answer is as old as its last ask** (E24 M7 R6, design-m7 §7.85): the bars'
+  Upgrade (whether payable too), the ship and the growths are the engine's answer to
+  `GameQuery::TownScreen`, kept in `Facts::screens`: a window over the town screen that changes the
+  treasury or a bar's army builds its facts after it by `Hosted::facts_after` (or `facts_now`),
+  never `facts_with` on the old answers, or the next creature dialog offers no Upgrade (another
+  stack's count) or an enabled one the engine refuses.
 - **The town screen's close asks for no music** (E24 M7 T8b, design-m7 §7.63): the town's track
   plays on over the map until a hero's selection on another terrain, a click's walk's end or a
   key's step asks; asking for the map's track at the close emptied the music's queue (m7a's cut).

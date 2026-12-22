@@ -40,9 +40,9 @@ use crate::{GameRuleset, GameState};
 ///    line's count added to the town's count of the line's highest step whose dwelling is ever
 ///    built (by now: an earlier step's building counts), else lost
 ///    ([`h3_towns::event_creatures`]);
-///    since E09 T26b the owner's view told where they change it ([`Told`], TWN-VEW-004), after
-///    since E24 M7 R6 each line's creatures added ([`GameEvent::TownCreaturesAdded`],
-///    [`h3_towns::added_creatures`]).
+///    since E09 T26b the owner's view told where they change it ([`Told`], TWN-VEW-004), since
+///    E24 M7 R6 after the creatures added, one event a line
+///    ([`GameEvent::TownCreaturesAdded`], [`h3_towns::added_creatures`]).
 ///
 /// The events fire at the turn start of the town's owner only, whatever player they name, so a
 /// captured town's fire for its new owner when they name it. Day 1's fire inside the game's build

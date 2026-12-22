@@ -1,8 +1,9 @@
 //! A town's growth (E09 increment 3, design note §41, §46; survey `E09-growth.md` §1, §6): a
 //! dwelling's growth a week (TWN-GRO-001) from the town and the inputs the game computes
 //! ([`GrowthInputs`]), a dwelling's first creatures when it is built (TWN-GRO-005) and since E09
-//! T26a1 a town event's creatures (TWN-EVT-004), those added told since E24 M7 R6. The week and the month read them (`week.rs`,
-//! E09 T25b1), a neutral town's garrison week and the Portal's draw too (T25b2).
+//! T26a1 a town event's creatures (TWN-EVT-004), since E24 M7 R6 with those added
+//! ([`added_creatures`]). The week and the month read them (`week.rs`, E09 T25b1), a neutral
+//! town's garrison week and the Portal's draw too (T25b2).
 
 use h3_content::{CreatureTypeId, Ruleset, TOWN_GROWTH_LEVELS};
 use h3_contracts::FortLevel;
@@ -292,7 +293,10 @@ pub fn added_creatures(
                 (0..part.steps())
                     .filter_map(|step| part.index_of(line, step))
                     .find(|&index| rise(index) > 0)
-                    .and_then(|index| Some((part.index_creature(record, index)?, rise(index))))
+                    .and_then(|index| {
+                        let creature = part.index_creature(record, index);
+                        creature.map(|creature| (creature, rise(index)))
+                    })
             })
         })
 }
