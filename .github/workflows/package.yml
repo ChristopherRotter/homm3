@@ -146,7 +146,6 @@ jobs:
         run: |
           rustc -vV
           rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu
-          cargo fetch --locked
           python3 packaging/notices.py --check ${RELEASE:+--release}
           python3 packaging/notices.py --check --release > /dev/null 2>&1 ||
             echo "::warning::an open licence question (above): a release would stop here"

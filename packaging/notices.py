@@ -27,7 +27,9 @@ in one of its source files; a package without the text of its licence; C code or
 nobody reviewed; a part of the standard library not listed; an entry of `notices.toml` that no
 longer applies.
 
-It needs no network after `cargo fetch --locked`. Python 3.11 or later, its standard library only.
+cargo brings the packages that are not on this machine yet, dev-dependencies too, which a build of
+the program leaves out; with all of them here it asks no network. Python 3.11 or later, its standard
+library only.
 """
 
 import argparse
@@ -206,24 +208,19 @@ def scan(folder):
 def run(*command, cwd=ROOT):
     result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, encoding="utf-8")
     if result.returncode != 0:
-        hint = ""
-        if "offline" in result.stderr:
-            hint = (
-                "\n(no network is asked here: first run `cargo fetch --locked` in that workspace)"
-            )
-        raise Problem(f"{' '.join(command)}:\n{result.stderr.strip()}{hint}")
+        raise Problem(f"{' '.join(command)}:\n{result.stderr.strip()}")
     return result.stdout
 
 
 def metadata(manifest, *arguments):
     """Every package of a workspace, as cargo describes it."""
-    command = "cargo metadata --locked --offline --format-version 1".split()
+    command = "cargo metadata --locked --format-version 1".split()
     return json.loads(run(*command, *arguments, cwd=(ROOT / manifest).parent))["packages"]
 
 
 def linked_packages(manifest, package, target):
     """The packages cargo links into `package` for `target`, as `cargo build -p` resolves it."""
-    command = "cargo tree --locked --offline --prefix none --no-dedupe --format {p}".split()
+    command = "cargo tree --locked --prefix none --no-dedupe --format {p}".split()
     command += ["--edges", "normal,no-proc-macro", "--package", package, "--target", target]
     names = set()
     for line in run(*command, cwd=(ROOT / manifest).parent).splitlines():

@@ -4,13 +4,13 @@
 //! here changes `packaging/notices.toml` in the same pull request, not at the next release.
 //!
 //! The scripts are Python 3.11's and bash's and run where a release is made, on Linux; elsewhere the
-//! gate does not apply. The notices ask no network, so cargo fetches the lockfile's packages first.
+//! gate does not apply.
 //! Some of what it reads the code fingerprint leaves out (`CHANGELOG.md`, `clients/Cargo.lock`):
 //! CI's light run has this gate too.
 
 use std::process::Command;
 
-use crate::util::{cargo, run_cmd, workspace_root};
+use crate::util::{run_cmd, workspace_root};
 use crate::verify::Status;
 
 /// The command: the gate, its reason where it does not apply.
@@ -35,9 +35,6 @@ pub fn status() -> Result<Status, String> {
         "--start-directory",
         "packaging/tests",
     ])?;
-    let mut fetch = cargo();
-    fetch.args(["fetch", "--locked", "--quiet"]);
-    run_cmd(fetch)?;
     python(&["packaging/notices.py", "--check"])?;
     Ok(Status::Passed)
 }
