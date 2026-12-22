@@ -24,7 +24,8 @@ const FREE: u8 = u8::MAX;
 const OFF: u8 = u8::MAX - 1;
 
 /// Whether a point of a zone of `size` cells at `p` is too near to a zone at `o` of base `base`
-/// (template units, RMG-QUIRK-14; a water zone's its size): nearer than 0.8 of both.
+/// (template units with RMG-QUIRK-14, else its size; a water zone's its size): nearer than 0.8 of
+/// both.
 // rule: RMG-ZON-010
 fn blocks(o: [i32; 2], base: i32, p: [i32; 2], size: i32) -> bool {
     let [dx, dy] = [0, 1].map(|k| i64::from(o[k] - p[k]));
@@ -123,7 +124,11 @@ impl Points {
             let on = || (0..problem.zones()).filter(|&k| now.layout.level[k] == level);
             let zone = |k: usize| Guard {
                 at: now.layout.at[k],
-                base: problem.base[k],
+                base: if problem.partition_units {
+                    problem.base[k]
+                } else {
+                    now.sizes[k]
+                },
                 id: k as u8,
             };
             self.zones.clear();

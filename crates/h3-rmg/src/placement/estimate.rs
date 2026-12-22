@@ -196,6 +196,8 @@ const STRICT: i64 = 8;
 /// another one missed, so that a search has a slope to follow.
 const SLOPE: i64 = 2;
 /// The guide on the zones' risk of an empty fill: this part of all weights together.
+/// `strict-fixed`, whose fills find another cell (RMG-QUIRK-25), keeps it: its layouts are neither
+/// better nor worse without.
 const RISK: i64 = 5;
 
 /// The configured objectives as the search weighs them.

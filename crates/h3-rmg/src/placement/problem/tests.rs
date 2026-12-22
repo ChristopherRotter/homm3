@@ -24,6 +24,7 @@ fn input<'a>(zones: &'a [Zone], town_types: &'a [i32], levels: i32) -> Placement
         side: 36,
         levels,
         water: Water::None,
+        partition_units: true,
     }
 }
 
