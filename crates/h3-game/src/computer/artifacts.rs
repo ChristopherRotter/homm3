@@ -22,6 +22,7 @@
 
 use alloc::vec::Vec;
 
+use h3_adventure::SearchFog;
 use h3_battle::estimate::{CasterRecord, change_value, luck_values, morale_values};
 use h3_content::{
     ArtifactSlotId, ArtifactTypeId, CreatureFlag, CreatureTypeId, FULL_BP, HeroEffect, SchoolId,
@@ -412,6 +413,8 @@ pub(super) struct Valued<'a> {
     plain_fits: Vec<bool>,
     /// The player's resources by resource in place of the game's, when set ([`Self::paying`]).
     pub(super) treasury: Option<Vec<i32>>,
+    /// Whether they are the fair variant's ([`Self::under`]).
+    pub(super) fair: bool,
 }
 
 impl<'a> Valued<'a> {
@@ -469,6 +472,7 @@ impl<'a> Valued<'a> {
             slips: slips(rules),
             plain_fits,
             treasury: None,
+            fair: false,
         }
     }
 
@@ -478,6 +482,16 @@ impl<'a> Valued<'a> {
     pub(super) fn paying(self, treasury: Vec<i32>) -> Self {
         Self {
             treasury: Some(treasury),
+            ..self
+        }
+    }
+
+    /// The reads of the variant whose searches have the fog `fog` (`super::plan::Planner::fog`):
+    /// the fair one's plan counts on nothing of the original computer's alone that it declines
+    /// (AI-Q101: Town Portal's form, CPU-PLN-011; the town exchange, CPU-TWN-005).
+    pub(super) fn under(self, fog: SearchFog) -> Self {
+        Self {
+            fair: fog == SearchFog::Human,
             ..self
         }
     }

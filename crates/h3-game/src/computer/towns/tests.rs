@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 
 use h3_adventure::{
     AdventurePack, DwellingParams, HeroOnMap, Holds, ObjectKindDef, ObjectSetup, ObjectTypeDef,
-    TileMask, Visit,
+    SearchFog, TileMask, Visit,
 };
 use h3_content::{ArtifactClass, ArtifactDef, ContentPack, HeroEffectDef, ResourceDef, ResourceId};
 use h3_heroes::{HeroDetails, PrimarySkill};
@@ -1093,6 +1093,36 @@ fn a_towns_value_reads_the_allies_and_the_goals() {
         town: T1,
     };
     assert_eq!(at(Some(carry_part), &[part]), MOST);
+}
+
+// covers: CPU-TWN-005
+#[test]
+fn a_legion_part_s_worth_to_the_garrison_hero_is_not_the_fair_variant_s() {
+    // AI-Q101: the fair variant's visit hands the garrison hero nothing (CPU-TWN-026), so its plan
+    // counts on nothing there: the part carried to T0 is worth to it what the town is without one.
+    let rules = rules();
+    let part = ArtifactInstance::from(ArtifactTypeId::from_raw(118));
+    let carry_part = Goal::Transport {
+        artifact: part.artifact,
+        town: T1,
+    };
+    let state = sage_game(&rules, |s| s.victory = special(carry_part));
+    let (record, weights) = (Record::default(), [tenths(3), SignedX87::ZERO]);
+    let value = |fog, backpack: &[ArtifactInstance]| {
+        let (on_map, details) = &carrier(&state, backpack);
+        let hero = Fighter { on_map, details };
+        let reads = Valued::new(&state, &rules, (&record, &weights), hero).under(fog);
+        let asked = Asked {
+            hero: &reads,
+            record: &record,
+        };
+        town_value(asked, T0, (0, Pos::new(1, 1, 0)))
+    };
+    let plain = value(SearchFog::Computer, &[]);
+    assert!(plain < MOST);
+    assert_eq!(value(SearchFog::Computer, &[part]), MOST);
+    assert_eq!(value(SearchFog::Human, &[part]), plain);
+    assert_eq!(value(SearchFog::Human, &[]), plain);
 }
 
 // covers: CPU-TWN-005, CPU-SIM-013

@@ -16,7 +16,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::{MarketParamsDef, Pos};
+use h3_adventure::{MarketParamsDef, Pos, SearchFog};
 use h3_content::{ContentPack, FactionDef, HeroClassDef, HeroTypeDef};
 use h3_kernel::{Rng, StreamId};
 use h3_towns::{BuildingDef, BuildingRoles, Dwelling, Horde, TownCommand, TownPack};
@@ -794,6 +794,7 @@ fn choose_build(
         player: RED,
         record,
         kept,
+        fog: SearchFog::Computer,
     };
     let excluded = excluded(state, rules, RED);
     choice(&ctx, &excluded)
@@ -949,6 +950,7 @@ fn a_purchase_keeps_the_reserve_but_for_the_halls_market_and_silo_and_never_in_a
             player: RED,
             record,
             kept,
+            fog: SearchFog::Computer,
         };
         buys(&ctx, c)
     };
@@ -1018,6 +1020,7 @@ fn the_memory_holds_the_builds_in_each_phase_and_refuses_any_other_bytes() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let payment = Payment::start(&ctx, vec![1_000, 0], 1).unwrap();
     let excluded = vec![false, true, false, true];

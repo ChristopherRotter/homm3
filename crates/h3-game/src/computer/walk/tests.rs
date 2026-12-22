@@ -676,6 +676,7 @@ fn a_stretch_onto_a_camp_prepares_the_purchase_first_then_moves() {
             player: PlayerId::new(0),
             record: &mut record,
             kept: &[],
+            fog: SearchFog::Computer,
         };
         let Some(command) = errand.resume(&mut ctx) else {
             break;
@@ -3798,6 +3799,57 @@ fn a_portal_the_engine_refuses_or_sends_elsewhere_ends_the_walk_with_no_points()
     refused(&tired, to);
     // A node off any town's entrance.
     refused(&portal_game(&rules, 2, |_| {}), p(0, 1));
+}
+
+// covers: CPU-WLK-014, CPU-WLK-011, TWN-TPT-004
+#[test]
+fn the_fair_variant_s_walk_jumps_only_where_a_human_s_cast_would_and_with_its_own_points() {
+    // AI-Q101: a computer's seat with the slips, whose jump the engine makes with any points and
+    // from anywhere. The fair variant's walk makes it with the human's price left of its own
+    // points (less the overlay), 300 or at Expert 200; short of it, or where a human's cast would
+    // lead elsewhere, it ends with the points 0, the hero where it stands. The faithful one jumps.
+    use crate::computer::plan::portal::tests::{
+        BESIDE_T1, RED as OWNER, T0_ENTRANCE, portal_game, portal_rules_with,
+    };
+    let rules = portal_rules_with(true);
+    let own = |mastery| {
+        portal_game(&rules, mastery, |s| {
+            s.heroes[0].pos = BESIDE_T1;
+            s.map.objects[1].owner = Some(OWNER);
+        })
+    };
+    let near = portal_game(&rules, 1, |_| {});
+    let allied = portal_game(&rules, 1, |s| {
+        s.heroes[0].pos = BESIDE_T1;
+        s.players[1].team = 0;
+    });
+    let to = Some(T0_ENTRANCE);
+    for (state, target, least) in [
+        (&near, None, Some(300)),
+        (&own(2), to, Some(300)),
+        (&own(3), to, Some(200)),
+        (&allied, None, None),
+    ] {
+        let points = state.adventure().hero(HERO).unwrap().movement;
+        for left in [points, 300, 299, 200, 199, 1] {
+            for fog in [SearchFog::Computer, SearchFog::Human] {
+                let (mut turn, mut plans) = (turn(), Plans::default());
+                turn.spend(HERO, points - left);
+                let spent = turn.spent.clone();
+                let kept = (&mut turn, &mut plans);
+                let next = call_in(fog, (state, &rules), kept, portal_walk(T0_ENTRANCE));
+                let paid = least.is_some_and(|least| left >= least);
+                let case = (target, least, left, fog);
+                if fog == SearchFog::Computer || paid {
+                    assert_eq!(next, portal_cast(&rules, target), "{case:?}");
+                    assert_eq!(turn.spent, spent, "{case:?}");
+                } else {
+                    assert_eq!(next, Resumed::Over(HERO), "{case:?}");
+                    assert_eq!(turn.spent, [(HERO, ZEROED)], "{case:?}");
+                }
+            }
+        }
+    }
 }
 
 // covers: CPU-WLK-014, TWN-TPT-004

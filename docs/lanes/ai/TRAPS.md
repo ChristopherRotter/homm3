@@ -86,7 +86,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `portal::answer` and `portal::destination` with it; without it (the fixed side alone) the
   engine's cast's, the human's: a change to TWN-TPT-001 or -002 (the ground, the destination below
   Advanced) must move `portal::refused` and `portal::destination` with it, or the walk zeroes
-  heroes the plan sent there (no refusal, but a hero that waits every day).
+  heroes the plan sent there (no refusal, but a hero that waits every day). The fair variant goes by
+  `refused` in every profile (AI-Q101; `Valued::under` tells the plan, the walk asks `answer` again).
+- **The fair variant's own points** (AI-Q101): its Dimension Door is paid on `Turn::spent`, never in the
+  state, so a new read of a hero's points in the policy goes through `Turn::points` (the planner's
+  `on_map` has them already) and never through `HeroOnMap::movement`, or the fair player walks on
+  points it has paid away. The rules' tests cannot see it: the command is legal.
 - The walk (E31 T2j, `computer::walk`) issues `MoveHero` (a flyer's where it goes on: `FlyTo`, E12
   T39; `Walk::stretch` picks it by `ending`) over stretches that end only where the
   engine stands a hero (`ADV-MOV-009`; since F4 and E31 T5b every place of the search, a flight's

@@ -262,9 +262,14 @@ pub(in super::super) fn raise_at(state: &GameState, rules: &GameRuleset, pos: Po
 /// (its level 3) or so (its level its mastery there, castable or not); Water Walk by the Boots of
 /// Levitation or so, alike; each level lowered to the hero's own of the day's spell when that is
 /// set and lower. Town Portal so (`pathfinder_town_portal`'s own test, 0x56B074..0x56B09F, at
-/// spell 9's mastery there), its answer the computer's ([`super::portal::answer`], CPU-PLN-011).
+/// spell 9's mastery there), its answer the computer's, the fair variant's (`fair`) a human's
+/// ([`super::portal::answer`], CPU-PLN-011).
 // rule: CPU-PLN-007, CPU-PLN-011
-pub(super) fn jumps(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -> SearchJumps {
+pub(super) fn jumps(
+    state: &GameState,
+    rules: &GameRuleset,
+    (hero, fair): (Fighter<'_>, bool),
+) -> SearchJumps {
     let core = rules.core();
     let details = hero.details;
     let raise = raise_at(state, rules, hero.on_map.pos);
@@ -320,7 +325,8 @@ pub(super) fn jumps(state: &GameState, rules: &GameRuleset, hero: Fighter<'_>) -
         fly_level: Some(level(worn.flying.is_some(), fly, own.fly)),
         water_walk_level: Some(level(worn.water_walking.is_some(), walk, own.water_walk)),
         portal: portal.filter(|_| castable(portal)).and_then(|spell| {
-            super::portal::answer(state, rules, hero.on_map, (spell, mastery(portal)))
+            let asked = (hero.on_map, fair);
+            super::portal::answer(state, rules, asked, (spell, mastery(portal)))
         }),
     }
 }

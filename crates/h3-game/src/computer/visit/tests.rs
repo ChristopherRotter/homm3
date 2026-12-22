@@ -142,6 +142,16 @@ fn drive(
     record: &mut Record,
     visit: Visit,
 ) -> Vec<GameCommand> {
+    drive_in(SearchFog::Computer, (state, rules), record, visit)
+}
+
+/// [`drive`] in the variant whose fog is `fog`.
+fn drive_in(
+    fog: SearchFog,
+    (state, rules): (&mut GameState, &GameRuleset),
+    record: &mut Record,
+    visit: Visit,
+) -> Vec<GameCommand> {
     let mut errand = Errand::of(Routine::Visit(visit));
     let mut commands = Vec::new();
     loop {
@@ -151,6 +161,7 @@ fn drive(
             player: RED,
             record: &mut *record,
             kept: &[],
+            fog,
         };
         let Some(command) = errand.resume(&mut ctx) else {
             return commands;
@@ -364,6 +375,7 @@ fn a_visit_ends_at_once_for_a_hero_off_the_map_and_has_one_encoding_per_stage() 
         player: RED,
         record: &mut even(),
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let mut queue = Vec::new();
     assert!(!gone.next(&mut ctx, &mut queue));
@@ -686,6 +698,7 @@ fn fair_visit(state: &mut GameState, rules: &GameRuleset, record: &mut Record) -
             player: RED,
             record,
             kept: &[],
+            fog: SearchFog::Computer,
         };
         let Some(command) = errand.resume(&mut ctx) else {
             return commands;
@@ -785,6 +798,7 @@ fn a_fair_visit_opens_no_window_that_shows_no_stock() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     assert!(opens(&ctx, state.towns().get(T0).unwrap()));
     let slots = (&[0, 14, 30, 31][..], &[(0, GOG, 250)][..], &[][..]);
@@ -857,6 +871,7 @@ fn the_price_is_the_traders_in_the_resource_cheapest_at_its_weight() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let ring = ArtifactTypeId::from_raw(12);
     let wood = ResourceId::from_raw(1);
@@ -1282,6 +1297,31 @@ fn above_easy_the_visitor_and_the_garrison_hero_exchange_artifacts_where_the_eng
     }
 }
 
+// covers: CPU-TWN-026, TWN-ROW-006
+#[test]
+fn the_fair_variant_moves_no_artifact_between_a_town_s_two_heroes() {
+    // AI-Q101: where the engine admits a computer player's exchange the faithful variant gives the
+    // ring to the garrison hero, the fair one as a human nothing; the visit's other commands are
+    // the same.
+    let rules = exchange_rules(true);
+    let ring = ArtifactPlace::Worn(h3_heroes::Position(2));
+    let [faithful, fair] = [SearchFog::Computer, SearchFog::Human].map(|fog| {
+        let (mut state, visitor) = garrisoned(&rules, 1);
+        let visit = Visit::new(visitor, T0, (true, false));
+        let commands = drive_in(fog, (&mut state, &rules), &mut even(), visit);
+        let given = Step::Artifact((visitor, ring), (HERO, ring)).command();
+        (commands, given, worn_by(&state, visitor)[2])
+    });
+    assert_eq!((faithful.2, fair.2), (None, Some(20)));
+    let moves = |command: &GameCommand| {
+        matches!(command, GameCommand::Manage(crate::Manage::Artifact { .. }))
+    };
+    assert!(faithful.0.contains(&faithful.1), "{faithful:?}");
+    assert!(!fair.0.iter().any(moves), "{fair:?}");
+    let rest: Vec<_> = faithful.0.into_iter().filter(|c| !moves(c)).collect();
+    assert_eq!(rest, fair.0);
+}
+
 /// [`upgrade`]'s next upgrade of red's hero at T0 from position `at` on `state`.
 fn next_upgrade(state: &GameState, rules: &GameRuleset, at: u8) -> Option<(u8, Step)> {
     let mut record = even();
@@ -1291,6 +1331,7 @@ fn next_upgrade(state: &GameState, rules: &GameRuleset, at: u8) -> Option<(u8, S
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     upgrade(&ctx, (HERO, T0), state.towns().get(T0).unwrap(), at)
 }
@@ -1339,6 +1380,7 @@ fn the_upgrades_take_the_levels_then_the_slots_each_stack_whole_while_the_treasu
             player: RED,
             record: &mut record,
             kept: &[],
+            fog: SearchFog::Computer,
         };
         let record_town = ctx.state.towns().get(T0).unwrap();
         upgrade(&ctx, (HeroId::new(9), T0), record_town, 0)

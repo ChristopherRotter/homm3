@@ -11,6 +11,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use h3_adventure::SearchFog;
 use h3_content::{Affects, ContentPack, HeroEffectDef};
 use h3_content_battle::{AbilityDef, BattlePack};
 use h3_contracts::ArmyStack;
@@ -397,6 +398,7 @@ fn offered(
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let steps = exchanged(&ctx, (giver, receiver));
     for &step in &steps {

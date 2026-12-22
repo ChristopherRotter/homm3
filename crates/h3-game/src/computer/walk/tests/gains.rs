@@ -119,6 +119,7 @@ fn follow(state: &mut GameState, rules: &GameRuleset, turn: &mut Turn) -> Vec<Ga
             player: RED,
             record: &mut turn.record,
             kept: &[],
+            fog: SearchFog::Computer,
         };
         let Some(command) = errand.resume(&mut ctx) else {
             break;
@@ -295,6 +296,7 @@ fn follow_none(state: &mut GameState, rules: &GameRuleset, turn: &mut Turn) -> R
                 player: RED,
                 record: &mut turn.record,
                 kept: &[],
+                fog: SearchFog::Computer,
             };
             assert_eq!(errand.resume(&mut ctx), None);
             let walk = turn.walk.take().unwrap();

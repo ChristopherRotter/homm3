@@ -200,7 +200,7 @@ impl<'a> Planner<'a> {
             record,
             danger,
             flag,
-            jumps: reach::jumps(state, rules, hero),
+            jumps: reach::jumps(state, rules, (hero, valued.fair)),
             mode: SearchMode::Plan,
             marks: &[],
             spent: &[],

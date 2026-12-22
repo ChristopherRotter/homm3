@@ -349,8 +349,9 @@ fn prospects(hiring: &Hiring<'_>, offer: &Offered<'_>, town: TownId) -> i32 {
         details: offer.details,
     };
     let caster = spells::record(state, rules, fighter);
-    let valued =
-        Valued::with(state, rules, (&turn.record, &weights), (fighter, caster)).paying(left);
+    let valued = Valued::with(state, rules, (&turn.record, &weights), (fighter, caster))
+        .paying(left)
+        .under(hiring.fog);
     let danger = Danger::default();
     let planner = Planner {
         mode: SearchMode::Replan,

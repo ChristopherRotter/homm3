@@ -514,10 +514,13 @@ fn jumps_of(
     jumps(
         state,
         rules,
-        Fighter {
-            on_map,
-            details: &details,
-        },
+        (
+            Fighter {
+                on_map,
+                details: &details,
+            },
+            false,
+        ),
     )
 }
 
