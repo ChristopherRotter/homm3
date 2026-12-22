@@ -2221,3 +2221,13 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
 - **Tests:** `h3-map-view`'s `timeline/tests/options.rs` (each setting's every value against the read table, a
   change in the middle of play and of another's step, the others' walks in a server's view at each speed);
   `h3-map-client`'s `window/options.rs`.
+- **Checks:** on 79feb16fc (`master` 54e5d3738 merged in), by hand on GitHub: `clients.yml` (run 51193927596: fmt,
+  clippy, every test, the coverage 100 %): passed; `check-lane`, `check-stubs`, `check-exe-map`, `check-docs` and
+  `exe.py check`, `cited`. On the installation: `h3-map-client`'s `play`, `window` and `dialogs` tests (160),
+  `h3-client`'s `in_play` and `replay_play`; `h3map.py drawn` of the walks, the computers' turns, the attacks
+  and the `game-*` records: every frame and line as recorded. The shell played headless on Arrogance: the options set in the
+  real dialog (Hero Speed 4, the scroll 3, Show Route and the reminder off), then one click a walk with no
+  path left after it and End Turn without a question; a `settings.toml` with Walk Speed 1 and Show Route off held
+  from the next start (a new frame every 50 ms, four tiles in 800 ms).
+- **Left:** `MCL-STUB-96`; the cover's time with E31's computers (`MCL-STUB-5`); two windows on a server at each
+  Enemy Speed, and Blackout, by hand (tested in the timeline alone).
