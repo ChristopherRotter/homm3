@@ -611,6 +611,9 @@ pub enum Manage {
         /// The creature the stack becomes (checked against the hero's specialty).
         target: u16,
     },
+    /// Passes the action of the open trade, a network game's meeting of two humans' heroes, to its
+    /// other player (GAM-TEM-005; v159): the acting player's alone, in its turn or not.
+    Pass {},
 }
 
 /// An army command (`h3_adventure::ArmyCommand`).
@@ -1157,6 +1160,10 @@ pub enum ManageReject {
     LastHero {},
     /// The hero's specialty does not upgrade the stack into the target (GAM-MAN-004; v156).
     NoUpgrade {},
+    /// The action passed with no trade open (GAM-TEM-005; v159).
+    NoTrade {},
+    /// The trade's other player acts (GAM-TEM-005; v159).
+    NotActing {},
 }
 
 /// Why an army command was refused (`h3_adventure::ArmyCommandError`).

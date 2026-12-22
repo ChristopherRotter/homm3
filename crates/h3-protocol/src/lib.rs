@@ -691,7 +691,13 @@ pub mod wire;
 /// `TimedMarkChanged`: the Stables'), as after a command.
 /// v159 (E24 M6 T9, the map client lane's sub-lane 1, `cross-lane` adventure and server;
 /// ADV-MKT-004): `GameEvent::ResourceSent`, who sent a player a resource by a market's transfer
-/// and how much, to the receiver alone, after the gain it made.
+/// and how much, to the receiver alone, after the gain it made. GAM-TEM-005: a meeting of two
+/// humans' heroes in a game of connections, told to both: `wire::game::GameObservation::trade`
+/// (`wire::game::Trade`), `GameEvent::TradeOpened`, `TradePassed` and `TradeClosed`, the visitor
+/// shown whole to the visited hero's owner (`MeetingPartSeen`, its facts in `GameFacts`), each
+/// change of either hero told to both; `wire::game::Manage::Pass`, and the visited hero's owner's
+/// `Manage::Artifact`, `Assemble` and `Disassemble` outside its turn while it acts; refused
+/// `ManageReject::NoTrade` and `NotActing`.
 pub const PROTOCOL_VERSION: u32 = 159;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when

@@ -60,6 +60,7 @@ mod prison;
 mod rests;
 pub(crate) mod score;
 mod specialty;
+mod trade;
 mod walk;
 pub(crate) mod world;
 
@@ -68,6 +69,7 @@ pub use battle::OpenBattle;
 pub(crate) use battle::{raised_count, seen_by};
 pub use cast::BookSpell;
 pub use day::MonthKind;
+pub use trade::Trade;
 
 /// A player of a running game.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -142,6 +144,10 @@ enum Decision {
         owner: PlayerId,
         /// The visitor, then the visited hero.
         heroes: [HeroId; 2],
+        /// In a network game's meeting of two humans' heroes (GAM-TEM-005, E24 M6 T9; the module
+        /// `trade`), whether the visited hero's owner acts, else the visitor's; none for every
+        /// other meeting.
+        trade: Option<bool>,
     },
     /// An army dialog (GAM-DEC-004, E08 T51b): the group of an accepted join its hero's army had
     /// no room for, held as a small army without a hero (the original's local army) until its
@@ -449,6 +455,9 @@ pub struct GameState {
     /// The fixtures' switch (E10 decision 26, [`GameState::endless`]): no check defeats a player
     /// or ends the game.
     endless: bool,
+    /// Whether the game is a network game with allies ([`GameState::networked`], GAM-TEM-005; E24
+    /// M6 T9): a meeting of two humans' heroes is a trade.
+    networked: bool,
     /// The player whose human dug the Grail up last (GAM-SCO-001; E10 T10c, increment 2's design
     /// note §32), [`NO_GRAIL_FINDER`] for none: the original's `grail_finder` 0x69950C (−1 none),
     /// set by a human current player's dig (0x40EFF3), the score's + 25. A byte, not an
@@ -651,6 +660,7 @@ impl GameState {
             result: None,
             human_at_build: setup.players.iter().any(|player| player.human),
             endless: false,
+            networked: false,
             grail_finder: NO_GRAIL_FINDER,
         };
         // rule: TWN-GLD-005
@@ -1206,14 +1216,29 @@ impl GameState {
             }
         }
         let heroes = [visitor, visited];
+        // rule: GAM-TEM-005
+        let with = ally.filter(|&owner| self.opens_trade(player, owner));
         self.push_decision(Decision::Meeting {
             owner: player,
             heroes,
+            trade: with.map(|_| false),
         });
         sink.emit(GameEvent::MeetingOpened { player, heroes });
         // rule: GAM-TEM-003
         if ally.is_some() {
             self.tell_meeting_ally(player, visited, sink);
+        }
+        // E24 M6 T9 (GAM-TEM-005): both told the trade, the visited hero's owner the visitor whole.
+        if let Some(owner) = with {
+            let trade = Trade {
+                heroes,
+                players: [player, owner],
+                visited: false,
+            };
+            for player in trade.players {
+                sink.emit(GameEvent::TradeOpened { player, trade });
+            }
+            self.tell_meeting_ally(owner, visitor, sink);
         }
     }
 
@@ -1562,8 +1587,13 @@ impl GameState {
         decision: Decision,
         sink: &mut S,
     ) {
+        let trade = self.trade(player);
         self.close(at);
         sink.emit(GameEvent::DecisionClosed { player });
+        // rule: GAM-TEM-005
+        if let Some(trade) = trade {
+            trade::tell_closed(trade, sink);
+        }
         match decision {
             Decision::ArmyDialog {
                 hero,
@@ -1658,8 +1688,13 @@ impl GameState {
     }
 
     /// The ally's hero of `player`'s first open decision, if it is a meeting with one
-    /// (GAM-TEM-003; E10 T3b1): its visited hero when that is another player's, an ally's.
+    /// (GAM-TEM-003; E10 T3b1): its visited hero when that is another player's, an ally's; since
+    /// E24 M6 T9 the visitor too for the visited hero's owner in a trade (GAM-TEM-005), whose
+    /// screen shows it.
     pub fn meeting_ally_of(&self, player: PlayerId) -> Option<HeroId> {
+        if let Some(trade) = self.trade(player) {
+            return Some(trade.other(player));
+        }
         let [_, visited] = self.meeting(player)?;
         self.adventure
             .hero(visited)
@@ -2392,7 +2427,12 @@ impl CanonicalHash for GameState {
         // E10 T10c (v45's encoding extended, no earlier state hashing otherwise): the switch's
         // byte's bit 1 marks a Grail finder, whose id follows.
         let finder = self.grail_finder();
-        h.write_u8(u8::from(self.endless) | u8::from(finder.is_some()) << 1);
+        // E24 M6 T9 (v51's encoding extended the same way): its bit 2 a network game with allies.
+        h.write_u8(
+            u8::from(self.endless)
+                | u8::from(finder.is_some()) << 1
+                | u8::from(self.networked) << 2,
+        );
         if let Some(finder) = finder {
             h.write_u8(finder.raw());
         }
@@ -2477,11 +2517,20 @@ impl CanonicalHash for GameState {
                     h.write_u8(offered.wisdom);
                     h.write_u8(offered.school);
                 }
-                Decision::Meeting { owner, heroes } => {
+                Decision::Meeting {
+                    owner,
+                    heroes,
+                    trade,
+                } => {
                     h.write_u8(3);
                     h.write_u8(owner.raw());
                     for hero in heroes {
                         h.write_u16(hero.raw());
+                    }
+                    // Who acts in a trade (E24 M6 T9, GAM-TEM-005): 0 none, 1 the visitor's
+                    // owner, 2 the visited hero's; written in a network game with allies alone.
+                    if self.networked {
+                        h.write_u8(trade.map_or(0, |visited| 1 + u8::from(visited)));
                     }
                 }
                 Decision::ArmyDialog {

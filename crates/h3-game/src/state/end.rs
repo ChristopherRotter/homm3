@@ -305,6 +305,8 @@ impl GameState {
         // movement bonus from its next maximum, ADV-MOV-014, its kind kept).
         self.adventure.set_human(player, false);
         sink.emit(GameEvent::PlayerHandedOver { player });
+        // rule: GAM-TEM-005
+        self.end_trade(player, sink);
         Ok(())
     }
 

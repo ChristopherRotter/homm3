@@ -385,6 +385,7 @@ fn prefix(replay: &Replay, (commands, day, hash): (usize, u32, u64)) -> Replay {
         difficulty: replay.difficulty,
         players: replay.players.clone(),
         endless: replay.endless,
+        networked: replay.networked,
         commands: replay.commands[..commands].to_vec(),
         checkpoint_every: replay.checkpoint_every,
         checkpoints: replay.checkpoints[..checkpoints].to_vec(),

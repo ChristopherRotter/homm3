@@ -32,7 +32,7 @@ use crate::command::{
 };
 use crate::manage::Manage;
 use crate::state::Together;
-use crate::{GameRuleset, GameState, OpenBattle};
+use crate::{GameRuleset, GameState, OpenBattle, Trade};
 
 /// The commands `actor` may issue now but its moves: with an open battle the battle's legal
 /// commands for its side while that side is to act, and none while the other side is
@@ -510,16 +510,16 @@ pub fn legal_management(
     hero: HeroId,
 ) -> Vec<Manage> {
     let own = match actor {
-        Actor::Player(player) => state.check_managing(player).ok().and_then(|together| {
+        Actor::Player(player) => state.managed(player).ok().and_then(|(together, trade)| {
             let details = state
                 .own_details(player, hero)
                 .ok()
                 .or_else(|| taken_details(state, rules, (player, together), hero))?;
-            Some((player, together, details))
+            Some((player, (together, trade), details))
         }),
         Actor::System => None,
     };
-    let Some((player, together, details)) = own else {
+    let Some((player, (together, trade), details)) = own else {
         return Vec::new();
     };
     let (core, part) = (rules.core(), rules.adventure());
@@ -631,7 +631,20 @@ pub fn legal_management(
     if let Some(ally) = ally {
         with_ally(state, rules, (player, ally), &mut listed);
     }
+    // rule: GAM-TEM-005
+    if let Some(trade) = trade {
+        in_trade(player, (&trade, hero), &mut listed);
+    }
     listed
+}
+
+/// Keeps of `listed`, the commands of `player` on its hero `hero` while it acts in `trade`, those
+/// the trade takes ([`Trade::takes`], GAM-TEM-005; E24 M6 T9), the pass after its met hero's.
+#[cold]
+#[inline(never)]
+fn in_trade(player: PlayerId, (trade, hero): (&Trade, HeroId), listed: &mut Vec<Manage>) {
+    listed.retain(|command| trade.takes(player, command));
+    listed.extend(trade.heroes.contains(&hero).then_some(Manage::Pass));
 }
 
 /// Keeps of `listed`, the commands of `player`'s meeting with the ally's hero `ally`, those that
@@ -752,7 +765,11 @@ pub fn split_range(
         return None;
     };
     let armies = (from.army, (to.army != from.army).then_some(to.army));
-    let together = state.check_managing(player).ok()?;
+    let (together, trade) = state.managed(player).ok()?;
+    // rule: GAM-TEM-005
+    if trade.is_some_and(|trade| trade.players[0] != player) {
+        return None;
+    }
     state.admits_army(player, together, armies).ok()?;
     let beside = state.beside(rules, player, together);
     state

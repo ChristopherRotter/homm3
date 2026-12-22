@@ -32,7 +32,7 @@ use crate::looks::HeroLooks;
 use crate::town::puzzle::ObeliskCount;
 use crate::town::tavern::TavernHeroView;
 use crate::town::view::{TownView, town_views, views_of};
-use crate::{Bonus, GameRuleset, GameState, Handicap, MonthKind, WeekKind};
+use crate::{Bonus, GameRuleset, GameState, Handicap, MonthKind, Trade, WeekKind};
 
 /// Who an observation or an event's projection is for (ADR-0017 point 2). The spectator, who
 /// sees public facts only, comes with the server lane as an additive variant.
@@ -73,6 +73,10 @@ pub struct GameObservation {
     /// players' never show. While it is open the viewer's only legal commands are
     /// its answers, and in a meeting or an army dialog the management commands on what it holds.
     pub decision: Option<DecisionView>,
+    /// The trade the viewer takes part in (GAM-TEM-005; E24 M6 T9): its own open meeting with
+    /// another human's hero in a network game, or that of the player its hero is met by, whose
+    /// decision it is.
+    pub trade: Option<Trade>,
     /// The heroes the viewer sees on the adventure map (its own and the others its explored tiles
     /// show) and, since E09 T28a, its own garrison heroes, by id: each hero's type (and so its
     /// class), and the details of its own only (GAM-HER-001, E08 T18b; survey `E08-battles.md`
@@ -657,6 +661,8 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
             .map_or_else(Vec::new, <[u32]>::to_vec),
         events_today: state.events_today(player),
         decision: decision(state, rules, player),
+        // rule: GAM-TEM-005
+        trade: state.trade(player),
         heroes: hero_infos(
             (state, rules),
             (player, state.meeting_ally_of(player)),
@@ -884,6 +890,9 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
             }),
         GameEvent::ResourceGained { player: owner, .. }
         | GameEvent::ResourceSent { player: owner, .. }
+        | GameEvent::TradeOpened { player: owner, .. }
+        | GameEvent::TradePassed { player: owner, .. }
+        | GameEvent::TradeClosed { player: owner }
         | GameEvent::ResourceLost { player: owner, .. }
         | GameEvent::ResourcePaid { player: owner, .. }
         | GameEvent::TownBuilt { player: owner, .. }

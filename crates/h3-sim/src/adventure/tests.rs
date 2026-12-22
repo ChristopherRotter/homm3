@@ -1459,6 +1459,19 @@ fn an_endless_replay_verifies_as_endless_alone() {
             Err(replay::ReplayError::HashMismatch { step: 1, .. })
         ));
     }
+    // A network game's (format v45, GAM-TEM-005): kept so only with allies.
+    let networked = replay::Replay {
+        networked: true,
+        ..plain
+    };
+    let mut allied = (**DUEL_SETUP).clone();
+    for player in &mut allied.players {
+        player.team = 0;
+    }
+    for (setup, kept) in [(&**DUEL_SETUP, false), (&allied, true)] {
+        let state = networked.new_game(&FAITHFUL, setup).unwrap();
+        assert_eq!(state.is_networked(), kept);
+    }
 }
 
 /// Every way a replay can go wrong is reported, the first one found.

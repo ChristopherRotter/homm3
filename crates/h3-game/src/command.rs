@@ -28,7 +28,7 @@ use crate::town::hire::{HiredPart, TavernError};
 use crate::town::tavern::{TavernHero, TavernPart};
 use crate::town::thieves::GuildPart;
 use crate::town::view::{GarrisonStackView, TownBuildingsView};
-use crate::{GameRuleset, GameState, MonthKind, OpenBattle, WeekKind};
+use crate::{GameRuleset, GameState, MonthKind, OpenBattle, Trade, WeekKind};
 
 /// Who issues a command (ADR-0017 point 2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -906,8 +906,33 @@ pub enum GameEvent {
         /// The visitor, then the visited hero.
         heroes: [HeroId; 2],
     },
+    /// The meeting that just opened is a trade (GAM-TEM-005; E24 M6 T9: a network game's meeting of
+    /// two humans' heroes), told to each of its players after [`Self::MeetingOpened`] and the ally's
+    /// hero's parts; to the visited hero's owner the visitor's parts follow
+    /// ([`Self::MeetingPartSeen`]): its machine opens the exchange screen too. Seen by `player`.
+    TradeOpened {
+        /// One of its players.
+        player: PlayerId,
+        /// The trade: who meets, and who acts first.
+        trade: Trade,
+    },
+    /// The action of the trade passed to its other player (GAM-TEM-005), told to each of the two.
+    TradePassed {
+        /// One of its players.
+        player: PlayerId,
+        /// Whether the visited hero's owner acts now, else the visitor's.
+        visited: bool,
+    },
+    /// The trade closed (GAM-TEM-005), told to each of the two: after the visitor's owner's
+    /// [`Self::DecisionClosed`], or once one of them is no human's seat any more. It ends the
+    /// visited hero's owner's view of the visitor's details.
+    TradeClosed {
+        /// One of its players.
+        player: PlayerId,
+    },
     /// A part of the meeting's ally's hero as the visitor's owner sees it while the meeting is
-    /// open (GAM-TEM-003; E10 T3b1), told after [`Self::MeetingOpened`], one per part in
+    /// open (GAM-TEM-003; E10 T3b1; since E24 M6 T9 the visitor as the visited hero's owner sees it
+    /// in a trade, GAM-TEM-005), told after [`Self::MeetingOpened`], one per part in
     /// [`MeetingPart`]'s order; the meeting's close ends that view. Seen by `player`.
     MeetingPartSeen {
         /// The visitor's owner.

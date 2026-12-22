@@ -336,6 +336,8 @@ fn manage(m: EngineManage) -> Manage {
         },
         EngineManage::Dismiss { hero } => Manage::Dismiss { hero: hero.raw() },
         // E12 T46 (v156).
+        // E24 M6 T9 (v159).
+        EngineManage::Pass => Manage::Pass {},
         EngineManage::Upgrade { hero, slot, target } => Manage::Upgrade {
             hero: hero.raw(),
             slot,
@@ -711,6 +713,7 @@ fn manage_to_engine(m: Manage) -> EngineManage {
         Manage::Dismiss { hero } => EngineManage::Dismiss {
             hero: HeroId::new(hero),
         },
+        Manage::Pass {} => EngineManage::Pass,
         Manage::Upgrade { hero, slot, target } => EngineManage::Upgrade {
             hero: HeroId::new(hero),
             slot,
@@ -1040,5 +1043,8 @@ fn manage_reject(error: ManageError) -> ManageReject {
         ManageError::Critical => ManageReject::Critical {},
         ManageError::LastHero => ManageReject::LastHero {},
         ManageError::NoUpgrade => ManageReject::NoUpgrade {},
+        // E24 M6 T9 (v159).
+        ManageError::NoTrade => ManageReject::NoTrade {},
+        ManageError::NotActing => ManageReject::NotActing {},
     }
 }

@@ -21,7 +21,7 @@ use h3_adventure::{
     UniversityVisit as EngineVisit,
 };
 use h3_content::{CreatureTypeId, Formation as EngineFormation, HeroTypeId, ResourceId, SpellId};
-use h3_contracts::{ArmyStack as EngineStack, FortLevel, TownId};
+use h3_contracts::{ArmyStack as EngineStack, FortLevel, HeroId, PlayerId, TownId};
 use h3_game::{
     AltarView, DecisionView, GameRuleset, GameState, GarrisonStackView, GarrisonView,
     GuardsSeen as EngineGuardsSeen, GuildHero as EngineGuildHero, GuildPart as EngineGuildPart,
@@ -55,8 +55,8 @@ use crate::wire::game::{
     QuestMission, QuestMonster, QuickFacts, ResourceChange, ResourceLot, RevealedArea,
     RevealedView, Reward, SaleLots, Score, SkillLevel, SlotState, StackFacts, StartBonus,
     StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town,
-    TownBuildings, TownOwnerFacts, TradeLot, TypeLook, UniversitySeen, UniversityVisit, Victory,
-    VisitBonus, Week,
+    TownBuildings, TownOwnerFacts, Trade, TradeLot, TypeLook, UniversitySeen, UniversityVisit,
+    Victory, VisitBonus, Week,
 };
 
 mod command;
@@ -226,6 +226,20 @@ pub(crate) fn reveal_view(r: &h3_game::GameReveal) -> GameReveal {
     }
 }
 
+/// A trade on the wire.
+pub(crate) fn trade_view(trade: h3_game::Trade) -> Trade {
+    let h3_game::Trade {
+        heroes,
+        players,
+        visited,
+    } = trade;
+    Trade {
+        heroes: heroes.map(HeroId::raw),
+        players: players.map(PlayerId::raw),
+        visited,
+    }
+}
+
 /// A game observation on the wire.
 pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
     let h3_game::GameObservation {
@@ -238,6 +252,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         treasury,
         events_today,
         decision,
+        trade,
         heroes,
         hero_looks,
         hero_list,
@@ -285,6 +300,7 @@ pub(crate) fn observation(o: &h3_game::GameObservation) -> GameObservation {
         treasury: treasury.clone(),
         events_today: events_today.clone(),
         decision: decision.as_ref().map(decision_view),
+        trade: trade.map(trade_view),
         heroes: heroes.iter().map(hero_info).collect(),
         hero_looks: looks_wire(hero_looks),
         hero_list: hero_list.iter().map(|hero| hero.raw()).collect(),

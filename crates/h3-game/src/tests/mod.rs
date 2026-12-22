@@ -58,6 +58,7 @@ mod specialty;
 mod start;
 mod state;
 mod system;
+mod trades;
 mod visions;
 mod visitables;
 mod walks;

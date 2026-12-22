@@ -22,7 +22,7 @@ use h3_heroes::{
     disassemble_changes, move_changes,
 };
 
-use super::{Decision, GameState, Together};
+use super::{Decision, GameState, Together, Trade};
 use crate::command::{Actor, GameCommandError, GameEvent, Sink};
 use crate::manage::{Manage, ManageError};
 use crate::{GameRuleset, garrisons};
@@ -57,7 +57,22 @@ impl GameState {
         command: Manage,
         sink: &mut S,
     ) -> Result<(), GameCommandError> {
-        let together = self.check_managing(player)?;
+        let (together, trade) = self.managed(player)?;
+        // rule: GAM-TEM-005
+        if let Some(trade) = trade {
+            return self.manage_in_trade(rules, (player, together, trade), command, sink);
+        }
+        self.manage_together(rules, (player, together), command, sink)
+    }
+
+    /// [`Self::manage`] with what `player`'s open decision holds `together` for it found.
+    pub(super) fn manage_together<S: Sink>(
+        &mut self,
+        rules: &GameRuleset,
+        (player, together): (PlayerId, Together),
+        command: Manage,
+        sink: &mut S,
+    ) -> Result<(), GameCommandError> {
         // rule: GAM-TEM-003
         if let Some(ally) = self.meeting_ally(player, together) {
             let taken = self.takes_from_allies(rules, player);
@@ -76,21 +91,44 @@ impl GameState {
             | Manage::Tactics { .. }
             | Manage::Assemble { .. }
             | Manage::Disassemble { .. }
-            | Manage::Upgrade { .. } => {}
+            | Manage::Upgrade { .. }
+            | Manage::Pass => {}
         }
         self.manage_checked(rules, player, together, command, sink)
     }
 
+    /// What `player`'s management commands may name together now ([`Self::check_managing`]), with
+    /// the trade it acts in, if one is open (GAM-TEM-005; E24 M6 T9): the visited hero's owner's
+    /// commands go by the visitor's owner's meeting, outside its own turn.
+    ///
+    /// # Errors
+    ///
+    /// [`Self::check_managing`]'s; [`ManageError::NotActing`] while the trade's other player acts.
+    // rule: GAM-TEM-005
+    pub(crate) fn managed(
+        &self,
+        player: PlayerId,
+    ) -> Result<(Together, Option<Trade>), GameCommandError> {
+        if self.networked
+            && let Some(trade) = self.trade(player)
+        {
+            return self.trading(player, trade);
+        }
+        self.check_managing(player).map(|together| (together, None))
+    }
+
     /// The ally's hero of `player`'s open meeting `together`, if it holds one (GAM-TEM-003; E10
-    /// T3b1): its visited hero when that is not the player's (the visitor always is).
+    /// T3b1): its visited hero when that is not the player's; since E24 M6 T9 the visitor for the
+    /// visited hero's owner in a trade (GAM-TEM-005).
     pub(crate) fn meeting_ally(&self, player: PlayerId, together: Together) -> Option<HeroId> {
-        let Together::Meeting([_, visited]) = together else {
+        let Together::Meeting([visitor, visited]) = together else {
             return None;
         };
-        self.adventure
-            .hero(visited)
-            .filter(|on| on.owner != player)
-            .map(|_| visited)
+        let others = |hero: HeroId| {
+            let on = self.adventure.hero(hero);
+            on.filter(|on| on.owner != player).map(|_| hero)
+        };
+        others(visited).or_else(|| self.networked.then(|| others(visitor)).flatten())
     }
 
     /// Whether `player`'s open meeting with an ally's hero takes from it as from its own
@@ -199,6 +237,7 @@ impl GameState {
             | Manage::Disassemble { hero, .. }
             | Manage::Dismiss { hero }
             | Manage::Upgrade { hero, .. } => hero == ally,
+            Manage::Pass => false,
         };
         if refused {
             Err(GameCommandError::AllyHero(ally))
@@ -355,6 +394,9 @@ impl GameState {
             Manage::Upgrade { hero, slot, target } => {
                 self.upgrade_by_specialty(rules, player, (hero, slot, target), sink)?;
             }
+            // The trade's own (`manage_in_trade`): there is none.
+            // rule: GAM-TEM-005
+            Manage::Pass => return Err(ManageError::NoTrade.into()),
         }
         Ok(())
     }

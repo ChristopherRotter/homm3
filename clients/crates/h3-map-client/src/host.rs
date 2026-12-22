@@ -512,6 +512,7 @@ impl<'r> Local<'r> {
             difficulty: game.setup.difficulty,
             players: PlayerChoices::of(&game.setup),
             endless: false,
+            networked: false,
             commands,
             checkpoint_every: journal.checkpoint_every,
             checkpoints: journal.checkpoints.clone(),
