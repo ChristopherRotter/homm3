@@ -84,15 +84,15 @@ fn next<S: Waiting>(launch: &mut Launch<S>) -> Went {
         if went != Went::default() {
             return went;
         }
-        std::thread::sleep(std::time::Duration::from_millis(1));
+        thread::sleep(std::time::Duration::from_millis(1));
     }
 }
 
 #[test]
 fn a_seat_dialed_beside_the_window_tells_what_happened_and_goes_on_or_is_lost() {
     let dialed = |seat: Result<Told, String>| {
-        let dialing = thread::spawn(move || (seat, vec!["dialed".to_owned()]));
-        Launch::at(Stage::Dialing(dialing), false)
+        let dialing = beside(move || (seat, vec!["dialed".to_owned()]));
+        Launch::at(Stage::Dialing(dialing.unwrap()), false)
     };
     let mut launch = dialed(Ok(told([waits(false, false)])));
     assert_eq!(launch.transfer(), Some(Transfer::new(false, 0, 1)));
@@ -104,7 +104,7 @@ fn a_seat_dialed_beside_the_window_tells_what_happened_and_goes_on_or_is_lost() 
     assert_eq!(went.lost.as_deref(), Some("refused: NoSuchGame"));
     assert_eq!(went.notes, ["dialed"]);
     let mut launch: Launch<Told> = Launch::at(
-        Stage::Dialing(thread::spawn(|| panic!("a dial that ends so"))),
+        Stage::Dialing(beside(|| panic!("a dial that ends so")).unwrap()),
         false,
     );
     let went = next(&mut launch);

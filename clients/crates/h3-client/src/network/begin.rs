@@ -48,6 +48,16 @@ impl Waiting for Taken {
 /// A seat dialed beside the window: it, or why not, and what happened.
 type Dialing<S> = JoinHandle<(Result<S, String>, Vec<String>)>;
 
+/// `dial` on a thread of its own.
+fn beside<S: Send + 'static>(
+    dial: impl FnOnce() -> (Result<S, String>, Vec<String>) + Send + 'static,
+) -> Result<Dialing<S>, String> {
+    thread::Builder::new()
+        .name("h3-client shell's seat".to_owned())
+        .spawn(dial)
+        .map_err(|e| format!("the seat's thread: {e}"))
+}
+
 /// Where the seat is.
 #[derive(Debug)]
 enum Stage<S> {
@@ -92,13 +102,10 @@ impl Launch {
     /// # Errors
     /// The thread does not start.
     pub fn dialing(options: connect::Options) -> Result<Self, String> {
-        let dialing = thread::Builder::new()
-            .name("h3-client shell's seat".to_owned())
-            .spawn(move || {
-                let mut lines = Vec::new();
-                (connect::dialed(&options, &mut lines), lines)
-            })
-            .map_err(|e| format!("the seat's thread: {e}"))?;
+        let dialing = beside(move || {
+            let mut lines = Vec::new();
+            (connect::dialed(&options, &mut lines), lines)
+        })?;
         Ok(Self::at(Stage::Dialing(dialing), false))
     }
 }

@@ -2979,7 +2979,7 @@ fn in_window(
         let loading = Screen::Play { restart: false };
         if (begun || sending.is_some()) && behind.is_none() {
             let opened = menus.front(loading, front.clone(), pointer.unwrap_or(PARK));
-            behind = std::mem::replace(&mut front, opened);
+            behind = mem::replace(&mut front, opened);
             if let Some(Front::Play(p)) = front.as_mut() {
                 p.step();
             }
