@@ -1,17 +1,26 @@
 # E24 M8 T8b step b8 (design-m8 §8.50, "The exit's run"): the lines of `exit.online.window.sh`'s two
 # windows (`h3-client shell --online`) in turn, as `end.online.windows.txt`'s: Judgement Day to day
-# 8, a turn a minute long. Red walks on day 1 (two clicks on the sulfur mine, a key's step), says a
+# 8, a turn a minute long. Each reads the map's two events as its first turn starts.
+# Red walks on day 1 (two clicks on the sulfur mine, a key's step), says a
 # line and ends each of its turns by E and Enter; its connection drops at day 5's first pass and its
 # seat is re-taken (the runner's `--drop 5`). Blue's turns run out, its expiry's box closing by
 # itself; the server's computer plays Purple. `red journal <n> <regex>` waits for the n-th End Turn
 # of Purple's in the server's journal: Red's next turn. On day 8 both quit (Escape, the main menu).
+#
+# What is awaited: the events' boxes and their OK (396, 356), a question's Cancel (446, 341), a
+# message's frame (242, 205), End Turn lit in the seat's own turn (712, 377).
 
-# day 1, colour 0
+# day 1, colour 0: the map's two events, a box each
 red await 5 5 ad9252 300
 blue await 5 5 ad9252 300
-red wait 3
+red await 396 356 633c21 30
+red key Return
+red await 396 356 f7df84 30
+red key Return
+red wait 2
 red click 336 120
 red wait 1.5
+red shot red-day1-path
 red click 336 120
 red wait 7
 red key Left
@@ -25,11 +34,16 @@ blue shot blue-day1-waits
 red key e
 red await 446 341 ffefb5 30
 red key Return
-blue wait 5
+# day 1, colour 1: the same two events, then its turn runs out
+blue await 396 356 633c21 90
+blue key Return
+blue await 396 356 f7df84 30
 blue shot blue-day1
+blue key Return
 # day 2, colour 0
 red journal 1 2 end-turn"
-red wait 6
+red await 712 377 c6beb5 60
+red wait 3
 red shot red-day2
 red key e
 red await 446 341 ffefb5 30
@@ -38,7 +52,8 @@ blue wait 5
 blue shot blue-day2
 # day 3, colour 0
 red journal 2 2 end-turn"
-red wait 6
+red await 712 377 c6beb5 60
+red wait 3
 red shot red-day3
 red key e
 red await 446 341 ffefb5 30
@@ -47,7 +62,8 @@ blue wait 5
 blue shot blue-day3
 # day 4, colour 0
 red journal 3 2 end-turn"
-red wait 6
+red await 712 377 c6beb5 60
+red wait 3
 red shot red-day4
 red key e
 red await 446 341 ffefb5 30
@@ -56,7 +72,8 @@ blue wait 5
 blue shot blue-day4
 # day 5, colour 0
 red journal 4 2 end-turn"
-red wait 6
+red await 712 377 c6beb5 60
+red wait 3
 red shot red-day5
 red key e
 red await 446 341 ffefb5 30
@@ -65,7 +82,8 @@ blue wait 5
 blue shot blue-day5
 # day 6, colour 0
 red journal 5 2 end-turn"
-red wait 6
+red await 712 377 c6beb5 60
+red wait 3
 red shot red-day6
 red key e
 red await 446 341 ffefb5 30
@@ -74,23 +92,28 @@ blue wait 5
 blue shot blue-day6
 # day 7, colour 0
 red journal 6 2 end-turn"
-red wait 6
+red await 712 377 c6beb5 60
+red wait 3
 red shot red-day7
 red key e
 red await 446 341 ffefb5 30
 red key Return
 blue wait 5
 blue shot blue-day7
-# day 8, colour 0
+# day 8, colour 0: the week's message; both quit (Blue's expiry's box first)
 red journal 7 2 end-turn"
-red wait 8
+red await 242 205 efd77b 60
 red shot red-day8
 blue shot blue-day8
+red key Return
+blue key Return
+red wait 2
 red key Escape
 blue key Escape
 red report ^main-menu
 blue report ^main-menu
-red wait 2
+red await 548 190 ffffb5 60
+blue await 548 190 ffffb5 60
 red click 643 520
 blue click 643 520
 red wait 1
