@@ -146,22 +146,22 @@ pub(super) fn traced(
     seed: u32,
     stop: Option<u8>,
 ) -> (Result<GeneratedMap, GenerateError>, Tries) {
-    traced_on(packs, s, seed, stop, s.water)
+    let sea = match s.generator {
+        Generator::Objective(objectives) => objectives.sea_target(s.water),
+        Generator::Original => None,
+    };
+    traced_on(packs, s, seed, stop, sea)
 }
 
-/// [`traced`], the sea measured for `water`: what the generation draws where `s` leaves it random;
-/// against no sea on a map with a kept try that is meant dry.
+/// [`traced`], the layouts measured against the target `sea`, which the generation draws where `s`
+/// leaves the water random or gives a range; against no sea on a map with a kept try that is meant dry.
 fn traced_on(
     (core, part): &(Ruleset, RmgRuleset),
     s: &Settings,
     seed: u32,
     stop: Option<u8>,
-    water: Water,
+    sea: Option<u16>,
 ) -> (Result<GeneratedMap, GenerateError>, Tries) {
-    let sea = match s.generator {
-        Generator::Objective(objectives) => objectives.sea_target(water),
-        Generator::Original => None,
-    };
     let mut trace = Tries {
         stop,
         sea,
@@ -1184,7 +1184,8 @@ proptest! {
             return Ok(());
         }
         let water = map.as_ref().map_or(s.water, |map| map.settings.water);
-        let (again, trace) = traced_on(packs, &s, seed, None, water);
+        let reported = map.as_ref().ok().and_then(|map| map.report.as_ref()?.sea);
+        let (again, trace) = traced_on(packs, &s, seed, None, reported);
         prop_assert_eq!(&again, &map);
         if let Ok(map) = map {
             let finished = map.finished.as_ref().unwrap();
