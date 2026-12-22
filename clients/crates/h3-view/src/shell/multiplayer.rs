@@ -67,7 +67,7 @@ use alloc::vec;
 use h3_assets::fnt::Font;
 use h3_render::Bugs;
 use h3_ui::edit::{Edit, Scan};
-use h3_ui::input::{Held, Input};
+use h3_ui::input::Input;
 use h3_ui::ui::{Dialog, Draw, Item, Shown, State};
 
 use super::keys::Command;
@@ -322,15 +322,8 @@ impl Part {
 
     /// Lets go of what holds a button down, without its click (a box opened over the dialog).
     fn let_go(&mut self) {
-        if let Some(Held::Button { id, .. } | Held::Picture { id, .. } | Held::Key { id, .. }) =
-            self.input.held()
-        {
-            let state = self.shown.state(*id);
-            let up = State {
-                pressed: false,
-                ..state
-            };
-            self.shown.states.insert(*id, up);
+        for state in self.shown.states.values_mut() {
+            state.pressed = false;
         }
         self.input = Input::new(self.bugs);
     }
@@ -1040,9 +1033,7 @@ impl Multiplayer {
     /// Asks the network and waits for its answer: Host and Join disabled until then.
     fn ask(&mut self, ask: Ask) {
         self.asks.push_back(ask);
-        if let Some(s) = &mut self.sessions {
-            s.open = false;
-        }
+        self.sessions.iter_mut().for_each(|s| s.open = false);
         self.check();
     }
 
@@ -1071,9 +1062,9 @@ impl Multiplayer {
                 game: String::from(form.first()),
             }),
             Which::Search => {
-                if let Some(s) = &mut self.sessions {
+                self.sessions.iter_mut().for_each(|s| {
                     s.set_rows(Vec::new());
-                }
+                });
                 self.ask(Ask::Search {
                     address: String::from(form.first()),
                 });
