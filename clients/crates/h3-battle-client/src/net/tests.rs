@@ -44,6 +44,39 @@ fn a_ping_is_heard() {
     server.join().unwrap();
 }
 
+/// A message leaves at once though the server says nothing (E24 M8, the kit `m8a`'s find: on
+/// Windows each waited for the server's next frame, a ping every 15 s).
+#[test]
+fn a_message_leaves_at_once_while_the_server_is_silent() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("ws://{}", listener.local_addr().unwrap());
+    let (heard, arrivals) = mpsc::channel();
+    let server = std::thread::Builder::new()
+        .spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            let mut socket = tungstenite::accept(stream).unwrap();
+            while let Ok(message) = socket.read() {
+                if message.is_text() && heard.send(()).is_err() {
+                    break;
+                }
+            }
+        })
+        .unwrap();
+    let connection = Connection::open(&address, RootCertStore::empty);
+    // The first may wait for the dial.
+    connection.send(ClientMessage::ListGames { seq: 1 });
+    arrivals.recv_timeout(Duration::from_secs(10)).unwrap();
+    for _ in 0..10 {
+        // The thread waits on nothing but the queue by then.
+        std::thread::sleep(Duration::from_millis(20));
+        connection.send(ClientMessage::ListGames { seq: 1 });
+        arrivals.recv_timeout(Duration::from_secs(1)).unwrap();
+    }
+    assert_eq!(connection.sent(), 11);
+    drop(connection);
+    server.join().unwrap();
+}
+
 /// An address needs no lookup; a name's lookup that outlasts its wait fails the dial's step, one
 /// that fails says why (E17 M5 T8b2, review R1's rest).
 #[test]
