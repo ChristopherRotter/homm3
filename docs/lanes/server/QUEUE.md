@@ -19,6 +19,13 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
+  consent, E12 decision 92; **changed in your crate, for your review; nothing to do**): protocol
+  **v156**: `wire::game::Manage::Upgrade { hero, slot, target }`, a specialist's upgrade of a stack
+  of its own army away from a town too (GAM-MAN-004), its refusal `ManageReject::NoUpgrade`. No new
+  event: `ResourcePaid` and `StackChanged`, as `TownCommand::Upgrade`'s. A journal's or a record's
+  replay line is `upgrade <hero> <slot> <creature>` (adventure replay format v44).
+
 - 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
   consent, E12 decisions 88 and 89; **changed in your crate, for your review; nothing to do**):
   protocol **v155**: `wire::game::Decision::Exchange` and the event `ExchangeOpened` lose

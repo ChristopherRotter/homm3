@@ -124,6 +124,20 @@ Q152, each built as recommended meanwhile), two builds:
 
 ## Inbox
 
+- 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
+  consent, E12 decision 92; **yours to draw, when you want it**; for `map-client-sub2`, whose
+  creature dialog it is): Gelu's and Dracon's Upgrade button away from a town. The engine's command is
+  `Manage::Upgrade { hero, slot, target }` (protocol v156, GAM-MAN-004), refused `NoUpgrade` or
+  `CannotPay`; the offer is `h3_heroes::upgrade_specialty(details, core)` with its
+  `upgrade_target(core, creature)`, the price `h3_towns::upgrade_price`, the button disabled when
+  the treasury is short, the question and its pictures the town's (`creature::Upgrade`). The
+  original offers it over a stack of the screen's hero in the hero screen (0x4DDA3F, a garrison
+  hero's too), of each own hero in the meeting (0x5AF459), of the row's hero on the Kingdom
+  Overview's heroes page (0x51F02A) and of the hero's row in the army dialog and the garrison's
+  exchange (0x5D4D21); never over the group's, the garrison's or an ally's (the engine refuses
+  `AllyHero`), nor on a right click (survey `E09-hero-buildings.md` §8.5). `creature::upgrade`
+  returns `None` there today, so nothing drawn changes until then.
+
 - 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
   consent, E12 decisions 88 and 89; **changed in your paths, for your review; nothing to do**):
   a map garrison's exchange without the garrison's object index (protocol v155):

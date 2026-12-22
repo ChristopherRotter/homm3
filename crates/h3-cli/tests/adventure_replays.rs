@@ -1219,6 +1219,18 @@
 //!   as a human's hero may; Blue's Arlach plays first, Adela takes the wood inside her patrol and
 //!   leaves the gold one step outside it, Ufretin never moves (GAM-HER-007).
 //!
+//! **A specialist away from a town** (E12 T46; GAM-MAN-004, HER-ADV-010), on
+//! `fixtures/maps/e12-specialist-36.h3m` (`specialist_map.rs`; `fixtures/maps/README.md`): SoD,
+//! 36 × 36 of grass without towns, Red's Gelu (4, 4) with Archers, Wood Elves and Pikemen beside
+//! Red's Orrin (6, 4) with Marksmen, a garrison of Red's (entrance (5, 8)) with Grand Elves. The
+//! golden's commands are its test's. Recorded with `h3 adventure run --map
+//! fixtures/maps/e12-specialist-36.h3m --seed 1 --script <commands>`:
+//!
+//! - `specialist-upgrades-s1` (a day): Gelu's Archers and Wood Elves become Sharpshooters where he
+//!   stands, Orrin's Marksmen in their meeting once they are Gelu's and then his again, the
+//!   garrison's Grand Elves in its exchange once taken: 6 100 gold in all, the count of each stack
+//!   kept (`0 upgrade <hero> <slot> <creature>`, format v44).
+//!
 //! **Quests** (E12 T19; E12's increment 2 design note `E12-design.md` §31), on
 //! `fixtures/maps/e12-quests-36.h3m` (written by `h3_map::writer`; `fixtures/maps/README.md`):
 //! SoD, 36 × 36 of grass, a wall of rock down column 20 but for its Quest Guard on (20, 20), Red
