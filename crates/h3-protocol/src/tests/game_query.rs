@@ -549,7 +549,7 @@ fn a_battle_turns_targets_whole_are_bounded_for_a_hero_of_every_spell() {
         "{most}"
     );
     assert!(creature.len() <= h3_battle::MAX_CAST_TARGETS);
-    // One frame, about a large map's hero's moves'.
+    // One frame of tens of kilobytes at most (24 KB here).
     let frame = crate::codec::encode_text(&ServerMessage::GameAnswer {
         n: u32::MAX,
         seq: u32::MAX,

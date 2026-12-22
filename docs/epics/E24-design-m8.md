@@ -4860,9 +4860,9 @@ player's machine, so its timer starts once everything before it was shown. Ours 
 `GameAnswer::BattleTargets`: for each spell `GameTurn` lists as castable what `Query::CastTargets` gives,
 and the active stack's own cast's. Only for the asking seat's own side while it is to act (else empty):
 what it could ask spell by spell before. *Its bound:* the castable spells times `h3_battle::
-MAX_CAST_TARGETS`; with every spell of the game in the book the answer is under 100 KB, less than a large
-map's moves. *The budget:* one message of the connection's 20 a second and its address's 40, as every
-query. The battle seat (`GameSeat`, `ToHost::Targets`) asks once a turn, in the hot seat's in-process game
+MAX_CAST_TARGETS`; a hero with every spell of the game (52 castable at once) gets 24 KB, made in 4 ms of a debug
+build, where a hero's moves on a 144 map take 4 to 8. *The budget:* one message of the connection's 20 a
+second and its address's 40, as every query. The battle seat (`GameSeat`, `ToHost::Targets`) asks once a turn, in the hot seat's in-process game
 too; an answer still outstanding from an earlier turn is dropped. `Query` stays for a battle's own server.
 
 **A defender who leaves has retreated** (item 14; GAM-END-010). The original's `network_player_left`
