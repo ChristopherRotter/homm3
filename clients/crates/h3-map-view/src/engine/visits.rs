@@ -73,6 +73,7 @@
 //! the battle is play's by the object's class ([`told`]'s `guards_asked`), an event's guards'
 //! battle a fight, a record's monster's and event's fight placed as play's ([`Placed::beside`]).
 
+use alloc::boxed::Box;
 use alloc::string::String;
 
 use alloc::vec::Vec;
@@ -155,6 +156,9 @@ const CRYPT: u32 = 84;
 const SHIPWRECK: u32 = 85;
 /// An event's (none drawn: its removal shows nothing).
 const EVENT: u32 = 26;
+/// A Sign's class and an Ocean Bottle's (E24 M8 T9: their messages, `MessageRead`).
+const SIGN: u32 = 91;
+const BOTTLE: u32 = 59;
 /// Gold's place among the resources.
 const GOLD: usize = 6;
 /// Gold's handle (as a price's `[resource, amount]`).
@@ -293,6 +297,17 @@ pub enum Told {
     /// Thieves' Guild its events tell ([`thieves`]): ADVEVENT 142's box, then the guild's window
     /// over the map where the host takes it.
     Thieves(ThievesGuild),
+    /// An event's firing without guards (E24 M8 T9, `MCL-STUB-14` narrowed; `event_fire`
+    /// 0x4A0ED0, `grant_rewards` 0x49FA90): the map's text as the record told it (`EventFired`)
+    /// in the first of the boxes of what it gave ([`crate::finds::rewards`]).
+    Event {
+        /// The text; empty for none.
+        text: String,
+        /// What it gave, by the record's events.
+        rewards: Rewards,
+        /// The visit's hero's name, which the boxes' own texts hold.
+        hero: String,
+    },
 }
 
 /// Which of a question's answers the record's takes: its OK or a choice's first picture, a
@@ -719,7 +734,7 @@ pub fn live(
             price,
             reveal: {
                 let (tiles, sighted) = visit.revealed.first().cloned().unwrap_or_default();
-                Reveal::Tiles(tiles, sighted)
+                Reveal::Tiles(tiles, Box::new(sighted))
             },
         },
         Ask::Monster {
@@ -872,6 +887,17 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             experience: gain(&battle.ended).experience,
             army: battle.army,
             hidden: battle.hidden,
+        });
+    }
+    // An event fired without guards (E24 M8 T9): its text and what it gave.
+    if class == EVENT {
+        let (_, text) = fired(events)?;
+        let rewards = rewards(visit);
+        let tells = text.is_some_and(|t| !t.is_empty()) || rewards != Rewards::default();
+        return tells.then(|| Told::Event {
+            text: text.unwrap_or_default().into(),
+            rewards,
+            hero: String::from(hero),
         });
     }
     let flag = visit.flag;
@@ -1087,6 +1113,18 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             fire: class == PILLAR,
         }),
         STONE if visited => find(Find::Stone { visited: true }),
+        // A Sign's or an Ocean Bottle's message as the record told it (E24 M8 T9: the map's, none
+        // for the default by the object's column, 0x4AA056), the bottle then taken as a pickup is
+        // (0x4A9B79).
+        SIGN | BOTTLE => events.iter().find_map(|e| match e {
+            GameEvent::Adventure {
+                event: AdventureEvent::MessageRead { anchor, text, .. },
+            } => find(Find::Sign {
+                text: text.clone().filter(|t| !t.is_empty()),
+                column: i32::from(anchor.x),
+            }),
+            _ => None,
+        }),
         STONE if gained.experience > 0 => find(Find::Stone { visited: false }),
         // A Shipyard that builds no boat (E24 M6 T6a, design-m6 §6.31): no boat tile, the tile
         // taken (`ShipyardBlocked`) or the treasury short of the offer's price (`OfferRefused`),
@@ -1288,14 +1326,15 @@ fn asked(visit: &Visit, class: u32, hero: &str) -> Option<Told> {
 /// are after: against what the hero held as its walk began, brought on by the command's events,
 /// [`Held`]), the resources gained and lost, the artifacts added, the spells learned and the
 /// creatures joined, then those with no room (the army dialog's group, `ArmyDialogOpened`).
+/// An event's (E24 M8 T9) come with its firing, in the walk's own events.
 // stub: MCL-Q54 (what the record does not tell: the parts the hero does not get)
 fn rewards(visit: &Visit) -> Rewards {
-    let mut after: Vec<GameEvent> = visit
-        .answers
-        .iter()
-        .flat_map(|(_, events)| events.iter().cloned())
-        .collect();
-    let mut before = held(visit.held, &visit.events);
+    let answered = visit.answers.iter().flat_map(|(_, events)| events.iter());
+    let mut events = visit.events.iter();
+    let fires = events.position(|e| fired(core::slice::from_ref(e)).is_some());
+    let (walked, given) = visit.events.split_at(fires.unwrap_or(visit.events.len()));
+    let mut after: Vec<GameEvent> = given.iter().chain(answered).cloned().collect();
+    let mut before = held(visit.held, walked);
     // Its guards beaten (E24 M5 T6e2, design §5.37): the rewards the battle's rest's, what the
     // battle itself changed (its experience, the spell points left) before them.
     if let Some(battle) = &visit.battle {
@@ -1349,6 +1388,18 @@ fn rewards(visit: &Visit) -> Rewards {
     }
     rewards.creatures.extend(group);
     rewards
+}
+
+/// The event `events` tell firing (E24 M8 T9: `EventFired`): its tile and the map's text; none
+/// without one.
+#[must_use]
+pub fn fired(events: &[GameEvent]) -> Option<(Pos, Option<&str>)> {
+    events.iter().find_map(|e| match e {
+        GameEvent::Adventure {
+            event: AdventureEvent::EventFired { tile: at, text, .. },
+        } => Some((super::played::tile(at.x, at.y, at.level)?, text.as_deref())),
+        _ => None,
+    })
 }
 
 /// Where the rest of a won battle's visit begins among the events from its end on, `ended` (E24 M5
@@ -1476,6 +1527,7 @@ impl Kept {
             | Told::Fight { .. }
             | Told::Flagged { .. }
             | Told::Taken
+            | Told::Event { .. }
             | Told::Levels { .. }
             | Told::Notice(_)
             | Told::Thieves(_) => none,
@@ -1586,6 +1638,7 @@ fn laid(
         | Told::Flagged { .. }
         | Told::Levels { .. }
         | Told::Notice(_)
+        | Told::Event { .. }
         | Told::Thieves(_) => false,
         Told::Find { taken, .. } => *taken,
         Told::Ask {
@@ -1679,8 +1732,9 @@ fn laid_live(
 /// Since E24 M5 T6c (design §5.34) another player's hero's or town's the same. Since E24 M5 T6e2
 /// (design §5.37, *provisional*; `MCL-STUB-9` lifted) an event's guards fought on its tile (no
 /// question asked) the same, ended or not (the record player's once ended since T6e3: [`told`]);
-/// its rewards after it not told, as an unguarded event's.
-// stub: MCL-STUB-14 (a map event's rewards not told, guarded or not)
+/// its text before it and its rewards after it not told (an unguarded event's are:
+/// [`Told::Event`], E24 M8 T9).
+// stub: MCL-STUB-14 (a guarded map event's text and rewards not told)
 // stub: MCL-STUB-22 (a guarded pile, scroll or artifact fought at once from the walk: no rest)
 fn fighting(visit: &Visit, [class, subclass]: [u32; 2]) -> Option<Told> {
     let battle = visit.battle.as_ref()?;

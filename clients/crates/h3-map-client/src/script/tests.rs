@@ -639,7 +639,7 @@ fn told_as_drawn(hot: &HotSeat<'_>, map: &std::path::Path, rules: &GameRuleset) 
             assert_eq!(words, theirs.words, "colour {k}: {what}'s words");
             let owners: Vec<_> = (ours.owners.iter())
                 .map(|&(i, c)| (index[i], c))
-                .filter(|&(j, c)| owner_of(j) != Some(c))
+                .filter(|&(j, c)| owner_of(j) != c)
                 .collect();
             assert_eq!(owners, theirs.owners, "colour {k}: {what}'s owners");
         };

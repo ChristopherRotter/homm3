@@ -70,6 +70,9 @@ use h3_view::shell::start::faded;
 
 use crate::{files, render, situation};
 
+#[cfg(test)]
+mod running;
+
 /// Where the harness parks the pointer (`h3adv.py`'s `PARK`, over the right panel): a sequence's
 /// start, and a situation's in the window.
 pub const PARK: [i32; 2] = [700, 300];
@@ -165,6 +168,8 @@ pub struct Played {
     /// Since E24 M8 T2b3b2: play's objects as its frames told them by the record's end (the
     /// start's with those its reveals told after them); none for a record on its map's file.
     pub told: Option<ToldArt>,
+    /// Since E24 M8 T9: what its own turns told of the map apart (`engine::Played::loose`).
+    pub loose: Vec<timeline::Sighted>,
     /// Since E24 M7 T6c4: what each of the viewer's turns' starts fired, by its place among the
     /// turn tables (`engine::Played::fired`); play's boxes ([`Painter::played_starts`]).
     pub fired: Vec<(usize, Vec<Fired>)>,
@@ -213,7 +218,8 @@ pub fn played_of(
         rules,
     )
     .map_err(|e| failed(&e))?;
-    let game = engine::played(loaded, art, rules, assets.templates).map_err(|e| failed(&e))?;
+    let drawn = (assets.templates, Some(&assets.tables.map.towns));
+    let game = engine::played_drawn(loaded, art, rules, drawn).map_err(|e| failed(&e))?;
     let mut table = start.table;
     table.insert("turn".to_string(), toml::Value::Array(game.turns));
     Ok(Played {
@@ -233,6 +239,7 @@ pub fn played_of(
         defended: game.defended,
         names: game.names,
         told: game.told,
+        loose: game.loose,
         fired: game.fired,
         opening: game.opening_fired,
     })
@@ -610,7 +617,7 @@ pub fn for_live<'a>(
     (record, rules, live): (engine::GameRecord, &GameRuleset, engine::Live),
     label: String,
 ) -> Result<(Setup<'a>, Vec<(u16, usize)>), String> {
-    let (loaded, told) = told_record(record, rules, live, &label)?;
+    let (loaded, told) = told_record(assets, (record, rules, live), &label)?;
     let played = played_of(assets, engine::Art::Told(&told), &loaded, rules, label)?;
     let drawing = Drawing::Told {
         start: &told,
@@ -637,15 +644,15 @@ pub fn for_live<'a>(
 /// file), and the art its first snapshot told (E24 M8 T2b3b2): every live call reads the record
 /// from that snapshot on, so each told object takes the same index in each.
 fn told_record(
-    record: engine::GameRecord,
-    rules: &GameRuleset,
-    live: engine::Live,
+    assets: &Assets<'_>,
+    (record, rules, live): (engine::GameRecord, &GameRuleset, engine::Live),
     label: &str,
 ) -> Result<(engine::Loaded, ToldArt), String> {
     let failed = |why: &dyn std::fmt::Display| format!("{label}: {why}");
     let loaded = engine::live(record, rules, live).map_err(|e| failed(&e))?;
     let first = loaded.first().map_err(|e| failed(&e))?;
-    let told = ToldArt::of(&first.adventure).map_err(|e| failed(&e))?;
+    let numbered = (rules, &loaded.creatures, assets.templates);
+    let told = engine::told(first, numbered).map_err(|e| failed(&e))?;
     Ok((loaded, told))
 }
 
@@ -668,7 +675,7 @@ pub fn live_turns(
     label: String,
 ) -> Result<Vec<NextTurn>, String> {
     let assets = painter.assets;
-    let (loaded, told) = told_record(record, rules, live, &label)?;
+    let (loaded, told) = told_record(assets, (record, rules, live), &label)?;
     let played = played_of(
         assets,
         engine::Art::Told(&told),
@@ -678,6 +685,7 @@ pub fn live_turns(
     )?;
     // What its frames told since (E24 M8 T2b3b2), drawn from here on.
     painter.tell(played.told.as_ref())?;
+    painter.loose.clone_from(&played.loose);
     // The names of the heroes sighted since too (E24 M6 T3a, MCL-Q61).
     painter.art.hero_names.clone_from(&played.names);
     let turns: Option<Vec<Turn>> = played
@@ -711,10 +719,11 @@ pub fn live_defended(
     label: String,
 ) -> Result<Option<Defend>, String> {
     let assets = painter.assets;
-    let (loaded, told) = told_record(record, rules, live, &label)?;
+    let (loaded, told) = told_record(assets, (record, rules, live), &label)?;
     let played = played_of(assets, engine::Art::Told(&told), &loaded, rules, label)?;
     // What its frames told since (E24 M8 T2b3b2), drawn from here on.
     painter.tell(played.told.as_ref())?;
+    painter.loose.clone_from(&played.loose);
     painter.art.hero_names.clone_from(&played.names);
     let Some(defended) = played.defended.iter().find(|d| d.started == battle) else {
         return Ok(None);
@@ -725,7 +734,7 @@ pub fn live_defended(
     let hover = painter.hover()?;
     let base = |p: Pos| {
         let tile = [i32::from(p.x), i32::from(p.y), i32::from(p.z)];
-        hover.as_ref().and_then(|h| h.base(tile))
+        hover.as_ref().and_then(|h| h.laid(tile))
     };
     let flags = defended
         .flagged
@@ -773,10 +782,11 @@ pub fn live_walks(
     label: String,
 ) -> Result<(Vec<Move>, Vec<Found>), String> {
     let assets = painter.assets;
-    let (loaded, told) = told_record(record, rules, live, &label)?;
+    let (loaded, told) = told_record(assets, (record, rules, live), &label)?;
     let played = played_of(assets, engine::Art::Told(&told), &loaded, rules, label)?;
     // What its frames told since (E24 M8 T2b3b2), drawn from here on.
     painter.tell(played.told.as_ref())?;
+    painter.loose.clone_from(&played.loose);
     // The names of the heroes sighted since too (E24 M6 T3a, MCL-Q61).
     painter.art.hero_names.clone_from(&played.names);
     // The decisions' creatures by the original's numbers (E24 M5 T6e1: a dwelling's guards').
@@ -805,9 +815,10 @@ pub fn live_told(
     label: String,
 ) -> Result<(), String> {
     let assets = painter.assets;
-    let (loaded, told) = told_record(record, rules, live, &label)?;
+    let (loaded, told) = told_record(assets, (record, rules, live), &label)?;
     let played = played_of(assets, engine::Art::Told(&told), &loaded, rules, label)?;
     painter.tell(played.told.as_ref())?;
+    painter.loose.clone_from(&played.loose);
     painter.art.hero_names.clone_from(&played.names);
     Ok(())
 }
@@ -845,7 +856,7 @@ pub(crate) fn asked_at(decision: &Decision, (hover, at): (&Hover, Pos)) -> Optio
 
 /// The mouse-over `hover`'s tile at a position, with no hero or boat on it (`Hover::base`).
 fn tile_on(hover: &Hover) -> impl Fn(Pos) -> Option<Tile> + '_ {
-    |p: Pos| hover.base([i32::from(p.x), i32::from(p.y), i32::from(p.z)])
+    |p: Pos| hover.laid([i32::from(p.x), i32::from(p.y), i32::from(p.z)])
 }
 
 /// The object `decision` asks about from the tile `at` and the question the view asks there,
@@ -944,7 +955,7 @@ pub fn live_reply(
     (hover, walk, nth): (&Hover, usize, usize),
     label: String,
 ) -> Result<Option<Answer>, String> {
-    let (loaded, told) = told_record(record, rules, live, &label)?;
+    let (loaded, told) = told_record(painter.assets, (record, rules, live), &label)?;
     let played = played_of(
         painter.assets,
         engine::Art::Told(&told),
@@ -1088,6 +1099,18 @@ fn placed(
     moves: &[Move],
     open: Option<&[(usize, Decision)]>,
 ) -> Option<engine::visits::Placed> {
+    // An event fired without guards (E24 M8 T9): on its tile, no object of the view's (a viewer
+    // is told of none).
+    let fired = engine::visits::fired(&visit.events).filter(|_| visit.battle.is_none());
+    if let Some((at, _)) = fired {
+        return Some(engine::visits::Placed {
+            at,
+            object: engine::visits::NO_OBJECT,
+            class: [EVENT_CLASS, 0],
+            word: None,
+            beside: false,
+        });
+    }
     let walk = moves.get(visit.walk);
     let beside = walk.is_some_and(|m| m.stops.is_some_and(|n| n + 1 == m.tiles.len()));
     let on = |at: Pos, o: usize, tile: Tile, beside: bool| engine::visits::Placed {
@@ -1260,6 +1283,7 @@ fn played_start<'a>(
     };
     // The heroes' names the engine's view gives (E24 M6 T3a, MCL-Q61), not the map file's.
     painter.art.hero_names.clone_from(&played.names);
+    painter.loose.clone_from(&played.loose);
     let label = played.label.clone();
     let hero = sequence::selected_hero(&painter.live);
     painter.selected = sequence::selected_in(&painter.live).ok();
@@ -1658,7 +1682,16 @@ pub struct Painter<'a> {
     /// M4 T4a2: `Minimap::walked`, a step's reveal shown on the minimap at its end).
     owners_at_0: Vec<Option<u8>>,
     owners: Owners,
-    minimap_owners: Option<(Owners, Walked)>,
+    minimap_owners: Option<(Owners, Walked, Walked)>,
+    /// The tiles hidden again by the draw last drawn (E24 M8 T9, `Draw::fogged`), and the objects
+    /// come onto the map in it (`Draw::added`): of those added in play (`added_in_play`), which
+    /// the live part at 0 does not show standing.
+    fogged: Walked,
+    stood: Arc<Vec<usize>>,
+    /// What the record last read told of the map in the viewer's own turns apart
+    /// (`engine::Played::loose`; E24 M8 T9): the window gives the map those it did not give yet.
+    loose: Vec<timeline::Sighted>,
+    added_in_play: Vec<timeline::Added>,
     /// The objects' pictures at 0 and the random objects' pictures a reveal named that the
     /// indexes were built for (E24 M5 T9a, `MCL-STUB-18` lifted: `Draw::pictures`, the live
     /// part's objects holding them).
@@ -1764,6 +1797,11 @@ impl<'a> Painter<'a> {
         Self::on(assets, told.art.clone(), None, None, Some(after), view, &[])
     }
 
+    /// What the record last read told apart ([`Painter::loose`]).
+    pub(crate) fn loose(&self) -> &[timeline::Sighted] {
+        &self.loose
+    }
+
     /// The drawing of `art` (its map's file `raw`'s, none for play's told art), as [`Self::new`]
     /// sets it up.
     fn on(
@@ -1851,6 +1889,10 @@ impl<'a> Painter<'a> {
             owners_at_0,
             owners: Arc::new(Vec::new()),
             minimap_owners: None,
+            fogged: Arc::default(),
+            stood: Arc::default(),
+            loose: Vec::new(),
+            added_in_play: Vec::new(),
             drawn_at_0,
             pictures: Arc::new(Vec::new()),
             boats,
@@ -1955,12 +1997,12 @@ impl<'a> Painter<'a> {
             return Ok(None);
         }
         let lists = self.lists(live)?;
-        Ok(Hover::new(
-            &self.art,
-            live,
-            &self.assets.tables.records,
-            &lists,
-        ))
+        let mut hover = Hover::new(&self.art, live, &self.assets.tables.records, &lists);
+        // The objects added in play, for the visits laid out over it (E24 M8 T9, R3-7).
+        if let Some(hover) = hover.as_mut().filter(|_| !self.added_in_play.is_empty()) {
+            Arc::make_mut(hover).expect(&self.added_in_play);
+        }
+        Ok(hover)
     }
 
     /// Every level's draw lists of the live part `live`.
@@ -1984,9 +2026,10 @@ impl<'a> Painter<'a> {
     /// # Errors
     /// The painter's templates are not the told ones; a new template's DEF that does not load.
     pub fn tell(&mut self, told: Option<&ToldArt>) -> Result<(), String> {
-        let Some(art) = told.map(|t| &t.art) else {
+        let Some(told) = told else {
             return Ok(());
         };
+        let art = &told.art;
         let objects = art
             .objects
             .get(self.art.objects.len()..)
@@ -2017,10 +2060,21 @@ impl<'a> Painter<'a> {
             phase: 0,
         };
         for live in [&mut self.live, &mut self.at_0] {
+            let held = live.objects.len();
             live.objects.resize(count, fresh.clone());
+            // One added in play comes later, on tiles seen (E24 M8 T9, R3-7: `Draw::added`).
+            for &i in told.added.iter().filter(|&&i| i >= held) {
+                if let Some(object) = live.objects.get_mut(i) {
+                    object.standing = false;
+                }
+            }
             if let Some(facts) = &mut live.hover {
                 facts.tell(count);
             }
+        }
+        let held = self.owners_at_0.len();
+        for &i in told.added.iter().filter(|&&i| i >= held) {
+            self.added_in_play.extend(told.placed(i));
         }
         self.owners_at_0.resize(count, None);
         self.drawn_at_0.resize(count, None);
@@ -2117,7 +2171,7 @@ impl<'a> Painter<'a> {
             .unwrap_or_default();
         let object_at = |at: Pos| {
             let tile = [i32::from(at.x), i32::from(at.y), i32::from(at.z)];
-            hover.as_ref()?.base(tile)?.object
+            hover.as_ref()?.laid(tile)?.object
         };
         let turns = live
             .turns
@@ -2157,6 +2211,11 @@ impl<'a> Painter<'a> {
                 };
                 // Those come into sight since the start by their types (E24 M8 T5b3).
                 let gone = between.iter().flat_map(|end| end.gone.clone()).collect();
+                // What else was told of the map since (E24 M8 T9).
+                let mut told = timeline::Sighted::default();
+                for end in &between {
+                    told.add(end.told.clone());
+                }
                 // The boats told since the table before (E24 M4 T6, R3-3: a boat built).
                 let boats = between
                     .iter()
@@ -2188,6 +2247,7 @@ impl<'a> Painter<'a> {
                     lost,
                     gone,
                     boats,
+                    told,
                     list,
                     first: i == 0 && record.is_some_and(|p| p.waits),
                     open: other.is_some_and(|o| o.open),
@@ -2373,7 +2433,7 @@ impl<'a> Painter<'a> {
     ) -> Result<(), String> {
         let hover = self.hover()?;
         let at = |p: Pos| [i32::from(p.x), i32::from(p.y), i32::from(p.z)];
-        let base = |p: Pos| hover.as_ref().and_then(|h| h.base(at(p)));
+        let base = |p: Pos| hover.as_ref().and_then(|h| h.laid(at(p)));
         let viewer = self.live.viewer;
         let texts = &self.assets.tables.texts;
         let name = humans
@@ -2516,6 +2576,7 @@ impl<'a> Painter<'a> {
             lost: Vec::new(),
             gone: Vec::new(),
             boats: Vec::new(),
+            told: timeline::Sighted::default(),
             list: None,
             first: true,
             open: false,
@@ -3285,7 +3346,7 @@ impl<'a> Painter<'a> {
                 for x in 0..size {
                     let at = [i32::from(x), i32::from(y), i32::from(z)];
                     let pos = Pos { x, y, z };
-                    let Some(tile) = hover.base(at) else {
+                    let Some(tile) = hover.laid(at) else {
                         continue;
                     };
                     let Some(o) = tile.object.filter(|_| tile.entrance) else {
@@ -3487,7 +3548,7 @@ impl<'a> Painter<'a> {
             // not give).
             let owner = hover.owner(o);
             let [class, subclass] = hover
-                .base([i32::from(pos.x), i32::from(pos.y), i32::from(pos.z)])
+                .laid([i32::from(pos.x), i32::from(pos.y), i32::from(pos.z)])
                 .map_or([0, 0], |tile| [tile.class, tile.subclass]);
             let mut found = Found {
                 marked: None,
@@ -3561,7 +3622,7 @@ impl<'a> Painter<'a> {
                             let anchor = monster.anchor;
                             let at = [anchor.x, anchor.y, anchor.z].map(i32::from);
                             let subclass = hover
-                                .base(at)
+                                .laid(at)
                                 .filter(|t| t.class == MONSTER_CLASS)
                                 .map(|t| t.subclass)
                                 .or_else(|| {
@@ -3800,6 +3861,21 @@ impl<'a> Painter<'a> {
                     };
                     found.first = vec![(self.told(&said)?, Gain::default())];
                     found.thieves = Some(Arc::new(guild));
+                }
+                // An event's boxes (E24 M8 T9, `MCL-STUB-14` narrowed): a map file's, by what the
+                // record told it gave.
+                Visited::Event {
+                    text,
+                    rewards,
+                    hero,
+                } => {
+                    let (boxes, gain) = finds::rewards(&rewards, texts, &hero, &text);
+                    found.first = boxes
+                        .iter()
+                        .map(|reward| Ok((self.pictured(&reward.told)?, reward.shows)))
+                        .collect::<Result<Vec<_>, String>>()?;
+                    found.gain = gain;
+                    found.event = true;
                 }
             }
             // What the visit tells the mouse-over of its object (E24 M5 T10d, `MCL-STUB-23`
@@ -4577,7 +4653,8 @@ impl<'a> Painter<'a> {
         // revealed (T2b2), then the minimap's own owners (T2d1).
         self.became(&draw.pictures)?;
         self.owned(&draw.owners)?;
-        self.reveal(draw.revealed, &draw.walked)?;
+        self.reveal(draw.revealed, (&draw.walked, &draw.fogged))?;
+        self.come(&draw.added)?;
         self.taken(&draw.gone)?;
         self.minimap_owned(draw);
         let assets = self.assets;
@@ -4646,6 +4723,11 @@ impl<'a> Painter<'a> {
             if gone.contains(&i) {
                 object.standing = false;
             }
+            // One added in play and not come yet (E24 M8 T9, R3-7).
+            let waits = |a: &timeline::Added| a.object == i && !self.stood.contains(&i);
+            if self.added_in_play.iter().any(waits) {
+                object.standing = false;
+            }
         }
         let index = match self.spare.take() {
             Some((spare, index)) if spare == *gone => index,
@@ -4658,6 +4740,25 @@ impl<'a> Painter<'a> {
         Ok(())
     }
 
+    /// The objects added in play standing once `added` holds them (E24 M8 T9, R3-7,
+    /// `Draw::added`), each level's index built again for them.
+    fn come(&mut self, added: &Arc<Vec<usize>>) -> Result<(), String> {
+        if self.stood == *added {
+            return Ok(());
+        }
+        for placed in &self.added_in_play {
+            let i = placed.object;
+            if let Some(object) = self.live.objects.get_mut(i) {
+                object.standing = added.contains(&i) && !self.gone.contains(&i);
+            }
+        }
+        self.stood = Arc::clone(added);
+        self.index = self.indexes()?;
+        self.spare = None;
+        self.minimap_owners = None;
+        Ok(())
+    }
+
     /// The live part's objects' owners: those at 0 with `changed` over them (E24 M4 T2d1).
     fn set_owners(&mut self, changed: &Owners) {
         for (object, &owner) in self.live.objects.iter_mut().zip(&self.owners_at_0) {
@@ -4665,7 +4766,7 @@ impl<'a> Painter<'a> {
         }
         for &(i, colour) in changed.iter() {
             if let Some(object) = self.live.objects.get_mut(i) {
-                object.owner = Some(colour);
+                object.owner = colour;
             }
         }
     }
@@ -4724,17 +4825,22 @@ impl<'a> Painter<'a> {
     /// the view's again after.
     fn minimap_owned(&mut self, draw: &Draw) {
         let minimap = &draw.minimap;
-        let wanted = (minimap.owners != draw.owners || minimap.walked != draw.walked)
-            .then(|| (Arc::clone(&minimap.owners), Arc::clone(&minimap.walked)));
+        let own = |owners: &Owners, walked: &Walked, fogged: &Walked| {
+            (Arc::clone(owners), Arc::clone(walked), Arc::clone(fogged))
+        };
+        let differs = minimap.owners != draw.owners
+            || minimap.walked != draw.walked
+            || minimap.fogged != draw.fogged;
+        let wanted = differs.then(|| own(&minimap.owners, &minimap.walked, &minimap.fogged));
         if self.minimap_owners == wanted {
             return;
         }
         let assets = self.assets;
-        let (owners, walked) = wanted
+        let (owners, walked, fogged) = wanted
             .clone()
-            .unwrap_or_else(|| (Arc::clone(&draw.owners), Arc::clone(&draw.walked)));
+            .unwrap_or_else(|| own(&draw.owners, &draw.walked, &draw.fogged));
         self.set_owners(&owners);
-        let shown = self.explored_with(self.revealed, &walked);
+        let shown = self.explored_with(self.revealed, (&walked, &fogged));
         let view_explored = core::mem::replace(&mut self.live.explored, shown);
         for index in &mut self.index {
             index.minimap_again(
@@ -4776,13 +4882,14 @@ impl<'a> Painter<'a> {
     /// bit per terrain code) and the tiles `walked` (E24 M4 T4a2: the walks'), each level's index
     /// built again for them (TRAPS: "A level's index holds for the objects it was built for"; the
     /// other set's indexes dropped).
-    fn reveal(&mut self, mask: u32, walked: &Walked) -> Result<(), String> {
-        if self.revealed == mask && self.walked == *walked {
+    fn reveal(&mut self, mask: u32, (walked, fogged): (&Walked, &Walked)) -> Result<(), String> {
+        if self.revealed == mask && self.walked == *walked && self.fogged == *fogged {
             return Ok(());
         }
-        self.live.explored = self.explored_with(mask, walked);
+        self.live.explored = self.explored_with(mask, (walked, fogged));
         self.revealed = mask;
         self.walked = Arc::clone(walked);
+        self.fogged = Arc::clone(fogged);
         self.index = self.indexes()?;
         self.spare = None;
         self.minimap_owners = None;
@@ -4801,7 +4908,7 @@ impl<'a> Painter<'a> {
         };
         self.live.viewer = viewer;
         self.explored = explored;
-        self.live.explored = self.explored_with(self.revealed, &self.walked);
+        self.live.explored = self.explored_with(self.revealed, (&self.walked, &self.fogged));
         self.index = self.indexes()?;
         self.spare = None;
         self.minimap_owners = None;
@@ -4811,7 +4918,7 @@ impl<'a> Painter<'a> {
 
     /// The tiles the live part at 0 has explored with the terrains of `mask` and the tiles
     /// `walked` ([`Painter::reveal`]).
-    fn explored_with(&self, mask: u32, walked: &Walked) -> Explored {
+    fn explored_with(&self, mask: u32, (walked, fogged): (&Walked, &Walked)) -> Explored {
         let mut explored = self.explored.clone();
         if mask != 0 {
             for z in 0..self.art.levels {
@@ -4829,6 +4936,10 @@ impl<'a> Painter<'a> {
         }
         for tile in walked.iter() {
             explored.set(i32::from(tile.x), i32::from(tile.y), tile.z, true);
+        }
+        // Hidden again and not explored since (E24 M8 T9, R3-1).
+        for tile in fogged.iter() {
+            explored.set(i32::from(tile.x), i32::from(tile.y), tile.z, false);
         }
         explored
     }
@@ -5243,6 +5354,7 @@ mod tests {
             lost: Vec::new(),
             gone: Vec::new(),
             boats: Vec::new(),
+            told: timeline::Sighted::default(),
             list: None,
             first: false,
             open: false,

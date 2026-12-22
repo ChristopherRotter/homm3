@@ -17,7 +17,7 @@ use serde::Deserialize;
 
 use h3_map::model::Pos;
 
-use crate::engine::OtherTurn;
+use crate::engine::{OtherEnd, OtherTurn};
 use crate::live::{
     Calendar, Date, DateStatus, LiveBoat, LiveHero, Selected, Status, Turn, TurnStatus,
 };
@@ -454,12 +454,43 @@ pub fn record_walks(
     object_at: &dyn Fn(Pos) -> Option<usize>,
 ) -> Result<Vec<Steps>, String> {
     let mut order: Vec<u16> = Vec::new();
+    let objects = |at: &[Pos]| at.iter().filter_map(|&at| object_at(at)).collect();
+    // A move's end after `after` of the walk's steps kept, whether the viewer sees it.
+    let end_of = |end: &OtherEnd, (after, seen): (usize, bool)| End {
+        after,
+        taken: (end.taken.iter())
+            .filter_map(|&at| object_at(at).map(|o| (at, o)))
+            .collect(),
+        removed: objects(&end.removed),
+        flags: (end.flagged.iter())
+            .filter_map(|&(at, colour)| object_at(at).map(|o| (o, colour)))
+            .collect(),
+        lost: map_heroes(&end.lost, ids),
+        gone: end.gone.clone(),
+        boats: end.boats.clone(),
+        told: end.told.clone(),
+        seen,
+    };
     // Each walking hero's last facing, by its record id.
     let mut facings: Vec<(u16, Direction)> = Vec::new();
     other
         .walks
         .iter()
         .map(|walk| {
+            // What the turn told before its first step in sight (E24 M8 T9): no hero's walk.
+            if walk.bare() {
+                return Ok(Steps {
+                    hero: usize::MAX,
+                    came: None,
+                    slot: 0,
+                    steps: Vec::new(),
+                    unseen: Vec::new(),
+                    sea: Vec::new(),
+                    ends: walk.ends.iter().map(|e| end_of(e, (0, false))).collect(),
+                    seen: Some(false),
+                    defend: None,
+                });
+            }
             // A hero come into sight since the start (E24 M8 T5b3): its map hero the timeline's
             // as the walk begins.
             let known = ids.iter().find(|(id, _)| *id == walk.hero);
@@ -517,30 +548,14 @@ pub fn record_walks(
             kept.push(steps.len());
             facings.push((walk.hero, facing));
             let chosen = walk.steps.first().is_some_and(|s| s.from.is_some());
-            let objects = |at: &[Pos]| at.iter().filter_map(|&at| object_at(at)).collect();
-            let ends = walk
-                .ends
-                .iter()
-                .map(|end| End {
-                    after: kept.get(end.after).copied().unwrap_or(steps.len()),
-                    taken: end
-                        .taken
-                        .iter()
-                        .filter_map(|&at| object_at(at).map(|o| (at, o)))
-                        .collect(),
-                    removed: objects(&end.removed),
-                    flags: end
-                        .flagged
-                        .iter()
-                        .filter_map(|&(at, colour)| object_at(at).map(|o| (o, colour)))
-                        .collect(),
-                    lost: map_heroes(&end.lost, ids),
-                    gone: end.gone.clone(),
-                    boats: end.boats.clone(),
-                    seen: match end.after.checked_sub(1) {
+            let ends = (walk.ends.iter())
+                .map(|end| {
+                    let after = kept.get(end.after).copied().unwrap_or(steps.len());
+                    let seen = match end.after.checked_sub(1) {
                         Some(last) => walk.steps.get(last).is_some_and(|s| s.to.is_some()),
                         None => chosen,
-                    },
+                    };
+                    end_of(end, (after, seen))
                 })
                 .collect();
             Ok(Steps {

@@ -137,10 +137,14 @@ fn run_to(id: &str, until: u32) -> Loop {
 /// The owners changed in memory, as the view last drew them and as the minimap did.
 fn owners(l: &Loop) -> [Vec<(usize, u8)>; 3] {
     let drawn = l.drawn();
+    let coloured = |owners: &Owners| -> Vec<(usize, u8)> {
+        let owned = owners.iter();
+        owned.filter_map(|&(o, c)| Some((o, c?))).collect()
+    };
     [
-        l.owners.to_vec(),
-        drawn.owners.to_vec(),
-        drawn.minimap.owners.to_vec(),
+        coloured(&l.owners),
+        coloured(&drawn.owners),
+        coloured(&drawn.minimap.owners),
     ]
 }
 
@@ -159,7 +163,7 @@ fn a_mines_flag_after_its_box_on_the_minimap_and_the_view_at_its_close() {
     l.run(1061, &[Action::Step(Direction::South)]).unwrap();
     l.run(1062, &[Action::Step(Direction::North)]).unwrap();
     assert!(l.drawn().message.is_none() && l.boxed.is_none());
-    assert_eq!(l.owners.to_vec(), [FLAG]);
+    assert_eq!(owners(&l)[0], [FLAG]);
 }
 
 #[test]
@@ -189,7 +193,7 @@ fn a_flag_raised_again_or_by_another_colour() {
     assert!(Arc::ptr_eq(&before, &l.owners));
     l.raise(Some((5, 2)));
     l.raise(None);
-    assert_eq!(l.owners.to_vec(), [(5, 2), FLAG]);
+    assert_eq!(owners(&l)[0], [(5, 2), FLAG]);
 }
 
 #[test]
@@ -209,7 +213,7 @@ fn a_records_flag_raised_alone_at_the_walks_end() {
     assert_eq!((memory, minimap), (vec![FLAG], vec![FLAG]));
     let drawn = (101..1000).find(|&t| {
         l.run(t, &[]).unwrap();
-        l.drawn().owners.to_vec() == [FLAG]
+        owners(&l)[1] == [FLAG]
     });
     assert!(drawn.is_some());
     // A find of nothing at all (no box, no question, no flag): nothing raised or drawn.

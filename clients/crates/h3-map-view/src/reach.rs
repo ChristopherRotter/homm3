@@ -242,6 +242,9 @@ pub struct Hosted {
     /// The answers to them the host played (E24 M8 T6c: [`crate::timeline::Loop::add_hidden_answer`]),
     /// each by its battle and the question's place among its battle's.
     pub hidden_answers: Vec<(u32, usize)>,
+    /// What the host told of the map in the viewer's own turns that no walk, answer or cast shows
+    /// (E24 M8 T9, the review's R3-1: [`crate::timeline::Loop::learn`]), each at its millisecond.
+    pub learnt: Vec<(u32, timeline::Sighted)>,
 }
 
 /// A hosted dialog's close as the host tells it (E27 M5 T2b1, CLT-Q182 (b); since E27 M5 T7,

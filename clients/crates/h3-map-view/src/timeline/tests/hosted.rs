@@ -379,10 +379,10 @@ fn a_walk_s_reveal_lays_the_engine_s_objects_over_the_map_s() {
         revealed: vec![vec![at(0, 6)]],
         sighted: Sighted {
             gone: vec![3],
-            owners: vec![(2, 5)],
+            owners: vec![(2, Some(5))],
             pictures: vec![(4, became.clone())],
             words: vec![(4, 20)],
-            heroes: Vec::new(),
+            ..Sighted::default()
         },
         ..east_walk()
     };
@@ -401,7 +401,7 @@ fn a_walk_s_reveal_lays_the_engine_s_objects_over_the_map_s() {
     assert_eq!(h.base([5, 4, 0]).unwrap().object, None);
     assert_eq!(h.base([3, 4, 0]).unwrap().owner, Some(5));
     let drawn = l.drawn();
-    assert!(drawn.gone.contains(&3) && drawn.owners.contains(&(2, 5)));
+    assert!(drawn.gone.contains(&3) && drawn.owners.contains(&(2, Some(5))));
     assert_eq!(*drawn.pictures, [(4, became)]);
     let chest = |h: &Hover| h.base([6, 4, 0]).map(|t| (t.class, t.subclass, t.word));
     assert_eq!(chest(&before), Some((101, 0, Some(0))));

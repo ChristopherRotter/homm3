@@ -1250,7 +1250,7 @@ fn told_since(added: &[NextTurn], g: u32) -> Option<String> {
 ///
 /// # Errors
 /// The record's turn there is another than the open one with walks.
-fn grafted(
+pub(crate) fn grafted(
     start: &mut Start,
     turns: &[NextTurn],
     (known, vanished): (usize, &mut usize),
@@ -1272,7 +1272,8 @@ fn grafted(
             start.turns.extend_from_slice(rest);
             Ok(grown.to_vec())
         }
-        Some(_) if open.walks.is_empty() => {
+        // (Or with nothing in sight but what it told aside, E24 M8 T9: the next table's too then.)
+        Some(_) if open.walks.iter().all(timeline::Steps::bare) => {
             open.open = false;
             let mut added = vec![open.clone()];
             added.extend_from_slice(grown);
@@ -2256,6 +2257,10 @@ pub(crate) fn window(
     // Another player's turns grafted on that the record no longer lists (E24 M8 T5b1: closed with
     // no walk the viewer saw): the view's turns past the record's.
     let mut vanished = 0_usize;
+    // What the record told of the map in the viewer's own turns apart that the map was given or a
+    // turn's start carries (E24 M8 T9, R3-1), and whether the town screen's builds revealed any.
+    let mut learnt = painter.loose().len();
+    let mut town_revealed = false;
     'run: loop {
         let now = win.ticks_ns();
         if stop_ns.is_some_and(|s| now.saturating_sub(started) >= s) {
@@ -2860,6 +2865,7 @@ pub(crate) fn window(
                 (&ids, online),
                 label,
             )?;
+            learnt = painter.loose().len();
             // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
             if let Some(grown) = painter.grown()? {
                 start.tell(&grown);
@@ -2929,6 +2935,33 @@ pub(crate) fn window(
             replay.add_turns(t, &added);
             renew = true;
             continue;
+        }
+        // What the record told of the map in the viewer's own turn that no walk, answer or cast
+        // shows (E24 M8 T9, R3-1, design-m8 §8.51): the tiles of a town taken in a battle, of a
+        // Lookout Tower, a beaten player's flags; the map's once it waits.
+        if core::mem::take(&mut town_revealed)
+            && let Some(s) = session.as_deref_mut()
+        {
+            let label = format!("play: colour {}'s view", s.colour());
+            let (record, live) = s.record()?;
+            paint::live_told(&mut painter, (record, s.rules(), live), label)?;
+            if let Some(grown) = painter.grown()? {
+                start.tell(&grown);
+                replay.tell(&grown);
+            }
+        }
+        if painter.loose().len() > learnt {
+            let t = clock
+                .ms(win.ticks_ns())
+                .max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            let mut told = timeline::Sighted::default();
+            for facts in &painter.loose()[learnt..] {
+                told.add(facts.clone());
+            }
+            learnt = painter.loose().len();
+            hosted(&mut start).learnt.push((t, told.clone()));
+            replay.learn(t, &told);
+            renew = true;
         }
         // The host's dialog asked (E27 M5 T1b, decision 79): the System Options button's or its
         // hotkey's command at the clock's millisecond. Hosted over the running map until it
@@ -3343,6 +3376,9 @@ pub(crate) fn window(
                             host.closed.push(t);
                             host.closes.push((t, closing.clone()));
                             replay.close_town(t, Some(closing.clone()));
+                            // The tiles its builds opened (E24 M8 T9, R3-1: a Lookout Tower's).
+                            town_revealed = (before.as_ref().zip(s.view()))
+                                .is_some_and(|(b, v)| b.adventure.explored != v.adventure.explored);
                             // The visit's level-ups shown over the screen (E24 M7 T6d4 part b,
                             // design-m7 §7.55: an `Open`'s and a hero's entry's, since T7c2,
                             // §7.60, a build's, answered there); a level-up no dialog of the

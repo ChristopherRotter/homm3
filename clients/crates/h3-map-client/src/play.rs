@@ -2422,9 +2422,18 @@ pub(crate) mod tests {
         /// `templates` (`Objects.txt`'s lines: [`template`]).
         pub(crate) fn with(name: &str, text: &str, templates: &[&str]) -> Self {
             let templates: Vec<_> = templates.iter().map(|line| template(line)).collect();
+            Self::of(name, text, &templates)
+        }
+
+        /// [`Self::with`]'s with the templates read (the installation's, E24 M8 T9).
+        pub(crate) fn of(
+            name: &str,
+            text: &str,
+            templates: &[h3_map::writer::ObjectTemplate],
+        ) -> Self {
             let (map, extras) = Situation::parse(text)
                 .unwrap()
-                .build(&BTreeMap::new(), &templates)
+                .build(&BTreeMap::new(), templates)
                 .unwrap();
             // Compressed, as the game keeps its maps (the record player reads them so).
             let bytes = h3_map::writer::gzip(&h3_map::writer::write_with(&map, &extras).unwrap());

@@ -249,7 +249,7 @@ fn a_town_taken_by_the_computer_and_its_turn_s_end() {
     let l = attacked_to(&start, &actions, 12_609);
     let steps = l.steps;
     let l = attacked_to(&start, &actions, 12_610);
-    assert!(l.owners.contains(&(3, 2)));
+    assert!(l.owners.contains(&(3, Some(2))));
     assert!(l.ai.is_none() && l.boxed() && l.defending.is_none());
     assert_eq!(l.steps, steps);
 }

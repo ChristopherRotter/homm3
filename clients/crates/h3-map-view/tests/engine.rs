@@ -35,6 +35,9 @@ use h3_protocol::wire::game::{
 use h3_protocol::wire::{ServerMessage, WireU64};
 use toml::Value;
 
+#[path = "engine/changes.rs"]
+mod changes;
+
 /// The map: Red's hero beside the objects, Blue's in its sight, Purple's far off; a water tile with
 /// an empty boat; a random resource, monster, artifact and dwelling, Red's sawmill and a pile of
 /// wood.
@@ -3146,12 +3149,13 @@ fn a_record_s_heroes_come_into_sight_in_another_player_s_turn() {
         (second.hero, second.came),
         (97, Some(look(other, tile(14, 10))))
     );
-    // 97 lost without a step: by its type as Red's day 2 starts.
-    let [(1, between)] = &played.between[..] else {
-        panic!("one table's changes: {:?}", played.between);
+    // 97 lost without a step: by its type at its place in the turn, an end of its own (E24 M8
+    // T9; before as Red's day 2 started).
+    let [_, aside] = &second.ends[..] else {
+        panic!("its move's end and one aside: {:?}", second.ends);
     };
-    assert_eq!(between.gone, [u8::try_from(other).unwrap()]);
-    assert!(between.lost.is_empty());
+    assert_eq!(aside.gone, [u8::try_from(other).unwrap()]);
+    assert!(aside.after == 1 && aside.lost.is_empty() && played.between.is_empty());
 }
 
 #[test]
@@ -5004,7 +5008,7 @@ fn a_walk_s_reveal_shows_the_engine_s_objects_over_the_map_s() {
         played.moves[0].sighted,
         Sighted {
             gone: vec![wood],
-            owners: vec![(sawmill, blue)],
+            owners: vec![(sawmill, Some(blue))],
             ..Sighted::default()
         }
     );
@@ -7996,11 +8000,11 @@ fn a_live_visit_s_answer_is_the_record_s() {
     };
     assert_eq!(
         told(&revealed, &maps, 13),
-        mapped(Reveal::Tiles(tiles, Sighted::default()))
+        mapped(Reveal::Tiles(tiles, Box::default()))
     );
     assert_eq!(
         told(&visit(vec![(accept, Vec::new())]), &maps, 13),
-        mapped(Reveal::Tiles(Vec::new(), Sighted::default()))
+        mapped(Reveal::Tiles(Vec::new(), Box::default()))
     );
     // A monster's creatures joined (their count the record's); none joined: no room.
     let joined = GameEvent::Adventure {
@@ -8888,7 +8892,7 @@ fn play_s_view_drawn_from_its_frames_is_the_file_s() {
         assert_eq!(words, theirs.sighted.words);
         let owners: Vec<_> = (ours.sighted.owners.iter())
             .map(|&(i, c)| (index[i], c))
-            .filter(|&(j, c)| file_owners[j].as_integer() != Some(i64::from(c)))
+            .filter(|&(j, c)| file_owners[j].as_integer() != c.map(i64::from))
             .collect();
         assert_eq!(owners, theirs.sighted.owners);
         shown.add(ours.sighted.clone());
