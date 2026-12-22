@@ -30,16 +30,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   sub-lanes' to take.
 - **Open questions:** MCL-Q29 to Q35, Q37 to Q46, Q48, Q49, Q58, Q59, Q63, Q64, Q68 to Q74, Q76 to Q83,
   Q85 to Q88, Q92, Q93, Q95, Q96, Q100, Q105, Q108, Q109; **M8's**, each in the review list: Q122 to
-  Q128 (T7c), Q130, Q131 (T7d), Q140 (T7e), Q146 to Q152, Q171, Q172, Q174, Q177 (T8), Q167, Q168 (T9);
-  MCL-Q87 and Q88 asked of the engine lanes. Answered lately: Q115 (b), Q116 (a), Q117 (a).
+  Q128 (T7c), Q130, Q131 (T7d), Q140 (T7e), Q146, Q147, Q152, Q171, Q172, Q174, Q177 (T8), Q167, Q168 (T9);
+  MCL-Q87 and Q88 asked of the engine lanes. Answered lately: Q148 (b), Q149 to Q151 (a), Q115 (b), Q116 (a), Q117 (a).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4` (a record's days left), `-5`, `-7`, `-8`, `-11` to
   `-16`, `-20` to `-26`, `-36` (the chat's cheat codes, line check and wrapped lines' count), `-40` (a
   hot seat's hidden question in no record), `-41` (no clip in the result window over the map), `-50`
   (Random Map in a network game), `-54` (the transfer's shares), `-55` (a monster's own tile, the
   inbox), `-58` (a decision open as a view opens), `-70`, `-71` (objects added in play). Next ids
   **MCL-Q180**, **MCL-STUB-80** (some below stay unused).
-- **Open pull request** (2026-12-22): **#1778** (`map-client/e24-m8-t8b`, `cross-lane` server and
-  client: T7c to T7e, T8b): watch it until it merges (#1772, the security doc's lines for v157, is in).
+- **Open pull requests** (2026-12-22): none but these answers' own, docs only (#1778, T7c to T7e and
+  T8b, merged).
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` and the scratch
   branch `map-client/fm1-cov-tmp` are not for merging. Merged branches are the user's to delete
   (the proxy refuses it).
