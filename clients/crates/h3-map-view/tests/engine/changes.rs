@@ -942,6 +942,8 @@ fn a_decision_open_in_another_s_turn_ends_its_visit_as_it_closes() {
     let g = game_on(map_file(MAP));
     let mut view = first(&g);
     view.turn_group = vec![1];
+    view.players[0].acting = false;
+    view.players[1].acting = true;
     let red = (view.adventure.heroes.iter().find(|h| h.owner == 0))
         .unwrap()
         .id;

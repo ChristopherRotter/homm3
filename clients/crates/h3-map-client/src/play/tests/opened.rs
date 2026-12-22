@@ -75,11 +75,10 @@ impl<'a> View<'a> {
         change.drawn.message.is_some()
     }
 
-    /// The box's `n`th picture chosen and its OK pressed from `t` on.
-    fn chooses(&mut self, t: u32, n: usize) {
+    /// The open box's choice `takes` and its OK pressed from `t` on.
+    fn chooses(&mut self, t: u32, takes: Action) {
         self.replay.at(t).unwrap();
-        let at = self.replay.map().choice_at(n).unwrap();
-        self.replay.give(t + 10, Action::Click(at));
+        self.replay.give(t + 10, takes);
         self.replay.give(t + 20, Action::BoxKey(Key::Ok));
         self.replay.give(t + 30, Action::BoxKeyUp(Key::Ok));
         self.replay.at(t + 40).unwrap();
@@ -112,7 +111,10 @@ fn a_school_s_choice_open_as_the_view_opens_shows_its_box_and_the_player_chooses
         let rules = host_rules();
         let path = PathBuf::from("game 1");
         let mut kept = Kept::default();
+        // Where the seat stands, as a client that kept only its token opens it.
+        let from = online.leave(RED, Vec::new());
         let mut viewed = online_view(&mut online, (&path, &rules), (RED, 0), &mut kept);
+        viewed.from = from;
         // The view asks it: nothing closed before it.
         let mut lines = Vec::new();
         assert!(!close_open(&mut viewed, (1_000, false), &mut lines).unwrap());
@@ -124,8 +126,9 @@ fn a_school_s_choice_open_as_the_view_opens_shows_its_box_and_the_player_chooses
         assert!(view.shows(1));
         let index = view.ids.iter().find(|(id, _)| *id == ours).unwrap().1;
         assert_eq!(view.start.index, Some(index));
-        // Its second skill: the School's answer, its price paid, the box gone.
-        view.chooses(1, 1);
+        // Its second skill's picture: the School's answer, its price paid, the box gone.
+        let second = view.replay.map().choice_at(1).unwrap();
+        view.chooses(1, Action::Click(second));
         let asked = view.replay.answer_asked().unwrap();
         let answer = wire_answer(&view.opened[0].1, asked.asked.pick, false).unwrap();
         assert_eq!(viewed.answer(1_000, answer).unwrap(), None);
@@ -175,15 +178,17 @@ fn a_level_up_open_as_the_view_opens_shows_its_dialog() {
         };
         let mut online = retaken(online);
         assert!(view_due(&mut online, RED).unwrap().is_none());
+        let from = online.leave(RED, Vec::new());
         view_begins(&mut online, RED);
         let mut kept = Kept::default();
         let mut viewed = online_view(&mut online, (&path, &rules), (RED, 0), &mut kept);
+        viewed.from = from;
         let mut lines = Vec::new();
         assert!(!close_open(&mut viewed, (1_000, false), &mut lines).unwrap());
         let mut view = View::new(assets, &viewed, ours);
         assert!(view.shows(1));
         assert_eq!(view.replay.level_open().map(|l| l.1), Some(level_up.level));
-        view.chooses(1, 1);
+        view.chooses(1, Action::Offer(1));
         let asked = view.replay.level_asked().unwrap();
         assert_eq!((asked.level, asked.offer), (level_up.level, 1));
         // The server's own way out of it (its time's run-out): any answer closes it.
