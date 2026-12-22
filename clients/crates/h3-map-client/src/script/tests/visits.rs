@@ -8,7 +8,9 @@ use std::sync::Arc;
 
 use h3_map_view::asks::Ask;
 use h3_map_view::hover::Hover;
+use h3_map_view::notice::Notice;
 use h3_map_view::reach::Pick;
+use h3_map_view::scholar;
 use h3_protocol::wire::game::{Answer, Decision, GameCommand, HireAnswer, Object, Pos as WirePos};
 use h3_ui::message::MessageBox;
 use h3_ui::text::Args;
@@ -58,11 +60,13 @@ struct View<'a> {
     opened: Vec<(usize, Decision)>,
 }
 
-/// What a step told: the question and its box's texts, or the boxes a find shows.
+/// What a step told: the question and its box's texts, or the boxes a find shows; the boxes before
+/// the question.
 #[derive(Debug)]
 struct Told {
     ask: Option<Ask>,
     texts: Vec<String>,
+    first: Vec<String>,
 }
 
 impl<'a> View<'a> {
@@ -121,6 +125,7 @@ impl<'a> View<'a> {
             return Told {
                 ask: None,
                 texts: Vec::new(),
+                first: Vec::new(),
             };
         };
         let asked = self.opened.iter().find(|(w, _)| *w == known);
@@ -133,6 +138,7 @@ impl<'a> View<'a> {
                 Some(question) => texts(&question.asked),
                 None => found.first.iter().flat_map(|(b, _)| texts(b)).collect(),
             },
+            first: found.first.iter().flat_map(|(b, _)| texts(b)).collect(),
         }
     }
 
@@ -313,5 +319,58 @@ fn a_refugee_camp_bought_empty_is_deserted() {
             true
         });
         assert!(bought, "no seed's camp is affordable");
+    });
+}
+
+#[test]
+fn what_scholar_taught_comes_in_a_box_before_the_meeting() {
+    // R3-4 (design-m6 §6.54, `meeting_scholar` 0x4A2940): Red's hero (Basic Scholar) onto another
+    // of its heroes, named by the map: the box of what both learned, with Scholar's and the spells'
+    // pictures by their captions, then the meeting's window; onto an ally's the visitor's own half,
+    // none where the ally alone learned (MCL-STUB-136); without the skill none.
+    with_assets(|assets| {
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let plain = |key: &str| assets.tables.texts.text(key, &Args::new());
+        let of = |key: &str, hero: &str| {
+            let args = Args::new().text("hero", hero);
+            assets.tables.texts.text(key, &args)
+        };
+        let met = |name: &str, (skills, ours): (&str, &str), (owner, theirs): (u8, &str)| {
+            let text = format!(
+                "size = 36\nterrain = \"grass\"\nteams = [0, 0, 1, 2, 3, 4, 5, 6]\n\
+                 teams_in_map = true\nview = [0, 0, 0]\nheroes = [\n\
+                 {{ at = [5, 5], class = 2, name = \"Ada\", map_army = [[3, 5]], \
+                 map_secondary = {skills}, spells = {ours} }},\n\
+                 {{ at = [5, 4], owner = {owner}, class = 2, name = \"Ben\", \
+                 map_army = [[3, 5]], map_secondary = [[7, 1]], spells = {theirs} }},\n\
+                 {{ at = [32, 32], owner = 2 }}]\n"
+            );
+            let file = MapFile::with(name, &text, &[]);
+            let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), &rules).unwrap();
+            let mut view = View::new(assets, &game, &rules);
+            let told = view.step(NORTH);
+            assert!(
+                matches!(told.ask, Some(Ask::Notice(Notice::Meeting))),
+                "{told:?}"
+            );
+            told.first
+        };
+        let (haste, slow) = (plain("spell.53"), plain("spell.54"));
+        let level = format!("{} {}", plain("skill-level.0"), plain("secondary-skill.18"));
+        let [studied, learns, from, teaches, to, comma, stop] = scholar::KEYS;
+        let learnt = plain(learns) + &slow + &of(from, "Ben");
+        let taught = plain(teaches) + &haste + &of(to, "Ben");
+        let both = learnt.clone() + &plain(comma) + &plain("map.hint.and") + &taught;
+        let said = |what: &str| of(studied, "Ada") + what + &plain(stop);
+        let adept = ("[[18, 1]]", "[53]");
+        let shown = met("scholar-own", adept, (0, "[54]"));
+        assert_eq!(shown[0], said(&both));
+        assert!(shown.contains(&level), "{shown:?}");
+        let ally = met("scholar-ally", adept, (1, "[54]"));
+        assert_eq!(ally[0], said(&learnt));
+        let alone = met("scholar-alone", ("[[18, 1]]", "[53, 54]"), (1, "[54]"));
+        assert_eq!(alone, [""; 0]);
+        let unskilled = met("scholar-none", ("[[7, 1]]", "[53]"), (0, "[54]"));
+        assert_eq!(unskilled, [""; 0]);
     });
 }

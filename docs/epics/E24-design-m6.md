@@ -1405,13 +1405,16 @@ to 0x5AE7E9) with `viewing_player` 0x4CEA20, `dialog_send_to_items` 0x5FEDE0 and
     the same for an own hero); a worn artifact's its box (no owner test); a carried one's nothing
     (0x5AFBCE); its portrait nothing by either button; its morale's, luck's, skills' and
     primary skills' boxes as an own hero's, from its facts (T4b3a);
-  - OK's close gives a held artifact to the visitor: only an own one can be held (MCL-Q211 moot).
+  - OK's close gives a held artifact to the visitor: only an own one can be held (MCL-Q211 moot);
+  - its backpack's arrows turn it (`swap_button_click` 0x5B10D0 has no owner test): in play in the
+    window alone (§6.54).
 - **The background's colours** (a harmless display quirk, built): the viewing player's colours go
   to the items of id 0 newest first until one takes them; the arrow `trarrowr.pcx` (id 0, added
   after the background, §6.16) takes them (its picture's subtype 13 answers 1) and has no player
   colours, so the background shows `trade2.pcx`'s own (blue) at every meeting with an ally
   (recorded: `ally`). Whether a cached `trade2.pcx` keeps colours an earlier screen gave it is not
-  read.
+  read. **In play the background takes the viewing player's colours there too** (MCL-Q215 (b), the
+  user, 2026-12-22; `layout`'s `Bugs::Fixed`), the recordings keep the original's.
 - **Deviations**: MCL-Q212 (the user's): the merge onto the ally's same creature played as the
   original's (the engine's `Move` a gift, `cross-lane`). **MCL-Q213** (the user's, deliberate): no
   combination question on an ally's hero: a right press on its worn combination or on a part of a
@@ -3910,3 +3913,80 @@ nothing recorded. Every rule and name here *provisional* (the agent's).
   your army.", then none left; the Refugee Camp's nine Lizard Warriors bought in the hire dialog,
   then deserted: 169 of 169 frames read back exact, 199 of 199 made afresh the same, 169 of 169
   changes the headless loop's; the shots looked at.
+
+## 6.54 M6's closure: the hero screen and the meeting (M6 T8, fixer F5, 2026-12-22)
+
+**The task.** The reviewers' findings on the two models (`R2-4`, `R2-6`, `R2-7`, `R2-9`, `R2-11`, `R2-12`,
+`R3-3` to `R3-6`), MCL-Q215's answer, the University's Escape and what F3 left. The map client only; the
+shapes *provisional*, the original's behaviour as read.
+
+**A hero the open decision does not hold** (R3-3; `h3_map_view::hero::managed`). Over the meeting, the army
+dialog or a garrison's exchange a portrait's hero screen lists the whole kingdom, and the original
+switches to any of its heroes and takes their moves (0x4DE358 and 0x4DE369 test only a selection and a
+held artifact). The engine manages the decision's own heroes alone (GAM-MAN-001), so the list stays the
+original's and every row opens its screen, but a hero the decision does not hold **shows as on another
+player's turn** (`Screen::waiting`, design-m8 §8.25): its slots, Split, Loose, Tight, Tactics and the
+arrows disabled, no pick-up, no combination's question; its boxes, creature dialogs, quick views and
+spell book as ever. Before, each of its moves was offered and refused.
+
+**The Scholar's box** (R3-4; `h3_map_view::scholar`; `meeting_scholar` 0x4A2940 read to its end,
+0x4A2AD7 to 0x4A319B): `visit_hero` 0x4A289A calls it after the walk's stop and before the exchange
+screen.
+- The spells either hero learned are kept for a human current player (`player_is_human_both`
+  0x4A2A6B, 0x4A2AB4); none, no box.
+- **The teller** is the hero of the greater Scholar level, the visitor on a tie (0x4A29AC). The text:
+  GENRLTXT 140 with its name; what it learned: 141, the list, 143 with the other's name; between both
+  "," (0x660DB4) and 142; what it taught: 148, the list, 149; "." (0x6603EC). A list is sorted by the
+  spells' levels, then their names' bytes (0x4AFCB0), ", " (0x66032C) between two and 142 before the last.
+- **The box** is `message_box_pictures` 0x4F7690's, centred: the teller's Scholar (type 20, 56 plus its
+  level), then of the learned at most the greater of 4 and 7 less the taught, then of the taught at most
+  the greater of 3 and 7 less the learned (type 9): never past the box's eight.
+- Ours: the visit's `LearnSpell`s before its `MeetingOpened` (`scholar::of`, kept with the visit,
+  `Visit::scholar`), the box before the question's window (`Found::first`), its OK opening the meeting.
+  A record drawn has it too (no recording holds a Scholar). With an ally's hero the visitor's own half
+  alone (`MCL-STUB-136`: the ally's lessons are told to its owner).
+
+**An ally's backpack** (R3-5). The arrows (`swap_button_click` 0x5B10D0, no owner test) reorder the ally's
+own backpack; the engine takes no change of an ally's things. In play they turn it **in the window
+alone** (`meeting::Open`'s `turned` over `Meeting::bag`), over a server too; a gift onto a place shown goes to
+that place of the engine's order, and one taken before the first artifact shown moves the turn on with
+it, so that what shows stays.
+
+**Before SoD** (R2-4) no worn combination or part asks on a right press (the game's +0x1F698 below 2,
+§6.9): the hosts clear `Screen::asks`; play knows SoD's combinations on every map. **Over a server every
+map is SoD's** (R2-11, `MCL-STUB-137`: the wire tells no map kind).
+
+**The creature dialog over a window** (R2-6; `h3-map-client`'s `creature_steps::Clock`, one for the hero
+screen, the army dialog and the meeting): its creature steps at each 100 ms of the host's clock from its
+first pass on, as the recruit dialog's cards (§6.4), and stands while its Dismiss asks and in a held one
+(`popup_run_held` runs no procedure); the host wakes for it (`Dialog::due`). The cursor over it is the
+default one with the frame its hover set. *Not read:* the hero screen's own cursor after it closed (the
+adventure arrow again). The recruit dialog's own creature dialog still stands (*provisional*, §6.4).
+**With an artifact held** (R2-7) the hero screen's creature dialog takes the hero without it, as the
+screen's own numbers do (`hero_remove_artifact` at the pick-up); no recording holds this.
+
+**Split across an artifact's change** (R2-9, confirmed): `hero_screen_proc` calls `hero_screen_refresh`
+0x4E1A50 at three places only (0x4DD58B and 0x4DE3B9 for the formation's and Tactics' clicks and another
+hero's row, 0x4DDA57 for the creature dialog's close), and `hero_screen_redraw_stats` 0x4E16D0, which a pick-up, a drop
+and a combination's yes call, writes the primary skills, luck and morale alone. So a stack selected keeps
+its Split enabled across them.
+
+**A window closed by the turn's end** (F3's leftover; `Session::closing_view`): what its close tells the map
+is the view as that turn ended, kept since E24 M5 T8 where the next view starts from. The engine's view
+is a day on by then: the resource bar showed the next day's income under the expiry's box.
+
+**The University's refused slot** (§6.32): its box is `message_box` of style 1 (0x5F0B2B), whose OK has
+one hotkey, Enter (recorded, the Hill Fort's `told-none-escape`); Escape closed it here.
+
+**Not built** (R3-6, the review list): an artifact worn cannot be swapped onto the other hero's
+combination where the displaced one does not fit back on the giver (`CannotReturn`, HER-ART-005: the
+engine's move is one swap); the original lights the position and leaves the combination on the cursor.
+Carried first, it goes.
+
+**Tests:** `play/tests/hosted.rs` (`a_hero_the_meeting_does_not_hold_…`, `before_sod_a_set_worn_whole_asks_
+nothing`, `a_creature_dialog_over_a_window_steps_…`, `a_creature_dialog_counts_no_artifact_held_…`),
+`script/tests/visits.rs` (`what_scholar_taught_comes_in_a_box_before_the_meeting`),
+`play::tests::a_turn_run_out_with_one_human_…`, `h3-map-view`'s `tests/meeting.rs`, `hero.rs` and
+`university.rs`. The first two files need the installation: GitHub skips them.
+
+**Sounds:** none of its own (the box's OK is the standard button).

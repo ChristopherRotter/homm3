@@ -1197,19 +1197,6 @@ other's heroes at a meeting (`cross-lane`, a rule the engine would need to know 
 for); (c) (b) behind an option. **Recommended (a)**: a hot seat's team-mates share one screen and
 can each give, and the engine knows no game kind. Blocks nothing.
 
-#### MCL-Q215 — The meeting's background keeps `trade2.pcx`'s own colours with an ally (E24 M6 T4b3b, a recording)
-
-At a meeting with an ally's hero the original sends the viewing player's colours to the dialog
-(0x5AE7E9); `dialog_send_to_items` 0x5FEDE0 stops at the first item of id 0 that takes the
-message, and the arrow `trarrowr.pcx` (added after the background, design-m6 §6.16; its
-picture's subtype 13 answers 1 at 0x4505B6) is that item and has no player colours, so the
-background shows `trade2.pcx`'s own (blue) whoever views it (recorded: `ally`). Between two own
-heroes no arrow stands in the way and the background takes the viewer's colours. Not read:
-whether a cached `trade2.pcx` keeps the colours an earlier screen gave it. Options: (a) copy, as
-built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §6.19); (b) fix:
-the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
-match. Blocks nothing.
-
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

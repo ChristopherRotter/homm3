@@ -357,6 +357,20 @@ epic   = "E16"
 # reason = "A click on an own (or an ally's) Shipyard from the map shows nothing (E24 M6 T8, R5-8, design-m6 section 6.53): the cursor is the original's ship (click mode 8), but `shipyard_use_case` 0x4085A8 then gives the tile to `visit_shipyard` 0x49E2E0 as a visit without a walk (ADV-SHY-003): its boxes (GENRLTXT 135, 52, 330; ADVEVENT 189 with no hero selected) or the boat dialog, whose Build builds the boat. The engine has the command (`AdventureCommand::BuildBoat`) and the client the dialog and the boxes, but the timeline opens a boat dialog only as a visit's question at a walk's end, and the view tells neither the boat tile nor whether it is taken before the command (the engine refuses it with `NoBoatTile` or `BoatTileTaken`). Lifted by a boat dialog the host opens over the map without a walk (as the hero screen's), its boxes from the engine's refusals or a query of the build's state, its boat and price shown at its close"
 # epic   = "E24"
 
+# MCL-STUB-136, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-136` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-136"
+# where  = "clients/crates/h3-map-view/src/scholar.rs::of"
+# reason = "The Scholar's box before a meeting with an ally's hero tells the visitor's lessons alone, and none shows where the ally's hero alone learned (E24 M6 T8, R3-4, design-m6 section 6.54): the original's `meeting_scholar` 0x4A2940 names what both learned, but the engine tells the ally's `LearnSpell`s to their owner alone (GAM-TEM-003, `h3_game::GameState::meet`) and the visitor's owner sees the ally's hero only as it stands after them. Lifted when the engine tells the visitor's owner what it taught (the ally's lessons also to the player that meets it, or a part of `MeetingPartSeen`), which `scholar::of` then reads as its own hero's"
+# epic   = "E24"
+
+# MCL-STUB-137, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-137` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-137"
+# where  = "clients/crates/h3-map-client/src/play.rs::sod_map"
+# reason = "A server's game shows every map as SoD's (E24 M8 T5a; found again at E24 M6 T8, R2-11, design-m6 section 6.54): the hero screen, the meeting and a tavern's hero take SoD's background and fifth misc position and ask SoD's combinations' questions on a RoE or an AB map too, where a hot seat, which has the map's file, shows the older screens. Lifted by the server lane's map kind in the manifest (its inbox, 2026-12-22)"
+# epic   = "E24"
+
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-200.
 

@@ -646,6 +646,7 @@ impl Hosting for crate::remote::Online {
 
     /// The wire names no map kind (*provisional*, as a session without a file).
     fn sod_map(&self) -> bool {
+        // stub: MCL-STUB-137 (every map SoD's over a server)
         true
     }
 

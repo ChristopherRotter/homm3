@@ -103,6 +103,7 @@ pub fn of(view: &GameObservation, events: &[GameEvent], rules: &GameRuleset) -> 
         };
         Some((named, held.map_or(0, |s| s.level)))
     };
+    // stub: MCL-STUB-136 (an ally's hero's lessons are told to its owner alone)
     let learned = |hero: u16| -> Vec<(u8, u16)> {
         let spells = events[..at].iter().filter_map(|event| match event {
             GameEvent::HeroChanged {

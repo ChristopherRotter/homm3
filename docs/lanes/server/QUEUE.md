@@ -18,6 +18,11 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-22 (the map-client lane, E24 M6 T8, R2-11, `map-client/e24-m6-t8`; **a wire request, with the
+  next protocol step; small**): the map's kind for a server's seat. Before SoD the hero screen and the
+  meeting have another background, four misc positions and no combination's question, but a seat knows
+  no map kind, so every map shows as SoD's (`MCL-STUB-137`). Needed: in `GameManifest` (or
+  `MapIdentity`) the map file's version as `h3_map::RawMap` reads it, one of RoE, AB, SoD.
 - 2026-12-22 (the map-client lane, E24 M6 T8, R5-3, `map-client/e24-m6-t8-map`; **a wire request,
   with the next protocol step; small**): a map's own rumour's text for a seat without the map file.
   `Rumour::Map { index }` (`GameQuery::Rumour`'s answer) names it by its place in the map's list

@@ -1,0 +1,17 @@
+# E24 M6 T8 (design-m6 §6.54): the map of `meetings.window.txt`: Red's Knight (Basic Scholar and
+# Wisdom, a Spell Book with Haste) between Red's Ranger to the east (a Spell Book with Slow) and
+# Blue's, an ally's, Ranger to the west, whose backpack carries seven artifacts; Red's Cleric below,
+# in the kingdom's list alone; Tan's hero of another team and Red's town out of the way.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, map_army = [[0, 12], [2, 7]], map_secondary = [[18, 1], [7, 1]], worn = [[3, 7], [17, 0]], backpack = [62, 37], spells = [53] },
+    { at = [11, 10], class = 2, map_army = [[14, 5]], map_secondary = [[7, 1]], spells = [54] },
+    { at = [9, 10], owner = 1, class = 2, map_army = [[14, 6]], worn = [[9, 60]], backpack = [20, 8, 13, 19, 25, 31, 46] },
+    { at = [10, 14], class = 1, map_army = [[0, 3], [2, 2]], worn = [[0, 19]] },
+    { at = [32, 32], owner = 2, class = 9 },
+]
+towns = [{ at = [16, 22], faction = 0, owner = 0, buildings = "fort" }]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+view = [0, 0, 0]
