@@ -4005,7 +4005,7 @@ the three switches at the points below.
   **MCL-Q320**; (a) the original's built.
 - **Split's mode** (+0x1C4) is not cleared by a switch nor by the jump, while the load clears the
   selected bar (+0x12C): the load's refresh reads that bar's army (0x5D54B0: the address 0 +
-  0x6C) and the original ends there. Ours ends the mode with the selection at the load, a switch's
+  0x6C) and the original ends there (run by a switch: a page fault at 0x5D54BC). Ours ends the mode with the selection at the load, a switch's
   too (**MCL-Q321**; before, a switch kept it).
 - **Another player's turn** (design-m8 §8.25): the list opens, a row selects, the OK never enabled.
 - **Sounds:** the list's OK and Cancel, the box's OK (`button.wav`, the ledger's `button_press`

@@ -1114,12 +1114,13 @@ frame to the town shown (and the list's top so that it shows), the original's fo
 (`h3_render::Bugs`); (c) an option. **Recommended (b)** (a slip no player can want, one line in the
 model). Blocks nothing.
 
-#### MCL-Q321 — Split's mode on at a change of town ends the original (E24 M7 T6e4, a reading)
+#### MCL-Q321 — Split's mode on at a change of town ends the original (E24 M7 T6e4, a reading and a run)
 
 A switch by the list and a Castle Gate's jump clear the selected bar (+0x12C, `town_screen_load`
 0x5C6D1D) and keep Split's mode (+0x1C4) on; the load's `town_screen_refresh` then reads the
 selected bar's army for the split's frames (0x5D54B0 to 0x5D54BF) from the address 0 + 0x6C: an
-access violation, so a stack selected, Split clicked and a town changed ends the game. Ours cannot
+access violation, so a stack selected, Split clicked and a town changed ends the game (run under
+Wine by a switch: the page fault at 0x5D54BC, read of 0x6C, at the load's millisecond). Ours cannot
 follow it: the mode ends with the selection at the load (built, both profiles; before, ours kept it
 on after a switch, with nothing selected). Options: (a) as built; (b) another state the user
 prefers (the mode kept, waiting for a stack). **Recommended (a)** (a crash is always fixed). Blocks

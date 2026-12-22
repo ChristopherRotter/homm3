@@ -1471,6 +1471,7 @@ impl<'a> Screen<'a> {
             return Ok(());
         }
         self.take_after(t, "Space")?;
+        self.moved_over = None;
         self.selected = None;
         self.portrait = None;
         if self.split {
