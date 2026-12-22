@@ -505,7 +505,13 @@ fn the_walks_frames_are_m2_t3bs() {
             "shipyard-flag",
             "shipyard-poor",
             "shipyard-taken",
-            "shipyard-blocked"
+            "shipyard-blocked",
+            "game-scholar",
+            "game-scholar-many",
+            "cast-portal-below",
+            "cast-portal-list-none",
+            "dismiss",
+            "tavern-hire"
         ]
     );
 }

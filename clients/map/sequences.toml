@@ -3441,7 +3441,7 @@ situation = "seq-cast-portal-list-none"
 ms = 1200
 hero_speed = 2
 seed = 7
-why = "Town Portal from Advanced with every town of Red's visited: what shows and what it costs"
+why = "Town Portal from Advanced with every town of Red's visited: the town list empty, its OK disabled, closed by Escape"
 inputs = [
     { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
     { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },

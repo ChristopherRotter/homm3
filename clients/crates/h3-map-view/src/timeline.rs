@@ -8012,6 +8012,11 @@ impl Loop {
                 self.draw_lists();
                 self.draw(t);
                 self.cursor.shown = true;
+                // MCL-Q22 (b): over the view the mouse's tile looked at again, its hint of before
+                // the screen gone with the hero (off the view [`Loop::hint_again`]'s).
+                if self.rules.bugs == Bugs::Fixed && self.rules.over_view(self.pointer) {
+                    self.look_again();
+                }
                 return self.resume(t, queued);
             }
             Then::Beaten(find, defender) => {
@@ -8715,8 +8720,8 @@ impl Loop {
         self.resume(t, queued)
     }
 
-    /// The hero screen's dismissal at its close at `t` (E24 M6 T3c1b, design-m6 §6.11,
-    /// *provisional*: read, not recorded), `after` the screen's moves with the dismissed hero:
+    /// The hero screen's dismissal at its close at `t` (E24 M6 T3c1b, design-m6 §6.11; recorded
+    /// since E24 M6 T9, §6.59: `dismiss`), `after` the screen's moves with the dismissed hero:
     /// `hero_screen_show` 0x4E19AA, the window manager's result 0x81, calls `hero_leave_game`
     /// 0x4D9EC0 with 1, 0 (the hero off its tile, its slot out of the kingdom's list drawn again
     /// at once, the player's selected hero −1 when it was the one; the lists here as the engine's
@@ -8730,6 +8735,9 @@ impl Loop {
         let index = after.dismissed.and_then(|id| self.standing_hero(id));
         self.relist(&after, &[]);
         self.draw_lists();
+        // The status bar empty until the dissolve's end (recorded, `dismiss`), not MCL-Q22's: the
+        // hint of before the screen may name the hero that left.
+        self.drawn.hint = Hint::Empty;
         self.draw(t);
         if let Some(index) = index {
             self.leave(index);
@@ -9796,9 +9804,10 @@ impl Loop {
     /// status window built, the minimap, the view at the new corner) and only the view's
     /// rectangle shown, dissolved in eight steps from the screen as it was (the tables'
     /// `relocate` and step; the palettes cycling on, the mouse shown, as Summon Boat's). A level
-    /// changed shows the underground's button at once (`underground_button_level`; not recorded):
-    /// the screen around the rectangle the new level's, the rectangle blending from the old
-    /// view ([`Dissolve::from`]). The facts' reach no longer the hero's. Its end at the
+    /// changed shows the underground's button at once (`underground_button_level`; recorded since
+    /// E24 M6 T9, §6.59, `cast-portal-below`, the minimap the old level's until the end): the
+    /// screen around the rectangle the new level's, the rectangle and the minimap the old view's
+    /// ([`Dissolve::from`]). The facts' reach no longer the hero's. Its end at the
     /// dissolve's ([`Loop::relocated`]). No `to` (a table recorded before T5d2b1) or a boat moved:
     /// refused ([`Unplayable::Spell`]). From Advanced (E24 M6 T5e part B, design-m6 §6.28) the
     /// same at the town list's OK ([`Loop::gate_chosen`]).

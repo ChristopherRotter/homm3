@@ -2,7 +2,7 @@
 # `tavern-hire` (`clients/map/sequences.toml`), on its situation (as `dismiss.window.txt`, with
 # `map/situations/game-hire.toml`): Up to the Tavern, Enter its Recruit.
 
-wait 3
+wait 3.54
 move 700 300
 wait 1
 key Up

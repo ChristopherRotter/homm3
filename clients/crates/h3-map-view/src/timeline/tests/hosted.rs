@@ -1682,6 +1682,55 @@ fn row(points: i32) -> KingdomHero {
 }
 
 #[test]
+fn a_dismissed_hero_s_hint_leaves_with_it() {
+    // E24 M6 T9 (design-m6 §6.59, recorded: `dismiss`): the status bar is empty while the hero
+    // dissolves, not its hint of before the screen; then the mouse's item's hint again (MCL-Q22
+    // (b)), over the view the tile's, where the hero no longer stands. The original's own bar
+    // stays empty there.
+    let after = TownAfter {
+        gone: vec![16],
+        heroes: vec![(20, row(700), hero_status(20, true, 25))],
+        towns: vec![None],
+        dismissed: Some(16),
+        ..TownAfter::default()
+    };
+    let end = 20 + rules(Bugs::Fixed).finds.dissolve_ms * DISSOLVE_STEPS + 1;
+    for (bugs, point) in [
+        (Bugs::Fixed, PARK),
+        (Bugs::Fixed, on(4, 3)),
+        (Bugs::Original, on(4, 3)),
+    ] {
+        let mut l = Loop::start(rules(bugs), &town_start()).unwrap();
+        l.run(1, &[Action::Pointer(on(4, 3))]).unwrap();
+        let before = l.drawn().hint.clone();
+        assert_ne!(before, Hint::Empty);
+        let closing = Closing {
+            at: 20,
+            point,
+            told: None,
+            select: None,
+            after: Some(Arc::new(after.clone())),
+            music: None,
+        };
+        l.host = Some(Arc::new(Hosted {
+            heroes: true,
+            closed: vec![10],
+            closes: vec![(10, closing)],
+            ..Hosted::default()
+        }));
+        for t in 2..=end {
+            l.run(t, &[]).unwrap();
+            if let Some(dissolving) = &l.dissolving {
+                assert_eq!(dissolving.before.hint, Hint::Empty, "{t}");
+            }
+        }
+        assert!(l.dissolving.is_none());
+        assert_ne!(l.drawn().hint, before);
+        assert_eq!(l.drawn().hint == Hint::Empty, bugs == Bugs::Original);
+    }
+}
+
+#[test]
 fn the_visitor_into_the_garrison_leaves_the_map_and_the_list_at_the_close() {
     // E24 M7 T3b2a (design-m7 §7.23): the selected visitor A gone into the garrison: off the map,
     // the mouse-over and the list, none selected (the date's window built), B's slot the first

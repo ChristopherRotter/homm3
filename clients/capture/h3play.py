@@ -292,9 +292,13 @@ def play_args(binary, opts):
     # E24 M8 T6c: the machine's Quick Combat on (play lends no system options).
     if getattr(opts, "quick_combat", False):
         args.append("--quick-combat")
-    # E24 M6 T9: the map's frames written as they show (`against`).
+    # E24 M6 T9: the map's frames written as they show (`against`), the engine's seed (a Tavern's
+    # offers), the original's slips drawn as its own.
     if getattr(opts, "frames", None):
         args += ["--frames", str(Path(opts.frames).resolve())]
+    for name in ("seed", "bugs"):
+        if getattr(opts, name, None) is not None:
+            args += [f"--{name}", str(getattr(opts, name))]
     return args, out
 
 
@@ -467,6 +471,8 @@ def main():
     r.add_argument("--quick-combat", action="store_true")
     r.add_argument("--duration", type=int)
     r.add_argument("--frames")
+    r.add_argument("--seed", type=int)
+    r.add_argument("--bugs", choices=["fixed", "original"])
     r.add_argument("--connect")
     d = sub.add_parser("do")
     d.add_argument("command", nargs="+")
