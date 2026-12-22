@@ -1690,3 +1690,9 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   format 2 restored; a start that is another's; an unreadable journal; crowded maps; texts; the
   seeds), `tests::upload` (one-byte pieces, an idle upload, the lobby's deadline), `net`'s places,
   `archive`'s bytes, `journal`'s failed replacement; `h3-protocol`'s `texts`.
+- **Checks:** after merging `master` b500055: `verify --scope server --with-original-data` (every step
+  run passed, coverage 100 %, the bench inside its gate) but `check-lane`, by design; `check-lane
+  --cross-lane`; `cargo check --workspace --all-targets`. `deny` is CI's (`sha2` was in the lockfile
+  already). The clients' workspace is untouched.
+- **Left:** docs/06-security.md's and ADR-0018's lines (the lead's, in the report); `void/`
+  unbounded and the archive's count a client can fill (the review list).

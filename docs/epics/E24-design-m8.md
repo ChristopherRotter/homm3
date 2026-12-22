@@ -3239,10 +3239,11 @@ given for T7b, the server lane reviewing the pull request). Names and bounds are
   own seed is told in the log now.
 - **The import's cost** (R2-2): before the import, a map with more heroes and prisoners than the
   ruleset has hero types (no game starts with one type twice) or with more than 256 towns (the
-  original holds 48) is `MapCannotStart`. Bounded on the server, the import unchanged. Measured
-  without heroes and towns, 40 000 objects of any one kind on tiles of their own: at most 15 s in a
-  debug build (random dwellings, linear), most under 1.5 s; the engine refuses two typed objects
-  on one tile early.
+  original holds 48) is `MapCannotStart`. Bounded on the server, the import unchanged (the
+  product's own cost read, not measured). The other kinds measured, 40 000 objects of one kind each
+  on a tile of its own, the whole acceptance in a debug build: under 2 s, but the random dwellings
+  (15 s, growing with their count) and the Subterranean Gates (8 s, growing with its square); two
+  typed objects on one tile are refused early.
 - **Texts** (R2-3): a game keeps each text as far as it is ever told (`cut_text`, 4 KiB), once: the
   session's `Teller` reads the offer's `Arc<MapPictures>` in place of a clone. `host_map_bytes`'
   default is 4 MiB (was 16; the largest shipped map inflates to 525 124 bytes).
