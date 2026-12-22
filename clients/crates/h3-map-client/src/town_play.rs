@@ -3223,11 +3223,11 @@ impl<'f, 's> Hosted<'f, 's> {
             .view()
             .ok_or_else(|| "the session gives no view".to_owned())
             .and_then(|view| {
-                // An ally's visitor's worn artifacts the town's answer's (E24 M7 T9: the offer).
-                let screens = &self.facts.screens;
-                let view = played::with_allies(&view, screens);
+                // Whether an ally's visitor is offered the book, the town's answer (E24 M7 T9).
+                let screens = &self.facts.screens[..];
                 let heroes = played::heroes(&view, listed, screens);
-                played::guild(&view, (town, heroes), self.s.rules(), self.fixed.colour)
+                let asked = (town, heroes, screens);
+                played::guild(&view, asked, self.s.rules(), self.fixed.colour)
             });
         match facts {
             Ok((facts, book)) => {

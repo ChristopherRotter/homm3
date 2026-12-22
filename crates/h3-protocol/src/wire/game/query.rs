@@ -71,8 +71,8 @@ pub enum GameQuery {
     Puzzle,
     /// The spells in the book of the player's hero `hero`, each at its mastery and cost on the
     /// ground under the hero (`h3_game::GameState::book_spells`; GAM-SPL-002, v135): asked as the
-    /// book opens on the map (E24 M6 T5b), at any time; since v160 also of an ally's hero its
-    /// town's screen shows the player ([`AllyHero`], TWN-VEW-009).
+    /// book opens on the map (E24 M6 T5b), at any time; since v160 also of an ally's garrison
+    /// hero whose screen its town's visit opens ([`AllyScreen`], TWN-VEW-009).
     Book {
         /// The hero.
         hero: u16,
@@ -165,8 +165,8 @@ pub enum GameAnswer {
         /// The hero asked about.
         hero: u16,
         /// Its book's spells in spell order; none for a hero not the player's on the map or in a
-        /// garrison of its towns, nor (since v160) an ally's a town's screen shows it
-        /// (`h3_game::GameState::book_spells`).
+        /// garrison of its towns, nor (since v160) an ally's garrison hero whose
+        /// town a hero of the player's visits (`h3_game::GameState::book_spells`).
         spells: Option<Vec<BookSpell>>,
     },
     /// A town screen's facts (v139).
@@ -632,15 +632,15 @@ pub struct TownScreen {
     /// TWN-MKT-004, `h3_game::MerchantsView`), on any turn: none without the player's visitor there
     /// or without the merchants standing.
     pub merchants: Option<Merchants>,
-    /// An ally's heroes at the town as their hero screens show them (v160, E24 M7 T9; TWN-VEW-009,
-    /// `h3_game::AllyHeroView`): the garrison hero, then the visitor; none of the player's own.
+    /// An ally's heroes at the town as the bars and their dialogs show them (v160, E24 M7 T9;
+    /// TWN-VEW-009, `h3_game::AllyHeroView`): the garrison hero, then the visitor; none of the
+    /// player's own.
     pub allies: Vec<AllyHero>,
 }
 
 /// An ally's hero at a town whose screen the player may open (E24 M7 T9, v160; TWN-VEW-009,
-/// `h3_game::AllyHeroView`): what the original's hero screen shows of it and nothing else (so
-/// neither its base primary skills, the levels last offered nor its spells: its book is
-/// [`GameQuery::Book`]'s), told at the ask alone.
+/// `h3_game::AllyHeroView`): what the original's town screen shows of it and nothing else, told at
+/// the ask alone.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AllyHero {
@@ -648,6 +648,26 @@ pub struct AllyHero {
     pub hero: u16,
     /// Its hero type, by handle.
     pub hero_type: u16,
+    /// Its facts as its owner has them (GAM-HER-004): its stacks' dialogs'.
+    pub facts: HeroFacts,
+    /// Whether its owner's Angelic Alliance joins its army's factions.
+    pub alliance: bool,
+    /// Its army by slot.
+    pub army: Vec<ArmyStack>,
+    /// Whether the town's Mage Guild offers it a spell book for the player's gold (TWN-GLD-007):
+    /// the visitor of the player's own town without one.
+    pub book: bool,
+    /// What its hero screen shows beside: an ally's garrison hero's; none for a visitor, whose
+    /// portrait opens none.
+    pub screen: Option<AllyScreen>,
+}
+
+/// What the hero screen of an ally's garrison hero shows beside its facts and army (v160;
+/// `h3_game::AllyScreenView`): neither its base primary skills, the levels last offered nor its
+/// spells (its book is [`GameQuery::Book`]'s).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AllyScreen {
     /// Its level.
     pub level: u8,
     /// Its experience points.
@@ -660,10 +680,6 @@ pub struct AllyHero {
     pub backpack: Vec<Artifact>,
     /// Its spell points.
     pub mana: u16,
-    /// Its facts as its owner has them (GAM-HER-004).
-    pub facts: HeroFacts,
-    /// Its army by slot.
-    pub army: Vec<ArmyStack>,
     /// Its battle formation.
     pub formation: Formation,
     /// Its tactics flag.

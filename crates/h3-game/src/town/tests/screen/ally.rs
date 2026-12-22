@@ -1,7 +1,7 @@
 //! Tests of an ally's heroes told with a town's screen (E24 M7 T9; TWN-VEW-009, GAM-SPL-002):
-//! [`town_screen`]'s `allies` are the other players' heroes of the bars, whole as their owners see
-//! them, for whoever may open the town's screen and only while they stand there; the hero's book
-//! is told to the same player and no other.
+//! [`town_screen`]'s `allies` are the other players' heroes of the bars, for whoever may open the
+//! town's screen and only while they stand there: a visitor with its facts and army, a garrison
+//! hero whole as its owner sees it, its book told to the same player and no other.
 
 use alloc::vec::Vec;
 
@@ -12,7 +12,7 @@ use h3_adventure::{ArmyCommand, ArmyRef, ArmySlot};
 use h3_content::Formation;
 
 use super::*;
-use crate::{Actor, AllyHeroView, Manage, Viewer, observe};
+use crate::{Actor, AllyHeroView, HeroArtifactsSetup, Manage, Viewer, observe};
 
 /// The allies' heroes `player`'s screen of `town` tells; asking changes nothing.
 fn told(
@@ -26,22 +26,24 @@ fn told(
     screen.map_or_else(Vec::new, |screen| screen.allies)
 }
 
-/// `hero` told is what `owner`'s own view shows of it and its hero on the map or in the garrison.
+/// `hero` told is what `owner`'s own view shows of it, on the map or in the garrison.
 fn whole((rules, game): (&GameRuleset, &GameState), hero: &AllyHeroView, owner: PlayerId) {
     let view = observe(game, rules, Viewer::Player(owner));
     let own = view.heroes.iter().find(|info| info.id == hero.id).unwrap();
-    assert_eq!(own.details.as_ref(), Some(&hero.details));
     assert_eq!(own.facts.as_ref(), Some(&hero.facts));
     let adventure = game.adventure();
     let held = adventure.town_heroes().iter().map(|(_, on)| on);
     let on = (adventure.heroes().iter().chain(held))
         .find(|on| on.id == hero.id)
         .unwrap();
-    assert_eq!(on.owner, owner);
-    assert_eq!(
-        (&hero.army, hero.formation, hero.tactics),
-        (&on.army, on.formation, on.tactics)
-    );
+    assert_eq!((on.owner, &on.army), (owner, &hero.army));
+    if let Some(screen) = &hero.screen {
+        assert_eq!(own.details.as_ref(), Some(&screen.details));
+        assert_eq!(
+            (screen.formation, screen.tactics),
+            (on.formation, on.tactics)
+        );
+    }
 }
 
 /// Blue on red's team or not (`team`), blue's hero on red's T0's entrance, red's beside T1.
@@ -51,23 +53,24 @@ fn visited(rules: &GameRuleset, team: bool) -> GameState {
     game(rules, &setup)
 }
 
-// covers: TWN-VEW-009, GAM-SPL-002, GAM-HER-004
+// covers: TWN-VEW-009, GAM-SPL-002, GAM-HER-004, TWN-GLD-007
 #[test]
-fn an_ally_s_visitor_is_told_whole_to_the_town_s_owner_alone_while_it_stands_there() {
+fn an_ally_s_visitor_is_told_to_the_town_s_owner_alone_while_it_stands_there() {
     let rules = rules();
     let mut game = visited(&rules, true);
-    // Red's opening teaches the visitor its guild (TWN-GLD-006): its book holds spells.
-    let open = town_command(TownCommand::Open { town: T0 });
-    run(&rules, &mut game, RED, open).unwrap();
     let allies = told((&rules, &game), RED, T0);
     assert_eq!(allies.iter().map(|a| a.id).collect::<Vec<_>>(), [BLUE_HERO]);
     whole((&rules, &game), &allies[0], BLUE);
-    // Its book as its owner's; on blue's turn too; red's hero to nobody at red's own town.
+    // Its facts and army alone: its portrait opens no hero screen for red, so neither its details
+    // nor its book; it wears a book, so the guild offers none.
+    assert!(allies[0].screen.is_none() && !allies[0].book && !allies[0].alliance);
+    let open = town_command(TownCommand::Open { town: T0 });
+    run(&rules, &mut game, RED, open).unwrap();
     let book = game.book_spells(&rules, BLUE, BLUE_HERO);
-    assert!(book.as_ref().is_some_and(|book| !book.is_empty()));
-    assert_eq!(game.book_spells(&rules, RED, BLUE_HERO), book);
+    assert!(book.is_some_and(|book| !book.is_empty()));
+    assert_eq!(game.book_spells(&rules, RED, BLUE_HERO), None);
+    // On blue's turn too; red's hero to nobody at red's own town.
     assert_eq!(told((&rules, &game), BLUE, T0), []);
-    assert_eq!(game.book_spells(&rules, BLUE, RED_HERO), None);
     end_turn(&rules, &mut game, RED);
     assert_eq!(told((&rules, &game), RED, T0), allies);
     // Blue's hero steps off: red is told nothing more of it.
@@ -77,12 +80,39 @@ fn an_ally_s_visitor_is_told_whole_to_the_town_s_owner_alone_while_it_stands_the
     };
     run(&rules, &mut game, BLUE, GameCommand::Adventure(away)).unwrap();
     assert_eq!(told((&rules, &game), RED, T0), []);
-    assert_eq!(game.book_spells(&rules, RED, BLUE_HERO), None);
+}
+
+// covers: TWN-VEW-009, TWN-GLD-007
+#[test]
+fn an_ally_s_visitor_without_a_book_is_told_so_where_the_guild_stands() {
+    // What the guild's offer asks (`mage_guild_open` 0x5CE560), whatever the owner's gold; none
+    // without the guild, and once the owner bought it.
+    let rules = rules();
+    for guild in [true, false] {
+        let own: &[u8] = if guild { &[GUILD_SLOT] } else { &[] };
+        let mut setup = allied_setup(&rules, (own, &[]), true, false);
+        setup.heroes[1].pos = ENTRANCE;
+        setup.heroes[1].details.artifacts = Some(HeroArtifactsSetup {
+            worn: h3_heroes::wearing(rules.core(), &[]),
+            backpack: Vec::new(),
+        });
+        let mut game = game(&rules, &setup);
+        let offered = |game: &GameState| told((&rules, game), RED, T0)[0].book;
+        assert_eq!(offered(&game), guild);
+        game.set_resource(RED, h3_content::ResourceId::from_raw(0), 0);
+        assert_eq!(offered(&game), guild);
+        if guild {
+            game.set_resource(RED, h3_content::ResourceId::from_raw(0), 500);
+            let buy = town_command(TownCommand::BuySpellBook { town: T0 });
+            run(&rules, &mut game, RED, buy).unwrap();
+            assert!(!offered(&game));
+        }
+    }
 }
 
 // covers: TWN-VEW-009, GAM-SPL-002
 #[test]
-fn an_ally_s_town_tells_its_garrison_hero_at_the_visit_and_its_owner_the_visitor() {
+fn an_ally_s_town_tells_its_garrison_hero_whole_at_the_visit_and_its_owner_the_visitor() {
     let rules = rules();
     let mut setup = allied_setup(&rules, (&[], &[GUILD_SLOT]), true, false);
     setup.heroes[1].pos = T1_ENTRANCE;
@@ -93,14 +123,18 @@ fn an_ally_s_town_tells_its_garrison_hero_at_the_visit_and_its_owner_the_visitor
     let allies = told((&rules, &game), RED, T1);
     assert_eq!(allies.iter().map(|a| a.id).collect::<Vec<_>>(), [BLUE_HERO]);
     whole((&rules, &game), &allies[0], BLUE);
-    assert_eq!(
-        game.book_spells(&rules, RED, BLUE_HERO),
-        game.book_spells(&rules, BLUE, BLUE_HERO)
-    );
-    // The owner's screen: its garrison hero its own, red's the ally's told.
+    // Its hero screen opens from its portrait: its details and its book, never the guild's offer
+    // (an ally's town sells its visitor nothing).
+    assert!(allies[0].screen.is_some() && !allies[0].book);
+    let book = game.book_spells(&rules, RED, BLUE_HERO);
+    assert!(book.as_ref().is_some_and(|book| !book.is_empty()));
+    assert_eq!(book, game.book_spells(&rules, BLUE, BLUE_HERO));
+    // The owner's screen: its garrison hero its own, red's the ally's told as a visitor.
     let owner = told((&rules, &game), BLUE, T1);
     assert_eq!(owner.iter().map(|a| a.id).collect::<Vec<_>>(), [RED_HERO]);
     whole((&rules, &game), &owner[0], RED);
+    assert!(owner[0].screen.is_none());
+    assert_eq!(game.book_spells(&rules, BLUE, RED_HERO), None);
     // The visit over, no hero of the town's is told to red.
     step(&rules, &mut game, BESIDE_T1);
     assert_eq!(told((&rules, &game), RED, T1), []);

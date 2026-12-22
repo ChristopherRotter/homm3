@@ -695,9 +695,10 @@ pub mod wire;
 /// with its prices and what the hero sells there), told on any turn where its
 /// `TownCommand::Market` would show them in its own.
 /// v160 (E24 M7 T9, the map client lane's sub-lane 2, `cross-lane`; TWN-VEW-009, GAM-SPL-002):
-/// `wire::game::TownScreen::allies`, an ally's heroes at the town as the original's hero screen
-/// shows them from the bars' portraits (`wire::game::AllyHero`), told to whoever may open the
-/// town's screen, at the ask alone; `GameQuery::Book` answers for them too.
+/// `wire::game::TownScreen::allies`, an ally's heroes at the town as the original's town screen
+/// shows them (`wire::game::AllyHero`), told to whoever may open it, at the ask alone: a visitor
+/// with its facts, army and the guild's offer of a book, an ally's garrison hero with what its hero
+/// screen shows too (`wire::game::AllyScreen`), for whom `GameQuery::Book` answers.
 pub const PROTOCOL_VERSION: u32 = 160;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when

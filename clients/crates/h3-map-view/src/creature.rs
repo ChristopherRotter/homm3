@@ -59,10 +59,10 @@ use h3_game::facts::{
     stack_morale,
 };
 use h3_kernel::Handle;
-use h3_protocol::wire::MoraleLuck;
+use h3_protocol::wire::{MoraleLuck, Source};
 use h3_protocol::wire::game::{
     ArmyCommand, ArmyRef, ArmySlot, ArmyStack, Decision, GameCommand, GameManifest,
-    GameObservation, HeroFacts, Manage, StackFacts, TownArmy, TownCommand, UpgradeOffer,
+    GameObservation, HeroFacts, HeroInfo, Manage, StackFacts, TownArmy, TownCommand, UpgradeOffer,
 };
 use h3_render::Bugs;
 use h3_ui::message::{self, MessageBox, MessageLayout, Outcome, Picture, Style};
@@ -380,6 +380,13 @@ fn alliance_worn(view: &GameObservation, hero: Option<u16>) -> bool {
             .unwrap_or(adventure.viewer)
     };
     let whose = hero.map_or(adventure.viewer, owner);
+    let told = |h: &HeroInfo| {
+        let facts = h.facts.as_ref();
+        facts.is_some_and(|facts| facts.morale_luck.contains(&alliance()))
+    };
+    if view.heroes.iter().filter(|h| Some(h.id) == hero).any(told) {
+        return true;
+    }
     view.heroes
         .iter()
         .filter(|h| h.facts.is_some() && owner(h.id) == whose)
@@ -390,6 +397,17 @@ fn alliance_worn(view: &GameObservation, hero: Option<u16>) -> bool {
                 .flatten()
                 .any(|a| a.artifact == ANGELIC_ALLIANCE.raw())
         })
+}
+
+/// The Angelic Alliance's flag among an ally's hero's effects (E24 M7 T9: the town screen's answer
+/// tells it, `AllyHero::alliance`; `town::played::lay_in` lays it in, no own hero's facts hold it).
+pub(crate) fn alliance() -> MoraleLuck {
+    MoraleLuck::AlignmentGroup {
+        factions: Vec::new(),
+        source: Source::Artifact {
+            artifact: ANGELIC_ALLIANCE.raw(),
+        },
+    }
 }
 
 /// A hero's morale or luck list (`kind`) from its facts' `effects` (`HeroFacts::morale_luck`):
@@ -487,7 +505,7 @@ pub fn of(
             let worn = alliance_worn(view, Some(hero));
             let now = match whose {
                 Whose::InTown(_, town) => {
-                    let spirit = wears(view, hero, SPIRIT_OF_OPPRESSION.raw());
+                    let spirit = wears(view, hero, SPIRIT_OF_OPPRESSION.raw()) || capped(facts);
                     in_town(
                         sources,
                         view,
@@ -741,6 +759,15 @@ fn in_town(
         luck: i8::try_from(luck).unwrap_or_default(),
         ..now
     }
+}
+
+/// Whether `facts` hold the Spirit of Oppression's cap (E24 M7 T9: an ally's visitor's, whose worn
+/// artifacts the view does not tell).
+fn capped(facts: &HeroFacts) -> bool {
+    let artifact = SPIRIT_OF_OPPRESSION.raw();
+    let source = Source::Artifact { artifact };
+    (facts.morale_luck.iter())
+        .any(|e| matches!(e, MoraleLuck::MoraleAtMost { source: by, .. } if *by == source))
 }
 
 /// Whether own hero `hero` of `view` wears `artifact` (its details' worn artifacts).

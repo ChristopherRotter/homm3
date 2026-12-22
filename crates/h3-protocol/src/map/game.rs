@@ -42,21 +42,21 @@ use h3_kernel::handle::Handle;
 
 use crate::wire::WireU64;
 use crate::wire::game::{
-    Adventure, AdventureReveal, AllyHero, AltarItem, AltarStack, AltarWindow, Amount, ArmyStack,
-    ArmyTold, Artifact, ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions, CreatureCount,
-    Decision, Defeat, DefeatReason, DetailsTold, EndReason, Formation, GameObservation, GameResult,
-    GameReveal, Garrison, GarrisonHero, GarrisonStack, Goal, GoalKind, Guards, GuardsSeen,
-    GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, Handicap, HeroDetails, HeroFacts,
-    HeroInfo, HeroLook, HeroLooks, HeroQuickView, HillFortRow, HillFortState, HillFortWindow, Hire,
-    HireCreature, HireSeen, HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp,
-    ListedName, Loss, LossKind, LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen,
-    MarketWindow, MeetingPart, Monster, Month, ObeliskCount, Object, ObjectRef, Offer, OfferKind,
-    OfferLevels, OwnLook, OwnMapHero, Patrol, Pictures, Player, Pos, PrimarySkill, QuestLogEntry,
-    QuestMission, QuestMonster, QuickFacts, ResourceChange, ResourceLot, RevealedArea,
-    RevealedView, Reward, SaleLots, Score, SkillLevel, SlotState, StackFacts, StartBonus,
-    StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town,
-    TownBuildings, TownOwnerFacts, TradeLot, TypeLook, UniversitySeen, UniversityVisit, Victory,
-    VisitBonus, Week,
+    Adventure, AdventureReveal, AllyHero, AllyScreen, AltarItem, AltarStack, AltarWindow, Amount,
+    ArmyStack, ArmyTold, Artifact, ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions,
+    CreatureCount, Decision, Defeat, DefeatReason, DetailsTold, EndReason, Formation,
+    GameObservation, GameResult, GameReveal, Garrison, GarrisonHero, GarrisonStack, Goal, GoalKind,
+    Guards, GuardsSeen, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, Handicap,
+    HeroDetails, HeroFacts, HeroInfo, HeroLook, HeroLooks, HeroQuickView, HillFortRow,
+    HillFortState, HillFortWindow, Hire, HireCreature, HireSeen, HireTarget, HiredPart, Known,
+    KnownObject as WireKnownObject, LevelUp, ListedName, Loss, LossKind, LostView, Lot,
+    MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow, MeetingPart, Monster, Month,
+    ObeliskCount, Object, ObjectRef, Offer, OfferKind, OfferLevels, OwnLook, OwnMapHero, Patrol,
+    Pictures, Player, Pos, PrimarySkill, QuestLogEntry, QuestMission, QuestMonster, QuickFacts,
+    ResourceChange, ResourceLot, RevealedArea, RevealedView, Reward, SaleLots, Score, SkillLevel,
+    SlotState, StackFacts, StartBonus, StockEntry, Summoned, TavernHero, TavernHeroHead,
+    TavernPart, ThievesGuild, Tile, Town, TownBuildings, TownOwnerFacts, TradeLot, TypeLook,
+    UniversitySeen, UniversityVisit, Victory, VisitBonus, Week,
 };
 
 mod command;
@@ -1267,11 +1267,23 @@ fn hero_details(d: &EngineDetails) -> HeroDetails {
 }
 
 /// An ally's hero at a town on the wire ([`AllyHero`], v160; E24 M7 T9, TWN-VEW-009): the engine's
-/// [`h3_game::AllyHeroView`] but what its hero screen does not show (the levels last offered, the
-/// base primary skills, the spells).
+/// [`h3_game::AllyHeroView`].
 pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
+    AllyHero {
+        hero: view.id.raw(),
+        hero_type: view.hero_type.raw(),
+        facts: hero_facts(&view.facts),
+        alliance: view.alliance,
+        army: view.army.iter().copied().map(army_stack).collect(),
+        book: view.book,
+        screen: view.screen.as_ref().map(ally_screen),
+    }
+}
+
+/// What an ally's garrison hero's screen shows on the wire ([`AllyScreen`]): its details but what
+/// the screen does not show (the levels last offered, the base primary skills, the spells).
+fn ally_screen(view: &h3_game::AllyScreenView) -> AllyScreen {
     let HeroDetails {
-        hero_type,
         level,
         experience,
         skills,
@@ -1280,17 +1292,13 @@ pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
         mana,
         ..
     } = hero_details(&view.details);
-    AllyHero {
-        hero: view.id.raw(),
-        hero_type,
+    AllyScreen {
         level,
         experience,
         skills,
         worn,
         backpack,
         mana,
-        facts: hero_facts(&view.facts),
-        army: view.army.iter().copied().map(army_stack).collect(),
         formation: formation_of(view.formation),
         tactics: view.tactics,
     }

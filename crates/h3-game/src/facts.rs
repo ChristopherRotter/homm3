@@ -357,6 +357,12 @@ fn alliance_of(heroes: &[Parts<'_>]) -> bool {
     (heroes.iter()).any(|h| h.details.is_some_and(wears_alliance))
 }
 
+/// Whether any of `player`'s heroes, on the map or in its towns' garrisons, wears the Angelic
+/// Alliance ([`alliance_of`]; TWN-VEW-009: an ally's, told with its hero's facts).
+pub(crate) fn player_alliance(state: &GameState, player: PlayerId) -> bool {
+    alliance_of(&own_parts(state, player))
+}
+
 /// The facts of one of a player's heroes `h` (GAM-HER-004), as [`derive`] gives them with what
 /// the player's `towns` give and its heroes' Alliance flag `alliance`; none for a hero whose
 /// details break the hero model.

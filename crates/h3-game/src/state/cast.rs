@@ -367,8 +367,8 @@ impl GameState {
     /// description names ([`BookSpell::damage`]). The original's book reads the hero's
     /// `hero_spell_mastery` 0x4E5080 and `hero_spell_cost` 0x4E5240 with the field under it
     /// (`adventure_cast_open` 0x41C2F0 passes it to `spell_book_dialog` 0x59BDF0). Since E24 M7 T9
-    /// an ally's hero's too while a town's screen shows it to the player (TWN-VEW-009: the book its
-    /// hero screen opens). None for any other hero not the player's there; at any time, as the book
+    /// an ally's garrison hero's too while a hero of the player's visits its town (TWN-VEW-009: the
+    /// book its hero screen opens). None for any other hero not the player's there; at any time, as the book
     /// opens outside a turn too.
     // rule: GAM-SPL-002, TWN-VEW-009
     #[must_use]

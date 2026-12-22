@@ -33,10 +33,10 @@ use crate::map::game::{
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
-    AllyHero, Amount, ArmyStack, Artifact, ArtifactPlace, ArtifactSale, Formation, GameAnswer,
-    GameEvent, GameQuery, GameReject, GlanceAnswer, HeroFacts, LeaderStatistic, Merchants,
-    MonsterGlance, Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile, Route, Rumour, SkillLevel,
-    StackFacts, StockEntry, TownArmy, TownOffer, UpgradeOffer,
+    AllyHero, AllyScreen, Amount, ArmyStack, Artifact, ArtifactPlace, ArtifactSale, Formation,
+    GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, HeroFacts, LeaderStatistic,
+    Merchants, MonsterGlance, Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile, Route, Rumour,
+    SkillLevel, StackFacts, StockEntry, TownArmy, TownOffer, UpgradeOffer,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Query, ServerMessage, WireU64};
 
@@ -709,8 +709,8 @@ fn a_hero_s_cast_targets_are_the_engines_for_the_asking_player() {
 
 #[test]
 fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
-    // E24 M7 T9 (v160, TWN-VEW-009): the hero screen's facts, without the levels last offered,
-    // the base primary skills and the spells its details hold.
+    // E24 M7 T9 (v160, TWN-VEW-009): a garrison hero with its screen's facts, without the levels
+    // last offered, the base primary skills and the spells its details hold; a visitor with none.
     let artifact = |raw, spell| h3_heroes::ArtifactInstance {
         artifact: h3_content::ArtifactTypeId::from_raw(raw),
         spell,
@@ -733,7 +733,7 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
     };
     let view = h3_game::AllyHeroView {
         id: HeroId::new(4),
-        details: alloc::sync::Arc::new(details),
+        hero_type: details.hero_type,
         facts: h3_game::HeroFacts {
             primary: [3, 2, 3, 4],
             morale: 1,
@@ -756,8 +756,19 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
             creature: h3_content::CreatureTypeId::from_raw(12),
             count: 6,
         }],
-        formation: h3_content::Formation::Tight,
-        tactics: true,
+        alliance: true,
+        book: false,
+        screen: Some(h3_game::AllyScreenView {
+            details: alloc::sync::Arc::new(details),
+            formation: h3_content::Formation::Tight,
+            tactics: true,
+        }),
+    };
+    let visitor = h3_game::AllyHeroView {
+        alliance: false,
+        book: true,
+        screen: None,
+        ..view.clone()
     };
     let screen = h3_game::TownScreenView {
         ship: false,
@@ -770,46 +781,54 @@ fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
         },
         upgrades: vec![],
         merchants: None,
-        allies: vec![view],
+        allies: vec![view, visitor],
     };
     let artifact = |artifact, spell| Artifact { artifact, spell };
-    assert_eq!(
-        town_screen(&screen).allies,
-        [AllyHero {
-            hero: 4,
-            hero_type: 17,
+    let held = AllyHero {
+        hero: 4,
+        hero_type: 17,
+        facts: HeroFacts {
+            primary: [3, 2, 3, 4],
+            morale: 1,
+            luck: -1,
+            mana_max: 40,
+            morale_luck: vec![],
+            stacks: vec![StackFacts {
+                slot: 2,
+                attack: 9,
+                defense: 8,
+                damage: [2, 3],
+                health: 10,
+                speed: 5,
+                morale: 1,
+                luck: -1,
+            }],
+        },
+        alliance: true,
+        army: vec![ArmyStack {
+            slot: 2,
+            creature: 12,
+            count: 6,
+        }],
+        book: false,
+        screen: Some(AllyScreen {
             level: 5,
             experience: 4_800,
             skills: vec![SkillLevel { skill: 7, level: 2 }],
             worn: vec![None, Some(artifact(40, None))],
             backpack: vec![artifact(1, Some(15))],
             mana: 12,
-            facts: HeroFacts {
-                primary: [3, 2, 3, 4],
-                morale: 1,
-                luck: -1,
-                mana_max: 40,
-                morale_luck: vec![],
-                stacks: vec![StackFacts {
-                    slot: 2,
-                    attack: 9,
-                    defense: 8,
-                    damage: [2, 3],
-                    health: 10,
-                    speed: 5,
-                    morale: 1,
-                    luck: -1,
-                }],
-            },
-            army: vec![ArmyStack {
-                slot: 2,
-                creature: 12,
-                count: 6,
-            }],
             formation: Formation::Tight,
             tactics: true,
-        }]
-    );
+        }),
+    };
+    let visitor = AllyHero {
+        alliance: false,
+        book: true,
+        screen: None,
+        ..held.clone()
+    };
+    assert_eq!(town_screen(&screen).allies, [held, visitor]);
 }
 
 #[test]

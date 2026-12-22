@@ -50,7 +50,7 @@ use alloc::vec::Vec;
 use h3_content::{ArtifactTypeId, FactionId, HeroEffect};
 use h3_game::GameRuleset;
 use h3_protocol::wire::game::{
-    AllyHero, Amount, ArmyStack, Bonuses, DaySpells, GameObservation, GarrisonHero, HeroDetails,
+    AllyHero, Amount, ArmyStack, Bonuses, DaySpells, Formation, GameObservation, GarrisonHero, HeroDetails,
     HeroInfo, Hire, HireCreature, HireSeen, HireTarget, MapHero, OfferLevels, OwnMapHero, Town,
     TownBuildings, TownOffer, TownScreen,
 };
@@ -288,13 +288,14 @@ pub fn fort(
 /// (E24 M7 T5d1, design-m7 §7.35): each level's slots the engine's of its buildings by `rules`
 /// ([`guild::slots`]), its spells the view's (`TownBuildings::guild`, the engine's draw), the
 /// Aurora the view's, the viewer's colour `colour`. The offer ([`book_offer`]) to the town's
-/// `heroes` (its garrison hero and its visitor), in the viewer's own town alone.
+/// `heroes` (its garrison hero and its visitor; an ally's visitor by the town's answer of
+/// `screens`), in the viewer's own town alone.
 ///
 /// # Errors
 /// The town is not in the view or its buildings not shown, its faction no town's of the rules.
 pub fn guild(
     observation: &GameObservation,
-    (id, heroes): (u16, [Option<u16>; 2]),
+    (id, heroes, screens): (u16, [Option<u16>; 2], &[(u16, TownScreen)]),
     rules: &GameRuleset,
     colour: u8,
 ) -> Result<(GuildFacts, Option<Book>), String> {
@@ -302,7 +303,7 @@ pub fn guild(
     // Rules without the town part's parameters show no slot (the record is the view's town's).
     let slots = guild::slots(rules, &viewed.engine).unwrap_or_default();
     let book = if viewed.own(observation) {
-        book_offer(observation, heroes, rules)
+        book_offer(observation, (id, heroes, screens), rules)
     } else {
         None
     };
@@ -318,25 +319,27 @@ pub fn guild(
     ))
 }
 
-/// The spell book's offer at a guild (`mage_guild_open`, design-m7 §7.31; the engine's
-/// `TownCommand::BuySpellBook`, TWN-GLD-007): to the visitor (any player's, as the engine's
-/// buyer: since E24 M7 T8, R3-3, an ally's), else the garrison hero (`heroes`: the garrison hero,
-/// the visitor), when it wears no spell book (a worn artifact, or one of a worn combination's
-/// parts, of the `spell_book` effect); offered when the viewer's treasury pays the rules' price,
-/// whoever's the hero (`mage_guild_open` 0x5CE64F: the current player's gold), else the poor box.
-/// None without such a hero or one whose details `observation` does not show (an ally's visitor's
-/// before the town screen's answer came: [`with_allies`], E24 M7 T9).
+/// The spell book's offer at the guild of the town `id` (`mage_guild_open`, design-m7 §7.31; the
+/// engine's `TownCommand::BuySpellBook`, TWN-GLD-007): to the visitor (any player's, as the
+/// engine's buyer: since E24 M7 T8, R3-3, an ally's), else the garrison hero (`heroes`: the
+/// garrison hero, the visitor), when it wears no spell book (a worn artifact, or one of a worn
+/// combination's parts, of the `spell_book` effect); offered when the viewer's treasury pays the
+/// rules' price, whoever's the hero (`mage_guild_open` 0x5CE64F: the current player's gold), else
+/// the poor box. Of an ally's visitor the town's answer of `screens` tells whether it is offered
+/// one (E24 M7 T9: the view tells nothing of what it wears). None without a hero, and for an ally's
+/// before that answer came.
 #[must_use]
 pub fn book_offer(
     observation: &GameObservation,
-    [garrison, visitor]: [Option<u16>; 2],
+    (id, [garrison, visitor], screens): (u16, [Option<u16>; 2], &[(u16, TownScreen)]),
     rules: &GameRuleset,
 ) -> Option<Book> {
     let buyer = visitor.or(garrison)?;
     let details = (observation.heroes.iter())
         .find(|h| h.id == buyer)
-        .and_then(|h| h.details.as_ref())?;
-    if wears_book(details, rules) {
+        .and_then(|h| h.details.as_ref());
+    let bookless = details.is_some_and(|details| !wears_book(details, rules));
+    if !told_ally(screens, id, buyer).map_or(bookless, |ally| ally.book) {
         return None;
     }
     let price = rules
@@ -824,10 +827,10 @@ pub fn heroes(
     let visitor = visitor(observation, listed).map(|h| h.id);
     let own = (observation.adventure.garrison_heroes.iter()).find(|g| g.town == listed.town);
     let allied = || {
-        let (_, screen) = screens.iter().find(|(town, _)| *town == listed.town)?;
-        let held = screen.allies.iter();
-        held.map(|a| a.hero)
-            .find(|&hero| on_map(observation, hero).is_none())
+        (screens.iter().filter(|(town, _)| *town == listed.town))
+            .flat_map(|(_, screen)| &screen.allies)
+            .find(|ally| ally.screen.is_some())
+            .map(|ally| ally.hero)
     };
     [own.map(|g| g.id).or_else(allied), visitor]
 }
@@ -840,9 +843,10 @@ fn on_map(observation: &GameObservation, hero: u16) -> Option<usize> {
 
 /// `observation` as the town screen reads its bars' heroes (E24 M7 T9, design-m7 §7.93): with the
 /// ally's heroes that the towns' answers `screens` tell (`TownScreen::allies`, TWN-VEW-009) laid
-/// in as the viewer's own are shown, each its details, facts, army, formation and tactics flag; a
-/// garrison hero of an ally's among the garrison heroes of its town, whose owner is its. Itself
-/// without one. A copy for the screen alone, never kept: the answers are its last ask's.
+/// in as the viewer's own are shown, each its facts and army, a garrison hero its details,
+/// formation and tactics flag too (its screen opens); the garrison hero among the garrison heroes
+/// of its town, whose owner is its. Itself without one. A copy for the screen alone, never kept:
+/// the answers are its last ask's.
 #[must_use]
 pub fn with_allies<'v>(
     observation: &'v GameObservation,
@@ -870,30 +874,37 @@ pub fn lay_in(view: &mut GameObservation, town: u16, ally: &AllyHero) {
         view.heroes.len() - 1
     });
     let info = &mut view.heroes[at];
+    let mut facts = ally.facts.clone();
+    // The Alliance's flag beside its hero's effects, where no own hero's facts hold it: its
+    // wearer is another of the ally's heroes, or this one (`creature::of`).
+    if ally.alliance {
+        facts.morale_luck.push(crate::creature::alliance());
+    }
+    info.facts = Some(facts);
+    let screen = ally.screen.as_ref();
     // What no screen shows is told by none: the levels last offered, the base primary skills (the
     // facts' hold what shows), the spells (the book's own question).
-    info.details = Some(HeroDetails {
+    info.details = screen.map(|screen| HeroDetails {
         hero_type: ally.hero_type,
-        level: ally.level,
-        experience: ally.experience,
+        level: screen.level,
+        experience: screen.experience,
         offered: OfferLevels {
             wisdom: 0,
             school: 0,
         },
         primary: ally.facts.primary,
-        skills: ally.skills.clone(),
-        worn: ally.worn.clone(),
-        backpack: ally.backpack.clone(),
+        skills: screen.skills.clone(),
+        worn: screen.worn.clone(),
+        backpack: screen.backpack.clone(),
         spells: Vec::new(),
-        mana: ally.mana,
+        mana: screen.mana,
     });
-    info.facts = Some(ally.facts.clone());
     let own = OwnMapHero {
         army: ally.army.clone(),
         movement: 0,
         max_movement: 0,
-        formation: ally.formation,
-        tactics: ally.tactics,
+        formation: screen.map_or(Formation::Loose, |screen| screen.formation),
+        tactics: screen.is_some_and(|screen| screen.tactics),
         marks: Vec::new(),
         bonuses: Bonuses {
             morale: 0,
@@ -912,6 +923,14 @@ pub fn lay_in(view: &mut GameObservation, town: u16, ally: &AllyHero) {
             own,
         }),
     }
+}
+
+/// What the answer of the town `town` among `screens` tells of the ally's hero `hero`.
+#[must_use]
+pub fn told_ally(screens: &[(u16, TownScreen)], town: u16, hero: u16) -> Option<&AllyHero> {
+    (screens.iter().filter(|(told, _)| *told == town))
+        .flat_map(|(_, screen)| &screen.allies)
+        .find(|ally| ally.hero == hero)
 }
 
 /// The town at `place` of the screen player's `list` as its screen shows it in play, the list's top

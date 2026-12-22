@@ -763,6 +763,9 @@ fn quick_of(
 ) -> Option<Quick> {
     let hero_type = info.hero_type;
     let look = view.hero_looks.of(info.id, hero_type);
+    // Another player's hero on the map (E24 M7 T9: an ally's on a town's bars) as its own quick
+    // view tells it: its stacks, a Disguise's too (`hero_displayed_army` 0x52EAD0), and points.
+    let seen = info.quick.as_ref();
     let shown = info.facts.as_ref().map_or_else(
         || HeroShown {
             skills: info.details.as_ref().map_or([0; 4], |d| {
@@ -773,22 +776,28 @@ fn quick_of(
         },
         HeroShown::of,
     );
+    let own = map_hero.own.iter().flat_map(|o| &o.army);
+    let own = own.map(|s| (usize::from(s.slot), s.creature, s.count));
+    let told = (0..).zip(seen.iter().flat_map(|quick| &quick.stacks));
+    let told = told.map(|(place, s)| (place, s.creature, s.count.unwrap_or(0)));
     let mut army = [None; SLOTS];
-    for s in map_hero.own.iter().flat_map(|o| &o.army) {
+    for (place, creature, count) in own.filter(|_| seen.is_none()).chain(told) {
         let number = sources
             .manifest
             .keys
             .creatures
-            .get(usize::from(s.creature))
+            .get(usize::from(creature))
             .and_then(|key| sources.tables.creatures.get(key))
             .map(|c| c.original);
-        if let (Some(place), Some(creature)) = (army.get_mut(usize::from(s.slot)), number) {
+        if let (Some(place), Some(creature)) = (army.get_mut(place), number) {
             *place = Some(Stack {
                 creature,
-                count: i32::try_from(s.count).unwrap_or(i32::MAX),
+                count: i32::try_from(count).unwrap_or(i32::MAX),
             });
         }
     }
+    let points = seen.and_then(|quick| quick.facts).map(|facts| facts.mana);
+    let mana = info.details.as_ref().map(|d| d.mana).or(points);
     let portrait = large
         .get(look.portrait.map_or(usize::from(hero_type), usize::from))?
         .clone();
@@ -809,7 +818,7 @@ fn quick_of(
                 .known(&format!("hero.{hero_type}"), &Args::new())
                 .unwrap_or_default()
         }),
-        mana: info.details.as_ref().map_or(0, |d| i32::from(d.mana)),
+        mana: mana.map_or(0, i32::from),
         owner: view
             .players
             .get(usize::from(map_hero.owner))
@@ -848,7 +857,7 @@ pub fn quick(
     quick_of(sources, view, listed.or_else(|| allied(view, hero))?, large)
 }
 
-/// The ally's hero `hero` on the map in `view` as a town's bars show it (E24 M7 T9, design-m7
+/// The ally's hero `hero` on the map in `view`, a town's visitor, as its bars show it (E24 M7 T9,
 /// §7.93): laid into the view with its own part by the town screen's answer
 /// ([`crate::town::played::with_allies`], TWN-VEW-009); none for a hero of the viewer's or an
 /// ally's no answer tells.
@@ -927,10 +936,10 @@ fn kingdom(view: &GameObservation) -> Vec<(&MapHero, &HeroInfo)> {
 /// `portraits`; `visiting` the hero stands on a town's entrance as its visitor (the map's art
 /// tells it: the host's). Since E24 M7 T8 (R3-1) an own garrison hero's too ([`garrisoned`]: the
 /// town screen's upper portrait), in no place of the list (the original's `hero_list_place` −1
-/// moves the frame to no row: the first row's, recorded, `hero-screen`). Since E24 M7 T9 an ally's
-/// on a town's bars too ([`allied`]: `hero_screen_show` 0x4E1800 tests no owner), in no place of
-/// the viewer's list either, its crest its owner's. None for any other hero, one without details
-/// or facts, or with a portrait, creature or slot the tables or rules lack.
+/// moves the frame to no row: the first row's, recorded, `hero-screen`); since E24 M7 T9
+/// an ally's garrison hero's at its town's visit (`hero_screen_show` 0x4E1800 tests no owner), its
+/// crest its owner's. None for any other hero, one without details or facts, or with a portrait,
+/// creature or slot the tables or rules lack.
 #[must_use]
 pub fn of(
     sources: &Sources<'_>,
@@ -943,8 +952,7 @@ pub fn of(
     let listed =
         (heroes.iter().position(|(h, _)| h.id == hero)).map(|place| (heroes[place], place));
     let held = || garrisoned.as_ref().map(|(h, info)| ((h, *info), 0));
-    let ally = || allied(view, hero).map(|shown| (shown, 0));
-    let ((map_hero, info), place) = listed.or_else(held).or_else(ally)?;
+    let ((map_hero, info), place) = listed.or_else(held)?;
     let own = map_hero.own.as_ref()?;
     let whose = Whose {
         hero: (map_hero, info),

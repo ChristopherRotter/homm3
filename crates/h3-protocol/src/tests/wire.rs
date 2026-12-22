@@ -1511,41 +1511,47 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                         }],
                         artifact_sales: vec![],
                     }),
-                    // v160 (E24 M7 T9): an ally's hero there.
-                    allies: vec![game::AllyHero {
-                        hero: 4,
-                        hero_type: 17,
-                        level: 2,
-                        experience: 1_100,
-                        skills: vec![game::SkillLevel { skill: 7, level: 1 }],
-                        worn: vec![
-                            None,
-                            Some(game::Artifact {
-                                artifact: 40,
-                                spell: None,
+                    // v160 (E24 M7 T9): an ally's garrison hero there and its visitor.
+                    allies: [true, false]
+                        .map(|held| game::AllyHero {
+                            hero: 4,
+                            hero_type: 17,
+                            facts: game::HeroFacts {
+                                primary: [2, 3, 1, 2],
+                                morale: 1,
+                                luck: 0,
+                                mana_max: 20,
+                                morale_luck: vec![],
+                                stacks: vec![],
+                            },
+                            alliance: held,
+                            army: vec![game::ArmyStack {
+                                slot: 2,
+                                creature: 12,
+                                count: 6,
+                            }],
+                            book: !held,
+                            screen: held.then(|| game::AllyScreen {
+                                level: 2,
+                                experience: 1_100,
+                                skills: vec![game::SkillLevel { skill: 7, level: 1 }],
+                                worn: vec![
+                                    None,
+                                    Some(game::Artifact {
+                                        artifact: 40,
+                                        spell: None,
+                                    }),
+                                ],
+                                backpack: vec![game::Artifact {
+                                    artifact: 1,
+                                    spell: Some(15),
+                                }],
+                                mana: 12,
+                                formation: game::Formation::Tight,
+                                tactics: true,
                             }),
-                        ],
-                        backpack: vec![game::Artifact {
-                            artifact: 1,
-                            spell: Some(15),
-                        }],
-                        mana: 12,
-                        facts: game::HeroFacts {
-                            primary: [2, 3, 1, 2],
-                            morale: 1,
-                            luck: 0,
-                            mana_max: 20,
-                            morale_luck: vec![],
-                            stacks: vec![],
-                        },
-                        army: vec![game::ArmyStack {
-                            slot: 2,
-                            creature: 12,
-                            count: 6,
-                        }],
-                        formation: game::Formation::Tight,
-                        tactics: true,
-                    }],
+                        })
+                        .to_vec(),
                 }),
             },
         },
