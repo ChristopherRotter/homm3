@@ -253,7 +253,9 @@ pub fn choose_fair(
         return None;
     }
     let world = state.world(rules, player, rng.clone().next_u64());
-    stock::look(&world, rules, player, memory);
+    if let Some(turn) = memory.today(world.day()) {
+        stock::look(&world, rules, player, &mut turn.record.seen);
+    }
     play(&world, rules, player, memory, (rng, SearchFog::Human))
         .map(|command| in_game(command, state, &world))
 }

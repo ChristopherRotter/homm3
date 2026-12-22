@@ -462,6 +462,8 @@ const GOLD: ResourceId = ResourceId::from_raw(0);
 
 /// The map slots of the Tower's Village Hall, Marketplace, Artifact Merchants and both dwellings.
 const MERCHANTS_BUILT: [u8; 5] = [0, 14, 21, 30, 31];
+/// The stock's ring (`ring_entry`'s).
+const RING: ArtifactTypeId = ArtifactTypeId::from_raw(12);
 
 /// Whether `commands` hold `part` in a row.
 fn in_a_row(commands: &[GameCommand], part: &[Step]) -> bool {
@@ -623,17 +625,19 @@ fn a_tower_builds_its_merchants_when_the_stock_is_worth_their_weighed_cost() {
 }
 
 /// The visit of T0 by red's hero as the fair variant plays it (CPU-TRN-007): each call on red's
-/// world of `state`, each command applied to the game, to its end: the commands.
-fn fair_visit(state: &mut GameState, rules: &GameRuleset) -> Vec<GameCommand> {
+/// world of `state`, what its window shows kept in `record` first (`stock::look`, as
+/// `choose_fair`), each command applied to the game, to its end: the commands.
+fn fair_visit(state: &mut GameState, rules: &GameRuleset, record: &mut Record) -> Vec<GameCommand> {
     let mut errand = Errand::of(Routine::Visit(Visit::new(HERO, T0, (true, false))));
-    let (mut record, mut commands) = (even(), Vec::new());
+    let mut commands = Vec::new();
     loop {
         let world = state.world(rules, RED, crate::tests::world::WORLD_SEED);
+        stock::look(&world, rules, RED, &mut record.seen);
         let mut ctx = Ctx {
             state: &world,
             rules,
             player: RED,
-            record: &mut record,
+            record,
             kept: &[],
         };
         let Some(command) = errand.resume(&mut ctx) else {
@@ -663,7 +667,8 @@ fn a_fair_visit_opens_the_merchants_window_and_buys_from_what_it_shows() {
     let mut state = begin(9_000, &|_| {});
     let mut faithful = state.clone();
     let ring = ring_entry(&state);
-    let commands = fair_visit(&mut state, &rules);
+    let mut record = even();
+    let commands = fair_visit(&mut state, &rules, &mut record);
     let window = [Step::Market(T0), Step::Purchase(ring, GOLD), Step::Leave];
     assert!(in_a_row(&commands, &window), "{commands:?}");
     assert_eq!(
@@ -671,13 +676,32 @@ fn a_fair_visit_opens_the_merchants_window_and_buys_from_what_it_shows() {
         visit(&mut faithful, &rules, &mut even(), true),
         "the faithful visit's"
     );
-    // The next visit, the ring sold out: the window opened once (another ring would be worth its
-    // price), nothing worth buying in it, left, and the visit goes on to its end.
+    // The ring sold out: its buyer knows what it left and opens no window again.
     assert_eq!(state.adventure().merchants_stock()[usize::from(ring)], None);
-    let commands = fair_visit(&mut state, &rules);
+    let left = record.seen.merchants().unwrap().to_vec();
+    assert!(!left.contains(&RING));
+    let commands = fair_visit(&mut state, &rules, &mut record);
+    assert_eq!(times(&commands, Step::Market(T0)), 0);
+    // A player that never looked opens it once (another ring would be worth its price): nothing
+    // worth buying in it, left, and the visit goes on to its end. However often it comes back, it
+    // opens no window for what it saw is not there (the duel's 41 windows a day before this was
+    // kept, E31 T7d).
+    let mut record = even();
+    let commands = fair_visit(&mut state, &rules, &mut record);
     assert!(in_a_row(&commands, &[Step::Market(T0), Step::Leave]));
     assert_eq!(times(&commands, Step::Market(T0)), 1);
     assert_eq!(commands.last(), Some(&Step::Open(T0).command()));
+    assert_eq!(record.seen.merchants(), Some(&left[..]));
+    for _ in 0..3 {
+        let commands = fair_visit(&mut state, &rules, &mut record);
+        assert_eq!(times(&commands, Step::Market(T0)), 0, "{commands:?}");
+    }
+    // It remembers a ring that another bought since: one window that shows it gone, no second.
+    record.seen.see_merchants(vec![RING]);
+    let commands = fair_visit(&mut state, &rules, &mut record);
+    assert_eq!(times(&commands, Step::Market(T0)), 1);
+    let commands = fair_visit(&mut state, &rules, &mut record);
+    assert_eq!(times(&commands, Step::Market(T0)), 0);
     // What no artifact of the stock's classes could give is not looked for: a treasury that pays
     // for none (the ring at 100 gold or a wood), a full backpack.
     let most = usize::from(rules.core().hero_params().unwrap().backpack);
@@ -690,7 +714,7 @@ fn a_fair_visit_opens_the_merchants_window_and_buys_from_what_it_shows() {
         });
     });
     for state in [&mut poor, &mut full] {
-        let commands = fair_visit(state, &rules);
+        let commands = fair_visit(state, &rules, &mut even());
         assert_eq!(times(&commands, Step::Market(T0)), 0, "{commands:?}");
     }
 }
@@ -740,7 +764,7 @@ fn a_fair_visit_builds_the_merchants_for_their_stocks_mean_worth() {
     };
     let mut state = begin(300, &|_| {});
     let ring = ring_entry(&state);
-    let commands = fair_visit(&mut state, &rules);
+    let commands = fair_visit(&mut state, &rules, &mut even());
     let bought = [
         Step::Build(T0, b(11)),
         Step::Market(T0),
@@ -748,15 +772,23 @@ fn a_fair_visit_builds_the_merchants_for_their_stocks_mean_worth() {
         Step::Leave,
     ];
     assert!(in_a_row(&commands, &bought), "{commands:?}");
-    let commands = fair_visit(&mut begin(250, &|_| {}), &rules);
+    let commands = fair_visit(&mut begin(250, &|_| {}), &rules, &mut even());
     assert!(!builds(&commands, b(11)));
+    // The stock seen before (a town lost since): what was left, not its mean. The ring alone is
+    // the same sum, without it nothing.
+    for (left, expected) in [(vec![RING], true), (vec![], false)] {
+        let mut record = even();
+        record.seen.see_merchants(left);
+        let commands = fair_visit(&mut begin(300, &|_| {}), &rules, &mut record);
+        assert_eq!(builds(&commands, b(11)), expected);
+    }
     // Not a second building while another of red's towns sells the one stock.
     let mut second = begin(300, &|s| {
         s.map.objects[1].owner = Some(RED);
         s.towns[1].buildings = built(&MERCHANTS_BUILT);
     });
     assert_eq!(owner(&second, T1), Some(RED));
-    let commands = fair_visit(&mut second, &rules);
+    let commands = fair_visit(&mut second, &rules, &mut even());
     assert!(!builds(&commands, b(11)), "{commands:?}");
 }
 

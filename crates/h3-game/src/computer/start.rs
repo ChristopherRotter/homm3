@@ -96,7 +96,8 @@ pub(super) struct Record {
     /// Each of the player's towns that an enemy hero would take, with how many (+0x3; every other
     /// town's is 0), in ascending id order.
     pub(super) towns: Vec<(TownId, u8)>,
-    /// What the player saw in the Black Markets' windows (CPU-OBJ-017; E31 T7d): the policy's own,
+    /// What the player saw in the windows of the Black Markets and the Artifact Merchants
+    /// (CPU-OBJ-017, CPU-TWN-029; E31 T7d): the policy's own,
     /// kept from start to start; the fair variant's alone, always empty in the faithful one's.
     pub(super) seen: Seen,
     /// The errands dropped since the census was last taken (E31 T5e1): no part of its value.

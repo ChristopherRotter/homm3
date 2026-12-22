@@ -8,6 +8,7 @@ use h3_content::ResourceId;
 use h3_kernel::{Rng, StreamId};
 
 use super::*;
+use crate::computer::memory::Memory;
 use crate::computer::objects::tests::{BIG, Case, army, game, object, play, rules, walk};
 use crate::computer::start::Record;
 use crate::computer::{choose, choose_fair};
@@ -182,9 +183,16 @@ fn the_markets_seen_have_one_encoding() {
     assert_eq!(
         bytes,
         [
-            2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 4, 3, 1, 2, 0, 0, 0, 7, 0, 2, 1
+            2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 4, 3, 1, 2, 0, 0, 0, 7, 0, 2, 1, 0
         ]
     );
+    seen.see_merchants(vec![artifact(0x0506)]);
+    assert_eq!(seen.merchants(), Some(&[artifact(0x0506)][..]));
+    assert_eq!(bytes.pop(), Some(0));
+    bytes.extend([1, 1, 0, 0, 0, 6, 5]);
+    let mut again = Vec::new();
+    seen.encode(&mut again);
+    assert_eq!(again, bytes);
     assert_eq!(Seen::decode(&mut Reader(&bytes)), Some(seen));
     for end in 0..bytes.len() {
         assert_eq!(Seen::decode(&mut Reader(&bytes[..end])), None, "{end}");

@@ -652,11 +652,15 @@ fn record_strategy() -> impl Strategy<Value = Record> {
         .prop_map(|(target, visited)| Grail { target, visited });
     let left = proptest::collection::vec(any::<u16>(), 0..3);
     let seen = proptest::collection::vec((any::<(u16, u16, u8)>(), left), 0..3);
-    let seen = seen.prop_map(|markets| {
+    let merchants = proptest::option::of(proptest::collection::vec(any::<u16>(), 0..3));
+    let seen = (seen, merchants).prop_map(|(markets, merchants)| {
         let mut seen = Seen::default();
+        let ids = |left: Vec<u16>| left.into_iter().map(ArtifactTypeId::from_raw).collect();
+        merchants
+            .into_iter()
+            .for_each(|it| seen.see_merchants(ids(it)));
         for ((x, y, level), left) in markets {
-            let left = left.into_iter().map(ArtifactTypeId::from_raw).collect();
-            seen.see(Pos::new(x, y, level), left);
+            seen.see(Pos::new(x, y, level), ids(left));
         }
         seen
     });
@@ -774,13 +778,15 @@ fn sample_record() -> Record {
     }
 }
 
-/// A Black Market seen with one artifact left (CPU-OBJ-017).
+/// A Black Market and the Artifact Merchants seen with one artifact left each (CPU-OBJ-017,
+/// CPU-TWN-029).
 fn sample_seen() -> Seen {
     let mut seen = Seen::default();
     seen.see(
         Pos::new(0x0102, 3, 1),
         vec![ArtifactTypeId::from_raw(0x0405)],
     );
+    seen.see_merchants(vec![ArtifactTypeId::from_raw(0x0607)]);
     seen
 }
 
@@ -851,14 +857,14 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         21, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
     ];
     // ... the artifacts' mean, the Grail target (its tag, column, row and level) and the Obelisk
-    // count it was computed at (CPU-STA-009), the heroes' values ..., the Black Market seen
-    // (CPU-OBJ-017).
-    let record: [u8; 110] = [
+    // count it was computed at (CPU-STA-009), the heroes' values ..., the Black Market
+    // and the merchants seen (CPU-OBJ-017, CPU-TWN-029).
+    let record: [u8; 117] = [
         0xFE, 0xFF, 0xFF, 0xFF, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0xFF, 0xFF, 0xFF,
         0xFF, 0, 1, 0, 0, 4, 0, 0, 0, 3, 7, 0, 0, 0, 0, 0, 0x20, 0x41, 1, 2, 1, 3, 0, 1, 4, 1, 0,
         0, 0, 1, 0, 0, 0, 0x80, 0x3F, 10, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 12, 0, 0, 0, 3, 0, 0, 0,
         4, 3, 2, 1, 1, 0, 0, 0, 9, 0, 0xA0, 0x25, 0x26, 0, 1, 0, 0, 0, 0, 0, 2, 1, 0, 0, 0, 2, 1,
-        3, 0, 1, 1, 0, 0, 0, 5, 4,
+        3, 0, 1, 1, 0, 0, 0, 5, 4, 1, 1, 0, 0, 0, 7, 6,
     ];
     // No selection, no overlay, no walk, no errand, no fold (CPU-WLK-001, -010, -011; CPU-TRN-006;
     // CPU-TWN-006); the kept marks, today's and the next day's (CPU-TWN-011); the towns a hero
@@ -905,10 +911,10 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         (67, &[2]),
         (110, &[0, 0, 0, 0]),
         (120, &[0]),
-        (156, &[1, 0]),
-        (168, &[0, 0]),
-        (183, &[2]),
-        (184, &[1, 0]),
+        (163, &[1, 0]),
+        (175, &[0, 0]),
+        (190, &[2]),
+        (191, &[1, 0]),
     ];
     for (at, values) in edits {
         let mut edited = bytes.clone();

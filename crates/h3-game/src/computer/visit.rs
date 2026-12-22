@@ -1000,8 +1000,9 @@ impl<'b> Nets<'b> {
 
 /// The stock's worth to the Artifact Merchants' building at `town` (CPU-TWN-022): the sum of each
 /// entry's net, at least 0, whose price the resources `left` after the building cover
-/// ([`Nets::of`]). A stock the state does not hold (CPU-TWN-029): the mean of its classes'
-/// artifacts' ([`stock::guess`]), 0 while the merchants of another town of the player's stand.
+/// ([`Nets::of`]). A stock the state does not hold (CPU-TWN-029): 0 while the merchants of another
+/// town of the player's stand; else what their window last showed (`stock::Seen`), never seen the
+/// mean of its classes' artifacts' ([`stock::guess`]).
 // rule: CPU-TWN-029
 fn worth(ctx: &Ctx<'_>, town: TownId, left: &[i32]) -> i32 {
     let (state, rules) = (ctx.state, ctx.rules);
@@ -1014,7 +1015,10 @@ fn worth(ctx: &Ctx<'_>, town: TownId, left: &[i32]) -> i32 {
         if towns_of(state, ctx.player).any(|other| other != town && selling(other)) {
             return 0;
         }
-        return stock::guess(state, rules, merchants_classes(rules), net);
+        return match ctx.record.seen.merchants() {
+            Some(left) => (left.iter()).fold(0, |sum: i32, &it| sum.wrapping_add(net(it))),
+            None => stock::guess(state, rules, merchants_classes(rules), net),
+        };
     }
     entries
         .into_iter()
@@ -1029,8 +1033,10 @@ fn sells(rules: &crate::GameRuleset, record: &Town) -> bool {
 
 /// Whether the visitor of the town `record` opens the market window to see a stock the state does
 /// not hold (CPU-TWN-029): the window shows it (`h3_towns::check_market` with a hero: the
-/// merchants standing) and it may hold a purchase, some artifact of its classes
-/// (`stock::pool`, a public fact) passing the purchase's tests ([`Nets::purchase`]).
+/// merchants standing) and it may hold a purchase, some artifact passing the purchase's tests
+/// ([`Nets::purchase`]) of those their window last showed (`stock::Seen`), never seen of its
+/// classes' (`stock::pool`, a public fact). So a window that sells the player nothing shows it at
+/// least one artifact fewer than it knew of, and is not opened again for the same.
 // rule: CPU-TWN-029
 fn opens(ctx: &Ctx<'_>, record: &Town) -> bool {
     let (state, rules) = (ctx.state, ctx.rules);
@@ -1040,10 +1046,13 @@ fn opens(ctx: &Ctx<'_>, record: &Town) -> bool {
     }
     let weights = ctx.record.weights(rules);
     let nets = Nets::new(Buyer::of(ctx), &weights, window(ctx));
-    ArtifactClass::ALL.into_iter().any(|class| {
-        merchants_classes(rules).contains(&class)
-            && stock::pool(state, rules, class).any(|artifact| nets.purchase(artifact).is_some())
-    })
+    let buys = |artifact| nets.purchase(artifact).is_some();
+    match ctx.record.seen.merchants() {
+        Some(left) => left.iter().any(|&artifact| buys(artifact)),
+        None => ArtifactClass::ALL.into_iter().any(|class| {
+            merchants_classes(rules).contains(&class) && stock::pool(state, rules, class).any(buys)
+        }),
+    }
 }
 
 /// The stock's entry the next purchase takes and the resource it pays in (CPU-TWN-023): of the
