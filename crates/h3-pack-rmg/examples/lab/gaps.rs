@@ -96,6 +96,9 @@ pub struct Did {
     pub after: f64,
     pub taken: u32,
     pub refused: u32,
+    /// The moves judged by a flood, and those among them that changed no time but by their own cells.
+    pub judged: u32,
+    pub idle: u32,
     /// The cells blocked at the end that were not, and the other way round.
     pub closed: u32,
     pub opened: u32,
@@ -429,6 +432,8 @@ struct State {
 
 pub struct Search<'a> {
     pub frame: &'a TravelFrame,
+    /// The same with the passages' guards alone.
+    pub passages: &'a TravelFrame,
     pub marks: &'a Marks,
     pub fairness: &'a Fairness,
     pub options: Options,
@@ -500,6 +505,20 @@ impl Search<'_> {
         let land = marks.mark.iter().filter(|m| m.is_some()).count().max(1) as f64;
         let (mut now, mut more) = (start.total, 0i64);
         let first = start.travels;
+        let mut times = first.times.clone();
+        let guarded_at = |fill: &ObstacleFill<'_>| {
+            self.passages
+                .flood(fill.cells(), fill.objects(), &guarded_pace())
+        };
+        let kept = guarded_at(fill);
+        // No site is reached past less of the passages' guards than on the map as it came.
+        let holds = |fill: &ObstacleFill<'_>| {
+            let now = guarded_at(fill);
+            let pairs = kept.sites.iter().zip(&now.sites);
+            pairs
+                .flat_map(|(a, b)| a.times.iter().zip(&b.times))
+                .all(|(a, b)| b >= a)
+        };
         let places: Vec<usize> = (0..marks.mark.len())
             .filter(|&i| marks.mark[i].is_some())
             .filter(|&i| {
@@ -605,7 +624,14 @@ impl Search<'_> {
             let heat = o.heat * 0.05f64.powf(f64::from(k) / f64::from(moves));
             let worse = new.total + density(more + change) - now - density(more);
             let take = worse < -o.least || (heat > 0.0 && rng.unit() < (-worse / heat).exp());
-            if take && self.reaches(fill, &first, &new.travels) {
+            let same = |(a, b): (&Vec<u32>, &Vec<u32>)| {
+                let mut pairs = a.iter().zip(b).enumerate();
+                pairs.all(|(i, (a, b))| a == b || near.contains(&i))
+            };
+            did.idle += u32::from(times.iter().zip(&new.travels.times).all(same));
+            did.judged += 1;
+            if take && self.reaches(fill, &first, &new.travels) && holds(fill) {
+                times = new.travels.times;
                 (now, more) = (new.total, more + change);
                 did.taken += 1;
             } else {

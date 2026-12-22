@@ -157,6 +157,7 @@ struct Pattern {
 /// What a search over the gaps is given and what it leaves.
 struct Gaps {
     frame: TravelFrame,
+    passages: TravelFrame,
     options: gaps::Options,
     seed: u64,
     did: Did,
@@ -269,6 +270,7 @@ impl Trace for Maker {
         if let (14, Some(gaps)) = (step, &mut self.search) {
             let search = gaps::Search {
                 frame: &gaps.frame,
+                passages: &gaps.passages,
                 marks: &self.marks,
                 fairness: &Fairness::default(),
                 options: gaps.options,
@@ -598,8 +600,8 @@ fn row(head: &str, way: &str, k: u64, made: Result<Made, String>) {
             let aims: Vec<String> = j.aims.iter().map(|a| format!("{a:.2}")).collect();
             let did = did.map_or("-".to_owned(), |d| {
                 format!(
-                    "{:.2} {:.2} {} {} {} {}",
-                    d.before, d.after, d.taken, d.refused, d.closed, d.opened
+                    "{:.2} {:.2} {} {} {} {} {} {}",
+                    d.before, d.after, d.taken, d.refused, d.closed, d.opened, d.judged, d.idle
                 )
             });
             let guards = guards.map(|g| format!("{g:.1}")).join("\t");
@@ -667,6 +669,8 @@ pub fn report(
                     Way::Gaps => {
                         maker.search = Some(Gaps {
                             frame: TravelFrame::new(&plain, &Fairness::default().pace),
+                            passages: TravelFrame::new(&plain, &gaps::guarded_pace())
+                                .passages(&plain),
                             options: ask.gaps,
                             seed: draw,
                             did: Did::default(),
