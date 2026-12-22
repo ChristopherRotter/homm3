@@ -346,18 +346,11 @@ epic   = "E16"
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-200.
 
-# MCL-STUB-207, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-207` is in the code.
+# MCL-STUB-215, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-215` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-207"
-# where  = "clients/crates/h3-map-client/src/town_frames.rs::replay"
-# reason = "The replay's `--engine` gives no build's visit (E24 M7 T8, R4-6; design-m7 sections 7.59 and 7.60): play shows it from the build's events since T7c2 (`town_play::levels::visiting` in `Hosted::build`), but the replay's engine game holds a situation's garrison hero on the map (the harness's write into the original, `town_frames::heroes`), so the same call on its build's events would give the visitor's boxes and level-ups alone. `hall-build-scholars --engine` and `hall-build-stables --engine` stop at the first box's key ('an input during a build's show'), and play's build's visit is compared with no recording (its play test and the town game only). Lifted when the engine game's setup holds the garrison hero in the town's garrison and the replay gives the visit from the build's events as play does"
-# epic   = "E24"
-
-# MCL-STUB-206, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-206` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-206"
-# where  = "clients/crates/h3-map-view/src/town/sequence/hall.rs::Screen::hall_input"
-# reason = "The hall's kingdom resource bar takes no press (E24 M7 T8, R2-2; design-m7 sections 7.25 and 7.28): the original's `hall_dialog_proc` shows a resource's area's Help.txt long text as an OK box at a left press and as a held box at a right press (as the town screen's resource bar, section 7.8), while the model refuses both (play's report names them, nothing is shown). Neither box over the hall was recorded (its place, the cursor, the hall's status bar under it, the millisecond of the press and of the release), and play's composition of the hall (`Kit::compose_hall`) draws no box over it. Lifted when a sequence records them and the model and play draw them"
+# id     = "MCL-STUB-215"
+# where  = "clients/crates/h3-map-client/src/tavern_play.rs::Tavern::ask_guild"
+# reason = "On another player's turn the Thieves' Guild button of a town's Tavern opens nothing (E24 M7's leftovers, T6E-3; design-m7 sections 7.69 and 7.84): the original opens the guild's window with no test of the turn (0x5D7BE0 to 0x5D7C2C), while the engine answers `GameQuery::ThievesGuild` only while the viewer's turn runs (TWN-TAV-007, E09 decision 119; docs/06-security.md, a security rule), so play's dialog gets none and says so in its report alone. Not worked around in the client. Lifted when MCL-Q326 is answered: the engine answers the guild on another player's turn too, or the button is disabled then"
 # epic   = "E24"
 
 # --- town (TWN-STUB-<n>) ---

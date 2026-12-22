@@ -3732,8 +3732,9 @@ the Conflux's `town_university_click` 0x5D3AEF) and `town_university_open` 0x5D2
   the ship's click zone covers the dock's, so the click reaches the ship and does nothing).
   **The engine's 64 boats are no limit** (ADV-QUIRK-32): GENRLTXT 52's box never shows in ours.
 - **The University** (`town_university_click`): `town_university_open`, then `resource_bar_redraw`
-  whatever it showed. The student: the visitor, else the garrison hero; a stack of the upper bar
-  selected (+0x12C equal to +0x11C) makes the garrison hero the student when there is one. No
+  whatever it showed. The student: the visitor, else the garrison hero; the upper bar's selection
+  (+0x12C equal to +0x11C, the slot +0x130 not read: a stack or, since §7.84's T6E-1, the
+  portrait) makes the garrison hero the student when there is one (an ally's hero: §7.84, T6E-4). No
   hero: building 21's description by `message_box` style 1 at (−1, −1) with the picture 22 +
   faction, 21 (the right press's box as an OK box, as §7.37's description boxes). Else
   `university_dialog` with Fire, Air, Water and Earth Magic and the flag 1 (at (135, 206), the
@@ -3874,7 +3875,9 @@ window over it) over the town screen. Read: `town_screen_proc`'s building 5 case
   the map never reached; changed); its hint not written at all (0x5D79D9: the status line the
   shared message buffer's last text; §8.25 had read the offer's name and class, corrected there):
   **ours an empty line** (**MCL-Q313** answered (c) by the user, 2026-12-22: `h3_ui::tavern`'s
-  `hint`). The guild as on the own turn.
+  `hint`). The guild opens there as on the own turn in the original (0x5D7BE0: no turn test);
+  **ours opens nothing** (corrected at §7.84, T6E-3): the engine answers the guild's query only
+  while the viewer's turn runs (**MCL-Q326**, `MCL-STUB-215`).
 - **Sounds:** the dialog's Recruit, Thieves' Guild and Cancel presses and the guild window's Exit
   (`button.wav` through `h3_ui::press`, the ledger's `button_press` row: `Tavern::sounds`); the
   hire's `buildtwn.82M` (the ledger's 0x5D83D1, built now); no other site (`exe.py sounds`: none in
@@ -3920,7 +3923,8 @@ sequences exact and the same. `town_play::Hosted` hosts the dialog in place of
   taken, the view drawn again, `buildtwn` started, the panel the facts after it from the first of
   eight 33 ms steps (`Screen::taken`), `Display::Blend` over the lower bar (241, 483 to 735,
   547), at its end the hired hero's visit's steps (`build_visit`'s, *provisional*: not recorded),
-  then the refresh, the hover and the steps due.
+  then the refresh, the hover and the steps due (after a visit's steps the refresh and the steps
+  due since §7.84, T6E-8: until then neither ran).
 - **The dialog** (`tavern_play::Tavern`, M6's): `Place::Town { visitor, waiting }` (no decision;
   the visitor's refusal; on another player's turn no rumour asked and Recruit disabled), Recruit
   closing it with its slot (`Tavern::hired`) and Cancel with nothing sent, `Tavern::top` for the
@@ -3932,8 +3936,8 @@ sequences exact and the same. `town_play::Hosted` hosts the dialog in place of
   from the view), gives it the window's inputs and passes (`tavern_input`: its rumour and guild
   asked again, its clip's frames, `Dialog::due` its next frame), draws it over the town, at its
   close sends `TownCommand::Hire` through the session (`hire_hero`: the facts after it given to
-  the model and the panel's from the dissolve's first step, the hire's events' visit by
-  `levels::visiting`); the hired hero reaches the map at the close as the screen's heroes come
+  the model and the panel's from the dissolve's first step, the resource bar's at the close since
+  §7.84's T6E-7, the hire's events' visit by `levels::visiting`); the hired hero reaches the map at the close as the screen's heroes come
   out (`engine::town_after`). The replay (`town_frames`) the same on its engine game (the price
   on the resource bar at the close).
 - **The play game** (release build): `town-tavern.window.txt` on `castle-tavern` (the dialog, an

@@ -463,6 +463,8 @@ pub struct Screen<'a> {
     build_visit: Vec<Visit>,
     /// A build's show waiting for its visit's end (E24 M7 T7c1).
     built: Option<hall::Built<'a>>,
+    /// The visit shown is a tavern's hire's: its end the click's ([`Self::hire_end`], T6E-8).
+    hired: bool,
     /// The flash's colour (`game.pal`'s entry) of the hovered building's outline, none.
     flash: Option<u8>,
     /// The fort's or the guild's facts the host gave (E24 M7 T5c2).
@@ -540,6 +542,7 @@ impl<'a> Screen<'a> {
             show: None,
             build_visit: Vec::new(),
             built: None,
+            hired: false,
             flash: None,
             given: None,
             opened: None,
@@ -842,6 +845,12 @@ impl<'a> Screen<'a> {
                 self.window = Some(Window::LevelUp);
                 self.line("top", String::from(Window::LevelUp.top()));
                 self.changed(t);
+                true
+            }
+            // A tavern's hire's visit's end (T6E-8): the case's refresh and the steps due.
+            None if core::mem::take(&mut self.hired) => {
+                self.seen = self.pointer;
+                self.hire_end(t);
                 true
             }
             // The visit's boxes and dialogs took the mouse's messages (*provisional* reading,
@@ -1688,6 +1697,7 @@ impl<'a> Screen<'a> {
         self.hall = None;
         self.show = None;
         self.built = None;
+        self.hired = false;
         self.opened = None;
         self.offer = false;
         self.switch = None;

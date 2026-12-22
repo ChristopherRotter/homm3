@@ -724,6 +724,10 @@ impl<'a> Screen<'a> {
         })?;
         self.swap_in(next);
         self.draw_view();
+        // The split mode ends with it (+0x1C4, 0x5D83DE), the selection stays (T6E-2).
+        if core::mem::take(&mut self.split) {
+            self.line("split", String::from("0"));
+        }
         self.started.push(String::from(BUILD_SAMPLE));
         self.show = Some(Show {
             at: t,
@@ -912,12 +916,19 @@ impl<'a> Screen<'a> {
         let steps = core::mem::take(&mut self.build_visit);
         if !steps.is_empty() {
             self.visit = steps.into();
+            self.hired = true;
             self.visit_next(t);
             return;
         }
-        // The case's `town_screen_refresh` after `town_tavern_click` returns (the view drawn
-        // again), then 0x5D4217 (recorded, `tavern-hire` at 1 964: the hover at the mouse, the
-        // steps overdue run).
+        self.hire_end(t);
+    }
+
+    /// The tavern's click's end at `t`: the case's `town_screen_refresh` after `town_tavern_click`
+    /// returns (the view drawn again), then 0x5D4217 (recorded, `tavern-hire` at 1 964: the hover
+    /// at the mouse, the steps overdue run); after the hired hero's visit at its last step's close
+    /// (T6E-8), where the visit's boxes took the mouse's messages, so no hover (*provisional*, as
+    /// a build's visit's recorded end: [`Self::visit_next`]).
+    pub(super) fn hire_end(&mut self, t: u32) {
         self.draw_view();
         self.changed(t);
         if self.window_click {

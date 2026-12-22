@@ -530,7 +530,14 @@ fn a_press_on_the_hall_s_kingdom_bar_shows_its_help_box() {
     assert!(!hovered.is_empty());
     let popup = s.popup.clone().unwrap();
     assert!(!popup.held && !popup.ok);
-    assert!(matches!(popup.shows, Shows::Message { picture: None, at: [-1, -1], .. }));
+    assert!(matches!(
+        popup.shows,
+        Shows::Message {
+            picture: None,
+            at: [-1, -1],
+            ..
+        }
+    ));
     assert_eq!(
         at(&s, 310),
         ["top message".to_string(), "cursor 0 0 40 586".to_string()]
@@ -1152,4 +1159,64 @@ fn a_hired_hero_s_visit_shows_its_boxes_after_the_dissolve() {
     assert!(s.popup.is_none());
     s.play(&[], 764).unwrap();
     assert!(s.popup.is_some(), "the visit's box");
+}
+
+#[test]
+fn a_hired_hero_s_visit_ends_with_the_click_s_refresh_and_no_hover() {
+    // T6E-8 (`town_screen_proc`'s `town_screen_refresh` 0x5D36AA after `town_tavern_click`): at the
+    // last step's close the view drawn again and the overdue steps run, the mouse's moves the
+    // visit's; after a box and after a level-up's dialog alike.
+    let f = Fixture::new();
+    let box_ = || Visit::Box("scholars".to_string(), None);
+    for steps in [vec![box_()], vec![box_(), Visit::LevelUp]] {
+        let mut s = tavern_town(&f, 0, false);
+        play(&mut s, 400, Input::Click(FIRST)).unwrap();
+        s.build_visit(steps.clone());
+        play(&mut s, 490, Input::Pointer([522, 430])).unwrap();
+        play(&mut s, 500, Input::Release([522, 430])).unwrap();
+        s.window_closed(500, true).unwrap();
+        s.play(&[], 764).unwrap();
+        let counters = |s: &Screen<'_>| -> Vec<u32> {
+            s.opening
+                .town
+                .view
+                .pieces
+                .iter()
+                .map(|p| p.counter)
+                .collect()
+        };
+        let before = counters(&s);
+        play(&mut s, 900, Input::KeyDown(Key::Return)).unwrap();
+        play(&mut s, 910, Input::KeyUp(Key::Return)).unwrap();
+        let end = if steps.len() == 2 {
+            assert_eq!(s.window(), Some(Window::LevelUp));
+            assert_eq!(counters(&s), before, "no refresh between the steps");
+            s.play(&[], 1000).unwrap();
+            s.window_closed(1000, false).unwrap();
+            1000
+        } else {
+            910
+        };
+        assert!(s.popup.is_none() && s.window().is_none());
+        assert_ne!(counters(&s), before, "the refresh");
+        assert_eq!(s.changes().last(), Some(&end));
+        assert!(s.deadline() > end, "the overdue steps run");
+        assert_ne!(s.hovered, None, "no hover off the building at the end");
+        assert_eq!(s.seen, s.pointer);
+    }
+}
+
+#[test]
+fn a_tavern_s_hire_ends_the_split_mode_and_keeps_the_selection() {
+    // T6E-2 (`town_tavern_click`: +0x1C4 cleared at 0x5D83DE, +0x12C and +0x130 not written).
+    let f = Fixture::new();
+    let mut s = tavern_town(&f, 0, false);
+    play(&mut s, 400, Input::Click(FIRST)).unwrap();
+    s.selected = Some((Bar::Upper, 2));
+    s.split = true;
+    s.play(&[], 500).unwrap();
+    s.window_closed(500, true).unwrap();
+    assert!(!s.split);
+    assert_eq!(s.selected, Some((Bar::Upper, 2)));
+    assert_eq!(at(&s, 500).last(), Some(&"split 0".to_string()));
 }

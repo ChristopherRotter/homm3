@@ -26,8 +26,7 @@ use h3_map_view::tables::ViewArt;
 use h3_map_view::town::sequence::Input;
 use h3_map_view::town::still::Still;
 use h3_protocol::wire::game::{
-    AdventureCommand, GameCommand, GameManifest, GameObservation, Pos, TownCommand,
-    TownHeroChange,
+    AdventureCommand, GameCommand, GameManifest, GameObservation, Pos, TownCommand, TownHeroChange,
 };
 use h3_render::Bugs;
 use h3_ui::message::{MessageBox, Style};
@@ -119,9 +118,7 @@ impl Staged {
     /// visitor below it.
     pub(super) fn place(self, setup: &mut GameSetup) {
         for hero in setup.heroes.iter_mut().filter(|h| h.pos.level == 0) {
-            let on = |[x, y]: [u8; 2]| {
-                (hero.pos.x, hero.pos.y) == (u16::from(x), u16::from(y))
-            };
+            let on = |[x, y]: [u8; 2]| (hero.pos.x, hero.pos.y) == (u16::from(x), u16::from(y));
             let to = if on(self.garrison) {
                 self.entrance()
             } else if self.visitor.is_some_and(on) {

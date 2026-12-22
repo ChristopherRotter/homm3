@@ -44,7 +44,7 @@ use h3_map_view::town::sequence::{
 };
 use h3_map_view::town::shown::TownShown;
 use h3_map_view::town::still::Still;
-use h3_map_view::town::visit::Visited;
+use h3_map_view::town::visit::{Visited, VisitedTown};
 use h3_protocol::map::game::{answer, command_to_engine, events, observe};
 use h3_protocol::wire::game::{
     Answer as WireAnswer, GameAnswer, GameCommand, GameEvent, GameObservation, GameQuery,
@@ -503,7 +503,7 @@ impl Engine {
         let view = engine.view();
         engine.visiting = town_play::levels::visiting(
             &events,
-            facts.heroes,
+            (facts.heroes, VisitedTown::of(&view, id, &[0])),
             (Some(&view), &engine.begun.rules),
             given.2,
         );
@@ -1674,7 +1674,8 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     Ask::Shipyard => {
                         let treasury = treasury_now.ok_or("no treasury kept")?;
                         let town = engine.town_at(entry.town)?;
-                        let laid = (&treasury, false);
+                        let price = h3_map_view::shipyard::town_price(&engine.begun.rules);
+                        let laid = (&treasury, price, false);
                         pending = Some(Some(town_play::shipyard(
                             &mut kit,
                             (faction, town),
@@ -1820,8 +1821,9 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     let heroes = town_play::Bars::of(&view, &after, engine.place)
                         .map_or([None, None], |bars| bars.heroes);
                     let rules = &engine.begun.rules;
+                    let visited = (heroes, VisitedTown::of(&view, id, &[0]));
                     let visiting =
-                        town_play::levels::visiting(&events, heroes, (Some(&view), rules), &texts);
+                        town_play::levels::visiting(&events, visited, (Some(&view), rules), &texts);
                     notes.push(format!("play's build's boxes {:?}", visiting.boxes));
                     if !visiting.levels.is_empty() {
                         let levels = visiting.levels.len();

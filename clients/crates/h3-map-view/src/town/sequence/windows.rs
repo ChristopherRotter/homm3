@@ -604,20 +604,27 @@ impl<'a> Screen<'a> {
         self.changed(t);
     }
 
-    /// The Magic University's student (`town_university_open` 0x5D2DA0): the garrison hero when a
-    /// stack of the upper bar is selected (the screen's +0x12C its army), else the visitor, else
-    /// the garrison hero; none without a hero.
+    /// The Magic University's student (`town_university_open` 0x5D2DA0): the garrison hero when
+    /// the upper bar's selection stands ([`Self::upper_chosen`]), else the visitor, else the
+    /// garrison hero; none without a hero. Of another player's hero none (T6E-4, *provisional*):
+    /// the original teaches an ally's too, the engine the viewer's own alone (E10 decision 24), so
+    /// the viewer's own hero is taken where one is, else the description's box shows.
     pub(super) fn student(&self) -> Option<Bar> {
         let facts = &self.opening.town.facts;
-        let garrison = facts.garrison.hero.is_some();
-        if garrison && self.selected.is_some_and(|(bar, _)| bar == Bar::Upper) {
-            return Some(Bar::Upper);
-        }
-        if facts.visitor.hero.is_some() {
+        let upper = facts.garrison.hero.is_some() && !facts.foreign(Bar::Upper);
+        let lower = facts.visitor.hero.is_some() && !facts.foreign(Bar::Lower);
+        if lower && !(upper && self.upper_chosen()) {
             Some(Bar::Lower)
         } else {
-            garrison.then_some(Bar::Upper)
+            upper.then_some(Bar::Upper)
         }
+    }
+
+    /// Whether the upper bar's selection stands: a stack's or the portrait's, whichever slot (the
+    /// screen's +0x12C equal to +0x11C, its slot +0x130 not read: 0x5D2E10 to 0x5D2E22 the
+    /// University's, 0x5D2FF0 to 0x5D3005 the Transformer's; T6E-1).
+    pub(super) fn upper_chosen(&self) -> bool {
+        self.selected.is_some_and(|(bar, _)| bar == Bar::Upper) || self.portrait == Some(Bar::Upper)
     }
 
     /// A hire opened at `t` (the host's dialog, [`Window::Hire`]): over the town screen or the

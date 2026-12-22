@@ -1671,7 +1671,7 @@ agent, the lead's PR and closing docs). Read, recorded, drawn and in play (desig
 - **Built:** the model's `Ask::Tavern` (5, a Castle's 22), `Window::Tavern`, the close's refresh,
   `Screen::hire_show` (the lower bar's eight 33 ms steps, the panel from the first, `buildtwn`, the
   hired hero's visit after it); `h3_ui::tavern`'s Recruit disabled for a player not human and its
-  hint the status line's last text; `tavern_play::Place`, `Answers`, `Tavern::hired`, `top`, the
+  hint an empty line (MCL-Q313 (c)); `tavern_play::Place`, `Answers`, `Tavern::hired`, `top`, the
   cursor hidden over a held hero screen; `thieves_play::Reads`, `Guild::top`; `town_play`'s
   `tavern_open`, `tavern_input`, `tavern_closed`, `hire_hero`, `Fixed::videos`; the replay's
   tavern on its engine game (`town_frames`, the engine's `Answers`); `MCL-STUB-208` lifted
