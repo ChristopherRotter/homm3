@@ -783,7 +783,7 @@ impl<'a> Screen<'a> {
                 self.show_clock(t, show);
             } else if matches!(
                 self.window,
-                Some(Window::Creature | Window::Hire | Window::Shipyard)
+                Some(Window::Creature | Window::Type | Window::Hire | Window::Shipyard)
             ) {
                 // Not while its question shows (E24 M7 T6d3: the box's own loop). The Shipyard's
                 // boat dialog's procedure moves the deadline the same way (E24 M7 T6e1).
@@ -943,7 +943,7 @@ impl<'a> Screen<'a> {
         }
         if matches!(
             self.window,
-            Some(Window::Creature | Window::Hire | Window::Shipyard)
+            Some(Window::Creature | Window::Type | Window::Hire | Window::Shipyard)
         ) {
             return deadline.filter(|_| self.asking.is_none());
         }

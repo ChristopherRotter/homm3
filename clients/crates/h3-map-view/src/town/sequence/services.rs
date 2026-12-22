@@ -329,6 +329,13 @@ impl<'a> Screen<'a> {
             if right || d.selected == Some(slot) {
                 if d.armies[slot.0][slot.1].is_some() {
                     self.window = Some(if right { Window::Held } else { Window::Type });
+                    // The modal one the creature dialog's procedure (its vtable, 0x5F42A3), run
+                    // with its deadline (`creature_dialog_run` 0x5F4801) and its idle ticks (E24
+                    // M7 T9, design-m7 §7.97); the held one's loop runs none.
+                    if !right {
+                        self.deadline = t + h3_ui::stats::STEP_MS;
+                        self.line("due", format!("{}", self.deadline));
+                    }
                     self.line("top", String::from("creature"));
                     self.changed(t);
                 }

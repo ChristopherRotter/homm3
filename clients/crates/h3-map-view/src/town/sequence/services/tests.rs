@@ -504,7 +504,12 @@ fn a_stack_s_creature_type_dialog_is_the_host_s() {
     );
     play(&mut s, 700, Input::Click(on)).unwrap();
     assert_eq!(s.window(), Some(Window::Type));
-    s.window_closed(800, false).unwrap();
+    // Its procedure's clock (E24 M7 T9): the deadline from its opening, its idle tick at it.
+    assert!(at(&s, 700).contains(&"due 800".to_string()));
+    assert_eq!(s.next_due(), Some(800));
+    play(&mut s, 800, Input::Pointer(on)).unwrap();
+    assert!(at(&s, 800).contains(&"due 900".to_string()));
+    s.window_closed(850, false).unwrap();
     // The selected empty slot shows nothing.
     play(&mut s, 900, Input::Click(slot(&f, (GIVEN, 4)))).unwrap();
     play(&mut s, 950, Input::Click(slot(&f, (GIVEN, 4)))).unwrap();
