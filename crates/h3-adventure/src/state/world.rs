@@ -70,7 +70,6 @@ use core::ops::Range;
 
 use h3_content::{FRINGE_SHOWS_OBJECTS, Formation, HeroType, HeroTypeId, Ruleset, TerrainId};
 use h3_contracts::{ArmyStack, HeroId, PlayerId};
-use h3_kernel::hash::hash_of;
 
 mod contents;
 
@@ -479,7 +478,8 @@ impl StaticMap {
 
     /// [`Self::finish`] for the world of `sight`: its terrain shares counted by terrain over the
     /// tiles near the viewer (no other has a terrain the rules know), each terrain's asked of the
-    /// rules once.
+    /// rules once. Its content hash is left out ([`Self::content_hash`] computes it for who asks: a
+    /// byte at a time over every tile, it was a third of an XL world).
     fn finish_world(&mut self, part: &AdventureRuleset, sight: &Sight) {
         self.mark_near_monsters();
         self.mark_grounds(part);
@@ -500,7 +500,6 @@ impl StaticMap {
                 *rough += one * count;
             }
         }
-        self.hash = hash_of(&*self);
     }
 }
 

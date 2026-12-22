@@ -313,6 +313,32 @@ fn a_world_shows_its_viewer_the_game_and_is_its_own_world() {
     }
 }
 
+// covers: ADV-FOG-006
+#[test]
+fn a_worlds_static_map_is_hashed_only_when_asked() {
+    let rules = world_rules(true);
+    let state = base(&rules);
+    // A game's map keeps the hash its build computed, and every copy of it does.
+    assert_eq!(state.map.hash, Some(hash_of(&*state.map)));
+    for viewer in [RED, BLUE, NOBODY] {
+        let world = world_of(&rules, &state, viewer);
+        assert_eq!(world.map.hash, None);
+        assert_eq!(world.map.content_hash(), hash_of(&*world.map));
+        // Its state hash is that of the world whose map keeps the hash, and stays so when both are
+        // played on: a world taken for a game's state would only be slower to hash.
+        let mut played = [world.clone(), world];
+        let map = Arc::make_mut(&mut played[1].map);
+        map.hash = Some(hash_of(&*map));
+        let [asked, kept] = played.each_ref().map(AdventureState::state_hash);
+        assert_eq!(asked, kept, "{viewer:?}");
+        for state in &mut played {
+            state.remove_object(0);
+        }
+        let [asked, kept] = played.each_ref().map(AdventureState::state_hash);
+        assert_eq!(asked, kept, "{viewer:?}");
+    }
+}
+
 /// `state` and each of `others` show red one observation, and give red one world.
 fn one_world(rules: &Rules, state: &AdventureState, others: &[AdventureState]) {
     let seen = state.observe(&rules.0, &rules.1, RED);
