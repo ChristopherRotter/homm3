@@ -8905,11 +8905,10 @@ impl Loop {
             Some(CastBox::ScuttleFailed) if cast.spell == SCUTTLE_BOAT => {
                 self.cast_told(t, *cast, 338)
             }
-            Some(_) => Err(Unplayable::Spell(cast.spell)),
-            // Play's answer showing nothing (E24 M6 T5f2: a refusal with no box of the
-            // original's): the dialog closed free, as Town Portal's list's cancel.
-            None if cast.played && cast.to.is_none() && cast.scuttled.is_empty() => {
-                self.cast_closed(t, &cast)
+            // Play's refusal (E24 M6 T5f2: one with no box of the original's; since E24 M6 T8
+            // one with a box too).
+            _ if cast.played && cast.to.is_none() && cast.scuttled.is_empty() => {
+                self.refused_cast(t, *cast)
             }
             None if cast.spell == DIMENSION_DOOR => {
                 let at = cast.to.map(|p| [i32::from(p.x), i32::from(p.y)]);
@@ -8931,6 +8930,7 @@ impl Loop {
             cast.told = Some(CastBox::Cancelled.record());
         }
         if cast.told != Some(CastBox::Cancelled.record()) {
+            Some(_) => Err(Unplayable::Spell(cast.spell)),
             return Err(Unplayable::Cast(t));
         }
         if cast.spell == DIMENSION_DOOR {
@@ -8942,6 +8942,16 @@ impl Loop {
     /// Town Portal's town list from Advanced opened over the map in the click's millisecond (E24
     /// M6 T5e part B, design-m6 §6.28: `hero_relocate_spell` 0x41D563, `town_gate_dialog_create`
     /// 0x5C1AB0 and its run 0x5C2770, *provisional*: the towns the facts' `gate`, the engine's
+    /// Play's cast refused at the target chosen in its dialog or Town Portal's list (E24 M6 T8,
+    /// design-m6 §6.50: by the engine, or by the host once the turn's time ran out): the
+    /// original's box of the refusal, else closed free as the list's cancel.
+    fn refused_cast(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
+        match cast.told {
+            Some(record) => self.cast_told(t, cast, record),
+            None => self.cast_closed(t, &cast),
+        }
+    }
+
     /// from T5f): the dialog laid out by the adapter ([`Start::cast_gates`], else refused) drawn
     /// and shown; the book's last cursor kept (recorded: none set), the input queue kept, the map
     /// standing still under it.
@@ -9038,7 +9048,9 @@ impl Loop {
     /// Town Portal's town list closed by its OK with the town `chosen` (its place in the list):
     /// the dialog gone (the screen under it shown again), then the landing on its entrance as
     /// below Advanced ([`Loop::relocate`], `hero_relocate_spell` 0x41D798 on); the facts' `to`
-    /// that town's entrance, else refused.
+    /// that town's entrance, else refused; play's answer with no landing (E24 M6 T8, design-m6
+    /// §6.50: the engine or the host refused the town) its box, or the list closed free, as the
+    /// target dialog's ([`Loop::refused_cast`]).
     fn gate_chosen(&mut self, t: u32, cast: Cast, chosen: usize) -> Result<(), Unplayable> {
         self.drawn.gate = None;
         let entrance = cast
@@ -9060,6 +9072,9 @@ impl Loop {
         self.drawn.gate = None;
         if cast.spent.is_some() {
             return Err(Unplayable::Cast(t));
+        }
+        if cast.played && cast.to.is_none() {
+            return self.refused_cast(t, cast);
         }
         self.cast_closed(t, cast)
     }
