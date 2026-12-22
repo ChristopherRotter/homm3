@@ -1,0 +1,75 @@
+# The homm3 server as a systemd service (README.md, "As a service", has the steps). It expects the
+# unpacked archive, or a link to it, at /opt/h3-server, and in its server.toml the line
+# `data = "/var/lib/h3-server"`. Local changes go into `systemctl edit h3-server`, not into this
+# file, which the next version replaces.
+
+[Unit]
+Description=homm3 server (unofficial engine for Heroes of Might and Magic III)
+Documentation=file:///opt/h3-server/README.md
+# The other servers' cards are fetched at the start.
+Wants=network-online.target
+After=network-online.target
+# A configuration that does not load fails at once: five starts in five minutes, then it stays down.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+# No `ExecStartPre=` with `h3-server check`: a start refuses by itself what would not start, and the
+# check re-runs the journal of every open game, as the start then does again. It is for a person,
+# before a restart with a changed configuration and before an upgrade (README.md).
+ExecStart=/opt/h3-server/h3-server /opt/h3-server/server.toml
+WorkingDirectory=/opt/h3-server
+
+# SIGTERM stops it at once: the players hear a goodbye, the games go on at the next start. To let
+# the running battles end first: `systemctl kill -s INT h3-server`, which exits with success too, so
+# that it stays down.
+KillSignal=SIGTERM
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=5
+
+# A user of its own that stays (not DynamicUser): the operator's commands (rebind, backup) run as
+# it beside the service, so that every file in the data directory has one owner.
+User=h3-server
+Group=h3-server
+# /var/lib/h3-server: made if it is missing, its owner's alone, the one place it can write to.
+StateDirectory=h3-server
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+
+# It needs a network socket, its own files and threads: nothing else is given.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+PrivateUsers=yes
+PrivateIPC=yes
+RemoveIPC=yes
+ProtectHome=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectClock=yes
+ProtectHostname=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+# A connection is a file, a game a thread: room for `[limits]` far above the defaults.
+LimitNOFILE=65536
+TasksMax=4096
+
+[Install]
+WantedBy=multi-user.target
