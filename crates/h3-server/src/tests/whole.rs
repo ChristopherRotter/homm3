@@ -293,6 +293,7 @@ async fn a_whole_game_is_created_joined_and_played_its_journal_ahead() {
         seated: vec![],
         // No spectators before E16 M5 T22b hosts them.
         spectators: false,
+        setup: None,
     };
     listed_until(&running, |games| games == [waiting.clone()]).await;
     // The second seat taken: the game starts, the first player acts.
@@ -861,6 +862,10 @@ fn reseeded(
     let read = journal::read(&path).unwrap();
     let mut replay = h3_files::adventure::parse_replay(&read.start.replay).unwrap();
     (replay.seed, replay.difficulty) = (golden.seed, golden.difficulty);
+    // Its start the re-seeded game's, which a restore checks (E24 M8 T9).
+    let offer = whole::MapOffer::load(&duel_map(), &root().join("packs")).unwrap();
+    let setup = replay.setup(&offer.setup).unwrap();
+    replay.final_hash = replay.new_game(&offer.rules, &setup).unwrap().state_hash();
     let start_line = journal::GameStart {
         replay: h3_files::adventure::replay_to_toml(&replay).unwrap(),
         ..read.start.clone()

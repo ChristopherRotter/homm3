@@ -7,14 +7,14 @@
 use std::time::Duration;
 
 use h3_protocol::wire::setup::{
-    MapSummary, SetupCause, SetupChoice, SetupHeroes, SetupInfo, SetupView, SummarySeat,
+    MapSummary, SetupCause, SetupChoice, SetupHeroes, SetupInfo, SetupLook, SetupView, SummarySeat,
 };
 use h3_protocol::wire::{ClientMessage, GoodbyeReason, Refusal, Seat, ServerMessage};
 
 use super::host_map::custom;
 use super::{fast, goodbye, greeted};
 use crate::client::Client;
-use crate::config::{Config, Limits};
+use crate::config::{Config, Limits, TURN_MINUTES, turn_record};
 use crate::{Running, start};
 
 /// The test servers' configuration (two battle offers) with the rules for hosts' maps `custom`
@@ -112,9 +112,23 @@ async fn opened(running: &Running, name: &str) -> (Client, u32) {
     (host, game)
 }
 
+/// E24 M8 T9 (R7-10): the rules' turn as a record of `turndur.txt`.
+#[test]
+fn a_rules_turn_is_a_record_of_the_durations() {
+    let record = |minutes: Option<u32>| turn_record(minutes.map(|m| m * 60_000));
+    for (index, minutes) in (0u8..).zip(TURN_MINUTES) {
+        assert_eq!(record(Some(minutes.into())), index);
+    }
+    assert_eq!(record(None), 10, "unlimited");
+    // No duration of the original's (a test's clock): the longest within it.
+    assert_eq!((record(Some(5)), record(Some(0))), (2, 0));
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_game_in_setup_is_opened_listed_joined_and_judged_over_the_wire() {
-    let running = start(&with_rules(fast())).await.unwrap();
+    let mut config = with_rules(fast());
+    config.host_rules[0].turn_minutes = Some(6);
+    let running = start(&config).await.unwrap();
     // Refused before an id is handed out: rules the server lacks, a name that is none.
     let mut host = greeted(&running).await;
     host.open_setup(1, ("other", "Duel night", "Ann"))
@@ -163,22 +177,34 @@ async fn a_game_in_setup_is_opened_listed_joined_and_judged_over_the_wire() {
         (cause, view.you, view.host),
         (SetupCause::Joined { slot: 1 }, 1, 0)
     );
-    assert_eq!(view.difficulty, 1, "the rules' difficulty first");
-    let list = |entries| ServerMessage::SetupList { from: 0, entries };
-    assert_eq!(bob.recv().await, Some(list(vec![])));
+    let first = (view.difficulty, view.duration);
+    assert_eq!(first, (1, 3), "the rules' difficulty and turn of 6 minutes");
+    let list = |entries, last| ServerMessage::SetupList {
+        from: 0,
+        entries,
+        last,
+    };
+    assert_eq!(bob.recv().await, Some(list(vec![], false)));
     let (cause, view) = state(&mut host).await;
     assert_eq!((cause, view.you), (SetupCause::Joined { slot: 1 }, 0));
     setups_until(&running, |s| s.first().is_some_and(|s| s.slots == 2)).await;
-    // The host's list: relayed to Bob, then the state to both.
+    // The host's list: relayed to Bob, the state, the same, to the host; its look to both.
     host.setup_maps(0, vec![summary()]).await.unwrap();
-    assert_eq!(bob.recv().await, Some(list(vec![summary()])));
-    assert_eq!(state(&mut bob).await.0, SetupCause::Changed {});
+    assert_eq!(bob.recv().await, Some(list(vec![summary()], true)));
     assert_eq!(state(&mut host).await.0, SetupCause::Changed {});
+    let look = SetupLook {
+        descending: true,
+        ..SetupLook::default()
+    };
+    host.setup_look(look).await.unwrap();
+    for client in [&mut host, &mut bob] {
+        assert_eq!(state(client).await.1.look, look);
+    }
     // A joiner gets it whole; its leaving is told.
     let mut cy = greeted(&running).await;
     cy.join_setup(game, "Cy").await.unwrap();
     assert_eq!(state(&mut cy).await.0, SetupCause::Joined { slot: 2 });
-    assert_eq!(cy.recv().await, Some(list(vec![summary()])));
+    assert_eq!(cy.recv().await, Some(list(vec![summary()], true)));
     for client in [&mut host, &mut bob] {
         assert_eq!(state(client).await.0, SetupCause::Joined { slot: 2 });
     }
@@ -191,24 +217,34 @@ async fn a_game_in_setup_is_opened_listed_joined_and_judged_over_the_wire() {
     // own selection's state).
     bob.setup_panel(2).await.unwrap();
     refused(&mut bob, Refusal::NotSetupHost).await;
-    host.setup_select(0, heroes()).await.unwrap();
+    host.setup_select(Some(0), heroes()).await.unwrap();
+    // Its heroes to Bob, then the state to both: the server's colours, in the slots' order.
+    let told = ServerMessage::SetupHeroes {
+        first: true,
+        heroes: Box::new(heroes()),
+    };
+    assert_eq!(bob.recv().await, Some(told));
+    let colour = |view: &SetupView, slot: usize| view.slots[slot].as_ref().unwrap().colour;
     for client in [&mut host, &mut bob] {
         let (cause, view) = state(client).await;
         assert_eq!((cause, view.selection), (SetupCause::Changed {}, Some(0)));
+        assert_eq!((colour(&view, 0), colour(&view, 1)), (Some(0), Some(1)));
     }
-    // Bob given red; its own record's town and hero accepted, another's refused.
-    host.setup_colour(1, Some(0)).await.unwrap();
+    // Bob given red, the host blue; its own record's town and hero accepted, another's refused.
+    let mut given = [None; 8];
+    given[..2].copy_from_slice(&[Some(1), Some(0)]);
+    host.setup_colours(given).await.unwrap();
     for client in [&mut host, &mut bob] {
         let view = state(client).await.1;
-        assert_eq!(view.slots[1].as_ref().unwrap().colour, Some(0));
+        assert_eq!((colour(&view, 0), colour(&view, 1)), (Some(1), Some(0)));
     }
     bob.setup_set(1, SetupChoice::Town(None)).await.unwrap();
     refused(&mut bob, Refusal::NotYourRecord).await;
     bob.setup_set(0, SetupChoice::Town(Some(0))).await.unwrap();
     bob.setup_set(0, SetupChoice::Hero(Some(1))).await.unwrap();
     for client in [&mut host, &mut bob] {
-        assert_eq!(state(client).await.1.records[0].town, Some(0));
-        assert_eq!(state(client).await.1.records[0].hero, Some(1));
+        assert_eq!(state(client).await.1.record(0).town, Some(0));
+        assert_eq!(state(client).await.1.record(0).hero, Some(1));
     }
     host.setup_options(4, 0).await.unwrap();
     for client in [&mut host, &mut bob] {
@@ -235,7 +271,8 @@ async fn a_game_in_setup_is_opened_listed_joined_and_judged_over_the_wire() {
     let (cause, view) = state(&mut bob).await;
     assert_eq!(cause, SetupCause::HostLeft { slot: 0 });
     assert_eq!((view.host, view.you, view.selection), (1, 1, None));
-    assert_eq!(view.records[0].hero, None);
+    let bob_s = view.slots[1].as_ref().unwrap();
+    assert_eq!((bob_s.colour, bob_s.record.hero), (None, None));
     setups_until(&running, |s| s.first().is_some_and(|s| s.host == "Bob")).await;
     bob.setup_panel(1).await.unwrap();
     assert_eq!(state(&mut bob).await.1.panel, 1);
@@ -288,5 +325,52 @@ async fn a_game_in_setup_counts_in_the_limits_and_ends_at_its_time_or_a_drain() 
     tokio::time::timeout(Duration::from_secs(10), running.drained())
         .await
         .unwrap();
+    running.shutdown().await;
+}
+
+/// E24 M8 T9 (R5-5): a connection's chat is bounded, in setup as in a game: a line past its bound
+/// goes nowhere, its sender told, and the connection stays.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_connections_lines_are_bounded() {
+    let limits = Limits {
+        lines_per_second: 2,
+        ..fast()
+    };
+    let running = start(&with_rules(limits)).await.unwrap();
+    let (mut host, game) = opened(&running, "Loud").await;
+    let mut bob = greeted(&running).await;
+    bob.join_setup(game, "Bob").await.unwrap();
+    assert_eq!(state(&mut bob).await.0, SetupCause::Joined { slot: 1 });
+    bob.recv().await.unwrap();
+    assert_eq!(state(&mut host).await.0, SetupCause::Joined { slot: 1 });
+    let line = |text: String| ClientMessage::Say { to: None, text };
+    let burst = 30;
+    for k in 0..burst {
+        bob.send(&line(format!("Line {k}"))).await.unwrap();
+    }
+    // Answered in order: every refusal before the ping's answer.
+    bob.send(&ClientMessage::Ping { nonce: 9 }).await.unwrap();
+    let mut refused = 0;
+    loop {
+        match bob.recv().await {
+            Some(ServerMessage::Refused {
+                reason: Refusal::TooManyLines,
+            }) => refused += 1,
+            Some(ServerMessage::Pong { nonce: 9 }) => break,
+            other => panic!("{other:?}"),
+        }
+    }
+    // Two in the first second, two more in each the burst lasted.
+    assert!((burst - 10..=burst - 2).contains(&refused), "{refused}");
+    tokio::time::sleep(Duration::from_millis(1_100)).await;
+    bob.send(&line(String::from("Quiet now."))).await.unwrap();
+    let mut heard = 0;
+    while let Some(ServerMessage::Said { text, .. }) = host.recv().await {
+        if text == "Quiet now." {
+            break;
+        }
+        heard += 1;
+    }
+    assert_eq!(heard, burst - refused, "each other line once");
     running.shutdown().await;
 }

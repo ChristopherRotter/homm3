@@ -2274,3 +2274,236 @@ only a hosted computer's. So an agent plays by the computer's rules on a compute
 
 **The checkpoint** (ADV-Q76, two rounds of four): decisions 82 to 89, seven as recommended; the
 exchange's garrison index removed against the recommendation (T44). Decision 90 the agent's calls.
+
+### T43, the small fixes: the latent seeds and the Catapult's regions (2026-12-22, `adventure/e12-t43`)
+
+Baseline: `master` dfd2e55. Tests only, no engine change: no golden, hash, version or rule moved.
+
+**The latent seeds** (the inbox's note of 2026-12-07; each run alone at `--profile fast-test`):
+- **"shows untold"** (`cc aac79f7c…`, `views_move_as_the_events_say`): **no leak**. It passes on
+  `master` (the draws moved); on 9b8d539, the note's own commit, it fails as written. The step: red's
+  `EndTurn` starts blue's turn on the same day, blue's town event builds its Lookout Tower
+  (TWN-EVT-003), whose reveal explores 60 tiles for blue, told to blue as `TilesRevealed` (TWN-SGT-001),
+  and red's hero stands on one of them. The oracle let a hero or an empty boat come into view only by
+  the viewer's own command, a new day, a capture or a jump. It takes a told reveal now, on a tile not
+  seen before, and in such a command no more tiles may be explored than told, also where a Cover hides
+  others (new: the count was an equality only without one). Built again as a fixed test on a map of its
+  own, `a_town_event_s_lookout_shows_a_hero_by_the_reveal_it_tells`, which also refuses the same views
+  with the reveal left out of the told events. The seed line is not committed (its case is gone); 3 000
+  random cases pass.
+- **"timed marks joined on a new day"** (`cc 642435f4…`, `cc fdeb5789…`,
+  `every_step_keeps_the_commands_invariants`): an oracle's gap. Both fail on `master`. A town event's
+  build at a new day's first turn start visits the town's buildings for its visitor, as every build does
+  (`town_build_effects` 0x5BEDE0 with "visit"), so a hero standing in a Castle with Stables gets their
+  week mark after the week's step (TWN-STB-001). `check_bonuses` takes that mark alone, for the visitor
+  of a town whose event built and where a Stables stands, and now asks for it there. Both seeds committed.
+- **"past its allowed shapes: three `ObjectFreed`"** (`cc f04b866f…`): closed by T34b before this
+  task. It fails on b544cd8 and passes on `master`. `ObjectFreed` has one source, a player's defeat
+  (`free_owned`), always after its `PlayerDefeated`, where `landing` stops reading since T34b (`cc
+  b02a66a3…`, committed there). Dropped.
+
+**The four regions of `setup.rs`** (the Catapult worn beside a map's own artifacts, run only by other
+crates' tests): `h3-game`'s `tests/heroes.rs`, `catapult_rules` (the tests' pack with `t:catapult`, a
+war machine with the `catapult` flag, its battle row and its artifact in a slot of its own) and
+`every_hero_wears_the_catapult_the_maps_own_artifacts_or_not`.
+
+**Checked** (scoped, before `origin/master` b500055 was merged in, which touches none of the lane's
+five crates): coverage passes without a miss; fmt, clippy, the `check-*` gates and `test` pass. Not
+run here: determinism, bench-check and the original-data step (tests and docs only; CI's full verify
+runs the first two).
+### T37, the drafts applied and the two flags (2026-12-22, `shared/e12-t37`, `cross-lane`)
+
+The bottom of increment 4's stack: the session builds T37 to T44 in parallel (the user's
+instruction), each on its own branch. Baseline: `master` dfd2e55 (#1760, T36b, docs only over a
+verified state).
+
+**The flags, first** (a commit of their own, for T38 and T41 to stand on):
+`quirk.adventure.computer_moves_into_the_fog`, `QuirkFlag(94)` (`COMPUTER_MOVES_INTO_THE_FOG`,
+`ADV-QUIRK-89`, A-74, decision 82) and `quirk.adventure.computer_takes_from_allies`,
+`QuirkFlag(95)` (`COMPUTER_TAKES_FROM_ALLIES`, `ADV-QUIRK-90`, A-79, decision 85); 96 positions; on
+in `faithful`, off in `strict-fixed` (`h3-harvest`'s profile text and `packs/base/core.toml`'s two
+profiles, their comments `ADV-QUIRK-88 to ADV-QUIRK-90`). No code reads them before T38 and T41.
+`h3-adventure`'s test profile (`testing.rs`) names both already, so that the two tasks do not meet
+in its list (T23 left that to the reading task). Tests: the registry's
+`registry_lookup_and_bitset` and the retired positions' test (96).
+
+**The re-hash** (no encoding change, core v56 kept): `faithful` (the SoD set)
+`0xa9a25bc40a5d6548` → `0xcc8b571ff7f40c08`, read from a recorded header (`h3 adventure run
+--record`); `strict-fixed`'s, the synthetic pack's and every part hash unchanged. The 179 `faithful` adventure
+replays' `ruleset_hash` patched, `h3 adventure verify` passes all 186 (the three shipped maps' with
+the original data); both bots' records regenerated (`h3 ai eval`, report-v1 and neutral-v1): only
+`engine.core` moved; `h3-server`'s record pin.
+
+**Applied as accepted** (decisions 81 to 90): ADR-0016 points 1 (the patrols), 3 (a computer's
+exchange with an ally's hero after the one owner rule; the map garrison's reference), 4 (a
+computer's moves after the flight over the unexplored) and 6; ADR-0017 points 1 (`FlyTo`, the
+computer's Dimension Door, at the point's end: the point runs by epic), 6 (the ally's hero, the
+Black Market's trader, the exchange without an index, after E12's increment 2), 11 (the loose side)
+and 13 item 4 (`FlyTo`); ADR-0030 points 11 and 14 and its status; a history line each, each rule
+naming the task that builds it and the audit (T45) that rewrites it as built; the index's status
+(ADV-Q76) and Read-when cells. **Changed from the drafts' words:** the history line of ADR-0017
+names the exchange without an index and T44 (the draft's text had the paragraph, its line did
+not). **`docs/06-security.md`:** the section "The original computer's own map rules (E12
+increment 4)" (§69 but its last line, T44's). **The glossary:** Patrol, Flight stop. The drafts
+deleted; the design note's Part G names them as applied.
+
+**The ledger:** `ADV-QUIRK-89` to `-93` entered (89 and 90 `fix-optional` with their flags, 91
+`exploit-fix`, 92 under AI-QUIRK-1's flag, 93 `preserve` without a flag), their regression tests
+named as T38's to T41's, which replace the names as they build; `ADV-QUIRK-8`'s open point closed
+(A-80, T41 under `ADV-QUIRK-92`); `ADV-QUIRK-72` told of A-75 (`FlyTo`, T39); AI-QUIRK-1's row
+names `ADV-QUIRK-92`. A-74 to A-80 closed in the survey's §6.2 (no table listed them).
+
+**Docs:** the battle, ai and server lanes told (their inboxes). Versions: the quirk registry 96
+positions; no lane version. **Verify:** scoped, with the original data: every step passes but
+`check-lane` (by design; `check-lane --cross-lane` passes) and coverage (`master`'s 4 regions,
+`setup.rs:972`, the Catapult wear: T43); `cargo check --workspace --all-targets` and `h3-content`'s,
+`h3-harvest`'s and `h3-server`'s tests pass.
+
+### T38, the computer's moves into the fog and its free Dimension Door (2026-12-22, `adventure/e12-t38`, `cross-lane` ai)
+
+Decisions 82, 84; design note §55, §58 ("Built at T38"); ADV-MOV-015 new, ADV-MOV-008, ADV-SPL-007,
+GAM-SPL-001, CPU-WLK-003 and -005 amended; `ADV-QUIRK-89` and the Door's part of `-92` built;
+`AI-STUB-25` closed, `-24` narrowed to T39's two parts; `POLICY_VERSION` 33. Baseline: T37's head
+(909c2e6c1, `master` b500055c5 merged); the measures against `master` dfd2e55.
+
+**The move** (`h3-adventure`): `plan_move` plans on what the player has explored as before
+(`plan_by`), then, for a move it refuses, `plan_into_the_fog` (`#[cold]`): for a computer's seat
+with the flag on (`AdventureState::computer_moves_into_the_fog`) the same check for
+`Side::revealed`, a side that asks no explored layer, in `passage` and `check_step`; refused there
+too, the first reason is given. So `Walk` and `move_points` have it, no query. `Fog::Revealed` went
+into the side: a water walk and a boat carry no `Fog`, and §55 means every way to move.
+**Changed from the design's words:** the explored rule first, not the check "as if explored" alone.
+The first cut had it alone, and the plans' garrison test found a listed flight refused: the reach
+passes a flight over hidden tiles by `ADV-QUIRK-15`, down onto a hidden object not visited from
+above too, which the rule for an explored tile refuses. A listed move is now the move as listed; an
+event on a hidden tile a flight only crosses does not fire (the original's would; 3 of 56 flights).
+
+**The Door:** `AdventureState::computer_door` (the seat and AI-QUIRK-1's flag), the one test for the
+points asked and taken (`door_ready`, `dimension_door`) and for the game's anti-magic garrison
+(`cast_frame`): `check_cast`, `check_cast_ready` and `cast_targets` alike.
+
+**The walk** (`h3_game::computer`): `Walk::stretch` moves a stretch over hidden tiles
+(`Ctx::enters_the_fog`) unless what lies there refuses the hero; the fair variant neither (its world
+holds a guess of a hidden tile) nor casts a Door a human's cast would be refused (`Ctx::original`).
+The review found an older gap the fog opens: an event that ends a flight one tile before its
+stretch's end left the walk a node ahead of the hero, and its next move not a neighbour's; `moved`
+goes on from the node the hero stands on, as the original's.
+
+**Tests:** `computer_fog.rs` (new: a walk, a water walk, a flight and a boat, each for a
+computer's seat and a human's in both profiles, the reach unmoved; boarding, landing, a pickup, a
+guard, an event, a hero in the fog; the seat's change; a listed flight as listed in both settings of
+`ADV-QUIRK-15`), `door.rs`, `casts.rs`, the walk's tests (the fog and the Door four ways and in the
+fair variant; the event's flight; a take-over and a hand-over through the game). The plans' oracles
+take both rules (`play.rs`' `into_the_fog`: a computer's move no query lists; the hygiene
+property's comparison ends at one of the viewer's).
+
+**Bench** (`master` dfd2e55, the same sandbox, per function the same shape and calls; no
+re-baseline):
+
+| Workload | `master` | branch |
+|---|---|---|
+| computer-turns-towns-36 | 23 571 213 300 | 23 614 580 332 (+0.18 %: the allocator's shape alone) |
+| reach-lifted-xl-144 | 1 031 364 285 | 1 033 318 621 (+0.19 %: `passage` +0.4 %, about 1 Ir a call) |
+| random-play-sea-36 | 2 949 641 398 | 2 955 011 345 (+0.18 %) |
+| random-play-duel-36 | 1 302 532 794 | 1 304 381 311 (+0.14 %) |
+
+**The sweep** (a throwaway print in `stretch`, `door` and the walk's end after a Door, never
+committed; `h3 ai sweep`, difficulty 3): 12 of the XL maps for 56 days in `faithful`, 3 584 turns,
+no problem: 7 stretches with a hidden tile (6 of 669 flights, 1 walk), every one moved, none cut by
+the fog; 15 Doors, each with the same points before and after, one with fewer than 300 left, one
+onto a hidden tile. Four L and XL maps for 28 days in `strict-fixed`: 2 such flights, both ended as
+before (`NoStop`), and in the fair variant: none, no problem in either (672 turns each). The whole
+160 maps again at T45 (the lead's call: the stack is swept once).
+
+**Replays:** all 186 adventure goldens pass unchanged: they hold commands, and a move the explored
+rule took is the same move; no golden's computer casts a Door. The bots' records do not move
+(battles). **Verify** (phase A): the lib tests of `h3-adventure`, `h3-game`, `h3-map`, `h3-sim`,
+`h3-protocol` and `h3-server`, clippy on the touched crates, `cargo check --workspace
+--all-targets`, `check-docs`.
+### T41, the ally's hero, the loose side, the Black Market's price (2026-12-22, `adventure/e12-t41`, `cross-lane` ai)
+
+Decisions 85, 87, 90; design note §62 to §64, §66; `ADV-QUIRK-90`, `ADV-QUIRK-92`; `AI-STUB-39`
+closed. On T37's branch (0ef57d1c4), beside the other builders of increment 4.
+
+**The exchange with an ally's hero** (GAM-TEM-003, ADV-GAR-003, GAM-MAN-001, -002 amended). In a
+meeting whose visitor's owner is not human (`GameState::human`), with
+`quirk.adventure.computer_takes_from_allies` on, the ally's hero counts as the visitor's owner's
+own for the army commands and the artifacts' moves; its settings, its dismissal and its stacks'
+stay `AllyHero`.
+- `h3-adventure`: the group argument of `manage_army`, `army_commands` and `split_range` became
+  `Beside<G>` (`Nothing`, `Group(G)`, `Ally(HeroId)`): what the player's one open decision puts
+  beside its own armies, named by the game with each command (T44 adds the exchange's garrison).
+  The ally's hero named so is `Held::Taken`: its bar the acting player's, its last stack kept
+  (ADV-ARM-002), no stack of it dismissed (`NotOwn`). It is found by the cold lookups after
+  `held` refused it, so a hero's own lookup and `check_bar_owners` are as before.
+- `h3-game`: `GameState::takes_from_allies` (the seat and the flag, read at each command, listing
+  and split range, never kept: a take-over ends it, a hand-over starts it), `GameState::beside`;
+  `check_gift` takes both sides, and the listing of a meeting with an ally keeps what that check
+  takes (its own copy of the gifts' test, `gifts_only`, gone); `legal_management` of the ally's hero
+  lists its moves. Each change is told as a gift's: to the ally's owner as its own, to the
+  visitor's.
+- **A leak closed** (found by T44's review; on `master` since E24 M6 T4b3b): the merge onto an
+  ally's stack was tested on whatever slot the command named before the decision's own check, so
+  a move from an enemy's slot onto the ally's imps answered `DecisionOpen` when it held imps and
+  `AllyHero` when not. The merge is now the player's own hero's alone.
+- **The policy** (CPU-ANS-010, CPU-ART-014; `POLICY_VERSION` 34): `Meeting::start` without its ally
+  branch; `turn::meet` closes the meeting at once (`Meeting::left`) where the engine takes gifts
+  alone and always in the fair variant (ADR-0030 points 11 and 14), told by its fog. Read again in
+  the executable: the plan's Alliance flag is the taker's own player's (0x525DEA, 0x525E1F), and an
+  artifact's resource value and the Alliance of a hero's value read that hero's owner (0x433CB8,
+  0x432D20). So each hero is valued by its owner's reads: a computer ally's weights computed on the
+  state now (`start::weights`, as CPU-TWN-015's gifts), a human's zeros (its record is never
+  written, survey §5.5 #62).
+
+**A computer's side always loose** (GAM-BAT-001, A-80): `GameState::start_battle` sets the loose
+formation for every side whose `human` is false, after the siege's setup. *Agent's call:* so also
+the garrison without a hero of a computer's or a neutral town whose map byte is tight (3 shipped
+towns are tight): the rule's words, and the original's (no hero: loose, 0x463671). A human's
+tight town still defends tight, the town lane's call (told in its inbox).
+
+**The Black Market's price** (ADV-MKT-002, -007): `GameState::market_window` gives a window with
+the buy screen `town::market::trader`; the view, the listing, the answer and the policy read the
+window's. A Trading Post's stays the human's.
+
+**GAM-TEM-003's split** (decision 90): a split into an ally's empty slot stays a gift; the rule
+says why (a human reaches the same in two moves the original takes).
+
+**Tests:** `h3-adventure` `state/tests/teams.rs`; `h3-game` `tests/allies.rs` (the flag on and off,
+the visitor's seat and the ally's each a computer's and a human's: every management command of
+both heroes against the refusals and the listing; the events; a take-over and a hand-over in the
+open meeting; a hero not met; the leak), `tests/battles.rs`, `town/tests/siege.rs`,
+`tests/markets.rs`; the policy's in `computer/meeting`, `equip` and `shop`. The game's test battle
+part had one table for both formations, so no test could tell a tight side: the tight one now
+starts a row lower.
+
+**Bench** (against `master` dfd2e55 built in the same VM; per function the same shape):
+
+| Workload | `master` | branch |
+|---|---|---|
+| computer-turns-towns-36 | 23 571 213 300 | 23 616 842 743 (+0.19 %) |
+| manage-army-12 | 415 495 621 | 418 147 645 (+0.64 %) |
+
+Of the first's +45.6 M, `_int_malloc` is +26.8 M, `malloc_consolidate` +7.1 M, `plan_army` +1.5 M;
+nothing re-baselined.
+
+**The sweep** (a throwaway print, never committed; `h3 ai sweep`, `base:faithful`, difficulty 3, 56
+days): the 51 shipped maps with teams of more than one player and Unholy Quest, 15 008 computer
+turns, no problem, no errand dropped.
+
+| | §60, §64 (160 games) | T41 (52 games) |
+|---|---|---|
+| Meetings with an ally's hero | 1, left at once | 3, each played: Caught in the Middle (day 56, 13 army commands, no artifact), Crimson and CloverA (day 18, equal sums: 3 artifact moves), Tovar's Fortress (Allies) (day 37, 7 army commands, 3 artifact moves, one given back) |
+| Tight sides of a computer | 2 of 17 029 | 2 of 10 954, both Unholy Quest's hero, now loose; no tight town's garrison met |
+| Choices at a Black Market's stock | 805: 406 the same one unit cheaper, 19 another, 114 only at the computer's price, 266 none | 250 on 30 maps: 143, 5, 7, 95 |
+
+The third kind fell from 14 % to 3 %: a purchase the human's price withheld was asked, and counted,
+again at every later visit; now it is made at the first.
+
+**Replays:** no golden moves: `h3 adventure verify` passes all 186, so none meets one of the
+three rules.
+
+**On the stack** (after T38, before T39): rebased, `POLICY_VERSION` 34. **Verify:** CI's full verify
+dispatched on the branch (9e76777b6) passes, coverage and `bench-check` included; `h3 adventure
+verify` passes all 186 again; both bots' records regenerated and the same (`h3 ai eval`, report-v1
+and neutral-v1). The bench and the sweep above were measured before T38's rules. The scoped verify
+with the original data runs once at the stack's tip.

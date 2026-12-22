@@ -94,7 +94,7 @@ fn the_own_level_up_s_time_warns_and_runs_out_the_turn_s_timer_held() {
     let north = WirePos { y: at.y - 1, ..at };
     host.elapse(1, 9_000);
     assert_eq!(viewed.walk(10_000, ours, vec![north]).unwrap(), None);
-    let mut seat = viewed.battle(10_000).unwrap();
+    let mut seat = viewed.shown_battle(10_000).unwrap();
     host.elapse(1, 49_000);
     fought_online(&mut viewed, &mut seat, 50_000);
     assert!(seat.over());
@@ -202,7 +202,7 @@ fn the_attacker_waits_through_the_defender_s_level_up_run_out() {
     host.elapse(1, 9_000);
     let path = (1..=2).map(|dx| WirePos { x: at.x + dx, ..at }).collect();
     assert_eq!(red.walk(10_000, ours, path).unwrap(), None);
-    let mut red_seat = red.battle(10_000).unwrap();
+    let mut red_seat = red.shown_battle(10_000).unwrap();
     for _ in 0..1_000 {
         assert_ne!(defender.waited(10_000).unwrap(), Ended::Again);
         if defender.hot.fighting() == Some(blue_p) {
@@ -210,7 +210,7 @@ fn the_attacker_waits_through_the_defender_s_level_up_run_out() {
         }
         std::thread::sleep(Duration::from_millis(10));
     }
-    let mut blue_seat = defender.battle(10_000).unwrap();
+    let mut blue_seat = defender.shown_battle(10_000).unwrap();
     for _ in 0..2_000 {
         pass(&mut red, &mut red_seat, false);
         pass(&mut defender, &mut blue_seat, true);
