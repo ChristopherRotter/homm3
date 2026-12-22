@@ -4,13 +4,14 @@
 //!
 //! ```text
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- \
-//!     [--seeds 1] [--players 2] [--every 1] [--variants original,input,hybrid,warm] [--work 1.0] \
-//!     [--tries 1] [--tune border=6,hot=0.03] [--templates] [--whole]
+//!     [--seeds 1] [--players 2] [--every 1] [--from 0] [--variants original,input,drawn] \
+//!     [--work 1.0] [--tries 1] [--tune border=6,hot=0.03] [--templates] [--whole]
 //!     [--fast] [--mixed] [--wet] [--only NAME;NAME] [--salt 0] [--dump FILE]
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --svg DIR --case 100 ...
 //! ```
 //!
-//! The cases are the baseline's (the example `layouts`); `--every` takes each so-many-th. `--work`
+//! The cases are the baseline's (the example `layouts`); `--every` takes each so-many-th,
+//! starting at the case `--from` (`--seeds 2 --every 2 --from 1`: second seeds alone). `--work`
 //! scales the variants' work (1.0: about the original's own time per map size, decision 6's
 //! budget). `--tries` splits that work into so many layouts and keeps the one whose map, measured at
 //! step 6's end, costs least. `--templates` adds the table by template, `--whole` the kept layouts' whole
@@ -30,8 +31,8 @@ use std::time::Instant;
 use h3_content::Ruleset;
 use h3_pack_rmg::{ORIGINAL_PACKS, compile_with_core};
 use h3_rmg::{
-    GenerateError, LabInput, LayoutMeasure, LayoutObjective, RmgRuleset, SEA_TARGETS, StepState,
-    Trace, WORST, ZoneGenerator, generate, sea_target,
+    GenerateError, LabInput, LayoutMeasure, LayoutObjective, RmgRuleset, StepState, Trace, WORST,
+    Water, ZoneGenerator, generate,
 };
 
 #[path = "../cases/mod.rs"]
@@ -133,7 +134,7 @@ struct Lab<'a> {
     fair: Option<Fair>,
     layout: Option<LayoutMeasure>,
     /// Level 0's share of water, and the factor of the zones' sizes.
-    sea: f64,
+    water: f64,
     factor: f64,
     picture: Option<String>,
     /// The step the run stops after.
@@ -194,7 +195,7 @@ impl Trace for Lab<'_> {
     fn step_end(&mut self, step: u8, state: StepState<'_>) {
         if step == 6 {
             self.layout = LayoutMeasure::new(&state, self.target);
-            self.sea = water(&state);
+            self.water = water(&state);
             if let (Some(title), Some(layout)) = (self.title, &self.layout) {
                 let title = format!("{title}, cost {:.1}", cost(layout, self.tuning.sea));
                 self.picture = Some(svg::draw(&state, layout, &title));
@@ -235,8 +236,7 @@ struct Outcome {
     symmetry: Option<String>,
     fair: Option<Fair>,
     layout: LayoutMeasure,
-    sea: f64,
-    factor: f64,
+    sea: Sea,
     picture: Option<String>,
     whole: Option<Whole>,
 }
@@ -295,7 +295,7 @@ fn run(
         symmetry: None,
         fair: None,
         layout: None,
-        sea: 0.0,
+        water: 0.0,
         factor: 1.0,
         picture: None,
         stop,
@@ -320,15 +320,19 @@ fn run(
                     let drawn = &lab.drawn.as_ref().expect("dumped").1;
                     drawn.measure(case.levels, case.sea().is_some())
                 }),
-                expected: lab.expected,
-                sea: match &lab.drawn {
-                    Some((_, e)) if plan.fast => e.water,
-                    _ => lab.sea,
+                sea: Sea {
+                    share: match &lab.drawn {
+                        Some((_, e)) if plan.fast => e.water,
+                        _ => lab.water,
+                    },
+                    target: case.sea().map_or(0.0, |t| f64::from(t) / f64::from(WORST)),
+                    model: lab.expected.0.water,
+                    factor: lab.factor,
                 },
+                expected: lab.expected,
                 drawn: lab.drawn,
                 symmetry: lab.symmetry,
                 fair: lab.fair,
-                factor: lab.factor,
                 picture: lab.picture,
                 whole: None,
             }),
@@ -358,12 +362,27 @@ fn run(
     Ok(Outcome { ms, whole, ..best })
 }
 
+/// The share of water under which a map counts as one without a sea.
+const DRY: f64 = 0.01;
+
+/// A map's sea: level 0's share of water, its target, the model's estimate, and the factor of the
+/// zones' sizes that made it.
+#[derive(Clone, Copy)]
+struct Sea {
+    share: f64,
+    target: f64,
+    model: f64,
+    factor: f64,
+}
+
 /// The means of a group of maps.
 #[derive(Default, Clone)]
 struct Tally {
     maps: u32,
     refused: u32,
+    /// The cost, and the cost without the sea.
     cost: f64,
+    dry: f64,
     ms: Vec<f64>,
     sums: [f64; AIMS],
     of: [u32; AIMS],
@@ -374,8 +393,7 @@ struct Tally {
     /// By the model's word (one level or two, the zones apart or meeting): the connections,
     /// those whose zones meet on the map, those by monoliths.
     ways: [[u32; 3]; 4],
-    /// Per map level 0's share of water, the model's estimate of it, the factor.
-    sea: Vec<[f64; 3]>,
+    sea: Vec<Sea>,
     /// The least zone's land and target, in cells, then a whole map's towns, mines and objects.
     least: [f64; 2],
     whole: [f64; 3],
@@ -386,7 +404,8 @@ impl Tally {
         self.maps += 1;
         self.cost += cost(&o.layout, sea);
         self.ms.push(o.ms);
-        self.sea.push([o.sea, o.expected.0.water, o.factor]);
+        self.sea.push(o.sea);
+        self.dry += cost(&o.layout, 0.0);
         for (k, m) in o.layout.measured.iter().enumerate() {
             if m.of > 0 {
                 self.of[k] += 1;
@@ -416,7 +435,8 @@ impl Tally {
 
     fn row(&mut self) -> String {
         let maps = f64::from(self.maps.max(1));
-        let mut out = format!("{} | {} | {:.1}", self.maps, self.refused, self.cost / maps);
+        let [cost, dry] = [self.cost, self.dry].map(|c| c / maps);
+        let mut out = format!("{} | {} | {cost:.1} | {dry:.1}", self.maps, self.refused);
         self.ms.sort_by(f64::total_cmp);
         let ms = self.ms.get(self.ms.len() / 2).copied().unwrap_or(0.0);
         out += &format!(" | {ms:.0} | {:.0}", 100.0 * f64::from(self.hit) / maps);
@@ -429,6 +449,36 @@ impl Tally {
         out
     }
 
+    /// Level 0's water in per cent, its distance to the target, the model's estimate against it, the
+    /// maps next to dry, and the factor of the zones' sizes on the others: it does nothing for a sea
+    /// that no factor makes.
+    fn sea_row(&self) -> String {
+        let mean = |of: &[f64]| of.iter().sum::<f64>() / of.len().max(1) as f64;
+        let quarters = |of: &[f64]| {
+            let mut all = of.to_vec();
+            all.sort_by(f64::total_cmp);
+            [0, 1, 2, 3, 4].map(|k| {
+                let at = (k * all.len() / 4).min(all.len().saturating_sub(1));
+                all.get(at).copied().unwrap_or(0.0)
+            })
+        };
+        let each = |of: &dyn Fn(&Sea) -> f64| self.sea.iter().map(of).collect::<Vec<f64>>();
+        let share = each(&|s| s.share);
+        let mut shares = vec![mean(&share)];
+        shares.extend(quarters(&share));
+        shares.push(mean(&each(&|s| (s.share - s.target).abs())));
+        shares.push(mean(&each(&|s| s.model - s.share)));
+        shares.push(mean(&each(&|s| (s.model - s.share).abs())));
+        let wet = self.sea.iter().filter(|s| s.share >= DRY);
+        let factor: Vec<f64> = wet.map(|s| s.factor).collect();
+        let mut factors = vec![mean(&factor)];
+        factors.extend(&quarters(&factor)[1..4]);
+        let shares: Vec<_> = shares.iter().map(|v| format!("{:.1}", 100.0 * v)).collect();
+        let factors: Vec<_> = factors.iter().map(|v| format!("{v:.2}")).collect();
+        let dry = self.sea.len() - factor.len();
+        format!("{} | {dry} | {}", shares.join(" | "), factors.join(" | "))
+    }
+
     /// The zone of the least target, and the whole maps' content.
     fn content(&self) -> String {
         let maps = f64::from(self.maps.max(1));
@@ -437,19 +487,27 @@ impl Tally {
     }
 }
 
+fn sea_header(first: &str) {
+    println!(
+        "\n| {first} | variant | sea: mean % | least | quarter | median | three quarters | greatest | off the target | the model: over by | off by | maps under 1 % | the others' factor: mean | quarter | median | three quarters |"
+    );
+    println!("|---|---|{}", "---:|".repeat(14));
+}
+
 fn header(first: &str) {
     let names: Vec<&str> = LayoutObjective::ALL.map(LayoutObjective::name).to_vec();
     println!(
-        "\n| {first} | variant | maps | refused | cost | ms | with teleports | {} |",
+        "\n| {first} | variant | maps | refused | cost | without the sea | ms | with teleports | {} |",
         names.join(" | ")
     );
-    println!("|---|---|{}", "---:|".repeat(AIMS + 5));
+    println!("|---|---|{}", "---:|".repeat(AIMS + 6));
 }
 
 struct Args {
     seeds: u64,
     players: Option<u8>,
     every: usize,
+    from: usize,
     variants: Vec<(&'static str, Variant)>,
     plan: Plan,
     templates: bool,
@@ -465,6 +523,7 @@ fn args() -> Option<Args> {
         seeds: 1,
         players: None,
         every: 1,
+        from: 0,
         variants: VARIANTS.to_vec(),
         plan: Plan {
             work: 1.0,
@@ -510,6 +569,7 @@ fn args() -> Option<Args> {
             "--seeds" => out.seeds = value.parse().ok()?,
             "--players" => out.players = Some(value.parse().ok().filter(|p| (2..=8).contains(p))?),
             "--every" => out.every = value.parse().ok().filter(|&n| n > 0)?,
+            "--from" => out.from = value.parse().ok()?,
             "--work" => out.plan.work = value.parse().ok()?,
             "--tries" => out.plan.tries = value.parse().ok().filter(|&n| n > 0)?,
             "--variants" => {
@@ -591,11 +651,13 @@ fn main() -> ExitCode {
     let taken: Vec<(usize, Case)> = (cases.into_iter().enumerate())
         .filter(|(_, case)| named(case))
         .filter(|(_, case)| (!args.mixed || mixed(case)) && (!args.wet || case.sea().is_some()))
+        .skip(args.from)
         .step_by(args.every)
         .collect();
     let mut all: BTreeMap<usize, Tally> = BTreeMap::new();
     let mut settings: BTreeMap<(usize, usize, usize), Tally> = BTreeMap::new();
     let mut sizes: BTreeMap<(usize, usize, usize), Tally> = BTreeMap::new();
+    let mut waters: BTreeMap<(usize, usize, usize), Tally> = BTreeMap::new();
     let mut templates: BTreeMap<(usize, usize), Tally> = BTreeMap::new();
     let mut refused: BTreeMap<(usize, String), Vec<usize>> = BTreeMap::new();
     let outcomes = shared_out(&taken, |(_, case)| {
@@ -630,6 +692,7 @@ fn main() -> ExitCode {
                 all.entry(v).or_default(),
                 settings.entry((case.water, case.levels, v)).or_default(),
                 sizes.entry((case.size, case.levels, v)).or_default(),
+                waters.entry((case.water, case.size, v)).or_default(),
                 templates.entry((case.template, v)).or_default(),
             ];
             match &outcome {
@@ -687,46 +750,16 @@ fn main() -> ExitCode {
             );
         }
     }
-    println!(
-        "\n| water, levels | variant | sea: mean % | least | quarter | median | three quarters | greatest | off the target | the model: over by | off by | factor |"
-    );
-    println!("|---|---|{}", "---:|".repeat(10));
-    for ((water, levels, v), t) in &mut settings {
-        let Some(target) = sea_target(WATERS[*water].0, SEA_TARGETS) else {
-            continue;
-        };
-        let target = f64::from(target) / f64::from(WORST);
-        t.sea.sort_by(|a, b| a[0].total_cmp(&b[0]));
-        let n = t.sea.len();
-        if n == 0 {
-            continue;
-        }
-        let mean = |of: &dyn Fn(&[f64; 3]) -> f64| {
-            format!(
-                "{:.1}",
-                100.0 * t.sea.iter().map(of).sum::<f64>() / n as f64
-            )
-        };
-        let at = |k: usize| format!("{:.1}", 100.0 * t.sea[k][0]);
-        let row = [
-            mean(&|s| s[0]),
-            at(0),
-            at(n / 4),
-            at(n / 2),
-            at(3 * n / 4),
-            at(n - 1),
-            mean(&|s| (s[0] - target).abs()),
-            mean(&|s| s[1] - s[0]),
-            mean(&|s| (s[1] - s[0]).abs()),
-            mean(&|s| s[2]),
-        ];
-        println!(
-            "| {}, {} | {} | {} |",
-            WATERS[*water].1,
-            levels + 1,
-            variant(v),
-            row.join(" | ")
-        );
+    let wet = |water: usize| WATERS[water].0 != Water::None;
+    sea_header("water, levels");
+    for ((water, levels, v), t) in settings.iter().filter(|(k, _)| wet(k.0)) {
+        let (name, of) = (WATERS[*water].1, levels + 1);
+        println!("| {name}, {of} | {} | {} |", variant(v), t.sea_row());
+    }
+    sea_header("water, size");
+    for ((water, size, v), t) in waters.iter().filter(|(k, _)| wet(k.0)) {
+        let (name, of) = (WATERS[*water].1, SIZES[*size].1);
+        println!("| {name}, {of} | {} | {} |", variant(v), t.sea_row());
     }
     if args.plan.dumped {
         fairness.print(variant);

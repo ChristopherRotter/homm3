@@ -266,7 +266,11 @@ impl<'a> Faces<'a> {
     /// The level's cells the change touches.
     fn recut(&mut self, level: usize, old: &Layout, points: &[u32], at: &[Point], on: &[bool]) {
         let n = self.p.zones();
-        let islands = level == 0 && self.p.water == Water::Islands;
+        let water = if level == 0 {
+            self.p.water
+        } else {
+            Water::None
+        };
         // The sites gone from where they stood, those that stand anew.
         let mut gone = vec![false; at.len()];
         let mut fresh: Vec<u32> = Vec::new();
@@ -364,7 +368,7 @@ impl<'a> Faces<'a> {
             }
             self.spare[0] = spare;
             self.work += CELL;
-            let cell = self.finish(z, &polygon, islands);
+            let cell = self.finish(z, &polygon, water);
             let polygon = std::mem::replace(&mut self.polygons[z], polygon);
             let cell = std::mem::replace(&mut self.cells[z], cell);
             self.undo.push((z, polygon, cell));
@@ -372,7 +376,7 @@ impl<'a> Faces<'a> {
     }
 
     /// What [`crate::model::Cutter`] reads off a cell.
-    fn finish(&self, z: usize, polygon: &Polygon, islands: bool) -> Cell {
+    fn finish(&self, z: usize, polygon: &Polygon, water: Water) -> Cell {
         let (p, side) = (self.at[z], self.p.side);
         let n = self.p.zones();
         let mut cell = Cell {
@@ -410,7 +414,7 @@ impl<'a> Faces<'a> {
             cy += (ay + by) * cross / 6.0;
             moment += cross * (ax * ax + ax * bx + bx * bx + ay * ay + ay * by + by * by) / 12.0;
         }
-        cell.close(cx, cy, moment, coast, islands);
+        cell.close(cx, cy, moment, coast, water);
         cell
     }
 
@@ -489,19 +493,16 @@ impl<'a> Faces<'a> {
         let n = p.zones() as f64;
         self.work += SCORE + ZONE * n;
         let links = p.links.len().max(1) as f64;
-        let (mut land, mut demand) = ([0.0; 2], [0.0; 2]);
-        let mut dry = 0.0;
+        let (mut land, mut area, mut demand) = ([0.0; 2], [0.0; 2], [0.0; 2]);
         for (k, cell) in self.cells.iter().enumerate() {
-            land[self.now.level[k]] += cell.area;
+            land[self.now.level[k]] += cell.land;
+            area[self.now.level[k]] += cell.area;
             demand[self.now.level[k]] += p.share[k];
-            if self.now.level[k] == 0 {
-                dry += cell.land;
-            }
         }
         let (mut size, mut worst, mut spread, mut risk) = (0.0, 0.0f64, 0.0, 0.0);
         for (k, cell) in self.cells.iter().enumerate() {
             let level = self.now.level[k];
-            let target = land[level] * p.share[k] / demand[level];
+            let target = area[level] * p.share[k] / demand[level];
             let error = 1.0 - cell.area.min(target) / cell.area.max(target).max(1e-9);
             size += error / n;
             worst = worst.max(error);
@@ -515,7 +516,7 @@ impl<'a> Faces<'a> {
             + spread
             + p.tuning.risk * risk;
         if let Some(target) = p.sea {
-            let water = (1.0 - dry / level).max(0.0);
+            let water = (1.0 - land[0] / level).max(0.0);
             sum += p.tuning.sea * (1.0 - water.min(target) / water.max(target));
         }
         if p.levels > 1 {
@@ -527,7 +528,7 @@ impl<'a> Faces<'a> {
                 }
             });
             sum += 1.0 - per[0].min(per[1]) / per[0].max(per[1]).max(1e-9);
-            sum += (1.0 - land[1] / level) / 2.0;
+            sum += (1.0 - area[1] / level) / 2.0;
         }
         sum
     }

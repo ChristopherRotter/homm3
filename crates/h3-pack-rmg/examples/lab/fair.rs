@@ -20,6 +20,13 @@ pub struct Fair {
     pub distance: f64,
 }
 
+impl Fair {
+    /// The four spreads' mean, the one number a search can take.
+    pub fn mean(&self) -> f64 {
+        (self.land + self.around + self.near + self.apart) / 4.0
+    }
+}
+
 /// None with fewer than two players' zones.
 pub fn fair(p: &Problem, drawn: &Drawn) -> Option<Fair> {
     let players: Vec<usize> = (0..p.zones()).filter(|&k| p.player[k]).collect();

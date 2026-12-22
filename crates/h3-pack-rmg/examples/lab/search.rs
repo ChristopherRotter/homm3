@@ -8,7 +8,7 @@ use h3_rmg::{LabInput, Water, ZoneGenerator};
 use crate::drawn::{Drawn, codes};
 use crate::model::{Cutter, Expected, Layout, Problem, Rng, expected};
 use crate::symmetry::{Symmetry, symmetries};
-use crate::{embed, fast, input, refine};
+use crate::{embed, fair, fast, input, refine};
 
 /// What `--tune` sets of this variant.
 #[derive(Clone, Copy, Debug)]
@@ -30,10 +30,9 @@ pub struct Options {
     /// On two levels a round's share of the draws that move level 0's zones and draw that level
     /// alone; the rest move level 1's below it, that level alone drawn (0: both levels a draw).
     pub above: f64,
-    /// So many zones drawn for a move of the descent, the one with the greatest part in the cost
-    /// taken (1: the one drawn), for this share of the moves.
-    pub pick: f64,
-    pub blamed: f64,
+    /// The weight, in the drawn maps' score, of how unlike the players are served
+    /// ([`crate::fair::Fair::mean`]).
+    pub fair: f64,
     /// The refinement on cells kept from move to move ([`crate::fast`]; 1: on), a connection's lack
     /// of a common border as a slope there (1: on).
     pub kept_cells: f64,
@@ -69,8 +68,7 @@ impl Default for Options {
             scaled: 0.0,
             scaling: 0.1,
             above: 0.5,
-            pick: 1.0,
-            blamed: 0.5,
+            fair: 0.0,
             kept_cells: 1.0,
             soft: 1.0,
             border: 12.0,
@@ -102,12 +100,11 @@ impl Options {
             "scaled" => &mut self.scaled,
             "scaling" => &mut self.scaling,
             "above" => &mut self.above,
-            "pick" => &mut self.pick,
-            "blamed" => &mut self.blamed,
+            "fair" => &mut self.fair,
             "keep" => &mut self.kept_cells,
             "soft" => &mut self.soft,
-            "line" => &mut self.border,
-            "floor" => &mut self.ground,
+            "safe_border" => &mut self.border,
+            "safe_ground" => &mut self.ground,
             "embed" => &mut self.embed,
             "shrink" => &mut self.shrink,
             "edge" => &mut self.edge,
@@ -145,24 +142,20 @@ struct Run<'a> {
 
 impl Run<'_> {
     fn draw(&self, layout: &Layout) -> f64 {
-        Drawn::draw(self.problem, layout, self.input, self.zones).map_or(f64::MAX, |d| {
-            score(&d.expected(self.problem, layout), self.problem.tuning.sea)
-        })
+        let drawn = Drawn::draw(self.problem, layout, self.input, self.zones);
+        drawn.map_or(f64::MAX, |d| self.value(&d, layout))
     }
 
-    /// The zone of `zones` a move takes, `blame` its part in the cost.
-    fn pick(&mut self, zones: &[usize], blame: &[f64]) -> usize {
-        let o = self.problem.tuning.search;
-        let mut found = zones[self.rng.below(zones.len())];
-        if o.pick > 1.0 && self.rng.unit() < o.blamed {
-            for _ in 1..o.pick as usize {
-                let k = zones[self.rng.below(zones.len())];
-                if blame[k] > blame[found] {
-                    found = k;
-                }
-            }
-        }
-        found
+    /// What a drawn map is worth.
+    fn value(&self, drawn: &Drawn, layout: &Layout) -> f64 {
+        let p = self.problem;
+        let o = p.tuning.search;
+        let unlike = if o.fair > 0.0 {
+            fair::fair(p, drawn).map_or(0.0, |f| o.fair * f.mean())
+        } else {
+            0.0
+        };
+        score(&drawn.expected(p, layout), p.tuning.sea) + unlike
     }
 
     /// [`Run::descend`] on two levels a level at a time, at half a draw's price each: first level
@@ -185,9 +178,6 @@ impl Run<'_> {
             l.write(p, &mut gens);
             gens
         };
-        let word = |l: &Layout, codes: &[Vec<u8>]| {
-            score(&Drawn::of(p, codes).expected(p, l), p.tuning.sea)
-        };
         let Some(half) = probe.above(&gens(&now)) else {
             return (now, cost);
         };
@@ -200,7 +190,7 @@ impl Run<'_> {
         // Half a draw a move.
         let moves = 2 * draws;
         let above = (moves as f64 * o.above) as usize;
-        let mut cost_now = word(&now, &held);
+        let mut cost_now = self.value(&Drawn::of(p, &held), &now);
         for (z, from, count) in [(0, 0, above), (1, above, moves - above)] {
             let zones = on(&now, z);
             if zones.is_empty() {
@@ -215,17 +205,16 @@ impl Run<'_> {
                 match probe.below(&half, &gens(&now)) {
                     Some(cells) => {
                         held = [codes(p, &cells, 0), codes(p, &cells, 1)].to_vec();
-                        cost_now = word(&now, &held);
+                        cost_now = self.value(&Drawn::of(p, &held), &now);
                     }
                     None => cost_now = f64::MAX,
                 }
             }
-            let mut blame = Drawn::of(p, &held).blame(p, &now);
             for k in 0..count {
                 let left = 1.0 - k as f64 / count as f64;
                 let step = p.side * o.near * (o.far / o.near).powf(left);
                 let mut next = now.clone();
-                let a = self.pick(&zones, &blame);
+                let a = zones[self.rng.below(zones.len())];
                 for v in &mut next.at[a] {
                     *v += (self.rng.unit() + self.rng.unit() - 1.0) * step;
                 }
@@ -243,12 +232,9 @@ impl Run<'_> {
                         .map(|cells| [codes(p, &cells, 0), codes(p, &cells, 1)].to_vec())
                 };
                 let Some(drawn) = drawn else { continue };
-                let new = word(&next, &drawn);
+                let new = self.value(&Drawn::of(p, &drawn), &next);
                 if new <= cost_now {
                     (now, held, cost_now) = (next, drawn, new);
-                    if o.pick > 1.0 {
-                        blame = Drawn::of(p, &held).blame(p, &now);
-                    }
                 }
             }
         }
@@ -275,7 +261,6 @@ impl Run<'_> {
         }
         let zones: Vec<usize> = (0..p.zones()).collect();
         let (mut now, mut cost) = start;
-        let mut blame = vec![0.0; zones.len()];
         for k in 0..draws {
             let left = 1.0 - k as f64 / draws as f64;
             let step = p.side * o.near * (o.far / o.near).powf(left);
@@ -284,7 +269,7 @@ impl Run<'_> {
                 let by = (self.rng.unit() + self.rng.unit() - 1.0) * o.scaling * left.sqrt();
                 next.factor = (now.factor + by).clamp(t.least, t.most);
             }
-            let a = self.pick(&zones, &blame);
+            let a = zones[self.rng.below(zones.len())];
             for v in &mut next.at[a] {
                 *v += (self.rng.unit() + self.rng.unit() - 1.0) * step;
             }
@@ -295,9 +280,8 @@ impl Run<'_> {
             let Some(drawn) = Drawn::draw(p, &next, self.input, self.zones) else {
                 continue;
             };
-            let new = score(&drawn.expected(p, &next), t.sea);
+            let new = self.value(&drawn, &next);
             if new <= cost {
-                blame = drawn.blame(p, &next);
                 (now, cost) = (next, new);
             }
         }
