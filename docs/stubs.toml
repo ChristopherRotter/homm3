@@ -101,8 +101,8 @@ epic   = "E16"
 # epic   = "E17"
 # [[stub]]
 # id     = "CLT-STUB-6"
-# where  = "clients/crates/h3-view/src/shell/multiplayer.rs::Multiplayer::clicked"
-# reason = "The Multiplayer dialog's network modes (IPX, TCP/IP, Modem, Direct Connect, Online; E27 decision 10, CLT-Q87 (a)) show a notice in the client's words and leave the dialog on its first stage: stage 2 (Host, Join, Search, the session list, their dialogs), DirectPlay and ProgressBar's transfer are not built, and Online never ends the client; nor is the scenario list read again on a network game's message 1015 with GENRLTXT 503 shown (scenario_list_reread 0x58B120, E27 M3 T1b2: design section 20.3). Lifted when E28 decides how the project's network play enters the shell"
+# where  = "clients/crates/h3-view/src/shell/multiplayer.rs::Multiplayer::command"
+# reason = "The Multiplayer dialog's network modes but New Game's TCP/IP (IPX, Modem, Direct Connect, Online; TCP/IP from Load Game: the server loads no save; E27 decision 10, CLT-Q87 (a); narrowed at E24 M8 T7c, which built stage 2 under TCP/IP against h3-server) show a notice in the client's words and leave the dialog on its first stage: DirectPlay is not built, and Online never ends the client. Lifted when E28 decides how the project's network play enters the shell"
 # epic   = "E27"
 # [[stub]]
 # id     = "CLT-STUB-7"

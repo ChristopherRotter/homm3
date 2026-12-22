@@ -22,8 +22,8 @@ commands:
           resource or random), every other colour the computer's; --duration the turn's
           (turndur.txt's record, default 10: unlimited).
   shell [--script <file> | --steps <file> --frames <dir> [--pointer <x>,<y>] [--input-step <ms>]
-        | --window [--scale <n>] [--keys <file>] [--scores <file>]] [--games <dir>] [--no-intro]
-        [--install <dir>]
+        | --window [--scale <n>] [--keys <file>] [--scores <file>] [--server <address>]]
+        [--games <dir>] [--no-intro] [--install <dir>]
           the game shell's frame (E27 M2 T3a, T4). Headless by words: prints the screen on (the
           start's clips, or with --no-intro the main menu), the task that builds it and the
           words it takes; each word read (a line of standard input, or of <file>, echoed) ends
@@ -37,7 +37,10 @@ commands:
           --window: the built screens drawn in a window (the others black), the words still
           read from standard input; High Scores' tables from the scores file (default
           scores.toml here; E27 M4 T1b), written as Reset resets them. The load mode lists
-          the saves of --games (default games here; E27 M4 T4b1). The assets from <dir>
+          the saves of --games (default games here; E27 M4 T4b1). Multiplayer's TCP/IP lists,
+          hosts and joins the games in setup of the server at <address> (a name or an address,
+          its port 7878 unless given, or ws://…, wss://…; default settings.toml's [network]
+          server, else the one Search names; E24 M8 T7c). The assets from <dir>
           (default $H3_INSTALL, then original-data/install).
   help    show this message
 ";
