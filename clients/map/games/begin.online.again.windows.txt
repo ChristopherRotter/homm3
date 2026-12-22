@@ -1,0 +1,30 @@
+# E24 M8 T7e (design-m8 §8.48): the second part of `begin.online.window.sh`: both windows closed
+# on day 2 and started again with the seats they kept (`shell --online "<address> --game 1 --player
+# <n>"`). Each opens where the game stands, not at its start: the date's digit is day 2's (774, 584),
+# no event's box shows. The points awaited are `begin.online.windows.txt`'s.
+red await 774 584 ffffff 90
+blue await 5 5 ad9252 90
+red wait 3
+red shot again-red-day2
+blue shot again-blue-waits
+# The game goes on in both: Red's End Turn, Blue's day 2.
+red key e
+red await 446 341 ffefb5 30
+red key Return
+red await 712 377 ad0000 30
+blue await 712 377 c6beb5 90
+blue wait 3
+red shot again-red-waits
+blue shot again-blue-turn
+red quit
+blue quit
+red await 548 190 ffffb5 60
+red wait 1
+red shot again-red-menu
+red click 643 520
+red wait 1
+red key Return
+blue await 548 190 ffffb5 60
+blue click 643 520
+blue wait 1
+blue key Return

@@ -34,8 +34,9 @@
 //! and the Artifact Merchants' paid with trades first, `super::trades::Payment`), the upgrades
 //! `TownCommand::Upgrade`, the book `BuySpellBook`, the
 //! machines `BuyWarMachine`, the skills the University's decision, the artifacts the market
-//! window's purchases at the human's prices (survey §5.3 row 7: the computer's are one unit less
-//! at most, the town lane's to build), the arrangement the hero's artifact moves. The engine gives a step's visit of the town's buildings at the
+//! window's purchases at the window's trader's prices (survey §5.3 row 7: the original computer's,
+//! one unit less than the human's at most, TWN-MKT-006), the arrangement the hero's artifact
+//! moves. The engine gives a step's visit of the town's buildings at the
 //! step that enters it (TWN-ONC-001, the town lane's), before the computer's purchases; the
 //! original at the visit's end.
 
@@ -46,7 +47,7 @@ mod tests;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::Trader;
+use h3_adventure::{SearchFog, Trader};
 use h3_content::{ArtifactClass, ArtifactTypeId, MAX_HERO_SKILLS, ResourceId, SkillId, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, computer_skill_value, computer_takes_new_skill};
@@ -837,7 +838,8 @@ impl Visit {
     /// meeting ([`equip::exchanged`], CPU-ART-014), then the war machines; at Easy the University.
     /// The exchange is the engine's rule for a player not human (TWN-ROW-006: `TWN-QUIRK-40`'s
     /// flag, `faithful` on, AI-Q50): where the engine does not admit it (the flag off) the policy
-    /// plays as a human and moves no artifact between the two.
+    /// plays as a human and moves no artifact between the two. So does the fair variant wherever it
+    /// plays (AI-Q101): a human moves them only at a meeting on the map.
     // rule: CPU-TWN-026
     fn machines(&self, ctx: &Ctx<'_>) -> Stage {
         let (state, rules) = (ctx.state, ctx.rules);
@@ -847,7 +849,13 @@ impl Visit {
         let garrison = state.adventure().town_hero(self.town).map(|on| on.id);
         garrison
             .filter(|&garrison| {
-                crate::town::exchange::admits(state, rules, ctx.player, (self.hero, garrison))
+                ctx.fog == SearchFog::Computer
+                    && crate::town::exchange::admits(
+                        state,
+                        rules,
+                        ctx.player,
+                        (self.hero, garrison),
+                    )
             })
             .map_or(Stage::Smith(0), Stage::Given)
     }
@@ -856,8 +864,8 @@ impl Visit {
 /// The price the computer pays for `artifact` at a market of `count` Marketplaces as `trader`
 /// (`ai_artifact_market_price` 0x524550's choice; CPU-TWN-023): the window's trader's prices
 /// (`MarketParams::trader_artifact_price`: since E09 T89b2 a town's merchants give a computer
-/// player the original computer's own, one unit less at most, TWN-MKT-006; a Black Market's
-/// window the human's, ADV-MKT-002): in gold (the market's cost resource) its price; then, for
+/// player the original computer's own, one unit less at most, TWN-MKT-006, since E12 T41 a Black
+/// Market's window too, ADV-MKT-007): in gold (the market's cost resource) its price; then, for
 /// each other resource in order whose price the treasury `stock` holds, that one when its weighed
 /// worth is not above the cheapest so far (the later on ties). None without a price in gold (no
 /// market parameters, no cost).

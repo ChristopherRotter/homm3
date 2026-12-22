@@ -25,15 +25,35 @@
 //! (`--quick-combat`, at the drop's moment: [`remote::Online::quick_combat_due`]), as the system
 //! options' close sends a change (a seat's window lends none).
 //!
+//! Since E24 M8 T7b3 (design-m8 §8.45) a seat may be taken through a game in setup, the original's
+//! network scenario screen by flags: `--host <name> --map <file>` opens one and begins it,
+//! `--join <id or name>` joins one ([`crate::setup::headless`]); the seat then plays on as any.
+//!
+//! Since E24 M8 T7e (design-m8 §8.48) the window's seat is played by [`play_seat`], which the shell
+//! calls too with its own window ([`mod@seat`]).
+//!
+//! Since E24 M8 T8a (design-m8 §8.50) a connection lost by itself is dialed again until the seat is
+//! back, whatever plays it, what happened told in the report; a session without a window gives up
+//! after five minutes. `--lose <day>` closes it at a day (the ordinary loss, a runner's).
+//! `--drop-battle <day>` drops and re-takes the seat inside its first battle from that day on, once a
+//! command of its own was answered there.
+//!
+//! Since E24 M8 T8b (design-m8 §8.50) the seat may leave the game: resigned at its own turn on or
+//! after a day (`--resign`), or left with its token good (`--leave`); its token is kept in a file
+//! (`--seats`, beside the pins by default: [`crate::leaving::Seats`]), from which `--game` takes the
+//! seat again without `--token`; the server is left in good order at every end.
+//!
 //! *Provisional* (T4a to T5a, agent decisions): the flags, the plain player (a test's player), the
 //! day limit (the session ends once its view's day is past it, its turn or not), the drop's moment
 //! (the first pass outside a battle of its view at the day, before a script's line or the plain
 //! player's step), the lines' wording.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use h3_battle_client::assets;
+use h3_battle_client::folder;
+use h3_battle_client::writes;
 use h3_contracts::PlayerId;
 use h3_protocol::wire::game::GameCommand;
 use h3_render::Bugs;
@@ -42,9 +62,16 @@ use h3_view::remote::Content;
 use crate::files;
 use crate::host::Host;
 use crate::hot_seat::Seat;
-use crate::play::{self, Folders, Windowed};
+use crate::leaving::{self, Seats};
+use crate::play::{Folders, Windowed};
 use crate::remote::{self, Ask, Dial, Remote, SILENCE};
 use crate::script::{self, Played};
+use crate::setup::SetupView;
+use crate::setup::headless::{self, Entering, Flags, Way};
+
+mod seat;
+
+pub use seat::{Shown, Taken, Waits, dialed, play_seat};
 
 /// The most turns the plain player ends before it gives up (*provisional*).
 const TURNS: u32 = 1_000;
@@ -63,6 +90,8 @@ pub enum Game {
     Offer(String),
     /// A game on the server, by its id.
     Join(u32),
+    /// A game in setup, opened or joined, then begun (E24 M8 T7b3).
+    Setup(Box<Entering>),
 }
 
 /// The command's options.
@@ -72,7 +101,8 @@ pub struct Options {
     pub address: String,
     /// The game created or joined.
     pub game: Game,
-    /// The player whose seat is taken: its index among the map's players.
+    /// The player whose seat is taken: its index among the map's players. Through a setup its
+    /// slot's colour gives it instead (0 here).
     pub player: u8,
     /// The players a new game's creator names the server's computer's (E24 M8 T4b), by index.
     pub computers: Vec<u8>,
@@ -91,6 +121,11 @@ pub struct Options {
     /// The day its view reaches when it drops its connection and re-takes the seat by its token
     /// (E24 M8 T4c).
     pub drop: Option<u32>,
+    /// The day from which the same is done inside a battle of its (E24 M8 T8a, `--drop-battle`).
+    pub drop_battle: Option<u32>,
+    /// The day its view reaches when its connection is closed under it (E24 M8 T8a, `--lose`): the
+    /// ordinary loss, dialed again.
+    pub lose: Option<u32>,
     /// Where the seat's record is written at the end (E24 M8 T4c).
     pub record: Option<PathBuf>,
     /// The day its view reaches when the machine's Quick Combat is turned on (E24 M8 T6c,
@@ -98,29 +133,54 @@ pub struct Options {
     pub quick_combat: Option<u32>,
     /// The seat played by hand in a window (E24 M8 T5a, `--window`), with its options.
     pub window: Option<Windowed>,
+    /// The day on or after which the seat resigns at its own turn (E24 M8 T8b, `--resign`).
+    pub resign: Option<u32>,
+    /// The day its view reaches when the seat leaves the server, its token good (E24 M8 T8b,
+    /// `--leave`).
+    pub leave: Option<u32>,
+    /// The file the seat's token is kept in (E24 M8 T8b, `--seats`), beside the pins by default.
+    pub seats: PathBuf,
 }
 
 impl Options {
+    /// What the options plan for the seat's connection, each once, in a window as without one: its
+    /// drop (E24 M8 T4c) and the one inside a battle (T8a), its connection closed under it (T8a),
+    /// the machine's Quick Combat turned on at its day (T6c).
+    const fn plan(&self, remote: &mut Remote) {
+        remote.plan_drop(self.drop);
+        remote.plan_battle_drop(self.drop_battle);
+        remote.plan_loss(self.lose);
+        remote.plan_quick_combat(self.quick_combat);
+    }
+
     /// Parses `<ws://… | wss://…> (--upload <map.h3m> --rules <id> | --offer <id> | --game <id>)
-    /// --player <index> [--computer <index>]… [--token <t>] [--name <display>] [--pins <file>]
-    /// [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>] [--record <file>]
-    /// [--quick-combat <day>] [--window [--install <dir>] [--map <dir>] [--keys <file>] [--scale <n>] [--mute] [--bugs
+    /// --player <index> [--computer <index>]… [--token <t>], or through a game in setup (E24 M8
+    /// T7b3) (--host <name> --map <map.h3m> [--rules <id>] [--colour <c>] [--difficulty <d>]
+    /// [--duration <minutes>|unlimited] [--begin-when <n>] | --join <id|name>) [--town <t>] [--hero
+    /// <type>] [--bonus <b>] [--say <line>]…; then [--name <display>] [--pins <file>]
+    /// [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>] [--drop-battle <day>]
+    /// [--lose <day>] [--record <file>] [--quick-combat <day>] [--resign <day>] [--leave <day>]
+    /// [--seats <file>]
+    /// [--window [--install <dir>] [--map <dir>] [--keys <file>] [--scale <n>] [--mute] [--bugs
     /// fixed|original] [--check <s> | --measure <s>] [--drawn-cursor] [--pressed]]`.
     ///
     /// # Errors
     /// A flag unknown or without its value, a bad number, no address, no game or two, no player;
-    /// a window's flag without `--window`, or `--window` with `--days` or `--script`.
+    /// a window's flag without `--window`, or `--window` with `--days` or `--script`; a setup's
+    /// flag without one, or `--player`, `--computer` or `--token` with one.
     pub fn parse(args: &[String]) -> Result<Self, String> {
         let (mut window, mut install, mut folder, mut keys, mut scale) =
             (false, None, None, None, None);
         let (mut mute, mut bugs, mut run, mut drawn_cursor, mut windowed) =
             (false, Bugs::Fixed, None, false, false);
-        let (mut pressed, mut quick_combat) = (false, None);
+        let (mut pressed, mut quick_combat, mut lose, mut drop_battle) = (false, None, None, None);
         let (mut address, mut upload, mut rules, mut offer, mut game) =
             (None, None, None, None, None);
         let (mut player, mut token, mut name, mut pins, mut packs, mut days) =
             (None, None, None, None, None, None);
         let (mut computers, mut script, mut drop, mut record) = (Vec::new(), None, None, None);
+        let mut setup = Flags::default();
+        let (mut resign, mut leave, mut seats) = (None, None, None);
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -133,6 +193,10 @@ impl Options {
                     .map_err(|_| format!("connect: bad number `{v}` for `{arg}`"))
             };
             match arg.as_str() {
+                flag if Flags::NAMES.contains(&flag) => {
+                    let value = value()?;
+                    setup.take(flag, value)?;
+                }
                 "--upload" => upload = Some(PathBuf::from(value()?)),
                 "--rules" => rules = Some(value()?),
                 "--offer" => offer = Some(value()?),
@@ -154,8 +218,13 @@ impl Options {
                 "--packs" => packs = Some(PathBuf::from(value()?)),
                 "--days" => days = Some(number(value()?)?),
                 "--drop" => drop = Some(number(value()?)?),
-                "--record" => record = Some(PathBuf::from(value()?)),
+                "--drop-battle" => drop_battle = Some(number(value()?)?),
+                "--lose" => lose = Some(number(value()?)?),
+                "--record" => record = Some(writes::settled(PathBuf::from(value()?))?),
                 "--quick-combat" => quick_combat = Some(number(value()?)?),
+                "--resign" => resign = Some(number(value()?)?),
+                "--leave" => leave = Some(number(value()?)?),
+                "--seats" => seats = Some(writes::settled(PathBuf::from(value()?))?),
                 "--window" => window = true,
                 // `play`'s window flags (E24 M8 T5a).
                 "--install" => install = Some(PathBuf::from(value()?)),
@@ -181,13 +250,32 @@ impl Options {
                 extra => return Err(format!("connect: unexpected `{extra}`")),
             }
         }
+        // With `--host`, `--map` is its map's file; the window's folder is then the default one.
+        let map = setup.hosts().then(|| folder.take()).flatten();
+        let setup = setup.way(map, &mut rules)?;
+        if setup.is_some() && (player.is_some() || token.is_some() || !computers.is_empty()) {
+            let flags = "--player, --computer and --token";
+            return Err(format!(
+                "connect: a setup's colours give the seats: no {flags}"
+            ));
+        }
+        if setup.is_some() {
+            player = Some(0);
+        }
         let game = match (upload, rules, offer, game) {
+            (None, None, None, None) if let Some(entering) = setup => {
+                Game::Setup(Box::new(entering))
+            }
+            _ if setup.is_some() => {
+                return Err("connect: --host and --join take no other game".to_owned());
+            }
             (Some(map), Some(rules), None, None) => Game::Upload { map, rules },
             (Some(_), None, None, None) => return Err("connect: --upload needs --rules".into()),
             (None, None, Some(offer), None) => Game::Offer(offer),
             (None, None, None, Some(id)) => Game::Join(id),
             (None, None, None, None) => {
-                return Err("connect: needs --upload, --offer or --game".to_owned());
+                let ways = "--upload, --offer, --game, --host or --join";
+                return Err(format!("connect: needs {ways}"));
             }
             _ => return Err("connect: one of --upload (with --rules), --offer, --game".into()),
         };
@@ -202,6 +290,9 @@ impl Options {
         if window && (days.is_some() || script.is_some()) {
             return Err("connect: --window plays by hand: no --days or --script".into());
         }
+        if window && (resign.is_some() || leave.is_some()) {
+            return Err("connect: --window leaves by hand: no --resign or --leave".into());
+        }
         let window = window.then(|| Windowed {
             folders: Folders {
                 keys,
@@ -214,23 +305,39 @@ impl Options {
             run,
             drawn_cursor,
             pressed,
+            fade_in: false,
         });
+        let pins = folder::settled(pins, folder::PINS)?;
         Ok(Self {
+            seats: seats.unwrap_or_else(|| pins.with_file_name("seats.toml")),
+            resign,
+            leave,
             address: address.ok_or("connect: needs the server's address (ws://… or wss://…)")?,
             game,
             player: player.ok_or("connect: needs --player")?,
             computers,
             token,
             name: name.unwrap_or_else(|| "player".to_owned()),
-            pins: pins.unwrap_or_else(|| PathBuf::from("pins.txt")),
-            packs: packs.unwrap_or_else(|| assets::clients_dir().join("../packs")),
+            pins,
+            packs: packs.unwrap_or_else(assets::packs_dir),
             days,
             script,
             drop,
+            drop_battle,
+            lose,
             record,
             quick_combat,
             window,
         })
+    }
+
+    /// The map file of a game this client's host begins or uploads.
+    fn map(&self) -> Option<&Path> {
+        match &self.game {
+            Game::Upload { map, .. } => Some(map),
+            Game::Setup(entering) if let Way::Host(hosting) = &entering.way => Some(&hosting.map),
+            Game::Setup(_) | Game::Offer(_) | Game::Join(_) => None,
+        }
     }
 }
 
@@ -294,42 +401,30 @@ pub fn run(options: &Options) -> ExitCode {
 /// ([`script::Run::step`]); the plain player has nothing to give in its turn, or the game rejects
 /// it; no end after [`TURNS`] turns.
 pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, String> {
+    if let Some(windowed) = &options.window {
+        return by_hand(options, windowed, lines);
+    }
     let script = match &options.script {
         Some(path) => {
             let text =
                 std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-            let own = PlayerId::new(options.player);
-            let all = script::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-            Some(
-                all.into_iter()
-                    .filter(|l| l.step.player() == own)
-                    .collect::<Vec<_>>(),
-            )
+            Some(script::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?)
         }
         None => None,
     };
-    let ask = match &options.game {
-        Game::Upload { map, rules } => Ask::Upload {
-            map: std::fs::read(map).map_err(|e| format!("{}: {e}", map.display()))?,
-            rules: rules.clone(),
-        },
-        Game::Offer(offer) => Ask::Offer(offer.clone()),
-        Game::Join(game) => Ask::Join(*game),
-    };
-    let dial = Dial {
-        address: &options.address,
-        ask: &ask,
-        player: options.player,
-        computers: &options.computers,
-        token: options.token.as_deref(),
-        name: &options.name,
-        pins: &options.pins,
-    };
-    let mut remote = Remote::join(&dial, lines)?;
-    // The drop (E24 M8 T4c; the window's since T5c2), once.
-    remote.plan_drop(options.drop);
-    // The machine's Quick Combat turned on at its day (E24 M8 T6c), as the drop's moment.
-    remote.plan_quick_combat(options.quick_combat);
+    let (mut remote, _) = taken(options, lines)?;
+    let seats = Seats::at(options.seats.clone());
+    // The script's lines of the seat's player.
+    let own = remote.player();
+    let script = script.map(|all| {
+        let own = |line: &script::Line| line.step.player() == own;
+        all.into_iter().filter(own).collect::<Vec<_>>()
+    });
+    options.plan(&mut remote);
+    // Without a window nobody ends a wait for a server that does not come back.
+    if options.window.is_none() {
+        remote.unattended();
+    }
     let token = remote.token().map(str::to_owned);
     if let Some(token) = &token {
         lines.push(format!("the seat's token: {token}"));
@@ -337,44 +432,9 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
     let content = remote::content(&options.packs, remote.manifest());
     lines.push(format!("content: {content:?}"));
     let (game, player) = (remote.game(), remote.player());
-    // The seat played by hand in a window (E24 M8 T5a), under the rules compiled here.
-    let rules = match &options.window {
-        Some(_) => Some(remote::ruleset(&options.packs, remote.manifest())?),
-        None => None,
-    };
     let mut online = remote.seated();
-    if let (Some(windowed), Some(rules)) = (&options.window, &rules) {
-        let map = match &options.game {
-            Game::Upload { map, .. } => map.clone(),
-            _ => PathBuf::from(format!("game {game} on {}", options.address)),
-        };
-        let (view, ok, end) = play::online_in_window(&mut online, rules, &map, windowed)?;
-        lines.extend(view);
-        let ended = format!("the window's play ended: {end:?}");
-        lines.push(ended.clone());
-        if !ok {
-            return Err("the window's check failed".to_owned());
-        }
-        let record = checked(&mut online, lines)?;
-        if let Some(path) = &options.record {
-            std::fs::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
-        }
-        return Ok(Done {
-            game,
-            player,
-            token,
-            content,
-            played: None,
-            turns: 0,
-            day: online
-                .seat(player)
-                .and_then(|s| s.view.as_ref())
-                .map_or(0, |v| v.day),
-            record,
-            window: Some(ended),
-        });
-    }
-    let mut turns = 0;
+    leaving::keep(&online, &seats, &options.name, lines);
+    let (mut turns, mut left) = (0, false);
     let day = |online: &remote::Online| {
         let view = online.seat(player).and_then(|s| s.view.as_ref());
         view.map_or(0, |v| v.day)
@@ -392,13 +452,25 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
                 if online.fighting() == Some(player) && !line.step.battle() {
                     let fought = run.fight(&mut online, player);
                     report(&run, &mut told, lines);
+                    tell_news(&online, lines);
                     fought?;
                 }
                 if !line.step.battle() {
                     online.dropped(lines)?;
                 }
+                // A line in the chat, in the seat's turn (E24 M8 T9, R5-7).
+                if let script::Step::Say(_, text) = &line.step {
+                    while online.turn() != Some(player) {
+                        online.host().wait(SILENCE)?;
+                        online.listen()?;
+                    }
+                    online.host().say(None, text)?;
+                    lines.push(format!("day {}: said: {text}", day(&online)));
+                    continue;
+                }
                 let stepped = run.step(&mut online, line);
                 report(&run, &mut told, lines);
+                tell_news(&online, lines);
                 stepped?;
             }
             let played = run.finish(&online, script.len());
@@ -409,7 +481,9 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         None => None,
     };
     loop {
-        online.listen()?;
+        let listened = online.listen();
+        tell_news(&online, lines);
+        listened?;
         // Its battle (E24 M8 T4b): the plain player's to fight.
         if online.fighting() == Some(player) {
             let fought = run.fight(&mut online, player);
@@ -417,20 +491,41 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
             fought?;
             continue;
         }
-        if let Some(result) = online.result() {
-            lines.push(format!("the game ended: {result:?}"));
+        if online.result().is_some() {
+            let view = online.seat(player).and_then(|s| s.view.as_ref());
+            lines.extend(view.and_then(|v| h3_map_view::ending::report(v, player.raw())));
             break;
         }
         if let Some(days) = options.days.filter(|&days| day(&online) > days) {
             lines.push(format!("day {}: past the day limit {days}", day(&online)));
             break;
         }
-        if online.dropped(lines)? {
+        let dropped = online.dropped(lines);
+        tell_news(&online, lines);
+        if dropped? {
             continue;
+        }
+        // The seat left (E24 M8 T8b): its connection alone, or for good at its own turn.
+        let today = day(&online);
+        if options.leave.is_some_and(|due| today >= due) {
+            online.host().part();
+            lines.push(format!("day {today}: left"));
+            left = true;
+            break;
         }
         if online.turn() != Some(player) {
             online.host().wait(SILENCE)?;
             continue;
+        }
+        if options.resign.is_some_and(|due| today >= due) {
+            if let Some(code) = online.host().resign()? {
+                return Err(format!("the game refuses the resignation: {code:?}"));
+            }
+            // What came with it folded; the seat is gone then.
+            let _ = online.listen();
+            lines.push(format!("day {today}: resigned"));
+            left = true;
+            break;
         }
         if turns >= TURNS {
             return Err(format!("no end after {TURNS} turns"));
@@ -438,7 +533,9 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         let seat = online.seat(player).ok_or("the seat")?;
         let command = plain(seat).ok_or("a turn without an End Turn or an answer")?;
         let (end, today) = (matches!(command, GameCommand::EndTurn {}), day(&online));
-        if let Some(code) = online.play(player, command)? {
+        let played = online.play(player, command);
+        tell_news(&online, lines);
+        if let Some(code) = played? {
             return Err(format!(
                 "the game rejects the plain player's command: {code:?}"
             ));
@@ -450,12 +547,18 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
             lines.push(format!("day {today}: answered its decision"));
         }
     }
-    let record = checked(&mut online, lines)?;
+    // A seat that left has no server to check its record against.
+    let record = if left {
+        online.record(player).ok_or("no record")?
+    } else {
+        checked(&mut online, lines)?
+    };
     // What the seat heard of the others' chat (E24 M8 T5c3: the runner's expectation on what a
     // headless seat saw of a window's), the lines read by the record's check among them.
     tell_heard(online.host().heard(), lines);
+    leaving::closing(&online, None, &seats, lines);
     if let Some(path) = &options.record {
-        std::fs::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
+        writes::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
     }
     Ok(Done {
         game,
@@ -468,6 +571,110 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         record,
         window: None,
     })
+}
+
+/// The seat played by hand in a window of its own (E24 M8 T5a), under the rules compiled here:
+/// [`play_seat`], its record checked against the server's at its end.
+///
+/// # Errors
+/// As [`session`]'s up to the seat, and the window's; its check failed.
+fn by_hand(
+    options: &Options,
+    windowed: &Windowed,
+    lines: &mut Vec<String>,
+) -> Result<Done, String> {
+    let mut taken = dialed(options, lines)?;
+    let remote = taken.online.host();
+    let (game, player) = (remote.game(), remote.player());
+    let token = remote.token().map(str::to_owned);
+    if let Some(token) = &token {
+        lines.push(format!("the seat's token: {token}"));
+    }
+    let content = remote::content(&options.packs, remote.manifest());
+    lines.push(format!("content: {content:?}"));
+    let (view, ok, end) = seat::in_window(&mut taken, windowed)?;
+    lines.extend(view);
+    let ended = format!("the window's play ended: {end:?}");
+    lines.push(ended.clone());
+    if !ok {
+        return Err("the window's check failed".to_owned());
+    }
+    let record = taken.close(&end, true, lines)?;
+    let view = taken.online.seat(player).and_then(|s| s.view.as_ref());
+    Ok(Done {
+        game,
+        player,
+        token,
+        content,
+        played: None,
+        turns: 0,
+        day: view.map_or(0, |v| v.day),
+        record,
+        window: Some(ended),
+    })
+}
+
+/// The seat `options` names taken: a game created or joined, or begun from its setup, whose last
+/// state then comes with it (E24 M8 T7e).
+fn taken(
+    options: &Options,
+    lines: &mut Vec<String>,
+) -> Result<(Remote, Option<SetupView>), String> {
+    let ask = match &options.game {
+        Game::Upload { map, rules } => Ask::Upload {
+            map: std::fs::read(map).map_err(|e| format!("{}: {e}", map.display()))?,
+            rules: rules.clone(),
+        },
+        Game::Offer(offer) => Ask::Offer(offer.clone()),
+        Game::Join(game) => Ask::Join(*game),
+        Game::Setup(entering) => {
+            let dialed = (options.address.as_str(), options.name.as_str());
+            let entered = headless::enter((dialed.0, dialed.1, &options.pins), entering, lines)?;
+            return Ok((entered.0, Some(entered.1)));
+        }
+    };
+    // A seat taken before by its token kept (E24 M8 T8b).
+    let seats = Seats::at(options.seats.clone());
+    let kept = match (&options.game, &options.token) {
+        (Game::Join(game), None) => seats.token(&options.address, *game, options.player)?,
+        _ => None,
+    };
+    let dial = Dial {
+        address: &options.address,
+        ask: &ask,
+        player: options.player,
+        computers: &options.computers,
+        token: options.token.as_deref().or(kept.as_deref()),
+        name: &options.name,
+        pins: &options.pins,
+    };
+    let remote = match (Remote::join(&dial, lines), &kept) {
+        // A token kept of a game this server does not hold any more: taken as a new seat.
+        (Err(why), Some(_)) if why.starts_with("refused:") => {
+            lines.push(format!("the seat's token kept takes nothing: {why}"));
+            if let Game::Join(game) = &options.game {
+                seats.forget(&options.address, *game, options.player)?;
+            }
+            Remote::join(
+                &Dial {
+                    token: None,
+                    ..dial
+                },
+                lines,
+            )?
+        }
+        (joined, _) => joined?,
+    };
+    Ok((remote, None))
+}
+
+/// What happened to the connection of `online` since (E24 M8 T8a: [`remote::Remote::news`]), and to
+/// the others' seats (T8b: [`remote::Remote::presence`]), told in a headless seat's report.
+fn tell_news(online: &remote::Online, lines: &mut Vec<String>) {
+    let news = online.host().news();
+    lines.extend(news.into_iter().flat_map(remote::News::lines));
+    let seats = online.host().presence();
+    lines.extend(seats.into_iter().map(remote::Presence::line));
 }
 
 /// The other players' chat lines a headless seat `heard` told in its report (E24 M8 T5c3), a line

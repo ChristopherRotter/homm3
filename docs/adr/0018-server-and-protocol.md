@@ -128,6 +128,11 @@ from inputs to outputs, with sockets, clock and files outside.
     the server's data folder, deleted with the game's journal under the operator's retention; the
     journal names the map by that hash (a journal format bump), restart, resume and verification
     read it there, and a game whose stored map is missing or differs ends void.
+    *Amended 2026-12-22 (E24 M8 T9, review R2-1):* the stored file and the journal name the map by
+    the SHA-256 of its bytes (the whole journal's format 3); a journal of format 2 still reads its
+    map under the content hash. The content hash stays the map's identity in replays and on the
+    wire. A restore compares the rebuilt game's state hash with its journal's first line before the
+    re-run.
 
 ## Consequences
 

@@ -343,9 +343,11 @@ fn check(
             })
         );
     }
-    let started = told
-        .iter()
-        .any(|e| matches!(e, GameEvent::BattleStarted { .. }));
+    // The battle the command started last: a last view of another is not told beside its start.
+    let started = told.iter().rev().find_map(|e| match e {
+        GameEvent::BattleStarted { heroes, tile, .. } => Some((*heroes, *tile)),
+        _ => None,
+    });
     if told
         .iter()
         .any(|e| matches!(e, GameEvent::BattleEnded { .. }))
@@ -358,7 +360,12 @@ fn check(
     assert_eq!(*events, told);
     let observed = observe(state, rules, Viewer::Player(player)).battle;
     let mut rest: Vec<&ServerMessage> = m.collect();
-    for battle in ended.iter().filter(|_| !started) {
+    let named = |battle: &OpenBattle| {
+        let heroes = battle.heroes().map(|hero| hero.map(|h| h.raw()));
+        (heroes, map::game::pos(battle.tile()))
+    };
+    let told_last = |battle: &&OpenBattle| started.is_none_or(|b| named(battle) == b);
+    for battle in ended.iter().filter(told_last) {
         if let Some(side) = battle.side_of(player) {
             let last = map::observe(battle.state(), rules.battle(), side);
             let Some(ServerMessage::Snapshot { observation, .. }) = rest.first() else {
@@ -459,7 +466,7 @@ fn check(
     if let Some(ServerMessage::Snapshot { observation, .. }) = rest.first() {
         assert_eq!(Some(observation), observed.as_ref());
         assert!(
-            started || !*battle_held,
+            started.is_some() || !*battle_held,
             "a snapshot only when a battle opens"
         );
         *battle_held = true;
@@ -467,7 +474,7 @@ fn check(
         rest.remove(0);
     } else {
         assert!(
-            !started || observed.is_none(),
+            started.is_none() || observed.is_none(),
             "a battle opened without its snapshot"
         );
     }
@@ -730,7 +737,7 @@ fn the_golden_replays_run_through_the_session() {
         seen.details.0 > 100 && seen.details.1 >= seen.details.0,
         "{seen:?}"
     );
-    assert_eq!(seen.restores, 183, "{seen:?}");
+    assert_eq!(seen.restores, 186, "{seen:?}");
     // The server's bounds counted, never met (E16 M5 T18: 26 and 348 when measured; T20: the
     // system's 505 in one battle).
     assert!(seen.spent.0 > 10 && seen.spent.1 > 100, "{seen:?}");
@@ -1466,4 +1473,73 @@ fn a_players_own_rejections_inside_a_battle_keep_its_record_within_its_bound() {
     }
     assert!(fresh >= 2, "{fresh}");
     assert_eq!(session.state().state_hash(), hash);
+}
+
+#[test]
+fn a_battle_over_before_its_first_command_is_told_as_it_ended() {
+    // E24 M8 T8a: a hero with one of the weakest creature walks into a town with a Castle, whose
+    // towers shoot before every stack (`BattleState::start` plays them): the battle starts and ends
+    // inside the walk. Its player is told its last view right after the events, as any ended
+    // battle's, one snapshot and no other: a client that waits for its battle's snapshot gets it;
+    // before, none came. The records are the messages told.
+    let (rules, mut setup, replay) = one("towns-siege-s1");
+    let creatures = (0..u16::MAX).map_while(|raw| {
+        let id = h3_content::CreatureTypeId::from_raw(raw);
+        rules.battle().creature(id).map(|c| (c.hit_points, raw, id))
+    });
+    let (_, _, weakest) = creatures.min().unwrap();
+    setup.heroes[0].army = h3_game::HeroArmy::Custom(vec![h3_contracts::ArmyStack {
+        slot: 0,
+        creature: weakest,
+        count: 1,
+    }]);
+    // The h3m's building bits: a Fort, a Citadel, a Castle (`docs/formats/h3m.md`).
+    let castle = h3_game::SlotSet::EMPTY.with(3).with(4).with(5);
+    for town in &mut setup.towns {
+        town.buildings = h3_game::BuildingsSetup::Custom {
+            built: castle,
+            forbidden: h3_game::SlotSet::EMPTY,
+        };
+    }
+    let mut out = Vec::new();
+    let mut session = GameSession::start(
+        &rules,
+        &setup,
+        1,
+        manifest(&rules, MAP),
+        options(0),
+        &mut out,
+    )
+    .unwrap();
+    out.clear();
+    let player = PlayerId::new(0);
+    let walk = command(&replay.commands[0].1);
+    session.play(player, 1, walk, &mut out).unwrap();
+    assert!(session.state().battle(player).is_none());
+    let records = [0, 1].map(|p| session.record(PlayerId::new(p)).unwrap());
+    let [mine, other] = [0, 1].map(|p| {
+        (out.iter())
+            .filter(|o| o.to == PlayerId::new(p))
+            .map(|o| codec::decode_server(o.frame.as_bytes(), usize::MAX).unwrap())
+            .collect::<Vec<ServerMessage>>()
+    });
+    let over = mine.iter().position(|m| {
+        matches!(m, ServerMessage::GameEvents { events, .. }
+            if events.iter().any(|e| matches!(e, GameEvent::BattleStarted { .. }))
+                && events.iter().any(|e| matches!(e, GameEvent::BattleEnded { .. })))
+    });
+    let over = over.unwrap_or_else(|| panic!("{mine:?}"));
+    let Some(ServerMessage::Snapshot { observation, .. }) = mine.get(over + 1) else {
+        panic!("no last view: {:?}", mine.get(over + 1));
+    };
+    assert!(observation.stacks.iter().any(|s| !s.alive));
+    let snapshot = |m: &&ServerMessage| matches!(m, ServerMessage::Snapshot { .. });
+    assert_eq!(mine.iter().filter(snapshot).count(), 1);
+    // The other player, who fights nobody there, is told nothing of it, as before.
+    assert_eq!(other.iter().filter(snapshot).count(), 0);
+    assert!(matches!(&other[0], ServerMessage::GameEvents { events, .. } if events.is_empty()));
+    for (record, told) in records.iter().zip([mine, other]) {
+        let (_, messages) = crate::record::read_game(record).unwrap();
+        assert!(messages.ends_with(&told));
+    }
 }

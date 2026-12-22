@@ -128,6 +128,7 @@ pub(crate) fn texts(bugs: Bugs) -> Texts {
             None,
             (BOX_PLAYER, bugs),
         )),
+        chat: None,
     }
 }
 
@@ -154,6 +155,7 @@ pub(crate) fn map(file: &str, name: &str) -> Entry {
         name: name.to_string(),
         description: String::from("A map."),
         size: 36,
+        levels: 1,
         difficulty: 2,
         victory: None,
         standard: false,

@@ -1,14 +1,14 @@
 commands = [
     "0 move 0 5,17,0",
-    "0 army move 0:2 m0:2",
-    "0 army split m0:0 0:3 4",
-    "0 army move m0:1 0:1",
-    "0 army move 0:0 m0:0",
-    "0 army move m0:2 0:2",
-    "0 army dismiss m0:0",
+    "0 army move 0:2 m:2",
+    "0 army split m:0 0:3 4",
+    "0 army move m:1 0:1",
+    "0 army move 0:0 m:0",
+    "0 army move m:2 0:2",
+    "0 army dismiss m:0",
     "0 answer close",
     "0 move 3 18,8,0",
-    "0 army split 3:0 m4:1 2",
+    "0 army split 3:0 m:1 2",
     "0 answer close",
     "0 revisit 3",
     "0 answer close",
@@ -22,7 +22,7 @@ checkpoints = [
 ]
 
 [replay]
-format = 41
+format = 44
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
@@ -41,7 +41,7 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x87cb52b5668c7788"
+ruleset_hash = "0x65618d9da75fd099"
 adventure_ruleset_hash = "0x34d5601679d5445b"
 town_ruleset_hash = "0xfb958b4a7a88cfd7"
 rng = "xoshiro256starstar+splitmix64"
@@ -55,7 +55,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e08-garrisons-36.h3m"
 hash = "0xa3cbaec168902eb6"
-import_version = 41
+import_version = 42
 
 [result]
 day = 2

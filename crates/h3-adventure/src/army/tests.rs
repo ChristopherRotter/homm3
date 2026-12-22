@@ -469,14 +469,14 @@ fn the_state_applies_a_command_on_its_players_heroes_and_the_group() {
     let part = &rules.1;
     // Within a hero, then between two of the player's heroes.
     state
-        .manage_army(part, RED, &moved(hero(1, 1), hero(1, 5)), None)
+        .manage_army(part, RED, &moved(hero(1, 1), hero(1, 5)), Beside::Nothing)
         .unwrap();
     assert_eq!(
         army_of(&state, 1),
         [stack(0, PEASANT, 1), stack(5, GNOLL, 1)]
     );
     state
-        .manage_army(part, RED, &moved(hero(1, 5), hero(3, 2)), None)
+        .manage_army(part, RED, &moved(hero(1, 5), hero(3, 2)), Beside::Nothing)
         .unwrap();
     assert_eq!(army_of(&state, 1), [stack(0, PEASANT, 1)]);
     assert_eq!(
@@ -486,7 +486,12 @@ fn the_state_applies_a_command_on_its_players_heroes_and_the_group() {
     // With the group: the hero takes its stack, the group keeps the rest.
     let mut found = vec![stack(0, WOLF, 7), stack(2, PIKEMAN, 4)];
     state
-        .manage_army(part, RED, &moved(group(0), hero(1, 1)), Some(&mut found))
+        .manage_army(
+            part,
+            RED,
+            &moved(group(0), hero(1, 1)),
+            Beside::Group(&mut found),
+        )
         .unwrap();
     assert_eq!(found, [stack(2, PIKEMAN, 4)]);
     assert_eq!(
@@ -495,7 +500,7 @@ fn the_state_applies_a_command_on_its_players_heroes_and_the_group() {
     );
     let dismiss = ArmyCommand::Dismiss { at: group(2) };
     state
-        .manage_army(part, RED, &dismiss, Some(&mut found))
+        .manage_army(part, RED, &dismiss, Beside::Group(&mut found))
         .unwrap();
     assert!(found.is_empty());
     // A rejected command changes nothing: another player's hero, a hero not on the map, the
@@ -524,17 +529,25 @@ fn the_state_applies_a_command_on_its_players_heroes_and_the_group() {
         ),
     ];
     for (command, error) in refused {
-        assert_eq!(state.manage_army(part, RED, &command, None), Err(error));
+        assert_eq!(
+            state.manage_army(part, RED, &command, Beside::Nothing),
+            Err(error)
+        );
         assert_eq!(state, before);
     }
     assert_eq!(
-        state.manage_army(part, RED, &moved(group(3), hero(1, 1)), Some(&mut found)),
+        state.manage_army(
+            part,
+            RED,
+            &moved(group(3), hero(1, 1)),
+            Beside::Group(&mut found)
+        ),
         Err(ArmyCommandError::NoStack(3))
     );
     assert_eq!((&state, &found[..]), (&before, &[stack(0, WOLF, 7)][..]));
     // Blue manages its own.
     state
-        .manage_army(part, BLUE, &moved(hero(2, 0), hero(2, 6)), None)
+        .manage_army(part, BLUE, &moved(hero(2, 0), hero(2, 6)), Beside::Nothing)
         .unwrap();
     assert_eq!(army_of(&state, 2), [stack(6, WOLF, 1)]);
 }
@@ -545,15 +558,27 @@ fn the_split_query_gives_the_range_of_a_possible_split() {
     let (rules, mut state) = heroes();
     let part = &rules.1;
     state
-        .manage_army(part, RED, &moved(hero(1, 1), group(4)), Some(&mut vec![]))
+        .manage_army(
+            part,
+            RED,
+            &moved(hero(1, 1), group(4)),
+            Beside::Group(&mut vec![]),
+        )
         .unwrap();
     let mut found = vec![stack(0, PEASANT, 9)];
     state
-        .manage_army(part, RED, &moved(group(0), hero(1, 0)), Some(&mut found))
+        .manage_army(
+            part,
+            RED,
+            &moved(group(0), hero(1, 0)),
+            Beside::Group(&mut found),
+        )
         .unwrap();
     assert_eq!(army_of(&state, 1), [stack(0, PEASANT, 10)]);
-    let range =
-        |from, to, group: Option<&[ArmyStack]>| state.split_range(part, RED, (from, to), group);
+    let range = |from, to, group: Option<&[ArmyStack]>| {
+        let beside = group.map_or(Beside::Nothing, Beside::Group);
+        state.split_range(part, RED, (from, to), beside)
+    };
     let found = [stack(1, PEASANT, 5), stack(2, GNOLL, 1)];
     assert_eq!(range(hero(1, 0), hero(1, 3), None), Some(1..=9));
     assert_eq!(range(hero(1, 0), hero(3, 3), None), Some(1..=9));
@@ -581,12 +606,17 @@ fn the_split_query_gives_the_range_of_a_possible_split() {
             part,
             RED,
             &split(group(1), hero(1, 0), 14),
-            Some(&mut found),
+            Beside::Group(&mut found),
         )
         .unwrap();
     assert_eq!(found, [stack(1, PEASANT, 1), stack(2, GNOLL, 1)]);
     state
-        .manage_army(part, RED, &split(hero(1, 0), hero(3, 3), 4), None)
+        .manage_army(
+            part,
+            RED,
+            &split(hero(1, 0), hero(3, 3), 4),
+            Beside::Nothing,
+        )
         .unwrap();
     assert_eq!(army_of(&state, 1), [stack(0, PEASANT, 10)]);
     assert_eq!(
@@ -619,7 +649,8 @@ fn accepted(
     all.retain(|command| {
         let mut copy = state.clone();
         let mut found = group.map(<[ArmyStack]>::to_vec);
-        copy.manage_army(part, RED, command, found.as_mut()).is_ok()
+        let beside = found.as_mut().map_or(Beside::Nothing, Beside::Group);
+        copy.manage_army(part, RED, command, beside).is_ok()
     });
     all
 }
@@ -632,23 +663,24 @@ fn the_listing_gives_every_move_and_dismissal_the_state_accepts() {
     let (one, three) = (ArmyRef::Hero(HeroId::new(1)), ArmyRef::Hero(HeroId::new(3)));
     // Hero 1's two stacks: each onto the six other slots (an empty one, or the other stack's,
     // a swap), and each dismissed.
-    let within = state.army_commands(part, RED, (one, None), None);
+    let within = state.army_commands(part, RED, (one, None), Beside::Nothing);
     assert_eq!(within.len(), 2 * 6 + 2);
     assert_eq!(within[0], moved(hero(1, 0), hero(1, 1)));
     assert_eq!(within[12], ArmyCommand::Dismiss { at: hero(1, 0) });
     assert_eq!(within, accepted(&state, part, &[one], None));
     // With hero 3: onto its seven slots too.
-    let met = state.army_commands(part, RED, (one, Some(three)), None);
+    let met = state.army_commands(part, RED, (one, Some(three)), Beside::Nothing);
     assert_eq!(met.len(), 2 * (6 + 7) + 2);
     assert_eq!(met, accepted(&state, part, &[one, three], None));
     // Hero 3's last stack: moved within its army or swapped with hero 1's stacks, never
     // dismissed nor moved to an empty slot of hero 1.
-    let last = state.army_commands(part, RED, (three, Some(one)), None);
+    let last = state.army_commands(part, RED, (three, Some(one)), Beside::Nothing);
     assert_eq!(last.len(), 6 + 2);
     assert_eq!(last, accepted(&state, part, &[three, one], None));
     // The group: its stacks onto its own slots and the hero's, each dismissed.
     let found = [stack(0, WOLF, 7), stack(2, PIKEMAN, 4)];
-    let from_group = state.army_commands(part, RED, (ArmyRef::Group, Some(one)), Some(&found));
+    let armies = (ArmyRef::Group, Some(one));
+    let from_group = state.army_commands(part, RED, armies, Beside::Group(&found));
     assert_eq!(from_group.len(), 2 * (6 + 7) + 2);
     assert_eq!(
         from_group,
@@ -661,11 +693,11 @@ fn the_listing_gives_every_move_and_dismissal_the_state_accepts() {
         (ArmyRef::Hero(HeroId::new(9)), None),
         (ArmyRef::Group, None),
     ] {
-        assert_eq!(state.army_commands(part, RED, armies, None), []);
+        assert_eq!(state.army_commands(part, RED, armies, Beside::Nothing), []);
     }
     for to in [ArmyRef::Hero(HeroId::new(2)), ArmyRef::Group] {
         assert_eq!(
-            state.army_commands(part, RED, (one, Some(to)), None),
+            state.army_commands(part, RED, (one, Some(to)), Beside::Nothing),
             within
         );
     }

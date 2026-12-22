@@ -153,7 +153,7 @@ fn check(name: &str, replay: &Replay, game: u32, k: usize, text: &str) -> usize 
 #[test]
 fn the_golden_replays_record_through_the_session() {
     let files = golden();
-    assert_eq!(files.len(), 183, "the golden adventure replays");
+    assert_eq!(files.len(), 186, "the golden adventure replays");
     let threads = std::thread::available_parallelism().map_or(1, usize::from);
     let chunk = files.len().div_ceil(threads);
     let players: (usize, usize) = std::thread::scope(|scope| {
@@ -245,7 +245,7 @@ fn a_replay_that_is_not_its_rerun_records_nothing() {
         ),
         (
             "rules",
-            "ruleset_hash = \"0x87cb52b5668c7788\"",
+            "ruleset_hash = \"0x65618d9da75fd099\"",
             "ruleset_hash = \"0x437388440d9286a0\"",
             "replay header mismatch: ruleset_hash",
         ),

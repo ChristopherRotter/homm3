@@ -134,7 +134,7 @@ pub(super) const CHATS: [(&str, &str, &str, &str, &str); 2] = [
 
 /// The samples' lengths on the harness's clock (the recordings'; since part five the warning's
 /// and the grass's step sound's; since E24 M8 T5b2c4b the chat's).
-const LENGTHS: [(&str, u32); 9] = [
+const LENGTHS: [(&str, u32); 10] = [
     ("NewWeek.wav", 5759),
     ("newweek.wav", 5759),
     ("newday.wav", 3739),
@@ -144,10 +144,12 @@ const LENGTHS: [(&str, u32); 9] = [
     ("horse02.wav", 479),
     ("chat.wav", CHAT_SAMPLES[0]),
     ("sysmsg.wav", CHAT_SAMPLES[1]),
+    ("playexit.wav", CHAT_SAMPLES[2]),
 ];
 
-/// A player's line's and a system line's sounds' lengths (the harness's clock).
-pub(super) const CHAT_SAMPLES: [u32; 2] = [478, 1888];
+/// A player's line's, a system line's and a player's leaving's sounds' lengths (the harness's
+/// clock; the last the file's, not recorded).
+pub(super) const CHAT_SAMPLES: [u32; 3] = [478, 1888, 1500];
 
 /// The warning's sound's length (the harness's clock).
 pub(super) const TIMEOVER: u32 = 921;
@@ -304,7 +306,9 @@ pub(super) fn seated_by(
                 lost: Vec::new(),
                 gone: Vec::new(),
                 boats: Vec::new(),
+                told: Sighted::default(),
                 list,
+                towns: None,
                 first: false,
                 open: false,
                 cover: Some(Cover {
@@ -316,6 +320,7 @@ pub(super) fn seated_by(
                     replay: false,
                 }),
                 before: None,
+                days: None,
             }
         })
         .collect();
@@ -340,7 +345,9 @@ pub(super) fn seated_by(
             lost: Vec::new(),
             gone: Vec::new(),
             boats: Vec::new(),
+            told: Sighted::default(),
             list: None,
+            towns: None,
             first: true,
             open: false,
             cover: Some(Cover {
@@ -348,6 +355,7 @@ pub(super) fn seated_by(
                 ..Cover::default()
             }),
             before: None,
+            days: None,
         };
         start.turns.insert(0, opening);
     }
@@ -678,7 +686,9 @@ fn opening(mut start: Start, events: Events) -> Start {
         lost: Vec::new(),
         gone: Vec::new(),
         boats: Vec::new(),
+        told: Sighted::default(),
         list: None,
+        towns: None,
         first: true,
         open: false,
         cover: Some(Cover {
@@ -687,6 +697,7 @@ fn opening(mut start: Start, events: Events) -> Start {
             ..Cover::default()
         }),
         before: None,
+        days: None,
     };
     start.turns.insert(0, opening);
     if let Some(seat) = &mut start.seat {

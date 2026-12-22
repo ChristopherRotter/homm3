@@ -23,8 +23,10 @@
 //! `AI-STUB-37` was narrowed the turn's first step builds the combinations the battles of the other
 //! players' turns completed ([`captured`], CPU-ART-015).
 //!
-//! What the frame calls and the engine or E31 has not built yet is stubbed: the patrol
-//! (`AI-STUB-5`: no patrol in the game state).
+//! Since E12 T40 a hero with a patrol from the map (GAM-HER-007,
+//! `h3_adventure::AdventureState::patrol`) plays after the free ones and, at radius 0, never moves;
+//! the planning (`super::plan`) keeps its destinations inside. The policy keeps to it on every seat
+//! it plays, a human's too: no rule of the engine reads a patrol.
 
 use alloc::vec::Vec;
 
@@ -88,12 +90,12 @@ pub(super) fn step(
         |last| start(state, rules, player, last, rng),
         owns,
     );
-    if let Some(command) = captured(state, rules, player, turn) {
+    if let Some(command) = captured(state, rules, player, turn, fog) {
         return command;
     }
     loop {
         if matches!(turn.pass, Pass::Start | Pass::Middle) {
-            if let Some(command) = fold(state, rules, player, turn) {
+            if let Some(command) = fold(state, rules, player, turn, fog) {
                 return command;
             }
             if turn.pass == Pass::First {
@@ -103,7 +105,7 @@ pub(super) fn step(
         }
         let rest = match turn.pass {
             Pass::Hire => hire(state, rules, player, (&mut *turn, &*plans), fog),
-            Pass::Shares => gifts(state, rules, player, turn),
+            Pass::Shares => gifts(state, rules, player, turn, fog),
             _ => None,
         };
         if let Some(command) = rest {
@@ -124,13 +126,15 @@ pub(super) fn step(
             };
             let after = match walk.resume(&mut ctx) {
                 Resumed::Command(command) => Some(command),
-                Resumed::Visit(hero, town) => visit(state, rules, player, turn, (hero, town)),
+                Resumed::Visit(hero, town) => visit(state, rules, player, turn, (hero, town), fog),
                 // An errand that gives nothing (the attacker's split with nothing to change, a
                 // gain with nothing to arrange): the walk goes on at once.
-                Resumed::Errand(errand) => match resumed(state, rules, player, turn, *errand) {
-                    None => continue,
-                    command => command,
-                },
+                Resumed::Errand(errand) => {
+                    match resumed(state, rules, player, turn, *errand, fog) {
+                        None => continue,
+                        command => command,
+                    }
+                }
                 Resumed::Over(hero) => {
                     // A hero lost in its own attack: the next one is selected anew.
                     // stub: AI-STUB-42
@@ -189,17 +193,18 @@ pub(super) fn step(
     }
 }
 
-/// The artifacts of `player`'s heroes, on the map or in a town's garrison, by hero in ascending
-/// order (CPU-ART-015): what a battle of another player's turn gives them is found by comparison.
-fn held(state: &GameState, player: PlayerId) -> Vec<(HeroId, Held)> {
+/// The experience and the artifacts of `player`'s heroes, on the map or in a town's garrison, by
+/// hero in ascending order (CPU-ART-015): what a battle of another player's turn gives them is
+/// found by comparison.
+fn held(state: &GameState, player: PlayerId) -> Vec<(HeroId, (u32, Held))> {
     let adventure = state.adventure();
     let on_map = adventure.heroes().iter().filter(|h| h.owner == player);
     let garrisoned = towns_of(state, player).filter_map(|town| adventure.town_hero(town));
-    let mut held: Vec<(HeroId, Held)> = on_map
+    let mut held: Vec<(HeroId, (u32, Held))> = on_map
         .chain(garrisoned)
         .filter_map(|hero| {
             let details = state.hero(hero.id);
-            details.map(|details| (hero.id, Held::of(details, false)))
+            details.map(|details| (hero.id, (details.experience, Held::of(details, false))))
         })
         .collect();
     // A hero is on the map or in one garrison: each once.
@@ -209,26 +214,36 @@ fn held(state: &GameState, player: PlayerId) -> Vec<(HeroId, Held)> {
 
 /// The combinations that `player`'s heroes completed since its last turn's end ([`Turn::held`]),
 /// as the turn's first errand (CPU-ART-015): its first command, the errand kept; none for none.
-/// Only a battle gives a hero artifacts outside its player's turn: the loser's
+/// A battle gives a hero artifacts outside its player's turn: the loser's
 /// (`battle_capture_artifacts` 0x46A070, each through `hero_give_artifact` 0x4E3070), built in
-/// the original at once, in the battle's end, and arranged by nothing.
+/// the original at once, in the battle's end, and arranged by nothing. Since E12 T41 so does an
+/// ally's computer that meets it (`ADV-QUIRK-90`), which builds nothing (`hero_equip_artifact`
+/// 0x4E2A00): in a team a hero's new artifacts are a battle's when it gained experience since, as
+/// the winner that captures does (GAM-BAT-002, GAM-BAT-004).
 // rule: CPU-ART-015
 fn captured(
     state: &GameState,
     rules: &GameRuleset,
     player: PlayerId,
     turn: &mut Turn,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
+    let adventure = state.adventure();
+    let mut others = (0..adventure.players()).map(PlayerId::new);
+    let team = others.any(|other| other != player && adventure.allied(other, player));
     let mut last = None;
     let mut builds = Vec::new();
-    for (hero, held) in core::mem::take(&mut turn.held) {
-        if let Ok(details) = state.own_details(player, hero) {
+    for (hero, (experience, held)) in core::mem::take(&mut turn.held) {
+        let details = state.own_details(player, hero);
+        if let Ok(details) = details
+            && (!team || details.experience != experience)
+        {
             builds.extend(held.builds(rules.core(), (hero, details)));
             last = Some(hero);
         }
     }
     let errand = last.and_then(|hero| equip::follow(builds, (hero, false)))?;
-    resumed(state, rules, player, turn, errand)
+    resumed(state, rules, player, turn, errand, fog)
 }
 
 /// The errand in progress of `player`'s turn now (CPU-TRN-006; `super::errand`): its next command,
@@ -241,6 +256,7 @@ pub(super) fn errand(
     rules: &GameRuleset,
     player: PlayerId,
     memory: &mut Memory,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let turn = memory.today(state.day())?;
     let mut errand = turn.errand.take()?;
@@ -250,6 +266,7 @@ pub(super) fn errand(
         player,
         record: &mut turn.record,
         kept: &turn.marks.kept,
+        fog,
     };
     let command = errand.resume(&mut ctx);
     if command.is_some() {
@@ -333,6 +350,7 @@ fn fold(
     rules: &GameRuleset,
     player: PlayerId,
     turn: &mut Turn,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let mut fold = turn.fold.take().unwrap_or_default();
     let mut ctx = errand::Ctx {
@@ -341,6 +359,7 @@ fn fold(
         player,
         record: &mut turn.record,
         kept: &turn.marks.kept,
+        fog,
     };
     if let Some((errand, command)) = fold.defend(&mut ctx) {
         turn.fold = Some(fold);
@@ -387,6 +406,7 @@ fn visit(
     player: PlayerId,
     turn: &mut Turn,
     (hero, town): (HeroId, TownId),
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let held = holds(state, rules, (player, &turn.record), (hero, town));
     if held {
@@ -397,7 +417,7 @@ fn visit(
         .hero(hero)
         .is_some_and(|on_map| turn.points(on_map) > 0);
     let routine = Routine::Visit(Visit::new(hero, town, (moves, held)));
-    begin(state, rules, player, turn, routine)
+    begin(state, rules, player, turn, routine, fog)
 }
 
 /// The middle's hire (`ai_turn_middle` 0x428DD0 at 0x428EA4, after its builds; CPU-TWN-012):
@@ -421,7 +441,7 @@ fn hire(
         fog,
     };
     let chosen = hire::choice(&hiring);
-    chosen.and_then(|hire| begin(state, rules, player, turn, Routine::Hire(hire)))
+    chosen.and_then(|hire| begin(state, rules, player, turn, Routine::Hire(hire), fog))
 }
 
 /// The middle's end (`ai_turn_middle` 0x428DD0 at 0x428EA9 to 0x429002; CPU-TWN-015): the
@@ -437,6 +457,7 @@ fn gifts(
     rules: &GameRuleset,
     player: PlayerId,
     turn: &mut Turn,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     start::reweigh(&mut turn.record, state, rules, player);
     turn.flag = turn_flag(state, player);
@@ -447,9 +468,10 @@ fn gifts(
         player,
         record: &mut turn.record,
         kept: &turn.marks.kept,
+        fog,
     };
     let shares = Shares::of(&ctx);
-    shares.and_then(|shares| begin(state, rules, player, turn, Routine::Shares(shares)))
+    shares.and_then(|shares| begin(state, rules, player, turn, Routine::Shares(shares), fog))
 }
 
 /// The errand of `routine` started in `turn` (CPU-TRN-006): its first command, the errand kept;
@@ -460,8 +482,9 @@ fn begin(
     player: PlayerId,
     turn: &mut Turn,
     routine: Routine,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
-    resumed(state, rules, player, turn, Errand::of(routine))
+    resumed(state, rules, player, turn, Errand::of(routine), fog)
 }
 
 /// The errand `errand`, its batch perhaps given already, started in `turn` (CPU-TRN-006): its
@@ -472,6 +495,7 @@ fn resumed(
     player: PlayerId,
     turn: &mut Turn,
     mut errand: Errand,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let mut ctx = errand::Ctx {
         state,
@@ -479,6 +503,7 @@ fn resumed(
         player,
         record: &mut turn.record,
         kept: &turn.marks.kept,
+        fog,
     };
     let command = errand.resume(&mut ctx);
     turn.errand = command.is_some().then_some(errand);
@@ -509,6 +534,7 @@ pub(super) fn join(
     rules: &GameRuleset,
     player: PlayerId,
     memory: &mut Memory,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let open = state
         .army_dialog(player)
@@ -520,6 +546,7 @@ pub(super) fn join(
         player,
         turn,
         Routine::Join(Join::new(hero, group)),
+        fog,
     )
 }
 
@@ -538,33 +565,45 @@ pub(super) fn leave_guards(state: &GameState, player: PlayerId) -> Option<GameCo
 /// The exchange of an open meeting or map garrison's exchange of `player`'s (`ai_meeting`
 /// 0x525DC0, `ai_garrison_visit` 0x524370; CPU-ANS-010): the meeting's errand
 /// (`super::meeting::Meeting`) begun with its first command; none for any other decision or
-/// outside its turn (the default then closes it). A meeting with a hero shows the visitor on its
-/// tile again (`visit_hero` 0x4A2800 at 0x4A280C, no lift after `ai_meeting`; CPU-WLK-015).
+/// outside its turn (the default then closes it). An ally's hero as an own one where the engine
+/// takes it (GAM-TEM-003, `GameState::takes_from_allies`: a seat that is no human's), else left at
+/// once; always left by the fair variant, which `fog` tells, as it plays by a human's rules (E12
+/// T41, ADR-0030 points 11 and 14). A meeting with a hero, an own or an ally's, exchanged or left,
+/// shows the visitor on its tile again (`visit_hero` 0x4A2800 at 0x4A280C, before its test of the
+/// team, no lift after `ai_meeting`; CPU-WLK-015).
 pub(super) fn meet(
     state: &GameState,
     rules: &GameRuleset,
     player: PlayerId,
     memory: &mut Memory,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
+    let own = || {
+        state.meeting_ally_of(player).is_none()
+            || fog == SearchFog::Computer && state.takes_from_allies(rules, player)
+    };
     let met = state
         .meeting(player)
-        .map(|[visitor, other]| (visitor, Met::Hero(other)))
+        .map(|[visitor, other]| {
+            if own() {
+                Meeting::new(visitor, Met::Hero(other))
+            } else {
+                Meeting::left(visitor, Met::Hero(other))
+            }
+        })
         .or_else(|| {
             state
                 .exchange(player)
-                .map(|exchange| (exchange.hero, Met::Garrison(exchange.garrison)))
+                .map(|exchange| Meeting::new(exchange.hero, Met::Garrison))
         });
-    let ((visitor, met), turn) = met.zip(memory.today(state.day()))?;
-    if matches!(met, Met::Hero(_)) {
+    let (meeting, turn) = met.zip(memory.today(state.day()))?;
+    if state.meeting(player).is_some() {
         turn.show(true);
+        // What the exchange puts on completes nothing and is arranged by itself (CPU-ART-015):
+        // the walk that met it at a gate's other end kept the artifacts before its jump.
+        turn.walk.iter_mut().for_each(|walk| walk.held = None);
     }
-    begin(
-        state,
-        rules,
-        player,
-        turn,
-        Routine::Meeting(Meeting::new(visitor, met)),
-    )
+    begin(state, rules, player, turn, Routine::Meeting(meeting), fog)
 }
 
 /// The answer in an open purchase's window of `player`'s (`super::shop::answer`; CPU-ANS-006 to
@@ -626,14 +665,14 @@ pub(super) enum Pick<'s> {
 /// 0x526000; survey §1.2; CPU-TRN-003): the hero a garrison just sent out, if it stands on the
 /// map; else among its heroes on the map with points left (the overlay's, CPU-WLK-011) and not
 /// done, the least sum of the primary skills ([`primary_sum`]), a tie to the earlier in its list
-/// of heroes (GAM-HER-003), the alone flag when it alone qualified. A free hero before a
-/// patrolling one: the engine has no patrol, every hero is free (`AI-STUB-5`). With none the
-/// player's selected hero none (0x526B9A, 0x5260F9: the selection and its danger map dropped,
-/// CPU-WLK-010); then with fewer than eight heroes on the map,
-/// the first of its towns (in `TownId` order, the engine's order of a player's towns) whose
-/// garrison hero carries creatures, has points and is not done, with no hero on its entrance:
-/// that hero sent out, if the engine allows the move (`TownHeroChange::Leave`; the original's
-/// `town_garrison_to_visitor` 0x5BE390 tests nothing more).
+/// of heroes (GAM-HER-003), the alone flag when it alone qualified. Before the sum a hero without
+/// a patrol comes before one with (0x526B42, the copy's 0x5260A2; GAM-HER-007, E12 T40), whatever
+/// its radius. With none the player's selected hero none (0x526B9A, 0x5260F9: the selection and its
+/// danger map dropped, CPU-WLK-010); then with fewer than eight heroes on the map, the first of its
+/// towns (in `TownId` order, the engine's order of a player's towns) whose garrison hero carries
+/// creatures, has points and is not done, with no hero on its entrance: that hero sent out, if the
+/// engine allows the move (`TownHeroChange::Leave`; the original's `town_garrison_to_visitor`
+/// 0x5BE390 tests nothing more).
 // rule: CPU-TRN-003
 pub(super) fn next_hero<'s>(
     state: &'s GameState,
@@ -645,8 +684,7 @@ pub(super) fn next_hero<'s>(
     if let Some(hero) = turn.next.take().and_then(|hero| adventure.hero(hero)) {
         return Pick::Hero(hero, false);
     }
-    // stub: AI-STUB-5
-    let mut best: Option<((u16, u32), &HeroOnMap)> = None;
+    let mut best: Option<((bool, u16, u32), &HeroOnMap)> = None;
     let mut qualifying = 0_usize;
     for hero in adventure
         .heroes()
@@ -654,7 +692,8 @@ pub(super) fn next_hero<'s>(
         .filter(|hero| hero.owner == player && turn.points(hero) > 0 && !turn.is_asleep(hero.id))
     {
         qualifying += 1;
-        let key = (primary_sum(state, rules, hero.id), hero.listed);
+        let patrols = adventure.patrol(hero.id).is_some();
+        let key = (patrols, primary_sum(state, rules, hero.id), hero.listed);
         if best.is_none_or(|(least, _)| key < least) {
             best = Some((key, hero));
         }
@@ -729,12 +768,14 @@ pub(super) fn counted(value: u8, floor: u16) -> u16 {
 /// `hero`'s turn (`ai_hero_turn` 0x5261F0; survey §1.3; CPU-TRN-004), `alone` its alone flag:
 /// first, unless `visited` (its turn going on after it), a visit of its own town on whose entrance
 /// it stands (`ai_town_visit` 0x5253D0 at 0x526262, at every pick; [`visit`], CPU-TWN-016): the
-/// visit's errand, the hero kept to go on ([`Turn::visit`]); and the patrol of radius 0 that never
-/// moves (`AI-STUB-5`); then with points left (the visit spends none, but its victory town's hold
-/// sets them to 0, CPU-TWN-024: then nothing but the garrison step, 0x5262B0) the selection and
-/// the danger map ([`select`]), the boat marks (`walk::marks`) and the search ([`search_and_walk`]): a
-/// destination starts the walk, which the frame resumes, its garrison step after it; else the
-/// hero is done and [`garrison`]'s step. A pick on a town's entrance, the player's or an ally's,
+/// visit's errand, the hero kept to go on ([`Turn::visit`]); then a hero with a patrol of radius 0
+/// (GAM-HER-007, E12 T40) loses its points and its turn ends, no selection, search or garrison
+/// step (0x526267 to 0x526281): it never moves; then with points left (the visit spends none, but
+/// its victory town's hold sets them to 0, CPU-TWN-024: then nothing but the garrison step,
+/// 0x5262B0) the selection and the danger map
+/// ([`select`]), the boat marks (`walk::marks`) and the search ([`search_and_walk`]): a destination
+/// starts the walk, which the frame resumes, its garrison step after it; else the hero is done and
+/// [`garrison`]'s step. A pick on a town's entrance, the player's or an ally's,
 /// ends its visit with the selected hero shown on its tile (0x52596B; CPU-WLK-015).
 // rule: CPU-TRN-004
 fn hero_turn(
@@ -756,10 +797,15 @@ fn hero_turn(
         let town = entered.filter(|&town| owner(state, town) == Some(player));
         if let Some(town) = town {
             turn.visit = Some((hero.id, alone));
-            return visit(state, rules, player, turn, (hero.id, town));
+            return visit(state, rules, player, turn, (hero.id, town), fog);
         }
     }
-    // stub: AI-STUB-5
+    // The points the overlay's (CPU-WLK-011), so the hero is not picked again in either pass.
+    let patrol = state.adventure().patrol(hero.id);
+    if patrol.is_some_and(|patrol| patrol.radius == 0) {
+        turn.spend(hero.id, ZEROED);
+        return None;
+    }
     if turn.points(hero) == 0 {
         return garrison(state, rules, player, turn, hero);
     }
@@ -868,7 +914,7 @@ pub(super) fn planning<T>(
         let record = &turn.record;
         let weights = record.weights(rules);
         let caster = spells::record(state, rules, fighter);
-        let valued = Valued::with(state, rules, (record, &weights), (fighter, caster));
+        let valued = Valued::with(state, rules, (record, &weights), (fighter, caster)).under(fog);
         let planner = Planner {
             mode,
             marks,

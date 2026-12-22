@@ -518,6 +518,14 @@ fn the_kingdom_lists_the_heroes_the_view_lists_first() {
     assert_eq!(hero::listed(&view, 0), Some(ranger));
     assert_eq!(hero::listed(&view, 1), Some(knight));
     assert_eq!(hero::listed(&view, 2), None);
+    // By its record's index, its type (E24 M8 T9, R4-6), whatever its place.
+    let kind = |id: u16| {
+        let info = view.heroes.iter().find(|h| h.id == id).unwrap();
+        u8::try_from(info.hero_type).unwrap()
+    };
+    assert_eq!(hero::of_type(&view, kind(knight)), Some(knight));
+    assert_eq!(hero::of_type(&view, kind(ranger)), Some(ranger));
+    assert_eq!(hero::of_type(&view, 255), None);
     // A map hero the view's infos lack is not listed.
     view.heroes.retain(|h| h.id != knight);
     assert_eq!(screen_of(&view, &manifest, ranger).unwrap().list.len(), 1);

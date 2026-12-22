@@ -147,6 +147,7 @@ fn a_hero_on_the_selected_town_s_entrance_is_selected_then_its_screen_opens() {
     let asked = HeroAsked {
         at: 3,
         place: 1,
+        id: Some(20),
         waiting: false,
     };
     assert_eq!(l.hero_asked(), Some(asked));

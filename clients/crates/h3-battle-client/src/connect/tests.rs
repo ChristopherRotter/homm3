@@ -593,6 +593,24 @@ fn the_plain_player_strikes_first_and_walks_toward_the_enemy() {
 }
 
 #[test]
+fn a_record_named_in_an_installation_is_refused_before_the_battle() {
+    let root = std::env::temp_dir().join(format!("h3-connect-out-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("game/Data")).unwrap();
+    std::fs::write(root.join("game/Data/H3bitmap.lod"), "x").unwrap();
+    let parse = |out: &str| {
+        let line = "ws://h --game 1 --seat attacker --out";
+        let mut line: Vec<String> = line.split(' ').map(str::to_owned).collect();
+        line.push(root.join(out).display().to_string());
+        Options::parse(&line).map(|options| options.out)
+    };
+    let why = parse("game/a.jsonl").unwrap_err();
+    assert!(why.contains("never writes"), "{why}");
+    assert_eq!(parse("a.jsonl"), Ok(Some(root.join("a.jsonl"))));
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
 fn the_options_name_the_address_the_game_and_the_seat() {
     let args = |s: &str| s.split(' ').map(str::to_owned).collect::<Vec<_>>();
     let parsed = Options::parse(&args(
@@ -615,24 +633,26 @@ fn the_options_name_the_address_the_game_and_the_seat() {
             account: None,
         }
     );
-    // An account (E17 M5 T7): the login lowercased, the accounts file by default here.
+    // An account (E17 M5 T7): the login lowercased, the accounts file by default the player's
+    // folder's (E22 M4).
+    let own = folder::own().unwrap();
     let login = Options::parse(&args("ws://h --game 1 --seat attacker --login Alice")).unwrap();
-    let alice = |register: Option<&str>, accounts: &str| {
+    let alice = |register: Option<&str>, accounts: PathBuf| {
         Some(Account {
             login: "alice".to_owned(),
             register: register.map(str::to_owned),
-            accounts: PathBuf::from(accounts),
+            accounts,
         })
     };
-    assert_eq!(login.account, alice(None, "accounts.txt"));
+    assert_eq!(login.account, alice(None, own.join("accounts.txt")));
     let register = Options::parse(&args(
         "ws://h --game 1 --seat attacker --login alice --register Alice --accounts a",
     ))
     .unwrap();
-    assert_eq!(register.account, alice(Some("Alice"), "a"));
+    assert_eq!(register.account, alice(Some("Alice"), "a".into()));
     let spectator = Options::parse(&args("ws://h --game 1 --seat spectator")).unwrap();
     assert_eq!((spectator.token.as_deref(), spectator.drop), (None, None));
-    assert_eq!(spectator.pins, PathBuf::from("pins.txt"));
+    assert_eq!(spectator.pins, own.join("pins.txt"));
     assert!(
         spectator
             .record_path(1)

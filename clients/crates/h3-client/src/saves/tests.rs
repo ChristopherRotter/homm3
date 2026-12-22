@@ -497,3 +497,26 @@ fn a_made_save_holds_the_game_s_draws() {
     );
     let _ = fs::remove_dir_all(&install);
 }
+
+/// E22 M4: the working directory's `games` counts only with a save of the client's in it: not an
+/// empty folder, not another program's, not the original's own saves (gzip's).
+#[test]
+fn a_games_folder_here_counts_with_a_save_of_the_client_s_in_it() {
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let (install, games) = dirs("here");
+    assert!(!holds_a_save(&games) && !holds_a_save(&install.join("none")));
+    fs::write(
+        games.join("a.GM1"),
+        b"\x1f\x8b\x08\0 the original's own save, compressed",
+    )
+    .unwrap();
+    fs::write(games.join("b.GM1"), "# A").unwrap();
+    fs::write(games.join("c.txt"), crate::save::BEGINS).unwrap();
+    assert!(!holds_a_save(&games));
+    let save = made(&install, &rules, DUEL, (3, 1), "d").unwrap();
+    crate::save::write_file(&games.join("d.GM1"), &save).unwrap();
+    assert!(holds_a_save(&games));
+    // None in this package's folder: the player's.
+    assert_eq!(folder(), Ok(folder::own().unwrap().join(GAMES)));
+    let _ = fs::remove_dir_all(&install);
+}

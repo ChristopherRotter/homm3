@@ -6,7 +6,8 @@
 //! runs them; the adapter lays the box out and the scene draws the chat's text item (the
 //! adventure dialog's 37) with the texts given here. Since E24 M8 T5b2c4b (design-m8 §8.30) the
 //! chat's other lines ([`Said`]): a player's (chat.wav; past its life the next of them 10 s more,
-//! `chat_expire`), another human's turn and a ping (system lines, sysmsg.wav). *Not built:* the
+//! `chat_expire`), another human's turn and a ping (system lines, sysmsg.wav); since E24 M8 T8b a
+//! player who left (a system line, playexit.wav). *Not built:* the
 //! chat frozen by a battle (`chat_freeze` 0x554050), the wrapped lines' count of the text built
 //! (`chat_text_build` 0x553EE0: each line taken as one; `MCL-STUB-36`).
 
@@ -39,6 +40,8 @@ pub struct ClockArt {
     pub chat: String,
     /// A system line's sound (`sysmsg.wav`, the chat's +0x38: `chat_message` 0x553AA0).
     pub system: String,
+    /// A player's leaving's sound (`playexit.wav`, `chat_message_leave` 0x553B60; E24 M8 T8b).
+    pub exit: String,
     /// A box's deadline when opened with less than it left in the turn, ms (15 000:
     /// `message_box_build` 0x4F6990, `turn_timer_ends_within(15 000)`; the expiry's box so).
     pub deadline: u32,
@@ -55,6 +58,7 @@ impl Default for ClockArt {
             more: 0,
             chat: String::new(),
             system: String::new(),
+            exit: String::new(),
             deadline: 0,
         }
     }
@@ -72,8 +76,87 @@ pub const KEYS: [&str; 6] = [
 ];
 
 /// The map client's own keys the clock shows (`clients/text/map/keys.toml`): a battle's chess
-/// clock's run-out (E24 M8 T6b2, [`duel_text`]).
-pub const OWN_KEYS: [&str; 1] = ["map.clock.battle-expired"];
+/// clock's run-out (E24 M8 T6b2, [`duel_text`]); the server's connection lost and back (E24 M8
+/// T8a, [`link_text`]); since E24 M8 T8b a server's game stopped for another day, why its seat is
+/// gone (the host's boxes), and another seat away and back.
+pub const OWN_KEYS: [&str; 14] = [
+    "map.clock.battle-expired",
+    "map.link.lost",
+    "map.link.back",
+    "map.save.host",
+    "map.save.asked",
+    "map.gone.held",
+    "map.gone.handed",
+    "map.gone.paused",
+    "map.gone.replaced",
+    "map.gone.void",
+    "map.gone.over",
+    "map.seat.away",
+    "map.seat.waits",
+    "map.seat.back",
+];
+
+/// What happened to the seat's connection to its server (E24 M8 T8a, design-m8 §8.50, MCL-Q146,
+/// *provisional*: the original drops a silent player from the game, no machine re-joins it).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Linked {
+    /// Lost, and dialed again.
+    Lost,
+    /// The seat re-joined.
+    Back,
+    /// Another player left the game, its colour (given) the computer's from then (E24 M8 T8b:
+    /// `chat_message_leave` 0x553B60 at a player's leaving).
+    Left(u8),
+    /// The colour's player asks the server's host to stop for another day (E24 M8 T8b, MCL-Q148
+    /// (b): the client's own; the original's players each save by themselves).
+    Asked(u8),
+    /// The viewer cannot leave now: another player's level-up holds the server's game (E24 M8 T8b,
+    /// the client's own).
+    Held,
+    /// Another player's seat lost its connection (E24 M8 T8b, MCL-Q150 (a): the client's own; the
+    /// original drops the player at once, [`Linked::Left`]).
+    Away {
+        /// Its colour.
+        colour: u8,
+        /// What is left of its grace, ms: past it the computer plays it on; none, the game keeps
+        /// its place however long.
+        grace_ms: Option<u32>,
+    },
+    /// The seat of the colour's player is held again.
+    Returned(u8),
+    /// The viewer hosts the game now (`network_message`'s 1015: GENRLTXT 471 on the new host's
+    /// machine alone).
+    Hosts,
+}
+
+/// The connection's line ([`Linked`]): the client's own text after GENRLTXT 54, or GENRLTXT 470
+/// with the name of the player who left, each colour named by `name` (as [`said_text`]'s); a
+/// system line of the chat, or a line of a battle's log. A grace is told in whole minutes begun.
+#[must_use]
+pub fn link_text(texts: &Catalogue, linked: Linked, name: &dyn Fn(u8) -> String) -> String {
+    let named = |key: &str, colour: u8| texts.text(key, &Args::new().text("name", &name(colour)));
+    let said = match linked {
+        Linked::Lost => texts.text("map.link.lost", &Args::new()),
+        Linked::Back => texts.text("map.link.back", &Args::new()),
+        Linked::Left(c) => named("map.chat.left", c),
+        Linked::Asked(c) => named("map.save.asked", c),
+        Linked::Held => texts.text("map.gone.held", &Args::new()),
+        Linked::Away {
+            colour,
+            grace_ms: Some(ms),
+        } => {
+            let minutes = i64::from(ms.div_ceil(60_000).max(1));
+            let args = Args::new()
+                .text("name", &name(colour))
+                .number("minutes", minutes);
+            texts.text("map.seat.away", &args)
+        }
+        Linked::Away { colour, .. } => named("map.seat.waits", colour),
+        Linked::Returned(c) => named("map.seat.back", c),
+        Linked::Hosts => texts.text("map.chat.host", &Args::new()),
+    };
+    system(texts, &said)
+}
 
 /// A warning's text by the time left (`turn_timer_poll`'s GENRLTXT 627 to 630).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -291,6 +374,9 @@ pub enum Said {
     /// The server's round trip in ms (MCL-Q106 (b): GENRLTXT 67, a system line where the original
     /// shows each machine's answer as a player's line, `network_system_message` 0x552DB0).
     Ping(u32),
+    /// The seat's connection lost or back (E24 M8 T8a), another player who left (T8b)
+    /// ([`link_text`]).
+    Link(Linked),
     /// A player's line (`chat_add_line` 0x553840 by `chat_send` and `chat_received`).
     Player(Line),
 }
@@ -320,7 +406,7 @@ pub struct Line {
 }
 
 /// The string catalogue's keys a chat line shows besides the clock's (`clients/text/keys.toml`).
-pub const CHAT_KEYS: [&str; 11] = [
+pub const CHAT_KEYS: [&str; 13] = [
     "map.chat.line",
     "map.chat.to",
     "map.chat.whisper-to",
@@ -328,6 +414,8 @@ pub const CHAT_KEYS: [&str; 11] = [
     "map.chat.whisper",
     "map.chat.unknown",
     "map.chat.turn",
+    "map.chat.left",
+    "map.chat.host",
     "map.chat.pinging",
     "map.chat.pinging-one",
     "map.chat.ping",
@@ -353,6 +441,7 @@ pub fn said_text(texts: &Catalogue, said: &Said, name: &dyn Fn(u8) -> String) ->
             texts,
             &texts.text("map.chat.ping", &Args::new().number("ms", i64::from(*ms))),
         ),
+        Said::Link(linked) => link_text(texts, *linked, name),
         Said::Player(line) => {
             let from = name(line.from);
             match line.to {

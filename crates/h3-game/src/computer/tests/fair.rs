@@ -161,7 +161,7 @@ fn a_fair_hero_walks_into_a_teleporter_to_see_where_it_leads() {
             s.map.objects.push(ObjectSetup {
                 object_type: rules.adventure().object_type_by_key(k),
                 holds: Holds::Nothing,
-                ..garrison(&rules, Pos::new(x, 3, 0), None)
+                ..garrison(&rules, Pos::new(x, 3, 0), None, vec![])
             });
         }
     });
@@ -204,7 +204,7 @@ fn told_apart_by_nothing(rules: &GameRuleset, twin: bool) -> GameState {
         let kind = |k: &str, x, y| ObjectSetup {
             object_type: rules.adventure().object_type_by_key(k),
             holds: Holds::Nothing,
-            ..garrison(rules, Pos::new(x, y, 0), None)
+            ..garrison(rules, Pos::new(x, y, 0), None, vec![])
         };
         let gogs = |x, y, count| ObjectSetup {
             monster: Some(MonsterSetup {
@@ -280,9 +280,14 @@ fn a_fair_player_plays_alike_in_two_games_it_cannot_tell_apart() {
     assert!(!same);
 }
 
-/// An empty map garrison of the test part's `t:garrison` at `anchor`, `owner`'s or neutral,
-/// entered there.
-fn garrison(rules: &GameRuleset, anchor: Pos, owner: Option<PlayerId>) -> ObjectSetup {
+/// A map garrison of the test part's `t:garrison` at `anchor` holding `army`, `owner`'s or
+/// neutral, entered there.
+fn garrison(
+    rules: &GameRuleset,
+    anchor: Pos,
+    owner: Option<PlayerId>,
+    army: Vec<ArmyStack>,
+) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
         anchor,
@@ -294,94 +299,69 @@ fn garrison(rules: &GameRuleset, anchor: Pos, owner: Option<PlayerId>) -> Object
         monster: None,
         guards: None,
         holds: Holds::Garrison {
-            army: vec![],
+            army,
             removable: true,
         },
         owner,
     }
 }
 
-/// The index of the object anchored at `anchor` in `state`.
-fn object_at(state: &GameState, anchor: Pos) -> u32 {
-    let at = (0..)
-        .map_while(|at| {
-            state
-                .adventure()
-                .object(at)
-                .map(|object| (at, object.anchor))
-        })
-        .find(|&(_, object)| object == anchor)
-        .map(|(at, _)| at)
-        .unwrap();
-    u32::try_from(at).unwrap()
+/// Whether `command` is an army command that names the open exchange's garrison.
+fn names_garrison(command: &GameCommand) -> bool {
+    let GameCommand::Manage(Manage::Army(command)) = command else {
+        return false;
+    };
+    let (from, to) = command.armies();
+    from == ArmyRef::MapGarrison || to == Some(ArmyRef::MapGarrison)
 }
 
-// covers: CPU-TRN-007
+// covers: CPU-TRN-007, GAM-DEC-009
 #[test]
-fn a_fair_command_names_a_map_garrison_by_the_games_index() {
-    // E31 T6g's sweep: the world numbers its objects anew, so red's garrison beside its hero has a
-    // lower index in red's world when a neutral one red never saw comes before it; the command chosen
-    // on the world names it by the game's index, each army command's slots alike.
+fn a_fair_exchange_names_its_garrison_without_an_index() {
+    // E31 T6g's sweep found it: the world numbers its objects anew, so red's garrison beside its
+    // hero has a lower index in red's world when a neutral one red never saw comes before it. Since
+    // E12 T44 a command names it as the open exchange's, so the one chosen on the world is the
+    // game's as it stands ([`fair`]: the world's own is the same).
     let (rules, _) = wide();
-    let (far, near) = (Pos::new(11, 1, 0), Pos::new(2, 0, 0));
-    let state = towns::tests::game(&rules, 0, |s| {
+    let (far, near) = (Pos::new(11, 1, 0), Pos::new(1, 0, 0));
+    let troops = vec![ArmyStack {
+        slot: 0,
+        creature: CreatureTypeId::from_raw(1),
+        count: 9,
+    }];
+    let mut state = towns::tests::game(&rules, 0, |s| {
         let grass = s.map.tiles[0];
         s.map.width = 12;
         s.map.height = 12;
         s.map.tiles = vec![grass; 144];
         s.heroes[0].pos = Pos::new(0, 0, 0);
         s.heroes[1].pos = Pos::new(11, 11, 0);
-        s.map.objects.push(garrison(&rules, far, None));
-        s.map.objects.push(garrison(&rules, near, Some(RED)));
+        s.map.objects.push(garrison(&rules, far, None, vec![]));
+        s.map
+            .objects
+            .push(garrison(&rules, near, Some(RED), troops.clone()));
     });
+    // Red's turn begun in the memory, then its hero stepped onto its garrison.
+    let (mut memory, mut rng) = (Memory::new(), stream());
+    assert!(fair(&state, &rules, RED, (&mut memory, &mut rng)).is_some());
+    let onto = GameCommand::Adventure(AdventureCommand::MoveHero {
+        hero: HeroId::new(0),
+        path: vec![near],
+    });
+    run(&mut state, &rules, RED, onto);
+    let open = |state: &GameState| state.exchange(RED).map(|open| open.garrison);
     let world = state.world(&rules, RED, WORLD_SEED);
-    let (game_at, world_at) = (object_at(&state, near), object_at(&world, near));
-    assert!(world_at < game_at, "{world_at} {game_at}");
-    let garrison = |at| ArmySlot {
-        army: ArmyRef::MapGarrison(at),
-        slot: 0,
-    };
-    let hero = ArmySlot {
-        army: ArmyRef::Hero(HeroId::new(0)),
-        slot: 1,
-    };
-    let army = |command| GameCommand::Manage(Manage::Army(command));
-    for (chosen, played) in [
-        (
-            ArmyCommand::Move {
-                from: hero,
-                to: garrison(world_at),
-            },
-            ArmyCommand::Move {
-                from: hero,
-                to: garrison(game_at),
-            },
-        ),
-        (
-            ArmyCommand::Split {
-                from: garrison(world_at),
-                to: hero,
-                count: 1,
-            },
-            ArmyCommand::Split {
-                from: garrison(game_at),
-                to: hero,
-                count: 1,
-            },
-        ),
-        (
-            ArmyCommand::Dismiss {
-                at: garrison(world_at),
-            },
-            ArmyCommand::Dismiss {
-                at: garrison(game_at),
-            },
-        ),
-    ] {
-        assert_eq!(in_game(army(chosen), &state, &world), army(played));
+    let (there, here) = (open(&world).unwrap(), open(&state).unwrap());
+    assert!(there < here, "{there} {here}");
+    let here = usize::try_from(here).unwrap();
+    assert_eq!(state.adventure().garrison_army(here), troops);
+    let mut commands = Vec::new();
+    while open(&state).is_some() {
+        let command = fair(&state, &rules, RED, (&mut memory, &mut rng)).unwrap();
+        run(&mut state, &rules, RED, command.clone());
+        commands.push(command);
+        assert!(commands.len() < 40, "{commands:?}");
     }
-    assert_eq!(
-        in_game(GameCommand::EndTurn, &state, &world),
-        GameCommand::EndTurn
-    );
+    assert!(commands.iter().any(names_garrison), "{commands:?}");
+    assert_ne!(state.adventure().garrison_army(here), troops);
 }

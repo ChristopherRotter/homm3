@@ -16,6 +16,9 @@
 //! frozen clock), what it shows kept for the script to read; no SDL call is made. Play's loop (the
 //! map client's) runs in it as in a window, so the shell's recipes are replayed on into play.
 //!
+//! Where the user's own files are ([`user_folder`], E22 M4) is asked of SDL too, by programs
+//! without a window as well.
+//!
 //! Not covered by the coverage gate (`clients/scripts/check.sh`: an adapter, as `src/bin/`); the
 //! viewer's `h3-view window --check` exercises it.
 
@@ -167,6 +170,16 @@ pub enum Key {
     Digit1,
     /// The 2 above the letters (E24 M4 T2c: a level-up's right offer, scan code 3).
     Digit2,
+    /// The 3 above the letters (E24 M6 T6e: a Hill Fort's third row, scan code 4).
+    Digit3,
+    /// The 4 above the letters (E24 M6 T6e, T6g: the view of the world's third zoom, scan code 5).
+    Digit4,
+    /// The 5 above the letters (E24 M6 T6e, scan code 6).
+    Digit5,
+    /// The 6 above the letters (E24 M6 T6e, scan code 7).
+    Digit6,
+    /// The 7 above the letters (E24 M6 T6e: a Hill Fort's last row, scan code 8).
+    Digit7,
     /// The keypad's 1 (E24 M2 T4b: in either NumLock state, as SDL 3 names them).
     Keypad1,
     /// The keypad's 2 (E24 M2 T4b: in either NumLock state, as SDL 3 names them).
@@ -248,6 +261,11 @@ impl Key {
             SDLK_F12 => Self::F12,
             SDLK_1 => Self::Digit1,
             SDLK_2 => Self::Digit2,
+            SDLK_3 => Self::Digit3,
+            SDLK_4 => Self::Digit4,
+            SDLK_5 => Self::Digit5,
+            SDLK_6 => Self::Digit6,
+            SDLK_7 => Self::Digit7,
             SDLK_KP_1 => Self::Keypad1,
             SDLK_KP_2 => Self::Keypad2,
             SDLK_KP_3 => Self::Keypad3,
@@ -317,6 +335,11 @@ impl Key {
             Self::F12 => "F12",
             Self::Digit1 => "1",
             Self::Digit2 => "2",
+            Self::Digit3 => "3",
+            Self::Digit4 => "4",
+            Self::Digit5 => "5",
+            Self::Digit6 => "6",
+            Self::Digit7 => "7",
             Self::Keypad1 => "Keypad1",
             Self::Keypad2 => "Keypad2",
             Self::Keypad3 => "Keypad3",
@@ -331,7 +354,7 @@ impl Key {
     }
 
     /// Every key a table may name, in the enum's order: all but [`Key::Other`].
-    pub const ALL: [Self; 62] = [
+    pub const ALL: [Self; 67] = [
         Self::Escape,
         Self::Space,
         Self::Right,
@@ -385,6 +408,11 @@ impl Key {
         Self::F12,
         Self::Digit1,
         Self::Digit2,
+        Self::Digit3,
+        Self::Digit4,
+        Self::Digit5,
+        Self::Digit6,
+        Self::Digit7,
         Self::Keypad1,
         Self::Keypad2,
         Self::Keypad3,
@@ -1661,6 +1689,64 @@ impl Drop for Audio {
     }
 }
 
+/// The folder of the user's own that programs named `app` keep their files in (E22 M4, ADR-0024),
+/// SDL's choice (`SDL_GetPrefPath`): `%APPDATA%\<app>`, made if it is not there yet. It needs no
+/// window and no `SDL_Init`.
+///
+/// # Errors
+/// The system names no such folder, or it cannot be made.
+#[cfg(not(unix))]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "it makes the folder it names: h3_battle_client::folder asks where before"
+)]
+pub fn user_folder(app: &str) -> Result<std::path::PathBuf, String> {
+    let app = CString::new(app).map_err(|_| "a NUL in the program's name".to_owned())?;
+    // SAFETY: `app` is NUL-terminated and outlives the call, a null organisation is allowed; the
+    // string handed back is SDL's own allocation, copied and freed here.
+    unsafe {
+        let path = SDL_GetPrefPath(null(), app.as_ptr());
+        if path.is_null() {
+            return Err(failed("SDL_GetPrefPath"));
+        }
+        let text = CStr::from_ptr(path).to_str().map(str::to_owned);
+        SDL_free(path.cast());
+        text.map(std::path::PathBuf::from)
+            .map_err(|_| "SDL_GetPrefPath: not UTF-8".to_owned())
+    }
+}
+
+/// The folder of the user's own that programs named `app` keep their files in (E22 M4), there or
+/// not: `$XDG_DATA_HOME/<app>`, else `~/.local/share/<app>`, `SDL_GetPrefPath`'s choice. SDL is
+/// not asked itself: it takes a relative `$XDG_DATA_HOME` from the working directory, reads before
+/// the start of an empty one (3.4.18), and makes the folder before anybody can look at where it is.
+/// The specification (freedesktop.org's base directories) takes an empty one as unset and has a
+/// relative one ignored.
+///
+/// # Errors
+/// Neither variable names a folder from the root.
+#[cfg(unix)]
+pub fn user_folder(app: &str) -> Result<std::path::PathBuf, String> {
+    data_folder(std::env::var_os("XDG_DATA_HOME"), std::env::var_os("HOME"))
+        .map(|data| data.join(app))
+}
+
+/// The user's data folder by the variables' values.
+#[cfg(unix)]
+fn data_folder(
+    data: Option<std::ffi::OsString>,
+    home: Option<std::ffi::OsString>,
+) -> Result<std::path::PathBuf, String> {
+    let absolute = |value: Option<std::ffi::OsString>| {
+        value
+            .map(std::path::PathBuf::from)
+            .filter(|p| p.is_absolute())
+    };
+    absolute(data)
+        .or_else(|| absolute(home).map(|home| home.join(".local/share")))
+        .ok_or_else(|| "neither HOME nor XDG_DATA_HOME names a folder".to_owned())
+}
+
 /// A WAV as SDL's own loader decodes it (`SDL_LoadWAV_IO`; E17 M2 T5b's reference for the
 /// pure decoder, `h3_assets::wav`): the rate, the channels and the samples as 16 bits (SDL's
 /// 8-bit PCM widened as SDL converts it). `whole` sets the hints `SDL_WAVE_TRUNCATION=dropframe`
@@ -1771,6 +1857,24 @@ fn offset_at(ticks: SDL_Time) -> Option<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn an_empty_or_relative_data_folder_counts_as_unset() {
+        // E22 M4: a relative one lay in the working directory, the unpacked package.
+        let at = |data: Option<&str>, home: Option<&str>| {
+            data_folder(data.map(Into::into), home.map(Into::into))
+        };
+        let home = Ok(std::path::PathBuf::from("/home/a/.local/share"));
+        for unset in [None, Some(""), Some("rel"), Some("./x"), Some("~/x")] {
+            assert_eq!(at(unset, Some("/home/a")), home, "{unset:?}");
+            for none in [None, Some(""), Some("a")] {
+                assert!(at(unset, none).is_err(), "{unset:?}, {none:?}");
+            }
+        }
+        assert_eq!(at(Some("/data"), None), Ok("/data".into()));
+        assert_eq!(at(Some("/data"), Some("/home/a")), Ok("/data".into()));
+    }
 
     #[test]
     fn the_local_offset_is_within_a_day() {
@@ -1979,6 +2083,10 @@ mod tests {
         // E24 M4 T2c: the level-up's 1 and 2.
         assert_eq!(Key::of(SDLK_1).map(Key::name), Some("1"));
         assert_eq!(Key::from_name("2"), Some(Key::Digit2));
+        // E24 M6 T6e: a Hill Fort's rows' 3 to 7.
+        let rows = [SDLK_3, SDLK_4, SDLK_5, SDLK_6, SDLK_7];
+        let named = rows.map(|k| Key::of(k).map_or("", Key::name));
+        assert_eq!(named, ["3", "4", "5", "6", "7"]);
         // A key no table names (E17 M5 T8b2): after every named one, found by no name.
         assert!(Key::ALL.iter().all(|&k| k < Key::Other));
         assert_eq!(Key::from_name(Key::Other.name()), None);

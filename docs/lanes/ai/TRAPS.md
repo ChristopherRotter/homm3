@@ -88,8 +88,17 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `portal::answer` and `portal::destination` with it; without it (the fixed side alone) the
   engine's cast's, the human's: a change to TWN-TPT-001 or -002 (the ground, the destination below
   Advanced) must move `portal::refused` and `portal::destination` with it, or the walk zeroes
-  heroes the plan sent there (no refusal, but a hero that waits every day).
-- The walk (E31 T2j, `computer::walk`) issues `MoveHero` over stretches that end only where the
+  heroes the plan sent there (no refusal, but a hero that waits every day). The fair variant goes by
+  `refused` in every profile (AI-Q101; `Valued::under` tells the plan, the walk asks `answer` again).
+- **A computer's own move that is too dear is refused with a human's reason** (E12 T38, T47):
+  `AdventureState::plan_of_a_computer` answers `Blocked` or the fog's, never `TooFewPoints`. Test a
+  price for `Ok`, not for `TooFewPoints`; `MovePoints::is_a_computer_s_alone` tells such a move.
+- **The fair variant's own points** (AI-Q101): its Dimension Door is paid on `Turn::spent`, never in the
+  state, so a new read of a hero's points in the policy goes through `Turn::points` (the planner's
+  `on_map` has them already) and never through `HeroOnMap::movement`, or the fair player walks on
+  points it has paid away. The rules' tests cannot see it: the command is legal.
+- The walk (E31 T2j, `computer::walk`) issues `MoveHero` (a flyer's where it goes on: `FlyTo`, E12
+  T39; `Walk::stretch` picks it by `ending`) over stretches that end only where the
   engine stands a hero (`ADV-MOV-009`; since F4 and E31 T5b every place of the search, a flight's
   up off an object not visited from above too), and a move the engine
   would refuse is never issued (`apply` refuses it whole: the property tests fail). A new
@@ -213,7 +222,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   least morale and luck; Attack and Defense 0 make the factor 1); `visit/tests.rs`' `tower_rules`
   inserts two factions so `t:town` is the Tower (the original's 2), its building 11 the merchants.
   What follows a gain (CPU-ART-015, `equip::Held`) is found by comparison: `Walk::held` before each
-  move, taken at the next `go`; `Turn::held` at the turn's end. A new way a hero gains artifacts
+  move, taken at the next `go`, dropped by a meeting; `Turn::held` at the turn's end, with the
+  experience: an ally's computer gives artifacts in its turn too (`ADV-QUIRK-90`), without any, and
+  builds nothing. A new way a hero gains artifacts
   inside a step needs its class in `walk::arranges` (built only, or arranged too), one outside a
   step its own snapshot; a combination locks its parts' positions, so a fixture with two ring
   positions has none free after a build of two rings.
@@ -362,10 +373,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   public): `obelisks()` lists the kept ones alone. A pair of
   the property of one projection, one world moves only what the world replaces. Another player's
   heroes' points are recomputed on the world (`start_turn`), so a pair may move their points spent
-  or week marks, and another computer's kind (row 46, 0 in a world). Property 1 has two stated gaps
-  (the tests' `comparable`): another player's garrison hero is never in a world, so the popup's
-  top-level mark of one reads false (T6e3); an open garrison exchange's view names its garrison by
-  object index (renumbered). A question's guards are told by the object's kind
+  or week marks, and another computer's kind (row 46, 0 in a world). Property 1's stated gaps
+  are the tests' `comparable` and the head of `h3-game`'s `state/world.rs`: another player's
+  garrison hero is never in a world, so the popup's top-level mark of one reads false (T6e3; the
+  open garrison exchange's object index is gone with E12 T44). A question's guards are told by the object's kind
   (`question_guards(part, offer)`), since a world's artifacts carry none. `h3-sim`'s
   `computer/tests.rs` checks properties 1 and 3 on five played fixture maps; `h3-game`'s coverage
   counts only its own tests. **Its cost** (E31 T6g: a world a fair command, so the fair variant's
@@ -378,9 +389,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `<h3_game::state::GameState>::world`; the slowest game's mean (that map, faithful profile,
   Impossible) held 280 ms of XL's 300 in T6g's sweep. What is left is the game's observation (about half)
   and `StaticMap::finish`'s hash: the next cut is the host's cache (`E31-design.md` §5). **The
-  world against the game** (T6g's sweep): a fair command naming an object by the world's index is
-  mapped to the game's in `choose_fair` (`in_game`: `ArmyRef::MapGarrison`, the only one today; a
-  new command field holding an object index joins it); a world's derived structure that a rule
+  world against the game** (T6g's sweep): a command names no object by its index (since E12 T44 a map
+  garrison's is the open exchange's, `ArmyRef::MapGarrison`), so `choose_fair` maps nothing back; a
+  command field that held one would name another object of the game; a world's derived structure that a rule
   computes from the whole map (the Subterranean Gates' pairs) keeps the game's result restricted
   to what the world keeps, never the rule run anew on the kept part (`Channels::with_gate_pairs`:
   re-paired gates sent a hero through one gate 771 times). The sweep finds both: read its

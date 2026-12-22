@@ -1,0 +1,122 @@
+# E24 M6 T6f (design-m6 §6.43 to §6.45): the Altar of Sacrifice's window in play, on the altar
+# set's `altar-both` situation (Red's Barbarian at no experience below an Altar anchored at (10,
+# 9), wearing the Centaur's Axe, carrying Titan's Gladius, the Skull Helmet and the Quiet Eye of
+# the Dragon, 10 Goblins and 4 Wolf Riders): write its map with `h3-map-view situation
+# map/altar/altar-both.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/altar.window.txt --map <m>.gz --drawn-cursor`. Up onto the Altar: the engine's
+# `Decision::Altar` hosted over the map (`Notice::Altar`); the Skull Helmet taken and worn; the
+# Axe onto the altar, Sacrifice: the engine's `AltarAnswer::Artifacts`, level 2's dialog over the
+# window, its second offer by a click then the first by the key 1, Enter: `Answer::LevelUp`, the
+# Altar again with its texts written; the Quiet Eye's box held; the creatures' screen, the Wolf
+# Riders, the bar's arrow, their type's dialog, Max, Sacrifice: `AltarAnswer::Creatures`; back to
+# the artifacts, Titan's Gladius on the cursor and Done: given back, the engine's `Leave`, then
+# the Helmet's move (`Manage::Artifact`), the hero's status on the panel. Down and Up again: the
+# window; everything laid by its button, which then dies with the backpack's; the Helmet worn
+# again: the button lives by it alone (MCL-Q236 (b)); Escape: Done's (MCL-Q237 (b)), everything
+# given back. Down and Up once more: the window, Enter leaves. Points at scale 1 (the window at
+# (100, 3)): the worn head (265, 43) and right hand (139, 82), the backpack's places (165 + 44 i,
+# 377), the altar's first (436, 75), Sacrifice (401, 539), Done (647, 538), the backpack's button
+# (278, 539), everything's (524, 539), the screens' (647, 440), slot 1 (257, 144), the bar's right
+# arrow (460, 490), Max (278, 539).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+shot start
+# Up onto the Altar: its window
+key Up
+wait 1.5
+shot window
+# The Skull Helmet taken and worn; the Axe onto the altar
+click 209 377
+wait 1
+shot taken
+click 265 43
+wait 1
+shot worn
+click 139 82
+wait 1
+click 436 75
+wait 1
+move 401 539
+wait 1
+shot placed
+# Sacrifice: level 2's dialog over the window; an offer by a click, the other by its key; its OK
+click 401 539
+wait 1.5
+shot level
+click 468 432
+wait 1
+shot offer
+key 1
+wait 1
+key Return
+wait 1.5
+shot again
+# The Quiet Eye of the Dragon's box, held
+rdown 209 377
+wait 1
+shot held
+rup
+wait 1
+# The creatures' screen: the Wolf Riders, one by the bar, their type's dialog, all of them
+click 647 440
+wait 1
+shot creatures
+click 257 144
+wait 1
+click 460 490
+wait 1
+shot one
+click 257 144
+wait 1
+shot type
+key Return
+wait 1
+click 278 539
+wait 1
+shot most
+click 401 539
+wait 1.5
+shot given
+# Back to the artifacts, Titan's Gladius on the cursor; Done
+click 647 440
+wait 1
+click 165 377
+wait 1
+shot gladius
+click 647 538
+wait 1.5
+shot left
+# Down and Up again: the window again; everything laid, its button and the backpack's dead; the
+# Helmet worn again: everything's alive by it alone; Escape is Done's
+key Down
+wait 1.5
+key Up
+wait 1.5
+shot back
+click 524 539
+wait 1
+move 401 300
+wait 1
+shot all
+click 436 75
+wait 1
+click 265 43
+wait 1
+move 401 300
+wait 1
+shot worn-only
+key Escape
+wait 1.5
+shot escape
+# Down and Up once more: Enter leaves
+key Down
+wait 1.5
+key Up
+wait 1.5
+key Return
+wait 1.5
+shot after
+quit

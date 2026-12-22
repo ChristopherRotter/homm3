@@ -27,7 +27,7 @@ use h3_heroes::{HeroDetails, PrimarySkill};
 use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, SignedX87, X87};
 use h3_towns::TownRuleset;
 
-use super::super::artifacts::Valued;
+use super::super::artifacts::{self, Valued};
 use super::super::conditions::{self, MUST};
 use super::super::fight::{self, Factors, Fighter, Opponent};
 use super::super::spells::SpellGains;
@@ -198,6 +198,13 @@ pub(in crate::computer) fn rules_edited(
         key: key("t:trail"),
         name: "Trail".into(),
         cost: core::num::NonZeroU16::new(70).unwrap(),
+    });
+    // A path of 40 (road 1), on none either: cheaper than what a diagonal at the straight price
+    // leaves (ADV-MOV-005; AI-Q101's flight test).
+    adventure.roads.push(h3_adventure::RoadDef {
+        key: key("t:path"),
+        name: "Path".into(),
+        cost: core::num::NonZeroU16::new(40).unwrap(),
     });
     for k in MORE {
         adventure.object_types.push(entered(
@@ -481,6 +488,8 @@ pub(in crate::computer) fn rules_edited(
         guard_factor: core::num::NonZeroU16::new(3).unwrap(),
         free_level: 1,
     });
+    // A map of two levels too (E12 T40: a patrol holds on its hero's level).
+    params.max_levels = core::num::NonZeroU8::new(2).unwrap();
     params.market = Some(MarketParamsDef {
         cost: key("t:gold"),
         values: core::iter::once(("t:gold", 1))

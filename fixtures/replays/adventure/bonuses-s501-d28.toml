@@ -297,7 +297,7 @@ checkpoints = [
 ]
 
 [replay]
-format = 41
+format = 44
 engine = "0.1.0"
 seed = "501"
 difficulty = 1
@@ -317,7 +317,7 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x87cb52b5668c7788"
+ruleset_hash = "0x65618d9da75fd099"
 adventure_ruleset_hash = "0x34d5601679d5445b"
 town_ruleset_hash = "0xfb958b4a7a88cfd7"
 rng = "xoshiro256starstar+splitmix64"
@@ -331,7 +331,7 @@ checkpoint_every = 25
 [map]
 path = "fixtures/maps/e08-bonuses-36.h3m"
 hash = "0x25a3fac98e5682f3"
-import_version = 41
+import_version = 42
 
 [result]
 day = 29

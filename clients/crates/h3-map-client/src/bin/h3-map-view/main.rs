@@ -5,9 +5,9 @@
 use std::process::ExitCode;
 
 use h3_map_client::{
-    army, book, connect, creature, gate, hall, hero, market, meeting, play, records, recruit,
-    render, sequences, situation, split, tavern, thieves_window, town, town_frames, town_window,
-    university, window,
+    altar, army, book, connect, creature, gate, hall, hero, hill_fort, market, meeting, play,
+    records, recruit, render, sequences, situation, split, tavern, thieves_window, town,
+    town_frames, town_window, university, window, world,
 };
 
 const USAGE: &str = "\
@@ -31,7 +31,8 @@ commands:
           .msk and the owners' and towns' pictures (design §2.9); the map's sounds (E24 M2 T5):
           every ambient loop and step sound in the sound archives, decoded, every terrain's music
           in <install>/MP3, decoded. It exits 1 on a problem. <dir> defaults to
-          $H3_INSTALL, then to the repository's original-data/install.
+          $H3_INSTALL, then to the repository's original-data/install, then to the
+          installation h3-client finds.
   render <map.h3m> --view <x>,<y>[,<z>] [--at <ms>] [--cycles <k>] [--live <live.toml>]
          [--record <r.jsonl> [--packs <dir>] [--check]] [--viewer <0-7>]
          [--hidden <x0>,<y0>,<x1>,<y1>]... [--bugs fixed|original]
@@ -146,6 +147,24 @@ commands:
           icon:<i>, background, box, or <x>,<y>), key:<enter|escape>; the engine's four skills
           first. Open: alone on a black screen, the original's profile, its boxes, page and
           status line printed; closed: the hero's skills and the treasury.
+  altar <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
+          [--input <input>]... [--level-up <facts>]... [--shown <group>,<frame>] [--before-sod]
+          [--install <dir>] [--map <dir>] [--packs <dir>]
+          draws the Altar of Sacrifice's window (E24 M6 T6f) the engine opens when Red's hero <k>
+          (default 0) of the situation's map begun with the repository's packs steps one tile
+          onto an Altar, after the inputs in their order: hover:<spot>, click:<spot>,
+          press:<spot>, rpress:<spot>, release, rrelease (a spot worn:<p>, backpack:<i>,
+          place:<k>, slot:<s>, side:<s>, an item's name, bar-left, bar-right, or <x>,<y>),
+          key:<enter|escape|1|2>; --level-up <level>:<primary>:<left>,<right> the original's own
+          draw of a level-up's dialog, --shown a creature type's dialog's creature. Open: alone
+          on a black screen, the original's profile, its boxes, what it holds, the hero as it
+          leaves it and the cursor printed; closed: the hero.
+  world <map.h3m> --view <x>,<y>[,<z>] [render's options] [--spell <3|5> --mastery <0-3>]
+          [--input <input>]...
+          draws the view of the world (E24 M6 T6g) over the still `render` draws, for View Earth
+          (3) or View Air (5) at a mastery or the plain view, after the inputs in their order:
+          move:<x>,<y>, press:<x>,<y>, click:<x>,<y>, release, key:<scan code>, keydown:<scan
+          code>. Prints each drawing's part of the map, `puzzle` and `closed`.
   market <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
           [--input <input>]... [--install <dir>] [--map <dir>] [--packs <dir>]
           draws the map's market window (E24 M6 T6d1) the engine opens when Red's hero <k>
@@ -155,6 +174,17 @@ commands:
           transfer, give:<r>, take:<r>, player:<k>, bar-left, bar-right, background, or <x>,<y>),
           key:<enter|escape>. Open: alone on a black screen, the original's profile, its box,
           screen, picks, amount and status line printed; closed: each player's treasury.
+  hill-fort <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
+          [--type-shown <group>,<frame>] [--input <input>]... [--install <dir>] [--map <dir>]
+          [--packs <dir>]
+          draws a Hill Fort's window (E24 M6 T6e) the engine opens when Red's hero <k> (default
+          0) of the situation's map begun with the repository's packs steps one tile onto a Hill
+          Fort, after the inputs in their order: hover:<spot>, click:<spot>, press:<spot>,
+          rpress:<spot>, release, rrelease (a spot ok, all, portrait, title, status, row:<i>,
+          creature:<i>, count:<i>, gold:<i>, second:<i>, sum:<r>, or <x>,<y>),
+          key:<enter|escape|1-7|a>; a creature's dialog's picture at --type-shown. Open: alone on
+          a black screen, the original's profile, its boxes, rows' states and status line
+          printed; closed: the hero's army and the treasury.
   tavern <situation.toml> --step <up|down|left|right> --out <dir> [--hero <k>]
          [--input <ms>:<input>]... [--shot <ms>]... [--missing <0|1>] [--rumour <rumour>]
          [--install <dir>] [--map <dir>] [--packs <dir>]
@@ -268,7 +298,8 @@ commands:
           panels' hotkeys are the original's letters (E24 M3 T6b1), Space chooses the selected
           hero again and visits what it stands on (T6b3), Enter and Escape a message box's OK and
           Cancel (E24 M4 T1a), 1 and 2 a level-up's offers (T2c). A user's file (--keys, else
-          keys.toml in the working directory when there is one; its [map] table, the battle window's
+          keys.toml in the working directory, else in the player's folder, when there is one:
+          clients/README.md; its [map] table, the battle window's
           [battle]) overrides the defaults command by command, e.g. `[map]` then `pause =
           [\"P\"]`, `quit = [\"Escape\", \"Ctrl+F12\"]` (the commands: scroll-north ...
           scroll-north-west, hero-north ... hero-north-west, kingdom-overview, underground,
@@ -313,12 +344,16 @@ commands:
           Auto Combat), `#` a comment; a line for each. --records writes each human's record at
           the end (`<stem>.player-<k>.jsonl`, for `record`), --replay the game's adventure replay
           (for `h3 adventure verify` and `h3-server record`).
-  connect <ws://…|wss://…> (--upload <map.h3m> --rules <id> | --offer <id> | --game <id>)
-          --player <index> [--computer <index>]… [--token <t>] [--name <display>]
+  connect <ws://…|wss://…> ((--upload <map.h3m> --rules <id> | --offer <id> | --game <id>)
+          --player <index> [--computer <index>]… [--token <t>]
+          | (--host <name> --map <map.h3m> [--rules <id>] [--colour <c>] [--difficulty <d>]
+          [--duration <minutes>|unlimited] [--begin-when <n>] | --join <id|name>)
+          [--town <t>] [--hero <type>] [--bonus <b>] [--say <line>]…) [--name <display>]
           [--pins <file>] [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>]
-          [--record <file>] [--window [--install <dir>] [--map <dir>] [--keys <file>]
-          [--scale <n>] [--mute] [--bugs fixed|original] [--check <s> | --measure <s>]
-          [--drawn-cursor] [--pressed]]
+          [--drop-battle <day>] [--lose <day>] [--resign <day> | --leave <day>] [--seats <file>]
+          [--record <file>] [--window [--install <dir>] [--map <dir>] [--keys <file>] [--scale <n>]
+          [--mute] [--bugs fixed|original] [--check <s> | --measure <s>] [--drawn-cursor]
+          [--pressed]]
           a seat of a server's whole game, headless (E24 M8 T4a): dials the server, checks its
           welcome (its key pinned per address in --pins, default pins.txt), creates a game of the
           map file under the server's rules for hosts' maps (--upload, --rules) or of its offer
@@ -331,10 +366,17 @@ commands:
           (its open decision's first answer, else End Turn) until the game ends or its view's day
           is past --days; a line per step. Once its view shows day --drop (outside a battle) it
           drops its connection and re-takes the seat by its token, what it missed from the seat's
-          record (E24 M8 T4c). At the end it checks the seat's record against the server's (the
-          part the server keeps, byte for byte), writes it to --record and tells the other
-          players' chat lines it heard (E24 M8 T5c3: `heard from player <k>: <line>`, a whisper
-          `whispered by …`). With --window (E24 M8 T5a) the seat is played by hand in a window
+          record (E24 M8 T4c); --drop-battle does so inside its first battle from that day on, once
+          a command of its own was answered there. A connection lost by itself is dialed again until
+          the seat is back (E24 M8 T8a: five minutes at most without --window); --lose closes it so
+          at a day, for two seconds. The seat's token is kept in --seats (default seats.toml beside
+          --pins) and taken from there when --game is joined without --token, forgotten once it
+          takes nothing (E24 M8 T8b); in its first turn from day --resign on the seat gives its
+          player up for good, from day --leave on it leaves the server, its token good. At the end
+          it checks the seat's record against the server's (the part the server keeps, byte for
+          byte), writes it to --record and tells the other players' chat lines it heard (E24 M8
+          T5c3: `heard from player <k>: <line>`, a whisper `whispered by …`). With --window (E24 M8
+          T5a) the seat is played by hand in a window
           (play's window flags, the rules compiled from --packs): its view opens at the seat's
           turn and stays through the other players' turns (End Turn waits for its next turn, the
           others' turns then played as a computer's; the reach and the hall's offer asked without
@@ -343,6 +385,15 @@ commands:
           the seat, the view living on. An unattended run's battles are played by hand too (the
           window's mouse and keys), unless --pressed (E24 M8 T6a): then the battle client's
           presser plays the seat's turns and closes the result, as play's.
+          Through a game in setup (E24 M8 T7b3), the original's network scenario screen by flags:
+          --host opens one named <name> with the map file --map under --rules (default the
+          server's first), takes --colour (red to pink or 0 to 7; default the server's), sets
+          --difficulty (easy to impossible or 0 to 4) and --duration (a turn's minutes), and
+          begins once --begin-when slots hold a colour (default 2); --join waits for the setup of
+          that id or name and joins it. Both set their own --town (castle to conflux, 0 to 8 or
+          random), --hero (a hero type's number, or random) and --bonus (random, artifact, gold,
+          resource) and say each --say to the others. A line for each arrival, leaving, choice,
+          line and refusal; the begun game's seat then plays on as above.
 ";
 
 fn main() -> ExitCode {
@@ -397,8 +448,29 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some((command, rest)) if command == "altar" => match altar::Options::parse(rest) {
+            Ok(options) => altar::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
         Some((command, rest)) if command == "market" => match market::Options::parse(rest) {
             Ok(options) => market::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "hill-fort" => match hill_fort::Options::parse(rest) {
+            Ok(options) => hill_fort::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "world" => match world::Options::parse(rest) {
+            Ok(options) => world::run(&options),
             Err(message) => {
                 eprintln!("{message}");
                 ExitCode::from(2)

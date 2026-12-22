@@ -1700,7 +1700,8 @@ impl Granted<'_> {
 /// points (35), the morale (14, 16) and the luck (11, 13); the resources (each type, a loss below
 /// −100 000); the artifacts (8); the spells (9: two in a box tell 188, even over the map's
 /// text); the creatures (21: 185 for one, 186 for more) — the map's `text` in the first box
-/// alone; and what the panels show after the last box closes (*provisional*: the skills each
+/// alone, one no part shows in a box without a picture; and what the panels show after the last
+/// box closes (*provisional*: the skills each
 /// learned, the spells each new, the artifacts each with room; since E24 M4 T2c the experience,
 /// given last with its levels: `hero_gain_experience`).
 #[must_use]
@@ -1831,6 +1832,17 @@ pub fn rewards(
         });
     }
     g.flush();
+    // A text no part's box showed in one of its own (E24 M8 T9, read: 0x4A09FD, the last box's
+    // test is its text's, not its pictures'): an event's of a text alone.
+    if !g.text.is_empty() {
+        g.boxes.push(Reward {
+            told: Told {
+                text: core::mem::take(&mut g.text),
+                pictures: Vec::new(),
+            },
+            shows: core::mem::take(&mut g.shows),
+        });
+    }
     let gain = Gain {
         experience: i32::try_from(rewards.experience).unwrap_or(i32::MAX),
         skills: rewards.primary.map(|v| i8::try_from(v).unwrap_or(i8::MAX)),
@@ -1953,14 +1965,20 @@ pub fn town_lost(texts: &Catalogue, player: u8, original: bool) -> Told {
 /// *provisional*: the last is one day left, not read), the crest.
 #[must_use]
 pub fn days_left(texts: &Catalogue, player: u8, days: i32, original: bool) -> Told {
-    let name = player_name(texts, player, original);
+    days_named(texts, (player, &player_name(texts, player, original)), days)
+}
+
+/// The box of [`days_left`] for the player of the colour `player` named `name` (E24 M8 T8b: a hot
+/// seat's typed name).
+#[must_use]
+pub fn days_named(texts: &Catalogue, (player, name): (u8, &str), days: i32) -> Told {
     let text = if days > 1 {
         let args = Args::new()
-            .text("player", &name)
+            .text("player", name)
             .number("days", i64::from(days));
         texts.text("map.turn.days-left", &args)
     } else {
-        texts.text("map.turn.last-day", &Args::new().text("player", &name))
+        texts.text("map.turn.last-day", &Args::new().text("player", name))
     };
     Told {
         text,

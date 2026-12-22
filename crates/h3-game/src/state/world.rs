@@ -9,7 +9,8 @@
 //! lane's `TRAPS.md`).
 //!
 //! What the game's part keeps (survey §5.2's rows 4, 11's and 28's details, 19, 25, 27, 31, 39):
-//! - **What the viewer is shown, from its observation:** the heroes' types and the armies the game
+//! - **What the viewer is shown, from its observation's parts** (each asked by itself: the whole
+//!   observation would be half the world's cost): the heroes' types and the armies the game
 //!   shows (an ally's, GAM-TEM-004; its meeting's, GAM-TEM-003; since E12 T32 every other
 //!   player's hero's as its quick view shows it, ADV-INF-007, [`quick_army`]; a fringe hero's,
 //!   level 0, guessed; since E12 T33 one whose view shows a count of 0, a disguise at Advanced
@@ -44,7 +45,7 @@
 //!   player's none; no rest (never seen).
 //! - **The calendar:** the scenario's conditions; of the timed events those that fire for the
 //!   viewer today (its observation's), of what the build's turn start told the viewer's
-//!   projection, its adventure events left out (E09 T92a: they name objects by this game's index);
+//!   projection, its adventure events left out (E09 T92a: nothing reads them in a world);
 //!   whether a town has events, the world's towns' (`h3_towns`' world keeps none).
 //! - **The streams:** the master seed `seed`, every stream from it (the game's, the towns', the
 //!   taverns', each player's), as a new game's.
@@ -56,22 +57,22 @@
 //!   finder (GAM-SCO-001, a human's find, told to its team) the viewer alone, else none.
 //!
 //! **Property 1's gaps** (each stated by the tests): another player's town's garrison-hero mark at
-//! the popup's top level (T6e3: no hero id to keep it with); an open garrison exchange's view
-//! names its garrison by object index, which the world numbers anew; another player's hero's facts
-//! at its quick view's top level (E12 T32, ADV-INF-007: its primary skills, spell points, morale
-//! and luck derive from details the world guesses); another player's hero disguised to the viewer
-//! (E12 T33, ADV-INF-008): its quick view's stacks and army by slot, since the world keeps no
-//! other player's day spells (its Disguise among them) and so shows the world's army as it is.
+//! the popup's top level (T6e3: no hero id to keep it with); another player's hero's facts at its
+//! quick view's top level (E12 T32, ADV-INF-007: its primary skills, spell points, morale and luck
+//! derive from details the world guesses); another player's hero disguised to the viewer (E12 T33,
+//! ADV-INF-008): its quick view's stacks and army by slot, since the world keeps no other player's
+//! day spells (its Disguise among them) and so shows the world's army as it is.
 
 use alloc::collections::BTreeMap;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
+use core::cell::OnceCell;
 
 use h3_adventure::{
     AdventureRuleset, AdventureState, HireSource, MarketPlace, MarketScreen, Mission, ObjectTypeId,
     Pos, WorldShown,
 };
-use h3_content::{HeroTypeId, Ruleset};
+use h3_content::{FRINGE_SHOWS_OBJECTS, HeroTypeId, Ruleset};
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactPlace, HeroDetails, Position};
 use h3_kernel::{Rng, StreamId};
@@ -79,8 +80,11 @@ use h3_towns::TownShown;
 
 use super::{Calendar, Decision, GameState, Holder, NO_GRAIL_FINDER, PlayerState};
 use crate::conditions::{Conditions, Goal, Loss, Victory};
-use crate::observe::{DecisionView, GameObservation, MarketSeen, Viewer, observe, project};
+use crate::garrisons::{MapGarrisonView, garrison_views};
+use crate::glance::quick_view;
+use crate::observe::{DecisionView, MarketSeen, Viewer, decision, project};
 use crate::setup::{DEFAULT_EXPERIENCE, HeroDetailsSetup, hero_details};
+use crate::town::view::{TownView, views_of};
 use crate::treasury::Treasuries;
 use crate::{GameEvent, GameRuleset};
 use crate::{HeroQuickView, TavernHeroView};
@@ -94,19 +98,25 @@ impl GameState {
     /// what it may not know give one world; the world of a world is that world.
     #[must_use]
     pub fn world(&self, rules: &GameRuleset, viewer: PlayerId, seed: u64) -> Self {
-        let seen = observe(self, rules, Viewer::Player(viewer));
         let (core, part) = (rules.core(), rules.adventure());
+        let seen = Seen::of(self, rules, viewer);
         let levels = self.levels(&seen);
-        let hero_type = |hero: HeroId| info(&seen, hero).map(|info| info.hero_type);
+        let hero_type = |hero: HeroId| self.hero(hero).map(|details| details.hero_type);
+        // The viewer's heroes' Visions, asked by every quick view, looked up at the first.
+        let seers = OnceCell::new();
         // E12 T32: the army a quick view shows (ADV-INF-007); a fringe hero's level 0 shows
         // none, so the world guesses it from its type. E12 T33 (ADV-INF-008): a view showing a
         // count of 0 shows a disguise at Advanced or better (a hero's stack is never empty), whose
         // types may be false too: guessed likewise (the view's own fact, so two games the viewer
-        // tells apart by nothing give one world).
+        // tells apart by nothing give one world). Its facts at the top level are not derived: the
+        // world keeps none (property 1's gaps).
         let army = |hero: HeroId| {
-            let quick = info(&seen, hero).and_then(|info| info.quick.as_ref());
+            let quick = self.adventure.hero(hero).map(|hero| {
+                let seers = seers.get_or_init(|| crate::visions::seers(self, rules, viewer));
+                quick_view((self, rules), hero, (viewer, seers), &mut Some(None))
+            });
             (quick.filter(|quick| quick.level > 0 && !shows_zero(quick)))
-                .map(|quick| quick_army(part, quick))
+                .map(|quick| quick_army(part, &quick))
         };
         let garrison_level = |index: usize| {
             (levels.binary_search_by_key(&index, |&(at, _)| at)).map_or(0, |at| levels[at].1)
@@ -116,15 +126,15 @@ impl GameState {
             army: &army,
             garrison_level: &garrison_level,
             window: self.window(viewer),
-            merchants: merchants(&seen),
+            merchants: self.merchants(rules, viewer),
             offer: self.decision(viewer),
-            grail: grail::grail(self, rules, (viewer, &seen)),
+            grail: grail::grail(self, rules, viewer),
         };
         let mut adventure = self.adventure.world(core, part, viewer, &shown);
-        let towns = self
-            .towns
-            .world(rules.towns(), &|town| town_shown(&seen, town));
-        let known = self.known(core, (viewer, &seen), &adventure);
+        let towns = self.towns.world(rules.towns(), &|town| {
+            self.town_shown(core, &seen, (town, &adventure))
+        });
+        let known = self.known(core, viewer, &adventure);
         let count = known
             .keys()
             .next_back()
@@ -193,20 +203,66 @@ impl GameState {
 
     /// The level at which `seen`'s viewer sees each map garrison's and town's army, by its object
     /// index in this game, in index order (none at level 0: not listed).
-    fn levels(&self, seen: &GameObservation) -> Vec<(usize, u8)> {
+    fn levels(&self, seen: &Seen) -> Vec<(usize, u8)> {
         let map = self.adventure.map();
         let towns = (seen.towns.iter()).filter_map(|view| {
             map.town_object(view.town)
                 .map(|at| (at, view.garrison.level))
         });
-        let garrisons = (seen.garrisons.iter()).filter_map(|view| {
-            index_of(&self.adventure, (Some(view.object_type), view.anchor))
-                .map(|at| (at, view.garrison.level))
+        // The views are the garrisons' in object order, each named by its type and anchor.
+        let mut views = seen.garrisons.iter().peekable();
+        let garrisons = crate::garrisons::indices(self).filter_map(|at| {
+            let object = &map.objects()[at];
+            let named = (object.object_type, object.anchor);
+            (views.next_if(|view| (Some(view.object_type), view.anchor) == named))
+                .map(|view| (at, view.garrison.level))
         });
         let mut levels: Vec<(usize, u8)> = towns.chain(garrisons).collect();
         // An object is a town or a map garrison, never both.
         let _ = h3_kernel::order::sort_by_unique_key(&mut levels, |&(at, _)| at);
         levels
+    }
+
+    /// Whether the Artifact Merchants' window is open to `viewer`: its first open decision a
+    /// town's market showing its stock (`WorldShown::merchants`, TWN-STK-001).
+    fn merchants(&self, rules: &GameRuleset, viewer: PlayerId) -> bool {
+        // The view is built only while the player holds a market open.
+        let view = (self.market(viewer)).and_then(|_| decision(self, rules, viewer));
+        matches!(view, Some(DecisionView::Market(view))
+            if matches!(view.place, MarketSeen::Town(_)) && view.offers.screens.contains(&MarketScreen::Buy))
+    }
+
+    /// What `seen`'s viewer is shown of `town` (`TownShown`, E31 T6e3): its buildings, the popup's
+    /// top level or its view by its view's parts, its object alone where the map shows only that (a
+    /// tile of it on the viewer's fringe, under `ADV-QUIRK-1`; `world` the adventure map's world,
+    /// whose tiles near the viewer alone have a terrain); none.
+    fn town_shown(
+        &self,
+        core: &Ruleset,
+        seen: &Seen,
+        (town, world): (TownId, &AdventureState),
+    ) -> Option<TownShown> {
+        if let Some(view) = seen.town(town) {
+            let owned = view.owner.is_some();
+            return Some(if view.buildings.is_some() {
+                TownShown::Buildings
+            } else if view.owner_facts.is_some() {
+                TownShown::Top { owned }
+            } else {
+                TownShown::Seen { owned }
+            });
+        }
+        let map = self.adventure.map();
+        let near = |pos: Pos| {
+            let tile = world.map().tile(pos);
+            tile.is_some_and(|tile| usize::from(tile.terrain.raw()) < core.terrains().len())
+        };
+        (map.town_object(town))
+            .filter(|_| core.quirks().is_enabled(FRINGE_SHOWS_OBJECTS))
+            .filter(|&at| map.objects()[at].tiles(map).any(near))
+            .map(|at| TownShown::Object {
+                owned: self.adventure.owner(at).is_some(),
+            })
     }
 
     /// The object whose window is open to `viewer`, by its index in this game: a hire window's or
@@ -231,17 +287,29 @@ impl GameState {
     fn known(
         &self,
         core: &Ruleset,
-        (viewer, seen): (PlayerId, &GameObservation),
+        viewer: PlayerId,
         adventure: &AdventureState,
     ) -> BTreeMap<HeroId, Known> {
         let mut known = BTreeMap::new();
-        for info in &seen.heroes {
-            let owner = adventure.hero(info.id).map_or(viewer, |hero| hero.owner);
-            let details = info.details.clone();
-            let details = details.or_else(|| guessed(core, info.hero_type).map(Arc::new));
-            known.insert(info.id, (info.hero_type, details, self.colour(owner)));
+        let ally = self.meeting_ally_of(viewer);
+        // The heroes the viewer sees (the world's on the map) and its own garrison heroes.
+        let held = (self.adventure.town_heroes().iter()).map(|(_, hero)| hero);
+        let held = held.filter(|hero| hero.owner == viewer);
+        let recorded = (adventure.heroes().iter().chain(held)).filter_map(|hero| {
+            // Every hero on the map or in a garrison has its details in the store, at its id.
+            (self.heroes.get(usize::from(hero.id.raw()))).map(|record| (hero, record))
+        });
+        for (hero, record) in recorded {
+            let shown = hero.owner == viewer || ally == Some(hero.id);
+            let details = if shown {
+                Some(Arc::clone(record))
+            } else {
+                guessed(core, record.hero_type).map(Arc::new)
+            };
+            let kept = (record.hero_type, details, self.colour(hero.owner));
+            known.insert(hero.id, kept);
         }
-        for view in seen.tavern.iter().flatten() {
+        for view in crate::town::tavern::views(self, viewer).iter().flatten() {
             let details = tavern_details(core, view).map(Arc::new);
             known.insert(view.hero.id, (view.hero.hero_type, details, None));
         }
@@ -278,6 +346,37 @@ impl GameState {
             })
             .collect();
         Treasuries::from_rows(kinds, &rows)
+    }
+}
+
+/// What the viewer is shown of the game that its world asks more than once: its views of the towns
+/// and of the map garrisons, as its observation holds them ([`crate::observe::observe`]; the
+/// observation itself, its view of every tile and object, cost as much as the rest of the world,
+/// so the world asks each thing it needs of what builds that part).
+struct Seen {
+    /// The towns a tile of which it explored, in `TownId` order (TWN-VEW-001 to -004).
+    towns: Vec<TownView>,
+    /// The map garrisons a tile of which it explored, in object order (ADV-GAR-006).
+    garrisons: Vec<MapGarrisonView>,
+}
+
+impl Seen {
+    /// What `viewer` is shown of `state`.
+    fn of(state: &GameState, rules: &GameRuleset, viewer: PlayerId) -> Self {
+        let towns: Vec<TownId> = (0..=u16::MAX)
+            .take(state.adventure.map().towns().len())
+            .map(TownId::new)
+            .collect();
+        Self {
+            towns: views_of(state, rules, viewer, &towns),
+            garrisons: garrison_views(state, rules, viewer),
+        }
+    }
+
+    /// The viewer's view of `town`, if it has one.
+    fn town(&self, town: TownId) -> Option<&TownView> {
+        let at = self.towns.binary_search_by_key(&town, |view| view.town);
+        at.ok().map(|at| &self.towns[at])
     }
 }
 
@@ -380,7 +479,7 @@ impl Calendar {
                 .map_while(|town| towns.town_static(town))
                 .any(|kept| !kept.events.is_empty()),
             // E09 T92a: the viewer's projection of what the build's turn start told, its
-            // adventure events left out (they name objects by this game's index).
+            // adventure events left out (nothing reads them in a world).
             start_events: (self.start_events.iter())
                 .filter_map(|event| project(event, Viewer::Player(viewer)))
                 .filter(|event| !matches!(event, GameEvent::Adventure(_)))
@@ -392,11 +491,6 @@ impl Calendar {
         let events = !world.events.is_empty() || !world.start_events.is_empty();
         (world.town_events || events || special).then(|| Arc::new(world))
     }
-}
-
-/// `seen`'s hero of id `hero`, if it shows one.
-fn info(seen: &GameObservation, hero: HeroId) -> Option<&crate::observe::HeroInfo> {
-    seen.heroes.iter().find(|info| info.id == hero)
 }
 
 /// Whether a quick view shows a stack's count as 0 (E12 T33, ADV-INF-008): only Disguise at
@@ -426,35 +520,6 @@ fn quick_army(part: &AdventureRuleset, quick: &HeroQuickView) -> Vec<ArmyStack> 
         .collect()
 }
 
-/// Whether the Artifact Merchants' window is open to `seen`'s viewer: a town's market showing its
-/// stock (`WorldShown::merchants`, TWN-STK-001).
-fn merchants(seen: &GameObservation) -> bool {
-    matches!(&seen.decision, Some(DecisionView::Market(view))
-        if matches!(view.place, MarketSeen::Town(_)) && view.offers.screens.contains(&MarketScreen::Buy))
-}
-
-/// What `seen`'s viewer is shown of `town` (`TownShown`, E31 T6e3): its buildings, the popup's top
-/// level or its view by its view's parts, its object alone where the map shows only that; none.
-fn town_shown(seen: &GameObservation, town: TownId) -> Option<TownShown> {
-    match seen.towns.iter().find(|view| view.town == town) {
-        Some(view) => {
-            let owned = view.owner.is_some();
-            Some(if view.buildings.is_some() {
-                TownShown::Buildings
-            } else if view.owner_facts.is_some() {
-                TownShown::Top { owned }
-            } else {
-                TownShown::Seen { owned }
-            })
-        }
-        None => (seen.adventure.objects.iter())
-            .find(|object| object.town == Some(town))
-            .map(|object| TownShown::Object {
-                owned: object.owner.is_some(),
-            }),
-    }
-}
-
 /// The index of the object of `named` (its type and anchor) in `adventure`, the static map's or
 /// one added in play; none.
 fn index_of(adventure: &AdventureState, named: (Option<ObjectTypeId>, Pos)) -> Option<usize> {
@@ -462,15 +527,6 @@ fn index_of(adventure: &AdventureState, named: (Option<ObjectTypeId>, Pos)) -> O
         .map_while(|at| adventure.object(at).map(|object| (at, object)))
         .find(|(_, object)| (object.object_type, object.anchor) == named)
         .map(|(at, _)| at)
-}
-
-impl GameState {
-    /// The index in this game of the object its player's `world` holds at `index`, the inverse of
-    /// the world's numbering by type and anchor ([`renumbered`]; E31 T6g: the fair player names a
-    /// map garrison by its world's index, the game by its own); `usize::MAX` for none.
-    pub(crate) fn index_from_world(&self, world: &Self, index: usize) -> usize {
-        renumbered(&world.adventure, &self.adventure, index)
-    }
 }
 
 /// The world's index of `game`'s object `old` (by its type and anchor: an object the decision

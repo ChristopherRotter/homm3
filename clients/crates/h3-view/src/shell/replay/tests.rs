@@ -406,6 +406,46 @@ fn the_multiplayer_dialog_and_the_hot_seat_take_the_harness_s_inputs() {
 }
 
 #[test]
+fn the_second_stage_is_answered_as_the_harness_s_wine_answers_it() {
+    // E24 M8 T7c (`net-search`, `net-host`): the network opens at once with an address, no
+    // session listed; a search finds nothing, its box's button found by `until-button` and
+    // `press`; a session's opening fails and ends the dialog with no box.
+    let steps = [
+        "click:643,70",
+        "click:649,180",
+        "type:Anna",
+        "click:578,271",
+        "shot:stage2",
+        "click:578,271",
+        "type:1",
+        "click-wait:342,353:7000",
+        "until-button:ok",
+        "shot:not-found",
+        "press:ok",
+        "shot:closed",
+        "click:578,157",
+        "shot:host",
+        "click:342,353",
+        "check:new_game_menu",
+    ];
+    let (seen, stop, r) = replay(false, &steps);
+    assert_eq!((stop, r.screen()), (None, Screen::GameType(Game::New)));
+    assert_eq!(seen.len(), 4);
+    let (_, stop, r) = replay(false, &steps[..9]);
+    assert_eq!(stop, None);
+    let Some(Front::Multiplayer(m)) = r.front() else {
+        panic!("the dialog")
+    };
+    assert!(m.question().is_some() && m.sessions().is_some());
+    // The original takes no move at Search's OK: the line keeps Search's hint under the box.
+    assert_eq!(m.status(), "hint search");
+    // Cancel closes the network: nothing answered.
+    let (_, stop, r) = replay(false, &[&steps[..4], &["key:Escape"]].concat());
+    assert_eq!((stop, r.screen()), (None, Screen::Multiplayer(Game::New)));
+    assert!(matches!(r.front(), Some(Front::Multiplayer(m)) if m.sessions().is_none()));
+}
+
+#[test]
 fn the_client_s_replay_types_characters_and_reads_shift_chords() {
     // E27 M2 T7b: in the client's profile a typed text is the window's text input (`ö` typed,
     // no US key needed), the edits' keys and the ring the key table's commands.

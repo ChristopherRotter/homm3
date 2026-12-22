@@ -221,6 +221,7 @@ fn another_s_turn_asks_the_selected_hero_s_screen_by_its_tile_and_its_slot() {
     let asked = |at| HeroAsked {
         at,
         place: 0,
+        id: Some(16),
         waiting: true,
     };
     assert_eq!(l.hero_asked(), Some(asked(4)));
@@ -296,6 +297,7 @@ fn another_s_turn_asks_the_selected_town_s_screen_by_its_tile_and_its_slot() {
     let listed = TownAsked {
         at: 8,
         opened: TownOpened::Listed(0),
+        door: Some(Pos { x: 3, y: 2, z: 0 }),
         waiting: true,
     };
     assert_eq!(l.town_asked(), Some(listed));
@@ -501,6 +503,38 @@ fn another_s_walk_keeps_the_viewer_s_mouse_and_follows_between_its_scrolls() {
         (i32::from(walker.x) - 9, i32::from(walker.y) - 8)
     );
     assert_ne!(l.view, before);
+}
+
+#[test]
+fn a_box_before_the_viewer_s_start_after_another_s_turn_waits_for_its_button() {
+    // E24 M8 T8b (the exit's run): `ai-walk` in a server's view that takes the input, Red's next
+    // turn with a map's event's box before its start. The turn is Red's own from there: a message
+    // kept (its turn that came) closes no such box, its OK does.
+    let (mut start, actions, ms, _) = computing("ai-walk");
+    start.host = Some(Hosted {
+        others: true,
+        ..Hosted::default()
+    });
+    let last = start.turns.len() - 1;
+    start.turns[last].before = Some(Before {
+        events: vec![(laid("Gold.", Style::Ok), [0; 7])],
+        ..Before::default()
+    });
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let mut waited = false;
+    for t in 1..=ms {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+        waited |= l.drawn.waiting;
+    }
+    let before = |l: &Loop| matches!(l.boxed.as_ref().map(|b| &b.told), Some(Told::Before(_)));
+    assert!(waited && before(&l) && !l.drawn.waiting && l.drawn.computer);
+    l.keep(ms + 1);
+    l.run(ms + 1, &[]).unwrap();
+    assert!(before(&l) && l.starting.is_some());
+    l.run(ms + 2, &[Action::BoxKey(Key::Ok)]).unwrap();
+    l.run(ms + 3, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    assert!(l.boxed.is_none() && l.starting.is_none());
 }
 
 #[test]

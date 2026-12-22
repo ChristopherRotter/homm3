@@ -169,7 +169,7 @@ async fn an_uploaded_maps_computers_colour_is_archived_with_its_replay_which_ver
         None
     );
     refused(&mut a, Refusal::BadComputers).await;
-    assert!(!host::file(&data, hash).exists());
+    assert!(!host::file(&data, host::Key::of(&bytes)).exists());
     // Player 1 the computer's: the game starts with the creator's seat.
     let uploaded = a.upload_map(7, ("custom", 0, &[1]), &bytes).await;
     assert_eq!(uploaded.unwrap(), None);

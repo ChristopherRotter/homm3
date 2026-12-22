@@ -13,6 +13,7 @@
 //! `super::plan`).
 
 use alloc::vec::Vec;
+use core::cell::RefCell;
 
 use h3_adventure::{HeroOnMap, Pos, army_value};
 use h3_battle::estimate::{self, EstimateHero, Ground};
@@ -363,6 +364,66 @@ pub(super) fn captures(
     );
     estimate::run(battle, &mut a, &mut b);
     a.strength() > 0
+}
+
+/// What one hero's reads were asked for already, each by `K`, all it depends on beside them:
+/// computed once for the hero in its state.
+#[derive(Debug)]
+pub(super) struct Once<K, V = i32>(RefCell<Vec<(K, V)>>);
+
+impl<K, V> Default for Once<K, V> {
+    fn default() -> Self {
+        Self(RefCell::default())
+    }
+}
+
+impl<K, V: Clone> Once<K, V> {
+    /// The value of the key `is` knows: the one kept, else `value`'s, kept by `key`.
+    pub(super) fn of(
+        &self,
+        is: impl Fn(&K) -> bool,
+        key: impl FnOnce() -> K,
+        value: impl FnOnce() -> V,
+    ) -> V {
+        let mut kept = None;
+        if let Some((_, value)) = self.0.borrow().iter().find(|(k, _)| is(k)) {
+            kept = Some(value.clone());
+        }
+        kept.unwrap_or_else(|| {
+            let value = value();
+            self.0.borrow_mut().push((key(), value.clone()));
+            value
+        })
+    }
+}
+
+/// The fights of one hero in one state against armies without a hero or a town ([`fight`]), by the
+/// tile's ground and the army: a guard's own value asks its fight again, and on the fair player's
+/// world the groups its player knows by one word are alike.
+pub(super) type Fights = Once<(Ground, Vec<ArmyStack>)>;
+
+/// What a fight of `hero` against `army`, which no hero leads and no town holds, on `pos` is worth
+/// to the computer ([`fight`]), `fights` the hero's estimated so far.
+pub(super) fn fight_army(
+    state: &GameState,
+    rules: &GameRuleset,
+    (hero, factors, fights): (Fighter<'_>, &Factors, &Fights),
+    army: &[ArmyStack],
+    pos: Pos,
+) -> i32 {
+    let ground = ground(state, rules, pos);
+    fights.of(
+        |(on, of)| *on == ground && of == army,
+        || (ground, army.to_vec()),
+        || {
+            let opponent = Opponent {
+                hero: None,
+                army,
+                town: None,
+            };
+            fight(state, rules, (hero, factors), opponent, Some(pos))
+        },
+    )
 }
 
 /// What a fight of `hero` against `opponent` on `tile` is worth to the computer

@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 use h3_adventure::{
     AdventurePack, AdventureRuleset, AdventureSpell, AdventureSpellDef, BoatSetup, Holds,
     MarketScreen, Mission, ObjectKind, ObjectKindDef, ObjectSetup, ObjectTypeDef, OnceBonus,
-    QuestSetup, SearchAsks, SpellParams, TileMask, Visit,
+    QuestSetup, SearchAsks, SearchStart, SpellParams, TileMask, Visit,
 };
 use h3_content::{
     ArtifactDef, ContentPack, CreatureTypeId, HeroEffectDef, Ruleset, SecondarySkillDef,
@@ -36,9 +36,16 @@ use crate::computer::objects::tests::{self as fixture, Case, army, kind, object,
 use crate::tests::{adventure_pack, battle_part_with, core_pack, key, setup};
 use crate::{GameCommand, GameSetup, HeroArmy};
 
+mod patrol;
+
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
 const HERO: HeroId = HeroId::new(0);
+
+/// Red's hero 0 as it stands on the map.
+fn hero_of(state: &GameState) -> &HeroOnMap {
+    state.adventure().hero(HERO).unwrap()
+}
 const BLUE_HERO: HeroId = HeroId::new(1);
 const IMP: CreatureTypeId = CreatureTypeId::from_raw(0);
 const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
@@ -368,6 +375,15 @@ pub(in crate::computer) fn jump_rules(boats: u16) -> GameRuleset {
 /// since E31 T2j a Magic Well (`t:well`), a Magic Spring (`t:spring`) and an entered well not
 /// visited from above (`t:cave`).
 pub(in crate::computer) fn jump_rules_with(boats: u16, effect: [u16; 4]) -> GameRuleset {
+    jump_rules_edited(boats, effect, |_| {})
+}
+
+/// [`jump_rules_with`] with `edit` made to the core last (before its compile; E12 T38: its flags).
+pub(in crate::computer) fn jump_rules_edited(
+    boats: u16,
+    effect: [u16; 4],
+    edit: impl FnOnce(&mut ContentPack),
+) -> GameRuleset {
     let mut pack: ContentPack = core_pack(false);
     for (k, level, cost) in [
         ("t:summon", 1, [8, 7, 7, 7]),
@@ -409,6 +425,7 @@ pub(in crate::computer) fn jump_rules_with(boats: u16, effect: [u16; 4]) -> Game
         ..ring
     });
     crate::computer::tests::with_slips(&mut pack);
+    edit(&mut pack);
     let core = Arc::new(Ruleset::compile(&[pack], "t:faithful").unwrap());
     let mut adventure: AdventurePack = adventure_pack(vec![88, 25], 2);
     adventure.spells = [
@@ -497,10 +514,13 @@ fn jumps_of(
     jumps(
         state,
         rules,
-        Fighter {
-            on_map,
-            details: &details,
-        },
+        (
+            Fighter {
+                on_map,
+                details: &details,
+            },
+            false,
+        ),
     )
 }
 
@@ -961,6 +981,81 @@ fn a_colleague_claims_a_claimed_class_it_reaches_more_cheaply_from_its_kept_dest
     assert!(claims.iter().all(|&c| c == u16::MAX));
 }
 
+// covers: CPU-PLN-002
+#[test]
+fn a_colleague_s_search_in_its_box_reaches_what_it_does_over_the_whole_map() {
+    let rules = fixture::rules();
+    let state = world(&rules, &[("t:campfire", p(5, 1))], |s| {
+        let mut colleague = s.heroes[0].clone();
+        colleague.pos = p(5, 0);
+        s.heroes.push(colleague);
+    });
+    let case = Case::new(&state, &rules);
+    Reads::of(&case).red((&state, &rules), |planner| {
+        let whole = |start: &SearchStart| -> Vec<(Pos, u16)> {
+            let (core, part) = (rules.core(), rules.adventure());
+            let adventure = state.adventure();
+            let search =
+                adventure.computer_search(core, part, state.heroes(), start, &planner.marked());
+            let search = search.unwrap();
+            let reached = search.reached();
+            reached.map(|node| (node.pos, node.cost)).collect()
+        };
+        let start = |bound| SearchStart {
+            player: RED,
+            hero: HeroId::new(2),
+            from: p(5, 0),
+            boat: false,
+            bound,
+            points: 3000,
+            mode: SearchMode::Claims,
+            fog: planner.fog,
+            window: None,
+            jumps: SearchJumps::default(),
+            open: false,
+        };
+        // 300 points: three tiles each way, inside the box; no bound: past the box's edge, the
+        // whole row and more.
+        let sizes = [300, 0].map(|bound| {
+            let start = start(bound);
+            let reached = planner.reach_of(&start);
+            assert_eq!(reached[..], whole(&start)[..], "{bound}");
+            assert!(reached.iter().all(|&(_, cost)| bound == 0 || cost <= 300));
+            reached.iter().map(|&(at, _)| at.x).max()
+        });
+        assert_eq!(sizes, [Some(8), Some(11)]);
+    });
+}
+
+// covers: CPU-PLN-002
+#[test]
+fn the_runs_of_a_planning_search_a_colleague_s_claims_once() {
+    let rules = fixture::rules();
+    let state = world(&rules, &[("t:campfire", p(3, 0))], |s| {
+        let mut colleague = s.heroes[0].clone();
+        colleague.pos = p(2, 0);
+        s.heroes.push(colleague);
+    });
+    let case = Case::new(&state, &rules);
+    Reads::of(&case).red((&state, &rules), |planner| {
+        let claims = |budget, plans: &Plans| {
+            let search = planner.search(budget, planner.asking(None)).unwrap();
+            planner.claims(&search, plans)
+        };
+        let first = claims(1000, &Plans::default());
+        assert_eq!(claims(2000, &Plans::default()), first);
+        // From another start its own.
+        let mut plans = Plans::default();
+        let kept = Plan {
+            destination: p(5, 0),
+            beyond: 0,
+            must_go: false,
+        };
+        plans.set(HeroId::new(2), Some(kept));
+        assert_ne!(claims(2000, &plans), first);
+    });
+}
+
 // covers: CPU-WLK-015, CPU-PLN-002
 #[test]
 fn a_colleague_claims_past_the_planning_hero_but_where_it_stands_shown() {
@@ -1224,7 +1319,12 @@ fn a_hero_uncovers_the_open_ground_it_sees_at_the_fog_s_edge() {
                 s.map.tiles[at].terrain = TerrainId::from_raw(terrain);
             }
         });
-        frontier(&state, &rules, (RED, fog, &Left::default()), edge)
+        frontier(
+            &state,
+            &rules,
+            (hero_of(&state), fog, &Left::default()),
+            edge,
+        )
     };
     let fair = |objects, terrain: &[(Pos, u16)]| of(objects, terrain, SearchFog::Human);
     // Clockwise from up: the right one first.
@@ -1255,7 +1355,7 @@ fn a_hero_uncovers_the_open_ground_it_sees_at_the_fog_s_edge() {
     let beyond = frontier(
         &state,
         &rules,
-        (RED, SearchFog::Human, &Left::default()),
+        (hero_of(&state), SearchFog::Human, &Left::default()),
         hidden(1, 0),
     );
     assert_eq!(beyond, None);
@@ -1279,7 +1379,7 @@ fn a_teleporter_whose_exit_the_player_never_saw_is_where_it_looks() {
             s.map.tiles = [&s.map.tiles[..], &s.map.tiles].concat();
         });
         let of = |state: &GameState, left: &Left, pos| {
-            frontier(state, &rules, (RED, SearchFog::Human, left), pos)
+            frontier(state, &rules, (hero_of(state), SearchFog::Human, left), pos)
         };
         // Red's world keeps the near one alone; the game's own channels show both.
         let world = state.world(&rules, RED, 3);
@@ -1294,7 +1394,7 @@ fn a_teleporter_whose_exit_the_player_never_saw_is_where_it_looks() {
     // A one-way monolith's exit leads nowhere.
     let exit = vec![object(&rules, "t:exit", near)];
     let state = fixture::game(&rules, exit, |s| s.heroes[1].pos = p(11, 11));
-    let fog = (RED, SearchFog::Human, &Left::default());
+    let fog = (hero_of(&state), SearchFog::Human, &Left::default());
     assert_eq!(frontier(&state, &rules, fog, near), None);
 }
 

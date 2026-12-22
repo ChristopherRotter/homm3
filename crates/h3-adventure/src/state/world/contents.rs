@@ -78,6 +78,8 @@ pub(super) struct Viewer<'a> {
     pub(super) player: PlayerId,
     /// What the game shows it.
     pub(super) shown: &'a WorldShown<'a>,
+    /// The object its open offer names ([`WorldShown::offer`]), looked up once.
+    pub(super) asked: Option<usize>,
 }
 
 impl AdventureState {
@@ -96,14 +98,20 @@ impl AdventureState {
         let ours = (self.owner(index)).is_some_and(|owner| self.allied(owner, viewer.player));
         let known = self.knows(viewer.player, index);
         let open = viewer.shown.window == Some(index);
+        // Field by field, not the object's copy: its hidden contents are never copied.
         let mut world = MapObject {
+            anchor: object.anchor,
+            blocked: object.blocked,
+            visitable: object.visitable,
+            object_type: object.object_type,
+            drawn: object.drawn,
+            scenery: object.scenery,
             contents: kind.map_or_else(Vec::new, least_contents),
             monster: (object.monster.as_ref())
                 .map(|monster| guessed_monster(part, monster, self.count_of(index, monster))),
             guards: None,
             holds: self.world_holds(viewer, index, &object.holds, ours),
             resolved: world_resolved(&object.resolved, (kind, known, open, ours)),
-            ..object.clone()
         };
         let mut left = None;
         match kind {
@@ -129,7 +137,7 @@ impl AdventureState {
             }
             _ => {}
         }
-        let asked = (viewer.shown.offer).filter(|offer| self.offer_object(offer) == Some(index));
+        let asked = (viewer.shown.offer).filter(|_| viewer.asked == Some(index));
         if let Some(offer) = asked {
             self.world_question(viewer, offer, &mut world);
         }

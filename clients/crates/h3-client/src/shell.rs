@@ -16,17 +16,16 @@
 //!   others black until their task, the cursor the shell's arrow; the words still read from
 //!   standard input. Closing the window ends it. The main menu takes the mouse and its hotkeys
 //!   (T6a: `h3_view::shell::menu`, the key table `h3_view::shell::keys`; since M2's review the
-//!   user's file over it as the battle window's, `--keys`, else `keys.toml` here: its `[shell]`),
-//!   New Game's and Load Game's menus theirs (T6b1), each press playing its sample
+//!   user's file over it as the battle window's, `--keys`, else the player's `keys.toml`: its
+//!   `[shell]`), New Game's and Load Game's menus theirs (T6b1), each press playing its sample
 //!   (`button.wav`); the music (`MAINMENU.MP3`, looping) is asked for as each menu opens, as
-//!   `main_menu_run` and `game_type_menu_run` ask for it (the track playing goes on). High
-//!   Scores' tables are the window's scores file's (E27 M4 T1b: `--scores`, else `scores.toml`
-//!   here; none there: `CampHigh.txt`'s defaults), written whole as Reset's OK resets them; the
-//!   replay starts from the defaults and writes none. A game begun is played (E27, "Begin calls
-//!   play"): at the loading screen's black the shell hands it to the map client's play
-//!   (`h3_map_client::play::play`, E24 M5 T2b's API) with the window and the sound lent, and
-//!   takes play's end as its own ([`play_ended`]); the replay and the words stop at play as
-//!   before.
+//!   `main_menu_run` and `game_type_menu_run` ask for it (the track playing goes on). High Scores'
+//!   tables are the window's scores file's (E27 M4 T1b: `--scores`, else the player's
+//!   `scores.toml`; none there: `CampHigh.txt`'s defaults), written whole as Reset's OK resets
+//!   them; the replay starts from the defaults and writes none. A game begun is played (E27, "Begin
+//!   calls play"): at the loading screen's black the shell hands it to the map client's play
+//!   (`h3_map_client::play::play`, E24 M5 T2b's API) with the window and the sound lent, and takes
+//!   play's end as its own ([`play_ended`]); the replay and the words stop at play as before.
 //!
 //! `--no-intro` starts at the main menu (the setting `Show Intro` off); else the start's clips
 //! play first (T5a: `h3_view::shell::start`, read from the video archives, `introrim.pcx` from the
@@ -49,6 +48,11 @@
 //! lists each start, skip and close in `replay.txt` (`sound <file> t<ms>`, `quiet <file> t<ms>`,
 //! `closed <file> t<ms>`), and (T6a) each press's sample as the harness logs the original's
 //! (`sample button.wav t<ms> ch<k> <length>ms x1`: `h3_view::shell::samples`).
+//!
+//! **The network** (E24 M8 T7c, [`crate::network`]): the window's Multiplayer dialog under TCP/IP
+//! lists, hosts and joins the games in setup of a server (`--server <address>`, else the settings
+//! file's `[network]` table's `server`, else the one Search names), its keys pinned in `pins.txt`
+//! here; the replay answers the dialog as the harness's Wine answers the original.
 //!
 //! The menus' boxes (T6a, T6b1): Quit's question and the buttons' help, their texts the user's
 //! tables' through the key catalogue (`shell.main-menu.*`, `shell.game-type.help.*`), laid out at
@@ -100,13 +104,20 @@ use h3_view::shell::replay::{self, INPUT_STEP, Replay, Stop, Take};
 use h3_view::shell::scenario::{self, Begun, Bonus, Scenario};
 use h3_view::shell::scores::{self, Pictures, Scores, ScoresLook, Tab, Tables};
 use h3_view::shell::start::{self as clips, Header, Op, Pace, Part, Picture, Source, Start};
+use h3_view::shell::transfer::{Transfer, TransferTexts};
 use h3_view::shell::won::{self, Victory, Won};
-use h3_view::shell::{Ended, Game, PlayEnd, Request, Screen, Shell, text};
+use h3_view::shell::{Ended, Game, Kind as ScenarioKind, PlayEnd, Request, Screen, Shell, text};
 
 use h3_battle_client::assets;
 use h3_battle_client::audio::HostSound;
+use h3_battle_client::folder;
 use h3_battle_client::lods::Lods;
 use h3_battle_client::videos::Videos;
+use h3_battle_client::writes;
+
+use crate::network::begin::{self as launch, Launch};
+use crate::network::setup::Room;
+use crate::network::{self, Network};
 
 /// The original's screen.
 const WIDTH: u32 = 800;
@@ -148,30 +159,46 @@ pub struct Options {
     bink_video: bool,
     /// The effects setting (0 to 9), when given.
     effects: Option<u8>,
+    /// The installation named (the command line's; a replay's else `$H3_INSTALL`'s, which a window
+    /// leaves to `h3_battle_client::install::find`, that names it); empty when none is, until
+    /// [`Options::settled`] finds one.
     install: PathBuf,
-    /// The window's key file (`--keys`; else `keys.toml` here if there is one: its `[shell]`
-    /// table, M2's review of E27, as the battle window's `[battle]`).
+    /// The window's key file (`--keys`; else the player's `keys.toml` if there is one,
+    /// `h3_battle_client::folder`: its `[shell]` table, M2's review of E27, as the battle window's
+    /// `[battle]`).
     keys: Option<PathBuf>,
-    /// The window's scores file (E27 M4 T1b: `--scores`; else `scores.toml` here, beside the
-    /// settings' and the keys', *provisional*).
+    /// The window's scores file (E27 M4 T1b: `--scores`; else the player's `scores.toml`, beside
+    /// the settings' and the keys').
     scores: Option<PathBuf>,
-    /// The saves' folder (E27 M4 T4b1: `--games`; else `games` here, *provisional*): the load
-    /// mode lists its saves, a replay's the harness's made saves.
+    /// The saves' folder (E27 M4 T4b1: `--games`; else in a window the player's
+    /// ([`crate::saves::folder`]), in a replay `games` here): the load mode lists its saves, a
+    /// replay's the harness's made saves.
     games: Option<PathBuf>,
-    /// The settings file (E27 M5 T2b1: `--settings`; else in a window `settings.toml` here, the
-    /// battle window's, *provisional*): the system options' settings read from it and written
+    /// The settings file (E27 M5 T2b1: `--settings`; else in a window the player's
+    /// `settings.toml`, the battle window's): the system options' settings read from it and written
     /// at their close after a change; a replay's the harness's (a recipe's registry). Its
     /// `[graphics]` read as each play begins in a window (E27 M5 T7, decision 116), never in a
     /// replay.
     settings: Option<PathBuf>,
+    /// The window's server for TCP/IP (E24 M8 T7c: `--server`; else the settings file's
+    /// `[network]` table's `server`, *provisional*).
+    server: Option<String>,
+    /// A server's game's seat the window plays at once (E24 M8 T7e: `--online`,
+    /// `h3-map-view connect`'s arguments).
+    online: Option<Box<h3_map_client::connect::Options>>,
+    /// A server's game's view checked, for at most this many seconds (E24 M8 T7e: `--check`, the
+    /// runners').
+    check: Option<u32>,
 }
 
 impl Options {
     /// Parses `[--script <file> | --steps <file> --frames <dir> [--pointer <x>,<y>]
     /// [--input-step <ms>] [--backgrounds <n>,…] [--maps <file>] [--probes <file>] | --window [--scale <n>]
-    /// [--keys <file>] [--scores <file>]] [--games <dir>] [--settings <file>] [--no-intro]
+    /// [--keys <file>] [--scores <file>] [--server <address>] [--online <connect's arguments>]
+    /// [--check <s>]] [--games <dir>] [--settings <file>] [--no-intro]
     /// [--video-quality high|low] [--effects <0..9>] [--install <dir>]`; the installation
-    /// defaults to `$H3_INSTALL`, then the repository's `original-data/install`.
+    /// defaults to `$H3_INSTALL`, else a replay's and a window's are found as they start
+    /// ([`Options::settled`]).
     ///
     /// # Errors
     /// An unknown argument, a flag without its value, or two modes.
@@ -187,6 +214,7 @@ impl Options {
         let (mut intro, mut window, mut bink_video) = (true, false, true);
         let (mut effects, mut keys, mut backgrounds, mut maps) = (None, None, None, None);
         let (mut scores, mut games, mut probes, mut settings) = (None, None, None, None);
+        let (mut server, mut online, mut check) = (None, None, None);
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -209,6 +237,9 @@ impl Options {
                 "--scores" => scores = Some(PathBuf::from(value()?)),
                 "--games" => games = Some(PathBuf::from(value()?)),
                 "--settings" => settings = Some(PathBuf::from(value()?)),
+                "--server" => server = Some(value()?),
+                "--online" => online = Some(Box::new(launch::online(&value()?)?)),
+                "--check" => check = Some(number(&value()?)?),
                 "--window" => window = true,
                 "--no-intro" => intro = false,
                 "--effects" => {
@@ -255,6 +286,9 @@ impl Options {
         lone(!window && scale.is_some(), "--scale", "--window")?;
         lone(!window && keys.is_some(), "--keys", "--window")?;
         lone(!window && scores.is_some(), "--scores", "--window")?;
+        lone(!window && server.is_some(), "--server", "--window")?;
+        lone(!window && online.is_some(), "--online", "--window")?;
+        lone(!window && check.is_some(), "--check", "--window")?;
         let mode = match (steps, frames) {
             (Some(steps), Some(frames)) => Mode::Replay {
                 steps,
@@ -269,40 +303,90 @@ impl Options {
             (None, None) => Mode::Words(script),
             _ => return Err("shell: --steps and --frames go together".into()),
         };
-        let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
         Ok(Self {
             mode,
             intro,
             bink_video,
             effects,
-            install: install
-                .or(env)
-                .unwrap_or_else(|| manifest.join("../../../original-data/install")),
+            install: install.or(env.filter(|_| !window)).unwrap_or_default(),
             keys,
             scores,
             games,
             settings,
+            server,
+            online,
+            check,
         })
     }
 
-    /// The saves' folder: `--games`'s, else [`crate::saves::GAMES`] in the working directory.
-    fn games(&self) -> PathBuf {
-        self.games
-            .clone()
-            .unwrap_or_else(|| PathBuf::from(crate::saves::GAMES))
+    /// The options of a player's start (E22 M4): the shell in a window, everything by default.
+    #[must_use]
+    pub fn player() -> Self {
+        Self {
+            mode: Mode::Window(None),
+            intro: true,
+            bink_video: true,
+            effects: None,
+            install: PathBuf::new(),
+            keys: None,
+            scores: None,
+            games: None,
+            settings: None,
+            server: None,
+            online: None,
+            check: None,
+        }
+    }
+
+    /// The options with the installation settled (E22 M4): the one named; else a replay's the
+    /// checkout's copy, as the viewers', and a window's found or asked for
+    /// ([`crate::install::settle`]).
+    ///
+    /// # Errors
+    /// A window's: the one named is none, or none is found and nobody names one.
+    fn settled(&self) -> Result<Self, String> {
+        let named = Some(self.install.as_path()).filter(|dir| !dir.as_os_str().is_empty());
+        let install = match (&self.mode, named) {
+            (Mode::Window(_), named) => crate::install::settle(named)?,
+            (_, Some(dir)) => dir.to_path_buf(),
+            (_, None) => h3_battle_client::install::default_dir(),
+        };
+        Ok(Self {
+            install,
+            ..self.clone()
+        })
+    }
+
+    /// The saves' folder: `--games`'s, else a window's the player's ([`crate::saves::folder`]),
+    /// a replay's [`crate::saves::GAMES`] in the working directory, never the player's own saves.
+    ///
+    /// # Errors
+    /// There is no folder for them, or it is in an installation.
+    fn games(&self) -> Result<PathBuf, String> {
+        match (&self.games, &self.mode) {
+            (Some(games), _) => writes::settled(games.clone()),
+            (None, Mode::Window(_)) => crate::saves::folder(),
+            (None, _) => writes::settled(PathBuf::from(crate::saves::GAMES)),
+        }
     }
 
     /// The system options' settings (E27 M5 T2b1, *provisional*): the settings file's
-    /// (`--settings`, else in a window [`SETTINGS_FILE`] here) when it is there, else a first
-    /// run's (`h3_view::shell::system::Settings::read`), each value its reading left out told on
-    /// standard error; the file the dialog writes them to (none in a replay or a script without
-    /// `--settings`).
+    /// (`--settings`, else in a window the player's, `h3_battle_client::folder`: the battle
+    /// window's, `[battle]` the combat options', `[system]` the system options', since E27 M5 T7
+    /// `[graphics]` play's graphics options, `h3_map_client::play::Graphics`) when it is there,
+    /// else a first run's (`h3_view::shell::system::Settings::read`), each value its reading left
+    /// out told on standard error; the file the dialog writes them to (none in a replay or a script
+    /// without `--settings`).
     ///
     /// # Errors
     /// The file does not read, or is not the settings' TOML.
     fn settings(&self) -> Result<(h3_view::shell::system::Settings, Option<PathBuf>), String> {
         let window = matches!(self.mode, Mode::Window(_));
-        let path = (self.settings.clone()).or_else(|| window.then(|| PathBuf::from(SETTINGS_FILE)));
+        let path = match &self.settings {
+            Some(path) => Some(writes::settled(path.clone())?),
+            None if window => Some(folder::file(folder::SETTINGS)?),
+            None => None,
+        };
         let text = match &path {
             Some(p) => match fs::read_to_string(p) {
                 Ok(text) => Some(text),
@@ -323,15 +407,6 @@ impl Options {
         Ok((settings, path))
     }
 }
-
-/// The settings file looked for in the working directory (E27 M5 T2b1, *provisional*: the battle
-/// window's, `[battle]` the combat options', `[system]` the system options', since E27 M5 T7
-/// `[graphics]` play's graphics options, `h3_map_client::play::Graphics`).
-const SETTINGS_FILE: &str = "settings.toml";
-
-/// The window's scores file looked for in the working directory (E27 M4 T1b, *provisional*:
-/// beside `settings.toml` and `keys.toml`).
-const SCORES_FILE: &str = "scores.toml";
 
 /// The scores file's text at `path` (E27 M4 T1b): none when there is none yet (a first run's, or
 /// one never reset: the defaults).
@@ -383,36 +458,81 @@ fn point(s: &str) -> Result<[i32; 2], String> {
 /// Runs the shell as the options say.
 #[must_use]
 pub fn run(options: &Options) -> ExitCode {
-    let done = match &options.mode {
-        Mode::Words(script) => return words(options.intro, script.as_deref()),
+    if let Mode::Words(script) = &options.mode {
+        return words(options.intro, script.as_deref());
+    }
+    match drawn(options) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("h3-client shell: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// The player's start (E22 M4): the shell in its window ([`Options::player`]).
+///
+/// # Errors
+/// The program's own files, the installation, the player's folder or the window.
+pub fn start() -> Result<(), String> {
+    drawn(&Options::player())
+}
+
+/// Reads the program's own files that the window and play read, the original's aside (E22 M4:
+/// whether a package is whole): the line to tell.
+///
+/// # Errors
+/// The first that is missing or does not read.
+pub fn check() -> Result<String, String> {
+    assets::check_data()?;
+    assets::check_files()?;
+    let clients = assets::clients_dir();
+    let read = |path: PathBuf| {
+        fs::read_to_string(&path)
+            .map_err(|e| format!("{}: {e}", path.display()))
+            .map(|text| (path.display().to_string(), text))
+    };
+    let (path, text) = read(clients.join("layouts").join("shell.toml"))?;
+    look::parse_layout(&text).map_err(|e| format!("{path}: {e}"))?;
+    let tables = assets::load(&assets::default_dir(), assets::ALL)?;
+    let keys = h3_battle_client::text::default_keys();
+    let (path, text) = read(keys.clone())?;
+    let entries = h3_battle_client::text::entries(&tables);
+    let parsed =
+        h3_ui::text::keys::Keys::parse(&text, &entries).map_err(|e| format!("{path}: {e}"))?;
+    h3_battle_client::text::own_pack(&keys, &parsed)?;
+    h3_battle_client::maps::rules()?;
+    h3_map_client::check_data(&clients.join("map"))?;
+    Ok(format!(
+        "the program's own files are whole ({})",
+        clients.display()
+    ))
+}
+
+/// A replay or the window.
+fn drawn(options: &Options) -> Result<(), String> {
+    assets::check_data()?;
+    let options = &options.settled()?;
+    match &options.mode {
+        Mode::Words(_) => Ok(()),
         // A replay's High Scores start from the defaults (as the recipes' runs: no HiScore.dat)
         // and write no file.
         Mode::Replay { maps, .. } => maps_named(maps.as_deref())
             .and_then(|only| {
                 // The replay lists the saves once, at its start (E27 M4 T6, the review's B4).
-                let given = (only.as_deref(), options.games(), true);
+                let given = (only.as_deref(), options.games()?, true);
                 Drawer::load(&options.install, Bugs::Original, given, None)
             })
             .and_then(|drawer| replay_steps(options, &drawer)),
         Mode::Window(scale) => {
-            let path = options
-                .scores
-                .clone()
-                .unwrap_or_else(|| PathBuf::from(SCORES_FILE));
+            let path = folder::settled(options.scores.clone(), folder::SCORES)?;
             scores_text(&path)
                 .and_then(|text| {
                     let file = Some((path.as_path(), text.as_deref()));
-                    let given = (None, options.games(), false);
+                    let given = (None, options.games()?, false);
                     Drawer::load(&options.install, Bugs::Fixed, given, file)
                 })
                 .and_then(|drawer| in_window(options, *scale, &drawer, &path))
-        }
-    };
-    match done {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(e) => {
-            eprintln!("h3-client shell: {e}");
-            ExitCode::FAILURE
         }
     }
 }
@@ -462,6 +582,12 @@ const BUTTON: &str = "button.wav";
 const BUTTON_ENTRY: &str = "BUTTON";
 /// Its volume (`button_press` 0x45688F: 64, on Miles' scale).
 const BUTTON_VOLUME: u8 = 64;
+
+/// The sound archives' entry of a network game's chat's sample (E24 M8 T7d).
+fn chat_entry(sound: scenario::ChatSound) -> String {
+    h3_battle_client::audio::stem(sound.file())
+}
+
 /// The menus' music (`main_menu_run` 0x4FB6E0: "MainMenu", `MAINMENU.MP3`).
 const MAIN_MUSIC: &str = "MainMenu";
 /// The lost screen's music (`scenario_lose_screen` 0x4EE2DE: "UltimateLose", once; E27 M5 T6a).
@@ -495,6 +621,14 @@ struct Drawer {
     menus: Menus,
     /// The press sample, when the sound archives hold it.
     button: Option<Pcm>,
+    /// A network game's (E24 M8 T7d): the chat's samples by their entries, and the battle DEFs a
+    /// wait's creature is drawn of (those of High Scores' creatures, less the Devils:
+    /// `scenario_network_message` 0x588EB9).
+    chat: std::collections::BTreeMap<String, Pcm>,
+    walkers: Vec<String>,
+    /// A network game's transfer's clip's frames (E24 M8 T7e: `ProgressBar`), none when no archive
+    /// holds it: the corner window's text then stands alone.
+    transfer: Vec<h3_smacker::Frame>,
     /// The game's rules the maps are imported with (E27 M3 T3b1), the begin's setup too (T6).
     rules: GameRuleset,
     /// Play's notices in place of the stub's (T6; E27 M4 T4b2).
@@ -531,6 +665,9 @@ impl Drawer {
         // both show (E27 M4 T1a).
         let (scores_tables, creature_defs) = scores_tables(&layout.high_scores, &lods, scores)?;
         names.extend(creature_defs.values().cloned());
+        let walks = |id: &i32| (0..112).contains(id) && !matches!(id, 54 | 55);
+        let walkers = creature_defs.iter().filter(|(id, _)| walks(id));
+        let walkers = walkers.map(|(_, def)| def.clone()).collect();
         let mut batch = Batch::with_bugs(bugs);
         for (name, bytes) in names.iter().zip(lods.batch(&names)?) {
             batch.add(name, &bytes).map_err(|e| e.to_string())?;
@@ -545,10 +682,10 @@ impl Drawer {
             bugs,
         )?;
         let mut lines = Vec::new();
-        let button =
-            h3_battle_client::audio::clips(install, &[BUTTON_ENTRY.to_owned()], &mut lines)?
-                .into_values()
-                .next();
+        let mut samples = vec![BUTTON_ENTRY.to_owned()];
+        samples.extend(scenario::ChatSound::ALL.map(chat_entry));
+        let mut chat = h3_battle_client::audio::clips(install, &samples, &mut lines)?;
+        let button = chat.remove(BUTTON_ENTRY);
         let rim = batch.picture(RIM).and_then(|pcx| {
             let mut pixels = Pixels::new(WIDTH, HEIGHT, FORMAT)?;
             draw_image(&mut pixels, pcx, 0, 0);
@@ -573,6 +710,8 @@ impl Drawer {
         let (cursor, hardware) = arrow(&layout.cursor)?;
         let (adventure, adventure_hardware) = arrow(&layout.adventure_cursor)?;
         let videos = Videos::open(install);
+        let transfer = videos.read(&layout.transfer.clip).ok();
+        let transfer = transfer.and_then(|clip| h3_smacker::check::frames(&clip).ok());
         // The lost screen's clip (E27 M5 T6a), silent on the replay's frozen clock until the
         // caller says otherwise ([`lost_screen`]).
         let lose = videos.read(Part::Lose.file(false)).ok();
@@ -595,6 +734,9 @@ impl Drawer {
             win,
             menus,
             button,
+            chat,
+            walkers,
+            transfer: transfer.unwrap_or_default(),
             rules,
             play,
             games,
@@ -607,6 +749,21 @@ impl Drawer {
     fn button_ms(&self) -> Option<u32> {
         let pcm = self.button.as_ref()?;
         Some(h3_view::sound::length_ms(pcm.frames() as u64, pcm.rate))
+    }
+
+    /// A network game's wait at Begin (E24 M8 T7d; GENRLTXT 534): its box over a creature drawn by
+    /// `draw` among [`Drawer::walkers`]; none without one.
+    fn wait(&self, draw: u64) -> Option<message::wait::Wait> {
+        let count = u64::try_from(self.walkers.len()).ok().filter(|&n| n > 0)?;
+        let def = self.walkers.get(usize::try_from(draw % count).ok()?)?;
+        let look = &self.layout.message;
+        message::wait::layout(
+            look,
+            self.batch.font(&look.font)?,
+            &self.play.launching,
+            (def, self.batch.sprite(def)?),
+            (menu::BOX_PLAYER, self.bugs),
+        )
     }
 
     /// The start's clips' bytes from the video archives (none for a clip no archive holds: the
@@ -642,6 +799,19 @@ impl Drawer {
         }
         self.draw_arrow(&mut pixels, arrow, pointer.filter(|_| cursor));
         Ok(pixels)
+    }
+
+    /// The corner window of `transfer` over `pixels` (E24 M8 T7e; `progress_step` 0x5574B0): its
+    /// clip's frame whole, then its text.
+    fn draw_transfer(&self, pixels: &mut Pixels, transfer: Transfer) -> Result<(), String> {
+        let look = &self.layout.transfer;
+        let place = look.text.at.map(|v| usize::try_from(v).unwrap_or(0));
+        if let Some(frame) = self.transfer.get(transfer.frame()) {
+            let format = h3_smacker::check::Format::Rgb565;
+            frame.copy_16(format, true, pixels.pixels_mut(), WIDTH as usize, place);
+        }
+        let draw = transfer.draw(look, &self.play.transfer);
+        h3_ui::paint::draw(pixels, &draw, &self.batch, self.bugs)
     }
 
     /// `arrow` drawn over `pixels` at `pointer`, if any.
@@ -956,6 +1126,11 @@ fn menus(
             multiplayer::HOT_SEAT_TEXTED
                 .iter()
                 .map(|&(id, name)| (id, "hot-seat", name)),
+        )
+        .chain(
+            multiplayer::HOST_TEXTED
+                .iter()
+                .map(|&(id, name)| (id, "multiplayer.host", name)),
         );
     for (id, dialog, name) in texted {
         let hint = catalogue.text(&format!("shell.{dialog}.hint.{name}"), &Args::new());
@@ -965,14 +1140,38 @@ fn menus(
             laid(&format!("shell.{dialog}.help.{name}"), Style::Popup),
         );
     }
+    let text = |key: &str| catalogue.text(key, &Args::new());
+    let pair = |a: &str, b: &str| [text(a), text(b)];
     let texts = Texts {
         hints,
         help,
         network: laid("shell.stub.network", Style::Ok),
-        title: catalogue.text("shell.hot-seat.title", &Args::new()),
+        title: text("shell.hot-seat.title"),
+        // Its stage 2's and the Host dialog's (E24 M8 T7c).
+        headings: pair(
+            "shell.multiplayer.heading.game",
+            "shell.multiplayer.heading.host",
+        ),
+        host_labels: pair(
+            "shell.multiplayer.host.label.session",
+            "shell.multiplayer.host.label.password",
+        ),
+        search_labels: pair(
+            "shell.multiplayer.search.label.address",
+            "shell.multiplayer.search.label.password",
+        ),
+        session: text("shell.multiplayer.host.session"),
+        address: around(&catalogue, "shell.multiplayer.address", "address"),
+        failures: multiplayer::Failure::ALL
+            .iter()
+            .map(|&(failure, name)| {
+                let key = format!("shell.multiplayer.failure.{name}");
+                (failure, laid(&key, Style::Ok))
+            })
+            .collect(),
+        edit_font: metrics(font(multiplayer::EDIT_FONT)?),
     };
     // The scenario screen's texts (E27 M3 T1a) and the installation's maps.
-    let text = |key: &str| catalogue.text(key, &Args::new());
     let labels = scenario::LABELS
         .iter()
         .map(|&(id, name)| {
@@ -1028,6 +1227,8 @@ fn menus(
             )
             // The random map's tab (T5b).
             .chain(scenario::RANDOM_HELPED.iter().copied())
+            // A network game's chat (E24 M8 T7d).
+            .chain(scenario::CHAT_HELPED.iter().copied())
             .map(|(id, name)| {
                 let key = format!("shell.scenario.help.{name}");
                 (id, laid(&key, Style::Popup))
@@ -1113,6 +1314,12 @@ fn menus(
         }),
         // E27 M5 T4b: the save's box with no room (GENRLTXT 709).
         no_room: Some(laid("shell.scenario.no-room", Style::Ok)),
+        // E24 M8 T7d: a network game's chat, waits and boxes.
+        chat: Some(network::setup::chat_texts(
+            &layout.scenario.chat,
+            &catalogue,
+            &|key| laid(key, Style::Ok),
+        )),
     };
     // High Scores (E27 M4 T1a), the scores file's error box at a failed write named after the
     // window's file (T6, the review's item 7: `file_error_box`, GENRLTXT 11, style 1; the
@@ -1175,6 +1382,12 @@ fn menus(
     // Play's notices: the engine's refusal of the begin's setup (T6), a save loaded and a save
     // the load refuses (E27 M4 T4b2).
     let play = PlayNotices {
+        launching: text("shell.scenario.network.launching"),
+        transfer: TransferTexts {
+            sending: text("shell.transfer.sending"),
+            receiving: text("shell.transfer.receiving"),
+        },
+        lost: laid("shell.scenario.network.lost", Style::Ok),
         refused: laid("shell.stub.play-refused", Style::Ok),
         loaded: laid("shell.stub.loaded", Style::Ok),
         load_refused: laid("shell.stub.load-refused", Style::Ok),
@@ -1193,12 +1406,7 @@ fn menus(
         new_game: game_type(Game::New),
         load_game: game_type(Game::Load),
         notices,
-        multiplayer: Multiplayer::new(
-            layout.multiplayer.clone(),
-            layout.hot_seat.clone(),
-            texts,
-            bugs,
-        ),
+        multiplayer: Multiplayer::new(layout.multiplayer_dialogs(), texts, bugs),
         scenario: Scenario::new(
             layout.scenario.dialog.clone(),
             (
@@ -1299,6 +1507,12 @@ fn won_texts(
 /// load refuses (E27 M4 T4b2, *provisional*: the original's load and its messages are M5's).
 #[derive(Debug, Clone)]
 struct PlayNotices {
+    /// The guests' wait at Begin (E24 M8 T7d: GENRLTXT 534), laid out as the wait opens.
+    launching: String,
+    /// The transfer's words over the loading screen (E24 M8 T7e: GENRLTXT 99, 100), and a server's
+    /// game lost before its play (329).
+    transfer: TransferTexts,
+    lost: MessageBox,
     /// `shell.stub.play-refused`: the setup's refusal, or play's.
     refused: MessageBox,
     /// `shell.stub.loaded`.
@@ -1451,6 +1665,13 @@ fn portraits(tables: &h3_view::tables::Tables) -> Vec<String> {
         .values()
         .filter_map(|h| h.small_portrait.clone())
         .collect()
+}
+
+/// The text of `key` before and after its argument `arg`.
+fn around(catalogue: &h3_ui::text::Catalogue, key: &str, arg: &str) -> [String; 2] {
+    let text = catalogue.text(key, &Args::new().text(arg, "\u{1}"));
+    let (before, after) = text.split_once('\u{1}').unwrap_or((&text, ""));
+    [before.to_owned(), after.to_owned()]
 }
 
 /// A font's metrics alone (its glyphs' pixels dropped): what a split measures.
@@ -1732,13 +1953,13 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
         .filter(|l| !l.is_empty())
         .map(|l| replay::parse(l).map(|step| (step, l.to_owned())))
         .collect::<Result<Vec<_>, _>>()?;
-    fs::create_dir_all(frames).map_err(|e| format!("{}: {e}", frames.display()))?;
+    writes::create_dir_all(frames).map_err(|e| format!("{}: {e}", frames.display()))?;
     let write = |path: &Path, bytes: &[u8]| {
-        fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))
+        writes::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))
     };
     let mut listing = Vec::new();
     let mut last: Option<Vec<u16>> = None;
-    let bytes = if options.intro {
+    let bytes = if options.intro && options.online.is_none() {
         drawer.clips(options.bink_video)
     } else {
         [None, None, None]
@@ -1828,7 +2049,8 @@ fn replay_steps(options: &Options, drawer: &Drawer) -> Result<(), String> {
                 Take::Clip { name, first } => {
                     if first || last.as_deref() != Some(pixels.pixels()) {
                         let dir = frames.join(name);
-                        fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+                        writes::create_dir_all(&dir)
+                            .map_err(|e| format!("{}: {e}", dir.display()))?;
                         write(&dir.join(format!("t{}.565", r.time())), &raw(&pixels))?;
                         listing.push(format!("clip {name} t{}", r.time()));
                         last = Some(pixels.pixels().to_vec());
@@ -2202,7 +2424,11 @@ fn in_window(
     drawer: &Drawer,
     scores: &Path,
 ) -> Result<(), String> {
-    let mut shell = Shell::new(options.intro);
+    let mut shell = if options.online.is_some() {
+        Shell::playing()
+    } else {
+        Shell::new(options.intro)
+    };
     // The menus as they open, the scenario screen's kept map carried from one to the next.
     let mut menus = drawer.menus.clone();
     let bytes = if options.intro {
@@ -2214,6 +2440,12 @@ fn in_window(
     // The system options' settings handed to play and read back (E27 M5 T1b), the settings
     // file's (T2b1), written there as the dialog closes after a change.
     let (mut settings, settings_file) = options.settings()?;
+    // The Multiplayer dialog's stage 2 against a server (E24 M8 T7c), and the game in setup it
+    // enters for its scenario screen (T7d).
+    let server = network::configured(options.server.as_deref(), settings_file.as_deref())?;
+    // The servers' keys by address, the seats kept beside them (`leaving::Seats`): the player's.
+    let pins = folder::file(folder::PINS)?;
+    let mut network = Network::new(server, &pins);
     // The sound (E27 M2 T5b1): the clips and the presses' samples with the effects above 0 and
     // a device, else silent (the game opens no track without a driver, and its Smacker clips
     // keep their clock); the menus' music (T6a) at the music setting with the device, opened for
@@ -2331,6 +2563,18 @@ fn in_window(
             .ok()
     });
     let mut presses: Vec<usize> = Vec::new();
+    // The game in setup a network game's scenario screen shows (E24 M8 T7d), and the stream of its
+    // chat's last sample.
+    let mut room: Option<Room> = None;
+    let mut chat_stream: Option<usize> = None;
+    // A server's game on its way into play (E24 M8 T7e): the host's scenario screen behind the
+    // loading screen while its file goes up, then the seat, or the seat `--online` names.
+    let mut behind: Option<Front> = None;
+    let mut launched: Option<Launch> = match &options.online {
+        Some(connect) => Some(Launch::dialing((**connect).clone())?),
+        None => None,
+    };
+    let mut corner: Option<Transfer> = None;
     // The user's key file over the defaults, every key one the adapter knows (M2's review of
     // E27: the battle window's `load_keys`, the shell's `[shell]` table).
     let (keys, keys_from) =
@@ -2484,7 +2728,7 @@ fn in_window(
             // the tables (the original's HiScore.dat); a failure told on standard error and by
             // the original's `file_error_box` over the dialog (T6, the review's item 7).
             if let Some(Front::Scores(s)) = front.as_mut() {
-                dirty |= save_scores(s, scores, h3_battle_client::window::write_whole);
+                dirty |= save_scores(s, scores, writes::write_whole);
             }
             // The load mode's Delete (E27 M4 T4b2): its OK deletes the file from the client's own
             // folder (the original does not check its `DeleteFileA`: a failure told).
@@ -2499,12 +2743,7 @@ fn in_window(
                 && let (Some(host), Some(pcm)) = (host.as_mut(), drawer.button.as_ref())
             {
                 let volume = h3_view::options::sound_volume(BUTTON_VOLUME, effects);
-                let sound = h3_view::clip_sound::ClipSound {
-                    rate: pcm.rate,
-                    channels: pcm.channels,
-                    samples: pcm.samples.clone(),
-                };
-                presses.extend(host.play_clip(&sound, volume).ok());
+                presses.extend(host.play_clip(&clip_sound(pcm), volume).ok());
             }
             if let Some(ended) = did.ended {
                 // The begin's choices (T6), or the load's save (E27 M4 T4b2), for play's start.
@@ -2660,7 +2899,26 @@ fn in_window(
                 menus.load.set_entries(listing.entries);
                 menus.load.set_offset(h3_sdl::local_offset().unwrap_or(0));
             }
+            // A network game's scenario screen (E24 M8 T7d) over the game the dialog entered; the
+            // connection closed with it (Back, its end), but for the seat of a game begun.
+            room = None;
+            let setup = shell.screen() == Screen::Scenario(Game::New, ScenarioKind::Network);
+            let hovers = previous.as_ref().map(Front::hovers).unwrap_or_default();
             front = menus.front(shell.screen(), previous.take(), pointer.unwrap_or(PARK));
+            if setup {
+                room = network.take_entered().map(Room::new);
+                let mut opened = room.as_ref().and_then(|r| r.open(&menus.scenario, hovers));
+                if let (Some(screen), Some(wait)) = (&mut opened, drawer.wait(win.ticks_ns())) {
+                    screen.set_wait(wait);
+                }
+                front = opened.map(|screen| Front::Scenario(Box::new(screen)));
+                if front.is_none() {
+                    // No game on a server behind it: New Game's menu, as Back.
+                    let _ = shell.end(Ended::Scenario(false));
+                    on = None;
+                    continue;
+                }
+            }
             // The scenario screen's background, the client's own draw (E27 M3 T1a, a look):
             // `random_between(1, 100) < 51` gives `gamselb1.pcx`.
             if let Some(Front::Scenario(s)) = front.as_mut() {
@@ -2744,7 +3002,8 @@ fn in_window(
                 if let (Some(Front::Play(p)), Some(notice)) = (front.as_mut(), notice) {
                     p.notice(notice.clone());
                 }
-                if let Some(Front::Play(p)) = front.as_mut() {
+                // (A server's game's once its seat has what play needs: below.)
+                if let (Some(Front::Play(p)), None) = (front.as_mut(), &launched) {
                     p.loaded(now(&win));
                 }
             }
@@ -2754,7 +3013,7 @@ fn in_window(
             // High Scores after the won screen (E27 M5 T6b): the scores file written with the
             // entry's row (the original's `HiScore.dat` at the entry's end).
             if let Some(Front::Scores(s)) = front.as_mut() {
-                save_scores(s, scores, h3_battle_client::window::write_whole);
+                save_scores(s, scores, writes::write_whole);
             }
             // The lost and won screens ask for their own music as they open (E27 M5 T6a, T6b),
             // below; High Scores has none of its own ("Win Scenario" plays on after the won
@@ -2772,6 +3031,108 @@ fn in_window(
                 let _ = host.request(MAIN_MUSIC, false);
             }
             dirty = true;
+        }
+        // A network game's scenario screen (E24 M8 T7d): asked and told without waiting, its wait's
+        // creature on the window's clock, its chat's samples each unless the last still plays;
+        // under the host's loading screen while its file goes up (T7e).
+        let mut begun = false;
+        let screen = if behind.is_some() {
+            behind.as_mut()
+        } else {
+            front.as_mut()
+        };
+        if let (Some(shown), Some(Front::Scenario(s))) = (room.as_mut(), screen) {
+            let passed = shown.pass(s, &options.install);
+            dirty |= passed.changed | s.tick(now(&win));
+            for note in &passed.notes {
+                eprintln!("h3-client shell: network: {note}");
+            }
+            for sound in passed.sounds {
+                let still = |h: &HostSound| chat_stream.is_some_and(|c| h.clip_playing(c));
+                if let (Some(host), Some(pcm), true) = (
+                    host.as_mut().filter(|h| !still(h)),
+                    drawer.chat.get(&chat_entry(sound)),
+                    effects_heard,
+                ) {
+                    let volume = h3_view::options::sound_volume(BUTTON_VOLUME, effects);
+                    chat_stream = host.play_clip(&clip_sound(pcm), volume).ok();
+                    presses.extend(chat_stream);
+                }
+            }
+            begun = passed.begun;
+        }
+        // Begin (E24 M8 T7e): the loading screen over the host's screen while its file goes up, the
+        // scenario screen again when the server refused it; the game begun, the seat goes on
+        // behind the loading screen (a guest's opens then).
+        let sending = room.as_ref().and_then(Room::sending);
+        let loading = Screen::Play { restart: false };
+        if (begun || sending.is_some()) && behind.is_none() {
+            let opened = menus.front(loading, front.clone(), pointer.unwrap_or(PARK));
+            behind = mem::replace(&mut front, opened);
+            if let Some(Front::Play(p)) = front.as_mut() {
+                p.step();
+            }
+            dirty = true;
+        } else if behind.is_some() && !begun && sending.is_none() {
+            front = behind.take();
+            dirty = true;
+        }
+        let mut transfer = sending.map(|(done, whole)| Transfer::new(true, done, whole));
+        if begun {
+            behind = None;
+            let seat = room
+                .take()
+                .and_then(|room| room.seat(&assets::packs_dir(), &pins));
+            launched = seat.map(|(seat, hosts)| Launch::of(seat, hosts));
+            // (The link tells the game begun with its seat: never without one.)
+            if let (Some(Front::Play(p)), None) = (front.as_mut(), &launched) {
+                p.notice(drawer.play.lost.clone());
+                p.loaded(now(&win));
+            }
+            let _ = shell.end(Ended::Scenario(true));
+            println!("{}", text::describe(shell.screen()));
+            on = Some(shell.screen());
+        }
+        // The seat behind the loading screen (E24 M8 T7e): what came read, the bar a piece longer
+        // at each part that is there, then full and faded out; lost, 329's box over the main menu.
+        if let (Some(launching), Some(Front::Play(p))) = (launched.as_mut(), front.as_mut()) {
+            let went = launching.pass();
+            for note in &went.notes {
+                eprintln!("h3-client shell: online: {note}");
+            }
+            for _ in 0..went.steps {
+                p.step();
+            }
+            dirty |= went.changed || went.steps > 0;
+            if let Some(why) = &went.lost {
+                eprintln!("h3-client shell: online: {why}");
+                p.notice(drawer.play.lost.clone());
+            }
+            if went.ready || went.lost.is_some() {
+                p.loaded(now(&win));
+                dirty = true;
+            }
+            transfer = launching.transfer();
+            if went.lost.is_some() {
+                launched = None;
+            }
+        }
+        dirty |= corner != transfer;
+        corner = transfer;
+        // The Multiplayer dialog's network (E24 M8 T7c): asked and told without waiting; its
+        // connection closed once neither the dialog nor the game's scenario screen is on.
+        if let Some(Front::Multiplayer(dialog)) = front.as_mut() {
+            let did = network.serve(dialog, now(&win));
+            dirty |= did.changed;
+            if let Some(ended) = did.ended {
+                let _ = shell.end(ended);
+                println!("{}", text::describe(shell.screen()));
+                on = None;
+                previous = front.take();
+                continue;
+            }
+        } else if !matches!(shell.screen(), Screen::Scenario(_, ScenarioKind::Network)) {
+            network.close();
         }
         // Play's fade (T6), High Scores' creatures (E27 M4 T1a), the credits (T2) and play's
         // end (E27 M5 T3b) on the window's clock; the credits' end the main menu, play's end at
@@ -2894,26 +3255,30 @@ fn in_window(
         // Play's end (T3b, decision 97): its last frame faded out ([`Ending`]), the request it
         // ended with taken at the black (the main menu, Load Game's menu, the same game again
         // after its loading screen, the end).
-        if matches!(&front, Some(Front::Play(p)) if p.noticing())
-            && let Some(mut begun) = game.take()
-        {
-            // A loaded game restored (E27 M5 T5a), its seed the save's; a begun one with a seed
-            // drawn from the system's randomness, else the window's clock.
-            let play = restored.take().unwrap_or_else(|| {
-                let seed = getrandom::u64().unwrap_or_else(|_| win.ticks_ns());
-                begun.for_play(&options.install, seed)
-            });
-            eprintln!(
-                "h3-client shell: {} played, seed {}, {} commands played again",
-                begun.file,
-                play.seed,
-                play.played.len()
-            );
+        let black = matches!(&front, Some(Front::Play(p)) if p.noticing());
+        let handed = if black {
+            // A server's game's seat (E24 M8 T7e), else a game of this machine: a loaded one
+            // restored (E27 M5 T5a), its seed the save's; a begun one with a seed drawn from the
+            // system's randomness, else the window's clock.
+            let seat = launched.take().and_then(Launch::seat).map(Handed::Seat);
+            seat.or_else(|| {
+                let begun = game.take()?;
+                let play = restored.take().unwrap_or_else(|| {
+                    let seed = getrandom::u64().unwrap_or_else(|_| win.ticks_ns());
+                    begun.for_play(&options.install, seed)
+                });
+                Some(Handed::Game(Box::new((begun, play))))
+            })
+        } else {
+            None
+        };
+        if let Some(mut handed) = handed {
+            eprintln!("h3-client shell: {}", handed.told());
             // The kept save (`scenario_last_save`, E27 M5 T4b): the load mode's into play's Save,
             // what Save left back to the load mode.
             let mut kept = String::from(menus.load.kept());
             let hosted = hosted(
-                (&play, (begun.bonuses, begun.handicaps)),
+                &mut handed,
                 (drawer, &keys),
                 options,
                 (&mut win, &mut host),
@@ -2935,34 +3300,42 @@ fn in_window(
             );
             match hosted {
                 Ok(end) => {
-                    // A restart begins the game again from the setup play handed back: each
-                    // Random town and drawn starting hero as the engine drew them, a new seed
-                    // (CLT-Q97 (a), CLT-Q178 (a); E27 M5 T1a).
-                    if let h3_map_client::play::End::Restart(setup) = &end {
-                        begun.setup = (**setup).clone();
-                        game = Some(begun);
-                    }
                     let hovers = front.as_ref().map(Front::hovers).unwrap_or_default();
                     let picture = narrowed(win.shown())?;
-                    let lost = lost_by(&end, &play);
+                    let lost = lost_by(&end);
                     // Won (E27 M5 T6b): the engine's score and day, the setup's difficulty.
                     if let (h3_map_client::play::End::Over(over), false) = (&end, lost) {
                         let (colour, score) = over
                             .score
                             .map_or((None, (0, 0)), |(c, s)| (Some(c), (s.base, s.total)));
                         let days = i32::try_from(over.day).unwrap_or(i32::MAX);
-                        let score = (days, score.0, score.1, play.setup.difficulty);
-                        let victory = victory(&play, score, colour, &menus.won);
+                        let victory = handed.victory((days, score.0, score.1), colour, &menus.won);
                         menus.won = menus.won.clone().with_victory(victory);
+                    }
+                    // A restart begins the game again from the setup play handed back: each
+                    // Random town and drawn starting hero as the engine drew them, a new seed
+                    // (CLT-Q97 (a), CLT-Q178 (a); E27 M5 T1a).
+                    if let (h3_map_client::play::End::Restart(setup), Handed::Game(played)) =
+                        (&end, handed)
+                    {
+                        let (mut begun, _) = *played;
+                        begun.setup = (**setup).clone();
+                        game = Some(begun);
                     }
                     let ended = play_ended(&end, lost);
                     let ending = Ending::new(picture, ended, now(&win), hovers, drawer.bugs);
                     front = Some(Front::Ending(Box::new(ending)));
                 }
+                // A checked run ends with its failure (E24 M8 T7e: `--check`, the runners').
+                Err(e) if options.check.is_some() => return Err(e),
                 Err(e) => {
                     eprintln!("h3-client shell: play refused the game: {e}");
+                    let notice = match &handed {
+                        Handed::Game(_) => &drawer.play.refused,
+                        Handed::Seat(_) => &drawer.play.lost,
+                    };
                     if let Some(Front::Play(p)) = front.as_mut() {
-                        p.notice(drawer.play.refused.clone());
+                        p.notice(notice.clone());
                     }
                 }
             }
@@ -3004,11 +3377,26 @@ fn in_window(
                     }
                 }
             } else {
-                drawer.frame(shell.screen(), pointer.filter(|_| drawn), front.as_ref())?
+                // (The host's loading screen stands over its scenario screen: E24 M8 T7e.)
+                let screen = behind.as_ref().map_or(shell.screen(), |_| loading);
+                let mut frame = drawer.frame(screen, pointer.filter(|_| drawn), front.as_ref())?;
+                if let Some(transfer) = corner {
+                    drawer.draw_transfer(&mut frame, transfer)?;
+                }
+                frame
             };
             win.present(&frame.xrgb())?;
             dirty = false;
         }
+    }
+}
+
+/// A sample as the sound device plays a clip's track.
+fn clip_sound(pcm: &Pcm) -> h3_view::clip_sound::ClipSound {
+    h3_view::clip_sound::ClipSound {
+        rate: pcm.rate,
+        channels: pcm.channels,
+        samples: pcm.samples.clone(),
     }
 }
 
@@ -3107,12 +3495,84 @@ fn begun_game(
     Ok(crate::begin::game(setup, begun))
 }
 
-/// `game` played (E27, "Begin calls play"; a loaded game's restored, E27 M5 T5a): handed to the
+/// What play is handed at the loading screen's black.
+enum Handed {
+    /// A game of this machine: its begin (a loaded game's: its table for Save, its setup for a
+    /// restart) and play's own.
+    Game(Box<(crate::begin::Game, h3_map_client::play::Game)>),
+    /// A seat of a server's game (E24 M8 T7e).
+    Seat(Box<h3_map_client::connect::Taken>),
+}
+
+impl Handed {
+    /// The line for standard error.
+    fn told(&self) -> String {
+        match self {
+            Self::Game(game) => format!(
+                "{} played, seed {}, {} commands played again",
+                game.0.file,
+                game.1.seed,
+                game.1.played.len()
+            ),
+            Self::Seat(seat) => format!("{} played online", seat.shown().title.display()),
+        }
+    }
+
+    /// The bonuses and handicaps kept with each save (E27 M5 T4b); a server's game is not saved
+    /// here.
+    fn table(&self) -> ([Bonus; 8], [u8; 8]) {
+        match self {
+            Self::Game(game) => (game.0.bonuses, game.0.handicaps),
+            Self::Seat(_) => ([Bonus::Random; 8], [0; 8]),
+        }
+    }
+
+    /// The won screen's victory at the days, the base and the total `score` ([`victory`]); a
+    /// server's game's by its setup's names and map, as far as they are known, its difficulty the
+    /// score's own ([`scored_at`]: a seat re-taken by another run of the program has no setup).
+    fn victory(&self, score: (i32, i32, i32), colour: Option<u8>, won: &Won) -> Victory {
+        let (days, base, total) = score;
+        match self {
+            Self::Game(game) => {
+                let score = (days, base, total, game.1.setup.difficulty);
+                victory(&game.1, score, colour, won)
+            }
+            Self::Seat(seat) => {
+                let shown = seat.shown();
+                Victory {
+                    days,
+                    base,
+                    total,
+                    difficulty: scored_at(base, total).unwrap_or(shown.difficulty),
+                    name: won.entry_name(&shown.names, colour, seat.colour()),
+                    land: shown.land.clone(),
+                }
+            }
+        }
+    }
+}
+
+/// The difficulty a score's `total` of its `base` was made at (E24 M8 T8b; GAM-SCO-002: the base
+/// times 0.8, 1.0, 1.3, 1.6 or 2.0, the original's `f32`, truncated: so a tenth's product less
+/// one at most); none where the base is too small to tell them apart.
+fn scored_at(base: i32, total: i32) -> Option<u8> {
+    let off = |tenths: i64| (i64::from(base) * tenths - i64::from(total) * 10).abs();
+    let mut fits = (0..)
+        .zip([8, 10, 13, 16, 20])
+        .filter(|&(_, f)| off(f) <= 10);
+    match (fits.next(), fits.next()) {
+        (Some((difficulty, _)), None) => Some(difficulty),
+        _ => None,
+    }
+}
+
+/// `handed` played (E27, "Begin calls play"; a loaded game's restored, E27 M5 T5a; a server's
+/// game's seat, E24 M8 T7e: [`launch::Hosting`]): handed to the
 /// map client's play (`h3_map_client::play::play`, E24 M5 T2b's API) under the shell's rules,
 /// from its installation copy, its key file and its drawing, in `win` with `host`'s sound lent
 /// and the shell's dialogs in play (E27 M5 T1b, `crate::in_play`: their keys `keys`'s, the
 /// shell's `settings` handed in and read back, written to `file` at a change: T2b1; Save's
-/// table the begin's bonuses and handicaps `table`, E27 M5 T4b); the graphics options `file`'s
+/// table the begin's bonuses and handicaps, E27 M5 T4b); the graphics options `file`'s
 /// `[graphics]` as play begins (E27 M5 T7, decision 116; none, a missing or unreadable file: the
 /// original's look, each reading's note told on standard error); how play ended (the shell's
 /// ending: [`play_ended`]).
@@ -3120,7 +3580,7 @@ fn begun_game(
 /// # Errors
 /// Play's refusal (the map, the client's files, the engine refusing the game).
 fn hosted(
-    (game, table): (&h3_map_client::play::Game, ([Bonus; 8], [u8; 8])),
+    handed: &mut Handed,
     (drawer, keys): (&Drawer, &Keys<Command>),
     options: &Options,
     (win, host): (&mut Window, &mut Option<HostSound>),
@@ -3170,11 +3630,22 @@ fn hosted(
         times: None,
         backgrounds: None,
         offset: h3_sdl::local_offset().unwrap_or(0),
-        table,
+        table: handed.table(),
         kept: kept.clone(),
     });
-    let end =
-        h3_map_client::play::play(game, &drawer.rules, win, host, &folders, Some(&mut dialogs));
+    let end = match handed {
+        Handed::Game(game) => {
+            let dialogs: &mut dyn h3_map_client::play::Dialogs = &mut dialogs;
+            h3_map_client::play::play(&game.1, &drawer.rules, win, host, &folders, Some(dialogs))
+        }
+        Handed::Seat(seat) => {
+            let hosting = launch::Hosting {
+                folders: &folders,
+                check: options.check,
+            };
+            hosting.played(seat, (win, host), &mut dialogs)
+        }
+    };
     *settings = dialogs.settings;
     if let Some(left) = dialogs.kept() {
         left.clone_into(kept);
@@ -3190,6 +3661,8 @@ fn hosted(
 fn play_ended(end: &h3_map_client::play::End, lost: bool) -> Ended {
     use h3_map_client::play::End;
     Ended::Play(match end {
+        // The player out of a server's game (E24 M8 T8b): the lost screen too.
+        End::Eliminated { .. } => PlayEnd::Lost,
         End::Over(_) if lost => PlayEnd::Lost,
         End::Over(_) => PlayEnd::Won,
         End::MainMenu => PlayEnd::Request(Request::MainMenu),
@@ -3199,24 +3672,16 @@ fn play_ended(end: &h3_map_client::play::End, lost: bool) -> Ended {
     })
 }
 
-/// Whether play's game over `end` is lost by the window's players (`scenario_result` 0, §5.3): no
-/// team won, or the winning team holds none of `game`'s humans (the colours with a name; the
-/// setup's human players for a game without names). Not a game over: false.
-fn lost_by(end: &h3_map_client::play::End, game: &h3_map_client::play::Game) -> bool {
-    let h3_map_client::play::End::Over(h3_map_client::play::Over { result, .. }) = end else {
-        return false;
-    };
-    let named = game.names.iter().any(Option::is_some);
-    let humans = game.setup.players.iter().filter(|p| {
-        if named {
-            game.names
-                .get(usize::from(p.colour))
-                .is_some_and(Option::is_some)
-        } else {
-            p.human
-        }
-    });
-    !humans.into_iter().any(|p| result.winner == Some(p.team))
+/// Whether play's end `end` is a scenario lost by the window's players (`scenario_result` 0, §5.3):
+/// a game over none of them won ([`h3_map_client::play::Over::won`], E24 M8 T8b), or the player
+/// out of a server's game that goes on. Any other end: false.
+const fn lost_by(end: &h3_map_client::play::End) -> bool {
+    use h3_map_client::play::End;
+    match end {
+        End::Over(over) => !over.won,
+        End::Eliminated { .. } => true,
+        _ => false,
+    }
 }
 
 /// The game the save at `path` holds (E27 M4 T4b2; `crate::save`): the file read, then loaded by
@@ -3241,7 +3706,8 @@ fn loaded_game(
 /// C6; `entering` *provisional*, the agent's: the won screen's state from the caller), none
 /// where the shell's words take it, so the screen stays: `begin` makes no game's setup
 /// (the scenario screen's Begin does, its choices with it); `won` and `lost` no game over (E27 M5
-/// T7, C2: play's end comes from play, its score and day with it); `done` on the won screen before
+/// T7, C2: play's end comes from play, its score and day with it); `network` no game on a server (E24 M8 T7c: Host or Join has it);
+/// `done` on the won screen before
 /// its entry ended (`entering`: the won screen not past its entry's OK) no row (C2: its name the
 /// entry's).
 fn refused_word(screen: Screen, line: &str, entering: bool) -> Option<&'static str> {
@@ -3252,6 +3718,7 @@ fn refused_word(screen: Screen, line: &str, entering: bool) -> Option<&'static s
         Ended::Play(PlayEnd::Lost | PlayEnd::Won) => {
             Some("won and lost refused: play's game over ends it")
         }
+        Ended::Network => Some("network refused: a game is hosted or joined from the dialog"),
         Ended::Done if screen == Screen::Won && entering => {
             Some("done refused: the won screen ends at its entry's OK")
         }
@@ -3332,6 +3799,8 @@ fn on_front(
 #[cfg(test)]
 mod tests {
     use std::fs;
+
+    use h3_battle_client::{folder, writes};
     use std::path::{Path, PathBuf};
 
     use super::{
@@ -3341,6 +3810,21 @@ mod tests {
     use h3_sdl::{Event, Key, KeyScan};
     use h3_ui::keys::Keys;
     use h3_view::shell::keys::Command;
+
+    #[test]
+    fn a_score_tells_its_difficulty() {
+        // The base times each factor, truncated, and one less (1.3 as an `f32` is a little less).
+        for (difficulty, total) in [(0, 178), (1, 223), (2, 289), (3, 356), (4, 446)] {
+            assert_eq!(super::scored_at(223, total), Some(difficulty));
+        }
+        assert_eq!(super::scored_at(100, 129), Some(2));
+        assert_eq!(super::scored_at(-135, -108), Some(0));
+        assert_eq!(super::scored_at(223, 0), None);
+        assert_eq!(
+            (super::scored_at(0, 0), super::scored_at(1, 1)),
+            (None, None)
+        );
+    }
 
     #[test]
     fn the_shell_s_keys_are_the_adapter_s() {
@@ -3467,6 +3951,10 @@ mod tests {
         assert!(refused_word(scenario, " begin ", false).is_some_and(|r| r.contains("Begin")));
         assert_eq!(refused_word(scenario, "back", false), None);
         assert_eq!(refused_word(Screen::MainMenu, "begin", false), None);
+        // E24 M8 T7c: a network game comes from Host or Join alone.
+        let dialog = Screen::Multiplayer(Game::New);
+        assert!(refused_word(dialog, "network", false).is_some_and(|r| r.contains("joined")));
+        assert_eq!(refused_word(dialog, "cancel", false), None);
     }
 
     /// E27 M5 T7 (C2): `won` and `lost` on play's screens (its loading screen, its refusal's
@@ -3498,6 +3986,7 @@ mod tests {
                 winner: Some(0),
                 why: EndReason::Conquest,
             },
+            won: true,
             day: 1,
             score: None,
         };
@@ -3515,6 +4004,8 @@ mod tests {
             // E27 M5 T6a, T6b: the game over the lost screen when the window's players lost it,
             // else the won screen.
             (End::Over(over), Screen::Won),
+            // E24 M8 T8b: out of a server's game that goes on.
+            (End::Eliminated { day: 3 }, Screen::Lost),
         ] {
             let mut shell = Shell::new(false);
             for ended in [
@@ -3536,52 +4027,26 @@ mod tests {
         }
     }
 
-    /// E27 M5 T6a: a game over lost by the window's players (no team won, or none of theirs) the
-    /// lost screen; won, the main menu until the won screen (T6b).
+    /// E27 M5 T6a: a game over lost by the window's players the lost screen; since E24 M8 T8b
+    /// play tells whether they won it.
     #[test]
     fn a_lost_game_over_is_the_lost_screen() {
         use h3_map_client::play::{End, EndReason, GameResult, Over};
         use h3_view::shell::{Choice, Ended, Request, Screen, Shell};
-        let rules = h3_battle_client::maps::rules().unwrap();
-        let duel =
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps/e08-duel-36.h3m");
-        let mut game = h3_map_client::play::Game {
-            map: duel.clone(),
-            setup: h3_map::import(&crate::begin::read(&duel).unwrap(), &rules).unwrap(),
-            names: [const { None }; 8],
-            duration: 10,
-            seed: 0,
-            played: Vec::new(),
-        };
-        let teams: Vec<(u8, u8, bool)> = game
-            .setup
-            .players
-            .iter()
-            .map(|p| (p.colour, p.team, p.human))
-            .collect();
-        assert!(teams.len() >= 2, "{teams:?}");
-        let (first, second) = (teams[0], teams[1]);
-        let over = |winner| {
+        let over = |won| {
             End::Over(Over {
                 result: GameResult {
-                    winner,
+                    winner: Some(1),
                     why: EndReason::Conquest,
                 },
+                won,
                 day: 1,
                 score: None,
             })
         };
-        // Named humans decide: the first colour's.
-        game.names = [const { None }; 8];
-        game.names[usize::from(first.0)] = Some(String::from("Ann"));
-        assert!(!lost_by(&over(Some(first.1)), &game));
-        assert!(lost_by(&over(Some(second.1)), &game));
-        assert!(lost_by(&over(None), &game));
-        assert!(!lost_by(&End::MainMenu, &game));
-        // With no names, the setup's humans.
-        game.names = [const { None }; 8];
-        let human = game.setup.players.iter().find(|p| p.human).map(|p| p.team);
-        assert_eq!(lost_by(&over(human), &game), human.is_none());
+        assert!(!lost_by(&over(true)) && lost_by(&over(false)));
+        assert!(lost_by(&End::Eliminated { day: 2 }));
+        assert!(!lost_by(&End::MainMenu));
         // The shell's end: the lost screen, then the main menu.
         let mut shell = Shell::new(false);
         for ended in [
@@ -3591,7 +4056,7 @@ mod tests {
         ] {
             shell.end(ended).unwrap();
         }
-        assert_eq!(shell.end(play_ended(&over(None), true)), Ok(Screen::Lost));
+        assert_eq!(shell.end(play_ended(&over(false), true)), Ok(Screen::Lost));
         assert_eq!(shell.end(Ended::Done), Ok(Screen::MainMenu));
     }
 
@@ -3665,6 +4130,33 @@ mod tests {
     }
 
     #[test]
+    fn no_place_to_write_is_taken_in_an_installation() {
+        // E22 M4: each way in, before anything is played.
+        let root = std::env::temp_dir().join(format!("h3-shell-guard-{}", std::process::id()));
+        let game = root.join("HoMM 3");
+        fs::create_dir_all(game.join("Data")).unwrap();
+        fs::create_dir_all(game.join("Games")).unwrap();
+        fs::write(game.join("Data/H3bitmap.lod"), "x").unwrap();
+        let inside = |name: &str| game.join(name).to_str().unwrap().to_owned();
+        let (games, file) = (inside("Games"), inside("settings.toml"));
+        for mode in [&["--window"][..], &["--steps", "s", "--frames", "f"]] {
+            let with = |flag: &str, value: &str| parse(&[mode, &[flag, value]].concat()).unwrap();
+            let why = with("--games", &games).games().unwrap_err();
+            assert!(why.contains("never writes"), "{why}");
+            let why = with("--settings", &file).settings().unwrap_err();
+            assert!(why.contains("never writes"), "{why}");
+            let own = root.join("saves");
+            assert_eq!(with("--games", own.to_str().unwrap()).games(), Ok(own));
+        }
+        let scores = parse(&["--window", "--scores", &inside("scores.toml")]).unwrap();
+        assert!(folder::settled(scores.scores, folder::SCORES).is_err());
+        // And as it writes, whatever settled the path.
+        let save = game.join("Games/a.GM1");
+        assert!(writes::write_whole(&save, "x").is_err() && !save.exists());
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
     fn the_options_are_a_mode_the_intro_and_the_installation() {
         let none = parse(&[]).unwrap();
         assert_eq!((none.mode, none.intro), (Mode::Words(None), true));
@@ -3686,6 +4178,11 @@ mod tests {
             }
         );
         assert_eq!(replay.install, PathBuf::from("i"));
+        // A window leaves `$H3_INSTALL` to `install::find`, which names it when it is stale (E22
+        // M4); the command line's is the window's own.
+        assert_eq!(parse(&["--window"]).unwrap().install, PathBuf::new());
+        let named = parse(&["--window", "--install", "i"]).unwrap();
+        assert_eq!(named.install, PathBuf::from("i"));
         // E27 M3 T1a: the scenario screen's background draws, a replay's alone.
         let drawn = parse(&["--steps", "s", "--frames", "f", "--backgrounds", "0,0,1"]);
         assert!(matches!(
@@ -3742,6 +4239,12 @@ mod tests {
             parse(&["--window", "--scores", "s.toml"]).unwrap().scores,
             Some(PathBuf::from("s.toml"))
         );
+        // E24 M8 T7e: a server's game's seat, and its view checked.
+        assert!(none.online.is_none() && none.check.is_none());
+        let seat = "ws://here:1 --game 3 --player 0";
+        let online = parse(&["--window", "--online", seat, "--check", "9"]).unwrap();
+        assert_eq!(online.online.unwrap().address, "ws://here:1");
+        assert_eq!(online.check, Some(9));
         assert!(none.bink_video);
         assert!(!parse(&["--video-quality", "low"]).unwrap().bink_video);
         assert!(parse(&["--video-quality", "high"]).unwrap().bink_video);
@@ -3765,6 +4268,12 @@ mod tests {
             &["--keys", "k.toml"],
             &["--window", "--keys"],
             &["--scores", "s.toml"],
+            &["--server", "a:1"],
+            &["--window", "--server"],
+            &["--online", seat],
+            &["--check", "9"],
+            &["--window", "--online", "nothing --known"],
+            &["--window", "--check", "x"],
             &["--window", "--scores"],
             &["--video-quality", "medium"],
         ];
@@ -3881,11 +4390,7 @@ mod tests {
         assert!(written.is_some_and(|t| t.contains("version = 1")));
         assert!(s.question().is_none());
         reset_ok(&mut s);
-        assert!(save_scores(
-            &mut s,
-            dir,
-            h3_battle_client::window::write_whole
-        ));
+        assert!(save_scores(&mut s, dir, writes::write_whole));
         assert!(s.question().is_some());
     }
 }

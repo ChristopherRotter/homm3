@@ -1002,6 +1002,19 @@ Written by the runner from §1 to §5 (each family's "For the cut"); the questio
 | A-73 | the world view draws an abandoned mine (53.7) with the wood pile's symbol: its subclass 7 + 5 is `VWsymbol.def`'s frame 12 (T34a) | reading (`view_world_symbol` 0x5F80E0, the tile's subclass +0x22) | a kind of its own, the client draws the original's picture (E12 decision 75, `ADV-QUIRK-87`) | — |
 | D-99 | a hero (34) or an empty boat (8) on an entrance hides the object's world view symbol: the tile's class is the hero's or the boat's (T34a) | reading (`view_world_symbol` reads +0x1E, not `tile_object_class` 0x4FCBD0); VCMI's `ViewMechanics` lists the objects themselves, both shown | a `fix-optional` quirk, `ADV-QUIRK-88` (E12 decision 79, T35): the reading under `faithful`, both shown under `strict-fixed` | — |
 
+**A-74 to A-80** (E12 T36a, T36b: the original computer's own map rules; readings, no batch; each
+in design note `E12-design.md` §55 to §63), closed by the user at ADV-Q76 (2026-12-21): A-74 a
+computer's step tests no fog (`ADV-QUIRK-89`, `fix-optional`); A-75 its flyer's guard met only where
+the flight is to end (`FlyTo`, under `ADV-QUIRK-72`); A-76 a step not paid in mid-flight
+(`ADV-QUIRK-91`, `exploit-fix`); A-77 its Dimension Door free of points (`ADV-QUIRK-92`,
+AI-QUIRK-1's flag); A-78 a patrol kept past a defeat (`ADV-QUIRK-93`, `preserve`); A-79 its exchange
+with an ally's hero (`ADV-QUIRK-90`, `fix-optional`); A-80 its side always loose (`ADV-QUIRK-92`).
+
+**A-87** (E12 T46; a reading, no batch; survey `E09-hero-buildings.md` §8.5): in a hot seat the
+exchange opens the creature dialog over a team-mate's stack too, so the acting player may dismiss it
+or, a specialist's, upgrade it at its own price; refused by the engine as every change of an ally's
+hero (`AllyHero`, GAM-TEM-003), the original's rule in every other game type and VCMI's.
+
 **Batch MOB-1** (decision 6: only the disputes): rows 1 to 5 above, on the capture harness
 (`docs/experiments/README.md`), with the harness check's growth the client lane offered (§4 #36:
 offers, a guarded pile, the underground) if a row needs it. Each row decides its increment's

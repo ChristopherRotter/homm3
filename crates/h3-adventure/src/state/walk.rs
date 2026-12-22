@@ -8,7 +8,8 @@
 //! hero's owner (GAM-DEC-014): the host takes each next step ([`AdventureState::walk_step`],
 //! GAM-SYS-004), the last one followed by the plan's end ([`AdventureState::walk_end`]); the
 //! owner's stop ends it where the hero may stand ([`AdventureState::walk_on`],
-//! [`AdventureState::walk_stopped`]; ADV-MOV-013).
+//! [`AdventureState::walk_stopped`]; ADV-MOV-013). `FlyTo` (E12 T39, ADV-MOV-016) is a flyer's
+//! `Walk`, its steps up to a stop and that stop in one command ([`AdventureState::fly_to`]).
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;
@@ -21,7 +22,7 @@ use h3_kernel::{CanonicalHash, Rng, StateHasher};
 use super::passage::Node;
 use super::{AdventureState, Meets, StepVisit};
 use crate::command::{AdventureCommandError, AdventureOutcome, Sink};
-use crate::movement::{details_of, hero_radius};
+use crate::movement::{day_movement, details_of, hero_radius};
 use crate::ruleset::{AdventureRuleset, ObjectTypeId, Visit, Weekday};
 use crate::setup::Pos;
 
@@ -46,6 +47,9 @@ pub(crate) struct Plan<'p> {
     pub(crate) steps: Vec<(u32, Node)>,
     /// What its end does.
     pub(crate) end: PlanEnd<'p>,
+    /// Whether only the original computer's own rules take it
+    /// ([`AdventureState::plan_of_a_computer`]).
+    pub(crate) computers: bool,
 }
 
 /// What a move's end does (F5): decided by the plan, applied by [`AdventureState::end_move`].
@@ -363,6 +367,55 @@ impl CanonicalHash for WalkPlan {
     }
 }
 
+/// A move asked, not made ([`AdventureState::move_points`]): the steps `MoveHero` would take, each
+/// with the points left after it and whether the hero may stand where it leaves it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MovePoints {
+    /// Each step's points left and whether its tile is a stop node.
+    steps: Vec<(u32, bool)>,
+    /// Whether an event that fires or the compromise's cut ends it, on its last step's tile.
+    short: bool,
+    /// Whether every other player is refused it.
+    computers: bool,
+}
+
+impl MovePoints {
+    /// The number of steps it takes.
+    pub fn len(&self) -> usize {
+        self.steps.len()
+    }
+
+    /// Whether it takes no step (a visit from the hero's own tile).
+    pub fn is_empty(&self) -> bool {
+        self.steps.is_empty()
+    }
+
+    /// The points left after its step `step` (from 0), none for one it does not take.
+    pub fn left(&self, step: usize) -> Option<u32> {
+        self.steps.get(step).map(|&(left, _)| left)
+    }
+
+    /// Whether the same path walked may be stopped after its step `step` on that step's tile
+    /// (ADV-MOV-013, ADV-MOV-016): a step short of its last, onto a tile the hero may stand on. As
+    /// the walk itself is planned: a tile its player has not explored is a stop only where no
+    /// flight over what the player knows takes the whole path (ADV-MOV-015).
+    pub fn stops_after(&self, step: usize) -> bool {
+        step + 1 < self.steps.len() && self.steps[step].1
+    }
+
+    /// Whether an event that fires on its last step's tile, or the compromise's cut, ends it there.
+    pub const fn cut_short(&self) -> bool {
+        self.short
+    }
+
+    /// Whether the rules every player moves by refuse it, and only what they give the original's
+    /// computer takes it (E12 T38, T47): into the fog (ADV-MOV-015) or over the water an object is
+    /// entered from or a monster stands on (ADV-MOV-009).
+    pub const fn is_a_computer_s_alone(&self) -> bool {
+        self.computers
+    }
+}
+
 impl AdventureState {
     /// `Walk` (F5, ADV-MOV-013, GAM-DEC-014): `MoveHero`'s plan ([`Self::plan_move`], the same
     /// errors), then a plan of at most one step runs whole ([`Self::run_plan`]: nothing held);
@@ -404,7 +457,8 @@ impl AdventureState {
     }
 
     /// The points `player`'s hero `id` would have left after each step of `path` that `MoveHero`
-    /// takes, had it `points` left now (E31 T5f3, `cross-lane`, the ai lane's): the move's plan
+    /// takes, had it `points` left now (E31 T5f3, `cross-lane`, the ai lane's), and since E12 T39
+    /// where a walk along it may be stopped and what ends it ([`MovePoints`]): the move's plan
     /// ([`Self::plan_move`]: the same checks, nothing written), each step priced at the points it
     /// leaves and the drop after it as `MoveHero` prices them (ADV-MOV-003 to ADV-MOV-006,
     /// ADV-SEA-004); `MoveHero`'s errors, so [`AdventureCommandError::TooFewPoints`] names the
@@ -423,9 +477,16 @@ impl AdventureState {
         (player, id): (PlayerId, HeroId),
         path: &[Pos],
         points: u32,
-    ) -> Result<Vec<u32>, AdventureCommandError> {
+    ) -> Result<MovePoints, AdventureCommandError> {
         let plan = self.plan_move(rules, (player, id), path, (true, Some(points)))?;
-        Ok(plan.steps.iter().map(|&(left, _)| left).collect())
+        let steps = plan.steps.iter();
+        Ok(MovePoints {
+            steps: steps
+                .map(|&(left, node)| (left, node == Node::Stop))
+                .collect(),
+            short: matches!(plan.end, PlanEnd::Event(_) | PlanEnd::Cut(_)),
+            computers: plan.computers,
+        })
     }
 
     /// Takes step `step` (from 0) of `player`'s walk in progress (F5, GAM-SYS-004): the hero on
@@ -540,5 +601,55 @@ impl AdventureState {
             dropped: walk.path.len().saturating_sub(taken),
             ..outcome
         }
+    }
+
+    /// `FlyTo` (E12 T39, ADV-MOV-016, ADV-Q78; the design note's §56): a flying hero's `Walk`
+    /// along `path` ([`Self::walk`]: its checks and errors, its first step), the steps after it up
+    /// to the step `stop` ([`Self::walk_step`]) and its owner's stop there ([`Self::walk_on`],
+    /// [`Self::walk_stopped`]). By construction it leaves what those commands leave, so a player
+    /// gains nothing by it, and it is refused for no reason that reads a tile but `Walk`'s own: a
+    /// walk that ends by `stop` (an event, the compromise's cut, a visit from that tile) ends as
+    /// it does ([`Self::walk_end`]), told by no refusal.
+    ///
+    /// # Errors
+    ///
+    /// [`AdventureCommandError::NotYourHero`]; [`AdventureCommandError::NotFlying`] for a hero
+    /// without a flying level today or in a boat; [`AdventureCommandError::NoStop`] for a `stop`
+    /// not short of the path's last step; then `Walk`'s. The state is then unchanged.
+    // rule: ADV-MOV-016
+    pub(crate) fn fly_to<S: Sink>(
+        &mut self,
+        rules: Rules<'_>,
+        (player, id): (PlayerId, HeroId),
+        (path, stop): (&[Pos], u32),
+        (weekday, draws): (Weekday, &mut Rng),
+        sink: &mut S,
+    ) -> Result<AdventureOutcome, AdventureCommandError> {
+        let stop = usize::try_from(stop).unwrap_or(usize::MAX);
+        let hero = self.hero(id).filter(|hero| hero.owner == player);
+        let hero = hero.ok_or(AdventureCommandError::NotYourHero(id))?;
+        let spells = self.day_spells(id);
+        let flying = day_movement(rules.0, details_of(rules.2, id), spells).flying;
+        if flying.is_none() || hero.boat.is_some() {
+            return Err(AdventureCommandError::NotFlying);
+        }
+        if stop >= path.len().saturating_sub(1) {
+            return Err(AdventureCommandError::NoStop { step: stop });
+        }
+        let turn = (weekday, &mut *draws);
+        let first = self.walk(rules, (player, id), path, turn, sink)?;
+        let Some(walk) = first.walk else {
+            return Ok(first);
+        };
+        let taken = walk.len().min(stop + 1);
+        for step in 1..taken {
+            self.walk_step(rules, player, &walk, step, sink);
+        }
+        let taken = self.walk_on(rules, player, &walk, taken, sink);
+        Ok(if taken < walk.len() {
+            self.walk_stopped(rules, &walk, taken)
+        } else {
+            self.walk_end(rules, player, &walk, (weekday, draws), sink)
+        })
     }
 }

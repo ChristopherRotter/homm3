@@ -12,11 +12,14 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the system options and Save over it, Restart, a loaded game played, the lost and won screens,
   the score and the entry. The first graphics option (`[graphics] animated_map_under_dialogs`,
   default `false`; decision 116, ADR-0020 amendment draft in `adr-drafts/`). **Next: E28 M1**
-  (ranked play in the native client, refined 2026-12-21, CLT-Q188: `docs/epics/E28-ranked-play.md`),
-  beside it **E32 M1** (the modern shadow in battle, refined 2026-12-21, CLT-Q189:
+  (ranked play in the native client, CLT-Q188: `docs/epics/E28-ranked-play.md`; its T1 is done, T2 and
+  T3 are ready), beside it **E32 M1** (the modern shadow in battle, CLT-Q189:
   `docs/epics/E32-graphics-options.md`), which can start at any time; E29 (refined 2026-11-30) after
-  E24. No open pull request: both epics reach
-  `master` with the refinements' branch, `claude/tender-volta-vs07os`. E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
+  E24. **E22 M4, the player's package, is built**, in the release too (2026-12-22, `E22-log.md`;
+  `clients/README.md`, "The player's program, its folders and its package"): the user's Windows machine
+  (T6) is open; the names (Q2, CLT-Q190) stop the first release, and when it is (SRV-Q47) hangs on
+  `h3-client` joining a server (`CLT-STUB-6`); on `claude/adoring-clarke-bi2fzu` with the server lane's
+  E22 (its HANDOFF), merged with #1771. E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
   the closure", the queue's inbox). Workspace `clients/` (`clients/README.md`), gates
   `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`), ADR-0024; the harness
   `clients/capture/README.md`.
@@ -26,12 +29,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **Checkpoints** per milestone (below), a fresh reviewer agent first (at M1 T3: one per area, the
   shots as contact sheets). **Open:** CLT-Q158 (after Reset the creatures' frame 0; built as the
   original's, blocks nothing), CLT-Q159 (Delete's unchecked failure; built as the original's,
-  blocks nothing). Answered, waiting on other lanes: CLT-Q63 (a), Q65 (b), Q69 (a) (the queue's inbox,
+  blocks nothing), CLT-Q190 (the links' scheme and the player's folder, with
+  Q2; stops the first release). Answered, waiting on other lanes: CLT-Q63 (a), Q65 (b), Q69 (a) (the queue's inbox,
   "E17's leftovers"). `CLT-STUB-1` (a server's seat lacks the other hero's Orb and Cloak),
   and `CLT-STUB-6` (the Multiplayer dialog's network
   modes), `CLT-STUB-7` and `-8` (Campaign, Tutorial), `CLT-STUB-9` (the starting bonus), `CLT-STUB-10` (the handicap), `CLT-STUB-12` (the random map's generation), and `CLT-STUB-13` (a load whose names change the save's humans: the engine's step) are commented in `docs/stubs.toml` until
   `check-stubs` scans `clients/` (a `shared/` change). An engine change the lane needs goes as a
-  small cross-lane PR with the user's consent (#739 and #745 were). Next ids: CLT-Q190, CLT-STUB-19 (`CLT-STUB-16` unused: decision 109).
+  small cross-lane PR with the user's consent (#739 and #745 were). Next ids: CLT-Q191, CLT-STUB-19 (`CLT-STUB-16` unused: decision 109).
 - Stage 64 files (one large file per call; the user's computer online): `original-data/install/Data/`'s four LODs (one call each), `original-data/shell-videos.vid` (184 MB, alone); in one call `install/`'s `Heroes3.exe`, `h3maped.exe`, the five DLLs (`MP3DEC.ASI` among them), `README.TXT`, the two GOG files, `Data/`'s both `.snd` and `H3ab_ahd.vid`, `original-data/`'s `battle-videos.vid`, `extracted.tar`, `maps.tar` and `games/`'s three saves; in one call the 40 non-campaign MP3s (`Lose Campain.mp3` among them). Check them against `sha256sum` run in the PC's shell (each call ≤ 180 s); `cp -rn` into the clone's `original-data/`, untar `extracted.tar` there and `maps.tar` in `install/`. Never `install/Data/VIDEO.VID` (629 MB). Frames stay in the sandbox.
 
 ## Autonomy contract (agreed by the user, 2026-10-12)
@@ -51,6 +55,12 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
 
 ## Recent sessions
 
+- **2026-12-21/22, E22 M4 T1 to T5, T7 (`cross-lane`, with the server lane's E22; `E22-log.md`).** The
+  player's folder (E28 M1 T1), the program's own files without a build path, the installation found
+  or asked once, `h3://` registered, the packages for Windows and Linux with their notices, in the
+  release's workflow. No original data: nothing of it was seen with the game; GitHub's Windows started
+  it without a window. Two fresh reviews' findings fixed: no write into an installation, whatever names the
+  place (`writes`, and `clients/clippy.toml`, which bans one around it).
 - **2026-12-21, E28 and E32 refined (docs only; `claude/tender-volta-vs07os`, #1751).** Two of the
   four backlog sketches refined in one go with the user, E28 in a session of its own: seven answers
   (CLT-Q188) and four (CLT-Q189); their M1s in the queue. Read in the code: the client sends no
@@ -62,9 +72,3 @@ The user's dictation of 2026-10-12 and the research items it led to: `ASSET-NOTE
   user: a graphics option for it, every finding fixed (decisions 115 to 117, CLT-Q184 to Q187).
   Two fixers; every recipe played again (102, as kept; the VM restarted once, Xvfb `-noreset`
   since); `drawn` 963 exact of 1 056. M5 and E27 closed. Record: `E27-log.md`, "M5 T7".
-- **2026-12-03/04, E27 M5 T6b (done; `client/e27-m5-t6b`, `cross-lane`).** The PC's 64 files
-  staged first (sums checked); the baseline stopped (CI's run on `master` stood in). Taken whole
-  by the user, with a hot seat's first box passed over and play's game over carrying the day and
-  the score (decisions 111, 112). Read `scenario_win_screen`, `scenario_score_screen`,
-  `smacker_tick` (decision 113); built the won screen, the entry, `Scores::enter`; the three
-  recipes masked and recorded, every after-play shot exact. Record: `E27-log.md`, "M5 T6b".

@@ -149,7 +149,11 @@ pub use texts::{Texts, texts};
 /// v41 (E24 M6 T6c1a, the map-client sub-lane's, `cross-lane`; design note `E24-design-m6.md`
 /// §6.33; GAM-RUM-002): the map's tavern rumours' count (`GameSetup::rumours`), each told by its
 /// index (its name and text the client's).
-pub const MAP_IMPORT_VERSION: u32 = 41;
+/// v42 (E12 T40, E12's increment 4 design note §61; GAM-HER-007): a placed hero's, a random
+/// hero's and a prisoner's patrol (`GameHeroSetup::patrol`, `GamePrisonerSetup::patrol`: the
+/// body's radius around the tile the hero stands on when the game is built, none with the byte's
+/// top bit set).
+pub const MAP_IMPORT_VERSION: u32 = 42;
 
 /// Reads a map file as the game stores it (gzip-compressed) within `limits`.
 ///

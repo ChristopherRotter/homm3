@@ -348,6 +348,33 @@ fn necromancy_raises_its_share_of_the_enemys_hit_points_into_the_survivors() {
 }
 
 /// The special goal to defeat the hero `hero`, without the computers' flag.
+// covers: CPU-SIM-012
+#[test]
+fn a_fight_is_estimated_once_by_its_ground_and_army() {
+    let rules = valued_rules();
+    let state = game(&rules, |_| {});
+    let (red, factors) = (fighter(&state, RED), Factors::default());
+    let fights = Fights::default();
+    let ask = |army: &[ArmyStack]| {
+        let own = (red, &factors, &fights);
+        fight_army(&state, &rules, own, army, Pos::new(0, 0, 0))
+    };
+    let (few, many) = (carts(20), carts(40));
+    let opponent = |army| Opponent {
+        hero: None,
+        army,
+        town: None,
+    };
+    let anew = |army| {
+        let tile = Some(Pos::new(0, 0, 0));
+        fight(&state, &rules, (red, &factors), opponent(army), tile)
+    };
+    let asked = [ask(&few), ask(&many), ask(&few)];
+    assert_eq!(asked, [anew(&few), anew(&many), anew(&few)]);
+    // The third is the first's: a kept fight is not fought again.
+    assert_eq!(fights.0.borrow().len(), 2);
+}
+
 fn defeat(hero: u16) -> Victory {
     Victory::Special {
         goal: Goal::Hero(Some(HeroId::new(hero))),

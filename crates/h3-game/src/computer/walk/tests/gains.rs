@@ -119,6 +119,7 @@ fn follow(state: &mut GameState, rules: &GameRuleset, turn: &mut Turn) -> Vec<Ga
             player: RED,
             record: &mut turn.record,
             kept: &[],
+            fog: SearchFog::Computer,
         };
         let Some(command) = errand.resume(&mut ctx) else {
             break;
@@ -295,6 +296,7 @@ fn follow_none(state: &mut GameState, rules: &GameRuleset, turn: &mut Turn) -> R
                 player: RED,
                 record: &mut turn.record,
                 kept: &[],
+                fog: SearchFog::Computer,
             };
             assert_eq!(errand.resume(&mut ctx), None);
             let walk = turn.walk.take().unwrap();
@@ -515,7 +517,7 @@ fn a_combination_completed_in_another_player_s_turn_is_built_at_the_next_turn_s_
         let kept = &memory.today(1).unwrap().held;
         let heroes: Vec<HeroId> = kept.iter().map(|&(hero, _)| hero).collect();
         assert_eq!(heroes, [HERO, HeroId::new(2)]);
-        assert!(kept.iter().all(|(_, held)| !held.arranges));
+        assert!(kept.iter().all(|(_, (_, held))| !held.arranges));
         // Blue's hero attacks red's and one of them leaves the map.
         let sides = ([Some(BLUE), Some(RED)], [Some(FOE), Some(HERO)], p(0, 0));
         let mut state = settled(&mut state, &rules, sides, won(winner));
@@ -532,6 +534,65 @@ fn a_combination_completed_in_another_player_s_turn_is_built_at_the_next_turn_s_
     assert_eq!(play(&[(2, CURSE)], defended), []);
     // A hero lost has none.
     assert_eq!(play(&[(2, RING)], BattleSide::Attacker), []);
+}
+
+// covers: CPU-ART-015
+#[test]
+fn what_an_ally_s_exchange_put_on_a_hero_in_its_own_turn_builds_nothing() {
+    // Blue on red's team, its computer's meetings take and give (`ADV-QUIRK-90`): the ring given to
+    // red's hero in blue's turn, by an exchange (no experience with it) or by a battle won.
+    let rules = rules();
+    let play = |experience: u32| {
+        let mut state = fixture::game(&rules, vec![], |s| {
+            equipped(&rules, s, (&[(2, OTHER)], &[]));
+            spares(&rules, s);
+            s.heroes[1].pos = p(10, 10);
+            s.players[1].team = s.players[0].team;
+        })
+        .endless_if_one_team();
+        let (mut memory, mut rng) = (Memory::new(), stream());
+        whole_turn(&mut state, &rules, &mut memory, crate::computer::choose);
+        for gives in [
+            h3_heroes::HeroChange::AddArtifact(item(RING)),
+            h3_heroes::HeroChange::GainExperience(experience),
+        ] {
+            state.change_hero(rules.core(), HERO, Some(RED), gives, &mut Vec::new());
+        }
+        assert_eq!(rings(&state, HERO), ([Some(OTHER), Some(RING)], vec![]));
+        let blue = Actor::Player(BLUE);
+        let mut events: Vec<GameEvent> = Vec::new();
+        apply(&mut state, &rules, blue, GameCommand::EndTurn, &mut events).unwrap();
+        let first = crate::computer::choose(&state, &rules, RED, &mut memory, &mut rng);
+        managed(&[first.unwrap()])
+    };
+    assert_eq!(play(0), []);
+    assert_eq!(play(500), [assemble(3)]);
+}
+
+// covers: CPU-ART-015, CPU-ANS-010
+#[test]
+fn a_meeting_leaves_the_walk_no_gain_to_deal_with() {
+    // As at a gate's other end, where the step's tile is the gate's, not the hero's met: the walk
+    // kept the artifacts before it, and the exchange that follows arranges by itself.
+    let rules = rules();
+    let mut state = fixture::game(&rules, vec![], |s| {
+        equipped(&rules, s, (&[], &[]));
+        spares(&rules, s);
+        s.heroes[2].pos = AT;
+    });
+    fixture::play(&mut state, &rules, fixture::walk(&[AT]));
+    assert!(state.meeting(RED).is_some());
+    let mut walking = walk(vec![node(AT, STEP, 100)]);
+    walking.held = Some(Held::of(state.hero(HERO).unwrap(), true));
+    let mut memory = Memory::new();
+    let turn = Turn {
+        walk: Some(walking),
+        ..turn()
+    };
+    memory.turn_of(state.day(), |_| turn, |_| true);
+    let mut rng = stream();
+    assert!(crate::computer::choose(&state, &rules, RED, &mut memory, &mut rng).is_some());
+    assert_eq!(memory.today(1).unwrap().walk.as_ref().unwrap().held, None);
 }
 
 // covers: CPU-ART-015, CPU-ANS-009

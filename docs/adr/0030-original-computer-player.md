@@ -4,7 +4,8 @@
   the checkpoint AI-Q31: point 1 a module for now, points 5, 7 and 10 as proposed); point 13's
   budget amended at increment 5's checkpoint (the user, 2026-12-10, AI-Q76); point 14's world
   amended at increment 6's T6d (the user, 2026-12-15, AI-Q82); point 14's hosts amended at
-  increment 7's T7b1 (the user, 2026-12-21, AI-Q94, AI-Q95: a variant per seat)
+  increment 7's T7b1 (the user, 2026-12-21, AI-Q94, AI-Q95: a variant per seat); points 11 and 14
+  amended for E12's increment 4 (the user, 2026-12-21, ADV-Q76; E12 T37, as built T45)
 - Date: 2026-11-24
 - Deciders: the user; drafted by the ai lane's agent (E31 T1b)
 
@@ -94,6 +95,12 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
 11. **The difficulty and `human`**: it reads `GameSetup`'s difficulty (all five) and the players'
     `human` flags where the original does (the danger map, the allies' shares), and plays a
     player as the computer whatever its `human` says.
+    The rules the original gives its computer alone on the map (E12's increment 4, ADR-0016 points 3
+    and 4, ADR-0017 points 1, 6 and 11: a move into the fog, the free Dimension Door, an ally's
+    hero's army, the Black Market's price, the loose side) are the engine's and follow the seat's
+    `human` flag, not who plays it: the policy playing a seat marked human plays by a human's rules.
+    The patrol is the policy's own: it keeps to it on any seat it plays. The fair variant asks for
+    none of the computer-only abilities.
 12. **Rule ids `CPU-<area>-nnn`** in `docs/rules/catalog/computer.toml`, one per routine of the
     reading (the frame, the planning, the walk, the values by family, the simulated combat, the
     towns, the hires, the answers), each with its code reading's source (`original-data`, the survey's §) and its trace.
@@ -134,11 +141,11 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
     its own games. A real game's hosts (the env, the server, the sweep) give every seat one
     variant, the head to head (E31 increment 7) one each player; the server's handed-over colours
     in the variant its offer's computer names (`Fair` the fair one, `AllSeeing` the faithful). **Between the world and the game**
-    (E31 T6g, AI-Q91): a fair command names an object by the game's index (the world's objects
-    are numbered anew: `choose_fair` maps a map garrison's back by type and anchor, the only
-    object index a command holds), and a structure a rule computes from the whole map keeps the
-    game's result restricted to what the world keeps, never the rule run anew on the kept part (a
-    kept Subterranean Gate leads where the game's does, else nowhere).
+    (E31 T6g, AI-Q91): the world's objects are numbered anew, but a command names no object by its
+    index (since E12 T44, E12 decision 88), so a fair command is the game's as chosen; a structure a
+    rule computes from the whole map keeps the game's result restricted to what the world keeps,
+    never the rule run anew on the kept part (a kept Subterranean Gate leads where the game's does,
+    else nowhere).
 
 ## Consequences
 
@@ -147,8 +154,10 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
   their battle seat beside it.
 - The memory is not hashed state: a replay or a saved game carries it or rebuilds it (point 5); a
   host that loses it changes only the computer's destinations of one turn.
-- The nine rule rows (§3.6, §5.3) are the lanes' (their inboxes, E31 T1b); the policy plans as a
-  human until each lane decides (a path on explored tiles only, ADV-MOV-008), and a decided rule changes the policy's plan only where the rule is the original's.
+- The nine rule rows (§3.6, §5.3) are the lanes' (their inboxes, E31 T1b); the policy planned as a
+  human until each lane decided, and a decided rule changes the policy's plan only where the rule is
+  the original's. The map's rows are all decided: the town lane's by E09's increment 9, the
+  adventure lane's by E12's increment 4 (point 11; row 3, a boat from afar, no asymmetry).
 - The slips' flag changes the faithful ruleset hashes when it is registered (increment 2 or
   later), `cross-lane` for the replays' headers, as BAT-QUIRK-25's did.
 

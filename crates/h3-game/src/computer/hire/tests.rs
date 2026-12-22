@@ -8,11 +8,13 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
+use h3_adventure::Patrol;
 use h3_adventure::search::marks::REACHED;
 use h3_content::{ArtifactTypeId, HeroTypeId};
 use h3_towns::{BuildingDef, BuildingRoles, TownCommand};
 
 use super::*;
+use crate::command::AdventureSink;
 use crate::computer::build::tests::{even, on_day, players, rules_with as build_rules};
 use crate::computer::errand::{Errand, Routine};
 use crate::computer::memory::{Marks, Memory, Pass};
@@ -20,7 +22,8 @@ use crate::computer::start::Record;
 use crate::computer::towns::tests::built;
 use crate::computer::trades::tests::{RED, T0, drive, run};
 use crate::tests::key;
-use crate::{GameCommand, GameRuleset, GameSetup, GameState};
+use crate::town::leave::{Leave, leave};
+use crate::{GameCommand, GameRuleset, GameSetup, GameState, NoopSink};
 
 const BLUE: PlayerId = PlayerId::new(1);
 
@@ -469,6 +472,44 @@ fn the_prospects_play_the_hire_on_the_policys_copies() {
         record: &turn.record,
     };
     assert_eq!(asked.treasury(), [7, 8]);
+}
+
+// covers: CPU-TWN-014, GAM-HER-007
+#[test]
+fn a_beaten_heros_prospects_lie_inside_the_patrol_it_keeps() {
+    // Blue's hero on (2, 2), beaten, in red's first tavern slot (A-78, `ADV-QUIRK-93`): from T0's
+    // entrance nothing but blue's T1 on (3, 0), three tiles from its old centre.
+    let rules = rules();
+    let beaten = HeroId::new(1);
+    let of = |radius: Option<u8>| {
+        let mut state = hiring_game(&rules, (9_000, 1, true), |s| {
+            let centre = s.heroes[1].pos;
+            s.heroes[1].patrol = radius.map(|radius| Patrol { centre, radius });
+        });
+        let (adventure, _) = state.adventure_with_heroes();
+        let mut sink = AdventureSink(&mut NoopSink);
+        let removed = adventure.remove_hero(rules.core(), (BLUE, beaten), &mut sink);
+        leave(&mut state, &rules, &removed.unwrap(), Leave::Gone);
+        let ty = state.hero(beaten).unwrap().hero_type;
+        let [_, other] = state.player_tavern(RED).unwrap().slots;
+        set_slots(&mut state, [Some(ty), other]);
+        let turn = turn_of(&state, even());
+        let hiring = Hiring {
+            state: &state,
+            rules: &rules,
+            player: RED,
+            turn: &turn,
+            plans: &Plans::default(),
+            fog: SearchFog::Computer,
+        };
+        let offer = hiring.offered(0).unwrap();
+        assert_eq!(offer.hero, beaten);
+        prospects(&hiring, &offer, T0)
+    };
+    let free = of(None);
+    assert!(free > 0);
+    assert_eq!(of(Some(3)), free);
+    assert_eq!((of(Some(2)), of(Some(0))), (0, 0));
 }
 
 // covers: CPU-TWN-014

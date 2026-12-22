@@ -65,6 +65,7 @@ fn paying() -> (GameRuleset, GameState, Errand) {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let payment = Payment::start(&ctx, vec![100, 3], 3).unwrap();
     (rules, state, Errand::of(Routine::Payment(payment)))
@@ -114,7 +115,10 @@ fn an_errand_is_resumed_first_and_answers_its_own_dialogs() {
     let steps = [Step::Market(T0), Step::Trade(GOLD, TIMBER, 6), Step::Leave];
     assert_eq!(commands, steps.map(Step::command));
     // The weights recomputed, the errand over: the frame goes on.
-    assert_eq!(turn::errand(&state, &rules, RED, &mut memory), None);
+    assert_eq!(
+        turn::errand(&state, &rules, RED, &mut memory, SearchFog::Computer),
+        None
+    );
     let day = state.day();
     let frame = memory.today(day).unwrap();
     assert_eq!(frame.errand, None);
@@ -139,7 +143,10 @@ fn an_army_command_the_engine_refuses_drops_the_errand() {
             ..errand.clone()
         };
         let mut memory = holding(&state, errand);
-        assert_eq!(turn::errand(&state, &rules, RED, &mut memory), None);
+        assert_eq!(
+            turn::errand(&state, &rules, RED, &mut memory, SearchFog::Computer),
+            None
+        );
         assert_eq!(memory.today(state.day()).unwrap().errand, None);
         // Counted in the census (E31 T5e1), once; the record's value unchanged by it.
         let before = memory.clone();
@@ -221,7 +228,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
             (HeroId::new(1), ArtifactPlace::Backpack(2)),
         ),
         Step::Purchase(4, TIMBER),
-        Step::Move(At(Bar::MapGarrison(7), 2), h),
+        Step::Move(At(Bar::MapGarrison, 2), h),
         Step::Upgrade(T0, 3, IMP),
         Step::Assemble(HeroId::new(1), Position(7)),
     ];
@@ -282,7 +289,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     // The army (7 + 6), the offers' count, then the first's creature and count.
     refused(&bytes, at + 5 + 3 + 13 + 4 + 4, 64);
     // A meeting's and an arrangement's (E31 T4b).
-    let meeting = Meeting::new(HeroId::new(0), crate::computer::meeting::Met::Garrison(3));
+    let meeting = Meeting::new(HeroId::new(0), crate::computer::meeting::Met::Garrison);
     round_trip(&gogs, &Errand::of(Routine::Meeting(meeting)));
     let arrange = Arrange::new(HeroId::new(0), true);
     round_trip(&gogs, &Errand::of(Routine::Arrange(arrange)));
@@ -325,6 +332,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let first = trading.resume(&mut ctx).unwrap();
     assert_eq!(first, Step::Market(T0).command());
@@ -343,6 +351,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let first = waiting.resume(&mut ctx).unwrap();
     assert_eq!(first, Step::Market(T0).command());

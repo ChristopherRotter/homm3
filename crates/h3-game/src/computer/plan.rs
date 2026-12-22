@@ -30,15 +30,17 @@ pub(super) mod tests;
 use alloc::vec::Vec;
 
 use h3_adventure::{
-    ComputerSearch, HeroOnMap, ObjectKind, Pos, SearchFog, SearchJumps, SearchMode, SearchNode,
+    ComputerSearch, HeroOnMap, ObjectKind, Patrol, Pos, SearchFog, SearchJumps, SearchMode,
+    SearchNode,
 };
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_kernel::Rng;
 
 pub(super) use danger::{Danger, danger_map};
+pub(super) use field::around;
 use field::{Unnoised, noised};
 pub(super) use gates::{Gates, Threat};
-pub(super) use reach::{class_number, frontier, raise_at, spell_of, summons};
+pub(super) use reach::{Reach, class_number, frontier, raise_at, spell_of, summons};
 
 use super::artifacts::Valued;
 use super::fight::Fighter;
@@ -56,9 +58,12 @@ const BUDGET: i32 = 1000;
 /// What a kept destination's budget adds to its cost beyond and the points left (0x5267F3: 200).
 const BUDGET_MARGIN: i32 = 200;
 
-/// The budget of a hero alone and the doubling's cap without a patrol (0x52680D, 0x5267BB:
-/// 32 000).
+/// The budget of a hero alone and the doubling's cap of a hero without a patrol (0x52680D,
+/// 0x5267BB: 32 000).
 const CAP: i32 = 32_000;
+
+/// The points a tile of a patrolling hero's bound stands for (0x526847 to 0x52684D: × 25, × 8).
+const PATROL_TILE: i32 = 200;
 
 /// The runs of the destination at most (0x5268C0: 5).
 const RUNS: usize = 5;
@@ -195,7 +200,7 @@ impl<'a> Planner<'a> {
             record,
             danger,
             flag,
-            jumps: reach::jumps(state, rules, hero),
+            jumps: reach::jumps(state, rules, (hero, valued.fair)),
             mode: SearchMode::Plan,
             marks: &[],
             spent: &[],
@@ -243,6 +248,21 @@ impl<'a> Planner<'a> {
             },
             destination,
         }
+    }
+
+    /// The hero's patrol (GAM-HER-007, E12 T40; +0x44 to +0x46): the map's, which bounds its
+    /// destinations and its search, never the path to one. None in a fair player's world for a
+    /// hero it does not own ([`h3_adventure::AdventureState::world`]).
+    fn patrol(&self) -> Option<Patrol> {
+        self.state.adventure().patrol(self.on_map().id)
+    }
+
+    /// The search loop's bound of a patrolling hero (0x526812 to 0x526860): 200 times its distance
+    /// from the patrol's centre, columns plus rows whatever the level, plus the radius.
+    fn bound(&self) -> Option<i32> {
+        let patrol = self.patrol()?;
+        let tiles = patrol.distance(self.on_map().pos) + u32::from(patrol.radius);
+        Some(i32::try_from(tiles).map_or(CAP, |tiles| tiles.saturating_mul(PATROL_TILE)))
     }
 
     /// Whether the player owns a town (player +0x3E above 0).
@@ -311,8 +331,9 @@ pub(super) fn from_neighbour(rules: &GameRuleset, at: Option<&At<'_>>) -> bool {
 /// A hero's search and walk (`ai_hero_search_and_walk` 0x5267B0; survey §1.4; CPU-PLN-008), its
 /// alone flag `alone`, its owner's kept plans `plans`, the draws from `rng`: with no kept
 /// destination its must-go cleared (the memory keeps none then); the budget 1 000, with a kept
-/// destination its cost beyond plus the points left plus 200 if more, 32 000 when alone (the
-/// patrol's cap, `AI-STUB-5`: none, the cap 32 000); up to five runs of the destination
+/// destination its cost beyond plus the points left plus 200 if more, 32 000 when alone; with a
+/// patrol (GAM-HER-007, E12 T40) at most its bound ([`Planner::bound`]), alone or not, and the
+/// doubling's cap that bound in place of 32 000; up to five runs of the destination
 /// ([`Planner::destination`]) on one destination and score carried over, stopped by a
 /// destination whose rate is not negative or that is a must-go; else, the search cut short by its
 /// bound and the budget below the cap, the budget doubled (at most the cap) and run again. No
@@ -337,7 +358,11 @@ pub(super) fn search_and_walk(
     if alone {
         budget = CAP;
     }
-    // stub: AI-STUB-5
+    let mut cap = CAP;
+    if let Some(bound) = planner.bound() {
+        budget = budget.min(bound);
+        cap = bound;
+    }
     let mut chosen = Candidate::NONE;
     let mut score = 0;
     let mut rate = 0;
@@ -346,10 +371,10 @@ pub(super) fn search_and_walk(
         let short;
         (rate, short, search) = planner.destination(plans, budget, (&mut chosen, &mut score), rng);
         let done = chosen.pos.is_some() && (rate >= 0 || chosen.must_go);
-        if done || !short || budget >= CAP {
+        if done || !short || budget >= cap {
             break;
         }
-        budget = CAP.min(budget * 2);
+        budget = cap.min(budget * 2);
     }
     if chosen.pos.is_none() {
         return Outcome::Nothing;

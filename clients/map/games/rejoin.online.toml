@@ -1,0 +1,16 @@
+# E24 M8 T8a (design-m8 §8.50 step 6): the map of `rejoin.online.window.sh` (a situation's, written
+# by `h3-map-view situation`), `duel.online.toml`'s with armies that take some rounds: Red's hero on
+# (5, 5) with eight Angels, Blue's two tiles east on (7, 5) with 300 Pikemen, both seats human. The
+# Angels win; Red's hero gains levels, its level-ups open as its view opens again after the battle.
+# Each with a town far off (a player left with neither is out of the game).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, map_army = [[12, 8]] },
+    { at = [7, 5], owner = 1, map_army = [[0, 300]] },
+]
+towns = [
+    { at = [25, 30], faction = 0, owner = 0, buildings = "fort" },
+    { at = [31, 12], faction = 0, owner = 1, buildings = "fort" },
+]
+view = [0, 0, 0]

@@ -259,8 +259,14 @@ async fn a_spectator_sees_every_seats_messages_and_watches_again_after_a_restart
         matches!(joined, Some(ServerMessage::GameJoined { player: 0, .. })),
         "{joined:?}"
     );
-    let of_a = until_answer(&mut a, 4).await;
+    let mut of_a = until_answer(&mut a, 4).await;
     let seen = until_unseated(&mut s, 2).await;
+    // But that the second player's seat is empty (E24 M8 T8b): the seats' alone, as the chat.
+    let away = ServerMessage::SeatAway {
+        player: 1,
+        grace_ms: Some(300_000),
+    };
+    assert_eq!(of_a.pop(), Some(away));
     assert!(begins_with_snapshot(&of_a));
     assert_eq!(watched(&seen, 0), of_a);
     assert_eq!(numbers(&seen)[0], k + 1);
