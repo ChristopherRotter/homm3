@@ -588,6 +588,12 @@ pub(crate) trait Hosting {
         (Vec::new(), Vec::new())
     }
 
+    /// What the server told of the others' seats since the last call (E24 M8 T8b:
+    /// [`crate::remote::Remote::presence`]); nothing in a hot seat.
+    fn presence(&mut self) -> Vec<crate::remote::Presence> {
+        Vec::new()
+    }
+
     /// What happened to the connection since the last call (E24 M8 T8a, design-m8 §8.50:
     /// [`crate::remote::Remote::news`]); nothing in a hot seat.
     fn news(&mut self) -> Vec<crate::remote::News> {
@@ -670,6 +676,10 @@ impl Hosting for crate::remote::Online {
 
     fn heard(&mut self) -> (Vec<crate::remote::Heard>, Vec<u32>) {
         (self.host().heard(), self.host().pinged())
+    }
+
+    fn presence(&mut self) -> Vec<crate::remote::Presence> {
+        self.host().presence()
     }
 
     fn battle_base(&self) -> Option<u32> {

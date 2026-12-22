@@ -39,6 +39,11 @@
       "replaced": "Your seat was taken on another connection.",
       "void": "The server ended this game: it reached its limit without an end.",
       "over": "This game is over."
+    },
+    "seat": {
+      "away": "{{name}} is away.  The computer takes over in {{minutes}} min.",
+      "waits": "{{name}} is away.  The game waits.",
+      "back": "{{name}} is back."
     }
   }
 }

@@ -4891,6 +4891,9 @@ pub(crate) fn window(
                     .as_ref()
                     .and_then(|(library, _)| library.sample(&tables.map.clock.sound).cloned());
                 let texts = &tables.texts;
+                let names: [String; 8] =
+                    std::array::from_fn(|k| painter.named(u8::try_from(k).unwrap_or_default()));
+                let name = |c: u8| names.get(usize::from(c)).cloned().unwrap_or_default();
                 let mut serve =
                     |seat: &mut GameSeat, now: u64| -> Result<battles::Served, String> {
                         let refused = s.serve(seat)?;
@@ -4903,9 +4906,9 @@ pub(crate) fn window(
                                 said.push(clock::duel_text(texts, line));
                             }
                         }
-                        // The connection lost or back (E24 M8 T8a).
+                        // The connection lost or back (E24 M8 T8a), the others' seats (T8b).
                         let link = s.link_said().into_iter();
-                        said.extend(link.map(|l| clock::link_text(texts, l)));
+                        said.extend(link.map(|l| clock::link_text(texts, l, &name)));
                         Ok(battles::Served { refused, said })
                     };
                 // The frames shown since its load began, and the latest of them (M5's follow-up,

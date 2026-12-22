@@ -235,10 +235,18 @@ fn a_seat_out_of_a_game_that_goes_on_leaves_it_and_the_others_play_on() {
     // Red resigns by the host's dialog's way: Purple reads who left; a battle's log would too.
     drop((red, loser));
     assert_eq!(online.host().resign().unwrap(), None);
-    waited(&mut third, 3_000, |v| !v.players()[0].human);
-    let left = Linked::Left(0);
-    let heard = third.heard();
-    assert!(heard.contains(&Said::Link(left)), "{heard:?}");
+    // The host's role is Purple's then (Blue is out): told after the leaving.
+    let mut heard = Vec::new();
+    for _ in 0..1_000 {
+        assert_ne!(third.waited(3_000).unwrap(), Ended::Left);
+        heard.extend(third.heard());
+        if heard.contains(&Said::Link(Linked::Hosts)) {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let told = [Linked::Left(0), Linked::Hosts].map(Said::Link);
+    assert_eq!(heard, told);
     assert_eq!(third.link_said(), []);
 }
 

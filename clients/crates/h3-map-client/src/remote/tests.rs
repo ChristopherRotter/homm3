@@ -19,10 +19,10 @@ use h3_protocol::account::{KEY_BYTES, SIGNATURE_BYTES};
 use h3_protocol::codec::{self, DEFAULT_MAX_CLIENT_FRAME};
 use h3_protocol::connection::{Connection as Gate, Host as Welcome, Received, Signer};
 use h3_protocol::map::game::manifest;
-use h3_protocol::session::ConnId;
 use h3_protocol::session::game::{
     Clock, CommandBounds, GameEntry, GameOptions, GameSession, Spectators,
 };
+use h3_protocol::session::{ConnId, Outbound};
 use h3_protocol::wire::game::{
     Answer, ChestChoice, Computer, GameEvent, GameQuestion, MapIdentity,
 };
@@ -323,6 +323,15 @@ fn connection(stream: TcpStream, n: u64, shared: &Mutex<Shared>, (key, id): (&Ke
     }
 }
 
+/// A game's frames `out` sent to their connections.
+fn routed(shared: &Shared, out: Vec<Outbound>) {
+    for o in out {
+        if let Some((_, queue)) = shared.gates.get(&o.to.0) {
+            let _ = queue.send((o.frame, o.close));
+        }
+    }
+}
+
 /// Connection `n` closed.
 fn gone(shared: &Mutex<Shared>, n: u64) {
     let mut shared = lock(shared);
@@ -331,6 +340,9 @@ fn gone(shared: &Mutex<Shared>, n: u64) {
         && let Some(session) = shared.games.get_mut(&game)
     {
         session.disconnected(ConnId(n));
+        let mut told = Vec::new();
+        session.tell_presence(&mut told);
+        routed(&shared, told);
     }
     setups::gone(&mut shared, n);
 }
@@ -454,6 +466,7 @@ fn play(
     let mut sent = Vec::new();
     if let Some(session) = shared.games.get_mut(&game) {
         session.handle(ConnId(n), message, &mut sent);
+        session.tell_presence(&mut sent);
         let entries = session.drain_entries();
         if let Some((_, _, journal)) = shared.played.get_mut(&game) {
             journal.extend(entries);
@@ -1381,20 +1394,17 @@ impl Loopback {
     pub(crate) fn elapse(&self, game: u32, now: u64) {
         let mut shared = lock(&self.0);
         let mut sent = Vec::new();
-        let mut routed = Vec::new();
+        let mut out = Vec::new();
         if let Some(session) = shared.games.get_mut(&game) {
             session.elapse(now, &mut sent);
-            session.route(sent, &mut routed);
+            session.route(sent, &mut out);
+            session.tell_presence(&mut out);
             let entries: Vec<_> = session.drain_entries().collect();
             if let Some((_, _, journal)) = shared.played.get_mut(&game) {
                 journal.extend(entries);
             }
         }
-        for o in routed {
-            if let Some((_, queue)) = shared.gates.get(&o.to.0) {
-                let _ = queue.send((o.frame, o.close));
-            }
-        }
+        routed(&shared, out);
     }
 }
 

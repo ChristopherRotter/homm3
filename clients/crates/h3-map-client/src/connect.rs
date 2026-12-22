@@ -644,11 +644,13 @@ fn taken(
     Ok((remote, None))
 }
 
-/// What happened to the connection of `online` since (E24 M8 T8a: [`remote::Remote::news`]) told in
-/// a headless seat's report.
+/// What happened to the connection of `online` since (E24 M8 T8a: [`remote::Remote::news`]), and to
+/// the others' seats (T8b: [`remote::Remote::presence`]), told in a headless seat's report.
 fn tell_news(online: &remote::Online, lines: &mut Vec<String>) {
     let news = online.host().news();
     lines.extend(news.into_iter().flat_map(remote::News::lines));
+    let seats = online.host().presence();
+    lines.extend(seats.into_iter().map(remote::Presence::line));
 }
 
 /// The other players' chat lines a headless seat `heard` told in its report (E24 M8 T5c3), a line

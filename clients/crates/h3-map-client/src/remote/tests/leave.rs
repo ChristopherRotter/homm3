@@ -6,16 +6,16 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use h3_contracts::PlayerId;
-use h3_protocol::wire::GoodbyeReason;
 use h3_protocol::wire::game::GameReject;
+use h3_protocol::wire::{GoodbyeReason, ServerMessage};
 
 use super::{
     Ask, Dial, Game, Loopback, OFFER, Online, Pausing, Remote, SILENCE, host, hosted_pair, hosts,
-    options, scratch, spawned,
+    lock, options, scratch, spawned,
 };
 use crate::host::Host as _;
 use crate::leaving::{Seat, Seats};
-use crate::remote::Gone;
+use crate::remote::{Gone, Presence};
 
 /// `seat`'s frames read until `player` is a human in its view no more (a few seconds at most).
 fn handed_over(seat: &mut Online, player: PlayerId) {
@@ -69,6 +69,67 @@ fn a_pause_is_the_host_s_and_another_seat_s_an_ask() {
         std::thread::sleep(Duration::from_millis(10));
     }
     assert_eq!(blue.gone(), Some(&Gone::Paused));
+}
+
+/// What `seat` is told of the others' seats until something comes (a few seconds at most).
+fn attended(seat: &mut Online) -> Vec<Presence> {
+    for _ in 0..500 {
+        seat.listen().unwrap();
+        let told = seat.host().presence();
+        if !told.is_empty() {
+            return told;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    panic!("the seat was told nothing");
+}
+
+#[test]
+fn a_seat_is_told_the_other_s_away_and_back_and_the_host_once() {
+    // Step b7's half (v153): without a grace, then with one; a re-join is told it anew.
+    let (mut red, blue, shared) = hosted_pair("away", None);
+    let blue_p = PlayerId::new(1);
+    let token = blue.token().map(str::to_owned);
+    let address = blue.address().to_owned();
+    let pins = scratch("away-again").join("pins.txt");
+    let dial = |ask, player, token| Dial {
+        address: &address,
+        ask,
+        player,
+        computers: &[],
+        token,
+        name: "tester",
+        pins: &pins,
+    };
+    let ask = Ask::Join(1);
+    let away = |grace_ms| Presence::Away {
+        player: blue_p,
+        grace_ms,
+    };
+    blue.part();
+    assert_eq!(attended(&mut red), [away(None)]);
+    let blue = Remote::join(&dial(&ask, 1, token.as_deref()), &mut Vec::new()).unwrap();
+    assert_eq!(attended(&mut red), [Presence::Back(blue_p)]);
+    assert_eq!(blue.presence(), []);
+    let mut held = lock(&shared);
+    held.games
+        .get_mut(&1)
+        .unwrap()
+        .hand_over_after(Some(300_000));
+    drop(held);
+    blue.part();
+    assert_eq!(attended(&mut red), [away(Some(300_000))]);
+    let again = red.host().token().map(str::to_owned);
+    let dial = dial(&ask, 0, again.as_deref());
+    red.rejoin(&dial, &mut Vec::new()).unwrap();
+    assert_eq!(attended(&mut red), [away(Some(300_000))]);
+    // The host's role once, however often it is told.
+    let hosts = |player| ServerMessage::GameHost { player };
+    for message in [hosts(1), hosts(1), hosts(0)] {
+        red.host().attend(&message);
+    }
+    let told = [1, 0].map(|p| Presence::Host(PlayerId::new(p)));
+    assert_eq!(red.host().presence(), told);
 }
 
 #[test]
