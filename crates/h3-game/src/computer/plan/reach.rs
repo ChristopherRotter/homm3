@@ -591,7 +591,8 @@ impl Planner<'_> {
     /// class ([`claimed`] of [`class_number`]) only when no colleague claims it at less cost.
     /// Its cost the node's second cost (the third argument 0 from 0x42E0B0, 0x42E11F), 10 000
     /// with the planner's fixed cost (the third argument 1, a hire's prospects); its value
-    /// for an unexplored tile while the player owns a town 100, or 100 000 under the turn's flag,
+    /// for an unexplored tile while the player owns a town 100, or 100 000 under the turn's flag
+    /// (and, without a town, for the fair variant's: [`frontier`], CPU-TRN-007),
     /// else the object value (`ai_object_value` 0x528040, `objects::value`, which may change the
     /// cost); kept above 0, or at 0 while the hero's tile is in danger. Then, with no enemy hero
     /// threatening the hero's town, the Grail step ([`Self::grail`], CPU-PLN-009).
@@ -627,9 +628,11 @@ impl Planner<'_> {
             }
             let pos = node.pos;
             let at = objects::at(state, rules, pos);
-            // The fair variant's explored tile that uncovers one stands for the unexplored tile.
-            let unexplored = !self.explored(pos) || self.frontier(pos);
-            if !entrance(at.as_ref()) && !(unexplored && owns_town) {
+            // The fair variant's explored tile that uncovers one stands for the unexplored tile,
+            // without a town too: the original then searches the whole map for one, its fog off.
+            let dark = self.frontier(pos);
+            let unexplored = dark || (!self.explored(pos) && owns_town);
+            if !entrance(at.as_ref()) && !unexplored {
                 continue;
             }
             // stub: AI-STUB-5
@@ -652,8 +655,8 @@ impl Planner<'_> {
             } else {
                 i32::from(node.cost2)
             };
-            let value = if unexplored && owns_town {
-                if self.flag {
+            let value = if unexplored {
+                if self.flag || !owns_town {
                     UNEXPLORED.1
                 } else {
                     UNEXPLORED.0

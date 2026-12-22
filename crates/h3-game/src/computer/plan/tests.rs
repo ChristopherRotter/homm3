@@ -1119,6 +1119,33 @@ fn with_the_fair_variant_s_fog_the_explored_tiles_beside_the_fog_stand_for_the_u
 
 // covers: CPU-TRN-007
 #[test]
+fn a_fair_player_without_a_town_explores_before_anything_but_a_town() {
+    // E31 T7c: the original without a town searches the whole map, its fog off; the fair player
+    // has seven days to find one in the dark, so each tile that uncovers some is worth 100 000,
+    // the turn's flag clear.
+    let rules = fixture::rules();
+    let state = world(&rules, &[("t:campfire", p(1, 0))], |_| {});
+    let explored = |c: &Candidate| state.adventure().is_explored(RED, c.pos.unwrap());
+    let case = Case::new(&state, &rules);
+    let (computer, human) = Reads::of(&case).red((&state, &rules), |planner| {
+        assert!(!planner.flag);
+        let fair = Planner {
+            fog: SearchFog::Human,
+            ..*planner
+        };
+        let list = |planner: &Planner<'_>| candidates_of(planner, &Plans::default()).1;
+        (list(planner), list(&fair))
+    });
+    let dark = |c: &&Candidate| c.value == 100_000;
+    assert_eq!(computer.iter().filter(dark).count(), 0);
+    assert!(human.iter().all(explored) && human.iter().any(|c| dark(&c)));
+    let known: Vec<_> = human.into_iter().filter(|c| !dark(&c)).collect();
+    let seen: Vec<_> = computer.into_iter().filter(explored).collect();
+    assert_eq!(known, seen);
+}
+
+// covers: CPU-TRN-007
+#[test]
 fn a_hero_uncovers_the_open_ground_it_sees_at_the_fog_s_edge() {
     let rules = fixture::rules();
     let state = fixture::game(&rules, vec![], |s| s.heroes[1].pos = p(11, 11));

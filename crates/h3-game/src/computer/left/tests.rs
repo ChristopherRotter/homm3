@@ -131,7 +131,8 @@ fn visits(rules: &GameRuleset, k: &str, variant: Variant) -> Vec<u32> {
 #[test]
 fn the_fair_player_visits_what_it_emptied_once_a_week() {
     // Both variants visit each object once: the faithful one reads the emptied object, the fair
-    // one, whose world shows it full, remembers (without it, each day until its points are spent).
+    // one, whose world shows it full, remembers (without it, each day until its points are spent),
+    // in its own time: without a town it looks for one first.
     let rules = rules();
     for k in [
         "t:windmill",
@@ -139,9 +140,10 @@ fn the_fair_player_visits_what_it_emptied_once_a_week() {
         "t:hut_dwelling",
         "t:pair_dwelling",
     ] {
-        let fair = visits(&rules, k, Variant::Fair);
-        assert_eq!(fair.len(), 1, "{k}: {fair:?}");
-        assert_eq!(fair, visits(&rules, k, Variant::Faithful), "{k}");
+        for variant in [Variant::Fair, Variant::Faithful] {
+            let days = visits(&rules, k, variant);
+            assert_eq!(days.len(), 1, "{variant:?} {k}: {days:?}");
+        }
     }
 }
 
