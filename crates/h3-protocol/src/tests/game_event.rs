@@ -27,7 +27,9 @@ use h3_kernel::rng::{Rng, StreamId};
 use h3_sim::adventure::AdventureEnv;
 use h3_sim::adventure::rollout::choose;
 
-use super::game::{RULES, guild_back, hire_seen_back, hire_target_back, round_trips, set_back};
+use super::game::{
+    RULES, guild_back, hire_seen_back, hire_target_back, patrol_back, round_trips, set_back,
+};
 use crate::map::from_engine;
 use crate::map::game::{events, scored};
 use crate::wire::game as w;
@@ -1194,6 +1196,7 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
                     h3_game::HiredPart::Carried(artifact_back(artifact))
                 }
                 w::HiredPart::Spell { spell } => h3_game::HiredPart::Spell(Handle::from_raw(spell)),
+                w::HiredPart::Patrol { patrol } => h3_game::HiredPart::Patrol(patrol_back(patrol)),
             },
         },
         // E08 T141a (v81).
@@ -1851,6 +1854,15 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             player: P0,
             hero: HeroId::new(6),
             part: h3_game::HiredPart::Spell(Handle::from_raw(30)),
+        },
+        // E12 T40 (v153): the patrol it kept, last.
+        GameEvent::HiredPartSeen {
+            player: P0,
+            hero: HeroId::new(6),
+            part: h3_game::HiredPart::Patrol(h3_adventure::Patrol {
+                centre: h3_adventure::Pos::new(3, 7, 1),
+                radius: 4,
+            }),
         },
         // E08 T141a (v81): a freed prisoner both see, its view and its parts player 0's alone;
         // a full player's and an emptied Prison's visits player 0's.

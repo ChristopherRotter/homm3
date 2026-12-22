@@ -1005,10 +1005,13 @@ fn check_hired(
         }
     }
     let mut spells = Vec::new();
+    let mut patrol = None;
     for part in &parts[1..] {
         match *part {
             HiredPart::Carried(artifact) => backpack.push(artifact),
             HiredPart::Spell(spell) => spells.push(spell),
+            // E12 T40 (GAM-HER-007): its own view's on the map, told when it has one.
+            HiredPart::Patrol(held) => patrol = Some(held),
             HiredPart::Details { .. } => {
                 return Err(TestCaseError::fail(format!("{part:?} twice")));
             }
@@ -1036,6 +1039,8 @@ fn check_hired(
         ..folded
     };
     prop_assert_eq!(details, Some(&folded));
+    let own = own_view(after, hero);
+    prop_assert_eq!(own.and_then(|own| own.patrol), patrol);
     Ok(())
 }
 

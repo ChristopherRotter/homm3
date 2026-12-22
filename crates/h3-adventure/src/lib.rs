@@ -106,8 +106,9 @@ pub use search::{
 };
 pub use setup::{
     AdventureSetup, ArmyError, Bans, BoatSetup, COMPUTER_KINDS, EventSetup, GrailSetup, Guards,
-    HUMAN_KIND, HeroSetup, Holds, MapSetup, Mission, MonsterSetup, ObjectSetup, Pos, PrisonerSetup,
-    QuestSetup, RewardRecord, Scenery, Seat, SetupError, StandError, TileMask, TileSetup,
+    HUMAN_KIND, HeroSetup, Holds, MapSetup, Mission, MonsterSetup, ObjectSetup, Patrol, Pos,
+    PrisonerSetup, QuestSetup, RewardRecord, Scenery, Seat, SetupError, StandError, TileMask,
+    TileSetup,
 };
 pub use split::{TileRand, split, split_with_second};
 
@@ -177,7 +178,9 @@ pub use visions::VisionsReach;
 /// defeat mission's record). v35 (E31 T5h, the ai lane's, `cross-lane`; AI-Q72): each seat's kind
 /// after its human flag ([`AdventureState::kind`], GAM-SET-005, ADV-MOV-014). v36 (E12 T28b,
 /// E12's increment 3 design note §42; ADV-INF-004): each hero's day spells' Visions and Disguise
-/// levels after the door's casts ([`DaySpells`]).
+/// levels after the door's casts ([`DaySpells`]). Since E12 T40 the static map's content hash
+/// covers its heroes' patrols, last and only when it has one (`patrols.rs`, GAM-HER-007): every
+/// other map's encoding is v36's, so no version.
 pub const ADVENTURE_STATE_HASH_VERSION: u32 = 36;
 
 /// Version of the adventure ruleset part's canonical hash encoding (ADR-0015 point 2; owned by the

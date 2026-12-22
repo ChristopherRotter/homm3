@@ -154,6 +154,7 @@ mod monsters;
 mod obelisks;
 mod occupancy;
 mod passage;
+mod patrols;
 mod piles;
 mod pool;
 mod portal;
@@ -447,6 +448,10 @@ pub struct StaticMap {
     /// computer's 0), then by the game's draw ([`AdventureState::set_kind`]): the content hash
     /// leaves it out and the state hash writes it (v35). The entries past the players 0.
     kinds: [u8; MAX_PLAYERS as usize],
+    /// The placed heroes' and the prisoners' patrols by hero id, sorted (GAM-HER-007, E12 T40;
+    /// E12's increment 4 design note §61; `patrols.rs`): static and shared by forks, since nothing
+    /// in a game changes one. In the content hash only when there is one.
+    patrols: patrols::Patrols,
     /// The Grail's place (TWN-GRL-001; E09 T80b, the town epic's design note §148): the tile it
     /// lies under, drawn by the new game after every other setup draw (`town`'s `grail.rs`,
     /// [`AdventureState::place_grail`]); none without a Grail. Never in a view (decision 284).
@@ -464,12 +469,18 @@ impl StaticMap {
     /// `town_factions` (by `TownId`: [`SetupError::Holds`] for a town past them or a faction
     /// without a table, [`SetupError::TownFactions`] for a number other than the towns'). Since
     /// E08 T141a each Prison holds its prisoner of `prisoners` ([`Self::hold_prisoners`]). Since
-    /// E09 T57 with the random artifacts' marks the draws left (TWN-STK-001, the merchants').
+    /// E09 T57 with the random artifacts' marks the draws left (TWN-STK-001, the merchants'). Since
+    /// E12 T40 the patrols of the setup's `heroes` and prisoners (GAM-HER-007).
     fn new(
         core: &Ruleset,
         part: &AdventureRuleset,
         setup: &MapSetup,
-        (bans, town_factions, prisoners): (&Bans, &[FactionId], &[PrisonerSetup]),
+        (bans, town_factions, heroes, prisoners): (
+            &Bans,
+            &[FactionId],
+            &[HeroSetup],
+            &[PrisonerSetup],
+        ),
         draws: &mut Rng,
     ) -> Result<(Self, ArtifactMarks), SetupError> {
         let params = part.params();
@@ -649,6 +660,7 @@ impl StaticMap {
         // rule: ADV-TEL-001, ADV-TEL-002
         // E08 T104: the surfaces checked (A-42) and the channels built, every type final.
         map.channels = channels::build::<true>(&map, part)?;
+        map.patrols = patrols::of_setup(heroes, prisoners);
         map.finish(part);
         Ok((map, marks))
     }
@@ -692,6 +704,7 @@ impl StaticMap {
             channels: Channels::default(),
             teams: NO_TEAMS,
             kinds: [0; MAX_PLAYERS as usize],
+            patrols: Vec::new(),
             grail: None,
             hash: 0,
         }
@@ -1420,8 +1433,9 @@ impl CanonicalHash for StaticMap {
     /// ownable, 2 a tree, 3 a mountain, 4 dead vegetation; since v13 a monster's treasure artifact
     /// after its treasure, and after the scenery what the object holds, [`Holds`]' encoding; since
     /// v14 after it what the build drew, [`Resolved`]'s; since v26 a creature bank's guards as
-    /// drawn in its guards' place and its draws in [`Resolved`]'s). The per-tile object flags
-    /// follow from the objects.
+    /// drawn in its guards' place and its draws in [`Resolved`]'s); then, only of a map with one,
+    /// the heroes' patrols (E12 T40, `patrols.rs`). The per-tile object flags follow from the
+    /// objects.
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u16(self.width);
         h.write_u16(self.height);
@@ -1437,6 +1451,7 @@ impl CanonicalHash for StaticMap {
         for object in &self.objects {
             object.hash_into(h);
         }
+        patrols::hash_into(&self.patrols, h);
     }
 }
 
@@ -1756,6 +1771,7 @@ impl AdventureState {
         let inputs = (
             &setup.bans,
             setup.town_factions.as_slice(),
+            setup.heroes.as_slice(),
             setup.prisoners.as_slice(),
         );
         let (mut map, marks) = StaticMap::new(core, part, &setup.map, inputs, draws)?;

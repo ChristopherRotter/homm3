@@ -448,6 +448,10 @@ impl GameObservation {
                 hero,
                 part,
             } => {
+                // Its patrol (v153, E12 T40) is its own view's on the map, not its details'.
+                if let (HiredPart::Patrol { patrol }, Some(own)) = (part, self.own_mut(hero)) {
+                    own.patrol = Some(patrol);
+                }
                 let details = self.details_mut(hero);
                 details.into_iter().for_each(|details| details.see(part));
             }
@@ -1211,6 +1215,7 @@ impl GameObservation {
                 },
                 timed: Vec::new(),
                 spells: DaySpells::default(),
+                patrol: None,
             });
             let mut details = HeroDetails {
                 hero_type,
@@ -2010,7 +2015,8 @@ impl HeroDetails {
 
     /// A part of a hired hero's details its tavern slot's view did not show (`HiredPartSeen`, E09
     /// T38a1), after the ones before it: the offered levels and the worn positions' count (the
-    /// positions the view named kept), a backpack's artifact after the others, a learned spell.
+    /// positions the view named kept), a backpack's artifact after the others, a learned spell;
+    /// its patrol is no detail.
     fn see(&mut self, part: HiredPart) {
         match part {
             HiredPart::Details { offered, positions } => {
@@ -2019,6 +2025,7 @@ impl HeroDetails {
             }
             HiredPart::Carried { artifact } => self.backpack.push(artifact),
             HiredPart::Spell { spell } => self.spells.push(spell),
+            HiredPart::Patrol { .. } => {}
         }
     }
 

@@ -650,7 +650,12 @@ pub mod wire;
 /// flying hero's walk with its stop in one command, `wire::game::AdventureCommand::FlyTo` (what
 /// `Walk`, the host's steps up to `stop` and `Answer::Stop` leave, refused as that `Walk`; never
 /// listed), refused `AdventureReject::NotFlying` for a hero that does not fly.
-pub const PROTOCOL_VERSION: u32 = 152;
+/// v153 (E12 T40, the adventure lane, `cross-lane`; GAM-HER-007, E12's increment 4 design note
+/// §61): a hero's patrol from the map, `wire::game::OwnMapHero::patrol` (`wire::game::Patrol`: its
+/// centre and radius; its owner's alone, an ally sees none), told of a hero that joins its owner
+/// in the game (a hire, a freed prisoner) as the last `HiredPartSeen`, `HiredPart::Patrol`, only
+/// when it has one.
+pub const PROTOCOL_VERSION: u32 = 153;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -407,12 +407,6 @@ reason = "A search agent's world (E06 T8b, ADR-0025 point 12a) places the other 
 epic   = "E25"
 
 [[stub]]
-id     = "AI-STUB-5"
-where  = "crates/h3-game/src/computer/turn.rs::next_hero"
-reason = "The original's computer player (E31 T2a): the game state keeps no patrol (the map's +0x44 to +0x46: h3-map reads the field, no rule keeps it; survey section 5.4, section 3.6 row 6 in the adventure lane's inbox), so every computer hero is free: the order's free hero before a patrolling one (ai_next_hero 0x526A90), a patrolling hero of radius 0 losing its points and never moving (ai_hero_turn 0x5261F0) the search's patrol bound (0x5267B0: the cap 32 000, plan.rs::search_and_walk), the claims' and the candidates' tests of the patrol (hero_patrol_allows 0x4E56E0 in ai_hero_reach_claims 0x42F570 and ai_hero_candidates 0x42EDD0, plan/reach.rs: every tile allowed) are not ported. Lifted once the adventure lane keeps the patrol in the state (E12 increment 4, E12 decision 27)"
-epic   = "E12"
-
-[[stub]]
 id     = "AI-STUB-6"
 where  = "crates/h3-game/src/computer/mod.rs::choose"
 reason = "The original's computer player (E31 T2a; narrowed at T4a, T4b and T4e1): an open decision of the computer's that its answers (CPU-ANS-001 to -010: the offers' yes or no, the chest, the Arena, the Schools, the visits' purchases and windows, the meeting's and the map garrison's exchanges; CPU-ANS-013: an own mine's Leave Guards; CPU-SKL-004: its level-up) do not take is answered by h3_game::default_answer (the system actor's default): a level-up before the computer's memory holds a turn (the original's reads its start-up record), a decision outside its turn but a level-up (no turn's record: an army dialog, a meeting); the Seer's Hut's question (survey section 3.5) is the computer's own since E12 T15a (its answer at the hut since E12 T18b). The shipped maps meet none of them (E31 T4e1's census: 1 600 games under faithful and strict-fixed, every default taken counted by kind); h3 ai sweep counts them by kind since E31 T5e1 (h3_game::computer::Census)"

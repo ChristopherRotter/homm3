@@ -39,6 +39,14 @@ budget held); their tasks in
 
 ## Inbox
 
+- 2026-12-22 (the adventure lane, E12 T40, `adventure/e12-t40`, `cross-lane` under E12 decision 89;
+  **for your review**): `AI-STUB-5` is lifted: a hero with a patrol from the map (GAM-HER-007,
+  `AdventureState::patrol`) keeps to it in the policy's five places (CPU-TRN-003, -004, CPU-PLN-002,
+  -003, -008, -009), `POLICY_VERSION` 36; the memory's encoding stays. The policy keeps to it on
+  every seat it plays; no rule of the engine reads it, so an agent moves such a hero freely. The
+  fair variant sees its own heroes' patrols alone (`OwnHeroView::patrol`, the world's table), so a
+  tavern's hero that kept an old one counts as free in its hire's prospects.
+
 - 2026-12-22 (the adventure lane, E12 T39, `cross-lane` with the user's consent (E12 decision 89);
   **changed in your paths, for your review; nothing to do**): `AdventureCommand::FlyTo` (ADV-MOV-016),
   a flyer's `Walk` and its stop in one command. `computer::walk`: `Walk::passing` gives it for a
