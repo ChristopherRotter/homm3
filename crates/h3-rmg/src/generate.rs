@@ -477,6 +477,7 @@ impl Frame<'_> {
             partition_units: quirks.is_enabled(RMG_PARTITION_UNITS),
             fill_start_on_border: quirks.is_enabled(RMG_FILL_START_ON_BORDER),
             edge_walk_chord: quirks.is_enabled(RMG_EDGE_WALK_CHORD),
+            connects_water: true,
         }
     }
 

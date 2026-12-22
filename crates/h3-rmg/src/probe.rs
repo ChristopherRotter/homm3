@@ -14,7 +14,6 @@ use crate::layout::{LayoutInput, ZoneGenerator, place_at};
 use crate::part::Zone;
 use crate::partition::{PartitionInput, partition};
 use crate::placement::{Drawn, Placement, Probe};
-use crate::template::KeptConnection;
 use crate::terrain::{TerrainInput, shapes};
 
 /// The probe of one map's tries: what they all start from, and the buffers a call draws into.
@@ -28,7 +27,6 @@ pub(crate) struct StepTwo<'a> {
     cells: Cells,
     gens: Vec<ZoneGenerator>,
     zones: Vec<Zone>,
-    connections: Vec<KeptConnection>,
 }
 
 impl<'a> StepTwo<'a> {
@@ -40,13 +38,16 @@ impl<'a> StepTwo<'a> {
     ) -> Self {
         Self {
             input,
-            partition,
+            // Nobody asks the probe for connections.
+            partition: PartitionInput {
+                connects_water: false,
+                ..partition
+            },
             unplaced,
             start,
             cells: Cells::new(input.side, input.levels),
             gens: Vec::new(),
             zones: input.zones.to_vec(),
-            connections: input.connections.to_vec(),
         }
     }
 }
@@ -63,14 +64,13 @@ impl Probe for StepTwo<'_> {
             &mut self.gens,
         );
         self.cells.reset();
-        // Step 2 only appends to the template: its water zones and their connections.
+        // Step 2 only appends to the template: here its water zones alone.
         self.zones.truncate(self.input.zones.len());
-        self.connections.truncate(self.input.connections.len());
         let drawn = partition(
             &mut stream,
             &self.partition,
             &mut self.zones,
-            &mut self.connections,
+            &mut Vec::new(),
             &mut self.gens,
             &mut self.cells,
         )
