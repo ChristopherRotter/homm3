@@ -333,10 +333,10 @@ commands:
           two seconds. The seat's token is kept in --seats (default seats.toml beside --pins) and
           taken from there when --game is joined without --token, forgotten once it takes nothing
           (E24 M8 T8b); in its first turn from day --resign on the seat gives its player up for
-          good, from day --leave on it leaves the server, its token good. At the end it checks the seat's record against the server's (the
-          part the server keeps, byte for byte), writes it to --record and tells the other
-          players' chat lines it heard (E24 M8 T5c3: `heard from player <k>: <line>`, a whisper
-          `whispered by …`). With --window (E24 M8 T5a) the seat is played by hand in a window
+          good, from day --leave on it leaves the server, its token good. At the end it checks the
+          seat's record against the server's (the part the server keeps, byte for byte), writes it
+          to --record and tells the other players' chat lines it heard (E24 M8 T5c3: `heard from
+          player <k>: <line>`, a whisper `whispered by …`). With --window (E24 M8 T5a) the seat is played by hand in a window
           (play's window flags, the rules compiled from --packs): its view opens at the seat's
           turn and stays through the other players' turns (End Turn waits for its next turn, the
           others' turns then played as a computer's; the reach and the hall's offer asked without

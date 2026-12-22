@@ -1738,7 +1738,10 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   `remote/tests/leave.rs`, `play/tests/end.rs`, `leaving/tests.rs` (loopback: a conquest in both
   views, one of three seats out while the others play on, the asks, the dialogs' ends, a hot seat's
   three cases, the days); `h3-view`'s and `h3-client`'s options over a server.
-- **Checks:** CHECKS
+- **Checks:** GitHub's Clients workflow on the branch (fmt, clippy, every test, the pure crates'
+  coverage 100 %); locally with the original's files: `h3-client`'s tests, `h3-map-client`'s of the
+  texts, the leavings and the ends; `exe.py sounds --check`, `exe.py cited`; WINDOWS. Not run here
+  (the lead's, on the merged branch): the scoped verify, `h3map.py drawn` whole, the online runners.
 - **Left:** b6 (T7e), b7 (the server's messages), b8 (the online runners of an elimination and an
   end). `MCL-STUB-4` narrowed to the days' count in a record. MCL-Q148 to Q151 and Q174 wait for the
   user.
