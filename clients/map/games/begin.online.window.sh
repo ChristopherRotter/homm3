@@ -13,7 +13,8 @@
 #
 # --slow puts a slow wire between the clients and the server (SLOW_BYTES a second up and down,
 # "3000 60000"): the stills then show the file's share and a guest's view on its way. The maps offered are
-# the three of MAPS below, so that the list is short and the same everywhere.
+# the three of MAPS below, so that the list is short and the same everywhere. A first Begin is
+# refused: the host's file is another map's by then (the server's `OtherMap`), the setup goes on.
 #
 # Needs the installation's files (`original-data/install`, or INSTALL=<dir>), xdotool, Xvfb and
 # ImageMagick; builds `h3-server` (the root's workspace) and `h3-client` (the clients'; PROFILE=
@@ -124,7 +125,7 @@ done
 failed=0
 fail() { echo "$1" >&2; failed=1; }
 # The command file's lines in turn: `<seat> <command>`, `<seat>@<way> <command>` for one way alone,
-# {address} the server's.
+# {address} the server's; `files swap` and `files back` for the refused Begin.
 drive() {
     local line seat rest number=0
     while IFS= read -r line <&3; do
@@ -133,6 +134,16 @@ drive() {
         [ -n "${line// /}" ] || continue
         read -r seat rest <<< "$line"
         case $seat in
+            # The host's selected map's file another map's from now on (the server then refuses
+            # its Begin), and its own again.
+            files)
+                case $rest in
+                    swap) map=${MAPS[2]} ;;
+                    back) map=${MAPS[0]} ;;
+                esac
+                ln -sfn "$(realpath "$install/Maps/$map")" "$work/install/Maps/${MAPS[0]}"
+                continue
+                ;;
             *@*) [ "${seat#*@}" = "$way" ] || continue; seat=${seat%@*} ;;
         esac
         rest=${rest//\{address\}/$address}

@@ -45,7 +45,9 @@ class CommandFiles(unittest.TestCase):
         path = GAMES / "begin.online.windows.txt"
         for line in path.read_text(encoding="utf-8").splitlines():
             text = line.split("#", 1)[0].split(maxsplit=1)
-            if text:
+            if text and text[0] == "files":
+                self.assertIn(text[1].strip(), ("swap", "back"))
+            elif text:
                 seat, _, way = text[0].partition("@")
                 self.assertIn((seat, way), {(s, w) for s in ("red", "blue")
                                             for w in ("", "list", "search")})

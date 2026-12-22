@@ -60,9 +60,18 @@ red shot red-09-town
 blue type hello
 blue key Return
 blue wait 2
+files swap
+red click 497 561
+blue shot blue-06-wait
+red wait 3
+red shot red-10-refused
+blue shot blue-06-goes-on
+red key Return
+red wait 1
+files back
 red click 497 561
 red shot red-10-begin
-blue shot blue-06-wait
+blue shot blue-06-wait-again
 red shot red-11-sending
 blue shot blue-07-wait
 red shot red-12-sending
