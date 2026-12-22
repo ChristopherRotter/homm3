@@ -67,6 +67,19 @@ if a.get("licenses") != b.get("licenses") or a.get("sources") != b.get("sources"
 print("deny policy: as the engine'"'"'s")
 ' deny.toml ../deny.toml
 
+# Clippy reads the nearest clippy.toml alone: the clients' holds the engine's rules and the bans of
+# the writes (E22 M4).
+step "clippy policy"
+run 1 python3 -I -c '
+import sys, tomllib
+ours, engine = (tomllib.load(open(p, "rb")) for p in sys.argv[1:])
+bans = "disallowed-methods"
+missing = [b for b in engine.pop(bans) if b not in ours[bans]]
+if missing or engine != {k: v for k, v in ours.items() if k != bans}:
+    sys.exit(f"clients/clippy.toml: a rule of the root clippy.toml is missing or differs {missing}")
+print("clippy policy: the engine'"'"'s, and the writes")
+' clippy.toml ../clippy.toml
+
 # Coverage: 100 % of lines and regions in the pure crates' libraries (docs/05-testing.md). The
 # binaries under `src/bin/` are adapters (files, clock, printing), left out by design; an engine
 # crate outside this workspace is never in the report. Exclusions (*provisional*, E17 M0 T2; each

@@ -23,9 +23,10 @@ and the epic file `docs/epics/E17-clients.md`; tasks in `docs/lanes/client/QUEUE
 
 A separate Cargo workspace with its own `Cargo.toml` and `Cargo.lock`, excluded from the engine
 workspace (root `Cargo.toml`: `exclude = ["clients"]`) and with its own CI job. The engine's lints
-are copied into `clients/Cargo.toml`; the engine's `clippy.toml`, `rustfmt.toml`,
-`rust-toolchain.toml` and `.cargo/config.toml` at the repository root apply as they are (the tools
-search the parent directories).
+are copied into `clients/Cargo.toml`, its `clippy.toml` into `clients/clippy.toml` with the bans of
+the writes added ("The player's program, its folders and its package"; `check.sh` compares the two);
+the engine's `rustfmt.toml`, `rust-toolchain.toml` and `.cargo/config.toml` at the repository root apply
+as they are (the tools search the parent directories).
 
 - **The gates:** `clients/scripts/check.sh` runs fmt, clippy, the tests, `cargo deny`, 100 %
   coverage of the pure crates and the CI path filter's check; the CI job runs the same script, and
@@ -530,10 +531,16 @@ may be the unpacked package, which an update deletes.
   written, and nothing is ever made in the working directory. `./games` wins only when a save of
   the client's is in it (a `games` folder is a common thing to have). In a folder of the original's
   installation nothing wins. An option (`--settings`, `--games`) goes before both.
-- **Nothing is ever written into an installation**, by none of the three programs, whatever names the
-  place (an option, a variable, the working directory, a link): `h3_battle_client::writes` holds
-  every write and refuses it there, a path the player named already at the start. A new write goes
-  through it too: its test reads the sources for one that does not.
+- **Nothing is ever written into an installation** by any of the three programs, whether an option, a
+  variable, the working directory or a symbolic link names the place: `h3_battle_client::writes`
+  holds every write and refuses it there, a path the player named already at the start. A new write
+  goes through it too: `clippy.toml` here bans the others, and the programs started and SDL's
+  writes with them (an exception is an `#[expect]` with its reason; Windows' own code, which clippy
+  does not see on Linux, is read by a test). It cannot know a folder from below an installation shown
+  elsewhere without a link (a bind mount, a network share of `Games` alone), one whose folders cannot
+  be listed, or a place changed by another program just as it writes. A hard link to an
+  installation's file looks like any file: a file that is there is replaced by a new one, never
+  written into, unless a symbolic link leads to that hard link.
 - `accounts.txt` is a secret: on Unix it and the folder are the owner's alone (0600, 0700).
 - `$H3_PLAYER_DIR` names another folder: the gates and the capture harness set it, so that they
   never read the settings of whoever runs them; a `cargo test` by hand without it takes

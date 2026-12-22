@@ -421,12 +421,22 @@ mod linux {
         fn applications(&self) -> PathBuf {
             self.data.join("applications")
         }
+
+        /// The lists of what opens what: `xdg-mime default` writes the first, older ones the
+        /// second.
+        fn lists(&self) -> [PathBuf; 2] {
+            [self.config.clone(), self.applications()].map(|dir| dir.join("mimeapps.list"))
+        }
     }
 
     /// Runs one of the system's programs with arguments: its answer, none when it is not there or
     /// not content.
     pub type Ran<'a> = &'a dyn Fn(&str, &[&str]) -> Option<String>;
 
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "xdg-mime and update-desktop-database, their folders asked before"
+    )]
     fn ran(program: &str, args: &[&str]) -> Option<String> {
         let out = Command::new(program)
             .args(args)
@@ -456,8 +466,19 @@ mod linux {
         }
     }
 
+    /// The cache of the entries in `dir` made anew, but in an installation of the original's.
+    fn renew(dir: &Path, ran: Ran<'_>) {
+        if writes::guard(dir).is_ok() {
+            ran("update-desktop-database", &[&dir.to_string_lossy()]);
+        }
+    }
+
     pub fn register_in(places: &Places, exe: &str, ran: Ran<'_>) -> Result<Vec<String>, String> {
         super::keeps(exe)?;
+        // The system's program writes these itself: asked before anything is.
+        for list in places.lists() {
+            writes::guard(&list)?;
+        }
         let kind = desktop::kind();
         // Who opens them now, in the user's settings or by a program's own entry.
         if let Some(name) = ran("xdg-mime", &["query", "default", &kind])
@@ -478,8 +499,7 @@ mod linux {
         }
         h3_battle_client::connect::write(&file, &desktop::entry(exe))?;
         let mut lines = vec![format!("{} runs {exe}", file.display())];
-        // The list of what opens what that the desktops read, made anew.
-        ran("update-desktop-database", &[&dir.to_string_lossy()]);
+        renew(&dir, ran);
         let set = ran("xdg-mime", &["default", desktop::FILE, &kind]);
         lines.push(if set.is_some() {
             super::registered()
@@ -507,10 +527,7 @@ mod linux {
             }
         }
         // Where `xdg-mime default` wrote its name, the older place too.
-        for list in [
-            places.config.join("mimeapps.list"),
-            dir.join("mimeapps.list"),
-        ] {
+        for list in places.lists() {
             let Ok(text) = fs::read_to_string(&list) else {
                 continue;
             };
@@ -522,7 +539,7 @@ mod linux {
         if lines.is_empty() {
             return Ok(vec!["nothing registered".to_owned()]);
         }
-        ran("update-desktop-database", &[&dir.to_string_lossy()]);
+        renew(&dir, ran);
         Ok(lines)
     }
 }
@@ -534,7 +551,8 @@ mod windows {
 
     use super::registry;
 
-    /// Runs the system's own `reg.exe`.
+    /// Runs the system's own `reg.exe`: it writes to the registry, no file.
+    #[expect(clippy::disallowed_methods, reason = "the registry's own program")]
     fn reg(args: &[&str]) -> Result<Option<String>, String> {
         let root = std::env::var_os("SystemRoot").ok_or("SystemRoot is not set")?;
         let program = PathBuf::from(root).join("System32").join("reg.exe");
@@ -889,6 +907,33 @@ mod tests {
         // GLib does not start a program whose path holds a `%`.
         assert!(linux::register_in(&places, "/a%u/h3-client", &ran).is_err());
         assert!(!file.exists());
+        // The settings' folder in an installation of the original's, itself or by a link: the
+        // system's program would write there.
+        let game = root.join("game");
+        fs::create_dir_all(game.join("Data")).unwrap();
+        fs::write(game.join("Data/H3bitmap.lod"), "x").unwrap();
+        std::os::unix::fs::symlink(&game, root.join("link")).unwrap();
+        for config in ["game", "link", "link/config"] {
+            let places = linux::Places {
+                data: root.join("data"),
+                config: root.join(config),
+            };
+            called.borrow_mut().clear();
+            let why = linux::register_in(&places, "/opt/h3-client", &ran).unwrap_err();
+            assert!(why.contains("never writes"), "{why}");
+            assert!(called.borrow().is_empty() && !file.exists());
+        }
+        // The entries' folder in one: nothing makes its cache there.
+        let places_in = linux::Places {
+            data: game.clone(),
+            config: root.join("config"),
+        };
+        let ours = format!("{before}{}={}\n", desktop::kind(), desktop::FILE);
+        fs::write(&list, ours).unwrap();
+        called.borrow_mut().clear();
+        linux::unregister_in(&places_in, &ran).unwrap();
+        assert_eq!(fs::read_to_string(&list).unwrap(), before);
+        assert!(called.borrow().is_empty(), "{:?}", called.borrow());
         // Another's entry of the name is neither written over nor removed.
         fs::write(&file, "[Desktop Entry]\n").unwrap();
         assert!(linux::register_in(&places, "/opt/h3-client", &ran).is_err());

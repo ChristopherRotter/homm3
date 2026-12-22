@@ -1,16 +1,30 @@
 //! Every write of the three programs goes through here (E22 M4), and **none into an installation
-//! of the original game** (ADR-0009: it is read only, for ever), whatever named the place: a
-//! command line, `$H3_PLAYER_DIR`, the working directory, a symbolic link.
+//! of the original game** (ADR-0009: it is read only, for ever), whether a command line, a
+//! variable, the working directory or a symbolic link named the place.
 //!
 //! [`guard`] is the one check. Where a path to write is settled (`crate::folder::settled`, the
 //! windows' `--games`) it refuses the start, before anything is played; and each function below
-//! asks it again as it writes, so no path is missed: a test reads the programs' sources and finds
-//! no other write (`nothing_writes_around_the_guard`).
+//! asks it again as it writes. That no write goes around them is clippy's to find
+//! (`clients/clippy.toml`, `disallowed-methods`), and in the code of Windows alone, which clippy
+//! does not see on Linux, a test's (`nothing_writes_around_the_guard`).
 //!
 //! An installation is known by the archive it cannot be without, `Data/H3bitmap.lod`, in any case
 //! of letters: a path is in one when a folder from it up holds that, or is that `Data` itself. It
 //! is looked for along the path as named and along the one the system would write to, every link
-//! followed, one that leads nowhere yet too.
+//! followed, one that leads nowhere yet too; and the folder the entry lies in counts as well as
+//! where the entry leads.
+//!
+//! **What it cannot know:** a folder from below an installation that the system shows elsewhere
+//! without a link (a bind mount, a network share of `Games` alone: no folder up from it holds the
+//! archive); an installation whose folders cannot be listed; and a place that another program
+//! changes between the look and the write. A second name of an installation's file (a hard link)
+//! cannot be told either, but nothing is written into a file that is there: a new one takes its
+//! place ([`write`]; not where a symbolic link leads to such a name).
+
+#![expect(
+    clippy::disallowed_methods,
+    reason = "the one place that writes, each function behind the guard"
+)]
 
 use std::fs;
 use std::io;
@@ -28,17 +42,28 @@ const LINKS: usize = 40;
 /// # Errors
 /// It is, or where it leads cannot be told.
 pub fn guard(path: &Path) -> Result<(), String> {
-    let refused = |why: &str| Err(format!("{}: {why}", path.display()));
+    refusal(path).map_or(Ok(()), |why| Err(format!("{}: {why}", path.display())))
+}
+
+/// Why nothing may be written to `path`; none: it may.
+fn refusal(path: &Path) -> Option<&'static str> {
+    const CIRCLE: &str = "a link that leads in a circle";
     let Ok(named) = std::path::absolute(path) else {
-        return refused("no path to write to");
+        return Some("no path to write to");
     };
-    let Some(real) = real(&named) else {
-        return refused("a link that leads in a circle");
+    let Some(end) = real(&named) else {
+        return Some(CIRCLE);
     };
-    if within_installation(&plain(&named)) || within_installation(&real) {
-        return refused("in an installation of Heroes III, where this program never writes");
-    }
-    Ok(())
+    // The folder the entry itself lies in, where a link leads elsewhere: a rename or a removal
+    // changes the entry.
+    let Some(folder) = named.parent().map_or(Some(end.clone()), real) else {
+        return Some(CIRCLE);
+    };
+    let plain = plain(&named);
+    let inside = within_installation(&plain)
+        || (end != plain && within_installation(&end))
+        || (!end.starts_with(&folder) && within_installation(&folder));
+    inside.then_some("in an installation of Heroes III, where this program never writes")
 }
 
 /// `path`, named for something to be written to, where it is settled ([`guard`]).
@@ -50,12 +75,20 @@ pub fn settled(path: PathBuf) -> Result<PathBuf, String> {
 }
 
 /// Whether `dir` is an installation of the original's, or in one: a folder from it up holds the
-/// archive that tells one, in its `Data` or itself.
+/// archive that tells one, in its `Data` or itself. Where letters' case counts, several names of
+/// one folder may match: each is looked at.
 #[must_use]
 pub fn within_installation(dir: &Path) -> bool {
-    let holds = |dir: &Path| crate::gate::find_ci(dir, MARK.1).is_ok();
+    let holds = |dir: &Path| named(dir, MARK.1).next().is_some();
     dir.ancestors()
-        .any(|d| holds(d) || crate::gate::find_ci(d, MARK.0).is_ok_and(|data| holds(&data)))
+        .any(|d| holds(d) || named(d, MARK.0).any(|data| holds(&data)))
+}
+
+/// The entries of `dir` named `name`, ignoring ASCII case; none of one that cannot be listed.
+fn named(dir: &Path, name: &str) -> impl Iterator<Item = PathBuf> {
+    (fs::read_dir(dir).into_iter().flatten().flatten())
+        .filter(move |entry| entry.file_name().eq_ignore_ascii_case(name))
+        .map(|entry| entry.path())
 }
 
 /// `path` with its `.` and `..` taken out by the letter.
@@ -100,28 +133,50 @@ fn real(path: &Path) -> Option<PathBuf> {
     None
 }
 
-/// [`guard`] at a write. The folder last found clear is remembered: a viewer writes thousands of
-/// frames into one.
+/// [`guard`] at a write to `path`: where it leads and the folder it lies in ([`lies_clear`]). The
+/// error is without the path, as the system's own are.
 fn clear(path: &Path) -> io::Result<()> {
-    static CLEAR: Mutex<Option<PathBuf>> = Mutex::new(None);
-    let parent = path.parent().filter(|_| !path.is_symlink());
+    if path.is_symlink()
+        && let Some(why) = refusal(path)
+    {
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied, why));
+    }
+    lies_clear(path)
+}
+
+/// [`guard`] for the folder the entry `path` lies in, wherever the entry itself leads. The folder
+/// last found clear is remembered, as named and as the system resolves it now, so that one swapped
+/// for a link is looked at again: a viewer writes thousands of frames into one.
+fn lies_clear(path: &Path) -> io::Result<()> {
+    static CLEAR: Mutex<Option<(PathBuf, PathBuf)>> = Mutex::new(None);
+    let named = std::path::absolute(path)?;
+    let folder = named.parent().unwrap_or(&named);
+    let now = (folder.canonicalize().ok()).map(|there| (folder.to_path_buf(), there));
     let mut last = CLEAR
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if parent.is_some_and(|dir| dir.is_absolute() && last.as_deref() == Some(dir)) {
+    if now.is_some() && *last == now {
         return Ok(());
     }
-    guard(path).map_err(|why| io::Error::new(io::ErrorKind::PermissionDenied, why))?;
-    *last = parent.map(Path::to_path_buf);
+    if let Some(why) = refusal(folder) {
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied, why));
+    }
+    *last = now;
     Ok(())
 }
 
-/// `std::fs::write`, never into an installation.
+/// `std::fs::write`, never into an installation. A file that is there is replaced by a new one
+/// ([`put`]), not written into: it may be a second name of an installation's (a hard link). What
+/// is no file (a device, a pipe) and what a symbolic link leads to is written into.
 ///
 /// # Errors
 /// [`guard`]'s, or the file's.
 pub fn write(path: impl AsRef<Path>, bytes: impl AsRef<[u8]>) -> io::Result<()> {
-    clear(path.as_ref())?;
+    let path = path.as_ref();
+    if path.symlink_metadata().is_ok_and(|there| there.is_file()) {
+        return put(path, bytes.as_ref(), How::default());
+    }
+    clear(path)?;
     fs::write(path, bytes)
 }
 
@@ -154,26 +209,61 @@ pub fn create_private_dir(dir: &Path) -> io::Result<()> {
 /// # Errors
 /// [`guard`]'s, or the file's.
 pub fn remove_file(path: impl AsRef<Path>) -> io::Result<()> {
-    let path = path.as_ref();
-    clear(path.parent().unwrap_or(path))?;
+    lies_clear(path.as_ref())?;
     fs::remove_file(path)
 }
 
 /// Writes `text` to `path` whole or not at all (E17 M5 review R1-4), its folder made first: to a
-/// new file beside it, synced, then renamed over it (a crash leaves the file before, never an
-/// empty one); with `private`, the new file is made with mode 0600 on Unix, so each write sets it.
+/// new file beside it, synced, then renamed over it ([`put`]: a crash leaves the file before, never
+/// an empty one); with `private`, the new file is made with mode 0600 on Unix, so each write sets
+/// it.
 ///
 /// # Errors
 /// [`guard`]'s, or the file's.
 pub fn replace(path: &Path, text: &str, private: bool) -> io::Result<()> {
+    clear(path)?;
+    if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+        fs::create_dir_all(dir)?;
+    }
+    let how = How {
+        private,
+        synced: true,
+    };
+    put(path, text.as_bytes(), how)
+}
+
+/// Writes `text` to `path` whole or not at all (E17 M6 T7b, R4-5): into a new file beside it
+/// first, renamed over `path` ([`put`]), so that a kill or a full disk in between leaves the old
+/// file.
+///
+/// # Errors
+/// [`guard`]'s, or the file's.
+pub fn write_whole(path: &Path, text: &str) -> io::Result<()> {
+    put(path, text.as_bytes(), How::default())
+}
+
+/// How [`put`] makes the new file.
+#[derive(Clone, Copy, Default)]
+struct How {
+    /// For the user alone (mode 0600 on Unix).
+    private: bool,
+    /// On the disk before it takes the old one's name.
+    synced: bool,
+}
+
+/// Puts a new file with `bytes` in the place of `path`, whatever has that name (a link itself, not
+/// its end): made beside it under a name of its own that nothing has yet, so no link is followed
+/// and no file that is there is written into; then renamed over `path`. Removed again when a step
+/// fails.
+///
+/// # Errors
+/// [`guard`]'s, or the file's.
+fn put(path: &Path, bytes: &[u8], how: How) -> io::Result<()> {
     use std::io::Write as _;
     use std::sync::atomic::{AtomicU32, Ordering};
     // The writes of this process so far: two threads writing one file use two names.
     static WRITES: AtomicU32 = AtomicU32::new(0);
     clear(path)?;
-    if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
-        fs::create_dir_all(dir)?;
-    }
     let name = path
         .file_name()
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no file name"))?;
@@ -185,36 +275,19 @@ pub fn replace(path: &Path, text: &str, private: bool) -> io::Result<()> {
     let mut open = fs::OpenOptions::new();
     open.write(true).create_new(true);
     #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut open, if private { 0o600 } else { 0o666 });
+    std::os::unix::fs::OpenOptionsExt::mode(&mut open, if how.private { 0o600 } else { 0o666 });
     #[cfg(not(unix))]
-    let _ = private;
-    let written = open.open(&temporary).and_then(|mut file| {
-        file.write_all(text.as_bytes())?;
-        file.sync_all()?;
-        drop(file);
-        fs::rename(&temporary, path)
-    });
-    if written.is_err() {
-        let _ = fs::remove_file(&temporary);
-    }
+    let _ = how.private;
+    // Not there before this: what is removed below is this function's.
+    let mut file = open.open(&temporary)?;
+    let written = file
+        .write_all(bytes)
+        .and_then(|()| if how.synced { file.sync_all() } else { Ok(()) });
+    drop(file);
     written
-}
-
-/// Writes `text` to `path` whole or not at all (E17 M6 T7b, R4-5): into a sibling file first
-/// (its name and `.tmp`), renamed over `path`, so that a kill, a crash or a full disk in between
-/// leaves the old file; the sibling removed again when either step fails.
-///
-/// # Errors
-/// [`guard`]'s, or the file's.
-pub fn write_whole(path: &Path, text: &str) -> io::Result<()> {
-    clear(path)?;
-    let mut name = path.file_name().unwrap_or_default().to_os_string();
-    name.push(".tmp");
-    let sibling = path.with_file_name(name);
-    fs::write(&sibling, text)
-        .and_then(|()| fs::rename(&sibling, path))
+        .and_then(|()| fs::rename(&temporary, path))
         .inspect_err(|_| {
-            let _ = fs::remove_file(&sibling);
+            let _ = fs::remove_file(&temporary);
         })
 }
 
@@ -327,6 +400,8 @@ mod tests {
         let refused = |done: io::Result<()>| {
             let e = done.unwrap_err();
             assert_eq!(e.kind(), io::ErrorKind::PermissionDenied, "{e}");
+            // The callers name the path, as with the system's errors.
+            assert!(e.to_string().starts_with("in an installation"), "{e}");
         };
         refused(write(&file, "x"));
         refused(create_dir_all(game.join("a/b")));
@@ -342,6 +417,8 @@ mod tests {
         }
         refused(write(&file, "x"));
         write_whole(&own.join("a"), "2").unwrap();
+        // The folder is the caller's to make, but for `replace`.
+        assert!(write_whole(&own.join("none/a"), "2").is_err());
         replace(&own.join("c/d"), "3", false).unwrap();
         create_dir_all(own.join("e/f")).unwrap();
         create_private_dir(&own.join("g/h")).unwrap();
@@ -366,53 +443,250 @@ mod tests {
         fs::remove_dir_all(&root).unwrap();
     }
 
-    /// The programs' sources hold no write but this file's (the tests' own aside).
+    #[cfg(unix)]
     #[test]
-    fn nothing_writes_around_the_guard() {
-        const WRITES: [&str; 14] = [
-            "fs::write",
-            "fs::create_dir",
-            "fs::rename",
-            "fs::remove_",
-            "fs::copy",
-            "fs::hard_link",
-            "fs::set_permissions",
-            "fs::DirBuilder",
-            "fs::OpenOptions",
-            "fs::File::create",
-            "File::create",
-            "File::options",
-            "OpenOptions::",
-            "symlink(",
+    fn every_folder_of_the_archive_s_name_is_looked_at() {
+        // The review of E22 M4's fixes: the first of two such names hid the other.
+        let (root, game) = scratch("names");
+        for name in ["data", "Data", "dATA", "daTA", "DAta"] {
+            fs::create_dir(game.join(name)).unwrap();
+        }
+        assert!(guard(&game.join("Games/x")).is_err());
+        fs::rename(game.join("DATA"), game.join("DaTa")).unwrap();
+        assert!(guard(&game.join("Games/x")).is_err());
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// Each way to write a file, by its name.
+    type Way = fn(&Path) -> io::Result<()>;
+    const WAYS: [(&str, Way); 4] = [
+        ("write", |path| write(path, "new")),
+        ("write_whole", |path| write_whole(path, "new")),
+        ("replace", |path| replace(path, "new", false)),
+        ("replace, private", |path| replace(path, "new", true)),
+    ];
+
+    #[test]
+    fn no_file_that_is_there_is_written_into() {
+        // A second name of the installation's archive (a hard link) is a file as any other to the
+        // eye: a new one takes its place.
+        let (root, game) = scratch("hard");
+        let archive = game.join("DATA/h3bitmap.LOD");
+        let path = root.join("own/a.toml");
+        for (way, put) in WAYS {
+            let _ = fs::remove_file(&path);
+            fs::hard_link(&archive, &path).unwrap();
+            put(&path).unwrap();
+            assert_eq!(fs::read_to_string(&archive).unwrap(), "x", "{way}");
+            assert_eq!(fs::read_to_string(&path).unwrap(), "new", "{way}");
+        }
+        assert_eq!(names(&root.join("own")), [path]);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_planted_as_the_new_file_s_name_is_not_followed() {
+        // The new file was `<name>.tmp`, and a link of that name was written through.
+        let (root, game) = scratch("planted");
+        let archive = game.join("DATA/h3bitmap.LOD");
+        let path = root.join("own/b.GM1");
+        let planted = root.join("own/b.GM1.tmp");
+        std::os::unix::fs::symlink(&archive, &planted).unwrap();
+        for (way, put) in WAYS {
+            put(&path).unwrap();
+            assert_eq!(fs::read_to_string(&archive).unwrap(), "x", "{way}");
+            assert_eq!(fs::read_to_string(&path).unwrap(), "new", "{way}");
+        }
+        assert_eq!(names(&root.join("own")), [path, planted]);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_found_clear_is_looked_at_again_when_it_is_another() {
+        use std::os::unix::fs::symlink;
+        let (root, game) = scratch("swapped");
+        let before = names(&game);
+        let saves = root.join("own/saves");
+        for (way, put) in WAYS {
+            fs::create_dir(&saves).unwrap();
+            put(&saves.join("a")).unwrap();
+            fs::rename(&saves, root.join("own/old")).unwrap();
+            symlink(game.join("Games"), &saves).unwrap();
+            for name in ["a", "b"] {
+                let e = put(&saves.join(name)).unwrap_err();
+                assert_eq!(e.kind(), io::ErrorKind::PermissionDenied, "{way}: {e}");
+            }
+            assert!(create_dir_all(saves.join("c")).is_err());
+            assert!(create_private_dir(&saves.join("c")).is_err());
+            assert_eq!(names(&game), before, "{way}");
+            fs::remove_file(&saves).unwrap();
+            fs::remove_dir_all(root.join("own/old")).unwrap();
+        }
+        // The folder an installation lies in is clear, and what lies in the installation is not.
+        fs::write(game.join("Heroes3.exe"), "x").unwrap();
+        write(root.join("f"), "x").unwrap();
+        assert!(remove_file(game.join("Heroes3.exe")).is_err());
+        assert!(game.join("Heroes3.exe").exists());
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_entry_of_an_installation_that_leads_out_of_it_stays() {
+        use std::os::unix::fs::symlink;
+        let (root, game) = scratch("entry");
+        let out = root.join("own/out.GM1");
+        fs::write(&out, "mine").unwrap();
+        symlink(&out, game.join("Games/out.GM1")).unwrap();
+        // The folder reached by a link, so that neither the name nor its end is in it.
+        symlink(game.join("Games"), root.join("own/ld")).unwrap();
+        let path = root.join("own/ld/out.GM1");
+        assert!(guard(&path).is_err());
+        for (way, put) in WAYS {
+            assert!(put(&path).is_err(), "{way}");
+        }
+        assert!(remove_file(&path).is_err());
+        assert!(game.join("Games/out.GM1").is_symlink());
+        assert_eq!(fs::read_to_string(&out).unwrap(), "mine");
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// Whether the attribute `line` keeps what follows from clippy on Linux.
+    fn unseen(line: &str) -> bool {
+        let has = |part| line.contains(part);
+        (line.starts_with("#[cfg(") || line.starts_with("#![cfg("))
+            && (has("windows") && !has("not(windows)") || has("not(unix)") || has("target_os"))
+    }
+
+    /// The lines of `code` (as rustfmt leaves it) that clippy does not see on Linux and that name
+    /// what writes a file or starts a program, trimmed: each a place to look at.
+    fn unseen_writes(code: &str) -> Vec<&str> {
+        const NAMES: [&str; 6] = [
+            "fs",
+            "File",
+            "OpenOptions",
+            "DirBuilder",
+            "Command",
+            "process",
         ];
-        let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        let (mut read, mut found) = (0, Vec::new());
-        for name in [
-            "h3-battle-client",
-            "h3-map-client",
-            "h3-map-view",
-            "h3-client",
-            "h3-sdl",
-        ] {
-            for file in names(&crates.join(name).join("src")) {
-                let shown = file.to_string_lossy().replace('\\', "/");
-                let tests = shown.ends_with("/tests.rs") || shown.contains("/tests/");
-                if !shown.ends_with(".rs") || tests || shown.ends_with("client/src/writes.rs") {
-                    continue;
+        const SDL: [&str; 7] = [
+            "File",
+            "Path",
+            "Save",
+            "Storage",
+            "Process",
+            "Directory",
+            "URL",
+        ];
+        let mut found = Vec::new();
+        let mut lines = code.lines();
+        while let Some(attribute) = lines.next() {
+            if !unseen(attribute.trim_start()) {
+                continue;
+            }
+            // The item to its end: a line at the attribute's own depth that closes it.
+            let depth = attribute.len() - attribute.trim_start().len();
+            let inner = attribute.trim_start().starts_with("#![");
+            for line in lines.by_ref() {
+                let words: Vec<&str> = line
+                    .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+                    .collect();
+                let reads = line.contains("fs::read");
+                let writes = |w: &&str| {
+                    (NAMES.contains(w) && !(reads && *w == "fs"))
+                        || (w.starts_with("SDL_") && SDL.iter().any(|part| w.contains(part)))
+                };
+                let at_depth = line.len() - line.trim_start().len() == depth;
+                let text = line.trim();
+                // A module in a file of its own is not read as an item here.
+                let elsewhere = at_depth && words.contains(&"mod") && text.ends_with(';');
+                if !text.starts_with("//") && (words.iter().any(writes) || elsewhere) {
+                    found.push(text);
                 }
-                read += 1;
-                let text = fs::read_to_string(&file).unwrap();
-                let code = text.lines().take_while(|line| {
-                    !(line.starts_with("mod tests {") || line.starts_with("pub(crate) mod tests {"))
-                });
-                for (n, line) in code.enumerate() {
-                    if WRITES.iter().any(|w| line.contains(w)) {
-                        found.push(format!("{shown}:{}: {}", n + 1, line.trim()));
-                    }
+                let closes = text.ends_with('}') || text.ends_with(';') || text.ends_with("},");
+                if !inner && at_depth && closes && !text.starts_with('#') {
+                    break;
                 }
             }
         }
-        assert!(read > 50, "{read} files");
-        assert!(found.is_empty(), "{}", found.join("\n"));
+        found
+    }
+
+    #[test]
+    fn what_windows_alone_compiles_is_read_for_writes() {
+        let code = "#[cfg(windows)]\nfn a() {\n    use std::fs::write as put;\n    \
+                    let _ = std::fs::read(x);\n}\nfn seen() {\n    std::fs::write(a, b);\n}\n\
+                    #[cfg(not(unix))]\n#[expect(\n    x,\n    reason = \"y\"\n)]\npub fn b() {\n    \
+                    SDL_IOFromFile(x, c\"wb\");\n    #[cfg(windows)]\n    use std::process as p;\n\
+                    }\n#[cfg(all(windows, test))]\nmod far;\nmod near {\n    \
+                    #[cfg(target_os = \"windows\")]\n    use std::fs as disk;\n    fn c() {}\n}\n\
+                    #[cfg(not(windows))]\nfn d() {\n    File::create(x);\n}\n";
+        assert_eq!(
+            unseen_writes(code),
+            [
+                "use std::fs::write as put;",
+                "SDL_IOFromFile(x, c\"wb\");",
+                "use std::process as p;",
+                "mod far;",
+                "use std::fs as disk;",
+            ]
+        );
+    }
+
+    /// Clippy finds every write that goes around this file but in the code of Windows alone, which
+    /// it does not see on Linux: that names what writes in the places below, each looked at
+    /// (its place asked before, `#[expect(clippy::disallowed_methods, …)]` on it), and nowhere else.
+    #[test]
+    fn nothing_writes_around_the_guard() {
+        const KNOWN: [(&str, &str); 7] = [
+            // `reg export` to a file whose place is asked first.
+            (
+                "h3-battle-client/src/install.rs",
+                "let done = std::process::Command::new(root.join(\"System32\").join(\"reg.exe\"))",
+            ),
+            (
+                "h3-battle-client/src/install.rs",
+                ".stdin(std::process::Stdio::null())",
+            ),
+            // `reg.exe` on the registry.
+            (
+                "h3-client/src/link.rs",
+                "use std::process::{Command, Stdio};",
+            ),
+            ("h3-client/src/link.rs", "let out = Command::new(&program)"),
+            // The player's folder, its place asked first (`crate::folder::own`).
+            (
+                "h3-sdl/src/lib.rs",
+                "let path = SDL_GetPrefPath(null(), app.as_ptr());",
+            ),
+            (
+                "h3-sdl/src/lib.rs",
+                "return Err(failed(\"SDL_GetPrefPath\"));",
+            ),
+            (
+                "h3-sdl/src/lib.rs",
+                ".map_err(|_| \"SDL_GetPrefPath: not UTF-8\".to_owned())",
+            ),
+        ];
+        let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let (mut read, mut found) = (0, Vec::new());
+        for file in names(crates) {
+            let shown = file.strip_prefix(crates).unwrap().to_string_lossy();
+            let shown = shown.replace('\\', "/");
+            // This file's own tests quote such code; what it holds else is behind the guard.
+            if !shown.ends_with(".rs") || shown == "h3-battle-client/src/writes.rs" {
+                continue;
+            }
+            read += 1;
+            let text = fs::read_to_string(&file).unwrap();
+            for line in unseen_writes(&text) {
+                found.push((shown.clone(), line.to_owned()));
+            }
+        }
+        assert!(read > 100, "{read} files");
+        let known = KNOWN.map(|(file, line)| (file.to_owned(), line.to_owned()));
+        assert_eq!(found, known);
     }
 }

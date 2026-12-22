@@ -22,6 +22,10 @@ without its comments, and the golden replays. A replay recorded again means that
 commands differently, also where no version was raised for it; so may one that is gone, since a new
 recording can come under another name.
 
+The formats of the server's logs (the accounts, the ladders' ratings) are recorded too, but refuse
+nothing: a server reads every older format, so a step ends no game and shuts nobody out. The last
+release does not read the new one, so the page says that the way back needs the backup from before.
+
 What it cannot see: a changed rule no golden replay plays and no version was raised for. The
 changelog is read by a person for that.
 """
@@ -61,6 +65,13 @@ CONSTANTS = {
     "random_numbers": ("crates/h3-kernel/src/rng.rs", "RNG_VERSION"),
     "hash": ("crates/h3-kernel/src/hash.rs", "HASH_VERSION"),
 }
+
+# What a newer server reads on and an older one stops at (crates/h3-server/src/logs.rs).
+LOGS = {
+    "ladder_log": ("crates/h3-server/src/ladders.rs", "LADDER_LOG_FORMAT_VERSION"),
+    "player_log": ("crates/h3-server/src/players.rs", "PLAYER_LOG_FORMAT_VERSION"),
+}
+LOG_NAMES = {"ladder_log": "the ladders' logs", "player_log": "the player log"}
 
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 
@@ -121,6 +132,7 @@ def tree(root):
     return {
         "version": workspace_version(root),
         "versions": versions,
+        "logs": {name: constant(root, *place) for name, place in LOGS.items()},
         "packs": packs,
         "replays": replays,
     }
@@ -148,6 +160,19 @@ def moved(last, now):
     return lines
 
 
+def way_back(last, now):
+    """What a host must know before the upgrade where a log's format moved: a paragraph, or none."""
+    steps = [
+        f"{LOG_NAMES[name]} ({last['logs'].get(name)} -> {format_})"
+        for name, format_ in sorted(now["logs"].items())
+        if last["logs"].get(name) != format_
+    ]
+    if not steps:
+        return []
+    return ["", f"The way back to {last['version']} needs the backup from before the upgrade: "
+                f"{now['version']} writes a format it does not read in {' and '.join(steps)}."]  # fmt: skip
+
+
 def compare(last, now):
     """What a release of `now` after `last` says of itself; `Refused` if its version does not."""
     before, after = numbers(last["version"]), numbers(now["version"])
@@ -163,22 +188,25 @@ def compare(last, now):
             f"go on, but {len(lines)} of the values that void a journal or a save or refuse a client moved. Release it "
             f"as {needed}:\n" + "\n".join(f"  {line}" for line in lines)
         )
+    back = way_back(last, now)
     if kept:
-        return [f"{now['version']} goes on with the games, the saves and the clients of {last['version']}."]
+        return [f"{now['version']} goes on with the games, the saves and the clients of {last['version']}.", *back]
     head = f"{now['version']} ends the games in progress on {last['version']} and may not load its saves"
     if lines:
-        return [f"{head}; moved since then:"] + [f"  {line}" for line in lines]
-    return [f"{head}, though none of the compared values moved."]
+        return [f"{head}; moved since then:"] + [f"  {line}" for line in lines] + back
+    return [f"{head}, though none of the compared values moved.", *back]
 
 
 def page(lines):
     """What `compare` says as the release's page has it: the golden replays counted, not listed."""
-    replays = [line for line in lines if line.startswith("  fixtures/replays/")]
-    kept = [line for line in lines if line not in replays]
+    places = [i for i, line in enumerate(lines) if line.startswith("  fixtures/replays/")]
+    replays = [lines[i] for i in places]
     if replays:
-        kept.append(f"  {len(replays)} of the golden replays: the engine plays their commands differently, "
-                    "or nothing shows that it does not")
-    return kept, replays
+        # They are the last of what moved.
+        count = (f"  {len(replays)} of the golden replays: the engine plays their commands differently, "
+                 "or nothing shows that it does not")  # fmt: skip
+        lines = lines[: places[0]] + [count] + lines[places[-1] + 1 :]
+    return lines, replays
 
 
 def main(arguments):

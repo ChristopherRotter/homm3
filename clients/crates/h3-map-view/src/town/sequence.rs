@@ -138,6 +138,12 @@ const SHIPYARD: u8 = 6;
 /// 0x5D3A23).
 const CONFLUX: u8 = 8;
 const UNIVERSITY: u8 = 21;
+/// The Tavern (every faction's) and the Castle's Brotherhood of the Sword over it, both opening the
+/// tavern dialog (E24 M7 T6e2: `town_screen_proc`'s building 5 case 0x5D36A3 and building 22's
+/// Castle case 0x5D3B5C, `town_tavern_click` 0x5D82B0).
+const TAVERN: u8 = 5;
+const CASTLE: u8 = 0;
+const BROTHERHOOD: u8 = 22;
 /// The string catalogue's key of the box a left click on a Portal of Summoning that holds nothing
 /// shows (TCOMMAND 30, `town_portal_hire` 0x5D2A0C: an OK box, style 1, no picture, centred).
 pub const PORTAL_EMPTY: &str = "map.town.portal-empty";

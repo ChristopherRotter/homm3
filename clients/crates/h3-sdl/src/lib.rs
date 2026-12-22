@@ -1671,6 +1671,10 @@ impl Drop for Audio {
 /// # Errors
 /// The system names no such folder, or it cannot be made.
 #[cfg(not(unix))]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "it makes the folder it names: h3_battle_client::folder asks where before"
+)]
 pub fn user_folder(app: &str) -> Result<std::path::PathBuf, String> {
     let app = CString::new(app).map_err(|_| "a NUL in the program's name".to_owned())?;
     // SAFETY: `app` is NUL-terminated and outlives the call, a null organisation is allowed; the
