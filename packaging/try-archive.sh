@@ -173,10 +173,12 @@ for config in example.toml server.toml; do
     # Windows console program hears, waits for the battle: there the stop comes after it.
     if [ -z "$windows" ]; then
         offer=$(sed -n '1s/:.*//p' "$work/trial.battles")
-        "$client" "$address" --hold "$offer" > "$work/trial.hold" 2>&1 &
+        : > "$work/trial.hold"
+        "$client" "$address" --hold "$offer" >> "$work/trial.hold" 2>&1 &
         holder=$!
         for ((i = 0; i < 600; i++)); do
             ! grep -q '^holding$' "$work/trial.hold" || break
+            kill -0 "$holder" 2> /dev/null || break
             sleep 0.1
         done
         end 30

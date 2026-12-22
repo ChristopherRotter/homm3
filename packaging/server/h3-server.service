@@ -14,10 +14,15 @@ StartLimitIntervalSec=300
 StartLimitBurst=5
 
 [Service]
+# No `ExecStartPre=` with `h3-server check`: a start refuses by itself what would not start, and the
+# check re-runs the journal of every open game, as the start then does again. It is for a person,
+# before a restart with a changed configuration and before an upgrade (README.md).
 ExecStart=/opt/h3-server/h3-server /opt/h3-server/server.toml
 WorkingDirectory=/opt/h3-server
 
-# SIGTERM stops it at once: the players hear a goodbye, the games go on at the next start.
+# SIGTERM stops it at once: the players hear a goodbye, the games go on at the next start. To let
+# the running battles end first: `systemctl kill -s INT h3-server`, which exits with success too, so
+# that it stays down.
 KillSignal=SIGTERM
 TimeoutStopSec=30
 Restart=on-failure
