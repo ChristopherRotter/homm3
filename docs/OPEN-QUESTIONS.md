@@ -1274,19 +1274,7 @@ noted in the town lane's inbox.
 
 ### RMG lane (`RMG-Q<n>`)
 
-#### RMG-Q7 — What "twice the original's time" is measured against (E30 increment 3)
-
-E30's decision 6 keeps a custom map within twice the original's instructions, as an average per map size (decision 14).
-Step 13, which both generators run, now costs 85 to 94 % less with the same maps (`docs/epics/E30-log-fill.md`), so every
-map is cheaper: the original's by 20 to 71 %, a custom one by 9 to 45 %. The original gained more, so the ratio rose from 1.2
-to 1.9 to **1.6 to 3.1**, though a custom map takes 0.75 to 1.43 times what an original's took before.
-
-- *(a)* The limit hangs on the original's cost before this change (fixed numbers per size). The search keeps its work.
-- *(b)* It hangs on the original's cost today: the search's work is cut until the ratio is 2 again, with worse layouts
-  on S, M and XL.
-- *(c)* A limit of its own per size, set at increment 3's checkpoint from the census.
-
-**Recommendation:** (a): nobody waits longer than was agreed. Blocks: T3d's budget gate (built as (a) until answered).
+(no open questions)
 
 ### Town lane (`TWN-Q<n>`)
 
