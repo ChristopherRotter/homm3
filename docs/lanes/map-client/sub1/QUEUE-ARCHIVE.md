@@ -661,3 +661,34 @@ From T6's entry (E24 M6 T6, the other visit windows).
   narrowed to a window with no screens; design §6.40): **T6d done**. **Next: T6e** the Hill Fort
   (offer a cut at its start if it grows). Left for M7 (sub2's inbox): a Conflux's Marketplace has
   no button 18 in the original, ours shows it.
+
+## Inbox (done by T6g, 2026-12-22)
+
+- 2026-12-21 (the adventure lane, E12 T35, `adventure/e12-t35`, `cross-lane` with the user's
+  consent (E12 decision 79); **for you when you build the view of the world (`MCL-STUB-109`);
+  nothing to change now**): ADV-QUIRK-88 (`quirk.adventure.world_view_hero_hides_object`,
+  fix-optional). Under `faithful` (on) a `WorldViewed` view's `sights` hold at most one a tile: a
+  hero stands for its tile and hides the object beneath (the original's, D-99). Under
+  `strict-fixed` (off) a hero's tile may hold two sights, the object's (a mine, a town) then the
+  hero's, in that order (VCMI's object list): a drawing keyed by tile must not assume one sight
+  a tile. The wire's shape is unchanged (v147).
+
+- 2026-12-17 (the adventure lane, E12 T34b, `adventure/e12-t34b`, `cross-lane` server; **for
+  you to build: the view of the world**): **protocol v147**. View Earth and View Air are cast:
+  listed, accepted without a target at their cost, and each tells its caster's owner alone
+  `AdventureEvent::WorldViewed { hero, spell: WorldSpell, mastery, view: WorldView }` after its
+  `SpellCast` (ADV-INF-010, -011). The view (`wire::game::world`) holds only what the viewer's
+  team has not explored: `sights` (a symbol a tile: `SightKind::Pile`, `Mine` with their
+  resource, `AbandonedMine` (the original's wood-pile symbol, `ADV-QUIRK-87`), `Artifact`, `Hero`,
+  `Town`, each with its owner's colour or none); at Expert View Earth `grounds`/`ground` (each
+  unexplored tile's terrain, road and river, packed as the views' tiles) and `flat` (the flat
+  objects by type, anchor and masks); and `pictures: WorldPictures` when the session has the
+  map's pictures (each shown tile's record whole in `palette`/`tiles`, the decoration standing
+  there and the flat objects of the file in `objects` with their `templates`, in the map's
+  order), kept by nobody. Nothing lasts: the fold changes nothing. The original's screen
+  (`view_world_draw` 0x5FC4C0, E12-log T34a): black, then the explored map as usual and the shown
+  ground, then the symbols (`VWsymbol.def`). Lifts `MCL-STUB-109` (play's notice); the minimap
+  once after with the mines, heroes and towns (design note §48). Your comments naming
+  `ADV-STUB-19` (`cast_play.rs`, `notice.rs`, `casts.rs`) are stale.
+  *(Taken verbatim from the lane's inbox at T6d2, 2026-12-21: `MCL-STUB-109` is this
+  sub-lane's; not queued yet, to plan after T6.)*

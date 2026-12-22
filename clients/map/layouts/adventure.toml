@@ -1758,3 +1758,268 @@ ok_box = "Box64x30.pcx"
 ok = "iOkay.def"
 rows = ["aphlf1y.def", "aphlf1g.def", "aphlf1r.def"]
 all = ["aphlf4y.def", "aphlf4g.def", "aphlf4r.def"]
+
+# The Altar of Sacrifice's window (E24 M6 T6f, design-m6 §6.43: `altar_dialog_create` 0x55FDD0,
+# both screens one dialog, 600 x 593 at (100, 3)): the artifacts' screen's background (since SoD's
+# 19 positions, before it 18) and the creatures', the artifacts' pictures (the artifact's number),
+# the creatures' portraits (the creature + 2), the backpack's arrows, the buttons, the fonts and
+# the bar (a horizontal bar not blue, `iGPCrDiv.def`'s 16-pixel buttons, no page).
+[altar]
+artifacts_background = "AltrArt2.pcx"
+artifacts_background_before = "AltarArt.pcx"
+creatures_background = "AltarMon.pcx"
+artifacts = "artifact.def"
+portraits = "twcrport.def"
+left = "hsbtns3.def"
+right = "hsbtns5.def"
+from_backpack = "AltEmBk.def"
+all = "AltFill.def"
+to_creatures = "AltSacC.def"
+max = "IrcBtns.def"
+all_creatures = "AltArmy.def"
+to_artifacts = "AltArt.def"
+sacrifice = "AltSacr.def"
+done = "iOkay.def"
+label_font = "medfont.fnt"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+bar = { id = 248, at = [230, 479], size = [138, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }
+
+# The view of the world (E24 M6 T6g, design-m6 §6.46: `view_world_run` 0x5FBF90, its dialog
+# 0x5FA600 over the whole screen; `h3_map_view::world` lays it out). `area` the black rectangle the
+# map is drawn in (left, top, right, bottom; view_world_draw 0x5FC4C0's fill), `room` the width and
+# height the tiles are counted in and centred on (0x5FC240: 0x260, 0x220), the rows `down` pixels
+# lower than that (the columns not); `symbols` VWsymbol.def, whose frames are `owners` blocks of
+# `block` kinds (view_world_symbol_draw 0x5F73B0: the owner's colour, the last block none's), cut to
+# `symbols_area` in the original, not the black area (MCL-Q245: the client's profile); `towns`, `heroes`, `artifacts`, `mines` and `piles`
+# the kinds' classes as the game loads them (view_world_symbol 0x5F80E0's table) with their first
+# frame, a mine's and a pile's its subclass on; `decorations` the classes drawn on an unexplored
+# tile at Expert View Earth (object_settings +0xC, object_settings_init 0x41B500's list 0x63A854).
+[world]
+area = [8, 8, 600, 552]
+room = [608, 544]
+down = 8
+symbols = "VWsymbol.def"
+symbols_area = [8, 0, 600, 544]
+owners = 9
+block = 19
+towns = { classes = [77, 98], frame = 0 }
+heroes = { classes = [34, 70], frame = 1 }
+artifacts = { classes = [5, 65, 66, 67, 68, 69], frame = 2 }
+mines = { classes = [53], frame = 5 }
+piles = { classes = [76, 79], frame = 12 }
+decorations = [
+    114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132,
+    133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151,
+    152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 165, 166, 167, 168, 169, 170, 171, 172, 173,
+    174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192,
+    193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211,
+]
+# The zoom it opens at (0x5FC041: 11.84, a tile of 11 pixels).
+opens = 1
+
+# The zooms, by their buttons (the dialog's procedure 0x5FCB10): a tile's `side` in pixels
+# (0x68C6BC) and its scale (0x68C6B8: 7.68, 11.84, 16.0) as what comes of it: `lines` the tile's
+# pixel each of the side's takes (0x5FC240: round(i x 32 / scale) into 0x6AAB84), `shift` how far
+# left of and above the tile its symbol's 32 x 32 lies (trunc((32 - scale) / 2)) and `boxes`
+# radar.def's frame of the minimap's box by the map's side (minimap_draw 0x4132C5; a side's none
+# draws no box), `box` any other side's. On a 108 x 108 map the x4's is the x1's frame, 114 x 102,
+# where radar.def's frame 8 is its 50 x 45: `fixed` the client's profile's (MCL-Q247).
+[[world.zooms]]
+button = 16
+side = 7
+lines = [0, 4, 8, 13, 17, 21, 25]
+shift = 12
+boxes = [{ size = 36 }, { size = 72 }, { size = 108, frame = 10 }]
+box = 7
+
+[[world.zooms]]
+button = 17
+side = 11
+lines = [0, 3, 5, 8, 11, 14, 16, 19, 22, 24, 27]
+shift = 10
+boxes = [{ size = 36 }, { size = 72, frame = 12 }, { size = 108, frame = 9 }]
+box = 6
+
+[[world.zooms]]
+button = 18
+side = 16
+lines = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]
+shift = 8
+boxes = [{ size = 36, frame = 13 }, { size = 72, frame = 11 }, { size = 108, frame = 10, fixed = 8 }]
+box = 5
+
+# Its items in the constructor's order (0x5FA600), their places the screen's: the panel, the
+# minimap's area that takes the press (id 20), the title, the legend's symbols (the original's all
+# id 21; here 100 on, their frames the viewer's block's) and texts, the zooms, the puzzle map's
+# box and button, the level's two buttons at one place (the original's both id -1; here 22 to the
+# underground, 23 to the surface), OK's box and OK. The hotkeys: 1, 2 and 4 the zooms, P the
+# puzzle map, Escape and Enter OK.
+[world.dialog]
+place = [0, 0]
+
+[[world.dialog.items]]
+kind = "picture"
+id = 14
+picture = "VWorld.pcx"
+at = [607, 195]
+size = [190, 381]
+
+[[world.dialog.items]]
+kind = "area"
+id = 20
+at = [630, 26]
+size = [144, 144]
+
+[[world.dialog.items]]
+kind = "label"
+id = 15
+at = [608, 194]
+size = [188, 49]
+font = "bigfont.fnt"
+font_palette = "game.pal"
+colour = 7
+align = 1
+
+# Town, hero, artifact and the two teleporters' (no tile draws those two).
+[[world.dialog.items]]
+kind = "def"
+id = 100
+def = "VWsymbol.def"
+at = [612, 254]
+size = [32, 32]
+repeat = { count = [1, 5], step = [0, 20] }
+
+# The mines, then the resources, wood to gold.
+[[world.dialog.items]]
+kind = "def"
+id = 105
+def = "VWsymbol.def"
+at = [612, 378]
+size = [32, 32]
+repeat = { count = [1, 7], step = [0, 20] }
+
+[[world.dialog.items]]
+kind = "def"
+id = 112
+def = "VWsymbol.def"
+at = [761, 378]
+size = [32, 32]
+repeat = { count = [1, 7], step = [0, 20] }
+
+[[world.dialog.items]]
+kind = "label"
+id = 0
+at = [650, 260]
+size = [130, 20]
+font = "Calli10R.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 4
+repeat = { count = [1, 5], step = [0, 20] }
+
+# The two columns' heads, mine and resource.
+[[world.dialog.items]]
+kind = "label"
+id = 12
+at = [614, 368]
+size = [60, 18]
+font = "Calli10R.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 0
+
+[[world.dialog.items]]
+kind = "label"
+id = 13
+at = [722, 368]
+size = [70, 18]
+font = "Calli10R.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 2
+
+# Wood to gems 6 to 11, gold 5.
+[[world.dialog.items]]
+kind = "label"
+id = 6
+at = [648, 384]
+size = [120, 20]
+font = "Calli10R.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 5
+repeat = { count = [1, 6], step = [0, 20] }
+
+[[world.dialog.items]]
+kind = "label"
+id = 5
+at = [648, 504]
+size = [120, 20]
+font = "Calli10R.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 5
+
+[[world.dialog.items]]
+kind = "button"
+id = 16
+def = "VWMag1.def"
+at = [608, 218]
+size = [60, 32]
+
+[[world.dialog.items]]
+kind = "button"
+id = 17
+def = "VWMag2.def"
+at = [671, 218]
+size = [60, 32]
+
+[[world.dialog.items]]
+kind = "button"
+id = 18
+def = "VWMag4.def"
+at = [735, 218]
+size = [60, 32]
+
+[[world.dialog.items]]
+kind = "picture"
+id = 24
+picture = "box66x32.pcx"
+at = [611, 537]
+size = [68, 34]
+
+[[world.dialog.items]]
+kind = "button"
+id = 19
+def = "VWPuz.def"
+at = [612, 538]
+size = [66, 32]
+
+[[world.dialog.items]]
+kind = "button"
+id = 22
+def = "iam010.def"
+at = [686, 538]
+size = [32, 32]
+
+[[world.dialog.items]]
+kind = "button"
+id = 23
+def = "iam003.def"
+at = [686, 538]
+size = [32, 32]
+
+[[world.dialog.items]]
+kind = "picture"
+id = 25
+picture = "box66x32.pcx"
+at = [725, 537]
+size = [68, 34]
+
+[[world.dialog.items]]
+kind = "button"
+id = 30722
+def = "iOkay32.def"
+at = [726, 538]
+size = [66, 32]

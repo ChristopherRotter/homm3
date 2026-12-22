@@ -41,10 +41,10 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   task, each with its own ids (the HANDOFF), an integrator merging them one after another. **T6e**
   the Hill Fort (`map-client/e24-m6-t6e`); **T6f** the Altar of Sacrifice with its level-ups
   (`map-client/e24-m6-t6f`). Two tasks added:
-  - **T6g** (`map-client/e24-m6-t6g`) the view of the world: View Earth and View Air cast from
-    play's book (`AdventureEvent::WorldViewed`, protocol v147; the inbox's entries of 2026-12-17
-    and 2026-12-21), the original's screen read, drawn, recorded and played in place of
-    `Notice::World`; lifts `MCL-STUB-109`.
+  - **T6g** (`map-client/e24-m6-t6g`, **done** 2026-12-22: design §6.46, §6.47, the log's "M6 T6g")
+    the view of the world: View Earth and View Air cast from play's book
+    (`AdventureEvent::WorldViewed`, protocol v147), the original's screen read, drawn, recorded and
+    played in place of `Notice::World`; `MCL-STUB-109` lifted, `-120` and `-121` new.
   - **T6h** (`map-client/e24-m6-t6h`) the combination's question after a gain (a purchase, a
     pickup, a reward: `MCL-STUB-111`) and the right presses over the army dialog's creature dialog
     (`MCL-STUB-101`).
@@ -61,7 +61,21 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   2026-12-21 (`map-client/e24-m6-t6d3b`: the town's screen 3, an artifact sale, read, drawn and
   recorded from a Dungeon for M7; design §6.40, the log's "M6 T6d3b"; MCL-Q228 answered (a)):
   **T6d done**; **T6e done** 2026-12-22 (the Hill Fort; design §6.41, the log's "M6 T6e"; MCL-Q229
-  to MCL-Q231 answered (b)); **T6f, T6g, T6h in progress** on their branches.
+  to MCL-Q231 answered (b)); **T6g done** 2026-12-22 (the view of the world; MCL-Q245 to MCL-Q248
+  answered as built, MCL-Q249 (b) queued below); **T6f done** 2026-12-22 (the Altar; design §6.43
+  to §6.45, the log's "M6 T6f"; MCL-Q235 to MCL-Q239 answered and built; `MCL-STUB-115` new);
+  **T6h in progress** on its branch.
+
+### The profiles' next pass — MCL-Q249 (b)
+
+- **Scope:** under `strict-fixed` (without `ADV-QUIRK-88`) the view of the world shows an explored
+  tile's object and the hero over it both, as it does an unexplored one's: the window is given the
+  game's profile (`GameManifest::profile`'s quirks) and play's own sights keep the object's symbol
+  under the hero's. Where: `h3_map_view::world` (`world::told` and the sights of the viewer's own
+  view), `crate::world_play` (`Hosted::open`); design-m6 §6.47.
+- **Acceptance:** tested in both profiles; `faithful` unchanged (`h3map.py world --drawn` the same).
+- **Depends on:** T6g. **Status:** waiting for the lane's next pass over the profiles (the user,
+  2026-12-22).
 
 ### E24 M6 T7 — a whole game
 
@@ -94,35 +108,6 @@ Moved verbatim from the lane's inbox at T0 (2026-12-04).
   (`with_drawn` as the base, `with_game` on it), `town_play.rs`'s `tick` (yours, with its tavern pass
   and fm2's `list_moved` check kept), `h3-map-view`'s `timeline/tests.rs` and `docs/stubs.toml`.
   *(Taken verbatim from the lane's inbox at T6e, 2026-12-22.)*
-
-- 2026-12-21 (the adventure lane, E12 T35, `adventure/e12-t35`, `cross-lane` with the user's
-  consent (E12 decision 79); **for you when you build the view of the world (`MCL-STUB-109`);
-  nothing to change now**): ADV-QUIRK-88 (`quirk.adventure.world_view_hero_hides_object`,
-  fix-optional). Under `faithful` (on) a `WorldViewed` view's `sights` hold at most one a tile: a
-  hero stands for its tile and hides the object beneath (the original's, D-99). Under
-  `strict-fixed` (off) a hero's tile may hold two sights, the object's (a mine, a town) then the
-  hero's, in that order (VCMI's object list): a drawing keyed by tile must not assume one sight
-  a tile. The wire's shape is unchanged (v147).
-
-- 2026-12-17 (the adventure lane, E12 T34b, `adventure/e12-t34b`, `cross-lane` server; **for
-  you to build: the view of the world**): **protocol v147**. View Earth and View Air are cast:
-  listed, accepted without a target at their cost, and each tells its caster's owner alone
-  `AdventureEvent::WorldViewed { hero, spell: WorldSpell, mastery, view: WorldView }` after its
-  `SpellCast` (ADV-INF-010, -011). The view (`wire::game::world`) holds only what the viewer's
-  team has not explored: `sights` (a symbol a tile: `SightKind::Pile`, `Mine` with their
-  resource, `AbandonedMine` (the original's wood-pile symbol, `ADV-QUIRK-87`), `Artifact`, `Hero`,
-  `Town`, each with its owner's colour or none); at Expert View Earth `grounds`/`ground` (each
-  unexplored tile's terrain, road and river, packed as the views' tiles) and `flat` (the flat
-  objects by type, anchor and masks); and `pictures: WorldPictures` when the session has the
-  map's pictures (each shown tile's record whole in `palette`/`tiles`, the decoration standing
-  there and the flat objects of the file in `objects` with their `templates`, in the map's
-  order), kept by nobody. Nothing lasts: the fold changes nothing. The original's screen
-  (`view_world_draw` 0x5FC4C0, E12-log T34a): black, then the explored map as usual and the shown
-  ground, then the symbols (`VWsymbol.def`). Lifts `MCL-STUB-109` (play's notice); the minimap
-  once after with the mines, heroes and towns (design note §48). Your comments naming
-  `ADV-STUB-19` (`cast_play.rs`, `notice.rs`, `casts.rs`) are stale.
-  *(Taken verbatim from the lane's inbox at T6d2, 2026-12-21: `MCL-STUB-109` is this
-  sub-lane's; not queued yet, to plan after T6.)*
 
 - 2026-12-16 (`map-client-sub2`, E24 M7 T8, `map-client/e24-m7-t8`; **for `map-client-sub1`,
   M6; nothing to change now**): M7's closure fixed the town screen's garrison hero's hero screen

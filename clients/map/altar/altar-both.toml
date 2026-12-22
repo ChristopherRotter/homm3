@@ -1,0 +1,20 @@
+# The Altar of Sacrifice for a hero that sacrifices both (E24 M6 T6f;
+# docs/epics/E24-design-m6.md §6.45): Red's Barbarian (a Stronghold's: neutral) below the
+# entrance (10, 9) of an Altar anchored there, at no experience (level 1), its skills Offense (22)
+# and Ballistics (10) at Basic (no Learning), 10 Goblins (84) and 4 Wolf Riders (86), wearing the
+# Centaur's Axe (7, a treasure: 1 000, one level), carrying Titan's Gladius (12, a relic: 6 000),
+# the Skull Helmet (20, a treasure) and the Quiet Eye of the Dragon (37, a treasure).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 12, experience = 0, map_army = [[84, 10], [86, 4]], map_secondary = [[22, 1], [10, 1]], worn = [[3, 7]], backpack = [12, 20, 37] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AvXAltar.def", at = [10, 9] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [24, 24] }
+reselect = [10, 10]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]
