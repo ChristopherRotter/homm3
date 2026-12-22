@@ -2365,6 +2365,11 @@ pub(crate) fn online_viewed(
             options.run = Some((u32::try_from(rest).unwrap_or(seconds), read));
         }
         view_begins(online, player);
+        // A clock told since play last read it (a battle fought first, a level-up answered).
+        let told = clocked(online, window);
+        if told.0 != kept.clocked.0 {
+            kept.clocked = told;
+        }
         kept.opened = kept.clock(window.ticks_ns() / 1_000_000);
         let mut viewed = Viewed {
             shown: online.seat(player).map_or(0, hot_seat::Seat::turns),

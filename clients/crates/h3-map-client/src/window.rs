@@ -1317,6 +1317,15 @@ fn host_ms(win: &Window) -> u64 {
     win.ticks_ns() / 1_000_000
 }
 
+/// The first battle against the waiting viewer that `start`'s turns tell and whose first frame was
+/// not begun to load yet (`defends`: those that were), by its number (E24 M8 T8a); a hidden one shows
+/// no battle (E24 M8 T6c): nothing of it is loaded.
+fn unloaded(start: &Start, defends: &[u32]) -> Option<u32> {
+    let walks = start.turns.iter().flat_map(|n| &n.walks);
+    let shown = walks.flat_map(|w| w.defends.iter().filter(|d| d.hidden.is_none()));
+    shown.map(|d| d.battle).find(|n| !defends.contains(n))
+}
+
 /// The report's line of the turns `added` grafted on at `g` (E24 M8 T5b1): each another
 /// player's (its colour, its walks so far, an open one marked) or the viewer's own; none when
 /// nothing was added.
@@ -3026,14 +3035,10 @@ pub(crate) fn window(
                 lines.extend(told_since(&added, g));
                 // A battle the viewer defends (E24 M8 T6b1, design-m8 §8.36): told with its
                 // attacker's walk, its first frame loaded for the switch that fades it in at the
-                // walk's end.
-                let defended = added
-                    .iter()
-                    .flat_map(|n| &n.walks)
-                    // A hidden one shows no battle (E24 M8 T6c): nothing loaded.
-                    .flat_map(|w| w.defends.iter().filter(|d| d.hidden.is_none()))
-                    .map(|d| d.battle)
-                    .find(|n| !defends.contains(n));
+                // walk's end; one told while another waits for its own (E24 M8 T8a), once that one
+                // returned.
+                let free = loading.is_none() && ahead.is_none();
+                let defended = unloaded(&start, &defends).filter(|_| free);
                 if let (Some(n), Some(list)) = (defended, &live_battles) {
                     lines.push(format!(
                         "{g} ms: a battle against the viewer told (the record's events {n})"
@@ -4890,7 +4895,14 @@ pub(crate) fn window(
                 lines.push(line);
                 let reach = Arc::new(reach);
                 hosted(&mut start).reaches.push((stand, Arc::clone(&reach)));
-                replay.add_reach(t, stand, &reach);
+                // Asked as the view opened, the mouse over the map (E24 M8 T8a): the frame at 0, not
+                // shown yet, made with it.
+                if t == 0 {
+                    (replay.start_again(rules.clone(), &start))
+                        .map_err(|why| unplayable((0, why)))?;
+                } else {
+                    replay.add_reach(t, stand, &reach);
+                }
                 renew = true;
                 continue;
             }
@@ -5326,6 +5338,16 @@ pub(crate) fn window(
                 lines.push(format!(
                     "{t} ms: the battle's end passed the turn on: the view waits"
                 ));
+            }
+            // The next battle against the viewer told meanwhile (E24 M8 T8a: a server's computer
+            // attacks again before the first returned), its first frame loaded now.
+            if defended && let Some(n) = unloaded(&start, &defends) {
+                lines.push(format!(
+                    "{t} ms: a battle against the viewer told (the record's events {n})"
+                ));
+                defends.push(n);
+                load_began = Some(report.late_us.len());
+                loading = first_live(s, (list, audio.as_mut()), n);
             }
             // A hidden battle's boxes stood on the map's clock (E24 M8 T9, R6-4): it goes on from
             // now, its result window due at once.

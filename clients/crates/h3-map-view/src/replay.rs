@@ -134,6 +134,22 @@ impl Replay {
         })
     }
 
+    /// The loop started again from `start`, which holds since what the host answered to what the loop's
+    /// start asked at 0 (E24 M8 T8a: the reach under a mouse that is over the map as the view opens;
+    /// an answer given to the loop is run again from 1 on at the earliest): the changes kept forgotten,
+    /// the actions given kept, the cues taken not given again.
+    ///
+    /// # Errors
+    /// As [`Replay::new`]'s.
+    pub fn start_again(&mut self, rules: Rules, start: &Start) -> Result<(), Unplayable> {
+        let actions = core::mem::take(&mut self.actions);
+        let taken = self.taken;
+        *self = Self::new(rules, start, actions)?;
+        self.taken = taken;
+        self.rewind();
+        Ok(())
+    }
+
     /// Back to 0 (the changes kept forgotten; the actions given kept), the sound from its start:
     /// the cues at 0 given again.
     pub fn restart(&mut self) {
