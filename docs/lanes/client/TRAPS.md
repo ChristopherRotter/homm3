@@ -533,10 +533,14 @@ run its recipes one at a time (`--only`), deleting between them. Delete
   installation through `install`: never a path relative to the working directory. A trial of the package
   also sets `H3_INSTALL` to an empty folder: Windows names the profile's folder itself, `APPDATA` does not
   move it.
-- **Every write of the three programs goes through `h3_battle_client::writes`** (E22 M4's review), which
-  refuses a path in an installation; `nothing_writes_around_the_guard` reads the sources for one that does
-  not. On the way to it: `Path::join("")` leaves a slash at the end, and `read_link` on `link/` follows the
-  link instead of reading it.
+- **Every write of the three programs goes through `h3_battle_client::writes`** (E22 M4's reviews), which
+  refuses a path in an installation; clippy bans any other (`clients/clippy.toml`), and a program started
+  needs an `#[expect(clippy::disallowed_methods)]` with its reason. A rule changed in the root `clippy.toml`
+  goes into that file too (`check.sh`, "clippy policy"). On the way to a place: `Path::join("")` leaves a
+  slash at the end, and `read_link` on `link/` follows the link instead of reading it.
+- **Neither `check.sh` nor the client's CI job compiles the clients' Windows code** (the release's build does,
+  without clippy): after a change to it, from `clients/`, `cargo clippy --all-targets --target
+  x86_64-pc-windows-gnu -p h3-sdl -p h3-battle-client -p h3-map-client -p h3-client -- -D warnings` (mingw-w64).
 - **Release builds of the client** (E22 M4): Windows' needs `g++-mingw-w64-x86-64` beside gcc's (SDL has C++
   files); 8 to 18 minutes at two jobs. A Linux one outside the container (`build-client.sh --container`)
   asks for the build machine's glibc. An SDL update fails `packaging/notices.py --check` until its entry in

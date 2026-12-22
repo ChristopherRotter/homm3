@@ -54,8 +54,8 @@ task's scope in full, with its "Sounds:"; the exit after T7):
   `h3-client` must join a server by its address, with an account (`account` too, which only `h3-view`
   has). Whoever takes the stub out runs `cargo xtask check-packaging`: it names the places that say the
   client cannot play on a server yet (the changelog, `packaging/release/collect.sh`,
-  `packaging/client/README.txt`); the last paragraph of "What your players need" in
-  `crates/h3-server/README.md`, with its commands for the viewers, goes by hand.
+  `packaging/client/README.txt`); `crates/h3-server/README.md` goes by hand
+  (its introduction, "What your players need", "The test programs that can join a server").
 - 2026-12-21 (the map-client lane, E24 M8 T7a, `map-client/e24-m8-t7a`; **informational, one
   correction for your docs**): the original's network entry read (design-m8 §8.40) and recorded
   under Wine 9.0 as far as its DirectPlay goes (`clients/capture/shell/network.toml`: `net-host`,

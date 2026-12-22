@@ -8,11 +8,10 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 **E22 — what remains of the server lane's milestones.** Synthetic packs suffice; no agent publishes, tags or starts `release.yml` with `publish` on:
 
-- **Before the merge**: commit 962a226 (`package.yml`'s temporary `push` trigger) reverted.
-- **M1 T6 — The closure**: a second stranger with the archive and the new page, the user's Windows start, the checkpoint (SRV-Q45). Status: `in progress`; the user.
+- **M1 T6 — The closure**: the user's Windows start, the checkpoint (SRV-Q45). Status: waits for the user (the epic, "What the user does").
 - **M2 — The checkpoint** (SRV-Q46). Status: waits for the user.
 - **After SRV-Q43**: the key exchanges in `peers.rs` and the client's `net.rs`, or ADR-0009's amendment; the `open` entry in `packaging/notices.toml`. Status: waits for the user; blocks M3 T5.
-- **M3 T4 — The dry run on GitHub** (`release.yml`, `publish` off; then the refusal without the environment). With it: `versions.py` records M2's two log formats. Depends on: the merge.
+- **M3 T4 — The dry run on GitHub** (`release.yml`, `publish` off; then the refusal without the environment). With it a look at `package.yml`'s first run by hand or by the week from `master`, its job `source` above all (the runtime's second address, `packaging/release/fetch-runtime.sh`). Depends on: the merge.
 - **M3 T5, T6 — The first release and the closure**: an agent prepares the pull request (`docs/08-work-process.md`, "Releases"; with it `SECURITY.md`'s "no releases yet", at which `plan.sh` stops), the user does the epic's ten steps; then the published page followed by a fresh reviewer, and the release's data directory as M2's next fixture. Depends on: T4, M4 T6, SRV-Q47 (when), Q2, CLT-Q190, SRV-Q43, SRV-Q44.
 
 **E21 M1 T4 — The web portal's part** (`docs/epics/E21-web-portal.md`, "M1"): `ReplayInfo` with the end's time, the ladder, the seats' display names and the result; an optional web address on `ServerCard`; a bound on connections without a login or a game, so that visitors never take the players' places. One protocol step. Depends on: nothing. Status: `ready`; the web lane's T5 waits for it.
