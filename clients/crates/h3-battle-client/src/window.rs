@@ -4463,8 +4463,19 @@ pub(crate) mod tests {
         ticks: &dyn Fn() -> u64,
         events: &[Event],
     ) -> (Vec<Took>, bool) {
+        told(hosted, ticks, |_| (), events)
+    }
+
+    /// [`pass`] with what the host tells the battle in it before the inputs (`tell`).
+    fn told(
+        hosted: &mut Hosted<'_>,
+        ticks: &dyn Fn() -> u64,
+        tell: impl FnOnce(&mut Hosted<'_>),
+        events: &[Event],
+    ) -> (Vec<Took>, bool) {
         let mut lines = Vec::new();
         assert_eq!(hosted.before(ticks, &mut lines), Ok(Flow::On));
+        tell(hosted);
         let took = (events.iter())
             .map(|&e| hosted.event(e, ticks).unwrap())
             .collect();
@@ -4589,13 +4600,16 @@ pub(crate) mod tests {
         let stroke = |key| [Event::Key(key), Event::KeyUp(key)];
         pass(&mut hosted, &ticks, &stroke(Key::Tab));
         assert!(!hosted.typing());
-        hosted.chat(vec!["Bob: hi".to_owned()]);
-        assert!(pass(&mut hosted, &ticks, &[]).1, "its lines shown at once");
+        let lines = |h: &mut Hosted<'_>| h.chat(vec!["Bob: hi".to_owned()]);
+        assert!(told(&mut hosted, &ticks, lines, &[]).1, "its lines shown");
         pass(&mut hosted, &ticks, &stroke(Key::Tab));
         assert!(hosted.typing());
         for (key, c) in [(Key::D, 'd'), (Key::Space, ' '), (Key::T, 't')] {
-            hosted.typed(c);
-            assert!(pass(&mut hosted, &ticks, &stroke(key)).1, "{c:?} drawn");
+            let typed = |h: &mut Hosted<'_>| h.typed(c);
+            assert!(
+                told(&mut hosted, &ticks, typed, &stroke(key)).1,
+                "{c:?} drawn"
+            );
         }
         assert!(hosted.battle().waiting() && !hosted.battle().stats_open());
         assert!(hosted.held.is_none());
@@ -4609,8 +4623,7 @@ pub(crate) mod tests {
         assert_eq!(hosted.take_sent(), []);
         // T again the battle's: the stats dialog; a line put aside waits under it.
         pass(&mut hosted, &ticks, &stroke(Key::Tab));
-        hosted.typed('x');
-        pass(&mut hosted, &ticks, &stroke(Key::Escape));
+        told(&mut hosted, &ticks, |h| h.typed('x'), &stroke(Key::Escape));
         pass(&mut hosted, &ticks, &stroke(Key::T));
         assert!(hosted.battle().stats_open() && !hosted.typing());
         pass(&mut hosted, &ticks, &stroke(Key::Tab));
