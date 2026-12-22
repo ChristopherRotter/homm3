@@ -10,7 +10,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::MarketParamsDef;
+use h3_adventure::{MarketParamsDef, SearchFog};
 use h3_towns::{BuildingDef, BuildingRoles};
 
 use super::*;
@@ -130,6 +130,7 @@ pub(in crate::computer) fn drive(
             player: RED,
             record: &mut *record,
             kept: &[],
+            fog: SearchFog::Computer,
         };
         let Some(command) = errand.resume(&mut ctx) else {
             return commands;
@@ -153,6 +154,7 @@ fn pay(
         player: RED,
         record: &mut *record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let payment = Payment::start(&ctx, cost.to_vec(), count)?;
     Some(drive(
@@ -371,6 +373,7 @@ fn a_payment_trades_at_the_marketplace_then_weighs_its_resources_again() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     assert_eq!(Payment::start(&ctx, vec![1, 0], 1), None);
 }

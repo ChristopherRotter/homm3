@@ -90,12 +90,12 @@ pub(super) fn step(
         |last| start(state, rules, player, last, rng),
         owns,
     );
-    if let Some(command) = captured(state, rules, player, turn) {
+    if let Some(command) = captured(state, rules, player, turn, fog) {
         return command;
     }
     loop {
         if matches!(turn.pass, Pass::Start | Pass::Middle) {
-            if let Some(command) = fold(state, rules, player, turn) {
+            if let Some(command) = fold(state, rules, player, turn, fog) {
                 return command;
             }
             if turn.pass == Pass::First {
@@ -105,7 +105,7 @@ pub(super) fn step(
         }
         let rest = match turn.pass {
             Pass::Hire => hire(state, rules, player, (&mut *turn, &*plans), fog),
-            Pass::Shares => gifts(state, rules, player, turn),
+            Pass::Shares => gifts(state, rules, player, turn, fog),
             _ => None,
         };
         if let Some(command) = rest {
@@ -126,13 +126,15 @@ pub(super) fn step(
             };
             let after = match walk.resume(&mut ctx) {
                 Resumed::Command(command) => Some(command),
-                Resumed::Visit(hero, town) => visit(state, rules, player, turn, (hero, town)),
+                Resumed::Visit(hero, town) => visit(state, rules, player, turn, (hero, town), fog),
                 // An errand that gives nothing (the attacker's split with nothing to change, a
                 // gain with nothing to arrange): the walk goes on at once.
-                Resumed::Errand(errand) => match resumed(state, rules, player, turn, *errand) {
-                    None => continue,
-                    command => command,
-                },
+                Resumed::Errand(errand) => {
+                    match resumed(state, rules, player, turn, *errand, fog) {
+                        None => continue,
+                        command => command,
+                    }
+                }
                 Resumed::Over(hero) => {
                     // A hero lost in its own attack: the next one is selected anew.
                     // stub: AI-STUB-42
@@ -224,6 +226,7 @@ fn captured(
     rules: &GameRuleset,
     player: PlayerId,
     turn: &mut Turn,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let adventure = state.adventure();
     let mut others = (0..adventure.players()).map(PlayerId::new);
@@ -240,7 +243,7 @@ fn captured(
         }
     }
     let errand = last.and_then(|hero| equip::follow(builds, (hero, false)))?;
-    resumed(state, rules, player, turn, errand)
+    resumed(state, rules, player, turn, errand, fog)
 }
 
 /// The errand in progress of `player`'s turn now (CPU-TRN-006; `super::errand`): its next command,
@@ -253,6 +256,7 @@ pub(super) fn errand(
     rules: &GameRuleset,
     player: PlayerId,
     memory: &mut Memory,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let turn = memory.today(state.day())?;
     let mut errand = turn.errand.take()?;
@@ -262,6 +266,7 @@ pub(super) fn errand(
         player,
         record: &mut turn.record,
         kept: &turn.marks.kept,
+        fog,
     };
     let command = errand.resume(&mut ctx);
     if command.is_some() {
@@ -345,6 +350,7 @@ fn fold(
     rules: &GameRuleset,
     player: PlayerId,
     turn: &mut Turn,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let mut fold = turn.fold.take().unwrap_or_default();
     let mut ctx = errand::Ctx {
@@ -353,6 +359,7 @@ fn fold(
         player,
         record: &mut turn.record,
         kept: &turn.marks.kept,
+        fog,
     };
     if let Some((errand, command)) = fold.defend(&mut ctx) {
         turn.fold = Some(fold);
@@ -399,6 +406,7 @@ fn visit(
     player: PlayerId,
     turn: &mut Turn,
     (hero, town): (HeroId, TownId),
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let held = holds(state, rules, (player, &turn.record), (hero, town));
     if held {
@@ -409,7 +417,7 @@ fn visit(
         .hero(hero)
         .is_some_and(|on_map| turn.points(on_map) > 0);
     let routine = Routine::Visit(Visit::new(hero, town, (moves, held)));
-    begin(state, rules, player, turn, routine)
+    begin(state, rules, player, turn, routine, fog)
 }
 
 /// The middle's hire (`ai_turn_middle` 0x428DD0 at 0x428EA4, after its builds; CPU-TWN-012):
@@ -433,7 +441,7 @@ fn hire(
         fog,
     };
     let chosen = hire::choice(&hiring);
-    chosen.and_then(|hire| begin(state, rules, player, turn, Routine::Hire(hire)))
+    chosen.and_then(|hire| begin(state, rules, player, turn, Routine::Hire(hire), fog))
 }
 
 /// The middle's end (`ai_turn_middle` 0x428DD0 at 0x428EA9 to 0x429002; CPU-TWN-015): the
@@ -449,6 +457,7 @@ fn gifts(
     rules: &GameRuleset,
     player: PlayerId,
     turn: &mut Turn,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     start::reweigh(&mut turn.record, state, rules, player);
     turn.flag = turn_flag(state, player);
@@ -459,9 +468,10 @@ fn gifts(
         player,
         record: &mut turn.record,
         kept: &turn.marks.kept,
+        fog,
     };
     let shares = Shares::of(&ctx);
-    shares.and_then(|shares| begin(state, rules, player, turn, Routine::Shares(shares)))
+    shares.and_then(|shares| begin(state, rules, player, turn, Routine::Shares(shares), fog))
 }
 
 /// The errand of `routine` started in `turn` (CPU-TRN-006): its first command, the errand kept;
@@ -472,8 +482,9 @@ fn begin(
     player: PlayerId,
     turn: &mut Turn,
     routine: Routine,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
-    resumed(state, rules, player, turn, Errand::of(routine))
+    resumed(state, rules, player, turn, Errand::of(routine), fog)
 }
 
 /// The errand `errand`, its batch perhaps given already, started in `turn` (CPU-TRN-006): its
@@ -484,6 +495,7 @@ fn resumed(
     player: PlayerId,
     turn: &mut Turn,
     mut errand: Errand,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let mut ctx = errand::Ctx {
         state,
@@ -491,6 +503,7 @@ fn resumed(
         player,
         record: &mut turn.record,
         kept: &turn.marks.kept,
+        fog,
     };
     let command = errand.resume(&mut ctx);
     turn.errand = command.is_some().then_some(errand);
@@ -521,6 +534,7 @@ pub(super) fn join(
     rules: &GameRuleset,
     player: PlayerId,
     memory: &mut Memory,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let open = state
         .army_dialog(player)
@@ -532,6 +546,7 @@ pub(super) fn join(
         player,
         turn,
         Routine::Join(Join::new(hero, group)),
+        fog,
     )
 }
 
@@ -588,7 +603,7 @@ pub(super) fn meet(
         // the walk that met it at a gate's other end kept the artifacts before its jump.
         turn.walk.iter_mut().for_each(|walk| walk.held = None);
     }
-    begin(state, rules, player, turn, Routine::Meeting(meeting))
+    begin(state, rules, player, turn, Routine::Meeting(meeting), fog)
 }
 
 /// The answer in an open purchase's window of `player`'s (`super::shop::answer`; CPU-ANS-006 to
@@ -782,7 +797,7 @@ fn hero_turn(
         let town = entered.filter(|&town| owner(state, town) == Some(player));
         if let Some(town) = town {
             turn.visit = Some((hero.id, alone));
-            return visit(state, rules, player, turn, (hero.id, town));
+            return visit(state, rules, player, turn, (hero.id, town), fog);
         }
     }
     // The points the overlay's (CPU-WLK-011), so the hero is not picked again in either pass.
@@ -899,7 +914,7 @@ pub(super) fn planning<T>(
         let record = &turn.record;
         let weights = record.weights(rules);
         let caster = spells::record(state, rules, fighter);
-        let valued = Valued::with(state, rules, (record, &weights), (fighter, caster));
+        let valued = Valued::with(state, rules, (record, &weights), (fighter, caster)).under(fog);
         let planner = Planner {
             mode,
             marks,

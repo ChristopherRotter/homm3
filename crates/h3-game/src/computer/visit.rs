@@ -47,7 +47,7 @@ mod tests;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::Trader;
+use h3_adventure::{SearchFog, Trader};
 use h3_content::{ArtifactClass, ArtifactTypeId, MAX_HERO_SKILLS, ResourceId, SkillId, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, computer_skill_value, computer_takes_new_skill};
@@ -838,7 +838,8 @@ impl Visit {
     /// meeting ([`equip::exchanged`], CPU-ART-014), then the war machines; at Easy the University.
     /// The exchange is the engine's rule for a player not human (TWN-ROW-006: `TWN-QUIRK-40`'s
     /// flag, `faithful` on, AI-Q50): where the engine does not admit it (the flag off) the policy
-    /// plays as a human and moves no artifact between the two.
+    /// plays as a human and moves no artifact between the two. So does the fair variant wherever it
+    /// plays (AI-Q101): a human moves them only at a meeting on the map.
     // rule: CPU-TWN-026
     fn machines(&self, ctx: &Ctx<'_>) -> Stage {
         let (state, rules) = (ctx.state, ctx.rules);
@@ -848,7 +849,13 @@ impl Visit {
         let garrison = state.adventure().town_hero(self.town).map(|on| on.id);
         garrison
             .filter(|&garrison| {
-                crate::town::exchange::admits(state, rules, ctx.player, (self.hero, garrison))
+                ctx.fog == SearchFog::Computer
+                    && crate::town::exchange::admits(
+                        state,
+                        rules,
+                        ctx.player,
+                        (self.hero, garrison),
+                    )
             })
             .map_or(Stage::Smith(0), Stage::Given)
     }

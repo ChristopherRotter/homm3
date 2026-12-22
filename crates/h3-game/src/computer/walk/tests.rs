@@ -676,6 +676,7 @@ fn a_stretch_onto_a_camp_prepares_the_purchase_first_then_moves() {
             player: PlayerId::new(0),
             record: &mut record,
             kept: &[],
+            fog: SearchFog::Computer,
         };
         let Some(command) = errand.resume(&mut ctx) else {
             break;
@@ -1655,6 +1656,84 @@ fn the_original_s_computer_takes_the_door_without_points_and_out_of_a_garrison()
     }
 }
 
+// covers: CPU-WLK-005, CPU-WLK-011, ADV-SPL-007
+#[test]
+fn the_fair_variant_pays_for_its_door_from_the_overlay_where_the_engine_takes_nothing() {
+    // AI-Q101: a computer's seat under AI-QUIRK-1's flag casts for no points; the fair variant
+    // takes the human's price (300, 200 at Expert, at most the points left) from its own account
+    // of them. The engine charging (a human's seat, the flag off) or the faithful variant: nothing.
+    let legs = || {
+        vec![
+            node(p(1, 1), STEP, 100),
+            node(p(2, 1), REACHED | DOOR | FROM_PLACE, 100),
+            node(p(3, 1), REACHED | DOOR | PLACE, 400),
+        ]
+    };
+    for (slips, human) in [(true, false), (true, true), (false, false)] {
+        let rules = jump_rules_edited(64, [1; 4], |pack| {
+            if !slips {
+                crate::computer::tests::without_slips(pack);
+            }
+        });
+        let air = rules.core().skill_by_key("t:air_magic").unwrap();
+        for (mastery, price) in [(1, 300), (2, 300), (3, 200)] {
+            let rows = ["............"; 12];
+            let mut state = jumps_game(&rules, (&rows, p(0, 1)), vec![], |s| {
+                s.heroes[0].details.spells = Some(vec![spell(&rules, "t:door")]);
+                s.heroes[0].details.skills = Some(vec![(air, mastery)]);
+                s.heroes[1].pos = p(11, 11);
+                s.players[0].human = human;
+            });
+            state.set_mana(HERO, 45);
+            let before = state.adventure().hero(HERO).unwrap().clone();
+            let free = slips && !human;
+            // Points left in the account before the Door, and after it for the fair one.
+            for (fog, left, after) in [
+                (SearchFog::Computer, before.movement, before.movement),
+                (SearchFog::Human, before.movement, before.movement - price),
+                (SearchFog::Human, price + 1, 1),
+                (SearchFog::Human, 100, 0),
+            ] {
+                let case = (slips, human, mastery, fog, left);
+                let (mut turn, mut plans) = (turn(), Plans::default());
+                turn.spend(HERO, before.movement - left);
+                let spent = turn.spent.clone();
+                let kept = (&mut turn, &mut plans);
+                let next = call_in(fog, (&state, &rules), kept, walk(legs()));
+                assert_eq!(next, door_to(&rules, p(3, 1)), "{case:?}");
+                let Resumed::Command(cast) = next else {
+                    panic!("{next:?}");
+                };
+                let mut landed = state.clone();
+                fixture::play(&mut landed, &rules, cast);
+                let hero = landed.adventure().hero(HERO).unwrap();
+                assert_eq!(hero.pos, p(3, 1));
+                if free {
+                    assert_eq!(hero.movement, before.movement, "{case:?}");
+                    // Never more than was left: a later gain counts whole.
+                    let aside = turn.spent.iter().map(|&(_, less)| less).sum::<u32>();
+                    assert_eq!(aside, before.movement - after, "{case:?}");
+                    assert_eq!(turn.points(hero), after, "{case:?}");
+                } else {
+                    assert_eq!(hero.movement, before.movement - price, "{case:?}");
+                    assert_eq!(turn.spent, spent, "{case:?}");
+                }
+                // The account at 0 ends the hero's day: it comes no more in the order.
+                let next = crate::computer::turn::next_hero(&landed, &rules, RED, &mut turn);
+                let picked = matches!(next, crate::computer::turn::Pick::Hero(..));
+                assert_eq!(picked, turn.points(hero) > 0, "{case:?}");
+            }
+        }
+        // No points in the account, points in the state: no Door, no step, the day over.
+        let state = door_game_of(&rules, 45, vec![], human);
+        let (mut turn, mut plans) = (turn(), Plans::default());
+        turn.spend(HERO, state.adventure().hero(HERO).unwrap().movement);
+        let kept = (&mut turn, &mut plans);
+        let next = call_in(SearchFog::Human, (&state, &rules), kept, walk(legs()));
+        assert_eq!(next, Resumed::Over(HERO), "{slips} {human}");
+    }
+}
+
 // covers: CPU-WLK-005
 #[test]
 fn the_door_s_threshold_falls_with_the_casts_and_a_better_cast_later_waits() {
@@ -2206,6 +2285,75 @@ fn a_flyer_s_walk_goes_on_past_the_tiles_a_monster_guards() {
             assert_eq!(stands(&state), (p(2, 0), true));
             assert_eq!(plans.get(HERO), None);
         }
+    }
+}
+
+// covers: CPU-WLK-003, CPU-WLK-011, ADV-MOV-016
+#[test]
+fn a_flight_past_a_monster_is_paid_by_the_points_less_the_overlay() {
+    // The guarded (2, 0) and the next stretch, two steps to the next place: 300 points. With 299
+    // left of the hero's own by the overlay (the state's paying all) the stretch is not paid: the
+    // guard's fight, no flight past it.
+    let rules = ring_rules(true);
+    let state = ringed(&rules, vec![monster(&rules, p(3, 1))], false, |s| {
+        s.heroes[0].pos = p(1, 0);
+    });
+    let points = state.adventure().hero(HERO).unwrap().movement;
+    let path = || {
+        let mut path = along(&[100, 200, 300, 400])[1..].to_vec();
+        path[1].marks = REACHED;
+        path
+    };
+    let past = Resumed::Command(flying(&[p(2, 0), p(3, 0), p(4, 0)], 0));
+    for (left, next) in [
+        (points, past.clone()),
+        (300, past),
+        (299, moving(&[p(2, 0)])),
+    ] {
+        let (mut turn, mut plans) = (turn(), Plans::default());
+        turn.spend(HERO, points - left);
+        let mut walk = walk(path());
+        walk.before = 100;
+        let told = call((&state, &rules), (&mut turn, &mut plans), walk);
+        assert_eq!(told, next, "{left}");
+    }
+}
+
+// covers: CPU-WLK-003, CPU-WLK-011, ADV-MOV-005, ADV-MOV-016
+#[test]
+fn a_flight_past_a_monster_is_one_the_engine_s_points_pay_too() {
+    // A diagonal onto the guarded (2, 0), then a path of 40. With 141 points left the diagonal
+    // costs the straight 100 and the 41 pay the path; with the state's 180 it costs 141 and the 39
+    // do not. Where the overlay leaves the 141 of them the engine would refuse the flight: the
+    // guard's fight.
+    let rules = ring_rules(true);
+    let mut state = ringed(&rules, vec![monster(&rules, p(3, 1))], false, |s| {
+        s.heroes[0].pos = p(0, 3);
+        for at in [p(0, 3), p(0, 4), p(2, 0), p(3, 0)] {
+            s.map.tiles[usize::from(at.y * 12 + at.x)].road = Some(RoadId::from_raw(1));
+        }
+    });
+    // The day's 1500 less three steps of 40 and twelve of 100.
+    let way = [(0, 4), (0, 3), (0, 4), (1, 4), (1, 3), (1, 2)];
+    let to_and_fro = [(1, 1), (1, 2)].into_iter().cycle().take(9);
+    for (x, y) in way.into_iter().chain(to_and_fro) {
+        fixture::play(&mut state, &rules, fixture::walk(&[p(x, y)]));
+    }
+    let hero = state.adventure().hero(HERO).unwrap();
+    assert_eq!((hero.pos, hero.movement), (p(1, 1), 180));
+    let past = flying(&[p(2, 0), p(3, 0)], 0);
+    let red = Actor::Player(RED);
+    assert!(ordered(&mut state.clone(), &rules, red, past).is_err());
+    let path = vec![node(p(2, 0), STEP, 50), node(p(3, 0), STEP, 90)];
+    for left in [180, 141] {
+        let (mut turn, mut plans) = (turn(), Plans::default());
+        turn.spend(HERO, 180 - left);
+        let told = call(
+            (&state, &rules),
+            (&mut turn, &mut plans),
+            walk(path.clone()),
+        );
+        assert_eq!(told, moving(&[p(2, 0)]), "{left}");
     }
 }
 
@@ -3651,6 +3799,57 @@ fn a_portal_the_engine_refuses_or_sends_elsewhere_ends_the_walk_with_no_points()
     refused(&tired, to);
     // A node off any town's entrance.
     refused(&portal_game(&rules, 2, |_| {}), p(0, 1));
+}
+
+// covers: CPU-WLK-014, CPU-WLK-011, TWN-TPT-004
+#[test]
+fn the_fair_variant_s_walk_jumps_only_where_a_human_s_cast_would_and_with_its_own_points() {
+    // AI-Q101: a computer's seat with the slips, whose jump the engine makes with any points and
+    // from anywhere. The fair variant's walk makes it with the human's price left of its own
+    // points (less the overlay), 300 or at Expert 200; short of it, or where a human's cast would
+    // lead elsewhere, it ends with the points 0, the hero where it stands. The faithful one jumps.
+    use crate::computer::plan::portal::tests::{
+        BESIDE_T1, RED as OWNER, T0_ENTRANCE, portal_game, portal_rules_with,
+    };
+    let rules = portal_rules_with(true);
+    let own = |mastery| {
+        portal_game(&rules, mastery, |s| {
+            s.heroes[0].pos = BESIDE_T1;
+            s.map.objects[1].owner = Some(OWNER);
+        })
+    };
+    let near = portal_game(&rules, 1, |_| {});
+    let allied = portal_game(&rules, 1, |s| {
+        s.heroes[0].pos = BESIDE_T1;
+        s.players[1].team = 0;
+    });
+    let to = Some(T0_ENTRANCE);
+    for (state, target, least) in [
+        (&near, None, Some(300)),
+        (&own(2), to, Some(300)),
+        (&own(3), to, Some(200)),
+        (&allied, None, None),
+    ] {
+        let points = state.adventure().hero(HERO).unwrap().movement;
+        for left in [points, 300, 299, 200, 199, 1] {
+            for fog in [SearchFog::Computer, SearchFog::Human] {
+                let (mut turn, mut plans) = (turn(), Plans::default());
+                turn.spend(HERO, points - left);
+                let spent = turn.spent.clone();
+                let kept = (&mut turn, &mut plans);
+                let next = call_in(fog, (state, &rules), kept, portal_walk(T0_ENTRANCE));
+                let paid = least.is_some_and(|least| left >= least);
+                let case = (target, least, left, fog);
+                if fog == SearchFog::Computer || paid {
+                    assert_eq!(next, portal_cast(&rules, target), "{case:?}");
+                    assert_eq!(turn.spent, spent, "{case:?}");
+                } else {
+                    assert_eq!(next, Resumed::Over(HERO), "{case:?}");
+                    assert_eq!(turn.spent, [(HERO, ZEROED)], "{case:?}");
+                }
+            }
+        }
+    }
 }
 
 // covers: CPU-WLK-014, TWN-TPT-004

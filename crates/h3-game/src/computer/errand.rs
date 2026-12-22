@@ -30,7 +30,7 @@
 
 use alloc::vec::Vec;
 
-use h3_adventure::{ArmyCommand, ArmyRef, ArmySlot};
+use h3_adventure::{ArmyCommand, ArmyRef, ArmySlot, SearchFog};
 use h3_content::{CreatureTypeId, ResourceId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactPlace, Position};
@@ -56,13 +56,15 @@ use crate::{
 
 /// What a call of an errand reads and writes besides the errand: the turn's record, whose weights
 /// a payment's trades recompute (`ai_market_trades` 0x42AC20's `ai_resource_weights`), and the
-/// towns whose day's mark the policy keeps (`super::build::marked`, CPU-TWN-011).
+/// towns whose day's mark the policy keeps (`super::build::marked`, CPU-TWN-011); and the variant,
+/// which its searches' fog tells ([`super::plan::Planner::fog`]).
 pub(super) struct Ctx<'c> {
     pub(super) state: &'c GameState,
     pub(super) rules: &'c GameRuleset,
     pub(super) player: PlayerId,
     pub(super) record: &'c mut Record,
     pub(super) kept: &'c [TownId],
+    pub(super) fog: SearchFog,
 }
 
 /// An errand in progress (CPU-TRN-006): the commands of its last batch not given yet, in order,

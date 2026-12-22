@@ -22,7 +22,7 @@
 
 use alloc::vec::Vec;
 
-use h3_adventure::{Pos, SearchStart};
+use h3_adventure::{Pos, SearchFog, SearchStart};
 use h3_battle::estimate::{CasterRecord, change_value, luck_values, morale_values};
 use h3_content::{
     ArtifactSlotId, ArtifactTypeId, CreatureFlag, CreatureTypeId, FULL_BP, HeroEffect, SchoolId,
@@ -422,6 +422,8 @@ pub(super) struct Valued<'a> {
     /// What its colleagues reached on the searches of their claims so far, by the search's start and
     /// whether the hero stands shown (`Planner::reach_of`): the runs of one planning ask the same.
     pub(super) reaches: Once<(SearchStart, bool), Reach>,
+    /// Whether they are the fair variant's ([`Self::under`]).
+    pub(super) fair: bool,
 }
 
 impl<'a> Valued<'a> {
@@ -482,6 +484,7 @@ impl<'a> Valued<'a> {
             fights: Fights::default(),
             answers: Once::default(),
             reaches: Once::default(),
+            fair: false,
         }
     }
 
@@ -491,6 +494,17 @@ impl<'a> Valued<'a> {
     pub(super) fn paying(self, treasury: Vec<i32>) -> Self {
         Self {
             treasury: Some(treasury),
+            answers: Once::default(),
+            ..self
+        }
+    }
+
+    /// The reads of the variant whose searches have the fog `fog` (`super::plan::Planner::fog`):
+    /// the fair one's plan counts on nothing of the original computer's alone that it declines
+    /// (AI-Q101: Town Portal's form, CPU-PLN-011; the town exchange, CPU-TWN-005).
+    pub(super) fn under(self, fog: SearchFog) -> Self {
+        Self {
+            fair: fog == SearchFog::Human,
             answers: Once::default(),
             ..self
         }

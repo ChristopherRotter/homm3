@@ -283,7 +283,7 @@ fn a_black_market_buys_its_best_entries_then_arranges_the_hero() {
     let rest: Vec<GameCommand> = moves.iter().map(|step| step.command()).collect();
     let mut given = Vec::new();
     while memory.today(state.day()).unwrap().errand.is_some() {
-        match crate::computer::turn::errand(&state, &rules, RED, &mut memory) {
+        match crate::computer::turn::errand(&state, &rules, RED, &mut memory, SearchFog::Computer) {
             Some(command) => {
                 play(&mut state, &rules, command.clone());
                 given.push(command);

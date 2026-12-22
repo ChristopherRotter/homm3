@@ -220,8 +220,14 @@ fn slips(rules: &GameRuleset) -> bool {
 /// (CPU-ARM-010). The fair one: what its visits emptied this week remembered, unexplored ground
 /// and blind teleporters worth a walk, without a town too (CPU-TRN-007), the merchants' window
 /// opened and a closed stock valued (CPU-TWN-029, CPU-OBJ-017). And their games' rules: a battle
-/// with no human side decided at its start under `AI-QUIRK-7` (GAM-BAT-018).
-pub const POLICY_VERSION: u32 = 38;
+/// with no human side decided at its start under `AI-QUIRK-7` (GAM-BAT-018); v39 (AI-Q101): the
+/// fair variant on a computer's seat pays for its Dimension Door on the points overlay, where the
+/// engine takes nothing (CPU-WLK-005, -011), casts Town Portal only where a human's cast would be
+/// taken and lead to the same town (CPU-PLN-011, CPU-WLK-014), and makes no artifact exchange
+/// between a town's two heroes, nor counts on one (CPU-TWN-026, -005); for both, a flight past a
+/// guarded tile is paid by the points less the overlay (CPU-WLK-003, no choice of the faithful
+/// variant seen to move).
+pub const POLICY_VERSION: u32 = 39;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream
@@ -358,11 +364,11 @@ fn play(
             GameCommand::Answer(answer)
         });
     }
-    if let Some(command) = turn::errand(state, rules, player, memory) {
+    if let Some(command) = turn::errand(state, rules, player, memory, fog) {
         return Some(command);
     }
     if state.has_decision(player) {
-        if let Some(command) = turn::join(state, rules, player, memory) {
+        if let Some(command) = turn::join(state, rules, player, memory, fog) {
             return Some(command);
         }
         if let Some(command) = turn::leave_guards(state, player) {

@@ -6,6 +6,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use h3_adventure::SearchFog;
 use h3_content::CreatureTypeId;
 use h3_contracts::ArmyStack;
 use h3_kernel::{Rng, StreamId};
@@ -45,6 +46,7 @@ fn defend_all(state: &mut GameState, rules: &GameRuleset, fold: &mut Fold) -> Ve
             player: RED,
             record: &mut record,
             kept: &[],
+            fog: SearchFog::Computer,
         };
         let Some((errand, first)) = fold.defend(&mut ctx) else {
             return commands;
@@ -116,6 +118,7 @@ impl Fold {
             player: RED,
             record: &mut record,
             kept: &[],
+            fog: SearchFog::Computer,
         };
         self.clone().defend(&mut ctx).map(|(_, command)| command)
     }
@@ -234,7 +237,7 @@ fn the_middle_lowers_the_reserve_by_the_income_and_folds_again() {
         &mut events,
     )
     .unwrap();
-    assert!(turn::errand(&state, &rules, RED, &mut memory).is_none());
+    assert!(turn::errand(&state, &rules, RED, &mut memory, SearchFog::Computer).is_none());
     // The next call ends the fold: the middle's threat fold on its searches (the garrison bought
     // holds T0), the flag set again, the second pass with no hero awake, the end.
     let end = choose(&state, &rules, RED, &mut memory, &mut rng);

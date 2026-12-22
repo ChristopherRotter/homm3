@@ -302,6 +302,7 @@ fn a_preparation_has_one_encoding_in_each_stage() {
             player: RED,
             record: &mut record,
             kept: &[],
+            fog: SearchFog::Computer,
         };
         let command = errand.resume(&mut ctx);
         command

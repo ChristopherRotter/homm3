@@ -7,7 +7,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::{Holds, Pos};
+use h3_adventure::{Holds, Pos, SearchFog};
 use h3_content::{CreatureTypeId, HeroTypeId};
 use h3_contracts::{ArmyStack, PlayerId};
 use h3_kernel::{Rng, StreamId};
@@ -454,6 +454,7 @@ fn the_exchanges_alliance_flag_is_the_takers_owners() {
             player: RED,
             record: &mut record,
             kept: &[],
+            fog: SearchFog::Computer,
         };
         let sum = |hero| meeting_sum_of(state.hero(hero).unwrap(), rules.core(), true);
         let (hero, side) = if sum(other) > sum(HERO) {
@@ -498,6 +499,7 @@ fn another_players_garrison_is_left_at_once() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     assert_eq!(Meeting::new(HERO, Met::Garrison).start(&ctx), Stage::Close);
     // No exchange open: the close.
@@ -508,6 +510,7 @@ fn another_players_garrison_is_left_at_once() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     assert_eq!(Meeting::new(HERO, Met::Garrison).start(&ctx), Stage::Close);
 }
@@ -553,6 +556,7 @@ fn a_meeting_has_one_encoding_at_each_stage() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let mut over = Meeting {
         visitor: HERO,

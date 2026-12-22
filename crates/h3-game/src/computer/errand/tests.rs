@@ -65,6 +65,7 @@ fn paying() -> (GameRuleset, GameState, Errand) {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let payment = Payment::start(&ctx, vec![100, 3], 3).unwrap();
     (rules, state, Errand::of(Routine::Payment(payment)))
@@ -114,7 +115,10 @@ fn an_errand_is_resumed_first_and_answers_its_own_dialogs() {
     let steps = [Step::Market(T0), Step::Trade(GOLD, TIMBER, 6), Step::Leave];
     assert_eq!(commands, steps.map(Step::command));
     // The weights recomputed, the errand over: the frame goes on.
-    assert_eq!(turn::errand(&state, &rules, RED, &mut memory), None);
+    assert_eq!(
+        turn::errand(&state, &rules, RED, &mut memory, SearchFog::Computer),
+        None
+    );
     let day = state.day();
     let frame = memory.today(day).unwrap();
     assert_eq!(frame.errand, None);
@@ -139,7 +143,10 @@ fn an_army_command_the_engine_refuses_drops_the_errand() {
             ..errand.clone()
         };
         let mut memory = holding(&state, errand);
-        assert_eq!(turn::errand(&state, &rules, RED, &mut memory), None);
+        assert_eq!(
+            turn::errand(&state, &rules, RED, &mut memory, SearchFog::Computer),
+            None
+        );
         assert_eq!(memory.today(state.day()).unwrap().errand, None);
         // Counted in the census (E31 T5e1), once; the record's value unchanged by it.
         let before = memory.clone();
@@ -325,6 +332,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let first = trading.resume(&mut ctx).unwrap();
     assert_eq!(first, Step::Market(T0).command());
@@ -343,6 +351,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
         player: RED,
         record: &mut record,
         kept: &[],
+        fog: SearchFog::Computer,
     };
     let first = waiting.resume(&mut ctx).unwrap();
     assert_eq!(first, Step::Market(T0).command());

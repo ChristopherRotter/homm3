@@ -690,7 +690,8 @@ fn guild_spells(asked: Asked<'_, '_>, town: &Town) -> Vec<SpellId> {
 /// heroes would take it (the start's threat count), 5 000 000 when the goal is to capture this town
 /// (goal 6), else 5 000 000 over the map's towns; for each part of the Statue of Legion the hero
 /// carries, its value to the garrison hero as it would wear it, counted
-/// (`artifacts::value_to_hero`); the strongest hero's share ([`capture_hold`]); at most
+/// (`artifacts::value_to_hero`; not for the fair variant, `Valued::under`, whose visit hands none
+/// over, CPU-TWN-026); the strongest hero's share ([`capture_hold`]); at most
 /// 5 000 000 (CPU-SIM-013 the goals' musts).
 // rule: CPU-TWN-005, CPU-SIM-013
 pub(super) fn town_value(asked: Asked<'_, '_>, town: TownId, (cost, tile): (i32, Pos)) -> i32 {
@@ -768,7 +769,9 @@ pub(super) fn town_value(asked: Asked<'_, '_>, town: TownId, (cost, tile): (i32,
             .hero(on_map.id)
             .map(|details| Fighter { on_map, details })
     });
-    if let Some(garrison) = garrison {
+    // The parts' way to the garrison hero is the visit's exchange (CPU-TWN-026), which the fair
+    // variant declines.
+    if let Some(garrison) = garrison.filter(|_| !asked.hero.fair) {
         let caster = spells::record(state, rules, garrison);
         let reads = Valued::with(
             state,
