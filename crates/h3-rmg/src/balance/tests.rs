@@ -462,6 +462,7 @@ fn finished(
         object,
         serial: 0,
         count,
+        value: 0,
     };
     GeneratedMap {
         settings: crate::tests::settings(),
