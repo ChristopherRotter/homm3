@@ -2925,7 +2925,8 @@ A take-over ends the rules and a hand-over starts them:
 three runs are not in the repository, so the engine's side was compared with the engine they were
 equal to. `h3 ai trace` over T-A, T-B and T-C (compiled from `experiments/specs/E31-trace-*.toml`;
 seven days, their difficulties 1, 3, 2) by `master` dfd2e55 (`POLICY_VERSION` 32) and by the stack
-(37): byte-equal, so days 1 to 7 stand as E31 T3g, T4e2 and T5h left them.
+(37): byte-equal, once on T44's head and again on the finished branch (45e8fa021), so days 1 to 7
+stand as E31 T3g, T4e2 and T5h left them. All 189 adventure goldens verify on the same build.
 
 **E12's own criteria** (`E12-map-objects.md`):
 
@@ -2958,6 +2959,9 @@ fair variant names no hidden one; both of the review's cases are played to the w
 
 **The user's answers** (2026-12-22): `FlyTo` as built (decision 91, ADV-Q78); `TWN-STUB-32` built here
 as T46 (92, ADV-Q79); one combined pull request for T39, T40, T44, T42, T46 and T45 (93).
+**Open for the user:** ADV-Q80, from the sweep: a computer's flight over the water a Derelict Ship is
+entered from, which the engine refuses (D-46) and the original's computer makes. Built so that no
+command is refused: the walk ends for the day.
 
 **T46 against the criteria:** the rule reads no seat's mark, being every player's as the original's
 dialog is every human's; it is tested for a computer's and a human's seat where the two could differ,
