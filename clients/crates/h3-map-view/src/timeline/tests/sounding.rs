@@ -4,6 +4,7 @@
 
 use super::*;
 
+use crate::replay::Replay;
 use crate::sound::Cue;
 
 use super::casts::{casting, run_with};
@@ -116,6 +117,14 @@ fn the_focus_lost_stops_the_sound_and_with_it_the_wait() {
     assert!(l.idle() && ends.is_empty());
     // Lost as the wait begins: none.
     assert!(unfocused(&[(300, false)], 300).0.idle());
+    // Through the replay: run again from the loss, the click of the start's casts with it.
+    let (mut start, actions, _, _) = casting("cast-fly");
+    start.casts[0].sample = Some(FLY_MS);
+    start.host = Some(Hosted::default());
+    let mut replay = Replay::new(rules(Bugs::Original), &start, actions).unwrap();
+    assert_eq!(replay.at(end - 1).unwrap().drawn.frames, 0);
+    replay.focus(700, false);
+    assert!(replay.at(end - 1).unwrap().drawn.frames > 0);
     // No host: nothing kept.
     let mut bare = run_with("cast-fly", 1, Bugs::Original, |_| {});
     bare.focus(1, false);
