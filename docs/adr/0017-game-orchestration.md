@@ -327,8 +327,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    **Increment 12** (garrisons and the bonus visitables; E08 decision 295) adds **no command**: a
    garrison is visited by `MoveHero`'s last step or `Revisit` and crossed by a path of its team
    (batch E12's E12-1: no dialog on the way); its exchange is the management commands'
-   (`Manage::Army`), naming the hero's army and **`ArmyRef::MapGarrison(object)`**, a sibling of a
-   town's `ArmyRef::Garrison(town)`. The adventure's command application takes **the day of the
+   (`Manage::Army`), naming the hero's army and **`ArmyRef::MapGarrison`** (by its object until E12
+   T44), a sibling of a town's `ArmyRef::Garrison(town)`. The adventure's command application takes **the day of the
    week** (1 to 7, the calendar's) beside the acting player's stream: every caller passes it.
    **Increment 13** (creature banks; E08 decision 333) adds **no command**: a bank is visited by
    `MoveHero`'s last step onto its entrance (the ten entered kinds) or toward it (the Shipwreck,
