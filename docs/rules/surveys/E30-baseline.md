@@ -393,7 +393,9 @@ cargo run --release -p h3-pack-rmg --example objective -- --seeds 6 --every 8 --
 benches/rmg/budget.sh                                                                   # the instructions
 ```
 
-The preset `sod:default`, one try, at 89296c3ef. Of each case the original → ours, in per cent. The cost is the
+The preset `sod:default`, one try, at 89296c3ef. The review's fixes to the repair (a48f8f58d) came after: they
+change 16 of 5 000 of its maps with two levels (0.3 %) and none with one (`docs/epics/E30-log-repair.md`), so
+neither the census nor the instructions were run again. Of each case the original → ours, in per cent. The cost is the
 preset's weighted mean, so the original has one here too; with the equal starts (new since increment 2) it is
 15.8 where it was 15.2.
 
@@ -434,4 +436,20 @@ preset's weighted mean, so the original has one here too; with the equal starts 
   1465773362), and among the whole maps two at step 15 (the rivers, `Outside`). Three cases end for both before a
   layout (2SM2i(2), section 0). Whole maps have 7.4 towns, 30.3 mines and 2 064 objects for 7.3, 30.0 and 1 881.
 
-BUDGET
+**The instructions of a whole run,** millions a map, means over the first seeds of each water (every number of
+players), the ratios of the sums:
+
+| size, levels | maps | original before the fill | original today | ours | of the old: ours | worst map | of today's: ours |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| S, 1 | 45 | 242 | 109 | 300 | **1.24** | 2.28 | 2.75 |
+| S, 2 | 45 | 396 | 211 | 508 | **1.28** | 2.08 | 2.40 |
+| M, 1 | 27 | 1 244 | 482 | 1 187 | **0.95** | 2.47 | 2.46 |
+| M, 2 | 27 | 1 587 | 808 | 1 671 | **1.05** | 2.35 | 2.07 |
+| L, 1 | 21 | 2 984 | 1 231 | 2 802 | **0.94** | 2.32 | 2.28 |
+| L, 2 | 21 | 4 315 | 2 521 | 6 322 | **1.47** | 2.97 | 2.51 |
+| XL, 1 | 18 | 5 846 | 2 986 | 8 659 | **1.48** | 2.77 | 2.90 |
+| XL, 2 | 18 | 8 260 | 5 107 | 11 352 | **1.37** | 2.69 | 2.22 |
+
+The limit is twice the original's cost before step 13 got cheaper (E30 decision 20): every size is inside it, with 0.94
+to 1.48. 31 of the 222 maps alone are not (26 with islands, 5 with normal water); the rule is the sizes'
+(decision 14).
