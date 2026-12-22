@@ -1,6 +1,6 @@
 # An Elemental Conflux on a map of The Restoration of Erathia (E24 M6 T9;
-# docs/epics/E24-design-m6.md §6.59): before Armageddon's Blade the four elementals belong to no
-# town, so their cards stand on the neutral frame (`recruit_card_create` 0x54FBD7).
+# docs/epics/E24-design-m6.md §6.59): the game is SoD's version all the same, so the four elementals
+# are the Conflux's (`recruit_card_create` 0x54FBD7's neutral frame an RoE campaign's alone).
 kind = "roe"
 size = 36
 terrain = "grass"

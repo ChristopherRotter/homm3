@@ -189,7 +189,6 @@ fn it_shows_a_card_per_creature_and_the_treasury() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
-        roe: false,
     };
     assert_eq!(recruit::hire(&view), None);
     hiring(
@@ -248,7 +247,6 @@ fn another_players_source_is_read_only() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
-        roe: false,
     };
     let town = view.towns.first().expect("Blue's town in sight");
     assert_eq!(town.owner, Some(1));
@@ -294,7 +292,6 @@ fn it_opens_on_the_engines_hire() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
-        roe: false,
     };
     let layout = layout();
     assert!(
@@ -348,7 +345,6 @@ fn on_another_players_turn_its_own_towns_hire_is_read_only() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
-        roe: false,
     };
     let layout = layout();
     assert_eq!(recruit::hire(&view), None);
@@ -425,7 +421,6 @@ fn its_answers_are_the_engine_s_and_the_view_after_them_shows_or_closes_it() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
-        roe: false,
     };
     let layout = layout();
     let two = vec![
@@ -499,7 +494,6 @@ fn its_windows_take_every_input_until_they_close() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
-        roe: false,
     };
     let layout = layout();
     hiring(
@@ -705,7 +699,6 @@ fn a_button_down_reports_its_press_sample_once_a_disabled_one_none() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
-        roe: false,
     };
     let layout = layout();
     hiring(&mut view, nowhere(), vec![sold("base:pikeman", 0, 60, 0)]);
@@ -734,7 +727,6 @@ fn what_shows_over_it_reports_its_buttons_press_samples_a_held_one_none() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
-        roe: false,
     };
     let layout = layout();
     hiring(&mut view, nowhere(), vec![sold("base:pikeman", 14, 60, 0)]);

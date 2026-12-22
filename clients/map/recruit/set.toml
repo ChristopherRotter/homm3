@@ -328,7 +328,7 @@ id = "roe-elementals"
 situation = "recruit-elementals"
 step = "up"
 differing = 0
-why = "An own Elemental Conflux on a RoE map (E24 M6 T9, design-m6 §6.59): the four elementals' cards on the neutral frame."
+why = "An own Elemental Conflux on a RoE map (E24 M6 T9, design-m6 §6.59): the four elementals' cards on the Conflux's frame (the game is SoD's version)."
 
 [[dialog]]
 id = "roe-elemental-held"
@@ -336,4 +336,4 @@ situation = "recruit-elementals"
 step = "up"
 inputs = ["rpress:card:1"]
 differing = 0
-why = "RoE: a card's creature dialog held, on the neutral frame too."
+why = "RoE: a card's creature dialog held, on the Conflux's frame too."

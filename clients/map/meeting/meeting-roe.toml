@@ -1,7 +1,6 @@
 # The meeting on a map of The Restoration of Erathia (E24 M6 T9; docs/epics/E24-design-m6.md §6.59):
-# `swap_screen_create` 0x5AAA80's branch by the map's kind (below The Shadow of Death's): the other
-# background, no fifth miscellaneous place on either side; a set's part's right press its
-# description alone. Red's Knight steps right onto Red's Ranger beside it.
+# the game is SoD's version all the same, so the screen is any other map's: the fifth miscellaneous
+# place on both sides, a set's part's question. Red's Knight steps right onto Red's Ranger beside it.
 kind = "roe"
 size = 36
 terrain = "grass"

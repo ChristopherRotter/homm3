@@ -626,7 +626,6 @@ fn a_towns_own_garrison_shows_in_the_creature_dialog() {
         rules: rules(),
         tables: battle(),
         catalogue: &catalogue,
-        roe: false,
     };
     let town = view
         .towns
@@ -687,7 +686,6 @@ fn a_heros_stack_in_a_town_shows_the_towns_morale() {
         rules: rules(),
         tables: battle(),
         catalogue: &catalogue,
-        roe: false,
     };
     let hero = (view.adventure.heroes.iter())
         .find(|h| (h.pos.x, h.pos.y) == (8, 10))
@@ -904,7 +902,6 @@ fn a_copied_army_shows_in_the_creature_dialog() {
         rules: rules(),
         tables: battle(),
         catalogue: &catalogue,
-        roe: false,
     };
     let town = (view.towns.iter())
         .find(|t| t.garrison.army.as_ref().is_some_and(|a| !a.is_empty()))

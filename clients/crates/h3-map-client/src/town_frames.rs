@@ -1883,7 +1883,6 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     rules: &engine.begun.rules,
                     tables: &battle_tables,
                     catalogue: &texts,
-                    roe: engine.begun.roe,
                 };
                 // A bar's hero's held quick view (E24 M7 T6d3).
                 if let Ask::Quick(bar) = ask {

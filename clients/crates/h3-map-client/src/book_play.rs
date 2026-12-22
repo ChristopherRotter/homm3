@@ -86,7 +86,6 @@ pub(crate) fn facts(
         rules: s.rules(),
         tables: fixed.tables,
         catalogue: fixed.catalogue,
-        roe: s.roe(),
     };
     book::facts(&sources, &view, hero, spells, &fixed.layout.book)
         .ok_or_else(|| format!("no book of hero {hero} in the view"))

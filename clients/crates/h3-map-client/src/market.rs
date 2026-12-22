@@ -424,7 +424,6 @@ impl Run<'_> {
             rules: &self.begun.rules,
             tables: kit.tables,
             catalogue: kit.catalogue,
-            roe: self.begun.roe,
         };
         let (sizes, question) = crate::hero::parts(
             kit.batch,

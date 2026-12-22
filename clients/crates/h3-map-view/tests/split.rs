@@ -153,7 +153,6 @@ fn it_shows_the_stack_and_the_slot_it_shares() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
-        roe: false,
     };
     let id = hero(&view);
     let s = split::of(&sources, &view, (id, 0, 2).into()).unwrap();
@@ -207,7 +206,6 @@ fn the_ok_answers_with_the_engines_command() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
-        roe: false,
     };
     let layout = layout();
     let id = hero(&view);
@@ -276,7 +274,6 @@ fn a_button_down_reports_its_press_sample_once() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
-        roe: false,
     };
     let layout = layout();
     let id = hero(&view);
@@ -309,7 +306,6 @@ fn the_windows_over_a_screen_report_their_buttons_press_samples_a_held_one_none(
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
-        roe: false,
     };
     let layout = layout();
     let id = hero(&view);

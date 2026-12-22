@@ -1,6 +1,6 @@
 # The hero screen on a map of The Restoration of Erathia (E24 M6 T9; docs/epics/E24-design-m6.md
-# §6.59): `hero_screen_create`'s one branch by the map's kind (game +0x1F698 below 2): the other
-# background, no fifth miscellaneous place; a set's part's right press its description alone. Red's
+# §6.59): the game is SoD's version all the same (`map_kind`, game +0x1F698, 2), so the screen is any
+# other map's: the fifth miscellaneous place, a set's part's question. Red's
 # Knight with parts of the Admiral's Hat's set, a ring, three miscellaneous artifacts and two
 # carried, Red's Cleric for the kingdom's list.
 kind = "roe"

@@ -3429,7 +3429,6 @@ id = "cast-portal-below"
 situation = "seq-cast-portal-below"
 ms = 1200
 hero_speed = 2
-seed = 7
 why = "Town Portal lands on Red's only town, on the other level: the view dissolved into it, the minimap's level and the underground's button with it"
 inputs = [
     { at = 100, keydown = "c" }, { at = 160, keyup = "c" },

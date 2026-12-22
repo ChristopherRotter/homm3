@@ -4566,8 +4566,8 @@ that place of the engine's order, and one taken before the first artifact shown 
 it, so that what shows stays.
 
 **Before SoD** (R2-4) no worn combination or part asks on a right press (the game's +0x1F698 below 2,
-§6.9): the hosts clear `Screen::asks`; play knows SoD's combinations on every map. **Over a server every
-map is SoD's** (R2-11, `MCL-STUB-137`: the wire tells no map kind).
+§6.9): the hosts clear `Screen::asks`; play knows SoD's combinations on every map. *Corrected by §6.59:*
+that version is never the map's format; every game play hosts, a server's too, is SoD's.
 
 **The creature dialog over a window** (R2-6; `h3-map-client`'s `creature_steps::Clock`, one for the hero
 screen, the army dialog and the meeting): its creature steps at each 100 ms of the host's clock from its
@@ -4800,3 +4800,14 @@ scripted games: `game-scholar` (the visitor tells: three learned, three taught, 
 `game-scholar-many` (the visited hero's Expert Scholar tells: six and five in the text, four and three
 pictured).
 
+**The map's kind (items 27 and 28, `MCL-STUB-137`): every map is played by SoD's version.** Ours took the
+older hero screen, meeting and Altar (another background, four miscellaneous places, no combination's
+question) on a map of The Restoration of Erathia or Armageddon's Blade, by its file's version. The
+original does not: `map_kind` (game +0x1F698) comes from the scenario dialog's version, which the
+players' editions give and the map's format never lowers (`new_game_start` 0x58C570, `new_game_heroes`
+0x4BFF09; E08-trades' E14-14, E08-rewards' E7-7), so it is 2 in every single scenario and hot seat of
+this build; only an RoE's or AB's campaign has 0 or 1 (0x4BFF24), and no client plays one. Recorded: an
+AB map's hero screen with the fifth place and its set's part's question, 48 418 pixels off ours. Now
+`window::Session::sod` is true for every game, the hosts' tests of it wait for the campaigns, the
+server lane's request for the map's kind is withdrawn and the stub gone. **The four elementals** of an RoE
+map therefore stand on the Conflux's frame, as ours drew them: the review list was wrong there.

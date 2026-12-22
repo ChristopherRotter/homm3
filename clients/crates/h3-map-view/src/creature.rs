@@ -46,7 +46,8 @@
 //!   read; the recruit dialog's cards at [`TYPE_AT`]): [`of_type`] and [`open_type`], no stack:
 //!   the creature's own numbers twice, its plural, no count, no morale and luck, no Dismiss nor
 //!   Upgrade (`h3_ui::stats::Form::Type`); run modally with its OK or held by the right button.
-//!   The four elementals stand on the neutral frame in a map of RoE ([`Sources::frame`]).
+//!   The four elementals' neutral frame of a game of RoE's version (0x5F4421) is an RoE campaign's
+//!   alone, which no client plays: an RoE map is played by SoD's version (E24 M6 T9, §6.59).
 
 use alloc::format;
 use alloc::string::String;
@@ -192,26 +193,6 @@ pub struct Sources<'a> {
     pub tables: &'a Tables,
     /// The catalogue (the map client's: a creature's names by its original number).
     pub catalogue: &'a Catalogue,
-    /// Whether the map is The Restoration of Erathia's (`map_kind`, the game's +0x1F698, 0; E24 M6
-    /// T9, design-m6 §6.59), whose four elementals are no town's.
-    pub roe: bool,
-}
-
-/// The four elementals of The Restoration of Erathia by the original's numbers (Air, Earth, Fire,
-/// Water).
-const ELEMENTALS: core::ops::RangeInclusive<u16> = 112..=115;
-
-impl Sources<'_> {
-    /// The town whose frame a creature of the faction `faction` stands on by its original number
-    /// `number`, none the neutral one: a map of RoE's four elementals none's
-    /// (`creature_dialog_create` 0x5F3DAE, `creature_type_dialog_create` 0x5F4421,
-    /// `split_dialog_create` 0x449946, `recruit_card_create` 0x54FBD7).
-    #[must_use]
-    pub fn frame(&self, faction: Option<FactionId>, number: u16) -> Option<u8> {
-        faction
-            .filter(|_| !(self.roe && ELEMENTALS.contains(&number)))
-            .and_then(|f| u8::try_from(f.index()).ok())
-    }
 }
 
 /// Own hero `hero`'s army in `view`: on the map, or in a town's garrison; since E24 M6 T4b3b an
@@ -562,7 +543,7 @@ pub fn of(
             plural(catalogue, number)
         },
         def: entry.def.clone(),
-        town: sources.frame(info.faction, number),
+        town: info.faction.and_then(|f| u8::try_from(f.index()).ok()),
         count: stack.count,
         attack: Pair {
             own: i32::from(creature.attack),
@@ -621,7 +602,7 @@ pub fn of_type(sources: &Sources<'_>, creature: u16, modal: bool) -> Option<Stat
     Some(Stats {
         name: plural(sources.catalogue, number),
         def: entry.def.clone(),
-        town: sources.frame(info.faction, number),
+        town: info.faction.and_then(|f| u8::try_from(f.index()).ok()),
         count: 0,
         attack: own(i32::from(battle.attack)),
         defense: own(i32::from(battle.defense)),

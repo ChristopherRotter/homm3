@@ -32,9 +32,9 @@
 //!   does not test (MCL-Q203): its refusal of a machine would show the no-room box.
 //! - **Read-only** (+0x4C, `dwelling_offer_hire` 0x4ABA50): a source another player owns (an
 //!   ally's dwelling, ADV-DWL-004; a town of another player's) as the view tells its owner.
-//! - **The frame's town** is the creature's by the rules; the neutral one for the four
-//!   elementals in a map of RoE (`map_kind` 0, `recruit_card_create` 0x54FBD7;
-//!   [`Sources::frame`]).
+//! - **The frame's town** is the creature's by the rules; the original's neutral frame for the
+//!   four elementals in a game of RoE's version (`map_kind` 0, `recruit_card_create` 0x54FBD7) is
+//!   an RoE campaign's alone, as the split dialog's.
 
 use alloc::format;
 use alloc::string::String;
@@ -154,7 +154,7 @@ fn card(sources: &Sources<'_>, sold: &HireCreature) -> Option<Card> {
             &Args::new().text("recruit", &word).text("creature", &name),
         ),
         def: entry.def.clone(),
-        town: sources.frame(info.faction, entry.original),
+        town: info.faction.and_then(|f| u8::try_from(f.index()).ok()),
         count: sold.count,
         cost,
     })

@@ -184,7 +184,6 @@ impl Screen {
             rules: &rules,
             tables: fixed.battle,
             catalogue: fixed.texts,
-            roe: engine.begun.roe,
         };
         let (sizes, question) = town_play::creature_parts(kit, &sources, (0, Bugs::Original))?;
         let parts = Parts {
@@ -241,7 +240,6 @@ fn run<T>(
         rules: &parts.rules,
         tables: fixed.battle,
         catalogue: fixed.texts,
-        roe: engine.begun.roe,
     };
     let layout = fixed.layout;
     let told = |told: &hero::Told, style: Style| {

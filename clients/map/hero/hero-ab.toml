@@ -1,5 +1,5 @@
 # `hero-roe`'s heroes on a map of Armageddon's Blade (E24 M6 T9; docs/epics/E24-design-m6.md §6.59):
-# before The Shadow of Death too, so the screen is `hero-roe`'s.
+# any other map's screen too.
 kind = "ab"
 size = 36
 terrain = "grass"

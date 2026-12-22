@@ -67,8 +67,6 @@ pub(crate) struct Laying<'a> {
     pub art: &'a ViewArt,
     pub catalogue: &'a Catalogue,
     pub manifest: &'a GameManifest,
-    /// Whether the map is The Restoration of Erathia's.
-    pub roe: bool,
     pub player: u8,
     pub bugs: Bugs,
 }
@@ -141,7 +139,6 @@ impl Laying<'_> {
                     rules,
                     tables: self.tables,
                     catalogue: self.catalogue,
-                    roe: self.roe,
                 };
                 let parts = crate::hero::parts(
                     batch,
@@ -382,6 +379,7 @@ pub struct Options {
     inputs: Vec<Input>,
     levels: Vec<Drawn>,
     shown: Option<[u32; 2]>,
+    before: bool,
     install: PathBuf,
     map: PathBuf,
     packs: PathBuf,
@@ -390,20 +388,24 @@ pub struct Options {
 
 impl Options {
     /// Parses `<situation.toml> --step <up|down|left|right> --out <png> [--hero <k>] [--input
-    /// <input>]... [--level-up <facts>]... [--shown <group>,<frame>] [--install <dir>] [--map
+    /// <input>]... [--level-up <facts>]... [--shown <group>,<frame>] [--before-sod] [--install <dir>] [--map
     /// <dir>] [--packs <dir>]`.
     ///
     /// # Errors
     /// An argument not understood.
     pub fn parse(args: &[String]) -> Result<Self, String> {
         let (mut file, mut step, mut hero) = (None, None, 0);
-        let (mut inputs, mut levels) = (Vec::new(), Vec::new());
+        let (mut inputs, mut levels, mut before) = (Vec::new(), Vec::new(), false);
         let mut shown = None;
         let (mut install, mut map, mut packs, mut out) = (None, None, None, None);
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             if !arg.starts_with("--") && file.is_none() {
                 file = Some(PathBuf::from(arg));
+                continue;
+            }
+            if arg == "--before-sod" {
+                before = true;
                 continue;
             }
             let value = rest
@@ -444,6 +446,7 @@ impl Options {
             inputs,
             levels,
             shown,
+            before,
             install: install.unwrap_or_else(files::default_install),
             map: map.unwrap_or_else(files::default_map),
             packs: packs.unwrap_or_else(files::default_packs),
@@ -722,12 +725,11 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         art: &map_tables.map,
         catalogue: &catalogue,
         manifest: &manifest,
-        roe: begun.roe,
         player: 0,
         bugs,
     };
     let mut open = laying
-        .open(&begun.view, (&begun.rules, begun.sod))
+        .open(&begun.view, (&begun.rules, !options.before))
         .ok_or_else(|| format!("no Altar open: {:?}", begun.view.decision))?;
     let mut run = Run {
         begun: &mut begun,
@@ -813,10 +815,10 @@ mod tests {
             "a.toml --step up --out x.png --hero 1 --input click:worn:2 --input rpress:sacrifice \
              --input key:escape --input release --input hover:10,20 --input press:bar-right \
              --input rrelease --input click:slot:1 --input key:1 --input hover:bar-left \
-             --level-up 3:0:5,-1 --level-up 4:3:40,36 --shown 2,5 --install i --map m --packs p",
+             --level-up 3:0:5,-1 --level-up 4:3:40,36 --shown 2,5 --before-sod --install i --map m --packs p",
         ))
         .unwrap();
-        assert_eq!((o.step, o.hero), ([0, -1], 1));
+        assert_eq!((o.step, o.hero, o.before), ([0, -1], 1, true));
         assert_eq!(o.shown, Some([2, 5]));
         assert_eq!(o.inputs.len(), 10);
         assert_eq!(o.inputs[0], Input::Click(Spot::Item(view::WORN + 4)));

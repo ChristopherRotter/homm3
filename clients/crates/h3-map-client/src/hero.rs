@@ -2,8 +2,8 @@
 //! `docs/epics/E24-design-m6.md` §6.6), for its recordings (`h3map.py hero`, the runbook's "The
 //! hero screen"): a situation's map begun by the engine as the creature dialog's
 //! (`crate::creature::begin`), Red's hero `--hero <k>`'s screen laid out from Red's view
-//! (`h3_map_view::hero::of` and `layout`, in Red's colours at its own place; the map's kind its
-//! file's, a situation's `kind`: E24 M6 T9), drawn alone on a black screen (the host's masked) in
+//! (`h3_map_view::hero::of` and `layout`, in Red's colours at its own place; the game's version
+//! SoD's, whatever the map's format: E24 M6 T9), drawn alone on a black screen (the host's masked) in
 //! the original's profile: its box printed (`box <x> <y> <width> <height>`) and the facts it shows
 //! (`hero <id>`, `place <k>` in the list, `primary <four>`, `morale <m>`, `luck <l>`, `mana
 //! <points>/<most>`, `worn <p>:<frame> ...`, `backpack <frames> ...`, `dismiss <on|off>`). Since
@@ -454,17 +454,11 @@ impl<'a> Run<'a> {
             let takes = held::takes(&begun.state, &begun.rules, hero, held);
             screen.lit = held::lit(&takes, held, &screen.positions);
             screen.refusal = held::refusal(&begun.state, &begun.rules, hero, held);
-            if self.begun.sod {
-                screen.dropped = hero::dropped(self.sources, &screen.artifacts, held.artifact);
-            }
+            screen.dropped = hero::dropped(self.sources, &screen.artifacts, held.artifact);
         }
-        if !self.begun.sod {
-            // Before SoD a worn combination or part asks nothing (`crate::hero_play`).
-            screen.asks = [None; hero::POSITIONS];
-        }
-        // Red's colours, the viewer's (the situations' human), the map's kind its file's.
-        let shape = (0, self.begun.sod);
-        let window = hero::layout(self.layout, &screen, shape, self.sources.catalogue);
+        // Red's colours, the viewer's (the situations' human); every single scenario is played by
+        // SoD's version, whatever its map's format (`crate::window::Session::sod`).
+        let window = hero::layout(self.layout, &screen, (0, true), self.sources.catalogue);
         Ok((screen, window))
     }
 
@@ -774,7 +768,6 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         rules: &rules,
         tables: &tables,
         catalogue: &catalogue,
-        roe: begun.roe,
     };
     let portraits = Portraits {
         large: &map_tables.map.status.portraits,

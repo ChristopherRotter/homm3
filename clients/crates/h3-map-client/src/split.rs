@@ -298,7 +298,6 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         view,
         manifest,
         hero,
-        roe,
         ..
     } = begin(
         &options.file,
@@ -318,7 +317,6 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         rules: &rules,
         tables: &tables,
         catalogue: &catalogue,
-        roe,
     };
     let at = (hero, options.from, options.to).into();
     let mut open = split::open(&sources, &view, at, (&layout.split, 0)).ok_or_else(|| {

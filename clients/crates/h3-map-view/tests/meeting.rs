@@ -247,7 +247,6 @@ fn meeting_of(view: &GameObservation, manifest: &GameManifest) -> Option<Meeting
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
-        roe: false,
     };
     let (large, small) = portraits();
     let portraits = Portraits {
@@ -783,7 +782,6 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
         rules: rules(),
         tables: tables(),
         catalogue: &texts,
-        roe: false,
     };
     let layout =
         AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
@@ -1077,7 +1075,6 @@ fn with_kit<R>(manifest: &GameManifest, f: impl FnOnce(&Kit<'_>) -> R) -> R {
         rules: rules(),
         tables: tables(),
         catalogue: &texts,
-        roe: false,
     };
     let layout =
         AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
@@ -1938,7 +1935,6 @@ fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
         rules: rules(),
         tables: tables(),
         catalogue: &texts,
-        roe: false,
     };
     let (large, small) = portraits();
     let portraits = Portraits {

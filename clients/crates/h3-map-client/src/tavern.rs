@@ -508,7 +508,6 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         rules: &begun.rules,
         tables: &tables,
         catalogue: &catalogue,
-        roe: begun.roe,
     };
     let mut view = begun.view.clone();
     let mut lines = Vec::new();
@@ -576,8 +575,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         };
         let screen = hero::tavern(&sources, &view, (slot, facts), (&layout.hero, portraits))
             .ok_or("no screen of the tavern hero")?;
-        let shape = (0, begun.sod);
-        Ok(hero::layout(&layout.hero, &screen, shape, &catalogue))
+        Ok(hero::layout(&layout.hero, &screen, (0, true), &catalogue))
     };
     let mut run = Run {
         open,

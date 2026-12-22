@@ -353,7 +353,6 @@ impl Engine {
             rules: &self.begun.rules,
             tables,
             catalogue,
-            roe: self.begun.roe,
         };
         let open = recruit::open(
             &sources,
@@ -395,7 +394,6 @@ impl Engine {
             rules: &self.begun.rules,
             tables,
             catalogue,
-            roe: self.begun.roe,
         };
         let after = hire.open.after(&sources, &view, refused.as_deref());
         Ok((refused, after == After::Closed))
@@ -643,10 +641,6 @@ impl crate::thieves_play::Reads for Engine {
 
     fn rules_of(&self) -> &h3_game::GameRuleset {
         &self.begun.rules
-    }
-
-    fn roe_of(&self) -> bool {
-        self.begun.roe
     }
 }
 

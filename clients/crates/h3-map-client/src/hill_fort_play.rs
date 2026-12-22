@@ -100,7 +100,6 @@ fn sources<'a>(fixed: Fixed<'a>, s: &'a dyn Session) -> Sources<'a> {
         rules: s.rules(),
         tables: fixed.tables,
         catalogue: fixed.catalogue,
-        roe: s.roe(),
     }
 }
 

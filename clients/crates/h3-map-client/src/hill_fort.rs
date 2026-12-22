@@ -374,7 +374,6 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         rules: &rules,
         tables: &tables,
         catalogue: &catalogue,
-        roe: begun.roe,
     };
     let bugs = Bugs::Original;
     let mut open = hill_fort::open(

@@ -307,14 +307,13 @@ pub(crate) enum Refusal {
 pub(crate) trait Session {
     /// The map file the game was begun on (its name in play's report).
     fn map(&self) -> &Path;
-    /// Whether the game's map is SoD's (E24 M6 T3c1b; since E24 M8 T3b, `MCL-STUB-28` lifted, its
-    /// own: the view's finds take the map's texts from the wire): the host's file's header, a
-    /// session without a file SoD's (*provisional*: the wire names no map kind).
-    fn sod(&self) -> bool;
-    /// Whether it is The Restoration of Erathia's (E24 M6 T9, design-m6 §6.59: its four elementals'
-    /// frame): the host's file's header, a session without a file not.
-    fn roe(&self) -> bool {
-        false
+    /// Whether the game is played by SoD's version (`map_kind`, the game's +0x1F698, 2: the hero
+    /// screen, the meeting, the Altar and the combinations' questions). Every single scenario, hot
+    /// seat and server's game is, **whatever its map's format** (`new_game_start` 0x58C570 takes
+    /// the players' editions' version, never the map's; recorded on an RoE and an AB map: E24 M6 T9,
+    /// design-m6 §6.59); only an RoE's or AB's campaign is not (0x4BFF24), and none is hosted.
+    fn sod(&self) -> bool {
+        true
     }
     /// The game's rules.
     fn rules(&self) -> &GameRuleset;
@@ -4700,7 +4699,6 @@ pub(crate) fn reported(
                                 art: &tables.map,
                                 catalogue: &tables.texts,
                                 manifest,
-                                roe: s.roe(),
                                 player,
                                 bugs: options.bugs,
                             };

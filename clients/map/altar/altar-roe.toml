@@ -1,6 +1,6 @@
 # The Altar of Sacrifice on a map of The Restoration of Erathia (E24 M6 T9;
-# docs/epics/E24-design-m6.md §6.59): the artifacts' screen's branch by the map's kind (below The
-# Shadow of Death's): no fifth miscellaneous place. Red's Knight below the Altar with artifacts
+# docs/epics/E24-design-m6.md §6.59): the game is SoD's version all the same, so the window is any
+# other map's, its fifth miscellaneous place too. Red's Knight below the Altar with artifacts
 # worn, three miscellaneous ones among them, and two carried.
 kind = "roe"
 size = 36

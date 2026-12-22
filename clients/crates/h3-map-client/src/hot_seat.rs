@@ -605,19 +605,6 @@ impl<'r> HotSeat<'r> {
         hot.settle()?;
         Ok(hot)
     }
-
-    /// Whether its map is SoD's (E24 M6 T3c1b; `window::Session::sod`): the host's file's header.
-    /// Its views' texts come from their frames since E24 M8 T3b (`MCL-STUB-28` lifted).
-    #[must_use]
-    pub fn sod(&self) -> bool {
-        self.host.raw().header.version == h3_map::model::Version::Sod
-    }
-
-    /// Whether it is The Restoration of Erathia's (`window::Session::roe`).
-    #[must_use]
-    pub fn roe(&self) -> bool {
-        self.host.raw().header.version == h3_map::model::Version::RoE
-    }
 }
 
 impl<H: Host> Seats<H> {

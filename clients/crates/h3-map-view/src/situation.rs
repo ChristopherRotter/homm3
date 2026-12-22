@@ -44,7 +44,8 @@ const SPELLS: u8 = 70;
 #[serde(deny_unknown_fields)]
 pub struct Situation {
     /// The map's kind (E24 M6 T9, design-m6 §6.59): `"roe"` or `"ab"`, whose files hold less (the
-    /// writer refuses what one cannot: `h3_map::writer::Format`); none The Shadow of Death's.
+    /// writer refuses what one cannot: `h3_map::writer::Format`); none The Shadow of Death's. The
+    /// game is played by SoD's version all the same.
     #[serde(default)]
     pub kind: Option<MapKind>,
     /// The map's side (36, 72, 108 or 144).
@@ -1549,7 +1550,12 @@ impl Situation {
             players[owner] = Some(Player {
                 human: true,
                 computer: true,
-                towns: 0x1ff,
+                // RoE's eight factions, without the Conflux.
+                towns: if self.kind == Some(MapKind::Roe) {
+                    0xff
+                } else {
+                    0x1ff
+                },
             });
             heroes.push(MapObject::Hero(Hero {
                 tile: (h.at[0], h.at[1]),

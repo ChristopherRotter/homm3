@@ -64,8 +64,6 @@ pub(crate) trait Reads {
     fn view_of(&self) -> Option<GameObservation>;
     /// The game's rules.
     fn rules_of(&self) -> &GameRuleset;
-    /// Whether its map is The Restoration of Erathia's.
-    fn roe_of(&self) -> bool;
 }
 
 impl<S: Session + ?Sized> Reads for S {
@@ -75,10 +73,6 @@ impl<S: Session + ?Sized> Reads for S {
 
     fn rules_of(&self) -> &GameRuleset {
         self.rules()
-    }
-
-    fn roe_of(&self) -> bool {
-        self.roe()
     }
 }
 
@@ -358,7 +352,6 @@ impl<'a> Guild<'a> {
             rules: s.rules_of(),
             tables: fixed.tables,
             catalogue: fixed.catalogue,
-            roe: s.roe_of(),
         };
         let c = match shows {
             Shows::Hero(c) | Shows::Creature(c) => c,

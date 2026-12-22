@@ -166,7 +166,6 @@ fn caster() -> (Facts, GameObservation, GameManifest) {
         rules: rules(),
         tables: tables(),
         catalogue: &texts,
-        roe: false,
     };
     let hero = at(&view, 10, 10);
     let facts = book::facts(&sources, &view, hero, &wire(&state, hero), &layout().book).unwrap();
@@ -251,7 +250,6 @@ fn the_facts_are_the_engine_s_book_as_the_layout_orders_its_schools() {
         rules: rules(),
         tables: tables(),
         catalogue: &texts,
-        roe: false,
     };
     let core = rules().core();
     let ability = (0..core.spells().len())
@@ -461,7 +459,6 @@ fn the_hero_screen_s_spell_book_opens_the_book_over_it() {
         rules: rules(),
         tables: tables(),
         catalogue: &texts,
-        roe: false,
     };
     let (large, small): (Vec<String>, Vec<String>) = (
         (0..10_000).map(|n| format!("large {n}")).collect(),

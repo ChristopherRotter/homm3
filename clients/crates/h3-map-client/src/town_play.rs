@@ -2923,7 +2923,6 @@ impl<'f, 's> Hosted<'f, 's> {
             rules: self.s.rules(),
             tables: fixed.battle,
             catalogue: fixed.texts,
-            roe: self.s.roe(),
         };
         // A bar's hero's quick view held by the right button (E24 M7 T6d4, design-m7 §7.54: M6's
         // at `QUICK_AT`, the replay's), no command.

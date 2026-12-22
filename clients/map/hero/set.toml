@@ -1259,14 +1259,15 @@ why = "The book's keys over the hero screen: C the combat bookmark, Right its se
 id = "roe"
 situation = "hero-roe"
 differing = 0
-why = "A map of The Restoration of Erathia (E24 M6 T9, design-m6 §6.59): the other background, no fifth miscellaneous place."
+why = "A map of The Restoration of Erathia (E24 M6 T9, design-m6 §6.59): any other map's screen, its fifth miscellaneous place too (the game is SoD's version)."
 
 [[screen]]
 id = "roe-part-held"
 situation = "hero-roe"
 inputs = ["rpress:466,44"]
+pointer = "keep"
 differing = 0
-why = "RoE: the Admiral's Hat's part worn beside its other, held by the right button: its description alone, no question."
+why = "RoE: the Admiral's Hat's part worn beside its other: its question."
 
 [[screen]]
 id = "ab"
@@ -1278,8 +1279,9 @@ why = "A map of Armageddon's Blade: as RoE's."
 id = "ab-part-held"
 situation = "hero-ab"
 inputs = ["rpress:466,44"]
+pointer = "keep"
 differing = 0
-why = "AB: the part's description alone, as RoE's."
+why = "AB: the part's question, as RoE's."
 
 [[screen]]
 id = "box-morale-bad"
@@ -1351,7 +1353,7 @@ id = "roe-elemental-held"
 situation = "hero-elementals"
 inputs = ["rpress:110,517"]
 differing = 0
-why = "RoE: a Fire Elementals' stack's dialog held, on the neutral frame."
+why = "RoE: a Fire Elementals' stack's dialog held, on the Conflux's frame."
 
 [[screen]]
 id = "roe-elemental-split"
@@ -1359,4 +1361,4 @@ situation = "hero-elementals"
 inputs = ["click:110,517", "sclick:176,517"]
 pointer = "keep"
 differing = 0
-why = "RoE: its split dialog, on the neutral frame."
+why = "RoE: its split dialog, on the Conflux's frame."

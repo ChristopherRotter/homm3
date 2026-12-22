@@ -156,7 +156,6 @@ fn with_sources<T>(manifest: &GameManifest, test: impl FnOnce(&Sources<'_>) -> T
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
-        roe: false,
     };
     test(&sources)
 }

@@ -1178,7 +1178,7 @@ id = "roe"
 situation = "meeting-roe"
 step = "right"
 differing = 0
-why = "A map of The Restoration of Erathia (E24 M6 T9, design-m6 §6.59): the other background, no fifth miscellaneous place on either side."
+why = "A map of The Restoration of Erathia (E24 M6 T9, design-m6 §6.59): any other map's screen, the fifth miscellaneous place on both sides."
 
 [[screen]]
 id = "roe-part"
@@ -1186,7 +1186,7 @@ situation = "meeting-roe"
 step = "right"
 inputs = ["rclick:196,202"]
 differing = 0
-why = "RoE: the head's part of the Admiral's Hat right-clicked: its description, no question."
+why = "RoE: the head's part of the Admiral's Hat right-clicked: its question."
 
 [[screen]]
 id = "ab"

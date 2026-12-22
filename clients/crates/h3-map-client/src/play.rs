@@ -529,17 +529,11 @@ struct Viewed<'h, H> {
 
 /// What play's view asks of its game beyond the seats' side (E24 M8 T5a, *provisional*): whether
 /// it is a server's (whose other players' turns the view waits through), and the hot seat's own
-/// reads (its map file's kind, a default answer, Save's game, Restart's setup), which a server's
+/// reads (a default answer, Save's game, Restart's setup), which a server's
 /// game answers as it can.
 pub(crate) trait Hosting {
     /// Whether the game is a server's: the other players' turns run there, the view waits.
     fn online(&self) -> bool;
-
-    /// Whether the game's map is SoD's ([`window::Session::sod`]).
-    fn sod_map(&self) -> bool;
-
-    /// Whether it is The Restoration of Erathia's ([`window::Session::roe`]).
-    fn roe_map(&self) -> bool;
 
     /// `player`'s first open decision answered by default ([`window::Session::answer_default`]):
     /// whether it had one.
@@ -651,14 +645,6 @@ impl Hosting for HotSeat<'_> {
         false
     }
 
-    fn sod_map(&self) -> bool {
-        self.sod()
-    }
-
-    fn roe_map(&self) -> bool {
-        self.roe()
-    }
-
     fn default_answer(&mut self, player: PlayerId) -> Result<bool, String> {
         self.answer_default(player)
     }
@@ -723,16 +709,6 @@ impl Hosting for crate::remote::Online {
 
     fn dropped(&mut self, lines: &mut Vec<String>) -> Result<bool, String> {
         crate::remote::Online::dropped(self, lines)
-    }
-
-    /// The wire names no map kind (*provisional*, as a session without a file).
-    fn sod_map(&self) -> bool {
-        // stub: MCL-STUB-137 (every map SoD's over a server)
-        true
-    }
-
-    fn roe_map(&self) -> bool {
-        false
     }
 
     /// The seat's first legal answer (*provisional*: the plain player's, `crate::connect::plain`;
@@ -906,14 +882,6 @@ where
 {
     fn map(&self) -> &Path {
         self.map
-    }
-
-    fn sod(&self) -> bool {
-        self.hot.sod_map()
-    }
-
-    fn roe(&self) -> bool {
-        self.hot.roe_map()
     }
 
     fn rules(&self) -> &GameRuleset {

@@ -1,6 +1,6 @@
 # An elemental among a hero's stacks on a map of The Restoration of Erathia (E24 M6 T9;
 # docs/epics/E24-design-m6.md §6.59): the stack's dialog (`creature_dialog_create` 0x5F3DAE) and
-# the split dialog (`split_dialog_create` 0x449946) stand it on the neutral frame.
+# the split dialog (`split_dialog_create` 0x449946) stand it on the Conflux's frame, the game SoD's version.
 kind = "roe"
 size = 36
 terrain = "grass"

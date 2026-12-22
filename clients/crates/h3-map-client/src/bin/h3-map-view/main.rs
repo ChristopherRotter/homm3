@@ -148,7 +148,7 @@ commands:
           first. Open: alone on a black screen, the original's profile, its boxes, page and
           status line printed; closed: the hero's skills and the treasury.
   altar <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
-          [--input <input>]... [--level-up <facts>]... [--shown <group>,<frame>]
+          [--input <input>]... [--level-up <facts>]... [--shown <group>,<frame>] [--before-sod]
           [--install <dir>] [--map <dir>] [--packs <dir>]
           draws the Altar of Sacrifice's window (E24 M6 T6f) the engine opens when Red's hero <k>
           (default 0) of the situation's map begun with the repository's packs steps one tile
@@ -202,15 +202,17 @@ commands:
           prints the engine's offers and rumour of the situation's map begun (E24 M7 T6e2), no
           step and no dialog: a town sequence's `tavern` writes them into the original's game.
   hero <situation.toml> --out <png> [--hero <k>] [--step <up|down|left|right>]
-       [--input <input>]... [--shown <group>,<frame>] [--pointer <x>,<y>] [--install <dir>] [--map <dir>] [--packs <dir>]
+       [--input <input>]... [--shown <group>,<frame>] [--pointer <x>,<y>] [--install <dir>]
+       [--map <dir>] [--packs <dir>]
           draws the map's hero screen (E24 M6 T3b1) of Red's hero <k> (default 0) of the
           situation's map begun with the repository's packs, as it opens: alone on a black
           screen, the original's profile, its box and the facts it shows printed; after the
           inputs in their order: hover:<x>,<y>, click:<x>,<y>, sclick:<x>,<y> (Shift held),
           rpress:<x>,<y> (the right button held: last alone), rclick:<x>,<y>, press:<x>,<y> and
-          release:<x>,<y> (the left button's apart), key:<enter|escape|l|t|b|d|q> (since E24 M6 T5c1 a click on the worn Spell Book opens the spell book over
-          the screen, its keys key:<a|c|left|right|up|down> too), the boxes and windows over it
-          printed after its own.
+          release:<x>,<y> (the left button's apart), key:<enter|escape|l|t|b|d|q> (since E24 M6
+          T5c1 a click on the worn Spell Book opens the spell book over the screen, its keys
+          key:<a|c|left|right|up|down> too), the boxes and windows over it printed after its own;
+          after a step onto the object beside it with --step (E24 M6 T9).
   book <situation.toml> --out <png> [--hero <k>] [--input <input>]... [--install <dir>]
        [--map <dir>] [--packs <dir>]
           draws the map's spell book (E24 M6 T5c1) of Red's hero <k> (default 0) of the
