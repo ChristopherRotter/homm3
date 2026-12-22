@@ -31,7 +31,8 @@ name = "A new server"
 description = "Battles, and whole games on your own maps."
 # operator = "you@example.org"       # how players reach you
 
-# false: only players with an account may play. Anyone may make one at the login.
+# false: only players with an account may play. Leave it: the client of this release has no accounts
+# yet, so nobody could play with it.
 anonymous = true
 
 [content]
@@ -42,7 +43,7 @@ packs = "packs"
 connections = 64
 connections_per_address = 8
 games = 16                           # at once, waiting and running
-games_per_address = 2
+games_per_address = 2                # unfinished ones count, up to three days after all have left
 spectators_per_game = 8
 
 # ---------------------------------------------------------------------------------------------
