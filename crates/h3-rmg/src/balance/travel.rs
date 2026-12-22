@@ -7,12 +7,13 @@
 //! case: every place is walked to straight, by whichever hero, the army at full strength. It is
 //! the same best case for every start, and the starts are only ever compared.
 
-use alloc::collections::{BTreeMap, BinaryHeap};
+use alloc::collections::BTreeMap;
 use alloc::vec;
 use alloc::vec::Vec;
-use core::cmp::Reverse;
 
-use crate::cells::{Cell, Cells, ENTRANCE, FREE};
+use super::queue::Queue;
+use super::ways::{ASKS, DOOR, GATED, HELD, NARROW, ROAD, SEA, Sheet, TWICE, WALK, Ways};
+use crate::cells::{Cells, ENTRANCE, FREE};
 use crate::objects::{BORDER_GUARDS, MONSTERS, NEIGHBOURS, Objects, TENTS};
 use crate::painter::{ROCK, WATER};
 use crate::plan::around;
@@ -124,10 +125,23 @@ impl Pace {
             .unwrap_or(NEVER)
     }
 
+    /// A straight step's price from `land` off the roads, for heroes at home on `home`.
+    fn off_road(&self, land: usize, home: u32) -> u32 {
+        if land == usize::from(WATER) {
+            self.water
+        } else if land as u32 == home {
+            self.native
+        } else {
+            self.land[land % self.land.len()]
+        }
+    }
+
     /// The first moment of the day after `time`, a day's end being it already: boarding and
-    /// landing take the day's rest (ADV-SEA-002, -003).
+    /// landing take the day's rest (ADV-SEA-002, -003). Days of no length take none: no flood goes
+    /// back in time.
     fn morning(&self, time: u32) -> u32 {
-        time.div_ceil(self.day.max(1)).saturating_mul(self.day)
+        let day = self.day.max(1);
+        time.div_ceil(day).saturating_mul(day)
     }
 }
 
@@ -136,20 +150,9 @@ const fn diagonal(straight: u32) -> u32 {
     (straight as u64 * 141_421 / 100_000) as u32
 }
 
-/// A cell a hero may stand on.
-const WALK: u8 = 1;
-/// It is water: a boat's.
-const SEA: u8 = 1 << 1;
-/// Its object is not entered from above nor left upward (ADV-OBJ-004).
-const NARROW: u8 = 1 << 2;
-/// Its object is picked up from beside it, then the cell entered: two steps (ADV-OBJ-003).
-const TWICE: u8 = 1 << 3;
-/// An object is visited from it: no boat lands on it (ADV-SEA-003).
-const HELD: u8 = 1 << 4;
-
 /// What a cell's object does to a hero besides being visited.
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum Door {
+pub(super) enum Door {
     /// A teleporter: the exits (their indices in [`Land::exits`]) it leads to; none, and the hero
     /// walks on.
     Jump(Vec<usize>),
@@ -166,18 +169,16 @@ enum Door {
 pub(super) struct Land<'a> {
     cells: &'a Cells,
     pace: &'a Pace,
+    /// Per cell its marks ([`WALK`] and on).
     marks: Vec<u8>,
+    /// Per cell the steps from it.
+    ways: Vec<Ways>,
     /// Per cell the time its guard is beaten; 0 unguarded.
     opens: Vec<u32>,
     doors: BTreeMap<usize, Door>,
     /// The cells a teleporter leads to. A hero carried to one stands there and walks on, where a
     /// hero who walks onto it is carried away: two places, the second after the cells.
     exits: Vec<usize>,
-}
-
-/// The road on a cell, by its type (+0x24 bits 26-29): dirt 0, gravel 1, cobblestone 2.
-fn road(c: &Cell) -> Option<usize> {
-    (c.tile >> 26 & 0xF).checked_sub(1).map(|r| r as usize % 3)
 }
 
 /// The cell of `object`'s entrance.
@@ -190,6 +191,25 @@ fn entrance(cells: &Cells, objects: &Objects, object: usize) -> Option<usize> {
         .filter(|_| shape.has_entrance)
 }
 
+/// A cell's `mark` with what the first of the objects `on` it, visited from it, adds.
+fn visited_from(mut mark: u8, objects: &Objects, on: &[u32]) -> u8 {
+    let object = on.first().and_then(|&o| objects.placed().get(o as usize));
+    let settings = object.and_then(|o| objects.settings_of(o.class as usize));
+    if let Some((o, s)) = object.zip(settings) {
+        mark |= HELD;
+        if !s.from_above {
+            mark |= NARROW;
+        }
+        if s.not_entered && !s.removable {
+            mark &= !WALK;
+        }
+        if s.not_entered && s.removable && o.class != MONSTERS as u32 {
+            mark |= TWICE;
+        }
+    }
+    mark
+}
+
 impl<'a> Land<'a> {
     /// The map of `cells` and `objects` with the guards `guards`, each its object and its
     /// strength.
@@ -199,42 +219,29 @@ impl<'a> Land<'a> {
         guards: &[(usize, u32)],
         pace: &'a Pace,
     ) -> Self {
-        let marks: Vec<u8> = cells
-            .cells()
-            .iter()
+        let count = cells.cells().len();
+        let mut marks = vec![0; count];
+        let mut ways = vec![Ways::default(); count];
+        for (i, (c, (mark, way))) in (cells.cells().iter())
+            .zip(marks.iter_mut().zip(&mut ways))
             .enumerate()
-            .map(|(i, c)| {
-                let first = cells.objects_of(i).first().map(|&o| o as usize);
-                let held = c.tile_data & ENTRANCE != 0;
-                let object = first.and_then(|o| objects.placed().get(o)).filter(|_| held);
-                let settings = object.and_then(|o| objects.settings_of(o.class as usize));
-                let mut mark = 0;
-                if c.tile_data & FREE != 0 && c.land() != u32::from(ROCK) {
-                    mark |= WALK;
-                }
-                if c.land() == u32::from(WATER) {
-                    mark |= SEA;
-                }
-                if let Some((o, s)) = object.zip(settings) {
-                    mark |= HELD;
-                    if !s.from_above {
-                        mark |= NARROW;
-                    }
-                    if s.not_entered && !s.removable {
-                        mark &= !WALK;
-                    }
-                    if s.not_entered && s.removable && o.class != MONSTERS as u32 {
-                        mark |= TWICE;
-                    }
-                }
-                mark
-            })
-            .collect();
+        {
+            let (land, roads) = (c.land(), c.tile >> 26 & 0xF);
+            let when = |mark: u8, set: bool| mark * u8::from(set);
+            *mark = when(WALK, c.tile_data & FREE != 0 && land != u32::from(ROCK))
+                | when(SEA, land == u32::from(WATER))
+                | when(ROAD, roads != 0);
+            way.ground = (land as u8 & 0xF) | ((roads as u8).wrapping_sub(1) % 3) << 4;
+            if c.tile_data & ENTRANCE != 0 {
+                *mark = visited_from(*mark, objects, cells.objects_of(i));
+            }
+        }
         let mut land = Self {
             cells,
             pace,
-            opens: vec![0; marks.len()],
+            opens: vec![0; count],
             marks,
+            ways,
             doors: BTreeMap::new(),
             exits: Vec::new(),
         };
@@ -242,6 +249,9 @@ impl<'a> Land<'a> {
             land.guard(objects, object, pace.beaten(strength));
         }
         land.open_doors(objects);
+        let (w, h, l) = cells.size();
+        let sheet = Sheet::new(&land.marks, [w as usize, h as usize, l as usize]);
+        sheet.ways(&mut land.ways);
         land
     }
 
@@ -266,6 +276,7 @@ impl<'a> Land<'a> {
             let i = ((z * h + v) * w + u) as usize;
             if self.marks[i] & SEA == sea && !(v > y && self.marks[i] & NARROW != 0) {
                 self.opens[i] = self.opens[i].max(opens);
+                self.marks[i] |= if opens > 0 { ASKS } else { 0 };
             }
         }
     }
@@ -276,6 +287,13 @@ impl<'a> Land<'a> {
             .placed()
             .iter()
             .enumerate()
+            .filter(|(_, o)| {
+                let class = o.class;
+                matches!(
+                    class,
+                    ENTRY | EXIT | TWO_WAY | GATE | SHIPYARD | BORDER_GUARDS
+                ) || class == TENTS as u32
+            })
             .filter_map(|(k, o)| {
                 let cell = entrance(self.cells, objects, k)?;
                 Some((cell, o.class, o.subclass))
@@ -303,6 +321,9 @@ impl<'a> Land<'a> {
                 BORDER_GUARDS => Door::Guard(colour),
                 _ => continue,
             };
+            let asks = matches!(door, Door::Guard(_));
+            self.marks[cell] |= DOOR | if asks { ASKS } else { 0 };
+            self.ways[cell].ground |= GATED;
             self.doors.insert(cell, door);
         }
         self.exits = exits.into_iter().map(|e| e.0).collect();
@@ -329,104 +350,51 @@ impl<'a> Land<'a> {
             .find(|&i| self.marks[i] & (WALK | SEA | HELD) == WALK | SEA)
     }
 
-    /// The step from cell `i` in direction `k` ([`NEIGHBOURS`]): the cell it leads to and its
-    /// price for heroes at home on `home`. None off the map, across the top of an object not
-    /// visited from above, or by sea past a corner of land (ADV-SEA-004).
-    fn step(&self, i: usize, k: usize, home: u32) -> Option<(usize, u32)> {
-        let [x, y, z] = self.at(i);
-        let [dx, dy] = NEIGHBOURS[k];
-        let to = self.cells.index(x + dx, y + dy, z)?;
-        let (from, into) = (self.marks[i], self.marks[to]);
-        // What was picked up to stand here no longer closes the way up.
-        let closed = from & (NARROW | TWICE) == NARROW;
-        if (closed && k > 4) || (into & NARROW != 0 && (1..4).contains(&k)) {
-            return None;
-        }
-        let (a, b) = (&self.cells.cells()[i], &self.cells.cells()[to]);
-        let straight = if from & SEA != 0 {
-            let wet = |i: Option<usize>| i.is_some_and(|i| self.marks[i] & SEA != 0);
-            let corner =
-                !wet(self.cells.index(x + dx, y, z)) || !wet(self.cells.index(x, y + dy, z));
-            if into & SEA != 0 && corner {
-                return None;
-            }
-            self.pace.water
-        } else if let (Some(kind), true) = (road(a), road(b).is_some()) {
-            self.pace.roads[kind]
-        } else if a.land() == home {
-            self.pace.native
-        } else {
-            self.pace.land[a.land() as usize % self.pace.land.len()]
-        };
-        let price = if k % 2 == 1 {
-            diagonal(straight)
-        } else {
-            straight
-        };
-        Some((to, price))
-    }
-
     /// The flood from `start` for heroes at home on `home`: per cell the time a hero first stands
     /// there.
     // rule: RMG-AIM-020
     pub(super) fn flood(&self, start: usize, home: u32) -> Vec<u32> {
         let n = self.marks.len();
+        let prices = Prices::new(self.pace, home);
+        let width = self.cells.size().0;
+        // On to the next cell, or back by wrapping round.
+        let steps = NEIGHBOURS.map(|[dx, dy]| (dy * width + dx) as isize as usize);
         let mut flood = Flood {
             times: vec![NEVER; n + self.exits.len()],
-            queue: BinaryHeap::new(),
+            queue: Queue::new(n),
+            keys: [false; COLOURS],
+            waiting: Default::default(),
         };
         flood.reach(start, 0);
-        let mut keys = [false; COLOURS];
-        let mut waiting: [Vec<(usize, u32)>; COLOURS] = Default::default();
-        while let Some(Reverse((time, node))) = flood.queue.pop() {
+        while let Some((time, node)) = flood.queue.pop() {
+            let node = node as usize;
             if flood.times[node] != time {
                 continue;
             }
             let at = node.checked_sub(n).map_or(node, |e| self.exits[e]);
-            match self.doors.get(&at).filter(|_| node < n) {
-                Some(Door::Jump(to)) if !to.is_empty() => {
-                    for &e in to {
-                        flood.reach(n + e, time);
-                    }
-                    continue;
-                }
-                Some(&Door::Boat(boat)) => flood.reach(boat, self.pace.morning(time)),
-                Some(&Door::Tent(colour)) => {
-                    keys[colour] = true;
-                    for (guard, came) in core::mem::take(&mut waiting[colour]) {
-                        flood.reach(guard, came.max(time));
-                    }
-                }
-                _ => {}
+            let ways = self.ways[at];
+            if ways.ground & GATED != 0 && node < n && self.through(at, time, &mut flood) {
+                continue;
             }
-            for k in 0..NEIGHBOURS.len() {
-                let Some((to, price)) = self.step(at, k, home) else {
-                    continue;
-                };
-                let (from, into) = (self.marks[at], self.marks[to]);
-                if into & WALK == 0 {
-                    continue;
-                }
-                let steps = if into & TWICE != 0 {
-                    self.pace.pickup
+            let [straight, aslant] = prices.land[usize::from(ways.ground % 16)];
+            let came = [straight, aslant].map(|price| time.saturating_add(price));
+            let mut plain = ways.plain & !ways.road;
+            while plain != 0 {
+                let k = plain.trailing_zeros() as usize % 8;
+                plain &= plain.wrapping_sub(1);
+                flood.reach(at.wrapping_add(steps[k]), came[k % 2]);
+            }
+            let mut rest = ways.asking | ways.plain & ways.road;
+            while rest != 0 {
+                let k = rest.trailing_zeros() as usize % 8;
+                rest &= rest.wrapping_sub(1);
+                let price = if ways.road >> k & 1 != 0 {
+                    prices.roads[usize::from(ways.ground >> 4) % 4]
                 } else {
-                    1
+                    [straight, aslant]
                 };
-                let mut came = time.saturating_add(price.saturating_mul(steps));
-                if (from ^ into) & SEA != 0 {
-                    // A boat lands on a free shore; none is boarded but a shipyard's.
-                    if into & (SEA | HELD) != 0 {
-                        continue;
-                    }
-                    came = self.pace.morning(came);
-                }
-                let came = came.max(self.opens[to]);
-                match self.doors.get(&to) {
-                    Some(&Door::Guard(colour)) if !keys[colour] => {
-                        waiting[colour].push((to, came));
-                    }
-                    _ => flood.reach(to, came),
-                }
+                let to = at.wrapping_add(steps[k]);
+                self.asked(at, to, (time, price[k % 2]), &mut flood);
             }
         }
         let mut times = flood.times;
@@ -435,6 +403,53 @@ impl<'a> Land<'a> {
         }
         times.truncate(n);
         times
+    }
+
+    /// What the door on the cell `at`, reached at `time`, does; whether the hero is carried away.
+    fn through(&self, at: usize, time: u32, flood: &mut Flood) -> bool {
+        match self.doors.get(&at) {
+            Some(Door::Jump(to)) => {
+                for &e in to {
+                    flood.reach(self.marks.len() + e, time);
+                }
+                return !to.is_empty();
+            }
+            Some(&Door::Boat(boat)) => flood.reach(boat, self.pace.morning(time)),
+            Some(&Door::Tent(colour)) => {
+                flood.keys[colour] = true;
+                for (guard, came) in core::mem::take(&mut flood.waiting[colour]) {
+                    flood.reach(guard, came.max(time));
+                }
+            }
+            _ => {}
+        }
+        false
+    }
+
+    /// The step at `time` for `price` from the cell `from` onto `to`, which may ask more.
+    fn asked(&self, from: usize, to: usize, (time, price): (u32, u32), flood: &mut Flood) {
+        let steps = if self.marks[to] & TWICE != 0 {
+            self.pace.pickup
+        } else {
+            1
+        };
+        let mut came = time.saturating_add(price.saturating_mul(steps));
+        // A boat lands on a free shore; none is boarded but a shipyard's.
+        if (self.marks[from] ^ self.marks[to]) & SEA != 0 {
+            came = self.pace.morning(came);
+        }
+        let came = came.max(self.opens[to]);
+        let door = if self.marks[to] & DOOR != 0 {
+            self.doors.get(&to)
+        } else {
+            None
+        };
+        match door {
+            Some(&Door::Guard(colour)) if !flood.keys[colour] => {
+                flood.waiting[colour].push((to, came));
+            }
+            _ => flood.reach(to, came),
+        }
     }
 
     /// The time a hero of the flood `times` visits the object with the entrance `cell`: when it
@@ -447,17 +462,39 @@ impl<'a> Land<'a> {
             return times[cell];
         }
         let [x, y, z] = self.at(cell);
-        let from = |k: usize| {
-            let [dx, dy] = NEIGHBOURS[k];
-            let near = self.cells.index(x - dx, y - dy, z)?;
-            let (_, price) = self.step(near, k, home)?;
-            (times[near] != NEVER && (self.marks[near] ^ marks) & SEA == 0)
-                .then(|| times[near].saturating_add(price))
-        };
-        (0..NEIGHBOURS.len())
-            .filter_map(from)
-            .min()
-            .unwrap_or(NEVER)
+        let sea = |i: Option<usize>| i.is_some_and(|i| self.marks[i] & SEA != 0);
+        let mut first = NEVER;
+        for (k, [dx, dy]) in NEIGHBOURS.into_iter().enumerate() {
+            let Some(near) = self.cells.index(x - dx, y - dy, z) else {
+                continue;
+            };
+            let from = self.marks[near];
+            // Onto the object's cell from above, or up from an object that closes the way.
+            let shut = match dy {
+                1 => marks & NARROW != 0,
+                0 => false,
+                _ => from & (NARROW | TWICE) == NARROW,
+            };
+            // By sea past a corner of land.
+            let corner = marks & SEA != 0
+                && !(sea(self.cells.index(x - dx, y, z)) && sea(self.cells.index(x, y - dy, z)));
+            if times[near] == NEVER || (from ^ marks) & SEA != 0 || shut || corner {
+                continue;
+            }
+            let ground = usize::from(self.ways[near].ground);
+            let straight = if from & marks & ROAD != 0 && from & SEA == 0 {
+                self.pace.roads[(ground >> 4 & 3) % 3]
+            } else {
+                self.pace.off_road(ground % 16, home)
+            };
+            let price = if k % 2 == 1 {
+                diagonal(straight)
+            } else {
+                straight
+            };
+            first = first.min(times[near].saturating_add(price));
+        }
+        first
     }
 
     /// The cell of `object`'s entrance.
@@ -466,19 +503,42 @@ impl<'a> Land<'a> {
     }
 }
 
-/// A flood under way: the least time found per place, the places by time (then by index, the
-/// tie-breaker).
+/// What a step costs heroes at home on one land, straight and diagonal.
+struct Prices {
+    /// From each land.
+    land: [[u32; 2]; 16],
+    /// From each road onto a road.
+    roads: [[u32; 2]; 4],
+}
+
+impl Prices {
+    fn new(pace: &Pace, home: u32) -> Self {
+        let both = |straight: u32| [straight, diagonal(straight)];
+        Self {
+            land: core::array::from_fn(|land| both(pace.off_road(land, home))),
+            roads: core::array::from_fn(|road| both(pace.roads[road % 3])),
+        }
+    }
+}
+
+/// A flood under way.
 struct Flood {
+    /// The least time found per place.
     times: Vec<u32>,
-    queue: BinaryHeap<Reverse<(u32, usize)>>,
+    queue: Queue,
+    /// The Keymasters' colours whose tent was reached.
+    keys: [bool; COLOURS],
+    /// Per colour the Border Guards that wait for its tent, and since when.
+    waiting: [Vec<(usize, u32)>; COLOURS],
 }
 
 impl Flood {
     /// The place `node` reached at `time`, kept when it is sooner.
+    #[inline]
     fn reach(&mut self, node: usize, time: u32) {
         if time < self.times[node] {
             self.times[node] = time;
-            self.queue.push(Reverse((time, node)));
+            self.queue.push(time, node as u32);
         }
     }
 }

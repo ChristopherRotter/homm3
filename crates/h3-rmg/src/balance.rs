@@ -16,7 +16,9 @@ use crate::objective::{WORST, error, share};
 use crate::part::GeneratorKind;
 use crate::settings::COLOURS;
 
+mod queue;
 mod travel;
+mod ways;
 
 use travel::{Land, WEEK};
 pub use travel::{NEVER, Pace};
