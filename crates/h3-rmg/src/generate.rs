@@ -27,7 +27,7 @@ use h3_content::{
 };
 use h3_kernel::rng::CrtRand;
 
-use crate::attempts::{FinishedReport, attempts};
+use crate::attempts::{FinishedReport, attempts, unseated};
 use crate::cells::Cells;
 use crate::choose::ChooseInput;
 use crate::generators::{GeneratorInput, GeneratorSpell, ObjectGenerators, generator_spells};
@@ -224,7 +224,8 @@ pub enum GenerateError {
     /// A limit on the look ([`Objectives::look`]) and a part without the table it is judged by
     /// ([`RmgRuleset::look`]): the gate would let every map pass.
     NoLook,
-    /// No template fits the settings (the original's code 3, GENRLTXT 752).
+    /// No template fits the settings (the original's code 3, GENRLTXT 752); for the objective
+    /// generator also: none that fits has a start zone for every player (RMG-AIM-029).
     NoTemplate,
     /// The template the objective generator was asked for is not among those the settings keep
     /// (ADR-0032 point 2), or not in the table at all.
@@ -786,37 +787,50 @@ pub fn generate<T: Trace>(
         )
     };
     let kept = kept_templates(part.templates(), fit);
-    if kept.is_empty() {
+    let seated = |index: usize| {
+        let template = KeptTemplate::new(
+            index,
+            &part.templates()[index],
+            fit,
+            run.format,
+            quirks.is_enabled(RMG_ROE_MONSTER_TOWN_BYTE),
+        );
+        let positions = positions(
+            &template.zones,
+            &run.humans,
+            usize::from(run.players),
+            usize::from(run.computers),
+            quirks.is_enabled(RMG_UNOWNED_START_SEVENTH),
+        );
+        (template, positions)
+    };
+    let (asked, drawn_from) = match run.generator {
+        // rule: RMG-AIM-029
+        Generator::Objective(Objectives { template: None, .. }) => {
+            let seats = |&index: &usize| {
+                let (template, positions) = seated(index);
+                positions.is_ok_and(|positions| unseated(&template.zones, &positions) == 0)
+            };
+            (None, kept.iter().copied().filter(seats).collect())
+        }
+        Generator::Objective(Objectives { template, .. }) => (template, kept.clone()),
+        Generator::Original => (None, kept.clone()),
+    };
+    if drawn_from.is_empty() {
         return Err(GenerateError::NoTemplate);
     }
     // `rand()` is at most 0x7FFF; the kept indices are of the part's table. The draw is made for a
-    // template asked for too, so the later draws do not depend on who chose it.
-    let drawn = kept[stream.draw(SITE_TEMPLATE) as usize % kept.len()];
-    let index = match run.generator {
-        Generator::Objective(Objectives {
-            template: Some(template),
-            ..
-        }) => (kept.iter().copied())
+    // template asked for too, and is one whatever was left out, so the later draws depend on neither.
+    let drawn = drawn_from[stream.draw(SITE_TEMPLATE) as usize % drawn_from.len()];
+    let index = match asked {
+        Some(template) => (kept.iter().copied())
             .find(|&k| k == usize::from(template))
             .ok_or(GenerateError::TemplateNotKept { template })?,
-        _ => drawn,
+        None => drawn,
     };
     let source = &part.templates()[index];
-    let template = KeptTemplate::new(
-        index,
-        source,
-        fit,
-        run.format,
-        quirks.is_enabled(RMG_ROE_MONSTER_TOWN_BYTE),
-    );
-    let positions = positions(
-        &template.zones,
-        &run.humans,
-        usize::from(run.players),
-        usize::from(run.computers),
-        quirks.is_enabled(RMG_UNOWNED_START_SEVENTH),
-    )
-    .map_err(|error| GenerateError::Positions {
+    let (template, positions) = seated(index);
+    let positions = positions.map_err(|error| GenerateError::Positions {
         template: index,
         error,
     })?;

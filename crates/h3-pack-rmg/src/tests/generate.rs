@@ -210,7 +210,7 @@ fn kept_phases() -> Kept {
 }
 
 /// The C runtime's first `rand()` after `srand(seed)`.
-fn first_rand(seed: u32) -> u32 {
+pub(super) fn first_rand(seed: u32) -> u32 {
     (seed.wrapping_mul(214_013).wrapping_add(2_531_011) >> 16) & 0x7FFF
 }
 

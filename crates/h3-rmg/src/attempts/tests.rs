@@ -180,6 +180,35 @@ fn a_map_above_a_bound_is_made_again() {
     assert_eq!(report.thrown[0].refusals, [Refusal::NoStart { players: 1 }]);
 }
 
+// covers: RMG-AIM-027, RMG-AIM-029
+/// By a bound of 0 on `shut`, the default preset's one, a map on which two sides never meet is made
+/// again, and kept only where every attempt is one.
+#[test]
+fn a_map_whose_sides_never_meet_is_made_again() {
+    let mut o = objectives(2);
+    o.fairness.bounds[BalanceObjective::Shut as usize] = Some(0);
+    let mut walled = a_map(Some(7));
+    for y in 0..8 {
+        // Rock.
+        walled.cells.get_mut(4, y, 0).unwrap().tile = 9;
+    }
+    let refused = [Refusal::Unfair {
+        objective: BalanceObjective::Shut,
+        bound: 0,
+        score: 10_000,
+    }];
+    let report = |maps: [&GeneratedMap; 2]| {
+        let maps = maps.map(|map| Ok(map.clone()));
+        run_by(&o, &maps).0.unwrap().finished.unwrap()
+    };
+    let met = report([&walled, &a_map(Some(7))]);
+    assert_eq!((met.attempt, met.refusals), (1, vec![]));
+    assert_eq!(met.thrown[0].refusals, refused);
+    let never = report([&walled, &walled]);
+    assert_eq!((never.attempt, never.thrown.len()), (0, 1));
+    assert_eq!(never.refusals, refused);
+}
+
 /// A gate for maps whose look their seed says, a limit of 1 000.
 fn by_seed(map: &GeneratedMap, _: &Bar<'_>, report: &mut FinishedReport) {
     let look = LookScore {

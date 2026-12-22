@@ -47,12 +47,13 @@ sea = { weight = 1 }
 starts = { weight = 1 }
 
 # How fair a finished map is (RMG-AIM-020 to -028; E30, the user's decisions of 2026-12-22;
-# docs/rules/surveys/E30-balance.md). No bounds: no map is made again for its balance.
+# docs/rules/surveys/E30-balance.md). `apart`: four days on small, where by a week four maps in five
+# would be too close (decision 22).
 [preset.balance]
 horizon = 28
 contest = 1
 basics = 7
-apart = { small = 7, medium = 7, large = 7, extra_large = 7 }
+apart = { small = 4, medium = 7, large = 7, extra_large = 7 }
 mines = { wood = 500, mercury = 500, ore = 500, sulfur = 500, crystal = 500, gems = 500, gold = 1000 }
 day = 1560
 boats = true
@@ -66,4 +67,5 @@ towns = { weight = 2 }
 basics = { weight = 2 }
 rush = { weight = 2 }
 close = { weight = 1 }
-shut = { weight = 4 }
+# A map on which two sides never meet is made again (decision 22); no other measure is a gate.
+shut = { weight = 4, bound = 0 }
