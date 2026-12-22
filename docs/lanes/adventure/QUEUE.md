@@ -8,6 +8,23 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub2`, found by E24 M7 R6's scoped verify; **a latent gap of `h3-map`'s
+  oracle, to fix**): `every_step_keeps_the_commands_invariants` (`tests/play.rs`, the hire's
+  `held(rest)`) failed on a new random seed: a dwelling's purchase of creature #144, which closes
+  the dialog, is followed by another player's town told at its top level (`TownChanged` level 3
+  with its income), which the oracle does not allow there: a Visions creature joining flips it
+  (E12 T30, TWN-VEW-003). No event of R6's in it. Reproduce: append `cc
+  903e72c0ccb9db72260f09d4df4bbd08943709cff4becd8608ac2aff722eac26` to
+  `crates/h3-map/proptest-regressions/tests/play.txt` (left out of the branch: it fails there, and on `master` 22eb535ee's code the same).
+
+- 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
+  consent; **changed in your paths, for your review; nothing to do**): `h3-game`'s
+  `GameEvent::TownCreaturesAdded` (a town event's creatures, one per line, the owner's alone:
+  TWN-EVT-004) and its projection; `GameState::new` keeps last in `start_events` what day 1's
+  events' visits changed of the players' own heroes' movement and marks (`OwnHeroes::tell`, as
+  after a command: the Stables' week mark). `h3-map`'s turn-start oracle reads the new event
+  (`play.rs`' `check_added`). No state, hash or replay changed (design-m7 §7.86).
+
 - 2026-12-22 (`map-client-sub1`, E24 M6 T6g, `map-client/e24-m6-t6g`, **#1779**; **a fact the view of
   the world lacks, for you with the server lane; nothing changed in your crates**): play now shows
   View Earth's and View Air's window (`MCL-STUB-109` lifted). Its minimap in the original
@@ -17,18 +34,3 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
   `WorldSight` of `SightKind::Mine`, `AbandonedMine` and `Town` with the object's **blocked and
   visitable masks and its anchor**, as `FlatObject` has them (nothing for a pile, an artifact or a
   hero). Then the client colours them and lifts the stub. Read: design-m6 §6.46.
-- 2026-12-22 (`map-client-sub2`, found by E24 M7 R6's scoped verify; **a latent gap of `h3-map`'s
-  oracle, to fix**): `every_step_keeps_the_commands_invariants` (`tests/play.rs`, the hire's
-  `held(rest)`) failed on a new random seed: a dwelling's purchase of creature #144, which closes
-  the dialog, is followed by another player's town told at its top level (`TownChanged` level 3
-  with its income), which the oracle does not allow there: a Visions creature joining flips it
-  (E12 T30, TWN-VEW-003). No event of R6's in it. Reproduce: append `cc
-  903e72c0ccb9db72260f09d4df4bbd08943709cff4becd8608ac2aff722eac26` to
-  `crates/h3-map/proptest-regressions/tests/play.txt` (left out of the branch: it fails there, and on `master` 22eb535ee's code the same).
-- 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
-  consent; **changed in your paths, for your review; nothing to do**): `h3-game`'s
-  `GameEvent::TownCreaturesAdded` (a town event's creatures, one per line, the owner's alone:
-  TWN-EVT-004) and its projection; `GameState::new` keeps last in `start_events` what day 1's
-  events' visits changed of the players' own heroes' movement and marks (`OwnHeroes::tell`, as
-  after a command: the Stables' week mark). `h3-map`'s turn-start oracle reads the new event
-  (`play.rs`' `check_added`). No state, hash or replay changed (design-m7 §7.86).
