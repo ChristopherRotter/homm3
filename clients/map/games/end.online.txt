@@ -1,0 +1,12 @@
+# E24 M8 T8b step b8 (design-m8 §8.50): the game of `end.online.sh` on `end.online.toml`'s map, two
+# map clients on a local `h3-server`, each its own player's lines (`h3-map-view connect --script`).
+# Day 1: both end their turns, Blue without a town. Day 2: Red's hero attacks Blue's; its Angels
+# defend, Blue's hero retreats: Blue holds neither a hero nor a town, and Red has won.
+
+# day 1
+0 end-turn
+1 end-turn
+# day 2
+0 move 0 6,5,0 7,5,0 8,5,0
+0 battle defend
+1 battle retreat

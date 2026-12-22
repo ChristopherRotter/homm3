@@ -123,6 +123,11 @@ use serde::Deserialize;
 use super::{Heroes, Saved, Seat};
 use crate::message::MessageBox;
 
+mod network;
+
+use network::Net;
+pub(super) use network::{Seated, owns_row};
+
 /// What stands for a hero's name in [`AdvancedTexts::hero_line`].
 pub const HERO_NAME: char = '\u{1}';
 /// What stands for a hero's class in [`AdvancedTexts::hero_line`].
@@ -590,6 +595,8 @@ pub(super) struct Advanced {
     pressed: Option<u8>,
     /// See [`Advanced::pressed`].
     kept: Option<u8>,
+    /// A network game's (E24 M8 T7d): the records the server's, whose rows this player may change.
+    net: Option<Net>,
 }
 
 /// Why Begin is refused over a map (`scenario_begin_tail` 0x58BFC0, E27 M3 T4b).
@@ -627,6 +634,7 @@ impl Advanced {
             pasted: None,
             pressed: None,
             kept: None,
+            net: None,
         }
     }
 
@@ -661,8 +669,13 @@ impl Advanced {
     /// Whether item `id` takes the mouse: not a single player's handicap (not enabled; the hot
     /// seat's is, 0x58170E), nor a load's (not enabled, 0x581743: no popup on its right press,
     /// recorded; E27 M4 T5b1).
+    /// A network game's host's is, a guest's not (0x581725; E24 M8 T7d).
     pub(super) fn takes(&self, id: u16) -> bool {
-        (self.hot_seat && !self.load) || !(HANDICAP..HANDICAP + 8).contains(&id)
+        let enabled = match &self.net {
+            Some(net) => net.host,
+            None => self.hot_seat && !self.load,
+        };
+        enabled || !(HANDICAP..HANDICAP + 8).contains(&id)
     }
 
     /// The human record holding colour `c`, if one does.
@@ -693,9 +706,13 @@ impl Advanced {
         }
     }
 
-    /// The local record's (the first human record's): the single player's.
+    /// The local record's (the first human record's): the single player's; a network game's this
+    /// player's slot's (`local_slot` 0x69D608).
     fn local(&self) -> Option<&Human> {
-        self.humans.first()
+        match &self.net {
+            Some(net) => self.humans.get(net.mine?),
+            None => self.humans.first(),
+        }
     }
 
     /// The local record's colour.
@@ -770,7 +787,7 @@ impl Advanced {
     fn row_items(&self, c: u8, row: i32) -> [Item; 14] {
         let look = &self.texts.look;
         let mut items = Self::colour_items(look, c, row);
-        if self.hot_seat {
+        if self.hot_seat || self.net.is_some() {
             for item in &mut items {
                 if let Item::Button(b) = item
                     && b.id == HANDICAP + u16::from(c)
@@ -888,7 +905,9 @@ impl Advanced {
                 .insert(KIND + u16::from(c), self.texts.kinds[kind].clone());
             row += 1;
         }
-        self.unclash(map);
+        if self.net.is_none() {
+            self.unclash(map);
+        }
         self.set_names(shown);
         self.refresh(seats, shown);
     }
@@ -898,6 +917,10 @@ impl Advanced {
     /// §41.1) every colour's record the save's choices and the turn's duration the save's: a
     /// human record takes the record of the colour it is seated on.
     fn remake(&mut self, map: &Map) {
+        // A network game's are the server's (E24 M8 T7d: [`Advanced::told`]).
+        if self.net.is_some() {
+            return;
+        }
         let humans = self.humans.iter_mut().map(|h| &mut h.record);
         for record in humans.chain(&mut self.computers) {
             record.colour = None;
@@ -1024,7 +1047,7 @@ impl Advanced {
     /// rows are as made (none: they are made again at the next showing, `+0x1854`), which the
     /// screen's flags read (`scenario_team_flags` 0x585300: the local record's colour).
     pub(super) fn local_colour(&self) -> Option<Option<u8>> {
-        (!self.changed).then(|| self.local_held())
+        (!self.changed || self.net.is_some()).then(|| self.local_held())
     }
 
     /// Colour `c`'s row drawn again (`scenario_player_row_draw` 0x58D510: its bar whole, its name
@@ -1052,7 +1075,7 @@ impl Advanced {
     /// and the bar is enabled (not in a load, E27 M4 T5b1: its vtable +0x24 skipped, 0x581383;
     /// drawn dimmed, its arrows taking no press: recorded).
     pub(super) fn on_bar(&self, point: [i32; 2]) -> bool {
-        self.showing && !self.load && self.bar.contains(point)
+        self.showing && !self.load && !self.guest() && self.bar.contains(point)
     }
 
     /// Whether the mouse holds the duration's bar (its own loop runs: no hover, key or right
@@ -1099,7 +1122,7 @@ impl Advanced {
     /// flag than the one hovered, that one's highlight (0x10) cleared and the new one's set, each
     /// one's row drawn again; off the flags the one hovered cleared. Whether anything changed.
     pub(super) fn hover(&mut self, id: Option<u16>, shown: &mut Shown) -> bool {
-        let flag = id.and_then(flag_of);
+        let flag = id.filter(|_| !self.guest()).and_then(flag_of);
         if flag == self.hovered {
             return false;
         }
@@ -1129,7 +1152,7 @@ impl Advanced {
         self.close_edit(shown);
         let seat = map.seats[usize::from(c & 7)];
         let old = self.local_held();
-        if self.hot_seat {
+        if self.hot_seat || self.net.is_some() {
             let loaded = map.saved.filter(|_| self.load);
             let taken = match (self.bugs, loaded) {
                 (Bugs::Fixed, Some(saved)) => saved.humans[usize::from(c & 7)],
@@ -1234,7 +1257,7 @@ impl Advanced {
     /// name hidden; in the original's profile the bar's piece pasted at the bar's corner
     /// (CLT-Q143). Whether it opened.
     pub(super) fn name_click(&mut self, c: u8, shown: &mut Shown) -> bool {
-        if !self.showing || self.hot_seat {
+        if !self.showing || self.hot_seat || self.net.is_some() {
             return false;
         }
         self.close_edit(shown);
@@ -1375,7 +1398,7 @@ impl Advanced {
             // The hot seat's handicap in the client's profile: the caption of the record holding
             // the colour (CLT-Q144 (b), decision 60); the original's is the colour's item's, set
             // at its press alone, so a player moved by a flag shows the caption pressed there.
-            if self.hot_seat && self.bugs == Bugs::Fixed {
+            if self.captions_follow() {
                 let caption = self.handicap_caption(c);
                 shown.texts.insert(HANDICAP + u16::from(c), caption);
             }
@@ -1408,8 +1431,9 @@ impl Advanced {
 
     /// Whether colour `c`'s town may change (`scenario_town_choosable` 0x58CEB0, a single player's
     /// new game): its record the single player's or a computer's, and the map offering a choice.
-    fn town_choosable(&self, seat: Seat, _c: u8) -> bool {
-        !self.load && offered(seat)
+    /// In a network game a guest's own alone, the host's and a computer's too (E24 M8 T7d).
+    fn town_choosable(&self, seat: Seat, c: u8) -> bool {
+        !self.load && offered(seat) && self.may_change(c)
     }
 
     /// Whether colour `c`'s hero may change (`scenario_hero_choosable` 0x58CFB0): a human record's
@@ -1418,6 +1442,7 @@ impl Advanced {
     fn hero_choosable(&self, seat: Seat, c: u8) -> bool {
         !self.load
             && self.human_of(c).is_some()
+            && self.may_change(c)
             && self.shown_town(seat, c).is_some()
             && (seat.generates || seat.random_hero)
     }
@@ -1430,6 +1455,7 @@ impl Advanced {
         // change, so the hot seat's and the local colour's terms decide nothing before the load's
         // records, M4: a load's colour whose town neither shows nor changes.)
         !self.load
+            && self.may_change(c)
             && (self.hot_seat
                 || self.local_held() == Some(c)
                 || self.shown_town(seat, c).is_some()
@@ -1895,7 +1921,7 @@ impl Advanced {
             return Vec::new();
         }
         let mut draws = self.bar.draws(dialog.place);
-        if self.load {
+        if self.load || self.guest() {
             let look = self.bar.look();
             let [x, y] = [dialog.place[0] + look.at[0], dialog.place[1] + look.at[1]];
             draws.push(Draw::Darken {

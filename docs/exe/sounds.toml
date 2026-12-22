@@ -1192,32 +1192,32 @@ where = "clients/crates/h3-map-view/src/timeline/hand.rs (rules.turn.cover)"
 [[site]]
 va = 0x4CB062
 function = "network_game_send"
-sample = "terrain track (variable)"
-what = "a network game's save sent"
+sample = "track -1 (nothing)"
+what = "a network game's save sent: asks for nothing, the menus' track goes on"
 area = "network"
 owner = "map-client (E24 M8)"
-status = "later"
-later = "E24 M8"
+status = "built"
+where = "clients/crates/h3-client/src/shell.rs (the loading screen asks for no music: the menus' plays on until the map asks for its terrain's)"
 
 [[site]]
 va = 0x4CBDD3
 function = "network_game_receive"
-sample = "terrain track (variable)"
-what = "a network game's save received"
+sample = "track -1 (nothing)"
+what = "a network game's save received: asks for nothing, the menus' track goes on"
 area = "network"
 owner = "map-client (E24 M8)"
-status = "later"
-later = "E24 M8"
+status = "built"
+where = "clients/crates/h3-client/src/shell.rs (the loading screen asks for no music: the menus' plays on until the map asks for its terrain's)"
 
 [[site]]
 va = 0x4CC716
 function = "network_game_receive"
-sample = "terrain track (variable)"
-what = "a network game's save received, its end"
+sample = "track -1 (nothing)"
+what = "a network game's save received, its end: the sound manager's +0x80, never set but -1: nothing"
 area = "network"
 owner = "map-client (E24 M8)"
-status = "later"
-later = "E24 M8"
+status = "built"
+where = "clients/crates/h3-client/src/shell.rs (the loading screen asks for no music: the menus' plays on until the map asks for its terrain's)"
 
 [[site]]
 va = 0x4CCD64
@@ -1346,8 +1346,8 @@ sample = "playexit.wav, else chat.wav"
 what = "a network player left"
 area = "network"
 owner = "map-client (E24 M8)"
-status = "later"
-later = "E24 M8"
+status = "built"
+where = "clients/crates/h3-view/src/shell/scenario/network/chat.rs (ChatSound), played by clients/crates/h3-client/src/shell.rs; clients/crates/h3-map-view/src/timeline/chat.rs (rules' chat exit)"
 
 [[site]]
 va = 0x553CD2
@@ -1356,8 +1356,8 @@ sample = "playcome.wav, else chat.wav"
 what = "a network player joined (the scenario screen)"
 area = "network"
 owner = "map-client (E24 M8)"
-status = "later"
-later = "E24 M8"
+status = "built"
+where = "clients/crates/h3-view/src/shell/scenario/network/chat.rs (ChatSound), played by clients/crates/h3-client/src/shell.rs"
 
 [[site]]
 va = 0x566CE9

@@ -214,6 +214,7 @@ const BACK_CYCLE_MS: u32 = 20;
 
 /// The last green arrow (1 to 25 green, a step the hero pays today; 26 to 50 red: design §2.10).
 pub use crate::live::GREEN;
+pub use notices::{HostBox, HostClose};
 
 /// The scroll's and the hero's eight directions, clockwise from north (the original's 0 to 7,
 /// `view_scroll` 0x4195C0; a hero's facing, its record's +0x47).
@@ -1179,10 +1180,10 @@ pub struct TurnClock {
 pub struct ChatStart {
     /// Its lines (play: the view before's, carried over, MCL-Q70).
     pub lines: Vec<ChatLine>,
-    /// A player's line's sound's length and a system line's, ms (`chat.wav`, `sysmsg.wav`: a line
-    /// while the chat's last sample still plays sounds none, `chat_add_line` 0x55391D,
-    /// `chat_message` 0x553AA0); none: no sound.
-    pub samples: [Option<u32>; 2],
+    /// A player's line's sound's length, a system line's and (E24 M8 T8b) a player's leaving's, ms
+    /// (`chat.wav`, `sysmsg.wav`, `playexit.wav`: a line while the chat's last sample still plays
+    /// sounds none, `chat_add_line` 0x55391D, `chat_message` 0x553AA0); none: no sound.
+    pub samples: [Option<u32>; 3],
     /// The colours of the players human (a whisper's addressee named, else `???`: `chat_send`
     /// 0x5548CB, `player_is_human`).
     pub humans: Vec<u8>,
@@ -1945,6 +1946,11 @@ pub struct NextTurn {
     /// An uncovered human's turn whose start opens boxes before its redraw (E24 M7 T6c3b,
     /// design-m7 §7.48: [`Before`]); none: its start at once.
     pub before: Option<Before>,
+    /// The days left to take a town the viewer is told at its turn's start in play (E24 M8 T8b:
+    /// the engine's `DaysLeft`, ArrayTxt 128 or 129), before the week's message; each with its
+    /// box. None on another turn, on a record's (`MCL-STUB-4`) and on a recording's
+    /// ([`Start::town`]).
+    pub days: Option<(u8, Arc<MessageBox>)>,
 }
 
 /// What an uncovered human's turn shows before its start's redraw (E24 M7 T6c3b, design-m7 §7.48,
@@ -2755,7 +2761,7 @@ pub struct Loop {
     chat_sample: Option<u32>,
     /// The chat's sounds' lengths and the human players ([`Start::chat`]; E24 M8 T5b2c4b), the
     /// chat edit while a line is typed (none: closed) and the lines typed not taken yet.
-    chat_samples: [Option<u32>; 2],
+    chat_samples: [Option<u32>; 3],
     chat_humans: Vec<u8>,
     edit: Option<Edit>,
     typed: Vec<(u32, Typed)>,
@@ -2763,6 +2769,9 @@ pub struct Loop {
     /// it added.
     heard: Vec<(u32, Said)>,
     heard_next: usize,
+    /// How many of the host's boxes opened ([`Loop::say_box`]; E24 M8 T8b) and those closed.
+    boxes_next: usize,
+    boxes_closed: Vec<HostClose>,
     /// The host's expiries ([`Loop::expire`]), each the end of the timer running then.
     expired_at: Vec<u32>,
     left_taken: bool,
@@ -3385,6 +3394,9 @@ enum Told {
     /// A hidden battle's result window (E24 M8 T6c, [`HiddenResult`]): its close the map's return
     /// ([`Loop::after_battle`]).
     HiddenResult,
+    /// The box `k` the host told over the map (E24 M8 T8b, [`HostBox`]): its close told the host
+    /// ([`Loop::boxes_closed`]), then the idle step.
+    Host(usize),
 }
 
 impl Loop {
@@ -3651,6 +3663,8 @@ impl Loop {
             typed: Vec::new(),
             heard: start.chat.heard.clone(),
             heard_next: 0,
+            boxes_next: 0,
+            boxes_closed: Vec::new(),
             expired_at: start
                 .clock
                 .as_ref()
@@ -4486,6 +4500,10 @@ impl Loop {
         if self.host_closes(t) {
             return self.close_box(t, boxes::OK);
         }
+        // A box the host told closes by its own time (E24 M8 T8b).
+        if self.host_box_out(t) {
+            return self.close_box(t, boxes::OK);
+        }
         // A box timed out by the turn's clock (E24 M5 T5 part five, design §5.32).
         match self.box_timeout(t) {
             Ok(false) => {}
@@ -4500,15 +4518,20 @@ impl Loop {
         // its +0x58), the turn going on after it.
         if self.drawn.waiting
             && let Some(boxed) = &self.boxed
+            && !self.box_told()
             && self.host.as_ref().is_some_and(|h| h.kept.contains(&t))
         {
             let id = clock::timed_out(&boxed.open);
             return self.close_box(t, id);
         }
+        // A box the host tells over the map, once nothing holds it (E24 M8 T8b).
+        if self.host_box(t) {
+            return Ok(());
+        }
         // On another player's turn that takes the input (E24 M8 T5b2c1, *provisional*: the
         // original keeps the network's messages aside while something else runs, design-m8
         // §8.22) a box or a hosted dialog the viewer opened holds the turn: its own loop.
-        if self.drawn.waiting && (self.boxed.is_some() || self.under_dialog(t)) {
+        if self.box_told() || self.drawn.waiting && (self.boxed.is_some() || self.under_dialog(t)) {
             self.idle_message(t);
             return Ok(());
         }
@@ -5495,14 +5518,14 @@ impl Loop {
     /// The scenario's test of the viewer's turn's end (`scenario_condition_met` 0x4F2CE0 from
     /// `next_player_turn`; E24 M4 T2a2, design §5.3): with heroes but no town, the days without a
     /// town not counting become the tables' count and the warning's box is given; none without
-    /// [`Start::town`], nor on a record (E24 M4 T6, *provisional*: the engine's rules, which have no
-    /// days without a town yet, E10; MCL-STUB-4).
+    /// [`Start::town`], nor on a record (E24 M4 T6, *provisional*: the engine counts them; play's
+    /// are the host's, E24 M8 T8b, [`Loop::warn_turns`] and [`NextTurn::days`]; MCL-STUB-4).
     ///
     /// # Errors
     /// The days down to their last (their end at the next day's start: the player's elimination,
     /// not built).
     fn town_test(&mut self) -> Result<Option<Arc<MessageBox>>, Unplayable> {
-        // stub: MCL-STUB-4 (a record's days without a town: the engine tells none, E10)
+        // stub: MCL-STUB-4 (the record player's days without a town: told, their boxes not placed)
         let Some(town) = self.town.as_ref().filter(|_| self.moves.is_none()) else {
             return Ok(None);
         };
@@ -5525,9 +5548,13 @@ impl Loop {
     /// end ([`Loop::turn_end`]), then a computer player's turn in sight when the facts give one
     /// (E24 M4 T1b2: [`Loop::computer_start`]), else the next day ([`Loop::day_start`]).
     fn turn_change(&mut self, t: u32) -> Result<(), Unplayable> {
-        // The scenario's tests first (E24 M4 T2a2): a warning's box, the change at its close.
+        // The scenario's tests first (E24 M4 T2a2): a warning's box, the change at its close; the
+        // host's in play (E24 M8 T8b).
         if let Some(warning) = self.town_test()? {
             self.open_box(warning, Told::Warning);
+            return Ok(());
+        }
+        if self.host_warning(t) {
             return Ok(());
         }
         self.turn_proceed(t)
@@ -5604,6 +5631,9 @@ impl Loop {
         (self.hero, self.index, self.selected_id) = (None, None, None);
         self.buttons.move_hero = false;
         self.drawn.computer = true;
+        // The viewer's own turn (E24 M8 T8b): its box is none it opened on another's, which a
+        // message kept closes ([`Hosted::kept`](crate::reach::Hosted::kept)).
+        self.drawn.waiting = false;
         self.drawn.started = true;
         self.drawn.hint = Hint::Empty;
         if let Some(facing) = before.facing {
@@ -5741,6 +5771,7 @@ impl Loop {
             list,
             towns,
             cover,
+            days,
             ..
         } = next;
         let Ended {
@@ -5846,6 +5877,8 @@ impl Loop {
         {
             boxes.push((left.clone(), Told::DaysLeft));
         }
+        // In play as the engine tells them (E24 M8 T8b).
+        boxes.extend(days.map(|(_, left)| (left, Told::DaysLeft)));
         let date = self.kingdom.date;
         if turn::starts_week(date) {
             if let Some(sound) = &mut self.sound {
@@ -6906,6 +6939,7 @@ impl Loop {
                 return self.turn_change(t);
             }
             Told::Cast(cast) => return self.cast_closed(t, &cast),
+            Told::Host(k) => self.host_closed(t, k, id),
             // A hidden battle's question answered, its result window closed (E24 M8 T6c).
             Told::Hidden(k) => {
                 self.hidden_closed(t, k, id == boxes::YES);
@@ -12346,6 +12380,7 @@ mod defend;
 mod hand;
 mod hidden;
 mod hold;
+mod notices;
 
 #[cfg(test)]
 pub(crate) mod tests;

@@ -190,7 +190,12 @@ impl Dialogs for InPlay<'_> {
         for_play(&self.settings)
     }
 
-    fn system_options(&mut self, colour: u8, _now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+    fn system_options(
+        &mut self,
+        colour: u8,
+        _now: u64,
+        online: bool,
+    ) -> Result<Box<dyn Dialog + '_>, String> {
         // The box's fonts checked at the opening, as the notice's.
         for name in [&self.layout.font, &self.layout.caption_font] {
             self.batch
@@ -207,7 +212,8 @@ impl Dialogs for InPlay<'_> {
             &self.words.system,
             self.settings,
             (colour, self.audio, self.bugs),
-        );
+        )
+        .online(online);
         Ok(Box::new(SystemOptions {
             open,
             over: None,

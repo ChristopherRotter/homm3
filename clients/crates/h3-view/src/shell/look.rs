@@ -25,10 +25,12 @@ use serde::Deserialize;
 
 use super::credits::CreditsLook;
 use super::menu::{Arrow, Front, Kind, Stale, TITLE};
+use super::multiplayer::{Dialogs, SessionsLook, sessions_names};
 use super::play::LoadingLook;
-use super::scenario::{DescriptionLook, ListLook, Scenario, TeamsLook};
+use super::scenario::{ChatLook, DescriptionLook, ListLook, Scenario, TeamsLook};
 use super::scores::ScoresLook;
 use super::system::SystemLayout;
+use super::transfer::TransferLook;
 use super::won::WonLook;
 use super::{Game, Screen};
 use crate::message::MessageLayout;
@@ -53,15 +55,22 @@ pub struct ShellLayout {
     pub main_menu: MenuLayout,
     /// New Game's and Load Game's menu (§2.4: `game_type_menu_create` 0x4D54C0; E27 M2 T6b1).
     pub game_type: MenuLayout,
-    /// The Multiplayer dialog's first stage (§2.6: `multiplayer_dialog_init` 0x50E050; E27 M2
-    /// T7): its items in the order it adds them, its edit a label.
+    /// The Multiplayer dialog (§2.6: `multiplayer_dialog_init` 0x50E050; E27 M2 T7): its items,
+    /// both stages', in the order it adds them, its edit a label.
     pub multiplayer: Dialog,
+    /// Its stage 2's list (`multiplayer_session_list_draw` 0x50F0F0; E24 M8 T7c).
+    pub multiplayer_sessions: SessionsLook,
+    /// The Host dialog, Search's too (`multiplayer_host_dialog` 0x510060; E24 M8 T7c), its edits
+    /// labels.
+    pub multiplayer_host: Dialog,
     /// The hot seat's names (§2.7: `hot_seat_dialog_init` 0x511E20), its edits labels.
     pub hot_seat: Dialog,
     /// The scenario screen (§3: `scenario_dialog_create` 0x579960; E27 M3 T1a).
     pub scenario: ScenarioLayout,
     /// The loading screen (§3.17, §32: `loading_screen_open` 0x4ED350; E27 M3 T6).
     pub loading: LoadingLook,
+    /// A network game's transfer over it (`network_game_send` 0x4CAFD0; E24 M8 T7e).
+    pub transfer: TransferLook,
     /// High Scores (§2.8, §34: `high_scores_dialog_init` 0x4E9880; E27 M4 T1a).
     pub high_scores: ScoresLook,
     /// The credits (§2.9, §36: `credits_screen` 0x4EDDA0; E27 M4 T2).
@@ -92,6 +101,8 @@ pub struct ScenarioLayout {
     pub description: DescriptionLook,
     /// The advanced options (E27 M3 T3a).
     pub advanced: super::scenario::AdvancedLook,
+    /// A network game's chat and waits (E24 M8 T7d).
+    pub chat: ChatLook,
     /// Load's DEF on Begin in the load mode (E27 M4 T4b1: `scnrlod.def`).
     pub load_begin: String,
     /// Save's DEF on Begin in the save mode (E27 M5 T4a: `scnrsav.def`).
@@ -167,6 +178,19 @@ pub struct Look {
     pub shift: u8,
 }
 
+impl ShellLayout {
+    /// The Multiplayer dialog and the dialogs over it (E24 M8 T7c).
+    #[must_use]
+    pub fn multiplayer_dialogs(&self) -> Dialogs {
+        Dialogs {
+            multiplayer: self.multiplayer.clone(),
+            sessions: self.multiplayer_sessions.clone(),
+            hot_seat: self.hot_seat.clone(),
+            host: self.multiplayer_host.clone(),
+        }
+    }
+}
+
 /// Reads the shell's layout.
 ///
 /// # Errors
@@ -178,6 +202,7 @@ pub fn parse_layout(text: &str) -> Result<ShellLayout, String> {
     }
     for dialog in [
         &mut layout.multiplayer,
+        &mut layout.multiplayer_host,
         &mut layout.hot_seat,
         &mut layout.scenario.dialog,
         &mut layout.high_scores.dialog,
@@ -355,8 +380,10 @@ pub fn names(layout: &ShellLayout) -> Vec<String> {
     ]);
     // The won screen's font (E27 M5 T6b).
     names.extend([layout.won.font.clone(), layout.won.font_palette.clone()]);
+    names.extend(sessions_names(&layout.multiplayer_sessions));
     for dialog in [
         &layout.multiplayer,
+        &layout.multiplayer_host,
         &layout.hot_seat,
         &layout.scenario.dialog,
         &scores.dialog,
@@ -373,6 +400,9 @@ pub fn names(layout: &ShellLayout) -> Vec<String> {
         &layout.scenario.description,
     ));
     names.extend(super::scenario::advanced_names(&layout.scenario.advanced));
+    names.extend(super::scenario::chat_names(&layout.scenario.chat));
+    let transfer = &layout.transfer.text;
+    names.extend([transfer.font.clone(), transfer.font_palette.clone()]);
     let m = &layout.message;
     names.extend(
         [
