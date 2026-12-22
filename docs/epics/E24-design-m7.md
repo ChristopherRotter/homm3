@@ -4546,7 +4546,26 @@ executable, or recorded where a reading leaves a doubt (§7.100), then ours made
   138 first and only the row of the hero's place shows it again (0x4E1699): in no row there is **no
   frame**; ours drew it on the first row (`hero::Screen::place` none now; an ally's met hero's
   likewise).
-@@REC@@
+- **A hired hero's visit** (7-4): after the lower bar's dissolve its box, at the close the refresh and
+  the step overdue, **no hover** (the status bar keeps the Tavern's hover to the next move): as ours
+  modelled it from a build's. The replay now shows it from its engine's events, as play
+  (`tavern-hire-visit`).
+- **The Blacksmith's keys** (7-25): Buy's hotkey is Enter (0x1C, 0x5D1814) and Cancel's Escape (1,
+  0x5D1869), each a DEF button's: down at the key, its command at the release, none while disabled
+  (`def_button_message`): the same.
+- **A right press on the Transformer's buttons** (7-25): the button's text held, centred
+  (`transformer_convert` 0x566C37: style 4 at (−1, −1)), on a **disabled** button too
+  (`def_button_message` 0x4567AD tests only that it shows): ours passed a disabled one over
+  (`Transformer::button_under` now). `transformer-right`.
+- **The creature type's dialog modal** (7-25, a left press on the selected stack): the creature
+  dialog's procedure (its vtable, 0x5F42A3) run by `creature_dialog_run`: the frames' deadline
+  100 ms on from its opening, its creature stepping, the selection kept after it. Ours had no clock:
+  now as the creature dialog's (`Window::Type`). `transformer-right`.
+- **The mouse moved in a switch** (7-30): its message waits in the input queue (`town_screen_load`
+  flushes none) and hovers as the switch ends, after the hover at −1 and the step due; ours kept the
+  point alone (`Switch::moved` now). A key under a held arrow is dropped, as ours.
+  `list-arrow-switch`.
+@@BUILD@@
 - **Sounds:** none new: the dialogs' presses are §7.54's and §7.63's.
 
 ### 7.98 The hero a Castle Gate sent, on the map after the close (M7 T9, `MCL-STUB-212` narrowed, 2026-12-22)
@@ -4585,3 +4604,31 @@ What the review list's bullets and §7.73 to §7.88 had marked *provisional*, ea
 | No hover after a hall's OK by a click (§7.82) | a click's release hovers | the worker of T9's items 2 and 3 (§7.89 on) |
 | An older answer's Upgrade offer, a stock not told yet (§7.85, §7.88) | no server, nothing late | late at worst, never wrong: no difference to compare |
 | The Transformer's army (§7.73's rule) | the bar's, whoever's | the viewer's own (E10 decision 24); an ally's hero shown in a bar (T9's item 9) changes nothing here |
+
+### 7.100 What T9 recorded (M7 T9, 2026-12-22)
+
+Two situations (`rampart-luck`: the Tavern and the Fountain of Fortune, a garrison, a visitor with the
+Hourglass; `castle-tavern-visit`: `castle-tavern` with the Stables) and five sequences on them and on
+kept ones, each recorded twice:
+
+@@TABLE@@
+- **Found on the way** (no item of the audit's): a held description over the creature dialog comes
+  after the mouse's move to its item, so the default cursor's frame 1 and the status line stay after
+  it (`Over::step_child`'s right press hovers first).
+- **Not recorded, settled by the code:** a new game without a hero, the disabled Dismiss on another
+  player's turn (no network game under Wine: TRAPS), the garrison hero's list frame, the panel's
+  picture, the Blacksmith's keys, two level-ups in a row (the map's recording).
+
+### 7.101 The steps the play games took (M7 T9, 2026-12-22)
+
+What only unit tests covered of the user's answers of 2026-12-22, a step in a play game each (release
+build, read back exact):
+
+- **A Conflux's button to its merchants** (MCL-Q314 (b)): `town-university.window.txt`, on the new play
+  situation `conflux-play` (`conflux-university` with the Marketplace and the Artifact Merchants: the
+  recording's own town unchanged): the merchants, their button to screen 0, screen 0's back to them,
+  OK: 42 of 42 frames.
+- **The town list's frame on the town shown after a Castle Gate** (MCL-Q320 (b)):
+  `town-gate.window.txt`: Down from Briarwood shows Coldpeak, Up Briarwood again (the original would
+  step from the town left), then on to Elmgrave as before: 75 of 75, six commands.
+- `town-dialogs.window.txt` again (the remnant, the descriptions): 42 of 42.

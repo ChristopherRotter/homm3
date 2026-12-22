@@ -741,7 +741,8 @@ fn siege_buildings(sources: &Sources<'_>, town: Option<&Gives>, kind: Kind) -> V
             Kind::Morale => *morale != 0,
             Kind::Luck => *luck != 0,
         })
-        .filter_map(|&(building, _)| Some(keys?.get(usize::from(building))?.as_str()))
+        .filter_map(|&(building, _)| keys.and_then(|k| k.get(usize::from(building))))
+        .map(String::as_str)
         .collect();
     let order: &[(&str, Building)] = match kind {
         Kind::Morale => &[

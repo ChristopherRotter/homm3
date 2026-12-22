@@ -657,10 +657,13 @@ fn the_dialog_s_dismiss_asks_and_its_yes_dismisses_the_stack() {
     let mut disabled = open((false, Some(false)), true, &mut memory).unwrap();
     let upgrade = centre(&disabled.modal.open.message.dialog, stats::UPGRADE);
     assert_eq!(disabled.press(upgrade), Answer::Nothing);
+    assert!(disabled.poor());
     // On another player's turn (E24 M8 T5b2c3b, `creature_dialog_run` 0x5F4806): the Upgrade and
     // the Dismiss offered disabled, neither taking a press; the OK as ever.
     let mut waiting = open((true, Some(true)), true, &mut memory).unwrap();
     waiting.wait();
+    // Not its price's: no draw of it left at the close (E24 M7 T9, `town_play::remnant`).
+    assert!(!waiting.poor());
     let states = &waiting.modal.open.message.shown.states;
     assert!(
         [stats::UPGRADE, stats::DISMISS]

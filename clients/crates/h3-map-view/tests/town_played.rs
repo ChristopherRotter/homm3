@@ -792,8 +792,10 @@ fn a_town_s_luck_and_its_buildings_show_on_its_bars() {
     let worn = of(&fountain, bars[1]);
     assert_eq!((worn.luck, worn.account.hourglass.is_some()), (0, true));
     assert_eq!(of(&fountain, bars[0]).luck, 2);
-    // A town whose buildings the view does not show, and a hero on the map.
-    for whose in [Whose::InTown(hero, 999), Whose::Hero(hero)] {
+    // A town whose buildings the view does not show, one it lacks, and a hero on the map.
+    let own = view.towns.iter_mut().find(|t| t.town == number).unwrap();
+    own.buildings = None;
+    for whose in [bars[1], Whose::InTown(hero, 999), Whose::Hero(hero)] {
         let account = of(&view, whose).account;
         assert_eq!((account.siege_morale, account.siege_luck), (vec![], vec![]));
     }
