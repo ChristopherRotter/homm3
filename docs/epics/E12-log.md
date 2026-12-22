@@ -2427,14 +2427,15 @@ before.
 Round 1's walker: `Reach::search` +1.8 %, the walking loop's code moved by the one new `Vec` of
 `search_layered`, which was inlined there; `#[inline(never)]` on it gave `master`'s code back.
 `passage` is called at 10.6, 9.3 and 4.6 % of the steps it was. **The computer:** its searches
-(`search.rs`, the ai lane's port) ask `Pricing` and never `passage` or `Ground`:
-`computer-turns-towns-36`
-23 614 608 930, T38's 23 614 580 332 to the noise (+0.18 % on `master`, T38's own).
+(`search.rs`, the ai lane's port) ask `Pricing`, never `passage` or `Ground`, so they neither gain
+nor lose: `computer-turns-towns-36` 23 614 608 930, T38's 23 614 580 332 to the noise (+0.18 % on
+`master`, T38's own).
 
 **Re-baselined** (CI's bench job on 97f4f258b, against T38's run on the same machines; no other
-gated workload moved by more than 0.05 % but random-play-trades-36, −0.96 %): reach-lifted-xl-144 −56.44 %, reach-banks-xl-144
-−34.74 %, random-play-duel-36 −39.90 %, random-play-end-duel-36 −38.14 %, random-play-sea-36
-−37.85 %, random-play-banks-36 −18.47 %, random-play-spells-36 −11.77 %.
+gated workload moved by more than 0.05 % but random-play-trades-36, −0.96 %): reach-lifted-xl-144
+−56.44 %, reach-banks-xl-144 −34.74 %, random-play-duel-36 −39.90 %, random-play-end-duel-36
+−38.14 %, random-play-sea-36 −37.85 %, random-play-banks-36 −18.47 %, random-play-spells-36
+−11.77 %.
 
 **Tests:** `by_passage` (`reach/tests.rs`), the search with every step asked of the passage and
 priced by itself, is the oracle: `the_query_and_move_hero_agree` compares each flight's and water
