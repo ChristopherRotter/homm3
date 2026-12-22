@@ -1759,7 +1759,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
-  ref        = "The shipped maps (E12 T36b's census of 371 placed, random and imprisoned heroes): 16 owned heroes with a patrol on 9 maps, every one of a computer-only colour (radius 0: 5; 1 to 10: 11), and one prisoner of radius 10 (Xathras Prize)"
+  ref        = "The 160 shipped maps (`h3-map`'s `original_data` example, E12 T40; E12 T36b's census left the one .tut map out: 16 on 9): 17 owned heroes with a patrol on 10 maps, every one of a computer-only colour (radius 0: 6; 1 to 10: 11), and one prisoner of radius 10 (Xathras Prize)"
   confidence = "high"
 
   [[rule.source]]
