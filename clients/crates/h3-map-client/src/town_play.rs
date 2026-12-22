@@ -164,6 +164,7 @@ use crate::dialogs::{Closed, Dialog, Input as Given};
 use crate::hall::REQUIREMENTS_FONT;
 use crate::hero_play::{self, HeroScreen};
 use crate::recruit_play::{self, Recruit};
+use crate::tavern_play::{self, Place, Tavern};
 use crate::town_screen::Kit;
 use crate::university_play::{self, University};
 use crate::window::Session;
@@ -731,7 +732,8 @@ impl Bars {
             | Ask::CreatureType { .. }
             | Ask::Transform { .. }
             | Ask::Shipyard
-            | Ask::University(_) => None,
+            | Ask::University(_)
+            | Ask::Tavern => None,
         }
     }
 
@@ -1481,6 +1483,13 @@ pub(crate) struct Hosted<'f, 's> {
     /// and the one laid out for the click that asked it.
     university: Option<University<'f>>,
     pending_university: Option<University<'f>>,
+    /// The tavern dialog over the screen (E24 M7 T6e2: M6's, the town's place; its Thieves' Guild
+    /// over it its own), and the one laid out for the click that asked it.
+    tavern: Option<Tavern<'f>>,
+    pending_tavern: Option<Tavern<'f>>,
+    /// The facts after a tavern's hire and the model's count of facts taken at which the panel
+    /// shows them (E24 M7 T6e2: the hire's dissolve's first step, `Screen::taken`).
+    after_hire: Option<(&'f Facts, usize)>,
     /// The facts after the Shipyard's boat (E24 M7 T6e1), the screen's once the ship's show ended
     /// (its price taken then and the resource bar drawn again, 0x5D37C9 to 0x5D3813).
     after_show: Option<&'f Facts>,
@@ -1551,6 +1560,9 @@ pub(crate) struct Fixed<'f> {
     /// The window's table of keys (E24 M7 T6d4: a portrait's hero screen's spell book,
     /// `crate::book_play::scan`).
     pub keys: &'f Keys,
+    /// The video archives the town's Tavern's clip is looked up in (E24 M7 T6e2,
+    /// `crate::tavern::archives_of`).
+    pub videos: &'f [std::path::PathBuf],
 }
 
 impl<'f> Fixed<'f> {
@@ -1665,6 +1677,9 @@ impl<'f, 's> Hosted<'f, 's> {
             pending_hire: None,
             university: None,
             pending_university: None,
+            tavern: None,
+            pending_tavern: None,
+            after_hire: None,
             after_show: None,
             levels: visiting.levels,
             level_up: None,
@@ -1786,6 +1801,13 @@ impl<'f, 's> Hosted<'f, 's> {
                 self.lines.push(why.to_string());
             }
         }
+        // The facts after a tavern's hire from its dissolve's first step (E24 M7 T6e2).
+        if let Some((after, taken)) = self.after_hire
+            && self.screen.taken() >= taken
+        {
+            self.facts = after;
+            self.after_hire = None;
+        }
         // The facts after the Shipyard's boat at the ship's show's end (E24 M7 T6e1: its price
         // taken and the resource bar drawn again then).
         if !self.screen.shows()
@@ -1833,6 +1855,19 @@ impl<'f, 's> Hosted<'f, 's> {
                 if self.university.is_none() {
                     match self.pending_university.take() {
                         Some(university) => self.university = Some(university),
+                        None => {
+                            if let Err(why) = self.screen.window_closed(at, false) {
+                                self.lines.push(why.to_string());
+                            }
+                        }
+                    }
+                }
+            }
+            // The tavern dialog (E24 M7 T6e2), as its ask laid it out.
+            Some(sequence::Window::Tavern) => {
+                if self.tavern.is_none() {
+                    match self.pending_tavern.take() {
+                        Some(tavern) => self.tavern = Some(tavern),
                         None => {
                             if let Err(why) = self.screen.window_closed(at, false) {
                                 self.lines.push(why.to_string());
@@ -2234,7 +2269,8 @@ impl<'f, 's> Hosted<'f, 's> {
     /// host's `now` (E24 M7 T6e1, design-m7 §7.65): `TownCommand::University` through the session
     /// (a refusal or an error told: the window closed at once), M6's dialog laid out from the
     /// engine's decision in the view (`university_play::University`, at the town's place with the
-    /// Conflux's building); one that does not lay out told, the decision left.
+    /// Conflux's building); one that does not lay out told, the decision left. On another player's
+    /// turn (E24 M7 T6e2) laid out read-only from the view, nothing sent.
     fn university_open(&mut self, at: u32, bar: Bar, now: u64) {
         let place = self.shown();
         let bars = self
@@ -2249,11 +2285,34 @@ impl<'f, 's> Hosted<'f, 's> {
             ));
             return;
         };
-        // stub: MCL-STUB-208 (the town's Magic University on another player's turn)
+        let fixed = university_play::Fixed {
+            layout: self.fixed.layout,
+            archives: self.kit.archives(),
+            catalogue: self.fixed.texts,
+            player: self.fixed.colour,
+            bugs: self.fixed.bugs,
+        };
+        // On another player's turn (E24 M7 T6e2, `MCL-STUB-208` lifted; MCL-Q103 (a)): laid out
+        // read-only from the view, no command sent (a server refuses it off the player's turn).
         if self.fixed.waiting {
-            self.lines.push(format!(
-                "at {at} ms: the University on another's turn: not opened"
-            ));
+            let opened = self
+                .s
+                .view()
+                .ok_or_else(|| "the session gives no view".to_owned())
+                .and_then(|view| {
+                    University::open_waiting(&view, self.s.rules(), (town, hero), fixed)
+                });
+            match opened {
+                Ok(university) => {
+                    self.lines.push(format!(
+                        "at {at} ms: the University's dialog opened on another's turn"
+                    ));
+                    self.pending_university = Some(university);
+                }
+                Err(why) => self
+                    .lines
+                    .push(format!("at {at} ms: the University's dialog: {why}")),
+            }
             return;
         }
         let command = GameCommand::Town {
@@ -2273,13 +2332,6 @@ impl<'f, 's> Hosted<'f, 's> {
                 return;
             }
         }
-        let fixed = university_play::Fixed {
-            layout: self.fixed.layout,
-            archives: self.kit.archives(),
-            catalogue: self.fixed.texts,
-            player: self.fixed.colour,
-            bugs: self.fixed.bugs,
-        };
         match University::open(&*self.s, fixed) {
             Ok(university) => {
                 self.lines
@@ -2377,6 +2429,202 @@ impl<'f, 's> Hosted<'f, 's> {
         if let Err(why) = self.screen.window_closed(at, false) {
             self.lines.push(why.to_string());
         }
+    }
+
+    /// The town shown's tavern dialog laid out at the model's `at` and the host's `now` (E24 M7
+    /// T6e2, design-m7 §7.71): M6's `tavern_play::Tavern` at the town's place (its visitor's
+    /// refusal, on another player's turn no rumour and Recruit disabled), its rumour asked of the
+    /// session (it opens once the answer came, the screen's window meanwhile shown without it).
+    fn tavern_open(&mut self, at: u32, now: u64) {
+        let place = self.shown();
+        // The town's visitor refuses Recruit (`tavern_recruit_visitor_test` 0x5D821E).
+        let visitor = (self.s.view())
+            .and_then(|view| Bars::of(&view, self.facts, place))
+            .is_some_and(|bars| bars.heroes[1].is_some());
+        let fixed = tavern_play::Fixed {
+            layout: self.fixed.layout,
+            town: &self.fixed.town.1,
+            archives: self.kit.archives(),
+            tables: self.fixed.battle,
+            art: self.fixed.tables,
+            catalogue: self.fixed.texts,
+            manifest: self.fixed.manifest,
+            videos: self.fixed.videos.to_vec(),
+            sod: self.s.sod(),
+            player: self.fixed.colour,
+            bugs: self.fixed.bugs,
+            place: Place::Town {
+                visitor,
+                waiting: self.fixed.waiting,
+            },
+        };
+        let mut tavern = Tavern::new(fixed);
+        let mouse = self.mouse;
+        tavern.input(
+            &mut *self.s,
+            &Given::Event(Event::Pointer(Some((mouse[0], mouse[1]))), None),
+            now,
+        );
+        if let Err(why) = tavern.ask(&mut *self.s, now) {
+            self.lines
+                .push(format!("at {at} ms: the tavern dialog: {why}"));
+            return;
+        }
+        self.lines
+            .extend((tavern.report().into_iter()).map(|l| format!("at {at} ms: {l}")));
+        self.pending_tavern = Some(tavern);
+    }
+
+    /// The window's `given` input (none: a pass without one) at the model's `t` and the host's
+    /// `now` while the tavern dialog shows (E24 M7 T6e2): the model played to it with the mouse's
+    /// point (the town's procedure held), the input the dialog's (its rumour, guild and held hero
+    /// screen the session's); what shows topmost told to the model ([`Screen::window_top`]: an
+    /// offer's held hero screen, the Thieves' Guild and its own held boxes); its close told
+    /// ([`Self::tavern_closed`]).
+    fn tavern_input(&mut self, t: u32, given: Option<&Given>, now: u64) {
+        let at = t.max(self.screen.now() + u32::from(given.is_some()));
+        let input = match given {
+            Some(Given::Event(Event::Pointer(Some((x, y))), _)) => Some(Input::Pointer([*x, *y])),
+            Some(Given::Event(
+                Event::Click {
+                    down: true,
+                    at: (x, y),
+                },
+                _,
+            )) => Some(Input::Press([*x, *y])),
+            Some(Given::Event(
+                Event::Click {
+                    down: false,
+                    at: (x, y),
+                },
+                _,
+            )) => Some(Input::Release([*x, *y])),
+            Some(Given::Event(Event::Key(SdlKey::Return), _)) => Some(Input::KeyDown(Key::Return)),
+            Some(Given::Event(Event::KeyUp(SdlKey::Return), _)) => Some(Input::KeyUp(Key::Return)),
+            Some(Given::Event(Event::Key(SdlKey::Escape), _)) => Some(Input::KeyDown(Key::Escape)),
+            Some(Given::Event(Event::KeyUp(SdlKey::Escape), _)) => Some(Input::KeyUp(Key::Escape)),
+            _ => None,
+        };
+        let inputs: Vec<Timed> = input.map(|input| Timed { at, input }).into_iter().collect();
+        if given.is_some()
+            && let Err(why) = self.screen.play(&inputs, at)
+        {
+            self.lines.push(why.to_string());
+        }
+        let Some(tavern) = self.tavern.as_mut() else {
+            return;
+        };
+        let top = tavern.top();
+        match given {
+            Some(given) => tavern.input(&mut *self.s, given, now),
+            None => tavern.tick(&mut *self.s, now),
+        }
+        let lines = tavern.report();
+        let (changed, closed, shown) = (tavern.changed(), tavern.closed().is_some(), tavern.top());
+        self.lines
+            .extend(lines.into_iter().map(|l| format!("at {at} ms: {l}")));
+        if shown != top && !closed {
+            self.screen.window_top(at, shown);
+        } else if changed && given.is_some() {
+            self.screen.window_changed(at);
+        }
+        if closed {
+            self.tavern_closed(at, now);
+        }
+        self.read();
+    }
+
+    /// The tavern dialog closed at the model's `at` and the host's `now` (E24 M7 T6e2, design-m7
+    /// §7.71): its Recruit the town's hire (`TownCommand::Hire` of the slot through the session; a
+    /// refusal or an error told, the close then Cancel's), the facts after it given to the model
+    /// (the hired hero the visitor) and the panel's from the hire's dissolve's first step, the
+    /// hired hero's visit's boxes and level-ups from the command's events as a build's
+    /// (`levels::visiting`); then the model's close.
+    fn tavern_closed(&mut self, at: u32, now: u64) {
+        let Some(tavern) = self.tavern.take() else {
+            return;
+        };
+        let place = self.shown();
+        let slot = tavern.hired();
+        let town = self.facts.list.get(place).map(|l| l.town);
+        let took = match (slot, town) {
+            (Some(slot), Some(town)) => self.hire_hero(at, (town, slot), now),
+            _ => false,
+        };
+        self.lines.push(format!(
+            "at {at} ms: the tavern dialog closed{}",
+            if took { " after a hire" } else { "" }
+        ));
+        if let Err(why) = self.screen.window_closed(at, took) {
+            self.lines.push(why.to_string());
+        }
+    }
+
+    /// The tavern's hire of `slot` in `town` at the model's `at` and the host's `now` (E24 M7
+    /// T6e2): `TownCommand::Hire` through the session, the facts after it from the view given to
+    /// the model and kept for the panel ([`Self::after_hire`]), the hired hero's visit
+    /// (`Screen::build_visit`). Whether it was taken.
+    fn hire_hero(&mut self, at: u32, (town, slot): (u16, usize), now: u64) -> bool {
+        let command = GameCommand::Town {
+            command: TownCommand::Hire {
+                town,
+                slot: u8::try_from(slot).unwrap_or(u8::MAX),
+            },
+        };
+        match self.s.manage(now, command.clone()) {
+            Ok(None) => self.lines.push(format!("at {at} ms: {command:?} taken")),
+            Ok(Some(why)) => {
+                self.lines
+                    .push(format!("at {at} ms: {command:?} refused: {why}"));
+                return false;
+            }
+            Err(why) => {
+                self.lines.push(format!(
+                    "at {at} ms: {command:?}: the session's error: {why}"
+                ));
+                return false;
+            }
+        }
+        let place = self.shown();
+        // The hired hero's visit (`town_tavern_click`'s `town_visit_buildings` 0x5D846C): its
+        // boxes and level-ups from the hire's events.
+        let events = self.s.last_events();
+        let view = self.s.view();
+        let after = self.facts_after(at, place);
+        let facts = match after {
+            Ok(facts) => &self.chain.push(facts).item,
+            Err(why) => {
+                self.lines
+                    .push(format!("at {at} ms: the facts after it: {why}"));
+                return false;
+            }
+        };
+        let heroes = (view.as_ref())
+            .and_then(|view| Bars::of(view, facts, place))
+            .map_or([None, None], |bars| [None, bars.heroes[1]]);
+        let visiting = levels::visiting(
+            &events,
+            heroes,
+            (view.as_ref(), self.s.rules()),
+            self.kit.texts,
+        );
+        if !visiting.boxes.is_empty() {
+            self.lines.push(format!(
+                "at {at} ms: the hired hero's visit's boxes: {:?}",
+                visiting.boxes
+            ));
+        }
+        match facts.town(&mut self.kit, place) {
+            Ok(shown) => self.screen.give(shown),
+            Err(why) => {
+                self.lines.push(format!("at {at} ms: {why}"));
+                return false;
+            }
+        }
+        self.after_hire = Some((facts, self.screen.taken() + 1));
+        self.levels.extend(visiting.levels);
+        self.screen.build_visit(visiting.steps);
+        true
     }
 
     /// The hire closed at the model's `at` (E24 M7 T5d2): after a purchase the facts after it
@@ -2546,6 +2794,10 @@ impl<'f, 's> Hosted<'f, 's> {
         // The University's (E24 M7 T6e1: its decision the session drops with the turn's end).
         self.university = None;
         self.pending_university = None;
+        // The tavern dialog's (E24 M7 T6e2: on another player's turn it sends nothing).
+        self.tavern = None;
+        self.pending_tavern = None;
+        self.after_hire = None;
         self.after_show = None;
         // The visit's level-ups (E24 M7 T6d4 part b: never on another's turn; a session's error).
         self.levels.clear();
@@ -2646,6 +2898,12 @@ impl<'f, 's> Hosted<'f, 's> {
             }
             Ask::University(bar) => {
                 self.university_open(at, bar, now);
+                return true;
+            }
+            // The tavern dialog (E24 M7 T6e2, design-m7 §7.71): M6's over the screen, its rumour
+            // and Thieves' Guild the session's, its Recruit the town's hire.
+            Ask::Tavern => {
+                self.tavern_open(at, now);
                 return true;
             }
             _ => {}
@@ -3711,6 +3969,11 @@ impl<'f, 's> Hosted<'f, 's> {
             self.university_input(t, input, now);
             return;
         }
+        // And the tavern dialog (E24 M7 T6e2).
+        if self.tavern.is_some() && self.end.is_none() {
+            self.tavern_input(t, Some(input), now);
+            return;
+        }
         let Given::Event(event, _) = *input else {
             return;
         };
@@ -3743,6 +4006,9 @@ impl<'f, 's> Hosted<'f, 's> {
         }
         if let Some(university) = &mut self.university {
             self.heard.extend(university.sounds());
+        }
+        if let Some(tavern) = &mut self.tavern {
+            self.heard.extend(tavern.sounds());
         }
         if let Some(hero) = &mut self.hero {
             self.heard.extend(hero.sounds());
@@ -3781,6 +4047,11 @@ impl Dialog for Hosted<'_, '_> {
             self.poll_screen(t);
         }
         self.play(t, None, now);
+        // The tavern dialog's pass (E24 M7 T6e2): its rumour and guild asked again, its clip's
+        // frame followed.
+        if self.end.is_none() && self.tavern.is_some() {
+            self.tavern_input(t, None, now);
+        }
         // A portrait's hero screen's pass (E24 M7 T6d4): its spell book's facts asked again; on
         // another player's turn a kept message closes it first (its memories kept), then the
         // town screen below.
@@ -3824,6 +4095,7 @@ impl Dialog for Hosted<'_, '_> {
             .is_none_or(|(at, f)| change > at || f != fade || self.end.is_some_and(|e| at < e))
             || self.hire.as_ref().is_some_and(Recruit::changed)
             || self.university.as_ref().is_some_and(University::changed)
+            || self.tavern.as_ref().is_some_and(Tavern::changed)
             || self.hero.as_ref().is_some_and(HeroScreen::changed)
     }
 
@@ -3857,6 +4129,10 @@ impl Dialog for Hosted<'_, '_> {
                 if let Some(hero) = &mut self.hero {
                     hero.draw(screen)?;
                 }
+                // The tavern dialog (E24 M7 T6e2), its clip's frame and its guild's window.
+                if let Some(tavern) = &mut self.tavern {
+                    tavern.draw(screen)?;
+                }
             }
         }
         self.drawn = Some((t, fade.unwrap_or(0)));
@@ -3869,7 +4145,9 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn waits(&self) -> bool {
-        self.held.is_some() || self.hero.as_ref().is_some_and(HeroScreen::waits)
+        self.held.is_some()
+            || self.hero.as_ref().is_some_and(HeroScreen::waits)
+            || self.tavern.as_ref().is_some_and(Tavern::waits)
     }
 
     // The next of the map's fade out's steps at the opening, the model's own (its frame steps, its
@@ -3892,7 +4170,10 @@ impl Dialog for Hosted<'_, '_> {
                 .chain(self.screen.next_due())
                 .min(),
         };
-        next.map(|ms| self.began.saturating_add(u64::from(ms)))
+        let next = next.map(|ms| self.began.saturating_add(u64::from(ms)));
+        // The tavern dialog's clip's next frame (E24 M7 T6e2), the host's millisecond.
+        let clip = self.tavern.as_ref().and_then(Tavern::due);
+        next.into_iter().chain(clip).min()
     }
 
     // A portrait's hero screen's cursor its own (E24 M7 T6d4: M6's, as over the map).
@@ -3924,6 +4205,7 @@ impl Dialog for Hosted<'_, '_> {
                 .university
                 .as_ref()
                 .is_some_and(University::hides_cursor)
+            || self.tavern.as_ref().is_some_and(Tavern::hides_cursor)
     }
 
     fn busy(&self) -> bool {
