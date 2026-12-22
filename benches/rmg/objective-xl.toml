@@ -1,0 +1,30 @@
+# Instruction-count baseline of one `cargo xtask bench-check` workload (valgrind/callgrind, event
+# Ir); the directory names the owning lane (lanes.toml). Counts are deterministic for a given
+# toolchain + target + source and are compared only when both match this file. A change above
+# `threshold_percent` fails verify. Update intentionally with
+# `cargo xtask bench-check --update --workload <name>` and state the reason in the commit message.
+
+toolchain = "rustc 1.97.0 (2d8144b78 2026-07-07)"
+target = "x86_64-unknown-linux-gnu"
+
+[workload]
+description = "E30 T2e: the objective map generator (h3_rmg::generate with Generator::Objective, ADR-0032) by the preset sod:default on the settings of rmg/generate-xl: 2 extra-large maps with an underground and normal water, the players and computers drawn from the choices stream (seeds 1 and 2), at the preset's work and tries; 26 530 505 251 Ir, 2.15 times generate-xl's on these two maps. That is not the budget of E30's decision 6 (at most twice the original's over the maps of a size), which benches/rmg/budget.sh measures: 1.69 over 18 maps of this size and level count; counts only inside h3_cli::rmg::bench::generation, a call of h3_rmg::generate alone. A change of the preset's work or weights moves the count: update it with the preset"
+args = [
+    "rmg",
+    "bench",
+    "--size",
+    "xl",
+    "--levels",
+    "2",
+    "--water",
+    "normal",
+    "--seed",
+    "1",
+    "--maps",
+    "2",
+    "--preset",
+    "sod:default",
+]
+collect = "h3_cli::rmg::bench::generation"
+instructions = 26530505251
+threshold_percent = 2
