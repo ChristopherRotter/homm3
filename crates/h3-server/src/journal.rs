@@ -205,7 +205,7 @@ pub(crate) fn create_dir(dir: &Path) -> io::Result<()> {
 /// to append (no write-data access), and the log is cut here and in [`append_line`]. One writer
 /// per log (the data directory's lock, the log's own lock) appends by writing at its end.
 pub(crate) fn open_log(path: &Path) -> io::Result<(Log, String)> {
-    let dir = path.parent().unwrap_or(Path::new("."));
+    let dir = crate::parent(path);
     create_dir(dir)?;
     #[cfg(unix)]
     let new = !path.exists();
@@ -348,7 +348,7 @@ pub(crate) fn replace(path: &Path, text: &str) -> io::Result<()> {
 
 /// [`replace`] for bytes (E24 M8 T2c1: a host's stored map).
 pub(crate) fn replace_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let dir = path.parent().unwrap_or_else(|| Path::new("."));
+    let dir = crate::parent(path);
     fs::create_dir_all(dir)?;
     let mut part = path.as_os_str().to_owned();
     part.push(".part");
@@ -401,8 +401,8 @@ impl Writer {
         #[cfg(unix)]
         {
             File::open(dir)?.sync_all()?;
-            if new_dir && let Some(parent) = dir.parent() {
-                File::open(parent)?.sync_all()?;
+            if new_dir {
+                File::open(crate::parent(dir))?.sync_all()?;
             }
         }
         Ok(Self { file, path })

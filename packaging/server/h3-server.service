@@ -9,9 +9,10 @@ Documentation=file:///opt/h3-server/README.md
 # The other servers' cards are fetched at the start.
 Wants=network-online.target
 After=network-online.target
-# A configuration that does not load fails at once: five starts in five minutes, then it stays down.
-StartLimitIntervalSec=300
-StartLimitBurst=5
+# A server that crashes as it starts is tried ten times, for about a minute, then it stays down.
+# Your own restarts count too: room for ten in two minutes.
+StartLimitIntervalSec=120
+StartLimitBurst=10
 
 [Service]
 # No `ExecStartPre=` with `h3-server check`: a start refuses by itself what would not start, and the
@@ -27,6 +28,9 @@ KillSignal=SIGTERM
 TimeoutStopSec=30
 Restart=on-failure
 RestartSec=5
+# Its exit code for a configuration it refuses, or a file it names: the next start would fail
+# alike, so it stays down until you repair that and start it.
+RestartPreventExitStatus=78
 
 # A user of its own that stays (not DynamicUser): the operator's commands (rebind, backup) run as
 # it beside the service, so that every file in the data directory has one owner.

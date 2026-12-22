@@ -386,7 +386,8 @@ async fn the_operator_rebinds_an_account_while_the_server_is_stopped() {
     let busy = crate::rebind(&config, "alice", &new).unwrap_err();
     assert!(busy.0.contains("in use"), "{busy}");
     let second = start(&config).await.unwrap_err();
-    assert!(second.0.contains("in use"), "{second}");
+    assert!(second.why.0.contains("in use"), "{second}");
+    assert!(!second.lasting, "the other may stop");
     running.shutdown().await;
     let refused = [
         ("bob", new.as_str(), "no account"),

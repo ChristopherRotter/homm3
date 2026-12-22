@@ -122,7 +122,7 @@ id = "arena"
 name = "Arena"
 scenarios = ["../../packs/synthetic/scenarios/duel.toml", "../../packs/synthetic/scenarios/full.toml"]
 profile = "synthetic:strict-fixed"   # every flagged bug fixed where results count: no leak of the
-                                     # hidden obstacles by Quicksand's and Land Mine's draws (BAT-QUIRK-4; README.md)
+                                     # hidden obstacles by Quicksand's and Land Mine's draws (README.md, "Ladders")
 accept_ms = 30000               # both players accept a match within it
 grace_ms = 300000               # a player away longer at once forfeits
 grace_total_ms = 600000         # a player away longer in all in one game forfeits

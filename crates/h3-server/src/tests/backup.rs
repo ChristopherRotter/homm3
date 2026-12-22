@@ -434,7 +434,7 @@ async fn an_older_releases_data_directory_is_upgraded_and_brought_back() {
     fs::write(&log, newer).unwrap();
     let error = start(&config).await.unwrap_err();
     for part in ["the log is in format 2", "up to 1", "restoring the backup"] {
-        assert!(error.0.contains(part), "{part}: {error}");
+        assert!(error.why.0.contains(part), "{part}: {error}");
     }
     let error = backup(&path, &dir.join("newer")).unwrap_err();
     assert!(error.0.contains("the log is in format 2"), "{error}");
@@ -477,7 +477,7 @@ async fn a_start_that_fails_ends_no_game_and_leaves_the_logs_to_the_older_build(
         (&unnamable, "card breaks its bounds"),
     ] {
         let error = start(config).await.unwrap_err();
-        assert!(error.0.contains(why), "{why}: {error}");
+        assert!(error.why.0.contains(why), "{why}: {error}");
         assert_eq!(files_of(&data), before, "{why}");
     }
     drop(taken);
@@ -865,7 +865,7 @@ async fn a_restore_checks_everything_first_and_fills_an_empty_data_directory_onl
     fs::write(data.join("players.log"), &whole).unwrap();
     let half = files(&data);
     let error = start(&config).await.unwrap_err();
-    assert!(error.0.contains("an unfinished restore"), "{error}");
+    assert!(error.why.0.contains("an unfinished restore"), "{error}");
     let why = refused(restore(&path, &from));
     assert!(why.contains("not empty"), "{why}");
     let mut left = files(&data);

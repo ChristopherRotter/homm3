@@ -1,5 +1,5 @@
 # The configuration of a server for real games, as it comes in the archive. It starts as it is and
-# is then open to this machine alone; the lines marked TO DO are what a public server needs.
+# is then open to this machine alone; the lines marked TO DO are what a server for others needs.
 #
 #   ./h3-server server.toml          (Windows: h3-server.exe server.toml)
 #
@@ -10,19 +10,20 @@
 [server]
 # The address it listens on: this machine's own, so that nobody else reaches it. It speaks without
 # encryption; on the internet leave this line and put a TLS proxy in front (README.md, "On the
-# internet"). For a home network without the internet: "0.0.0.0:7878", and
-# as `public_url` "ws://" with this machine's address there ("ws://192.168.1.5:7878").
+# internet"). For a home network without the internet: "0.0.0.0:7878" (README.md, "At home").
 bind = "127.0.0.1:7878"
 
-# TO DO: the address your players dial, which their logins sign. Without it only a login from this
-# machine works.
+# TO DO: the address your players type, letter by letter: their programs refuse a server that calls
+# itself anything else. At home "ws://" with this machine's address there ("ws://192.168.1.5:7878").
+# Without the line only players on this machine get in.
 # public_url = "wss://h3.example.org"
 
 # The proxy on this machine names each player's own address, which the limits count.
 trusted_proxies = ["127.0.0.1"]
 
 # Everything the server writes: its key, the accounts, the games, the ratings. Secret, and the one
-# folder to back up. As a service: "/var/lib/h3-server".
+# folder to back up. TO DO for the systemd service: "/var/lib/h3-server", the one place it can write
+# to.
 data = "data"
 
 # TO DO: what players see of the server when they look for one.

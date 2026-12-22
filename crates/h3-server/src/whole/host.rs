@@ -336,7 +336,7 @@ impl Store {
             return Ok(false);
         }
         let from = file(&self.data, hash);
-        journal::create_dir(path.parent().unwrap_or_else(|| Path::new(".")))?;
+        journal::create_dir(crate::parent(path))?;
         if fs::hard_link(&from, path).is_err() {
             fs::copy(&from, path)?;
         }
