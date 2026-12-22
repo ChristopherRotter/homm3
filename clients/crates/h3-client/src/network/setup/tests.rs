@@ -10,6 +10,8 @@ use h3_view::shell::{Ended, keys::Command, scenario};
 
 use super::*;
 
+mod late;
+
 const LAYOUT: &str = include_str!("../../../../../layouts/shell.toml");
 
 /// Everything asked, as text.
@@ -96,11 +98,11 @@ fn map(name: &str) -> Entry {
     }
 }
 
-/// The single screen over two maps, its chat's texts their keys.
-fn single() -> Scenario {
+/// A network game's texts, their keys.
+fn texts() -> Texts {
     let layout = parse_layout(LAYOUT).unwrap();
     let line = |s: &str| format!("{NAMED}{s}{SAID}");
-    let texts = Texts {
+    Texts {
         chat: Some(ChatTexts {
             look: layout.scenario.chat,
             switch: ["show", "hide"].map(String::from),
@@ -119,11 +121,16 @@ fn single() -> Scenario {
         }),
         labels: BTreeMap::new(),
         ..Texts::default()
-    };
+    }
+}
+
+/// The single screen over two maps, its chat's texts their keys.
+fn single() -> Scenario {
+    let layout = parse_layout(LAYOUT).unwrap();
     Scenario::new(
         layout.scenario.dialog,
         (layout.scenario.list, layout.scenario.description),
-        texts,
+        texts(),
         vec![map("Alpha"), map("Beta")],
         h3_render::Bugs::Fixed,
     )

@@ -247,6 +247,13 @@ fn the_host_changes_its_own_row_and_a_computer_s_never_a_guest_s() {
             Ask::Set(3, Change::Bonus(Bonus::Artifact)),
         ]
     );
+    // The guest's handicap alone, though its row shows its resource under a Random town as Random.
+    table.setup.slots[1].as_mut().unwrap().record.bonus = Bonus::Resource;
+    table.tell(&Cause::Changed);
+    click(table.screen(0), advanced::HANDICAP + 1);
+    table.pass();
+    let handicap = Ask::Set(1, Change::Handicap(1));
+    assert_eq!(asks(&mut table), [handicap]);
     // A click of the guest's row's button, were one there: nothing.
     table.screen(0).row_asked(advanced::TOWN_LEFT + 1);
     table.screen(0).row_asked(270);
