@@ -210,17 +210,25 @@ pub const fn lost(end: Option<&End>, gone: Option<&Gone>, over: bool) -> bool {
 }
 
 /// The session of the seat `online` closed after play ended as `end` (none: without a window):
-/// the server left where the seat still holds its connection ([`crate::remote::Remote::part`]),
-/// and its token in `seats` forgotten once it takes nothing again ([`lost`]); a seat that can be
+/// the server left where the seat still holds its connection ([`crate::remote::Remote::part`]; its
+/// goodbye waited for where the program ends with the session, `ends`, else not:
+/// [`crate::remote::Remote::part_at_once`]), and its token in `seats` forgotten once it takes nothing again ([`lost`]); a seat that can be
 /// taken again stays kept (the window closed, the game paused, the connection lost). What happened
 /// goes to `lines`.
 ///
 /// The last call on a server's seat: `connect`'s, and the shell's after its play.
-pub fn closing(online: &Online, end: Option<&End>, seats: &Seats, lines: &mut Vec<String>) {
+pub fn closing(
+    online: &Online,
+    (end, ends): (Option<&End>, bool),
+    seats: &Seats,
+    lines: &mut Vec<String>,
+) {
     let remote = online.host();
     let lost = lost(end, remote.gone(), online.result().is_some());
-    if remote.gone().is_none() {
-        remote.part();
+    match (remote.gone(), ends) {
+        (None, true) => remote.part(),
+        (None, false) => remote.part_at_once(),
+        _ => {}
     }
     if lost {
         let forgotten = seats.forget(remote.address(), remote.game(), remote.player().raw());

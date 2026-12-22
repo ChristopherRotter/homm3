@@ -735,6 +735,26 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             resource: Handle::from_raw(resource),
             amount,
         },
+        G::TradeOpened { player, trade } => GameEvent::TradeOpened {
+            player: p(player),
+            trade: super::game::trade_back(trade),
+        },
+        G::TradePassed { player, visited } => GameEvent::TradePassed {
+            player: p(player),
+            visited,
+        },
+        G::TradeClosed { player } => GameEvent::TradeClosed { player: p(player) },
+        G::ResourceSent {
+            player,
+            from,
+            resource,
+            amount,
+        } => GameEvent::ResourceSent {
+            player: p(player),
+            from: p(from),
+            resource: Handle::from_raw(resource),
+            amount,
+        },
         G::OfferOpened {
             player,
             hero,
@@ -1436,6 +1456,13 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             resource: Handle::from_raw(6),
             amount: 500,
         },
+        // E24 M6 T9 (v161).
+        GameEvent::ResourceSent {
+            player: P0,
+            from: PlayerId::new(1),
+            resource: Handle::from_raw(6),
+            amount: 500,
+        },
         GameEvent::OfferOpened {
             player: P0,
             hero,
@@ -1587,6 +1614,20 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             player: P0,
             heroes: [hero, HeroId::new(5)],
         },
+        // E24 M6 T9 (v161, GAM-TEM-005).
+        GameEvent::TradeOpened {
+            player: P0,
+            trade: h3_game::Trade {
+                heroes: [hero, HeroId::new(5)],
+                players: [P0, PlayerId::new(1)],
+                visited: false,
+            },
+        },
+        GameEvent::TradePassed {
+            player: P0,
+            visited: true,
+        },
+        GameEvent::TradeClosed { player: P0 },
         // E10 T3b1 (v89, GAM-TEM-003): the meeting's ally's hero, each part kind once.
         GameEvent::MeetingPartSeen {
             player: P0,
@@ -2550,7 +2591,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
 fn every_event_maps_back_for_its_viewers_and_round_trips() {
     let all = every_event();
     let distinct: BTreeSet<String> = all.iter().map(kinds).collect();
-    // The game's 49 kinds of event (the adventure's as one; E08 T114a2: `ExchangeOpened`; T114b:
+    // The game's 71 kinds of event (the adventure's as one; E08 T114a2: `ExchangeOpened`; T114b:
     // `GarrisonChanged`, `GarrisonStackSeen`; E09 T37a: `TavernOffered`, `TavernPartSeen`; T38a1:
     // `HeroHired`, `HiredPartSeen`; T39a: `TavernOpened`; T39b2: `ThievesGuildSeen`,
     // `GuildPartSeen`; E08 T133b: `MarketOpened`; T134a: `AltarOpened`; T134b1:
@@ -2559,8 +2600,9 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
     // T3b2: `HeroStackSeen`; T4: `LastTownLost`, `DaysLeft`, `PlayerDefeated`, `GameOver`; T6a:
     // `PlayerHandedOver`; F5: `WalkOpened`; E12 T9b: `PlayerTakenOver`; E12 T32: `HeroGlanced`
     // and `HeroStackGlanced` in `HeroStackSeen`'s place; E24 M8 T6c: `QuickCombatSet`; M7 R6:
-    // `TownCreaturesAdded`).
-    assert_eq!(distinct.len(), 67, "{distinct:?}");
+    // `TownCreaturesAdded`; M6 T9: `ResourceSent`, `TradeOpened`,
+    // `TradePassed`, `TradeClosed`).
+    assert_eq!(distinct.len(), 71, "{distinct:?}");
     for viewer in [P0, P1] {
         let wire = events(&all, Viewer::Player(viewer));
         check(&all, viewer, &wire);

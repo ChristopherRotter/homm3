@@ -167,6 +167,10 @@ pub enum Manage {
         /// The creature the stack becomes: checked against the specialty's, never trusted.
         target: CreatureTypeId,
     },
+    /// Passes the action of the open trade, a network game's meeting of two humans' heroes, to its
+    /// other player (GAM-TEM-005; E24 M6 T9: the exchange screen's button 302): the acting player's
+    /// alone, the visited hero's owner's too, whose turn it is not.
+    Pass,
 }
 
 /// Why a management command was rejected; nothing changed.
@@ -197,6 +201,11 @@ pub enum ManageError {
     /// E12 T46): a hero without an upgrade specialty, a creature it does not upgrade, another
     /// target than its own (a town's upgrade too).
     NoUpgrade,
+    /// The action passed with no trade open (GAM-TEM-005; E24 M6 T9): the actor meets no other
+    /// human's hero in a network game.
+    NoTrade,
+    /// The trade's other player acts (GAM-TEM-005): nothing is moved until it passes the action.
+    NotActing,
 }
 
 impl ManageError {
@@ -228,6 +237,8 @@ impl fmt::Display for ManageError {
             Self::NoUpgrade => {
                 f.write_str("the hero's specialty does not upgrade the stack into that creature")
             }
+            Self::NoTrade => f.write_str("no meeting with another player's hero to pass"),
+            Self::NotActing => f.write_str("the meeting's other player acts"),
         }
     }
 }

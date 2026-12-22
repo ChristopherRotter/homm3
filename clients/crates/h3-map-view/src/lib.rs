@@ -59,6 +59,7 @@ pub mod army;
 pub mod art;
 pub mod asks;
 pub mod batch;
+pub mod battle_chat;
 pub mod book;
 pub mod casts;
 pub mod check;

@@ -1464,7 +1464,8 @@ letters and digits):
 | A hot seat | the lines shown only; `ping` its system line alone |
 
 **Not built:** `MCL-STUB-36` (a single game's cheat codes, the edit's line check against its box,
-the chat's wrapped lines' count); the chat frozen through a battle (`chat_freeze`).
+the chat's wrapped lines' count). (The chat in a battle: §8.55; `chat_freeze` holds it only while
+the battle's screen is made.)
 
 **Run by hand** (two windows under Xvfb against a local `h3-server`, Judgement Day, Purple the
 server's computer; xdotool; not kept): Red typed `hello` (the edit over its status bar, the
@@ -2025,8 +2026,8 @@ client lane's code: `cross-lane`, with the user's consent; the warnings' schedul
 clock**: the turn's timer stops for every battle, against monsters or another human, its time given
 back; the network game's only timeouts in a battle are its boxes' 15 s. The turn timer's warnings
 (`turn_timer_poll` 0x557AF0) go into the screen chat as "<SYSTEM>:" (GENRLTXT 54) and GENRLTXT 627,
-628 or 630 by the time left, with `timeover.wav`; the chat is frozen through a battle
-(`chat_freeze` 0x554050). Its expiry's text (GENRLTXT 202) moves on to the next turn: none of the
+628 or 630 by the time left, with `timeover.wav` (*corrected at §8.55:* that chat goes on over the
+battlefield; `chat_freeze` 0x554050 holds it only while the battle's screen is made). Its expiry's text (GENRLTXT 202) moves on to the next turn: none of the
 original's texts says a battle's time ran out. Nothing read anew: no question raised.
 
 **The shape** (*provisional*; M8's review list: a deviation, the original has no battle clock;
@@ -2035,7 +2036,8 @@ turn timer's schedule with the allowance's base as the limit (`clock::points`: t
 quarter of the base on, half of a base of a minute or less, then `next` from each point, each
 warning just after its point): with the server's default 3 minutes 2.2 minutes, 44 seconds, 9 … 1
 seconds (the queue's "1.5 minutes, 59 seconds" is the 2-minute schedule's); with the runner's 30 s
-14, 9 … 1 seconds. The same texts and the warning's sound, written into **the battle's log** (the
+14, 9 … 1 seconds. The same texts and the warning's sound, written into **the battle's log** (*until
+§8.55: since then into the chat over the battlefield, and no battle has a limit by default*; the
 host's line, after the battle's own lines at that time; two entries show, a long line wraps into
 the next). A warning comes each time the clock falls past a point since the last reading (one
 however many it passed; an increment that lifts it above a point passed arms that point again:
@@ -2510,7 +2512,7 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   against 50 Royal Griffins whose retreat question the server asks (the hero given 2000
   experience, BAT-AI-024's floor), its OK the Retreat; the offer needs an enemy hero (none in a
   battle against monsters). The reference: the original's result window over the map is ours
-  pixel for pixel but the clip's slot, where the original plays the clip (`MCL-STUB-41`); a hot
+  pixel for pixel but the clip's slot, where the original plays the clip (since §8.54 ours too); a hot
   seat's hidden question stays out of its record (`MCL-STUB-40`).
 
 **The tests** (by stage):
@@ -4664,3 +4666,241 @@ the end.
 **Sounds:** none new; the buttons through `h3-ui`'s press as before.
 
 **Left:** the shots of `net-17` to `net-19`; a guest's share (`MCL-STUB-54`).
+
+### 8.53 The second hand test's sound: whose turn, the volumes, the focus (M8, 2026-12-22)
+
+The user's second run of kit `m8a` (`red.txt`, `blue.txt`, his notes): the main theme went on without
+the focus and in the lobby; Music and Sound Volume did nothing but in a battle; on Blue's own turn a
+tune of another's turn played on and the map was not heard; after "the game stops for today" the main
+menu was silent. Five causes, none of them the network's alone:
+
+| Finding | Cause | Had it |
+|---|---|---|
+| The volumes do nothing on the map | `h3-map-client`'s `audio::Player` played at 127 whatever the settings (its header: "no settings yet"; the settings came with E27 and reached the battles alone), so Blue's music at 0 was as loud as Red's | every play: single, hot seat, network; the town and every window over the map too |
+| `AITheme` through the own turn | another's turn asked its tune, the own start asked nothing: `Loop::day_start` left the terrain's track to the hero's selection, which asks only where the terrain **differs** from the last one asked; on an all-grass map it never does | single player and network (a hot seat's cover forgets the terrain and asks) |
+| The own turn's sounds "not heard" | that tune over them: they were played (the cues' log of a run on his map: the step, its stop, the pickup), but `AITheme1` is 9 dB louder than `Grass` (−19.8 to −28.8 dB of the full scale over 20 s) and 4 dB above the hooves (`horse02.wav` −24.0), which stand 5 dB over `Grass`; and his turn began without a sound, the original's `SysMsg.wav` not built | network |
+| Music behind another window, in the menus | the shell never looked at the focus; the map took a window as in front when it began (a guest's is not: its host pressed Begin) | the shell in every mode; the map's start in every mode |
+| Silent menus after play | the last focus change play told the shared sound stood for good: a game that ends while the window is behind, or by the click that brought it to the front (that click ends the loop before its focus is read), left the music's model without the focus, and nothing in the shell gave it back | every way out of play, every mode |
+
+Two more found on the way: a process whose settings are both 0 opened no sound device, so a volume
+raised in play was never heard; and one begun in play (`--online`) lent its sound while `MainMenu` was
+still decoding, which held the music's thread (`Track::Decoding`) through the whole of play.
+
+**Read** (`docs/exe/map.toml`, the sound ledger's rows):
+
+- **The sound manager's +0x84** (a flag whose "meaning not read" stood in the map): while it is 0
+  every request is dropped, of music (`play_music` 0x59ACD6), of a sample (`play_sample` 0x59A234,
+  `play_sound_async` 0x59A5B7), of the ambient loops (0x4183E0), the volumes' and the focus's too.
+  Another player's turn clears it right after asking for one of `AITheme0` to `AITheme2`
+  (`next_player_turn` 0x4C7542, 0x4C754F: a computer's, and in a network game another human's, whose
+  record has +0xE1 clear); the request ends every sample first. A button's press, the chat's samples
+  and the system options' bars set it for their own call. So **another's turn is its tune alone**: its
+  heroes' steps, the terrains they cross, the viewer's own selections and a town screen opened
+  meanwhile are silent. Design §5.16 had read the steps' code without the flag.
+- **The own turn's start** (`player_turn_start`): +0x84 set (0x4CC867), then the map's screen entered
+  anew (0x4CC88A, `adventure_view_enter`): **the terrain's track of the view's middle asked for whatever
+  was asked before**, the ambient loops restarted; then the selection. In a network game first
+  (`turn_start_screen` 0x419E00, `network_turn_window` 0x419C80): the window restored and raised, the
+  music faded out, `SysMsg.wav`, the box "%s's turn." (15 s, then again); after it one `AITheme` more
+  (0x419FA8), which the terrain's request right behind it replaces before it opens or fades out after
+  its 0.9 s fade in; 6 s later the terrain's again (0x408935), a repeat.
+- **The menus:** `MainMenu` is asked by the main menu, New Game's and Load Game's; nothing in the
+  Multiplayer dialog, the scenario screen of a host or a guest or the loading screen asks for, stops or
+  fades music. It plays on until the map asks for its own (MCL-Q185).
+- **The focus** in the menus as everywhere: the samples stopped, the music faded out, the clips paused
+  outside a network game (0x4F7E5E to 0x4F7E96). On another's turn the loss is dropped with the rest
+  (+0x84), so its tune plays on behind other windows (MCL-Q187: not built).
+- **The volumes** (`system_options_proc` 0x5B3466, 0x5B3549): at the bar's press, each its own.
+
+**Built:**
+
+- `h3_map_view::sound`: `Sound::heard` (the flag), `others_turn` (the loops and the step ended, the
+  tune, then nothing), `own_turn`, `defended` (0x4AE1BB: the viewer's battle on another's turn is
+  heard), `always` (a press, the chat). The timeline: `Loop::others_sound` at another's start and at a
+  map entered in one, `Loop::defended_sound` at the return from the viewer's battle in one (a
+  computer's: `computer_turn_music` 0x4AE8D8, the ledger's *missing* row; after another human's attack
+  nothing asked and the map heard on, as the original), `Loop::own_sound` before the own start's redraw, in a server's view with `sysmsg.wav` first.
+- `h3-map-client`: `audio::Levels` through `sound_volume`; `Cue::Volumes` from a hosted dialog
+  (`Dialog::volumes`, told once a change); `Session::volumes` at a view's start, after the system
+  options and after every battle (`Dialogs::read_again`: the combat options write the same file); the
+  focus as the window has it at a view's start; after a hot seat's cover the music comes back only with
+  the focus. A window without a host's settings (`h3-map-view`) plays at its loudest as before.
+- `h3-client`'s shell: the device always opened; `HostSound::window_focus` on every turn of its loop
+  (the music fades, clips play silent beside their pictures; what play left is set right by the same
+  call); the presses', the chat's and the end screens' sounds by the settings of now; `MainMenu` still
+  decoding lent as missing; play's refusal box asks for `MainMenu`.
+- **The logs say what played:** `<ms> ms: the music <track>` in every view's report, `the music
+  <track>, volume <v> of 127` in the shell's; `connect --window --cues <file>`.
+
+**Known differences,** each registered: the way back from a volume of 0 (`MCL-STUB-82`), the shell's
+clips without the focus (`MCL-STUB-83`), the "your turn" box (`MCL-STUB-81`, MCL-Q186), the other
+players' tune without the focus (MCL-Q187: silent as on every other turn since M3, and as the user's
+note asks; his answer is open). *Not comparable:* whether the own turn's second `AITheme` sounds for its
+0.9 s before the terrain's track, a race of two threads in the original; here it does not.
+
+**Sounds:** `sysmsg.wav` at the own turn's start in a server's game; `docs/exe/sounds.toml`: 0x408935,
+0x419D04, 0x4C6F76, 0x4C6FB6 built, 0x419DC8 `MCL-STUB-81`.
+
+**Checked in two windows** (Xvfb, SDL's dummy sound; the kit's map, both programs' own logs): from the
+menus through the lobby and Begin into two days; the focus taken from Red in the lobby (`MainMenu` out
+and back) and from Blue at Begin (held from its map's start); a guest's map starts with `AITheme1`
+alone; each own turn `Grass` again, a step's hooves and a pickup in the cues' log; the music from 1 to
+6 in System Options and at 6 in the main menu after Save's end; two processes begun in play
+(`--online`), Red's box closed without the focus, Blue's settings both 0 at its start and 9 set there:
+both main menus ask for `MainMenu` at the volume set.
+
+**Left:** the three stubs and MCL-Q185 to Q187; the other settings of the system options on the map (the
+speeds, Show Route, the reminder) are still read by nothing there.
+
+### 8.55 A battle's time and its chat (M8, 2026-12-22)
+
+The user's word on the second hand test's "3 minutes a side, 10 seconds more a move, the battle's text
+line warns": *"Not enough for testing and recording results, and it would probably be better to use the
+chat rather than the battle log to display it. Also, it should default to unlimited time in battles,
+unless specifically set by the host or server (ranked)"*.
+
+**No limit by default** (the server; protocol **v160**, `cross-lane`): `Clock::battle` is an
+`Option<Allowance>`, none by default, also under a limited turn. Only `battle_ms` above 0 in a `[[map]]`
+or a `[[host_rules]]` sets one (0 or absent: none; `battle_increment_ms` counts with it, 10 s where it is
+left out). Set, all is as before (SRV-Q32: under a limited turn, Fischer's). What follows:
+
+- *Unchanged without a limit:* the attacker's turn's timer stops through the battle and goes on after it
+  with what it had left; `GameClock::battle` tells no clock then. A battle against monsters runs on the
+  turn's time as before.
+- **The consequence:** a player who sits in such a battle holds the other for as long as it stays
+  connected, as in an unlimited turn; a dropped connection keeps its own grace (`whole_grace_ms`, 5
+  minutes, then the server's computer plays on). A ranked server sets `battle_ms`.
+- *On the wire:* `OfferClock::battle_ms` is `Option<u32>` (none: no limit, `increment_ms` 0). *In the
+  journal* the first line's `battle_ms` may be null (format 3 still); a game begun before keeps the
+  three minutes it was begun with, as its clock is its own for life.
+- *Who had the default:* the duel's and the re-join's runners set their limit themselves and keep it; the
+  other runners, the kit's server and the in-process hot seat (whose clock stands in a battle anyway,
+  MCL-Q75) have none now. The ladders' games are battles alone and never had a clock.
+- *The client:* `Session::turn_held` read "a battle's clocks are told" as "against another player's side"
+  and now reads the stopped timer with a battle of the viewer's open (a hidden battle without a limit
+  would have run the map's timer on).
+
+**The original's battle has the map's chat** (read anew: `combat_dialog_create` 0x4721D0, 0x472600 to
+0x472850, 0x473290). §8.30 and §8.37 said the chat is frozen through a battle: wrong. `chat_freeze` and
+`chat_thaw` stand both in `battle_start` (0x462D36, 0x463210), so it is held only while the battle's screen
+is made and shown. In the battle:
+
+- the same `screen_chat` is drawn at every redraw of the battlefield (0x494AAC), after the field and
+  before the army info windows, in a text of the combat dialog at (75, 100), 520 x 440, `medfont.fnt`,
+  colour 13, the newest line at the bottom: the map's own item but for its place; its lines live as there
+  (20 s from their first draw, a player's next ones 10 s more), so the turn's warnings, the other
+  players' lines (1004, 0x4744DE) and the system's all show there;
+- **Tab** opens an edit over the log's item, at (214, 563), 400 x 32, on both sides' turns; Enter says
+  the line, F1 to F8 whisper it, Escape closes it. The log's own lines are not written while it is open.
+  Escape keeps the typed line for the next Tab, where the map's empties it (MCL-Q191).
+
+**Built** (every battle play hosts: the network game, a hot seat and a single game show the map's chat
+and take a line, as the original's; before, none of the three showed the chat in a battle or let a line
+be typed there, and what another player said meanwhile showed only after it):
+
+- **`h3-map-view`**: `battle_chat::BattleChat`, the map's `clock::Chat` through one battle: its lines in at
+  the hand-over, aged by the battle's time, and back to the map after it (`Loop::chat_left`; the map's
+  clock stands meanwhile); each line's sound unless the chat's last one still plays (`Said::voice`).
+  `Said::Out`, the run-out's line; `timeline::sent`, a typed line for the map and the battle.
+- **`h3-ui`**: `chat::ChatKey` (moved from the map's keys) and `chat::ChatEdit`. **`h3-view`**: the battle's key
+  table takes them (`Context::Chat`; F2 and F3 whisper while a line is typed), `battle_chat::Shown` and the
+  layout's `[chat]`. **`h3-battle-client`**: `Hosted::chat`, `sample`, `typing`, `typed`, `take_sent`. The
+  host's line in the battle's log (`Hosted::say`, `Logged::Line`) is gone: nothing else wrote one.
+- **`h3-map-client`**: `window/talk.rs`: each host pass gives the chat what the others said, the
+  connection's and the seats' lines, the viewer's side's warnings and its run-out, and says the typed
+  lines; the report's `battle: <ms> ms in, a line in the chat: <text>`.
+
+The warnings keep the turn timer's schedule, read again for this (`turn_timer_poll` 0x557AF0: half the
+time, a minute, ten seconds, then each second to the last): one line a second at the end is the original's
+own. In the chat they stand in a column over the field, each for its 20 s, where the log showed two lines
+and gave them away to the battle's own.
+
+**Known differences** (`MCL-STUB-87`): the chat goes on behind an open box, the spell book and the options
+over the battle, where the original, whose dialogs' loops redraw no battle, shows a line once they close
+(here a limit's time runs there too); and a line being typed does not stop Auto Combat, as every key
+does in the original (Tab does here too).
+
+**The host's choice of a limit** has no control in the original: MCL-Q190.
+
+**Sounds:** the chat's four (`chat.wav`, `sysmsg.wav`, `playexit.wav`, `timeover.wav`) in a battle, through its
+effects' setting; the ledger's rows name `battle_chat.rs`.
+
+**Left:** `MCL-STUB-36`'s parts hold for the battle's edit too (its cheat codes, 0x472010; the line's
+width).
+
+### 8.54 The first game's end by hand (kit m8a) (M8, 2026-12-22)
+
+What the user met at the end of his second hand test's game: the mouse unseen under "You have been
+eliminated from the game!", the black before the defeat's film, no film in Quick Combat's result
+window. `cross-lane` client (`h3-view`, `h3-client`, `h3-sdl`), no server or protocol change.
+Everything is *provisional* but the user's calls.
+
+**The mouse** (`h3_map_view::timeline`). Read for it: the original counts its hides (`mouse_hide`
+0x50D540, `mouse_show` 0x50D5B0). `mouse_show` with 1 forgets the count: every message box does it as
+it opens (`message_box_build` 0x4F749D), so does a battle's end on the map (`adventure_battle`
+0x4AE91F, after the loser left). What another machine tells of the map (`network_map_message`
+0x482010, now read whole) hides nothing and dissolves nothing: a waiting player's mouse is its own.
+
+| State | Was | Modes |
+|---|---|---|
+| The viewer's hero fell on another's turn (the reported one): its dissolve hid the mouse, only that turn's end showed it | hidden on the map and under every box until the turn's end | network |
+| Another's pickup, boarding or landing in sight on such a turn: the same dissolve | the same | network |
+| Quick Combat's question and result window: the walk to the monster hid the mouse | hidden under both | all |
+| A box told on this machine's own computer's turn (a player vanquished) after a step in sight | hidden under the box | single, hot seat |
+| The box of a seat gone (the connection lost, the game paused) over play's last frame | as play left it: hidden after a walk | network |
+
+Now each box shows it (`Loop::open_box`; `leaving::gone` sets its arrow), the beaten hero's leave ends
+with it (`Loop::defended_left`), a computer's dissolve gives back what was before it
+(`Dissolving::shown`), and in a server's view another's dissolve leaves it alone. A computer's turn on
+this machine still hides it from its first step in sight to its end, as the original's.
+`Loop::mouse_held` asserts after every millisecond of every timeline test that a box shows the mouse,
+and that the map does while it takes the viewer's input.
+
+**The black at the end** (`h3_client::shell`, `black`). From the last box's OK to the first picture:
+
+| `end.online.toml`'s game, release, Linux | Before | Now |
+|---|---|---|
+| Back in the shell after play's last frame | 25 ms, of it the seat's close 8 ms | 20 ms, 3 ms |
+| Faded out (the original's three steps of 50 ms) after it | 266 ms | 249 ms |
+| Black until the lost screen's first picture | **2 108 ms** | **627 ms**, all of it the clip's own |
+| Black until the won screen's first picture | none | none |
+
+- *The seat's leaving* (network): play waited for the server's goodbye before it came back
+  (`Remote::part`, 2 s at most). The shell goes on after play, so it sends the leaving and goes on
+  too (`Remote::part_at_once`: the connection's thread sends what is queued, then closes); only a
+  program about to end waits.
+- *The original's own wait* (every mode): `scenario_lose_screen` sleeps 1.5 s in black, then the
+  clip's first six frames are black. The client's profile sleeps no more (`lost::slept`, MCL-Q188);
+  the original's profile and the replays are unchanged.
+- *Loaded ahead already:* the clips' bytes, their sound and `UltimateLose` and "Win Scenario" are read
+  and decoded on threads as the program starts, the clips' frames one at a time as they show. Nothing
+  of them was in the wait, on a slow disk neither. The won screen has no sleep: its first frame with
+  the score stands at the fade's end.
+- *The last frame:* the map without the box is shown before play ends (`window::last_frame`); the fade
+  began with the box still on it.
+- *Told in the log:* `play's end: back in the shell … ms after its last frame, faded out … ms after it,
+  the first picture after … ms of black`, and `the seat closed in … ms`: a player's own machine says
+  what it took.
+
+**The clip in Quick Combat's result window** (`MCL-STUB-41` lifted). The shown battle's clip by its
+tune (`h3_view::clip::of`), at its place (272, 89), from the window's opening to its OK, the map
+standing still behind it; each frame by the shown battle's timing (`timeline::clip`; CLT-Q31's in the
+client's profile, the original's in its own). The clips have no sound track: the window's tune is all
+that is heard, as before. A frame is decoded as it is first shown (`h3_view::clip::Reel`,
+`paint::clips`) into a picture of the batch, so the window opens at once and the checks (read back,
+afresh, headless) hold it as any other draw. No clip in the archives: the slot bare, as the original.
+**Against the original:** `battle-won-quick` recorded again, 5.2 s (§8.39's sequence, its Enter at
+5 000): the slot changes at 300, 366, 433 … 4 966 ms, 71 times, each ⌊1000 (k + 2) / 15⌋ after the
+window's opening at 100 as the timeline has it; two stills of a hot seat's window equal the
+original's screens at 1 700 and 3 033 ms pixel for pixel, the slot's 30 720 included, but for the
+original's own cursor (88 pixels).
+A battle shown in a network game plays its clip as one of a single game does (the same window):
+`end.online.window.sh`'s two windows show it, the winner's `Win3` and the loser's `rtstart`; the two
+`quick.online.window.sh`'s hidden battles theirs. The user's log tells nothing of a clip; his kit has
+the archive, so it is to be looked at again by hand.
+
+**Sounds:** none new; the result window's tune and the end screens' music as they were
+(`docs/exe/sounds.toml` unchanged). No mixer code touched.
+
+**Left:** MCL-Q188's answer; the original shows another player's pickup without a dissolve on the
+waiting machine (`network_map_message` 8: the object gone at once), the client dissolves it.

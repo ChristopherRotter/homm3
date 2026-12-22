@@ -317,6 +317,7 @@ fn a_replay_records_the_answers_and_the_difficulty() {
         2
     );
     let mut replay = replay::Replay {
+        networked: false,
         header: replay::ReplayHeader::current(&FAITHFUL),
         map: duel_map(),
         seed: 1,

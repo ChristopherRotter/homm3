@@ -28,7 +28,7 @@ use crate::town::hire::{HiredPart, TavernError};
 use crate::town::tavern::{TavernHero, TavernPart};
 use crate::town::thieves::GuildPart;
 use crate::town::view::{GarrisonStackView, TownBuildingsView};
-use crate::{GameRuleset, GameState, MonthKind, OpenBattle, WeekKind};
+use crate::{GameRuleset, GameState, MonthKind, OpenBattle, Trade, WeekKind};
 
 /// Who issues a command (ADR-0017 point 2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -411,8 +411,9 @@ pub enum GameCommandError {
     /// The actor's turn is not running.
     NotYourTurn(PlayerId),
     /// The actor has an open decision: its only legal commands are the answers (GAM-DEC-001),
-    /// and with a meeting or an army dialog open the management commands on the heroes it holds
-    /// (GAM-MAN-001, E08 T51b): a command naming another hero is refused with this.
+    /// and with a meeting, an army dialog or an exchange open the management commands (GAM-MAN-001,
+    /// E08 T51b): one between two armies or two heroes it does not hold together is refused with
+    /// this (since E24 M6 T9 one hero's own is any of its heroes'), and a hero's dismissal.
     DecisionOpen,
     /// An answer, but the actor has no open decision.
     NoDecision,
@@ -667,6 +668,20 @@ pub enum GameEvent {
         /// The amount the treasury actually gained (a gain saturates at 2³¹ − 1).
         amount: u32,
     },
+    /// A player was sent a resource by another, by a market's transfer (ADV-MKT-004; E24 M6 T9):
+    /// after the [`Self::ResourceGained`] it made, so a client shows the original's message, which
+    /// names the giver (a network game's, `market_transfer_proc` 0x5ED610; a computer's gift,
+    /// `ai_ally_resource_share` 0x429110). Seen by the player.
+    ResourceSent {
+        /// The player it was sent to.
+        player: PlayerId,
+        /// The player that sent it.
+        from: PlayerId,
+        /// The resource.
+        resource: ResourceId,
+        /// The amount sent (what the treasury gained of it is the gain's own).
+        amount: u32,
+    },
     /// A visit's offer opened as a pending decision of its player (GAM-DEC-001, ADV-VIS-001):
     /// its treasury can pay the price, which the object's type gives.
     OfferOpened {
@@ -891,8 +906,33 @@ pub enum GameEvent {
         /// The visitor, then the visited hero.
         heroes: [HeroId; 2],
     },
+    /// The meeting that just opened is a trade (GAM-TEM-005; E24 M6 T9: a network game's meeting of
+    /// two humans' heroes), told to each of its players after [`Self::MeetingOpened`] and the ally's
+    /// hero's parts; to the visited hero's owner the visitor's parts follow
+    /// ([`Self::MeetingPartSeen`]): its machine opens the exchange screen too. Seen by `player`.
+    TradeOpened {
+        /// One of its players.
+        player: PlayerId,
+        /// The trade: who meets, and who acts first.
+        trade: Trade,
+    },
+    /// The action of the trade passed to its other player (GAM-TEM-005), told to each of the two.
+    TradePassed {
+        /// One of its players.
+        player: PlayerId,
+        /// Whether the visited hero's owner acts now, else the visitor's.
+        visited: bool,
+    },
+    /// The trade closed (GAM-TEM-005), told to each of the two: after the visitor's owner's
+    /// [`Self::DecisionClosed`], or once one of them is no human's seat any more. It ends the
+    /// visited hero's owner's view of the visitor's details.
+    TradeClosed {
+        /// One of its players.
+        player: PlayerId,
+    },
     /// A part of the meeting's ally's hero as the visitor's owner sees it while the meeting is
-    /// open (GAM-TEM-003; E10 T3b1), told after [`Self::MeetingOpened`], one per part in
+    /// open (GAM-TEM-003; E10 T3b1; since E24 M6 T9 the visitor as the visited hero's owner sees it
+    /// in a trade, GAM-TEM-005), told after [`Self::MeetingOpened`], one per part in
     /// [`MeetingPart`]'s order; the meeting's close ends that view. Seen by `player`.
     MeetingPartSeen {
         /// The visitor's owner.

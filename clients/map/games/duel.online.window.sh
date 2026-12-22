@@ -8,8 +8,9 @@
 # (written by `h3-map-view situation`, gzipped as the server takes a map). The game's turns are
 # timed (`[[host_rules]] turn_minutes = 1`), each side's battle clock 30 s plus 10 s a command
 # (`battle_ms`, `battle_increment_ms`: SRV-Q32), the seeds pinned (`seeds`). Day 1: Red steps east
-# and attacks Blue's hero; the battle in both windows (Blue's box-less, on Red's walk); Red idles:
-# its clock warns in its battle's log and runs out, the server's computer plays Red's Angels on
+# and attacks Blue's hero; the battle in both windows (Blue's box-less, on Red's walk); Red says a
+# line in the battle's chat, which both windows show (E24 M8, design-m8 §8.55), and idles: its
+# clock warns in that chat and runs out, the server's computer plays Red's Angels on
 # against Blue's pressed Pikemen; Red's turn's timer resumed after the battle with what it had
 # left; End Turn. Blue's turn runs out in its window. Day 2: Red quits; Blue's window ends at its
 # seconds.
@@ -25,10 +26,10 @@
 # The expectations: each window's check held (every frame read back exact, every frame made
 # afresh the same, the headless loop's check of the whole view the same); Red's report holds the
 # game's clock, the battle hosted and closed, its clock's ten warnings and its run-out's line in
-# the battle's log, the turn's timer stopped through the battle with more than 40 s left at the
+# the battle's chat, the turn's timer stopped through the battle with more than 40 s left at the
 # return and no battle's time taken off it, no turn passed on by the battle; Blue's the battle
 # told on Red's walk, hosted and closed, its end laid out (Red's win, Blue's hero off the map), the
-# view waiting on, no line in its battle's log; the server's journal holds Red's two steps, its
+# view waiting on, Red's line alone in its battle's chat; the server's journal holds Red's two steps, its
 # battle commands the server's computer's (none of Red's own), Blue's own battle commands, one End
 # Turn of Red's and Blue's turn ended by the server's clock; each seat's record is the server's
 # from its first message (checked by each client against the server's at its end, byte for byte).
@@ -151,20 +152,23 @@ for file in "$report" "$work/blue.txt"; do
     count "$file" " ms: the battle hosted, [0-9]+ frames shown, closed: " 1
     expect "$file" "^the seat's record: the server's, messages 1 to [0-9]+\$"
 done
-# Red's window: the clock, the battle's warnings and run-out in its log, the turn's timer resumed.
+# Red's window: the clock, its line, the battle's warnings and run-out in its chat, the turn's
+# timer resumed.
 expect "$report" "^the game's turns: 60000 ms each\$"
-count "$report" "a line in the log: .*remaining in your turn" 10
-count "$report" "a line in the log: .*Your time has expired.  The computer plays your side" 1
+count "$report" "a line in the chat: [^:<]*: hello\$" 1
+count "$report" "a line in the chat: .*remaining in your turn" 10
+count "$report" "a line in the chat: .*Your time has expired.  The computer plays your side" 1
 count "$report" " ms: the battle took [0-9]+ ms of the turn's time\$" 0
 count "$report" " ms: the battle's end passed the turn on" 0
 left=$(grep -oE "the turn's timer stopped through the battle against another player's side: [0-9]+ ms left at the return" "$report" | grep -oE "[0-9]+ ms left" | grep -oE "^[0-9]+" || true)
 [ -n "$left" ] && [ "$left" -gt 40000 ] \
     || { echo "red: the turn's timer not resumed with more than 40 s left (${left:-none})" >&2; failed=1; }
-# Blue's window: the battle on Red's walk, box-less, its end laid out, nothing in its log.
+# Blue's window: the battle on Red's walk, box-less, its end laid out, Red's line in its chat.
 count "$work/blue.txt" " ms: a battle against the viewer told \\(the record's events [0-9]+\\)\$" 1
 expect "$work/blue.txt" " ms: the defended battle's end laid out: won by 0, 0 level-ups, 1 heroes off the map, 0 flags\$"
 expect "$work/blue.txt" " ms: the defended battle returned: the view waits on\$"
-count "$work/blue.txt" "a line in the log: " 0
+count "$work/blue.txt" "a line in the chat: " 1
+count "$work/blue.txt" "a line in the chat: [^:<]*: hello\$" 1
 # The journal: Red's two steps, its battle played by the server's computer alone, Blue's own
 # battle commands, Red's End Turn once, Blue's turn ended by the server's clock.
 journal=$work/data/whole/1.journal

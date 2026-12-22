@@ -69,7 +69,6 @@ use h3_battle_client::connect::{hex, pin, printable, read_pins};
 use h3_battle_client::net::{self, Connection, Incoming};
 use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
-use h3_map_view::hero::Held;
 use h3_protocol::upload;
 use h3_protocol::wire::game::{
     GameAnswer, GameCommand, GameEvent, GameManifest, GameQuery, GameReject, HostRules,
@@ -78,7 +77,6 @@ use h3_protocol::wire::game::{
 use h3_protocol::wire::{ClientMessage, OptionValue, Query, ServerMessage, Target, is_line};
 use h3_view::remote::{Client, Content, Note, Pace};
 
-use crate::held::Read;
 use crate::host::{Auto, AutoPlayed, Host, Told};
 use crate::hot_seat::{Seat, Seats, number, question_of};
 
@@ -1115,11 +1113,6 @@ impl Host for Remote {
         self.drop_battle = None;
         self.drop_now(day, lines)?;
         Ok(true)
-    }
-
-    /// None: no query asks it over the wire (`MCL-STUB-106`).
-    fn artifact_held(&self, _player: PlayerId, _heroes: (u16, u16), _held: &Held) -> Option<Read> {
-        None
     }
 
     /// `GameAuto` or `GameAutoAnswer` (E24 M8 T6c, design-m8 §8.39), numbered as the seat's next

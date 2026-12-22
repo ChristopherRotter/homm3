@@ -3,8 +3,9 @@
 # Xvfb, its battle by hand: no presser), against Blue's seat in a window of its own (pressed), the
 # game's turns 1 minute each, each side's battle clock 30 s plus 10 s a command, on the map of
 # `duel.online.toml`. Day 1: a key's step east, a second onto Blue's hero: the battle in both
-# windows; Red idles: its clock's warnings in its battle's log (14, 9, …, 1 seconds) and its
-# run-out's line, the server's computer playing Red's Angels on; the result window's OK (Enter);
+# windows; Red says a line in the battle's chat (design-m8 §8.55), then idles: its clock's
+# warnings in that chat (14, 9, …, 1 seconds) and its run-out's line, the server's computer
+# playing Red's Angels on; the result window's OK (Enter);
 # the map back with Red's turn's timer resumed; End Turn. Blue's turn runs out in its window. Day
 # 2: quit (Escape: the window's report, its check and the record's).
 #
@@ -22,8 +23,16 @@ wait 2
 key Right
 wait 6
 shot battle
+# a line in the battle's chat: its edit (Tab), the line, said (Enter)
+key Tab
+wait 0.5
+type hello
+shot battle-typing
+key Return
+wait 1
+shot battle-chat
 # Red idles: its clock's warnings from 14 s left, its run-out at 30 s, the computer plays on
-wait 24
+wait 21
 shot battle-warned
 # the result window (a pixel of its frame's gold), its OK
 await 171 316 f7df7b 90

@@ -371,6 +371,7 @@ pub(super) fn seated_by(
     // The chat (E24 M8 T5b2c4b): the binary's, its sounds' lengths and the humans.
     start.chat = ChatStart {
         lines: Vec::new(),
+        left: Vec::new(),
         heard: Vec::new(),
         samples: CHAT_SAMPLES.map(Some),
         humans: humans.clone(),

@@ -69,6 +69,11 @@ blue key Return
 blue await 242 205 efd77b 30
 blue shot blue-07-defeated
 blue key Return
+# The lost screen's clip (13 s) before Red's end's screens, which wait for their input
+blue report ^lost
+blue wait 3
+blue shot blue-08-lost
+blue key Return
 # Each window's view left, its check and its record's told, then the end's screens
 red report ^won
 red wait 4
@@ -81,10 +86,6 @@ red key Return
 red wait 3
 red shot red-09-scores
 red key Escape
-blue report ^lost
-blue wait 3
-blue shot blue-08-lost
-blue key Return
 blue report ^main-menu
 blue await 548 190 ffffb5 60
 blue shot blue-09-menu

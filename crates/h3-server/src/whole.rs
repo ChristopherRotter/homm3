@@ -721,6 +721,8 @@ impl Prepared {
             players: PlayerChoices::of(&self.setup),
             // A hosted game always ends (E10 decision 26).
             endless: false,
+            // A trade between allied humans is a network game's (GAM-TEM-005; E24 M6 T9).
+            networked: session.state().is_networked(),
             commands: Vec::new(),
             checkpoint_every: self.options.checkpoint_every,
             checkpoints: Vec::new(),

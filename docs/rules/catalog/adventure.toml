@@ -4507,12 +4507,17 @@ id       = "ADV-MKT-004"
 title    = "The Trading Post's transfer: a resource 1 : 1 to another player in the game"
 context  = "adventure"
 status   = "verified"
-summary  = "A market's transfer screen (the Trading Post's, screen 1) gives an amount of one resource to another player 1 : 1, ally or enemy: the recipient a player of the game other than the actor and still in it (the original offers the colours whose defeat flag is clear; every player until E10's elimination), the amount from 1 to what the treasury holds. Refused: a recipient that is the actor or no player of the game (`MarketError::Recipient`), then an amount of 0 or above the treasury's (`Amount`). The actor pays it (`ResourcePaid`, to the actor) and the recipient gains it (`ResourceGained`, to the recipient alone; saturating at its treasury, GAM-RES-001); no event names the giver to the recipient (the original's hot seat shows only its treasury; its network message is not modelled: agent's call, increment 14's design note section 13). The window stays open. E08 T133b: `AdventureState::check_screen` (since E09 T58a1 `MarketWindow::check_screen`) and the game's `MarketAnswer::Transfer`."
+summary  = "A market's transfer screen (the Trading Post's, screen 1) gives an amount of one resource to another player 1 : 1, ally or enemy: the recipient a player of the game other than the actor and still in it (the original offers the colours whose defeat flag is clear; every player until E10's elimination), the amount from 1 to what the treasury holds. Refused: a recipient that is the actor or no player of the game (`MarketError::Recipient`), then an amount of 0 or above the treasury's (`Amount`). The actor pays it (`ResourcePaid`, to the actor) and the recipient gains it (`ResourceGained`, to the recipient alone; saturating at its treasury, GAM-RES-001); since E24 M6 T9 it is told after it who sent it and how much (`ResourceSent`, to the recipient alone: the original's network game sends the recipient the giver, the resource and the amount for its box, and a computer's gift names its giver to a human ally in every game; a hot seat's human giver shows it nothing, which is the client's to keep). The window stays open. E08 T133b: `AdventureState::check_screen` (since E09 T58a1 `MarketWindow::check_screen`) and the game's `MarketAnswer::Transfer`."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey E08-trades.md section 5): market_transfer_proc 0x5ED550 (a resource, a recipient among the colours other than the current player's whose defeat flag, game +0x1F636, is clear, an amount from 1 to what the player has; Trade moves it 1 : 1); new_game_heroes 0x4BFE70 sets the flag of every colour nobody plays"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E24 M6 T9, design E24-design-m6.md section 6.60): market_transfer_proc 0x5ED610 to 0x5ED680 sends message 1074 (the giver's colour, the resource, the amount) to a human recipient in a network game alone; network_gift_received 0x406BF0 shows it (GENRLTXT 359 with the giver's name) and then adds the amount; ai_ally_resource_share 0x429110 tells a human ally of a computer's gift the same way (0x4293B9 to 0x4294E8: in a box of its own on this machine, by 1074 to another)"
   confidence = "high"
 
   [[rule.source]]
