@@ -46,9 +46,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   decision open as a view opens is answered, no box), `-70`, `-71` (objects added in play); `-32`, `-38`, `-39`
   lifted by T8a. M8's parallel lines hold MCL-Q118 to Q179 and MCL-STUB-42 to -79 (the rest come with
   C and D); next ids **MCL-Q180**, **MCL-STUB-80**.
-- **Open pull requests** (2026-12-22), merged in this order: **#1764** (`shared/e24-m8-t9-security`),
-  **#1765** A's (`map-client/e24-m8-t7b3`), **#1770** B's (`map-client/e24-m8-t8a2`, which contains A);
-  the last two `cross-lane`: watch them until they merge.
+- **Open pull requests** (2026-12-22), merged in this order: **#1765** A's
+  (`map-client/e24-m8-t7b3`), **#1770** B's (`map-client/e24-m8-t8a2`, which contains A), both
+  `cross-lane`: watch them until they merge (#1764, the security doc's lines, is in).
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` and the scratch
   branch `map-client/fm1-cov-tmp` are not for merging. Merged branches are the user's to delete
   (the proxy refuses it).
