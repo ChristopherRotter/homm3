@@ -263,7 +263,7 @@ fn the_search_follows_the_drawn_maps() {
         }
         sum / 4
     };
-    let (none, some, late) = (made(0, 0), made(1_500_000, 0), made(1_500_000, 40));
+    let (none, some, late) = (made(0, 0), made(1_500_000, 0), made(1_500_000, 20));
     assert!(
         none > 2_000 && some < 300 && late < 300,
         "{none} {some} {late}"

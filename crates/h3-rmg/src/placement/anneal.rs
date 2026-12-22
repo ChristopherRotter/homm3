@@ -91,7 +91,7 @@ fn left(done: u64, work: u64) -> i64 {
 }
 
 /// `least + more × left²`, of [`ONE`].
-const fn reach([least, more]: [i64; 2], left: i64) -> i64 {
+pub const fn reach([least, more]: [i64; 2], left: i64) -> i64 {
     least + ((((left * left) >> ONE.ilog2()) * more) >> ONE.ilog2())
 }
 
@@ -125,7 +125,7 @@ fn change(layout: &mut Layout, problem: &Problem, left: i64, rng: &mut Rng) {
 
 /// Zones `a` and `b` swapped, if both may stand where the other does.
 // rule: RMG-ZON-004
-fn swap(layout: &mut Layout, problem: &Problem, a: usize, b: usize) {
+pub fn swap(layout: &mut Layout, problem: &Problem, a: usize, b: usize) {
     if layout.level[a] == layout.level[b] || problem.anywhere[a] && problem.anywhere[b] {
         layout.at.swap(a, b);
         layout.level.swap(a, b);

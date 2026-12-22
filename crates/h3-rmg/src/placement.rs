@@ -5,9 +5,9 @@
 
 mod anneal;
 mod chance;
-mod connect;
 pub mod cut;
 mod drawn;
+mod embed;
 pub mod estimate;
 pub mod model;
 mod points;

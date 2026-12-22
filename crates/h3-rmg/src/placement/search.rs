@@ -1,5 +1,5 @@
 //! The search for a layout (ADR-0032 point 4), in three parts: several starts, each from anywhere
-//! to one whose connected zones meet ([`connected`]); each annealed on the model's estimate of the
+//! to one whose connected zones meet ([`embedded`]); each annealed on the model's estimate of the
 //! objectives ([`anneal`]); then, half of the work, small moves judged by the map step 2 draws
 //! ([`Judge`]), first for all, then for the better half, till the best is left. How the work is
 //! shared out is the lab's tuning (E30 T3a).
@@ -12,16 +12,15 @@ use h3_kernel::order::sort_by_unique_key;
 use super::Probe;
 use super::anneal::{Candidate, anneal, nudge, scale};
 use super::chance::{Falling, happens, step};
-use super::connect::connected;
 use super::cut::ONE;
 use super::drawn::Judge;
+use super::embed::embedded;
 use super::estimate::{Aims, Worth};
 use super::problem::{Layout, Problem, UNIT};
 use crate::settings::Water;
 
-/// The layouts the search starts from. More of them lose: the drawn maps better what they get, and a
-/// run's tries are starts too.
-const STARTS: u64 = 2;
+/// The layouts the search starts from.
+const STARTS: u64 = 4;
 /// The parts of the work: for the drawn maps a half, for the starts and for the annealing a
 /// quarter each.
 const DRAWN: u64 = 2;
@@ -49,7 +48,7 @@ pub fn search(
     let annealed = work - work / DRAWN - started;
     let mut pool = Vec::new();
     for _ in 0..STARTS {
-        let start = connected(problem, started / STARTS, rng);
+        let start = embedded(problem, started / STARTS, rng);
         pool.push(anneal(problem, aims, &start, annealed / STARTS, rng));
     }
     let draws = work / DRAWN / price(problem);
