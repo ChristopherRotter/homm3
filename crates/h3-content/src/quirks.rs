@@ -182,6 +182,7 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.adventure.disguise_to_allies",
     "quirk.adventure.door_onto_own_tile",
     "quirk.adventure.world_view_hero_hides_object",
+    "quirk.adventure.computer_quick_battle",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -784,6 +785,15 @@ pub const DOOR_ONTO_OWN_TILE: QuirkFlag = QuirkFlag(92);
 /// from E12 T35 (ADV-INF-010, ADV-INF-011).
 pub const WORLD_VIEW_HERO_HIDES_OBJECT: QuirkFlag = QuirkFlag(93);
 
+/// ADV-QUIRK-89 (the user, 2026-11-30 and 2026-12-21; survey `E31-computer-player.md` §2.2, §3.6
+/// row 1): the original fights no battle whose sides' players both do not count as human:
+/// `adventure_battle` 0x4AD470 hands it to `ai_quick_battle` 0x4270C0 (0x4AD5EE), whose simulated
+/// combat of army values and three draws decide the winner, both armies, the spell points and
+/// whether a beaten hero keeps its artifacts. Off: such a battle is fought by the battle rules
+/// (GAM-BAT-016). Class `fix-optional`; registered and read by `h3_game`'s battle start
+/// (GAM-BAT-018) since E31's quick battle.
+pub const COMPUTER_QUICK_BATTLE: QuirkFlag = QuirkFlag(94);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -826,7 +836,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 94);
+        assert_eq!(REGISTRY.len(), 95);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -878,6 +888,7 @@ mod tests {
                 "quirk.adventure.disguise_to_allies",
                 "quirk.adventure.door_onto_own_tile",
                 "quirk.adventure.world_view_hero_hides_object",
+                "quirk.adventure.computer_quick_battle",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -930,6 +941,7 @@ mod tests {
                 DISGUISE_TO_ALLIES,
                 DOOR_ONTO_OWN_TILE,
                 WORLD_VIEW_HERO_HIDES_OBJECT,
+                COMPUTER_QUICK_BATTLE,
             ]
             .map(Some)
         );
@@ -1133,7 +1145,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 94);
+        assert_eq!(REGISTRY.len(), 95);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -1147,7 +1159,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..94).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..95).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));
