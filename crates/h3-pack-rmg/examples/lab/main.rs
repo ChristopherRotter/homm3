@@ -4,19 +4,23 @@
 //!
 //! ```text
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- \
-//!     [--seeds 1] [--players 2] [--every 1] [--variants original,input,hybrid,warm] [--work 1.0] \
-//!     [--tries 1] [--tune border=6,hot=0.03] [--templates] [--whole]
-//!     [--mixed]
+//!     [--seeds 1] [--players 2] [--every 1] [--from 0] \
+//!     [--variants original,input,hybrid,warm,port] [--work 1.0] [--tries 1] \
+//!     [--tune border=6,hot=0.03] [--templates] [--whole] [--mixed] [--wet]
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --svg DIR --case 100 ...
+//! cargo run --release -p h3-pack-rmg --features lab --example lab -- --integer [--every 1] [--work 1.0]
 //! ```
 //!
-//! The cases are the baseline's (the example `layouts`); `--every` takes each so-many-th. `--work`
+//! The cases are the baseline's (the example `layouts`); `--every` takes each so-many-th,
+//! starting at the case `--from` (`--seeds 2 --every 2 --from 1`: second seeds alone). `--work`
 //! scales the variants' work (1.0: about the original's own time per map size, decision 6's
 //! budget). `--tries` splits that work into so many layouts and keeps the one whose map, measured at
 //! step 6's end, costs least. `--templates` adds the table by template, `--whole` the kept layouts' whole
 //! maps (what the later steps place on them). `--mixed` keeps to the
-//! templates whose zones differ in base size. `--svg` draws one case, a
-//! file per variant. A variant's draws hang on the case alone, so a run repeats.
+//! templates whose zones differ in base size, `--wet` to the maps with water. `--svg` draws one case, a
+//! file per variant. `--integer` compares the port's model with the lab's ([`integer`]). `--tune
+//! kinds=0.45` draws per map with normal water whether it is meant to have a sea ([`Tuning::kinds`]). A
+//! variant's draws hang on the case alone, so a run repeats.
 // An adapter's tool: threads and the wall-clock time, reported, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
@@ -27,28 +31,27 @@ use std::time::Instant;
 use h3_content::Ruleset;
 use h3_pack_rmg::{ORIGINAL_PACKS, compile_with_core};
 use h3_rmg::{
-    GenerateError, LabInput, LayoutMeasure, LayoutObjective, RmgRuleset, StepState, Trace, Water,
-    ZoneGenerator, generate,
+    GenerateError, LabInput, LayoutMeasure, LayoutObjective, RmgRuleset, StepState, Trace, WORST,
+    Water, ZoneGenerator, generate,
 };
 
 #[path = "../cases/mod.rs"]
 mod cases;
 mod input;
+mod integer;
 mod model;
+mod port;
 mod refine;
 mod svg;
 
-use cases::{Case, SIZES, WATERS, cases, mix, shared_out};
-use model::{Cutter, Expected, Layout, Problem, Tuning, expected, meetings};
-
-/// Water's terrain, as the cells hold it.
-const WATER_LAND: u32 = 8;
+use cases::{Case, SIZES, WATER_LAND, WATERS, cases, mix, shared_out, water};
+use model::{Cutter, Expected, Layout, Problem, Rng, Tuning, expected, meetings};
 
 const AIMS: usize = LayoutObjective::ALL.len();
 
 /// The provisional weights of the one number the variants are compared by, per objective of
 /// [`LayoutObjective::ALL`]; an objective with nothing to measure leaves the mean.
-const WEIGHTS: [(LayoutObjective, f64); 7] = [
+const WEIGHTS: [(LayoutObjective, f64); 8] = [
     (LayoutObjective::Teleports, 4.0),
     (LayoutObjective::Unmade, 4.0),
     (LayoutObjective::Size, 2.0),
@@ -56,16 +59,60 @@ const WEIGHTS: [(LayoutObjective, f64); 7] = [
     (LayoutObjective::Spread, 1.0),
     (LayoutObjective::Levels, 1.0),
     (LayoutObjective::NoZone, 1.0),
+    (LayoutObjective::Sea, 1.0),
 ];
 
-fn cost(layout: &LayoutMeasure) -> f64 {
+/// The sea's target of a case, a share of level 0: its water's, or with [`Tuning::kinds`] and normal
+/// water one of two kinds drawn from its seed, a sea of [`Tuning::much`] or none (0).
+fn target(case: &Case, tuning: &Tuning) -> Option<f64> {
+    let one = f64::from(case.sea()?) / f64::from(WORST);
+    if tuning.kinds <= 0.0 || WATERS[case.water].0 != Water::Normal {
+        return Some(one);
+    }
+    let draw = Rng(mix(u64::from(case.seed) ^ 0x5EA)).unit();
+    Some(if draw < tuning.kinds {
+        tuning.much
+    } else {
+        0.0
+    })
+}
+
+/// The share of level 0's outermost cells that are water with land on the next cell inwards.
+fn rim(state: &StepState<'_>) -> f64 {
+    let (w, h, _) = state.cells.size();
+    let wet = |[x, y]: [i32; 2]| {
+        state
+            .cells
+            .get(x, y, 0)
+            .is_some_and(|c| c.land() == WATER_LAND)
+    };
+    let across = (0..w).flat_map(|x| [([x, 0], [x, 1]), ([x, h - 1], [x, h - 2])]);
+    let down = (0..h).flat_map(|y| [([0, y], [1, y]), ([w - 1, y], [w - 2, y])]);
+    let rim = across
+        .chain(down)
+        .filter(|&(edge, next)| wet(edge) && !wet(next));
+    rim.count() as f64 / f64::from(2 * (w + h))
+}
+
+/// The one number, the sea at the weight `sea`; `dry` is the sea's error of a map meant to have
+/// none, which the objective does not measure.
+fn cost(layout: &LayoutMeasure, sea: f64, dry: Option<f64>) -> f64 {
     let (mut sum, mut of) = (0.0, 0.0);
     for (objective, weight) in WEIGHTS {
+        let weight = if objective == LayoutObjective::Sea {
+            sea
+        } else {
+            weight
+        };
         let m = layout.get(objective);
         if m.of > 0 {
             sum += weight * f64::from(m.score()) / 100.0;
             of += weight;
         }
+    }
+    if let Some(error) = dry {
+        sum += sea * 100.0 * error;
+        of += sea;
     }
     sum / of
 }
@@ -80,13 +127,16 @@ enum Variant {
     Hybrid,
     /// Step 1's own layout, then the annealing on the objectives.
     Warm,
+    /// The engine's objective generator ([`port`]).
+    Port,
 }
 
-const VARIANTS: [(&str, Variant); 4] = [
+const VARIANTS: [(&str, Variant); 5] = [
     ("original", Variant::Original),
     ("input", Variant::Input),
     ("hybrid", Variant::Hybrid),
     ("warm", Variant::Warm),
+    ("port", Variant::Port),
 ];
 
 /// The trace that lays the zones out by a variant and measures step 6's end.
@@ -97,11 +147,15 @@ struct Lab<'a> {
     work: u64,
     seed: u64,
     title: Option<&'a str>,
+    /// The sea's target ([`target`]).
+    target: Option<f64>,
     ms: f64,
     expected: (Expected, Vec<[bool; 2]>),
     layout: Option<LayoutMeasure>,
-    /// Level 0's share of water.
-    sea: f64,
+    /// Level 0's share of water, its rim ([`rim`]), and the factor of the zones' sizes.
+    water: f64,
+    rim: f64,
+    factor: f64,
     picture: Option<String>,
     /// The step the run stops after.
     stop: Option<u8>,
@@ -113,10 +167,10 @@ impl Trace for Lab<'_> {
     fn lay_out(&mut self, input: LabInput<'_>, zones: &mut [ZoneGenerator]) {
         let start = Instant::now();
         let mut problem = Problem::new(&input, zones, self.tuning);
+        problem.sea = self.target;
         let layout = match self.variant {
-            Variant::Original => {
-                problem.size = zones.iter().map(|g| f64::from(g.size)).collect();
-                self.expected = expect(&problem, &Layout::of(zones, &problem));
+            Variant::Original | Variant::Port => {
+                self.expected = expect(problem, zones);
                 return;
             }
             Variant::Input => input::lay_out(&problem, self.work, self.seed),
@@ -132,18 +186,21 @@ impl Trace for Lab<'_> {
         };
         self.ms = start.elapsed().as_secs_f64() * 1e3;
         layout.write(&problem, zones);
-        self.expected = expect(&problem, &Layout::of(zones, &problem));
+        self.factor = layout.factor;
+        self.expected = expect(problem, zones);
     }
 
     fn step_end(&mut self, step: u8, state: StepState<'_>) {
         if step == 6 {
-            self.layout = LayoutMeasure::new(&state);
-            let (w, h, _) = state.cells.size();
-            let level = &state.cells.cells()[..(w * h) as usize];
-            let water = level.iter().filter(|c| c.land() == WATER_LAND).count();
-            self.sea = water as f64 / level.len() as f64;
+            // A map meant dry has no target the objective could take.
+            let aim = self.target.filter(|t| *t > 0.0);
+            let aim = aim.map(|t| (t * f64::from(WORST)).round() as u16);
+            self.layout = LayoutMeasure::new(&state, aim);
+            self.water = water(&state);
+            self.rim = rim(&state);
+            let dry = self.sea().dry(&self.tuning);
             if let (Some(title), Some(layout)) = (self.title, &self.layout) {
-                let title = format!("{title}, cost {:.1}", cost(layout));
+                let title = format!("{title}, cost {:.1}", cost(layout, self.tuning.sea, dry));
                 self.picture = Some(svg::draw(&state, layout, &title));
             }
         }
@@ -154,12 +211,30 @@ impl Trace for Lab<'_> {
     }
 }
 
-fn expect(problem: &Problem, layout: &Layout) -> (Expected, Vec<[bool; 2]>) {
+impl Lab<'_> {
+    fn sea(&self) -> Sea {
+        Sea {
+            share: self.water,
+            rim: self.rim,
+            target: self.target,
+            model: self.expected.0.water,
+            factor: self.factor,
+        }
+    }
+}
+
+/// The model's word on what step 1's zone generators hold: their sizes, whoever laid them out.
+fn expect(mut problem: Problem, zones: &[ZoneGenerator]) -> (Expected, Vec<[bool; 2]>) {
+    problem.size = zones.iter().map(|g| f64::from(g.size)).collect();
+    let layout = Layout {
+        factor: 1.0,
+        ..Layout::of(zones, &problem)
+    };
     let mut cells = Vec::new();
-    Cutter::default().cells(problem, layout, None, &mut cells);
+    Cutter::default().cells(&problem, &layout, None, &mut cells);
     (
-        expected(problem, layout, &cells),
-        meetings(problem, layout, &cells),
+        expected(&problem, &layout, &cells),
+        meetings(&problem, &layout, &cells),
     )
 }
 
@@ -173,7 +248,7 @@ struct Outcome {
     ms: f64,
     expected: (Expected, Vec<[bool; 2]>),
     layout: LayoutMeasure,
-    sea: f64,
+    sea: Sea,
     picture: Option<String>,
     whole: Option<Whole>,
 }
@@ -206,6 +281,9 @@ fn run(
     title: Option<&str>,
 ) -> Result<Outcome, String> {
     let work = plan.work * ORIGINAL_MS[case.size][case.levels] * PAIRS_PER_MS;
+    if variant == Variant::Port {
+        return port::run(core, part, case, plan, work as u64);
+    }
     let mut best: Result<(u64, Outcome), String> = Err("no try".to_owned());
     let mut ms = 0.0;
     // The original's next tries are other seeds' maps of the same template and settings.
@@ -219,13 +297,17 @@ fn run(
         work: (work / plan.tries as f64) as u64,
         seed: mix(k << 40 | u64::from(case.seed) << 8 | variant as u64),
         title,
+        target: target(case, &plan.tuning),
         ms: 0.0,
         expected: Default::default(),
         layout: None,
-        sea: 0.0,
+        water: 0.0,
+        rim: 0.0,
+        factor: 1.0,
         picture: None,
         stop,
     };
+    let value = |o: &Outcome| cost(&o.layout, plan.tuning.sea, o.sea.dry(&plan.tuning));
     for k in 0..plan.tries {
         let mut lab = lab(k, Some(6));
         let start = Instant::now();
@@ -238,9 +320,9 @@ fn run(
         let outcome = match end {
             Err(GenerateError::Stopped { .. }) => Ok(Outcome {
                 ms: 0.0,
+                sea: lab.sea(),
                 expected: lab.expected,
                 layout: lab.layout.expect("measured at step 6"),
-                sea: lab.sea,
                 picture: lab.picture,
                 whole: None,
             }),
@@ -248,7 +330,7 @@ fn run(
             Ok(_) => Err("not stopped".to_owned()),
         };
         let better = match (&outcome, &best) {
-            (Ok(new), Ok((_, old))) => cost(&new.layout) < cost(&old.layout),
+            (Ok(new), Ok((_, old))) => value(new) < value(old),
             (new, old) => new.is_ok() || old.is_err(),
         };
         if better {
@@ -270,35 +352,68 @@ fn run(
     Ok(Outcome { ms, whole, ..best })
 }
 
+/// The share of water under which a map counts as one without a sea.
+const DRY: f64 = 0.01;
+/// The share under which it counts as one with a small sea, and over which with a large one.
+const LITTLE: f64 = 0.15;
+const MUCH: f64 = 0.3;
+
+/// A map's sea: level 0's share of water, its target, the model's estimate, and the factor of the
+/// zones' sizes that made it.
+#[derive(Clone, Copy)]
+struct Sea {
+    share: f64,
+    rim: f64,
+    target: Option<f64>,
+    model: f64,
+    factor: f64,
+}
+
+impl Sea {
+    fn error(&self, tuning: &Tuning) -> f64 {
+        (self.target).map_or(0.0, |target| tuning.sea_error(self.share, target))
+    }
+
+    /// The error of a map meant to have no sea.
+    fn dry(&self, tuning: &Tuning) -> Option<f64> {
+        (self.target == Some(0.0)).then(|| self.error(tuning))
+    }
+}
+
 /// The means of a group of maps.
 #[derive(Default, Clone)]
 struct Tally {
     maps: u32,
     refused: u32,
+    /// The cost, and the cost without the sea.
     cost: f64,
+    dry: f64,
+    /// The sea's errors, each map's against its own target.
+    wrong: f64,
     ms: Vec<f64>,
     sums: [f64; AIMS],
     of: [u32; AIMS],
     /// The maps with a teleport.
     hit: u32,
     /// The model's expectations, summed.
-    expected: [f64; 7],
+    expected: [f64; 8],
     /// By the model's word (one level or two, the zones apart or meeting): the connections,
     /// those whose zones meet on the map, those by monoliths.
     ways: [[u32; 3]; 4],
-    /// Per map level 0's share of water.
-    sea: Vec<f64>,
+    sea: Vec<Sea>,
     /// The least zone's land and target, in cells, then a whole map's towns, mines and objects.
     least: [f64; 2],
     whole: [f64; 3],
 }
 
 impl Tally {
-    fn add(&mut self, o: &Outcome) {
+    fn add(&mut self, o: &Outcome, tuning: &Tuning) {
         self.maps += 1;
-        self.cost += cost(&o.layout);
+        self.cost += cost(&o.layout, tuning.sea, o.sea.dry(tuning));
+        self.wrong += o.sea.error(tuning);
         self.ms.push(o.ms);
         self.sea.push(o.sea);
+        self.dry += cost(&o.layout, 0.0, None);
         for (k, m) in o.layout.measured.iter().enumerate() {
             if m.of > 0 {
                 self.of[k] += 1;
@@ -313,7 +428,7 @@ impl Tally {
             row[2] += u32::from(c.teleported());
         }
         let e = [
-            e.miss, e.size, e.worst, e.spread, e.levels, e.no_zone, e.risk,
+            e.miss, e.size, e.worst, e.spread, e.levels, e.no_zone, e.sea, e.risk,
         ];
         for (sum, v) in self.expected.iter_mut().zip(e) {
             *sum += 100.0 * v;
@@ -328,7 +443,8 @@ impl Tally {
 
     fn row(&mut self) -> String {
         let maps = f64::from(self.maps.max(1));
-        let mut out = format!("{} | {} | {:.1}", self.maps, self.refused, self.cost / maps);
+        let [cost, dry] = [self.cost, self.dry].map(|c| c / maps);
+        let mut out = format!("{} | {} | {cost:.1} | {dry:.1}", self.maps, self.refused);
         self.ms.sort_by(f64::total_cmp);
         let ms = self.ms.get(self.ms.len() / 2).copied().unwrap_or(0.0);
         out += &format!(" | {ms:.0} | {:.0}", 100.0 * f64::from(self.hit) / maps);
@@ -341,6 +457,46 @@ impl Tally {
         out
     }
 
+    /// Level 0's water in per cent, its distance to the target, the model's estimate against it, the
+    /// maps next to dry, and the factor of the zones' sizes on the others: it does nothing for a sea
+    /// that no factor makes.
+    fn sea_row(&self) -> String {
+        // An empty sum is -0.
+        let mean = |of: &[f64]| (of.iter().sum::<f64>() + 0.0) / of.len().max(1) as f64;
+        let quarters = |of: &[f64]| {
+            let mut all = of.to_vec();
+            all.sort_by(f64::total_cmp);
+            [0, 1, 2, 3, 4].map(|k| {
+                let at = (k * all.len() / 4).min(all.len().saturating_sub(1));
+                all.get(at).copied().unwrap_or(0.0)
+            })
+        };
+        let each = |of: &dyn Fn(&Sea) -> f64| self.sea.iter().map(of).collect::<Vec<f64>>();
+        let share = each(&|s| s.share);
+        let mut shares = vec![mean(&share)];
+        shares.extend(quarters(&share));
+        shares.push(mean(&each(&|s| (s.share - s.target.unwrap_or(0.0)).abs())));
+        shares.push(mean(&each(&|s| s.model - s.share)));
+        shares.push(mean(&each(&|s| (s.model - s.share).abs())));
+        let wet = self.sea.iter().filter(|s| s.share >= DRY);
+        let factor: Vec<f64> = wet.clone().map(|s| s.factor).collect();
+        let rim = 100.0 * mean(&wet.map(|s| s.rim).collect::<Vec<f64>>());
+        let mut factors = vec![mean(&factor)];
+        factors.extend(&quarters(&factor)[1..4]);
+        let shares: Vec<_> = shares.iter().map(|v| format!("{:.1}", 100.0 * v)).collect();
+        let factors: Vec<_> = factors.iter().map(|v| format!("{v:.2}")).collect();
+        let dry = self.sea.len() - factor.len();
+        let count = |of: &dyn Fn(f64) -> bool| self.sea.iter().filter(|s| of(s.share)).count();
+        let little = count(&|share| (DRY..LITTLE).contains(&share));
+        let much = count(&|share| share > MUCH);
+        let error = 100.0 * self.wrong / self.sea.len().max(1) as f64;
+        format!(
+            "{} | {error:.1} | {dry} | {little} | {much} | {rim:.0} | {}",
+            shares.join(" | "),
+            factors.join(" | ")
+        )
+    }
+
     /// The zone of the least target, and the whole maps' content.
     fn content(&self) -> String {
         let maps = f64::from(self.maps.max(1));
@@ -349,24 +505,35 @@ impl Tally {
     }
 }
 
+fn sea_header(first: &str) {
+    println!(
+        "\n| {first} | variant | sea: mean % | least | quarter | median | three quarters | greatest | off the target | the model: over by | off by | error | maps under 1 % | 1 to 15 % | over 30 % | the others' rim % of the edge | their factor: mean | quarter | median | three quarters |"
+    );
+    println!("|---|---|{}", "---:|".repeat(18));
+}
+
 fn header(first: &str) {
     let names: Vec<&str> = LayoutObjective::ALL.map(LayoutObjective::name).to_vec();
     println!(
-        "\n| {first} | variant | maps | refused | cost | ms | with teleports | {} |",
+        "\n| {first} | variant | maps | refused | cost | without the sea | ms | with teleports | {} |",
         names.join(" | ")
     );
-    println!("|---|---|{}", "---:|".repeat(AIMS + 5));
+    println!("|---|---|{}", "---:|".repeat(AIMS + 6));
 }
 
 struct Args {
     seeds: u64,
     players: Option<u8>,
     every: usize,
+    from: usize,
     variants: Vec<(&'static str, Variant)>,
     plan: Plan,
     templates: bool,
     mixed: bool,
+    wet: bool,
     svg: Option<(String, usize)>,
+    integer: bool,
+    integer_moves: Option<u32>,
 }
 
 fn args() -> Option<Args> {
@@ -374,6 +541,7 @@ fn args() -> Option<Args> {
         seeds: 1,
         players: None,
         every: 1,
+        from: 0,
         variants: VARIANTS.to_vec(),
         plan: Plan {
             work: 1.0,
@@ -383,7 +551,10 @@ fn args() -> Option<Args> {
         },
         templates: false,
         mixed: false,
+        wet: false,
         svg: None,
+        integer: false,
+        integer_moves: None,
     };
     let (mut dir, mut case) = (None, None);
     let mut args = std::env::args().skip(1);
@@ -396,6 +567,14 @@ fn args() -> Option<Args> {
             out.mixed = true;
             continue;
         }
+        if arg == "--integer" {
+            out.integer = true;
+            continue;
+        }
+        if arg == "--wet" {
+            out.wet = true;
+            continue;
+        }
         if arg == "--whole" {
             out.plan.whole = true;
             continue;
@@ -405,6 +584,7 @@ fn args() -> Option<Args> {
             "--seeds" => out.seeds = value.parse().ok()?,
             "--players" => out.players = Some(value.parse().ok().filter(|p| (2..=8).contains(p))?),
             "--every" => out.every = value.parse().ok().filter(|&n| n > 0)?,
+            "--from" => out.from = value.parse().ok()?,
             "--work" => out.plan.work = value.parse().ok()?,
             "--tries" => out.plan.tries = value.parse().ok().filter(|&n| n > 0)?,
             "--variants" => {
@@ -418,6 +598,7 @@ fn args() -> Option<Args> {
                     out.plan.tuning.set(name, v.parse().ok()?)?;
                 }
             }
+            "--integer-moves" => out.integer_moves = Some(value.parse().ok()?),
             "--svg" => dir = Some(value),
             "--case" => case = Some(value.parse().ok()?),
             _ => return None,
@@ -474,12 +655,24 @@ fn main() -> ExitCode {
         zones.iter().any(|z| z.base_size != zones[0].base_size)
     };
     let taken: Vec<(usize, Case)> = (cases.into_iter().enumerate())
-        .filter(|(_, case)| !args.mixed || mixed(case))
+        .filter(|(_, case)| (!args.mixed || mixed(case)) && (!args.wet || case.sea().is_some()))
+        .skip(args.from)
         .step_by(args.every)
         .collect();
+    if args.integer {
+        integer::report(&core, &part, &taken, args.plan.work);
+        return ExitCode::SUCCESS;
+    }
+    if let Some(moves) = args.integer_moves {
+        let integers = args.variants[0].1 == Variant::Original;
+        integer::moves(&core, &part, &taken, moves, integers);
+        return ExitCode::SUCCESS;
+    }
     let mut all: BTreeMap<usize, Tally> = BTreeMap::new();
     let mut settings: BTreeMap<(usize, usize, usize), Tally> = BTreeMap::new();
     let mut sizes: BTreeMap<(usize, usize, usize), Tally> = BTreeMap::new();
+    let mut waters: BTreeMap<(usize, usize, usize), Tally> = BTreeMap::new();
+    let mut kinds: BTreeMap<(bool, usize, usize), Tally> = BTreeMap::new();
     let mut templates: BTreeMap<(usize, usize), Tally> = BTreeMap::new();
     let mut refused: BTreeMap<(usize, String), Vec<usize>> = BTreeMap::new();
     let outcomes = shared_out(&taken, |(_, case)| {
@@ -493,10 +686,18 @@ fn main() -> ExitCode {
                 all.entry(v).or_default(),
                 settings.entry((case.water, case.levels, v)).or_default(),
                 sizes.entry((case.size, case.levels, v)).or_default(),
+                waters.entry((case.water, case.size, v)).or_default(),
                 templates.entry((case.template, v)).or_default(),
             ];
             match &outcome {
-                Ok(o) => tallies.into_iter().for_each(|t| t.add(o)),
+                Ok(o) => {
+                    let tuning = &args.plan.tuning;
+                    tallies.into_iter().for_each(|t| t.add(o, tuning));
+                    if WATERS[case.water].0 == Water::Normal {
+                        let meant = (o.sea.target == Some(0.0), case.levels, v);
+                        kinds.entry(meant).or_default().add(o, tuning);
+                    }
+                }
                 Err(e) => {
                     tallies.into_iter().for_each(|t| t.refused += 1);
                     refused.entry((v, e.clone())).or_default().push(*k);
@@ -521,8 +722,10 @@ fn main() -> ExitCode {
         );
     }
     let variant = |v: &usize| args.variants[*v].0;
-    println!("\n| the model's word | miss | size | worst | spread | levels | no_zone | risk |");
-    println!("|---|{}", "---:|".repeat(7));
+    println!(
+        "\n| the model's word | miss | size | worst | spread | levels | no_zone | sea | risk |"
+    );
+    println!("|---|{}", "---:|".repeat(8));
     for (v, t) in &all {
         let means = t
             .expected
@@ -543,24 +746,27 @@ fn main() -> ExitCode {
             );
         }
     }
-    println!("\n| water, levels | variant | sea: mean % | least | median | greatest |");
-    println!("|---|---|{}", "---:|".repeat(4));
-    for ((water, levels, v), t) in &mut settings {
-        t.sea.sort_by(f64::total_cmp);
-        let (n, sum) = (t.sea.len(), t.sea.iter().sum::<f64>());
-        if WATERS[*water].0 == Water::None || n == 0 {
-            continue;
+    let wet = |water: usize| WATERS[water].0 != Water::None;
+    sea_header("water, levels");
+    for ((water, levels, v), t) in settings.iter().filter(|(k, _)| wet(k.0)) {
+        let (name, of) = (WATERS[*water].1, levels + 1);
+        println!("| {name}, {of} | {} | {} |", variant(v), t.sea_row());
+    }
+    sea_header("water, size");
+    for ((water, size, v), t) in waters.iter().filter(|(k, _)| wet(k.0)) {
+        let (name, of) = (WATERS[*water].1, SIZES[*size].1);
+        println!("| {name}, {of} | {} | {} |", variant(v), t.sea_row());
+    }
+    if args.plan.tuning.kinds > 0.0 {
+        sea_header("normal, meant, levels");
+        for ((dry, levels, v), t) in &kinds {
+            let (name, of) = (if *dry { "dry" } else { "a sea" }, levels + 1);
+            println!(
+                "| normal, {name}, {of} | {} | {} |",
+                variant(v),
+                t.sea_row()
+            );
         }
-        println!(
-            "| {}, {} | {} | {:.1} | {:.1} | {:.1} | {:.1} |",
-            WATERS[*water].1,
-            levels + 1,
-            variant(v),
-            100.0 * sum / n as f64,
-            100.0 * t.sea[0],
-            100.0 * t.sea[n / 2],
-            100.0 * t.sea[n - 1]
-        );
     }
     header("all");
     for (v, t) in &mut all {

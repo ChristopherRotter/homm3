@@ -2106,7 +2106,8 @@ instruction of the night). One worker agent read, built, recorded, played and ch
 lead opens the pull request and writes the closing docs. **No engine change:** the view's
 `HillFortWindow` (each stack's row with its upgrade, price and state, the sum and the whole's state)
 gives every fact the window shows; a slot's button and All are `HillFortAnswer::Upgrade` and `All`.
-**Three questions** (MCL-Q229 to Q231, each built as the original's meanwhile), **no stub**.
+**Three questions** (MCL-Q229 to Q231, each first built as the original's; **answered (b)** by the
+user 2026-12-22 and built before the pull request, "The answers" below), **no stub**.
 
 - **Read** (design-m6 §6.41; `docs/exe/map.toml`, `structs.toml`): `hill_fort_dialog_create`
   0x4E75F0 whole (its items; it was `inferred`), `hill_fort_rows` 0x4E7EB0's messages to them,
@@ -2136,6 +2137,31 @@ gives every fact the window shows; a slot's button and All are `HillFortAnswer::
 - **Sounds:** `button.wav` at each DEF button's down (`button_press` 0x4568B8: the slots', All's,
   OK's, a box's and the creature dialog's OK; none for an empty slot's), the ledger's row; the
   window's functions play none, an upgrade neither.
+- **Checks** (on the merge with `master` b500055, 7a1a452): the new tests of `h3-ui`
+  (`hill_fort::tests` 8), `h3-map-view` (`tests/hill_fort.rs` 4; `layout`'s names extended),
+  `h3-map-client` (`hill_fort`'s options, `paint`'s hosted notices) and `h3-sdl` (the digits);
+  coverage 100 % of lines and regions on `h3_ui::hill_fort` (390, 632) and
+  `h3_map_view::hill_fort` (299, 527) first measured alone, without the installation (six regions
+  closed: a popup's box, a modal dialog's status line, moves repeated on one spot, a creature the
+  tables lack); the harness's Python tests (221, `test_h3map` 105: the set's list, the spots, the
+  digests kept, the after-state, the rows' states); `h3map.py drawn` in full (56 situations and every sequence and recorded set, the thirty-nine of the Hill Fort among them: 0 not the same);
+  `verify-once.sh clients --base origin/master`, the full run (fmt, clippy, tests, deny, coverage
+  with nothing missed): `verify-once: clients verified (sandbox) code
+  b7015b519f894a07f83b8ef2785fb3ab7d38b4a6 on 7a1a452f9a42ce36d5e66a432b8ef7138a246584`;
+  `check-lane` (map-client, not cross-lane), `check-docs`, `check-stubs`, `check-exe-map`; `exe.py
+  check`, `cited` (0 not covered) and `sounds --check` (156 sites). **Not run here:** the scoped
+  verify with the original data (the lead's, once on the merged branches).
+- **The answers** (2026-12-22, the integrator, on the merge with `master` 22eb535): play in the
+  fixed profile (`hill_fort_play::ODDITIES`): an upgraded stack's second price cleared (MCL-Q229), no
+  item kept from the last window (MCL-Q230: `Fixed::hovered` gone), the background in the viewing
+  player's colours (MCL-Q231: `h3_ui::hill_fort::layout` takes the profile; the picture's palette
+  checked against seven other windows'). The recordings' viewer stays in the original's. Each
+  tested in both profiles (`h3_ui` `hill_fort::tests` 9, `h3-map-view` `tests/hill_fort.rs` 5);
+  `h3map.py hill-fort --drawn` 39 of 39 the same; `hill-fort.window.txt` played again: 36 of 36
+  frames read back exact, 44 of 44 made afresh the same, 36 of 36 changes the headless loop's, the
+  same five commands and final hash. GitHub's Clients run on 8aa1766 (fmt, clippy, tests, deny,
+  coverage 100 %): run 51038642848, success.
+- **Left:** nothing of the Hill Fort; the turn's time's close (every hosted window's).
 
 ### M6 T6g — the view of the world: View Earth and View Air cast in play, read, drawn, recorded and played (2026-12-22)
 

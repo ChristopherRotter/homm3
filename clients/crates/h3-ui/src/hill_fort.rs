@@ -8,7 +8,8 @@
 //! The original's rules:
 //! - **The window** 652 × 348 without a shadow (its flags 2), centred ([`PLACE`]): `APhlftBk.pcx`
 //!   in its own colours (the viewing player's go to the picture under OK, the newer of the two
-//!   items 200), "Hill Fort" (the object's name) in `bigfont.fnt` colour 7, the hero's large
+//!   items 200: the original's profile, MCL-Q231; in the fixed one in the viewing player's, as every
+//!   other window's of its kind), "Hill Fort" (the object's name) in `bigfont.fnt` colour 7, the hero's large
 //!   portrait, the status line on `APhlftrt.pcx`, OK (`iOkay.def`, Escape and Enter) on
 //!   `Box64x30.pcx`; for each slot the creature's portrait (`TwCrPort.def` frame creature + 2), its
 //!   count in `Verd10B.fnt` under it, the gold's picture (`smalres.def`) with its text and a second
@@ -218,14 +219,16 @@ fn slot_of(family: u16, id: u16) -> Option<usize> {
 }
 
 /// The window at `place` ([`PLACE`]) laid out as the executable builds it (0x4E75F0, the items in
-/// its order) with the rows `fort` gives (`hill_fort_rows` 0x4E7EB0 before the first frame), OK's
-/// box in the colours of `player` (the viewing player's).
+/// its order) with the rows `fort` gives (`hill_fort_rows` 0x4E7EB0 before the first frame), in the
+/// colours of `player` (the viewing player's): OK's box alone in the original's profile, the
+/// background too in the fixed one (`bugs`, MCL-Q231).
 #[must_use]
 pub fn layout(
     layout: &HillFortLayout,
     fort: &HillFort,
     texts: &Texts,
     (place, player): ([i32; 2], u8),
+    bugs: Bugs,
 ) -> MessageBox {
     let label =
         |id: u16, (at, size): ([i32; 2], [i32; 2]), font: &str, (colour, align): (u32, u32)| {
@@ -331,6 +334,9 @@ pub fn layout(
     items.push(button(ALL, &layout.all[0], [30, 232], [58, 29]));
     let mut shown = Shown::default();
     shown.players.insert(OK_BOX, player);
+    if bugs == Bugs::Fixed {
+        shown.players.insert(BACKGROUND, player);
+    }
     shown.texts.insert(TITLE, texts.title.clone());
     shown.texts.insert(STATUS, String::new());
     let mut window = MessageBox {
@@ -452,15 +458,15 @@ pub struct Open {
     /// The default cursor's frame the last item entered set, none before one.
     cursor: Option<u32>,
     /// The profile: whether an upgraded row's second amount stays without its picture (the
-    /// original's, MCL-Q229) or goes with it.
+    /// original's, MCL-Q229) or goes with it (the fixed one's).
     bugs: Bugs,
     samples: Samples,
 }
 
 impl Open {
     /// The window of `fort` with `texts` laid out ([`layout`]) and open at `place` in the colours
-    /// of `player`, `hovered` the item the last window left entered (none for a first one, and in
-    /// the fixed profile: MCL-Q230), in the profile `bugs`.
+    /// of `player`, `hovered` the item the last window left entered (none for a first one; the
+    /// fixed profile starts with none whatever it was: MCL-Q230), in the profile `bugs`.
     #[must_use]
     pub fn new(
         laid: &HillFortLayout,
@@ -469,12 +475,12 @@ impl Open {
         (hovered, bugs): (Option<u16>, Bugs),
     ) -> Self {
         Self {
-            window: layout(laid, fort, texts, at),
+            window: layout(laid, fort, texts, at, bugs),
             layout: laid.clone(),
             fort: fort.clone(),
             texts: texts.clone(),
             input: Input::default(),
-            hovered,
+            hovered: hovered.filter(|_| bugs == Bugs::Original),
             cursor: None,
             bugs,
             samples: Samples::default(),

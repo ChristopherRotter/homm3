@@ -1210,35 +1210,6 @@ built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §
 the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
 match. Blocks nothing.
 
-#### MCL-Q229 — An upgraded stack's second price stays in the Hill Fort's window (E24 M6 T6e, a reading and recordings)
-
-After an upgrade `hill_fort_rows` 0x4E7EB0 hides the picture of a second resource the row no longer
-has and leaves its amount's text as it was (0x4E81BC; design-m6 §6.41): an upgraded Angel's row
-reads "N/A" with a bare "2" under it until the window closes (recorded: `upgrade-second`, `all`).
-Built both ways: `Bugs::Original` keeps the text, `Bugs::Fixed` clears it with its picture. Options
-for play: (a) the original's, as built meanwhile (`hill_fort_play::ODDITIES`); (b) the fixed
-profile's, the recordings keeping the original's. **Recommended (b)**: a display slip that reads as
-a price, no rule rests on it (as MCL-Q225). Blocks nothing.
-
-#### MCL-Q230 — The Hill Fort's first hint is lost on the item the last window was left on (E24 M6 T6e, a reading)
-
-`hill_fort_dialog_proc` 0x4E8850 keeps the item last entered in a global (`hill_fort_hovered`
-0x67F184) that no window resets: a window closed by a key with the mouse on a creature makes the
-next Hill Fort's first move onto the same slot's creature name nothing, until another item is
-entered (design-m6 §6.41; not recorded: it needs two visits). Options for play: (a) the original's,
-as built meanwhile (the item kept over play's run); (b) each window starts with no item entered.
-**Recommended (b)**: a hint exists to be read, nothing rests on its absence (as MCL-Q224). Blocks
-nothing.
-
-#### MCL-Q231 — The Hill Fort's background keeps `APhlftBk.pcx`'s own colours (E24 M6 T6e, a reading and recordings)
-
-The original sends the viewing player's colours to item 200, and two items have that id: the
-background and OK's box. The newer takes the message (`dialog_send_to_items` 0x5FEDE0), and the box
-has no player colours, so the window's frame shows the picture's own blue whoever visits (recorded
-for Red: every still). The same slip as the meeting's (MCL-Q215). Options: (a) copy, as built
-(`h3_ui::hill_fort::layout`); (b) the viewer's colours; (c) an option. **Recommended (a)**: harmless
-and the recordings match. Blocks nothing.
-
 #### MCL-Q245 — The view of the world's symbols drawn over the frame at the left and the top (E24 M6 T6g, a reading and recordings)
 
 `view_world_symbol_draw` 0x5F73B0 cuts a symbol to x 8 to 600 and y 0 to 544 (the map's black area
@@ -1331,7 +1302,36 @@ noted in the town lane's inbox.
 
 ### RMG lane (`RMG-Q<n>`)
 
-(no open questions)
+#### RMG-Q6 — E30 increment 2's checkpoint, increment 3's cut
+
+Increment 2 is built (`docs/epics/E30-log.md`, T2a to T2e). Costs in % over the census's two-player cases, lower
+is better, the original 15.2.
+
+1. **The search beyond ADR-0032's point 4.** The point names a search on an estimate alone; the engine's ends
+   with a descent judged by the map step 2 really draws. (a) Keep it and add a sentence to the point; (b) take
+   it out: 8.4 for 6.5 at the same instructions, one module less. **Recommended (a);** in until answered.
+2. **One try a map** by default, the setting kept (point 3 stays): at the same instructions one is as good as two
+   and better than four. (a) One, as set now; (b) four as first planned. **Recommended (a).**
+3. **The budget** holds per size, not per map: single maps take up to 4.2 times the original's instructions,
+   where it floods a map ours keeps as land. (a) As it is; (b) per map: no search left on L with two levels, 0.7
+   to 2.2 points lost on others. **Recommended (a).**
+4. **The sea with normal water** (decision 13: 20 % on every map). Of the original's maps 54 % have next to none,
+   40 % over 30 %. Of 55 maps each, those that look unlike the original's (it: 1) and those without a sea (it: 29):
+   (a) the rule as built: 8 and 9; (b) the zones' size at most 0.7: 2 and 19; (c) each map draws whether it has a
+   sea (chance 60 %, then a target of 45 %), dry ones kept dry by their sizes: 5 and 30, the original's mix and nearly
+   its rim. (a) and (b) keep a rim of water one cell wide along the map's edge unless step 2 is changed for
+   objective maps (five lines). **Recommended (c),** if about half of the maps may have no sea.
+5. **Increment 3's cut.** (a) The borders' repair, then the search's next step: in the lab 6.1 → 3.8 → 3.3 %, the
+   maps with a teleport 22 → 23 → 14 %, for 2 to 2.5 % more instructions to step 6; (b) the repair alone; (c)
+   none, on to phase 2. (a) and (b) let objective maps differ in step 2, which ADR-0032 keeps as the original's: a
+   sentence there. **Recommended (a).** With it: a river the original's step cannot finish (about 2 in 3 500
+   maps) is left out on objective maps, not the map refused; the room for gates between levels a preset's value,
+   on; a small weight for equal starts once the repair is in.
+6. **Phase 1's closing thresholds** (the epic, increment 3): **recommended** a census cost of at most 4 %, every
+   template and every weighted objective better than the original's over all, the budget as in 3.
+
+Increment 4's own questions (the look's measure as a gate, the seven balance measures and their weights) are in
+the records on `e30/look` and `e30/balance` and are asked at its refinement. **Blocked:** increment 3.
 
 ### Town lane (`TWN-Q<n>`)
 
