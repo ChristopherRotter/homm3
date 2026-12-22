@@ -24,6 +24,10 @@ lab = ["h3-rmg/lab"]
 name = "lab"
 required-features = ["lab"]
 
+[[example]]
+name = "look"
+required-features = ["lab"]
+
 [lints]
 workspace = true
 

@@ -130,6 +130,11 @@ pub trait Trace {
     /// level, no other zone's.
     #[cfg(feature = "lab")]
     fn lay_out(&mut self, _input: crate::LabInput<'_>, _zones: &mut [ZoneGenerator]) {}
+    /// The lab's own obstacle plan (feature `lab`, off in play; E30's phase 2): which cells step 13
+    /// grows obstacles from (step 11 makes the underground's rock) and which stay free, as step 10
+    /// left them. Nothing checks what it leaves: the objects may be cut off.
+    #[cfg(feature = "lab")]
+    fn plan_obstacles(&mut self, _plan: &mut crate::ObstaclePlan<'_>) {}
     /// The step after whose end the run stops with [`GenerateError::Stopped`]: none in play (every
     /// step runs); a test stops where its check ends (the corpus tests' time, E14 T6c's inbox).
     fn stop_after(&self) -> Option<u8> {
@@ -721,6 +726,10 @@ pub fn generate<T: Trace>(
                 Some(&connected),
             ),
         )?;
+        #[cfg(feature = "lab")]
+        stream
+            .lab()
+            .plan_obstacles(&mut crate::ObstaclePlan::new(&mut cells, objects.placed()));
         let cosmetic = quirks.is_enabled(RMG_COSMETIC);
         let painted = if levels > 1 {
             underground(&mut stream, &pictures, cosmetic, &zones, &mut cells)

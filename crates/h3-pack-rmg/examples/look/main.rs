@@ -1,0 +1,540 @@
+//! How far a map is from the original's look (E30 T4a; `docs/rules/surveys/E30-look.md`): the
+//! statistics of finished maps, their distance from the original's own maps, and what the distance is
+//! worth: damaged maps, a blind sheet for the eye, a learned critic. Port-only, `base:faithful`, the
+//! SoD format.
+//!
+//! ```text
+//! look="cargo run --release -p h3-pack-rmg --features lab --example look --"
+//! $look pictures --out DIR [--size M] [--maps 3] [--ways original,hybrid:1]
+//! $look measure --out FILE [--seeds 1] [--again 0] [--every 1] [--water normal] [--ways original,noise:0.5]
+//! $look files --out FILE --maps DIR
+//! $look report REFERENCE SCALE TEST MAPS...
+//! $look parts REFERENCE SCALE MAPS
+//! $look table REFERENCE SCALE
+//! $look borders --out - [--every 8]
+//! $look critic REFERENCE SCALE TEST MAPS...
+//! $look blind --out DIR [--maps 24] [--ways ...]
+//! ```
+//!
+//! `measure` makes the baseline's cases (the example `layouts`) each `way` and writes their
+//! statistics; `--again` takes other seeds of the same templates and settings, `--every` each
+//! so-many-th case. `files` measures the map files of a folder in their place (a second corpus).
+//! `report` compares the measured maps of its files with the originals of REFERENCE, the score's scale
+//! set by the originals of SCALE and the false alarms counted on those of TEST. `damage.rs` has the
+//! ways, `stats.rs` the statistics, `score.rs` the distance.
+// An adapter's tool: threads and floats, never fed back.
+#![allow(clippy::disallowed_types, clippy::disallowed_methods)]
+
+use std::cell::OnceCell;
+use std::collections::BTreeMap;
+use std::process::ExitCode;
+
+use h3_content::Ruleset;
+use h3_map::Limits;
+use h3_pack_rmg::{ORIGINAL_PACKS, compile_with_core};
+use h3_rmg::{NoTrace, RmgRuleset, StepState, Trace, generate};
+
+mod borders;
+mod canvas;
+#[path = "../cases/mod.rs"]
+mod cases;
+mod critic;
+mod damage;
+mod hybrid;
+#[path = "../lab/input.rs"]
+#[allow(dead_code)] // The lab's variants use the rest.
+mod input;
+#[path = "../lab/model.rs"]
+#[allow(dead_code)]
+mod model;
+mod picture;
+mod record;
+#[path = "../lab/refine.rs"]
+mod refine;
+mod score;
+mod shape;
+mod stats;
+
+use canvas::Canvas;
+use cases::{Case, SIZES, WATERS, cases, mix, shared_out};
+use damage::Treatment;
+use record::Record;
+use score::{ORDINARY, Reference};
+use stats::Family;
+
+struct Rules {
+    core: Ruleset,
+    part: RmgRuleset,
+}
+
+struct Args {
+    seeds: u64,
+    every: usize,
+    again: u64,
+    ways: Vec<Treatment>,
+    out: String,
+    size: Option<usize>,
+    water: Option<usize>,
+    maps: String,
+}
+
+fn args(rest: &[String]) -> Option<Args> {
+    let mut out = Args {
+        seeds: 1,
+        every: 1,
+        again: 0,
+        ways: vec![Treatment::ORIGINAL],
+        out: String::new(),
+        size: None,
+        water: None,
+        maps: String::new(),
+    };
+    for pair in rest.chunks(2) {
+        let [name, value] = pair else { return None };
+        match name.as_str() {
+            "--seeds" => out.seeds = value.parse().ok()?,
+            "--every" => out.every = value.parse().ok().filter(|&n| n > 0)?,
+            "--again" => out.again = value.parse().ok()?,
+            "--out" => out.out = value.clone(),
+            "--ways" => {
+                out.ways = (value.split(','))
+                    .map(Treatment::parse)
+                    .collect::<Option<_>>()?;
+            }
+            "--size" => out.size = Some(SIZES.iter().position(|s| s.1 == value)?),
+            "--water" => out.water = Some(WATERS.iter().position(|w| w.1 == value)?),
+            "--maps" => out.maps = value.clone(),
+            _ => return None,
+        }
+    }
+    (!out.out.is_empty()).then_some(out)
+}
+
+/// The cases asked for, in an order that spreads the large maps over the threads.
+fn chosen(rules: &Rules, args: &Args) -> Vec<Case> {
+    let all = cases(&rules.part, args.seeds, None);
+    let count = all.len() / args.every;
+    let mut order: Vec<usize> = (0..all.len()).collect();
+    order.sort_by_key(|&k| (mix(k as u64), k));
+    order.truncate(count);
+    let mut out: Vec<Case> = (order.into_iter().map(|k| all[k]))
+        .filter(|c| args.size.is_none_or(|s| s == c.size))
+        .filter(|c| args.water.is_none_or(|w| w == c.water))
+        .collect();
+    if args.again > 0 {
+        for c in &mut out {
+            c.seed = c.again(&rules.part, args.again);
+        }
+    }
+    out
+}
+
+/// A case's maps, one a way; those that change the finished original share it.
+fn made(rules: &Rules, ways: &[Treatment], case: &Case) -> Vec<Option<Canvas>> {
+    let original = OnceCell::new();
+    let make = |way: &Treatment| way.make(&rules.core, &rules.part, case);
+    (ways.iter())
+        .map(|way| {
+            if way.changes() {
+                let map: &Option<Canvas> = original.get_or_init(|| make(&Treatment::ORIGINAL));
+                Some(way.changed(map.clone()?, case))
+            } else {
+                make(way)
+            }
+        })
+        .collect()
+}
+
+fn features(map: &Canvas) -> Vec<stats::Features> {
+    (0..map.levels).map(|z| stats::features(map, z)).collect()
+}
+
+fn measure(rules: &Rules, args: &Args) {
+    let cases = chosen(rules, args);
+    let records = shared_out(&cases, |case| {
+        (args.ways.iter().zip(made(rules, &args.ways, case)))
+            .map(|(way, map)| {
+                Some(Record {
+                    way: way.name(),
+                    case: *case,
+                    levels: features(&map?),
+                })
+            })
+            .collect::<Vec<_>>()
+    });
+    let records: Vec<Option<Record>> = records.into_iter().flatten().collect();
+    let refused = records.iter().filter(|m| m.is_none()).count();
+    let records: Vec<Record> = records.into_iter().flatten().collect();
+    record::save(&args.out, &records).expect("written");
+    println!("{} maps, {refused} refused: {}", records.len(), args.out);
+}
+
+/// The map files of a folder measured, each in its size's, levels' and water's group.
+fn files(rules: &Rules, args: &Args) {
+    let mut paths: Vec<_> = (std::fs::read_dir(&args.maps).expect("a folder"))
+        .filter_map(|e| Some(e.ok()?.path()))
+        .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("h3m")))
+        .collect();
+    paths.sort();
+    let records = shared_out(&paths, |path| {
+        let bytes = std::fs::read(path).expect("read");
+        let map = h3_map::read(&bytes, &Limits::default()).ok()?;
+        let map = Canvas::file(&map, &rules.part);
+        let size = SIZES.iter().position(|s| s.0.side() == map.side)?;
+        Some(Record {
+            way: format!("file:{}", path.file_stem()?.to_string_lossy()),
+            case: Case {
+                template: 0,
+                size,
+                levels: map.levels as usize - 1,
+                water: map.water,
+                players: (0, 0),
+                seed: 0,
+            },
+            levels: features(&map),
+        })
+    });
+    let refused = records.iter().filter(|m| m.is_none()).count();
+    let records: Vec<Record> = records.into_iter().flatten().collect();
+    record::save(&args.out, &records).expect("written");
+    println!("{} maps, {refused} refused: {}", records.len(), args.out);
+}
+
+/// A generated map written as the original's file and read again measures the same, but for what the
+/// file has not (the zones).
+fn same_from_file(rules: &Rules, args: &Args) {
+    let cases = chosen(rules, args);
+    let apart = shared_out(&cases, |case| {
+        let map = generate(
+            &rules.core,
+            &rules.part,
+            &case.settings(),
+            case.seed,
+            &mut NoTrace,
+        );
+        let map = map.ok()?;
+        let file = h3_map::generated::write(&map, &rules.core, &rules.part).ok()?;
+        let read = h3_map::parse(&file, &Limits::default()).ok()?;
+        let (whole, read) = (Canvas::generated(&map), Canvas::file(&read, &rules.part));
+        let mut apart: BTreeMap<String, f64> = BTreeMap::new();
+        for (a, b) in features(&whole).iter().zip(features(&read)) {
+            for (name, v) in &a.stats {
+                let w = b.stats.get(name).copied().unwrap_or(f64::NAN);
+                if (v - w).abs() > 1e-9 || w.is_nan() {
+                    apart.insert(name.clone(), v - w);
+                }
+            }
+            for (k, (p, q)) in a.histograms.iter().zip(&b.histograms).enumerate() {
+                if p != q {
+                    apart.insert(stats::HISTOGRAMS[k].0.to_owned(), f64::NAN);
+                }
+            }
+        }
+        Some(apart)
+    });
+    let mut names: BTreeMap<String, usize> = BTreeMap::new();
+    for name in apart.iter().flatten().flat_map(BTreeMap::keys) {
+        *names.entry(name.clone()).or_default() += 1;
+    }
+    println!("{} maps read from their files; apart in:", cases.len());
+    for (name, n) in names {
+        println!("- {name}: {n}");
+    }
+}
+
+/// The surface's borders' statistics as step 6 leaves them.
+#[derive(Default)]
+struct AtStep6(BTreeMap<String, f64>);
+
+impl Trace for AtStep6 {
+    fn draw(&mut self, _site: u32, _value: u32) {}
+
+    fn step_end(&mut self, step: u8, state: StepState<'_>) {
+        if step == 6 {
+            self.0 = borders::of_cells(state.cells, 0);
+        }
+    }
+}
+
+/// The borders' statistics of the originals after step 6 beside those of the same maps finished.
+fn borders_early(rules: &Rules, args: &Args) {
+    let cases = chosen(rules, args);
+    let pairs = shared_out(&cases, |case| {
+        let mut early = AtStep6::default();
+        let map = generate(
+            &rules.core,
+            &rules.part,
+            &case.settings(),
+            case.seed,
+            &mut early,
+        );
+        Some((early.0, borders::of_cells(&map.ok()?.cells, 0)))
+    });
+    let mut of: BTreeMap<&String, Vec<(f64, f64)>> = BTreeMap::new();
+    for (early, late) in pairs.iter().flatten() {
+        for (name, &v) in late {
+            if let Some(&w) = early.get(name) {
+                of.entry(name).or_default().push((w, v));
+            }
+        }
+    }
+    println!("| statistic | maps | median after step 6 | after step 15 | alike |");
+    println!("|---|---:|---:|---:|---:|");
+    for (name, pairs) in of {
+        let median = |pick: &dyn Fn(&(f64, f64)) -> f64| {
+            let mut v: Vec<f64> = pairs.iter().map(pick).collect();
+            v.sort_by(f64::total_cmp);
+            v[v.len() / 2]
+        };
+        let alike = pairs.iter().filter(|p| (p.0 - p.1).abs() < 1e-9).count();
+        println!(
+            "| {name} | {} | {:.3} | {:.3} | {:.0} % |",
+            pairs.len(),
+            median(&|p| p.0),
+            median(&|p| p.1),
+            100.0 * alike as f64 / pairs.len() as f64
+        );
+    }
+}
+
+fn pictures(rules: &Rules, args: &Args) {
+    let maps = args.maps.parse().unwrap_or(3);
+    for (size, levels, water) in (0..24).map(|k| (k / 6, k / 3 % 2, k % 3)) {
+        let mut of = chosen(rules, args);
+        of.retain(|c| (c.size, c.water, c.levels) == (size, water, levels));
+        of.truncate(maps);
+        if of.is_empty() {
+            continue;
+        }
+        let scale = [9, 6, 5, 4][size];
+        let drawn = shared_out(&of, |case| {
+            (made(rules, &args.ways, case).iter().flatten())
+                .map(|m| picture::draw(m, scale))
+                .collect::<Vec<_>>()
+        });
+        let drawn: Vec<_> = drawn.into_iter().flatten().collect();
+        let (name, water) = (SIZES[size].1, WATERS[water].1);
+        let path = format!("{}/{name}{}-{water}.png", args.out, levels + 1);
+        let columns = match args.ways.len() {
+            1 => 3,
+            n => n,
+        };
+        (picture::sheet(&drawn, columns).save(&path)).expect("written");
+        println!("{path}");
+    }
+}
+
+/// Maps of a mix of ways drawn one a file, numbered in a mixed order, their records (`key.txt`)
+/// beside them: for the eye before the score.
+fn blind(rules: &Rules, args: &Args) {
+    let maps: usize = args.maps.parse().unwrap_or(24);
+    let cases = chosen(rules, args);
+    let mut todo: Vec<(Case, Treatment)> = (0..maps)
+        .map(|k| (cases[k % cases.len()], args.ways[k % args.ways.len()]))
+        .collect();
+    todo.sort_by_key(|(c, w)| mix(u64::from(c.seed) ^ w.way as u64));
+    let drawn = shared_out(&todo, |(case, way)| {
+        let map = made(rules, &[*way], case).pop()??;
+        let record = Record {
+            way: way.name(),
+            case: *case,
+            levels: features(&map),
+        };
+        Some((
+            picture::draw(&map, [12, 9, 6, 5][case.size] / map.levels as usize),
+            record,
+        ))
+    });
+    let mut key = Vec::new();
+    for (k, (picture, record)) in drawn.into_iter().flatten().enumerate() {
+        (picture.save(&format!("{}/{k:02}.png", args.out))).expect("written");
+        key.push(record);
+    }
+    record::save(&format!("{}/key.txt", args.out), &key).expect("written");
+    println!("{} pictures in {}", key.len(), args.out);
+}
+
+fn load(path: &str) -> Vec<Record> {
+    record::load(path).expect("a file of `measure`")
+}
+
+/// The chance that one of `b` lies above one of `a`.
+pub fn auc(a: &[f64], b: &[f64]) -> f64 {
+    let mut below = 0.0;
+    for x in a {
+        for y in b {
+            below += match y.total_cmp(x) {
+                std::cmp::Ordering::Greater => 1.0,
+                std::cmp::Ordering::Equal => 0.5,
+                std::cmp::Ordering::Less => 0.0,
+            };
+        }
+    }
+    below / (a.len() * b.len()) as f64
+}
+
+fn by_way(maps: Vec<Record>) -> Vec<(String, Vec<Record>)> {
+    let mut out: Vec<(String, Vec<Record>)> = Vec::new();
+    for r in maps {
+        match out.iter_mut().find(|(way, _)| *way == r.way) {
+            Some((_, of)) => of.push(r),
+            None => out.push((r.way.clone(), vec![r])),
+        }
+    }
+    out
+}
+
+fn report(files: &[String]) {
+    let [reference, scale, test, maps @ ..] = files else {
+        panic!("REFERENCE SCALE TEST MAPS...")
+    };
+    let reference = Reference::new(&load(reference), &load(scale));
+    let test = load(test);
+    let raw =
+        |maps: &[Record]| -> Vec<f64> { maps.iter().map(|r| reference.score(r).raw).collect() };
+    let base = raw(&test);
+    println!(
+        "{} statistics of the surface, {} of the underground",
+        reference.size(0),
+        reference.size(1)
+    );
+    let families = Family::ALL.map(Family::name).join(" | ");
+    println!(
+        "\n| maps made | maps | score: 10 % | median | 90 % | above {ORDINARY} | AUC | {families} |"
+    );
+    println!("|---|{}", "---:|".repeat(6 + Family::ALL.len()));
+    let row = |way: &str, maps: &[Record]| {
+        let mut raws = raw(maps);
+        let auc = auc(&base, &raws);
+        raws.sort_by(f64::total_cmp);
+        let at = |q: f64| raws[((raws.len() - 1) as f64 * q) as usize].clamp(0.0, score::WORST);
+        let above = raws.iter().filter(|&&v| v > ORDINARY).count() as f64 / raws.len() as f64;
+        let mut parts = [0.0; Family::ALL.len()];
+        for r in maps {
+            for (name, part, _) in reference.score(r).parts {
+                let family = name.split('.').nth(1).expect("a family");
+                let k = Family::ALL.iter().position(|f| f.name() == family);
+                parts[k.expect("known")] += part / maps.len() as f64;
+            }
+        }
+        let parts = parts.map(|p| format!("{p:.0}")).join(" | ");
+        println!(
+            "| {way} | {} | {:.0} | {:.0} | {:.0} | {:.1} % | {auc:.3} | {parts} |",
+            maps.len(),
+            at(0.1),
+            at(0.5),
+            at(0.9),
+            100.0 * above,
+        );
+    };
+    row("test originals", &test);
+    for file in maps {
+        for (way, maps) in by_way(load(file)) {
+            row(&way, &maps);
+        }
+    }
+    println!("\n| test originals | maps | above {ORDINARY} |\n|---|---:|---:|");
+    for (size, (_, name)) in SIZES.iter().enumerate() {
+        for levels in 0..2 {
+            let of: Vec<f64> = (test.iter().zip(&base))
+                .filter(|(r, _)| (r.case.size, r.case.levels) == (size, levels))
+                .map(|(_, v)| *v)
+                .collect();
+            let above = of.iter().filter(|&&v| v > ORDINARY).count();
+            println!(
+                "| {}, {} | {} | {:.1} % |",
+                name,
+                levels + 1,
+                of.len(),
+                100.0 * above as f64 / of.len() as f64
+            );
+        }
+    }
+}
+
+/// The statistics that make each way's score: their mean part and place.
+fn parts(files: &[String]) {
+    let [reference, scale, maps] = files else {
+        panic!("REFERENCE SCALE MAPS")
+    };
+    let reference = Reference::new(&load(reference), &load(scale));
+    for (way, maps) in by_way(load(maps)) {
+        let mut of: BTreeMap<String, [f64; 3]> = BTreeMap::new();
+        for r in &maps {
+            for (name, part, place) in reference.score(r).parts {
+                let sum = of.entry(name).or_default();
+                (sum[0], sum[1], sum[2]) = (sum[0] + part, sum[1] + place, sum[2] + 1.0);
+            }
+        }
+        let mut of: Vec<_> = of.into_iter().collect();
+        of.sort_by(|a, b| b.1[0].total_cmp(&a.1[0]));
+        println!(
+            "\n{way}, {} maps: part of the score, place in deviations",
+            maps.len()
+        );
+        for (name, [part, place, n]) in of.iter().take(12) {
+            println!(
+                "- {name}: {:.0}, {:+.1}",
+                part / maps.len() as f64,
+                place / n
+            );
+        }
+    }
+}
+
+/// The statistics' names and, by group, the originals' quantiles.
+fn table(files: &[String]) {
+    let reference = Reference::new(&load(&files[0]), &load(&files[1]));
+    for (size, (_, name)) in SIZES.iter().enumerate() {
+        for (levels, water) in [(0, 0), (0, 1), (0, 2), (1, 1)] {
+            println!(
+                "\n{}, {} level(s), {}:\n",
+                name,
+                levels + 1,
+                WATERS[water].1
+            );
+            println!("| statistic | 10 % | median | 90 % |\n|---|---:|---:|---:|");
+            print!("{}", reference.table([size, levels, water]));
+        }
+    }
+}
+
+fn main() -> ExitCode {
+    let line: Vec<String> = std::env::args().skip(1).collect();
+    let usage = || {
+        eprintln!("usage: see the example's head");
+        ExitCode::FAILURE
+    };
+    let Some((what, rest)) = line.split_first() else {
+        return usage();
+    };
+    match what.as_str() {
+        "report" if rest.len() > 3 => report(rest),
+        "parts" if rest.len() == 3 => parts(rest),
+        "table" if rest.len() == 2 => table(rest),
+        "critic" if rest.len() > 3 => critic::critic(rest),
+        _ => {
+            let (core, part) = match compile_with_core(&ORIGINAL_PACKS, "base:faithful") {
+                Ok(rules) => rules,
+                Err(e) => {
+                    eprintln!("{e}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            let rules = Rules { core, part };
+            let Some(args) = args(rest) else {
+                return usage();
+            };
+            match what.as_str() {
+                "measure" => measure(&rules, &args),
+                "files" => files(&rules, &args),
+                "borders" => borders_early(&rules, &args),
+                "same" => same_from_file(&rules, &args),
+                "pictures" => pictures(&rules, &args),
+                "blind" => blind(&rules, &args),
+                _ => return usage(),
+            }
+        }
+    }
+    ExitCode::SUCCESS
+}

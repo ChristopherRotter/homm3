@@ -7,8 +7,12 @@
 
 use alloc::vec::Vec;
 
+#[cfg(feature = "lab")]
+use crate::cells::ENTRANCE;
 use crate::cells::{Cells, FREE, KEPT, OBSTACLES};
 use crate::generate::{GenerateError, Stream, Trace};
+#[cfg(feature = "lab")]
+use crate::objects::Object;
 use crate::objects::{ObjectFault, Objects};
 use crate::painter::ROCK;
 use crate::part::{OBJECT_TYPES, ObjectTemplate, Obstacle};
@@ -45,6 +49,74 @@ const UNDER: u8 = 1;
 const OVER: u8 = 2;
 const ADJACENT: u8 = 4;
 const OVERLAP: u8 = 8;
+
+/// What the steps before 11 leave a cell to steps 11 and 13 (feature `lab`: [`ObstaclePlan`]).
+#[cfg(feature = "lab")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlanMark {
+    /// +0x28 bit 26: an obstacle is grown from it.
+    Obstacle,
+    /// Neither: an obstacle grown from a cell beside may cover it.
+    Loose,
+    /// +0x28 bit 27: kept free.
+    Kept,
+}
+
+/// The obstacle plan as step 10 leaves it, for the lab to change (feature `lab`;
+/// [`Trace::plan_obstacles`]).
+#[cfg(feature = "lab")]
+#[derive(Debug)]
+pub struct ObstaclePlan<'a> {
+    cells: &'a mut Cells,
+    objects: &'a [Object],
+}
+
+#[cfg(feature = "lab")]
+impl<'a> ObstaclePlan<'a> {
+    pub(crate) const fn new(cells: &'a mut Cells, objects: &'a [Object]) -> Self {
+        Self { cells, objects }
+    }
+
+    /// The map as step 10 left it.
+    pub const fn cells(&self) -> &Cells {
+        self.cells
+    }
+
+    /// The objects placed so far.
+    pub const fn objects(&self) -> &[Object] {
+        self.objects
+    }
+
+    /// The mark of the cell of index `i` in the map's order; none where nothing may be built: an
+    /// object's cell, rock, a pending Border Guard's.
+    pub fn mark(&self, i: usize) -> Option<PlanMark> {
+        let c = &self.cells.cells()[i];
+        let bit = |b| c.tile_data & b != 0;
+        if !bit(FREE) || bit(ENTRANCE) || c.land() == u32::from(ROCK) || c.pending_guard & 1 != 0 {
+            None
+        } else if bit(OBSTACLES) {
+            Some(PlanMark::Obstacle)
+        } else if bit(KEPT) {
+            Some(PlanMark::Kept)
+        } else {
+            Some(PlanMark::Loose)
+        }
+    }
+
+    /// Marks the cell of index `i`; nothing where [`ObstaclePlan::mark`] is none.
+    pub fn set(&mut self, i: usize, mark: PlanMark) {
+        if self.mark(i).is_none() {
+            return;
+        }
+        let bits = match mark {
+            PlanMark::Obstacle => OBSTACLES,
+            PlanMark::Loose => 0,
+            PlanMark::Kept => KEPT,
+        };
+        let c = &mut self.cells.cells_mut()[i];
+        c.tile_data = (c.tile_data & !(OBSTACLES | KEPT)) | bits;
+    }
+}
 
 /// What step 13 reads of a prototype besides its shape (`rmg_prototype` +0x10 and +0x24; its
 /// template's +0x14, +0x3C), with its footprint's cells listed once.
