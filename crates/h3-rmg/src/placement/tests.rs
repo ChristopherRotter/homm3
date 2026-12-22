@@ -266,10 +266,9 @@ fn a_side_out_of_range_still_ends() {
     }
 }
 
-/// The mean error of the zones' sizes on the one-level map the probe draws of `out`, in
-/// ten-thousandths.
-fn size_error(template: &Template, out: &[Placement], side: i32) -> u64 {
-    let mut probe = Nearest::new(side, 1, 0);
+/// The mean error of the zones' sizes on the map the probe draws of `out`, in ten-thousandths.
+fn size_error(template: &Template, out: &[Placement], side: i32, levels: i32) -> u64 {
+    let mut probe = Nearest::new(side, levels, 0);
     let drawn = probe.draw(out).expect("a map");
     let asked: Vec<u64> = (template.zones.iter())
         .map(|z| u64::from(z.base_size.unsigned_abs()).pow(2))
@@ -285,25 +284,32 @@ fn size_error(template: &Template, out: &[Placement], side: i32) -> u64 {
 
 // covers: RMG-AIM-006
 /// The last part follows the drawn maps: with it the zones get the land they ask for on them, much
-/// nearer than the layouts it starts from; maps refused at first do not stop it.
+/// nearer than the layouts it starts from, on two levels too, where it draws one at a time; maps
+/// refused at first do not stop it.
 #[test]
 fn the_search_follows_the_drawn_maps() {
-    let template = Template::new(&[10, 20, 14, 20, 10]);
     let sizes = objectives(&[(Size, 1)], &[]);
-    let made = |work: u64, refused: u32| {
+    // On two levels zones of one size: the model leaves room for the rock, which this probe has not.
+    let templates = [&[10, 20, 14, 20, 10][..], &[10; 4]].map(Template::new);
+    let made = |levels: i32, work: u64, refused: u32| {
+        let template = &templates[levels as usize - 1];
         let mut sum = 0;
         for seed in 0..4 {
             let mut rng = Rng::from_seed(seed);
-            let input = template.input(36, 1, Water::None);
-            let mut probe = Nearest::new(36, 1, refused);
+            let input = template.input(36, levels, Water::None);
+            let mut probe = Nearest::new(36, levels, refused);
             let out = place(&input, &sizes, work, &mut probe, &mut rng);
-            sum += size_error(&template, &out, 36);
+            sum += size_error(template, &out, 36, levels);
         }
         sum / 4
     };
-    let (none, some, late) = (made(0, 0), made(1_500_000, 0), made(1_500_000, 20));
-    assert!(
-        none > 2_000 && some < 300 && late < 300,
-        "{none} {some} {late}"
-    );
+    for levels in [1, 2] {
+        let work = 1_500_000 * levels as u64;
+        let made = |work: u64, refused: u32| made(levels, work, refused);
+        let (none, some, late) = (made(0, 0), made(work, 0), made(work, 20));
+        assert!(
+            none > 2_000 && some < 300 && late < 300,
+            "{levels}: {none} {some} {late}"
+        );
+    }
 }
