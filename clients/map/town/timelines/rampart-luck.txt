@@ -1,0 +1,520 @@
+0 top map 63a5e4
+0 cursor 1 1 700 300
+0 due 150
+0 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 shown 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 1 1 0 1 0 0 0 0 0 1
+0 hovered -1
+0 list 0 0
+0 split 0
+0 screen 0 0 800 600 -
+33 cursor 1 1 232 470
+50 screen 0 0 800 600 -
+100 screen 0 0 800 600 -
+150 screen 0 0 800 600 cb189934fc672e0a
+150 top town 64372c
+150 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1
+150 items 100:6:0 101:6:16 102:2:0 103:6:18 104:2:0 105:2:0 106:2:0 107:2:0 108:6:-1 109:2:-1 110:6:-1 111:2:-1 112:2:-1 113:2:-1 114:2:-1 115:2:1 116:2:1 117:2:1 118:2:1 119:2:1 120:2:1 121:2:1 122:2:-1 123:2:1 124:6:-1 125:2:1 126:6:16 127:6:18 128:2:0 129:2:0 130:2:0 131:2:0 132:2:0 133:6:-1 134:6:-1 135:2:-1 136:2:-1 137:2:-1 138:2:-1 139:2:-1 140:2:1 141:2:1 142:2:1 143:2:1 144:2:1 145:2:1 146:2:1 147:6:-1 148:6:-1 149:6:-1 150:6:2 151:6:-1 152:14:0 153:14:0 154:14:0 155:6:4 156:4:0 157:4:0 158:6:0 159:6:0 160:6:-1 163:4:1 164:6:16 165:2:0 166:2:0 167:2:0 168:2:0 169:2:0 170:2:0 171:2:0 172:6:-1 173:2:-1 174:2:-1 175:2:-1 176:2:-1 177:2:-1 178:2:-1 179:2:-1 1000:6:-1 1001:6:-1 1002:6:-1 1003:6:-1 1004:6:-1 1005:6:-1 1006:6:-1 1007:6:-1 1008:6:-1 1009:6:-1 1010:6:-1 1011:6:-1 1012:6:-1 1013:6:-1 1014:6:-1 1015:6:-1 30720:6:4
+150 label 108 10
+150 label 109 0
+150 label 110 5
+150 label 111 0
+150 label 112 0
+150 label 113 0
+150 label 114 0
+150 label 133 10
+150 label 134 5
+150 label 135 0
+150 label 136 0
+150 label 137 0
+150 label 138 0
+150 label 139 0
+150 label 149 [the map's text]
+150 label 160 500
+150 label 172 +14
+150 label 1001 20
+150 label 1002 10
+150 label 1003 20
+150 label 1004 10
+150 label 1005 10
+150 label 1006 10
+150 label 1007 20000
+150 label 1008 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+200 screen 0 0 800 600 264f1ba4a1b2afde
+250 screen 0 0 800 600 d8ac2ad4517f2ef1
+250 cursor 1 0 232 470
+250 due 300
+250 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 2
+300 screen 57 305 711 374 2d3c16ae53a074bd
+300 due 450
+300 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 3
+400 screen 305 382 792 568 cd98da7e2dc27dfb
+400 item 115 6 1
+400 item 151 6 -1 [other: 4 characters][CRTRAITS:19.1]
+400 item 154 6 0
+429 screen 233 419 344 488 3c871d0921aea991
+429 cursor 1 0 334 419
+450 screen 59 306 712 374 366debbfffeada36
+450 due 600
+450 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 0 0 0 0 4
+500 screen 119 20 425 339 6d555e8efa0831f2
+500 top creature 643c14
+500 over 119 20 298 311
+500 over-item 200 6 -1
+500 over-item 201 6 -1
+500 over-item 202 6 -1
+500 over-item 203 6 -1 [CRTRAITS:19.1]
+500 over-item 204 6 -1 10
+500 over-item 205 6 -1 [PRISKILL:0]
+500 over-item 206 6 -1 5
+500 over-item 207 6 -1 [PRISKILL:1]
+500 over-item 208 6 -1 3
+500 over-item 211 6 -1 [GENRLTXT:200]
+500 over-item 212 6 -1 2 - 3
+500 over-item 213 6 -1 [GENRLTXT:389]
+500 over-item 214 6 -1 8
+500 over-item 217 6 -1 [GENRLTXT:194]
+500 over-item 218 6 -1 6
+500 over-item 219 6 -1
+500 over-item 220 6 -1
+500 over-item 224 6 -1
+500 over-item 225 6 -1
+500 over-item 30722 6 -1
+500 over-item 30723 6 -1
+500 over-item 65535 6 -1
+500 over-picture ilck42.def 5
+500 over-picture imrl42.def 5
+500 over-picture ccentr.def 0
+600 screen 147 88 233 189 d99b9d34039baabd
+600 due 700
+600 over 119 20 298 311
+600 over-item 200 6 -1
+600 over-item 201 6 -1
+600 over-item 202 6 -1
+600 over-item 203 6 -1 [CRTRAITS:19.1]
+600 over-item 204 6 -1 10
+600 over-item 205 6 -1 [PRISKILL:0]
+600 over-item 206 6 -1 5
+600 over-item 207 6 -1 [PRISKILL:1]
+600 over-item 208 6 -1 3
+600 over-item 211 6 -1 [GENRLTXT:200]
+600 over-item 212 6 -1 2 - 3
+600 over-item 213 6 -1 [GENRLTXT:389]
+600 over-item 214 6 -1 8
+600 over-item 217 6 -1 [GENRLTXT:194]
+600 over-item 218 6 -1 6
+600 over-item 219 6 -1
+600 over-item 220 6 -1
+600 over-item 224 6 -1
+600 over-item 225 6 -1
+600 over-item 30722 6 -1
+600 over-item 30723 6 -1
+600 over-item 65535 6 -1
+600 over-picture ilck42.def 5
+600 over-picture imrl42.def 5
+600 over-picture ccentr.def 1
+700 screen 148 87 632 500 1dbdbcd4e7049865
+700 top message 63db40
+700 cursor 0 0 216 228
+700 due 800
+700 over 176 108 448 384
+700 over-item 1 6 -1 [ARRAYTXT:59][other: 8 characters][SSTRAITS:11][other: 11 characters][OBJNAMES:30] +2
+700 over-item 200 6 -1
+700 over-item 201 6 -1
+700 over-item 202 6 -1
+700 over-item 203 6 -1
+700 over-item 204 6 -1
+700 over-item 205 6 -1
+700 over-item 206 6 -1
+700 over-item 207 6 -1
+700 over-item 208 6 -1
+700 over-item 209 6 -1
+700 over-item 210 6 -1
+700 over-item 211 6 -1
+700 over-item 212 6 -1
+700 over-item 213 6 -1
+700 over-item 214 6 -1
+700 over-item 215 6 -1
+700 over-item 216 6 -1
+700 over-item 217 6 -1
+700 over-item 218 6 -1
+700 over-item 219 6 -1
+700 over-item 220 6 -1
+700 over-item 221 6 -1
+700 over-item 222 6 -1
+700 over-item 223 6 -1
+700 over-item 224 6 -1
+700 over-item 225 6 -1
+700 over-item 30729 2 -1
+700 over-item 65535 6 -1
+700 over-picture ilck82.def 4
+800 screen 148 87 632 500 4ac860d95377bd25
+800 top creature 643c14
+800 cursor 0 1 216 228
+800 due 900
+800 over 119 20 298 311
+800 over-item 200 6 -1
+800 over-item 201 6 -1
+800 over-item 202 6 -1
+800 over-item 203 6 -1 [CRTRAITS:19.1]
+800 over-item 204 6 -1 10
+800 over-item 205 6 -1 [PRISKILL:0]
+800 over-item 206 6 -1 5
+800 over-item 207 6 -1 [PRISKILL:1]
+800 over-item 208 6 -1 3
+800 over-item 211 6 -1 [GENRLTXT:200]
+800 over-item 212 6 -1 2 - 3
+800 over-item 213 6 -1 [GENRLTXT:389]
+800 over-item 214 6 -1 8
+800 over-item 217 6 -1 [GENRLTXT:194]
+800 over-item 218 6 -1 6
+800 over-item 219 6 -1
+800 over-item 220 6 -1
+800 over-item 224 6 -1 [SSTRAITS:11]
+800 over-item 225 6 -1
+800 over-item 30722 6 -1
+800 over-item 30723 6 -1
+800 over-item 65535 6 -1
+800 over-picture ilck42.def 5
+800 over-picture imrl42.def 5
+800 over-picture ccentr.def 3
+900 screen 148 88 632 500 fa30b6e465daa7b9
+900 top message 63db40
+900 cursor 0 0 162 228
+900 due 1000
+900 over 176 108 448 384
+900 over-item 1 6 -1 [ARRAYTXT:85][other: 8 characters][GENRLTXT:385][other: 11 characters][ARRAYTXT:115] [OBJNAMES:95] +1
+900 over-item 200 6 -1
+900 over-item 201 6 -1
+900 over-item 202 6 -1
+900 over-item 203 6 -1
+900 over-item 204 6 -1
+900 over-item 205 6 -1
+900 over-item 206 6 -1
+900 over-item 207 6 -1
+900 over-item 208 6 -1
+900 over-item 209 6 -1
+900 over-item 210 6 -1
+900 over-item 211 6 -1
+900 over-item 212 6 -1
+900 over-item 213 6 -1
+900 over-item 214 6 -1
+900 over-item 215 6 -1
+900 over-item 216 6 -1
+900 over-item 217 6 -1
+900 over-item 218 6 -1
+900 over-item 219 6 -1
+900 over-item 220 6 -1
+900 over-item 221 6 -1
+900 over-item 222 6 -1
+900 over-item 223 6 -1
+900 over-item 224 6 -1
+900 over-item 225 6 -1
+900 over-item 30729 2 -1
+900 over-item 65535 6 -1
+900 over-picture imrl82.def 4
+1000 screen 148 88 632 500 8ac18296b3ea498f
+1000 top creature 643c14
+1000 cursor 0 1 162 228
+1000 due 1100
+1000 over 119 20 298 311
+1000 over-item 200 6 -1
+1000 over-item 201 6 -1
+1000 over-item 202 6 -1
+1000 over-item 203 6 -1 [CRTRAITS:19.1]
+1000 over-item 204 6 -1 10
+1000 over-item 205 6 -1 [PRISKILL:0]
+1000 over-item 206 6 -1 5
+1000 over-item 207 6 -1 [PRISKILL:1]
+1000 over-item 208 6 -1 3
+1000 over-item 211 6 -1 [GENRLTXT:200]
+1000 over-item 212 6 -1 2 - 3
+1000 over-item 213 6 -1 [GENRLTXT:389]
+1000 over-item 214 6 -1 8
+1000 over-item 217 6 -1 [GENRLTXT:194]
+1000 over-item 218 6 -1 6
+1000 over-item 219 6 -1
+1000 over-item 220 6 -1
+1000 over-item 224 6 -1 [GENRLTXT:385]
+1000 over-item 225 6 -1
+1000 over-item 30722 6 -1
+1000 over-item 30723 6 -1
+1000 over-item 65535 6 -1
+1000 over-picture ilck42.def 5
+1000 over-picture imrl42.def 5
+1000 over-picture ccentr.def 5
+1100 screen 148 87 399 288 4a24079c2f1a9708
+1100 due 1200
+1100 over 119 20 298 311
+1100 over-item 200 6 -1
+1100 over-item 201 6 -1
+1100 over-item 202 6 -1
+1100 over-item 203 6 -1 [CRTRAITS:19.1]
+1100 over-item 204 6 -1 10
+1100 over-item 205 6 -1 [PRISKILL:0]
+1100 over-item 206 6 -1 5
+1100 over-item 207 6 -1 [PRISKILL:1]
+1100 over-item 208 6 -1 3
+1100 over-item 211 6 -1 [GENRLTXT:200]
+1100 over-item 212 6 -1 2 - 3
+1100 over-item 213 6 -1 [GENRLTXT:389]
+1100 over-item 214 6 -1 8
+1100 over-item 217 6 -1 [GENRLTXT:194]
+1100 over-item 218 6 -1 6
+1100 over-item 219 6 -1
+1100 over-item 220 6 -1
+1100 over-item 224 6 -1 [GENRLTXT:385]
+1100 over-item 225 6 -1
+1100 over-item 30722 7 -1
+1100 over-item 30723 6 -1
+1100 over-item 65535 6 -1
+1100 over-picture ilck42.def 5
+1100 over-picture imrl42.def 5
+1100 over-picture ccentr.def 6
+1110 screen 119 20 792 571 138803d0e2da3408
+1110 top town 64372c
+1110 item 115 3 1
+1110 item 151 6 -1 [other: 6 characters][CRTRAITS:19.1][other: 3 characters][GENRLTXT:430])
+1110 item 154 14 0
+1200 screen 292 306 792 571 57f45ca8d612c522
+1200 due 1350
+1200 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 0 0 0 0 5
+1200 item 117 6 1
+1200 item 151 6 -1 [other: 4 characters][CRTRAITS:21.1]
+1200 item 154 6 0
+1221 screen 162 228 468 437 8eee3979ff9e422e
+1221 cursor 0 1 458 419
+1300 screen 119 20 468 571 b21fc7c501c7f90b
+1300 top creature 643c14
+1300 over 119 20 298 311
+1300 over-item 200 6 -1
+1300 over-item 201 6 -1
+1300 over-item 202 6 -1
+1300 over-item 203 6 -1 [CRTRAITS:19.1]
+1300 over-item 204 6 -1 10
+1300 over-item 205 6 -1 [PRISKILL:0]
+1300 over-item 206 6 -1 5(7)
+1300 over-item 207 6 -1 [PRISKILL:1]
+1300 over-item 208 6 -1 3(5)
+1300 over-item 211 6 -1 [GENRLTXT:200]
+1300 over-item 212 6 -1 2 - 3
+1300 over-item 213 6 -1 [GENRLTXT:389]
+1300 over-item 214 6 -1 8
+1300 over-item 217 6 -1 [GENRLTXT:194]
+1300 over-item 218 6 -1 6
+1300 over-item 219 6 -1
+1300 over-item 220 6 -1
+1300 over-item 224 6 -1
+1300 over-item 65535 6 -1
+1300 over-picture ilck42.def 3
+1300 over-picture imrl42.def 6
+1300 over-picture ccentr.def 0
+1320 cursor 0 1 334 515
+1450 screen 58 20 713 533 040581cb9fac3ca9
+1450 top town 64372c
+1450 due 1500
+1450 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 6
+1450 item 151 6 -1 [other: 8 characters][CRTRAITS:21.1][other: 4 characters][CRTRAITS:19.1]
+1500 screen 57 305 712 374 bffb723a9a21fb0b
+1500 due 1650
+1500 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 7
+1600 screen 119 20 468 571 ea039375a86544b0
+1600 top creature 643c14
+1600 due 1700
+1600 over 119 20 298 311
+1600 over-item 200 6 -1
+1600 over-item 201 6 -1
+1600 over-item 202 6 -1
+1600 over-item 203 6 -1 [CRTRAITS:21.1]
+1600 over-item 204 6 -1 5
+1600 over-item 205 6 -1 [PRISKILL:0]
+1600 over-item 206 6 -1 6
+1600 over-item 207 6 -1 [PRISKILL:1]
+1600 over-item 208 6 -1 7
+1600 over-item 211 6 -1 [GENRLTXT:200]
+1600 over-item 212 6 -1 2 - 4
+1600 over-item 213 6 -1 [GENRLTXT:389]
+1600 over-item 214 6 -1 20
+1600 over-item 217 6 -1 [GENRLTXT:194]
+1600 over-item 218 6 -1 3
+1600 over-item 219 6 -1
+1600 over-item 220 6 -1
+1600 over-item 224 6 -1
+1600 over-item 225 6 -1
+1600 over-item 30722 6 -1
+1600 over-item 30723 6 -1
+1600 over-item 65535 6 -1
+1600 over-picture ilck42.def 5
+1600 over-picture imrl42.def 5
+1600 over-picture cdwarf.def 0
+1617 screen 334 419 468 533 d45a502cc49ee8e6
+1617 cursor 0 1 458 419
+1700 screen 172 126 399 288 38c5a986ea9f8d6b
+1700 due 1800
+1700 over 119 20 298 311
+1700 over-item 200 6 -1
+1700 over-item 201 6 -1
+1700 over-item 202 6 -1
+1700 over-item 203 6 -1 [CRTRAITS:21.1]
+1700 over-item 204 6 -1 5
+1700 over-item 205 6 -1 [PRISKILL:0]
+1700 over-item 206 6 -1 6
+1700 over-item 207 6 -1 [PRISKILL:1]
+1700 over-item 208 6 -1 7
+1700 over-item 211 6 -1 [GENRLTXT:200]
+1700 over-item 212 6 -1 2 - 4
+1700 over-item 213 6 -1 [GENRLTXT:389]
+1700 over-item 214 6 -1 20
+1700 over-item 217 6 -1 [GENRLTXT:194]
+1700 over-item 218 6 -1 3
+1700 over-item 219 6 -1
+1700 over-item 220 6 -1
+1700 over-item 224 6 -1
+1700 over-item 225 6 -1
+1700 over-item 30722 7 -1
+1700 over-item 30723 6 -1
+1700 over-item 65535 6 -1
+1700 over-picture ilck42.def 5
+1700 over-picture imrl42.def 5
+1700 over-picture cdwarf.def 1
+1710 screen 119 20 792 571 cb570ceda1671c22
+1710 top town 64372c
+1710 item 117 3 1
+1710 item 151 6 -1 [other: 6 characters][CRTRAITS:21.1][other: 3 characters][GENRLTXT:430])
+1710 item 154 14 0
+1800 screen 58 305 792 571 d8c60373be30542b
+1800 due 1950
+1800 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 8
+1800 item 140 6 1
+1800 item 151 6 -1 [other: 4 characters][CRTRAITS:19.1]
+1800 item 154 6 0
+1815 screen 334 419 468 533 4bfa2330c8724824
+1815 cursor 0 1 334 515
+1900 screen 119 20 425 339 ba6268e9ae542e6c
+1900 top creature 643c14
+1900 due 2000
+1900 over 119 20 298 311
+1900 over-item 200 6 -1
+1900 over-item 201 6 -1
+1900 over-item 202 6 -1
+1900 over-item 203 6 -1 [CRTRAITS:19.1]
+1900 over-item 204 6 -1 10
+1900 over-item 205 6 -1 [PRISKILL:0]
+1900 over-item 206 6 -1 5(7)
+1900 over-item 207 6 -1 [PRISKILL:1]
+1900 over-item 208 6 -1 3(5)
+1900 over-item 211 6 -1 [GENRLTXT:200]
+1900 over-item 212 6 -1 2 - 3
+1900 over-item 213 6 -1 [GENRLTXT:389]
+1900 over-item 214 6 -1 8
+1900 over-item 217 6 -1 [GENRLTXT:194]
+1900 over-item 218 6 -1 6
+1900 over-item 219 6 -1
+1900 over-item 220 6 -1
+1900 over-item 224 6 -1
+1900 over-item 225 6 -1
+1900 over-item 30722 6 -1
+1900 over-item 30723 6 -1
+1900 over-item 65535 6 -1
+1900 over-picture ilck42.def 3
+1900 over-picture imrl42.def 6
+1900 over-picture ccentr.def 0
+2000 screen 147 88 632 533 53c2828cd371cdcd
+2000 top message 63db40
+2000 cursor 0 0 216 228
+2000 due 2100
+2000 over 176 108 448 384
+2000 over-item 1 6 -1 [ARRAYTXT:60][other: 8 characters][SSTRAITS:11][other: 11 characters][ARTRAITS:87][other: 19 characters]
+2000 over-item 200 6 -1
+2000 over-item 201 6 -1
+2000 over-item 202 6 -1
+2000 over-item 203 6 -1
+2000 over-item 204 6 -1
+2000 over-item 205 6 -1
+2000 over-item 206 6 -1
+2000 over-item 207 6 -1
+2000 over-item 208 6 -1
+2000 over-item 209 6 -1
+2000 over-item 210 6 -1
+2000 over-item 211 6 -1
+2000 over-item 212 6 -1
+2000 over-item 213 6 -1
+2000 over-item 214 6 -1
+2000 over-item 215 6 -1
+2000 over-item 216 6 -1
+2000 over-item 217 6 -1
+2000 over-item 218 6 -1
+2000 over-item 219 6 -1
+2000 over-item 220 6 -1
+2000 over-item 221 6 -1
+2000 over-item 222 6 -1
+2000 over-item 223 6 -1
+2000 over-item 224 6 -1
+2000 over-item 225 6 -1
+2000 over-item 30729 2 -1
+2000 over-item 65535 6 -1
+2000 over-picture ilck82.def 3
+2100 screen 148 87 632 500 3c32211927b2d812
+2100 top creature 643c14
+2100 cursor 0 1 216 228
+2100 due 2200
+2100 over 119 20 298 311
+2100 over-item 200 6 -1
+2100 over-item 201 6 -1
+2100 over-item 202 6 -1
+2100 over-item 203 6 -1 [CRTRAITS:19.1]
+2100 over-item 204 6 -1 10
+2100 over-item 205 6 -1 [PRISKILL:0]
+2100 over-item 206 6 -1 5(7)
+2100 over-item 207 6 -1 [PRISKILL:1]
+2100 over-item 208 6 -1 3(5)
+2100 over-item 211 6 -1 [GENRLTXT:200]
+2100 over-item 212 6 -1 2 - 3
+2100 over-item 213 6 -1 [GENRLTXT:389]
+2100 over-item 214 6 -1 8
+2100 over-item 217 6 -1 [GENRLTXT:194]
+2100 over-item 218 6 -1 6
+2100 over-item 219 6 -1
+2100 over-item 220 6 -1
+2100 over-item 224 6 -1 [SSTRAITS:11]
+2100 over-item 225 6 -1
+2100 over-item 30722 6 -1
+2100 over-item 30723 6 -1
+2100 over-item 65535 6 -1
+2100 over-picture ilck42.def 3
+2100 over-picture imrl42.def 6
+2100 over-picture ccentr.def 2
+2150 screen 335 258 399 288 c9bb39b417ad0cba
+2150 over 119 20 298 311
+2150 over-item 200 6 -1
+2150 over-item 201 6 -1
+2150 over-item 202 6 -1
+2150 over-item 203 6 -1 [CRTRAITS:19.1]
+2150 over-item 204 6 -1 10
+2150 over-item 205 6 -1 [PRISKILL:0]
+2150 over-item 206 6 -1 5(7)
+2150 over-item 207 6 -1 [PRISKILL:1]
+2150 over-item 208 6 -1 3(5)
+2150 over-item 211 6 -1 [GENRLTXT:200]
+2150 over-item 212 6 -1 2 - 3
+2150 over-item 213 6 -1 [GENRLTXT:389]
+2150 over-item 214 6 -1 8
+2150 over-item 217 6 -1 [GENRLTXT:194]
+2150 over-item 218 6 -1 6
+2150 over-item 219 6 -1
+2150 over-item 220 6 -1
+2150 over-item 224 6 -1 [SSTRAITS:11]
+2150 over-item 225 6 -1
+2150 over-item 30722 7 -1
+2150 over-item 30723 6 -1
+2150 over-item 65535 6 -1
+2150 over-picture ilck42.def 3
+2150 over-picture imrl42.def 6
+2150 over-picture ccentr.def 2
+2160 screen 119 20 792 571 08138d3b4d81c508
+2160 top town 64372c
+2160 item 140 3 1
+2160 item 151 6 -1 [other: 6 characters][CRTRAITS:19.1][other: 10 characters]
+2160 item 154 14 0
+2200 screen 57 305 735 374 cb4e45ef7e2dfc5c
+2200 due 2350
+2200 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 9
