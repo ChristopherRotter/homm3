@@ -4956,6 +4956,7 @@ pub(crate) mod tests {
             waiting,
             keys: &keys,
             videos: &[],
+            build_ms: 0,
         };
         let at = (0, [233, 470]);
         let (chain, kit, halls) = open(&viewed);
@@ -5185,6 +5186,7 @@ pub(crate) mod tests {
             waiting: false,
             keys: &keys,
             videos: &[],
+            build_ms: 0,
         };
         let s: &mut dyn window::Session = &mut viewed;
         let at = (0, [233, 470]);
@@ -5361,6 +5363,7 @@ pub(crate) mod tests {
             waiting: false,
             keys: &keys,
             videos: &[],
+            build_ms: 0,
         };
         let s: &mut dyn window::Session = &mut viewed;
         let at = (0, [233, 470]);
@@ -5489,16 +5492,16 @@ pub(crate) mod tests {
             "{lines:?}"
         );
         // The show's dissolve (8 steps of 66 ms from the box's close at 1600), its flash from
-        // 2128 (the Academy hovered by the show), a click at its first step + 50 ms: dropped, no
+        // 2128 (the Academy hovered by the show), a click at its first step + 50 ms on the garrison
+        // hero's first stack: taken once the show ended (E24 M7 T9: the game's input queue), no
         // notice of a building's window over the show (E24 M7 T8, R2-1); the show runs on, its
         // refresh after the visit.
         for now in [1700, 1800, 1900, 2000, 2100, 2128] {
             town.tick(now);
         }
-        click(&mut town, 2178, (400, 280));
-        let lines = town.report();
-        assert!(told(&lines, "an input during a build's show"), "{lines:?}");
-        assert!(!told(&lines, "its notice"), "{lines:?}");
+        click(&mut town, 2178, (334, 419));
+        assert!(town.report().is_empty());
+        assert!(town.screen().showing() && town.screen().selected.is_none());
         for now in (2200..=3000).step_by(100) {
             town.tick(now);
         }
@@ -5511,7 +5514,7 @@ pub(crate) mod tests {
         let built = town.panel_pictures();
         assert_eq!(built.0, opening);
         assert_ne!(built.1, slot);
-        click(&mut town, 3100, (334, 419));
+        assert!(!town.screen().showing() && town.screen().selected.is_some());
         click(&mut town, 3200, (706, 419));
         town.tick(3300);
         let lines = town.report();
@@ -5643,6 +5646,7 @@ pub(crate) mod tests {
                 waiting,
                 keys: &keys,
                 videos: &[],
+                build_ms: 0,
             };
             let at = (0, [233, 470]);
             let before = viewed.view().unwrap();
@@ -5857,6 +5861,7 @@ pub(crate) mod tests {
             waiting,
             keys: &keys,
             videos: &videos,
+            build_ms: 0,
         };
         let at = (0, [233, 470]);
         let before = viewed.view().unwrap();
@@ -6063,6 +6068,7 @@ pub(crate) mod tests {
             waiting,
             keys: &keys,
             videos: &[],
+            build_ms: 0,
         };
         let key = |town: &mut dyn Dialog, now: u64, k: Key| {
             town.input(&Input::Event(Event::Key(k), None), now);

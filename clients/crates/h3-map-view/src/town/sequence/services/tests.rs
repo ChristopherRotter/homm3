@@ -692,9 +692,9 @@ fn convert_plays_the_last_changed_stack_s_death_sound() {
     play(&mut s, 900, Input::Click(convert)).unwrap();
     assert_eq!(s.sounds(), [h3_ui::press::SAMPLE, "gdrgkill.wav"]);
     assert!(s.ended().is_empty());
-    // Nothing left to convert: Convert disabled, silent.
+    // Convert again: its press alone (no sound known of what it changes).
     play(&mut s, 1000, Input::Click(convert)).unwrap();
-    assert!(s.sounds().is_empty());
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
     // The dialog's end cuts what is left of it (E24 M7 T9: `transformer_dialog_destroy`
     // 0x565FB7), once; so does the screen's end for a message kept.
     let cancel = button(&f, transformer::id::CANCEL);

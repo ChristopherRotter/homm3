@@ -537,6 +537,15 @@ fn click(town: &mut dyn Dialog, now: u64, at: (i32, i32)) {
     }
 }
 
+/// The centre of the button `id` of the box over the screen (E24 M7 T9).
+fn centre_of(town: &mut Hosted<'_, '_>, id: u16) -> (i32, i32) {
+    let [left, top, right, bottom] = (town.box_buttons().into_iter())
+        .find(|&(button, _)| button == id)
+        .map(|(_, at)| at)
+        .unwrap();
+    ((left + right) / 2, (top + bottom) / 2)
+}
+
 /// The key `k` pressed and released at the host's `now`.
 fn key(town: &mut dyn Dialog, now: u64, k: Key) {
     town.input(&Input::Event(Event::Key(k), None), now);
@@ -601,6 +610,41 @@ fn a_late_town_screen_answer_renews_the_screen_but_not_during_a_switch() {
 }
 
 #[test]
+fn what_comes_during_a_switch_is_taken_at_its_end() {
+    // E24 M7 T9 (the game's input queue): Down again during Down's switch waits for its end, then
+    // switches on; Up beside it follows; a press on Exit held then, its release over it the close.
+    with_town(SHIP_PLAY, "queued", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let towns = chain.item.listed;
+        assert!(towns > 1);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        key(&mut town, 600, Key::Down);
+        assert!(town.screen().switching());
+        key(&mut town, 700, Key::Up);
+        let exit = (768, 559);
+        town.input(&point(exit), 710);
+        for (now, down) in [(710, true), (720, false)] {
+            town.input(&Input::Event(Event::Click { down, at: exit }, None), now);
+        }
+        town.tick(840);
+        assert_eq!(town.screen().list().1, Some(1), "the first switch");
+        assert_eq!(town.screen().taken(), 1);
+        // Its end: Up's switch begins, Exit's click still waits.
+        town.tick(860);
+        assert!(town.screen().switching() && town.screen().closed.is_none());
+        town.tick(1_100);
+        assert_eq!((town.screen().taken(), town.screen().list().1), (2, Some(0)));
+        town.tick(1_140);
+        assert!(town.screen().closed.is_some());
+        let lines = town.report();
+        assert_eq!(lines.iter().filter(|l| l.contains("Switch {")).count(), 2);
+    });
+}
+
+#[test]
 fn the_halls_click_waits_for_its_offer_and_a_refused_build_keeps_its_dialog() {
     // `build-visit-play`'s Fenhollow: the hall's click with its offer late: a key in between drops
     // it (no hall when the offer comes); clicked again, the hall opens once the offer came. The
@@ -618,7 +662,7 @@ fn the_halls_click_waits_for_its_offer_and_a_refused_build_keeps_its_dialog() {
         town.tick(400);
         town.report();
         let hall = (89, 266);
-        plan.offers.set(1);
+        plan.offers.set(2);
         click(&mut town, 500, hall);
         assert!(town.screen().hall_open().is_none());
         town.input(&Input::Event(Event::Key(Key::Space), None), 550);
@@ -626,8 +670,8 @@ fn the_halls_click_waits_for_its_offer_and_a_refused_build_keeps_its_dialog() {
         let lines = town.report();
         assert!(told(&lines, "the hall's click dropped"), "{lines:?}");
         assert!(town.screen().hall_open().is_none());
-        // Again, its offer late twice: held at the next pass, opened at the one after.
-        plan.offers.set(2);
+        // Again, its offer late at the press, the release and a pass: opened at the one after.
+        plan.offers.set(3);
         click(&mut town, 700, hall);
         town.tick(800);
         assert!(town.screen().hall_open().is_none());
@@ -718,10 +762,7 @@ fn the_books_question_acts_on_a_release_over_its_button_alone() {
         click(&mut town, 450, (752, 172));
         town.tick(500);
         assert!(town.screen().popup.is_some());
-        let yes = (town.box_buttons().into_iter())
-            .find(|&(id, _)| id == message::YES)
-            .map(|(_, [left, top, right, bottom])| ((left + right) / 2, (top + bottom) / 2))
-            .unwrap();
+        let yes = centre_of(&mut town, message::YES);
         let away = (100, 100);
         let button = |town: &mut Hosted<'_, '_>, now: u64, down: bool, at: (i32, i32)| {
             town.input(&point(at), now);
@@ -892,10 +933,27 @@ fn a_press_on_the_halls_resource_bar_shows_its_box() {
         assert_ne!(frame, hall);
         left(&mut town, 650, false);
         assert!(town.screen().popup.as_ref().is_some_and(|p| !p.ok));
-        left(&mut town, 700, true);
-        assert!(town.screen().popup.as_ref().is_some_and(|p| p.ok));
-        assert_eq!(town.sounds().len(), 1);
-        left(&mut town, 750, false);
+        // A press beside its OK nothing (E24 M7 T9), its OK by the mouse down, up as the mouse
+        // leaves it, down as it comes back, the box gone at a release over it.
+        left(&mut town, 660, true);
+        left(&mut town, 670, false);
+        assert!(town.screen().popup.is_some() && town.sounds().is_empty());
+        let ok = centre_of(&mut town, message::OK);
+        for (now, input, down) in [
+            (700, Some(true), true),
+            (710, None, false),
+            (720, None, true),
+            (750, Some(false), false),
+        ] {
+            let at = if now == 710 { (10, 10) } else { ok };
+            town.input(&point(at), now);
+            if let Some(down) = input {
+                town.input(&Input::Event(Event::Click { down, at }, None), now);
+            }
+            let shown = town.screen().popup.as_ref().is_some_and(|p| p.ok);
+            assert_eq!(shown, down, "{now}");
+        }
+        assert_eq!(town.sounds().len(), 2);
         assert!(town.screen().popup.is_none() && town.screen().hall_open().is_some());
         town.input(&point((480, 587)), 800);
         town.input(&Input::Event(Event::Key(Key::RightButton), None), 800);
