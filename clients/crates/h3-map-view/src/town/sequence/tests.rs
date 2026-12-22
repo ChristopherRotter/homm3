@@ -1005,12 +1005,14 @@ fn an_allys_upper_bar_takes_the_visitors_stacks_into_its_empty_slots_alone() {
         "Move Griffins"
     );
     assert_eq!(screen.mode, Mode::Move);
-    // The ally's Griffins selected: Split stays disabled; every other slot the hover with
-    // nothing selected (an empty one "Empty", no mode); the slot itself its view.
+    // The ally's Griffins selected: Split stays disabled; every slot the hover with nothing
+    // selected (an empty one "Empty", no mode), the slot itself too: its select, never its view
+    // (E24 M7 T9: `town_screen_hover` 0x5C7B53, recorded, `ally-hero`).
     assert_eq!(
         status(&mut screen, 480, Input::Click([334, 419])),
-        "View Griffins"
+        "Select Griffins (in garrison)"
     );
+    assert_eq!(screen.mode, Mode::Select);
     assert_eq!(screen.selected, Some((Bar::Upper, 0)));
     let mut shown = Shown::default();
     screen.over(&mut shown);
@@ -1054,8 +1056,8 @@ fn an_allys_visitor_s_lower_bar_takes_the_same_owner_tests() {
     // E24 M7 T8 (R3-3; design-m7 §7.30's owner tests): the viewer's own town with an ally's hero
     // on its entrance, its lower bar another player's. The garrison's Griffins selected (Split
     // enabled): the ally's stacks the select's texts (the same creature not merged), its empty
-    // slot the move's; the ally's stack selected leaves Split disabled, every other slot the
-    // hover with nothing selected; no hero's move between the two owners.
+    // slot the move's; the ally's stack selected leaves Split disabled, every slot (its own
+    // too, E24 M7 T9) the hover with nothing selected; no hero's move between the two owners.
     let (p, b, t) = (panel(), bar(), bar_texts());
     let opening = || {
         let mut opening = opened(&[9], true, (&p, &b, &t)).opening;
@@ -1092,8 +1094,9 @@ fn an_allys_visitor_s_lower_bar_takes_the_same_owner_tests() {
     assert_eq!(screen.mode, Mode::Move);
     assert_eq!(
         status(&mut screen, 480, Input::Click([458, 515])),
-        "View Griffins"
+        "Select Griffins (visiting)"
     );
+    assert_eq!(screen.mode, Mode::Select);
     assert_eq!(screen.selected, Some((Bar::Lower, 2)));
     let mut shown = Shown::default();
     screen.over(&mut shown);
