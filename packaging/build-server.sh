@@ -2,7 +2,7 @@
 # Builds `h3-server` for one of the release's targets from this checkout (E22 M1 T1; the epic's
 # decisions 9, 10 and 12; docs/lanes/server/adr-drafts/releases-and-engine-identity.md):
 #
-#   packaging/build-server.sh <target> [--out DIR]
+#   packaging/build-server.sh <target> [--trial-client] [--out DIR]
 #
 #   x86_64-unknown-linux-musl    a static program, for any x86_64 Linux
 #   aarch64-unknown-linux-musl   a static program, for any aarch64 Linux
@@ -11,6 +11,10 @@
 # It writes <DIR>/h3-server (h3-server.exe), by default into target/package/<target>/, and prints
 # the file's path as its only line on standard output. The build's intermediate files go to
 # target/ (or CARGO_TARGET_DIR).
+#
+# --trial-client builds the archive's trial instead, <DIR>/trial_client (crates/h3-server/examples/),
+# for packaging/try-archive.sh --client on a machine of the target's kind that has no toolchain. It
+# is never packed.
 #
 # The host: x86_64 or aarch64 Linux, or Git Bash on Windows, with the toolchain
 # rust-toolchain.toml pins, the target's standard library (`rustup target add <target>`) and a C
@@ -30,17 +34,25 @@ fail() {
     exit 1
 }
 
-usage="usage: packaging/build-server.sh <target> [--out DIR]
+usage="usage: packaging/build-server.sh <target> [--trial-client] [--out DIR]
 targets: x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu"
 
 target=
 out=
+program=h3-server
+what=(--bin h3-server)
+made=
 while [ $# -gt 0 ]; do
     case "$1" in
         --out)
             [ $# -ge 2 ] || fail "--out needs a directory"
             out=$2
             shift
+            ;;
+        --trial-client)
+            program=trial_client
+            what=(--example trial_client)
+            made=examples/
             ;;
         -h | --help)
             echo "$usage"
@@ -128,11 +140,11 @@ export "CARGO_TARGET_${linker_variable^^}_LINKER=$linker"
 export CARGO_ENCODED_RUSTFLAGS H3_BUILD_COMMIT="$commit" CARGO_INCREMENTAL=0
 
 target_dir=${CARGO_TARGET_DIR:-$root/target}
-echo "build-server: h3-server for $target, commit $commit" >&2
-cargo build --release --locked --package h3-server --bin h3-server \
+echo "build-server: $program for $target, commit $commit" >&2
+cargo build --release --locked --package h3-server "${what[@]}" \
     --target "$target" --target-dir "$target_dir" >&2
 
-binary=$target_dir/$target/release/h3-server$exe
+binary=$target_dir/$target/release/$made$program$exe
 for path in "$root_path" "$cargo_path"; do
     if LC_ALL=C grep -aqF -e "$path" -e "${path//\//\\}" "$binary"; then
         fail "the binary names a path of this machine: $path"
@@ -140,7 +152,7 @@ for path in "$root_path" "$cargo_path"; do
 done
 
 # Beside it first, then renamed: a running server's file cannot be written over.
-cp "$binary" "$out/h3-server$exe.new"
-chmod 755 "$out/h3-server$exe.new"
-mv -f "$out/h3-server$exe.new" "$out/h3-server$exe"
-echo "$out/h3-server$exe"
+cp "$binary" "$out/$program$exe.new"
+chmod 755 "$out/$program$exe.new"
+mv -f "$out/$program$exe.new" "$out/$program$exe"
+echo "$out/$program$exe"
