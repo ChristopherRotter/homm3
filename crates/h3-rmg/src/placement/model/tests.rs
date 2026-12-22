@@ -278,3 +278,36 @@ fn crowded_and_empty_layouts_are_estimated() {
         assert!(within(Model::new(&none, &layout(&[], 256)).estimate()));
     }
 }
+
+/// Zones on the crossings of a coarse grid, where many share a spot and many sides run through one
+/// point: moves back and forth leave the cells a fresh model cuts, whatever came first.
+#[test]
+fn ties_do_not_hang_on_the_way_there() {
+    let mut rng = Rng::from_seed(5);
+    for round in 0..12 {
+        let side = [36, 72, 144][round % 3];
+        let n = 4 + rng.below(12) as u8;
+        let water = [Water::None, Water::Normal, Water::Islands][round / 3 % 3];
+        let bases: Vec<i32> = (0..n).map(|_| 5 + rng.below(30) as i32).collect();
+        let links: Vec<[u8; 2]> = (1..n).map(|k| [k, k - 1]).collect();
+        let problem = problem(side, 1 + round % 2, water, &bases, &links);
+        let mut layout = drawn(&problem, &mut rng);
+        let mut model = Model::new(&problem, &layout);
+        for _ in 0..80 {
+            let mut next = layout.clone();
+            let k = rng.below(n.into()) as usize;
+            next.at[k] = [0; 2].map(|_| rng.below(7) as i32 * problem.side / 6);
+            next.clamp(&problem);
+            model.go(&next);
+            let fresh = Model::new(&problem, &next);
+            assert_eq!(model.cells(), fresh.cells());
+            assert_eq!(model.meetings(), fresh.meetings());
+            assert_eq!(model.estimate(), fresh.estimate());
+            if rng.below(3) == 0 {
+                model.back();
+            } else {
+                layout = next;
+            }
+        }
+    }
+}
