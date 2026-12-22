@@ -985,8 +985,8 @@ or an operator meets, the original's, what was chosen (*provisional*), the recom
     *better changed, small*); two alike allowed; a name is its player's word, an account's too; the
     host cannot empty a slot.
 41. **Two waits without a true share** (T7b3, T7e; §8.45, §8.48): a guest has the whole list of 159 maps after
-    about seven seconds; its corner window at Begin shows 0 % until all is there, the host's 100 % at
-    once for a small map (`MCL-STUB-54`).
+    about seven seconds; its loading bar at Begin stands still until all is there, and no "Sending
+    data" window lies over the loading screen (the user's call, 2026-12-22; `MCL-STUB-54`).
 
 *The server's operator*
 

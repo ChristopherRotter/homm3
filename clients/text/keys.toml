@@ -6470,16 +6470,6 @@ original = [{ at = "GENRLTXT:329" }]
 id = "shell.scenario.network.late"
 original = [{ at = "GENRLTXT:525" }]
 
-# A network game's transfer over the loading screen (`progress_step` 0x5574B0; E24 M8 T7e): the
-# host's, a guest's, the percentage on the next line.
-[[key]]
-id = "shell.transfer.sending"
-original = [{ at = "GENRLTXT:99" }]
-
-[[key]]
-id = "shell.transfer.receiving"
-original = [{ at = "GENRLTXT:100" }]
-
 # The scenario list (E27 M3 T1b1; design §3.2, §3.4; `scenario_dialog_redraw` 0x584550): the title
 # of a new game's screen (`scenario_titles` 0x6A8098: ArrayTxt.txt 229), the sizes' label, the
 # players column ("%d/%d", 0x679DC8: the colours anyone plays and those a human may), the size

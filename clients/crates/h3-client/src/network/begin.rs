@@ -5,11 +5,12 @@
 //! (`h3_map_client::connect::play_seat`).
 //!
 //! - **The host's file** ([`super::setup::Room::sending`]): the loading screen shows over the
-//!   scenario screen while it goes up, the corner window its share; a refusal shows the scenario
+//!   scenario screen while it goes up, its bar growing with it; a refusal shows the scenario
 //!   screen again with its box.
 //! - **A seat taken** ([`Launch`]): the seat's first view of the game and the rules, polled each
-//!   turn of the window's loop, a piece of the bar each; a guest's corner window tells its first
-//!   view come or not (`MCL-STUB-54`: the wire tells no share of it).
+//!   turn of the window's loop, a piece of the bar each.
+//! - **The loading screen alone** (§8.52, the user's call): the corner's transfer window
+//!   (`ProgressBar`, clip 63) is not drawn over it (`MCL-STUB-54`).
 //! - **The seat's end** ([`Hosting::played`]): the view's report on standard error; with the
 //!   shell's `--check` the view's frames and the seat's record checked.
 //! - **A loss** before play: GENRLTXT 329's box over the main menu (MCL-Q115 (b)).
@@ -20,7 +21,6 @@ use h3_battle_client::audio::HostSound;
 use h3_map_client::connect::{self, Taken, Waits};
 use h3_map_client::play::{Dialogs, End, Folders, Windowed};
 use h3_sdl::Window;
-use h3_view::shell::transfer::Transfer;
 
 /// A seat still waiting for what play needs (a test's beside [`Taken`]).
 pub trait Waiting {
@@ -66,8 +66,6 @@ enum Stage<S> {
 pub struct Went {
     /// The pieces the loading bar grows by.
     pub steps: u8,
-    /// The corner window shows something new.
-    pub changed: bool,
     /// Everything is there: play may start.
     pub ready: bool,
     /// The seat is lost, and why.
@@ -80,8 +78,6 @@ pub struct Went {
 #[derive(Debug)]
 pub struct Launch<S = Taken> {
     stage: Stage<S>,
-    /// Whether this machine sent the map (the host's), else it receives the game.
-    sent: bool,
     /// What the seat waited for last.
     waited: Waits,
     /// Whether everything is there.
@@ -98,21 +94,20 @@ impl Launch {
             let mut lines = Vec::new();
             (connect::dialed(&options, &mut lines), lines)
         })?;
-        Ok(Self::at(Stage::Dialing(dialing), false))
+        Ok(Self::at(Stage::Dialing(dialing)))
     }
 }
 
 impl<S: Waiting> Launch<S> {
-    /// The seat `seat` of a game begun from its setup, whose map this machine `sent` or not.
+    /// The seat `seat` of a game begun from its setup.
     #[must_use]
-    pub fn of(seat: S, sent: bool) -> Self {
-        Self::at(Stage::Seat(Box::new(seat)), sent)
+    pub fn of(seat: S) -> Self {
+        Self::at(Stage::Seat(Box::new(seat)))
     }
 
-    const fn at(stage: Stage<S>, sent: bool) -> Self {
+    const fn at(stage: Stage<S>) -> Self {
         Self {
             stage,
-            sent,
             waited: Waits {
                 view: true,
                 rules: true,
@@ -122,6 +117,7 @@ impl<S: Waiting> Launch<S> {
     }
 
     /// A turn of the window's loop, nothing waited for.
+    // stub: MCL-STUB-54 (the bar's share within a guest's first view, the corner's window)
     pub fn pass(&mut self) -> Went {
         let mut went = Went::default();
         if matches!(&self.stage, Stage::Dialing(dialing) if dialing.is_finished())
@@ -151,8 +147,6 @@ impl<S: Waiting> Launch<S> {
                 went.steps += u8::from(before.rules && !waits.rules);
                 self.ready = waits.done();
                 went.ready = self.ready;
-                // (The corner window goes as the seat is ready.)
-                went.changed = went.ready || (before.view != waits.view && !self.sent);
             }
             Err(why) => {
                 self.stage = Stage::Lost;
@@ -160,16 +154,6 @@ impl<S: Waiting> Launch<S> {
             }
         }
         went
-    }
-
-    /// The corner window until play may start: the host's file whole, a guest's first view come or
-    /// not.
-    // stub: MCL-STUB-54 (a guest's share within its first view)
-    #[must_use]
-    pub fn transfer(&self) -> Option<Transfer> {
-        let received = usize::from(self.sent || !self.waited.view);
-        (!self.ready && !matches!(self.stage, Stage::Lost))
-            .then(|| Transfer::new(self.sent, received, 1))
     }
 
     /// The seat for play, once everything is there.
