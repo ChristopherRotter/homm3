@@ -431,16 +431,7 @@ impl Replay {
     /// # Errors
     /// As [`Replay::at`].
     pub fn settled(&mut self, t: u32) -> Result<bool, (u32, Unplayable)> {
-        self.run_to(t)?;
-        let mut found = &self.now;
-        let mut earlier = self.kept.iter().rev();
-        while found.0.t > t {
-            match earlier.next() {
-                Some(change) => found = change,
-                None => break,
-            }
-        }
-        Ok(found.1.settled(t))
+        Ok(self.latest(t)?.1.settled(t))
     }
 
     /// The millisecond the System Options button asked the host for its dialog as far as the loop
@@ -726,16 +717,22 @@ impl Replay {
     /// The millisecond of the first action the loop cannot play yet, and why; the replay is spent
     /// then (restart it).
     pub fn at(&mut self, t: u32) -> Result<Change, (u32, Unplayable)> {
+        Ok(self.latest(t)?.0.clone())
+    }
+
+    /// The latest change at or before `t` with the loop after it, the loop run to `t`
+    /// ([`Replay::at`]).
+    fn latest(&mut self, t: u32) -> Result<&(Change, Loop), (u32, Unplayable)> {
         self.run_to(t)?;
-        let mut found = &self.now.0;
+        let mut found = &self.now;
         let mut earlier = self.kept.iter().rev();
-        while found.t > t {
+        while found.0.t > t {
             match earlier.next() {
-                Some((c, _)) => found = c,
+                Some(change) => found = change,
                 None => break,
             }
         }
-        Ok(found.clone())
+        Ok(found)
     }
 
     /// The first change after `t`, the loop run until one comes or `limit` milliseconds past `t`

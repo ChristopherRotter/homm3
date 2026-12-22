@@ -973,13 +973,12 @@ pub fn played(
                     // What its start fired (E24 M7 T6c4, design-m7 §7.49).
                     let picks = loaded.live.as_ref().and_then(|l| l.picks);
                     let numbers = (rules, &loaded.creatures);
-                    if let Some((k, _)) = &started {
-                        left.extend(events[*k..].iter().filter_map(|e| match e {
-                            GameEvent::DaysLeft { player, days } if *player == viewer => {
-                                Some((turns.len() - 1, *days))
-                            }
-                            _ => None,
-                        }));
+                    for event in started.iter().flat_map(|(k, _)| &events[*k..]) {
+                        if let GameEvent::DaysLeft { player, days } = event
+                            && *player == viewer
+                        {
+                            left.push((turns.len() - 1, *days));
+                        }
                     }
                     fired.extend(started.take().map(|(k, before)| {
                         let of = town::fired::of(&events[k..], &before, art, numbers, picks);
