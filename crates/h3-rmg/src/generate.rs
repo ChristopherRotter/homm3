@@ -476,7 +476,7 @@ pub(crate) struct Frame<'a> {
     core: &'a Ruleset,
     /// The template's name.
     name: &'a str,
-    part: &'a RmgRuleset,
+    pub(crate) part: &'a RmgRuleset,
     tables: &'a GeneratorTables,
     quirks: Quirks,
     pub(crate) run: &'a Settings,

@@ -229,6 +229,18 @@ pub(super) fn original(profile: &str) -> &'static (Ruleset, RmgRuleset) {
     &ORIGINAL[usize::from(profile == "base:strict-fixed")]
 }
 
+/// The same with the table the look is judged by, as an objective map is made in play.
+static JUDGING: LazyLock<[(Ruleset, RmgRuleset); 2]> = LazyLock::new(|| {
+    ORIGINAL.each_ref().map(|(core, part)| {
+        let look = parse_look(SOD_LOOK).unwrap().unwrap();
+        (core.clone(), part.clone().with_look(look.table))
+    })
+});
+
+pub(super) fn judging(profile: &str) -> &'static (Ruleset, RmgRuleset) {
+    &JUDGING[usize::from(profile == "base:strict-fixed")]
+}
+
 pub(super) fn lone(profile: &str, rmg: &str) -> (Ruleset, RmgRuleset) {
     (
         core(&[LONE_CORE], profile),

@@ -17,21 +17,24 @@
 //!   every map is meant to have it, whatever the preset says.
 //! - `--gate-room n`: the cells two connected zones on two levels get one above the other for a gate.
 //! - `--attempts n`: whole maps, each with the work and the tries, made at most until one passes the
-//!   gates (every player has a start).
+//!   gates (every player has a start, the look is within its limit).
+//! - `--look n|none`: the farthest the map may be from the look of the original's (0 an ordinary one of
+//!   them, 1000 what one in twenty of them is beyond, 10000 the worst), judged by the packs'
+//!   `rmg-look.toml`, the last pack's that has one.
 //!
 //! Bounds, targets and the chance are in ten-thousandths, as in the presets' file; the report is in per cent.
 
 use std::fmt::Write as _;
 
 use h3_rmg::{
-    AIMS, COST_WHOLE, GenerateError, LayoutObjective, LayoutReport, Objectives,
+    AIMS, COST_WHOLE, FinishedReport, GenerateError, LayoutObjective, LayoutReport, Objectives,
     RMG_OBJECTIVE_VERSION, RmgRuleset, SEA_TARGETS, Settings,
 };
 
 use super::{Args, GenerateOptions, pack_texts};
 
 /// The options that ask for the objective generator.
-pub(super) const OPTIONS: [&str; 9] = [
+pub(super) const OPTIONS: [&str; 10] = [
     "preset",
     "template",
     "weight",
@@ -41,6 +44,7 @@ pub(super) const OPTIONS: [&str; 9] = [
     "work",
     "tries",
     "attempts",
+    "look",
 ];
 
 /// The chance of a sea on every map.
@@ -60,6 +64,8 @@ pub struct ObjectiveOptions {
     work: Option<u64>,
     tries: Option<u8>,
     attempts: Option<u8>,
+    /// The look's limit, or none at all.
+    look: Option<Option<u16>>,
 }
 
 impl ObjectiveOptions {
@@ -91,6 +97,11 @@ impl ObjectiveOptions {
                 .get("attempts")
                 .map(|_| args.number("attempts", 0))
                 .transpose()?,
+            look: match args.get("look") {
+                Some("none") => Some(None),
+                Some(_) => Some(Some(args.number("look", 0)?)),
+                None => None,
+            },
         }))
     }
 
@@ -127,6 +138,7 @@ impl ObjectiveOptions {
                 work: self.work.ok_or("--work is needed without --preset")?,
                 tries: self.tries.ok_or("--tries is needed without --preset")?,
                 attempts: 1,
+                look: None,
             },
         };
         if let Some(asked) = &self.template {
@@ -143,6 +155,7 @@ impl ObjectiveOptions {
         out.work = self.work.unwrap_or(out.work);
         out.tries = self.tries.unwrap_or(out.tries);
         out.attempts = self.attempts.unwrap_or(out.attempts);
+        out.look = self.look.unwrap_or(out.look);
         Ok(out)
     }
 }
@@ -274,6 +287,9 @@ pub(super) fn options_line(o: &Objectives) -> String {
         "{normal},{islands} --gate-room {} --work {} --tries {} --attempts {}",
         o.gate_room, o.work, o.tries, o.attempts
     );
+    if let Some(limit) = o.look {
+        let _ = write!(out, " --look {limit}");
+    }
     // By its index: the only form that needs no quotes in a shell for every template.
     if let Some(index) = o.template {
         let _ = write!(out, " --template {index}");
@@ -326,6 +342,39 @@ pub(super) fn report_text(o: &Objectives, report: &LayoutReport) -> String {
             }
         }
         out.push('\n');
+    }
+    out
+}
+
+/// The look's line: the kept map's score, the limit, the table it was judged by (a map made with
+/// another table may be another attempt) and what is farthest from the original's maps, in standard
+/// deviations of theirs. None where no limit or no table asked for it.
+pub(super) fn look_text(part: &RmgRuleset, o: &Objectives, report: &FinishedReport) -> String {
+    let Some(((look, limit), table)) = report.look.zip(o.look).zip(part.look()) else {
+        return String::new();
+    };
+    let mut out = format!(
+        "look:       {} of at most {limit}, table {:#018x}",
+        look.score,
+        table.content_hash()
+    );
+    let above = look.score.saturating_sub(limit.into());
+    if above > 0 {
+        let _ = write!(out, ", MISSED by {above}");
+    }
+    out.push('\n');
+    for far in look.farthest.into_iter().flatten() {
+        let level = ["surface", "underground"][far.level.min(1)];
+        let name = far.statistic.name();
+        let _ = match far.place {
+            Some(place) => {
+                let sign = if place < 0 { '-' } else { '+' };
+                let place = place.unsigned_abs();
+                let (whole, tenth) = (place / 1_000, place % 1_000 / 100);
+                writeln!(out, "  {name:<16} {sign}{whole}.{tenth}  {level}")
+            }
+            None => writeln!(out, "  {name:<16} none  {level}"),
+        };
     }
     out
 }

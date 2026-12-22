@@ -19,6 +19,7 @@ fn objectives(sea_chance: u16) -> Objectives {
         work: 0,
         tries: 1,
         attempts: 1,
+        look: None,
     }
 }
 

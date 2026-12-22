@@ -11,6 +11,9 @@ key = "sod:default"
 tries = 1
 # Whole maps made at most until one gives every player a start (docs/epics/E30-log-fair.md).
 attempts = 4
+# How far a finished map may be from the look of the original's (rmg-look.toml), a limit and no aim
+# (the user, 2026-12-22): 1000 is what one in twenty of the original's own is beyond.
+look = 1000
 # Level 0's share of water in ten-thousandths. With normal water the original makes two kinds of
 # maps: 54 % next to dry, 38 % over 30 % water. So a map is meant to have a sea of `normal` by the
 # chance, else to be dry (E30 decision 15); with islands the original's mean (decision 13).

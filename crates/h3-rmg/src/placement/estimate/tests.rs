@@ -14,6 +14,7 @@ const NOTHING: Objectives = Objectives {
     work: 0,
     tries: 1,
     attempts: 1,
+    look: None,
 };
 
 /// The objectives by their weights and bounds.

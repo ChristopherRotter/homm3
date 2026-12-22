@@ -4,15 +4,15 @@
 
 use h3_rmg::{
     AIMS, COST_WHOLE, Cells, CrtRand, Fit, GenerateError, GeneratedMap, Generator, LayoutMeasure,
-    LayoutObjective, LayoutReport, MAX_ATTEMPTS, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK,
-    MapFormat, MapSize, NoTrace, Objectives, Placement, Preset, Probe, SEA_TARGETS, SITE_TEMPLATE,
-    SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, Water, ZoneGenerator, generate,
-    kept_templates, resolve_random,
+    LayoutObjective, LayoutReport, LookMeasure, MAX_ATTEMPTS, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT,
+    MAX_WORK, MapFormat, MapSize, NoTrace, Objectives, Placement, Preset, Probe, SEA_TARGETS,
+    SITE_TEMPLATE, SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, Water,
+    ZoneGenerator, generate, kept_templates, resolve_random,
 };
 use proptest::prelude::*;
 
 use super::generate::{
-    any_choices, choices, lone, one_template, original, settings, with_town, zone_row,
+    any_choices, choices, judging, lone, one_template, original, settings, with_town, zone_row,
 };
 use super::*;
 
@@ -194,6 +194,8 @@ fn the_default_preset_is_the_labs() {
     assert_eq!(preset.bounds, [None; AIMS]);
     assert_eq!((preset.sea_chance, preset.sea), (6_000, [4_500, 5_000]));
     assert_eq!((preset.tries, preset.attempts), (1, 4));
+    // The original's look, a limit one in twenty of its own maps is beyond (E30 decision 14).
+    assert_eq!(preset.look, Some(1_000));
     // Room for gates between the levels (E30 decision 16).
     assert_eq!(preset.gate_room, 60);
     assert!(preset.work.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
@@ -235,8 +237,10 @@ fn the_synthetic_presets_are_as_written() {
             ],
             tries: 2,
             attempts: 3,
+            look: Some(2_500),
         }
     );
+    assert_eq!(strict.look, None, "left out");
     assert_eq!(strict.key, "synthetic:strict");
     assert_eq!(strict.bounds, set(&[(size, 0), (spread, 0)]));
     // A pack folder without the file has none.
@@ -303,6 +307,10 @@ fn malformed_presets_are_refused() {
     assert_eq!(
         with("attempts = 3", "attempts = 9"),
         preset(SettingsError::Attempts(9))
+    );
+    assert_eq!(
+        with("look = 2500", "look = 10001"),
+        preset(SettingsError::Look(10_001))
     );
     assert_eq!(
         with("gate_room = 30", "gate_room = 401"),
@@ -884,10 +892,13 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
         prop_oneof![0u64..=20_000, 300_000u64..=2_000_000],
         1u8..5,
         1u8..4,
+        // Among them limits that every map and that none keeps.
+        proptest::option::of(prop_oneof![0u16..=2_000, 0u16..=10_000]),
     );
-    let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..9).prop_map(Some)];
+    let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..10).prop_map(Some)];
     (good, spoiled, 0..AIMS).prop_map(|(good, spoiled, k)| {
-        let (template, weights, bounds, sea, sea_chance, gate_room, work, tries, attempts) = good;
+        let (template, weights, bounds, sea, sea_chance, gate_room, work, tries, attempts, look) =
+            good;
         let mut o = Objectives {
             template,
             weights: core::array::from_fn(|k| weights[k]),
@@ -898,6 +909,7 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             work,
             tries,
             attempts,
+            look,
         };
         match spoiled {
             None => {}
@@ -909,6 +921,7 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             Some(5) => o.sea_chance = 10_001,
             Some(6) => o.gate_room = MAX_GATE_ROOM + 1,
             Some(7) => o.attempts = (k as u8 % 2) * (MAX_ATTEMPTS + 1),
+            Some(8) => o.look = Some(10_001),
             Some(_) => o.tries = (k as u8 % 2) * (MAX_TRIES + 1),
         }
         o
@@ -930,7 +943,7 @@ proptest! {
         seed in any::<u32>(),
         fixed in any::<bool>(),
     ) {
-        let packs = original(if fixed { "base:strict-fixed" } else { "base:faithful" });
+        let packs = judging(if fixed { "base:strict-fixed" } else { "base:faithful" });
         let Ok(s) = resolve_random(&c, &mut CrtRand::new(seed)) else {
             return Ok(());
         };
@@ -959,10 +972,17 @@ proptest! {
         let (again, trace) = traced_on(packs, &s, seed, None, water);
         prop_assert_eq!(&again, &map);
         if let Ok(map) = map {
-            let finished = map.finished.unwrap();
+            let finished = map.finished.as_ref().unwrap();
             prop_assert!(finished.attempt < objectives.attempts);
             let made = trace.earlier.len();
             prop_assert_eq!(made, finished.thrown.len());
+            let table = objectives.look.and(packs.1.look());
+            let look = table.map(|table| table.score(&LookMeasure::new(&map)));
+            prop_assert_eq!(finished.look, look);
+            let above = look.zip(objectives.look).map(|(look, limit)| {
+                look.score.saturating_sub(limit.into())
+            });
+            prop_assert_eq!(finished.excess(), Some(above.unwrap_or(0)));
             let trace = trace.attempt(finished.attempt);
             let report = map.report.unwrap();
             prop_assert!(report.number < objectives.tries && report.lost < objectives.tries);

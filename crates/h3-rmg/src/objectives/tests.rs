@@ -25,6 +25,7 @@ fn plain() -> Objectives {
         work: 1_000,
         tries: 4,
         attempts: 1,
+        look: None,
     }
 }
 
@@ -51,6 +52,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         work: MAX_WORK / u64::from(MAX_ATTEMPTS),
         tries: MAX_TRIES,
         attempts: MAX_ATTEMPTS,
+        look: Some(10_000),
     };
     assert_eq!(edge.check(), Ok(()));
     let idle = Objectives {
@@ -151,6 +153,14 @@ fn a_configuration_no_search_could_work_with_is_refused() {
             Objectives { tries: 17, ..ok },
             SettingsError::Tries(17),
             "17 tries: 1 to 16",
+        ),
+        (
+            Objectives {
+                look: Some(10_001),
+                ..ok
+            },
+            SettingsError::Look(10_001),
+            "the look's limit 10001: at most 10000",
         ),
     ];
     for (objectives, error, message) in refused {
@@ -263,6 +273,7 @@ fn a_preset_is_resolved_for_the_maps_size() {
         work: [[1, 2], [3, 4], [5, 6], [7, 8]],
         tries: 5,
         attempts: 6,
+        look: Some(9),
     };
     let sizes = [
         MapSize::Small,
@@ -281,6 +292,7 @@ fn a_preset_is_resolved_for_the_maps_size() {
         work: 4,
         tries: 5,
         attempts: 6,
+        look: Some(9),
         ..plain()
     };
     assert_eq!(preset.objectives(MapSize::Medium, true), resolved);

@@ -11,6 +11,7 @@
 //!                 [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
 //!                 [--bound objective=n|none,…] [--sea [chance:]n|normal,islands] [--gate-room N]
 //!                 [--work N] [--tries N] [--attempts N]
+//!                 [--look N|none]
 //! h3 rmg bench [--maps N] [generate's options but --out]
 //! ```
 //!
@@ -42,8 +43,8 @@ use std::path::PathBuf;
 
 use h3_content::Ruleset;
 use h3_rmg::{
-    Choices, CrtRand, Generator, LayoutReport, MapFormat, MapSize, Monsters, NoTrace,
-    RMG_GENERATOR_VERSION, RMG_RULESET_HASH_VERSION, RmgRuleset, Settings, Water,
+    Choices, CrtRand, FinishedReport, Generator, LayoutReport, MapFormat, MapSize, Monsters,
+    NoTrace, RMG_GENERATOR_VERSION, RMG_RULESET_HASH_VERSION, RmgRuleset, Settings, Water,
     generate as generate_map, resolve_random,
 };
 
@@ -65,6 +66,7 @@ pub const USAGE: &str = "usage:
                   [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
                   [--bound objective=n|none,…] [--sea [chance:]n|normal,islands] [--gate-room N]
                   [--work N] [--tries N] [--attempts N]
+                  [--look N|none]
   h3 rmg bench [--maps N] [generate's options but --out]";
 
 /// The options `generate` takes besides the objective generator's ([`objective`]).
@@ -185,6 +187,8 @@ pub struct Generated {
     pub provenance: String,
     /// The objective generator's report; none by the original's.
     pub report: Option<LayoutReport>,
+    /// What its gates say of the map; none by the original's.
+    pub finished: Option<FinishedReport>,
 }
 
 /// Runs `h3 rmg <command> …` with everything after `rmg`.
@@ -386,6 +390,9 @@ pub fn generate_with(
     if let (Generator::Objective(o), Some(report)) = (&settings.generator, &map.report) {
         provenance.push_str(&objective::report_text(o, report));
     }
+    if let (Generator::Objective(o), Some(finished)) = (&settings.generator, &map.finished) {
+        provenance.push_str(&objective::look_text(&part, o, finished));
+    }
     Ok(Generated {
         template: map.template_name.clone(),
         settings,
@@ -393,6 +400,7 @@ pub fn generate_with(
         file: h3_map::writer::gzip(&bytes),
         provenance,
         report: map.report,
+        finished: map.finished,
     })
 }
 
@@ -429,8 +437,17 @@ fn compile(options: &GenerateOptions) -> Result<(Ruleset, RmgRuleset), String> {
         .iter()
         .map(|(core, rmg)| (core.as_str(), rmg.as_str()))
         .collect();
-    h3_pack_rmg::compile_with_core(&packs, &options.profile)
-        .map_err(|e| format!("{}: {e}", options.packs_dir.display()))
+    let fail = |e| format!("{}: {e}", options.packs_dir.display());
+    let (core, mut part) =
+        h3_pack_rmg::compile_with_core(&packs, &options.profile).map_err(fail)?;
+    // Each table is of its pack's own maps; the last pack's judges. Read for the original's
+    // generator too: its maps are never judged, but a broken file is one for both.
+    for (_, text) in pack_texts(options, "rmg-look.toml")? {
+        if let Some(look) = h3_pack_rmg::parse_look(&text).map_err(fail)? {
+            part = part.with_look(look.table);
+        }
+    }
+    Ok((core, part))
 }
 
 /// Per pack of `options` its `core.toml` and its file `name` (`""` for a pack without one).
