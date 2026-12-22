@@ -2320,6 +2320,30 @@ window.
   upgrade at 75 %, a level-2 and a level-3 one at 25 % and 50 %, a level-1 one free), the casts'
   costs at their masteries, a village's 500 a day, the Sawmill's 2 wood.
 - **Found:** nothing of the engine's; three lines of the first draft refused for their ids (design
-  §6.55's last bullet).
+  §6.55's "Facts of the engine").
 - **Sounds:** none (no window of its own).
-- **Checks:** @CHECKS-T7A@
+- **Checks:** the new test (the installation's drawing check in it); `ci-clients` green on
+  276d949 (run 51060567446) and on e0106a7 (run 51068381966); `rustfmt`. The full `drawn`, the
+  scoped verify and `check-lane` the lead's, on the branches merged.
+
+### M6 T7b — the same game by hand in the window (2026-12-22)
+
+On the same branch. The VM restarted before the first live run (files kept).
+
+- **Built** (design-m6 §6.55): `clients/map/games/windows-game.window.txt` (520 lines of input), each
+  under the script's line it gives, its header naming every point. Two changes of T7a's from it: the
+  two `assemble` lines name the part worn last, as the window does (the state the same), and the
+  Skull Helmet lies where neither human sees it, for View Air to show (the Black Market's draw and
+  the final hash moved: 0x9cf370859270f2ae).
+- **Played** from a fresh start under Xvfb (`--drawn-cursor`, 9 min 24 s): 9 views, 1 402 of 1 402
+  frames read back exact, 1 733 of 1 733 made afresh the same, 1 402 of 1 402 changes the headless
+  loop's; the replay (89 commands, day 5) and both humans' records byte for byte the script's
+  (`cmp`). The shots of every window looked at against the script's `#=` lines.
+- **Found, known, fixed on E24 M6 T8's branch** (seen here before it): the status window keeps 20
+  Pikemen after the Guardhouse's 14 join, until the next change (R1-2), and the met Knight's army
+  before the meeting's swap while his next window is open (R7-3). Nothing new.
+- **Left:** the file's 49 `#expect` lines (the check of that branch's `h3play.py` run on this game's
+  report finds each, in order, and nothing amiss) and one Enter after the Guardhouse: both taken
+  when that branch is merged, then the file played again.
+- **Sounds:** none.
+- **Checks:** `test_h3play` (6); no code changed since T7a's green run.

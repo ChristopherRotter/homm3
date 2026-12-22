@@ -4288,3 +4288,16 @@ situation, a script, a command file and a test; no library code.
   close`), a dwelling's closes with it; the commands' creatures are the packs' indices (the
   Ballista 119, not 146); an artifact and a Tavern are visited from the tile beside them; a map
   garrison's slots are `m<k>:`, `k` the engine's object index (4 here), the exchange's own.
+- **In the window** (T7b, `clients/map/games/windows-game.window.txt`, `h3play.py --drawn-cursor`,
+  about nine minutes): the same 89 commands by mouse and keys, each input under the script's line
+  it gives; the replay and both humans' records byte for byte the script's, every view's frames
+  read back exact, every frame made afresh the same, every change the headless loop's. What it
+  opens without a command: the Tavern's Thieves' Guild (level 2: Blue's two towns' Taverns), the
+  view of the world, the level-up over the Altar, and in the garrison's exchange a stack's creature
+  dialog with its morale's description held by the right button (§6.49).
+- **The window's ways found by it:** a day begins with the hero list's first hero chosen (the list in
+  the order of the hero types: Blue's Wizard before its Elementalist), and a chosen hero's slot opens
+  its hero screen, so a walk's hero is chosen by its slot only when another is; the split dialog,
+  the markets' bar and the hires open at 0, an arrow a creature or a lot each; an assembly's command
+  names the part worn last (`assemble 0 2`: the neck's), where any of its parts' positions gives the
+  same state: the script writes the window's.
