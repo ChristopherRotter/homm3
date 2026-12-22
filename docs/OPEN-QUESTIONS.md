@@ -14,6 +14,8 @@ The repo is `homm3`; crates use the provisional prefix `h3-`. "Heroes of Might a
 
 **2026-12-21 (SRV-Q42):** `homm3` and `h3` stay for the 0.x releases; the name is decided before 1.0 or before clients are published. What hangs on it in the client: CLT-Q190.
 
+**2026-12-22 (E22 M4 T7):** the first release now holds the client, so this question **stops it, the server's part too** (`packaging/release/names.sh`), together with CLT-Q190. "The working names stay for every 0.x, the client's too" is an answer.
+
 ### Q4 — Confirm local compute
 
 Is the CPU a Ryzen 9 3900X (12 cores/24 threads) or the non-X 3900? How much RAM? Used to set initial benchmark and self-play expectations; not blocking.
@@ -123,7 +125,7 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Server lane (`SRV-Q<n>`)
 
-SRV-Q43 to Q46 are E22's (packaging and hosting, built 2026-12-21/22); with CLT-Q190 they can be answered in one sitting. Only Q43 blocks something: the first release. The lists of everything an agent decided: the epic's "Review list for the checkpoint" of each milestone (`docs/epics/E22-packaging-hosting.md`).
+SRV-Q43 to Q47 are E22's (packaging and hosting, built 2026-12-21/22); with Q2 and CLT-Q190 they can be answered in one sitting, SRV-Q47 (when) first. **Three stop the first release, server and client alike: Q2 and CLT-Q190 (the names) and SRV-Q43 (a licence)**; the release's workflow refuses to publish until they are answered. The lists of everything an agent decided: the epic's "Review list for the checkpoint" of each milestone (`docs/epics/E22-packaging-hosting.md`).
 
 #### SRV-Q43 — The licences in what a release passes on (E22 M1 T4; blocks the first release)
 
@@ -137,6 +139,8 @@ SRV-Q43 to Q46 are E22's (packaging and hosting, built 2026-12-21/22); with CLT-
 
 **(2) GCC's runtime (libgcc) in the Windows program.** Its exception lets us pass the program on under our terms and asks for no source. Read strictly, GPL version 2 section 3 still wants the source of "all modules it contains", and VCMI's and FFmpeg's code is not ours to except. (a) Leave it out of the release's source archive and name gcc.gnu.org, as is common practice (*recommended; built so*: `SOURCE.txt` names it). (b) Add GCC 13's source to the archive. Unverified: that the FSF's FAQ accepts the source beside the binary, or behind a clear link as the image has it; that is from memory (www.gnu.org is not reachable from the sandbox) and worth a look before the first image.
 
+**(3) The Khronos headers of EGL and Vulkan in the client.** SDL is compiled against its copies of them, most under Apache-2.0 alone too. Unlike (1) no code of theirs is in the programs: the two headers with functions in them are included by no file, what is used are constants, types and declarations. (a) Accept it, as no code of theirs is included (*recommended; built so*: `NOTICES.txt` names them, `--release` does not stop at it). (b) An SDL built without its EGL and Vulkan parts: a build of our own to keep, untried, and on Linux perhaps slower drawing.
+
 #### SRV-Q44 — The rules around a release (E22 M3; before the first release)
 
 1. **Which releases get fixes?** (a) The newest only, and until 1.0 a fix may come in a release that ends the games in progress (*recommended*; `SECURITY.md`'s new sentence is ready in the epic, M3 "The user's steps"); (b) the last `0.x` too, for a while: a branch per release to keep.
@@ -147,10 +151,10 @@ SRV-Q43 to Q46 are E22's (packaging and hosting, built 2026-12-21/22); with CLT-
 
 #### SRV-Q45 — E22 M1's checkpoint: a server from an archive
 
-Built, tried in the sandbox (Windows under Wine only) and on GitHub as the epic's M1 T5 says; the Windows start on your computer (M1 T6: unpack, `h3-server.exe example.toml`, Ctrl-C) belongs to it. Each point is built as the recommendation says:
+Built, and tried on GitHub's Linux (x86_64, aarch64) and Windows machines; an agent that knew nothing of the project ran a server from the download and its page alone. The Windows start on your computer (M1 T6: unpack, `h3-server.exe example.toml`, Ctrl-C) belongs to it. Each point is built as the recommendation says:
 
 1. **What a stop does.** (a) SIGTERM (`systemctl stop`, `docker stop`) stops at once, every player told, the games kept for the next start; SIGINT (Ctrl-C) lets the running battles end first, a second signal stops at once; on Windows Ctrl-C drains, closing the window stops (*recommended*: a service manager sends one SIGTERM and kills after a while). (b) Both drain, as before.
-2. **`h3-server check`'s exit code 3** for "it starts, but a game would end", beside 0 and 1 (*recommended*: a script can stop an upgrade there), or 0 with the games named only.
+2. **`h3-server check`'s exit code 3** for "it starts, but a game would end", beside 0 and 1 (*recommended*: a script can stop an upgrade there), or 0 with the games named only. With it the server's own **78** for a start that fails until somebody repairs something, at which the service stays down instead of trying again (*recommended*).
 3. **The shipped `server.toml` lets players start whole games on map files of their own** (`[[host_rules]]`), the only way a download hosts a whole game, since no map can be shipped; on an uploaded file's risk see `docs/06-security.md`, "A host's map". (a) On (*recommended*; loopback until the operator changes the address); (b) there, commented out.
 4. **Four invented scenarios and a ladder** on the original's creatures (a field, a siege, two mirror battles; the numbers ours): as they are (*recommended*), or other battles you name.
 5. **The Linux service**: a fixed user `h3-server`, the program in `/opt/h3-server`, the data in `/var/lib/h3-server` (*recommended*), or systemd's dynamic user (the operator's commands could then not write beside it).
@@ -160,6 +164,16 @@ Built, tried in the sandbox (Windows under Wine only) and on GitHub as the epic'
 #### SRV-Q46 — E22 M2's checkpoint: backup, restore, upgrade
 
 The way of working is in the server's README ("Backup, restore, upgrade"): a backup is a plain directory taken while the server runs, as secret as the server; a restore fills an empty directory only; back to an older version only by the backup. Recommended: as built. One choice in it: **the manifest's SHA-256** is 70 lines of our own with the standard's test vectors, because "another crypto crate" is yours to accept. (a) Take `sha2` as a direct dependency at the next change of the lockfile (*recommended*: it is in the program already, through `ed25519-dalek`); (b) keep our own.
+
+#### SRV-Q47 — When is the first public release? (E22 M3, M4)
+
+The release is built whole: the server's archives and image, the client for Windows and Linux. But **the packaged client cannot join a server yet** (`CLT-STUB-6`: its TCP/IP and Online are not built; E24 M8 T7c to T7e and E28): it plays on one machine, against the computer or in turns. Only the viewers, built from the source, play on a server.
+
+- **(a) Wait until the client can join a server** (*recommended*): a server nobody can join with the client beside it helps no outsider, and the first impression is made once. Meanwhile the packages are built and tried every week, and the dry run (M3 T4) needs no release.
+- (b) Server and client now, the limit stated as it is today on the page, in the changelog and in both READMEs. Gains real hosts' and players' reports early. Needs Q2, CLT-Q190 and SRV-Q43 answered and your Windows look first.
+- (c) A server alone as 0.1.0 now. Needs SRV-Q43 and a change: the client's jobs and files out of `package.yml` and `collect.sh` for that release, and with them the names' check.
+
+*Built meanwhile:* (b)'s form, unpublished; the texts that state the limit are tied to the stub by a test. Blocks: M3 T5 and T6, nothing else.
 
 ### AI lane (`AI-Q<n>`)
 
@@ -191,7 +205,7 @@ client's standard error (built); (b) the client's profile keeps the entry and sh
 (c) (b) without the message. **Recommended (a)** (a failure is rare, and the next opening shows
 the truth; (b) adds a box of the client's own). Built as (a). Blocks nothing.
 
-#### CLT-Q190 — The names the player's client leaves on a machine (E22 M4; with Q2, before clients are published)
+#### CLT-Q190 — The names the player's client leaves on a machine (E22 M4; with Q2; stops the first release)
 
 Three names are built and *provisional*; the first two are hard to change after a release (a renamed folder strands settings, saves and account keys, a renamed scheme every link).
 
@@ -199,7 +213,7 @@ Three names are built and *provisional*; the first two are hard to change after 
 2. **The player's folder**, `homm3` (`%APPDATA%\homm3`, `~/.local/share/homm3`; `folder.rs`): the project's name, whatever Q2 makes of it (*recommended*), or a name for good now.
 3. **GOG's registry number**, 1207658787, by which the client finds GOG's installation on Windows: from GOG's shop, never seen on a machine. The Windows start (the epic, M4 T6) shows whether it is right; without it the default folders and the first start's question still work.
 
-*Built meanwhile:* the names above, in the package and its README; nothing is published. Blocks: publishing the clients (SRV-Q42's point 1), not the server's first release.
+*Built meanwhile:* the names above, in the package and its README; nothing is published. Blocks: **the first release, the server's part too**, since the two go out together (SRV-Q42's point 1; `packaging/release/names.sh`; a server alone: SRV-Q47 (c)).
 
 ### Map client lane (`MCL-Q<n>`)
 

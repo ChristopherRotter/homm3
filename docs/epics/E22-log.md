@@ -6,8 +6,9 @@ for each. Grep a task (`## M1 T4`); never read it whole.
 **How it was built** (2026-12-21 and 22, the user's request: as much of E22 as possible, in parallel).
 M1's T1 to T5, M2, M3's T1 to T3 and M4's T1 to T5 in one night, each by a worker of its own in a
 worktree, cut from `master`'s b86ddf6 (protocol v151) and merged into `claude/adoring-clarke-bi2fzu`;
-then three fresh reviewers (the server's commands, the release, the client). No step on the wire,
-no journal format raised. **Nothing is published, no milestone is closed.** Every choice called
+then fresh reviewers (the server's commands, the release and the client twice each) and a stranger with
+the archive alone, their findings fixed (M1 T6, "The reviews"), and the clients in the release (M4 T7).
+No step on the wire, no journal format raised. **Nothing is published, no milestone is closed.** Every choice called
 *provisional* below is an agent's and open to change; the epic's review lists name those the user
 should look at.
 
@@ -84,14 +85,12 @@ Commits 8379950, 07a2ee4, 4a5804c, 2c24230, 9bd6c3a.
   raises `x`, the identity as `engine.rs` has it, the options left out.
 - **Tests**: the musl target 232 + 2 passed (the TLS test among them, at 014c9c2); glibc 232 + 2 at
   2c24230, 262 of 262 after the last merge.
-- **Found while measuring, not T1's code:** `net.rs` never set `TCP_NODELAY` on an accepted
-  connection, so an answer's second frame (`YourTurn` after `Events`) waited for the client's delayed
-  acknowledgement (Nagle's algorithm): one battle at a time over loopback took 38 ms a command, with
-  the option set (tried by a preloaded `accept4`) 1.2 ms. And
-  `tests::clock::two_clients_play_a_timed_game_through_a_duel_held_level_ups_and_restarts` failed once
-  ("the attacker was told no clock") in a whole run of the suite under load, 0 of 12 alone: by
-  reading, the test stops the server as soon as the acting player's command is accepted, while the
-  other player's clock may not be on its way yet.
+- **Found while measuring, not T1's code** (both fixed after the server's review, "The reviews"): `net.rs`
+  never set `TCP_NODELAY` on an accepted connection, so an answer's second frame (`YourTurn` after
+  `Events`) waited for the client's delayed acknowledgement (Nagle's algorithm), 38 ms a command over
+  loopback; and `tests::clock::two_clients_play_a_timed_game_through_a_duel_held_level_ups_and_restarts`
+  failed once ("the attacker was told no clock") in a whole run of the suite under load, 0 of 12 alone: a
+  stop cut an answer off.
 - **Not run**: the script in Git Bash or on an aarch64 host other than GitHub's; aarch64's speed. One
   run of the scratch load client (20 battles in a row) ended in a panic of the client whose text was
   not kept; about 2 500 further battles, 120 of them the same way, did not repeat it.
@@ -241,7 +240,8 @@ Commits 6be632c, 07ac634, 851f429.
 
 ## M1 T5 — The service unit, the trial, its workflow
 
-Commits c9a8db7, bfadb89, 7365346, 8007e6d, e527264, b0911a6, 8350094, 20bf196.
+Commits c9a8db7, bfadb89, 7365346, 8007e6d, e527264, b0911a6, 8350094, 20bf196, 195bbd5, 9340fc5. The unit's
+limits and its exit code changed at T6.
 
 - **The unit** (`packaging/server/h3-server.service`): a static user `h3-server`, not `DynamicUser` (the
   operator's commands run beside the service and must write as the same user; systemd re-owns a dynamic
@@ -301,14 +301,84 @@ Commits c9a8db7, bfadb89, 7365346, 8007e6d, e527264, b0911a6, 8350094, 20bf196.
   real Ctrl-Break (it aborts one thread instead). The script's Windows branch ran on Linux with stand-ins
   for `uname` and `python`; that found a stop file left over from the first configuration (fixed).
 - **On GitHub** (a temporary `push` trigger for the branch, commit 962a226, **to be reverted before the
-  merge**, since GitHub offers a run by hand only for a workflow `master` has):
-  - The first run (be18bb2) and the second (8f65f96, 2026-12-22): each `archive` job built its server and
-    then stopped at the notices, `cargo metadata --offline` on a fresh machine (fixed: 851f429); so no
-    image and no trial ran. **The golden replays pass on aarch64 and on Windows** (`cargo xtask
-    determinism`: debug, release, `target-cpu=native`; 7.5 and 12 minutes), the first time on aarch64
-    hardware. **`source` passes**: the archives downloaded from upstream agree with the pinned sums
-    (musl.libc.org answered at the third try, after two timeouts of 135 s); 65.9 MB.
-  - The third run (d1617ac): under way when this was written.
+  merge**, since GitHub offers a run by hand only for a workflow `master` has), 2026-12-22:
+
+  | Run | Commit | Result |
+  |---|---|---|
+  | 1, 50951820007 | be18bb2 | cancelled by the next push; the `archive` jobs stopped as in run 2 |
+  | 2, 50952240106 | 8f65f96 | each `archive` built its server (2:42 to 2:56 min) and stopped at the notices: `cargo metadata --offline` on a fresh machine (fixed: 851f429). `source` and both `replays` pass |
+  | 3, 50954480340 | d1617ac | one failure of 12 jobs: `try-archive` on Windows, whose runner has no `unzip` (now `python -I -m zipfile`) |
+  | 4, 50957543318 | 37ccf16 | all 12 pass |
+  | 5, 50961210486 | 855e48a, the server review's fixes | all 12 pass |
+  | 6, 50967590215 | be7acf9, the clients' jobs (M4 T7) | all 16 pass, 18 min in all |
+  | 7 | 12fb1d5, the stranger's findings (T6) | under way when this was written |
+
+  - **The golden replays pass on aarch64 and on Windows** (`cargo xtask determinism`: debug, release,
+    `target-cpu=native`; 5 to 8 and 12 minutes), the first time on aarch64 hardware.
+  - **The server ran on a real Windows for the first time in run 4** (windows-2025): the zip unpacked,
+    `--version`, two battles of `example.toml` and three of `server.toml` (a siege among them), each
+    server stopped with success by Ctrl-Break, 2 and 3 replays kept; 18 s. The Linux trials take 22 to 24 s
+    on x86_64 and on aarch64 hardware.
+  - **The image runs on both architectures**, alone and behind its proxy, a backup and a restore in the
+    container with it (`try-image` 28 to 30 s). `archive` 3 to 4 min, `image` 21 s.
+  - **`source`**: what upstream serves agrees with the pinned sums. GitHub reaches musl.libc.org badly (two
+    timeouts of 135 s in run 2), so `source-archive.sh` gives up on a silent host after 20 s and tries again.
+  - Read in the runs' logs and results alone: GitHub's artifacts cannot be downloaded from the sandbox.
+
+## M1 T6 — The stranger's trial, and what it changed
+
+Commits 34f80b7, 3e434db, 16fb8f7, df007f7, 88f72dc (branch `e22-stranger`, merged at 12fb1d5).
+
+**The first stranger** (2026-12-22): a fresh agent with the archive of d1617ac and its README alone, in
+debian:13 containers (systemd 255 out of the host's `/usr`) and ubuntu:20.04. It got everything running: the
+trial, a `server.toml` of its own, the service, backup, restore, upgrade and the way back, a WebSocket
+handshake through Caddy. Every mistake with `restore` (server running, folder not empty, a damaged or a
+short backup) met a clear refusal. Eleven findings, all fixed:
+
+1. Nothing said what the players need (the blocker): no program, no link, nothing to type.
+2. The service refused a **correct** configuration: `StartLimitBurst=5` in five minutes counted restarts by
+   hand, and a typo's automatic restarts used the five up, so that the repaired file was refused too until
+   `systemctl reset-failed`. `restart` prints nothing when the configuration has a typo.
+3. `list-key community.key` with a bare name wrote the key and then failed on the empty folder's name.
+4. The commands stood without `./`, and never in the service's form.
+5. Accounts were barely explained: `rebind`'s key, how to keep strangers out, what there is no command for.
+6. No way to test from outside: a browser shows Caddy's 502 although all works; no word of the DNS record and
+   the ports.
+7. `journalctl` as an ordinary user shows nothing. 8. The upgrade had no commands and forgot the unit.
+9. Unusual addresses (`wss://play.example.org/`, capitals, `:7878`) passed `check` without a word.
+10. `data` forgotten for the service: "Read-only file system", the setting not named.
+11. Small ones: no `--help`; error texts for `bind` and `trusted_proxies` that do not say what to write; no
+    word that there are no metrics; internal numbers (epics, ADRs) in the operator's texts; the rare topics
+    before the common ones; the home network only in a comment.
+
+**What was built:**
+
+- **The program.** Exit code **78** (`REFUSED`, sysexits' EX_CONFIG) for a start that fails until somebody
+  changes something (a refused configuration, a file it names, a data directory it cannot write), 1 for one
+  another try may help (the address in use); `start` and `launch` return `Unstarted { why, lasting }`. `check`
+  keeps 0, 1 and 3, a wrong command line is 2. `--help`. `parent()` is the one place that finds a file's
+  folder (the key, the journals, the replays and the backup had finding 3's fault too).
+- **The addresses** (`address.rs`): a `public_url` nobody could dial (no `ws://` or `wss://`, no host, a bad
+  port, `0.0.0.0`) is refused by the start and by `check`, with the right spelling; one that can be dialled
+  but is spelled unusually (a `/` at the end, capitals, `:443`) is a **note** and no refusal, because the
+  client compares letter by letter (`h3_view::remote`, `Fault::NotDialed`): it works for whoever types exactly
+  that. A second note: `wss://` without `trusted_proxies`.
+- **The unit**: `StartLimitIntervalSec=120`, `StartLimitBurst=10`, `RestartPreventExitStatus=78`. Proven under
+  systemd 255: eight restarts by hand in a row; a typo, and a wrong data directory, stay down with 78 and start
+  after the repair without `reset-failed`; one crash is back after 5 s; a crash loop ends after ten restarts
+  (52 s).
+- **The page** (`crates/h3-server/README.md`): an operator's order, the rare topics under "Advanced"; 519 lines
+  before, 609 after, a test (`test_archive.py`, `Operator`) keeps internal numbers out of the operator's texts.
+  Run literally in a container: its blocks for the service, backup, restore, upgrade and the way back, unit
+  and maps included; the handshake test against Caddy (101 with the server, 502 without); against a running
+  server `account`, `connect --login --register` and the map client's `connect --upload`. `systemctl start` and
+  `restart` return before the server has read its configuration (`Type=simple`), so the blocks wait three
+  seconds before they look.
+- **Decided** (*provisional*): the exit code, the unit's limits, a note and not a refusal for an unusual address.
+- **Not run**: the viewers' `window` (no installation in the sandbox).
+
+**A second stranger**, with the page as it is now, was at work when this was written. The user's Windows start
+and the checkpoint are open.
 
 ## M1, beside the tasks — Two races of the server
 
@@ -448,8 +518,9 @@ Commits edea5e4, d570ba2, e9096ba, 48fd084.
   range already (a random private one), two commented lines switch it on, and the simple way is no AAAA
   record. **Not proven**: that Docker names IPv6 players' addresses with it on.
 - **Decided** (*provisional*): no `latest` tag (an upgrade ends games, so it is the operator's step).
-- **Not run**: arm64's image on hardware (T4); Caddy with a real name and Let's Encrypt; podman (it ignores the
-  health check); a server that dials `wss://` peers from the image with its certificates.
+- **arm64's image** ran on GitHub's hardware first (M1 T5, run 3). **Not run**: Caddy with a real name and Let's
+  Encrypt; podman (it ignores the health check); a server that dials `wss://` peers from the image with its
+  certificates.
 
 ## M3 T3 — The release workflow, the version guard, the source archive
 
@@ -467,11 +538,13 @@ Commits b5cb582, 284fc7f, f7b4a1f (after the review).
     leaves the version free and an image nobody can name but by digest. A second job and not a second workflow:
     it has no other right to write than `packages: write`. A version that is there is never replaced.
   - The unprotected environment is caught before anything is built (`plan`) and as the first step of both jobs.
-  - `plan.sh` refuses to publish while `SECURITY.md` says "no releases yet"; a tag made since `plan` stops the
-    draft; a broken upload says "delete it and run this job again" (`gh` does not clean up after `--draft`).
+  - `plan.sh` refuses to publish while `SECURITY.md` says "no releases yet" and, since M4 T7, while the names a
+    client leaves on a machine are not decided (`names.sh`); a tag made since `plan` stops the draft; a broken
+    upload says "delete it and run this job again" (`gh` does not clean up after `--draft`).
 - **The version guard** (`versions.py`) compares the tree with the last release's `versions.json`, a file every
-  release carries: 17 constants (protocol, record format, both journals, both replay formats, the four state
-  hashes, the four ruleset hashes, map import, RNG, hash), each pack's content without its comments, and the
+  release carries: 18 constants (protocol, record format, both journals, both replay formats, the client's saves
+  since M4 T7, the four state hashes, the four ruleset hashes, map import, RNG, hash), each pack's content
+  without its comments, and the
   golden replays: one recorded again under its old name means the engine plays its commands differently, also
   where nobody raised a version, and one that is gone counts too; the same recording under another name does
   not. From `0.x.y` to `0.x.y+1` none may have moved. Nothing is committed for it (a file in the repository would
@@ -484,6 +557,7 @@ Commits b5cb582, 284fc7f, f7b4a1f (after the review).
   (URLs from `notices.toml`, sums in `source-archives.sha256`), Rust's `musl.sh` at the toolchain's tag (the
   patches for CVE-2025-26519, which `musl-1.2.5.tar.gz` lacks), a `.cargo/config.toml` that makes it build
   without a network: `cargo check --offline -p h3-server` passes inside it with an empty cargo home. 66 MB.
+  With the client's crates and SDL 76 MB (M4 T7).
   libgcc's is left out: its exception asks for none (SRV-Q43). The job runs `notices.py --check`, with `--release`
   when publishing: today that stops a release at graviola's open question, as it should; a dry run only warns of
   it, and its archives are built without `--release`, so their `SOURCE.txt` says they belong to no release (a
@@ -504,12 +578,12 @@ Commits b5cb582, 284fc7f, f7b4a1f (after the review).
 
 ## M3 — What only a run on GitHub can show
 
-`package.yml`'s part is under way (M1 T5, "On GitHub"). Of `release.yml` nothing has run:
+`package.yml`'s part is green (M1 T5, "On GitHub"), the pinned BuildKit with buildx's `docker-container` driver
+among it. Of `release.yml` nothing has run:
 
 1. `plan`: `gh` with the workflow's own token (commit statuses, pull requests, the environment with `actions:
    read`; the environments' API is closed to the sandbox).
-2. buildx's `docker-container` driver with the pinned BuildKit: here the docker daemon's own builder made the
-   image. The artifacts from job to job, their names and folders, through the called workflow.
+2. `package.yml` called from it, its artifacts' names and folders as `collect` expects them.
 3. `publish`: the approval, the login, the push to ghcr, the attestations, the draft. GitHub's docs say that a push
    with the workflow's token creates the package, and contradict themselves on whether it starts private or as
    visible as the repository: look at it before publishing.
@@ -549,8 +623,9 @@ The steps are in the epic (M3 T5); why:
 Commits e1b4b05, 75e3746, d38c1c1. What it does today, for whoever builds on it: `clients/README.md`, "The player's
 program, its folders and its package".
 
-- **T1, the player's folder (E28 M1 T1).** `h3_sdl::user_folder` (`SDL_GetPrefPath`, no window, no `SDL_Init`) and
-  `h3_battle_client::folder`: `%APPDATA%\homm3`; `$XDG_DATA_HOME/homm3`, else `~/.local/share/homm3`; 0700 when made.
+- **T1, the player's folder (E28 M1 T1).** `h3_sdl::user_folder` (no window, no `SDL_Init`; `SDL_GetPrefPath` on Windows, on
+  Linux the specification itself since the review) and `h3_battle_client::folder`: `%APPDATA%\homm3`;
+  `$XDG_DATA_HOME/homm3`, else `~/.local/share/homm3`; 0700 when made.
   It holds `settings.toml`, `keys.toml`, `scores.toml`, `accounts.txt` (0600 as before), `pins.txt`, `games/`,
   `install.txt`. "A file in the working directory wins", decided: per name, a file that exists there is the one read
   *and* written; else both are the folder's, nothing is made in the working directory. `games` in the working
@@ -587,18 +662,111 @@ program, its folders and its package".
   and the original's `AppPath` set by hand, a typed `Data` folder, remembered), `register-link` (the three values),
   `unregister-link` (gone), `open`. Windows' shell pastes a link in as it is: one with a quote arrives as more
   arguments; `open` refuses all but one, whatever stands where.
-- **Not run**: no window was opened with the packaged programs (no game files in the sandbox); nothing was seen on a
-  real Windows or a Linux desktop (T6). A folder name with letters outside ASCII from `reg.exe` may come in the
-  console's code page and is then not found: the program asks. SDL has no Wayland of its own in the Linux package
-  (Xwayland). No release was built (`--release` stops at SRV-Q43).
+- **Not run**: no window was opened with the packaged programs (no game files in the sandbox), nor were they seen on a
+  Linux desktop (T6); on a real Windows only T7's trial without a window. SDL has no Wayland of its own in the Linux
+  package (Xwayland). No release was built (`--release` stops at SRV-Q43).
+
+## M4 T7 — The clients in the release
+
+Commits beb5313, af58e54, b476d94, 6210d0b, 9ee52c5 (merged at be7acf9), after the second review 2c19efa, eca413e, 2deb959.
+
+- **`package.yml` has two more jobs.** `client` (Windows, Linux; both on ubuntu-24.04, Linux' in
+  `packaging/client/Containerfile`'s container) builds, packs and looks into the archive before the upload; `try-client`
+  (windows-2025, ubuntu-24.04) starts it. **Unconditional and without a cache**: the file runs weekly, by hand and in a
+  release, never per push; a skipped job would count as the release's success, and a cache is another run's word. The
+  release's names, order and approvals are unchanged; the page has 9 files (was 7), `SHA256SUMS` 8 lines.
+- **`packaging/try-client.py`** (Linux, Windows; Python alone) unpacks into a folder with a blank and a letter outside ASCII,
+  starts `version`, `--version` (`SOURCE.txt`'s commit), `--help`, `check` (the package's own data), `install`, `install <empty
+  folder>`, a wrong command and the bare start, then compares every file of the trial's folder: nothing written. No window,
+  no real installation: `H3_INSTALL` names an empty folder, which the program does not pass over, and SDL gets its driver
+  without a screen. `register-link` (it changes the system), `open` and the window are the user's machine's (T6).
+- **The source archive** holds both lockfiles' crates (`cargo vendor --sync clients/Cargo.toml`), 76 MB. SDL is the crate
+  `sdl3-src`: nothing patched, no git crate; the script refuses one, a test holds both lockfiles to crates.io with a sum. The
+  offline check runs for both workspaces with an empty cargo home. `build-client.sh --container` mounts a source archive's
+  `crates/` and `.cargo/`: without it the Linux client could not be built from the source we offer.
+- **The names stop a release** (`packaging/release/names.sh`, called by `plan.sh`; a dry run warns): Q2 and CLT-Q190 must
+  have left `OPEN-QUESTIONS.md` for an archive of answers. It tells open, answered, lost, and "the check finds nothing"
+  apart. As built it stops the whole release, the server's part too: to release the server alone, the client's jobs and
+  files would have to come out of `package.yml` and `collect.sh` (SRV-Q47).
+- **The client cannot play on a server yet** (`CLT-STUB-6`; the second review's one major finding was what the page
+  promised). `CHANGELOG.md`'s entry, `collect.sh`'s own words on the page and the package's `README.txt` say so once each;
+  `test_release.py` (`test_what_the_client_cannot_do_yet_is_said`) wants the sentence in all three while the stub stands
+  in `docs/stubs.toml` and in none once it is gone, so whoever takes the stub out is told the places. The server's README
+  says it too ("What your players need", last paragraph), held by no test.
+- **Tried here** (6210d0b, 2 jobs on a shared machine):
+
+  | What | Result |
+  |---|---|
+  | The source archive packed and unpacked, `cargo metadata --offline --locked` for both workspaces, an empty cargo home | passes, 45 to 80 s |
+  | The Linux client from the unpacked archive in the container, no network, an empty cargo home | builds, 21 min, glibc 2.30; `version` names the commit, `check` whole |
+  | Job `client`, Windows, its block in a clean clone; the map against the notices; the listing | passes, 1185 s, 20.7 MB |
+  | The same for Linux, cut off once by a restart of the machine and taken up again | passes, 18.4 MB; no whole time of its own |
+  | `try-client.py` on both (Windows' under Wine 9); the Linux program in plain Debian 11 (glibc 2.31) | passes |
+
+- **On GitHub** (run 6): `client` Windows 6:28, Linux 7:44 (the job's limit is 45 min); `try-client` on windows-2025 22 s, on
+  ubuntu-24.04 11 s, every answer as expected and nothing written: the first start of the client on a real Windows,
+  without a window. `source` 1:21.
+- **Not run**: the Windows client built from the unpacked source archive (its crates are there by `cargo metadata`);
+  `release.yml` with these jobs. arm64 has no client.
 
 ## The reviews
 
-Three fresh reviewer agents over the merged work.
+Fresh reviewer agents over the merged work; the stranger's trial is M1 T6.
 
 - **The release** (M3, and what it publishes): every claim checked first, all held but one half (immutable releases
   protect published files, a draft stays open). Fixed in 48fd084 and f7b4a1f, told above where they belong: a check
   that accepted any branch, an upgrade that kept the old image, the page's sums, the image's version last, IPv6 behind
   compose, the guard blind to a golden replay that is gone, backup and restore in the container, the nits.
-- **The server** (M1 T2, M2): its fixes are not merged yet.
-- **The client** (M4): not finished yet.
+  **A second round** (after M4 T7): no major hole. Its major finding was the promise, not the mechanics: the packaged client
+  cannot join a server (M4 T7). Also: the guard records the client's save format; the page counts the golden replays, the
+  run lists them; the page's `gh` commands are a line each; the compose example holds the server's README. Not run to its
+  end here: `try-compose.sh` (GitHub's `try-image` runs it).
+- **The server** (M1 T2, M2; commits ea073fa, 8b682cf, aefaca7, 56af410, merged at 855e48a): eleven findings, each held
+  against the code, all fixed:
+  1. *The address first* (`lib.rs`, `launch`): lock, bind, open, the card's bounds, the logs written, restore, accept.
+     Before, a start whose address was taken ended every game of another engine; the card's bounds were checked after the
+     restore too (the same hole, found on the way).
+  2. *A start that fails writes no log* (`journal.rs`, `Log`; `write_held`): all lines a start adds wait in memory until
+     everything has opened, is bound and fits; the format's line goes in one write with the first line of its own. A lazy
+     format line alone would not do: a newer build's failing start also adds season and bot lines. `rebind` with an
+     unknown login makes no log.
+  3. `restore` refuses a data directory inside the backup, by its canonical path, before anything is made.
+  4. `crate::shown` escapes and cuts what a manifest, a file's name or a void game's reason says, in `check`, `backup`,
+     `restore` and the start's line; of a TOML error the line and column only.
+  5. A journal in a **newer** format is copied into a backup as it is, named, and left out of the manifest's formats: one
+     such game is no reason to have no backup of the others.
+  6. A file is opened with `O_NONBLOCK` on Linux (a pipe in its place no longer holds the copy up). A *folder* on the way
+     exchanged for a link in that moment is still followed: not to be closed without `unsafe` or a dependency; module doc,
+     README and `docs/06-security.md` say so.
+  7. `checked_add` on a manifest's times (only Windows' clock ends within its numbers). 8. The start gives `check`'s warning
+     of a lost key. 9. `check` reads the ladders' logs before `players.log`. 10, 11. README: an empty target keeps the rights
+     the operator gave it; Windows' shutdown promises nothing.
+  - *`TCP_NODELAY`* on accept and on `client.rs`' forwarded dial. Release builds, loopback, `full.toml` against the bot, 5
+    battles, twice each: 45.0 and 45.3 ms a command before, 0.99 and 1.20 after; the median wait for the next turn 44 ms, then
+    under 0.5.
+  - *A stop cut a game's answer off* (`net.rs`, `Wake::Stop`): the connection sent only what was queued at that instant, so a
+    stop between two frames of an answer lost the rest (a clock). Older than `TCP_NODELAY`, made likely by it. Now it waits for
+    the game's own last frame, or its queue's end, within the one `LINGER` it had. Proof: with clock frames 30 ms late the old
+    stop fails both clock tests, the new one passes.
+  - *The chess clock's test* (`a_side_whose_chess_clock_runs_out_…`, CI's random failure of 2026-12-16) counted its lower bound
+    from when the client was told; from before the attack now, the bound unchanged. `ladders.rs`' two pause tests count one
+    from an answer too, which a sooner answer helps: not touched.
+  - Not run on Windows (clippy for it alone; GitHub's Windows trial covers a start, battles and a stop).
+- **The client** (M4; commits 6e3b50e, 3291cbf, 62e080f, 1e9bcae, e084d08, 0b26bd7, merged at d823277): ten findings, fixed:
+  - *The guard* (`h3_battle_client::writes`): every write of the three programs goes through it, **none into an installation**
+    (known by `Data/H3bitmap.lod`), by the path's letters and by where its links lead; what a player names is asked at the start
+    (`folder::settled`, `writes::settled`). A test reads the sources for a write around it. It touches 21 files of `h3-map-client`
+    by a line or two each.
+  - *The player's folder*: one that cannot be made is an error with the way out (`H3_PLAYER_DIR`), never the working
+    directory; an empty or relative `XDG_DATA_HOME` counts as unset (`SDL_GetPrefPath` takes a relative one as it is).
+  - *Links*: `register-link` asks `xdg-mime query default` and leaves another program's; on Windows one for all users
+    (`HKLM`) is told; `unregister-link` takes this program's values and the keys left empty, nothing else.
+  - `check` asks for each of the package's 28 files (`assets::FILES`, held equal to `test-archive.py`'s by a test); a stale
+    `H3_INSTALL` is named; the registry is read by `reg export` (UTF-16, so a folder with `ü` is found); a typed `~`;
+    `README.txt`'s commands as typed.
+  - *Checked* at 0b26bd7: `clients/scripts/check.sh` whole (coverage 100 %); both packages built, `test-archive.py --run`;
+    by hand Linux as an ordinary user from a foreign working directory with a synthetic installation and a real `xdg-mime`,
+    Windows under Wine 9 with its `reg.exe`.
+
+  **A second round** found six more, contrived, ways to a write into an installation, and the source test too weak: being
+  fixed when this was written.

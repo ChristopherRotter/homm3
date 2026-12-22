@@ -1,18 +1,20 @@
 # E22 — Packaging and hosting
 
 Status: **in progress** (refined 2026-12-21 with the user, SRV-Q42; built 2026-12-21/22 in one night,
-in parallel). M1 and M4 are built but for what needs the user's machine, M2 is built, M3 is ready to
-be tried on GitHub. **No milestone is closed, nothing is published**: the checkpoints and the first
-release are the user's (SRV-Q43 to SRV-Q46, CLT-Q190). Full record, measurements and reasons:
-`E22-log.md`. Lanes: **server** (M1 to M3), **client** (M4). Builds on E16 (done). Neighbours: E21
-(the web portal), E28 (ranked play in the native client).
+in parallel). M2 and M3 are built, M1 and M4 wait for the user's Windows machine; every package was
+built and tried on GitHub (`package.yml`), the release's own workflow has not run yet. **No milestone
+is closed, nothing is published**: the checkpoints and the first release are the user's (Q2, SRV-Q43 to
+SRV-Q47, CLT-Q190). **The packaged client cannot join a server yet** (`CLT-STUB-6`; E24 M8, E28): what
+that means for the first release is SRV-Q47. Full record, measurements and reasons: `E22-log.md`.
+Lanes: **server** (M1 to M3), **client** (M4). Builds on E16 (done). Neighbours: E21 (the web portal),
+E28 (ranked play in the native client).
 
 | Milestone | Built | Open |
 |---|---|---|
-| M1 — a server from an archive | T1 to T5 | the trial green on GitHub; T6: the Windows start, the checkpoint |
+| M1 — a server from an archive | T1 to T5, T6's first stranger | T6: a second stranger, the user's Windows start, the checkpoint |
 | M2 — backup, restore, upgrade | T1 to T4 | the checkpoint |
 | M3 — the image and the first release | T1 to T3 | T4 the dry run, T5 the user's release, T6 the closure |
-| M4 — the clients | T1 to T5 | T6 the user's Windows machine, T7 the release's client jobs, `open`'s work (E21 M2, E28 M3) |
+| M4 — the clients | T1 to T5, T7 | T6 the user's Windows machine, the checkpoint; the second review's fixes; `open`'s work (E21 M2, E28 M3) |
 
 ## Goal
 
@@ -77,7 +79,8 @@ Defaults (an agent's, open to change):
   log line is synced before it counts, so a kill loses nothing accepted. All of it is secret, the key
   as well as the open games' seeds and seat tokens.
 - **Signals**: SIGTERM stops at once, SIGINT drains (battles, not whole games) and a second one stops;
-  on Windows Ctrl-C drains, Ctrl-Break, closing and shutdown stop.
+  on Windows Ctrl-C drains, Ctrl-Break, closing and shutdown stop. **Exit codes**: the README's table
+  ("Running"); 78 for a start that fails until somebody repairs something.
 - **`packaging/`**: the build, the archive, the notices, the unit, the image, the release, the client;
   `cargo xtask check-packaging` in every verify, `package.yml` weekly, `release.yml` by hand
   (`docs/05-testing.md`, "CI"; `docs/08-work-process.md`, "Releases").
@@ -88,12 +91,19 @@ M2); networks in `trusted_proxies` and the root certificates in an image (M3).
 
 **It lacks still:**
 
+- **A client that joins a server**: the packaged `h3-client` says that playing over a network is not
+  available; only the viewers built from the source do it (`CLT-STUB-6`; E24 M8 T7c to T7e, E28). The
+  release's page, the changelog, the package's `README.txt` and the server's README say so.
 - **A release**: no tag, no published file, no image; what `release.yml` does was never run (M3 T4, T5).
-- **A person's look on Windows**, at the server (M1 T6) and at the client (M4 T6), and on a Linux desktop.
-- **A decision on one licence** (SRV-Q43): until then `--release` refuses the x86_64 programs, the
-  client's too.
+- **The user's decisions before one**, at which `release.yml` stops: one licence (SRV-Q43; `--release`
+  refuses the x86_64 programs, the client's too), the names a client leaves on a machine (Q2, CLT-Q190).
+  And when it is to be (SRV-Q47).
+- **A person's look on Windows**, at the server (M1 T6) and at the client (M4 T6), and on a Linux desktop:
+  so far GitHub's Windows started both, without a window.
+- **For an operator**: no command to list, ban, delete or rename an account, no invitation or approval, no
+  metrics, no connection or login in the log (the README says so; the server lane's inbox).
 - **The operator's listener** for a container (E21 M3; "Dependencies" below) and the portal's files.
-- **The clients in the release** (M4 T7) and what an `h3://` link does (E21 M2, E28 M3).
+- **What an `h3://` link does** (E21 M2, E28 M3).
 
 ## M1 — A server from an archive (built; its checkpoint open)
 
@@ -108,17 +118,18 @@ runs on synthetic packs in the sandbox, but for T6's Windows look.
   `server.toml`, the allow-list `test-archive.py`; BAT-GEO-004 fixed on the way).
 - **T4 — The licence duties**: done 2026-12-22 (`packaging/notices.py`, `source.py`) but for the user's
   decision (SRV-Q43).
-- **T5 — The service unit and the trial**: built 2026-12-22 (`h3-server.service`, `try-archive.sh`,
-  `.github/workflows/package.yml`, `check-packaging`). Seen on GitHub: the golden replays on aarch64 and
-  Windows, the source archive. **Open**: the archives' and the image's trials green there; then the
-  temporary `push` trigger (commit 962a226) reverted **before the merge**; the weekly run starts after it.
-- **T6 — The closure** (open): the server review's findings fixed; a fresh agent follows the README from
-  the archive alone, on a machine without the checkout; the user starts the Windows archive once on
-  their computer (no game files needed: the README's "On Windows", then Ctrl-C, then closing the
-  window); the checkpoint (SRV-Q45).
+- **T5 — The service unit and the trial**: done 2026-12-22 (`h3-server.service`, `try-archive.sh`,
+  `.github/workflows/package.yml`, `check-packaging`; green on GitHub from its fourth run on, on x86_64 and
+  aarch64 Linux and Windows). **Before the merge** its temporary `push` trigger (commit 962a226) is
+  reverted; the weekly run starts after it.
+- **T6 — The closure** (open). Done: the server review's eleven findings fixed; a fresh agent ran a server
+  from the archive and the README alone, its eleven findings fixed (exit code 78, the unit's limits, the
+  addresses checked, the page in an operator's order). Open: a second one with the new page; the user
+  starts the Windows archive once on their computer (no game files needed: the README's "From a
+  download", then Ctrl-C, then closing the window); the checkpoint (SRV-Q45).
 
 Exit: from a clean checkout one command makes each archive (done); unpacked in an empty directory with no
-toolchain it serves a battle (done on x86_64 Linux, on aarch64 under qemu, on Windows under Wine alone);
+toolchain it serves a battle (done on all three: GitHub's x86_64, aarch64 and Windows machines);
 `check` names a game a changed build would void, by a test (done); every linked dependency has its notice
 (done).
 
@@ -128,12 +139,14 @@ toolchain it serves a battle (done on x86_64 Linux, on aarch64 under qemu, on Wi
    mode; a pre-release has its release's identity.
 2. The shipped `server.toml`: `[[host_rules]]` on, three offers, the ladder `arena` on `strict-fixed` with a
    bot; the four invented scenarios.
-3. The service: a static user, `/opt/h3-server`, `/var/lib/h3-server`, no `check` before a start.
+3. The service: a static user, `/opt/h3-server`, `/var/lib/h3-server`, no `check` before a start; a refused
+   configuration (exit code 78) stays down until it is repaired, a crash loop ends after ten starts.
 4. The static build's cost, nothing added; symbol names kept in the program (8 MB on disk, 1 MB of the
    download).
 5. The ADR draft; accepted, it gets its number.
 6. A paused game past a lowered `commands_per_game` is void at the start, no longer at its resume.
-7. The weekly trial (about an hour of runners), nobody waiting for it.
+7. The weekly trial (18 minutes, well over an hour of runners), nobody waiting for it.
+8. A `public_url` nobody could dial stops the start; one spelled unusually is only noted.
 
 ## M2 — Backup, restore, upgrade (built; its checkpoint open)
 
@@ -149,6 +162,9 @@ Scope: one operator's data directory, kept, brought back and carried to the next
 - **T4 — The upgrade**: done 2026-12-22 (the README's page; the end-to-end tests; the fixture
   `src/tests/release-0.1.0/`).
 
+The fresh review's findings are fixed (M1 T6): a start that fails changes no game and no log, a stop waits for
+the game's last frame, a game a newer version wrote is copied and named.
+
 Exit: `cargo test -p h3-server backup` green; CI upgrades the committed data directory of the build before
 and restores backups taken while battles run: ratings, accounts, key, archive and open games the same
 (done; "the last release's" begins with the first release).
@@ -163,21 +179,23 @@ After each release a data directory of its own becomes the next fixture (`docs/0
 2. `restore` into an empty directory only; one cut short leaves a directory no build starts on.
 3. Back to an older version only by the backup: the logs' format line stops an older build.
 4. The manifest's SHA-256: our own 70 lines, or `sha2`.
-5. Windows: compiled, linted, never run; a backup there has the rights of the folder it is put in.
+5. Windows: `backup` and `restore` compiled, linted, never run there; a backup has the rights of the folder it
+   is put in.
 
-## M3 — The image and the first release (prepared; nothing published)
+## M3 — The image and the first release (built; nothing published)
 
 Scope: the static binary as an image for both Linux architectures, a compose example with Caddy, and the
 release by a workflow the user approves (decision 7). No agent publishes.
 
 - **T1 — Networks in `trusted_proxies`**: done 2026-12-22 (private ranges only).
 - **T2 — The image and the compose example**: done 2026-12-22 (`packaging/image/`; stop, backup, restore and
-  upgrade tried in docker on x86_64; arm64's image is T4's).
+  upgrade tried in docker; both architectures' image run on GitHub).
 - **T3 — The release workflow, the version guard, the source archive, the changelog**: done 2026-12-22 as far
-  as it can be without GitHub, and reviewed (`release.yml`, `packaging/release/`).
+  as it can be before the merge, and reviewed twice (`release.yml`, `packaging/release/`).
 - **T4 — The dry run on GitHub** (open; after the merge): `release.yml` with `publish` off, its artifact
-  `release` looked at; whatever fails, fixed. Then once with `publish` on while the environment `release` does
-  not exist: `plan` must stop it. What only GitHub can show: the log, "M3 — What only a run on GitHub can show".
+  `release` looked at (its builds are `package.yml`'s, green); whatever fails, fixed. Then once with `publish` on
+  while the environment `release` does not exist: `plan` must stop it. What only GitHub can show: the log, "M3 —
+  What only a run on GitHub can show".
 - **T5 — The first release** (open; the user's steps, below).
 - **T6 — The closure** (open): a fresh reviewer with a clean machine follows the README from the published page
   (`gh attestation verify` for an archive and the image, a battle from each); M2's next fixture; the checkpoint.
@@ -199,14 +217,19 @@ README; an upgrade from it to the next release passes M2's test.
    release.
 5. **A dry run**: Actions → Release → Run workflow, `master`, version `0.1.0`, `publish` off. Look at the summary and the
    artifact `release`.
+   **Before the next step**: decide when (SRV-Q47), the names (Q2, CLT-Q190) and the licence (SRV-Q43): a run with
+   `publish` on stops at the last two. And **try the client on your Windows machine** (M4 T6), from the artifact
+   `release`: GitHub's trial opens no window.
 6. **The release's pull request** (an agent prepares it: `docs/08-work-process.md`, "Releases"): the day in
-   `CHANGELOG.md`, the pins, `SECURITY.md`'s words (below). CI green on `master`, then run it with `publish` on.
-7. **Approve `publish`** (the run waits at it, "Review deployments"): before it, all is built and tried. Look at the **draft** (Releases). To
-   drop it: delete the draft, reject `image-version`, delete the version without a name in the package's settings.
+   `CHANGELOG.md`, the pins, `SECURITY.md`'s words (below; `plan` stops at "no releases yet"). CI green on `master`,
+   then run it with `publish` on.
+7. **Approve `publish`** (the run waits at it, "Review deployments"): before it, all is built and tried. Look at the
+   **draft** (Releases; 9 files, the client's two first). To drop it: delete the draft, reject `image-version`, delete the
+   version without a name in the package's settings.
 8. The first time: your profile → Packages → `homm3-server` → Package settings: **Change visibility → Public**; "Manage
    Actions access": this repository's role from Admin to **Write**.
 9. **Publish the draft** (it creates the tag), then **approve `image-version`** (it gives the image its version).
-10. Verify a download with the README's commands ("Verifying a download").
+10. Verify a download with the README's commands ("Verifying a download"), the client's archive with the page's first.
 
 `SECURITY.md`, the last sentence ("There are no releases yet …") becomes, if SRV-Q44's point 1 is (a):
 
@@ -223,7 +246,7 @@ README; an upgrade from it to the next release passes M2's test.
 5. The version guard: what a new `y` may not move; what it cannot see, a person reads in the changelog.
 6. The pins renewed by hand with each release; the Windows archive cross-built on Linux.
 
-## M4 — The clients (built; the user's machine and the release's jobs open; the client lane's)
+## M4 — The clients (built; the user's machine open; the client lane's)
 
 Scope: the package of decision 8 with the player's program, its asset tables, layouts, texts and packs; the
 installation found and remembered; the player's files in the user's own folder; the `h3://` link registered on
@@ -234,7 +257,7 @@ request. How it works today: `clients/README.md`, "The player's program, its fol
 - **T3 — The installation**, found, asked once, remembered, only read: done 2026-12-22.
 - **T4 — The `h3://` links**, registered for the user and taken back: done 2026-12-22; `open` answers "not yet" until
   E21 M2 and E28 M3.
-- **T5 — The package** for Windows and Linux, its allow-list and its notices: done 2026-12-22 (seen under Wine 9 only).
+- **T5 — The package** for Windows and Linux, its allow-list and its notices: done 2026-12-22.
 - **T6 — The user's Windows machine** (open; the exit), with the game installed:
   1. Unpack the `.zip`, start `h3-client.exe` by a double click: the warning's words as in `README.txt`, the console, the
      game's window.
@@ -243,10 +266,11 @@ request. How it works today: `clients/README.md`, "The player's program, its fol
      the installation.
   4. `h3-client register-link`, a link clicked in a browser ("not yet" in a console), `unregister-link`.
   5. On a Linux desktop, if there is one: the window, the sound, a link from a browser (GNOME, KDE).
-- **T7 — The release's client jobs** (open; `shared/` and the server lane's paths): a build and an archive job per target
-  in `package.yml`, the files in `collect.sh`'s list, the clients' `Cargo.lock` crates **and SDL's source** in
-  `source-archive.sh` (GPL section 3: without them no client is released); the player's `README.txt` names a `.sha256`,
-  the page has `SHA256SUMS`; the changelog's "no packaged client yet".
+- **T7 — The release's client jobs**: done 2026-12-22 but for `release.yml`'s own first run (M3 T4): `package.yml` builds
+  both packages and starts them on Windows and Linux without a window (green on GitHub), the page has them, the source
+  archive holds their crates and SDL; `names.sh` stops a release while Q2 or CLT-Q190 is open.
+- **The reviews**: the first round's ten findings are fixed (no write into an installation, whatever names the place);
+  the second round's (six contrived ways around that guard, its source test too weak) are being fixed.
 
 Exit: on the user's Windows machine, with their installation, the unpacked client starts, plays a hot-seat battle and
 opens a portal's link (the last with E21 M2).
@@ -258,6 +282,8 @@ opens a portal's link (the last with E21 M2).
 2. The first start asks for the installation in the console, not in a window of its own.
 3. `h3-client` alone in the package, the viewers left out; Linux from glibc 2.31 on, Wayland through Xwayland.
 4. Windows warns of an unknown publisher (decision 8).
+5. A player's folder that cannot be made stops the program, with the way out; it never writes beside itself instead.
+6. `register-link` leaves another program's `h3://` links alone.
 
 ## Non-goals
 
@@ -277,6 +303,9 @@ opens a portal's link (the last with E21 M2).
   proxy's network, where Caddy could reach it: a second network for `h3-server` alone, and best a refusal of any peer in
   `trusted_proxies`. Nothing is built for it. Its operator keys' list is in the configuration, which `backup` copies.
 - **E28** gives `open <link>` its work and the login; M4 only registers the program. Its M1 T1 is built (M4 T1).
+- **Joining a server from `h3-client`** is E24 M8's (T7c to T7e, the TCP/IP path) and E28's (Online). Whoever takes
+  `CLT-STUB-6` out of `docs/stubs.toml` is told by `packaging/tests/test_release.py` where the release says "cannot yet";
+  the server README's "What your players need" (last paragraph) goes with it by hand.
 - **ADRs**: the draft `docs/lanes/server/adr-drafts/releases-and-engine-identity.md` (decisions 4 to 10, the engine's
   identity); ADR-0018 point 12 is what the code does since M1 T2.
 
@@ -286,7 +315,8 @@ opens a portal's link (the last with E21 M2).
 - **A leaked key cannot be revoked** (`docs/06-security.md`): a backup is as secret as the server.
 - **A release workflow is a target**: actions pinned by commit, the least rights, no long-lived secret, a person's
   approval; what these cannot guard: `docs/06-security.md`, "What is published".
-- **aarch64**: the golden replays pass there (2026-12-22); no speed was measured, the image not run yet.
+- **aarch64**: the golden replays, the archive's and the image's trials pass there (2026-12-22); no speed was measured.
+- **A first release whose client cannot join its server** disappoints whoever downloads both (SRV-Q47).
 - **The harvested packs** hold facts and names of a trademarked game (ADR-0009, amendment 2).
 - **A name chosen after the first release** strands the players' folders and registered links (CLT-Q190).
 
