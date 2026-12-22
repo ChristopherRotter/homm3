@@ -36,6 +36,11 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
+- 2026-12-22 (the map-client lane, E24 M8 T7b3, `map-client/e24-m8-t7b3`, **#1765**, `cross-lane`
+  with the user's consent; **changed in your crates, for your review; nothing to build**):
+  `h3_battle_client::net::Connection::sent` (the messages written to the socket, an upload's share
+  done) and `h3_view::shell::scenario::Entry::levels` (the map's levels, which the wire's summary
+  tells and no screen shows; `maps.rs` fills it). No look or behaviour changed.
 - 2026-12-21 (the refinements of E21 and E22): (1) E21 M2 needs `open <link>` on the command line
   (allow a browser's key; play a match by account), refusing a server key other than the pinned one;
   the links' form is E21's, your dialogs over it E28 M3. (2) E22 M4 (yours) needs an installation

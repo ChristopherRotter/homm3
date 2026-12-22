@@ -997,6 +997,27 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   lays out an empty reach for good. A server's view waits through the others' turns
   (`Ended::Waits`): its `tick` gives `true` meanwhile, or the run loop takes the wait for an
   expired turn and leaves the view.
+- **A setup's refusal names no request** (E24 M8 T7b3, design-m8 §8.45): the link tells whose it is
+  by order (`setup::ask`: a state that shows nothing new answers the first request, one that does
+  the first whose change it shows, a refusal the first that may be refused so). A new setup request
+  or refusal needs its row there, or another request is told as refused. An upload the server ends
+  leaves pieces under way, each answered `NoUpload`: they answer nothing.
+- **A timed game's record is never `h3-server record`'s** (E24 M8 T7b3): it holds `GameClock` frames
+  no replay has. A runner that compares records begins its game with an unlimited duration.
+- **A change of `MapSummary`'s shape or of a shipped map's reading** (E24 M8 T7b3): Begin refuses a map
+  whose summary the server reads otherwise (`OtherMap`), and the two workspaces share no reading:
+  each checks its own against `crates/h3-server/shipped-summaries.txt` with the original data staged
+  (CI does not). Print it again with the server's example (`original_data --print-summaries`).
+- **A test that rewrites a whole game's journal** (E24 M8 T9 fs1; another seed, difficulty or player)
+  sets its first line's `final_hash` to the new start's state hash, or the restore voids the game
+  (`h3-server`'s `tests::whole::reseeded`).
+- **An upload has two clocks** (E24 M8 T9 fs1): the next piece within 10 s (`host_map_piece_ms`), each
+  paced as a whole frame whatever it holds; and a refused host keeps the lobby's first deadline
+  (60 s from its hello), so a refusal late in it is followed by `Goodbye { IdleTimeout }`.
+- **The server's tests' data are all `/tmp/h3-server-*`** (E24 M8 T9 fs1), every worktree's alike:
+  never remove them by that pattern while another builder tests; remove your own by name.
+- **`check-arch` keeps the word `sort` for sorts** (E24 M8 T9 fs2): a field of that name in a logic
+  crate fails it as a sort without a tie-breaker (`SetupLook::key`).
 - **The shipped game is pinned by its hash** (M5 T8, R6-5): `script::tests::judgement_day_s_game…`
   holds the replay's final hash, the window game's (`judgement-day.window.txt`); it runs only with
   the installation staged (CI skips it). After a change of the engine's rules (a `master` merge
