@@ -684,6 +684,38 @@ fn a_network_game_s_attack_without_a_walk_switches_from_the_view() {
 }
 
 #[test]
+fn what_an_attack_changes_on_the_map_shows_after_its_battle() {
+    // E24 M8 T8a (fm1's finding at T9: a server tells a battle's end with what it changed, an end of
+    // the walk's own after its moves; no test held their order): the attack at the walk's last step,
+    // its beaten hero off the map in the end behind it. Until the battle was asked of the host the hero
+    // stands; it is gone once the turn went on.
+    let (mut start, actions, end) = network(Some(1));
+    let viewer = start.index.unwrap();
+    let last = start.turns[0].walks[0].steps.len();
+    let moved = End {
+        after: last,
+        ..End::default()
+    };
+    let changed = End {
+        lost: vec![viewer],
+        ..moved.clone()
+    };
+    start.turns[0].walks[0].ends = vec![moved, changed];
+    let end = Defend {
+        lost: Vec::new(),
+        ..end
+    };
+    let (shown, asked, given, actions) = hosted_attack(start, actions, &end, 8000);
+    assert!(as_headless(&shown, &given, &actions));
+    let handed = asked[0].at;
+    let gone = |c: &&Change| c.drawn.left.contains(&viewer);
+    let first = shown.iter().find(gone).unwrap();
+    assert!(first.t > handed, "{} {handed}", first.t);
+    let l = attacked_to(&given, &actions, 8000);
+    assert!(l.ai.is_none() && l.next_turn == 2 && l.left.contains(&viewer));
+}
+
+#[test]
 fn a_beaten_hero_leaves_its_list_its_selections_moved_past_it() {
     // E24 M8 T6b1: the viewer's beaten hero out of the list (the second of three): a selection of
     // it none, one past it one less, one before it kept; the turn's end's the same; a hero the
