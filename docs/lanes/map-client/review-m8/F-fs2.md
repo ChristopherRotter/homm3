@@ -26,7 +26,14 @@ No questions, no stubs (MCL-Q156 to Q159, MCL-STUB-66 and -67 unused).
 
 ## Gates
 
-(to fill in)
+- `ci run ci` on 09740bd6e, run 50955299683: **success** (gates, coverage, replays, bench). One before
+  it on 4f8fe8ca9 failed at `check-arch` alone (a field named `sort`; now `SetupLook::key`).
+- `cargo xtask verify --scope server --summary --with-original-data --only original-data` on 09740bd6e:
+  PASS (93.6 s). `xtask check-lane --cross-lane`: ok.
+- **Not run:** `clients/`, by the lead's word. This branch changes two fixtures there
+  (`h3-map-client/src/remote/tests.rs`, `setup: None`), never compiled here.
+- The head after it is docs only (§8.51's wording, the log), checked with `check-docs` here.
+- fs1's 82bb140f6 and `master` b500055 are merged in.
 
 ## For the other builders
 
@@ -59,7 +66,8 @@ No questions, no stubs (MCL-Q156 to Q159, MCL-STUB-66 and -67 unused).
      after it: "at a selection and a join the server gives the colours itself";
    - after "a refusal changes nothing and tells nobody else": "**What a small request draws:** the
      host's list and the selected map's heroes are told once, when the host sends them and to a
-     joiner, never with a state; a state is under 3 KB at every bound, eight at most a request";
+     joiner, never with a state; a state is under 3 KB with
+     every slot held and its name at its bound, eight at most a request";
    - in "Begin": "the setup's own conditions are judged before the upload's; a join that waited
      behind the judged file is refused by the game it became (`NoSuchGame`) and its connection
      unbound";
