@@ -7306,7 +7306,10 @@ enum Jumped {
 /// visit (the army after the command with the loss given back: nothing after the loss changes it,
 /// the jump or a battle's start at the exit; a move's or a revisit's before's army) loses in its
 /// weakest stack, the least fight value × count, the first slot on a tie, all but `count /
-/// divisor` (a lone stack keeping one at least), and the army is never empty.
+/// divisor` (a lone stack keeping one at least), and the army is never empty. A battle decided in
+/// the command ([`decided_battles`]) may come before the loss (the guard's of the Whirlpool's tile:
+/// the army at the visit is then what it left) or after it (at the exit, which may end the hero: it
+/// is then the before's, read of a move or a revisit without the first).
 fn check_whirlpool_losses(
     rules: &GameRuleset,
     (before, after): (&GameState, &GameState),
@@ -7318,9 +7321,8 @@ fn check_whirlpool_losses(
         Some((_, ObjectKind::Whirlpool { divisor })) => Some(divisor),
         _ => None,
     };
-    let losses: Vec<(HeroId, u8, CreatureTypeId, u32)> = events
-        .iter()
-        .filter_map(|e| match *e {
+    let losses: Vec<(usize, HeroId, u8, CreatureTypeId, u32)> = (events.iter().enumerate())
+        .filter_map(|(at, e)| match *e {
             GameEvent::Adventure(AdventureEvent {
                 kind:
                     AdventureEventKind::WhirlpoolLoss {
@@ -7330,16 +7332,24 @@ fn check_whirlpool_losses(
                         count,
                     },
                 ..
-            }) => Some((hero, slot, creature, count)),
+            }) => Some((at, hero, slot, creature, count)),
             _ => None,
         })
         .collect();
+    let decided = decided_battles(events);
     let took_no_step = matches!(
         command,
         GameCommand::Adventure(AdventureCommand::Revisit { .. })
     );
-    for &(hero, slot, creature, count) in &losses {
-        let details = after.hero(hero).unwrap();
+    let from_before = took_no_step || as_move(command).is_some();
+    for &(at, hero, slot, creature, count) in &losses {
+        let fought_before = decided.iter().any(|d| d.0 < at);
+        let fought_after = decided.iter().any(|d| d.0 > at);
+        if fought_after && (fought_before || !from_before) {
+            continue;
+        }
+        let at_visit = if fought_after { before } else { after };
+        let details = at_visit.hero(hero).unwrap();
         prop_assert!(
             !h3_heroes::whirlpool_protection(details, core),
             "{:?}",
@@ -7353,12 +7363,21 @@ fn check_whirlpool_losses(
             }) if h == hero => from,
             _ => None,
         });
-        let is = after.adventure().hero(hero).unwrap();
-        let divisor = divisor(before, from.unwrap_or(is.pos))
+        let is = at_visit.adventure().hero(hero).unwrap();
+        let stood = events[..at].iter().rev().find_map(|e| match *e {
+            GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::HeroStepped { hero: h, to, .. },
+                ..
+            }) if h == hero => to,
+            _ => None,
+        });
+        let on = if fought_after { stood } else { None };
+        let divisor = divisor(before, from.or(on).unwrap_or(is.pos))
             .ok_or_else(|| fail(format!("{hero:?}'s loss off a Whirlpool")))?;
         prop_assert!(!is.army.is_empty(), "{:?}", is);
         let mut was = is.army.clone();
         match was.iter_mut().find(|s| s.slot == slot) {
+            Some(stack) if fought_after => prop_assert_eq!(stack.creature, creature),
             Some(stack) => {
                 prop_assert_eq!(stack.creature, creature);
                 stack.count += count;
@@ -7384,7 +7403,7 @@ fn check_whirlpool_losses(
         let kept = weakest.count / divisor;
         let kept = if was.len() == 1 { kept.max(1) } else { kept };
         prop_assert_eq!(count, weakest.count - kept, "{:?}", was);
-        if took_no_step || as_move(command).is_some() {
+        if from_before && !fought_before {
             prop_assert_eq!(&was, &before.adventure().hero(hero).unwrap().army);
         }
     }
