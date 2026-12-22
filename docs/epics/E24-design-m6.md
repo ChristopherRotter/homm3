@@ -4883,3 +4883,12 @@ Two presses the engine answers otherwise are the user's own answers: a **Black M
 leaves the window as it was (MCL-Q227 (a): the original takes the price and loses the artifact), a **war machine
 with 64 artifacts carried** is bought (MCL-Q203 (a)). Another pack's pair without a price trades nothing.
 
+**Tests:** `h3-map-view`'s `tests/army.rs`, `army_open.rs`, `meeting.rs` (the original's rules pinned in
+`Bugs::Original`, play's in `play_keeps_the_frames_and_the_status_line_…`), `altar.rs`, `creature.rs`,
+`tavern.rs`, `timeline/tests/hosted.rs`; `play/tests/hosted.rs` (`an_artifact_held_as_a_window_closes_stays_…`,
+`a_worn_artifact_goes_onto_a_combination_…`, `a_hire_that_leaves_its_dialog_open_…`, `a_card_s_creature_dialog_…`,
+`no_input_of_a_window_is_refused_…`). **Recorded:** the army set's `split-key`, `split-key-none`, the meeting set's
+`lifted-*` on `meeting-swap`. **Games:** `factory`, `garrison-exchange`, `meeting`, `turn-ends`
+(`clients/map/games/*.window.txt`).
+
+**Sounds:** none new: D presses Split with the buttons' sample, as its click.

@@ -95,6 +95,10 @@ hover-worn-empty 53a7f48bf6eafeb9
 last-alone fab652773266110e
 last-merge 1527946685c242a3
 last-swap 757e536d51ee784d
+lifted-bag ce45b35fea63c16b
+lifted-closed aac289776379ea0e
+lifted-lit 62718357778e2734
+lifted-swap e2045b5e39f14cdc
 locks fab652773266110e
 merge-across 8fa03747d90e19d0
 merge-into-last 1dfb0af4703515fd

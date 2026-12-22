@@ -2481,3 +2481,46 @@ the time running out with a window open. His notes, the report and the records: 
   original's slider plays no sample: none of the 156 sites that play one (`docs/exe/sounds.toml`) lies in
   its code (0x596050 to 0x597150), and its press and release (`scrollbar_press` 0x596980,
   `scrollbar_release` 0x596AF0) call no `button_press`. Nothing to change.
+
+### M6 T9 (the windows) — the review list's windows made the original's, the user's answers built (2026-12-22)
+
+One of T9's four builders, beside the casts, the originals and the network: the list's items 1, 2, 4, 6, 17,
+18 (its second half), 23 and 26 and the answers MCL-Q201 to Q211. Design §6.57.
+
+- **Read** (`scripts/exe.py`): `creature_dialog_run` 0x5F47F0 (the shared deadline set anew), the hire's
+  cursor (0x550145) and its panel's draw (0x550CDE), Split's key (0x5CFF32), `swap_worn_click` 0x5AF7E3 to
+  0x5AF951, the rumour's leader (0x4CD263), a tavern hero's owner and his morale and luck (0x4E3B6F),
+  `hero_leave_game` 0x4D9EC0 whole, the army dialog's hover's OK case (0x5D07D6), each window's refusals.
+- **Built:** a card's creature dialog steps (4); a purchase that leaves the hire open shows in the map's
+  status window at once (26); D splits in the army dialog and at a garrison (6); a worn artifact goes onto
+  the other hero's combination by two of the engine's moves (17); a rumour's leader by his typed name, the
+  first letter upper-cased everywhere (23); an ally's Alliance read back for the morale's description (18). By
+  the user's answers, in play alone: a held artifact stays where it was picked up at every close (Q211 (b); item 1
+  as before T9: the original's, begun here, taken out again), the portrait's own text (Q201 (b)), the
+  meeting's frame, selection and line kept (Q209 (b), Q210 (b)).
+- **Was the original's already:** an offered hero's numbers on the Tavern's held screen (23), an ally's
+  creatures' morale (18), what the windows refuse (2: the list's own example is out of reach; 43 states given
+  1 000 random inputs each, no refusal).
+- **Recorded:** six new entries, each **exact in three runs** on the merged build: the army set's `split-key` (D as
+  Split's click) and `split-key-none` (disabled, no key), the meeting set's `lifted-lit`, `lifted-swap`,
+  `lifted-bag` and `lifted-closed` (item 17 on the new situation `meeting-swap`: the original's lit hand, the
+  Alliance on the cursor, dropped into the backpack, given at OK). Item 26 by one run not kept (design §6.57). The
+  sets whose windows changed drawn again without Wine, every entry the same: army, meeting, hero, altar, recruit,
+  tavern: the recordings' profile did not move.
+- **Played** in the window (`h3play.py`), each file's `expect` lines met, every frame read back exact, the same
+  made afresh and as the headless loop's: `factory` (new; 57 frames), `garrison-exchange` (Split by D; 47),
+  `meeting` (the Ranger's helm held at the OK, then on her screen; 70), `altar` (92), `hero-artifacts` (47),
+  `turn-ends` (175; the helmet still carried on day 4).
+- **Told:** `MCL-STUB-142` (17 with both backpacks full), `-143` (with MCL-Q285), `-144` (an ally's
+  alignments where no number tells the Alliance).
+- **Asked:** MCL-Q285 (a dismissed hero's unspent morale and luck in the tavern), MCL-Q286 (a swapped
+  artifact on the cursor at a close).
+- **Sounds:** none new (`exe.py sounds --check`: 156 sites covered); D presses with the button's sample
+  (`h3_ui::press`), as its click.
+- **Checks:** `ci-clients` green (fmt, clippy, the tests, deny, coverage 100 %) on 06ddc1dc58 (run
+  51147739494) and, with the closure's last merge, on 4691b1ef7e, the last commit of code (run 51164655039);
+  `h3-map-view`'s tests and `h3-map-client`'s 128 of play here with the original data; the harness's 119
+  Python tests; `exe.py check`, `cited` (0 not covered). Not run here: `drawn` in full, the scoped verify,
+  `check-lane` (the lead's, on T9's four branches joined).
+- **Left:** the two questions, the three stubs; held descriptions over a card's creature dialog
+  (`MCL-STUB-126`); over a server no artifact is held at all (`MCL-STUB-106`).

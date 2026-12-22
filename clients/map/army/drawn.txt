@@ -54,6 +54,8 @@ select-upper 3a70d17c1a841725 125,102 -
 select-view 5d6e0c26317c6e35 125,102 308,356
 shift-hover a51035eec41ccfac 125,102 618,356
 split-cancel baec9d8b627d3ba4 125,102 -
+split-key 3651b23eb77a7650 125,102 -
+split-key-none baec9d8b627d3ba4 125,102 -
 split-mode 3651b23eb77a7650 125,102 -
 split-mode-hover 74876f7d0e2c9028 125,102 432,260
 split-mode-swap 80d5468400d93206 125,102 246,356
