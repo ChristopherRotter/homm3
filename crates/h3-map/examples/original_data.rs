@@ -1811,7 +1811,10 @@ fn built_patrols(
         if kept(id).map(|p| (at == Some(p.centre)).then_some(p.radius)) != wanted {
             return Err(format!("{id:?}: {:?}, its byte {radius}", kept(id)));
         }
-        if radius != NO_PATROL && !setup.players[hero.owner.index()].human {
+        if radius != NO_PATROL {
+            if setup.players[hero.owner.index()].human {
+                return Err(format!("{id:?} patrols for a colour a human may play"));
+            }
             patrolling += 1;
             add(PATROLS_STILL, usize::from(radius == 0));
         }
