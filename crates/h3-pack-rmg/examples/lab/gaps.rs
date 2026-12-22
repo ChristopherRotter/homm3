@@ -104,14 +104,9 @@ pub struct Did {
     pub after: f64,
     pub taken: u32,
     pub refused: u32,
-    /// The moves judged by a flood, and those dropped without one: they change no time but their cells'.
+    /// The moves judged, and those dropped that change no time the balance reads.
     pub judged: u32,
     pub idle: u32,
-    /// The floods that found anew only the times that change ([`Crossing::update`]).
-    pub light: u32,
-    /// The times the floods found changed, and all they found.
-    pub moved: f64,
-    pub all: f64,
     /// The cells blocked at the end that were not, and the other way round.
     pub closed: u32,
     pub opened: u32,
@@ -513,11 +508,6 @@ fn all_reached(from: &Travels, to: &Travels) -> bool {
 /// The wandering monsters' class.
 const MONSTERS: u32 = 54;
 
-struct State {
-    travels: Travels,
-    total: f64,
-}
-
 pub struct Search<'a> {
     pub frame: &'a TravelFrame,
     /// The same with the passages' guards alone.
@@ -528,12 +518,9 @@ pub struct Search<'a> {
 }
 
 impl Search<'_> {
-    fn judge(&self, travels: Travels) -> State {
-        let measure = BalanceMeasure::of(&travels, self.fairness);
-        State {
-            total: f64::from(measure.total(&self.fairness.weights)) / 100.0,
-            travels,
-        }
+    fn total(&self, travels: &Travels) -> f64 {
+        let measure = BalanceMeasure::of(travels, self.fairness);
+        f64::from(measure.total(&self.fairness.weights)) / 100.0
     }
 
     /// Whether everything `from` reached is reached in `to`: the sites by the same starts, the plan's
@@ -584,16 +571,15 @@ impl Search<'_> {
         let o = &self.options;
         let (cells, objects) = (fill.cells().clone(), fill.objects().clone());
         let mut crossing = Crossing::new(self.frame, &cells, &objects, &self.fairness.pace);
-        let start = self.judge(crossing.flood());
+        let first = crossing.travels().clone();
+        let mut now = self.total(&first);
         let mut did = Did {
-            before: start.total,
+            before: now,
             ..Did::default()
         };
         let was: Vec<bool> = (0..marks.mark.len()).map(|i| blocked(fill, i)).collect();
         let land = marks.mark.iter().filter(|m| m.is_some()).count().max(1) as f64;
-        let (mut now, mut more) = (start.total, 0i64);
-        let first = start.travels;
-        let mut seen = first.clone();
+        let mut more = 0i64;
         let guarded_at = |fill: &ObstacleFill<'_>| {
             self.passages
                 .flood(fill.cells(), fill.objects(), &guarded_pace())
@@ -687,10 +673,11 @@ impl Search<'_> {
             let set = |crossing: &mut Crossing<'_>, cells: &[usize], closed: bool| {
                 cells.iter().for_each(|&i| crossing.close(i, closed));
             };
+            crossing.mark();
             set(&mut crossing, &first_changed, close);
-            let stirs = crossing.stirs(&seen, &first_changed);
-            set(&mut crossing, &first_changed, !close);
-            if !stirs {
+            let told = crossing.refresh();
+            crossing.undo();
+            if !told {
                 did.idle += 1;
                 fill.undo();
                 continue;
@@ -732,57 +719,39 @@ impl Search<'_> {
             changed
                 .iter()
                 .for_each(|&i| crossing.close(i, blocked(fill, i)));
-            let back = |crossing: &mut Crossing<'_>| {
-                let mut old = near.iter().zip(&old).filter(|(i, _)| changed.contains(i));
-                old.by_ref().for_each(|(&i, &old)| crossing.close(i, old));
-            };
-            let stirs = crossing.stirs(&seen, &changed);
-            if !stirs && o.check == 0.0 {
+            let told = crossing.refresh();
+            if o.check > 0.0 {
+                let whole = self
+                    .frame
+                    .flood(fill.cells(), &objects, &self.fairness.pace);
+                assert_eq!(
+                    crossing.travels(),
+                    &whole,
+                    "what is kept up to date is the flood"
+                );
+            }
+            if !told {
                 did.idle += 1;
-                back(&mut crossing);
+                crossing.undo();
                 fill.undo();
                 continue;
             }
-            let (travels, light) = crossing.update(&seen, &changed);
-            if o.check > 0.0 {
-                let whole = crossing.flood();
-                let sites = travels.sites.iter().zip(&whole.sites);
-                assert!(sites.into_iter().all(|(a, b)| a.times == b.times), "sites");
-                assert_eq!(travels.times, whole.times, "an update is the flood");
-            }
-            let new = self.judge(travels);
+            let total = self.total(crossing.travels());
             did.judged += 1;
-            did.light += u32::from(light);
-            let pairs = seen
-                .times
-                .iter()
-                .flatten()
-                .zip(new.travels.times.iter().flatten());
-            did.moved += pairs.clone().filter(|(a, b)| a != b).count() as f64;
-            did.all += pairs.filter(|(a, _)| **a != NEVER).count() as f64;
-            if !stirs {
-                let same = |(a, b): (&Vec<u32>, &Vec<u32>)| {
-                    let mut pairs = a.iter().zip(b).enumerate();
-                    pairs.all(|(i, (a, b))| a == b || changed.contains(&i))
-                };
-                let times = seen.times.iter().zip(&new.travels.times);
-                assert!(times.into_iter().all(same), "a change that stirs nothing");
-            }
             let density = |more: i64| o.dense * 100.0 * (more as f64 / land).abs();
             let heat = o.heat * 0.05f64.powf(f64::from(k) / f64::from(moves));
-            let worse = new.total + density(more + change) - now - density(more);
+            let worse = total + density(more + change) - now - density(more);
             // A move that changes nothing would only wear the look.
             let warm = heat > 0.0 && worse > 0.0 && rng.unit() < (-worse / heat).exp();
             let take = worse < -o.least || warm;
-            if take && self.reaches(fill, &first, &new.travels) && holds(fill) {
-                seen = new.travels;
-                (now, more) = (new.total, more + change);
+            if take && self.reaches(fill, &first, crossing.travels()) && holds(fill) {
+                (now, more) = (total, more + change);
                 did.taken += 1;
             } else {
                 if take {
                     did.refused += 1;
                 }
-                back(&mut crossing);
+                crossing.undo();
                 fill.undo();
             }
         }

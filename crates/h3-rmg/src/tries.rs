@@ -29,8 +29,9 @@ pub(crate) struct Kept {
 
 /// Makes `objectives`' tries for `template` on the empty map `cells` and keeps the best: the least
 /// excess over the bounds, then the least cost, then the least number. The stream is left where the
-/// kept try left it. Each try's own `Rng` is seeded by its number's draw from the map's layout
-/// stream, so what it draws does not depend on how many tries follow it.
+/// kept try left it. The map's layout stream first draws what sea it is meant to have, once for all
+/// tries ([`Objectives::meant`]); each try's own `Rng` is then seeded by its number's draw from it, so
+/// what it draws does not depend on how many tries follow it.
 ///
 /// # Errors
 ///
@@ -60,6 +61,7 @@ pub(crate) fn best_of_tries<T: Trace>(
     let start = stream.rand;
     let mut probe = StepTwo::new(&input, step_2, &zones, start);
     let mut layouts = Rng::for_stream(frame.seed.into(), StreamId::MAP_LAYOUT);
+    let objectives = &objectives.meant(&placement, &mut layouts);
     let work = objectives.work / u64::from(objectives.tries.max(1));
     let sea = objectives.sea_target(input.water);
     let mut kept: Option<Kept> = None;
@@ -98,7 +100,7 @@ pub(crate) fn best_of_tries<T: Trace>(
         }
     }
     let mut kept = kept.ok_or(first)?;
-    kept.report.lost = lost;
+    (kept.report.lost, kept.report.sea) = (lost, sea);
     stream.rand = kept.rand;
     stream.trace.try_kept(&kept.report);
     Ok(kept)

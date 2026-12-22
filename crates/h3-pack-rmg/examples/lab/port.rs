@@ -7,8 +7,8 @@ use std::time::Instant;
 
 use h3_content::Ruleset;
 use h3_rmg::{
-    GenerateError, Generator, LayoutMeasure, LayoutReport, Objectives, Placement, Probe,
-    RmgRuleset, Settings, StepState, Trace, generate,
+    GenerateError, Generator, LayoutMeasure, LayoutObjective, LayoutReport, Measured, Objectives,
+    Placement, Probe, RmgRuleset, Settings, StepState, Trace, generate,
 };
 
 use crate::borders::Style;
@@ -85,7 +85,7 @@ pub fn run(
         generator: Generator::Objective(Objectives {
             work,
             tries: plan.tries as u8,
-            ..integer::objectives()
+            ..integer::objectives(&plan.tuning)
         }),
         ..case.settings()
     };
@@ -110,7 +110,11 @@ pub fn run(
             plan.judge,
         )),
     };
-    let kept = watch.kept.expect("a try is kept before the stop");
+    let mut kept = watch.kept.expect("a try is kept before the stop");
+    if kept.sea == Some(0) {
+        // The lab weighs a dry map's sea itself ([`crate::Tuning::dry`]).
+        kept.layout.measured[LayoutObjective::Sea as usize] = Measured::default();
+    }
     let seen = watch.seen.swap_remove(usize::from(kept.number));
     Ok(Outcome {
         ms: watch.ms,
@@ -118,7 +122,7 @@ pub fn run(
         sea: Sea {
             share: seen.share,
             rim: seen.rim,
-            target: case.sea().map(|t| f64::from(t) / 1e4),
+            target: kept.sea.map(|t| f64::from(t) / 1e4),
             model: 0.0,
             factor: 0.0,
         },

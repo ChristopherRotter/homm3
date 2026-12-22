@@ -136,11 +136,11 @@ twice the original's instructions per size; (e) the checkpoint held.
 
 Scope: the two prototypes that won in the lab, ported in this order, and decision 15's sea.
 
-- **T3a — The borders' repair** in step 2, for objective maps (`e30/borders`, its record's "For the port"):
+- **T3a — The borders' repair** *(done, `E30-log-repair.md`)* in step 2, for objective maps (`e30/borders`, its record's "For the port"):
   the zones' sizes with the sea's target, the islands' coasts, the rivers' rule, the gates' ground.
 - **T3b — The search's next step** (`e30/optimisers`, its record's "For the port"): the starts by `embed`, two
   levels drawn one at a time, the soft misses; then the small weight for equal starts.
-- **T3c — The sea drawn first** (decision 15; the lab's `--tune kinds=0.6,bare=1`).
+- **T3c — The sea drawn first** *(done, `E30-log-kinds.md`)* (decision 15; the lab's `--tune kinds=0.6,bare=1`).
 - **T3d — The budget again, the census, the checkpoint** with decision 17's thresholds.
 
 ## Phase 2 — obstacles and objects (sketched; refined when phase 1 closes)

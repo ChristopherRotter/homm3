@@ -405,7 +405,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     let text = objective::options_line(&objectives);
     assert_eq!(format!("objectives: {}\n", line(&map, "objectives")), text);
     assert!(
-        text.contains(" --sea 2000,5000 --gate-room 60 --work "),
+        text.contains(" --sea 6000:4500,5000 --gate-room 60 --work "),
         "{text}"
     );
     assert_eq!(again(&map, &dir), map);
@@ -422,6 +422,17 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
         names.contains(&"  levels             -  weight 1"),
         "{names:?}"
     );
+    // The sea's line says what the map was meant to have.
+    for (sea, end) in [
+        (None, "weight 1"),
+        (Some(0), "weight 1  meant dry"),
+        (Some(4_500), "weight 1  meant 45.00 %"),
+    ] {
+        let mut report = report.clone();
+        report.sea = sea;
+        let text = objective::report_text(&objectives, &report);
+        assert!(text.lines().last().unwrap().ends_with(end), "{text}");
+    }
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -488,7 +499,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
         "--bound",
         "size=none",
         "--sea",
-        "1,2",
+        "7:1,2",
         "--gate-room",
         "7",
     ]))
@@ -509,7 +520,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
     let o = asked.resolve(&options, &part, &settings).unwrap();
     assert_eq!(
         objective::options_line(&o),
-        "objectives: --weight teleports=3,size=5 --sea 1,2 --gate-room 7 --work 1000 --tries 2\n"
+        "objectives: --weight teleports=3,size=5 --sea 7:1,2 --gate-room 7 --work 1000 --tries 2\n"
     );
     // A template by its index, `#` before it or not, one of two of a name, and one whose name has
     // a line break in the table.
@@ -564,7 +575,19 @@ fn bad_objective_arguments_are_refused_with_a_message() {
         (
             "--sea",
             "1,2,3",
-            "--sea: `1,2,3` is neither a target nor `normal,islands`",
+            "--sea: `1,2,3` is neither a target nor `normal,islands`, with or without a \
+             `chance:` before it",
+        ),
+        (
+            "--sea",
+            "x:1",
+            "--sea: `x:1` is neither a target nor `normal,islands`, with or without a \
+             `chance:` before it",
+        ),
+        (
+            "--sea",
+            "10001:1",
+            "the generation: settings: the chance of a sea 10001: 0 to 10000 ten-thousandths",
         ),
         (
             "--gate-room",

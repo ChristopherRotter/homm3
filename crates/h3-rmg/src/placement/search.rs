@@ -32,7 +32,7 @@ const PRICE: [u64; 3] = [3, 4, 5];
 const PRICE_BELOW: u64 = 2;
 /// The greatest step of the drawn moves, map sides along each axis: from 1/10 to 3/100.
 const NUDGES: Falling = Falling::new(ONE / 10, 4_213_666_880);
-/// With water so many of 256 drawn moves change the sizes' factor instead, by at most a tenth at
+/// With a sea to steer so many of 256 drawn moves change the sizes' factor instead, by at most a tenth at
 /// first and less as the steps get smaller.
 const SCALES: u32 = 26;
 const SCALE: i64 = UNIT as i64;
@@ -122,8 +122,13 @@ fn descend(
     for k in 0..draws {
         let reach = steps[step(k, draws)];
         next.copy_from(&from.layout);
-        if problem.sea.is_some() && happens(rng, SCALES) {
-            scale(&mut next, ((reach * SCALE) >> ONE.ilog2()) as i32, rng);
+        if problem.scales() && happens(rng, SCALES) {
+            scale(
+                &mut next,
+                problem,
+                ((reach * SCALE) >> ONE.ilog2()) as i32,
+                rng,
+            );
         } else {
             let most = (reach * i64::from(problem.side)) >> ONE.ilog2();
             nudge(&mut next, rng.below(zones) as usize, most as i32, rng);

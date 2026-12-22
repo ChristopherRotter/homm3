@@ -84,6 +84,7 @@ mod repair;
 mod rivers;
 mod roads;
 mod rock;
+mod sea;
 mod settings;
 mod strokes;
 mod teams;
@@ -94,11 +95,9 @@ mod treasures;
 mod triangulation;
 mod tries;
 
-#[cfg(feature = "lab")]
-pub use balance::Crossing;
 pub use balance::{
-    BalanceMeasure, BalanceObjective, Fairness, NEVER, Pace, Prize, Site, Start, StartMeasure,
-    TravelFrame, Travels,
+    BalanceMeasure, BalanceObjective, Crossing, Fairness, NEVER, Pace, Prize, Site, Start,
+    StartMeasure, TravelFrame, Travels,
 };
 pub use cells::{Cell, Cells};
 pub use choose::SITE_OBJECT_WEIGHT;

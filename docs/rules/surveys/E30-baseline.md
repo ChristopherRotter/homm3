@@ -22,8 +22,14 @@ sandbox, one thread).
 
 Columns: *with teleports* the share of the maps with any connection made by monoliths; the
 objectives' mean scores over the maps with something to measure (– none; so *sea* is the maps' with
-water alone, against the default targets of 20 % with normal water and 50 % with islands); *worst of all* the greatest
+water alone, against 20 % with normal water and 50 % with islands); *worst of all* the greatest
 `worst_size` of any map.
+
+**The sea's targets here stay these two** (`h3_rmg::SEA_TARGETS`), whatever a preset asks of the objective
+generator: the original's own means, one number a water, so that its rows and its cost keep their meaning.
+The objective generator's maps are measured against what each was meant to have, since T3c 45 % or none with
+normal water (E30 decision 15). `sea` and the cost with it therefore do not compare the two generators; the
+cost without the sea and the shares of maps by their sea do (the example `objective` prints both).
 
 Refused: one case in each of the two runs ends in a typed error (`step 6, an object: Outside`,
 RMG-QUIRK-4's kind), and in section 4's run the 28 cases of 2SM2i(2) with three or four players
@@ -59,7 +65,7 @@ RMG-QUIRK-4's kind), and in section 4's run the 28 cases of 2SM2i(2) with three 
 7. **The budget** (decision 6, twice the original's time) leaves the optimiser what the original's
    whole run takes, about 20 ms on S to 0.7 s on two-level XL; the original spends 10 to 15 % of
    its time up to step 6.
-8. **The original leaves the sea to chance.** Its mean share of water is the default target (18 to
+8. **The original leaves the sea to chance.** Its mean share of water is the target here (18 to
    22 % with normal water, 48 to 52 % with islands), but over half of its maps with normal water have
    under 1 % and a quarter over 40 %, so `sea` is 78 to 80 % there; with islands, where every zone has
    shallows, 28 to 35 %. A template of large base sizes (Dwarven Tunnels, 6LM10, 8MM0e, 8SM0f) has
