@@ -110,7 +110,9 @@ impl Client {
             let value = HeaderValue::from_str(forwarded).map_err(|e| failed(&e))?;
             request.headers_mut().insert("X-Forwarded-For", value);
         }
-        let (socket, _) = tokio_tungstenite::connect_async(request)
+        // Each message goes out at once, as the server's do.
+        let nodelay = true;
+        let (socket, _) = tokio_tungstenite::connect_async_with_config(request, None, nodelay)
             .await
             .map_err(|e| failed(&e))?;
         Ok(Self {

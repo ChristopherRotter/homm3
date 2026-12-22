@@ -186,14 +186,6 @@ impl FromGame {
         self.bytes.fetch_sub(frame.text.len(), Ordering::Relaxed);
         Some(frame)
     }
-
-    /// The next frame already queued, without waiting; `None` when none is (E16 M7 T1: what a
-    /// stop sends before its goodbye).
-    pub(crate) fn try_recv(&mut self) -> Option<Frame> {
-        let frame = self.from.try_recv().ok()?;
-        self.bytes.fetch_sub(frame.text.len(), Ordering::Relaxed);
-        Some(frame)
-    }
 }
 
 /// What a connection task tells a game.
@@ -393,8 +385,8 @@ struct Restored {
     /// What it holds.
     read: journal::Read,
     /// At start: the game's inbox, for the registry once the game is listed again, and what is
-    /// dropped when the re-run is done, however it went (the server listens after every one).
-    /// `None` for a paused game a join resumes: the registry hosts it already (E16 M2 T3).
+    /// dropped when the re-run is done, however it went (the server accepts connections after every
+    /// one). `None` for a paused game a join resumes: the registry hosts it already (E16 M2 T3).
     listing: Option<Listing>,
     /// Whether the paused game wakes: its agreed pause is over (E16 M4 T6).
     wake: bool,
@@ -822,7 +814,7 @@ impl Prepared {
                 // An ended game leaves once no connection is bound to it, its journal gone since its
                 // end. A waiting one leaves above, its journal first: each connection's `Closed`
                 // follows its unbinding.
-                let idle = reported.0 == Phase::Over && registry.close_if_idle(game, Phase::Over);
+                let idle = reported.0 == Phase::Over && registry.close_if_idle(game);
                 (idle, registry.signal())
             };
             if closed {
