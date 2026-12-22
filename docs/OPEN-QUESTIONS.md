@@ -121,11 +121,7 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Adventure lane (`ADV-Q<n>`)
 
-#### ADV-Q80 — A computer's flight over the water a Derelict Ship is entered from (E12 T45's sweep; built as (1))
-
-**Context.** The engine closes a water tile an object is visited from to every flight (D-46, ADV-MOV-009): a human's path has no way over it (batch E8c, a Flotsam's). For the original's **computer** the code says otherwise where the object is entered from its own tile (a Derelict Ship, a water Cartographer): its search goes past every such tile (0x56AF27, ported as read: CPU-PTH-005), and the step lets a flying hero through without asking whose it is (0x481C44). One source, the code, read twice; the computer's paths were never tested (`E08-sea.md` §16), VCMI lets every flight over. So the policy's search planned flights the engine refused: one command in 41 664 turns (160 maps, 56 days; *Search for the Grail*, day 32), 1 flight in 2 082. **Built, (1):** a refused flight ends the hero's walk for the day. In the sweep that cost one hero one day, but it is no bound: while the search gives the same path the hero stands again, every day (a probe: a strait with the ship on the straight way; `E12-log.md`, T39). **Options.** (1) As built. (2) The search treats the tile as one no path goes on from, so the hero flies around it: no day lost, one line in the search, a deviation of the ported search (the original's flies straight over). (3) The original's: a computer's flight passes over such a tile, never stopping there, under AI-QUIRK-1's flag, as its free Dimension Door; a human's never. Built where T38's fog is, in the engine's second look at a refused move, so no other move's price changes; (1) stays for the profiles without the flag. **Recommendation.** (3): it is what the original does, the tile gives the computer nothing but a straight way, and no hero stands. (2) if the engine is to have no further rule of a computer's seat; (1) alone only if a hero standing for days is accepted. **Blocked:** nothing (built as (1)).
-
-(next ADV-Q81)
+(no open questions; next ADV-Q82)
 
 ### Server lane (`SRV-Q<n>`)
 
@@ -1029,45 +1025,6 @@ fighting. Options: (a) not reproduced: our client dials again inside a battle as
 the server is the host; (b) the original's: nothing done in a battle. **Recommended (a)**: a
 hang, state-corrupting in effect, which the project always fixes.
 Built so (T8a).
-
-#### MCL-Q148 — What Save does in a server's game (E24 M8 T8, a reading)
-
-In the original every player of a network game may save, to its own folder, nobody told; any of them
-hosts the file later (§8.49). Our server alone holds the game: it keeps every command anyway, and a
-client may not have the state. Options: (a) Save disabled as Load and Restart are; (b) Save stops
-the game for another day: after a question of the client's own the host's `Pause` (every seat back at
-the main menu, any seat's return goes on; the server keeps it three days by default), another
-seat's asks the host, told in everyone's chat; (c) Save tells "the server keeps this game" and does
-nothing. **Recommended (b)**: the one way for a group to stop tonight and go on tomorrow, with the
-server's messages as they are. Built so meanwhile (T8b).
-
-#### MCL-Q149 — What Main Menu and Quit mean in a server's game (E24 M8 T8, a reading)
-
-The original's: GENRLTXT 579, then the player is gone for good, its colour the computer's at once
-(§8.49). SRV-Q39 (a) gave the server both: a resign (handed over at once) and a lost seat (kept for
-the grace, five minutes). Options: (a) their OK resigns, as the original's; the window closed, the
-quit key, a crash or a cut line keep the seat for the grace, and the client's kept token takes it
-again; (b) their OK only leaves: the others wait out the grace; (c) a second question of the
-client's own: give up for good, or keep the seat. **Recommended (a)**: the others never wait for one
-who said it leaves; a group that stops together uses Save (MCL-Q148 (b)). Built so meanwhile (T8b).
-
-#### MCL-Q150 — Whether the others learn that a seat lost its connection (E24 M8 T8, a reading)
-
-The original tells GENRLTXT 470 and gives the colour to the computer at once. The server tells
-nobody: a lost seat's turn just lasts until its timer, or up to five minutes, then
-`PlayerHandedOver`. Options: (a) the server tells it (`SeatAway` with the grace left, `SeatBack`; a
-protocol change, unrecorded as the chat's lines), the others' chat says who lost the connection and
-when the computer takes over, 470 kept for the hand-over; (b) nothing until the hand-over; (c) the
-original's: no grace. **Recommended (a)**, `cross-lane` server (T8b's step b7, which also passes the
-host's role on when the host leaves and keeps an ended game for a seat that was away).
-
-#### MCL-Q151 — An eliminated player watches on, or leaves (E24 M8 T8, a reading)
-
-The original closes the eliminated machine's network first, then GENRLTXT 96, the lost screen, the
-main menu: it never watches on, and an ally's later victory is not its (§8.49). Options: (a) the
-original's; (b) a question after 96: watch the game on (its view as the engine shows a defeated
-player) until it leaves or the game ends, then its team's result. **Recommended (a)** now; (b)
-with a spectator's view (E24 "Later"). Built (a) meanwhile (T8b).
 
 #### MCL-Q152 — A battle whose other human leaves (E24 M8 T8, a reading)
 
