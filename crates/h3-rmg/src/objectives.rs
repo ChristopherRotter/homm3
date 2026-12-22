@@ -277,8 +277,8 @@ pub struct Preset {
     pub bounds: [Option<u16>; AIMS],
     /// The chance of a sea with normal water per map size, S to XL, on one level and on two.
     pub sea_chance: [[u16; 2]; 4],
-    /// The least and the greatest target of such a sea, per size.
-    pub sea: [[u16; 2]; 4],
+    /// The least and the greatest target of such a sea, likewise.
+    pub sea: [[[u16; 2]; 2]; 4],
     /// The sea's target with islands.
     pub islands: u16,
     /// The gates' room.
@@ -305,13 +305,14 @@ impl Preset {
     /// The preset resolved for a map of `size` with one level or two, the template left to the
     /// draw; the caller may then override any value.
     pub const fn objectives(&self, size: MapSize, two_levels: bool) -> Objectives {
+        let [sea_least, sea_most] = self.sea[size as usize][two_levels as usize];
         Objectives {
             template: None,
             weights: self.weights,
             bounds: self.bounds,
             sea_chance: self.sea_chance[size as usize][two_levels as usize],
-            sea_least: self.sea[size as usize][0],
-            sea: [self.sea[size as usize][1], self.islands],
+            sea_least,
+            sea: [sea_most, self.islands],
             gate_room: self.gate_room,
             work: self.work[size as usize][two_levels as usize],
             tries: self.tries,

@@ -23,6 +23,7 @@
 //! $look quantiles REFERENCE SCALE packs/sod/rmg-look.toml
 //! $look verdicts REFERENCE SCALE TEST MAPS...
 //! $look refused MAPS...
+//! $look places STATISTIC MAPS...
 //! $look attempts --out FILE [--again 9] [--every 1] [--players 2]
 //! $look missed FILE...
 //! ```
@@ -33,7 +34,7 @@
 //! `report` compares the measured maps of its files with the originals of REFERENCE, the score's scale
 //! set by the originals of SCALE and the false alarms counted on those of TEST. `quantiles` writes the
 //! table of the short form in integers, `verdicts` compares that form, on its table, with the one in
-//! floats, `refused` says which maps it refuses and why. `attempts` makes the cases' custom maps as play
+//! floats, `refused` says which maps it refuses and why. `places` shows where one statistic stands. `attempts` makes the cases' custom maps as play
 //! does, by the default preset with its gates, and writes how each attempt was judged; `missed` counts
 //! the maps that no attempt of the first one to four gave. `damage.rs` has the ways, `stats.rs` the
 //! statistics, `score.rs` the distance, `guise.rs` the integer form's part.
@@ -798,6 +799,7 @@ fn main() -> ExitCode {
         "critic" if rest.len() > 3 => critic::critic(rest),
         "verdicts" if rest.len() > 2 => guise::verdicts(rest),
         "refused" if !rest.is_empty() => guise::refused(rest),
+        "places" if rest.len() > 1 => guise::places(&rest[0], &rest[1..]),
         "missed" if !rest.is_empty() => guise::missed(rest),
         _ => {
             let (core, part) = match compile_with_core(&ORIGINAL_PACKS, "base:faithful") {

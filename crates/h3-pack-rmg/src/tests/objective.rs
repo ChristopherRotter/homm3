@@ -223,9 +223,21 @@ fn the_default_preset_is_the_labs() {
         [0; 4]
     );
     assert_eq!(preset.bounds, [None; AIMS]);
-    // One rule for every size until the user has it otherwise (E30 decision 15).
-    let sea = (preset.sea_chance, preset.sea, preset.islands);
-    assert_eq!(sea, ([[6_000; 2]; 4], [[4_500; 2]; 4], 5_000));
+    // The original's chances and seas by map size (E30 decision 23): small maps mostly dry.
+    let chances = [
+        [3_600, 1_600],
+        [6_000, 7_100],
+        [8_400, 6_300],
+        [7_400, 6_400],
+    ];
+    let seas = [
+        [[300, 1_500], [500, 4_500]],
+        [[2_500, 5_700]; 2],
+        [[2_700, 5_900]; 2],
+        [[3_300, 6_500]; 2],
+    ];
+    assert_eq!((preset.sea_chance, preset.sea), (chances, seas));
+    assert_eq!(preset.islands, 5_000);
     assert_eq!((preset.tries, preset.attempts), (1, 4));
     // The balance as the user decided (2026-12-22), which is the measure's default for each size; two
     // sides that never meet the one bound.
@@ -298,7 +310,12 @@ fn the_synthetic_presets_are_as_written() {
                 [4_500, 4_600],
                 [5_500, 5_600]
             ],
-            sea: [[500, 1_500], [1_600; 2], [1_700, 2_700], [1_800, 2_800]],
+            sea: [
+                [[500, 1_500], [600, 1_700]],
+                [[1_600; 2], [1_700; 2]],
+                [[1_700, 2_700], [1_800, 2_900]],
+                [[1_800, 2_800], [1_900, 3_000]],
+            ],
             islands: 4_500,
             gate_room: 30,
             work: [
@@ -362,7 +379,7 @@ fn malformed_presets_are_refused() {
         ("redraws = { small = [2, 3]", "redraws = { small = [2, 256]"),
         ("recounts = { small = [5, 6]", "recounts = { small = 5"),
         ("islands = 4500\n", ""),
-        ("small = [500, 1500], ", ""),
+        ("small = [[500, 1500], [600, 1700]]\n", ""),
         ("[2500, 2600]", "[2500]"),
         ("gate_room = 30\n", ""),
         ("medium = [3000, 4000]", "medium = [3000]"),
@@ -438,9 +455,17 @@ fn malformed_presets_are_refused() {
         preset(SettingsError::Attempts(9))
     );
     assert_eq!(
-        with("small = [500, 1500]", "small = [1501, 1500]"),
+        with("[[500, 1500]", "[[1501, 1500]"),
         RmgPackError::Invalid(
             "the preset `synthetic:plain`: the sea's least target 1501 is above its greatest 1500"
+                .to_owned()
+        )
+    );
+    // On two levels as well.
+    assert_eq!(
+        with("[1900, 3000]", "[3001, 3000]"),
+        RmgPackError::Invalid(
+            "the preset `synthetic:plain`: the sea's least target 3001 is above its greatest 3000"
                 .to_owned()
         )
     );
@@ -456,6 +481,7 @@ fn malformed_presets_are_refused() {
             error: SettingsError::Recounts(3 * (8 * 40 + 5_000)),
         }
     );
+    // One size's alone.
     assert_eq!(
         with("[5500, 5600]", "[5500, 10001]"),
         preset(SettingsError::SeaChance(10_001))
@@ -983,6 +1009,9 @@ fn a_map_with_normal_water_is_dry_or_has_a_sea() {
     let o = Objectives {
         template: Some(u16::try_from(template).unwrap()),
         sea_chance: 5_000,
+        // One target, where the default draws each map's own.
+        sea_least: 4_500,
+        sea: [4_500, 5_000],
         ..objectives
     };
     let mut kinds = [0; 2];
@@ -1085,7 +1114,8 @@ fn a_refused_try_is_lost_and_all_refused_end_the_run() {
     base.water = Water::Normal;
     let (mut objectives, _) = by_default(base);
     (objectives.work, objectives.tries) = (0, 4);
-    objectives.sea[0] = 4_500;
+    // Of a sea this large, not the small one a small map draws, some tries are refused.
+    (objectives.sea_least, objectives.sea[0]) = (4_500, 4_500);
     let s = with(objectives, base);
     let (mut some, mut all) = (0, 0);
     for seed in 0..30 {
