@@ -1715,7 +1715,9 @@ Read, recorded, drawn and in play (design §7.73 to §7.77).
   `MCL-STUB-209`, **MCL-Q314**, **MCL-Q315**; the ledger's `button_press` row.
 - **Checked:** the six drawn exact, the other 74 town sequences exact and the same, the six exact with
   `--engine`; `town-market.window.txt` read back 43 of 43, afresh 52 of 52, headless 44 of 44,
-  `town-guild.window.txt` 42 of 42, 51 of 51, 43 of 43; M6CHECK
+  `town-guild.window.txt` 42 of 42, 51 of 51, 43 of 43; M6's 160
+  `market` recordings' digests the same and its three market games exact again (`market` 61, 74, 61;
+  `guild` and `black` 36, 43, 36).
 - **Gates run:** fmt, clippy `-D warnings` over `h3-ui`, `h3-map-view`, `h3-map-client`; their tests
   (`h3-map-client`'s town tests with the installation-gated ones); `python3 -m unittest
   test_h3map`; `exe.py check`, `exe.py sounds --check`. **Not run** (the integrator's): `check.sh`

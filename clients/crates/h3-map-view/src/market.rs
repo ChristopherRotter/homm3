@@ -780,8 +780,8 @@ pub fn waiting(
     rules: &GameRuleset,
     (town, hero): (u16, u16),
 ) -> Option<MarketWindow> {
-    let rates = rules.adventure().params().market()?;
-    let army = crate::creature::own_army(view, hero)?;
+    let army = crate::creature::own_army(view, hero);
+    let (rates, army) = rules.adventure().params().market().zip(army)?;
     let count = marketplaces(view, rules, rates.counts());
     let core = rules.core();
     let resources = || (0_u16..).take(core.resources().len());
@@ -792,9 +792,9 @@ pub fn waiting(
     let trades = resources()
         .flat_map(|give| resources().map(move |take| (give, take)))
         .filter_map(|(give, take)| {
-            let lot = rates.resource_lot(count, Handle::from_raw(give), Handle::from_raw(take))?;
-            let lot = wire(lot);
-            Some(TradeLot { give, take, lot })
+            let (from, to) = (Handle::from_raw(give), Handle::from_raw(take));
+            let lot = rates.resource_lot(count, from, to).map(wire);
+            lot.map(|lot| TradeLot { give, take, lot })
         })
         .collect();
     let sales = (army.iter())
@@ -808,9 +808,8 @@ pub fn waiting(
                 });
             let lots = resources()
                 .filter_map(|resource| {
-                    let lot = rates.creature_lot(count, cost, Handle::from_raw(resource))?;
-                    let lot = wire(lot);
-                    Some(ResourceLot { resource, lot })
+                    let lot = rates.creature_lot(count, cost, Handle::from_raw(resource));
+                    lot.map(wire).map(|lot| ResourceLot { resource, lot })
                 })
                 .collect();
             SaleLots {

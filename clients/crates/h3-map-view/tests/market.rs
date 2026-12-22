@@ -1185,3 +1185,30 @@ fn a_town_s_window_opens_on_the_screen_asked_with_its_faction_s_buttons() {
     view.decision = None;
     assert!(at(&view, Screen::Buy, 5).is_none());
 }
+
+#[test]
+fn a_screen_names_no_item_until_the_mouse_moves() {
+    // E24 M7 T6e3 (recorded `market-trade`, `guild-sale`): the window opens and a screen's button
+    // shows another with the mouse over an item, the status line empty until it moves.
+    let mut view = game();
+    merchants(&mut view, &[]);
+    let (layout, sale) = (layout(), sources(Bugs::Original));
+    let mut open = market::open_at(
+        (&catalogue(), &numbers, &sale),
+        &view,
+        (&layout.market, 0),
+        (Screen::Resources, 5),
+    )
+    .unwrap();
+    open.pointed(centre(&open, ui::GIVE));
+    assert_eq!(open.window.status(), "");
+    assert_eq!(open.release(), Answer::Changed);
+    assert_eq!(open.window.status(), "Wood", "the mouse there");
+    let button = centre(&open, ui::TO_SCREEN + 2);
+    click(&mut open, ui::TO_SCREEN + 2);
+    assert_eq!(open.window.screen(), Screen::Buy);
+    assert_eq!(centre(&open, ui::TO_SCREEN + 3), button);
+    assert_eq!(open.window.status(), "");
+    assert!(open.moved(button));
+    assert_eq!(open.window.status(), "613");
+}
