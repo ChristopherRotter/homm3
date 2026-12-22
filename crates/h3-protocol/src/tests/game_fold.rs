@@ -3962,7 +3962,7 @@ fn a_trade_shows_the_visited_hero_s_owner_the_visitor_until_it_closes() {
         experience: 2_000,
         primary: [1, 2, 1, 1],
         mana: 8,
-        offered: crate::wire::game::OfferLevels {
+        offered: OfferLevels {
             wisdom: 1,
             school: 1,
         },

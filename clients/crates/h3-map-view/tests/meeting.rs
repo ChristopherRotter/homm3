@@ -25,8 +25,8 @@ use h3_map_view::hero::{
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::meeting::{
     self, ARMY, Answer, BACKGROUND, BACKPACK, COUNTS, EXPERIENCE, EXPERIENCE_ICON, LEFT, LUCK,
-    MANA, MANA_ICON, MORALE, Meeting, MeetingLayout, NAME, OK, Open, Opening, PORTRAIT, PRIMARY,
-    PRIMARY_ICONS, Pressed, QUESTS, RIGHT, SELECTION, SKILLS, SPECIALTY, SPLIT, STATUS,
+    MANA, MANA_ICON, MORALE, Meeting, MeetingLayout, NAME, OK, Open, Opening, PASS, PORTRAIT,
+    PRIMARY, PRIMARY_ICONS, Pressed, QUESTS, RIGHT, SELECTION, SKILLS, SPECIALTY, SPLIT, STATUS,
     STATUS_BACK, UNDER, WORN,
 };
 use h3_map_view::scholar::{self, Named, Scholar};
@@ -162,24 +162,40 @@ fn met(map: &str, from: (u16, u16), by: [i16; 2]) -> (GameObservation, GameManif
 
 /// Red's view of `state`.
 fn seen(state: &GameState) -> GameObservation {
-    observe(state, rules(), Viewer::Player(PlayerId::new(0)))
+    seen_by(state, 0)
+}
+
+/// The view of `player` of `state`.
+fn seen_by(state: &GameState, player: u8) -> GameObservation {
+    observe(state, rules(), Viewer::Player(PlayerId::new(player)))
 }
 
 /// Red's `command` played by the engine on `state`: what it tells Red.
 fn play(state: &mut GameState, command: GameCommand) -> Vec<GameEvent> {
-    let red = PlayerId::new(0);
+    play_by(state, 0, command)
+}
+
+/// The `command` of `player` played by the engine on `state`: what it tells that player.
+fn play_by(state: &mut GameState, player: u8, command: GameCommand) -> Vec<GameEvent> {
+    let player = PlayerId::new(player);
     let command = command_to_engine(command).unwrap();
     let mut told: Vec<h3_game::GameEvent> = Vec::new();
-    h3_game::apply(state, rules(), Actor::Player(red), command, &mut told).unwrap();
-    events(&told, Viewer::Player(red))
+    h3_game::apply(state, rules(), Actor::Player(player), command, &mut told).unwrap();
+    events(&told, Viewer::Player(player))
 }
 
 /// The engine's game on the writer's `map` with Red's hero at `(x, y)` stepped by `by`, the
 /// manifest and what the step tells Red.
-fn stepped(
+fn stepped(map: &str, from: (u16, u16), by: [i16; 2]) -> (GameState, GameManifest, Vec<GameEvent>) {
+    stepped_in(map, from, by, false)
+}
+
+/// [`stepped`], in a network game of Red and Blue, both human, or on one machine.
+fn stepped_in(
     map: &str,
     (x, y): (u16, u16),
     by: [i16; 2],
+    network: bool,
 ) -> (GameState, GameManifest, Vec<GameEvent>) {
     let rules = rules();
     let (map, extras) = h3_map_view::situation::Situation::parse(map)
@@ -188,8 +204,16 @@ fn stepped(
         .unwrap();
     let bytes = writer::gzip(&writer::write_with(&map, &extras).unwrap());
     let raw = h3_map::read(&bytes, &Limits::default()).unwrap();
-    let setup = h3_map::import(&raw, rules).unwrap();
+    let mut setup = h3_map::import(&raw, rules).unwrap();
+    if network {
+        for player in setup.players.iter_mut().take(2) {
+            player.human = true;
+        }
+    }
     let mut state = GameState::new(rules, &setup, 7).unwrap();
+    if network {
+        state = state.networked();
+    }
     let identity = MapIdentity {
         content_hash: WireU64(engine::content_hash(&bytes)),
         import_version: MAP_IMPORT_VERSION,
@@ -285,7 +309,7 @@ fn it_shows_both_heroes_of_the_engine_s_meeting() {
     );
     // The visitor (the Knight) on the left, the visited (the Ranger) on the right; both Red's.
     assert_eq!((visitor.owner, visited.owner), (0, 0));
-    assert!(!shown.ally);
+    assert_eq!((shown.ally, shown.trade), (None, None));
     assert_eq!(
         visitor.army[..3],
         [Some((0, 12)), Some((2, 7)), Some((4, 3))]
@@ -419,7 +443,7 @@ fn before_sod_and_with_an_ally_s_hero() {
     };
     assert_eq!(background.picture, "trade.pcx");
     // The visited hero another owner's: the right arrow over the middle, second.
-    shown.ally = true;
+    shown.ally = Some(1);
     let laid = meeting::layout(&layout, &shown, (2, true, Bugs::Original), &catalogue());
     let Item::Picture(arrow) = &laid.dialog.items[1] else {
         panic!()
@@ -433,7 +457,7 @@ fn before_sod_and_with_an_ally_s_hero() {
     assert_eq!(laid.shown.players.get(&BACKGROUND), None);
     let laid = meeting::layout(&layout, &shown, (2, true, Bugs::Fixed), &catalogue());
     assert_eq!(laid.shown.players.get(&BACKGROUND), Some(&2));
-    shown.ally = false;
+    shown.ally = None;
     let laid = meeting::layout(&layout, &shown, (2, true, Bugs::Original), &catalogue());
     assert_eq!(laid.shown.players.get(&BACKGROUND), Some(&2));
 }
@@ -743,7 +767,7 @@ fn each_press_shows_the_original_s_box() {
     let asked = told_of(&shown, WORN, true);
     assert!(asked.asks && asked.text.ends_with("apart?"));
     // An ally's hero: its portrait and its backpack nothing; the visitor's as before.
-    shown.ally = true;
+    shown.ally = Some(1);
     assert_eq!(pressed(&shown, PORTRAIT + 1, false), None);
     assert_eq!(pressed(&shown, BACKPACK + 5, true), None);
     assert_eq!(pressed(&shown, PORTRAIT, true), Some(Pressed::Hero(0)));
@@ -1452,7 +1476,7 @@ fn every_army_move_is_the_original_s() {
         // its empty slots take the viewer's stacks. A selected stack whose hero is no more the
         // viewer's moves nothing.
         let mut ally = shown.clone();
-        ally.ally = true;
+        ally.ally = Some(1);
         open.update(laid(&ally), ally.clone());
         assert_eq!(press(&mut open, ARMY + 7, false), Answer::Changed);
         assert_eq!(open.selection(), (None, false));
@@ -1669,7 +1693,7 @@ fn every_artifact_move_is_the_original_s() {
         // An ally's hero's artifact neither swapped nor picked up, nor its carried ones; the
         // Skull Helmet back on the knight's head.
         let mut ally = swapping.clone();
-        ally.ally = true;
+        ally.ally = Some(1);
         open.update(laid(&ally), ally.clone());
         assert_eq!(press(&mut open, WORN + 19, false), Answer::Changed);
         assert_eq!(press(&mut open, WORN, false), Answer::Refresh);
@@ -1910,7 +1934,7 @@ view = [0, 0, 0]
 fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
     let (view, manifest) = met(ALLY, (10, 10), [1, 0]);
     let shown = meeting_of(&view, &manifest).unwrap();
-    assert!(shown.ally);
+    assert_eq!(shown.ally, Some(1));
     let (knight, ranger) = (&shown.heroes[0], &shown.heroes[1]);
     // The ally's hero as the view gives it while the meeting is open (GAM-TEM-003): its army,
     // artifacts and facts; no kingdom's list nor quick views (its owner's), no Dismiss, the
@@ -1974,7 +1998,7 @@ fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
     assert_eq!(told_of(&shown, WORN + 19, true), plain);
     assert_eq!(meeting::pressed(&shown, WORN + 19, false, &texts), None);
     let mut own = shown.clone();
-    own.ally = false;
+    own.ally = None;
     assert!(told_of(&own, WORN + 19, true).asks);
     let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true, Bugs::Original), &texts);
     let (ranger, knight) = ally;
@@ -2041,7 +2065,7 @@ fn an_ally_s_backpack_turns_in_the_window_alone_and_takes_a_gift_where_it_shows(
     let laid = |m: &Meeting| meeting::layout(&layout, m, (0, true, Bugs::Fixed), &texts);
     let first = meeting_of(&seen(&state), &manifest).unwrap();
     let bag = [20, 8, 13, 19, 25, 31, 46];
-    assert_eq!(first.bag.iter().map(|b| b.0).collect::<Vec<_>>(), bag);
+    assert_eq!(first.bags[1].iter().map(|b| b.0).collect::<Vec<_>>(), bag);
     let [knight, ranger] = first.heroes.each_ref().map(|h| h.hero);
     // A session that takes no artifact move turns them too.
     let mut open = Open::new(laid(&first), first.clone(), Memory::new(Bugs::Fixed));
@@ -2108,7 +2132,7 @@ fn an_ally_s_backpack_turns_in_the_window_alone_and_takes_a_gift_where_it_shows(
     assert_eq!(shown(&refused), shown(&open));
     // An ally's five or fewer: the arrow disabled, no click; a stray one nothing.
     let mut few = first.clone();
-    few.bag.truncate(5);
+    few.bags[1].truncate(5);
     (few.heroes[1].carried, few.heroes[1].more) = (5, false);
     open.update(laid(&few), few.clone());
     assert_eq!(shown(&open), bag[..5]);
@@ -2117,7 +2141,155 @@ fn an_ally_s_backpack_turns_in_the_window_alone_and_takes_a_gift_where_it_shows(
     open.update(laid(&few), few);
     assert_eq!(click(&mut open, RIGHT + 1), Answer::Nothing);
     // Between two of the viewer's: no bag of its own, the arrow the engine's move.
-    assert!(the_meeting().1.bag.is_empty());
+    assert!(the_meeting().1.bags.iter().all(Vec::is_empty));
+}
+
+/// Red's Knight beside Blue's Ranger, an ally's, two stacks each, both carrying more than five.
+const TRADE: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 400, map_army = [[0, 10], [2, 6]], worn = [[3, 7]], backpack = [62, 37, 8, 13, 19, 25] },
+    { at = [11, 10], owner = 1, class = 2, experience = 200, map_army = [[0, 4], [14, 5]], worn = [[9, 60]], backpack = [20, 8, 13, 19, 25, 31, 46] },
+    { at = [30, 30], owner = 2, class = 9 },
+]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+view = [0, 0, 0]
+"#;
+
+// E24 M6 T9 (design §6.61, GAM-TEM-005, MCL-Q256 (b), MCL-Q257): both players' screens over one
+// engine, each playing its own answers.
+#[test]
+fn a_trade_is_moved_by_the_player_that_acts_and_shown_to_both() {
+    let (mut state, manifest, _) = stepped_in(TRADE, (10, 10), [1, 0], true);
+    let (_, layout) = layouts();
+    let texts = catalogue();
+    let laid =
+        |m: &Meeting, player: u8| meeting::layout(&layout, m, (player, true, Bugs::Fixed), &texts);
+    let shown =
+        |state: &GameState, player: u8| meeting_of(&seen_by(state, player), &manifest).unwrap();
+    let opened = |state: &GameState, player: u8| {
+        let shown = shown(state, player);
+        Open::new(laid(&shown, player), shown, Memory::new(Bugs::Fixed)).with_artifact_moves()
+    };
+    let mut red = opened(&state, 0);
+    let mut blue = opened(&state, 1);
+    // The visitor on the left on both, its player acting: the right arrow, the button its alone.
+    assert_eq!(red.meeting.heroes.each_ref().map(|h| h.owner), [0, 1]);
+    assert_eq!(blue.meeting.heroes.each_ref().map(|h| h.owner), [0, 1]);
+    assert_eq!((red.meeting.ally, blue.meeting.ally), (Some(1), Some(0)));
+    let looks = |open: &Open| {
+        let items = &open.window.message.dialog.items;
+        let Item::Picture(arrow) = &items[1] else {
+            panic!("no arrow: {:?}", items[1])
+        };
+        assert_eq!(
+            (arrow.id, arrow.at, arrow.size),
+            (0, [366, 250], Some([67, 271]))
+        );
+        assert_eq!(items.last().map(Item::id), Some(PASS));
+        assert_eq!(area(items, PASS), ([351, 189], [98, 48]));
+        (
+            arrow.picture.clone(),
+            open.window.message.shown.states[&PASS].disabled,
+        )
+    };
+    let [right, left] = ["trarrowr.pcx", "trarrowl.pcx"].map(String::from);
+    assert_eq!(looks(&red), (right.clone(), false));
+    assert_eq!(looks(&blue), (right, true));
+    let [knight, ranger] = red.meeting.heroes.each_ref().map(|h| h.hero);
+    // Blue waits: nothing selected nor picked up, no portrait, no pass; its boxes are plain.
+    for id in [
+        ARMY + 7,
+        WORN + 19 + 9,
+        BACKPACK + 5,
+        PORTRAIT + 1,
+        PORTRAIT,
+    ] {
+        assert_eq!(press(&mut blue, id, false), Answer::Changed);
+    }
+    assert_eq!((blue.selection(), blue.held()), ((None, false), None));
+    assert_eq!(press(&mut blue, PASS, false), Answer::Nothing);
+    assert_eq!(blue.release(), Answer::Nothing);
+    // Either backpack turns in its window alone.
+    for side in [0, 1] {
+        assert_eq!(click(&mut blue, RIGHT + side), Answer::Changed);
+    }
+    let first = |open: &Open| open.meeting.heroes.each_ref().map(|h| h.backpack[0]);
+    assert_eq!(first(&blue), [37, 8]);
+    // Red turns blue's in the window, its own by the engine's move.
+    assert_eq!(click(&mut red, RIGHT + 1), Answer::Changed);
+    assert_eq!(first(&red), [62, 8]);
+    assert!(matches!(click(&mut red, RIGHT), Answer::Command(_)));
+    // Red's stack selected and an artifact on its cursor, it passes the action: the artifact stays
+    // with its hero, the selection too.
+    press(&mut red, ARMY, false);
+    assert_eq!(press(&mut red, BACKPACK, false), Answer::Refresh);
+    let pass = Answer::Command(GameCommand::Manage {
+        manage: Manage::Pass {},
+    });
+    assert_eq!(click(&mut red, PASS), pass);
+    assert_eq!((red.held(), red.selection()), (None, (Some((0, 0)), false)));
+    let pass = GameCommand::Manage {
+        manage: Manage::Pass {},
+    };
+    play(&mut state, pass);
+    let after = shown(&state, 0);
+    red.update(laid(&after, 0), after);
+    let after = shown(&state, 1);
+    blue.synced(laid(&after, 1), after);
+    assert_eq!(looks(&red), (left.clone(), true));
+    assert_eq!(looks(&blue), (left, false));
+    // Blue's own backpack is the engine's as it acts, red's still as blue turned it.
+    assert_eq!(first(&blue), [37, 20]);
+    assert_eq!(first(&red), [62, 8]);
+    // Red moves nothing now: its selected stack viewed only.
+    assert_eq!(press(&mut red, ARMY + 2, false), Answer::Changed);
+    assert_eq!(red.selection(), (None, false));
+    // Blue views its own stack without Dismiss, moves one and gives one, takes none.
+    assert_eq!(press(&mut blue, ARMY, false), Answer::Changed);
+    assert_eq!(blue.selection(), (None, false));
+    press(&mut blue, ARMY + 7, false);
+    let view = Opening::View {
+        side: 1,
+        slot: 0,
+        dismiss: false,
+    };
+    assert_eq!(press(&mut blue, ARMY + 7, false), Answer::Open(view));
+    blue.give(None);
+    press(&mut blue, ARMY + 7, false);
+    let Answer::Command(give) = press(&mut blue, ARMY + 3, false) else {
+        panic!("no gift")
+    };
+    let slot = |hero: u16, slot: u8| At::from((hero, slot)).slot();
+    let command = ArmyCommand::Move {
+        from: slot(ranger, 0),
+        to: slot(knight, 3),
+    };
+    let manage = Manage::Army { command };
+    assert_eq!(give, GameCommand::Manage { manage });
+    play_by(&mut state, 1, give);
+    let after = shown(&state, 1);
+    blue.update(laid(&after, 1), after);
+    // Red sees it: blue's backpack as it is again, the message buffer the refresh's number.
+    let after = shown(&state, 0);
+    red.synced(laid(&after, 0), after);
+    assert_eq!(red.meeting.heroes[0].army[3], Some((0, 4)));
+    assert_eq!(first(&red), [62, 20]);
+    // Its last stack it keeps; an artifact it gives into red's backpack where that shows.
+    press(&mut blue, ARMY + 8, false);
+    assert_eq!(press(&mut blue, ARMY + 4, false), Answer::Changed);
+    assert_eq!(press(&mut blue, BACKPACK + 5, false), Answer::Refresh);
+    let place = |index| ArtifactPlace::Backpack { index };
+    assert_eq!(
+        press(&mut blue, BACKPACK, false),
+        artifact_move((ranger, place(0)), (knight, place(1)))
+    );
+    // Its portrait's screen, and either player's OK.
+    assert_eq!(press(&mut blue, PORTRAIT + 1, false), Answer::Hero(1));
+    assert_eq!(click(&mut blue, OK), Answer::Close);
+    assert_eq!(click(&mut red, OK), Answer::Close);
 }
 
 /// Two of Red's heroes, both with the Spell Book: the Knight (Basic Scholar, Basic Wisdom) with

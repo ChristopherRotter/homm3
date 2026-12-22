@@ -143,6 +143,9 @@ pub struct Seat {
     /// How many of its own turns' starts it was told (E24 M5 T8, F1, R1-1): a view knows its
     /// turn passed even when the same player's next one runs (a timed turn's end with one human).
     turns: u32,
+    /// How many trades were opened with it (E24 M6 T9, design-m6 §6.61: `TradeOpened`, a snapshot's
+    /// open one): a view knows a trade it left from the next one.
+    trades: u32,
     /// The combinations its hero screens asked of after a drop or saw equipped (E24 M6 T3c2b2,
     /// design-m6 §6.14: the original's player record bits +0xE8, the client's per session, the
     /// user's choice at T3c2b's cut; lost when a game is reloaded), by the combination's number.
@@ -164,6 +167,7 @@ impl Seat {
             clocked: 0,
             n: 0,
             turns: 0,
+            trades: 0,
             combinations: BTreeSet::new(),
         }
     }
@@ -199,6 +203,9 @@ impl Seat {
                 // setup's, the same).
                 let own = observation.players.get(self.player.index());
                 self.colour = own.map_or(self.colour, |p| p.colour);
+                let traded = self.view.as_ref().is_some_and(|v| v.trade.is_some());
+                let opened = observation.trade.is_some() && !traded;
+                self.trades = self.trades.saturating_add(u32::from(opened));
                 self.view = Some(observation);
             }
             ServerMessage::GameEvents { events, .. } => {
@@ -218,6 +225,12 @@ impl Seat {
                 self.turns = self
                     .turns
                     .saturating_add(u32::try_from(started).unwrap_or(u32::MAX));
+                let opened = (events.iter())
+                    .filter(|e| matches!(e, GameEvent::TradeOpened { player, .. } if *player == me))
+                    .count();
+                self.trades = self
+                    .trades
+                    .saturating_add(u32::try_from(opened).unwrap_or(u32::MAX));
             }
             ServerMessage::GameReveal { reveal, .. } => {
                 let unready = unready(self.colour);
@@ -293,6 +306,12 @@ impl Seat {
     #[must_use]
     pub fn turns(&self) -> u32 {
         self.turns
+    }
+
+    /// How many trades were opened with it (E24 M6 T9).
+    #[must_use]
+    pub fn trades(&self) -> u32 {
+        self.trades
     }
 
     /// The number of the message that last told its clock, 0 before any (E24 M8 T5c1).
@@ -2652,6 +2671,7 @@ pub(crate) mod tests {
             clocked: 0,
             n: 0,
             turns: 0,
+            trades: 0,
             combinations: BTreeSet::new(),
         };
         let events = |n| ServerMessage::GameEvents {

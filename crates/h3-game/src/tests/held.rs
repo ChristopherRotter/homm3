@@ -42,7 +42,7 @@ fn a_held_artifact_is_off_its_hero_and_goes_where_its_moves_do() {
     let facts = observe(&state, &rules, Viewer::Player(RED));
     for (changed, now) in &ring.facts {
         let seen = facts.heroes.iter().find(|info| info.id == *changed);
-        assert_ne!(seen.and_then(|info| info.facts), Some(*now));
+        assert_ne!(seen.and_then(|info| info.facts.as_ref()), Some(now));
     }
     // Nothing there, no place at all, a hero not the player's, none such.
     let foreign = HeroId::new(1);

@@ -623,7 +623,7 @@ fn guild_player(EngineGuildPlayer { hero, creature }: EngineGuildPlayer) -> Guil
                  hero_type,
                  skills,
              }| GuildHero {
-                hero: hero.map(h3_contracts::HeroId::raw),
+                hero: hero.map(HeroId::raw),
                 hero_type: hero_type.raw(),
                 skills,
             },
@@ -736,7 +736,7 @@ fn decision_view(d: &DecisionView) -> Decision {
             },
         },
         DecisionView::Meeting { heroes } => Decision::Meeting {
-            heroes: heroes.map(h3_contracts::HeroId::raw),
+            heroes: heroes.map(HeroId::raw),
         },
         DecisionView::ArmyDialog { hero, group, mine } => Decision::ArmyDialog {
             hero: hero.raw(),
@@ -868,7 +868,7 @@ fn market(view: &MarketView) -> MarketWindow {
     };
     let offers = &view.offers;
     MarketWindow {
-        hero: view.hero.map(h3_contracts::HeroId::raw),
+        hero: view.hero.map(HeroId::raw),
         place: market_seen(view.place),
         screens: offers
             .screens
@@ -1323,7 +1323,7 @@ fn town(t: &TownView) -> Town {
     Town {
         town: town.raw(),
         anchor: pos(*anchor),
-        owner: owner.map(h3_contracts::PlayerId::raw),
+        owner: owner.map(PlayerId::raw),
         faction: faction.raw(),
         name: name.clone(),
         listed: listed.map(|(record, index)| ListedName {
@@ -1369,7 +1369,7 @@ fn map_garrison(v: &MapGarrisonView) -> MapGarrison {
     MapGarrison {
         object_type: object_type.raw(),
         anchor: pos(*anchor),
-        owner: owner.map(h3_contracts::PlayerId::raw),
+        owner: owner.map(PlayerId::raw),
         garrison: garrison_wire(garrison),
         removable: *removable,
     }
@@ -1809,7 +1809,7 @@ fn object(o: &ObjectView) -> Object {
                 count_word,
             },
         ),
-        owner: owner.map(h3_contracts::PlayerId::raw),
+        owner: owner.map(PlayerId::raw),
         production: production.map(amount),
         guards: guards.as_ref().map(
             |GuardsView {
