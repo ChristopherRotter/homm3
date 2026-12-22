@@ -6326,6 +6326,30 @@ original = [{ at = "GENRLTXT:463" }]
 id = "shell.multiplayer.failure.refused"
 original = [{ at = "GENRLTXT:456" }]
 
+# Why a join was refused (E24 M8 T10, design-m8 §8.58), the client's own: the second box of the
+# original's Search holds its network library's error text (`dplay_error_text` 0x497C50), which no
+# refusal of a server has.
+[[key]]
+id = "shell.multiplayer.reason.gone"
+
+[[key]]
+id = "shell.multiplayer.reason.full"
+
+[[key]]
+id = "shell.multiplayer.reason.name"
+
+[[key]]
+id = "shell.multiplayer.reason.account"
+
+[[key]]
+id = "shell.multiplayer.reason.seat"
+
+[[key]]
+id = "shell.multiplayer.reason.closed"
+
+[[key]]
+id = "shell.multiplayer.reason.other"
+
 # The hot seat's names (E27 M2 T7; §2.7): the title (GENRLTXT 447), each edit's hint and help
 # (Help.txt 559), OK's and Cancel's hints (560, 561), their help their hint (their right-click
 # texts are empty: dialog_right_click falls back to the hint).
@@ -6485,7 +6509,11 @@ original = [{ at = "GENRLTXT:83" }]
 # client's `map.clock.system`: an arrival 0x58A253, a leaving 0x588A0D, the new host's name 0x58B5AC,
 # this player the new host 0x58B132), the guests' wait at Begin (0x588F67), the session lost
 # (0x58899A) and the game begun without this player (0x588935). The lines, the ping's word and its
-# answer are `map.chat.*`.
+# answer are `map.chat.*`; the name the answer stands under is the client's own (the server answers,
+# where the original's other machines do: MCL-Q131 (b)).
+[[key]]
+id = "shell.scenario.network.server"
+
 [[key]]
 id = "shell.scenario.chat.show"
 original = [{ at = "GENRLTXT:533" }]

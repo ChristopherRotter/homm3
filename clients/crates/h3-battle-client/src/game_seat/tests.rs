@@ -60,6 +60,22 @@ impl Host {
         Self::at_battle("sea-two-boats-s1", vec![PLAYER, OTHER])
     }
 
+    /// [`Host::two_boats`] with Red's messages alone (E24 M8 T10): the seat of one human whose
+    /// opponent is a human elsewhere, whose turns [`Host::opponent`] plays.
+    pub(crate) fn against_a_human() -> Self {
+        Self::at_battle("sea-two-boats-s1", vec![PLAYER])
+    }
+
+    /// The other human's turn played as from elsewhere, by the original computer's choice (none of
+    /// the seat's commands, not counted among them).
+    pub(crate) fn opponent(&mut self) {
+        let (mut out, autos) = (Vec::new(), self.autos);
+        self.play_ai(0, Side::Defender, &mut out);
+        self.deliver(&out);
+        assert_eq!((self.autos, self.refused), (autos + 1, 0));
+        (self.autos, self.accepted) = (autos, self.accepted - 1);
+    }
+
     /// The fixture `name`'s game at its replay's first battle command, `players`' messages kept.
     fn at_battle(name: &str, players: Vec<PlayerId>) -> Self {
         let path = repo().join(format!("fixtures/replays/adventure/{name}.toml"));
@@ -747,4 +763,146 @@ fn a_host_s_seat_s_battle_hands_auto_combat_s_turns_over_until_a_press() {
         assert!(battle.takes(at) && !battle.auto_on());
         assert_eq!((autos, host.autos, host.ended), (1, 1, None));
     }
+}
+
+#[test]
+fn the_options_and_auto_combat_are_the_player_s_while_a_human_elsewhere_acts() {
+    // E24 M8 T10 (MCL-Q178 (b)): Red's seat against Blue, a human elsewhere (a network battle). On
+    // Blue's turn the panel leaves the options and Auto Combat enabled and dims the other five;
+    // the options open by O and by their button, Blue's action waiting behind the dialog; Auto
+    // Combat switched on there hands Red's next stack over, switched off there by its key, its
+    // button or any other key leaves Red's next stack to the player; the chat's edit takes its
+    // keys there with Auto Combat on.
+    use crate::window::Hosted;
+    use crate::window::tests::{attended, pass, told};
+    use h3_sdl::{Event, Key};
+    use h3_view::panel::{AUTO_COMBAT, BUTTONS, OPTIONS};
+    let Some(source) = crate::battle::tests::staged("seq-end.toml", [false, false]) else {
+        return;
+    };
+    let host = std::cell::RefCell::new(Host::against_a_human());
+    let mut seat = GameSeat::new(&host.borrow().header());
+    host.borrow_mut().serve(&mut seat);
+    let ground = crate::battle::Ground::load_game(&source, seat).unwrap();
+    let clock = std::cell::Cell::new(0_u64);
+    let ticks = || clock.get();
+    let mut hosted = attended(&ground, &source, &ticks);
+    let step = |hosted: &mut Hosted<'_>, events: &[Event]| {
+        host.borrow_mut()
+            .serve(&mut ground.game_seat().unwrap().borrow_mut());
+        pass(hosted, &ticks, events);
+        let at = hosted.ms(clock.get());
+        clock.set(clock.get() + 50_000_000);
+        at
+    };
+    let stroke = |key| [Event::Key(key), Event::KeyUp(key)];
+    // Passes until Blue's turn waits for him, Red's own turns defended.
+    let to_blue = |hosted: &mut Hosted<'_>| {
+        for _ in 0..4_000 {
+            let at = step(hosted, &[]);
+            let battle = hosted.battle();
+            if battle.away_at(at) && battle.takes_keys(at) {
+                return at;
+            }
+            if battle.takes(at) {
+                step(hosted, &stroke(Key::D));
+            }
+        }
+        panic!("Blue's turn never came");
+    };
+    // Passes until Red's turn waits for the player, or his stack was handed over (`autos`).
+    let to_red = |hosted: &mut Hosted<'_>, autos: usize| {
+        for _ in 0..4_000 {
+            let at = step(hosted, &[]);
+            if hosted.battle().takes(at) {
+                return true;
+            }
+            if hosted.battle().away_at(at) && hosted.battle().takes_keys(at) {
+                // His stack's turn passed under Auto Combat, or Blue acts again.
+                if host.borrow().autos > autos {
+                    return false;
+                }
+                host.borrow_mut().opponent();
+            }
+        }
+        panic!("Red's turn never came");
+    };
+    let click = |hosted: &Hosted<'_>, at: u32, id: u16| {
+        let panel = hosted.battle().panel_at(at);
+        let on = |p: &[i32; 2]| panel.button_at(*p) == Some(id);
+        let mut points = (556..600).flat_map(|y| (0..800).map(move |x| [x, y]));
+        let [x, y] = points.find(on).unwrap();
+        let press = |down| Event::Click { down, at: (x, y) };
+        [Event::Pointer(Some((x, y))), press(true), press(false)]
+    };
+    let mut at = to_blue(&mut hosted);
+    let live = |hosted: &Hosted<'_>, at| BUTTONS.map(|id| hosted.battle().enabled(at, id));
+    assert_eq!(
+        live(&hosted, at),
+        BUTTONS.map(|id| [OPTIONS, AUTO_COMBAT].contains(&id))
+    );
+    // The five others take neither their keys nor a press.
+    for key in [Key::D, Key::W, Key::S, Key::R, Key::C] {
+        step(&mut hosted, &stroke(key));
+        assert!(!hosted.battle().message_open() && !hosted.battle().book_open());
+    }
+    // The options by O: Blue's action comes once they closed.
+    step(&mut hosted, &stroke(Key::O));
+    assert!(hosted.battle().options_open());
+    host.borrow_mut().opponent();
+    let end = hosted.battle().timeline().end;
+    for _ in 0..20 {
+        step(&mut hosted, &[]);
+    }
+    assert_eq!(hosted.battle().timeline().end, end);
+    step(&mut hosted, &stroke(Key::Return));
+    assert!(!hosted.battle().options_open());
+    step(&mut hosted, &[]);
+    assert!(hosted.battle().timeline().end > end);
+    // By their button.
+    at = to_blue(&mut hosted);
+    let press = click(&hosted, at, OPTIONS);
+    step(&mut hosted, &press);
+    assert!(hosted.battle().options_open());
+    step(&mut hosted, &stroke(Key::Return));
+    // On by A, off by the button, by A and by any other key (not the chat's), each time Red's next
+    // stack the player's; on, it is handed over. The button shows it in the same pass.
+    let button = |hosted: &Hosted<'_>| {
+        let screen = &hosted.shown().unwrap().screen;
+        screen.cut([156, 561, 204, 597]).unwrap().pixels().to_vec()
+    };
+    let off = [
+        click(&hosted, at, AUTO_COMBAT).to_vec(),
+        stroke(Key::A).to_vec(),
+        stroke(Key::Space).to_vec(),
+    ];
+    for off in &off {
+        let unselected = button(&hosted);
+        step(&mut hosted, &stroke(Key::A));
+        assert!(hosted.battle().auto_on() && button(&hosted) != unselected);
+        step(&mut hosted, off);
+        assert!(!hosted.battle().auto_on() && button(&hosted) == unselected);
+        let autos = host.borrow().autos;
+        host.borrow_mut().opponent();
+        assert!(to_red(&mut hosted, autos + 1), "handed over");
+        to_blue(&mut hosted);
+    }
+    at = hosted.ms(clock.get());
+    let on = click(&hosted, at, AUTO_COMBAT);
+    step(&mut hosted, &on);
+    assert!(hosted.battle().auto_on());
+    host.borrow_mut().opponent();
+    let autos = host.borrow().autos;
+    assert!(!to_red(&mut hosted, autos), "the player's");
+    // A line typed on Blue's turn leaves it on; on Red's stack under it a letter stops it and is
+    // none of the line.
+    told(
+        &mut hosted,
+        &ticks,
+        |h| h.chat(Vec::new()),
+        &stroke(Key::Tab),
+    );
+    assert!(hosted.typing() && hosted.battle().auto_on());
+    told(&mut hosted, &ticks, |h| h.typed('a'), &stroke(Key::A));
+    assert!(hosted.battle().auto_on());
 }

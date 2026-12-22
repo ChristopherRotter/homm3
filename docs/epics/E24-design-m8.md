@@ -3317,7 +3317,7 @@ edits shown and unused, the selection by the game's id. The rest is *provisional
   0); a selected game that goes away leaves none, so Join never takes the row that moved up.
 - **The Host dialog and Search's:** Enter presses an enabled OK in the client's profile (CLT-Q107's
   rule). Their boxes are 198 pixels and hold 19 characters, of which the widest would need 247: the
-  client refuses a character past the box (the original wraps the text, not built). Search's
+  client refuses a character past the box (the original's wrap: built since, §8.58). Search's
   address takes more than the original's 19 there, for a name and a port.
 - **The connection** (`h3_client::network::Network`, over T7b3's link, polled in the window's loop):
   - *The server:* `--server <address>`, else `settings.toml`'s `[network]` table's `server`
@@ -3345,7 +3345,7 @@ edits shown and unused, the selection by the game's id. The rest is *provisional
   cuts the last. A server change would lift it (the slots' names to 20, the game's name kept at
   19).
 - **Left:** (`Network Default Name` as a setting: built, §8.52) a page to edit
-  the server's address; Search's second box with the error's text (it joins nothing).
+  the server's address. (Search's second box with the error's text: built, §8.58.)
 
 ### 8.47 The network scenario screen, as host and as guest (M8 T7d, 2026-12-22)
 
@@ -4815,10 +4815,9 @@ time, a minute, ten seconds, then each second to the last): one line a second at
 own. In the chat they stand in a column over the field, each for its 20 s, where the log showed two lines
 and gave them away to the battle's own.
 
-**Known differences** (`MCL-STUB-87`): the chat goes on behind an open box, the spell book and the options
-over the battle, where the original, whose dialogs' loops redraw no battle, shows a line once they close
-(here a limit's time runs there too); and a line being typed does not stop Auto Combat, as every key
-does in the original (Tab does here too).
+**Known differences** (`MCL-STUB-87`; lifted since, §8.58): the chat went on behind an open box, the spell
+book and the options over the battle, where the original, whose dialogs' loops redraw no battle, shows a line
+once they close; and a line being typed did not stop Auto Combat, as every key does in the original.
 
 **The host's choice of a limit** has no control in the original: MCL-Q190.
 
@@ -4904,3 +4903,72 @@ the archive, so it is to be looked at again by hand.
 
 **Left:** MCL-Q188's answer; the original shows another player's pickup without a dissolve on the
 waiting machine (`network_map_message` 8: the object gone at once), the client dissolves it.
+
+### 8.58 The lobby's and the battle's last differences (M8 T10, 2026-12-22)
+
+Items 8, 9, 11 and 18 of the queue's "E24 M8 T10", `MCL-STUB-87` and one gap of E22's try of the packages.
+The client alone (`cross-lane`: `h3-view`, `h3-ui`, `h3-battle-client`, `h3-client`); no server or protocol
+change. What is ours and not the original's is so by the user's answers MCL-Q131 (b) and MCL-Q178 (b), or
+asked: MCL-Q196, MCL-Q197.
+
+**The battle's options and Auto Combat on the opponent's turn** (item 11, MCL-Q178 (b)). The original dims all
+seven buttons there (`battle_controls_state` 0x4787F6) and takes no click or key (+0x132B4 is 0). In play, on a
+turn of a human who plays elsewhere (a server's seat's opponent, by the seat's own record: `Battle::away`):
+
+- the options (O) and Auto Combat (A) stay enabled, by mouse and key; Surrender, Retreat, the spell book, Wait
+  and Defend stay dimmed. A computer's turn dims all seven, as the original's; the recordings never have
+  the case (`Autoplay::away`, `Panels::with_away`).
+- **Auto Combat** toggles at once at any moment of the turn, during the opponent's action too, and its button
+  shows selected exactly while it is on. It plays nothing of the turn: switched on it takes one's next stack,
+  switched off one's next stack waits for the player (`Auto::against`; each turn it plays is one `GameAuto`, so
+  none is sent once it is off). Any other key or press stops it there as on the other turns, now at once; a stop
+  pressed during one's own last action is read as the opponent's turn starts. The chat's keys (Tab, a typed
+  line) do not stop it on the opponent's turn: the original reads no stop on a turn played elsewhere
+  (0x474195), and one writes while the other thinks.
+- **The options** open once the turn's last action has played. Behind the dialog the battle stands: the opponent's
+  actions and one's own turn come after its close (`Battle::poll`), as in the original, whose dialog's loop reads
+  no message of the network (`battle_loop_turn` 0x4743F7 alone does). The server's clock of one's turn runs
+  meanwhile, where a limit is set. The dialog has the player's own colours.
+- In the original no battle of two humans has Auto Combat at all: MCL-Q197.
+
+**The chat behind a dialog, a key typed under Auto Combat** (`MCL-STUB-87` lifted). Behind a message box, a
+stack's dialog, the options or the spell book the chat stands as it was drawn last (`Hosted::covered`,
+`Talk::pass`): the original draws it with the battlefield alone (0x494AAC). The others' lines and their sounds come
+once the dialog closed, as that loop alone reads them; a turn's warning sounds at its time (`turn_timer_poll` is
+polled in every loop) and shows after the close. A line's 20 seconds still count from its first draw. A key typed
+into the chat's edit while Auto Combat plays one's own stacks stops it and is no letter (0x4741F9 reads the
+queue before the dialog's items). *What it means:* a warning of a battle's limit is heard, not seen, while a
+dialog is open.
+
+**A refused join after Search** (item 8). Search in the original joins the game it finds, and a failure shows
+GENRLTXT 456, then a second box with the network library's text for the error (`multiplayer_search` 0x511660,
+`dplay_error_text` 0x497C50); Join on the list shows 456 alone (`multiplayer_join` 0x510F40). Ours lists the games
+of the server Search found (MCL-Q126 (a)), so its join is Search's: refused there, the second box follows with the
+server's reason (`Told::Refused`, `multiplayer::Reason`), in the client's own words, since the library's texts name
+none of a server's: gone, full, the name, an account needed, the server draining, or simply refused. On the
+configured server 456 alone, as Join's.
+
+**A long text in the Host's and Search's edits** (item 9). `edit_key` 0x5BB05D takes a typed character back when
+the text **before it** already needs more lines than the edit's one (`text_line_count` at the box's 198 pixels): a
+text may grow by one character past its box, which wraps it, and then takes no more. The box is one line high, so
+`text_draw` shows its first line cut where it is full: the last character is there and not seen. Built so in both
+profiles (`Form::wrapped`), Search's longer address (ours) too; before, the client refused the character that did
+not fit.
+
+**The setup chat's ping** (item 18, MCL-Q131 (b)): the answer stands under "Server" (`shell.scenario.network.server`,
+the client's word), a player's line with `chat.wav` as before.
+
+**A game begun, for the holder of a seat** (E22's try; ours: MCL-Q196). `seats.toml` keeps the token of every seat
+taken; the list shows a begun game of the open server open when it holds one of it (`network::rows`), closed to
+everybody else. Join then takes the seat instead of asking for a place: dialed beside the window as `--online`'s
+(`connect::dialed`), the dialog waiting with its hourglass; taken, the dialog ends, the loading screen and play
+follow (`Network::take_again`). Refused or nobody there: GENRLTXT 456 and "Your place in this game could not be
+taken again.", stage 2 again; a refused token is forgotten, so the row closes. A game in setup is never taken for
+an older one of its number. *Known:* the seat is found by the address as dialed (`localhost` and `127.0.0.1` are
+two); the players' names are the colours' (the server keeps none after Begin, §8.48).
+
+**Sounds:** none new. The two buttons' press on the opponent's turn is the panel's own (`button.wav` as on one's
+turn); the chat's samples wait with their lines behind a dialog; the ledger is unchanged.
+
+**Left:** the first gap of E22's try, a refused Host says nothing (MCL-Q127, with the user). The help of the two
+buttons by the right button on the opponent's turn (none, as the original's).

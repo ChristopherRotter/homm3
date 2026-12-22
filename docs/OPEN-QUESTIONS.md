@@ -583,6 +583,39 @@ click skips it from then on; (c) as (b), the clip begun at its first picture too
 0.6 s cut). **Recommended (b)**: the sleep shows and tells nothing, the clip stays whole. Built: (b)
 (`h3_view::shell::lost::slept`; the original's profile and the replays keep (a)). Blocks nothing.
 
+#### MCL-Q196 — A game begun in the Multiplayer dialog's list, for the player who holds a seat of it (E24 M8 T10, §8.58; ours)
+
+A game the server keeps ("The game stops here for today. The server keeps it: join it again to go on.") stood
+closed in the Multiplayer dialog's list, also for its own players; only `shell --window --online` led back.
+The original has no such case: a network game ends with its host, and goes on from the host's save (Load Game's
+TCP/IP, not built: the server loads no save). Options:
+
+- **(a) Its row is open to a player whose machine keeps a seat of it** (`seats.toml`), closed to everybody else
+  as the original's begun game; Join takes the seat again and the loading screen leads to the map. Several seats
+  kept on one machine: the one taken under the name in the dialog, else the newest. If the seat is lost (given
+  to the computer, the game over), GENRLTXT 456's box and a second one say so, and the row closes.
+- **(b) As (a), under Load Game's TCP/IP instead**, where the original goes on with a network game: New Game's list
+  then shows only games to begin. Truer to the original's menus, but the game waits where nobody looks for it
+  (the player reads "join it again"), and Load Game's TCP/IP shows a notice today.
+- **(c) As (a), and the row marked** (a word behind the game's name), so that the player tells his own begun game
+  from a new one.
+- **(d) As before:** closed to all, the command line the only way back.
+
+**Recommended (a)**, (b) added once Load Game's TCP/IP is built. Built: (a). Blocks nothing.
+
+#### MCL-Q197 — Auto Combat in a network battle of two humans (E24 M8 T10, §8.58; two readings)
+
+Your answer to MCL-Q178 (b) has Auto Combat's switch enabled while a human opponent acts. The question left out
+that the original has **no Auto Combat at all in a battle of two humans**: its button is disabled as the battle
+opens and at each turn when both sides are human (`battle_panel_base` 0x46BB40, `battle_controls_state`
+0x478670), in a hot seat and over a network alike. Ours disables it in a hot seat; a network battle has offered it
+on one's own turn since M8 T6c (the hand test's kit even asks for it), a difference nobody had put to you.
+Options: **(a) as built now:** in a network battle Auto Combat works on one's own turn and is switched on or off
+on the opponent's too (your answer needs it); a hot seat as the original's. (b) As the original's: disabled in every
+battle of two humans; of MCL-Q178 (b) the options alone remain. (c) The host's or the server's choice, as a ranked
+server may want none (the computer then plays a player's stacks well, and in no time). **Recommended (a)** for
+now, (c) once ranked games are played with it. Built: (a). Blocks nothing.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

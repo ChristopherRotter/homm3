@@ -89,54 +89,72 @@ fn search_opens_empty_with_its_own_address_edit() {
 }
 
 #[test]
-fn the_edits_hold_the_originals_room_and_no_more_than_their_box() {
+fn the_edits_hold_the_originals_room_and_one_character_more_than_their_box() {
     // The original's room: 19 characters, the hot seat's 20.
     let mut f = form(Which::Search, Bugs::Original);
     for _ in 0..30 {
-        f.edit_key(Scan::plain(0x1E));
+        f.edit_key(Scan::plain(0x1E), &font(8, 10));
     }
     assert_eq!(f.first().len(), 19);
+    // E24 M8 T10 (`edit_key` 0x5BB05D, its off-by-one): 15 wide letters of 13 fill the box of 198.
+    // The original's count loses the letter that breaks a word (`text_line_count`'s own bug, not in
+    // the client's profile), so the 17th wraps the text; the next is taken and changes nothing, the
+    // caret keys and BackSpace work on.
+    let mut f = form(Which::Search, Bugs::Original);
+    for _ in 0..30 {
+        assert!(f.edit_key(Scan::plain(0x1E), &font(13, 10)));
+    }
+    assert_eq!((f.first().len(), edits(&f)[0].2), (17, Some(17)));
+    assert!(f.edit_key(Scan::plain(edit::BACKSPACE), &font(13, 10)));
+    assert_eq!(f.first().len(), 16);
     let mut f = form(Which::HotSeat, Bugs::Fixed);
     f.ring(true);
     for _ in 0..30 {
-        f.typed('a', &font(100, 10));
+        f.typed('M', &font(13, 10));
     }
     assert_eq!(f.names()[1].len(), 20);
-    // The client's address takes what its box of 198 holds with the caret: 23 letters of 8.
+    // The client's address takes what its box of 198 holds and one more: 24 letters of 8 and one.
     let mut f = form(Which::Search, Bugs::Fixed);
     for _ in 0..30 {
         f.typed('a', &font(8, 10));
     }
-    assert_eq!(f.first().len(), 23);
+    assert_eq!(f.first().len(), 25);
     assert!(!f.typed('a', &font(8, 10)));
     assert!(f.ok_enabled());
+    // Words are broken as the text's drawer breaks them: a line of 13 letters and a word past it.
+    let mut f = form(Which::Host, Bugs::Fixed);
+    f.ring(true);
+    for c in "one two three four five".chars() {
+        f.typed(c, &font(13, 10));
+    }
+    assert_eq!(f.names()[1], "one two three fo");
     // A name of wide letters stops at the box before its room.
     let mut f = form(Which::Host, Bugs::Fixed);
     f.ring(true);
     for _ in 0..30 {
         f.typed('M', &font(13, 10));
     }
-    assert_eq!(f.names()[1].len(), 14);
-    // An edit its dialog does not place has no box to fit.
+    assert_eq!(f.names()[1].len(), 16);
+    // An edit its dialog does not place has no box to wrap in.
     f.part.dialog.items.clear();
-    assert!(f.fits(&font(1000, 10)));
+    assert!(!f.wrapped(&font(1000, 10)));
 }
 
 #[test]
 fn the_ring_and_the_buttons_are_the_dialogs_own() {
     let mut f = form(Which::Host, Bugs::Fixed);
-    assert!(f.takes_key(None, Some(Command::Ring(true))));
+    assert!(f.takes_key(None, Some(Command::Ring(true)), &font(8, 10)));
     assert_eq!(f.focus(), 1);
-    assert!(f.takes_key(None, Some(Command::Ring(true))));
+    assert!(f.takes_key(None, Some(Command::Ring(true)), &font(8, 10)));
     assert_eq!(f.focus(), 0);
-    assert!(f.takes_key(None, Some(Command::Ring(false))));
+    assert!(f.takes_key(None, Some(Command::Ring(false)), &font(8, 10)));
     assert_eq!(f.focus(), 1);
     // Enter with OK enabled is OK's hotkey (CLT-Q107's rule), disabled it moves on.
     let enter = Some(Command::Dialog(HOST_OK));
-    assert!(!f.takes_key(None, enter));
+    assert!(!f.takes_key(None, enter, &font(8, 10)));
     assert_eq!(f.button_of(enter), Some(HOST_OK));
     let mut f = form(Which::Search, Bugs::Fixed);
-    assert!(f.takes_key(None, enter));
+    assert!(f.takes_key(None, enter, &font(8, 10)));
     assert_eq!(f.focus(), 1);
     assert_eq!(
         f.button_of(Some(Command::Dialog(HOST_CANCEL))),
@@ -159,9 +177,9 @@ fn the_ring_and_the_buttons_are_the_dialogs_own() {
             1,
         ),
     ] {
-        assert!(f.takes_key(Some(scan), None));
+        assert!(f.takes_key(Some(scan), None, &font(8, 10)));
         assert_eq!(f.focus(), focus);
     }
-    assert!(!f.takes_key(Some(Scan::plain(edit::ESCAPE)), None));
-    assert!(!f.takes_key(None, None));
+    assert!(!f.takes_key(Some(Scan::plain(edit::ESCAPE)), None, &font(8, 10)));
+    assert!(!f.takes_key(None, None, &font(8, 10)));
 }

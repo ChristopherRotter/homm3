@@ -970,6 +970,7 @@ impl<'g> Prepared<'g> {
             // A battle's own key that stopped Auto Combat, and the turn the stop comes at (E17 M5
             // T4c1; its index, T8b2 R5c-4): it acts on that turn if a human's (0x474625).
             stopped_by: None,
+            unwritten: false,
             // Either Control key held (E24 M3 T1b: a chord's Ctrl+), and whether it was pressed
             // alone (E17 M6 T7b, R5-1).
             ctrl: Control::default(),
@@ -1131,6 +1132,9 @@ pub struct Hosted<'g> {
     scrolls: Vec<(u32, i64)>,
     held: Option<Held>,
     stopped_by: Option<(Do, usize)>,
+    /// The key last down stopped Auto Combat while a line was typed: its character is dropped
+    /// ([`Hosted::typed`]; E24 M8 T10).
+    unwritten: bool,
     ctrl: Control,
     /// Frames passed over because a later one was due already.
     skipped: usize,
@@ -1355,6 +1359,7 @@ impl<'g> Hosted<'g> {
         // The modifier's state is no input to a box: a Control key's down the queue drops
         // still holds it (E17 M6 T7b, R5-6).
         self.ctrl.saw(&event);
+        self.unwritten &= !matches!(event, Event::Key(_));
         if self.pass.flush.drops(box_shown(&self.battle), &event) {
             return Ok(Took::Nothing);
         }
@@ -1394,6 +1399,7 @@ impl<'g> Hosted<'g> {
                     && context == Context::Battle
                     && self.battle.stop_auto(at).is_some()
                 {
+                    self.pass.book_changed |= self.battle.stop_shown(at)?;
                     self.pass.mouse_changed = true;
                 }
             }
@@ -1504,12 +1510,18 @@ impl<'g> Hosted<'g> {
                     return Ok(Took::Nothing);
                 }
                 // A key while Auto Combat plays stops it as the next turn starts and does
-                // nothing else (E17 M5 T4c1, 0x4741F9); the window's own keys stay its own.
-                if context == Context::Battle
+                // nothing else (E17 M5 T4c1, 0x4741F9); the window's own keys stay its own. A key of
+                // the chat's edit too (E24 M8 T10: the loop reads the queue before the dialog's
+                // items), its character then no letter. On a turn a human plays elsewhere the
+                // chat's keys, A and O do what they say (`own_there`).
+                if matches!(context, Context::Battle | Context::Chat)
                     && !matches!(command, Some(Do::Window(_)))
+                    && !(self.battle.away_at(at) && own_there(context, command))
                     && let Some(turn) = self.battle.stop_auto(at)
                 {
                     self.stopped_by = command.filter(|&c| carried(c)).map(|c| (c, turn));
+                    self.unwritten = context == Context::Chat;
+                    self.pass.book_changed |= self.battle.stop_shown(at)?;
                     self.pass.mouse_changed = true;
                     return Ok(Took::Nothing);
                 }
@@ -1761,7 +1773,7 @@ impl<'g> Hosted<'g> {
                     // A panel button's hotkey holds it down; its release clicks (below). An
                     // enabled one's press sounds (`button_press` from 0x4565E7; E24 M5 T11c).
                     Do::Button(id) => {
-                        if self.battle.takes(at) {
+                        if self.battle.takes_button(at, id) {
                             self.held = Some(Held {
                                 id,
                                 key: Some(key),
@@ -2014,9 +2026,20 @@ impl<'g> Hosted<'g> {
                     self.pass.mouse_changed = true;
                 }
             }
+            // On a turn a human plays elsewhere the options' button and Auto Combat's are the
+            // player's (E24 M8 T10, MCL-Q178 (b)): held as on one's own turn, no stop.
+            Event::Click {
+                down: true,
+                at: (x, y),
+            } if let Some(id) = self.setting_at(at, [x, y]) => {
+                if self.battle.takes_button(at, id) {
+                    self.hold(id);
+                }
+            }
             // A press while Auto Combat plays stops it as the next turn starts and does
             // nothing else (E17 M5 T4c1).
             Event::Click { down: true, .. } if self.battle.stop_auto(at).is_some() => {
+                self.pass.book_changed |= self.battle.stop_shown(at)?;
                 self.pass.mouse_changed = true;
             }
             // A press made while a battle fought here takes no input is dropped, its release
@@ -2031,15 +2054,7 @@ impl<'g> Hosted<'g> {
                 // (`def_button_message` 0x4562DD), its help the right button's still.
                 if let Some(id) = self.battle.panel_at(at).button_at([x, y]) {
                     if self.battle.enabled(at, id) {
-                        self.held = Some(Held {
-                            id,
-                            key: None,
-                            over: true,
-                        });
-                        // Its press's sample (`button_press` 0x456860 from 0x456328; E24 M5
-                        // T11c, the third hand test's 4: the panel played none).
-                        self.press_sample();
-                        self.pass.mouse_changed = true;
+                        self.hold(id);
                     }
                     return Ok(Took::Nothing);
                 }
@@ -2140,6 +2155,8 @@ impl<'g> Hosted<'g> {
                     .battle
                     .clip_times(ms)
                     .map_or(latest, |(began, _)| latest.max(began));
+                // Auto Combat's button shows a switch on the opponent's turn at once (E24 M8 T10).
+                let latest = latest.max(self.battle.switched_by(ms).unwrap_or(0));
                 self.next = Some(frame_at(&mut self.battle, latest)?);
                 self.shown = None;
             }
@@ -2169,12 +2186,43 @@ impl<'g> Hosted<'g> {
     /// gives its text input ([`Hosted::typed`]).
     pub fn typing(&self) -> bool {
         let b = &self.battle;
-        let covered = b.message_open() || b.stats_open() || b.options_open() || b.book_open();
-        b.chat.edit.open().is_some() && !covered && !b.aiming()
+        b.chat.edit.open().is_some() && !self.covered() && !b.aiming()
     }
 
-    /// The window's text input gave `c`, before the event after it.
+    /// Whether a dialog or a box over the battle has its loop, which draws no battle and reads no
+    /// message of the others' (E24 M8 T10): the chat's lines wait for its close.
+    pub fn covered(&self) -> bool {
+        let b = &self.battle;
+        b.message_open() || b.stats_open() || b.options_open() || b.book_open()
+    }
+
+    /// The panel's button at `point` on a turn a human plays elsewhere that is the player's own
+    /// setting there (E24 M8 T10, MCL-Q178 (b)): the options' or an enabled Auto Combat's.
+    fn setting_at(&self, at: u32, point: [i32; 2]) -> Option<u16> {
+        let id = self.battle.panel_at(at).button_at(point)?;
+        (SETTINGS.contains(&id) && self.battle.away_at(at) && self.battle.enabled(at, id))
+            .then_some(id)
+    }
+
+    /// The mouse holds the panel's button `id` down from now, with its press's sample
+    /// (`button_press` 0x456860 from 0x456328; E24 M5 T11c, the third hand test's 4: the panel
+    /// played none).
+    fn hold(&mut self, id: u16) {
+        self.held = Some(Held {
+            id,
+            key: None,
+            over: true,
+        });
+        self.press_sample();
+        self.pass.mouse_changed = true;
+    }
+
+    /// The window's text input gave `c`, before the event after it: none of a key that stopped Auto
+    /// Combat (E24 M8 T10).
     pub fn typed(&mut self, c: char) {
+        if core::mem::take(&mut self.unwritten) {
+            return;
+        }
         self.battle.chat.edit.typed(c);
         self.pass.book_changed = true;
     }
@@ -3447,6 +3495,22 @@ struct Held {
     over: bool,
 }
 
+/// The panel's buttons that are the player's own settings: the ones a turn a human plays elsewhere
+/// leaves enabled (E24 M8 T10, MCL-Q178 (b)).
+const SETTINGS: [u16; 2] = [h3_view::panel::OPTIONS, h3_view::panel::AUTO_COMBAT];
+
+/// Whether `command` of a key in `context` does what it says on a turn a human plays elsewhere
+/// while Auto Combat is on, where every other key stops it (E24 M8 T10, MCL-Q178 (b)): the
+/// settings' buttons ([`SETTINGS`]) and the chat's, whose line is written while the opponent
+/// thinks (the original reads no stop on a turn played elsewhere, 0x474195).
+fn own_there(context: Context, command: Option<Do>) -> bool {
+    match command {
+        Some(Do::Chat(_)) => true,
+        Some(Do::Button(id)) => SETTINGS.contains(&id),
+        _ => context == Context::Chat,
+    }
+}
+
 /// Whether the mouse holds a panel button down (E17 M7 T2, CLT-Q72 (a)): its own loop runs
 /// (`def_button_message` 0x45641C) until the left button's release or the right's, every key
 /// (but the viewer's own) and the right press dropped, the moves only its own, the battle
@@ -4437,7 +4501,11 @@ pub(crate) mod tests {
     /// A host without a window whose human plays (E17 M7 T4, R2-3): the element started at the
     /// battle's opening over `ground`, no sound, no unattended presses, at the host's time
     /// `ticks`.
-    fn attended<'g>(ground: &'g Ground, source: &Source, ticks: &dyn Fn() -> u64) -> Hosted<'g> {
+    pub(crate) fn attended<'g>(
+        ground: &'g Ground,
+        source: &Source,
+        ticks: &dyn Fn() -> u64,
+    ) -> Hosted<'g> {
         let setup = Setup {
             library: None,
             keys: Keys::original(),
@@ -4458,7 +4526,7 @@ pub(crate) mod tests {
     /// One pass of the host's loop at its time `ticks` with the inputs `events` (as
     /// [`hosted_to_close`]'s): what the element answered to each, and whether a frame was
     /// presented.
-    fn pass(
+    pub(crate) fn pass(
         hosted: &mut Hosted<'_>,
         ticks: &dyn Fn() -> u64,
         events: &[Event],
@@ -4467,7 +4535,7 @@ pub(crate) mod tests {
     }
 
     /// [`pass`] with what the host tells the battle in it before the inputs (`tell`).
-    fn told(
+    pub(crate) fn told(
         hosted: &mut Hosted<'_>,
         ticks: &dyn Fn() -> u64,
         tell: impl FnOnce(&mut Hosted<'_>),
@@ -4491,7 +4559,7 @@ pub(crate) mod tests {
 
     /// [`pass`]es without input `step` ms apart while `go_on` holds (at most 2 000): the
     /// frames presented.
-    fn passes(
+    pub(crate) fn passes(
         hosted: &mut Hosted<'_>,
         clock: &std::cell::Cell<u64>,
         step: u64,
@@ -4628,6 +4696,42 @@ pub(crate) mod tests {
         assert!(hosted.battle().stats_open() && !hosted.typing());
         pass(&mut hosted, &ticks, &stroke(Key::Tab));
         assert!(hosted.battle().chat.edit.open().is_none());
+    }
+
+    #[test]
+    fn a_key_typed_in_the_chat_stops_auto_combat_and_is_no_letter() {
+        // E24 M8 T10 (`MCL-STUB-87`): the edit open, Auto Combat switched on by its button: the
+        // next key typed stops it as the next turn starts (`battle_loop_turn` 0x4741F9 reads the
+        // queue before the dialog's items) and writes nothing; the one after it is the line's.
+        let Some(source) = crate::battle::tests::staged("seq-melee.toml", [false, true]) else {
+            return;
+        };
+        let ground = Ground::load(&source).unwrap();
+        let clock = std::cell::Cell::new(0_u64);
+        let ticks = || clock.get();
+        let mut hosted = attended(&ground, &source, &ticks);
+        passes(&mut hosted, &clock, 50, |h| {
+            !h.battle().takes(h.ms(clock.get()))
+        });
+        let stroke = |key| [Event::Key(key), Event::KeyUp(key)];
+        told(&mut hosted, &ticks, |h| h.chat(Vec::new()), &[]);
+        pass(&mut hosted, &ticks, &stroke(Key::Tab));
+        assert!(hosted.typing());
+        let at = hosted.ms(clock.get());
+        let auto = h3_view::panel::AUTO_COMBAT;
+        let [x, y] = button_centre(hosted.battle().panel_at(at), auto).unwrap();
+        let press = |down| Event::Click { down, at: (x, y) };
+        let click = [Event::Pointer(Some((x, y))), press(true), press(false)];
+        pass(&mut hosted, &ticks, &click);
+        assert!(hosted.battle().auto_on() && hosted.typing());
+        pass(&mut hosted, &ticks, &stroke(Key::D));
+        told(&mut hosted, &ticks, |h| h.typed('d'), &[]);
+        assert!(!hosted.battle().auto_on());
+        let line = |h: &Hosted<'_>| h.battle().chat.edit.open().map(|e| e.text().to_owned());
+        assert_eq!(line(&hosted), Some(String::new()));
+        pass(&mut hosted, &ticks, &stroke(Key::D));
+        told(&mut hosted, &ticks, |h| h.typed('d'), &[]);
+        assert_eq!(line(&hosted), Some("d".to_owned()));
     }
 
     #[test]
