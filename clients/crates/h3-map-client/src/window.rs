@@ -45,6 +45,7 @@ use std::sync::Arc;
 
 use h3_battle_client::audio::HostSound;
 use h3_battle_client::battle::Remote as _;
+use h3_battle_client::folder;
 use h3_battle_client::game_seat::GameSeat;
 use h3_game::GameRuleset;
 use h3_map::model::Pos;
@@ -105,9 +106,6 @@ const WAIT_MS: u32 = 250;
 /// The longest wait for input while a question to a server's host is open (E24 M8 T5a,
 /// *provisional*): its answer is looked for at each pass.
 const POLL_MS: u32 = 10;
-
-/// The user's file of keys looked for in the working directory.
-const KEYS_FILE: &str = "keys.toml";
 
 /// The pointer's point once it left the window: off the frame, where no edge scrolls.
 const OFF: [i32; 2] = [-1, -1];
@@ -1447,12 +1445,12 @@ pub fn run(options: &Options) -> ExitCode {
     }
 }
 
-/// The table of keys: the user's file (`--keys`, else `keys.toml` here if there is one; its `[map]`
-/// table) over the defaults, every key it binds one the adapter knows; and where it came from.
+/// The table of keys: the user's file (`--keys`, else the player's `keys.toml` if there is one,
+/// `h3_battle_client::folder`; its `[map]` table) over the defaults, every key it binds one the
+/// adapter knows; and where it came from.
 fn load_keys(path: Option<&Path>) -> Result<(Keys, String), String> {
-    let here = Path::new(KEYS_FILE);
-    let path = path.or_else(|| here.exists().then_some(here));
-    let (keys, from) = match path {
+    let own = folder::existing(folder::KEYS);
+    let (keys, from) = match path.or(own.as_deref()) {
         Some(path) => {
             let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
             let keys = Keys::with_file(&text).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -1969,11 +1967,8 @@ pub(crate) fn window(
     // A record's battles (E24 M4 T5b1, design §5.20): hosted where the map hands each over.
     let mut battles = match &options.record {
         Some((path, _, packs)) => {
-            let here = Path::new(KEYS_FILE);
-            let keys = options
-                .keys
-                .as_deref()
-                .or_else(|| here.exists().then_some(here));
+            let own = folder::existing(folder::KEYS);
+            let keys = options.keys.as_deref().or(own.as_deref());
             Some(Battles::read(path, packs, &options.install, keys)?)
         }
         None => None,
@@ -1982,12 +1977,9 @@ pub(crate) fn window(
     // session's seat, with the game's packs (play's rules', `h3_battle_client::maps::rules`).
     let mut live_battles = match &session {
         Some(_) => {
-            let here = Path::new(KEYS_FILE);
-            let keys = options
-                .keys
-                .as_deref()
-                .or_else(|| here.exists().then_some(here));
-            let packs = h3_battle_client::assets::clients_dir().join("../packs");
+            let own = folder::existing(folder::KEYS);
+            let keys = options.keys.as_deref().or(own.as_deref());
+            let packs = h3_battle_client::assets::packs_dir();
             Some(Battles::live(&packs, &options.install, keys)?)
         }
         None => None,

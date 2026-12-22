@@ -9,13 +9,14 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use h3_formats::exe::{self, PeImage};
 use h3_formats::text::TextTable;
 use serde::Deserialize;
 
+use h3_battle_client::assets;
 use h3_battle_client::gate::find_ci;
 use h3_battle_client::lods::Lod;
 
@@ -227,7 +228,6 @@ impl Options {
     /// against them, *provisional*, E17 M1 T8).
     pub fn parse(args: &[String]) -> Result<Self, String> {
         let env = std::env::var_os("H3_INSTALL").map(PathBuf::from);
-        let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
         let (mut install, mut packs, mut out) = (None, None, None);
         let mut rest = args.iter();
         while let Some(flag) = rest.next() {
@@ -245,9 +245,9 @@ impl Options {
         Ok(Self {
             install: install
                 .or(env)
-                .unwrap_or_else(|| manifest.join("../../../original-data/install")),
-            packs: packs.unwrap_or_else(|| manifest.join("../../../packs")),
-            out: out.unwrap_or_else(|| manifest.join("../../out/harvest")),
+                .unwrap_or_else(h3_battle_client::install::default_dir),
+            packs: packs.unwrap_or_else(assets::packs_dir),
+            out: out.unwrap_or_else(|| assets::clients_dir().join("out/harvest")),
         })
     }
 }

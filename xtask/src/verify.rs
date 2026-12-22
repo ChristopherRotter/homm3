@@ -113,6 +113,12 @@ const STEPS: &[Step] = &[
     step("clients-lock", false, InScope::Whole, |_| {
         passed(clients_lock())
     }),
+    step(
+        "check-packaging",
+        false,
+        InScope::Owner("h3-server"),
+        |_| crate::packaging::status(),
+    ),
     step("check-lane", false, InScope::ScopedOnly, |s| {
         passed(crate::lanes::check(s.map(|s| s.lane.as_str()), None, false))
     }),

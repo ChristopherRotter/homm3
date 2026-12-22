@@ -1,0 +1,93 @@
+"""The guards of a release that stand in the workflows' text (.github/workflows/release.yml and
+package.yml, E22 M1 T5 and M3): read here by their indentation, so that nothing but Python is needed.
+What the scripts guard is test_release.py's."""
+
+import re
+import unittest
+from pathlib import Path
+
+WORKFLOWS = Path(__file__).resolve().parents[2] / ".github/workflows"
+
+
+def lines(name):
+    """The file without its comments and empty lines."""
+    text = (WORKFLOWS / name).read_text(encoding="utf-8").splitlines()
+    cut = (re.sub(r"(^|\s)#.*", "", line).rstrip() for line in text)
+    return [line for line in cut if line]
+
+
+def blocks(some, depth):
+    """The keys `depth` spaces deep, each with its value's lines, its own rest of line first."""
+    found, key = {}, None
+    for line in some:
+        if match := re.match(rf" {{{depth}}}([\w-]+):(.*)", line):
+            key = match[1]
+            found[key] = [match[2].strip()] if match[2] else []
+        elif key:
+            found[key].append(line)
+    return found
+
+
+def jobs(name):
+    """Each job's keys, each with its value's lines."""
+    found = blocks(blocks(lines(name), 0)["jobs"], 2)
+    return {
+        job: {key: [line.strip() for line in value] for key, value in blocks(body, 4).items()}
+        for job, body in found.items()
+    }
+
+
+class Guards(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.release, cls.package = jobs("release.yml"), jobs("package.yml")
+
+    def test_a_person_starts_and_approves(self):
+        self.assertEqual(list(blocks(blocks(lines("release.yml"), 0)["on"], 2)), ["workflow_dispatch"])
+        publish = self.release["publish"]
+        self.assertEqual(
+            publish["if"],
+            ["github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.publish"],
+        )
+        self.assertEqual(publish["environment"], ["release"])
+        first = next(line for line in publish["steps"] if line.startswith("run:"))
+        self.assertEqual(first, 'run: packaging/release/environment.sh "$GITHUB_REPOSITORY"')
+
+    def test_only_the_publishing_job_writes(self):
+        for name in ("release.yml", "package.yml"):
+            self.assertEqual(blocks(lines(name), 0)["permissions"], ["{}"], name)
+        for name, job in {**self.release, **self.package}.items():
+            rights = job["permissions"]
+            if name == "publish":
+                self.assertIn("contents: write", rights)
+            else:
+                self.assertFalse([right for right in rights if not right.endswith(": read")], name)
+        # What it writes is what was made and tried before it.
+        self.assertFalse([s for s in self.release["publish"]["steps"] if re.search(r"\b(cargo|rustc|build)\b", s)])
+        self.assertFalse([line for line in lines("package.yml") if "secrets" in line or "environment:" in line])
+
+    def test_it_waits_for_every_trial(self):
+        self.assertEqual(self.release["publish"]["needs"], ["[plan, package, collect]"])
+        self.assertEqual(self.release["package"]["uses"], ["./.github/workflows/package.yml"])
+        self.assertEqual(self.release["package"]["needs"], ["plan"])
+        self.assertEqual(
+            sorted(self.package), ["archive", "image", "replays", "source", "try-archive", "try-image"]
+        )
+        # A job left out or allowed to fail would count as a success of the whole.
+        for name, job in self.package.items():
+            self.assertNotIn("if", job, name)
+        text = lines("package.yml") + lines("release.yml")
+        self.assertFalse([line for line in text if "continue-on-error" in line])
+
+    def test_actions_are_pinned_and_jobs_end(self):
+        for name in ("release.yml", "package.yml"):
+            for line in lines(name):
+                if match := re.search(r"\buses: +([^.\s]\S*)", line):
+                    self.assertRegex(match[1], r"@[0-9a-f]{40}$", name)
+        for name, job in {**self.release, **self.package}.items():
+            if "uses" not in job:
+                self.assertLessEqual(int(job["timeout-minutes"][0]), 60, name)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -34,6 +34,7 @@ use h3_map::writer::{
 };
 
 use crate::harvest::{creature_names, hero_names, spell_numbers};
+use h3_battle_client::assets;
 use h3_battle_client::gate::find_ci;
 use h3_battle_client::lods::Lod;
 use h3_battle_client::scenario::{Book, Sides, SiegeTown, sides};
@@ -77,7 +78,6 @@ impl Options {
     }
 
     fn parse_with(args: &[String], env: Option<PathBuf>) -> Result<Self, String> {
-        let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
         let (mut scenario, mut packs, mut install, mut out) = (None, None, None, None);
         let mut tile = BLUE_TILE;
         let mut hot_seat = false;
@@ -119,12 +119,13 @@ impl Options {
         Ok(Self {
             tile,
             hot_seat,
-            out: out.unwrap_or_else(|| manifest.join(format!("../../out/situation/{stem}.h3m"))),
+            out: out
+                .unwrap_or_else(|| assets::clients_dir().join(format!("out/situation/{stem}.h3m"))),
             scenario,
-            packs: packs.unwrap_or_else(|| manifest.join("../../../packs")),
+            packs: packs.unwrap_or_else(assets::packs_dir),
             install: install
                 .or(env)
-                .unwrap_or_else(|| manifest.join("../../../original-data/install")),
+                .unwrap_or_else(h3_battle_client::install::default_dir),
         })
     }
 }

@@ -21,13 +21,24 @@ manifest = "Cargo.toml"
 deny = "deny.toml"
 targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl", "x86_64-pc-windows-gnu"]
 
-# The player's program (E22 M4). Its Linux target joins with M4: SDL loads the system's window and
-# sound libraries, so it is no static musl program, and what glibc's build links in is to review.
+# The player's program (E22 M4). Its Linux program is no static musl one: SDL loads the system's
+# window and sound libraries, glibc's; packaging/client/build-client.sh builds it.
 [program.client]
 package = "h3-client"
 manifest = "clients/Cargo.toml"
 deny = "clients/deny.toml"
-targets = ["x86_64-pc-windows-gnu"]
+targets = ["x86_64-pc-windows-gnu", "x86_64-unknown-linux-gnu"]
+# In place of [words]'s: what this package's data folder holds.
+packs = """
+The folder data/ holds the game's rules and what the program knows of the original's files, as data. \
+data/packs (base, ab, sod) are gameplay data (numbers, flags and English names) harvested from the \
+tables of the original game, Heroes of Might and Magic III with its expansions Armageddon's Blade and \
+The Shadow of Death, and labelled public sources; data/clients are the names of the original's \
+pictures, sounds and text rows, their places on the screen, and this program's own words. No file of \
+the original game is in this package: no graphics, sound, video, maps, and no flavour text; the \
+program reads them from the player's own installation. Names of the game that are trademarks belong \
+to their owners.
+"""
 
 # --- The notices' own words ---------------------------------------------------------------------
 
@@ -95,7 +106,7 @@ texts = ["graviola", "s2n-bignum"]
 [[crate.file]]
 path = "src/low/x86_64/sha3_keccak_f1600.rs"
 licence = "Apache-2.0"
-targets = ["x86_64-unknown-linux-musl", "x86_64-pc-windows-gnu"]
+targets = ["x86_64-unknown-linux-musl", "x86_64-unknown-linux-gnu", "x86_64-pc-windows-gnu"]
 text = "apache-2.0"
 why = "it comes from s2n-bignum, written by Andy Polyakov for the OpenSSL project."
 open = """Apache-2.0 alone is not compatible with GPL version 2 (ADR-0009 point 3); the user decides \
@@ -113,11 +124,17 @@ texts = ["graviola"]
 name = "sdl3-src"
 version = "3.4.18"
 linked_by = "sdl3-sys"
-licence = "Zlib"
+# Its own code is Zlib's; the rest the parts it takes from others and the maps of both programs name
+# (HIDAPI, of whose three licences the BSD one is taken, and yuv2rgb BSD; stb_image and two X11
+# files MIT; the X11 settings' client HPND's variant with "sell", X11's own kind). Reviewed for a new
+# version: `grep -rL Lantinga` over SDL/src for the objects the maps list.
+licence = "Zlib AND BSD-3-Clause AND MIT AND HPND-sell-variant"
 source = "https://github.com/libsdl-org/SDL"
-why = "SDL 3, compiled from this package's sources and linked statically."
-texts = ["LICENSE.md", "SDL/LICENSE.txt", "SDL/src/video/yuv2rgb/LICENSE"]
-open = "the parts SDL takes from others are to be reviewed against the client's link map (E22 M4)"
+why = """SDL 3, compiled from this package's sources and linked statically. On Linux it loads the \
+system's window, graphics and sound libraries as the program runs: they are not in this package."""
+texts = ["LICENSE.md", "SDL/LICENSE.txt", "SDL/src/hidapi/LICENSE-bsd.txt", "SDL/src/video/yuv2rgb/LICENSE"]
+committed = ["sdl3-parts"]
+linked = ["libsdl3_sys.rlib"]
 
 # --- Rust's standard library ----------------------------------------------------------------------
 
@@ -229,7 +246,13 @@ archive = "https://sourceforge.net/projects/mingw-w64/files/mingw-w64/mingw-w64-
 why = """the program's start and parts of the C library, linked statically: files under the ZPL 2.1 \
 or in the public domain. The Free Software Foundation lists the ZPL 2.1 as compatible with the GPL."""
 texts = ["mingw-w64"]
-linked = ["crt2.o", "libkernel32.a", "libmingw32.a", "libmingwex.a", "libmsvcrt.a"]
+# The second line: the client's (SDL's), libraries that only name what Windows' DLLs hold, and
+# libuuid's identifiers.
+linked = [
+    "crt2.o", "libkernel32.a", "libmingw32.a", "libmingwex.a", "libmsvcrt.a",
+    "libadvapi32.a", "libgdi32.a", "libimm32.a", "libntdll.a", "libole32.a", "libsetupapi.a",
+    "libshell32.a", "libuser32.a", "libuuid.a", "libversion.a", "libwinmm.a", "libws2_32.a",
+]
 
 [[component]]
 name = "GCC's runtime library (libgcc)"
@@ -243,6 +266,33 @@ exception allows a program that contains them to be passed on under the program'
 the GPL version 2 or later."""
 texts = ["gcc-exception"]
 linked = ["crtbegin.o", "crtend.o", "libgcc.a", "libgcc_eh.a"]
+
+# The client's Linux program: the C library is the system's, but for these files of the build image
+# (packaging/client/Containerfile: glibc 2.31, GCC 9).
+[[component]]
+name = "glibc's start files"
+version = "2.31"
+targets = ["x86_64-unknown-linux-gnu"]
+licence = "LGPL-2.1-or-later WITH the exception below"
+source = "https://www.gnu.org/software/libc/"
+apart = ", which the release's source archive leaves out, as their exception asks for nothing"
+why = """the program's start (Scrt1.o, crti.o, crtn.o) and libc_nonshared.a, linked statically; the C \
+library itself is the system's. The exception lets a program that contains them be passed on without \
+any restriction from them."""
+texts = ["glibc"]
+linked = ["Scrt1.o", "crti.o", "crtn.o", "libc_nonshared.a"]
+
+[[component]]
+name = "GCC's start files"
+targets = ["x86_64-unknown-linux-gnu"]
+licence = "GPL-3.0-or-later WITH GCC-exception-3.1"
+source = "https://gcc.gnu.org/"
+apart = ", which the release's source archive leaves out, as its exception asks for no source"
+why = """crtbeginS.o and crtendS.o, linked statically; libgcc itself is the system's. The exception \
+allows a program that contains them to be passed on under the program's own licence, here the GPL \
+version 2 or later."""
+texts = ["gcc-exception"]
+linked = ["crtbeginS.o", "crtendS.o"]
 
 # --- The reviewed texts -------------------------------------------------------------------------
 # `of` names it in the notices, `from` says where it was read; `sha256` is the file's here.
@@ -288,6 +338,18 @@ file = "licences/mingw-w64-runtime.txt"
 of = "MinGW-w64 11.0.1, COPYING.MinGW-w64-runtime.txt"
 from = "https://sourceforge.net/projects/mingw-w64/ v11.0.1 (Ubuntu's mingw-w64_11.0.1.orig.tar.bz2, sha256 3f66bce069ee8bed7439a1a13da7cb91a5e67ea6170f21317ac7f5794625ee10)"
 sha256 = "e9b2dc02451ea29092a1f25fa0f3c07207ed421f1807dffb0c4e6dce69dee7bd"
+
+[text.sdl3-parts]
+file = "licences/sdl3-parts.txt"
+of = "SDL 3.4.18, the notices of its files by others"
+from = "sdl3-src 3.4.18, the named files' first comments (stb_image's last)"
+sha256 = "d6fbec77629315f75973478fd224a3badc18d07aed608868e2eb9720bdf02728"
+
+[text.glibc]
+file = "licences/glibc-start-files.txt"
+of = "glibc 2.31, csu/elf-init.c's notice (the other start files' and libc_nonshared.a's say the same)"
+from = "Ubuntu's glibc_2.31.orig.tar.xz (sha256 2b22c7b04a36747d6c74796a73193a6f8856bfd1efc551b5db96baefa053fe5e)"
+sha256 = "97d2032614c85bd3872b2da5054c8b6ebb2c969d9da3b24cc3773e9056527583"
 
 [text."apache-2.0"]
 file = "licences/apache-2.0.txt"
