@@ -41,6 +41,14 @@ M4's checkpoint passed 2026-10-12 (SRV-Q22); T8 and M4's review items done the s
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-17 (`map-client-sub1`, E24 M6 T6c1; **for your attention**): a flaky `h3-server` test.
+  `tests::clock::a_side_whose_chess_clock_runs_out_is_the_computers_the_attackers_turn_timer_stopped`
+  (`clock.rs:358`, `fought >= allowance.base_ms`) failed CI's `gates` once on #1720 (2026-12-16)
+  while `master` passed it on the same engine code; the job's re-run passed. A timing race, as read
+  by the lead: the defender's 1 s chess clock starts at the server's battle open, the test's
+  stopwatch only after it is told, so `fought` can come out short. Make the test measure from the
+  server's own start (or give it a tolerance). **Done 2026-12-22 with E22** (measured from before the attack; `E22-log.md`, "The reviews").
+
 - 2026-12-21 (E22's refinement, found while reading; **docs**): `h3-server`'s `drain` notes and `E16-design.md` §7 say whole games never end before E10; they end since E16 M7, and the drain still does not wait for them, which the README does not say. The README calls `server.key` the data directory's one secret; open games' journals hold seeds and seat tokens too. **Done 2026-12-22 with E22 M1 T2** (`E22-log.md`).
 
 - 2026-12-04 (E16 M7 T3, merged with `master`): reviewed and archived, verbatim; `tests/record.rs` names the new hash on `master`:

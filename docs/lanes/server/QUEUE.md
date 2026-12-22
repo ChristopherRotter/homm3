@@ -8,19 +8,18 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 **E22 — what remains of the server lane's milestones.** Synthetic packs suffice; no agent publishes, tags or starts `release.yml` with `publish` on:
 
-- **M1 T5's rest — the trial green on GitHub**: `package.yml`'s run of the branch looked at, whatever fails fixed; then commit 962a226 (its temporary `push` trigger) reverted **before the merge**. Status: `in progress`.
-- **M1 T6 — The closure**: the server review's findings, a fresh agent that follows the README from the archive alone, the user's Windows start, the checkpoint (SRV-Q45). Depends on: T5; the user.
+- **Before the merge**: commit 962a226 (`package.yml`'s temporary `push` trigger) reverted.
+- **M1 T6 — The closure**: a second stranger with the archive and the new page, the user's Windows start, the checkpoint (SRV-Q45). Status: `in progress`; the user.
 - **M2 — The checkpoint** (SRV-Q46). Status: waits for the user.
 - **After SRV-Q43**: the key exchanges in `peers.rs` and the client's `net.rs`, or ADR-0009's amendment; the `open` entry in `packaging/notices.toml`. Status: waits for the user; blocks M3 T5.
 - **M3 T4 — The dry run on GitHub** (`release.yml`, `publish` off; then the refusal without the environment). With it: `versions.py` records M2's two log formats. Depends on: the merge.
-- **M3 T5, T6 — The first release and the closure**: an agent prepares the pull request (`docs/08-work-process.md`, "Releases"), the user does the epic's ten steps; then the published page followed by a fresh reviewer, and the release's data directory as M2's next fixture. Depends on: T4, SRV-Q43, SRV-Q44.
-- **M4 T7 — The release's client jobs** (the client lane's queue has it; in your `packaging/release/` and `package.yml`). Depends on: M3 T5, the names (CLT-Q190).
+- **M3 T5, T6 — The first release and the closure**: an agent prepares the pull request (`docs/08-work-process.md`, "Releases"; with it `SECURITY.md`'s "no releases yet", at which `plan.sh` stops), the user does the epic's ten steps; then the published page followed by a fresh reviewer, and the release's data directory as M2's next fixture. Depends on: T4, M4 T6, SRV-Q47 (when), Q2, CLT-Q190, SRV-Q43, SRV-Q44.
 
 **E21 M1 T4 — The web portal's part** (`docs/epics/E21-web-portal.md`, "M1"): `ReplayInfo` with the end's time, the ladder, the seats' display names and the result; an optional web address on `ServerCard`; a bound on connections without a login or a game, so that visitors never take the players' places. One protocol step. Depends on: nothing. Status: `ready`; the web lane's T5 waits for it.
 
 ## Inbox
 
-- 2026-12-22 (E22 M1 T1, seen in a run of the suite; **a test that fails at random, cause not settled**): `tests::clock::two_clients_play_a_timed_game_through_a_duel_held_level_ups_and_restarts` failed once under load ("the attacker was told no clock"), 0 of 12 alone. By reading: it stops the server as soon as the acting player's command is accepted, while the other player's clock for it may not be on its way yet; whether the test or the stop's flush is wrong is open (`TRAPS.md`: a stop sends what a game queued first).
+- 2026-12-22 (E22 M1 T6, what a host misses; the README says each is missing; **none is needed for a release**, the first two are the user's to want): (1) commands to list, rename, ban and delete an account (a rename or a ban is a new line in `players.log`, whose format then rises); (2) an invitation or an approval of new accounts: `anonymous = false` still lets anyone register; (3) metrics, and connections and logins in the log: an operator cannot see who fills the limits (what may be logged: `docs/06-security.md`); (4) `Type=notify` in the unit, `READY=1` once it listens, so that `systemctl start` fails visibly on a refused configuration and the page's `sleep 3` goes (one message to a Unix socket, for which the unit's `RestrictAddressFamilies` must gain `AF_UNIX`).
 - 2026-12-21 (the map-client lane, E24 M8 T7b2b, `map-client/e24-m8-t7b2b`, **#1758**, `cross-lane`
   with the user's consent; **changed in your crates, for your review; nothing to build**): Begin on
   the wire (design-m8 §8.44), **protocol v151**. `h3-protocol`: `SetupBegin`, five refusals,
@@ -92,13 +91,6 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   shown (`world_viewed`: the engine's `world_view` of the player packed by
   `map::game::world_view`, as `session::game::viewed` does without pictures): `magi-world-s1` is
   the first golden that casts View Earth and View Air. No version moved.
-- 2026-12-17 (`map-client-sub1`, E24 M6 T6c1; **for your attention**): a flaky `h3-server` test.
-  `tests::clock::a_side_whose_chess_clock_runs_out_is_the_computers_the_attackers_turn_timer_stopped`
-  (`clock.rs:358`, `fought >= allowance.base_ms`) failed CI's `gates` once on #1720 (2026-12-16)
-  while `master` passed it on the same engine code; the job's re-run passed. A timing race, as read
-  by the lead: the defender's 1 s chess clock starts at the server's battle open, the test's
-  stopwatch only after it is told, so `fought` can come out short. Make the test measure from the
-  server's own start (or give it a tolerance).
 - 2026-12-17 (`map-client-sub1`, E24 M6 T6c1a, `map-client/e24-m6-t6c1`, `cross-lane` with the
   user's consent; **built in your crate; for your review, nothing to do**): **protocol v149**,
   the tavern's rumour as a query beside the Thieves' Guild: `wire::game::GameQuery::Rumour`
