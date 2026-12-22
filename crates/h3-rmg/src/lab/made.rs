@@ -347,7 +347,7 @@ impl LabMap<'_> {
         for (range, monster) in self.guards() {
             let mut draw = || rand.rand().cast_signed() % (range.spread + 1);
             let count = range.middle + draw() - draw();
-            if part <= 1 || rand.rand() % part == 0 {
+            if part <= 1 || rand.rand().is_multiple_of(part) {
                 *monster = count;
             }
         }

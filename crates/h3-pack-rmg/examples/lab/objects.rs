@@ -34,6 +34,8 @@ const AIMS: usize = BalanceObjective::ALL.len();
 pub enum Plan {
     /// The steps' share in the balance, by so many draws a case.
     Steps(u64),
+    /// How well the plan after steps 9 and 10 foretells the finished map, by so many draws a case.
+    Foretold(u64),
     /// Maps made in several ways.
     Ways(Vec<(String, Way)>),
 }
@@ -57,7 +59,17 @@ pub enum Way {
     /// run's where a number is given.
     Aimed(LabAims, u32),
     /// The same searched on in stages, the look a part of the cost.
-    Searched(LabAims, [Option<(LabStage, u32)>; 6], Look),
+    Searched(Search),
+}
+
+/// A search on a layout ([`h3_rmg::LabMap::searched`]).
+#[derive(Clone, Copy)]
+pub struct Search {
+    aims: LabAims,
+    stages: [Option<(LabStage, u32)>; 6],
+    look: Look,
+    /// Whether the balance it lowers is the mean by three paces of the armies' growth ([`PACES`]).
+    robust: bool,
 }
 
 /// How the look counts in a search's cost.
@@ -106,7 +118,7 @@ impl Way {
             return Some(Self::Original);
         }
         let (mut aims, mut salt) = (LabAims::default(), 0);
-        let (mut search, mut look) = (None, Look::Free);
+        let (mut search, mut look, mut robust) = (None, Look::Free, false);
         for part in name.split(',') {
             let (what, n) = part.split_once('=').unwrap_or((part, "1"));
             match what {
@@ -121,6 +133,7 @@ impl Way {
             let n: u32 = n.parse().ok()?;
             match what {
                 "own" | "gate" | "look" => {}
+                "robust" => robust = true,
                 "tries" => aims.tries = n,
                 "mines" => aims.mines = n,
                 "treasures" => aims.treasures = n,
@@ -132,7 +145,12 @@ impl Way {
             }
         }
         Some(match search {
-            Some(search) => Self::Searched(aims, search, look),
+            Some(stages) => Self::Searched(Search {
+                aims,
+                stages,
+                look,
+                robust,
+            }),
             None => Self::Aimed(aims, salt),
         })
     }
@@ -148,6 +166,7 @@ impl Plan {
         let (what, n) = what.split_once(':').unwrap_or((what, "32"));
         match what {
             "steps" => Some(Self::Steps(n.parse().ok()?)),
+            "foretold" => Some(Self::Foretold(n.parse().ok()?)),
             _ => None,
         }
     }
@@ -336,15 +355,19 @@ fn print_steps(all: &[(usize, Case, Balance, Vec<Row>)], draws: u64) {
 /// cent: whether a map is fair or only fits the measure's thresholds.
 const ARMIES: [u32; 4] = [70, 85, 120, 140];
 
-fn otherwise(map: &GeneratedMap) -> f64 {
-    let by = |percent: u32| {
+/// The paces a robust search lowers the mean of; none of them in [`ARMIES`].
+const PACES: [u32; 3] = [60, 100, 160];
+
+/// The mean total by armies that beat so many per cent of what [`Fairness::default`]'s do.
+fn by_armies(map: &GeneratedMap, armies: &[u32]) -> f64 {
+    let by = |&percent: &u32| {
         let mut fairness = Fairness::default();
         for beats in &mut fairness.pace.beats {
             *beats = *beats * percent / 100;
         }
         Balance::by(map, &fairness).total
     };
-    mean(ARMIES.into_iter().map(by))
+    mean(armies.iter().map(by))
 }
 
 /// A map made: its balance, its look, what it holds.
@@ -380,11 +403,16 @@ fn make(
             }
             made.aimed(&aims, &fairness, from)
         }
-        Way::Searched(aims, stages, look) => {
-            let stages: Vec<_> = stages.into_iter().flatten().collect();
-            made.searched(&stages, &aims, &fairness, from, &mut |map| {
-                let balance = Balance::by(map, &fairness).total;
-                look.cost(balance, || judge.map_or(0.0, |j| j.judge(case, map).look))
+        Way::Searched(search) => {
+            let stages: Vec<_> = search.stages.into_iter().flatten().collect();
+            made.searched(&stages, &search.aims, &fairness, from, &mut |map| {
+                let balance = if search.robust {
+                    by_armies(map, &PACES)
+                } else {
+                    Balance::of(map).total
+                };
+                let look = || judge.map_or(0.0, |j| j.judge(case, map).look);
+                search.look.cost(balance, look)
             })
         }
     }
@@ -393,7 +421,7 @@ fn make(
     Ok(Made {
         judged: judge.map(|j| j.judge(case, made.map())),
         balance: Balance::of(made.map()),
-        otherwise: otherwise(made.map()),
+        otherwise: by_armies(made.map(), &ARMIES),
         held: made.held(&travels),
     })
 }
@@ -502,6 +530,76 @@ fn print_ways(names: &[(String, Way)], all: &[(usize, Case, Vec<Option<Made>>)])
     }
 }
 
+/// The correlation of pairs.
+fn together(of: &[(f64, f64)]) -> Option<f64> {
+    let (a, b) = (mean(of.iter().map(|p| p.0)), mean(of.iter().map(|p| p.1)));
+    let sum = |f: &dyn Fn(&(f64, f64)) -> f64| of.iter().map(f).sum::<f64>();
+    let both = sum(&|p| (p.0 - a) * (p.1 - b));
+    let (x, y) = (sum(&|p| (p.0 - a).powi(2)), sum(&|p| (p.1 - b).powi(2)));
+    (x > 0.0 && y > 0.0).then(|| both / (x * y).sqrt())
+}
+
+/// Within each case, how the total on the plan goes with the finished map's: after step 9 without
+/// the treasure's part, after step 10, and there with the obstacles not counted as closed.
+fn foretold(
+    (core, part): (&Ruleset, &RmgRuleset),
+    cases: &[(usize, Case)],
+    how: (Variant, Style),
+    plan: crate::Plan,
+    draws: u64,
+) {
+    let out = shared_out(cases, |(k, case)| {
+        let made = painted(core, part, case, how, plan, |map| {
+            let fairness = Fairness::default();
+            let planned = |map: &GeneratedMap, treasure: bool| {
+                let mut weights = fairness.weights;
+                if !treasure {
+                    weights[BalanceObjective::Treasure as usize] = 0;
+                }
+                let travels = Travels::planned(map, &fairness.pace);
+                f64::from(BalanceMeasure::of(&travels, &fairness).total(&weights)) / 100.0
+            };
+            let one = |d: u64| -> Option<[f64; 4]> {
+                let mut one = map.map();
+                one.reseed(seed(case, 3, d));
+                one.to(9).ok()?;
+                let nine = planned(one.map(), false);
+                one.to(10).ok()?;
+                let ten = planned(one.map(), true);
+                let open = Balance::of(one.map()).total;
+                one.to(15).ok()?;
+                Some([nine, ten, open, Balance::of(one.map()).total])
+            };
+            (0..draws).filter_map(one).collect::<Vec<_>>()
+        });
+        let made = made.ok()?;
+        let of = |i: usize| together(&made.iter().map(|m| (m[i], m[3])).collect::<Vec<_>>());
+        let all = [of(0), of(1), of(2)];
+        eprintln!("{k}\t{}\t{all:.2?}", name(part, case));
+        Some(all)
+    });
+    let all: Vec<_> = out.into_iter().flatten().collect();
+    println!(
+        "\n{} cases, {draws} draws each: the mean correlation with the finished map's total",
+        all.len()
+    );
+    for (i, what) in [
+        "after step 9",
+        "after step 10",
+        "the same, loose cells open",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let of: Vec<f64> = all.iter().filter_map(|a| a[i]).collect();
+        println!(
+            "- {what}: {:.2} ({} cases)",
+            mean(of.iter().copied()),
+            of.len()
+        );
+    }
+}
+
 /// Every case made in every way, the variant's layout found once.
 fn ways(
     (core, part): (&Ruleset, &RmgRuleset),
@@ -563,6 +661,10 @@ pub fn report(
         println!("\n{variant}");
         let draws = match what {
             Plan::Steps(draws) => *draws,
+            Plan::Foretold(draws) => {
+                foretold((core, part), cases, *how, plan, *draws);
+                continue;
+            }
             Plan::Ways(all) => {
                 ways((core, part), cases, *how, plan, all);
                 continue;
