@@ -265,7 +265,7 @@ impl OtherWalk {
     /// T9, *provisional*): no step, its [`OtherWalk::ends`] alone.
     #[must_use]
     pub fn bare(&self) -> bool {
-        self.steps.is_empty()
+        self.steps.is_empty() && self.hero == u16::MAX
     }
 }
 

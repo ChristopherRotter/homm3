@@ -2226,8 +2226,15 @@ impl<'a> Painter<'a> {
                     .flat_map(|end| end.taken.iter().chain(&end.removed))
                     .filter_map(|&at| object_on(hover.as_deref(), at))
                     .collect();
+                // What else was told of the map since (E24 M8 T9).
+                let mut told = timeline::Sighted::default();
+                for end in &between {
+                    told.add(end.told.clone());
+                }
                 if let Some(hover) = hover.as_mut().filter(|_| again) {
-                    Arc::make_mut(hover).take(&taken);
+                    let hover = Arc::make_mut(hover);
+                    hover.take(&taken);
+                    hover.take(&told.gone);
                 }
                 let object_at = |at: Pos| object_on(hover.as_deref(), at);
                 let walks = match (record, &ids) {
@@ -2251,11 +2258,6 @@ impl<'a> Painter<'a> {
                 };
                 // Those come into sight since the start by their types (E24 M8 T5b3).
                 let gone = between.iter().flat_map(|end| end.gone.clone()).collect();
-                // What else was told of the map since (E24 M8 T9).
-                let mut told = timeline::Sighted::default();
-                for end in &between {
-                    told.add(end.told.clone());
-                }
                 // The boats told since the table before (E24 M4 T6, R3-3: a boat built).
                 let boats = between
                     .iter()

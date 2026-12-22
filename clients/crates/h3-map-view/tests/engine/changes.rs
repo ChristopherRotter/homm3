@@ -153,8 +153,8 @@ fn revealed(reveal: GameReveal) -> ServerMessage {
 
 /// The view's object with a word `word`: the sawmill (an owned one), the monster or the town.
 fn object(view: &GameObservation, of: fn(&Object) -> bool) -> Object {
-    let objects = view.adventure.objects.iter();
-    objects.cloned().find(of).unwrap()
+    let mut objects = view.adventure.objects.iter();
+    objects.find(|o| of(o)).unwrap().clone()
 }
 
 fn sawmill(view: &GameObservation) -> Object {
@@ -322,7 +322,7 @@ fn a_new_day_and_the_viewer_s_own_turn_tell_what_no_walk_shows() {
             event(AdventureEvent::MonsterAdded {
                 object_type: group.object_type,
                 anchor: pos(12, 12),
-                creature: handle("peasant"),
+                creature: handle("ab:peasant"),
                 count_word: 4,
             }),
             GameEvent::TurnStarted { player: 0 },
@@ -406,7 +406,7 @@ fn a_view_that_starts_with_an_object_added_in_play_shows_it() {
     let group = monster(&view);
     let mut beast = group.clone();
     beast.anchor = pos(12, 12);
-    beast.monster.as_mut().unwrap().creature = handle("peasant");
+    beast.monster.as_mut().unwrap().creature = handle("ab:peasant");
     view.adventure.objects.push(beast.clone());
     let mut unknown = sawmill(&view);
     unknown.anchor = pos(13, 13);
@@ -614,7 +614,7 @@ fn a_record_on_its_map_s_file_takes_the_told_changes_by_their_anchors() {
         event(AdventureEvent::MonsterAdded {
             object_type: group_type,
             anchor: pos(12, 12),
-            creature: handle("peasant"),
+            creature: handle("ab:peasant"),
             count_word: 1,
         }),
         GameEvent::TurnStarted { player: 0 },

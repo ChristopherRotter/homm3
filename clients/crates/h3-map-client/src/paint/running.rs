@@ -16,28 +16,77 @@ use h3_map_view::live::{Buttons, Explored, Live, LiveObject};
 use h3_map_view::objects;
 use h3_map_view::replay::Replay;
 use h3_map_view::scene::ViewAt;
-use h3_map_view::timeline::{Draw, Loop, Rules};
+use h3_map_view::timeline::{Action, Draw, Loop, Rules, Sighted};
 use h3_protocol::wire::ServerMessage;
-use h3_protocol::wire::game::GameObservation;
+use h3_protocol::wire::game::{GameEvent, GameObservation};
 
 use super::{Assets, CELLS, Painter, played_of, told_record};
 
 /// A wandering monster's class.
 const MONSTER: u32 = 54;
 
-/// The viewer's commands `record` holds, as [`for_live`] reads it, and the objects its frames
-/// told by its end.
+/// What a record holds as [`super::for_live`] reads it: the viewer's commands, the objects its
+/// frames told by its end and what its own turns told of the map apart (`Played::loose`).
+type Held = (Vec<engine::Command>, ToldArt, Vec<Sighted>);
+
+/// What `record` holds ([`Held`]).
 ///
 /// # Errors
-/// As [`for_live`]'s.
+/// As [`super::for_live`]'s.
 fn commands(
     assets: &Assets<'_>,
     (record, rules, live): (GameRecord, &GameRuleset, engine::Live),
     label: String,
-) -> Result<(Vec<engine::Command>, ToldArt), String> {
+) -> Result<Held, String> {
     let (loaded, told) = told_record(assets, (record, rules, live), &label)?;
     let played = played_of(assets, engine::Art::Told(&told), &loaded, rules, label)?;
-    Ok((played.commands, played.told.unwrap_or(told)))
+    Ok((played.commands, played.told.unwrap_or(told), played.loose))
+}
+
+/// What the last turn of the player `viewer`'s own in `record` told of the map apart, of the
+/// record's `loose` facts: the window gives it to the map in that turn (`Replay::learn`), a
+/// record's player with the walk or turn table after it, which the record may not hold yet.
+fn own_last(
+    assets: &Assets<'_>,
+    (record, rules, live): (&GameRecord, &GameRuleset, &engine::Live),
+    (viewer, loose): (u8, &[Sighted]),
+) -> Result<Sighted, String> {
+    let began = |m: &ServerMessage| match m {
+        ServerMessage::GameEvents { events, .. } => events
+            .iter()
+            .any(|e| matches!(e, GameEvent::TurnStarted { player } if *player == viewer)),
+        _ => false,
+    };
+    let before = match record.messages.iter().rposition(began) {
+        Some(n) => {
+            let record = GameRecord {
+                header: record.header.clone(),
+                messages: record.messages[..n].to_vec(),
+            };
+            let label = "the turns before".to_owned();
+            commands(assets, (record, rules, live.clone()), label)?
+                .2
+                .len()
+        }
+        None => 0,
+    };
+    let mut told = Sighted::default();
+    for facts in &loose[before..] {
+        told.add(facts.clone());
+    }
+    Ok(told)
+}
+
+/// When the map is given the facts of its viewer's last own turn: right before the End Turn the
+/// `directed` commands end it with, else at their end.
+fn learnt_at(directed: &director::Directed) -> u32 {
+    let ends = |given: &[Action]| {
+        given
+            .iter()
+            .any(|a| matches!(a, Action::Key(Hotkey::EndTurn)))
+    };
+    let mut actions = directed.actions.iter().rev();
+    (actions.find(|(_, given)| ends(given))).map_or(directed.end, |(&t, _)| t.saturating_sub(1))
 }
 
 impl<'a> Painter<'a> {
@@ -242,15 +291,22 @@ pub(crate) fn unlike(
     let label = || "the record".to_owned();
     let (mut setup, heroes) =
         super::for_live(assets, (record.clone(), rules, live.clone()), label())?;
-    let (commands, told) = commands(assets, (record.clone(), rules, live.clone()), label())?;
+    let whole = (record.clone(), rules, live.clone());
+    let (given, told, loose) = commands(assets, whole, label())?;
+    let viewer = observation.adventure.viewer;
+    let last = own_last(assets, (record, rules, live), (viewer, &loose))?;
     let timed = Rules::new(assets.tables, assets.layout, assets.bugs);
     let start = &setup.start;
-    let directed = director::direct(timed.clone(), start, &commands, &heroes, PACE, LONGEST)
+    let directed = director::direct(timed.clone(), start, &given, &heroes, PACE, LONGEST)
         .map_err(|(t, why)| format!("at {t} ms: {why}"))?;
     let mut map = Loop::start(timed, start).map_err(|e| e.to_string())?;
+    let at = learnt_at(&directed);
     // Some redraws past its end: the comparison is of what the view last drew.
     for t in 1..=directed.end + SETTLED {
         let given = directed.actions.get(&t).map_or(&[][..], Vec::as_slice);
+        if t == at {
+            map.learn(at, last.clone());
+        }
         map.run(t, given).map_err(|e| format!("at {t} ms: {e}"))?;
     }
     let running = Facts::running(&mut setup.painter, &map)?;
@@ -278,15 +334,23 @@ pub(crate) fn unlike_grown(
     };
     let label = || "the record".to_owned();
     let (mut setup, heroes) = super::for_live(assets, part(from), label())?;
-    let (given, _) = commands(assets, part(from), label())?;
+    let (given, _, loose) = commands(assets, part(from), label())?;
+    let (begun, ..) = part(from);
+    let viewer = observation.adventure.viewer;
+    let last = own_last(assets, (&begun, rules, live), (viewer, &loose))?;
     let timed = Rules::new(assets.tables, assets.layout, assets.bugs);
     let mut start = setup.start;
     let directed = director::direct(timed.clone(), &start, &given, &heroes, PACE, LONGEST)
         .map_err(|(t, why)| format!("at {t} ms: {why}"))?;
+    let at = learnt_at(&directed);
     let actions = directed.actions;
     let mut replay =
         Replay::new(timed.clone(), &start, actions.clone()).map_err(|e| e.to_string())?;
     let mut t = directed.end;
+    replay
+        .at(t)
+        .map_err(|(t, why)| format!("at {t} ms: {why}"))?;
+    replay.learn(at, &last);
     replay
         .at(t)
         .map_err(|(t, why)| format!("at {t} ms: {why}"))?;
@@ -319,6 +383,9 @@ pub(crate) fn unlike_grown(
     let mut again = Loop::start(timed, &start).map_err(|e| e.to_string())?;
     for t in 1..=t {
         let given = actions.get(&t).map_or(&[][..], Vec::as_slice);
+        if t == at {
+            again.learn(at, last.clone());
+        }
         again
             .run(t, given)
             .map_err(|e| format!("again at {t} ms: {e}"))?;
@@ -326,7 +393,7 @@ pub(crate) fn unlike_grown(
     if again.drawn() != replay.map().drawn() {
         return Err("run again from its start the view differs".to_owned());
     }
-    let (_, told) = commands(assets, part(record.messages.len()), label())?;
+    let (_, told, _) = commands(assets, part(record.messages.len()), label())?;
     let told = Facts::told(assets, (observation, &told), rules, record)?;
     Ok(running.differences(&told))
 }

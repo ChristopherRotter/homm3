@@ -312,7 +312,7 @@ fn a_find_s_marks_are_the_mouse_over_s_as_the_time_runs_out_over_its_box() {
     // E24 M8 T9 (R5-2): the host's expiry drops the mine's box at 500, before its close: its flag
     // not raised (the next turn told gives it), its visit marked all the same.
     let (start, actions, _, _) = flagging("flag-mine");
-    let mut start = super::run_outs::timed(start);
+    let mut start = run_outs::timed(start);
     let visits = "visits = [[0, 0], [0, -1]]\nscopes = [[1, 0], [0, 0]]";
     hovering(&mut start, 23, false, visits);
     let marks = hover::Marks {

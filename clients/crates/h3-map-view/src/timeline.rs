@@ -6105,8 +6105,12 @@ impl Loop {
                 ai.grafts.pop_front();
                 continue;
             }
+            // A battle after the moves taken comes before what was told after it without a step (E24
+            // M8 T9: what the battle changed, an end of its own).
+            let after = |d: &Defend| d.moves.is_some_and(|n| ai.taken >= n);
+            let fights = ai.defends.front().is_some_and(after);
             // A move's end (E24 M4 T6, R1-3, R1-5): its command's changes, its pickup last.
-            if ai.ends.front().is_some_and(|e| e.after <= ai.done) {
+            if !fights && ai.ends.front().is_some_and(|e| e.after <= ai.done) {
                 let end = ai.ends.pop_front().unwrap_or_default();
                 ai.taken += 1;
                 let seen = ai.judged.map(|_| end.seen);

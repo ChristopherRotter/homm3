@@ -30,7 +30,7 @@ fn seen(id: u8, at: Pos, boat: Option<u8>) -> SeenHero {
 }
 
 /// [`hovering`]'s map with the mouse-over's three heroes standing on it.
-fn standing() -> Loop {
+pub(super) fn standing() -> Loop {
     let mut start = hovering_start(true);
     start.heroes = [(4, 3), (7, 3), (3, 2)]
         .map(|(x, y)| Hero {
@@ -207,7 +207,12 @@ fn the_host_s_facts_show_once_the_viewer_s_map_waits() {
     // R3-1: told at 40 while the hero steps, shown at the step's end, the view and the minimap
     // drawn; a turn's start takes what was told before it, and nothing of it again after.
     let mut start = hovering_start(true);
-    start.live = true;
+    start.moves = Some(vec![Move {
+        tiles: vec![at(4, 4)],
+        points: vec![Some(0)],
+        revealed: vec![Vec::new()],
+        ..super::director::east_walk()
+    }]);
     let told = Sighted {
         explored: vec![at(0, 6)],
         ..Sighted::default()

@@ -106,15 +106,27 @@ impl<'a> View<'a> {
     }
 }
 
-/// `viewed` waiting on until its record tells what `told` looks for; whether its next turn came.
-fn waited_for(viewed: &mut Viewed<'_, Remote>, told: impl Fn(&Played) -> bool) -> bool {
+/// `viewed` waiting on until its record tells what `told` looks for.
+fn waited_for(viewed: &mut Viewed<'_, Remote>, told: impl Fn(&Played) -> bool) {
+    waited(viewed, told, false);
+}
+
+/// `viewed` waiting on until its next turn came, its record's `turns`th: the turn's frame comes
+/// after the events that begin it.
+fn turn_came(viewed: &mut Viewed<'_, Remote>, turns: usize) {
+    waited(viewed, |p| p.turns.len() == turns, true);
+}
+
+/// `viewed` waiting on until its record tells what `told` looks for and, for `turn`, its next turn
+/// came.
+fn waited(viewed: &mut Viewed<'_, Remote>, told: impl Fn(&Played) -> bool, turn: bool) {
     let mut again = false;
     for _ in 0..1_000 {
         if !again {
             again = viewed.waited(1_000).unwrap() == Ended::Again;
         }
-        if told(&played_now(viewed)) {
-            return again;
+        if (again || !turn) && told(&played_now(viewed)) {
+            return;
         }
         std::thread::sleep(Duration::from_millis(5));
     }
@@ -215,7 +227,7 @@ fn the_others_turns_graft_on_after_the_view_drew_their_pickup_and_their_return_i
         assert_eq!(added[0].walks[0].ends[0].taken, taken);
         view.show(view.t + 3_000);
         blue_plays(&mut blue, GameCommand::EndTurn {});
-        assert!(waited_for(&mut viewed, |p| p.turns.len() == 2));
+        turn_came(&mut viewed, 2);
         let added = view.graft(&viewed).unwrap();
         assert!(!added[0].open && added.len() == 2);
         view.show(view.t + 1_000);
@@ -243,7 +255,7 @@ fn the_others_turns_graft_on_after_the_view_drew_their_pickup_and_their_return_i
         view.graft(&viewed).unwrap();
         view.show(view.t + 3_000);
         blue_plays(&mut blue, GameCommand::EndTurn {});
-        assert!(waited_for(&mut viewed, |p| p.turns.len() == 4));
+        turn_came(&mut viewed, 4);
         view.graft(&viewed).unwrap();
         view.show(view.t + 1_000);
         let shown = view.replay.at(view.t).unwrap();
@@ -281,9 +293,9 @@ fn a_find_the_view_never_closed_is_off_the_map_from_the_next_turn_on() {
         let open = |p: &Played| p.others.last().is_some_and(|o| o.open);
         waited_for(&mut viewed, open);
         let added = view.graft(&viewed).unwrap();
-        assert_eq!(added[0].taken.len(), 1);
+        assert_eq!(added[0].told.gone.len(), 1);
         view.show(view.t + 200);
         let shown = view.replay.at(view.t).unwrap();
-        assert!(shown.drawn.waiting && *shown.drawn.gone == added[0].taken);
+        assert!(shown.drawn.waiting && *shown.drawn.gone == added[0].told.gone);
     });
 }

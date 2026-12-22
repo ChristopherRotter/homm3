@@ -538,7 +538,9 @@ engine and its `apply` hold no text (logic crates have no text concerns).
 - **Not built:** the Seer's Hut's and the Quest Guard's texts (no engine event or offer names a
   quest yet: E12's, the adventure lane's inbox); a monster's own message (`MonsterTreasure::text`,
   no event names it); play shows none of the events' texts yet (its message boxes for a sign, an
-  event, a timed or town event are T5's window or M6/M7's screens; the wire tells them).
+  event, a timed or town event are T5's window or M6/M7's screens; the wire tells them). Since
+  M7 T6c the timed and town events' show, since M8 T9 a sign's, a bottle's and an unguarded
+  event's (§8.51).
 
 ### 8.13 A hero's facts over the wire (M8 T3c, 2026-12-08)
 

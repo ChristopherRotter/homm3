@@ -416,6 +416,7 @@ fn a_sign_a_bottle_and_an_event_say_their_texts_in_play() {
         for line in &parse(script).unwrap() {
             run.step(&mut hot, line).unwrap();
         }
+        assert_eq!(run.played().refused, 0, "{:#?}", run.played().lines);
         let (record, live) = hot.since(red, None).unwrap();
         let walks = (record.clone(), &rules, live.clone());
         let over = (hover.as_deref(), &[][..]);
@@ -454,46 +455,5 @@ fn a_sign_a_bottle_and_an_event_say_their_texts_in_play() {
         let outcome = unlike(assets, (&record, &live), &rules, view);
         let found = told_apart(outcome, (&record.messages, 0), "the texts");
         assert!(found.is_empty(), "{found:#?}");
-    });
-}
-
-#[test]
-fn an_ally_s_garrison_hero_comes_out_again() {
-    // The viewer's ally's hero goes into its town's garrison and out onto its entrance again: told
-    // by name to the team (`h3_game`'s `named`).
-    let map = "size = 36\nterrain = \"grass\"\n\
-        heroes = [{ at = [10, 14] }, { at = [16, 14], owner = 1 }, \
-        { at = [32, 32], owner = 2, class = 9 }]\n\
-        towns = [{ at = [16, 11], faction = 0, owner = 1, buildings = \"fort\" }]\n\
-        teams = [0, 0, 1, 2, 3, 4, 5, 6]\nteams_in_map = true\nview = [0, 0, 0]\n";
-    with_assets(|assets| {
-        let file = MapFile::of("running-garrison", map, assets.templates);
-        let rules = h3_battle_client::maps::rules().unwrap();
-        let game = begin(&file.0, Some(&[0, 1]), (0, UNLIMITED), &rules).unwrap();
-        let mut hot = HotSeat::start(&game, &rules).unwrap();
-        let mut run = Run::start(&hot);
-        let red = PlayerId::new(0);
-        let script = "0 end-turn\n1 to 1 14,11,0\n1 town heroes 0 enter\n1 town heroes 0 leave\n\
-            1 end-turn\n";
-        for line in &parse(script).unwrap() {
-            run.step(&mut hot, line).unwrap();
-            for viewer in [0, 1] {
-                let view = hot
-                    .seat(PlayerId::new(viewer))
-                    .unwrap()
-                    .view
-                    .as_ref()
-                    .unwrap();
-                let heroes: Vec<_> = view
-                    .adventure
-                    .heroes
-                    .iter()
-                    .map(|h| (h.id, h.pos))
-                    .collect();
-                eprintln!("DBG line {} viewer {viewer}: {heroes:?}", line.number);
-            }
-        }
-        let found = compared(assets, &hot, &rules, (red, "after"));
-        eprintln!("DBG {found:#?}\n{:#?}", run.played().lines);
     });
 }
