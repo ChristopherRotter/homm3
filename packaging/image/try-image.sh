@@ -146,14 +146,19 @@ for ((i = 0; i < 300; i++)); do
     ! grep -q '^holding$' "$work/hold" || break
     sleep 0.1
 done
-SECONDS=0
+grep -q '^holding$' "$work/hold" || fail "no battle to stop in: $(cat "$work/hold")"
+# The server is the container's process 1, which gets no signal's default action from the kernel.
+pid=$(docker inspect --format '{{.State.Pid}}' "$name")
+inside=$(awk '$1 == "NSpid:" { print $NF }' "/proc/$pid/status") || fail "no process $pid"
+[ "$inside" = 1 ] || fail "the server is the container's process $inside, not 1"
+since=$(date +%s%3N)
 docker stop "$name" > /dev/null
-took=$SECONDS
+took=$(($(date +%s%3N) - since))
 code=$(docker inspect --format '{{.State.ExitCode}}' "$name")
-[ "$code" -eq 0 ] || fail "stopped with exit code $code after $took s"
-[ "$took" -lt 8 ] || fail "docker stop took $took s"
+[ "$code" -eq 0 ] || fail "stopped with exit code $code after $took ms"
+[ "$took" -lt 8000 ] || fail "docker stop took $took ms"
 wait "$holder" || fail "a stop while a battle runs: $(cat "$work/hold")"
-note "docker stop took $took s, exit code 0, the player heard the goodbye"
+note "process 1, a battle running: docker stop took $took ms, exit code 0; the player: $(tail -n 1 "$work/hold")"
 
 # The volume holds all that counts: a new container is the same server.
 docker rm "$name" > /dev/null
