@@ -88,6 +88,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   Advanced) must move `portal::refused` and `portal::destination` with it, or the walk zeroes
   heroes the plan sent there (no refusal, but a hero that waits every day). The fair variant goes by
   `refused` in every profile (AI-Q101; `Valued::under` tells the plan, the walk asks `answer` again).
+- **A computer's own move that is too dear is refused with a human's reason** (E12 T38, T47):
+  `AdventureState::plan_of_a_computer` answers `Blocked` or the fog's, never `TooFewPoints`. Test a
+  price for `Ok`, not for `TooFewPoints`; `MovePoints::is_a_computer_s_alone` tells such a move.
 - **The fair variant's own points** (AI-Q101): its Dimension Door is paid on `Turn::spent`, never in the
   state, so a new read of a hero's points in the policy goes through `Turn::points` (the planner's
   `on_map` has them already) and never through `HeroOnMap::movement`, or the fair player walks on

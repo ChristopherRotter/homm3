@@ -4956,7 +4956,7 @@ pass.
   the siege tests are one, `siege_rules_edited` (a profile, a core edit, an adventure edit). The
   quick battle's quirk is AI-QUIRK-7 (`QuirkFlag(96)`, 94 before the next merge).
 - **Versions** (`a971ecc`, `cross-lane`: adventure, the replays; server, a pinned hash in its
-  `tests/record.rs`): `POLICY_VERSION` 38 (33 before the next merges; both variants' choices of T7d2 to T7d4, the fair one's of
+  `tests/record.rs`): `POLICY_VERSION` 39 (33 before the next merges; both variants' choices of T7d2 to T7d4, the fair one's of
   T7c1 and T7d1, and T7d6's rule in their games), `MEMORY_ENCODING_VERSION` 23 (22 before; the record's
   factors, stocks seen and week's visits, the selection shown, the artifacts held before a move and
   at the turn's end, the steps' assembly, the purchase's preparation),
@@ -4965,14 +4965,20 @@ pass.
 - **`master` again** (22eb535e, 2026-12-22: E12 T37, T38 and T41 published `QuirkFlag(94)` and
   `(95)` and `POLICY_VERSION` 33 and 34 first): the numbers above are the merged ones. The
   measurements of T7c1 to T7c5 name policy 33 of this branch, the binary they measured; all of it is
-  part of v38, which plays by E12 T38's to T41's rules too, not measured here. (v35 to v37 and
-  `Memory` v22 are E12 T39's, T40's and T44's: e17d9bbdd, merged the same day.)
+  part of v39, which plays by E12 T38's to T47's rules too, not measured here. (v35 to v37 and
+  `Memory` v22 are E12 T39's, T40's and T44's: e17d9bbdd; v38 is T47's: 316bfb75; both merged the
+  same day. AI-Q101's is v40.)
 - **What the second merge settled** (e17d9bbdd): a `FlyTo` lifts the hero as any step (CPU-WLK-015);
   a patrolling hero of the fair variant explores inside its patrol alone, no blind teleporter tried
   (CPU-TRN-007, GAM-HER-007); `AI-STUB-5` and `-24` lifted. One turn of `master`'s tests moved by
   T7d4: on `e12-moves-36` Blue's Adela flew past her Gnolls at the factor 1.0 (40 streams of 40),
   with the drawn one on the 2 of 40 that give her 0.75 or more, else she goes round;
   `moves_map.rs` plays one of each. The golden games did not move.
+- **What the third merge settled** (316bfb75, E12 T47): `Walk::passing` prices the next stretch by the
+  hero's own points (AI-Q101's account) and by the state's only where those pay. A flight that only
+  the original's computer may make (ADV-MOV-009) and cannot pay is refused with every other player's
+  reason (the closed water), not as too dear: read as a price it would have passed for paid. The
+  fair variant asks for no such flight; its walk ends before that water.
 - **The replays:** the headers of the 186 adventure replays moved, nothing else: the adventure hash
   0x37cafd4eb7bf5ecf to 0x34d5601679d5445b in all of them, `faithful`'s core hash 0xa9a25bc40a5d6548
   to 0x87cb52b5668c7788 (T7d6's flag; with `master`'s two 0x65618d9da75fd099) in the 179 of that
@@ -5122,7 +5128,7 @@ pass.
   wrong and it cut the lost attacks as shown.
 - **Not in `computer/`:** the world hands out the counts, and a correction afterwards would have to
   tell a guessed count from a known one. So the change is in the world.
-- **Versions:** none. No memory byte changed; the batch's policy (v38 since the merges, T7d8) covers it.
+- **Versions:** none. No memory byte changed; the batch's policy (v39 since the merges, T7d8) covers it.
 
 **Checked:** `h3-adventure` 855 and `h3-game` 1 160 lib tests; `h3-sim`'s `computer` 19; clippy on
 `h3-adventure` and `h3-game` with `-D warnings`; the four changed source files at 100 % of lines and
@@ -5232,7 +5238,7 @@ guessed. So the price is not the scouting; the row says no more than that.
   empty, no game of 80 changed. Larger maps with empty ones (Warlords has 16) were not played.
 - **On Fort Noxis after it:** no garrison attack lost (43 of 43 won); by day 29 the first seat's
   armies are level (83 200 fair, 83 800 faithful; before 61 000 and 105 600).
-- **Versions:** none; the batch's policy (v38 since the merges, T7d8) covers it.
+- **Versions:** none; the batch's policy (v39 since the merges, T7d8) covers it.
 
 **Checked:** `h3-adventure` 856 and `h3-game` 1 160 lib tests; clippy on both with `-D warnings`;
 `contents.rs` at 100 % of lines and regions. `h3-sim`'s `computer` 19 on the first version; on the

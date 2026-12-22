@@ -2740,6 +2740,47 @@ fn a_flight_past_a_monster_and_over_a_ship_s_water_is_paid_by_the_points_less_th
     assert_eq!(told(299), moving(&row[..2]));
 }
 
+// covers: CPU-WLK-003, CPU-TRN-007, ADV-MOV-009
+#[test]
+fn a_player_s_world_holds_what_a_computer_s_flight_over_water_reads() {
+    // Red's world of the game (its seat, the ship's or the monster's object and the water under it
+    // rebuilt) answers a flight over that water as the game does: the original's alone, on a
+    // computer's seat; so the fair variant, which plays on it, ends its walk before the water.
+    let rules = fog_rules();
+    for kind in ["t:bank", "t:monster"] {
+        for human in [false, true] {
+            let objects = match kind {
+                "t:monster" => vec![monster(&rules, p(3, 0))],
+                _ => vec![object(&rules, kind, p(3, 0))],
+            };
+            let state = ringed(&rules, objects, human, |s| {
+                ground(s, &["...~........"; 12]);
+                s.heroes[0].pos = p(2, 0);
+            });
+            let world = state.world(&rules, RED, 3);
+            let mut path = vec![node(p(3, 0), STEP, 100), node(p(4, 0), STEP, 200)];
+            path[0].marks = REACHED | FLY | FROM_PLACE;
+            for (game, fog) in [
+                (&state, SearchFog::Computer),
+                (&world, SearchFog::Computer),
+                (&state, SearchFog::Human),
+                (&world, SearchFog::Human),
+            ] {
+                let (mut turn, mut plans) = (turn(), Plans::default());
+                let kept = (&mut turn, &mut plans);
+                let next = call_in(fog, (game, &rules), kept, walk(path.clone()));
+                let flown = !human && fog == SearchFog::Computer;
+                let expected = if flown {
+                    moving(&[p(3, 0), p(4, 0)])
+                } else {
+                    Resumed::Over(HERO)
+                };
+                assert_eq!(next, expected, "{kind} {human} {fog:?}");
+            }
+        }
+    }
+}
+
 // covers: CPU-WLK-003, ADV-MOV-011
 #[test]
 fn an_event_on_a_flight_s_way_books_nothing_of_the_stretch_s_end() {

@@ -62,7 +62,7 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
   - **The replays:** the headers of the golden games re-recorded for the two hashes (adventure
     0x34d5601679d5445b, `faithful`'s core
     0x65618d9da75fd099); every checkpoint reproduces.
-  - **Beside your T38 to T44** (merged 2026-12-22, `POLICY_VERSION` 38, `Memory` v23): the exchange with an ally's
+  - **Beside your T38 to T44** (merged 2026-12-22, `POLICY_VERSION` 39 after your T47's 38, `Memory` v23): the exchange with an ally's
     hero shows the visitor on its tile as with an own one (CPU-WLK-015); what it puts on a hero, in
     the visitor's turn or in an ally's, completes no combination (CPU-ART-015); a computer's side
     a human attacks is split first and stands loose (CPU-ANS-012, `ADV-QUIRK-92`); a `FlyTo` lifts
