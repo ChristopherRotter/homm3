@@ -2098,3 +2098,44 @@ object reaches screen 3): M7's town screen hosts it (`sub2/QUEUE.md`'s inbox tol
 - **Left:** design-m6 §6.40's "Left": M7's T6e (the town's Marketplace, Artifact Merchants and
   Freelancer's Guild on the town screen, `sub2/QUEUE.md`'s inbox), a purchase's combination
   question (`MCL-STUB-111`), the turn's time's close.
+
+### M6 T6f — the Altar of Sacrifice's window with its level-ups over it, read, drawn, recorded and in play (2026-12-22)
+
+On `map-client/e24-m6-t6f` (`master` 21a3231, stacked on T6e and T6g at its end; T6 taken whole
+by the user: the queue's T6 entry). One worker agent read, built, recorded, played and checked it;
+the lead opens the pull request and writes the closing docs. No engine change: the view's
+`AltarWindow` and the hero model's `gained_experience` give every fact; what the player moves in
+the window the client holds itself and sends as `Manage::Artifact` after the leave (MCL-Q238).
+Five questions opened (MCL-Q235 to MCL-Q239), none blocks.
+
+- **Read** (design-m6 §6.43 to §6.45; `docs/exe/map.toml`: 22 new entries, 13 told in full;
+  `structs.toml`: `altar_dialog`'s six more fields): every function of the Altar, 0x55FC30 to
+  0x5654C0, whole (E08 T127a2 had its rules): both screens' builders, shows and redraws, the
+  presses (the items' +0x34), the eight buttons, the bar, the hint, the run; Help.txt's group
+  568 to 587; the visit's case (the window centred). **Observed:** the bar's most kept through
+  the button for every creature, so that Max then gives the last creature (MCL-Q235); the button
+  for every artifact asking the backpack alone (MCL-Q236); no Escape (MCL-Q237); the held
+  artifact's picture kept on the cursor over the switch of the screens (MCL-Q239).
+- **Built** (design-m6 §6.43 to §6.45, *provisional* where the agent chose):
+  `h3_map_view::altar` (the window, both screens, what shows over it, the level-ups) and
+  `altar::stage` (the hero's artifacts as the window holds them, its moves); the layout's
+  `[altar]`, the keys `map.altar.*`, the family `artifact-slot`; `h3-map-view altar` and
+  `crate::altar::Laying`; play's `crate::altar_play` (`HostedWindow::Altar`,
+  `paint::hosts_window`, `Notice::Altar` a fallback); the harness's `h3altar.py` (one game, many
+  shots, the window's and the hero's facts compared), `test_h3altar.py`, the runbook's "The Altar
+  of Sacrifice".
+- **Recorded** (each twice under Wine, every box exact, 0 pixels differing, the facts and the
+  cursor equal; `clients/map/altar/`, six situations): thirty-two recordings, 201 shots
+  (design-m6 §6.45 "Recorded"). The first run differed in the disabled bar's hint, the right
+  press on the texts and the bar, the cursor after the switch, the modal creature type's
+  creature's step (now read and given to ours) and the harness's own reading of a closed window;
+  fixed before the two kept runs. **Not recorded:** design-m6 §6.45 "Not recorded".
+- **Played:** `clients/map/games/altar.window.txt`: @@PLAYED@@
+- **Told:** `MCL-STUB-7` narrowed, `MCL-STUB-115` (the Spell Book pressed at the Altar) in
+  `docs/stubs.toml`; the sound ledger's `button_press` and `hero_level_up` rows name the Altar.
+- **Sounds:** `button.wav` at each DEF button's down (none for a press on a picture, the bar or a
+  disabled one), `nwherolv` as each level-up's dialog shows; the Altar's own functions play none
+  (`exe.py sounds`: no site there); `exe.py sounds --check` covers all 156 sites.
+- **Checks:** @@CHECKS@@
+- **Left:** the Spell Book over the window (`MCL-STUB-115`), the turn's time's close, the answers
+  of MCL-Q235 to MCL-Q239.

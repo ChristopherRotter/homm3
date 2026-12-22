@@ -3791,3 +3791,35 @@ the bar's `altar_slider_moved` 0x565380, the three buttons).
 - **Sounds:** the buttons' `button.wav`; a level-up's `nwherolv` as its dialog shows, at once with
   each (`hero_level_up` 0x4DAA2B, the ledger's row built here too); the sacrifice itself plays
   none (`exe.py sounds`: no site in 0x55FC30 to 0x5654C0 but the buttons').
+- **Seen** (the recordings): the window at (100, 3), centred by the visit (built at (100, 2)); the
+  disabled bar's hint shown where a disabled button's is not; a count's, an experience's and the
+  bar's right press their hints in a box; the cursor's picture kept over the switch of the
+  screens; the modal creature type's dialog's creature stepping, the held one standing; the item
+  pressed keeping its hint until another is entered; everything else as read.
+- **Recorded** (`h3map.py altar`, `clients/map/altar/`, each twice, every box exact, 0 pixels
+  differing, the window's facts, the hero's and the cursor equal): six situations
+  (`altar-artifacts` a good hero's, `altar-creatures` an evil one's, `altar-both` a neutral one's,
+  `altar-lone` one stack, `altar-full` more artifacts than places, `altar-worn` an empty
+  backpack), **thirty-two recordings of 201 shots**. The artifacts' screen: `open`, `hovers`,
+  `take`, `place`, `machine` (the Ballista, the Catapult, their boxes), `arrows`, `from-backpack`,
+  `all`, `full`, `worn-only`, `rights`, `rights-held`, `presses`; the creatures': `creatures`,
+  `creatures-hovers`, `bar`, `all-creatures`, `all-selected`, `last`, `creature-types`,
+  `creatures-rights`; both: `screens`, `screens-held`; the sacrifices: `sacrifice`,
+  `sacrifice-creatures` (no level), `level-up` (one level, both keys and the click, the Altar
+  again, Done), `level-up-two` (two), `level-up-creatures` (one, of creatures); the closes, the
+  hero compared after: `escape` (Enter), `done-taken`, `done-moved`, `sacrifice-closed` and the
+  last shot of `sacrifice-creatures`, `screens-held` and the three level-ups.
+- **Played** (`clients/map/games/altar.window.txt`, `--drawn-cursor`, on `altar-both`'s map): the
+  Skull Helmet taken and worn, the Centaur's Axe sacrificed (the engine's `Artifacts`), level 2's
+  dialog over the window (an offer by a click, the other by the key 1, Enter: `LevelUp`), the
+  Altar again, an artifact's box held, the creatures' screen, a Wolf Rider by the bar, its type's
+  dialog, Max, Sacrifice (`Creatures`), Titan's Gladius on the cursor and Done (`Leave`, then the
+  two `Manage::Artifact`), the hero's status on the panel; the window again, Escape nothing,
+  Enter.
+- **Not recorded:** the Spell Book opened at the Altar (`MCL-STUB-115`), the 18 positions of a map
+  before SoD (`AltarArt.pcx`; the harness' maps are SoD's), a Spell Scroll's box, a full backpack's
+  refusal (GENRLTXT 153: the same box as 154's, `machine`), a thumb dragged, the turn's time
+  expiring with the window open (`altar_time_expired` 0x565430: A-48), a level with one offer or
+  none (§5's dialogs, recorded there).
+- **Left:** the book over the window (`MCL-STUB-115`); the turn's time's close; the answers of
+  MCL-Q235 to MCL-Q239.
