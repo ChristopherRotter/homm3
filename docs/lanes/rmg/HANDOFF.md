@@ -4,22 +4,22 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ## Current state
 
-- **E30** (the custom map generator; `docs/epics/E30-custom-map-generator.md`, decisions 1 to 13, ADR-0032):
+- **E30** (the custom map generator; `docs/epics/E30-custom-map-generator.md`, decisions 1 to 17, ADR-0032):
   phase 1 the layout (increments 1 to 3), phase 2 obstacles and objects (4 to 6), the verdict by
-  simulated games (7, after E31 and E10). **Increment 2 is built** (T2a to T2e, 2026-12-22): `h3 rmg generate
+  simulated games (7, after E31 and E10). **Increment 2 is closed** (T2a to T2e, 2026-12-22, RMG-Q6): `h3 rmg generate
   --preset sod:default` makes maps at a layout cost of 5.8 % for the original's 15.2 %.
-- **Next:** **increment 2's checkpoint, RMG-Q6** (`docs/OPEN-QUESTIONS.md`), then increment 3 (`QUEUE.md`).
+- **Next:** the `shared/e30-increment-3` pull request, then **increment 3, T3a** (`QUEUE.md`).
 - **Research branches on GitHub** (no pull requests; the user allowed the four): `e30/borders`,
   `e30/optimisers` (increment 3's ports, the second holds both), `e30/look`, `e30/balance` (increment 4's
   measures). Each has its record `docs/epics/E30-log-<name>.md`, folded into the log when its code is merged.
-- **Owed in a `shared/` pull request after the checkpoint** (its branch needs the user's word): ADR-0032's
-  sentences by RMG-Q6, the README's E30 row (2/7), the global HANDOFF's row, `arch.toml` for `e30/balance`.
+- **Owed in `shared/e30-increment-3`** (branch and pull request allowed by the user, RMG-Q6): ADR-0032's
+  sentences (decisions 14 to 16), the README's E30 row (2/7), the global HANDOFF's row, `arch.toml` for `e30/balance`.
 - **E14** (the original's generator, the same map per seed): **done** (2026-12-03, decision 39;
   `docs/epics/E14-original-map-generator.md`, its archive and log; ADR-0029).
-- **Open pull requests:** the one of `claude/funny-mayer-ky65j0` (increment 2). Watch it until it merges.
+- **Open pull requests:** #1773 (`claude/funny-mayer-ky65j0`, increment 2). Watch it until it merges.
 - **Owns** (`lanes.toml`): `crates/h3-rmg/`, `crates/h3-pack-rmg/`, `h3-map`'s `src/generated*`, `h3-cli`'s `src/rmg/`, `benches/rmg/`, the packs' `rmg.toml` and `rmg-presets.toml`, the RMG rules and quirks, E14's and E30's epics, surveys and experiments, this folder.
 - **Versions:** `RMG_RULESET_HASH_VERSION` 8, `RMG_GENERATOR_VERSION` 2 (T7e: `strict-fixed`'s maps moved); the core's `RULESET_HASH_VERSION` 54 (shared). `CrtRand` has none. `RMG_OBJECTIVE_VERSION` 1 (raise it when the same inputs give another objective map, once a map of it is in use).
-- **Ids:** questions `RMG-Q<n>` (next 7; 6 open), quirks `RMG-QUIRK-<n>` (next 35; **none open**), stubs `RMG-STUB-<n>` (next 6; none open), E14's decisions closed at 39, E30's at 13; objectives `RMG-AIM-<nnn>` (next 013; 020 to 028 are `e30/balance`'s, 040 on the look's). Registry: 80 of 128 positions taken (52, 53, 56 to 72, 74 to 79 the rmg lane's flags, 73 the town lane's); `faithful`'s core hash `0x6b2b44bcc8ee8b09` (E14 T7e), `strict-fixed`'s `0x0bd901a144728cc7`.
+- **Ids:** questions `RMG-Q<n>` (next 7; none open), quirks `RMG-QUIRK-<n>` (next 35; **none open**), stubs `RMG-STUB-<n>` (next 6; none open), E14's decisions closed at 39, E30's at 17; objectives `RMG-AIM-<nnn>` (next 013; 020 to 028 are `e30/balance`'s, 040 on the look's). Registry: 80 of 128 positions taken (52, 53, 56 to 72, 74 to 79 the rmg lane's flags, 73 the town lane's); `faithful`'s core hash `0x6b2b44bcc8ee8b09` (E14 T7e), `strict-fixed`'s `0x0bd901a144728cc7`.
 - **Waiting on other lanes:** the ai lane's slow `original_data` example (its inbox, 2026-12-01); the town lane's review of the RoE Conflux import (its inbox, T7e).
 - **Working agreement:** a checkpoint with the user per increment (E30 decision 8); tokens first; a big task cut at a seam with the user, worker sub-agents allowed for its parts (2026-11-23); a couple of small tasks or one bigger per session (2026-11-24); quirk candidates asked one by one with their context and consequences (the user, 2026-11-30).
 
