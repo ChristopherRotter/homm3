@@ -25,8 +25,8 @@ T7's entries in `QUEUE-ARCHIVE.md`).
     Artifact Merchants): **done** 2026-12-22 (the log's "M7 T6e3", design §7.73 to §7.77;
     MCL-Q314 (b), built).
   - **MCL-Q315 (a)** (the user, 2026-12-22): the Artifact Merchants' stock told with the town screen's
-    facts, their window read-only on another player's turn (`MCL-STUB-209`): in progress on
-    `map-client/e24-m7-merchants`, its own `cross-lane` pull request.
+    facts, their window read-only on another player's turn: **done** 2026-12-22 (design §7.88,
+    protocol v159, `MCL-STUB-209` lifted).
   - **T6e4** the Castle Gate (the user, 2026-12-22: included): **done** 2026-12-22 (the log's "M7
     T6e4", design §7.78 to §7.81; MCL-Q320 (b), MCL-Q321 (a), `MCL-STUB-212`).
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test (taken whole by

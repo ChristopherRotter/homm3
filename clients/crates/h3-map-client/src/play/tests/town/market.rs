@@ -6,7 +6,7 @@
 use h3_protocol::wire::game::{GameObservation, MarketScreen};
 use h3_sdl::{Event, Key};
 
-use super::{AT, Drawn, click, key, open_first, point, told, with_town};
+use super::{AT, Drawn, Late, Plan, click, key, open_first, point, told, with_town};
 use crate::dialogs::{Dialog, Input};
 use crate::town_play::{Fixed, Hosted};
 use crate::window::{Ended, Session};
@@ -34,15 +34,18 @@ const TO_RESOURCES: (i32, i32) = (647, 470);
 const TO_TRANSFER: (i32, i32) = (150, 540);
 const TO_ARTIFACTS: (i32, i32) = (150, 470);
 
-/// `test` on Red's first town's screen opened over `s` (`waiting`: on another player's turn),
-/// drawn after it.
+/// `test` on Red's first town's screen opened over `s` with its screen's facts asked first, as
+/// play asks them (`waiting`: on another player's turn), drawn after it.
 fn on_screen(
     drawn: &Drawn<'_>,
     s: &mut dyn Session,
     waiting: bool,
     test: impl FnOnce(&mut Hosted<'_, '_>),
 ) {
-    let (chain, kit, halls) = drawn.opened(&*s, &[]);
+    let first = s.view().unwrap().towns[0].town;
+    let answer = s.town_screen(first).unwrap().unwrap();
+    let screens: Vec<_> = answer.into_iter().map(|answer| (first, answer)).collect();
+    let (chain, kit, halls) = drawn.opened(&*s, &screens);
     let fixed = Fixed {
         waiting,
         ..drawn.fixed(&halls)
@@ -226,7 +229,7 @@ fn without_a_visitor_the_merchants_click_shows_a_box_and_sends_nothing() {
 }
 
 #[test]
-fn on_another_players_turn_the_guild_is_read_only_and_the_others_open_nothing() {
+fn on_another_players_turn_the_guild_and_the_merchants_are_read_only() {
     // Each on a game of its own: nothing sold before (T6E-9).
     with_town(STRONGHOLD, "market-waiting", |drawn, s| {
         assert_eq!(s.end_turn(0).unwrap(), Ended::Left);
@@ -255,14 +258,72 @@ fn on_another_players_turn_the_guild_is_read_only_and_the_others_open_nothing() 
             (army(&before), &before.treasury)
         );
     });
+    // MCL-Q315 (a): the merchants' window from the engine's told stock; a purchase the treasury
+    // pays (the picks of the turn's own test) sends nothing.
     with_town(DUNGEON, "market-waiting-merchants", |drawn, s| {
         assert_eq!(s.end_turn(0).unwrap(), Ended::Left);
+        let before = s.view().unwrap();
         on_screen(drawn, s, true, |town| {
-            // MCL-STUB-209: the stock is in no view.
+            click(town, 400, MARKETPLACE);
+            assert!(!told(&town.report(), "market"), "the Marketplace's click");
             click(town, 500, MERCHANTS);
-            assert!(!told(&town.report(), "market"));
-            assert!(!town.boxed());
+            let lines = town.report();
+            assert!(told(&lines, "opened on Buy"), "{lines:?}");
+            assert!(!told(&lines, "Market {"), "no command: {lines:?}");
+            click(town, 600, GOLD_GIVEN);
+            click(town, 700, (462, 218));
+            click(town, 800, TRADE_ARTIFACT);
+            click(town, 900, TO_ARTIFACTS);
+            click(town, 920, (270, 101));
+            click(town, 940, GOLD_WANTED);
+            click(town, 960, TRADE_ARTIFACT);
+            let lines = town.report();
+            assert!(!told(&lines, "Buy {"), "its Trade disabled: {lines:?}");
+            assert!(!told(&lines, "SellArtifact {"), "{lines:?}");
+            key(town, 1_000, Key::Escape);
+            let lines = town.report();
+            assert!(told(&lines, "the market's window closed"), "{lines:?}");
+            assert!(!told(&lines, "after a trade"), "{lines:?}");
+            // Open again and dropped by a kept message.
+            click(town, 1_100, MERCHANTS);
+            assert!(told(&town.report(), "opened on Buy"));
+            town.cancel(1_200, "the test's message");
         });
+        let after = s.view().unwrap();
+        assert_eq!(after.treasury, before.treasury);
+        assert!(after.decision.is_none());
+    });
+}
+
+#[test]
+fn the_merchants_not_told_open_no_window_on_another_players_turn() {
+    // MCL-Q315: a server's answer not come yet: the click told and no window, the town at once
+    // again; once it came the next click opens it.
+    with_town(DUNGEON, "market-waiting-untold", |drawn, s| {
+        assert_eq!(s.end_turn(0).unwrap(), Ended::Left);
+        let (chain, kit, halls) = drawn.opened(&*s, &[]);
+        let plan = Plan::default();
+        plan.screens.set(u32::MAX);
+        let mut late = Late {
+            inner: s,
+            plan: &plan,
+        };
+        let fixed = Fixed {
+            waiting: true,
+            ..drawn.fixed(&halls)
+        };
+        let given = (&mut late as &mut dyn Session, fixed);
+        let bugs = h3_render::Bugs::Original;
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, bugs), &[]).unwrap();
+        town.tick(400);
+        click(&mut town, 500, MERCHANTS);
+        let lines = town.report();
+        assert!(told(&lines, "stock is not told"), "{lines:?}");
+        plan.screens.set(0);
+        town.tick(600);
+        click(&mut town, 700, MERCHANTS);
+        let lines = town.report();
+        assert!(told(&lines, "opened on Buy"), "{lines:?}");
     });
 }
 

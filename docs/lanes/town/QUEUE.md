@@ -9,6 +9,12 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub2`, E24 M7, `map-client/e24-m7-merchants`, `cross-lane`, MCL-Q315
+  answered (a) by the user; **built in your paths, for your review, nothing to do**): the Artifact
+  Merchants' stock told on any turn with the town screen's facts (`town/market.rs`: `visit_at`, the
+  command's tests shared with the new `merchants`; `TownScreenView::merchants`; TWN-VEW-008's
+  entry; design-m7 §7.88). No rule, refusal, state or hash changed.
+
 - 2026-12-22 (`map-client-sub2`, E24 M7's rest, `map-client/e24-m7-t6e`; **one small thing, yours
   to take**): `docs/rules/surveys/E09-trades.md` says the University's and the
   Transformer's garrison hero counts with "a stack selected": the original compares the selected
