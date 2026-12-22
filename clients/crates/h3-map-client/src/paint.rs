@@ -70,6 +70,7 @@ use h3_view::shell::start::faded;
 
 use crate::{files, render, situation};
 
+mod clips;
 #[cfg(test)]
 mod running;
 
@@ -1775,6 +1776,8 @@ pub struct Painter<'a> {
     /// The battles' frames a switch shows (E24 M4 T5b2, design §5.21), by the record's number of
     /// the battle and whether it is its last (its fade out's) or its first.
     battle_frames: BTreeMap<(u32, bool), Screen>,
+    /// The clips over the hidden battles' result windows (E24 M8, `clips`).
+    clips: clips::Clips,
     /// A walk's hero (its index in the live part's heroes): each draw puts it where the draw has
     /// it, lifted or on its tile; none for a map that walks no hero.
     selected: Option<usize>,
@@ -1979,6 +1982,7 @@ impl<'a> Painter<'a> {
             widening: Widening::new(FORMAT),
             cursors: BTreeMap::new(),
             battle_frames: BTreeMap::new(),
+            clips: clips::Clips::default(),
             selected: None,
             diplomacy: 0,
             seated: None,
@@ -3333,6 +3337,19 @@ impl<'a> Painter<'a> {
             .map(|n| n.to_ascii_uppercase())
             .collect();
         self.add(names)
+    }
+
+    /// The clip's file `name` opened from its `bytes` for a result window over the map (E24 M8,
+    /// design-m8 §8.54): its timing, its frames decoded as they show.
+    ///
+    /// # Errors
+    /// The bytes do not read, or are no clip the viewer decodes.
+    pub(crate) fn open_clip(
+        &mut self,
+        name: &str,
+        bytes: impl FnOnce() -> Result<Vec<u8>, String>,
+    ) -> Result<h3_view::clip::Timing, String> {
+        self.clips.open(name, bytes, self.assets.bugs)
     }
 
     /// The viewer's colour (E24 M8 T6c: a hidden battle's result window's frame).
@@ -4874,6 +4891,12 @@ impl<'a> Painter<'a> {
             scene
                 .draws
                 .extend(frames.into_iter().chain(offers).map(scene::Draw::Dialog));
+        }
+        // The clip in a hidden battle's result window's slot (E24 M8, design-m8 §8.54).
+        if let Some(clip) = &draw.clip
+            && self.clips.show(clip, &mut self.batch)
+        {
+            scene.draws.push(scene::Draw::Dialog(clip.draw()));
         }
         // Town Portal's town list (E24 M6 T5e part B, design-m6 §6.28): its shadow, its items and
         // its bar.

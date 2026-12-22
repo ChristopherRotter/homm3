@@ -152,13 +152,16 @@ fn a_seat_that_left_is_taken_again_by_its_token() {
     assert_eq!(red.gone(), Some(&Gone::Closed(GoodbyeReason::Left)));
     assert!(!red.down() && red.news().is_empty());
     let host = Loopback(shared);
-    for _ in 0..500 {
-        if host.seats().is_empty() {
-            break;
+    let emptied = || {
+        for _ in 0..500 {
+            if host.seats().is_empty() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
         }
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    assert!(host.seats().is_empty());
+        assert!(host.seats().is_empty());
+    };
+    emptied();
     let ask = Ask::Join(1);
     let dial = Dial {
         ask: &ask,
@@ -172,6 +175,12 @@ fn a_seat_that_left_is_taken_again_by_its_token() {
         (PlayerId::new(0), &*address)
     );
     assert!(again.wait(SILENCE).unwrap());
+    // Left again with nothing waited for (E24 M8, the shell's after play): gone at once here, the
+    // server told all the same.
+    again.part_at_once();
+    assert_eq!(again.gone(), Some(&Gone::Closed(GoodbyeReason::Left)));
+    emptied();
+    again.part_at_once();
 }
 
 #[test]

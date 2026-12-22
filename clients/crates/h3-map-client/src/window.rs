@@ -1874,21 +1874,41 @@ pub(crate) fn hardware(
         return Ok(true);
     }
     let image = match cursor {
-        Some(c) if c.shown => {
-            let image = painter.cursor_image(c.kind, c.frame)?;
-            Some(CursorImage {
-                width: image.width,
-                height: image.height,
-                hot_x: image.hot.0,
-                hot_y: image.hot.1,
-                rgba: image.rgba,
-            })
-        }
+        Some(c) if c.shown => Some(cursor_image(painter.cursor_image(c.kind, c.frame)?)),
         _ => None,
     };
     let made = win.set_cursor(image).is_ok();
     *set = if made { want } else { None };
     Ok(made)
+}
+
+/// A cursor's image as the window takes it.
+pub(crate) fn cursor_image(image: h3_ui::cursor::Image) -> CursorImage {
+    CursorImage {
+        width: image.width,
+        height: image.height,
+        hot_x: image.hot.0,
+        hot_y: image.hot.1,
+        rgba: image.rgba,
+    }
+}
+
+/// The view's last frame, `change`'s, shown whole before play ends, with its hardware cursor (the
+/// drawn one from then on where SDL makes none): what the host fades out
+/// (`h3_sdl::Window::shown`).
+fn last_frame(
+    win: &mut Window,
+    painter: &mut Painter<'_>,
+    change: Change,
+    (look, hw): (&mut Look, &mut Option<([u32; 2], bool)>),
+    (texture, maker): (&mut Texture, &mut Maker),
+) -> Result<(), String> {
+    if look.hardware() && !hardware(win, painter, hw, Some(change.cursor))? {
+        look.hardware = false;
+    }
+    let f = Frame::of(painter, change, *look, (&*win, maker))?;
+    texture.held = None;
+    texture.show(win, painter, &f, false).map(|_| ())
 }
 
 /// A replay's error as a message.
@@ -2159,6 +2179,10 @@ pub(crate) fn reported(
         }
         _ => None,
     };
+    // The archives of its result window's clip (E24 M8, design-m8 §8.54).
+    let result_videos = hidden_texts
+        .as_ref()
+        .map(|_| h3_battle_client::videos::Videos::open(&options.install));
     // The town screen's tables and layout in play (E24 M7 T3a, `crate::town_play`), read at the
     // start: no freeze at its opening (its DEFs decoded as it opens).
     let town_tables = match &session {
@@ -2570,6 +2594,17 @@ pub(crate) fn reported(
                 leaving::Pass::Ends => polls = true,
                 leaving::Pass::Left(why) => {
                     s.keep_chat(replay.chat(), ms, host_ms(win));
+                    // The map without the last box, which the host fades out (E24 M8, design-m8
+                    // §8.54), as after a dialog that ends play.
+                    let change = replay.at(ms).map_err(unplayable)?;
+                    let screen = (&mut texture, &mut maker);
+                    last_frame(
+                        &mut *win,
+                        &mut painter,
+                        change,
+                        (&mut look, &mut hw),
+                        screen,
+                    )?;
                     match why {
                         Leaving::Eliminated => {
                             let day = s.view().map_or(0, |v| v.day);
@@ -3352,16 +3387,14 @@ pub(crate) fn reported(
                 // host does from the window's last frame (`h3_sdl::Window::shown`).
                 if let Some(ms) = closed_at {
                     let change = replay.at(ms).map_err(unplayable)?;
-                    if look.hardware()
-                        && !hardware(&mut *win, &mut painter, &mut hw, Some(change.cursor))?
-                    {
-                        lines.push("hardware cursor: SDL could not make it; drawn instead".into());
-                        look.hardware = false;
-                    }
-                    let f = Frame::of(&mut painter, change, look, (&*win, &mut maker))?;
-                    // Whole: the dialog's frames showed over the map's last.
-                    texture.held = None;
-                    texture.show(&mut *win, &painter, &f, false)?;
+                    let screen = (&mut texture, &mut maker);
+                    last_frame(
+                        &mut *win,
+                        &mut painter,
+                        change,
+                        (&mut look, &mut hw),
+                        screen,
+                    )?;
                 }
                 // A restart's setup is the whole map's: named, not printed (E27 M5 T3b).
                 let named = match &e {
@@ -5416,9 +5449,10 @@ pub(crate) fn reported(
             }
             // A hidden battle's result window over the map (E24 M8 T6c, design-m8 §8.39): laid out
             // from its first and last snapshot in the record, shown from now.
-            let hidden = match (&army_sources, &result_layout, &hidden_texts, asked.hidden) {
-                (Some((battle_tables, _)), Some(layout), Some(texts), true) => {
-                    let sources = (battle_tables, layout, texts);
+            let words = hidden_texts.as_ref().zip(result_videos.as_ref());
+            let hidden = match (&army_sources, &result_layout, words, asked.hidden) {
+                (Some((battle_tables, _)), Some(layout), Some((texts, videos)), true) => {
+                    let sources = (battle_tables, layout, texts, videos);
                     crate::hidden::fought(s, &mut painter, sources, asked.battle, ms)?
                 }
                 _ => None,

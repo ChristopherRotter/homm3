@@ -117,6 +117,7 @@ use h3_battle_client::lods::Lods;
 use h3_battle_client::videos::Videos;
 use h3_battle_client::writes;
 
+use crate::black::Black;
 use crate::network::begin::{self as launch, Launch};
 use crate::network::setup::Room;
 use crate::network::{self, Network};
@@ -1694,7 +1695,7 @@ fn parse_clips(bytes: &[Option<Vec<u8>>; 3]) -> [Option<Parsed<'_>>; 3] {
 
 /// The lost screen (E27 M5 T6a) over `LOSEGAME.SMK`'s `bytes` (none, or not a Smacker clip: the
 /// screen goes to its fade), in the profile `bugs`: with its sound when `sound` (the effects above
-/// 0 and a device), asleep `slept` ms on the caller's clock ([`lost::SLEPT`] on the window's; none
+/// 0 and a device), asleep `slept` ms on the caller's clock ([`lost::slept`] on the window's; none
 /// on the replay's frozen one: until its next reading), waiting for the music when it plays
 /// (`music`).
 fn lost_screen(
@@ -2486,13 +2487,17 @@ fn in_window(
             .spawn(move || h3_battle_client::audio::mp3(&install, "MAINMENU", &mut Vec::new()))
             .ok()
     });
-    // The lost screen (E27 M5 T6a): its 1.5 s of sleep on the window's clock, its clip with its
+    // The lost screen (E27 M5 T6a): its sleep on the window's clock ([`lost::slept`]), its clip with its
     // sound when the effects are heard, `UltimateLose` decoded beside the window and waited for
     // after a clip that ran to its end; the clip's picture made as the screen opens.
     menus.lost = lost_screen(
         drawer.lose.as_deref(),
         drawer.bugs,
-        (effects_heard, Some(lost::SLEPT), host.is_some() && music_on),
+        (
+            effects_heard,
+            Some(lost::slept(drawer.bugs)),
+            host.is_some() && music_on,
+        ),
     );
     let lose = drawer
         .lose
@@ -2635,6 +2640,8 @@ fn in_window(
     let mut to_load: Option<PathBuf> = None;
     let mut loaded: Option<(crate::save::Loaded, Option<crate::save::Humans>)> = None;
     let mut seated: Option<[Option<String>; 8]> = None;
+    // How long the end's screen lets wait after play's last frame (E24 M8).
+    let mut ended: Option<Black> = None;
     loop {
         let starting = shell.screen() == Screen::Start;
         // Play's fade (T6) steps every 50 ms, the credits every 100 (E27 M4 T2), High Scores'
@@ -3327,13 +3334,14 @@ fn in_window(
                 drawer.bugs,
                 (
                     effects > 0 && host.is_some(),
-                    Some(lost::SLEPT),
+                    Some(lost::slept(drawer.bugs)),
                     host.is_some() && after.2,
                 ),
             );
             menus.won = won_screen(menus.won, &drawer.win, effects > 0 && host.is_some());
             match hosted {
                 Ok(end) => {
+                    ended = Some(Black::new(win.shown_at(), win.ticks_ns()));
                     let hovers = front.as_ref().map(Front::hovers).unwrap_or_default();
                     let picture = narrowed(win.shown())?;
                     let lost = lost_by(&end);
@@ -3356,8 +3364,8 @@ fn in_window(
                         begun.setup = (**setup).clone();
                         game = Some(begun);
                     }
-                    let ended = play_ended(&end, lost);
-                    let ending = Ending::new(picture, ended, now(&win), hovers, drawer.bugs);
+                    let next = play_ended(&end, lost);
+                    let ending = Ending::new(picture, next, now(&win), hovers, drawer.bugs);
                     front = Some(Front::Ending(Box::new(ending)));
                 }
                 // A checked run ends with its failure (E24 M8 T7e: `--check`, the runners').
@@ -3421,6 +3429,11 @@ fn in_window(
                 drawer.frame(screen, pointer.filter(|_| drawn), front.as_ref())?
             };
             win.present(&frame.xrgb())?;
+            let shows = (&frame, matches!(front, Some(Front::Ending(_))));
+            if let Some(told) = (ended.as_mut()).and_then(|b| b.shown(shows, win.shown_at())) {
+                eprintln!("h3-client shell: {told}");
+                ended = None;
+            }
             dirty = false;
         }
     }

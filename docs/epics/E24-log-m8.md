@@ -2152,3 +2152,30 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   since the merge.
 - **Left:** the host's control (MCL-Q190); Escape's kept line (MCL-Q191); the chat behind a dialog over the
   battle and Auto Combat while a line is typed (`MCL-STUB-87`).
+
+### M8, the first game's end by hand (kit m8a) (2026-12-22)
+
+- **The start:** the user's second hand test, part 3 on (`map-client/e24-m8-hand-end` from the lobby
+  branch, `master` d69c16a merged in); `cross-lane` client (`h3-view`, `h3-client`, `h3-sdl`), no
+  server or protocol change.
+- **Built** (design-m8 §8.54): the mouse shown under every box and through another player's turn
+  (`Loop::open_box`, `Loop::defended_left`, `Dissolving::shown`, `leaving::gone`); the server left
+  without waiting for its goodbye after play in the shell (`Remote::part_at_once`), the lost screen
+  without the original's 1.5 s of sleep in the client's profile (`lost::slept`, MCL-Q188), the map
+  without the last box shown before play ends (`window::last_frame`), the end's times told in the log
+  (`h3_client::black`, `h3_sdl::Window::shown_at`); the clip in Quick Combat's result window
+  (`timeline::clip`, `paint::clips`, `h3_view::clip::Reel`; `MCL-STUB-41` lifted).
+- **Read:** `network_map_message` 0x482010 whole, `mouse_show`'s argument (`docs/exe/map.toml`).
+- **Found while building:** the mouse was hidden under Quick Combat's own boxes too, in every mode, and
+  under a vanquished player's box on this machine's computers' turns.
+- **Sounds:** none new; the clips have no sound track, the ledger unchanged.
+- **Tests:** `h3-map-view`'s `timeline/tests/cursors.rs` (the hand test's case, a box over a computer's
+  turn, a pickup in sight; `Loop::mouse_held` after every millisecond of every timeline test: six
+  tests failed by it before the fix), `clips.rs`; `h3-view`'s `clip/tests.rs`, `shell/lost/tests.rs`;
+  `h3-map-client`'s `remote/tests/leave.rs`; `h3-client`'s `black.rs`.
+- **Checks:** CI's `clients.yml` by hand (run RUNID: fmt, clippy, every test, the coverage 100 %):
+  passed. `end.online.window.sh` and `quick.online.window.sh` (release) whole: every frame read back,
+  afresh and headless the same, the records the server's. The original's `battle-won-quick` recorded
+  for 5.2 s: the clip's 71 changes at our times, two stills exact but the cursor.
+- **Left:** MCL-Q188's answer; another player's pickup dissolves on the waiting machine, where the
+  original takes the object off at once; the mouse and the clips on the user's Windows by his hand.

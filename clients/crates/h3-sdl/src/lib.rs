@@ -524,6 +524,8 @@ pub struct Window {
     /// The frame shown last on a display (E27 M5 T3b: [`Window::shown`]), black before the
     /// first; a window with no display keeps its own ([`Headless`]).
     shown: Vec<u32>,
+    /// When it was shown ([`Window::shown_at`]).
+    shown_at: u64,
 }
 
 /// A keyboard key down's modifiers as a window reads them (E27 M2 T7, T7b: the shell's key table
@@ -706,6 +708,7 @@ impl Window {
                     usize::try_from(u64::from(config.width) * u64::from(config.height))
                         .unwrap_or(0)
                 ],
+                shown_at: 0,
             };
             // The window's pixels per point, from its size at one point per frame pixel: the
             // display's usable area in pixels decides the scale (integers only).
@@ -799,6 +802,7 @@ impl Window {
             }),
             pointer,
             shown: Vec::new(),
+            shown_at: 0,
         }
     }
 
@@ -880,6 +884,13 @@ impl Window {
     #[must_use]
     pub fn shown(&self) -> &[u32] {
         self.headless.as_ref().map_or(&self.shown, |h| &h.frame)
+    }
+
+    /// When the frame shown last was shown, on [`Window::ticks_ns`]'s clock (0 before the first):
+    /// how long play's last frame stood before the shell's first one (E24 M8).
+    #[must_use]
+    pub fn shown_at(&self) -> u64 {
+        self.shown_at
     }
 
     /// SDL's clock: nanoseconds since SDL started.
@@ -1150,6 +1161,7 @@ impl Window {
     }
 
     fn present_drawn(&mut self) -> Result<(), String> {
+        self.shown_at = self.ticks_ns();
         if self.headless.is_some() {
             return Ok(());
         }

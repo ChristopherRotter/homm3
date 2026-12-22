@@ -2511,7 +2511,7 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   against 50 Royal Griffins whose retreat question the server asks (the hero given 2000
   experience, BAT-AI-024's floor), its OK the Retreat; the offer needs an enemy hero (none in a
   battle against monsters). The reference: the original's result window over the map is ours
-  pixel for pixel but the clip's slot, where the original plays the clip (`MCL-STUB-41`); a hot
+  pixel for pixel but the clip's slot, where the original plays the clip (since §8.54 ours too); a hot
   seat's hidden question stays out of its record (`MCL-STUB-40`).
 
 **The tests** (by stage):
@@ -4826,3 +4826,80 @@ effects' setting; the ledger's rows name `battle_chat.rs`.
 
 **Left:** `MCL-STUB-36`'s parts hold for the battle's edit too (its cheat codes, 0x472010; the line's
 width).
+
+### 8.54 The first game's end by hand (kit m8a) (M8, 2026-12-22)
+
+What the user met at the end of his second hand test's game: the mouse unseen under "You have been
+eliminated from the game!", the black before the defeat's film, no film in Quick Combat's result
+window. `cross-lane` client (`h3-view`, `h3-client`, `h3-sdl`), no server or protocol change.
+Everything is *provisional* but the user's calls.
+
+**The mouse** (`h3_map_view::timeline`). Read for it: the original counts its hides (`mouse_hide`
+0x50D540, `mouse_show` 0x50D5B0). `mouse_show` with 1 forgets the count: every message box does it as
+it opens (`message_box_build` 0x4F749D), so does a battle's end on the map (`adventure_battle`
+0x4AE91F, after the loser left). What another machine tells of the map (`network_map_message`
+0x482010, now read whole) hides nothing and dissolves nothing: a waiting player's mouse is its own.
+
+| State | Was | Modes |
+|---|---|---|
+| The viewer's hero fell on another's turn (the reported one): its dissolve hid the mouse, only that turn's end showed it | hidden on the map and under every box until the turn's end | network |
+| Another's pickup, boarding or landing in sight on such a turn: the same dissolve | the same | network |
+| Quick Combat's question and result window: the walk to the monster hid the mouse | hidden under both | all |
+| A box told on this machine's own computer's turn (a player vanquished) after a step in sight | hidden under the box | single, hot seat |
+| The box of a seat gone (the connection lost, the game paused) over play's last frame | as play left it: hidden after a walk | network |
+
+Now each box shows it (`Loop::open_box`; `leaving::gone` sets its arrow), the beaten hero's leave ends
+with it (`Loop::defended_left`), a computer's dissolve gives back what was before it
+(`Dissolving::shown`), and in a server's view another's dissolve leaves it alone. A computer's turn on
+this machine still hides it from its first step in sight to its end, as the original's.
+`Loop::mouse_held` asserts after every millisecond of every timeline test that a box shows the mouse,
+and that the map does while it takes the viewer's input.
+
+**The black at the end** (`h3_client::shell`, `black`). From the last box's OK to the first picture:
+
+| `end.online.toml`'s game, release, Linux | Before | Now |
+|---|---|---|
+| Back in the shell after play's last frame | 25 ms, of it the seat's close 8 ms | 20 ms, 3 ms |
+| Faded out (the original's three steps of 50 ms) after it | 266 ms | 249 ms |
+| Black until the lost screen's first picture | **2 108 ms** | **627 ms**, all of it the clip's own |
+| Black until the won screen's first picture | none | none |
+
+- *The seat's leaving* (network): play waited for the server's goodbye before it came back
+  (`Remote::part`, 2 s at most). The shell goes on after play, so it sends the leaving and goes on
+  too (`Remote::part_at_once`: the connection's thread sends what is queued, then closes); only a
+  program about to end waits.
+- *The original's own wait* (every mode): `scenario_lose_screen` sleeps 1.5 s in black, then the
+  clip's first six frames are black. The client's profile sleeps no more (`lost::slept`, MCL-Q188);
+  the original's profile and the replays are unchanged.
+- *Loaded ahead already:* the clips' bytes, their sound and `UltimateLose` and "Win Scenario" are read
+  and decoded on threads as the program starts, the clips' frames one at a time as they show. Nothing
+  of them was in the wait, on a slow disk neither. The won screen has no sleep: its first frame with
+  the score stands at the fade's end.
+- *The last frame:* the map without the box is shown before play ends (`window::last_frame`); the fade
+  began with the box still on it.
+- *Told in the log:* `play's end: back in the shell … ms after its last frame, faded out … ms after it,
+  the first picture after … ms of black`, and `the seat closed in … ms`: a player's own machine says
+  what it took.
+
+**The clip in Quick Combat's result window** (`MCL-STUB-41` lifted). The shown battle's clip by its
+tune (`h3_view::clip::of`), at its place (272, 89), from the window's opening to its OK, the map
+standing still behind it; each frame by the shown battle's timing (`timeline::clip`; CLT-Q31's in the
+client's profile, the original's in its own). The clips have no sound track: the window's tune is all
+that is heard, as before. A frame is decoded as it is first shown (`h3_view::clip::Reel`,
+`paint::clips`) into a picture of the batch, so the window opens at once and the checks (read back,
+afresh, headless) hold it as any other draw. No clip in the archives: the slot bare, as the original.
+**Against the original:** `battle-won-quick` recorded again, 5.2 s (§8.39's sequence, its Enter at
+5 000): the slot changes at 300, 366, 433 … 4 966 ms, 71 times, each ⌊1000 (k + 2) / 15⌋ after the
+window's opening at 100 as the timeline has it; two stills of a hot seat's window equal the
+original's screens at 1 700 and 3 033 ms pixel for pixel, the slot's 30 720 included, but for the
+original's own cursor (88 pixels).
+A battle shown in a network game plays its clip as one of a single game does (the same window):
+`end.online.window.sh`'s two windows show it, the winner's `Win3` and the loser's `rtstart`; the two
+`quick.online.window.sh`'s hidden battles theirs. The user's log tells nothing of a clip; his kit has
+the archive, so it is to be looked at again by hand.
+
+**Sounds:** none new; the result window's tune and the end screens' music as they were
+(`docs/exe/sounds.toml` unchanged). No mixer code touched.
+
+**Left:** MCL-Q188's answer; the original shows another player's pickup without a dissolve on the
+waiting machine (`network_map_message` 8: the object gone at once), the client dissolves it.

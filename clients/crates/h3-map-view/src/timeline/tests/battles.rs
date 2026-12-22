@@ -1957,6 +1957,7 @@ fn hidden(asked: u32, answers: [Option<bool>; 2], ended: Option<u32>) -> Hidden 
             at,
             dialog: laid("Victory.", Style::Ok),
             track: "win battle".into(),
+            clip: None,
         }),
     }
 }

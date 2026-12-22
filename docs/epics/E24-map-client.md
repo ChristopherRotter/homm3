@@ -1043,8 +1043,8 @@ Q147, Q152, Q167, Q168, Q171, Q172 and Q177 on 2026-12-22 (`QUESTIONS-ANSWERED.m
     already over on the server is still played to you.
 30. **Auto Combat over a server** (T6c; §8.39): the surrender offer's time running out retreats; its question
     may come once more after a server's restart; off between two humans, as the original's.
-31. **Quick Combat** (T6c; §8.39): the result window's clip is missing (`MCL-STUB-41`: worth building
-    later), a hot seat's record lacks the question (`MCL-STUB-40`), the arrow under its boxes.
+31. **Quick Combat** (T6c; §8.39; the result window's clip since §8.54): a hot seat's record lacks the
+    question (`MCL-STUB-40`), the arrow under its boxes.
 32. **Two sounds open since M5:** every battle starts with the same sound and track (*recommended*
     MCL-Q96 (a), varied); a track asked for as the window loses the focus still comes (MCL-Q95 (a)).
 
