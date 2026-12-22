@@ -140,22 +140,9 @@ cp packaging/licences/gpl-3.0.txt "$folder/LICENSE-GPL-3.txt"
 cp LICENSE "$folder/LICENSE-GPL-2.txt"
 cp clients/Cargo.lock packaging/client/README.txt "$folder/"
 
-# What the program reads, by name, and only as git tracks it: `h3-client check` says when one is
-# missing. The harness's files under clients/map (situations, timelines, games) stay out.
-data=(
-    clients/assets clients/layouts clients/text
-    clients/map/assets clients/map/layouts clients/map/town/base.toml clients/map/town/ab.toml
-    packs/base packs/ab packs/sod
-)
-for path in "${data[@]}"; do
-    [ -n "$(git ls-files -- "$path")" ] || fail "$path: not in this checkout"
-done
-git ls-files -z -- "${data[@]}" | while IFS= read -r -d '' file; do
-    # The objective map generator's (E30), which the client does not have.
-    case "$file" in packs/*/rmg-presets.toml) continue ;; esac
-    mkdir -p "$folder/data/$(dirname "$file")"
-    cp "$file" "$folder/data/$file"
-done
+# What the program reads, only as git tracks it, each file decided (packaging/archive_files.py):
+# `h3-client check` says when one is missing.
+"$python" packaging/archive_files.py client "$folder"
 
 "$python" packaging/write-archive.py "$folder" "$out/$name.$kind" --mtime "$time" --program "h3-client$exe"
 note "$(wc -c < "$out/$name.$kind") bytes, sha256 $(cut -d' ' -f1 "$out/$name.$kind.sha256")"

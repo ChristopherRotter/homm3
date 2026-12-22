@@ -378,7 +378,8 @@ class Notices:
                 self.problem(f"{name}, {path} is {expression} now: its entry is stale")
             elif known and applies(known, self.target):
                 self.fit(f"{name}, {path}", expression)
-                if not {"open", "decided"} & set(known):
+                allowed = choose(parse_expression(expression), self.allowed) is not None
+                if not allowed and not {"open", "decided"} & set(known):
                     self.problem(
                         f"{name}, {path}: {expression} is not among the licences of "
                         f"{self.facts['deny']}, so the user decides: {DATA.name}'s entry says "

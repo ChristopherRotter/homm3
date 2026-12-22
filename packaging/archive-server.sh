@@ -138,20 +138,8 @@ cp packaging/licences/gpl-3.0.txt "$folder/LICENSE-GPL-3.txt"
 cp LICENSE "$folder/LICENSE-GPL-2.txt"
 cp Cargo.lock "$folder/"
 cp crates/h3-server/README.md "$folder/README.md"
-# What git tracks and nothing else: a pack folder may hold somebody's own files.
-git ls-files -z -- packs packaging/server | while IFS= read -r -d '' file; do
-    case "$file" in
-        packs/*) place=$file ;;
-        packaging/server/h3-server.service)
-            [ -z "$exe" ] || continue
-            place=h3-server.service
-            ;;
-        packaging/server/server.toml | packaging/server/scenarios/*) place=${file#packaging/server/} ;;
-        *) fail "$file: not known to this script; does it belong into the archive?" ;;
-    esac
-    mkdir -p "$folder/$(dirname "$place")"
-    cp "$file" "$folder/$place"
-done
+# What git tracks of packs/ and packaging/server/, each file decided (packaging/archive_files.py).
+"$python" packaging/archive_files.py server "$folder" ${exe:+--windows}
 
 # The example is the checkout's, its two paths into the repository the folder's.
 sed -e 's#"\.\./\.\./packs#"packs#g' -e 's#"\.\./\.\./target/h3-server"#"example-data"#' \

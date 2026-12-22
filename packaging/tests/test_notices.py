@@ -243,6 +243,12 @@ class Package(unittest.TestCase):
     def test_an_allowed_licence_the_package_does_not_name_needs_a_text(self):
         self.write("src/odd.rs", "// SPDX-License-Identifier: ISC\n")
         self.assert_problem("src/odd.rs is ISC, not MIT as the package")
+        # Reviewed, it is nobody's decision: deny.toml allows it.
+        self.text("isc", ISC)
+        file = {"path": "src/odd.rs", "licence": "ISC", "text": "isc", "why": "from elsewhere"}
+        self.data["crate"] = [{"name": "thing", "versions": ["1.0.0"], "file": [file]}]
+        made = self.notices()
+        self.assertEqual((made.problems, made.open), ([], []))
 
     def test_what_does_not_go_with_the_programs_licence_is_an_error(self):
         """The programs are passed on under version 3 of the GPL: GPL-2.0-only cannot be in one,
