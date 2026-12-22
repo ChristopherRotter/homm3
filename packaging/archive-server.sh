@@ -15,7 +15,8 @@
 #   example.toml       crates/h3-server/server.example.toml with this folder's paths
 #   packs/             the content packs, as committed (decision 5: the harvested ones too)
 #   README.md          crates/h3-server/README.md, the operator's page
-#   LICENSE, NOTICES.txt (packaging/notices.py's, or --notices'), Cargo.lock
+#   LICENSE-GPL-3.txt, LICENSE-GPL-2.txt: the program's licence, and its source's
+#   NOTICES.txt (packaging/notices.py's, or --notices'), Cargo.lock
 #   SOURCE.txt         where this very commit's source is (packaging/source.py's, or --source's)
 #   h3-server.service  on Linux: the systemd unit, packaging/server/
 #   web/               web/dist/, the portal and the operator's page, once E21 has built it here
@@ -132,7 +133,10 @@ text() {
 text "$notices" notices.py NOTICES.txt ${release:+--release}
 text "$source" source.py SOURCE.txt ${release:+--release "$release"}
 
-cp LICENSE Cargo.lock "$folder/"
+# What the program is passed on under, and what its source is (notices.toml's [licence]).
+cp packaging/licences/gpl-3.0.txt "$folder/LICENSE-GPL-3.txt"
+cp LICENSE "$folder/LICENSE-GPL-2.txt"
+cp Cargo.lock "$folder/"
 cp crates/h3-server/README.md "$folder/README.md"
 # What git tracks and nothing else: a pack folder may hold somebody's own files.
 git ls-files -z -- packs packaging/server | while IFS= read -r -d '' file; do

@@ -14,7 +14,8 @@
 #   README.txt         the player's page, beside this script
 #   data/clients/      the asset tables, layouts and texts the program reads
 #   data/packs/        the content packs of the original's rules: base, ab, sod
-#   LICENSE, NOTICES.txt (packaging/notices.py's, or --notices'), Cargo.lock (the clients')
+#   LICENSE-GPL-3.txt, LICENSE-GPL-2.txt: the program's licence, and its source's
+#   NOTICES.txt (packaging/notices.py's, or --notices'), Cargo.lock (the clients')
 #   SOURCE.txt         where this very commit's source is (packaging/source.py's, or --source's)
 #
 # The program finds data/ beside itself (`h3_battle_client::assets::clients_dir`). The viewers
@@ -134,7 +135,10 @@ text() {
 text "$notices" notices.py NOTICES.txt ${release:+--release}
 text "$source" source.py SOURCE.txt ${release:+--release "$release"}
 
-cp LICENSE clients/Cargo.lock packaging/client/README.txt "$folder/"
+# What the program is passed on under, and what its source is (notices.toml's [licence]).
+cp packaging/licences/gpl-3.0.txt "$folder/LICENSE-GPL-3.txt"
+cp LICENSE "$folder/LICENSE-GPL-2.txt"
+cp clients/Cargo.lock packaging/client/README.txt "$folder/"
 
 # What the program reads, by name, and only as git tracks it: `h3-client check` says when one is
 # missing. The harness's files under clients/map (situations, timelines, games) stay out.
@@ -147,6 +151,8 @@ for path in "${data[@]}"; do
     [ -n "$(git ls-files -- "$path")" ] || fail "$path: not in this checkout"
 done
 git ls-files -z -- "${data[@]}" | while IFS= read -r -d '' file; do
+    # The objective map generator's (E30), which the client does not have.
+    case "$file" in packs/*/rmg-presets.toml) continue ;; esac
     mkdir -p "$folder/data/$(dirname "$file")"
     cp "$file" "$folder/data/$file"
 done

@@ -9,8 +9,8 @@
 # default target/package/homm3-server-<version>-image.tar, puts nothing into docker's own store and
 # pushes nothing, and prints the file's path and the image's digest, one line each, on standard
 # output. Beside it goes what an operator needs to run it, homm3-server-<version>-compose.tar.gz:
-# compose.yaml with this version and digest, Caddyfile, server.toml, and the server's README.md, which
-# compose.yaml refers to.
+# compose.yaml with this version and digest, Caddyfile, server.toml, the licences' texts, and the
+# server's README.md, which compose.yaml refers to.
 #
 # It needs docker with buildx and a builder that writes OCI archives: docker's own where it keeps
 # its images in containerd (Docker 29's default), else one of the `docker-container` driver. No
@@ -89,14 +89,19 @@ out=${out:-$root/target/package/homm3-server-$version-image.tar}
 mkdir -p "$(dirname "$out")"
 out=$(cd "$(dirname "$out")" && pwd)/$(basename "$out")
 
+# Where its source is, beside the image as the registry shows it (GPL version 3, section 6, d): the
+# release's page or, of a trial's archives, the commit.
+source=$(grep -E -m 1 -o 'https://[^ ]+/releases/tag/[^ ]+' "$context"/*/SOURCE.txt -h | head -n 1) ||
+    source=https://github.com/ChristopherRotter/homm3/tree/$commit
 about=(
     "org.opencontainers.image.title=homm3-server"
-    "org.opencontainers.image.description=An unofficial game server for the rules of Heroes of Might and Magic III. Not made, endorsed or supported by the game's publisher; it holds no file of the game."
+    "org.opencontainers.image.description=An unofficial game server for the rules of Heroes of Might and Magic III. Not made, endorsed or supported by the game's publisher; it holds no file of the game. Its source: $source"
     "org.opencontainers.image.source=https://github.com/ChristopherRotter/homm3"
     "org.opencontainers.image.documentation=https://github.com/ChristopherRotter/homm3/blob/$commit/crates/h3-server/README.md"
     "org.opencontainers.image.version=$version"
     "org.opencontainers.image.revision=$commit"
-    "org.opencontainers.image.licenses=GPL-2.0-or-later AND MPL-2.0"
+    # The program's (packaging/notices.toml), and Mozilla's for the root certificates.
+    "org.opencontainers.image.licenses=GPL-3.0-only AND MPL-2.0"
 )
 options=()
 for line in "${about[@]}"; do
@@ -116,10 +121,11 @@ digest=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["conta
 # What goes beside the image: the compose example, its image pinned.
 bundle=homm3-server-$version-compose
 mkdir "$work/$bundle"
-cp "$here/Caddyfile" "$work/server.toml" "$root/LICENSE" "$work/$bundle/"
+cp "$here/Caddyfile" "$work/server.toml" "$work/$bundle/"
 # The archives' own page, the same in each.
 page=("$context"/*/README.md)
 cp "${page[0]}" "$work/$bundle/README.md"
+cp "$(dirname "${page[0]}")"/LICENSE-GPL-[23].txt "$work/$bundle/"
 sed -E "s#^( *image: ghcr\.io/[^/]+/homm3-server):[^ ]+\$#\1:$version@$digest#" \
     "$here/compose.yaml" > "$work/$bundle/compose.yaml"
 grep -q "homm3-server:$version@$digest\$" "$work/$bundle/compose.yaml" ||
