@@ -24,7 +24,7 @@ use h3_protocol::session::game::{
 };
 use h3_protocol::session::{ConnId, Outbound};
 use h3_protocol::wire::game::{
-    Answer, ChestChoice, Computer, GameEvent, GameQuestion, MapIdentity,
+    Answer, ChestChoice, Computer, GameEvent, GameQuestion, MapIdentity, SeatKind,
 };
 use h3_protocol::wire::{GameOption, PackRef, Phase, Refusal, WireU64};
 use tungstenite::Message;

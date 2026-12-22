@@ -509,7 +509,7 @@ fn a_battle_turns_targets_whole_are_bounded_for_a_hero_of_every_spell() {
         (a.effects.iter()).any(|e| matches!(e, h3_content::CompiledHeroEffect::SpellBook))
     };
     let book = core.artifacts().iter().position(is_book).unwrap();
-    let book = h3_contracts::ArtifactTypeId::from_index(book).unwrap();
+    let book = h3_content::ArtifactTypeId::from_index(book).unwrap();
     let worn = h3_heroes::wearing(core, &[book.into()]);
     for hero in &mut setup.heroes {
         hero.details.primary = Some([1, 1, 99, 99]);
