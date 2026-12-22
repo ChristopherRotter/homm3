@@ -292,6 +292,31 @@ async fn a_client_plays_the_bot_on_a_field_of_random_obstacles() {
     fetched_replay(&mut a, &config, game).await;
 }
 
+/// A siege has no random obstacles (BAT-GEO-004): a scenario that asks for them starts every time,
+/// where the terrain's would now and then lie on the walls and the game be refused (E22 M1 T5's
+/// trial met it).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_siege_draws_no_obstacles_onto_its_walls() {
+    let limits = Limits {
+        games_per_address: 16,
+        ..fast()
+    };
+    let mut config = config(limits);
+    let siege = root().join("packs/synthetic/scenarios/siege.toml");
+    let siege = std::fs::read_to_string(siege).unwrap();
+    let asked = siege.replacen("[scenario]\n", "[scenario]\nrandom_obstacles = true\n", 1);
+    std::fs::create_dir_all(&config.server.data).unwrap();
+    config.offers[0].scenario = config.server.data.join("siege.toml");
+    std::fs::write(&config.offers[0].scenario, asked).unwrap();
+    let running = start(&config).await.unwrap();
+    for _ in 0..12 {
+        // The seat and the battle's snapshot: the game's thread draws the obstacles after its
+        // `GameCreated`.
+        created(&running, "pvp", Seat::Attacker).await;
+    }
+    running.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn spectators_watch_a_hosted_game_within_its_limit() {
     let limits = Limits {

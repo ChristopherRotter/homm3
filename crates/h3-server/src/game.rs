@@ -330,7 +330,7 @@ impl Offer {
         Ok(Self {
             id: config.id.clone(),
             scenario: def.id,
-            random_obstacles: def.random_obstacles && setup.terrain.is_some(),
+            random_obstacles: def.random_obstacles,
             ruleset: Arc::new(ruleset),
             setup,
             bots: config.bots.clone(),
@@ -439,9 +439,10 @@ impl Prepared {
         (watchable, bots): (bool, [bool; 2]),
     ) -> Result<Self, Error> {
         let mut setup = offer.setup.clone();
-        if let (true, Some(terrain)) = (offer.random_obstacles, setup.terrain) {
+        if offer.random_obstacles {
             let mut rng = Rng::for_stream(os_u64()?, StreamId::OBSTACLES);
-            setup.obstacles = h3_battle::generate_obstacles(&offer.ruleset, terrain, &mut rng);
+            // The setup's, not its terrain's alone: none in a siege, a special battlefield's own.
+            setup.obstacles = h3_battle::generate_setup_obstacles(&offer.ruleset, &setup, &mut rng);
         }
         let seed = os_u64()?;
         BattleState::new(&offer.ruleset, &setup, seed)
