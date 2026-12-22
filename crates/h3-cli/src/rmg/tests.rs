@@ -388,7 +388,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     for name in ["template", "generator", "profile", "settings", "seed"] {
         assert_eq!(line(&map, name), line(&original, name));
     }
-    assert_eq!(line(&map, "objective"), "1");
+    assert_eq!(line(&map, "objective"), "2");
     // The preset's values, whatever they are tuned to.
     let packs =
         [("base", ""), ("ab", ""), ("sod", h3_pack_rmg::SOD_PRESETS)].map(|(id, presets)| {
@@ -404,7 +404,10 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     assert_eq!(map.settings.generator, Generator::Objective(objectives));
     let text = objective::options_line(&objectives);
     assert_eq!(format!("objectives: {}\n", line(&map, "objectives")), text);
-    assert!(text.contains(" --sea 2000,5000 --work "), "{text}");
+    assert!(
+        text.contains(" --sea 2000,5000 --gate-room 60 --work "),
+        "{text}"
+    );
     assert_eq!(again(&map, &dir), map);
     // The report: every objective on a line, one level's `levels` without a score.
     let report = map.report.as_ref().unwrap();
@@ -456,7 +459,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
         line(&map, "objectives"),
         format!(
             "--weight teleports=4,size=2,sea=3 --bound size=10000,spread=0 --sea 3000,3000 \
-             --work 1000 --tries 2 --template {index}"
+             --gate-room 0 --work 1000 --tries 2 --template {index}"
         )
     );
     assert_eq!(again(&map, &dir), map);
@@ -486,6 +489,8 @@ fn values_by_hand_and_a_named_template_are_taken() {
         "size=none",
         "--sea",
         "1,2",
+        "--gate-room",
+        "7",
     ]))
     .unwrap();
     let options = GenerateOptions {
@@ -504,7 +509,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
     let o = asked.resolve(&options, &part, &settings).unwrap();
     assert_eq!(
         objective::options_line(&o),
-        "objectives: --weight teleports=3,size=5 --sea 1,2 --work 1000 --tries 2\n"
+        "objectives: --weight teleports=3,size=5 --sea 1,2 --gate-room 7 --work 1000 --tries 2\n"
     );
     // A template by its index, `#` before it or not, one of two of a name, and one whose name has
     // a line break in the table.
@@ -560,6 +565,16 @@ fn bad_objective_arguments_are_refused_with_a_message() {
             "--sea",
             "1,2,3",
             "--sea: `1,2,3` is neither a target nor `normal,islands`",
+        ),
+        (
+            "--gate-room",
+            "x",
+            "--gate-room: `x` is not a number in range",
+        ),
+        (
+            "--gate-room",
+            "401",
+            "the generation: settings: the gates' room 401: at most 400 cells",
         ),
         ("--work", "x", "--work: `x` is not a number in range"),
         ("--tries", "256", "--tries: `256` is not a number in range"),

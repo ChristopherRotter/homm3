@@ -4,10 +4,10 @@
 
 use h3_rmg::{
     AIMS, COST_WHOLE, Cells, CrtRand, Fit, GenerateError, GeneratedMap, Generator, LayoutMeasure,
-    LayoutObjective, LayoutReport, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MapFormat, MapSize, NoTrace,
-    Objectives, Placement, Preset, Probe, SEA_TARGETS, SITE_TEMPLATE, SITE_ZONE_POSITION, Settings,
-    SettingsError, StepState, Trace, Water, ZoneGenerator, generate, kept_templates,
-    resolve_random,
+    LayoutObjective, LayoutReport, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MapFormat,
+    MapSize, NoTrace, Objectives, Placement, Preset, Probe, SEA_TARGETS, SITE_TEMPLATE,
+    SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, Water, ZoneGenerator, generate,
+    kept_templates, resolve_random,
 };
 use proptest::prelude::*;
 
@@ -155,6 +155,8 @@ fn the_default_preset_is_the_labs() {
     );
     assert_eq!(preset.bounds, [None; AIMS]);
     assert_eq!((preset.sea, preset.tries), (SEA_TARGETS, 1));
+    // Room for gates between the levels (E30 decision 16).
+    assert_eq!(preset.gate_room, 60);
     assert!(preset.work.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
     assert!(preset.work.iter().all(|w| w[0] < w[1]));
 }
@@ -184,6 +186,7 @@ fn the_synthetic_presets_are_as_written() {
             weights: set(&[(teleports, 3), (size, 1)]).map(Option::unwrap_or_default),
             bounds: set(&[(size, 9_000)]),
             sea: [1_500, 4_500],
+            gate_room: 30,
             work: [
                 [1_000, 2_000],
                 [3_000, 4_000],
@@ -210,6 +213,7 @@ fn malformed_presets_are_refused() {
         ("tries = 2", "tries = 256"),
         ("tries = 2", "attempts = 2"),
         ("normal = 1500, ", ""),
+        ("gate_room = 30\n", ""),
         ("medium = [3000, 4000]", "medium = [3000]"),
         ("weight = 3", "weight = -3"),
         ("weight = 3", "value = 3"),
@@ -252,6 +256,10 @@ fn malformed_presets_are_refused() {
     assert_eq!(
         with("[7000, 8000]", "[7000, 8000000000]"),
         preset(SettingsError::Work(8_000_000_000))
+    );
+    assert_eq!(
+        with("gate_room = 30", "gate_room = 401"),
+        preset(SettingsError::GateRoom(401))
     );
     assert!(matches!(
         presets(&[("", SYNTHETIC_PRESETS)]),
@@ -745,19 +753,21 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
         proptest::collection::vec(weight, AIMS),
         proptest::collection::vec(proptest::option::of(0u16..=10_000), AIMS),
         [0u16..=10_000, 0u16..=10_000],
+        prop_oneof![1 => Just(0u16), 1 => Just(60u16), 1 => 0u16..=MAX_GATE_ROOM],
         // Half of them search on drawn maps too: the first takes 7 776 (S) to 290 304 (XL) pairs of
         // work.
         prop_oneof![0u64..=20_000, 300_000u64..=2_000_000],
         1u8..5,
     );
-    let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..6).prop_map(Some)];
+    let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..7).prop_map(Some)];
     (good, spoiled, 0..AIMS).prop_map(
-        |((template, weights, bounds, sea, work, tries), spoiled, k)| {
+        |((template, weights, bounds, sea, gate_room, work, tries), spoiled, k)| {
             let mut o = Objectives {
                 template,
                 weights: core::array::from_fn(|k| weights[k]),
                 bounds: core::array::from_fn(|k| bounds[k]),
                 sea,
+                gate_room,
                 work,
                 tries,
             };
@@ -768,6 +778,7 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
                 Some(2) => o.bounds[k] = Some(10_001),
                 Some(3) => o.sea[k % 2] = 10_001,
                 Some(4) => o.work = MAX_WORK + 1,
+                Some(5) => o.gate_room = MAX_GATE_ROOM + 1,
                 Some(_) => o.tries = (k as u8 % 2) * (MAX_TRIES + 1),
             }
             o

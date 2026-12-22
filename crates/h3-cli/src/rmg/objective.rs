@@ -4,14 +4,15 @@
 //!
 //! Any of these options turns it on. `--preset` takes a pack's preset
 //! (`<packs-dir>/<id>/rmg-presets.toml`) and the others override its values. Without one, a weight
-//! not given is 0, nothing is bounded, the sea's targets are the original's means, and `--work` and
-//! `--tries` are needed: nothing else says how long the search may take.
+//! not given is 0, nothing is bounded, the sea's targets are the original's means, gates get no room,
+//! and `--work` and `--tries` are needed: nothing else says how long the search may take.
 //!
 //! - `--template`: a template's name, its words with one space between; `name#k`, the k-th of that
 //!   name from 1 (two are both named 6LM10); or its index in the part's table, `41` or `#41`.
 //! - `--weight name=n,…` and `--bound name=n|none,…`: per objective ([`LayoutObjective`]), each as
 //!   often as wanted, a later value over an earlier one.
 //! - `--sea n` or `--sea normal,islands`: the sea's targets, with one value both.
+//! - `--gate-room n`: the cells two connected zones on two levels get one above the other for a gate.
 //!
 //! Bounds and targets are in ten-thousandths, as in the presets' file; the report is in per cent.
 
@@ -25,8 +26,15 @@ use h3_rmg::{
 use super::{Args, GenerateOptions, pack_texts};
 
 /// The options that ask for the objective generator.
-pub(super) const OPTIONS: [&str; 7] = [
-    "preset", "template", "weight", "bound", "sea", "work", "tries",
+pub(super) const OPTIONS: [&str; 8] = [
+    "preset",
+    "template",
+    "weight",
+    "bound",
+    "sea",
+    "gate-room",
+    "work",
+    "tries",
 ];
 
 /// What the options ask of the objective generator, before the packs are read.
@@ -38,6 +46,7 @@ pub struct ObjectiveOptions {
     weights: Vec<(usize, u16)>,
     bounds: Vec<(usize, Option<u16>)>,
     sea: Option<[u16; 2]>,
+    gate_room: Option<u16>,
     work: Option<u64>,
     tries: Option<u8>,
 }
@@ -58,6 +67,10 @@ impl ObjectiveOptions {
                 _ => v.parse().ok().map(Some),
             })?,
             sea: args.get("sea").map(sea).transpose()?,
+            gate_room: args
+                .get("gate-room")
+                .map(|_| args.number("gate-room", 0))
+                .transpose()?,
             work: number("work")?,
             tries: args
                 .get("tries")
@@ -94,6 +107,7 @@ impl ObjectiveOptions {
                 weights: [0; AIMS],
                 bounds: [None; AIMS],
                 sea: SEA_TARGETS,
+                gate_room: 0,
                 work: self.work.ok_or("--work is needed without --preset")?,
                 tries: self.tries.ok_or("--tries is needed without --preset")?,
             },
@@ -108,6 +122,7 @@ impl ObjectiveOptions {
             out.bounds[k] = bound;
         }
         out.sea = self.sea.unwrap_or(out.sea);
+        out.gate_room = self.gate_room.unwrap_or(out.gate_room);
         out.work = self.work.unwrap_or(out.work);
         out.tries = self.tries.unwrap_or(out.tries);
         Ok(out)
@@ -229,8 +244,8 @@ pub(super) fn options_line(o: &Objectives) -> String {
     let [normal, islands] = o.sea;
     let _ = write!(
         out,
-        " --sea {normal},{islands} --work {} --tries {}",
-        o.work, o.tries
+        " --sea {normal},{islands} --gate-room {} --work {} --tries {}",
+        o.gate_room, o.work, o.tries
     );
     // By its index: the only form that needs no quotes in a shell for every template.
     if let Some(index) = o.template {

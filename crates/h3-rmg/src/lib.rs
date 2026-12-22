@@ -79,6 +79,7 @@ mod pile;
 mod placement;
 mod plan;
 mod probe;
+mod repair;
 mod rivers;
 mod roads;
 mod rock;
@@ -124,8 +125,8 @@ pub use objective::{
     sea_target,
 };
 pub use objectives::{
-    AIMS, COST_WHOLE, Generator, LayoutReport, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MissedBound,
-    Objectives, Preset, RMG_OBJECTIVE_VERSION,
+    AIMS, COST_WHOLE, Generator, LayoutReport, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK,
+    MissedBound, Objectives, Preset, RMG_OBJECTIVE_VERSION,
 };
 pub use objects::{
     ARTIFACT_IDS, NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype,

@@ -20,6 +20,7 @@ fn plain() -> Objectives {
         weights,
         bounds: [None; AIMS],
         sea: [2_000, 5_000],
+        gate_room: 60,
         work: 1_000,
         tries: 4,
     }
@@ -43,6 +44,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         weights: [MAX_WEIGHT; AIMS],
         bounds: [Some(10_000); AIMS],
         sea: [0, 10_000],
+        gate_room: MAX_GATE_ROOM,
         work: MAX_WORK,
         tries: MAX_TRIES,
     };
@@ -92,6 +94,14 @@ fn a_configuration_no_search_could_work_with_is_refused() {
             },
             SettingsError::Sea(10_001),
             "the sea's target 10001: 0 to 10000 ten-thousandths",
+        ),
+        (
+            Objectives {
+                gate_room: MAX_GATE_ROOM + 1,
+                ..ok
+            },
+            SettingsError::GateRoom(401),
+            "the gates' room 401: at most 400 cells",
         ),
         (
             Objectives {
@@ -217,6 +227,7 @@ fn a_preset_is_resolved_for_the_maps_size() {
         weights: plain().weights,
         bounds: [Some(7); AIMS],
         sea: [1, 2],
+        gate_room: 3,
         work: [[1, 2], [3, 4], [5, 6], [7, 8]],
         tries: 5,
     };
@@ -232,10 +243,11 @@ fn a_preset_is_resolved_for_the_maps_size() {
         template: None,
         bounds: [Some(7); AIMS],
         sea: [1, 2],
+        gate_room: 3,
         work: 4,
         tries: 5,
         ..plain()
     };
     assert_eq!(preset.objectives(MapSize::Medium, true), resolved);
-    assert_eq!(RMG_OBJECTIVE_VERSION, 1);
+    assert_eq!(RMG_OBJECTIVE_VERSION, 2);
 }

@@ -45,6 +45,7 @@ use crate::partition::{
 };
 use crate::placement::{Placement, Probe};
 use crate::plan::{Connected, PlanInput, plan, rejoin};
+use crate::repair::Repair;
 use crate::rivers::{RiverFault, RiverInput, rivers};
 use crate::roads::{RoadFault, RoadInput, roads};
 use crate::rock::{shores, underground};
@@ -520,14 +521,16 @@ impl Frame<'_> {
     }
 
     /// From step 1's end to step 6's: `zones` laid out for `template` on the empty map `cells`,
-    /// through the ported steps 2 to 6. Both generators' path; the caller asks the trace whether
-    /// the run stops after step 6 ([`Stream::stop`]), since one try of several does not end it.
+    /// through the ported steps 2 to 6. Both generators' path, an objective map's with its `repair`
+    /// after step 2's cells and step 3's coasts; the caller asks the trace whether the run stops
+    /// after step 6 ([`Stream::stop`]), since one try of several does not end it.
     pub(crate) fn to_step_6<T: Trace>(
         &self,
         stream: &mut Stream<'_, T>,
         mut template: KeptTemplate,
         mut zones: Vec<ZoneGenerator>,
         mut cells: Cells,
+        repair: Option<&Repair>,
     ) -> Result<Laid, GenerateError> {
         let (part, tables, quirks, run) = (self.part, self.tables, self.quirks, self.run);
         stream.end(1, StepState::new(&template, &cells, &zones, &[], None))?;
@@ -539,6 +542,9 @@ impl Frame<'_> {
             &mut zones,
             &mut cells,
         )?;
+        if let Some(repair) = repair {
+            repair.zones(run.water, &template, &zones, &partition.rock, &mut cells);
+        }
         stream.end(2, StepState::new(&template, &cells, &zones, &[], None))?;
         paint(
             stream,
@@ -548,6 +554,7 @@ impl Frame<'_> {
                 tables,
                 zones: &template.zones,
                 polygons: &partition.polygons,
+                repair,
             },
             &mut zones,
             &mut cells,
@@ -781,7 +788,8 @@ pub fn generate<T: Trace>(
     let (laid, report) = match &run.generator {
         Generator::Original => {
             let zones = lay_out(&mut stream, &frame.layout_input(&template))?;
-            (frame.to_step_6(&mut stream, template, zones, cells)?, None)
+            let laid = frame.to_step_6(&mut stream, template, zones, cells, None)?;
+            (laid, None)
         }
         Generator::Objective(objectives) => {
             let kept = best_of_tries(&mut stream, &frame, objectives, &template, &cells)?;
@@ -981,6 +989,7 @@ pub fn generate<T: Trace>(
                 &RiverInput {
                     delta_bound: quirks.is_enabled(RMG_DELTA_BOUND),
                     cosmetic: quirks.is_enabled(RMG_COSMETIC),
+                    leaves_out: report.is_some(),
                 },
                 &mut objects,
                 &mut cells,
