@@ -1,0 +1,106 @@
+# The kit m6a, parts 4 and 5 (Blue's day 1) as the sheet gives them, on `windows-game.toml`'s map.
+wait 3
+key Return
+wait 3
+key e
+wait 1.5
+shot blue-reminder
+key Return
+wait 4
+shot blue-cover
+key Return
+wait 3
+# Part 4: the Elementalist's book, Escape held three seconds (play goes on)
+click 641 260
+wait 1
+key c
+wait 1.5
+shot blue-book
+hold Escape 3
+wait 1
+shot blue-escape-held
+# View Air: the zooms, the minimap, OK
+key c
+wait 1.5
+click 246 123
+wait 2
+shot blue-world
+key 1
+wait 0.7
+shot blue-world-1
+key 4
+wait 0.7
+shot blue-world-4
+drag 660 60 740 140
+shot blue-world-drag
+hold Escape 1.5
+wait 1.5
+shot blue-world-closed
+# Town Portal: the second town, OK; the walk by the mouse at once
+key c
+wait 1.5
+click 332 219
+wait 1.5
+shot blue-portal
+click 300 255
+wait 1
+click 294 482
+wait 2
+shot blue-lands
+click 240 312
+wait 1
+shot blue-path
+click 240 312
+wait 3
+shot blue-walked
+# Part 5: the Wizard, the University, the Tavern
+click 641 228
+wait 1
+click 304 216
+wait 1.5
+click 304 216
+wait 3.2
+shot blue-university
+click 243 362
+wait 1.5
+click 347 422
+wait 1.5
+shot blue-bought
+click 399 434
+wait 1.5
+click 432 344
+wait 1.5
+click 432 344
+wait 4.4
+shot blue-tavern
+rdown 303 379
+wait 1
+shot blue-offer-held
+rup
+wait 1
+click 256 491
+wait 1.5
+shot blue-thieves
+click 771 576
+wait 1.5
+click 303 379
+wait 1
+click 522 430
+wait 2
+shot blue-hired
+quit
+# What play's report must say, in order (play ended by the quit, not by the Escapes held)
+expect End Turn, the turn passed on
+expect the spell book closed
+expect the spell book closed on spell 5
+expect the view of the world shows
+expect the view of the world closed
+expect the spell book closed on spell 9, 2 targets
+expect spell 9 cast at (30, 33, 0)
+expect a walk of 2 tiles, 2 steps taken
+expect the University dialog's University { answer: Buy { slot: 0 } } taken
+expect the tavern dialog opened: rumour
+expect the tavern dialog's offer 0 held
+expect the Thieves' Guild opened at level 2
+expect the tavern dialog's Tavern { answer: Hire { slot: 0 } } taken
+expect play ended: MainMenu

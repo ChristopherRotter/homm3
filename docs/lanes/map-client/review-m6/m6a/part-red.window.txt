@@ -1,0 +1,115 @@
+# The kit m6a, parts 1 to 3 (Red's day 1) as the sheet gives them, on `windows-game.toml`'s map.
+# Points: `windows-game.window.txt`'s header (E24 M6 T7).
+wait 3
+shot red-cover
+key Return
+wait 3
+shot red-map
+# Part 1: the Knight's slot, the necklace onto the pointer, the neck, yes
+click 641 228
+wait 1.5
+click 424 386
+wait 0.5
+move 300 300
+wait 0.5
+shot red-held
+click 530 101
+wait 1.5
+shot red-hat-ask
+key Return
+wait 1
+shot red-hat
+# his first stack's dialog (its creature moves), the right button held on its morale
+click 108 524
+wait 1
+click 108 524
+wait 1.5
+shot red-creature-a
+wait 0.6
+shot red-creature-b
+rdown 163 228
+wait 1
+shot red-popup
+rup
+wait 1
+key Return
+wait 1
+key Return
+wait 1.5
+# Part 2: the Barbarian, the Altar
+click 641 260
+wait 1
+click 432 248
+wait 1.5
+click 432 248
+wait 4.4
+shot red-altar
+click 139 82
+wait 1
+click 436 75
+wait 1
+click 401 539
+wait 1.5
+shot red-level
+click 351 413
+wait 0.5
+key Return
+wait 1.5
+shot red-levelled
+click 647 440
+wait 1
+click 257 144
+wait 1
+drag 354 490 420 490
+shot red-riders
+click 401 539
+wait 1.5
+shot red-riders-given
+key Escape
+wait 1.5
+shot red-altar-left
+# Part 3: the Knight onto the Barbarian, the meeting, an artifact given, the Barbarian dismissed
+click 641 228
+wait 1
+click 560 248
+wait 1.5
+shot red-path
+click 560 248
+wait 5
+shot red-meeting
+click 502 315
+wait 1
+click 70 315
+wait 1
+shot red-given
+click 764 582
+wait 2
+click 641 260
+wait 1
+click 641 260
+wait 1.5
+shot red-barbarian
+click 544 455
+wait 1.5
+shot red-dismiss-ask
+key Return
+wait 0.4
+shot red-dismissing
+wait 2.5
+shot red-dismissed
+quit
+# What play's report must say, in order
+expect the hero screen of hero 0 opened
+expect Manage { manage: Assemble { hero: 0, at: 2 } } taken
+expect the creature dialog's description held
+expect the hero screen hosted
+expect the Altar's Altar { answer: Artifacts
+expect the level-up to level 2 over the Altar's window
+expect the Altar's Altar { answer: Creatures
+expect the Altar's Altar { answer: Leave } taken
+expect the Altar dialog hosted
+expect the meeting of hero 0 with hero 1 opened
+expect the meeting's Manage { manage: Artifact
+expect the meeting dialog hosted
+expect the hero screen closed, hero 1 dismissed
+expect play ended: MainMenu

@@ -1,0 +1,41 @@
+# The kit m6a, part 6 (a minute a turn) as the sheet gives it, on `turn-ends.toml`'s map: the market
+# left open past the minute; a held artifact at the hero screen past the next; the box closing alone.
+wait 3
+key Up
+wait 1.5
+click 174 218
+wait 0.5
+click 545 376
+wait 0.5
+shot timer-market
+wait 30
+shot timer-warned
+wait 25
+shot timer-market-over
+key Return
+wait 4
+shot timer-day-2
+click 641 228
+wait 1.5
+click 424 386
+wait 1
+shot timer-held
+wait 58
+shot timer-held-over
+wait 18
+shot timer-day-3
+click 641 228
+wait 1.5
+shot timer-kept
+key Escape
+wait 1.5
+quit
+expect the market window closed: the turn is over
+expect the turn's time ran out: the expiry's box
+expect End Turn, its time ran out, the viewer's next turn in place
+expect the hero screen closed: the turn is over
+expect the turn's time ran out: the expiry's box
+expect End Turn, its time ran out, the viewer's next turn in place
+expect the hero screen of hero 0 opened
+expect the hero screen closed
+expect play ended: MainMenu
