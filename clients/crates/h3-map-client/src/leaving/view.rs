@@ -96,7 +96,7 @@ fn words<T>(
 /// `told` laid out and told over the map at `t`, closing by itself after `ms`; kept for the
 /// headless check.
 fn say(
-    (painter, replay, start): (&mut Painter<'_>, &mut Replay, &mut Start),
+    (painter, replay, start): View<'_, '_>,
     t: u32,
     told: &Told,
     ms: Option<u32>,
@@ -121,12 +121,12 @@ pub(crate) fn pass(
 ) -> Result<Pass, String> {
     let mut facts = std::mem::take(&mut ending.queue);
     facts.extend(s.told(false));
-    let mut did = stop(s, (painter, replay, start), (t, now), &mut ending.stop, lines)?;
+    let mut did = stop(s, (&mut *painter, &mut *replay, &mut *start), (t, now), &mut ending.stop, lines)?;
     for fact in facts {
         let Some(notice) = words(s, painter, |w| w.fact(fact)) else {
             continue;
         };
-        say((painter, replay, start), t, &notice.told, notice.ms)?;
+        say((&mut *painter, &mut *replay, &mut *start), t, &notice.told, notice.ms)?;
         lines.push(format!("{t} ms: told: {fact:?}"));
         did = Pass::Said;
     }
@@ -156,7 +156,7 @@ pub(crate) fn pass(
         let how = if won { "won" } else { "lost" };
         lines.push(format!("{t} ms: the game is over, {how}: {:?}", result.why));
         if let Some(told) = told {
-            say((painter, replay, start), t, &told, None)?;
+            say((&mut *painter, &mut *replay, &mut *start), t, &told, None)?;
             return Ok(Pass::Said);
         }
     }
