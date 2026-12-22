@@ -2,13 +2,15 @@
 # (a Mage Guild of level 4, no building that a visit shows), Blue's Knight on its entrance from the
 # map's start, no spell book, its army, artifacts and skills the map's (Tactics: the hero screen's
 # button enabled); Blue one team with Red (the map's teams), Tan's hero their enemy (a team alone
-# wins at once); a hero of Red's elsewhere.
+# wins at once); two heroes of Red's elsewhere, the
+# second selected (a hero's selection draws the lists again).
 size = 36
 terrain = "grass"
 explored = "start"
 view = [8, 12, 0]
 heroes = [
     { at = [18, 20], owner = 1, class = 0, map_army = [[0, 20], [4, 6]], map_primary = [3, 2, 1, 2], map_secondary = [[6, 2], [19, 1]], worn = [[0, 19]], backpack = [49] },
+    { at = [5, 5] },
     { at = [5, 8] },
     { at = [33, 33], owner = 2 },
 ]
