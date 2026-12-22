@@ -21,12 +21,12 @@ use crate::window::{Ended, Session as _};
 
 const RED: PlayerId = PlayerId::new(0);
 
-/// Red's two heroes, a Pikeman each, a few steps from Blue's twenty Angels, the computer's: it
+/// Red's two heroes, fifty Pikemen each, a few steps from Blue's five Angels, the computer's: it
 /// beats one and attacks the other in the same turn; each player's town far off.
 const TWICE: &str = "size = 36\nterrain = \"grass\"\n\
-     heroes = [{ at = [5, 5], class = 2, map_army = [[0, 1]] }, \
-     { at = [8, 5], owner = 1, map_army = [[12, 20]] }, \
-     { at = [5, 8], class = 2, map_army = [[0, 1]] }]\n\
+     heroes = [{ at = [5, 5], class = 2, map_army = [[0, 50]] }, \
+     { at = [8, 5], owner = 1, map_army = [[12, 5]] }, \
+     { at = [5, 8], class = 2, map_army = [[0, 50]] }]\n\
      towns = [{ at = [25, 30], faction = 0, owner = 0, buildings = \"fort\" }, \
      { at = [31, 12], faction = 0, owner = 1, buildings = \"fort\" }]\n\
      view = [0, 0, 0]\n";
@@ -79,7 +79,6 @@ fn a_second_attack_before_the_first_battle_s_return_is_fought_after_it() {
     begun(&mut viewed, 2_500, 2);
     let second = defended(&viewed)[1].0;
     assert!(second > first);
-    assert!(viewed.battle(2_600, second).is_none());
     assert!(!viewed.returned(3_000).unwrap());
     let mut seat = viewed.battle(4_000, second).unwrap();
     assert!(!seat.over());
@@ -198,7 +197,10 @@ fn a_view_whose_connection_is_lost_lives_on_and_says_so() {
     assert_eq!(viewed.heard(), []);
     let lines = viewed.dropped(2_100).unwrap();
     assert!(
-        lines.last().unwrap().starts_with("re-joined after message "),
+        lines
+            .last()
+            .unwrap()
+            .starts_with("re-joined after message "),
         "{lines:?}"
     );
     assert_eq!(viewed.walk(2_200, ours, vec![west]).unwrap(), None);
@@ -230,8 +232,7 @@ fn a_command_lost_with_its_connection_is_refused_and_the_view_told_once_it_is_kn
     // stub: MCL-STUB-38 (the view opened again)
     let why = (0..600).find_map(|_| {
         std::thread::sleep(Duration::from_millis(5));
-        assert!(viewed.tick(2_000).unwrap());
-        viewed.dropped(2_000).err()
+        viewed.tick(2_000).err()
     });
     assert!(why.is_some_and(|w| w.contains("MCL-STUB-38")));
     whole(&mut online);
@@ -256,4 +257,40 @@ fn a_setting_the_game_refuses_is_told_and_harms_nothing() {
     assert!(viewed.tick(1_200).unwrap());
     let on = |v: &Viewed<'_, crate::remote::Remote>| v.view().unwrap().quick_combat;
     assert!(on(&viewed));
+}
+
+#[test]
+fn a_connection_cut_inside_a_battle_comes_back_and_the_battle_is_fought_on() {
+    // The client that keeps its frames: Red's battle against monsters, its connection cut before
+    // its first command. The missed frames and the fresh snapshot, which holds the battle, go to
+    // the battle's seat; its turn told again is played, the battle won, one snapshot more in the
+    // record, which is the server's.
+    use crate::hot_seat::tests::walk;
+    use crate::play::tests::{PEASANTS, peasants};
+    use crate::remote::tests::uploaded_pair;
+    let map = peasants("[[13, 20]]", 1_000);
+    let file = MapFile::with("fights-cut", &map, &[PEASANTS]);
+    let (mut online, _blue, host) = uploaded_pair("fights-cut", &file.0, None);
+    let rules = host_rules();
+    let map = PathBuf::from("game 1");
+    let (ours, at) = hero(&online, RED);
+    let north = WirePos { y: at.y - 1, ..at };
+    assert_eq!(online.play(RED, walk(ours, vec![north])).unwrap(), None);
+    let mut kept = Kept::default();
+    let mut viewed = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
+    assert!(viewed.tick(1_000).unwrap());
+    let mut seat = viewed.shown_battle(1_000).unwrap();
+    host.cut(host.seats()[0]);
+    fought_online(&mut viewed, &mut seat, 1_000);
+    assert!(seat.over());
+    assert_eq!(viewed.link_said(), [Linked::Lost, Linked::Back]);
+    assert!(viewed.returned(2_000).unwrap());
+    let lines = viewed.dropped(2_000).unwrap();
+    assert!(
+        lines[0].starts_with("the connection was lost: "),
+        "{lines:?}"
+    );
+    whole(&mut online);
+    let record = online.record(RED).unwrap();
+    assert_eq!(record.matches("\"GameSnapshot\"").count(), 2);
 }

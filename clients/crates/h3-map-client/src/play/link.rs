@@ -10,7 +10,7 @@ use h3_protocol::wire::game::{GameCommand, GameReject};
 use super::{Hosting, Viewed};
 use crate::host::Host as GameHost;
 use crate::hot_seat::Seats;
-use crate::remote::News;
+use crate::remote::{Anew, News};
 
 /// Why the view's command is refused while its connection is lost.
 pub(super) const AWAY: &str = "the connection is lost";
@@ -39,18 +39,15 @@ where
     Seats<H>: Hosting,
 {
     /// What happened to the connection since the last look, kept for the report and the player.
-    /// Whether the seat re-joined.
-    pub(super) fn linked(&mut self) -> bool {
-        let mut back = false;
+    pub(super) fn linked(&mut self) {
         for news in self.hot.news() {
-            back |= matches!(news, News::Back(_));
+            self.kept.back |= matches!(news, News::Back(_));
             self.kept.link.push(match news {
                 News::Lost(_) => Linked::Lost,
                 News::Back(_) => Linked::Back,
             });
             self.kept.notes.extend(news.lines());
         }
-        back
     }
 
     /// The viewer's `command` played ([`Seats::play`]): none when the game took it.
@@ -88,21 +85,23 @@ where
         Ok(())
     }
 
-    /// The view still follows the seat's record: a re-join may begin it anew (the server cut it
-    /// while the seat was away) or tell the end of a command the view gave up.
+    /// The view still follows the seat's messages ([`Hosting::anew`]).
     ///
     /// # Errors
     /// It does not (`MCL-STUB-38`).
     pub(super) fn follows(&mut self) -> Result<(), String> {
-        let first = self.hot.first(self.player);
-        let before = self.kept.begun.replace(first);
-        // stub: MCL-STUB-38 (a re-join whose record the server cut while away: a view rebased)
-        let why = if before.is_some_and(|before| before != first) {
-            "the seat's record begun anew at the re-join (the server cut it while it was away)"
-        } else if self.hot.anew() {
-            "the server took a command the view had given up at the connection's loss"
-        } else {
-            return Ok(());
+        // stub: MCL-STUB-38 (a re-join after which the view opens again)
+        let anew = self.hot.anew();
+        self.linked();
+        let why = match anew {
+            None => return Ok(()),
+            Some(Anew::Cut) => {
+                "the seat's record begun anew at the re-join (the server cut it while it was away)"
+            }
+            Some(Anew::Afresh) => "the game told afresh at the re-join (the server restarted)",
+            Some(Anew::Taken) => {
+                "the server took a command the view had given up at the connection's loss"
+            }
         };
         Err(format!(
             "{}: {why}: the window's view does not follow it yet (MCL-STUB-38)",

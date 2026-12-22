@@ -1693,3 +1693,20 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Server:** T8a and T8b's b1 to b6 need none; b7 (`SeatAway`, `SeatBack`, `GameHost`, an ended game
   kept) is a `cross-lane` pull request of its own.
 - **Not run:** cargo, Wine (the two CPUs were the builders').
+
+### M8 T8a, part 1 — the battles in a row, the connection lost and dialed again (2026-12-22)
+
+- **Built** (branch `map-client/e24-m8-t8a`; design-m8 §8.50 steps 1 and 2, "as built" at its end):
+  `h3-map-client`: `Seats::fights` (a queue; `battle_at`, `battle_ahead`, `began`), `remote/link.rs`
+  (`Gone`, `Anew`, `News`, the dial on a thread, a command under way), the pace, the keep-alive in a
+  wait, `play/link.rs` (the view while away), `connect --lose`. `h3-map-view`: `Said::Link`.
+  `h3-protocol` (`cross-lane`): the last `Snapshot` of a battle that starts and ends in one command.
+- **The reviewers' findings:** R1-1 to R1-9, R5-1, R5-4, R5-6, R6-1, R6-6 (its test), R6-7: fixed, a
+  test each (`remote/tests/lost.rs`, `play/tests/fights.rs`, `hot_seat/tests/fights.rs`, `remote/tests/
+  auto.rs`).
+- **Found on the way:** a restarted server numbers a seat's messages from 1 again, so a re-join that
+  asked for "what came after the last" would have been told nothing; the record is compared now.
+- **Runner:** `judgement-day.online.sh` runs under the server's default message limits.
+- **Checks:** CHECKS
+- **Left:** steps 3 to 6 (a second builder): a re-join inside a battle whole, the view opened again
+  (`MCL-STUB-38`), an attack without a walk, the runner. `MCL-Q171` waits for the user.

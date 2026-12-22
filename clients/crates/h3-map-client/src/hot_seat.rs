@@ -398,7 +398,9 @@ fn turned(message: &ServerMessage) -> Vec<Turned> {
     events
         .iter()
         .filter_map(|e| match e {
-            GameEvent::BattleStarted { heroes, tile, .. } => Some(Turned::Started((*heroes, *tile))),
+            GameEvent::BattleStarted { heroes, tile, .. } => {
+                Some(Turned::Started((*heroes, *tile)))
+            }
             GameEvent::BattleEnded { .. } => Some(Turned::Ended),
             _ => None,
         })
@@ -906,7 +908,10 @@ impl<H: Host> Seats<H> {
     /// The seat of the battle `player`'s message numbered `n` started, wherever it stands in the
     /// row (E24 M8 T8a: loaded ahead of its hand-over), none dropped.
     pub fn battle_ahead(&mut self, player: PlayerId, n: u32) -> Option<GameSeat> {
-        let at = self.fights.iter().position(|f| f.began(player) == Some(n))?;
+        let at = self
+            .fights
+            .iter()
+            .position(|f| f.began(player) == Some(n))?;
         self.seat_of(at)
     }
 
@@ -1572,6 +1577,14 @@ impl<H: Host> Seats<H> {
                     self.hidden_asked(player, question);
                     continue;
                 }
+                // A restarted server's (E24 M8 T8a): what it told before is another record.
+                Told::Afresh(player) => {
+                    if let Some(seat) = self.seats.get_mut(player.index()) {
+                        seat.n = 0;
+                        self.told[player.index()].clear();
+                    }
+                    continue;
+                }
             };
             // A server's own question in a hidden battle (E24 M8 T6c, `GameAsked` with no
             // number; told again after a join): the same.
@@ -1798,11 +1811,11 @@ pub(crate) mod tests {
     use crate::play::tests::{AMBUSH, MapFile, PEASANTS, TWO, peasants};
 
     /// Red's hero with one Peasant a step south of Blue's town with a Castle, garrisoned (E24 M8
-    /// T8a), a town of Red's far off.
+    /// T8a; a town's entrance is two columns left of its anchor), a town of Red's far off.
     pub(crate) const SIEGE: &str = "size = 36\nterrain = \"grass\"\n\
         heroes = [{ at = [10, 11], map_army = [[139, 1]] }, { at = [30, 30], owner = 1 }]\n\
         towns = [{ at = [25, 20], faction = 0, owner = 0, buildings = \"fort\" }, \
-        { at = [10, 10], faction = 0, owner = 1, buildings = \"castle\", garrison = [[0, 50]] }]\n\
+        { at = [12, 10], faction = 0, owner = 1, buildings = \"castle\", garrison = [[0, 50]] }]\n\
         view = [0, 0, 0]\n";
 
     /// A test's human side in its battle: a shot, else an attack, else its first legal command.

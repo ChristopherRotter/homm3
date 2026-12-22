@@ -492,7 +492,9 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
             lines.push(format!("day {}: past the day limit {days}", day(&online)));
             break;
         }
-        if online.dropped(lines)? {
+        let dropped = online.dropped(lines);
+        tell_news(&online, lines);
+        if dropped? {
             continue;
         }
         // The seat left (E24 M8 T8b): its connection alone, or for good at its own turn.
@@ -523,7 +525,9 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         let seat = online.seat(player).ok_or("the seat")?;
         let command = plain(seat).ok_or("a turn without an End Turn or an answer")?;
         let (end, today) = (matches!(command, GameCommand::EndTurn {}), day(&online));
-        if let Some(code) = online.play(player, command)? {
+        let played = online.play(player, command);
+        tell_news(&online, lines);
+        if let Some(code) = played? {
             return Err(format!(
                 "the game rejects the plain player's command: {code:?}"
             ));

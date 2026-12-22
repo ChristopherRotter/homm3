@@ -3777,6 +3777,76 @@ watching on after an elimination (a spectator's view, E24 "Later"); the original
 undone turn (`MCL-Q152`); a save file of a server's game (its state is the server's alone); T7c's
 list marking a kept or paused game.
 
+#### T8a, part 1 as built: the battles in a row, the connection lost and dialed again (M8 T8a, 2026-12-22)
+
+Steps 1 and 2 above, with the reviewers' findings on the same code (R1-1 to R1-9, R5-1, R5-4, R5-6,
+R6-1, R6-6's test, R6-7). Steps 3 to 6 follow in a second builder's hands. *Provisional*, as every
+shape here.
+
+**The battles in a row** (`hot_seat.rs`). `Seats::fights`, a queue; the front is the one shown.
+- `Seats::keep` reads a message's battle events in their order (`turned`): an end closes the battle
+  the same message started, else the player's first open one, which keeps the message; a start is held
+  (`Opening`) until its `Snapshot`. Only what the session tells between a command's events and that
+  snapshot (`GameReveal`, `GameDecision`, `GameFacts`, `GameArmies`, `GameDetails`, `GameQuests`) is
+  held with it; anything else says that none comes, so no wait stands for one (R1-2).
+- `Session::battle(now, battle)` and `opening(battle)` name the battle by the number of the
+  `GameEvents` that began it (`Seats::battle_at`, `battle_ahead`, `began`); the hidden pass reads the
+  front. `returned` hands the front back. A battle seat sends nothing for a battle that is over (over
+  the wire the frames that came are read first): the server would play it in the next one.
+- **A battle over before its first command** (R1-2; `GameSession::tell`, `cross-lane` server): a
+  siege's towers, or a Ballista, shoot before every stack inside `BattleState::start`, so a lone weak
+  stack falls in the walk that begins the battle. The session withheld the ended battle's last
+  `Snapshot` whenever the same events held a start; now only where another battle started after it.
+  Its owner is told one `Snapshot` right after the events, as after any battle's end; a player who
+  does not fight it is told what it was before, a spectator the copies of both. No message is new and
+  no number changes meaning; a record that holds such a battle has one message more. The reader
+  (`h3_view::game_record`) already took it.
+
+**The link** (`remote/link.rs`; its text has the whole). `Remote::link` is `Up(Connection)` or
+`Down`. A loss: the socket's end, nothing heard for `SILENCE` (a ping counts; looked at by every
+pass, R1-6), the goodbyes `Shutdown`, `IdleTimeout`, `TooSlow`, `Left`. Then a dial a second on a
+thread of its own (`redial`: the dial, the join by the token, the record). While down, `drain`,
+`wait` (`false` after `IN_PLACE`, 3 s), a query, a chat line and a ping are no error: the query and
+the line go once the seat is back. `down()` is false once the seat is `Gone` or the game over.
+- **`Gone`** has one more case than the design: `Fault`, the server at the address not the one it was
+  (its key, its protocol) or its record unreadable, which would fail alike every second.
+- **A command under way:** sent again with its number only if the server had it not. Past `IN_PLACE`
+  the map's is refused in the view ("the connection is lost") and never sent again; a battle seat's
+  and a setting go at the re-join, since the seat waits for its answer.
+- **The record at the re-join** (`fetch`): it is the seat's own where it holds the last four
+  messages the seat has. Else the view must open again (`Remote::anew`, the reason `Anew`): `Cut` (a snapshot past
+  a gap), `Afresh` (**a restarted server numbers from 1 again**: `Told::Afresh` begins the seat's
+  record again), `Taken` (a command given up that the server took). Until step 4 the window's play
+  ends with `MCL-STUB-38` there (`Viewed::follows`); a headless seat plays on.
+- **The pace** (R1-1): what the seat sends goes through `h3_view::remote::Pace` (ten messages in any
+  second, in order), released at each call. A turn of a hero with twenty castable spells is asked in
+  21 queries, so its last targets come after two seconds: `MCL-Q171`.
+- **The keep-alive** (R1-3) goes inside a wait too.
+- **Around it:** `Seats::play` waits for the turn the seat owes before it refuses (R1-4); a snapshot
+  forgets the clock (R1-5); a script's `auto` line waits as its battle lines do (R1-7); the chat's
+  lines around a join are kept (R1-8); no number overflows (R1-9); a refused or unsent Quick Combat
+  setting is a line of the report and goes again at the next close (R6-7).
+- **Told:** `News` for the report; for the player `Said::Link` in the chat, or the battle's log
+  (`Session::link_said`): `map.link.lost`, `map.link.back` (MCL-Q146). A planned `--drop` says
+  neither. **Sounds:** the chat's `sysmsg.wav`; none new.
+- **Headless:** a session without a window waits up to five minutes for its server
+  (`Remote::unattended`), then fails. `connect --lose <day>` closes the connection for two seconds.
+
+**The loopback host** (`remote/tests/faults.rs`): a rate limit, pings, an idle time, `deaf`, `cut`,
+silent connections, a connection cut before or after a command, late turns, a line behind a join, a
+restart from the journal, bounded records and commands.
+
+**For steps 3 to 6:**
+- A connection cut inside a battle already comes back for the client that kept its frames
+  (`a_connection_cut_inside_a_battle_comes_back_and_the_battle_is_fought_on`); its report's lines come
+  after the battle (`Viewed::dropped`), its chat lines in the log. Open: a battle that ended while the
+  seat was away past a gap or a restart (the front stays open: its snapshot holds no battle), the
+  question told again (`GameAsked` with a number, ignored outside `Remote::auto`), the client that
+  kept nothing.
+- `Fight::key` is `None` for a battle whose start is not known; no one opens such a one yet.
+- Step 4 reads `Hosting::anew` in place of `Viewed::follows`' error; `Remote::anew` gives each reason
+  once. A restart gives `Afresh` always, so step 6's runner needs step 4.
+
 #### T8b as built: b1 to b5 (2026-12-22, *provisional* throughout)
 
 - **Leaving calls** (`remote/leave.rs`): `Remote::resign` (none, or the game's refusal; the seat

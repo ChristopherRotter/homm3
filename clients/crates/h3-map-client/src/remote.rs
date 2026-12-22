@@ -72,9 +72,8 @@ use h3_game::GameRuleset;
 use h3_map_view::hero::Held;
 use h3_protocol::upload;
 use h3_protocol::wire::game::{
-    GameAnswer, GameCommand, GameEvent, GameManifest, GameQuery, GameReject, HostRules, MapGameInfo,
-    MapOffer,
-    OfferClock,
+    GameAnswer, GameCommand, GameEvent, GameManifest, GameQuery, GameReject, HostRules,
+    MapGameInfo, MapOffer, OfferClock,
 };
 use h3_protocol::wire::{ClientMessage, OptionValue, Query, ServerMessage, Target, is_line};
 use h3_view::remote::{Client, Content, Note, Pace};
@@ -89,7 +88,7 @@ mod link;
 pub(crate) mod tests;
 
 pub use leave::Pausing;
-pub use link::{Gone, News};
+pub use link::{Anew, Gone, News};
 use link::{Failed, IN_PLACE, Link, Unanswered};
 
 /// The program's name in the hello.
@@ -103,6 +102,10 @@ pub const SILENCE: Duration = net::SILENT;
 /// §8.33, *provisional*): well inside the server's idle timeout (300 s by default), a message a
 /// minute at most.
 pub const KEEP_ALIVE: Duration = Duration::from_secs(60);
+
+/// The most frames kept to know the seat's record again by at a re-join (*provisional*: two games'
+/// records with as many alike in the same places are alike).
+const KEPT: usize = 4;
 
 /// How long a wait stands while messages wait for the seat's pace, before it looks again.
 const TICK: Duration = Duration::from_millis(20);
@@ -177,9 +180,10 @@ pub struct Remote {
     /// of the record, so that its accepted commands are numbered as `h3-server record` numbers a
     /// replay's, from 1 without a gap).
     seq: Cell<u32>,
-    /// The number of the last frame told the seat (E24 M8 T4c): a re-join's record adds what
-    /// came after it.
-    told: Cell<u32>,
+    /// The last frames told the seat, at most [`KEPT`], oldest first (E24 M8 T4c the last one's
+    /// number; whole since T8a): a re-join's record adds what came after them, and is another one
+    /// where it holds others in their places.
+    told: RefCell<VecDeque<ServerMessage>>,
     /// What came and was not told yet (a query's wait reads past frames).
     pending: RefCell<VecDeque<ServerMessage>>,
     /// The battle seats' commands sent (E24 M8 T4b): each one's number on the wire and the
@@ -231,7 +235,11 @@ pub struct Remote {
     /// The command left at a loss, and whether the server had taken one left before
     /// ([`Remote::anew`]).
     unanswered: RefCell<Option<Unanswered>>,
-    anew: Cell<bool>,
+    anew: Cell<Option<Anew>>,
+    /// The next frame told begins the seat's messages again from number 1 ([`Told::Afresh`]).
+    afresh: Cell<bool>,
+    /// The record began anew at the last re-join.
+    renewed: Cell<bool>,
     /// The chat lines typed while the seat was away, each with its addressee.
     unsaid: RefCell<Vec<(Option<u8>, String)>>,
     /// How long a call under way at a loss waits, and how long an unattended session dials at all.
@@ -280,10 +288,10 @@ impl Remote {
     pub fn join(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<Self, String> {
         let (connection, mut joined) = open(dial, lines).map_err(Failed::text)?;
         let last = joined.last.unwrap_or(0);
-        let missed = fetch(&connection, last.saturating_add(1), 0).map_err(Failed::text)?;
+        let fetched = fetch(&connection, last.saturating_add(1), &[]).map_err(Failed::text)?;
         joined.token = joined.token.or_else(|| dial.token.map(str::to_owned));
         let redial = Redial::of(dial.address, dial.name, dial.pins);
-        Ok(Self::begun(connection, joined, missed, redial))
+        Ok(Self::begun(connection, joined, fetched.missed, redial))
     }
 
     /// The seat `joined` over `connection`, which has told it what follows its `GameJoined`; what it
@@ -303,7 +311,7 @@ impl Remote {
             manifest: joined.manifest,
             clock: Cell::new(joined.clock),
             seq: Cell::new(joined.last.unwrap_or(0)),
-            told: Cell::new(0),
+            told: RefCell::new(VecDeque::new()),
             pending: RefCell::new(missed.into()),
             battle: RefCell::new(Vec::new()),
             sent: RefCell::new(VecDeque::new()),
@@ -327,7 +335,9 @@ impl Remote {
             news: RefCell::new(Vec::new()),
             accepted: Cell::new(joined.last.unwrap_or(0)),
             unanswered: RefCell::new(None),
-            anew: Cell::new(false),
+            anew: Cell::new(None),
+            afresh: Cell::new(false),
+            renewed: Cell::new(false),
             unsaid: RefCell::new(Vec::new()),
             in_place: Cell::new(IN_PLACE),
             give_up: Cell::new(None),
@@ -367,11 +377,17 @@ impl Remote {
     /// As [`Remote::join`]'s; a seat without a token (an account's: E28).
     pub fn rejoin(&mut self, dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(), String> {
         self.redial = Redial::of(dial.address, dial.name, dial.pins);
-        // What it received already is kept (the chat's lines come in no record), then the
-        // connection dropped, so that the server holds the seat with none until the join.
-        while let Some(Incoming::Message(message)) = self.polled() {
-            if let Some(message) = self.came(*message) {
-                self.pending.borrow_mut().push_back(message);
+        // What it received already and no record holds is kept (the chat's lines, the answers), then
+        // the connection dropped, so that the server holds the seat with none until the join.
+        while let Some(incoming) = self.polled() {
+            match incoming {
+                Incoming::Message(message) => {
+                    let said = |m: &ServerMessage| matches!(m, ServerMessage::Said { .. });
+                    let message = self.came(*message).filter(said);
+                    self.pending.borrow_mut().extend(message);
+                }
+                Incoming::Heard => {}
+                Incoming::Closed(_) => break,
             }
         }
         self.unlink("the connection dropped", Duration::ZERO);
@@ -540,7 +556,10 @@ impl Remote {
             self.flush();
             let quiet = from.max(self.heard_at.get()).elapsed();
             let left = within.saturating_sub(quiet);
-            let speaks = self.keep_alive.get().saturating_sub(self.quiet.get().elapsed());
+            let speaks = self
+                .keep_alive
+                .get()
+                .saturating_sub(self.quiet.get().elapsed());
             let paced = self.pace.borrow().waiting() > 0;
             let step = left.min(speaks).min(if paced { TICK } else { left });
             let incoming = match &*self.link.borrow() {
@@ -695,8 +714,11 @@ impl Remote {
     /// The server refused something this seat asked.
     fn tell(&self, message: ServerMessage, told: &mut Vec<Told>) -> Result<(), String> {
         match message {
-            m if let Some(n) = number(&m) => {
-                self.told.set(n);
+            m if number(&m).is_some() => {
+                if self.afresh.take() {
+                    told.push(Told::Afresh(self.player));
+                }
+                self.remember(&m);
                 self.over.set(self.over.get() || ends(&m));
                 told.push(Told::Frame(self.player, m));
             }
@@ -947,7 +969,10 @@ impl Host for Remote {
             let message = match self.take(self.silence.get()) {
                 Ok(message) => message,
                 Err(why) => {
-                    self.under_way(given, why)?;
+                    if self.under_way(given, why)? {
+                        self.drain(told)?;
+                        return Ok(Ok(()));
+                    }
                     continue;
                 }
             };
@@ -1088,7 +1113,10 @@ impl Host for Remote {
             let message = match self.take(self.silence.get()) {
                 Ok(message) => message,
                 Err(why) => {
-                    self.under_way(given, why)?;
+                    if self.under_way(given, why)? {
+                        self.drain(told)?;
+                        return Ok(AutoPlayed::Nothing);
+                    }
                     continue;
                 }
             };
@@ -1335,15 +1363,26 @@ fn answer(connection: &Connection) -> Result<ServerMessage, Failed> {
     }
 }
 
+/// What a seat's record holds that its client has not ([`fetch`]).
+#[derive(Debug, Default)]
+struct Fetched {
+    /// The messages to tell, in order.
+    missed: Vec<ServerMessage>,
+    /// They follow the client's last one; else the record began anew.
+    renewed: Option<Anew>,
+}
+
 /// The seat's record fetched over `connection` (`FetchRecord` numbered `seq`, E24 M8 T4c): its
-/// messages after the number `after` (the last the seat has), then those that came meanwhile and
+/// messages after `last` (the last ones the client has; none: all), then those that came meanwhile and
 /// after the record's last, in order (what came meanwhile that the record holds is dropped), the
-/// chat's lines among them (E24 M8 T8a: unnumbered and in no record, they come once).
+/// chat's lines among them (E24 M8 T8a: unnumbered and in no record, they come once). A record that
+/// does not hold `last` is another (E24 M8 T8a): one cut since, whose messages follow a gap from a
+/// snapshot, or a restarted server's, whose numbers begin again from 1.
 ///
 /// # Errors
 /// The connection ended or went silent; the server said goodbye or refused; the record does not
 /// read, or a message the record lists is not numbered after the one before it.
-fn fetch(connection: &Connection, seq: u32, after: u32) -> Result<Vec<ServerMessage>, Failed> {
+fn fetch(connection: &Connection, seq: u32, last: &[ServerMessage]) -> Result<Fetched, Failed> {
     connection.send(ClientMessage::FetchRecord { seq });
     let mut held = Vec::new();
     let (n, record) = loop {
@@ -1356,22 +1395,43 @@ fn fetch(connection: &Connection, seq: u32, after: u32) -> Result<Vec<ServerMess
     };
     let (_, messages) = h3_protocol::record::read_game(&record)
         .map_err(|e| Failed::fault(format!("the seat's record: {e}")))?;
-    let mut last = 0;
+    let mut before = 0;
     for message in &messages {
-        let Some(n) = number(message).filter(|&k| k > last) else {
+        let Some(n) = number(message).filter(|&k| k > before) else {
             let why = "the seat's record: a message out of its order";
             return Err(Failed::fault(why.to_owned()));
         };
-        last = n;
+        before = n;
     }
     let later = held.into_iter().filter(|m| match number(m) {
         Some(k) => k > n,
         None => matches!(m, ServerMessage::Said { .. }),
     });
+    let had = last.last().and_then(number).unwrap_or(0);
+    // A message of the record in the place of another of the client's.
+    let other = |m: &ServerMessage| last.iter().any(|l| number(l) == number(m) && l != m);
+    let first = messages.first().and_then(number).unwrap_or(n);
+    let renewed = if had == 0 {
+        None
+    } else if first > had.saturating_add(1) {
+        Some(Anew::Cut)
+    } else if had > n || messages.iter().any(other) {
+        Some(Anew::Afresh)
+    } else {
+        None
+    };
+    let after = if renewed == Some(Anew::Afresh) {
+        0
+    } else {
+        had
+    };
     let missed = messages
         .into_iter()
         .filter(|m| number(m).is_some_and(|k| k > after));
-    Ok(missed.chain(later).collect())
+    Ok(Fetched {
+        missed: missed.chain(later).collect(),
+        renewed,
+    })
 }
 
 /// The lobby's ask of `dial`, numbered `seq`.

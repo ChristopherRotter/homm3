@@ -360,11 +360,11 @@ fn check(
     assert_eq!(*events, told);
     let observed = observe(state, rules, Viewer::Player(player)).battle;
     let mut rest: Vec<&ServerMessage> = m.collect();
-    let named = |battle: &h3_game::OpenBattle| {
+    let named = |battle: &OpenBattle| {
         let heroes = battle.heroes().map(|hero| hero.map(|h| h.raw()));
         (heroes, map::game::pos(battle.tile()))
     };
-    let told_last = |battle: &&h3_game::OpenBattle| started.is_none_or(|b| named(battle) == b);
+    let told_last = |battle: &&OpenBattle| started.is_none_or(|b| named(battle) == b);
     for battle in ended.iter().filter(told_last) {
         if let Some(side) = battle.side_of(player) {
             let last = map::observe(battle.state(), rules.battle(), side);
@@ -1478,10 +1478,10 @@ fn a_players_own_rejections_inside_a_battle_keep_its_record_within_its_bound() {
 #[test]
 fn a_battle_over_before_its_first_command_is_told_as_it_ended() {
     // E24 M8 T8a: a hero with one of the weakest creature walks into a town with a Castle, whose
-    // towers shoot before every stack (TWN-SIE; `BattleState::start` plays them): the battle starts
-    // and ends inside the walk. Each side's player is told its last view right after the events, as
-    // any ended battle's, one snapshot and no other: a client that waits for its battle's snapshot
-    // gets it; before, none came. The records are the messages told.
+    // towers shoot before every stack (`BattleState::start` plays them): the battle starts and ends
+    // inside the walk. Its player is told its last view right after the events, as any ended
+    // battle's, one snapshot and no other: a client that waits for its battle's snapshot gets it;
+    // before, none came. The records are the messages told.
     let (rules, mut setup, replay) = one("towns-siege-s1");
     let creatures = (0..u16::MAX).map_while(|raw| {
         let id = h3_content::CreatureTypeId::from_raw(raw);
@@ -1493,48 +1493,53 @@ fn a_battle_over_before_its_first_command_is_told_as_it_ended() {
         creature: weakest,
         count: 1,
     }]);
-    let walk = replay.commands[0].1.clone();
+    // The h3m's building bits: a Fort, a Citadel, a Castle (`docs/formats/h3m.md`).
+    let castle = h3_game::SlotSet::EMPTY.with(3).with(4).with(5);
+    for town in &mut setup.towns {
+        town.buildings = h3_game::BuildingsSetup::Custom {
+            built: castle,
+            forbidden: h3_game::SlotSet::EMPTY,
+        };
+    }
+    let mut out = Vec::new();
+    let mut session = GameSession::start(
+        &rules,
+        &setup,
+        1,
+        manifest(&rules, MAP),
+        options(0),
+        &mut out,
+    )
+    .unwrap();
+    out.clear();
     let player = PlayerId::new(0);
-    // Whichever of the map's towns has a Castle, its buildings the besieged one's.
-    let over = (0..setup.towns.len()).find_map(|castle| {
-        let mut setup = setup.clone();
-        for town in 0..setup.towns.len() {
-            setup.towns[town].buildings = setup.towns[castle].buildings.clone();
-        }
-        let mut out = Vec::new();
-        let options = options(0);
-        let started =
-            GameSession::start(&rules, &setup, 1, manifest(&rules, MAP), options, &mut out);
-        let mut session = started.ok()?;
-        out.clear();
-        session.play(player, 1, command(&walk), &mut out).ok()?;
-        session.state().battle(player).is_none().then(|| {
-            let records = [0, 1].map(|p| session.record(PlayerId::new(p)).unwrap());
-            (out, records)
-        })
-    });
-    let (out, records) = over.expect("no town's towers shoot first");
-    for (p, record) in (0..2).zip(records) {
-        let told: Vec<ServerMessage> = (out.iter())
+    let walk = command(&replay.commands[0].1);
+    session.play(player, 1, walk, &mut out).unwrap();
+    assert!(session.state().battle(player).is_none());
+    let records = [0, 1].map(|p| session.record(PlayerId::new(p)).unwrap());
+    let [mine, other] = [0, 1].map(|p| {
+        (out.iter())
             .filter(|o| o.to == PlayerId::new(p))
             .map(|o| codec::decode_server(o.frame.as_bytes(), usize::MAX).unwrap())
-            .collect();
-        let at = told.iter().position(|m| {
-            matches!(m, ServerMessage::GameEvents { events, .. }
-                if events.iter().any(|e| matches!(e, GameEvent::BattleStarted { .. }))
-                    && events.iter().any(|e| matches!(e, GameEvent::BattleEnded { .. })))
-        });
-        let at = at.unwrap_or_else(|| panic!("player {p}: {told:?}"));
-        let Some(ServerMessage::Snapshot { observation, .. }) = told.get(at + 1) else {
-            panic!("player {p}: no last view: {:?}", told.get(at + 1));
-        };
-        assert!(observation.stacks.iter().any(|s| !s.alive));
-        let snapshots = told
-            .iter()
-            .filter(|m| matches!(m, ServerMessage::Snapshot { .. }))
-            .count();
-        assert_eq!(snapshots, 1, "player {p}");
-        let (_, messages) = crate::record::read_game(&record).unwrap();
-        assert!(messages.ends_with(&told), "player {p}");
+            .collect::<Vec<ServerMessage>>()
+    });
+    let over = mine.iter().position(|m| {
+        matches!(m, ServerMessage::GameEvents { events, .. }
+            if events.iter().any(|e| matches!(e, GameEvent::BattleStarted { .. }))
+                && events.iter().any(|e| matches!(e, GameEvent::BattleEnded { .. })))
+    });
+    let over = over.unwrap_or_else(|| panic!("{mine:?}"));
+    let Some(ServerMessage::Snapshot { observation, .. }) = mine.get(over + 1) else {
+        panic!("no last view: {:?}", mine.get(over + 1));
+    };
+    assert!(observation.stacks.iter().any(|s| !s.alive));
+    let snapshot = |m: &&ServerMessage| matches!(m, ServerMessage::Snapshot { .. });
+    assert_eq!(mine.iter().filter(snapshot).count(), 1);
+    // The other player, who fights nobody there, is told nothing of it, as before.
+    assert_eq!(other.iter().filter(snapshot).count(), 0);
+    assert!(matches!(&other[0], ServerMessage::GameEvents { events, .. } if events.is_empty()));
+    for (record, told) in records.iter().zip([mine, other]) {
+        let (_, messages) = crate::record::read_game(record).unwrap();
+        assert!(messages.ends_with(&told));
     }
 }

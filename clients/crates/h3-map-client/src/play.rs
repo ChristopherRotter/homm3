@@ -615,9 +615,9 @@ pub(crate) trait Hosting {
         false
     }
 
-    /// Whether the view must open again ([`crate::remote::Remote::anew`]); never in a hot seat.
-    fn anew(&self) -> bool {
-        false
+    /// Why the view must open again ([`crate::remote::Remote::anew`]); never in a hot seat.
+    fn anew(&mut self) -> Option<crate::remote::Anew> {
+        None
     }
 
     /// The connection dropped and the seat re-taken once the drop planned is due (E24 M8 T5c2,
@@ -694,7 +694,7 @@ impl Hosting for crate::remote::Online {
         crate::remote::Online::gone(self).is_some()
     }
 
-    fn anew(&self) -> bool {
+    fn anew(&mut self) -> Option<crate::remote::Anew> {
         self.host().anew()
     }
 
@@ -787,6 +787,8 @@ struct Kept {
     /// The report's lines of the connection's and of a setting not taken (E24 M8 T8a, `play/
     /// link.rs`), told with [`window::Session::dropped`]'s.
     notes: Vec<String>,
+    /// The seat re-joined since those lines were told: the turn's time left goes with them.
+    back: bool,
     /// What the player is to be told of the connection, in the chat or a battle's log.
     link: Vec<h3_map_view::clock::Linked>,
     /// What this machine's players were told of the eliminations, and what an End Turn left to tell
@@ -798,9 +800,6 @@ struct Kept {
     /// Which players were human as the chat last looked (E24 M8 T8b: a player handed over since
     /// left the game); none before it looked.
     human: Option<Vec<bool>>,
-    /// The number of the first message of the seat's record as the view last saw it (none within:
-    /// no message yet): another one, the record begun anew.
-    begun: Option<Option<u32>>,
 }
 
 impl Kept {
@@ -927,9 +926,8 @@ where
     fn dropped(&mut self, now: u64) -> Result<Vec<String>, String> {
         // What happened to a connection lost by itself since the last pass, whose re-join any read
         // may bring (E24 M8 T8a, design-m8 §8.50), then a drop planned.
-        let mut back = self.linked();
+        self.linked();
         let mut lines = Vec::new();
-        self.follows()?;
         if self.hot.dropped(&mut lines)? {
             // What the seat missed folded at once (E24 M8 T5c2, design-m8 §8.32): the seat's clock
             // told anew (its re-join's `GameClock`, stamped now as play reads it), the others' turns
@@ -937,13 +935,12 @@ where
             // clock runs on through the drop, as the view's does (the time left told for the
             // record).
             self.elapse(self.kept.clock(now))?;
-            back = true;
+            self.kept.back = true;
         }
-        back |= self.linked();
+        self.linked();
         self.kept.notes.append(&mut lines);
-        self.follows()?;
         let mut lines = std::mem::take(&mut self.kept.notes);
-        if back
+        if std::mem::take(&mut self.kept.back)
             && self.shows()
             && let Some(left) = self.turn_left(now)
         {
@@ -1462,6 +1459,7 @@ where
         let actions = |seat: &GameSeat| seat.record().map_or(0, |r| r.commands().count());
         let before = actions(seat);
         let refused = self.hot.serve(seat)?;
+        self.follows()?;
         self.kept.duel.1 |= waiting && actions(seat) > before;
         Ok(refused.iter().map(|why| format!("{why:?}")).collect())
     }
@@ -1900,6 +1898,8 @@ where
             .flatten();
         self.hot.elapse(at)?;
         self.stamp(at);
+        // A re-join any read may bring (E24 M8 T8a), before anything reads the seat's record.
+        self.follows()?;
         if !self.shows() && self.hot.turn() == Some(self.player) {
             self.ran_out = self.ran_out.take().or(before);
         }
@@ -3811,7 +3811,7 @@ pub(crate) mod tests {
         let lines = viewed.dropped(100).unwrap();
         assert_eq!(lines[0], "day 1: dropped the connection", "{lines:?}");
         let since = lines[4].rsplit_once(": ").unwrap().1;
-        let since: usize = since.trim_end_matches(" since").parse().unwrap();
+        let since: usize = since.split_once(" since").unwrap().0.parse().unwrap();
         assert!(since >= 3, "{lines:?}");
         // No time left told: the turn is another's.
         assert_eq!(lines.len(), 5, "{lines:?}");

@@ -113,6 +113,9 @@ pub enum Told {
     /// `GameArmies`, its spoils and level-ups from its `GameDetails`), where the in-process host
     /// told the engine's projection after it (`Told::Ended`, E24 M5 T6a to M8 T3d).
     Frame(PlayerId, ServerMessage),
+    /// The player's messages begin again from number 1 (E24 M8 T8a): a server that restarted told
+    /// the restored game afresh, its record beginning there.
+    Afresh(PlayerId),
     /// Auto Combat's question or offer to `player` in its hidden battle (E24 M8 T6c, design-m8
     /// §8.39: the in-process host plays a hidden battle's human sides, [`Local::settle`]): its
     /// side waits for the answer ([`Host::auto`]'s [`Auto::Answer`]). Over the wire the server's

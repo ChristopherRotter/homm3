@@ -287,7 +287,12 @@ fn a_script_s_auto_line_is_fought_over_the_wire_under_the_server_s_limit() {
         run.step(&mut online, line).unwrap();
     }
     let played = run.finish(&online, 2);
-    assert_eq!((played.battles, played.refused), (1, 0), "{:?}", played.lines);
+    assert_eq!(
+        (played.battles, played.refused),
+        (1, 0),
+        "{:?}",
+        played.lines
+    );
     assert!(
         played.lines.iter().any(|l| l.contains("Auto Combat: ")),
         "{:?}",

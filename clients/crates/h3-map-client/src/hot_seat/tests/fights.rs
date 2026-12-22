@@ -106,9 +106,9 @@ fn end(hero: u16) -> GameEvent {
 
 /// Red's seat of a server's game told its snapshot, and a battle's snapshot for Red's side, both
 /// taken from the hot seat's `AMBUSH`; the messages after them the test's.
-fn seated() -> (Seats<Frames>, ServerMessage) {
+fn seated(name: &str) -> (Seats<Frames>, ServerMessage) {
     let rules = h3_battle_client::maps::rules().unwrap();
-    let file = MapFile::new("fights-row", AMBUSH);
+    let file = MapFile::new(&format!("fights-{name}"), AMBUSH);
     let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
     let mut hot = HotSeat::start(&game, &rules).unwrap();
     let view = hot.seat(RED).unwrap().view.clone().unwrap();
@@ -155,7 +155,7 @@ fn a_battle_begun_before_the_one_shown_returned_waits_behind_it() {
     // The computer's last command of one battle and its next attack in one message (the review's
     // R6-1): the first closed, still the one shown, its seat's record ended; the second held behind
     // it with its question, shown once the first is handed back.
-    let (mut hot, snapshot) = seated();
+    let (mut hot, snapshot) = seated("row");
     events(&mut hot, vec![start(0)]);
     assert_eq!(hot.fighting(), None);
     opened(&mut hot, &snapshot);
@@ -196,7 +196,7 @@ fn a_battle_begun_before_the_one_shown_returned_waits_behind_it() {
 fn a_battle_over_in_the_message_that_starts_it_is_held_closed() {
     // The review's R1-2: its snapshot, the battle as it ended, comes right after its events; it is
     // held closed. Without one (a server's before E24 M8 T8a) no wait holds the start.
-    let (mut hot, snapshot) = seated();
+    let (mut hot, snapshot) = seated("over");
     events(&mut hot, vec![start(0), end(0)]);
     opened(&mut hot, &snapshot);
     assert!(hot.fight_over(RED));
@@ -218,7 +218,7 @@ fn a_battle_over_in_the_message_that_starts_it_is_held_closed() {
 
 #[test]
 fn a_battle_seat_of_a_battle_over_sends_nothing_more() {
-    let (mut hot, snapshot) = seated();
+    let (mut hot, snapshot) = seated("sends");
     events(&mut hot, vec![start(0)]);
     opened(&mut hot, &snapshot);
     let n = hot.seat(RED).unwrap().told() + 1;
@@ -243,7 +243,7 @@ fn a_battle_seat_of_a_battle_over_sends_nothing_more() {
 fn a_snapshot_forgets_the_clock_told_before_it() {
     // The review's R1-5: the server tells a clock after a snapshot only where a timer runs or the
     // game waits; a wait told before it is over then.
-    let (mut hot, _) = seated();
+    let (mut hot, _) = seated("clock");
     let view = hot.seat(RED).unwrap().view.clone().unwrap();
     let clock = GameClock {
         waits: true,
@@ -260,17 +260,14 @@ fn a_snapshot_forgets_the_clock_told_before_it() {
 #[test]
 fn a_message_past_the_last_number_is_an_error() {
     // The review's R1-9: a snapshot may follow any gap, so its number may be the last there is.
-    let (mut hot, _) = seated();
+    let (mut hot, _) = seated("last");
     let observation = hot.seat(RED).unwrap().view.clone().unwrap();
     let n = u32::MAX;
     tell(&mut hot, ServerMessage::GameSnapshot { n, observation });
     let facts = Vec::new();
     let next = ServerMessage::GameFacts { n: 1, facts };
     let told = hot.deliver(vec![Told::Frame(RED, next)]);
-    assert_eq!(
-        told,
-        Err("colour 0: message 1 after 4294967295".to_owned())
-    );
+    assert_eq!(told, Err("colour 0: message 1 after 4294967295".to_owned()));
     assert!(hot.record(RED).is_some());
 }
 

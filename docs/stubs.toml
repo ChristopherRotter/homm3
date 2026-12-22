@@ -266,8 +266,8 @@ epic   = "E16"
 # MCL-STUB-38, a comment for the same reason; its marker `// stub: MCL-STUB-38` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-38"
-# where  = "clients/crates/h3-map-client/src/play.rs::Viewed::dropped"
-# reason = "A drop and re-join in the window (E24 M8 T5c2, design-m8 section 8.32) whose seat's record the server cut while the seat was away (past `[limits]`'s bound for a seat's record, 512 KiB): the re-join's snapshot comes after a gap and begins the seat's record anew (`Seats::deliver`), which the window's view, its turns grafted by their count from the whole record, cannot follow; the window's play ends with an error naming this stub. The headless session (`connect --drop`) folds such a record. Lifted when a long game in the window needs it (a view rebased on the snapshot)"
+# where  = "clients/crates/h3-map-client/src/play/link.rs::Viewed::follows"
+# reason = "A re-join in the window (E24 M8 T5c2, by itself since T8a, design-m8 sections 8.32 and 8.50) after which the seat's messages do not follow those the view laid out (`remote::Anew`): the server cut the seat's record while it was away (past `[limits]`'s bound for a seat's record, 512 KiB: a snapshot after a gap), restarted and told the game afresh (numbered from 1 again), or took a command the view had given up at a loss of more than three seconds. The seat folds each (the headless session plays on); the window's view, its turns grafted by their count from the whole record, cannot follow: the window's play ends with an error naming this stub. Lifted by the view opened again (T8a's step 4)"
 # epic   = "E24"
 
 # MCL-STUB-39, a comment for the same reason; its marker `// stub: MCL-STUB-39` is in the code.
