@@ -1772,12 +1772,13 @@ fn built_teams(
     Ok(())
 }
 
-/// The heroes the shipped maps give a patrol (GAM-HER-007; E12 T36b's census, E12's increment 4
-/// design note §60): 16 owned heroes on 9 maps, 5 of them of radius 0, and one prisoner.
+/// The heroes the shipped maps give a patrol (GAM-HER-007, E12 T40): 17 owned heroes on 10 maps, 6
+/// of them of radius 0, and one prisoner (E12's increment 4 design note §60 counts 16 on 9: E12
+/// T36b's census left the one `.tut` map out).
 const SURVEY_PATROLS: [(&str, usize); 4] = [
-    (PATROLS, 16),
-    (PATROLS_STILL, 5),
-    (PATROL_MAPS, 9),
+    (PATROLS, 17),
+    (PATROLS_STILL, 6),
+    (PATROL_MAPS, 10),
     (PATROLS_HELD, 1),
 ];
 
@@ -1797,11 +1798,17 @@ fn built_patrols(
 ) -> Result<(), String> {
     let mut add = |what, n: usize| *counts.entry(what).or_default() += n;
     let bodies = |classes: &'static [u32]| {
-        placed(raw).filter_map(move |(object, class)| match &object.body {
-            Body::Hero(body) if classes.contains(&class) => Some(body.patrol),
-            _ => None,
-        })
+        raw.objects
+            .iter()
+            .filter(|object| class_of(raw, object).is_some_and(|class| classes.contains(&class)))
+            .filter_map(|object| match &object.body {
+                Body::Hero(body) => Some(body.patrol),
+                _ => None,
+            })
     };
+    if bodies(&HERO_CLASSES).count() != setup.heroes.len() {
+        return Err("a hero's body is no hero of the setup's".into());
+    }
     let kept = |hero| game.adventure().patrol(hero);
     let mut patrolling = 0;
     for (index, (radius, hero)) in bodies(&HERO_CLASSES).zip(&setup.heroes).enumerate() {

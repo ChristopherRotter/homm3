@@ -2546,3 +2546,74 @@ beside the hero.
 **The sweep** is T45's, over the 160 maps on the whole stack. To count, in `Walk::stretch` and
 `Walk::passing` (a throwaway print, never committed): flights that end on a guarded tile, those by
 `FlyTo`, and the stops where the engine still fights, by (a) to (c) above.
+T39-MEASURES
+### T40, the patrol (2026-12-22, `adventure/e12-t40`, `cross-lane` ai and server)
+
+Decision 86; design note §61; GAM-HER-007 (new); `AI-STUB-5` closed; `ADV-QUIRK-93`'s row is T37's.
+From `master` dfd2e55 (#1760), beside T38, T39 and T41 (the user lifted "one agent at a time" for
+increment 4). No question asked.
+
+**Read again** (the executable): the five readers (`ai_next_hero` 0x526A90 at 0x526B42 and the second
+pass's copy at 0x5260A2; `ai_hero_turn` 0x5261F0 at 0x526267: the return at 0x526281 comes before
+the selection, the search and the garrison step; `ai_hero_search_and_walk` 0x5267B0 at 0x526812;
+`hero_patrol_allows` 0x4E56E0's three calls 0x42EF57, 0x42F488, 0x42F8D5), `placed_hero_setup`
+0x4D8B30 (the byte's sign), `placed_heroes_setup` 0x4CAE10 (the shift onto a town's entrance first,
+not a prisoner's), `load_hero_body` 0x5021C0 (a prisoner's tile its Prison's entrance). The review
+found the patrol's other writers: a campaign's `carried_hero_setup` 0x486590 (none, or radius 10 for
+hero type 155 in campaign 7's scenarios 6 and 7: E20's), a load and the record copies; none in
+play, so A-78 stands.
+
+**Built:**
+- *The setup:* `h3_adventure::Patrol { centre, radius }` with `distance` (columns plus rows) and
+  `allows(level, pos)` (the hero's level of the moment; the centre's own is not read);
+  `HeroSetup::patrol`, `PrisonerSetup::patrol` and `h3_game`'s two. Map import v42 (a placed, a
+  random and an imprisoned hero; none with the byte's top bit set); the model's comment and
+  `h3m.md` corrected.
+- *The state:* none. The static map keeps the table by `HeroId`, sorted (`state/patrols.rs`), last in
+  its content hash and only when not empty; `AdventureState::patrol(hero)`. A defeat, a hire, a
+  freeing, a hand-over and a take-over change nothing.
+- *The view:* `OwnHeroView::patrol`, the owner's alone; a player's world keeps its own heroes' alone.
+  Protocol v153: `OwnMapHero::patrol`, and for a hero that joins its owner in the game (a hire, a
+  freed prisoner) `HiredPart::Patrol`, the last part, told only when it has one: the fold makes such
+  a hero's own view from the events, so the field alone would have left it out until the next
+  snapshot.
+- *The policy* (`POLICY_VERSION` 35): the five places as §61 numbers them, on every seat it plays.
+  Radius 0 zeroes the points in the turn's overlay (CPU-WLK-011), so the hero is picked in neither
+  pass; the hire's prospects (CPU-TWN-014) keep to an offer's old patrol by the same candidates.
+
+**Calls of my own:** `Patrol::centre` keeps the level it started on, unread (the design's "the
+hero's tile as built"); the patrol told as a hired hero's part, not a field of `HeroHired` (public)
+or of the tavern's view (nobody's hero yet); a tavern's hero in a fair player's world has none, so its
+prospects count it free there (the player is not told).
+
+**Tests:** `h3-adventure` `state/tests/patrols.rs` (the bound and the level; the table, its hash and
+its absence; owner, enemy and ally; the world; no reach moved) and `prisons.rs`; `h3-game`
+`computer/plan/tests/patrol.rs` (the candidates on both seats and in both profiles, the unexplored
+tiles, the path outside, the level through a monolith, the Grail, the claims, the bound, whole turns
+at radius 0 and 3), `computer/tests/patrol.rs` (the order, radius 0 on a town, no command refused or
+unlisted, a hand-over and a take-over, the fair variant), `computer/hire/tests.rs` (a beaten hero's
+prospects), `town/tests/hire.rs` (A-78: beaten and hired by another player), `state/prison/tests.rs`;
+`h3-protocol`'s mapping, fold and event tests; `h3-map` `tests/towns.rs` (the import in the three
+formats). `h3-map`'s property plans give their heroes a patrol by type without a draw
+(`play.rs`' `patrolled`, outside `lay_out`: no seed, no fixture moves), so the views' oracles meet
+one. `original_data` counts the shipped maps' (17 on 10 maps, 6 of radius 0, one prisoner) and
+compares each built one with its body.
+
+**Bench:** `computer-turns-towns-36` 23 570 685 224 Ir against `master`'s 23 571 213 300 (−0.00 %;
+its map has no patrol). The first cut filtered the claims' nodes by an iterator adapter: +0.83 %,
+the walk of the reached nodes gone out of line (`ComputerSearch::reached`'s map +278 M, `candidates`
+−85 M); the test in the loop is flat.
+
+**The sweep:** the shipped maps with a patrolling hero (17 heroes, 10 maps: §60's census left
+`Tutorial.tut` out), 56 days, `base:faithful`, difficulty 3, a throwaway print of the policy's trace
+(never committed): no problem in 2 240 computer turns; 989 turns of patrolling heroes, 1 397
+searches, no candidate and no chosen destination outside a patrol; the 6 heroes of radius 0 never
+searched and never moved; 484 moves of the others, 7 of them a stretch that ends outside on the way
+to a destination inside. The two maps of `Tovar's Fortress` (radius 1) hold theirs in place.
+
+**Replays:** of the 186 adventure goldens `original/adventures-of-jared-haret-s1` alone fails beside
+the header (its commands are end-turns: the map's content hash alone); every other one verifies with
+its import version patched to 42. Re-recorded on the stack (phase B).
+
+**Traps:** a fact of a hero its owner's view shows has three ways to a client: the observation, a
+reveal, and the events of a hero that joins it (`HiredPart`, or the fold lacks it); in `TRAPS.md`.
