@@ -24,6 +24,7 @@ mod accounts;
 mod begin;
 mod bounds;
 mod card;
+mod check;
 mod clock;
 mod host_map;
 mod host_map_kept;
@@ -38,6 +39,7 @@ mod record;
 mod seats;
 mod setup;
 mod setup_begin;
+mod stop;
 mod upload;
 mod watch;
 mod whole;
@@ -1075,6 +1077,7 @@ async fn a_draining_server_refuses_new_games_and_stops_once_none_runs() {
             reason: Refusal::Draining
         })
     );
+    listed_as(&running, waiting_game, None).await;
     assert!(!journal_file(&config.server.data, waiting_game).exists());
     // The running game plays on; once it is over the server is drained.
     let undrained = tokio::time::timeout(Duration::from_millis(100), running.drained()).await;

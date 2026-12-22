@@ -22,8 +22,8 @@
 //!   owner-read-write; the data directory must stay readable by the server's user only.
 //! - **The end.** A finished game's journal goes once its replay is written (the replay is the
 //!   finished journal) and a ranked game's result is in its ladder's log (E16 M4 T3b); a game that
-//!   never started leaves none. A journal the server cannot restore
-//!   moves to `<data>/void/`.
+//!   never started leaves none. A journal the server cannot restore, one another engine wrote
+//!   among them (E22 M1 T2), moves to `<data>/void/`.
 //!
 //! Provisional (E16 M2 T2): the layout, the names, the void directory (the epic's review list).
 
@@ -37,9 +37,13 @@ use h3_protocol::session::Entry;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+use crate::engine;
+
 pub(crate) mod whole;
 
-/// The version of the journal's format: bumped when its lines change.
+/// The version of the journal's format: bumped when its lines change. Not when only a rule does
+/// (as format 8 once was): the first line's replay names the engine that wrote it, as it has since
+/// the first format, and a journal of another identity is void by that (`engine`, E22 M1 T2).
 pub const JOURNAL_FORMAT_VERSION: u32 = 8;
 
 /// The journal's first line: the game as it started.
@@ -198,7 +202,7 @@ pub(crate) fn create_dir(dir: &Path) -> io::Result<()> {
 /// Opened for writing, not in append mode: Windows refuses to cut a file through a handle opened
 /// to append (no write-data access), and the log is cut here and in [`append_line`]. One writer
 /// per log (the data directory's lock, the log's own lock) appends by writing at its end.
-pub(crate) fn open_log(path: &Path) -> io::Result<(File, String)> {
+pub(crate) fn open_log(path: &Path) -> io::Result<(Log, String)> {
     let dir = path.parent().unwrap_or(Path::new("."));
     create_dir(dir)?;
     #[cfg(unix)]
@@ -222,16 +226,40 @@ pub(crate) fn open_log(path: &Path) -> io::Result<(File, String)> {
         text.truncate(complete);
     }
     io::Seek::seek(&mut file, io::SeekFrom::End(0))?;
-    Ok((file, text))
+    Ok((Log::File(file), text))
+}
+
+/// Reads the log at `path` as [`open_log`] would, changing nothing (E22 M1 T2, `h3-server check`):
+/// a missing one is empty, a last line cut short (a crash's, or a running server's write under
+/// way) left out.
+pub(crate) fn read_log(path: &Path) -> io::Result<(Log, String)> {
+    let mut text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e),
+    };
+    text.truncate(text.rfind('\n').map_or(0, |end| end + 1));
+    Ok((Log::Unwritten, text))
+}
+
+/// What a log's lines are appended to.
+#[derive(Debug)]
+pub(crate) enum Log {
+    /// The file [`open_log`] opened.
+    File(File),
+    /// Nothing ([`read_log`]): the lines count in memory only.
+    Unwritten,
 }
 
 /// Appends `line` and its end to a log opened by [`open_log`] and syncs it. After a failure the
 /// line is cut off again where the file lets it (a refused change must not come back at the next
 /// start, E16 M3's review), and `file` is gone: nothing more is written.
-pub(crate) fn append_line(file: &mut Option<File>, line: &str) -> io::Result<()> {
-    let log = file
-        .as_mut()
-        .ok_or_else(|| io::Error::other("a write failed before"))?;
+pub(crate) fn append_line(file: &mut Option<Log>, line: &str) -> io::Result<()> {
+    let log = match file {
+        Some(Log::File(log)) => log,
+        Some(Log::Unwritten) => return Ok(()),
+        None => return Err(io::Error::other("a write failed before")),
+    };
     // At the end, whatever the handle's position: its length before the line.
     let before = io::Seek::seek(log, io::SeekFrom::End(0))?;
     let written = log
@@ -394,9 +422,10 @@ pub(crate) fn read(path: &Path) -> Result<Read, String> {
 
 /// Reads a journal at `path` of the format `version`, whose first line is `S` and whose further
 /// lines are `L`, each an entry `E` (a battle's, or a whole game's, E16 M5 T9a): its first line,
-/// its entries and the length of its complete lines; why it cannot be read otherwise. A last line
-/// without its end is a write a crash cut short, and left out.
-fn read_as<S: DeserializeOwned + Versioned, L: DeserializeOwned, E>(
+/// its entries and the length of its complete lines; why it cannot be read otherwise. A journal
+/// written by an engine of another identity cannot ([`engine::check`], E22 M1 T2): every reader of
+/// a journal re-runs it. A last line without its end is a write a crash cut short, and left out.
+fn read_as<S: DeserializeOwned, L: DeserializeOwned, E>(
     path: &Path,
     versions: std::ops::RangeInclusive<u32>,
     entry: impl Fn(L) -> Result<E, String>,
@@ -404,15 +433,19 @@ fn read_as<S: DeserializeOwned + Versioned, L: DeserializeOwned, E>(
     let text = fs::read_to_string(path).map_err(|e| e.to_string())?;
     let complete = text.rfind('\n').map_or(0, |end| end + 1);
     let mut lines = text[..complete].lines();
-    let start: S = lines
-        .next()
-        .ok_or_else(|| String::from("no first line"))
-        .and_then(|line| {
-            serde_json::from_str(line).map_err(|e| format!("first line: {}", json(&e)))
-        })?;
-    if !versions.contains(&start.format()) {
-        return Err(format!("journal format {}", start.format()));
+    let first = lines.next().ok_or_else(|| String::from("no first line"))?;
+    let unread = |e: serde_json::Error| format!("first line: {}", json(&e));
+    // Another build's journal says so, whatever else of it this one does not read.
+    let head: Head = serde_json::from_str(first).map_err(unread)?;
+    engine::check(&head.replay)?;
+    if !versions.contains(&head.format) {
+        return Err(format!(
+            "journal format {} (this server reads up to {})",
+            head.format,
+            versions.end()
+        ));
     }
+    let start: S = serde_json::from_str(first).map_err(unread)?;
     let entries = lines
         .enumerate()
         .map(|(i, line)| {
@@ -425,21 +458,12 @@ fn read_as<S: DeserializeOwned + Versioned, L: DeserializeOwned, E>(
     Ok((start, entries, u64::try_from(complete).unwrap_or(u64::MAX)))
 }
 
-/// A journal's first line names its format.
-trait Versioned {
-    fn format(&self) -> u32;
-}
-
-impl Versioned for Start {
-    fn format(&self) -> u32 {
-        self.format
-    }
-}
-
-impl Versioned for whole::GameStart {
-    fn format(&self) -> u32 {
-        self.format
-    }
+/// What every journal's first line names, of whatever format: the format and the replay whose
+/// header holds the engine that wrote it.
+#[derive(Deserialize)]
+struct Head {
+    format: u32,
+    replay: String,
 }
 
 /// Why a line does not read, without its text: a line may hold the seats' tokens, which never
@@ -476,6 +500,8 @@ mod tests {
 
     use super::*;
 
+    const ENGINE: &str = env!("CARGO_PKG_VERSION");
+
     fn start(game: u32) -> Start {
         Start {
             format: JOURNAL_FORMAT_VERSION,
@@ -483,7 +509,7 @@ mod tests {
             offer: String::from("duel"),
             origin: IpAddr::from([127, 0, 0, 1]),
             tokens: [Some(String::from("0123")), None],
-            replay: String::from("[replay]\nformat = 1\n"),
+            replay: format!("[replay]\nformat = 1\nengine = \"{ENGINE}\"\n"),
         }
     }
 
@@ -615,6 +641,21 @@ mod tests {
                     "\"format\":9",
                 ) + "\n",
                 "journal format 9",
+            ),
+            // Another identity's, whatever else of it does not read here (E22 M1 T2).
+            (
+                first
+                    .replace(
+                        &format!("engine = \\\"{ENGINE}\\\""),
+                        "engine = \\\"0.0.7\\\"",
+                    )
+                    .replace("\"offer\":", "\"offered\":")
+                    + "\n{\"Unheard\":{}}\n",
+                "it was played on engine 0.0.7 and this is engine",
+            ),
+            (
+                first.replace("engine", "motor") + "\n",
+                "names no version of the engine",
             ),
             (
                 format!("{first}\n{{\"Started\":{{}}}}\n{{\"Moved\":{{}}}}\n"),

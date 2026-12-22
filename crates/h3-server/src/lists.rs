@@ -64,11 +64,16 @@ pub(crate) fn verify(signed: &SignedList, now: u64) -> Result<ServerList, CardEr
 /// The lists in `dir` that hold at `now`, in the order of their files' names; each file skipped is
 /// logged with why. No directory, no list.
 pub(crate) fn read(dir: &Path, now: u64) -> Vec<Held> {
+    read_saying(dir, now, &|text| eprintln!("h3-server: {text}"))
+}
+
+/// [`read`], each file skipped told to `say` with why (E22 M1 T2: `h3-server check`'s report).
+pub(crate) fn read_saying(dir: &Path, now: u64, say: &dyn Fn(String)) -> Vec<Held> {
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Vec::new(),
         Err(e) => {
-            eprintln!("h3-server: lists {}: {e}", dir.display());
+            say(format!("lists {}: {e}", dir.display()));
             return Vec::new();
         }
     };
@@ -91,7 +96,7 @@ pub(crate) fn read(dir: &Path, now: u64) -> Vec<Held> {
             }
             Err(why) => why,
         };
-        eprintln!("h3-server: list {}: {why}; skipped", path.display());
+        say(format!("list {}: {why}; skipped", path.display()));
     }
     held
 }

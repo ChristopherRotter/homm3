@@ -57,7 +57,7 @@ use h3_contracts::BattleSetup;
 use h3_kernel::{Rng, StreamId};
 use h3_protocol::account::CHALLENGE_BYTES;
 use h3_protocol::session::{
-    Bot, ConnId, Entry, GameConfig, Grace, Journal, Outbound, SeatKind, Session,
+    Bot, ConnId, Entry, GameConfig, Grace, Journal, Outbound, RestoreError, SeatKind, Session,
 };
 use h3_protocol::wire::{
     self, ClientMessage, GameInfo, GoodbyeReason, Phase, Points, Refusal, Seat, Seated,
@@ -70,12 +70,13 @@ use tokio::time::Instant;
 
 use crate::accounts::Accounts;
 use crate::config::{self, BotSeat};
+use crate::fate::{self, Fate, Listing};
 use crate::ids::GameIds;
 use crate::journal::{self, JOURNAL_FORMAT_VERSION, Start, Writer};
 use crate::ladders::{self, End, Ladders};
 use crate::registry::{Hosted, Shared, lock};
 use crate::upload::File;
-use crate::{Error, archive};
+use crate::{Error, archive, engine};
 
 /// The server's books a game reads and writes beside its journal: the accounts (E16 M3 T3), the
 /// ladders' results and the game ids (E16 M4 T3b), the hosts' stored maps (E24 M8 T2c3a).
@@ -394,7 +395,7 @@ struct Restored {
     /// At start: the game's inbox, for the registry once the game is listed again, and what is
     /// dropped when the re-run is done, however it went (the server listens after every one).
     /// `None` for a paused game a join resumes: the registry hosts it already (E16 M2 T3).
-    listing: Option<(mpsc::Sender<ToGame>, oneshot::Sender<()>)>,
+    listing: Option<Listing>,
     /// Whether the paused game wakes: its agreed pause is over (E16 M4 T6).
     wake: bool,
 }
@@ -508,8 +509,9 @@ impl Prepared {
     }
 
     /// The game a journal holds, to restore (E16 M2 T2): the offer `offer` its first line names,
-    /// read from `path`. Why the journal is void otherwise: its replay header does not match the
-    /// offer's engine and content (`ReplayHeader::check`), or its replay does not read on them.
+    /// read from `path` (its engine's identity checked as it was read, `journal::read`). Why the
+    /// journal is void otherwise: its replay header does not match the offer's content and this
+    /// build's formats (`ReplayHeader::check`), or its replay does not read on them.
     /// At start (`listing`), the thread drops `done` when its re-run is done, and lists the game
     /// with the inbox `to` if it goes on; without, it resumes a paused game (E16 M2 T3).
     pub(crate) fn restored(
@@ -517,7 +519,7 @@ impl Prepared {
         path: &Path,
         read: journal::Read,
         (server, limits, stores): (&config::Server, &config::Limits, Stores),
-        listing: Option<(mpsc::Sender<ToGame>, oneshot::Sender<()>)>,
+        listing: Option<Listing>,
     ) -> Result<Self, String> {
         // The first line's replay holds the seed: its parsers' errors, which may quote it, stay
         // out of the log (E16 M2 T5e: the reviewer's finding); the header's names a field only.
@@ -527,10 +529,10 @@ impl Prepared {
         let replay = doc.into_replay(&offer.ruleset).map_err(|_| {
             String::from("the journal's replay does not read on the offer's content")
         })?;
-        replay
-            .header
-            .check(&offer.ruleset)
-            .map_err(|e| e.to_string())?;
+        replay.header.check(&offer.ruleset).map_err(|e| match e {
+            ReplayError::Incompatible(field) => engine::unlike(field),
+            other => other.to_string(),
+        })?;
         let game = read.start.game;
         let config = GameConfig {
             game,
@@ -609,17 +611,7 @@ impl Prepared {
             begin,
         } = self;
         let game = config.game;
-        let mut bots: u64 = 0;
-        let seats = tokens.clone().map(|token| match token {
-            Some(token) => SeatKind::Player { token },
-            None => {
-                bots += 1;
-                SeatKind::Bot(Box::new(RandomBot(Rng::for_stream(
-                    bot_seed.wrapping_add(bots),
-                    StreamId::AGENT,
-                ))))
-            }
-        });
+        let seats = seats(&tokens, bot_seed);
         let over = |session: &Session<'_>, journal: Writer| {
             finish(
                 (&offer.ruleset, &scenario, &replay_path, &data),
@@ -639,7 +631,8 @@ impl Prepared {
             },
             Begin::Restored(restored) => {
                 let host = (data.as_path(), registry, &*stores.accounts);
-                let resumed = resume(&offer, (config, seats, &tokens), restored, host, over);
+                let begun = (config, seats, &tokens);
+                let resumed = resume(&offer, begun, (restored, commands), host, over);
                 let Some(resumed) = resumed else {
                     return turn_away(&mut inbox, GoodbyeReason::Shutdown);
                 };
@@ -670,7 +663,7 @@ impl Prepared {
         }
         let mut journal = Some(journal);
         // Its last command reached the limit, and it is not over (E16 M3 T4a).
-        let past = |s: &Session<'_>| !s.over() && s.journal().commands.len() >= commands;
+        let past = |s: &Session<'_>| past(s, commands);
         if past(&session) {
             let host = (data.as_path(), registry);
             return too_long(
@@ -805,9 +798,10 @@ impl Prepared {
                 // Its spectators hear it, and a joiner whose join is still on its way; a connection
                 // whose join it refused leaves at its refusal and never reads the goodbye.
                 close_all(&conns, &closed, GoodbyeReason::Abandoned);
-                lock(registry).leave(game);
-                // Outside the registry's lock (E16 M2 T5e): a removal is file I/O.
+                // Its journal first: a game the lobby no longer lists has left none where a start
+                // restores games. Outside the registry's lock (E16 M2 T5e): a removal is file I/O.
                 journal.into_iter().for_each(Writer::remove);
+                lock(registry).leave(game);
                 turn_away(&mut inbox, GoodbyeReason::Abandoned);
                 return eprintln!("h3-server: game {game} abandoned before it started");
             }
@@ -825,13 +819,13 @@ impl Prepared {
                     registry.seat(game, seated);
                     named = owned(session.accounts());
                 }
-                (registry.close_if_idle(game, reported.0), registry.signal())
+                // An ended game leaves once no connection is bound to it, its journal gone since its
+                // end. A waiting one leaves above, its journal first: each connection's `Closed`
+                // follows its unbinding.
+                let idle = reported.0 == Phase::Over && registry.close_if_idle(game, Phase::Over);
+                (idle, registry.signal())
             };
             if closed {
-                // Outside the registry's lock (E16 M2 T5e): a removal is file I/O.
-                if let (Phase::Waiting, Some(journal)) = (reported.0, journal) {
-                    journal.remove();
-                }
                 return;
             }
             // A drain or a stop the full inbox missed (M2 T5e's review).
@@ -844,15 +838,108 @@ impl Prepared {
     }
 }
 
+/// The seats of a game with the tokens `tokens`: a player's for each token, the server's bot's
+/// (its choices from `bot_seed`) for the others.
+fn seats(tokens: &[Option<String>; 2], bot_seed: u64) -> [SeatKind; 2] {
+    let mut bots: u64 = 0;
+    tokens.each_ref().map(|token| match token {
+        Some(token) => SeatKind::Player {
+            token: token.clone(),
+        },
+        None => {
+            bots += 1;
+            SeatKind::Bot(Box::new(RandomBot(Rng::for_stream(
+                bot_seed.wrapping_add(bots),
+                StreamId::AGENT,
+            ))))
+        }
+    })
+}
+
+/// Whether the game reached the `commands` it may hold without an end (E16 M3 T4a).
+fn past(session: &Session<'_>, commands: usize) -> bool {
+    !session.over() && session.journal().commands.len() >= commands
+}
+
+/// The journal's entries `entries` re-run (E16 M2 T2), or why it is void.
+fn rerun<'r>(
+    offer: &'r Offer,
+    config: GameConfig,
+    seats: [SeatKind; 2],
+    entries: &[Entry],
+) -> Result<Session<'r>, String> {
+    // An entry's line in the file: after the first, counted from 1.
+    let line = |at: usize| at.saturating_add(2);
+    Session::restore(&offer.ruleset, config, seats, entries).map_err(|e| match e {
+        RestoreError::Setup(e) => format!("its battle does not start: {e}"),
+        RestoreError::Rejected { at, error } => format!(
+            "its journal does not re-run: the command in line {} is rejected ({error})",
+            line(at)
+        ),
+        RestoreError::Diverged { at } => format!(
+            "its journal does not re-run to what was played: line {} differs",
+            line(at)
+        ),
+    })
+}
+
+/// What a start makes of the re-run game `session`, which may hold `commands` commands (E22 M1
+/// T2): [`resume`] acts on it and [`Prepared::fate`] says it. One past its commands is void
+/// whether it runs or is paused (a lowered limit).
+fn fate(session: &Session<'_>, commands: usize) -> Fate {
+    if session.over() {
+        Fate::Over
+    } else if !session.started() {
+        Fate::Unstarted
+    } else if past(session, commands) {
+        Fate::Void(String::from(LONG))
+    } else if session.paused() {
+        Fate::Paused
+    } else {
+        Fate::Running
+    }
+}
+
+impl Prepared {
+    /// What a start makes of the restored game (E22 M1 T2, `h3-server check`): its journal re-run,
+    /// and a finished game verified, as [`resume`] does it, with nothing written, listed or moved.
+    /// A paused game its next sweep would end is void here already ([`fate::abandoned`]).
+    pub(crate) fn fate(self, limits: &config::Limits) -> Fate {
+        let Begin::Restored(Restored { path, mut read, .. }) = self.begin else {
+            return Fate::Unstarted;
+        };
+        let seats = seats(&self.tokens, self.bot_seed);
+        let mut session = match rerun(&self.offer, self.config, seats, &read.entries) {
+            Ok(session) => session,
+            Err(why) => return Fate::Void(why),
+        };
+        match fate(&session, self.commands) {
+            Fate::Over => {
+                // What the journal lacks, which the start appends before it verifies.
+                read.entries.extend(session.drain_entries());
+                match verify(&self.offer.ruleset, read, &session) {
+                    Ok(_) => Fate::Over,
+                    Err((_, why)) => Fate::Void(why),
+                }
+            }
+            // An agreed pause has no deadline: it wakes at its due time (E16 M4 T6).
+            Fate::Paused if session.agreed_pause().is_none() => {
+                fate::abandoned(fate::untouched_for(&path), limits).map_or(Fate::Paused, Fate::Void)
+            }
+            fate => fate,
+        }
+    }
+}
+
 /// Re-runs a restored game's journal (E16 M2 T2) and appends what it lacks. A journal that does
 /// not re-run is void; a game that never started leaves, its journal with it; one that is over
 /// leaves once `over` wrote its replay. At start, a running one is listed again, its seats empty,
 /// and a paused one is listed as paused, its thread ending; a paused one a join resumes goes on
-/// (E16 M2 T3).
+/// (E16 M2 T3). One past its `commands` goes on to its thread, which voids it.
 fn resume<'r>(
     offer: &'r Offer,
     (config, seats, tokens): (GameConfig, [SeatKind; 2], &[Option<String>; 2]),
-    restored: Restored,
+    (restored, commands): (Restored, usize),
     (data, registry, accounts): (&Path, &Shared, &Accounts),
     over: impl FnOnce(&Session<'r>, Writer) -> Verdict,
 ) -> Option<(Session<'r>, Writer)> {
@@ -865,17 +952,13 @@ fn resume<'r>(
     let game = config.game;
     let gone = || lock(registry).leave(game);
     // A paused game's deadline counts from its pause, the journal's last write (E16 M2 T5a).
-    let paused_for = fs::metadata(&path)
-        .and_then(|m| m.modified())
-        .ok()
-        .and_then(|written| written.elapsed().ok())
-        .unwrap_or_default();
+    let paused_for = fate::untouched_for(&path);
     let now = Instant::now();
     let since = now.checked_sub(paused_for).unwrap_or(now);
-    let mut session = match Session::restore(&offer.ruleset, config, seats, &read.entries) {
+    let mut session = match rerun(offer, config, seats, &read.entries) {
         Ok(session) => session,
-        Err(e) => {
-            journal::void(data, &path, &game.to_string(), &format!("{e:?}"));
+        Err(why) => {
+            journal::void(data, &path, &game.to_string(), &why);
             gone();
             return None;
         }
@@ -909,15 +992,20 @@ fn resume<'r>(
             return None;
         }
     };
-    if session.over() {
-        over(&session, journal);
-        gone();
-        return None;
-    }
-    if !session.started() {
-        journal.remove();
-        gone();
-        return None;
+    let fate = fate(&session, commands);
+    match fate {
+        Fate::Over => {
+            over(&session, journal);
+            gone();
+            return None;
+        }
+        Fate::Unstarted => {
+            journal.remove();
+            gone();
+            return None;
+        }
+        // The caller voids one past its commands as a running game reaching them.
+        Fate::Running | Fate::Paused | Fate::Void(_) => {}
     }
     let Some((to, done)) = listing else {
         if wake {
@@ -943,7 +1031,7 @@ fn resume<'r>(
         seated: seated(&session, accounts),
         ladder: offer.ladder.clone(),
     };
-    let paused = session.paused();
+    let paused = fate == Fate::Paused;
     let hosted = if paused {
         Hosted::Paused {
             tokens: tokens.clone(),
@@ -1191,7 +1279,11 @@ fn finish(
     journal: Writer,
 ) -> Verdict {
     let journal_path = journal.path().to_path_buf();
-    let (diagnosis, why) = match verify(ruleset, &journal_path, session) {
+    let read = journal::read(&journal_path).map_err(|e| {
+        let why = format!("the journal does not read: {e}");
+        (why.clone(), why)
+    });
+    let (diagnosis, why) = match read.and_then(|read| verify(ruleset, read, session)) {
         Ok(text) => {
             // The archive (E16 M2 T5d): listed if its host left it open to spectators and no
             // seat's account opted out (E16 M3 T3; an account the log does not know cannot let it).
@@ -1289,13 +1381,14 @@ fn rate(
 }
 
 /// Verifies a finished game before its replay is published (E16 M2 T3, `E16-design.md` §8): the
-/// ruleset in memory still hashes to the content hash it was compiled with, and the journal on
-/// disk, re-run in a fresh battle, matches each of its checkpoints and ends in the live game's
-/// state hash and result. The replay as the CLI's file; else the diagnosis, which may name hashes
+/// ruleset in memory still hashes to the content hash it was compiled with, and the journal `read`
+/// back from the disk, re-run in a fresh battle, matches each of its checkpoints and ends in the
+/// live game's state hash and result. (Its engine is this build's identity: `journal::read` takes
+/// no other's.) The replay as the CLI's file; else the diagnosis, which may name hashes
 /// (for the void directory, never a log line), and why without them (for the log).
 fn verify(
     ruleset: &BattleRuleset,
-    journal: &Path,
+    read: journal::Read,
     session: &Session<'_>,
 ) -> Result<String, (String, String)> {
     let alike = |why: String| (why.clone(), why);
@@ -1306,8 +1399,6 @@ fn verify(
             "the ruleset in memory changed since it was compiled",
         )));
     }
-    let read =
-        journal::read(journal).map_err(|e| alike(format!("the journal does not read: {e}")))?;
     // The first line's replay holds the seed: its errors stay out of the log.
     let unread = |e: h3_files::FileError| {
         (
