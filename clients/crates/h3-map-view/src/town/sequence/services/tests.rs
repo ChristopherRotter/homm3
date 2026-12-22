@@ -286,8 +286,8 @@ fn a_left_click_s_box_without_a_visitor_or_on_a_building_that_opens_nothing() {
             ..
         }
     ));
-    // The Marketplace opens a window not built here (the Tavern's since E24 M7 T6e2).
-    let mut market = screen(&f, town(&f, 0, (None, None)), true);
+    // A window without its art is refused (the Marketplace's: built since E24 M7 T6e3).
+    let mut market = screen(&f, town(&f, 0, (None, None)), false);
     let refused = play(&mut market, 300, Input::Click(ON[4])).unwrap_err();
     assert_eq!(refused.what, "a left click there");
     // Its own kind of refusal: play's notice (MCL-STUB-7; E24 M7 T8, R2-1).
@@ -581,7 +581,8 @@ fn on_another_players_turn_buy_is_disabled_and_the_marketplace_takes_nothing() {
     play(&mut s, 500, Input::Click(buy)).unwrap();
     assert!(s.window_open().is_some() && s.popup.is_none());
     let mut market = screen(&f, town(&f, 0, (None, None)), true);
-    assert!(play(&mut market, 300, Input::Click(ON[4])).is_err());
+    play(&mut market, 300, Input::Click(ON[4])).unwrap();
+    assert_eq!(market.window(), Some(Window::Market));
     let mut market = screen(&f, town(&f, 0, (None, None)), true);
     market.wait();
     assert_eq!(market.ask(Input::Click(ON[4])), None);

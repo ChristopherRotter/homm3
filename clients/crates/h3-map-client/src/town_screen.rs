@@ -220,19 +220,24 @@ impl<'a> Kit<'a> {
     }
 
     /// The hall over the screen and a building's dialog over it (E24 M7 T4c2), with the kingdom's
-    /// resource bar's draws `kingdom`, without the cursor; none while the hall is closed. `last`
-    /// is kept for the next call.
+    /// resource bar's draws `kingdom` and since E24 M7's leftovers (design-m7 §7.82) the bar's box
+    /// over them (the town `shown`'s: it has no picture), without the cursor; none while the hall
+    /// is closed. `last` is kept for the next call.
     ///
     /// # Errors
     /// A part does not load.
     pub fn compose_hall(
         &mut self,
         screen: &Screen<'_>,
-        kingdom: &[h3_ui::ui::Draw],
+        (shown, kingdom): (&TownShown, &[h3_ui::ui::Draw]),
         last: &mut Option<Pixels>,
     ) -> Result<Option<Pixels>, String> {
         let Some((hall, build)) = screen.hall_open() else {
             return Ok(None);
+        };
+        let boxed = match &screen.popup {
+            Some(popup) => Some(self.popup(popup, shown, &|_| None)?),
+            None => None,
         };
         let players = &self.town.player_palette;
         let draws = hall
@@ -240,7 +245,12 @@ impl<'a> Kit<'a> {
             .draws(&hall.shown, players)
             .into_iter()
             .chain(kingdom.iter().cloned())
-            .chain(build.iter().flat_map(|b| b.dialog.draws(&b.shown, players)));
+            .chain(build.iter().flat_map(|b| b.dialog.draws(&b.shown, players)))
+            .chain(
+                boxed
+                    .iter()
+                    .flat_map(|(dialog, state)| dialog.draws(state, &self.layout.player_palette)),
+            );
         let scene = Scene {
             draws: draws.map(Draw::Dialog).collect(),
             view: None,

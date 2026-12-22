@@ -1688,6 +1688,21 @@ original = [{ at = "TCOMMAND:31", printf = ["name"] }]
 id = "map.town.portal-empty"
 original = [{ at = "TCOMMAND:30" }]
 
+# An Inferno's Castle Gate (E24 M7 T6e4, design-m7 §7.78): the click without a visitor's OK box
+# (`town_castle_gate_click` 0x5D3B73: GENRLTXT 127), its town list's title and line
+# (`town_castle_gate` 0x5D84EE: the static texts of kind 0x18, JKTEXT's records 40 and 41).
+[[key]]
+id = "map.town.gate.no-visitor"
+original = [{ at = "GENRLTXT:127" }]
+
+[[key]]
+id = "map.town.gate.title"
+original = [{ at = "JKTEXT:40" }]
+
+[[key]]
+id = "map.town.gate.choose"
+original = [{ at = "JKTEXT:41" }]
+
 # The Skeleton Transformer's dialog (E24 M7 T6a3, `transformer_dialog_create` 0x5654F0; design-m7
 # §7.37): its labels (GENRLTXT 486 to 489), a slot's hints (482 the given side's, 490 to 492 the
 # holding side's) and its buttons' hints and right-click texts (Help.txt 590 to 592).

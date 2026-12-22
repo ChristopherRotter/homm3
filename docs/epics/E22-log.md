@@ -878,3 +878,41 @@ post-quantum key exchange.
   `CHANGELOG.md`, `SECURITY.md`'s sentence and the environment `release`. The licence stopped it too, until
   `packaging/notices.toml` has the answer.
 - **`.github/CODEOWNERS` is new**; it asks for a review, no more, until the user turns the ruleset's switch on.
+
+## The client joins a server (2026-12-22, `e22-join`, after #1787)
+
+`master` has E24 M8 T7c to T7e and T8b since 53e2e8ebc: what the release said, "the client cannot play on a server
+yet", was no longer true. Looked at in the code, tried from the two packages, then written.
+
+- **The case that counts, a host and two players with nothing but the two archives: it works.** Built from defba89e9
+  (protocol v157), Linux x86_64, and the main case again from 73d985d94 (v158). The server's archive with its `server.toml`, of which only `bind` and `public_url`
+  were filled in, as the README's "At home" says; the client's `data/` from its archive. No installation is in the
+  sandbox, so **the packed `h3-client` opened no window**. In its place a small program of the try (not kept) ran the
+  same crates' code from the dialog on, with an invented font: `[network] server` read from a `settings.toml`, TCP/IP,
+  Host, the second player's Search, the list, Join, the scenario screen, a chat line, Begin, to the point where play
+  opens. `h3-map-view connect` then took both seats again from `seats.toml` and played on, by a plain player that mostly
+  ends its turns; longer games it opened and joined itself. The map: `fixtures/maps/e10-start-36.h3m`.
+- **Seen so:** a connection cut for two seconds; seats left and taken again; 150 days with battles and a restart of the
+  server in between (both back after four seconds); every record the server's, byte for byte; `seats.toml` its owner's
+  alone, no token in what the shell's code prints. Through Caddy with a certificate of its own: `wss://` works, and is
+  refused while the system does not trust that certificate.
+- **What an operator must know, now in the README:** `anonymous = false` shuts the client out (Host: `NotLoggedIn`),
+  so `server.toml` says to leave it; another address of the same server is refused ("the welcome names …"); two games
+  left unfinished from one address block a third (`TooManyGames`) until they are over, given up by all or void after
+  three days. The defaults were not changed.
+- **For the map-client lane** (its inbox): a refused Host says nothing in the window; the menu has no way back into a
+  game begun.
+- **What came with it and concerns the package:** no write around the guard (clippy's bans hold); one new file,
+  `seats.toml`, beside `pins.txt`; one new key, `[network] server`; no new file beside the program (the allow-list
+  holds unchanged); the seat's token is printed by `h3-map-view connect` alone, which is not packed.
+- **The windows themselves** were seen by E24's runs on Xvfb with the original's files, two clients on a local server
+  (`E24-log-m8.md`, T7c to T7e, T8b: the list, Host, Join, Begin, play to the end, leaving, Save and the return), on
+  this code but not from a package. **Nobody has seen:** the packed client with a server on a real desktop, on
+  Windows at all; two machines; the internet's delay (each command waits for its answer, E24's review list, 21).
+- **The test** that asked for the sentence while `CLT-STUB-6` stands now reads what the stub's reason and the client's
+  commands say, and holds four texts against it, the server's README among them. Online needs no stub of its own:
+  `CLT-STUB-6`, narrowed by T7c, names it.
+- *Checked* at 73d985d94: `clients/scripts/check.sh` whole, the packaging's and the client package's tests, five of
+  xtask's checks, `test-archive.py` for both archives, `try-archive.sh`, `try-client.py`. Not here: `try-service.sh` (it
+  needs systemd), the Windows archives (GitHub's `package.yml` does both), the engine's own suites (no Rust line changed).
+- **SRV-Q47's condition is not called met here**: that is the user's, after the hand test (M4 T6, step 6).

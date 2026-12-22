@@ -4231,6 +4231,7 @@ button's release, a left press or a left release, each taken.
   `meeting.window.txt` (each now opens a stack's creature dialog, holds the right button on its
   morale or luck and closes it by Enter): every frame read back exact, no cursor under the
   description.
-- **Left:** the recruit dialog's, the Hill Fort's and the town bars' creature dialogs route no
-  right press (`MCL-STUB-126`): the model is there, each host's step missing.
+- **Left:** the recruit dialog's and the Hill Fort's creature dialogs route no right press
+  (`MCL-STUB-126`): the model is there, each host's step missing (the town bars' since M7's
+  design-m7 §7.87).
 - **Sounds:** none (`message_box` 0x4F6570 and `popup_run_held` play none; no button).

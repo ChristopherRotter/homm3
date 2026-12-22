@@ -7,10 +7,11 @@ use h3_render::Bugs;
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 
+use crate::garrison::Bar;
 use crate::town::dwelling::TownCreatures;
 use crate::town::hover::ClickMap;
 use crate::town::panel::TownLayout;
-use crate::town::sequence::{Opening, Picture, Timed, Town, Visit, Window, WindowKit};
+use crate::town::sequence::{Opening, Picture, Shows, Timed, Town, Visit, Window, WindowKit};
 use crate::town::{Buildings, Faction, PieceArt, Table, View, flashed};
 
 /// The Castle's hall's points (`hall-cancel`'s): the Tavern's slot, the Village Hall's, Build,
@@ -193,7 +194,12 @@ fn a_click_on_the_hall_s_building_opens_the_hall_and_its_keys_close_it() {
     assert_eq!(refused.what, "the hall without its facts");
     s.give_hall(facts(0, &[5], true));
     play(&mut s, 301, Input::Click(FIRST)).unwrap();
-    assert_eq!(at(&s, 301), ["hovered 12", "hovered -1", "top hall"]);
+    // The building named at 300; within it nothing again (E24 M7 T6e4: the last move's item).
+    assert_eq!(
+        at(&s, 300),
+        ["due 450", "counters 3", "hovered 12", "hovered -1"]
+    );
+    assert_eq!(at(&s, 301), ["top hall"]);
     assert!(s.hall_open().is_some_and(|(_, build)| build.is_none()));
     assert_eq!(
         (s.display(), s.view().len()),
@@ -221,10 +227,9 @@ fn a_click_on_the_hall_s_building_opens_the_hall_and_its_keys_close_it() {
         assert!(play(&mut s, t, input).is_err());
         assert!(s.hall_open().is_some());
     }
-    // A click on the background does nothing; on the kingdom bar not modelled.
+    // A click on the background does nothing.
     play(&mut s, 520, Input::Click(BACKGROUND)).unwrap();
-    assert!(play(&mut s, 530, Input::Click(AMOUNT)).is_err());
-    assert!(s.hall_open().is_some());
+    assert!(s.hall_open().is_some() && s.popup.is_none());
     // Escape presses Exit, its release ends the hall: the screen refreshed twice, the frame steps
     // due at once; the mouse moved since the click: the town's hover there.
     play(&mut s, 600, Input::KeyDown(Key::Escape)).unwrap();
@@ -500,16 +505,103 @@ fn a_right_press_on_a_slot_holds_its_building_s_popup_until_the_release() {
     assert!(s.hall_open().is_some_and(|(_, build)| build.is_none()));
     assert!(at(&s, 400).contains(&"top hall".to_string()));
     assert_eq!(s.changes().last(), Some(&400));
-    // A right press on the background shows nothing, its release nothing either; on the kingdom
-    // bar not modelled (MCL-STUB-206), nor over a modal dialog.
+    // A right press on the background shows nothing, its release nothing either; over a modal
+    // dialog not modelled.
     play(&mut s, 410, Input::RightPress(BACKGROUND)).unwrap();
     play(&mut s, 420, Input::RightRelease(BACKGROUND)).unwrap();
     assert!(s.hall_open().is_some_and(|(_, build)| build.is_none()));
-    let refused = play(&mut s, 430, Input::RightPress(AMOUNT)).unwrap_err();
-    assert_eq!(refused.what, "a right press on the hall's resource bar");
     play(&mut s, 440, Input::Click(TAVERN)).unwrap();
     assert!(play(&mut s, 450, Input::RightPress(TAVERN)).is_err());
     assert!(!s.hall_held());
+}
+
+#[test]
+fn a_press_on_the_hall_s_kingdom_bar_shows_its_help_box() {
+    // E24 M7's leftovers (`MCL-STUB-206` lifted; design-m7 §7.82, recorded `hall-bar`): the hover
+    // at the press, then the box: left an OK box closed by Enter's release with no hover, right a
+    // held one whose release hovers where the mouse is.
+    let f = Fixture::new();
+    let mut s = screen(
+        &f,
+        (town_of(0, &[12, 5], &[12]), Vec::new()),
+        Some(f.kit(0)),
+    );
+    assert!(!s.hall_bar_at(AMOUNT));
+    s.give_hall(facts(0, &[5], true));
+    play(&mut s, 300, Input::Click(FIRST)).unwrap();
+    assert!(s.hall_bar_at(AMOUNT) && !s.hall_bar_at(BACKGROUND));
+    // A left press: the amount's hover and its OK box, the default cursor at the mouse.
+    play(&mut s, 310, Input::Press(AMOUNT)).unwrap();
+    let hovered = status(&s);
+    assert!(!hovered.is_empty());
+    let popup = s.popup.clone().unwrap();
+    assert!(!popup.held && !popup.ok);
+    assert!(matches!(
+        popup.shows,
+        Shows::Message {
+            picture: None,
+            at: [-1, -1],
+            ..
+        }
+    ));
+    assert_eq!(
+        at(&s, 310),
+        ["top message".to_string(), "cursor 0 0 40 586".to_string()]
+    );
+    assert!(!s.hall_bar_at(AMOUNT));
+    // The press's release, a press, a right press and its release, Escape and the keys' other
+    // edges are the box's: nothing changes.
+    for (t, input) in [
+        (320, Input::Release(AMOUNT)),
+        (321, Input::Press(TAVERN)),
+        (322, Input::Click(EXIT)),
+        (323, Input::RightPress(AMOUNT)),
+        (324, Input::RightRelease(AMOUNT)),
+        (325, Input::KeyDown(Key::Escape)),
+        (326, Input::KeyUp(Key::Escape)),
+        (327, Input::KeyUp(Key::Return)),
+        (328, Input::Pointer(TAVERN)),
+    ] {
+        play(&mut s, t, input).unwrap();
+        assert_eq!(s.popup.as_ref(), Some(&popup));
+        assert!(!s.changes().contains(&t));
+    }
+    // Enter: OK pressed (its sample once, a repeat none), its release the hall again with the
+    // arrow at the mouse; the status bar keeps the amount's text though the mouse is over a slot.
+    s.sounds();
+    play(&mut s, 340, Input::KeyDown(Key::Return)).unwrap();
+    assert!(s.popup.as_ref().is_some_and(|p| p.ok));
+    assert_eq!(s.sounds().len(), 1);
+    play(&mut s, 341, Input::KeyDown(Key::Return)).unwrap();
+    assert!(s.sounds().is_empty());
+    play(&mut s, 350, Input::KeyUp(Key::Return)).unwrap();
+    assert!(s.popup.is_none() && s.hall_open().is_some_and(|(_, build)| build.is_none()));
+    assert_eq!(
+        at(&s, 350),
+        ["top hall".to_string(), "cursor 1 0 496 72".to_string()]
+    );
+    assert_eq!(status(&s), hovered);
+    // A click is the press's box.
+    play(&mut s, 360, Input::Click(AMOUNT)).unwrap();
+    assert!(s.popup.as_ref().is_some_and(|p| !p.held));
+    play(&mut s, 361, Input::KeyDown(Key::Return)).unwrap();
+    play(&mut s, 362, Input::KeyUp(Key::Return)).unwrap();
+    // A right press: held (Enter nothing), gone at the button's release wherever the mouse is.
+    play(&mut s, 370, Input::RightPress(AMOUNT)).unwrap();
+    assert!(s.popup.as_ref().is_some_and(|p| p.held));
+    play(&mut s, 371, Input::KeyDown(Key::Return)).unwrap();
+    assert!(s.popup.as_ref().is_some_and(|p| p.held && !p.ok));
+    play(&mut s, 380, Input::RightRelease(TAVERN)).unwrap();
+    assert!(s.popup.is_none());
+    assert_eq!(at(&s, 380).first(), Some(&"top hall".to_string()));
+    assert_ne!(status(&s), hovered, "the slot under the release hovered");
+    // A left press elsewhere is not the model's (play gives a click at the release), nor one on
+    // the bar under a building's dialog.
+    assert!(play(&mut s, 390, Input::Press(BACKGROUND)).is_err());
+    play(&mut s, 400, Input::Click(TAVERN)).unwrap();
+    assert!(!s.hall_bar_at(AMOUNT));
+    assert!(play(&mut s, 410, Input::Press(AMOUNT)).is_err());
+    assert!(s.popup.is_none() && s.hall_open().is_some_and(|(_, build)| build.is_some()));
 }
 
 #[test]
@@ -1073,4 +1165,64 @@ fn a_hired_hero_s_visit_shows_its_boxes_after_the_dissolve() {
     assert!(s.popup.is_none());
     s.play(&[], 764).unwrap();
     assert!(s.popup.is_some(), "the visit's box");
+}
+
+#[test]
+fn a_hired_hero_s_visit_ends_with_the_click_s_refresh_and_no_hover() {
+    // T6E-8 (`town_screen_proc`'s `town_screen_refresh` 0x5D36AA after `town_tavern_click`): at the
+    // last step's close the view drawn again and the overdue steps run, the mouse's moves the
+    // visit's; after a box and after a level-up's dialog alike.
+    let f = Fixture::new();
+    let box_ = || Visit::Box("scholars".to_string(), None);
+    for steps in [vec![box_()], vec![box_(), Visit::LevelUp]] {
+        let mut s = tavern_town(&f, 0, false);
+        play(&mut s, 400, Input::Click(FIRST)).unwrap();
+        s.build_visit(steps.clone());
+        play(&mut s, 490, Input::Pointer([522, 430])).unwrap();
+        play(&mut s, 500, Input::Release([522, 430])).unwrap();
+        s.window_closed(500, true).unwrap();
+        s.play(&[], 764).unwrap();
+        let counters = |s: &Screen<'_>| -> Vec<u32> {
+            s.opening
+                .town
+                .view
+                .pieces
+                .iter()
+                .map(|p| p.counter)
+                .collect()
+        };
+        let (before, status) = (counters(&s), s.status.clone());
+        play(&mut s, 900, Input::KeyDown(Key::Return)).unwrap();
+        play(&mut s, 910, Input::KeyUp(Key::Return)).unwrap();
+        let end = if steps.len() == 2 {
+            assert_eq!(s.window(), Some(Window::LevelUp));
+            assert_eq!(counters(&s), before, "no refresh between the steps");
+            s.play(&[], 1000).unwrap();
+            s.window_closed(1000, false).unwrap();
+            1000
+        } else {
+            910
+        };
+        assert!(s.popup.is_none() && s.window().is_none());
+        assert_ne!(counters(&s), before, "the refresh");
+        assert_eq!(s.changes().last(), Some(&end));
+        assert!(s.deadline() > end, "the overdue steps run");
+        assert_eq!(s.status, status, "no hover");
+        assert_eq!(s.seen, s.pointer);
+    }
+}
+
+#[test]
+fn a_tavern_s_hire_ends_the_split_mode_and_keeps_the_selection() {
+    // T6E-2 (`town_tavern_click`: +0x1C4 cleared at 0x5D83DE, +0x12C and +0x130 not written).
+    let f = Fixture::new();
+    let mut s = tavern_town(&f, 0, false);
+    play(&mut s, 400, Input::Click(FIRST)).unwrap();
+    s.selected = Some((Bar::Upper, 2));
+    s.split = true;
+    s.play(&[], 500).unwrap();
+    s.window_closed(500, true).unwrap();
+    assert!(!s.split);
+    assert_eq!(s.selected, Some((Bar::Upper, 2)));
+    assert_eq!(at(&s, 500).last(), Some(&"split 0".to_string()));
 }

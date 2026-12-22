@@ -2,8 +2,8 @@
 
 A server for games of homm3 between players over the internet or a home network. This page is for
 whoever runs one, and comes with every download. Files named `docs/…`, `src/…` and `packaging/…` are
-in the source (`SOURCE.txt` says where); nobody needs them to run a server. **No released client can
-join one yet**: until then a server is something to try ("What your players need").
+in the source (`SOURCE.txt` says where); nobody needs them to run a server. Your players join it with
+the client of the same release ("What your players need").
 
 In the order you need it: [start it](#from-a-download), [what your players
 need](#what-your-players-need), [at home](#at-home), [as a service](#as-a-service-linux-systemd),
@@ -64,10 +64,9 @@ editor and fill in the lines marked `TO DO`.
 
 ## What your players need
 
-**No client of this version can join a server yet**: its menu's TCP/IP and Online say that playing
-over a network is not available. Only two test programs in the source can, typed at a command line
-([how](#the-test-programs-that-can-join-a-server)). Once a release's client can, this is what to
-send your players, with your own address in it:
+The client of the same release, `h3-client`, and their own copy of the game. In its menu, under New
+Game, Multiplayer, TCP/IP, one of them opens a **whole game** on a map from the own computer, and the
+others join it. Send them this, with your own address in it:
 
 > 1. You need your own Heroes of Might and Magic III Complete, as GOG.com sells it (not the "HD
 >    Edition" on Steam).
@@ -76,7 +75,29 @@ send your players, with your own address in it:
 >    does: 0.1.3 plays with 0.1.0, 0.2.0 does not.
 > 3. Unpack it and start `h3-client`. It looks for your game and asks if it finds none; its
 >    `README.txt` has the rest.
-> 4. The server's address, letter by letter: `wss://h3.example.org`
+> 4. In your own folder (`%APPDATA%\homm3`; on Linux `~/.local/share/homm3`) add to the file
+>    `settings.toml`, or make it with, these two lines, the address letter by letter:
+>
+>    ```toml
+>    [network]
+>    server = "wss://h3.example.org"
+>    ```
+>
+> 5. Start it again: New Game, Multiplayer, your name, TCP/IP. One of you presses Host, chooses a map
+>    and waits; the others mark that game in the list and press Join. Then the host presses Begin.
+
+- **What it cannot do yet**: "Online", accounts and ranked play are not there yet, nor are single
+  battles. So leave `anonymous = true`: with `false` nobody can play on your server with it. Its menu
+  does not show the battles (`[[offer]]`), the maps (`[[map]]`) and the ladders of your configuration;
+  [two test programs](#the-test-programs) reach them. A game opened with it is of the first
+  `[[host_rules]]`; without any, nobody can open one.
+- **The address is the one in `public_url`**, for a player on the server's own machine too: another
+  that leads there as well (`127.0.0.1`) is refused, unless `addresses` has it.
+- **A game left unfinished counts**, for the address it was opened from, in `games_per_address` (2 as
+  it comes), until it is over: one whose players all closed the program, or stopped it by Save, for
+  three days (`paused_game_ms`; `[limits]` in `example.toml`). At the limit Host leads back to the
+  menu, and only the client's console tells why (`TooManyGames`). For friends who keep several games,
+  raise it.
 
 ## At home
 
@@ -259,14 +280,15 @@ server. It cannot see whether the address is free or the directory writable.
 
 ## Accounts
 
-An account is a login name and a password. The player's own program makes it, at the first login; the
-password never leaves the player's computer, and the server keeps a public key. Without an account
-one plays under any name, but not on a ladder.
+An account is a login name and a password. The player's own program makes it, at the first login
+(for now only [the test programs](#the-test-programs) do); the password never leaves the player's
+computer, and the server keeps a public key. Without an account one plays under any name, but not on a
+ladder.
 
 - **Keeping strangers out**: there is no invitation, no approval and no ban. Whoever reaches the
-  server may play, and make an account; `anonymous = false` only asks everybody to make one. For
-  friends alone, let only them reach it: a VPN such as WireGuard or Tailscale, used as "At home", or
-  a list of addresses in the proxy or the firewall.
+  server may play, and make an account; `anonymous = false` only asks everybody to make one, which
+  the released client cannot do yet. For friends alone, let only them reach it: a VPN such as
+  WireGuard or Tailscale, used as "At home", or a list of addresses in the proxy or the firewall.
 - **A forgotten password**: the player chooses a new one with a test program's `account <login>` (at
   the end of this page) and sends you the public key it prints. The key is no secret, but whoever's
   key you enter has the account: be sure who asks. Then, for a service:
@@ -582,9 +604,11 @@ system's root certificates vouch for: on Linux those in `/etc/ssl/certs` and the
 PCLMULQDQ, BMI1, ADX, AVX and AVX2, on aarch64 NEON and the AES, PMULL and SHA-2 extensions), those
 fetches fail and are logged; nothing else needs them.
 
-### The test programs that can join a server
+### The test programs
 
-With the source of your release (`SOURCE.txt`), Rust, CMake and a C compiler, in its folder `clients`:
+They reach what the released client's menu does not yet: battles, accounts, ladders, a server's own
+maps. With the source of your release (`SOURCE.txt`), Rust, CMake and a C compiler, in its folder
+`clients`:
 
 ```sh
 export H3_INSTALL="<the folder of Heroes III>"
