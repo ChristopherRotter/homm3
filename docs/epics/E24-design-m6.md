@@ -4721,7 +4721,8 @@ With them the "turn's time's close" that this file's older sections list as left
   Altar's sacrifice.
 - **With E24 M7 T6e3 and T6e4** (`master`'s #1793): the town screen's market is M6's window with this
   section's shared parts (`decoded::paint`, `shut`, the cursor under a held box); the town boat's price is
-  R5-5's (every resource of the rules' price tested), M7's reading of the same fault given up for it.
+  R5-5's (every resource of the rules' price tested), M7's reading of the same fault given up for it; a Castle
+  Gate's jump asks the reach again by the close, as every hosted window's (§6.51), no count of its own.
 - **An exchange names no garrison** (E12 T44): `Decision::Exchange` lost its index, `ArmyRef::
   MapGarrison` prints without one, a map garrison's slots are `m:<slot>` in a script.
 

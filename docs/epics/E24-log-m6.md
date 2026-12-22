@@ -2459,7 +2459,10 @@ builder's merge on `map-client/e24-m6-closure` (T6f, T6h, T7, `-t8` and `master`
   every window's recordings and the town screen's, 0 not the same** (F4's random dwellings, F2's boats under the
   mouse and the Altar's dialog could have moved some: none moved); the scoped verify with the original data, no failing step; `check-lane`; the harness's 234 Python tests;
   `exe.py check`, `cited` (0 not covered). The first verify failed on one line F5 had added to the
-  adventure lane's survey: taken out, told in its inbox.- **Sounds:** none new (`exe.py sounds --check`: 156 sites, no `missing` row of M6's).
+  adventure lane's survey: taken out, told in its inbox. **After the three answers** `hero-artifacts`,
+  `hero-screen`, `meeting` and `meetings` were played again: 47, 60, 63 and 75 frames exact, the hashes as
+  before. **After `master`'s #1793** (M7's market and Castle Gate over the town screen, eleven files in
+  conflict) the three crates' tests here again (one of M7's counted the reach's question twice: mended).- **Sounds:** none new (`exe.py sounds --check`: 156 sites, no `missing` row of M6's).
 - **Left:** the rest of the review list (the epic, "Review lists") read with the user, its known
   differences built or stubbed (the user's rule of the same day, `docs/08-work-process.md`, "Faithful to
   the original"), M6's archive and the README's row (a `shared/` pull request).

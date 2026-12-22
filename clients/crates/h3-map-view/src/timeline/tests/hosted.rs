@@ -1758,7 +1758,7 @@ fn a_hero_the_castle_gate_sent_stands_at_the_other_entrance_from_the_close() {
         assert!(l.path.is_empty() && !l.buttons.move_hero);
         assert!(l.left.is_empty());
         assert!(l.walked_tiles.contains(&at(20, 21)));
-        assert_eq!(l.answers_taken, 1, "its reach asked again");
+        assert_eq!(l.answers_taken, 1, "its reach asked again, by the close");
         let l = town_closed(&start, after.clone(), Some([4, 3, 0]));
         assert_eq!(l.index, Some(0), "no hero on the old tile");
     }

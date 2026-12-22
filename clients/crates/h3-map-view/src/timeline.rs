@@ -6666,8 +6666,6 @@ impl Loop {
         for &(id, at) in &after.moved {
             self.sent(id, at);
         }
-        // A hero sent stands elsewhere: its reach asked again ([`Stand::answers`]).
-        self.answers_taken += usize::from(!after.moved.is_empty());
         self.explore(&after.revealed);
         let mut came_asleep = Vec::new();
         for seen in &after.came {
