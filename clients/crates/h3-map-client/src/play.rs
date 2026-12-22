@@ -2788,6 +2788,7 @@ pub(crate) mod tests {
     mod duel;
     mod end;
     mod fights;
+    mod gain;
     mod graft;
     mod level;
     mod rejoin;

@@ -66,6 +66,7 @@ use h3_protocol::wire::game::{
 use h3_protocol::wire::{Observation, ServerMessage, Side, WireU64};
 use toml::{Table, Value};
 
+use super::gains::{Gained, Gains};
 use super::visits::winner;
 use super::{Art, Creatures, Loaded, Refused, changes, int, panels, row};
 use crate::art::MapArt;
@@ -162,6 +163,9 @@ pub struct Played {
     /// (`town::fired::before_start`); none where the record tells none (a later view's record, a
     /// viewer the start fired nothing for).
     pub opening_fired: Vec<Fired>,
+    /// The visits' gains' combination questions with the record's answers (E24 M6 T6h, design-m6
+    /// §6.48; a record of a SoD map's file alone: play asks its host).
+    pub gains: Vec<Gained>,
 }
 
 /// One of the viewer's commands in a record (E24 M4 T4c, *provisional*), as a record played
@@ -737,6 +741,11 @@ pub fn played_drawn(
     let mut fired = Vec::new();
     let mut left = Vec::new();
     let mut opening_fired = Vec::new();
+    // The gains' combination questions (E24 M6 T6h): SoD's (`hero_give_artifact` 0x4E30AB), a
+    // record's file's.
+    let mut gains = (loaded.file.as_ref())
+        .filter(|file| file.raw.header.version == h3_map::model::Version::Sod)
+        .map(|_| Gains::default());
     for (i, message) in loaded.record.messages.iter().enumerate().skip(1) {
         let art = told.as_ref().map_or(file_art, |t| &t.art);
         match message {
@@ -855,6 +864,12 @@ pub fn played_drawn(
                     // follows it (the reward's experience, its level-ups).
                     GameCommand::Manage { .. } if army => {}
                     _ => visiting = false,
+                }
+                if let Some(gains) = &mut gains {
+                    let k = visits.len();
+                    let visit = (visits.last().filter(|_| visiting))
+                        .map(|v| (k - 1, v.hero, v.answers.len()));
+                    gains.command(command, visit, (&observation, rules.core()));
                 }
             }
             ServerMessage::GameEvents { n, events } => {
@@ -1286,7 +1301,12 @@ pub fn played_drawn(
             }
             // E24 M8 T3e1 (v130): its own heroes' details as the session told them (a new day's
             // spell points, an added artifact's place, a level-up's offered levels).
-            ServerMessage::GameDetails { details, .. } => observation.details_told(details),
+            ServerMessage::GameDetails { details, .. } => {
+                observation.details_told(details);
+                if let Some(gains) = &mut gains {
+                    gains.details(&observation, rules.core());
+                }
+            }
             // E12 T17 (v136): its quest log as the session told it, whole.
             ServerMessage::GameQuests { quests, .. } => observation.quests_told(quests),
             // The game's start's events (E24 M7 T8b, `MCL-STUB-8` lifted): told, not folded (the
@@ -1397,6 +1417,7 @@ pub fn played_drawn(
         fired,
         left,
         opening_fired,
+        gains: gains.map(|g| g.found).unwrap_or_default(),
     })
 }
 
