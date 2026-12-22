@@ -151,7 +151,7 @@ SRV-Q43 to Q47 are E22's (packaging and hosting, built 2026-12-21/22); with Q2 a
 
 #### SRV-Q45 — E22 M1's checkpoint: a server from an archive
 
-Built, and tried on GitHub's Linux (x86_64, aarch64) and Windows machines; an agent that knew nothing of the project ran a server from the download and its page alone. The Windows start on your computer (M1 T6: unpack, `h3-server.exe example.toml`, Ctrl-C) belongs to it. Each point is built as the recommendation says:
+Built, and tried on GitHub's Linux (x86_64, aarch64) and Windows machines; two agents that knew nothing of the project, one after the other, ran a server from the download and its page alone, and the page's service commands pass on GitHub's own systemd. The Windows start on your computer (M1 T6: unpack, `h3-server.exe example.toml`, Ctrl-C) belongs to it. Each point is built as the recommendation says:
 
 1. **What a stop does.** (a) SIGTERM (`systemctl stop`, `docker stop`) stops at once, every player told, the games kept for the next start; SIGINT (Ctrl-C) lets the running battles end first, a second signal stops at once; on Windows Ctrl-C drains, closing the window stops (*recommended*: a service manager sends one SIGTERM and kills after a while). (b) Both drain, as before.
 2. **`h3-server check`'s exit code 3** for "it starts, but a game would end", beside 0 and 1 (*recommended*: a script can stop an upgrade there), or 0 with the games named only. With it the server's own **78** for a start that fails until somebody repairs something, at which the service stays down instead of trying again (*recommended*).

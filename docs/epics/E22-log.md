@@ -6,7 +6,7 @@ for each. Grep a task (`## M1 T4`); never read it whole.
 **How it was built** (2026-12-21 and 22, the user's request: as much of E22 as possible, in parallel).
 M1's T1 to T5, M2, M3's T1 to T3 and M4's T1 to T5 in one night, each by a worker of its own in a
 worktree, cut from `master`'s b86ddf6 (protocol v151) and merged into `claude/adoring-clarke-bi2fzu`;
-then fresh reviewers (the server's commands, the release and the client twice each) and a stranger with
+then fresh reviewers (the server's commands, the release and the client twice each) and two strangers with
 the archive alone, their findings fixed (M1 T6, "The reviews"), and the clients in the release (M4 T7).
 No step on the wire, no journal format raised. **Nothing is published, no milestone is closed.** Every choice called
 *provisional* below is an agent's and open to change; the epic's review lists name those the user
@@ -300,8 +300,9 @@ limits and its exit code changed at T6.
   pass through, a missing console and a deaf program are reported and the program killed. Wine sends no
   real Ctrl-Break (it aborts one thread instead). The script's Windows branch ran on Linux with stand-ins
   for `uname` and `python`; that found a stop file left over from the first configuration (fixed).
-- **On GitHub** (a temporary `push` trigger for the branch, commit 962a226, **to be reverted before the
-  merge**, since GitHub offers a run by hand only for a workflow `master` has), 2026-12-22:
+- **On GitHub**, 2026-12-22. The runs came from a temporary `push` trigger for the branch (commit 962a226),
+  removed before the merge: GitHub offers a run by hand, and starts the weekly one, only for a workflow
+  `master` has. From the merge on it runs weekly and by hand.
 
   | Run | Commit | Result |
   |---|---|---|
@@ -311,7 +312,9 @@ limits and its exit code changed at T6.
   | 4, 50957543318 | 37ccf16 | all 12 pass |
   | 5, 50961210486 | 855e48a, the server review's fixes | all 12 pass |
   | 6, 50967590215 | be7acf9, the clients' jobs (M4 T7) | all 16 pass, 18 min in all |
-  | 7 | 12fb1d5, the stranger's findings (T6) | under way when this was written |
+  | 7, 50972166608 | 12fb1d5, the first stranger's findings (T6) | all 16 pass |
+  | 8, 50974958766 | 6565d1b | cancelled by the next push |
+  | 9, 50977287046 | 15bc5ec, the second stranger's findings (T6) | `source` failed: musl.libc.org timed out six times. Every other job that had finished when this was written passes, both `try-image` and the service's trial (T6) among them |
 
   - **The golden replays pass on aarch64 and on Windows** (`cargo xtask determinism`: debug, release,
     `target-cpu=native`; 5 to 8 and 12 minutes), the first time on aarch64 hardware.
@@ -322,10 +325,13 @@ limits and its exit code changed at T6.
   - **The image runs on both architectures**, alone and behind its proxy, a backup and a restore in the
     container with it (`try-image` 28 to 30 s). `archive` 3 to 4 min, `image` 21 s.
   - **`source`**: what upstream serves agrees with the pinned sums. GitHub reaches musl.libc.org badly (two
-    timeouts of 135 s in run 2), so `source-archive.sh` gives up on a silent host after 20 s and tries again.
+    timeouts of 135 s in run 2; not at all in run 9, though a silent host is given up after 20 s and tried
+    again). One small server must not stop a release: hence a second address (commit 9dff47d,
+    `fetch-runtime.sh`; `mirror` in `notices.toml`, Launchpad's copies of musl and MinGW-w64), a file taken
+    only with its pinned sum, wherever it came from. Not seen on GitHub when this was written.
   - Read in the runs' logs and results alone: GitHub's artifacts cannot be downloaded from the sandbox.
 
-## M1 T6 — The stranger's trial, and what it changed
+## M1 T6 — The strangers' trials, and what they changed
 
 Commits 34f80b7, 3e434db, 16fb8f7, df007f7, 88f72dc (branch `e22-stranger`, merged at 12fb1d5).
 
@@ -351,7 +357,7 @@ short backup) met a clear refusal. Eleven findings, all fixed:
     word that there are no metrics; internal numbers (epics, ADRs) in the operator's texts; the rare topics
     before the common ones; the home network only in a comment.
 
-**What was built:**
+**What was built after it:**
 
 - **The program.** Exit code **78** (`REFUSED`, sysexits' EX_CONFIG) for a start that fails until somebody
   changes something (a refused configuration, a file it names, a data directory it cannot write), 1 for one
@@ -377,14 +383,43 @@ short backup) met a clear refusal. Eleven findings, all fixed:
 - **Decided** (*provisional*): the exit code, the unit's limits, a note and not a refusal for an unusual address.
 - **Not run**: the viewers' `window` (no installation in the sandbox).
 
-**A second stranger**, with the page as it is now, was at work when this was written. The user's Windows start
-and the checkpoint are open.
+**The second stranger** (2026-12-22; the archive of df007f7, the page after the first one's findings; commits
+bbe3d09, 7a987be, merged at 15bc5ec) had a server running from archive and page alone, by hand and behind
+Caddy, with backup, restore, upgrade and the way back; systemd it could not try. **No blocker**; twelve
+findings, all fixed:
 
-## M1, beside the tasks — Two races of the server
+1. From "At home" to the service the edits, the data and the server's key were lost, and `check` said nothing of
+   a home address in `public_url` while `bind` was still loopback.
+2. That nobody can play yet came too late, and the section mixed what the host and what a player does.
+3. "101: players get in" is false with a typo in `public_url`.
+4. Nothing on where Caddy comes from, where its file goes and how it is loaded.
+5. to 12., small: a forgotten `data` passes `check`; a `ws://` address without the port; no test at home; a phone
+   has no `curl`; `card` as one line of JSON that counts the asker; a missing backup folder named wrongly; an
+   error where there are no maps; when the old data may be deleted. And the length.
 
-Commits 7dfd24e, b34f34d. The night's baseline failed one of 217 tests at random
+- **Hints** (`unreached` in `lib.rs`; the start and `check`): a `ws://` address of another machine while `bind` is
+  loopback, and one without a port while the server listens on another than 80. Silent once `trusted_proxies`
+  names a proxy at another address; the shipped `127.0.0.1` does not silence them, or the stranger's own case
+  would stay silent. `check` says where a service may write; a backup names the folder that is missing.
+- **`h3-server card`** prints lines for a person (name, address, version, the players without the asker, games,
+  ladders, operator, key); `card --signed` the signed card as JSON.
+- **The page**: what is not possible yet first, a text to forward to the players, how a server run by hand becomes
+  the service, where Caddy's file goes, the restore's commands first, the test programs' commands under
+  "Advanced"; 606 lines.
+- **`packaging/try-service.sh`** (`package.yml`, `try-archive`, x86_64 Linux) runs **the page's own blocks** on the
+  runner's systemd: a server run by hand and brought along as the service, a battle, a typo and its repair, eight
+  restarts, backup, restore, upgrade, a battle, the way back. `--show README.md` prints them, which
+  `test_try_service.py` checks on every pull request. 62 s in a container with systemd 255; without
+  `RestartPreventExitStatus` in the unit it fails at the typo. **Passed on GitHub** in run 9.
+
+**Open**: the user's Windows start, and the checkpoint.
+
+## M1, beside the tasks — The server's races, and the tests' own
+
+Commits 7dfd24e, b34f34d, 2dcf295, 46ee043. The night's baseline failed one of 217 tests at random
 (`tests::host_map_kept::a_custom_maps_replay_keeps_it_beside_and_its_stored_file_goes_with_the_last_journal`).
-The server was wrong, not the test, in two places.
+The server was wrong, not the test: here, in the two places below, and in a stop that cut an answer off ("The
+reviews", the server). Then the suite was run under delays to find what else falls over.
 
 - **An unlisted game has no file left** (`game.rs`, `whole.rs`). An abandoned waiting game left the
   registry first and removed its journal, then a host's stored map, after it, so a client that saw it
@@ -416,6 +451,22 @@ The server was wrong, not the test, in two places.
   *Measured* (the connection's thread kept 50 ms after it wrote a `YourTurn`): before, 116 failures of 140;
   after, 0 of 300. The spectator's join half a second late: before, 20 of 20 and 10 of 10; after, 0 of 40
   each. Undelayed, after: 0 of 200 alone, 0 of 300 beside the suite.
+- **A game is paused in the lobby before its players hear it** (`game.rs`, `whole.rs`), as its end was already. A
+  seat that resumed as soon as it was told `Paused` was still bound to the ending thread and got the same goodbye
+  again. *Measured* (the game's thread held 100 ms): before, 8 of 8 failed; after, 0 of 28. The test
+  `a_game_is_paused_before_its_players_hear_it` passes 200 of 200; the old order fails it 34 of 40 (a battle) and
+  36 of 40 (a whole game), by chance not always.
+- **"The attacker was told no clock"** (M1 T1) was the stop's fault: with the game's thread held 10 ms after each
+  wake 20 of 20 failed before the stop waited, 0 of 60 after; a spectator's timed game the same, 20 of 20 and 0
+  of 40.
+- **Three tests' own fault**: they read the lobby where it hears of a game after its players
+  (`two_games_are_played_at_once`, `the_lobby_refuses_with_its_reason_and_frees_a_waiting_game`,
+  `a_begin_ends_with_its_time_a_slot_or_its_host`; the lobby told 300 ms late, or a game leaving 1 s late: 20 of
+  20 failed before, 0 of 20 after). They wait now and assert the same exact listing. The second also polled at the
+  default message rate, which cut it off after about 20 of its 250 rounds.
+- **The whole suite** (272 tests) is green undelayed and with the connection's thread held, the game's thread held
+  30 ms, the lobby told 300 ms late, a game leaving 1 s late; on a slow disk (`unlink` and `rename` 50 ms) at
+  2dcf295, of 46ee043 only the three changed tests.
 
 ## M2 T1 to T4 — Backup, restore, the upgrade
 
@@ -550,8 +601,9 @@ Commits b5cb582, 284fc7f, f7b4a1f (after the review).
   not. From `0.x.y` to `0.x.y+1` none may have moved. Nothing is committed for it (a file in the repository would
   have to follow each protocol bump of every lane); nothing is released yet, so 0.1.0 is accepted and records the
   first. It cannot see a changed rule that no golden replay plays and no version was raised for: a person reads
-  the changelog. It does not count M2's two log formats either: they end no game, but a server cannot go back
-  over them (the epic, M3 "Open").
+  the changelog. M2's two log formats are recorded and refuse nothing (commit 65c129a): a newer server reads every
+  older one, so a step ends no game, but the last release does not read the new one, and the page says "The way
+  back to <last> needs the backup from before the upgrade".
 - **The source beside the binaries** (`source-archive.sh`, `homm3-<version>-source.tar.gz`): this commit, every
   crate of `Cargo.lock` (`cargo vendor`), the sources of Rust's standard library, musl and MinGW-w64's runtime
   (URLs from `notices.toml`, sums in `source-archives.sha256`), Rust's `musl.sh` at the toolchain's tag (the
@@ -692,7 +744,7 @@ Commits beb5313, af58e54, b476d94, 6210d0b, 9ee52c5 (merged at be7acf9), after t
   promised). `CHANGELOG.md`'s entry, `collect.sh`'s own words on the page and the package's `README.txt` say so once each;
   `test_release.py` (`test_what_the_client_cannot_do_yet_is_said`) wants the sentence in all three while the stub stands
   in `docs/stubs.toml` and in none once it is gone, so whoever takes the stub out is told the places. The server's README
-  says it too ("What your players need", last paragraph), held by no test.
+  says it too (its introduction, "What your players need", "The test programs that can join a server"), held by no test.
 - **Tried here** (6210d0b, 2 jobs on a shared machine):
 
   | What | Result |
@@ -768,5 +820,21 @@ Fresh reviewer agents over the merged work; the stranger's trial is M1 T6.
     by hand Linux as an ordinary user from a foreign working directory with a synthetic installation and a real `xdg-mime`,
     Windows under Wine 9 with its `reg.exe`.
 
-  **A second round** found six more, contrived, ways to a write into an installation, and the source test too weak: being
-  fixed when this was written.
+  **A second round** (commit 0df633c, merged at 06f5651) found six more ways to a write into an installation, contrived
+  ones, and the source test too weak. All closed, each with a test that failed before:
+  - A file is written under a name nothing has yet (`create_new`) and renamed, also where one is there (0.3 ms more a file):
+    a link planted as `<name>.tmp` was written through, and a hard link to an installation's file is safe too.
+  - The folder an entry lies in counts beside where the entry leads (a removal passed when that folder was the one last found
+    clear); every folder named `Data` in any letters is looked at; the folder remembered as clear is compared as the system
+    resolves it now.
+  - `register-link` asks for `mimeapps.list`'s place before `xdg-mime` writes it, Windows' `reg export` file and the roaming
+    folder are asked for before the system makes them; `h3-view connect --out` is settled at the start.
+  - *`clients/clippy.toml`* bans the writes, the programs started and SDL's writes outside `writes.rs`: the engine's rules
+    besides, which `check.sh` compares with the root's ("clippy policy"). The sources' test keeps what clippy does not see on
+    Linux, the code of Windows alone.
+  - **What the guard cannot know**, said at the head of `writes.rs` and in `docs/06-security.md`: a folder from below an
+    installation shown elsewhere without a link (a bind mount, a network share), folders that cannot be listed, a place
+    another program changes between the look and the write.
+  - *Checked*: `clients/scripts/check.sh` whole, on 0df633c and again on the state merged with `master` (6565d1b); clippy and a
+    build for `x86_64-pc-windows-gnu` by hand; the export and the roaming folder under Wine 9. No package was rebuilt here
+    (GitHub's `client` jobs do).

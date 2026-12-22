@@ -11,10 +11,26 @@ E28 (ranked play in the native client).
 
 | Milestone | Built | Open |
 |---|---|---|
-| M1 — a server from an archive | T1 to T5, T6's first stranger | T6: a second stranger, the user's Windows start, the checkpoint |
+| M1 — a server from an archive | T1 to T5, T6 but for the user's part | T6: the user's Windows start, the checkpoint |
 | M2 — backup, restore, upgrade | T1 to T4 | the checkpoint |
 | M3 — the image and the first release | T1 to T3 | T4 the dry run, T5 the user's release, T6 the closure |
-| M4 — the clients | T1 to T5, T7 | T6 the user's Windows machine, the checkpoint; the second review's fixes; `open`'s work (E21 M2, E28 M3) |
+| M4 — the clients | T1 to T5, T7 | T6 the user's Windows machine, the checkpoint; `open`'s work (E21 M2, E28 M3) |
+
+## What the user does, in order
+
+0. **The merge**: no pull request is open; it is opened when you ask for it, and needs the label `cross-lane`. The
+   dry run (M3 T4) comes after it.
+1. **Answer the questions** (`docs/OPEN-QUESTIONS.md`): SRV-Q47 first (when the first release is), then the three that
+   stop it, Q2 and CLT-Q190 (the names) and SRV-Q43 (the licences), SRV-Q44 (the rules around a release), SRV-Q45 and
+   SRV-Q46 (the checkpoints of M1 and M2). Each milestone's review list below has everything an agent decided.
+2. **Try the server's Windows archive once**, no game files needed (M1 T6): unpack the `.zip`, in its folder
+   `h3-server.exe example.toml`, wait for "listening on", Ctrl-C; once more, and close the window.
+3. **Try the client's Windows package** on the machine with the game (M4 T6's five steps).
+4. **Before a first release, GitHub's settings and the release itself** (M3, "The user's steps": 1 to 4 the settings, 5
+   the dry run, 6 to 10 the release).
+
+The two Windows files: GitHub → Actions → the newest run of "Package" → Artifacts, `archive-x86_64-pc-windows-gnu` and
+`client-x86_64-pc-windows-gnu` (kept 7 days; a dry run's artifact `release` has both).
 
 ## Goal
 
@@ -119,14 +135,13 @@ runs on synthetic packs in the sandbox, but for T6's Windows look.
 - **T4 — The licence duties**: done 2026-12-22 (`packaging/notices.py`, `source.py`) but for the user's
   decision (SRV-Q43).
 - **T5 — The service unit and the trial**: done 2026-12-22 (`h3-server.service`, `try-archive.sh`,
-  `.github/workflows/package.yml`, `check-packaging`; green on GitHub from its fourth run on, on x86_64 and
-  aarch64 Linux and Windows). **Before the merge** its temporary `push` trigger (commit 962a226) is
-  reverted; the weekly run starts after it.
-- **T6 — The closure** (open). Done: the server review's eleven findings fixed; a fresh agent ran a server
-  from the archive and the README alone, its eleven findings fixed (exit code 78, the unit's limits, the
-  addresses checked, the page in an operator's order). Open: a second one with the new page; the user
-  starts the Windows archive once on their computer (no game files needed: the README's "From a
-  download", then Ctrl-C, then closing the window); the checkpoint (SRV-Q45).
+  `.github/workflows/package.yml`, `check-packaging`; tried on GitHub's x86_64 and aarch64 Linux and Windows, by
+  a temporary `push` trigger removed before the merge). After the merge it runs weekly and by hand.
+- **T6 — The closure** (open). Done: the server review's eleven findings fixed; two fresh agents, one after the
+  other, ran a server from the archive and the README alone, their 11 and 12 findings fixed (exit code 78, the
+  unit's limits, the addresses checked, the page in an operator's order); the page's service commands run on
+  GitHub's systemd (`try-service.sh`). Open: the user starts the Windows archive once (above); the checkpoint
+  (SRV-Q45).
 
 Exit: from a clean checkout one command makes each archive (done); unpacked in an empty directory with no
 toolchain it serves a battle (done on all three: GitHub's x86_64, aarch64 and Windows machines);
@@ -146,7 +161,9 @@ toolchain it serves a battle (done on all three: GitHub's x86_64, aarch64 and Wi
 5. The ADR draft; accepted, it gets its number.
 6. A paused game past a lowered `commands_per_game` is void at the start, no longer at its resume.
 7. The weekly trial (18 minutes, well over an hour of runners), nobody waiting for it.
-8. A `public_url` nobody could dial stops the start; one spelled unusually is only noted.
+8. A `public_url` nobody could dial stops the start; one spelled unusually, or that `bind` does not answer, is only
+   noted.
+9. `h3-server card` prints lines for a person; the signed card is `card --signed`.
 
 ## M2 — Backup, restore, upgrade (built; its checkpoint open)
 
@@ -193,15 +210,15 @@ release by a workflow the user approves (decision 7). No agent publishes.
 - **T3 — The release workflow, the version guard, the source archive, the changelog**: done 2026-12-22 as far
   as it can be before the merge, and reviewed twice (`release.yml`, `packaging/release/`).
 - **T4 — The dry run on GitHub** (open; after the merge): `release.yml` with `publish` off, its artifact
-  `release` looked at (its builds are `package.yml`'s, green); whatever fails, fixed. Then once with `publish` on
+  `release` looked at (its builds are `package.yml`'s; `source` failed in the last run, musl.libc.org out of
+  GitHub's reach, hence a second address for it: the log, "M1 T5"); whatever fails, fixed. Then once with `publish` on
   while the environment `release` does not exist: `plan` must stop it. What only GitHub can show: the log, "M3 —
   What only a run on GitHub can show".
 - **T5 — The first release** (open; the user's steps, below).
 - **T6 — The closure** (open): a fresh reviewer with a clean machine follows the README from the published page
   (`gh attestation verify` for an archive and the image, a battle from each); M2's next fixture; the checkpoint.
 
-Open, small: the version guard's table (`versions.py`) lacks M2's two log formats, which end no game but bar
-the way back (proposed: recorded, not refused); IPv6 behind compose was never tried on a machine with IPv6.
+Open, small: IPv6 behind compose was never tried on a machine with IPv6.
 
 Exit: a stranger's machine runs the published archive and image, its origin verified by a command in the
 README; an upgrade from it to the next release passes M2's test.
@@ -269,8 +286,9 @@ request. How it works today: `clients/README.md`, "The player's program, its fol
 - **T7 — The release's client jobs**: done 2026-12-22 but for `release.yml`'s own first run (M3 T4): `package.yml` builds
   both packages and starts them on Windows and Linux without a window (green on GitHub), the page has them, the source
   archive holds their crates and SDL; `names.sh` stops a release while Q2 or CLT-Q190 is open.
-- **The reviews**: the first round's ten findings are fixed (no write into an installation, whatever names the place);
-  the second round's (six contrived ways around that guard, its source test too weak) are being fixed.
+- **The reviews**, two rounds, their ten and seven findings fixed: no write into an installation, whatever names the
+  place (`writes.rs`; clippy bans a write around it). What that guard cannot know (a bind mount or a network share of a
+  folder below an installation, folders that cannot be listed) is said at its head.
 
 Exit: on the user's Windows machine, with their installation, the unpacked client starts, plays a hot-seat battle and
 opens a portal's link (the last with E21 M2).
@@ -305,7 +323,7 @@ opens a portal's link (the last with E21 M2).
 - **E28** gives `open <link>` its work and the login; M4 only registers the program. Its M1 T1 is built (M4 T1).
 - **Joining a server from `h3-client`** is E24 M8's (T7c to T7e, the TCP/IP path) and E28's (Online). Whoever takes
   `CLT-STUB-6` out of `docs/stubs.toml` is told by `packaging/tests/test_release.py` where the release says "cannot yet";
-  the server README's "What your players need" (last paragraph) goes with it by hand.
+  the server README's introduction, "What your players need" and "The test programs that can join a server" by hand.
 - **ADRs**: the draft `docs/lanes/server/adr-drafts/releases-and-engine-identity.md` (decisions 4 to 10, the engine's
   identity); ADR-0018 point 12 is what the code does since M1 T2.
 
