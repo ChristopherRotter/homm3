@@ -12,7 +12,7 @@ use alloc::vec::Vec;
 
 use h3_adventure::{
     AdventureCommand, AdventureEventKind, AdventurePack, BattleStart, Combatant, Defender, Holds,
-    ObjectSetup, Pos, Scenery, TileMask,
+    ObjectSetup, Pos, Scenery, TileMask, Viewers,
 };
 use h3_adventure::{ArmyRef, ArmySlot};
 use h3_battle::{BattleState, Command};
@@ -154,6 +154,7 @@ fn siege_start(game: &GameState, town: Option<TownId>) -> BattleStart {
         background: 2,
         attacker_ground: None,
         town,
+        newly: Viewers::NONE,
     }
 }
 

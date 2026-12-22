@@ -1440,6 +1440,8 @@ fn check_told(
     // The turn group: the players whose turns start after the last turn that ended, if any did.
     let mut group = before.turn_group.clone();
     let mut started = false;
+    // The heroes told coming into sight with no view of them yet (`HeroSighted`).
+    let mut sighted: Vec<(HeroId, TilePos)> = Vec::new();
     let mut heroes: Vec<(HeroId, TilePos)> = before
         .adventure
         .heroes
@@ -2299,7 +2301,10 @@ fn check_told(
                     .garrison_heroes
                     .iter()
                     .any(|g| g.id == hero);
-                if !(garrisoned && at.is_none()) {
+                // E31's quick battle (GAM-BAT-018): nor was a hero a jump's exit showed, told into
+                // sight just before the battle that beat it in the same command.
+                let shown = ended && sighted.contains(&(hero, pos));
+                if !((garrisoned || shown) && at.is_none()) {
                     prop_assert_eq!(at.map(|i| heroes[i].1), Some(pos), "{:?}", event);
                     heroes.remove(at.unwrap());
                 }
@@ -2722,14 +2727,18 @@ fn check_told(
             }
             // E24 M5 T11b: a hero coming into the viewer's sight is told first, another
             // player's that the viewer did not see; the step, jump or garrison exit that follows
-            // puts it on the map.
+            // puts it on the map (E31's quick battle: or the battle that follows takes it off).
             GameEvent::Adventure(AdventureEvent {
-                kind: AdventureEventKind::HeroSighted { hero, owner, .. },
+                kind:
+                    AdventureEventKind::HeroSighted {
+                        hero, owner, pos, ..
+                    },
                 seen_by,
             }) => {
                 prop_assert_eq!(seen_by, alone);
                 prop_assert!(owner != viewer, "{:?}", event);
                 prop_assert!(!heroes.iter().any(|&(id, _)| id == hero), "{:?}", event);
+                sighted.push((hero, pos));
             }
             // E08 T105a1: a jump is told as a step's two ends (ADV-FOG-004, A-41 not reproduced):
             // a viewer is told an end only where it sees the hero.
