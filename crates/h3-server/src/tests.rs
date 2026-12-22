@@ -21,6 +21,7 @@ use crate::config::{BotSeat, Config, Content, Discovery, Limits, Offer, Server};
 use crate::{Running, bench, game, registry, start};
 
 mod accounts;
+mod backup;
 mod begin;
 mod bounds;
 mod card;

@@ -23,7 +23,7 @@ fn release(version: &str) -> &str {
 }
 
 /// The identity of the engine version `version`; none for a text that is no version.
-fn identity(version: &str) -> Option<String> {
+pub(crate) fn identity(version: &str) -> Option<String> {
     let numbers = (release(version).split('.'))
         .map(|number| number.parse().ok())
         .collect::<Option<Vec<u32>>>()?;

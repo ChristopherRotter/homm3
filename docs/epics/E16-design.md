@@ -235,8 +235,11 @@ contains seeds, tokens, nonces or signatures.
   `Listed { login, listed }`), each checked against the accounts as they stand, owner-read-write,
   each synced before its answer, read back at start: a torn last line is dropped and cut, any
   other line that does not read or contradicts the lines before it stops the start (the error
-  names the line, never its text). After a failed write nothing more is written and changes are
-  refused; the accounts as they stand still log in. Snapshots once a start takes too long.
+  names the line, never its text). A line of its own, `Format { version, by }`, says the format of
+  the lines after it and the build that wrote it (E22 M2 T3; the ladders' logs alike): first in a
+  new log, appended to an older one; an older build stops at it. After a failed write nothing more
+  is written and changes are refused; the accounts as they stand still log in. Snapshots once a
+  start takes too long.
 
 ## 11. Ladders and matchmaking (M4)
 

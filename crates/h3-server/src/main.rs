@@ -8,6 +8,11 @@
 //! a web page (E16 M6 T2, `h3_server::card`): the card it gives a client's `Describe`, which holds
 //! for `[discovery] card_ms`. Provisional: the command.
 //!
+//! `h3-server backup <config.toml> <directory>`: copies the data directory of the running or stopped
+//! server into a new directory, with the configuration; `h3-server restore <config.toml>
+//! <directory>`: fills the configuration's empty data directory from one (E22 M2,
+//! `h3_server::backup`). Provisional: the commands.
+//!
 //! `h3-server list-key <file>`: prints the public key of the list key in `<file>`, writing a new
 //! one there first if there is none (E16 M6 T5, `h3_server::list_key`). `h3-server sign-list --key
 //! <file> <list.toml>`: prints the signed list of the TOML list of servers, for a server's
@@ -55,9 +60,15 @@ fn main() -> ExitCode {
             "sign-list",
             h3_server::sign_list(&PathBuf::from(key), &PathBuf::from(list)),
         ),
+        [command, path, to] if command == "backup" => {
+            told("backup", h3_server::backup(path.as_ref(), to.as_ref()))
+        }
+        [command, path, from] if command == "restore" => {
+            told("restore", h3_server::restore(path.as_ref(), from.as_ref()))
+        }
         _ => {
             eprintln!(
-                "usage: h3-server <config.toml>\n       h3-server rebind <config.toml> <login> <public-key>\n       h3-server card <config.toml>\n       h3-server check <config.toml>\n       h3-server list-key <file>\n       h3-server sign-list --key <file> <list.toml>\n       {}\n{} (protocol {})",
+                "usage: h3-server <config.toml>\n       h3-server rebind <config.toml> <login> <public-key>\n       h3-server card <config.toml>\n       h3-server check <config.toml>\n       h3-server backup <config.toml> <directory>\n       h3-server restore <config.toml> <directory>\n       h3-server list-key <file>\n       h3-server sign-list --key <file> <list.toml>\n       {}\n{} (protocol {})",
                 h3_server::record::RECORD_USAGE,
                 h3_server::server_name(),
                 h3_protocol::PROTOCOL_VERSION
@@ -89,6 +100,22 @@ fn rebind(path: &OsString, login: &OsString, key: &OsString) -> ExitCode {
         }
         Err(e) => {
             eprintln!("h3-server: rebind: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// What the command `command` did, or why it failed, on standard error (E22 M2).
+fn told(command: &str, done: Result<Vec<String>, h3_server::Error>) -> ExitCode {
+    match done {
+        Ok(lines) => {
+            for line in lines {
+                eprintln!("h3-server: {line}");
+            }
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("h3-server: {command}: {e}");
             ExitCode::FAILURE
         }
     }

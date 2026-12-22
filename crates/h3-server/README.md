@@ -87,6 +87,8 @@ h3-server server.toml                       # serves until SIGTERM, or SIGINT (C
 h3-server check server.toml                 # any time: would it start, which open games go on
 h3-server rebind server.toml <login> <key>  # while stopped: an account's new key (a forgotten password)
 h3-server card server.toml                  # while it runs: its signed card, for a web page
+h3-server backup server.toml <directory>    # while it runs or not: a copy of its data
+h3-server restore server.toml <directory>   # while stopped: an empty data directory filled from one
 ```
 
 Every setting, with its meaning and default, is in `example.toml` (in the source
@@ -294,6 +296,86 @@ bind = "127.0.0.1:7878"
 public_url = "wss://h3.example.org"
 trusted_proxies = ["127.0.0.1"]
 ```
+
+## Backup, restore, upgrade
+
+In the folder of the download, `./h3-server backup server.toml <directory>`; of a service ("As a
+service", above), its folder for backups made once:
+
+```sh
+sudo install -d -o h3-server -g h3-server -m 700 /srv/h3-backup
+sudo -u h3-server /opt/h3-server/h3-server backup /opt/h3-server/server.toml /srv/h3-backup/2026-12-31
+```
+
+**`backup`** copies the data directory into a new or an empty directory (its parent must be there),
+while the server runs or not; no player notices. The copy is the server at the moment the command
+began: a battle in progress is in it as far as it was then, and one that ends meanwhile is in it
+once, open or over. With it go the configuration and the scenarios and maps it names outside the
+packs (`config/`; those from outside the configuration's directory in `config/elsewhere/`). The
+packs are not in it: they are the release's, so keep the archive you installed, or your own packs.
+Whatever the data directory holds that is not the server's is named and left out.
+
+- It ends with a line that says so and exit code 0 only once every file is on the disk; the
+  `manifest.toml` is written last. A run that fails says why, exits with 1 and takes away what it
+  wrote; one that was killed leaves a directory without a manifest, which `restore` refuses:
+  delete it.
+- **A backup is as secret as the server**: the key, the seeds and the seats' tokens of the open
+  games are in it. On Unix the files are for their owner only (0600, the directories 0700); on
+  Windows they get the rights of the folder you put them in, so choose one only you can read.
+  Encrypt a copy you send away. If the configuration names maps of your game installation
+  (`[[map]]`), they are in it too: not yours to pass on.
+- Run it as **the server's own user**, as above, never as root: a restore can then read it, and
+  no link someone put into the data directory gets at a file the user could not read. A link inside
+  the data directory stops the backup (it is never followed); the data directory itself may be one.
+- It is a plain directory: pack it, encrypt it, send it away and delete old ones with your own
+  tools. The manifest names each file's length, SHA-256 (as `sha256sum` prints it) and last write.
+  The hashes find a damaged copy, not a forged one.
+- For a backup every night, let `cron` or a timer run a script as that user, with
+  `"/srv/h3-backup/$(date +%F)"` for the directory, and watch its exit code.
+
+**`restore`** fills the data directory that the configuration names from a backup. The server is
+stopped; the data directory is new or empty (move an old one away first, nothing is overwritten).
+Every file is checked against the manifest before the first is written. It does not touch the
+configuration: on a new machine, unpack the release, copy what is in the backup's `config/` to its
+place, and restore with that. A restore that was cut short leaves a data directory no server starts
+on: empty it and restore again. It ends with what `check` says of the restored directory: whether a
+start would work, and which of its open games go on. Of a service:
+
+```sh
+sudo systemctl stop h3-server
+sudo mv /var/lib/h3-server /var/lib/h3-server.before
+sudo install -d -o h3-server -g h3-server -m 700 /var/lib/h3-server
+sudo -u h3-server /opt/h3-server/h3-server restore /opt/h3-server/server.toml /srv/h3-backup/2026-12-31
+sudo systemctl start h3-server
+```
+
+- **What came after the backup is gone**: accounts made since are free names again, a changed key
+  or display name is the old one, ratings are what they were, games finished since are in progress
+  again. Players keep their identity, the server its own.
+- **Never run two servers on one key.** After a restore the server the backup is of must not start
+  again, neither on the old disk nor on the old machine: to clients both are the same server, whose
+  accounts, ratings and game ids then differ. To try a restore, use a machine no player reaches.
+
+**An upgrade** to a new release (which open games survive it: "Which games survive an upgrade"
+above; before 1.0 often none):
+
+1. Unpack the new release beside the old one and copy your `server.toml` and `scenarios/` into its
+   folder. If `data` in it is a relative path (`data = "data"`), write the full path of the data
+   directory there: the new server goes on with the same one.
+2. Run the **new** program's `check` on the **new** folder's `server.toml`, beside the running
+   server: exit code 0, every open game goes on; 3, it names those that end; 1, it would not start,
+   and why. (Not on the old folder's: its `packs` are the old release's.)
+3. Pick the moment, and tell your players. If battles would end, drain the old server first
+   ("Stopping", above); then stop it.
+4. `backup` with the **old** program, on the stopped server.
+5. Start the new program (of a service: move the link `/opt/h3-server`, then start). It reads every
+   older log and carries the accounts, the ratings, the replays and the key on; a game it cannot
+   play on moves to `void/`, with the reason in its log.
+
+**Back again only by the backup.** Once the new server ran, its logs may hold lines the old one
+does not know; the old one then does not start and says which version wrote them. Stop the new one,
+move the data directory away, `restore` the backup of step 4 with the old program and its old
+`server.toml`, and start it: what happened under the new one is gone.
 
 ## The image
 

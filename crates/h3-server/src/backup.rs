@@ -1,0 +1,507 @@
+//! Backup and restore of a server's data directory (E22 M2; the epic's decision 6; `README.md`,
+//! "Backup, restore, upgrade").
+//!
+//! - [`backup`] copies the data directory of a running or a stopped server into a new directory
+//!   (`take`: the order that loses and doubles nothing while the server writes on), with the
+//!   configuration and what it names outside the packs.
+//! - [`restore`] fills an empty data directory from it (`restore`).
+//!
+//! A backup is a plain directory, no archive format: packing, encrypting and sending it away are
+//! the operator's tools'. It holds
+//!
+//! ```text
+//! manifest.toml          # written last: without it the directory is no backup
+//! config/server.toml     # the configuration, and beside it the scenarios and maps it names
+//! config/elsewhere/      # those from outside the configuration's directory
+//! data/                  # the data directory, but for its `lock` and unfinished `.part` files
+//! ```
+//!
+//! The manifest ([`Manifest`]) names the build that wrote it, the formats its journals and logs
+//! are in, and each file's length, SHA-256 and last write (a paused game's deadline and the
+//! archive's order go by it).
+//!
+//! - **As secret as the server**: the key, the open games' seeds and seat tokens. On Unix every
+//!   file is owner-read-write and every directory owner-only, whatever the source's were; on
+//!   Windows they have the rights of the folder they are put in.
+//! - **No link is followed** in the data directory, in the backup or into it ([`read_own`],
+//!   [`Made`]): one there is an error, never a file from elsewhere. The data directory itself and
+//!   the files the configuration names are the operator's word, and may be links.
+//! - **All or nothing**: a run that fails takes away what it made; one that is killed leaves a
+//!   backup without a manifest, or a data directory whose key no start accepts
+//!   ([`key::UNFINISHED`]).
+//!
+//! **A new file in the data directory gets its place here**: its kind in [`known`], its step in
+//! `take`; until then a backup says that it left it out.
+//!
+//! Provisional (E22 M2): the commands, the layout, the manifest, the messages.
+
+use std::collections::BTreeSet;
+use std::fs::{self, File, OpenOptions};
+use std::io::{self, Read as _, Write as _};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
+
+use crate::journal::JOURNAL_FORMAT_VERSION;
+use crate::journal::whole::GAME_JOURNAL_FORMAT_VERSION;
+use crate::ladders::LADDER_LOG_FORMAT_VERSION;
+use crate::players::PLAYER_LOG_FORMAT_VERSION;
+use crate::{Error, key};
+
+mod restore;
+mod sha256;
+mod take;
+
+pub use restore::restore;
+pub use take::backup;
+
+/// The version of a backup's own layout and manifest: bumped when a build before it could not
+/// restore the backup.
+pub const BACKUP_FORMAT_VERSION: u32 = 1;
+
+/// The manifest's file name in the backup's directory.
+const MANIFEST: &str = "manifest.toml";
+
+/// The player log's and the game ids' file in the data directory (`players`, `ids`).
+const PLAYERS: &str = "players.log";
+const NEXT_GAME: &str = "next-game";
+
+/// What the data directory holds besides that is no data: the running server's lock, and what a
+/// file system keeps at its root.
+const NO_DATA: [&str; 2] = ["lock", "lost+found"];
+
+/// The data directory's directories, below it.
+const DIRS: [&str; 8] = [
+    "games",
+    "ladders",
+    "lists",
+    "maps",
+    "replays",
+    "replays/closed",
+    "void",
+    "whole",
+];
+
+/// Whether `name` is one plain name on every system: no path, no drive, no control character.
+fn plain(name: &str) -> bool {
+    !["", ".", ".."].contains(&name)
+        && !name.contains(['/', '\\', ':'])
+        && !name.chars().any(char::is_control)
+}
+
+/// Whether `name` in the data directory's directory `dir` ("" for itself) is a file the server
+/// keeps there.
+fn known(dir: &str, name: &str) -> bool {
+    let kinds: &[&str] = match dir {
+        "" => return [key::KEY_FILE, PLAYERS, NEXT_GAME].contains(&name),
+        "games" | "whole" => &[".journal"],
+        "ladders" => &[".log"],
+        "lists" => &[".json"],
+        "maps" => &[".h3m"],
+        "replays" | "replays/closed" => &[".toml", ".h3m"],
+        "void" => &[".journal", ".toml"],
+        _ => &[],
+    };
+    let kind = |kind: &&str| name.len() > kind.len() && name.ends_with(*kind);
+    plain(name) && kinds.iter().any(kind)
+}
+
+/// A backup's manifest.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Manifest {
+    /// [`BACKUP_FORMAT_VERSION`] when it was written.
+    format: u32,
+    /// The build that wrote it (`crate::server_name`).
+    program: String,
+    /// That build's engine identity (`crate::engine`): another one ends the games in progress, which
+    /// their journals say themselves.
+    engine: String,
+    /// The protocol version it greets.
+    protocol: u32,
+    /// When it was begun, in UTC: what the server took on before then is in it.
+    taken: String,
+    /// The configuration's file in the backup.
+    config: String,
+    /// How many files it holds: a manifest cut short does not pass for a whole one.
+    files: usize,
+    /// The formats its data are in.
+    formats: Formats,
+    /// Each file, by path.
+    #[serde(rename = "file")]
+    entries: Vec<Entry>,
+}
+
+/// One file of a backup.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Entry {
+    /// Its path in the backup, with `/`: `data/…` or `config/…`.
+    path: String,
+    /// Its length.
+    bytes: u64,
+    /// Its SHA-256, 64 lowercase hex digits.
+    sha256: String,
+    /// Its last write, in milliseconds since the Unix epoch.
+    modified_ms: u64,
+    /// Where a file of `config/elsewhere/` was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    from: Option<String>,
+}
+
+/// The formats a backup's data are in, as the files say themselves: the highest of each kind, 0 for
+/// none (no such file; a log from before the format lines, `crate::logs`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Formats {
+    /// The battles' journals ([`JOURNAL_FORMAT_VERSION`]).
+    battle_journal: u32,
+    /// The whole games' ([`GAME_JOURNAL_FORMAT_VERSION`]).
+    whole_journal: u32,
+    /// The player log ([`PLAYER_LOG_FORMAT_VERSION`]).
+    player_log: u32,
+    /// The ladders' logs ([`LADDER_LOG_FORMAT_VERSION`]).
+    ladder_log: u32,
+}
+
+impl Formats {
+    /// What this build knows.
+    const KNOWN: Self = Self {
+        battle_journal: JOURNAL_FORMAT_VERSION,
+        whole_journal: GAME_JOURNAL_FORMAT_VERSION,
+        player_log: PLAYER_LOG_FORMAT_VERSION,
+        ladder_log: LADDER_LOG_FORMAT_VERSION,
+    };
+
+    /// Whether this build knows them all; which it does not, otherwise.
+    fn check(&self) -> Result<(), String> {
+        let known = Self::KNOWN;
+        for (what, format, known) in [
+            ("journal", self.battle_journal, known.battle_journal),
+            (
+                "whole-game journal",
+                self.whole_journal,
+                known.whole_journal,
+            ),
+            ("player log", self.player_log, known.player_log),
+            ("ladder log", self.ladder_log, known.ladder_log),
+        ] {
+            if format > known {
+                return Err(format!(
+                    "a {what} in format {format}; this build ({}) knows formats up to {known}",
+                    crate::server_name()
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// `at` and why it failed.
+fn failed(at: &Path, why: &dyn std::fmt::Display) -> Error {
+    Error(format!("{}: {why}", at.display()))
+}
+
+/// A file's bytes and its last write, in milliseconds since the Unix epoch.
+struct Found {
+    bytes: Vec<u8>,
+    modified_ms: u64,
+}
+
+/// How often a file is read again that was replaced while it was opened (`next-game` is, at every
+/// game's creation).
+const ATTEMPTS: usize = 100;
+
+/// The file `relative` (with `/`) below the directory `root`, whole; `None` if there is none. Never
+/// what a link names, neither the file's nor one of the directories' on the way to it: such a link
+/// is an error.
+fn read_own(root: &Path, relative: &str) -> Result<Option<Found>, Error> {
+    let mut path = root.to_path_buf();
+    let mut parts = relative.split('/').peekable();
+    while let Some(part) = parts.next() {
+        path.push(part);
+        if parts.peek().is_some() && !is_own_dir(&path)? {
+            return Ok(None);
+        }
+    }
+    for _ in 0..ATTEMPTS {
+        let own = match fs::symlink_metadata(&path) {
+            Ok(own) if own.is_file() => own,
+            Ok(_) => return Err(failed(&path, &NOT_OWN)),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(failed(&path, &e)),
+        };
+        let mut file = match File::open(&path) {
+            Ok(file) => file,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(failed(&path, &e)),
+        };
+        let meta = file.metadata().map_err(|e| failed(&path, &e))?;
+        if !same(&own, &meta) {
+            continue;
+        }
+        let mut bytes = Vec::new();
+        file.read_to_end(&mut bytes)
+            .map_err(|e| failed(&path, &e))?;
+        let modified_ms = modified_ms(&meta).map_err(|e| failed(&path, &e))?;
+        return Ok(Some(Found { bytes, modified_ms }));
+    }
+    Err(failed(&path, &"replaced again and again while it was read"))
+}
+
+/// Why a path is not copied.
+const NOT_OWN: &str = "not a file of its own (a link is not followed)";
+
+/// Whether the directory `path` is there; one that is a link, or no directory, is an error.
+fn is_own_dir(path: &Path) -> Result<bool, Error> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_dir() => Ok(true),
+        Ok(_) => Err(failed(
+            path,
+            &"not a directory of its own (a link is not followed)",
+        )),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(failed(path, &e)),
+    }
+}
+
+/// Whether the opened file `opened` is the one seen before it was opened, `seen`: not a link put
+/// in its place, nor another file. Windows' answer needs no name std has: there the check before
+/// the opening is the only one.
+fn same(seen: &fs::Metadata, opened: &fs::Metadata) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        (seen.dev(), seen.ino()) == (opened.dev(), opened.ino())
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = seen;
+        opened.is_file()
+    }
+}
+
+/// A file's last write in milliseconds since the Unix epoch (0 before it).
+fn modified_ms(meta: &fs::Metadata) -> io::Result<u64> {
+    let since = meta.modified()?.duration_since(std::time::UNIX_EPOCH);
+    Ok(since.map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX)))
+}
+
+/// What a run made, in its order: taken away again if it fails, synced before it says it is done.
+/// Each file and directory is new: nothing is overwritten, and no link in its place followed.
+#[derive(Debug, Default)]
+struct Made {
+    made: Vec<(PathBuf, Kind)>,
+    dirs: BTreeSet<PathBuf>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    File,
+    Dir,
+}
+
+impl Made {
+    /// Creates the directory `path`, owner-only on Unix; its parent must be there.
+    fn dir(&mut self, path: &Path) -> Result<(), Error> {
+        #[cfg(unix)]
+        let made = {
+            let mut builder = fs::DirBuilder::new();
+            std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700).create(path)
+        };
+        #[cfg(not(unix))]
+        let made = fs::create_dir(path);
+        made.map_err(|e| failed(path, &e))?;
+        self.made.push((path.to_path_buf(), Kind::Dir));
+        self.dirs.insert(path.to_path_buf());
+        Ok(())
+    }
+
+    /// Creates the file `relative` (with `/`) below the directory `root`, its directories first,
+    /// owner-read-write on Unix, holding `bytes`, last written at `modified_ms`.
+    fn file(
+        &mut self,
+        (root, relative): (&Path, &str),
+        bytes: &[u8],
+        modified_ms: u64,
+    ) -> Result<(), Error> {
+        let mut path = root.to_path_buf();
+        let mut parts = relative.split('/').peekable();
+        while let Some(part) = parts.next() {
+            path.push(part);
+            if parts.peek().is_some() && !self.dirs.contains(&path) {
+                self.dir(&path)?;
+            }
+        }
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        let mut file = options.open(&path).map_err(|e| failed(&path, &e))?;
+        self.made.push((path.clone(), Kind::File));
+        let written = std::time::UNIX_EPOCH + Duration::from_millis(modified_ms);
+        (file
+            .write_all(bytes)
+            .and_then(|()| file.set_modified(written)))
+        .map_err(|e| failed(&path, &e))
+    }
+
+    /// The file `from` it made is `to` now.
+    fn rename(&mut self, from: &Path, to: &Path) -> Result<(), Error> {
+        // Both are known to it first: whichever is there goes if the run fails.
+        self.made.push((to.to_path_buf(), Kind::File));
+        fs::rename(from, to).map_err(|e| failed(to, &e))
+    }
+
+    /// Takes the file `path` away again.
+    fn remove(&mut self, path: &Path) -> Result<(), Error> {
+        fs::remove_file(path).map_err(|e| failed(path, &e))?;
+        self.made.retain(|(made, _)| made != path);
+        Ok(())
+    }
+
+    /// Everything made is on the disk when this returns: each file, then the directories it made
+    /// and `also`, which name them.
+    fn sync(&self, also: &[&Path]) -> Result<(), Error> {
+        for (path, kind) in &self.made {
+            if *kind == Kind::File {
+                let file = OpenOptions::new().write(true).open(path);
+                (file.and_then(|file| file.sync_all())).map_err(|e| failed(path, &e))?;
+            }
+        }
+        let dirs = self.dirs.iter().map(PathBuf::as_path);
+        dirs.chain(also.iter().copied()).try_for_each(sync_dir)
+    }
+
+    /// Takes everything made away, the last first; what cannot be is left and named.
+    fn undo(self) -> Vec<String> {
+        let mut left = Vec::new();
+        for (path, kind) in self.made.into_iter().rev() {
+            let gone = match kind {
+                Kind::File => fs::remove_file(&path),
+                Kind::Dir => fs::remove_dir(&path),
+            };
+            if gone.is_err_and(|e| e.kind() != io::ErrorKind::NotFound) {
+                left.push(path.display().to_string());
+            }
+        }
+        left
+    }
+}
+
+/// The directory `path`'s names are on the disk when this returns (Unix; Windows keeps them with
+/// the files).
+fn sync_dir(path: &Path) -> Result<(), Error> {
+    #[cfg(unix)]
+    File::open(path)
+        .and_then(|dir| dir.sync_all())
+        .map_err(|e| failed(path, &e))?;
+    #[cfg(not(unix))]
+    let _ = path;
+    Ok(())
+}
+
+/// The path of the directory that names `path`.
+fn parent(path: &Path) -> &Path {
+    match path.parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => parent,
+        _ => Path::new("."),
+    }
+}
+
+/// `done`, or its error once what it made was taken away.
+fn all_or_nothing<T>(done: Result<T, Error>, made: Made) -> Result<T, Error> {
+    done.map_err(|Error(why)| {
+        let left = made.undo();
+        if left.is_empty() {
+            Error(format!("{why}; what it had written is gone again"))
+        } else {
+            Error(format!(
+                "{why}; remove what it could not: {}",
+                left.join(", ")
+            ))
+        }
+    })
+}
+
+/// A moment (milliseconds since the Unix epoch) in UTC, as `2026-12-21T14:03:05Z`.
+fn utc(ms: u64) -> String {
+    let secs = ms / 1000;
+    let (days, time) = (secs / 86_400, secs % 86_400);
+    // Days since 0000-03-01, in 400-year eras of 146 097 days: a year ends with February.
+    let days = days + 719_468;
+    let (era, day) = (days / 146_097, days % 146_097);
+    let year = (day - day / 1_460 + day / 36_524 - day / 146_096) / 365;
+    let day = day - (365 * year + year / 4 - year / 100);
+    let month = (5 * day + 2) / 153;
+    let day = day - (153 * month + 2) / 5 + 1;
+    let (month, next) = if month < 10 {
+        (month + 3, 0)
+    } else {
+        (month - 9, 1)
+    };
+    let year = 400 * era + year + next;
+    let (hour, minute, second) = (time / 3_600, time / 60 % 60, time % 60);
+    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}Z")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn moments_are_written_in_utc() {
+        for (secs, text) in [
+            (0, "1970-01-01T00:00:00Z"),
+            (951_782_399, "2000-02-28T23:59:59Z"),
+            (951_782_400, "2000-02-29T00:00:00Z"),
+            (1_798_761_599, "2026-12-31T23:59:59Z"),
+            (1_798_761_600, "2027-01-01T00:00:00Z"),
+            (4_107_542_400, "2100-03-01T00:00:00Z"),
+        ] {
+            assert_eq!(utc(secs * 1000 + 999), text);
+        }
+    }
+
+    #[test]
+    fn only_the_servers_own_files_are_known() {
+        for (dir, name) in [
+            ("", "server.key"),
+            ("games", "3.journal"),
+            ("ladders", "arena.log"),
+            ("maps", "0123456789abcdef.h3m"),
+            ("replays", "duel-game3-ff.toml"),
+            ("replays/closed", "duel-game3-ff.h3m"),
+            ("void", "3-ff.journal"),
+            ("lists", "a.json"),
+        ] {
+            assert!(known(dir, name), "{dir}/{name}");
+        }
+        for (dir, name) in [
+            ("", "lock"),
+            ("", "server.key.part"),
+            ("games", ".journal"),
+            ("games", "3.journal.part"),
+            ("games", "a/3.journal"),
+            ("games", "..\\3.journal"),
+            ("games", "c:3.journal"),
+            ("games", "3\n.journal"),
+            ("other", "3.journal"),
+        ] {
+            assert!(!known(dir, name), "{dir}/{name}");
+        }
+    }
+
+    #[test]
+    fn a_format_this_build_does_not_know_is_named() {
+        assert_eq!(Formats::default().check(), Ok(()));
+        assert_eq!(Formats::KNOWN.check(), Ok(()));
+        let newer = Formats {
+            ladder_log: LADDER_LOG_FORMAT_VERSION + 1,
+            ..Formats::KNOWN
+        };
+        let why = newer.check().unwrap_err();
+        assert!(why.starts_with("a ladder log in format "), "{why}");
+    }
+}

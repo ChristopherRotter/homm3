@@ -95,7 +95,7 @@ async fn an_account_registers_logs_in_and_survives_a_restart() {
     let restored = client.login(1, "alice", &alice, None).await.unwrap();
     assert_eq!(restored, account(1, "Alice"));
     let log = std::fs::read_to_string(config.server.data.join("players.log")).unwrap();
-    assert_eq!(log.lines().count(), 2, "{log}");
+    assert_eq!(log.lines().count(), 3, "the format line first: {log}");
     assert!(log.contains(ALICE_PUBLIC), "{log}");
     client.close().await;
     again.shutdown().await;
@@ -291,7 +291,7 @@ async fn a_rekeyed_account_logs_in_with_its_new_key_only_also_after_a_restart() 
     }
     running.shutdown().await;
     let log = std::fs::read_to_string(config.server.data.join("players.log")).unwrap();
-    assert_eq!(log.lines().count(), 2, "{log}");
+    assert_eq!(log.lines().count(), 3, "the format line first: {log}");
     let again = start(&config).await.unwrap();
     let mut client = greeted(&again).await;
     let by_old = client.login(1, "alice", &old, None).await.unwrap();
@@ -368,8 +368,8 @@ async fn display_names_stay_unique_and_the_preference_is_kept() {
     let log = std::fs::read_to_string(config.server.data.join("players.log")).unwrap();
     assert_eq!(
         log.lines().count(),
-        6,
-        "two registrations, three renames, one preference: {log}"
+        7,
+        "the format, two registrations, three renames, one preference: {log}"
     );
 }
 
