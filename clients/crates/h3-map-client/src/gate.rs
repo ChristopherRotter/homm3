@@ -480,7 +480,7 @@ fn layout_names(
     println!("\nthe layout's names, found and decoded:");
     let names = layout.names();
     let mut decoded = 0;
-    for name in &names {
+    for name in names {
         match find(name)? {
             None => problems.push(format!("layout: {name} in no archive")),
             Some((_, data)) => match decodes(name, &data) {
