@@ -271,6 +271,26 @@ fn without_a_visitor_the_merchants_and_the_guild_show_their_box_and_end_the_clic
     );
     // Another click's box ends no click: the merchants' flag gone with theirs.
     assert!(!screen(&f, visited(5)).market_refused(17));
+    // The garrison hero's portrait selected changes nothing (the entries read the visitor alone),
+    // and the click's end clears it too.
+    let mut s = screen(&f, none);
+    s.portrait = Some(Bar::Upper);
+    assert_eq!(s.ask(Input::Click(SPECIAL)), None);
+    play(&mut s, 400, Input::Click(SPECIAL));
+    play(&mut s, 500, Input::KeyDown(Key::Return));
+    play(&mut s, 510, Input::KeyUp(Key::Return));
+    assert_eq!((s.popup.is_none(), s.portrait), (true, None));
+    let both = Who {
+        garrison: true,
+        ..visited(5)
+    };
+    let mut s = screen(&f, both);
+    s.portrait = Some(Bar::Upper);
+    assert_eq!(
+        s.ask(Input::Click(SPECIAL)),
+        Some(Ask::Market(Page::Buy)),
+        "the visitor's"
+    );
 }
 
 #[test]
@@ -281,6 +301,7 @@ fn the_window_holds_the_screen_and_its_close_ends_the_click() {
     let f = Fixture::new();
     let mut s = screen(&f, visited(6));
     s.selected = Some((Bar::Lower, 0));
+    s.split = true;
     play(&mut s, 400, Input::Click(SECOND));
     assert_eq!(s.window(), Some(Window::Market));
     assert!(at(&s, 400).contains(&"top market".to_string()));
@@ -299,7 +320,7 @@ fn the_window_holds_the_screen_and_its_close_ends_the_click() {
     s.give(town(&f, visited(6), false));
     s.window_closed(t + 30, true).unwrap();
     assert!(at(&s, t + 30).contains(&"top town".to_string()));
-    assert_eq!((s.selected, s.taken()), (None, 1));
+    assert_eq!((s.selected, s.split, s.taken()), (None, false, 1));
     assert_eq!(s.seen, [700, 300], "hovered there");
     assert!(s.deadline() > t + 30);
     let army = s.opening.town.facts.visitor.army.unwrap();
