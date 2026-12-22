@@ -8,9 +8,10 @@
 //!
 //! The replacements, the viewer's own knowledge kept (its team's ownership, its visits' knowledge
 //! `ADV-VIS-006`, its marks, an open window's):
-//! - **A wandering monster** (row 9): its count the least of its count's word (1 for the first
-//!   word), the survivors folded in; its aggression a month's monster's least, it may flee and
-//!   grow, no treasure; no fraction.
+//! - **A wandering monster** (row 9): its count the middle of its count's word
+//!   ([`MonsterParams::count_middle`](crate::ruleset::MonsterParams::count_middle); E31 T7c: the
+//!   word's least before, which cost the fair computer player its fights), the survivors folded
+//!   in; its aggression a month's monster's least, it may flee and grow, no treasure; no fraction.
 //! - **Guards** (row 9): a guarded pile's, artifact's, scroll's or box's none. A mine's its owner's
 //!   team's as they stand, else what their hint shows ([`hinted`]). A bank's (rows 13, 36) the
 //!   first level whose guards give its team's hint (else the first level whose guards' word it
@@ -20,9 +21,9 @@
 //!   upper bar as a map garrison's army at the viewer's level (below), its formation loose, its
 //!   boat spot its owner's team's.
 //! - **A map garrison** (row 10): its army at the viewer's level (the caller's, [`WorldShown`]):
-//!   as it stands to its owner's team, each stack's count to a level of 3 (by Visions), the least
-//!   of each count's word at 2, one of each creature at 1, none at 0; its removable flag its
-//!   owner's team's, else removable.
+//!   as it stands to its owner's team, each stack's count to a level of 3 (by Visions), the
+//!   middle of each count's word at 2, a week's growth of each creature at 1 (E31 T7c; one of
+//!   each before), none at 0; its removable flag its owner's team's, else removable.
 //! - **What it gives**: a pile's or a campfire's least amount of its first resource (row 32); a
 //!   chest's least gold; a find's nothing; Pandora's Box empty (row 12); an artifact's or a
 //!   scroll's nothing (rows 32, 45: the observation names no placed artifact either); a Prison's
@@ -36,9 +37,9 @@
 //!   held and visited by the viewer alone, its defeat record empty; any other none.
 //! - **An open question** (row 27, E31 T6e4b1; the caller's [`WorldShown::offer`]): what it tells
 //!   the viewer kept at its object: a guarded artifact's or scroll's guards' first stack
-//!   (ADV-PIK-007) standing alone at the least count of its word; a monster's price to join
+//!   (ADV-PIK-007) standing alone at the middle count of its word; a monster's price to join
 //!   (ADV-MON-008) its count; a dwelling's guards' creature and word (ADV-DWL-004) its week's
-//!   guards alone at the word's least. Every other question names nothing the world hides.
+//!   guards alone at the word's middle. Every other question names nothing the world hides.
 //! - **The blocks:** the weekly objects' marks the viewer's bit, their contents the kind's first
 //!   at its least (row 42); the dwellings as their week begins (row 16), the viewer's team's
 //!   without guards, the open window's as it stands; a Refugee Camp its levels' first creature
@@ -144,7 +145,7 @@ impl AdventureState {
         match &offer.kind {
             OfferKind::Fight => {
                 if let Some(stack) = self.question_guards(part, offer) {
-                    let count = word_floor(part, word_of(part, stack.count));
+                    let count = word_middle(part, word_of(part, stack.count));
                     world.guards = Some(Guards {
                         army: vec![ArmyStack {
                             slot: 0,
@@ -183,7 +184,7 @@ impl AdventureState {
         }
         let bar = (self.map.town_id(index)).map_or(&[][..], |town| self.upper_bar(town));
         let level = (viewer.shown.garrison_level)(index);
-        let seen = garrison_seen(viewer.part, bar, (level, ours));
+        let seen = garrison_seen((viewer.core, viewer.part), bar, (level, ours));
         (!seen.is_empty()).then_some(seen)
     }
 
@@ -203,7 +204,7 @@ impl AdventureState {
             Holds::Record(_) => Holds::Record(Box::default()),
             Holds::Garrison { removable, .. } => Holds::Garrison {
                 army: garrison_seen(
-                    viewer.part,
+                    (viewer.core, viewer.part),
                     self.garrison_army(index),
                     ((viewer.shown.garrison_level)(index), ours),
                 ),
@@ -306,13 +307,13 @@ impl AdventureState {
     }
 }
 
-/// `monster`, whose count stands at `count`, in a world (row 9): the least count of that count's
+/// `monster`, whose count stands at `count`, in a world (row 9): the middle count of that count's
 /// word, a month's monster's least aggression (0 without the months' parameters), free to flee
 /// and to grow, no treasure.
 fn guessed_monster(part: &AdventureRuleset, monster: &Monster, count: u32) -> Monster {
     Monster {
         creature: monster.creature,
-        count: word_floor(part, word_of(part, count)),
+        count: word_middle(part, word_of(part, count)),
         aggression: (part.params().months()).map_or(0, |months| months.spawn_aggression[0]),
         never_flees: false,
         no_growth: false,
@@ -326,9 +327,9 @@ fn word_of(part: &AdventureRuleset, count: u32) -> u8 {
     (part.params().monsters()).map_or(0, |words| words.count_word(count))
 }
 
-/// The least count of the word `word` (1 for a part without monster parameters).
-fn word_floor(part: &AdventureRuleset, word: u8) -> u32 {
-    (part.params().monsters()).map_or(1, |words| words.count_floor(word))
+/// The middle count of the word `word` (1 for a part without monster parameters).
+fn word_middle(part: &AdventureRuleset, word: u8) -> u32 {
+    (part.params().monsters()).map_or(1, |words| words.count_middle(word))
 }
 
 /// What a pickup of `kind` gives in a world (row 32): a pile's least amount, a campfire's least
@@ -380,25 +381,28 @@ fn world_resolved(
 
 /// A map garrison's army `army` as the viewer's level shows it, `ours` whether its team owns the
 /// garrison (row 10; the game's `garrison_view`, TWN-VEW-002, -003): as it stands to its owner's
-/// team, each stack by its place with its count from level 3 (Visions), with the least count of
-/// its word at 2, one at 1; none at 0.
+/// team, each stack by its place with its count from level 3 (Visions), with the middle count of
+/// its word at 2; none at 0. At 1 the game names its creature alone: a week's growth of it (at
+/// least one), the public fact nearest to what towns hold (E31 T7c: over the first four weeks of
+/// a hundred games the median stack was one week's growth, in a neutral town and under a hero
+/// inside alike).
 fn garrison_seen(
-    part: &AdventureRuleset,
+    (core, part): (&Ruleset, &AdventureRuleset),
     army: &[ArmyStack],
     (level, ours): (u8, bool),
 ) -> Vec<ArmyStack> {
     if ours && level >= 3 {
         return army.to_vec();
     }
-    let words = part.params().monsters();
+    let growth = |creature| (core.creature(creature)).map_or(1, |c| u32::from(c.growth).max(1));
     (army.iter().zip(0..))
         .take_while(|_| level > 0)
         .map(|(stack, slot)| ArmyStack {
             slot,
             creature: stack.creature,
             count: match level {
-                1 => 1,
-                2 => words.map_or(1, |w| w.count_floor(w.count_word(stack.count))),
+                1 => growth(stack.creature),
+                2 => word_middle(part, word_of(part, stack.count)),
                 _ => stack.count,
             },
         })
@@ -406,9 +410,9 @@ fn garrison_seen(
 }
 
 /// Guards that give `hint` (their creature when all stacks are of one, the word of their total
-/// count; `observe::guards_hint`'s), none for none: one stack of the creature at the word's least
+/// count; `observe::guards_hint`'s), none for none: one stack of the creature at the word's middle
 /// count; for several, two stacks of the first two creatures of `template` (else the core's
-/// first two ids) whose total is the word's least count, at least two.
+/// first two ids) whose total is the word's middle count, at least two.
 pub(super) fn hinted(
     part: &AdventureRuleset,
     hint: Option<(Option<CreatureTypeId>, u8)>,
@@ -417,15 +421,12 @@ pub(super) fn hinted(
     let Some((creature, word)) = hint else {
         return Vec::new();
     };
-    let least = part
-        .params()
-        .monsters()
-        .map_or(1, |words| words.count_floor(word));
+    let middle = word_middle(part, word);
     if let Some(creature) = creature {
         return vec![ArmyStack {
             slot: 0,
             creature,
-            count: least,
+            count: middle,
         }];
     }
     let first = template
@@ -435,7 +436,7 @@ pub(super) fn hinted(
     let second = (template.iter().copied())
         .find(|&creature| creature != first)
         .unwrap_or(CreatureTypeId::from_raw(u16::from(first.raw() == 0)));
-    let total = least.max(2);
+    let total = middle.max(2);
     vec![
         ArmyStack {
             slot: 0,
@@ -525,7 +526,7 @@ pub(in crate::state) fn least_weekly(kind: Option<&ObjectKind>) -> (ResourceId, 
 /// each dwelling's week as it begins, a dwelling of the viewer's team's (`ours`, by old index)
 /// without guards, the one whose window is open to the viewer as it stands; the one whose guards'
 /// question is open to it (row 27, E31 T6e4b1: ADV-DWL-004's creature and word) its week with
-/// those guards alone at the least count of the word; none while every dwelling is as its week
+/// those guards alone at the middle count of the word; none while every dwelling is as its week
 /// begins (the block's normal form).
 pub(super) fn world_dwellings(
     state: &AdventureState,
@@ -549,7 +550,7 @@ pub(super) fn world_dwellings(
             (Some(old), Some((at, creature, word))) if at == old => full.with_guards([ArmyStack {
                 slot: 0,
                 creature,
-                count: word_floor(part, word),
+                count: word_middle(part, word),
             }]),
             (Some(old), _) if ours(old) => full.without_guards(),
             _ => full,

@@ -185,7 +185,7 @@ fn a_price_to_join_opens_when_the_treasury_can_pay_and_else_counts_as_declined()
         price: vec![(GOLD, 400)],
     };
     assert_eq!(state.decision(RED), Some(&offer(&rules, at, price)));
-    // E31 T6e4b1 (row 27): red's world keeps the count its price tells, not its word's least.
+    // E31 T6e4b1 (row 27): red's world keeps the count its price tells, not its word's middle.
     world::holds(&state, &rules);
     let world = state.world(&rules, RED, world::WORLD_SEED);
     assert_eq!(world.adventure().monster_count(0), Some(4));

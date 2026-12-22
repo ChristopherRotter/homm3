@@ -402,6 +402,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   creatures) is full again in the next call's world, so the variant remembers it itself
   (`computer::left`, E31 T7c) or walks back to it all day; a new object whose emptied state
   `GameState::world` hides joins `left::forgotten`.
+- A guess in the fair world is unbiased, never the safest-looking bound: the least count of a
+  count's word read as caution and was the opposite, since the port attacks what it takes for weak
+  (E31 T7c: 0.18 of the score by day 28 lay in the monsters' word alone). A count known by its word
+  is `MonsterParams::count_middle`; it must stay a count of its word, or the world's observation and
+  the world of a world change (`state/tests/world_contents.rs`).
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).

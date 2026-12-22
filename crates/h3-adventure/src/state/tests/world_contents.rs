@@ -125,7 +125,7 @@ fn monsters(rules: &Rules, counts: [u32; 2], edit: impl Fn(&mut MonsterSetup)) -
 
 // covers: ADV-FOG-006, ADV-MON-004
 #[test]
-fn a_wandering_monster_is_its_words_least_count_in_a_world() {
+fn a_wandering_monster_is_its_words_middle_count_in_a_world() {
     let rules = calendar::rules(200);
     // Counts of the same words; another disposition, the flags and a treasure; survivors of 15
     // on a monster of 40 and a fraction.
@@ -149,13 +149,17 @@ fn a_wandering_monster_is_its_words_least_count_in_a_world() {
         treasure: vec![],
         artifact: None,
     };
-    assert_eq!(at(&world, 0).monster, Some(guessed(10)));
-    assert_eq!(at(&world, 1).monster, Some(guessed(1)));
+    assert_eq!(at(&world, 0).monster, Some(guessed(15)));
+    assert_eq!(at(&world, 1).monster, Some(guessed(3)));
     assert_eq!((world.army_left(0), world.fraction(1)), (None, 0));
-    // The least count of each word: 1 for the first, the last threshold past the last word.
+    // The middle count of each word, rounded up, a count of its word: of 1 to 4 for the first, of
+    // 1 000 to twice that for the last, which a word past it is taken for.
     let words = rules.1.params().monsters().unwrap();
-    let floors = [0, 1, 2, 8, 9].map(|word| words.count_floor(word));
-    assert_eq!(floors, [1, 5, 10, 1000, 1000]);
+    let middles = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(|word| words.count_middle(word));
+    assert_eq!(middles, [3, 7, 15, 35, 75, 175, 375, 750, 1500, 1500]);
+    for (word, middle) in (0..=8).zip(middles) {
+        assert_eq!(words.count_word(middle), word);
+    }
     assert_eq!(
         format!("{SHOWN:?}"),
         "WorldShown { window: None, merchants: false, offer: None, grail: None, .. }"
@@ -466,9 +470,9 @@ fn a_bank_is_the_first_level_its_hint_gives_in_a_world() {
     assert_eq!(bank(1), with(level(0), None));
     assert_eq!(bank(2), with(level(0), Some(vec![])));
     assert_eq!(bank(3), with(level(1), None));
-    let hinted = vec![stack(0, PEASANT, 19), stack(1, PIKEMAN, 1)];
+    let hinted = vec![stack(0, PEASANT, 34), stack(1, PIKEMAN, 1)];
     assert_eq!(bank(4), with(level(1), Some(hinted)));
-    assert_eq!(bank(5), with(level(0), Some(vec![stack(0, GNOLL, 250)])));
+    assert_eq!(bank(5), with(level(0), Some(vec![stack(0, GNOLL, 375)])));
     assert_eq!(bank(6), with(level(2), None));
     assert!(world.visits().unwrap().is_emptied(1));
 }
@@ -537,7 +541,7 @@ fn a_map_garrisons_army_is_what_its_viewers_level_shows_in_a_world() {
         let seen = match level {
             0 => vec![],
             1 => renumbered([1, 1]),
-            2 => renumbered([10, 20]),
+            2 => renumbered([15, 35]),
             _ => renumbered([12, 30]),
         };
         // Red's own as it stands from level 3, removable as it is; another's removable.
@@ -715,7 +719,7 @@ fn a_mines_guards_are_what_their_hint_shows_another_team_in_a_world() {
     let cases = [
         (
             vec![built.clone(), other.clone(), left_on(&built, &[(0, drawn)])],
-            (wood(100), None),
+            (wood(175), None),
         ),
         (
             vec![
@@ -730,7 +734,7 @@ fn a_mines_guards_are_what_their_hint_shows_another_team_in_a_world() {
             ],
             (
                 wood(0),
-                Some(vec![stack(0, PIKEMAN, 99), stack(1, GNOLL, 1)]),
+                Some(vec![stack(0, PIKEMAN, 174), stack(1, GNOLL, 1)]),
             ),
         ),
         (
@@ -738,7 +742,7 @@ fn a_mines_guards_are_what_their_hint_shows_another_team_in_a_world() {
                 left_on(&built, &[(0, vec![stack(3, PIKEMAN, 30)])]),
                 left_on(&built, &[(0, vec![stack(0, PIKEMAN, 45)])]),
             ],
-            (wood(0), Some(vec![stack(0, PIKEMAN, 20)])),
+            (wood(0), Some(vec![stack(0, PIKEMAN, 35)])),
         ),
         (
             vec![
@@ -780,7 +784,7 @@ fn a_mines_guards_are_what_their_hint_shows_another_team_in_a_world() {
         ],
         &SHOWN,
     );
-    assert_eq!(guarded.army_left(2), Some(&[stack(0, GNOLL, 5)][..]));
+    assert_eq!(guarded.army_left(2), Some(&[stack(0, GNOLL, 7)][..]));
     assert_eq!(world_of(&rules, &built, RED, &SHOWN).army_left(2), None);
 }
 
@@ -1099,9 +1103,9 @@ fn a_monsters_price_to_join_tells_its_count_in_a_world() {
     let world = one_world(&rules, &[plain.clone(), other], &shown);
     assert_eq!(
         (world.monster_count(0), world.monster_count(1)),
-        (Some(12), Some(1))
+        (Some(12), Some(3))
     );
-    // Without it, its word's least; a free join, a flight or a price without the resource tell
+    // Without it, its word's middle; a free join, a flight or a price without the resource tell
     // nothing.
     for kind in [
         None,
@@ -1115,7 +1119,7 @@ fn a_monsters_price_to_join_tells_its_count_in_a_world() {
             ..SHOWN
         };
         let world = world_of(&rules, &plain, RED, &shown);
-        assert_eq!(world.monster_count(0), Some(10), "{offer:?}");
+        assert_eq!(world.monster_count(0), Some(15), "{offer:?}");
     }
     // Another object's question tells nothing of this one.
     let elsewhere = asked(&plain, 1, OfferKind::Pursue);
@@ -1125,7 +1129,7 @@ fn a_monsters_price_to_join_tells_its_count_in_a_world() {
     };
     assert_eq!(
         world_of(&rules, &plain, RED, &shown).monster_count(0),
-        Some(10)
+        Some(15)
     );
 }
 
@@ -1157,14 +1161,14 @@ fn a_guarded_artifacts_question_names_the_guards_a_world_keeps() {
     };
     let world = one_world(&rules, &[plain.clone(), other], &shown);
     let words = rules.1.params().monsters().unwrap();
-    let least = words.count_floor(words.count_word(7));
-    assert_eq!(world.guards_left(5), [stack(0, PIKEMAN, least)]);
+    let middle = words.count_middle(words.count_word(7));
+    assert_eq!(world.guards_left(5), [stack(0, PIKEMAN, middle)]);
     assert!(world.object(5).unwrap().guards.as_ref().unwrap().question);
     // The world's artifact carries none (rows 32, 45); its question names the same stack.
     assert_eq!(at(&world, 5).holds, Holds::Nothing);
     assert_eq!(
         world.question_guards(&rules.1, &fight),
-        Some(stack(0, PIKEMAN, least))
+        Some(stack(0, PIKEMAN, middle))
     );
     // Without it, none; a pile's question names none.
     assert!(
@@ -1196,10 +1200,10 @@ fn a_dwellings_guards_question_names_the_guards_a_world_keeps() {
     let total = full.iter().map(|s| s.count).sum::<u32>();
     let words = rules.1.params().monsters().unwrap();
     let word = words.count_word(total);
-    let least = words.count_floor(word);
+    let middle = words.count_middle(word);
     // Beaten to survivors of the same creature and word, in another slot.
     let mut beaten = built.clone();
-    beaten.set_dwelling(0, &[0, 1], &[stack(2, creature, least)]);
+    beaten.set_dwelling(0, &[0, 1], &[stack(2, creature, middle)]);
     let question = OfferKind::Guarded {
         creature,
         count_word: word,
@@ -1210,7 +1214,7 @@ fn a_dwellings_guards_question_names_the_guards_a_world_keeps() {
         ..SHOWN
     };
     let world = one_world(&rules, &[built.clone(), beaten], &shown);
-    assert_eq!(world.dwelling_guards(0), [stack(0, creature, least)]);
+    assert_eq!(world.dwelling_guards(0), [stack(0, creature, middle)]);
     assert_eq!(world.dwelling_guards(2), built.dwelling_guards(2));
     // Without it, the week's as it begins.
     assert_eq!(

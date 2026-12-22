@@ -446,17 +446,17 @@ impl MonsterParams {
         u8::try_from(self.count_words.partition_point(|&t| t <= count)).unwrap_or(u8::MAX)
     }
 
-    /// The least count of the word `word` ([`Self::count_word`]): 1 for the first word, else the
-    /// word's threshold (E31 T6e2: a player's world's counts, `state/world/contents.rs`); a word
-    /// past the last the last threshold.
-    pub fn count_floor(&self, word: u8) -> u32 {
-        match usize::from(word).checked_sub(1) {
-            None => 1,
-            Some(at) => (self.count_words.get(at))
-                .or(self.count_words.last())
-                .copied()
-                .unwrap_or(1),
-        }
+    /// The middle count of the word `word` ([`Self::count_word`]), what a player's world takes a
+    /// count for that its viewer knows by its word alone (`state/world/contents.rs`; E31 T7c: the
+    /// least before): the mean of the word's least and most counts, rounded up. The least is 1 for
+    /// the first word, else the word's threshold; the most is one below the next threshold, twice
+    /// the least for the last word, which has none. A word past the last is the last. The middle
+    /// is a count of its word.
+    pub fn count_middle(&self, word: u8) -> u32 {
+        let next = usize::from(word).min(self.count_words.len());
+        let least = (next.checked_sub(1)).map_or(1, |at| self.count_words[at]);
+        let most = (self.count_words.get(next)).map_or(least.saturating_mul(2), |&t| t - 1);
+        least.midpoint(most) + (most - least) % 2
     }
 
     /// The resource a group's price to join is paid in (ADV-MON-008).
