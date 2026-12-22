@@ -4882,6 +4882,8 @@ hero, Shackles of War or the town.
   the game" of that player waits until the map is back (the original keeps the 1014 for it). The leaver's
   own window is closed by then, as the original's. A hidden battle (Quick Combat) shows the result window
   alone.
+- *The attacker's turn's time* runs on from the battle's end at the server (§8.37), so the box and the
+  result window cost it; the original's stands until the map is back: `MCL-STUB-90`, lifted by the same word.
 - *Open:* MCL-Q192, a computer's attack (the original's hero is lost for good there). Built: a retreat too.
 
 **A colour no human may play is the computer's** (item 15). `whole::kinds` reads who may play each colour
@@ -4898,5 +4900,12 @@ yet took that guest's colour, and it waited for `--begin-when` coloured slots fo
 gives a held slot without a colour the first free one.
 
 *Provisional:* the names; the word's place in the window (the timer's start).
+
+**Run by hand** (Red's window under Xvfb, `h3-map-view connect --window --check`, on a local `h3-server`
+with a grace of 4 s, the map of `duel.online.toml`; Blue's client killed inside the battle; not kept): the
+journal's first entries `Elapsed 776`, `Begun`, the turn's timer started with its whole 60 000 ms; Blue's
+grace over, `hand-over` and `battle retreat`; the box 417 over the field, the result window "The enemy has
+fled!", then on the map the chat's line that Blue left. Every frame exact, the headless loop's the same, the
+seat's record the server's.
 
 **Sounds:** none new; the box opens without one, as the original's.

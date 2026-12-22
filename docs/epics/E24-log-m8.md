@@ -2178,3 +2178,9 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   `play/tests/word.rs` and `duel.rs` (`a_defender_who_leaves_the_game_has_retreated_and_is_told_in_the_
   battle_first`), `setup/tests.rs`; `h3-battle-client`'s `a_leaver_s_box_closes_by_its_ok_or_by_itself_
   the_battle_going_on`.
+- **Checks:** on 5f8555a8b, by hand on GitHub: `ci.yml` (run 51181786463: the gates, coverage 100 %, replays,
+  bench) passed; `clients.yml` on 6c579116e (run 51175953330: fmt, clippy, every test, coverage 100 %) passed.
+  Locally on the installation: the leaving defender's run (design-m8 §8.56, "Run by hand"); `exe.py check` and
+  `cited`. The last head's runs: the task's report.
+- **Left:** MCL-Q192 (a human who leaves under a computer's attack); `MCL-STUB-90` (the attacker's time
+  under his result window); the runners that lost their `--computer 2` run by the lead with the merge.
