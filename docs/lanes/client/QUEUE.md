@@ -45,6 +45,12 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
+- 2026-12-22 (the map-client lane, E24 M8, the kit `m8a`'s find; **changed in your crate, and one
+  thing to take**): `h3-battle-client`'s `net.rs`: on Windows each message waited for the server's next
+  frame (up to 15 s), the duels over the wire too; fixed, with a test that fails there with the old
+  code (`E24-log-m8.md`, "the first hand test"). **To take:** no CI job runs the clients' tests on
+  Windows, where players are; a small `windows-2025` job for `h3-battle-client`'s `net` tests (a CI
+  change, `shared/`) would have caught it.
 - 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **a step the
   hosted battle lacks, for you to plan; nothing changed in your crates**): `MCL-STUB-125`. In SoD
   the original gives a beaten hero's artifacts one by one at the battle's end
