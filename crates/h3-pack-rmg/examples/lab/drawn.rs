@@ -30,7 +30,7 @@ const NONE: u8 = u8::MAX;
 pub struct Drawn {
     /// Per zone its land, the sums of its cells' x, y and x² + y².
     pub land: Vec<[u64; 4]>,
-    /// The cells of no zone, and level 0's of water.
+    /// The cells of no zone, and level 0's of water (all that is no template zone's land).
     pub no_zone: u32,
     pub sea: u32,
     /// Per connection of [`Problem::links`] the pairs of neighbouring cells of its zones on one
@@ -56,7 +56,7 @@ impl Drawn {
             out.no_zone += u32::from(zone >= 0x80);
             let template = usize::from(zone) < n;
             let land = template && c.is_land();
-            out.sea += u32::from(!land && zone < 0x80 && k < w * h);
+            out.sea += u32::from(!land && k < w * h);
             code.push(match (template, land) {
                 (true, true) => zone | LAND,
                 (true, false) => zone,
@@ -178,6 +178,10 @@ impl Drawn {
                 }
             });
             out.levels = 1.0 - per[0].min(per[1]) / per[0].max(per[1]).max(1e-9);
+        }
+        if let Some(target) = problem.sea {
+            out.water = f64::from(self.sea) / (problem.side * problem.side);
+            out.sea = 1.0 - out.water.min(target) / out.water.max(target);
         }
         out.no_zone =
             f64::from(self.no_zone) / (problem.side * problem.side * problem.levels as f64);

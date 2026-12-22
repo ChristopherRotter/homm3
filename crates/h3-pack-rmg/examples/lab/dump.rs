@@ -10,7 +10,7 @@ use crate::drawn::Drawn;
 use crate::model::Expected;
 
 /// The objectives the cost takes, in the dump's order.
-const TAKEN: [LayoutObjective; 7] = [
+const TAKEN: [LayoutObjective; 8] = [
     LayoutObjective::Teleports,
     LayoutObjective::Unmade,
     LayoutObjective::Size,
@@ -18,10 +18,13 @@ const TAKEN: [LayoutObjective; 7] = [
     LayoutObjective::Spread,
     LayoutObjective::Levels,
     LayoutObjective::NoZone,
+    LayoutObjective::Sea,
 ];
 
 fn estimate(e: &Expected) -> String {
-    let all = [e.miss, 0.0, e.size, e.worst, e.spread, e.levels, e.no_zone];
+    let all = [
+        e.miss, 0.0, e.size, e.worst, e.spread, e.levels, e.no_zone, e.sea,
+    ];
     all.map(|v| format!("{:.2}", 100.0 * v)).join("\t")
 }
 

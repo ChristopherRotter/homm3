@@ -25,6 +25,9 @@ pub struct Options {
     pub warm: f64,
     /// What drawing and measuring a cell costs, about, in site pairs.
     pub cell: f64,
+    /// With water the share of the moves that change the sizes' factor too, and by how much.
+    pub scaled: f64,
+    pub scaling: f64,
     /// The candidates of a move the model looks at before one is drawn.
     pub looks: f64,
     /// Whether the last part of the draws moves level 1's zones alone: its share.
@@ -54,6 +57,8 @@ impl Default for Options {
             near: 0.03,
             warm: 0.0,
             cell: 6.0,
+            scaled: 0.0,
+            scaling: 0.1,
             looks: 1.0,
             under: 0.0,
             embed: 1.0,
@@ -80,6 +85,8 @@ impl Options {
             "far" => &mut self.far,
             "near" => &mut self.near,
             "cell" => &mut self.cell,
+            "scaled" => &mut self.scaled,
+            "scaling" => &mut self.scaling,
             "looks" => &mut self.looks,
             "under" => &mut self.under,
             "warm" => &mut self.warm,
@@ -101,8 +108,14 @@ impl Options {
 
 /// The lab's own cost of an estimate, the weights of [`crate::WEIGHTS`], a missed connection's
 /// distance a tie-breaker.
-pub fn score(e: &Expected) -> f64 {
-    4.0 * (e.miss + 0.5 * e.apart) + 2.0 * e.size + e.worst + e.spread + e.levels + e.no_zone
+pub fn score(e: &Expected, sea: f64) -> f64 {
+    4.0 * (e.miss + 0.5 * e.apart)
+        + 2.0 * e.size
+        + e.worst
+        + e.spread
+        + e.levels
+        + e.no_zone
+        + sea * e.sea
 }
 
 struct Run<'a> {
@@ -114,8 +127,9 @@ struct Run<'a> {
 
 impl Run<'_> {
     fn draw(&self, layout: &Layout) -> f64 {
-        Drawn::draw(self.problem, layout, self.input, self.zones)
-            .map_or(f64::MAX, |d| score(&d.expected(self.problem, layout)))
+        Drawn::draw(self.problem, layout, self.input, self.zones).map_or(f64::MAX, |d| {
+            score(&d.expected(self.problem, layout), self.problem.tuning.sea)
+        })
     }
 
     /// `draws` small moves from `start`, each judged by its drawn map.
@@ -132,6 +146,11 @@ impl Run<'_> {
             let mut found: Option<(Layout, f64)> = None;
             for _ in 0..o.looks.max(1.0) as usize {
                 let mut next = now.clone();
+                if self.problem.sea.is_some() && self.rng.unit() < o.scaled {
+                    let t = self.problem.tuning;
+                    let by = (self.rng.unit() + self.rng.unit() - 1.0) * o.scaling * left.sqrt();
+                    next.factor = (now.factor + by).clamp(t.least, t.most);
+                }
                 let a = if left < o.under && !below.is_empty() {
                     below[self.rng.below(below.len())]
                 } else {
@@ -169,7 +188,7 @@ impl Run<'_> {
 fn word(problem: &Problem, layout: &Layout) -> f64 {
     let mut cells = Vec::new();
     Cutter::default().cells(problem, layout, None, &mut cells);
-    score(&expected(problem, layout, &cells))
+    score(&expected(problem, layout, &cells), problem.tuning.sea)
 }
 
 pub fn lay_out(
