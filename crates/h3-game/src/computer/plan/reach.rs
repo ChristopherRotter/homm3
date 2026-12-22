@@ -498,10 +498,13 @@ impl Planner<'_> {
                 &start,
                 &self.marked(),
             );
+            // The test in the loop, not a filter of its iterator: that took the walk of the nodes out
+            // of line (`bench-check`, `computer-turns-towns-36` +0.8 %).
             let patrol = adventure.patrol(other.id);
-            let inside = |pos| patrol.is_none_or(|patrol| patrol.allows(other.pos.level, pos));
-            let reached = reach.iter().flat_map(ComputerSearch::reached);
-            for node in reached.filter(|node| inside(node.pos)) {
+            for node in reach.iter().flat_map(ComputerSearch::reached) {
+                if patrol.is_some_and(|patrol| !patrol.allows(other.pos.level, node.pos)) {
+                    continue;
+                }
                 let claim = if slips {
                     node.cost.wrapping_add(offset)
                 } else {
