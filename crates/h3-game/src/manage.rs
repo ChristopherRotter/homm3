@@ -2,10 +2,10 @@
 //! T51b; increment 6's design note §10 in `E08-log.md`): the army commands of the adventure
 //! (ADR-0016 point 3), the formation and the tactics flag, and the artifact commands of `h3-heroes`
 //! (ADR-0013 point 14), since E09 T38b2 a hero's dismissal (GAM-MAN-003), and since E12 T46 a
-//! specialist's upgrade away from a town (GAM-MAN-004). The game checks the actor, its turn and its open decision, which armies may
-//! meet (two heroes in their meeting, a hero and the group in its army dialog), then the context's
-//! rules, before anything changes; the commands themselves apply in `state/manage.rs`, the per-hero
-//! listing is [`crate::legal_management`].
+//! specialist's upgrade away from a town (GAM-MAN-004). The game checks the actor, its turn and
+//! its open decision, which armies may meet (two heroes in their meeting, a hero and the group in
+//! its army dialog), then the context's rules, before anything changes; the commands themselves
+//! apply in `state/manage.rs`, the per-hero listing is [`crate::legal_management`].
 
 use core::fmt;
 

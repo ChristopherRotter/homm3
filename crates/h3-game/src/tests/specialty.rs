@@ -10,9 +10,10 @@ use h3_adventure::{BoatSetup, Holds, MonsterSetup, ObjectSetup, TileMask};
 use h3_content::ResourceId;
 
 use super::decisions::{ACCEPT, CLOSE, move_hero};
+use super::glance::{glanced, quick};
 use super::manage::{
-    BLUE, BLUE_HERO, RED, RED_HERO, SECOND, army, group, imp, manage_error, manage_rules_edited,
-    manage_setup, refused, run, slot,
+    BLUE, BLUE_HERO, RED, RED_HERO, SECOND, accepts, army, group, imp, manage_error,
+    manage_rules_edited, manage_setup, refused, run, run_glanced, slot,
 };
 use super::system::system;
 use super::*;
@@ -64,12 +65,20 @@ const fn upgrade(hero: HeroId, slot: u8) -> GameCommand {
     GameCommand::Manage(turned(hero, slot, GOG))
 }
 
-/// The upgrades listed to red for `hero`.
+/// The upgrades listed to red for `hero`: exactly those `apply` accepts of its, for every slot up
+/// to one past the army's and as targets the imp, the gog and a creature the game has not.
 fn listed(game: &GameState, rules: &GameRuleset, hero: HeroId) -> Vec<Manage> {
-    legal_management(game, rules, RED_ACTOR, hero)
+    let listed: Vec<Manage> = legal_management(game, rules, RED_ACTOR, hero)
         .into_iter()
         .filter(|command| matches!(command, Manage::Upgrade { .. }))
-        .collect()
+        .collect();
+    let targets = [IMP, GOG, CreatureTypeId::from_raw(99)];
+    let accepted: Vec<Manage> = (0..=7)
+        .flat_map(|slot| targets.map(|target| turned(hero, slot, target)))
+        .filter(|&command| accepts(game, rules, RED_ACTOR, command))
+        .collect();
+    assert_eq!(listed, accepted);
+    listed
 }
 
 fn gold(game: &GameState, player: PlayerId) -> u32 {
@@ -160,12 +169,26 @@ fn a_specialist_upgrades_its_stacks_on_the_map_for_the_cost_difference() {
     );
     assert_eq!(game.adventure().hero(RED_HERO).unwrap().movement, points);
     assert_eq!((gold(&game, RED), gold(&game, BLUE)), (1550, 2000));
+    assert_eq!(
+        NO_UPGRADE.to_string(),
+        "the hero's specialty does not upgrade the stack into that creature"
+    );
     // 1 600 gold for the other, which red no longer holds: refused and not listed.
     assert_eq!(listed(&game, &rules, RED_HERO), []);
     assert_eq!(
         refused(&mut game, &rules, RED_ACTOR, upgrade(RED_HERO, 3)),
         GameCommandError::CannotPay
     );
+    // A price of the whole treasury is held: 31 of the imps, 1 550 gold.
+    let part = ArmyCommand::Split {
+        from: slot(RED_HERO, 3),
+        to: slot(RED_HERO, 4),
+        count: 1,
+    };
+    run(&mut game, &rules, RED_ACTOR, army(part)).unwrap();
+    assert_eq!(listed(&game, &rules, RED_HERO).len(), 2);
+    run(&mut game, &rules, RED_ACTOR, upgrade(RED_HERO, 3)).unwrap();
+    assert_eq!(gold(&game, RED), 0);
     // Not in another's turn, and not the system's.
     for actor in [Actor::Player(BLUE), Actor::System] {
         let error = refused(&mut game, &rules, actor, upgrade(RED_HERO, 1));
@@ -379,8 +402,12 @@ fn an_ally_s_specialist_met_is_never_named_not_by_a_computer_that_takes_from_it_
         let red = listed(&game, &rules, RED_HERO);
         assert_eq!(red, [turned(RED_HERO, 1, GOG)], "{flag} {human}");
         assert_eq!(listed(&game, &rules, SECOND), []);
-        let events = run(&mut game, &rules, RED_ACTOR, upgrade(RED_HERO, 1)).unwrap();
-        assert_eq!(events, told(450, gogs(1, 9)));
+        // Told to red, then to its ally the hero's quick view, its army by slot (GAM-TEM-004).
+        let events = run_glanced(&mut game, &rules, RED_ACTOR, upgrade(RED_HERO, 1)).unwrap();
+        assert_eq!(events[..2], told(450, gogs(1, 9)));
+        let view = quick(&game, &rules, BLUE, RED_HERO);
+        assert_eq!(view.army, Some(vec![gogs(1, 9)]));
+        assert_eq!(events[2..], glanced(BLUE, RED_HERO, &view));
         assert_eq!(stacks(&game, SECOND), [imp(0, 3)]);
         assert_eq!((gold(&game, RED), gold(&game, BLUE)), (1550, 2000));
     }

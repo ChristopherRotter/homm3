@@ -99,9 +99,10 @@ pub(crate) fn upgrade<S: Sink>(
 /// Makes `player`'s upgrade of `stack` into `target`, both checked (TWN-UPG-001, and since E12 T46
 /// GAM-MAN-004's away from a town): the price ([`h3_towns::upgrade_price`], the core's) within
 /// `player`'s treasury, then paid (`ResourcePaid` per resource, the price's order), the slot's
-/// creature written by `turn`, `StackChanged` of its slot to `player`, then each view of `towns`,
-/// the town whose upper bar or visitor the stack stands in, that it made told to its viewer
-/// ([`Told`]).
+/// creature written by `turn`, `StackChanged` of its slot to `player`, then each view of `towns`
+/// that it made told to its viewer ([`Told`]): the town the command names, or the one whose garrison
+/// hero's army it changes; none for a hero on the map, a visitor too, whose army no town's view
+/// shows.
 ///
 /// # Errors
 ///

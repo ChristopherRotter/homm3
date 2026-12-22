@@ -11,7 +11,7 @@
 use std::path::PathBuf;
 
 use super::garrisons_bonuses::{GARRISONS, army, creature, garrison};
-use super::play::FAITHFUL;
+use super::play::{FAITHFUL, check_specialist};
 use super::sea_map::hero;
 use crate::model::RawMap;
 use crate::writer as w;
@@ -171,16 +171,19 @@ fn army_of(state: &GameState, hero: HeroId) -> Vec<ArmyStack> {
 }
 
 fn gold(state: &GameState) -> u32 {
-    let gold = FAITHFUL.core().resource_by_key("base:gold").unwrap();
-    state.treasury(RED).unwrap()[gold.index()]
+    let kinds = FAITHFUL.core().resources();
+    let gold = kinds.iter().position(|r| r.key.as_str() == "base:gold");
+    state.treasury(RED).unwrap()[gold.unwrap()]
 }
 
-/// The stack of Gelu's `slot` upgraded for `price` gold.
+/// The stack of Gelu's `slot` upgraded for `price` gold, by the random games' oracle too
+/// ([`check_specialist`]).
 fn upgraded(state: &mut GameState, slot: u8, price: u32) {
-    let before = gold(state);
+    let before = state.clone();
     let events = step(state, &GameCommand::Manage(upgrade(GELU_HERO, slot)));
-    assert_eq!(events.len(), 2, "{events:?}");
-    assert_eq!(before - gold(state), price, "slot {slot}");
+    assert_eq!(gold(&before) - gold(state), price, "slot {slot}");
+    let made = (GELU_HERO, slot, creature(SHARPSHOOTER));
+    check_specialist(&FAITHFUL, (&before, state), RED, made, &events).unwrap();
 }
 
 // `specialist-upgrades-s1`: Gelu's upgrades alone, in a meeting and in a garrison's exchange.

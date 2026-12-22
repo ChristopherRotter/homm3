@@ -3282,9 +3282,10 @@ pub(super) enum Free {
 
 /// An arbitrary management command (E08 T52; GAM-MAN-001): its kind (modulo 9: a move, a split
 /// and a dismissal of a stack, a formation, a flag, an artifact's move, an assembly, a
-/// disassembly, a move onto the same slot), two heroes (or the group, `None`), two slots (up to
-/// one past the army's), a count, and two places (worn or in the backpack, up to a few past the
-/// last).
+/// disassembly, a move onto the same slot; since E12 T46 the last few of its values an upgrade into
+/// an arbitrary creature, which only a specialist's may pass), two heroes (or the group, `None`),
+/// two slots (up to one past the army's), a count, and two places (worn or in the backpack, up to a
+/// few past the last).
 #[derive(Debug, Clone)]
 pub(super) struct Arbitrary {
     kind: u8,
@@ -3316,6 +3317,14 @@ impl Arbitrary {
             hero(self.heroes[0]),
             Position(usize::from(self.places[0].1)),
         );
+        // E12 T46 (GAM-MAN-004): four values in 256, so that the others keep their draws.
+        if self.kind >= 252 {
+            return Manage::Upgrade {
+                hero: h,
+                slot: sa,
+                target: CreatureTypeId::from_raw(self.count.to_le_bytes()[0].into()),
+            };
+        }
         match self.kind % 9 {
             0 => Manage::Army(ArmyCommand::Move { from, to }),
             1 => Manage::Army(ArmyCommand::Split {
@@ -11559,7 +11568,7 @@ fn check_management(
 /// stack in `slot` of one of its creatures or of such a one's upgrade; the price
 /// ([`upgrade_cost`]) told paid first, then the slot, whose creature alone changed.
 /// [`check_conservation`] checks the treasury against what is told paid.
-fn check_specialist(
+pub(super) fn check_specialist(
     rules: &GameRuleset,
     (before, after): (&GameState, &GameState),
     player: PlayerId,
@@ -16065,7 +16074,6 @@ struct Managed {
     assemblies: usize,
     disassemblies: usize,
     heroes_dismissed: usize,
-    upgraded: usize,
     stacks_exchanged: usize,
     artifacts_exchanged: usize,
     dialogs: usize,
@@ -16122,7 +16130,9 @@ impl Managed {
             Manage::Assemble { .. } => self.assemblies += 1,
             Manage::Disassemble { .. } => self.disassemblies += 1,
             Manage::Dismiss { .. } => self.heroes_dismissed += 1,
-            Manage::Upgrade { .. } => self.upgraded += 1,
+            // The specialist's map plays them (E12 T46, `specialist_map.rs`): rare here, where
+            // only a hired Gelu or Dracon has the specialty.
+            Manage::Upgrade { .. } => {}
         }
     }
 }
