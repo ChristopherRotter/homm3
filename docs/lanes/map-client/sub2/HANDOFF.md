@@ -9,36 +9,28 @@ lane HANDOFF's (three sessions).
 
 ## Current state
 
-- **E24 M7** (the town screen: the epic's M7 section and "The parallel plan"): **refined**
-  2026-12-04 at T0 with the user. **T1 to T7 done** and the inbox's read-ins (each in
-  `docs/epics/E24-log-m7.md`, the design `E24-design-m7.md` §7). **T8** (M7's closure): the
-  reviewers and their fixes (§7.62), the checkpoint (kit `m7a`), **T8b** (§7.63, #1724) and
-  **T8c** (kit `m7b`'s fixes, §7.64) **done**. **T6e** cut by the user 2026-12-21: **T6e1** (the
-  town's Shipyard and the Conflux's University, §7.65 to §7.68) and **T6e2** (the
-  town's Tavern with its Thieves' Guild button, with `MCL-STUB-208`, §7.69 to §7.72) **done**;
-  **next T6e3** (the market's screens: the Marketplace, the Freelancer's Guild, the Artifact
-  Merchants; screen 3, the artifacts' sale, recorded from a town by sub1's T6d3b, #1753) and
-  **T6e4** (the Castle Gate; the user, 2026-12-22: included). **R6** (the Upgrade's offer asked of
-  the engine, with the first day's facts, §7.85, §7.86) **done** 2026-12-22. M7 closes when T6e is done and a last kit passes (the user; its parts 2
-  and 7 not yet run by hand).
+- **E24 M7** (the town screen: the epic's M7 section and "The parallel plan"): **every task is
+  done** (each in `docs/epics/E24-log-m7.md`, the design `E24-design-m7.md` §7): T1 to T7, T8's
+  reviewers and checkpoint, T6e whole (T6e3 the market, §7.73 to §7.77; T6e4 the Castle Gate,
+  §7.78 to §7.81), the leftovers (§7.82 to §7.84), R6 (§7.85, §7.86). **Left: the user's hand test
+  of the kit `m7c`** and what it finds, then M7's closure (the QUEUE's last item). No building's
+  window of the town screen is a notice any more.
 - **Sounds** (the user, 2026-12-16): every client task names its sounds and sets its rows in
   `docs/exe/sounds.toml` (`docs/08-work-process.md`, "Sounds"); the town's rows are this
   sub-lane's (`owner = "map-client-sub2 (E24 M7)"`).
 - **Beside it:** the lane (M8) and `map-client-sub1` (M6). The dialogs both screens show are
   M6's (both T0s): hosted here once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q314**, **MCL-STUB-209**;
-  protocol **v142** (E12 T28b's `DaySpells`; the town screen's query and `Switch` since v139).
-  Open: MCL-Q310 (the tactic line; the town lane's, its inbox told; (a) built at T6b3).
-  MCL-Q309 answered (b) and built by the town lane at E09 T92b; MCL-STUB-205 lifted at T7c2. Open stubs: `MCL-STUB-206` (the hall's kingdom bar's boxes), `-207` (the
-  replay's `--engine` build's visit), both T8's; `-208` lifted at T6e2. MCL-Q313 answered (c)
-  at T6e2 (the town tavern's Recruit hint on another player's turn: an empty line).
-  MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q327**, **MCL-STUB-216**
+  (Q316 to Q319, Q322 to Q324, STUB-210, -211, -213, -214 unused); protocol **v158** (R6).
+  **Open:** MCL-Q310 (the tactic line, the town lane's), MCL-Q325 (an ally's hero's visit boxes in
+  a hot seat; as built unless the user misses them). Answered by the user 2026-12-22 and built:
+  MCL-Q314 (b), Q320 (b), Q321 (a), Q326 (a); MCL-Q315 (a) on its own branch
+  `map-client/e24-m7-merchants` (`cross-lane` town and server, consent given; `MCL-STUB-209`). Open
+  stubs: `MCL-STUB-209`, `-212` (the sent hero's path).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6e2's and `MCL-STUB-208`'s **#1762** (`map-client/e24-m7-t6e2`, not
-  cross-lane); watch it until it merges, then correct this line. T8c's and T6e1's #1741 merged
-  2026-12-21.
+- **Open pull requests:** @@PRS@@
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
   since T6d3 `castle-morale` (MCL-Q312's); all five in `drawn` since T6d3 (the replay takes the
@@ -101,6 +93,15 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-22, M7's rest in parallel** (the user: "in parallel with subagents, Opus 5.6 everywhere,
+  you only coordinate"). Four workers in worktrees of one sandbox (T6e3, T6e4, the leftovers, R6),
+  a read-only reviewer of T6e1 and T6e2, an integrator, the kit's builder. The user's answers: R6
+  with the first day's facts, `cross-lane`; the Castle Gate included. Two CPUs: the builds in two
+  slots, the recordings alone, the play games one at a time (display `:77`), by three small
+  wrappers (the branch `map-client/e24-m7-run-notes`, not for merging: briefs, notes, wrappers).
+  The account's weekly limit stopped the workers once; they resumed from their transcripts. A slip
+  at the start: `git status`/`log`/`branch` in the user's repo folder (no lock left).
+
 - **2026-12-21 (night) to 22, M7 T6e2 and `MCL-STUB-208`** on `map-client/e24-m7-t6e2` (the
   originals and `tavern-videos.vid` staged at the start; #1741 found merged; the setup's full
   baseline passed). The user took T6e2 whole with `MCL-STUB-208`; one worker (about 4 h, resumed
@@ -110,25 +111,3 @@ lane HANDOFF's (three sessions).
   thirteen recordings' digests the same) and built MCL-Q313's answer (c). Gates: `check.sh` whole
   (coverage 100 %), the scoped verify `--with-original-data`, `exe.py sounds --check`. A slip at
   the start: `git log`/`status` ran in the user's repo folder (no lock left: checked at once).
-
-- **2026-12-21 (evening), M7 T8c and T6e1** (the originals and the user's `m7b` notes, log and
-  records staged at the start; the setup's light gates passed). `m7b`: parts 1, 6 and 8 run (2
-  without a command; 3 to 5 and 7 not run); two findings fixed as **T8c** (design-m7 §7.64: a
-  walked-in town's quick close keeps the town's track, MCL-Q12 narrowed after the user's check
-  in the original; a hero in and out of the garrison on one screen faces right); the adventure
-  map's right presses to the lane's inbox. The user cut T6e in four and took **T6e1**: one
-  worker agent (about 1.7 h) recorded, drew and played the Shipyard and the University (four
-  sequences exact, both play games exact; `check.sh` whole, coverage 100 %; the scoped verify
-  `--with-original-data` no failing step; `exe.py sounds --check` 156 sites); `MCL-STUB-208`
-  (the University on another player's turn). `master` merged in (clean); **#1741** opened. A slip
-  at the start: `git log`/`status` ran in the user's repo folder (no new lock: checked at once).
-
-- **2026-12-16 (evening) to 17, M7 T8's checkpoint and T8b** (the PC left a minute into the
-  session; staged again ~8 h later; `m7a`'s notes and log in the user's `clients/out/win/`). The
-  hand test triaged (design §7.63), the review list read with the user, a lighter sound process
-  chosen (shared #1719: the ledger, the press sample, a Sounds line); "distribute the work across
-  subagents": two read-only readers, the ledger's and the docs' agents, five fixers one at a time
-  (the log's "M7 T8b"); `MCL-STUB-8` lifted besides; after `master`'s merge (#1719, #1720) the
-  University's and the Shipyard's press samples and the ledger's five rows built. Gates: check.sh
-  whole (coverage 100 %), the scoped verify `--with-original-data` passed, `exe.py sounds
-  --check`. Next: the kit `m7b`.
