@@ -76,7 +76,7 @@ async fn setups(running: &Running) -> Vec<SetupInfo> {
 }
 
 /// Waits until the server's games in setup are as `until` says.
-async fn setups_until(running: &Running, until: impl Fn(&[SetupInfo]) -> bool) {
+pub(super) async fn setups_until(running: &Running, until: impl Fn(&[SetupInfo]) -> bool) {
     for _ in 0..250 {
         if until(&setups(running).await) {
             return;
