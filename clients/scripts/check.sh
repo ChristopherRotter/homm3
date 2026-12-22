@@ -45,11 +45,13 @@ try:
     data = json.load(sys.stdin)["data"][0]
 except (ValueError, KeyError, IndexError):
     sys.exit()
+# (The functions come unfiltered; the files are the gate'"'"'s.)
+gated = {f["filename"] for f in data["files"]}
 groups = {}
 for f in data["functions"]:
     regions = {}
     for l1, c1, l2, c2, count, file, _, kind in f["regions"]:
-        if kind == 0:  # code: no expansion, skipped or gap region
+        if kind == 0 and f["filenames"][file] in gated:  # code: no expansion, skipped or gap
             at = (f["filenames"][file], l1, c1, l2, c2)
             regions[at] = max(count, regions.get(at, 0))
     if regions:

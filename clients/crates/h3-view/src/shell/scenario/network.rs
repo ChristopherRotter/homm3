@@ -296,10 +296,8 @@ impl Ask {
                 setup.difficulty = *difficulty;
                 setup.duration = *duration;
             }
-            // (A line and a ping are never reckoned with: [`Network::ask`].)
-            Self::Begin(_) | Self::Say(_) | Self::Ping => {
-                setup.beginning |= matches!(self, Self::Begin(_));
-            }
+            // Begin's: a line and a ping are never reckoned with ([`Network::ask`]).
+            _ => setup.beginning = true,
         }
     }
 
@@ -1101,16 +1099,14 @@ impl Scenario {
     /// What the dialog's items show in a network game: the states ([`Scenario::state`]) and the
     /// chat's texts.
     pub(super) fn network_shown(&self) -> Option<Shown> {
-        let network = self.network.as_ref()?;
+        let (network, texts) = self.network.as_ref().zip(self.texts.chat.as_ref())?;
         let mut shown = self.shown.clone();
         for item in &self.dialog.items {
             shown.states.insert(item.id(), self.state(item.id()));
         }
-        if let Some(texts) = &self.texts.chat {
-            let font = (self.texts.description_font.as_ref(), self.bugs);
-            let names = network.names();
-            network.chat.texts(&mut shown, &texts.switch, names, font);
-        }
+        let font = (self.texts.description_font.as_ref(), self.bugs);
+        let names = network.names();
+        network.chat.texts(&mut shown, &texts.switch, names, font);
         Some(shown)
     }
 
