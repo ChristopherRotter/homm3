@@ -275,7 +275,9 @@ paths = [
 # experiments, `h3_map::generated` (the generated map to the writer, E14 T7c) and the bench
 # workloads (`benches/rmg/`, E14 T7e). The generator's output is written by the adventure lane's
 # `h3_map::writer`; a gap there goes to that lane's inbox. E30 (the custom generator on `h3-rmg`)
-# joined at its refinement (2026-12-03, RMG-Q4): its epic, design notes and surveys.
+# joined at its refinement (2026-12-03, RMG-Q4): its epic, design notes and surveys; with its
+# increment 2 each pack's `rmg-presets.toml` (the objective generator's presets, hand-written;
+# ADR-0032 point 7, E30 T2b).
 [[lane]]
 name = "rmg"
 code = "RMG"
@@ -288,6 +290,9 @@ paths = [
     "packs/ab/rmg.toml",
     "packs/sod/rmg.toml",
     "packs/synthetic/rmg.toml",
+    "packs/ab/rmg-presets.toml",
+    "packs/sod/rmg-presets.toml",
+    "packs/synthetic/rmg-presets.toml",
     "docs/rules/catalog/rmg.toml",
     "docs/rules/quirks-rmg.md",
     "docs/rules/surveys/E14*",

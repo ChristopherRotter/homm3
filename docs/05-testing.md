@@ -43,7 +43,7 @@ Optional flags: `--with-original-data`, `--mutants`, `--fuzz-smoke`.
 | Step | What | Slow |
 |---|---|---|
 | fmt | `cargo fmt --check` | |
-| clippy | `cargo clippy --workspace --all-targets -D warnings` (workspace lints + `clippy.toml` + logic-crate header) | |
+| clippy | `cargo clippy --workspace --all-targets -D warnings` (workspace lints + `clippy.toml` + logic-crate header); then the map generator's lab, which no default build holds: `cargo clippy -p h3-rmg -p h3-pack-rmg --all-targets --features h3-pack-rmg/lab -- -D warnings` (ADR-0032 point 10; in a scoped run only where the scope holds `h3-pack-rmg`). No manifest ever turns the feature on: cargo would unify it into play's build | |
 | deny | `cargo deny check` (licenses per ADR-0009, advisories, bans, sources) | |
 | check-arch | crate graph and logic-crate purity (`arch.toml`) | |
 | check-rules | rule catalog and `rule:`/`covers:` traceability | |

@@ -58,6 +58,7 @@ use serde::Deserialize;
 
 use crate::creature::KeptSetup;
 use crate::files;
+use crate::tavern_play::{self, Place, Tavern};
 use crate::town::{load_table, load_town_layout};
 use crate::town_play;
 use crate::town_play::levels::{Done, Level, Shown};
@@ -1181,6 +1182,11 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
     let mut pending_university: Option<(University<'_>, [i32; 7])> = None;
     // The treasury the Shipyard's boat left, shown once the ship's show ended (E24 M7 T6e1).
     let mut bar_after_show: Option<[i32; 7]> = None;
+    // The tavern dialog over the screen (E24 M7 T6e2), the one laid out for the click that asked
+    // it, and the engine's manifest it is laid out with (kept once the engine began).
+    let manifest = std::cell::OnceCell::new();
+    let mut tavern: Option<Tavern<'_>> = None;
+    let mut pending_tavern: Option<Tavern<'_>> = None;
     for t in 1..=ms {
         let here: Vec<Timed> = inputs.iter().filter(|i| i.at == t).copied().collect();
         // A hire over the screen takes the millisecond's inputs, the screen the mouse's point and
@@ -1257,6 +1263,74 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 }
                 hire = None;
                 screen.window_closed(t, took).map_err(|e| e.to_string())?;
+            }
+        } else if let Some(open) = tavern.as_mut() {
+            // The tavern dialog (E24 M7 T6e2) takes the millisecond's inputs, the screen the
+            // mouse's point; its clip on the replay's clock, its rumour and guild the engine's;
+            // what shows topmost told to the screen; at its close its Recruit the engine's hire,
+            // the facts after it given for the hire's dissolve.
+            screen.play(&here, t).map_err(|e| e.to_string())?;
+            let engine = engine.as_mut().ok_or("a tavern without the engine")?;
+            let now = u64::from(t);
+            let top = open.top();
+            for timed in &here {
+                for given in university_inputs(timed.input) {
+                    open.input(engine, &given, now);
+                }
+            }
+            open.tick(engine, now);
+            // Its lines are play's report's; a refusal shows in the frames.
+            let _ = open.report();
+            let (changed, shown_top) = (open.changed(), open.top());
+            if open.closed().is_some() {
+                let hired = open.hired();
+                tavern = None;
+                let took = match hired {
+                    Some(slot) => {
+                        let before = engine.treasury();
+                        let command = GameCommand::Town {
+                            command: TownCommand::Hire {
+                                town: engine.town_at(entry.town)?,
+                                slot: u8::try_from(slot).unwrap_or(u8::MAX),
+                            },
+                        };
+                        if let Some(why) = engine.apply(command)? {
+                            notes.push(format!("at {t} ms the engine refused the hire: {why}"));
+                            false
+                        } else {
+                            // The price on the resource bar at once (`town_tavern_click`'s
+                            // `town_screen_refresh` 0x5D8301 before the dissolve: recorded).
+                            let paid = charged(treasury_now, (before, engine.treasury()))?;
+                            treasury_now = Some(paid);
+                            let shown_bar = panels::resource_bar_of(
+                                &layout,
+                                0,
+                                Some(&paid),
+                                date,
+                                &texts,
+                                Bugs::Original,
+                            );
+                            bar_draws = layout
+                                .resource_bar
+                                .draws(&shown_bar, &layout.player_palette);
+                            let after = engine.facts(given, &battle_tables)?;
+                            let mut ours = played(&after, Some(engine.place), shown.len(), notes)?;
+                            let before = shown.last().ok_or("no facts shown")?;
+                            ours.keep_panel(before);
+                            let music = kit.music(ours.faction).to_owned();
+                            let link = chain.push((ours, music));
+                            shown.push(&link.item.0);
+                            screen.give(town_of(&mut kit, &link.item, &towns)?);
+                            true
+                        }
+                    }
+                    None => false,
+                };
+                screen.window_closed(t, took).map_err(|e| e.to_string())?;
+            } else if shown_top != top {
+                screen.window_top(t, shown_top);
+            } else if changed {
+                screen.window_changed(t);
             }
         } else if let Some((open, before)) = university.as_mut() {
             // The Magic University's dialog (E24 M7 T6e1) takes the millisecond's inputs, the
@@ -1736,6 +1810,40 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     let still = stills.get(screen.taken()).ok_or("no kept part shown")?;
                     bars.heroes = heroes::bar_heroes(&view, still);
                 }
+                // The tavern dialog (E24 M7 T6e2): M6's at the town's place with its visitor's
+                // refusal, its rumour and Thieves' Guild the engine's queries, opened with the
+                // click's point hovered.
+                if let Ask::Tavern = ask {
+                    let manifest = manifest.get_or_init(|| engine.begun.manifest.clone());
+                    let fixed = tavern_play::Fixed {
+                        layout: &layout,
+                        town: &hall_layout,
+                        archives: &archives,
+                        tables: &battle_tables,
+                        art: &tables.map,
+                        catalogue: &texts,
+                        manifest,
+                        videos: crate::tavern::archives_of(&options.install),
+                        sod: true,
+                        player: 0,
+                        bugs: Bugs::Original,
+                        place: Place::Town {
+                            visitor: bars.heroes[1].is_some(),
+                            waiting: false,
+                        },
+                    };
+                    let mut opened = Tavern::new(fixed);
+                    if let Input::Click(point) | Input::Press(point) | Input::Release(point) =
+                        timed.input
+                    {
+                        for given in university_inputs(Input::Pointer(point)) {
+                            opened.input(engine, &given, u64::from(t));
+                        }
+                    }
+                    opened.ask(engine, u64::from(t))?;
+                    pending_tavern = Some(opened);
+                    continue;
+                }
                 // The Magic University (E24 M7 T6e1): the engine's `University` for the bar's
                 // hero, M6's dialog of its decision.
                 if let Ask::University(bar) = ask {
@@ -1890,6 +1998,11 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 let given = (&layout, &texts);
                 let laid = (name.as_str(), class, portrait.as_str());
                 level_up = Some(Shown::open(&mut kit, given, &up, laid, 0)?);
+            } else if screen.window() == Some(Window::Tavern) && tavern.is_none() {
+                match pending_tavern.take() {
+                    Some(opened) => tavern = Some(opened),
+                    None => screen.window_closed(t, false).map_err(|e| e.to_string())?,
+                }
             } else if screen.window() == Some(Window::University) && university.is_none() {
                 match pending_university.take() {
                     Some(opened) => university = Some(opened),
@@ -1904,6 +2017,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 && over.is_none()
                 && hire.is_none()
                 && university.is_none()
+                && tavern.is_none()
             {
                 match pending.take().flatten() {
                     Some(mut window) => {
@@ -1964,8 +2078,14 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
         };
         // A still's cursor at its kept pointer (the box's own: the mouse moved over it).
         let at = options.still.as_ref().map(|shot| shot.pointer);
-        // None under the University's held popup (E24 M7 T6e1: a held box hides the mouse).
-        let held = (university.as_ref()).is_some_and(|(open, _)| open.hides_cursor());
+        // The tavern dialog over it (E24 M7 T6e2), its clip's frame and its guild's window.
+        if let Some(open) = tavern.as_mut() {
+            open.draw(&mut pixels)?;
+        }
+        // None under the University's held popup (E24 M7 T6e1: a held box hides the mouse), nor
+        // under the tavern's held hero screen or its guild's held boxes (E24 M7 T6e2).
+        let held = (university.as_ref()).is_some_and(|(open, _)| open.hides_cursor())
+            || tavern.as_ref().is_some_and(Tavern::hides_cursor);
         if let Some((cursor, [cx, cy])) = kit.cursor(&screen).filter(|_| !held) {
             let [cx, cy] = at.unwrap_or([cx, cy]);
             cursor.draw(&mut pixels, cx, cy);
