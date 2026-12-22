@@ -151,6 +151,9 @@ impl<'a> Painter<'a> {
     }
 }
 
+/// An object as the map shows it: its DEF, its owner's colour and a monster's word.
+type ObjectShown = (String, Option<u8>, Option<u32>);
+
 /// What a map shows of the told facts, by the told objects' indexes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Facts {
@@ -158,7 +161,7 @@ pub(crate) struct Facts {
     explored: Explored,
     /// Each object standing on the map with a tile of its explored: its DEF, its owner's colour
     /// and a monster's word; none for any other.
-    objects: Vec<Option<(String, Option<u8>, Option<u32>)>>,
+    objects: Vec<Option<ObjectShown>>,
     /// Each hero on the map by its type: its tile, its owner's colour and its boat's type.
     heroes: BTreeMap<u8, (Pos, u8, Option<u8>)>,
     /// The empty boats' types by their tiles.
