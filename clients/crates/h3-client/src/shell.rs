@@ -3398,7 +3398,8 @@ fn in_window(
                 drawer.frame(screen, pointer.filter(|_| drawn), front.as_ref())?
             };
             win.present(&frame.xrgb())?;
-            if let Some(told) = (ended.as_mut()).and_then(|b| b.shown(&frame, win.shown_at())) {
+            let shows = (&frame, matches!(front, Some(Front::Ending(_))));
+            if let Some(told) = (ended.as_mut()).and_then(|b| b.shown(shows, win.shown_at())) {
                 eprintln!("h3-client shell: {told}");
                 ended = None;
             }

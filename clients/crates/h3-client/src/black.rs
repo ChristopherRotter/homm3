@@ -16,7 +16,7 @@ pub struct Black {
     last: u64,
     /// When play came back to the shell.
     back: u64,
-    /// When the frame went black.
+    /// When the first frame after the fade was shown.
     black: Option<u64>,
 }
 
@@ -31,20 +31,20 @@ impl Black {
         }
     }
 
-    /// The shell showed `frame` at `now`: the line to tell at the first picture after the black,
-    /// none before it.
-    pub fn shown(&mut self, frame: &Pixels, now: u64) -> Option<String> {
+    /// The shell showed `frame` at `now`, `fading` play's last frame or the next screen's: the line
+    /// to tell at that screen's first picture, none before it.
+    pub fn shown(&mut self, (frame, fading): (&Pixels, bool), now: u64) -> Option<String> {
+        if fading {
+            return None;
+        }
+        let black = *self.black.get_or_insert(now);
         let lit = frame.pixels().iter().filter(|&&p| p != 0).count();
         let picture = lit > frame.pixels().len() / PICTURE;
-        let Some(black) = self.black else {
-            self.black = (!picture).then_some(now);
-            return None;
-        };
         let ms = |from: u64, to: u64| to.saturating_sub(from) / 1_000_000;
         picture.then(|| {
             format!(
-                "play's end: back in the shell {} ms after its last frame, black {} ms after it, \
-                 the first picture after {} ms of black",
+                "play's end: back in the shell {} ms after its last frame, faded out {} ms after \
+                 it, the first picture after {} ms of black",
                 ms(self.last, self.back),
                 ms(self.last, black),
                 ms(black, now)
@@ -62,19 +62,25 @@ mod tests {
     fn the_black_is_told_once_a_picture_shows() {
         let mut black = Black::new(1_000_000, 31_000_000);
         let mut frame = Pixels::new(20, 10, PixelFormat::RGB565).unwrap();
-        frame.fill(9);
         // The fade's steps, then the black (a small cursor over it), then the clip's black frames.
-        assert_eq!(black.shown(&frame, 40_000_000), None);
+        frame.fill(9);
+        assert_eq!(black.shown((&frame, true), 40_000_000), None);
         frame.fill(0);
-        assert_eq!(black.shown(&frame, 181_000_000), None);
+        assert_eq!(black.shown((&frame, false), 181_000_000), None);
         frame.pixels_mut()[3] = 9;
         frame.pixels_mut()[4] = 9;
-        assert_eq!(black.shown(&frame, 500_000_000), None);
+        assert_eq!(black.shown((&frame, false), 500_000_000), None);
         frame.fill(9);
         assert_eq!(
-            black.shown(&frame, 581_000_000).unwrap(),
-            "play's end: back in the shell 30 ms after its last frame, black 180 ms after it, the \
-             first picture after 400 ms of black"
+            black.shown((&frame, false), 581_000_000).unwrap(),
+            "play's end: back in the shell 30 ms after its last frame, faded out 180 ms after it, \
+             the first picture after 400 ms of black"
+        );
+        // The won screen's first frame is a picture: no black at all.
+        let told = Black::new(0, 0).shown((&frame, false), 150_000_000);
+        assert!(
+            told.unwrap()
+                .ends_with("the first picture after 0 ms of black")
         );
     }
 }
