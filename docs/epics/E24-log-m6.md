@@ -2510,7 +2510,7 @@ One of T9's four builders, beside the casts, the originals and the network: the 
 - **Played** in the window (`h3play.py`), each file's `expect` lines met, every frame read back exact, the same
   made afresh and as the headless loop's: `factory` (new; 57 frames), `garrison-exchange` (Split by D; 47),
   `meeting` (the Ranger's helm held at the OK, then on her screen; 70), `altar` (92), `hero-artifacts` (47),
-  `turn-ends` (175; the helmet still carried on day 4).
+  `turn-ends` (175; the helmet still carried on day 4). All six again on the merged build: nothing amiss.
 - **Told:** `MCL-STUB-142` (17 with both backpacks full), `-143` (with MCL-Q285), `-144` (an ally's
   alignments where no number tells the Alliance).
 - **Asked:** MCL-Q285 (a dismissed hero's unspent morale and luck in the tavern), MCL-Q286 (a swapped
