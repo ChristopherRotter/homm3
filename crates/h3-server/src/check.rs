@@ -28,7 +28,7 @@ use h3_protocol::account;
 use crate::fate::{self, Fate, Restorer};
 use crate::open::{Opened, Opener};
 use crate::{
-    Config, Error, card, cards, id, journal, lists, open, peers, registry, shown, unnamed,
+    Config, Error, card, cards, id, journal, lists, notes, open, peers, registry, shown, unbound,
 };
 
 /// The exit code of a check of a server that starts, but on whose start at least one open game
@@ -142,7 +142,7 @@ fn judge(config: &Config, by: &Opener) -> Result<Vec<Judged>, Vec<Error>> {
         by.note(text);
     });
     let opened = open::open(config, peers::os_roots, by);
-    if let Some(note) = address.and_then(|address| unnamed(&config.server, address)) {
+    for note in address.map_or_else(Vec::new, |address| notes(config, address)) {
         by.note(note);
     }
     let Opened {
@@ -185,7 +185,7 @@ fn directory(data: &Path, by: &Opener) -> Result<(), Error> {
 
 /// The address `bind` names, which a start listens on.
 fn address(bind: &str) -> Result<SocketAddr, Error> {
-    let shown = |e: &dyn std::fmt::Display| Error(format!("bind {bind}: {e}"));
+    let shown = |e: &dyn std::fmt::Display| unbound(bind, e);
     (bind.to_socket_addrs().map_err(|e| shown(&e))?)
         .next()
         .ok_or_else(|| shown(&"no address"))

@@ -103,7 +103,7 @@ impl fmt::Debug for ServerKey {
 /// Writes `text` to `path`, readable by its owner only, so that a crash leaves the whole file or
 /// none: to a `.part` file beside it, synced, then renamed and its directory synced.
 pub(crate) fn write_private(path: &Path, text: &str) -> io::Result<()> {
-    let dir = path.parent().unwrap_or_else(|| Path::new("."));
+    let dir = crate::parent(path);
     fs::create_dir_all(dir)?;
     let mut part = path.as_os_str().to_owned();
     part.push(".part");

@@ -1843,6 +1843,7 @@ fn configurations_are_checked() {
         "http://h3.example",
         "wss://h3 example",
         "h3.example",
+        "ws://0.0.0.0:7878",
     ] {
         let error = refused(&format!("{offer}[server]\npublic_url = \"{url}\"")).unwrap_err();
         assert!(error.0.contains("public_url"), "{url}: {error}");

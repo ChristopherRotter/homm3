@@ -1137,7 +1137,7 @@ pub(crate) fn bind(
 pub(crate) async fn restore(shared: &Shared) -> Result<(), Error> {
     let with = lock(shared).restoring();
     let (data, ids) = (&with.server.data, &with.stores.ids);
-    let reach = |path: &Path, game: Option<u32>| {
+    let reach = |path: &Path, game: Option<u32>| -> Result<(), Error> {
         for game in fate::id(path).into_iter().chain(game) {
             (ids.reach(game))
                 .map_err(|e| Error(format!("{}: the game's id: {e}", data.display())))?;

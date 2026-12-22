@@ -463,14 +463,6 @@ fn sync_dir(path: &Path) -> Result<(), Error> {
     Ok(())
 }
 
-/// The path of the directory that names `path`.
-fn parent(path: &Path) -> &Path {
-    match path.parent() {
-        Some(parent) if !parent.as_os_str().is_empty() => parent,
-        _ => Path::new("."),
-    }
-}
-
 /// `done`, or its error once what it made was taken away.
 fn all_or_nothing<T>(done: Result<T, Error>, made: Made) -> Result<T, Error> {
     done.map_err(|Error(why)| {
@@ -510,6 +502,7 @@ fn utc(ms: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::parent;
 
     #[test]
     fn moments_are_written_in_utc() {
