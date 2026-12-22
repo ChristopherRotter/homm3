@@ -24,6 +24,15 @@ pub fn line(program: &str) -> String {
     )
 }
 
+/// What the player's program says of its licence beside its version, its usage and at its start
+/// (GPL version 3, section 5, d; ADR-0009, amendment 5), in words true of a package and of a build
+/// from the source, which is under version 2 or any later one. The server says the same
+/// (`h3_server::LEGAL_NOTICE`; `packaging/tests/test_licence.py`).
+pub const LEGAL_NOTICE: &str = "\
+Copyright (c) 2026 the authors of homm3. This program comes without any warranty. It is free
+software: you may pass it on under the GNU General Public License, version 3. The licence's text
+is LICENSE-GPL-3.txt beside the program, packaging/licences/gpl-3.0.txt in its source.";
+
 #[cfg(test)]
 mod tests {
     #[test]

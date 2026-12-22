@@ -88,6 +88,27 @@ class Licence(unittest.TestCase):
         build = (PACKAGING / "image/build-image.sh").read_text("utf-8")
         self.assertRegex(build, r'(?m)^cp .*/LICENSE-GPL-\[23\]\.txt "\$work/\$bundle/"$')
 
+    def test_the_programs_say_it_themselves(self):
+        """Section 5, d: the notice in the usage. One text in both programs, naming the licence's
+        file beside them and the source's; its copyright line is the notices'."""
+        said = set()
+        for file in (
+            "crates/h3-server/src/version.rs",
+            "clients/crates/h3-battle-client/src/version.rs",
+        ):
+            text = (ROOT / file).read_text("utf-8")
+            said |= set(re.findall(r'LEGAL_NOTICE: &str = "\\\n(.*?)";', text, re.S))
+        self.assertEqual(len(said), 1, said)
+        notice = plain(said.pop())
+        owner = "Copyright (c) 2026 the authors of homm3"
+        for words in (owner, "without any warranty", "GNU General Public License, version 3."):
+            self.assertIn(words, notice)
+        self.assertIn(owner, plain(DATA["words"]["program"]))
+        named = re.findall(r"\S+\.txt", notice)
+        self.assertEqual(named, ["LICENSE-GPL-3.txt", "packaging/licences/gpl-3.0.txt"])
+        self.assertIn(named[0], archive.LICENCES)
+        self.assertTrue((ROOT / named[1]).is_file())
+
     def test_the_images_label(self):
         build = (PACKAGING / "image/build-image.sh").read_text("utf-8")
         label = re.findall(r'"org\.opencontainers\.image\.licenses=(.*)"', build)

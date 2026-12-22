@@ -98,7 +98,9 @@ On 2026-09-30 the user chose option (a): **GPL-2.0-or-later for the whole projec
   - *Installation Information* (section 6) is asked for a program passed on with, or for, a consumer
     product that changes hands with it. A download is no part of such a sale: nothing is owed.
   - *Appropriate Legal Notices* (section 5, d) in each interactive interface of a work based on another's
-    GPL program, unless that program's own have none. Version 2 has a like rule (section 2, c).
+    GPL program, unless that program's own have none. Version 2 has a like rule (section 2, c). Both
+    programs' usage has it, `h3-client`'s version and start too (`LEGAL_NOTICE`), in words that are
+    true of a build from the source as well.
   - *Patents and locks* (sections 11, 10 and 3): an author who puts a program under it grants its users
     a licence to any patent of the author's that the program needs, may not sue over one, and gives
     up the right to forbid getting around a technical lock.
