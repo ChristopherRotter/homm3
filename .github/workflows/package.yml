@@ -210,6 +210,16 @@ jobs:
               echo "::warning::an open licence question of the $program (above): a release would stop here"
           done
 
+      # TEMPORARY, with the push trigger above: the mirrors alone, once.
+      - name: The mirrors
+        run: |
+          grep -oP '^mirror = "\K[^"]+' packaging/notices.toml | while read -r url; do
+            curl -fsSL --proto '=https' --connect-timeout 20 --max-time 120 -o m "$url"
+            sum=$(sha256sum < m | cut -d' ' -f1)
+            echo "$url $(grep "^$sum " packaging/release/source-archives.sha256)"
+          done
+          rm m
+
       - name: Pack the source
         run: packaging/release/source-archive.sh --out target/source
 
