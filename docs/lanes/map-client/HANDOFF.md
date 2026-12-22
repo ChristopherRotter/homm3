@@ -28,7 +28,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; sub2 MCL-Q300 to Q399, MCL-STUB-200 to -299,
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
-- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q63, Q64, Q67 to Q74, Q76 to Q83,
+- **Open questions:** MCL-Q29 to Q35, Q37 to Q46, Q48, Q49, Q58, Q59, Q63, Q64, Q68 to Q74, Q76 to Q83,
   Q85 to Q88, Q92, Q93, Q95, Q96, Q100, Q105, Q108, Q109; **M8's**, each in the review list: Q122 to
   Q128 (T7c), Q130, Q131 (T7d), Q140 (T7e), Q146 to Q152, Q171, Q172, Q174, Q177 (T8), Q167, Q168 (T9);
   MCL-Q87 and Q88 asked of the engine lanes. Answered lately: Q115 (b), Q116 (a), Q117 (a).

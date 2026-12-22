@@ -69,6 +69,9 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
   Proposed: the view adds the last step from the reach's guarded tiles and the walk's command leaves
   it out (`MoveHero` refuses a step after a guard's); the engine unchanged. A player meets it in
   every game. The test: `play.rs`, `a_monster_s_own_tile_is_reached_from_beside_it_alone`.
+  **Checked in the history: an older gap**, the engine's reach ending there since 61068f1d3
+  (2026-10-15), play's paths that reach's since E24 M5 T4a (2026-11-26), neither changed by M8;
+  E24-design §5.52 speaks of the attack cursor there alone (by the monster's class), not of a path.
 - 2026-12-22 (this lane, E24 M8 T9 fm2, **#1770**; **for `map-client-sub1`, with M6's closure**): the
   review's R4-4 (what is open as the viewer's own time runs out) is not fixed on M8's side: your
   `f8b1e8bba` (`map-client/e24-m6-t8-host`) fixes it whole (`dialogs::Attended`), the town screen, the

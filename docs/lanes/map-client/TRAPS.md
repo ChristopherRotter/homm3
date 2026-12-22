@@ -963,12 +963,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   <n> <regex>`), `begin.online.windows.txt`'s for a pixel: on a loaded machine a key sent before its
   box is open is lost. `h3play.py do` finds its window by `H3PLAY_DISPLAY` and `H3PLAY_TITLE`;
   `slow_wire.py` between makes a wait last.
-- **An online window runner builds in release** (E24 M8 T8b): a view's check takes the server's answers
-  as come at once, so a window that draws a frame before a reach's answer (a debug build's) fails it
-  (`Session::moves`).
-- **What an ended or lost seat says is a box, not an error** (E24 M8 T8b): any error of the window with
-  `Online::gone` set becomes a box over play's last frame (`leaving/gone.rs`), then the main menu; the
-  report has the cause. After play every host calls `leaving::closing`, or a dead seat's token stays
+- **An online window runner builds in release** (E24 M8 T8b): a view's check takes a reach's answer as
+  come at its ask (`Session::moves`), so a window slower than the server's answers (a debug build's)
+  fails it.
+- **What an ended or lost seat says is a box, not an error** (E24 M8 T8b): any error of the view, or of
+  what comes before one opens, with `Online::gone` set becomes a box over play's last frame
+  (`leaving/gone.rs`, `play::gone_told`), then the main menu; the report has the cause, the frames of a
+  view ended so are not checked. After play every host calls `leaving::closing`, or a dead seat's token stays
   in `seats.toml`.
 - **An answer held from before is taken for the next one's** (E24 M8 T8b): an ask to pause read an older
   ask still held as its answer (`remote/leave.rs`): a request that waits for an unnumbered message
