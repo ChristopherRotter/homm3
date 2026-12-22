@@ -229,7 +229,7 @@ class UniversitySet(unittest.TestCase):
 
     def test_the_set_reads_and_refuses_an_unknown_input(self):
         entries = h3map.university_entries()
-        self.assertEqual(len(entries), 32)
+        self.assertEqual(len(entries), 33)
         self.assertTrue(all(e["step"] == "up" for e in entries))
         bad = [{"id": "x", "situation": "s", "step": "up", "inputs": ["fly:1"]}]
         with mock.patch.object(h3map.tomllib, "loads", return_value={"dialog": bad}):
