@@ -285,19 +285,19 @@ fn a_trade_is_the_engine_s_and_its_view_after_clears_the_picks() {
         })
     );
     view.treasury = vec![0, 10, 20, 10, 10, 10, 21_500];
-    assert_eq!(open.after(&view), After::Shown);
+    assert_eq!(open.after(&catalogue(), &view), After::Shown);
     assert_eq!(open.window.given(), None);
     assert_eq!(open.window.market().treasury[6], 21_500);
     // A view without a trade sent: the treasury alone.
     view.treasury[6] = 1;
-    assert_eq!(open.after(&view), After::Shown);
+    assert_eq!(open.after(&catalogue(), &view), After::Shown);
     assert_eq!(open.window.market().treasury[6], 1);
     // The leave: the decision closed.
     let by = format!("{RETURN:#x}");
     assert_eq!(open.key(Scan::plain(RETURN), &by), Answer::Changed);
     assert_eq!(open.key_up(&by), command(MarketAnswer::Leave {}));
     view.decision = None;
-    assert_eq!(open.after(&view), After::Closed);
+    assert_eq!(open.after(&catalogue(), &view), After::Closed);
     // Other keys nothing; Escape OK's too; the draws the window's.
     assert_eq!(open.key(Scan::plain(0x30), "b"), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(ESCAPE), "esc"), Answer::Changed);
@@ -491,7 +491,7 @@ fn a_sale_is_the_engine_s_and_its_view_after_empties_a_slot() {
         .unwrap();
     own.army.retain(|s| s.slot != 1);
     view.treasury[6] += 175;
-    assert_eq!(open.after(&view), After::Shown);
+    assert_eq!(open.after(&catalogue(), &view), After::Shown);
     assert_eq!(open.window.market().army[1], None);
     assert_eq!(open.window.given(), None);
     assert!(
@@ -532,20 +532,25 @@ fn a_right_press_on_a_slot_holds_its_creature_dialog() {
         shown: Shown::default(),
     };
     let drawn = open.draws("players.pal").len();
-    open.hold(held);
+    open.hold(held.clone());
     assert!(open.holds());
     assert_eq!(open.boxes(), [[100, 3, 601, 593], [119, 20, 300, 400]]);
     assert!(open.draws("players.pal").len() > drawn);
-    // While held the window takes nothing; a second right press holds nothing more.
+    // While held the window takes no move and no key; a second right press holds nothing more.
     assert!(!open.moved(centre(&open, ui::TRADE)));
-    assert_eq!(open.press(centre(&open, ui::TRADE)), Answer::Nothing);
-    assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(ESCAPE), "esc"), Answer::Nothing);
     assert_eq!(open.right_press(centre(&open, ui::SLOTS)), None);
-    // The release drops it.
+    // The release drops it; so does a left press or a left release, the click dropped
+    // (`popup_run_held` 0x602A40, R6-5): Trade's button is not down after it.
     assert_eq!(open.right_release(), Answer::Changed);
     assert!(!open.holds());
     assert_eq!(open.boxes().len(), 1);
+    open.hold(held.clone());
+    assert_eq!(open.press(centre(&open, ui::TRADE)), Answer::Changed);
+    assert!(!open.holds() && !open.window.holds_mouse());
+    open.hold(held);
+    assert_eq!(open.release(), Answer::Changed);
+    assert!(!open.holds());
 }
 
 /// `view` with a Black Market open (kind 2: screen 2 alone) for Red's hero: a Ring of Vitality
@@ -671,7 +676,7 @@ fn a_purchase_is_the_engine_s_and_its_view_after_sells_the_entry() {
         command(MarketAnswer::Buy { entry: 0, pay: 6 })
     );
     // Refused (a hero without room, MCL-Q227): the view as it is, the picks kept.
-    assert_eq!(open.refused(&view), After::Shown);
+    assert_eq!(open.refused(&catalogue(), &view), After::Shown);
     assert_eq!(
         (open.window.given(), open.window.wanted()),
         (Some(6), Some(0))
@@ -689,14 +694,14 @@ fn a_purchase_is_the_engine_s_and_its_view_after_sells_the_entry() {
         };
     }
     view.treasury[6] -= 2_250;
-    assert_eq!(open.after(&view), After::Shown);
+    assert_eq!(open.after(&catalogue(), &view), After::Shown);
     assert_eq!(open.window.market().stock[0], None);
     assert_eq!(open.window.market().treasury[6], 17_750);
     assert_eq!(open.window.given(), None);
     assert!(open.window.window.shown.state(ui::ARTIFACTS).hidden);
     // Closed by the engine's decision: the window closes, refused or not.
     view.decision = None;
-    assert_eq!(open.refused(&view), After::Closed);
+    assert_eq!(open.refused(&catalogue(), &view), After::Closed);
 }
 
 #[test]
@@ -929,7 +934,7 @@ fn a_sale_is_the_engine_s_by_its_place_and_its_view_after_removes_it() {
         .and_then(|h| h.details.as_mut())
         .unwrap();
     details.worn[usize::from(head)] = None;
-    assert_eq!(open.after(&view), After::Shown);
+    assert_eq!(open.after(&catalogue(), &view), After::Shown);
     assert_eq!(open.window.market().worn[0], None);
     assert_eq!(open.window.given(), None);
     // A backpack's place: its index.
@@ -952,6 +957,41 @@ fn a_sale_is_the_engine_s_by_its_place_and_its_view_after_removes_it() {
     click(&mut lacking, ui::TO_SCREEN + 2);
     click(&mut lacking, ui::TO_SCREEN + 3);
     assert!(lacking.window.market().worn.iter().all(Option::is_none));
+}
+
+#[test]
+fn an_artifact_bought_on_screen_2_sells_on_screen_3() {
+    // E24 M6 T8 (R6-2): the merchants' window stays open over a purchase, so the artifact bought
+    // has its price, its offer and its name on screen 3 as those held at the opening.
+    let mut view = game();
+    merchants(&mut view, &[]);
+    let mut open = market::open(
+        (&catalogue(), &numbers, &sources(Bugs::Fixed)),
+        &view,
+        (&layout().market, 0),
+    )
+    .unwrap();
+    click(&mut open, ui::TO_SCREEN + 2);
+    let before = open.window.market().sale_prices.clone();
+    assert!(!before.contains_key(&(8, 6)));
+    // The view after the purchase: the sword the backpack's third, with the engine's price of it.
+    merchants(&mut view, &[8]);
+    assert_eq!(open.after(&catalogue(), &view), After::Shown);
+    assert_eq!(open.window.market().sale_prices.get(&(8, 6)), Some(&800));
+    click(&mut open, ui::TO_SCREEN + 3);
+    assert_eq!(open.window.market().backpack, [20, 1, 8]);
+    let place = ui::SALE_FRAMES + 20;
+    let at = centre(&open, place);
+    open.moved(at);
+    let texts = |open: &market::Open| open.window.window.shown.texts.clone();
+    assert_eq!(texts(&open)[&ui::STATUS], "Sword");
+    click(&mut open, place);
+    click(&mut open, ui::TAKE + 6);
+    assert_eq!(
+        texts(&open)[&ui::TRADER],
+        "800 units of Gold for your Sword"
+    );
+    assert_eq!(texts(&open)[&ui::WANTED_AMOUNT], "800");
 }
 
 #[test]

@@ -49,13 +49,12 @@
 //! screen opens and closes without a fade, as the army dialog (not recorded in play).
 
 use h3_formats::lod::LodArchive;
-use h3_map_view::batch::{self, Batch};
+use h3_map_view::batch::Batch;
 use h3_map_view::book::Over;
 use h3_map_view::creature::{self, Sources};
 use h3_map_view::hero::{self, Answer, Child, Held, Kit, Open, Opening, Portraits};
 use h3_map_view::keys::Keys;
 use h3_map_view::layout::AdventureLayout;
-use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::tables::ViewArt;
 use h3_protocol::wire::game::{GameCommand, GameManifest, GameObservation, Manage};
 use h3_render::Bugs;
@@ -68,9 +67,10 @@ use h3_ui::stats::Memory;
 use h3_ui::text::Catalogue;
 use h3_view::tables::Tables;
 
-use crate::army_play::decode;
 use crate::creature::popup;
-use crate::dialogs::{Closed, Dialog, Input};
+use crate::creature_steps::Clock;
+use crate::decoded::{self, decode};
+use crate::dialogs::{Attended, Closed, Dialog, Hands, Input};
 use crate::window::Session;
 
 /// The keys the screen takes by the original's scan codes: Enter, Escape (Exit's), Backspace (the
@@ -129,6 +129,17 @@ fn view(s: &dyn Session) -> Result<GameObservation, String> {
     s.view().ok_or_else(|| "the session gives no view".into())
 }
 
+/// The session's reads of hero `hero` with its artifact `held` on the cursor
+/// (`Session::artifact_held`): its view as if the artifact were off the hero.
+fn without(s: &dyn Session, hero: u16, held: &Held) -> Result<crate::held::Read, String> {
+    s.artifact_held((hero, hero), held).ok_or_else(|| {
+        format!(
+            "the session reads no hero {hero} without its artifact at {:?}",
+            held.place
+        )
+    })
+}
+
 /// The screen of hero `hero` in the session's view and its window laid out (the module's
 /// documentation); with the artifact `held` on the cursor (T3c2b2, design §6.14) the session's
 /// reads of the engine (`Session::artifact_held`): the hero without it, the positions that take
@@ -147,12 +158,7 @@ fn shown(
     let visiting = fixed.no_dismiss || fixed.visitors.contains(&hero);
     let (view, read) = match held {
         Some(held) => {
-            let read = s.artifact_held((hero, hero), held).ok_or_else(|| {
-                format!(
-                    "the session reads no hero {hero} without its artifact at {:?}",
-                    held.place
-                )
-            })?;
+            let read = without(s, hero, held)?;
             (read.view, Some((read.takes, read.refusal, held)))
         }
         None => (view(s)?, None),
@@ -164,7 +170,14 @@ fn shown(
         (&fixed.layout.hero, portraits, visiting),
     )
     .ok_or_else(|| format!("no hero screen of hero {hero} in the view"))?;
-    screen.waiting = fixed.waiting;
+    // A hero the open decision does not hold (a list's row over the meeting or the army dialog)
+    // shows as on another player's turn: the engine takes no change of it (E24 M6 T8, R3-3).
+    screen.waiting = fixed.waiting || !hero::managed(&view, hero);
+    if !fixed.sod {
+        // The combinations' questions are SoD's (the game's +0x1F698 from 2 on, 0x4DDC13): before
+        // it a worn combination's or part's right press its description alone (E24 M6 T8, R2-4).
+        screen.asks = [None; hero::POSITIONS];
+    }
     if let Some((takes, refusal, held)) = read {
         screen.lit = crate::held::lit(&takes, held, &screen.positions);
         screen.refusal = refusal;
@@ -186,7 +199,8 @@ fn shown(
 /// and the mouse as the inputs left them (Ctrl too, the spell book's keys), the hero shown, whether
 /// the spell book's facts are asked, whether its drawing changed, whether it closed and the hero
 /// the engine dismissed at its close, whether a command was played in it (E24 M7 T6d4: the town
-/// screen's facts after it at its close), the lines it tells play's report, the press samples its
+/// screen's facts after it at its close), its creature dialog's creature's clock, the lines it tells
+/// play's report, the press samples its
 /// inputs started not taken yet (E24 M7 T8b: taken from the model after each input, so a window
 /// closed by a later one keeps its press's).
 pub(crate) struct HeroScreen<'a> {
@@ -195,15 +209,14 @@ pub(crate) struct HeroScreen<'a> {
     batch: Batch,
     question: MessageBox,
     sizes: [[i32; 2]; 2],
-    shift: bool,
-    ctrl: bool,
-    mouse: [i32; 2],
+    hands: Hands,
     hero: u16,
     book_asked: bool,
     changed: bool,
     closed: bool,
     dismissed: Option<u16>,
     moved: bool,
+    creature: Clock,
     lines: Vec<String>,
     heard: Vec<String>,
 }
@@ -263,15 +276,14 @@ impl<'a> HeroScreen<'a> {
             batch,
             question,
             sizes,
-            shift: false,
-            ctrl: false,
-            mouse: [0, 0],
+            hands: Hands::default(),
             hero,
             book_asked: false,
             changed: true,
             closed: false,
             dismissed: None,
             moved: false,
+            creature: Clock::default(),
             lines: vec![format!("the hero screen of hero {hero} opened")],
             heard: Vec::new(),
         };
@@ -279,20 +291,22 @@ impl<'a> HeroScreen<'a> {
         Ok(opened)
     }
 
+    /// The mouse and the modifiers as the window that opens it over itself had them (E24 M6 T8,
+    /// R3-7): a press before any move is at the mouse, with the Shift held.
+    pub(crate) const fn handed(mut self, hands: Hands) -> Self {
+        self.hands = hands;
+        self
+    }
+
     /// The assets of what the screen shows decoded (a window over it as it opens).
     fn decode_shown(&mut self) -> Result<(), String> {
         let draws = self.open.draws(&self.fixed.layout.player_palette);
-        let scene = Scene {
-            draws: draws.into_iter().map(Draw::Dialog).collect(),
-            view: None,
-            cycles: Vec::new(),
-            flags: String::new(),
-            bugs: self.fixed.bugs,
-        };
-        for name in batch::names(&scene) {
-            decode(&mut self.batch, self.fixed.archives, &name)?;
-        }
-        Ok(())
+        decoded::draws(
+            &mut self.batch,
+            self.fixed.archives,
+            &draws,
+            self.fixed.bugs,
+        )
     }
 
     /// `answer` played through at the host's `now`: a window laid out over the screen and its
@@ -305,10 +319,6 @@ impl<'a> HeroScreen<'a> {
                 Answer::Nothing => return Ok(()),
                 Answer::Changed => {
                     self.changed = true;
-                    // The spell book's turn: its pictures decoded before they are drawn.
-                    if self.open.book().is_some() {
-                        self.decode_shown()?;
-                    }
                     return Ok(());
                 }
                 // The Spell Book's press (E24 M6 T5c2): the book's facts asked of the session.
@@ -325,7 +335,12 @@ impl<'a> HeroScreen<'a> {
                     return Ok(());
                 }
                 Answer::Open(opening) => {
-                    let view = view(s)?;
+                    // The hero without the artifact held (E24 M6 T8, R2-7: `hero_remove_artifact`
+                    // at the pick-up): its creature dialog's numbers without it.
+                    let view = match self.open.held() {
+                        Some(held) => without(&*s, self.hero, held)?.view,
+                        None => view(s)?,
+                    };
                     let fixed = self.fixed;
                     let sources = sources(&fixed, &*s);
                     let told = |told: &hero::Told, style: Style| {
@@ -454,7 +469,7 @@ impl<'a> HeroScreen<'a> {
         let layout = &self.fixed.layout.book;
         self.open
             .open_book(Some(facts), (layout, texts), self.fixed.player);
-        self.open.moved(self.mouse, texts);
+        self.open.moved(self.hands.mouse, texts);
         if let Some(book) = self.open.book() {
             let shown = crate::book::shown(book);
             self.lines
@@ -465,27 +480,36 @@ impl<'a> HeroScreen<'a> {
         Ok(())
     }
 
-    /// The host's pass at `now` through the session `s`: on another player's turn the session read
-    /// on, a message it kept closing the screen and whatever is over it with their cancel (E24 M8
-    /// T5b2c3c, design-m8 §8.28; MCL-Q104 (b): no command is open then, every change disabled);
-    /// the spell book's facts asked again while they have not come (a server's); the session's
-    /// error closes the screen (told).
+    /// The host's pass at its `now` through the session `s`: the creature dialog's creature stepped
+    /// (E24 M6 T8, [`Clock`]); the spell book's facts asked again while they have not come (a
+    /// server's); the session's error closes the screen (told).
     pub(crate) fn tick(&mut self, s: &mut dyn Session, now: u64) {
         if self.closed {
             return;
         }
-        if self.fixed.waiting {
-            match s.kept(now) {
-                Ok(None) => {}
-                Ok(Some(kept)) => return self.failed(s, kept.told()),
-                Err(why) => return self.failed(s, &why),
-            }
-        }
+        let dialog = match self.open.child_mut() {
+            Some(Child::Creature(open)) => Some(open.as_mut()),
+            _ => None,
+        };
+        self.changed |= self.creature.tick(dialog, &self.batch, now);
         if !self.book_asked {
             return;
         }
         if let Err(why) = self.ask_book(s) {
-            self.failed(s, &why);
+            self.shut(s, &why);
+        }
+    }
+
+    /// The host's millisecond its creature dialog's creature steps next (`Dialog::due`), none.
+    pub(crate) fn due(&self) -> Option<u64> {
+        self.creature.due(self.viewed()).filter(|_| !self.closed)
+    }
+
+    /// The creature dialog run modally over the screen, if it shows.
+    fn viewed(&self) -> Option<&creature::Open> {
+        match self.open.child() {
+            Some(Child::Creature(open)) => Some(open),
+            _ => None,
         }
     }
 
@@ -494,9 +518,13 @@ impl<'a> HeroScreen<'a> {
         self.book_asked
     }
 
-    /// Closed by the session's error or the message it kept, `why` (told): the memories kept by
-    /// the session.
-    fn failed(&mut self, s: &mut dyn Session, why: &str) {
+    /// Closed by the session's error or what it told ([`Attended::shut`]: a message kept on
+    /// another player's turn, E24 M8 T5b2c3c, design-m8 §8.28, MCL-Q104 (b); since E24 M6 T8 the
+    /// end of the viewer's own turn), `why` (a line), whatever is over it with it: the memories
+    /// kept by the session. An artifact held on the cursor is where it was, the engine never told
+    /// of the pick-up (*provisional*, design-m6 §6.50: the original's close gives it to the hero's
+    /// first free position; no command is taken any more).
+    pub(crate) fn shut(&mut self, s: &mut dyn Session, why: &str) {
         s.remember(self.open.combinations().clone());
         s.keep_book(self.open.book_memory());
         self.lines.push(format!("the hero screen closed: {why}"));
@@ -514,14 +542,7 @@ impl<'a> HeroScreen<'a> {
         s.keep_book(self.open.book_memory());
         let mut combinations = self.open.combinations().clone();
         if let Some(held) = self.open.held().copied() {
-            let read = s
-                .artifact_held((self.hero, self.hero), &held)
-                .ok_or_else(|| {
-                    format!(
-                        "the session reads no hero {} without its artifact at {:?}",
-                        self.hero, held.place
-                    )
-                })?;
+            let read = without(&*s, self.hero, &held)?;
             combinations.extend(hero::given_back(&self.open.screen, read.back));
             if let Some(command) = crate::held::give_back(self.hero, &held, read.back) {
                 self.moved = true;
@@ -548,6 +569,9 @@ impl<'a> HeroScreen<'a> {
         for command in commands {
             self.moved = true;
             let refused = s.manage(now, command.clone())?;
+            if refused.is_some() && crate::held::moves(&command) {
+                self.open.move_refused();
+            }
             self.lines.push(match refused {
                 None => format!("the hero screen's {command:?} taken"),
                 Some(why) => format!("the hero screen's {command:?} refused: {why}"),
@@ -579,47 +603,31 @@ impl<'a> HeroScreen<'a> {
             .open
             .book()
             .map(|b| matches!(b.over(), Some(Over::Told(_))));
+        // Shift and Ctrl as the keys leave them: a press and the book's keys see them.
+        self.hands.follow(input);
+        let (mouse, shift) = (self.hands.mouse, self.hands.shift());
         let answer = match *input {
-            Input::Event(Event::Pointer(Some((x, y))), _) => {
-                self.mouse = [x, y];
-                self.changed |= self.open.moved(self.mouse, texts);
+            Input::Event(Event::Pointer(Some(_)), _) => {
+                self.changed |= self.open.moved(mouse, texts);
                 Answer::Nothing
             }
-            Input::Event(Event::Click { down, at: (x, y) }, _) => {
-                self.mouse = [x, y];
-                self.changed |= self.open.moved(self.mouse, texts);
+            Input::Event(Event::Click { down, .. }, _) => {
+                self.changed |= self.open.moved(mouse, texts);
                 if down {
-                    self.open.press(self.mouse, (false, self.shift), texts)
+                    self.open.press(mouse, (false, shift), texts)
                 } else {
                     self.open.release(texts)
                 }
             }
             Input::Event(Event::Key(Key::RightButton), _) => {
-                self.open.press(self.mouse, (true, self.shift), texts)
+                self.open.press(mouse, (true, shift), texts)
             }
             Input::Event(Event::KeyUp(Key::RightButton), _) => self.open.right_release(),
-            // Shift as the keys leave it: a press sees it.
-            Input::Event(Event::Key(Key::LeftShift | Key::RightShift), _) => {
-                self.shift = true;
-                Answer::Nothing
-            }
-            Input::Event(Event::KeyUp(Key::LeftShift | Key::RightShift), _) => {
-                self.shift = false;
-                Answer::Nothing
-            }
-            Input::Event(Event::Key(Key::LeftCtrl | Key::RightCtrl), _) => {
-                self.ctrl = true;
-                Answer::Nothing
-            }
-            Input::Event(Event::KeyUp(Key::LeftCtrl | Key::RightCtrl), _) => {
-                self.ctrl = false;
-                Answer::Nothing
-            }
             // The spell book over the screen (E24 M6 T5c2): its keys by the window's table, an
             // OK box's over it.
             Input::Event(Event::Key(k), _) if book.is_some() => {
                 let boxed = book == Some(true);
-                match crate::book_play::scan(self.fixed.keys, (k, self.ctrl), boxed) {
+                match crate::book_play::scan(self.fixed.keys, (k, self.hands.ctrl()), boxed) {
                     Some(code) => self.open.key(Scan::plain(code), k.name(), texts),
                     None => Answer::Nothing,
                 }
@@ -645,7 +653,7 @@ impl<'a> HeroScreen<'a> {
             return;
         }
         if let Err(why) = self.take(s, input, now) {
-            self.failed(s, &why);
+            self.shut(s, &why);
         }
         self.heard.extend(self.open.sounds());
     }
@@ -673,9 +681,9 @@ impl<'a> HeroScreen<'a> {
     /// # Errors
     /// An asset it shows is not decoded.
     pub(crate) fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
-        for draw in self.open.draws(&self.fixed.layout.player_palette) {
-            h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
-        }
+        let draws = self.open.draws(&self.fixed.layout.player_palette);
+        let from = (&mut self.batch, self.fixed.archives);
+        decoded::paint(screen, &draws, from, self.fixed.bugs)?;
         self.changed = false;
         Ok(())
     }
@@ -712,11 +720,21 @@ impl<'a> HeroScreen<'a> {
         self.open.child().is_some_and(Child::holds)
     }
 
-    /// The default cursor's frame the spell book over the screen set (E24 M6 T5c2), while no box
-    /// shows over it.
+    /// The default cursor's frame the creature dialog over the screen set (E24 M6 T8:
+    /// `creature_dialog_proc`'s hover, 1 over an item and 0 off it; none before it set one), or the
+    /// spell book (E24 M6 T5c2), while no box shows over it.
     pub(crate) fn cursor_frame(&self) -> Option<u32> {
+        if let Some(open) = self.viewed() {
+            return open.modal.cursor;
+        }
         let book = self.open.book().filter(|b| b.over().is_none())?;
         book.open.cursor
+    }
+
+    /// What shows over the screen, if anything.
+    #[cfg(test)]
+    pub(crate) const fn child(&self) -> Option<&Child> {
+        self.open.child()
     }
 
     /// The spell book over the screen, if it shows.
@@ -769,6 +787,16 @@ impl<'s, 'a> Hosted<'s, 'a> {
     }
 }
 
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.screen.shut(&mut *self.s, why);
+    }
+}
+
 impl Dialog for Hosted<'_, '_> {
     fn input(&mut self, input: &Input, now: u64) {
         self.screen.input(&mut *self.s, input, now);
@@ -776,6 +804,10 @@ impl Dialog for Hosted<'_, '_> {
 
     fn tick(&mut self, now: u64) {
         self.screen.tick(&mut *self.s, now);
+    }
+
+    fn due(&self) -> Option<u64> {
+        self.screen.due()
     }
 
     fn waits(&self) -> bool {

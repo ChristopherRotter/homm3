@@ -47,6 +47,9 @@ wait 0.7
 key Escape
 wait 1
 shot earth-3-closed
+# Red has no town: told after the turn's first command (GENRLTXT 7, since E24 M8 T8b); its OK
+key Return
+wait 1
 # his View Air, closed by OK
 key c
 wait 1.5
@@ -78,3 +81,20 @@ key Escape
 wait 1
 shot end
 quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect the spell book closed on spell 3
+expect spell 3 cast
+expect the view of the world shows 72 x 72 tiles
+expect tiles from (17, 19, 0)
+expect tiles from (26, 35, 0)
+expect tiles from (26, 35, 1)
+expect the puzzle map is not built, its notice
+expect the view of the world closed
+expect told: TownLost
+expect spell 5 cast
+expect the view of the world closed
+expect spell 3 cast
+expect the view of the world closed
+expect spell 5 cast
+expect the view of the world closed

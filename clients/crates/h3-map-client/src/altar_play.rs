@@ -20,10 +20,11 @@
 //! - **Input** (the window's, in the frame's coordinates): the pointer's moves, both buttons,
 //!   Enter and Escape, a level-up's 1 and 2, as the original's scan codes.
 //! - **The cursor:** the artifact held (`mouse_set_cursor` with 4) while nothing shows over the
-//!   window, none under a held popup, the default one under a box.
+//!   window, none under a held popup, the default one under a box, with the creature type's
+//!   dialog's own frame over it.
 //! - **A creature type's dialog's creature** steps as its loop's idle ticks step it
-//!   (`dialog_creature_step` 0x4EB060, `h3_ui::stats::Steps`) every 100 ms while it runs modally;
-//!   a held one stands.
+//!   (`crate::creature_steps`) every 100 ms while it runs modally; a held one stands. Its
+//!   descriptions on a right press are not held (`MCL-STUB-126`).
 //! - **The press sample**: the model's, and a level-up's `nwherolv` as its dialog shows.
 //!
 //! *Provisional* (the agent's): the session's error closes the window (told). The Spell Book's
@@ -37,10 +38,11 @@ use h3_protocol::wire::game::{Answer as WireAnswer, GameCommand, GameEvent, Game
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
-use h3_ui::stats::{STEP_MS, Steps};
 
 use crate::altar::Laying;
-use crate::dialogs::{Closed, Dialog, Input};
+use crate::creature_steps::Clock;
+use crate::decoded;
+use crate::dialogs::{Attended, Closed, Dialog, Input};
 use crate::hero::load;
 use crate::town_play::levels::{Level, levels_of};
 use crate::window::Session;
@@ -66,8 +68,8 @@ pub(crate) struct Hosted<'s, 'a> {
     open: Open,
     batch: Batch,
     levels: VecDeque<Level>,
-    /// The modal creature type's dialog's creature and when it steps next.
-    creature: Option<(Steps, u64)>,
+    /// The modal creature type's dialog's creature's.
+    steps: Clock,
     mouse: [i32; 2],
     changed: bool,
     closed: Option<Closed>,
@@ -116,7 +118,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             open,
             batch,
             levels: VecDeque::new(),
-            creature: None,
+            steps: Clock::default(),
             mouse: [0, 0],
             changed: true,
             closed: None,
@@ -160,22 +162,6 @@ impl<'s, 'a> Hosted<'s, 'a> {
         }
     }
 
-    /// The creature of the creature type's dialog just opened, if it runs modally, stepping from
-    /// the host's `now` on.
-    fn steps(&mut self, now: u64) -> Option<(Steps, u64)> {
-        let def = self.open.creature_mut()?.def.clone()?;
-        load(&mut self.batch, self.laying.archives, &def).ok()?;
-        let sprite = self.batch.sprite(&def.to_ascii_uppercase())?;
-        let count = |n: usize| u32::try_from(n).unwrap_or(0);
-        let frames = (sprite.def.groups.iter())
-            .map(|g| (g.id, count(g.frames.len())))
-            .collect();
-        // The viewer's own generator, seeded by the time (as the recruit dialog's cards).
-        let seed = u32::try_from(now & u64::from(u32::MAX)).unwrap_or(0) | 1;
-        let first = now.saturating_add(u64::from(STEP_MS));
-        Some((Steps::new(frames, false, seed), first))
-    }
-
     /// `answer` sent through the session: whether it was taken (told).
     fn send(&mut self, answer: WireAnswer, now: u64) -> Result<bool, String> {
         let refused = self.s.answer(now, answer)?;
@@ -198,7 +184,6 @@ impl<'s, 'a> Hosted<'s, 'a> {
                     if child.is_some() { "" } else { ": nothing" }
                 ));
                 self.open.give(child);
-                self.creature = self.steps(now);
             }
             Answer::Sacrifice(command) => {
                 if self.send(answer_of(command)?, now)? {
@@ -279,14 +264,25 @@ fn answer_of(command: GameCommand) -> Result<WireAnswer, String> {
     }
 }
 
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    /// The window's own moves go with it (`Manage` after the Altar's leave: the turn is over).
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.lines.push(format!("the Altar's window closed: {why}"));
+        self.closed = Some(Closed::Return);
+    }
+}
+
 impl Dialog for Hosted<'_, '_> {
     fn input(&mut self, input: &Input, now: u64) {
         if self.closed.is_some() {
             return;
         }
         if let Err(why) = self.take(input, now) {
-            self.lines.push(format!("the Altar's window closed: {why}"));
-            self.closed = Some(Closed::Return);
+            self.shut(&why, now);
         }
         // Taken after each input: what shows over the window goes at its button's release.
         let sounds = self.open.sounds();
@@ -294,22 +290,12 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn tick(&mut self, now: u64) {
-        let Some(def) = self.open.creature_mut() else {
-            self.creature = None;
-            return;
-        };
-        if let Some((steps, due)) = &mut self.creature
-            && now >= *due
-        {
-            steps.step();
-            (def.group, def.frame) = (steps.group, steps.frame);
-            *due = now.max(due.saturating_add(u64::from(STEP_MS)));
-            self.changed = true;
-        }
+        let modal = self.open.modal_mut();
+        self.changed |= self.steps.tick_type(modal, &self.batch, now);
     }
 
     fn due(&self) -> Option<u64> {
-        self.creature.as_ref().map(|(_, due)| *due)
+        self.steps.next()
     }
 
     fn changed(&self) -> bool {
@@ -323,10 +309,9 @@ impl Dialog for Hosted<'_, '_> {
     fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
         self.changed = false;
         let layout = self.laying.layout;
-        for draw in (self.open).draws(&layout.player_palette, &layout.message.font_palette) {
-            h3_ui::paint::draw(screen, &draw, &self.batch, self.laying.bugs)?;
-        }
-        Ok(())
+        let draws = (self.open).draws(&layout.player_palette, &layout.message.font_palette);
+        let from = (&mut self.batch, self.laying.archives);
+        decoded::paint(screen, &draws, from, self.laying.bugs)
     }
 
     fn boxed(&self) -> bool {
@@ -335,6 +320,13 @@ impl Dialog for Hosted<'_, '_> {
 
     fn hides_cursor(&self) -> bool {
         matches!(self.open.child(), Some(Child::Held(_)))
+    }
+
+    fn cursor_frame(&self) -> Option<u32> {
+        match self.open.child() {
+            Some(Child::Creature(modal)) => modal.cursor,
+            _ => None,
+        }
     }
 
     fn sounds(&mut self) -> Vec<String> {

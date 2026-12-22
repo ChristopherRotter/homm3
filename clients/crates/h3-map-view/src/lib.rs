@@ -93,6 +93,7 @@ pub mod record;
 pub mod recruit;
 pub mod replay;
 pub mod scene;
+pub mod scholar;
 pub mod sequence;
 pub mod shipyard;
 pub mod situation;

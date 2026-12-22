@@ -341,7 +341,7 @@ impl Run<'_> {
             Answer::Asked(yes) => {
                 let whole = self.asked.take().filter(|_| yes);
                 self.assembles.extend(whole);
-                open.after(&self.begun.view);
+                open.after(self.kit.catalogue, &self.begun.view);
                 return Ok(false);
             }
             Answer::Nothing | Answer::Changed => return Ok(false),
@@ -350,7 +350,7 @@ impl Run<'_> {
         let before = self.details();
         if let Some(why) = self.apply(command)? {
             self.lines.push(format!("refused {why}"));
-            return Ok(open.refused(&self.begun.view) == After::Closed);
+            return Ok(open.refused(self.kit.catalogue, &self.begun.view) == After::Closed);
         }
         let core = self.begun.rules.core();
         let gain = before.zip(self.details());
@@ -361,7 +361,7 @@ impl Run<'_> {
             self.tell(open, &told, Style::OkCancel)?;
             return Ok(false);
         }
-        if open.after(&self.begun.view) != After::Closed {
+        if open.after(self.kit.catalogue, &self.begun.view) != After::Closed {
             return Ok(false);
         }
         for whole in std::mem::take(&mut self.assembles) {
