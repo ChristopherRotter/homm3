@@ -452,12 +452,10 @@ pub struct GameState {
     /// built with none never ends for want of a human, it plays to one team (`state/end.rs`'s
     /// agent's call). The build's, so that a hand-over's cleared flag (GAM-END-008) leaves it.
     human_at_build: bool,
-    /// The fixtures' switch (E10 decision 26, [`GameState::endless`]): no check defeats a player
-    /// or ends the game.
-    endless: bool,
-    /// Whether the game is a network game with allies ([`GameState::networked`], GAM-TEM-005; E24
-    /// M6 T9): a meeting of two humans' heroes is a trade.
-    networked: bool,
+    /// What the host made of the game, by its bits in the state hash: [`ENDLESS`] and
+    /// [`NETWORKED`]. One byte for both: the state's padding holds it and `grail_finder`, a byte
+    /// more grew the state (the `fork-*` benches, +2.1 %; E24 M6 T9).
+    switches: u8,
     /// The player whose human dug the Grail up last (GAM-SCO-001; E10 T10c, increment 2's design
     /// note §32), [`NO_GRAIL_FINDER`] for none: the original's `grail_finder` 0x69950C (−1 none),
     /// set by a human current player's dig (0x40EFF3), the score's + 25. A byte, not an
@@ -466,6 +464,13 @@ pub struct GameState {
     /// since E09 T82 ([`GameState::grail_finder`], TWN-DIG-001).
     grail_finder: u8,
 }
+
+/// The fixtures' switch (E10 decision 26, [`GameState::endless`]): no check defeats a player or
+/// ends the game.
+const ENDLESS: u8 = 1;
+/// A network game with allies ([`GameState::networked`], GAM-TEM-005; E24 M6 T9): a meeting of two
+/// humans' heroes is a trade.
+const NETWORKED: u8 = 1 << 2;
 
 /// [`GameState`]'s `grail_finder` when nobody dug the Grail up (the original's −1).
 const NO_GRAIL_FINDER: u8 = u8::MAX;
@@ -659,8 +664,7 @@ impl GameState {
             adventure,
             result: None,
             human_at_build: setup.players.iter().any(|player| player.human),
-            endless: false,
-            networked: false,
+            switches: 0,
             grail_finder: NO_GRAIL_FINDER,
         };
         // rule: TWN-GLD-005
@@ -2428,11 +2432,7 @@ impl CanonicalHash for GameState {
         // byte's bit 1 marks a Grail finder, whose id follows.
         let finder = self.grail_finder();
         // E24 M6 T9 (v51's encoding extended the same way): its bit 2 a network game with allies.
-        h.write_u8(
-            u8::from(self.endless)
-                | u8::from(finder.is_some()) << 1
-                | u8::from(self.networked) << 2,
-        );
+        h.write_u8(self.switches | u8::from(finder.is_some()) << 1);
         if let Some(finder) = finder {
             h.write_u8(finder.raw());
         }
@@ -2529,7 +2529,7 @@ impl CanonicalHash for GameState {
                     }
                     // Who acts in a trade (E24 M6 T9, GAM-TEM-005): 0 none, 1 the visitor's
                     // owner, 2 the visited hero's; written in a network game with allies alone.
-                    if self.networked {
+                    if self.is_networked() {
                         h.write_u8(trade.map_or(0, |visited| 1 + u8::from(visited)));
                     }
                 }

@@ -109,7 +109,7 @@ impl GameState {
         &self,
         player: PlayerId,
     ) -> Result<(Together, Option<Trade>), GameCommandError> {
-        if self.networked
+        if self.is_networked()
             && let Some(trade) = self.trade(player)
         {
             return self.trading(player, trade);
@@ -128,7 +128,7 @@ impl GameState {
             let on = self.adventure.hero(hero);
             on.filter(|on| on.owner != player).map(|_| hero)
         };
-        others(visited).or_else(|| self.networked.then(|| others(visitor)).flatten())
+        others(visited).or_else(|| self.is_networked().then(|| others(visitor)).flatten())
     }
 
     /// Whether `player`'s open meeting with an ally's hero takes from it as from its own

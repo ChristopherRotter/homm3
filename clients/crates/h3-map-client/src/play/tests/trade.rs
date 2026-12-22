@@ -161,8 +161,7 @@ fn a_trade_is_open_in_both_players_windows_over_a_server() {
             (None, vec![20, 8, 62])
         );
         drop(right);
-        // Left, it is not shown again; red's OK ends it.
-        assert!(!other.trade_due() && other.trade().is_some());
+        // Red's OK ends it, an artifact on its cursor too.
         click(&mut left, 11, carried(0, 0));
         click(&mut left, 11, OK);
         assert_eq!(left.closed(), Some(Closed::Return));

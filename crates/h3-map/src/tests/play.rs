@@ -11657,6 +11657,8 @@ fn check_management(
         Manage::Upgrade { hero, slot, target } => {
             check_specialist(rules, (before, after), player, (hero, slot, target), events)?;
         }
+        // Only in a network game's trade (GAM-TEM-005): no game here is one.
+        Manage::Pass => prop_assert!(false, "a trade passed"),
     }
     Ok(())
 }
@@ -16245,6 +16247,8 @@ impl Managed {
             // The specialist's map plays them (E12 T46, `specialist_map.rs`): rare here, where
             // only a hired Gelu or Dracon has the specialty.
             Manage::Upgrade { .. } => {}
+            // Only in a network game's trade (GAM-TEM-005): no game here is one.
+            Manage::Pass => {}
         }
     }
 }

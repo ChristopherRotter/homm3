@@ -170,7 +170,7 @@ fn a_trade_is_told_both_seats_and_moved_by_the_one_that_acts() {
     }
     // Blue, whose turn it is not, waits; the action passed, it moves its own and red waits.
     let out = send(&mut s, BLUE, command(1, PASS));
-    assert_eq!(refusal(&out, BLUE), Some(not_acting.clone()));
+    assert_eq!(refusal(&out, BLUE), Some(not_acting));
     let out = send(&mut s, RED, command(2, PASS));
     for (conn, player) in [(RED, 0), (BLUE, 1)] {
         let passed = GameEvent::TradePassed {

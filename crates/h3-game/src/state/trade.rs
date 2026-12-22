@@ -12,7 +12,7 @@
 
 use h3_contracts::{HeroId, PlayerId};
 
-use super::{Decision, GameState, Together};
+use super::{Decision, GameState, NETWORKED, Together};
 use crate::command::{Actor, GameCommandError, GameEvent, Sink};
 use crate::manage::{Manage, ManageError};
 use crate::{ArmyRef, ArmySlot, GameRuleset};
@@ -80,20 +80,20 @@ impl GameState {
     /// hashed, only where it can matter, in a game with allies.
     #[must_use]
     pub fn networked(mut self) -> Self {
-        self.networked = self.adventure.has_allies();
+        self.switches |= NETWORKED * u8::from(self.adventure.has_allies());
         self
     }
 
     /// Whether the game was made [`Self::networked`] and has allies.
     pub const fn is_networked(&self) -> bool {
-        self.networked
+        self.switches & NETWORKED != 0
     }
 
     /// Whether a meeting of `player`'s hero with an ally's, `owner`'s, opens as a trade: both human
     /// in a network game (GAM-TEM-005; 0x4AAE53 to 0x4AAE93).
     // rule: GAM-TEM-005
     pub(super) fn opens_trade(&self, player: PlayerId, owner: PlayerId) -> bool {
-        self.networked && [player, owner].iter().all(|&p| self.human(p) == Some(true))
+        self.is_networked() && [player, owner].iter().all(|&p| self.human(p) == Some(true))
     }
 
     /// The trade `player` takes part in, if one is open: its own open meeting's or its hero's as

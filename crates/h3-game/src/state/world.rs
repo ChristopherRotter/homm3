@@ -185,8 +185,7 @@ impl GameState {
             adventure,
             result: self.result,
             human_at_build: self.human_at_build,
-            endless: self.endless,
-            networked: self.networked,
+            switches: self.switches,
             grail_finder: (self.grail_finder().filter(|&finder| finder == viewer))
                 .map_or(NO_GRAIL_FINDER, PlayerId::raw),
         }

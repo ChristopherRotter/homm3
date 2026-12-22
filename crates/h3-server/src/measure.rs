@@ -297,6 +297,7 @@ fn busy(offer: &MapOffer, options: &Options) -> Result<Replay, Error> {
         players: Vec::new(),
         // The env's game: endless (above).
         endless: env.state().is_endless(),
+        networked: env.state().is_networked(),
         commands,
         checkpoint_every: options.checkpoint_every,
         checkpoints,
