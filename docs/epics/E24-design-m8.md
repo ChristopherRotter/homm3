@@ -1212,7 +1212,7 @@ the five kept messages):
 | Mage Guild (`mage_guild_open` 0x5CE5E6) | no spell book offered, the guild's window; `town_heroes_learn_spells` after it untested (nothing new to learn without a bought book) |
 | Blacksmith (`blacksmith_dialog_create` 0x5D18DB, `town_blacksmith_buy` 0x5D1E04) | Buy disabled, no purchase |
 | Shipyard (`shipyard_dialog_create` 0x5D2433) | Build disabled |
-| Tavern (`tavern_dialog` 0x5D7F7F, 0x5D824A; `tavern_dialog_hint` 0x5D79D2) | no rumour; Recruit disabled; its hint the selected offer's name and class (no refusal texts) |
+| Tavern (`tavern_dialog` 0x5D7F7F, 0x5D824A; `tavern_dialog_hint` 0x5D79D2) | no rumour; Recruit disabled; its hint not written (E24 M7 T6e2, read again: the status line the shared message buffer's last text, not the offer's name and class; ours an empty line, MCL-Q313 answered (c)) |
 | Hire (`recruit_dialog_show` 0x550294, `recruit_dialog_select` 0x550605) | Recruit and Max disabled at the opening, Recruit, Max and the bar at each selection (both in a network game) |
 | Castle Gate's list (`town_gate_dialog_proc` 0x5C28F3) | a row selected, OK never enabled |
 | Artifact Merchants 17, Freelancer's Guild 21, University 21 (Conflux), Skeleton Transformer 22 (Necropolis) | **no test of the turn** in their opening or set-up; the trades take `current_player_record` (the other player's on that turn); their buttons not read (MCL-Q103) |
@@ -3216,6 +3216,66 @@ given for T7b, the server lane reviewing the pull request). Names and bounds are
   wait in its inbox.
 - **Left:** the random map's choices and its wait (1082, GENRLTXT 731) with E14's generator in the
   shell; the headless client, T7b3.
+
+### 8.45 The client's setup link and the headless client (M8 T7b3, 2026-12-22)
+
+The client's side of §8.42 to §8.44, on protocol v152 (§8.51): one connection from the dial to the
+begun game's seat, on which the shell's stage 2 (T7c), its network scenario screen (T7d), Begin into
+play (T7e) and `h3-map-view connect`'s new ways stand. Names, paces and flags are *provisional*.
+
+- **The link** (`h3_map_client::setup::Link`): **polled, never waited for** (`poll` each frame; `wait`
+  is a headless caller's). It asks (the lobby's list, a setup opened or joined, the host's list,
+  selection, colours, look, options and panel, a record's change, a line, Begin, leaving) and tells
+  what came as `Event`s in order; what it knows is read whenever drawn (`lobby`, `view`, `list`,
+  `listed`, `heroes`, `slot`, `colour`, `is_host`, `uploaded`). The dial, the welcome's checks and the
+  pins are the seat's (`remote::Greeting`, shared with `Remote::join`).
+- **A refusal is told with its request.** The wire's `Refused` names none, so the link keeps what it
+  sent: the server answers in order, an accepted request by a state. A state that shows nothing new
+  was told this client alone (v152) and answers its first request; one that does answers the first
+  whose change it is the first to show; a refusal is the first request's that may be refused so
+  (`setup::ask`). Begin's answer comes on another way inside the server, so Begin waits until every
+  request before it is answered. A list or selection in several messages is refused once.
+  `NoUpload` is dropped: it answers a piece under way when the server ended the upload.
+- **The pace.** The server closes a connection past 20 messages a second; the link sends six at
+  once, then ten a second, a keep-alive after a minute's quiet. The host's list goes behind its
+  other requests, a selection as soon as its own entry went. The 159 shipped maps are 69 messages,
+  so **about seven seconds** until a guest has the whole list (`listed`; the original's guests wait
+  for theirs too, 1025).
+- **Pieces** fit `DEFAULT_MAX_CLIENT_FRAME`: the welcome does not say the server's own `max_frame`, so
+  one set below 4 KiB would close a host's connection.
+- **The file** goes up sixteen pieces ahead of the socket (`net::Connection::sent`, new, counts the
+  messages written), so `uploaded` is what left, and an upload the server ends stops there.
+- **The seat:** at `GameJoined` the connection becomes a `Remote` (`Remote::begun`: nothing missed, the
+  frames after it told as after a join; the clock the setup's duration with the rules' other times),
+  which a drop re-takes by its token as any.
+- **A connection that ends:** leaving a setup, or the lobby's time over, dials again for the lobby by
+  itself; any other goodbye, a loss or a minute's silence is the link's end until `again`.
+- **The conversions** (`setup::convert`) between `h3-view`'s rows and the wire's. `scenario::Entry` has
+  its `levels` now, which the wire tells and no screen shows. Begin refuses a map whose summary the
+  server reads otherwise (§8.43), and the two workspaces share no reading: each checks its own
+  against `crates/h3-server/shipped-summaries.txt` (a hash per shipped map of its summary, texts to
+  200 characters) where the original data are staged, the server in its `original_data` example, the
+  client in its tests. All 159 agree. A change of `MapSummary`'s shape needs the file printed again
+  (`original_data --print-summaries`).
+- **`connect --host <name> --map <file>`** (`setup::headless`; `--rules`, else the server's first;
+  `--colour`, `--difficulty`, `--duration <minutes>|unlimited`, `--begin-when <n>`, 2 by default) and
+  **`connect --join <id or name>`**, both with `--name`, `--town`, `--hero <type>`, `--bonus` and
+  `--say <line>`; every arrival, leaving, choice, line and refusal a line of the report, then the
+  seat plays on by the command's other flags. The host shows the advanced options, so that the
+  server gives a guest the first colour free and moves nobody else, and begins once enough slots
+  hold a colour and nothing came for a second. A refused choice is reported and the setup goes on; a
+  guest left as the host has no map and ends. With `--host`, `--map` is the map's file, not the
+  window's folder.
+- **The runner** `clients/map/games/setup.online.sh`: Ann hosts Judgement Day on a local server under
+  its own limits, Bob joins by the name, sets the one town the map gives and a bonus, a line each way,
+  Begin, both play to day 2; the journal holds the setup's choices, and both records are `h3-server
+  record`'s of the journal's commands, byte for byte (a game without a clock: a timed one's record
+  holds `GameClock`s that no replay has).
+- **For T7c and T7d:** a guest's `Heroes` may come one poll before the state with their selection; the
+  server does not echo a line to its sender.
+- **Left:** the list's pieces outside the message rate, as an upload's are, would show a guest the
+  whole list at once (the server lane's to weigh); an account's login on the link (E28).
+- **Sounds:** none (no screen).
 
 ### 8.46 The shell's stage 2 against the server (M8 T7c, 2026-12-22)
 

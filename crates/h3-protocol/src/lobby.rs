@@ -271,7 +271,7 @@ impl<O: Ord> Lobby<O> {
 
     /// Opens a game in setup for `origin` (E24 M8 T7b1; design-m8 §8.42) on the rules for hosts'
     /// maps `rules`, named `name`, its host's slot named `host`: the game's id and the rules'
-    /// difficulty (the setup's first), or why not. A draining server, rules it does not have
+    /// difficulty (the setup's first; [`Lobby::turn_ms`] its first duration), or why not. A draining server, rules it does not have
     /// (`NoSuchRules`), or a full server or origin (counted as a whole game's creation), is
     /// refused. It is listed with its host's slot taken (its opening is the game's first message).
     pub fn create_setup(
@@ -299,6 +299,13 @@ impl<O: Ord> Lobby<O> {
         let info = Listed::Setup(info);
         self.games.insert(game, Entry { origin, info });
         Ok((game, difficulty))
+    }
+
+    /// A turn's time under the rules for hosts' maps `rules` (E24 M8 T9): none unlimited, or for
+    /// rules it does not have.
+    pub fn turn_ms(&self, rules: &str) -> Option<u32> {
+        let found = self.host_rules.iter().find(|r| r.id == rules)?;
+        found.clock.turn_ms
     }
 
     /// The game in setup `game` begins (E24 M8 T7b2b; design-m8 §8.44): listed from now on under its

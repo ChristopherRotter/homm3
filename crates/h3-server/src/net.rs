@@ -396,10 +396,15 @@ pub(crate) async fn serve<T: Transport>(
     let mut heard = Instant::now();
     // The deadline to be in a game: the hello's first, then the lobby's (E16 M2 T5b).
     let mut unjoined = Some(Instant::now() + Duration::from_millis(limits.hello_timeout_ms));
+    // How long asking for the games may put the lobby's deadline off (E24 M8 T9, R7-5), counted
+    // from where that deadline starts afresh.
+    let listing = Duration::from_millis(limits.lobby_listing_ms);
+    let mut listed_until = Instant::now();
     let mut gate = Connection::new(limits.max_frame, challenge, server.anonymous);
     // Notified when another connection re-keys the account this one logs in as (E16 M3 T3).
     let rekeyed = Arc::new(Notify::new());
     let mut rate = Rate::new(limits.messages_per_second);
+    let mut lines = Rate::new(limits.lines_per_second);
     // Where the connection hears from a ladder's queue it waits in (E16 M4 T2).
     let (to_me, mut from_queue) = mpsc::channel(QUEUE_FRAMES);
     let mut link = Link {
@@ -423,6 +428,7 @@ pub(crate) async fn serve<T: Transport>(
         // no longer does (E16 M4 T2: a match's players have it to join their game).
         if link.bound.is_none() && unjoined.is_none() {
             unjoined = Some(Instant::now() + lobby);
+            listed_until = Instant::now() + listing;
         }
         // It waits while the connection uploads a map too (E24 M8 T2c2a), whose game it creates.
         let lobby_due = if link.bound.is_some() || link.queued || link.upload.is_some() {
@@ -491,6 +497,7 @@ pub(crate) async fn serve<T: Transport>(
                     let received = gate.receive(text.as_bytes(), &host);
                     if !greeted && gate.greeted() {
                         unjoined = Some(now + lobby);
+                        listed_until = now + listing;
                     }
                     match received {
                         Received::Game(ClientMessage::Describe { seq }) => {
@@ -517,7 +524,20 @@ pub(crate) async fn serve<T: Transport>(
                         {
                             link.begin_setup((&place, &limits), (seq, size), now).await
                         }
+                        // A chat line past the connection's (E24 M8 T9, R5-5): the game never has
+                        // it.
+                        Received::Game(ClientMessage::Say { .. })
+                            if link.bound.is_some() && !lines.admit(now) =>
+                        {
+                            refused(Refusal::TooManyLines)
+                        }
                         Received::Game(message) => {
+                            // The original's stage 2 asks for the games as long as its player
+                            // looks (E24 M8 T9, R7-5).
+                            if matches!(message, ClientMessage::ListGames { .. }) {
+                                let later = (now + lobby).min(listed_until);
+                                unjoined = unjoined.map(|at| at.max(later));
+                            }
                             match link.route(message, gate.account()).await {
                                 Routed::Reply(frame) => frame,
                                 Routed::Passed => continue,
@@ -605,6 +625,7 @@ pub(crate) async fn serve<T: Transport>(
         };
         if (was_queued && !link.queued) || (was_uploading && link.upload.is_none()) {
             unjoined = Some(now + lobby);
+            listed_until = now + listing;
         }
         let writing = Instant::now();
         let sent = timeout(idle, transport.send(frame.text)).await;
@@ -1040,26 +1061,26 @@ impl Link {
     /// `SetupBegin` numbered `seq` of a file of `size` bytes from a connection bound to a game (E24
     /// M8 T7b2b), at `now` within `limits` and a place beside the connection's `place`: once the
     /// bound game in setup's thread takes it, its upload opened as [`Link::open_upload`]'s, else
-    /// why not (a battle or a whole game: `NoSuchGame`).
+    /// why not (a battle or a whole game: `NoSuchGame`): the setup's own conditions first, in the
+    /// original's order, then the upload's (T9, R7-4: a host without a map has no file either).
     async fn begin_setup(
         &mut self,
         (place, limits): (&Place, &Limits),
         (seq, size): (u32, u32),
         now: Instant,
     ) -> Frame {
-        if self.upload.is_some() {
-            return refused(Refusal::UploadOpen);
-        }
-        let held = match placed((place, limits), size) {
-            Ok(held) => held,
-            Err(reason) => return refused(reason),
+        let held = match self.upload {
+            Some(_) => Err(Refusal::UploadOpen),
+            None => placed((place, limits), size),
         };
         let conn = self.conn;
         let (asked, answer) = oneshot::channel();
-        self.tell(ToGame::Begin { conn, asked }).await;
+        let file = held.as_ref().map(|_| ()).map_err(|&reason| reason);
+        self.tell(ToGame::Begin { conn, file, asked }).await;
         // A thread that is gone answers nothing: its goodbye is on its way.
-        match answer.await.unwrap_or(Err(Refusal::NoSuchGame)) {
-            Ok(()) => self.ready((Purpose::Begin, seq), held, limits, now),
+        let answer = answer.await.unwrap_or(Err(Refusal::NoSuchGame));
+        match answer.and(held) {
+            Ok(held) => self.ready((Purpose::Begin, seq), held, limits, now),
             Err(reason) => refused(reason),
         }
     }
@@ -1677,6 +1698,17 @@ pub(crate) struct UploadPlace {
     counts: Arc<Mutex<Counts>>,
     /// Its address, where it counts there too.
     address: Option<IpAddr>,
+}
+
+impl UploadPlace {
+    /// A place among no server's (tests).
+    #[cfg(test)]
+    pub(crate) fn alone() -> Self {
+        Self {
+            counts: Arc::default(),
+            address: None,
+        }
+    }
 }
 
 impl Drop for UploadPlace {

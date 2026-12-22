@@ -34,7 +34,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt;
 
-use h3_adventure::WorldView;
+use h3_adventure::{TileMask, WorldView};
 use h3_game::{GameState, PuzzleOrigin};
 use h3_kernel::order::sort_by_unique_key;
 
@@ -114,8 +114,9 @@ pub(super) struct Painter {
     /// Each static object's anchor on the wire and its type's handle (none: scenery).
     anchors: Vec<Pos>,
     types: Vec<Option<u16>>,
-    /// The typed static objects told by type and anchor (two alike special grounds may share
-    /// one), with their masks: how a view's object is found.
+    /// The typed static objects told by type and anchor (two special grounds may share one, in
+    /// different pictures: E08 T113b, decision 322), with their masks: how a view's object is
+    /// found.
     typed: BTreeMap<Place, Vec<Found>>,
     /// The scenery told by each tile it covers, by tile index.
     cover: BTreeMap<usize, Vec<u32>>,
@@ -126,8 +127,12 @@ pub(super) struct Painter {
 /// A typed object's place: its type's handle, its anchor's level, row and column.
 type Place = (u16, u8, u16, u16);
 
-/// A static object found at a [`Place`]: its index, its blocked and visitable masks.
-type Found = (u32, u64, u64);
+/// A static object found at a [`Place`]: its index, its [`Masks`].
+type Found = (u32, Masks);
+
+/// An object's blocked, visitable and drawn masks: what tells two grounds on one anchor apart is
+/// the last (E24 M8 T9, R3-4).
+type Masks = [u64; 3];
 
 /// What one viewer was told of the pictures.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -253,7 +258,10 @@ impl Painter {
                     .typed
                     .entry((t, a.level, a.y, a.x))
                     .or_default()
-                    .push((index, object.blocked.bits(), object.visitable.bits())),
+                    .push((
+                        index,
+                        [object.blocked, object.visitable, object.drawn].map(TileMask::bits),
+                    )),
                 None => {
                     // Its masks' tiles and its anchor's: scenery without masks (kelp, a river's
                     // delta, a crater: a third of the shipped maps' scenery) shows from there.
@@ -359,10 +367,10 @@ impl Painter {
         let (palette, tiles) = pack_pictures(pictures);
         let flat = view.flat.iter().filter_map(|flat| {
             let a = flat.anchor;
-            let masks = (flat.blocked.bits(), flat.visitable.bits());
+            let masks = [flat.blocked, flat.visitable, flat.drawn].map(TileMask::bits);
             (self.typed.get(&(flat.object_type.raw(), a.level, a.y, a.x)))
-                .and_then(|found| found.iter().find(|&&(_, b, v)| (b, v) == masks))
-                .map(|&(index, ..)| index)
+                .and_then(|found| found.iter().find(|&&(_, m)| m == masks))
+                .map(|&(index, _)| index)
         });
         let drawn: BTreeSet<u32> = (shown.iter().enumerate())
             .filter(|&(_, &s)| s)
@@ -499,7 +507,7 @@ impl Painter {
     }
 
     /// Notes the typed static object `object` stands for, if the viewer was not told it yet: by
-    /// its type, anchor and masks (two alike special grounds on one anchor either way).
+    /// its type, anchor and masks (two special grounds on one anchor by the tiles they lie on).
     fn typed(&self, object: &crate::wire::game::Object, told: &mut Told, seen: &mut Vec<u32>) {
         let key = (
             object.object_type,
@@ -507,14 +515,13 @@ impl Painter {
             object.anchor.y,
             object.anchor.x,
         );
-        let masks = (object.blocked.0, object.visitable.0);
+        let masks = [object.blocked.0, object.visitable.0, object.drawn.0];
         // None for an object added in play: no picture of the file's.
-        let found = self.typed.get(&key).and_then(|found| {
-            (found.iter())
-                .find(|&&(_, b, v)| (b, v) == masks)
-                .or(found.first())
-        });
-        if let Some(&(index, ..)) = found {
+        let found = self
+            .typed
+            .get(&key)
+            .and_then(|found| (found.iter()).find(|&&(_, m)| m == masks).or(found.first()));
+        if let Some(&(index, _)) = found {
             let at = usize::try_from(index).unwrap_or(usize::MAX);
             if !bit(&told.objects, at) {
                 set(&mut told.objects, at, true);

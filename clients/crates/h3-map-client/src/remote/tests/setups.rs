@@ -121,7 +121,7 @@ pub(super) fn lobby(
                 list_entries: 512,
                 durations: 11,
             };
-            let setup = Setup::new((game, name, rules), 1, bounds);
+            let setup = Setup::new((game, name, rules), (1, 10), bounds);
             shared.setups.games.insert(game, setup);
             shared.setups.held.insert(n, game);
             out.push(reply(n, &ServerMessage::SetupOpened { seq, game }));
@@ -151,7 +151,7 @@ pub(super) fn lobby(
             for message in shared.setups.before_ready.drain(..) {
                 out.push(reply(n, &message));
             }
-            match setup.begin(ConnId(n), &mut told) {
+            match setup.begin(ConnId(n), Ok(()), &mut told) {
                 Err(reason) => out.push(refused(reason)),
                 Ok(()) => {
                     let size = usize::try_from(size).unwrap();

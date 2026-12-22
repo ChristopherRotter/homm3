@@ -912,7 +912,8 @@ pub(crate) fn create_host_map(
 /// named `player`, and binds the opener to it (E24 M8 T7b1; design-m8 §8.42): the game's id and
 /// inbox, or why not (the lobby's: `Draining`, `NoSuchRules`, `TooManyGames`). As [`create_map`]:
 /// the opener's join is the setup's first message, on the setup's own thread (`crate::setup`),
-/// which holds no file; its first difficulty the rules', its bounds the server's `[limits]`.
+/// which holds no file; its first difficulty and duration the rules' (T9, R7-10), its bounds the
+/// server's `[limits]`.
 pub(crate) fn open_setup(
     shared: &Shared,
     origin: IpAddr,
@@ -926,7 +927,9 @@ pub(crate) fn open_setup(
         list_entries: limits.setup_list_entries,
         durations: limits.setup_durations,
     };
-    let setup = Setup::new((game, name, rules.to_owned()), difficulty, bounds);
+    let duration = config::turn_record(registry.lobby.turn_ms(rules));
+    let named = (game, name, rules.to_owned());
+    let setup = Setup::new(named, (difficulty, duration), bounds);
     let hosted = crate::setup::Prepared::new(game, setup, limits.setup_ms);
     let (to_game, inbox) = mpsc::channel(GAME_INBOX);
     let join = ClientMessage::JoinSetup { game, player };

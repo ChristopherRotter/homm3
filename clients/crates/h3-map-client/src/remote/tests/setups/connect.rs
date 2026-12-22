@@ -58,7 +58,7 @@ fn two_seats_set_a_game_up_by_flags_and_play_it_a_drop_re_joined() {
     let dir = scratch("by-flags");
     let map = start();
     let hosting = format!(
-        "--host Duel --map {map} --name red --colour red --difficulty hard --duration 8 \
+        "--host Duel --map {map} --name red --colour blue --difficulty hard --duration 8 \
          --begin-when 2 --bonus gold --say hello --days 3"
     );
     let red = spawned(by(&address, &hosting, &dir));
@@ -68,56 +68,58 @@ fn two_seats_set_a_game_up_by_flags_and_play_it_a_drop_re_joined() {
     let ((red, red_lines), (blue, blue_lines)) = (red.join().unwrap(), blue.join().unwrap());
     let red = red.unwrap_or_else(|e| panic!("{e}: {red_lines:#?}"));
     let blue = blue.unwrap_or_else(|e| panic!("{e}: {blue_lines:#?}"));
-    for (done, player) in [(&red, 0), (&blue, 1)] {
+    for (done, player) in [(&red, 1), (&blue, 0)] {
         assert_eq!((done.game, done.player), (1, PlayerId::new(player)));
         assert_eq!((done.content, done.day), (Content::Same, 4));
     }
     // Each report in the order of what happened.
     let told = [
         "opened the setup 1",
-        "slot 0 (red) plays red",
-        "slot 1 came: blue",
-        "said: hello",
-        "slot 1 (blue) plays blue",
-        "blue: town random, hero random, bonus artifact, handicap 0",
+        "slot 0 (red) plays blue",
+        "blue: town random, hero random, bonus gold, handicap 0",
         "the game begins",
         "the game's turns: 480000 ms each",
-        "joined game 1 as player 0",
-        "the seat's token: token-1-0",
+        "joined game 1 as player 1",
+        "the seat's token: token-1-1",
         "content: Same",
     ];
     let places: Vec<usize> = told.iter().map(|line| at(&red_lines, line)).collect();
     assert!(places.is_sorted(), "{red_lines:#?}");
     at(&red_lines, "the options: hard, turns 8 minutes");
-    at(
-        &red_lines,
-        "red: town random, hero random, bonus gold, handicap 0",
-    );
+    for line in [
+        "slot 1 came: blue",
+        "slot 1 (blue) plays red",
+        "red: town random, hero random, bonus artifact, handicap 0",
+        "said: hello",
+    ] {
+        assert!(at(&red_lines, line) < at(&red_lines, "the game begins"));
+    }
     at(&red_lines, "heard from slot 1 (blue): hi");
     let told = [
         "found the setup 1: Duel",
         "joined the setup 1 in slot 1",
-        "slot 1 (blue) plays blue",
-        "refused Set { colour: 1, choice: Hero(Some(200)) }: BadChoice",
+        "slot 1 (blue) plays red",
+        "refused Set { colour: 0, choice: Hero(Some(200)) }: BadChoice",
         "the game begins",
-        "joined game 1 as player 1",
+        "joined game 1 as player 0",
         "day 2: dropped the connection",
     ];
     let places: Vec<usize> = told.iter().map(|line| at(&blue_lines, line)).collect();
     assert!(places.is_sorted(), "{blue_lines:#?}");
     at(&blue_lines, "heard from slot 0 (red): hello");
     // The game is the setup's, each record the server's, whole.
-    let records = recorded(&shared, 1);
     let shared = lock(&shared);
     let (_, setup, _) = &shared.played[&1];
     assert_eq!(setup.difficulty, 2);
     let bonuses: Vec<_> = setup.players.iter().map(|p| p.bonus).collect();
     let random = Some(BonusChoice::Random);
     let (gold, artifact) = (Some(BonusChoice::Gold), Some(BonusChoice::Artifact));
-    assert_eq!(bonuses, [gold, artifact, random]);
-    assert_eq!(red.record, records[0]);
-    let server = shared.games[&1].record(PlayerId::new(1));
-    assert_eq!(Some(blue.record), server);
+    assert_eq!(bonuses, [artifact, gold, random]);
+    let server = |player| shared.games[&1].record(PlayerId::new(player));
+    assert_eq!(
+        (Some(red.record), Some(blue.record)),
+        (server(1), server(0))
+    );
 }
 
 #[test]
@@ -135,8 +137,10 @@ fn a_town_goes_into_the_game_where_the_map_lets_it() {
     sets_up(&shared);
     let blue = spawned(by(&address, "--join 1 --name blue --days 1", &dir));
     let (red, lines) = red.join().unwrap();
-    red.unwrap_or_else(|e| panic!("{e}: {lines:#?}"));
-    blue.join().unwrap().0.unwrap();
+    let red = red.unwrap_or_else(|e| panic!("{e}: {lines:#?}"));
+    let blue = blue.join().unwrap().0.unwrap();
+    // A game without a clock re-run from its journal gives each seat its record.
+    assert_eq!([red.record, blue.record], recorded(&shared, 1)[..2]);
     let shared = lock(&shared);
     let choice = &shared.played[&1].1.players[0].start.choice;
     assert!(
@@ -157,7 +161,7 @@ fn a_way_through_a_setup_ends_with_its_reason() {
     let (why, _) = ends(&format!("--host Duel --map {map} --rules none"));
     assert_eq!(why, "refused Open: NoSuchRules");
     let (why, _) = ends(&format!("--host Duel --map {map} --colour tan"));
-    assert_eq!(why, "the map gives the host no such colour");
+    assert!(why.ends_with("no human may play tan"), "{why}");
     let (why, _) = ends("--host Duel --map /nonexistent.h3m");
     assert!(why.starts_with("/nonexistent.h3m: "), "{why}");
     let long = "a-name-of-more-than-nineteen-characters";

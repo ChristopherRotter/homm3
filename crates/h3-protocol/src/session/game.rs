@@ -1098,7 +1098,7 @@ impl<'r> GameSession<'r> {
             quests: Vec::new(),
         };
         let mut clock = clock::Timers::new(options.clock, state.players());
-        clock.sync(&state, None);
+        clock.sync(&state, (None, false));
         let mut counts = bounds::Counts::new(options.commands, state.players());
         counts.sync(&state, None);
         let mind = || Mind {
@@ -2501,9 +2501,14 @@ impl<'r> GameSession<'r> {
         sink: &mut impl Sink,
     ) -> Result<(), GameCommandError> {
         let actor = origin.actor();
-        // The side a battle command commands, for its chess clock's increment (E16 M5 T16).
+        // A command the host plays for a connection's seat (a hidden battle's; E24 M8 T6c).
+        let played = matches!((origin, &self.seats), (Origin::Host(_), Seats::Taken(_)));
+        // The side a battle command commands, for its chess clock's increment (E16 M5 T16): one
+        // played for it took no time of its own (T9, R6-8).
         let commander = match (&command, actor) {
-            (h3_game::GameCommand::Battle(_), Actor::Player(player)) => Some(player),
+            (h3_game::GameCommand::Battle(_), Actor::Player(player)) => {
+                Some(player).filter(|_| !played)
+            }
             (h3_game::GameCommand::System(SystemCommand::Battle { player, .. }), _) => {
                 Some(*player)
             }
@@ -2513,11 +2518,12 @@ impl<'r> GameSession<'r> {
             .and_then(|player| own_battle(&self.state, player))
             .map(|own| (BattleKey::of(own), own.1));
         let counted = bounds::Counts::of(&self.state, actor, &command);
+        let setting = matches!(command, h3_game::GameCommand::QuickCombat { .. });
         h3_game::apply(&mut self.state, self.rules, actor, command.clone(), sink)?;
         // The time counted so far precedes the command, which may change what runs; it counted
         // in the state before it.
         self.flush();
-        self.clock.sync(&self.state, commanded);
+        self.clock.sync(&self.state, (commanded, setting));
         self.counts.sync(&self.state, counted);
         self.sync_autos();
         for seat in self.taken_mut() {
@@ -2667,9 +2673,10 @@ impl<'r> GameSession<'r> {
     }
 
     /// If `player` may act, its legal commands but those the host's bounds refuse (E16 M5 T18)
-    /// and, while its battle side is to act, the spells its hero may cast; nothing in a battle
-    /// once its turn or its side's chess clock ran out (T19): the computer plays its side then,
-    /// and a battle's legal commands are all battle commands.
+    /// and, while its battle side is to act, the spells its hero may cast; nothing once its turn
+    /// ran out (T19 in a battle; E24 M8 T9, R6-6, after it too): the system plays what is left of
+    /// it, a battle's side the computer's, its level-ups' default answers, its end; nor in a
+    /// battle once its side's chess clock did.
     fn turn(&mut self, player: PlayerId, out: &mut Vec<GameOutbound>) {
         if let Some((legal, castable)) = self.legal(player) {
             self.viewers[player.index()].post(
@@ -2688,9 +2695,9 @@ impl<'r> GameSession<'r> {
         // A side the host plays, or one waiting for its question's answer (E24 M8 T6c).
         if self.computer_plays(player)
             || self.hosted(player)
-            || own_battle(state, player).is_some_and(|(battle, side)| {
-                self.clock.turn_out(state, player) || self.clock.side_out(battle, side)
-            })
+            || self.clock.turn_out(state, player)
+            || own_battle(state, player)
+                .is_some_and(|(battle, side)| self.clock.side_out(battle, side))
         {
             return None;
         }

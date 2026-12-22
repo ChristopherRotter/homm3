@@ -41,6 +41,8 @@
 //! ping_timeout_ms = 30000            # nothing heard within it, not even a pong, closes it
 //! hello_timeout_ms = 10000           # no hello within it closes the connection
 //! lobby_timeout_ms = 60000           # in no game for this long closes the connection
+//! lobby_listing_ms = 3600000         # one that asks for the games again and again: after this long
+//! lines_per_second = 3               # chat lines passed on, per connection
 //! outbound_queue = 256               # frames waiting for a slow client; full drops it
 //! outbound_bytes = 2097152           # bytes waiting for a slow client; full drops it
 //! record_bytes = 524288              # a viewer's record: its latest messages within this
@@ -484,6 +486,17 @@ pub struct MapOffer {
 /// (`turn_duration_texts`, `docs/epics/E16-timer-survey.md`) but unlimited.
 pub const TURN_MINUTES: [u8; 10] = [1, 2, 4, 6, 8, 10, 15, 20, 25, 30];
 
+/// The record of `turndur.txt` a turn of `turn_ms` milliseconds is (E24 M8 T9: a game in setup's
+/// first duration, its rules'): the longest of [`TURN_MINUTES`] within it, the first at least; the
+/// last, unlimited, for none.
+pub(crate) fn turn_record(turn_ms: Option<u32>) -> u8 {
+    let within = |ms: u32| {
+        let fits = |&minutes: &u8| u32::from(minutes) * 60_000 <= ms;
+        TURN_MINUTES.iter().rposition(fits).unwrap_or(0)
+    };
+    u8::try_from(turn_ms.map_or(TURN_MINUTES.len(), within)).unwrap_or(u8::MAX)
+}
+
 /// One `[[host_rules]]` (E24 M8 T2c1; ADR-0018 point 11 as amended at E24 M8 T2): a ruleset a
 /// host's own map may be played on, as the host names it, and how its games are set up and timed.
 /// A `[[map]]` but its file: the host provides the map. *Provisional*: the difficulty and the
@@ -739,6 +752,14 @@ pub struct Limits {
     /// A connection in no game for this many milliseconds after its hello, or after it left one
     /// (a refused join), is closed (E16 M2 T5b).
     pub lobby_timeout_ms: u64,
+    /// The longest a connection in no game that keeps asking for the server's games (`ListGames`,
+    /// each asked before its `lobby_timeout_ms`) stays (E24 M8 T9: the original's stage 2, which
+    /// asks once a second for as long as its player looks; *provisional*, an hour): it holds one
+    /// of its address's `connections_per_address` meanwhile, as one that dials again would.
+    pub lobby_listing_ms: u64,
+    /// The chat lines the server passes on from one connection in a second (E24 M8 T9;
+    /// *provisional*, 3): one beyond is `TooManyLines` and goes nowhere, the connection stays.
+    pub lines_per_second: u32,
     /// Frames waiting for a connection; a full queue drops it.
     pub outbound_queue: usize,
     /// Bytes waiting for a connection (E16 M2 T5c); a queue that would hold more drops it.
@@ -835,6 +856,8 @@ impl Default for Limits {
             ping_timeout_ms: 30_000,
             hello_timeout_ms: 10_000,
             lobby_timeout_ms: 60_000,
+            lobby_listing_ms: 3_600_000,
+            lines_per_second: 3,
             outbound_queue: 256,
             outbound_bytes: 2 << 20,
             record_bytes: 512 << 10,
@@ -899,6 +922,13 @@ impl Limits {
             ("ping_timeout_ms", self.ping_timeout_ms, 100, 86_400_000),
             ("hello_timeout_ms", self.hello_timeout_ms, 100, 86_400_000),
             ("lobby_timeout_ms", self.lobby_timeout_ms, 100, 86_400_000),
+            ("lobby_listing_ms", self.lobby_listing_ms, 100, 86_400_000),
+            (
+                "lines_per_second",
+                u64::from(self.lines_per_second),
+                1,
+                u64::MAX,
+            ),
             ("outbound_queue", wide(self.outbound_queue), 1, 1 << 20),
             (
                 "outbound_bytes",

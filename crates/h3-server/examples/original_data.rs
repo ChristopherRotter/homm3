@@ -12,8 +12,12 @@
 //! `original_data --print <Maps directory>...` prints the table of every file in the directories
 //! (each name and hash once), as `shipped-maps.toml` is written: only shipped installations'
 //! directories go in (`original-data/install/Maps` and the SoD installation's).
+//!
+//! Since E24 M8 T7b3 the check compares each `<install>/Maps` map's summary, as a game in setup's
+//! Begin reads it, with `shipped-summaries.txt` (`h3_server::shipped::SUMMARIES`), and
+//! `original_data --print-summaries <Maps directory>` prints that file.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -38,6 +42,56 @@ fn hashed(dir: &Path) -> Result<Vec<ShippedMap>, String> {
     }
     maps.sort();
     Ok(maps)
+}
+
+/// Each map of `dir` (`*.h3m`, any case) that reads: a line of its content hash and its summary's.
+fn summaries(dir: &Path) -> Result<BTreeSet<String>, String> {
+    let listing = std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let mut lines = BTreeSet::new();
+    for entry in listing {
+        let path = entry.map_err(|e| format!("{}: {e}", dir.display()))?.path();
+        let h3m = path
+            .extension()
+            .is_some_and(|x| x.eq_ignore_ascii_case("h3m"));
+        if !h3m {
+            continue;
+        }
+        let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        if let Ok(raw) = h3_map::read(&bytes, &h3_map::Limits::default()) {
+            let (map, summary) = (map_content_hash(&bytes), shipped::summary_hash(&raw));
+            lines.insert(format!("{map:#018x} {summary:#018x}"));
+        }
+    }
+    Ok(lines)
+}
+
+/// The maps of `dir` whose file the committed summaries know are read as they say.
+fn check_summaries(dir: &Path) -> Result<(), String> {
+    let table: BTreeMap<&str, &str> = shipped::SUMMARIES
+        .lines()
+        .filter_map(|line| line.split_once(' '))
+        .collect();
+    let (mut same, mut other) = (0, Vec::new());
+    for line in summaries(dir)? {
+        let read = line.split_once(' ').unwrap_or_default();
+        match table.get(read.0) {
+            Some(&summary) if summary == read.1 => same += 1,
+            Some(_) => other.push(read.0.to_owned()),
+            None => {}
+        }
+    }
+    println!(
+        "shipped maps' summaries: {} rows; {same} alike",
+        table.len()
+    );
+    if other.is_empty() {
+        Ok(())
+    } else {
+        let other = other.join(", ");
+        Err(format!(
+            "maps whose summary is not the committed one: {other}"
+        ))
+    }
 }
 
 /// The files of every directory in `dirs`, each name and hash once.
@@ -93,13 +147,17 @@ fn main() -> ExitCode {
                 print!("{}", shipped::render(&rows));
             })
         }
-        Some((install, more)) if install != "--print" => {
+        Some((flag, dirs)) if flag == "--print-summaries" && dirs.len() == 1 => {
+            summaries(Path::new(&dirs[0])).map(|lines| lines.iter().for_each(|l| println!("{l}")))
+        }
+        Some((install, more)) if !install.starts_with("--") => {
             let mut dirs = vec![Path::new(install).join("Maps")];
             dirs.extend(more.iter().map(PathBuf::from));
-            check(&dirs)
+            check(&dirs).and_then(|()| check_summaries(&dirs[0]))
         }
         _ => Err(String::from(
-            "usage: original_data <install> [<Maps directory>...] | --print <Maps directory>...",
+            "usage: original_data <install> [<Maps directory>...] | --print <Maps directory>... | \
+             --print-summaries <Maps directory>",
         )),
     };
     match done {
