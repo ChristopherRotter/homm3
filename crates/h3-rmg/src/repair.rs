@@ -67,8 +67,7 @@ fn shared_out(whole: i64, parts: &[i128]) -> Vec<i64> {
 }
 
 /// The regions' target sizes: the zones of `shares` share out `land` cells (none, or a level all
-/// theirs or without them: what they have), the others the rest in the parts they have now. The zones
-/// keep at least half of their land, whatever sea is asked for.
+/// theirs or without them: what they have), the others the rest in the parts they have now.
 fn targets(sizes: &[i64], shares: &[i128], land: Option<i64>) -> Vec<i64> {
     let sizes_of = |zones: bool| {
         let of = sizes.iter().zip(shares);
@@ -76,7 +75,7 @@ fn targets(sizes: &[i64], shares: &[i128], land: Option<i64>) -> Vec<i64> {
     };
     let (now, all): (i64, i64) = (sizes_of(true).sum(), sizes.iter().sum());
     let land = land.filter(|_| 0 < now && now < all);
-    let land = land.map_or(now, |land| land.clamp(now / 2, all));
+    let land = land.map_or(now, |land| land.min(all));
     let others: Vec<i128> = sizes_of(false).map(i128::from).collect();
     let of_others = shared_out(all - land, &others);
     let zones = shared_out(land, shares).into_iter();
@@ -84,10 +83,14 @@ fn targets(sizes: &[i64], shares: &[i128], land: Option<i64>) -> Vec<i64> {
 }
 
 impl Repair {
-    /// The cells of a level of `area` cells the sea leaves to the zones; none without a target.
-    fn land(&self, area: i64) -> Option<i64> {
+    /// The cells of level 0 the sea leaves to its zones, those of `shares`: at least half of what they
+    /// have of its `sizes`, whatever sea is asked for; none without a target.
+    fn land(&self, sizes: &[i64], shares: &[i128]) -> Option<i64> {
         let whole = i64::from(WORST);
-        Some(area * (whole - i64::from(self.sea?)) / whole)
+        let left = whole - i64::from(self.sea?);
+        let zones = sizes.iter().zip(shares).filter(|&(_, &share)| share > 0);
+        let now: i64 = zones.map(|(size, _)| size).sum();
+        Some((sizes.iter().sum::<i64>() * left / whole).max(now / 2))
     }
 
     /// Step 2's zones repaired, level by level: every region made whole, the zones brought to their
@@ -129,14 +132,15 @@ impl Repair {
             let lands = of_template(&gens[a]) && of_template(&gens[b]);
             levels[level(a)].hold(a, b, if lands { CONTACT } else { COAST });
         }
+        let shares = [0, 1].map(|z| shares(&template.zones, gens, z));
+        let land = [self.land(levels[0].sizes(), &shares[0]), None];
         let balance = |levels: &mut Vec<Regions>| {
-            for (regions, z) in levels.iter_mut().zip(0..) {
+            for (z, regions) in levels.iter_mut().enumerate() {
                 if z == 0 && water == Water::Islands {
                     continue;
                 }
-                let shares = shares(&template.zones, gens, z);
-                let land = self.land(area as i64).filter(|_| z == 0);
-                let target = targets(regions.sizes(), &shares, land);
+                let shares = &shares[z];
+                let target = targets(regions.sizes(), shares, land[z]);
                 let free: Vec<bool> = shares.iter().map(|&s| s > 0).collect();
                 regions.balance(&target, &free);
             }
@@ -188,7 +192,8 @@ impl Repair {
         };
         regions.keep_within((0..area).map(inside).collect());
         regions.drown_islets();
-        let target = targets(regions.sizes(), &shares, self.land(area as i64));
+        let land = self.land(regions.sizes(), &shares);
+        let target = targets(regions.sizes(), &shares, land);
         regions.balance_coasts(&target, &free);
         for (cell, byte) in cells.cells_mut().iter_mut().zip(regions.bytes()) {
             if of_zone(cell) {

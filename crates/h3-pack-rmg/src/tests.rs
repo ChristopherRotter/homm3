@@ -1267,3 +1267,4 @@ mod digest;
 mod game;
 mod generate;
 mod objective;
+mod repair;

@@ -90,7 +90,7 @@ fn with(objectives: Objectives, s: Settings) -> Settings {
 
 /// `s` with the default preset's objectives, but a part of its work: the search's whole one takes
 /// long without the optimiser, and nothing here hangs on how good a layout is.
-fn by_default(s: Settings) -> (Objectives, Settings) {
+pub(super) fn by_default(s: Settings) -> (Objectives, Settings) {
     let objectives = default_preset().objectives(s.size, s.two_levels);
     let work = objectives.work / 10;
     let objectives = Objectives { work, ..objectives };
@@ -376,8 +376,17 @@ struct Probed {
     draws: Vec<(u32, u32)>,
     map: Option<(Cells, Vec<ZoneGenerator>)>,
     islands: bool,
-    /// The tries, those whose map the probe drew, and those whose step 3 ended.
-    seen: [usize; 3],
+    /// The tries, those whose map the probe drew, those whose step 2 drew it, and whose step 3 the
+    /// islands'.
+    seen: [usize; 4],
+}
+
+/// Per cell of the first level, or of all, its zone and whether it is land.
+fn ground(cells: &Cells, surface: bool) -> Vec<(u8, bool)> {
+    let (side, _, levels) = cells.size();
+    let area = (side * side * if surface { 1 } else { levels }) as usize;
+    let of = |c: &h3_rmg::Cell| (c.zone_byte(), c.is_land());
+    cells.cells()[..area].iter().map(of).collect()
 }
 
 impl Trace for Probed {
@@ -400,32 +409,31 @@ impl Trace for Probed {
         self.seen[1] += usize::from(self.map.is_some());
     }
 
-    fn step_end(&mut self, step: u8, state: StepState<'_>) {
-        // Step 1's end comes after the try began; a later step's only where the probe drew.
-        let Some((cells, zones)) = self.map.as_ref().filter(|_| matches!(step, 2 | 3)) else {
+    fn step_end(&mut self, _step: u8, _state: StepState<'_>) {}
+
+    fn before_repair(&mut self, step: u8, cells: &Cells, zones: &[ZoneGenerator]) {
+        // It comes after the try began; the probe has no map where step 3 will refuse the layout.
+        let Some((theirs, boxed)) = &self.map else {
             return;
         };
-        let theirs = state.cells;
-        if step == 2 && !self.islands {
-            assert_eq!(cells, theirs);
-        }
-        let zone = |c: &Cells| {
-            c.cells()
-                .iter()
-                .map(h3_rmg::Cell::zone_byte)
-                .collect::<Vec<_>>()
+        let zone = |c: &Cells, surface| -> Vec<u8> {
+            ground(c, surface).into_iter().map(|c| c.0).collect()
         };
-        assert_eq!(zone(cells), zone(theirs));
-        if step == 3 {
-            let land = |c: &Cells| {
-                c.cells()
-                    .iter()
-                    .map(h3_rmg::Cell::is_land)
-                    .collect::<Vec<_>>()
-            };
-            assert_eq!(land(cells), land(theirs));
-            assert_eq!(zones, state.zones);
+        if step == 2 {
+            assert!(zone(cells, false) == zone(theirs, false));
+            // The probe's islands have their land already, which step 2 does not draw.
+            assert!(self.islands || cells == theirs);
             self.seen[2] += 1;
+        } else if zone(cells, true) == zone(theirs, true) {
+            // Step 2's repair, which takes the pockets no fill reached and the gates' room, left the
+            // surface alone: its coasts are the probe's.
+            assert!(ground(cells, true) == ground(theirs, true));
+            let surface = |zones: &[ZoneGenerator]| -> Vec<ZoneGenerator> {
+                let of = zones.iter().filter(|z| z.position[2] == 0);
+                of.cloned().collect()
+            };
+            assert_eq!(surface(boxed), surface(zones));
+            self.seen[3] += 1;
         }
     }
 
@@ -434,11 +442,11 @@ impl Trace for Probed {
     }
 }
 
-/// The probe shows the map the run then draws: step 2's cells and the zones' shapes of step 3, on
-/// both levels, with every water and in both profiles; and the run never notices it.
+/// The probe shows the map the run then draws and repairs: step 2's cells and the zones' shapes of
+/// step 3, on both levels, with every water and in both profiles; and the run never notices it.
 #[test]
 fn the_probe_draws_the_map_the_layout_gets() {
-    let mut seen = [0; 3];
+    let mut seen = [0; 4];
     for profile in ["base:faithful", "base:strict-fixed"] {
         let packs = original(profile);
         for (size, seeds) in [(MapSize::Small, 3), (MapSize::Medium, 1)] {
@@ -468,7 +476,7 @@ fn the_probe_draws_the_map_the_layout_gets() {
             }
         }
     }
-    assert!(seen[0] == 96 && seen[2] > 70, "{seen:?}");
+    assert!(seen[0] == 96 && seen[2] > 70 && seen[3] > 10, "{seen:?}");
 }
 
 /// Asks the probe for the first try's layout with every size `size`, then for the layout itself:
@@ -693,9 +701,8 @@ fn a_stop_ends_the_first_try_or_the_kept_one() {
 
 /// A try a ported step refuses is lost and counted, the best of the others kept; only when every
 /// one is lost is the run refused, with the first one's error. Dirt's pictures being plain only, a
-/// dirt cell beside another terrain finds no transition shape (RMG-QUIRK-3): a zone of dirt, drawn
-/// for every try alike, loses each; with lava alone an islet of dirt in a water zone (step 6) loses
-/// some layouts.
+/// dirt cell beside another terrain finds no transition shape (RMG-QUIRK-3): whether one comes to lie
+/// there hangs on the layout, in every try or in some.
 #[test]
 fn a_refused_try_is_lost_and_all_refused_end_the_run() {
     let rmg = one_template(&[
@@ -711,15 +718,16 @@ fn a_refused_try_is_lost_and_all_refused_end_the_run() {
     let mut base = settings(&choices(MapSize::Small, 1, 1));
     base.water = Water::Normal;
     let mut objectives = default_preset().objectives(MapSize::Small, false);
-    (objectives.work, objectives.tries) = (0, 2);
+    (objectives.work, objectives.tries) = (0, 4);
+    objectives.sea[0] = 4_500;
     let s = with(objectives, base);
     let (mut some, mut all) = (0, 0);
-    for seed in 0..60 {
+    for seed in 0..30 {
         let (map, trace) = traced(&packs, &s, seed, Some(6));
         let lost = trace.tries.iter().filter(|t| t.layout.is_none()).count();
-        assert_eq!(trace.tries.len(), 2);
+        assert_eq!(trace.tries.len(), 4);
         match (lost, &map) {
-            (2, Err(e)) => {
+            (4, Err(e)) => {
                 // The first try's error, which it gives alone too.
                 let one = with(
                     Objectives {

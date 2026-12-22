@@ -128,7 +128,8 @@ pub(crate) struct PartitionInput<'a> {
 /// What step 2 leaves beside the cells, the template and the zone generators.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Partition {
-    /// Per zone generator its Voronoi cell's points on the map (+0x3F4, `rmg_zone_borders_draw`).
+    /// Per zone generator its Voronoi cell's points on the map (+0x3F4, `rmg_zone_borders_draw`): of
+    /// the borders as drawn, which an objective map's repair moves afterwards.
     pub polygons: Vec<Vec<[i32; 2]>>,
     /// Per zone generator, per zone below the last level's count, the connections from that
     /// zone (+0x3E4; [`UNREACHED`] none).

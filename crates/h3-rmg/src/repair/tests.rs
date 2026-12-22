@@ -92,8 +92,8 @@ fn cells_are_shared_out_whole() {
 
 // covers: RMG-ZON-015
 /// The zones by the squares of their bases, a base below 1 as 1, the others in the parts they have:
-/// of what the zones have, of what a sea leaves them, of all on a map meant dry; at least half of what
-/// they have, and all or nothing as before where there is nobody to take from.
+/// of what the zones have, of what a sea leaves them, at least half of what they have, of all on a map
+/// meant dry; as before where there is nobody to take from.
 #[test]
 fn the_targets_are_the_bases_squares_shares() {
     let gens = [
@@ -112,15 +112,15 @@ fn the_targets_are_the_bases_squares_shares() {
     assert_eq!(of(None), [12, 48, 30, 0, 0, 10]);
     assert_eq!(of(Some(80)), [16, 64, 15, 0, 0, 5]);
     assert_eq!(of(Some(100)), [20, 80, 0, 0, 0, 0]);
-    assert_eq!(of(Some(0)), [6, 24, 53, 0, 0, 17]);
+    assert_eq!(of(Some(20)), [4, 16, 60, 0, 0, 20]);
     let full = targets(&[60, 40, 0, 0, 0, 0], &level(0), Some(80));
     assert_eq!(full, [20, 80, 0, 0, 0, 0]);
     let bare = targets(&[0, 0, 60, 0, 0, 40], &level(0), Some(80));
     assert_eq!(bare, [0, 0, 60, 0, 0, 40]);
     // Without a target none; meant dry all of the level.
-    let land = |sea| Repair { sea, ..PLAIN }.land(1_296);
-    let targets = [None, Some(0), Some(2_000), Some(10_000)].map(land);
-    assert_eq!(targets, [None, Some(1_296), Some(1_036), Some(0)]);
+    let land = |sea| Repair { sea, ..PLAIN }.land(&[700, 301, 295], &[1, 4, 0]);
+    let lands = [None, Some(0), Some(2_000), Some(10_000)].map(land);
+    assert_eq!(lands, [None, Some(1_296), Some(1_036), Some(500)]);
 }
 
 /// Zones 0 and 1 side by side in the left half and the middle, water zone 2 to the right.

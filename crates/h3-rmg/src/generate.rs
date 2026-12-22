@@ -139,6 +139,10 @@ pub trait Trace {
     /// [`Trace::try_kept`] are its own. `probe` draws any layout's map without the run noticing.
     /// The original's generator has no tries.
     fn try_begins(&mut self, _number: u8, _layout: &[Placement], _probe: &mut dyn Probe) {}
+    /// An objective map about to be repaired: what `step`, 2 or with islands 3, drew as the original's
+    /// does, which is what the probe shows of the layout. The step's end follows with the repair in
+    /// it.
+    fn before_repair(&mut self, _step: u8, _cells: &Cells, _zones: &[ZoneGenerator]) {}
     /// The try the run goes on from, once every one was made: steps 7 to 15 are its own.
     fn try_kept(&mut self, _report: &LayoutReport) {}
     /// Whether the trace answers [`Trace::sites`], [`Trace::bend`] and [`Trace::redraw`] (feature
@@ -543,6 +547,7 @@ impl Frame<'_> {
             &mut cells,
         )?;
         if let Some(repair) = repair {
+            stream.trace.before_repair(2, &cells, &zones);
             repair.zones(run.water, &template, &zones, &partition.rock, &mut cells);
         }
         stream.end(2, StepState::new(&template, &cells, &zones, &[], None))?;
@@ -669,6 +674,10 @@ impl Frame<'_> {
 /// draw (`rmg_write_header` 0x549CB0, `rmg_teams_draw` 0x54AB40: the writer's only draws, after
 /// every draw of the generation; the colours from the start zones with towns, a team per
 /// flagged colour among those with room).
+///
+/// The objective generator ([`Generator::Objective`], ADR-0032) makes its tries of steps 2 to 6, step
+/// 2 with its borders repaired and with islands step 3 with their coasts, and goes on from the best;
+/// step 15 leaves out a river it cannot finish.
 ///
 /// # Errors
 ///

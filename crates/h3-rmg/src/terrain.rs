@@ -244,6 +244,7 @@ pub(crate) fn paint<T: Trace>(
     if input.water == Water::Islands
         && let Some(repair) = input.repair
     {
+        stream.trace.before_repair(3, cells, gens);
         repair.coasts(input.zones, gens, cells);
     }
     let pictures = Pictures::new(input.tables);
