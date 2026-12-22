@@ -48,6 +48,7 @@ use h3_map_view::creature::{self, Sources};
 use h3_map_view::hero::{self, Child, Held, Kit, Portraits};
 use h3_map_view::meeting::{self, Answer, Meeting, Open};
 use h3_protocol::wire::game::{GameCommand, GameObservation};
+use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
 use h3_ui::edit::{BACKSPACE, ESCAPE, RETURN, Scan};
