@@ -2855,6 +2855,10 @@ nothing keeps it where it is (`pointer = "keep"` masks it there, `rpress-quests`
 portrait's hero screen the inputs after its press until it closes (the hero screen's own
 handling), then lays the meeting out again and moves the mouse over it at the pointer's place.
 
+Since T9 (design §6.61) the chat's: `key:tab`, `key:f1`, `key:f2`, `type:<text>` (letters, digits
+and spaces, one key each) and `wait:<ms>` (the frozen clock stepped: a line's 20 s). Ours takes them
+through the map's own chat, the player's name empty as in the harness' single game.
+
 Since T4b2b (design §6.18) `inputs` take Shift's click too (`sclick:<x>,<y>`), and after the
 inputs both heroes' records are read (the visitor's and Red's other hero: the army slot by slot,
 the worn artifacts by position in the original's order, the backpack) with the cursor

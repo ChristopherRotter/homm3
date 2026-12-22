@@ -1172,3 +1172,58 @@ step = "right"
 inputs = ["click:136,537", "click:764,582"]
 closed = true
 why = "OK with the Quiet Eye held: given back to the visitor (swap_manager_close)."
+
+# The chat (E24 M6 T9, design §6.61), as every game has it: Tab opens the edit over the status line
+# (`chat_edit_open` 0x4022B0), `type:<text>` types into it, Enter sends the line (`swap_chat_send`
+# 0x5AE370: no single game's codes), which shows between the armies (`swap_manager_proc` 0x5B06C1);
+# `wait:<ms>` steps the frozen clock.
+
+[[screen]]
+id = "chat-open"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["key:tab"]
+why = "Tab: the edit over the status line, its caret alone."
+
+[[screen]]
+id = "chat-typed"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:285,45", "key:tab", "type:hello there", "hover:446,72"]
+pointer = "keep"
+why = "A line typed; a hover over a skill writes nothing while the edit is open."
+
+[[screen]]
+id = "chat-escape"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["hover:285,45", "key:tab", "type:hello", "key:escape"]
+pointer = "keep"
+why = "Escape empties the line and closes the edit alone: the status line covered by its picture."
+
+[[screen]]
+id = "chat-sent"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["click:85,147", "key:tab", "type:hello", "key:enter"]
+why = "Enter sends the line: between the armies, by its player; the window drawn whole, the selected stack's frame gone."
+
+[[screen]]
+id = "chat-lines"
+situation = "meeting-ally"
+step = "right"
+differing = 0
+inputs = ["key:tab", "type:the first line is long enough to wrap", "key:enter", "key:tab", "type:two", "key:f2", "key:tab", "type:three", "key:enter"]
+why = "Three lines beside an ally's arrow, the last at the bottom: the first wrapped, the second whispered to Blue."
+
+[[screen]]
+id = "chat-expired"
+situation = "meeting-pair"
+step = "right"
+differing = 0
+inputs = ["key:tab", "type:one", "key:enter", "wait:10000", "key:tab", "type:two", "key:enter", "wait:10500"]
+why = "20 s after its first draw the oldest line goes, the newer one stays."
