@@ -105,7 +105,8 @@ fn a_player_without_a_start_on_every_map_is_an_error() {
             assert_eq!(three.attempt(k).after.last(), Some(&15));
         }
     }
-    assert_eq!(seas.len(), 2);
+    // Dry maps, and seas each of its own size: the default preset gives a range.
+    assert!(seas.contains(&Some(0)) && seas.len() > 2, "{seas:?}");
 }
 
 // covers: RMG-AIM-029

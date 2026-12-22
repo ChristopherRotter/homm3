@@ -27,8 +27,8 @@ water alone, against 20 % with normal water and 50 % with islands); *worst of al
 
 **The sea's targets here stay these two** (`h3_rmg::SEA_TARGETS`), whatever a preset asks of the objective
 generator: the original's own means, one number a water, so that its rows and its cost keep their meaning.
-The objective generator's maps are measured against what each was meant to have, since T3c 45 % or none with
-normal water (E30 decision 15). `sea` and the cost with it therefore do not compare the two generators; the
+The objective generator's maps are measured against what each was meant to have: with normal water since T3c
+none or a sea, by a chance and of a size that go by the map's (E30 decision 23). `sea` and the cost with it therefore do not compare the two generators; the
 cost without the sea and the shares of maps by their sea do (the example `objective` prints both).
 
 Refused: one case in each of the two runs ends in a typed error (`step 6, an object: Outside`,

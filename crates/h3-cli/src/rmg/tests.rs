@@ -409,7 +409,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     let text = objective::options_line(&objectives);
     assert_eq!(format!("objectives: {}\n", line(&map, "objectives")), text);
     assert!(
-        text.contains(" --sea 6000:4500,5000 --gate-room 60 --work "),
+        text.contains(" --sea 3600:300-1500,5000 --gate-room 60 --work "),
         "{text}"
     );
     assert_eq!(again(&map, &dir), map);
