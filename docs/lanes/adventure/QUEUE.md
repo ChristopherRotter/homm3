@@ -67,4 +67,7 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
     the visitor's turn or in an ally's, completes no combination (CPU-ART-015); a computer's side
     a human attacks is split first and stands loose (CPU-ANS-012, `ADV-QUIRK-92`); a `FlyTo` lifts
     the hero off its tile as any move (CPU-WLK-015); a patrolling hero of the fair variant explores
-    only what lies inside its patrol, and tries no teleporter into the unknown (GAM-HER-007).
+    only what lies inside its patrol, and tries no teleporter into the unknown (GAM-HER-007). Your
+    `moves_map.rs` plays Blue's turn on two streams now: since a hero's fight factor is drawn
+    (CPU-SIM-014), Adela flies past her Gnolls only with a high one (0.75 up; it was 1.0 before),
+    else she goes round. The map and `moves-flight-s1` are as they were.

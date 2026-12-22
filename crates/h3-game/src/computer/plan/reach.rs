@@ -538,9 +538,10 @@ impl Planner<'_> {
     /// tile's place `search` reached: its search in mode 2 from its kept destination (else its
     /// tile, the offset 0), its day's maximum (+0x49) as its bound and points, in a boat when the
     /// start tile is water, no danger (its own pathfinder's buffer none, 0x4B13AE), the boat
-    /// marks, the planning hero off its tile unless it stands shown (CPU-WLK-015); its points left through the turn's overlay (CPU-WLK-011); each place it
-    /// reached, inside its own patrol if it has one (0x42F8D5; GAM-HER-007, E12 T40: the search
-    /// itself is not bounded by it), lowers its tile's word to its cost
+    /// marks, the planning hero off its tile unless it stands shown (CPU-WLK-015); its points left
+    /// through the turn's overlay (CPU-WLK-011); each place it reached, inside its own patrol if it
+    /// has one (0x42F8D5; GAM-HER-007, E12 T40: the search itself is not bounded by it), lowers its
+    /// tile's word to its cost
     /// plus the offset (16 bits, kept when unsigned less). The offset: the kept cost beyond less
     /// its points left (16 bits) when that cost is not above them (a signed 32-bit compare),
     /// else 0 (survey §5.5 #2, a slip behind AI-QUIRK-1: a node nearer than that difference
