@@ -3,9 +3,9 @@
 #
 #   packaging/release/collect.sh <version> --from DIR --plan DIR --image NAME --digest DIGEST [--out DIR]
 #
-#   --from DIR       the built files, anywhere below it: the three archives with their .sha256, the
-#                    source archive, the compose example. (The image's own file is not a part of
-#                    the release's page.)
+#   --from DIR       the built files, anywhere below it: the three archives with their .sha256
+#                    (compared here and not published: SHA256SUMS has them all), the source archive,
+#                    the compose example. (The image's own file is not a part of the release's page.)
 #   --plan DIR       plan.sh's output
 #   --image NAME     where the image goes, ghcr.io/<owner>/homm3-server
 #   --digest DIGEST  the image's, as packaging/image/build-image.sh printed it
@@ -113,13 +113,15 @@ cp "$plan/versions.json" "$out/files/versions.json"
     echo
     echo "### Where they come from"
     echo
-    echo "Each file and the image were built by this repository's release workflow, which GitHub attests:"
+    echo "Each file and the image were built by this repository's release workflow from its branch"
+    echo "\`master\`, which GitHub attests (\`gh\` 2.68 or later, after \`gh auth login\`):"
     echo
     echo '```sh'
-    echo "gh attestation verify $linux_x86 --repo $repository \\"
-    echo "    --signer-workflow $repository/.github/workflows/release.yml"
-    echo "gh attestation verify oci://$image:$version --repo $repository \\"
-    echo "    --signer-workflow $repository/.github/workflows/release.yml"
+    for subject in "$linux_x86" "oci://$image@$digest"; do
+        echo "gh attestation verify $subject \\"
+        echo "    --repo $repository --source-ref refs/heads/master \\"
+        echo "    --signer-workflow $repository/.github/workflows/release.yml"
+    done
     echo "sha256sum --check --ignore-missing SHA256SUMS   # only that the download is whole"
     echo '```'
 } > "$out/notes.md"

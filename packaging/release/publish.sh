@@ -2,46 +2,54 @@
 # The two steps of a release that write to GitHub (E22 M3). Only the workflow's job `publish` runs
 # them, after a person approved it (.github/workflows/release.yml); never by hand:
 #
-#   packaging/release/publish.sh image <image.tar> <name> <version>
-#       pushes the OCI archive to <name>:<version>, bit for bit as it was tried, and prints its
-#       digest. A version that is there already with another digest is refused, never replaced;
-#       with the same one it is left (a run repeated after it failed later on).
+#   packaging/release/publish.sh image <image.tar> <name>
+#       pushes the OCI archive to <name>, bit for bit as it was tried, under its digest alone, and
+#       prints the digest. That replaces nothing, whatever is there, and gives nobody a version to
+#       pull: a draft that is dropped has not used its version up.
 #   packaging/release/publish.sh draft <version> <commit> <directory of files> <notes.md>
 #       makes the draft release v<version> with the files. A draft creates no tag and is visible
 #       to the repository's writers only: a person publishes it, which creates the tag at <commit>.
+#   packaging/release/publish.sh version <name> <version> <digest> <commit> <directory of files>
+#       once the release is published, from <commit> and with these very files: gives the image at
+#       <digest> its version. A version that is there with another digest is refused, never
+#       replaced; with the same one it is left.
 #
-# `image` needs skopeo and `docker login` for the registry; `draft` needs gh, GH_TOKEN and
-# GITHUB_REPOSITORY.
+# `image` and `version` need skopeo and `docker login` for the registry; `draft` and `version` need
+# gh, GH_TOKEN and GITHUB_REPOSITORY.
 set -euo pipefail
 
 fail() {
     echo "publish: $*" >&2
     exit 1
 }
-usage="usage: packaging/release/publish.sh image <image.tar> <name> <version>
-       packaging/release/publish.sh draft <version> <commit> <directory> <notes.md>"
+usage="usage: packaging/release/publish.sh image <image.tar> <name>
+       packaging/release/publish.sh draft <version> <commit> <directory> <notes.md>
+       packaging/release/publish.sh version <name> <version> <digest> <commit> <directory>"
+# For a trial against a registry of this machine: `--tls-verify=false`.
+read -ra tls <<< "${SKOPEO_TLS:-}"
+
+digest_of() {
+    local manifest
+    manifest=$(mktemp)
+    skopeo inspect "${tls[@]}" --raw "$1" > "$manifest" || { rm -f "$manifest"; return 1; }
+    echo "sha256:$(sha256sum < "$manifest" | cut -d' ' -f1)"
+    rm -f "$manifest"
+}
+copy() {
+    skopeo copy "${tls[@]/#--/--dest-}" "${@:3}" --all --preserve-digests "$1" "$2" >&2
+}
 
 case "${1:-}" in
     image)
-        [ $# -eq 4 ] || fail "$usage"
-        archive=$2
-        target=$3:$4
-        # For a trial against a registry of this machine: `--tls-verify=false`.
-        read -ra tls <<< "${SKOPEO_TLS:-}"
-        digest=sha256:$(skopeo inspect --raw "oci-archive:$archive" | sha256sum | cut -d' ' -f1)
-        problem=$(mktemp)
-        trap 'rm -f "$problem"' EXIT
-        if there=$(skopeo inspect "${tls[@]}" --raw "docker://$target" 2> "$problem" | sha256sum | cut -d' ' -f1); then
-            [ "sha256:$there" = "$digest" ] || fail "$target is there already, as sha256:$there: a version is never replaced"
-            echo "publish: $target is there already, the same" >&2
-        elif grep -qE 'manifest unknown|name unknown' "$problem"; then
-            skopeo copy "${tls[@]}" --all --preserve-digests "oci-archive:$archive" "docker://$target" >&2
-        else
-            # Not known to be free: a registry that does not answer could hold another image there.
-            fail "cannot tell whether $target is there: $(cat "$problem")"
-        fi
-        pushed=sha256:$(skopeo inspect "${tls[@]}" --raw "docker://$target" | sha256sum | cut -d' ' -f1)
-        [ "$pushed" = "$digest" ] || fail "$target is $pushed, not $digest"
+        [ $# -eq 3 ] || fail "$usage"
+        archive=oci-archive:$2
+        digest=$(skopeo inspect --raw "$archive" | sha256sum | cut -d' ' -f1)
+        digest=sha256:$digest
+        # Nothing is asked before: what a registry says of a package that nobody has pushed to yet
+        # differs, and under its own digest an image can only meet itself.
+        copy "$archive" "docker://$3@$digest"
+        pushed=$(digest_of "docker://$3@$digest") || fail "$3@$digest is not there after the push"
+        [ "$pushed" = "$digest" ] || fail "$3@$digest is $pushed"
         echo "$digest"
         ;;
     draft)
@@ -56,9 +64,48 @@ case "${1:-}" in
         # Drafts too: this token sees them.
         there=$(gh api --paginate "repos/$repository/releases?per_page=100" \
             --jq ".[] | select(.tag_name == \"v$version\") | .html_url")
-        [ -z "$there" ] || fail "there is a release or a draft v$version already: $there"
+        [ -z "$there" ] || fail "there is a release or a draft v$version already: $there. A draft that is not wanted: delete it and run this job again"
+        # plan.sh looked an hour or more ago. A release takes a tag that is there, whatever its commit.
+        tags=$(gh api --paginate "repos/$repository/git/matching-refs/tags/v" --jq '.[].ref')
+        ! grep -qxF "refs/tags/v$version" <<< "$tags" ||
+            fail "there is a tag v$version already, which this release did not make: find out whose it is"
         gh release create "v$version" --repo "$repository" --draft --target "$commit" \
-            --title "homm3 $version (unofficial)" --notes-file "$notes" "$files"/*
+            --title "homm3 $version (unofficial)" --notes-file "$notes" "$files"/* ||
+            fail "the draft v$version is not complete: if one is there (https://github.com/$repository/releases), delete it and run this job again"
+        ;;
+    version)
+        [ $# -eq 6 ] || fail "$usage"
+        name=$2
+        version=$3
+        digest=$4
+        commit=$5
+        files=$6
+        repository=${GITHUB_REPOSITORY:?the repository, as owner/name}
+        [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || fail "not an image's digest: $digest"
+        # By its tag GitHub finds a published release only, no draft.
+        published=$(gh api "repos/$repository/releases/tags/v$version" --jq '.draft | not') || published=
+        [ "$published" = true ] ||
+            fail "v$version is not published (or cannot be read): publish the draft, then run this job again"
+        tagged=$(gh api "repos/$repository/git/ref/tags/v$version" --jq .object.sha)
+        [ "$tagged" = "$commit" ] || fail "the tag v$version is at $tagged, the release was built from $commit"
+        work=$(mktemp -d)
+        trap 'rm -rf "$work"' EXIT
+        gh release download "v$version" --repo "$repository" --dir "$work/files"
+        diff <(cd "$files" && sha256sum -- *) <(cd "$work/files" && sha256sum -- *) >&2 ||
+            fail "the files of v$version are not those this run made: take the release back, somebody changed it"
+        target=docker://$name:$version
+        if there=$(digest_of "$target" 2> "$work/problem"); then
+            [ "$there" = "$digest" ] || fail "$name:$version is there already, as $there: a version is never replaced"
+            echo "publish: $name:$version is there already, the same" >&2
+        elif grep -q 'manifest unknown' "$work/problem"; then
+            copy "docker://$name@$digest" "$target" "${tls[@]/#--/--src-}"
+        else
+            # Not known to be free: a registry that does not answer could hold another image there.
+            fail "cannot tell whether $name:$version is there: $(cat "$work/problem")"
+        fi
+        now=$(digest_of "$target") || fail "$name:$version is not there after the push"
+        [ "$now" = "$digest" ] || fail "$name:$version is $now, not $digest"
+        echo "$name:$version is $digest"
         ;;
     *) fail "$usage" ;;
 esac
