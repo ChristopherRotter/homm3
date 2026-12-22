@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use h3_content::Ruleset;
 use h3_rmg::integer::{AREA_CELL, Layout as Whole, Model, ONE, PlacementInput, UNIT};
 use h3_rmg::{
-    AIMS, GenerateError, LabInput, LayoutMeasure, Objectives, RmgRuleset, StepState, Trace,
-    ZoneGenerator, generate, integer,
+    AIMS, GenerateError, LabInput, LayoutMeasure, LayoutObjective, Objectives, RmgRuleset,
+    SEA_TARGETS, StepState, Trace, WORST, ZoneGenerator, generate, integer, sea_target,
 };
 
 use crate::cases::{Case, SIZES, WATERS, mix, shared_out};
@@ -87,17 +87,18 @@ impl Row {
     }
 }
 
-/// The weights of the default preset (decision 10).
+/// The weights of the default preset (decision 10), the sea's 1.
 fn objectives() -> Objectives {
     let mut weights = [0; AIMS];
     for (o, w) in crate::WEIGHTS {
         weights[o as usize] = w as u16;
     }
+    weights[LayoutObjective::Sea as usize] = 1;
     Objectives {
         template: None,
         weights,
         bounds: [None; AIMS],
-        sea: [2_000, 5_000],
+        sea: SEA_TARGETS,
         work: 0,
         tries: 1,
     }
@@ -106,14 +107,15 @@ fn objectives() -> Objectives {
 /// The port's problem for a layout of the lab's.
 fn whole(input: &LabInput<'_>, zones: &[ZoneGenerator]) -> integer::Problem {
     let town_types: Vec<i32> = zones.iter().map(|g| g.town_type).collect();
-    integer::Problem::new(&PlacementInput {
+    let input = PlacementInput {
         zones: input.zones,
         connections: input.connections,
         town_types: &town_types,
         side: input.side,
         levels: input.levels,
         water: input.water,
-    })
+    };
+    integer::Problem::new(&input, sea_target(input.water, SEA_TARGETS))
 }
 
 /// A layout as the port holds it, `factor` in 1/256.
@@ -170,13 +172,20 @@ fn compare(
         .filter(|(_, l)| **l == 0)
         .map(|(c, _)| c.area)
         .sum();
+    let water = 1.0 - land / level;
+    let sea = port.sea.map(|target| {
+        let target = f64::from(target) / f64::from(WORST);
+        1.0 - water.min(target) / water.max(target)
+    });
     let two = f64::from(u8::from(problem.levels > 1));
+    let wet = f64::from(u8::from(sea.is_some()));
     let cost = (4.0 * (e.miss + e.apart / 2.0)
         + 2.0 * e.size
         + e.worst
         + e.spread
-        + two * (e.levels + e.no_zone))
-        / (8.0 + 2.0 * two)
+        + two * (e.levels + e.no_zone)
+        + sea.unwrap_or(0.0))
+        / (8.0 + 2.0 * two + wet)
         + e.risk / 5.0;
     let pairs = [
         (e.miss, one(m.miss.unwrap_or(0))),
@@ -186,7 +195,7 @@ fn compare(
         (e.spread, one(m.spread)),
         (e.levels, one(m.levels.unwrap_or(0))),
         (e.no_zone, one(m.no_zone.unwrap_or(0))),
-        (1.0 - land / level, one(m.water)),
+        (sea.unwrap_or(0.0), one(m.sea.unwrap_or(0))),
         (cost, one(m.cost(&objectives()))),
     ];
     for (apart, (a, b)) in row.apart[5..].iter_mut().zip(pairs) {
@@ -238,7 +247,7 @@ impl Trace for Both {
 
     fn step_end(&mut self, step: u8, state: StepState<'_>) {
         if step == 6 {
-            self.layout = LayoutMeasure::new(&state);
+            self.layout = LayoutMeasure::new(&state, None);
         }
     }
 

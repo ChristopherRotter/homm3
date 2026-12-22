@@ -9,7 +9,7 @@ use alloc::vec::Vec;
 use super::cut::{AREA_CELL, Cell, Cutter, Level, ONE, Shape, Site};
 use super::points::{AROUND, Points, Zones};
 use super::problem::{Layout, Problem};
-use crate::objective::LayoutObjective;
+use crate::objective::{LayoutObjective, WORST};
 use crate::objectives::Objectives;
 
 /// The least common ground, in cells, of two zones a gate joins: it stands in both (RMG-CON-016;
@@ -56,8 +56,8 @@ pub struct Estimate {
     pub levels: Option<i64>,
     /// RMG-AIM-011.
     pub no_zone: Option<i64>,
-    /// Level 0's share that no zone's cell covers: the sea with water.
-    pub water: i64,
+    /// RMG-AIM-012.
+    pub sea: Option<i64>,
     /// The zones' mean risk of an empty fill.
     pub risk: i64,
 }
@@ -70,8 +70,9 @@ fn ratio(less: i64, more: i64) -> i64 {
 
 impl Estimate {
     /// The objectives of a layout whose zones stand on `level`, have the `shapes` and meet as
-    /// `meetings` say, `water` level 0's share of sea, of [`ONE`].
-    // rule: RMG-AIM-004, RMG-AIM-005, RMG-AIM-006, RMG-AIM-007, RMG-AIM-008, RMG-AIM-010, RMG-AIM-011
+    /// `meetings` say, `water` level 0's share of water, of [`ONE`]: on the model's cells what no
+    /// zone's cell covers.
+    // rule: RMG-AIM-004, RMG-AIM-005, RMG-AIM-006, RMG-AIM-007, RMG-AIM-008, RMG-AIM-010, RMG-AIM-011, RMG-AIM-012
     pub fn new(
         problem: &Problem,
         level: &[u8],
@@ -127,8 +128,12 @@ impl Estimate {
                 _ => ONE - ratio(per[0].min(per[1]), per[0].max(per[1])),
             }),
             // Level 0's points are water zones, the underground's no zone.
-            no_zone: two.then(|| (ONE - land[1] * ONE / whole) / 2),
-            water,
+            no_zone: two.then(|| (ONE - land[1].min(whole) * ONE / whole) / 2),
+            sea: problem.sea.map(|target| {
+                let target = i64::from(target) * ONE / i64::from(WORST);
+                let (less, more) = (water.min(target), water.max(target));
+                ONE - if more > 0 { less * ONE / more } else { ONE }
+            }),
             risk: risk / n,
         }
     }
@@ -154,6 +159,7 @@ impl Estimate {
             (weight(LayoutObjective::Spread), Some(self.spread)),
             (weight(LayoutObjective::Levels), self.levels),
             (weight(LayoutObjective::NoZone), self.no_zone),
+            (weight(LayoutObjective::Sea), self.sea),
         ];
         let (mut sum, mut of) = (0, 0);
         for (weight, term) in terms {
@@ -431,7 +437,8 @@ impl<'a> Model<'a> {
             .sum();
         let whole = i64::from(self.problem.cells * self.problem.cells) * AREA_CELL;
         let shapes = self.cells.iter().map(|c| c.shape);
-        let water = ONE - land * ONE / whole;
+        // Zones on one spot have the same cell each: a search leaves such a layout at once.
+        let water = ONE - land.min(whole) * ONE / whole;
         self.now.estimate = Estimate::new(self.problem, level, shapes, &self.now.meetings, water);
     }
 }

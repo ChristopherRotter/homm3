@@ -48,12 +48,15 @@ pub struct Problem {
     pub links: Vec<[u8; 2]>,
     /// Whether a zone may stand on level 1.
     pub anywhere: Vec<bool>,
+    /// The sea's target, level 0's share of water in ten-thousandths (RMG-AIM-012); none without
+    /// water.
+    pub sea: Option<u16>,
 }
 
 impl Problem {
-    /// The problem of `input`.
+    /// The problem of `input`, its sea's target `sea` ([`Problem::sea`]).
     // rule: RMG-ZON-004, RMG-AIM-006
-    pub fn new(input: &PlacementInput<'_>) -> Self {
+    pub fn new(input: &PlacementInput<'_>, sea: Option<u16>) -> Self {
         let zones = &input.zones[..input.zones.len().min(MAX_ZONES)];
         let raw = |z: &Zone| z.base_size.max(1);
         let most = zones.iter().map(raw).max().unwrap_or(1);
@@ -75,6 +78,7 @@ impl Problem {
             side: input.side * UNIT,
             levels: if levels == 2 { 2 } else { 1 },
             water: input.water,
+            sea,
             base: zones.iter().map(|z| raw(z).min(FAR_BASE)).collect(),
             radius: (demand.iter())
                 .map(|d| (d * area / (355 * sum)).isqrt() as i32)

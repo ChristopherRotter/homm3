@@ -17,6 +17,7 @@ fn kept(bases: &[i32], at: &[[i32; 2]], level: u8, size: i32) -> Vec<Vec<usize>>
         radius: vec![size * UNIT; bases.len()],
         links: Vec::new(),
         anywhere: vec![true; bases.len()],
+        sea: None,
     };
     let layout = Layout {
         at: at.iter().map(|p| p.map(|v| v * UNIT)).collect(),
@@ -34,7 +35,11 @@ fn kept(bases: &[i32], at: &[[i32; 2]], level: u8, size: i32) -> Vec<Vec<usize>>
     copy.copy_from(&points);
     assert_eq!(copy.all, points.all);
     (0..bases.len())
-        .map(|k| (0..AROUND).filter(|&d| points.get(k, d).is_some()).collect())
+        .map(|k| {
+            (0..AROUND)
+                .filter(|&d| points.get(k, d).is_some())
+                .collect()
+        })
         .collect()
 }
 

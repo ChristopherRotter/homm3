@@ -1,18 +1,16 @@
 use alloc::vec::Vec;
+
 use h3_kernel::Rng;
 
-use super::super::cut::AREA_CELL;
-use super::super::problem::{Layout, Problem};
-use super::Model;
+use super::*;
+use crate::objective::LayoutObjective::{
+    Levels, Pieces, Sea, Shipyards, Size, Spread, Teleports, Unmade,
+};
+use crate::objective::SEA_TARGETS;
+use crate::objectives::AIMS;
 use crate::settings::Water;
 
-pub fn problem(
-    side: i32,
-    levels: usize,
-    water: Water,
-    bases: &[i32],
-    links: &[[u8; 2]],
-) -> Problem {
+fn problem(side: i32, levels: usize, water: Water, bases: &[i32], links: &[[u8; 2]]) -> Problem {
     let demand: Vec<i64> = bases.iter().map(|&b| i64::from(b * b)).collect();
     let sum: i64 = demand.iter().sum();
     let area = i64::from(side * side * levels as i32) * 65536 * 113;
@@ -29,6 +27,7 @@ pub fn problem(
         demand,
         links: links.to_vec(),
         anywhere: bases.iter().map(|_| levels > 1).collect(),
+        sea: (water != Water::None).then_some(2_000),
     }
 }
 
@@ -95,6 +94,7 @@ fn a_walk_gives_what_a_fresh_model_does() {
                         "{side} {n} {water:?} {levels} {step}"
                     );
                     assert_eq!(model.meetings(), fresh.meetings());
+                    assert_eq!(model.cells(), fresh.cells());
                     if water == Water::None {
                         let sum: i64 = model
                             .cells()
@@ -116,5 +116,203 @@ fn a_walk_gives_what_a_fresh_model_does() {
                 }
             }
         }
+    }
+}
+
+/// A layout of positions in cells and levels, the sizes at `factor`.
+fn layout(at: &[([i32; 2], u8)], factor: i32) -> Layout {
+    Layout {
+        at: at.iter().map(|(p, _)| p.map(|v| v * 256)).collect(),
+        level: at.iter().map(|&(_, l)| l).collect(),
+        factor,
+    }
+}
+
+/// `v` of [`ONE`] in ten-thousandths.
+fn parts(v: i64) -> i64 {
+    (v * 10_000 + ONE / 2) / ONE
+}
+
+const NO_WEIGHTS: Objectives = Objectives {
+    template: None,
+    weights: [0; AIMS],
+    bounds: [None; AIMS],
+    sea: SEA_TARGETS,
+    work: 0,
+    tries: 1,
+};
+
+fn weighted(weights: &[(LayoutObjective, u16)]) -> Objectives {
+    let mut out = NO_WEIGHTS;
+    for &(o, w) in weights {
+        out.weights[o as usize] = w;
+    }
+    out
+}
+
+// covers: RMG-AIM-004, RMG-AIM-006, RMG-AIM-007, RMG-AIM-008
+/// Three zones in strips of a 36 × 36 map, 12, 12 and 12 cells wide, that ask for 1 : 1 : 4 of
+/// it: 216, 216 and 864 cells against 432 each, off by a half each. The outer two do not meet.
+#[test]
+fn three_strips_are_estimated() {
+    let p = problem(36, 1, Water::None, &[5, 5, 10], &[[0, 1], [1, 2], [2, 0]]);
+    let model = Model::new(
+        &p,
+        &layout(&[([6, 18], 0), ([18, 18], 0), ([30, 18], 0)], 256),
+    );
+    let e = *model.estimate();
+    assert_eq!([e.size, e.worst].map(parts), [5_000, 5_000]);
+    // A strip of 12 × 36: 1 - 432 × 12 / (2 π (12² + 36²)) = 0.4270.
+    assert_eq!(parts(e.spread), 4_270);
+    assert_eq!([e.miss, e.apart].map(|v| v.map(parts)), [Some(3_333); 2]);
+    // 24 cells of 36, over three connections.
+    assert_eq!(parts(e.gap), 2_222);
+    assert_eq!([e.ungated, e.levels, e.no_zone, e.sea], [None; 4]);
+    let met: Vec<bool> = model.meetings().iter().map(|m| m.meets).collect();
+    assert_eq!(met, [true, true, false]);
+    // The guides count beside the weights: half the gap at a missed connection's weight.
+    assert_eq!(e.cost(&NO_WEIGHTS), e.risk / 5);
+    let of = |weights: &[(LayoutObjective, u16)]| parts(e.cost(&weighted(weights)) - e.risk / 5);
+    assert_eq!(of(&[(Size, 7)]), 5_000);
+    assert_eq!(of(&[(Levels, 7), (Spread, 1), (Pieces, 9)]), 4_270);
+    assert_eq!(of(&[(Size, 1), (Spread, 3)]), 4_453);
+    for miss in [Teleports, Unmade, Shipyards] {
+        assert_eq!(of(&[(miss, 4)]), 4_444);
+    }
+    assert_eq!(of(&[(Teleports, 1), (Unmade, 4), (Size, 4)]), 4_722);
+}
+
+// covers: RMG-AIM-005, RMG-AIM-010, RMG-AIM-011, RMG-CON-016
+/// A zone alone on each level: the upper has all of it, the lower the octagon its points leave,
+/// 3.3137 times its size squared. They share that; gates stand on it from 100 cells on.
+#[test]
+fn two_levels_are_estimated() {
+    let p = problem(36, 2, Water::None, &[5, 5], &[[0, 1]]);
+    // A disc of half the land has the radius 20.3.
+    let at = [([18, 18], 0), ([18, 18], 1)];
+    let model = Model::new(&p, &layout(&at, 126));
+    assert_eq!(p.size(1, 126), 10);
+    let e = *model.estimate();
+    let area = model.cells()[1].shape.area as f64 / AREA_CELL as f64;
+    assert!((area - 331.37).abs() < 0.1);
+    assert_eq!(parts(e.levels.unwrap()), 10_000 - 2_557);
+    assert_eq!(parts(e.no_zone.unwrap()), (10_000 - 2_557) / 2 + 1);
+    assert_eq!([e.miss, e.ungated], [Some(0); 2]);
+    assert_eq!([e.apart, e.sea], [None; 2]);
+    assert_eq!(e.size, 0);
+    // A size of 5 leaves 83 cells: the boxes overlap, a gate has no room.
+    let small = Model::new(&p, &layout(&at, 63));
+    assert_eq!(small.estimate().miss, Some(ONE));
+    assert_eq!(small.estimate().ungated, Some(0));
+    assert_eq!(small.estimate().gap, 0);
+    // Nobody below: the levels are as wrong as can be, half the map no zone's.
+    let above = [([9, 18], 0), ([27, 18], 0)];
+    let above = *Model::new(&p, &layout(&above, 256)).estimate();
+    assert_eq!((above.levels, above.no_zone), (Some(ONE), Some(ONE / 2)));
+}
+
+// covers: RMG-AIM-005
+/// Two octagons on two levels whose boxes do not overlap have no gate.
+#[test]
+fn zones_beside_each_other_have_no_gate() {
+    let p = problem(72, 2, Water::Normal, &[10, 10], &[[0, 1]]);
+    let model = Model::new(&p, &layout(&[([15, 36], 0), ([57, 36], 1)], 64));
+    let e = *model.estimate();
+    assert_eq!((e.miss, e.ungated, e.apart), (Some(ONE), Some(ONE), None));
+    assert_eq!(parts(e.gap), 5_833);
+}
+
+// covers: RMG-AIM-012
+/// The sea is what level 0's cells leave of it, against its target: an octagon of 10 on 36 × 36
+/// leaves 74.4 % where half is asked for.
+#[test]
+fn the_sea_is_held_against_its_target() {
+    let mut p = problem(36, 1, Water::Islands, &[10], &[]);
+    let at = [([18, 18], 0)];
+    let factor = 2_560 * 256 / p.radius[0] + 1;
+    assert_eq!(p.size(0, factor), 10);
+    let mut sea = |target: Option<u16>, factor: i32| {
+        p.sea = target;
+        let e = *Model::new(&p, &layout(&at, factor)).estimate();
+        assert_eq!((e.miss, e.gap), (None, 0));
+        assert_eq!(e.sea.is_some(), target.is_some());
+        assert_eq!(
+            e.cost(&weighted(&[(Sea, 3)])),
+            e.sea.unwrap_or(0) + e.risk / 5
+        );
+        e.sea.map(parts)
+    };
+    // The points on the straights are water zones of size 10, 20 cells off: off the map, half-way
+    // on it. All eight stand 15.3 apart, less than the 16 they ask for: every other one is left.
+    assert_eq!(sea(None, factor), None);
+    // The four left are the straight ones: the square of 20 × 20, 69.1 % sea.
+    assert_eq!(sea(Some(5_000), factor), Some(2_768));
+    assert_eq!(sea(Some(10_000), factor), Some(3_086));
+    assert_eq!(sea(Some(0), factor), Some(10_000));
+    // Sizes of 36: no point on the map, no sea.
+    assert_eq!(sea(Some(5_000), 1_024), Some(10_000));
+    assert_eq!(sea(Some(0), 1_024), Some(0));
+}
+
+/// What the levels' land for one of demand comes to stays in 63 bits at the greatest.
+#[test]
+fn a_ratio_drops_the_lowest_bits() {
+    assert_eq!(ratio(1, 2), ONE / 2);
+    assert_eq!(ratio(1 << 60, 1 << 61), ONE / 2);
+    assert_eq!(ratio(i64::MAX, i64::MAX), ONE);
+    assert_eq!(ratio(0, 5), 0);
+}
+
+/// The pairs are the lab's: every cell of a level against its sites and 16 more, and a quarter of
+/// the sites for each of the points tried.
+#[test]
+fn the_work_is_counted_in_pairs() {
+    let p = problem(36, 1, Water::None, &[10, 10], &[]);
+    let mut model = Model::new(&p, &layout(&[([9, 18], 0), ([27, 18], 0)], 256));
+    assert_eq!(model.pairs, 2 * (2 + 16));
+    let next = layout(&[([10, 18], 0), ([27, 18], 0)], 256);
+    model.go(&next);
+    assert_eq!(model.pairs, 2 * 2 * (2 + 16));
+    // Nothing moved, nothing counted.
+    model.go(&next);
+    assert_eq!(model.pairs, 2 * 2 * (2 + 16));
+    assert_eq!(model.layout(), &next);
+}
+
+/// As many zones as a template may have, all on one cell, on the map's corners or on its middle,
+/// and no zone at all: the estimates stay between nothing and the worst.
+#[test]
+fn crowded_and_empty_layouts_are_estimated() {
+    let within = |e: &Estimate| {
+        let all = [e.miss, e.apart, e.ungated, e.levels, e.no_zone, e.sea];
+        (all.into_iter().flatten())
+            .chain([e.size, e.worst, e.spread, e.risk])
+            .all(|v| (0..=ONE).contains(&v))
+            && (0..=2 * ONE).contains(&e.gap)
+    };
+    let bases: Vec<i32> = (0..127)
+        .map(|k| if k % 2 == 0 { 1_024 } else { 1 })
+        .collect();
+    let links: Vec<[u8; 2]> = (1..127).map(|k| [k - 1, k]).collect();
+    for water in [Water::None, Water::Islands] {
+        let p = problem(144, 2, water, &bases, &links);
+        for spots in [
+            &[[72, 72]][..],
+            &[[0, 0], [143, 143]],
+            &[[0, 143], [1, 143], [143, 0]],
+        ] {
+            for levels in [1, 2] {
+                let at: Vec<_> = (0..127)
+                    .map(|k| (spots[k % spots.len()], (k / 3 % levels) as u8))
+                    .collect();
+                for factor in [0, 256, 1_024] {
+                    let model = Model::new(&p, &layout(&at, factor));
+                    let e = model.estimate();
+                    assert!(within(e), "{spots:?} {levels} {factor} {e:?}");
+                }
+            }
+        }
+        let none = problem(36, 2, water, &[], &[]);
+        assert!(within(Model::new(&none, &layout(&[], 256)).estimate()));
     }
 }
