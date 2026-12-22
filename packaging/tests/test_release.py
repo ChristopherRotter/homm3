@@ -124,7 +124,9 @@ class Versions(unittest.TestCase):
 
     def test_every_constant_is_found_in_this_tree(self):
         self.assertEqual(self.now["versions"].keys(), versions.CONSTANTS.keys())
-        self.assertTrue(all(value > 0 for value in self.now["versions"].values()))
+        self.assertEqual(self.now["logs"].keys(), versions.LOGS.keys())
+        self.assertEqual(versions.LOGS.keys(), versions.LOG_NAMES.keys())
+        self.assertTrue(all(value > 0 for part in ("versions", "logs") for value in self.now[part].values()))
         self.assertIn("base/battle.toml", self.now["packs"])
         self.assertNotIn("sod/rmg.toml", self.now["packs"])
         self.assertIn("duel-s1.toml", self.now["replays"])
@@ -164,6 +166,24 @@ class Versions(unittest.TestCase):
         last = self.release("0.1.0", versions={"client_save": 1})
         self.assertIn("client_save: 1 -> ", self.refusal(last, self.release("0.1.1")))
         self.assertIn("may not load its saves", versions.compare(last, self.release("0.2.0"))[0])
+
+    def test_a_log_the_last_server_cannot_read(self):
+        """No reason to refuse, for the new one reads every older format; the way back is named."""
+        now = self.now["logs"]["player_log"]
+        last = self.release("0.1.0", logs={"player_log": now - 1})
+        head, empty, back = versions.compare(last, self.release("0.1.1"))
+        self.assertIn("0.1.1 goes on with the games", head)
+        self.assertEqual(empty, "")
+        self.assertEqual(back, "The way back to 0.1.0 needs the backup from before the upgrade: 0.1.1 writes a "
+                               f"format it does not read in the player log ({now - 1} -> {now}).")  # fmt: skip
+        # Beside what ends the games, and after it.
+        last["logs"]["ladder_log"] = 0
+        last["versions"]["protocol"] = 1
+        last["replays"]["duel-s1.toml"] = "another"
+        lines, _ = versions.page(versions.compare(last, self.release("0.2.0")))
+        self.assertEqual([line[:12] for line in lines], ["0.2.0 ends t", "  protocol: ", "  1 of the g", "", "The way back"])
+        self.assertIn(" in the ladders' logs (0 -> ", lines[-1])
+        self.assertIn(" and the player log (", lines[-1])
 
     def test_the_page_counts_the_replays(self):
         last = self.release("0.1.0", versions={"protocol": 1}, replays={"duel-s1.toml": "another", "gone.toml": "x"})
