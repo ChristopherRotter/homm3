@@ -214,12 +214,13 @@ impl Search<'_> {
 /// its two nodes a step onto it may make, found when the search first meets the tile and kept for
 /// the other steps onto it (nothing it reads changes during a query). [`Self::Free`],
 /// [`Self::Over`] and [`Self::Closed`] are [`AdventureState::passage`]'s rows that read neither the
-/// step's direction nor the kind of its source node.
+/// step's direction nor the kind of its source node, but for a water walk's step up off an
+/// object's tile (`expand_layered`'s `across`); the rest stays the passage's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Ground {
     /// Not met yet.
     Unmet,
-    /// An explored land tile, nothing on it: a stop node.
+    /// An explored land tile with no object, hero or boat on it: a stop node.
     Free,
     /// Explored, and only passed over: water with nothing to meet on it, or a tile an object
     /// blocks for a flight.
@@ -637,7 +638,8 @@ impl Reach {
 
     /// A flying or water-walking hero's search (E08 T41): Dijkstra's over the nodes (tile, kind),
     /// the most points first (ties by slot, then the stop node first), from the hero's tile as a
-    /// stop node with `points`.
+    /// stop node with `points`. Out of line: inlined into [`Self::search`], its tiles' grounds
+    /// moved the walking loop's code there (+1.8 %, `reach-xl-144`; E12 T42, `bench-check`).
     #[inline(never)]
     fn search_layered(&mut self, search: &Search<'_>, mode: Mode, points: u32) {
         let size = self.points.len();
