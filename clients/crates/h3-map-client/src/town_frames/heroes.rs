@@ -27,8 +27,8 @@ use h3_map_view::town::sequence::Input;
 use h3_map_view::town::still::Still;
 use h3_protocol::map::game::observe;
 use h3_protocol::wire::game::{
-    AdventureCommand, GameCommand, GameManifest, GameObservation, HeroInfo, MapHero, Pos,
-    TownCommand, TownHeroChange,
+    AdventureCommand, GameCommand, GameManifest, GameObservation, GarrisonHero, HeroInfo, MapHero,
+    Pos, TownCommand, TownHeroChange,
 };
 use h3_render::Bugs;
 use h3_ui::message::{MessageBox, Style};
@@ -152,7 +152,33 @@ impl Written {
     }
 }
 
+/// The towns of `situation` whose garrison hero went in by play (`enter`), so out of its kingdom's
+/// list; one the harness wrote into the town's record alone is still listed (E24 M7 T9, recorded:
+/// `garrison-hero-screen`, `hero-screen`).
+pub(super) fn entered(situation: &Situation) -> Vec<Staged> {
+    let mut towns = staged(situation);
+    towns.retain(|staged| {
+        let spec = situation.towns.iter().find(|t| t.at == staged.town);
+        spec.is_some_and(|t| t.garrison_hero.is_none())
+    });
+    towns
+}
+
 impl Staged {
+    /// Its garrison hero taken off the map of Red's `view` into the garrison of its town, `town` the
+    /// town's id, where the engine's game keeps it on the map (the kept parts' replay).
+    pub(super) fn go_in(self, view: &mut GameObservation, town: u16) {
+        let heroes = &mut view.adventure.heroes;
+        let at = self.garrison.map(u16::from);
+        let on = heroes.iter().position(|h| [h.pos.x, h.pos.y] == at);
+        let hero = on.map(|k| heroes.remove(k));
+        if let Some((id, own)) = hero.and_then(|h| Some((h.id, h.own?))) {
+            view.adventure
+                .garrison_heroes
+                .push(GarrisonHero { town, id, own });
+        }
+    }
+
     /// The town's entrance, two columns left of its anchor.
     fn entrance(self) -> Pos {
         Pos {
@@ -569,6 +595,16 @@ mod tests {
             staged_in("castle-pair"),
             [town([18, 23], Some([18, 24]), false)]
         );
+        // Only the second's garrison hero has left the kingdom's list.
+        let path = |name| {
+            format!(
+                "{}/../../map/town/situations/{name}.toml",
+                env!("CARGO_MANIFEST_DIR")
+            )
+        };
+        let read = |name| std::fs::read_to_string(path(name)).unwrap();
+        let entered = |name| entered(&Situation::parse(&read(name)).unwrap()).len();
+        assert_eq!(["castle-heroes", "castle-pair"].map(entered), [0, 1]);
         // A visitor alone, no garrison hero.
         assert_eq!(staged_in("dungeon-visit"), []);
         let pos = |x, y| Pos { x, y, level: 0 };

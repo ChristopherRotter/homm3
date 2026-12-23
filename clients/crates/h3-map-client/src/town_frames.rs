@@ -455,15 +455,19 @@ struct Engine {
     /// The ally's heroes the harness wrote into Red's towns as their garrison heroes (E24 M7 T9,
     /// [`Self::holding`]).
     written: Vec<heroes::Written>,
+    /// The towns whose garrison hero went in by play, the hero shown there where the engine's map
+    /// keeps it (E24 M7 T9).
+    entered: Vec<heroes::Staged>,
 }
 
 impl Engine {
-    /// The game with the ally's heroes the harness writes into Red's towns of `situation` shown
-    /// there ([`Self::told`]; E24 M7 T9): no play puts one there, so the engine's map keeps them
-    /// where the map has them.
+    /// The game with the ally's heroes the harness writes into Red's towns of `situation`, and
+    /// Red's own that went into a garrison by play, shown there ([`Self::told`]; E24 M7 T9) while
+    /// the engine's map keeps them where the map has them.
     fn holding(self, situation: &Situation) -> Self {
         Self {
             written: heroes::written(situation),
+            entered: heroes::entered(situation),
             ..self
         }
     }
@@ -492,6 +496,7 @@ impl Engine {
             place,
             visiting: town_play::levels::Visiting::default(),
             written: Vec::new(),
+            entered: Vec::new(),
         };
         let mut entered = None;
         for town in staged {
@@ -591,6 +596,11 @@ impl Engine {
         let mut view = played::with_allies(&self.view(), &self.screens()).into_owned();
         for hero in &self.written {
             hero.lay_in(&mut view, &self.begun);
+        }
+        for staged in &self.entered {
+            if let Ok(town) = self.town_at(staged.town) {
+                staged.go_in(&mut view, town);
+            }
         }
         view
     }
