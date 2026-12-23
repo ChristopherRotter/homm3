@@ -30,7 +30,7 @@ pub fn run(
     let mut seconds = 0.0;
     for k in 0..maps {
         let seed = options.seed.wrapping_add(k);
-        let settings = resolved(options, objective, &part, k)?;
+        let settings = resolved(options, objective, (&core, &part), k)?;
         let start = Instant::now();
         let map = generation(&core, &part, &settings, seed)
             .map_err(|e| format!("the generation of seed {seed}: {e}"))?;

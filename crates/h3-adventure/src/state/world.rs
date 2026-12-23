@@ -51,8 +51,8 @@
 //!   points the viewer's own, every other player's 0.
 //!
 //! - **The seats' kinds** (survey §5.2 row 46, E31 T6e4b1): the viewer's own and a human's as they
-//!   are, every other computer's its seat's start, 0 (GAM-SET-005's draw is never shown; it gives
-//!   a computer's heroes their movement bonus).
+//!   are, every other computer's its seat's start, 0 (GAM-SET-005's draw, which gives a computer's
+//!   heroes their movement bonus; the Thieves' Guild alone shows it, TWN-TAV-009, not kept here).
 //! - **The patrols** (GAM-HER-007, E12 T40): the viewer's own heroes', on the map or in a town's
 //!   garrison ([`crate::OwnHeroView::patrol`]); no other hero has one in a world, a tavern's hero
 //!   that kept its old one among them.
@@ -364,7 +364,7 @@ impl AdventureState {
         world.put_all(objects);
         world.list_objects(core, part);
         world.teams = map.teams;
-        // Each computer's kind (survey §5.2 row 46, E31 T6e4b1: GAM-SET-005's draw, never shown;
+        // Each computer's kind (survey §5.2 row 46, E31 T6e4b1: GAM-SET-005's draw, for
         // its movement bonus): the viewer's own and a human's (public) kept, another's the
         // seat's start, 0.
         world.kinds = core::array::from_fn(|at| {

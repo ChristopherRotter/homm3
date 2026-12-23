@@ -15,6 +15,11 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
   still to the owner and a visiting ally alone (`shows_vortex`, `h3_towns::TownShown::Buildings`' `vortex`);
   `town_screen` answers the team (TWN-VEW-008); the Thieves' Guild and the rumour open at an ally's Tavern too
   (TWN-TAV-007). No command, state or hash changed. **MCL-Q180** asks what an ally's town serves from afar.
+- 2026-12-23 (the ai lane, E31 T7f4, `cross-lane` with the user's consent; **changed in your paths, for
+  your review; nothing to do**): `TWN-STUB-18` lifted: the Thieves' Guild shows every player's kind
+  from level 3 (`town/thieves.rs`: `PlayerKind`, `GuildPlayer::kind`; TWN-TAV-009, GAM-SET-005), a
+  computer's Warrior, Builder or Explorer, a human's Human, a Den of Thieves too; protocol v164. A
+  query and its events alone: no state, hash or replay moved.
 
 - 2026-12-22 (the ai lane, E31 T7c6 and T7d12; **no file of yours changed since the note on T7d1, T7d5 and
   T7d6 below; for you to know, nothing to do**): (1) the fair computer player no longer uses

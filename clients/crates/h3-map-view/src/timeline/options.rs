@@ -214,8 +214,8 @@ impl Loop {
     /// The cover over a computer's turn on this machine under Blackout Computer
     /// (`covered_view_redraw` 0x4CA5B0, 0x4CA633 to 0x4CA6C9), none otherwise: the view as
     /// unexplored from the map's corner, the lists' slots empty, the viewer's resource bar, the
-    /// shield. Not in a server's view, whose computers play elsewhere (the original's guest gets
-    /// message 1016, which covers nothing).
+    /// shield. Never in a server's view (MCL-Q194 (b)): the server plays its computers, and every
+    /// seat has its map meanwhile (the original's guest gets message 1016, which covers nothing).
     pub(super) fn blackout_cover(&self) -> Option<Covered> {
         let computer = self.ai.as_ref().is_some_and(|ai| ai.status.value > 0);
         (self.blackout && computer && !self.drawn.waiting).then_some(Covered {

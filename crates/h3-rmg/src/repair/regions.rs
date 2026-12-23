@@ -20,8 +20,9 @@ use crate::cells::Cell;
 /// border's bays.
 const BAYS: i64 = 80;
 const LATTICE: i32 = 5;
-/// Each cell's own noise beside it, in sixteenths of a layer: a border's teeth.
-const TEETH: i64 = 16;
+/// Each cell's own noise beside it, in sixteenths of a layer: a border's teeth. With 16 they are fewer
+/// than the original's maps have, with 32 more.
+const TEETH: i64 = 24;
 /// What each of the taker's cells around a cell counts, in sixteenths of a layer: the taker fills
 /// its notches before it goes on, which keeps the line whole.
 const TENSION: i64 = 2;
@@ -244,18 +245,31 @@ impl Regions {
     /// What `cell`'s place in a border's order adds to its layer, in sixteenths of one: a smooth
     /// noise, drawn at a lattice's points and linear between them, and the cell's own.
     fn noise(&self, cell: usize) -> i64 {
-        // 24 bits.
-        let hash = |k: u64| (SplitMix64::new(self.seed ^ k).next_u64() >> 40) as i64;
         let [x, y] = self.place(cell);
         let [i, j] = [x / LATTICE, y / LATTICE];
         let [u, v] = [x % LATTICE, y % LATTICE].map(i64::from);
         let l = i64::from(LATTICE);
-        let point = |i: i32, j: i32| hash((j << 16 | i).cast_unsigned().into());
+        let point = |i: i32, j: i32| self.drawn((j << 16 | i).cast_unsigned().into());
         let sum = (l - u) * (l - v) * point(i, j)
             + u * (l - v) * point(i + 1, j)
             + (l - u) * v * point(i, j + 1)
             + u * v * point(i + 1, j + 1);
-        ((sum / (l * l) * BAYS) >> 24) + ((hash((cell as u64) << 32) * TEETH) >> 24)
+        ((sum / (l * l) * BAYS) >> 24) + ((self.own(cell) * TEETH) >> 24)
+    }
+
+    /// The noise's draw number `k`, of 24 bits.
+    fn drawn(&self, k: u64) -> i64 {
+        (SplitMix64::new(self.seed ^ k).next_u64() >> 40) as i64
+    }
+
+    /// A cell's own draw.
+    fn own(&self, cell: usize) -> i64 {
+        self.drawn((cell as u64) << 32)
+    }
+
+    /// Whether `cell`'s own draw is odd: every second one's is.
+    pub fn odd(&self, cell: usize) -> bool {
+        self.own(cell) & 1 == 1
     }
 
     /// The flow over the borders that brings each region to `target`: per pair (a, b), a < b, one of

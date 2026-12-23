@@ -131,7 +131,7 @@ impl Measured {
 }
 
 /// `value / of` in ten-thousandths, half up, at most [`WORST`]; 0 of nothing.
-fn share(value: u128, of: u128) -> u32 {
+pub(crate) fn share(value: u128, of: u128) -> u32 {
     let whole = u128::from(WORST);
     (value * whole + of / 2)
         .checked_div(of)
@@ -140,7 +140,7 @@ fn share(value: u128, of: u128) -> u32 {
 
 /// How far `a` and `b` are apart, 1 − the lesser / the greater, in ten-thousandths; 0 for two
 /// zeros.
-fn error(a: u128, b: u128) -> u32 {
+pub(crate) fn error(a: u128, b: u128) -> u32 {
     let greater = a.max(b);
     share(greater - a.min(b), greater)
 }

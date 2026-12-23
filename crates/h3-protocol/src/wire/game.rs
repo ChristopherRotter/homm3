@@ -2273,6 +2273,20 @@ pub struct GuildHero {
     pub skills: Option<[u8; 4]>,
 }
 
+/// A player's kind as the guild names it (`h3_game::PlayerKind`; TWN-TAV-009, GAM-SET-005;
+/// protocol v164, E31 T7f4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PlayerKind {
+    /// A computer's, the original's line ArrayTxt 169.
+    Warrior,
+    /// A computer's, ArrayTxt 170.
+    Builder,
+    /// A computer's, ArrayTxt 171.
+    Explorer,
+    /// A human's, ArrayTxt 172.
+    Human,
+}
+
 /// What the guild shows of one player beside the rows (`h3_game::GuildPlayer`; TWN-TAV-009,
 /// protocol v74).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -2280,6 +2294,8 @@ pub struct GuildHero {
 pub struct GuildPlayer {
     /// From level 1 its best hero.
     pub hero: Option<GuildHero>,
+    /// From level 3 its kind (v164), with or without a hero; none below.
+    pub kind: Option<PlayerKind>,
     /// From level 4 its best creature, by handle.
     pub creature: Option<u16>,
 }
@@ -2319,7 +2335,7 @@ pub enum GuildPart {
     Player {
         /// The player.
         of: u8,
-        /// Its best hero and best creature.
+        /// Its best hero, its kind and its best creature.
         shown: GuildPlayer,
     },
 }

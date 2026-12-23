@@ -7575,7 +7575,8 @@ fn a_den_of_thieves_tells_its_guild() {
     // on its own tile (the hero enters it), no answer kept. A visit without one tells none.
     use h3_map_view::engine::visits::{self, Kept, Laid, Told};
     use h3_protocol::wire::game::{
-        GameEvent, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, ThievesGuild,
+        GameEvent, GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, PlayerKind,
+        ThievesGuild,
     };
     let place = |row, of, place| GameEvent::GuildPartSeen {
         player: 0,
@@ -7587,6 +7588,7 @@ fn a_den_of_thieves_tells_its_guild() {
             hero_type: 7,
             skills: Some([1, 2, 3, 4]),
         }),
+        kind: Some(PlayerKind::Human),
         creature: Some(12),
     };
     let events = vec![
@@ -7609,6 +7611,7 @@ fn a_den_of_thieves_tells_its_guild() {
                 of: 1,
                 shown: GuildPlayer {
                     hero: None,
+                    kind: Some(PlayerKind::Warrior),
                     creature: None,
                 },
             },
@@ -7633,6 +7636,7 @@ fn a_den_of_thieves_tells_its_guild() {
             shown,
             GuildPlayer {
                 hero: None,
+                kind: Some(PlayerKind::Warrior),
                 creature: None,
             },
         ],

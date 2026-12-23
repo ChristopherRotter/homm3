@@ -57,6 +57,8 @@
 
 extern crate alloc;
 
+mod attempts;
+mod balance;
 mod cells;
 mod choose;
 mod generate;
@@ -67,6 +69,7 @@ mod junctions;
 #[cfg(feature = "lab")]
 mod lab;
 mod layout;
+mod look;
 mod mines;
 mod objective;
 mod objectives;
@@ -95,6 +98,11 @@ mod treasures;
 mod triangulation;
 mod tries;
 
+pub use attempts::{BalanceReport, FinishedReport, MAX_ATTEMPTS, Refusal, Thrown, unseated};
+pub use balance::{
+    BalanceMeasure, BalanceObjective, Crossing, Fairness, MAX_DAYS, NEVER, Pace, Prize, Site,
+    Start, StartMeasure, TravelFrame, Travels,
+};
 pub use cells::{Cell, Cells};
 pub use choose::SITE_OBJECT_WEIGHT;
 pub use generate::{
@@ -119,6 +127,12 @@ pub use layout::{
     SITE_ZONE_POSITION, SITE_ZONE_TERRAIN, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE,
     ZoneGenerator,
 };
+#[cfg(feature = "lab")]
+pub use look::scene;
+pub use look::{
+    LOOK_BLOCKS, LOOK_STATISTICS, LOOK_VERSION, LookColumn, LookFamily, LookFault, LookMeasure,
+    LookPlace, LookRow, LookScale, LookScales, LookScore, LookStatistic, LookTable, LookValues,
+};
 pub use mines::{
     Mined, RESOURCE_KINDS, SITE_MINE_PROTOTYPE, SITE_MINE_RESOURCE_CELL, SITE_MINE_SITE,
 };
@@ -128,13 +142,15 @@ pub use objective::{
 };
 pub use objectives::{
     AIMS, COST_WHOLE, Generator, LayoutReport, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK,
-    MissedBound, Objectives, Preset, RMG_OBJECTIVE_VERSION,
+    MissedBound, NormalSeas, Objectives, Preset, RMG_OBJECTIVE_VERSION,
 };
 pub use objects::{
     ARTIFACT_IDS, NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype,
     SITE_PROTOTYPE_CHOICE, Shape,
 };
 pub use obstacles::SITE_OBSTACLE_WEIGHT;
+#[cfg(feature = "lab")]
+pub use obstacles::{ObstaclePlan, PlanMark};
 pub use painter::{
     PaintFault, SITE_PICTURE, SITE_PICTURE_FLAG, SITE_PICTURE_SHAPE, SITE_ROCK_PICTURE,
     SITE_ROCK_PICTURE_SHAPE,

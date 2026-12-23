@@ -48,10 +48,11 @@ is that sub-lane's to take.
 ### E24 M8 T10 — the review list's known differences made the original's (**done** 2026-12-23)
 
 Its 19 items built the night of 2026-12-22 (the entry in `QUEUE-ARCHIVE.md`; design-m8 §8.55 to §8.60, the log's
-"M8 T10" entries). Left of it, each a stub: the ally's town screen from afar (`MCL-STUB-92`, MCL-Q195: the town and
-server lanes), a town's own window open as a view opens (`-93`), the attacker's time under the 417 box and the
-result window (`-90`), the spell book's page turns (`-96`); the "your turn" box (`-81`, MCL-Q186). Never compared: the
-audit's table (d) for M8; the kit `m8-net` settles most.
+"M8 T10" entries), and the user's answers of 2026-12-23 after it (the task bar's flash, no shield in a server's game, an
+ally's town screen from afar). Left of it, each a stub: a town's own window open as a view opens (`MCL-STUB-93`), the
+attacker's time under the 417 box and the result window (`-90`), a battle's spell book's page turns (`-96`, the client
+lane), what an ally's town serves (`-85`, MCL-Q180) and its garrison hero (`-86`, after M7's T9). Never compared: the audit's
+table (d) for M8; the kit `m8-net` settles most.
 
 ### E24 M8 T9 — the closure (left: the user's part)
 
@@ -68,6 +69,13 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
 - **M8 archived** (`E24-archive.md`) with its review list, the README's E24 row (a `shared/` pull request).
 
 ## Inbox
+
+- 2026-12-23 (the ai lane, E31 T7f4; **for `sub2/QUEUE.md` item 13, MCL-Q310: the engine's part is
+  there**): the wire's `GuildPlayer::kind` (`wire::game::PlayerKind`: `Warrior`, `Builder`, `Explorer`,
+  `Human`; protocol **v164**) is the Thieves' Guild's tactic line of each player shown, from level 3, none
+  below (TWN-TAV-009; `TWN-STUB-18` lifted). `Tactic::of` still answers from the seat's human flag, its
+  comment still names the stub: both yours. A colour handed over keeps the kind it was built with, as the
+  original's record does, so take the line from the field alone.
 
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`; **for M8, nothing to do**): **MCL-Q185** is
   answered (a) by the user: the menus' music plays on in the network lobby, as built. Do not ask it again; take it

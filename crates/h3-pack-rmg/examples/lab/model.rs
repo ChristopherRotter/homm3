@@ -53,7 +53,7 @@ pub struct Tuning {
     pub cold: f64,
     pub risk: f64,
     /// The variant `drawn`'s own.
-    pub search: crate::search::Options,
+    pub search: crate::options::Options,
 }
 
 impl Default for Tuning {
@@ -75,7 +75,7 @@ impl Default for Tuning {
             hot: 0.03,
             cold: 0.001,
             risk: 2.0,
-            search: crate::search::Options::default(),
+            search: crate::options::Options::default(),
         }
     }
 }

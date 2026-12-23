@@ -4947,9 +4947,9 @@ impl<'a> Painter<'a> {
         self.live.pressed.clone_from(&draw.pressed);
         // A computer player's turn's buttons and shield (E24 M4 T1b2).
         self.live.computer = draw.computer;
-        // Another player's turn taking the input: its shield the draw's (E24 M8 T5b2c1, T10); none
+        // Another player's turn taking the input: no shield (E24 M8 T5b2c1, MCL-Q194 (b)); nor
         // under the boxes before a human's start's redraw (E24 M7 T6c3b).
-        self.live.waiting = draw.waiting && !draw.minimap.shield;
+        self.live.waiting = draw.waiting;
         self.live.started = draw.started;
         // The lists as last shown (E24 M3 T4b).
         if self.live.kingdom != *draw.kingdom {

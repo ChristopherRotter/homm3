@@ -2560,6 +2560,8 @@ pub(crate) fn reported(
     let mut ending = leaving::Ending::default();
     // The last battle against the waiting viewer the window was called to the front for (E24 M8 T10).
     let mut called: Option<u32> = None;
+    // The window's button flashing for the viewer's turn (E24 M8, MCL-Q186 (b)).
+    let mut flash = front::Flash::default();
     // Another player's turns grafted on that the record no longer lists (E24 M8 T5b1: closed with
     // no walk the viewer saw): the view's turns past the record's.
     let mut vanished = 0_usize;
@@ -2751,6 +2753,13 @@ pub(crate) fn reported(
             && called.replace(battle) != Some(battle)
         {
             front::call(win, at, "the viewer is attacked", &mut *lines);
+        }
+        // The viewer's turn begun in a window without the focus, its end, the focus (E24 M8,
+        // design-m8 §8.53).
+        if let Some((at, own)) = replay.turned()
+            && at <= clock.ms(now)
+        {
+            flash.pass(win, (at, own && runs), clock.ms(now), &mut *lines);
         }
         // The map's clock held at a change's millisecond while its held draws show.
         if let Some((_, t)) = hold {
@@ -6323,6 +6332,7 @@ pub(crate) fn reported(
             texture.show(&mut *win, &painter, f, false)?;
         }
     }
+    flash.stop(win);
     let seconds = win.ticks_ns().saturating_sub(started) / 1_000_000;
     lines.push(win.describe());
     if let Some((library, player)) = &*audio {
