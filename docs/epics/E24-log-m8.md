@@ -2342,3 +2342,16 @@ On the user's Windows 10 PC, a server and two windows; his notes and the program
   with the facing after every command; an ally's view of a garrison exit), `setup.rs`; `h3-server`'s `setup.rs`;
   `h3-map-view`'s `engine.rs`, `engine/changes.rs`, `ending.rs`, `turn/tests.rs`, `told.rs`; `h3-client`'s
   `network/tests.rs`.
+
+### M8, the "your turn" notice and the waiting player's minimap (MCL-Q186 (b), MCL-Q194 (b)) (2026-12-23)
+
+- **The start:** the user's answers of 2026-12-23, 09:58, both exceptions to the original; the client alone, on
+  T10's merge.
+- **Built:** the window's button in the task bar flashing from the viewer's turn's start until the focus or the
+  turn's end (`h3_sdl::Window::flash`, `Loop::turned`, `window/front.rs`'s `Flash`), beside the tone, no box, no
+  window raised (design-m8 §8.53); in a server's game no shield on the minimap (`Minimap::shield`,
+  `Loop::passed` gone; `timeline/shield.rs` now `minimap.rs`: the minimap drawn on the others' turns, the
+  hot seat's and single game's shield as before) and no cover, as there was none (§8.57, §8.60).
+- **Found:** a turn that opens with an event's boxes had no tone; tone and flash come before the boxes now, as the
+  original's window (0x419F48 before 0x419FCD).
+- **Lifted:** `MCL-STUB-81` (the box is not wanted).

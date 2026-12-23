@@ -1813,7 +1813,6 @@ fn the_minimap_drawn_again_by_a_scroll_a_lift_and_each_steps_end() {
         owners: Arc::new(Vec::new()),
         walked: Arc::default(),
         fogged: Arc::default(),
-        shield: false,
     };
     let run = |l: &mut Loop, from: u32, to: u32| {
         for t in from..=to {
@@ -3320,6 +3319,7 @@ mod flags;
 mod gates;
 mod hosted;
 mod levels;
+mod minimap;
 mod moves;
 mod notices;
 mod opened;
@@ -3330,13 +3330,13 @@ mod popups;
 mod replies;
 mod run_outs;
 mod seats;
-mod shield;
 mod shipyards;
 mod sounding;
 mod targets;
 mod timeouts;
 mod told;
 mod towns;
+mod turned;
 mod turns;
 mod visits;
 mod waiting;
