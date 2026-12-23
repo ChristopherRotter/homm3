@@ -443,6 +443,9 @@ pub struct Screen<'a> {
     /// its own loop, the dialog's tick held), [`Self::window_asks`]: the cursor before it, which
     /// its close restores (`message_box`'s).
     asking: Option<Cursor>,
+    /// A window of its own loop shows over the hire (E24 M7 §7.105, [`Self::hire_covered`]): the
+    /// dialog's tick held.
+    over_hire: bool,
     /// The town list's top (the dialog's +0x4C).
     pub top: usize,
     /// The shown town's place in it (0x6AAA50).
@@ -553,6 +556,7 @@ impl<'a> Screen<'a> {
             boxed: None,
             visit: VecDeque::new(),
             asking: None,
+            over_hire: false,
             top,
             place,
             selected: None,
@@ -814,9 +818,10 @@ impl<'a> Screen<'a> {
                 self.window,
                 Some(Window::Creature | Window::Type | Window::Hire | Window::Shipyard)
             ) {
-                // Not while its question shows (E24 M7 T6d3: the box's own loop). The Shipyard's
-                // boat dialog's procedure moves the deadline the same way (E24 M7 T6e1).
-                if self.asking.is_none() {
+                // Not while its question shows (E24 M7 T6d3: the box's own loop), nor a window over
+                // the hire. The Shipyard's boat dialog's procedure moves the deadline the same way
+                // (E24 M7 T6e1).
+                if self.asking.is_none() && !self.over_hire {
                     self.window_tick(t);
                 }
             } else if self.opened.is_some() {
@@ -1022,8 +1027,8 @@ impl<'a> Screen<'a> {
     /// switch's fade out's steps, load, fade in's step and end; a build's show's dissolve and
     /// flash steps; the fort's and the Blacksmith's own deadline; the creature dialog's and a
     /// hire's idle tick over the screen (the shared deadline). None once it ended, and while a box,
-    /// a held arrow, the hall, the guild, the Transformer, a window's question or a window of the
-    /// host's without a tick of the screen's (the split dialog, the hero screen, a level-up) holds
+    /// a held arrow, the hall, the guild, the Transformer, a window's question, a window over the
+    /// hire or a window of the host's without a tick of the screen's (the split dialog, the hero screen, a level-up) holds
     /// the procedure: only an input moves those on.
     #[must_use]
     pub fn next_due(&self) -> Option<u32> {
@@ -1039,7 +1044,7 @@ impl<'a> Screen<'a> {
             self.window,
             Some(Window::Creature | Window::Type | Window::Hire | Window::Shipyard)
         ) {
-            return deadline.filter(|_| self.asking.is_none());
+            return deadline.filter(|_| self.asking.is_none() && !self.over_hire);
         }
         if let Some(opened) = &self.opened {
             let ticks = matches!(opened, windows::Opened::Fort(_) | windows::Opened::Smith(_));
@@ -1869,6 +1874,7 @@ impl<'a> Screen<'a> {
         self.visit.clear();
         self.window = None;
         self.asking = None;
+        self.over_hire = false;
         self.hall = None;
         self.show = None;
         self.built = None;

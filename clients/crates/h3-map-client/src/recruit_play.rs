@@ -516,12 +516,19 @@ impl<'a> Recruit<'a> {
     /// while a window but the modal creature dialog shows over it, or a description over that one
     /// (their loops run no procedure of the dialog's), or once closed.
     pub(crate) fn due(&self) -> Option<u64> {
-        let steps = match self.open.child() {
-            None => true,
-            Some(Child::Creature(modal)) => !modal.describes(),
-            Some(_) => false,
-        };
-        self.deadline.filter(|_| steps && self.closed.is_none())
+        self.deadline
+            .filter(|_| !self.covered() && self.closed.is_none())
+    }
+
+    /// Whether a window whose loop runs no procedure of the dialog's shows over it: any but the
+    /// creature dialog run modally (the no-room box, one held), or a description over that one.
+    /// Its host over the town screen holds the shared deadline then (`Screen::hire_covered`).
+    pub(crate) fn covered(&self) -> bool {
+        match self.open.child() {
+            None => false,
+            Some(Child::Creature(modal)) => modal.describes(),
+            Some(_) => true,
+        }
     }
 
     /// Whether a creature dialog ran modally over it since last asked (E24 M6 T9: the town

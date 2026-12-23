@@ -159,7 +159,8 @@ pub(crate) type Ally = (u16, AllyHero);
 /// it lit, the backpack's refusal and, in SoD, what a drop does on each position. The ally's hero
 /// `ally` (E24 M7 T9) is shown as its town's answer tells it, every change of it disabled as on
 /// another player's turn (`hero_screen_refresh` 0x4E2107's): the engine refuses them all
-/// (GAM-TEM-003, `MCL-Q330`; the original's screen tests the current player alone).
+/// (GAM-TEM-003; `MCL-QUIRK-200`, MCL-Q330 (a): the original's screen tests the current player
+/// alone).
 fn shown(
     fixed: &Fixed<'_>,
     s: &dyn Session,
@@ -188,7 +189,7 @@ fn shown(
     .ok_or_else(|| format!("no hero screen of hero {hero} in the view"))?;
     // Every row of the list over a meeting, an army dialog or a garrison's exchange takes its
     // hero's changes, as the engine does (GAM-MAN-001; E24 M6 T9, design §6.60).
-    // stub: MCL-STUB-221 (an ally's garrison hero's: the original takes the changes, MCL-Q330)
+    // An ally's garrison hero's none: an exploit of the original's screen (`MCL-QUIRK-200`).
     screen.waiting = fixed.waiting || ally.is_some_and(|(_, ally)| ally.hero == hero);
     if !fixed.sod {
         // The combinations' questions are SoD's (the game's +0x1F698 from 2 on, 0x4DDC13): before

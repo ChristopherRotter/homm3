@@ -2282,6 +2282,10 @@ impl<'f, 's> Hosted<'f, 's> {
             self.screen.creature_ran(at);
             hire.step_at(self.screen.deadline());
         }
+        // A window of its own loop over it holds the deadline, the overdue step at its close
+        // (design-m7 §7.105).
+        self.screen.hire_covered(at, hire.covered());
+        hire.step_at(self.screen.deadline());
         let lines = hire.report();
         let (changed, closed) = (hire.changed(), hire.closed().is_some());
         self.lines
