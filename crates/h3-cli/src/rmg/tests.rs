@@ -668,6 +668,12 @@ balance:    12.34 % (0 % is fair)
   pink, side 2      0.00 %    0.00 %   33.33 %      75.50 %  after 0.0 days
 "
     );
+    // A run that ended before its last attempt.
+    o.attempts = 6;
+    let early = "attempts:   4 of 6, none passed, as many starts shut in twice running: the least bad, \
+                 attempt 2, is kept\n";
+    assert!(finished::report_text(&o, &report).starts_with(early));
+    o.attempts = 4;
     // A map every gate passed after one was thrown away.
     let passed = FinishedReport {
         attempt: 1,

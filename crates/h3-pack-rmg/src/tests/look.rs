@@ -195,6 +195,25 @@ pub(super) fn flipped(flag: &str, profile: &str, was: bool) -> (Ruleset, RmgRule
     compile_with_core(&packs, profile).unwrap()
 }
 
+/// One in twenty is meant of every size: the original's small maps of one level differ more from each
+/// other than larger ones, most of all those of many zones, and by one scale for all sizes twelve of
+/// these eighty were refused.
+// covers: RMG-AIM-048
+#[test]
+fn small_maps_have_a_scale_of_their_own() {
+    let (core, part) = original(PROFILES[0]);
+    let table = part.look().unwrap();
+    let above = [5, 6].map(|players| {
+        let settings = settings(&choices(MapSize::Small, players, 0));
+        let maps = (0..40).map(|seed| {
+            let map = generate(core, part, &settings, seed, &mut NoTrace).unwrap();
+            table.score(&LookMeasure::new(&map)).score
+        });
+        maps.filter(|&score| score > 1_000).count()
+    });
+    assert!(above.iter().sum::<usize>() <= 4, "{above:?} of 40");
+}
+
 /// A ruleset between the profiles has no table where a flag that moves the look is not as its other
 /// ones: a limit on the look is refused, none is not. Any other flag leaves the table.
 // covers: RMG-AIM-047, RMG-AIM-049
