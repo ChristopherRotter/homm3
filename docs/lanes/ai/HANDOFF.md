@@ -24,7 +24,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 43 (39 the
   batch of 2026-12-22, 40 AI-Q101, 41 AI-Q102, 42 AI-Q98, 43 T7f5) and memory encoding v25 (`MEMORY_ENCODING_VERSION`)
-  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q105 (AI-Q104 is T7f6's), AI-QUIRK-8
+  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q105, AI-QUIRK-8
   (AI-QUIRK-1 reserved for the slips), AI-STUB-46; CPU-SIM-015, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-016,
   CPU-ARM-011, CPU-TWN-030, CPU-OBJ-018, CPU-PTH-010, CPU-PLN-013, CPU-WLK-016, CPU-TRN-008,
   CPU-TRD-006, CPU-ANS-014, GAM-BAT-019 (the adventure lane's file); the survey's §5.5 #92, §5.2 #47.
@@ -58,7 +58,8 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   **The closure** (T7f, docs only): the audit (`E31-archive.md`) found nothing of the exit missing, with three
   notes: the score by difficulty is policy 40's, the turn times are 41's, and five parts of the fair
   variant were never measured alone. Increment 7 archived, the stubs handed on, survey §5.3 and §5.4
-  marked, the queue cut to what is open. T7f6 (the map's AI tactic) beside it.
+  marked, the queue cut to what is open. Beside it T7f6 (AI-Q104): the map's AI tactic sets a computer's
+  kind (ADV-QUIRK-95; map import v43); 37 of 170 games on the 17 maps that set one play differently.
 
 ### 2026-12-21 (night) — E31 T7b2: the head-to-head harness
 

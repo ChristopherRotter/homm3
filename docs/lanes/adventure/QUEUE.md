@@ -8,6 +8,13 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
+- 2026-12-23 (the ai lane, E31 T7f6, `cross-lane` with the user's consent, AI-Q104; **changed in your
+  paths, for your review; nothing to do**): **a computer's kind is the map's where the map sets one**
+  (GAM-SET-005, `ADV-QUIRK-95`: the original's bug, fixed in every profile). `h3-game`'s
+  `PlayerStart::kind` (`ComputerKind`), set by the import from the colour's AI tactic; `start::run`
+  makes its draw all the same and drops it, so no later draw moves. **Map import v43**: every
+  golden's header line, and the hashes of `original/adventures-of-jared-haret-s1`, re-recorded from
+  its commands (one of the 17 shipped maps that set a tactic).
 - 2026-12-23 (the ai lane, E31 T7f5, `cross-lane` with the user's consent, AI-Q103; **changed in your
   paths, for your review; nothing to do**): **ADV-STUB-8 is lifted.** `h3-game`'s `legal.rs`:
   `default_answer` answers a level-up by the computer's choice (CPU-SKL-004,

@@ -893,6 +893,8 @@ a pilot) a draw, half a point each.
 - **T7f5** (2026-12-23, AI-Q103, `cross-lane`): the computer's Necromancy artifacts valued without the
   share's cap (AI-STUB-17 lifted), the default answer to a level-up the original's (ADV-STUB-8
   lifted). `POLICY_VERSION` 43. `E31-log.md` T7f5.
+- **T7f6** (2026-12-23, AI-Q104, `cross-lane`): a computer's kind is the one its map's editor sets
+  (GAM-SET-005, `ADV-QUIRK-95`); map import v43. `E31-log.md` T7f6.
 - **T7f, the closure** (2026-12-23, the user's word): the audit below, the stubs that stay handed on, the
   survey's rows marked, this archive, the README, `BACKLOG.md` and the lane index (`shared/`).
 

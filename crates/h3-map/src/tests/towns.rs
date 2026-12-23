@@ -140,7 +140,7 @@ fn a_town_is_typed_with_its_owner_and_formation() {
     );
     // The game builds them: one record per town of the static map, red's main town its own.
     let rules = &*SOD;
-    let state = h3_game::GameState::new(rules, &setup, 3).unwrap();
+    let state = GameState::new(rules, &setup, 3).unwrap();
     assert_eq!(state.adventure().map().towns(), [0, 1]);
     // A town of a colour nobody plays is refused, as every ownable object's.
     m.objects[1] = object(6, 7, 1, town_body(3));
@@ -849,7 +849,7 @@ fn a_random_hero_is_a_placed_hero_without_its_type() {
     assert_eq!(hero.details.experience, Some(1234));
     assert!(matches!(&hero.army, h3_game::HeroArmy::Custom(stacks) if stacks.len() == 1));
     // The build draws its type (TWN-SET-008, E09 T7b1): one the map allows, taken by its owner.
-    let game = h3_game::GameState::new(&SOD, &setup, 1).unwrap();
+    let game = GameState::new(&SOD, &setup, 1).unwrap();
     let drawn = game.hero(HeroId::new(0)).unwrap().hero_type;
     assert!(setup.allowed_heroes.contains(&drawn));
     // AB's spell byte beside a random hero's type: the spell alone (the type's own unknown).
@@ -884,7 +884,7 @@ fn a_main_town_generating_a_hero_gets_one_on_its_entrance() {
     // town's entrance, its id after the map's heroes.
     details(&mut m).main_town.as_mut().unwrap().generate_hero = true;
     let setup = imported(&m);
-    let game = h3_game::GameState::new(&SOD, &setup, 1).unwrap();
+    let game = GameState::new(&SOD, &setup, 1).unwrap();
     let id = HeroId::new(u16::try_from(setup.heroes.len()).unwrap());
     let hero = game.adventure().hero(id).unwrap();
     assert_eq!(
