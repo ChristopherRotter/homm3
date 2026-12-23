@@ -207,6 +207,10 @@ fn cancel_builds_nothing_and_the_right_button_nothing() {
     l.run(302, &[Action::Pointer(ON_BUILD)]).unwrap();
     l.run(303, &[Action::Release(ON_BUILD)]).unwrap();
     assert!(shown(&l).is_some());
+    // Held by the left button and the right one released over it: clicked (E24 M6 T9, §6.63).
+    l.run(304, &[Action::Press(ON_CANCEL)]).unwrap();
+    l.run(305, &[Action::RightRelease]).unwrap();
+    assert!(shown(&l).is_none());
 }
 
 #[test]

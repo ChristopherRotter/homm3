@@ -734,6 +734,15 @@ fn the_dialog_s_dismiss_asks_and_its_yes_dismisses_the_stack() {
     assert_eq!(dialog.moved(no), Answer::Nothing);
     assert_eq!(dialog.release(), Answer::Changed);
     assert!(dialog.asked.is_none());
+    // Asked again by the right button's release over the held one, its no likewise (§6.63).
+    dialog.press(dismiss);
+    assert!(dialog.holds_mouse());
+    assert_eq!(dialog.right_release(), Answer::Changed);
+    assert!(dialog.asked.is_some() && !dialog.holds_mouse());
+    assert_eq!(dialog.right_release(), Answer::Nothing);
+    dialog.press(no);
+    assert_eq!(dialog.right_release(), Answer::Changed);
+    assert!(dialog.asked.is_none());
     // Asked again; its yes by Enter: the stack dismissed.
     dialog.press(dismiss);
     dialog.release();

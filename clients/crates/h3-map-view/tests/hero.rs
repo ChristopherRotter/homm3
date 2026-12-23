@@ -1783,6 +1783,10 @@ fn the_buttons_click_the_engine_s_commands() {
     assert_eq!(click(&mut open, DISMISS).1, question);
     assert_eq!(click(&mut open, hero::QUESTS).1, Answer::Nothing);
     assert_eq!(click(&mut open, hero::EXIT).1, Answer::Exit);
+    // Held by the left button and the right one released: clicked too (§6.63).
+    let exit = centre(&open.window.message, hero::EXIT);
+    assert_eq!(open.press(exit, (false, false), &texts), Answer::Changed);
+    assert_eq!(open.right_release(&texts), Answer::Exit);
     // A button held: the moves its own, a press nothing, its release off it no click.
     let at = centre(&open.window.message, LOOSE);
     assert_eq!(open.press(at, (false, false), &texts), Answer::Changed);
@@ -1855,7 +1859,7 @@ fn the_buttons_click_the_engine_s_commands() {
     assert_eq!(key(&mut open, ESCAPE).1, Answer::Exit);
     assert_eq!(key(&mut open, 0x2C), (Answer::Nothing, Answer::Nothing));
     assert_eq!(open.typed('1', &texts), Answer::Nothing);
-    assert_eq!(open.right_release(), Answer::Nothing);
+    assert_eq!(open.right_release(&texts), Answer::Nothing);
     // A disabled button's hotkey: nothing (no Tactics known).
     screen.knows_tactics = false;
     let mut open = opened(screen.clone());
@@ -1993,7 +1997,7 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     assert_eq!(open.boxes().len(), 2);
     assert!(!open.child().unwrap().holds());
     assert_eq!(open.key(Scan::plain(0x2C), "z", &texts), Answer::Nothing);
-    assert_eq!(open.right_release(), Answer::Nothing);
+    assert_eq!(open.right_release(&texts), Answer::Nothing);
     assert_eq!(click_on(&mut open, no), Answer::Changed);
     assert!(open.child().is_none());
     let asked = click_on(&mut open, at);
@@ -2004,8 +2008,11 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     let skill = item(&open, hero::EXPERIENCE_ICON);
     press_on(&mut open, skill, false);
     assert_eq!(open.key(Scan::plain(ESCAPE), "e", &texts), Answer::Nothing);
+    // Its OK held by the left button and the right one released: clicked (§6.63).
     let ok = centre(&over(&open), message::OK);
-    assert_eq!(click_on(&mut open, ok), Answer::Changed);
+    assert_eq!(open.press(ok, (false, false), &texts), Answer::Changed);
+    assert_eq!(open.right_release(&texts), Answer::Changed);
+    assert!(open.child().is_none());
     // A right press's box held: drawn until the right release, every other input nothing.
     let held = open.press(skill, (true, false), &texts);
     opening(&mut open, held);
@@ -2015,7 +2022,7 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     assert!(!open.moved(skill, &texts));
     assert_eq!(open.key(Scan::plain(RETURN), "r", &texts), Answer::Nothing);
     assert_eq!(open.key_up("r", &texts), Answer::Nothing);
-    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.right_release(&texts), Answer::Changed);
     // A left press or release ends it too, the click dropped (`popup_run_held`, R6-5).
     for press in [true, false] {
         let held = open.press(skill, (true, false), &texts);
@@ -2027,14 +2034,14 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
         };
         assert_eq!(ended, Answer::Changed);
         assert!(open.child().is_none());
-        assert_eq!(open.right_release(), Answer::Nothing);
+        assert_eq!(open.right_release(&texts), Answer::Nothing);
     }
     // Exit's key held as the right press comes and let go under the box: no click (R5-1).
     assert_eq!(open.key(Scan::plain(RETURN), "r", &texts), Answer::Changed);
     let held = open.press(skill, (true, false), &texts);
     opening(&mut open, held);
     assert_eq!(open.key_up("r", &texts), Answer::Changed);
-    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.right_release(&texts), Answer::Changed);
     assert_eq!(open.key_up("r", &texts), Answer::Nothing);
     // A box whose picture is not laid out: none shows.
     let catapult = item(&open, WORN + 16);
@@ -2045,12 +2052,12 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     let held = open.press(first, (true, false), &texts);
     opening(&mut open, held);
     assert!(matches!(open.child(), Some(Child::Held(_))));
-    open.right_release();
+    open.right_release(&texts);
     let row = item(&open, LIST);
     let quick = open.press(row, (true, false), &texts);
     opening(&mut open, quick);
     assert!(matches!(open.child(), Some(Child::Held(_))));
-    open.right_release();
+    open.right_release(&texts);
     assert_eq!(hero::child(&mut open, &kit, &view, Opening::Quick(9)), None);
     let missing = Opening::Creature {
         slot: 5,
@@ -2086,7 +2093,7 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     assert!(open.child().unwrap().holds());
     assert_eq!(open.boxes().len(), 3);
     assert!(!open.moved(first, &texts));
-    assert_eq!(open.right_release(), Answer::Changed);
+    assert_eq!(open.right_release(&texts), Answer::Changed);
     assert_eq!(open.boxes().len(), 2);
     assert_eq!(open.press([0, 0], (true, false), &texts), Answer::Nothing);
     let dismiss = centre(&over(&open), stats::DISMISS);
@@ -2132,11 +2139,18 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
     assert_eq!(open.key(Scan::plain(RETURN), "r", &texts), Answer::Changed);
     assert!(matches!(open.key_up("r", &texts), Answer::Command(_)));
     open.refresh(window.clone(), screen.clone(), &texts);
-    split(&mut open);
-    assert_eq!(open.press(cancel, (false, false), &texts), Answer::Changed);
-    assert_eq!(open.release(&texts), Answer::Changed);
-    assert!(open.child().is_none());
-    assert_eq!(open.selection(), (None, false));
+    for right in [false, true] {
+        split(&mut open);
+        assert_eq!(open.press(cancel, (false, false), &texts), Answer::Changed);
+        let released = if right {
+            open.right_release(&texts)
+        } else {
+            open.release(&texts)
+        };
+        assert_eq!(released, Answer::Changed);
+        assert!(open.child().is_none());
+        assert_eq!(open.selection(), (None, false));
+    }
 }
 
 /// Own hero 4's artifact at `from` moved to `to` (the engine's `Manage::Artifact`).
@@ -2561,7 +2575,7 @@ fn with_an_artifact_held_the_other_presses_take_nothing() {
         open.press(row, (true, false), &texts),
         Answer::Open(Opening::Quick(0))
     );
-    assert_eq!(open.right_release(), Answer::Nothing);
+    assert_eq!(open.right_release(&texts), Answer::Nothing);
     // The army's right press and a button's still show theirs.
     assert!(matches!(
         open.press(centre(&message, FRAMES), (true, false), &texts),
@@ -2575,7 +2589,7 @@ fn with_an_artifact_held_the_other_presses_take_nothing() {
     // the held artifact back (MCL-Q226: the original's kept in play, hero_screen_proc 0x4DD5C9).
     let nowhere = [message.dialog.place[0] + 1, message.dialog.place[1] + 1];
     assert_eq!(open.press(nowhere, (true, false), &texts), Answer::Nothing);
-    assert_eq!(open.right_release(), Answer::Nothing);
+    assert_eq!(open.right_release(&texts), Answer::Nothing);
     assert_eq!(open.held().map(|h| h.place), Some(worn(0)));
     // Without the artifacts' moves a worn or carried press picks nothing up.
     let mut still = opened(a_screen());

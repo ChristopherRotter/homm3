@@ -484,6 +484,12 @@ fn the_altar_refuses_the_catapult_and_the_backpack_a_machine() {
     assert_eq!(open.release(rules().core()), Answer::Changed);
     assert_eq!(open.cursor(), Some(4));
     assert_eq!(open.sounds(), [] as [String; 0]);
+    // The OK the left button holds clicks at the right one's release too (§6.63).
+    open.give(Some(boxed.clone()));
+    assert_eq!(open.press(rules().core(), [15, 15]), Answer::Changed);
+    assert_eq!(open.right_release(rules().core()), Answer::Changed);
+    assert!(open.child().is_none());
+    open.sounds();
     open.give(Some(boxed));
     assert_eq!(open.key(Scan::plain(0x10), "Q"), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Changed);
@@ -1014,11 +1020,11 @@ fn a_sacrifice_s_level_ups_show_over_the_window() {
     let ok = [x + at[0] + size[0] / 2, y + at[1] + size[1] / 2];
     open.press(rules().core(), ok);
     assert_eq!(open.release(rules().core()), Answer::Level(None));
-    // One offer's OK takes it.
+    // One offer's OK takes it (by the right button's release over the held one, §6.63).
     open.level_up(level(1, true));
     open.press(rules().core(), ok);
     assert_eq!(
-        open.release(rules().core()),
+        open.right_release(rules().core()),
         Answer::Level(Some(SkillOffer::First))
     );
     // The engine's level-ups answered, its Altar again: the texts written, the window's order kept.

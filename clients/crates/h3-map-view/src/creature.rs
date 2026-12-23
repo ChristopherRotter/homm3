@@ -1063,8 +1063,19 @@ impl Open {
         self.modal.describes()
     }
 
-    /// The right button released: the description held closes.
+    /// Whether the mouse holds one of its buttons down, or its question's: its own loop, which the
+    /// right button's release ends as the left's does (`def_button_message` 0x456338 to 0x45644B).
+    #[must_use]
+    pub fn holds_mouse(&self) -> bool {
+        (self.asked.as_ref()).map_or_else(|| self.modal.holds_mouse(), message::Open::holds_mouse)
+    }
+
+    /// The right button released: the description held closes; a button the mouse holds clicks as
+    /// at the left's release.
     pub fn right_release(&mut self) -> Answer {
+        if self.holds_mouse() {
+            return self.release();
+        }
         let outcome = self.modal.right_release();
         self.answer(outcome)
     }

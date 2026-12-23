@@ -1611,18 +1611,19 @@ impl Open {
 
     /// The right button released: what it held closes, or the description over a creature type's
     /// dialog (so does a left press or release under it, the click dropped: `popup_run_held`
-    /// 0x602A40, design §6.52); else a button the mouse holds clicks.
+    /// 0x602A40, design §6.52); else a button the mouse holds clicks, what shows over the window's
+    /// too (design §6.63).
     /// No key's button is held under it: a right press while one is holds nothing.
     pub fn right_release(&mut self, rules: &Ruleset) -> Answer {
-        if matches!(self.child, Some(Child::Held(_))) {
-            self.child = None;
-            return Answer::Changed;
-        }
-        if let Some(Child::Creature(modal)) = &mut self.child {
-            return changed(modal.right_release() != Outcome::Nothing);
-        }
-        if self.child.is_some() || !self.levels.is_empty() {
-            return Answer::Nothing;
+        let over = self.over(&Child::right_release, &|level| {
+            if level.open.holds_mouse() {
+                level.open.release()
+            } else {
+                Outcome::Nothing
+            }
+        });
+        if let Some(answer) = over {
+            return answer;
         }
         let did = self.input.right_release(&mut self.window.shown);
         self.clicked(rules, &did)
@@ -2024,6 +2025,16 @@ impl Child {
         match self {
             Self::Box(open) => open.release(),
             Self::Creature(modal) => modal.release(),
+            Self::Held(_) => ENDED,
+        }
+    }
+
+    /// The right button released: what it holds ends; the button the mouse holds clicks.
+    fn right_release(&mut self) -> Outcome {
+        match self {
+            Self::Box(open) if open.holds_mouse() => open.release(),
+            Self::Box(_) => Outcome::Nothing,
+            Self::Creature(modal) => modal.right_release(),
             Self::Held(_) => ENDED,
         }
     }

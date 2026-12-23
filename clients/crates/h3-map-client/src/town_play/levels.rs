@@ -257,6 +257,8 @@ impl Shown {
             }
             Input::Press(point) => self.press(point),
             Input::Release(_) => self.open.release(),
+            // The button's own loop ends at either release (design-m6 §6.63).
+            Input::RightRelease(_) if self.open.holds_mouse() => self.open.release(),
             Input::KeyDown(k) => {
                 key(k).map_or(Outcome::Nothing, |by| self.open.key(message::Key::Ok, by))
             }

@@ -2678,7 +2678,15 @@ runs of the original had the HD mod, which does not wait. Branch `map-client/e24
   the casts' waits and a hosted battle's.
 - **Read:** a timed turn's clock starts after the cover's wait (0x4C781E), a network game's turn has no cover
   (0x419CAE): no server's clock is held.
-- **Left:** the battle's start sound waits either way (the client lane's `Setup` has no switch: its inbox);
-  the town's wait does not end with the window's focus.
+- **Left:** the battle's start sound waits either way (the client lane's `Setup` has no switch: its inbox).
 - **Tests:** both ways in the models, the settings and both programs' options (§6.62's list).
 - **Sounds:** none new; the rows of `NewWeek.wav` and `buildtwn.82M` name the wait.
+
+### M6 T9, the rest: the focus, the held button, the Altar's book, the own Shipyard (2026-12-23)
+
+Branch `map-client/e24-m6-t9-rest`, from the waits' head: the last known differences of M6's windows (the
+coordinator, 2026-12-23), each its own commit.
+
+- **The focus ends the town's wait too:** one rule for the map and the town (`h3_map_view::waits`, §6.62).
+- **A button the left button holds clicks at the right one's release** in every window and box of the map
+  (§6.63): one procedure in the original, one rule here.

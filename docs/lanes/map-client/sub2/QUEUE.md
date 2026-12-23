@@ -89,8 +89,13 @@ Never compared (record or read, then the same): the audit's table (d) for M7, ni
   look**): the town's shows wait for `buildtwn.82M` where it is heard, as the original (`wait_for_sample` at
   0x5D6E6A after a build and the Shipyard's ship, 0x5D843C after a hire): `Screen::sample_heard`,
   `Show::waits`, `town_play::Fixed::build` (design-m6 §6.62; the player's `wait_for_sounds` turns it off). A
-  recording gives no length, so your captures are as they were. *Provisional:* the wait does not end when the
-  window loses its focus, the map's do.
+  recording gives no length, so your captures are as they were. The focus lost ends it as the map's
+  (`Screen::focus`, `Screen::cut`; the host tells it by `Dialog::focus`).
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-rest`; **for `map-client/e24-m7-t9-press`**):
+  a DEF button the left button holds clicks at the right button's release too (`def_button_message` 0x456338,
+  CLT-Q72 (a), design-m6 §6.63). Built in every dialog over the town screen (the creature, split, boat, gate and
+  level-up dialogs, M6's windows). **Yours:** the town screen's own boxes and buttons, and its fort's, guild's and
+  hall's, which act at the click in the model your branch rewrites.
 
 - 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9`; **for `map-client/e24-m7-t9-press`,
   whoever merges second**): `town_play::Playing::input_of` ends a held box at the left button's press

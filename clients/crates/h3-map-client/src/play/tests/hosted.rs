@@ -1074,6 +1074,45 @@ fn a_description_is_held_over_every_window_s_creature_dialog() {
 }
 
 #[test]
+fn a_button_the_left_button_holds_clicks_at_the_right_one_s_release_in_every_window() {
+    // E24 M6 T9 (design-m6 §6.63; `def_button_message` 0x45632D to 0x45644B, CLT-Q72 (a)): each
+    // window's closing button found from the bottom up by its press sample, held by the left button
+    // and let go by the right one: the window closes. The spell book has no such button.
+    for hosts in WINDOWS.iter().filter(|h| h.name != "book") {
+        let name = hosts.name;
+        with_window(hosts, UNLIMITED, |window, _| {
+            let mut points = (6..600)
+                .step_by(12)
+                .rev()
+                .flat_map(|y| (6..800).step_by(12).map(move |x| (x, y)));
+            let closes = points.find(|&at| {
+                window.input(&point(at), BEGAN + 50);
+                window.sounds();
+                let press = Event::Click { down: true, at };
+                window.input(&Input::Event(press, None), BEGAN + 60);
+                if window.sounds().is_empty() {
+                    let release = Event::Click { down: false, at };
+                    window.input(&Input::Event(release, None), BEGAN + 60);
+                } else {
+                    assert_eq!(window.closed(), None, "{name}: closed by the press");
+                    right(window, false);
+                }
+                // What opened over the window (a box, a creature's dialog, the Tavern's Thieves'
+                // Guild): closed.
+                let over = window.boxed()
+                    || window.cursor_frame().is_some()
+                    || told(&window.report(), "Guild opened");
+                if window.closed().is_none() && over {
+                    key(window, BEGAN + 60, Key::Return);
+                }
+                window.closed().is_some()
+            });
+            assert!(closes.is_some(), "{name}: {:?}", window.report());
+        });
+    }
+}
+
+#[test]
 fn a_hire_that_leaves_its_dialog_open_tells_the_map_the_army_at_once() {
     // E24 M6 T9 (`recruit_dialog_proc` 0x550CDE): a Golem Factory's purchase: the visitor's army
     // told the map once, the dialog open; none at its opening, a selection or its close.

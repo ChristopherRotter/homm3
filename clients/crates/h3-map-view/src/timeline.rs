@@ -9690,7 +9690,8 @@ impl Loop {
     /// and move a held button on or off; its presses and releases and its keys (Enter Build,
     /// Escape Cancel) go to its buttons, a button pressed drawn with its sound. Build answers the
     /// question's OK, Cancel its Cancel ([`Loop::answer`]), the dialog gone first (live, an answer
-    /// the host has not given asked of it, as a hosted box's). Every other message (the right
+    /// the host has not given asked of it, as a hosted box's). The right button's release ends a
+    /// button's hold as the left's (its own loop, design-m6 §6.63); every other message (the right
     /// button's among them: the procedure has none) is dropped.
     fn shipyard_act(
         &mut self,
@@ -9715,6 +9716,7 @@ impl Loop {
             let answer = match half {
                 Action::Press(at) => open.press(at),
                 Action::Release(_) => open.release(),
+                Action::RightRelease if open.window.holds_mouse() => open.release(),
                 Action::Pointer(at) => open.moved(at),
                 Action::BoxKey(key) => open.key(key, key_name(key)),
                 Action::BoxKeyUp(key) => open.key_up(key_name(key)),

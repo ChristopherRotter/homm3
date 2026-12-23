@@ -5393,8 +5393,7 @@ The recordings and the comparisons always wait (a replay reads no player's setti
 (`Loop::cover_heard`: at the view's start and whenever it changes, by the sound volume or the device), none
 where it is not heard; at the OK `Loop::cover_sample` takes the last told, else the recording's own length
 (`HandOver::sample`), so the `seat-*` sequences and play run one path. The wait ends with the sound, 4 000 ms
-after the OK or as the window's focus goes (`sound_focus_lost` 0x599C40 stops the sample), then the rest of
-the sound is cut (`Cue::CoverEnd`). A click made meanwhile is taken after it, in order. The headless check
+after the OK or as the window's focus goes (`sound_focus_lost` 0x599C40), then the rest of the sound is cut (`Cue::CoverEnd`). A click made meanwhile is taken after it, in order. The headless check
 replays the same facts (`Hosted::covers`, `Hosted::runs_on`).
 
 - **A timed turn:** the time does not run during the wait, in the original (`turn_timer_start` 0x4C78F0 comes
@@ -5403,8 +5402,11 @@ replays the same facts (`Hosted::covers`, `Hosted::runs_on`).
   server's clock is held. A cast's, a build's and the battle's wait hold the one window's picture alone: the
   session is served as before.
 - **The town:** the new building stands with its outline until `buildtwn` ends, then what followed at once
-  before (`Screen::sample_heard`, given at the town's opening). *Provisional:* that wait does not end with the
-  window's focus, the map's do.
+  before (`Screen::sample_heard`, given at the town's opening).
+- **The focus:** one rule for the map and the town (`h3_map_view::waits`: the original's is one function, and
+  the real library answers 8, not 4, for a sample the lost focus stopped): lost, the wait ends at once and what
+  is left of the sound is cut; lost and regained before the wait, the sound plays on that much later. A hosted
+  dialog is told the focus by its host (`Dialog::focus`), the town's cut sample comes back as `Dialog::cut`.
 - **The battle, off:** play gives its ground no samples' lengths, so nothing in it waits, its sounds played all
   the same (`Battles::waits`).
 
@@ -5414,3 +5416,26 @@ replays the same facts (`Hosted::covers`, `Hosted::runs_on`).
 (`a_show_waits_for_its_sample_where_it_is_heard`); `h3-map-client`'s `dialogs/tests.rs`
 (`the_waits_for_sounds_read_from_the_settings_file_s_table_on_by_default`) and both programs' options.
 **Sounds:** none new; the rows of `NewWeek.wav` and `buildtwn.82M` say the wait.
+
+## 6.63 A button the left button holds clicks at the right one's release too (M6 T9, 2026-12-23)
+
+The user's answer for the battle (CLT-Q72 (a)), now for every window of the map. **One procedure for every DEF
+button** (`def_button_create` 0x455EF0, whose handler is `def_button_message` 0x456190; the message box's own
+buttons are made by it too, 0x4F6D10 in `message_box_build`): from the press on the button runs its own loop
+(0x456338 to 0x45644B), which takes every message and leaves only at a kind 0x10 (the left button up,
+0x45632D, 0x456448) or 0x40 (the right button up, 0x456338). Both go to 0x456451: a button still drawn down is
+drawn up and answers its click. So nothing tells the two apart, and a right press under the hold opens nothing.
+
+- **Before:** the windows with buttons of their own had it (the Altar, the Hill Fort, the University, the
+  Tavern, the markets, the Thieves' Guild, the view of the world), and the map's boxes; not the boxes and
+  dialogs over a window, nor the hero screen, the meeting, the army and recruit dialogs, the split dialog, the
+  boat dialog, the town's level-up, boat, gate and split dialogs, the spell book's box, the puzzle's.
+- **Ours:** at the right button's release a window whose button the mouse holds (`message::Open::holds_mouse`,
+  of what shows on top) runs its left release. A scroll bar and a picture are no DEF buttons: as before.
+- **Not here:** the town screen's own boxes and buttons (the town's sub-lane rewrites its left button,
+  `map-client/e24-m7-t9-press`: its inbox).
+- **Tests:** each model's (`tests/altar.rs`, `army.rs`, `army_open.rs`, `book.rs`, `creature.rs`, `hero.rs`,
+  `hill_fort.rs`, `market.rs`, `meeting.rs`, `recruit.rs`, `university.rs`, `timeline/tests/shipyards.rs`,
+  `h3_ui`'s `stats`), and play's over twelve windows,
+  `a_button_the_left_button_holds_clicks_at_the_right_one_s_release_in_every_window`.
+- **Sounds:** none new (the press's `button.wav` is at the press).
