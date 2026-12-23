@@ -23,8 +23,8 @@ use h3_map_view::levels::{self, LevelUp, Offer};
 use h3_map_view::situation::Situation;
 use h3_protocol::map::game::{command_to_engine, events, observe};
 use h3_protocol::wire::game::{
-    AdventureCommand, AltarAnswer, Answer as WireAnswer, Decision, GameCommand, GameEvent,
-    GameObservation, Pos, SkillOffer,
+    AdventureCommand, AltarAnswer, Answer as WireAnswer, ArtifactPlace as WirePlace, Decision,
+    GameCommand, GameEvent, GameObservation, MovedArtifact, Pos, SkillOffer,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -658,6 +658,29 @@ fn escape_is_done_s_in_the_fixed_profile_alone() {
             assert!(moves.is_empty() && open.stage().held().is_none());
         }
     }
+}
+
+#[test]
+fn the_book_s_question_names_what_the_window_holds_elsewhere() {
+    // `altar_worn_click` 0x5632A0: a carried helm put on, the worn one on the cursor.
+    let spec = "experience = 0, map_army = [[0, 10]], worn = [[0, 19]], backpack = [20]";
+    let game = Game::new(0, spec);
+    let mut open = open(&game.view, Bugs::Fixed).unwrap();
+    assert_eq!(open.moved_artifacts(), []);
+    click(&mut open, altar::BACKPACK);
+    click(&mut open, worn(0));
+    assert_eq!(open.cursor(), Some(19));
+    let on = u16::try_from(positions()[0]).unwrap();
+    let mut moved = open.moved_artifacts();
+    moved.sort_unstable_by_key(|moved| moved.to);
+    let off = |from, to| MovedArtifact { from, to };
+    assert_eq!(
+        moved,
+        [
+            off(WirePlace::Worn { position: on }, None),
+            off(WirePlace::Backpack { index: 0 }, Some(on)),
+        ]
+    );
 }
 
 #[test]
