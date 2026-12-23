@@ -3,8 +3,8 @@
 //! hold on what is kept.
 
 use h3_rmg::{
-    FinishedReport, GeneratedMap, MapFormat, MapSize, Monster, NoTrace, Objectives, Prize,
-    Settings, Travels, generate, guard_creatures,
+    FinishedReport, GenerateError, GeneratedMap, MapFormat, MapSize, Monster, NoTrace, Objectives,
+    Prize, Settings, StepState, Trace, Travels, generate, guard_creatures,
 };
 use proptest::prelude::*;
 
@@ -60,6 +60,35 @@ fn redraws(trace: &Tries) -> Vec<&[(u32, u32)]> {
     (from.iter().zip(to))
         .map(|(&from, to)| &trace.draws[from..to])
         .collect()
+}
+
+/// A trace that stops the run after step 5 of its first redraw.
+#[derive(Default)]
+struct StopsRedrawing(bool);
+
+impl Trace for StopsRedrawing {
+    fn draw(&mut self, _site: u32, _value: u32) {}
+
+    fn step_end(&mut self, _step: u8, _state: StepState<'_>) {}
+
+    fn redraw_begins(&mut self, number: u8) {
+        assert_eq!(number, 1);
+        self.0 = true;
+    }
+
+    fn stop_after(&self) -> Option<u8> {
+        self.0.then_some(5)
+    }
+}
+
+// covers: RMG-AIM-030
+/// A trace that stops the run in a redraw ends it, though the first map was made.
+#[test]
+fn a_run_stopped_in_a_redraw_has_no_map() {
+    let packs = original("base:faithful");
+    let s = tried(2, 0, settings(&choices(MapSize::Small, 2, 0)));
+    let stopped = generate(&packs.0, &packs.1, &s, 1, &mut StopsRedrawing::default());
+    assert_eq!(stopped, Err(GenerateError::Stopped { step: 5 }));
 }
 
 // covers: RMG-AIM-030

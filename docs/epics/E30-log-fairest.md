@@ -11,13 +11,21 @@
   chance of one in six, as the original draws it for the value the guard was made for, `Objectives.recounts`
   times, each time from the fairest counts so far. Creature and place stay, so the look does too.
 - **Another redraw comes before another attempt:** all of an attempt's redraws are made before its map is
-  judged. No more than the preset's are made for a refused layout: of 202 attempts the first map was refused in
-  15; the next redraw passed in 7 of them, a further one in 12 of 72, a new attempt in about 93 of 100.
+  judged, and while no map of the layout passes the gates up to two more follow (`RESCUES`), one at a time.
+  Counted on 247 cases of two to eight players with ten redraws and one attempt: 20 layouts had their first map
+  refused (12 by the look, 8 by `shut`); the next one passed in 10, the third in 4 of the other 10, the fourth in
+  3 of 6, later ones in 1 of 9. A redraw costs two fifths of an attempt. A new attempt passes in 44 of 69 such
+  cases (`examples/gates.rs`), so two and then a new layout. With no redraws asked for there are none of these: a
+  custom map without tries is the one it was.
+- **What a redraw can mend:** a refused look nearly always. On 21 refused small maps of one level ten redraws
+  brought 20 under the limit, whatever statistic was the farthest (obstacles, roads, open squares, the picture
+  repeated): steps 7 to 15 make it, not the layout. So the look's verdict cannot be foretold after step 6.
 - **The report is the kept map's:** the layout's report is measured again after the redraw's step 6. The report
   of the finished map says what every redraw got, which was kept, how many recounts were, and the balance
   before and after; the CLI prints a line each (`redraws:`, `recounts:`), the provenance has `--redraws` and
   `--recounts`.
-- **Built, the presets:** both numbers by map size and levels. `sod:fair` is a `[[variant]]` of `sod:default`:
+- **Built, the presets:** both numbers by map size and levels and by the ruleset's flag `partition_units`, as the
+  work (decision 25). `sod:fair` is a `[[variant]]` of `sod:default`:
   its own redraws and recounts, all else the default's, so the days between two starts, the bound on `shut`,
   the seas and the layout's work can never differ between the two.
 - **Built, the cap:** redraws and recounts are part of what a whole run may cost (`Objectives::run_work`), a
