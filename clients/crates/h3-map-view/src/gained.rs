@@ -13,8 +13,8 @@
 //!   visit's box and before what follows it (the object's removal, the levels: `visit_artifact`
 //!   0x49F7E0, `visit_treasure_chest`, `visit_wagon`, `bank_battle_reward`), so the question
 //!   follows the visit's boxes; `grant_rewards` 0x49FA90 (Pandora's Box) gives each artifact as
-//!   it lists it, before the box that shows it ([`shows_at`]). The rest of the visit is the
-//!   question's answer, a yes' and a no's alike.
+//!   it lists it, before the box that shows it, a box's eighth after it; several in the gifts'
+//!   order ([`places`]). The rest of the visit is the question's answer, a yes' and a no's alike.
 //!
 //! *Provisional* (the agent's): the question is the visit's own next question
 //! ([`crate::timeline::Question`]), hosted in play (the host's assembly before the rest shows),
@@ -40,12 +40,12 @@ use crate::timeline::{Answer, Found, Question};
 pub const FIRST: u8 = 0x80;
 
 /// A combination a gain completed, to ask the assembly of.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Completed {
     /// The combination's number.
     pub whole: u32,
-    /// The part gained that completed it.
-    pub part: u32,
+    /// Its parts gained and worn: the last given completed it.
+    pub parts: Vec<u32>,
 }
 
 /// Hero `hero`'s details in `view`; none for a hero not the viewer's own.
@@ -103,16 +103,22 @@ pub fn completed(
         }
     }
     let holds = |part: &u16| now.iter().any(|a| a.artifact == *part);
-    more(now.iter(), was.iter())
-        .into_iter()
-        .filter_map(|part| {
-            let (whole, parts) = combination_of(core, part)?;
-            (parts.iter().all(holds) && remembered.insert(whole)).then_some(Completed {
+    let mut done: Vec<Completed> = Vec::new();
+    for part in more(now.iter(), was.iter()) {
+        let Some((whole, parts)) = combination_of(core, part) else {
+            continue;
+        };
+        let part = u32::from(part);
+        if let Some(asked) = done.iter_mut().find(|d| d.whole == whole) {
+            asked.parts.push(part);
+        } else if parts.iter().all(holds) && remembered.insert(whole) {
+            done.push(Completed {
                 whole,
-                part: u32::from(part),
-            })
-        })
-        .collect()
+                parts: Vec::from([part]),
+            });
+        }
+    }
+    done
 }
 
 /// The engine's worn position of a part of combination `whole` on a hero of `details` (the
@@ -129,24 +135,67 @@ pub fn part_at(core: &Ruleset, details: &HeroDetails, whole: u32) -> Option<u16>
         .and_then(|at| u16::try_from(at).ok())
 }
 
-/// The first of a reward's boxes `boxes` that shows artifact `part` by the artifacts' DEF `def`
-/// (`grant_rewards` gives it before that box); past the last, none.
+/// The pictures a reward's box holds (`grant_rewards` 0x4A0458: a box of eight is shown before its
+/// eighth artifact is given).
+const REWARD_SLOTS: usize = 8;
+
+/// The gains `asked` of one answer in the order of their gifts, each with the count of the
+/// answer's boxes `boxes` shown before its question: their artifacts' pictures (by the artifacts'
+/// DEF `def`) are in the gifts' order. Pandora's rewards' (`granted`, `grant_rewards` 0x49FA90)
+/// comes before the box that shows its last part, or after it where that is the box's eighth picture;
+/// every other visit's after all of its boxes. A part no box shows comes last.
 #[must_use]
-pub fn shows_at<'a>(
-    boxes: impl ExactSizeIterator<Item = &'a MessageBox>,
+pub fn places<'a>(
+    boxes: impl IntoIterator<Item = &'a MessageBox>,
     def: &str,
-    part: u32,
-) -> usize {
-    let most = boxes.len();
-    boxes
-        .enumerate()
-        .find(|(_, shown)| {
-            shown.dialog.items.iter().any(|item| match item {
-                Item::Def(d) => d.frame == part && d.def.as_deref() == Some(def),
-                _ => false,
-            })
-        })
-        .map_or(most, |(at, _)| at)
+    granted: bool,
+    asked: Vec<Completed>,
+) -> Vec<(usize, Completed)> {
+    let mut most = 0;
+    // Each artifact's picture: its box, its place in it, the artifact.
+    let mut shown: Vec<(usize, usize, u32)> = Vec::new();
+    for (at, of) in boxes.into_iter().enumerate() {
+        most = at + 1;
+        let pictures = of.dialog.items.iter().filter_map(|item| match item {
+            Item::Def(d) if d.def.as_deref() == Some(def) => Some(d.frame),
+            _ => None,
+        });
+        shown.extend(pictures.enumerate().map(|(nth, frame)| (at, nth, frame)));
+    }
+    // Its last part's gift: each part's first picture, the last of them.
+    let given = |part: &u32| {
+        let found = shown.iter().find(|(.., frame)| frame == part);
+        found.map_or((most, 0), |&(at, nth, _)| (at, nth))
+    };
+    let mut placed: Vec<((usize, usize), Completed)> = asked
+        .into_iter()
+        .map(|gain| (gain.parts.iter().map(given).max().unwrap_or((most, 0)), gain))
+        .collect();
+    placed.sort_by_key(|(at, gain)| (*at, gain.whole));
+    let before = |(at, nth): (usize, usize)| {
+        if granted {
+            (at + usize::from(nth + 1 >= REWARD_SLOTS)).min(most)
+        } else {
+            most
+        }
+    };
+    placed
+        .into_iter()
+        .map(|(at, gain)| (before(at), gain))
+        .collect()
+}
+
+/// The answer a recorded question `question` has (a record's: its own alone), its rest.
+pub fn own(question: &mut Question) -> Option<&mut Answer> {
+    [&mut question.yes, &mut question.second, &mut question.no]
+        .into_iter()
+        .find_map(Option::as_mut)
+}
+
+/// What is left of `answer` after the first `asked` of its next questions, each a record's
+/// ([`own`]): where a gain's next question of the same answer is posed.
+pub fn rest_after(answer: &mut Answer, asked: usize) -> Option<&mut Answer> {
+    (0..asked).try_fold(answer, |rest, _| own(rest.then.as_mut()?))
 }
 
 /// `answer` cut before its box `at` (past the last: after them all) by a gain's question: `ask`

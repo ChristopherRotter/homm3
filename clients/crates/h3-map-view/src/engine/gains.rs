@@ -15,7 +15,7 @@ use h3_protocol::wire::game::{GameCommand, GameObservation, HeroDetails, Manage}
 use crate::gained::{Completed, combination_of, completed, details};
 
 /// A visit's gain's question in a record.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Gained {
     /// The visit's place among [`super::Played::visits`].
     pub visit: usize,
