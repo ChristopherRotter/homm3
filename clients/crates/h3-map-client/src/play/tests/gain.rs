@@ -96,8 +96,10 @@ fn a_gain_s_combination_is_asked_once_and_assembled_when_the_engine_takes_it() {
     assert_eq!(viewed.answer(0, market(buy)).unwrap(), None);
     let done = before.asked(&mut viewed);
     assert_eq!(
-        done.iter().map(|c| (c.whole, c.part)).collect::<Vec<_>>(),
-        [(131, 95)]
+        done.iter()
+            .map(|c| (c.whole, c.parts.clone()))
+            .collect::<Vec<_>>(),
+        [(131, vec![95])]
     );
     // Its yes waits for the market's leave, then the engine assembles it.
     let worn = |viewed: &dyn crate::window::Session| {

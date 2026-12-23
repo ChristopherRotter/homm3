@@ -53,8 +53,8 @@ pub(super) fn invisible(
     for &viewer in viewers {
         let world = world_of(rules, state, viewer, shown);
         assert_eq!(
-            world.observe(&rules.0, &rules.1, viewer),
-            state.observe(&rules.0, &rules.1, viewer),
+            world.observe(&rules.0, &rules.1, &[], viewer),
+            state.observe(&rules.0, &rules.1, &[], viewer),
             "{viewer:?}"
         );
         assert!(
@@ -71,10 +71,10 @@ pub(super) fn one_world(
     states: &[AdventureState],
     shown: &WorldShown<'_>,
 ) -> AdventureState {
-    let seen = states[0].observe(&rules.0, &rules.1, RED);
+    let seen = states[0].observe(&rules.0, &rules.1, &[], RED);
     let world = world_of(rules, &states[0], RED, shown);
     for (n, state) in states.iter().enumerate() {
-        assert_eq!(state.observe(&rules.0, &rules.1, RED), seen, "{n}");
+        assert_eq!(state.observe(&rules.0, &rules.1, &[], RED), seen, "{n}");
         assert!(world_of(rules, state, RED, shown) == world, "{n}");
         invisible(rules, state, &[RED, BLUE, NOBODY], shown);
     }

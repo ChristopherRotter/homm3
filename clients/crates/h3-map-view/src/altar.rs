@@ -54,7 +54,7 @@ use h3_heroes::{
 };
 use h3_protocol::wire::game::{
     self as wire, AltarAnswer, AltarWindow, Answer as WireAnswer, ArtifactAt, Decision,
-    GameCommand, GameObservation, Manage, SkillOffer,
+    GameCommand, GameObservation, Manage, MovedArtifact, SkillOffer,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -984,6 +984,19 @@ impl Open {
         &self.stage
     }
 
+    /// The artifacts the hero wears otherwise than in the engine ([`Stage::moved`]), as the spell
+    /// book's question takes them (`GameQuery::Book`).
+    #[must_use]
+    pub fn moved_artifacts(&self) -> Vec<MovedArtifact> {
+        let moved = self.stage.moved().into_iter();
+        moved
+            .map(|(from, to)| MovedArtifact {
+                from: wire_place(from),
+                to: to.map(|q| u16::try_from(q).unwrap_or(u16::MAX)),
+            })
+            .collect()
+    }
+
     /// The amounts on the altar by slot.
     #[must_use]
     pub const fn amounts(&self) -> [u32; SLOT_COUNT] {
@@ -1611,18 +1624,19 @@ impl Open {
 
     /// The right button released: what it held closes, or the description over a creature type's
     /// dialog (so does a left press or release under it, the click dropped: `popup_run_held`
-    /// 0x602A40, design §6.52); else a button the mouse holds clicks.
+    /// 0x602A40, design §6.52); else a button the mouse holds clicks, what shows over the window's
+    /// too (design §6.63).
     /// No key's button is held under it: a right press while one is holds nothing.
     pub fn right_release(&mut self, rules: &Ruleset) -> Answer {
-        if matches!(self.child, Some(Child::Held(_))) {
-            self.child = None;
-            return Answer::Changed;
-        }
-        if let Some(Child::Creature(modal)) = &mut self.child {
-            return changed(modal.right_release() != Outcome::Nothing);
-        }
-        if self.child.is_some() || !self.levels.is_empty() {
-            return Answer::Nothing;
+        let over = self.over(&Child::right_release, &|level| {
+            if level.open.holds_mouse() {
+                level.open.release()
+            } else {
+                Outcome::Nothing
+            }
+        });
+        if let Some(answer) = over {
+            return answer;
         }
         let did = self.input.right_release(&mut self.window.shown);
         self.clicked(rules, &did)
@@ -1827,6 +1841,15 @@ impl Open {
         true
     }
 
+    /// The spell book over the window ([`Opening::Book`], its host's) closed with the mouse at
+    /// `point`, by a key (`keyed`) or by the mouse: the item under it looked at again as after any
+    /// close.
+    pub fn back(&mut self, point: [i32; 2], keyed: bool) {
+        (self.mouse, self.keyed) = (point, keyed);
+        self.hovered = None;
+        self.hover_again();
+    }
+
     /// The status line written for the item under the mouse after a close or an answer the mouse
     /// gave ([`Self::keyed`]: none after a key's).
     fn hover_again(&mut self) {
@@ -2024,6 +2047,16 @@ impl Child {
         match self {
             Self::Box(open) => open.release(),
             Self::Creature(modal) => modal.release(),
+            Self::Held(_) => ENDED,
+        }
+    }
+
+    /// The right button released: what it holds ends; the button the mouse holds clicks.
+    fn right_release(&mut self) -> Outcome {
+        match self {
+            Self::Box(open) if open.holds_mouse() => open.release(),
+            Self::Box(_) => Outcome::Nothing,
+            Self::Creature(modal) => modal.right_release(),
             Self::Held(_) => ENDED,
         }
     }

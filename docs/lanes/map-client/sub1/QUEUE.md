@@ -12,24 +12,16 @@ battle's spell book and creature dialog moved into `h3-ui` (the client lane's), 
 added to the engine's view (the adventure and server lanes'). Each window replaces its notice
 (`MCL-STUB-7`, narrowed in the task that builds it).
 
-### The profiles' next pass — MCL-Q249 (b)
+### E24 M6 T9's rest — a drop onto a combination with both backpacks full, the network host's start question
 
-- **Scope:** under `strict-fixed` (without `ADV-QUIRK-88`) the view of the world shows an explored
-  tile's object and the hero over it both, as it does an unexplored one's: the window is given the
-  game's profile (`GameManifest::profile`'s quirks) and play's own sights keep the object's symbol
-  under the hero's. Where: `h3_map_view::world` (`world::told` and the sights of the viewer's own
-  view), `crate::world_play` (`Hosted::open`); design-m6 §6.47.
-- **Acceptance:** tested in both profiles; `faithful` unchanged (`h3map.py world --drawn` the same).
-- **Depends on:** T6g. **Status:** waiting for the lane's next pass over the profiles (the user,
-  2026-12-22).
-
-### E24 M6 T9, the second pull request — the facts, the chat
-
-- **Scope:** what T9 left to an engine or wire change the user agreed to (2026-12-22), and the exchange screen's
-  chat: `MCL-STUB-142`, `-144`, `-145`, `-147` (`map-client/e24-m6-t9-facts`, protocol v163), `-153`
-  (`map-client/e24-m6-t9-chat`). T9's five joined parts: done 2026-12-23 (the log's "M6 T9" entries).
-- **Acceptance:** each as the original's, its stub gone; `h3map.py drawn` unchanged but where it says so.
-- **Depends on:** `map-client/e24-m6-t9`. **Status:** in progress on their branches.
+- **Scope:** the original's swap with nothing lost: the artifact on, the combination on the cursor until it has a place,
+  nothing sent before: one engine command, all of it or none, the read with the same list, the replay format's step
+  (`MCL-STUB-142`, MCL-Q264). The wire tells a new game's artifact bonus's owner which artifact it was, so that a
+  network game's host is asked (`MCL-STUB-148`, MCL-Q265 (1)). Both on `map-client/e24-m6-t9-swap`, which holds a draft
+  of the read, not built.
+- **Acceptance:** both backpacks at 64: the drop, the combination to each place the original lights, back onto its
+  position, every close, the turn's time running out with it held, a refusal leaving both heroes as they were.
+- **Depends on:** `map-client/e24-m6-t9-second`. **Status:** `ready` (the user's yes, 2026-12-23).
 
 ### E24 M6's archive
 

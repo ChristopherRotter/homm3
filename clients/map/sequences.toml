@@ -2615,6 +2615,22 @@ inputs = [
 script = ["0 move 0 13,12,0", "0 answer offer accept", "0 assemble 0 6"]
 
 [[sequence]]
+id = "game-gain-eight"
+situation = "game-gain-eight"
+ms = 3600
+seed = 1
+why = "Pandora's Box with nine artifacts, its eighth and its ninth each a combination's last part: its question, Enter, the box of eight, Enter, the first assembly's question after that box, Enter, the second's before the ninth's box, Escape, that box, Enter, the Box taken"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+    { at = 1400, keydown = "Return" }, { at = 1460, keyup = "Return" },
+    { at = 1800, keydown = "Return" }, { at = 1860, keyup = "Return" },
+    { at = 2200, keydown = "Escape" }, { at = 2260, keyup = "Escape" },
+    { at = 2600, keydown = "Return" }, { at = 2660, keyup = "Return" },
+]
+script = ["0 move 0 13,12,0", "0 answer offer accept", "0 assemble 0 6"]
+
+[[sequence]]
 id = "game-level"
 situation = "game-level"
 ms = 2600
@@ -3516,6 +3532,90 @@ inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
     { at = 800, keydown = "Return" }, { at = 860, keyup = "Return" },
 ]
+
+# An own Shipyard clicked from afar (E24 M6 T9; design-m6 §6.65): the mouse over its body (5, 7) shows
+# the ship (click mode 8), its click `shipyard_use_case` 0x4085A8: `visit_shipyard` without a walk, then
+# the minimap, the view and the terrain's music.
+
+[[sequence]]
+id = "shipyard-click"
+situation = "seq-shipyard"
+ms = 1600
+hero_speed = 4
+seed = 7
+why = "Red's own Shipyard clicked from below it: its boat dialog, Build clicked: the boat built, the price paid; the mouse moved off it"
+inputs = [
+    { at = 100, pointer = [184, 248] }, { at = 200, click = [184, 248] },
+    { at = 500, pointer = [309, 433] }, { at = 700, click = [309, 433] },
+    { at = 1200, pointer = [700, 300] },
+]
+
+
+[[sequence]]
+id = "shipyard-click-cancel"
+situation = "seq-shipyard"
+ms = 1200
+hero_speed = 4
+seed = 7
+why = "the same clicked, closed by Escape: nothing built"
+inputs = [
+    { at = 100, pointer = [184, 248] }, { at = 200, click = [184, 248] },
+    { at = 700, keydown = "Escape" }, { at = 760, keyup = "Escape" },
+]
+
+
+[[sequence]]
+id = "shipyard-click-taken"
+situation = "seq-shipyard-taken"
+ms = 1200
+hero_speed = 4
+seed = 7
+why = "a Shipyard clicked with an empty boat on its boat tile: GENRLTXT 52, closed by Enter"
+inputs = [
+    { at = 100, pointer = [184, 248] }, { at = 200, click = [184, 248] },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]
+
+
+[[sequence]]
+id = "shipyard-click-poor"
+situation = "seq-shipyard-poor"
+ms = 1200
+hero_speed = 4
+seed = 7
+why = "a Shipyard clicked with 900 gold: GENRLTXT 330, closed by Enter"
+inputs = [
+    { at = 100, pointer = [184, 248] }, { at = 200, click = [184, 248] },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]
+
+
+[[sequence]]
+id = "shipyard-click-blocked"
+situation = "seq-shipyard-blocked"
+ms = 1200
+hero_speed = 4
+seed = 7
+why = "a Shipyard without a boat tile clicked: GENRLTXT 135 with the selected hero's name, closed by Enter"
+inputs = [
+    { at = 100, pointer = [184, 248] }, { at = 200, click = [184, 248] },
+    { at = 700, keydown = "Return" }, { at = 760, keyup = "Return" },
+]
+
+
+[[sequence]]
+id = "shipyard-click-town"
+situation = "seq-shipyard-choose"
+ms = 1400
+hero_speed = 4
+seed = 7
+why = "a town selected from its list, the minimap clicked, then a Shipyard without a boat tile clicked: the next hero selected first (`mobilize_hero` 0x4175E0 without one), GENRLTXT 135 with its name, closed by Enter"
+inputs = [
+    { at = 100, click = [771, 228] }, { at = 300, click = [660, 56] },
+    { at = 500, pointer = [248, 280] }, { at = 600, click = [248, 280] },
+    { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
+]
+
 
 # The Scholar's box before a meeting (E24 M6 T9, design-m6 §6.59; `meeting_scholar` 0x4A2940): scripted
 # games up to the box; its OK opens the meeting's window, which `h3map.py meeting` compares.

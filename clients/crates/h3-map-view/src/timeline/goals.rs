@@ -42,9 +42,9 @@ pub(super) struct Goals {
     due: bool,
     /// The tile of a click whose way is not known yet: its path shows once it is.
     clicked: Option<Pos>,
-    /// What the last walk's visit changed ([`super::Move::points`] and
-    /// [`super::Move::revealed`] past its steps), to show once its box closed.
-    owed: Option<(Option<i32>, Vec<Pos>)>,
+    /// What the last walk's visit changed ([`super::Move::points`], with them whether the hero can
+    /// still move, and [`super::Move::revealed`] past its steps), to show once its box closed.
+    owed: Option<(Option<Left>, Vec<Pos>)>,
 }
 
 impl Goals {
@@ -58,6 +58,9 @@ impl Goals {
         }
     }
 }
+
+/// The points a visit leaves its hero and, as the engine tells it, whether it can still move.
+type Left = (i32, Option<bool>);
 
 /// No map's column, row or level.
 const OFF: u8 = u8::MAX;
@@ -313,6 +316,7 @@ impl Loop {
         self.goals.owed = walk.and_then(|walk| {
             let n = walk.tiles.len();
             let points = walk.points.get(n).copied().flatten();
+            let points = points.map(|points| (points, walk.can_move));
             let tiles = walk.revealed.get(n).cloned().unwrap_or_default();
             (points.is_some() || !tiles.is_empty()).then_some((points, tiles))
         });
@@ -325,8 +329,8 @@ impl Loop {
         let Some((points, tiles)) = self.goals.owed.take() else {
             return false;
         };
-        if let Some(points) = points {
-            self.left_with(points);
+        if let Some((points, can_move)) = points {
+            self.left_with(points, can_move);
         }
         if self.explore(&tiles) {
             self.draw(t);

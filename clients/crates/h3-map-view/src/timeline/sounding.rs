@@ -9,13 +9,21 @@
 //!
 //! The window's focus lost meanwhile stops the sound (`sound_focus_lost` 0x599C40,
 //! AIL_stop_sample) and so the wait, which cuts what is left of it (AIL_end_sample) as at the
-//! wait's most; lost and regained before the wait, the sound plays on that much later.
+//! wait's most; lost and regained before the wait, the sound plays on that much later
+//! ([`crate::waits`], the town screen's too).
 //!
 //! The sound's length is the host's ([`Cast::sample`]): none without sound (no driver or the
 //! effects at volume 0, where the original's `play_sample` 0x59A210 starts none), so the silent
 //! recordings wait for nothing.
 //!
+//! A hot seat's cover's sound is waited for by the same call after its box's OK (0x4CA999), so its
+//! waits stand on the same [`Sample`] ([`super::hand`], [`super::defend`]).
+//!
+//! A program that waits for no sound ([`Hosted::runs_on`]: the player's setting) is given no length,
+//! so nothing waits, and no wait's end cuts what still plays.
+//!
 //! [`TurnArt::wait`]: crate::turn::TurnArt::wait
+//! [`Hosted::runs_on`]: crate::reach::Hosted::runs_on
 
 use alloc::boxed::Box;
 use alloc::string::String;
@@ -24,15 +32,28 @@ use alloc::vec::Vec;
 
 use crate::casts::sound;
 use crate::live::Cast;
+use crate::waits;
 
 use super::{Action, CURSOR_TYPE, Loop, Unplayable};
 
-/// A spell's sound playing: its name, when it began and when it ends.
+/// A sound playing that a wait stands on (a spell's, a cover's): its name, when it began and when
+/// it ends.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Sample {
     name: String,
     from: u32,
     until: u32,
+}
+
+impl Sample {
+    /// The sound `name` of `length` begun at `from`.
+    pub(super) const fn begun(name: String, from: u32, length: u32) -> Self {
+        Self {
+            name,
+            from,
+            until: from.saturating_add(length),
+        }
+    }
 }
 
 /// A wait under way: its beginning and its end at most, the sound it waits for, the actions given
@@ -76,29 +97,55 @@ impl Loop {
         if let Some((effects, name)) = self.sound.as_mut().zip(name) {
             effects.effect(t, name);
         }
-        self.sample = cast.sample.zip(name).map(|(length, name)| Sample {
-            name: name.into(),
-            from: t,
-            until: t.saturating_add(length),
+        self.sample = (cast.sample.zip(name))
+            .map(|(length, name)| Sample::begun(String::from(name), t, length));
+    }
+
+    /// How long a hot seat's cover's sound is heard in play from `t` on, ms ([`Hosted::covers`]):
+    /// none where it is not (muted, no device, the effects' volume 0) or the program waits for no
+    /// sound.
+    ///
+    /// [`Hosted::covers`]: crate::reach::Hosted::covers
+    pub fn cover_heard(&mut self, t: u32, length: Option<u32>) {
+        let host = self.host.get_or_insert_with(Arc::default);
+        Arc::make_mut(host).covers.push((t, length));
+    }
+
+    /// The cover's sound begun at `from` as a wait at `t` stands on it: the length the host last
+    /// told, else the seat's ([`super::HandOver::sample`]: a recording's).
+    pub(super) fn cover_sample(&self, from: u32, t: u32) -> Option<Sample> {
+        let told = self.host.as_ref().and_then(|h| {
+            let mut told = h.covers.iter().rev();
+            told.find(|(at, _)| *at <= t).map(|&(_, length)| length)
         });
+        let length = told.unwrap_or_else(|| self.seat.as_ref().and_then(|s| s.sample))?;
+        Some(Sample::begun(self.rules.turn.cover.clone(), from, length))
     }
 
-    /// The focus's changes from `from` to `to`, both with them.
-    fn focus_changes(&self, from: u32, to: u32) -> impl Iterator<Item = (u32, bool)> {
-        let changes = self.host.as_ref().map_or(&[][..], |h| h.focus.as_slice());
-        (changes.iter().copied()).filter(move |&(at, _)| from <= at && at <= to)
+    /// The end of `wait_for_sample` begun at `t` on `sample` ([`waits::end`]), at most
+    /// [`crate::turn::TurnArt::wait`] from now.
+    pub(super) fn sample_until(&self, t: u32, sample: Option<&Sample>) -> u32 {
+        let sound = sample.map(|sample| (sample.from, sample.until));
+        waits::end(self.focuses(), sound, t, self.rules.turn.wait)
     }
 
-    /// `sample` as it plays at `t`: as much later as it was held without the focus since it
-    /// began, and whether the focus is there.
-    fn heard(&self, t: u32, mut sample: Sample) -> (Sample, bool) {
-        let mut lost = None;
-        for (at, on) in self.focus_changes(sample.from, t) {
-            let held = lost.filter(|_| on).map(|from| at.saturating_sub(from));
-            sample.until = sample.until.saturating_add(held.unwrap_or(0));
-            lost = if on { None } else { Some(at) };
+    /// Whether the wait `wait` (its beginning and its end) is over at `t` ([`waits::over`]).
+    pub(super) fn wait_over(&self, t: u32, wait: (u32, u32)) -> bool {
+        waits::over(self.focuses(), wait, t)
+    }
+
+    /// The window's focus's changes as the host told them.
+    fn focuses(&self) -> &[(u32, bool)] {
+        self.host.as_ref().map_or(&[], |h| h.focus.as_slice())
+    }
+
+    /// What is left of the cover's sound at a wait's end at `t` cut (AIL_end_sample); it plays on
+    /// in a program that waits for none.
+    pub(super) fn cover_over(&mut self, t: u32) {
+        let runs_on = self.host.as_ref().is_some_and(|h| h.runs_on);
+        if let Some(sound) = self.sound.as_mut().filter(|_| !runs_on) {
+            sound.cover_end(t);
         }
-        (sample, lost.is_none())
     }
 
     /// `wait_for_sample` at `t`, the actions `queued` given before it: `then` once the spell's sound
@@ -109,19 +156,20 @@ impl Loop {
         queued: Vec<Action>,
         then: Sounded,
     ) -> Result<(), Unplayable> {
-        let sample = self.sample.take().map(|sample| self.heard(t, sample));
-        let left = match &sample {
-            Some((sample, true)) => sample.until.saturating_sub(t).min(self.rules.turn.wait),
-            _ => 0,
-        };
+        let until = self.sample_until(t, self.sample.as_ref());
+        let sample = self.sample.take().map(|mut sample| {
+            let sound = (sample.from, sample.until);
+            sample.until = waits::heard(self.focuses(), sound, t).0;
+            sample
+        });
         let sounding = Sounding {
             from: t,
-            until: t.saturating_add(left),
-            sample: sample.map(|(sample, _)| sample),
+            until,
+            sample,
             queued,
             then,
         };
-        if left == 0 {
+        if until == t {
             return self.sounded(t, sounding);
         }
         self.sounding = Some(sounding);
@@ -133,11 +181,10 @@ impl Loop {
         let Some(sounding) = self.sounding.take() else {
             return Ok(false);
         };
-        let lost = self.focus_changes(sounding.from, t).any(|(_, on)| !on);
-        if t < sounding.until && !lost {
-            self.sounding = Some(sounding);
-        } else {
+        if self.wait_over(t, (sounding.from, sounding.until)) {
             self.sounded(t, sounding)?;
+        } else {
+            self.sounding = Some(sounding);
         }
         Ok(true)
     }

@@ -370,7 +370,8 @@ fn a_boat_by_a_hero_in_a_boat_or_water_unknown_is_neither_boarded_nor_left() {
     assert_eq!(l.boats, boats);
     l.kingdom.selected = Selected::None;
     let kingdom = l.kingdom.clone();
-    l.moored();
+    let t = l.now;
+    l.moored(t);
     assert_eq!(l.kingdom, kingdom);
     // A hero on land lands nowhere; a tile past the water given is water.
     let l = run_to("board", 1);
@@ -385,6 +386,7 @@ fn on_record(x: u8, sea: Option<Sea>) -> impl FnOnce(&mut Start) {
         start.moves = Some(vec![Move {
             tiles: vec![at(x)],
             points: vec![Some(0)],
+            can_move: None,
             revealed: vec![Vec::new()],
             sea,
             battle: None,
@@ -432,6 +434,62 @@ fn a_record_boards_and_lands_as_it_says() {
     // One that says none: no landing.
     let l = run_with("land", 100, on_record(8, None));
     assert!(l.aboard.is_none() && l.drawn().boats.empty.is_empty());
+}
+
+#[test]
+fn a_record_s_points_after_a_boarding_or_a_landing_are_the_engine_s() {
+    // E24 M6 T9 (`hero_boards_boat` 0x4A1010, `hero_lands_from_boat` 0x49E670): with the Admiral's
+    // Hat the new surface's share, as the record tells it with the walk: the hero moves on, so no
+    // key's tail (0x40913E) and Next Hero on; without it 0, as recorded.
+    let told = |x: u8, sea: Sea, points: i32| {
+        move |start: &mut Start| {
+            on_record(x, Some(sea))(start);
+            if let Some(walk) = start.moves.as_mut().and_then(|m| m.first_mut()) {
+                (walk.points, walk.can_move) = (vec![Some(points)], Some(points > 0));
+            }
+        }
+    };
+    let left = LiveBoat {
+        at: at(9),
+        kind: 1,
+        facing: Facing::DownLeft,
+    };
+    for (id, x, sea) in [("board", 9, Sea::Board(1)), ("land", 8, Sea::Land(left))] {
+        for points in [1_350, 0] {
+            let l = run_with(id, 770, told(x, sea, points));
+            let s = l.state(770);
+            assert!(l.aboard.is_none() && l.dissolving.is_none(), "{id}");
+            assert_eq!(s.points, Some(points), "{id}");
+            assert_eq!(l.drawn().kingdom.heroes[0].points, points, "{id}");
+            assert_eq!(l.can_move_on(), points > 0, "{id}");
+            assert_eq!(s.buttons.next_hero, points > 0, "{id}");
+            assert!(!s.buttons.move_hero, "{id}");
+            // The boarding's key's tail draws the view a frame step on, as recorded.
+            let tail = s.drawn.frames == 3;
+            assert_eq!(tail, points == 0 && id == "board", "{id}");
+        }
+    }
+    // And sails on the same day, the boat its picture.
+    let mut l = run_with("board", 800, |start| {
+        told(9, Sea::Board(1), 1_350)(start);
+        let mut moves = start.moves.clone().unwrap();
+        moves.push(Move {
+            tiles: vec![at(10)],
+            points: vec![Some(1_250)],
+            can_move: Some(true),
+            revealed: vec![Vec::new()],
+            ..Move::default()
+        });
+        start.moves = Some(moves);
+    });
+    l.run(801, &[Action::Step(Direction::East)]).unwrap();
+    for t in 802..1_200 {
+        l.run(t, &[]).unwrap();
+    }
+    let s = l.state(1_199);
+    assert_eq!((s.hero.unwrap().at, s.points), (at(10), Some(1_250)));
+    assert!(l.moving.is_none() && l.can_move_on() && s.drawn.lifted.is_some());
+    assert_eq!(s.drawn.boats.sailed[0], Some(RED_BOAT));
 }
 
 #[test]

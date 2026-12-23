@@ -174,7 +174,7 @@ fn a_freed_prisoner_keeps_its_patrol_around_its_prison() {
     let _ = state.free_prisoner(part, &visit, RED, &mut Vec::<AdventureEvent>::new());
     // On the map, red's: its own view shows it, no other player's does.
     let own = |viewer| {
-        let seen = state.observe(&rules.0, &rules.1, viewer);
+        let seen = state.observe(&rules.0, &rules.1, &[], viewer);
         let hero = seen.hero(PRISONER)?.own.clone()?;
         hero.patrol
     };

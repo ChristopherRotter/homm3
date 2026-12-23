@@ -48,7 +48,8 @@ use h3_view::tables::Tables;
 
 use crate::creature_steps::Clock;
 use crate::decoded::{self, decode};
-use crate::dialogs::{Attended, Closed, Dialog, Input};
+use crate::dialogs::{Attended, Closed, Dialog, Input, Telling};
+use crate::paint::Painter;
 use crate::window::Session;
 
 /// The profile of the original's three oddities in play (MCL-Q229, MCL-Q230, MCL-Q231, each
@@ -283,6 +284,10 @@ impl<'s, 'a> Hosted<'s, 'a> {
 impl Attended for Hosted<'_, '_> {
     fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
         self.s.passed(now)
+    }
+
+    fn tells(&mut self, painter: &Painter<'_>) -> Option<Telling> {
+        crate::leaving::over(&mut *self.s, painter)
     }
 
     fn shut(&mut self, why: &str, _now: u64) {

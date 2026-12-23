@@ -334,7 +334,13 @@ fn asked(hot: &HotSeat<'_>, line: &Line) -> Option<(u16, u16)> {
         return None;
     };
     let (hero, spell) = (hero.raw(), spell.raw());
-    let Some(GameAnswer::Book { spells, .. }) = hot.query(*player, GameQuery::Book { hero }) else {
+    let Some(GameAnswer::Book { spells, .. }) = hot.query(
+        *player,
+        GameQuery::Book {
+            hero,
+            moved: Vec::new(),
+        },
+    ) else {
         panic!("line {}: no book", line.number);
     };
     let row = spells.unwrap().into_iter().find(|s| s.spell == spell);

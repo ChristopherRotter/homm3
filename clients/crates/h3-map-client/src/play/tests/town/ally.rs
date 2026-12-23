@@ -277,7 +277,7 @@ fn the_guild_offers_the_book_to_an_ally_s_visitor_for_the_viewer_s_gold() {
         let seen = &now[0].1.allies[0].seen;
         assert!(matches!(seen, AllySeen::Visitor { book: false, .. }));
         // Its own book stays its player's: its hero screen does not open for Red.
-        assert_eq!(viewed.book(hero).unwrap(), Some(None));
+        assert_eq!(viewed.book(hero, &[]).unwrap(), Some(None));
     });
 }
 

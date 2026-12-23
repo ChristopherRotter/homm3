@@ -507,6 +507,16 @@ fn a_visit_s_change_of_the_points_shows_once_its_box_closed() {
     l.run(301, &[Action::BoxKey(Key::Ok), Action::BoxKeyUp(Key::Ok)])
         .unwrap();
     assert_eq!((bar(&l), l.can_move_on()), (0, false));
+    // The engine's word whether it can move on is the command's, with the last of them.
+    let mut l = boxed(Move {
+        points: vec![Some(70), Some(20)],
+        can_move: Some(false),
+        ..first_step()
+    });
+    assert_eq!((bar(&l), l.can_move_on()), (70, true));
+    l.run(301, &[Action::BoxKey(Key::Ok), Action::BoxKeyUp(Key::Ok)])
+        .unwrap();
+    assert_eq!((bar(&l), l.can_move_on()), (20, false));
     let mut l = boxed(Move {
         points: vec![Some(70)],
         revealed: vec![Vec::new(), vec![at(0, 6)]],
@@ -627,6 +637,29 @@ fn the_cursor_waits_for_the_reach_and_keeps_to_the_explored_tiles() {
     tell(&mut l, given(3, 0, FAR, way(4, 1, 2)));
     l.run(3, &[]).unwrap();
     assert_eq!((shown(&l), l.way_asked()), (west(4, 1), None));
+    // With the mouse off the view, on the panel: no cursor of a tile.
+    let mut l = looped(&routed());
+    l.run(1, &[CLICK]).unwrap();
+    l.run(2, &[Action::Pointer([700, 300])]).unwrap();
+    let cursor = l.cursor.frame;
+    tell(&mut l, given(3, 0, FAR, way(4, 1, 2)));
+    l.run(3, &[]).unwrap();
+    assert_eq!((shown(&l), l.cursor.frame), (west(4, 1), cursor));
+    // A server's answer that comes after the hero left the tile it was for, its reach from the
+    // new one not given yet: nothing of it shown, the reach waited for.
+    let mut start = routed();
+    start.host.as_mut().unwrap().reaches.truncate(1);
+    start.moves = Some(vec![first_step()]);
+    let mut l = looped(&start);
+    l.run(1, &[CLICK]).unwrap();
+    l.run(2, &[Action::Step(Direction::West)]).unwrap();
+    run(&mut l, 3, 300);
+    assert_eq!(l.way_asked().map(|a| a.stand), Some(stand(0)));
+    let cursor = l.cursor.frame;
+    tell(&mut l, given(301, 0, FAR, way(4, 1, 2)));
+    l.run(301, &[]).unwrap();
+    assert!(l.path.is_empty() && l.way_asked().is_none());
+    assert_eq!(l.cursor.frame, cursor);
 }
 
 #[test]

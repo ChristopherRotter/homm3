@@ -77,6 +77,18 @@ battle_hot = [0, 0]
 artifact_def = "artifact.def"
 artifact_hot = [22, 22]
 
+# The loading screen as a new game's artifact bonus completes a combination (E24 M6 T9, design §6.48;
+# loading_screen_open 0x4ED350, load_progress_step 0x4ED2A0: the shell's `[loading]`): the picture
+# copied whole to (0, 0), the bar's piece i loadprog.def's frame i at (395 + 18 i, 548); 9 pieces as
+# new_game_heroes 0x4C03AC gives the bonus (recorded), 20 at most.
+[loading]
+picture = "loadbar.pcx"
+bar = "loadprog.def"
+at = [395, 548]
+step = 18
+asked = 9
+full = 20
+
 # The adventure screen's dialog (E24 M3 T2a; design §4.1: adventure_dialog_create 0x401510, the
 # manager's +0x44): at (0, 0), its items in the executable's order, each with its control id (the
 # hero list's pictures, bars and frames, ids 15-29 and 39-43, and the town list's pictures, 32-36,

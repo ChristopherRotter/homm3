@@ -23,6 +23,7 @@ import h3hillfort
 import h3lod
 import h3map
 import h3mem
+import h3start
 import h3world
 
 CLIENTS = Path(__file__).resolve().parents[1]
@@ -311,6 +312,36 @@ class HillFortSet(unittest.TestCase):
         self.assertEqual(h3hillfort.states(mem), "1 - 2")
         mem.hill_fort.return_value = None
         self.assertIsNone(h3hillfort.states(mem))
+
+
+class StartSet(unittest.TestCase):
+    """E24 M6 T9 (docs/epics/E24-design-m6.md §6.48): the recordings of the combination a new
+    game's artifact bonus completes: their list, the digests kept, what the hero wears."""
+
+    def test_the_set_holds_four_and_refuses_a_bad_entry(self):
+        entries = h3start.entries()
+        self.assertEqual([e["id"] for e in entries], ["ask", "held", "yes", "no"])
+        good = {"id": "x", "situation": "s"}
+        for wrong in ({}, {"differing": 0, "answer": "yes"}, {"answer": "maybe"},
+                      {"differing": 0, "what": 1}):
+            with mock.patch.object(h3start.tomllib, "loads",
+                                   return_value={"start": [{**good, **wrong}]}):
+                with self.assertRaises(ValueError):
+                    h3start.entries()
+        with self.assertRaises(SystemExit):
+            h3start.entries("nowhere")
+
+    def test_the_digests_are_kept_by_id(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch.object(h3start, "START", Path(folder)):
+                self.assertEqual(h3start.kept_digests(), {})
+                h3start.write_digests({"a": "0123", "b": "4567"})
+                self.assertEqual(h3start.kept_digests(), {"a": "0123", "b": "4567"})
+
+    def test_what_is_worn_is_written_as_ours_writes_it(self):
+        mem = mock.Mock()
+        mem.hero.return_value = {"worn": {"ring": 131, "machine4": 3}}
+        self.assertEqual(h3start.worn(mem, 0), "3,131")
 
 
 class TavernSet(unittest.TestCase):

@@ -765,14 +765,14 @@ fn a_once_per_hero_gift_gives_once_and_marks_the_hero() {
     );
     assert!(s.knows(RED, 0) && !s.knows(BLUE, 0));
     assert_eq!(
-        s.observe(&rules.0, &rules.1, RED).known,
+        s.observe(&rules.0, &rules.1, &[], RED).known,
         [KnownObject {
             object_type: tree,
             anchor: AT,
             known: Known::Price(vec![]),
         }]
     );
-    assert!(s.observe(&rules.0, &rules.1, BLUE).known.is_empty());
+    assert!(s.observe(&rules.0, &rules.1, &[], BLUE).known.is_empty());
     let mut s = one(&rules, "t:marletto", Holds::Nothing);
     visit(&rules, &mut s, &store(hero()));
     assert!(!s.knows(RED, 0));
@@ -870,7 +870,7 @@ fn a_shrine_teaches_its_spell_to_a_hero_who_can_learn_it() {
         AdventureOutcome::visited(HERO)
     );
     assert_eq!(
-        s.observe(&rules.0, &rules.1, RED).known,
+        s.observe(&rules.0, &rules.1, &[], RED).known,
         [KnownObject {
             object_type: shrine,
             anchor: AT,
@@ -889,7 +889,7 @@ fn a_shrine_teaches_its_spell_to_a_hero_who_can_learn_it() {
         AdventureOutcome::visited(HERO)
     );
     assert_eq!(
-        s.observe(&rules.0, &rules.1, RED).known[0].known,
+        s.observe(&rules.0, &rules.1, &[], RED).known[0].known,
         Known::Spell(None)
     );
 }
@@ -918,7 +918,7 @@ fn a_witch_hut_teaches_its_skill_at_basic() {
         AdventureOutcome::visited(HERO)
     );
     assert_eq!(
-        s.observe(&rules.0, &rules.1, RED).known[0].known,
+        s.observe(&rules.0, &rules.1, &[], RED).known[0].known,
         Known::Skill(Some(LOGISTICS))
     );
     draw(&mut s, 0, Resolved::Nothing, &[]);
@@ -927,7 +927,7 @@ fn a_witch_hut_teaches_its_skill_at_basic() {
         AdventureOutcome::visited(HERO)
     );
     assert_eq!(
-        s.observe(&rules.0, &rules.1, RED).known[0].known,
+        s.observe(&rules.0, &rules.1, &[], RED).known[0].known,
         Known::Skill(None)
     );
 }
@@ -986,7 +986,7 @@ fn a_university_opens_over_its_skills_at_its_price() {
             price: vec![(GOLD, 2000)],
         })
     );
-    let seen = s.observe(&rules.0, &rules.1, RED);
+    let seen = s.observe(&rules.0, &rules.1, &[], RED);
     assert_eq!(
         seen.known[0].known,
         Known::Skills(vec![PATHFINDING, LOGISTICS])
@@ -1020,7 +1020,7 @@ fn a_find_gives_its_contents_once_and_turns_an_artifact_the_hero_cannot_receive(
         anchor: AT,
         known: Known::Emptied(true),
     };
-    assert_eq!(s.observe(&rules.0, &rules.1, RED).known, [known]);
+    assert_eq!(s.observe(&rules.0, &rules.1, &[], RED).known, [known]);
     // A full backpack: its 1 000 gold instead; the Wagon's drawn resources; an empty one gives
     // nothing and is emptied.
     let mut s = one(&rules, "t:corpse", Holds::Nothing);
@@ -1196,7 +1196,7 @@ fn a_hero_sees_its_own_marks_and_the_block_is_written_once_needed() {
     // Nothing visited: no block, no marks, nothing known.
     assert!(s.visits().is_none());
     let before = s.state_hash();
-    let red = s.observe(&rules.0, &rules.1, RED);
+    let red = s.observe(&rules.0, &rules.1, &[], RED);
     assert!(
         red.hero(HERO)
             .unwrap()
@@ -1209,13 +1209,13 @@ fn a_hero_sees_its_own_marks_and_the_block_is_written_once_needed() {
     assert!(red.known.is_empty());
     visit(&rules, &mut s, &store(hero()));
     assert_ne!(s.state_hash(), before, "the block is hashed");
-    let red = s.observe(&rules.0, &rules.1, RED);
+    let red = s.observe(&rules.0, &rules.1, &[], RED);
     assert_eq!(
         red.hero(HERO).unwrap().own.as_ref().unwrap().marks,
         [(marletto, AT)]
     );
     // Another hero's marks are not this one's; another player sees none.
-    let blue = s.observe(&rules.0, &rules.1, BLUE);
+    let blue = s.observe(&rules.0, &rules.1, &[], BLUE);
     assert!(
         blue.hero(HeroId::new(2))
             .unwrap()

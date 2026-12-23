@@ -14,7 +14,9 @@ use h3_kernel::handle::Handle;
 use super::pos;
 use crate::wire::WireU64;
 use crate::wire::game::fold::pack_pictures;
-use crate::wire::game::{FlatObject, SightKind, WorldGround, WorldSight, WorldSpell, WorldView};
+use crate::wire::game::{
+    FlatObject, SightKind, WorldGround, WorldMark, WorldSight, WorldSpell, WorldView,
+};
 
 /// The spell of a `WorldViewed` event on the wire: View Air's, else View Earth's (the only other
 /// effect the event names).
@@ -61,6 +63,12 @@ pub fn world_view(view: &EngineView, map: &StaticMap) -> WorldView {
         grounds,
         ground,
         flat: view.flat.iter().map(flat_object).collect(),
+        marks: (view.marks.iter())
+            .map(|mark| WorldMark {
+                pos: pos(mark.pos),
+                owner: mark.owner.map(|owner| owner.raw()),
+            })
+            .collect(),
         pictures: Default::default(),
     }
 }

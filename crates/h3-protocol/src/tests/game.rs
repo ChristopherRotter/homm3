@@ -217,6 +217,7 @@ fn own_back(o: &OwnMapHero) -> OwnHeroView {
         army: army_back(&o.army),
         movement: o.movement,
         max_movement: o.max_movement,
+        can_move: o.can_move,
         formation: match o.formation {
             Formation::Loose => EngineFormation::Loose,
             Formation::Tight => EngineFormation::Tight,
@@ -355,6 +356,7 @@ fn facts_back(f: &HeroFacts) -> h3_game::HeroFacts {
         luck: f.luck,
         mana_max: f.mana_max,
         morale_luck: f.morale_luck.iter().map(morale_luck_back).collect(),
+        alliance: f.alliance,
         stacks: f
             .stacks
             .iter()
@@ -528,6 +530,8 @@ fn every_part() -> AdventureObservation {
                     army: stacks(3),
                     movement: 1500,
                     max_movement: 2000,
+                    // E24 M6 T9 (v166).
+                    can_move: true,
                     formation: EngineFormation::Tight,
                     tactics: false,
                     marks: vec![(Handle::from_raw(9), p(1, 1, 0))],
@@ -575,6 +579,7 @@ fn every_part() -> AdventureObservation {
                     army: Vec::new(),
                     movement: 0,
                     max_movement: 1300,
+                    can_move: false,
                     formation: EngineFormation::Loose,
                     tactics: true,
                     marks: Vec::new(),
@@ -646,6 +651,7 @@ fn every_part() -> AdventureObservation {
                 army: stacks(2),
                 movement: 40,
                 max_movement: 1500,
+                can_move: false,
                 formation: EngineFormation::Tight,
                 tactics: false,
                 marks: Vec::new(),
@@ -1464,6 +1470,7 @@ fn inverse_game(
                     StartBonus::Gold => h3_game::Bonus::Gold,
                     StartBonus::Resource => h3_game::Bonus::Resource,
                 }),
+                faction: p.faction.map(Handle::from_raw),
             })
             .collect(),
         turn_group: g.turn_group.iter().copied().map(PlayerId::new).collect(),
@@ -2136,6 +2143,7 @@ fn facts() -> h3_game::HeroFacts {
         morale: -128,
         luck: 127,
         mana_max: u16::MAX,
+        alliance: true,
         morale_luck: vec![
             E::Morale {
                 amount: 1,
@@ -2318,6 +2326,7 @@ pub(super) fn every_game_part(
                 // `each_handicap_and_drawn_bonus_maps_back_and_round_trips`).
                 handicap: h3_game::Handicap::Mild,
                 bonus: Some(h3_game::Bonus::Gold),
+                faction: None,
             },
             PlayerView {
                 colour: 3,
@@ -2327,6 +2336,8 @@ pub(super) fn every_game_part(
                 defeated: None,
                 handicap: h3_game::Handicap::Severe,
                 bonus: Some(h3_game::Bonus::Resource),
+                // E24 M6 T9 (v166): the viewer's own.
+                faction: Some(Handle::from_raw(8)),
             },
         ],
         turn_group: vec![PlayerId::new(1)],
@@ -2768,8 +2779,10 @@ fn the_games_json_is_serdes_default_form() {
             defeated: None,
             handicap: Handicap::Severe,
             bonus: Some(StartBonus::Resource),
+            // E24 M6 T9 (v166).
+            faction: Some(8),
         }),
-        r#"{"colour":2,"team":1,"acting":false,"human":true,"defeated":null,"handicap":"Severe","bonus":"Resource"}"#
+        r#"{"colour":2,"team":1,"acting":false,"human":true,"defeated":null,"handicap":"Severe","bonus":"Resource","faction":8}"#
     );
     assert_eq!(
         text(&HireTarget::Hero { hero: 4 }),

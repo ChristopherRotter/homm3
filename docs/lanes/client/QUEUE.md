@@ -45,9 +45,31 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-second`, `cross-lane` with the user's consent of the
+  same day, MCL-Q265; **changed in your `h3-client/src/shell.rs`, for your review; done, nothing to do**): a new game's
+  artifact bonus that completes a combination asks for its assembly over the loading screen as it stands: the begun game
+  is made ready for play as its load ends (its seed drawn then), and where `h3_map_client::play::asks_at_start` says so
+  play is called at once, before `Play::loaded` begins the fade (`asking`; design-m6 §6.48).
+
 - 2026-12-23 (the map client lane, E24 M8 T10): a player gets back into a begun game from the Multiplayer dialog's list
   now (its row, JOIN; MCL-Q196): `packaging/client/README.txt` still names `--online` as the only way. `h3-sdl` has
   `Event::Wheel` (the scenario list's wheel can use it).
+
+- 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-waits`; **for E29, whose HD features you
+  hold, and one step yours to plan; changed in `h3-client`**): HD does not wait for sounds: built, the setting
+  is `wait_for_sounds` in `settings.toml`'s new `[sound]` table (on by default, the original's; the user,
+  2026-12-22: both variants); **HD's menu still to show it** (`h3_map_client::play::Sounds` reads it;
+  nothing writes it yet). Off, no wait for a sound begins and the sound plays on (design-m6 §6.62). In your
+  `shell.rs` the window takes `--wait-for-sounds on|off` and reads the table beside `[graphics]` as each play
+  begins. A hosted battle takes it without a change of yours: `h3-map-client` gives its ground no samples'
+  lengths. **Left to you:** the battle's start sound (`START_WAIT`, at most 10 s, the window's
+  `opening_until`) waits either way, since `h3_battle_client::window::Setup` has no switch for it; and the
+  battles without a map (your own `play`, the duels) read no such setting.
+
+- 2026-12-23 (`map-client-sub1`; **two stubs of the map's that only your battle can lift**, so that they are
+  named here both): `MCL-STUB-108`, the map's spell book does not remember the page the battle's was left on,
+  nor the battle's the map's (the original's 0x684B40 is one for both, design-m6 §6.22), and `MCL-STUB-125`
+  (the entry of 2026-12-22 below).
 
 - 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-casts`; **yours to plan; the battle's
   book behaves as before**): the spell book's page turns play their clips on the map (design-m6 §6.58),

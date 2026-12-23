@@ -44,8 +44,10 @@ use super::{
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Defending {
     defend: Defend,
-    sample_end: Option<u32>,
-    until: Option<u32>,
+    /// The millisecond its cover's sound began.
+    covered: u32,
+    /// The wait after its box's OK: its beginning and its end at most.
+    wait: Option<(u32, u32)>,
     switched: bool,
 }
 
@@ -106,8 +108,8 @@ impl Loop {
             let fight = (defend.battle, defend.winner);
             self.defending = Some(Box::new(Defending {
                 defend,
-                sample_end: None,
-                until: Some(t),
+                covered: t,
+                wait: Some((t, t)),
                 switched: true,
             }));
             self.defend_switch(t, fight, false);
@@ -117,11 +119,6 @@ impl Loop {
             sound.fade(t);
             sound.cover(t, &self.rules.turn.cover);
         }
-        let sample_end = self
-            .seat
-            .as_ref()
-            .and_then(|s| s.sample)
-            .map(|length| t.saturating_add(length));
         self.covered = Some(Covered {
             frame: self.framed,
             date: self.kingdom.date,
@@ -135,8 +132,8 @@ impl Loop {
         self.draw(t);
         self.defending = Some(Box::new(Defending {
             defend,
-            sample_end,
-            until: None,
+            covered: t,
+            wait: None,
             switched: false,
         }));
         self.open_box(told, Told::Defend);
@@ -176,15 +173,13 @@ impl Loop {
     /// The cover's box closed by its OK at `t` (0x4CA994): the switch once the cover's sound ends,
     /// at most the tables' wait from now; at once without a wait.
     pub(super) fn defend_ok(&mut self, t: u32) {
-        let wait = self.rules.turn.wait;
+        let from = self.defending.as_ref().map(|d| d.covered);
+        let sample = from.and_then(|from| self.cover_sample(from, t));
+        let until = self.sample_until(t, sample.as_ref());
         let Some(defending) = &mut self.defending else {
             return;
         };
-        let until = match defending.sample_end {
-            Some(end) if end > t => t.saturating_add((end - t).min(wait)),
-            _ => t,
-        };
-        defending.until = Some(until);
+        defending.wait = Some((t, until));
         if until <= t {
             defending.switched = true;
             let fight = (defending.defend.battle, defending.defend.winner);
@@ -195,12 +190,14 @@ impl Loop {
     /// The loop's turn at `t` during an attack: its boxes' own loop (the cover's, a level-up's),
     /// the wait and at its end the switch. Whether an attack holds the loop.
     pub(super) fn defend_on(&mut self, t: u32) -> bool {
+        let wait = self.defending.as_ref().and_then(|d| d.wait);
+        let over = wait.is_some_and(|wait| self.wait_over(t, wait));
         let Some(defending) = &mut self.defending else {
             return false;
         };
         if self.boxed.is_some() {
             self.box_step(t);
-        } else if !defending.switched && defending.until.is_some_and(|until| t >= until) {
+        } else if !defending.switched && over {
             defending.switched = true;
             let fight = (defending.defend.battle, defending.defend.winner);
             self.defend_switch(t, fight, true);
@@ -214,9 +211,7 @@ impl Loop {
     /// as a walk's battle's, the battle handed over at its whole: [`Loop::battles`]).
     fn defend_switch(&mut self, t: u32, (battle, winner): (u32, i32), covered: bool) {
         if covered {
-            if let Some(sound) = &mut self.sound {
-                sound.cover_end(t);
-            }
+            self.cover_over(t);
             self.covered = self.covered.map(|c| Covered { lists: true, ..c });
             self.drawn.cover = self.covered;
             self.draw_lists();

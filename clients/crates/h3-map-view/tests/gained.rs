@@ -128,15 +128,23 @@ fn a_part_gained_and_worn_completes_its_combination_once() {
     let mut memory = BTreeSet::new();
     let whole = Completed {
         whole: u32::from(ELIXIR),
-        part: u32::from(VITALITY),
+        parts: vec![u32::from(VITALITY)],
     };
     assert_eq!(
         gained::completed(core, (&two, &three), &mut memory),
-        [whole]
+        std::slice::from_ref(&whole)
     );
     // Asked once per player and combination.
     assert_eq!(memory, BTreeSet::from([u32::from(ELIXIR)]));
     assert_eq!(gained::completed(core, (&two, &three), &mut memory), []);
+    // Two parts gained at once: asked once, with both; one combination after the other.
+    let one = wearing(details, &[(6, LIFE)], &[]);
+    let both = Completed {
+        parts: vec![u32::from(VITALITY), u32::from(VIAL)],
+        ..whole.clone()
+    };
+    let mut memory = BTreeSet::new();
+    assert_eq!(gained::completed(core, (&one, &three), &mut memory), [both]);
     // A part carried, a part short of the others, an artifact of no combination: nothing.
     let mut memory = BTreeSet::new();
     let carried = wearing(details, &[(6, LIFE), (9, VIAL)], &[VITALITY]);
@@ -167,19 +175,27 @@ fn a_part_gained_and_worn_completes_its_combination_once() {
 
 /// A box showing the frame `frame` of `def`, named by its place.
 fn boxed(x: i32, def: &str, frame: u32) -> Arc<MessageBox> {
+    showing(x, def, &[frame])
+}
+
+/// A box showing the frames `frames` of `def` in their order, named by its place.
+fn showing(x: i32, def: &str, frames: &[u32]) -> Arc<MessageBox> {
     let label = "id = 1\nat = [0, 0]\nsize = [1, 1]\nfont = \"a\"\nfont_palette = \"b\"\ncolour = 1\nalign = 0";
     let label = Item::Label(toml::from_str::<Label>(label).unwrap());
     let picture: Def = toml::from_str("id = 2\nat = [0, 0]\nsize = [44, 44]").unwrap();
-    let picture = Item::Def(Def {
-        def: Some(def.into()),
-        frame,
-        ..picture
+    let pictures = frames.iter().map(|&frame| {
+        Item::Def(Def {
+            def: Some(def.into()),
+            frame,
+            ..picture.clone()
+        })
     });
+    let items = std::iter::once(label).chain(pictures).collect();
     Arc::new(MessageBox {
         dialog: Dialog {
             place: [x, 0],
             shadow: None,
-            items: vec![label, picture],
+            items,
         },
         shown: Shown::default(),
     })
@@ -201,15 +217,51 @@ fn question() -> Question {
 }
 
 #[test]
-fn a_reward_s_question_comes_before_the_box_that_shows_the_part() {
+fn a_reward_s_question_comes_at_its_part_s_gift() {
     let gold = boxed(1, "resour82.def", 6);
     let ring = boxed(2, "artifact.def", u32::from(VITALITY));
-    let at = |boxes: &[&Arc<MessageBox>]| {
-        let boxes: Vec<&MessageBox> = boxes.iter().map(|b| &***b).collect();
-        gained::shows_at(boxes.into_iter(), "artifact.def", u32::from(VITALITY))
+    let of = |whole: u32, parts: &[u32]| Completed {
+        whole,
+        parts: parts.to_vec(),
     };
-    assert_eq!(at(&[&gold, &ring]), 1);
-    assert_eq!(at(&[&gold]), 1);
+    let elixir = of(u32::from(ELIXIR), &[u32::from(VITALITY)]);
+    let places = |boxes: &[&Arc<MessageBox>], granted, asked: &[Completed]| {
+        let boxes = boxes.iter().map(|b| &***b);
+        let placed = gained::places(boxes, "artifact.def", granted, asked.to_vec());
+        (placed.into_iter())
+            .map(|(at, gain)| (at, gain.whole))
+            .collect::<Vec<_>>()
+    };
+    let asked = [elixir.clone()];
+    // Pandora's before the box that shows it, a visit's after its boxes; one no box shows last.
+    assert_eq!(places(&[&gold, &ring], true, &asked), [(1, 131)]);
+    assert_eq!(places(&[&gold, &ring], false, &asked), [(2, 131)]);
+    assert_eq!(places(&[&gold], true, &asked), [(1, 131)]);
+    assert_eq!(places(&[], true, &asked), [(0, 131)]);
+    // A box of eight (`grant_rewards` 0x4A0458): shown before its eighth's gift; the ninth's own
+    // box after it. Several in their gifts' order, a combination's by its last part.
+    let eight = showing(3, "artifact.def", &[7, 20, 55, 54, 40, 56, 41, 94]);
+    let more = showing(4, "artifact.def", &[96, 60]);
+    let boxes = [&gold, &eight, &more];
+    assert_eq!(places(&boxes, true, &asked), [(2, 131)]);
+    let several = [
+        of(137, &[60]),
+        of(u32::from(ELIXIR), &[94, 95]),
+        of(130, &[56, 54, 55]),
+    ];
+    assert_eq!(
+        places(&boxes, true, &several),
+        [(1, 130), (2, 137), (3, 131)]
+    );
+    let several = [of(137, &[60]), elixir, of(130, &[56, 54, 55])];
+    assert_eq!(
+        places(&boxes, true, &several),
+        [(1, 130), (2, 131), (2, 137)]
+    );
+    assert_eq!(
+        places(&boxes, false, &several),
+        [(3, 130), (3, 131), (3, 137)]
+    );
     let gain = Gain {
         experience: 5,
         ..Gain::default()
@@ -259,6 +311,39 @@ fn a_reward_s_question_comes_before_the_box_that_shows_the_part() {
         question()
     });
     assert_eq!(answer.boxes.len(), 2);
+}
+
+/// A recorded question's own answer, and the rest after each of a chain of them.
+#[test]
+fn the_next_question_of_an_answer_goes_in_what_the_one_before_it_left() {
+    let mut answer = Answer {
+        boxes: vec![
+            (boxed(1, "artifact.def", 94), Gain::default()),
+            (boxed(2, "artifact.def", 56), Gain::default()),
+        ],
+        ..Answer::default()
+    };
+    let recorded = |yes| {
+        move |rest| Question {
+            yes: if yes {
+                Some(Answer::clone(&rest))
+            } else {
+                None
+            },
+            no: if yes { None } else { Some(rest) },
+            ..question()
+        }
+    };
+    gained::pose(&mut answer, 0, recorded(true));
+    let rest = gained::rest_after(&mut answer, 1).unwrap();
+    assert_eq!(rest.boxes.len(), 2);
+    gained::pose(rest, 1, recorded(false));
+    assert_eq!(gained::rest_after(&mut answer, 1).unwrap().boxes.len(), 1);
+    assert_eq!(gained::rest_after(&mut answer, 2).unwrap().boxes.len(), 1);
+    assert!(gained::rest_after(&mut answer, 0).unwrap().boxes.is_empty());
+    assert_eq!(gained::rest_after(&mut answer, 3), None);
+    // A hosted question has none of its own.
+    assert_eq!(gained::own(&mut question()), None);
 }
 
 #[test]
@@ -355,12 +440,12 @@ fn a_record_s_gains_are_asked_once_with_the_record_s_answer() {
     let assemble = |at| manage(Manage::Assemble { hero: id, at });
     let completed = Completed {
         whole: u32::from(ELIXIR),
-        part: u32::from(VITALITY),
+        parts: vec![u32::from(VITALITY)],
     };
     let gained = |visit, answer, yes| Gained {
         visit,
         answer,
-        completed,
+        completed: completed.clone(),
         yes,
     };
     // A walk's visit's, assembled next; the part of another combination assembled answers none.

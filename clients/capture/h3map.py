@@ -199,6 +199,12 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       from the window's corner, an item's name, `row:<i>` and the like). Open: the screen
       compared inside the boxes, the rows' states too; closed: the hero's army and the treasury
       after. `--record` and `--drawn` as recruit's. <dir> defaults to clients/out/hill-fort.
+  h3map.py start [--only <id>] [--out <dir>] [--record] [--drawn]
+      every recording of clients/map/start/set.toml (or one; E24 M6 T9, h3start.py; the
+      runbook's "The start's combination"): a new game begun with Red's bonus an artifact that
+      completes a combination: the original's question over its loading screen against ours
+      (`h3-map-view start`), and what the hero wears after either answer. `--record` and
+      `--drawn` as recruit's. <dir> defaults to clients/out/start.
   h3map.py altar [--only <id>] [--out <dir>] [--record] [--drawn]
       every recording of clients/map/altar/set.toml (or one; E24 M6 T6f, h3altar.py): the
       Altar of Sacrifice's window in the original against ours (`h3-map-view altar`)
@@ -2777,6 +2783,10 @@ def run_drawn(rest):
         hf_failed, hf_broken = h3hillfort.drawn(sys.modules[__name__], base / "hill-fort", record)
         failed += hf_failed
         broken += hf_broken
+        import h3start  # E24 M6 T9: a new game's artifact bonus (h3start.py)
+        st_failed, st_broken = h3start.drawn(sys.modules[__name__], base / "start", record)
+        failed += st_failed
+        broken += st_broken
         mk_failed, mk_broken = drawn_market(base / "market", record)
         failed += mk_failed
         broken += mk_broken
@@ -7959,7 +7969,12 @@ MEETING_KEY_NAMES = {"id", "situation", "hero", "step", "inputs", "pointer", "di
 # (its box HERO_BOX over the meeting's), and the keys that close a box; since T4b2b (§6.18) Shift's
 # click (`sclick`) too.
 MEETING_VERBS = ("hover", "click", "sclick", "rpress", "rclick", "press", "release", "key")
-MEETING_KEYS = {"enter": "Return", "escape": "Escape"}
+MEETING_KEYS = {"enter": "Return", "escape": "Escape", "tab": "Tab", "f1": "F1", "f2": "F2"}
+# Since M6 T9 (design-m6 §6.61) the chat's: `type:<text>` (letters, digits and spaces typed one by
+# one) and `wait:<ms>` (the frozen clock stepped).
+MEETING_WORDS = {"key": lambda arg: arg in MEETING_KEYS,
+                 "type": lambda arg: bool(re.fullmatch(r"[a-z0-9 ]+", arg)),
+                 "wait": lambda arg: arg.isdigit()}
 # Since T4b2b ours' lines of both heroes after the inputs, compared with the original's records.
 MEETING_AFTER = tuple(f"{side} {what}" for side in ("left", "right")
                       for what in ("army", "artifacts", "bag")) + ("cursor",)
@@ -7981,8 +7996,8 @@ def meeting_entries(only=None):
         steps = e.get("inputs", [])
         for k, step in enumerate(steps):
             verb, _, spot = step.partition(":")
-            if verb not in MEETING_VERBS or (spot not in MEETING_KEYS if verb == "key"
-                                             else len(spot.split(",")) != 2):
+            fits = MEETING_WORDS.get(verb, lambda arg: len(arg.split(",")) == 2)
+            if verb not in (*MEETING_VERBS, *MEETING_WORDS) or not fits(spot):
                 raise ValueError(f"{e['id']}: `{step}` is no input")
             if verb == "rpress" and k + 1 != len(steps):
                 raise ValueError(f"{e['id']}: `{step}`: a right press comes last")
@@ -7996,9 +8011,9 @@ def meeting_entries(only=None):
 
 
 def meeting_points(entry):
-    """`entry`'s pointing inputs' points on the screen, in order (its keys left out)."""
+    """`entry`'s pointing inputs' points on the screen, in order (its keys and words left out)."""
     return [tuple(int(v) for v in s.partition(":")[2].split(","))
-            for s in entry.get("inputs", []) if not s.startswith("key:")]
+            for s in entry.get("inputs", []) if s.partition(":")[0] not in MEETING_WORDS]
 
 
 def meeting_held(entry):
@@ -8080,6 +8095,11 @@ def meeting_capture(entry, out):
             before = list(mem.dialog()["box"])
             if verb == "key":
                 game.key(MEETING_KEYS[arg], 0.5)
+            elif verb == "type":
+                for c in arg:
+                    game.key("space" if c == " " else c, 0.05)
+            elif verb == "wait":
+                game.clock(f"step {arg}")
             else:
                 x, y = (int(v) for v in arg.split(","))
                 game.move(x, y)
@@ -8746,7 +8766,18 @@ def run_book(rest):
     return 1 if failed else 0
 
 
+def help_of(name):
+    """What this module's text says of the subcommand `name`; all of it for none of its own."""
+    head, *parts = __doc__.split("\n  h3map.py ")
+    own = [p for p in parts if p.split(None, 1)[0] == name]
+    return "\n".join("  h3map.py " + p for p in own) if own else __doc__
+
+
 def main(args):
+    # Asked before any subcommand, which takes its ids by hand: `meeting --help` ran its whole set.
+    if "-h" in args or "--help" in args:
+        print(help_of(args[0]))
+        return 0
     if args[:1] == ["still"] and len(args) >= 2:
         out = args[args.index("--out") + 1] if "--out" in args else None
         n, compared, where = still(args[1], out, "--keep" in args)
@@ -8782,6 +8813,9 @@ def main(args):
         return run_university(args[1:])
     if args[:1] == ["hill-fort"]:
         return h3hillfort.run(sys.modules[__name__], args[1:])
+    if args[:1] == ["start"]:  # E24 M6 T9 (h3start.py)
+        import h3start
+        return h3start.run(sys.modules[__name__], args[1:])
     if args[:1] == ["market"]:
         return run_market(args[1:])
     if args[:1] == ["altar"]:  # E24 M6 T6f (h3altar.py)

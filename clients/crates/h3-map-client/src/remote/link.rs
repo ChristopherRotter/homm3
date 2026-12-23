@@ -442,6 +442,7 @@ impl Remote {
             fetched: Fetched { missed, renewed },
             mut lines,
         } = taken;
+        self.hold_afresh();
         let after = self.had().last().and_then(number).unwrap_or(0);
         let since = missed.iter().filter(|m| number(m).is_some()).count();
         if renewed == Some(Anew::Afresh) {

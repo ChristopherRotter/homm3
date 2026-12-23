@@ -45,6 +45,7 @@ commands:
           (turndur.txt's record, default 10: unlimited).
   shell [--script <file> | --steps <file> --frames <dir> [--pointer <x>,<y>] [--input-step <ms>]
         | --window [--scale <n>] [--keys <file>] [--scores <file>] [--server <address>]
+                   [--wait-for-sounds on|off]
                    [--online <connect's arguments>] [--check <s>]]
         [--games <dir>] [--no-intro] [--install <dir>]
           the game shell's frame (E27 M2 T3a, T4). Headless by words: prints the screen on (the

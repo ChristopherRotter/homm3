@@ -120,8 +120,8 @@ struct Due {
 pub(crate) enum Shown<'a> {
     /// A visit's find, after its boxes.
     Found(&'a mut Found),
-    /// An answer's or a battle's rest, after its boxes, or before the box that shows the artifact
-    /// where the original gives it before (`true`: Pandora's rewards, `grant_rewards`).
+    /// An answer's or a battle's rest, after its boxes, or at the box that shows the artifact where
+    /// the original gives it there (`true`: Pandora's rewards, `grant_rewards`; `gained::places`).
     Answer(&'a mut Answer, bool),
 }
 
@@ -172,7 +172,6 @@ impl Gains {
     /// # Errors
     /// A box that does not lay out.
     // stub: MCL-STUB-125 (the spoils of a hero beaten in battle: asked over the battle)
-    // stub: MCL-STUB-148 (a new game's bonus, one gift's second combination, a reward's eighth)
     pub(crate) fn pose(
         &mut self,
         painter: &mut Painter<'_>,
@@ -182,8 +181,16 @@ impl Gains {
         let Some(hero) = self.before.0.as_ref().map(|(hero, _)| *hero) else {
             return Ok(());
         };
+        let asked = self.before.asked(s);
+        // Each in its gift's order, with the boxes its question comes after.
+        let places = match &shown {
+            Shown::Found(_) => asked.into_iter().map(|gain| (0, gain)).collect(),
+            Shown::Answer(answer, granted) => painter.gifts(answer, *granted, asked),
+        };
         let mut place = Some(shown);
-        for Completed { whole, part } in self.before.asked(s) {
+        // The boxes shown before the last question posed.
+        let mut from = 0;
+        for (at, Completed { whole, .. }) in places {
             let nth = gained::FIRST | self.posed;
             self.posed = (self.posed + 1) % gained::FIRST;
             let question = painter.assembly_question(whole, Some(nth))?;
@@ -194,18 +201,13 @@ impl Gains {
             };
             match (place.take(), self.due.last_mut()) {
                 (Some(Shown::Found(found)), _) => gained::pose_find(found, ask),
-                (Some(Shown::Answer(answer, granted)), _) => {
-                    let at = if granted {
-                        painter.reward_of(answer, part)
-                    } else {
-                        usize::MAX
-                    };
-                    gained::pose(answer, at, ask);
-                }
-                // A second combination of the same gain: asked as the first closes.
-                (None, Some(before)) => gained::pose(&mut before.rest, 0, ask),
+                (Some(Shown::Answer(answer, _)), _) => gained::pose(answer, at, ask),
+                // Another combination of the same command's gain: in what the one before it left,
+                // as it closes or after the boxes between them.
+                (None, Some(before)) => gained::pose(&mut before.rest, at - from, ask),
                 (None, None) => return Ok(()),
             }
+            from = at;
             self.due.push(Due {
                 nth,
                 hero,
