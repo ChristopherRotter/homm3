@@ -412,7 +412,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     let text = objective::options_line(&objectives);
     assert_eq!(format!("objectives: {}\n", line(&map, "objectives")), text);
     assert!(
-        text.contains(" --sea 3600:300-1500,5000 --gate-room 60 --work "),
+        text.contains(" --sea 3600:300-1500,2900-4100 --gate-room 60 --work "),
         "{text}"
     );
     assert_eq!(again(&map, &dir), map);
@@ -421,7 +421,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     let fixed = generated(&s1_2p_with(&dir, &args)).unwrap();
     let text = line(&fixed, "objectives");
     assert!(
-        text.contains(" --sea 2100-4100,5000 --gate-room 60 --work "),
+        text.contains(" --sea 2100-4100,5500-7400 --gate-room 60 --work "),
         "{text}"
     );
     // The report: every objective on a line, one level's `levels` without a score.
@@ -833,7 +833,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
         format!("  spread     {score:>9}  bound 0.00 %  MISSED by {score}")
     );
     assert!(of("size ").ends_with("  weight 2  bound 100.00 %"));
-    // Over a preset: a bound of its own taken back, one target for each water.
+    // Over a preset: a bound of its own taken back, a sea of its own for each water.
     let args = Args::parse(&strings(&[
         "--preset",
         "synthetic:plain",
@@ -842,7 +842,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
         "--bound",
         "size=none",
         "--sea",
-        "7:1-3,2",
+        "7:1-3,9:2-4",
         "--gate-room",
         "7",
         "--look",
@@ -864,7 +864,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
     let o = asked.resolve(&options, (&core, &part), &settings).unwrap();
     assert_eq!(
         objective::options_line(&o),
-        "objectives: --weight teleports=3,size=5 --sea 7:1-3,2 --gate-room 7 --work 1000 --tries 2 \
+        "objectives: --weight teleports=3,size=5 --sea 7:1-3,9:2-4 --gate-room 7 --work 1000 --tries 2 \
          --attempts 3 --redraws 2 --recounts 5\n"
     );
     // A template by its index, `#` before it or not, one of two of a name, and one whose name has
@@ -920,20 +920,20 @@ fn bad_objective_arguments_are_refused_with_a_message() {
         (
             "--sea",
             "1,2,3",
-            "--sea: `1,2,3` is neither a target nor `normal,islands`, with or without a \
-             `chance:` and a `least-` before it",
+            "--sea: `1,2,3` is neither a target nor normal water's and islands' with a comma \
+             between, each with or without a `chance:` and a `least-` before it",
         ),
         (
             "--sea",
             "x:1",
-            "--sea: `x:1` is neither a target nor `normal,islands`, with or without a \
-             `chance:` and a `least-` before it",
+            "--sea: `x:1` is neither a target nor normal water's and islands' with a comma \
+             between, each with or without a `chance:` and a `least-` before it",
         ),
         (
             "--sea",
             "x-1",
-            "--sea: `x-1` is neither a target nor `normal,islands`, with or without a \
-             `chance:` and a `least-` before it",
+            "--sea: `x-1` is neither a target nor normal water's and islands' with a comma \
+             between, each with or without a `chance:` and a `least-` before it",
         ),
         (
             "--sea",

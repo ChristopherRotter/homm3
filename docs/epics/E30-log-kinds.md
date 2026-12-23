@@ -334,12 +334,13 @@ it.
   flags on, the sea goes by this one alone (such rules have no look's table, so they need `look: None`).
 - **The form:** `[preset.sea.normal.partition_units_on]` and `..._off`, a line a size: `small = { chance =
   [...], share = [...] }`, on one level and on two; both tables are required. In code `Preset::seas`, two
-  `NormalSeas`. The values off are the look's (`FIXED_SEAS` of `examples/look/guise.rs`, gone from there with
-  `--seas fixed`): every map has a sea, of the original's middle eight of ten.
+  `NormalSeas` (`Seas` since decision 26). The values off are the look's (`FIXED_SEAS` of
+  `examples/look/guise.rs`, gone from there with `--seas fixed`): every map has a sea, of the original's
+  middle eight of ten.
 - **The work by the same flag,** `[preset.work.partition_units_on]` and `..._off`: with more sea the original
   is done sooner, and our maps took over twice as long (below). `faithful`'s work could not go down with it.
 - **The provenance** prints the values resolved, as before: `--sea 2100-4100,5000` for a small map of one
-  level by `strict-fixed`.
+  level by `strict-fixed` (`2100-4100,5500-7400` since decision 26).
 - **`faithful`'s maps are the same bytes,** as are their reports: 128 maps of every size, level and water (16
   of them the original's), written by the builds before (763538176) and after. By `strict-fixed` the
   original's are too (16); custom ones without water or with islands are where the work stayed.
@@ -402,7 +403,7 @@ instructions a map:
   normal water 10 end without a start for a player at the first attempt, 3 after four; by `faithful` none do.
   With the target set to 29, 35, 45, 50 and 58 % the first attempt fails for 0, 1, 5, 12 and 23 of 30. In the
   1 524 cases of the draws above it is the only one refused after four attempts (once).
-- **Islands stay at 50 %** (decision 13); what else they could get is proposed below, for the user.
+- **Islands stay at 50 %** (decision 13). *Answered: they follow the original's range, below.*
 - **`rmg/objective-xl`** is `faithful`'s and does not move.
 
 ### No more sea than the starts leave room for (2026-12-23, for increment 6)
@@ -447,9 +448,10 @@ Nothing more is drawn, and a target under it stays: every map changed below had 
 - **`RMG_OBJECTIVE_VERSION` 4** (ADR-0032 point 8): by `strict-fixed` the same inputs can give another map.
 - **Tests:** `a_sea_leaves_the_starts_their_land`.
 
-### How much sea islands should get (2026-12-23, a proposal; the user decides)
+### How much sea islands should get (decision 26, 2026-12-23)
 
-With islands every map is meant to have 50 % sea (decision 13), whatever its size and rules. The original's
+*Answered: (c), the range (the user, 2026-12-23). What was built stands at the end.* Until then every map with
+islands was meant to have 50 % sea (decision 13), whatever its size and rules. The original's
 islands differ by both, level 0's share of water, 686 maps by each profile (`--water islands --original`, draws
 7, 13 and 14, all player counts); one of them is dry:
 
@@ -469,7 +471,8 @@ islands differ by both, level 0's share of water, 686 maps by each profile (`--w
 
 **Measured** with the look's scale by size (T4d), up to four attempts, the same cases for each way (draws 13
 and 14, on S 13 to 18): `--example seas -- --water islands --as-normal --attempts 4 --presets FILE`, FILE the
-default preset with these lines in the place of normal water's; without `--as-normal` and FILE it is (a). Each
+default preset with these lines in the place of normal water's; without `--as-normal` and FILE it is (a). (The
+option was for this trial and is gone: the format has the lines now.) Each
 cell: per cent refused by the look at the first attempt (the original's: over the limit), the layout's cost
 without the sea, the attempts a map.
 
@@ -523,22 +526,71 @@ the zones; enemies start a little closer; more first attempts end without a star
 of 458). By `faithful` that last one alone (11 for 4). (b) costs less and wins the same on the look, but its maps
 of a size all have about the same sea.
 
-To build: `islands` in the form of `normal` (`packs/*/rmg-presets.toml`, `Preset::islands`), a least target for
-islands in `Objectives` and in `--sea`, `meant` drawing it, `RMG_OBJECTIVE_VERSION`. The lines as measured:
+**Built** (for increment 6), (c)'s lines as they are:
 
-```toml
-[preset.sea.islands.partition_units_on]
-small = { chance = [10000, 10000], share = [[2900, 4100], [2000, 5600]] }
-medium = { chance = [10000, 10000], share = [[2100, 7100], [1800, 7400]] }
-large = { chance = [10000, 10000], share = [[2400, 7600], [1500, 7300]] }
-extra_large = { chance = [10000, 10000], share = [[2400, 7400], [2200, 7600]] }
+- **The form is normal water's:** `[preset.sea.islands.partition_units_on]` and `..._off` in
+  `packs/*/rmg-presets.toml`, both required, in place of `islands = 5000`; in code `Preset::islands` beside
+  `Preset::seas`, two `Seas` each (once `NormalSeas`). `Objectives::sea_chance` and `sea_least` are pairs now, as
+  `sea` is: normal water's, islands'.
+- **The draw is normal water's too** (`meant` in `sea.rs`): a chance, then a target evenly from the least to the
+  greatest. Two differences: islands are not asked whether they have room for a sea, and one meant dry gets no
+  smaller zones. The default's chance is 100 % everywhere, so neither happens with it.
+- **The CLI:** `--sea [chance:][least-]n`, one for both waters or two with a comma between. One of its own for each
+  is new: a chance and a least target before a single value now hold with islands too.
+- **The starts' land with islands: 48 cells** (`START_LAND`; normal water keeps 84). Maps with a start without a town
+  at the first attempt, `strict-fixed`, S with one level, two players, 200 seeds a template, the target set so that
+  the smallest start gets N cells:
 
-[preset.sea.islands.partition_units_off]
-small = { chance = [10000, 10000], share = [[5500, 7400], [6000, 7900]] }
-medium = { chance = [10000, 10000], share = [[5400, 7800], [5500, 8000]] }
-large = { chance = [10000, 10000], share = [[5500, 7900], [5200, 7700]] }
-extra_large = { chance = [10000, 10000], share = [[5200, 7600], [5500, 7800]] }
-```
+  | N | 2SM4d | 4SM0d | 5SB0a | 4SM0f | all 800 |
+  |---:|---:|---:|---:|---:|---:|
+  | 42 | 26 | 43 | 42 | 31 | 18 % |
+  | 45 | 9 | 20 | 24 | 21 | 9 % |
+  | **48** | 1 | 6 | 9 | 6 | 2.8 % |
+  | 50 | 0 | 7 | 9 | 5 | 2.6 % |
+
+  From 48 on nothing is gained. It holds templates by `strict-fixed` on S with one level alone: 2SM4d to at most
+  63.0 % (58 % of its targets), 4SM0d and 5SB0a to 66.7 % (39 %), 3SB0b, 4SM0f, 4SM0g and Small Ring to 70.4 %
+  (19 %).
+- **`RMG_OBJECTIVE_VERSION` stays 4:** increment 6 goes out as one.
+- **Without water and with normal water the maps are the same bytes,** as are their reports but for the options'
+  line: 128 by the default preset (every size and level, both rules, four seeds each). With islands so are 16 of
+  the original's and 16 with `--sea 2000,5000`, the old target.
+
+**Measured** as (a) to (c) above, the same cases:
+
+| islands, up to four attempts | maps | look at the first attempt | cost without the sea | attempts | refused after four | first attempt: no start, shut in |
+|---|---:|---:|---:|---:|---:|---:|
+| `faithful`, S, 50 % | 252 | 14 % | 5.9 | 1.21 | 0 | 0, 1 |
+| `faithful`, S, **built** | 252 | 9 % | 5.9 | 1.12 | 0 | 0, 1 |
+| `faithful`, all sizes, 50 % | 458 | 3 % | 4.2 | 1.07 | 0 | 0, 4 |
+| `faithful`, all sizes, **built** | 458 | 3 % | 4.5 | 1.05 | 0 | 0, 6 |
+| `strict-fixed`, S, 50 % | 252 | 27 % | 6.4 | 1.40 | 0 | 0, 1 |
+| `strict-fixed`, S, **built** | 252 | 8 % | 7.6 | 1.12 | 0 | 0, 2 |
+| `strict-fixed`, all sizes, 50 % | 458 | 8 % | 4.2 | 1.14 | 0 | 0, 3 |
+| `strict-fixed`, all sizes, **built** | 458 | 2 % | 5.1 | 1.05 | 0 | 0, 8 |
+
+- S is draws 13 to 18, all sizes 13 and 14. The cost against 50 %, paired, all sizes: +0.2 ± 0.1 and +1.0 ± 0.1.
+  The draws are not the trial's, so its (c) differs by chance as well as by the starts' land.
+- **The starts are mended:** no first attempt ends without one (the trial: 4 of 458 by `strict-fixed`).
+  Still over the look's limit after four: by `strict-fixed` 2 of 458 (50 %: 6; the trial: 4), by `faithful` 0
+  (1; 0). Both are 2SM4d's, at 10.0 and 10.2 % for a limit of 10. On 8, 24 and 16 more maps of 2SM4d, 4SM0d and
+  5SB0a 1, 0 and 0 are over; with 50 % the same. So 2SM4d's rest is not the starts'.
+- **The price,** `strict-fixed`, times the original's old cost, callgrind, whole runs, seeds from 1 (7 a water on L,
+  6 on XL):
+
+  | one level | none | normal | islands | the three | the three, by the wide samples' attempts |
+  |---|---:|---:|---:|---:|---:|
+  | L | 0.99 | 1.59 | 2.01 | **1.38** | 1.21 |
+  | XL | 1.39 | 3.54 | 1.80 | **2.06** | 1.78 |
+
+  The last column puts each water's attempts over 21 to 80 maps in the place of these few seeds'. XL's 2.06 is normal
+  water's, which this does not move: one of its six seeds takes four attempts, 1.67 a map for 1.14 over 21 maps.
+  Islands on XL take 1.06 attempts for 1.19 with 50 %, on L 1.04 for 1.01: about -0.07 and +0.01 on the three.
+- **Open, not from here:** L, one level, normal water, `strict-fixed`, seed 1 with the CLI's default players has no
+  map after four attempts ("no start for 1 of the players"), before this change as after it. It is left out of L's
+  row.
+- **Tests:** `a_map_with_water_draws_its_kind`, `a_sea_is_drawn_from_its_range`,
+  `a_sea_leaves_the_starts_their_land`, `the_seas_go_by_partition_units_alone`.
 
 ### For the user
 

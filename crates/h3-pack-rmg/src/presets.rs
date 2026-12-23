@@ -13,12 +13,9 @@
 //!                                         # original's, 0 to 10 000; left out: as far as it likes
 //! gate_room = 60                          # cells a gate's two zones share, 0 (none) to 400
 //!
-//! [preset.sea]                            # level 0's share of water, in ten-thousandths
-//! islands = 5000
-//!
-//! # With normal water, on one level and on two: the chance that a map is meant to have a sea, else to be
-//! # dry, and how much of one, the least and the greatest. By a ruleset with the flag
-//! # `quirk.rmg.partition_units` on, whatever its profile is called.
+//! # Level 0's share of water, in ten-thousandths, with normal water, on one level and on two: the chance
+//! # that a map is meant to have a sea, else to be dry, and how much of one, the least and the greatest.
+//! # By a ruleset with the flag `quirk.rmg.partition_units` on, whatever its profile is called.
 //! [preset.sea.normal.partition_units_on]
 //! small = { chance = [3600, 1600], share = [[300, 1500], [500, 4500]] }
 //! medium = { chance = [6000, 7100], share = [[2500, 5700], [2500, 5700]] }
@@ -30,6 +27,18 @@
 //! medium = { chance = [10000, 10000], share = [[3400, 6300], [3200, 6400]] }
 //! large = { chance = [10000, 10000], share = [[2900, 5800], [3600, 6900]] }
 //! extra_large = { chance = [10000, 10000], share = [[3400, 6000], [4200, 6900]] }
+//!
+//! [preset.sea.islands.partition_units_on] # the same with islands
+//! small = { chance = [10000, 10000], share = [[2900, 4100], [2000, 5600]] }
+//! medium = { chance = [10000, 10000], share = [[2100, 7100], [1800, 7400]] }
+//! large = { chance = [10000, 10000], share = [[2400, 7600], [1500, 7300]] }
+//! extra_large = { chance = [10000, 10000], share = [[2400, 7400], [2200, 7600]] }
+//!
+//! [preset.sea.islands.partition_units_off]
+//! small = { chance = [10000, 10000], share = [[5500, 7400], [6000, 7900]] }
+//! medium = { chance = [10000, 10000], share = [[5400, 7800], [5500, 8000]] }
+//! large = { chance = [10000, 10000], share = [[5500, 7900], [5200, 7700]] }
+//! extra_large = { chance = [10000, 10000], share = [[5200, 7600], [5500, 7800]] }
 //!
 //! # The attempt's site pairs, on one level and on two, by the same flag.
 //! [preset.work.partition_units_on]
@@ -94,9 +103,7 @@
 use std::collections::BTreeMap;
 
 use h3_content::{ContentKey, PackManifest, Quirks, RMG_PARTITION_UNITS};
-use h3_rmg::{
-    AIMS, BalanceObjective, Fairness, LayoutObjective, MapSize, NormalSeas, Pace, Preset,
-};
+use h3_rmg::{AIMS, BalanceObjective, Fairness, LayoutObjective, MapSize, Pace, Preset, Seas};
 use serde::Deserialize;
 
 use crate::RmgPackError;
@@ -195,8 +202,8 @@ struct MinesDto {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SeaDto {
-    islands: u16,
     normal: UnitsDto<ShareDto>,
+    islands: UnitsDto<ShareDto>,
 }
 
 /// What goes by the size and by whether the ruleset has [`RMG_PARTITION_UNITS`] on.
@@ -271,11 +278,14 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
     let (balance, balance_bounds) = by_name(&key, b.objectives, |name| {
         BalanceObjective::ALL.iter().position(|o| o.name() == name)
     })?;
-    let seas = p.sea.normal.both().map(|sizes| NormalSeas {
-        chance: sizes.each_ref().map(|s| s.chance),
-        share: sizes.map(|s| s.share),
+    let [seas, islands] = [p.sea.normal, p.sea.islands].map(|water| {
+        water.both().map(|sizes| Seas {
+            chance: sizes.each_ref().map(|s| s.chance),
+            share: sizes.map(|s| s.share),
+        })
     });
-    let mut shares = seas.iter().flat_map(|s| s.share.as_flattened());
+    let both = seas.iter().chain(&islands);
+    let mut shares = both.flat_map(|s| s.share.as_flattened());
     if let Some([least, most]) = shares.find(|[least, most]| least > most) {
         return Err(RmgPackError::Invalid(format!(
             "the preset `{key}`: the sea's least target {least} is above its greatest {most}"
@@ -305,7 +315,7 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         weights,
         bounds,
         seas,
-        islands: p.sea.islands,
+        islands,
         gate_room: p.gate_room,
         work: p.work.both(),
         tries: p.tries,

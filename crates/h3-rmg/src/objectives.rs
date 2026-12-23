@@ -92,15 +92,15 @@ pub struct Objectives {
     /// Per objective the greatest score accepted, in ten-thousandths; none: unbounded. A bound
     /// holds without a weight too.
     pub bounds: [Option<u16>; AIMS],
-    /// The chance that a map with normal water is meant to have a sea, in ten-thousandths, if it has
-    /// room for one at all, else it is meant dry (`sea.rs`); 10 000: every map, room or not.
-    pub sea_chance: u16,
-    /// The least target with normal water, in ten-thousandths: a map meant to have a sea draws its own
-    /// from here up to [`Objectives::sea`]'s. Not under that: every such map gets that one.
-    pub sea_least: u16,
+    /// The chance that a map is meant to have a sea, in ten-thousandths, with normal water, if it has
+    /// room for one at all, and with islands; else it is meant dry (`sea.rs`). 10 000: every map, room or
+    /// not.
+    pub sea_chance: [u16; 2],
+    /// The least target of each, in ten-thousandths: a map meant to have a sea draws its own from here
+    /// up to [`Objectives::sea`]'s. Not under that: every such map gets that one.
+    pub sea_least: [u16; 2],
     /// The sea's target, level 0's share of water in ten-thousandths: with normal water, with
-    /// islands. 0: meant dry. With normal water a map whose starts would lack land beside so much
-    /// gets less (`sea.rs`).
+    /// islands. 0: meant dry. A map whose starts would lack land beside so much gets less (`sea.rs`).
     pub sea: [u16; 2],
     /// The cells two connected zones on two levels get one above the other, so that a gate can join
     /// them (RMG-ZON-017); 0: none are made.
@@ -137,7 +137,7 @@ pub struct MissedBound {
 
 impl Objectives {
     /// Checks what no search could work with (the input is untrusted): the weights at most
-    /// [`MAX_WEIGHT`] and one of them above 0, the bounds, the sea's chance and its targets at most a
+    /// [`MAX_WEIGHT`] and one of them above 0, the bounds, the sea's chances and its targets at most a
     /// whole, the gates' room, the attempts, the tries and the whole run's work on a map of `cells`
     /// cells, its redraws and recounts among it ([`Objectives::run_work`]), within their caps, the
     /// look's limit at most the worst score, then the balance ([`Fairness::check`]). The template is
@@ -162,12 +162,11 @@ impl Objectives {
         {
             return Err(SettingsError::Bound { objective, bound });
         }
-        if above(self.sea_chance) {
-            return Err(SettingsError::SeaChance(self.sea_chance));
+        if let Some(chance) = self.sea_chance.into_iter().find(|&chance| above(chance)) {
+            return Err(SettingsError::SeaChance(chance));
         }
-        let [normal, islands] = self.sea;
-        let targets = [self.sea_least, normal, islands];
-        if let Some(target) = targets.into_iter().find(|&target| above(target)) {
+        let mut targets = self.sea_least.into_iter().chain(self.sea);
+        if let Some(target) = targets.find(|&target| above(target)) {
             return Err(SettingsError::Sea(target));
         }
         if self.gate_room > MAX_GATE_ROOM {
@@ -301,9 +300,10 @@ pub struct Preset {
     pub bounds: [Option<u16>; AIMS],
     /// The seas with normal water by rules with [`RMG_PARTITION_UNITS`] off, then on: with it the
     /// original leaves many maps dry, without it none (E30 decision 25).
-    pub seas: [NormalSeas; 2],
-    /// The sea's target with islands.
-    pub islands: u16,
+    pub seas: [Seas; 2],
+    /// Those with islands, by the same flag: without it the original's islands lie in more sea (E30
+    /// decision 26).
+    pub islands: [Seas; 2],
     /// The gates' room.
     pub gate_room: u16,
     /// The work per map size, S to XL, on one level and on two, by rules with the same flag off, then
@@ -326,10 +326,10 @@ pub struct Preset {
     pub look: Option<u16>,
 }
 
-/// The seas of a preset's maps with normal water by one set of rules: per map size, S to XL, on one level
-/// and on two.
+/// The seas of a preset's maps with normal water, or with islands, by one set of rules: per map size, S to
+/// XL, on one level and on two.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct NormalSeas {
+pub struct Seas {
     /// The chance of one ([`Objectives::sea_chance`]).
     pub chance: [[u16; 2]; 4],
     /// Its least and its greatest target.
@@ -342,23 +342,25 @@ impl Preset {
     // rule: RMG-AIM-012
     pub const fn objectives(&self, quirks: Quirks, size: MapSize, two_levels: bool) -> Objectives {
         let units = quirks.is_enabled(RMG_PARTITION_UNITS) as usize;
-        let seas = &self.seas[units];
-        let [sea_least, sea_most] = seas.share[size as usize][two_levels as usize];
+        let (size, levels) = (size as usize, two_levels as usize);
+        let (normal, islands) = (&self.seas[units], &self.islands[units]);
+        let [normal_least, normal_most] = normal.share[size][levels];
+        let [islands_least, islands_most] = islands.share[size][levels];
         Objectives {
             template: None,
             weights: self.weights,
             bounds: self.bounds,
-            sea_chance: seas.chance[size as usize][two_levels as usize],
-            sea_least,
-            sea: [sea_most, self.islands],
+            sea_chance: [normal.chance[size][levels], islands.chance[size][levels]],
+            sea_least: [normal_least, islands_least],
+            sea: [normal_most, islands_most],
             gate_room: self.gate_room,
-            work: self.work[units][size as usize][two_levels as usize],
+            work: self.work[units][size][levels],
             tries: self.tries,
             attempts: self.attempts,
-            redraws: self.redraws[units][size as usize][two_levels as usize],
-            recounts: self.recounts[units][size as usize][two_levels as usize],
+            redraws: self.redraws[units][size][levels],
+            recounts: self.recounts[units][size][levels],
             fairness: Fairness {
-                apart: self.apart[size as usize],
+                apart: self.apart[size],
                 ..self.fairness
             },
             look: self.look,
