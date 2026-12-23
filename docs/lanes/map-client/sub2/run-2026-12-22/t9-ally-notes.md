@@ -28,3 +28,4 @@
 - 02:00 garrison-hero-screen recorded twice (499). ally-t7.sh -> t10.log (clippy, release, drawn --record of the 4 ids + played). reg2.log = all town sequences; play.log = the two play games (shots in clients/out/play-*). Then 7.96, @@CHECKED@@ in log, final gates.
 - 02:25 clippy ok; ally-final.sh -> final.log (all gates, FDONE); t11.log = release + record again; play.log second game queued
 - 02:30 town-ally-garrison hung: Red had no town in its map, day 2's 'days left to capture a town' box took every later input and quit; fixed (Red's Ashford added), rerun by ally-play2.sh with PLAY_LIMIT=600 (play2.log)
+- 03:10 (Dec 23) all done but ally-last.sh -> last.log (doc checks, clippy after a comment), then the report

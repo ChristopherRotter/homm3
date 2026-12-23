@@ -1,0 +1,4 @@
+- 03:33 start: worktree clean at b390f707d (= origin/master); merge press first
+- 03:35 press merged (base trick: -s ours of b035f2fb4 = #1797), clippy clean, pushed; compare next
+- 03:38 compare merged and pushed: one queue (host's queued + Screen::late/mouse_now, Switch::moves gone), clippy clean; sound next
+- 03:39 sound merged and pushed, clippy clean; ally next (protocol v160 -> master's 161+1=162)

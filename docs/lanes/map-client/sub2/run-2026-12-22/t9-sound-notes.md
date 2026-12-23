@@ -6,3 +6,4 @@
 - 01:29 three commits pushed; unit tests h3-ui, h3-map-view --lib (1133), h3-map-client (363) and clippy green. Next: release build (t3.sh), drawn with sounds, play town-visit + own walk-music run with the dummy sound (/home/claude/t9s/), h3-map-view tests/*.rs, log entry
 - 02:08 docs, log, trap pushed. t3.sh (release build, games) waits for a slot since 01:30; logs /home/claude/t9s/t3.log, clients/out/t9s
 - 02:50 games: town-visit 79/79 exact 0xc23e2277fa4bf0c6, visits 171/171, own loud walk-music: town's track through the question and joined box, Grass at the last close (24106). t4.sh running: 12 drawn sequences, h3-map-view tests/*.rs
+- 03:05 all runs done and green (drawn: 7 same; the scripted battle/seat ones not drawn, no engine binaries); only the report is left

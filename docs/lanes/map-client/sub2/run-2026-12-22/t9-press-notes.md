@@ -15,3 +15,4 @@
 - 00:55 t12.sh runs the final chain: clippy, client tests, release, draw, played, games2; then: h3map.py engine starts (start-hoard), drawn --only for lists; log results; report
 - 02:10 draw: all 84 same, six hold-* exact; played: 5 castle-hall ones now 'written treasury'; t13.sh: Hoard test, clippy, workspace check; games2 (t12) and rec2 run
 - 02:22 slots blocked by t9-ally's hung game town-ally-garrison (pid 8131); told main, not mine to kill. Left: hold-transformer, hold-fort second runs (rec2), games2 (t12), t13 (Hoard test, clippy, check), then drawn.txt record, @@TWICE@@ and @@GAMES@@ in the log, report
+- 03:05 games2: 7 same hashes, town-game running (25 min); seat-defend-town map replay to run; then log placeholders, report
