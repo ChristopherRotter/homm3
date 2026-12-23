@@ -1,0 +1,48 @@
+# E24 M8 (design-m8 §8.62, MCL-Q88 (a), MCL-Q39 (a)): a path past today's reach in play against the
+# original's recording `game-path` (`clients/map/sequences.toml`), on its situation (as
+# `dismiss.window.txt`, with `map/situations/game-turns.toml`, `--humans 0`, `--bugs original`):
+# two walks east of five tiles (the bar, the fog a step at a time), then the tile nine back: the
+# horse with 2, the path of five green arrows and four red, the second click's five steps with the
+# rest in red, End Turn, the day after the rest in green, Move Hero (M) to its end. Points at scale
+# 1: a tile dx, dy from the hero at (312 + 32 dx, 280 + 32 dy).
+
+wait 3
+move 700 300
+wait 0.5
+shot start
+click 472 280
+move 700 300
+wait 0.5
+click 472 280
+move 700 300
+wait 2
+shot east
+click 472 280
+move 700 300
+wait 0.5
+click 472 280
+move 700 300
+wait 2
+# nine tiles back: a day more
+move 24 280
+wait 0.5
+shot days
+click 24 280
+move 700 300
+wait 1
+shot path
+click 24 280
+move 700 300
+wait 2
+shot today
+# the Move Reminder: the second hero has not moved
+key e
+wait 1
+shot asked
+key Return
+wait 1.4
+shot tomorrow
+key m
+wait 2
+shot there
+quit

@@ -49,9 +49,9 @@ pub(super) struct Route {
     /// The walk under way shows no path (`hero_move_loop` 0x407DF1 to 0x407E67: Show Route off
     /// and none shown as it began).
     unshown: bool,
-    /// The destination a walk that showed no path stopped short of (the hero's +0x35, which the
-    /// end at 0x4080BF leaves): the map's hero, its tile and the rest's arrows, shown when the
-    /// hero is chosen again.
+    /// The rest of a path that a walk which showed none stopped short of (the hero's destination
+    /// stays, 0x4080BF: `super::goals`): the map's hero, its tile and the arrows, shown when the
+    /// hero is chosen again until the host tells the path anew.
     kept: Option<(usize, Pos, Vec<Arrow>)>,
 }
 
@@ -161,7 +161,7 @@ impl Loop {
     /// The selected hero's walk along `path` at once, by a click with Show Route off
     /// (`hero_move_loop` 0x407B80 from 0x40AACB): with a path shown before it the new one shows
     /// (`make_hero_path` 0x407E71), else none (its button disabled, 0x407E2C).
-    pub(super) fn walk_at_once(&mut self, t: u32, path: Vec<(Direction, Arrow)>) {
+    pub(super) fn walk_at_once(&mut self, t: u32, to: Pos, path: Vec<(Direction, Arrow)>) {
         let before = core::mem::replace(&mut self.path, path);
         // The engine's walk asked first: nothing changes until the host gives it.
         self.by = By::Walk;
@@ -170,6 +170,7 @@ impl Loop {
             self.path = before;
             return;
         }
+        self.aim(Some(to));
         self.route.unshown = before.is_empty();
         self.buttons.move_hero = !self.route.unshown && self.green();
         self.walk_path(t);
@@ -190,6 +191,7 @@ impl Loop {
     pub(super) fn route_stopped(&mut self) {
         if self.route.off {
             self.path.clear();
+            self.aim(None);
         }
     }
 
@@ -202,6 +204,7 @@ impl Loop {
             && self.green()
             && self.can_move_on()
         {
+            self.unshown();
             let rest = core::mem::take(&mut self.path);
             self.route.kept = self.index.zip(self.hero).map(|(index, hero)| {
                 let arrows = rest.into_iter().map(|(_, a)| a).collect();

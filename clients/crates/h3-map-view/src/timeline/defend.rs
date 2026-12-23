@@ -341,6 +341,7 @@ impl Loop {
             out(&mut ai.ended.before);
         }
         self.slots_left.push(slot);
+        self.aim_lost(beaten);
         let mut i = 0;
         self.kingdom.heroes.retain(|_| {
             i += 1;

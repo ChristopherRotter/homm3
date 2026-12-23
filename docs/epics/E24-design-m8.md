@@ -5424,3 +5424,82 @@ length. The seats file: a seat kept under a name the client had cut is still fou
 
 *Provisional:* the names on the wire; an enemy's turn shown at his command's end, not at the attack's start.
 *Left:* a step seen only at its end still has no tile it came from (MCL-Q44, the epic's last task).
+
+### 8.62 A walk's points and fog step by step, and a path past today's reach (M8, the second look, 2026-12-23)
+
+Two findings of the user's second look: a walk took its points at its end, all at once (MCL-Q39 (a), with
+MCL-Q92 (a)), and no path could be planned past the day's points (MCL-Q88 (a), with the days of MCL-Q37 (a)'s
+cursor). The client alone, but one table more in its saves (`cross-lane` client): the engine told all of it since
+F4 and F5 (`GameQuery::Route`, protocol v111; `HeroStepped.points`, v112). No server, engine or protocol change;
+no rule, state, hash, replay or bench moved.
+
+**A hero's destination in the original** (its record's +0x35, +0x39, +0x3D: column, row, level; -1 none;
+every writer read). Whatever shows a path makes it again from there (`make_hero_path` 0x418DD0): the mouse's
+search from the hero's tile, each step's arrow red (the green one's frame + 25) once the points left are below 0.
+
+| | |
+|---|---|
+| set | a click on a tile the search reaches (0x40A9E7; 0x407BF0 with Show Route off); a key's step, its neighbour (0x409029) |
+| gone | the hero on it (0x4080A1); a visit from beside (`visit_from_neighbour` 0x48031D) and a guard's attack (`guard_attack` 0x481A1D), whatever was left of the way; a walk stopped by a message with Show Route off (0x4080A1); a jump (`path_cancel` 0x41937B with its second argument: `hero_relocate`); the hero off the map (`hero_leave_game` 0x4DA2BC); no way there any more (0x418EF3, 0x419229) |
+| kept | a turn's end, an event on the way, another hero's choice, a town's screen and garrison, a save (`hero_read` 0x4D7C76) |
+| the path made again | a walk's end short of it (0x4080C9), a hero left with no points (0x4081A6, 0x409153), **every** choice of the hero (`hero_select` 0x417FE2: the lists, the map, Next Hero, Space, a new day), a window closed over the map |
+
+A click on the destination (0x40A983 to 0x40AACB) walks if the hero can move, Ctrl is not held; else it shows the
+path again. Move Hero is on while a step is paid today (0x4191A2). The cursor of a tile some days away is its kind's
+frame + 6 a day, at most 3 (0x40E98F to 0x40E9AF).
+
+**Built.**
+
+- *Step by step.* A record's walk has each step's points and each step's tiles (`engine/played.rs`,
+  `left_by_step`, `stepped`); past the steps what the visit at its end changes of either. The hero list's bar,
+  the status window and the arrows follow each step as the original's (0x48117A on). The engine tells the
+  walk's reveal in one piece; the client gives each tile to the first step within the hero's scouting radius
+  (ADV-FOG-001, ADV-FOG-002's disk; skills and worn artifacts from its own view), and what none of them shows to
+  the visit. So nothing is asked and nothing new is told: `GameReveal` and `HeroStepped.points` go to the
+  hero's owner (the team's fog) as before.
+- *The visit's change* shows once its box is closed (`Loop::settle`): the Swan Pond's 0, the Oasis's and the
+  Fountain of Youth's more, an observatory's tiles (0x4A9AC6). Under the box stand the step's points.
+- *The paths* (`timeline/goals.rs`, `reach/ways.rs`). The timeline holds each hero's destination and one
+  question at most, the click's or the destination's before the mouse's tile: `GameQuery::Route`, asked by the
+  window (`window/ways.rs`). Today's tiles stay the engine's reach. The walk sends today's part, up to the last
+  tile the hero may stand on (a monster's guarded tile its last, a flyer's day never over water); the rest stays,
+  red, and is green as far as the points go when he is chosen the next day.
+- *Kept* from view to view (a hot seat's turns, a battle, a window) and with a save: `[[save.goals]]`, colour,
+  hero, tile, at most 256; a save without them loads as before (`h3-client`'s `save.rs`, `begin.rs`).
+- *With §8.60:* Show Route off walks the way's part of today at once; Ctrl's click shows it; a hero without points
+  shows it red whatever the setting says.
+- `MCL-STUB-55` lifted: a click on a monster's own tile from afar shows the way to it, and the fight comes on the
+  tile it guards.
+
+**By mode.** *Single player, hot seat:* the engine answers in the question's millisecond. *Network game:* one
+question out at a time, 200 ms apart (*provisional*: the client's pace of ten messages a second stays its
+commands'), never waited for: the click's path shows when its answer comes, the mouse shows today's cursor until
+then; each answer holds from its own millisecond, so the window's headless check plays the same. A click made
+since, a walk or a turn's end drops the question. *Others' walks* show no points: `HeroStepped.points` is told
+to the hero's owner alone, and the original draws no bar of theirs.
+
+**What a path may tell of unseen ground:** nothing new. The engine plans over explored tiles alone (ADV-MOV-012,
+ADV-QUIRK-15), so an unexplored tile takes no click and a way never leads round something the player has not
+seen. Its answer tells tiles and days, no costs of what lies beside the way.
+
+**Proof.** In the original, each of the four recordings whose timelines changed, frame by frame
+(`h3map.py frames`): `game-walk` (44 frames, 24 differed before), `game-day` (27, 12), `find-swan-pond` (7,
+2) and `seat-human-hero` (28; 4 of its 7) now exact but for `seat-human-hero`'s three of MCL-Q81. Their MCL-Q39
+gaps are gone. A step's points before its visit's in the same millisecond are a recording's `stepped`.
+
+*A path over two days*, recorded in the original for this (`game-path`): ten tiles east in two walks, then a tile nine
+back clicked with 560 points left: five arrows green, four red (each frame + 25), Move Hero on; clicked again five
+steps are walked, 100 points off at each, the four stay red, the points 0, Move Hero off; End Turn: the same four
+green in the new day's first millisecond, Move Hero on; its key walks them. The same clicks in our window
+(`map/games/route-days.window.txt`, `h3play.py against`'s comparison, every screen the original kept): 87 of its 90
+screens are ours to the pixel but for the hero's waving flag, whose phase is the clock's; three of a walk's first
+50 ms steps the window did not show in time. The headless loop's frames are the window's (211 of 211). An
+engine's record holds no answer to a way, so the viewer passes the recording by (`drawn = false`). `walk-points` (M2)
+has the red arrows with too few points in one day, exact as before.
+
+**Provisional:** the 200 ms; the arrow (or today's cursor) until a server's answer is there.
+
+**Sounds:** none new.
+
+**Left:** MCL-Q189 (the points a hero keeps when the path's next step is dearer); `MCL-STUB-89` (a network game's
+destinations live as long as the client runs).
