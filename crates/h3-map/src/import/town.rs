@@ -9,8 +9,8 @@ use h3_adventure::{Holds, ObjectSetup, Pos};
 use h3_content::{Formation, HeroTypeId, SpellId};
 use h3_contracts::{PlayerId, TownId};
 use h3_game::{
-    BuildingsSetup, FactionChoice, FactionSet, GameRuleset, GarrisonCreature, GarrisonStack,
-    MainTown, PlayerSetup, SlotSet, TownEventSetup, TownFaction, TownSetup,
+    BuildingsSetup, ComputerKind, FactionChoice, FactionSet, GameRuleset, GarrisonCreature,
+    GarrisonStack, MainTown, PlayerSetup, SlotSet, TownEventSetup, TownFaction, TownSetup,
 };
 
 use super::{
@@ -111,14 +111,14 @@ const COLOURS: u8 = 8;
 /// E09 T87 to the empty set, decision 326: a colour with bits keeps them), its choice
 /// `Fixed` with exactly one, else `Random`; no pick; its main town the town whose entrance is the
 /// header's position (survey finding 3), generating a hero by the map's flag (an RoE map's
-/// always); its random-hero flag. `towns` are the towns' footprints in `TownId` order, `objects`
+/// always); its random-hero flag; its computer's kind ([`tactic`]). `towns` are the towns' footprints in `TownId` order, `objects`
 /// the towns themselves in the same order.
 ///
 /// # Errors
 ///
 /// [`ImportError::MainTown`]: the first playing colour whose main town's position is no town's
 /// entrance (T-4, `TWN-QUIRK-4`).
-// rule: TWN-SET-001
+// rule: TWN-SET-001, GAM-SET-005
 pub(super) fn starts(
     map: &RawMap,
     rules: &GameRuleset,
@@ -179,8 +179,21 @@ pub(super) fn starts(
         player.start.choice = Some(choice);
         player.start.main_town = main_town;
         player.start.random_hero = details.random_hero;
+        player.start.kind = tactic(details.ai_tactic);
     }
     Ok(())
+}
+
+/// The kind a colour's AI tactic gives a computer that plays it (GAM-SET-005; E31 T7f6, AI-Q104):
+/// the editor's 1 Warrior, 2 Builder, 3 Explorer; none, the kind drawn, for 0, the editor's
+/// Random, and for every other byte (no map of the installation holds one).
+const fn tactic(code: i8) -> Option<ComputerKind> {
+    match code {
+        1 => Some(ComputerKind::Warrior),
+        2 => Some(ComputerKind::Builder),
+        3 => Some(ComputerKind::Explorer),
+        _ => None,
+    }
 }
 
 /// A town's static layer beside its type (E09 T8a1, design note §8; ADV-OWN-002): its owner, the

@@ -3,12 +3,14 @@
 //! `docs/epics/E09-design.md` §7); since E09 T8a1 (map import v18, §8) the towns' type, owners and
 //! formations.
 
-use h3_adventure::{Holds, Patrol, Pos as TilePos, TileMask};
+use std::collections::BTreeSet;
+
+use h3_adventure::{COMPUTER_KINDS, HUMAN_KIND, Holds, Patrol, Pos as TilePos, TileMask};
 use h3_content::{FactionId, Formation, HeroTypeId, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{
-    BuildingsSetup, FactionChoice, FactionSet, GameRuleset, GameSetup, GarrisonCreature,
-    GarrisonStack, MainTown, SlotSet, TownEventSetup, TownFaction, TownSetup,
+    BuildingsSetup, ComputerKind, FactionChoice, FactionSet, GameRuleset, GameSetup, GameState,
+    GarrisonCreature, GarrisonStack, MainTown, SlotSet, TownEventSetup, TownFaction, TownSetup,
 };
 
 use super::import::{ROE, SOD, object, template};
@@ -296,6 +298,49 @@ fn an_roe_maps_random_town_flag_adds_nothing_beside_its_bits() {
             Some(FactionChoice::Fixed(castle))
         )
     );
+}
+
+// covers: GAM-SET-005
+#[test]
+fn adv_quirk_95_a_colour_s_ai_tactic_is_its_computer_s_kind() {
+    let kinds = [
+        (1, Some(ComputerKind::Warrior)),
+        (2, Some(ComputerKind::Builder)),
+        (3, Some(ComputerKind::Explorer)),
+        (0, None),
+        (-1, None),
+        (4, None),
+        (i8::MIN, None),
+        (i8::MAX, None),
+    ];
+    for v in [Version::RoE, Version::Ab, Version::Sod] {
+        let mut m = town_map(v);
+        for (code, kind) in kinds {
+            details(&mut m).ai_tactic = code;
+            // The map's setting whoever plays the colour: who does is not the map's to say.
+            for human in [true, false] {
+                m.players[0].human = human;
+                m.players[0].computer = !human;
+                let mut setup = imported(&m);
+                assert_eq!(setup.players[0].start.kind, kind, "{v:?}, {code}, {human}");
+                assert_eq!(setup.players[0].human, human);
+                // A human's seat has the human's kind; made a computer's before the build, the
+                // map's, or a drawn one where the map sets none.
+                let played = |setup: &GameSetup, seed| {
+                    let state = GameState::new(&SOD, setup, seed).unwrap();
+                    state.adventure().kind(PlayerId::new(0)).unwrap()
+                };
+                if human {
+                    assert_eq!(played(&setup, 1), HUMAN_KIND);
+                    setup.players[0].human = false;
+                }
+                let seen: BTreeSet<u8> = (0..12).map(|seed| played(&setup, seed)).collect();
+                let expected =
+                    kind.map_or(0..COMPUTER_KINDS, |kind| kind.number()..kind.number() + 1);
+                assert_eq!(seen, expected.collect());
+            }
+        }
+    }
 }
 
 // covers: TWN-SET-001

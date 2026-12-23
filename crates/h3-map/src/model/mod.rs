@@ -215,7 +215,8 @@ pub struct Player {
 /// A playable colour's settings.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PlayerDetails {
-    /// Computer behaviour code (VCMI 1.7.5: −1 none, 0 random, 1 warrior, 2 builder, 3 explorer).
+    /// Computer behaviour code (VCMI 1.7.5: −1 none, 0 random, 1 warrior, 2 builder, 3 explorer):
+    /// the kind of a computer that plays the colour (GAM-SET-005).
     pub ai_tactic: i8,
     /// SoD's byte before the town set (the editor's "town choice offered"; 0 before SoD).
     pub town_choice: u8,

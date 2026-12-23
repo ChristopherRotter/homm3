@@ -171,9 +171,9 @@ pub use observe::{
 pub use ruleset::{GameRuleset, RulesetMismatch};
 pub use rumour::{LeaderStatistic, Region, Rumour, rumour};
 pub use setup::{
-    Bonus, BonusChoice, DEFAULT_DIFFICULTY, GameHeroSetup, GamePrisonerSetup, GameSetup,
-    GameSetupError, Handicap, HeroArmy, HeroArtifactsSetup, HeroDetailsSetup, PlayerSetup,
-    TimedEventSetup,
+    Bonus, BonusChoice, ComputerKind, DEFAULT_DIFFICULTY, GameHeroSetup, GamePrisonerSetup,
+    GameSetup, GameSetupError, Handicap, HeroArmy, HeroArtifactsSetup, HeroDetailsSetup,
+    PlayerSetup, TimedEventSetup,
 };
 pub use state::{BookSpell, GameState, MonthKind, OpenBattle, Trade};
 pub use system::SystemCommand;

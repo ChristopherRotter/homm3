@@ -1684,17 +1684,17 @@ id       = "GAM-SET-005"
 title    = "A player's kind at the start"
 context  = "game"
 status   = "implemented"
-summary  = "When the game is built each player gets a kind, in the build's per-player step (design note E10 §41) before its starting row: a seat that counts as human the kind 3, a computer's one draw of 0 to 2 from the setup stream (each kind alike), in the setup's order, before that player's bonus draws (GAM-BON-001 to -003), so the stream's later draws (the bonus's, the Artifact Merchants' stock, the Grail's place) move by one per computer seat. The kind stays for the game, a hand-over's and a take-over's too (GAM-END-008, -009). Only the day's movement bonus reads it (ADV-MOV-014: kind 2 the larger); the original's computer player never reads it (E31 T5a), and the Thieves' Guild shows it from level 3 (TWN-TAV-009). E31 T5h (AI-Q72): `h3_game`'s `start::run`, `h3_adventure::AdventureState::set_kind` and `kind`."
+summary  = "When the game is built each player gets a kind, in the build's per-player step (design note E10 §41) before its starting row: a seat that counts as human the kind 3, a computer's the one its map sets (the colour's AI tactic: 1 Warrior kind 0, 2 Builder kind 1, 3 Explorer kind 2), else (tactic 0, the editor's Random, or any other byte) one draw of 0 to 2 from the setup stream (each kind alike), in the setup's order, before that player's bonus draws (GAM-BON-001 to -003). The draw is made for every computer seat, and dropped where the map sets the kind, so the stream's later draws (the bonus's, the Artifact Merchants' stock, the Grail's place) move by one per computer seat whatever the map sets, and such a game differs by the kind alone. The setting is the colour's, whoever may play it: a seat given to the computer before the build has it. The original draws over it (ADV-QUIRK-95, fixed in every profile; E31 T7f6, AI-Q104). The kind stays for the game, a hand-over's and a take-over's too (GAM-END-008, -009). Only the day's movement bonus reads it (ADV-MOV-014: kind 2 the larger); the original's computer player never reads it (E31 T5a), and the Thieves' Guild shows it from level 3 (TWN-TAV-009). E31 T5h (AI-Q72): `h3_game`'s `start::run`, `h3_adventure::AdventureState::set_kind` and `kind`; the map's: `PlayerStart::kind`, by `h3-map`'s import."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
-  ref        = "Heroes3.exe code reading (survey E10-bonus.md section 1.2 point 1; E31 T5h re-read): new_game_heroes' per-colour loop (0x4C018E to 0x4C042E), for each colour not out: a human (P +0xE2) its kind P +0x34 = 3 (0x4C01D3), a computer random_between(0, 2) (0x4C0214 to 0x4C0223) into P +0x34, then its row from starting_resources_computer 0x6781FC, then the campaign test and the bonus (0x4C0246 on). The map's AI tactic never reaches P +0x34 (E31 T7f4): map_player_read stores it in the header's record at +0x4 (0x4C3F59), and only the header's copies (0x457EAA, 0x45CF8C) and the save's header (written 0x4C50B5, read 0x4C5823) were found to touch it there; P +0x34 is written by player_record_reset (0, 0x4B9EAD), by this loop and by the save's load (its own four bytes, 0x4BA3F6), and a restarted scenario draws again"
+  ref        = "Heroes3.exe code reading (survey E10-bonus.md section 1.2 point 1; E31 T5h re-read): new_game_heroes' per-colour loop (0x4C018E to 0x4C042E), for each colour not out: a human (P +0xE2) its kind P +0x34 = 3 (0x4C01D3), a computer random_between(0, 2) (0x4C0214 to 0x4C0223) into P +0x34, then its row from starting_resources_computer 0x6781FC, then the campaign test and the bonus (0x4C0246 on). The map's AI tactic never reaches P +0x34, the original's bug (ADV-QUIRK-95; read at E31 T7f4): map_player_read stores it in the header's record at +0x4 (0x4C3F59), and only the header's copies (0x457EAA, 0x45CF8C) and the save's header (written 0x4C50B5, read 0x4C5823) were found to touch it there; P +0x34 is written by player_record_reset (0, 0x4B9EAD), by this loop and by the save's load (its own four bytes, 0x4BA3F6), and a restarted scenario draws again"
   confidence = "high"
 
   [[rule.source]]
   kind       = "community"
-  ref        = "HoMM 3 AI behavior - Builder, Warrior and Explorer: 'the AI randomly receives one of three behavioural types', shown in the Thieves' Guild; it adds that the map editor can set the type instead. The editor does write a tactic (h3m.md, the player record; not 0 for 43 of the 744 seats a computer may take, in 17 of the installation's 160 maps), but the game's code does not use it (the reading above), so the engine draws for every computer. VCMI 1.7.5's guild shows the map's (survey E09-tavern.md section 6)"
+  ref        = "HoMM 3 AI behavior - Builder, Warrior and Explorer: 'the AI randomly receives one of three behavioural types', shown in the Thieves' Guild; it adds that the map editor can set the type instead, as the engine has it. The editor writes a tactic (h3m.md, the player record; not 0 for 43 of the 744 seats a computer may take, in 17 of the installation's 160 maps); the original's code does not use it (the reading above). VCMI 1.7.5's guild shows the map's too (survey E09-tavern.md section 6)"
   url        = "https://heroes3wog.net/homm-3-ai-behavior-builder-warrior-explorer"
   retrieved  = "2026-12-10"
   confidence = "low"
@@ -1702,6 +1702,11 @@ numeric  = "integer"
   [[rule.source]]
   kind       = "design"
   ref        = "AI-Q72 (the user, E31 T5h: the kind drawn where the original draws it, built by the ai lane, cross-lane); E10-design.md section 41 ('not drawn' until E31) amended"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "AI-Q104 (the user, 2026-12-23, E31 T7f6: 'Use the styles, that is clearly a bug'): the map's AI tactic sets the kind, in every profile, against the original's code"
   confidence = "high"
 
 [[rule]]

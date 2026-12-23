@@ -18,7 +18,7 @@ use super::super::town_object;
 use super::*;
 use crate::town::thieves::{places, thieves_guild_at, value};
 use crate::{
-    DEN_LEVEL, GUILD_LEVELS, GuildRanking, GuildRow, HeroArmy, HeroArtifactsSetup,
+    ComputerKind, DEN_LEVEL, GUILD_LEVELS, GuildRanking, GuildRow, HeroArmy, HeroArtifactsSetup,
     HeroDetailsSetup, HeroLook, PlayerKind, thieves_guild,
 };
 
@@ -400,6 +400,13 @@ fn each_players_kind_is_shown_from_level_3() {
         assert_eq!(after, Some(PlayerKind::ALL[blue]));
     }
     assert_eq!(drawn, [true; 3]);
+    // E31 T7f6 (`ADV-QUIRK-95`): the kind the map sets, whatever the build draws.
+    setup.players[1].start.kind = Some(ComputerKind::Explorer);
+    for seed in 0..6 {
+        let game = GameState::new(&rules, &setup, seed).unwrap();
+        let shown = thieves_guild_at(&game, &rules, 3).players[1].kind;
+        assert_eq!(shown, Some(PlayerKind::Explorer));
+    }
     let names = [PlayerKind::Warrior, PlayerKind::Builder];
     assert_eq!(PlayerKind::ALL[..2], names);
     assert_eq!(
