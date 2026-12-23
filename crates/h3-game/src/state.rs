@@ -2203,22 +2203,10 @@ impl GameState {
             check_change(&details, rules.core(), change).ok()?;
             apply_change(&mut details, rules.core(), change);
         }
-        Some(self.with_heroes([(hero, details)]))
-    }
-
-    /// The game with `heroes`' details as given ([`Self::artifact_off`]'s copy, never played): each
-    /// of the game's.
-    pub(crate) fn with_heroes(
-        &self,
-        heroes: impl IntoIterator<Item = (HeroId, HeroDetails)>,
-    ) -> Self {
         let mut copy = self.clone();
-        let store = Arc::make_mut(&mut copy.heroes);
-        for (hero, details) in heroes {
-            // The hero is there: its caller read its details.
-            store[usize::from(hero.raw())] = Arc::new(details);
-        }
-        copy
+        // The hero is there: `hero` found it.
+        Arc::make_mut(&mut copy.heroes)[usize::from(hero.raw())] = Arc::new(details);
+        Some(copy)
     }
 
     /// The heroes' looks the map gives (GAM-HER-006, E24 M6 T3a): each hero's own name and

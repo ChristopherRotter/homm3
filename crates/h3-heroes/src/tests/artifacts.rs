@@ -6,6 +6,7 @@ use std::string::ToString;
 use std::vec;
 
 use h3_content::{HeroEffectDef, SecondarySkillDef, SpellCategory, SpellDef};
+use h3_contracts::HeroId;
 
 use super::*;
 
@@ -576,6 +577,18 @@ fn the_errors_read_well() {
             CombineError::NotCombination(Position(4)).to_string(),
             "the artifact at 4 is no combination",
         ),
+        (
+            HeldError::Hero(HeroId::new(3)).to_string(),
+            "hero 3 takes no part",
+        ),
+        (
+            HeldError::Move(MoveError::SamePlace).to_string(),
+            "the artifact is there already",
+        ),
+        (
+            HeldError::Combine(CombineError::Incomplete(Position(4))).to_string(),
+            "the artifact at 4 completes no combination",
+        ),
     ];
     for (text, expected) in texts {
         assert_eq!(text, expected);
@@ -685,6 +698,230 @@ proptest! {
                 prop_assert!(changes.from.len() + changes.to.len() >= 2);
             }
             Err(error) => prop_assert_eq!(check_move(&d, target, &r, move_), Err(error)),
+        }
+    }
+}
+
+/// Two heroes whose backpacks are full: X (0) wears the loop on ring 1 and the band on ring 2, Y
+/// (1) the circle, which needs a head and both rings, and the book it gives.
+fn full_pair(r: &Ruleset) -> Vec<(HeroId, HeroDetails)> {
+    let full = ["t:crown", "t:eye", "t:tome"].map(|k| art(r, k));
+    [&["t:loop", "t:band"][..], &["t:circle", "t:book"]]
+        .into_iter()
+        .zip(0..)
+        .map(|(worn, id)| {
+            let mut hero = other(r, worn);
+            hero.backpack = full.to_vec();
+            (HeroId::new(id), hero)
+        })
+        .collect()
+}
+
+const X: HeroId = HeroId::new(0);
+const Y: HeroId = HeroId::new(1);
+
+fn onto(hero: HeroId, at: ArtifactPlace) -> HeldStep {
+    HeldStep::Drop { hero, at }
+}
+
+// covers: HER-ART-009
+#[test]
+fn three_artifacts_change_places_through_the_hand_without_a_free_one() {
+    let r = artifacts_ruleset();
+    let pair = full_pair(&r);
+    let a = |k| art(&r, k);
+    let kinds = |d: &HeroDetails| [0, 1, 2].map(|i| kind(d, i));
+    let of = |k| Some(a(k).artifact);
+    // No move of two artifacts begins it: the circle fits nowhere on X while a ring is there.
+    refused(
+        &r,
+        &pair[0].1,
+        Some(&pair[1].1),
+        mv(w(1), w(1)),
+        MoveError::CannotReturn(w(1)),
+    );
+    // The loop onto the circle, the circle onto the band, the band beside the loop.
+    let steps = [onto(Y, w(1)), onto(X, w(2)), onto(Y, w(2))];
+    let hand = |n: usize| held_changes(pair.clone(), &r, (X, w(1)), &steps[..n]).unwrap();
+    assert_eq!(hand(0).hand, Some(a("t:loop")));
+    assert_eq!(hand(0).changes, [(X, remove(w(1)))]);
+    assert_eq!(hand(1).hand, Some(a("t:circle")));
+    assert_eq!(hand(2).hand, Some(a("t:band")));
+    let done = hand(3);
+    assert_eq!(done.hand, None);
+    let [x, y] = [&done.heroes[0].1, &done.heroes[1].1];
+    assert_eq!(kinds(x), [None, None, of("t:circle")]);
+    assert_eq!(kinds(y), [None, of("t:loop"), of("t:band")]);
+    assert_eq!((validate(x, &r), validate(y, &r)), (Ok(()), Ok(())));
+    // Its changes make the same of the heroes, one by one.
+    let mut again = pair.clone();
+    for (hero, change) in done.changes {
+        let details = &mut again[usize::from(hero.raw())].1;
+        assert_eq!(check_change(details, &r, change), Ok(()), "{change:?}");
+        apply_change(details, &r, change);
+    }
+    assert_eq!(again, done.heroes);
+    // Dropped back where it lay, everything is as it was.
+    let back = [onto(Y, w(1)), onto(Y, w(1)), onto(X, w(1))];
+    let same = held_changes(pair.clone(), &r, (X, w(1)), &back).unwrap();
+    assert_eq!((same.heroes, same.hand), (pair, None));
+}
+
+// covers: HER-ART-009, HER-ART-006
+#[test]
+fn combinations_are_built_and_taken_apart_while_another_is_held() {
+    let r = artifacts_ruleset();
+    let mut pair = full_pair(&r);
+    // The well on Y's misc 3; X wears the eye there and the tome beside it.
+    pair[0].1.worn = other(&r, &["t:tome", "t:satchel", "t:thunder"]).worn;
+    pair[1].1.worn = other(&r, &["t:well", "t:eye"]).worn;
+    let [assemble, disassemble] = [
+        HeldStep::Assemble {
+            hero: Y,
+            at: Position(3),
+        },
+        HeldStep::Disassemble {
+            hero: Y,
+            at: Position(3),
+        },
+    ];
+    let steps = [onto(Y, w(3)), assemble, disassemble, assemble];
+    let hand = |n: usize| held_changes(pair.clone(), &r, (X, w(3)), &steps[..n]).unwrap();
+    let well = art(&r, "t:well");
+    let on = |held: &Held| kind(&held.heroes[1].1, 3);
+    assert_eq!(hand(1).hand, Some(well));
+    assert_eq!(on(&hand(1)), Some(art(&r, "t:tome").artifact));
+    assert_eq!(on(&hand(2)), Some(well.artifact));
+    assert_ne!(on(&hand(3)), Some(well.artifact));
+    assert_eq!(on(&hand(4)), Some(well.artifact));
+    assert_eq!(hand(4).hand, Some(well));
+    // Neither where there is nothing to build or take apart.
+    let refused = |steps: &[HeldStep]| held_changes(pair.clone(), &r, (X, w(3)), steps);
+    let at = Position(3);
+    assert_eq!(
+        refused(&[HeldStep::Assemble { hero: X, at }]),
+        Err(HeldError::Combine(CombineError::NoArtifact(at)))
+    );
+    assert_eq!(
+        refused(&[steps[0], disassemble]),
+        Err(HeldError::Combine(CombineError::NotCombination(at)))
+    );
+}
+
+// covers: HER-ART-009, HER-ART-001, HER-ART-002
+#[test]
+fn a_held_artifact_s_steps_are_refused_whole() {
+    let r = artifacts_ruleset();
+    let mut pair = full_pair(&r);
+    pair[0].1.worn = mover(&r).worn;
+    let circle = (X, w(1));
+    let refused = |from, steps: &[HeldStep]| held_changes(pair.clone(), &r, from, steps);
+    let moves = |error| Err(HeldError::Move(error));
+    // Taken up: nothing there, what never moves, a hero that takes no part.
+    assert_eq!(refused((X, w(2)), &[]), moves(MoveError::NoArtifact(w(2))));
+    let book = art(&r, "t:book").artifact;
+    assert_eq!(refused((X, w(8)), &[]), moves(MoveError::Unmovable(book)));
+    let nobody = HeroId::new(7);
+    assert_eq!(refused((nobody, w(1)), &[]), Err(HeldError::Hero(nobody)));
+    assert_eq!(
+        refused(circle, &[onto(nobody, w(1))]),
+        Err(HeldError::Hero(nobody))
+    );
+    // Dropped: another slot, no place at all, a full backpack, with nothing in hand any more.
+    for at in [w(3), w(8), w(99), b(3), b(0)] {
+        let error = if at == w(8) {
+            MoveError::Unmovable(book)
+        } else {
+            MoveError::CannotPlace(at)
+        };
+        assert_eq!(refused(circle, &[onto(X, at)]), moves(error), "{at:?}");
+    }
+    assert_eq!(
+        refused(circle, &[onto(X, w(1)), onto(X, w(1))]),
+        moves(MoveError::NoArtifact(w(1)))
+    );
+    // An artifact the ruleset does not have goes nowhere.
+    let strange = ArtifactTypeId::from_raw(99).into();
+    for at in [w(1), b(0)] {
+        let hero = other(&r, &[]);
+        assert_eq!(
+            check_drop(&hero, &r, strange, at),
+            Err(MoveError::CannotPlace(at))
+        );
+    }
+}
+
+/// A step for the property: drops above all.
+fn any_step() -> impl Strategy<Value = HeldStep> {
+    let hero = || (0u16..2).prop_map(HeroId::new);
+    let at = || (0usize..10).prop_map(Position);
+    prop_oneof![
+        8 => (hero(), any_place()).prop_map(|(hero, at)| HeldStep::Drop { hero, at }),
+        1 => (hero(), at()).prop_map(|(hero, at)| HeldStep::Assemble { hero, at }),
+        1 => (hero(), at()).prop_map(|(hero, at)| HeldStep::Disassemble { hero, at }),
+    ]
+}
+
+/// [`holdings`] of `heroes` and what is in `hand`, a combination as its parts.
+fn parts(
+    r: &Ruleset,
+    heroes: &[(HeroId, HeroDetails)],
+    hand: Option<ArtifactInstance>,
+) -> BTreeMap<u16, usize> {
+    let mut all: Vec<&HeroDetails> = heroes.iter().map(|(_, d)| d).collect();
+    let mut held = other(r, &[]);
+    held.backpack.extend(hand);
+    all.push(&held);
+    let mut counts = BTreeMap::new();
+    for (id, n) in holdings(r, &all) {
+        let artifact = r.artifact(ArtifactTypeId::from_raw(id)).unwrap();
+        let parts: Vec<u16> = artifact.parts.iter().map(|part| part.raw()).collect();
+        for part in if parts.is_empty() { vec![id] } else { parts } {
+            *counts.entry(part).or_insert(0) += n;
+        }
+    }
+    counts
+}
+
+proptest! {
+    // Over any steps that pass, the refused left out: no artifact lost or doubled, each hero valid
+    // after every one of them, the changes the heroes' own; a refused step refuses the whole.
+    // covers: HER-ART-009
+    #[test]
+    fn a_held_artifact_s_steps_lose_and_double_nothing(
+        full in any::<bool>(),
+        from in (0u16..2, any_place()),
+        tried in proptest::collection::vec(any_step(), 0..40),
+    ) {
+        let r = artifacts_ruleset();
+        let mut pair = full_pair(&r);
+        if !full {
+            pair[0].1 = mover(&r);
+            pair[1].1 = other(&r, &["t:band", "t:eye", "t:tome", "t:kit"]);
+        }
+        let from = (HeroId::new(from.0), from.1);
+        let mut steps = Vec::new();
+        if let Ok(mut held) = held_changes(pair.clone(), &r, from, &steps) {
+            for step in tried {
+                steps.push(step);
+                match held_changes(pair.clone(), &r, from, &steps) {
+                    Ok(next) => held = next,
+                    Err(_) => {
+                        steps.pop();
+                    }
+                }
+                prop_assert_eq!(parts(&r, &pair, None), parts(&r, &held.heroes, held.hand));
+                for (_, details) in &held.heroes {
+                    prop_assert_eq!(validate(details, &r), Ok(()));
+                }
+            }
+            let mut again = pair.clone();
+            for &(hero, change) in &held.changes {
+                let details = &mut again[usize::from(hero.raw())].1;
+                prop_assert_eq!(check_change(details, &r, change), Ok(()));
+                apply_change(details, &r, change);
+            }
+            prop_assert_eq!(again, held.heroes);
         }
     }
 }
