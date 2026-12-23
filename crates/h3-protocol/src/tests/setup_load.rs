@@ -1,4 +1,4 @@
-//! A game in setup in its load mode (E24 M8, the second look, v167;
+//! A game in setup in its load mode (E24 M8, the second look, v168;
 //! `docs/epics/E24-design-m8.md` §8.63): the host's list of saves, the selection its server finds
 //! and tells everybody, the colours as the original gives them over a save, nothing else to choose,
 //! and Load.

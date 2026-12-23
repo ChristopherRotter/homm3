@@ -164,7 +164,7 @@ fn the_sea_is_what_its_target_asks() {
     let sea = |water, targets: [u16; 2], seed| {
         let kind = (MapSize::Medium, seed % 2 == 1, water);
         let run = repaired("base:faithful", kind, seed, |o| {
-            (o.sea_chance, o.sea_least, o.sea) = (10_000, targets[0], targets);
+            (o.sea_chance, o.sea_least, o.sea) = ([10_000; 2], targets, targets);
         });
         let (start, drawn) = (run.before.last().unwrap(), run.after.last().unwrap());
         let share = |cells| {

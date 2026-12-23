@@ -552,7 +552,7 @@ pub enum HillFortAnswer {
 }
 
 /// A management command (`h3_game::Manage`, GAM-MAN-001).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Manage {
     /// An army command: a stack moved, split or dismissed (ADV-ARM-001 to -005).
@@ -580,6 +580,15 @@ pub enum Manage {
         from: ArtifactAt,
         /// Where it goes; the artifact there is swapped back.
         to: ArtifactAt,
+    },
+    /// Takes an artifact up and does `steps` with what is in hand, all of it or none (HER-ART-009;
+    /// v167, E24 M6 T9): the drops of a window's cursor, sent once nothing is on it. The actor's own
+    /// heroes' alone, at most `h3_game::MOST_HELD_STEPS` steps.
+    Held {
+        /// Where it is taken from.
+        from: ArtifactAt,
+        /// What is done with it, in order.
+        steps: Vec<HeldStep>,
     },
     /// Assembles the combination the artifact worn at `at` completes (HER-ART-006).
     Assemble {
@@ -614,6 +623,32 @@ pub enum Manage {
     /// Passes the action of the open trade, a network game's meeting of two humans' heroes, to its
     /// other player (GAM-TEM-005; v161): the acting player's alone, in its turn or not.
     Pass {},
+}
+
+/// A step of a held artifact (`h3_game::HeldStep`, HER-ART-009; v167): a command's
+/// ([`Manage::Held`]) and a read's ([`GameQuery::Held`](super::GameQuery::Held)).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum HeldStep {
+    /// Drops it on a worn position, what that held in hand then, or into a backpack.
+    Drop {
+        /// Where.
+        to: ArtifactAt,
+    },
+    /// Assembles the combination the artifact worn at `at` completes.
+    Assemble {
+        /// The hero.
+        hero: u16,
+        /// The position of a part.
+        at: u16,
+    },
+    /// Disassembles the combination worn at `at`.
+    Disassemble {
+        /// The hero.
+        hero: u16,
+        /// The combination's position.
+        at: u16,
+    },
 }
 
 /// An army command (`h3_adventure::ArmyCommand`).
@@ -793,7 +828,7 @@ pub enum GameReject {
     /// (E16 M5 T20, v65) it is void (a battle the system played reached the host's bound on its commands).
     NotStarted {},
     /// The session's (E16 M5 T8b, v46): the seat asked for a pause already since the game last
-    /// moved on. An older record's: a whole game has no pause since v167.
+    /// moved on. An older record's: a whole game has no pause since v168.
     AlreadyAsked {},
     /// The session's (E16 M5 T8b, v46): the command's number is at or below the last its seat's
     /// accepted commands took, and the session keeps no answer for it (a number rejected or
@@ -867,7 +902,7 @@ pub enum GameReject {
     QuestionOpen {},
     /// The session's (E24 M8 T6c, v148): `GameAutoAnswer` without an open question.
     NoQuestion {},
-    /// The session's (E24 M8, v167): `FetchReplay` or `FetchMap` of a game that ended but whose
+    /// The session's (E24 M8, v168): `FetchReplay` or `FetchMap` of a game that ended but whose
     /// save the server keeps, from which it may go on: its replay, which holds every secret of the
     /// game, is held back.
     SaveKept {},
@@ -1153,6 +1188,10 @@ pub enum ManageReject {
         /// Why.
         error: CombineReject,
     },
+    /// A held artifact's steps leave one in hand (HER-ART-009; v167).
+    InHand {},
+    /// More steps of a held artifact than are taken in one command (v167).
+    TooManySteps {},
     /// The hero to dismiss is the actor's garrison hero, not on the map (GAM-MAN-003).
     NotOnMap {},
     /// The hero to dismiss visits a town (GAM-MAN-003).

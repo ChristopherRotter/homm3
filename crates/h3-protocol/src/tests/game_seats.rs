@@ -430,7 +430,7 @@ fn a_join_or_a_command_out_of_place_changes_nothing() {
     }
     for message in [
         ClientMessage::Ping { nonce: 1 },
-        // A battle's alone (v167).
+        // A battle's alone (v168).
         ClientMessage::Pause { seq: 4 },
         ClientMessage::ProposePause { seq: 4, ms: 1 },
     ] {

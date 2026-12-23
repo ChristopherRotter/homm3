@@ -9,7 +9,7 @@
 //! which goes with its player when the colour changes hands, and the computers' eight by colour
 //! ([`SetupView::record`]); the list's look (its sort, filter and top row) is told with the state
 //! ([`SetupLook`]); a game begun from a setup keeps its row in the lobby's list ([`BegunSetup`]).
-//! Since v167 (§8.63) a setup may load a saved game (the original's load mode, 1024): its host's
+//! Since v168 (§8.63) a setup may load a saved game (the original's load mode, 1024): its host's
 //! list holds saves ([`MapSummary::save`], [`super::save`]), and nothing but who plays which colour
 //! is chosen.
 //!
@@ -199,7 +199,7 @@ pub struct MapSummary {
     pub seats: [SummarySeat; SLOTS],
     /// Each colour's team (a map without teams: each its own): below [`SLOTS`].
     pub teams: [u8; SLOTS],
-    /// The saved game it is of (v167; the load mode's list): none for a map.
+    /// The saved game it is of (v168; the load mode's list): none for a map.
     pub save: Option<Box<SavedGame>>,
 }
 
@@ -338,7 +338,7 @@ pub struct SetupView {
     /// Whether it begins (E24 M8 T7b2b, v151; `SetupBegin`): the host's map on its way, the guests
     /// waiting (GENRLTXT 534), the state held but for a slot's leaving.
     pub beginning: bool,
-    /// Whether it loads a saved game (v167): the list's entries are saves, the selected one the
+    /// Whether it loads a saved game (v168): the list's entries are saves, the selected one the
     /// server's own summary (`SetupEntry`), and only the colours can be changed. The lobby's list
     /// does not tell such a setup from another, as the original's: a guest's screen takes its mode
     /// from here.

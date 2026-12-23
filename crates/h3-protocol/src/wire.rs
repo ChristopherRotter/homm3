@@ -12,7 +12,7 @@
 //!
 //! Provisional (E16 M1 review): the message schema inside ADR-0018. The whole game's types are in
 //! [`game`] (E16 M5), a game in setup's in [`setup`] (E24 M8 T7b1), a network game's save's in
-//! [`save`] (E24 M8, v167).
+//! [`save`] (E24 M8, v168).
 
 pub mod game;
 pub mod save;
@@ -1270,7 +1270,7 @@ pub enum Phase {
     Running,
     /// Over.
     Over,
-    /// Paused (E16 M2 T3; a battle, since v167 no whole game): a seat's player resumes it by joining
+    /// Paused (E16 M2 T3; a battle, since v168 no whole game): a seat's player resumes it by joining
     /// with the seat's token, or as the seat's account (E16 M3 T3).
     Paused,
 }
@@ -1516,7 +1516,7 @@ pub enum ClientMessage {
         nonce: u32,
     },
     /// Ask to pause the running game (E16 M2 T3): the host's ask (the seat its creator took)
-    /// pauses it, another seat's is told to every viewer (`PauseAsked`). A battle's alone since v167
+    /// pauses it, another seat's is told to every viewer (`PauseAsked`). A battle's alone since v168
     /// (E24 M8): a whole game is saved ([`ClientMessage::SaveGame`]) and never pauses, and this is
     /// not answered there.
     Pause {
@@ -1838,7 +1838,7 @@ pub enum ClientMessage {
     /// [`setup::NAME_CHARS`] characters or a `player` that is not 1 to [`setup::PLAYER_CHARS`],
     /// neither with a control character), `AlreadyJoined` for a
     /// connection in a game or a setup already. Never ranked, no spectators, never journaled.
-    /// With `load` (v167; the original's load mode, [`save`]) its host's list holds saved games and
+    /// With `load` (v168; the original's load mode, [`save`]) its host's list holds saved games and
     /// its Begin is `SetupLoad`; refused `SavesOff` under rules without saves too.
     OpenSetup {
         /// The client's sequence number.
@@ -1849,7 +1849,7 @@ pub enum ClientMessage {
         name: String,
         /// The host's slot's name.
         player: String,
-        /// Whether it loads a saved game (v167).
+        /// Whether it loads a saved game (v168).
         load: bool,
     },
     /// Join the game in setup `game` (E24 M8 T7b1, v150) in its first free slot, named `player`:
@@ -1965,7 +1965,7 @@ pub enum ClientMessage {
         /// The file's size in bytes.
         size: u32,
     },
-    /// Save the running whole game under `name` (E24 M8, v167; [`save`], design-m8 §8.63), by a
+    /// Save the running whole game under `name` (E24 M8, v168; [`save`], design-m8 §8.63), by a
     /// seat, in its turn or while it waits: a mark of the server's in the game's journal as it
     /// stands. Answered `GameSaved` with `seq` to that seat alone; nobody else is told and the game
     /// goes on. The same name saved again by the same seat of a game replaces its save. `Refused`:
@@ -1978,7 +1978,7 @@ pub enum ClientMessage {
         /// The save's name.
         name: String,
     },
-    /// Drop the save `save` with its key (E24 M8, v167): its player deleted or overwrote the file,
+    /// Drop the save `save` with its key (E24 M8, v168): its player deleted or overwrote the file,
     /// from any connection, in a game or not. Answered `SaveDropped` whether the server had it,
     /// with that key, or not.
     DropSave {
@@ -1989,7 +1989,7 @@ pub enum ClientMessage {
         /// Its key.
         key: String,
     },
-    /// The host's selection in a game in setup's load mode (E24 M8, v167): the list's entry
+    /// The host's selection in a game in setup's load mode (E24 M8, v168): the list's entry
     /// `entry`, the saved game `save` with its key. The server puts its own summary in the entry's
     /// place (`SetupEntry`, to every slot, the host's too), tells the map's main and customised
     /// heroes (`SetupHeroes`, to every slot), takes the difficulty, the duration and the records
@@ -2007,7 +2007,7 @@ pub enum ClientMessage {
         /// Its key.
         key: String,
     },
-    /// The host loads the selected save (E24 M8, v167; the original's Load,
+    /// The host loads the selected save (E24 M8, v168; the original's Load,
     /// `scenario_begin_tail` 0x58BFC0): every slot that holds a colour is seated in one step in a
     /// new game that goes on from the save, under the setup's id; one without a colour leaves
     /// (`Goodbye { NoColour }`). As the original does without a word (MCL-Q199 (a)), a player's
@@ -2144,20 +2144,20 @@ pub enum Refusal {
     /// `Say` past the lines the server passes on from one connection (`[limits]
     /// lines_per_second`; v152): this one went nowhere.
     TooManyLines,
-    /// The game's rules keep no saves (E24 M8, v167; the operator's `saves = false`).
+    /// The game's rules keep no saves (E24 M8, v168; the operator's `saves = false`).
     SavesOff,
     /// `SaveGame` past the saves the server keeps, of the seat, of the game's creator's address or
-    /// in all, or past the bytes of the games it keeps for them (E24 M8, v167; `[limits]
+    /// in all, or past the bytes of the games it keeps for them (E24 M8, v168; `[limits]
     /// saves_per_seat`, `saves_per_address`, `saves`, `saves_bytes`).
     TooManySaves,
-    /// The server could not write the save (E24 M8, v167; its disk): nothing was saved.
+    /// The server could not write the save (E24 M8, v168; its disk): nothing was saved.
     SaveFailed,
-    /// The server has no save of that id with that key (E24 M8, v167), whichever is wrong.
+    /// The server has no save of that id with that key (E24 M8, v168), whichever is wrong.
     NoSuchSave,
-    /// The save's game does not go on on this server (E24 M8, v167): another version of it played
+    /// The save's game does not go on on this server (E24 M8, v168): another version of it played
     /// it, or it lacks its rules or its map now. The save stays as it is.
     SaveUnreadable,
-    /// The whole game stopped because nobody was left in it (E24 M8, v167; `[limits]
+    /// The whole game stopped because nobody was left in it (E24 M8, v168; `[limits]
     /// whole_empty_ms`): it goes on only by being loaded, from its seats' automatic saves. Told
     /// only to a seat's own token; to another `NoSuchGame`.
     GameStopped,
@@ -2197,7 +2197,7 @@ pub enum GoodbyeReason {
     /// both of whose sides the server's computer played, which it did not end).
     CommandLimit,
     /// The game had not started and none of its seats is held any more (E16 M3 T4a), or a whole one
-    /// ran and nobody was left in it (E24 M8, v167; [`Refusal::GameStopped`]): it is gone, and its
+    /// ran and nobody was left in it (E24 M8, v168; [`Refusal::GameStopped`]): it is gone, and its
     /// spectators with it.
     Abandoned,
     /// The seat's player resigned from the whole game (E16 M7 T3, v105): its colour is the
@@ -2737,11 +2737,11 @@ pub enum ServerMessage {
         /// (the creator's, the host's until the start, then the one it started with) on a server
         /// that takes spectators, as the lobby lists it; taking the seat agrees to it.
         spectators: bool,
-        /// The players' names, by index (E24 M8, v167): as the game's setup had them, so that a
+        /// The players' names, by index (E24 M8, v168): as the game's setup had them, so that a
         /// player who comes back reads them again; empty for a computer's colour and where the
         /// server knows none (a game created otherwise).
         names: Vec<String>,
-        /// Whether the game may be saved (E24 M8, v167; `SaveGame`): its rules' `saves`.
+        /// Whether the game may be saved (E24 M8, v168; `SaveGame`): its rules' `saves`.
         saves: bool,
     },
     /// The host changed the whole game's spectator setting before the start (E16 M5 T24, v68,
@@ -2754,7 +2754,7 @@ pub enum ServerMessage {
         open: bool,
     },
     /// A player asked to pause the whole game (E16 M5 T8b, v46): told to every player, for the host
-    /// to decide. An older record's: none is sent since v167 (E24 M8), which has no such pause.
+    /// to decide. An older record's: none is sent since v168 (E24 M8), which has no such pause.
     GamePauseAsked {
         /// The viewer's message number.
         n: u32,
@@ -2906,7 +2906,7 @@ pub enum ServerMessage {
         /// The heroes.
         heroes: Box<setup::SetupHeroes>,
     },
-    /// The server's own summary in the place of the list's entry `entry` (E24 M8, v167; the load
+    /// The server's own summary in the place of the list's entry `entry` (E24 M8, v168; the load
     /// mode's `SetupSelectSave`): to every slot, the host's too, before the state that selects it.
     SetupEntry {
         /// The entry.
@@ -2914,7 +2914,7 @@ pub enum ServerMessage {
         /// Its summary, with its save.
         summary: Box<setup::MapSummary>,
     },
-    /// The game was saved (E24 M8, v167; [`save`]): to the seat whose save it is alone, unnumbered
+    /// The game was saved (E24 M8, v168; [`save`]): to the seat whose save it is alone, unnumbered
     /// and unrecorded, as `Said`. What the seat's client writes into its file.
     GameSaved {
         /// The request's sequence number; none for the seat's automatic save, told at the game's
@@ -2930,7 +2930,7 @@ pub enum ServerMessage {
         /// What a list shows of it: the map's summary, its `save` told.
         summary: Box<setup::MapSummary>,
     },
-    /// `DropSave`'s answer (E24 M8, v167), whether there was such a save or not.
+    /// `DropSave`'s answer (E24 M8, v168), whether there was such a save or not.
     SaveDropped {
         /// The request's sequence number.
         seq: u32,

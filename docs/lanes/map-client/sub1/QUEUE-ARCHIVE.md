@@ -40,7 +40,7 @@ design §6.1.
 
 **Done** 2026-12-04 in two parts (the log's "M6 T1b1, part one" and "part two": the engine's facts
 at protocol v108, PR #1416; eight recordings over the original's hero screen exact,
-`h3map.py creature`, MCL-Q200). The Upgrade's seam told in `sub2/QUEUE.md`'s inbox.
+`h3map.py creature`, MCL-Q200). The Upgrade's seam told in `../QUEUE-ARCHIVE.md`'s inbox.
 
 ##### E24 M6 T1b2 — the split dialog
 
@@ -727,7 +727,7 @@ From T6's entry (E24 M6 T6, the other visit windows).
   inbox's 2026-12-10 entry); **T6d** the market (its five screens; cut again at its start);
   **T6e** the Hill Fort; **T6f** the Altar of Sacrifice with its level-ups (cut again at its
   start). Each piece read, drawn in `h3-ui` where the town shares it, recorded exact and put in
-  play by one worker agent; each shared one's entry told in `sub2/QUEUE.md`'s inbox as it merges.
+  play by one worker agent; each shared one's entry told in `../QUEUE-ARCHIVE.md`'s inbox as it merges.
   **T6a and T6b taken together** by the user for the session of 2026-12-16 (one branch,
   `map-client/e24-m6-t6ab`, two parts: the Shipyard first).
 - **T6c** (the map Tavern) and **T6d** (the market): their cuts and pieces in full in
@@ -744,7 +744,7 @@ From T6's entry (E24 M6 T6, the other visit windows).
     pickup, a reward: `MCL-STUB-111`) and the right presses over the army dialog's creature dialog
     (`MCL-STUB-101`).
 - **Acceptance:** each in play in place of its notice (`MCL-STUB-7` lifted when none is left of
-  M6's); their recordings exact; each shared one's entry told in `sub2/QUEUE.md`'s inbox.
+  M6's); their recordings exact; each shared one's entry told in `../QUEUE-ARCHIVE.md`'s inbox.
 - **Depends on:** T1, T2 (done). **Status:** **T6a and T6b done** 2026-12-16 (design §6.31,
   §6.32; the log's "M6 T6a", "M6 T6b"; MCL-Q221 answered (a) and built); **T6c1 done**
   2026-12-17 (design §6.33, §6.34); **T6c2 done** 2026-12-17 (T6c2a, T6c2b; design §6.35,
@@ -801,3 +801,14 @@ From T6's entry (E24 M6 T6, the other visit windows).
   T9's five joined parts: done 2026-12-23 (the log's "M6 T9" entries).
 - **Acceptance:** each as the original's, its stub gone; `h3map.py drawn` unchanged but where it says so.
 - **Depends on:** `map-client/e24-m6-t9`. **Status:** done 2026-12-23 (the gates in the log).
+
+### E24 M6 T9's rest — a drop onto a combination with both backpacks full, the network host's start question
+
+- **Scope:** the original's swap with nothing lost: the artifact on, the combination on the cursor until it has a place,
+  nothing sent before: one engine command, all of it or none, the read with the same list, the replay format's step
+  (`MCL-STUB-142`, MCL-Q264). The wire tells a new game's artifact bonus's owner which artifact it was, so that a
+  network game's host is asked (`MCL-STUB-148`, MCL-Q265 (1)). Both on `map-client/e24-m6-t9-swap`, which holds a draft
+  of the read, not built.
+- **Acceptance:** both backpacks at 64: the drop, the combination to each place the original lights, back onto its
+  position, every close, the turn's time running out with it held, a refusal leaving both heroes as they were.
+- **Depends on:** `map-client/e24-m6-t9-second`. **Status:** done 2026-12-23 (design-m6 §6.68, §6.69; protocol v167).

@@ -1,4 +1,4 @@
-//! A network game's saves as its session knows them (E24 M8, v167; `docs/epics/E24-design-m8.md`
+//! A network game's saves as its session knows them (E24 M8, v168; `docs/epics/E24-design-m8.md`
 //! §8.63): who may save and when, and what a join tells of it. The save itself is `h3-server`'s.
 
 use std::string::{String, ToString};

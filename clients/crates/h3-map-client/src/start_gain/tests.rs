@@ -7,7 +7,10 @@ use std::path::PathBuf;
 use h3_contracts::PlayerId;
 use h3_game::BonusChoice;
 
-use super::{Completed, Options, completed, of_play};
+use h3_protocol::wire::game::ArtifactPlace;
+
+use super::{Completed, Options, answered, completed, of_play};
+use crate::gain_play::Assemblies;
 use crate::hot_seat::{self, HotSeat};
 use crate::play::tests::{CASTLE, MapFile};
 use crate::play::{asks_at_start, begin};
@@ -33,16 +36,19 @@ fn a_start_s_artifact_that_completes_a_combination_is_asked_of_the_first_human()
     let hero =
         |hot: &HotSeat<'_>, player| hot.seat(player).unwrap().view.as_ref().unwrap().hero_list[0];
     let mut hot = HotSeat::start(&given, &rules).unwrap();
-    let of = |player, hero| Completed {
-        player,
-        hero,
-        whole: 131,
-    };
-    let (reds, blues) = (of(red, hero(&hot, red)), of(blue, hero(&hot, blue)));
-    let all = completed((&given.setup, given.seed), &rules).unwrap();
-    assert_eq!(all, [reds, blues]);
+    for player in [red, blue] {
+        let view = hot.first_told(player).unwrap();
+        let whole = Completed {
+            hero: hero(&hot, player),
+            whole: 131,
+        };
+        assert_eq!(completed(view, rules.core()), Some(whole));
+        // The Ring of Vitality is told its owner alone.
+        assert_eq!(view.bonus_artifact.map(|given| given.artifact), Some(94));
+    }
     // Red alone is asked; the other human's is remembered, as Red's own.
-    assert_eq!(of_play(&given, &rules, &mut hot).unwrap(), [reds]);
+    let asked = of_play(&given, &rules, &mut hot).unwrap();
+    assert_eq!((asked.hero, asked.whole), (hero(&hot, red), 131));
     for player in [red, blue] {
         let memory = &hot.seat(player).unwrap().combinations;
         assert_eq!(*memory, BTreeSet::from([131]));
@@ -51,17 +57,47 @@ fn a_start_s_artifact_that_completes_a_combination_is_asked_of_the_first_human()
     // Another bonus or none completes nothing.
     for bonus in [None, Some(BonusChoice::Gold)] {
         let other = game(bonus);
-        assert_eq!(completed((&other.setup, other.seed), &rules).unwrap(), []);
         let mut hot = HotSeat::start(&other, &rules).unwrap();
-        assert_eq!(of_play(&other, &rules, &mut hot).unwrap(), []);
+        assert_eq!(of_play(&other, &rules, &mut hot), None);
         assert!(!asks_at_start(&other, &rules));
     }
+    // Carried, not worn: nothing is equipped.
+    let mut view = hot.first_told(red).unwrap().clone();
+    if let Some(given) = &mut view.bonus_artifact {
+        given.place = ArtifactPlace::Backpack { index: 0 };
+    }
+    assert_eq!(completed(&view, rules.core()), None);
     // Red the computer's: Blue is asked.
     let mut other = game(Some(BonusChoice::Artifact));
     other.setup.players[0].human = false;
     let mut hot = HotSeat::start(&other, &rules).unwrap();
     let asked = of_play(&other, &rules, &mut hot).unwrap();
-    assert_eq!(asked.iter().map(|a| a.player).collect::<Vec<_>>(), [blue]);
+    assert_eq!(asked.hero, hero(&hot, blue));
+}
+
+#[test]
+fn an_answer_is_told_and_its_yes_alone_kept() {
+    let asked = Completed {
+        hero: 3,
+        whole: 131,
+    };
+    let mut lines = Vec::new();
+    for (answer, quits, kept) in [
+        (Ok(None), true, false),
+        (Ok(Some(false)), false, false),
+        (Err("no font".to_owned()), false, false),
+        (Ok(Some(true)), false, true),
+    ] {
+        let mut assembly = Assemblies::default();
+        assert_eq!(answered(answer, asked, &mut assembly, &mut lines), quits);
+        assert_eq!(!assembly.is_empty(), kept);
+    }
+    let told = [
+        "the start's combination 131 answered no",
+        "the start's combination: no font",
+        "the start's combination 131 answered yes",
+    ];
+    assert_eq!(lines, told);
 }
 
 #[test]

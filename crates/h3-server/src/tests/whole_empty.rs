@@ -186,7 +186,10 @@ async fn a_start_after_a_longer_absence_stops_every_whole_game() {
     let config = emptied(true, 120_000);
     let running = start(&config).await.unwrap();
     let (mut a, _b, game, tokens) = started_with(&running, "duel-map", None).await;
+    saved(&mut a).await;
+    // Its turn's end is played once its save is told.
     ends_turn(&mut a, 0).await;
+    saved(&mut a).await;
     running.shutdown().await;
     // Back within the bound: it goes on, its seats empty.
     last_ran(&config, Duration::from_secs(100));

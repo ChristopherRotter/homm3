@@ -18,12 +18,21 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 ## Inbox
 
 - 2026-12-23 (the map client lane, E24 M8's second look, `map-client/e24-m8-look2-load`, `cross-lane` with the user's
-  consent, protocol v167; **for your review**): a whole game is saved and loaded over the network (`h3-server`'s
+  consent, protocol v168; **for your review**): a whole game is saved and loaded over the network (`h3-server`'s
   `saves.rs`, `whole/saving.rs`, `whole/loading.rs`; `<data>/saves/`), and no longer pauses: nobody in it for
   `whole_empty_ms`, or the server off for that long, it stops and is its players' automatic saves; `empty_game_ms` and
   `paused_game_ms` are the battles' alone. Backup format 2. Ranked and duel rules want `saves = false` (the user:
   ranked is handled separately). The README's "What your players need", `docs/06-security.md`, design-m8 §8.63 "As
   built".
+- 2026-12-23 (`map-client-sub2`, E24 M7's closure; **for you to look at, the flaky clock test again**): CI's `gates` failed
+  once at `h3-server`'s
+  `tests::clock::a_spectator_watches_a_timed_game_through_a_restart_to_a_stalled_battles_void` (run 51397153672 on
+  #1821, docs only, so `master`'s 199881ae3; 347 s for the crate's tests): `whole.rs:100`, "the connection closed",
+  after "game 1 restored" and "game 1 over, replay …": the restored game came to its regular end, where the test
+  waits for the void. Another way than the shutdown's race of E24 M7 T1's review (`E16-log.md`, "The flaky clock
+  test"). A guess, not checked: with three seconds a turn on a busy machine the second player's turn ran out before
+  its commands were in. Alone it passes (three of three in a sandbox, 8 s each).
+
 - 2026-12-23 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-facts`, `cross-lane` with the user's
   consent of 2026-12-22; **changed in your paths, for your review; nothing to do**): protocol **v166**, at first no
   new message: `OwnMapHero::can_move` and `AdventureEvent::MovementChanged::can_move` (ADV-MOV-018,
@@ -41,7 +50,9 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   say which artifact a player's bonus was. The original's host is asked over its loading screen whether to assemble
   the combination that artifact completed (`new_game_heroes` 0x4C03AC; design-m6 §6.48). Told to its owner alone
   (`docs/06-security.md`: the amounts are not told to the others), the map client asks the host as it does in a
-  single game.
+  single game. **Fulfilled by us** (`map-client/e24-m6-t9-swap`, `cross-lane` with the user's consent; protocol v167; for your
+  review, nothing to do): `GameObservation::bonus_artifact`, and `Manage::Held` with `GameQuery::Held`'s `steps`
+  (MCL-Q264, HER-ART-009): bounded at 64 steps, checked whole, the seat's own heroes and a gift to the met ally's.
 - 2026-12-23 (the map client lane, E24 M8, `map-client/e24-m8-last-ally`, `cross-lane`; **for your review, nothing to
   do**): MCL-Q195 (a): `Town::buildings` and `GameQuery::TownScreen` now go to the town's owner's whole team, on
   any turn; no message or encoding changed, so no new version (who is told changed alone). `docs/06-security.md`.

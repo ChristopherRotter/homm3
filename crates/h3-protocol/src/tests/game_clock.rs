@@ -695,7 +695,7 @@ fn a_paused_game_and_one_not_started_count_nothing() {
     s.drain_entries().for_each(drop);
     s.elapse(110_000, &mut out);
     // One leaves: the turn's timer runs on for the other. Then nobody is there: no time counts
-    // (E24 M8, v167).
+    // (E24 M8, v168).
     s.disconnected(conn(0));
     assert_eq!(s.deadline(), Some(115_000));
     s.disconnected(conn(1));

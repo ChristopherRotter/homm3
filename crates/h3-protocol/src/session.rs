@@ -508,7 +508,7 @@ enum Published {
     Replay(String),
     /// Withheld: the game did not verify (E16 M2 T3).
     Withheld,
-    /// Held back: a save of the whole game is kept, from which it may go on (E24 M8, v167).
+    /// Held back: a save of the whole game is kept, from which it may go on (E24 M8, v168).
     Held,
 }
 

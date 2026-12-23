@@ -162,7 +162,7 @@ fn a_game_of_connections_ends_refuses_on_and_gives_its_seats_its_replay() {
         42,
         GameReject::Unverified {},
     );
-    // Held back for a save of it (E24 M8, v167): `SaveKept`.
+    // Held back for a save of it (E24 M8, v168): `SaveKept`.
     s.hold_replay();
     for ask in [fetch(42), fetch_map(42)] {
         rejected(&to(&send(&mut s, A, ask), A), 42, GameReject::SaveKept {});

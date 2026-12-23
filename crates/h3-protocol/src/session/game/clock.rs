@@ -207,7 +207,7 @@ impl Timers {
         }
     }
 
-    /// Every timer from its start in `state`, as a loaded game's (E24 M8, v167; the original's turn
+    /// Every timer from its start in `state`, as a loaded game's (E24 M8, v168; the original's turn
     /// timer after a load, 0x4EFE85): the running turns' whole time, their waits for their players'
     /// words, a held level-up's, the open battles' clocks.
     pub(super) fn afresh(&mut self, state: &GameState) {

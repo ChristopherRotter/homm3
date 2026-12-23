@@ -6,6 +6,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use super::*;
+use crate::generate::NoTrace;
 use crate::part::PictureSet;
 
 #[derive(Debug, Default)]
@@ -393,4 +394,53 @@ fn a_flush_finishes_one_terrain_and_paints_on_with_another() {
             shape: 0
         })
     );
+}
+
+// covers: RMG-TER-005, RMG-TER-015
+/// A painter's later passes look only near what was painted since the pass before, and end in the
+/// cells, the draws and the fault of painters made anew, which look everywhere: on patches of every
+/// terrain at random, also where sets lack shapes and a pass draws again at each such cell.
+#[test]
+fn a_later_pass_leaves_out_only_what_has_nothing_to_do() {
+    let whole = tables();
+    let mut bare = tables();
+    for (t, set) in bare.picture_sets.iter_mut().enumerate() {
+        set.pictures.retain(|&(s, _)| usize::from(s) % 5 != t % 5);
+    }
+    bare.rock_pictures.retain(|&(s, _)| s % 4 != 3);
+    let mut faults = 0;
+    for seed in 0..80 {
+        let pictures = Pictures::new(if seed % 2 == 0 { &whole } else { &bare });
+        let cosmetic = seed % 3 != 0;
+        let run = |flush: bool| {
+            let mut none = NoTrace;
+            let mut patches = Stream::new(1_000 + seed, &mut none);
+            let mut next = |of: u32| patches.draw(0) % of;
+            let mut cells = map(15, next(10) as u8);
+            let mut log = Log::default();
+            let mut stream = Stream::new(seed, &mut log);
+            let mut terrain = next(10) as u8;
+            let mut p = Painter::new(&pictures, &mut cells, &mut stream, 0, terrain, cosmetic);
+            let mut fault = None;
+            for _ in 0..12 {
+                for _ in 0..=next(2) {
+                    let [x, y, w, h] = [14, 14, 3, 3].map(|n| next(n) as i32);
+                    p.add_rect(x, y, (w + 1).min(15 - x), (h + 1).min(15 - y));
+                }
+                terrain = next(10) as u8;
+                if flush {
+                    p.flush(terrain);
+                } else {
+                    fault = fault.or(p.finish().err());
+                    p = Painter::new(&pictures, &mut cells, &mut stream, 0, terrain, cosmetic);
+                }
+            }
+            let fault = fault.or(p.finish().err());
+            (cells, log.draws, fault)
+        };
+        let [flushed, anew] = [true, false].map(run);
+        assert_eq!(flushed, anew, "{seed}");
+        faults += usize::from(anew.2.is_some());
+    }
+    assert!((10..=40).contains(&faults), "{faults}");
 }

@@ -500,6 +500,7 @@ fn finished(
         object,
         serial: 0,
         count,
+        value: 0,
     };
     GeneratedMap {
         settings: crate::tests::settings(),
@@ -566,6 +567,34 @@ pub(crate) fn a_map(blue: Option<i32>) -> GeneratedMap {
     }
     let mut map = finished(world, towns, Vec::new(), Vec::new(), Vec::new());
     map.colours.computer[3..].fill(false);
+    map
+}
+
+/// [`a_map`], a wall between red and blue and a wood mine below each town behind a monster made for
+/// `value`: red's of step 6 with the count such a guard has in the middle, blue's of step 8 with three
+/// quarters of it. Step 10's monster, in a corner, is worth a creature.
+pub(crate) fn a_guarded_map(value: i32) -> GeneratedMap {
+    let mut world = World::new(&["...##..."; 8]);
+    let towns = vec![
+        (world.put((98, 7), [0, 1, 0]), 0),
+        (world.put((98, 7), [7, 1, 0]), 1),
+    ];
+    let mines = [0, 7].map(|x| world.put((53, 0), [x, 6, 0])).to_vec();
+    let mut at = |x, y| world.put((54, 0), [x, y, 0]);
+    let monsters = [at(1, 6), at(6, 6), at(2, 0)];
+    let mut map = finished(world, towns, mines, Vec::new(), Vec::new());
+    map.colours.computer[3..].fill(false);
+    let monster = |object, count, value| {
+        vec![Monster {
+            object,
+            serial: 0,
+            count,
+            value,
+        }]
+    };
+    map.connected.monsters = monster(monsters[0], value / 100, value);
+    map.mined.monsters = monster(monsters[1], value / 400 * 3, value);
+    map.treasured.monsters = monster(monsters[2], 1, 100);
     map
 }
 

@@ -20,7 +20,7 @@
 //! - **The end while a seat is away** ([`GameSession::awaited`]): a seat whose player was in the
 //!   game when its own end came (the game's, or its defeat before it) with no connection holding
 //!   it has not heard it; the host keeps an ended game for such a seat's join a while.
-//! - **Nobody there** ([`GameSession::forsaken`]; v167): a game its host keeps no save of is over
+//! - **Nobody there** ([`GameSession::forsaken`]; v168): a game its host keeps no save of is over
 //!   once it stood empty for a while.
 
 use alloc::collections::BTreeSet;
@@ -127,7 +127,7 @@ impl GameSession<'_> {
         }
     }
 
-    /// Nobody is in the running game, and its host keeps no save to go on from (E24 M8, v167): each
+    /// Nobody is in the running game, and its host keeps no save to go on from (E24 M8, v168): each
     /// human still in it is handed over, and with the last one it is over (GAM-END-005), its end
     /// told as any. The system's commands, a level-up that holds the game answered by its default
     /// before (it lets no other colour change hands). Nothing in a game somebody is in, or that

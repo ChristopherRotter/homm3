@@ -491,6 +491,11 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
      hero (`legal_management`), so `legal_commands` and the env's action encoding stay. Its payment
      and write are `TownCommand::Upgrade`'s (`town::upgrade::pay_and_turn`). In the adventure replay
      format v44 (`<player> upgrade <hero> <slot> <creature>`).
+   - **`Manage::Held { from, steps }`** (GAM-MAN-001, HER-ART-009; E24 M6 T9, MCL-Q264): an artifact taken up at a place and
+     a list of drops, assemblies and disassemblies, at most 64, all of it or none: the original's artifact on the
+     mouse's cursor through several presses, without a state that holds one nowhere. Never listed (each listed move
+     is a step of it), so `legal_management`, `legal_commands` and the env's action encoding stay. In the
+     adventure replay format v46 (`<player> held <hero>:<place> drop <hero>:<place> …`); protocol v167.
 2. **Actors and viewers.** `Actor::Player(PlayerId)` for every player command, also a bot's;
    `Actor::System` for the trusted layer that hosts the game only (the server's session layer,
    the env), never for a player, with its own closed set of commands (end a player's turn,

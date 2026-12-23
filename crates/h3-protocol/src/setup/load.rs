@@ -1,4 +1,4 @@
-//! A game in setup in its load mode (E24 M8, the second look, v167;
+//! A game in setup in its load mode (E24 M8, the second look, v168;
 //! `docs/epics/E24-design-m8.md` §8.63): the original's scenario screen over its saved games
 //! (`scenario_load` 0x4F0610), whose host's list holds saves in the maps' place.
 //!
@@ -89,9 +89,9 @@ impl Setup {
         let Some(listed) = self.list.get_mut(at) else {
             return;
         };
-        if let Some(save) = &summary.save {
-            (self.difficulty, self.duration) = (save.difficulty, save.duration);
-        }
+        let now = (self.difficulty, self.duration);
+        let given = |save: &SavedGame| (save.difficulty, save.duration);
+        (self.difficulty, self.duration) = summary.save.as_deref().map_or(now, given);
         *listed = summary.clone();
         self.selection = Some(entry);
         self.heroes = heroes.clone();

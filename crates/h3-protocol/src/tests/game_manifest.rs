@@ -270,7 +270,7 @@ fn a_game_records_header_round_trips_in_serdes_default_form() {
 
 /// E16 M5 T8a (v45): a seat's `GameJoined` carries the game's manifest, as its record's header;
 /// its last number since T8b (v46), whether it may be watched since T24 (v68), the players' names
-/// and whether it may be saved since E24 M8 (v167).
+/// and whether it may be saved since E24 M8 (v168).
 #[test]
 fn a_seats_joined_round_trips_in_serdes_default_form() {
     let manifest = manifest(&RULES, golden_map());

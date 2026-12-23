@@ -38,6 +38,9 @@ const CITADEL: u8 = 8;
 const VORTEX: u8 = 21;
 /// The fifth Mage Guild: standing, the Mana Vortex loops on its frames 10 to 19.
 const GUILD_5: u8 = 4;
+/// The Mana Vortex's loop's first frame with the fifth guild; what its counter gains when that
+/// guild is built beside it (0x5D6D72).
+const VORTEX_LOOP: u32 = 10;
 
 /// One table file as written.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -256,6 +259,22 @@ impl View {
         })
     }
 
+    /// The Dungeon's Mana Vortex's counter ten on where the fifth guild stands in `town` and the
+    /// counter is not in that guild's loop yet (10 to 19), else nothing: `town_screen_show_build`'s
+    /// (0x5D6D72) at the guild's build beside the Vortex, its counter 0 to 9 then; in the client's
+    /// profile at every load too, from its 0 (MCL-Q301 (b), the user, 2026-12-23: the original
+    /// draws the guildless frames over frame 10 for nine steps). A second call changes nothing.
+    pub fn enter_vortex_loop(&mut self, town: Buildings<'_>) {
+        if self.faction != DUNGEON || !town.standing.contains(&GUILD_5) {
+            return;
+        }
+        for piece in &mut self.pieces {
+            if piece.building == VORTEX && piece.counter < VORTEX_LOOP {
+                piece.counter += VORTEX_LOOP;
+            }
+        }
+    }
+
     /// The frame step's draw (`town_screen_frame_step` 0x5D33B1): the background at (0, 0), then
     /// each shown piece's frames in the drawing order (`town_screen_piece_draw` 0x5C2FF0 with
     /// its step), every counter stepped; the dialog's draws, the DEFs named with their
@@ -362,8 +381,8 @@ pub fn flash_picture(outline: &Pcx, game: &Palette, entry: u8) -> Option<Pcx> {
 /// One piece's frames drawn by `town_screen_piece_draw` 0x5C2FF0 with its step, in order, and its
 /// counter stepped (§7.2): none while hidden; the Dungeon's Mana Vortex its frame 10 with the
 /// fifth guild standing (else 0) and the counter's over it unless the same, stepping 0 to 19 back
-/// to 10 (without the guild 0 to 9 back to 0: MCL-Q301's first nine steps); the Castle's Shipyard
-/// and ship their counter 1 once the Citadel was ever built, else 0; then a DEF of more than two
+/// to 10 (without the guild 0 to 9 back to 0; MCL-Q301's first nine steps the original's profile's
+/// alone: [`View::enter_vortex_loop`]); the Castle's Shipyard and ship their counter 1 once the Citadel was ever built, else 0; then a DEF of more than two
 /// frames its frame 0 and the counter's over it when not 0, stepping it round the count, and one of
 /// one or two frames the counter's frame alone, never stepped.
 fn piece_step(faction: u8, piece: &mut Piece, town: Buildings<'_>) -> Vec<u32> {
@@ -372,7 +391,7 @@ fn piece_step(faction: u8, piece: &mut Piece, town: Buildings<'_>) -> Vec<u32> {
     }
     if faction == DUNGEON && piece.building == VORTEX {
         let (base, last) = if town.standing.contains(&GUILD_5) {
-            (10, 19)
+            (VORTEX_LOOP, 19)
         } else {
             (0, 9)
         };

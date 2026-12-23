@@ -1,4 +1,4 @@
-//! A network game's saves (E24 M8, the second look, v167; `docs/epics/E24-design-m8.md` §8.63;
+//! A network game's saves (E24 M8, the second look, v168; `docs/epics/E24-design-m8.md` §8.63;
 //! [`crate::wire::save`]): what the session knows of them. The save itself is its host's, a mark in
 //! the game's journal: `h3-server` keeps it.
 //!
@@ -103,30 +103,26 @@ impl GameSession<'_> {
             .take(self.viewers.len())
             .filter(|player| self.in_play(*player) && !humans.contains(player))
             .collect();
-        for player in given {
-            self.hands(SystemCommand::HandOver { player })?;
-        }
-        self.free();
-        Ok(self)
+        let mut given = given.into_iter();
+        let handed = given.try_for_each(|player| self.hands(SystemCommand::HandOver { player }));
+        handed.map(|()| {
+            self.free();
+            self
+        })
     }
 
     /// The system's `command` that gives a colour to another, the level-ups that hold the game
     /// answered by their defaults before.
     fn hands(&mut self, command: SystemCommand) -> Result<(), GameCommandError> {
-        let system = |command| h3_game::GameCommand::System(command);
-        let origin = Origin::Host(Actor::System);
-        loop {
-            match self.execute(origin, system(command), &mut NoopSink) {
-                Err(GameCommandError::WaitingForLevelUp(player)) => {
-                    self.execute(
-                        origin,
-                        system(SystemCommand::Answer { player }),
-                        &mut NoopSink,
-                    )?;
-                }
-                done => return done,
-            }
+        let mut system = |command| {
+            let command = h3_game::GameCommand::System(command);
+            self.execute(Origin::Host(Actor::System), command, &mut NoopSink)
+        };
+        let mut done = system(command);
+        while let Err(GameCommandError::WaitingForLevelUp(player)) = done {
+            done = system(SystemCommand::Answer { player }).and_then(|()| system(command));
         }
+        done
     }
 
     /// [`GameEntry::Loaded`]: the game waits for its humans' seats, each no one's yet, whatever the

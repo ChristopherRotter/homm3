@@ -19,13 +19,15 @@ fn plain() -> Objectives {
         template: None,
         weights,
         bounds: [None; AIMS],
-        sea_chance: 6_000,
-        sea_least: 2_000,
+        sea_chance: [6_000, 10_000],
+        sea_least: [2_000, 5_000],
         sea: [2_000, 5_000],
         gate_room: 60,
         work: 1_000,
         tries: 4,
         attempts: 1,
+        redraws: 0,
+        recounts: 0,
         fairness: Fairness::default(),
         look: None,
     }
@@ -47,18 +49,22 @@ fn a_configuration_no_search_could_work_with_is_refused() {
     let cells = 5_184;
     assert_eq!(settings().size.cells(settings().two_levels), cells);
     assert_eq!(ok.check(cells), Ok(()));
-    let most = MAX_WORK / u64::from(MAX_ATTEMPTS) - u64::from(cells) * 17_000;
+    // The cap's share of an attempt less 16 tries, the rest, 6 redraws with the two more
+    // of a layout whose maps are all refused, and 10 recounts.
+    let most = MAX_WORK / u64::from(MAX_ATTEMPTS) - u64::from(cells) * (17_000 + 12_000 + 160);
     let edge = Objectives {
         template: Some(u16::MAX),
         weights: [MAX_WEIGHT; AIMS],
         bounds: [Some(10_000); AIMS],
-        sea_chance: 10_000,
-        sea_least: 10_000,
+        sea_chance: [10_000; 2],
+        sea_least: [10_000; 2],
         sea: [0, 10_000],
         gate_room: MAX_GATE_ROOM,
         work: most,
         tries: MAX_TRIES,
         attempts: MAX_ATTEMPTS,
+        redraws: 6,
+        recounts: 10,
         fairness: Fairness {
             weights: [MAX_WEIGHT.into(); 7],
             bounds: [Some(10_000); 7],
@@ -116,7 +122,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         ),
         (
             Objectives {
-                sea_least: 10_002,
+                sea_least: [0, 10_002],
                 ..ok
             },
             SettingsError::Sea(10_002),
@@ -124,7 +130,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         ),
         (
             Objectives {
-                sea_chance: 10_001,
+                sea_chance: [10_000, 10_001],
                 ..ok
             },
             SettingsError::SeaChance(10_001),
@@ -144,7 +150,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
                 ..ok
             },
             SettingsError::Work(MAX_WORK + 25_920_001),
-            "the attempts, tries and work come to 4025920001 site pairs: at most 4000000000",
+            "the attempts, tries, redraws, recounts and work come to 4025920001 site pairs: at most 4000000000",
         ),
         (
             Objectives {
@@ -153,7 +159,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
                 ..ok
             },
             SettingsError::Work(6_077_760_000),
-            "the attempts, tries and work come to 6077760000 site pairs: at most 4000000000",
+            "the attempts, tries, redraws, recounts and work come to 6077760000 site pairs: at most 4000000000",
         ),
         (
             Objectives {
@@ -161,7 +167,7 @@ fn a_configuration_no_search_could_work_with_is_refused() {
                 ..edge
             },
             SettingsError::Work(MAX_WORK + 8),
-            "the attempts, tries and work come to 4000000008 site pairs: at most 4000000000",
+            "the attempts, tries, redraws, recounts and work come to 4000000008 site pairs: at most 4000000000",
         ),
         (
             Objectives { attempts: 0, ..ok },
@@ -182,6 +188,24 @@ fn a_configuration_no_search_could_work_with_is_refused() {
             Objectives { tries: 17, ..ok },
             SettingsError::Tries(17),
             "17 tries: 1 to 16",
+        ),
+        (
+            Objectives {
+                recounts: u16::MAX,
+                ..ok
+            },
+            SettingsError::Work(5_461_656_040),
+            "the attempts, tries, redraws, recounts and work come to 5461656040 site pairs: at most 4000000000",
+        ),
+        (
+            Objectives {
+                attempts: MAX_ATTEMPTS,
+                redraws: u8::MAX,
+                recounts: u16::MAX,
+                ..ok
+            },
+            SettingsError::Work(59_556_288_320),
+            "the attempts, tries, redraws, recounts and work come to 59556288320 site pairs: at most 4000000000",
         ),
         (
             Objectives {
@@ -239,6 +263,17 @@ fn whatever_makes_a_run_long_has_one_cap() {
         ..most
     };
     assert!(4 * 6 * original.run_work(largest) <= MAX_WORK / 2);
+    // So may two dozen redraws and a hundred recounts, once, and four times 11 of the one and 100 of the
+    // other.
+    let again = |attempts, redraws| Objectives {
+        attempts,
+        redraws,
+        recounts: 100,
+        ..original
+    };
+    assert_eq!(again(1, 24).run_work(largest), 1_766_707_200);
+    assert_eq!(again(4, 11).check(largest), Ok(()));
+    assert!(again(4, 14).check(largest).is_err());
     let endless = Objectives {
         work: u64::MAX,
         ..most
@@ -338,7 +373,7 @@ fn a_preset_is_resolved_for_the_maps_size() {
         weights: plain().weights,
         bounds: [Some(7); AIMS],
         seas: [
-            NormalSeas {
+            Seas {
                 chance: [[21, 22], [23, 24], [25, 26], [27, 28]],
                 share: [
                     [[21, 22], [23, 24]],
@@ -347,7 +382,7 @@ fn a_preset_is_resolved_for_the_maps_size() {
                     [[33, 34], [35, 36]],
                 ],
             },
-            NormalSeas {
+            Seas {
                 chance: [[1, 2], [3, 4], [5, 6], [7, 8]],
                 share: [
                     [[1, 2], [3, 4]],
@@ -357,7 +392,26 @@ fn a_preset_is_resolved_for_the_maps_size() {
                 ],
             },
         ],
-        islands: 17,
+        islands: [
+            Seas {
+                chance: [[51, 52], [53, 54], [55, 56], [57, 58]],
+                share: [
+                    [[61, 62], [63, 64]],
+                    [[65, 66], [67, 68]],
+                    [[69, 70], [71, 72]],
+                    [[73, 74], [75, 76]],
+                ],
+            },
+            Seas {
+                chance: [[31, 32], [33, 34], [35, 36], [37, 38]],
+                share: [
+                    [[41, 42], [43, 44]],
+                    [[45, 46], [47, 48]],
+                    [[49, 50], [51, 52]],
+                    [[53, 54], [55, 56]],
+                ],
+            },
+        ],
         gate_room: 3,
         work: [
             [[11, 12], [13, 14], [15, 16], [17, 18]],
@@ -365,6 +419,14 @@ fn a_preset_is_resolved_for_the_maps_size() {
         ],
         tries: 5,
         attempts: 6,
+        redraws: [
+            [[21, 22], [23, 27], [25, 26], [24, 28]],
+            [[1, 2], [3, 7], [5, 6], [4, 8]],
+        ],
+        recounts: [
+            [[29, 30], [31, 28], [33, 34], [35, 36]],
+            [[9, 10], [11, 8], [13, 14], [15, 16]],
+        ],
         fairness: Fairness {
             horizon: 9,
             ..Fairness::default()
@@ -379,19 +441,29 @@ fn a_preset_is_resolved_for_the_maps_size() {
         MapSize::ExtraLarge,
     ];
     let [without, with] = [false, true].map(|on| Quirks::default().with(RMG_PARTITION_UNITS, on));
-    let work =
-        |quirks| sizes.map(|s| [false, true].map(|two| preset.objectives(quirks, s, two).work));
-    assert_eq!([work(without), work(with)], preset.work);
+    let all = |quirks| sizes.map(|s| [false, true].map(|two| preset.objectives(quirks, s, two)));
+    let both = [without, with].map(all);
+    assert_eq!(both.map(|r| r.map(|s| s.map(|o| o.work))), preset.work);
+    assert_eq!(
+        both.map(|r| r.map(|s| s.map(|o| o.redraws))),
+        preset.redraws
+    );
+    assert_eq!(
+        both.map(|r| r.map(|s| s.map(|o| o.recounts))),
+        preset.recounts
+    );
     let resolved = Objectives {
         template: None,
         bounds: [Some(7); AIMS],
-        sea_chance: 4,
-        sea_least: 7,
-        sea: [8, 17],
+        sea_chance: [4, 34],
+        sea_least: [7, 47],
+        sea: [8, 48],
         gate_room: 3,
         work: 4,
         tries: 5,
         attempts: 6,
+        redraws: 7,
+        recounts: 8,
         fairness: Fairness {
             horizon: 9,
             apart: 2,
@@ -401,15 +473,18 @@ fn a_preset_is_resolved_for_the_maps_size() {
         ..plain()
     };
     assert_eq!(preset.objectives(with, MapSize::Medium, true), resolved);
-    // By rules without the flag another sea with normal water and another work, all else the same.
+    // By rules without the flag other seas, another work and other tries on a layout,
+    // all else the same.
     let without = preset.objectives(without, MapSize::Medium, true);
     let other = Objectives {
-        sea_chance: 24,
-        sea_least: 27,
-        sea: [28, 17],
+        sea_chance: [24, 54],
+        sea_least: [27, 67],
+        sea: [28, 68],
         work: 14,
+        redraws: 27,
+        recounts: 28,
         ..resolved
     };
     assert_eq!(without, other);
-    assert_eq!(RMG_OBJECTIVE_VERSION, 3);
+    assert_eq!(RMG_OBJECTIVE_VERSION, 4);
 }
