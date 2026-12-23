@@ -8,6 +8,17 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
+- 2026-12-23 (the ai lane, E31 T7f5, `cross-lane` with the user's consent, AI-Q103; **changed in your
+  paths, for your review; nothing to do**): **ADV-STUB-8 is lifted.** `h3-game`'s `legal.rs`:
+  `default_answer` answers a level-up by the computer's choice (CPU-SKL-004,
+  `computer::unvalued_level_up`) on a hero and an owner no computer's turn valued, as the original when
+  the dialog's time runs out (HER-LVL-006, GAM-DEC-002); before, by the setup's inputs. A recorded
+  game that holds a default answer to a level-up (`answer default`) may choose the other offer when
+  replayed; no golden replay holds one. ADR-0017 point 6's "until E10" is then history.
+- 2026-12-23 (the ai lane, E31 T7f5, `cross-lane`, AI-Q103; **changed in your paths, for your review;
+  nothing to do**): `h3-heroes`' `derive.rs` gains `necromancy_share`, the share before its cap
+  (HER-NEC-001), read by the computer's artifact values alone (CPU-ART-005); `necromancy`, the rule's,
+  is unchanged.
 - 2026-12-22 (the ai lane, E31 T7f2; nothing to do): `build-banks-xl-144` and `build-trades-xl-144`
   re-baselined (-2.1 %, -2.5 %): the same work, laid out differently by the compiler since T7c6's
   change of `state.rs` (the entry below).
