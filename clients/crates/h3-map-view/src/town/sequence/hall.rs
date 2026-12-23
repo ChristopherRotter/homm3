@@ -25,6 +25,7 @@ use super::{
 };
 use crate::town::build::{self, Build, BuildLayout, Entry, Record, Shows};
 use crate::town::hall::{self, Hall, HallArt, HallLayout};
+use crate::town::{GUILD_5, VORTEX};
 
 /// The halls (the Village Hall to the Capitol): a left click on one opens the hall (0x5D3568).
 const HALLS: RangeInclusive<u8> = 10..=13;
@@ -65,15 +66,6 @@ const TAVERN: u8 = 5;
 /// executive manager's 14), and back.
 const EXIT_ASIDE: &str = "14 4";
 const EXIT_BACK: &str = "6 4";
-/// The Dungeon, its fifth Mage Guild and its Mana Vortex: the Vortex's counter + 10 when the guild
-/// is built with the Vortex standing (0x5D6D72).
-const DUNGEON: u8 = 5;
-/// The fifth Mage Guild.
-const GUILD_5: u8 = 4;
-/// The Mana Vortex.
-const VORTEX: u8 = 21;
-/// What the Vortex's counter gains.
-const VORTEX_STEP: u32 = 10;
 /// The first dwelling; the upgraded ones (37 to 43) from it plus the levels.
 const DWELLING: u8 = 30;
 /// The upgraded dwellings.
@@ -823,7 +815,8 @@ impl<'a> Screen<'a> {
     /// the visit's last close): the facts after the build taken (`town_build_effects` 0x5BEDE0:
     /// the host's, the view's pieces kept, their counters, with their shown flags by the new
     /// standing set, the click map the new one's; the panel takes them at the show's end), the
-    /// Dungeon's Vortex's counter ten on for its fifth guild; the view drawn again unseen; the
+    /// Dungeon's Vortex's counter ten on for its fifth guild where it stands (0x5D6D72; already so
+    /// in the client's profile: `Opening::vortex_looped`); the view drawn again unseen; the
     /// dissolve's steps counted from `t`.
     pub(super) fn begin_show(&mut self, t: u32, built: Built<'a>) {
         let Built {
@@ -832,18 +825,9 @@ impl<'a> Screen<'a> {
             next,
         } = built;
         self.swap_in(next);
-        if self.opening.town.facts.faction == DUNGEON
-            && built == GUILD_5
-            && self.opening.town.buildings.standing.contains(&VORTEX)
-            && let Some(vortex) = self
-                .opening
-                .town
-                .view
-                .pieces
-                .iter_mut()
-                .find(|p| p.building == VORTEX)
-        {
-            vortex.counter += VORTEX_STEP;
+        let town = &mut self.opening.town;
+        if built == GUILD_5 && town.buildings.standing.contains(&VORTEX) {
+            town.view.enter_vortex_loop(town.buildings);
         }
         self.draw_view();
         // Its sample after the second draw, as the dissolve begins (0x5D6D35, 0x5D6E19); its end

@@ -367,7 +367,8 @@ pub struct Opening<'a> {
     /// The mouse poll's period (the map's `poll_ms`).
     pub poll_ms: u32,
     /// The original's drawing bugs reproduced: the cursor's x rounded down to even (E17 design
-    /// §9.9, as the map's `timeline::Rules::drawn_at`).
+    /// §9.9, as the map's `timeline::Rules::drawn_at`), the Mana Vortex's first nine steps with
+    /// the fifth guild (MCL-Q301).
     pub bugs: Bugs,
     /// The panel's dialog (its items' areas).
     pub panel: &'a Dialog,
@@ -384,6 +385,18 @@ pub struct Opening<'a> {
     /// The fort's and the guild's art (E24 M7 T5c2), none where a click on their buildings and
     /// a dwelling's is not modelled.
     pub windows: Option<WindowKit<'a>>,
+}
+
+impl Opening<'_> {
+    /// The town's view as loaded in the client's profile (MCL-Q301 (b), design-m7 §7.105): the
+    /// Dungeon's Mana Vortex with the fifth guild in its loop from the first draw on; the
+    /// original's counter as it is.
+    fn vortex_looped(&mut self) {
+        if self.bugs == Bugs::Fixed {
+            let town = &mut self.town;
+            town.view.enter_vortex_loop(town.buildings);
+        }
+    }
 }
 
 /// A switch under way (§7.9, §7.13, §7.19): its input's millisecond, and the town's place and the
@@ -522,6 +535,7 @@ impl<'a> Screen<'a> {
         let place = opening.town.place;
         let at = drawn_at(opening.bugs, pointer);
         let after = core::mem::take(&mut opening.after).into();
+        opening.vortex_looped();
         let hints = Hints::town(opening.texts);
         let mut screen = Self {
             opening,
@@ -991,6 +1005,7 @@ impl<'a> Screen<'a> {
         for piece in &mut town.view.pieces {
             piece.shown = standing.contains(&piece.building);
         }
+        self.opening.vortex_looped();
         self.line("shown", self.shown());
     }
 
@@ -1560,6 +1575,7 @@ impl<'a> Screen<'a> {
     /// screen), the busy cursor.
     fn switch_begun(&mut self, t: u32, next: Town<'a>, before: (usize, Option<usize>)) {
         let town = core::mem::replace(&mut self.opening.town, next).place;
+        self.opening.vortex_looped();
         self.line("counters", self.counters());
         self.line("shown", self.shown());
         self.list_line();
