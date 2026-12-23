@@ -3589,6 +3589,72 @@ fn a_hire_folds_as_observe_shows_it() {
     assert!(hired >= 2, "{hired} of the replays met a hire");
 }
 
+/// A hero into its town's garrison and out again (TWN-ROW-002, -003) folds into every viewer's view
+/// as `observe` shows it after each: an ally, told both by name, sees it leave the map and stand
+/// on the entrance again, facing right (E24 M8 T10: before, off its view until something showed it
+/// anew). On golden games with their players in teams of two, the first states where the actor's
+/// hero does both.
+#[test]
+fn a_hero_out_of_its_garrison_folds_as_observe_shows_it_to_an_ally_too() {
+    use h3_game::{TownCommand, TownHeroChange};
+    let mut allies = 0;
+    for name in ["builds-rows-s1", "towns-visitor-s1", "towns-s173-d21"] {
+        let (rules, mut setup, replay) = one(name);
+        for (index, player) in (0_u8..).zip(&mut setup.players) {
+            player.team = index / 2;
+        }
+        let mut state = replay.new_game(&rules, &setup).unwrap();
+        for (actor, command) in &replay.commands {
+            let towns = u16::try_from(state.towns().len()).unwrap();
+            let both = (0..towns).find_map(|town| {
+                let town = h3_contracts::TownId::new(town);
+                let mut state = state.clone();
+                let mut moves = Vec::new();
+                for change in [TownHeroChange::Enter, TownHeroChange::Leave] {
+                    let command = h3_game::GameCommand::Town(TownCommand::Heroes { town, change });
+                    let (before, mut told) = (state.clone(), Vec::new());
+                    apply(&mut state, &rules, *actor, command, &mut told).ok()?;
+                    moves.push((before, told, state.clone()));
+                }
+                Some(moves)
+            });
+            if let Some(moves) = both {
+                for player in (0..=u8::MAX).take(state.players()).map(PlayerId::new) {
+                    let viewer = Viewer::Player(player);
+                    for (before, told, after) in &moves {
+                        let mut view = observe(before, &rules, viewer);
+                        let wire = events(told, viewer);
+                        for event in &wire {
+                            view.fold(event);
+                        }
+                        let was = facts(before, &rules, viewer);
+                        view.facts_told(&facts_changed(&was, &facts(after, &rules, viewer)));
+                        let inputs = |state| FactsInputs::of(state, &rules, player);
+                        let (was, now) = (inputs(before), inputs(after));
+                        view.armies_told(&armies_changed(&was, &now));
+                        assert_eq!(view, observe(after, &rules, viewer), "{name}: {viewer:?}");
+                        let left = |e: &GameEvent| match e {
+                            GameEvent::Adventure {
+                                event: AdventureEvent::GarrisonLeft { hero, .. },
+                            } => Some(*hero),
+                            _ => None,
+                        };
+                        let out = wire.iter().find_map(left);
+                        allies +=
+                            usize::from(out.is_some() && *actor != h3_game::Actor::Player(player));
+                        let seen = |hero| view.adventure.heroes.iter().find(|h| h.id == hero);
+                        assert!(out.is_none_or(|hero| seen(hero).is_some_and(|h| h.facing == 2)));
+                    }
+                }
+                break;
+            }
+            // Its own game's commands as far as they go in teams.
+            let _ = apply(&mut state, &rules, *actor, command.clone(), &mut Vec::new());
+        }
+    }
+    assert!(allies > 0, "no ally told a hero out of its garrison");
+}
+
 /// A dismissal (E09 T38b2, GAM-MAN-003) folds into every viewer's view as `observe` shows it
 /// after: the hero (and its boat) off the map for its owner and the players that see its tile,
 /// nothing else. On golden replays, the first state in each where the actor dismisses one of its
