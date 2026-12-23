@@ -20,6 +20,7 @@ fn input<'a>(zones: &'a [Zone], town_types: &'a [i32], levels: i32) -> Placement
     PlacementInput {
         zones,
         connections: &[],
+        positions: &[None; 8],
         town_types,
         side: 36,
         levels,
@@ -41,7 +42,7 @@ fn a_zone_asks_for_its_base_squared() {
     assert_eq!((problem.cells, problem.side), (36, 9_216));
     assert_eq!(problem.demand, [100, 400]);
     assert_eq!(problem.radius, [2_325, 4_650]);
-    let sizes = |factor| [0, 1].map(|k| problem.size(k, factor));
+    let sizes = |factor| [0, 1].map(|k| problem.size(k, 0, factor));
     assert_eq!(sizes(UNIT), [9, 18]);
     assert_eq!(sizes(UNIT / 2), [5, 9]);
     assert_eq!(sizes(0), [1, 1]);
@@ -50,6 +51,77 @@ fn a_zone_asks_for_its_base_squared() {
     // Two levels have twice the land.
     let two = Problem::new(&input(&all, &[], 2), None);
     assert_eq!(two.radius, [3_288, 6_576]);
+}
+
+// covers: RMG-ZON-006, RMG-ZON-010
+/// A map meant dry has sizes on level 0 that keep its zones' own points off, whatever the factor:
+/// under two thirds of the bases where step 2 compares with those, else four times the discs. The
+/// underground's stay as they are, and there is no factor to move.
+#[test]
+fn a_dry_maps_sizes_keep_the_sea_off() {
+    let all = zones(&[(TREASURE, 10), (TREASURE, 20)]);
+    let made = |sea, partition_units| {
+        let mut input = input(&all, &[], 2);
+        (input.water, input.partition_units) = (Water::Normal, partition_units);
+        Problem::new(&input, sea)
+    };
+    let sizes = |p: &Problem, level, factor| [0, 1].map(|k| p.size(k, level, factor));
+    for units in [true, false] {
+        let sea = made(Some(4_500), units);
+        assert!(sea.scales() && !sea.dry());
+        assert_eq!(sizes(&sea, 0, UNIT), [13, 26]);
+        let dry = made(Some(0), units);
+        assert!(dry.dry() && !dry.scales());
+        assert_eq!(sizes(&dry, 1, UNIT), [13, 26]);
+        assert_eq!(sizes(&dry, 1, UNIT / 2), [6, 13]);
+        assert_eq!(
+            [UNIT, UNIT / 4].map(|f| sizes(&dry, 0, f)),
+            match units {
+                true => [[6, 13], [3, 6]],
+                false => [[51, 103]; 2],
+            }
+        );
+    }
+    let none = made(None, true);
+    assert!(!none.dry() && !none.scales());
+    // Islands have a sea whatever is asked for: its size is searched, to none too.
+    let mut islands = input(&all, &[], 2);
+    islands.water = Water::Islands;
+    let least = Problem::new(&islands, Some(0));
+    assert!(!least.dry() && least.scales());
+    assert_eq!(sizes(&least, 0, UNIT), [13, 26]);
+}
+
+// covers: RMG-ZON-010
+/// With normal water the factor stays where some zone's size still passes its bare one: at half a
+/// cell over 6 for a disc of 12.84, or over 13 for one of 25.69. It is the size asked for at most,
+/// and where nothing hangs on the bases a quarter.
+#[test]
+fn the_factor_stays_where_there_is_a_sea() {
+    let least = |bases: [i32; 2], water, partition_units| {
+        let all = zones(&bases.map(|b| (TREASURE, b)));
+        let mut input = input(&all, &[], 2);
+        (input.water, input.partition_units) = (water, partition_units);
+        let p = Problem::new(&input, Some(4_500));
+        let least = p.least_factor();
+        let passes = |factor| (0..2).any(|k| p.size(k, 0, factor) > bare_size(p.base[k]));
+        assert!(least <= FACTORS[0] || least == UNIT || passes(least) && !passes(least - 1));
+        least
+    };
+    assert_eq!(least([10, 20], Water::Normal, true), 130);
+    assert_eq!(least([1, 2], Water::Normal, true), FACTORS[0]);
+    // No size asked for passes: as at the start.
+    assert_eq!(least([100, 200], Water::Normal, true), UNIT);
+    assert_eq!(least([10, 20], Water::Normal, false), FACTORS[0]);
+    assert_eq!(least([10, 20], Water::Islands, true), FACTORS[0]);
+    let none = Problem::new(
+        &PlacementInput {
+            water: Water::Normal,
+            ..input(&[], &[], 1)
+        },
+        Some(1),
+    );
+    assert_eq!(none.least_factor(), UNIT);
 }
 
 /// Base sizes past what the model holds keep their proportion, those of no size ask for next to

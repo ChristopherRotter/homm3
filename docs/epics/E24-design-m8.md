@@ -4706,7 +4706,7 @@ still decoding, which held the music's thread (`Track::Decoding`) through the wh
   its 0.9 s fade in; 6 s later the terrain's again (0x408935), a repeat.
 - **The menus:** `MainMenu` is asked by the main menu, New Game's and Load Game's; nothing in the
   Multiplayer dialog, the scenario screen of a host or a guest or the loading screen asks for, stops or
-  fades music. It plays on until the map asks for its own (MCL-Q185).
+  fades music. It plays on until the map asks for its own (MCL-Q185 (a): so it stays).
 - **The focus** in the menus as everywhere: the samples stopped, the music faded out, the clips paused
   outside a network game (0x4F7E5E to 0x4F7E96). On another's turn the loss is dropped with the rest
   (+0x84), so its tune plays on behind other windows (MCL-Q187: not built).
@@ -4749,7 +4749,7 @@ alone; each own turn `Grass` again, a step's hooves and a pickup in the cues' lo
 (`--online`), Red's box closed without the focus, Blue's settings both 0 at its start and 9 set there:
 both main menus ask for `MainMenu` at the volume set.
 
-**Left:** the three stubs and MCL-Q185 to Q187; the other settings of the system options on the map (the
+**Left:** the three stubs and MCL-Q186, Q187; the other settings of the system options on the map (the
 speeds, Show Route, the reminder) are still read by nothing there.
 
 ### 8.55 A battle's time and its chat (M8, 2026-12-22)

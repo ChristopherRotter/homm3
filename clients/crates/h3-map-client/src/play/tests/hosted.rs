@@ -6,9 +6,10 @@
 //! answer. On the installation's archives (skipped without them).
 
 use h3_contracts::PlayerId;
-use h3_protocol::wire::game::{Answer, Artifact, Consent, Decision, Pos as WirePos};
+use h3_protocol::wire::game::{Answer, Artifact, Consent, Decision, HeroInfo, Pos as WirePos};
 use h3_sdl::{Event, Key};
 
+use super::end::{kept as kept_of, seen};
 use super::town::{Drawn, Late, Plan, click, key, open_first, point, told, with_game};
 use super::{Ended, Kept, online_view};
 use crate::dialogs::{Attended, Closed, Dialog as _, Input, attend};
@@ -18,8 +19,10 @@ use crate::window::before::close_open;
 use crate::window::{Session, settled};
 use crate::{
     altar, altar_play, army_play, book_play, files, hero_play, hill_fort_play, market_play,
-    meeting_play, recruit_play, tavern_play, thieves_play, town_play, university_play, world_play,
+    meeting_play, popup_play, recruit_play, tavern_play, thieves_play, town_play, university_play,
+    world_play,
 };
+use h3_map_view::popup::{PopupAsked, PopupOf};
 use h3_render::Bugs;
 
 const GARRISON: &str = include_str!("../../../../../map/army/garrison-own.toml");
@@ -34,6 +37,7 @@ const FORT: &str = include_str!("../../../../../map/hill-fort/fort-mixed.toml");
 const ALTAR: &str = include_str!("../../../../../map/altar/altar-both.toml");
 const CASTER: &str = include_str!("../../../../../map/book/book-caster.toml");
 const CARRIED: &str = include_str!("../../../../../map/hero/hero-carried-part.toml");
+const POPUPS: &str = include_str!("../../../../../map/situations/game-popup.toml");
 
 /// The timer's index of one-minute turns, and the host's milliseconds of its first reading and of
 /// one past the turn's end.
@@ -1253,6 +1257,110 @@ fn an_artifact_held_as_a_window_closes_stays_where_it_was_picked_up() {
 }
 
 #[test]
+fn a_listed_hero_s_artifact_held_over_the_meeting_stays_with_it() {
+    // MCL-Q211 (b) where §6.57 and §6.60 meet: over the meeting the third hero of the list's
+    // helm on the cursor as its screen closes, as the turn's time runs out or as a key ends it:
+    // with that hero, nothing sent; the meeting goes on with its own two.
+    let text = trio();
+    for ends in ["key", "time"] {
+        let timer = if ends == "key" { UNLIMITED } else { MINUTE };
+        with_game(&text, &format!("trio-{ends}"), timer, |drawn_with, s| {
+            let hero = entered(s, EAST);
+            let view = s.view().unwrap();
+            let Some(Decision::Meeting { heroes }) = view.decision else {
+                panic!("{:?}", view.decision)
+            };
+            let third = (0..3).find(|&k| !heroes.contains(&view.hero_list[k]));
+            let before = artifacts(s);
+            let plan = Plan::default();
+            let mut late = Late {
+                inner: &mut *s,
+                plan: &plan,
+            };
+            let mut window = meeting(drawn_with, &mut late, hero).unwrap();
+            click(&mut *window, BEGAN + 100, MEETING_PORTRAIT);
+            click(
+                &mut *window,
+                BEGAN + 110,
+                row(i32::try_from(third.unwrap()).unwrap()),
+            );
+            click(&mut *window, BEGAN + 120, HELM);
+            assert_eq!(window.artifact(), Some(19), "{:?}", window.report());
+            drawn(&mut *window);
+            if ends == "key" {
+                key(&mut *window, BEGAN + 130, Key::Return);
+                assert_eq!((window.closed(), window.artifact()), (None, None));
+                // The meeting's own two as before: the visitor's helm picked up and kept.
+                click(&mut *window, BEGAN + 140, MEETING_HELM);
+                assert!(window.artifact().is_some(), "{:?}", window.report());
+                key(&mut *window, BEGAN + 150, Key::Return);
+            } else {
+                pass(&mut *window, OVER);
+            }
+            assert_eq!(window.closed(), Some(Closed::Return), "{ends}");
+            assert_eq!(sent(&plan), 0, "{ends}: {:?}", plan.sent);
+            drop(window);
+            assert_eq!(artifacts(s), before, "{ends}");
+        });
+    }
+}
+
+#[test]
+fn a_held_artifact_over_a_server_goes_by_its_reads_and_stays_at_the_turn_s_end() {
+    // §6.57 over §6.61: the held artifact's reads asked of a server (`GameQuery::Held`), the two
+    // moves onto a combination that does not fit back with them (`Held::lifts`); then the hero
+    // screen over the meeting with one on its cursor as the server ends the turn: where it was.
+    let swap = include_str!("../../../../../map/meeting/meeting-swap.toml");
+    with_game(swap, "served-swap", UNLIMITED, |drawn_with, s| {
+        let map = s.map().to_path_buf();
+        let (mut online, _blue, host) = uploaded_pair("served-swap", &map, Some(60_000));
+        host.elapse(1, 0);
+        let rules = host_rules();
+        let mut kept = Kept {
+            clocked: (online.seat(RED).unwrap().clocked(), BEGAN),
+            ..Kept::default()
+        };
+        let mut viewed = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
+        let manifest = viewed.record().unwrap().0.header.manifest;
+        let drawn_with = Drawn {
+            manifest: &manifest,
+            ..*drawn_with
+        };
+        let hero = entered(&mut viewed, EAST);
+        let before = artifacts(&viewed);
+        let mut window = meeting(&drawn_with, &mut viewed, hero).unwrap();
+        click(&mut *window, BEGAN + 100, (70, 241));
+        let held = window.artifact();
+        assert_eq!(held, Some(7), "{:?}", window.report());
+        drawn(&mut *window);
+        click(&mut *window, BEGAN + 200, (502, 241));
+        assert_eq!(window.artifact(), Some(129), "{:?}", window.report());
+        // Back at once: the Alliance onto its own hero's hand again, the axe on the cursor.
+        click(&mut *window, BEGAN + 300, (502, 241));
+        assert_eq!(window.artifact(), Some(7), "{:?}", window.report());
+        click(&mut *window, BEGAN + 400, (70, 241));
+        assert_eq!(window.artifact(), None, "{:?}", window.report());
+        let lines = window.report();
+        assert!(!told(&lines, "refused"), "{lines:?}");
+        // The visitor's hero screen over it, its helm held as the turn ends.
+        click(&mut *window, BEGAN + 500, MEETING_PORTRAIT);
+        click(&mut *window, BEGAN + 600, HELM);
+        assert_eq!(window.artifact(), Some(19), "{:?}", window.report());
+        host.elapse(1, 61_000);
+        for _ in 0..500 {
+            pass(&mut *window, OVER);
+            if window.closed().is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert_eq!(window.closed(), Some(Closed::Return));
+        drop(window);
+        assert_eq!(artifacts(&viewed), before);
+    });
+}
+
+#[test]
 fn a_worn_artifact_goes_onto_a_combination_its_hero_cannot_take_back() {
     // E24 M6 T9 (`swap_worn_click` 0x5AF7E3 to 0x5AF951): the Knight's axe onto the Cleric's
     // Angelic Alliance, for which the Knight's helm leaves no room: two moves, the Alliance on the
@@ -1764,6 +1872,105 @@ fn a_window_over_a_server_s_view_keeps_its_seat_alive_and_closes_at_its_turn_s_e
         assert!(told(&lines, "closed: the turn is over"), "{lines:?}");
         drop(window);
         assert_eq!(viewed.decision(), None);
+    });
+}
+
+#[test]
+fn a_right_press_and_the_plain_view_of_the_world_over_a_server_show_the_seat_s_own() {
+    // E24 M6 T9 (design §6.58): Red's Visions cast in process and over a server alike; each
+    // popup of a monster in its reach (asked of the server, none laid out before its answer), of
+    // both players' heroes and the view V opens are the same in both; Blue's seat, whose turn it
+    // is not, is shown its own hero whole and Red's as an enemy's.
+    with_game(POPUPS, "served-popups", UNLIMITED, |drawn, s| {
+        let map = s.map().to_path_buf();
+        let (mut online, blue, _host) = uploaded_pair("served-popups", &map, None);
+        let rules = host_rules();
+        let mut kept = Kept::default();
+        let mut served = online_view(&mut online, (&map, &rules), (RED, 0), &mut kept);
+        let manifest = served.record().unwrap().0.header.manifest;
+        let drawn = &Drawn {
+            manifest: &manifest,
+            ..*drawn
+        };
+        let fixed = popup_play::Fixed {
+            layout: drawn.layout,
+            tables: drawn.battle,
+            art: drawn.tables,
+            catalogue: drawn.texts,
+            manifest: &manifest,
+        };
+        let monster = |x, y, creature, count| PopupOf::Monster {
+            tile: [x, y, 0],
+            creature,
+            count,
+        };
+        let core = drawn.rules.core();
+        let visions = core.spell_by_key("base:visions").unwrap().raw();
+        // Red's hero that knows Visions, and Blue's, by their records' indices.
+        let view = served.view().unwrap();
+        let index = |known: &dyn Fn(&HeroInfo) -> bool| {
+            let hero = view.heroes.iter().find(|h| known(h)).unwrap();
+            u8::try_from(hero.hero_type).unwrap()
+        };
+        let knows = |h: &HeroInfo| {
+            let known = h.details.as_ref().map(|d| d.spells.contains(&visions));
+            known == Some(true)
+        };
+        let red = index(&knows);
+        let blue_s = index(&|h| !view.hero_list.contains(&h.id));
+        let presses = [
+            monster(8, 14, 0, 1),
+            monster(16, 15, 0, 5),
+            PopupOf::Hero(red),
+            PopupOf::Hero(blue_s),
+        ];
+        let asks = |of| PopupAsked {
+            at: 0,
+            cell: [5, 5],
+            selected: Some(red),
+            of,
+        };
+        // A popup as laid out, and whether it waited for the server.
+        let laid = |s: &mut dyn Session, of| {
+            for pass in 0..500 {
+                if let Some(laid) = popup_play::lay(s, fixed, &asks(of)).unwrap() {
+                    return (laid, pass > 0);
+                }
+                s.tick(BEGAN).unwrap();
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            panic!("no answer to {of:?}");
+        };
+        let shown_by = |s: &mut dyn Session| {
+            let hero = h3_map_view::hero::of_type(&s.view().unwrap(), red).unwrap();
+            let before = laid(s, presses[0]).0.unwrap();
+            let cast = s.cast(BEGAN, hero, visions, None).unwrap();
+            assert!(cast.is_ok(), "{cast:?}");
+            let (popups, waited): (Vec<_>, Vec<_>) =
+                presses.map(|of| laid(s, of)).into_iter().unzip();
+            assert_ne!(
+                popups[0].as_ref().unwrap(),
+                &before,
+                "Visions tell its number"
+            );
+            let mut window = world(drawn, s, hero).unwrap();
+            assert_eq!(waited[2..], [false, false]);
+            (popups, pixels(&mut *window))
+        };
+        let shown = shown_by(&mut served);
+        assert!(shown == shown_by(s), "the server's and the process's");
+        let mut blue = blue.seated();
+        seen(&mut blue);
+        let mut kept_blue = kept_of(&blue);
+        let mut other = online_view(
+            &mut blue,
+            (&map, &rules),
+            (PlayerId::new(1), 1),
+            &mut kept_blue,
+        );
+        let of_red = laid(&mut other, presses[2]).0;
+        assert_ne!(of_red.unwrap(), shown.0[2].clone().unwrap());
+        assert!(laid(&mut other, presses[1]).0.is_ok());
     });
 }
 

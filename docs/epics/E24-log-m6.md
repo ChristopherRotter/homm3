@@ -2523,7 +2523,33 @@ One of T9's four builders, beside the casts, the originals and the network: the 
   Python tests; `exe.py check`, `cited` (0 not covered). Not run here: `drawn` in full, the scoped verify,
   `check-lane` (the lead's, on T9's four branches joined).
 - **Left:** the two questions, the three stubs; held descriptions over a card's creature dialog
-  (`MCL-STUB-126`); over a server no artifact is held at all (`MCL-STUB-106`).
+  (`MCL-STUB-126`, built right after: below); over a server no artifact was held at all (`MCL-STUB-106`,
+  lifted by the network's part).
+
+### M6 T9, `MCL-STUB-126` — the descriptions over a creature type's dialog (2026-12-22)
+
+Added by the coordinator after the windows' items; branch `map-client/e24-m6-t9-126`. Design §6.49.
+
+- **Built:** a right press over the creature dialog the recruit dialog, the Hill Fort and the Altar run holds
+  the description of the item there. The popup's rules moved into the one dialog every host runs
+  (`h3_ui::stats::Modal`), `creature::Open`'s own copy gone; a town's hire has it with the recruit dialog.
+- **Found and mended:** the creature went on stepping under a description over the army dialog, the hero
+  screen and the meeting (since T8 gave it its clock); it stands now, as in the original.
+- **Recorded:** each twice and exact: `recruit` and `hill-fort` `creature-described`,
+  `creature-described-released`; `altar` `creature-described` (three shots); `hill-fort` `creature-enter` and
+  `university` `refused-enter` (below). Drawn again without Wine, every entry the same: recruit, hill-fort,
+  altar, university.
+- **Found by the recording and mended:** the Altar's last shot: closed by Enter, the original's status line
+  stays as it was before the dialog, ours named the item under the mouse. The Hill Fort and the University
+  did the same; a key's close writes no line now (§6.49).
+- **Played** (`h3play.py`): `factory` (the right button held on the attack), `garrison-exchange`, `altar`:
+  every `expect` met
+- **Tests:** `h3_ui`'s `a_held_description_takes_every_input_of_the_dialog`, the three models', play's
+  `a_description_is_held_over_every_window_s_creature_dialog` (six windows).
+- **Sounds:** none (the popup plays none).
+- **Checks:** `ci-clients` green on abbac06e86, the last commit of code (run 51191688452); the harness's 119
+  Python tests; `play::tests::hosted` here with the original data. Not run: `drawn` in full, the scoped verify
+  (the lead's).
 
 ### M6 T9 (the spell book, the casts, the view of the world) (2026-12-22)
 
@@ -2621,32 +2647,25 @@ review list's items 10, 19 and 25 and MCL-Q214, with his consent to the engine's
   100 % on twelve crates, replays, bench) and the clients' 51169757128 all green; here the map client's
   360 unit tests with the installation. The last commit's runs are in the pull request.
 
-  (`MCL-STUB-126`, built right after: below); over a server no artifact is held at all (`MCL-STUB-106`).
+### M6 T9 (by hand) — nothing is left for the user to try in the original (2026-12-22, branch `map-client/e24-m6-t9-hand`)
 
-### M6 T9, `MCL-STUB-126` — the descriptions over a creature type's dialog (2026-12-22)
+The user (23:12) wanted one test map for the hand experiments, of what cannot be settled any other way. Every
+lane's open questions, stubs, batches and review lists were searched for them: nothing is left for a map.
 
-Added by the coordinator after the windows' items; branch `map-client/e24-m6-t9-126`. Design §6.49.
-
-- **Built:** a right press over the creature dialog the recruit dialog, the Hill Fort and the Altar run holds
-  the description of the item there. The popup's rules moved into the one dialog every host runs
-  (`h3_ui::stats::Modal`), `creature::Open`'s own copy gone; a town's hire has it with the recruit dialog.
-- **Found and mended:** the creature went on stepping under a description over the army dialog, the hero
-  screen and the meeting (since T8 gave it its clock); it stands now, as in the original.
-- **Recorded:** each twice and exact: `recruit` and `hill-fort` `creature-described`,
-  `creature-described-released`; `altar` `creature-described` (three shots); `hill-fort` `creature-enter` and
-  `university` `refused-enter` (below). Drawn again without Wine, every entry the same: recruit, hill-fort,
-  altar, university.
-- **Found by the recording and mended:** the Altar's last shot: closed by Enter, the original's status line
-  stays as it was before the dialog, ours named the item under the mouse. The Hill Fort and the University
-  did the same; a key's close writes no line now (§6.49).
-- **Played** (`h3play.py`): `factory` (the right button held on the attack), `garrison-exchange`, `altar`:
-  every `expect` met
-- **Tests:** `h3_ui`'s `a_held_description_takes_every_input_of_the_dialog`, the three models', play's
-  `a_description_is_held_over_every_window_s_creature_dialog` (six windows).
-- **Sounds:** none (the popup plays none).
-- **Checks:** `ci-clients` green on abbac06e86, the last commit of code (run 51191688452); the harness's 119
-  Python tests; `play::tests::hosted` here with the original data. Not run: `drawn` in full, the scoped verify
-  (the lead's).
+- **Settled** with the game's own `MSS32.DLL` 5.0e run alone, without the harness's hooks, on devices that play in
+  real time (`clients/capture/mssprobe.c`; its README, "The sound library alone"): **MCL-Q289** (a), the original waits
+  for a cast's sound on Windows too; **MCL-Q78**, its music goes on at its place, as ours: `MCL-STUB-11` lifted, §5.33
+  and `music_stream_start` 0x59AB2F corrected. **MCL-Q89** (the hot seat's cover) is not
+  touched here: that call waits too, and the user decided on a setting (23:42), another agent's to build.
+- **An agent's, told in the inboxes:** batch 2i, BAT-Q58 and the unstaged candidates (battle); the kit `m8-net` under a
+  newer Wine first (the lane, M8); the results files of E31's traces b and c (ai); three recordings and a reading (the
+  epic's "The last task").
+- **The rule** in `TRAPS.md`: what goes to the user as "check it in the original" has been tried in the code, under
+  Wine and with the real DLL.
+- **All the user's tests of the original ran with the HD mod** (he confirmed it, 23:42: Windows 10 has no 16-bit
+  colour mode, so the bare game does not open in a window there): `TRAPS.md` says what follows.
+- **Not shown:** the whole game with the hooks off; what the HD mod does itself (its DLL is not staged).
+- **Sounds:** none new; no behaviour changed.
 
 ### M6 T9, the waits for a sound (2026-12-23)
 

@@ -35,3 +35,43 @@ Exit: (a) phase 1's objectives defined with ids and tests, measured by one publi
 baseline table over the original's templates and its time per size; (c) the lab runs the input's
 approach on the ported steps, its scores and time recorded against the baseline; (d) the ADR draft
 written and confirmed or amended at the checkpoint.
+
+## Increment 2 — closed 2026-12-22 (the checkpoint, RMG-Q6)
+
+### Increment 2 — the objective layout (closed 2026-12-22, RMG-Q6)
+
+Scope: ADR-0032 built (`docs/adr/0032-objective-map-generator.md`; its points cited as
+"D1" to "D10"): the generator selected in the settings, the lab's winner ported in integers, configured
+by presets, its maps scored against the baseline. The original's maps do not move.
+
+- **T2a — The sea: done** (2026-12-22). RMG-AIM-012, the zones' common size factor in the search, the lab's
+  tables with the sea at weight 1 (`hybrid` confirmed: 7.0 % for the original's 15.0 %).
+- **T2b — The settings and the tries: done** (2026-12-22; the shared part #1761). `Settings::generator`,
+  `Objectives`, `packs/<pack>/rmg-presets.toml`, the tries, the report, `RMG_OBJECTIVE_VERSION` 1.
+- **T2c — The integer model: done** (2026-12-22). `placement/{problem,points,cut,model,estimate}.rs`.
+- **T2d — The search: done** (2026-12-22). Starts, an annealing on the model, then a descent judged by the map
+  step 2 really draws (decision 14). An independent review found five faults, all
+  fixed (the log's `## Review`).
+- **T2e — The budget, the census: done** (2026-12-22), exit (a) to (d) met: 5.8 % for the original's 15.2 % on
+  4 736 two-player cases, under it on all 48 templates; 1.49 to 1.89 times its instructions per size, one try.
+- **The checkpoint: held** (2026-12-22, RMG-Q6; decisions 14 to 17). Increment 2 is closed.
+
+Exit: (a) the same map for the same inputs on the supported targets, no panic (property tests), the
+original's maps unchanged (the oracle's digests); (b) weights, bounds, the sea's target, the work, the
+tries and the template set by a preset or by hand, a missed bound reported, all of it in the
+provenance; (c) on the census the objective generator's cost under the original's for every template,
+and the unwanted teleports, the sizes and the sea nearer their aims over all; (d) a whole run within
+twice the original's instructions per size; (e) the checkpoint held.
+
+## Increment 3 — closed 2026-12-22 (decision 17's thresholds met, `E30-log-close3.md`)
+
+### Increment 3 — the layout refined (cut 2026-12-22, RMG-Q6)
+
+Scope: the two prototypes that won in the lab, ported in this order, and decision 15's sea.
+
+- **T3a — The borders' repair** *(done, `E30-log-repair.md`)* in step 2, for objective maps (`e30/borders`, its record's "For the port"):
+  the zones' sizes with the sea's target, the islands' coasts, the rivers' rule, the gates' ground.
+- **T3b — The search's next step** *(done, `E30-log-search.md`)* (`e30/optimisers`, its record's "For the port"): the starts by `embed`, two
+  levels drawn one at a time, the soft misses; then the small weight for equal starts.
+- **T3c — The sea drawn first** *(done, `E30-log-kinds.md`)* (decision 15; the lab's `--tune kinds=0.6,bare=1`).
+- **T3d — The budget again, the census, the checkpoint** with decision 17's thresholds.

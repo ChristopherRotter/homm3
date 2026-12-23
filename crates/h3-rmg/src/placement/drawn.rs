@@ -1,16 +1,19 @@
 //! A layout judged by the map step 2 draws from it ([`Probe`]): its borders' jags are half of what
 //! the objectives still cost once a search is done, and no model foresees them. The same
-//! [`Estimate`] as the model's, its facts counted on the map's cells.
+//! [`Estimate`] as the model's, its facts counted on the map's cells, a level at a time
+//! ([`Surface`]): a search that draws one level again counts that one alone.
 
 use alloc::vec::Vec;
 
 use super::Probe;
 use super::cut::{AREA_CELL, ONE, Shape};
-use super::estimate::{Aims, Estimate, Ground, Meeting, Worth};
+use super::estimate::{Aims, Estimate, Ground, Meeting, Worth, doubt, unequal};
 use super::problem::{Layout, Problem, apart};
 use crate::cells::Cell;
+use crate::layout::ZoneGenerator;
 use crate::objective::LayoutObjective;
 use crate::settings::Water;
+use crate::starts::centroid;
 
 /// The common cells from which a connection is safe: on one level, among islands (a shipyard needs
 /// its site on both coasts), on two levels (a gate needs its footprint in both zones). Fitted to
@@ -23,37 +26,44 @@ const GROWN: i64 = AREA_CELL / 2;
 /// The bit of a cell's code for land of its zone, over the zone's number.
 const LAND: u8 = 0x80;
 
-/// The judge of layouts by their drawn maps, and its buffers.
-pub struct Judge<'a> {
-    problem: &'a Problem,
-    aims: &'a Aims,
-    probe: &'a mut dyn Probe,
-    /// Per cell its zone's number and [`LAND`]; that of no template zone their number.
-    code: Vec<u8>,
-    /// Per zone its land.
-    land: Vec<Land>,
-    /// Per code (without [`LAND`]) and code the neighbouring cells of the two: the pairs with a
-    /// common side, and those with a common corner or, on two levels, land above land.
-    pairs: Vec<[u32; 2]>,
-    shapes: Vec<Shape>,
-    meetings: Vec<Meeting>,
-    /// The cells to look at of a piece of land.
-    left: Vec<usize>,
-}
-
-/// A zone's land: its cells, the sums of their x, y and x² + y², and its coast, the sides of its
-/// cells against water.
-#[derive(Debug, Clone, Copy, Default)]
+/// A zone's cells on a map.
+#[derive(Debug, Clone, Copy)]
 struct Land {
+    /// Its land: the cells, the sums of their x, y and x² + y².
     cells: u64,
     sum: [u64; 2],
     squares: u64,
+    /// The sides of its land's cells against water.
     coast: i64,
+    /// The box of all its cells, water too, as step 3 has it.
+    bounds: [i32; 4],
+}
+
+impl Default for Land {
+    fn default() -> Self {
+        Self {
+            cells: 0,
+            sum: [0; 2],
+            squares: 0,
+            coast: 0,
+            bounds: ZoneGenerator::NO_BOUNDS,
+        }
+    }
 }
 
 impl Land {
-    /// The cells `from..to` of row `y`.
-    const fn add(&mut self, from: usize, to: usize, y: usize) {
+    /// The zone's cells `from..to` of row `y`, land or water.
+    fn add(&mut self, from: usize, to: usize, y: usize, is_land: bool) {
+        let b = &mut self.bounds;
+        *b = [
+            b[0].min(from as i32),
+            b[1].min(y as i32),
+            b[2].max(to as i32),
+            b[3].max(y as i32 + 1),
+        ];
+        if !is_land {
+            return;
+        }
         let (n, from, to, y) = ((to - from) as u64, from as u64, to as u64, y as u64);
         // Σ v² below `end`, six times.
         const fn squares(end: u64) -> u64 {
@@ -63,6 +73,11 @@ impl Land {
         self.sum[0] += (from + to - 1) * n / 2;
         self.sum[1] += n * y;
         self.squares += (squares(to) - squares(from)) / 6 + n * y * y;
+    }
+
+    /// Its centroid, in units; without land the map's corner.
+    fn middle(&self) -> [i32; 2] {
+        centroid(self.cells, self.sum).unwrap_or_default()
     }
 
     /// The compactness, of [`ONE`], as `h3_rmg::LayoutMeasure` has it.
@@ -77,115 +92,166 @@ impl Land {
     }
 }
 
+/// A level of a drawn map, as the objectives see it.
+#[derive(Debug, Clone)]
+struct Surface {
+    /// Per cell its zone's number and [`LAND`]; that of no template zone their number.
+    code: Vec<u8>,
+    /// Per zone its cells.
+    land: Vec<Land>,
+    /// Per connection the neighbouring cells of its two zones: the pairs with a common side, and
+    /// those with a common corner.
+    common: Vec<[u32; 2]>,
+    /// The cells of no zone.
+    no_zone: i64,
+    /// The land outside its zone's largest piece; 0 where nobody asks for it.
+    outside: i64,
+}
+
+/// The levels of a drawn map; an empty second one on one level.
+#[derive(Debug, Clone)]
+pub struct Map([Surface; 2]);
+
+impl Map {
+    /// The map of which nothing is drawn yet.
+    pub fn new(problem: &Problem) -> Self {
+        let empty = Surface {
+            code: Vec::new(),
+            land: alloc::vec![Land::default(); problem.zones()],
+            common: alloc::vec![[0; 2]; problem.links.len()],
+            no_zone: 0,
+            outside: 0,
+        };
+        Self([empty.clone(), empty])
+    }
+}
+
+/// What of a layout's map is drawn for its judgement; the rest is that of a map seen before.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    /// All of it ([`Probe::draw`]).
+    Whole,
+    /// Level 0 ([`Probe::above`]).
+    Above,
+    /// Level 1 below the level 0 of the last whole map ([`Probe::below`]).
+    Below,
+}
+
+/// The judge of layouts by their drawn maps, and its buffers.
+pub struct Judge<'a> {
+    problem: &'a Problem,
+    aims: &'a Aims,
+    probe: &'a mut dyn Probe,
+    /// The levels drawn last, and which of them.
+    new: Map,
+    is_new: [bool; 2],
+    /// Per code (without [`LAND`]) and code a level's neighbours of the two ([`Surface::common`]).
+    pairs: Vec<[u32; 2]>,
+    shapes: Vec<Shape>,
+    meetings: Vec<Meeting>,
+    /// A level's codes, and the cells to look at of a piece of land.
+    pieces: Vec<u8>,
+    left: Vec<usize>,
+}
+
 impl<'a> Judge<'a> {
     pub fn new(problem: &'a Problem, aims: &'a Aims, probe: &'a mut dyn Probe) -> Self {
         Self {
             problem,
             aims,
             probe,
-            code: Vec::new(),
-            land: Vec::new(),
+            new: Map::new(problem),
+            is_new: [false; 2],
             pairs: Vec::new(),
             shapes: Vec::new(),
             meetings: Vec::new(),
+            pieces: Vec::new(),
             left: Vec::new(),
         }
     }
 
-    /// What `layout` is worth by its map.
-    pub fn worth(&mut self, layout: &Layout) -> Worth {
-        self.estimate(layout)
+    /// What `layout` is worth by its map, of which `part` is drawn and the rest is `held`'s.
+    pub fn worth(&mut self, part: Part, layout: &Layout, held: &Map) -> Worth {
+        self.estimate(part, layout, held)
             .map_or(Worth::REFUSED, |e| self.aims.worth(&e))
     }
 
-    /// The objectives on `layout`'s map; none where step 2 refuses it.
-    // rule: RMG-AIM-004, RMG-AIM-005
-    fn estimate(&mut self, layout: &Layout) -> Option<Estimate> {
-        let p = self.problem;
-        let n = p.zones();
-        let drawn = self.probe.draw(&layout.write(p))?;
-        let (side, _, levels) = drawn.cells.size();
-        let side = side.unsigned_abs() as usize;
-        let all = drawn.cells.cells();
-
-        let mut no_zone = 0;
-        self.code.clear();
-        self.code.extend(all.iter().map(|c| {
-            let zone = c.zone_byte();
-            no_zone += i64::from(zone == Cell::NO_ZONE);
-            match usize::from(zone) < n {
-                true if c.is_land() => zone | LAND,
-                true => zone,
-                false => n as u8,
-            }
-        }));
-        self.land.clear();
-        self.land.resize(n, Land::default());
-        self.pairs.clear();
-        self.pairs.resize((n + 1) * (n + 1), [0; 2]);
-        for level in self.code.chunks_exact(side * side) {
-            count(level, side, &mut self.land, &mut self.pairs);
+    /// Puts into `held` what the last [`Judge::worth`] drew.
+    pub const fn keep(&mut self, held: &mut Map) {
+        let [above, below] = &mut self.new.0;
+        let [held_above, held_below] = &mut held.0;
+        if self.is_new[0] {
+            core::mem::swap(above, held_above);
         }
-        if levels > 1 {
-            let (above, below) = self.code.split_at(side * side);
-            for (&a, &b) in above.iter().zip(below) {
-                if a & b & LAND != 0 {
-                    self.pairs[pair(a, b, n)][1] += 1;
+        if self.is_new[1] {
+            core::mem::swap(below, held_below);
+        }
+        self.is_new = [false; 2];
+    }
+
+    /// The objectives on `layout`'s map; none where step 2 refuses it.
+    fn estimate(&mut self, part: Part, layout: &Layout, held: &Map) -> Option<Estimate> {
+        let p = self.problem;
+        let placed = layout.write(p);
+        self.is_new = [false; 2];
+        let cells = match part {
+            Part::Whole => self.probe.draw(&placed)?.cells,
+            Part::Above => self.probe.above(&placed)?,
+            Part::Below => self.probe.below(&placed)?,
+        };
+        let (side, _, levels) = cells.size();
+        let side = side.unsigned_abs() as usize;
+        self.is_new = [
+            // Islands' coasts are drawn after level 1, and with it change.
+            part != Part::Below || p.water == Water::Islands,
+            part != Part::Above && levels > 1,
+        ];
+        let drawn = cells.cells().chunks_exact((side * side).max(1));
+        for ((surface, is_new), cells) in self.new.0.iter_mut().zip(self.is_new).zip(drawn) {
+            if is_new {
+                surface.count(p, cells, side, &mut self.pairs);
+                if self.aims.ask(LayoutObjective::Pieces) {
+                    surface.outside = surface.pieces(side, &mut self.pieces, &mut self.left);
                 }
             }
         }
-
-        let mut water = i64::from(p.cells * p.cells) * AREA_CELL;
-        let whole = water;
+        let on = |level: usize| {
+            let from = if self.is_new[level] { &self.new } else { held };
+            &from.0[level]
+        };
+        let map = [on(0), on(1)];
         self.shapes.clear();
         self.shapes
-            .extend(self.land.iter().zip(&layout.level).map(|(land, &level)| {
+            .extend(layout.level.iter().enumerate().map(|(k, &level)| {
+                let land = &map[usize::from(level)].land[k];
                 let grown = if p.water == Water::Islands && level == 0 {
                     land.coast * GROWN
                 } else {
                     0
                 };
                 let area = land.cells as i64 * AREA_CELL + grown;
-                water -= if level == 0 { area } else { 0 };
                 Shape {
                     area,
                     land: area,
                     spread: land.spread(),
                     risk: 0,
+                    middle: land.middle(),
                 }
             }));
-
-        let bounds = |k: usize| drawn.zones.get(k).map_or([0; 4], |g| g.bounds);
+        let n = p.zones();
+        self.pairs.clear();
+        self.pairs.resize((n + 1) * (n + 1), [0; 2]);
+        // Land above land.
+        for (&a, &b) in map[0].code.iter().zip(&map[1].code) {
+            self.pairs[pair(a, b, n)][0] += u32::from(a & b & LAND != 0);
+        }
         self.meetings.clear();
-        self.meetings.extend(p.links.iter().map(|ends| {
-            let [a, b] = ends.map(usize::from);
-            let across = layout.level[a] != layout.level[b];
-            let [p0, p1] = [a * (n + 1) + b, b * (n + 1) + a].map(|k| self.pairs[k]);
-            let (sides, others) = (p0[0] + p1[0], p0[1] + p1[1]);
-            let common = i64::from(sides + others);
-            let near = if across {
-                let ([ax0, ay0, ax1, ay1], [bx0, by0, bx1, by1]) = (bounds(a), bounds(b));
-                ax0.max(bx0) < ax1.min(bx1) && ay0.max(by0) < ay1.min(by1)
-            } else {
-                sides > 0
-            };
-            Meeting {
-                across,
-                missed: doubt(p.water, across, common),
-                near,
-                gap: if common > 0 {
-                    0
-                } else {
-                    apart(layout.at[a], layout.at[b])
-                },
-            }
+        self.meetings.extend((0..p.links.len()).map(|i| {
+            let [a, b] = p.links[i];
+            let above = self.pairs[pair(a, b, n)][0] + self.pairs[pair(b, a, n)][0];
+            meeting(p, layout, map, i, above)
         }));
-
-        let ground = Ground {
-            water: water.max(0) * ONE / whole,
-            no_zone: no_zone * ONE / all.len().max(1) as i64,
-            pieces: (self.aims.ask(LayoutObjective::Pieces)).then(|| self.outside(side)),
-        };
+        let ground = ground(p, layout, map, &self.shapes, levels, self.aims);
         Some(Estimate::new(
             p,
             &layout.level,
@@ -194,29 +260,114 @@ impl<'a> Judge<'a> {
             ground,
         ))
     }
+}
 
-    /// The share of the zones' land outside its zone's largest piece, of [`ONE`]; takes the codes'
-    /// land away.
+/// What the objectives see of the map beside its zones and connections.
+fn ground(
+    p: &Problem,
+    layout: &Layout,
+    map: [&Surface; 2],
+    shapes: &[Shape],
+    levels: i32,
+    aims: &Aims,
+) -> Ground {
+    let surface = i64::from(p.cells * p.cells).max(1);
+    let on_top = shapes.iter().zip(&layout.level).filter(|(_, l)| **l == 0);
+    let land: i64 = on_top.map(|(shape, _)| shape.area).sum();
+    let used = &map[..if levels > 1 { 2 } else { 1 }];
+    let sum = |of: fn(&Surface) -> i64| used.iter().map(|&s| of(s)).sum::<i64>();
+    Ground {
+        water: (surface * AREA_CELL - land).max(0) * ONE / (surface * AREA_CELL),
+        no_zone: sum(|s| s.no_zone) * ONE / (surface * used.len() as i64),
+        pieces: aims.ask(LayoutObjective::Pieces).then(|| {
+            let land = sum(|s| s.land.iter().map(|l| l.cells as i64).sum());
+            (sum(|s| s.outside) * ONE).checked_div(land).unwrap_or(0)
+        }),
+        starts: unequal(p, |k| shapes[k]),
+    }
+}
+
+/// How the zones of connection `i` meet on `map`, `above` cells of the one's land above the other's.
+// rule: RMG-AIM-004, RMG-AIM-005
+fn meeting(p: &Problem, layout: &Layout, map: [&Surface; 2], i: usize, above: u32) -> Meeting {
+    let [a, b] = p.links[i].map(usize::from);
+    let [on_a, on_b] = [a, b].map(|k| map[usize::from(layout.level[k])]);
+    let across = layout.level[a] != layout.level[b];
+    let (common, near) = if across {
+        let ([ax0, ay0, ax1, ay1], [bx0, by0, bx1, by1]) =
+            (on_a.land[a].bounds, on_b.land[b].bounds);
+        let near = ax0.max(bx0) < ax1.min(bx1) && ay0.max(by0) < ay1.min(by1);
+        (i64::from(above), near)
+    } else {
+        let [sides, corners] = on_a.common[i];
+        (i64::from(sides + corners), sides > 0)
+    };
+    let safe = SAFE[match (across, p.water) {
+        (true, _) => 2,
+        (false, Water::Islands) => 1,
+        _ => 0,
+    }];
+    Meeting {
+        across,
+        missed: doubt(common, safe),
+        near,
+        gap: if common > 0 {
+            0
+        } else {
+            apart(layout.at[a], layout.at[b])
+        },
+    }
+}
+
+impl Surface {
+    /// Counts the `cells` of a level of `side`.
+    fn count(&mut self, p: &Problem, cells: &[Cell], side: usize, pairs: &mut Vec<[u32; 2]>) {
+        let n = p.zones();
+        self.no_zone = 0;
+        self.outside = 0;
+        self.code.clear();
+        self.code.extend(cells.iter().map(|c| {
+            let zone = c.zone_byte();
+            self.no_zone += i64::from(zone == Cell::NO_ZONE);
+            match usize::from(zone) < n {
+                true if c.is_land() => zone | LAND,
+                true => zone,
+                false => n as u8,
+            }
+        }));
+        self.land.clear();
+        self.land.resize(n, Land::default());
+        pairs.clear();
+        pairs.resize((n + 1) * (n + 1), [0; 2]);
+        count(&self.code, side, &mut self.land, pairs);
+        self.common.clear();
+        self.common.extend(p.links.iter().map(|&[a, b]| {
+            let [p, q] = [pair(a, b, n), pair(b, a, n)].map(|at| pairs[at]);
+            [p[0] + q[0], p[1] + q[1]]
+        }));
+    }
+
+    /// The land outside its zone's largest piece.
     // rule: RMG-AIM-009
-    fn outside(&mut self, side: usize) -> i64 {
+    fn pieces(&self, side: usize, codes: &mut Vec<u8>, left: &mut Vec<usize>) -> i64 {
+        codes.clone_from(&self.code);
         let mut largest = alloc::vec![0; self.land.len()];
-        for from in 0..self.code.len() {
-            let code = self.code[from];
+        for from in 0..codes.len() {
+            let code = codes[from];
             if code & LAND == 0 {
                 continue;
             }
-            self.code[from] = 0;
-            self.left.push(from);
+            codes[from] = 0;
+            left.push(from);
             let mut piece = 0;
-            while let Some(at) = self.left.pop() {
+            while let Some(at) = left.pop() {
                 piece += 1;
-                let (x, row, level) = (at % side, at / side % side, at / (side * side));
-                for v in row.saturating_sub(1)..(row + 2).min(side) {
+                let (x, y) = (at % side, at / side);
+                for v in y.saturating_sub(1)..(y + 2).min(side) {
                     for u in x.saturating_sub(1)..(x + 2).min(side) {
-                        let near = (level * side + v) * side + u;
-                        if self.code[near] == code {
-                            self.code[near] = 0;
-                            self.left.push(near);
+                        if codes[v * side + u] == code {
+                            codes[v * side + u] = 0;
+                            left.push(v * side + u);
                         }
                     }
                 }
@@ -225,21 +376,8 @@ impl<'a> Judge<'a> {
             *largest = piece.max(*largest);
         }
         let all: i64 = self.land.iter().map(|l| l.cells as i64).sum();
-        let outside = all - largest.into_iter().sum::<i64>();
-        i64::checked_div(outside * ONE, all).unwrap_or(0)
+        all - largest.into_iter().sum::<i64>()
     }
-}
-
-/// How likely, about, a connection of `common` cells still ends in monoliths, of [`ONE`]: 1 of
-/// none, 0 from [`SAFE`] on.
-fn doubt(water: Water, across: bool, common: i64) -> i64 {
-    let safe = SAFE[match (across, water) {
-        (true, _) => 2,
-        (false, Water::Islands) => 1,
-        _ => 0,
-    }];
-    let lacks = (safe - common).max(0);
-    lacks * lacks * ONE / (safe * safe)
 }
 
 /// Where the pairs of codes `a` and `b` are counted.
@@ -265,8 +403,8 @@ fn count(level: &[u8], side: usize, land: &mut [Land], pairs: &mut [[u32; 2]]) {
             let code = row[from];
             let to = (row[from..].iter()).position(|&c| c != code);
             let to = to.map_or(side, |run| from + run);
-            if code & LAND != 0 {
-                land[usize::from(code & !LAND)].add(from, to, y);
+            if let Some(land) = land.get_mut(usize::from(code & !LAND)) {
+                land.add(from, to, y, code & LAND != 0);
             }
             if to < side {
                 beside(land, code, row[to]);

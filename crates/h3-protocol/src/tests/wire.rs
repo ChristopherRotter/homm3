@@ -1632,7 +1632,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             seq: 51,
             answer: game::GameAnswer::Rumour { rumour: None },
         },
-        // E24 M6 T9 (v161): a held artifact, none, and each refusal.
+        // E24 M6 T9 (v161; its lifts v162): a held artifact, none, and each refusal.
         ServerMessage::GameAnswer {
             n: 9,
             seq: 53,

@@ -7,7 +7,7 @@ use super::chance::{Falling, accepts, happens, jump, step};
 use super::cut::ONE;
 use super::estimate::{Aims, Worth};
 use super::model::Model;
-use super::problem::{Layout, Problem, UNIT};
+use super::problem::{FACTORS, Layout, Problem, UNIT};
 
 /// The temperature, in the cost's unit: from 1/370 to 1/11 000 (the lab's 0.03 and 0.001 of a sum
 /// of weights of 11).
@@ -24,14 +24,10 @@ const SCALES: u32 = 26;
 const COUNTED: u32 = 179;
 /// How far beside the middle a zone comes to stand at most, in map sides: 3 twentieths.
 const BESIDE: [i32; 2] = [3, 20];
-/// The sizes' factor's least and greatest value.
-pub const FACTORS: [i32; 2] = [UNIT / 4, UNIT * 5 / 4];
 /// The greatest step at the end, and what the square of the work left adds, of [`ONE`]: a zone's in
 /// map sides, the factor's.
 const NUDGE: [i64; 2] = [ONE / 50, ONE / 5];
 const SCALE: [i64; 2] = [ONE / 50, ONE * 3 / 10];
-/// What a connection across the levels costs to look at, about, in site pairs.
-const GROUND_PAIRS: u64 = 30;
 
 /// A layout and what it is worth.
 #[derive(Debug, Clone)]
@@ -49,11 +45,6 @@ pub fn anneal(
     rng: &mut Rng,
 ) -> Candidate {
     let mut model = Model::new(problem, start);
-    let grounds = if problem.levels > 1 {
-        GROUND_PAIRS * problem.links.len() as u64
-    } else {
-        0
-    };
     let temperatures = COOLING.values();
     let mut worth = aims.worth(model.estimate());
     let mut best = Candidate {
@@ -64,7 +55,7 @@ pub fn anneal(
     // Beside the model's pairs; at least one a move, so that every search ends.
     let mut spent = 0;
     while model.pairs + spent < work {
-        spent += 1 + grounds;
+        spent += 1;
         let done = model.pairs + spent;
         next.copy_from(model.layout());
         change(&mut next, problem, left(done, work), rng);
@@ -91,7 +82,7 @@ fn left(done: u64, work: u64) -> i64 {
 }
 
 /// `least + more × left²`, of [`ONE`].
-const fn reach([least, more]: [i64; 2], left: i64) -> i64 {
+pub const fn reach([least, more]: [i64; 2], left: i64) -> i64 {
     least + ((((left * left) >> ONE.ilog2()) * more) >> ONE.ilog2())
 }
 
@@ -114,9 +105,9 @@ fn change(layout: &mut Layout, problem: &Problem, left: i64, rng: &mut Rng) {
         layout.level[a] ^= 1;
     } else if climbs || jumps {
         layout.at[a] = among_neighbours(layout, problem, a, rng);
-    } else if scales && problem.sea.is_some() {
+    } else if scales && problem.scales() {
         let most = (reach(SCALE, left) * i64::from(UNIT)) >> ONE.ilog2();
-        scale(layout, most as i32, rng);
+        scale(layout, problem, most as i32, rng);
     } else {
         let most = (reach(NUDGE, left) * i64::from(problem.side)) >> ONE.ilog2();
         nudge(layout, a, most as i32, rng);
@@ -125,7 +116,7 @@ fn change(layout: &mut Layout, problem: &Problem, left: i64, rng: &mut Rng) {
 
 /// Zones `a` and `b` swapped, if both may stand where the other does.
 // rule: RMG-ZON-004
-fn swap(layout: &mut Layout, problem: &Problem, a: usize, b: usize) {
+pub fn swap(layout: &mut Layout, problem: &Problem, a: usize, b: usize) {
     if layout.level[a] == layout.level[b] || problem.anywhere[a] && problem.anywhere[b] {
         layout.at.swap(a, b);
         layout.level.swap(a, b);
@@ -158,8 +149,9 @@ pub fn nudge(layout: &mut Layout, a: usize, most: i32, rng: &mut Rng) {
 }
 
 /// The sizes' common factor changed by at most `most`.
-pub fn scale(layout: &mut Layout, most: i32, rng: &mut Rng) {
-    layout.factor = (layout.factor + jump(rng, most)).clamp(FACTORS[0], FACTORS[1]);
+fn scale(layout: &mut Layout, problem: &Problem, most: i32, rng: &mut Rng) {
+    let least = problem.least_factor();
+    layout.factor = (layout.factor + jump(rng, most)).clamp(least, FACTORS[1]);
 }
 
 #[cfg(test)]

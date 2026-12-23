@@ -69,6 +69,14 @@ impl Probe for Picture {
         let zones = &self.zones;
         Some(Drawn { cells, zones })
     }
+
+    fn above(&mut self, _layout: &[Placement]) -> Option<&Cells> {
+        self.cells.as_ref()
+    }
+
+    fn below(&mut self, _layout: &[Placement]) -> Option<&Cells> {
+        self.cells.as_ref()
+    }
 }
 
 /// A probe that gives each cell to the nearest zone of its level, the first of those as near; it
@@ -77,7 +85,10 @@ struct Nearest {
     cells: Cells,
     zones: Vec<ZoneGenerator>,
     refused: u32,
+    /// The levels drawn, refused ones too.
     draws: u32,
+    /// Level 0's zones as the last whole map had them.
+    above: Option<Vec<Placement>>,
 }
 
 impl Nearest {
@@ -87,13 +98,13 @@ impl Nearest {
             zones: Vec::new(),
             refused,
             draws: 0,
+            above: None,
         }
     }
-}
 
-impl Probe for Nearest {
-    fn draw(&mut self, layout: &[Placement]) -> Option<Drawn<'_>> {
-        self.draws += 1;
+    /// The levels up to `last`, after the call's count and refusal.
+    fn levels(&mut self, layout: &[Placement], draws: u32, last: i32) -> Option<&Cells> {
+        self.draws += draws;
         if self.draws <= self.refused {
             return None;
         }
@@ -101,17 +112,44 @@ impl Probe for Nearest {
         let (side, _, _) = self.cells.size();
         for (i, cell) in (0..).zip(self.cells.cells_mut()) {
             let [x, y, z] = [i % side, i / side % side, i / (side * side)];
+            if z > last {
+                break;
+            }
             let on = (layout.iter().enumerate()).filter(|(_, p)| p.position[2] == z);
             let far = |p: &Placement| (p.position[0] - x).pow(2) + (p.position[1] - y).pow(2);
             if let Some((k, _)) = on.min_by_key(|(k, p)| (far(p), *k)) {
                 cell.mark(k as u8, true);
             }
         }
+        Some(&self.cells)
+    }
+}
+
+impl Probe for Nearest {
+    fn draw(&mut self, layout: &[Placement]) -> Option<Drawn<'_>> {
+        self.above = None;
+        let (_, _, levels) = self.cells.size();
+        self.levels(layout, levels as u32, 1)?;
+        self.above = Some(layout.to_vec());
         self.zones = boxed(&self.cells, layout.len());
         Some(Drawn {
             cells: &self.cells,
             zones: &self.zones,
         })
+    }
+
+    fn above(&mut self, layout: &[Placement]) -> Option<&Cells> {
+        self.levels(layout, 1, 0)
+    }
+
+    fn below(&mut self, layout: &[Placement]) -> Option<&Cells> {
+        let mut whole = self.above.clone()?;
+        for (to, from) in whole.iter_mut().zip(layout) {
+            if to.position[2] == 1 {
+                *to = *from;
+            }
+        }
+        self.levels(&whole, 1, 1)
     }
 }
 
@@ -159,6 +197,7 @@ impl Template {
         PlacementInput {
             zones: &self.zones,
             connections: &self.connections,
+            positions: &[Some(0); 8],
             town_types: &self.towns,
             side,
             levels,
@@ -187,9 +226,8 @@ fn every_zone_is_placed_whatever_is_asked() {
                         let mut probe = Nearest::new(36, levels, refused);
                         let mut rng = Rng::from_seed(seed);
                         let out = place(&input, &few, work, &mut probe, &mut rng);
-                        // The least a map costs is 2.5 site pairs a cell.
-                        let cells = 1_296 * levels as u64;
-                        assert!(u64::from(probe.draws) * cells * 5 / 2 <= work);
+                        // The least a level costs is 2.3 site pairs a cell.
+                        assert!(u64::from(probe.draws) * 1_296 * 2 <= work);
                         out
                     };
                     let out = made(5);
@@ -228,10 +266,9 @@ fn a_side_out_of_range_still_ends() {
     }
 }
 
-/// The mean error of the zones' sizes on the one-level map the probe draws of `out`, in
-/// ten-thousandths.
-fn size_error(template: &Template, out: &[Placement], side: i32) -> u64 {
-    let mut probe = Nearest::new(side, 1, 0);
+/// The mean error of the zones' sizes on the map the probe draws of `out`, in ten-thousandths.
+fn size_error(template: &Template, out: &[Placement], side: i32, levels: i32) -> u64 {
+    let mut probe = Nearest::new(side, levels, 0);
     let drawn = probe.draw(out).expect("a map");
     let asked: Vec<u64> = (template.zones.iter())
         .map(|z| u64::from(z.base_size.unsigned_abs()).pow(2))
@@ -247,25 +284,32 @@ fn size_error(template: &Template, out: &[Placement], side: i32) -> u64 {
 
 // covers: RMG-AIM-006
 /// The last part follows the drawn maps: with it the zones get the land they ask for on them, much
-/// nearer than the layouts it starts from; maps refused at first do not stop it.
+/// nearer than the layouts it starts from, on two levels too, where it draws one at a time; maps
+/// refused at first do not stop it.
 #[test]
 fn the_search_follows_the_drawn_maps() {
-    let template = Template::new(&[10, 20, 14, 20, 10]);
     let sizes = objectives(&[(Size, 1)], &[]);
-    let made = |work: u64, refused: u32| {
+    // On two levels zones of one size: the model leaves room for the rock, which this probe has not.
+    let templates = [&[10, 20, 14, 20, 10][..], &[10; 4]].map(Template::new);
+    let made = |levels: i32, work: u64, refused: u32| {
+        let template = &templates[levels as usize - 1];
         let mut sum = 0;
         for seed in 0..4 {
             let mut rng = Rng::from_seed(seed);
-            let input = template.input(36, 1, Water::None);
-            let mut probe = Nearest::new(36, 1, refused);
+            let input = template.input(36, levels, Water::None);
+            let mut probe = Nearest::new(36, levels, refused);
             let out = place(&input, &sizes, work, &mut probe, &mut rng);
-            sum += size_error(&template, &out, 36);
+            sum += size_error(template, &out, 36, levels);
         }
         sum / 4
     };
-    let (none, some, late) = (made(0, 0), made(1_500_000, 0), made(1_500_000, 40));
-    assert!(
-        none > 2_000 && some < 300 && late < 300,
-        "{none} {some} {late}"
-    );
+    for levels in [1, 2] {
+        let work = 1_500_000 * levels as u64;
+        let made = |work: u64, refused: u32| made(levels, work, refused);
+        let (none, some, late) = (made(0, 0), made(work, 0), made(work, 20));
+        assert!(
+            none > 2_000 && some < 300 && late < 300,
+            "{levels}: {none} {some} {late}"
+        );
+    }
 }

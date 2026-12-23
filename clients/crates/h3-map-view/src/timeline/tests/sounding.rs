@@ -4,10 +4,12 @@
 
 use super::*;
 
+use crate::clock::Said;
 use crate::replay::Replay;
 use crate::sound::Cue;
 
 use super::casts::{casting, run_with};
+use super::timeouts::clock;
 
 /// Fly's `flyspell.wav`, ms.
 const FLY_MS: u32 = 1251;
@@ -129,6 +131,38 @@ fn the_focus_lost_stops_the_sound_and_with_it_the_wait() {
     let mut bare = run_with("cast-fly", 1, Bugs::Original, |_| {});
     bare.focus(1, false);
     assert!(bare.host.is_none());
+}
+
+#[test]
+fn what_comes_from_outside_during_the_wait_leaves_it_whole() {
+    // E24 M8's chat and host's clock beside it: a player's line shows and sounds at once, the
+    // turn's time run out in it opens its box once the spell's sound is over; the map as still as
+    // without them.
+    let end = 300 + FLY_MS;
+    let (mut start, actions, _, _) = casting("cast-fly");
+    start.casts[0].sample = Some(FLY_MS);
+    start.host = Some(Hosted::default());
+    start.clock = Some(clock(true));
+    let mut plain = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let mut l = plain.clone();
+    for t in 1..=end + 1 {
+        let given = actions.get(&t).map_or(&[][..], Vec::as_slice);
+        plain.run(t, given).unwrap();
+        if t == 700 {
+            l.hear(t, Said::Turn(1));
+        }
+        if t == 800 {
+            l.expire(t);
+        }
+        l.run(t, given).unwrap();
+        if (700..end).contains(&t) {
+            assert_eq!(l.chat.shown(), [Said::Turn(1)], "{t}");
+            assert!(l.sounding.is_some() && l.boxed.is_none(), "{t}");
+            assert_eq!(l.state(t).objects, plain.state(t).objects, "{t}");
+        }
+    }
+    assert!(plain.idle());
+    assert_eq!(l.boxed.as_ref().map(|b| &b.told), Some(&Told::Expired));
 }
 
 #[test]

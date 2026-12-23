@@ -4198,8 +4198,8 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
 - **Played:** `clients/map/games/gain.window.txt` (`--drawn-cursor`, on `clients/map/games/
   gain.toml`'s map): a pickup's question answered no and another's yes, the Black Market's yes with
   its assembly after the leave, Pandora's no before its boots' box, both heroes' screens after.
-- **Not recorded, not built:** a beaten hero's artifacts (over the battle's screen:
-  `MCL-STUB-125`); a new game's artifact bonus that completes a combination (0x4C03AC: the
+- **Not recorded, not built** (`MCL-STUB-148` but where another is named): a beaten hero's artifacts (over
+  the battle's screen: `MCL-STUB-125`); a new game's artifact bonus that completes a combination (0x4C03AC: the
   question before the map shows; the engine gives it at the start, `new_game_heroes`); a gain
   while another combination's question shows (two completed by one gift); eight artifacts and more
   in one reward (the question of the eighth after its box); a visit of the record's with two
@@ -4862,7 +4862,7 @@ recordings' profile alike, and the answers that change play, where the recording
   combination to the end of its hero's backpack, else of the other's when that one is full, then the held
   artifact onto the position; the combination is on the cursor, off that place. Which positions take it so,
   and where the combination goes, the engine's read tells with the rest of the held artifact's
-  (`h3_game::HeldLift`, the wire's `Held::lifts` since the join with §6.61, `Read::lifts`, `Screen::lifts`),
+  (`h3_game::HeldLift`, the wire's `Held::lifts`, protocol v162, since the join with §6.61, `Read::lifts`, `Screen::lifts`),
   for the player's own hero alone: an ally's or a trade partner's gives nothing. A question waits with both moves. A move refused sends none after it. With 64 artifacts
   in both backpacks the position stays dark (`MCL-STUB-142`). Within one hero the swap always fits back: the
   combination's other positions are the ones it frees.
@@ -4967,8 +4967,11 @@ each on the handle `play_sound_file` 0x59A470 gave as the cast played its sound 
   `Hosted::focus` has the focus's changes, `Cue::EffectEnd` cuts the sound (`audio::Player`). A sound
   run gives it the installation's lengths (`paint`), play its player's own decoded clips (`window`'s
   `waited`): none muted, without a device, at the host's Sound Volume 0 or with the waits off (§6.62).
-- **MCL-Q289** (answered 2026-12-22): the wait, as the original's; the user's runs that did not wait had the
-  HD mod. A setting of the player's program turns it off (§6.62).
+- **On Windows too** (MCL-Q289, settled 2026-12-22): the game's own `MSS32.DLL`, run without the harness's hooks on a
+  device that plays in real time, reports `FlySpell.wav` playing for 1 302 ms (its length 1 251) and `NewWeek.wav`
+  for 5 806 (5 758); `clients/capture/README.md`, "The sound library alone". The user's PC did not wait after a
+  hot seat's cover (MCL-Q89): he plays with the HD mod, whose sounds run in a thread of their own (its site).
+  The wait is play's default and a setting of the player's program turns it off (§6.62).
 
 **The page turns (entry 11).** With "Animate SpellBook" (0x698788, on by default; the system options' and the
 combat options' box) `spell_book_proc` 0x59D040 plays a clip through `video_play_fullscreen` 0x5972D0
@@ -5345,8 +5348,9 @@ Nothing recorded (no network game runs under Wine).
 
 - One arrow is laid out where the original lays both out and hides one: the same picture.
 - The other player sees each change as the engine takes it; the original's at the end of the press, and a
-  portrait's hero screen's all at its close. An artifact on the acting player's cursor still shows at its
-  place to the other, whom the original shows it gone; an own hero's backpack turned shows at once in both.
+  portrait's hero screen's all at its close; an own hero's backpack turned shows at once in both.
+- An artifact on the acting player's cursor still shows at its place to the other, whom the original shows it
+  gone: `MCL-STUB-149`.
 - A right press by the player who waits on his own worn combination shows its description alone: the
   original asks, and its yes changes his machine's copy only.
 - The hero screen of the visited hero's player looks only, as on another player's turn (design-m8 §8.25).

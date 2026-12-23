@@ -6,6 +6,10 @@ use super::super::problem::UNIT;
 use super::super::tests::Picture;
 use super::*;
 use crate::objective::LayoutObjective::{Pieces, Size};
+use crate::part::Zone;
+use crate::part::ZoneKind::{ComputerStart, HumanStart, Treasure};
+use crate::plan::tests::{connection, zone};
+use crate::starts::Starts;
 
 /// A layout of zones on `levels`, 10 cells apart along x.
 fn on(levels: &[u8]) -> Layout {
@@ -23,10 +27,18 @@ fn judged(problem: &Problem, levels: &[u8], rows: &[&str], pieces: bool) -> Esti
     let aims = Aims::new(&objectives(&[(if pieces { Pieces } else { Size }, 1)], &[]));
     let mut picture = Picture::new(problem.zones(), problem.levels, rows);
     let mut judge = Judge::new(problem, &aims, &mut picture);
-    let first = judge.estimate(&on(levels)).expect("a map");
+    let mut held = Map::new(problem);
+    let whole = |judge: &mut Judge<'_>, held: &Map| judge.estimate(Part::Whole, &on(levels), held);
+    let first = whole(&mut judge, &held).expect("a map");
     // The buffers carry nothing from map to map.
-    assert_eq!(judge.estimate(&on(levels)), Some(first));
-    assert_eq!(judge.worth(&on(levels)), aims.worth(&first));
+    assert_eq!(whole(&mut judge, &held), Some(first));
+    judge.keep(&mut held);
+    // A level drawn alone beside the other as it was gives the same.
+    for part in [Part::Whole, Part::Above, Part::Below] {
+        assert_eq!(judge.estimate(part, &on(levels), &held), Some(first));
+        judge.keep(&mut held);
+        assert_eq!(judge.worth(part, &on(levels), &held), aims.worth(&first));
+    }
     first
 }
 
@@ -132,23 +144,27 @@ fn ratio_of(less: i64, more: i64) -> i64 {
     super::super::estimate::ratio(less * ONE / 16, more * ONE / 16)
 }
 
-// covers: RMG-AIM-005, RMG-AIM-010
-/// Across the levels a gate needs 60 cells of land above land, and boxes that overlap.
+// covers: RMG-AIM-013
+/// The players' starts on the drawn map, one of them on each level; nothing without players.
 #[test]
-fn zones_above_each_other_have_common_ground() {
-    let p = problem(8, 2, Water::None, &[10, 10], &[[0, 1]]);
-    let half = ["AAAA...."; 8];
-    let left = ["BBBB...."; 8];
-    let right = ["....BBBB"; 8];
-    let both =
-        |below: [&'static str; 8]| -> Vec<&'static str> { half.into_iter().chain(below).collect() };
-    let above = judged(&p, &[0, 1], &both(left), false);
-    assert_eq!(above.miss, Some(28 * 28 * ONE / 3_600));
-    assert_eq!((above.ungated, above.apart, above.gap), (Some(0), None, 0));
-    assert_eq!(above.levels, Some(0));
-    let beside = judged(&p, &[0, 1], &both(right), false);
-    assert_eq!((beside.miss, beside.ungated), (Some(ONE), Some(ONE)));
-    assert_eq!(beside.gap, 10 * ONE / 8);
+fn unlike_starts_are_seen() {
+    let mut p = problem(6, 2, Water::None, &[10; 3], &[[0, 1], [1, 2]]);
+    let zones = [(0, HumanStart), (1, Treasure), (2, ComputerStart)].map(|(id, kind)| Zone {
+        kind,
+        ownership: id + 1,
+        ..zone(id)
+    });
+    let ends = [connection(0, 1, false), connection(1, 2, false)];
+    let above = ["AAAA..", "AAAA..", "......", "BBBB..", "BBBB..", "......"];
+    let below = ["......", "CCC...", "CCC...", "......", "......", "......"];
+    let rows: Vec<&str> = above.into_iter().chain(below).collect();
+    assert_eq!(judged(&p, &[0, 0, 1], &rows, false).starts, None);
+    p.starts = Starts::new(&zones, &ends, &[Some(0); 8]);
+    // Ways of 3 and, half a column aside, 2; the land, 8 and 6, is the repair's.
+    let half = (1.0 - 4.25_f64.sqrt() / 3.0) / 2.0 * ONE as f64;
+    let seen = judged(&p, &[0, 0, 1], &rows, false).starts;
+    let seen = seen.expect("two players") as f64;
+    assert!((seen - half).abs() < 1e-3 * ONE as f64, "{seen} {half}");
 }
 
 // covers: RMG-AIM-009
@@ -176,7 +192,11 @@ fn a_refused_map_is_the_worst() {
     let aims = Aims::new(&objectives(&[(Size, 1)], &[]));
     let mut picture = Picture::new(1, 1, &[]);
     let mut judge = Judge::new(&p, &aims, &mut picture);
-    assert_eq!(judge.worth(&on(&[0])), Worth::REFUSED);
+    let mut held = Map::new(&p);
+    for part in [Part::Whole, Part::Above, Part::Below] {
+        assert_eq!(judge.worth(part, &on(&[0]), &held), Worth::REFUSED);
+        judge.keep(&mut held);
+    }
 }
 
 /// The sums of a row's cells are those of its cells one by one.
@@ -184,7 +204,7 @@ fn a_refused_map_is_the_worst() {
 fn a_run_adds_its_cells() {
     for (from, to, y) in [(0, 1, 0), (0, 144, 143), (7, 19, 5), (143, 144, 2)] {
         let mut land = Land::default();
-        land.add(from, to, y);
+        land.add(from, to, y, true);
         let sum = |f: fn(u64, u64) -> u64| (from..to).map(|x| f(x as u64, y as u64)).sum::<u64>();
         assert_eq!(land.cells, sum(|_, _| 1));
         assert_eq!(land.sum, [sum(|x, _| x), sum(|_, y| y)]);

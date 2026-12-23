@@ -1,6 +1,6 @@
 //! What the searches draw by: the acceptance of a worse layout by a constant table of logarithms,
-//! temperatures and steps that fall by a fixed ratio, and choices by weight (ADR-0032 point 6:
-//! no transcendental at run time).
+//! temperatures and steps that fall by a fixed ratio (ADR-0032 point 6: no transcendental at run
+//! time).
 
 use h3_kernel::Rng;
 
@@ -96,16 +96,6 @@ pub fn happens(rng: &mut Rng, share: u32) -> bool {
 pub fn jump(rng: &mut Rng, most: i32) -> i32 {
     let most = most.unsigned_abs();
     (rng.below(most + 1) + rng.below(most + 1)).cast_signed() - most.cast_signed()
-}
-
-/// An index by its weight (none below 0, all together under 2^32); none when no weight is above 0.
-pub fn weighted(rng: &mut Rng, weights: impl Iterator<Item = i64> + Clone) -> Option<usize> {
-    let sum: i64 = weights.clone().sum();
-    let mut left = i64::from(rng.below(sum as u32));
-    weights.enumerate().find_map(|(k, w)| {
-        left -= w;
-        (left < 0).then_some(k)
-    })
 }
 
 #[cfg(test)]

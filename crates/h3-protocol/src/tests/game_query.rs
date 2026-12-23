@@ -575,7 +575,8 @@ fn a_held_artifact_is_the_engines_for_the_asking_player() {
 // covers: GAM-HER-004, HER-ART-001
 #[test]
 fn a_held_artifact_goes_by_its_numbers() {
-    // E24 M6 T9 (v161): facts by hero, positions by number, each refusal and either place.
+    // E24 M6 T9 (v161, its lifts v162): facts by hero, positions by number, each refusal and either
+    // place.
     let details = h3_heroes::HeroDetails {
         hero_type: h3_content::HeroTypeId::from_raw(2),
         level: 1,

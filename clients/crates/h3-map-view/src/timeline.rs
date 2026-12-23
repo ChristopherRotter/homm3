@@ -8516,7 +8516,7 @@ impl Loop {
     /// ended does (the map faded in, then a monster's dissolve, an object's boxes closed, a
     /// level-up's dialogs, a lost hero's next choice): `hero_move_loop`'s end asks for +0x58's
     /// track after the visit (0x408141), whose result's tune the music's thread then fades out
-    /// for it, the track from its start (MCL-Q78 (b)).
+    /// for it, the track from where it stopped (MCL-Q78).
     fn music_again(&mut self, t: u32) {
         if core::mem::take(&mut self.again)
             && let Some(sound) = &mut self.sound
