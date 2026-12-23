@@ -721,11 +721,7 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
             g.town_type,
         ) {
             let object = objects.add(self.cells, m.prototype, at);
-            self.out.monsters.push(Monster {
-                object,
-                serial: m.serial,
-                count: m.count,
-            });
+            self.out.monsters.push(m.placed(object));
         }
     }
 
