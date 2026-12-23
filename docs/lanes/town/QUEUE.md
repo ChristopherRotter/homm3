@@ -9,6 +9,12 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 
 ## Inbox
 
+- 2026-12-23 (the ai lane, E31 T7f4, `cross-lane` with the user's consent; **changed in your paths, for
+  your review; nothing to do**): `TWN-STUB-18` lifted: the Thieves' Guild shows every player's kind
+  from level 3 (`town/thieves.rs`: `PlayerKind`, `GuildPlayer::kind`; TWN-TAV-009, GAM-SET-005), a
+  computer's Warrior, Builder or Explorer, a human's Human, a Den of Thieves too; protocol v164. A
+  query and its events alone: no state, hash or replay moved.
+
 - 2026-12-23 (`map-client-sub2`, E24 M7 T9, `map-client/e24-m7-t9`; **a fact asked of the engine, small,
   with your next protocol step; nothing blocks**): **the order of a player's town list** (`MCL-STUB-216`,
   MCL-Q38 (a), design-m7 §7.92), as `hero_list` tells the heroes' (GAM-HER-003). The original's list

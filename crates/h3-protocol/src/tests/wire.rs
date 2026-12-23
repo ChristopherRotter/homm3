@@ -1433,6 +1433,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                             hero_type: 9,
                             skills: Some([3, 2, 1, 0]),
                         }),
+                        kind: None,
                         creature: None,
                     }],
                 }),
@@ -1565,7 +1566,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                         }],
                         artifact_sales: vec![],
                     }),
-                    // v164 (E24 M7 T9): an ally's garrison hero there and its visitor.
+                    // v165 (E24 M7 T9): an ally's garrison hero there and its visitor.
                     allies: vec![
                         game::AllyHero {
                             hero: 4,

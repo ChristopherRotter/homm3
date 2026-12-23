@@ -6,7 +6,7 @@ increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 closed 2026-12-07 
 AI-Q59); increment 5 closed 2026-12-10 (AI-Q60 to AI-Q76; the budget in ADR-0030 point 13);
 increment 6 closed 2026-12-16 (AI-Q77 to AI-Q93; the fair variant); increment 7 refined 2026-12-21 (AI-Q94), T7a, T7b, T7c to T7e done, T7f open; started after E25's increment 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
-(a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
+(a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9; both lifted)
 
 ## Goal
 
@@ -202,6 +202,11 @@ a pilot) a draw, half a point each.
   T7f waits for the user. `E31-log.md` T7f2.
 - **T7f3** (2026-12-22, AI-Q98): the fair player gives no dig its listing does not show (an event on the
   tile), and remembers the tile until the week turns (CPU-TRN-007). `E31-log.md` T7f3.
+- **T7f4** (2026-12-23, `cross-lane`): `TWN-STUB-18` lifted: the Thieves' Guild shows each player's kind
+  from level 3 (TWN-TAV-009); protocol v164. `E31-log.md` T7f4.
+- **T7f5** (2026-12-23, AI-Q103, `cross-lane`): the computer's Necromancy artifacts valued without the
+  share's cap (AI-STUB-17 lifted), the default answer to a level-up the original's (ADV-STUB-8
+  lifted). `POLICY_VERSION` 43. `E31-log.md` T7f5.
 
 ## Not in E31
 

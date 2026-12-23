@@ -912,7 +912,7 @@ fn a_hero_s_cast_targets_are_the_engines_for_the_asking_player() {
 
 #[test]
 fn an_ally_s_hero_goes_with_what_its_screen_shows_alone() {
-    // E24 M7 T9 (v164, TWN-VEW-009): a garrison hero with its screen's facts, without the levels
+    // E24 M7 T9 (v165, TWN-VEW-009): a garrison hero with its screen's facts, without the levels
     // last offered, the base primary skills and the spells its details hold; a visitor with none.
     let artifact = |raw, spell| h3_heroes::ArtifactInstance {
         artifact: h3_content::ArtifactTypeId::from_raw(raw),

@@ -733,12 +733,17 @@ pub mod wire;
 /// garrison comes into an ally's sight as into any other viewer's (`HeroSighted` before the
 /// `GarrisonLeft` that names it).
 ///
-/// v164 (E24 M7 T9, the map client lane's sub-lane 2, `cross-lane`; TWN-VEW-009, GAM-SPL-002):
+/// v164 (E31 T7f4, the ai lane, `cross-lane` town and server; TWN-TAV-009, MCL-Q310):
+/// `wire::game::GuildPlayer::kind` (`wire::game::PlayerKind`), each shown player's kind in the
+/// Thieves' Guild from level 3: a computer's Warrior, Builder or Explorer, a human's Human; none
+/// below.
+///
+/// v165 (E24 M7 T9, the map client lane's sub-lane 2, `cross-lane`; TWN-VEW-009, GAM-SPL-002):
 /// `wire::game::TownScreen::allies`, an ally's heroes at the town as the original's town screen
 /// shows them (`wire::game::AllyHero`), told to whoever may open it, at the ask alone, each with its
 /// army: a visitor with its stacks' numbers and the guild's offer of a book, an ally's garrison hero
 /// with what its hero screen shows (`wire::game::AllySeen`), for whom `GameQuery::Book` answers.
-pub const PROTOCOL_VERSION: u32 = 164;
+pub const PROTOCOL_VERSION: u32 = 165;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

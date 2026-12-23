@@ -57,12 +57,6 @@ epic   = "E26"
 
 # --- adventure (ADV-STUB-<n>) ---
 
-[[stub]]
-id     = "ADV-STUB-8"
-where  = "crates/h3-game/src/legal.rs::default_answer"
-reason = "The system actor's default answer to a level-up (ADR-0017 point 6) is the original's choice (HER-LVL-006) with the hero's army counted (h3_heroes::counted_worth, since E31 T4b) and the map's terrain shares: the original's flag-set path when the dialog's time runs out (an owned hero) also reads the computer player's per-hero values (+0x47E, +0x486: hero_reset's defaults for a hero no computer's turn valued), its owner's gold weight (the start-up record's zeros for a colour no computer played) and the schools' values (ai_school_value 0x524D20), which the default leaves at the flag-clear path's (survey E08-progression.md section 10.4, ADV-Q17, decision 60; ADR-0030 point 6); a computer player's own level-ups take its policy's choice (CPU-SKL-004)"
-epic   = "E31"
-
 # --- server (SRV-STUB-<n>) ---
 
 [[stub]]
@@ -527,12 +521,6 @@ reason = "A walled town whose faction's record draws natural obstacles in a sieg
 epic   = "E11"
 
 [[stub]]
-id     = "TWN-STUB-18"
-where  = "crates/h3-game/src/town/thieves.rs::thieves_guild_at"
-reason = "The Thieves' Guild shows no player's tactic from level 3 (TWN-TAV-009; E09 T39b1, design note E09-design.md section 73): the original's thieves_guild_fill 0x5DDA10 shows player +0x34, ai_type (a computer's drawn at the new game, 3 for a human), as a line of text. The computer's play is E13's; lifted there. Handed on to E31 at E09's close (E09 T92, decision 335)"
-epic   = "E31"
-
-[[stub]]
 id     = "TWN-STUB-26"
 where  = "crates/h3-protocol/src/session/game/pictures.rs::Painter::puzzle"
 reason = "A puzzle's decoration counts as on a tile in sight by its masks' tiles and its anchor (E09 T81b2, decision 306: the user, for now), as the session's regular view tells its scenery once a tile is seen (Painter::scenery, E24 M8 T2b2). The original places an object on every tile of its picture's width x height (the .msk's: placement 0x505B20, E24-design.md section 2.1) and draws a body piece only in the colour mask's cells and a shadow only in the shadow mask's (section 2.2), so a tree's crown over a passable tile counts there and an empty cell does not. The user: to be made exact as the original, here and in the regular view (the map-client lane's inbox, 2026-12-08). The map's file holds no .msk: the host must give the session each template's size and two masks; a tile in sight then tells the decoration with a body or shadow cell on it. Handed on to E24 at E09's close (E09 T92, decision 335)"
@@ -561,13 +549,7 @@ epic   = "E25"
 [[stub]]
 id     = "AI-STUB-6"
 where  = "crates/h3-game/src/computer/mod.rs::choose"
-reason = "The original's computer player (E31 T2a; narrowed at T4a, T4b and T4e1): an open decision of the computer's that its answers (CPU-ANS-001 to -010: the offers' yes or no, the chest, the Arena, the Schools, the visits' purchases and windows, the meeting's and the map garrison's exchanges; CPU-ANS-013: an own mine's Leave Guards; CPU-SKL-004: its level-up) do not take is answered by h3_game::default_answer (the system actor's default): a level-up before the computer's memory holds a turn (the original's reads its start-up record), a decision outside its turn but a level-up (no turn's record: an army dialog, a meeting); the Seer's Hut's question (survey section 3.5) is the computer's own since E12 T15a (its answer at the hut since E12 T18b). The shipped maps meet none of them (E31 T4e1's census: 1 600 games under faithful and strict-fixed, every default taken counted by kind); h3 ai sweep counts them by kind since E31 T5e1 (h3_game::computer::Census)"
-epic   = "E31"
-
-[[stub]]
-id     = "AI-STUB-17"
-where  = "crates/h3-game/src/computer/artifacts.rs::room"
-reason = "The original's computer player (E31 T2f): the hero's reads its owner's towns change are the engine's hero model's: its Necromancy share (hero_necromancy_power 0x4E3CD0, read uncapped by the codes 6 and 21) is h3_heroes::necromancy's, capped at 1.0 (the Necropolis' Amplifier and Soul Prison since E09 T69a, HER-NEC-001, TWN-NEC-001). Narrowed by E09 T83b: its own morale and luck (hero_morale 0x4E39B0, hero_luck 0x4E36C0) have the Castle's and Rampart's Grail structures' +2 (TWN-GRB-002, h3_game's town::grail::owner_bonuses), as the engine's battles. Handed on to E31 at E09's close (E09 T92, decision 335)"
+reason = "The original's computer player (E31 T2a; narrowed at T4a, T4b, T4e1 and T7f5): an open decision of the computer's that its answers (CPU-ANS-001 to -010: the offers' yes or no, the chest, the Arena, the Schools, the visits' purchases and windows, the meeting's and the map garrison's exchanges; CPU-ANS-013: an own mine's Leave Guards; CPU-SKL-004: its level-up) do not take is answered by h3_game::default_answer (the system actor's default): a decision outside its turn but a level-up (no turn's record: an army dialog, a meeting; a level-up before its first turn is the original's on its start-up record since T7f5); the Seer's Hut's question (survey section 3.5) is the computer's own since E12 T15a (its answer at the hut since E12 T18b). The shipped maps meet none of them (E31 T4e1's census: 1 600 games under faithful and strict-fixed, every default taken counted by kind); h3 ai sweep counts them by kind since E31 T5e1 (h3_game::computer::Census)"
 epic   = "E31"
 
 [[stub]]

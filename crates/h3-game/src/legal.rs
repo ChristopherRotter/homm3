@@ -22,8 +22,8 @@ use h3_battle::LegalCommands;
 use h3_content::{CreatureTypeId, Formation, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::{
-    ArmyWorth, ArtifactMove, ArtifactPlace, HeroDetails, Position, SlotState, check_assemble,
-    check_disassemble, check_move, counted_worth, original_choice,
+    ArtifactMove, ArtifactPlace, HeroDetails, Position, SlotState, check_assemble,
+    check_disassemble, check_move,
 };
 
 use crate::command::{
@@ -251,13 +251,11 @@ fn answers(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Vec<Answ
 /// `Close` (E09 T39a), a market's `Leave` (E08 T133b: nothing lost), an Altar's `Leave` (E08
 /// T134a: nothing lies on the altar, A-48 fixed), a Hill Fort's `Leave` (E08 T134b1), a walk's
 /// `Stop` (F5: a turn's timeout stops a walk); for a level-up
-/// the offer the original's choice takes (HER-LVL-006, the original's when the dialog's time runs
-/// out: its flag-set path for an owned hero), with the hero's army counted
-/// (`h3_heroes::counted_worth`, CPU-SKL-001: 1 000 and 500 plus each stack's AI value times its
-/// count; since E31 T4b, `cross-lane`) and the map's terrain shares; the flag-set path's other
-/// reads (the computer's values per unit of the hero, its owner's gold weight, the schools') stay
-/// the flag-clear path's (ADR-0017 point 6, ADV-Q17: `ADV-STUB-8`; a computer player's own
-/// level-ups are its policy's, `crate::computer`, CPU-SKL-004); none for a battle (a battle's
+/// the offer the original takes when the dialog's time runs out (HER-LVL-006, ADR-0017 point 6):
+/// its computer's choice (CPU-SKL-004, `crate::computer`'s one implementation, ADR-0030 point 6;
+/// whole since E31 T7f5, `cross-lane`) for an owned hero, its army and its schools' spells counted,
+/// on the values of a hero and an owner no computer's turn valued, which are 0; a computer player's
+/// own level-ups are its policy's, on its memory's record; none for a battle (a battle's
 /// default is the server lane's) or without an open decision.
 // rule: GAM-DEC-002, GAM-DEC-005, GAM-DEC-006, GAM-DEC-008, GAM-DEC-010, GAM-DEC-011
 // rule: GAM-DEC-012, GAM-DEC-013, GAM-DEC-014
@@ -297,29 +295,8 @@ pub fn default_answer(state: &GameState, rules: &GameRuleset, player: PlayerId) 
     if !matches!(state.together(player), Some(Together::Alone) | None) {
         return Some(Answer::Close);
     }
-    state.open_level_up(player).and_then(|(view, level_up)| {
-        // stub: ADV-STUB-8
-        let adventure = state.adventure();
-        let shares = adventure.map().terrain_shares();
-        let stacks = adventure
-            .hero(view.hero)
-            .or_else(|| adventure.garrisoned(view.hero).map(|(_, h)| h))
-            .map_or(&[][..], |h| &h.army[..]);
-        let (army, shooters) = counted_worth(rules.core(), stacks);
-        let worth = ArmyWorth {
-            army: u32::from_ne_bytes(army.to_ne_bytes()),
-            shooters: u32::from_ne_bytes(shooters.to_ne_bytes()),
-        };
-        state.hero(view.hero).map(|details| {
-            Answer::LevelUp(SkillOffer::of(original_choice(
-                details,
-                rules.core(),
-                &level_up,
-                worth,
-                shares,
-            )))
-        })
-    })
+    // rule: HER-LVL-006
+    crate::computer::unvalued_level_up(state, rules, player)
 }
 
 /// The legal commands of `battle` for the side `owner` owns (none: an unowned side) while it is
