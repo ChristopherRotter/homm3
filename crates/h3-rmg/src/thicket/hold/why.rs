@@ -2,12 +2,12 @@
 //! for each start and place such a way was kept free for, whatever else is opened or closed. For the
 //! tests and the measuring tool alone.
 
-use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
+use alloc::collections::{BTreeMap, VecDeque};
 use alloc::vec;
 use alloc::vec::Vec;
 
 use super::spared::adds;
-use super::{Came, Ground, Guards, Held, NONE, Plan, Realms, Spared};
+use super::{Came, Ground, Guards, Held, Plan, gained};
 use crate::balance::Passages;
 use crate::cells::Cells;
 
@@ -19,7 +19,7 @@ pub struct WayRound {
     /// The cell from which it visits its place.
     pub to: usize,
     /// Whether every way there leads round a guard, on whatever cells the plan leaves to chance: only
-    /// cutting the place off from that start would hold them.
+    /// cutting that place or another off from a start would hold them.
     pub forced: bool,
     /// Whether it is the way to a Keymaster's Tent, whose Border Guards let him pass then: always
     /// forced. `to` is the start itself.
@@ -35,12 +35,26 @@ pub(crate) fn why(cells: &Cells, held: &Held<'_>) -> (Vec<WayRound>, u32) {
     after.keep_ways(held.starts);
     let of = held.starts.len();
     let starts = 0..of;
+    // The plan with those of the cells kept without which some start gets to fewer places, whatever
+    // else is opened: no other choice does without them.
+    let mut needed = Plan::new(cells, held, &pace);
+    for &cell in after.kept.iter().filter(|&&i| before.cuts(i, held.starts)) {
+        needed.ground[cell] = Ground::Way;
+        needed.plan.close(&[cell], false);
+    }
+    // What the plan's ways ask without any key but theirs, with those cells as well, and once each
+    // start has every key he gets on ways that lead round none.
     let clean: Vec<Clean> = (starts.clone())
-        .map(|s| before.clean(s, held.starts))
+        .map(|s| needed.clean(s, held.starts))
         .collect();
+    let none = vec![[(); 8].map(|()| Guards::new()); of];
+    let given: Vec<[Guards; 8]> = clean.iter().map(|clean| clean.given.clone()).collect();
+    let plan = before.spared_by(held.starts, &none);
+    let [least, keyed] = [&none, &given].map(|given| needed.spared_by(held.starts, given));
+    let round = starts.clone().any(|s| gained(&plan, &least, (s, of)) > 0);
     let forced = |start: usize, to: usize| {
-        let of = held.starts.iter().zip(&clean).find(|&(&s, _)| s == start);
-        of.is_some_and(|(_, clean)| before.forced(&after, (start, to), clean))
+        let s = held.starts.iter().position(|&s| s == start);
+        round || s.is_some_and(|s| needed.forced(&after, (start, to), &clean[s]))
     };
     let mut ways: Vec<WayRound> = (after.round.iter())
         .map(|&(start, to)| WayRound {
@@ -50,13 +64,10 @@ pub(crate) fn why(cells: &Cells, held: &Held<'_>) -> (Vec<WayRound>, u32) {
             tent: false,
         })
         .collect();
-    // What the plan's ways ask without any key but theirs, and what once each start has every key he
-    // gets on ways that lead round none.
-    let none = vec![[(); 8].map(|()| Guards::new()); held.starts.len()];
-    let given: Vec<[Guards; 8]> = clean.iter().map(|clean| clean.given.clone()).collect();
-    let [plan, keyed] = [&none, &given].map(|given| before.spared_by(held.starts, given));
+    // Where no way kept is one, the key of a tent that one leads to is.
+    let told = if ways.is_empty() { &plan } else { &least };
     ways.extend(starts.clone().filter_map(|s| {
-        let forced = !clean[s].tents || gained(&plan, &keyed, (s, of)) > 0;
+        let forced = !clean[s].tents || gained(told, &keyed, (s, of)) > 0;
         forced.then_some(WayRound {
             start: held.starts[s],
             to: held.starts[s],
@@ -81,31 +92,6 @@ struct Clean {
     tents: bool,
     /// Per colour the guards he gets to its tent without on every such way.
     given: [Guards; 8],
-}
-
-/// How many guards the start of the place `start` gets somewhere without by the ways `new` that he has
-/// to pass by the ways `old`.
-fn gained(old: &(Realms, Spared), new: &(Realms, Spared), (start, starts): (usize, usize)) -> u32 {
-    let mut gained: Vec<u64> = Vec::new();
-    let mut seen = BTreeSet::new();
-    for i in 0..old.0.of.len() {
-        let realms = [old, new].map(|(realms, _)| [realms.of[i], realms.entered(i)]);
-        if realms.as_flattened().contains(&NONE) || !seen.insert(realms) {
-            continue;
-        }
-        let [old, new] = [(old, realms[0]), (new, realms[1])].map(|((_, spared), realms)| {
-            let [a, b] = realms.map(|realm| &spared.of[realm]);
-            let words = a.len() / starts;
-            let both = a.iter().zip(b).map(|(a, b)| a | b);
-            both.skip(start * words).take(words).collect::<Vec<u64>>()
-        });
-        if old.iter().any(|&old| old != 0) {
-            gained.resize(old.len(), 0);
-            let more = old.iter().zip(new).map(|(old, new)| new & !old);
-            gained.iter_mut().zip(more).for_each(|(g, m)| *g |= m);
-        }
-    }
-    gained.iter().map(|g| g.count_ones()).sum()
 }
 
 impl Plan<'_> {

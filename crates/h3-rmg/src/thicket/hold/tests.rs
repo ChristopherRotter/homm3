@@ -499,6 +499,24 @@ fn a_tent_kept_reachable_lets_pass_its_border_guards() {
     assert_eq!(shown(&world)[6..], [".#######", ".o######"]);
 }
 
+// covers: RMG-AIM-060
+/// Where no player has a start the plan stays as it is, teleporters and all.
+#[test]
+fn without_a_start_nothing_is_held() {
+    let mut world = drawn(&["..#", "?#.", "..?"]);
+    world.guard(1, [1, 0, 0]);
+    world.put((45, 0), [2, 1, 0]);
+    world.put((45, 0), [0, 2, 0]);
+    let held = Held {
+        objects: &world.objects,
+        guards: &[0],
+        starts: &[],
+        boats: true,
+    };
+    assert_eq!(why(&world.cells, &held), (Vec::new(), 0));
+    assert_eq!(hold(&mut world.cells, &held), [0; 2]);
+}
+
 /// A small map drawn at random, few of its cells left to chance.
 struct Small {
     world: World,
@@ -606,8 +624,8 @@ impl Small {
 
 // covers: RMG-AIM-060
 /// A way round a guard that stays is told, and said to be forced only where it is: whichever of the
-/// cells left to chance are opened instead, the place it leads to or a tent is cut off from that
-/// start, or a guard is walked round. On small maps every choice of them is tried.
+/// cells left to chance are opened instead, a start is cut off from a place or a tent, or a guard is
+/// walked round. On small maps every choice of them is tried.
 #[test]
 fn a_way_round_that_stays_is_forced() {
     let mut rng = Numbers(7);
@@ -650,7 +668,6 @@ fn a_way_round_that_stays_is_forced() {
             });
             (gets.collect::<Vec<_>>(), small.keys(shut), round)
         };
-        let (before, ..) = of(&small, &[&loose[..], &shut].concat());
         let all = of(&small, &shut);
         let better: Vec<_> = (0..(1 << loose.len()) * usize::from(!told.is_empty()))
             .map(|open| {
@@ -667,34 +684,17 @@ fn a_way_round_that_stays_is_forced() {
         seen[0] += 1;
         seen[4] += usize::from(better.iter().any(|(gets, ..)| *gets == all.0));
         seen[5] += usize::from(held.2 && told.is_empty());
+        let clean = better
+            .iter()
+            .any(|(gets, keys, _)| (gets, keys) == (&all.0, &all.1));
         for way in &told {
-            let s = small.starts.iter().position(|&start| start == way.start);
-            let s = s.expect("one of the starts");
-            let gained: Vec<usize> = (0..places.len())
-                .filter(|&p| all.0[s][p] && !before[s][p])
-                .collect();
-            let there: Vec<usize> = (gained.iter().copied())
-                .filter(|&p| places[p].contains(&way.to))
-                .collect();
-            let there = if there.is_empty() { gained } else { there };
-            // Another start's key may be what leads round one.
-            let mut keyed = better.iter().filter(|(_, keys, _)| *keys == all.1);
-            let forced = if way.tent {
-                keyed.next().is_none()
-            } else {
-                let keyed: Vec<_> = keyed.collect();
-                (there.iter()).any(|&p| !keyed.iter().any(|(gets, ..)| gets[s][p]))
-            };
-            assert!(forced || !way.forced, "{round}: {way:?}");
+            assert!(!clean || !way.forced, "{round}: {way:?}");
             seen[1] += 1;
             seen[2] += usize::from(way.forced);
-            seen[3] += usize::from(forced);
+            seen[3] += usize::from(!clean);
         }
     }
     // Nearly all that stay are shown to be forced.
-    assert!(seen[1] > 30 && seen[2] * 10 > seen[1] * 9, "{seen:?}");
-    assert!(
-        seen[3] - seen[2] < 2 && seen[4] < 4 && seen[5] < 2,
-        "{seen:?}"
-    );
+    assert!(seen[1] > 20 && seen[2] * 10 > seen[1] * 9, "{seen:?}");
+    assert!(seen[3] == seen[2] && seen[4] < 2 && seen[5] < 2, "{seen:?}");
 }

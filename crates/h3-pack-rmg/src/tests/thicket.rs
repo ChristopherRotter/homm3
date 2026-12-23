@@ -25,8 +25,13 @@ impl Trace for Before {
 }
 
 /// The default preset's map of `s`, an attempt with a try, no search for its layout and its first map
-/// kept, as `change` has it; and its ways beside those of the plan of before.
-fn made(s: Settings, seed: u32, change: impl FnOnce(&mut Objectives)) -> (GeneratedMap, Ways) {
+/// kept, as `change` has it; and its ways beside those of the plan of before. None if the layout has
+/// no place for a start.
+fn drawn(
+    s: Settings,
+    seed: u32,
+    change: impl FnOnce(&mut Objectives),
+) -> Option<(GeneratedMap, Ways)> {
     let packs = original("base:faithful");
     let mut objectives = Objectives {
         attempts: 1,
@@ -37,9 +42,14 @@ fn made(s: Settings, seed: u32, change: impl FnOnce(&mut Objectives)) -> (Genera
     };
     change(&mut objectives);
     let mut plan = Before::default();
-    let map = generate(&packs.0, &packs.1, &with(objectives, s), seed, &mut plan).unwrap();
+    let map = generate(&packs.0, &packs.1, &with(objectives, s), seed, &mut plan).ok()?;
     let ways = Ways::of(&map, &plan.0, true);
-    (map, ways)
+    Some((map, ways))
+}
+
+/// [`drawn`] of a seed that has one.
+fn made(s: Settings, seed: u32, change: impl FnOnce(&mut Objectives)) -> (GeneratedMap, Ways) {
+    drawn(s, seed, change).unwrap()
 }
 
 /// Small maps for two players: dry, with normal water and islands.
@@ -54,10 +64,10 @@ fn small() -> [Settings; 3] {
 #[test]
 fn no_guard_between_two_zones_is_walked_round() {
     let (mut round, mut planned, mut walled) = (0, 0, 0);
-    for seed in 0..4 {
-        for s in small() {
+    for s in small() {
+        let held = (0..).filter_map(|seed| Some((seed, drawn(s, seed, |o| o.moves = 0)?)));
+        for (seed, (map, held)) in held.take(4) {
             let (_, chance) = made(s, seed, |o| (o.passages_hold, o.moves) = (false, 0));
-            let (map, held) = made(s, seed, |o| o.moves = 0);
             assert_eq!([held.round, held.cut], [0; 2], "{seed} {:?}", s.water);
             assert_eq!(held.planned, chance.planned);
             round += chance.round;
@@ -169,22 +179,28 @@ fn a_start_a_guard_holds_does_not_walk_round_him() {
 
 // covers: RMG-AIM-060
 /// The ways kept free to places the plan leaves to chance lead round no guard of the plan as step 12
-/// left it.
+/// left it; nor do shipyards' boats on the cells they need, nor the ways of the start whose way
+/// another start's had left none but round one.
 #[test]
 fn a_way_kept_free_leads_round_no_guard() {
-    let round = [
-        (MapSize::Small, 2, Water::Normal, 1),
-        (MapSize::Small, 2, Water::Islands, 44),
-        (MapSize::Medium, 4, Water::Normal, 0),
-        (MapSize::Medium, 4, Water::Islands, 2),
-        (MapSize::Medium, 2, Water::Normal, 7),
+    let kept = [
+        (MapSize::Small, false, 2, Water::Normal, 35),
+        (MapSize::Small, false, 2, Water::Islands, 48),
+        (MapSize::Medium, false, 4, Water::Normal, 16),
+        (MapSize::Medium, false, 4, Water::Islands, 4),
+        (MapSize::Medium, false, 2, Water::Normal, 12),
+        (MapSize::Small, true, 3, Water::Islands, 147),
+        (MapSize::Medium, true, 6, Water::Normal, 104),
     ]
-    .map(|(size, players, water, seed)| {
+    .map(|(size, two_levels, players, water, seed)| {
         let s = Settings {
             water,
+            two_levels,
             ..settings(&choices(size, players, 0))
         };
-        made(s, seed, |o| o.moves = 0).1.round
+        let (map, ways) = made(s, seed, |o| o.moves = 0);
+        assert_eq!([ways.round, ways.cut], [0; 2], "{seed}");
+        map.thicket.unwrap().kept
     });
-    assert_eq!(round, [0; 5]);
+    assert!(kept.iter().all(|&kept| kept > 0), "{kept:?}");
 }

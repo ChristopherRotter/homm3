@@ -6,7 +6,9 @@
 //! 1. **What is reached.** A place the plan's own ways do not lead to from a start, but could over
 //!    cells left to chance or ways of the plan that no start gets to, gets the best such way kept
 //!    free: one that leads round as few guards as can be, then the shortest. So no draw cuts it
-//!    off, and what follows may close every other cell.
+//!    off, and what follows may close every other cell. A way leads round one too where it opens
+//!    an entrance or a gate the plan's own ways never reached, and behind it lies what he holds;
+//!    and so does a shipyard's boat on a cell the plan's ways did not have.
 //! 2. **Who is passed.** The plan's ways fall into realms: within one, all is reached past no
 //!    guard. A cell left to chance belongs to the realm it is nearest to. A step from one realm
 //!    into another is allowed if the plan's own ways lead there too, past no guard but one that
@@ -18,6 +20,9 @@
 //!
 //! What still leads round one, on few maps: the way kept free to a place that has no other. So where
 //! boats carry one start to the other's land and never back, and the way back is left to chance.
+//! `why` shows of each such way that whatever else is opened cuts a place off or leads round a guard
+//! as well: on all of the 619 and 746 maps counted, and on all but a few in ten thousand of the
+//! tests' small ones, on which every choice is tried.
 
 use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
 use alloc::vec;
@@ -71,9 +76,13 @@ pub(crate) fn hold(cells: &mut Cells, held: &Held<'_>) -> [u32; 2] {
         ground,
         places,
         kept,
+        walled,
         ..
     } = plan;
-    let reached = reached(&fronts(&plan, held.starts, &vec![0; held.starts.len()]));
+    let reached = reached(
+        &fronts(&plan, held.starts, &vec![0; held.starts.len()]),
+        ground.len(),
+    );
     // A way of the plan that no start gets to even now leads to no place: it may be closed too.
     let free: Vec<bool> = (cells.cells().iter().zip(&ground).zip(&reached))
         .map(|((c, &g), reached)| (g != Ground::Way || !reached) && PlanMark::of(c).is_some())
@@ -82,7 +91,8 @@ pub(crate) fn hold(cells: &mut Cells, held: &Held<'_>) -> [u32; 2] {
     realms.spread(&open);
     let mut shut = realms.part(&open, &free);
     realms.see(&open, &places, &reached, (&free, &mut shut));
-    let walled: Vec<usize> = (0..shut.len()).filter(|&i| shut[i]).collect();
+    let shut = (0..shut.len()).filter(|&i| shut[i]);
+    let walled: Vec<usize> = walled.into_iter().chain(shut).collect();
     drop((open, plan));
     let kept: Vec<usize> = kept.into_iter().collect();
     [(walled, PlanMark::Obstacle), (kept, PlanMark::Kept)].map(|(list, mark)| {
@@ -97,6 +107,7 @@ pub(crate) fn hold(cells: &mut Cells, held: &Held<'_>) -> [u32; 2] {
 }
 
 /// The plan of a map's obstacles while its ways are settled.
+#[derive(Clone)]
 struct Plan<'a> {
     /// The map with every cell left to chance open, and with them closed.
     open: Passages<'a>,
@@ -112,6 +123,8 @@ struct Plan<'a> {
     keys: Vec<u8>,
     /// The cells to keep free.
     kept: BTreeSet<usize>,
+    /// The cells of boats closed, as they led round a guard.
+    walled: Vec<usize>,
     /// The ways among them that lead round a guard: whose, and to where.
     round: Vec<(usize, usize)>,
 }
@@ -132,15 +145,12 @@ impl<'a> Plan<'a> {
         };
         let mut open = Passages::new(cells, held.objects, held.guards, pace);
         open.close(&of(&ground, Ground::Shut), true);
-        // A shipyard's boat needs its cell, be it kept free already.
-        let landings = open.landings();
-        let chance = |i: &usize| ground[*i] == Ground::Chance;
-        let kept: BTreeSet<usize> = landings.iter().copied().filter(chance).collect();
-        kept.iter().for_each(|&i| ground[i] = Ground::Way);
         let mut plan = open.clone();
         plan.close(&of(&ground, Ground::Chance), true);
         let first = fronts(&plan, held.starts, &vec![0; held.starts.len()]);
-        let idle: Vec<usize> = (leaky(&plan, &reached(&first), &ground).into_iter())
+        // A shipyard's boat needs its cell.
+        let landings = open.landings();
+        let idle: Vec<usize> = (leaky(&plan, &reached(&first, ground.len()), &ground).into_iter())
             .filter(|i| PlanMark::of(&cells.cells()[*i]).is_some() && !landings.contains(i))
             .collect();
         idle.iter().for_each(|&i| ground[i] = Ground::Idle);
@@ -152,27 +162,133 @@ impl<'a> Plan<'a> {
         let keys = held.starts.iter().map(|&start| open.keys(start));
         Self {
             all: vec![u64::MAX; held.guards.len() / 64 + 2],
-            first: fronts(&plan, held.starts, &vec![0; held.starts.len()]),
+            first,
             keys: keys.collect(),
             open,
             plan,
             ground,
             places,
-            kept,
+            kept: BTreeSet::new(),
+            walled: Vec::new(),
             round: Vec::new(),
         }
     }
 
-    /// Keeps the best way free for each of the `starts` to each place he could get to: first those
-    /// that lead round no guard, as what they open may spare another start one that does.
+    /// Keeps the best way free for each of the `starts` to each place he could get to. The ways kept
+    /// for the first of them may leave a later one none but round a guard: he comes first then, each
+    /// once at most, and the ways that lead round the fewest stay.
     fn keep_ways(&mut self, starts: &[usize]) {
-        let mut left = starts.to_vec();
+        self.keep_boats(starts);
+        let mut order = starts.to_vec();
+        let (mut ways, mut fewest) = self.kept_in(&order, starts);
+        let mut last = ways.round.clone();
+        let mut first = BTreeSet::new();
+        while fewest > 0
+            && let Some(&(start, _)) = last.get(self.round.len())
+            && first.insert(start)
+        {
+            order.retain(|&other| other != start);
+            order.insert(0, start);
+            let (other, past) = self.kept_in(&order, starts);
+            last.clone_from(&other.round);
+            if past < fewest {
+                (ways, fewest) = (other, past);
+            }
+        }
+        *self = ways;
+    }
+
+    /// The plan with those ways kept for the `starts` in the `order` given, and how many guards they
+    /// lead round.
+    fn kept_in(&self, order: &[usize], starts: &[usize]) -> (Self, u32) {
+        let mut ways = self.clone();
+        ways.keep_all(order, starts);
+        if ways.round.len() == self.round.len() {
+            return (ways, 0);
+        }
+        // What one way opened a later one may have made needless.
+        let gets = |plan: &Self| -> Vec<Vec<bool>> {
+            let gets = |&start: &usize| plan.gets(start);
+            starts.iter().map(gets).collect()
+        };
+        let all = gets(&ways);
+        for cell in ways.kept.clone() {
+            if self.kept.contains(&cell) {
+                continue;
+            }
+            ways.plan.close(&[cell], true);
+            if gets(&ways) == all {
+                ways.ground[cell] = self.ground[cell];
+                ways.kept.remove(&cell);
+            } else {
+                ways.plan.close(&[cell], false);
+            }
+        }
+        let [before, after] = [self, &ways].map(|plan| plan.spared(starts));
+        let of = starts.len();
+        let past = (0..of).map(|s| gained(&before, &after, (s, of))).sum();
+        if past == 0 {
+            ways.round.truncate(self.round.len());
+        }
+        (ways, past)
+    }
+
+    /// Which places the heroes of `start` get to by the plan's ways.
+    fn gets(&self, start: usize) -> Vec<bool> {
+        let [stepped, stands] = self.plan.fronts(start);
+        let there = |visitors: &Vec<usize>| visitors.iter().any(|&i| stepped[i] || stands[i]);
+        self.places.iter().map(there).collect()
+    }
+
+    /// Keeps those ways for the `starts` in the `order` given: first those that lead round no guard,
+    /// as what they open may spare another start one that does.
+    fn keep_all(&mut self, order: &[usize], starts: &[usize]) {
+        let mut left = order.to_vec();
         let mut round = false;
         while !left.is_empty() {
             let before = self.kept.len();
             left.retain(|&start| self.keep(start, starts, round));
             round = self.kept.len() == before;
         }
+    }
+
+    /// Keeps the cells of the shipyards' boats free, which lie elsewhere or nowhere without them; but
+    /// closes one from which a start gets round a guard, if all still get everywhere they could.
+    fn keep_boats(&mut self, starts: &[usize]) {
+        loop {
+            let mut landings = self.open.landings().into_iter();
+            let Some(cell) = landings.find(|&i| self.ground[i] == Ground::Chance) else {
+                return;
+            };
+            let before = self.spared(starts);
+            self.plan.close(&[cell], false);
+            let after = self.spared(starts);
+            let of = starts.len();
+            let round = (0..of).filter(|&s| gained(&before, &after, (s, of)) > 0);
+            let round: Vec<(usize, usize)> = round.map(|s| (starts[s], cell)).collect();
+            if !round.is_empty() && !self.cuts(cell, starts) {
+                self.plan.close(&[cell], true);
+                self.open.close(&[cell], true);
+                self.ground[cell] = Ground::Shut;
+                self.walled.push(cell);
+                continue;
+            }
+            self.ground[cell] = Ground::Way;
+            self.kept.insert(cell);
+            self.round.extend(round);
+        }
+    }
+
+    /// Whether one of the `starts` gets to fewer places if the cell `cell` is closed, though every other
+    /// one left to chance is open.
+    fn cuts(&self, cell: usize, starts: &[usize]) -> bool {
+        let mut without = self.open.clone();
+        without.close(&[cell], true);
+        starts.iter().any(|&start| {
+            let [had, has] = [&self.open, &without].map(|map| map.flood(start));
+            let gets = |front: &[u32], visitors| Passages::least(front, visitors) != NEVER;
+            (self.places.iter()).any(|visitors| gets(&had, visitors) && !gets(&has, visitors))
+        })
     }
 
     /// Keeps those of `start` free, one after another, but for any that lead `round` a guard;
@@ -191,6 +307,31 @@ impl<'a> Plan<'a> {
         }
         false
     }
+}
+
+/// How many guards the start of the place `start` of so many `starts` gets somewhere without by the
+/// ways `new` that he has to pass by the ways `old`.
+fn gained(old: &(Realms, Spared), new: &(Realms, Spared), (start, starts): (usize, usize)) -> u32 {
+    let mut gained: Vec<u64> = Vec::new();
+    let mut seen = BTreeSet::new();
+    for i in 0..old.0.of.len() {
+        let realms = [old, new].map(|(realms, _)| [realms.of[i], realms.entered(i)]);
+        if realms.as_flattened().contains(&NONE) || !seen.insert(realms) {
+            continue;
+        }
+        let [old, new] = [(old, realms[0]), (new, realms[1])].map(|((_, spared), realms)| {
+            let [a, b] = realms.map(|realm| &spared.of[realm]);
+            let words = a.len() / starts;
+            let both = a.iter().zip(b).map(|(a, b)| a | b);
+            both.skip(start * words).take(words).collect::<Vec<u64>>()
+        });
+        if old.iter().any(|&old| old != 0) {
+            gained.resize(old.len(), 0);
+            let more = old.iter().zip(new).map(|(old, new)| new & !old);
+            gained.iter_mut().zip(more).for_each(|(g, m)| *g |= m);
+        }
+    }
+    gained.iter().map(|g| g.count_ones()).sum()
 }
 
 /// A way to a place.
@@ -213,9 +354,10 @@ fn fronts(plan: &Passages<'_>, starts: &[usize], keys: &[u8]) -> Vec<Vec<bool>> 
     starts.map(front).collect()
 }
 
-/// The cells one of the starts with the `fronts` gets to.
-fn reached(fronts: &[Vec<bool>]) -> Vec<bool> {
-    let mut out = fronts.first().cloned().unwrap_or_default();
+/// Which of the `cells` cells one of the starts with the `fronts` gets to: none where no player has a
+/// start.
+fn reached(fronts: &[Vec<bool>], cells: usize) -> Vec<bool> {
+    let mut out = vec![false; cells];
     for front in fronts {
         out.iter_mut().zip(front).for_each(|(o, &f)| *o |= f);
     }
@@ -268,7 +410,7 @@ impl Plan<'_> {
     /// beside those the plan's ways tell.
     fn spared_by(&self, starts: &[usize], given: &[[Guards; 8]]) -> (Realms, Spared) {
         let fronts = fronts(&self.plan, starts, &self.keys);
-        let realms = Realms::new(&self.plan, &reached(&fronts), starts);
+        let realms = Realms::new(&self.plan, &reached(&fronts, self.ground.len()), starts);
         let spared = Spared::new(&realms, &self.open, (starts, given), &self.first);
         (realms, spared)
     }

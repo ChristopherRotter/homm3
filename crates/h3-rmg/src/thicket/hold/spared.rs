@@ -87,7 +87,8 @@ impl Spared {
         let mut out = vec![vec![0; self.posts[0].len()]; self.of.len()];
         let words = self.posts[0].len() / first.len().max(1);
         for (s, first) in first.iter().enumerate() {
-            for i in (0..first.len()).filter(|&i| first[i]) {
+            // Once a boat lies elsewhere, its shipyard's ways may lead there no more.
+            for i in (0..first.len()).filter(|&i| first[i] && realms.of[i] != NONE) {
                 for realm in [realms.of[i], realms.entered(i)] {
                     let of = self.of[realm][s * words..][..words].iter();
                     let asks = out[realm][s * words..][..words].iter_mut();
