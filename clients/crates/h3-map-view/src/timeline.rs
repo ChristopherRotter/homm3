@@ -5281,11 +5281,11 @@ impl Loop {
     /// The viewer's hero `i` selected on another player's turn (`hero_select` 0x417B20 with its
     /// not-here flag b and c, E24 M8 T5b2b; E24 M8 T5b2c1): the screen player's selected hero
     /// written and its town cleared, the hero not lifted (the current player's walker keeps
-    /// its own, [`Loop::index`], on its tile: [`Loop::put_back`]); the hero list updated to show it and the town list, the view's
-    /// corner its tile less the middle when the viewer sees it (never clamped), the minimap and
-    /// the view drawn and shown; the mouse's move posted. *Provisional*: the status window keeps
-    /// the turn's panel and the turn's music plays on (`hero_select` builds the window and
-    /// plays the terrain's music; neither read on such a turn).
+    /// its own, [`Loop::index`], on its tile: [`Loop::put_back`]); the hero list updated to show it
+    /// and the town list, the view's corner its tile less the middle when the viewer sees it (never
+    /// clamped), the minimap and the view drawn and shown; the mouse's move posted. *Provisional*:
+    /// the status window keeps the turn's panel and the turn's music plays on (`hero_select` builds
+    /// the window and plays the terrain's music; neither read on such a turn).
     fn wait_choose_hero(&mut self, t: u32, i: usize) {
         let hero = self.map_hero(i).and_then(|j| self.heroes.get(j));
         let seen = hero.map(|h| h.at).filter(|&at| self.sees(at));
