@@ -30,19 +30,11 @@ pub trait Waiting {
     /// # Errors
     /// The seat or its game's rules are lost.
     fn waits(&mut self) -> Result<Waits, String>;
-
-    /// Whether play begins with a question over the loading screen, once nothing is waited for: it
-    /// is called over that screen as it stands and fades it out itself.
-    fn asks(&self) -> bool;
 }
 
 impl Waiting for Taken {
     fn waits(&mut self) -> Result<Waits, String> {
         Self::waits(self)
-    }
-
-    fn asks(&self) -> bool {
-        Self::asks(self)
     }
 }
 
@@ -77,8 +69,6 @@ pub struct Went {
     pub steps: u8,
     /// Everything is there: play may start.
     pub ready: bool,
-    /// Play begins with a question over the loading screen ([`Waiting::asks`]).
-    pub asks: bool,
     /// The seat is lost, and why.
     pub lost: Option<String>,
     /// Lines for standard error.
@@ -158,7 +148,6 @@ impl<S: Waiting> Launch<S> {
                 went.steps += u8::from(before.rules && !waits.rules);
                 self.ready = waits.done();
                 went.ready = self.ready;
-                went.asks = self.ready && seat.asks();
             }
             Err(why) => {
                 self.stage = Stage::Lost;

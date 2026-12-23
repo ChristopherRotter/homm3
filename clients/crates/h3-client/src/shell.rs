@@ -2650,10 +2650,6 @@ fn in_window(
     // A loaded game as play restores it (E27 M5 T5a, decision 82: its commands played again),
     // beside `game` (the loaded game's begin: its table for Save, its setup for a restart).
     let mut restored: Option<h3_map_client::play::Game> = None;
-    // Play called over the loading screen as it stands, before its fade: a new game's artifact
-    // bonus asks there whether to assemble what it completed (E24 M6 T9, design-m6 §6.48;
-    // `new_game_heroes` 0x4C03AC asks inside the load). Play fades the screen out then.
-    let mut asking = false;
     // The save the load mode's Load named (E27 M4 T4b2) and the hot seat's load's names by colour
     // (E27 M4 T5b1, CLT-Q160 (a)). A load whose names change the save's humans keeps its game
     // and who is human after the load (E27 M4 T6: the hot seat's names, or a single load's
@@ -3050,14 +3046,7 @@ fn in_window(
                 }
                 // (A server's game's once its seat has what play needs: below.)
                 if let (Some(Front::Play(p)), None) = (front.as_mut(), &launched) {
-                    if let (Some(begun), None) = (&game, &restored) {
-                        let play = begun.for_play(&options.install, seeded(&win));
-                        asking = h3_map_client::play::asks_at_start(&play, &drawer.rules);
-                        restored = Some(play);
-                    }
-                    if !asking {
-                        p.loaded(now(&win));
-                    }
+                    p.loaded(now(&win));
                 }
             }
             if let Some(front) = front.as_mut() {
@@ -3167,9 +3156,7 @@ fn in_window(
                 eprintln!("h3-client shell: online: {why}");
                 p.notice(drawer.play.lost.clone());
             }
-            // (A question of play's own over this screen: play fades it, as for this machine's.)
-            asking |= went.asks;
-            if (went.ready && !went.asks) || went.lost.is_some() {
+            if went.ready || went.lost.is_some() {
                 p.loaded(now(&win));
                 dirty = true;
             }
@@ -3319,17 +3306,18 @@ fn in_window(
         // Play's end (T3b, decision 97): its last frame faded out ([`Ending`]), the request it
         // ended with taken at the black (the main menu, Load Game's menu, the same game again
         // after its loading screen, the end).
-        let asked = mem::take(&mut asking);
-        let black = matches!(&front, Some(Front::Play(p)) if asked || p.noticing());
+        let black = matches!(&front, Some(Front::Play(p)) if p.noticing());
         let handed = if black {
             // A server's game's seat (E24 M8 T7e), else a game of this machine: a loaded one
-            // restored (E27 M5 T5a), its seed the save's; a begun one made ready at its load, with
-            // a seed of its own ([`seeded`]).
+            // restored (E27 M5 T5a), its seed the save's; a begun one with a seed drawn from the
+            // system's randomness, else the window's clock.
             let seat = launched.take().and_then(Launch::seat).map(Handed::Seat);
             seat.or_else(|| {
                 let begun = game.take()?;
-                let play = (restored.take())
-                    .unwrap_or_else(|| begun.for_play(&options.install, seeded(&win)));
+                let play = restored.take().unwrap_or_else(|| {
+                    let seed = getrandom::u64().unwrap_or_else(|_| win.ticks_ns());
+                    begun.for_play(&options.install, seed)
+                });
                 Some(Handed::Game(Box::new((begun, play))))
             })
         } else {
@@ -3414,8 +3402,6 @@ fn in_window(
                     };
                     if let Some(Front::Play(p)) = front.as_mut() {
                         p.notice(notice.clone());
-                        // Called before the loading screen's fade: faded now, the notice after it.
-                        p.loaded(now(&win));
                     }
                     // The notice stands over the main menu: its music (play may have asked its
                     // own before it failed).
@@ -3579,11 +3565,6 @@ fn begun_game(
     crate::begin::validated(&setup, rules)?;
     step();
     Ok(crate::begin::game(setup, begun))
-}
-
-/// A new game's seed: drawn from the system's randomness, else the window's clock.
-fn seeded(win: &Window) -> u64 {
-    getrandom::u64().unwrap_or_else(|_| win.ticks_ns())
 }
 
 /// What play is handed at the loading screen's black.

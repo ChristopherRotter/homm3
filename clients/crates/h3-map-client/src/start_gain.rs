@@ -1,33 +1,25 @@
-//! The combination question of a new game's artifact bonus (E24 M6 T9, `MCL-STUB-148`,
-//! `docs/epics/E24-design-m6.md` §6.48): `new_game_heroes` 0x4C03AC gives a colour's first hero a
-//! treasure by `hero_give_artifact` with its question's flag set, so a part that completes a
-//! combination asks before the map shows: SoD's box over the loading screen, its bar as far as the
-//! map's read stepped it ([`h3_map_view::layout::Loading`]).
+//! The combination question of a new game's artifact bonus (E24 M6 T9; `docs/epics/E24-design-m6.md`
+//! §6.48, §6.69, §6.70): `new_game_heroes` 0x4C03AC gives a colour's first hero a treasure by
+//! `hero_give_artifact` with its question's flag set, so a part that completes a combination asks
+//! before the map shows: SoD's box over the loading screen, the first human's alone.
 //!
-//! - **Who is asked:** the viewing player (0x4CEA20): a single game's human, a hot seat's first
-//!   (`current_player_first` 0x4C0630 ran before the start), a network game's host, whose machine
-//!   alone builds the game (since T9's third pull request, design §6.69). Another human's
-//!   combination is remembered and asks nothing, its parts kept: the hero screen's right press
-//!   assembles them.
+//! - **In play** the question is asked in the game (the user, 2026-12-23, `MCL-QUIRK-100`: the
+//!   original's place is a slip of its): first thing in the player's own first turn, before the day's
+//!   other boxes (`crate::paint::Painter::asks_start`), and of every human whose bonus completed one:
+//!   a hot seat's in turn after its cover, a network game's in its own window.
 //! - **What was given** the engine tells its owner alone (`GameObservation::bonus_artifact`, v167;
 //!   GAM-BON-004): the hero's details as the game began, compared with the same without it
 //!   ([`h3_map_view::gained::completed`]).
 //! - **Its yes** is the engine's assembly, as every gain's (`crate::gain_play`).
-//! - **After it** the bar full and faded out as the host's loading screen was (`screen_fade_out`
-//!   0x6030E0: three steps 50 ms apart), then the map's own start. The shell that asks [`asks`] calls
-//!   play over its loading screen as it stands, before its own fade.
 //!
-//! *Provisional* (a server's game's): the turn's time waits for the host's answer 15 s at most (the
-//! server's `TurnBegun`; the original's starts after it); what comes over the connection meanwhile
-//! is read.
-//!
-//! `h3-map-view start` draws the question alone, for its recordings (`h3map.py start`).
+//! `h3-map-view start` draws the question over the loading screen as the original does, its bar as
+//! far as the map's read stepped it ([`h3_map_view::layout::Loading`]), for its recordings
+//! (`h3map.py start`).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use h3_battle_client::audio::HostSound;
 use h3_battle_client::writes;
 use h3_content::Ruleset;
 use h3_contracts::PlayerId;
@@ -43,34 +35,17 @@ use h3_protocol::map::game::{command_to_engine, observe};
 use h3_protocol::wire::game::{ArtifactPlace, GameCommand, GameObservation, Manage};
 use h3_render::Bugs;
 use h3_render::blit::draw_image;
-use h3_render::screen::{Screen, Widening};
-use h3_sdl::{Event, Key, Window};
-use h3_ui::cursor::Cursor;
-use h3_ui::message::{self, Key as BoxKey, Open, Outcome, Style};
+use h3_render::screen::Screen;
+use h3_ui::message::{Key as BoxKey, Open, Style};
 use h3_ui::text::Catalogue;
 use h3_ui::ui::Draw;
-use h3_view::clip_sound::ClipSound;
-use h3_view::options::sound_volume;
-use h3_view::shell::start::{FADE_STEP, faded};
 
 use crate::army_play::decode;
 use crate::files;
-use crate::gain_play::Assemblies;
 use crate::host::Host as GameHost;
 use crate::hot_seat::{HotSeat, Seats};
 use crate::play::Game;
 use crate::remote::Online;
-use crate::sounds;
-use crate::window::{Options as Windowed, cursor_image};
-
-/// How long the question shows in an unattended run, ns; then its No.
-const UNATTENDED_NS: u64 = 15_000_000_000;
-
-/// The longest wait for input, ms.
-const WAIT_MS: u32 = 250;
-
-/// The full volume of a sample (`play_sample`'s 127).
-const FULL: u8 = 127;
 
 /// The recordings' engine seed: the banned treasures leave the bonus's draw one.
 const SEED: u64 = 1;
@@ -82,91 +57,55 @@ pub(crate) struct Completed {
     pub(crate) whole: u32,
 }
 
-/// Whether play of `game` begins with a question over the host's loading screen ([`of_play`]'s): a
-/// host that asks it calls play before it fades that screen out (play fades it).
-#[must_use]
-pub fn asks(game: &Game, rules: &GameRuleset) -> bool {
-    let players = (0..=u8::MAX).map(PlayerId::new).zip(&game.setup.players);
-    let first = (players.into_iter()).find(|(_, p)| p.human);
-    // No start built where the first human's bonus is none or another's.
-    let artifact = |p: &h3_game::PlayerSetup| {
-        matches!(p.bonus, Some(BonusChoice::Artifact | BonusChoice::Random))
-    };
-    let Some((first, _)) = first.filter(|(_, p)| artifact(p) && game.played.is_empty()) else {
-        return false;
-    };
-    // (A setup the engine starts no game of is play's to refuse.)
-    GameState::new(rules, &game.setup, game.seed).is_ok_and(|begun| {
-        let view = observe(&begun, rules, Viewer::Player(first));
-        completed(&view, rules.core()).is_some()
-    })
-}
-
-/// What the first human of `game`, begun as `hot`, is asked at its start: nothing for a game that
-/// went on (a loaded one). The other humans' are kept in their memories.
+/// What each human of `game`, begun as `hot`, is asked in its first turn, by player: nothing for a
+/// game that went on (a loaded one).
 pub(crate) fn of_play(
     game: &Game,
     rules: &GameRuleset,
     hot: &mut HotSeat<'_>,
-) -> Option<Completed> {
+) -> BTreeMap<PlayerId, Completed> {
     if !game.played.is_empty() {
-        return None;
+        return BTreeMap::new();
     }
     let humans = hot.seats().iter().filter(|seat| seat.human);
-    let found: Vec<_> = humans
-        .map(|seat| {
-            let done = (hot.first_told(seat.player)).and_then(|view| completed(view, rules.core()));
-            (seat.player, done)
-        })
-        .collect();
-    for (player, done) in &found {
-        if let Some(done) = done {
-            remember(hot, *player, done.whole);
-        }
-    }
-    found.into_iter().next().and_then(|(_, done)| done)
+    let players: Vec<PlayerId> = humans.map(|seat| seat.player).collect();
+    let asked = |player| Some((player, asks(hot, rules, player)?));
+    players.into_iter().filter_map(asked).collect()
 }
 
-/// What the player of a server's game's seat `online` is asked at its start (design §6.69): the
-/// game's `host` alone, whose machine builds the game in the original, and only while the game is
-/// in the seat's opening (a seat taken again asks nothing).
-pub(crate) fn of_seat(online: &Online, rules: &GameRuleset, host: bool) -> Option<Completed> {
+/// What the player of a server's game's seat `online` is asked in its first turn: nothing once the
+/// seat is past its game's opening (one taken again).
+pub(crate) fn of_seat(online: &mut Online, rules: &GameRuleset) -> BTreeMap<PlayerId, Completed> {
     let player = online.host().player();
-    if !host || !online.opening(player) {
-        return None;
-    }
-    completed(online.first_told(player)?, rules.core())
+    let opening = online.opening(player);
+    let asked = opening.then(|| asks(online, rules, player)).flatten();
+    asked.into_iter().map(|asked| (player, asked)).collect()
 }
 
-/// The `answer` to the question of `asked` told into `lines`, its yes added to `assembly`: whether
-/// the window closed under it.
-pub(crate) fn answered(
-    answer: Result<Option<bool>, String>,
-    asked: Completed,
-    assembly: &mut Assemblies,
-    lines: &mut Vec<String>,
-) -> bool {
-    let whole = asked.whole;
-    match answer {
-        Ok(None) => return true,
-        Ok(Some(yes)) => {
-            let told = if yes { "yes" } else { "no" };
-            lines.push(format!("the start's combination {whole} answered {told}"));
-            if yes {
-                assembly.add(asked.hero, whole);
-            }
-        }
-        Err(why) => lines.push(format!("the start's combination: {why}")),
-    }
-    false
-}
-
-/// Combination `whole` asked of `player`: its hero screens ask it no more.
-pub(crate) fn remember<H: GameHost>(hot: &mut Seats<H>, player: PlayerId, whole: u32) {
-    let seat = hot.seat(player);
-    let mut memory = seat.map(|s| s.combinations.clone()).unwrap_or_default();
-    memory.insert(whole);
+/// The combination `player`'s starting bonus completed, as its seat of `hot` was told of the game's
+/// beginning; asked by nothing else (its hero screens' memory).
+fn asks<H: GameHost>(
+    hot: &mut Seats<H>,
+    rules: &GameRuleset,
+    player: PlayerId,
+) -> Option<Completed> {
+    let asked = completed(hot.first_told(player)?, rules.core())?;
+    let mut memory = hot.seat(player)?.combinations.clone();
+    memory.insert(asked.whole);
     hot.remember(player, memory);
+    Some(asked)
+}
+
+/// Whether the hero of `asked` still wears the combination's every part in `view` (another player's
+/// turn before the first may have taken one).
+pub(crate) fn still(view: &GameObservation, core: &Ruleset, asked: Completed) -> bool {
+    let Some(details) = gained::details(view, asked.hero) else {
+        return false;
+    };
+    let mut bare = details.clone();
+    bare.worn.iter_mut().for_each(|worn| *worn = None);
+    let done = gained::completed(core, (&bare, details), &mut BTreeSet::new());
+    done.iter().any(|done| done.whole == asked.whole)
 }
 
 /// The combination the artifact of the viewer's starting bonus completes on its hero, as the game
@@ -259,183 +198,12 @@ impl<'a> Asked<'a> {
         }
         Ok(screen)
     }
-
-    /// The message box's cursor (`crdeflt.def`'s arrow).
-    fn arrow(&self) -> Result<Cursor, String> {
-        let art = &self.layout.cursor;
-        let hot = art.default_hot.map(|v| u32::try_from(v).unwrap_or(0));
-        (self.batch.sprite(&art.default_def))
-            .and_then(|sprite| Cursor::read(sprite, 0, (hot[0], hot[1]), FORMAT))
-            .ok_or_else(|| format!("{}: no arrow", art.default_def))
-    }
 }
 
 /// The question's draws.
 fn draws(layout: &AdventureLayout, open: &Open) -> Vec<Draw> {
     let shown = &open.message;
     shown.dialog.draws(&shown.shown, &layout.player_palette)
-}
-
-/// The button's press on a host's sound.
-struct Click<'s> {
-    sound: &'s mut Option<HostSound>,
-    clip: Option<ClipSound>,
-    volume: u8,
-    streams: Vec<usize>,
-}
-
-impl Click<'_> {
-    /// The samples the box started since: its button's.
-    fn play(&mut self, started: usize) {
-        for _ in 0..started {
-            if let (Some(host), Some(clip)) = (&mut *self.sound, &self.clip) {
-                self.streams.extend(host.play_clip(clip, self.volume));
-            }
-        }
-    }
-
-    /// Its streams given back.
-    fn end(self) {
-        if let Some(host) = &mut *self.sound {
-            self.streams.into_iter().for_each(|s| host.stop_clip(s));
-        }
-    }
-}
-
-/// The question of `whole` asked in the host's `window` and on its `sound`, in `colour`'s colours,
-/// with the window's `options` and the effects' volume `effects` (0 to 9, full without one): its
-/// answer, then the loading screen full and faded out to black; none when the window closed.
-/// `passed` runs at each turn of its loop at the host's clock, ms (a server's game's messages read). What it could not play
-/// goes to `lines`.
-///
-/// # Errors
-/// The files do not read, the box does not lay out or draw, the window does not show it, `passed`'s:
-/// nothing asked, play begins (the caller's).
-pub(crate) fn ask(
-    (window, sound): (&mut Window, &mut Option<HostSound>),
-    options: &Windowed,
-    (whole, colour): (u32, u8),
-    effects: Option<u8>,
-    passed: &mut dyn FnMut(u64) -> Result<(), String>,
-    lines: &mut Vec<String>,
-) -> Result<Option<bool>, String> {
-    let mut tables = files::load_tables(&options.map)?;
-    let layout = files::load_layout(&options.map)?;
-    let bytes = files::read_archives(&options.install)?;
-    let archives = files::parse_archives(&bytes)?;
-    tables.texts = crate::texts::catalogue(&options.install, &options.map, &archives)?;
-    let look = (&layout, &tables.map, &tables.texts);
-    let mut asked = Asked::new(&archives, look, whole, (colour, options.bugs))?;
-    let clip = match (
-        &*sound,
-        tables.sound.as_ref().and_then(|s| s.button.clone()),
-    ) {
-        (Some(_), Some(name)) => sample(options, &name)
-            .map_err(|why| lines.push(format!("sound: {why}; not played")))
-            .ok(),
-        _ => None,
-    };
-    let mut click = Click {
-        sound,
-        clip,
-        volume: effects.map_or(FULL, |setting| sound_volume(FULL, setting)),
-        streams: Vec::new(),
-    };
-    let arrow = asked.arrow()?;
-    // In the frame where the window makes none.
-    let drawn = options.drawn_cursor
-        || (window.set_cursor(Some(cursor_image(arrow.image(FORMAT))))).is_err();
-    let widening = Widening::new(FORMAT);
-    let mut frame = Vec::new();
-    let from = window.ticks_ns();
-    let mut dirty = true;
-    window.set_text_input(false);
-    let yes = 'asked: loop {
-        passed(window.ticks_ns() / 1_000_000)?;
-        if options.run.is_some() && window.ticks_ns().saturating_sub(from) >= UNATTENDED_NS {
-            lines.push("the start's combination's question: no answer, its No".into());
-            break false;
-        }
-        if std::mem::take(&mut dirty) {
-            let mut screen = asked.screen(layout.loading.asked, true)?;
-            if let (true, Some((x, y))) = (drawn, window.pointer()) {
-                arrow.draw(&mut screen, x, y);
-            }
-            widening.widen(&screen, &mut frame);
-            window.present(&frame)?;
-        }
-        for event in window.wait(WAIT_MS) {
-            dirty |= drawn && matches!(event, Event::Pointer(_));
-            if event == Event::Quit {
-                click.end();
-                return Ok(None);
-            }
-            let outcome = given(&mut asked.open, &event);
-            click.play(asked.open.sounds().len());
-            match outcome {
-                Outcome::Nothing => {}
-                Outcome::Changed => dirty = true,
-                Outcome::Closed(id) => break 'asked id == message::YES,
-            }
-        }
-    };
-    let whole = asked.screen(layout.loading.full, false)?;
-    let mut shown = whole.clone();
-    let _ = window.set_cursor(None);
-    let began = window.ticks_ns();
-    for (step, shift) in (1_u64..).zip([Some(0), Some(1), Some(2), None]) {
-        match shift {
-            Some(shift) => faded(&whole, &mut shown, shift),
-            None => shown.pixels_mut().fill(0),
-        }
-        widening.widen(&shown, &mut frame);
-        window.present(&frame)?;
-        let due = began + step * u64::from(FADE_STEP) * 1_000_000;
-        while shift.is_some() && window.ticks_ns() < due {
-            let left = (due - window.ticks_ns()).div_ceil(1_000_000);
-            if (window.wait(u32::try_from(left).unwrap_or(u32::MAX))).contains(&Event::Quit) {
-                click.end();
-                return Ok(None);
-            }
-        }
-    }
-    click.end();
-    Ok(Some(yes))
-}
-
-/// `event` given to the question.
-fn given(open: &mut Open, event: &Event) -> Outcome {
-    let key = |key: Key| match key {
-        Key::Return => Some(BoxKey::Ok),
-        Key::Escape => Some(BoxKey::Cancel),
-        _ => None,
-    };
-    match *event {
-        Event::Redraw => Outcome::Changed,
-        Event::Pointer(Some((x, y))) => open.moved([x, y]),
-        Event::Click {
-            down: true,
-            at: (x, y),
-        } => open.press([x, y]),
-        Event::Click { down: false, .. } => open.release(),
-        Event::KeyUp(Key::RightButton) if open.holds_mouse() => open.release(),
-        Event::Key(k) => key(k).map_or(Outcome::Nothing, |of| open.key(of, k.name())),
-        Event::KeyUp(k) => open.key_up(k.name()),
-        _ => Outcome::Nothing,
-    }
-}
-
-/// The WAV `name` of the installation's sound archives.
-fn sample(options: &Windowed, name: &str) -> Result<ClipSound, String> {
-    let bytes = sounds::read_archives(&options.install)?;
-    let archives = sounds::parse_archives(&bytes)?;
-    let pcm = sounds::decode(&archives, &sounds::stem(name))
-        .unwrap_or_else(|| Err(format!("{name}: not in the sound archives")))?;
-    Ok(ClipSound {
-        rate: pcm.rate,
-        channels: pcm.channels,
-        samples: pcm.samples,
-    })
 }
 
 /// The recordings' command's options (`h3-map-view start`).

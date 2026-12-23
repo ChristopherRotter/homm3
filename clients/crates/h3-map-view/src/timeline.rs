@@ -2058,7 +2058,8 @@ pub struct Cover {
 /// Boxes by colour (E24 M5 T5: [`HandOver::boxes`]).
 pub type Boxes = Vec<(u8, Arc<MessageBox>)>;
 
-/// Boxes each with the resources they give (E24 M5 T5: [`Cover::events`]).
+/// Boxes each with the resources they give (E24 M5 T5: [`Cover::events`]); one of an OK and a
+/// Cancel a question of the host's ([`Loop::start_answers`]; E24 M6).
 pub type Events = Vec<(Arc<MessageBox>, [i32; 7])>;
 
 /// A hot seat's hand-overs (E24 M5 T5, design §5.31, *provisional*): the game begun with more
@@ -2872,6 +2873,8 @@ pub struct Loop {
     chat_humans: Vec<u8>,
     edit: Option<Edit>,
     typed: Vec<(u32, Typed)>,
+    /// The questions among a turn's start's boxes answered ([`Loop::start_answers`]; E24 M6).
+    start_answers: Vec<(u32, bool)>,
     /// The lines from outside the loop at their milliseconds ([`Loop::hear`]) and how many of them
     /// it added.
     heard: Vec<(u32, Said)>,
@@ -3809,6 +3812,7 @@ impl Loop {
             chat_humans: start.chat.humans.clone(),
             edit: None,
             typed: Vec::new(),
+            start_answers: Vec::new(),
             heard: start.chat.heard.clone(),
             heard_next: 0,
             chat_lefts: start.chat.left.clone(),
@@ -3895,6 +3899,15 @@ impl Loop {
             l.turn_proceed(0)?;
         }
         Ok(l)
+    }
+
+    /// The questions among the turns' starts' boxes answered so far (E24 M6, design-m6 §6.70: a
+    /// start's bonus's combination, [`Events`]), oldest first: each one's millisecond and whether
+    /// its OK closed it. The host plays those past the ones it played; the loop run again gives the
+    /// same ones.
+    #[must_use]
+    pub fn start_answers(&self) -> &[(u32, bool)] {
+        &self.start_answers
     }
 
     /// The state memory holds and the screen shows now.
@@ -4208,6 +4221,42 @@ impl Loop {
             self.gain(gain);
             if gain.resources == [0; 7] {
                 self.choose(t, true);
+            }
+        }
+    }
+
+    /// The hero of the type `hero.0` shown with the status `hero.1` from `t` on (E24 M6, design-m6
+    /// §6.70): what the assembly the viewer said yes to at its turn's start made of it (the Angelic
+    /// Alliance joins the alignments: its army's morale). Kept with the host's facts for the run at
+    /// that millisecond.
+    pub fn equipped(&mut self, t: u32, hero: (u8, HeroShown)) {
+        let host = self.host.get_or_insert_with(Arc::default);
+        Arc::make_mut(host).equipped.push((t, hero));
+    }
+
+    /// The host's [`Loop::equipped`] heroes of `t`: their windows and their choices, the window the
+    /// start still to come after its boxes shows too.
+    fn equip(&mut self, t: u32) {
+        let told = self.host.iter().flat_map(|h| &h.equipped);
+        let due: Vec<_> = told.filter(|(at, _)| *at == t).map(|&(_, e)| e).collect();
+        for (hero, shown) in due {
+            let left = self.starting.iter_mut().map(|s| &mut s.ended.window);
+            let windows = [&mut self.kingdom, Arc::make_mut(&mut self.drawn.kingdom)]
+                .into_iter()
+                .flat_map(|kingdom| [&mut kingdom.status, &mut kingdom.selection])
+                .chain(left)
+                .flatten()
+                .filter_map(|status| match status {
+                    Status::Hero(status) => Some(status),
+                    _ => None,
+                });
+            let chosen = self.chosen.heroes.iter_mut().flatten();
+            for status in windows.chain(chosen.map(|chosen| &mut chosen.status)) {
+                if status.hero == hero {
+                    status.skills = shown.skills;
+                    status.morale = shown.morale;
+                    status.luck = shown.luck;
+                }
             }
         }
     }
@@ -4608,6 +4657,7 @@ impl Loop {
         // A hosted dialog closed at `t` (E27 M5 T2b1): the screen drawn whole, the arrow.
         self.dialog_gone(t)?;
         self.enlisted(t);
+        self.equip(t);
         // A battle's switch (E24 M4 T5b2): the map stopped until its end, then the battle's
         // result on the map.
         if self.switching.is_some() {
@@ -7358,6 +7408,12 @@ impl Loop {
         // it: recorded, `level-up-right`'s OK clicked at 2000, the cursor at its old place until
         // 2013; E24 M4 T2c).
         [self.cursor.kind, self.cursor.frame] = boxed.cursor;
+        // A question among a turn's start's boxes: its answer the host's to play.
+        if let (Told::Event | Told::Started(_) | Told::Before(_), boxes::YES | boxes::NO) =
+            (&boxed.told, id)
+        {
+            self.start_answers.push((t, id == boxes::YES));
+        }
         match boxed.told {
             Told::Found(i, k) => return self.found_closed(t, i, k),
             Told::Asked(i, question) => {

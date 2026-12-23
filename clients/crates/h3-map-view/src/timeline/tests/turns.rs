@@ -1035,6 +1035,90 @@ fn a_single_game_s_first_day_s_boxes_open_at_its_start() {
 }
 
 #[test]
+fn a_question_among_a_turn_s_start_s_boxes_tells_its_answer() {
+    // E24 M6 (design-m6 §6.70): a box of an OK and a Cancel first among a start's boxes: its answer
+    // kept for the host, the next box after it whichever it is; an OK box's close no answer. Over
+    // the map of a game's start (here), and before an uncovered start's redraw.
+    let gold = [0, 0, 0, 0, 0, 0, 100];
+    let events = || {
+        vec![
+            (laid("Assemble?", Style::OkCancel), [0; 7]),
+            (laid("Gold.", Style::Ok), gold),
+        ]
+    };
+    let press = |l: &mut Loop, t: u32, key: Key| {
+        l.run(t, &[Action::BoxKey(key)]).unwrap();
+        l.run(t + 1, &[Action::BoxKeyUp(key)]).unwrap();
+    };
+    for (key, yes) in [(Key::Ok, true), (Key::Cancel, false)] {
+        let (mut start, ..) = turning("turn-day");
+        start.opening = events();
+        let had = start.kingdom.resources[6];
+        let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+        assert!(l.boxed.is_some() && l.start_answers().is_empty());
+        press(&mut l, 1, key);
+        assert_eq!(l.start_answers(), [(2, yes)]);
+        assert_eq!(
+            (l.boxed.is_some(), l.kingdom.resources[6]),
+            (true, had + 100)
+        );
+        press(&mut l, 3, Key::Ok);
+        assert_eq!((l.start_answers().len(), l.boxed.is_some()), (1, false));
+    }
+    let (mut start, mut actions, _, _) = turning("turn-day");
+    start.turns[0].before = Some(Before {
+        events: events(),
+        ..Before::default()
+    });
+    for (t, key) in [(300, Key::Ok), (500, Key::Ok)] {
+        actions.entry(t).or_default().push(Action::BoxKey(key));
+        actions
+            .entry(t + 60)
+            .or_default()
+            .push(Action::BoxKeyUp(key));
+    }
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    for t in 1..=560 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert_eq!(l.start_answers(), [(360, true)]);
+    assert!(l.starting.is_none() && l.boxed.is_none());
+    // The replay gives them as its loop ran; what the yes changed of the hero's status told under
+    // the next box is shown by the start after it, one told after the start at once, another
+    // hero's nowhere.
+    let mut replay = crate::replay::Replay::new(rules(Bugs::Original), &start, actions).unwrap();
+    replay.at(560).unwrap();
+    assert_eq!(replay.start_answers(), [(360, true)]);
+    let shown = |morale| HeroShown {
+        skills: [4, 3, 2, 1],
+        morale,
+        luck: 1,
+    };
+    let status = |drawn: &Draw| match &drawn.kingdom.status {
+        Some(Status::Hero(status)) => (status.hero, status.skills, status.morale, status.luck),
+        other => panic!("{other:?}"),
+    };
+    let mut hero = None;
+    for t in 560..6_000 {
+        if let Some(Status::Hero(status)) = &replay.at(t).unwrap().drawn.kingdom.status {
+            hero = Some((t, status.hero));
+            break;
+        }
+    }
+    let (t, hero) = hero.unwrap();
+    replay.equipped(400, (hero, shown(3)));
+    replay.equipped(400, (hero.wrapping_add(1), shown(-3)));
+    assert_eq!(
+        status(&replay.at(t).unwrap().drawn),
+        (hero, [4, 3, 2, 1], 3, 1)
+    );
+    replay.equipped(t + 1, (hero, shown(2)));
+    assert_eq!(status(&replay.at(t).unwrap().drawn).2, 3);
+    assert_eq!(status(&replay.at(t + 1).unwrap().drawn).2, 2);
+}
+
+#[test]
 fn the_boxes_before_a_start_after_a_computer_s_turn_in_sight() {
     // E24 M7 T6c4 (design-m7 §7.49): `ai-walk`'s Red's day after Blue's walk in sight, with a box
     // before its start: at the computer's turn's end the box opens over its screen (no window

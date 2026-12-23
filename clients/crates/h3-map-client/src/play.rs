@@ -82,14 +82,13 @@ use h3_ui::book::Memory as BookMemory;
 
 use crate::dialogs::{Attended, Telling};
 use crate::files;
-use crate::gain_play::Assemblies;
 use crate::held::Read;
 use crate::host::Host as GameHost;
 use crate::hot_seat::{self, HotSeat, Left, Seats};
 use crate::leaving;
 use crate::page_turn::PageTurns;
 use crate::paint::{Painter, Seated};
-use crate::start_gain;
+use crate::start_gain::{self, Completed};
 use crate::window::before::Before;
 use crate::window::{self, Ended, Host, KeptMessage, Refusal, Source, Traded};
 use h3_battle_client::writes;
@@ -103,9 +102,6 @@ use link::Refused;
 /// The game's result and why it ended, as [`End::Over`] carries them (E27 M5 T1a: the host's
 /// screens after play read them).
 pub use h3_protocol::wire::game::{EndReason, GameResult, Score};
-
-/// Whether play begins with a question over the host's loading screen (E24 M6 T9, design-m6 §6.48).
-pub use crate::start_gain::asks as asks_at_start;
 
 /// The host's dialogs over the map (E27 M5 T1b, decision 79): `crate::dialogs`' API.
 pub use crate::dialogs::{Closed, Dialog, Dialogs, Graphics, Input, Settings, Sounds};
@@ -374,9 +370,9 @@ fn played(
     for seat in hot.seats().iter().filter(|s| s.human) {
         (kept.standing).begin(seat.player.raw(), seat.told(), seat.view.as_ref());
     }
-    // What a new game's artifact bonus completes on the first human's hero (E24 M6 T9, design-m6
-    // §6.48): asked over the loading screen before its first view.
-    let gained = start_gain::of_play(game, rules, hot);
+    // What a new game's artifact bonuses completed, asked in each human's first turn (E24 M6,
+    // design-m6 §6.70).
+    kept.asks = start_gain::of_play(game, rules, hot);
     let mut views = 0_usize;
     loop {
         let Some(player) = hot.turn() else {
@@ -410,22 +406,6 @@ fn played(
             framed: last.and_then(|p| hot.seat(p)).map(|s| s.colour),
         });
         last = Some(player);
-        if let (1, Some(asked)) = (views, gained) {
-            // No turn runs meanwhile.
-            let running = kept.since.is_none();
-            kept.hold(window.ticks_ns() / 1_000_000);
-            let effects = kept.settings.map(|s| s.effects);
-            let host = (&mut *window, &mut *sound);
-            let on = (asked.whole, colour);
-            let mut passed = |_| Ok(());
-            let answer = start_gain::ask(host, &options, on, effects, &mut passed, &mut lines);
-            if running {
-                kept.release(window.ticks_ns() / 1_000_000);
-            }
-            if start_gain::answered(answer, asked, &mut kept.assembled, &mut lines) {
-                return Ok((lines, ok, End::Quit));
-            }
-        }
         // From where it was left: another human's moves since are played after its cover (MCL-Q97
         // (b), the user 2026-12-05; design §5.50: T11b's start from where it was last seen undone).
         let from = left.remove(&player.index());
@@ -449,7 +429,6 @@ fn played(
             told: 0,
             humans: Vec::new(),
         };
-        window::Session::begun(&mut viewed, window.ticks_ns() / 1_000_000, &mut lines)?;
         let host = Host::Lent {
             window: &mut *window,
             sound: &mut *sound,
@@ -882,8 +861,9 @@ struct Kept {
     /// Which players were human as the chat last looked (E24 M8 T8b: a player handed over since
     /// left the game); none before it looked.
     human: Option<Vec<bool>>,
-    /// The start's assemblies not played yet (E24 M6 T9, [`window::Session::begun`]).
-    assembled: Assemblies,
+    /// The combinations each human's starting bonus completed, not answered yet (E24 M6,
+    /// [`window::Session::start_asks`]).
+    asks: BTreeMap<PlayerId, Completed>,
     /// Why the view must open again (E24 M8 T8a step 4, [`window::Session::anew`]), until it is left.
     anew: Option<&'static str>,
     /// When the view opened, on the session's clock (E24 M8 T8a: a server's time left told before
@@ -961,14 +941,14 @@ where
         self.map
     }
 
-    fn begun(&mut self, now: u64, lines: &mut Vec<String>) -> Result<(), String> {
-        if self.kept.assembled.is_empty() || self.hot.turn() != Some(self.player) {
-            return Ok(());
-        }
-        let mut assembled = core::mem::take(&mut self.kept.assembled);
-        assembled.play(self, now, lines)?;
-        self.kept.assembled = assembled;
-        Ok(())
+    fn start_asks(&self) -> Option<Completed> {
+        let asked = *self.kept.asks.get(&self.player)?;
+        let view = self.hot.seat(self.player)?.view.as_ref()?;
+        start_gain::still(view, self.rules.core(), asked).then_some(asked)
+    }
+
+    fn start_answered(&mut self) -> Option<Completed> {
+        self.kept.asks.remove(&self.player)
     }
 
     fn rules(&self) -> &GameRuleset {
@@ -2815,31 +2795,8 @@ pub(crate) fn online_viewed(
     // game's opening, which its whole record sets up (E24 M8 T7e). Read before a command of the
     // seat's own.
     let mut stands = !online.opening(player);
-    // What a new game's artifact bonus completes on the host's hero (E24 M6 T9, design-m6 §6.69):
-    // asked over the loading screen before its first view, its yes at the seat's first turn.
-    if let Some(asked) = start_gain::of_seat(online, rules, shown.host) {
-        let effects = kept.settings.map(|s| s.effects);
-        let host = (&mut *window, &mut *sound);
-        let on = (asked.whole, colour);
-        // The seat's clock counted from where it is told meanwhile, not from the view's opening.
-        let mut told = kept.clocked;
-        let answer = {
-            let mut passed = |now| {
-                online.listen()?;
-                let clocked = online.seat(player).map_or(0, hot_seat::Seat::clocked);
-                if clocked != told.0 {
-                    told = (clocked, now);
-                }
-                Ok(())
-            };
-            start_gain::ask(host, options, on, effects, &mut passed, &mut lines)
-        };
-        kept.clocked = told;
-        start_gain::remember(online, player, asked.whole);
-        if start_gain::answered(answer, asked, &mut kept.assembled, &mut lines) {
-            return Ok((lines, ok, End::Quit));
-        }
-    }
+    // What its artifact bonus completed, asked in its first turn (E24 M6, design-m6 §6.70).
+    kept.asks = start_gain::of_seat(online, rules);
     // The machine's Quick Combat for the seat's player at its view's first snapshot (E24 M8 T6c,
     // design-m8 §8.39: `game_main` 0x4EFE03 sends it at a network game's start), where it differs.
     if let Some(settings) = kept.settings {
@@ -2906,8 +2863,6 @@ pub(crate) fn online_viewed(
             limit,
             kept: &mut kept,
         };
-        // The start's assembly in its own turn before the view (else at its turn: `Session::begun`).
-        window::Session::begun(&mut viewed, window.ticks_ns() / 1_000_000, &mut lines)?;
         // What the game holds open of the viewer's first (step 3).
         let stop = (options.run).map(|(s, _)| window.ticks_ns() + u64::from(s) * 1_000_000_000);
         let mut told = Vec::new();
@@ -3165,6 +3120,7 @@ pub(crate) mod tests {
     mod over;
     mod rejoin;
     mod screens;
+    pub(crate) mod start;
     mod town;
     mod trade;
     mod word;
@@ -3922,22 +3878,6 @@ pub(crate) mod tests {
         assert!(n > clocked && at >= 2_000, "{n} {at}");
         assert_eq!(seat.clock.and_then(|c| c.turn), None);
         assert_eq!(viewed.turn_left(3_000), None);
-    }
-
-    /// The start's combination `whole` on hero `hero` answered yes by `online`'s player (E24 M6 T9):
-    /// what its view told of the assembly so far, and whether it still waits.
-    pub(crate) fn assembled(
-        online: &mut crate::remote::Online,
-        rules: &GameRuleset,
-        (hero, whole): (u16, u32),
-    ) -> (Vec<String>, bool) {
-        let player = online.host().player();
-        let (mut kept, mut lines) = (Kept::default(), Vec::new());
-        kept.assembled.add(hero, whole);
-        let named = (Path::new("the start"), rules);
-        let mut viewed = online_view(online, named, (player, 0), &mut kept);
-        window::Session::begun(&mut viewed, 0, &mut lines).unwrap();
-        (lines, !kept.assembled.is_empty())
     }
 
     /// The view of `online`'s seat `player` (colour `colour`) as `online_viewed` sets it up, its
