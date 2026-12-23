@@ -454,8 +454,6 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A play game past day 1 needs a town for every human** (E24 M7 T9): without one the box of the days
   left to capture a town opens at the turn's start, takes every later input and `quit`, and the game
   holds the display and its build slot until it is killed; run a new script with `PLAY_LIMIT=600`.
-- **A new worktree records only with `original-data/wine`** (E24 M7 T9): `rec` sets `H3_RUN` to the
-  main checkout's, the harness still looks under its own tree: symlink it (gitignored).
 - **The engine's standing set is not the original's** (E24 M7 T8, R4-1): `h3_towns::Town::standing`
   drops a dwelling its base horde supersedes, the original keeps both standing; read the town's
   standing set through `town::played::standing` (play, the replay, `town-window`), and hire

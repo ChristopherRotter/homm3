@@ -1575,7 +1575,7 @@ garrison: the engine, `cross-lane`).
   greyed, the Tavern's dialog with Build greyed, Down to Ashford); every frame read back exact and
   every change the headless loop's; the five earlier town games too.
 - **Left:** the hero screen of an ally's garrison hero (mode 4 over the ally's portrait: play's
-  hero screen is the viewer's, M6's); an ally's dwellings and windows (T5, T6; the engine sells an
+  hero screen is the viewer's, M6's; built at T9, §7.93); an ally's dwellings and windows (T5, T6; the engine sells an
   ally's visitor nothing, TD-11); `MCL-STUB-7`'s notice for the other buildings' windows.
 
 ### 7.31 The fort's window and the Mage Guild read (M7 T5a, 2026-12-08)
@@ -3566,7 +3566,7 @@ by section (each amended where it applies):
 - **The host** (§7.54, §7.58): a refused `BuyWarMachine` drops Buy's click (no "purchased" box);
   the book's question acts on a release over the pressed button alone; the garrison hero's hero
   screen and quick view open from the upper portrait (M6's `hero::of`, `hero::quick` take an own
-  garrison hero, its list frame on row 0, *provisional*); the screen's own right presses are
+  garrison hero, its list frame on row 0; none since T9, §7.97); the screen's own right presses are
   passed in play (`Screen::right_own`: a building's description or a dwelling's popup, the
   icons', the list's quick view, the resource bar's, a cell's growth box), where only the bars'
   were.
@@ -3602,7 +3602,7 @@ section); the fixes by one agent at a time on `map-client/e24-m7-t8b`.
   Transformer's Convert the last converted stack's death sound (one channel, 0x566CE9); every
   level-up over the town screen `nwherolv` before its dialog (0x4DAA2B). The spell book's purchase
   plays only its box's press (the original's). *Provisional:* the samples at the effects' volume
-  (no volume in `Cue::Effect`; the original's press at 64). Built at T9 (§7.89 to §7.91): the press
+  (no volume in `Cue::Effect`; the original's press at 64): the press's own since T9, §7.102. Built at T9 (§7.89 to §7.91): the press
   sample at the re-entry of a town screen's held button, the show's wait for `buildtwn`'s end, the
   Transformer's sound cut at its close.
 - **The music at the close** (the user: a cut, silence, the town's track again, then the map's):
@@ -3610,8 +3610,8 @@ section); the fixes by one agent at a time on `map-client/e24-m7-t8b`.
   plays on until `hero_select` of a hero on another terrain (0x418117), a click's walk's end
   (0x408153) or a key's step (0x40908D) asks. Play asked for the map's track at the close (an
   emptied queue until after the fade in): gone; the close reports its last track (`Closing`'s
-  `music`). *Provisional:* the walk's terrain track asked before its last tile's visit (the
-  original's after it).
+  `music`). The walk's terrain track, asked before its last tile's visit here, comes after
+  it since T9, as the original's (§7.102).
 - **The map's clicks** (K1): an own-turn click follows `tile_click_path` 0x40A5D0: with no hero
   selected (or one on another level) an own hero on the tile is selected, else an own town (body
   or entrance) selected, opened only by a click on the selected town; with a hero selected its own
@@ -4251,7 +4251,8 @@ town sequences exact with the same digests (after the two corrections below).
   too). The loop puts the same map hero on its new tile facing as it did (`Loop::sent`), its path
   from the old tile gone, and explores the tiles; then the close chooses the visitor of the town
   shown last or, without one, the hero sent last (`Hosted::visitor`: `hero_relocate`'s
-  `hero_select`; seen in `gate-jump`'s local frames after the close). *Not built:* in that second
+  `hero_select`; seen in `gate-jump`'s local frames after the close). *Built since at T9 (§7.98), but
+  for `MCL-STUB-212`'s one case:* in that second
   case the original leaves Sleep and Cast a Spell drawn disabled until the next choice
   (`hero_select` with its last flag clear draws no button); ours draws them for the hero. Nor is
   a path laid before the town screen laid again from the new entrance (**`MCL-STUB-212`**; a probe

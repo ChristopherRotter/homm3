@@ -9,6 +9,18 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 
 ## Inbox
 
+- 2026-12-23 (`map-client-sub2`, E24 M7 T9, `map-client/e24-m7-t9`; **a fact asked of the engine, small,
+  with your next protocol step; nothing blocks**): **the order of a player's town list** (`MCL-STUB-216`,
+  MCL-Q38 (a), design-m7 §7.92), as `hero_list` tells the heroes' (GAM-HER-003). The original's list
+  (the player record's +0x40): at the new game the towns by their entrances' tiles, level by level, row
+  by row (`setup_towns` 0x4CAA70), a town taken later at its end (`town_change_owner` 0x4C61E0), closing
+  over one lost (`town_remove_from_owner` 0x5BE2D0). The client orders by the tiles alone
+  (`h3_map_view::engine::viewer_towns`), so a town taken moves from the end to its tile's place at the
+  next view. Needed: the list kept per player and the viewer's own told in its observation. Beside it,
+  for your review, `cross-lane` (the user, 2026-12-22): TWN-VEW-009, an ally's hero on a town's bars
+  told with the town screen's facts (`town/screen.rs`; §7.93), and a test of the guild's book sold to
+  an ally's visitor (`tests/book.rs`).
+
 - 2026-12-22 (the ai lane, E31 T7c6 and T7d12; **no file of yours changed since the note on T7d1, T7d5 and
   T7d6 below; for you to know, nothing to do**): (1) the fair computer player no longer uses
   what two of your rules give a computer alone (AI-Q101): it casts Town Portal, still by TWN-TPT-004's
