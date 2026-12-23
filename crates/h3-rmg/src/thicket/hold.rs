@@ -434,6 +434,7 @@ impl Plan<'_> {
             return None;
         }
         let (mut realms, spared) = self.spared(starts);
+        let beyond = spared.beyond(&realms, open, ground);
         // Per cell what a way there costs: the guards it leads round, the realms it joins amiss and its
         // cells left to chance; then how it got there, the cell before it if no hero stands there yet,
         // and what the cell itself joins, amiss by the realm that came so last.
@@ -497,7 +498,7 @@ impl Plan<'_> {
                     amiss_by[to] = Some((own.realm, more));
                     amiss += more;
                     let joins = &mut joins[to];
-                    &*joins.get_or_insert_with(|| spared.joins(&realms, open, ground, to))
+                    &*joins.get_or_insert_with(|| spared.joins(&realms, open, &beyond, to))
                 });
                 let came = own.onto(&spared, open, [i, to], opened);
                 let cost = [came.rounds(), amiss, length];

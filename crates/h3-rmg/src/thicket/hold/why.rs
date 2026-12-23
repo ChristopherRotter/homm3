@@ -166,6 +166,7 @@ impl Plan<'_> {
         given: &[[Guards; 8]],
     ) -> (Vec<bool>, [Guards; 8]) {
         let (realms, spared) = self.spared_by(starts, given);
+        let beyond = spared.beyond(&realms, &self.open, &self.ground);
         let [stepped, stands] = self.plan.fronts(starts[s]);
         let all = (0..stands.len()).filter(|&i| stands[i]);
         let mut queue: VecDeque<(usize, Came)> = all
@@ -207,8 +208,7 @@ impl Plan<'_> {
                 }
                 let opened = opened.then(|| {
                     let joins = &mut joins[to];
-                    &*joins
-                        .get_or_insert_with(|| spared.joins(&realms, &self.open, &self.ground, to))
+                    &*joins.get_or_insert_with(|| spared.joins(&realms, &self.open, &beyond, to))
                 });
                 let own = came.onto(&spared, &self.open, [i, to], opened);
                 if own.rounds() > 0 {

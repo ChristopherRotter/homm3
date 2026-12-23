@@ -107,7 +107,7 @@ large = [50, 50]
 extra_large = [40, 50]
 
 [preset.recounts.partition_units_off]
-small = [0, 15]
+small = [10, 15]
 medium = [40, 50]
 large = [50, 50]
 extra_large = [40, 50]

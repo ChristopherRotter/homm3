@@ -2,7 +2,7 @@
 //! guard is asked alone: so of all ways to a cell together one keeps the guards some way leads there
 //! without, and never which way passed whom.
 
-use alloc::collections::{BTreeMap, VecDeque};
+use alloc::collections::BTreeMap;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -136,14 +136,81 @@ impl Spared {
         out
     }
 
+    /// What the plan's ways no start gets to lead on to: per cell of them, and again for who came out
+    /// of a teleporter there, those guards nobody may be there without.
+    pub fn beyond(&self, realms: &Realms, open: &Passages<'_>, ground: &[Ground]) -> Beyond {
+        let mut out = Beyond::new();
+        let mut before: BTreeMap<Place, Vec<Place>> = BTreeMap::new();
+        let mut new: Vec<Place> = Vec::new();
+        for (i, &ground) in ground.iter().enumerate() {
+            let exits = open.leads(i).into_iter().map(|to| (to, true));
+            let way = (ground == Ground::Way).then_some((i, false));
+            new.extend(exits.chain(way).filter(|&(i, _)| realms.of[i] == NONE));
+        }
+        let mut queue = Vec::new();
+        while let Some(place) = new.pop() {
+            if out.contains_key(&place) {
+                continue;
+            }
+            out.insert(place, self.leads(realms, open, place, &Beyond::new()));
+            for next in onward(open, place) {
+                if realms.of[next.0] == NONE && (next.1 || ground[next.0] == Ground::Way) {
+                    before.entry(next).or_default().push(place);
+                }
+            }
+            queue.push(place);
+        }
+        while let Some(next) = queue.pop() {
+            let past = self.past(open, next, &out[&next]);
+            for &place in before.get(&next).into_iter().flatten() {
+                if out.get_mut(&place).is_some_and(|asks| adds(asks, &past)) {
+                    queue.push(place);
+                }
+            }
+        }
+        out
+    }
+
+    /// Those nobody may be in the place `place` without, as it leads on into a realm or to one that
+    /// `beyond` tells of.
+    fn leads(&self, realms: &Realms, open: &Passages<'_>, place: Place, beyond: &Beyond) -> Guards {
+        let mut asks = vec![0; self.posts[0].len()];
+        for next in onward(open, place) {
+            let realm = if next.1 {
+                realms.of[next.0]
+            } else {
+                realms.entered(next.0)
+            };
+            let there = if realm == NONE {
+                beyond.get(&next)
+            } else {
+                Some(&self.asks[realm])
+            };
+            if let Some(there) = there {
+                adds(&mut asks, &self.past(open, next, there));
+            }
+        }
+        asks
+    }
+
+    /// Those of `guards` one gets into the place `place` without: whoever comes out of a teleporter
+    /// passes nobody.
+    fn past(&self, open: &Passages<'_>, (cell, out_of): Place, guards: &[u64]) -> Guards {
+        if out_of {
+            guards.to_vec()
+        } else {
+            self.onto(open, guards, cell)
+        }
+    }
+
     /// What the cell `cell` joins once it is open: the guards one gets there without from the plan's
     /// ways around it; and those nobody may be there without, as it leads into the plan's ways around
-    /// it, those no start gets to counted by where they lead on to.
+    /// it, those no start gets to counted by where they lead on to ([`Spared::beyond`]).
     pub fn joins(
         &self,
         realms: &Realms,
         open: &Passages<'_>,
-        ground: &[Ground],
+        beyond: &Beyond,
         cell: usize,
     ) -> [Guards; 2] {
         let mut own = vec![0; self.posts[0].len()];
@@ -153,37 +220,23 @@ impl Spared {
             }
         }
         own = self.onto(open, &own, cell);
-        let mut asks = vec![0; own.len()];
-        // Per cell of ways no start gets to, and whether one came out of a teleporter there, the guards
-        // one gets there without.
-        let mut beyond = BTreeMap::from([((cell, false), vec![u64::MAX; own.len()])]);
-        let mut queue = VecDeque::from([(cell, false)]);
-        while let Some((i, out_of)) = queue.pop_front() {
-            let here = beyond[&(i, out_of)].clone();
-            let mut next: Vec<(usize, bool)> = Vec::new();
-            next.extend(open.leads(i).into_iter().map(|to| (to, true)));
-            if out_of || !open.carries(i) {
-                open.onward(i, |to| next.push((to, false)));
-            }
-            for (to, by_door) in next {
-                let (realm, past) = if by_door {
-                    (realms.of[to], here.clone())
-                } else {
-                    (realms.entered(to), self.onto(open, &here, to))
-                };
-                if realm != NONE {
-                    let asked = self.asks[realm].iter().zip(&past);
-                    adds(&mut asks, &asked.map(|(a, p)| a & p).collect::<Guards>());
-                } else if by_door || ground[to] == Ground::Way {
-                    let known = beyond.entry((to, by_door));
-                    if adds(known.or_insert_with(|| vec![0; past.len()]), &past) {
-                        queue.push_back((to, by_door));
-                    }
-                }
-            }
-        }
-        [own, asks]
+        [own, self.leads(realms, open, (cell, false), beyond)]
     }
+}
+
+/// A cell, and whether one came out of a teleporter there: then the next step may lead onto it.
+type Place = (usize, bool);
+
+/// What [`Spared::beyond`] found.
+pub(super) type Beyond = BTreeMap<Place, Guards>;
+
+/// Where one gets from the place `place` by a step or a teleporter.
+fn onward(open: &Passages<'_>, (cell, out_of): Place) -> Vec<Place> {
+    let mut out: Vec<Place> = open.leads(cell).into_iter().map(|to| (to, true)).collect();
+    if out_of || !open.carries(cell) {
+        open.onward(cell, |to| out.push((to, false)));
+    }
+    out
 }
 
 /// How a way got to a cell.
