@@ -400,8 +400,14 @@ fn a_preset_is_resolved_for_the_maps_size() {
         ],
         tries: 5,
         attempts: 6,
-        redraws: [[1, 2], [3, 7], [5, 6], [4, 8]],
-        recounts: [[9, 10], [11, 8], [13, 14], [15, 16]],
+        redraws: [
+            [[21, 22], [23, 27], [25, 26], [24, 28]],
+            [[1, 2], [3, 7], [5, 6], [4, 8]],
+        ],
+        recounts: [
+            [[29, 30], [31, 28], [33, 34], [35, 36]],
+            [[9, 10], [11, 8], [13, 14], [15, 16]],
+        ],
         fairness: Fairness {
             horizon: 9,
             ..Fairness::default()
@@ -417,12 +423,16 @@ fn a_preset_is_resolved_for_the_maps_size() {
     ];
     let [without, with] = [false, true].map(|on| Quirks::default().with(RMG_PARTITION_UNITS, on));
     let all = |quirks| sizes.map(|s| [false, true].map(|two| preset.objectives(quirks, s, two)));
-    let work = |quirks| all(quirks).map(|s| s.map(|o| o.work));
-    assert_eq!([work(without), work(with)], preset.work);
-    for quirks in [without, with] {
-        assert_eq!(all(quirks).map(|s| s.map(|o| o.redraws)), preset.redraws);
-        assert_eq!(all(quirks).map(|s| s.map(|o| o.recounts)), preset.recounts);
-    }
+    let both = [without, with].map(all);
+    assert_eq!(both.map(|r| r.map(|s| s.map(|o| o.work))), preset.work);
+    assert_eq!(
+        both.map(|r| r.map(|s| s.map(|o| o.redraws))),
+        preset.redraws
+    );
+    assert_eq!(
+        both.map(|r| r.map(|s| s.map(|o| o.recounts))),
+        preset.recounts
+    );
     let resolved = Objectives {
         template: None,
         bounds: [Some(7); AIMS],
@@ -444,13 +454,16 @@ fn a_preset_is_resolved_for_the_maps_size() {
         ..plain()
     };
     assert_eq!(preset.objectives(with, MapSize::Medium, true), resolved);
-    // By rules without the flag another sea with normal water and another work, all else the same.
+    // By rules without the flag another sea with normal water, another work and other tries on a layout,
+    // all else the same.
     let without = preset.objectives(without, MapSize::Medium, true);
     let other = Objectives {
         sea_chance: 24,
         sea_least: 27,
         sea: [28, 17],
         work: 14,
+        redraws: 27,
+        recounts: 28,
         ..resolved
     };
     assert_eq!(without, other);

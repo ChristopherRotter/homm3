@@ -44,17 +44,15 @@
 //! large = [13_000_000, 35_000_000]
 //! extra_large = [55_000_000, 60_000_000]
 //!
-//! [preset.redraws]                        # maps made besides the first on an attempt's layout, the
-//! small = [1, 1]                          # fairest kept, on one level and on two
-//! medium = [1, 1]
-//! large = [1, 1]
-//! extra_large = [1, 1]
+//! # Maps made besides the first on an attempt's layout, the fairest kept, by the same flag.
+//! [preset.redraws]
+//! partition_units_on = { small = [1, 1], medium = [1, 1], large = [1, 1], extra_large = [1, 1] }
+//! partition_units_off = { small = [0, 0], medium = [1, 1], large = [1, 0], extra_large = [0, 0] }
 //!
-//! [preset.recounts]                       # then draws of some of its guards' counts, the fairest kept;
-//! small = [30, 30]                        # together with the rest within the run's cap
-//! medium = [30, 30]
-//! large = [30, 30]
-//! extra_large = [30, 30]
+//! # Then draws of some of its guards' counts, the fairest kept; together within the run's cap.
+//! [preset.recounts]
+//! partition_units_on = { small = [30, 30], medium = [30, 30], large = [30, 30], extra_large = [30, 30] }
+//! partition_units_off = { small = [30, 30], medium = [30, 30], large = [30, 30], extra_large = [30, 30] }
 //!
 //! [preset.objectives]                     # by name (h3_rmg::LayoutObjective); one not named: off
 //! teleports = { weight = 4 }              # 0 to 1 000, one at least above 0
@@ -81,8 +79,14 @@
 //! [[variant]]
 //! key = "sod:fair"
 //! of = "sod:default"
-//! redraws = { small = [10, 10], medium = [10, 10], large = [10, 10], extra_large = [10, 10] }
-//! recounts = { small = [30, 30], medium = [30, 30], large = [30, 30], extra_large = [30, 30] }
+//!
+//! [variant.redraws]
+//! partition_units_on = { small = [10, 10], medium = [10, 10], large = [10, 10], extra_large = [10, 10] }
+//! partition_units_off = { small = [8, 8], medium = [10, 10], large = [10, 10], extra_large = [8, 8] }
+//!
+//! [variant.recounts]
+//! partition_units_on = { small = [30, 30], medium = [30, 30], large = [30, 30], extra_large = [30, 30] }
+//! partition_units_off = { small = [30, 30], medium = [30, 30], large = [30, 30], extra_large = [30, 30] }
 //! ```
 //!
 //! What a step costs is the game's, not a preset's ([`h3_rmg::Pace`]).
@@ -126,8 +130,8 @@ struct PresetFile {
 struct VariantDto {
     key: String,
     of: String,
-    redraws: SizesDto<[u8; 2]>,
-    recounts: SizesDto<[u16; 2]>,
+    redraws: UnitsDto<[u8; 2]>,
+    recounts: UnitsDto<[u16; 2]>,
 }
 
 #[derive(Deserialize)]
@@ -140,9 +144,8 @@ struct PresetDto {
     sea: SeaDto,
     gate_room: u16,
     work: UnitsDto<[u64; 2]>,
-    /// Each size's on one level and on two, as the next.
-    redraws: SizesDto<[u8; 2]>,
-    recounts: SizesDto<[u16; 2]>,
+    redraws: UnitsDto<[u8; 2]>,
+    recounts: UnitsDto<[u16; 2]>,
     objectives: BTreeMap<String, ObjectiveDto>,
     balance: BalanceDto,
 }
@@ -307,8 +310,8 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         work: p.work.both(),
         tries: p.tries,
         attempts: p.attempts,
-        redraws: p.redraws.all(),
-        recounts: p.recounts.all(),
+        redraws: p.redraws.both(),
+        recounts: p.recounts.both(),
         fairness,
         apart,
         look: p.look,
@@ -331,8 +334,8 @@ fn variant(
     })?;
     checked(Preset {
         key: v.key,
-        redraws: v.redraws.all(),
-        recounts: v.recounts.all(),
+        redraws: v.redraws.both(),
+        recounts: v.recounts.both(),
         ..of.clone()
     })
 }

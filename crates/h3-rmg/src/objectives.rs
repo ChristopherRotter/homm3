@@ -30,8 +30,8 @@ pub const MAX_WEIGHT: u16 = 1_000;
 
 /// The most work a whole run may ask for, in site pairs ([`Objectives::run_work`]): about 40 seconds
 /// (2026), so that settings from outside cannot ask for an endless run (ADR-0008). It is one cap for all
-/// that makes a run long, whatever multiplies what. The default preset asks for a third of it at the largest
-/// map, `sod:fair` for five sixths.
+/// that makes a run long, whatever multiplies what. The default preset asks for less than a fifth of it at
+/// the largest map, `sod:fair` for five sixths.
 pub const MAX_WORK: u64 = 4_000_000_000;
 
 /// The most tries an attempt may make.
@@ -312,10 +312,11 @@ pub struct Preset {
     pub tries: u8,
     /// The attempts.
     pub attempts: u8,
-    /// The redraws per map size, as the work: what one costs beside the original's run differs.
-    pub redraws: [[u8; 2]; 4],
+    /// The redraws, each size's and rules' own as the work: what one costs beside the original's run
+    /// differs.
+    pub redraws: [[[u8; 2]; 4]; 2],
     /// The recounts likewise.
-    pub recounts: [[u16; 2]; 4],
+    pub recounts: [[[u16; 2]; 4]; 2],
     /// How the balance is judged, but for the days two enemies should be apart.
     pub fairness: Fairness,
     /// Those days, per size ([`Fairness::apart`]).
@@ -353,8 +354,8 @@ impl Preset {
             work: self.work[units][size as usize][two_levels as usize],
             tries: self.tries,
             attempts: self.attempts,
-            redraws: self.redraws[size as usize][two_levels as usize],
-            recounts: self.recounts[size as usize][two_levels as usize],
+            redraws: self.redraws[units][size as usize][two_levels as usize],
+            recounts: self.recounts[units][size as usize][two_levels as usize],
             fairness: Fairness {
                 apart: self.apart[size as usize],
                 ..self.fairness

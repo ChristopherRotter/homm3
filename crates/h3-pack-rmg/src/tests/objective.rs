@@ -265,8 +265,15 @@ fn the_default_preset_is_the_labs() {
     assert_eq!(preset.fairness, fairness);
     assert_eq!(preset.apart, [4, 7, 7, 7]);
     // What is tried on a layout, less where a run takes most of the price already (decision 21).
-    assert_eq!(preset.redraws, [[1, 1], [2, 1], [2, 1], [1, 1]]);
-    assert_eq!(preset.recounts, [[30, 30], [100, 60], [60, 10], [30, 30]]);
+    let redraws = [
+        [[0, 0], [1, 0], [1, 0], [0, 0]],
+        [[1, 1], [1, 1], [1, 0], [0, 0]],
+    ];
+    let recounts = [
+        [[20, 15], [20, 50], [10, 30], [20, 15]],
+        [[10, 30], [100, 60], [100, 10], [50, 20]],
+    ];
+    assert_eq!((preset.redraws, preset.recounts), (redraws, recounts));
     // The original's look, a limit one in twenty of its own maps is beyond (E30 decision 14).
     assert_eq!(preset.look, Some(1_000));
     // Room for gates between the levels (E30 decision 16).
@@ -281,7 +288,7 @@ fn the_default_preset_is_the_labs() {
     let largest = MapSize::ExtraLarge;
     let objectives = preset.objectives(Quirks::default(), largest, true);
     let work = objectives.run_work(largest.cells(true));
-    assert!(work < MAX_WORK / 2, "{work}");
+    assert!(work < MAX_WORK / 5, "{work}");
 }
 
 /// The second preset (decision 21) makes the same layouts and judges the maps alike: a variant of the
@@ -301,11 +308,11 @@ fn the_fair_preset_tries_more_on_the_same_layouts() {
         ..fair.clone()
     };
     assert_eq!(same, *default);
-    let least = |p: &Preset| p.redraws.into_iter().flatten().min();
-    assert!(least(fair) > default.redraws.into_iter().flatten().max());
-    for (more, less) in fair.recounts.into_iter().zip(default.recounts) {
-        assert!(more.into_iter().zip(less).all(|(more, less)| more >= less));
-    }
+    let redraws = |p: &Preset| p.redraws.as_flattened().as_flattened().to_vec();
+    assert!(redraws(fair).iter().min() > redraws(default).iter().max());
+    let recounts = |p: &Preset| p.recounts.as_flattened().as_flattened().to_vec();
+    let mut both = recounts(fair).into_iter().zip(recounts(default));
+    assert!(both.all(|(more, less)| more >= less));
 }
 
 #[test]
@@ -375,8 +382,14 @@ fn the_synthetic_presets_are_as_written() {
             ],
             tries: 2,
             attempts: 3,
-            redraws: [[2, 3], [0, 1], [4, 0], [1, 5]],
-            recounts: [[5, 6], [7, 8], [9, 10], [0, 11]],
+            redraws: [
+                [[3, 2], [1, 0], [0, 4], [2, 6]],
+                [[2, 3], [0, 1], [4, 0], [1, 5]],
+            ],
+            recounts: [
+                [[4, 7], [6, 9], [8, 12], [13, 0]],
+                [[5, 6], [7, 8], [9, 10], [0, 11]],
+            ],
             fairness: Fairness {
                 pace: Pace {
                     day: 1_000,
@@ -399,8 +412,14 @@ fn the_synthetic_presets_are_as_written() {
     // The variant: the first preset's but for what it gives itself.
     let expected = Preset {
         key: "synthetic:more".to_owned(),
-        redraws: [[1, 2], [3, 4], [5, 6], [7, 8]],
-        recounts: [[9, 10], [11, 12], [13, 14], [15, 16]],
+        redraws: [
+            [[2, 1], [4, 3], [6, 5], [8, 7]],
+            [[1, 2], [3, 4], [5, 6], [7, 8]],
+        ],
+        recounts: [
+            [[10, 9], [12, 11], [14, 13], [16, 15]],
+            [[9, 10], [11, 12], [13, 14], [15, 16]],
+        ],
         ..plain.clone()
     };
     assert_eq!(*more, expected);
@@ -424,9 +443,9 @@ fn malformed_presets_are_refused() {
         ("tries = 2", "tries = 256"),
         ("tries = 2", "attempts = 2"),
         ("attempts = 3\n", ""),
-        ("redraws = {", "again = {"),
-        ("redraws = { small = [2, 3]", "redraws = { small = [2, 256]"),
-        ("recounts = { small = [5, 6]", "recounts = { small = 5"),
+        ("[preset.redraws]", "[preset.again]"),
+        ("small = [2, 3]", "small = [2, 256]"),
+        ("small = [5, 6]", "small = 5"),
         ("islands = 4500\n", ""),
         (
             "small = { chance = [2500, 2600], share = [[500, 1500], [600, 1700]] }\n",
@@ -547,7 +566,7 @@ fn malformed_presets_are_refused() {
     // One size's alone, the recounts with its redraws and all attempts.
     let run_of = |redraws: u64| {
         let a_cell = 2 * 1_000 + 1_000 + (redraws + 2) * 1_500 + 5_000 * 16;
-        SettingsError::Work(3 * (7_900 + 144 * 144 * 2 * a_cell))
+        SettingsError::Work(3 * (8_000 + 144 * 144 * 2 * a_cell))
     };
     assert_eq!(with("[0, 11]", "[0, 5000]"), preset(run_of(5)));
     assert_eq!(

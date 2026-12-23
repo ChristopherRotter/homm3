@@ -28,9 +28,9 @@ use crate::tries::measured;
 /// needs, more undo what the recounts before won (`docs/epics/E30-log-objects.md`).
 const PART: u32 = 6;
 
-/// How many redraws more a layout gets, one by one, while the gates refuse all of its maps: half to two in
-/// five of such redraws pass, for two fifths of what a new attempt costs
-/// (`docs/epics/E30-log-fairest.md`).
+/// How many redraws more a layout gets, one by one, while the gates refuse all of its maps. Where one was
+/// refused the next passed in 10 of 20 cases and the one after in 4 of 10, each for two fifths of what a new
+/// attempt costs, which passes in 6 of 10; further ones hardly did (`docs/epics/E30-log-fairest.md`).
 pub(crate) const RESCUES: u8 = 2;
 
 /// A map made on a layout, as the gates found it before any recount.

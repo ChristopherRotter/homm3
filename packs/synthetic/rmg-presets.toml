@@ -7,12 +7,18 @@ tries = 2
 attempts = 3
 look = 2500
 gate_room = 30
-redraws = { small = [2, 3], medium = [0, 1], large = [4, 0], extra_large = [1, 5] }
-recounts = { small = [5, 6], medium = [7, 8], large = [9, 10], extra_large = [0, 11] }
 
 [preset.work]
 partition_units_on = { small = [1000, 2000], medium = [3000, 4000], large = [5000, 6000], extra_large = [7000, 8000] }
 partition_units_off = { small = [900, 1900], medium = [2900, 3900], large = [4900, 5900], extra_large = [6900, 7900] }
+
+[preset.redraws]
+partition_units_on = { small = [2, 3], medium = [0, 1], large = [4, 0], extra_large = [1, 5] }
+partition_units_off = { small = [3, 2], medium = [1, 0], large = [0, 4], extra_large = [2, 6] }
+
+[preset.recounts]
+partition_units_on = { small = [5, 6], medium = [7, 8], large = [9, 10], extra_large = [0, 11] }
+partition_units_off = { small = [4, 7], medium = [6, 9], large = [8, 12], extra_large = [13, 0] }
 
 [preset.sea]
 islands = 4500
@@ -53,10 +59,16 @@ key = "synthetic:strict"
 tries = 3
 attempts = 1
 gate_room = 0
-redraws = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
-recounts = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
 
 [preset.work]
+partition_units_on = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
+partition_units_off = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
+
+[preset.redraws]
+partition_units_on = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
+partition_units_off = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
+
+[preset.recounts]
 partition_units_on = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
 partition_units_off = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
 
@@ -95,5 +107,11 @@ treasure = { bound = 0 }
 [[variant]]
 key = "synthetic:more"
 of = "synthetic:plain"
-redraws = { small = [1, 2], medium = [3, 4], large = [5, 6], extra_large = [7, 8] }
-recounts = { small = [9, 10], medium = [11, 12], large = [13, 14], extra_large = [15, 16] }
+
+[variant.redraws]
+partition_units_on = { small = [1, 2], medium = [3, 4], large = [5, 6], extra_large = [7, 8] }
+partition_units_off = { small = [2, 1], medium = [4, 3], large = [6, 5], extra_large = [8, 7] }
+
+[variant.recounts]
+partition_units_on = { small = [9, 10], medium = [11, 12], large = [13, 14], extra_large = [15, 16] }
+partition_units_off = { small = [10, 9], medium = [12, 11], large = [14, 13], extra_large = [16, 15] }

@@ -67,18 +67,31 @@ extra_large = [38_000_000, 38_000_000]
 # What an attempt tries on its layout, the fairest map kept (E30 increment 6, RMG-AIM-030, -031): maps
 # made again from the towns on, then draws of some guards' counts. As many as bring a whole run to about
 # two times what the original's took before step 13 got cheaper (the user, 2026-12-22, decisions 20 and
-# 21; docs/epics/E30-log-fairest.md, "The price"): fewer where the layout takes the most of it.
-[preset.redraws]
+# 21; docs/epics/E30-log-fairest.md, "The price"), by the same flag as the work. None are made again
+# where one alone is over that: a recount wins more for its time.
+[preset.redraws.partition_units_on]
 small = [1, 1]
-medium = [2, 1]
-large = [2, 1]
-extra_large = [1, 1]
+medium = [1, 1]
+large = [1, 0]
+extra_large = [0, 0]
 
-[preset.recounts]
-small = [30, 30]
+[preset.redraws.partition_units_off]
+small = [0, 0]
+medium = [1, 0]
+large = [1, 0]
+extra_large = [0, 0]
+
+[preset.recounts.partition_units_on]
+small = [10, 30]
 medium = [100, 60]
-large = [60, 10]
-extra_large = [30, 30]
+large = [100, 10]
+extra_large = [50, 20]
+
+[preset.recounts.partition_units_off]
+small = [20, 15]
+medium = [20, 50]
+large = [10, 30]
+extra_large = [20, 15]
 
 [preset.objectives]
 teleports = { weight = 4 }
@@ -123,13 +136,25 @@ shut = { weight = 4, bound = 0 }
 key = "sod:fair"
 of = "sod:default"
 
-[variant.redraws]
+[variant.redraws.partition_units_on]
 small = [11, 8]
 medium = [14, 9]
 large = [12, 6]
 extra_large = [7, 8]
 
-[variant.recounts]
+[variant.redraws.partition_units_off]
+small = [7, 5]
+medium = [9, 5]
+large = [7, 4]
+extra_large = [6, 5]
+
+[variant.recounts.partition_units_on]
+small = [100, 100]
+medium = [100, 100]
+large = [100, 100]
+extra_large = [100, 100]
+
+[variant.recounts.partition_units_off]
 small = [100, 100]
 medium = [100, 100]
 large = [100, 100]
