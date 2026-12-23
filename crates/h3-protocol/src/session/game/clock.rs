@@ -207,6 +207,14 @@ impl Timers {
         }
     }
 
+    /// Every timer from its start in `state`, as a loaded game's (E24 M8, v167; the original's turn
+    /// timer after a load, 0x4EFE85): the running turns' whole time, their waits for their players'
+    /// words, a held level-up's, the open battles' clocks.
+    pub(super) fn afresh(&mut self, state: &GameState) {
+        *self = Self::new(self.clock, self.turns.len());
+        self.sync(state, None, (None, false));
+    }
+
     /// `player`'s turn's timer waits no longer for its word (E24 M8 T10); whether it has one (a
     /// player outside the game has none).
     pub(super) fn begin(&mut self, player: PlayerId) -> bool {

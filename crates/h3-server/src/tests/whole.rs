@@ -34,7 +34,8 @@ use crate::config::{self, Config, Limits};
 use crate::journal::whole as journal;
 use crate::{Running, start, whole};
 
-/// The duel map of the golden adventure replays (two players), pinned by its hash.
+/// The duel map of the golden adventure replays (two players), pinned by its hash; its games keep no
+/// saves (E24 M8: `saves.rs` has those that do).
 pub(super) fn duel_map() -> config::MapOffer {
     let path = "fixtures/maps/e08-duel-36.h3m";
     let (_, map) = h3_files::adventure::read_map(&root(), path).unwrap();
@@ -53,7 +54,7 @@ pub(super) fn duel_map() -> config::MapOffer {
         level_up_ms: 60_000,
         battle_ms: 0,
         battle_increment_ms: 10_000,
-        saves: true,
+        saves: false,
         seeds: None,
         test_clock: None,
     }

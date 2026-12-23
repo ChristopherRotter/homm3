@@ -75,6 +75,25 @@ pub(crate) struct GameStart {
     /// none for a game created otherwise, and in a journal written before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub setup: Option<BegunSetup>,
+    /// The players' names, by player (E24 M8, the second look; additive): the slots' of the game in
+    /// setup it was, empty for a computer's; none for a game created otherwise, and in a journal
+    /// written before.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub names: Vec<String>,
+    /// The saved game it goes on from (E24 M8; additive): its lines up to that one's save are
+    /// copied behind this line. For the operator: nothing reads it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loaded: Option<LoadedFrom>,
+}
+
+/// Which saved game a loaded one goes on from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct LoadedFrom {
+    /// The game.
+    pub game: u32,
+    /// How many bytes of its journal.
+    pub bytes: u64,
 }
 
 /// A whole game's clock as its journal's first line holds it (E16 M5 T17): the session's
@@ -166,6 +185,8 @@ enum GameLine {
     /// [`GameEntry::Memory`]: a colour's computer's memory in its canonical encoding, as hex
     /// digits (E31 T5d1; additive).
     Memory { player: u8, memory: String },
+    /// [`GameEntry::Loaded`]: the game goes on here from another's save (E24 M8; additive).
+    Loaded {},
 }
 
 impl GameLine {
@@ -209,6 +230,7 @@ impl GameLine {
                 player: player.raw(),
                 memory: memory.iter().map(|byte| format!("{byte:02x}")).collect(),
             },
+            GameEntry::Loaded => Self::Loaded {},
         }
     }
 
@@ -247,6 +269,7 @@ impl GameLine {
             Self::Memory { player, memory } => {
                 GameEntry::Memory(PlayerId::new(player), hex(&memory).ok_or("bad memory")?)
             }
+            Self::Loaded {} => GameEntry::Loaded,
         })
     }
 }
@@ -271,10 +294,41 @@ pub(crate) fn dir(data: &Path) -> PathBuf {
     data.join("whole")
 }
 
+/// The directory of the journals kept for their games' saves alone (E24 M8; `crate::saves`) in the
+/// data directory `data`.
+pub(crate) fn kept_dir(data: &Path) -> PathBuf {
+    data.join("saves").join("games")
+}
+
 /// Creates the journal of the whole game `start` describes in `data`, its first line synced, and
 /// its directory entry too. An existing file is never overwritten.
 pub(crate) fn create(data: &Path, start: &GameStart) -> io::Result<Writer> {
     Writer::create_in(&dir(data), start.game, start)
+}
+
+/// Creates the journal of the whole game `start` describes in `data` with `entries` behind its first
+/// line, whole or not at all (E24 M8: a loaded game's, whose first lines are another's): its path
+/// and its length. An existing file is never overwritten.
+pub(crate) fn create_whole(
+    data: &Path,
+    start: &GameStart,
+    entries: &[GameEntry],
+) -> io::Result<(PathBuf, u64)> {
+    let dir = dir(data);
+    super::create_dir_synced(&dir)?;
+    let path = dir.join(format!("{}.journal", start.game));
+    if path.exists() {
+        return Err(io::ErrorKind::AlreadyExists.into());
+    }
+    let mut text = serde_json::to_string(start).map_err(io::Error::other)?;
+    text.push('\n');
+    for entry in entries {
+        let line = GameLine::of(entry.clone());
+        text.push_str(&serde_json::to_string(&line).map_err(io::Error::other)?);
+        text.push('\n');
+    }
+    super::replace(&path, &text)?;
+    Ok((path, u64::try_from(text.len()).unwrap_or(u64::MAX)))
 }
 
 impl Writer {
@@ -329,10 +383,31 @@ pub(crate) fn named_map(path: &Path) -> io::Result<Option<Key>> {
     Ok(Some(key))
 }
 
+/// The first line of the whole game's journal at `path`, if this build reads its game (E24 M8: a
+/// save's, before it is loaded); why not, otherwise.
+pub(crate) fn started(path: &Path) -> Result<GameStart, String> {
+    let mut first = Vec::new();
+    fs::File::open(path)
+        .and_then(|file| io::BufReader::new(file).read_until(b'\n', &mut first))
+        .map_err(|e| e.to_string())?;
+    let first = u64::try_from(first.len()).unwrap_or(u64::MAX);
+    read_to(path, Some(first)).map(|read| read.start)
+}
+
 /// Reads the whole game's journal at `path`; why it cannot be read, otherwise.
 pub(crate) fn read(path: &Path) -> Result<GameRead, String> {
+    read_to(path, None)
+}
+
+/// [`read`] of the first `bytes` of it (E24 M8: a save's), which must be whole lines; all of it with
+/// none.
+pub(crate) fn read_to(path: &Path, bytes: Option<u64>) -> Result<GameRead, String> {
+    let formats = 1..=GAME_JOURNAL_FORMAT_VERSION;
     let (start, entries, complete) =
-        read_as::<GameStart, _, _>(path, 1..=GAME_JOURNAL_FORMAT_VERSION, GameLine::entry)?;
+        read_as::<GameStart, _, _>((path, bytes), formats, GameLine::entry)?;
+    if bytes.is_some_and(|bytes| bytes != complete) {
+        return Err(String::from("it is shorter than the save"));
+    }
     Ok(GameRead {
         start,
         entries,

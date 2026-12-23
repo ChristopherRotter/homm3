@@ -79,6 +79,7 @@ mod proxies;
 pub mod rating;
 pub mod record;
 mod registry;
+mod saves;
 mod setup;
 pub mod shipped;
 mod upload;
@@ -334,7 +335,7 @@ pub(crate) async fn launch(
         .map_err(Unstarted::lasting)?;
     open::write_held(&stores)?;
     let (accounts, ladders) = (Arc::clone(&stores.accounts), Arc::clone(&stores.ladders));
-    let stored = Arc::clone(&stores.maps);
+    let (stored, saves) = (Arc::clone(&stores.maps), Arc::clone(&stores.saves));
     // Beyond every game the ladders' logs name, should `next-game` be lost (E16 M4 T7).
     (stores.ids.reach(ladders.last_game())).map_err(|e| {
         Error(format!(
@@ -350,6 +351,8 @@ pub(crate) async fn launch(
     )));
     registry::lock(&registry).load_archive();
     registry::restore(&registry).await?;
+    // The saves without a journal and the journals without a save: a crash's (E24 M8).
+    saves.sweep();
     // The stored maps no journal names: a crash's (E24 M8 T2c3a).
     stored.sweep();
     let server = Arc::new(net::Service {

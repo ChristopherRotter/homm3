@@ -21,10 +21,10 @@ use crate::wire::{
 };
 
 /// The connections: the host's, two guests', and one without a slot.
-const HOST: ConnId = ConnId(1);
-const BOB: ConnId = ConnId(2);
-const CY: ConnId = ConnId(3);
-const NONE: ConnId = ConnId(9);
+pub(super) const HOST: ConnId = ConnId(1);
+pub(super) const BOB: ConnId = ConnId(2);
+pub(super) const CY: ConnId = ConnId(3);
+pub(super) const NONE: ConnId = ConnId(9);
 
 /// A map of four colours: red a human's alone with Castle or Rampart; blue a human's or the
 /// computer's with Tower alone (no choice of town); tan the computer's alone, a random town; green
@@ -153,13 +153,13 @@ pub(super) fn view() -> SetupView {
 }
 
 /// A game in setup's bounds: four entries, `turndur.txt`'s eleven durations.
-const BOUNDS: Bounds = Bounds {
+pub(super) const BOUNDS: Bounds = Bounds {
     list_entries: 4,
     durations: 11,
 };
 
 /// Game 7 in setup, no slot held yet.
-fn fresh() -> Setup {
+pub(super) fn fresh() -> Setup {
     lasting(10)
 }
 
@@ -180,7 +180,11 @@ fn decoded(out: Vec<Outbound>) -> Vec<(ConnId, ServerMessage, bool)> {
 }
 
 /// `message` from `conn`: the frames, decoded, with their connections (none closes).
-fn send(s: &mut Setup, conn: ConnId, message: ClientMessage) -> Vec<(ConnId, ServerMessage)> {
+pub(super) fn send(
+    s: &mut Setup,
+    conn: ConnId,
+    message: ClientMessage,
+) -> Vec<(ConnId, ServerMessage)> {
     let mut out = Vec::new();
     s.handle(conn, message, &mut out);
     let out = decoded(out);
@@ -189,7 +193,7 @@ fn send(s: &mut Setup, conn: ConnId, message: ClientMessage) -> Vec<(ConnId, Ser
 }
 
 /// `JoinSetup` of game 7 as `player`.
-fn join(player: &str) -> ClientMessage {
+pub(super) fn join(player: &str) -> ClientMessage {
     ClientMessage::JoinSetup {
         game: 7,
         player: player.to_string(),
@@ -197,7 +201,7 @@ fn join(player: &str) -> ClientMessage {
 }
 
 /// The states `out` tells, each with its connection, its cause and its receiver's slot.
-fn states(out: &[(ConnId, ServerMessage)]) -> Vec<(ConnId, SetupCause, u8)> {
+pub(super) fn states(out: &[(ConnId, ServerMessage)]) -> Vec<(ConnId, SetupCause, u8)> {
     let state = |(to, m): &(ConnId, ServerMessage)| match m {
         ServerMessage::SetupState { cause, state } => Some((*to, *cause, state.you)),
         _ => None,
@@ -206,7 +210,7 @@ fn states(out: &[(ConnId, ServerMessage)]) -> Vec<(ConnId, SetupCause, u8)> {
 }
 
 /// The state `out` tells `conn`.
-fn state_to(out: &[(ConnId, ServerMessage)], conn: ConnId) -> SetupView {
+pub(super) fn state_to(out: &[(ConnId, ServerMessage)], conn: ConnId) -> SetupView {
     let state = out.iter().find_map(|(to, m)| match m {
         ServerMessage::SetupState { state, .. } if *to == conn => Some(state),
         _ => None,
@@ -216,7 +220,7 @@ fn state_to(out: &[(ConnId, ServerMessage)], conn: ConnId) -> SetupView {
 
 /// The selected map's heroes `out` tells: each time its connection, whether they begin the
 /// selection's, and they.
-fn told_heroes(out: &[(ConnId, ServerMessage)]) -> Vec<(ConnId, bool, SetupHeroes)> {
+pub(super) fn told_heroes(out: &[(ConnId, ServerMessage)]) -> Vec<(ConnId, bool, SetupHeroes)> {
     let heroes = |(to, m): &(ConnId, ServerMessage)| match m {
         ServerMessage::SetupHeroes { first, heroes } => Some((*to, *first, (**heroes).clone())),
         _ => None,
@@ -225,12 +229,12 @@ fn told_heroes(out: &[(ConnId, ServerMessage)]) -> Vec<(ConnId, bool, SetupHeroe
 }
 
 /// Each held slot's colour in `view`, by slot.
-fn colours_of(view: &SetupView) -> [Option<u8>; 8] {
+pub(super) fn colours_of(view: &SetupView) -> [Option<u8>; 8] {
     (view.slots.each_ref()).map(|slot| slot.as_ref().and_then(|slot| slot.colour))
 }
 
 /// `Changed` told to every connection of `conns`, each its own slot, and nothing else.
-fn changed(out: &[(ConnId, ServerMessage)], conns: &[(ConnId, u8)]) -> SetupView {
+pub(super) fn changed(out: &[(ConnId, ServerMessage)], conns: &[(ConnId, u8)]) -> SetupView {
     let told: Vec<_> = conns
         .iter()
         .map(|&(conn, you)| (conn, SetupCause::Changed {}, you))
@@ -241,7 +245,7 @@ fn changed(out: &[(ConnId, ServerMessage)], conns: &[(ConnId, u8)]) -> SetupView
 }
 
 /// Refused `reason`, to `conn` alone, the setup unchanged.
-fn refused(s: &mut Setup, conn: ConnId, message: ClientMessage, reason: Refusal) {
+pub(super) fn refused(s: &mut Setup, conn: ConnId, message: ClientMessage, reason: Refusal) {
     let before = s.clone();
     let out = send(s, conn, message);
     assert_eq!(out, [(conn, ServerMessage::Refused { reason })]);
@@ -278,7 +282,7 @@ fn ready() -> Setup {
 }
 
 /// `SetupSelect` of `entry` with `heroes`.
-fn select(entry: u32, heroes: SetupHeroes) -> ClientMessage {
+pub(super) fn select(entry: u32, heroes: SetupHeroes) -> ClientMessage {
     ClientMessage::SetupSelect {
         entry: Some(entry),
         heroes: Box::new(heroes),
@@ -286,14 +290,14 @@ fn select(entry: u32, heroes: SetupHeroes) -> ClientMessage {
 }
 
 /// `SetupColours` of the first slots, the others none.
-fn colours(slots: &[Option<u8>]) -> ClientMessage {
+pub(super) fn colours(slots: &[Option<u8>]) -> ClientMessage {
     let mut colours = [None; 8];
     colours[..slots.len()].copy_from_slice(slots);
     ClientMessage::SetupColours { colours }
 }
 
 /// `SetupSet` of `colour`'s record.
-fn set(colour: u8, choice: SetupChoice) -> ClientMessage {
+pub(super) fn set(colour: u8, choice: SetupChoice) -> ClientMessage {
     ClientMessage::SetupSet { colour, choice }
 }
 
